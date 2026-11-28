@@ -87,19 +87,17 @@ GUESS_WALK_S_M = 10.0
 #: the quadrupeds' (#419), where the neighbours' signs 1 m either side
 #: were inside their camera's half-field and one look there fit the row.
 STANDOFF_M = 1.8
-#: ⚠ A LOOK FROM THERE THAT THE OTHER ROBOT STANDS ACROSS WAITS FOR IT, this
-#: long at most, s, out of the find's own patience (#783; SimNotes, "Places,
-#: not coordinates"): a robot its LIDAR sees (`seen_at`), standing, within a
-#: body's width (`body.SEAT_HELD_M`) of the line from its head to where the
-#: place should be. MEASURED (static rays, the counter's row from its
-#: standoff): a robot at the counter hides part of a sign within 0.25 m of
-#: that line, and on 11-28 Rowan stood 0.18 m off it for nine minutes -- the
-#: rest of the width is margin for an arm out, a body turned and the guess's
-#: own error. The cap: the median think of the robot standing there (11-28's
-#: 207 answers, 134 s of wall at the world's 0.8x real time, ~107 s of its
-#: own) -- the other robot standing still across a look is one thinking, as
-#: Rowan was; t_0928's 300 s find needed 76 s of it. Longer, a robot that
-#: stays is left to the search as before.
+#: ⚠ A LOOK FROM THERE THAT THE OTHER ROBOT STANDS ACROSS WAITS FOR IT,
+#: this long at most, s, out of the find's own patience (#783; SimNotes,
+#: "Places, not coordinates"): a robot its LIDAR sees, standing between its
+#: head and the place within a body's width of the line (`body.SEAT_HELD_M`;
+#: MEASURED, static rays at the counter's row: a standing robot hides part
+#: of a sign within 0.25 m of it -- an arm out, a body turned and the
+#: guess's own error are the rest). One standing still there is most often
+#: one thinking -- Rowan stood through three answers on 11-28 -- and the cap
+#: is that day's median answer (203 of them, 138 s of wall at the world's
+#: 0.79x real time, 110 s of its own). A robot that stays longer is left to
+#: the search as before.
 HIDDEN_WAIT_S = 120.0
 #: ...standing still, its senses stepped, reading that again this often, s.
 HIDDEN_POLL_S = 0.5
