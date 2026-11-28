@@ -623,8 +623,8 @@ save a filmstrip PNG named after the script.
   `Reach._carry_shoved`, `_carry_held`; SimNotes, "An open hand pressed down
   onto a top"): carried down onto a cube's board, its arm walking on below
   the top, the press shoved the pelvis back and the robot went over backward
-  as the carry ended; off the trunk's tip back (#693's line) the rule read it
-  0.19 s before the carry ended itself, and the robot fell all the same. ⚠ WHILE ONE
+  as the carry ended; read off the trunk's tip back (#693's line), the stop
+  came 0.19 s before the carry ended itself, and the robot fell all the same. ⚠ WHILE ONE
   HAND IS OUT AT ITS WORK AND ITS GRIPPER READS IT HOLDS
   SOMETHING, THE OTHER'S REACH, CARRY AND PULL -- A PROCEDURE'S (`verb`),
   NEVER THE LOOP'S OWN (A CHARGE'S, A WALK'S LIFT) -- TAKE NO POSTURE BUT THE
