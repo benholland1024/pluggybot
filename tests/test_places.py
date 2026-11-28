@@ -588,17 +588,19 @@ class _Across:
   """#783's scene on stubbed walks and looks: the chest's sign remembered where it is, its
   standoff `lp.STANDOFF_M` out of its face; each walk takes 10 s and each look round 30 s,
   looking at its end; the other robot (`R2`) resting 0.86 m out of the sign's face and 0.18 m
-  off its line -- where Rowan stood on 11-28 -- seen by this robot's LIDAR (`seen_at`), until
+  off its line -- where Rowan stood on 11-28 (`out`, `off`) -- seen by this robot's LIDAR
+  (`seen_at`), until
   `leaves` s into the find, when it stands 2 m along the wall. A look sees the sign only from
   within 0.3 m of its standoff, with nobody standing within 0.3 m of the line to it (and never
   where `hide` says it is not decoded). `kc` sets the other robot's `KeepClear` fields."""
 
-  def __init__(self, world, leaves=math.inf, seen=True, hide=False, off=0.18, kc=None):
+  def __init__(self, world, leaves=math.inf, seen=True, hide=False, off=0.18, out=0.86,
+               kc=None):
     from pluggybot.home import storeroom
     self.tx, self.ty, _, self.facing = storeroom.tag_at("chest")
     c, s = math.cos(self.facing), math.sin(self.facing)
     self.sx, self.sy = self.tx + lp.STANDOFF_M * c, self.ty + lp.STANDOFF_M * s
-    self.at = (self.tx + 0.86 * c - off * s, self.ty + 0.86 * s + off * c)
+    self.at = (self.tx + out * c - off * s, self.ty + out * s + off * c)
     self.away = (self.at[0] - 2.0 * s, self.at[1] + 2.0 * c)
     self.leaves, self.seen, self.hide, self.kc = leaves, seen, hide, dict(kc or {})
     self.went, self.looked, self.held, self.looks = [], [], [], []
@@ -717,14 +719,16 @@ def test_a_look_the_other_robot_stands_across_waits_for_it_and_looks_again(world
 def test_a_look_is_waited_on_only_for_a_robot_its_lidar_sees_standing_across_it(world):
   """#783's trigger is the robot's own senses: a robot its LIDAR has not seen (`seen_at`),
   one placed only where it says it is (a `KeepClear` neither seen nor resting), one off the
-  line by more than a body's width (`body.SEAT_HELD_M`), one down or dead as `others` says
-  it -- on the floor, under the line to a sign; dead, still till the world stands it up --
-  or no other robot at all: none is waited for, and the find goes on at once, as it did, to
-  the look round and the address. Shown to fail with the sight, the placement or the width
-  taken out of it."""
+  line by more than a body's width (`body.SEAT_HELD_M`), one on the line but behind the
+  robot's head -- as one behind it in a queue for the same sign stands -- one down or dead
+  as `others` says it (on the floor, under the line to a sign; dead, still till the world
+  stands it up), or no other robot at all: none is waited for, and the find goes on at
+  once, as it did, to the look round and the address. Shown to fail with the sight, the
+  placement, the width or the between taken out of it."""
   from pluggybot.body import SEAT_HELD_M
   cases = {"unseen": {"seen": False}, "where it says": {"kc": {"resting": False}},
            "off the line": {"off": SEAT_HELD_M + 0.2},
+           "behind its head": {"off": 0.0, "out": lp.STANDOFF_M + 0.4},
            "down": {"kc": {"down": True, "resting": False}},
            "dead": {"kc": {"dead": True, "resting": False}}, "none": {}}
   for case, how in cases.items():

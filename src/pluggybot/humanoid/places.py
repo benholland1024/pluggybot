@@ -106,10 +106,14 @@ HIDDEN_POLL_S = 0.5
 
 
 def off_line(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
-  """How far (px, py) is from the segment from (ax, ay) to (bx, by), m."""
+  """How far (px, py) stands off the line from (ax, ay) to (bx, by), m, where
+  it stands between them -- its foot on the line inside the segment -- else
+  inf: beside or behind (ax, ay) it is in no look from there to (bx, by)."""
   dx, dy = bx - ax, by - ay
   l2 = dx * dx + dy * dy
-  t = 0.0 if l2 == 0.0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / l2))
+  t = ((px - ax) * dx + (py - ay) * dy) / l2 if l2 > 0.0 else -1.0
+  if not 0.0 < t < 1.0:
+    return math.inf
   return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
@@ -464,9 +468,10 @@ class HumanoidPlaces:
   def _across(self, at: tuple[float, float]) -> str | None:
     """The other robot standing across its look at `at` (#783), its root, or
     None: one its LIDAR sees (`seen_at`), standing where `others` places it
-    at its body -- `seen`, standing or walking (#675), or `resting` -- within
-    `SEAT_HELD_M` of the line from its head (its navigation camera, placed
-    as a look places it, `_placed`) to `at`. Never one placed only where it
+    at its body -- `seen`, standing or walking (#675), or `resting` --
+    between its head (its navigation camera, placed as a look places it,
+    `_placed`) and `at`, within `SEAT_HELD_M` of the line (`off_line`).
+    Never one placed only where it
     says it is, nor one down or dead (`KeepClear` says neither of those
     `seen` nor `resting`): on the floor it is under the line to a sign, and
     dead it does not move until the world stands it up."""
