@@ -420,6 +420,19 @@ STALL_RAD, STALL_S = 0.5, 0.3
 #: The tip is the whole body's: an arm held back past the line is held whichever
 #: hand's work tipped the trunk -- eased and raised, as any hold.
 TIP_BACK_RAD, TIP_BACK_LAG_RAD, TIP_BACK_S = math.radians(2.0), 0.2, 0.1
+#: ...and so is one whose trunk, as its IMU reads it, ROLLS past this either
+#: way off level, rad, its drivers held back past `TIP_BACK_LAG_RAD`, for
+#: `TIP_BACK_S` running (`trunk_roll`; #693's leftover (a); SimNotes, "A way
+#: home that rolls the body"): crouched with the stand kept, a withdraw's way
+#: home dragged its jaw over a door's edge and a counter's top, and the trunk
+#: rolled first, 2 -> 8.6 deg over a second with its pitch within 1.5 deg, then
+#: went over backward in 0.3 s -- the back line read it 0.2 s before the fall.
+#: ⚠ OFF LEVEL: no posture the legs hold rolls. ⚠ NOT LOWER: the door check's
+#: first way home begins with the trunk rolled 4-6 deg by its reach's push,
+#: and comes home on its own (a 4 deg line held 10 of Ben's bar's, 5 one). ⚠
+#: NOT HIGHER: at 6 deg a hold with another robot by came 0.13 s later, and
+#: the stand's rise it asks tipped the robot over backward.
+TIP_ROLL_RAD = math.radians(5.0)
 #: The phases of an arm that keeps no hand at work: at its rest, carried at
 #: the side a walk carries it at (#682), or left where its way home was held
 #: (`HELD_S`) -- what the stand's return waits on (`_go_home`), and what a
@@ -3325,19 +3338,27 @@ class Reach:
     g = self.stand.trunk.gravity()
     return self.held_pitch() - math.atan2(float(g[0]), -float(g[2]))
 
+  def trunk_roll(self) -> float:
+    """How far the trunk has rolled off level, rad (+ to its left), as its
+    IMU reads it: the pelvis's roll off the filter's gravity (`TrunkSense`).
+    No posture the legs hold rolls."""
+    g = self.stand.trunk.gravity()
+    return math.atan2(float(g[1]), -float(g[2]))
+
   def _leaning_back(self, side: str, dt: float) -> bool:
     """Whether an arm on its way to its rest -- in joint space, or its rest
     commanded and not yet read there (`homing`, `home`) -- and held back from
     it, its drivers more than `TIP_BACK_LAG_RAD` off its command, any joint,
     has had the trunk tipped back past `TIP_BACK_RAD` off the posture its legs
-    hold (`trunk_back`), as its IMU reads it, for `TIP_BACK_S` running; `dt`
-    its tick. A carry's way to its pose never has (#682)."""
+    hold (`trunk_back`), or rolled past `TIP_ROLL_RAD` either way off level
+    (`trunk_roll`), as its IMU reads it, for `TIP_BACK_S` running; `dt` its
+    tick. A carry's way to its pose never has (#682)."""
     arm = self.self_model.arm[side]
     homing = self.carry_q[side] is None and (
       self.phase[side] == "home"
       or (self.phase[side] == "rest" and self.homing[side] and not self.home(side)))
     over = (homing and float(np.abs(self.sensed[arm] - self.q_cmd[side]).max()) > TIP_BACK_LAG_RAD
-            and self.trunk_back() > TIP_BACK_RAD)
+            and (self.trunk_back() > TIP_BACK_RAD or abs(self.trunk_roll()) > TIP_ROLL_RAD))
     self._back[side] = self._back[side] + dt if over else 0.0
     return self._back[side] >= TIP_BACK_S - 1e-9
 

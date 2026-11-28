@@ -533,7 +533,15 @@ save a filmstrip PNG named after the script.
   door 112 reference read "held" and its run ended (as the tour's table 6 won
   a pass); ⚠ OFF THE PITCH THE STANDING POLICY IS SHOWN, LESS ITS
   TRIM (`held_pitch`), NEVER UPRIGHT: out of a bow the shown pitch walks down
-  ahead of the trunk, which mostly reads forward of it. ⚠ BOTH WAYS KEEP OFF
+  ahead of the trunk, which mostly reads forward of it. ⚠ AND SO, ON THE SAME
+  COUNT, WHERE THE TRUNK ROLLS PAST `TIP_ROLL_RAD` (5 deg) EITHER WAY OFF
+  LEVEL (#693's leftover (a); `Reach.trunk_roll`; SimNotes, "A way home that
+  rolls the body"): crouched with the stand kept, a withdraw's drag rolled the
+  trunk away from the hand 2 -> 8.6 deg in a second, its pitch within 1.5 deg,
+  then it went over backward in 0.3 s, the back line reading it 0.2 s before;
+  ⚠ NOT LOWER: the door check's first way home begins rolled 4-6 deg by its
+  reach's push, and comes home; ⚠ NOT HIGHER: held at 6 deg with another
+  robot by, the stand's rise it asks tipped the robot over. ⚠ BOTH WAYS KEEP OFF
   ANOTHER ROBOT THE LIDAR SEES IN ONE LOOK AS THE MOVE BEGINS (#678;
   `Reach._kept_off`, `HumanoidMission.look_round` and `keep_out`;
   SimNotes, "The arms keep off the other robot"): a

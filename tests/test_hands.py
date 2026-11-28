@@ -2510,6 +2510,87 @@ def test_the_tip_back_is_read_off_the_bow_the_legs_hold(monkeypatch):
     assert r.held("left") == held, back
 
 
+def _rolled(r, roll, back=0.0):
+  """The trunk, as its IMU reads it, rolled `roll` rad (+ to its left) off
+  level and pitched `back` behind the stand: gravity in its own frame."""
+  r.stand.trunk.gravity = lambda: np.array([-math.sin(back) * math.cos(roll), math.sin(roll),
+                                            -math.cos(back) * math.cos(roll)])
+
+
+@pytest.mark.parametrize("way", [1.0, -1.0])
+@pytest.mark.parametrize("phase", ["home", "rest"])
+def test_a_way_home_held_back_as_the_trunk_rolls_is_held_where_its_drivers_read_it(
+    phase, way, monkeypatch):
+  """#693's leftover (a) (W1's flights of Luca's live fall of 11-28 from its
+  stance, `door_final60` line 99): crouched with the stand kept, a withdraw's
+  way home dragged its jaw over the door's edge and the counter's top, the
+  arm 0.2-0.38 rad behind its command; the trunk ROLLED first, 2 -> 8.6 deg
+  over a second with its pitch within 1.5 deg, then went over backward in 0.3
+  s, the back line reading it 0.2 s before the fall. Any way home whose
+  drivers read it more than `TIP_BACK_LAG_RAD` off its command while the
+  trunk rolls past `TIP_ROLL_RAD` either way off level, its pitch at the
+  stand's, for `TIP_BACK_S` running, is held where its drivers read it, as
+  one tipped back is: pressing on nothing, its lifts spent left there."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "LIFTS", 0)
+  lag = 1.05 * rc.TIP_BACK_LAG_RAD
+  assert lag < rc.STALL_RAD, "the premise: no stall in it"
+  r, _ = _walking_home(phase=phase, watch=False)
+  read = _held_back(r, lag)
+  _rolled(r, way * 1.05 * rc.TIP_ROLL_RAD)
+  assert abs(r.trunk_back()) < 1e-9 and abs(abs(r.trunk_roll()) - 1.05 * rc.TIP_ROLL_RAD) < 1e-9
+  ticks = round(rc.TIP_BACK_S / 0.01)
+  for k in range(ticks - 1):
+    r.feel(np.zeros(3))
+    r._update(0.01)
+    assert not r.held("left"), k
+  r.feel(np.zeros(3))
+  r._update(0.01)
+  assert r.held("left") and not r.homing["left"] and r.home_over("left")
+  assert np.allclose(r.q_cmd["left"], read) and np.allclose(r.q_to["left"], read), \
+    "still pressed on toward its rest"
+
+
+def test_a_way_home_whose_trunk_rolls_under_the_line_or_nothing_holds_walks_on(monkeypatch):
+  """⚠ NOT LOWER, AND NEVER A WAY HOME NOTHING HOLDS: the door check's first
+  way home begins with the trunk rolled 4-6 deg by its reach's push and comes
+  home on its own (a 4 deg line held 10 of Ben's bar's such ways home, 5 deg
+  one) -- a roll under `TIP_ROLL_RAD` walks on however long, with the arm
+  held back; one past it walks on with its drivers under `TIP_BACK_LAG_RAD`
+  off its command, or for less than `TIP_BACK_S`; and a carry's way to its
+  pose (#682) never is."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "LIFTS", 0)
+  ticks = round(rc.TIP_BACK_S / 0.01)
+  n = 3 * ticks
+  lag = 1.05 * rc.TIP_BACK_LAG_RAD
+  assert n * 0.01 * rc.JOINT_RATE < 1.0, "the premise: its command not yet at the rest"
+  for held, roll in ((lag, 0.95 * rc.TIP_ROLL_RAD), (lag, -0.95 * rc.TIP_ROLL_RAD),
+                     (0.95 * rc.TIP_BACK_LAG_RAD, 3.0 * rc.TIP_ROLL_RAD)):
+    r, _ = _walking_home(watch=False)
+    _rolled(r, roll)
+    for k in range(n):
+      _held_back(r, held)
+      r.feel(np.zeros(3))
+      r._update(0.01)
+      assert r.phase["left"] == "home", (held, roll, k)
+  r, _ = _walking_home(watch=False)
+  _held_back(r, lag)
+  for k in range(n):
+    _rolled(r, 0.0 if k % ticks == ticks - 1 else 1.05 * rc.TIP_ROLL_RAD)
+    r.feel(np.zeros(3))
+    r._update(0.01)
+    assert r.phase["left"] == "home", k
+  r, _ = _walking_home(watch=False)
+  r.carry_q["left"] = np.array([0.15, 0.25, 0.0, 2.0, 0.0, 0.0])
+  _held_back(r, lag)
+  _rolled(r, 3.0 * rc.TIP_ROLL_RAD)
+  for k in range(n):
+    r.feel(np.zeros(3))
+    r._update(0.01)
+    assert r.phase["left"] == "home", k
+
+
 def test_each_way_home_begins_its_tip_back_count_afresh():
   """A way home's count of the trunk tipped back (`TIP_BACK_S`) is its own:
   one a way before it left running holds no new way home early -- and a
