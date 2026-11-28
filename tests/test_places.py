@@ -833,6 +833,257 @@ def test_a_wait_for_the_robot_across_a_look_is_bounded_and_its_interrupt_ends_it
     s.close()
 
 
+# ---- 4c. a walk for the address whose stand-in is a detour (#787) ------------------------
+
+#: Map words: seen free, seen solid.
+FREE, WALL = -5.0, 5.0
+
+
+class _Storeroom:
+  """#787's scene on a map of the robot's own, laid by hand where the 11-28 flight laid it
+  (B2r's dump at the address walk's first plan): a room seen free from x 18.0 to the
+  counter's face, mapped at 27.30-27.40; the counter's top seen free behind it (the band's
+  rays passed over it) to the east wall's inner face, mapped at 27.90-28.00; walls round
+  the room, its one door at its west end; outside it unknown. The robot stands where the
+  live find walked for its address, the sign's standoff; the address is the procedure's,
+  the sign's coordinates, 5 cm off the wall. `kind` changes it: "near door", a door in the
+  north wall by the counter; "outside seen", the floor outside the wall and the way round
+  to it seen; "low", the counter's top in the depth camera's layer, not the LIDAR's free;
+  "mirror", the robot outside, the wall's outer face and the outside alone seen. Its walks
+  arrive at once, a look sees nothing, a look round takes 30 s."""
+
+  def __init__(self, world, kind="", at=(26.05, -1.32), seen=True):
+    self.kind = kind
+    if kind == "mirror":
+      at = (29.0, -1.15)
+    self.body = _humanoid(world, at[0], at[1], 0.0)
+    m = self.m = self.body.mission
+    self.near = (27.85, -1.15)
+    self.went, self.timeouts, self.arounds = [], [], []
+    self.on_walk = None
+    if seen:
+      self.lay()
+    m.drive_to_routine = self.drive
+    m.face_routine = lambda heading: tick.result(True)
+    m.look_for_places = lambda: []
+    m._look_around_routine = self.look_round
+
+  def paint(self, x0, x1, y0, y1, v, layer=None):
+    g = self.m.grid
+    i0, j0 = g.world_to_cell(x0 + 1e-6, y0 + 1e-6)
+    i1, j1 = g.world_to_cell(x1 - 1e-6, y1 - 1e-6)
+    (g.grid if layer is None else layer)[j0:j1 + 1, i0:i1 + 1] = v
+
+  def lay(self):
+    p, kind = self.paint, self.kind
+    if kind == "mirror":
+      p(28.0, 30.0, -2.6, 0.1, FREE)            # ...the outside alone seen
+      p(27.95, 28.0, -7.0, 6.0, WALL)           # ...and the wall's outer face, its 13 m
+      return
+    p(18.0, 27.3, -2.5, 0.0, FREE)              # the room
+    p(27.3, 28.0, -0.6, 0.0, FREE)              # ...north of the counter, by the wall
+    p(27.3, 27.4, -2.5, -0.6, WALL)             # the counter's face
+    p(27.4, 27.9, -2.5, -0.6, FREE)             # its top, the band's rays over it
+    p(27.9, 28.0, -2.6, 0.1, WALL)              # the east wall
+    p(17.9, 28.0, 0.0, 0.1, WALL)               # the north wall
+    p(17.9, 28.0, -2.6, -2.5, WALL)             # the south wall
+    p(17.9, 18.0, -2.6, -1.6, WALL)             # the west wall, its door at y -1.6..-0.6
+    p(17.9, 18.0, -0.6, 0.1, WALL)
+    if kind == "near door":
+      p(26.0, 27.0, 0.0, 0.1, FREE)             # a door in the north wall, by the counter
+    if kind == "outside seen":
+      p(28.0, 29.5, -2.6, 1.0, FREE)            # the outside of the wall...
+      p(17.0, 29.5, 0.1, 1.0, FREE)             # ...and the way round to it
+      p(17.0, 17.9, -1.6, 0.1, FREE)
+    if kind == "low":
+      p(27.4, 27.9, -2.5, -0.6, 0.0)            # its top unseen by the LIDAR...
+      self.paint(27.4, 27.9, -2.5, -0.6, 4.0, layer=self.m.low)   # ...the depth camera's
+
+  def stand_in(self):
+    """Today's: the planner's own stand-in for the address."""
+    self.m._plan_to(*self.near)
+    return None if self.m._stand_in is None else tuple(round(v, 3) for v in self.m._stand_in)
+
+  def drive(self, x, y, timeout=90.0, stop=None):
+    m = self.m
+    self.went.append((round(x, 3), round(y, 3)))
+    self.timeouts.append(round(timeout, 3))
+    if self.on_walk is not None:
+      moved = yield from self.on_walk(x, y, timeout, stop)
+      if moved is not None:
+        return moved
+    m.data.time += 5.0
+    m._set_pose(x, y, 0.0)
+    m.last_drive = {"why": "", "goal": (x, y), "seconds": 5.0, "shortM": 0.0}
+    return True
+
+  def look_round(self, stop):
+    self.arounds.append(tuple(round(v, 3) for v in self.m.pose_xy()))
+    self.m.data.time += 30.0
+    return tick.result(bool(stop()))
+
+  def find(self, patience=300.0, stop=None, resume=False):
+    return self.body.run(self.m.find_routine(CHEST, near=self.near, patience=patience,
+                                             stop=stop, resume=resume))
+
+  def close(self):
+    self.body.close()
+
+
+def test_a_walk_for_the_address_whose_stand_in_is_a_detour_goes_to_the_floor_it_has_seen(world):
+  """#787: on 11-28 Luca's `find(60, 27.85, -1.15, 300)` walked for its address, the sign's
+  own coordinates, 5 cm off the storeroom's east wall on the counter's top. No body stands
+  there, so the planner stood in at the reachable cell nearest it in a straight line, 0.60
+  m east in the unknown outside the wall, and the walk went 55-89 m round the building where
+  the floor it had seen lay 1.00 m west. On the robot's map as that flight laid it, the
+  address walk goes to the floor it has seen nearest the address, in front of the counter:
+  never the address, its trail saying the address and the stand-in it walked instead.
+  Shown to fail on the tree before it, which walked to the address."""
+  s = _Storeroom(world)
+  try:
+    stand = s.stand_in()
+    assert stand == (28.45, -1.15), "the premise: today's stand-in is outside the wall"
+    rec = s.find(patience=60.0)
+    assert s.went[0] == (26.85, -1.15), s.went
+    walk = rec["trail"][0]
+    assert walk["to"] == "floor" and walk["address"] == list(s.near), walk
+    assert walk["insteadOf"] == list(stand), walk
+    assert "to the floor it saw by the address (26.85, -1.15) arrived" in st.find_trace(rec)
+  finally:
+    s.close()
+  s = _Storeroom(world, kind="low")             # ...the counter's top the depth camera's
+  try:
+    s.find(patience=60.0)
+    assert s.went[0] == (26.85, -1.15), s.went
+  finally:
+    s.close()
+
+
+def test_a_walk_for_the_address_goes_to_it_where_its_stand_in_is_no_detour(world):
+  """#787's rule moves only a walk whose stand-in is a DETOUR: the planner's walk to it longer
+  than the walk to the floor it has seen nearest the address by more than
+  `ADDRESS_DETOUR_M`. The address on open floor; the way round to the stand-in short (a door
+  by the counter: a walk round one dining table is a few metres); the address's own cell
+  unseen, behind a wall seen only from the far side (the robot outside: the stand-in through
+  the unknown may be the address's own side); no seen floor within `ADDRESS_FLOOR_M`; only
+  another robot's disc on the address: each walks to the address itself, as before. Shown to
+  fail with the detour's bar, the seen cell, the floor's reach or the map's own lattice
+  taken out of `address_floor`."""
+  s = _Storeroom(world)
+  try:
+    assert s.m.address_floor((25.0, -1.2), (28.45, -1.15)) is None, "a body stands there"
+  finally:
+    s.close()
+  s = _Storeroom(world, kind="near door")
+  try:
+    stand = s.stand_in()
+    assert stand == (28.45, -1.15), stand
+    assert s.m.address_floor(s.near, stand) is None, "a short way round"
+    s.find(patience=60.0)
+    assert s.went[0] == s.near
+  finally:
+    s.close()
+  s = _Storeroom(world, kind="mirror")
+  try:
+    stand = s.stand_in()
+    assert stand is not None and stand[0] < 27.9, "the premise: its stand-in is inside"
+    assert not s.m._seen_cell(*s.near) and s.m.address_floor(s.near, stand) is None
+    s.find(patience=60.0)
+    assert s.went[0] == s.near
+  finally:
+    s.close()
+  s = _Storeroom(world)
+  try:
+    s.paint(18.0, 27.3, -2.5, 0.0, 0.0)          # ...the room unseen but 2.85 m off
+    s.paint(24.0, 25.0, -1.8, -0.8, FREE)
+    assert s.m.address_floor(s.near, (28.45, -1.15)) is None, "no seen floor near it"
+  finally:
+    s.close()
+  s = _Storeroom(world)
+  try:
+    from pluggybot.body import KeepClear
+    s.m.others = [lambda: KeepClear(25.0, -1.2, root="r2_pluggybot", resting=True)]
+    s.near = (25.0, -1.2)                       # ...on open floor, the other robot on it
+    s.find(patience=60.0)
+    assert s.went[0] == s.near
+  finally:
+    s.close()
+
+
+def test_the_floor_by_the_address_is_on_its_own_side(world):
+  """#787's floor is the robot's OWN SIDE: where it has seen the floor outside the wall too
+  -- 0.6 m from the address, where the floor in front of the counter is 1.0 -- it goes to
+  the stretch of that floor its walk comes to first, never the nearer one round the
+  building. Shown to fail with the nearest of all the floor it has seen taken instead."""
+  s = _Storeroom(world, kind="outside seen")
+  try:
+    stand = s.stand_in()
+    assert stand == (28.45, -1.15), "the premise: today's stand-in is outside, on seen floor"
+    s.find(patience=60.0)
+    assert s.went[0] == (26.85, -1.15), s.went
+  finally:
+    s.close()
+
+
+def test_a_walk_for_the_address_switches_once_as_its_map_comes_to_hold_the_detour(world):
+  """#787's live form begins far off: the address unknown as the walk sets out, then walled
+  as the robot walks in and its map lays the wall, and the planner's stand-in turns outside.
+  The walk is asked again at each new stand-in its plans make, and walked to the floor it has
+  seen there -- once: a new stand-in on that walk changes nothing. Its time is the find's
+  own, and its interrupt takes the address's step again from the top, the floor judged
+  afresh. Shown to fail with the walk's own check taken out, or asked again on its floor."""
+  s = _Storeroom(world, seen=False)
+  try:
+    stops = []
+
+    def walk_in(x, y, timeout, stop):
+      if len(s.went) == 1:                      # ...the walk for the address: the map comes
+        s.lay()                                 # to hold the wall, a plan stands in outside
+        s.m._plan_memo = None
+        s.m._plan_to(*s.near)
+        stops.append(stop())
+        if stops[-1]:
+          s.m.data.time += 3.0
+          s.m.last_drive = {"why": lp.DRIVE_STOPPED, "goal": (x, y), "seconds": 3.0,
+                            "shortM": 1.8}
+          return False
+      elif len(s.went) == 2:                    # ...and on the floor's walk, a new one
+        s.m._stand_in, s.m._kept_by = (28.45, -0.95), (27.9, -1.0)
+        stops.append(stop())
+      return None
+      yield
+    s.on_walk = walk_in
+    rec = s.find(patience=60.0)
+    assert stops == [True, False] and s.went[:2] == [s.near, (26.85, -1.15)], (stops, s.went)
+    assert [w.get("to") for w in rec["trail"] if "to" in w][:2] == ["address", "floor"]
+    assert rec["trail"][0]["why"] == "detour", rec["trail"][0]
+    assert s.timeouts[1] == pytest.approx(60.0 - 3.0), "the floor's walk given what is left"
+  finally:
+    s.close()
+  s = _Storeroom(world)                         # ...its interrupt comes due on the floor's walk
+  try:
+    due = [False]
+
+    def cut(x, y, timeout, stop):
+      if len(s.went) == 1:
+        due[0] = True
+        s.m.data.time += 2.0
+        s.m.last_drive = {"why": lp.DRIVE_STOPPED, "goal": (x, y), "seconds": 2.0, "shortM": 0.5}
+        return False
+      return None
+      yield
+    s.on_walk = cut
+    rec = s.find(patience=120.0, stop=lambda: due[0])
+    assert rec["why"] == "interrupted" and s.went == [(26.85, -1.15)], (rec, s.went)
+    due[0] = False
+    s.on_walk = None
+    s.m._set_pose(26.05, -1.32, 0.0)
+    rec = s.find(patience=100.0, stop=lambda: False, resume=True)
+    assert s.went[:2] == [(26.85, -1.15), (26.85, -1.15)], "the address's step taken again"
+  finally:
+    s.close()
+
+
 # ---- 5. the verbs ----------------------------------------------------------------------
 
 
