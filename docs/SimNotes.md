@@ -1307,8 +1307,9 @@ between its head and the place within a body's width of the line
 guess's own error), is waited for. The robot stands still, its senses
 stepped, reading that again every 0.5 s, until none stands across,
 `HIDDEN_WAIT_S` (120 s, that day's median answer) is over, or the find
-ends; then it looks again from where it stands, and the search goes on as
-before. Flown at t_0928's draw from the live stance at the standoff (the
+ends; then it looks again from there -- walking back first if it was asked
+aside meanwhile, as a robot standing still 8.6 s rests -- and the search
+goes on as before. Flown at t_0928's draw from the live stance at the standoff (the
 pair, osmesa, the tree before beside it), Rowan resting where it stood and
 walking off 76 s into the job, as its live walk began: the find waited 80 s
 and found the sign from the standoff, three noise keys of three (81 s,

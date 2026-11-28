@@ -592,10 +592,12 @@ class _Across:
   (`seen_at`), until
   `leaves` s into the find, when it stands 2 m along the wall. A look sees the sign only from
   within 0.3 m of its standoff, with nobody standing within 0.3 m of the line to it (and never
-  where `hide` says it is not decoded). `kc` sets the other robot's `KeepClear` fields."""
+  where `hide` says it is not decoded). `kc` sets the other robot's `KeepClear` fields; at
+  `aside_at` s into the find, a wait's hold finds itself asked 2 m aside (it rests standing).
+  A wait's hold steps whole physics steps, as `_drive_routine` does."""
 
   def __init__(self, world, leaves=math.inf, seen=True, hide=False, off=0.18, out=0.86,
-               kc=None):
+               kc=None, aside_at=None):
     from pluggybot.home import storeroom
     self.tx, self.ty, _, self.facing = storeroom.tag_at("chest")
     c, s = math.cos(self.facing), math.sin(self.facing)
@@ -603,6 +605,7 @@ class _Across:
     self.at = (self.tx + out * c - off * s, self.ty + out * s + off * c)
     self.away = (self.at[0] - 2.0 * s, self.at[1] + 2.0 * c)
     self.leaves, self.seen, self.hide, self.kc = leaves, seen, hide, dict(kc or {})
+    self.aside_at = aside_at
     self.went, self.looked, self.held, self.looks = [], [], [], []
     self.near = (27.85, -1.15)                  # t_0928's find's address
     self.body = _humanoid(world, 22.8, -3.0, 0.0)
@@ -675,7 +678,11 @@ class _Across:
   def hold(self, seconds, v, w):
     assert (v, w) == (0.0, 0.0), "a wait stands still"
     self.held.append(seconds)
-    self.spend(seconds)
+    self.spend(round(seconds / self.m.model.opt.timestep) * self.m.model.opt.timestep)
+    if self.aside_at is not None and float(self.m.data.time) - self.t0 >= self.aside_at:
+      self.aside_at = None
+      x, y, th = self.m.pose
+      self.m._set_pose(x + 2.0 * math.sin(self.facing), y - 2.0 * math.cos(self.facing), th)
     return tick.result(None)
 
   def find(self, patience, stop=None, resume=False):
@@ -724,7 +731,9 @@ def test_a_look_is_waited_on_only_for_a_robot_its_lidar_sees_standing_across_it(
   as `others` says it (on the floor, under the line to a sign; dead, still till the world
   stands it up), or no other robot at all: none is waited for, and the find goes on at
   once, as it did, to the look round and the address. Shown to fail with the sight, the
-  placement, the width or the between taken out of it."""
+  placement, the width or the between taken out of it, and its down and dead cases with
+  either let in where the placement is read (a `KeepClear` says neither `seen` nor `resting`
+  of them)."""
   from pluggybot.body import SEAT_HELD_M
   cases = {"unseen": {"seen": False}, "where it says": {"kc": {"resting": False}},
            "off the line": {"off": SEAT_HELD_M + 0.2},
@@ -753,8 +762,11 @@ def test_a_wait_for_the_robot_across_a_look_is_bounded_and_its_interrupt_ends_it
   """#783's wait comes out of the find's own patience: a robot that stays is waited for
   `HIDDEN_WAIT_S` at most, then the sign is looked at again and the search goes on as it
   did (the look round, the address); a find whose patience runs out inside the wait ends
-  there, out of time, at its patience and never after; and its own interrupt (#692) ends it
-  there too, kept, and carried on the guess's step is taken again from its walk."""
+  there, out of time, at its patience and not a step after -- off the physics steps' grid
+  too, where a wait that stopped half a step short faced and looked past it -- its words
+  today's; a robot asked aside as it waits (it rests standing) walks back to look again;
+  and its own interrupt (#692) ends it there too, kept, and carried on the guess's step is
+  taken again from its walk."""
   s = _Across(world)                            # ...it stays
   try:
     rec = s.find(patience=10.0 + lp.HIDDEN_WAIT_S + 30.0 + 10.0 + 1.0)
@@ -766,11 +778,38 @@ def test_a_wait_for_the_robot_across_a_look_is_bounded_and_its_interrupt_ends_it
     s.close()
   s = _Across(world)                            # ...its patience runs out inside the wait
   try:
-    rec = s.find(patience=60.2)
+    class Life:
+      pass
+    life = Life()
+    life.body, life.data, life.model = s.body, s.m.data, s.m.model
+    s.t0 = float(s.m.data.time)
+    out = s.body.run(st._find(life, {"tag": CHEST, "x": s.near[0], "y": s.near[1],
+                                     "patience": 60.2003}))    # ...off the physics steps' grid
+    rec = s.m.last_find
     assert rec["why"] == "out of time" and s.went == [s.standoff()] and not s.looked, rec
-    assert float(s.m.data.time) - s.t0 == pytest.approx(60.2), "past its patience"
+    dt = s.m.model.opt.timestep
+    assert float(s.m.data.time) - s.t0 == pytest.approx(60.2003, abs=dt), "past its patience"
     assert s.waits(rec)[0]["seconds"] == pytest.approx(50.2)
     assert s.looks == [s.t0, s.t0 + 10.0], "a look again after its time was up"
+    # ...and its words are today's: the wait is said in the log's trace alone
+    assert out["reason"] == ("did not find tag 60 where it was last seen, nor round (27.85, -1.15) "
+                             "in 60 s and ran out of time (0 looks round)"), out["reason"]
+    assert "waited 50 s for r2_pluggybot across its look, still there" in out["trace"]
+  finally:
+    s.close()
+  s = _Across(world, leaves=40.0, aside_at=20.0)   # ...asked aside as it waits: back to look
+  try:
+    rec = s.find(patience=120.0)
+    assert rec["why"] == "found" and s.went == [s.standoff(), s.standoff()], (rec, s.went)
+    assert [e.get("to") or ("wait" if "waitedFor" in e else "look") for e in rec["trail"]] == [
+      "guess", "wait", "guess"]
+  finally:
+    s.close()
+  s = _Across(world, leaves=40.0, aside_at=20.0)   # ...its time running out on that walk back
+  try:
+    rec = s.find(patience=45.0)
+    assert rec["why"] == "out of time" and s.went == [s.standoff(), s.standoff()], (rec, s.went)
+    assert max(s.looks) < s.t0 + 45.0, "a look after its time was up"
   finally:
     s.close()
   s = _Across(world, leaves=70.0)               # ...its interrupt comes due inside the wait

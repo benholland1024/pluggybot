@@ -15,7 +15,7 @@ standing still spends no render.
 FINDING (`find_routine`). Where it should be first: where it was found,
 or where the row's drawing puts it off a sign already read
 (`Places.expected`) -- facing it from its standoff, a look (the other
-robot standing across it waited for, then a look again: #783's
+robot standing across it waited for, then a look again from there: #783's
 `_wait_across_routine`) and a look round, the walk there given what a walk
 that long needs (`guess_patience`). Else to `near` -- a job's address, in the map -- over
 #399's planner, and a search round it: a look-around (`LOOK_AROUND_DEG` turns, a
@@ -464,12 +464,13 @@ class HumanoidPlaces:
 
     return wall, seen, frontier, walk, known
 
-  def _across(self, at: tuple[float, float]) -> str | None:
+  def _across(self, at: tuple[float, float], eye=None) -> str | None:
     """The other robot standing across its look at `at` (#783), its root, or
     None: one its LIDAR sees (`seen_at`), standing where `others` places it
     at its body -- `seen`, standing or walking (#675), or `resting` --
-    between its head (its navigation camera, placed as a look places it,
-    `_placed`) and `at`, within `SEAT_HELD_M` of the line (`off_line`).
+    between `eye` (its head where none is given: its navigation camera,
+    placed as a look places it, `_placed`) and `at`, within `SEAT_HELD_M` of
+    the line (`off_line`).
     Never one placed only where it says it is, nor one down or dead
     (`KeepClear` says neither of those `seen` nor `resting`): on the floor
     it is under the line to a sign, and dead it does not move until the
@@ -478,7 +479,8 @@ class HumanoidPlaces:
               and self.seen_at(b.root) is not None]
     if not bodies:
       return None
-    eye, _ = self._placed({}, ())
+    if eye is None:
+      eye, _ = self._placed({}, ())
     for b in bodies:
       if off_line(b.x, b.y, float(eye[0]), float(eye[1]), at[0], at[1]) <= SEAT_HELD_M:
         return b.root
@@ -487,24 +489,29 @@ class HumanoidPlaces:
   def _wait_across_routine(self, at: tuple[float, float], halt, until: float) -> Routine:
     """Stand still while the other robot stands across its look at `at`
     (`_across`), its senses stepped, reading that again every
-    `HIDDEN_POLL_S` -- until none does, `HIDDEN_WAIT_S` is over, or `halt()`
-    (the place seen, its interrupt), and never past `until`, the find's own
-    end. The wait's record on the find's trail -- whom it waited for, how
-    long, and whether one still stood across as it ended -- or None where
-    none stood across."""
+    `HIDDEN_POLL_S` along the line it looked along, from where it looked --
+    so one asked aside meanwhile (it rests standing) waits on the look it
+    walks back to take -- until none does, `HIDDEN_WAIT_S` is over, or `halt()`
+    (the place seen, its interrupt), and never more than a physics step past
+    `until`, the find's own end, so the find is over where its time is. The
+    wait's record on the find's trail -- whom it waited for, how long, and
+    whether one still stood across as it ended -- or None where none stood
+    across."""
     who = self._across(at)
     if who is None:
       return None
+    eye, _ = self._placed({}, ())
     t0 = float(self.data.time)
     end = min(until, t0 + HIDDEN_WAIT_S)
     dt = self.model.opt.timestep
     across = who
     while not halt():
       left = end - float(self.data.time)
-      if left < 0.5 * dt:
+      if left <= 0.0:
         break
-      yield from self._drive_routine(min(HIDDEN_POLL_S, left), 0.0, 0.0)
-      across = self._across(at)
+      # ...a step at least: under half of one the hold steps nothing
+      yield from self._drive_routine(max(dt, min(HIDDEN_POLL_S, left)), 0.0, 0.0)
+      across = self._across(at, eye)
       if across is None:
         break
     return {"waitedFor": who, "seconds": round(float(self.data.time) - t0, 1),
@@ -631,7 +638,7 @@ class HumanoidPlaces:
           cut = mark
           break
         # ...THE OTHER ROBOT ACROSS THAT LOOK waited for, then a look again
-        # from where it stands (#783)
+        # from there (#783)
         waited = yield from self._wait_across_routine((gx, gy), halt, until)
         if waited is not None:
           rec["trail"].append(waited)
@@ -639,6 +646,16 @@ class HumanoidPlaces:
             cut = mark
             break
           x, y = self.pose_xy()
+          if math.hypot(x - sx, y - sy) > LOOKED_M:
+            # ...asked aside as it waited -- standing still, it rests (#415)
+            # -- back to where it looked from
+            yield from self.drive_to_routine(sx, sy, timeout=min(left(), self.guess_patience(sx, sy)),
+                                             stop=halt)
+            walked("guess", sx, sy)
+            if ended():
+              cut = mark
+              break
+            x, y = self.pose_xy()
           yield from self.face_routine(math.atan2(gy - y, gx - x))
           self.look_for_places()
           if ended():

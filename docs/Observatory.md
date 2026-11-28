@@ -29,8 +29,8 @@ nothing and the other robot -- one this robot's LIDAR sees, standing or
 resting -- stands between its head and the sign within a body's width of
 the line, the find now stands still and waits for it, 120 s at most and
 never past its patience, until that robot is off the line; then it looks
-again from there and goes on as before (a look round, the address, the
-lattice round it). Before, it walked on at once and never looked from there
+again from there (walking back first if it was asked aside meanwhile) and
+goes on as before (a look round, the address, the lattice round it). Before, it walked on at once and never looked from there
 again: on 11-28 both of Luca's finds of the chest's sign (t_0928) ran out
 while Rowan stood 0.18 m off that line.
 
