@@ -10,6 +10,50 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The clear after a charge stays by the station it charged at (#781, B2p, `loop-781`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte for
+byte as they were, and so is every word the clear says. Its status line, which
+the other robot is shown as what this one is doing ("standing by: clearing the
+charging station for the others -- back to (x, y)"), names the place it walks
+to: a spot round the station where it named the start pose. Its two History
+lines are as they were.
+
+**The change** (`HubLifecycle._clear_rack_routine`, `HOME_CLEAR_M`; SimNotes,
+"Two robots at one rack"). After a charge, a robot of the pair still within 2
+m of the station walked to its start pose in the house before its next
+decision: from the research center's lobby 20-25 m, from the mall's 30-33 m.
+The start pose is the clear's first walk now only within 10 m of the station
+it charged at, the house's (its starts lie 3.1 and 7.6 m from it); elsewhere
+the clear is the nearest spot 2.5 m round that station that the robot can
+plan to, then the next nearest from where that walk left it, three in all,
+and the start pose last.
+
+**What it does.** At the house's station nothing moves: the clear is the same
+walk, step for step, and the pair's recorded day (both its clears there) flew
+identical. At the lobby's and the mall's the robot decides where it charged.
+#781 counted 8 walks home from the lobby over the wakes of 11-18 to 11-28
+(11-28: 2, 11-22: 1, 11-18: 5); on 11-28 the chest taken after one failed on a
+find that ran out of its time on the way back, and the cube's find walked 67 s
+from the house. Flown after a charge there (base against branch): the walk
+home took 89 s at the lobby and ended 20 m off, and at the mall's ran out of
+its 90 s 22.6 m off; the clear takes 6-8 s to a spot 2.4-2.5 m off, also on
+the map a dock's fix had dropped (4 of 4). With the other robot waiting
+beside the standoff to charge next, the first spot lay past it and stalled
+its 30 s in the bay before the next got Luca clear: the other robot plugged
+in 7.35 s later than after the walk home at the mall's station and 0.1 s
+later at the lobby's (the walk home, slowed by the same waiting robot, timed
+out at 90 s 9.5 and 17.0 m off). One that came to charge later walked past
+Luca standing at its spot and plugged in 10.36 s later at the lobby's, 3.31
+s earlier at the mall's, and from the house past the mall's spot on the
+station's axis 10.77 s earlier. Our hands checks, the tour and the robots'
+own tries never reach the clear: none of them runs the day's loop.
+
+**To read.** Each `standing by: clearing the charging station` line after a
+charge at the lobby's or the mall's station names a place within 3 m of it,
+and the first job taken after one begins its walk there.
+
 ### A solve ends where its joints come back (#769, C18, `loop-769`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160

@@ -649,14 +649,37 @@ hold for the other robot at the neighbouring bay and then the stagnation
 wait until the errand's time ran out.
 
 **What is true now:** the rack the loop works round is the humanoid's
-charging station (`body.rack_prior`, the station's frame). After an
+charging station (`body.rack_prior`, the station's frame: the one it chose
+to charge at). After an
 interaction there, a robot with somebody else in the world leaves it before
 it decides, and before its day ends there (#594: DONE 0.37 m off it, a
 robot stood in the other's way in until asked aside), with
 `_leave_rack_routine`, and
 checks that it got there (`RACK_CLEAR_M`, `CLEAR_SPOTS`; History says where
 it ended); one that stays within its reach for `RACK_LINGER_S` doing nothing
-is logged `STATION: lingering`. A taken charge seat is waited for
+is logged `STATION: lingering`. It leaves to its start pose first only where
+that lies within `HOME_CLEAR_M` (10 m) of the station, the house's (its
+starts 3.1 and 7.6 m off); elsewhere to the nearest spot round the station
+it can plan to (`_clear_spots`, asked afresh after each walk that left it
+in reach, none twice), `CLEAR_SPOTS` of them, then its start pose
+(`_clear_far_routine`, #781): from the research center's lobby or the
+mall's the walk home was 20-33 m and came before the next decision, which
+the robot then made from the house. Flown there after a charge (#781's
+flights, base against branch): the walk home took 89 s at the lobby and
+ended 20 m off, and at the mall's ran out of its 90 s 22.6 m off; the clear
+takes 6-8 s to a spot 2.4-2.5 m off, also on the map a dock's fix had
+dropped (4 of 4); where no spot is reachable it still walks home. ⚠ Where the other robot waits beside the standoff to charge
+next, the nearest spot can lie past it, and the first walk stalls up to
+`CLEAR_DRIVE_S` (30 s) in the bay before the next gets it clear: the next
+dock came 7.35 s later than after the walk home at the mall's station, 0.1
+s at the lobby's -- the walk home slowed by the same waiting robot, timing
+out at 90 s 9.5 and 17.0 m off. A robot that comes to charge later walks
+past the one standing at its spot: it plugged in 10.36 s later than after
+the walk home at the lobby's and 3.31 s earlier at the mall's (the spot 15
+deg off the station's axis), and come from the house past the mall's 0-deg
+spot, on the axis, 10.77 s earlier (on the base its 200 s walk there ran
+out of its patience once). The clear stays bounded: `CLEAR_SPOTS` spots,
+none twice, then the start pose. A taken charge seat is waited for
 (`HubLifecycle._await_bay_routine`) for 3× the typical charge
 (`CHARGE_OCCUPANCY_S`, measured on the quadruped pair; the humanoids' are
 not yet), and a failed charge approach logs `charge_trace`.
