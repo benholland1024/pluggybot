@@ -12734,8 +12734,7 @@ on the door at the call -- and the round's keys read: the 9, all 9 kept from
 falling and 7 passing (the roll alone 4, the base 0), the held arm meeting at
 most 45 N as the body rose where the roll alone met 113-145 N; keys 12-23,
 both falls saved and none gained, 7 passes as on the base (k23 won, k14
-lost), the arm left on the door at the call in 5 where the base left it in 3;
-[[the other 15 and door k11]].
+lost), the arm left on the door at the call in 5 where the base left it in 3.
 
 **What is true now** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`,
 `_stand_at_ease`; `tests/test_hands.py`): the second path's hold reads the trunk rolled past 5
