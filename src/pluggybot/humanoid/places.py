@@ -463,13 +463,15 @@ class HumanoidPlaces:
 
   def _across(self, at: tuple[float, float]) -> str | None:
     """The other robot standing across its look at `at` (#783), its root, or
-    None: one its LIDAR sees (`seen_at`) and `others` places at its body
-    (#675: `seen`, or `resting`), within `SEAT_HELD_M` of the line from its
-    head -- its navigation camera, placed as a look places it (`_placed`) --
-    to `at`. Never one down or dead: on the floor it is under the line to a
-    sign, and dead it does not move until the world stands it up."""
-    bodies = [b for b in self._bodies() if b.root and not (b.down or b.dead)
-              and (b.seen or b.resting) and self.seen_at(b.root) is not None]
+    None: one its LIDAR sees (`seen_at`), standing where `others` places it
+    at its body -- `seen`, standing or walking (#675), or `resting` -- within
+    `SEAT_HELD_M` of the line from its head (its navigation camera, placed
+    as a look places it, `_placed`) to `at`. Never one placed only where it
+    says it is, nor one down or dead (`KeepClear` says neither of those
+    `seen` nor `resting`): on the floor it is under the line to a sign, and
+    dead it does not move until the world stands it up."""
+    bodies = [b for b in self._bodies() if b.root and (b.seen or b.resting)
+              and self.seen_at(b.root) is not None]
     if not bodies:
       return None
     eye, _ = self._placed({}, ())

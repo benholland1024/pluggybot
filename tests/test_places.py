@@ -601,7 +601,7 @@ class _Across:
     self.at = (self.tx + 0.86 * c - off * s, self.ty + 0.86 * s + off * c)
     self.away = (self.at[0] - 2.0 * s, self.at[1] + 2.0 * c)
     self.leaves, self.seen, self.hide, self.kc = leaves, seen, hide, dict(kc or {})
-    self.went, self.looked, self.held = [], [], []
+    self.went, self.looked, self.held, self.looks = [], [], [], []
     self.near = (27.85, -1.15)                  # t_0928's find's address
     self.body = _humanoid(world, 22.8, -3.0, 0.0)
     m = self.m = self.body.mission
@@ -656,6 +656,7 @@ class _Across:
     return math.hypot(px - (x + t * dx), py - (y + t * dy)) < 0.3
 
   def look(self):
+    self.looks.append(float(self.m.data.time))
     x, y, _ = self.m.pose
     if self.hide or math.hypot(x - self.sx, y - self.sy) > 0.3 or self.hidden(x, y):
       return []
@@ -716,10 +717,10 @@ def test_a_look_the_other_robot_stands_across_waits_for_it_and_looks_again(world
 def test_a_look_is_waited_on_only_for_a_robot_its_lidar_sees_standing_across_it(world):
   """#783's trigger is the robot's own senses: a robot its LIDAR has not seen (`seen_at`),
   one placed only where it says it is (a `KeepClear` neither seen nor resting), one off the
-  line by more than a body's width (`body.SEAT_HELD_M`), one down or dead -- on the floor,
-  under the line to a sign; dead, still till the world stands it up -- or no other robot at
-  all: none is waited for, and the find goes on at once, as it did, to the look round and
-  the address. Shown to fail with the sight, the placement, the width or the down and dead
+  line by more than a body's width (`body.SEAT_HELD_M`), one down or dead as `others` says
+  it -- on the floor, under the line to a sign; dead, still till the world stands it up --
+  or no other robot at all: none is waited for, and the find goes on at once, as it did, to
+  the look round and the address. Shown to fail with the sight, the placement or the width
   taken out of it."""
   from pluggybot.body import SEAT_HELD_M
   cases = {"unseen": {"seen": False}, "where it says": {"kc": {"resting": False}},
@@ -761,10 +762,11 @@ def test_a_wait_for_the_robot_across_a_look_is_bounded_and_its_interrupt_ends_it
     s.close()
   s = _Across(world)                            # ...its patience runs out inside the wait
   try:
-    rec = s.find(patience=60.0)
+    rec = s.find(patience=60.2)
     assert rec["why"] == "out of time" and s.went == [s.standoff()] and not s.looked, rec
-    assert float(s.m.data.time) - s.t0 == pytest.approx(60.0), "past its patience"
-    assert s.waits(rec)[0]["seconds"] == pytest.approx(50.0)
+    assert float(s.m.data.time) - s.t0 == pytest.approx(60.2), "past its patience"
+    assert s.waits(rec)[0]["seconds"] == pytest.approx(50.2)
+    assert s.looks == [s.t0, s.t0 + 10.0], "a look again after its time was up"
   finally:
     s.close()
   s = _Across(world, leaves=70.0)               # ...its interrupt comes due inside the wait
@@ -776,7 +778,7 @@ def test_a_wait_for_the_robot_across_a_look_is_bounded_and_its_interrupt_ends_it
       return due[0]
     rec = s.find(patience=300.0, stop=stop)
     assert rec["why"] == "interrupted" and "waitedFor" in rec["trail"][-1], rec
-    assert s.m._find_kept is not None
+    assert s.m._find_kept is not None and s.looks == [s.t0, s.t0 + 10.0], s.looks
     due[0] = False
     s.spend(15.0)                               # the ask, carried on
     rec = s.find(patience=260.0, stop=lambda: False, resume=True)
