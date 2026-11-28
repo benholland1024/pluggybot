@@ -95,10 +95,9 @@ STANDOFF_M = 1.8
 #: MEASURED, static rays at the counter's row: a standing robot hides part
 #: of a sign within 0.25 m of it -- an arm out, a body turned and the
 #: guess's own error are the rest). One standing still there is most often
-#: one thinking -- Rowan stood through three answers on 11-28 -- and the cap
-#: is that day's median answer (203 of them, 138 s of wall at the world's
-#: 0.79x real time, 110 s of its own). A robot that stays longer is left to
-#: the search as before.
+#: one thinking, and the cap is a median answer (11-28's 203, 138 s of wall
+#: at the world's 0.79x real time, 110 s of its own). A robot that stays
+#: longer is left to the search as before.
 HIDDEN_WAIT_S = 120.0
 #: ...standing still, its senses stepped, reading that again this often, s.
 HIDDEN_POLL_S = 0.5

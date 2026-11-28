@@ -3100,8 +3100,9 @@ save a filmstrip PNG named after the script.
   resting where `others` places it, between its head and the place within a
   body's width of the line (`SEAT_HELD_M`), is waited for, standing still,
   `HIDDEN_WAIT_S` (120 s) at most and never past the find's patience; then
-  it looks again from there -- walking back first if it was asked aside
-  meanwhile -- and searches as before. ⚠ Never one placed only where it
+  it looks again from there -- walking back to its standoff first if it
+  stands more than `LOOKED_M` (1.25 m) off it, asked aside meanwhile -- and
+  searches as before. ⚠ Never one placed only where it
   says it is, nor one down, dead, beside or behind its head. ⚠ The
   signs are put in at load (`humanoid/world.py`), after the robots. ⚠
   Places ride a restart WITH the map (no map back, no places) and a true
