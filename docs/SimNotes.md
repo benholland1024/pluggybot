@@ -1291,6 +1291,45 @@ before). Where the 90 s used to run out the robot now walks straight in,
 and the counter's work after it is a new draw: its verdicts moved both
 ways, the cube's passes 50 of 64 against 52 (Observatory.md, the period).
 
+**A look the other robot stands across waits for it** (#783). On 11-28
+Rowan stood 0.9 m in front of the chest's sign for nine minutes, through
+three of its own answers, 0.18 m off the line from the sign's standoff.
+Luca's two finds of the sign (45 s, then 300 s) each looked once from the
+standoff, saw nothing, looked round and walked on, and never looked from
+there again; both ran out of time, and the chest's job with them. Static
+rays from the standoff: a robot standing at the counter hides part of a
+row's sign within 0.25 m of that line (0.10 m nearer the looker, where the
+line runs over its shoulders). Now (`HumanoidPlaces._wait_across_routine`),
+after the look from where a place should be sees nothing, a robot its LIDAR
+sees (`seen_at`), standing or resting where `others` places it (#675),
+between its head and the place within a body's width of the line
+(`SEAT_HELD_M`: the band and a margin for an arm out, a body turned and the
+guess's own error), is waited for. The robot stands still, its senses
+stepped, reading that again every 0.5 s, until none stands across,
+`HIDDEN_WAIT_S` (120 s, that day's median answer) is over, or the find
+ends; then it looks again from where it stands, and the search goes on as
+before. Flown at t_0928's draw from the live stance at the standoff (the
+pair, osmesa, the tree before beside it), Rowan resting where it stood and
+walking off 76 s into the job, as its live walk began: the find waited 80 s
+and found the sign from the standoff, three noise keys of three (81 s,
+1.9-2.6 m walked in all; one went on to open the chest), where the tree
+before looked round, walked 88 m round the building and ran out of its 300
+s, "3 looks round", as it did live. With Rowan staying both ran out, the
+base after a 61 m walk and this after its 120 s and a 55 m one; the live
+first find, of 45 s, ran out at the standoff, the base's in the lobby. No
+fall in ten flights. ⚠ The walk out of the room was the find's walk to its
+address, (27.85, -1.15), inside the counter by the east wall: its stand-in
+lay outside the wall, nearer in a straight line, and the walk went round
+the building to it on both trees -- a fault of its own. ⚠ A robot that
+stays costs the find up to 120 s it would have spent searching -- on the
+robots' usual 120 s find, all of it -- and a search can see a sign
+obliquely past it: walked up from the counter's cube end, a find saw this
+sign in 4 s, Rowan 1.25 m off that line. ⚠ At the row two robots never
+wait on each other: its signs are 1.2 m apart, and on one sign's line only
+the robot behind waits. Two looks at signs on facing walls, each robot
+between the other and its sign, would; each wait ends at its own 120 s,
+and no two signs of one room of the house face each other.
+
 **The walking look costs a render**, 14-20 ms on the dev GPU under EGL and
 32 ms on the box under osmesa: a look every metre walked or 45 deg turned,
 never oftener than 0.5 s, and none standing -- 16 ms a sim second at the

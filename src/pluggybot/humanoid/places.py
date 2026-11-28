@@ -14,9 +14,10 @@ standing still spends no render.
 
 FINDING (`find_routine`). Where it should be first: where it was found,
 or where the row's drawing puts it off a sign already read
-(`Places.expected`) -- facing it from its standoff, a look and a look
-round, the walk there given what a walk that long needs
-(`guess_patience`). Else to `near` -- a job's address, in the map -- over
+(`Places.expected`) -- facing it from its standoff, a look (the other
+robot standing across it waited for, then a look again: #783's
+`_wait_across_routine`) and a look round, the walk there given what a walk
+that long needs (`guess_patience`). Else to `near` -- a job's address, in the map -- over
 #399's planner, and a search round it: a look-around (`LOOK_AROUND_DEG` turns, a
 look after each) from each viewpoint `next_viewpoint` picks, the frontiers
 of its own map nearest `near` and then a lattice round it, until the tag is
@@ -469,10 +470,10 @@ class HumanoidPlaces:
     at its body -- `seen`, standing or walking (#675), or `resting` --
     between its head (its navigation camera, placed as a look places it,
     `_placed`) and `at`, within `SEAT_HELD_M` of the line (`off_line`).
-    Never one placed only where it
-    says it is, nor one down or dead (`KeepClear` says neither of those
-    `seen` nor `resting`): on the floor it is under the line to a sign, and
-    dead it does not move until the world stands it up."""
+    Never one placed only where it says it is, nor one down or dead
+    (`KeepClear` says neither of those `seen` nor `resting`): on the floor
+    it is under the line to a sign, and dead it does not move until the
+    world stands it up."""
     bodies = [b for b in self._bodies() if b.root and (b.seen or b.resting)
               and self.seen_at(b.root) is not None]
     if not bodies:
@@ -521,7 +522,8 @@ class HumanoidPlaces:
     look-`arounds`, where the place is (`at`) once found, and its `trail`,
     in order: each walk -- what to (`to`: "guess", where the place should
     be; "address"; "viewpoint") and how it ended (its `last_drive`) -- and
-    each look round (`lookedAt`); then where the belief stood (`err`
+    each look round (`lookedAt`) and each wait for the other robot across a
+    look (`waitedFor`); then where the belief stood (`err`
     against the truth, a trace's). Out of time, a walk ends where it stands
     and a look-around at its next look.
 
