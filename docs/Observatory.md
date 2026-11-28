@@ -24,19 +24,28 @@ lines are as they were.
 "Two robots at one rack"). After a charge, a robot of the pair still within 2
 m of the station walked to its start pose in the house before its next
 decision: from the research center's lobby 20-25 m, from the mall's 30-33 m.
-The start pose is the clear now only within 10 m of the station it charged at,
-the house's (its starts lie 3.1 and 7.6 m from it); elsewhere the clear is the
-nearest spot 2.5 m round that station that the robot can plan to, then the
-others, and the start pose only where there is none.
+The start pose is the clear's first walk now only within 10 m of the station
+it charged at, the house's (its starts lie 3.1 and 7.6 m from it); elsewhere
+the clear is the nearest spot 2.5 m round that station that the robot can
+plan to, then the next nearest from where that walk left it, three in all,
+and the start pose last.
 
 **What it does.** At the house's station nothing moves: the clear is the same
 walk, step for step, and the pair's recorded day (both its clears there) flew
-identical. At the lobby's and the mall's the robot decides where it charged:
+identical. At the lobby's and the mall's the robot decides where it charged.
 #781 counted 8 walks home from the lobby over the wakes of 11-18 to 11-28
-(11-28: 2, 11-22: 1, 11-18: 5), and on 11-28 the chest taken after one failed
-on a find that ran out of its time on the way back, and the cube's find walked
-67 s from the house. Our hands checks, the tour and the robots' own tries
-never reach the clear: none of them runs the day's loop.
+(11-28: 2, 11-22: 1, 11-18: 5); on 11-28 the chest taken after one failed on a
+find that ran out of its time on the way back, and the cube's find walked 67 s
+from the house. Flown after a charge there (base against branch): the walk
+home took 89 s at the lobby and ended 20 m off; the clear takes 6-8 s to a spot
+2.4-2.5 m off, also on the map a dock's fix had dropped (4 of 4). With the
+other robot waiting beside the standoff to charge next, the first spot lay
+past it and stalled its 30 s in the bay before the next got Luca clear: the
+other robot plugged in 7.35 s later than after the walk home at the mall's
+station and 0.1 s later at the lobby's (the walk home, slowed by the same
+waiting robot, timed out at 90 s 9.5 and 17.0 m off). Our hands checks, the
+tour and the robots' own tries never reach the clear: none of them runs the
+day's loop.
 
 **To read.** Each `standing by: clearing the charging station` line after a
 charge at the lobby's or the mall's station names a place within 3 m of it,
