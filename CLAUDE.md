@@ -3094,7 +3094,16 @@ save a filmstrip PNG named after the script.
   over its own map (`Navigator.walk_m`), at least a viewpoint's 90 s --
   given 90 s, every far first walk ran out short; at the charge's 6 s a
   metre, two from the mall whose map read 27 m through a wall it had carved
-  out (#401) did. ⚠ The
+  out (#401) did. ⚠ A LOOK FROM WHERE IT SHOULD BE THAT THE OTHER ROBOT
+  STANDS ACROSS WAITS FOR IT (#783; `HumanoidPlaces._wait_across_routine`;
+  SimNotes, the same): a robot its LIDAR sees (`seen_at`), standing or
+  resting where `others` places it, between its head and the place within a
+  body's width of the line (`SEAT_HELD_M`), is waited for, standing still,
+  `HIDDEN_WAIT_S` (120 s) at most and never past the find's patience; then
+  it looks again from there -- walking back to its standoff first if it
+  stands more than `LOOKED_M` (1.25 m) off it, asked aside meanwhile -- and
+  searches as before. ⚠ Never one placed only where it
+  says it is, nor one down, dead, beside or behind its head. ⚠ The
   signs are put in at load (`humanoid/world.py`), after the robots. ⚠
   Places ride a restart WITH the map (no map back, no places) and a true
   death, a stand-up or a station's fix that moves the belief (#681) forgets

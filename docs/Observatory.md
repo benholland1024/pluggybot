@@ -10,6 +10,53 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A find's look the other robot stands across waits for it (#783, B2q, `loop-783`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte
+for byte as they were, and so is every word a `find` says. A find that
+waited and then found its place reads ok, as any find that finds does; one
+whose time ran out inside the wait says what a find out of time has always
+said ("did not find tag N where it was last seen, nor round (x, y) in S s
+and ran out of time (N looks round)"), its seconds counting the wait. The
+wait is said in the log's trace alone ("waited S s for ROOT across its
+look").
+
+**The change** (`HumanoidPlaces._wait_across_routine`, `_across`,
+`HIDDEN_WAIT_S`; SimNotes, "Places, not coordinates"). A find looks first
+from where its place should be, 1.8 m out of its sign. Where that look sees
+nothing and the other robot -- one this robot's LIDAR sees, standing or
+resting -- stands between its head and the sign within a body's width of
+the line, the find now stands still and waits for it, 120 s at most and
+never past its patience, until that robot is off the line; then it looks
+again from there (walking back to its standoff first if it was asked more
+than 1.25 m aside meanwhile) and goes on as before (a look round, the
+address, the lattice round it). Before, it walked on at once and never looked from there
+again: on 11-28 both of Luca's finds of the chest's sign (t_0928) ran out
+while Rowan stood 0.18 m off that line.
+
+**What the period is for.**
+- **The acceptance**: no find whose look from where its sign should be the
+  other robot stood across, and left within 120 s, runs out of time
+  searching elsewhere (the log's trace says each wait, whom for, and how
+  long). Flown at t_0928's draw, Rowan walking off 76 s into the job: the
+  find waited 80 s and found the sign from its standoff, three noise keys of
+  three (one went on to open the chest), where the tree before ran out of its
+  300 s each time, 88 m walked round the building, "3 looks round", as live.
+- **What it costs**: a find whose look a robot stays across loses up to 120
+  s of its search -- a robot's usual 120 s find all of it -- and a search
+  could have seen the sign obliquely past it, or from where its address walk
+  took it, that much later. With Rowan staying, flown, both trees ran out of
+  time, the base walking 60.8 m round the building for its address and the
+  branch 55 m after its wait. Standing still 8.6 s, a waiting robot rests
+  and may be asked aside by the other's walk.
+- **What it leaves**: a look round, the address's look or a viewpoint's that
+  the other robot stands across (only the look from where the place should
+  be waits); a robot this one's LIDAR does not see; one down or dead; and a
+  find's walk to an address that lies inside the counter by its wall, which
+  stands in on the wall's far side and walks round the building, on both
+  trees.
+
 ### A carry of an open hand pressed on a top ends where its press tips the body back (#782, A12, `loop-782`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
