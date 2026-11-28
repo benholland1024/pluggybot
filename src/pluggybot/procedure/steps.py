@@ -461,6 +461,11 @@ def find_trace(rec: dict) -> str:
       parts.append(f"looked round at ({e['lookedAt'][0]:.2f}, {e['lookedAt'][1]:.2f})")
       i += 1
       continue
+    if "waitedFor" in e:
+      parts.append(f"waited {float(e['seconds']):.0f} s for {e['waitedFor']} across its look"
+                   + (", still there" if e.get("across") else ""))
+      i += 1
+      continue
     j = i
     while (e.get("to") == "viewpoint" and j + 1 < len(trail)
            and trail[j + 1].get("to") == "viewpoint" and trail[j + 1].get("why") == e.get("why")):

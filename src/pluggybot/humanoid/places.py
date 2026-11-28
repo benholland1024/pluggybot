@@ -42,6 +42,7 @@ import mujoco
 import numpy as np
 
 from pluggybot.activity import cage
+from pluggybot.body import SEAT_HELD_M
 from pluggybot.control import wrap_angle
 from pluggybot.mapping.places import CLOSE_M, OBLIQUE_RAD, Places
 from pluggybot.navigator import DRIVE_STOPPED
@@ -86,6 +87,30 @@ GUESS_WALK_S_M = 10.0
 #: the quadrupeds' (#419), where the neighbours' signs 1 m either side
 #: were inside their camera's half-field and one look there fit the row.
 STANDOFF_M = 1.8
+#: ⚠ A LOOK FROM THERE THAT THE OTHER ROBOT STANDS ACROSS WAITS FOR IT, this
+#: long at most, s, out of the find's own patience (#783; SimNotes, "Places,
+#: not coordinates"): a robot its LIDAR sees (`seen_at`), standing, within a
+#: body's width (`body.SEAT_HELD_M`) of the line from its head to where the
+#: place should be. MEASURED (static rays, the counter's row from its
+#: standoff): a robot at the counter hides part of a sign within 0.25 m of
+#: that line, and on 11-28 Rowan stood 0.18 m off it for nine minutes -- the
+#: rest of the width is margin for an arm out, a body turned and the guess's
+#: own error. The cap: the median think of the robot standing there (11-28's
+#: 207 answers, 134 s of wall at the world's 0.8x real time, ~107 s of its
+#: own) -- the other robot standing still across a look is one thinking, as
+#: Rowan was; t_0928's 300 s find needed 76 s of it. Longer, a robot that
+#: stays is left to the search as before.
+HIDDEN_WAIT_S = 120.0
+#: ...standing still, its senses stepped, reading that again this often, s.
+HIDDEN_POLL_S = 0.5
+
+
+def off_line(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+  """How far (px, py) is from the segment from (ax, ay) to (bx, by), m."""
+  dx, dy = bx - ax, by - ay
+  l2 = dx * dx + dy * dy
+  t = 0.0 if l2 == 0.0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / l2))
+  return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
 def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
@@ -436,6 +461,49 @@ class HumanoidPlaces:
 
     return wall, seen, frontier, walk, known
 
+  def _across(self, at: tuple[float, float]) -> str | None:
+    """The other robot standing across its look at `at` (#783), its root, or
+    None: one its LIDAR sees (`seen_at`) and `others` places at its body
+    (#675: `seen`, or `resting`), within `SEAT_HELD_M` of the line from its
+    head -- its navigation camera, placed as a look places it (`_placed`) --
+    to `at`. Never one down or dead: on the floor it is under the line to a
+    sign, and dead it does not move until the world stands it up."""
+    bodies = [b for b in self._bodies() if b.root and not (b.down or b.dead)
+              and (b.seen or b.resting) and self.seen_at(b.root) is not None]
+    if not bodies:
+      return None
+    eye, _ = self._placed({}, ())
+    for b in bodies:
+      if off_line(b.x, b.y, float(eye[0]), float(eye[1]), at[0], at[1]) <= SEAT_HELD_M:
+        return b.root
+    return None
+
+  def _wait_across_routine(self, at: tuple[float, float], halt, until: float) -> Routine:
+    """Stand still while the other robot stands across its look at `at`
+    (`_across`), its senses stepped, reading that again every
+    `HIDDEN_POLL_S` -- until none does, `HIDDEN_WAIT_S` is over, or `halt()`
+    (the place seen, its interrupt), and never past `until`, the find's own
+    end. The wait's record on the find's trail -- whom it waited for, how
+    long, and whether one still stood across as it ended -- or None where
+    none stood across."""
+    who = self._across(at)
+    if who is None:
+      return None
+    t0 = float(self.data.time)
+    end = min(until, t0 + HIDDEN_WAIT_S)
+    dt = self.model.opt.timestep
+    across = who
+    while not halt():
+      left = end - float(self.data.time)
+      if left < 0.5 * dt:
+        break
+      yield from self._drive_routine(min(HIDDEN_POLL_S, left), 0.0, 0.0)
+      across = self._across(at)
+      if across is None:
+        break
+    return {"waitedFor": who, "seconds": round(float(self.data.time) - t0, 1),
+            "across": across is not None}
+
   def find_routine(self, tag: int, near: tuple[float, float] | None,
                    patience: float, stop=None, resume: bool = False) -> Routine:
     """Find the place `tag` marks (the module docstring). Returns its
@@ -555,6 +623,20 @@ class HumanoidPlaces:
         if ended():
           cut = mark
           break
+        # ...THE OTHER ROBOT ACROSS THAT LOOK waited for, then a look again
+        # from where it stands (#783)
+        waited = yield from self._wait_across_routine((gx, gy), halt, until)
+        if waited is not None:
+          rec["trail"].append(waited)
+          if ended():
+            cut = mark
+            break
+          x, y = self.pose_xy()
+          yield from self.face_routine(math.atan2(gy - y, gx - x))
+          self.look_for_places()
+          if ended():
+            cut = mark
+            break
         rec["arounds"] += 1
         if (yield from self._look_around_routine(halt)):
           cut = mark
