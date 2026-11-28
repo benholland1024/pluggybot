@@ -1216,7 +1216,9 @@ def test_a_carry_ended_for_its_press_holds_the_body_where_it_has_got_to():
   into a reach rode its plan's crouch 17 cm down). Ended for its press, the
   carry holds the body in the posture it holds where it stands within
   `POSTURE_TOL` of it -- a trunk that only sways asks nothing new -- else
-  where it has got to."""
+  where it has got to. (Live, a hold with the body off its posture comes
+  only where the carry asked none, or past `POSTURE_WAIT_S`: the count's
+  gate is the carry's `settling`, its stand stubbed as still here.)"""
   dt = 0.01
   ticks = round(rc.HOME_TIP_S / dt)
   over = 1.5 * rc.HOME_TIP_NM / PRESS_AT_M

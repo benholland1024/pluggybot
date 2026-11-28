@@ -3715,12 +3715,13 @@ class Reach:
     `verb`), reading a load (`loaded`: its mean past `CARRY_PRESSED_SHARE` of
     `PRESSED_ASK_N`), has read what its arm reads tip the body away from the
     hand past `HOME_TIP_NM` (minus `_tipping`), on commands whose balance
-    closes (`closed`) with the body standing in its posture -- never while
-    one still comes (`moving`, the carry's `settling`, #699's back-off among
-    them: the balance takes the body as still) -- for `HOME_TIP_S` running
-    (#782); `dt` its tick. The count is the carry's own (`pulls`): any
-    command under the line, unclosed or with the body moving, begins it
-    again."""
+    closes (`closed`), none while a posture the carry asked still comes
+    (`moving`, its `settling`, #699's back-off among it: the balance takes
+    the body as still), for `HOME_TIP_S` running (#782); `dt` its tick. ⚠ A
+    carry that asked no posture, or whose posture has not come in
+    `POSTURE_WAIT_S`, is counted whatever the body does (#782's review, round
+    2: open). The count is the carry's own (`pulls`): any command under the
+    line, unclosed or with its posture coming, begins it again."""
     over = (loaded and not moving and self.closed[side]
             and -self._tipping(side) > HOME_TIP_NM)
     st["shoved"] = st.get("shoved", 0.0) + dt if over else 0.0
@@ -3741,6 +3742,8 @@ class Reach:
     here = self._in_or_got_to()
     if here != tuple(float(v) for v in self.posture):
       self.hold_posture(*here)
+    # ...its command stepped there in one tick, as `_struck`'s and `_ease`'s
+    # are: to where the arm stands, its spring let go, no gap for its servo
     self.q_cmd[side] = self.sensed[self.self_model.arm[side]].copy()
     self.phase[side] = "blocked"
 

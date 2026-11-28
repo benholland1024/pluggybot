@@ -13494,8 +13494,8 @@ reading saved 8 of 8 and the trunk's 2.
 **What is true now** (`Reach._carry_shoved`, `_carry_held`;
 `tests/test_force_move.py`): a procedure's carry (`move_hand`) of a hand
 that holds nothing, reading a load past the carry's line (#699's mean, 20
-N), whose arm's reading -- on commands whose whole-body balance closes, the
-body standing in its posture -- tips the body away from the hand past
+N), whose arm's reading -- on commands whose whole-body balance closes,
+none while a posture the carry asked still comes -- tips the body away from the hand past
 `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s) running ends there: out of
 reach and loaded, as one whose arm cannot follow from the posture it is
 kept in ends, its arm held where its drivers read it (phase "blocked":
@@ -13503,9 +13503,12 @@ nothing solves it again), pressing on nothing, and the body held in its
 posture, or where it has got to if one still comes (held at its joints
 alone, a hand rides a posture still coming down into what it pressed). Any
 way the reading tips the body away counts: a push away at the hand's height
-tips it as a press down ahead does. While a posture still comes -- #699's
-back-off among them -- nothing is counted: the balance takes the body as
-still. Its words are `MOVE_LOADED`'s, each clause true of it: the hand,
+tips it as a press down ahead does. While a posture the carry asked still
+comes -- #699's back-off among them -- nothing is counted: the balance takes
+the body as still. A carry that asked none, or whose posture has not come in
+`POSTURE_WAIT_S` (4 s), is counted whatever the body does (round 2 of the
+review: open; gated on the stand as still, `_posture_held`, the body's own
+sway would be no count either). Its words are `MOVE_LOADED`'s, each clause true of it: the hand,
 pressed on what it rests on, could go no further that way from the posture
 it is in; it holds nothing; it read a push past 20 N; the body kept its
 posture. A gripped hand's carry, a pull and the loop's own carry (a

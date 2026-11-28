@@ -24,7 +24,8 @@ press.
 **The change** (`Reach._carry_shoved`, `_carry_held`; SimNotes, "An open
 hand pressed down onto a top"). A procedure's carry of a hand that holds
 nothing, reading a load past 20 N, whose arm's reading -- on commands whose
-whole-body balance closes, the body standing in its posture -- tips the body
+whole-body balance closes, none while a posture the carry asked still comes
+-- tips the body
 away from the hand past 15 N m for 0.2 s running (a walk's hand-over's line,
 `HOME_TIP_NM`) ends there, out of reach and loaded, its arm held where its
 drivers read it, pressing on nothing, and its body in the posture it has got

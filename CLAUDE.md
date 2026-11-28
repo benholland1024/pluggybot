@@ -616,8 +616,8 @@ save a filmstrip PNG named after the script.
   at its ask is planned again once light (`recheck`: it plans none on its
   way). One so ended out of reach where another posture would reach says why
   (`steps.MOVE_LOADED`). Never the loop's own (a charge's). ⚠ AND ONE WHOSE
-  ARM'S READING -- ON COMMANDS THAT CLOSE, THE BODY STANDING IN ITS POSTURE
-  -- TIPS THE BODY AWAY FROM THE HAND PAST `HOME_TIP_NM` (15 N m) FOR
+  ARM'S READING -- ON COMMANDS THAT CLOSE, NONE WHILE A POSTURE IT ASKED
+  STILL COMES -- TIPS THE BODY AWAY FROM THE HAND PAST `HOME_TIP_NM` (15 N m) FOR
   `HOME_TIP_S` (0.2 s) RUNNING ENDS THERE, OUT OF REACH AND LOADED, ITS ARM
   HELD WHERE ITS DRIVERS READ IT AND ITS BODY WHERE IT HAS GOT TO (#782;
   `Reach._carry_shoved`, `_carry_held`; SimNotes, "An open hand pressed down
