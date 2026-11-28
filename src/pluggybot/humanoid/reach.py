@@ -3276,7 +3276,8 @@ class Reach:
     (#785's option 1): the held arm is fixed to the torso, and rising with the
     waist turning home, it swung into a cupboard's door at 36-134 N and the
     robot went over backward. The waist goes home with the next posture asked,
-    or the arm's next way home."""
+    the arm's next way home, or a walk's hand-over (`to_walk_routine` asks it
+    home once every arm is at ease)."""
     if self.stand_home and all(p in AT_EASE for p in self.phase.values()):
       self.stand_home = False
       held = any(p == "held" for p in self.phase.values())

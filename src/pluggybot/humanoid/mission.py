@@ -852,6 +852,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       while (any(p not in AT_EASE for p in self.reach.phase.values())
              or not all(self.reach.home_over(s) for s in hm.SIDES)
              or not self.stand.settled or not self.reach.waist_home()):
+        # ...and the waist an arm left held kept turned (#785's option 1)
+        # taken home now, every arm at ease and its way home over: neither the
+        # walker nor the get-up knows it, and nothing else asks it (review
+        # round 2: held again on its way home here, the hand-over waited on it
+        # for good)
+        if (self.reach.posture[2:].any() and all(p in AT_EASE for p in self.reach.phase.values())
+            and all(self.reach.home_over(s) for s in hm.SIDES)):
+          self.reach.hold_posture(0.0, 0.0)
         yield from self._booked_routine(STILL)
       for _ in range(int(round(STAND_BACK_S / self.model.opt.timestep))):
         # ...a fall in it is the get-up's, waited out below

@@ -11883,8 +11883,10 @@ legs over, and a reach planned its way out from the rest.
   where the posture has it (#785's option 1, below in "A way home that rolls
   the body"): the held arm is fixed to the torso, and risen with the waist
   turning home it swung into a cupboard's door and the robot went over
-  backward. The waist goes home with the next posture asked, or the arm's
-  next way home.
+  backward. The waist goes home with the next posture asked, the arm's next
+  way home, or a walk's hand-over, which takes it home itself once every arm
+  is at ease -- waited on there with nothing asking it, an arm held again on
+  its way home there kept the hand-over waiting for good (the review's).
 - A withdraw ends there, "held"; a later withdraw or walk sends the arm home
   again from where it is.
 - A walk's hand-over waits for each arm's way home to be over by its drivers
@@ -12747,8 +12749,9 @@ the same count
 command, for 0.1 s running -- and holds it as #693's holds do: eased, raised 5
 cm and sent home again twice, then left held; and the stand an arm left held
 asks takes the stand's height and pitch alone, the waist kept where the
-posture has it, home with the next posture asked or the arm's next way home.
-No word moves.
+posture has it, home with the next posture asked, the arm's next way home or
+a walk's hand-over (`HumanoidMission.to_walk_routine`, which asks it home
+once every arm is at ease). No word moves.
 
 ## A station the other robot is plugged into (issue #731)
 

@@ -45,8 +45,9 @@ cupboard's door and the robot went over backward.
   and what the run did next -- a door job's arm left on the door at the call
   fails its grade (flown at the stance's fresh keys 12-23: 5 such where the
   base had 3, the passes 7 as on the base); and a robot left standing with
-  its waist turned while an arm is held, until the next posture asked or the
-  arm's next way home (a walk's hand-over turns it home with the arm held).
+  its waist turned while an arm is held, until the next posture asked, the
+  arm's next way home, or a walk's hand-over, which takes it home itself once
+  every arm is at ease (an arm held again there turns home with it).
 - **What it leaves**: a fall that begins in #693's raise, the next way home
   free; a robot standing with an arm left held that tips back (W1's third
   path); a carry pressing an open hand on a top (#782's).
