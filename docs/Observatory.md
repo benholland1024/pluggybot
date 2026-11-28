@@ -43,7 +43,11 @@ shoving the pelvis back, and the robot went over backward as it ended.
   push tips the body back past 15 N m (more than about 33 N straight down at
   0.45 m ahead, or more than 20 N, the load's own line, pushed away at a
   counter's height), and reads false with the loaded words: read the robots'
-  own `move_hand`s that read them, and what their runs did next.
+  own `move_hand`s that read them, and what their runs did next. Flown:
+  Ben's bar passed 618 and fell 3 times on both trees, the rule stopping none
+  of our references' carries (all 736 flights the base's); the robots' own
+  200 tries passed 2 and fell once on both, one carry stopped, and that run
+  failed as the base's did.
 - **What it leaves**: a hand that grips what it carries or pulls (a `pull`
   is the force move, with its own limit), and a press that tips the body
   back under 15 N m.

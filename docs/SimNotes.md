@@ -13521,7 +13521,23 @@ charge's) are as they were.
   board); the rule acted in 23 of 24, twice in most (each try's carry at
   line 94), at a mean of 21-55 N and a reading of 16-31 N m, 5-15 s into
   the carry. The review's two fixes acted in none of them (the 24 flights
-  identical before and after).
+  identical before and after). Every stop re-flown with the arm's contacts
+  recorded: in none had the arm touched nothing in the 0.2 s before it; in
+  14 of 45 the gripper and jaws had not, the forearm pressing the board at
+  22-56 N (the balance reads all the world pushes on but the soles as the
+  hand's).
+- The robots' own 200 tries at their live draws (A2's set, the wakes of
+  11-21/22): passes 2 -> 2, falls 1 -> 1 (the same flight), 199 the base's
+  by path and end; the rule stopped one carry (a `cube_run2`, its open
+  left hand on the cube's board at 27 N, 2.5 s before the base's own end),
+  and that run went on otherwise and failed as the base's did, standing.
+- Ben's bar (736 flights): 618 passes and 3 falls on both trees, every
+  flight the base's by end state and path: the rule stopped no carry of our
+  references. Of their 420 open carries (the door's 307, the table's 81,
+  the drawer's 32), 6 read a load past 20 N; in 25 flights, every one the
+  door's, a carry read the arm's shove past 10 N m at some command (43 N m
+  at most, the lever press's back-off of door 31); none passed 15 N m for
+  0.2 s with a load.
 
 ## Debugging workflow that worked
 
