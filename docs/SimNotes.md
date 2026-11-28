@@ -13453,6 +13453,73 @@ too). The arm against its own trunk in a carry's posture is #726's, which
 judges a reach's plan alone (the checkout's carry met its own gripper with
 its head at 21-116 N).
 
+## An open hand pressed down onto a top (issue #782)
+
+On 11-28 Luca's own `cube_seat6` (t_0920) carried its open right hand 20 cm
+down onto the cube's board at 1.5 cm/s (`move_hand`, its line 94), the
+cube's grip height below the board's top by its own reckoning. Held for its
+load (#699: a loaded open carry takes no other posture), the carry went on,
+its arm walking on below the top: the press rose for up to 15 s, and the
+carry ended out of reach, "it holds nothing and read a push of more than 20
+N, so your body keeps it". Within a second the trunk swung back out of its
+bow and the robot went over backward, in the withdraw after (live, and 6 of
+the 8 falls W1 flew) or inside a later pass of the same carry (2).
+
+**Flown at the live draw** (W1, the loop of 11-26b: 24 noise keys,
+`loop-staging` 85449ac8 and 16519f71 on one Xeon Platinum 8163, identical):
+8 of 24 fell, every one backward. Every one of the 42 carries at line 94
+pressed the board, at 21-110 N (48-77 N at its hardest in the falls); what
+separated the falls was the shove: the pelvis went back 5.6-16.1 cm in the
+carry's last 1.5 s in all 8, 5.8 cm at most in the 34 that stood. On an AMD
+EPYC 7B13 the same keys fell in 6 (k15 and k21 stand there).
+
+**Why the trunk's tip back is too late here** (k2, recorded tick by tick;
+A12, `~/pluggybot-training/loop-1126b/a12-press/`): the arm lagged its
+command past 0.2 rad from 76.0 s (the press 50 N), but the IMU read the
+trunk 0.5 deg back at 77.0 s, 1.0 at 77.9 and 2.0 only at 78.1, the pelvis
+truly 6.1 cm back by then from where it stood at 73 s; so #693's line
+(`_leaning_back`'s: 2 deg, the arm 0.2 rad behind, 0.1 s) held first at
+78.22 s, 0.19 s before the carry ended itself (78.41). Flown as a
+flight-only patch on the carry, it ended the carry there, said
+`MOVE_LOADED`'s words, and the robot fell all the same (79.10 s; the base
+79.16). What tells sooner is the arm's own reading: a hand pressing down
+ahead of the soles tips the body back by its press times its reach
+(`_tipping`), and that passed 15 N m -- a walk's hand-over's line
+(`HOME_TIP_NM`, `_shoved`) -- for 0.2 s at 75.59 s, 2.8 s before the carry's
+own end, the press 46 N and the pelvis 1.1 cm back (7.7 at #693's line, 10.8
+at the carry's end). Flown so at the 8 keys that fall on the dev box (a
+rule written down before they flew: the form that saves more), the arm's
+reading saved 8 of 8 and the trunk's 2.
+
+**What is true now** (`Reach._carry_shoved`, `_carry_held`;
+`tests/test_force_move.py`): a procedure's carry (`move_hand`) of a hand
+that holds nothing, reading a load past the carry's line (#699's mean, 20
+N), whose arm's reading -- on commands whose whole-body balance closes, the
+body standing in its posture -- tips the body away from the hand past
+`HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s) running ends there: out of
+reach and loaded, as one whose arm cannot follow from the posture it is
+kept in ends, its arm held where its drivers read it (phase "blocked":
+nothing solves it again), pressing on nothing, and the body held in its
+posture, or where it has got to if one still comes (held at its joints
+alone, a hand rides a posture still coming down into what it pressed). Any
+way the reading tips the body away counts: a push away at the hand's height
+tips it as a press down ahead does. While a posture still comes -- #699's
+back-off among them -- nothing is counted: the balance takes the body as
+still. Its words are `MOVE_LOADED`'s, each clause true of it: the hand,
+pressed on what it rests on, could go no further that way from the posture
+it is in; it holds nothing; it read a push past 20 N; the body kept its
+posture. A gripped hand's carry, a pull and the loop's own carry (a
+charge's) are as they were.
+
+**Flown** (one Vast pod, an AMD EPYC 7B13, osmesa, Python 3.12.3; the base
+`loop-staging` eadb7996):
+- Luca's t_0920 at its live draw, 24 keys: falls 6 -> 0, passes 0 -> 0 (the
+  job fails at this draw either way: the cube's grip height is below the
+  board); the rule acted in 23 of 24, twice in most (each try's carry at
+  line 94), at a mean of 21-55 N and a reading of 16-31 N m, 5-15 s into
+  the carry. The review's two fixes acted in none of them (the 24 flights
+  identical before and after).
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
