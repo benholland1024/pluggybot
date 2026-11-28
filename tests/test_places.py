@@ -962,17 +962,22 @@ def test_a_walk_for_the_address_whose_stand_in_is_a_detour_goes_to_the_floor_it_
 def test_a_walk_for_the_address_goes_to_it_where_its_stand_in_is_no_detour(world):
   """#787's rule moves only a walk whose stand-in is a DETOUR: the planner's walk to it longer
   than the walk to the floor it has seen nearest the address by more than
-  `ADDRESS_DETOUR_M`. The address on open floor; the way round to the stand-in short (a door
-  by the counter: a walk round one dining table is a few metres); the address's own cell
-  unseen, behind a wall seen only from the far side (the robot outside: the stand-in through
-  the unknown may be the address's own side); no seen floor within `ADDRESS_FLOOR_M`; only
-  another robot's disc on the address: each walks to the address itself, as before. Shown to
-  fail with the detour's bar, the seen cell, the floor's reach or the map's own lattice
-  taken out of `address_floor`."""
+  `ADDRESS_DETOUR_M`. The address on open floor; a stand-in no walk reaches, the map moved
+  since its plan; the way round to the stand-in short (a door by the counter: a walk round one
+  dining table is a few metres); the address's own cell unseen, behind a wall seen only from
+  the far side (the robot outside: the stand-in through the unknown may be the address's own
+  side); no seen floor within `ADDRESS_FLOOR_M`; only another robot's disc on the address:
+  each walks to the address itself, as before. Shown to fail with the detour's bar, the
+  stand-in's walk read at its own cell alone, the seen cell, the floor's reach or the map's
+  own lattice taken out of `address_floor`."""
   s = _Storeroom(world)
   try:
     assert s.m.address_floor((25.0, -1.2), (28.45, -1.15)) is None, "a body stands there"
     assert s.m.address_floor((100.0, 0.0), (28.45, -1.15)) is None, "off its map's grid"
+    # ...a stand-in no walk reaches -- the map moved since its plan (the tour's table, k1,
+    # read one so) -- is no detour; one a cell into the keep-off beside the floor still is
+    assert s.m.address_floor(s.near, (27.95, -1.15)) is None, "a stand-in no walk reaches"
+    assert s.m.address_floor(s.near, (28.35, -1.15)) == (26.85, -1.15)
   finally:
     s.close()
   s = _Storeroom(world, kind="near door")

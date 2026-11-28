@@ -550,7 +550,8 @@ class HumanoidPlaces:
     `stand` -- the plan's stand-in for `near` -- is a DETOUR: the planner's
     walk to it longer than the walk to the floor it has seen nearest `near`
     by more than `ADDRESS_DETOUR_M`, both from where it stands and priced as
-    the planner prices them, no robot's disc taken out (`walks_m`'s). That
+    the planner prices them, no robot's disc taken out, the stand-in's read
+    as `walks_m` reads a goal's (and none, no detour). That
     floor is one a body stands on, within `ADDRESS_FLOOR_M` of `near`, ON ITS
     OWN SIDE: of each stretch of it within `ADDRESS_SIDE_M` further than the
     nearest (joined on the lattice), the one its walk comes to first, at its
@@ -590,8 +591,13 @@ class HumanoidPlaces:
     labels, _ = ndimage.label(ring)
     mine = labels == labels.flat[int(np.argmin(np.where(reached, walk, np.inf)))]
     k = int(np.lexsort((np.where(mine, walk, np.inf).ravel(), np.where(mine, d, np.inf).ravel()))[0])
-    scx, scy = g.world_to_cell(stand[0], stand[1])
-    if not field[scy // b, scx // b] - walk.flat[k] > ADDRESS_DETOUR_M:
+    # ...the walk to the stand-in as `walks_m` reads a goal's, the least over
+    # its lattice cell and the eight round it: the map moves between a plan
+    # and this, and a stand-in no walk reaches is no detour
+    sx, sy = (v // b for v in g.world_to_cell(stand[0], stand[1]))
+    to = field[max(sy - 1, 0):sy + 2, max(sx - 1, 0):sx + 2]
+    to = float(to.min()) if to.size else math.inf
+    if not (math.isfinite(to) and to - walk.flat[k] > ADDRESS_DETOUR_M):
       return None
     return round(float(wx.flat[k]), 3), round(float(wy.flat[k]), 3)
 
