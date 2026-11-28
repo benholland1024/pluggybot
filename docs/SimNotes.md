@@ -1346,14 +1346,16 @@ building to it, 53-61 m, out of the find's 300 s, as live. Now
 no body stands on it by the map, and the planner's walk to the stand-in is
 longer than its walk to the floor it has seen nearest the address by more
 than `ADDRESS_DETOUR_M` -- 15 m, twice the search's radius, both walks
-priced as the planner prices the unknown (on that map 27.8 against 0.9) --
+priced as the planner prices the unknown (on that map 27.6 against 0.9) --
 the walk goes to that floor: within `ADDRESS_FLOOR_M` (2.5 m) of the
 address, and of each stretch of it within `ADDRESS_SIDE_M` (1.0 m) further
 than the nearest, the one its walk comes to first -- its own side, never a
 nearer stretch round the building that it has seen too. It is asked of the
-walk's own first plan, and of each new stand-in its plans make as it walks
-(an address unknown as the walk sets out is walled once the robot walks in),
-and taken once. Flown at t_0928's draw, the tree before beside it: the walk
+walk's own first plan, and of its plans' stand-ins as it walks, each judged
+again once `ADDRESS_REJUDGE_S` (10 s) has passed -- an address unknown as the
+walk sets out is walled once the robot walks in, and the walls laid on the way
+round lengthen the walk to a stand-in already judged -- and taken once. Flown
+at t_0928's draw, the tree before beside it: the walk
 went to the floor in front of the counter, asked Rowan aside from it, and
 its walking look found the sign 6 s later -- found in 144 s, 1.0 m walked,
 where the tree before ran out of time 52.8 m round the building; the 45 s

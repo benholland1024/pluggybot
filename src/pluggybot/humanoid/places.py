@@ -115,10 +115,15 @@ ADDRESS_FLOOR_M = SEARCH_STEP_M
 #: counter by a 4 cm wall the far side is up to 0.7 m nearer (#787's 0.40).
 ADDRESS_SIDE_M = 1.0
 #: ...and only where the planner's walk to the stand-in is longer than its
-#: walk there by this, m as it prices them: twice the search's radius.
-#: MEASURED on #787's map: 27.8 against 0.9 (walked, 55-89 m round the
+#: walk there by this, m as it prices them, no robot's disc taken out (they
+#: move: a detour a disc makes is not counted): twice the search's radius.
+#: MEASURED on #787's map: 27.6 against 0.9 (walked, 53-89 m round the
 #: building).
 ADDRESS_DETOUR_M = 2.0 * SEARCH_RADIUS_M
+#: ...a stand-in judged so judged again once this has passed, s: walking in,
+#: its map lays the walls on the way round and the walk there grows, and a
+#: judging is a plan's work (MEASURED, 57 ms on the dev box).
+ADDRESS_REJUDGE_S = 10.0
 
 
 def off_line(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
@@ -757,20 +762,22 @@ class HumanoidPlaces:
         # ...else THE ADDRESS, looking as it walks -- or, where its plan's
         # stand-in for it is a detour, the floor it has seen nearest it, on
         # its own side (#787, `address_floor`): asked of the walk's own first
-        # plan, and of each new stand-in its plans make as it walks, taken
-        # once
+        # plan, and of its plans' stand-ins as it walks, each again once
+        # `ADDRESS_REJUDGE_S` has passed; taken once
         went_near = True
-        floor, instead, judged = None, None, []
+        floor, instead, judged = None, None, {}
 
         def detour() -> bool:
           """The plan stands in for the address by its map's doing, the
-          address's own cell seen: once for each such stand-in, is it a
-          detour (`address_floor`)?"""
+          address's own cell seen: is it a detour (`address_floor`)? Each
+          stand-in judged again only once `ADDRESS_REJUDGE_S` has passed."""
           nonlocal floor, instead
+          t = float(self.data.time)
           if (floor is not None or self._stand_in is None or self._kept_by is None
-              or self._stand_in in judged or not self._seen_cell(*near)):
+              or t - judged.get(self._stand_in, -math.inf) < ADDRESS_REJUDGE_S
+              or not self._seen_cell(*near)):
             return False
-          judged.append(self._stand_in)
+          judged[self._stand_in] = t
           floor = self.address_floor(near, self._stand_in)
           instead = None if floor is None else [round(float(v), 3) for v in self._stand_in]
           return floor is not None

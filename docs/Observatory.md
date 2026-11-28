@@ -31,8 +31,8 @@ the wall, the walk went round the building, and the find's 300 s ran out.
 Now, where the address's own cell is seen and the planner's walk to the
 stand-in is longer than its walk to the floor it has seen nearest the
 address by more than 15 m, the walk goes to that floor, on the robot's own
-side -- asked as the walk begins and of each new stand-in as it walks, and
-taken once.
+side -- asked as the walk begins and again as it walks (a stand-in each 10
+s at most), and taken once.
 
 **What the period is for.**
 - **The acceptance**: no find walks round a building for an address on a

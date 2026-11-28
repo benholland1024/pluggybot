@@ -3111,7 +3111,8 @@ save a filmstrip PNG named after the script.
   a disc) and has seen the address's own cell, and the planner's walk to
   its stand-in is longer than its walk to that floor by more than
   `ADDRESS_DETOUR_M` (15 m, as it prices them) -- asked of the walk's own
-  first plan and of each new stand-in as it walks, taken once: a sign's
+  first plan and of its stand-ins as it walks, each again once
+  `ADDRESS_REJUDGE_S` (10 s) has passed, taken once: a sign's
   coordinates 5 cm off the storeroom's east wall stood in outside it, and
   the walk went 53-89 m round the building. Its side: of the seen floor
   within `ADDRESS_FLOOR_M` (2.5 m), the stretch its walk comes to first. ⚠

@@ -934,7 +934,7 @@ def test_a_walk_for_the_address_whose_stand_in_is_a_detour_goes_to_the_floor_it_
   """#787: on 11-28 Luca's `find(60, 27.85, -1.15, 300)` walked for its address, the sign's
   own coordinates, 5 cm off the storeroom's east wall on the counter's top. No body stands
   there, so the planner stood in at the reachable cell nearest it in a straight line, 0.60
-  m east in the unknown outside the wall, and the walk went 55-89 m round the building where
+  m east in the unknown outside the wall, and the walk went 53-89 m round the building where
   the floor it had seen lay 1.00 m west. On the robot's map as that flight laid it, the
   address walk goes to the floor it has seen nearest the address, in front of the counter:
   never the address, its trail saying the address and the stand-in it walked instead.
@@ -1034,10 +1034,12 @@ def test_the_floor_by_the_address_is_on_its_own_side(world):
 def test_a_walk_for_the_address_switches_once_as_its_map_comes_to_hold_the_detour(world):
   """#787's live form begins far off: the address unknown as the walk sets out, then walled
   as the robot walks in and its map lays the wall, and the planner's stand-in turns outside.
-  The walk is asked again at each new stand-in its plans make, and walked to the floor it has
-  seen there -- once: a new stand-in on that walk changes nothing. Its time is the find's
-  own, and its interrupt takes the address's step again from the top, the floor judged
-  afresh. Shown to fail with the walk's own check taken out, or asked again on its floor."""
+  The walk is asked again of the stand-ins its plans make, and walked to the floor it has
+  seen there -- once: a new stand-in on that walk changes nothing. A stand-in it judged no
+  detour is judged again once `ADDRESS_REJUDGE_S` has passed, as the walls laid on the way
+  round lengthen the walk there, and not before. Its time is the find's own, and its interrupt
+  takes the address's step again from the top, the floor judged afresh. Shown to fail with the
+  walk's own check taken out, asked again on its floor, or a stand-in judged once for good."""
   s = _Storeroom(world, seen=False)
   try:
     stops = []
@@ -1087,6 +1089,27 @@ def test_a_walk_for_the_address_switches_once_as_its_map_comes_to_hold_the_detou
       return None
       yield
     s.on_walk = unseen_first
+    s.find(patience=60.0)
+    assert stops == [False, True] and s.went[:2] == [s.near, (26.85, -1.15)], (stops, s.went)
+  finally:
+    s.close()
+  s = _Storeroom(world, kind="near door")       # ...a stand-in no detour, then one as walls are
+  try:                                          # laid: judged again `ADDRESS_REJUDGE_S` on
+    stops = []
+
+    def walled_round(x, y, timeout, stop):
+      if len(s.went) == 1:
+        s.paint(26.0, 27.0, 0.0, 0.1, WALL)    # ...the door by the counter laid shut
+        for _ in range(2):
+          s.m.data.time += lp.ADDRESS_REJUDGE_S / 2.0
+          stops.append(stop())
+        if stops[-1]:
+          s.m.last_drive = {"why": lp.DRIVE_STOPPED, "goal": (x, y), "seconds": 10.0,
+                            "shortM": 1.8}
+          return False
+      return None
+      yield
+    s.on_walk = walled_round
     s.find(patience=60.0)
     assert stops == [False, True] and s.went[:2] == [s.near, (26.85, -1.15)], (stops, s.went)
   finally:
