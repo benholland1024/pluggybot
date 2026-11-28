@@ -615,7 +615,16 @@ save a filmstrip PNG named after the script.
   given up (`held_here`), and a path's or a turned carry's posture withheld
   at its ask is planned again once light (`recheck`: it plans none on its
   way). One so ended out of reach where another posture would reach says why
-  (`steps.MOVE_LOADED`). Never the loop's own (a charge's). ⚠ WHILE ONE
+  (`steps.MOVE_LOADED`). Never the loop's own (a charge's). ⚠ AND ONE WHOSE
+  ARM'S READING -- ON COMMANDS THAT CLOSE, NONE WHILE A POSTURE IT ASKED
+  STILL COMES -- TIPS THE BODY AWAY FROM THE HAND PAST `HOME_TIP_NM` (15 N m) FOR
+  `HOME_TIP_S` (0.2 s) RUNNING ENDS THERE, OUT OF REACH AND LOADED, ITS ARM
+  HELD WHERE ITS DRIVERS READ IT AND ITS BODY WHERE IT HAS GOT TO (#782;
+  `Reach._carry_shoved`, `_carry_held`; SimNotes, "An open hand pressed down
+  onto a top"): carried down onto a cube's board, its arm walking on below
+  the top, the press shoved the pelvis back and the robot went over backward
+  as the carry ended; read off the trunk's tip back (#693's line), the stop
+  came 0.19 s before the carry ended itself, and the robot fell all the same. ⚠ WHILE ONE
   HAND IS OUT AT ITS WORK AND ITS GRIPPER READS IT HOLDS
   SOMETHING, THE OTHER'S REACH, CARRY AND PULL -- A PROCEDURE'S (`verb`),
   NEVER THE LOOP'S OWN (A CHARGE'S, A WALK'S LIFT) -- TAKE NO POSTURE BUT THE

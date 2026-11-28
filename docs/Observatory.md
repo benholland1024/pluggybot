@@ -10,6 +10,48 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A carry of an open hand pressed on a top ends where its press tips the body back (#782, A12, `loop-782`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte
+for byte as they were. No word is new: a `move_hand` whose open hand presses
+on a top says what a loaded carry out of reach has said since #699 -- "your
+right hand could reach no further that way from the posture you are in: it
+holds nothing and read a push of more than 20 N, so your body keeps it" --
+sooner, where its press tips the body back, with its arm let go of the
+press.
+
+**The change** (`Reach._carry_shoved`, `_carry_held`; SimNotes, "An open
+hand pressed down onto a top"). A procedure's carry of a hand that holds
+nothing, reading a load past 20 N, whose arm's reading -- on commands whose
+whole-body balance closes, none while a posture the carry asked still comes
+-- tips the body
+away from the hand past 15 N m for 0.2 s running (a walk's hand-over's line,
+`HOME_TIP_NM`) ends there, out of reach and loaded, its arm held where its
+drivers read it, pressing on nothing, and its body in the posture it has got
+to. Before, it pressed on until its arm could follow no further, the press
+shoving the pelvis back, and the robot went over backward as it ended.
+
+**What the period is for.**
+- **The acceptance**: no fall backward inside a `move_hand` whose hand held
+  nothing, nor in the `withdraw` after one that read the loaded words -- a
+  `fall` row whose `at` names either -- where the wake of 11-28 had Luca's
+  (t_0920); at that draw, flown, 6 of 24 keys fell on the base and none with
+  the rule.
+- **What it costs**: a `move_hand` that presses an open hand on purpose --
+  shutting a drawer, pressing a lever, pushing a lid -- ends sooner where its
+  push tips the body back past 15 N m (more than about 33 N straight down at
+  0.45 m ahead, or more than 20 N, the load's own line, pushed away at a
+  counter's height), and reads false with the loaded words: read the robots'
+  own `move_hand`s that read them, and what their runs did next. Flown:
+  Ben's bar passed 618 and fell 3 times on both trees, the rule stopping none
+  of our references' carries (all 736 flights the base's); the robots' own
+  200 tries passed 2 and fell once on both, one carry stopped, and that run
+  failed as the base's did.
+- **What it leaves**: a hand that grips what it carries or pulls (a `pull`
+  is the force move, with its own limit), and a press that tips the body
+  back under 15 N m.
+
 ### The clear after a charge stays by the station it charged at (#781, B2p, `loop-781`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
