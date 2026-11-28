@@ -810,6 +810,7 @@ def test_a_wait_for_the_robot_across_a_look_is_bounded_and_its_interrupt_ends_it
     rec = s.find(patience=45.0)
     assert rec["why"] == "out of time" and s.went == [s.standoff(), s.standoff()], (rec, s.went)
     assert max(s.looks) < s.t0 + 45.0, "a look after its time was up"
+    assert float(s.m.data.time) - s.t0 == pytest.approx(45.0), "walked back past its patience"
   finally:
     s.close()
   s = _Across(world, leaves=70.0)               # ...its interrupt comes due inside the wait
