@@ -1319,10 +1319,8 @@ before looked round, walked 88 m round the building and ran out of its 300
 s, "3 looks round", as it did live. With Rowan staying both ran out, the
 base after a 61 m walk and this after its 120 s and a 55 m one; the live
 first find, of 45 s, ran out at the standoff, the base's in the lobby. No
-fall in ten flights. ⚠ The walk out of the room was the find's walk to its
-address, (27.85, -1.15), inside the counter by the east wall: its stand-in
-lay outside the wall, nearer in a straight line, and the walk went round
-the building to it on both trees -- a fault of its own. ⚠ A robot that
+fall in ten flights. ⚠ The walk out of the room was the find's walk for its
+address, round the building to its stand-in: #787's, below. ⚠ A robot that
 stays costs the find up to 120 s it would have spent searching -- on the
 robots' usual 120 s find, all of it -- and a search can see a sign
 obliquely past it: walked up from the counter's cube end, a find saw this
@@ -1331,6 +1329,41 @@ wait on each other: its signs are 1.2 m apart, and on one sign's line only
 the robot behind waits. Two looks at signs on facing walls, each robot
 between the other and its sign, would; each wait ends at its own 120 s,
 and no two signs of one room of the house face each other.
+
+**A walk for the address whose stand-in is a detour goes to the floor the
+robot has seen nearest it** (#787). The robots' own procedures pass a sign's
+coordinates as a find's address, and on 11-28 Luca's `find(60, 27.85,
+-1.15, 300)` gave a point on the storeroom counter's top, 5 cm off the east
+wall. Its own map, read at that walk's first plan (t_0928's draw, the pair,
+Rowan staying), held the point as floor its LIDAR had seen -- the band's
+rays pass over the counter's top -- between the counter's mapped face and
+the wall's, inside the wall's keep-off, with the unknown beyond the wall.
+No body stands there, so the planner stood in at the reachable lattice cell
+nearest it in a straight line, 0.60 m east in the unknown outside the wall,
+where the floor it had seen lay 1.00 m west; and the walk went round the
+building to it, 53-61 m, out of the find's 300 s, as live. Now
+(`HumanoidPlaces.address_floor`), where the address's own cell is seen and
+no body stands on it by the map, and the planner's walk to the stand-in is
+longer than its walk to the floor it has seen nearest the address by more
+than `ADDRESS_DETOUR_M` -- 15 m, twice the search's radius, both walks
+priced as the planner prices the unknown (on that map 27.8 against 0.9) --
+the walk goes to that floor: within `ADDRESS_FLOOR_M` (2.5 m) of the
+address, and of each stretch of it within `ADDRESS_SIDE_M` (1.0 m) further
+than the nearest, the one its walk comes to first -- its own side, never a
+nearer stretch round the building that it has seen too. It is asked of the
+walk's own first plan, and of each new stand-in its plans make as it walks
+(an address unknown as the walk sets out is walled once the robot walks in),
+and taken once. Flown at t_0928's draw, the tree before beside it: the walk
+went to the floor in front of the counter, asked Rowan aside from it, and
+its walking look found the sign 6 s later -- found in 144 s, 1.0 m walked,
+where the tree before ran out of time 52.8 m round the building; the 45 s
+find, whose wait for Rowan takes all of it, is the same on both trees. ⚠ An
+address whose own cell the robot has not seen -- behind a wall it saw from
+the far side -- walks as before: its stand-in through the unknown may be the
+address's own side. ⚠ A short way round is left alone: the tour's table,
+whose address lies on a dining table's top's edge, read the stand-in no
+further than the floor (the two walks within 0.1 m). ⚠ The search after it
+is unchanged: its viewpoints are ranked round the address itself.
 
 **The walking look costs a render**, 14-20 ms on the dev GPU under EGL and
 32 ms on the box under osmesa: a look every metre walked or 45 deg turned,
