@@ -12714,7 +12714,11 @@ and none fell.
 
 **What is true now** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`;
 `tests/test_hands.py`): the second path's hold reads the trunk rolled past 5
-deg either way off level as it reads a tip back past 2 deg, on the same count
+deg either way off level -- its sideways axis's tilt off the horizontal,
+whatever its bow (read after the pitch, a roll grows by 1/cos(pitch), and
+bowed 60 deg a 2.5 deg lean would read past the line; on every flown tick
+above the two readings decide alike) -- as it reads a tip back past 2 deg, on
+the same count
 -- any way home in joint space or its rest commanded and not yet read there
 (never a carry's way to its pose), its drivers more than 0.2 rad off its
 command, for 0.1 s running -- and holds it as #693's holds do: eased, raised 5

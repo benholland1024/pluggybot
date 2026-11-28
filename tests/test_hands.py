@@ -2510,11 +2510,12 @@ def test_the_tip_back_is_read_off_the_bow_the_legs_hold(monkeypatch):
     assert r.held("left") == held, back
 
 
-def _rolled(r, roll, back=0.0):
-  """The trunk, as its IMU reads it, rolled `roll` rad (+ to its left) off
-  level and pitched `back` behind the stand: gravity in its own frame."""
-  r.stand.trunk.gravity = lambda: np.array([-math.sin(back) * math.cos(roll), math.sin(roll),
-                                            -math.cos(back) * math.cos(roll)])
+def _rolled(r, roll, bow=0.0):
+  """The trunk, as its IMU reads it, pitched `bow` forward and its sideways
+  axis tilted `roll` rad (+ its left side down) off the horizontal: gravity
+  in its own frame."""
+  r.stand.trunk.gravity = lambda: np.array([math.sin(bow) * math.cos(roll), math.sin(roll),
+                                            -math.cos(bow) * math.cos(roll)])
 
 
 @pytest.mark.parametrize("way", [1.0, -1.0])
@@ -2589,6 +2590,35 @@ def test_a_way_home_whose_trunk_rolls_under_the_line_or_nothing_holds_walks_on(m
     r.feel(np.zeros(3))
     r._update(0.01)
     assert r.phase["left"] == "home", k
+
+
+def test_the_roll_is_read_off_level_whatever_the_bow(monkeypatch):
+  """The roll is the trunk's sideways axis's tilt off the horizontal
+  (`trunk_roll`), never the roll after the pitch, which grows by 1/cos(pitch)
+  (#693's leftover (a), review round 1: bowed 57 deg, a 3 deg lean read 5.5,
+  past the line): bowed as the posture its legs hold, the arm held back, a
+  sideways lean under `TIP_ROLL_RAD` walks on however deep the bow; past it,
+  it is held."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "LIFTS", 0)
+  bow = 1.0
+  assert rc.PITCH_RANGE[0] <= bow <= rc.PITCH_RANGE[1], "the premise: a bow the policy holds"
+  under = 0.6 * rc.TIP_ROLL_RAD
+  assert math.atan2(math.sin(under), math.cos(bow) * math.cos(under)) > rc.TIP_ROLL_RAD, \
+    "the premise: read after the pitch, this lean is past the line"
+  ticks = round(rc.TIP_BACK_S / 0.01)
+  for lean, held in ((under, False), (-under, False), (1.05 * rc.TIP_ROLL_RAD, True)):
+    r, _ = _walking_home(watch=False)
+    r.posture = np.array([0.0, bow, 0.0])
+    r.stand.goal = np.array([0.0, bow])
+    _held_back(r, 1.05 * rc.TIP_BACK_LAG_RAD)
+    _rolled(r, lean, bow=bow)
+    assert abs(r.trunk_back()) < 1e-9 and abs(r.trunk_roll() - lean) < 1e-9
+    for _ in range(3 * ticks if not held else ticks):
+      _held_back(r, 1.05 * rc.TIP_BACK_LAG_RAD)
+      r.feel(np.zeros(3))
+      r._update(0.01)
+    assert r.held("left") == held, lean
 
 
 def test_each_way_home_begins_its_tip_back_count_afresh():

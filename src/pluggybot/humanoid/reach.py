@@ -3340,10 +3340,12 @@ class Reach:
 
   def trunk_roll(self) -> float:
     """How far the trunk has rolled off level, rad (+ to its left), as its
-    IMU reads it: the pelvis's roll off the filter's gravity (`TrunkSense`).
-    No posture the legs hold rolls."""
+    IMU reads it: the pelvis's sideways axis's tilt off the horizontal, off
+    the filter's gravity (`TrunkSense`), whatever its bow -- never the roll
+    after the pitch, which grows by 1/cos(pitch) (bowed 60 deg, a 2.5 deg lean
+    read 5). No posture the legs hold rolls."""
     g = self.stand.trunk.gravity()
-    return math.atan2(float(g[1]), -float(g[2]))
+    return math.asin(max(-1.0, min(1.0, float(g[1]))))
 
   def _leaning_back(self, side: str, dt: float) -> bool:
     """Whether an arm on its way to its rest -- in joint space, or its rest
@@ -4000,10 +4002,10 @@ class Reach:
       elif phase in ("rest", "move", "joints", "home", "carried", "held"):
         if self._shoved(s, dt) or self._stalled(s, dt) or self._leaning_back(s, dt):
           # ...a way home that would tip the body away from its hand, whose
-          # arm stalls as its command walks on, or as the trunk tips back, is
-          # held where its drivers read it, as one its rest is held from
-          # (#693's live family, its withdraw case, its second path): eased,
-          # or raised, never on toward its rest
+          # arm stalls as its command walks on, or as the trunk tips back or
+          # rolls, is held where its drivers read it, as one its rest is held
+          # from (#693's live family, its withdraw case, its second path and
+          # its leftover (a)): eased, or raised, never on toward its rest
           self._held_home(s)
           phase = self.phase[s]
         elif phase == "rest" and self.homing[s]:
