@@ -995,8 +995,8 @@ def test_a_walk_for_the_address_goes_to_it_where_its_stand_in_is_no_detour(world
     s.close()
   s = _Storeroom(world)
   try:
-    s.paint(18.0, 27.3, -2.5, 0.0, 0.0)          # ...the room unseen but 2.85 m off
-    s.paint(24.0, 25.0, -1.8, -0.8, FREE)
+    s.paint(18.0, 27.3, -2.5, 0.0, 0.0)          # ...the room unseen but 2.57-2.62 m off
+    s.paint(25.3, 25.4, -2.0, -1.7, FREE)
     assert s.m.address_floor(s.near, (28.45, -1.15)) is None, "no seen floor near it"
   finally:
     s.close()
