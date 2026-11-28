@@ -972,6 +972,7 @@ def test_a_walk_for_the_address_goes_to_it_where_its_stand_in_is_no_detour(world
   s = _Storeroom(world)
   try:
     assert s.m.address_floor((25.0, -1.2), (28.45, -1.15)) is None, "a body stands there"
+    assert s.m.address_floor((100.0, 0.0), (28.45, -1.15)) is None, "off its map's grid"
   finally:
     s.close()
   s = _Storeroom(world, kind="near door")
@@ -1058,6 +1059,31 @@ def test_a_walk_for_the_address_switches_once_as_its_map_comes_to_hold_the_detou
     assert [w.get("to") for w in rec["trail"] if "to" in w][:2] == ["address", "floor"]
     assert rec["trail"][0]["why"] == "detour", rec["trail"][0]
     assert s.timeouts[1] == pytest.approx(60.0 - 3.0), "the floor's walk given what is left"
+  finally:
+    s.close()
+  s = _Storeroom(world, seen=False)             # ...its stand-in made before the address is seen
+  try:
+    stops = []
+
+    def unseen_first(x, y, timeout, stop):
+      if len(s.went) == 1:
+        s.lay()
+        s.paint(27.4, 27.9, -2.5, -0.6, 0.0)    # ...the counter's top not yet seen
+        s.m._plan_memo = None
+        s.m._plan_to(*s.near)
+        stops.append(stop())
+        s.paint(27.4, 27.9, -2.5, -0.6, FREE)   # ...then seen, the same stand-in
+        stops.append(stop())
+        if stops[-1]:
+          s.m.data.time += 3.0
+          s.m.last_drive = {"why": lp.DRIVE_STOPPED, "goal": (x, y), "seconds": 3.0,
+                            "shortM": 1.8}
+          return False
+      return None
+      yield
+    s.on_walk = unseen_first
+    s.find(patience=60.0)
+    assert stops == [False, True] and s.went[:2] == [s.near, (26.85, -1.15)], (stops, s.went)
   finally:
     s.close()
   s = _Storeroom(world)                         # ...its interrupt comes due on the floor's walk
