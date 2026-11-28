@@ -12655,12 +12655,70 @@ osmesa, Python 3.12.3; the robots' own procedures at their live draws):
 
 **What it does not take.** A crouched withdraw whose drag rolls the trunk
 before it tips it back (k22, t_0799 k3; at keys sealed by the rule, three
-more): the rule reads it 0.12-0.24 s before the fall, too late. A fall begun
+more): the rule reads it 0.12-0.24 s before the fall, too late -- now taken
+by its roll (below, "A way home that rolls the body"). A fall begun
 in #693's raise, the next way home free (four at the sealed keys), and a
 third way home held with its raises spent that still goes over (three). A
 tilt off where the trunk stood as the way home began, with the lag, reads the
 crouched ones 0.36-0.92 s ahead, but fires on 43 drags that come home on
 their own (the door's boss and panel at 99-230 N among them).
+
+## A way home that rolls the body (issue #693's leftover (a))
+
+At 13:56:45 UTC on 11-28 Luca fell backward in `door_final60`'s line 99,
+`withdraw(left)`, at the storeroom's counter, Rowan 1.12 m off. The loop of
+11-26b flew it from Luca's true stance (W1: draw 998, keys 0-11 alone and with
+Rowan standing where it stood), and 9 of the 24 fell the same way; A13 flew
+them again with the hold rules' inputs recorded at every arm tick
+(`~/pluggybot-training/loop-1126b/a13-roll/`).
+
+**Why.** The withdraw begins crouched 16 cm, the waist turned 0-30 deg, the
+hand beside the left hip at the counter's top. Its way home runs in joint
+space with the crouch kept (off the stand, no part of the arm ahead of the
+front, #693), and drags the left jaw over the door's edge (20-64 N), then the
+counter's top (35-72 N), the arm 0.2-0.4 rad behind its command. The counter
+pushes the hand up, and the trunk rolls away from it: in key 0 the IMU reads
+-2.3 deg 0.41 s into the withdraw, -6.2 at 0.86 s and -8.6 at 1.36 s, the
+pitch within 1.5 deg all along. Only then does the pitch go, and the body is
+over backward in 0.3 s. In each of the 9 a hold came 0.13-0.21 s before the
+fall -- the second path's, or in one key the stall's -- alone raising the arm,
+with Rowan by leaving it held: too late either way.
+
+**What the robot reads.** The roll, off level: no posture the legs hold
+rolls. A roll alone is no fault -- the door check's first way home begins
+with the trunk rolled 4-6 deg by its reach's push, and comes home on its own
+-- so the arm must be held back as the second path's is, and the line sits
+where that way home seldom reaches. Of Ben's bar's 1,208 ways home (D4's
+traces of the second path's code), a roll past 4 deg with the arm 0.2 rad
+behind for 0.1 s held 10 that came home on their own, every one the door
+check's first; past 5 deg one (set-out 10, which fails on the base anyway);
+past 6 none.
+
+**Which line** (the choice rule stamped before any candidate flew: of the 9,
+the form that saves more; a tie to fewer of the bar's came-home holds, then
+the simplest). Flown as flight-only patches on the base, the second path's
+count with the roll OR-ed in: past 5 deg it saved all 9 -- holding 0.82-0.92 s
+into the withdraw, 0.42-0.8 s ahead of the base's falls -- and the try then
+passed in 4 (none on the base); past 6 deg it saved 8: with Rowan by, its hold
+at key 7 came 0.13 s later, the trunk rolled 6.5 deg, and as the stand's
+return rose out of the crouch with the arm left held, the pitch went back
+0.3 -> 37 deg in 0.7 s. The back line lowered to 1 deg missed key 7 as well.
+Alone, each hold raises the arm and sends it home again, the next way home
+drags again, and the third is held for good (by the roll, the second path or
+the stall); with Rowan by, the first hold leaves the arm held (#693's rule
+with another robot near). Either way the stand's return then rises with the
+arm held: past 5 deg, in 8 of the 9 the held arm met the door or the counter
+as the body rose -- the upper arm on the door's panel at 113-145 N with Rowan
+by, the jaws or forearm on the counter's top or the door at 21-49 N alone --
+and none fell.
+
+**What is true now** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`;
+`tests/test_hands.py`): the second path's hold reads the trunk rolled past 5
+deg either way off level as it reads a tip back past 2 deg, on the same count
+-- any way home in joint space or its rest commanded and not yet read there
+(never a carry's way to its pose), its drivers more than 0.2 rad off its
+command, for 0.1 s running -- and holds it as #693's holds do: eased, raised 5
+cm and sent home again twice, then left held. No word moves.
 
 ## A station the other robot is plugged into (issue #731)
 

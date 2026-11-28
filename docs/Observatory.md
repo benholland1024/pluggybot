@@ -10,6 +10,40 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A way home is held where the trunk rolls as something holds the arm (#693's leftover (a), A13, `loop-693r`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte
+for byte as they were. No word is new: a `withdraw` whose way home is held
+reads "your left arm did not get home: something holds it
+there" (its text already says an arm something holds on its way home is
+raised 5 cm and sent home again, and still held stays where it is held), and
+a walk's report says `armHeld` where a hand-over's way home was held.
+
+**The change** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`;
+SimNotes, "A way home that rolls the body"). #693's second path holds a way
+home whose drivers read the arm more than 0.2 rad off its command while the
+trunk tips back past 2 deg off the posture its legs hold; it now reads the
+trunk ROLLED past 5 deg either way off level, as its IMU reads it, the same
+way and on the same count: eased, raised 5 cm and sent home again twice, then
+left held. Before, a crouched withdraw whose way home dragged the jaw over a
+door's edge and a counter's top rolled the trunk 2 -> 8.6 deg with its pitch
+level, and the hold came 0.13-0.21 s before the fall.
+
+**What the period is for.**
+- **The acceptance**: falls inside a `withdraw` at the counter -- a `fall`
+  row whose `at` names one -- against the period before (the wake of 11-28:
+  Luca's `t_0999`, `door_final60` line 99; its other, `t_0920`'s, was #782's
+  pressed carry); from its live stance, flown, the 9 keys of 24 that fell
+  there on the base fell in none with the rule.
+- **What it costs**: `withdraw`s that read "held" where the base's came home,
+  and what the run did next; and the stand's return rising with an arm left
+  held (flown at the stance: the held arm met the door or the counter in 8
+  of the 9 kept from falling, at up to 145 N, and none fell).
+- **What it leaves**: a fall that begins in #693's raise, the next way home
+  free; a robot standing with an arm left held that tips back (W1's third
+  path); a carry pressing an open hand on a top (#782's).
+
 ### A carry of an open hand pressed on a top ends where its press tips the body back (#782, A12, `loop-782`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
