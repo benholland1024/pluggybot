@@ -37,15 +37,15 @@ identical. At the lobby's and the mall's the robot decides where it charged.
 (11-28: 2, 11-22: 1, 11-18: 5); on 11-28 the chest taken after one failed on a
 find that ran out of its time on the way back, and the cube's find walked 67 s
 from the house. Flown after a charge there (base against branch): the walk
-home took 89 s at the lobby and ended 20 m off; the clear takes 6-8 s to a spot
-2.4-2.5 m off, also on the map a dock's fix had dropped (4 of 4). With the
-other robot waiting beside the standoff to charge next, the first spot lay
-past it and stalled its 30 s in the bay before the next got Luca clear: the
-other robot plugged in 7.35 s later than after the walk home at the mall's
-station and 0.1 s later at the lobby's (the walk home, slowed by the same
-waiting robot, timed out at 90 s 9.5 and 17.0 m off). Our hands checks, the
-tour and the robots' own tries never reach the clear: none of them runs the
-day's loop.
+home took 89 s at the lobby and ended 20 m off, and at the mall's ran out of
+its 90 s 22.6 m off; the clear takes 6-8 s to a spot 2.4-2.5 m off, also on
+the map a dock's fix had dropped (4 of 4). With the other robot waiting
+beside the standoff to charge next, the first spot lay past it and stalled
+its 30 s in the bay before the next got Luca clear: the other robot plugged
+in 7.35 s later than after the walk home at the mall's station and 0.1 s
+later at the lobby's (the walk home, slowed by the same waiting robot, timed
+out at 90 s 9.5 and 17.0 m off). Our hands checks, the tour and the robots'
+own tries never reach the clear: none of them runs the day's loop.
 
 **To read.** Each `standing by: clearing the charging station` line after a
 charge at the lobby's or the mall's station names a place within 3 m of it,

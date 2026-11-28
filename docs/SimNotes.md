@@ -666,9 +666,9 @@ in reach, none twice), `CLEAR_SPOTS` of them, then its start pose
 mall's the walk home was 20-33 m and came before the next decision, which
 the robot then made from the house. Flown there after a charge (#781's
 flights, base against branch): the walk home took 89 s at the lobby and
-ended 20 m off; the clear takes 6-8 s to a spot 2.4-2.5 m off, also on the
-map a dock's fix had dropped (4 of 4); where no spot is reachable it still
-walks home. ⚠ Where the other robot waits beside the standoff to charge
+ended 20 m off, and at the mall's ran out of its 90 s 22.6 m off; the clear
+takes 6-8 s to a spot 2.4-2.5 m off, also on the map a dock's fix had
+dropped (4 of 4); where no spot is reachable it still walks home. ⚠ Where the other robot waits beside the standoff to charge
 next, the nearest spot can lie past it, and the first walk stalls up to
 `CLEAR_DRIVE_S` (30 s) in the bay before the next gets it clear: the next
 dock came 7.35 s later than after the walk home at the mall's station, 0.1
