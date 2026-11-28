@@ -14,9 +14,10 @@ standing still spends no render.
 
 FINDING (`find_routine`). Where it should be first: where it was found,
 or where the row's drawing puts it off a sign already read
-(`Places.expected`) -- facing it from its standoff, a look and a look
-round, the walk there given what a walk that long needs
-(`guess_patience`). Else to `near` -- a job's address, in the map -- over
+(`Places.expected`) -- facing it from its standoff, a look (the other
+robot standing across it waited for, then a look again from there: #783's
+`_wait_across_routine`) and a look round, the walk there given what a walk
+that long needs (`guess_patience`). Else to `near` -- a job's address, in the map -- over
 #399's planner, and a search round it: a look-around (`LOOK_AROUND_DEG` turns, a
 look after each) from each viewpoint `next_viewpoint` picks, the frontiers
 of its own map nearest `near` and then a lattice round it, until the tag is
@@ -42,6 +43,7 @@ import mujoco
 import numpy as np
 
 from pluggybot.activity import cage
+from pluggybot.body import SEAT_HELD_M
 from pluggybot.control import wrap_angle
 from pluggybot.mapping.places import CLOSE_M, OBLIQUE_RAD, Places
 from pluggybot.navigator import DRIVE_STOPPED
@@ -86,6 +88,31 @@ GUESS_WALK_S_M = 10.0
 #: the quadrupeds' (#419), where the neighbours' signs 1 m either side
 #: were inside their camera's half-field and one look there fit the row.
 STANDOFF_M = 1.8
+#: ⚠ A LOOK FROM THERE THAT THE OTHER ROBOT STANDS ACROSS WAITS FOR IT,
+#: this long at most, s, out of the find's own patience (#783; SimNotes,
+#: "Places, not coordinates"): a robot its LIDAR sees, standing between its
+#: head and the place within a body's width of the line (`body.SEAT_HELD_M`;
+#: MEASURED, static rays at the counter's row: a standing robot hides part
+#: of a sign within 0.25 m of it -- an arm out, a body turned and the
+#: guess's own error are the rest). One standing still there is most often
+#: one thinking, and the cap is a median answer (11-28's 203, 138 s of wall
+#: at the world's 0.79x real time, 110 s of its own). A robot that stays
+#: longer is left to the search as before.
+HIDDEN_WAIT_S = 120.0
+#: ...standing still, its senses stepped, reading that again this often, s.
+HIDDEN_POLL_S = 0.5
+
+
+def off_line(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+  """How far (px, py) stands off the line from (ax, ay) to (bx, by), m, where
+  it stands between them -- its foot on the line inside the segment -- else
+  inf: beside or behind (ax, ay) it is in no look from there to (bx, by)."""
+  dx, dy = bx - ax, by - ay
+  l2 = dx * dx + dy * dy
+  t = ((px - ax) * dx + (py - ay) * dy) / l2 if l2 > 0.0 else -1.0
+  if not 0.0 < t < 1.0:
+    return math.inf
+  return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
 def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
@@ -436,6 +463,59 @@ class HumanoidPlaces:
 
     return wall, seen, frontier, walk, known
 
+  def _across(self, at: tuple[float, float], eye=None) -> str | None:
+    """The other robot standing across its look at `at` (#783), its root, or
+    None: one its LIDAR sees (`seen_at`), standing where `others` places it
+    at its body -- `seen`, standing or walking (#675), or `resting` --
+    between `eye` (its head where none is given: its navigation camera,
+    placed as a look places it, `_placed`) and `at`, within `SEAT_HELD_M` of
+    the line (`off_line`).
+    Never one placed only where it says it is, nor one down or dead
+    (`KeepClear` says neither of those `seen` nor `resting`): on the floor
+    it is under the line to a sign, and dead it does not move until the
+    world stands it up."""
+    bodies = [b for b in self._bodies() if b.root and (b.seen or b.resting)
+              and self.seen_at(b.root) is not None]
+    if not bodies:
+      return None
+    if eye is None:
+      eye, _ = self._placed({}, ())
+    for b in bodies:
+      if off_line(b.x, b.y, float(eye[0]), float(eye[1]), at[0], at[1]) <= SEAT_HELD_M:
+        return b.root
+    return None
+
+  def _wait_across_routine(self, at: tuple[float, float], halt, until: float) -> Routine:
+    """Stand still while the other robot stands across its look at `at`
+    (`_across`), its senses stepped, reading that again every
+    `HIDDEN_POLL_S` along the line it looked along, from where it looked --
+    so one asked aside meanwhile (it rests standing) waits on the look it
+    walks back to take -- until none does, `HIDDEN_WAIT_S` is over, or `halt()`
+    (the place seen, its interrupt), and never more than a physics step past
+    `until`, the find's own end, so the find is over where its time is. The
+    wait's record on the find's trail -- whom it waited for, how long, and
+    whether one still stood across as it ended -- or None where none stood
+    across."""
+    who = self._across(at)
+    if who is None:
+      return None
+    eye, _ = self._placed({}, ())
+    t0 = float(self.data.time)
+    end = min(until, t0 + HIDDEN_WAIT_S)
+    dt = self.model.opt.timestep
+    across = who
+    while not halt():
+      left = end - float(self.data.time)
+      if left <= 0.0:
+        break
+      # ...a step at least: under half of one the hold steps nothing
+      yield from self._drive_routine(max(dt, min(HIDDEN_POLL_S, left)), 0.0, 0.0)
+      across = self._across(at, eye)
+      if across is None:
+        break
+    return {"waitedFor": who, "seconds": round(float(self.data.time) - t0, 1),
+            "across": across is not None}
+
   def find_routine(self, tag: int, near: tuple[float, float] | None,
                    patience: float, stop=None, resume: bool = False) -> Routine:
     """Find the place `tag` marks (the module docstring). Returns its
@@ -448,7 +528,8 @@ class HumanoidPlaces:
     look-`arounds`, where the place is (`at`) once found, and its `trail`,
     in order: each walk -- what to (`to`: "guess", where the place should
     be; "address"; "viewpoint") and how it ended (its `last_drive`) -- and
-    each look round (`lookedAt`); then where the belief stood (`err`
+    each look round (`lookedAt`) and each wait for the other robot across a
+    look (`waitedFor`); then where the belief stood (`err`
     against the truth, a trace's). Out of time, a walk ends where it stands
     and a look-around at its next look.
 
@@ -555,6 +636,30 @@ class HumanoidPlaces:
         if ended():
           cut = mark
           break
+        # ...THE OTHER ROBOT ACROSS THAT LOOK waited for, then a look again
+        # from there (#783)
+        waited = yield from self._wait_across_routine((gx, gy), halt, until)
+        if waited is not None:
+          rec["trail"].append(waited)
+          if ended():
+            cut = mark
+            break
+          x, y = self.pose_xy()
+          if math.hypot(x - sx, y - sy) > LOOKED_M:
+            # ...asked aside as it waited -- standing still, it rests (#415)
+            # -- back to where it looked from
+            yield from self.drive_to_routine(sx, sy, timeout=min(left(), self.guess_patience(sx, sy)),
+                                             stop=halt)
+            walked("guess", sx, sy)
+            if ended():
+              cut = mark
+              break
+            x, y = self.pose_xy()
+          yield from self.face_routine(math.atan2(gy - y, gx - x))
+          self.look_for_places()
+          if ended():
+            cut = mark
+            break
         rec["arounds"] += 1
         if (yield from self._look_around_routine(halt)):
           cut = mark
