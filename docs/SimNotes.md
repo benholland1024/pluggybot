@@ -13538,6 +13538,13 @@ charge's) are as they were.
   door's, a carry read the arm's shove past 10 N m at some command (43 N m
   at most, the lever press's back-off of door 31); none passed 15 N m for
   0.2 s with a load.
+- Not chosen on: Luca's `cube_left3` (t_0978, line 109, the same pressed
+  carry, standing rather than bowed) at its live draw, its library defined
+  first, 24 keys on the dev box beside W1's rows of the base: both keys that
+  fall there (inside the carry) stand, none that stood falls, passes 0 -> 0;
+  the rule stopped 18 carries in 11 flights, every one with the hand on the
+  cube's board or the counter (13-74 N in the 0.2 s before), and the other 13
+  flights are the base's.
 
 ## Debugging workflow that worked
 
