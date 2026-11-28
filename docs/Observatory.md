@@ -44,7 +44,10 @@ beside the standoff to charge next, the first spot lay past it and stalled
 its 30 s in the bay before the next got Luca clear: the other robot plugged
 in 7.35 s later than after the walk home at the mall's station and 0.1 s
 later at the lobby's (the walk home, slowed by the same waiting robot, timed
-out at 90 s 9.5 and 17.0 m off). Our hands checks, the tour and the robots'
+out at 90 s 9.5 and 17.0 m off). One that came to charge later walked past
+Luca standing at its spot and plugged in 10.36 s later at the lobby's, 3.31
+s earlier at the mall's, and from the house past the mall's spot on the
+station's axis 10.77 s earlier. Our hands checks, the tour and the robots'
 own tries never reach the clear: none of them runs the day's loop.
 
 **To read.** Each `standing by: clearing the charging station` line after a

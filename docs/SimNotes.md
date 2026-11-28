@@ -673,8 +673,13 @@ next, the nearest spot can lie past it, and the first walk stalls up to
 `CLEAR_DRIVE_S` (30 s) in the bay before the next gets it clear: the next
 dock came 7.35 s later than after the walk home at the mall's station, 0.1
 s at the lobby's -- the walk home slowed by the same waiting robot, timing
-out at 90 s 9.5 and 17.0 m off. The clear stays bounded: `CLEAR_SPOTS`
-spots, none twice, then the start pose. A taken charge seat is waited for
+out at 90 s 9.5 and 17.0 m off. A robot that comes to charge later walks
+past the one standing at its spot: it plugged in 10.36 s later than after
+the walk home at the lobby's and 3.31 s earlier at the mall's (the spot 15
+deg off the station's axis), and come from the house past the mall's 0-deg
+spot, on the axis, 10.77 s earlier (on the base its 200 s walk there ran
+out of its patience once). The clear stays bounded: `CLEAR_SPOTS` spots,
+none twice, then the start pose. A taken charge seat is waited for
 (`HubLifecycle._await_bay_routine`) for 3× the typical charge
 (`CHARGE_OCCUPANCY_S`, measured on the quadruped pair; the humanoids' are
 not yet), and a failed charge approach logs `charge_trace`.
