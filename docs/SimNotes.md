@@ -11878,7 +11878,13 @@ legs over, and a reach planned its way out from the rest.
   carried or held), however the last came to it (`_stand_at_ease`): kept
   out of it, or asked only at a way home's end at the rest, an arm left held
   kept the robot bowed. An arm left held moves nothing, so the heading's
-  hold (#593) comes as the robot stands (`_busy(still=True)`).
+  hold (#593) comes as the robot stands (`_busy(still=True)`). With an arm
+  left held it takes the stand's height and pitch alone, the waist kept
+  where the posture has it (#785's option 1, below in "A way home that rolls
+  the body"): the held arm is fixed to the torso, and risen with the waist
+  turning home it swung into a cupboard's door and the robot went over
+  backward. The waist goes home with the next posture asked, or the arm's
+  next way home.
 - A withdraw ends there, "held"; a later withdraw or walk sends the arm home
   again from where it is.
 - A walk's hand-over waits for each arm's way home to be over by its drivers
@@ -12712,8 +12718,25 @@ as the body rose -- the upper arm on the door's panel at 113-145 N with Rowan
 by, the jaws or forearm on the counter's top or the door at 21-49 N alone --
 and none fell.
 
-**What is true now** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`;
-`tests/test_hands.py`): the second path's hold reads the trunk rolled past 5
+**The stand it asks, and the round that found it.** Flown on fresh keys of the
+same stance alone (12-23: C21's census on the live tree, two drag-roll falls,
+k15 and k23), the roll past 5 deg saved both, but key 14, which stands and
+passes on the base, fell: the roll held three times in 2.5 s, each re-home
+dragging the jaw again in the crouch, its raises spent there; left held, the
+stand it asked rose out of the crouch and turned the waist home with the held
+arm fixed to the torso, the jaw swept over the door's edge and panel at
+59-134 N, and the robot went over backward 2.2 s later, nothing touching by
+then (#785's mechanism). With the waist kept where the posture has it as that
+stand rises (#785's option 1), key 14 stands -- its pass still lost, the hand
+on the door at the call -- and the round's keys read: the 9, all 9 kept from
+falling and 7 passing (the roll alone 4, the base 0), the held arm meeting at
+most 45 N as the body rose where the roll alone met 113-145 N; keys 12-23,
+both falls saved and none gained, 7 passes as on the base (k23 won, k14
+lost), the arm left on the door at the call in 5 where the base left it in 3;
+[[the other 15 and door k11]].
+
+**What is true now** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`,
+`_stand_at_ease`; `tests/test_hands.py`): the second path's hold reads the trunk rolled past 5
 deg either way off level -- its sideways axis's tilt off the horizontal,
 whatever its bow (read after the pitch, a roll grows by 1/cos(pitch), and
 bowed 60 deg a 2.5 deg lean would read past the line; on every flown tick
@@ -12722,7 +12745,10 @@ the same count
 -- any way home in joint space or its rest commanded and not yet read there
 (never a carry's way to its pose), its drivers more than 0.2 rad off its
 command, for 0.1 s running -- and holds it as #693's holds do: eased, raised 5
-cm and sent home again twice, then left held. No word moves.
+cm and sent home again twice, then left held; and the stand an arm left held
+asks takes the stand's height and pitch alone, the waist kept where the
+posture has it, home with the next posture asked or the arm's next way home.
+No word moves.
 
 ## A station the other robot is plugged into (issue #731)
 

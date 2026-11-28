@@ -3271,10 +3271,16 @@ class Reach:
     """The stand a way home kept from the robot (`stand_home`, #693), asked
     once every arm is at ease (`AT_EASE`) -- however the last came to it:
     home, carried, or left held (#693b's fourth review: left held, a raise held
-    too, the stand never came and the robot stayed bowed)."""
+    too, the stand never came and the robot stayed bowed). ⚠ WITH AN ARM LEFT
+    HELD, ITS HEIGHT AND PITCH ALONE, THE WAIST KEPT WHERE THE POSTURE HAS IT
+    (#785's option 1): the held arm is fixed to the torso, and rising with the
+    waist turning home, it swung into a cupboard's door at 36-134 N and the
+    robot went over backward. The waist goes home with the next posture asked,
+    or the arm's next way home."""
     if self.stand_home and all(p in AT_EASE for p in self.phase.values()):
       self.stand_home = False
-      self.hold_posture(0.0, 0.0)
+      held = any(p == "held" for p in self.phase.values())
+      self.hold_posture(0.0, 0.0, float(self.posture[2]) if held else 0.0)
 
   def _raise_short(self, side: str) -> bool:
     """Whether a raise (`_held_home`'s: `_homed`, `_shoved`, `_stalled`,

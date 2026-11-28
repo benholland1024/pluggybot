@@ -504,7 +504,12 @@ save a filmstrip PNG named after the script.
   rested with) -- left "rest" and pressed on toward it, a jaw on a counter's
   top tipped Rowan over backward inside a withdraw's 15 s wait; a withdraw
   ends there ("held"), and a walk's hand-over waits for it and goes with
-  an arm left held, its report saying so (`armHeld`). ⚠ A WALK'S
+  an arm left held, its report saying so (`armHeld`). ⚠ THE STAND IT THEN
+  ASKS KEEPS THE WAIST WHERE IT IS (#785's option 1; `_stand_at_ease`):
+  rising and turning home with the held arm fixed to the torso, the held
+  hand swung into a cupboard's door at 36-134 N and the robot went over
+  backward; the waist goes home with the next posture asked or the arm's
+  next way home. ⚠ A WALK'S
   HAND-OVER'S WAY HOME IS HELD SO AT ONCE WHERE WHAT ITS ARM READS TIPS THE
   BODY AWAY FROM THE HAND PAST `HOME_TIP_NM` (15 N m) FOR `HOME_TIP_S` (0.2
   s) RUNNING (#693's live family; `Reach._shoved`, `retreat(watch=True)`;

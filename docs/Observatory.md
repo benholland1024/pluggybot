@@ -10,7 +10,7 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### A way home is held where the trunk rolls as something holds the arm (#693's leftover (a), A13, `loop-693r`) — opens when this PR is deployed
+### A way home is held where the trunk rolls as something holds the arm, and the stand an arm left held asks keeps its waist (#693's leftover (a), #785's option 1; A13, `loop-693r`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
 characters, 17 sections) and the session host's hello `9dcf6202` are byte
@@ -28,18 +28,25 @@ trunk ROLLED past 5 deg either way off level, as its IMU reads it, the same
 way and on the same count: eased, raised 5 cm and sent home again twice, then
 left held. Before, a crouched withdraw whose way home dragged the jaw over a
 door's edge and a counter's top rolled the trunk 2 -> 8.6 deg with its pitch
-level, and the hold came 0.13-0.21 s before the fall.
+level, and the hold came 0.13-0.21 s before the fall. And the stand an arm
+left held asks (`_stand_at_ease`) takes the stand's height and pitch alone,
+the waist kept where the posture has it (#785's option 1): rising and turning
+home with the held arm fixed to the torso, the held hand swung into a
+cupboard's door and the robot went over backward.
 
 **What the period is for.**
 - **The acceptance**: falls inside a `withdraw` at the counter -- a `fall`
   row whose `at` names one -- against the period before (the wake of 11-28:
   Luca's `t_0999`, `door_final60` line 99; its other, `t_0920`'s, was #782's
   pressed carry); from its live stance, flown, the 9 keys of 24 that fell
-  there on the base fell in none with the rule.
+  there on the base fell in none with the rule, and at 12 fresh keys its 2
+  falls in none, none gained.
 - **What it costs**: `withdraw`s that read "held" where the base's came home,
-  and what the run did next; and the stand's return rising with an arm left
-  held (flown at the stance: the held arm met the door or the counter in 8
-  of the 9 kept from falling, at up to 145 N, and none fell).
+  and what the run did next -- a door job's arm left on the door at the call
+  fails its grade (flown at the stance's fresh keys 12-23: 5 such where the
+  base had 3, the passes 7 as on the base); and a robot left standing with
+  its waist turned while an arm is held, until the next posture asked or the
+  arm's next way home (a walk's hand-over turns it home with the arm held).
 - **What it leaves**: a fall that begins in #693's raise, the next way home
   free; a robot standing with an arm left held that tips back (W1's third
   path); a carry pressing an open hand on a top (#782's).

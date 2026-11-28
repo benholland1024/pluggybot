@@ -1060,6 +1060,40 @@ def test_the_stand_a_way_home_kept_comes_when_the_last_arm_is_left_held(monkeypa
   assert r.held("left") and not r.stand_home and r.postures == [(0.0, 0.0, 0.0)]
 
 
+@pytest.mark.parametrize("by", [False, True])
+def test_the_stand_an_arm_left_held_asks_keeps_the_waist_where_it_is(by, monkeypatch):
+  """#785's option 1 (C21's flights of Luca's live stance of 11-28, and
+  #693's leftover (a)'s fresh key 14): an arm left held -- its raises spent,
+  or another robot by -- asked the stand at once, and the torso rose out of
+  its crouch and turned its waist home with the held arm fixed to it: the
+  held hand swung into the cupboard's door at 36-134 N and the robot went
+  over backward. The stand it asks takes the stand's height and pitch alone,
+  the waist kept where the posture has it; an arm that comes home takes the
+  waist home with the stand, as before."""
+  from pluggybot.humanoid import reach as rc
+  waist = 0.5236
+  r = _stepped(_standing_reach())
+  _held_at_rest(r, "left", monkeypatch, lifts=0 if not by else 1)
+  if by:
+    r.keep_out = [(0.1, -0.61)]
+  r.posture = np.array([-0.16, 0.0, waist])
+  r.stand_home, r.postures = True, []
+  for _ in range(int(round(rc.HELD_S / 0.01))):
+    r._update(0.01)
+  assert r.held("left") and not r.stand_home
+  assert r.postures == [(0.0, 0.0, waist)], "the waist turned home with the arm held"
+  # ...and an arm read home takes the waist home with the stand
+  r = _stepped(_standing_reach())
+  _sent_home(r, "left", RAISED)
+  r.posture = np.array([-0.16, 0.0, waist])
+  r.stand_home, r.postures = True, []
+  for _ in range(2000):
+    r._update(0.01)
+    if r.postures:
+      break
+  assert r.postures == [(0.0, 0.0, 0.0)] and not r.held("left")
+
+
 def test_a_new_move_ends_a_way_home_still_to_be_read():
   """A way home cut short by a move of the arm's own (`set_joints`, a
   reach) is over: no later rest reads it held."""
