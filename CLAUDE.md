@@ -346,6 +346,12 @@ save a filmstrip PNG named after the script.
   hands check's iterations go, 6 % of the robots' own tries' -- ⚠ NEVER ON A
   TOLERANCE: ended once no joint moved 1e-9 rad (#769's option 2), no verdict
   changed but 26 of the 38 flights it was flown on parted from their paths.
+  ⚠ A PLAN MAKES NO GOAL SOLVE WITHOUT SLACK THAT ITS SLACK PASS SAW COME
+  BACK NONE (#788; `_goal_arm`'s `memo`, one plan's own; SimNotes, "A plan's
+  no-slack pass, remembered"): keyed on that solve's whole input bit for bit
+  -- the posed model's `qpos`, never the posture -- the model posed as it
+  left it, so every flight is the same to the bit, and a search that finds
+  nothing spends 27-32 % less of the thread.
   ⚠ A HAND THAT CANNOT GET
   THERE STOPS (`reach.BLOCKED_M`/`BLOCKED_N`, held `BLOCKED_S`): its own
   solve out of reach, or the force it reads (below) a push on its way in --
