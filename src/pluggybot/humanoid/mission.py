@@ -862,12 +862,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         # for good
         if self.reach.posture[2:].any() and at_ease:
           self.reach.hold_posture(0.0, 0.0)
-        # ...and waited on `STAND_BACK_S` at most once all else is (a terminal
-        # loop's budget): a waist its driver never reads home -- an arm held
-        # against something turning it back -- would hold the hand-over, a
-        # charge's walk too, for good; the walker takes the legs with the
-        # waist commanded home
-        waist_waited = waist_waited + self.model.opt.timestep if at_ease and self.stand.settled else 0.0
+        # ...and waited on, with the stand's settle, `STAND_BACK_S` at most
+        # once every arm is at ease and its way home over (a terminal loop's
+        # budget; both take 2.2 s at most): a waist its driver never reads
+        # home -- an arm held against something turning it back -- or a
+        # settle that never holds would keep the hand-over, a charge's walk
+        # too, for good; the walker takes the legs with the waist commanded
+        # home, after the posture's own wait below
+        waist_waited = waist_waited + self.model.opt.timestep if at_ease else 0.0
         if waist_waited >= STAND_BACK_S:
           break
         yield from self._booked_routine(STILL)

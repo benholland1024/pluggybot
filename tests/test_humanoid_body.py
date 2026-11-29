@@ -465,16 +465,20 @@ def test_a_walks_hand_over_takes_home_the_waist_an_arm_left_held_kept_turned(mon
   assert asked[-1] == (0.0, 0.0, 0.0), asked
 
 
-def test_a_walks_hand_over_waits_on_the_waist_no_longer_than_on_its_posture():
-  """...and that wait has a budget (#693's leftover (a), round 2, review
-  round 1: every terminal loop has one): a waist its driver never reads home
-  -- an arm held against something turning it back -- holds the hand-over
-  `STAND_BACK_S` at most once every arm is at ease, its way home over and
-  the stand settled, and the walker takes the legs with the waist commanded
-  home; unbounded, a charge's walk would never begin."""
+@pytest.mark.parametrize("stuck", ["waist", "settle"])
+def test_a_walks_hand_over_waits_on_the_waist_no_longer_than_on_its_posture(stuck, monkeypatch):
+  """...and that wait has a budget (#693's leftover (a), round 2, reviews
+  1 and 2: every terminal loop has one): a waist its driver never reads home
+  -- an arm held against something turning it back -- or a stand whose
+  settle never holds keeps the hand-over `STAND_BACK_S` at most once every
+  arm is at ease and its way home over, then the posture's own wait, and the
+  walker takes the legs with the waist commanded home; unbounded, a charge's
+  walk would never begin."""
   from pluggybot.humanoid import mission as hmi
   body = body_for(*_floor())
   m = body.mission
+  if stuck == "settle":
+    monkeypatch.setattr(type(m.stand), "settled", property(lambda self: False))
   m.reach = _Out(_opened(m.reach.grippers), (), [], lambda: float(body.data.time))
   m.reach.phase["left"] = "held"
   m.reach.posture = np.array([0.0, 0.0, 0.5])
@@ -482,12 +486,12 @@ def test_a_walks_hand_over_waits_on_the_waist_no_longer_than_on_its_posture():
   def hold_posture(height, pitch, waist=0.0):
     m.reach.posture = np.array([height, pitch, waist])
   m.reach.hold_posture = hold_posture
-  m.reach.waist_home = lambda: False
+  m.reach.waist_home = (lambda: False) if stuck == "waist" else (lambda: not m.reach.posture[2:].any())
   most = int(round((hmi.STAND_BACK_S + 1.0) / m.model.opt.timestep))
 
   def bounded(steps):
     if steps > most:
-      raise AssertionError("the walk's hand-over waited for good on a waist that never read home")
+      raise AssertionError(f"the walk's hand-over waited for good ({stuck})")
   m.reach.on_step = bounded
   t0 = float(body.data.time)
   body.run(m.to_walk_routine())

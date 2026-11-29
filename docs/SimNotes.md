@@ -11928,10 +11928,12 @@ legs over, and a reach planned its way out from the rest.
   way home, or a walk's hand-over, which takes it home itself once every arm
   is at ease -- waited on there with nothing asking it, an arm held again on
   its way home there kept the hand-over waiting for good (the review's) --
-  and waits on it `STAND_BACK_S` (4 s) at most once all else is: a waist
-  that never reads home, an arm held against something turning it back,
-  would hold the hand-over for good (#693's leftover (a), round 2's review;
-  in no walk flown did the waist read off home within 0.5 s of the walk).
+  and waits on it, with the stand's settle, `STAND_BACK_S` (4 s) at most
+  from the first tick every arm is at ease, then on the posture as before
+  (`STAND_BACK_S` too): a waist that never reads home, an arm held against
+  something turning it back, or a settle that never holds would keep the
+  hand-over for good (#693's leftover (a), round 2's reviews; in no walk
+  flown did the waist read off home within 0.5 s of the walk).
 - A withdraw ends there, "held"; a later withdraw or walk sends the arm home
   again from where it is.
 - A walk's hand-over waits for each arm's way home to be over by its drivers
@@ -12798,7 +12800,8 @@ and sent home again twice, then left held; and the stand an arm left held
 asks takes the stand's height and pitch alone, the waist kept where the
 posture has it, home with the next posture asked, the arm's next way home or
 a walk's hand-over (`HumanoidMission.to_walk_routine`, which asks it home
-once every arm is at ease and waits on it `STAND_BACK_S` at most). The
+once every arm is at ease and waits on it, with the stand's settle,
+`STAND_BACK_S` at most from then). The
 robots read so (`steps.HELD_SAID`: "... unless another robot stands near you
 or your body leans more than 5 degrees to one side ..."), a draft for Ben.
 

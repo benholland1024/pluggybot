@@ -44,7 +44,8 @@ again twice, then left held, as before. The stand an arm left held asks
 (`_stand_at_ease`) takes the stand's height and pitch alone, the waist kept
 where the posture has it (#785's option 1), home with the next posture
 asked, the arm's next way home, or a walk's hand-over, which asks it home
-once every arm is at ease and waits for it `STAND_BACK_S` (4 s) at most.
+once every arm is at ease and waits for it, with the stand's settle,
+`STAND_BACK_S` (4 s) at most from then, before its posture's own wait.
 Before, a crouched withdraw whose way home dragged the jaw over a door's edge
 and a counter's top rolled the trunk 2 -> 8.6 deg with its pitch level, and
 the hold came 0.13-0.21 s before the fall; and raised there, the next way
