@@ -509,8 +509,10 @@ save a filmstrip PNG named after the script.
   ASKS KEEPS THE WAIST WHERE IT IS (#785's option 1; `_stand_at_ease`):
   rising and turning home with the held arm fixed to the torso, the held
   hand swung into a cupboard's door at 36-134 N and the robot went over
-  backward; the waist goes home with the next posture asked or the arm's
-  next way home. ⚠ A WALK'S
+  backward; the waist goes home with the next posture asked, the arm's
+  next way home, or a walk's hand-over, which asks it home once every arm is
+  at ease -- an arm held there turns home with it -- and waits on it
+  `STAND_BACK_S` (4 s) at most (a terminal loop's budget). ⚠ A WALK'S
   HAND-OVER'S WAY HOME IS HELD SO AT ONCE WHERE WHAT ITS ARM READS TIPS THE
   BODY AWAY FROM THE HAND PAST `HOME_TIP_NM` (15 N m) FOR `HOME_TIP_S` (0.2
   s) RUNNING (#693's live family; `Reach._shoved`, `retreat(watch=True)`;

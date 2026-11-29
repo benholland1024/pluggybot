@@ -11927,7 +11927,11 @@ legs over, and a reach planned its way out from the rest.
   backward. The waist goes home with the next posture asked, the arm's next
   way home, or a walk's hand-over, which takes it home itself once every arm
   is at ease -- waited on there with nothing asking it, an arm held again on
-  its way home there kept the hand-over waiting for good (the review's).
+  its way home there kept the hand-over waiting for good (the review's) --
+  and waits on it `STAND_BACK_S` (4 s) at most once all else is: a waist
+  that never reads home, an arm held against something turning it back,
+  would hold the hand-over for good (#693's leftover (a), round 2's review;
+  in no walk flown did the waist read off home within 0.5 s of the walk).
 - A withdraw ends there, "held"; a later withdraw or walk sends the arm home
   again from where it is.
 - A walk's hand-over waits for each arm's way home to be over by its drivers
@@ -12778,7 +12782,7 @@ both falls saved and none gained, 7 passes as on the base (k23 won, k14
 lost), the arm left on the door at the call in 5 where the base left it in 3.
 
 **What is true now** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`,
-`_stand_at_ease`; `tests/test_hands.py`): the second path's hold reads the trunk rolled past 5
+`_held_home`, `_stand_at_ease`; `tests/test_hands.py`): the second path's hold reads the trunk rolled past 5
 deg either way off level -- its sideways axis's tilt off the horizontal,
 whatever its bow (read after the pitch, a roll grows by 1/cos(pitch), and
 bowed 60 deg a 2.5 deg lean would read past the line; on every flown tick
@@ -12786,12 +12790,17 @@ above the two readings decide alike) -- as it reads a tip back past 2 deg, on
 the same count
 -- any way home in joint space or its rest commanded and not yet read there
 (never a carry's way to its pose), its drivers more than 0.2 rad off its
-command, for 0.1 s running -- and holds it as #693's holds do: eased, raised 5
-cm and sent home again twice, then left held; and the stand an arm left held
+command, for 0.1 s running -- and holds it where its drivers read it, as
+#693's holds do; a way home held with the trunk rolled past 5 deg, by this
+rule or any other (`_held_home`), is left held there at once, never raised,
+as one held with another robot by is, and one held otherwise is raised 5 cm
+and sent home again twice, then left held; and the stand an arm left held
 asks takes the stand's height and pitch alone, the waist kept where the
 posture has it, home with the next posture asked, the arm's next way home or
 a walk's hand-over (`HumanoidMission.to_walk_routine`, which asks it home
-once every arm is at ease). No word moves.
+once every arm is at ease and waits on it `STAND_BACK_S` at most). The
+robots read so (`steps.HELD_SAID`: "... unless another robot stands near you
+or your body leans more than 5 degrees to one side ..."), a draft for Ben.
 
 ## A station the other robot is plugged into (issue #731)
 

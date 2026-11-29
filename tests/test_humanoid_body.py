@@ -465,6 +465,36 @@ def test_a_walks_hand_over_takes_home_the_waist_an_arm_left_held_kept_turned(mon
   assert asked[-1] == (0.0, 0.0, 0.0), asked
 
 
+def test_a_walks_hand_over_waits_on_the_waist_no_longer_than_on_its_posture():
+  """...and that wait has a budget (#693's leftover (a), round 2, review
+  round 1: every terminal loop has one): a waist its driver never reads home
+  -- an arm held against something turning it back -- holds the hand-over
+  `STAND_BACK_S` at most once every arm is at ease, its way home over and
+  the stand settled, and the walker takes the legs with the waist commanded
+  home; unbounded, a charge's walk would never begin."""
+  from pluggybot.humanoid import mission as hmi
+  body = body_for(*_floor())
+  m = body.mission
+  m.reach = _Out(_opened(m.reach.grippers), (), [], lambda: float(body.data.time))
+  m.reach.phase["left"] = "held"
+  m.reach.posture = np.array([0.0, 0.0, 0.5])
+
+  def hold_posture(height, pitch, waist=0.0):
+    m.reach.posture = np.array([height, pitch, waist])
+  m.reach.hold_posture = hold_posture
+  m.reach.waist_home = lambda: False
+  most = int(round((hmi.STAND_BACK_S + 1.0) / m.model.opt.timestep))
+
+  def bounded(steps):
+    if steps > most:
+      raise AssertionError("the walk's hand-over waited for good on a waist that never read home")
+  m.reach.on_step = bounded
+  t0 = float(body.data.time)
+  body.run(m.to_walk_routine())
+  assert m.legs == "walk" and not m.reach.posture.any()
+  assert float(body.data.time) - t0 >= hmi.STAND_BACK_S - 1e-9, "no wait for the waist at all"
+
+
 def test_a_walks_hand_over_has_its_ways_home_watched_for_a_shove_and_a_withdraw_never():
   """#693's live family: the 11-18 wake's falls in a `step` right after a pull
   toward the body came in the walk's hand-over, whose way home is held where

@@ -10,47 +10,69 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### A way home is held where the trunk rolls as something holds the arm, and the stand an arm left held asks keeps its waist (#693's leftover (a), #785's option 1; A13, `loop-693r`) — opens when this PR is deployed
+### A way home is held where the trunk rolls as something holds the arm, left held there at once, and the stand an arm left held asks keeps its waist (#693's leftover (a) and its round 2, #785's option 1; A13 and A14, `loop-693t`) — opens when this PR is deployed
 
-**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
-characters, 17 sections) and the session host's hello `9dcf6202` are byte
-for byte as they were. No word is new: a `withdraw` whose way home is held
-reads "your left arm did not get home: something holds it
-there" (its text already says an arm something holds on its way home is
-raised 5 cm and sent home again, and still held stays where it is held), and
-a walk's report says `armHeld` where a hand-over's way home was held.
+**What the robots read MOVES, by one clause -- a DRAFT for Ben**: the prompt
+`3f8b2dc7…` (72,160 characters, 17 sections) becomes `10f495fe…` (72,262
+characters, 17 sections), and the session host's hello `9dcf6202` becomes
+`f8682daa` (re-vendored in `protocol/`; the site's copy only if Ben takes
+the words). The sentence a held arm is told by (`steps.HELD_SAID`, in the
+`withdraw` verb's text and in YOUR BODY's paragraph on a held arm) says its
+new exception:
+- BEFORE: "An arm that something holds on its way home -- your hand come down
+  on a counter's top -- is raised 5 cm and sent home again, unless another
+  robot stands near you, and still held, it stays where it is held, pressing
+  on nothing, and it reads false saying so."
+- AFTER: "... is raised 5 cm and sent home again, unless another robot
+  stands near you or your body leans more than 5 degrees to one side, and
+  still held, it stays where it is held, ..."
 
-**The change** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`;
-SimNotes, "A way home that rolls the body"). #693's second path holds a way
-home whose drivers read the arm more than 0.2 rad off its command while the
-trunk tips back past 2 deg off the posture its legs hold; it now reads the
-trunk ROLLED past 5 deg either way off level, as its IMU reads it, the same
-way and on the same count: eased, raised 5 cm and sent home again twice, then
-left held. Before, a crouched withdraw whose way home dragged the jaw over a
-door's edge and a counter's top rolled the trunk 2 -> 8.6 deg with its pitch
-level, and the hold came 0.13-0.21 s before the fall. And the stand an arm
-left held asks (`_stand_at_ease`) takes the stand's height and pitch alone,
-the waist kept where the posture has it (#785's option 1): rising and turning
-home with the held arm fixed to the torso, the held hand swung into a
-cupboard's door and the robot went over backward.
+No History line, verb report or grade moves: a `withdraw` whose way home is
+held reads "your left arm did not get home: something holds it there", and a
+walk's report says `armHeld` where a hand-over's way home was held.
+
+**The change** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`,
+`_held_home`, `_stand_at_ease`, `HumanoidMission.to_walk_routine`; SimNotes,
+"A way home that rolls the body"). #693's second path holds a way home whose
+drivers read the arm more than 0.2 rad off its command while the trunk tips
+back past 2 deg off the posture its legs hold; it now reads the trunk ROLLED
+past 5 deg either way off level, as its IMU reads it, the same way and on the
+same count. A way home held with the trunk so rolled -- by that rule or any
+other -- is left held where it is at once, never raised, as one held with
+another robot by is; held otherwise it is eased, raised 5 cm and sent home
+again twice, then left held, as before. The stand an arm left held asks
+(`_stand_at_ease`) takes the stand's height and pitch alone, the waist kept
+where the posture has it (#785's option 1), home with the next posture
+asked, the arm's next way home, or a walk's hand-over, which asks it home
+once every arm is at ease and waits for it `STAND_BACK_S` (4 s) at most.
+Before, a crouched withdraw whose way home dragged the jaw over a door's edge
+and a counter's top rolled the trunk 2 -> 8.6 deg with its pitch level, and
+the hold came 0.13-0.21 s before the fall; and raised there, the next way
+home dragged the jaw over the same counter again.
 
 **What the period is for.**
 - **The acceptance**: falls inside a `withdraw` at the counter -- a `fall`
   row whose `at` names one -- against the period before (the wake of 11-28:
   Luca's `t_0999`, `door_final60` line 99; its other, `t_0920`'s, was #782's
-  pressed carry); from its live stance, flown, the 9 keys of 24 that fell
-  there on the base fell in none with the rule, and at 12 fresh keys its 2
-  falls in none, none gained.
-- **What it costs**: `withdraw`s that read "held" where the base's came home,
-  and what the run did next -- a door job's arm left on the door at the call
-  fails its grade (flown at the stance's fresh keys 12-23: 5 such where the
-  base had 3, the passes 7 as on the base); and a robot left standing with
-  its waist turned while an arm is held, until the next posture asked, the
-  arm's next way home, or a walk's hand-over, which takes it home itself once
-  every arm is at ease (an arm held again there turns home with it).
+  pressed carry). Flown (SimNotes): from Luca's live stance the 9 keys of 24
+  that fell there on the base, and at 12 fresh keys its 2 falls; and the
+  robots' own door procedure at `t_0818`'s draw, where the roll's hold alone
+  gained 2 falls in 22 keys and left held at once gains none.
+- **What it costs**: `withdraw`s that read "held" where the base's came
+  home, and what the run did next. The next walk goes with the arm held, its
+  jaws on the counter as the walker takes the legs (#753's family): at
+  `t_0818`'s draw on the base 7 such walks in 23 keys, under the roll's hold
+  alone 11 in 22, left held at once one in every key it acted in -- the
+  hardest touch 108-217 N, none turned, none fell. A door job's arm left on
+  the door at the call fails its grade. A robot stands with its waist turned
+  while an arm is held, until the next posture asked, the arm's next way
+  home, or a walk's hand-over.
 - **What it leaves**: a fall that begins in #693's raise, the next way home
   free; a robot standing with an arm left held that tips back (W1's third
-  path); a carry pressing an open hand on a top (#782's).
+  path); a carry pressing an open hand on a top (#782's); and a walk's
+  hand-over that turns the waist home with an arm held again on its way home
+  there, or a way home whose stand turns the waist with the other arm held
+  (never seen in the rows flown: the review's, open for Ben).
 
 ### A find's look the other robot stands across waits for it (#783, B2q, `loop-783`) — opens when this PR is deployed
 
