@@ -30,11 +30,12 @@ back None again. The plan now remembers those, keyed on the solve's whole
 input, and does not make them again, the model posed as that solve left it.
 
 **What the period is for.**
-- **The acceptance**: on this branch's flights a refused reach's searches
-  that find nothing spend 27-32 % less of the one physics thread; deployed,
-  the world should stand still that much less of each refusal (before it,
-  C22 counted 2 refused reaches on 11-18, 6 on 11-25 and 4 on 11-28, a
-  median 20-27 s live each).
+- **The acceptance**: on this branch's flights a refused reach that
+  searches every posture spends 0.64-0.77 of its time on the one physics
+  thread (0.70 at the median, 38 of them, B2s's live replays and hands
+  checks); deployed, the world should stand still that much less of each
+  refusal (before it, C22 counted 2 refused reaches on 11-18, 6 on 11-25 and
+  4 on 11-28, a median 20-27 s live each).
 - **To read**: a wake's refused reaches (`log_mind.txt`'s "no posture you
   hold puts your ... hand there" lines) and the minutes round them in
   `vitals.txt` (C22's method, #755): the change is a few seconds a refusal,

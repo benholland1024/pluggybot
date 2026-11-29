@@ -13701,12 +13701,26 @@ answer and the model it left, bit for bit, with the memo's: over B2s's states
 the 27 refusals of 13 of our hands checks, and the 489 reach asks the robots
 made since 11-18, at the storeroom's counter -- 18,080 skips agreed and none
 differed, and each of those flights ended in the base's own state, every
-verb's report, word and table alike.
+verb's report, word and table alike. Flown as served on both trees,
+interleaved, B2s's 8 live replays and 13 hands checks ended alike, 21 pairs of
+21, by end state, every verb's report and the words.
 
-**What it saves.** A skipped solve is a posture's seeded search -- 43 ms of the
-dev box's thread on average in the check's flights -- and a skip costs 17
+**What it saves.** A skipped solve is a posture's seeded search -- 43 ms of
+the dev box's thread on average in the check's flights -- and a skip costs 17
 us. In the six searches above, the solves it skips were 27-32 % of each
-search's CPU (3.1-6.2 s of 10.4-22.8 s).
+search's CPU (3.1-6.2 s of 10.4-22.8 s). Of the 43 refused reaches in those 21
+pairs, the 38 dear ones (23.6-43.6 s of the dev box's thread) took 0.64-0.77
+of their time with the memo, 0.70 at the median, the asked hand's own search
+and its words' plans alike (1,280 s in all to 908); the 5 cheap ones (0.1-3.3
+s, their postures ruled out by the shoulder's reach before any solve) did not
+move. At the standing state the robots' 489 asks planned alike on both trees,
+their own searches in 256 s of the thread and 205 with the memo -- the 477
+that plan 128 s and 116 (a plan found only at full stretch, or only half a
+turn round, saves too) -- and the 7 dear refusals among them 0.66-0.72 of
+their time. Live, a refused reach
+froze the world 16-29 s (C22: 2 on 11-18, 6 on 11-25 and 4 on 11-28, 40-139 s
+a wake), so at 0.70 the memo would take 5-9 s off each, 12-42 s off such a
+wake.
 
 **What is left.** The look (`Reach._look`) walks the same two passes and keeps
 no memo. The no-slack pass still makes every goal solve its slack pass did
