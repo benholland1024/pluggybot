@@ -1465,6 +1465,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     out[low] = np.maximum(out[low], LOW_BURN)
     return out
 
+  def _planning_at(self, x: float, y: float) -> float | None:
+    """`_planning_grid` at the cell (x, y) lies in, without its copy (a
+    find's address walk reads it every second, #787); None off the grid."""
+    cx, cy = self.grid.world_to_cell(x, y)
+    rows, cols = self.grid.grid.shape
+    if not (0 <= cx < cols and 0 <= cy < rows):
+      return None
+    v = float(self.grid.grid[cy, cx])
+    return max(v, LOW_BURN) if self.low[cy, cx] > LOW_OCC else v
+
   def _look_step(self) -> None:
     """The depth camera, at its rate: what it sees under the LIDAR's plane
     goes into the planner's layer, off a frame taken level and on its feet

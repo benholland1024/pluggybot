@@ -442,7 +442,8 @@ def _walk_trace(w: dict) -> str:
 
 
 #: What a find's trace calls each walk's goal (`PlaceWalk.find_routine`).
-FIND_WALKS = {"guess": "where it should be", "address": "the address", "viewpoint": "viewpoint"}
+FIND_WALKS = {"guess": "where it should be", "address": "the address",
+              "floor": "the floor it saw by the address", "viewpoint": "viewpoint"}
 
 
 def find_trace(rec: dict) -> str:
