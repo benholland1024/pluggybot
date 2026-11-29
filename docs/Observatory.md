@@ -55,17 +55,19 @@ home dragged the jaw over the same counter again.
 - **The acceptance**: falls inside a `withdraw` at the counter -- a `fall`
   row whose `at` names one -- against the period before (the wake of 11-28:
   Luca's `t_0999`, `door_final60` line 99; its other, `t_0920`'s, was #782's
-  pressed carry). Flown (SimNotes): from Luca's live stance the 9 keys of 24
-  that fell there on the base, and at 12 fresh keys its 2 falls; and the
-  robots' own door procedure at `t_0818`'s draw, where the roll's hold alone
-  gained 2 falls in 22 keys and left held at once gains none.
+  pressed carry). Flown (SimNotes): from Luca's live stance the base's 13
+  falls in 25 flights all gone (22 passes where 7), and at its 12 fresh keys
+  its 2 (12 passes where 7); and at the robots' own door procedure's draw
+  `t_0818`, 24 keys, none fallen where the base fell once and the roll's hold
+  alone twice (17 passes where 16 and 15).
 - **What it costs**: `withdraw`s that read "held" where the base's came
   home, and what the run did next. The next walk goes with the arm held, its
   jaws on the counter as the walker takes the legs (#753's family): at
-  `t_0818`'s draw on the base 7 such walks in 23 keys, under the roll's hold
-  alone 11 in 22, left held at once one in every key it acted in -- the
+  `t_0818`'s draw, 24 keys, 7 such walks on the base, 13 under the roll's
+  hold alone, 16 left held at once -- one in every key it acts in -- the
   hardest touch 108-217 N, none turned, none fell. A door job's arm left on
-  the door at the call fails its grade. A robot stands with its waist turned
+  the door at the call fails its grade (at the stance's fresh keys none,
+  where the roll's hold alone left 5). A robot stands with its waist turned
   while an arm is held, until the next posture asked, the arm's next way
   home, or a walk's hand-over.
 - **What it leaves**: a fall that begins in #693's raise, the next way home

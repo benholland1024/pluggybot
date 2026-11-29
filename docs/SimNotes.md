@@ -12827,6 +12827,67 @@ most 45 N as the body rose where the roll alone met 113-145 N; keys 12-23,
 both falls saved and none gained, 7 passes as on the base (k23 won, k14
 lost), the arm left on the door at the call in 5 where the base left it in 3.
 
+**The raise, and the round after it** (A14, the loop of 11-26b, `loop-693t`;
+`~/pluggybot-training/loop-1126b/a14-noraise/`). Every fall the roll's hold
+gained began with that hold RAISING the arm 5 cm and sending it home again, as
+#693's holds do: the next way home dragged the jaw over the same counter,
+stalled, or was left held while a stand turned the body under it -- the
+robots' own door procedure at `t_0818`'s draw (D4's dev set, the door beside
+the storeroom's counter, crouched and turned as at Luca's stance) at keys 13
+and 14, which the base came home from; Luca's stance's key 4, its fall moved
+earlier; its fresh key 14 under the roll alone. With Rowan by, the same hold
+left the arm held at once (#678's rule), and at the stance 11 of those 12 keys
+passed and none fell, where alone, raised, 6 of 12 passed and 1 fell. So a way
+home held with the trunk rolled past 5 deg, whichever rule held it, is left
+held where it is at once, never raised; one held otherwise is raised as
+before. Flown on the dev box -- which replays A13's EPYC 7702 rows bit for
+bit, the base and the roll's hold alike (5 of 5 checked), so the pod's rows
+stand for both -- as a flight-only patch on `loop-693r`, the shipped
+`_held_home` rebuilt off its own source with its one condition widened:
+- `t_0818`, 24 keys: the patch acts at 16 -- every key whose line-138
+  withdraw, crouched 8-16 cm and turned 0-0.52 rad, the roll's hold took (at
+  roll -5.2 to -6.6 deg, 19 holds, each the roll's own count, three at line
+  144's withdraw standing) -- and all 16 pass with no fall: k13 and k14, the
+  roll alone's falls, and k22, the base's crouched drag, saved. Over the 24,
+  17 passes and no fall, where the base passes 16 with 1 fall and the roll
+  alone 15 with 2; the other 8 fly the base's flight bit for bit (k3, k18
+  checked). Each flies the roll alone's flight up to its act (every verb, and
+  the trace at their common instants). Then the withdraw reads "held", line
+  141's step back sends the arm home again watched -- its holds raise it, the
+  trunk no longer rolled, and it is left held -- and the walk goes with it
+  held, its jaws on the counter as the walker takes the legs: 16 such walks
+  (the hardest touch 108-206 N), the base's 7 (116-217 N), the roll alone's
+  13 (116-212 N), none turned, none fell; line 144's withdraw then comes
+  home.
+- Luca's stance (keys 0-11 alone and with Rowan by, and door k11) and its
+  fresh keys 12-23 (C21's), flown on the final code where the change can act
+  (key 22 on the patch; the final code flies the patch's flight bit for bit
+  at all 6 keys compared, `t_0818`'s 13 and 22 among them): with Rowan by it
+  changes nothing, the hold left held at once already (the peer keys fly the
+  roll alone's flight, 2 of 2 checked).
+  Alone, the roll's hold -- at keys 12 and 22 a stall taken at roll -5.1 --
+  is left held at once. The stance's 25 read 0 falls and 22 passes, where
+  the base reads 13 and 7 and the roll alone 1 and 17: every one of the
+  base's 13 falls saved, key 4's among them, which the roll alone kept;
+  key 5 won (it fails on both other trees), key 6 kept (the roll alone lost
+  it, the door pushed back to 40 deg). The fresh 12: all 12 pass, no fall,
+  where the base passes 7 with 2 falls (both saved) and the roll alone 7
+  with none; the arm left on the door at the call in none, where the roll
+  alone left it in 5. With the arm left held at the first hold, the rise
+  out of the crouch meets the door or the counter at 12-64 N in 14 of 22
+  rises, none falling after (the roll alone: 19 of 19, 14-464 N, one
+  falling).
+- Ben's bar, by the cheap path on the final code (the dev box replays A13's
+  pod): the one flight of its 736 the change can reach -- A13's rows hold one
+  hold taken rolled that the roll alone raised, the door check's first way
+  home at set-out 10 -- is left held at once there, and its reference's run
+  ends at 7.8 s, "the door never opened", where both trees ran on 70 s and
+  failed "opened 1 deg": no pass lost, no fall. Seven more flown on the final
+  code fly A13's rows bit for bit (end state, time, verdict): the bar's three
+  falls, set-out 112's back hold at roll -4.9 (raised, as before), a stall's
+  and a `HELD_S`'s, and the tour's table 6. So 618 of 736 passes and 3 falls
+  on both trees, 735 flights the same.
+
 **What is true now** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`,
 `_held_home`, `_stand_at_ease`; `tests/test_hands.py`): the second path's hold reads the trunk rolled past 5
 deg either way off level -- its sideways axis's tilt off the horizontal,
