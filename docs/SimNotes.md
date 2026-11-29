@@ -13708,7 +13708,14 @@ Ben's bar that refuses a reach -- 73 of 736 in A13's base rows: the tour's
 door 29, 23 hands checks at set-outs 0-31 and 49 held out -- each ending, on
 both trees, in the base row's own state; the 48,804 solves the memo would have
 skipped in them, made on the base, each came back None with the arm the memo
-keeps.
+keeps. So did the 68 whose reaches only stopped short (51 of them reaching a
+no-slack pass; 3,280 such solves). Counted on the base flight by flight, the
+other 123 hands checks at set-outs 0-31 reach one in 18, all of them the
+cube's (1,359 such solves), and those 18 ended alike too. So of the bar's 736
+flights, 264 were counted -- set-outs 0-31 whole, 103 held out, the tour's
+door 29 -- and the 142 that reach a no-slack pass were each flown on both
+trees and alike; where no plan reaches one, the memo only reads the model, to
+keep what its slack pass saw.
 
 **What it saves.** A skipped solve is a posture's seeded search -- 43 ms of
 the dev box's thread on average in the check's flights -- and a skip costs 17

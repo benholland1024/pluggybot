@@ -19,7 +19,8 @@ answers as it did and leaves the robot's model of itself posed as it did,
 bit for bit (the kit's check made each skipped solve as well, over B2s's
 live replays, hands checks and standing state: 18,080 skips, none
 differing, every flight ending in the base's own state; and B2s's flights
-and Ben's bar's 73 that refuse a reach ended alike on both trees). What would move,
+and the 142 of Ben's bar's flights whose plans reach a no-slack pass, of 264
+counted, ended alike on both trees). What would move,
 deployed, is the served world's pace while a reach is refused: the world
 would stand still for less of it.
 
