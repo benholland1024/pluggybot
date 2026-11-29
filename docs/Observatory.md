@@ -18,7 +18,8 @@ for byte as they were, and so is everything a robot does: every plan
 answers as it did and leaves the robot's model of itself posed as it did,
 bit for bit (the kit's check made each skipped solve as well, over B2s's
 live replays, hands checks and standing state: 18,080 skips, none
-differing, every flight ending in the base's own state). What would move,
+differing, every flight ending in the base's own state; and B2s's flights
+and Ben's bar's 73 that refuse a reach ended alike on both trees). What would move,
 deployed, is the served world's pace while a reach is refused: the world
 would stand still for less of it.
 
@@ -31,11 +32,11 @@ input, and does not make them again, the model posed as that solve left it.
 
 **What the period is for.**
 - **The acceptance**: on this branch's flights a refused reach that
-  searches every posture spends 0.64-0.77 of its time on the one physics
-  thread (0.70 at the median, 38 of them, B2s's live replays and hands
-  checks); deployed, the world should stand still that much less of each
-  refusal (before it, C22 counted 2 refused reaches on 11-18, 6 on 11-25 and
-  4 on 11-28, a median 20-27 s live each).
+  searches every posture spends 0.62-0.78 of its time on the one physics
+  thread (0.70 at the median: 252 of them, on Ben's bar and B2s's live
+  replays and hands checks); deployed, the world should stand still that
+  much less of each refusal (before it, C22 counted 2 refused reaches on
+  11-18, 6 on 11-25 and 4 on 11-28, a median 20-27 s live each).
 - **To read**: a wake's refused reaches (`log_mind.txt`'s "no posture you
   hold puts your ... hand there" lines) and the minutes round them in
   `vitals.txt` (C22's method, #755): the change is a few seconds a refusal,

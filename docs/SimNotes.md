@@ -13703,7 +13703,12 @@ made since 11-18, at the storeroom's counter -- 18,080 skips agreed and none
 differed, and each of those flights ended in the base's own state, every
 verb's report, word and table alike. Flown as served on both trees,
 interleaved, B2s's 8 live replays and 13 hands checks ended alike, 21 pairs of
-21, by end state, every verb's report and the words.
+21, by end state, every verb's report and the words. So did every flight of
+Ben's bar that refuses a reach -- 73 of 736 in A13's base rows: the tour's
+door 29, 23 hands checks at set-outs 0-31 and 49 held out -- each ending, on
+both trees, in the base row's own state; the 48,804 solves the memo would have
+skipped in them, made on the base, each came back None with the arm the memo
+keeps.
 
 **What it saves.** A skipped solve is a posture's seeded search -- 43 ms of
 the dev box's thread on average in the check's flights -- and a skip costs 17
@@ -13717,10 +13722,11 @@ move. At the standing state the robots' 489 asks planned alike on both trees,
 their own searches in 256 s of the thread and 205 with the memo -- the 477
 that plan 128 s and 116 (a plan found only at full stretch, or only half a
 turn round, saves too) -- and the 7 dear refusals among them 0.66-0.72 of
-their time. Live, a refused reach
-froze the world 16-29 s (C22: 2 on 11-18, 6 on 11-25 and 4 on 11-28, 40-139 s
-a wake), so at 0.70 the memo would take 5-9 s off each, 12-42 s off such a
-wake.
+their time. The bar's 214 refused reaches took 0.62-0.78 of theirs (0.70 at
+the median; 7,147 s to 5,011), its 6 refused for their swing 0.68-0.76. Live,
+a refused reach froze the world 16-29 s (C22: 2 on 11-18, 6 on 11-25 and 4 on
+11-28, 40-139 s a wake), so at 0.70 the memo would take 5-9 s off each, 12-42
+s off such a wake.
 
 **What is left.** The look (`Reach._look`) walks the same two passes and keeps
 no memo. The no-slack pass still makes every goal solve its slack pass did
