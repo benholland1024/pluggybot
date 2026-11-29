@@ -781,7 +781,9 @@ class HumanoidPlaces:
           floor = self.address_floor(near, self._stand_in)
           instead = None if floor is None else [round(float(v), 3) for v in self._stand_in]
           return floor is not None
-        self._plan_to(near[0], near[1])         # ...the walk's own first plan, as it will make it
+        # ...the walk's first plan, made again as the walk begins: none left in
+        # its memo, or a walk whose first step makes none takes this one
+        self._plan_near(near[0], near[1])
         if not detour():
           yield from self.drive_to_routine(near[0], near[1], timeout=left(),
                                            stop=lambda: halt() or detour())

@@ -1138,6 +1138,29 @@ def test_a_walk_for_the_address_switches_once_as_its_map_comes_to_hold_the_detou
     s.close()
 
 
+def test_a_walk_for_the_address_leaves_no_plan_for_the_drive(world):
+  """#787's start check plans the walk for the address before the drive -- and leaves no plan
+  in the planner's memo for it: a drive whose first step plans nothing (a backoff still
+  running) took that plan later where the base planned afresh, and B2r's lobby try k6 parted
+  from the base with the rule never reading. So a walk the rule leaves alone plans as it did.
+  Shown to fail with the check's plan left in the memo (`_plan_to`)."""
+  s = _Storeroom(world, kind="near door")       # ...a stand-in no detour: the walk is today's
+  try:
+    memo = ((0.0, 0.0), -100.0, (0.0, 0.0), None, None, None)
+    s.m._plan_memo = memo
+    seen = []
+
+    def drive_in(x, y, timeout, stop):
+      seen.append(s.m._plan_memo)
+      return None
+      yield
+    s.on_walk = drive_in
+    s.find(patience=60.0)
+    assert s.went[0] == s.near and seen[0] is memo, "the start check left its plan for the drive"
+  finally:
+    s.close()
+
+
 # ---- 5. the verbs ----------------------------------------------------------------------
 
 
