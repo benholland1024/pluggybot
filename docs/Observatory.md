@@ -41,9 +41,11 @@ s at most), and taken once.
   1.0 m walked, Rowan asked aside from the floor, where the tree before ran
   out of time 52.8 m round the building.
 - **What it costs**: the floor's walk can ask a robot resting there aside,
-  as any walk to a goal one rests on does (#439); and in the pair a walk for
+  as any walk to a goal one rests on does (#439); a judging is a plan's work
+  (57 ms on the dev box), each stand-in once in 10 s at most; and a walk for
   an address makes its first plan twice (asked first, then again as the walk
-  begins).
+  begins, the first left out of the planner's memo). On Ben's bar the guard
+  read at the tour's table alone, and never fired there.
 - **What it leaves**: an address whose own cell the robot has not seen (a
   wall seen from its far side); a way round shorter than 15 m, which may
   still be a wall's far side; and the search after it, its viewpoints round

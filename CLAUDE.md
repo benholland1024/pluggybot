@@ -3117,7 +3117,9 @@ save a filmstrip PNG named after the script.
   the walk went 53-89 m round the building. Its side: of the seen floor
   within `ADDRESS_FLOOR_M` (2.5 m), the stretch its walk comes to first. ⚠
   An address whose own cell it has not seen (a wall seen from its far
-  side) walks as before. ⚠ The
+  side) walks as before. ⚠ The check's plan leaves nothing in the memo
+  (`_plan_near`, never `_plan_to`): left there, a drive whose first step
+  planned nothing took it later, and a try parted from the base. ⚠ The
   signs are put in at load (`humanoid/world.py`), after the robots. ⚠
   Places ride a restart WITH the map (no map back, no places) and a true
   death, a stand-up or a station's fix that moves the belief (#681) forgets

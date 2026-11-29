@@ -1363,9 +1363,18 @@ find, whose wait for Rowan takes all of it, is the same on both trees. ⚠ An
 address whose own cell the robot has not seen -- behind a wall it saw from
 the far side -- walks as before: its stand-in through the unknown may be the
 address's own side. ⚠ A short way round is left alone: the tour's table,
-whose address lies on a dining table's top's edge, read the stand-in no
-further than the floor (the two walks within 0.1 m). ⚠ The search after it
-is unchanged: its viewpoints are ranked round the address itself.
+whose address lies on a dining table's top's edge, read the guard false at
+every walk for its address -- 163 readings over its 32 flights from the
+tour's eight places, the stand-in's walk at most 4.1 m longer than the
+floor's -- and 32 of those 32 ended their find on the tree before's own
+state, bit for bit. The robots' own 200 tries have 128 finds, and 8 of them,
+from the lobby's station, walked for their address and found the sign on the
+way in, the guard never reading (the address's cell not yet seen whenever a
+plan stood in); flown whole, each ended on the tree before's own state. ⚠ The
+check's plan leaves nothing in the planner's memo (`_plan_near`): left there,
+a drive whose first step planned nothing took it later, and one of those 8
+parted from the tree before. ⚠ The search after it is unchanged: its
+viewpoints are ranked round the address itself.
 
 **The walking look costs a render**, 14-20 ms on the dev GPU under EGL and
 32 ms on the box under osmesa: a look every metre walked or 45 deg turned,
