@@ -58,10 +58,13 @@ def _counted(monkeypatch):
     at["posture"], at["slack"] = tuple(posture), a[3]
     return f_rf(sm, side, posture, *a, **kw)
 
-  def goal_arm(*a, **kw):
-    at["goal"] = True
+  def goal_arm(sm, side, goal, slack, start=None, seeded=True, **kw):
+    # ...a goal solve made, never one the memo answers: on a hit with slack
+    # the next solve is the far point's
+    memo = kw.get("memo")
+    at["goal"] = memo is None or rc._solve_key(sm, side, goal, start, seeded) not in memo
     try:
-      return f_ga(*a, **kw)
+      return f_ga(sm, side, goal, slack, start, seeded, **kw)
     finally:
       at.pop("goal", None)
 

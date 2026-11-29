@@ -1005,7 +1005,8 @@ def plan(side: str, goal: HandGoal, model: SelfModel | None = None,
   and `swing` says what the first would have met (`met`) and holds its plan
   (`plan`), `own` then left as it was. ⚠ A GOAL SOLVE THE SLACK PASS SAW
   COME BACK NONE IS NOT MADE AGAIN WITHOUT SLACK (`_goal_arm`'s `memo`,
-  this plan's alone, #788): it was 27-33 % of a plan that finds nothing."""
+  this plan's alone, #788; SimNotes, "A plan's no-slack pass,
+  remembered")."""
   sm = model or SelfModel()
   q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
   pre = pregrasp(goal, approach)
