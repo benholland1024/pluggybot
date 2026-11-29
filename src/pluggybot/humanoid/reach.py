@@ -362,7 +362,10 @@ HELD_S = 0.5
 #: ...first lifted this far straight up, m, and sent home again from there,
 #: at most this many times a way home -- never with another robot by
 #: (`keep_out`): a way judged from the top would take the way that comes
-#: least near it rather than be refused, as a verb's must (#678) -- and a
+#: least near it rather than be refused, as a verb's must (#678) -- nor held
+#: with the trunk rolled past `TIP_ROLL_RAD` (#693's leftover (a), round 2:
+#: raised there, the next way home dragged the jaw over the same counter, and
+#: the robots' own door procedure fell where the base came home) -- and a
 #: raise its arm did not follow, `BLOCKED_M` short of it for `BLOCKED_S`
 #: after its command arrived, is left held (`_raise_short`). ⚠ TWICE, every
 #: way home held: held mid-way by a stall (`STALL_S`), a door's withdraw
@@ -431,7 +434,9 @@ TIP_BACK_RAD, TIP_BACK_LAG_RAD, TIP_BACK_S = math.radians(2.0), 0.2, 0.1
 #: first way home begins with the trunk rolled 4-6 deg by its reach's push,
 #: and comes home on its own (a 4 deg line held 10 of Ben's bar's, 5 one). ⚠
 #: NOT HIGHER: at 6 deg a hold with another robot by came 0.13 s later, and
-#: the stand's rise it asks tipped the robot over backward.
+#: the stand's rise it asks tipped the robot over backward. ⚠ A WAY HOME HELD
+#: WITH THE TRUNK ROLLED PAST IT, WHICHEVER RULE HELD IT, IS LEFT HELD AT ONCE,
+#: NEVER RAISED (`_held_home`): raised, it dragged the jaw again.
 TIP_ROLL_RAD = math.radians(5.0)
 #: The phases of an arm that keeps no hand at work: at its rest, carried at
 #: the side a walk carries it at (#682), or left where its way home was held
@@ -3374,14 +3379,16 @@ class Reach:
   def _held_home(self, side: str) -> None:
     """A way home held (`_homed`, `_shoved`, `_stalled`, `_leaning_back`):
     eased where its drivers read it, pressing on nothing, then raised `LIFT_M`
-    and sent home again `LIFTS` times a way home, else left there ("held").
+    and sent home again `LIFTS` times a way home, else left there ("held") --
+    at once with another robot by, or with the trunk, as its IMU reads it,
+    rolled past `TIP_ROLL_RAD` either way (`trunk_roll`).
     Its counts begun again: a raise's line never reads them, and the next way
     home has its whole hold; its way still to walk forgotten, and left there,
     watched no longer."""
     self._shove[side] = self._stall[side] = self._back[side] = 0.0
     self.homes[side] = []
     q = self._ease(side)
-    if self.lifted[side] >= LIFTS or len(self.keep_out):
+    if self.lifted[side] >= LIFTS or len(self.keep_out) or abs(self.trunk_roll()) > TIP_ROLL_RAD:
       self.watch_home[side] = False
       self._stand_at_ease()
       return

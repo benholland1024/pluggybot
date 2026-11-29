@@ -65,7 +65,7 @@ from pluggybot.humanoid.body import (BOW_CLEAR_M, STEP_DY_LEFT_AFTER_M, STEP_DY_
                                      STEP_PRESSED_SHARE, STEP_SHORT_M, STEP_WALL_M, WALK_KEEP_M)
 from pluggybot.humanoid.mission import KNEE_Z
 from pluggybot.humanoid.reach import (CARRY_PRESSED_SHARE, LIFT_M as HELD_LIFT_M, LIFTS as HELD_LIFTS,
-                                      PRESSED_ASK_N)
+                                      PRESSED_ASK_N, TIP_ROLL_RAD as HELD_ROLL_RAD)
 from pluggybot.humanoid.model import (CHOSEN, COLOR_FOVY_DEG, color_camera_ahead, color_camera_z,
                                       stand_height)
 from pluggybot.perception.box import (DEPTH_MIN_Z as MEASURE_NEAREST_M, FLOOR_M as MEASURE_FLOOR_M,
@@ -1634,9 +1634,12 @@ def _open_hand(life, args: dict) -> Routine:
 
 
 #: What a way home that something holds does (`humanoid.reach.HELD_S`, #693's
-#: family), as the verbs' texts and YOUR BODY say it.
+#: family), as the verbs' texts and YOUR BODY say it -- never raised with your
+#: body leaning to a side either (`reach.TIP_ROLL_RAD`, #693's leftover (a)).
 HELD_SAID = ((f"is raised {100 * HELD_LIFT_M:.0f} cm and sent home again, unless another "
-              "robot stands near you, and still held, it stays where it is held")
+              f"robot stands near you or your body leans more than "
+              f"{math.degrees(HELD_ROLL_RAD):.0f} degrees to one side, and still held, it stays "
+              "where it is held")
              if HELD_LIFTS else "stays where it is held")
 #: What a `withdraw` whose arm did not get home says, by the body's why.
 WITHDRAW_WHY = {"fell": "you fell on the way home",

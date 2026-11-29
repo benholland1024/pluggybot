@@ -499,7 +499,8 @@ save a filmstrip PNG named after the script.
   `_homed`, `held`; SimNotes, "A way home something holds"): read off its
   rest `HELD_S` (0.5 s) with its rest commanded, it is raised `LIFT_M` (5
   cm) and sent home again `LIFTS` (2) times -- never with another robot by,
-  nor from a raise its arm did not follow -- then left where it is held,
+  nor held with the trunk rolled past `TIP_ROLL_RAD` (below), nor from a
+  raise its arm did not follow -- then left where it is held,
   pressing on nothing (phase "held": out, saved through as a carry is, never
   rested with) -- left "rest" and pressed on toward it, a jaw on a counter's
   top tipped Rowan over backward inside a withdraw's 15 s wait; a withdraw
@@ -546,7 +547,11 @@ save a filmstrip PNG named after the script.
   then it went over backward in 0.3 s, the back line reading it 0.2 s before;
   ⚠ NOT LOWER: the door check's first way home begins rolled 4-6 deg by its
   reach's push, and comes home; ⚠ NOT HIGHER: held at 6 deg with another
-  robot by, the stand's rise it asks tipped the robot over. ⚠ BOTH WAYS KEEP OFF
+  robot by, the stand's rise it asks tipped the robot over; ⚠ HELD WITH THE
+  TRUNK ROLLED PAST IT, BY THIS RULE OR ANY, AN ARM IS LEFT HELD AT ONCE,
+  NEVER RAISED (round 2; `_held_home`): raised, its next way home dragged the
+  jaw over the same counter, and the robots' own door procedure fell where
+  the base came home -- and the robots read so (`steps.HELD_SAID`). ⚠ BOTH WAYS KEEP OFF
   ANOTHER ROBOT THE LIDAR SEES IN ONE LOOK AS THE MOVE BEGINS (#678;
   `Reach._kept_off`, `HumanoidMission.look_round` and `keep_out`;
   SimNotes, "The arms keep off the other robot"): a
