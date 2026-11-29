@@ -3103,7 +3103,23 @@ save a filmstrip PNG named after the script.
   it looks again from there -- walking back to its standoff first if it
   stands more than `LOOKED_M` (1.25 m) off it, asked aside meanwhile -- and
   searches as before. ⚠ Never one placed only where it
-  says it is, nor one down, dead, beside or behind its head. ⚠ The
+  says it is, nor one down, dead, beside or behind its head. ⚠ A WALK FOR
+  THE ADDRESS WHOSE STAND-IN IS A DETOUR GOES TO THE FLOOR IT HAS SEEN
+  NEAREST THE ADDRESS, ON ITS OWN SIDE (#787; `HumanoidPlaces.
+  address_floor`; SimNotes, the same): where its map holds that no body
+  stands on the address (its lattice cell no floor, the map's doing, never
+  a disc) and has seen the address's own cell, and the planner's walk to
+  its stand-in is longer than its walk to that floor by more than
+  `ADDRESS_DETOUR_M` (15 m, as it prices them) -- asked of the walk's own
+  first plan and of its stand-ins as it walks, each again once
+  `ADDRESS_REJUDGE_S` (10 s) has passed, taken once: a sign's
+  coordinates 5 cm off the storeroom's east wall stood in outside it, and
+  the walk went 53-89 m round the building. Its side: of the seen floor
+  within `ADDRESS_FLOOR_M` (2.5 m), the stretch its walk comes to first. ⚠
+  An address whose own cell it has not seen (a wall seen from its far
+  side) walks as before. ⚠ The check's plan leaves nothing in the memo
+  (`_plan_near`, never `_plan_to`): left there, a drive whose first step
+  planned nothing took it later, and a try parted from the base. ⚠ The
   signs are put in at load (`humanoid/world.py`), after the robots. ⚠
   Places ride a restart WITH the map (no map back, no places) and a true
   death, a stand-up or a station's fix that moves the belief (#681) forgets

@@ -10,6 +10,47 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A find's walk for its address whose stand-in is a detour goes to the floor it has seen nearest the address (#787, B2r, `loop-787`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte
+for byte as they were, and so is every word a `find` says: a find that did
+not find its place still names the robot's own coordinates ("round (x,
+y)"). Where its walk for the address went to the floor instead, the log's
+trace alone says so ("to the floor it saw by the address (x, y)").
+
+**The change** (`HumanoidPlaces.address_floor`, `ADDRESS_DETOUR_M`,
+`ADDRESS_FLOOR_M`, `ADDRESS_SIDE_M`; SimNotes, "Places, not coordinates"). A
+find that has not seen its place from where it should be walks to its
+address. Where no body stands there by the robot's map -- a wall, what its
+depth camera saw below the LIDAR, or the keep-off round either -- the
+planner stands in at the reachable cell nearest it in a straight line,
+through the unknown too. On 11-28 Luca's chest find gave the sign's own
+coordinates, 5 cm off the storeroom's east wall: the stand-in lay outside
+the wall, the walk went round the building, and the find's 300 s ran out.
+Now, where the address's own cell is seen and the planner's walk to the
+stand-in is longer than its walk to the floor it has seen nearest the
+address by more than 15 m, the walk goes to that floor, on the robot's own
+side -- asked as the walk begins and again as it walks (a stand-in each 10
+s at most), and taken once.
+
+**What the period is for.**
+- **The acceptance**: no find walks round a building for an address on a
+  counter by a wall (the log's trace says each walk to the floor). Flown at
+  t_0928's draw, Rowan staying: found in 144 s from in front of the counter,
+  1.0 m walked, Rowan asked aside from the floor, where the tree before ran
+  out of time 52.8 m round the building.
+- **What it costs**: the floor's walk can ask a robot resting there aside,
+  as any walk to a goal one rests on does (#439); a judging is a plan's work
+  (57 ms on the dev box), each stand-in once in 10 s at most; and a walk for
+  an address makes its first plan twice (asked first, then again as the walk
+  begins, the first left out of the planner's memo). On Ben's bar the guard
+  read at the tour's table alone, and never fired there.
+- **What it leaves**: an address whose own cell the robot has not seen (a
+  wall seen from its far side); a way round shorter than 15 m, which may
+  still be a wall's far side; and the search after it, its viewpoints round
+  the address itself.
+
 ### A find's look the other robot stands across waits for it (#783, B2q, `loop-783`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
