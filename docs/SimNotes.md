@@ -13663,9 +13663,9 @@ finds nothing solves each posture's goal twice: a refused reach's own (its
 grip as asked, then half a turn round), and each plan its words ask that
 finds nothing (the other hand as asked, chiefly). A refused reach froze the
 served world 16-29 s live, both robots with it (C22's count of the wakes of
-11-25 and 11-28), and the no-slack pass at the postures whose slack goal
-solve had come back None was 27-33 % of each search that found nothing (B2s,
-the loop of 11-26b).
+11-25 and 11-28), and at the postures whose slack goal solve had come back
+None the no-slack pass made that solve again (B2s, the loop of 11-26b): its
+share is measured below.
 
 **The same call.** At each posture the two passes begin alike: the robot's
 model of itself posed as it would stand there (`statue`), then the goal's own
