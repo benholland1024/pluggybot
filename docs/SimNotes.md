@@ -8222,7 +8222,9 @@ walk that carries, on walk2 (the loop of 11-12/13, L4; rows and probes in
   within 0.12 m is neither a point nor a ray that went on (a bearing the
   piece alone stopped reads nothing, never free), in the band and in the depth
   camera's low layer. Another robot's returns are kept: split out by the part,
-  dropped they would blind the front stop to it.
+  dropped they would blind the front stop to it. (Since #762 each sensor
+  drops at its own radius, sized by what a job carries: below, "The
+  self-filter sized by what a job carries". The flights here flew 0.12.)
 - **Flown on walk2** (one pod, a Ryzen 9 5950X, osmesa, c3dcca4; each flight
   its own noise and draw; rows `batches/b4/`):
   - the reference's own grip and lift, then the served hand-over (raised, out
@@ -8614,23 +8616,25 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
   stance (`atan2(spot.ny, spot.nx)`: square-on, a 3 deg error is 1.3 cm
   toward the robot), and moved by where dev draws set the cup down
   (`PASS_CUP_AT`).
-- **A carried plate or fork walls the robot in.** The robot's own body is
-  left out of its depth camera by its geoms, and a held piece only within
-  `HELD_DROP_M` (0.12 m) of the grip: the cup, gripped at its middle, lies
-  inside it; the plate's rim reaches 0.18 m from its grip and the fork's head
-  0.13. Seen in the band and the depth camera's layer as the robot turns at
-  the pass, it rings the robot round: "no route over the floor mapped so
-  far", 4.5-4.8 m short after 0-2 s, or 0.1-0.4 m short of the place's
-  standoff. Walks lost carrying: the cup 1 of 64, the plate 2-6 of 32 a
-  round, the fork 5-7 of 32. With the self-filter at 0.20 m (measured, NOT
-  changed: its volume is Ben's call 5 on #682): the plate lost 0 of 32, the
-  fork 0 of 32 (its own base 6). The walk to the place's standoff is no
-  longer insisted on (`if not drive_to(...)`): stopped 0.1-0.4 m short, it
-  goes on to the card's own steps. Round 6 (below) found the fork walled
-  in on 9 of 64 legs flown alone from the tour and in none of 64 whole
-  places; with the filter at 0.20 m its legs were walled in on 1 of 34
-  (the same draws at 0.12 m, 6), but the carried fork struck the pass in 23
-  (13): a wider filter takes the walls away, not the head's reach.
+- **A carried plate or fork walls the robot in.** The robot's own body is left
+  out of its depth camera by its geoms, and a held piece only within 0.12 m of
+  the grip (`HELD_DEPTH_M`; the LIDAR's then too, 0.16 since #762): the cup,
+  gripped at its middle, lies inside it; the plate's rim reaches 0.18 m from
+  its grip and the fork's head 0.13. Seen in the band and the depth camera's
+  layer as the robot turns at the pass, it rings the robot round: "no route
+  over the floor mapped so far", 4.5-4.8 m short after 0-2 s, or 0.1-0.4 m
+  short of the place's standoff. Walks lost carrying: the cup 1 of 64, the
+  plate 2-6 of 32 a round, the fork 5-7 of 32. With the self-filter at 0.20 m
+  (measured, NOT changed: its volume is Ben's call 5 on #682): the plate lost
+  0 of 32, the fork 0 of 32 (its own base 6). The walk to the place's standoff
+  is no longer insisted on (`if not drive_to(...)`): stopped 0.1-0.4 m short,
+  it goes on to the card's own steps. Round 6 (below) found the fork walled in
+  on 9 of 64 legs flown alone from the tour and in none of 64 whole places;
+  with the filter at 0.20 m its legs were walled in on 1 of 34 (the same draws
+  at 0.12 m, 6), but the carried fork struck the pass in 23 (13): a wider
+  filter takes the walls away, not the head's reach. (#762 flew whole places
+  at 0.16-0.25 m: a wider LIDAR radius hides the pass's edge beside the fork
+  from the front stop, below, "The self-filter sized by what a job carries".)
 - **The bar's readings: NOT MET.** Written before any flight (24 of 32 draws
   over the tour, a fall failing the try, on walk2 and on the carry walker,
   one pod, then 32 held-out draws each, sealed by the frozen commit), and
@@ -8984,21 +8988,21 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
   5's tree it carried #713's tail, #721-#723, #726 and #728-#730): the fork
   gripped 3 cm along its handle toward its head, measured and taken back
   out; the reference still grips it at its tag.
-  - **On the fork's leg flown alone from the tour** (64 dev draws,
-    3400-3463, beside the reference on the same draws): gripped at its tag,
-    the head's tip was 0.132 m from the grip at the shut (a median, read off
-    the truth), past `HELD_DROP_M`'s 0.12 m, and the hand-over slid the fork
-    a further 0.8 cm out in the jaws (up to 2); the robot's own sensors
-    walled it in (9 legs), and the head reached the pass's face, 0.37 m
-    ahead of the fork's stance -- it struck the counter in 23 legs as the
-    walk turned away. Gripped 3 cm along and put down 3 cm further ahead,
-    its tip was 0.104 m from the grip (up to 0.128 after the slide): 57
-    legs laid where 33 (27 the reference did not lay, 3 the other way),
-    none walled, 11 struck, no fall. The other variants on all 64 laid
-    fewer: 2 cm along 49, 2 cm and 0.5 cm lower 50, 40 N 41, 2 or 3 cm along
-    at 40 N 50 and 52 (each of these fell once or twice), 3 cm along eased
-    to 5 N before its let-go 55; 0.5 cm lower alone laid 23 of its first 34
-    draws where the reference laid 18, and was not flown further.
+  - **On the fork's leg flown alone from the tour** (64 dev draws, 3400-3463,
+    beside the reference on the same draws): gripped at its tag, the head's
+    tip was 0.132 m from the grip at the shut (a median, read off the truth),
+    past the self-filter's 0.12 m (the LIDAR's 0.16 since #762), and the
+    hand-over slid the fork a further 0.8 cm out in the jaws (up to 2); the
+    robot's own sensors walled it in (9 legs), and the head reached the pass's
+    face, 0.37 m ahead of the fork's stance -- it struck the counter in 23
+    legs as the walk turned away. Gripped 3 cm along and put down 3 cm further
+    ahead, its tip was 0.104 m from the grip (up to 0.128 after the slide): 57
+    legs laid where 33 (27 the reference did not lay, 3 the other way), none
+    walled, 11 struck, no fall. The other variants on all 64 laid fewer: 2 cm
+    along 49, 2 cm and 0.5 cm lower 50, 40 N 41, 2 or 3 cm along at 40 N 50
+    and 52 (each of these fell once or twice), 3 cm along eased to 5 N before
+    its let-go 55; 0.5 cm lower alone laid 23 of its first 34 draws where the
+    reference laid 18, and was not flown further.
   - **In whole places** (a033fc7's reading, above) it laid 39 of 64 where the
     reference laid 35 (13 places it laid that the reference did not, 9 the
     other way) -- more of the bar's draws, fewer held out. No fork was walled
@@ -13995,6 +13999,166 @@ with the asked one, nor the asked grip with its half turn round: the slack
 pass over every posture, twice for a turned grip, is what a "no" still
 costs, and an envelope per posture (#788's option 4) is the lever for that,
 not built.
+
+## The self-filter sized by what a job carries (issue #762)
+
+#682's self-filter dropped every LIDAR return and every depth point within
+0.12 m of a grip that reads held (Ben's call 5 of 11-12, sized on the table's
+plate and cup). #736's candle, carried at the carry pose, reaches 0.085 m
+from its grip and stands in the LIDAR's steepest ring, whose range noise is
+about 4 cm a sigma there: every carried candle walk crawled, the front stop
+firing 104-202 times in a carried walk (C2c's flights, the loop of 11-26b). The
+LIDAR's radius is now 0.16 m (`HELD_DROP_M`), and the depth camera's is
+#682's 0.12 (`HELD_DEPTH_M`), each pinned on the bare body
+(`tests/test_self_filter.py`). A first round sized both by a rule over every
+carried piece -- the LIDAR's 0.25, the depth camera's 0.20 -- and cost the
+pass (below).
+
+- **The LIDAR's radius lies between two measures.**
+  - **Over what a carried candle's own returns need at one sigma** of the
+    range noise: its farthest point the rings reach at the carry pose (0.085
+    m from the grip), the 3 cm the robot's model of itself may place its grip
+    off the true one (the placement pin's tolerance; 2-13 mm in a carried
+    walk) and one sigma there (3.9 cm): 0.154 m. Two sigmas would need 0.193.
+  - **Narrow enough for the front stop to see the pass's edge beside a
+    carried piece as its walk begins.** Recorded off the base (C16's
+    `cb/edge_census.py`, B's draws 0-31, each carried trip's first 12 scans
+    with its piece in the hand, the band cast again 10 times a radius from
+    each on a noise stream of its own): the counter's top edge runs across
+    the front stop's box, its nearest point at the trip's first scan carried
+    0.13-0.24 m from the fork's grip (a median 0.19) and 0.14-0.27 from the
+    plate's (0.21), and at the scan whose front stop first fired on it, 0.165
+    and 0.17 at the medians -- often inside 0.16: what keeps the edge in view
+    is its returns further along it. Of the trips whose front stop fired
+    there at 0.12, every one still fired at 0.16 -- the fork's 30 of 30, the
+    plate's 32 of 32 -- against 29 and 28 at 0.18, 21 and 22 at 0.20 and 20
+    and 18 at 0.25; of their scans, 205 and 163 fired at 0.16 against 263 and
+    229 at 0.12, and 121 and 56 at 0.25. (The cup's firings lie on the box's
+    far side from its grip, and fire at every radius.) On draw 12 the fork
+    walk's first scan carried stood 10.5 deg off square, 0.40 m from the
+    counter's face, the edge's nearest point 0.159 m from the fork's grip; cast
+    again from that scan, the front stop fired on 8 scans of 10 at 0.12, 3 at
+    0.16, 2 at 0.18 and none from 0.20. In the test's scene (the body at the
+    stand, the arm at the carry pose, the counter where draw 12's walk began),
+    of 40 scans, 39 at 0.12, 31 at 0.16, 16 at 0.20 and 6 at 0.25 (with the
+    body posed as the flight had it, 31, 14, 8 and 3). Hidden, the walk turned
+    at the pass and the fork's head struck its face (below).
+  - **What it cannot cover.** On the bare body (2000 noisy scans a piece in
+    C15's cast, 400 in C16's, the grip true and 3 cm off the worst way) a
+    carried candle still fires the front stop on 1-6 % of the scans at 0.16
+    (19-43 % at 0.12), #736's frame on 0.25-0.5 %; and a fork's head -- 0.135
+    m from a grip at its tag, beside the front stop's box -- is laid in the
+    map on 20-48 % of the scans carried (62-88 % at 0.12, 0.05-0.55 % at
+    0.25).
+- **The depth camera's radius is #682's.** It covers a cup or a candle whole
+  (its farthest point, the 3 cm and two sigmas of its few mm of noise: the
+  cups 0.101-0.115, a candle 0.117, #736's 0.117); a carried plate's rim
+  (0.195-0.198) and a fork's head (0.167) stay in its frame, as they did.
+  Its frame is what a reach's swing (#747), its trunk (#763) and a step's
+  knee room (#717) are judged against: what a radius hides near a held hand
+  -- a counter's face beside a handle -- those judgments never see. At 0.20
+  the pass laid no better (46 of 64 against 50), and #736's candle trips
+  flew the same to the millimetre at 0.20 and at 0.12 (below).
+- **Flown** (C15 and C16, one Vast pod each, both machine 44170, an AMD
+  EPYC 7B12; the base B at 0.12, 119c0a7e and 1e0bf6ab, one src; rows
+  `~/pluggybot-training/batches/c15_part1/`, `c15_r2/`, `c15_d2/`,
+  `c15_main/`, `c16_main/`, `c16_cf/`, `c16_cfx5/`). C16's pod read C15's
+  rows again identical by end hash -- B's 6 bar flights, M0's candle trip,
+  and the 0.16 / 0.12 pass at 4 places over both noise draws -- so C15's
+  base rows and its 0.16 / 0.12 pass stand for this tree.
+  - **#736's candle trips** (C2c's instrument: the rack's lower board to
+    labels 79-84 at its draws k2-k5, on loop-736 60ca7f32 with this change
+    applied, never pushed): at 0.12, 0 of 4 stocked -- walks of 123-273 s,
+    two giving up "stalled", two dropping the candle; at 0.16 every walk
+    arrived carrying, in 37.9-46.3 s with 9-12 firings; 2 of 4 stocked (one
+    tipped over in #736's own upper-board set-down, as C2c's same flight did,
+    and one set down 4.09 cm off its label, past the grader's 4). At 0.25 /
+    0.20, 4 of 4 stocked, walks of 42.4-51.5 s. The frame falls from the
+    jaws on every tree alike (its long-carry grip, #761).
+  - **The pass** (`set_table_pass`, draws 0-31 over the tour, two noise
+    draws, each flight's own key and the key + ":d2"): B laid 26 and 25, no
+    fall, 48 strikes over both (a carried piece, or the robot, on the world's
+    furniture while a hand is carried), the fork on the pass's face 12 times.
+    At 0.16 / 0.12, 23 and 27: 50 of 64, places lost and gained against B 7
+    and 6 (one-sided sign test p 0.5), no fall, 44 strikes, the fork on the
+    pass 14 times. Held out, at 32 draws sealed by the frozen commit db9bb19
+    (both trees flown on C16's pod): B laid 27 and C 26 (lost 5, gained 4,
+    sign test p 0.5), no fall either, strikes 31 and 29, the fork on the pass
+    7 and 8 times; two of C's gains were B's cup walks from the hall that
+    stalled at the pass, 4.2 m short after 10 s. Round 1's radii: at 0.25 /
+    0.20, 20 of 32 and 32 strikes, the fork on the pass 12 times against 6;
+    at 0.22 / 0.20, 25 and 35 (16 places more, 7 fewer: sign test p 0.047);
+    at 0.16 / 0.20, 21 and 25, 46 of 64 (lost 10, gained 5, p 0.15).
+  - **Why the wide radii strike.** At 0.12 and 0.16 the front stop fires on
+    the pass's edge after the hand-over and backs the robot off before the
+    walk turns (in 32 of B's 32 fork trips, 29 at 0.16 / 0.12); inside 0.25
+    or 0.22 it fires on few scans (20 and 17 of 32 trips backed off), the
+    walk turns at the pass, and the fork's head strikes the pass's face about
+    7 s into the find (round 6 of #682 saw the same at 0.20: 23 strikes
+    against 13). No sphere round the grip both covers the fork's head with
+    the LIDAR's noise (0.241) and leaves the pass's edge in view.
+  - **The put-downs.** The places lost at 0.16 are a fork or a plate set
+    down 3-4 cm off (the grader's 2.5 cm). The laid places' median errors: on
+    B the plate 1.1 cm and the fork 1.1; on every changed tree but 0.22 the
+    plate 1.35-1.4 and the fork 1.4-1.5. The pass's put-downs sit near their
+    tolerance and were tuned on the base's walk (#751's cure cost them 16 ->
+    3 the same way).
+  - **Ben's bar of 11-16** (the hands checks at set-outs 0-31 and held out at
+    32-127, the tour's five jobs; 736 flights): 617 passes and 4 falls
+    against B's 618 and 3, every held-out job unchanged -- missed by one
+    flight, the tour's table_25 (below). 103 of the 736 moved by end state,
+    all in the tour (103 of its 160); the hands checks, 576 of 576, replay B's
+    to the bit, and so does every flight in which no grip ever read held (48).
+    B's three falls replay on C.
+  - **The tour's table_25, taken apart** (local replays: the dev box, an
+    i5-9600KF, replays the 7B12's rows to the bit). The physics, hashed every
+    50 steps, is identical until 182.8 s. C's held scans differ from the
+    first, at 165.7 s -- 268 returns of the table's top fall in the 0.12-0.16
+    m shell, none in the front stop's box nor at the head's height -- and
+    their effect is the matched belief, at most 0.1 mm and 0.004 deg off B's
+    (7 um by 182.8 s), off which the stance frame is taken (`Body.stance`):
+    readings turned from the world to the stance and back differ at the last
+    bit (a pull's dx in its 16th digit at 167.5 s, the plate reach's target at
+    182.8 s), and the physics parts there. By 187.4 s the plate's put-down
+    asks 0.14 mm differently; its pull down reads "out of reach" where B's
+    read "held fast", the pull up "out of reach", and the withdraw falls 3.3 s
+    into its way home, where B laid the place. Re-rolled
+    by a nudge of the root's velocity (C16's `cb/perturb.py`, rows
+    `batches/c16_cf/`): from 160 s (1e-6 and 1e-5, 24 a tree) B fell 1 and C
+    1, B's plate dropped twice more and C's once; from 182.8 s, the parting
+    moment (1e-7, 12 a tree), B fell 2 -- at 198.3 s, C's own moment -- and C
+    6 (one-sided Fisher p 0.097). Pooled, 3 of 36 against 7 (p 0.15; the
+    reading rule written after 2 of the 72 rows had landed): the table lay at
+    draw 25 holds a fall on B's own tree, and a nudge a ten-millionth of a
+    metre a second at the parting moment flips it either way -- but from that
+    moment C's falls three times as often as B's.
+  - **The robots' own 200 tries** (X5's kit, each at its live draw, both
+    trees on C16's pod): B passed 2 and C 1, one fall each (the same try,
+    unmoved); 17 moved in their verbs' reports, 1 in its end. The pass lost is
+    t_0589's chest (`chest_open3`, k3), by table_25's path: its first held
+    scans move the matched belief 0.06 mm at 66.9 s, the physics parts at 67.6
+    s in the pull that lifts the lid with the knob held, and the lid rises to
+    53 deg, short of the 57 it must pass, where B's opened to 61. Re-rolled
+    (C16's `cb/x5perturb.py`, rows `batches/c16_cfx5/`), B's own try fails in
+    all 24 of its nudges (1e-6 at 40 s, 1e-7 at 67 s: its lid never open or
+    at 37-56 deg, or open and let down too fast) and C's in all 24: B's pass
+    is the try's outlier.
+  - **What the radius hides.** On Ben's bar C hid, of the world's returns
+    0.12-0.16 m from a held grip, 3,703 in the front stop's box over 384 of
+    its 3,371 held scans and none at the head's height (where `step`'s room
+    reads): a counter's above all, then the cube's board, a drawer's top, the
+    pass and the chest's front. A step's room and a look's bow read the band
+    at the head's height (`OVER_Z`, 1.05 m) and the depth camera at the knees,
+    never the band below -- a counter's or the pass's top edge (0.72-0.90 m)
+    is in neither at any radius -- and a step's front stop reads another robot
+    alone. At the carry pose the radius tops out 0.2-2.6 cm under the head's
+    height for the pass's and the table's pieces (a candle held with its
+    fingers level, its grip 1.0 m up, reaches 11 cm into it, 7 at 0.12); in
+    the robots' own tries, what it hid there (22 of 200) was nearly all the
+    chest's own lid beside the knob held. Round 1's 0.25 hid as well the
+    cupboard door's top and panel at the head's height (1.05-1.07 m, 0.19-0.24
+    m from the lever's grip) and, on the pass, the pass's edge on about 4,000
+    of 48,000 held scans a tree.
 
 ## Debugging workflow that worked
 
