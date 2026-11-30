@@ -14,7 +14,7 @@ The verbs: the walks and a look, and the hands' (`HANDS_VERBS`, #525;
 docs/Hands.md has each one's meaning, report and failure):
 
   drive_to(x, y)       walk to a world point            `Body.go_to_routine`
-  face(heading)        turn in place                    `Body.face_routine`
+  face(heading)        turn to a map heading            `Body.face_routine`
   find(tag, x, y)      a task area found by its tag     `Body.find_tag_routine`
   wait(seconds)        stand still
   move(axis, target)   one axis to a setpoint           `procedure/axes.py`
@@ -442,7 +442,8 @@ def _walk_trace(w: dict) -> str:
 
 
 #: What a find's trace calls each walk's goal (`PlaceWalk.find_routine`).
-FIND_WALKS = {"guess": "where it should be", "address": "the address", "viewpoint": "viewpoint"}
+FIND_WALKS = {"guess": "where it should be", "address": "the address",
+              "floor": "the floor it saw by the address", "viewpoint": "viewpoint"}
 
 
 def find_trace(rec: dict) -> str:
@@ -459,6 +460,11 @@ def find_trace(rec: dict) -> str:
     e = trail[i]
     if "lookedAt" in e:
       parts.append(f"looked round at ({e['lookedAt'][0]:.2f}, {e['lookedAt'][1]:.2f})")
+      i += 1
+      continue
+    if "waitedFor" in e:
+      parts.append(f"waited {float(e['seconds']):.0f} s for {e['waitedFor']} across its look"
+                   + (", still there" if e.get("across") else ""))
       i += 1
       continue
     j = i
@@ -1086,6 +1092,9 @@ REACH_WHY = {"out of reach": "no posture you hold puts your {hand} hand there",
              # ...said with what it would meet (`REACH_SWUNG`), where the body says
              "swing": "every posture that puts your {hand} hand there would swing an arm into "
                       "something your depth camera saw, so your arm did not move",
+             # ...said with what the first would meet (`REACH_HEAD`), where the body says
+             "head": "every posture that puts your {hand} hand there would bring your head or "
+                     "trunk into something your depth camera saw, so your arm did not move",
              "fell": "you fell on the way there, and let go",
              "out of time": "your {hand} hand did not get there in time"}
 #: ...and one that stopped short, by the rule its body says stopped it
@@ -1112,6 +1121,21 @@ REACH_SWUNG_KEPT = ("your {other} hand is out holding something, so your body ke
 #: ...the arm's parts as the robot says them.
 SWUNG_PARTS = {"upper_arm": "upper arm", "forearm": "forearm", "gripper": "hand",
                "jaw_a_pad": "fingers", "jaw_b_pad": "fingers"}
+#: ...and one none of whose postures keeps it clear of what its depth camera
+#: saw, the first for its trunk (#763, `Body.hand_swung`'s `way`): what the
+#: first brings into it, taking that posture or standing up from it -- said
+#: as #747's line is, and no longer than it (History's run line, #658).
+REACH_HEAD = ("every posture that puts your {hand} hand there meets something your depth camera "
+              "saw -- the first your {part}, {way}, at x {x:.2f}, y {y:.2f}, z {z:.2f} in your "
+              "stance frame -- so your arm did not move")
+#: ...the trunk's parts and its two walks as the robot says them.
+TRUNK_PARTS = {"torso": "trunk"}
+TRUNK_WAYS = {"in": "taking it", "up": "standing up from it"}
+#: ...and a `move_hand` held in the posture it is in (#763): every other
+#: posture that reached would bring its head or trunk into what it saw.
+MOVE_HEAD = ("your {hand} hand could reach no further that way from the posture you are in: "
+             "every other posture that reaches there would bring your {part} into something your "
+             "depth camera saw, so your body keeps it")
 #: ...and one out of reach with the other hand holding something, whose grip
 #: kept the body in its posture (#719's option 2, `Body.posture_kept_by`).
 REACH_KEPT = ("your {other} hand is out holding something, so your body keeps the posture it "
@@ -1199,7 +1223,11 @@ OTHER_HAND_KEPT = {True: "; your {other} hand's ways there and home keep clear o
                    # ...and one whose every posture there would swing an arm into what
                    # its depth camera saw (#747)
                    "swing": "; your {other} hand's every posture there would swing an arm into "
-                            "something your depth camera saw"}
+                            "something your depth camera saw",
+                   # ...and one whose first posture there would bring the trunk into
+                   # what it saw (#763)
+                   "head": "; your {other} hand's every posture there meets something your "
+                           "depth camera saw, the first with your head or trunk"}
 
 
 def _where(kept: dict) -> str:
@@ -1303,12 +1331,18 @@ def _reach(life, args: dict) -> Routine:
         hand=hand, other=held_by, side=swung["side"], part=part, x=x, y=y, z=z), **said,
         "felt": felt}
     reason = REACH_SWUNG.format(hand=hand, side=swung["side"], part=part, x=x, y=y, z=z)
+  trunk = life.body.hand_swung(hand) if why == "head" else None
+  if trunk is not None:
+    # ...what the first posture would bring its head or trunk into (#763)
+    x, y, z = trunk["at"]
+    reason = REACH_HEAD.format(hand=hand, part=TRUNK_PARTS.get(trunk["part"], "head"),
+                               way=TRUNK_WAYS.get(trunk.get("way"), TRUNK_WAYS["in"]), x=x, y=y, z=z)
   kept = life.body.hand_kept(hand) if why == "kept off" else None
   if kept is not None:
     reason = (ARM_KEPT_OFF["back" if kept.get("back") else "reach"].format(
       hand=hand, where=_where(kept), **{k: v for k, v in kept.items() if k != "hand"})
       + OTHER_HAND_KEPT[kept.get("other")].format(other=other))
-  if why in ("own body", "swing") and other is not None and life.body.hand_reaches(
+  if why in ("own body", "swing", "head") and other is not None and life.body.hand_reaches(
       other, place, rot, verb=True):
     # ...and whether the other hand could (#722): a turn or a step is not all
     reason += f"; your {other} hand could reach it as asked"
@@ -1349,7 +1383,9 @@ MOVE_KEPT = ("your {hand} hand could reach no further that way from the posture 
              "your {other} hand is out holding something, so your body keeps it")
 #: ...and one out of reach whose hand, holding nothing, read a load as a
 #: posture would have come (#699 on a carry: `reach.CARRY_PRESSED_SHARE` of
-#: `reach.PRESSED_ASK_N`, its line).
+#: `reach.PRESSED_ASK_N`, its line) -- or ended where that load's press
+#: tipped the body away from the hand (#782, `Reach._carry_shoved`), each
+#: clause true of it too.
 MOVE_LOADED = ("your {hand} hand could reach no further that way from the posture you are in: "
                f"it holds nothing and read a push of more than "
                f"{CARRY_PRESSED_SHARE * PRESSED_ASK_N:.0f} N, so your body keeps it")
@@ -1416,6 +1452,11 @@ def _move_hand(life, args: dict) -> Routine:
   if rep.get("why") == "out of reach" and rep.get("loaded") and life.body.hand_reaches(hand, end, rot):
     # ...or its hand, holding nothing, read a load (#699)
     return {"ok": False, **out, **said, "reason": MOVE_LOADED.format(hand=hand)}
+  if rep.get("why") == "out of reach" and rep.get("trunk"):
+    # ...or every other posture that reached would bring its trunk into what
+    # it saw (#763)
+    return {"ok": False, **out, **said, "reason": MOVE_HEAD.format(
+      hand=hand, part=TRUNK_PARTS.get(rep["trunk"].get("part"), "head"))}
   return {"ok": False, **out, **said,
           "reason": MOVE_WHY.get(rep.get("why"), "your {hand} hand did not get there").format(hand=hand)}
 
@@ -1698,7 +1739,8 @@ VERBS: dict[str, Verb] = {
                                                 default=DRIVE_TIMEOUT_S)},
                    _drive_to, drive_to_doc(WALK_KEEP_M)),
   "face": Verb("face", {"heading": Arg("float", lo=-math.pi, hi=math.pi)},
-               _face, "turn in place; ok when squared within the budget"),
+               _face, "turn in place to `heading`, rad in your map; ok when squared "
+               "within the budget"),
   # PLACES (issue #419): a task area found by its tag and remembered -- the
   # robot's own knowledge, never a coordinate handed over
   "find": Verb("find", {"tag": Arg("float", choices="places"), "x": Arg("float"),

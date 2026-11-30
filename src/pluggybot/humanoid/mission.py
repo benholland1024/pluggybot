@@ -427,6 +427,23 @@ class ArmsMemory(KneeMemory):
       return self.pts
     return np.concatenate((self._from(pose), self.pts[:, 2:3]), axis=1)
 
+  def since(self, pose, t0: float, corrected=None) -> np.ndarray:
+    """The voxels last seen at or after `t0`, tops kept, from its pelvis along
+    its heading, z over the floor, where its belief has it now (#763, what a
+    procedure's posture judges its trunk against, `Reach._trunk`) -- none
+    where the belief jumped since the memory last read it (`KNEE_JUMP_M`,
+    `KNEE_JUMP_RAD`: placed where it no longer is; no frame folds while the
+    body is bowed) -- a read that forgets nothing (`near` forgets on a jump):
+    nothing a flight reads after it changes."""
+    if corrected is not None and self.seen is not None:
+      d = np.asarray(corrected, dtype=float) - self.seen
+      if math.hypot(d[0], d[1]) > KNEE_JUMP_M or abs(d[2]) > KNEE_JUMP_RAD:
+        return np.zeros((0, 3))
+    keep = self.t >= t0 - 1e-9
+    if not keep.any():
+      return np.zeros((0, 3))
+    return np.concatenate((self._from(pose)[keep], self.pts[keep, 2:3]), axis=1)
+
   def faces(self, pose, corrected, top_m: float = ARMS_TOP_M) -> np.ndarray:
     """`near`'s, less each column's top (`ARMS_TOP_M` under its highest):
     what stands at a face. ⚠ THE TOP OF WHAT STANDS THERE IS NO FACE: a hand
@@ -697,6 +714,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.stand.ask(0.0, 0.0)
     grippers = self.reach.grippers
     self.reach = Reach(self.model, self.data, self.stand, prefix=self.handle.prefix, key=key)
+    self.reach.trunk_view = self.trunk_seen
     self.reach.grippers.update(grippers)
     self.legs = "stand"
     self.odo.z, self.odo.foot = hm.stand_height(), None
@@ -1075,6 +1093,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                              trunk=self.stand.trunk, joints=self.stand.joints,
                              scan=None if self.head is None else self.head.scan)
     self.reach = Reach(model, data, self.stand, prefix=handle.prefix, key=key)
+    # ...a procedure's posture judges its trunk against what it saw (#763)
+    self.reach.trunk_view = self.trunk_seen
     self.getup = None if self._getup_policy is None else GetupDriver(
       model, data, self._getup_policy, prefix=handle.prefix, key=key, trunk=self.stand.trunk,
       joints=self.stand.joints)
@@ -1398,8 +1418,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     yield from self._twist_routine(-self.BACKOFF_V, 0.0, 0.0)
 
   def face_routine(self, heading: float, budget: float = 12.0):
-    """Turn where it stands to a heading: a turn on the spot at a rate the
-    error sets, then stood still. False if its budget ran out."""
+    """Turn where it stands to a heading in its map (`pose`'s, the belief's):
+    a turn on the spot at a rate the error sets, then stood still. False if
+    its budget ran out."""
     dt = self.model.opt.timestep
     for _ in range(int(budget / dt)):
       err = math.remainder(heading - self.pose[2], 2 * math.pi)
@@ -1423,6 +1444,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     out = self.grid.grid.copy()
     out[low] = np.maximum(out[low], LOW_BURN)
     return out
+
+  def _planning_at(self, x: float, y: float) -> float | None:
+    """`_planning_grid` at the cell (x, y) lies in, without its copy (a
+    find's address walk reads it every second, #787); None off the grid."""
+    cx, cy = self.grid.world_to_cell(x, y)
+    rows, cols = self.grid.grid.shape
+    if not (0 <= cx < cols and 0 <= cy < rows):
+      return None
+    v = float(self.grid.grid[cy, cx])
+    return max(v, LOW_BURN) if self.low[cy, cx] > LOW_OCC else v
 
   def _look_step(self) -> None:
     """The depth camera, at its rate: what it sees under the LIDAR's plane
@@ -1451,7 +1482,25 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     pelvis along its heading through its
     odometry's model of itself, as a look's bow places its LIDAR's returns
     (`HumanoidBody.bow_room`)."""
-    pts = self.swing.faces(self.pose, self.odo.corrected)
+    return self._in_stance(self.swing.faces(self.pose, self.odo.corrected))
+
+  def trunk_seen(self) -> np.ndarray:
+    """What its depth camera has seen where its arms swing, TOPS KEPT, since
+    its feet last moved (`ArmsMemory.since`, `last_motion_t`), placed as
+    `arms_seen` places its faces: what a procedure's posture judges its trunk
+    against (#763, `Reach._trunk`). ⚠ A TOP IS WHAT A HEAD COMES DOWN ON: a
+    shelf's board, 2 cm thick, is a column's top whole, no face. ⚠ AND ONLY
+    SINCE THE FEET MOVED: walking to a shelf's label the belief moved 6-8 cm
+    against what it saw on the way, and a board laid before the last steps
+    stood 2-7 cm nearer than it was (seen since, within 1 cm). Empty just
+    after a step, before the camera has seen again, or where the belief
+    jumped since the memory last read it: nothing is judged."""
+    return self._in_stance(self.swing.since(self.pose, float(self.last_motion_t),
+                                            self.odo.corrected))
+
+  def _in_stance(self, pts: np.ndarray) -> np.ndarray:
+    """Voxels from its pelvis along its heading (the memory's), in its stance
+    frame through its odometry's model of itself."""
     if not len(pts):
       return np.zeros((0, 3))
     sm = self.odo.sm

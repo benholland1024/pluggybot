@@ -649,14 +649,37 @@ hold for the other robot at the neighbouring bay and then the stagnation
 wait until the errand's time ran out.
 
 **What is true now:** the rack the loop works round is the humanoid's
-charging station (`body.rack_prior`, the station's frame). After an
+charging station (`body.rack_prior`, the station's frame: the one it chose
+to charge at). After an
 interaction there, a robot with somebody else in the world leaves it before
 it decides, and before its day ends there (#594: DONE 0.37 m off it, a
 robot stood in the other's way in until asked aside), with
 `_leave_rack_routine`, and
 checks that it got there (`RACK_CLEAR_M`, `CLEAR_SPOTS`; History says where
 it ended); one that stays within its reach for `RACK_LINGER_S` doing nothing
-is logged `STATION: lingering`. A taken charge seat is waited for
+is logged `STATION: lingering`. It leaves to its start pose first only where
+that lies within `HOME_CLEAR_M` (10 m) of the station, the house's (its
+starts 3.1 and 7.6 m off); elsewhere to the nearest spot round the station
+it can plan to (`_clear_spots`, asked afresh after each walk that left it
+in reach, none twice), `CLEAR_SPOTS` of them, then its start pose
+(`_clear_far_routine`, #781): from the research center's lobby or the
+mall's the walk home was 20-33 m and came before the next decision, which
+the robot then made from the house. Flown there after a charge (#781's
+flights, base against branch): the walk home took 89 s at the lobby and
+ended 20 m off, and at the mall's ran out of its 90 s 22.6 m off; the clear
+takes 6-8 s to a spot 2.4-2.5 m off, also on the map a dock's fix had
+dropped (4 of 4); where no spot is reachable it still walks home. ⚠ Where the other robot waits beside the standoff to charge
+next, the nearest spot can lie past it, and the first walk stalls up to
+`CLEAR_DRIVE_S` (30 s) in the bay before the next gets it clear: the next
+dock came 7.35 s later than after the walk home at the mall's station, 0.1
+s at the lobby's -- the walk home slowed by the same waiting robot, timing
+out at 90 s 9.5 and 17.0 m off. A robot that comes to charge later walks
+past the one standing at its spot: it plugged in 10.36 s later than after
+the walk home at the lobby's and 3.31 s earlier at the mall's (the spot 15
+deg off the station's axis), and come from the house past the mall's 0-deg
+spot, on the axis, 10.77 s earlier (on the base its 200 s walk there ran
+out of its patience once). The clear stays bounded: `CLEAR_SPOTS` spots,
+none twice, then the start pose. A taken charge seat is waited for
 (`HubLifecycle._await_bay_routine`) for 3× the typical charge
 (`CHARGE_OCCUPANCY_S`, measured on the quadruped pair; the humanoids' are
 not yet), and a failed charge approach logs `charge_trace`.
@@ -1267,6 +1290,91 @@ slowest pass from there is 280.1 s, its median 154.6 (312.3 and 174.8
 before). Where the 90 s used to run out the robot now walks straight in,
 and the counter's work after it is a new draw: its verdicts moved both
 ways, the cube's passes 50 of 64 against 52 (Observatory.md, the period).
+
+**A look the other robot stands across waits for it** (#783). On 11-28
+Rowan stood 0.9 m in front of the chest's sign for nine minutes, through
+three of its own answers, 0.18 m off the line from the sign's standoff.
+Luca's two finds of the sign (45 s, then 300 s) each looked once from the
+standoff, saw nothing, looked round and walked on, and never looked from
+there again; both ran out of time, and the chest's job with them. Static
+rays from the standoff: a robot standing at the counter hides part of a
+row's sign within 0.25 m of that line (0.10 m nearer the looker, where the
+line runs over its shoulders). Now (`HumanoidPlaces._wait_across_routine`),
+after the look from where a place should be sees nothing, a robot its LIDAR
+sees (`seen_at`), standing or resting where `others` places it (#675),
+between its head and the place within a body's width of the line
+(`SEAT_HELD_M`: the band and a margin for an arm out, a body turned and the
+guess's own error), is waited for. The robot stands still, its senses
+stepped, reading that again every 0.5 s, until none stands across,
+`HIDDEN_WAIT_S` (120 s, that day's median answer) is over, or the find
+ends; then it looks again from there -- walking back to its standoff
+first if it stands more than `LOOKED_M` (1.25 m) off it, asked aside
+meanwhile, as a robot standing still 8.6 s rests (nearer, the look is the
+search's own "covers it") -- and the search goes on as before. Flown at t_0928's draw from the live stance at the standoff (the
+pair, osmesa, the tree before beside it), Rowan resting where it stood and
+walking off 76 s into the job, as its live walk began: the find waited 80 s
+and found the sign from the standoff, three noise keys of three (81 s,
+1.9-2.6 m walked in all; one went on to open the chest), where the tree
+before looked round, walked 88 m round the building and ran out of its 300
+s, "3 looks round", as it did live. With Rowan staying both ran out, the
+base after a 61 m walk and this after its 120 s and a 55 m one; the live
+first find, of 45 s, ran out at the standoff, the base's in the lobby. No
+fall in ten flights. ⚠ The walk out of the room was the find's walk for its
+address, round the building to its stand-in: #787's, below. ⚠ A robot that
+stays costs the find up to 120 s it would have spent searching -- on the
+robots' usual 120 s find, all of it -- and a search can see a sign
+obliquely past it: walked up from the counter's cube end, a find saw this
+sign in 4 s, Rowan 1.25 m off that line. ⚠ At the row two robots never
+wait on each other: its signs are 1.2 m apart, and on one sign's line only
+the robot behind waits. Two looks at signs on facing walls, each robot
+between the other and its sign, would; each wait ends at its own 120 s,
+and no two signs of one room of the house face each other.
+
+**A walk for the address whose stand-in is a detour goes to the floor the
+robot has seen nearest it** (#787). The robots' own procedures pass a sign's
+coordinates as a find's address, and on 11-28 Luca's `find(60, 27.85,
+-1.15, 300)` gave a point on the storeroom counter's top, 5 cm off the east
+wall. Its own map, read at that walk's first plan (t_0928's draw, the pair,
+Rowan staying), held the point as floor its LIDAR had seen -- the band's
+rays pass over the counter's top -- between the counter's mapped face and
+the wall's, inside the wall's keep-off, with the unknown beyond the wall.
+No body stands there, so the planner stood in at the reachable lattice cell
+nearest it in a straight line, 0.60 m east in the unknown outside the wall,
+where the floor it had seen lay 1.00 m west; and the walk went round the
+building to it, 53-61 m, out of the find's 300 s, as live. Now
+(`HumanoidPlaces.address_floor`), where the address's own cell is seen and
+no body stands on it by the map, and the planner's walk to the stand-in is
+longer than its walk to the floor it has seen nearest the address by more
+than `ADDRESS_DETOUR_M` -- 15 m, twice the search's radius, both walks
+priced as the planner prices the unknown (on that map 27.6 against 0.9) --
+the walk goes to that floor: within `ADDRESS_FLOOR_M` (2.5 m) of the
+address, and of each stretch of it within `ADDRESS_SIDE_M` (1.0 m) further
+than the nearest, the one its walk comes to first -- its own side, never a
+nearer stretch round the building that it has seen too. It is asked of the
+walk's own first plan, and of its plans' stand-ins as it walks, each judged
+again once `ADDRESS_REJUDGE_S` (10 s) has passed -- an address unknown as the
+walk sets out is walled once the robot walks in, and the walls laid on the way
+round lengthen the walk to a stand-in already judged -- and taken once. Flown
+at t_0928's draw, the tree before beside it: the walk
+went to the floor in front of the counter, asked Rowan aside from it, and
+its walking look found the sign 6 s later -- found in 144 s, 1.0 m walked,
+where the tree before ran out of time 52.8 m round the building; the 45 s
+find, whose wait for Rowan takes all of it, is the same on both trees. ⚠ An
+address whose own cell the robot has not seen -- behind a wall it saw from
+the far side -- walks as before: its stand-in through the unknown may be the
+address's own side. ⚠ A short way round is left alone: the tour's table,
+whose address lies on a dining table's top's edge, read the guard false at
+every walk for its address -- 163 readings over its 32 flights from the
+tour's eight places, the stand-in's walk at most 4.1 m longer than the
+floor's -- and 32 of those 32 ended their find on the tree before's own
+state, bit for bit. The robots' own 200 tries have 128 finds, and 8 of them,
+from the lobby's station, walked for their address and found the sign on the
+way in, the guard never reading (the address's cell not yet seen whenever a
+plan stood in); flown whole, each ended on the tree before's own state. ⚠ The
+check's plan leaves nothing in the planner's memo (`_plan_near`): left there,
+a drive whose first step planned nothing took it later, and one of those 8
+parted from the tree before. ⚠ The search after it is unchanged: its
+viewpoints are ranked round the address itself.
 
 **The walking look costs a render**, 14-20 ms on the dev GPU under EGL and
 32 ms on the box under osmesa: a look every metre walked or 45 deg turned,
@@ -4017,6 +4125,24 @@ as a kept one: 685 steps are the reach's 5 and the policies' 10 alike, so
 the parity tests save on 687. Never saved with a hand out (`Body.working`):
 a hand's move is a routine's. The walker that sees the ground (not served)
 keeps no scan, and starts its ground anew as after a fall.
+
+**A save in the middle of a walk (#780).** The keeper saves inside a step's
+hooks (#749) wherever the day loop is, and a restore begins the loop again at
+its top: what it was inside ends there -- a walk, the explore, a charge trip,
+an errand, the day's start -- and the day after differs from the one flown
+straight through (Webserver.md, the errand in flight). Saved at t = 200.088
+of the scripted day, mid-walk to a frontier 0.68 m off, the world came back
+bit for bit for 36 steps while both walks' commands sat on the turn limit;
+the restored explore had planned another frontier, 9 m off, and the walking
+policy's command parted at its tick at 200.16 (saved at 60.034, the day
+parted at its first sample). `determinism_spike.py --resume-at T --in-step` saves at the first
+owed step with nothing in flight and says what it passed over: from the
+stand-by at 257.488, 270.088, 300.088, 340.088 and 390.088, IDENTICAL to the
+day's end, as from the loop's pass at 257.434 and 302.434. ⚠ Not past the
+stand-by's next branch: a restored stand-by holds a fresh 5 s, and on the
+demo pack a charge called for began at 280.088 where the day flown straight
+through began it at its pass at 282.434; saved at the loop's pass (272.434),
+the day was IDENTICAL through the charge.
 
 **The change of body.** Luca and Rowan keep who they are: a save of the
 quadrupeds' house carries on in the humanoids' as a changed world does --
@@ -7235,6 +7361,33 @@ alone would not do: a body yawed in the world turns a horizontal offset (the
 shelves' centres of mass lie off their boxes' middles), so the frame stands
 on the box's middle, where there is no offset to turn.
 
+## The cull for what moves (issue #775)
+
+**What is true now.** A cast leaves out every geom past its sensor's reach,
+welded to the world or not (`perception.cull.Cull`), judged where the cast
+meets it. The LIDAR keeps its own robot and leaves out the rest past 8 m, the
+other robot too: past its reach a return is what `_sort` calls far, whatever
+it hit. The depth camera keeps the robots it filters, because it reads them
+past its range gate (`self_fraction`, and whether its peer stream draws), so
+a geom that moves leaves its cast only past the farthest of them in its view
+(`Cull.farthest`). Every reading is as it was, bit for bit, noise streams
+included (`test_cull.py`; on one pod, the table check's and the drawer's
+set-outs 0-3, three station approaches, the served table job and the pair's
+scripted day flew the same on both trees). What it bought was the place:
+compiled put away (contype and conaffinity 0), the dishware has no
+bounding-volume tree, so `mj_multiRay` tested every ray against its 25 geoms
+in full wherever it stood. At the pair's walks in the house it cost 1.1 ms of
+a LIDAR frame's 11.6 and 1.6 of a depth frame's 15.4, a tenth of each, where
+the counter's 26 props, each body with its tree, cost nothing measurable.
+Compiled with a tree, the place set out costs a far cast nothing too, but
+the served table job's flights part (not built). On one pod the pair's walks
+ran 4.0 % faster with the place set out and both robots in the house, 3.5 %
+with one in the park, the casts 0.87-0.89 of their time; put away, within
+noise. ⚠ Against no cull at all, #560's welded cull already parts the pair's
+depth camera's `self_fraction` and peer draws, never its z or points: a far
+wall left out lets the camera count the other robot behind it past the gate
+(9 and 7 of 600 random pair poses; 7 and 7 of the walks' 706 frames).
+
 ## The table set served (issue #560)
 
 **What is true now.** The restaurant's dining tables are a top on legs and
@@ -8251,8 +8404,8 @@ interleaved; the loop of 11-25b, C3):
   the cup is let go 4 cm from where the base's are, the fork 3. The card is
   read within 5 mm and 0.2 deg on both (a spy beside each look). The cure's
   let-goes are as tight as the base's (the cup's 1.4 cm a side against 1.3), a
-  constant away: moved by it, 27 of 30 cups and 28 of 29 forks would land (by
-  arithmetic, not flown).
+  constant away; aimed again by it, most land (the pass's section, below,
+  round 9).
 - **carry_spike** (`--served`; 12 cases over 9 courses on a bare floor and
   the house's route, 4 draws each): no fall on either tree. On a bare floor
   the open-loop courses ended 0.19 m from where they were asked (median),
@@ -8283,15 +8436,16 @@ nothing; `counter.pass_set_out`; Challenges.md §12). Its reference
 (`challenge/solutions.py`, `PASS` over `LIBRARY`) was flown against the bar
 written before it, 24 of 32 draws over the tour on walk2 and on the carry
 walker (`scripts/solve.py --feature pass --from tour`; the readings are
-below), nine times, and has not met it (the reference as it stands, round
-5's, read 17 of 32 beside round 7's lever and again beside round 8's, the
-same flights on two trees and two pods of one CPU type, and 15 and 16 held
-out on 5060fe0's pool and eba1489f's -- round 8's tree 9ee9298b, before
-#693's withdraw case, which the pass has not flown; on the same 32 draws it read 15 on
-round 5's tree and pod and 14 on round 6's: the tree and the CPU changed
-together each time, and the count moved with them; the bar is still 7
-away). What
-developing it took, each
+below), thirteen times, and met it the thirteenth: the reference as it
+stands, round 5's with its put-downs aimed again on #751's cure (round 9),
+the walk's hand-over judging a thin piece's way by where its hand comes down
+(round 10, served), the plate's card stepped ahead, the fork pulled back once
+(round 11), the cup's and the fork's cards stepped toward where their reach
+keeps one posture (round 12), the cup looked at again once set down and the
+plate's trip squared to the pass (round 13; all below), lays 26 of 32 on the
+bar's draws and 27 of 32 on draws sealed by 63886fe, no fall, where round
+12's laid 20 and 21 on the same pod. Offering it is Ben's call.
+What developing it took, each
 measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
 9654, Xeon Gold 6138, osmesa, each draw its own noise; rows in
 `~/pluggybot-training/loop-1113/l4-shelf/`, round 3's in
@@ -8482,8 +8636,8 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
   read twice on one pod (an AMD EPYC 7B13, osmesa), then a third time on
   another (an AMD EPYC 7K62), a fourth on another (an AMD EPYC 7763), and a
   fifth and a sixth on another (an AMD EPYC 9684X), a seventh on another
-  (an AMD EPYC 7742), an eighth on another (an AMD EPYC 9654), and a
-  ninth on another of that kind:
+  (an AMD EPYC 7742), an eighth on another (an AMD EPYC 9654), a
+  ninth on another of that kind, and a tenth on a Xeon E7-8890 v4:
   - At b531491 (the cup aimed 2.5 cm short): walk2 0 of 32, the carry walker
     0; held out, 1 (laid in 421 s) and 0. The first piece not laid, a flight
     (walk2's bar and held-out draws, then the carry walker's): the cup let
@@ -8658,6 +8812,24 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     reference's slipped in 18, and was laid 49 times where 45. Not better on
     the bar's draws, and it fell once more: it was taken back out (round 8,
     below).
+  - At 302f369f (round 9, below: the cup's and the fork's put-downs aimed
+    again on #751's cure), on walk2 shown its arms at rest while it carries:
+    12 of 32; held out (sealed by 302f369), 16; no fall. On the same pod, the
+    reference before it (85449ac8) laid 4 of 32 and 1 held out. The first
+    piece not laid (the bar's draws, then the held-out): the cup's put-down 8
+    and 5, the cup let go carried 2 and 1; the plate's put-down 4 and 0, the
+    plate let go carried 2 and 0; the fork 4 and 10 (lost at the hand-over 0
+    and 3, set down off its spot or dropped 3 and 7, let go carried 1 and
+    0). Kept.
+  - At 532e6bbe (rounds 10 and 11, below: a carried thin piece's way judged
+    by where its hand comes down; the plate's card stepped ahead, the fork
+    pulled back once), on walk2 shown its arms at rest while it carries: 17
+    of 32; held out (sealed by 532e6bb), 20; no fall. On the same pod, round
+    9's tree (302f369f) laid 12 of 32 and 17 held out. The first piece not
+    laid (the bar's draws, then the held-out): the cup's put-down 8 and 6,
+    the cup let go carried 2 and 0; the fork set down off its spot, neither
+    slipped nor struck, 3 and 2, dropped 1 and 0, lost at the hand-over 0 and
+    1; the plate let go at the hand-over 1 and 1, carried 0 and 2. Kept.
 - **What round 3 left, measured beside its reading** (not in the
   reference; round 3 ended with the reading):
   - **The fork's pull-back as a fixed length** from where its hand gripped
@@ -8691,7 +8863,8 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     then, its arm missing, stood up out of it within 0.3 s, the hand reading
     0-10 N, and the pelvis came 0.26-0.33 m toward the pass as the robot
     went over. Brought back in two pulls, the first stopping at 0.33 m
-    (`PASS_FORK_MID`), each half's posture reaches both its ends standing:
+    (round 11 keeps that one alone, `PASS_FORK_BACK`), each half's posture
+    reaches both its ends standing:
     on the fork leg alone, one fall in 64 -- none of the 13 gripped 0.45 m
     out or further; the one, a second pull of 0.11 m whose feet moved --
     where one pull fell 4 times in 64. It laid no more forks for it: 36,
@@ -8950,6 +9123,667 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     - the plate, 9: let go carried 6, its pick 1, its put-down 2.
 
     The cup's put-down and the fork's are more than half of it (36 of 63).
+- **Round 9** (the loop of 11-26b, its lane A's round 1;
+  `~/pluggybot-training/loop-1126b/a1-pass9/`, one pod, a Xeon E7-8890 v4,
+  osmesa, each draw its own noise; the tree 85449ac8 carried #751's cure,
+  #681's pair, #724 and #693's second path): the put-downs aimed again on
+  the cure.
+  - **A census first**, round 5's reference at the bar's draws with a carry
+    recorder (shown passive: draws 0-7 flown plain too, the same end state
+    to the bit): 4 of 32, no fall -- 31 of the flights C3 read on the cure
+    (3 of 32, a Xeon E5-2699 v4) to 0.1 mm, the 32nd parted by #681's pair
+    in the cup's find of the card and laid. First pieces not laid: the cup's
+    put-down 22, the cup let go carried 2, the fork 4.
+  - **Each put-down a constant away, measured on dev draws** (W4's
+    3600-3663, the base 0 of 64): in the grader's frame -- toward the diner,
+    to the diner's left -- the cups came down a median -1.5, +3.2 cm off
+    their spot, the forks -2.0, -1.7, the plates +0.2, -1.0 (59 of 61 within
+    2.5 cm). The cup's aim moved by its offset in the card's frame
+    (`PASS_CUP_AT` 0.066, 0.209 -> 0.081, 0.24), the fork's in the stance
+    frame (now `PASS_FORK_AT`, 0.18, 0.146 -> 0.20, 0.163), the plate's
+    named (`PASS_PLATE_AT`) and not moved. On the dev draws: 33 of 64 where
+    0, the medians near the spots (the cup -0.4, +0.2; the fork -0.1,
+    -0.1) -- but the spread wider than the arithmetic hoped (the cup's sd
+    1.1 / 1.6 cm where 0.8 / 1.0; within 2.5 cm 49 of 60, not 58): the
+    cups set down off it stood turned the wrong way or too far at the
+    put-down. Read on the bar's draws and sealed draws (above): 12 and 16 of
+    32.
+  - **What it leaves** (its first pieces not laid over the bar's 32 and the
+    sealed 32): the cup's put-down 13, the fork 14, the plate 6, the cup let
+    go carried 3. And what the carried pieces meet: traced through every
+    walk's hand-over, the census's plate met the pass's counter in 30 of 32
+    hand-overs and the fork in 19 of 31 -- in the arm's way to its carry
+    pose, not as the walk turned away -- and every fork that turned past 10
+    deg in the jaws turned after such a touch (round 10's lead).
+- **Round 10** (the loop of 11-26b, its lane A's round 2; same pod and CPU):
+  a carried thin piece's way to its carry pose, served code.
+  - **Where the carried pieces met the counter: the arm's way to its carry
+    pose.** Traced through every walk's hand-over (the piece's place and turn
+    in the grip and its every contact, from its line out to 1 s after it
+    arrives; shown passive: the census's 32 flights again, every end state the
+    same), round 9's flights on the dev draws: the plate met the pass's counter
+    in 55 of 63 hand-overs and the fork in 40 of 58, all but one in the arm's
+    way to its carry pose, never as the walk turned away (earlier rounds read a
+    recorder that looked only once the arm was carried), and every fork that
+    turned past 10 deg in the jaws (27) turned after such a touch; the cup
+    never touched. Straight in joint space from a grip over the top (the
+    shoulder rolled 2.99 rad) to the hanging carry pose, the hand swings
+    0.14 m further out than where it began and comes down 0.33-0.35 m there,
+    where the plate's rim and the fork's head reach past the counter's edge.
+  - **Two ways that did not work**: the carried way as lines (back over the
+    carry pose's grip, then down) -- the arm tracked them on the over-the-top
+    branch and the last joint move to the hanging pose swung the hand 14 cm
+    up and out (a probe's plate met the counter 7 times in 7); and a joint
+    waypoint over the carry pose, out of reach on the hanging branch.
+  - **The judge** (`Reach._picked`, `carry_descent`, `CARRY_AHEAD_M`,
+    `CARRY_THIN_M`; Carrying, served): a hand whose jaws read under 3 cm apart
+    (the plate's wall reads 1.0-1.25 cm, the fork's handle 2.4; the cup 7) is
+    walked to its carry pose straight where the hand comes down no more than
+    1 cm while further out than 2 cm past both where the way began and where
+    the carry pose holds it, else the side way where that comes down less.
+    Two earlier forms were read and set aside. Past the carry pose's grip
+    alone (the first), it failed `carry_spike.py --served --house`: a plate
+    held level out in front (`out`, `tray`, `close`) comes down past its carry
+    pose as it comes in, went the side way, which rolls the arm out 1.3 rad,
+    and tipped 62-80 deg (11-34 straight): 7 drops in 32 carries where 3,
+    one arrival fewer (on the bare floor 18 drops in 432 where 15). Past where
+    the way began alone (the second), the pass's plate went straight: its
+    carry pose lies 2.5-4.4 cm further out than where its way begins (0.213 m
+    and 0.183 ahead), and the coming down into it counted for every way alike
+    (0.366 m each), so it acted on almost nothing there (73 dev flights
+    finished, 40 laid where round 9's tree laid 37). ⚠ This form was chosen
+    after both readings: neither the pass's dev draws nor carry_spike's
+    courses are independent readings of it; the shelf's, the fixture day's,
+    X5's replayed tries, Ben's bar and the pass's bar and sealed draws are.
+    The judge on the bare floor, by form (the first, the second, this):
+    carry_spike's out, tray and close side, straight, straight; its low
+    straight throughout; the table reference's grip (over the top) side
+    throughout; the pass's grips over the top -- the plate at 0.23 m, the
+    fork at 0.21 and 0.33 -- side throughout; over the top with its carry pose
+    put 3-11 cm further out than where it begins, side, straight, side; a grip
+    fingers forward (the shelf's) straight throughout. What it does not do
+    (review): for such a way it replaces the arm's own judge, and the side
+    way it takes from over the top dips the arm 0.40 m under the lowest of it
+    over the work where straight 0.36; it reads the hand alone, never the
+    piece's reach past it, so a hand coming in and down is not judged (of 119
+    fork hand-overs from 0.33 m one went straight, and its fork touched the
+    pass); with another robot by, the keep-off (#678) weighs the ways as
+    before; and jaws shut on nothing read as thin.
+  - **Round 10 on the dev draws** (3600-3663, and a second set, 3700-3763,
+    flown because the first read more places and more falls): its first
+    form, 76 of 128 where round 9's tree laid 64, 3 falls where none (+27
+    -15) -- not frozen: every fall one of two hazards round 11 takes apart.
+    By piece, the fork carries the gain (first misses 27 -> 16: its slips and
+    strikes at the hand-over gone), the plate is even (9 -> 9) and the side
+    way let the plate go at the hand-over 4 times in 128 (round 9's tree
+    none). This form alone on 3600-3663: 38 of 64, 2 falls (the two hazards
+    again), its flights round 10's first form's to the bit in 56 of 64 (the 8
+    others where the fork's way began further out than its carry pose).
+- **Round 11** (the loop of 11-26b, its lane A's round 3; on round 10's
+  tree): the two hazards that felled round 10's flights.
+  - **A plate set down from a deep bow.** Over 318 plate put-downs (rounds 9
+    and 10 and the reference before them) the hand's target came under 0.045
+    m left of the stance's middle 21 times: 3 found no posture, 3 bowed 0.95
+    rad with the waist turned 0.5-0.8 rad (2 dropped the plate, 1 fell), 16
+    laid; from 0.045 to 0.06 m 53 times, no such bow, 50 laid; none over 0.045
+    in 297. The walk to the place squares itself across the card's line off
+    two looks (inside 3 cm it takes no step), and its last step forward
+    leaves the card 2-5 cm across. The plate's run looks at the card after
+    the walk, and where its hand would go nearer the middle than
+    `PASS_PLATE_LEAST` (0.05 m) steps the card ahead (`step(0, spot.y)`, the
+    approach's own correction) and looks again.
+  - **A fork pulled back into a bow.** Over 301 fork legs, its second
+    pull-back (0.33 to 0.21 m) ended at its distance 291 times, out of reach 9
+    and its feet moved once; on round 10's first form, 2 of 128 more (round 9's
+    tree, 0 of 128): the gripped fork's pull took a posture, the hand went
+    against its ask or the pelvis 15-19 cm back, and the walk's hand-over's
+    line out in that posture fell -- #699's known gripped-hand case (a gripped
+    fork or knob takes its postures as it did; widening the served rule is
+    Ben's call). On round 10's judge the hand-over takes the side way from
+    over the top wherever it begins (bare floor, from 0.21 / 0.27 / 0.33 m:
+    furthest out 0.393 / 0.397 / 0.404 m, lowest while past the carry pose
+    0.992 / 0.992 / 0.990 m), so the fork is pulled back once, to
+    `PASS_FORK_BACK` (0.33 m; under round 4's 0.24 m from the furthest grip).
+  - **On the dev draws** (the 128, rounds 10 and 11 together): 70 laid where
+    round 9's tree laid 64 (+25 -19), no fall where none -- frozen (the rule
+    written before: more places, no more falls). Each lever's acts, read off
+    its own trace: round 10's judge in 126 flights (the plate's hand-over
+    straight -> side 126, the fork's 114, side -> straight 1), the plate's
+    step in 14 (every plate laid), the fork's one pull in 119 (93 laid, 19
+    off, 7 dropped); the 2 flights none acted on replay round 9's tree to the
+    bit, and no acted flight parts from it before its first act; neither
+    hazard came again. What it leaves: the fork set down a median 0.9 cm
+    further toward the diner wherever its hand-over took the side way (off
+    its spot, neither slipped nor struck, 12 where 5: `PASS_FORK_AT` was
+    aimed on round 9's straight hand-over), the plate let go at the
+    hand-over 4 times. Read on the bar's draws and sealed draws (above): 17
+    and 20 of 32, where round 9's tree laid 12 and 17. Its served half read
+    beside its tree on what no dev draw chose it by: the pair's fixture day
+    identical but its stamps (no hand carried in it), X5's 24 replayed tries
+    identical (none carried), the shelf's check and tour (loop-736) 32 and
+    32 identical; carry_spike's courses, which it was chosen after, 32 of 32
+    round the house and 411 of 432 on the bare floor identical, the 21 the
+    table reference's grip over the top (one more let go there).
+- **Round 12** (the loop of 11-26b, its lane A's round 4; one pod, a Xeon
+  E7-8890 v4, osmesa; rows in `~/pluggybot-training/batches/a1b_pass/`): the
+  cup's and the fork's put-downs from a stance that keeps their reach in one
+  posture.
+  - **What the cup's misses were.** Over round 11's flights and a census of 64
+    on fresh draws, the cup's put-down missed where its posture changed under
+    it: reached with no waist turn and pulled down in a crouch, the feet
+    swivelled 3-7 deg under the change and carried the cup 3-5 cm off its
+    place. Its error tracked the pelvis's turn from the last look to the
+    let-go, 0.6 cm a degree (correlation 0.95); the card's angle was read right
+    to about a degree. That came where the cup's hand was to go further right
+    of the stance's middle than about 0.20 m: on round 11's dev rows 25 of 44
+    put-downs within 2.5 cm past 0.19 m and all 75 at 0.11-0.19 m; on the
+    census 2 of 18 past 0.20 m and 35 of 36 at 0.10-0.19 m. The fork's was the
+    same mirrored, past 0.18 m left (25 of 37 within there, 54 of 57 nearer),
+    and its 0.9 cm toward the diner (round 11) lay mostly in that crouch: a
+    constant re-aim would have gained little.
+  - **The lever.** Looked at after the walk to the place, a card that puts the
+    cup's hand further right than `PASS_CUP_RIGHT` (0.20 m) is stepped toward
+    sideways so that the hand goes `PASS_CUP_MID` (0.15 m) right, and looked
+    at again; the fork's further left than `PASS_FORK_LEFT` (0.18 m) so that
+    it goes `PASS_FORK_MID` (0.14 m) left.
+  - **On fresh dev draws** (3800-3863, beside the census): 47 of 64 laid where
+    33 (+14 -0), no fall either way; the cup's step in 19 flights (the cup
+    within 2.5 cm in 14 where 2), the fork's in 13 (13 where 11); the 36
+    flights neither acted on identical to round 11's tree by path and end
+    state -- frozen. The sideways step went 1.6 times its ask (7-14 cm for
+    5-8), and from the stepped stance the reach and the pull down turned it a
+    median 2.5 deg back right (unstepped, 0.2): those cups came down a median
+    (+0.9, -1.8) cm off, 4 of 19 past 2.5 cm.
+  - **Read on the bar's draws and sealed draws** (beside round 11's tree, one
+    pod): 20 of 32 on the bar's draws where 17 (+4 -1) and 20 of 32 sealed by
+    3bfbb07 where 18 (+3 -1), no fall in the 128; the flights no step acted on
+    identical to round 11's (17 and 19). Kept. ⚠ The posture classes were found
+    first on rows that include the bar's draws 0-31 and 532e6bb's sealed
+    draws, so the bar's reading carries that; the draws 3bfbb07 sealed are
+    independent of it.
+- **Round 13** (the loop of 11-26b, its lane A's round 5; same pod): the cup
+  looked at again once set down, and the plate's trip squared to the pass.
+  - **The cup still moved with the stance after its last look.** From a
+    stance stepped sideways (round 12) the reach and the pull down turned it a
+    median 2.5 deg right under the held cup (unstepped, 0.2), 0.6 cm a degree
+    at the cup's place; the heading stood still through the look itself, so
+    there was nothing to wait out. Set down and still held, the cup's run looks
+    at the card again; where the cup's place it works out lies
+    `PASS_CUP_AGAIN` (1 cm) or more from where the hand was sent, it lifts the
+    cup 1.5 cm, moves the hand by that much, sets it down again and lets go.
+  - **The plate's drops at the pass.** Graded "came down ... with nothing
+    holding it": the walk's hand-over's side way (round 10) swept the plate
+    into the pass's top in its roll-in -- 12 of 25 hand-overs from a stance
+    turned right of square by 8 deg or more, 1 of 38 nearer square -- and the
+    plate came loose in the jaws for an instant. The stance stood turned right
+    because the walk's `face` to the pass stops a median 5.6 deg short of
+    square (the humanoid's 4 deg tolerance, then a settle against the turn;
+    the belief reads the truth there to 0.2 deg), and `near`'s oblique step
+    adds 2-5 deg. The plate's trip turns left `PASS_PLATE_TURN` (0.10 rad)
+    after its walk to the pass, before it walks up to the plate.
+  - **On fresh dev draws** (3900-3963, beside round 12's tree): 46 of 64 laid
+    where 38 (+15 -7), one fall either way -- frozen. The second look moved 39
+    cups (within 2.5 cm 34 where 31); the plate's hand-overs that met the pass
+    5 where 18, its drops 3 where 7. Its one new fall was round 11's deep bow
+    at the plate's put-down, aimed 0.052 m left of the middle, just over
+    `PASS_PLATE_LEAST`, downstream of the turn that parted that flight.
+  - **Read on the bar's draws and sealed draws** (beside round 12's tree, one
+    pod): 26 of 32 on the bar's draws where 20 (+9 -3) and 27 of 32 sealed by
+    63886fe where 21 (+7 -1), no fall in the 128 -- the bar met. Left: on the
+    bar's draws the cup let go by the walk's hand-over 2 (its pull-back off the
+    pass ran out of reach after 13-15 cm, its command left 6 cm beyond the
+    hand), the cup off 1, the fork off 1, a fork pick 1, the plate off 1; on
+    the sealed draws the plate off 3, the cup let go 1, the cup's walk 1.
+
+## The place laid from the kitchen's shelf (#682's stage C, the full task)
+
+**What is true now.** Table 0's place can be offered laid from its pieces set
+out on the restaurant kitchen's shelf -- against the kitchen's east wall,
+across from the pass, its third board (top 0.96 m) -- each piece carried
+through the staff door, 10-13 m (`set_table_shelf`, NOT OFFERED and paid
+nothing; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
+Challenges.md §12). No geometry was added: the reference finds the kitchen
+off the pass's pair (68, 69). Its bar was written before any reference flew:
+24 of 32 draws over the tour, a fall failing the try, then 32 draws sealed by
+the frozen commit. Our reference (`solutions.SHELF`) is the pass's three runs,
+each piece fetched from the shelf and laid as the pass lays it (below).
+Frozen at 2bf94b77, it laid 20 of 32 on its bar's draws and 25 of 32 on the
+32 draws sealed by that commit, no fall, one pod. Eight rounds, below, were
+flown and none frozen; the ninth's two levers were kept, at 2ddbe238 (22 of 32
+on the bar's draws and 24 of 32 on 32 draws sealed by that commit, where the
+reference beside it laid 20 and 20), and the tenth's one, at bd7146f1: 24 of
+32 on the bar's draws and 20 of 32 on 32 draws sealed by that commit, where
+round 9's reference beside it laid 22 and 18 (on its own sealed draws it had
+laid 24: 32 draws are that noisy), no fall either way, the bar met on its
+draws and not on the sealed ones; and the eleventh's three, at bd98064e: 24 of
+32 on the bar's draws and 27 of 32 on 32 draws sealed by that commit, no fall,
+where round 10's reference beside it laid the same 24 and 27 (on the bar's
+draws its flights were the reference's to the bit, and the sealed draws were
+kind, one plate let go carried): THE BAR IS MET, BOTH HALVES (its misses
+below), round 11's own gain read on fresh draws, 172 of 256 against 164 (+8
+-0); offering it is Ben's call.
+Its largest miss on the dev draws and the bar's is the plate let go carried,
+which a rounder wall all but took away (#771). The fork's largest was its stow
+catching the work board, which round 9 takes where the grip's own reading puts
+the head's tip at the board's edge, then its put-down aimed just inside the
+pass's line, which round 10 steps away from, and then its grip taken off a look
+from before the left pre-pose turned the robot, which round 11 takes again
+(below). ⚠ The dev draws 4000-4063
+flatter the reference, which was chosen on them. On the served plate, on draws
+nobody tuned on (4300-4363 and 4400-4463), it laid 65 of 128, where on the dev
+draws it laid 42 of 64; on the raised 48-box plate, 45 of 64 on 4300-4363
+against 51.
+So a lever that flies the fork's trip afresh reads worse on the dev draws than
+it is: read one on fresh draws.
+Measured first, before the kind was built, on a scratch
+set-out flying the pass's own pick halves from in front of the shelf (the
+loop of 11-26b's A2; `~/pluggybot-training/loop-1126b/a2-shelftable/`, 38
+flights, osmesa, each its own noise):
+
+- **The board above stands at the head's height.** Its underside is 1.34 m
+  up, and the standing head spans 1.20-1.48 m (the shoulders 1.15): only a
+  bow bringing the head about 0.3 m forward meets it. No reach, pull or
+  `move_hand` there took a bow (the deepest, a retry's `move_hand`, 0.30
+  rad), and nothing of the head touched the shelf.
+- **A look reads a piece only from close in.** `spot`'s picture's top stands
+  `SPOT_TOP_AT_FEET_M - SPOT_TOP_DROP x` over the floor (1.275 - 0.344 x m),
+  so the cup's lid tag, 1.05 m up on this board, reads only within about 0.6
+  m of the soles' middle, and the plate's and the fork's (0.97 m) within
+  about 0.8 (on the pass's top the same line gives 0.83 and 1.08). From the
+  pass's 0.90 m every look failed, all three of `near`'s in each of 9 flights;
+  from 0.60 m the plate read at 0.68-0.70 m and the fork at 0.64-0.67 at the
+  first look, the cup only after `near`'s 0.12 m step, at 0.54-0.56.
+- **The pass's left pre-pose meets the board's front edge.** Its shoulder
+  roll 0.9 and elbow 1.4 hold the gripper 0.40 m ahead of the pelvis, 0.93-0.97
+  m up (the robot's model of itself, standing): where the counter's top at
+  0.90 is under it, the shelf's board edge is in it (0.37 m ahead of the
+  pelvis at the fork's stance, the step having gone 2.6 cm long). Four forks
+  of four pressed their jaw on it, and two of them stopped short on the
+  reach's way out, "caught on something"; three plates of four pressed it at
+  44-112 N and were still picked. Bending the elbow to 1.8 alone did not
+  help (the elbow's sweep crosses the edge first: 1 fork of 4). Rolled out to
+  1.2, then bent to 1.9, no sweep of the arm meets the edge 0.33-0.36 m
+  ahead, and the gripper ends 1.03-1.17 m up, over the board's top and under
+  the board above: 4 forks and 4 plates of 4 picked and carried, nothing of
+  the robot touching the shelf.
+- **The cup's retry withdraws under the board above.** A descent held back on
+  the lid (the pass's case, 1 of 4 here) is tried again, and its `withdraw`
+  from the 10 cm hover rose to 1.29 m into the board above (13-39 N) and was
+  held there. With the hand first brought straight back to 0.25 m ahead, out
+  from under the board, it went home and the cup was picked again (1 of 1).
+- **A carried fork brushes the board above** in the walk's hand-over, on the
+  side way a thin grip takes to its carry pose (round 10 of the pass): 2.2-7.0
+  N for 0.2-0.4 s, in all 7 forks carried there (below, the whole trip's).
+
+**The reference** (`solutions.SHELF` over `SHELF_LIBRARY`) is the pass's three
+runs, each piece fetched from the shelf and laid as the pass lays it, byte for
+byte but a check that the piece is still held, the cup's failed re-set taken
+back (round 9, below) and the line past which the fork's put-down steps first
+(round 10), and to which it is held again after its step (round 11). What
+fetching from the shelf
+took, found on local flights and on dev draws from 4000 up (one pod, Xeon
+E7-8890 v4, osmesa, each its own noise; `~/pluggybot-training/batches/
+a2_shelf/`):
+
+- **The kitchen off the pass's pair.** Each trip finds the pass's two tags
+  from the dining room, as the pass's do, and walks to a stance across the
+  wall from them, through the staff door the planner finds. Stopped 2.0 m
+  behind them, the pieces lay 0.67-0.72 m from the soles, past what a look
+  reads, and every first look failed: it stands 2.2 m behind (`SHELF_ACROSS`),
+  stopping first 1.4 m behind (`SHELF_FIRST`) and walking the last 0.8 m
+  straight in -- walked from the staff
+  door, the robot arrived turned about 40 deg off the shelf, and the `face`
+  after it stopped 5-13 deg short, the cup outside the picture's side. The
+  belief in the kitchen ran 0.09-0.12 m behind the truth, so the walk stood
+  that much nearer than meant.
+- **`near` stood further off, its piece where it asks little across.**
+  `near`'s step goes past what it asks -- ahead a median 1.2 cm for the cup,
+  3.6 for the plate, 1.0 for the fork, at most 5.6; across, up to twice an
+  oblique ask (asked 0.13 m left, a fork's stance went 0.25) -- and stood that
+  near, the board's edge met the left pre-pose (125 N) and the cup's lid left
+  the picture's side. So each walk stands its piece's row where `near` asks
+  nothing across (`SHELF_S`; the fork's 5 cm short, as flown: stood square on
+  it, the step straight ahead turned the stance 5 deg and one fork of three
+  was laid), and `near` stands 3 cm further off than the pass's
+  (`SHELF_NEAR_BACK`). A look at the cup or the fork that still misses turns
+  0.15 rad toward its row and looks again (`SHELF_LOOK_TURN`).
+- **The cup read before the right pre-pose.** Stood 0.43 m from the cup, the
+  pre-posed gripper came between the camera and the cup's lid: the look comes
+  first, and again after only where it is seen.
+- **Each thin piece stowed low before the walk** (the next paragraph): brought
+  back from over the board (the plate's grip to 0.20 m ahead, the fork's to
+  0.22, its head still over the board's edge in some trips: "Rounds 6-8",
+  below) and lowered to 0.92 m (the fork asking 3 N where its grip reads
+  under 0.425 m ahead: "Round 9"), near the carry pose, so the
+  hand-over's way is short -- the plate by `move_hand`, the fork by a `pull`
+  that holds its line and turn (by `move_hand`, two forks of eight turned in
+  the jaws, 11 to 65 deg, on the way down and fell out; by the `pull`, none
+  of seven) -- and the fork's hand kept at least 0.25 m left of the middle
+  from its pull off the shelf on (`SHELF_FORK_LEFT`): nearer the middle, the
+  pull, the move back and the stow took a 0.55-0.95 rad bow with the waist up
+  to 60 deg in 10 of 49 trips, the head on the work board in 7 (up to 606
+  N) and one fell; from 0.23 m none of 7.
+- **Each put-down only while its hand reads held.** A plate let go in the step
+  at the table (tilted 36-40 deg in the jaws) left the hand empty; the step
+  brought it home, and the put-down's reach from the hanging arm took a crouch
+  of 0.25 m, a bow of 1.10 rad and the waist 0.79, and the robot fell. Of 60
+  dev trips whose walk said it had dropped its piece (in 576), none laid it
+  within 2.5 cm, so the check costs no piece.
+
+On dev draws 4000-4063, each flown on one pod: with only the walk, the left
+pre-pose and the cup's look and retries, the reference laid 21 of 64, no
+fall; with `near` further off, the cup's look turned and each thin piece
+brought back further, 29, one fall; with the stows and the fork's look
+turned, 30, two falls and the head on the work board in 7 flights (the fork's
+lowering, at its hand under 0.23 m left of the middle, ended out of reach in
+33 of 51); and as frozen, with the held check and the fork's hand kept left,
+42, no fall and nothing of the head on the shelf -- paired with the one
+before, 13 more laid and 1 fewer. The cup's and the plate's trips fly the
+same, byte for byte, in the last two: the plate let go carried, 9 of 64, is
+the most of what is left. On the bar's draws the plate was let go carried in
+7 of 32, and the fork let go 4 cm over the table in 4 -- its descent at the
+place ended out of reach after 4-6 cm, its hand 0.17 m left of the middle,
+where the pass's lay steps across only past 0.18 -- and the plate dropped at
+its put-down in 1; on the sealed draws the cup and the fork were put down
+off in 2 each, the plate off in 1 and let go carried in 1, and the cup's
+retry did not see it again in 1.
+
+**Round 1** (from 2bf94b77's misses, its rule sent before it flew; NOT
+FROZEN): the cup's retry turned toward it, the fork's let-go eased and its
+put-down stepping across past 0.17 m, the plate walked in from the card's
+south and not lowered, the fork not lowered. On dev draws 4000-4063 the
+whole place came out even with the frozen reference's 42 of 64 -- with every
+lever, 42 (paired +7 -7); with the cup's and the fork's alone, 42 (+1 -1) --
+though each did its job (every cup laid; no fork's descent out of reach, no
+fork let go at a drop's speed): the plate is the gap, let go carried in 9-10
+of 64 on every form tried. What the plate's drop is, read off the frozen
+reference's plate trips: its tilt in its pinch before the walk 6 deg or more
+in 22 of 124, 15 of them let go carried, under 6 deg in 102, 1; the pinch
+gives in every phase (of 10 let go carried, it slipped in the lowering in 4,
+the hand-over in 7, the walk in 8; of 53 kept, 2, 18 and 14), and in every
+trip the plate turns in its pinch about the jaws' line, its tilt following
+that turn and not the hand's: the kept plates turned a median 3.4 deg before
+the walk, 7.1 more across `find` (the hand-over's own way about 1 of it) and
+3.5 across the walk, tipped 3.5, 9.4 and 12.1 deg (#771). Probes of the
+plate alone from the pass misled: walked in from the south and not lowered it
+was laid 50 times in 64 where the frozen reference's was 42 (+10 -2), on the
+whole place 9 let go carried against 9. On the whole place, squeezed at the
+gripper's most (120 N) it was let go carried 9 times in 61 where the cup's
+and the fork's levers alone left 10 (the place 42 against 40, +9 -7), and its
+lowering counter-turned against the carry's tilt -- which cut that tilt to
+about 3 deg -- 16 times (34 against 40): the drops are the pinch giving, not
+the tilt. Twice a fork's lift after its let-go took the waist to 60 deg, went
+out of reach, and the withdraw after it fell (the pass's lay; once in 16
+single-fork trips, once in 61 places). A `move_hand` that only turns the
+hand reads "arrived" before its turn is done (#767).
+
+**Rounds 2-5** (the loop of 11-26b's A3,
+`~/pluggybot-training/loop-1126b/a3-plate/`, each round's rule sent before it
+flew; NONE FROZEN): on dev draws 4000-4063, beside the frozen reference flown
+again on 6962e982 (42 of 64, 9 plates let go carried, no fall; 2bf94b77's end
+states byte for byte), every lever on the plate traded one failure for
+another, and none aimed at the wall's boxes (#771). Of the reference's 61
+plate trips that reached the lowering to 0.92 m before the walk, a plate it
+left tilted 5 deg or more in its jaws was let go carried in 8 of 12, under 5
+deg in 1 of 49, and the robot sees that tilt in its tag's normal (`spot.nz`; ⚠
+the normal points into the tag's face, so a level plate reads -1) -- but only
+held 12 cm ahead after that lowering, and that move cost more than the look
+and a second grip saved: 30-34 laid (round 2). Without the lowering, 39 laid
+and 13 let go carried; without the lowering or the moves back, 39 and 5, the
+hand-over sweeping the plate onto the board it was lifted from in 54 of 62;
+the reference's moves at half speed, 31 and 18: the pinch creeps with the time
+it is held as well as with motion (round 3). Lifted 11-13 cm and not moved,
+36-39 (40 with round 1's levers): the sweeps fell by a fifth to a third, and
+the board above bounds the lift -- probed at 15 cm on one draw, the walk's own
+carry lift put the forearm on it, and the plate fell (round 4). The fork's
+put-down aimed in the card's own frame, as the cup's is (`atan2(spot.ny,
+spot.nx)`), laid 42 with no place changed, and 44 with round 1's levers (+2 -0
+against the reference): fitted on the heading at the look and the stance's
+turn after it (median +0.7 deg), the fork's offset along the card's line went
+from 0.39 and 0.40 cm a degree to 0.10 and 0.59, and across it from 0.19 and
+0.55 to 0.26 and 0.54 -- the turn after the look, which no aim takes out, is
+most of it (round 5). On a rounder wall -- 48 boxes, raised 1.5 mm off the
+table (`loop-plate-round` a4230cfa, #771, never merged) -- the reference laid
+51 of 64, the fork aimed so 49 and with round 1's levers 48: each loss a fork
+at the tolerance's edge (2.2 cm off in the reference, 2.4-2.8 in the arms) or
+one the open hand caught again as it rose after the let-go.
+
+**Rounds 6-8** (the loop of 11-26b's A5,
+`~/pluggybot-training/loop-1126b/a5-fork/`, each round's rule sent before it
+flew; NONE FROZEN). The levers flew on one pod, a Xeon E5-2698 v4, on which
+the reference replayed A3's rows bit for bit on both walls. The stow-catch
+and cup let-go pools are A3's and C8's dev rows, flown on their own pods.
+
+*The fork's stow catches the work board: the fork's largest failure.* The
+fork lies with its head toward the shelf, its tip 0.125 m ahead of the grip.
+Brought back to 0.22 m, the tip stood -2.5 to +11 cm short of the board's
+front edge (median +3.7), over 658 fork trips in 11 batches of the 64 dev
+draws. Where it stood over the edge (48 trips, 27 distinct draws), the
+lowering pressed it on the board's top and turned the fork 26-54 deg in the
+jaws in 40; where it stood 1 cm or more short, in 4 of 569. Of the 51 forks
+turned 20 deg or more, 40 decided their place, and 2 of those were laid (one
+trajectory, flown in two batches). No move back fixes it. From 0.18-0.20 m
+the arm cannot lower the fork with its grip's turn held: 7 of 9 probe
+lowerings ran out of reach, most of them with the waist turned 0.52 rad and
+the hand swung up. From 0.21 it lowered in 4 of 5, but a catching draw still
+caught (the fork turned 46 deg).
+
+*Capped at 3 N, the lowering stops held fast where the tip meets the board*
+(round 7), the fork turned 4-8 deg in the jaws.
+- On every catching draw of 4300-4363 (round 8; draws nobody tuned on), the
+  fork was laid, though the hand-over begun at the board's edge touched the
+  board above in all 8.
+- On 4400-4463 (round 8) it changed none of the four where the reference's
+  fork stood turned 20 deg or more in the jaws after the stow: one stopped
+  flat was still dropped at the put-down, and one (lab_4451) had turned before
+  the stow. Over every draw so counted, fresh and dev, it gained 11 places and
+  lost none.
+- But a pull's first tenth of a second reads well over 3 N in free air, so
+  the cap changes almost every stow's start, and almost every fork trip is
+  flown afresh. Elsewhere it came out +3 -10 on the dev draws and +11 -14 on
+  fresh ones, counting the few flights that replayed the reference.
+- On dev it laid 41 and 48 against the reference's 42 and 51 (served,
+  raised). On fresh draws (round 8): on 4300-4363 it laid 38 against 31
+  (+11 -4, one-sided p 0.06) and 44 against 45; on 4400-4463 (served) 33
+  against 34. Both fresh sets pooled, on the served plate: 71 against 65
+  (+13 -7, p 0.13).
+
+*A second look at the card, as the cup's (`PASS_CUP_AGAIN`), made the fork
+worse* (round 6): 41 and 46 against 42 and 51. Re-set 33 times, the fork
+ended closer in 6 and further in 17. Three things were found.
+- The place in the card's frame equals the tuned aim only at the heading it
+  was fitted at, so it moved the 11 re-set forks that lay under 1 cm from
+  their place 0.5-1.8 cm to the right.
+- The second set-down drifted the hand 0.1-2.1 cm forward in 32 of the 33
+  (one 1.1 cm back): the lifted fork pitched 4-5 deg, met the table at its
+  tip and lay flat about it.
+- And no look at the card sees the fork's error along the card's line.
+  Between the two looks the card moved 0.11-0.13 cm along it (sd), where the
+  fork's error along it ran 1.1-1.2 cm: that error is the hand's own, its
+  arrival and the put-down's drift.
+
+*The cup's let-go.* In 6 of 812 dev put-downs (4 distinct trajectories of
+190: the cup's trip flies the same in batches that change only later trips)
+the pull up after the let-go took a new posture, and the cup moved in all 6.
+The touch begins while the jaws open: lifted 3 cm instead of 8, it caught the
+cup the same way.
+
+**Round 9** (the loop of 11-26b's A6,
+`~/pluggybot-training/loop-1126b/a6-surgical/`, its rule sent before it flew;
+KEPT at 2ddbe238). Two levers, each acting only where a reading of the robot's
+own says so, so that every other flight is the reference's to the bit -- what
+rounds 6-8's levers could not be. They flew on the pod rounds 6-8 flew on (a
+Xeon E5-2698 v4), against round 8's reference rows on the dev draws 4300-4463
+(served) and 4300-4363 (raised); of the 192 flights, the 165 where neither
+acted were the reference's to the bit, and the 18 where only the fork's acted
+round 8's capped flights.
+
+*The fork's stow, gated on where its grip reads.* No force the stow's pull
+reads tells a catch. Its report's force is the peak of its 0.1 s mean along its
+way, which a stop condition's own readings meet or pass: the 18 stows of 306
+that caught (lab_4451 apart, its fork turned before the stow) peaked at
+5.89-11.58 N, and 19 that did not at 6.4-22.9 N, each a pull whose posture
+turned the waist 0.52-1.05 rad. But the grip's place, read as the move back
+begins, tells the tip's clearance of the board's edge to 0.6 cm (sd; the
+clearance is that reading less 0.413 m). With the grip under 0.41 m ahead, 14
+of 15 trips caught; 0.41-0.425 m, 3 of 13; 0.425-0.43 m, 1 of 22; from 0.43 m,
+none of 256. So where the grip reads under `SHELF_FORK_EDGE` (0.425 m: by the
+fork's drawing the tip within 1 cm of the edge, the rows' zero 0.2 cm nearer),
+the lowering asks 3 N, as round 7's cap did; elsewhere 20 N, as before. On the
+dev draws it acted in 18 flights of 192: served +6 -0, raised +3 -0 (the line
+was set after the catches by grip were seen, from the geometry, so those draws
+are no independent reading of it).
+
+*The cup's re-set taken back where its move reads false.* The cup's second look
+moves it where the card puts its place (`PASS_CUP_AGAIN`), and in 9 of 108
+re-sets on the dev draws that move read false: out of reach in 7, swinging the
+hand 4.8-8.1 cm to the right, and held back in 2. The cup then came down
+3.2-6.8 cm off, where before the re-set it had been set down within 2.5 cm in
+all 8 that can be read (0.8-2.4 cm; in the ninth the pull down after knocked it
+off the table). Taken back to where the move began (`SHELF_CUP_UNDO`), the cup
+was laid in 6 of the 9 where the reference laid 1 -- but each such flight's
+plate and fork fly afresh after the cup, and 4 of them then left a piece off
+that the reference had laid: the place came out +1 -1.
+
+*Both together*, on the dev draws: served 71 of 128 laid against 65 (+7 -1,
+one-sided sign p 0.035), no fall, plates let go carried 24 as before; raised 48
+of 64 against 45 (+3 -0). On fresh draws 4500-4563, nobody's before, the
+reference flown beside it on the same pod (each flight neither lever acted in
+the reference's to the bit, 55 of 64 on each plate): served 35 against 34 (+1
+-0, the cup's), no fall either way, plates let go carried 14 both; raised 52
+against 49 (+3 -0, the fork's: three of its four catches laid), one fall in
+both, the same flight. Of the cup's five acts there, one cup was laid where the
+reference's was off; two were let go within 2.5 cm but came down free at 0.51
+m/s in the pull down after (drops, at the line); two stayed 2.8-3.2 cm off. On
+the bar's draws 0-31 it laid 22 of 32 where the reference beside it laid 20 (+2
+-0, both the fork's), and on the 32 draws sealed by 2ddbe238 24 where the
+reference laid 20 (+4 -0), no fall either way: the bar, 24 of 32 over the tour,
+is not met on the served plate. On #771's raised 48-box plate (never merged) it
+laid 26 of 32 over the tour and 23 of 32 on the sealed draws, no fall, its
+misses mostly the fork's.
+
+**Round 10** (the loop of 11-26b's A7 and A8,
+`~/pluggybot-training/loop-1126b/a7-fork/` and `a8-keep/`, its rule sent before
+it flew; KEPT at bd7146f1). *Where the fork's put-down is aimed.* Read off round
+9's own rows (every flight of its reference, 423 fork put-downs on both plates),
+a fork put-down fails by where its hand is aimed, the further left of the
+stance's middle the worse: aimed 0.17 m or nearer, 17 of 307 failed (6 %),
+stepped first or not; aimed further, 27 of 116 (23 %). All 8 of its pull downs
+that did not end held fast -- out of reach 6, the feet moved 1, the grip lost 1,
+each fork failed -- were aimed 0.170-0.179 m left, and those let go 4-9 cm over
+the table came down at 0.84-1.36 m/s. The pass's line (`PASS_FORK_LEFT`, 0.18 m)
+steps first only past it, and the walker's sideways step goes about half its way
+(a median 0.46-0.52 of what it asks); every put-down stepped from an aim of
+0.18-0.19 m ended aimed at 0.17 or nearer, and 1 of 42 failed, where the 83
+aimed 0.17-0.18 m, unstepped, failed 18. So the shelf's fork steps first past
+its own line, `SHELF_FORK_PUT` (0.17 m), toward `PASS_FORK_MID`; the pass keeps
+0.18. Every reading below flew round 9's reference beside it on the same pod. On
+its dev draws (an AMD EPYC 7B12, which replays the Xeon E5-2698 v4's rows bit
+for bit; served 4300-4363, 4400-4463 and 4500-4563, raised 4300-4363 and
+4500-4563, rounds 6-9's draws and no longer any that nobody tuned on) the 265
+flights it did not act on were the reference's to the bit, and every acted aim
+ended at 0.146-0.161 m, its pull down held fast: served 111 of 192 against 106
+(+5 -0, one-sided sign p 0.031), raised 101 of 128 against 100 (+1 -0, the
+reference's one fall a place laid), no fall -- the line read off these rows, so
+no independent reading of it. On a Xeon E5-2698 v4: on fresh draws nobody's
+before, 4600-4663, it laid 43 of 64 where the reference laid 43 -- an exact tie,
+each of its 8 acts laying what the reference's did -- so, by the rule stated
+before that reading, 64 more fresh draws flew, 4700-4763: 44 against 43 (+1 -0);
+pooled, 87 of 128 against 86 (+1 -0, its 22 acts losing none), no fall either
+way, plates let go carried 20 both: kept. On the bar's draws 0-31 it laid 24 of
+32 where the reference laid 22 (+2 -0, the two forks the pass's line had let go
+over the table), and on the 32 draws sealed by bd7146f1 20 where the reference
+laid 18 (+2 -0; on 2ddbe238's sealed draws it had laid 24: 32 draws are that
+noisy), no fall either way: the bar, 24 of 32 over the tour, is met on its
+draws, not on the sealed ones. On the sealed draws the plate was let go carried
+in 6 (#771), the fork tipped in 3 and let go carried in 3, the plate dropped at
+its put-down in 2, the cup and the fork put down off in 2 each and the plate in
+1, seven flights missing two pieces.
+
+**Round 11** (the loop of 11-26b's A9,
+`~/pluggybot-training/loop-1126b/a9-halves/`, its rule sent before it flew; KEPT
+at bd98064e). *Where the fork's grip lands along its length.* Read off round
+10's own rows (P's 384 served flights: its dev draws, the keep's 128 fresh, the
+bar's 32 and its sealed 32), a fork's put-down lands where its grip took the
+fork along its length: the true offset of the grip from the fork along the
+stance's x as the jaws shut correlates 0.85 with where the fork was let go
+toward the diner (slope 1.23), and which of the pick's looks saw tag 92 decides
+the grip. The look after the left pre-pose missed in 18 trips of 384 -- exactly
+those whose fork stood past 32 deg left of the robot (31.7-35.0 deg; every look
+that saw it, 32.0 or less), the picture's side: the pre-pose had turned the
+robot right (-3.1 deg in those trips, sd 0.7), and the reach, aimed at the look
+from before it, landed the grip 1.8 cm along the fork and 2.6 across (sd 0.9 and
+0.7); 11 of those 18 lost the fork (5 put down off, 2 the jaws shutting on
+nothing twice, 2 let go carried, 1 dropped, 1 with the plate dropped). No
+reading tells the robot the pre-pose's own turn -- only `reach` and `withdraw`
+record the feet -- so where that look misses the robot turns `SHELF_LOOK_TURN`
+toward the fork, takes the pre-pose again and looks again, the reach taking that
+look's place, height and edge. Two more, each acting only where its predicate
+holds: the card looked at after the put-down's step is held to `SHELF_FORK_PUT`
+again, with one more step (a step goes about half its way: from 0.19-0.21 m left
+one step left 26 of 50 past the line, 4 of them lost there), each look after a
+step taken again once where it misses; and where all three of `near`'s looks
+miss (4 of 384, the fork's run ending unpicked), a turn of `SHELF_NEAR_TURN`
+toward the fork, a look, and `near`'s own step. The sealed draws' three forks
+"tipped" were no fork's fault: in each the plate lay 7-20 cm left of its place,
+on the fork's, and the fork came down on it. On fresh draws nobody had flown,
+4800-4991, on a Xeon E5-2698 v4 with round 10's reference beside it: of the 192
+flights, the 162 it did not act on were the reference's to the bit, and it laid
+134 where the reference laid 127 (+7 -0, one-sided sign p 0.008), no fall where
+the reference fell once (on its fork's way home), plates let go carried 28 both.
+The look turned toward the fork acted in 10 (+4), the put-down's second step in
+18 (+2, one where the reference fell), `near`'s turn in 4 (+1), a look after a
+step missing in none; every acted flight it did not lay was lost on its plate,
+the reference's own, and its fork failed in 20 flights where the reference's
+failed in 31. These draws are fresh, but the levers were designed off round 10's
+rows; the keep's are independent. Kept, by the rule stated before it flew: on
+fresh 4992-5055 it laid 38 where the reference laid 37 (+1 -0, `near`'s turn),
+no fall either way, plates let go carried 15 both; on the bar's draws 0-31 it
+acted on none, its flights the reference's to the bit, 24 of 32 both; and on the
+32 draws sealed by bd98064e it laid 27 where the reference laid 27 (its 3 acts
+laid both), no fall either way: THE BAR IS MET, BOTH HALVES. What each half
+flatters: the bar's 24 is the reference's own flights replayed, on draws where
+its fork failed once in 32 (14 % of flights elsewhere); the sealed 27 is the
+reference's 27 too, on a kind pool, one plate let go carried where about five in
+32 are elsewhere. Round 11's own gain is read on the fresh draws: 172 of 256
+against 164, +8 -0, no fall. The sealed draws' misses: the plate let go carried
+once, the fork put down off twice, the cup and the plate put down off once each.
+
+**A thin piece's hand-over rises over the shoulder and sweeps down at the
+robot's side** (#770; not fixed). The walk's hand-over takes the side way for
+a thin grip (`reach.CARRY_THIN_M`), and from a grip over the top the shoulder
+is already rolled past `HOME_ROLL`, which `_side_way` keeps while it folds the
+elbow to the carry pose's: the hand rose a median 0.21 m, to about 1.29 m,
+then swept down in an arc at the robot's side, 0.2 m ahead and 0.36-0.40 m
+left, to 0.89-0.95 m -- nearer than where it began, so `carry_descent`
+counted none of it. On D1's dev draws the carried fork brushed the board
+above (1.34 m up) in 46 of 52 hand-overs at 2-15 N, then came down on the
+work board in 26 at up to 80 N (107 brought back further); 19 fell free in
+the jaws, 18 after the work board, 10 graded drops. The plate's far rim came
+down on the work board's edge in 18 of 58 (5-74 N), 6 falling free. On the
+pass the sweep came down on the pass's top (A1b's census: plates 13 of 63,
+forks 17 of 61). Any thin piece picked from under a board or off a top at
+the hand's height and walked off with meets it, unless the procedure first
+brings it back and low.
+
+Where the plate's hand-over began decided how often #770's sweep met the work
+board (rounds 2-5, above: dev draws 4000-4063, 62 plate trips an arm; each
+touch off the hand-over's own trace, each plate let go carried by the walk's
+own word that its grip read empty). In these arms the plate never met the
+board above (the 15 cm lift, probed on one draw, did: above).
+
+| the plate before the walk | hand-overs that met the work board (the hardest) | let go carried (of them after a touch) |
+|---|---|---|
+| lifted 5 cm, back to 0.2 m ahead, lowered to 0.92 m (the reference) | 17 (36 N) | 9 (3) |
+| the same, not lowered | 3 (36 N) | 13 (1) |
+| lifted 5 cm, not moved | 54 (55 N) | 5 (4) |
+| lifted 11, 12 or 13 cm, not moved | 42, 38, 37 (37-41 N) | 10, 8, 12 (7, 7, 10) |
+| the reference's moves at half speed | 16 (25 N) | 18 (6) |
+
+The reference's fork, brought back and lowered before the walk, met the work
+board in 10 of 61 hand-overs (46 N) and the board above in 3 (8 N); 2 were let
+go carried, 1 after a touch. D1's forks, walked off from over the board, met
+the board above in 46 of 52 (#770's paragraph, above).
 
 ## The arms keep off the other robot (issue #678)
 
@@ -12481,8 +13315,8 @@ P2's plans that passed over found their posture within 6 judgments in 85
 of 121, and a cap at 10 (about 1 s) would refuse the other 36 -- where P2
 held 13 to the base's 6 and fell once.
 
-**What it does not do.** The legs, the trunk and the head are not judged
-(the thighs never felled the robot alone). A face never seen, or moved
+**What it does not do.** The legs are not judged (the thighs never felled
+the robot alone); the trunk and the head are #763's (below). A face never seen, or moved
 since, is not there, nor one seen more than a minute before (`KNEE_S`, as
 the knees' memory): up close the camera sees the top alone, so a later
 procedure's reach at the counter is judged on the minute before it -- 112
@@ -12499,6 +13333,326 @@ none fell among the reaches it judged clear. A column's top 3 cm, a
 counter's front edge among them, is no face. A way home, a carry and a pull are not judged. The
 statue between the two ends is interpolated, off by 1-2.5 cm mid-bow, and
 the truth lags the commands: the census, not the model, set the clearance.
+
+## A solve ended where its joints come back (issue #769)
+
+`SelfModel.solve` (`humanoid/arms.py`) is damped least squares from where
+the arm is. Each iteration poses the robot's model of itself (`_set_arm`:
+`mj_kinematics` and `mj_comPos` over the whole body), reads where the grip
+is and its Jacobian, and steps the arm's joints by at most 0.2 rad. It ends
+at its tolerance (2 mm and 0.02 rad) or at its cap: 40 iterations, 80 where
+a planner or a seeded solve asks. A target out of reach never meets the
+tolerance, so its solve runs to the cap, and a plan that finds no posture
+reaching a target runs every posture's eight starts to it. #769's own
+measure (the loop of 11-26b's C4) found the solve was all of a live door
+try's pulls' extra cost (159 of 282 wall s), and that a capped solve's last
+iterations move almost nothing: it settles geometrically on the nearest pose
+it reaches, or bounces between poses at its step's clip.
+
+**The stop.** An iteration is a function of the joints alone: the target,
+the ranges and the rest of the model are held through a solve, and the model
+is posed from the joints. So once an iteration's joints come back bit for
+bit to joints an earlier iteration held, every iteration after repeats the
+cycle from there -- a fixed point's own joints, or a cycle (of 2 most often,
+up to 34 iterations on a grid of 4,800 solves) -- and the joints the cap
+would end on are the cycle's member at the cap's phase. The solve ends there
+and returns them, the model posed there as the cap leaves it, its errors
+read there. A solve that converges, or never comes back, runs as it did. ⚠
+The rest of the model is part of the iteration: on that grid the right arm's
+2,400 solves with the left arm posed off the stand differed from the stand's
+in some bit of their errors 2,306 times, and came back at another iteration
+or not at all 187 times (a Jacobian is read through the body's centre of
+mass), so a return is judged within one solve. ⚠ Never on a tolerance:
+#769's option 2, ending a solve once no joint moved 1e-9 rad, saved a third
+to a half of the iterations and changed no verdict in 183,955 solves, but
+parted 26 of its 38 flights from their paths (Ben's bar).
+
+**What it saves** (local, osmesa, the two trees flown flight by flight, one
+at a time; the iterations counted off the solve's Jacobian reads, the time
+off its calls; `c18-review/p2/`). Over our hands checks -- each job's
+set-outs 0-7 and the issue's failing door 10 and 11 and drawers 9, 11, 12
+and 15, 45 flights -- the iterations fell 10.0 % (11.72 to 10.54 million)
+and the solve's wall time 8.5 % (904 to 827 s): the door's iterations 6.0 %,
+the drawer's 10.7, the lid's 8.1, the cube's 10.9, the table's 10.2. It is a
+plan's seeded solves that come back (`_ranked`, 80 iterations from each
+start, where nothing reaches from a posture) and a pinned pull's re-plans
+(`posture_for`); the solves of each tick -- a carry's or a pull's command
+(`_pulled`), the hand's, the arm's update -- save 0-3 %: they converge, or
+wander in their last bits without coming back. The failing drawers (2, 6, 9,
+11, 12, 15), whose plans search every posture from every start to the cap
+and spend 85-91 % of their wall time solving, save 10-12 % of their
+iterations and 2-11 % of their flights' wall time (drawer 2 over three
+interleaved pairs: 111.2 to 105.0 s, faster in each). In the robots' own
+live tries (the issue's six: Rowan's `door_fix3` at `t_0899`'s draw, Luca's
+`door_final56` at `t_0799`'s and `chest_run17` at `t_0892`'s, each at keys
+k0 and k1, run as their errands with the other robot standing at the house)
+the iterations fell 6.4 % (the doors 2.5 % and 6.6 %, the chest 11.0 %) and
+the solve's wall time 5.0 % (542 to 515 s); `door_fix3` at k1, the try whose
+30 pulls the issue timed, went from 2.12 to 2.09 wall s per sim s of
+pulling. The tour's table lay (draws 0 and 1) and the pass (draw 0): 11.9 %
+of the iterations; the pass's carries spend 4 % of its wall time solving.
+The issue's scratch copy of the same rule (its option 1) read 10 % and 7 %.
+A flight's own wall time swings 5-10 % with the box's load, so the
+iterations and the solve's own time are the measures.
+
+**What it moves: nothing.** Each of those 54 flights (45 hands checks, 6
+live tries, 3 from the tour) ended in the same state, a hash of every qpos
+and qvel, on both trees, with the same verdict and the same falls; in six of
+them (door 0, drawer 0 and 2, the cube 0, the table 0, `door_fix3` at k1)
+every solve, 66,288 in all, was run again as the solve before it from the
+same state and compared -- its answer and how it left the model -- with no
+difference; over the grid of 4,800 solves the same; the pair's scripted day
+(`determinism_spike.py --pair`, a charge, a fall and a death arranged, 262
+s) was identical over its 525 state samples; and the suite passes as before.
+
+**What is left, measured, not built.** #769's option 2, the stall rule,
+moves every flight with a capped solve: Ben's bar. A solve whose whole input
+-- its start, its target, its cap and the rest of the model -- came before,
+bit for bit, gives what it gave then, so a memo of solves would be exact
+too: in our failing drawer 2 and door 0 a quarter to a third of the solves
+came again (34.8 % and 25.9 %, 35.7 % and 35.5 % of their iterations, every
+one a plan's), in the table's check 0.1 %, and in `door_fix3` at k1 3 of
+37,784. And an iteration itself, timed apart on the model of itself: about
+48 us, of which the step's small linear algebra in numpy is 26, the Jacobian
+8, the posing 6, the errors 7, the grip 1; the stop's bookkeeping 0.2 (0.4
+%).
+
+## A reach's bow under a shelf's board (issue #763)
+
+A procedure's reach takes the least bent posture its hand gets there from
+(`plan`). At the shop shelf's upper board (0.96 m) a set-down's pre-point
+0.24-0.33 m ahead at 1.07 m is reached only from the deepest bows -- 63 deg
+with the waist turned 60 -- and there the head comes under the board above
+the hands' work, or onto its front edge. Nothing judged the head: #747's
+swing walks the arms alone, #717's bow room bounds a look's bow. The next
+change of posture -- the move in, the press's search, the back-out, the
+withdraw's stand -- rises into the board, the trunk cannot come up while the
+legs' held pitch walks back to the stand, and the fall watch counts a fall.
+Five of the seven falls traced in #736's rounds 5-7 were this, the head on
+the board at 65-514 N; lane C's loading rack met it in 6 of 12 flights, a
+carry's bow struck the checkout counter at 105-193 N, and a gripped pull's
+the kitchen shelf's work board at 65-606 N (the loop of 11-26's lanes).
+
+**What the robot sees of the board.** The arms' memory (#747) keeps it, but
+not as a face: a 2 cm board's top and front edge lie within `ARMS_TOP_M` of
+its column's top, which a hand comes down over, and its underside is never
+seen from above. At the shop census's 59 upper set-down plans its front row
+was a face in 21 (0-4 voxels), in the whole memory in 54 (2-174) and its top
+in all 59. The LIDAR's band at the head's height starts at `OVER_Z` (1.05 m)
+and never sees it. And what the memory holds of it was laid on the way in:
+walking the last steps to the label the belief moved 6-8 cm against what the
+camera saw on the way, and a board laid before stood 2-7 cm nearer than it
+was (six cases against the truth); seen since the feet last moved, within 1
+cm (`ArmsMemory.since`, `last_motion_t`). At the 1,469 posture choices the
+shadow census below judged, that view was never empty.
+
+**The judgment** (`Reach._trunk`, `trunk_parts`, `trunk_gap`;
+`HumanoidMission.trunk_seen`). The trunk above the waist -- the torso, the
+head's parts and the LIDAR, each its exact signed distance -- walked on the
+commands' clocks into the posture, as #747 walks the trunk, and back up from
+it to the stand's at the lean it reads (as every stand a way home is judged
+in), the way every withdraw ends; against what the depth camera saw since
+the feet last moved, tops kept, nothing cut round the goal; never the
+posture the body holds or has got to, which changes nothing.
+A posture any part of whose trunk comes nearer than `TRUNK_CLEAR_M` -- or,
+begun nearer, nearer than it began less 5 mm -- is passed over: a reach's
+plan (beside #747's arms; a plan that passed one over takes no look) and its
+look's second posture, a carry's and a pull's at their ask and in their
+replans on the way. Where no posture keeps clear, a reach moves nothing and
+says what its first would meet ("head"); a carry is refused before it moves,
+or held in the posture it is in and ends out of reach; a pull is held where
+it is. The loop's own moves are never judged, nor a way home: the withdraw's
+stand is the way out. Nothing seen since the feet moved judges nothing, nor
+a memory read through a belief that jumped since it last read it (no frame
+folds while the body is bowed).
+
+**Calibrated in a shadow census before it acted** (B2c's `headrec`, its
+verdicts recorded and never acted on; a census flight with it is the plain
+flight to the bit but its wall clock): the shop shelf's 384 dev flights --
+the census's 64 checks and 32 tours, and as many of each of the arms A10,
+NO10 and U35 (#736's rounds 5-6) -- on one pod (a Xeon E5-2698 v4, which the
+dev box replays): 312 upper set-downs, 294 in bows of 0.8 rad or more, the
+head on the world over 20 N in 15, a fall after it in 5 (the five traced).
+Two of the five were clear on the way in and met the board only on the way
+up (the fallback reach's deepest bow, A10's k228 and U35's k213). The view
+since the feet moved, at a clearance of 0: every fall's entry passed over, 14
+of the 15 contacts flagged before they came, 6 set-downs flagged that met
+nothing; at #747's -0.005, k228's entry is taken (its walk up 3 mm in) and
+only the rise out of it is flagged, which leaves the head under the board for
+the withdraw's stand to jam -- the rule's written criterion, read to the
+letter (a choice flagged at or before the first contact), had picked -0.005
+through that rise; 0 was chosen by the entry, 5 of 5 against 4 of 5, at two
+more set-downs flagged that met nothing. The whole memory at -0.005 flagged
+28, 13 of them nothing (a board laid before the last steps). ⚠ THE LIVE TRUNK GOES
+DEEPER THAN THE STATUE'S WALK: a tour's press into a 0.95 rad bow whose walk up
+kept 0.6 mm off the board (the truth 3.8 mm in) pressed the head on it at 457
+N in the withdraw -- the rule's known limit. Walked up from the stand at the
+lean the body reads (the review's change), that walk reads into the board, and
+the final code's judge flags it before the contact; where a statue only
+touches, the live trunk can still press hard (a cube's plan at the counter,
+touching by the truth, put the torso on it at 486 N: below).
+
+**What it costs.** One judgment is 5-20 ms on the dev box; a plan it passes
+over nothing in, 0-15 ms more (k253's deep plan 6.48 -> 6.50 s, a reach
+across the body 660 -> 666 ms, one to its own side 64 -> 79 ms). Where it
+passes one over, the search goes on through the rest of the postures as
+#747's refusals do (k253's pre-point with the board 0.42 m ahead, 6.5 -> 11.5
+s of the one physics thread). A hands check's door, five judgments, 44 ms.
+On Ben's bar (below) a flight made 3.3 judgments, the table's 6-7; flown on
+the dev box, a table check's 18 took 1.1 s and the searches the rule
+lengthened 6.1, 0.8 and 0.8 s, a cube's plan's 10.6 s, and a whole flight
+took 0-15 s more wall than the base's (the pod's oversubscribed wall clock
+read the same searches 5-10 times longer).
+
+**On the final code** (b5bc660e). Ben's bar, on one pod beside loop-staging
+93c27983: passes 617 -> 618 of 736, falls 4 -> 3, and every one of the 722
+flights it did not act on replayed the base exactly. It acted in 14 -- at
+the storeroom's counter (its edge and top, the cube's board) and at the
+restaurant's table (its top, the plate) -- and four outcomes moved: two lids
+passed that had failed (a carry's posture whose torso came 4 mm into the
+counter's edge passed over, each lid was lowered at 0.30 rad/s where the
+base's came down at 3.2-4.1 rad/s while open); a table check's
+fall went (no trunk contact had caused it: the base's trunk touched nothing
+before it fell); and a cube's place was lost. There the base's torso pressed
+the counter at up to 486 N, the candidate's at 385 N, both from a plan the
+rule judged clear (below); the looks after it, the torso already on the
+counter, passed over the deeper crouches the base placed from, and the cube
+came down 6 cm off its mat. Lane C's loading rack, its 12 upper-board
+flights: falls 3 -> 1, the head on the world in 6 -> 1, the 5 it did not act
+on replaying exactly.
+
+⚠ **Its view drifts through a bow.** A reach's steps take no scan, so through
+a bow the belief moves only by the legs' reckoning, and the window's voxels,
+folded level before the bow, are placed through the belief as it is now. At
+lane C's rack the believed stance drifted 2 cm as the pelvis went back 17 cm
+over the planted sole; the board read 1.6 cm further at the look than at the
+plan, and the look's rise -- 1.2 cm into the board's underside by the truth
+-- read 0.14 cm clear: the head struck at 416 N and the robot fell (at the
+counter the drift ran 1.3-3 cm). But the reckoning is not drift alone: at a
+table check the true stance turned 3.2 deg in place while the feet stood, and
+the reckoning followed it (2.7 deg, drifting 1 cm). So no placement serves
+both. Placed through the believed stance at each frame's fold (`loop-763b`,
+measured, not merged), the rack went 3 -> 0 falls, but on Ben's bar it undid
+#763's four moved outcomes (a pass lost, a fall gained); turned by the
+reckoned heading's turn as well, it flew the same flights as the fold
+placement. Nor is the statue's walk a referee at that scale: judged against
+the table's true top, a carry's posture walked the torso 5.1 cm into it, and
+the flight that took it touched nothing. ⚠ What would answer it is a memory
+that sees during a bow. Frames taken bowed, levelled through the IMU as the
+LIDAR's band is, would place what the camera sees then through the body as it
+stands then, with no drift to carry. The cost: a depth render every 0.2 s
+through a reach (none is taken bowed today). And it would see only what the
+bowed camera sees: it looks down, so a board over the head may be out of its
+picture. Not built: that premise is checked first.
+
+**What it does not do.** A posture already held, or one the body has got
+to on its way (what #719 keeps it in), is never judged (no change, nothing
+walks), nor one the loop's own move takes (a charge's plug-in), nor a plan
+the words ask for themselves (`hand_reaches` without `verb`). Nothing over
+1.35 m is in its view (`ARMS_TOP_Z`; the camera never sees above itself), so
+a board over the standing head's rise goes unjudged. Each robot's walks are
+posed on statues of its own; measured, a statue is the same bit for bit from
+a cold cache as from a warm one (12 of 12, the held posture's least squares
+among them), so neither the other robot's judgments nor a restart's rebuild
+changes one. A thing the camera saw before the feet last moved is not there; one moved
+since it was seen is (#747's memory keeps a picked piece's former place up to
+a minute where no step came between: such a ghost can pass a posture over
+too). The arm against its own trunk in a carry's posture is #726's, which
+judges a reach's plan alone (the checkout's carry met its own gripper with
+its head at 21-116 N).
+
+## An open hand pressed down onto a top (issue #782)
+
+On 11-28 Luca's own `cube_seat6` (t_0920) carried its open right hand 20 cm
+down onto the cube's board at 1.5 cm/s (`move_hand`, its line 94), the
+cube's grip height below the board's top by its own reckoning. Held for its
+load (#699: a loaded open carry takes no other posture), the carry went on,
+its arm walking on below the top: the press rose for up to 15 s, and the
+carry ended out of reach, "it holds nothing and read a push of more than 20
+N, so your body keeps it". Within a second the trunk swung back out of its
+bow and the robot went over backward, in the withdraw after (live, and 6 of
+the 8 falls W1 flew) or inside a later pass of the same carry (2).
+
+**Flown at the live draw** (W1, the loop of 11-26b: 24 noise keys,
+`loop-staging` 85449ac8 and 16519f71 on one Xeon Platinum 8163, identical):
+8 of 24 fell, every one backward. Every one of the 42 carries at line 94
+pressed the board, at 21-110 N (48-77 N at its hardest in the falls); what
+separated the falls was the shove: the pelvis went back 5.6-16.1 cm in the
+carry's last 1.5 s in all 8, 5.8 cm at most in the 34 that stood. On an AMD
+EPYC 7B13 the same keys fell in 6 (k15 and k21 stand there).
+
+**Why the trunk's tip back is too late here** (k2, recorded tick by tick;
+A12, `~/pluggybot-training/loop-1126b/a12-press/`): the arm lagged its
+command past 0.2 rad from 76.0 s (the press 50 N), but the IMU read the
+trunk 0.5 deg back at 77.0 s, 1.0 at 77.9 and 2.0 only at 78.1, the pelvis
+truly 6.1 cm back by then from where it stood at 73 s; so #693's line
+(`_leaning_back`'s: 2 deg, the arm 0.2 rad behind, 0.1 s) held first at
+78.22 s, 0.19 s before the carry ended itself (78.41). Flown as a
+flight-only patch on the carry, it ended the carry there, said
+`MOVE_LOADED`'s words, and the robot fell all the same (79.10 s; the base
+79.16). What tells sooner is the arm's own reading: a hand pressing down
+ahead of the soles tips the body back by its press times its reach
+(`_tipping`), and that passed 15 N m -- a walk's hand-over's line
+(`HOME_TIP_NM`, `_shoved`) -- for 0.2 s at 75.59 s, 2.8 s before the carry's
+own end, the press 46 N and the pelvis 1.1 cm back (7.7 at #693's line, 10.8
+at the carry's end). Flown so at the 8 keys that fall on the dev box (a
+rule written down before they flew: the form that saves more), the arm's
+reading saved 8 of 8 and the trunk's 2.
+
+**What is true now** (`Reach._carry_shoved`, `_carry_held`;
+`tests/test_force_move.py`): a procedure's carry (`move_hand`) of a hand
+that holds nothing, reading a load past the carry's line (#699's mean, 20
+N), whose arm's reading -- on commands whose whole-body balance closes,
+none while a posture the carry asked still comes -- tips the body away from the hand past
+`HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s) running ends there: out of
+reach and loaded, as one whose arm cannot follow from the posture it is
+kept in ends, its arm held where its drivers read it (phase "blocked":
+nothing solves it again), pressing on nothing, and the body held in its
+posture, or where it has got to if one still comes (held at its joints
+alone, a hand rides a posture still coming down into what it pressed). Any
+way the reading tips the body away counts: a push away at the hand's height
+tips it as a press down ahead does. While a posture the carry asked still
+comes -- #699's back-off among them -- nothing is counted: the balance takes
+the body as still. A carry that asked none, or whose posture has not come in
+`POSTURE_WAIT_S` (4 s), is counted whatever the body does (round 2 of the
+review: open; gated on the stand as still, `_posture_held`, the body's own
+sway would be no count either). Its words are `MOVE_LOADED`'s, each clause true of it: the hand,
+pressed on what it rests on, could go no further that way from the posture
+it is in; it holds nothing; it read a push past 20 N; the body kept its
+posture. A gripped hand's carry, a pull and the loop's own carry (a
+charge's) are as they were.
+
+**Flown** (one Vast pod, an AMD EPYC 7B13, osmesa, Python 3.12.3; the base
+`loop-staging` eadb7996):
+- Luca's t_0920 at its live draw, 24 keys: falls 6 -> 0, passes 0 -> 0 (the
+  job fails at this draw either way: the cube's grip height is below the
+  board); the rule acted in 23 of 24, twice in most (each try's carry at
+  line 94), at a mean of 21-55 N and a reading of 16-31 N m, 5-15 s into
+  the carry. The review's two fixes acted in none of them (the 24 flights
+  identical before and after). Every stop re-flown with the arm's contacts
+  recorded: in none had the arm touched nothing in the 0.2 s before it; in
+  14 of 45 the gripper and jaws had not, the forearm pressing the board at
+  22-56 N (the balance reads all the world pushes on but the soles as the
+  hand's).
+- The robots' own 200 tries at their live draws (A2's set, the wakes of
+  11-21/22): passes 2 -> 2, falls 1 -> 1 (the same flight), 199 the base's
+  by path and end; the rule stopped one carry (a `cube_run2`, its open
+  left hand on the cube's board at 27 N, 2.5 s before the base's own end),
+  and that run went on otherwise and failed as the base's did, standing.
+- Ben's bar (736 flights): 618 passes and 3 falls on both trees, every
+  flight the base's by end state and path: the rule stopped no carry of our
+  references. Of their 420 open carries (the door's 307, the table's 81,
+  the drawer's 32), 6 read a load past 20 N; in 25 flights, every one the
+  door's, a carry read the arm's shove past 10 N m at some command (43 N m
+  at most, the lever press's back-off of door 31); none passed 15 N m for
+  0.2 s with a load.
+- Not chosen on: Luca's `cube_left3` (t_0978, line 109, the same pressed
+  carry, standing rather than bowed) at its live draw, its library defined
+  first, 24 keys on the dev box beside W1's rows of the base: both keys that
+  fall there (inside the carry) stand, none that stood falls, passes 0 -> 0;
+  the rule stopped 18 carries in 11 flights, every one with the hand on the
+  cube's board or the counter (13-74 N in the 0.2 s before), and the other 13
+  flights are the base's.
 
 ## Debugging workflow that worked
 

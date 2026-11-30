@@ -262,8 +262,8 @@ TABLE = _table_job()
 #:    `PASS_PLATE_BACK` by `move_hand` (nearer the pass the hand-over struck
 #:    it, and a `pull` that long took a 31 deg bow over the counter and fell:
 #:    `test_solutions`), in two moves, halfway and then to no nearer the
-#:    body's middle than `PASS_PLATE_LEFT`; the fork's to 0.21 in two pulls
-#:    (`PASS_FORK_MID`: by `move_hand` it slipped in the jaws at the
+#:    body's middle than `PASS_PLATE_LEFT`; the fork's by one pull to
+#:    `PASS_FORK_BACK` (by `move_hand` it slipped in the jaws at the
 #:    hand-over; `test_solutions`);
 #:  - the walk to the place the table's (`TABLE_APPROACH`), `PASS_BACK`
 #:    further back, its last step over 0.45 m in two, its last turn the
@@ -275,9 +275,11 @@ TABLE = _table_job()
 #:  - each piece set down from a hover over its spot, its offset in the hand
 #:    the grip's own, each put-down moved by where flights on walk2 set its
 #:    piece down (the hand's sensed place is 1.5-2 cm off) -- the cup's in the
-#:    card's own frame, turned by the card's angle in the stance; the plate
-#:    eased to the least squeeze before it is let go (tilted in the jaws, let
-#:    go, it fell the last centimetres: `test_solutions`).
+#:    card's own frame, turned by the card's angle in the stance; the plate's
+#:    taken a step toward its spot first where its hand would go nearer the
+#:    body's middle than `PASS_PLATE_LEAST`, and eased to the least squeeze
+#:    before it is let go (tilted in the jaws, let go, it fell the last
+#:    centimetres: `test_solutions`).
 PASS_TO = '''def to_pass(s):
   face(0)
   find(69, %(ax)g, %(ay)g, 600)
@@ -338,15 +340,29 @@ PASS_CUP_FACING = -0.07
 #: Where the cup's hand is put down from the card's foot, in the card's own
 #: frame (m toward the robot, m to its right), the cup's offset in the hand
 #: taken off: its spot, 0.07 out and 0.24 right, moved by where dev flights
-#: from that stance set it down (the reference before aimed at 0.075, 0.24).
-PASS_CUP_AT = (0.066, 0.209)
-#: Where the fork's pull-back off the pass stops on its way to 0.21 m, m
-#: ahead: in one pull, one 0.24 m or longer (a grip 0.45 m out or more) took
-#: a 31 deg bow and a 20 cm crouch for its way, stood up out of it within
-#: 0.3 s as its arm missed, and fell in 6 of 21, a shorter one in none of 79
-#: (SimNotes, "The place laid from the pass"); each half asks a posture that
-#: reaches both its ends standing.
-PASS_FORK_MID = 0.33
+#: from that stance set it down. ⚠ ON #751'S CURE: aimed at 0.066, 0.209 --
+#: tuned on the seeing walker, whose carried turn ended short and settled
+#: the cup 2 cm under its pull down -- the cure's cups came down a median
+#: 1.5 cm toward the card and 3.2 cm left of their spot (W4's dev draws
+#: 3600-3663; SimNotes, "The place laid from the pass").
+PASS_CUP_AT = (0.081, 0.24)
+#: Where the plate's hand is put down from the card's tag, in the stance
+#: frame (m short of the tag ahead, m left of it), and the fork's: moved by
+#: where dev flights set each piece down -- the fork's on the cure, which set
+#: it 2.0 cm toward the card and 1.7 cm right from 0.18, 0.146; the plate's
+#: came down within 2.5 cm in 59 of 61 there, and is not moved.
+PASS_PLATE_AT = (0.20, 0.073)
+PASS_FORK_AT = (0.20, 0.163)
+#: Where the fork's pull-back off the pass ends, m ahead, in one pull: one
+#: 0.24 m or longer (a grip 0.45 m out or more) took a 31 deg bow and a 20 cm
+#: crouch for its way, stood up out of it within 0.3 s as its arm missed,
+#: and fell in 6 of 21, a shorter one in none of 79. On to 0.21 m in a second
+#: pull, the gripped fork's pull took a bow of its own about once in 300,
+#: and the body bore on it until its feet moved and it fell -- where the
+#: walk's hand-over, judged by where its hand comes down (`reach.
+#: CARRY_THIN_M`), clears the pass's top as high from here as from 0.21
+#: (SimNotes, "The place laid from the pass").
+PASS_FORK_BACK = 0.33
 #: Where the plate's pull-back off the pass ends, m ahead: from 0.50 m (the
 #: pass's face 0.39 ahead) to here by `move_hand` (nearer the pass the
 #: hand-over struck it; by `pull` that far it bowed and fell).
@@ -364,6 +380,41 @@ PASS_PLATE_AIM, PASS_PLATE_ACROSS = 0.184, 0.066
 #: while the first, from a grip read 0.08-0.13 m out, still bowed with the
 #: waist turned about once in 12 (and never fell).
 PASS_PLATE_LEFT = PASS_PLATE_AIM + PASS_PLATE_ACROSS
+#: How far left of the stance's middle the plate's put-down goes at the
+#: least, m, the card looked at after the walk to the place: nearer, a step
+#: puts the card ahead and it is looked at again. Under 0.045 m its reach
+#: was out of reach, or took a 0.95 rad bow with the waist turned 0.5-0.8
+#: rad and dropped the plate or fell, 7 of 21; over it no such bow in 297
+#: (the walk's last step forward leaves the card 2-5 cm across; SimNotes,
+#: "The place laid from the pass").
+PASS_PLATE_LEAST = 0.05
+#: How far right of the stance's middle the cup's put-down goes at the most,
+#: m, the card looked at after the walk to the place, and where a step puts
+#: it from further: further right than about 0.20 m the cup's reach took no
+#: waist turn and its pull down crouched, and the feet swivelled 3-7 deg
+#: under the posture's change and carried the cup 3-5 cm off its place --
+#: 25 of 44 put-downs within 2.5 cm past 0.19 m, where nearer 0.11-0.19 m all
+#: 75 were (SimNotes, "The place laid from the pass").
+PASS_CUP_RIGHT, PASS_CUP_MID = 0.20, 0.15
+#: How far left of the stance's middle the fork's put-down may be aimed, m,
+#: past which it steps sideways first, and how far left that one step asks
+#: it to go (the step goes about half its way): past about 0.18 m its pull
+#: down crouched and swivelled the feet as the cup's did -- 25 of 37
+#: put-downs within 2.5 cm there, 54 of 57 at 0.11-0.17 m.
+PASS_FORK_LEFT, PASS_FORK_MID = 0.18, 0.14
+#: How far the cup set down may lie from where the card, looked at again with
+#: the cup down and still held, puts its place before it is lifted 1.5 cm,
+#: moved there and set down again, m: the reach and the pull down turned the
+#: stance under the hand 1-2.5 deg (a stance stepped sideways before them, 2.5
+#: deg), each degree 0.6 cm at the cup's place (SimNotes, "The place laid from
+#: the pass").
+PASS_CUP_AGAIN = 0.01
+#: How far the plate's trip turns left after its walk to the pass, rad, before
+#: it walks up to the plate: the walk's `face` stops 5.6 deg short of square to
+#: the pass (median; sd 2.9), and turned right of square 8 deg or more, the
+#: walk's hand-over swung the plate into the pass's top (12 of 25, square 1 of
+#: 38) and the plate came loose in the jaws for an instant, a drop.
+PASS_PLATE_TURN = 0.10
 PASS_TO_PLACE = (("def to_table():\n  budget(steps=16, seconds=900)\n", "def to_place(f):\n"),
                  ("  h = a + %(facing)g - h - read(\"step.turn\")\n", "  h = a + f - h - read(\"step.turn\")\n"),
                  ("  drive_to(cx - %(back)g, cy - %(back)g, 180)\n",
@@ -411,9 +462,27 @@ PASS_CUP = '''def lay_cup():
   to_place(%(cup_facing)g)
   spot(93)
   a = atan2(read("spot.ny"), read("spot.nx"))
+  tx = read("spot.x") - %(cup_a)g * cos(a) + %(cup_b)g * sin(a) - ox
+  ty = read("spot.y") - %(cup_a)g * sin(a) - %(cup_b)g * cos(a) - oy
+  if ty < -%(cup_right)g:
+    if not step(0, ty + %(cup_mid)g):
+      pass
+    spot(93)
+    a = atan2(read("spot.ny"), read("spot.nx"))
+    tx = read("spot.x") - %(cup_a)g * cos(a) + %(cup_b)g * sin(a) - ox
+    ty = read("spot.y") - %(cup_a)g * sin(a) - %(cup_b)g * cos(a) - oy
   tz = read("spot.z") - 0.055 + oz + 0.10
-  reach("right", read("spot.x") - %(cup_a)g * cos(a) + %(cup_b)g * sin(a) - ox, read("spot.y") - %(cup_a)g * sin(a) - %(cup_b)g * cos(a) - oy, tz, 0.707, 0, -0.707, 0, 1, 0)
+  reach("right", tx, ty, tz, 0.707, 0, -0.707, 0, 1, 0)
   pull("right", 0, 0, -1, 6, 0.15, give=0)
+  if spot(93):
+    a = atan2(read("spot.ny"), read("spot.nx"))
+    dx = read("spot.x") - %(cup_a)g * cos(a) + %(cup_b)g * sin(a) - ox - tx
+    dy = read("spot.y") - %(cup_a)g * sin(a) - %(cup_b)g * cos(a) - oy - ty
+    if dx * dx + dy * dy > %(cup_again)g * %(cup_again)g:
+      pull("right", 0, 0, 1, 20, 0.015, give=0)
+      if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z")):
+        pass
+      pull("right", 0, 0, -1, 6, 0.05, give=0)
   open_hand("right")
   wait(0.4)
   pull("right", 0, 0, 1, 20, 0.08, give=0)
@@ -422,6 +491,8 @@ PASS_CUP = '''def lay_cup():
 PASS_PLATE = '''def lay_plate():
   budget(steps=120, seconds=1200)
   to_pass(-0.18)
+  if not step(0, 0, %(plate_turn)g):
+    pass
   near(90, 0.50, %(plate_aim)g)
   move("left_shoulder_roll", 0.9)
   move("left_elbow", 1.4)
@@ -448,8 +519,12 @@ PASS_PLATE = '''def lay_plate():
     pass
   to_place(%(facing)g)
   spot(93)
+  if read("spot.y") + %(plate_at_b)s < %(plate_least)g:
+    if not step(0, read("spot.y")):
+      pass
+    spot(93)
   tz = read("spot.z") - 0.055 + oz + 0.05
-  reach("left", read("spot.x") - 0.20, read("spot.y") + 0.073, tz, 0.5, 0, -0.866, 0, -1, 0)
+  reach("left", read("spot.x") - %(plate_at_a)s, read("spot.y") + %(plate_at_b)s, tz, 0.5, 0, -0.866, 0, -1, 0)
   pull("left", 0, 0, -1, 6, 0.11, give=0)
   if not close_hand("left", 5):
     pass
@@ -489,12 +564,15 @@ PASS_FORK = '''def lay_fork():
     close_hand("left", 25)
   oz = read("left.z") - gz + 0.0484
   pull("left", 0, 0, 1, 20, 0.05, give=0)
-  go("left", %(fork_mid)g, read("left.y"), read("left.z"), 20, 0)
-  go("left", 0.21, read("left.y"), read("left.z"), 20, 0)
+  go("left", %(fork_back)g, read("left.y"), read("left.z"), 20, 0)
   to_place(%(facing)g)
   spot(93)
+  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
+    if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+      pass
+    spot(93)
   tz = read("spot.z") - 0.055 + oz + 0.05
-  reach("left", read("spot.x") - 0.18, read("spot.y") + 0.146, tz, 0.5, 0, -0.866, 0, -1, 0)
+  reach("left", read("spot.x") - %(fork_at_a)s, read("spot.y") + %(fork_at_b)s, tz, 0.5, 0, -0.866, 0, -1, 0)
   pull("left", 0, 0, -1, 6, 0.11, give=0)
   open_hand("left")
   wait(0.4)
@@ -503,46 +581,415 @@ PASS_FORK = '''def lay_fork():
 '''
 
 
-def _pass_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
-  """The place laid from the pass's reference: the procedures its runs call
-  (the walks to the pass and to the place, `near`, `go`) and its
-  three runs, a piece each, the address its offer gives in its finds."""
+def _aim(v: float) -> str:
+  """A put-down's aim as its source writes it: two decimals where they say
+  it exactly, as the reference was first typed, else every digit."""
+  two = f"{v:.2f}"
+  return two if float(two) == v else repr(float(v))
+
+
+def _pass_terms() -> dict:
+  """The place laid from the pass's terms: what its sources format in -- the
+  address its offer gives, the place's distances off the set-out's, and the
+  constants above."""
   from pluggybot.activity import dishware as dw
   from pluggybot.evaluation import counter as ct
   from pluggybot.home import places as addresses
   from pluggybot.home import restaurant
   address = addresses.area(restaurant.TABLE)["address"]
   ahead = ct.CARD_IN + ct.TABLE_GAP - dw.CARD[1] - dw.FILM
+  return {"ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4),
+          "back": round(ahead + 0.3, 4), "wider": WIDER, "nearer": NEARER, "facing": FACING,
+          "back_pass": PASS_BACK, "cup_facing": PASS_CUP_FACING,
+          "cup_a": PASS_CUP_AT[0], "cup_b": PASS_CUP_AT[1], "fork_back": PASS_FORK_BACK,
+          "plate_back": PASS_PLATE_BACK, "plate_left": PASS_PLATE_LEFT,
+          "plate_aim": PASS_PLATE_AIM, "plate_across": PASS_PLATE_ACROSS,
+          "plate_least": PASS_PLATE_LEAST, "cup_right": PASS_CUP_RIGHT, "cup_mid": PASS_CUP_MID,
+          "fork_left": PASS_FORK_LEFT, "fork_mid": PASS_FORK_MID, "cup_again": PASS_CUP_AGAIN,
+          "plate_turn": PASS_PLATE_TURN,
+          "plate_at_a": _aim(PASS_PLATE_AT[0]), "plate_at_b": _aim(PASS_PLATE_AT[1]),
+          "fork_at_a": _aim(PASS_FORK_AT[0]), "fork_at_b": _aim(PASS_FORK_AT[1])}
+
+
+def _pass_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
+  """The place laid from the pass's reference: the procedures its runs call
+  (the walks to the pass and to the place, `near`, `go`) and its
+  three runs, a piece each, the address its offer gives in its finds."""
   place = TABLE_APPROACH
   for old, new in PASS_TO_PLACE:
     assert place.count(old) == 1, old
     place = place.replace(old, new)
-  terms = {"ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4),
-           "back": round(ahead + 0.3, 4), "wider": WIDER, "nearer": NEARER, "facing": FACING,
-           "back_pass": PASS_BACK, "cup_facing": PASS_CUP_FACING,
-           "cup_a": PASS_CUP_AT[0], "cup_b": PASS_CUP_AT[1], "fork_mid": PASS_FORK_MID,
-           "plate_back": PASS_PLATE_BACK, "plate_left": PASS_PLATE_LEFT,
-           "plate_aim": PASS_PLATE_AIM, "plate_across": PASS_PLATE_ACROSS}
+  terms = _pass_terms()
   return ((PASS_TO % terms, place % terms, PASS_NEAR, PASS_GO),
           (PASS_CUP % terms, PASS_PLATE % terms, PASS_FORK % terms))
 
 
 PASS_LIBRARY, PASS = _pass_job()
 
+
+#: THE PLACE LAID FROM THE KITCHEN'S SHELF (#682's stage C, the full task;
+#: Ben, 11-26): the pass's three runs over the procedures they call, each
+#: trip begun at the kitchen's shelf instead (`counter.shelf_set_out`) -- the
+#: kitchen found off the pass's two tags, across the wall from the pass and
+#: through the staff door beside it, the walk's planner finding the way -- and
+#: each piece laid as the pass lays it. What the shelf changes, each measured
+#: (SimNotes, "The place laid from the kitchen's shelf"):
+#:  - the walk stands `SHELF_ACROSS` behind the pass's tags, where `spot`
+#:    reads each piece at the first look (on the shelf's 0.96 m board the
+#:    cup's lid reads only within about 0.6 m), its last leg straight in, and
+#:    `SHELF_S` to the left, so `near` steps little or nothing across;
+#:  - `near` stands `SHELF_NEAR_BACK` further off each piece than the pass's;
+#:  - the left hand's pre-pose rolled out to `SHELF_LEFT_ROLL` before its
+#:    elbow bends to `SHELF_LEFT_ELBOW`: the pass's 0.9 and 1.4 hold the
+#:    gripper on the board's front edge;
+#:  - the cup is read before the right hand's pre-pose, and again after it
+#:    only where it is seen (stood 0.43 m from the cup, the pre-posed gripper
+#:    came between the camera and the cup's lid and the look failed); its
+#:    retries bring the hand straight back to `SHELF_CUP_BACK` before they
+#:    withdraw it (from the hover over the cup, the way home rose into the
+#:    board above and was held there);
+#:  - the cup's and the fork's look after `near` that misses turns
+#:    `SHELF_LOOK_TURN` toward the piece and looks again, and so does the
+#:    fork's after its left pre-pose, the pre-pose taken again; where all
+#:    three of `near`'s looks at the fork miss, it turns `SHELF_NEAR_TURN`;
+#:  - each thin piece brought back clear of the board and lowered to
+#:    `SHELF_STOW_Z` before the walk, the fork by a `pull` that holds its
+#:    line and turn, its hand at least `SHELF_FORK_LEFT` left of the middle;
+#:  - each piece put down only while its hand still holds it (`SHELF_HELD`);
+#:  - the fork's put-down stepped toward the middle first past the shelf's own
+#:    line, `SHELF_FORK_PUT`, and held to it again after its step
+#:    (`SHELF_FORK_STEP`);
+#:  - no plate turn after the walk (`PASS_PLATE_TURN`'s reason is the pass's
+#:    `face`, which stopped short turning the other way).
+SHELF_TO = '''def to_shelf(s):
+  face(0)
+  find(69, %(ax)g, %(ay)g, 600)
+  bx = read("find.x")
+  by = read("find.y")
+  find(68, %(ax)g, %(ay)g, 600)
+  cx = read("find.x")
+  cy = read("find.y")
+  f = atan2(cy - by, cx - bx) + 1.5708
+  mx = (bx + cx) / 2 - %(first)g * cos(f) + s * sin(f)
+  my = (by + cy) / 2 - %(first)g * sin(f) - s * cos(f)
+  if not drive_to(mx, my, 300):
+    pass
+  if not drive_to(mx - %(last)g * cos(f), my - %(last)g * sin(f), 60):
+    pass
+  face(f + 3.14159 - 6.28318 * (f > 0))
+'''
+#: How far behind the pass's tags the walk to the shelf stands, m, across the
+#: wall from them: the shelf's front is 2.65 m behind the wall's face, and a
+#: walk that stops its pelvis 2.0 m behind left the pieces 0.67-0.72 m from
+#: the soles' middle, past what a look reads (every first look failed). It
+#: stops first `SHELF_FIRST` behind and walks the rest straight in: come from
+#: the staff door, the walk ended turned 40 deg off the shelf, and the `face`
+#: after it stopped 5-13 deg short, the cup outside the picture's side.
+SHELF_ACROSS, SHELF_FIRST = 2.2, 1.4
+#: The left hand's pre-pose before its reach, rad: the shoulder rolled out
+#: first, then the elbow bent -- on the robot's model of itself no part of
+#: the arm meets a board's front edge 0.33-0.36 m ahead of the pelvis on the
+#: way, and the gripper ends 1.03-1.17 m up, over the 0.96 m board and under
+#: the one above. The pass's 0.9 and 1.4 hold the gripper 0.40 m ahead at
+#: 0.93-0.97 m: two forks of four stopped short there, caught on the edge.
+SHELF_LEFT_ROLL, SHELF_LEFT_ELBOW = 1.2, 1.9
+#: Where a cup's retry brings its hand back to before it withdraws it, m
+#: ahead: in front of the board above, which the way home from the hover over
+#: the cup rose into (13-39 N) and was held under.
+SHELF_CUP_BACK = 0.25
+#: How much further from each piece than the pass's `near` puts it the
+#: shelf's does, m: `near`'s step goes past what it asks (a median 1.2 cm for
+#: the cup, 3.6 for the plate, 1.0 for the fork, at most 5.6), and stood that
+#: near, the shelf board's edge met the left pre-pose (125 N) and the cup's
+#: lid left the picture's side.
+SHELF_NEAR_BACK = 0.03
+#: Where the cup's or the fork's look after `near` misses, the turn toward it
+#: before it looks again, rad -- the cup's to the right, the fork's to the
+#: left: `near`'s step went 2x across where asked and left the cup 35 deg off
+#: the facing, at the picture's side. The fork's look after its left
+#: pre-pose turns so too where it misses, the pre-pose taken again: that look
+#: missed exactly where the fork stood past 32 deg left (18 of 384 trips),
+#: the pre-pose having turned the robot right 3 deg, and the reach then aimed
+#: at the look from before the turn landed the grip 1.8 cm along the fork and
+#: 2.6 across it -- 11 of those 18 lost the fork (SimNotes, "The place laid
+#: from the kitchen's shelf").
+SHELF_LOOK_TURN = 0.15
+#: Where all three of `near`'s looks at the fork miss, the turn toward it
+#: before it looks again, rad: arrived turned 6-10 deg right of the shelf and
+#: turned further by the looks' bows, the robot still had the fork past the
+#: picture's side after `near`'s own 0.20 rad turn and step (4 of 384 trips,
+#: the fork's run ended unpicked). Read as a test, `near` reads false only
+#: where that last look misses: its other verbs are tests already, its reads
+#: follow a look that saw the tag, and a fall or a limit ends the run either
+#: way.
+SHELF_NEAR_TURN = 0.35
+#: How far each walk to the shelf stands to the left of the pass's middle, m:
+#: where the trip's piece -- its row 0.5 m left of the pass's middle plus its
+#: place in it (`counter.SHELF_SOURCES`) -- stands where `near` puts it, so
+#: `near` steps nothing across (an oblique step went twice across what it
+#: asked): the cup 0.25 right, the plate 0.184 left -- but the fork 5 cm
+#: short of its 0.20 left, `near` asking that across: stood square on it, its
+#: step straight ahead turned the stance 5 deg and one fork of three was laid,
+#: where stood 5 cm short six of seven were.
+SHELF_S = {"cup": 0.40, "plate": 0.32, "fork": 0.60}
+#: Where a thin piece is brought back to before the walk, m ahead -- the
+#: plate's grip at its near wall, the fork's at its handle's tag -- and the
+#: height its hand is then lowered to, m: the walk's hand-over takes a thin
+#: grip's side way, which rose a median 0.21 m and swung 0.06-0.16 m forward
+#: before it came down, so from over the board the plate's far rim came down
+#: on the board's edge (18 of 58) and the fork struck the board above (46 of
+#: 52) and fell out of the jaws 8 times. Brought back clear of the board's
+#: face and lowered near the carry pose, its way there is short. The fork is
+#: lowered by a `pull` that holds its line and turn: by `move_hand` two forks
+#: of eight turned in the jaws (11 to 65 deg) and fell out on the way down.
+SHELF_PLATE_BACK, SHELF_FORK_BACK, SHELF_STOW_Z = 0.20, 0.22, 0.92
+#: The least the fork's hand stands left of the middle from its pull off the
+#: shelf on, m (the pass's plate's own least): nearer the middle, the pull,
+#: the move back and the stow took a 0.55-0.95 rad bow and the waist up to 60
+#: deg in 10 of 49 trips -- the head on the work board in 7, one fall -- and
+#: from 0.23 m or more none of 7.
+SHELF_FORK_LEFT = 0.25
+#: Where the fork's grip reads nearer than this as its move back begins, m
+#: ahead, the stow's lowering asks only this, N: the head's tip, 0.125 m past
+#: the grip, then stands within 1 cm of the board's edge or over it (the fork
+#: lies 0.07 m in, `counter.SHELF_SOURCES`; the grip's reading tracks the
+#: tip's place to 0.6 cm), and asking 20 N the lowering pressed it on the
+#: board's top and turned the fork 28-57 deg in the jaws in 14 of 15 trips
+#: from under 0.41 m. At 3 N it stops where the tip meets the board, the fork
+#: turned 4-8 deg; asked of every stow, 3 N slowed almost every one as it
+#: began and flew almost every fork trip afresh (SimNotes, "The place laid
+#: from the kitchen's shelf").
+SHELF_FORK_EDGE, SHELF_FORK_STOW_N = 0.425, 3
+#: How far left of the stance's middle the shelf's fork put-down may be
+#: aimed, m -- the shelf's own line, where the pass's is `PASS_FORK_LEFT`
+#: (0.18) -- past which it steps sideways first toward `PASS_FORK_MID`
+#: (0.14): on the shelf's trips the put-down aimed 0.17-0.18 m left failed 18
+#: of 83, its pull down out of reach or the stance turning under it, where
+#: stepped from 0.18-0.19 1 of 42 did. A step goes
+#: about half its way, so the card looked at after it is held to the line
+#: again, with one more step (`SHELF_FORK_STEP`): from 0.19-0.21 m one step
+#: left 26 of 50 aimed past it, and 4 of those lost the fork at the put-down
+#: (SimNotes, "The place laid from the kitchen's shelf").
+SHELF_FORK_PUT = 0.17
+#: The pass's fork put-down's step (old) and the shelf's (new): past
+#: `SHELF_FORK_PUT`, a step and a look, the card then held to the line again
+#: with one more of each; each look after a step taken again once where it
+#: misses, as a bare look that misses ends the run with the fork in the hand.
+SHELF_FORK_STEP = ('''  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
+    if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+      pass
+    spot(93)
+''', '''  if read("spot.y") + %(fork_at_b)s > %(shelf_fork_put)g:
+    if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+      pass
+    if not spot(93):
+      spot(93)
+    if read("spot.y") + %(fork_at_b)s > %(shelf_fork_put)g:
+      if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+        pass
+      if not spot(93):
+        spot(93)
+''')
+#: Each shelf run's put-down only while its hand still holds the piece, the
+#: run ended otherwise: after the step at the table let the plate go, the
+#: put-down's reach from the hanging arm bowed the robot 1.10 rad and it fell.
+SHELF_HELD = '''  if read("%s.held") < 0.5:
+    return
+'''
+#: The cup's re-set (the pass's, `PASS_CUP_AGAIN`) taken back where its move
+#: reads false, the hand sent back to where that move began before the cup
+#: is set down: out of reach, the move swung the hand 5-8 cm to the right,
+#: and where it read false the cup came down 3-7 cm off in 7 of 8, each set
+#: down within 2.5 cm before (SimNotes, "The place laid from the kitchen's
+#: shelf"). Its `go` reads false only where the hand is no longer out or the
+#: robot fell (its distance is the swing's, under `pull`'s 0.6 m).
+SHELF_CUP_UNDO = ('''      if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z")):
+        pass
+''', '''      rx = read("right.x")
+      ry = read("right.y")
+      rz = read("right.z")
+      if not move_hand("right", rx + dx, ry + dy, rz):
+        go("right", rx, ry, rz, 20, 0)
+''')
+#: What the shelf's runs change in the pass's, each (old, new) once: the
+#: trip's walk, the plate's turn, `near`'s distance, the left pre-pose, the
+#: cup's and the fork's looks (the fork's after `near` and after its
+#: pre-pose, and `near`'s own where all three miss), the cup's retries and
+#: its re-set's move taken back, each thin piece's stow before the walk, the
+#: fork's put-down held to its line after its step, and each put-down's
+#: check that its piece is still held.
+SHELF_FROM_PASS = {
+  "cup": (("  to_pass(-0.10)\n", "  to_shelf(%(cup_s)g)\n"),
+          ("  to_place(%(cup_facing)g)\n", "  to_place(%(cup_facing)g)\n" + SHELF_HELD % "right"),
+          ('''  near(91, 0.47, -0.25)
+  move("right_shoulder_roll", -0.9)
+  move("right_elbow", 1.4)
+  open_hand("right")
+  spot(91)
+  x = read("spot.x")
+  y = read("spot.y")
+  cz = read("spot.z") - 0.015
+''', '''  near(91, %(cup_near)g, -0.25)
+  if not spot(91):
+    if not step(0, 0, -%(look_turn)g):
+      pass
+    spot(91)
+  x = read("spot.x")
+  y = read("spot.y")
+  cz = read("spot.z") - 0.015
+  move("right_shoulder_roll", -0.9)
+  move("right_elbow", 1.4)
+  open_hand("right")
+  if spot(91):
+    x = read("spot.x")
+    y = read("spot.y")
+    cz = read("spot.z") - 0.015
+'''),
+          ('''    withdraw("right")
+    move("right_shoulder_roll", -0.9)
+    move("right_elbow", 1.4)
+    open_hand("right")
+    spot(91)
+    x = read("spot.x")
+    y = read("spot.y")
+    cz = read("spot.z") - 0.015
+''', '''    withdraw("right")
+    spot(91)
+    x = read("spot.x")
+    y = read("spot.y")
+    cz = read("spot.z") - 0.015
+    move("right_shoulder_roll", -0.9)
+    move("right_elbow", 1.4)
+    open_hand("right")
+    if spot(91):
+      x = read("spot.x")
+      y = read("spot.y")
+      cz = read("spot.z") - 0.015
+'''),
+          ('''  if not reach("right", x, y, cz + 0.10, 0.707, 0, -0.707, 0, 1, 0):
+    withdraw("right")
+''', '''  if not reach("right", x, y, cz + 0.10, 0.707, 0, -0.707, 0, 1, 0):
+    if not move_hand("right", %(cup_back)g, read("right.y"), read("right.z")):
+      pass
+    withdraw("right")
+'''),
+          ('''    if not move_hand("right", x, y, cz + 0.10):
+      pass
+    withdraw("right")
+''', '''    if not move_hand("right", x, y, cz + 0.10):
+      pass
+    if not move_hand("right", %(cup_back)g, read("right.y"), read("right.z")):
+      pass
+    withdraw("right")
+'''),
+          SHELF_CUP_UNDO),
+  "plate": (("  to_pass(-0.18)\n  if not step(0, 0, %(plate_turn)g):\n    pass\n",
+             "  to_shelf(%(plate_s)g)\n"),
+            ("  near(90, 0.50, %(plate_aim)g)\n", "  near(90, %(plate_near)g, %(plate_aim)g)\n"),
+            ('  move("left_shoulder_roll", 0.9)\n  move("left_elbow", 1.4)\n',
+             '  move("left_shoulder_roll", %(left_roll)g)\n  move("left_elbow", %(left_elbow)g)\n'),
+            ("  to_place(%(facing)g)\n", "  to_place(%(facing)g)\n" + SHELF_HELD % "left"),
+            ('(read("left.x") + %(plate_back)g) / 2', '(read("left.x") + %(shelf_plate_back)g) / 2'),
+            ('  if not move_hand("left", %(plate_back)g, y, read("left.z")):\n    pass\n',
+             '  if not move_hand("left", %(shelf_plate_back)g, y, read("left.z")):\n    pass\n'
+             '  if not move_hand("left", read("left.x"), read("left.y"), %(stow_z)g):\n    pass\n')),
+  "fork": (("  to_pass(0.10)\n", "  to_shelf(%(fork_s)g)\n"),
+           ("  near(92, 0.44, 0.20)\n  spot(92)\n",
+            "  if not near(92, %(fork_near)g, 0.20):\n"
+            "    if not step(0, 0, %(near_turn)g):\n      pass\n"
+            "    if spot(92):\n"
+            '      x = read("spot.x") - %(fork_near)g\n      y = read("spot.y") - 0.20\n'
+            "      if y * y < 0.0009:\n        y = 0\n"
+            "      if not step(x, y):\n        pass\n"
+            "  if not spot(92):\n    if not step(0, 0, %(look_turn)g):\n      pass\n    spot(92)\n"),
+           ("  to_place(%(facing)g)\n", "  to_place(%(facing)g)\n" + SHELF_HELD % "left"),
+           SHELF_FORK_STEP,
+           ('  move("left_shoulder_roll", 0.9)\n  move("left_elbow", 1.4)\n',
+            '  move("left_shoulder_roll", %(left_roll)g)\n  move("left_elbow", %(left_elbow)g)\n'),
+           ('  if spot(92):\n    px = read("spot.x")\n    py = read("spot.y")\n',
+            '  if spot(92):\n    px = read("spot.x")\n    py = read("spot.y")\n'
+            '  else:\n'
+            '    if not step(0, 0, %(look_turn)g):\n      pass\n'
+            '    move("left_shoulder_roll", %(left_roll)g)\n    move("left_elbow", %(left_elbow)g)\n'
+            '    open_hand("left")\n'
+            '    spot(92)\n'
+            '    px = read("spot.x")\n    py = read("spot.y")\n'
+            '    gz = read("spot.z") + 0.0264\n'
+            '    a = atan2(read("spot.ey"), read("spot.ex"))\n'
+            '    while a > 0.79:\n      a = a - 1.571\n'
+            '    while a < -0.79:\n      a = a + 1.571\n'),
+           ('  go("left", %(fork_back)g, read("left.y"), read("left.z"), 20, 0)\n',
+            '  gx = read("left.x")\n'
+            '  y = read("left.y")\n  if y < %(shelf_fork_left)g:\n    y = %(shelf_fork_left)g\n'
+            '  go("left", %(fork_back)g, y, read("left.z"), 20, 0)\n'
+            '  if not move_hand("left", %(shelf_fork_back)g, read("left.y"), read("left.z")):\n    pass\n'
+            '  if read("left.z") > %(stow_above)g:\n'
+            '    if gx < %(fork_edge)g:\n'
+            '      pull("left", 0, 0, -1, %(stow_n)g, read("left.z") - %(stow_z)g, give=0)\n'
+            '    else:\n'
+            '      pull("left", 0, 0, -1, 20, read("left.z") - %(stow_z)g, give=0)\n')),
+}
+
+
+def _shelf_terms() -> dict:
+  """The place laid from the kitchen's shelf's terms: the pass's
+  (`_pass_terms`), and the shelf's constants above."""
+  terms = _pass_terms()
+  terms.update({"left_roll": SHELF_LEFT_ROLL, "left_elbow": SHELF_LEFT_ELBOW,
+                "cup_back": SHELF_CUP_BACK, "look_turn": SHELF_LOOK_TURN, "near_turn": SHELF_NEAR_TURN,
+                "cup_s": SHELF_S["cup"], "plate_s": SHELF_S["plate"], "fork_s": SHELF_S["fork"],
+                "cup_near": round(0.47 + SHELF_NEAR_BACK, 4),
+                "plate_near": round(0.50 + SHELF_NEAR_BACK, 4),
+                "fork_near": round(0.44 + SHELF_NEAR_BACK, 4),
+                "shelf_plate_back": SHELF_PLATE_BACK, "shelf_fork_back": SHELF_FORK_BACK,
+                "shelf_fork_left": SHELF_FORK_LEFT,
+                "fork_edge": SHELF_FORK_EDGE, "stow_n": SHELF_FORK_STOW_N,
+                "shelf_fork_put": SHELF_FORK_PUT,
+                "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4)})
+  return terms
+
+
+def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
+  """The place laid from the kitchen's shelf's reference: the walk to the
+  shelf, the pass's walk to the place, `near` and `go`, and the pass's three
+  runs changed where `SHELF_FROM_PASS` says, the address its offer gives in
+  its finds."""
+  from pluggybot.home import places as addresses
+  from pluggybot.home import restaurant
+  address = addresses.area(restaurant.TABLE)["address"]
+  runs = []
+  for piece, source in (("cup", PASS_CUP), ("plate", PASS_PLATE), ("fork", PASS_FORK)):
+    for old, new in SHELF_FROM_PASS[piece]:
+      assert source.count(old) == 1, (piece, old)
+      source = source.replace(old, new)
+    runs.append(source)
+  # ...each run's terms the pass's, and the shelf's
+  terms = _shelf_terms()
+  _, place, near, go = PASS_LIBRARY
+  return ((SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
+                       "last": round(SHELF_ACROSS - SHELF_FIRST, 4)},
+           place, near, go),
+          tuple(source % terms for source in runs))
+
+
+SHELF_LIBRARY, SHELF = _shelf_job()
+
 #: The procedures that discharge each job, by kind: each run in turn, a run
 #: that does not end ok the last.
 PROCEDURES = {"open_drawer": DRAWER, "open_door": DOOR, "place_cube": CUBE,
-              "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS}
+              "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS,
+              "set_table_shelf": SHELF}
 #: ...and the procedures they call, by kind: put in the library first, run
 #: only by a call (#560's defs that call defs).
-LIBRARY: dict = {"set_table_pass": PASS_LIBRARY}
+LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY}
 
 
 #: The jobs by their place: the counter's props and the restaurant's table
-#: (`world_config`'s `jobs`) -- the place laid from the pass is the table's.
+#: (`world_config`'s `jobs`) -- the place laid from the pass, and from the
+#: kitchen's shelf, is the table's.
 TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
-           "set_table_pass": "dining_table_0"}
+           "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0"}
 
 
 def _def_name(source: str) -> str:

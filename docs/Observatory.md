@@ -10,6 +10,417 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A find's walk for its address whose stand-in is a detour goes to the floor it has seen nearest the address (#787, B2r, `loop-787`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte
+for byte as they were, and so is every word a `find` says: a find that did
+not find its place still names the robot's own coordinates ("round (x,
+y)"). Where its walk for the address went to the floor instead, the log's
+trace alone says so ("to the floor it saw by the address (x, y)").
+
+**The change** (`HumanoidPlaces.address_floor`, `ADDRESS_DETOUR_M`,
+`ADDRESS_FLOOR_M`, `ADDRESS_SIDE_M`; SimNotes, "Places, not coordinates"). A
+find that has not seen its place from where it should be walks to its
+address. Where no body stands there by the robot's map -- a wall, what its
+depth camera saw below the LIDAR, or the keep-off round either -- the
+planner stands in at the reachable cell nearest it in a straight line,
+through the unknown too. On 11-28 Luca's chest find gave the sign's own
+coordinates, 5 cm off the storeroom's east wall: the stand-in lay outside
+the wall, the walk went round the building, and the find's 300 s ran out.
+Now, where the address's own cell is seen and the planner's walk to the
+stand-in is longer than its walk to the floor it has seen nearest the
+address by more than 15 m, the walk goes to that floor, on the robot's own
+side -- asked as the walk begins and again as it walks (a stand-in each 10
+s at most), and taken once.
+
+**What the period is for.**
+- **The acceptance**: no find walks round a building for an address on a
+  counter by a wall (the log's trace says each walk to the floor). Flown at
+  t_0928's draw, Rowan staying: found in 144 s from in front of the counter,
+  1.0 m walked, Rowan asked aside from the floor, where the tree before ran
+  out of time 52.8 m round the building.
+- **What it costs**: the floor's walk can ask a robot resting there aside,
+  as any walk to a goal one rests on does (#439); a judging is a plan's work
+  (57 ms on the dev box), each stand-in once in 10 s at most; and a walk for
+  an address makes its first plan twice (asked first, then again as the walk
+  begins, the first left out of the planner's memo). On Ben's bar the guard
+  read at the tour's table alone, and never fired there.
+- **What it leaves**: an address whose own cell the robot has not seen (a
+  wall seen from its far side); a way round shorter than 15 m, which may
+  still be a wall's far side; and the search after it, its viewpoints round
+  the address itself.
+
+### A find's look the other robot stands across waits for it (#783, B2q, `loop-783`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte
+for byte as they were, and so is every word a `find` says. A find that
+waited and then found its place reads ok, as any find that finds does; one
+whose time ran out inside the wait says what a find out of time has always
+said ("did not find tag N where it was last seen, nor round (x, y) in S s
+and ran out of time (N looks round)"), its seconds counting the wait. The
+wait is said in the log's trace alone ("waited S s for ROOT across its
+look").
+
+**The change** (`HumanoidPlaces._wait_across_routine`, `_across`,
+`HIDDEN_WAIT_S`; SimNotes, "Places, not coordinates"). A find looks first
+from where its place should be, 1.8 m out of its sign. Where that look sees
+nothing and the other robot -- one this robot's LIDAR sees, standing or
+resting -- stands between its head and the sign within a body's width of
+the line, the find now stands still and waits for it, 120 s at most and
+never past its patience, until that robot is off the line; then it looks
+again from there (walking back to its standoff first if it was asked more
+than 1.25 m aside meanwhile) and goes on as before (a look round, the
+address, the lattice round it). Before, it walked on at once and never looked from there
+again: on 11-28 both of Luca's finds of the chest's sign (t_0928) ran out
+while Rowan stood 0.18 m off that line.
+
+**What the period is for.**
+- **The acceptance**: no find whose look from where its sign should be the
+  other robot stood across, and left within 120 s, runs out of time
+  searching elsewhere (the log's trace says each wait, whom for, and how
+  long). Flown at t_0928's draw, Rowan walking off 76 s into the job: the
+  find waited 80 s and found the sign from its standoff, three noise keys of
+  three (one went on to open the chest), where the tree before ran out of its
+  300 s each time, 88 m walked round the building, "3 looks round", as live.
+- **What it costs**: a find whose look a robot stays across loses up to 120
+  s of its search -- a robot's usual 120 s find all of it -- and a search
+  could have seen the sign obliquely past it, or from where its address walk
+  took it, that much later. With Rowan staying, flown, both trees ran out of
+  time, the base walking 60.8 m round the building for its address and the
+  branch 55 m after its wait. Standing still 8.6 s, a waiting robot rests
+  and may be asked aside by the other's walk.
+- **What it leaves**: a look round, the address's look or a viewpoint's that
+  the other robot stands across (only the look from where the place should
+  be waits); a robot this one's LIDAR does not see; one down or dead; and a
+  find's walk to an address that lies inside the counter by its wall, which
+  stands in on the wall's far side and walks round the building, on both
+  trees.
+
+### A carry of an open hand pressed on a top ends where its press tips the body back (#782, A12, `loop-782`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte
+for byte as they were. No word is new: a `move_hand` whose open hand presses
+on a top says what a loaded carry out of reach has said since #699 -- "your
+right hand could reach no further that way from the posture you are in: it
+holds nothing and read a push of more than 20 N, so your body keeps it" --
+sooner, where its press tips the body back, with its arm let go of the
+press.
+
+**The change** (`Reach._carry_shoved`, `_carry_held`; SimNotes, "An open
+hand pressed down onto a top"). A procedure's carry of a hand that holds
+nothing, reading a load past 20 N, whose arm's reading -- on commands whose
+whole-body balance closes, none while a posture the carry asked still comes
+-- tips the body
+away from the hand past 15 N m for 0.2 s running (a walk's hand-over's line,
+`HOME_TIP_NM`) ends there, out of reach and loaded, its arm held where its
+drivers read it, pressing on nothing, and its body in the posture it has got
+to. Before, it pressed on until its arm could follow no further, the press
+shoving the pelvis back, and the robot went over backward as it ended.
+
+**What the period is for.**
+- **The acceptance**: no fall backward inside a `move_hand` whose hand held
+  nothing, nor in the `withdraw` after one that read the loaded words -- a
+  `fall` row whose `at` names either -- where the wake of 11-28 had Luca's
+  (t_0920); at that draw, flown, 6 of 24 keys fell on the base and none with
+  the rule.
+- **What it costs**: a `move_hand` that presses an open hand on purpose --
+  shutting a drawer, pressing a lever, pushing a lid -- ends sooner where its
+  push tips the body back past 15 N m (more than about 33 N straight down at
+  0.45 m ahead, or more than 20 N, the load's own line, pushed away at a
+  counter's height), and reads false with the loaded words: read the robots'
+  own `move_hand`s that read them, and what their runs did next. Flown:
+  Ben's bar passed 618 and fell 3 times on both trees, the rule stopping none
+  of our references' carries (all 736 flights the base's); the robots' own
+  200 tries passed 2 and fell once on both, one carry stopped, and that run
+  failed as the base's did.
+- **What it leaves**: a hand that grips what it carries or pulls (a `pull`
+  is the force move, with its own limit), and a press that tips the body
+  back under 15 N m.
+
+### The clear after a charge stays by the station it charged at (#781, B2p, `loop-781`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte for
+byte as they were, and so is every word the clear says. Its status line, which
+the other robot is shown as what this one is doing ("standing by: clearing the
+charging station for the others -- back to (x, y)"), names the place it walks
+to: a spot round the station where it named the start pose. Its two History
+lines are as they were.
+
+**The change** (`HubLifecycle._clear_rack_routine`, `HOME_CLEAR_M`; SimNotes,
+"Two robots at one rack"). After a charge, a robot of the pair still within 2
+m of the station walked to its start pose in the house before its next
+decision: from the research center's lobby 20-25 m, from the mall's 30-33 m.
+The start pose is the clear's first walk now only within 10 m of the station
+it charged at, the house's (its starts lie 3.1 and 7.6 m from it); elsewhere
+the clear is the nearest spot 2.5 m round that station that the robot can
+plan to, then the next nearest from where that walk left it, three in all,
+and the start pose last.
+
+**What it does.** At the house's station nothing moves: the clear is the same
+walk, step for step, and the pair's recorded day (both its clears there) flew
+identical. At the lobby's and the mall's the robot decides where it charged.
+#781 counted 8 walks home from the lobby over the wakes of 11-18 to 11-28
+(11-28: 2, 11-22: 1, 11-18: 5); on 11-28 the chest taken after one failed on a
+find that ran out of its time on the way back, and the cube's find walked 67 s
+from the house. Flown after a charge there (base against branch): the walk
+home took 89 s at the lobby and ended 20 m off, and at the mall's ran out of
+its 90 s 22.6 m off; the clear takes 6-8 s to a spot 2.4-2.5 m off, also on
+the map a dock's fix had dropped (4 of 4). With the other robot waiting
+beside the standoff to charge next, the first spot lay past it and stalled
+its 30 s in the bay before the next got Luca clear: the other robot plugged
+in 7.35 s later than after the walk home at the mall's station and 0.1 s
+later at the lobby's (the walk home, slowed by the same waiting robot, timed
+out at 90 s 9.5 and 17.0 m off). One that came to charge later walked past
+Luca standing at its spot and plugged in 10.36 s later at the lobby's, 3.31
+s earlier at the mall's, and from the house past the mall's spot on the
+station's axis 10.77 s earlier. Our hands checks, the tour and the robots'
+own tries never reach the clear: none of them runs the day's loop.
+
+**To read.** Each `standing by: clearing the charging station` line after a
+charge at the lobby's or the mall's station names a place within 3 m of it,
+and the first job taken after one begins its walk there.
+
+### A solve ends where its joints come back (#769, C18, `loop-769`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte for
+byte as they were, and so is everything a robot does: every solve of the arm
+returns what it returned, bit for bit (54 flights on both trees -- our hands
+checks, the robots' own six live tries, the tour's table and pass -- ended in
+the same state; 66,288 solves run again the old way, none differing; the
+pair's scripted day identical over its 525 state samples). What moves is the
+served world's pace, a little.
+
+**The change** (`arms.SelfModel.solve`; SimNotes, "A solve ended where its
+joints come back"). The arm's damped least squares ran to its cap (40
+iterations, 80 for a planner's or a seeded solve) long after its joints had
+come back to joints it had held -- a fixed point, or a cycle at its step's
+clip -- where no iteration changes what it returns. It now ends at the first
+return, with the joints the cap would end on.
+
+**What it does.** The robots' own live tries flown offline: 6.4 % fewer
+iterations, the solve's time 5.0 % less, Rowan's door try's pulls 2.12 to 2.09
+wall s per sim s; our hands checks: 10.0 % and 8.5 %. A faster world changes
+no reading, but it changes what a think costs in the world's time (C9's
+period, below), by as much as the pace moves.
+
+**To read.** `vitals.txt`'s rate a minute (C7's kit, section 6) in the
+minutes a robot works a hand job, against the wakes before: the change is
+small enough that the box's own drift (#755) may hide it.
+
+### A cast leaves out a geom past its sensor's reach whatever its body (#775, C9, `loop-cull-moving`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` and the
+session host's hello `9dcf6202` are byte for byte as they were, and so is
+every reading the LIDAR and the depth camera hand out, noise streams included
+(`test_cull.py`; on one pod the table check's and the drawer's set-outs 0-3,
+three station approaches, the served table job from the station and the
+pair's scripted day flew the same on both trees, end hashes equal). What
+moves is the served world's pace.
+
+**The change** (`perception.cull.Cull`; SimNotes, "The cull for what
+moves"). Only geoms welded to the world were left out of a cast past its
+sensor's reach. Now any geom is, but the sensor's own robot's and, for the
+depth camera, the robots it reads past its gate, past the farthest of which
+a geom that moves must lie. The place's dishware was the cost: compiled put
+away, its bodies have no bounding-volume tree, and both robots' every ray
+tested its 25 geoms in full wherever they stood.
+
+**What it does.** On one pod (a Xeon E5-2698 v4), the pair's walks in four
+interleaved rounds, the same walks on both trees: with the place set out
+(79 % of 11-25's running minutes, #775) the casts took 0.87-0.89 of their
+time and the pair ran 4.0 % faster with both robots in the house (faster in
+4 rounds of 4) and 3.5 % with one in the park (3 of 4); put away, the pace
+moved within its noise (x0.995 and x1.001), the casts 5 % cheaper with the
+robots far apart (the other robot past the LIDAR's 8 m). A faster world
+changes no reading, but it changes what a think costs in the world's time:
+an answer's wall seconds are as many as before, so each costs about 4 % more
+sim seconds while the place is out (#775): of a held job's minutes, of the
+battery standing still (about 93 W), and of `UNMINDED_AFTER_S`'s 1800 s.
+
+**To read.** `vitals.txt`'s rate a minute, the minutes with the place set
+out against those with it put away (C7's kit, section 6): 7.15 % slower out
+on 11-25 (#775). About half of that was the casts; the rest, the pieces'
+contacts at rest, stays.
+
+### A procedure's posture keeps its head and trunk off what it saw since its feet moved (#763, #736's call 6; B2c, `loop-763`) — opens when this PR is deployed
+
+**What the robots read**: the prompt `3f8b2dc7…` (72,160 characters, 17
+sections) and the session host's hello `9dcf6202` are byte for byte as they
+were: no verb's text names the rule. History's lines are new where it acts,
+each a draft for Ben:
+- a `reach` none of whose postures keeps clear of what it saw, the first for
+  its trunk: "every posture that puts your left hand there meets something
+  your depth camera saw -- the first your head, standing up from it, at x
+  0.42, y 0.02, z 0.94 in your stance frame -- so your arm did not move"
+  ("your trunk" for the torso, "taking it" for the walk in); BEFORE, no such
+  line: the reach went, its head into the board. #747's line beside it says
+  "would swing an arm into"; the two are the same length (202 and 207
+  characters), and in a real run's History line (the shop census's k200) the
+  new one leaves it 366-383 characters of the 384 it has;
+- the same where its body says no place: "every posture that puts your left
+  hand there would bring your head or trunk into something your depth
+  camera saw, so your arm did not move";
+- a `move_hand` held in the posture it is in, or refused at its ask: "your
+  left hand could reach no further that way from the posture you are in:
+  every other posture that reaches there would bring your head into
+  something your depth camera saw, so your body keeps it"; BEFORE, "your
+  left hand could reach no further that way from any posture you hold"
+  where none reached, else it went;
+- after a reach kept off another robot, the other hand's: "; your right
+  hand's every posture there meets something your depth camera saw, the
+  first with your head or trunk";
+- a `pull` says nothing new: held where it is, it reaches no further
+  (`pull.reach` 1).
+
+**The change** (`Reach._trunk`, `posture_for`/`path_for`'s `judge`,
+`HumanoidMission.trunk_seen`, `TRUNK_CLEAR_M`; SimNotes, "A reach's bow under
+a shelf's board"). A procedure's reach (its plan and its look), carry and
+pull (their ask and their replans on the way) pass over a posture whose
+trunk -- the torso, the head's parts and the LIDAR -- would come nearer than
+0 to what its depth camera saw since its feet last moved, tops kept, walked
+on the commands' clocks into the posture and back up from it to the stand.
+Where none keeps clear a reach moves nothing, a carry is refused or held
+where it is, a pull held where it is. Never the loop's own moves (a charge's
+plug-in, a walk's lift), nor a way home. Nothing seen since the feet moved
+judges nothing. ⚠ The clearance was chosen in a shadow census of the shop
+shelf (unserved): the rule's written criterion, read to the letter, picked
+#747's -0.005 m through A10's k228's rise out of the bow; 0 was chosen by the
+falls' entries, 5 of 5 against 4 of 5, at two more set-downs flagged that met
+nothing. ⚠ Its known limits: the live trunk goes deeper than the statue's
+walk (a cube's plan whose walk touched the counter by the truth put the
+torso on it at 486 N; the tour's 457 N press first named here is flagged by
+the final code's judge before its contact), and its view drifts through a
+bow by the legs' reckoning (2 cm at lane C's rack, where a look's rise 1.2
+cm into a board read clear). On Ben's bar it acted in 14 flights, at the
+storeroom's counter and the restaurant's table: two lids passed that had
+failed, a table's fall went, a cube's place was lost.
+
+**What the period is for.**
+- **The acceptance**: the served jobs' procedures whose reach, carry or pull
+  had a posture passed over for its trunk -- at the storeroom's counter and
+  the restaurant's table, where nothing stands above the hands, Ben's bar
+  on the final code says how often (the PR) -- what each then did, and every
+  head or trunk on the world over 20 N in a procedure's verb, judged or not.
+- **What it costs**: a judgment 5-20 ms; a plan it passes nothing in, 0-15
+  ms more; a search it passes a posture over in goes on through the rest, as
+  #747's refusals do (at the shelf's pre-point 6.5 -> 11.5 s of the one
+  physics thread, which both robots stand still for); how many such searches
+  a served job makes, and how long each, is counted on Ben's bar (the PR).
+- **What would close it**: a fall or a head on the world in a judged posture
+  the rule took (its limit), or a pass lost to a posture it passed over.
+
+### A carried thin piece's way to its carry pose keeps the hand up while it is out past where it began and its carry pose (#682's round 2; A1, `loop-pass9`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte
+for byte as they were. No word is new: a walk's report says `carried` as it
+did.
+
+**The change** (`Reach._picked`, `carry_descent`, `CARRY_AHEAD_M`,
+`CARRY_THIN_M`; SimNotes, "The place laid from the pass", round 10). A walk's
+hand-over that carries a hand whose jaws read under 3 cm apart judges that
+arm's way to its carry pose by the hand's descent while its grip is further
+out than both where the way began and where the carry pose holds it (2 cm
+past the further): straight where that is no more than 1 cm, else the side
+way where it comes down less. Every other way -- home to the rest, a thick
+piece's (the cup's), another robot's keep-off (#678) -- is judged as before.
+⚠ 3 cm was chosen from the pass's pieces: the plate's 8 mm wall and the
+fork's 2.4 cm handle, against the cup's 70 mm. What else a robot holds under
+3 cm: the storeroom's cube (2.6 cm), the chest's knob (2.6 cm), a drawer's
+handle and a door's lever (let go at the lift, never carried), the station's
+plug (2.45 cm; a charge never walks with it in hand); jaws shut on nothing
+read as thin too. ⚠ For such a way the hand's judge replaces the arm's own:
+the side way it takes from over the top dips the arm 4 cm deeper under what
+it worked over than straight, and it reads the hand, never the piece's reach
+past it. ⚠ This form was chosen AFTER two others were read: past the carry
+pose's grip alone failed the served carry check (`carry_spike.py --served
+--house`: a plate held level out in front went the side way and dropped, 7
+of 32 where 3), and past where the way began alone acted on almost nothing
+in the pass (the plate's carry pose lies 3 cm further out than where its way
+begins, and the coming down into it counted for every way alike). So neither
+that check's courses nor the pass's dev draws are independent readings of
+it; its independent readings are the pair's fixture day (identical but its
+stamps: no hand carried in it), X5's 24 replayed tries (24 of 24 identical,
+none carried), the shelf's (loop-736), Ben's bar on the final code and the
+pass's bar and sealed draws.
+
+**What the period is for.**
+- **The acceptance**: walks taken with a thin piece in hand -- the robots'
+  own: none in the 200 replayed tries nor in the 208 live runs read before
+  it -- and how each hand-over's way went (the side way's time, about 6 s
+  where straight took 3; a piece let go in it; falls).
+- **What it costs**: a carried thin piece's hand-over from over the top takes
+  ~3 s longer, and on the pass the side way let the plate go 4 times in 128
+  hand-overs where straight never did.
+
+### `face`'s line says its heading is in the map (#754's option 1, C1, `loop-754`) — opens when this PR is deployed
+
+**What the robots read** moves by one line, on purpose: the prompt
+`264ac7f6…` (72,130 characters, 17 sections) becomes `3f8b2dc7…` (72,160
+characters, 17 sections), one section moved, PROCEDURES YOU MAY WRITE. The
+session host's hello `9dcf6202` is byte for byte as it was: a session's verbs
+are the practice's, and `face` is not one of them. No History line is new or
+reworded.
+`face`'s line in the verb list, a draft for Ben, BEFORE: "turn in place; ok
+when squared within the budget"; AFTER: "turn in place to `heading`, rad in
+your map; ok when squared within the budget" (+30 characters). #754's draft
+added "(as `find.facing` reads it)" after "map". It was written before anyone
+saw that this names the one map angle a robot holds, which points out of the
+tag, so `face(find.facing)` would turn the robot's back on it. What is built
+names the frame alone; that draft and a third wording are Ben's to choose
+among at the release.
+
+**What a deployed robot does**: nothing new. `face` turns as it did, until
+its belief's heading in its map is within 4 deg of the one asked
+(`HumanoidMission.face_routine`; a direct call pins it), and no procedure
+reads a verb's text.
+
+**Why** (#754). The procedures' opening says it once, for both walks ("its
+walks (`drive_to`, `face`) go by your map"), but `face`'s own line never named
+a frame, while each reading of a place names its own: `spot.*` the stance
+frame, `find.facing` "rad, in your map". Nothing reads the robot's own heading
+in its map, so the map headings a procedure holds are `find.facing`'s and
+numbers it writes. Rowan turned to bearings `spot` had read in its stance
+frame, `face(atan2(spot.y, spot.x))`: in `t_0800` (11-25, t=363223) the
+drawer's knob read 0.21 rad to its right, `face(-0.21)` turned it from map
+heading -0.98 to -0.21, 44 deg left where 12 deg right was meant, and the knob
+left the picture. It found the frame itself at t=382797, and Ben's ticket
+replies of 11-25 told it the same.
+
+**The baseline**, the wakes of 11-18, 11-21/22 and 11-25, off each wake's
+`procedure` rows and the sim's log (`count_face.py EXPORT_DIR` in
+`~/pluggybot-training/loop-1126b/c1-754/`: each `face` call's argument classed
+by what feeds it in the source its run ran, its nearest assignment first). A
+call with `atan2` of `spot`'s place written in it, #754's count: 78 calls in
+16 runs, the next `spot` refused after 61. With the same bearing passed
+through a variable as well (`f = atan2(ky, kx)`, then `face(f)`; 11-18
+only): 88 calls in 23 runs. All are Rowan's:
+
+| wake | written in the call: calls (runs), next `spot` refused | through a variable: calls (runs), next `spot` refused |
+|---|---|---|
+| 11-18 | 15 (4), 12 | 10 (7), 0 |
+| 11-21/22 | 22 (6), 10 | 0 |
+| 11-25 | 41 (6), 39 | 0 |
+
+None of Luca's 137 `face` calls takes a stance bearing: 132 take
+`find.facing` plus or minus a half turn, and the next `spot` was refused after
+12 of them; 5 take constants. By the end of 11-25, Rowan had dropped all
+eight procedures the issue names (the last, `door_p7`, at its own finding).
+One written before that finding still passes a stance bearing
+(`probe_cube2`, line 78), and its one run stopped before reaching it.
+
+**What to read.** The weekend's wakes (11-28 and 11-29, build 4e486aa1) fly
+the old line: they are a second reading before, after Rowan's own finding.
+On the wakes after this deploys: `face` calls fed a stance bearing, in either
+form, and the `spot` after them, against the baseline; whether a turn toward a
+tag `spot` read goes by `step`'s `turn` instead; and a `face` fed
+`find.facing` with no half turn (none in the baseline).
+
 ### A way home something holds back is held where the trunk tips back (#693's second path, #753; D4, `loop-693e`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `264ac7f6…` (72,130

@@ -566,7 +566,7 @@ def _carrying_open(read=(0.0, 0.0, 0.0), grips=False, verb=True, start=(0.0, 0.0
   r.phase["left"] = "hold"
   r.force["left"] = np.asarray(read, dtype=float)
   r.grip_now = lambda side: (H.copy(), np.eye(3))
-  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None: start
+  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None, judge=False: start
   r._posture_held = lambda: True
   # ...the body in the posture it holds
   r.posture_now = lambda: np.array(r.posture, dtype=float)
@@ -600,7 +600,7 @@ def test_a_carry_of_a_hand_that_holds_nothing_takes_a_posture_only_while_it_read
     r = _carrying_open(grips=grips, verb=verb)
     r.pulls["left"]["fixed"] = False
     r.force["left"] = share * CARRY_LINE * np.array([0.0, 0.0, -1.0])
-    r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None: (0.0, 0.3, 0.0)
+    r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None, judge=False: (0.0, 0.3, 0.0)
     r.self_model.solve = lambda side, pos, rot=None, iters=None: (
       np.zeros(len(hm.ARM)), 2.0 * rc.REPLAN_M, 0.0)
     for _ in range(int(rc.REPLAN_S / DT) + 2):
@@ -641,7 +641,7 @@ def test_a_carry_refused_a_posture_for_a_load_takes_one_as_soon_as_it_reads_ligh
 
   r = _carrying_open()
   r.hold_posture = hold
-  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None: (0.0, 0.3, 0.0)
+  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None, judge=False: (0.0, 0.3, 0.0)
   r.self_model.solve = lambda side, pos, rot=None, iters=None: (
     np.zeros(len(hm.ARM)), 2.0 * rc.REPLAN_M, 0.0)
   r.force["left"] = 1.1 * CARRY_LINE * np.array([0.0, 0.0, -1.0])
@@ -656,7 +656,7 @@ def test_a_carry_refused_a_posture_for_a_load_takes_one_as_soon_as_it_reads_ligh
   r.hold_posture = hold
   assert r.pulls["left"]["loaded"]
   r.force["left"] = np.zeros(3)
-  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None: (0.0, 0.3, 0.0)
+  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None, judge=False: (0.0, 0.3, 0.0)
   r.self_model.solve = lambda side, pos, rot=None, iters=None: (
     np.zeros(len(hm.ARM)), 2.0 * rc.BLOCKED_M, 0.0)
   for _ in range(int((rc.POSTURE_WAIT_S + rc.BLOCKED_S) / DT) + 5):
@@ -732,7 +732,7 @@ def test_a_loaded_carry_asks_where_the_body_is_and_refuses_an_end_no_posture_rea
   # a replan decided reading light, whatever it finds, withheld nothing for a load
   r = _carrying_open()
   r.pulls["left"]["fixed"] = False
-  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None: None
+  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None, judge=False: None
   r.self_model.solve = lambda side, pos, rot=None, iters=None: (
     np.zeros(len(hm.ARM)), 2.0 * rc.REPLAN_M, 0.0)
   r.force["left"] = 1.1 * CARRY_LINE * way
@@ -781,7 +781,7 @@ def test_a_carrys_posture_is_given_up_where_its_open_hand_reads_a_load_while_it_
   assert r.postures == [(0.0, 0.15, 0.0), (0.0, 0.0, 0.0), got_to] and not st_["backing"]
   # ...and takes no other, its arm missing and its hand light again
   r.pulls["left"]["fixed"] = False
-  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None: (0.0, 0.3, 0.0)
+  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None, judge=False: (0.0, 0.3, 0.0)
   r.self_model.solve = lambda side, pos, rot=None, iters=None: (
     np.zeros(len(hm.ARM)), 2.0 * rc.REPLAN_M, 0.0)
   read(r, np.zeros(3), int(2 * rc.REPLAN_S / DT))
@@ -897,7 +897,7 @@ def test_a_carry_reads_a_load_only_where_the_whole_bodys_balance_closes():
   # ...and loaded, it stays loaded through a command that does not close: no posture planned on it
   r = _carrying_open()
   r.pulls["left"]["fixed"] = False
-  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None: (0.0, 0.3, 0.0)
+  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None, judge=False: (0.0, 0.3, 0.0)
   r.self_model.solve = lambda side, pos, rot=None, iters=None: (
     np.zeros(len(hm.ARM)), 2.0 * rc.REPLAN_M, 0.0)
   read(r, 1.1 * CARRY_LINE * way, True, 1)
@@ -1103,6 +1103,168 @@ def test_a_move_out_of_reach_whose_open_hand_read_a_load_says_so():
   assert step["reason"] == st.MOVE_WHY["out of reach"].format(hand="left")
 
 
+#: A press straight down at a hand this far ahead of the stance's middle, m:
+#: what its arm reads tips the body away from the hand by this times the press
+#: (`Reach._tipping`).
+PRESS_AT_M = 0.45
+
+
+def _pressed_down(press, grips=False, verb=True, lag=0.3):
+  """`_carrying_open`'s carry with its open hand pressed straight down `press`
+  N on a top `PRESS_AT_M` ahead, as its senses place it, every command
+  closing; its arm's drivers read where it is commanded but for its first
+  joint, `lag` rad behind: something holds it."""
+  r = _carrying_open(press * np.array([0.0, 0.0, -1.0]), grips=grips, verb=verb)
+  r.sensed_grip = {"left": np.array([PRESS_AT_M, 0.0, H[2]]), "right": None}
+  arm = r.self_model.arm["left"]
+  r.sensed = np.zeros(len(hm.JOINT_NAMES))
+  r.sensed[arm] = r.q_cmd["left"]
+  r.sensed[arm[0]] += lag
+  return r, r.sensed[arm].copy()
+
+
+def test_a_carry_whose_open_hands_press_tips_the_body_away_ends_where_its_drivers_read_it():
+  """#782: Luca's `cube_seat6` (11-28, t_0920) carried its open hand 20 cm down
+  onto the cube's board at 1.5 cm/s; held for its load (#699) the carry went on,
+  its arm walking on below the top, the press rising to 48-77 N for up to 15 s,
+  and in its last 1.5 s the press shoved the pelvis back 6-16 cm: the carry
+  ended out of reach and the robot went over backward, in it or in the withdraw
+  after (8 of 24 flown at the live draw). A procedure's carry of a hand that
+  holds nothing, reading a load past the carry's line, whose arm's reading --
+  on commands whose balance closes -- tips the body away from the hand past
+  `HOME_TIP_NM` for `HOME_TIP_S` running (a walk's hand-over's line, `_shoved`)
+  ends there: out of reach and loaded, as one its arm cannot follow ends (its
+  words `steps.MOVE_LOADED`), its arm held where its drivers read it, pressing
+  on nothing -- never on toward the command its arm drove on to. Held, never
+  at once."""
+  dt = 0.01
+  ticks = round(rc.HOME_TIP_S / dt)
+  press = 1.5 * rc.HOME_TIP_NM / PRESS_AT_M
+  assert press > CARRY_LINE and 2 <= ticks, "the premise: a load, read over more than a tick"
+  r, read = _pressed_down(press)
+  for k in range(ticks - 1):
+    r._held("left", dt, H, np.eye(3))
+    assert r.phase["left"] == "carry", k
+  r._held("left", dt, H, np.eye(3))
+  assert r.phase["left"] == "blocked" and r.pulls["left"] is None
+  assert r.report["left"]["why"] == "out of reach" and r.report["left"]["loaded"]
+  assert np.allclose(r.q_cmd["left"], read), "still pressed on toward its command"
+  # ...where the hand is, at the turn it was asked, as any carry out of reach ends
+  assert np.allclose(r.cmd["left"].pos, H) and np.allclose(r.goal["left"].pos, H)
+  # ...whichever way the reading tips the body away: a push away at the hand's height, past the load's line
+  r, _ = _pressed_down(0.0)
+  away = 1.5 * rc.HOME_TIP_NM / H[2]
+  r.force["left"] = np.array([away, 0.0, 0.0])
+  assert away > CARRY_LINE and r._tipping("left") < -rc.HOME_TIP_NM
+  for _ in range(ticks):
+    r._held("left", dt, H, np.eye(3))
+  assert r.phase["left"] == "blocked" and r.report["left"]["loaded"]
+
+
+def test_a_carry_whose_press_tips_the_body_under_the_line_or_briefly_or_unread_or_reads_no_load_goes_on():
+  """#782's rule, and no more: a press that tips the body under `HOME_TIP_NM`,
+  or past it for less than `HOME_TIP_S` (its count begins again), or read on
+  commands whose balance does not close (it reads nothing there: #699's
+  phantom), carries on however long; and a reading that tips the body past the
+  line with no load past the carry's line -- a push away at the hand's height
+  of 19 N -- is no load (`MOVE_LOADED`'s "a push of more than 20 N"). A hand
+  that grips what it carries, and the loop's own carry (a charge's plug), are
+  never held so."""
+  dt = 0.01
+  ticks = round(rc.HOME_TIP_S / dt)
+  n = 3 * ticks
+  over = 1.5 * rc.HOME_TIP_NM / PRESS_AT_M
+
+  def carries_on(r, each=None):
+    for k in range(n):
+      if each is not None:
+        each(r, k)
+      r._held("left", dt, H, np.eye(3))
+      assert r.phase["left"] == "carry", k
+    return True
+
+  # under the line, a load all the same
+  under = 0.95 * rc.HOME_TIP_NM / PRESS_AT_M
+  assert under > CARRY_LINE, "the premise: a load under the tip's line"
+  assert carries_on(_pressed_down(under)[0])
+  # past it, but a tick under every `HOME_TIP_S`
+  r, _ = _pressed_down(over)
+
+  def blink(r, k):
+    r.force["left"] = (0.0 if k % ticks == ticks - 1 else over) * np.array([0.0, 0.0, -1.0])
+  assert carries_on(r, blink)
+  # past it on commands that do not close, every other one
+  r, _ = _pressed_down(over)
+
+  def unclosed(r, k):
+    r.closed["left"] = k % 2 == 0
+  assert carries_on(r, unclosed)
+  # a push away at the hand's height that tips the body past the line, no load
+  r, _ = _pressed_down(0.0)
+  r.force["left"] = np.array([19.0, 0.0, 0.0])
+  assert r._tipping("left") < -rc.HOME_TIP_NM and float(np.linalg.norm(r.force["left"])) < CARRY_LINE
+  assert carries_on(r)
+  # a hand that grips what it carries, and the loop's own carry
+  for grips, verb in ((True, True), (False, False)):
+    r, _ = _pressed_down(over, grips=grips, verb=verb)
+    assert carries_on(r), (grips, verb)
+
+
+def test_a_carry_ended_for_its_press_holds_the_body_where_it_has_got_to():
+  """#782's review, round 1: held at its joints alone, a hand rides a posture
+  still coming down into what it pressed (`halt`'s case: an arm stopped 0.15 s
+  into a reach rode its plan's crouch 17 cm down). Ended for its press, the
+  carry holds the body in the posture it holds where it stands within
+  `POSTURE_TOL` of it -- a trunk that only sways asks nothing new -- else
+  where it has got to. (Live, a hold with the body off its posture comes
+  only where the carry asked none, or past `POSTURE_WAIT_S`: the count's
+  gate is the carry's `settling`, its stand stubbed as still here.)"""
+  dt = 0.01
+  ticks = round(rc.HOME_TIP_S / dt)
+  over = 1.5 * rc.HOME_TIP_NM / PRESS_AT_M
+  got_to, sway = (-0.05, 0.1, 0.0), (0.01, 0.02, 0.0)
+  assert (np.abs(np.array(sway)) <= rc.POSTURE_TOL).all(), "the premise: a sway inside the tolerance"
+  assert not (np.abs(np.array(got_to)) <= rc.POSTURE_TOL).all(), "the premise: a posture still coming"
+  for now, asked in ((got_to, [got_to]), (sway, [])):
+    r, _ = _pressed_down(over)
+    before = list(r.postures)                    # the carry's own ask: the posture it holds
+    assert tuple(r.posture) == (0.0, 0.0, 0.0) and before == [(0.0, 0.0, 0.0)]
+    r.posture_now = lambda now=now: np.array(now)
+    for _ in range(ticks):
+      r._held("left", dt, H, np.eye(3))
+    assert r.phase["left"] == "blocked" and r.postures == before + asked, now
+
+
+def test_a_carrys_press_is_counted_only_while_its_body_stands_in_its_posture():
+  """#782's review, round 1: the whole body's balance takes the body as still,
+  and a posture coming reads what is no push (#699's phantom: up to 60 N
+  closed, the deepest bow). A press is counted only once the body stands in
+  its posture: while one still comes -- held where it has got to at a loaded
+  ask (`held_here`), or backed off for its load (#699's `backing`) -- the
+  count begins again, and once it stands there, it runs."""
+  dt = 0.01
+  ticks = round(rc.HOME_TIP_S / dt)
+  over = 1.5 * rc.HOME_TIP_NM / PRESS_AT_M
+  for given in (False, True):
+    r, _ = _pressed_down(over)
+    st_ = r.pulls["left"]
+    st_["postured"], st_["began"] = 0.0, (0.0, 0.0, 0.0)
+    if given:
+      st_["given"], st_["backing"] = True, True
+    else:
+      st_["held_here"] = True
+    r._posture_held = lambda: False
+    for k in range(3 * ticks):
+      r._held("left", dt, H, np.eye(3))
+      assert r.phase["left"] == "carry", (given, k)
+    r._posture_held = lambda: True
+    for k in range(ticks - 1):
+      r._held("left", dt, H, np.eye(3))
+      assert r.phase["left"] == "carry", (given, k)
+    r._held("left", dt, H, np.eye(3))
+    assert r.phase["left"] == "blocked", given
+
+
 def test_a_pinned_pull_is_held_fast_by_how_far_it_goes_along_its_way():
   """Pinned on a locked bar, the hand's sensed place moved 4 mm in a tenth
   of a second and its grip slid 3-7 mm a second: held fast by its place
@@ -1148,7 +1310,7 @@ def _carrying(end, held=False, verb=True):
   r.phase["left"], r.pulls["left"] = "hold", None
   r.force = {s: np.zeros(3) for s in hm.SIDES}
   r.grip_now = lambda side: (H.copy(), np.eye(3))
-  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None: tuple(
+  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), postures=None, judge=False: tuple(
     float(v) for v in r.posture)
   r.grippers["left"].holding = held
   # ...and its arm reaching every command: the rule here is the carry's grip

@@ -527,12 +527,55 @@ SimNotes has round 4's reference read beside it). The lever each of
 rounds 6, 7 and 8 froze was read on the bar and taken back out (the rest
 were read on dev draws only): the reference is round 5's (SimNotes, "The
 place laid from the pass", rounds 6-8). With walk2 shown its arms at rest
-while it carries (#751's cure), it lays 3 of 32 where the tree before laid 16,
-one pod: its put-downs were tuned on a settle the seeing walker's carried
-turns left, and land a constant 3-4 cm off (SimNotes, "The walker shown its
-arms at rest while a hand is carried").
+while it carries (#751's cure), its put-downs, tuned on a settle the seeing
+walker's carried turns left, landed a constant 2-3.5 cm off: 4 of 32. Aimed
+again by where dev flights on the cure set each piece down (the loop of
+11-26b's round 1), it lays 12 of 32 where that base laid 4, and 16 of 32
+held out where 1, no fall, one pod. With the walk's hand-over judging a thin
+piece's way by where its hand comes down, the plate's card stepped ahead where
+its put-down would come near the body's middle and the fork pulled back once
+(rounds 2 and 3), it lays 17 of 32 where round 1's laid 12, and 20 of 32 held
+out where 17, no fall. With the cup's and the fork's cards stepped toward,
+sideways, where their put-down would go far enough to the side that its reach
+changed posture under it (round 4), it lays 20 of 32 where 17, and 20 of 32
+held out where 18, no fall. With the cup looked at again once set down and
+moved where the stance turned under it, and the plate's trip squared to the
+pass before its pick (round 5), it lays 26 of 32 where 20, and 27 of 32 held
+out where 21, no fall: the bar, 24 of 32, is met.
 Offering it is Ben's call (SimNotes, "The place laid from the pass", has
 what flying took and what it read).
+
+**Laid from the kitchen's shelf: `set_table_shelf`** (#682's stage C, its
+full task; Ben, 2026-11-26). The same place, graded by this check's evaluator
+under a row of its own, its pieces set out on the restaurant kitchen's shelf
+instead -- against the kitchen's east wall, across from the pass -- on its
+third board (its top 0.96 m, the board above 0.38 m over it): the pass's row,
+near the board's front edge, for the pass's reasons (`counter.shelf_set_out`).
+Each piece is a trip through the staff door, 10-13 m each way. Its set-out is
+the kind's (`restaurant.SET_OUTS`); the dishware, the shelf and the house are
+the served ones, and no tag was added: our reference (`solutions.SHELF`, the
+pass's three runs, each piece fetched from the shelf and laid as the pass lays
+it) finds the kitchen off the pass's pair. NOT OFFERED and paid nothing
+(`shown: false`), its minutes a generous 45 (`tasks.SHELF_MINUTES`); its bar
+is the pass's, written before any reference flew -- 24 of 32 draws over the
+tour, a fall failing its try, then 32 draws sealed by the frozen commit
+(`scripts/solve.py --feature kitchen`; SimNotes, "The place laid from the
+kitchen's shelf"): frozen at 2bf94b77, our reference laid 20 of 32 on the
+bar's draws and 25 of 32 sealed, no fall -- not met. With round 9's two levers
+and round 10's (the fork's put-down stepped first past 0.17 m), at bd7146f1
+it laid 24 of 32 on the bar's draws and 20 of 32 on 32 draws sealed by that
+commit, no fall, where round 9's reference beside it laid 22 and 18 (on its
+own sealed draws 24: 32 draws are that noisy): the bar was met on its draws,
+not on the sealed ones. With round 11's three (the fork's look after its
+pre-pose turned toward it where it missed, its put-down held to its line after
+its step, and `near`'s misses turned further), at bd98064e it laid 24 of 32 on
+the bar's draws and 27 of 32 on 32 draws sealed by that commit, no fall, where
+round 10's reference beside it laid the same 24 and 27 -- the bar's 24 its own
+flights replayed, the sealed 27 on a kind pool -- and on fresh draws 172 of
+256 against 164 (+8 -0): the bar is met, both halves. Offering it is Ben's
+call. Offered, like the pass's it moves the place's directions, which every
+kind's offer at the table carries: they say an offer sets the pieces out on
+the table near the card.
 
 **What it cannot grade**, beyond §6: whether the place is pleasing -- a
 plate 2 cm off its spot passes -- and anything but its three pieces.

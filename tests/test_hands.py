@@ -549,6 +549,8 @@ def _bare_reach():
   r.seen, r.swung = None, {s: None for s in hm.SIDES}
   r.seen_at = {s: None for s in hm.SIDES}
   r._tree_seen, r._tree_key, r._tree = None, None, (None, None)
+  # ...nor what it saw since its feet moved for its trunk, nor a trunk kept out (#763)
+  r.trunk_view, r.trunked = None, {s: None for s in hm.SIDES}
   r._tip = {s: 0.0 for s in hm.SIDES}
   r._shove = {s: 0.0 for s in hm.SIDES}
   r.watch_home = {s: False for s in hm.SIDES}
@@ -569,6 +571,9 @@ def _bare_reach():
   # balance, closed
   r.force = {s: np.zeros(3) for s in hm.SIDES}
   r.closed = {s: True for s in hm.SIDES}
+  # ...nor a grip its senses have placed: what an arm reads tips the body
+  # nowhere (`_tipping`, which a loaded carry reads: #782)
+  r.sensed_grip = {s: None for s in hm.SIDES}
   r.homes, r._planner = {s: [] for s in hm.SIDES}, None
   r.outs = {s: [] for s in hm.SIDES}
   # ...and no other robot's body for its ways to keep off (#678)
@@ -618,9 +623,11 @@ def _standing_reach():
 
 
 class _Grip:
-  """A gripper as a bare reach reads it: holding what a test says."""
+  """A gripper as a bare reach reads it: holding what a test says, its jaws
+  read open their whole stroke (nothing thin in them: `reach.CARRY_THIN_M`)."""
 
   holding = False
+  gap_mean = hp.GRIPPER.stroke
 
   def held(self):
     return self.holding
