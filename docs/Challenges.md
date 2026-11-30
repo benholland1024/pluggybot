@@ -579,3 +579,77 @@ the table near the card.
 
 **What it cannot grade**, beyond §6: whether the place is pleasing -- a
 plate 2 cm off its spot passes -- and anything but its three pieces.
+
+## 13. Stock a shelf (issue #736, #560's first store task)
+
+The store's first job, easy mode (#736's nine calls, Ben's defaults of
+2026-11-22): a pillar candle and a desk frame taken off a cart standing at
+the shop's back shelf beside its slots, and each set down over the label its
+job names (`challenge/shelf.py`; the stock `activity/stock.py`; where the
+labels and the cart stand `home/store.py`; the set-out
+`counter.stock_set_out`). Its slots are three on each of the shelf's second
+and third boards (tops 0.56 and 0.96 m: the two whose fronts the body
+reaches), each marked by a 40 mm label on the board's front edge, 79-81 and
+82-84 left to right as one faces it; the products wear 76 (the candle's top)
+and 77 (the frame's face); the lamp (78) is a round of its own.
+
+**The criteria**, written before any procedure flew them, in the SHELF's
+frame off its boards' true poses -- along it to the right as one faces it,
+out of its front edge, and up: (1) 5 s after the call each product rests on
+its label's board (its bottom within 4 mm of the board's top), its middle
+within 4 cm of its label's middle along the board, its front no more than
+10 cm behind the board's front edge and not over it, upright within 10 deg
+(the frame as its strut stands it), and the frame's face toward the aisle
+within 20 deg; (2) no product nothing of the robot touched ever came down
+faster than 0.5 m/s (the table's line and its watch); (3) nothing of the
+robot touches a product during the hold; (4) in time; (5) no fall, the
+lid's (6). Said beside, gating nothing: how high each was lifted, how far
+each was from its label at the call, each one's tilt and the frame's turn,
+and the body's worst tilt.
+
+**Which label is the job's word**, never the world's: the measurement reads
+each label and each product off the world, and pairs them by the job's
+`slots` ({product: label}), which an offer states. **Its reason names every
+product at fault** as the table's does (§12): once, by its first fault in
+the criteria's order -- its drop, where it ended (which side of its label,
+and how far over or under its board), its front, how it stands, the
+frame's turn -- each rule said once over the products it names, and each
+reading against its line as the five graders say theirs (`lid.against`,
+#737): "4.01 cm" against "within 4 cm", never the line's own number.
+
+**Our reference** (`hands_check.SHELF`, the check's procedure from the
+check's start, and `solutions.STOCK_APPROACH`, the walk there from the
+shop's address; Evaluation.md §7): the frame, then the candle, each read off
+its tag, taken from above, carried by sidesteps to its label, squared off
+the label's face, set down from in front of the board and let go of, then
+backed out before the arm goes home (never from over an edge, #736's item
+9). Its bar, written before it flew: 24 of 32 draws over the tour, a fall
+failing its try, each draw its own noise, on one pod, then 32 held out
+sealed by the frozen commit. **It is met** by round 23's reference (frozen
+at 64a1c201: round 22b's, with the upper set-down's pre-pose at most 0.35 m
+ahead and a lower set-down aimed no nearer the robot's middle than 0.19 m,
+on the rules of rounds 5-20 the SHELF's comment lists): beside round 20's
+kept reference (6b6a1bf8) on one pod, a Xeon E5-2699 v4, 24 of 32 over the
+tour (its 21) and 31 at the check (30); held out, on 32 draws sealed by
+64a1c20, 25 over the tour (22) and 29 at the check (29) -- 109 passes of 128
+against 102, no fall (one of round 20's). The bar's draws were read at every
+keep since round 9, and the 0.19 was read off rows that hold them, so only
+the sealed draws are independent; round 20's own held out 29 and 26 on two
+earlier pools. Offering it is Ben's call. SimNotes, "Stocking the shop's
+shelf", has what flying took.
+
+**Where its offer says it is** (#419; drafts for Ben, #736's stage 1 made
+ready): the `shop_shelf` area (`places.json`), the mall's address and
+directions that give the `shop` area's paragraph word for word, then the
+labels by number on the back shelf's second and third boards, the cart
+beside them on their left with the candle and the frame on it, and each
+product's tag; the offer's sentence and its row name the back shelf, the
+store's other shelf being the gondola down its middle (`test_shelf_job`).
+
+**The practice's row: none departs** -- `shelf` is `shown: false`, paying 0,
+as the checks' rows are. No world offers it: the stock is not in the served
+house (`home.store`'s docstring has why, and what bringing it in moves).
+
+**What it cannot grade**, beyond §6: whether the shelf looks right, and
+anything but its two products: stock already on the shelf and "nothing
+else moved" are facing's, #560's next store task.

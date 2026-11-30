@@ -1249,8 +1249,9 @@ def test_the_directions_pass_the_dispatcher_test():
     tags = {int(t) for t in spec["tags"]}
     assert numbers == tags, (name, numbers - tags)
   # ...the areas' own tags, and the cubes their directions name (#407), the
-  # storeroom counter's row and the handles under it (#559), and the
-  # restaurant's place card and its dishware (#560)
+  # storeroom counter's row and the handles under it (#559), the
+  # restaurant's place card and its dishware (#560), and the shop shelf's
+  # labels and its products (#736)
   from pluggybot.perception import tags
   assert set(addresses.tag_names()) == {*PLATE_TAG_IDS, *area_ids(), *BLOCK_TAG_IDS,
                                         *MASS_TAG_IDS,
@@ -1258,7 +1259,23 @@ def test_the_directions_pass_the_dispatcher_test():
                                         *tags.COUNTER_TAG_IDS, *tags.CHEST_TAG_IDS,
                                         *tags.DRAWER_TAG_IDS, *tags.DOOR_TAG_IDS,
                                         *tags.CUBE_TAG_IDS, *tags.MAT_TAG_IDS,
-                                        *tags.PLACE_TAG_IDS, *tags.DISH_TAG_IDS}
+                                        *tags.PLACE_TAG_IDS, *tags.DISH_TAG_IDS,
+                                        *tags.LABEL_TAG_IDS, *tags.STOCK_TAG_IDS}
+
+
+def test_a_tag_two_areas_name_is_named_the_same_in_both():
+  """Areas that share a building's paragraph name its tags too (the storeroom
+  counter's four, the shop and its shelf, #736). `tag_names` keeps whichever
+  area comes last, so a tag named two ways would be said one way in History
+  and the places block, with no error: every tag is named one way wherever it
+  is named."""
+  names: dict[int, set[str]] = {}
+  for spec in addresses.load()["areas"].values():
+    for t, name in spec["tags"].items():
+      names.setdefault(int(t), set()).add(name)
+  assert {t: n for t, n in names.items() if len(n) > 1} == {}
+  assert len(names[70]) == 1 and len([a for a in addresses.load()["areas"].values()
+                                      if "70" in a["tags"]]) == 2, "premise: shared"
 
 
 def test_a_job_at_a_task_area_carries_its_address_and_directions_and_no_other_does():
