@@ -10,6 +10,43 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A plan makes no goal solve without slack that its slack pass saw come back None (#788's slack memo, B2t, `loop-788`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
+characters, 17 sections) and the session host's hello `9dcf6202` are byte
+for byte as they were, and so is everything a robot does: every plan
+answers as it did and leaves the robot's model of itself posed as it did,
+bit for bit (the kit's check made each skipped solve as well, over B2s's
+live replays, hands checks and standing state: 18,080 skips, none
+differing, every flight ending in the base's own state; and B2s's flights
+and the 142 of Ben's bar's flights whose plans reach a no-slack pass, of 264
+counted, ended alike on both trees). What would move,
+deployed, is the served world's pace while a reach is refused: the world
+would stand still for less of it.
+
+**The change** (`reach.plan`, `_goal_arm`'s `memo`; SimNotes, "A plan's
+no-slack pass, remembered"). A plan tries every posture with slack, then
+every one without; at each posture the no-slack pass's first solve is the
+slack pass's own, on the same model, so where it came back None it came
+back None again. The plan now remembers those, keyed on the solve's whole
+input, and does not make them again, the model posed as that solve left it.
+
+**What the period is for.**
+- **The acceptance**: on this branch's flights a refused reach that
+  searches every posture spends 0.62-0.78 of its time on the one physics
+  thread (0.70 at the median: 252 of them, on Ben's bar and B2s's live
+  replays and hands checks); deployed, the world should stand still that
+  much less of each refusal (before it, C22 counted 2 refused reaches on
+  11-18, 6 on 11-25 and 4 on 11-28, a median 20-27 s live each).
+- **To read**: a wake's refused reaches (`log_mind.txt`'s "no posture you
+  hold puts your ... hand there" lines) and the minutes round them in
+  `vitals.txt` (C22's method, #755): the change is a few seconds a refusal,
+  small beside the box's own drift.
+- **What it leaves**: the slack pass over every posture, which a refusal
+  still makes for each grip it plans (as asked and, turned, half a turn
+  round) and for each plan its words ask; and the look's own two passes
+  (`Reach._look`).
+
 ### What rests sleeps, every robot never (#779, C13, `loop-sleep`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` and the

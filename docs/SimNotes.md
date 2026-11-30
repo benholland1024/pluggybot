@@ -13903,6 +13903,99 @@ robots' tries) left a sleeping tree touching an awake one. The robots' own 200 t
 two of them fell here alone (a withdraw's way home, a hold after a pull),
 with no hard contact in the 12 s before either; one fell on both.
 
+## A plan's no-slack pass, remembered (issue #788)
+
+A reach's plan (`reach.plan`) tries each posture of `REACH_POSTURES` with
+slack -- the arm reaching `REACH_MARGIN_M` further than the goal as well --
+and, where none plans, every posture again at full stretch. So a plan that
+finds nothing solves each posture's goal twice: a refused reach's own (its
+grip as asked, then half a turn round), and each plan its words ask that
+finds nothing (the other hand as asked, chiefly). A refused reach froze the
+served world 16-29 s live, both robots with it (C22's count of the wakes of
+11-25 and 11-28), and at the postures whose slack goal solve had come back
+None the no-slack pass made that solve again (B2s, the loop of 11-26b): its
+share is measured below.
+
+**The same call.** At each posture the two passes begin alike: the robot's
+model of itself posed as it would stand there (`statue`), then the goal's own
+solve -- `_reaching` from the plan's start and the seeds, the first thing
+`_goal_arm` does, and all a no-slack `_goal_arm` does before it answers. In
+one plan the two are one function on the same goal, start and seeding, on
+the model as the same `statue` call posed it, and a solve is a function of
+its input: `SelfModel.solve` reads the arm's start (set from the start or a
+seed before every solve) and the model as posed (every field it reads is
+posed from `qpos`), keeps its iterations' joints to itself (#769's stop is a
+function of the joints alone), and draws nothing at random. Over six
+searches that found nothing at three live asks (the counter world), all 687
+no-slack goal solves whose posture the slack pass had solved too had that
+solve's input to the bit -- the whole `qpos` and joints, the goal, the
+start, the seeding -- and gave its answer and left the model as it had (684
+None both times). ⚠ `statue` can pose two calls apart in one case: a held
+posture's balance (`lean.at`) starts its least squares from the kept statue
+only once one is kept.
+
+**The memo** (`_goal_arm`'s `memo`, `_solve_key`). Each plan keeps one of its
+own: each goal solve its slack pass saw come back None, keyed on that
+solve's whole input bit for bit -- the posed model's `qpos` among it, never
+the posture, so a statue posed otherwise is a solve made again -- with the
+arm it left the model posed at. Without slack the plan does not make it
+again: it poses the model as that solve left it and answers None, so not
+even what the skipped solve left behind changes. Nothing is kept past the
+plan.
+
+**What it moves: nothing.** The kit's check (the loop of 11-26b's B2t, its
+`memo_check.py`) made every solve the memo skipped as well and compared its
+answer and the model it left, bit for bit, with the memo's: over B2s's states
+-- the 15 refusals of the robots' own live runs replayed at their live draws,
+the 27 refusals of 13 of our hands checks, and the 489 reach asks the robots
+made since 11-18, at the storeroom's counter -- 18,080 skips agreed and none
+differed, and each of those flights ended in the base's own state, every
+verb's report, word and table alike. Flown as served on both trees,
+interleaved, B2s's 8 live replays and 13 hands checks ended alike, 21 pairs of
+21, by end state, every verb's report and the words. So did every flight of
+Ben's bar that refuses a reach -- 73 of 736 in A13's base rows: the tour's
+door 29, 23 hands checks at set-outs 0-31 and 49 held out -- each ending, on
+both trees, in the base row's own state; the 48,804 solves the memo would have
+skipped in them, made on the base, each came back None with the arm the memo
+keeps. So did the 68 whose reaches only stopped short (51 of them reaching a
+no-slack pass; 3,280 such solves). Counted on the base flight by flight, the
+other 123 hands checks at set-outs 0-31 reach one in 18, all of them the
+cube's (1,359 such solves), and those 18 ended alike too. So of the bar's 736
+flights, 264 were counted -- set-outs 0-31 whole, 103 held out, the tour's
+door 29 -- and the 142 that reach a no-slack pass were each flown on both
+trees and alike; where no plan reaches one, the memo only reads the model, to
+keep what its slack pass saw.
+
+**What it saves.** A skipped solve is a posture's seeded search -- 43 ms of
+the dev box's thread on average in the check's flights -- and a skip costs 17
+us. In the six searches above, the solves it skips were 27-32 % of each
+search's CPU (3.1-6.2 s of 10.4-22.8 s). Of the 43 refused reaches in those 21
+pairs, the 38 dear ones (23.6-43.6 s of the dev box's thread) took 0.64-0.77
+of their time with the memo, 0.70 at the median, the asked hand's own search
+and its words' plans alike (1,280 s in all to 908); the 5 cheap ones (0.1-3.3
+s, their postures ruled out by the shoulder's reach before any solve) did not
+move. At the standing state the robots' 489 asks planned alike on both trees,
+their own searches in 256 s of the thread and 205 with the memo -- the 477
+that plan 128 s and 116 (a plan found only at full stretch, or only half a
+turn round, saves too) -- and the 7 dear refusals among them 0.66-0.72 of
+their time. The bar's 214 refused reaches took 0.62-0.78 of theirs (0.70 at
+the median; 7,147 s to 5,011), its 6 refused for their swing 0.68-0.76. Live,
+a refused reach froze the world 16-29 s (C22: 2 on 11-18, 6 on 11-25 and 4 on
+11-28, 40-139 s a wake), so at 0.70 the memo would take 5-9 s off each, 12-42
+s off such a wake.
+
+**What is left.** The look (`Reach._look`) walks the same two passes and keeps
+no memo. The no-slack pass still makes every goal solve its slack pass did
+not see come back None: one the margin left unmade (a goal out of reach by
+less than `REACH_MARGIN_M`), and one that came back with an arm (only a None
+is kept) -- in the six searches, 11 of 698 no-slack goal solves had no slack
+one beside them, and 3 had one that had come back. A refusal's words plan
+other goals -- the other hand, the grip at any turn -- and share no solve
+with the asked one, nor the asked grip with its half turn round: the slack
+pass over every posture, twice for a turned grip, is what a "no" still
+costs, and an envelope per posture (#788's option 4) is the lever for that,
+not built.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

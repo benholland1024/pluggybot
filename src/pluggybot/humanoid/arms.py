@@ -227,7 +227,10 @@ class SelfModel:
     them. ⚠ NEVER ON A TOLERANCE: ended once no joint moved 1e-9 rad, no
     verdict changed but 26 of the 38 flights it was flown on parted from their
     paths (#769's option 2; SimNotes, "A solve ended where its joints come
-    back")."""
+    back"). ⚠ A FUNCTION OF ITS ARGUMENTS, ITS ARM'S START AND THE MODEL AS
+    POSED (`d.qpos`) ALONE, keeping nothing from one solve to the next: a
+    plan does not make again a goal solve that came back None on the same
+    ones (`reach._goal_arm`'s memo, #788)."""
     idx = self.arm[side]
     lo, hi = self.ranges[idx, 0] + RANGE_MARGIN, self.ranges[idx, 1] - RANGE_MARGIN
     q = np.clip(self.q[idx], lo, hi)

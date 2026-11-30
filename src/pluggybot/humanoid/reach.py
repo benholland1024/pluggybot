@@ -892,15 +892,36 @@ def _reaching(sm: SelfModel, side: str, pos, rot, start=None, seeded: bool = Tru
   return q if ep < REACH_POS_TOL and er < REACH_ROT_TOL else None
 
 
+def _solve_key(sm: SelfModel, side: str, goal: HandGoal, start, seeded: bool) -> tuple:
+  """The goal's own solve's whole input, bit for bit: the side, the model as
+  posed (its `qpos`: every other part of it is posed from that), the goal's
+  place and turn, the start and the seeding."""
+  return (side, sm.d.qpos.tobytes(), np.asarray(goal.pos, dtype=float).tobytes(),
+          None if goal.rot is None else np.asarray(goal.rot, dtype=float).tobytes(),
+          None if start is None else np.asarray(start, dtype=float).tobytes(), bool(seeded))
+
+
 def _goal_arm(sm: SelfModel, side: str, goal: HandGoal, slack: bool, start=None,
-              seeded: bool = True):
+              seeded: bool = True, memo: dict | None = None):
   """The arm that puts the grip at `goal` as `sm` is posed -- and, with
   `slack`, at `REACH_MARGIN_M` further from its shoulder too -- nearest
   `start`; or None. ⚠ EACH POINT IS ALSO SOLVED FROM THE OTHER'S ARM: from
   the seeds alone, the two missed by 0.4-0.5 rad of turn at points 5 mm
   from points that reached, none of seven seeds converging, and the plan
-  took a deeper bow there -- with no tag in view (#627, the table's cup)."""
-  q_goal = _reaching(sm, side, goal.pos, goal.rot, start, seeded)
+  took a deeper bow there -- with no tag in view (#627, the table's cup).
+  ⚠ `memo`, one `plan`'s own (#788): the goal's own solves that came back
+  None with `slack`, each by its whole input (`_solve_key`) with the arm it
+  left the model posed at. Made again, such a solve is the same call, and a
+  solve is a function of its input (#769), so it is not made again: None,
+  the model posed as that solve left it."""
+  key = None if memo is None else _solve_key(sm, side, goal, start, seeded)
+  if key is not None and key in memo:
+    sm._set_arm(side, memo[key])
+    q_goal = None
+  else:
+    q_goal = _reaching(sm, side, goal.pos, goal.rot, start, seeded)
+    if key is not None and slack and q_goal is None:
+      memo[key] = sm.q[sm.arm[side]].copy()
   if not slack:
     return q_goal
   shoulder = sm.d.xpos[sm.m.body(f"{side}_shoulder_roll_link").id]
@@ -915,23 +936,23 @@ def _goal_arm(sm: SelfModel, side: str, goal: HandGoal, slack: bool, start=None,
 
 def _reached_from(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
                   pre: HandGoal, slack: bool, lean: "Lean | None", arms: dict | None, start,
-                  seeded: bool = True):
+                  seeded: bool = True, memo: dict | None = None):
   """(the arm at the pre-grasp, the arm at the goal) where `posture` puts
   `goal` in `side`'s reach -- with its slack -- on the robot as it would
   stand there (`statue`): with this arm where `arms` puts it (else hanging),
   then balanced with it where that solve put it and solved again from
   there, as an arm held out moves the trunk; or None. The goal's first
   solve nearest `start` (`solve_seeded`), or -- not `seeded` -- from `start`
-  alone first."""
+  alone first; its goal solves through `memo` (`_goal_arm`)."""
   others = dict(arms or {})
   statue(sm, posture, q0, others, lean, fast=True)
   if out_of_reach(sm, side, goal.pos, REACH_MARGIN_M if slack else 0.0):
     return None
-  q = _goal_arm(sm, side, goal, slack, start, seeded)
+  q = _goal_arm(sm, side, goal, slack, start, seeded, memo=memo)
   if q is None:
     return None
   statue(sm, posture, q0, {**others, **_arm(side, q)}, lean, fast=True)
-  q = _goal_arm(sm, side, goal, slack, q, seeded=False)
+  q = _goal_arm(sm, side, goal, slack, q, seeded=False, memo=memo)
   if q is None:
     return None
   q_pre = _reaching(sm, side, pre.pos, pre.rot, q, seeded=False)
@@ -946,14 +967,15 @@ SAME_ARM_RAD = 0.01
 
 def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
              pre: HandGoal, slack: bool, lean: "Lean | None", arms: dict | None, start,
-             clear: bool = False):
+             clear: bool = False, memo: dict | None = None):
   """`_reached_from`'s (the arm at the pre-grasp, the arm at the goal), or
   None. ⚠ `clear` (#726): A REACH'S PLAN KEEPS ITS ARM OFF THE ROBOT'S OWN
   TRUNK, at the pre-grasp and at the goal (`in_trunk`) -- today's, else the
   goal's other solves in turn as `solve_seeded` ranks them (`_solutions`),
   each planned on from there, the first that keeps off it: (q_pre, q,
-  None); with none, today's and how near it comes ((q_pre, q, {part, m}))."""
-  got = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, start)
+  None); with none, today's and how near it comes ((q_pre, q, {part, m})).
+  Every goal solve through `memo` (`_goal_arm`)."""
+  got = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, start, memo=memo)
   if not clear or got is None:
     return got
   near = in_trunk(side, *got)
@@ -970,7 +992,8 @@ def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
     if any(float(np.abs(q - t).max()) <= SAME_ARM_RAD for t in tried):
       continue
     tried.append(q)
-    other = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, q, seeded=False)
+    other = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, q, seeded=False,
+                          memo=memo)
     if other is not None and in_trunk(side, *other) is None:
       return (*other, None)
   return (*got, near)
@@ -998,17 +1021,21 @@ def plan(side: str, goal: HandGoal, model: SelfModel | None = None,
   (`swing["judge"]`, a function of the plan: None where it keeps clear,
   else what it would meet) -- where every one would meet something, None,
   and `swing` says what the first would have met (`met`) and holds its plan
-  (`plan`), `own` then left as it was."""
+  (`plan`), `own` then left as it was. ⚠ A GOAL SOLVE THE SLACK PASS SAW
+  COME BACK NONE IS NOT MADE AGAIN WITHOUT SLACK (`_goal_arm`'s `memo`,
+  this plan's alone, #788; SimNotes, "A plan's no-slack pass,
+  remembered")."""
   sm = model or SelfModel()
   q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
   pre = pregrasp(goal, approach)
   first = None
+  memo: dict = {}
   for slack in (True, False):
     for posture in postures:
       if not stands(sm, posture, q0) or out_of_reach(sm, side, goal.pos, -LEAN_MOST_M):
         continue
       got = _reached(sm, side, posture, q0, goal, pre, slack, lean, arms, start,
-                     clear=own is not None)
+                     clear=own is not None, memo=memo)
       if got is None:
         continue
       found = (tuple(posture), got[0], got[1], slack)
