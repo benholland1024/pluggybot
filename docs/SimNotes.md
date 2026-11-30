@@ -404,8 +404,9 @@ byte-identical to the same runs alone, and a full day did not: the state
 parted at t = 98.2 s by 1.4 × 10⁻¹⁴ on a free joint, with `ctrl` identical
 and no perception input differing for 70 s after. That is the constraint
 solver's rounding with an extra island in the problem, not a code path, and
-chaos does the rest; `mjENBL_SLEEP` changes the first robot's numbers on its
-own. **What is true now:** the parity instrument
+chaos does the rest (island sleeping, on since #779, parts a robot only where
+it reads or touches what slept: "Bodies at rest asleep"). **What is true
+now:** the parity instrument
 (`scripts/determinism_spike.py`) proves a CODE change exact by flying the
 same world before and after; a WORLD change -- another body, even one that
 touches nothing -- is a different day at the 10⁻¹⁵ level, and its parity
@@ -13816,6 +13817,91 @@ charge's) are as they were.
   the rule stopped 18 carries in 11 flights, every one with the hand on the
   cube's board or the counter (13-74 N in the 0.2 s before), and the other 13
   flights are the base's.
+
+## Bodies at rest asleep (issue #779)
+
+Every body at rest cost every physics step: each contact it makes with what
+it stands on is a constraint the solver solves every 2 ms, though nothing
+moves. In the served pair's house, besides the robots' feet, the place set
+out made 82 (the plate's 16 wall boxes 64), the five loose props of the lab
+and the workshop 20, the counter's cube 4. MuJoCo 3.10's island sleeping
+skips them: a tree whose velocities, each scaled by its dof's length, stay
+under `opt.sleep_tolerance` (1e-4) for `mjMINAWAKE` (10) steps sleeps with
+every tree it is constrained to, its velocities zeroed; its contacts with
+what is static, its kinematics, dynamics and integration are skipped until
+a touch, a write of its pose, a velocity or a force wakes it, in the
+position stage of that step.
+
+Measured before it was built (C10, `loop-step-rest`, one EPYC 7642): the
+physics step x0.645 with the place set out and x0.825 with it away, the
+pair's pace +5.7-7.1 % and +2 % (faster in 32 round-pairs of 32); the
+robots' state stays bit for bit wherever they read or touch nothing that
+slept (drawers 0 and 3, a station approach, the pair's whole 262 s scripted
+day), and parts at the first reading of what slept (a sleeping piece is
+exactly still where an awake one drifts by the solver's rounding) or at a
+second touch of a drawer (the first touch of a tree put to sleep at rest
+reads as if it had never slept; one put to sleep with velocities under the
+tolerance had them zeroed); no touch in 216 sleeping flights left a sleeping
+tree touching an awake one; the counter's 64 checks passed 54 with and
+without it, and the served table job over the tour 27 of 32 on both. The
+cup never sleeps at MuJoCo's tolerance (its flat end jitters at 2.9e-4 on
+the table); the chest's lid never where its catch's torque is applied.
+
+**What is true now:** every world `home_spec` and `counter.model_of` build
+sleeps at MuJoCo's tolerance, every robot's tree `never`, each root named
+by its builder (`pluggybot.sleeping.enable`); a world compiled elsewhere -- an
+instrument's own -- does not, since the flag acts when the `MjData` is
+made. Its state is state: `tree_asleep`, which MuJoCo's own state calls
+(`mj_getState`) leave out. A save carries it by each tree's root body's
+name, as the next step will begin from it -- a write since the last step
+that will wake a tree (an offer's set-out moving a sleeping prop) applied on
+a copy, as that step's kinematics applies it: saved as it stood, the prop
+came back asleep at the written pose, forwarded to it, and hung there for
+good -- and as the step it was taken after began (`LastStep`); a restore
+forwards with every tree awake -- a sleeping tree's derived quantities are
+the ones it fell asleep with, never computed again until it wakes -- puts
+the sleep back and rebuilds what MuJoCo derives from it (`sleeping.update`,
+MuJoCo's `mj_updateSleep`, which the Python bindings do not expose, read
+against MuJoCo's own arrays); the step stepped again lands on the save's
+sleep, since a tree woken in it by a tree counting down to sleep takes that
+tree's count and, stepped again, the pose it woke at wakes it counting from
+the start. Without it every island woke at a restore, and five of
+`test_continuation`'s parity tests failed. A save from a world that never
+slept carries no sleep and comes back with every tree awake, and a tree this
+world never lets sleep comes back awake whatever the save says, its cycle
+with it. ⚠ A body
+nothing wakes stays where it slept: a change to the model (a redraw's
+springs or masses) acts on a sleeping prop only once something wakes it,
+and an offer's set-out that writes the pose it already rests at wakes
+nothing -- the drawer's, which sleeps at exactly its compiled pose, so its
+redrawn friction and damping act from its first touch (the door and the
+cube rest off theirs, and their set-outs wake them). ⚠ A load cell reads
+nothing of a sleeping body resting on it: a sleeping tree's contacts with
+static ground are skipped, so a flush plate's touch sensor under a resting
+block read 0.59 N until the block slept, then 0 until something woke it (no
+prop rests on a plate today, and none weighs near a plate's 100 N). ⚠
+Static scenery's poses are computed when the `MjData` is made
+and never again (`activity/base.py`'s `GeomToggle` said so before; with
+the flag on it holds for every static body).
+
+Ben's bar on it (C13, one AMD EPYC 7C13 pod, base 503a9a6c beside the branch,
+736 flights a tree, each on two noise draws): on the bar's own draw 618
+passed on the base and 616 here, falls 3 and 2, the held-out door 86 and 82
+-- not met by the bar's letter; on a second draw 615 and 618, falls 4 and 4,
+met; over both 1,233 and 1,234 of 1,472, falls 7 and 6, the flights flipping
+40 one way and 41 the other, the door 14 and 10 (a sign test's p 0.54). A
+robot's run stays the base's in every recorded field where it reads or
+touches nothing that slept (the lid's checks 127 of 128 on the first draw,
+the drawer's 120 of 128); the door, the cube and the table are paths re-rolled
+from a reading a few thousandths of a degree apart -- the door's lever sleeps
+0.6 s after its set-out 0.002-0.006 deg from where it settles awake, either
+way -- whose outcomes flip both ways. Where C10 flew the same flights (the
+table check 0-31, the counter's other checks 0-7, the tour's table), the
+branch's rows are its sleeping arm's to every metric: one physics on two
+CPUs, one sample. No touch in the branch's 1,672 flights (both draws and the
+robots' tries) left a sleeping tree touching an awake one. The robots' own 200 tries passed 2 on the base and 5 here, and
+two of them fell here alone (a withdraw's way home, a hold after a pull),
+with no hard contact in the 12 s before either; one fell on both.
 
 ## Debugging workflow that worked
 
