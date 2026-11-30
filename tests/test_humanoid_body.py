@@ -499,6 +499,34 @@ def test_a_walks_hand_over_waits_on_the_waist_no_longer_than_on_its_posture(stuc
   assert float(body.data.time) - t0 >= hmi.STAND_BACK_S - 1e-9, "no wait for the waist at all"
 
 
+def test_a_get_up_in_the_hand_overs_wait_spends_none_of_its_budget(monkeypatch):
+  """...and that budget counts only while the get-up does not have the legs
+  (`loop-compose`'s review): a fall in the wait, its reach's phases unread
+  while the get-up stands it, spent the budget inside a get-up longer than
+  `STAND_BACK_S`; the wait ended there, and the walker took the legs the step
+  the get-up stood, the stand never waited on. Counted afresh from the
+  stand, the walker takes them only after the wait and the posture's own, as
+  before the budget."""
+  from pluggybot.humanoid import mission as hmi
+  body = body_for(*_floor())
+  m = body.mission
+  monkeypatch.setattr(type(m.stand), "settled", property(lambda self: False))
+  m.reach = _Out(_opened(m.reach.grippers), (), [], lambda: float(body.data.time))
+  m.getup = _Rising(int(round((hmi.STAND_BACK_S + 1.0) / m.model.opt.timestep)))
+  falls = iter([False] * 20 + [True])
+  m.fall.falling = lambda data, pitch=0.0: next(falls, False)
+  stood, real = [], m._stood_up
+
+  def stood_up():
+    stood.append(float(body.data.time))
+    real()
+  m._stood_up = stood_up
+  body.run(m.to_walk_routine())
+  assert m.falls == 1 and len(stood) == 1 and m.legs == "walk"
+  assert float(body.data.time) - stood[0] >= hmi.STAND_BACK_S - 1e-9, (
+    "the walker took the legs as the get-up stood")
+
+
 def test_a_walks_hand_over_has_its_ways_home_watched_for_a_shove_and_a_withdraw_never():
   """#693's live family: the 11-18 wake's falls in a `step` right after a pull
   toward the body came in the walk's hand-over, whose way home is held where

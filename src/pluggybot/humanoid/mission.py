@@ -876,8 +876,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         # home -- an arm held against something turning it back -- or a
         # settle that never holds would keep the hand-over, a charge's walk
         # too, for good; the walker takes the legs with the waist commanded
-        # home, after the posture's own wait below
-        waist_waited = waist_waited + self.model.opt.timestep if at_ease else 0.0
+        # home, after the posture's own wait below. ⚠ Never while the get-up
+        # has the legs: its reach's phases unread there, a get-up past the
+        # budget spent it, and the walker took the legs the step it stood
+        waist_waited = (waist_waited + self.model.opt.timestep
+                        if at_ease and self.legs != "getup" else 0.0)
         if waist_waited >= STAND_BACK_S:
           break
         yield from self._booked_routine(STILL)

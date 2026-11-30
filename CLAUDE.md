@@ -521,7 +521,9 @@ save a filmstrip PNG named after the script.
   next way home, or a walk's hand-over, which asks it home once every arm is
   at ease -- an arm held there turns home with it -- and waits on it, with
   the stand's settle, `STAND_BACK_S` (4 s) at most from then (a terminal
-  loop's budget), then on the posture as before. ⚠ A WALK'S
+  loop's budget, none of it spent while a get-up has the legs: spent there,
+  the walker took them the step the get-up stood), then on the posture as
+  before. ⚠ A WALK'S
   HAND-OVER'S WAY HOME IS HELD SO AT ONCE WHERE WHAT ITS ARM READS TIPS THE
   BODY AWAY FROM THE HAND PAST `HOME_TIP_NM` (15 N m) FOR `HOME_TIP_S` (0.2
   s) RUNNING (#693's live family; `Reach._shoved`, `retreat(watch=True)`;

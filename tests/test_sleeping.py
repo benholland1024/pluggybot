@@ -326,3 +326,29 @@ def test_a_save_just_after_a_write_wakes_what_the_write_will_wake():
   continuation.replay(m, back, index, arrays)
   again, _ = _fly(m, back, 100, 300)
   assert all(_same(a, b) for a, b in zip(again, seen))
+
+
+def test_every_state_set_with_mj_set_state_wakes_or_puts_back_its_sleep():
+  """`mj_setState` leaves `tree_asleep` as the world last left it, so a state
+  put back in a world that sleeps -- every one `home_spec` and
+  `counter.model_of` build -- begins with whatever slept by the end of what
+  ran before (`loop-compose`'s review: `humanoid_spike.py --grips` landed each
+  saved shut again over the last case's sleep). Every such call in `src/` and
+  `scripts/` is followed, in its function, by `sleeping.wake_all` or
+  `sleeping.put`."""
+  import ast
+  import pathlib
+  root = pathlib.Path(__file__).resolve().parents[1]
+  files = sorted((root / "src" / "pluggybot").rglob("*.py")) + sorted((root / "scripts").glob("*.py"))
+  bare = []
+  for path in files:
+    tree = ast.parse(path.read_text(), filename=str(path))
+    for fn in ast.walk(tree):
+      if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        continue
+      calls = [c for c in ast.walk(fn) if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)]
+      sets = [c.lineno for c in calls if c.func.attr == "mj_setState"]
+      woke = [c.lineno for c in calls if c.func.attr in ("wake_all", "put")
+              and isinstance(c.func.value, ast.Name) and c.func.value.id == "sleeping"]
+      bare += [f"{path.relative_to(root)}:{n}" for n in sets if not any(w > n for w in woke)]
+  assert not bare, f"a state set with no sleep put back or woken: {bare}"

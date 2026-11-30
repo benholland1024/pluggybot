@@ -12,12 +12,23 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ### The LIDAR's self-filter widened to 0.16 m, the depth camera's as before (#762's option (c); C15, C16, `loop-762`) — opens when this PR is deployed
 
-**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
-characters, 17 sections) and the session host's hello `9dcf6202` are byte for
-byte as they were, and no verb's text, History line or reading names the
-self-filter or its radius. What moves is what a robot's LIDAR keeps while a
-gripper reads held -- its map, its front stop, what a `step`'s room reads --
-and so its walks, its steps and its belief.
+**What the robots read does not move** by this change: the prompt `3f8b2dc7…`
+(72,160 characters, 17 sections) and the session host's hello `9dcf6202` are
+byte for byte as they were on its own tree, and no verb's text, History line
+or reading names the self-filter or its radius. What moves is what a robot's
+LIDAR keeps while a gripper reads held -- its map, its front stop, what a
+`step`'s room reads -- and so its walks, its steps and its belief.
+
+**Four periods open at this one deploy** (`loop-compose`): this one and the
+three below it (#788's, #779's, #693's leftover (a)'s). The robots read the
+prompt `10f495fe…` (72,262 characters, 17 sections) and the hello
+`f8682daa`, moved by #693's clause alone. A served job's passes and falls
+after it are the four's together -- sleeping re-rolls every path that reads
+or touches what slept -- so no one period owns them; each is told apart by
+its own rows: a walk or a `step` that met something with a hand holding
+(this one), a refused reach's frozen seconds (#788), the minutes' pace with
+the place set out and put away (#779), a way home left held as the trunk
+rolled (#693).
 
 **The change** (`HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `_held_drop`;
 SimNotes, "The self-filter sized by what a job carries"). #682's
@@ -49,9 +60,11 @@ where a flight is replayed).
 
 ### A plan makes no goal solve without slack that its slack pass saw come back None (#788's slack memo, B2t, `loop-788`) — opens when this PR is deployed
 
-**What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
-characters, 17 sections) and the session host's hello `9dcf6202` are byte
-for byte as they were, and so is everything a robot does: every plan
+**What the robots read does not move** by this change (it deploys with
+#762's period, above, which says what the robots read then): the prompt
+`3f8b2dc7…` (72,160 characters, 17 sections) and the session host's hello
+`9dcf6202` are byte for byte as they were on its own tree, and so is
+everything a robot does: every plan
 answers as it did and leaves the robot's model of itself posed as it did,
 bit for bit (the kit's check made each skipped solve as well, over B2s's
 live replays, hands checks and standing state: 18,080 skips, none
@@ -86,8 +99,10 @@ input, and does not make them again, the model posed as that solve left it.
 
 ### What rests sleeps, every robot never (#779, C13, `loop-sleep`) — opens when this PR is deployed
 
-**What the robots read does not move**: the prompt `3f8b2dc7…` and the
-session host's hello `9dcf6202` are byte for byte as they were. What moves is
+**What the robots read does not move** by this change (it deploys with
+#762's period, above, which says what the robots read then): the prompt
+`3f8b2dc7…` and the session host's hello `9dcf6202` are byte for byte as
+they were on its own tree. What moves is
 the physics under them: every world the house's and the counter's builders
 make turns on MuJoCo 3.10's island sleeping at its own tolerance, every
 robot's tree `never` (`pluggybot.sleeping`; SimNotes, "Bodies at rest
