@@ -499,12 +499,21 @@ save a filmstrip PNG named after the script.
   `_homed`, `held`; SimNotes, "A way home something holds"): read off its
   rest `HELD_S` (0.5 s) with its rest commanded, it is raised `LIFT_M` (5
   cm) and sent home again `LIFTS` (2) times -- never with another robot by,
-  nor from a raise its arm did not follow -- then left where it is held,
+  nor held with the trunk rolled past `TIP_ROLL_RAD` (below), nor from a
+  raise its arm did not follow -- then left where it is held,
   pressing on nothing (phase "held": out, saved through as a carry is, never
   rested with) -- left "rest" and pressed on toward it, a jaw on a counter's
   top tipped Rowan over backward inside a withdraw's 15 s wait; a withdraw
   ends there ("held"), and a walk's hand-over waits for it and goes with
-  an arm left held, its report saying so (`armHeld`). ⚠ A WALK'S
+  an arm left held, its report saying so (`armHeld`). ⚠ THE STAND IT THEN
+  ASKS KEEPS THE WAIST WHERE IT IS (#785's option 1; `_stand_at_ease`):
+  rising and turning home with the held arm fixed to the torso, the held
+  hand swung into a cupboard's door at 36-134 N and the robot went over
+  backward; the waist goes home with the next posture asked, the arm's
+  next way home, or a walk's hand-over, which asks it home once every arm is
+  at ease -- an arm held there turns home with it -- and waits on it, with
+  the stand's settle, `STAND_BACK_S` (4 s) at most from then (a terminal
+  loop's budget), then on the posture as before. ⚠ A WALK'S
   HAND-OVER'S WAY HOME IS HELD SO AT ONCE WHERE WHAT ITS ARM READS TIPS THE
   BODY AWAY FROM THE HAND PAST `HOME_TIP_NM` (15 N m) FOR `HOME_TIP_S` (0.2
   s) RUNNING (#693's live family; `Reach._shoved`, `retreat(watch=True)`;
@@ -533,7 +542,19 @@ save a filmstrip PNG named after the script.
   door 112 reference read "held" and its run ended (as the tour's table 6 won
   a pass); ⚠ OFF THE PITCH THE STANDING POLICY IS SHOWN, LESS ITS
   TRIM (`held_pitch`), NEVER UPRIGHT: out of a bow the shown pitch walks down
-  ahead of the trunk, which mostly reads forward of it. ⚠ BOTH WAYS KEEP OFF
+  ahead of the trunk, which mostly reads forward of it. ⚠ AND SO, ON THE SAME
+  COUNT, WHERE THE TRUNK ROLLS PAST `TIP_ROLL_RAD` (5 deg) EITHER WAY OFF
+  LEVEL (#693's leftover (a); `Reach.trunk_roll`; SimNotes, "A way home that
+  rolls the body"): crouched with the stand kept, a withdraw's drag rolled the
+  trunk away from the hand 2 -> 8.6 deg in a second, its pitch within 1.5 deg,
+  then it went over backward in 0.3 s, the back line reading it 0.2 s before;
+  ⚠ NOT LOWER: the door check's first way home begins rolled 4-6 deg by its
+  reach's push, and comes home; ⚠ NOT HIGHER: held at 6 deg with another
+  robot by, the stand's rise it asks tipped the robot over; ⚠ HELD WITH THE
+  TRUNK ROLLED PAST IT, BY THIS RULE OR ANY, AN ARM IS LEFT HELD AT ONCE,
+  NEVER RAISED (round 2; `_held_home`): raised, its next way home dragged the
+  jaw over the same counter, and the robots' own door procedure fell where
+  the base came home -- and the robots read so (`steps.HELD_SAID`). ⚠ BOTH WAYS KEEP OFF
   ANOTHER ROBOT THE LIDAR SEES IN ONE LOOK AS THE MOVE BEGINS (#678;
   `Reach._kept_off`, `HumanoidMission.look_round` and `keep_out`;
   SimNotes, "The arms keep off the other robot"): a
@@ -693,8 +714,10 @@ save a filmstrip PNG named after the script.
   every frame (`Mount.pose`, `HumanoidMission.waist_read`), the LIDAR's band
   levelled through the IMU's tilt composed with its turn; a pose handed no
   reading is refused, never laid at zero. ⚠ The walker and the get-up never
-  knew it: a walk takes the legs once it reads home (`Reach.waist_home`),
-  the get-up walks it home stiff (`Reach.hold_waist`). ⚠ Its gains are its
+  knew it: a walk takes the legs once it reads home (`Reach.waist_home`) --
+  or, its hand-over's budget spent (`STAND_BACK_S` once every arm is at
+  ease), with it commanded home -- the get-up walks it home stiff
+  (`Reach.hold_waist`). ⚠ Its gains are its
   own (`WAIST_GAIN_SCALE`: at the arms' it rang at 2.7 Hz, a damping ratio
   of 0.27), and it is set going and stopped at `WAIST_ACCEL` only because
   the stand's training turns it so (a test reads training's source). ⚠ THE

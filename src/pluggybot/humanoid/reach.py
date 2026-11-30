@@ -362,7 +362,10 @@ HELD_S = 0.5
 #: ...first lifted this far straight up, m, and sent home again from there,
 #: at most this many times a way home -- never with another robot by
 #: (`keep_out`): a way judged from the top would take the way that comes
-#: least near it rather than be refused, as a verb's must (#678) -- and a
+#: least near it rather than be refused, as a verb's must (#678) -- nor held
+#: with the trunk rolled past `TIP_ROLL_RAD` (#693's leftover (a), round 2:
+#: raised there, the next way home dragged the jaw over the same counter, and
+#: the robots' own door procedure fell where the base came home) -- and a
 #: raise its arm did not follow, `BLOCKED_M` short of it for `BLOCKED_S`
 #: after its command arrived, is left held (`_raise_short`). ⚠ TWICE, every
 #: way home held: held mid-way by a stall (`STALL_S`), a door's withdraw
@@ -420,6 +423,21 @@ STALL_RAD, STALL_S = 0.5, 0.3
 #: The tip is the whole body's: an arm held back past the line is held whichever
 #: hand's work tipped the trunk -- eased and raised, as any hold.
 TIP_BACK_RAD, TIP_BACK_LAG_RAD, TIP_BACK_S = math.radians(2.0), 0.2, 0.1
+#: ...and so is one whose trunk, as its IMU reads it, ROLLS past this either
+#: way off level, rad, its drivers held back past `TIP_BACK_LAG_RAD`, for
+#: `TIP_BACK_S` running (`trunk_roll`; #693's leftover (a); SimNotes, "A way
+#: home that rolls the body"): crouched with the stand kept, a withdraw's way
+#: home dragged its jaw over a door's edge and a counter's top, and the trunk
+#: rolled first, 2 -> 8.6 deg over a second with its pitch within 1.5 deg, then
+#: went over backward in 0.3 s -- the back line read it 0.2 s before the fall.
+#: ⚠ OFF LEVEL: no posture the legs hold rolls. ⚠ NOT LOWER: the door check's
+#: first way home begins with the trunk rolled 4-6 deg by its reach's push,
+#: and comes home on its own (a 4 deg line held 10 of Ben's bar's, 5 one). ⚠
+#: NOT HIGHER: at 6 deg a hold with another robot by came 0.13 s later, and
+#: the stand's rise it asks tipped the robot over backward. ⚠ A WAY HOME HELD
+#: WITH THE TRUNK ROLLED PAST IT, WHICHEVER RULE HELD IT, IS LEFT HELD AT ONCE,
+#: NEVER RAISED (`_held_home`): raised, it dragged the jaw again.
+TIP_ROLL_RAD = math.radians(5.0)
 #: The phases of an arm that keeps no hand at work: at its rest, carried at
 #: the side a walk carries it at (#682), or left where its way home was held
 #: (`HELD_S`) -- what the stand's return waits on (`_go_home`), and what a
@@ -3258,10 +3276,17 @@ class Reach:
     """The stand a way home kept from the robot (`stand_home`, #693), asked
     once every arm is at ease (`AT_EASE`) -- however the last came to it:
     home, carried, or left held (#693b's fourth review: left held, a raise held
-    too, the stand never came and the robot stayed bowed)."""
+    too, the stand never came and the robot stayed bowed). ⚠ WITH AN ARM LEFT
+    HELD, ITS HEIGHT AND PITCH ALONE, THE WAIST KEPT WHERE THE POSTURE HAS IT
+    (#785's option 1): the held arm is fixed to the torso, and rising with the
+    waist turning home, it swung into a cupboard's door at 36-134 N and the
+    robot went over backward. The waist goes home with the next posture asked,
+    the arm's next way home, or a walk's hand-over (`to_walk_routine` asks it
+    home once every arm is at ease)."""
     if self.stand_home and all(p in AT_EASE for p in self.phase.values()):
       self.stand_home = False
-      self.hold_posture(0.0, 0.0)
+      held = any(p == "held" for p in self.phase.values())
+      self.hold_posture(0.0, 0.0, float(self.posture[2]) if held else 0.0)
 
   def _raise_short(self, side: str) -> bool:
     """Whether a raise (`_held_home`'s: `_homed`, `_shoved`, `_stalled`,
@@ -3325,33 +3350,45 @@ class Reach:
     g = self.stand.trunk.gravity()
     return self.held_pitch() - math.atan2(float(g[0]), -float(g[2]))
 
+  def trunk_roll(self) -> float:
+    """How far the trunk has rolled off level, rad (+ to its left), as its
+    IMU reads it: the pelvis's sideways axis's tilt off the horizontal, off
+    the filter's gravity (`TrunkSense`), whatever its bow -- never the roll
+    after the pitch, which grows by 1/cos(pitch) (bowed 60 deg, a 2.5 deg lean
+    read 5). No posture the legs hold rolls."""
+    g = self.stand.trunk.gravity()
+    return math.asin(max(-1.0, min(1.0, float(g[1]))))
+
   def _leaning_back(self, side: str, dt: float) -> bool:
     """Whether an arm on its way to its rest -- in joint space, or its rest
     commanded and not yet read there (`homing`, `home`) -- and held back from
     it, its drivers more than `TIP_BACK_LAG_RAD` off its command, any joint,
     has had the trunk tipped back past `TIP_BACK_RAD` off the posture its legs
-    hold (`trunk_back`), as its IMU reads it, for `TIP_BACK_S` running; `dt`
-    its tick. A carry's way to its pose never has (#682)."""
+    hold (`trunk_back`), or rolled past `TIP_ROLL_RAD` either way off level
+    (`trunk_roll`), as its IMU reads it, for `TIP_BACK_S` running; `dt` its
+    tick. A carry's way to its pose never has (#682)."""
     arm = self.self_model.arm[side]
     homing = self.carry_q[side] is None and (
       self.phase[side] == "home"
       or (self.phase[side] == "rest" and self.homing[side] and not self.home(side)))
     over = (homing and float(np.abs(self.sensed[arm] - self.q_cmd[side]).max()) > TIP_BACK_LAG_RAD
-            and self.trunk_back() > TIP_BACK_RAD)
+            and (self.trunk_back() > TIP_BACK_RAD or abs(self.trunk_roll()) > TIP_ROLL_RAD))
     self._back[side] = self._back[side] + dt if over else 0.0
     return self._back[side] >= TIP_BACK_S - 1e-9
 
   def _held_home(self, side: str) -> None:
     """A way home held (`_homed`, `_shoved`, `_stalled`, `_leaning_back`):
     eased where its drivers read it, pressing on nothing, then raised `LIFT_M`
-    and sent home again `LIFTS` times a way home, else left there ("held").
+    and sent home again `LIFTS` times a way home, else left there ("held") --
+    at once with another robot by, or with the trunk, as its IMU reads it,
+    rolled past `TIP_ROLL_RAD` either way (`trunk_roll`).
     Its counts begun again: a raise's line never reads them, and the next way
     home has its whole hold; its way still to walk forgotten, and left there,
     watched no longer."""
     self._shove[side] = self._stall[side] = self._back[side] = 0.0
     self.homes[side] = []
     q = self._ease(side)
-    if self.lifted[side] >= LIFTS or len(self.keep_out):
+    if self.lifted[side] >= LIFTS or len(self.keep_out) or abs(self.trunk_roll()) > TIP_ROLL_RAD:
       self.watch_home[side] = False
       self._stand_at_ease()
       return
@@ -3979,10 +4016,10 @@ class Reach:
       elif phase in ("rest", "move", "joints", "home", "carried", "held"):
         if self._shoved(s, dt) or self._stalled(s, dt) or self._leaning_back(s, dt):
           # ...a way home that would tip the body away from its hand, whose
-          # arm stalls as its command walks on, or as the trunk tips back, is
-          # held where its drivers read it, as one its rest is held from
-          # (#693's live family, its withdraw case, its second path): eased,
-          # or raised, never on toward its rest
+          # arm stalls as its command walks on, or as the trunk tips back or
+          # rolls, is held where its drivers read it, as one its rest is held
+          # from (#693's live family, its withdraw case, its second path and
+          # its leftover (a)): eased, or raised, never on toward its rest
           self._held_home(s)
           phase = self.phase[s]
         elif phase == "rest" and self.homing[s]:

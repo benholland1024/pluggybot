@@ -427,6 +427,78 @@ def test_a_walk_takes_the_legs_with_an_arm_held_as_it_is(monkeypatch):
   assert m.legs == "walk"
 
 
+def test_a_walks_hand_over_takes_home_the_waist_an_arm_left_held_kept_turned(monkeypatch):
+  """#785's option 1 keeps the waist where the posture has it in the stand an
+  arm left held asks (`Reach._stand_at_ease`); a walk's hand-over waits for the
+  waist to read home, which neither the walker nor the get-up knows -- sent
+  home again there and held again at once (another robot by), nothing asked
+  it home, and the hand-over waited for good (#693's leftover (a), review
+  round 2: a charge's walk never began). Every arm at ease, its way home over,
+  the hand-over asks the waist home itself."""
+  body = body_for(*_floor())
+  m = body.mission
+  log = []
+  m.reach = _Out(_opened(m.reach.grippers), (), log, lambda: float(body.data.time))
+  m.reach.phase["left"] = "held"
+  m.reach.posture = np.array([0.0, 0.0, 0.5])
+  asked = []
+
+  def hold_posture(height, pitch, waist=0.0):
+    asked.append((height, pitch, waist))
+    m.reach.posture = np.array([height, pitch, waist])
+  m.reach.hold_posture = hold_posture
+  m.reach.waist_home = lambda: not m.reach.posture[2:].any()
+
+  def held_again(side, approach=None, watch=False):
+    # ...its way home held at once, as with another robot by, and the stand it
+    # asks keeping the waist (`_stand_at_ease`, #785's option 1)
+    m.reach.phase[side] = "held"
+    hold_posture(0.0, 0.0, float(m.reach.posture[2]))
+  m.reach.retreat = held_again
+
+  def bounded(steps):
+    if steps > 5000:
+      raise AssertionError("the walk's hand-over waited on a waist an arm left held kept turned")
+  m.reach.on_step = bounded
+  body.run(m.to_walk_routine())
+  assert m.legs == "walk" and not m.reach.posture.any()
+  assert asked[-1] == (0.0, 0.0, 0.0), asked
+
+
+@pytest.mark.parametrize("stuck", ["waist", "settle"])
+def test_a_walks_hand_over_waits_on_the_waist_no_longer_than_on_its_posture(stuck, monkeypatch):
+  """...and that wait has a budget (#693's leftover (a), round 2, reviews
+  1 and 2: every terminal loop has one): a waist its driver never reads home
+  -- an arm held against something turning it back -- or a stand whose
+  settle never holds keeps the hand-over `STAND_BACK_S` at most once every
+  arm is at ease and its way home over, then the posture's own wait, and the
+  walker takes the legs with the waist commanded home; unbounded, a charge's
+  walk would never begin."""
+  from pluggybot.humanoid import mission as hmi
+  body = body_for(*_floor())
+  m = body.mission
+  if stuck == "settle":
+    monkeypatch.setattr(type(m.stand), "settled", property(lambda self: False))
+  m.reach = _Out(_opened(m.reach.grippers), (), [], lambda: float(body.data.time))
+  m.reach.phase["left"] = "held"
+  m.reach.posture = np.array([0.0, 0.0, 0.5])
+
+  def hold_posture(height, pitch, waist=0.0):
+    m.reach.posture = np.array([height, pitch, waist])
+  m.reach.hold_posture = hold_posture
+  m.reach.waist_home = (lambda: False) if stuck == "waist" else (lambda: not m.reach.posture[2:].any())
+  most = int(round((hmi.STAND_BACK_S + 1.0) / m.model.opt.timestep))
+
+  def bounded(steps):
+    if steps > most:
+      raise AssertionError(f"the walk's hand-over waited for good ({stuck})")
+  m.reach.on_step = bounded
+  t0 = float(body.data.time)
+  body.run(m.to_walk_routine())
+  assert m.legs == "walk" and not m.reach.posture.any()
+  assert float(body.data.time) - t0 >= hmi.STAND_BACK_S - 1e-9, "no wait for the waist at all"
+
+
 def test_a_walks_hand_over_has_its_ways_home_watched_for_a_shove_and_a_withdraw_never():
   """#693's live family: the 11-18 wake's falls in a `step` right after a pull
   toward the body came in the walk's hand-over, whose way home is held where

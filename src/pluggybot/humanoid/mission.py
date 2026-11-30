@@ -849,9 +849,29 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # something holds it (`Reach.HELD_S`, #693's family: read home by its
       # command alone, a walk walked a jaw on a counter's top), which the walk
       # carries as it is, pressing on nothing, and says so (`Body.arm_held`)
+      waist_waited = 0.0
       while (any(p not in AT_EASE for p in self.reach.phase.values())
              or not all(self.reach.home_over(s) for s in hm.SIDES)
              or not self.stand.settled or not self.reach.waist_home()):
+        at_ease = (all(p in AT_EASE for p in self.reach.phase.values())
+                   and all(self.reach.home_over(s) for s in hm.SIDES))
+        # ...and the waist an arm left held kept turned (#785's option 1)
+        # taken home now, every arm at ease and its way home over: neither the
+        # walker nor the get-up knows it, and nothing else asks it -- unasked,
+        # an arm held again on its way home here kept the hand-over waiting
+        # for good
+        if self.reach.posture[2:].any() and at_ease:
+          self.reach.hold_posture(0.0, 0.0)
+        # ...and waited on, with the stand's settle, `STAND_BACK_S` at most
+        # once every arm is at ease and its way home over (a terminal loop's
+        # budget; both take 2.2 s at most): a waist its driver never reads
+        # home -- an arm held against something turning it back -- or a
+        # settle that never holds would keep the hand-over, a charge's walk
+        # too, for good; the walker takes the legs with the waist commanded
+        # home, after the posture's own wait below
+        waist_waited = waist_waited + self.model.opt.timestep if at_ease else 0.0
+        if waist_waited >= STAND_BACK_S:
+          break
         yield from self._booked_routine(STILL)
       for _ in range(int(round(STAND_BACK_S / self.model.opt.timestep))):
         # ...a fall in it is the get-up's, waited out below

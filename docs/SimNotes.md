@@ -11963,7 +11963,21 @@ legs over, and a reach planned its way out from the rest.
   carried or held), however the last came to it (`_stand_at_ease`): kept
   out of it, or asked only at a way home's end at the rest, an arm left held
   kept the robot bowed. An arm left held moves nothing, so the heading's
-  hold (#593) comes as the robot stands (`_busy(still=True)`).
+  hold (#593) comes as the robot stands (`_busy(still=True)`). With an arm
+  left held it takes the stand's height and pitch alone, the waist kept
+  where the posture has it (#785's option 1, below in "A way home that rolls
+  the body"): the held arm is fixed to the torso, and risen with the waist
+  turning home it swung into a cupboard's door and the robot went over
+  backward. The waist goes home with the next posture asked, the arm's next
+  way home, or a walk's hand-over, which takes it home itself once every arm
+  is at ease -- waited on there with nothing asking it, an arm held again on
+  its way home there kept the hand-over waiting for good (the review's) --
+  and waits on it, with the stand's settle, `STAND_BACK_S` (4 s) at most
+  from the first tick every arm is at ease, then on the posture as before
+  (`STAND_BACK_S` too): a waist that never reads home, an arm held against
+  something turning it back, or a settle that never holds would keep the
+  hand-over for good (#693's leftover (a), round 2's reviews; in no walk
+  flown did the waist read off home within 0.5 s of the walk).
 - A withdraw ends there, "held"; a later withdraw or walk sends the arm home
   again from where it is.
 - A walk's hand-over waits for each arm's way home to be over by its drivers
@@ -12740,12 +12754,161 @@ osmesa, Python 3.12.3; the robots' own procedures at their live draws):
 
 **What it does not take.** A crouched withdraw whose drag rolls the trunk
 before it tips it back (k22, t_0799 k3; at keys sealed by the rule, three
-more): the rule reads it 0.12-0.24 s before the fall, too late. A fall begun
+more): the rule reads it 0.12-0.24 s before the fall, too late -- now taken
+by its roll (below, "A way home that rolls the body"). A fall begun
 in #693's raise, the next way home free (four at the sealed keys), and a
 third way home held with its raises spent that still goes over (three). A
 tilt off where the trunk stood as the way home began, with the lag, reads the
 crouched ones 0.36-0.92 s ahead, but fires on 43 drags that come home on
 their own (the door's boss and panel at 99-230 N among them).
+
+## A way home that rolls the body (issue #693's leftover (a))
+
+At 13:56:45 UTC on 11-28 Luca fell backward in `door_final60`'s line 99,
+`withdraw(left)`, at the storeroom's counter, Rowan 1.12 m off. The loop of
+11-26b flew it from Luca's true stance (W1: draw 998, keys 0-11 alone and with
+Rowan standing where it stood), and 9 of the 24 fell the same way; A13 flew
+them again with the hold rules' inputs recorded at every arm tick
+(`~/pluggybot-training/loop-1126b/a13-roll/`).
+
+**Why.** The withdraw begins crouched 16 cm, the waist turned 0-30 deg, the
+hand beside the left hip at the counter's top. Its way home runs in joint
+space with the crouch kept (off the stand, no part of the arm ahead of the
+front, #693), and drags the left jaw over the door's edge (20-64 N), then the
+counter's top (35-72 N), the arm 0.2-0.4 rad behind its command. The counter
+pushes the hand up, and the trunk rolls away from it: in key 0 the IMU reads
+-2.3 deg 0.41 s into the withdraw, -6.2 at 0.86 s and -8.6 at 1.36 s, the
+pitch within 1.5 deg all along. Only then does the pitch go, and the body is
+over backward in 0.3 s. In each of the 9 a hold came 0.13-0.21 s before the
+fall -- the second path's, or in one key the stall's -- alone raising the arm,
+with Rowan by leaving it held: too late either way.
+
+**What the robot reads.** The roll, off level: no posture the legs hold
+rolls. A roll alone is no fault -- the door check's first way home begins
+with the trunk rolled 4-6 deg by its reach's push, and comes home on its own
+-- so the arm must be held back as the second path's is, and the line sits
+where that way home seldom reaches. Of Ben's bar's 1,208 ways home (D4's
+traces of the second path's code), a roll past 4 deg with the arm 0.2 rad
+behind for 0.1 s held 10 that came home on their own, every one the door
+check's first; past 5 deg one (set-out 10, which fails on the base anyway);
+past 6 none.
+
+**Which line** (the choice rule stamped before any candidate flew: of the 9,
+the form that saves more; a tie to fewer of the bar's came-home holds, then
+the simplest). Flown as flight-only patches on the base, the second path's
+count with the roll OR-ed in: past 5 deg it saved all 9 -- holding 0.82-0.92 s
+into the withdraw, 0.42-0.8 s ahead of the base's falls -- and the try then
+passed in 4 (none on the base); past 6 deg it saved 8: with Rowan by, its hold
+at key 7 came 0.13 s later, the trunk rolled 6.5 deg, and as the stand's
+return rose out of the crouch with the arm left held, the pitch went back
+0.3 -> 37 deg in 0.7 s. The back line lowered to 1 deg missed key 7 as well.
+Alone, each hold raises the arm and sends it home again, the next way home
+drags again, and the third is held for good (by the roll, the second path or
+the stall); with Rowan by, the first hold leaves the arm held (#693's rule
+with another robot near). Either way the stand's return then rises with the
+arm held: past 5 deg, in 8 of the 9 the held arm met the door or the counter
+as the body rose -- the upper arm on the door's panel at 113-145 N with Rowan
+by, the jaws or forearm on the counter's top or the door at 21-49 N alone --
+and none fell.
+
+**The stand it asks, and the round that found it.** Flown on fresh keys of the
+same stance alone (12-23: C21's census on the live tree, two drag-roll falls,
+k15 and k23), the roll past 5 deg saved both, but key 14, which stands and
+passes on the base, fell: the roll held three times in 2.5 s, each re-home
+dragging the jaw again in the crouch, its raises spent there; left held, the
+stand it asked rose out of the crouch and turned the waist home with the held
+arm fixed to the torso, the jaw swept over the door's edge and panel at
+59-134 N, and the robot went over backward 2.2 s later, nothing touching by
+then (#785's mechanism). With the waist kept where the posture has it as that
+stand rises (#785's option 1), key 14 stands -- its pass still lost, the hand
+on the door at the call -- and the round's keys read: the 9, all 9 kept from
+falling and 7 passing (the roll alone 4, the base 0), the held arm meeting at
+most 45 N as the body rose where the roll alone met 113-145 N; keys 12-23,
+both falls saved and none gained, 7 passes as on the base (k23 won, k14
+lost), the arm left on the door at the call in 5 where the base left it in 3.
+
+**The raise, and the round after it** (A14, the loop of 11-26b, `loop-693t`;
+`~/pluggybot-training/loop-1126b/a14-noraise/`). Every fall the roll's hold
+gained began with that hold RAISING the arm 5 cm and sending it home again, as
+#693's holds do: the next way home dragged the jaw over the same counter,
+stalled, or was left held while a stand turned the body under it -- the
+robots' own door procedure at `t_0818`'s draw (D4's dev set, the door beside
+the storeroom's counter, crouched and turned as at Luca's stance) at keys 13
+and 14, which the base came home from; Luca's stance's key 4, its fall moved
+earlier; its fresh key 14 under the roll alone. With Rowan by, the same hold
+left the arm held at once (#678's rule), and at the stance 11 of those 12 keys
+passed and none fell, where alone, raised, 6 of 12 passed and 1 fell. So a way
+home held with the trunk rolled past 5 deg, whichever rule held it, is left
+held where it is at once, never raised; one held otherwise is raised as
+before. Flown on the dev box -- which replays A13's EPYC 7702 rows bit for
+bit, the base and the roll's hold alike (5 of 5 checked), so the pod's rows
+stand for both -- as a flight-only patch on `loop-693r`, the shipped
+`_held_home` rebuilt off its own source with its one condition widened:
+- `t_0818`, 24 keys: the patch acts at 16 -- every key whose line-138
+  withdraw, crouched 8-16 cm and turned 0-0.52 rad, the roll's hold took (at
+  roll -5.2 to -6.6 deg, 19 holds, each the roll's own count, three at line
+  144's withdraw standing) -- and all 16 pass with no fall: k13 and k14, the
+  roll alone's falls, and k22, the base's crouched drag, saved. Over the 24,
+  17 passes and no fall, where the base passes 16 with 1 fall and the roll
+  alone 15 with 2; the other 8 fly the base's flight bit for bit (k3, k18
+  checked). Each flies the roll alone's flight up to its act (every verb, and
+  the trace at their common instants). Then the withdraw reads "held", line
+  141's step back sends the arm home again watched -- its holds raise it, the
+  trunk no longer rolled, and it is left held -- and the walk goes with it
+  held, its jaws on the counter as the walker takes the legs: 16 such walks
+  (the hardest touch 108-206 N), the base's 7 (116-217 N), the roll alone's
+  13 (116-212 N), none turned, none fell; line 144's withdraw then comes
+  home.
+- Luca's stance (keys 0-11 alone and with Rowan by, and door k11) and its
+  fresh keys 12-23 (C21's), flown on the final code where the change can act
+  (key 22 on the patch; the final code flies the patch's flight bit for bit
+  at all 6 keys compared, `t_0818`'s 13 and 22 among them): with Rowan by it
+  changes nothing, the hold left held at once already (the peer keys fly the
+  roll alone's flight, 2 of 2 checked).
+  Alone, the roll's hold -- at keys 12 and 22 a stall taken at roll -5.1 --
+  is left held at once. The stance's 25 read 0 falls and 22 passes, where
+  the base reads 13 and 7 and the roll alone 1 and 17: every one of the
+  base's 13 falls saved, key 4's among them, which the roll alone kept;
+  key 5 won (it fails on both other trees), key 6 kept (the roll alone lost
+  it, the door pushed back to 40 deg). The fresh 12: all 12 pass, no fall,
+  where the base passes 7 with 2 falls (both saved) and the roll alone 7
+  with none; the arm left on the door at the call in none, where the roll
+  alone left it in 5. With the arm left held at the first hold, the rise
+  out of the crouch meets the door or the counter at 12-64 N in 14 of 22
+  rises, none falling after (the roll alone: 19 of 19, 14-464 N, one
+  falling).
+- Ben's bar, by the cheap path on the final code (the dev box replays A13's
+  pod): the one flight of its 736 the change can reach -- A13's rows hold one
+  hold taken rolled that the roll alone raised, the door check's first way
+  home at set-out 10 -- is left held at once there, and its reference's run
+  ends at 7.8 s, "the door never opened", where both trees ran on 70 s and
+  failed "opened 1 deg": no pass lost, no fall. Seven more flown on the final
+  code fly A13's rows bit for bit (end state, time, verdict): the bar's three
+  falls, set-out 112's back hold at roll -4.9 (raised, as before), a stall's
+  and a `HELD_S`'s, and the tour's table 6. So 618 of 736 passes and 3 falls
+  on both trees, 735 flights the same.
+
+**What is true now** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`,
+`_held_home`, `_stand_at_ease`; `tests/test_hands.py`): the second path's hold reads the trunk rolled past 5
+deg either way off level -- its sideways axis's tilt off the horizontal,
+whatever its bow (read after the pitch, a roll grows by 1/cos(pitch), and
+bowed 60 deg a 2.5 deg lean would read past the line; on every flown tick
+above the two readings decide alike) -- as it reads a tip back past 2 deg, on
+the same count
+-- any way home in joint space or its rest commanded and not yet read there
+(never a carry's way to its pose), its drivers more than 0.2 rad off its
+command, for 0.1 s running -- and holds it where its drivers read it, as
+#693's holds do; a way home held with the trunk rolled past 5 deg, by this
+rule or any other (`_held_home`), is left held there at once, never raised,
+as one held with another robot by is, and one held otherwise is raised 5 cm
+and sent home again twice, then left held; and the stand an arm left held
+asks takes the stand's height and pitch alone, the waist kept where the
+posture has it, home with the next posture asked, the arm's next way home or
+a walk's hand-over (`HumanoidMission.to_walk_routine`, which asks it home
+once every arm is at ease and waits on it, with the stand's settle,
+`STAND_BACK_S` at most from then). The
+robots read so (`steps.HELD_SAID`: "... unless another robot stands near you
+or your body leans more than 5 degrees to one side ..."), a draft for Ben.
 
 ## A station the other robot is plugged into (issue #731)
 
