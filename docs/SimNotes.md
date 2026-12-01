@@ -13216,6 +13216,15 @@ product's true place and the true stance after each verb. What flying took:
   reach; a press at the deepest bow; a knock in the withdraw) and the find's
   run-outs (about 4% of tours). An offer of it says where by its area's terms
   (`shop_shelf` in `home/places.json`, drafts for Ben; Challenges.md §13).
+- **Offered, its stock in the served house** (Ben's word of 11-30; `store.SERVED`): put away there, the stock moves
+  nothing of the pair's scripted day -- its fixture, flown beside the 50 Wh pack alone, differs only in the stock's
+  own bodies and activity -- and compiled, the house is the shelf's bar flights' house array for array. Its pace,
+  each arm against loop-staging without the stock, the robots' walks the same in every arm: on the dev box (one
+  flight at a time) put away x0.994 in the far layout over 4 rounds and x1.011 near, set out x0.978 and x0.992, its
+  steps 11-17 % dearer (the candle and the frame at rest on the cart); on a pod whose host was loaded (its base's
+  own spread 15-17 % across 4 rounds) nothing within 5 % read. ⚠ AN OFFER WOULD HAVE SET THE CART DOWN INSIDE A
+  ROBOT standing in its footprint: put away it touches nothing, and contacts alone kept an offer off a prop -- so
+  the offer waits on `store.in_the_way` too (the put-away never does).
 
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 
