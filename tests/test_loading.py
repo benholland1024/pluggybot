@@ -378,3 +378,52 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   lift = "z=z+0.075+oz;"
   assert rest.count(lift) == 1 and solutions.FAR_FRAME_LIFT > 0
   assert one.endswith(rest.replace(lift, f"z=z+0.075+oz+{solutions.FAR_FRAME_LIFT:g}*(1-i);"))
+
+
+def _calls(source: str) -> list[tuple[str, list]]:
+  """A source's calls in the order they are written: each verb's or def's name
+  and its arguments' text."""
+  import ast
+  out = []
+  for node in ast.walk(ast.parse(source)):
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+      out.append(((node.lineno, node.col_offset), node.func.id, [ast.unparse(x) for x in node.args]))
+  return [(name, args) for _, name, args in sorted(out)]
+
+
+def test_the_carried_walk_goes_round_the_shelfs_corner_and_stops_where_a_label_reads():
+  """R1's carried walks turned into the aisle round the shelf's north-west
+  corner, the carried hand on the inside of the turn: the walk goes first to
+  `FAR_PAST` west of the staff door's middle, then to its label's standoff
+  `FAR_OUT` out of the shelf's front -- whence an upper label's tag lies
+  inside the colour camera's picture, which 0.9 m out it sat at the edge of."""
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import counter as ct
+  terms = solutions._far_terms()
+  _, bx, by, _ = store.loading_tags()[0]
+  walks = [args for name, args in _calls(solutions.FAR_LIBRARY[2]) if name == "drive_to"]
+  assert len(walks) == 2, walks
+  past, label = walks
+  assert past[:2] == [f"bx + {terms['px']}", f"by + {terms['py']}"]
+  assert (bx + terms["px"], by + terms["py"]) == pytest.approx(
+    (hw.BACK_X - solutions.FAR_PAST, sum(hw.DOOR_LOADING_Y) / 2))
+  corner = store.to_world(-store.SHELF_LEN / 2, 0.0)
+  assert hw.BACK_X - solutions.FAR_PAST < corner[0] - 0.5, "clear of the corner, west of it"
+  assert label[0] == f"bx + {terms['lx']}"
+  soles = bx + terms["lx"] + ct._stance_ahead()
+  assert store.to_world(0.0, 0.0)[0] - soles == pytest.approx(solutions.FAR_OUT, abs=1e-3)
+  # ...the colour camera (1.26 m up, its picture's top 19 deg below level): an
+  # upper label's tag inside it, from FAR_OUT, by 2 deg at the least
+  tag_z = store.board_top(2) - 0.025
+  assert math.degrees(math.atan2(1.259 - tag_z, solutions.FAR_OUT - 0.045)) > 21.0
+
+
+def test_the_walk_back_brings_the_candle_across_before_its_pick():
+  """The walk back goes to where tag 85's found place puts the cart, which
+  was 0.25-0.5 m off (R1): one step to the candle was refused past its
+  0.5 m, so #736's own `side` brings it across first, then a step in, and
+  only then the candle's `one`."""
+  from pluggybot.challenge import solutions
+  calls = [name for name, _ in _calls(solutions.FAR[1] % {"candle": 80, "frame": 84})]
+  i = calls.index("face")
+  assert calls[i:] == ["face", "spot", "side", "read", "spot", "step", "read", "read", "one"], calls[i:]
