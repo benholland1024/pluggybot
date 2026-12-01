@@ -492,22 +492,26 @@ def shelf_set_out(k: int) -> TableSetOut:
 #: to the place's left the dishes go into, and the bin on the floor at the
 #: table's south-east corner the trash goes into (`activity.clearing`; Ben's
 #: calls 1-2, 11-30). Where each piece waits in T (x, y, m), how far either
-#: way it is drawn off it (m) and how far its turn is (rad). ⚠ #757's own
-#: layout does not fit: the tray stands in the band C2a measured (its middle
-#: 0.46 m ahead of the soles and 0.18-0.24 left, where the left hand set a
-#: plate into it 12 of 12), and there the fork's laid spot (0.17, 0.16), its
-#: head to the card, reaches 0.295 m in under the tray's near wall, and a
-#: plate on the place's line touches its right wall -- so the used plate
-#: lies 3 cm right of the line and the fork right of the plate (a draft for
-#: Ben, #757's stage 1). The right half holds the rest, apart by a draw's
-#: worst: the cup beyond the fork, the second plate nearer the robot right of
-#: the fork, the can at the table's right edge, the napkin by the card.
-CLEAR_SOURCES = {"plate": ((0.17, -0.03), (0.010, 0.008), math.pi),
-                 "fork": ((0.13, -0.17), (0.008, 0.005), math.radians(4.0)),
-                 "cup": ((0.31, -0.26), (0.010, 0.010), math.pi),
-                 "plate_2": ((0.12, -0.30), (0.005, 0.005), math.pi),
-                 "can": ((0.33, -0.355), (0.008, 0.008), math.pi),
-                 "napkin": ((0.34, -0.13), (0.010, 0.010), math.pi)}
+#: way it is drawn off it (m) and how far its turn is (rad) -- a piece ON
+#: another (`CLEAR_ON`) its offset from that one's drawn middle, resting on
+#: its floor. ⚠ #757's own layout does not fit: the tray stands in the band
+#: C2a measured (its middle 0.46 m ahead of the soles and 0.18-0.24 left,
+#: where the left hand set a plate taken 6 cm right of the line into it 12 of
+#: 12), and there the fork's laid spot (0.17, 0.16), its head to the card,
+#: reaches 0.295 m in under the tray's near wall; the plate taken by its left
+#: wall needs room for the jaw outside it (a plate 3 cm right of the line put
+#: the jaw on the tray's wall, 28 N, and it was never gripped) -- so the used
+#: plate lies 6 cm right of the line, as C2a's, and the rest on the right
+#: half, apart at a draw's worst: the second plate beside it, the crumpled
+#: napkin left on it, the fork beyond the plates, the cup beyond the second
+#: plate and the can at the table's right edge (a draft for Ben).
+CLEAR_SOURCES = {"plate": ((0.17, -0.06), (0.010, 0.006), math.pi),
+                 "fork": ((0.33, -0.10), (0.008, 0.005), math.radians(4.0)),
+                 "cup": ((0.34, -0.22), (0.008, 0.008), math.pi),
+                 "plate_2": ((0.17, -0.265), (0.008, 0.006), math.pi),
+                 "can": ((0.30, -0.34), (0.008, 0.008), math.pi),
+                 "napkin": ((0.02, -0.01), (0.015, 0.015), math.pi)}
+CLEAR_ON = {"napkin": "plate_2"}
 #: Where the tray's middle stands in T, its frame's x into the table, and how
 #: far either way it is drawn, m: 0.30 m square inside (`clearing.TRAY_IN`),
 #: its right wall 6 mm clear of the plate's rim at a draw's worst, its left
@@ -536,23 +540,26 @@ class ClearSetOut:
   containers: dict
   card: tuple[float, float, float]
   start: tuple[float, float, float]
+  #: What each piece rests on, its bottom's height, m: the table's top, or
+  #: a plate's floor (`CLEAR_ON`).
+  heights: dict
   counter: None = None
   surface: float = TABLE_H
 
   def attach(self, spec) -> None:
-    """The card on the house's own table 0, each piece set out on its top,
-    the tray on it and the bin on the floor beside it: live, a world of its
-    own (the check's)."""
+    """The card on the house's own table 0, each piece set out where it
+    rests, the tray on the table and the bin on the floor beside it: live, a
+    world of its own (the check's)."""
     from pluggybot.activity import clearing as cl
     from pluggybot.activity import dishware as dw
     dw.attach_card(spec, self.card[:2], self.card[2], TABLE_H)
     for name in dw.PIECES:
       x, y, yaw = self.pieces[name]
-      dw.ATTACH[name](spec, (x, y), yaw, TABLE_H, getattr(self.load, f"{name}_kg"),
+      dw.ATTACH[name](spec, (x, y), yaw, self.heights[name], getattr(self.load, f"{name}_kg"),
                       self.load.friction)
     for name in cl.PIECES:
       x, y, yaw = self.pieces[name]
-      cl.attach_piece(spec, name, (x, y), yaw, TABLE_H, self.clear_load)
+      cl.attach_piece(spec, name, (x, y), yaw, self.heights[name], self.clear_load)
     x, y, yaw = self.containers["tray"]
     cl.attach_tray(spec, (x, y), yaw, TABLE_H)
     x, y, yaw = self.containers["bin"]
@@ -570,10 +577,15 @@ def clear_set_out(k: int) -> ClearSetOut:
     raise ValueError(f"a set-out is a whole number from 0, not {k}")
   rng = np.random.default_rng((CLEAR_SEED, k))
   north = math.pi / 2
-  pieces = {}
+  pieces, at, heights = {}, {}, {}
   for name in (*dw.PIECES, *cl.PIECES):
     (x, y), (dx, dy), turn = CLEAR_SOURCES[name]
     px, py = x + float(rng.uniform(-dx, dx)), y + float(rng.uniform(-dy, dy))
+    under = CLEAR_ON.get(name)
+    if under is not None:
+      px, py = px + at[under][0], py + at[under][1]
+    at[name] = (px, py)
+    heights[name] = TABLE_H + (dw.PLATE_FLOOR_T if under is not None else 0.0)
     pieces[name] = (*place_to_world(px, py), north + float(rng.uniform(-turn, turn)))
   containers = {}
   for name, ((x, y), (dx, dy)) in (("tray", CLEAR_TRAY), ("bin", CLEAR_BIN)):
@@ -581,7 +593,7 @@ def clear_set_out(k: int) -> ClearSetOut:
     containers[name] = (*place_to_world(px, py), north)
   base = table_set_out(k)
   return ClearSetOut(k=k, load=dw.draw(k), clear_load=cl.draw(k), pieces=pieces,
-                     containers=containers, card=base.card, start=base.start)
+                     containers=containers, card=base.card, start=base.start, heights=heights)
 
 
 #: STOCKING THE SHOP'S SHELF (#736, #560's first store task, easy mode):

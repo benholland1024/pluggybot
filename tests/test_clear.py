@@ -370,10 +370,14 @@ def test_set_out_each_piece_rests_where_it_is_laid_apart_from_the_rest():
     for p in clear.PIECES:
       at = data.xpos[model.body(p).id]
       assert np.hypot(*(at[:2] - so.pieces[p][:2])) < 1e-3, (k, p)
-      assert at[2] == pytest.approx(ct.TABLE_H, abs=2e-3), (k, p)
+      assert at[2] == pytest.approx(so.heights[p], abs=2e-3), (k, p)
+    # ...each touching the table or what it was laid on, nothing else
+    on = {(model.body(p).id, model.body(q).id) for p, q in ct.CLEAR_ON.items()}
     for i in range(data.ncon):
       a = int(model.geom_bodyid[data.contact[i].geom1])
       b = int(model.geom_bodyid[data.contact[i].geom2])
+      if (a, b) in on or (b, a) in on:
+        continue
       assert not (a in ours and b in ours), (k, ours[a], ours[b])
       assert table in (a, b) or 0 in (a, b), (k, a, b)
     assert data.xpos[model.body("tray").id][2] == pytest.approx(ct.TABLE_H)
@@ -491,10 +495,21 @@ def test_the_set_out_lays_every_piece_on_the_tables_south_half_apart_over_32_dra
         inside = (np.abs(pts[:, 0] - cx) < hx) & (np.abs(pts[:, 1] - cy) < hy)
         assert not inside.any(), (k, p, what)
     names = list(outlines)
+    middles = {p: np.mean(o, axis=0) for p, o in outlines.items()}
     for i, p in enumerate(names):
       for q in names[i + 1:]:
+        if ct.CLEAR_ON.get(p) == q or ct.CLEAR_ON.get(q) == p:
+          # ...one laid on the other: inside its well, its wall clear
+          top, under = (p, q) if ct.CLEAR_ON.get(p) == q else (q, p)
+          reach = np.max(np.linalg.norm(outlines[top] - middles[under], axis=1))
+          assert reach < dw.PLATE_R - dw.PLATE_WALL_T - 0.003, (k, top, under, reach)
+          continue
         gap = np.min(np.linalg.norm(outlines[p][:, None, :] - outlines[q][None, :, :], axis=2))
         assert gap > 0.004, (k, p, q, gap)
+        # ...and neither inside the other
+        for a_, b_ in ((p, q), (q, p)):
+          r = np.max(np.linalg.norm(outlines[b_] - middles[b_], axis=1))
+          assert np.linalg.norm(middles[a_] - middles[b_]) > r, (k, a_, "inside", b_)
     assert tray[1] + tray[3] <= half + 1e-9 and tray[1] - tray[3] > 0.06, (k, "tray")
     # the bin on the floor clear of the table's south-east leg
     bx, by = to_t(*so.containers["bin"][:2])

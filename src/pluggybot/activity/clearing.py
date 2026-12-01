@@ -195,16 +195,18 @@ def attach_piece(spec, name: str, at, yaw: float, z: float, load: Load, tags: bo
   return ATTACH[name](spec, at, yaw, z, kg, load.friction, tags=tags, name=name)
 
 
-def place(model, data, pieces: dict, containers: dict, z: float) -> None:
+def place(model, data, pieces: dict, containers: dict, z: float,
+          heights: dict | None = None) -> None:
   """What a meal left SET OUT: each piece of `pieces` ({name: (x, y, yaw)})
-  resting on the table, `z` up, the tray on it and the bin on the floor
-  (`containers`, {name: (x, y, yaw)}) -- all live and still. ⚠ A put-away
+  resting on the table, `z` up -- or where `heights` says it rests (on a
+  plate's floor) -- the tray on the table and the bin on the floor
+  (`containers`, {name: (x, y, yaw)}): all live and still. ⚠ A put-away
   piece sleeps under the floor (#779): set out, its pose is written, which
   wakes it (SimNotes, "Bodies at rest asleep")."""
   for name, (x, y, yaw) in pieces.items():
     b = model.body(name).id
     dw._switch(model, b, True)
-    dw._pose(model, data, b, (x, y, z), dw._yaw_quat(yaw))
+    dw._pose(model, data, b, (x, y, (heights or {}).get(name, z)), dw._yaw_quat(yaw))
   for name, (x, y, yaw) in containers.items():
     b = model.body(name).id
     dw._switch(model, b, True)

@@ -66,7 +66,13 @@ PARK_AT = _middles()
 def _clear_middles() -> dict:
   """Where each of a table cleared's bodies waits put away, (x, y): under
   where its set-outs stand it."""
-  out = {p: ct.place_to_world(*ct.CLEAR_SOURCES[p][0]) for p in cl.PIECES}
+  def middle(p):
+    x, y = ct.CLEAR_SOURCES[p][0]
+    under = ct.CLEAR_ON.get(p)
+    if under is not None:
+      x, y = x + ct.CLEAR_SOURCES[under][0][0], y + ct.CLEAR_SOURCES[under][0][1]
+    return x, y
+  out = {p: ct.place_to_world(*middle(p)) for p in cl.PIECES}
   out["tray"] = ct.place_to_world(*ct.CLEAR_TRAY[0])
   out["bin"] = ct.place_to_world(*ct.CLEAR_BIN[0])
   return out
@@ -98,7 +104,7 @@ def attach_clearing(spec, draw: int = 0) -> None:
   bodies = {}
   for name in cl.PIECES:
     x, y, yaw = so.pieces[name]
-    bodies[name] = cl.attach_piece(spec, name, (x, y), yaw, SURFACE_Z, so.clear_load)
+    bodies[name] = cl.attach_piece(spec, name, (x, y), yaw, so.heights[name], so.clear_load)
   x, y, yaw = so.containers["tray"]
   bodies["tray"] = cl.attach_tray(spec, (x, y), yaw, SURFACE_Z)
   x, y, yaw = so.containers["bin"]
@@ -199,7 +205,8 @@ def set_out(model, data, target: str, k: int, kind: str = "set_table") -> None:
     if not clearing_present(model):
       raise KeyError(f"this world has no tray or bin to clear {target} into")
     dw.place(model, data, {p: so.pieces[p] for p in dw.PIECES}, so.card, SURFACE_Z)
-    cl.place(model, data, {p: so.pieces[p] for p in cl.PIECES}, so.containers, SURFACE_Z)
+    cl.place(model, data, {p: so.pieces[p] for p in cl.PIECES}, so.containers, SURFACE_Z,
+             heights=so.heights)
     return
   dw.place(model, data, so.pieces, so.card, SURFACE_Z, piece_z=so.surface)
 
