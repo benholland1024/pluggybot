@@ -85,7 +85,9 @@ end names the headers, and the run's `decisions[]` keeps all three. A dead
 endpoint (no HTTP answer) still carries no `call`. The site's `call`
 consumer (`callFrom`) files six fields and ignores the rest, so an
 `offline` row gets the refusal's `wallS` and `cut: false`, and nothing of
-`status`, until a column is added.
+`status`, until a column is added: a change in what the decision rows hold,
+and docs/Observatory.md's period says how a reading tells a refusal's row
+apart (its class, and a null `provider` beside a `wall_s`).
 
 No bump: the fields are new and optional, and the event is the one every
 consumer already files.

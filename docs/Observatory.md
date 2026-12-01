@@ -37,9 +37,19 @@ x47`, `overseer refusal heads : …`).
   pattern for run-end lines (`overseer fell back on`) does not take: widen
   it to `overseer (fell back on|refus)`.
 - The site's `call` consumer (rooftop `callFrom`) files six fields and
-  ignores the rest: an `offline` row now gets the refusal's `wallS` and
-  `cut: false` where it had nulls, and nothing of `status` until a column is
-  added.
+  ignores the rest, and nothing of `status` lands until a column is added.
+- **What a decision row holds changes from the release that carries this.**
+  A refused call stamps its `fallback:offline` row in `pw_decisions` with
+  `wall_s` (the refusal's own seconds, about one) and `cut = false`, where
+  such a row had nulls. A reading that sums wall seconds over decisions, or
+  takes the share cut off over the rows with a `cut`, now meets refusals
+  too. Tell them apart by the row's class and its `provider`: a
+  `fallback:offline` row with `provider` null and `wall_s` set is a
+  refusal; one with `provider` set is a stream that closed or failed
+  mid-answer (it has carried its call since #604's follow-up); one with
+  every call field null is a dead endpoint -- or, before this release, a
+  refusal. An answer's seconds are the `llm` rows' (and a failure's with
+  its `provider` named).
 - Wednesday 12-02's wake runs b667f236, before this: it still reads
   `RuntimeError`.
 
