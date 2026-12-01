@@ -13415,10 +13415,26 @@ cart standing in the loading zone 1.2 m in front of the rack (`counter.loading_s
 - **The colour camera's picture tops out 19 deg below level** (the camera 1.26 m up, pitched 40 deg down, 42 deg
   across): from 0.9 m out of the shelf an upper label's tag is at 19.3 deg, the picture's edge, and once the walk
   ended there with the label unread by four looks.
-- **The shelf's north-west corner is the route's hazard.** The walk turns into the aisle round the shelf's north end
-  0.6 m past the staff door, and the carried hand rides on the inside of that turn: the frames' middles passed the
-  corner 3-32 cm off, the shelf touched the carried frame there in 4 of 7 carries gripped at its middle (round 2), and
-  in a passing job the frame met it at 100.8 N and the candle at 49.4 N, the left jaw pad at 37.7 N.
+- **The shelf's north-west corner is the route's hazard, and the carried walk goes round it** (`FAR_PAST`). The walk
+  turned into the aisle round the shelf's north end 0.6 m past the staff door, the carried hand on the inside of that
+  turn: the frames' middles passed the corner 3-32 cm off, the shelf touched the carried frame there in 4 of 7 carries
+  gripped at its middle (round 2), and over R1's 24 recorded jobs its hardest touch on a carried product was at the
+  corner 7 times (34-142 N); of R1's frames let go in the walk, three fell at it or within 0.6 m past it. Walked first
+  to a point 1.2 m west of the staff door, R2's products passed it 0.31 m off at the least (medians 0.52-0.56), and
+  it touched none.
+- **Where the frames were let go** (R1's eight drops flown again on the same pod with each product traced, replaying
+  R1 by end hash): none during the candle's trip -- four in the carried walk, four at the set-down. At the set-down,
+  gripped 2.5 cm above its middle the frame rode only 3-4 cm over the upper board's top in #736's carry-in (planned
+  7.5: the hand's sag and the frame's hang), its strut's foot caught the board's front edge, and the frame slipped
+  out of the jaws or was left at the edge and fell (`FAR_FRAME_LIFT` carries it in 3 cm higher).
+- **The walk back to the cart lands where tag 85's found place puts it**, which was 0.25-0.5 m off: a single step to
+  the candle was refused past its 0.5 m, and once the robot stood in too near the cart, a pick-retry's `withdraw`
+  fell. #736's own `side` (steps of at most 0.45 m) brings the candle across first (R1: 4 picks never began and the
+  fall; R2: none).
+- **The rounds** (the same 32 dev draws 6000-6031 over the tour, one pod): R1, the walk and the trips as first
+  written, 10 of 32 (1 fall); R2 with the corner's waypoint, the walk back's `side`, the carried walk stopping 0.75 m
+  out (`FAR_OUT`: from 0.9 an upper label sat at the colour picture's edge) and the walk in finding 85 round the
+  job's address, 22 of 32, no fall.
 
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 
