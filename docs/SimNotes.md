@@ -14677,6 +14677,72 @@ withdraw's stand drove it there at 1,918 N and over backward.
   200 tries and the station's checks identical, and the shop shelf 27 and 25
   of 32 on its tour halves on both, the base falling at k900714370 and C2 not.
 
+## A hanging hand drawn in (issue #798's option (b))
+
+In #757's clearing rounds (the loop of 11-30's C2) the clear reference's best
+version fell 5 times in 192 flights, each the same way: the left hand's hover
+reach for a dish stopped on its way out, "caught on something", and the
+`withdraw` after it went over. Round 10's three (draws 5995, 6005 and 6012)
+replay on the dev box bit for bit against their EPYC 7642 rows (C4), and in
+each the chain is the same. As the RIGHT arm's withdraw came home, the waist
+turned home and swung the hanging left hand forward under the table top's
+edge: the hanging gripper's top is at 0.69-0.70 m and the top's underside at
+0.69, with the pelvis 0.13-0.18 m from the edge. Later steps dragged the hand
+along the top and into the leg; the left arm's own pre-pose `move`s pressed
+it there at 103-253 N while the arm, stalled, read 14-33 N; and the hover
+reach's way out, its waist turned 45-60 deg toward the dish, caught the top
+(228-318 N), and the withdraw went over.
+
+C4 measured option (a), a step keeping its hanging hands off what its depth
+camera saw at their height (`loop-798`, a record): it removed the three falls
+but stopped the served lay's own walk-in 4-7 cm short and lost 2 of its 4
+lays. It also read which of the robot's own readings would have caught each
+fall: the hanging arm's own force estimate past 20 N for 0.2 s fired in each
+fall's step back, 14-17 s before the fall, in none of the four served lays,
+and never while the hand touched nothing.
+
+**What (b) is.** That reading, at every command of the arm (100 Hz), on a hand
+whose arm is at its rest with its way home over -- the end of a way home
+belongs to #693's `HELD_S` and is never read: the right arm read 108-121 N
+there for 0.3-0.5 s as its withdraw came home onto the table. A hand that
+reads it is DRAWN IN: its shoulder pitched 0.2 rad back from its rest, which
+at the stand takes the hand 10 cm back and 1.3 cm lower, its front 9.5 cm
+behind the toes (a table's top the robot stands at is ahead of them), and
+holds it there while the arm stays at rest, through walks and steps, until it
+next goes out. Its way is judged first on a model of itself as it stands:
+every part of the arm kept 2 cm off the robot's own parts it meets (the trunk,
+both thighs and shanks, the other arm), or begun nearer no nearer, and off
+another robot by as a way home keeps off it; on the model it is clear at the
+stand, in every square posture and turned up to 30 deg, and refused only in a
+crouch turned 45-60 deg away from the hand's side, where the hanging hand
+already lies at its own thigh and the way back takes it 1-2 cm deeper. It is
+watched as a way home is: not read there `HELD_S` after its command arrived,
+it is left where its drivers read it, pressing on nothing.
+
+**Why drawn in, and not a refusal.** In 5995 the reading fires at 205.57 s, in
+the step back; the step back itself frees the hand (no contact from 206.70
+s), and the step in puts it back under the top (from 210.56 s, at 4-36 N,
+the arm reading 16 N at most: under the line). A refusal latched until the
+hand reads free would have cleared before the pre-pose and refused nothing;
+one latched for the run would end every later use of that hand and leave it
+in the trap. Drawn in, the hand stays 10 cm back of where it was trapped
+through every step that follows. Nothing the robot reads says it.
+
+**Measured** (the loop of 11-30's C5; `~/pluggybot-training/loop-1130/c5-pushread/`).
+The reading as built, flown passively at the command rate on C2's tree,
+fires on the left hand in each of the three falls, in the step back, 8.7-11.6
+s before the left pre-pose's first `move` (205.57, 326.65 and 232.38 s), and
+never on the right, whose readings past the line all came at its way home's
+end; the passive flights replay C4's rows bit for bit. With (b) on C2's tree,
+each flight draws its left hand in once, at those instants, and the hand
+leaves the top within 0.2-0.25 s. None falls where the base fell. In 5995 the
+pre-pose's `move`s then pressed the hand at 23 N where the base's pressed it
+at 103-253, the hover reach held and took the fork, and the robot fell at
+235.5 s in the put's reach to the tray (a jaw pad on the tray's wall at 70 N)
+-- where the base never got; 6005 cleared on until its run ended at 566 s
+(its plates off the tray), and 6012 until a later withdraw's way home was
+held on the table's top, at 282 s.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

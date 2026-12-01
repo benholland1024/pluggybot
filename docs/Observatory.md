@@ -10,6 +10,38 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A hand hanging at rest that reads a push is drawn in (#798's option (b), C5, `loop-798b`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`99d9925f…`, 73,092 characters, 17 sections, and
+`53cee523`, at `loop-staging` 255992c0): no verb's text names the reflex, and
+no History line is new. A sentence for the `step`'s text is drafted for Ben
+in the PR, unbuilt.
+
+**The change** (`Reach._pushed_at_rest`, `_draw_in`, `_draw_clear`,
+`_drawn_there`, `rest_of`; SimNotes, "A hanging hand drawn in"). A hand
+hanging at rest, its way home over, whose arm's own reading passes 20 N every
+command for 0.2 s running is drawn in: its shoulder pitched 0.2 rad back, the
+hand about 10 cm back and 1 cm lower, behind the toes -- where that way keeps
+the arm 2 cm off the robot's own parts (or begun nearer no nearer) and off
+another robot by, else nothing moves -- and held there while the arm stays at
+rest, through walks and steps, until it next goes out (a reach, a joint moved
+by `move`), whose way home ends at its rest as ever. Any hanging hand, a
+procedure's walks and the loop's own (a charge's) alike.
+
+**What the period is for.**
+- **The acceptance**: every draw-in (when, which hand, what it read, the
+  verb then), and every fall or catch of a hand's reach in the minute after
+  one; a hanging hand at a table under its top's edge as a step or the other
+  arm's withdraw moves the body (#798's chain) with no fall after.
+- **What it costs**: an arm drawn in that the robot's own `move`s then pose
+  from 0.2 rad back (its procedure was not told), and a draw-in with nothing
+  truly pushing (on the measured flights, none while the hand touched
+  nothing); the PR says how often it acted on Ben's bar, the robots' own tries
+  and the station's checks.
+- **What would close it**: a fall in the minute after a draw-in that the
+  draw-in's own motion caused, or a job lost because a hand was drawn in.
+
 ### A procedure's empty-hand pull takes no bow both deeper and turned further than the posture asked before it (#795's round 3, C2; B5, `loop-795-c2`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte

@@ -6,8 +6,8 @@ fails for the right reason (docs/Testing.md):
      in -- its shoulder commanded and read `DRAWN_BACK` back, and held there
      -- and one pushed under the line, or past it for less than the hold, is
      not (on a bare floor, a few seconds of sim);
-  2. the reading: a way home's end is never read (the right arm read 34-117 N
-     as its withdraw came home in #757's clear), nor a push shorter than the
+  2. the reading: a way home's end is never read (the right arm read 108-121
+     N as its withdraw came home in #757's clear), nor a push shorter than the
      hold, nor an arm out; a reading under the line begins the count again;
      once a run;
   3. its way is judged as the ways home are: kept `DRAWN_CLEAR_M` off the
@@ -94,11 +94,12 @@ def test_the_reading_fires_once_a_run_on_a_push_held_past_the_line():
 
 
 def test_a_way_homes_end_and_a_short_phantom_are_never_read():
-  """The right arm read 34-117 N for under 0.5 s as its own withdraw came
-  home (#757's clear: its way home's end, `homing`), and touching nothing a
-  hanging arm read up to 22 N in single commands: neither draws an arm in."""
+  """The right arm read up to 108-121 N for 0.3-0.5 s as its own withdraw
+  came home onto the table (#757's clear: its way home's end, `homing`),
+  phantoms of 34-78 N for 0.02-0.04 s touching nothing (C4's traces), and a
+  hanging arm up to 22 N in single commands: none draws an arm in."""
   r = _standing_reach()
-  assert not any(_read(r, "right", 117.0, 50, homing=True))
+  assert not any(_read(r, "right", 121.0, 50, homing=True))
   assert not any(_read(r, "right", 78.0, 4)) and not any(_read(r, "right", 0.0, 1))
   assert not any(_read(r, "left", 22.0, 1) + _read(r, "left", 5.0, 1) + _read(r, "left", 22.0, 19))
   # ...nor an arm out, at its work or on its way

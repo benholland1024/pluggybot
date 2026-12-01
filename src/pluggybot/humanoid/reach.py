@@ -443,8 +443,9 @@ TIP_ROLL_RAD = math.radians(5.0)
 #: arm at its rest with its way home over (a way home's end is `HELD_S`'s),
 #: its arm's own reading (`arm_force`, what `Body.hand_force` returns at rest)
 #: past this, N, every command for this long running, s. ⚠ HELD, NEVER AT
-#: ONCE: touching nothing, a hanging arm read up to 22 N in single commands,
-#: and a way home's end read 34-117 N for under 0.5 s (#757's clear). ⚠ NOT AT
+#: ONCE: touching nothing, a hanging arm read up to 22 N in single commands
+#: (#757's clear); a way home's end is never read: there the right arm read
+#: 108-121 N for 0.3-0.5 s as its withdraw came home onto the table. ⚠ NOT AT
 #: A FIRST TOUCH: a hanging arm is blind along its length, and pressed at
 #: 20-50 N it read 4.5 N at the median; the clear's three falls were read only
 #: as a step back dragged the hand along under a table's top, 14-17 s before.
