@@ -547,6 +547,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
     self.draw_ins: list[dict] = []
+    #: Whether the walking policy has the legs for a `step`
+    #: (`HumanoidBody.step_routine` says), told to the reach every step: a push
+    #: at a hanging hand is read while walking only then (`Reach.stepping`).
+    self.stepping = False
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
@@ -690,6 +694,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.stand.step()
     # ...a hand's force off the whole body only on both soles (`Reach.standing`)
     self.reach.standing = self.legs == "stand"
+    self.reach.stepping = self.stepping
     self.reach.step()
     if (self.getup is not None and self._steps % self._fall_every == 0
         and self.fall.falling(self.data, self._held_pitch())):

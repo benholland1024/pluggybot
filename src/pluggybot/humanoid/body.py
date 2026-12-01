@@ -773,8 +773,9 @@ class HumanoidBody(Body):
 
   def ramp_routine(self, act: int, target: float, speed: float, settle: float = 0.0):
     """An arm joint walked to `target` at `speed` (its arm's other joints
-    held where they are, the arm's weight fed forward), or a gripper's
-    jaws to `target` m apart; then settled. ⚠ A fall lets go of the arm and
+    held where they are, the arm's weight fed forward) -- an arm drawn in
+    (#798) first walked back to its rest, but that joint, at `speed` -- or a
+    gripper's jaws to `target` m apart; then settled. ⚠ A fall lets go of the arm and
     ends the ramp (#520): ramped on, it drove the stand-up's fresh reach,
     whose hanging arms a walk's hand-over reads as home."""
     dt = self._m.opt.timestep
@@ -793,7 +794,20 @@ class HumanoidBody(Body):
       side, k = joint
       falls = self.mission.falls
       q = self.reach.q_cmd[side].copy()
+      # ...an arm drawn in for a push it read (#798) walked back to its rest
+      # first, at this move's speed, the joint asked left where it is: a joint
+      # moved alone moves from the arm a procedure posed (`Reach.drawn`)
+      back = None
+      if self.reach.drawn[side] is not None:
+        back = self.reach.rest[side].copy()
+        back[k] = q[k]
       self.reach.set_joints(side, q)
+      while back is not None and np.abs(back - q).max() > 1e-9:
+        if self.mission.falls != falls:
+          return
+        q += np.clip(back - q, -speed * dt, speed * dt)
+        self.reach.q_to[side] = q.copy()
+        yield STILL
       while abs(q[k] - target) > 1e-9:
         if self.mission.falls != falls:
           return
@@ -1370,7 +1384,17 @@ class HumanoidBody(Body):
     corrections walked as steps, stopped a step to the seat 3.6 cm inside it
     (#581's stage 2). ⚠ ITS LEGS GO BACK TO STANDING ONCE BOTH SOLES READ
     DOWN, AND WHERE THE SETTLE'S BOUND RAN OUT FIRST IT SAYS SO, `feetDown`
-    false (#740; `HumanoidMission.to_stand_routine`)."""
+    false (#740; `HumanoidMission.to_stand_routine`). ⚠ ITS WALK IS A STEP'S
+    (`HumanoidMission.stepping`, #798): a push a hanging hand reads while
+    the walking policy has the legs is read only then (`Reach.stepping`)."""
+    self.mission.stepping = True
+    try:
+      return (yield from self._step_routine(ahead, left, turn, patience))
+    finally:
+      self.mission.stepping = False
+
+  def _step_routine(self, ahead, left, turn, patience):
+    """`step_routine`'s step, inside its flag."""
     mi = self.mission
     yield from mi._getup_routine()
     by_legs = self._by_legs()

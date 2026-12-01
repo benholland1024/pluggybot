@@ -601,6 +601,8 @@ def _bare_reach():
   # body's (`_feel`'s own tests turn it on) -- and the body taken as still
   # (#631: `arms.Motion`'s own tests are `test_felt`'s)
   r.standing = False
+  # ...nor a step's walk (#798's (b'): a push read at rest while walking only then)
+  r.stepping = False
   r.arm_force = {s: np.zeros(3) for s in hm.SIDES}
   r.motion = NS(read=lambda sm, qd, stand: None, sample=lambda *a: None)
   # ...its trunk upright by its IMU, at the posture its legs hold (#693's

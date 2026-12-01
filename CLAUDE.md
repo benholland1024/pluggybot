@@ -589,7 +589,18 @@ save a filmstrip PNG named after the script.
   ⚠ WATCHED BY ITS DRIVERS ALONE (`_drawn_there`, `HELD_S`: its 0.2 rad is
   under #693's stall and tip-back lines), a hand moving until read there
   (`drawing`), though a step aside goes on; ⚠ NO PUSH READ WHILE THE TRUNK
-  TOPPLES (`PRESS_TIP_RAD`, 12 deg off the posture its legs hold). ⚠ No word
+  TOPPLES (`PRESS_TIP_RAD`, 12 deg off the posture its legs hold), ⚠ NOR
+  WHERE ITS MODEL OF ITSELF, BOTH ARMS POSED AS READ, PUTS THAT ARM WITHIN
+  `PRESS_OWN_M` (1 cm) OF ITS OWN TRUNK, LEGS OR OTHER ARM (`_on_itself`,
+  #798's (b'): on Ben's bar 8 of (b)'s 12 draw-ins were a forearm on its own
+  thigh), ⚠ AND, THE WALKING POLICY HOLDING THE LEGS, ONLY IN A `step`
+  (`Reach.stepping`, off `HumanoidBody.step_routine`'s
+  `HumanoidMission.stepping`: walked across a room a hand brushes what it
+  passes, and drawn in there 2 of 3 served lays were lost; #798's drag is a
+  step's). ⚠ A JOINT `move` OF AN ARM DRAWN IN WALKS IT BACK TO ITS REST
+  FIRST, at the move's speed, the joint asked left where it is
+  (`HumanoidBody.ramp_routine`): left 0.2 rad back, a procedure's
+  joint-by-joint pre-pose began there unknowing. ⚠ No word
   the robots read says it: each is a line of the log alone (`ARM:`,
   `Body.draw_ins`, `HubLifecycle._draw_in_step`). ⚠ BOTH WAYS KEEP OFF
   ANOTHER ROBOT THE LIDAR SEES IN ONE LOOK AS THE MOVE BEGINS (#678;

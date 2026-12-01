@@ -23,7 +23,13 @@ fails for the right reason (docs/Testing.md):
   5. drawn in, `home` reads the drawn rest, a withdraw finds it home, and it
      is left as the arm next goes out -- whose way home ends at its rest;
   6. kept across a restart, and wired into every reach the body builds;
-  7. each one a line of the log alone, never the status.
+  7. each one a line of the log alone, never the status;
+  8. (b') read only where the robot's model of itself does not put that arm
+     on its own body (`PRESS_OWN_M`: on Ben's bar 8 of 12 draw-ins were a
+     forearm on its own thigh), and, while the walking policy has the legs,
+     only inside a `step` (`stepping`: a walk across a room brushes what it
+     passes); and a joint `move` of an arm drawn in walks it back to its rest
+     first (a procedure posing an arm joint by joint was left 0.2 rad back).
 """
 
 import math
@@ -38,11 +44,20 @@ from pluggybot.humanoid import reach as rc
 
 from test_arms_keep_off import _scanning
 from test_body import stub_life
-from test_hands import _standing_reach, _stepped
+from test_hands import _standing_reach as _bare_standing, _stepped
 from test_humanoid import _fly, _standing
 from test_humanoid_body import _floor
 
 PITCH = hm.ARM.index("shoulder_pitch")
+ROLL = hm.ARM.index("shoulder_roll")
+
+
+def _standing_reach():
+  """test_hands' bare reach at the stand, the standing policy holding its legs
+  (`Reach.standing`, which the body says every step): a push at rest is read."""
+  r = _bare_standing()
+  r.standing = True
+  return r
 
 
 def _drawn_q(side: str) -> np.ndarray:
@@ -88,6 +103,7 @@ def test_a_hanging_hand_pushed_past_the_line_for_the_hold_is_drawn_in():
   shoulder is commanded `DRAWN_BACK` back, its driver reads it there, and it
   stays there once the push is gone -- the hand drawn in, held."""
   model, data, stand, reach = _standing()
+  reach.standing = True                     # as the body says every step
   _fly(model, data, stand, reach, 1.0)
   rest = reach.q_cmd["left"][PITCH]
   for newtons, seconds in ((15.0, 0.6), (30.0, 0.1)):
@@ -200,10 +216,12 @@ def test_the_way_in_is_clear_at_the_stand_and_refused_into_its_own_thigh():
 
 
 def test_a_refused_draw_in_is_said_once_a_run_of_pushes_and_judged_again_at_the_next():
-  """Refused, nothing moves and it is said once: a push that lasts -- a hand
-  at its own thigh in a held crouch reads 20-29 N -- is not judged again,
-  nor said, until it has let up and a new run reaches the hold."""
-  r = _crouched_away("left")
+  """Refused, nothing moves and it is said once: a push that lasts -- here
+  with another robot's body (#678) 0.42 m behind the hanging hand, which
+  refuses the way -- is not judged again, nor said, until it has let up and
+  a new run reaches the hold."""
+  r = _read_home(_standing_reach())
+  r.keep_out = [(-0.42, 0.25)]
   told = _told_to(r)
   got = _read(r, "left", 30.0, 20)
   assert got[-1] and sum(got) == 1
@@ -396,3 +414,108 @@ def test_each_draw_in_is_a_line_of_the_log_alone():
                    "t= 212.0s  ARM: left hand at rest read a push of 31.0 N -- "
                    "not drawn in: that way meets its own body or another robot"]
   assert life.status == status
+
+
+# ---- 8: (b') -- its own body, the walk, and the joint move after --------------------------
+
+
+def test_a_push_on_its_own_body_by_its_model_of_itself_is_never_read():
+  """Ben's bar's cube checks read a right forearm on its own thigh, standing
+  (contact runs of 55-163 N), and drew in eight hands nothing of the world
+  held: where the model of itself, both arms posed as their drivers read
+  them, puts the arm within `PRESS_OWN_M` of the robot's own parts, the push
+  is its own body's -- at the stand, 3.3 cm off its torso, it is read."""
+  for side in hm.SIDES:
+    r = _crouched_away(side)                 # its gripper 2.5 mm off its own thigh
+    r.standing = True
+    assert not any(_read(r, side, 40.0, 40)), side
+    r = _read_home(_standing_reach())
+    assert _read(r, side, 40.0, 20)[-1], side
+    # ...posed as its drivers read it, never as commanded
+    r = _read_home(_standing_reach())
+    on = r.rest[side].copy()
+    on[ROLL] += -0.5 if side == "left" else 0.5          # the arm swung in across the trunk
+    r.sensed[r.self_model.arm[side]] = on
+    assert r._on_itself(side), side
+    r.sensed[r.self_model.arm[side]] = r.q_cmd[side]
+    assert not r._on_itself(side), side
+
+
+def test_while_the_walking_policy_has_the_legs_a_push_is_read_only_in_a_step():
+  """Walked across a room a hanging hand brushes what it passes (Ben's bar's
+  tours: dining table 3, and 2 of 3 lays lost after the draw-in); in a step at
+  the work it is #798's drag (C2's three falls, each inside `step`)."""
+  r = _read_home(_standing_reach())
+  r.standing = False
+  assert not any(_read(r, "left", 40.0, 40))
+  r.stepping = True
+  assert _read(r, "left", 40.0, 20)[-1]
+  r.stepping, r.standing = False, True
+  assert not any(_read(r, "left", 0.0, 1)) and _read(r, "left", 40.0, 20)[-1]
+
+
+def test_a_step_says_it_holds_the_legs_and_the_reach_hears_it_every_step():
+  """`HumanoidBody.step_routine` holds `HumanoidMission.stepping` for its
+  whole walk, the mission tells the reach every physics step, and the flag
+  is down once the step ends -- closed early too (a stand-up, a stop)."""
+  body = body_for(*_floor())
+  m = body.mission
+  seen = []
+  body.step_hooks.append(lambda: seen.append((m.legs, m.stepping, m.reach.stepping)))
+  assert not m.stepping
+  got = body.run(body.step_routine(0.1))
+  assert got["why"] == "stepped", got
+  walking = [x for x in seen if x[0] == "walk"]
+  assert walking and all(x[1] and x[2] for x in walking)
+  assert not m.stepping
+  body.run(body.hold_routine(0.05))
+  assert not m.reach.stepping
+  routine = body.step_routine(0.1)
+  next(routine)
+  assert m.stepping
+  routine.close()
+  assert not m.stepping
+
+
+def _drawn_body():
+  """A body standing on the bare floor whose left arm is drawn in, its
+  drivers reading it there."""
+  body = body_for(*_floor())
+  r = body.mission.reach
+  r.drawn["left"] = _drawn_q("left")
+  r.q_to["left"] = _drawn_q("left")
+  body.run(body.hold_routine(1.0))
+  assert np.allclose(r.q_cmd["left"], _drawn_q("left")) and r.home("left")
+  return body, r
+
+
+def test_a_joint_move_of_an_arm_drawn_in_walks_it_back_to_its_rest_first():
+  """A procedure posing its arm joint by joint after a draw-in began 0.2 rad
+  back without knowing it (5995's pre-pose after its draw-in no longer
+  caught, and its run fell later, elsewhere): the drawn arm walks back to its
+  rest first, at the move's own speed, then the joint asked moves."""
+  body, r = _drawn_body()
+  body.run(body.ramp_routine(body.actuator("left_shoulder_roll"), 0.9, 1.0))
+  want = r.rest["left"].copy()
+  want[ROLL] = 0.9
+  assert np.abs(r.q_cmd["left"] - want).max() < 1e-9, r.q_cmd["left"] - want
+  assert r.drawn["left"] is None
+
+
+def test_a_pitch_move_of_an_arm_drawn_in_goes_where_it_is_asked():
+  body, r = _drawn_body()
+  body.run(body.ramp_routine(body.actuator("left_shoulder_pitch"), -0.4, 1.0))
+  want = r.rest["left"].copy()
+  want[PITCH] = -0.4
+  assert np.abs(r.q_cmd["left"] - want).max() < 1e-9
+
+
+def test_a_joint_move_of_an_arm_not_drawn_in_is_as_it_was():
+  body = body_for(*_floor())
+  r = body.mission.reach
+  body.run(body.hold_routine(0.5))
+  before = r.q_cmd["left"].copy()
+  body.run(body.ramp_routine(body.actuator("left_shoulder_roll"), 0.9, 1.0))
+  others = [j for j in range(len(hm.ARM)) if j != ROLL]
+  assert np.array_equal(r.q_cmd["left"][others], before[others])
+  assert abs(r.q_cmd["left"][ROLL] - 0.9) < 1e-9

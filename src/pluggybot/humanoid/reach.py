@@ -453,6 +453,19 @@ PRESS_REST_N, PRESS_REST_S = 20.0, 0.2
 #: legs hold, rad, either way (`trunk_back`, `trunk_roll`): a body toppling
 #: is no hand at rest (the map's own line, `HumanoidMission.MAP_TIP_RAD`).
 PRESS_TIP_RAD = math.radians(12.0)
+#: ...nor where its model of itself, posed off its senses (both arms as their
+#: drivers read them), puts that arm's parts (`model.ARM_GEOMS`) within this,
+#: m, of the robot's own that it meets (`_on_itself`, `_own_pairs`): its arm's
+#: reading cannot tell its own body from the world, and on Ben's bar 8 of (b)'s
+#: 12 draw-ins were a right forearm on its own thigh, standing (the cube's
+#: crouch; contact runs of 55-163 N), the world holding nothing.
+PRESS_OWN_M = 0.01
+#: ...and, while the walking policy has the legs, only inside a `step`
+#: (`stepping`, `HumanoidBody.step_routine`'s): walked across a room, a hanging
+#: hand brushes what it passes (the tours' walk to the restaurant's table 0
+#: brushed dining table 3 at 43-77 N), and drawn in there the walk parted and 2
+#: of 3 served lays were lost; in a step at the work it is the drag #798's falls
+#: began with (C2's three: each inside `step`, the walking policy's).
 #: ...drawn in so: its shoulder pitched this much back from its rest, rad
 #: (`rest_of`; at the stand the hand 10 cm back and 1.3 cm lower, behind the
 #: toes), held there while the arm stays at rest, walks and steps too, until it
@@ -1783,6 +1796,10 @@ class Reach:
     #: owner says, every step (`HumanoidMission`); the whole body's reading
     #: assumes it, so until it is said the arm's alone is read.
     self.standing = False
+    #: ...and whether the walking policy has them for a `step` (the body's
+    #: owner says, every step: `HumanoidMission.stepping`) -- where a push
+    #: at rest is read while walking (`_pushed_at_rest`).
+    self.stepping = False
     #: The force each hand pushes with, N, stance frame: the whole body's
     #: reading for a hand at work, standing, else its arm's (`FELT_PHASES`)
     #: -- and its arm's alone, whichever is read.
@@ -3399,11 +3416,15 @@ class Reach:
     over (`homing`), and read at its rest by its drivers since it came to rest
     (`rested`) -- has just read past `PRESS_REST_N` (its arm's own reading,
     `arm_force`) every command for `PRESS_REST_S` running, the trunk within
-    `PRESS_TIP_RAD` of the posture its legs hold (no fall): True the command
-    its run first reaches the hold, once a run; `dt` its tick."""
+    `PRESS_TIP_RAD` of the posture its legs hold (no fall), the standing
+    policy's legs or a step's (`stepping`), and its model of itself not
+    putting that arm on the robot's own parts (`_on_itself`): True the
+    command its run first reaches the hold, once a run; `dt` its tick."""
     over = (self.phase[side] == "rest" and not self.homing[side] and self.rested[side]
+            and (self.standing or self.stepping)
             and float(np.linalg.norm(self.arm_force[side])) > PRESS_REST_N
-            and abs(self.trunk_back()) <= PRESS_TIP_RAD and abs(self.trunk_roll()) <= PRESS_TIP_RAD)
+            and abs(self.trunk_back()) <= PRESS_TIP_RAD and abs(self.trunk_roll()) <= PRESS_TIP_RAD
+            and not self._on_itself(side))
     before = self._rest_push[side]
     self._rest_push[side] = before + dt if over else 0.0
     return before < PRESS_REST_S - 1e-9 <= self._rest_push[side]
@@ -3464,6 +3485,28 @@ class Reach:
     mujoco.mj_kinematics(sm.m, sm.d)
     return sm
 
+  def _own_pairs(self, sm: SelfModel, side: str) -> list[tuple[int, int]]:
+    """Each of `side`'s arm parts (`model.ARM_GEOMS`) against each of the
+    robot's own parts it meets (`model._leg_pairs`: the trunk, both thighs and
+    shanks, the other arm), as geom ids on `sm`."""
+    m = sm.m
+    other = OTHER_SIDE[side]
+    theirs = (hm.TRUNK_GEOMS + tuple(f"{s}_{g}" for s in hm.SIDES for g in hm.LEG_GEOMS[:2])
+              + tuple(f"{other}_{g}" for g in hm.ARM_GEOMS))
+    return [(m.geom(f"{side}_{p}").id, m.geom(g).id) for p in hm.ARM_GEOMS for g in theirs]
+
+  def _on_itself(self, side: str) -> bool:
+    """Whether the robot's model of itself, posed as it stands with both arms
+    where their drivers read them (`sensed`; an arm not yet read, where it is
+    commanded), puts some part of `side`'s arm within `PRESS_OWN_M` of the
+    robot's own parts it meets (`_own_pairs`): a push there is its own
+    body's."""
+    sm = self._posed_drawn()
+    for s in hm.SIDES:
+      q = self.sensed[self.self_model.arm[s]]
+      sm._set_arm(s, q if np.isfinite(q).all() else self.q_cmd[s])
+    return any(apart(sm.m, sm.d, a, b) <= PRESS_OWN_M for a, b in self._own_pairs(sm, side))
+
   def _own_clear(self, side: str, q0, q1) -> bool:
     """Whether the arm's way from `q0` to `q1` in joint space, on the robot's
     model of itself as it stands, keeps each of its parts `DRAWN_CLEAR_M` from
@@ -3472,10 +3515,7 @@ class Reach:
     nearer."""
     sm = self._posed_drawn()
     m, d = sm.m, sm.d
-    other = OTHER_SIDE[side]
-    theirs = (hm.TRUNK_GEOMS + tuple(f"{s}_{g}" for s in hm.SIDES for g in hm.LEG_GEOMS[:2])
-              + tuple(f"{other}_{g}" for g in hm.ARM_GEOMS))
-    pairs = [(m.geom(f"{side}_{p}").id, m.geom(g).id) for p in hm.ARM_GEOMS for g in theirs]
+    pairs = self._own_pairs(sm, side)
     q0, q1 = np.asarray(q0, dtype=float), np.asarray(q1, dtype=float)
     n = max(1, math.ceil(float(np.abs(q1 - q0).max()) / OWN_SAMPLE_RAD))
     sm._set_arm(side, q0)

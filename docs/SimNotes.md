@@ -14763,6 +14763,39 @@ at 103-253, the hover reach held and took the fork, and the robot fell at
 (its plates off the tray), and 6012 until a later withdraw's way home was
 held on the table's top, at 282 s.
 
+**What (b) read on Ben's bar, and (b')** (the loop of 11-30's C5b). On one pod
+(a Xeon E5-4667 v4; `loop-staging` 255992c0 beside (b), 736 flights a tree)
+(b) read 613 passes and 1 fall where the base read 615 and 2, held out no job
+worse by more than one: not met by its letter. It acted in 12 of 936 flights
+(the tours 3 of 160, the hands checks 8 of 576, the robots' own 200 tries 1),
+and every flight it parted had a draw-in. Replayed with every contact of each
+arm recorded (the sim's, for the record), each draw-in had something real on
+the arm. In the 8 hands checks it was the right forearm or gripper on the
+robot's own right thigh, standing, in the cube's crouch (contact runs of 55-163
+N): the arm's reading cannot tell its own body from the world. In the 3 tours
+it was the hanging hand brushing the restaurant's dining table 3 on the walk to
+table 0, the walking policy holding the legs (43-77 N); 2 of those 3 lays then
+failed downstream, with no fall. In the try it was a forearm on the store's
+counter as the robot fell. A gate on the walking policy's legs alone would
+have removed (b) from C2's three falls too: each of their draw-ins came inside
+`step(ahead=-0.3)`, a walk on the walking policy.
+
+(b') adds three things. No push is read where the robot's model of itself,
+both arms posed as their drivers read them, puts that arm within 1 cm of its
+own trunk, legs or other arm (`PRESS_OWN_M`, `_on_itself`): at the cube checks'
+ten firings the model put the right arm between 1.4 mm through its thigh and
+1.5 mm off it, and at every command there past 20 N within 2 mm, while at
+C2's six firings the left arm stood 3.0-3.4 cm off its torso. While the
+walking policy has the legs, a push is read only inside a `step`
+(`Reach.stepping`, off `HumanoidMission.stepping`, which
+`HumanoidBody.step_routine` holds for its whole walk). And a joint `move` of an
+arm drawn in walks it back to its rest first, at the move's own speed, the
+joint asked left where it is (`HumanoidBody.ramp_routine`): left 0.2 rad back,
+5995's pre-pose no longer caught and its run fell later, elsewhere; walked back
+first (C5's counterfactual), 5995 falls where the base does, 6005's withdraw is
+held and 6012 never catches. The dev box replays that pod's Xeon flights bit
+for bit (the six cube checks' ends).
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
