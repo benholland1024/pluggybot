@@ -1038,23 +1038,300 @@ def _stock_job() -> tuple[str, str]:
 
 STOCK = _stock_job()
 
+
+#: THE TABLE CLEARED (#757's stage 1): table 0's place after a meal cleared
+#: (`counter.clear_set_out`): the trash into the bin by the right hand, each
+#: dish into the tray by the left -- the cup and the fork, then the plates,
+#: the second onto the first -- each from a stance stepped to it and carried
+#: to the tray by a step aside. Every tag read from 0.3 m back, the bin's
+#: turned to it; each hand placed off the card at its hover, or the piece's
+#: own tag where `spot` reads it there. Stage 1's rounds are SimNotes,
+#: "Clearing a table"; not offered, never shown to a mind.
+CLEAR_AT = '''def at(w):
+  spot(93)
+  d = read("spot.y") - w
+  if d * d > 0.0009:
+    if not step(0, d):
+      pass
+'''
+CLEAR_CARRY = '''def carry(d):
+  if d * d > 0.0009:
+    if not step(0, d):
+      pass
+'''
+CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
+  spot(93)
+  cx = read("spot.x")
+  cy = read("spot.y")
+  x = cx + x
+  y = cy + y
+  f = t > 0
+  if f > 0:
+    if spot(t):
+      x = read("spot.x")
+      y = read("spot.y")
+      z = read("spot.z") - 0.015
+  move("right_shoulder_roll", -0.9)
+  move("right_elbow", 1.4)
+  open_hand("right")
+  c = 0.707 * f
+  e = -1 + 0.293 * f
+  hz = z + 0.10 - 0.04 * f
+  if not reach("right", x, y, hz, c, 0, e, 0, 1, 0):
+    pass
+  w = read("reach.turn")
+  a = x - read("reach.dx")
+  b = y - read("reach.dy")
+  x = a * cos(w) + b * sin(w)
+  y = b * cos(w) - a * sin(w)
+  a = cx + bx - read("reach.dx")
+  b = cy + by - read("reach.dy")
+  gx = a * cos(w) + b * sin(w)
+  gy = b * cos(w) - a * sin(w)
+  go("right", x, y, hz, 20, 0)
+  if not move_hand("right", x, y, z):
+    pass
+  if not close_hand("right", 20 + 5 * f):
+    open_hand("right")
+    if not close_hand("right", 15 + 10 * f):
+      pass
+  if read("right.held") > 0.5:
+    ox = x - read("right.x")
+    oy = y - read("right.y")
+    gx = gx - ox
+    gy = gy - oy
+    if not pull("right", 0, 0, 1, 20, 0.10, give=0):
+      pass
+    wait(0.5)
+    h = read("right.z")
+    if s * s > 0.0009:
+      if not step(0, s):
+        pass
+      if spot(93):
+        gx = read("spot.x") + bx - ox
+        gy = read("spot.y") + by - oy
+      if not reach("right", gx, gy, h, c, 0, e, 0, 1, 0):
+        pass
+    else:
+      go("right", gx, gy, h, 20, 0)
+    open_hand("right")
+    wait(1)
+    if not pull("right", 0, 0, 1, 20, 0.06, give=0):
+      pass
+  withdraw("right")
+'''
+CLEAR_TAKE = '''def take(g, x, y, z):
+  spot(93)
+  x = read("spot.x") + x
+  y = read("spot.y") + y
+  gz = read("spot.z") - 0.0118
+  c = 1
+  e = 0
+  if g == 2:
+    gz = z
+    if spot(91):
+      x = read("spot.x")
+      y = read("spot.y")
+      gz = read("spot.z") - 0.015
+  if g == 1:
+    gz = gz + 0.0043
+    if spot(92):
+      x = read("spot.x")
+      y = read("spot.y")
+      gz = read("spot.z") + 0.0264
+      a = atan2(read("spot.ey"), read("spot.ex"))
+      while a > 0.79:
+        a = a - 1.571
+      while a < -0.79:
+        a = a + 1.571
+      c = cos(a)
+      e = sin(a)
+  move("left_shoulder_roll", 0.9)
+  move("left_elbow", 1.4)
+  open_hand("left")
+  k1 = 0.5 + 0.207 * (g == 2)
+  k2 = -0.866 + 0.159 * (g == 2)
+  y = y + 0.066 * (g == 0)
+  hz = gz + 0.06 + 0.04 * (g == 2) - 0.04 * (g == 0)
+  if not reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
+    pass
+  t = read("reach.turn")
+  a = x - read("reach.dx")
+  b = y - read("reach.dy")
+  x = a * cos(t) + b * sin(t)
+  y = b * cos(t) - a * sin(t)
+  go("left", x, y, hz, 20, 0)
+  if g == 1:
+    if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
+      pass
+  else:
+    if not move_hand("left", x, y, gz):
+      pass
+  f = 80 - 55 * (g > 0)
+  if not close_hand("left", f):
+    open_hand("left")
+    if g == 0:
+      if not move_hand("left", x, y - 0.012, gz + 0.02):
+        pass
+      if not move_hand("left", x, y - 0.012, gz):
+        pass
+    if not close_hand("left", f):
+      pass
+  if not pull("left", 0, 0, 1, 20, 0.05, give=0):
+    pass
+  if g == 1:
+    go("left", 0.33, read("left.y"), read("left.z"), 20, 0)
+'''
+CLEAR_PUT = '''def put(g, u, v, tx, ty):
+  spot(93)
+  x = read("spot.x") + tx + u
+  y = read("spot.y") + ty + v
+  z = read("spot.z") - 0.049
+  if g == 3:
+    if spot(90):
+      dx = read("spot.x") - x
+      dy = read("spot.y") - y
+      if dx * dx + dy * dy < 0.0036:
+        x = read("spot.x")
+        y = read("spot.y")
+        z = read("spot.z") + 0.0226
+  elif spot(98):
+    x = read("spot.x") + u
+    y = read("spot.y") + v
+    z = read("spot.z")
+  a = 0.5 + 0.207 * (g == 2)
+  b = -0.866 + 0.159 * (g == 2)
+  h = 0.10 + 0.075 * (g == 2)
+  ox = 0.01 * (g != 2)
+  oy = 0.084 * ((g == 0) + (g == 3))
+  if not reach("left", x - ox, y + oy, z + h, a, 0, b, 0, -1, 0):
+    pass
+  n = 0.11 + 0.04 * (g == 2)
+  d = 0
+  if pull("left", 0, 0, -1, 6, n, give=0):
+    d = read("pull.held")
+  if d < 0.5:
+    if read("left.held") > 0.5:
+      if pull("left", 0, 0, -1, 6, 0.05, give=0):
+        d = read("pull.held")
+  if d > 0.5:
+    if g != 2:
+      if not close_hand("left", 5):
+        pass
+      wait(0.5)
+    open_hand("left")
+    wait(0.4)
+    if not pull("left", 0, 0, 1, 20, 0.09, give=0):
+      pass
+    withdraw("left")
+'''
+CLEAR_RUN = '''def clear_table():
+  budget(steps=200, seconds=1500)
+  if not step(-0.30, 0):
+    pass
+  spot(93)
+  k = read("spot.x")
+  m = read("spot.y")
+  spot(91)
+  ux = read("spot.x") - k
+  uy = read("spot.y") - m
+  uz = read("spot.z")
+  spot(95)
+  ay = read("spot.y") - m
+  spot(96)
+  nx = read("spot.x") - k
+  ny = read("spot.y") - m
+  nz = read("spot.z")
+  spot(92)
+  fx = read("spot.x") - k
+  fy = read("spot.y") - m
+  spot(90)
+  px = read("spot.x") - k
+  py = read("spot.y") - m
+  spot(98)
+  tx = read("spot.x") - k
+  ty = read("spot.y") - m
+  if not step(0, 0, -0.5):
+    pass
+  r = read("step.turn")
+  spot(99)
+  u = read("spot.x") + 0.15 * read("spot.nx")
+  v = read("spot.y") + 0.15 * read("spot.ny")
+  bx = u * cos(r) - v * sin(r) - k
+  by = u * sin(r) + v * cos(r) - m
+  if not step(0, 0, -r):
+    pass
+  if not step(0.30, 0):
+    pass
+  at(-0.13 - ny)
+  trash(0, nx, ny, nz + 0.004, bx, by, 0)
+  at(-0.32 - ay)
+  trash(95, 0, 0, 0, bx, by, -0.12)
+  at(0)
+  if not step(-0.30, 0):
+    pass
+  spot(93)
+  k = read("spot.x")
+  m = read("spot.y")
+  q = 0
+  if spot(94):
+    qx = read("spot.x") - k
+    qy = read("spot.y") - m
+    q = 1
+  if not step(0.30, 0):
+    pass
+  at(-uy)
+  take(2, ux, uy, uz - 0.015)
+  if read("left.held") > 0.5:
+    carry(-uy - 0.08 + ty)
+    put(2, -0.12, 0.085, tx, ty)
+  else:
+    withdraw("left")
+  if read("left.held") < 0.5:
+    at(-fy)
+    take(1, fx, fy, 0)
+    if read("left.held") > 0.5:
+      carry(-fy - 0.08 + ty)
+      put(1, -0.02, 0.105, tx, ty)
+    else:
+      withdraw("left")
+  if read("left.held") < 0.5:
+    at(-0.05 - py)
+    take(0, px, py, 0)
+    if read("left.held") > 0.5:
+      carry(-0.05 - py - 0.08 + ty)
+      put(0, 0.03, -0.04, tx, ty)
+    else:
+      withdraw("left")
+  if q * (read("left.held") < 0.5) > 0:
+    at(-0.05 - qy)
+    take(0, qx, qy, 0)
+    if read("left.held") > 0.5:
+      carry(-0.05 - qy - 0.08 + ty)
+      put(3, 0.03, -0.04, tx, ty)
+'''
+CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, PASS_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR_PUT)
+CLEAR = (TABLE[0], CLEAR_RUN)
+
+
 #: The procedures that discharge each job, by kind: each run in turn, a run
 #: that does not end ok the last.
 PROCEDURES = {"open_drawer": DRAWER, "open_door": DOOR, "place_cube": CUBE,
               "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS,
-              "set_table_shelf": SHELF, "stock_shelf": STOCK}
+              "set_table_shelf": SHELF, "stock_shelf": STOCK, "clear_table": CLEAR}
 #: ...and the procedures they call, by kind: put in the library first, run
 #: only by a call (#560's defs that call defs).
-LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY}
+LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY,
+                 "clear_table": CLEAR_LIBRARY}
 
 
 #: The jobs by their place: the counter's props and the restaurant's table
 #: (`world_config`'s `jobs`) -- the place laid from the pass, and from the
-#: kitchen's shelf, is the table's.
+#: kitchen's shelf, and the place cleared, are the table's.
 TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
            "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0",
-           "stock_shelf": "shop_shelf"}
+           "stock_shelf": "shop_shelf", "clear_table": "dining_table_0"}
 
 
 def _words(kind: str, k: int) -> dict:

@@ -99,6 +99,26 @@ def test_the_pass_reference_is_a_library_the_served_language_takes():
   assert set(library.runnable()) == {"lay_cup", "lay_plate", "lay_fork"}
 
 
+def test_the_clear_reference_is_a_library_the_served_language_takes():
+  """The table cleared (#757's stage 1): the procedures its run calls, the
+  walk to the place and the clear compile against the served pair's
+  language in one library -- each source inside the language's cap, the
+  whole inside a library's -- and only the two runs are runnable alone."""
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import lang
+  from pluggybot.procedure import library as lib
+  library = lib.Library(world_facts(HUMANOID_HOME))
+  helpers = solutions.LIBRARY["clear_table"]
+  runs = solutions.PROCEDURES["clear_table"]
+  for source in (*helpers, *runs):
+    assert len(source) <= lang.MAX_SOURCE_CHARS
+    library.define(solutions._def_name(source), source)
+  assert [solutions._def_name(s) for s in runs] == ["to_table", "clear_table"]
+  assert all(e.valid for e in library.entries.values())
+  assert set(library.runnable()) == {"to_table", "clear_table"}
+
+
 def _pass_cup_grip():
   """The pass reference's cup grip as its source says it: how far short of
   the cup's middle it is aimed along the fingers' way, how far under the
