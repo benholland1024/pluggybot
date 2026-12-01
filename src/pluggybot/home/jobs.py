@@ -16,7 +16,7 @@ counter, the table a place is laid at.
   redraw(model, data, t, k)    draw k's hidden dynamics alone (a restart's)
   drawn(t, k)                  draw k's truth, its activity's
   touched_by(model, data, t, geoms)
-  in_the_way(model, data, t, geoms), stowed(model, data, t)
+  in_the_way(model, data, t, geoms), placed_away(model, data, t)
                                (where an area's things are put away under the
                                floor: the table's, the shop's) whether a
                                robot stands where an offer sets them down: no

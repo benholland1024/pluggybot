@@ -13,12 +13,13 @@ observatory is NOT a result: it reports into the issue it informs.
 ### Three jobs offered: the place laid from the pass and from the kitchen's shelf, and the shop's shelf stocked (#682's stage C, #736's stage 1, A1, `loop-offer`) — opens when the release that offers them is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
-- The prompt `3f8b2dc7…` (72,160 characters, 17 sections) becomes
-  `2a9cd358…` (74,909, 17) on `loop-offer`: WHAT TASKS PAY gains three
-  rows, `stock_shelf` 208 points, `set_table_pass` 146 and
-  `set_table_shelf` 163, each its row's detail as written (shown till now to
-  no mind). Other merges before the release move it again: the release's
-  sha is the period's. The session host's hello `9dcf6202` does not move.
+- The prompt `87e52cc0…` (72,462 characters, 17 sections: `loop-staging`
+  at e0eaf6e2) becomes `70c4a0dc…` (75,211, 17) on `loop-offer`'s head: WHAT
+  TASKS PAY gains three rows, `stock_shelf` 208 points, `set_table_pass` 146
+  and `set_table_shelf` 163, each its row's detail as written (shown till
+  now to no mind), and nothing else moves. Other merges before the release
+  move it again: the release's sha is the period's. The session host's
+  hello does not move by this (`53cee523`, `loop-staging`'s).
 - Three more offers in the house's rotation, eight kinds where there were
   five: their sentences, and the pass's and the kitchen shelf's now say "16
   cm to your left" and "24 cm to your right" (#723's rule for every offered

@@ -211,7 +211,7 @@ def away(model, data, target: str) -> bool:
   return dw.parked(model, data, PARK_AT)
 
 
-def stowed(model, data, target: str) -> bool:
+def placed_away(model, data, target: str) -> bool:
   """Whether the stock is placed where `put_away` puts it, whatever its
   geoms: a save's put-away read back by a restart, whose set-out of the open
   offer switched them live (`HubLifecycle.set_out_unseen`)."""

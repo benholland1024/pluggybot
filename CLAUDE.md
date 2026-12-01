@@ -1183,8 +1183,9 @@ save a filmstrip PNG named after the script.
   contacts saw no one there. It holds every table offer while a robot's
   part rests at a spot (a hand left out over it), and a restart's set-out
   held back so, or saved held back, is put away and set out once it moves
-  (`set_out_unseen`, `stowed`, `_set_out_held_back`: left as the save had
-  it, it lay under the floor live, round 3); the put-away never waits on it. ⚠ THE TABLE'S THREE KINDS SHARE ITS ONE TARGET AND ITS ONE SET
+  (`set_out_unseen`, `placed_away`, `_set_out_held_back`: left as the save
+  had it, it lay under the floor live, round 3); the put-away never waits on
+  it. ⚠ THE TABLE'S THREE KINDS SHARE ITS ONE TARGET AND ITS ONE SET
   OF DISHWARE, so one is offered or held at a time (the producer books a
   target any open task names; `test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence`):
   a target of its own a kind, and an offer would set the pieces out from

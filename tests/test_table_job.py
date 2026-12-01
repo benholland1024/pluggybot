@@ -730,7 +730,7 @@ def test_a_restart_puts_the_place_away_where_a_robot_stands_and_sets_it_out_once
   save's places come back, then `set_out_unseen` -- a place a robot stands
   in the way of is put away, its contacts off, and set out by ITS kind once
   nothing stands there; and so again for a save taken while it waits
-  (`restaurant.stowed`: round 3)."""
+  (`restaurant.placed_away`: round 3)."""
   from pluggybot import continuation
   life = _life(tmp_path)
   standing = {"on": True}

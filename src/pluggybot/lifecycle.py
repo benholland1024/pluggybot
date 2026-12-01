@@ -5886,9 +5886,9 @@ class HubLifecycle:
     robot is touching, left as saved; nor where a robot stands in the way
     (`_unoffered_props`): put away (`home.jobs`' `put_away`), set out once it
     moves (`_put_away_step`). ⚠ AND AN OPEN OFFER WHOSE THINGS THE SAVE HAD
-    PUT AWAY SO (`stowed`) LIKEWISE: `restore_jobs` set them out live before
-    the save's places came back, and left so, they lay under the floor live,
-    never put away nor set out (the offering's review, round 3). Nothing
+    PUT AWAY SO (`placed_away`) LIKEWISE: `restore_jobs` set them out live
+    before the save's places came back, and left so, they lay under the floor
+    live, never put away nor set out (the offering's review, round 3). Nothing
     unseen for a save from before it kept the count (`seen` None). Returns
     the targets set out."""
     from pluggybot.home import jobs
@@ -5896,9 +5896,9 @@ class HubLifecycle:
     for prop, t in self._newest_offers().items():
       area = jobs.area_of(prop)
       unseen = seen is not None and t.number > seen
-      stowed = (not unseen and t.open and hasattr(area, "stowed")
-                and area.stowed(self.model, self.data, prop))
-      if not (unseen or stowed):
+      kept_away = (not unseen and t.open and hasattr(area, "placed_away")
+                   and area.placed_away(self.model, self.data, prop))
+      if not (unseen or kept_away):
         continue
       if worked is None:
         worked, blocked = self._worked_props(), self._unoffered_props()

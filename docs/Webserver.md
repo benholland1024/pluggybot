@@ -362,7 +362,7 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   the way of what it sets down (the table's and the shop's, `in_the_way`)
   it is put away instead, and set out once the robot moves
   (`_set_out_held_back`); and so is an open offer's whose things the save
-  had put away so (`stowed`): `restore_jobs` sets them out live before the
+  had put away so (`placed_away`): `restore_jobs` sets them out live before the
   bodies come back, and left so they lay under the floor live, never put
   away nor set out (the offering's review, round 3).
 - **Another body in the same house** (#559: Luca and Rowan keep who they are
