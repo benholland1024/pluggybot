@@ -139,6 +139,20 @@ EASE_N = 10.0
 #: miss a second, at most this far, m and rad. Unheld, the policy stood 2
 #: cm under the height it was asked.
 TRIM_RATE, TRIM_MAX = 1.0, (0.05, 0.15)
+#: ...but a trunk tipped back past `TIP_BACK_RAD` -- off the posture its legs
+#: hold and off upright, the nearer -- this long running, s, while the
+#: standing policy has the legs, takes up no forward pitch past the plan's
+#: own: its pitch's trim comes up no further than the larger of where it
+#: stands and 0 (#784; SimNotes, "The posture's trim on a body tipped back"):
+#: rocked onto its heels by a drag, the trunk read 3.5 deg back and the trim
+#: asked 0.019 -> 0.15 rad more forward pitch in 2.9 s, the trunk came forward,
+#: the centre of mass went further back, and the robot went over backward --
+#: held, the same body came off its heels. ⚠ A BACKWARD ASK STILL UNWINDS: a
+#: lid's or a drawer's way home stands 2-3 deg back with its trim at -0.02 to
+#: -0.08 rad for up to 1.6 s as it comes up. ⚠ NOT AT ONCE: a sway, or a bow's
+#: trunk lagging its posture as it settles, is no tip. ⚠ NEVER OFF A FORWARD
+#: BOW ALONE: one begun short of its posture is no tip back.
+TRIM_HOLD_S = 0.2
 #: A hand's approach starts once the posture the robot measures is this
 #: near the plan's -- the pelvis's height, m, the trunk's pitch and the
 #: waist's yaw, rad -- and its trunk is still -- its gyro under
@@ -1711,6 +1725,10 @@ class Reach:
     #: standing policy is asked (`TRIM_RATE`), its height and pitch.
     self.posture = np.zeros(2 + len(hm.WAIST))
     self.trim = np.zeros(2)
+    #: ...and how long the trunk has read tipped back past `TIP_BACK_RAD`
+    #: while the standing policy has the legs and the trim runs, running
+    #: (`TRIM_HOLD_S`, #784).
+    self._trim_back = 0.0
     self.tau = np.zeros(len(hm.JOINT_NAMES))
     self.qd = np.zeros(len(hm.JOINT_NAMES))
     #: The body's own motion as its senses have it, taken into its hands'
@@ -3518,7 +3536,7 @@ class Reach:
           "_off", "_tip", "steps", "posture", "trim", "tau", "qd", "standing", "force",
           "arm_force", "sensed_grip", "speed", "pulls", "report", "waist_cmd", "waist_speed",
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
-          "held_for", "lifted", "kept_by", "_shove", "watch_home", "_stall", "_back")
+          "held_for", "lifted", "kept_by", "_shove", "watch_home", "_stall", "_back", "_trim_back")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -3564,15 +3582,25 @@ class Reach:
     `settled` reads), taken up again a second or two after the hand-back.
     Trimmed only while the standing policy steps, our table's reference
     laid 20 of 32 from the tour where it lays 27 (#668): every hand job is
-    measured on it as it is."""
+    measured on it as it is. ⚠ A TRUNK TIPPED BACK, THE STANDING POLICY'S
+    LEGS UNDER IT, TAKES UP NO FORWARD PITCH PAST THE PLAN'S OWN
+    (`TRIM_HOLD_S`, #784)."""
     have = self.posture_now()[:2]
-    if self.stand.settled:
-      trim = np.clip(self.trim + TRIM_RATE * (self.posture[:2] - have) * dt,
-                     -np.array(TRIM_MAX), TRIM_MAX)
-      asked = self.posture[:2] + trim
-      inside = (asked >= [HEIGHT_RANGE[0], PITCH_RANGE[0]]) & (asked <= [HEIGHT_RANGE[1], PITCH_RANGE[1]])
-      self.trim = np.where(inside, trim, self.trim)
-      self.stand.ask(*(self.posture[:2] + self.trim))
+    if not self.stand.settled:
+      self._trim_back = 0.0
+      return
+    trim = np.clip(self.trim + TRIM_RATE * (self.posture[:2] - have) * dt,
+                   -np.array(TRIM_MAX), TRIM_MAX)
+    # ...the trunk's tip back off the posture its legs hold and off upright,
+    # the nearer (`getup.tipped_past`'s), as its IMU reads it
+    back = self.trunk_back() - max(self.held_pitch(), 0.0)
+    self._trim_back = self._trim_back + dt if self.standing and back > TIP_BACK_RAD else 0.0
+    if self._trim_back >= TRIM_HOLD_S - 1e-9:
+      trim[1] = min(float(trim[1]), max(float(self.trim[1]), 0.0))
+    asked = self.posture[:2] + trim
+    inside = (asked >= [HEIGHT_RANGE[0], PITCH_RANGE[0]]) & (asked <= [HEIGHT_RANGE[1], PITCH_RANGE[1]])
+    self.trim = np.where(inside, trim, self.trim)
+    self.stand.ask(*(self.posture[:2] + self.trim))
 
   # ---- a hand that is out, carried (#493) ----
 
