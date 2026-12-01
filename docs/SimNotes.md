@@ -9444,9 +9444,17 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     reference laid it: not kept. Without the undo that cup is a loss, not a
     knock (it stood 3.5 cm off), and the slide is the same flight everywhere
     its move arrived.
-  - **Round 4's candidate**: the slide without the undo, the cup let go
-    where its move ends (`PASS_CUP_SLIDE`; the smokes' 5 mm variant byte for
-    byte).
+  - **Round 4** (fresh dev draws 8224-8351, 128 a side, beside round 2's
+    candidate, one pod): the slide without the undo, the cup let go where
+    its move ends (`PASS_CUP_SLIDE`; the smokes' 5 mm variant byte for byte),
+    laid 100 of 128 where 96 (+11 -7), no fall either way -- kept. It acted
+    in 76 flights, 75 of its moves arriving; its cups came in 2 (from 26.0
+    and 30.0 mm to 12.0 and 7.0 at the grade) and went out none. The one
+    slide that swung (4.2 cm, "held back") let its cup go 25.3 mm off,
+    and the cup was nudged to 14 mm before the run ended and laid; one of
+    the reference's cups was let go 19.6 mm off and nudged out to 26.4. The
+    other flips are the plate's and the fork's runs flown afresh after the
+    re-set.
 
 ## The place laid from the kitchen's shelf (#682's stage C, the full task)
 
