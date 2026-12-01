@@ -526,9 +526,16 @@ class StockSetOut:
   cart: tuple[float, float, float] | None = None
 
   def attach(self, spec) -> None:
-    """The cart, the labels and the products, set out (`home.store.attach`)."""
+    """The cart, the labels and the products, set out (`home.store.attach`)
+    -- and where the cart stands in the loading zone, the rack's tags the far
+    reference's walks are placed by (`home.store.attach_loading`), which no
+    served house has (#761's review). A set-out's own world (`model_of`) has
+    none of the areas' tags: the far reference's walk to the cart finds the
+    shop's 70, so it flies in the house (`scripts/solve.py --feature far`)."""
     from pluggybot.home import store
     store.attach(spec, self, parked=False)
+    if self.cart is not None:
+      store.attach_loading(spec)
 
 
 def stock_set_out(k: int) -> StockSetOut:

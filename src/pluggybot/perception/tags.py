@@ -123,7 +123,7 @@ DISH_TAG_SIZES = {90: 0.048, 91: 0.040, 92: 0.019, 93: 0.080}
 #: and the desk frame's, on its face (78 is the lamp's, its own round's);
 #: and the shelf's slot labels, one on each slot's front edge, three on its
 #: second board and three on its third, left to right as one faces it --
-#: each its black square, m. 85-89 are kept for the store.
+#: each its black square, m.
 STOCK_TAG_IDS = (76, 77)
 LABEL_TAG_IDS = (79, 80, 81, 82, 83, 84)
 STOCK_TAG_SIZES = {76: 0.040, 77: 0.056, **{i: 0.040 for i in LABEL_TAG_IDS}}

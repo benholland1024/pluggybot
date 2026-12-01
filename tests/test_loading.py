@@ -275,6 +275,15 @@ def test_the_loading_zones_tags_are_in_no_served_house_and_a_pair_where_a_house_
   assert sl < store.LOADING_AT < sr, "85 on the left and 86 on the right, either side of the cart"
 
 
+def test_a_loading_set_outs_own_world_has_the_racks_tags_and_a_shelf_set_outs_none():
+  """A set-out's own world (`counter.world`, `model_of`: the house's file and
+  what the set-out attaches) carries what its cart's work is placed by: the
+  loading zone's the rack's tags, which the far reference walks off (#761's
+  review), and #736's none, its house as before."""
+  assert store.loading_present(ct.model_of(ct.loading_set_out(0)))
+  assert not store.loading_present(ct.model_of(ct.stock_set_out(0)))
+
+
 def test_a_robot_standing_where_the_loading_zones_cart_goes_is_in_the_way_where_a_house_has_it():
   """The cart is a mocap box an offer sets down on the floor: a part of a
   robot within `CLEAR_M` of where it goes keeps the offer off -- the loading
@@ -418,6 +427,24 @@ def test_the_carried_walk_goes_round_the_shelfs_corner_and_stops_where_a_label_r
   # upper label's tag inside it, from FAR_OUT, by 2 deg at the least
   tag_z = store.board_top(2) - 0.025
   assert math.degrees(math.atan2(1.259 - tag_z, solutions.FAR_OUT - 0.045)) > 21.0
+
+
+def test_the_carried_walk_steps_between_labels_along_the_shelf_as_it_is_laid():
+  """The carried walk's goal for a label is the first label's standoff and
+  0.25 m a slot along world -y, the upper board's 3.5 cm along +y
+  (`by+ly-0.25*k+tz`), where #736's `one` sidesteps along the robot's own
+  side: the same only while the shelf is laid as it is, its right world -y,
+  so one facing it faces east (`face(0)`). A shelf turned or moved to another
+  wall fails here first: its walks would go 0.25 m a slot the wrong way
+  (#761's review)."""
+  from pluggybot.challenge import solutions
+  _, _, right = store.axes()
+  assert tuple(right) == pytest.approx((0.0, -1.0), abs=1e-12)
+  assert store.facing_in() == pytest.approx(0.0, abs=1e-12)
+  assert [store.label_along(79 + k) - store.label_along(79) for k in range(3)] == \
+    pytest.approx([0.0, 0.25, 0.5])
+  walks = [args for name, args in _calls(solutions.FAR_LIBRARY[2]) if name == "drive_to"]
+  assert walks[-1][1].endswith("- 0.25 * k + tz"), walks[-1]
 
 
 def test_the_walk_back_brings_the_candle_across_before_its_pick():
