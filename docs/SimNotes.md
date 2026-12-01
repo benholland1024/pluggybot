@@ -13394,6 +13394,62 @@ product's true place and the true stance after each verb. What flying took:
   ROBOT standing in its footprint: put away it touches nothing, and contacts alone kept an offer off a prop -- so
   the offer waits on `store.in_the_way` too (the put-away never does).
 
+## Stocking the shop's shelf from the loading zone (issue #761)
+
+Our reference for `stock_shelf_far` (`solutions.FAR`, `FAR_LIBRARY`; Challenges.md §13), flown on Vast pods in the
+loop of 2026-11-30 to 12-04 (task A5): #736's products and labels, its cart standing in the loading zone 1.2 m in
+front of the rack (`counter.loading_set_out`), each product carried about 11 m through the staff door. A flight
+replays only on its own CPU type, so every reading below names its CPU. What flying took:
+
+- **The frame is gripped 2.5 cm above its middle for the long carry** (Ben's call 3's first lead, `FAR_FRAME_UP`).
+  Its trip alone from where the walk to the cart ends, at fresh draws 5008-5015 (a Xeon E5-2699 v3): 2.5 cm above
+  its middle 8 of 8 stocked; #736's middle grip and 2.5 cm above at 80 N 7 each (round 1, on the dev box: 7 of 7,
+  the middle grip 4, 80 N 5, a pick straight in 3). Gripped at its middle the frame turns in the jaws over the walk,
+  as #761's stage 0 found (its strut's weight behind the jaws' line); above, it hangs below them.
+- **A pick's tag that `near` cannot read is stepped back from, never across** (`FAR_UNREAD_BACK`). The candle's aim,
+  0.34 m ahead and 0.225 m left, sits 33.5 deg off the head's facing, at the colour picture's 34 deg edge, and the
+  frame's is near it; #736's `near`, its tag unread, steps 5-8 cm across -- too short to walk, or across and back --
+  and its closing `spot` ends the run. Paired on fresh draws (a Xeon E7-8890 v4), the frame's tag went unread at 5
+  picks of 32: without the step back none began; with it all 5 did, and 2 passed.
+- **Each set-down is aimed across the drift measured on the dev rounds** (`FAR_ALONG`): aimed as #736 aims, the frame
+  landed 1.1 cm and the candle 0.6 cm right of its label as one faces the shelf (sd 1.8 and 1.5), and every set-down
+  that missed its label's 4 cm but one missed to the right; aimed back, both centre within 0.3 cm.
+- **What did not help, flown paired and taken out**: the frame carried in 3 cm higher over its board (#736's 0.1 m
+  pull down then ran short of the board, and pulled further too a jaw met the board above: the frame's set-down
+  misses 3 -> 5); squeezed at 80 N (let go in the carried walk 1 time against 1, the same draw); a look at the frame's
+  tag before its pick (held back 1 against 1, and 2 picks never began after it); the frame's pick stepped back where
+  its tag read nearer than 0.32 m (9 passes against 9 on its 11 flights) -- though over the dev rounds a frame picked
+  with its pre-pose under 0.30 m ahead was let go in the carried walk 15 times of 100, from further 3 of 162.
+- **The colour camera's picture tops out 19 deg below level** (the camera 1.26 m up, pitched 40 deg down, 42 deg
+  across): from 0.9 m out of the shelf an upper label's tag is at 19.3 deg, the picture's edge, and the carried walk
+  stops 0.75 m out (`FAR_OUT`).
+- **The shelf's north-west corner is the route's hazard, and the carried walk goes round it** (`FAR_PAST`): turned
+  into the aisle there, the carried hand on the inside of the turn, the shelf's hardest touch on a carried product
+  was at the corner 7 times in 24 jobs (34-142 N); walked first to a point 1.2 m west of the staff door, the
+  products pass it 0.31 m off at the least and it touches none.
+- **The walk back to the cart lands where tag 85's found place puts it**, 0.25-0.5 m off: #736's own `side` (steps of
+  at most 0.45 m) brings the candle across before its pick.
+- **The walk in's find of the shop's tag 70 is slow, and runs out** (#796): tag 70 hangs on the inside face of the
+  shop's north wall, facing into the shop, 2.3 m south of the address the find searches round, and only a place
+  inside the shop sees it. Every find that succeeded took 364-589 s of its 600 (median 424); 5 draws of 96 ran out,
+  the same in every arm. A miss is the job's.
+- **Where the products are lost** (a let-go timer on the sim's truth, never fed back): the frame in the carried walk,
+  mostly its first leg to the waypoint, and at the set-down's reach; the candle at its pick and at the set-down.
+- **The readings** (32 draws a reading, a fall failing the try). On a Xeon E5-2699 v3: 2edd214c, R2's reference less
+  its look before the pick, 24 of 32 on fresh dev draws, no fall -- and its bar 21 of 32 over the tour and 20 of 32
+  sealed, no fall (#796's misses 1 and 3). On a Xeon E7-8890 v4: C6 (37c227d0: 2edd214c, the step back and the aim)
+  23 of 32 and 27 of 32 on fresh dev draws, 50 of 64, no fall, where 2edd214c read 19 of 32 and a fall beside the
+  23 -- and its bar 25 of 32 over the tour and 27 of 32 sealed by 37c227d0, no fall (#796's misses 1
+  and 3): the bar met.
+- **Its energy, measured in one flight** (`energy_spike.py --actions stock_shelf_far --battery-wh 100` at
+  f75a7aa3, on the dev box): from the house's station, the dearest for the shop's shelf, draw 0, the robot's own
+  noise, its area remembered -- 17.396 Wh over 372.7 s (168 W), both trips flown and the frame then dropped. The
+  area took two rounds to remember: tag 70 found in 577.5 s (#796), the first dock's fix then moved the belief 40 cm
+  and dropped the places (#681). The rack's tag 85 is searched round the cart's place, never round the shop's
+  address: it is 10.75 m from the address, and a search's viewpoints keep within 7.5 m of it. No `energy.json` row
+  while the kind is unoffered (`--write` takes nothing of a house with the rack's tags put in); below the table's
+  dearest, 25.164, as a row it would move no margin.
+
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 
 **Why a fix that keeps the map does not hold.** Each region of a kept map

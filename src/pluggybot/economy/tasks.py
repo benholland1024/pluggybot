@@ -250,6 +250,11 @@ STOCK_MINUTES = 37
 #: cube's rule gave 27) -- a claim leaves about 1,160 s. Its bar's flights
 #: were graded under 45.
 SHELF_MINUTES = 29
+#: ...and the shop's shelf stocked from the loading zone's (#761, stage 1; NOT
+#: OFFERED): the table's rule, three times its bar's slowest pass, 869.4 s by
+#: its flight's clock (858 s from its claim to the shelf stocked), rounded up
+#: -- a claim leaves about 1,770 s. Its bar's flights were graded under 45.
+FAR_MINUTES = 44
 
 
 KINDS: dict[str, TaskKind] = {
@@ -374,6 +379,25 @@ KINDS: dict[str, TaskKind] = {
              "5 s later. These were set out at t={offered}, when this job was offered. No "
              "errand does this: write the procedure.",
     estimate_wh=11.93, discharge="procedure", draws=True, minutes=STOCK_MINUTES),
+  # ...and its full task (#761, stage 1; Ben's defaults of 11-30): the same
+  # products and labels, the cart standing in the loading zone in front of
+  # its rack (`home.store.set_outs`), each product carried about 11 m through
+  # the staff door, graded by the shelf check's evaluator. NOT OFFERED, no
+  # cadence row; its sentence #761's draft. Its energy measured in one flight
+  # (`energy_spike.py` at f75a7aa3, #761's review): from the house's station,
+  # the dearest for the shop's shelf, draw 0, the area remembered, 17.396 Wh
+  # over 372.7 s, both trips flown -- rounded up; no `energy.json` row while
+  # no world offers it.
+  "stock_shelf_far": TaskKind(
+    "stock_shelf_far", task="stock_shelf_far", target_kind="shelf",
+    template="Stock the store's shelf from the loading zone's cart: the candle over label "
+             "{candle}, the frame over label {frame}, each upright on that label's board, its "
+             "middle within 4 cm of the label's, its front within 10 cm of the board's edge and "
+             "not over it, the frame facing the aisle. Set down and let go of, within {minutes} "
+             "minutes of taking this job, without falling; graded when you say you are done and "
+             "5 s later. These were set out at t={offered}, when this job was offered. No "
+             "errand does this: write the procedure.",
+    estimate_wh=17.40, discharge="procedure", draws=True, minutes=FAR_MINUTES),
   # ...and its full task (#682's stage C; Ben, 11-26): the same place, its
   # pieces set out on the restaurant kitchen's shelf, on its third board
   # (`home.restaurant.SET_OUTS`), each carried 10-13 m through the staff door
@@ -399,7 +423,7 @@ KINDS: dict[str, TaskKind] = {
 #: practice's, unpaid.
 HAND_JOBS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "place",
              "open_chest": "lid", "set_table": "table", "set_table_pass": "table",
-             "set_table_shelf": "table", "stock_shelf": "shelf"}
+             "set_table_shelf": "table", "stock_shelf": "shelf", "stock_shelf_far": "shelf"}
 
 
 def kind_names() -> list[str]:

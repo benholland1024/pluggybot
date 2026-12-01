@@ -591,10 +591,12 @@ def _energy_spike(monkeypatch):
 def test_energy_spike_writes_no_row_a_job_was_not_priced_for(monkeypatch, tmp_path):
   """`--write` folds what was measured into the energy table, but never a
   job flown with its area forgotten (a first search of the map is never
-  priced), nor a kind its world offers no robot (the dearest row prices
+  priced), nor one whose pack ran dry (the pack stops at 0 Wh, the job
+  does not), nor a kind its world offers no robot (the dearest row prices
   every errand without one), nor anything of a run in a house the
-  instrument put the shop's stock into, which the served house is not
-  (#736's review) -- and its note only where something was written."""
+  instrument put the shop's stock (#736's review) or the loading zone's
+  tags (#761's) into, which the served house is not -- and its note only
+  where something was written."""
   spike = _energy_spike(monkeypatch)
   path = tmp_path / "energy.json"
   before = {"worlds": {HUMANOID_HOME: {"errandWh": {"set_table": 9.0}, "chargeW": 300.0,
@@ -604,9 +606,14 @@ def test_energy_spike_writes_no_row_a_job_was_not_priced_for(monkeypatch, tmp_pa
   spike.fold({"actions": {"set_table": dict(row)}, "stock": True, "chargeW": 330.0}, path,
              HUMANOID_HOME, "new")
   assert json.loads(path.read_text()) == before, "a stocked house's run written"
-  spike.fold({"actions": {"take_points": dict(row), "open_door": dict(row, remembered=False)},
+  spike.fold({"actions": {"set_table": dict(row)}, "stock": False, "loading": True,
+              "chargeW": 330.0}, path, HUMANOID_HOME, "new")
+  assert json.loads(path.read_text()) == before, "a run with the loading zone's tags put in written"
+  spike.fold({"actions": {"take_points": dict(row), "open_door": dict(row, remembered=False),
+                          "set_table": dict(row, dry=True)},
               "stock": False}, path, HUMANOID_HOME, "new")
-  assert json.loads(path.read_text()) == before, "an unoffered kind's or a forgotten area's row written"
+  assert json.loads(path.read_text()) == before, \
+      "an unoffered kind's, a forgotten area's or a dry pack's row written"
   spike.fold({"actions": {"set_table": dict(row)}, "stock": False, "chargeW": 330.0}, path,
              HUMANOID_HOME, "new")
   block = json.loads(path.read_text())["worlds"][HUMANOID_HOME]
@@ -655,6 +662,63 @@ def test_energy_spike_flies_the_shelf_in_a_house_its_stock_is_put_into(monkeypat
   assert not store.present(spike.world_model(HUMANOID_HOME, ("set_table", "open_drawer")))
 
 
+def test_energy_spike_prices_the_far_shelf_in_a_house_its_racks_tags_are_put_into(monkeypatch):
+  """No served house has the loading zone's rack's tags (`store.LOADING`,
+  #761), so the instrument puts them into its own where the shelf stocked
+  from there is priced, as `solve.py --feature far` does -- BEFORE the
+  world's places are listed and its model built, which both read the flag:
+  built first, its house had no 85 and the job's finds searched for nothing
+  (#761's review) -- and never where no such job is priced."""
+  from pluggybot.home import store
+  spike = _energy_spike(monkeypatch)
+  monkeypatch.setattr(store, "LOADING", False)       # ...and restored after
+  assert not spike.put_in_loading(("stock_shelf", "set_table")) and not store.LOADING
+  loading, cfg, model = spike.house(HUMANOID_HOME, ("stock_shelf_far",))
+  assert loading and store.LOADING
+  assert set(store.LOADING_TAGS) <= set(cfg["places"]), "listed without the rack's tags"
+  assert store.loading_present(model), "built without the rack's tags"
+  assert not spike.put_in_loading(("stock_shelf_far",)), "put in twice"
+
+
+class _SpikeBody:
+  """A fake body for `energy_spike`'s finds: each find remembers its tag (or
+  fails), the tags it searched for in `found` and where in `nears`."""
+  def __init__(self, finds=True):
+    self.places, self.found, self.nears, self.finds = {}, [], [], finds
+
+  def find_tag_routine(self, tag, near, patience):
+    self.found.append(tag)
+    self.nears.append(tuple(near))
+    if not self.finds:
+      return {"found": False, "why": "out of time", "seconds": patience}
+    self.places[tag] = near
+    return {"found": True, "why": "found", "seconds": 1.0}
+    yield
+
+  def run(self, routine):
+    try:
+      while True:
+        next(routine)
+    except StopIteration as done:
+      return done.value
+
+
+class _SpikeLife:
+  """A fake life round `_SpikeBody`: its first `drops` dockings forget every
+  place, as a station's fix that moves the belief does (#681)."""
+  def __init__(self, drops, finds=True):
+    self.body, self.drops, self._put_away_step = _SpikeBody(finds), drops, lambda: None
+
+  def go_charge(self):
+    if self.drops:
+      self.drops -= 1
+      self.body.places.clear()
+    return True
+
+  def charge(self):
+    pass
+
+
 def test_energy_spike_finds_an_area_again_that_a_stations_fix_dropped(monkeypatch):
   """A station's fix that moves the belief drops the map and its places
   (#681), so a job's area found and then docked at may be forgotten as the
@@ -663,39 +727,7 @@ def test_energy_spike_finds_an_area_again_that_a_stations_fix_dropped(monkeypatc
   (#736's review). A fake life: its find remembers the tag (or fails), its
   first `drops` dockings forget every place."""
   spike = _energy_spike(monkeypatch)
-
-  class Body:
-    def __init__(self, finds=True):
-      self.places, self.found, self.finds = {}, [], finds
-
-    def find_tag_routine(self, tag, near, patience):
-      self.found.append(tag)
-      if not self.finds:
-        return {"found": False, "why": "out of time", "seconds": patience}
-      self.places[tag] = near
-      return {"found": True, "why": "found", "seconds": 1.0}
-      yield
-
-    def run(self, routine):
-      try:
-        while True:
-          next(routine)
-      except StopIteration as done:
-        return done.value
-
-  class Life:
-    def __init__(self, drops, finds=True):
-      self.body, self.drops, self._put_away_step = Body(finds), drops, lambda: None
-
-    def go_charge(self):
-      if self.drops:
-        self.drops -= 1
-        self.body.places.clear()
-      return True
-
-    def charge(self):
-      pass
-
+  Life = _SpikeLife
   life = Life(drops=0)
   assert spike.remember_area(life, "stock_shelf") and life.body.found == [spike.STORE_TAG]
   life = Life(drops=1)
@@ -715,3 +747,20 @@ def test_energy_spike_finds_an_area_again_that_a_stations_fix_dropped(monkeypatc
   life.model = life.data = None
   assert not spike.remember_area(life, "set_table_pass")
   assert life.body.found == [spike.found_first("set_table_pass")[0]], "searched on past a failed find"
+
+
+def test_energy_spike_finds_the_racks_tag_round_the_cart_after_the_shops(monkeypatch):
+  """The shelf stocked from the loading zone (#761) has its area found as its
+  reference finds it: the shop's tag 70 round the shop's address, then the
+  rack's 85 -- which the reference finds from the cart's standoff, in view at
+  once -- round the cart's place in front of the rack, never round the
+  address: 85 is 10.75 m from it, where a search's viewpoints keep within
+  7.5 m of it (#761's review)."""
+  from pluggybot.home import store
+  spike = _energy_spike(monkeypatch)
+  at = spike.address_of(store.SHELF)
+  cart = store.loading_cart_place()[:2]
+  life = _SpikeLife(drops=0)
+  assert spike.remember_area(life, "stock_shelf_far")
+  assert life.body.found == [spike.STORE_TAG, 85], "not in the reference's order"
+  assert life.body.nears == [pytest.approx((at["x"], at["y"])), pytest.approx(cart)]

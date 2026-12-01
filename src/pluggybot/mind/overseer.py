@@ -5336,11 +5336,16 @@ def _refused_record(e: "llm.CallRefused", wall_s: float) -> dict:
   and its error body's small fields, `streamed` where a stream sent it),
   `rateLimit` (a limit a router stated) and `headerNames`."""
   values = e.headers.get("values") or {}
+  # the docs' `provider_code` wins where a body gives both, as the key is named
+  # for it, and the router's own name is kept beside it where the two differ
+  code = e.error.get("provider_code", e.error.get("provider_error_code"))
+  error_code = e.error.get("provider_error_code")
   said = {"origin": values.get("x-openrouter-error-origin"),
           "providerName": e.error.get("provider_name") or values.get("x-provider-name"),
           "code": e.error.get("code"),
           "errorType": e.error.get("error_type"),
-          "providerCode": e.error.get("provider_code"),
+          "providerCode": code,
+          "providerErrorCode": None if error_code == code else error_code,
           "limitSource": e.error.get("limit_source"),
           "errorCode": values.get("x-error-code"),
           "streamed": e.streamed or None}

@@ -3,7 +3,7 @@ offered job flown the way the robot's own attempt runs and graded by the
 job's own grader -- so a passing verdict here is the verdict a robot would
 be paid for, and a robot that never earns it is a finding about the robot.
 
-  --feature drawer | door | cube | chest | table | pass | kitchen | shelf
+  --feature drawer | door | cube | chest | table | pass | kitchen | shelf | far
                     a hand job: `open_drawer`, `open_door`, `place_cube` or
                     `open_chest` offered on the storeroom's counter, or
                     `set_table` at the restaurant's table (#560) -- or
@@ -11,7 +11,10 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     `set_table_shelf`, laid from the kitchen's shelf (#682's
                     stage C; a kind with no reference written yet is
                     refused), or `stock_shelf`, the shop's shelf stocked from
-                    its cart (#736) -- as the cadence offers it -- the area's address and directions,
+                    its cart (#736), or `stock_shelf_far`, from the cart in
+                    the loading zone (#761, not offered; its rack's tags put
+                    into this flight's house, `home.store.LOADING`) -- as the
+                    cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
                     set out -- claimed, the hand-written reference's two
@@ -22,7 +25,8 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     station (`--from station`) or inside the storeroom's
                     door (`--from store`), or in front of the restaurant's
                     pass (`--from pass`) or of its kitchen's shelf (`--from
-                    shelf`); `--n` draws from K, a process
+                    shelf`) or of the loading zone's cart (`--from cart`);
+                    `--n` draws from K, a process
                     each (`--jobs`), a row each (`--into DIR`); `--view`
                     watches one, `--strip` its filmstrip, `solve.png`.
                     Each flight draws noise of its own, keyed by its job,
@@ -87,7 +91,7 @@ HAND_JOBS = {"drawer": ("open_drawer", "drawer"), "door": ("open_door", "door"),
              "table": ("set_table", "dining_table_0"),
              "pass": ("set_table_pass", "dining_table_0"),
              "kitchen": ("set_table_shelf", "dining_table_0"),
-             "shelf": ("stock_shelf", "shop_shelf")}
+             "shelf": ("stock_shelf", "shop_shelf"), "far": ("stock_shelf_far", "shop_shelf")}
 
 
 def refused(feature: str) -> str | None:
@@ -158,6 +162,23 @@ def pass_start() -> tuple[float, float, float]:
   return ct.pass_set_out(0).start
 
 
+def loading_view() -> tuple[tuple[float, float], list[float], float, float]:
+  """The loading zone's work, as `pass_view` gives the pass's: the cart's
+  middle there, and a camera from its north-east onto the robot's hands at it
+  (`--feature far`'s pick-ups, #761)."""
+  from pluggybot.home import store
+  cx, cy, _ = store.loading_cart_place()
+  return (cx, cy), [cx + 0.1, cy + 0.3, 0.8], 2.2, -120.0
+
+
+def cart_start() -> tuple[float, float, float]:
+  """In front of the loading zone's cart, facing the rack (`--from cart`):
+  where an offline flight of the shelf stocked from it starts
+  (`counter.loading_set_out`, #761)."""
+  from pluggybot.evaluation import counter as ct
+  return ct.loading_set_out(0).start
+
+
 def shelf_start() -> tuple[float, float, float]:
   """In front of the restaurant kitchen's shelf, facing it (`--from shelf`):
   where an offline flight of the place laid from it starts
@@ -174,15 +195,19 @@ def noise_of(kind: str, start: str, draw: int | None) -> str:
 
 
 def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
-              stock: bool = False):
+              stock: bool = False, loading: bool = False):
   """One humanoid in its house, as a served robot is built -- the hosting
   pack, near-field on, the world's activities on its seam, a board and a
   ledger, a mind with a library -- at `start`, a fresh map begun, drawing
   `noise`'s noise (None: the robot's own). `stock`: the shop's stock put
   into the house as its job brings it, where the served house has none
-  (`home.store.SERVED`), put away until the offer sets it out."""
+  (`home.store.SERVED`), put away until the offer sets it out. `loading`:
+  the loading zone's tags put in too, its job's (#761), which no served
+  house has yet (`home.store.LOADING`): this process's house has them."""
   from pluggybot.body import body_for
   from pluggybot.home import store
+  if loading:
+    store.LOADING = True
   cfg = world_config(HUMANOID_HOME)
   spec = world_spec(cfg["model"])
   if stock and not store.SERVED:
@@ -209,7 +234,7 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   from pluggybot.home import world as home
   at = (life.body.charge_standoff() if start == "station" else STORE_START if start == "store"
         else pass_start() if start == "pass" else shelf_start() if start == "shelf"
-        else tuple(home.SPAWNS[start]))
+        else cart_start() if start == "cart" else tuple(home.SPAWNS[start]))
   life.body.start_at(*at)
   life.body.start_discovery()
   return life, viewer
@@ -226,7 +251,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
   wall = time.time()
   with tempfile.TemporaryDirectory() as state_dir:
     life, viewer = hand_life(state_dir, start, "open" if view else None, noise,
-                             stock=feature == "shelf")
+                             stock=feature in ("shelf", "far"), loading=feature == "far")
     data, body = life.data, life.body
     if draw is not None:
       life.tasks.seq = int(draw)
@@ -240,14 +265,16 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
     body.step_hooks.append(watch_falls)
     if viewer is not None:
       # ...on where the work begins: the pass's or the shelf's pick-ups, else the prop
-      first = {"pass": pass_view, "kitchen": shelf_view}.get(feature)
+      first = {"pass": pass_view, "kitchen": shelf_view, "far": loading_view}.get(feature)
       _, lookat, distance, azimuth = first() if first else work_view(prop)
       viewer.cam.lookat[:] = lookat
       viewer.cam.distance, viewer.cam.azimuth, viewer.cam.elevation = distance + 0.2, azimuth, -22.0
     shots = None if not strip else (
       _HandStrip(life, prop, also=(pass_view(),), tiles=20, work_every=15.0) if feature == "pass"
       else _HandStrip(life, prop, also=(shelf_view(),), tiles=24, work_every=15.0)
-      if feature == "kitchen" else _HandStrip(life, prop))
+      if feature == "kitchen"
+      else _HandStrip(life, prop, also=(loading_view(),), tiles=24, work_every=15.0)
+      if feature == "far" else _HandStrip(life, prop))
 
     def fly():
       yield from body.look_around_routine()
@@ -437,16 +464,17 @@ def main() -> None:
   parser.add_argument("--feature", choices=tuple(HAND_JOBS), default="drawer",
                       help="the hand job: the drawer, the door, the cube, the chest or the "
                            "table, or the table laid from the pass or from the kitchen's shelf, "
-                           "or the shop's shelf stocked")
+                           "or the shop's shelf stocked, from its cart or from the loading zone's")
   parser.add_argument("--view", action="store_true", help="watch one flight in the viewer")
   parser.add_argument("--n", type=int, default=1,
                       help="how many draws, from --draw, a process each")
-  parser.add_argument("--from", dest="start", choices=("station", "store", "pass", "shelf", "tour"),
+  parser.add_argument("--from", dest="start",
+                      choices=("station", "store", "pass", "shelf", "cart", "tour"),
                       default="station",
                       help="each flight from in front of the station, inside the "
                            "storeroom's door, in front of the restaurant's pass or of its "
-                           "kitchen's shelf, or each of `--n` from the next of eight places "
-                           "across the house (`tour`)")
+                           "kitchen's shelf or of the loading zone's cart, or each of `--n` "
+                           "from the next of eight places across the house (`tour`)")
   parser.add_argument("--draw", type=int, default=None,
                       help="the draw of its prop's hidden dynamics (default: the "
                            "board's own sequence, 0; with --n, the first)")
@@ -483,7 +511,8 @@ def main() -> None:
     from pluggybot.humanoid import mission
     mission.WALK_NPZ = Path(WALKER)
   if args.start == "tour" and (args.view or args.strip):
-    parser.error("--view and --strip fly one: name its start (station, store, pass or shelf), not tour")
+    parser.error("--view and --strip fly one: name its start (station, store, pass, shelf or "
+                 "cart), not tour")
   why = refused(args.feature)
   if why:
     parser.error(why)
