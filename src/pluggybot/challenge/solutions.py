@@ -1041,9 +1041,9 @@ STOCK = _stock_job()
 
 #: THE TABLE CLEARED (#757's stage 1): table 0's place after a meal cleared
 #: (`counter.clear_set_out`): the trash into the bin by the right hand, each
-#: dish into the tray by the left -- the fork, the plates, the second onto the
-#: first, and the cup last, which a plate's way to the stack knocked over --
-#: each from a stance stepped to it and carried to the tray by a step aside. Every tag read from 0.3 m back, the bin's
+#: dish into the tray by the left -- the cup and the fork, then the plates,
+#: the second onto the first -- each from a stance stepped to it and carried
+#: to the tray by a step aside. Every tag read from 0.3 m back, the bin's
 #: turned to it; each hand placed off the card at its hover, or the piece's
 #: own tag where `spot` reads it there. Stage 1's rounds are SimNotes,
 #: "Clearing a table"; not offered, never shown to a mind.
@@ -1057,6 +1057,18 @@ CLEAR_AT = '''def at(w):
 CLEAR_CARRY = '''def carry(d):
   if d * d > 0.0009:
     if not step(0, d):
+      pass
+'''
+CLEAR_GO = '''def go(h, x, y, z, f, g):
+  dx = x - read(h + ".x")
+  dy = y - read(h + ".y")
+  dz = z - read(h + ".z")
+  d = sqrt(dx * dx + dy * dy + dz * dz)
+  if d > 0.01:
+    if not pull(h, dx, dy, dz, f, d, give=g):
+      pass
+  elif d > 0.002:
+    if not move_hand(h, x, y, z):
       pass
 '''
 CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
@@ -1312,7 +1324,7 @@ CLEAR_RUN = '''def clear_table():
     else:
       withdraw("left")
 '''
-CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, PASS_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR_PUT)
+CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, CLEAR_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR_PUT)
 CLEAR = (TABLE[0], CLEAR_RUN)
 
 
@@ -1400,6 +1412,10 @@ def job_routine(life, kind: str, world: str):
   return {"errand": result, "procedure": {k: run.get(k) for k in ("ok", "failedAt", "seconds")},
           "steps": [(st.get("verb"), st.get("ok"), st.get("why"), st.get("reason"))
                     for r in runs for st in r.get("steps", [])],
+          # ...and where each ran: the def its line is in ("" for the run's
+          # own), its line, the run it is in
+          "where": [(st.get("in", ""), st.get("line"), i) for i, r in enumerate(runs)
+                    for st in r.get("steps", [])],
           "locals": run.get("locals"), "secret": dict(secret),
           "grade": {"ok": bool(verdict.get("ok")), "reason": verdict.get("reason", ""),
                     "points": verdict.get("points", 0)}}

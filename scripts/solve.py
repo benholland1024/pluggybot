@@ -276,7 +276,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "wallS": round(time.time() - wall), "falls": falls,
            "find": {k: find.get(k) for k in ("found", "why", "seconds", "viewpoints",
                                              "arounds")},
-           "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"]}
+           "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"],
+           "where": run["where"]}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
   if view and viewer is not None:
