@@ -5777,11 +5777,22 @@ class HubLifecycle:
     if area is None or k is None or not area.present(self.model):
       self._say(f"TASK {task.id}: this world has no {target} to set out")
       return
+    if not self._sets_out(area, task.kind):
+      self._say(f"TASK {task.id}: this world has nothing at the {target} to set out for "
+                f"{task.kind}")
+      return
     area.set_out(self.model, self.data, target, int(k), kind=task.kind)
     act = self._target_activity(target)
     if act is not None:
       act.renew(self.model, area.drawn(target, int(k)))
     self._say(f"TASK {task.id}: the {target} is set out")
+
+  def _sets_out(self, area, kind: str) -> bool:
+    """Whether this world has what an offer of `kind` sets out in `area`
+    (`home.jobs`), where the area says (the table's: a table cleared's tray
+    and bin, which no served house has in #757's stage 1)."""
+    sets_out = getattr(area, "sets_out", None)
+    return sets_out is None or sets_out(self.model, kind)
 
   def _worked_props(self) -> set:
     """The job targets whose things a robot is touching now (#559, #560;
@@ -5868,7 +5879,7 @@ class HubLifecycle:
     for target, t in self._newest_offers().items():
       k = int(t.secret["draw"])
       area = jobs.area_of(target)
-      if t.open:
+      if t.open and self._sets_out(area, t.kind):
         area.set_out(self.model, self.data, target, k, kind=t.kind)
       else:
         area.redraw(self.model, self.data, target, k)

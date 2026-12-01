@@ -193,17 +193,26 @@ SET_OUTS = {"set_table": ct.table_set_out, "set_table_pass": ct.pass_set_out,
             "set_table_shelf": ct.shelf_set_out, "clear_table": ct.clear_set_out}
 
 
+def sets_out(model, kind: str) -> bool:
+  """Whether this world has what an offer of `kind` sets out at the table:
+  the dishware, and for a table cleared its tray, bin and pieces too
+  (`attach_clearing`), which no served house has in #757's stage 1."""
+  return present(model) and (SET_OUTS.get(kind) is not ct.clear_set_out
+                             or clearing_present(model))
+
+
 def set_out(model, data, target: str, k: int, kind: str = "set_table") -> None:
   """The place set out for an offer of `kind` drawing `k`: every piece where
   that kind's set-out k puts it (`SET_OUTS`) and the card at its place, live
   and still, their hidden parameters drawn (`redraw`) -- a table cleared's
   pieces, tray and bin too."""
   _ours(target)
+  # ...refused before anything is drawn into the world
+  if SET_OUTS[kind] is ct.clear_set_out and not clearing_present(model):
+    raise KeyError(f"this world has no tray or bin to clear {target} into")
   so = SET_OUTS[kind](k)
   redraw(model, data, target, k)
   if isinstance(so, ct.ClearSetOut):
-    if not clearing_present(model):
-      raise KeyError(f"this world has no tray or bin to clear {target} into")
     dw.place(model, data, {p: so.pieces[p] for p in dw.PIECES}, so.card, SURFACE_Z)
     cl.place(model, data, {p: so.pieces[p] for p in cl.PIECES}, so.containers, SURFACE_Z,
              heights=so.heights)
@@ -272,6 +281,12 @@ def _spots(model) -> list[tuple[np.ndarray, float]]:
     sets.append((ct.CLEAR_SOURCES, ct.place_to_world, SURFACE_Z))
   for sources, to_world, z in sets:
     for piece, ((x, y), (dx, dy), _) in sources.items():
+      # ...a piece set out on another (`CLEAR_ON`) is an offset from that
+      # one's middle, and drawn within both's spread
+      under = ct.CLEAR_ON.get(piece) if sources is ct.CLEAR_SOURCES else None
+      if under is not None:
+        (ux, uy), (udx, udy), _ = sources[under]
+        x, y, dx, dy = x + ux, y + uy, dx + udx, dy + udy
       out.append((np.array([*to_world(x, y), z]), radius(piece) + float(np.hypot(dx, dy))))
   out.append((np.array([*ct.place_to_world(ct.CARD_IN, 0.0), SURFACE_Z]), radius("place_card")))
   return out

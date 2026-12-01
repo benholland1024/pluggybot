@@ -166,8 +166,9 @@ def test_trash_left_on_the_table_fails_naming_it_alone():
   mujoco.mj_forward(model, data)
   ok, _, why = _graded(model, data)
   assert not ok and why.startswith("the can ended "), why
-  assert ("cm from the bin's middle: each piece of trash must rest in the bin, its middle inside "
-          "its walls and its lowest point under its rim") in why, why
+  assert "cm from the bin's middle, " in why, why
+  assert ("cm past its walls: each piece of trash must rest in the bin, its middle inside its "
+          "walls and its lowest point under its rim") in why, why
   assert "tray" not in why and "napkin" not in why, why
 
 
@@ -544,6 +545,62 @@ def test_a_robot_part_at_the_tray_or_the_bin_is_in_the_way_and_one_touching_a_pi
   for _ in range(50):
     mujoco.mj_step(model, data)
   assert restaurant.touched_by(model, data, restaurant.TABLE, {model.geom("part").id})
+
+
+def test_the_napkins_spot_in_the_way_is_where_it_is_set_out_on_the_second_plate():
+  """The napkin's set-out is an offset from the second plate's middle
+  (`CLEAR_ON`): what stands in the way of an offer is asked where the napkin
+  is set out (`_clear_middles`' middle), and never at that offset read as a
+  place on the table -- the table's south edge, where a robot at the place
+  has its hands (the code review of #757's stage 1)."""
+  model, _ = _world()
+  spots = [c[:2] for c, _ in restaurant._spots(model)]
+  ox, oy = ct.place_to_world(*ct.CLEAR_SOURCES["napkin"][0])
+  assert not any(math.hypot(x - ox, y - oy) < 0.01 for x, y in spots), "a spot at the offset"
+  mx, my = restaurant.CLEAR_PARK_AT["napkin"]
+  assert any(math.hypot(x - mx, y - my) < 1e-9 for x, y in spots), "no spot at the napkin"
+
+
+def test_an_offer_of_a_table_cleared_in_a_world_without_its_things_is_said_and_sets_nothing(
+    tmp_path):
+  """A table cleared offered where the world has the dishware but not the
+  tray and the bin (every served house in stage 1) -- a cadence that names
+  it, a restart over a save that holds one -- is said, and nothing is set
+  out or drawn: never a KeyError on the physics seam (the code review of
+  #757's stage 1)."""
+  from test_table_job import _life  # noqa: I001 -- tests/ is on sys.path
+  from pluggybot.lifecycle import HUMANOID_HOME, task_producer
+  life = _life(tmp_path)
+  assert restaurant.present(life.model) and not restaurant.clearing_present(life.model)
+  made, secret = task_producer(life.tasks, HUMANOID_HOME, procedures=True)._build(
+    "clear_table", restaurant.TABLE)
+  task = life.tasks.offer("clear_table", restaurant.TABLE, params=made, secret=secret,
+                          ttl=3000.0, t=float(life.data.time))
+  said = []
+  life.say_hooks.append(lambda t, msg, *a: said.append(msg))
+  mass = life.model.body_mass.copy()
+  life._set_out_job(task)
+  assert any(m == f"TASK {task.id}: this world has nothing at the {restaurant.TABLE} to set "
+             "out for clear_table" for m in said), said
+  assert np.array_equal(life.model.body_mass, mass)
+  assert restaurant.away(life.model, life.data, restaurant.TABLE)
+  life.restore_jobs()
+  assert restaurant.away(life.model, life.data, restaurant.TABLE)
+
+
+def test_a_piece_just_past_its_containers_walls_is_told_how_far_past():
+  """A reading is printed against its line (#737): a piece whose middle
+  ended past its container's walls is told how far past them, not only how
+  far from the middle -- 1 mm past the tray's near wall, a cup reads it (the
+  code review of #757's stage 1)."""
+  model, data = _set_out()
+  _cleared(model, data)
+  _put(model, data, "cup", "tray", (-(cl.TRAY_IN[0] + 0.001), 0.10))
+  mujoco.mj_forward(model, data)
+  ok, metrics, why = _graded(model, data)
+  assert metrics["cup"]["inM"] == pytest.approx(-0.001, abs=1e-4)
+  assert not ok and why.startswith("the cup ended "), why
+  assert "cm from the tray's middle, 0.1 cm past its walls: each dish must rest" in why, why
 
 
 def test_a_world_without_a_table_cleareds_things_is_refused_its_set_out():

@@ -250,7 +250,7 @@ def _cleared(raw: dict, metrics: dict) -> tuple[bool, str]:
     c, q = CONTAINER[p], raw[p]
     if float(q["inM"]) <= 0.0:
       out_of[c].append(f"the {_named(p)} ended {100 * float(q['offM']):.0f} cm from the "
-                       f"{c}'s middle")
+                       f"{c}'s middle, {_cm(-float(q['inM']), 0.0, 1)} cm past its walls")
     elif float(q["underRimM"]) <= 0.0:
       over[c].append(f"the {_named(p)} rests {_cm(-float(q['underRimM']), 0.0, 1)} cm over "
                      f"the {c}'s rim")

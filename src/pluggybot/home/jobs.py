@@ -13,6 +13,9 @@ counter, the table a place is laid at.
                                kind sets it out (the table's place laid
                                from beside it, from the pass or from the
                                kitchen's shelf)
+  sets_out(model, kind)        (the table's) whether the world has what
+                               that kind sets out: a table cleared's tray
+                               and bin are in no served house (#757)
   redraw(model, data, t, k)    draw k's hidden dynamics alone (a restart's)
   drawn(t, k)                  draw k's truth, its activity's
   touched_by(model, data, t, geoms)
