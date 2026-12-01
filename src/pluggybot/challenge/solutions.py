@@ -1079,6 +1079,19 @@ FAR_CANDLE_IN = 0.45
 #: call 3 on #761, its first lead): at its middle (#736's) the frame was lost
 #: at the walk's lift or past the staff door in 2 of 6 carries begun (round 1).
 FAR_FRAME_UP = 0.025
+#: How far back a pick steps where #736's `near` cannot read its product's tag,
+#: m (#736's steps sideways by its offset): the candle's aim, 0.34 m ahead and
+#: 0.225 m left, sits 33.5 deg off the head's facing, at the colour picture's 34
+#: deg edge -- a step that went long put it out, `near` stepped across, read it,
+#: stepped back and lost it again, and its closing `spot` ended the run (R5, and
+#: R1's frames). A label (`near`'s `w` 0.5) still steps sideways.
+FAR_UNREAD_BACK = 0.08
+#: How far left of #736's aim each product is set down, m (the frame, the
+#: candle): the drift along the board measured over R2-R5's set-downs, its
+#: right positive as one faces the shelf -- the frame +1.13 cm (sd 1.77, 184),
+#: the candle +0.60 (sd 1.50, 200) -- every set-down that missed its label's 4
+#: cm but one missed to the right.
+FAR_ALONG = (0.011, 0.006)
 #: Where the carried walk goes first, m west of the staff door's middle: past
 #: the door it turned into the aisle round the shelf's north-west corner, the
 #: carried hand on the inside of that turn -- the shelf's hardest touch on a
@@ -1137,12 +1150,16 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   one = shelf[shelf.index("def one(lab,i):"):shelf.index("\n\ndef side(d):")] + "\n"
   one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
   one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
+  one = _rep(one, "+0.035*(lab>81);w=w+(0.19-w)",
+             f"+0.035*(lab>81)+{FAR_ALONG[0]:g}*(1-i)+{FAR_ALONG[1]:g}*i;w=w+(0.19-w)")
   one = _rep(one, "  side(my-0.87+0.36*i-0.25*k+tz)\n",
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
              "  if not face(%(east)g):pass\n")
   one = one[:one.index("  if i==0:\n    a=0\n")]
   near = shelf[shelf.index("def near(t,w,yt,o):"):]
+  # ...a pick's tag unread steps back, never across (a label's steps across)
+  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
   side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
   # ...its budget #736's and the second find's patience

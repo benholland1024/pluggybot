@@ -365,7 +365,8 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   assert set(library.runnable()) == {"to_cart", "stock"}
   near, side, one = helpers
   shelf = hands_check.SHELF
-  assert near == shelf[shelf.index("def near(t,w,yt,o):"):]
+  assert near == shelf[shelf.index("def near(t,w,yt,o):"):].replace(
+    "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{solutions.FAR_UNREAD_BACK:g}*(w<0.4);q=1"), "#736's, a pick's unread tag stepping back"
   assert side in shelf, "#736's own side"
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
   grip = 'gz=read("spot.z")-0.035*i;'
@@ -373,7 +374,10 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   assert one.startswith(ours.replace("def one(lab,i):", "def one(lab,i,bx,by):").replace(
     grip, f'gz=read("spot.z")-0.035*i+{solutions.FAR_FRAME_UP:g}*(1-i);'))
   rest = shelf[shelf.index("  near(tl,0.5,0.23-tz,0.08)\n"):shelf.index("  if i==0:\n    a=0")]
-  assert one.endswith(rest), "#736's set-down as it is"
+  aim = "+0.035*(lab>81);w=w+(0.19-w)"
+  assert rest.count(aim) == 1 and solutions.FAR_ALONG[0] > solutions.FAR_ALONG[1] > 0
+  assert one.endswith(rest.replace(aim, f"+0.035*(lab>81)+{solutions.FAR_ALONG[0]:g}*(1-i)"
+                                        f"+{solutions.FAR_ALONG[1]:g}*i;w=w+(0.19-w)")), "#736's set-down, aimed left"
 
 
 def _calls(source: str) -> list[tuple[str, list]]:
