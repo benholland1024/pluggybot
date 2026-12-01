@@ -1237,7 +1237,7 @@ CHECKOUT_NEAR = '''def near(t,xt,yt,o):
   spot(t)
 '''
 CHECKOUT_ITEM = '''def item(t,i):
-  j=1-i;g=0;n=0
+  j=1-i;g=0;n=0;f=%(spread)g*(i-j)
   while g+(n>1)==0:
     n=n+1
     near(t,%(ahead)g,%(pick_left)g,0.1)
@@ -1274,9 +1274,9 @@ CHECKOUT_ITEM = '''def item(t,i):
     k=k-1
     if read("register.lines")>l:k=0
     if k>0:wait(0.1)
-  side(%(to_mat)g)
-  near(106,%(mat_ahead)g,%(mat_tag_left)g,0)
-  x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g-r;z=read("spot.z")+oz+%(clear)g
+  side(%(to_mat)g+f)
+  near(106,%(mat_ahead)g,%(mat_tag_left)g-f,0)
+  x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
   if not reach("left",x,w,z,1,0,0,0,1,0):
     if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
@@ -1319,7 +1319,7 @@ CHECKOUT_RUN = '''def check_out():
   item(76,1)
   if not step(-%(mat_in)g,0):pass
   square(88,106,%(mat_square)g)
-  side(%(back)g)
+  side(%(back)g-%(spread)g)
   item(77,0)
 '''
 #: Where the walk to the counter stops, m out of its face, in front of its
@@ -1426,6 +1426,16 @@ SQUEEZE_N = 80.0
 #: were let go 5-11 cm up, faster than the grader's 0.5 m/s by the time they
 #: met the mat (a fall of 1.27 cm reaches it).
 SETDOWN_HIGH, SETDOWN_OVER = 0.008, 0.004
+#: How far either side of the mat's middle the products are set down, m: the
+#: candle to its left, the frame to its right as one faces it (where its tag
+#: is, looked at for the last time before the frame goes down), each spot
+#: brought in front of the left shoulder as the middle was. Both set down at
+#: the middle, the frame came down on the candle: round 6's B, the candle off
+#: the mat or both tipped in 7 runs where the frame ended there, and its one
+#: pass had them 10 cm apart by chance. The grader's room is 0.13 m either
+#: side (`challenge.checkout.SPARE_M` in from the mat's edge); the candle's
+#: half-width is 3.5 cm and the frame's panel's 3.75 (`activity.stock`).
+MAT_SPREAD = 0.07
 
 
 def _checkout_terms() -> dict:
@@ -1450,7 +1460,7 @@ def _checkout_terms() -> dict:
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
           "mat_in": MAT_IN, "let_out": LET_OUT, "squeeze": SQUEEZE_N,
-          "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "candle_x": cx, "candle_z": round(-cz, 4),
+          "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
           "to_mat": round(mat_b - scan_b, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),

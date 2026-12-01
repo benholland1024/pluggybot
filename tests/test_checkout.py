@@ -468,6 +468,55 @@ def test_the_checkout_reference_passes_every_verb_s_arguments_in_their_places():
           assert len(node.args) <= order.index("speed"), ast.unparse(node)
 
 
+def test_the_checkout_reference_sets_its_two_products_down_apart_each_before_the_left_shoulder():
+  """Both set-downs aimed at the mat's middle, and the frame came down on the
+  candle: round 6's B had the candle off the mat or both tipped in 7 runs
+  where the frame ended there. Read off our reference's own source, with the
+  mat's tag where `near(106)` puts it: the candle's aim and the frame's are
+  `2 * MAT_SPREAD` apart across the mat, the candle's on its left, each in
+  front of the left shoulder as the middle was -- and the sidestep to the mat
+  and the one back to the frame carry the same offset."""
+  import ast
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import counter as ct
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  run = next(s for s in solutions.PROCEDURES["checkout"] if s.startswith("def check_out("))
+  body = ast.parse(item).body[0].body
+  assigned = {n.targets[0].id: n.value for n in ast.walk(ast.Module(body=body, type_ignores=[]))
+              if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
+  calls = [n for n in ast.walk(ast.Module(body=body, type_ignores=[])) if isinstance(n, ast.Call)]
+  near_mat = next(c for c in calls if getattr(c.func, "id", "") == "near"
+                  and ast.literal_eval(c.args[0]) == 106)
+  to_mat = [c for c in calls if getattr(c.func, "id", "") == "side"][-1]
+
+  def value(node, i, **names):
+    scope = {"i": i, "j": 1 - i, "r": 0.0, "read": lambda name: 0.0, **names}
+    if "f" in assigned:
+      scope["f"] = eval(compile(ast.Expression(assigned["f"]), "f", "eval"), {}, scope)
+    return eval(compile(ast.Expression(node), "expr", "eval"), {}, scope)
+
+  terms = solutions._checkout_terms()
+  # ...the aim across the mat, its tag's reading taken as 0: the mat's middle
+  # is `mat_left` from its tag, so what is left over is the aim off the middle
+  aim = {i: value(assigned["w"], i) - terms["mat_left"] for i in (1, 0)}
+  # ...apart by both products' half-widths and the 2-6 cm a set-down lands
+  # off its aim, each inside the grader's room by as much
+  room = checkout.MAT_HALF[1] - gc.SPARE_M
+  assert aim[1] - aim[0] >= stock.CANDLE_R + stock.PANEL[1] + 0.05, (
+    f"the frame's aim {aim[1] - aim[0]:.3f} m from the candle's across the mat")
+  assert room - 0.05 >= aim[1] > 0 > aim[0] >= -(room - 0.05), aim
+  assert aim[1] - aim[0] == pytest.approx(2 * solutions.MAT_SPREAD), aim
+  for i in (1, 0):
+    # ...where near(106) stands the tag, plus the tag's way to the aim
+    tag_y = value(near_mat.args[2], i)
+    assert tag_y + value(assigned["w"], i) == pytest.approx(ct.ITEM_LEFT), i
+    # ...the sidestep from the scanner's stance to the aim's
+    assert value(to_mat.args[0], i) == pytest.approx(terms["to_mat"] + aim[i]), i
+  back = next(c for c in ast.walk(ast.parse(run)) if isinstance(c, ast.Call)
+              and getattr(c.func, "id", "") == "side")
+  assert value(back.args[0], 1) == pytest.approx(terms["back"] - aim[1])
+
+
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
   """`dishware.set_const` counts afresh the bodies whose weight is held, and
   MuJoCo holds none while the count is 0: in a world whose only put-away
