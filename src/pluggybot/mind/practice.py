@@ -140,12 +140,13 @@ first def's budget, and every call spends from it."""
 VERB_TESTS = """
 A verb may also stand alone as the test of an `if` or an `elif` -- `if
 move_hand("left", 0.3, 0.2, 0.9):` or `if not reach(...):` -- and then it
-runs as the test: true when it did what it said, false when it did not or a
-`read` in its arguments has no reading, and its failing does not stop the
-procedure."""
+runs as the test: true when it did what it said, false when it did not or an
+argument could not be computed (a `read` with no reading, say), and its
+failing does not stop the procedure."""
 #: ...a call too, where it may be one.
 CALL_TESTS = """ So may a call: true when its def
-ran to its end or a `return`, false where it stopped short."""
+ran to its end or a `return`, false where it stopped short (a `read` in it
+with no reading, say)."""
 #: ...and a fall, which no test reads (#671; `steps.run_verb`): it stops the
 #: run as it fails a job's try.
 FALL_TESTS = """ But if

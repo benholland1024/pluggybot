@@ -772,8 +772,9 @@ def test_the_language_says_steps_bounds_and_that_a_read_with_no_reading_ends_a_r
     text = " ".join(practice.language_text(facts).split())
     assert ("A procedure runs until it ends, a verb fails, you fall, you `read` a sensor "
             "that has no reading (it says why), its budget runs out") in text
-    assert ("false when it did not or a `read` in its arguments has no reading, and its "
-            "failing does not stop the procedure") in text
+    assert ("false when it did not or an argument could not be computed (a `read` with no "
+            "reading, say), and its failing does not stop the procedure") in text
+    assert "false where it stopped short (a `read` in it with no reading, say)." in text
   step = st.HANDS_VERBS["step"]
   moved = dict(step.args, left=st.Arg("float", lo=-0.25, hi=0.25, default=0.0),
                turn=st.Arg("float", lo=-1.5, hi=1.5, default=0.0))
@@ -790,6 +791,10 @@ def test_the_language_says_steps_bounds_and_that_a_read_with_no_reading_ends_a_r
   tested = r["steps"][0]
   assert r["ok"] and r["testsFalse"] == 1 and r["total"] == 2, r
   assert (tested["verb"], tested["reason"], tested.get("tested")) == ("wait", said, True), tested
+  # ...and a def an `if` tests, which reads one inside it: false, and on
+  r, _ = run('def x():\n  if y():\n    n = 1\n  wait(1)\n\ndef y():\n  a = read("spot.x")\n')
+  assert r["ok"] and r["testsFalse"] == 1 and r["steps"][-1]["verb"] == "wait", r
+  assert any(s.get("reason") == said and s.get("tested") for s in r["steps"]), r
 
 
 # ---- the fence, extended to loops ------------------------------------------------
