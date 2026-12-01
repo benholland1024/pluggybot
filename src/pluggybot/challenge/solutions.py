@@ -1180,6 +1180,28 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
 FAR_LIBRARY, FAR = _far_job()
 
 
+def _clear_approach() -> str:
+  """The table cleared's walk to its place: the table's (`TABLE[0]`), its last
+  step ahead taken in two where it is over 0.45 m, as the pass's walk to the
+  place takes it (`PASS_TO_PLACE`): a step goes 0.5 m at most, and asked
+  0.504-0.525 m (3 of 64 flights over the tour, #757's rounds 1 and 5) one was
+  refused, left no reading for the walk's next line, and ended the run before
+  the clear began. The served table reference's own walk is left as it is."""
+  from pluggybot.activity import dishware as dw
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import places as addresses
+  from pluggybot.home import restaurant
+  old = "  if not step(x - %(ahead)g + %(nearer)g, 0):\n    pass\n"
+  new = ("  x = x - %(ahead)g + %(nearer)g\n  if x > 0.45:\n    if not step(x / 2, 0):\n      pass\n"
+         "    h = h + read(\"step.turn\")\n    x = x / 2\n  if not step(x, 0):\n    pass\n")
+  assert TABLE_APPROACH.count(old) == 1
+  address = addresses.area(restaurant.TABLE)["address"]
+  ahead = ct.CARD_IN + ct.TABLE_GAP - dw.CARD[1] - dw.FILM
+  return TABLE_APPROACH.replace(old, new) % {
+    "ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4), "back": round(ahead + 0.3, 4),
+    "wider": WIDER, "nearer": NEARER, "facing": FACING}
+
+
 #: THE TABLE CLEARED (#757's stage 1): table 0's place after a meal cleared
 #: (`counter.clear_set_out`): the trash into the bin by the right hand, each
 #: dish into the tray by the left -- the fork, the plates, the second onto the
@@ -1493,7 +1515,7 @@ CLEAR_RUN = '''def clear_table():
       withdraw("left")
 '''
 CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, CLEAR_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR_PUT)
-CLEAR = (TABLE[0], CLEAR_RUN)
+CLEAR = (_clear_approach(), CLEAR_RUN)
 
 
 #: The procedures that discharge each job, by kind: each run in turn, a run

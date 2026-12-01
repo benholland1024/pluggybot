@@ -119,6 +119,24 @@ def test_the_clear_reference_is_a_library_the_served_language_takes():
   assert set(library.runnable()) == {"to_table", "clear_table"}
 
 
+def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
+  """The table cleared's walk to its place is the table's (`TABLE[0]`) but
+  its last step ahead, taken in two where it is over 0.45 m, as the pass's
+  walk takes it: a step goes 0.5 m at most, and asked 0.504-0.525 m (#757's
+  rounds 1 and 5, 3 flights of 64) the step was refused, its turn left
+  unread, and the walk's next line ended the run before the clear began.
+  The served table reference's own walk is left as it is."""
+  from pluggybot.challenge import solutions
+  walk, table = solutions.CLEAR[0], solutions.TABLE[0]
+  split = ("  if x > 0.45:\n    if not step(x / 2, 0):\n      pass\n"
+           "    h = h + read(\"step.turn\")\n    x = x / 2\n  if not step(x, 0):\n    pass\n")
+  assert walk.count(split) == 1
+  assert "x / 2" not in table
+  # ...and nothing else of the table's walk differs
+  head, tail = walk.split(split)
+  assert table.startswith(head.rsplit("\n", 2)[0]) and table.endswith(tail)
+
+
 def _pass_cup_grip():
   """The pass reference's cup grip as its source says it: how far short of
   the cup's middle it is aimed along the fingers' way, how far under the
