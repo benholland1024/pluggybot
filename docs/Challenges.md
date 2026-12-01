@@ -728,9 +728,10 @@ lifted, the stack's offset and the body's worst tilt.
 
 **Its reason names every piece at fault** as the table's does (§12): once,
 by its first fault in the criteria's order -- a dish's drop, where it ended
-("the can ended 41 cm from the bin's middle"), how far over its container's
-rim, the stack, the cup's tilt -- each rule said once over the pieces it
-names, each reading against its line as `lid.against` prints it (#737).
+("the can ended 44 cm from the bin's middle, 24.8 cm past its walls"), how
+far over its container's rim, the stack, the cup's tilt -- each rule said
+once over the pieces it names, each reading against its line as
+`lid.against` prints it (#737).
 
 **A dish on the stacked plates is over the rim** -- the upper plate's floor
 is 33 mm up, the rim 30 -- so the tray is 0.34 m deep and 0.28 across
