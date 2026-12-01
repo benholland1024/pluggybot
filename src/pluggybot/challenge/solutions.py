@@ -1048,16 +1048,12 @@ STOCK = _stock_job()
 #: then both trips -- each #736's own `one` (`hands_check.SHELF`), its
 #: sidestep carry a walk off tag 85 to `FAR_OUT` m out of the shelf in front
 #: of its label, its trip back cut: the walk back to the cart off 85 and a
-#: step in off the candle's tag take its place. The frame's tag is looked at
-#: once before its pick, standing where the find left the robot: without that
-#: look, #736's move in was held back at 5 picks of 32 where it was at 2 (R3,
-#: the same draws, nothing else changed before the pick).
+#: step in off the candle's tag take its place.
 FAR_RUN = '''def stock():
   budget(steps=200, seconds=1500)
   find(85, %(ax)g, %(ay)g, 120)
   bx = read("find.x")
   by = read("find.y")
-  if not spot(77): pass
   one(%%(frame)d, 0, bx, by)
   if not drive_to(bx + %(dx)g, by + %(dy)g, 300): pass
   if not face(%(facing)g): pass

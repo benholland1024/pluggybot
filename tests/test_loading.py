@@ -349,8 +349,7 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   loading zone -- each source inside the language's cap -- and only the
   runs are runnable alone. Its trips are #736's own `one` but its carry, a
   walk, and its trip back cut: the pick and the set-down as #736's, but the
-  frame gripped `FAR_FRAME_UP` above its middle (round 1), its tag looked at
-  once before its pick (R3)."""
+  frame gripped `FAR_FRAME_UP` above its middle (round 1)."""
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import hands_check
   from pluggybot.lifecycle import world_facts
@@ -375,11 +374,6 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
     grip, f'gz=read("spot.z")-0.035*i+{solutions.FAR_FRAME_UP:g}*(1-i);'))
   rest = shelf[shelf.index("  near(tl,0.5,0.23-tz,0.08)\n"):shelf.index("  if i==0:\n    a=0")]
   assert one.endswith(rest), "#736's set-down as it is"
-  # ...the frame's tag looked at once before its pick, the run going on whatever it reads
-  stock = solutions.PROCEDURES[FAR][1]
-  calls = [name for name, _ in _calls(stock % {"frame": 84, "candle": 80})]
-  assert calls[:5] == ["budget", "find", "read", "read", "spot"] and calls[5] == "one"
-  assert "  if not spot(77): pass\n  one(" in stock
 
 
 def _calls(source: str) -> list[tuple[str, list]]:
