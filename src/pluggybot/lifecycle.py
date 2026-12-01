@@ -5763,10 +5763,11 @@ class HubLifecycle:
     counter's prop back at rest, the table's dishware where the draw lays it
     out, their hidden dynamics drawn afresh -- the offer's secret draw -- and
     the activity begun again over that draw's truth (the door latched, the
-    lid caught). No offer lands on things a robot is touching
-    (`_worked_props`): set out from under a hand, a door was clamped shut
-    round it, and a drawer left out was a job paid for nothing. Silent for
-    any other kind; idempotent, as a pair hooks one board twice."""
+    lid caught). No offer lands on things a robot is touching, or where a
+    robot stands in the way of them (`_unoffered_props`): set out from under a
+    hand, a door was clamped shut round it, and a drawer left out was a job
+    paid for nothing. Silent for any other kind; idempotent, as a pair hooks
+    one board twice."""
     from pluggybot.economy.tasks import KINDS
     from pluggybot.home import jobs
     if task is None or task.kind not in KINDS or not KINDS[task.kind].draws:
@@ -5784,9 +5785,10 @@ class HubLifecycle:
 
   def _worked_props(self) -> set:
     """The job targets whose things a robot is touching now (#559, #560;
-    `home.jobs`): no target for an offer until it lets go, and nothing is
-    put away from under it. Asked only when an offer is due (`TaskProducer.
-    tick`'s `busy`) or something is to be put away."""
+    `home.jobs`): no target for an offer until it lets go (one of
+    `_unoffered_props`, the producer's `busy`), and nothing is put away from
+    under it -- the put-away's own check. Asked only when an offer is due or
+    something is to be put away or set out again."""
     from pluggybot.home import jobs
     if self._robot_geoms is None:
       self._robot_geoms = set()
@@ -5812,8 +5814,11 @@ class HubLifecycle:
     """What no job holds put away (#560; `home.jobs`): the table's dishware
     parked once its offer lapsed or its job was settled -- a free body costs
     the physics and a geom every ray -- never from under a robot's hand,
-    which it waits for. The world's: a pair's robots share its activities,
-    and whichever looks first puts away (put away, it is left)."""
+    which it waits for -- and an open job's things a restart held back put
+    away where a robot stood in the way (`set_out_unseen`), set out once
+    nothing does (`_set_out_held_back`). The world's: a pair's robots share
+    its activities, and whichever looks first puts away (put away, it is
+    left)."""
     from pluggybot.home import jobs
     held = {t.target for t in self.tasks.open_tasks()}
     worked = None
@@ -5821,13 +5826,30 @@ class HubLifecycle:
       if not area.present(self.model):
         continue
       for target in area.TARGETS:
-        if target in held or area.away(self.model, self.data, target):
+        if target in held:
+          # ...an open job's things a restart held back where a robot stood
+          # in the way (`set_out_unseen`) set out once nothing does
+          if hasattr(area, "in_the_way") and area.away(self.model, self.data, target):
+            self._set_out_held_back(target)
+          continue
+        if area.away(self.model, self.data, target):
           continue
         worked = self._worked_props() if worked is None else worked
         if target in worked:
           continue
         area.put_away(self.model, self.data, target)
         self._say(f"the {target}'s things are put away: no job holds it")
+
+  def _set_out_held_back(self, target: str) -> None:
+    """An open job's things still put away -- set out for its newest offer,
+    as the offer did (`_set_out_job`), once nothing touches them or stands
+    where they go (`_unoffered_props`): a restart holds a set-out back where
+    a robot stood in the way, and nothing else sets it out again."""
+    if target in self._unoffered_props():
+      return
+    t = self._newest_offers().get(target)
+    if t is not None and t.open:
+      self._set_out_job(t)
 
   def restore_jobs(self) -> None:
     """After a restart (#559, #560): the world file carries each target's
@@ -5871,7 +5893,7 @@ class HubLifecycle:
     worked, out = self._unoffered_props(), []
     for prop, t in unseen:
       if prop in worked:
-        self._say(f"TASK {t.id}: the {prop} is touched or stood in, left as the world was saved")
+        self._say(f"TASK {t.id}: the {prop} is touched or stood in: set out once it is not")
         continue
       self._set_out_job(t)
       out.append(prop)

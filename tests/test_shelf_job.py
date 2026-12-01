@@ -133,9 +133,9 @@ def _verdict():
   return evaluate("stock_shelf", {})
 
 
-def _with_a_leg(x: float, y: float, z: float):
-  """The shelf's world with a robot's leg in it -- a box on a free joint,
-  0.05 m round, its middle at (x, y, z) -- and the leg's geom."""
+def _with_a_leg(x: float, y: float, z: float, half: float = 0.05):
+  """The shelf's world with a robot's part in it -- a box on a free joint,
+  `half` m round, its middle at (x, y, z) -- and the part's geom."""
   spec = mujoco.MjSpec.from_string(STUB_WORLD)
   spec.texturedir = "models/"
   name, cx, cy, length, depth, yaw, double = next(s for s in hw.SHELVES if s[0] == store.SHELF)
@@ -145,7 +145,7 @@ def _with_a_leg(x: float, y: float, z: float):
     shelf.add_geom(name=f"{name}_{s}", type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(c), size=list(hh))
   leg = spec.worldbody.add_body(name="leg", pos=[x, y, z])
   leg.add_freejoint()
-  leg.add_geom(name="leg_geom", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.05, 0.05, 0.05])
+  leg.add_geom(name="leg_geom", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, half])
   store.attach(spec, ct.stock_set_out(0))
   model = spec.compile()
   data = mujoco.MjData(model)
@@ -157,24 +157,28 @@ def test_a_robot_standing_where_the_cart_goes_is_in_the_way():
   """Put away, the cart touches nothing (`touched_by` reads contacts alone),
   so an offer would set it down inside a robot standing where it goes, and
   the cart is a mocap box on the aisle's floor (#736's offering, its
-  review): a part of a robot whose middle is within `CLEAR_M` of the cart's
-  footprint, under its top and `CLEAR_M` more, is in the way; beside it, or
-  over it, it is not."""
+  review): a part whose bounding sphere comes within `CLEAR_M` of the box
+  the cart stands in is in the way; beside it, or over it, it is not. A
+  torso's sphere (0.23 m) reaches in from a middle 0.20 m off the footprint,
+  which a rule on middles alone, 0.15 m off, let through (round 2)."""
   x, y, yaw = store.cart_place()
   along = np.array([math.cos(yaw), math.sin(yaw)])
   across = np.array([-along[1], along[0]])
   hx, hy = st.CART_HALF
-  for at, z, inside in (((0.0, 0.0), 0.3, True),
-                        ((hx + 0.10, 0.0), 0.3, True),
-                        ((0.0, hy + 0.10), 0.1, True),
-                        ((hx + store.CLEAR_M + 0.05, 0.0), 0.3, False),
-                        ((0.0, hy + store.CLEAR_M + 0.05), 0.3, False),
-                        ((0.0, 0.0), st.CART_TOP + store.CLEAR_M + 0.05, False)):
+  leg = 0.05 * math.sqrt(3.0)                     # a 0.05 m box's bounding sphere
+  near = leg + store.CLEAR_M
+  for at, z, half, inside in (((0.0, 0.0), 0.3, 0.05, True),
+                              ((hx + near - 0.01, 0.0), 0.3, 0.05, True),
+                              ((0.0, hy + near - 0.01), 0.1, 0.05, True),
+                              ((hx + near + 0.02, 0.0), 0.3, 0.05, False),
+                              ((0.0, hy + near + 0.02), 0.3, 0.05, False),
+                              ((0.0, 0.0), st.CART_TOP + near + 0.02, 0.05, False),
+                              ((hx + 0.20, 0.0), 0.9, 0.13, True)):
     px, py = np.array([x, y]) + at[0] * along + at[1] * across
-    model, data, leg = _with_a_leg(float(px), float(py), z)
+    model, data, part = _with_a_leg(float(px), float(py), z, half)
     assert store.away(model, data, store.SHELF), "put away, as an offer finds it"
-    assert not store.touched_by(model, data, store.SHELF, leg), (at, z, "contacts read nothing")
-    assert store.in_the_way(model, data, store.SHELF, leg) == inside, (at, z)
+    assert not store.touched_by(model, data, store.SHELF, part), (at, z, "contacts read nothing")
+    assert store.in_the_way(model, data, store.SHELF, part) == inside, (at, z, half)
   assert not store.in_the_way(model, data, store.SHELF, set()), "no robot, nothing in the way"
 
 
@@ -210,6 +214,31 @@ def test_no_shelf_offer_sets_the_cart_down_where_a_robot_stands(tmp_path, monkey
   life.data.time = max(float(life.data.time), life._next_task_check) + CHECK_S
   life._task_step()
   assert store.away(life.model, life.data, store.SHELF), "put away, never held for the way"
+
+
+def test_an_open_offer_held_back_for_a_robot_in_the_way_is_set_out_once_it_moves(tmp_path,
+                                                                                monkeypatch):
+  """A restart's set-out of an offer the saved world never saw is held back
+  where a robot stands in the way (`set_out_unseen`), and the stock waits
+  put away under the floor while its offer stands: the sweep sets it out
+  for that offer once nothing stands there (round 2: nothing else did)."""
+  life = _life(tmp_path)
+  task = _offer(life)
+  assert not store.away(life.model, life.data, store.SHELF), "the offer set it out"
+  store.put_away(life.model, life.data, store.SHELF)   # ...as a restart held it back
+  standing = {"on": True}
+  monkeypatch.setattr(store, "in_the_way", lambda *a: standing["on"])
+  for _ in range(3):
+    life.data.time = max(float(life.data.time), life._next_task_check) + CHECK_S
+    life._task_step()
+  assert store.away(life.model, life.data, store.SHELF), "held back while a robot stands there"
+  standing["on"] = False
+  life.data.time = max(float(life.data.time), life._next_task_check) + CHECK_S
+  life._task_step()
+  assert not store.away(life.model, life.data, store.SHELF), "set out once it moved"
+  so = ct.stock_set_out(task.secret["draw"])
+  for p, (x, y, _) in so.products.items():
+    assert _at(life, p)[:2] == pytest.approx((x, y)), p
 
 
 def test_the_shelf_stocked_over_its_draws_labels_passes_and_is_paid_for_its_time(tmp_path):

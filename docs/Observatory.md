@@ -54,6 +54,19 @@ observatory is NOT a result: it reports into the issue it informs.
   stays on.
 - The table's three kinds share its one target and its one set of dishware:
   one stands or is held at a time, the others keeping their turn.
+- **When work turns up moves, `set_table`'s too**: no offer sets a thing
+  down where a robot's part stands in its way (`_unoffered_props`, an area's
+  `in_the_way`; the offering's review). A part whose bounding sphere comes
+  within 5 cm of where any table kind sets a piece or the card down -- a
+  hand left over the pass's counter, a robot resting at the table after a
+  lay -- holds every table offer until it moves, the other kinds still
+  coming; and the shop's cart is not set down where a robot stands in its
+  footprint (judged by each part's bounding sphere, so a torso whose middle
+  stands 0.20 m off it holds the offer too). Put away, these things touch
+  nothing, so contacts alone saw no one there.
+- **After a restart**, an open offer whose things a robot stood in the way
+  of is set out once it moves (`_set_out_held_back`), where before it was set
+  out under the robot.
 - The tests' pack grows to 50 Wh, which nothing served runs on.
 
 **To read.**

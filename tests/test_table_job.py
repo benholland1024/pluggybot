@@ -43,9 +43,11 @@ class _Mind:
   reasoning_effort = None
 
 
-def _table_world(draw: int = 0):
+def _table_world(draw: int = 0, part=None):
   """The stub's floor with the house's own dining table 0 on it and the
-  place's dishware put away (`restaurant.attach`), compiled."""
+  place's dishware put away (`restaurant.attach`), compiled -- and, given
+  `part` ((x, y, z), half), a robot's part there: a box on a free joint,
+  named `part`."""
   spec = mujoco.MjSpec.from_string(STUB_WORLD)
   spec.texturedir = "models/"
   tx, ty = hw.DINING_TABLES[hw.SET_TABLE]
@@ -54,15 +56,21 @@ def _table_world(draw: int = 0):
   for suffix, c, h in hw.table_geoms(hx, hy, 2 * hz):
     body.add_geom(name=f"{restaurant.TABLE}_{suffix}", type=mujoco.mjtGeom.mjGEOM_BOX,
                   size=list(h), pos=list(c))
+  if part is not None:
+    at, half = part
+    leg = spec.worldbody.add_body(name="part", pos=list(at))
+    leg.add_freejoint()
+    leg.add_geom(name="part", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half] * 3)
   restaurant.attach(spec, draw)
   model = spec.compile()
   return model, mujoco.MjData(model)
 
 
-def _life(tmp_path, rebase: bool = True):
+def _life(tmp_path, rebase: bool = True, part=None):
   """A humanoid world's lifecycle on a stub at the table: its board, its
-  ledger, a mind, the place's activity on its seam."""
-  model, data = _table_world()
+  ledger, a mind, the place's activity on its seam (and `part`, a robot's
+  part, `_table_world`'s, read as a robot's)."""
+  model, data = _table_world(part=part)
   body = StubBody(model, data, grid_bounds=(15.0, -16.0, 26.0, -8.0))
   # ...on the served pack, which funds the table's job (`fundable_wh`)
   life = HubLifecycle(model, data, realtime=False, world=HUMANOID_HOME, body=body,
@@ -74,6 +82,9 @@ def _life(tmp_path, rebase: bool = True):
   life.activities = acts
   # ...its offers drawing past the world's compiled draw (0)
   life.tasks.seq = max(life.tasks.seq, 5)
+  if part is not None:
+    mujoco.mj_forward(model, data)
+    life._robot_geoms = {model.geom("part").id}
   return life
 
 
@@ -655,6 +666,61 @@ def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
     standing = [x for x in board.open_tasks() if KINDS[x.kind].target_kind == "table"]
     assert len(standing) <= 1, (t, [(x.id, x.kind, x.state) for x in standing])
   assert {k: made.get(k, 0) > 0 for k in TABLE_KINDS} == {k: True for k in TABLE_KINDS}, made
+
+
+def test_a_robot_part_where_a_piece_goes_is_in_the_way():
+  """Put away, the dishware touches nothing (`touched_by` reads contacts
+  alone), so an offer would set a piece into a hand left on the pass's
+  counter or the kitchen shelf's board, and the card -- a mocap body -- into
+  whatever stood at the table (the offering's review, round 2): a part whose
+  bounding sphere comes within `CLEAR_M` of a piece's or the card's where
+  any of the table's kinds sets it down is in the way; across the room it is
+  not."""
+  spots = {"the pass's plate": (*ct.pass_to_world(*ct.PASS_SOURCES["plate"][0]), ct.PASS_H + 0.05),
+           "the kitchen shelf's cup": (*ct.shelf_to_world(*ct.SHELF_SOURCES["cup"][0]), ct.SHELF_H + 0.05),
+           "the table's fork": (*ct.place_to_world(*ct.TABLE_SOURCES["fork"][0]), ct.TABLE_H + 0.05),
+           "the card": (*ct.place_to_world(ct.CARD_IN, 0.0), ct.TABLE_H + 0.10)}
+  for name, at in spots.items():
+    model, data = _table_world(part=(at, 0.04))
+    mujoco.mj_forward(model, data)
+    part = {model.geom("part").id}
+    assert restaurant.away(model, data, restaurant.TABLE), "put away, as an offer finds it"
+    assert not restaurant.touched_by(model, data, restaurant.TABLE, part), name
+    assert restaurant.in_the_way(model, data, restaurant.TABLE, part), name
+  tx, ty = hw.DINING_TABLES[hw.SET_TABLE + 1]
+  model, data = _table_world(part=((tx, ty - 1.2, 0.3), 0.04))
+  mujoco.mj_forward(model, data)
+  assert not restaurant.in_the_way(model, data, restaurant.TABLE, {model.geom("part").id})
+  assert not restaurant.in_the_way(model, data, restaurant.TABLE, set()), "no robot, nothing"
+
+
+def test_a_robot_resting_where_a_piece_goes_holds_only_the_tables_offers(tmp_path):
+  """A change of WHEN work turns up (the offering's review, round 2): a
+  robot whose part rests where any of the table's kinds sets a piece down --
+  here a hand over the pass's counter -- holds every table offer, set_table's
+  too, until it moves (`_unoffered_props`, the producer's `busy`), and the
+  other kinds still come; moved off, the table's are offered again."""
+  from pluggybot.home import storeroom
+  at = (*ct.pass_to_world(*ct.PASS_SOURCES["fork"][0]), ct.PASS_H + 0.05)
+  life = _life(tmp_path, part=(at, 0.04))
+  life.producer = task_producer(life.tasks, HUMANOID_HOME, procedures=True)
+  table = {k for k in life.producer.kinds if KINDS[k].target_kind == "table"}
+  assert table == set(TABLE_KINDS)
+
+  def offered(hours: float) -> set:
+    t_end = float(life.data.time) + 3600.0 * hours
+    while float(life.data.time) < t_end:
+      life.data.time += 60.0
+      life._task_step()
+    return {t.kind for t in life.tasks.tasks.values()}
+  seen = offered(2.0)
+  assert not seen & table, "the table's offers held while a part rests at a spot"
+  assert seen & {k for k in KINDS if KINDS[k].target_kind in storeroom.PROPS}, \
+    "the counter's still come"
+  adr = life.model.jnt_qposadr[life.model.body("part").jntadr[0]]
+  life.data.qpos[adr:adr + 3] = (at[0] - 3.0, at[1], 0.3)     # ...moved off, into the room
+  mujoco.mj_forward(life.model, life.data)
+  assert offered(2.0) & table, "moved off, the table's are offered again"
 
 
 # ---- the place laid from the pass (#682's stage C, easy mode) ------------------------------

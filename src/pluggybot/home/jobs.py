@@ -17,9 +17,11 @@ counter, the table a place is laid at.
   drawn(t, k)                  draw k's truth, its activity's
   touched_by(model, data, t, geoms)
   in_the_way(model, data, t, geoms)
-                               (where an area's things stand on the floor:
-                               the shop's cart) whether a robot stands where
-                               an offer sets them down: no offer lands there
+                               (where an area's things are put away under the
+                               floor: the table's, the shop's) whether a
+                               robot stands where an offer sets them down: no
+                               offer lands there, and a restart's set-out
+                               held back for it is set out once it moves
   put_away(model, data, t), away(model, data, t)
                                what no job holds put away (the table's
                                dishware; the counter's props stay)

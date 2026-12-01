@@ -8431,8 +8431,8 @@ put-downs, above) is tuned on errors the cure takes away.
 **What is true now.** Table 0's place can be laid from its pieces set out on
 the restaurant's pass -- the expo counter in the dining room's east wall,
 0.90 m up, between its pair of tags (68, 69) -- each piece carried 4-5 m to
-the place by the walk's own hand-over (`set_table_pass`, NOT OFFERED and paid
-nothing; `counter.pass_set_out`; Challenges.md §12). Its reference
+the place by the walk's own hand-over (`set_table_pass`, offered since Ben's
+word of 11-30, 26 minutes and 146 points; `counter.pass_set_out`; Challenges.md §12). Its reference
 (`challenge/solutions.py`, `PASS` over `LIBRARY`) was flown against the bar
 written before it, 24 of 32 draws over the tour on walk2 and on the carry
 walker (`scripts/solve.py --feature pass --from tour`; the readings are
@@ -8444,7 +8444,7 @@ the walk's hand-over judging a thin piece's way by where its hand comes down
 keeps one posture (round 12), the cup looked at again once set down and the
 plate's trip squared to the pass (round 13; all below), lays 26 of 32 on the
 bar's draws and 27 of 32 on draws sealed by 63886fe, no fall, where round
-12's laid 20 and 21 on the same pod. Offering it is Ben's call.
+12's laid 20 and 21 on the same pod.
 What developing it took, each
 measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
 9654, Xeon Gold 6138, osmesa, each draw its own noise; rows in
@@ -9340,8 +9340,8 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
 **What is true now.** Table 0's place can be offered laid from its pieces set
 out on the restaurant kitchen's shelf -- against the kitchen's east wall,
 across from the pass, its third board (top 0.96 m) -- each piece carried
-through the staff door, 10-13 m (`set_table_shelf`, NOT OFFERED and paid
-nothing; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
+through the staff door, 10-13 m (`set_table_shelf`, offered since Ben's word
+of 11-30, 29 minutes and 163 points; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
 Challenges.md §12). No geometry was added: the reference finds the kitchen
 off the pass's pair (68, 69). Its bar was written before any reference flew:
 24 of 32 draws over the tour, a fall failing the try, then 32 draws sealed by
@@ -9361,7 +9361,7 @@ where round 10's reference beside it laid the same 24 and 27 (on the bar's
 draws its flights were the reference's to the bit, and the sealed draws were
 kind, one plate let go carried): THE BAR IS MET, BOTH HALVES (its misses
 below), round 11's own gain read on fresh draws, 172 of 256 against 164 (+8
--0); offering it is Ben's call.
+-0).
 Its largest miss on the dev draws and the bar's is the plate let go carried,
 which a rounder wall all but took away (#771). The fork's largest was its stow
 catching the work board, which round 9 takes where the grip's own reading puts
