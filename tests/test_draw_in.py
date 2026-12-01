@@ -461,22 +461,23 @@ def test_while_the_walking_policy_has_the_legs_a_push_is_read_only_in_a_step():
 
 
 def test_a_procedures_step_asks_the_bodys_step_as_a_verbs():
-  """The `step` verb asks the body's step as a procedure's (`verb`): the one
-  walk a hanging hand's push is read in -- the loop's own steps never are."""
+  """The `step` verb asks the body's step as a procedure's
+  (`Body.verb_step_routine`): the one walk a hanging hand's push is read in --
+  the loop's own steps never are."""
   from test_hands import _bare, _fly as _fly_procedure
   body = StubBody(*_bare())
-  stepped, asked = body.step_routine, []
+  stepped, asked = body.verb_step_routine, []
 
   def step(*a, **kw):
-    asked.append(kw.get("verb", False))
+    asked.append(a)
     return (yield from stepped(*a, **kw))
-  body.step_routine = step
+  body.verb_step_routine = step
   ran = _fly_procedure('def a():\n    step(0.2)\n', body)
-  assert ran["ok"] and asked == [True]
+  assert ran["ok"] and asked == [(0.2, 0.0, 0.0)] and body.stepped == [(0.2, 0.0, 0.0)]
 
 
 def test_a_step_says_it_holds_the_legs_and_the_reach_hears_it_every_step():
-  """A procedure's `HumanoidBody.step_routine` (`verb`) holds
+  """A procedure's step (`HumanoidBody.verb_step_routine`) holds
   `HumanoidMission.stepping` for its whole walk, the mission tells the reach
   every physics step, and the flag is down once the step ends -- closed
   early too (a stand-up, a stop); the loop's own step holds none."""
@@ -489,14 +490,14 @@ def test_a_step_says_it_holds_the_legs_and_the_reach_hears_it_every_step():
   got = body.run(body.step_routine(-0.1))
   assert [x for x in seen if x[0] == "walk"] and not any(x[1] or x[2] for x in seen)
   seen.clear()
-  got = body.run(body.step_routine(0.1, verb=True))
+  got = body.run(body.verb_step_routine(0.1))
   assert got["why"] == "stepped", got
   walking = [x for x in seen if x[0] == "walk"]
   assert walking and all(x[1] and x[2] for x in walking)
   assert not m.stepping
   body.run(body.hold_routine(0.05))
   assert not m.reach.stepping
-  routine = body.step_routine(0.1, verb=True)
+  routine = body.verb_step_routine(0.1)
   next(routine)
   assert m.stepping
   routine.close()

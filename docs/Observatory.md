@@ -20,7 +20,7 @@ in the PR, unbuilt.
 
 **The change** (`Reach._pushed_at_rest`, `_on_itself`, `_draw_in`,
 `_draw_clear`, `_drawn_there`, `rest_of`, `stepping`;
-`HumanoidBody.step_routine`, `ramp_routine`; SimNotes, "A hanging hand drawn
+`HumanoidBody.verb_step_routine`, `ramp_routine`; SimNotes, "A hanging hand drawn
 in"). A hand hanging at rest, its way home over and its drivers having read it
 at its rest, whose arm's own reading passes 20 N every command for 0.2 s
 running is drawn in -- read only where the robot's model of itself, both arms

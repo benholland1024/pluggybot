@@ -1361,7 +1361,18 @@ class HumanoidBody(Body):
     f = _rz(self.stance[2]) @ self.reach.sensed_force[side]
     return float(f[0]), float(f[1]), float(f[2])
 
-  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S, verb=False):
+  def verb_step_routine(self, ahead, left=0.0, turn=0.0):
+    """A procedure's step: `step_routine`, `HumanoidMission.stepping` held
+    for all of it (#798's (b')) -- a step at the work, the one walk a push a
+    hanging hand reads is read in (`Reach.stepping`); never the loop's own
+    steps (a charge's to its seat, the lost search's)."""
+    self.mission.stepping = True
+    try:
+      return (yield from self.step_routine(ahead, left, turn))
+    finally:
+      self.mission.stepping = False
+
+  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S):
     """THE STEP (#525): its hands home -- or a hand whose gripper says it
     holds something carried at its side, the walk's hand-over's (#682,
     `HumanoidMission.to_walk_routine`) -- it turns `turn` on the
@@ -1389,21 +1400,7 @@ class HumanoidBody(Body):
     corrections walked as steps, stopped a step to the seat 3.6 cm inside it
     (#581's stage 2). ⚠ ITS LEGS GO BACK TO STANDING ONCE BOTH SOLES READ
     DOWN, AND WHERE THE SETTLE'S BOUND RAN OUT FIRST IT SAYS SO, `feetDown`
-    false (#740; `HumanoidMission.to_stand_routine`). ⚠ A PROCEDURE'S
-    (`verb`) IS A STEP AT THE WORK (`HumanoidMission.stepping`, #798's (b')):
-    a push a hanging hand reads while the walking policy has the legs is read
-    only then (`Reach.stepping`) -- never the loop's own (a charge's seat, the
-    lost search's)."""
-    if not verb:
-      return (yield from self._step_routine(ahead, left, turn, patience))
-    self.mission.stepping = True
-    try:
-      return (yield from self._step_routine(ahead, left, turn, patience))
-    finally:
-      self.mission.stepping = False
-
-  def _step_routine(self, ahead, left, turn, patience):
-    """`step_routine`'s step, inside its flag."""
+    false (#740; `HumanoidMission.to_stand_routine`)."""
     mi = self.mission
     yield from mi._getup_routine()
     by_legs = self._by_legs()

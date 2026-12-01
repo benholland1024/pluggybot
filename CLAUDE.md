@@ -596,7 +596,7 @@ save a filmstrip PNG named after the script.
   thigh) -- judged as a run reaches the hold, never every command --, ⚠ AND,
   THE WALKING POLICY HOLDING THE LEGS, ONLY IN A PROCEDURE'S `step`
   (`Reach.stepping`, off `HumanoidMission.stepping`, held by
-  `HumanoidBody.step_routine(verb=True)`, never the loop's own: walked across
+  `Body.verb_step_routine`, never the loop's own: walked across
   a room a hand brushes what it passes, and drawn in there 2 of 3 served lays
   were lost; #798's drag is a step's). ⚠ A JOINT `move` OF AN ARM DRAWN IN
   WALKS IT BACK TO ITS REST FIRST, at the move's speed, the joint asked left

@@ -14789,7 +14789,7 @@ C2's six firings the left arm stood 3.0-3.4 cm off its torso; it is judged
 as a run reaches the hold, never every command, and on its own body the run
 begins again. While the walking policy has the legs, a push is read only
 inside a procedure's `step` (`Reach.stepping`, off `HumanoidMission.stepping`,
-which `HumanoidBody.step_routine(verb=True)` holds for its whole walk; never
+which `HumanoidBody.verb_step_routine` holds for its whole walk; never
 the loop's own, a charge's seat or the lost search). And a joint `move` of an
 arm drawn in walks it back to its rest first, at the move's own speed, the
 joint asked left where it is (`HumanoidBody.ramp_routine`), where that way is

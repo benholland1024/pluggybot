@@ -1569,7 +1569,7 @@ def _step(life, args: dict) -> Routine:
     _reports(life)["step"] = {"dx": 0.0, "dy": 0.0, "turn": 0.0}
     return {**refused, "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0}
   ahead, left = float(args["ahead"]), float(args.get("left", 0.0))
-  rep = yield from life.body.step_routine(ahead, left, float(args.get("turn", 0.0)), verb=True)
+  rep = yield from life.body.verb_step_routine(ahead, left, float(args.get("turn", 0.0)))
   rep = _pressed(rep, ahead, left)
   _reports(life)["step"] = {k: float(rep.get(k, 0.0)) for k in ("dx", "dy", "turn")}
   out = {"why": rep["why"], "seconds": rep.get("seconds"),

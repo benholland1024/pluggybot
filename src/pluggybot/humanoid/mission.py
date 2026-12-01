@@ -547,8 +547,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
     self.draw_ins: list[dict] = []
-    #: Whether the walking policy has the legs for a `step`
-    #: (`HumanoidBody.step_routine` says), told to the reach every step: a push
+    #: Whether the walking policy has the legs for a procedure's `step`
+    #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
     self.stepping = False
     self._build_drivers(stand, walk)
