@@ -148,7 +148,14 @@ plus `TURN_CLOSE_S`, 20.82, for a step that turns). #766's draft said "in any
 word for under way, and the turn's patience is said to its tenth. Its option
 2, a stall judged pressed by a bar of its own (0.8), was not built with it:
 it moves a reason and `step.*`, and its bar is read off one place in one run.
-It is #766 (a) (C20, `loop-766a`), composed here.
+It is #766 (a) (C20, `loop-766a`), composed here. ⚠ A STATED
+LIMIT (B4's review, 12-01): the step's patience leaves out the time its walk is
+held (`Navigator.held_s`: its hand-over standing while the other robot clears
+its arm's way, or a blocking run of the other robot's), so with another robot
+by a step can run past 15 s of sim time before it reads out of time. A more
+exact draft for Ben: "...and a step not done 15 s after it began (20.8 s with a
+turn), not counting a wait for the other robot to clear your arm's way, reads
+false and says it ran out of time."
 
 *All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
 `loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
