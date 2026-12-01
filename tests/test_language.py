@@ -748,8 +748,32 @@ def test_the_language_says_a_fall_stops_the_procedure_in_a_test_or_not():
   from pluggybot.mind import practice
   for facts in (st.hand_facts(), HOME):
     text = " ".join(practice.language_text(facts).split())
-    assert "A procedure runs until it ends, a verb fails, you fall, its budget" in text
+    assert "A procedure runs until it ends, a verb fails, you fall, you `read` a" in text
     assert "But if you fall, the procedure stops there, in a test or not." in text
+
+
+def test_the_language_says_steps_bounds_and_that_a_read_with_no_reading_ends_a_run():
+  """#794 (Luca's tickets of 11-28): `step`'s line never said its bounds --
+  only a refused define did, after the fact: six in the wakes of 11-15 to
+  11-29, one Luca's promised step aside -- and the language's list of what
+  ends a run left out a `read` whose sensor has no reading, which stops the
+  run and says why (`lang`'s `NoReading`: `cube_left4`'s `done` rode the
+  answer it had stopped in). Each bound is said as its `Arg` has it, in the
+  practice's hands world and the served pair's; moved, the words move."""
+  from pluggybot.mind import practice
+  step = st.HANDS_VERBS["step"]
+  for facts in (st.hand_facts(), HOME):
+    doc = st.language(facts)["step"].doc
+    for name, unit in (("ahead", "m"), ("left", "m"), ("turn", "rad")):
+      arg = step.args[name]
+      assert f"{arg.lo:g} to {arg.hi:g} {unit}" in doc, name
+    text = " ".join(practice.language_text(facts).split())
+    assert ("A procedure runs until it ends, a verb fails, you fall, you `read` a sensor "
+            "that has no reading (it says why), its budget runs out") in text
+  moved = dict(step.args, left=st.Arg("float", lo=-0.25, hi=0.25, default=0.0),
+               turn=st.Arg("float", lo=-1.5, hi=1.5, default=0.0))
+  assert st.step_bounds(moved) == ("-1.5 to 1.5 rad", "`ahead` -0.5 to 0.5 m, `left` -0.25 to 0.25 m")
+  assert st.step_bounds(step.args) == ("-3.2 to 3.2 rad", "each -0.5 to 0.5 m")
 
 
 # ---- the fence, extended to loops ------------------------------------------------

@@ -1708,6 +1708,21 @@ _STIFF = Arg("float", lo=0.05, hi=1.0, default=1.0)
 #: all left 0 for the turn the arm finds or keeps.
 _TURN = {k: Arg("float", default=0.0) for k in ("fx", "fy", "fz", "jx", "jy", "jz")}
 _SPEED = Arg("float", lo=HAND_V[0], hi=HAND_V[2], default=HAND_V[1])
+#: `step`'s arguments: its line says their bounds off these (`step_bounds`, #794)
+_STEP = {"ahead": Arg("float", lo=-0.5, hi=0.5),
+         "left": Arg("float", lo=-0.5, hi=0.5, default=0.0),
+         "turn": Arg("float", lo=-3.2, hi=3.2, default=0.0)}
+
+
+def step_bounds(args: dict) -> tuple[str, str]:
+  """`step`'s bounds as its line says them, off its `Arg`s: the turn's, and
+  the walk's (one pair for `ahead` and `left` where they share one)."""
+  def span(arg: Arg, unit: str) -> str:
+    return f"{arg.lo:g} to {arg.hi:g} {unit}"
+  ahead, left = args["ahead"], args["left"]
+  walk = (f"each {span(ahead, 'm')}" if (ahead.lo, ahead.hi) == (left.lo, left.hi)
+          else f"`ahead` {span(ahead, 'm')}, `left` {span(left, 'm')}")
+  return span(args["turn"], "rad"), walk
 #: Whether a pull gives across its way (1) or holds its line (0) (#525).
 _GIVE = Arg("float", lo=0.0, hi=1.0, default=1.0)
 #: How hard a gripper squeezes, N a pad (#525): the Dex1-1's adjustable 5-120.
@@ -1886,10 +1901,9 @@ HANDS_VERBS: dict[str, Verb] = {
                "an argument was refused, your hand was not out, (dx, dy, dz) are all 0 or you "
                "fell: whatever else stopped it, held fast against something too, it is still "
                "ok, and `pull.moved` says how far it went"),
-  "step": Verb("step", {"ahead": Arg("float", lo=-0.5, hi=0.5),
-                        "left": Arg("float", lo=-0.5, hi=0.5, default=0.0),
-                        "turn": Arg("float", lo=-3.2, hi=3.2, default=0.0)}, _step,
-               "turn `turn` rad on the spot (left, +), then walk `ahead` m and `left` m in "
+  "step": Verb("step", _STEP, _step,
+               f"turn `turn` rad on the spot (left, +; {step_bounds(_STEP)[0]}), then walk "
+               f"`ahead` m and `left` m ({step_bounds(_STEP)[1]}) in "
                "the frame you then stand in (negative: back, right), and stand still -- your "
                "hands home first, but a hand that holds something carried at your side, as "
                "every walk carries it (`carried` in its report). Your feet walk in strides, each "

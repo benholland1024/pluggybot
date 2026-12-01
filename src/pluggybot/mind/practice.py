@@ -86,8 +86,9 @@ Every name you choose is %(names)s.
 Expressions: numbers, your variables,
 `read("sensor")`, + - * /, comparisons, `and`/`or`/`not`. Nothing else: no
 other calls, no strings but a verb's or a read's argument, no imports, no
-trigonometry. A procedure runs until it ends, a verb fails, you fall, its
-budget runs out or it has run %(statements)s statements; a verb fails when the
+trigonometry. A procedure runs until it ends, a verb fails, you fall, you
+`read` a sensor that has no reading (it says why), its budget runs out or it
+has run %(statements)s statements; a verb fails when the
 world says it did not do what it said -- and then the procedure stops there. A verb's numbers come back only
 through `read`, and your variables are your readout."""
 #: ...where the world gives the maths (`WorldFacts.math`), what replaces
