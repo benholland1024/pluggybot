@@ -13,15 +13,20 @@ observatory is NOT a result: it reports into the issue it informs.
 ### A carry "held back" says how far short its hand ended, by its own reading, and `move_hand.short` reads it (#774 (b)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one failure's words and one sensor, on
-purpose: the prompt `3f8b2dc7…` (72,160 characters, 17 sections) becomes
-`39a556b4…` (72,297), one section moved, PROCEDURES YOU MAY WRITE (+137, the
-sensor's line); the session host's hello `9dcf6202` becomes `1994174a` (the
-sensor in its body section and its index), and the counter's recording
-(`protocol/telemetry.home_humanoid_counter.jsonl.gz`) was flown again on
-osmesa: its 60 `readouts` lines carry `move_hand.short` (null: the reference
-at chest 0 flies no `move_hand`), every other line of its 671 the base's
-re-flight's, byte for byte, as are its scene and textures; the base re-flown
-was the committed file's to the byte. Each a draft for Ben:
+purpose: on `loop-staging` e0eaf6e2 the prompt `87e52cc0…` (72,462
+characters, 17 sections) becomes `5f7c54c8…` (72,599), one section moved,
+PROCEDURES YOU MAY WRITE (+137, the sensor's line); the session host's hello
+`53cee523` becomes `1a219071` (the sensor in its body section and its index).
+The counter's recording (`protocol/telemetry.home_humanoid_counter.jsonl.gz`)
+is the one this change was first flown with, on 503a9a6c (C11, `loop-words4`'s
+f6106aa9: the prompt `3f8b2dc7…` -> `39a556b4…`, the hello `9dcf6202` ->
+`1994174a`), the base's re-flight there to the byte with `move_hand.short` in
+its 60 `readouts` lines (null: the reference at chest 0 flies no
+`move_hand`). Flown again on osmesa on e0eaf6e2 (B4), this change's
+re-flight is the base's re-flight byte for byte but the key in those 60
+lines; and both re-flights differ from the committed files only in the sign
+of a zero (-0.0 for 0.0) in 6 of the 671 lines, the props' poses at rest --
+the same on the base, so not this change's. Each a draft for Ben:
 - A `move_hand` that read false "held back", BEFORE (80 characters for the
   right hand): "your right hand was held back short of it: what it holds or
   pushes on stopped it"; AFTER (62, 63 at 10 cm or more): "your right hand
