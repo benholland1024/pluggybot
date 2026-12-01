@@ -733,7 +733,7 @@ rim, the stack, the cup's tilt -- each rule said once over the pieces it
 names, each reading against its line as `lid.against` prints it (#737).
 
 **A dish on the stacked plates is over the rim** -- the upper plate's floor
-is 33 mm up, the rim 30 -- so the tray is 0.34 m deep and 0.30 across
+is 33 mm up, the rim 30 -- so the tray is 0.34 m deep and 0.28 across
 inside, the stack and the cup and the fork on its floor beside it. Whether a
 dish resting on the stack counts as in the tray is Ben's question (#757's
 stage 1); the criterion stands as drafted until he answers.
@@ -748,7 +748,12 @@ on the tray's wall (28 N). So the used plate lies 6 cm right of the line, as
 C2a's did, and the rest on the right half, apart at a draw's worst
 (`test_clear.py` reads 32 draws): the second plate beside the first, the
 crumpled napkin left in its well, the fork beyond the plates, the cup beyond
-the second plate and the can at the table's right edge.
+the second plate and the can at the table's right edge. ⚠ The tray was then
+moved to fit what our reference can do (stage 1's round 4): 0.28 m across,
+not 0.30, and its middle 1 cm further left, where its right wall stands 2 cm
+further from the plate's rim -- the plate's wall grip pinched the tray's wall
+there. That change is a draft for Ben beside the layout before it, never the
+task's own.
 
 **Our reference** (`solutions.CLEAR`: the table's walk to the place, then
 `clear_table`) and **its bar**, written before any reference flight (#757,

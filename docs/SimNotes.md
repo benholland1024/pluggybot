@@ -14017,11 +14017,16 @@ bin on the floor beyond the table's south-east corner, by our reference
   reads the bin's tag (4.5 cm). The pieces 0.46-0.47 m ahead -- the fork,
   the cup, the can -- read from the stance itself, and each is taken off its
   own tag; the plates and the napkin are taken off the card.
-- **The stance moves as the arm goes out.** Aimed off a look taken before
-  the arm moved, the can's hand stopped 3.6 cm short and 3.3 cm left of it;
-  the target carried through the reach's own reckoning of the stance's move
-  (`reach.dx`, `reach.dy`, `reach.turn`) brought the cup's grips within 3 mm
-  of its middle on both dev draws its grip was measured on.
+- **A piece is placed best by a look from the hover itself; the reach's
+  reckoning of the stance's move (`reach.dx`, `reach.dy`, `reach.turn`) is
+  worse than none.** On four dev draws from the set-out's start, the cup's tag
+  read from the hover over it every time, and that look put the cup within
+  0.5-3.2 mm of the truth; carried through the reckoning, the look taken before
+  the reach put it 3-9 mm off, where left uncorrected it was 2-4 mm off. The
+  cup's jaws have 1 cm a side (a 70 mm cup in 90 mm jaws), so the reckoning's
+  error was most of it. (Aimed off a look taken before the arm moved and
+  never corrected, the can's hand once stopped 3.6 cm short and 3.3 cm left
+  of it: a look from the hover is the correction.)
 - **A plate's wall is gripped only from low enough.** Its pads must come down
   past the wall's 28 mm top: grips whose site stood 7.3-7.7 cm over the
   plate's bottom closed on nothing, and at 6-7 cm (the table check's) the
@@ -14062,8 +14067,31 @@ bin on the floor beyond the table's south-east corner, by our reference
   before each dish after the first; round 3 met none.
 - **What a failed reach leaves is no place to go on from**: past a hover reach
   that stopped short (caught on its way out), a `go` or a descent run anyway
-  fell 3 times in 32 (round 2), so the piece is skipped; and the withdraw after
-  such a reach is where round 3's falls came (2 of its 3).
+  fell 3 times in 32 (round 2), so the piece is skipped.
+- **The soles creep toward the table, and a hand at rest finds its legs**: the
+  walk ends 2.5 cm nearer than the check's start, and a step back of 0.30 m
+  goes 0.27 where one in goes 0.28-0.30, so by the dishes the soles stood
+  about 8 cm from the edge; a hand at rest beside the tray's stance (or the
+  can's) then lay on the table's leg, the next reach's way out caught on it at
+  100-140 N, and the withdraw or the reach went over (round 3's three falls,
+  re-flown traced on their CPU). Stepped in to the card at 0.50 m (the check's
+  start reads it at 0.486) instead, falls went from 6 to 1 on the same 32
+  draws. ⚠ A step under about 4 cm reads "too short": the depth is set from
+  0.30 m back, never corrected at the table.
+- **The tray stands 0.28 m across** (0.30 before): its right wall 2 cm further
+  from plate 90's rim placed that plate 19 times of 32 where 8 (the same
+  draws); at 3.8 cm the outer pad of its wall grip pinched the tray's wall at
+  113 N and the lift read held fast. A layout draft for Ben, beside the one
+  before.
+- **The napkin is gripped 2.6 cm over its top**: lower, the pads' tips came
+  down on plate 94's wall (2.8 cm over the table; the napkin's top is 4.5)
+  and 9 napkins of 32 were missed -- each left on plate 94 hides its tag, so
+  that plate is lost too; high, 26 of 32 where 21.
+- **A cup set down 1.5-2 cm nearer than aimed rests on the tray's near rim**
+  (3 cm) and tips as it is let go (traced): its spot stands 3.5 cm off that
+  wall.
+- **The served table reference's give-across descent** (`go(..., 12, 1)`)
+  lost the cup and the napkin here: placed 1 and 5 of 32 where 17 and 23.
 
 ## A reach's bow under a shelf's board (issue #763)
 
