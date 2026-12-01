@@ -14750,7 +14750,11 @@ what the plate stands on as a real plate's foot ring is (C8, #771's comment of
   Near it, every ray pays for its geoms: a LIDAR cast 0.8 m from the plate
   took 12.8 ms where 16 boxes took 11.0 (9.6 put away), a depth grid 32.6
   against 27.8 (24.1). Handled, the kitchen shelf's plate trip ran at 1.059
-  times the base's wall per sim second (its 64 pairs, flown at once).
+  times the base's wall per sim second (its 64 pairs, flown at once). The
+  table's three errands flown on it from the research center's station, the
+  dearest (`energy_spike.py`, one draw each, each laid), cost 7.99, 18.51 and
+  23.34 Wh, under their rows' 9.82, 20.59 and 25.16 measured on the 16-box
+  plate (`energy.json`): the rows hold.
 - **A deploy drops both robots' maps:** the world's fingerprint
   (`continuation.fingerprint`) hashes every geom, so a save from the 16-box
   house comes back with its clock, packs, deaths and jobs but not its bodies
