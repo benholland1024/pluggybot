@@ -245,7 +245,7 @@ PASS_MINUTES = 26
 #: Its bar's flights were graded under 30.
 STOCK_MINUTES = 37
 #: ...and the place laid from the kitchen's shelf's (#682's stage C, the full
-#: task; NOT OFFERED, as the pass's): the table's rule, three times its
+#: task; offered on Ben's word of 11-30, on #771's plate): the table's rule, three times its
 #: slowest sealed pass, 578 s (576 on the bar's draws), rounded up (the
 #: cube's rule gave 27) -- a claim leaves about 1,160 s. Its bar's flights
 #: were graded under 45.
@@ -401,9 +401,13 @@ KINDS: dict[str, TaskKind] = {
   # ...and its full task (#682's stage C; Ben, 11-26): the same place, its
   # pieces set out on the restaurant kitchen's shelf, on its third board
   # (`home.restaurant.SET_OUTS`), each carried 10-13 m through the staff door
-  # and graded by the table's evaluator. NOT OFFERED, as the pass's is, its
-  # pay and directions kept. MEASURED from the dearest station, the research
-  # center's (`energy.json`): the dearest row, which sizes the tests' pack
+  # and graded by the table's evaluator. Offered on Ben's word of 11-30, once
+  # its reference met both halves of its bar on #771's plate (Challenges.md
+  # §12), paid for its time as the table's is (`challenges.json`), the one
+  # table its kinds share taking one job at a time (the producer's per-target
+  # rule); its offer carries directions of its own (`places.json`'s `byKind`).
+  # MEASURED from the dearest station, the research center's
+  # (`energy.json`): the dearest job offered, which sizes the tests' pack
   # (`humanoid.world.DEMO_WH`); the fallback a touch above.
   "set_table_shelf": TaskKind(
     "set_table_shelf", task="set_table_shelf", target_kind="table",

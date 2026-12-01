@@ -10,6 +10,37 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The place laid from the kitchen's shelf offered, on #771's plate (A6, `loop-771-offer`) — opens when the release that offers it is deployed
+
+**What the robots read moves**, every word a draft Ben approves at the release:
+- The prompt `99d9925f…` (73,092 characters, 17 sections, `loop-staging` at
+  255992c0, and `loop-771`'s too) becomes `0822eb60…` (74,153 characters, 17): WHAT
+  TASKS PAY gains one row, `set_table_shelf` at 163 points, its detail as
+  written (shown till now to no mind), and nothing else moves. Other merges
+  before the release move it again: the release's sha is the period's. The
+  session host's hello does not move.
+- One more offer in the house's rotation, seven kinds where there were six:
+  its sentence ("Lay the card's place from the kitchen's shelf: ...") and its
+  own directions (`places.json`'s `byKind`, saying its pieces wait in the
+  kitchen on its shelf's third board), which no robot read while it was not
+  offered. `set_table`'s offer and directions do not move. The place laid
+  from the pass stays left out.
+
+**The world moves** only by #771's plate (its own period, below): this adds
+no geometry. The header's cadence and energy hashes move (the energy table's
+by its note alone).
+
+**What the period is for.**
+- **The acceptance**: the robots' own tries at the kitchen shelf's place --
+  taken, laid, the plate let go while carried, a fall -- against our
+  reference's offline reading on the 48-box plate (26 of 32 over the tour
+  and 29 of 32 on 32 draws sealed by 765db39, no fall).
+- **What it costs**: the table's one set of dishware is shared by its two
+  offered kinds, one standing or held at a time (the producer's per-target
+  rule), so `set_table` is offered less often.
+- **What would close it**: a job of it lost to something its reference
+  never met, or the kind left out again.
+
 ### The plate's wall in 48 boxes (#771; A6, `loop-771`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte

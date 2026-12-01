@@ -9345,8 +9345,8 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
 **What is true now.** Table 0's place can be offered laid from its pieces set
 out on the restaurant kitchen's shelf -- against the kitchen's east wall,
 across from the pass, its third board (top 0.96 m) -- each piece carried
-through the staff door, 10-13 m (`set_table_shelf`, offered by Ben's word
-of 11-30 and left out at the release as the pass's, 29 minutes and 163 points kept; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
+through the staff door, 10-13 m (`set_table_shelf`, offered on Ben's word
+of 11-30 on #771's 48-box plate, 29 minutes and 163 points; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
 Challenges.md §12). No geometry was added: the reference finds the kitchen
 off the pass's pair (68, 69). Its bar was written before any reference flew:
 24 of 32 draws over the tour, a fall failing the try, then 32 draws sealed by
@@ -9367,10 +9367,10 @@ draws its flights were the reference's to the bit, and the sealed draws were
 kind, one plate let go carried): THE BAR IS MET, BOTH HALVES (its misses
 below), round 11's own gain read on fresh draws, 172 of 256 against 164 (+8
 -0). On the release tree it read 26 of 32 over the tour and 20 of 32 on
-bd98064e's sealed draws, no fall (A3), and was left out; on #771's 48-box
-plate, 26 of 32 over the tour and 29 of 32 on 32 draws sealed by 765db39, no
-fall, where the 16-box plate beside it laid 26 and 16 ("The plate's wall in
-48 boxes", below).
+bd98064e's sealed draws, no fall (A3), and was left out on the 16-box plate;
+on #771's 48-box plate, 26 of 32 over the tour and 29 of 32 on 32 draws sealed
+by 765db39, no fall, where the 16-box plate beside it laid 26 and 16 ("The
+plate's wall in 48 boxes", below), and it is offered there.
 Its largest miss on the dev draws and the bar's is the plate let go carried,
 which a rounder wall all but took away (#771). The fork's largest was its stow
 catching the work board, which round 9 takes where the grip's own reading puts
