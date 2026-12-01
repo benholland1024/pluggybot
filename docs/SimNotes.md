@@ -9388,10 +9388,26 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     every arm's put-downs and A3's, 4 of the 40 aimed 17-18 cm left, none of
     the 48 aimed nearer than 15.5 cm), two laid 3 cm off and one never
     picked.
-  - **Round 2's candidate**: the plate alone read again and re-taken
-    (`PASS_CHECK`), and the fork's put-down stepped toward the middle past
-    17 cm, held to that line again after its step, as the kitchen shelf's is
-    (`PASS_FORK_STEP`, `SHELF_FORK_STEP`).
+  - **Round 2** (fresh dev draws 8032-8095, beside the reference, one pod):
+    the plate alone read again and re-taken (`PASS_CHECK`), and the fork's
+    put-down stepped toward the middle past 17 cm, held to that line again
+    after its step, as the kitchen shelf's is (`PASS_FORK_STEP`,
+    `SHELF_FORK_STEP`): 47 of 64 laid where the reference laid 46 (+6 -5),
+    no fall where one (a walk's) -- kept. The plate was read in 62 flights,
+    within 2.7 mm of the truth (median; at most 5.7); its 4 re-takes, 23-25 s
+    each, brought plates 2.2-3.2 cm off to 0.3-1.1, the one past 2.5 cm
+    among them, and moved no other piece; three read at 1.9-2.0 cm lay
+    2.0-2.2 cm off and stayed. Of its fork put-downs whose first look read
+    the place past 17 cm, all 30 stepped (7 twice) and none failed, where
+    the reference's 32 from there failed 4: two unstepped at 17-18 cm (out of
+    reach), one stepped and let go 1.4 cm over the table, and one stepped
+    2.2 times its ask, to 6.4 cm, where its reach found no posture. Between
+    15.5 and 17 cm, unstepped in both, 2 of its 20 failed (a let-go 2 cm over
+    the table, a reach stopped short) and a third lay 3.4 cm off, where none
+    of the reference's 11 did. The arms are the same flight up to the plate's
+    read and part there: of the 11 flips 5 were the fork's pick at the pass
+    failing (2 of the reference's misses, 3 of its), and the cup's 9 misses,
+    7 of them drops on its way, were both arms'.
 
 ## The place laid from the kitchen's shelf (#682's stage C, the full task)
 
