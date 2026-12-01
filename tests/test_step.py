@@ -522,6 +522,33 @@ def test_a_stall_is_the_only_step_record_that_says_how_its_walk_got_nowhere():
   assert fell["why"] == "fell" and "stuck" not in fell, fell
 
 
+def test_a_stalls_record_says_where_the_walk_that_stalled_set_off():
+  """#766 (a)'s review: a stall is judged on the walk that stalled alone
+  (`steps._pressed`). A step walked as one motion records that walk as the
+  step itself, to the bit; an oblique step's walk records its own way and its
+  own travel from where it set off -- its sidestep never its walk ahead's, and
+  its walk ahead that got nowhere its own."""
+  rep = _step(_walker(Walk(wall=0.05)), 0.3)
+  assert rep["stuck"]["underWay"] and rep["walk"] == {
+    "ahead": 0.3, "left": 0.0, "underWay": True, "dx": rep["dx"], "dy": rep["dy"],
+    "mdx": rep["mdx"], "mdy": rep["mdy"]}
+  rep = _step(_walker(SideWall(0.05)), 0.03, 0.15)
+  walk = rep["walk"]
+  assert rep["stuck"]["way"] == "left" and (walk["ahead"], walk["left"]) == (0.0, 0.15)
+  assert walk["dy"] == pytest.approx(rep["dy"]) and walk["dx"] < rep["dx"] - 0.01, rep
+  # ...its scans from where it set off too (no matcher moves this walk's belief)
+  assert (walk["mdx"], walk["mdy"]) == pytest.approx((walk["dx"], walk["dy"])), rep
+  assert walk["underWay"]
+  # ...and a sidestep that got nowhere by its own windows is not under way by
+  # them, the step under way where its walk ahead walked (#766's second review)
+  rep = _step(_walker(SideWall(0.0)), 0.03, 0.15)
+  assert rep["stuck"]["underWay"] and not rep["walk"]["underWay"], rep
+  rep = _step(_walker(Walk(shuffle_s=60.0)), 0.03, 0.15)
+  assert rep["stuck"]["way"] == "ahead" and (rep["walk"]["ahead"], rep["walk"]["left"]) == (0.03, 0.0)
+  # ...and no record but a stall's carries one
+  assert "walk" not in _step(_walker(Walk(coast_s=hb.STEP_STOP_S)), 0.3)
+
+
 def test_a_stalls_words_say_their_numbers_off_the_constants(monkeypatch):
   """#640's rule: moved, the words move with them -- the distance its legs
   must count, and each window's length, as the walk judged them."""
@@ -976,7 +1003,7 @@ def test_a_pressed_step_reads_false_and_says_what_its_scans_do():
   assert rep["jump"] == pytest.approx(0.02, abs=1e-6)
   out = st._pressed(rep, 0.12, 0.0)
   assert out["why"] == "pressed" and out["dx"] == pytest.approx(rep["mdx"])
-  said = st.STEP_PRESSED.format(**out)
+  said = st.step_pressed_said(out)
   assert said == (f"your legs counted {100 * rep['dx']:.0f} cm along the way you stepped, but "
                   f"your scans of the room put you only {100 * rep['mdx']:.0f} cm on: "
                   "something held your body back")
@@ -1001,6 +1028,124 @@ def test_a_pressed_step_reads_false_and_says_what_its_scans_do():
   assert ran["locals"]["d"] == pytest.approx(0.01)
 
 
+#: A stall of Rowan's `door_p7` line 39 at the storeroom's counter (#766), its
+#: right gripper pressed on the counter: the medians of its replayed stalls.
+LINE_39_STALL = {"why": "blocked", "seconds": 4.3, "dx": 0.049, "dy": 0.0, "turn": 0.0,
+                 "mdx": 0.034, "mdy": 0.0, "jump": 0.007,
+                 "stuck": {"m": 0.01, "s": 1.0, "underWay": True}}
+
+
+def test_a_stall_its_scans_say_was_held_back_reads_pressed():
+  """#766 (a): a hand hanging at the robot's side pressed on a counter held
+  its body back, and its step read "stalled" -- #718 judged only a walk that
+  stepped. Replayed, Rowan's 16 such stalls whose legs counted 4 cm or more
+  had their scans see 0.47-0.80 of the legs' count. A stall once under way
+  its scans say went under `STEP_STALL_PRESSED_SHARE` of what its legs count,
+  these `STEP_PRESSED_M` or more along its way, reads pressed as #718's step
+  does, saying both, and `step.*` says the scans'; its shorter form is its
+  two counts (#766's review: a stall read pressed lost #751's)."""
+  out = st._pressed(LINE_39_STALL, 0.11, 0.0)
+  assert out["why"] == "pressed" and out["dx"] == pytest.approx(0.034), out
+  assert (out["legsCm"], out["scansCm"]) == pytest.approx((4.9, 3.4))
+  body = StubBody(*_bare())
+  body.step_routine = lambda *a, **kw: tick.result(dict(LINE_39_STALL))
+  ran = _fly('def a():\n    if not step(0.11):\n        d = read("step.dx")\n', body)
+  step = ran["steps"][0]
+  assert not step["ok"] and step["why"] == "pressed", step
+  assert step["reason"] == ("your legs counted 5 cm along the way you stepped, but your scans of "
+                            "the room put you only 3 cm on: something held your body back")
+  assert step["brief"] == ("your legs counted 5 cm along the way you stepped, but your scans of "
+                           "the room put you only 3 cm on")
+  assert ran["locals"]["d"] == pytest.approx(0.034)
+  # ...its two counts never read the same: at the stall's bar whole cm could
+  # (#737's rule, `lid.against`)
+  close = st._pressed({**LINE_39_STALL, "dx": 0.0446, "mdx": 0.0354}, 0.11, 0.0)
+  assert st.step_pressed_said(close) == (
+    "your legs counted 4 cm along the way you stepped, but your scans of the room put you only "
+    "3.5 cm on: something held your body back")
+  # ...and an oblique step walked as two, judged on the walk that stalled
+  # alone, along its own way, which its words name: here its sidestep
+  assert hb._step_walks(0.10, 0.12) == [(0.10, 0.0), (0.0, 0.12)]
+  side = {**LINE_39_STALL, "dx": 0.10, "dy": 0.05, "mdx": 0.06, "mdy": 0.03,
+          "stuck": {"m": 0.01, "s": 1.0, "underWay": True, "way": "left"},
+          "walk": {"ahead": 0.0, "left": 0.12, "dx": 0.0, "dy": 0.05, "mdx": 0.0, "mdy": 0.03}}
+  out = st._pressed(side, 0.10, 0.12)
+  assert out["why"] == "pressed" and (out["legsCm"], out["scansCm"]) == pytest.approx((5.0, 3.0))
+  assert st.step_pressed_said(out) == (
+    "your legs counted 5 cm to your left, but your scans of the room put you only 3 cm on: "
+    "something held your body back")
+
+
+@pytest.mark.parametrize("change, ahead, left", [
+  # its walk got nowhere in its first window: none such was measured, and its
+  # words say so
+  ({"stuck": {"m": 0.01, "s": 2.0, "underWay": False}}, 0.11, 0.0),
+  # ...nor an oblique step's sidestep that got nowhere by its own windows, the
+  # step under way where its walk ahead walked (#766's second review)
+  ({"dx": 0.10, "dy": 0.05, "mdx": 0.06, "mdy": 0.03,
+    "stuck": {"m": 0.01, "s": 2.0, "underWay": True, "way": "left"},
+    "walk": {"ahead": 0.0, "left": 0.12, "underWay": False, "dx": 0.0, "dy": 0.05, "mdx": 0.0,
+             "mdy": 0.03}}, 0.10, 0.12),
+  # a record whose walk fell is a fall's, whatever it carries
+  ({"why": "fell"}, 0.11, 0.0),
+  # an oblique step whose walk ahead was held back and whose sidestep then
+  # stalled 0.5 cm on: the walk that stepped is no stall, and the stall went
+  # too little to judge (#766's review: judged over both walks, it read pressed)
+  ({"dx": 0.10, "dy": 0.005, "mdx": 0.06, "mdy": 0.004,
+    "stuck": {"m": 0.01, "s": 1.0, "underWay": True, "way": "left"},
+    "walk": {"ahead": 0.0, "left": 0.12, "dx": 0.0, "dy": 0.005, "mdx": 0.0, "mdy": 0.004}},
+   0.10, 0.12),
+  # its scans keeping up with its legs at the stall's bar
+  ({"mdx": 0.049 * hb.STEP_STALL_PRESSED_SHARE + 0.0005}, 0.11, 0.0),
+  # its legs counting under STEP_PRESSED_M
+  ({"dx": hb.STEP_PRESSED_M - 0.002, "mdx": 0.0}, 0.11, 0.0),
+  # its belief jumped across it (a relocation, a doubt's take, a fix)
+  ({"jump": hb.STEP_JUMP_M + 0.005}, 0.11, 0.0),
+  # its turn took the way it walked aside: judged along that way, its legs
+  # count nothing of it
+  ({"turn": math.pi / 2}, 0.11, 0.0),
+  # a step kept off something says what it kept off, whatever its scans
+  ({"stuck": None, "keptOff": {"by": "low", "m": 0.19, "keepM": hb.STEP_LOW_M}}, 0.11, 0.0),
+  # a body whose record says nothing of its scans
+  ({"mdx": None}, 0.11, 0.0),
+])
+def test_a_stall_its_scans_keep_up_with_keeps_its_words(change, ahead, left):
+  """#766 (a)'s other paths: the stall's bar judges a stall alone, and as
+  #718 judges a step that stepped."""
+  rec = {k: v for k, v in {**LINE_39_STALL, **change}.items() if v is not None}
+  assert st._pressed(rec, ahead, left) is rec
+
+
+def test_a_presss_words_give_way_to_their_counts_where_historys_line_has_no_room():
+  """#766's review, on #728's shorter form: a stall read pressed lost #751's
+  head. A press's shorter form is its two counts, before the colon: said
+  where the rest would move anything else, and the line otherwise as before."""
+  from pluggybot import lifecycle as lc
+  body = StubBody(*_bare())
+  body.step_routine = lambda *a, **kw: tick.result(dict(LINE_39_STALL))
+  step = _fly('def a():\n    if not step(0.11):\n        pass\n', body)["steps"][0]
+  head = step["brief"]
+  assert step["reason"] == head + ": something held your body back"
+  walk = {"verb": "drive_to", "line": 4, "ok": False, "tested": True, "reason": "w" * 170}
+  run = {"ok": True, "completed": 9, "total": 9, "steps": [walk, {**step, "line": 10}]}
+  [line] = lc.procedure_outcome("p", run)
+  assert line.endswith(f"line 10, step: {head})"), line
+  walk["reason"] = "w" * 150
+  [line] = lc.procedure_outcome("p", run)
+  assert line.endswith(f"line 10, step: {step['reason']})"), line
+
+
+def test_a_step_that_stepped_is_judged_by_718s_bar_and_never_the_stalls():
+  """#766 (a): walks that stepped with a hand on the counter saw under the
+  stall's bar in 58 of 224 (the replays and X5's 200 tries): the bar of their
+  own stays #718's, half."""
+  rec = {**LINE_39_STALL, "why": "stepped"}
+  del rec["stuck"]
+  assert hb.STEP_PRESSED_SHARE < 0.034 / 0.049 < hb.STEP_STALL_PRESSED_SHARE
+  assert st._pressed(rec, 0.11, 0.0) is rec
+  assert st._pressed({**rec, "mdx": 0.02}, 0.11, 0.0)["why"] == "pressed"
+
+
 def test_the_steps_text_says_what_it_keeps_off_and_a_pressed_step_off_its_constants():
   """#717, #718: the numbers the text says are the constants the checks
   read."""
@@ -1013,9 +1158,12 @@ def test_the_steps_text_says_what_it_keeps_off_and_a_pressed_step_off_its_consta
   assert [float(v) for v in said.groups()] == pytest.approx(
     [hb.STEP_WALL_M, lidar.OVER_Z, hb.STEP_LOW_M, hmis.KNEE_Z], abs=1e-9)
   assert "a walk goes along it but no nearer" in doc
-  said = re.search(r"went under ([0-9.]+) of what your legs count, these ([0-9]+) cm or more", doc)
+  said = re.search(r"went under ([0-9.]+) of what your legs count, these ([0-9]+) cm or more "
+                   r"-- under ([0-9.]+), where it stalled -- reads false", doc)
   assert said and float(said.group(1)) == hb.STEP_PRESSED_SHARE
   assert float(said.group(2)) == pytest.approx(100 * hb.STEP_PRESSED_M)
+  # ...and a stall's own (#766 (a))
+  assert float(said.group(3)) == hb.STEP_STALL_PRESSED_SHARE
   for by, kept in (("wall", {"m": 0.28, "keepM": 0.3}), ("low", {"m": 0.19, "keepM": 0.2})):
     assert f"{kept['keepM']:.2f} m" in st.STEP_KEPT_OFF[by].format(**kept)
 
