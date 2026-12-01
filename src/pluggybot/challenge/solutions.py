@@ -1087,6 +1087,13 @@ FAR_BACK = 0.08
 #: call 3 on #761, its first lead): at its middle (#736's) the frame was lost
 #: at the walk's lift or past the staff door in 2 of 6 carries begun (round 1).
 FAR_FRAME_UP = 0.025
+#: Where the carried walk goes first, m west of the staff door's middle: past
+#: the door it turned into the aisle round the shelf's north-west corner, the
+#: carried hand on the inside of that turn -- the shelf's hardest touch on a
+#: carried frame was there in 5 of 22 (34-142 N), and 3 of R1's 6 frames let
+#: go on the walk fell at it or within 0.6 m past it; from here the walk goes
+#: down the aisle clear of it.
+FAR_PAST = 1.2
 
 
 def _far_terms() -> dict:
@@ -1103,6 +1110,9 @@ def _far_terms() -> dict:
   # the cart's standoff: as `STOCK_OUT` stands off #736's cart, its pelvis
   cx, cy = store.rack_to_world(store.LOADING_AT, store.LOADING_GAP + STOCK_OUT
                                - store.CART_BACK_GAP)
+  # the waypoint past the corner: FAR_PAST west of the staff door's middle
+  from pluggybot.home import world as home
+  px, py = home.BACK_X - FAR_PAST, sum(home.DOOR_LOADING_Y) / 2
   # the first label's: its soles FAR_OUT out of the shelf, the label FAR_LEFT
   # to their left, facing in; its pelvis `_stance_ahead()` behind them
   import math
@@ -1114,6 +1124,7 @@ def _far_terms() -> dict:
   return {"ax": address["x"], "ay": address["y"], "gx": round(cx - tx, 4),
           "gy": round(cy - ty, 4), "dx": round(cx - bx, 4), "dy": round(cy - by, 4),
           "lx": round(lx - bx, 4), "ly": round(ly - by, 4),
+          "px": round(px - bx, 4), "py": round(py - by, 4),
           "facing": round(store.facing_rack(), 4) + 0.0, "east": round(h, 4) + 0.0,
           "cin": FAR_CANDLE_IN, "back": FAR_BACK}
 
@@ -1135,6 +1146,7 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
   one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
   one = _rep(one, "  side(my-0.87+0.36*i-0.25*k+tz)\n",
+             "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
              "  if not face(%(east)g):pass\n")
   one = one[:one.index("  if i==0:\n    a=0\n")]
