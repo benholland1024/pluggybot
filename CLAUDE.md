@@ -1331,7 +1331,8 @@ save a filmstrip PNG named after the script.
   PLACE LAID FROM THE PASS IS A KIND OF ITS OWN, NOT OFFERED: Ben's word
   of 11-30 offered it, and on the release tree its reference read 22 of 32
   over the tour (A3, loop-1130; Challenges.md §12), so it is left out, its
-  pay, minutes, energy and directions kept (`set_table_pass`, #682's stage C; `counter.pass_set_out`, the kind
+  pay, minutes, energy and directions kept -- its bar met again since (B8,
+  below), its offering waits on Ben's word at the release (`loop-offer-pass`) (`set_table_pass`, #682's stage C; `counter.pass_set_out`, the kind
   choosing the set-out, `restaurant.SET_OUTS`; `solutions.PASS` over
   `solutions.LIBRARY`; `solve.py --feature pass`; Challenges.md §12; SimNotes,
   "The place laid from the pass"): ⚠ its pieces lie near the pass's dining
@@ -1383,11 +1384,13 @@ save a filmstrip PNG named after the script.
   table, the cup's descent ran out of reach or its lift swung it, 2 of 4
   pushed out of the line, and the fork's reach or descent ran out of reach or
   its swing was refused, 3 of 4 never moved; the loop of 11-30's B8): `test_solutions`. ⚠ ITS BAR (24 of 32 over the tour, a fall
-  failing the try) IS MET (the loop of 11-26b's round 5): 26 of 32 on the
-  bar's draws and 27 of 32 on 32 draws sealed by 63886fe, no fall, one pod,
-  where the reference before it laid 20 and 21 (SimNotes, "The place laid
-  from the pass", has every round): 26 minutes, 146 points, 20.593 Wh from
-  the dearest station, kept for its offering. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
+  failing the try) IS MET ON THE RELEASE TREE (the loop of 11-30's B8): 27
+  of 32 on the bar's draws and 25 of 32 on 32 draws sealed by 90a6453e (its
+  three levers above on `loop-staging` 84dfebdd), no fall, one pod, where
+  on the release tree the reference without them read 22 and 28 (A3) and
+  with the first two 22 and 25 (SimNotes, "The place laid from the pass",
+  has every round): 26 minutes, 146 points, 20.593 Wh from the dearest
+  station, kept for its offering. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
   OF ITS OWN TOO, NOT OFFERED, left out as the pass's is (A3: 20 of 32 on its
   sealed draws on the release tree) (`set_table_shelf`, #682's stage C, the full task; `counter.shelf_set_out`,
   the pass's row on the shelf's third board, top 0.96 m; `solve.py --feature

@@ -8449,7 +8449,10 @@ plate's trip squared to the pass (round 13; all below), lays 26 of 32 on the
 bar's draws and 27 of 32 on draws sealed by 63886fe, no fall, where round
 12's laid 20 and 21 on the same pod. Since round 14 the plate, once laid
 and its hand home, is read again by its own tag against the card's and taken
-again where it lies further than `PASS_CHECK` (2 cm) off its spot, and the
+again where it lies further than `PASS_CHECK` (2 cm) off its spot, the cup's
+re-set slides it on the table (`PASS_CUP_SLIDE`), and on the release tree
+(`loop-staging` 84dfebdd) it lays 27 of 32 on the bar's draws and 25 of 32
+sealed by 90a6453e, no fall; and the
 fork's put-down steps toward the middle past 17 cm as the shelf's does
 (below).
 What developing it took, each
@@ -9455,6 +9458,15 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     the reference's cups was let go 19.6 mm off and nudged out to 26.4. The
     other flips are the plate's and the fork's runs flown afresh after the
     re-set.
+  - **The bar's last reading** (90a6453e: round 4's candidate merged with
+    `loop-staging` 84dfebdd, #798's (b'), the pass's sources unchanged by the
+    merge; one pod, an AMD Ryzen Threadripper PRO 7995WX): 27 of 32 on the
+    bar's draws and 25 of 32 on 32 draws sealed by 90a6453e, no fall -- the
+    bar met on the release tree. Its misses: cups dropped on their way 4,
+    plates dropped 4, forks never picked 2, and the cup's tag out of the
+    picture at the pass 2 (nothing laid); none in a slide or a re-take.
+    With 84dfebdd every flight flies afresh, so the tour's 7 gains and 2
+    losses against the first reading are no lever's acts.
 
 ## The place laid from the kitchen's shelf (#682's stage C, the full task)
 
