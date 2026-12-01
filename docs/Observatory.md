@@ -39,8 +39,9 @@ the loop's own pulls are as they were.
 - **What it costs**: a procedure's empty-hand pull that needed a deeper bow
   turned further round than the posture asked ends out of reach sooner;
   Ben's bar and the robots' own tries on the final code say how often (the
-  PR). Bounded at the pitch alone (#795's first build), the table's cup lost
-  7 passes of 192 on Ben's bar.
+  PR): on one pod, none of Ben's bar's 736 flights changed its verdict.
+  Bounded at the pitch alone (#795's first build), the table's cup lost 7
+  passes of 192 on Ben's bar.
 - **What would close it**: a fall in a rise out of a bow the bound let a
   pull take (square, or turned as far as the posture asked), or a job lost
   because an empty-hand pull could not bow and turn at once.

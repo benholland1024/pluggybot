@@ -14672,7 +14672,10 @@ withdraw's stand drove it there at 1,918 N and over backward.
   each firing flies exactly as before (the shop's tours differ only in their
   grades' metrics, which `loop-staging` 80f3c3fd added), and the table parts
   from the base there and fails as the base does ("the fork ended 9 cm from
-  its place").
+  its place"). On one pod beside 80f3c3fd (an EPYC 7C13) C2 met Ben's bar by
+  its letter: 615 passes and 2 falls on both trees, no flip in 736, the robots'
+  200 tries and the station's checks identical, and the shop shelf 27 and 25
+  of 32 on its tour halves on both, the base falling at k900714370 and C2 not.
 
 ## Debugging workflow that worked
 
