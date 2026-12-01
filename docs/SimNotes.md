@@ -14819,6 +14819,60 @@ the model holding the arm 31.5 mm off its own body). Drawn in, the gripper
 came off the counter and the robot fell at 50.7 s where the base fell at
 37.7, the lid failing on both trees.
 
+## A fork's reach planned deep (issue #799)
+
+**What is true now.** Our table procedure (`hands_check.TABLE`, the served
+lay's reference) times each left reach. One that took more than 3.1 s is
+taken back and asked once more, the arm from home, before its jaws shut.
+On one pod (a Threadripper PRO 7995WX, the base `loop-staging` 84dfebdd
+beside it, Ben's bar's table flights on two noise draws) it acted in 17 of
+192 pairs, every one the fork's reach. The table laid 175 places and fell
+none, where the base laid 164 and fell once. Its 12 flips all went its way
+(11 places laid, and one fall gone), and every pair it did not act on
+ended on the base's hash.
+
+**The chain** (the loop of 11-30's C6: the tips replayed bit for bit with a
+passive log of every verb's times and every posture asked or searched):
+- *The reach.* At a knife edge, the fork's reach PLANNED A SQUARE DEEP BOW,
+  (-0.2 m, 0.55 rad, waist 0), and stood in a crouch, (-0.08 m, 0), taking
+  3.8-3.9 s. A reach that laid its fork planned the stand with the waist
+  turned 30 deg right and took 2.4 s; every other reach took 1.7 s. `plan`
+  tries every square posture before a turned one, its slack pass first
+  (#620's order).
+- *The carry.* The fork's carry (one `pull`) started in the stand turned
+  45 deg right. Its arm, inherited from the crouch, missed its line partway, and
+  the pull's onward search took a deep bow with the waist swung THE OTHER
+  WAY, (-0.22, 0.8, +45 or +60 deg). In the two base flights replayed, the
+  jaw went onto the table's top at up to 120 N in one and the torso at up to
+  235 N in the other, and the first went over backward. On the pod, that
+  bow came in 6 of the base's 17 carries after a reach over 3.1 s.
+  #795's bound would refuse that bow, but only for an empty hand:
+  a gripping hand's pull takes its postures as before, and widening that
+  is Ben's call (#699).
+- *Neither the carry's length nor a stop fixes it.* From the crouch the
+  card's re-read sat 3.5-3.9 cm off its read before the reach (1.0 cm
+  otherwise), and the carry asked 0.235-0.238 m where the same set-outs on
+  another draw asked 0.206-0.209 m. Carried to the earlier read's spot, both
+  tips still tipped, and the one that had stood fell. A stop on the hand's
+  height, 2 cm under where the carry began, fired on time, but a pull's stop
+  holds the hand, not the posture it is taking: the body went on down and
+  fell.
+- *Asked again from home*, the same reach took a turned stand in 14 of the
+  17 (4.7-5.6 s), and in 16 of the 17 its carry searched no posture and
+  ended at its distance.
+
+**What it cannot say.**
+- The 3.1 s is a reading of our reference's own reaches, not a bound any
+  robot is told. A robot's own procedure meets the same knife edge, and its
+  fall is not counted here.
+- Three reaches of 3.16-3.18 s (a crouch relaxed to the stand turned 15 deg)
+  laid on both trees, each about 10 s later with the retry.
+- One second reach went deep again (hc table 1 on the second draw): where
+  the base fell, it dropped the fork.
+- The cause stays in the served posture choice (#799, option 2).
+- The source is 2,983 of the language's 3,000 characters: 22 lines'
+  arithmetic is written tight to make room, AST-identical to the base's.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
