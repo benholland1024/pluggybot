@@ -14635,6 +14635,8 @@ withdraw's stand drove it there at 1,918 N and over backward.
   (`halt`, a back-off) -- within its own tolerances (`POSTURE_TOL`: 0.06 rad
   of pitch, under the 0.15 between two carry postures' pitches, and 0.02 of
   turn), never as sensed. A gripped pull and the loop's own are as they were.
+  ⚠ It keeps a pull from bowing deeper, never a rise out of a bow the body is
+  already in: the fall's rise came out of the bow the pull itself had taken.
   ⚠ A deeper crouch is not bounded, and a pull asked turned may bow deeper
   turned as far: line 54's fallback began in a bow in 3 of the release tree's
   5 check firings (the body reading itself at 0.79-1.03 rad, turned 0-44
@@ -14663,7 +14665,11 @@ withdraw's stand drove it there at 1,918 N and over backward.
   signed: as first built it bounded the turn's size alone, and a fork's pull
   asked turned 60 deg one way took a deeper bow turned 30 the other (the base
   does the same there; the only such decision in C2's 200 bounded searches at
-  the table), a swing through square the rule now refuses.
+  the table), a swing through square the rule now refuses. The 34 were flown
+  on the build that read the turn's size alone; read signed, the bound only
+  refuses more, so every other recorded decision there returns the posture it
+  returned, and the final head flew the 10 firings and that table again:
+  (TO FILL).
 
 ## Debugging workflow that worked
 

@@ -26,15 +26,15 @@ def floor():
 
 
 def test_a_bounded_search_takes_no_posture_bowed_deeper_and_turned_further(floor):
-  """`deepest` (the pitch it may bow to, the turn asked): k253's point from
-  the stand plans only the deepest bow turned 60 deg; bound at the stand -- or
-  a hundredth of a radian short of the bow's pitch, and its turn short -- or
-  asked turned 60 deg the other way, no posture is found; at the bow's own
-  pitch, or asked its own turn, that bow -- for `posture_for` and `path_for`
-  alike."""
+  """`deepest` (a posture asked's pitch and turn): k253's point from the
+  stand plans only the deepest bow turned 60 deg; bound at the stand -- or a
+  hundredth of a radian past its tolerance short of the bow's pitch, and its
+  turn short -- or asked turned 60 deg the other way, no posture is found; at
+  the bow's own pitch, or asked its own turn, that bow -- for `posture_for`
+  and `path_for` alike."""
   short = ((0.0, 0.0, 0.0), DEEP)
   assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short) == DEEP, "the premise"
-  for bound, want in (((0.0, 0.0), None), ((DEEP[1] - 0.01, DEEP[2] - 0.03), None), ((0.0, -DEEP[2]), None),
+  for bound, want in (((0.0, 0.0), None), ((DEEP[1] - rc.POSTURE_TOL[1] - 0.01, DEEP[2] - 0.03), None), ((0.0, -DEEP[2]), None),
                       ((DEEP[1], 0.0), DEEP), ((0.0, DEEP[2]), DEEP)):
     assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short, deepest=bound) == want, bound
   path = [K253.pos, K253.pos + [0.0, 0.0, -0.05]]
@@ -52,12 +52,13 @@ def test_the_bound_passes_a_deeper_bow_only_toward_square():
   nor, asked turned 60 deg, the deepest bow turned as far (the choice: the
   fall's pull was asked turned 15 deg); nor one where a stop held the body,
   its turn read a little short (the turn's own tolerance)."""
-  pitch = 0.3 + rc.POSTURE_TOL[1]
+  pitch = 0.3
   assert not rc._past_bound((-0.2, 0.55, 0.0), (pitch, 0.0))
   assert not rc._past_bound((-0.16, 0.3, 0.262), (pitch, 0.0))
   assert rc._past_bound((-0.2, 0.55, 0.262), (pitch, 0.0))
   assert rc._past_bound((-0.2, 0.55, -0.262), (pitch, 0.0))
-  assert rc._past_bound((-0.22, 0.8, 1.047), (0.0 + rc.POSTURE_TOL[1], -0.262))
+  assert rc._past_bound((-0.22, 0.8, 1.047), (0.0, -0.262))
+  assert not rc._past_bound((0.0, 0.3 + rc.POSTURE_TOL[1] - 0.001, 1.047), (0.3, 0.0)), "the pitch's own tolerance"
   assert rc._past_bound((-0.22, 0.8, 0.524), (pitch, -1.047))
   assert not rc._past_bound((-0.22, 0.8, -0.524), (pitch, -1.047))
   assert not rc._past_bound((-0.22, 0.8, 0.0), (pitch, -1.047))

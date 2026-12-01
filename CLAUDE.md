@@ -644,13 +644,13 @@ save a filmstrip PNG named after the script.
   replans: rising out of the bow such a pull took, 0.8 rad turned 60 deg, the
   pelvis ran 0.38 m past its statue and the head into the board above at 822
   N. ⚠ A DEEPER BOW SQUARE, OR TURNED BACK TOWARD SQUARE, IT TAKES: bounded at
-  the pitch alone, the table's cup's pull down turned the waist instead, its
-  open hand tipped the cup, and the table lost 7 of 192 over two draws, none
-  gained. ⚠ THE POSTURE ASKED (OR WHERE A STOP HELD THE BODY) WITHIN ITS OWN
-  TOLERANCES, NEVER AS SENSED: off the IMU a settling stand read -0.002 rad.
-  ⚠ A pull asked turned may bow deeper turned as far, and a procedure's carry
-  of an empty hand (`move_hand`) is not bounded. A gripped pull and the loop's
-  own are as they were.
+  the pitch alone, the table's cup's pull down turned the waist instead and
+  its open hand tipped the cup. ⚠ THE POSTURE ASKED (OR WHERE A STOP HELD THE
+  BODY) WITHIN ITS OWN TOLERANCES, NEVER AS SENSED: off the IMU a settling
+  stand read -0.002 rad. ⚠ It keeps a pull from bowing deeper, never a rise
+  out of a bow the body is already in; a pull asked turned may bow deeper
+  turned as far; and a procedure's carry of an empty hand (`move_hand`) is
+  not bounded. A gripped pull and the loop's own are as they were.
   ⚠ A PROCEDURE'S CARRY (`move_hand`) OF A HAND THAT HOLDS NOTHING
   TAKES NONE WHILE IT READS PAST 20 N, at its ask (held where the body is)
   and on its way, one coming given up and backed off so too, but only for a

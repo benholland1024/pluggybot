@@ -26,8 +26,9 @@ other than toward square from it -- further round, or past square to the
 other side -- within that posture's own tolerances, never as sensed, at its
 ask and in its onward replans. A deeper bow square, or turned back toward
 square, is taken (the table's cup's); a pull asked turned may bow deeper
-turned as far. A procedure's carry of an empty hand (`move_hand`) is not
-bounded. A gripped pull and the loop's own pulls are as they were.
+turned as far; a rise out of a bow the body is already in is not bounded,
+nor a procedure's carry of an empty hand (`move_hand`). A gripped pull and
+the loop's own pulls are as they were.
 
 **What the period is for.**
 - **The acceptance**: the shop shelf's (and every served job's) pulls of an
