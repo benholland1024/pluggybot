@@ -544,6 +544,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                      viewer=viewer, realtime=realtime, match=True,
                      lidar_seed=self.noise.seed("lidar"))
     self.root = root
+    #: Every hanging hand its reach drew in for a push it read, or did not
+    #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
+    self.draw_ins: list[dict] = []
+    #: Whether the walking policy has the legs for a procedure's `step`
+    #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
+    #: at a hanging hand is read while walking only then (`Reach.stepping`).
+    self.stepping = False
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
@@ -687,6 +694,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.stand.step()
     # ...a hand's force off the whole body only on both soles (`Reach.standing`)
     self.reach.standing = self.legs == "stand"
+    self.reach.stepping = self.stepping
     self.reach.step()
     if (self.getup is not None and self._steps % self._fall_every == 0
         and self.fall.falling(self.data, self._held_pitch())):
@@ -707,6 +715,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.knee.forget()
     self.swing.forget()
 
+  def _wire_draw(self) -> None:
+    """A fresh reach's draw-in (#798, `Reach._draw_in`): its way kept off
+    another robot ONE look sees as it is judged (#678: `look_round`,
+    `keep_out` -- alone, no look at all), and each told to `draw_ins`."""
+    self.reach.others_look = lambda: self.keep_out(self.look_round())
+    self.reach.on_draw = self.draw_ins.append
+
   def _stood_up(self) -> None:
     """Stood again: the legs back to the standing policy at the stand, the
     arms to a fresh reach from where they hang, the grippers as they were
@@ -723,6 +738,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     grippers = self.reach.grippers
     self.reach = Reach(self.model, self.data, self.stand, prefix=self.handle.prefix, key=key)
     self.reach.trunk_view = self.trunk_seen
+    self._wire_draw()
     self.reach.grippers.update(grippers)
     self.legs = "stand"
     self.odo.z, self.odo.foot = hm.stand_height(), None
@@ -1126,6 +1142,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.reach = Reach(model, data, self.stand, prefix=handle.prefix, key=key)
     # ...a procedure's posture judges its trunk against what it saw (#763)
     self.reach.trunk_view = self.trunk_seen
+    self._wire_draw()
     self.getup = None if self._getup_policy is None else GetupDriver(
       model, data, self._getup_policy, prefix=handle.prefix, key=key, trunk=self.stand.trunk,
       joints=self.stand.joints)

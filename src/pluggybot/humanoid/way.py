@@ -166,12 +166,14 @@ class HumanoidWay:
         return name[:name.index("_port_")]
     return None
 
-  def _hand_out(self, still: bool = False) -> bool:
+  def _hand_out(self, still: bool = False, drawing: bool = True) -> bool:
     # ...a hand carried at its side is none (#682): it rests, and walks aside
     # carrying it, as every walk does -- but an arm left where its way home
     # was held (`Reach.HELD_S`) is one: an aside takes no arm home first --
-    # though, `still`, it moves nothing (its command kept where it is held)
-    return any(p not in (AT_EASE if still else NOT_OUT) for p in self.reach.phase.values())
+    # though, `still`, it moves nothing (its command kept where it is held);
+    # and, `drawing`, an arm on its way to the rest it was drawn in to (#798)
+    return (any(p not in (AT_EASE if still else NOT_OUT) for p in self.reach.phase.values())
+            or (drawing and any(self.reach.drawing(s) for s in self.reach.phase)))
 
   def _busy(self, still: bool = False) -> bool:
     """Moving by more than a walk command: getting up, inside a walk of its
@@ -236,7 +238,8 @@ class HumanoidWay:
       return self._end_aside("its own walk", command)
     if self.legs == "getup":
       return self._end_aside("fell", command)
-    if self._hand_out():
+    if self._hand_out(drawing=False):
+      # ...but never an arm drawing in (#798): an aside takes none home
       return self._end_aside("arm out", STILL)
     return None
 
