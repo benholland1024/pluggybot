@@ -778,8 +778,9 @@ FOLLOW_EVERY_S = 8.0
 
 #: `--anatomy`'s scene, #596's: the pair recording's world with the first
 #: robot sent to charge at once (`two_robots.py --world home_humanoid --fast
-#: --pack demo --near-field --errands none,none --battery 0.22,0.9`), for
-#: this long, s.
+#: --pack demo --near-field --errands none,none --battery 0.22,0.9`, the
+#: recording's charges on the 33 Wh test pack; at 0.22 the first still goes
+#: at once on 50), for this long, s.
 ANATOMY_BATTERY, ANATOMY_S = (0.22, 0.9), 150.0
 
 

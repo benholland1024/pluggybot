@@ -6,7 +6,7 @@ one: each robot runs its own day -- explores, charges at the station they
 share when its pack runs low, runs its queue -- against one model and one
 task board, ticked in turn from `tick.run_many`. `--view` watches it live;
 the fixture recording is `--fast --pack demo --near-field --errands
-none,none --battery 0.22,1.0 --max-sim-time 600 --record
+none,none --battery 0.38,0.62 --max-sim-time 600 --record
 protocol/telemetry.home_humanoid_pair.jsonl.gz`.
 
     MUJOCO_GL=egl uv run python scripts/two_robots.py --view
