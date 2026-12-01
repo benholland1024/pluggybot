@@ -640,7 +640,7 @@ save a filmstrip PNG named after the script.
   POSTURE BOWED DEEPER THAN THE POSTURE THE BODY WAS ASKED BEFORE IT (#795;
   `Reach.pull`'s `deepest`, `_past_bound`; SimNotes, "A pull's bow out of a
   shelf"), at its ask and in its onward replans: rising out of a bow such a
-  pull took, the pelvis ran 0.39 m past its statue and the head into the
+  pull took, the pelvis ran 0.38 m past its statue and the head into the
   board above at 822 N. ⚠ THE POSTURE ASKED (OR WHERE A STOP HELD THE BODY)
   WITHIN ITS OWN PITCH TOLERANCE, NEVER AS SENSED: off the IMU a settling
   stand read -0.002 rad and ruled out every posture level with it. ⚠ The

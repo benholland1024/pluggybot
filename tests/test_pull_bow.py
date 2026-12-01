@@ -3,7 +3,7 @@ bowed deeper than the posture the body was asked before it -- at its ask
 (`path_for`) and on its way (`_pulled`'s onward `posture_for`) -- the posture
 asked, never as sensed (`deepest`). Unbounded, the shop shelf's fallback pull
 (its empty hand left inside the shelf) bowed 0.8 rad turned 60 deg, and the
-rise out of it ran the pelvis 0.39 m past its statue and the head into the
+rise out of it ran the pelvis 0.38 m past its statue and the head into the
 board above at 822 N: over backward. A hand that holds something, and the
 loop's own pull, are as they were."""
 

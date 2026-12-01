@@ -2683,7 +2683,7 @@ class Reach:
     # ...and a `verb`'s whose hand holds nothing, none bowed deeper than the
     # posture the body was asked before it (#795), here or on its way: an empty
     # hand left in a shelf as the body rose from such a bow drew the pelvis
-    # 0.39 m past its statue, and the head rose into the board above at 822 N --
+    # 0.38 m past its statue, and the head rose into the board above at 822 N --
     # over backward. ⚠ THE POSTURE ASKED -- or where a stop held the body as it
     # read itself (`halt`, a back-off) -- WITHIN ITS OWN PITCH TOLERANCE
     # (`POSTURE_TOL`, under the 0.15 rad between two carry postures' pitches),
