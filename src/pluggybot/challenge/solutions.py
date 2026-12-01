@@ -1315,7 +1315,7 @@ CHECKOUT_RUN = '''def check_out():
 #: to the candle's stance -- looking for them where one is missing: turned
 #: toward their middle as the one seen puts it, in where it reads further than
 #: 0.95 m, in where none is seen, the middle carried through the square-off's
-#: turn (round 2: 21 runs of 64 ended at the walk's look, some only after the
+#: turn (round 2: 23 runs of 64 ended at the walk's look, some only after the
 #: turn swung a tag out); then each station's tag puts it where it works
 #: (`near`): the product's, the scanner's (89) and the mat's (106). A single
 #: tag's facing is a coin flip square-on (`perception.tags`, #88).
