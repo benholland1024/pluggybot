@@ -723,6 +723,37 @@ def test_a_robot_resting_where_a_piece_goes_holds_only_the_tables_offers(tmp_pat
   assert offered(2.0) & table, "moved off, the table's are offered again"
 
 
+def test_a_restart_puts_the_place_away_where_a_robot_stands_and_sets_it_out_once_it_moves(
+    tmp_path, monkeypatch):
+  """The shop's rule at the table (`test_shelf_job`'s pin of it): in a
+  restart's order -- `restore_jobs` sets the open offer's place out, the
+  save's places come back, then `set_out_unseen` -- a place a robot stands
+  in the way of is put away, its contacts off, and set out by ITS kind once
+  nothing stands there; and so again for a save taken while it waits
+  (`restaurant.stowed`: round 3)."""
+  from pluggybot import continuation
+  life = _life(tmp_path)
+  standing = {"on": True}
+  monkeypatch.setattr(restaurant, "in_the_way", lambda *a: standing["on"])
+  m, d = life.model, life.data
+
+  def restarted(seen) -> list:
+    life.restore_jobs()
+    continuation.put_physics(m, d, *saved)
+    return life.set_out_unseen(seen)
+
+  saved = continuation.physics(m, d)
+  task = _offer_pass(life)
+  assert restarted(task.number - 1) == [] and not _out(life)
+  saved = continuation.physics(m, d)
+  assert restarted(task.number) == [] and not _out(life)
+  standing["on"] = False
+  _sweep(life)
+  assert _out(life), "set out once it moved"
+  for p, (x, y, _) in ct.pass_set_out(task.secret["draw"]).pieces.items():
+    assert _at(life, p) == pytest.approx((x, y, ct.PASS_H)), p
+
+
 # ---- the place laid from the pass (#682's stage C, easy mode) ------------------------------
 
 
@@ -1060,7 +1091,7 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
   of `loop-k4`). `status` is as it was, on the wire and under a portrait;
   the other robot is shown the last line that was the robot's OWN
   (`HubLifecycle.doing`; since #709 only a line its call marks so),
-  whichever of the board's eight lines came since."""
+  whichever of the board's nine lines came since."""
   from types import SimpleNamespace
 
   from pluggybot.lifecycle import others_context
@@ -1098,9 +1129,15 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
   the_board_says("is set out", by=lambda: box.update(task=_offer(life)))
   task = box["task"]
   monkeypatch.setattr(life, "_worked_props", lambda: {restaurant.TABLE})
-  the_board_says("set out once it is not",
+  the_board_says("left as the world was saved",
+                 by=lambda: life.set_out_unseen(task.number - 1))
+  # ...or puts it away where a robot stands in the way, set out once it moves
+  monkeypatch.setattr(life, "_worked_props", lambda: set())
+  monkeypatch.setattr(life, "_unoffered_props", lambda: {restaurant.TABLE})
+  the_board_says("put away until it moves",
                  by=lambda: life.set_out_unseen(task.number - 1))
   monkeypatch.undo()
+  the_board_says("is set out", by=lambda: _sweep(life))
   life.tasks.claim(task.id, robot="r9_gone", t=float(life.data.time))
   the_board_says("whoever held it is not", by=life._held_jobs)
   life.tasks.interrupted = [life.tasks.get(task.id)]
@@ -1115,7 +1152,7 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
     _sweep(life)
   the_board_says(" expired: ", "things are put away", by=lapse)
   assert shown() == life.doing == "EXPLORE: heading for the kitchen"
-  # ...and none of the eight is marked the robot's doing where the lifecycle
+  # ...and none of the nine is marked the robot's doing where the lifecycle
   # says it (#709: a line is private unless its call marks it)
   import ast
   import inspect
@@ -1136,8 +1173,9 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
 
 #: The board's own lines, by a phrase of each as the lifecycle says it: an
 #: offer, an expiry, an offer's things set out (or not there to set out, or
-#: held back where a hand is on them or a robot stands in their way), things put away, a claim given back for a
-#: robot that is not in this world, a job a restart failed.
+#: left as saved where a hand is on them, or put away where a robot stands
+#: in their way), things put away, a claim given back for a robot that is not
+#: in this world, a job a restart failed.
 BOARD_LINES = (" offered: ", " expired: ", "is set out", "to set out",
-               "set out once it is not", "things are put away",
-               "whoever held it is not", "interrupted by a restart")
+               "left as the world was saved", "put away until it moves",
+               "things are put away", "whoever held it is not", "interrupted by a restart")

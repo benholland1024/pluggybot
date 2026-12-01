@@ -211,6 +211,14 @@ def away(model, data, target: str) -> bool:
   return dw.parked(model, data, PARK_AT)
 
 
+def stowed(model, data, target: str) -> bool:
+  """Whether the stock is placed where `put_away` puts it, whatever its
+  geoms: a save's put-away read back by a restart, whose set-out of the open
+  offer switched them live (`HubLifecycle.set_out_unseen`)."""
+  _ours(target)
+  return dw.parked(model, data, PARK_AT, placed=True)
+
+
 def activity_for(model, data, target: str, k: int):
   """The stock's activity over draw `k`, named by its shelf
   (`stock.Stock`), its slots set-out k's."""
@@ -227,15 +235,20 @@ def activities(model, data) -> list:
 #: How near the cart's footprint a part of a robot keeps an offer from
 #: setting it down, m: the part's bounding sphere (`model.geom_rbound`: the
 #: humanoid's torso's is 0.23 m, a shank's 0.16) this far from the box the
-#: cart stands in. The cart stands on the aisle's floor, and set down where a
-#: robot stands it would come up inside it.
+#: cart and its stock stand in. The cart stands on the aisle's floor, and set
+#: down where a robot stands it would come up inside it.
 CLEAR_M = 0.05
+#: That box's top, m: the tallest product's (the frame's panel, 0.115 m) on
+#: the cart's top. Up to the cart's top alone, a hand held over the cart was
+#: let through, and the stock set out round it (the offering's review, round 3).
+STOCK_TOP = st.CART_TOP + max(st.CANDLE_H, 2 * st.PANEL[2])
 
 
 def in_the_way(model, data, target: str, geoms) -> bool:
   """Whether anything of `geoms` (a robot's) stands where an offer at
   `target` sets the stock down: a part whose bounding sphere comes within
-  `CLEAR_M` of the box the cart stands in, its footprint up to its top. Put
+  `CLEAR_M` of the box the cart stands in, its footprint up to the top of
+  its stock (`STOCK_TOP`). Put
   away, the cart touches nothing (`touched_by` reads contacts alone), so its
   offer waits on this too (`HubLifecycle._unoffered_props`) -- its put-away
   never does, which takes it off a robot, never onto one."""
@@ -250,7 +263,7 @@ def in_the_way(model, data, target: str, geoms) -> bool:
   across = rel @ np.array([-math.sin(yaw), math.cos(yaw)])
   off = np.stack([np.maximum(np.abs(along) - st.CART_HALF[0], 0.0),
                   np.maximum(np.abs(across) - st.CART_HALF[1], 0.0),
-                  np.maximum(at[:, 2] - st.CART_TOP, 0.0)], axis=1)
+                  np.maximum(at[:, 2] - STOCK_TOP, 0.0)], axis=1)
   return bool((np.linalg.norm(off, axis=1) <= model.geom_rbound[ids] + CLEAR_M).any())
 
 

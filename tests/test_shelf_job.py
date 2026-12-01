@@ -158,9 +158,12 @@ def test_a_robot_standing_where_the_cart_goes_is_in_the_way():
   so an offer would set it down inside a robot standing where it goes, and
   the cart is a mocap box on the aisle's floor (#736's offering, its
   review): a part whose bounding sphere comes within `CLEAR_M` of the box
-  the cart stands in is in the way; beside it, or over it, it is not. A
-  torso's sphere (0.23 m) reaches in from a middle 0.20 m off the footprint,
-  which a rule on middles alone, 0.15 m off, let through (round 2)."""
+  the cart and its stock stand in is in the way; beside it, or over the
+  stock, it is not. A torso's sphere (0.23 m) reaches in from a middle 0.20
+  m off the footprint, which a rule on middles alone, 0.15 m off, let
+  through (round 2); and a hand's part over the cart's top but under its
+  stock's (`store.STOCK_TOP`), which a box up to the cart's top let through
+  (round 3)."""
   x, y, yaw = store.cart_place()
   along = np.array([math.cos(yaw), math.sin(yaw)])
   across = np.array([-along[1], along[0]])
@@ -172,7 +175,8 @@ def test_a_robot_standing_where_the_cart_goes_is_in_the_way():
                               ((0.0, hy + near - 0.01), 0.1, 0.05, True),
                               ((hx + near + 0.02, 0.0), 0.3, 0.05, False),
                               ((0.0, hy + near + 0.02), 0.3, 0.05, False),
-                              ((0.0, 0.0), st.CART_TOP + near + 0.02, 0.05, False),
+                              ((0.0, 0.0), st.CART_TOP + near + 0.02, 0.05, True),
+                              ((0.0, 0.0), store.STOCK_TOP + near + 0.02, 0.05, False),
                               ((hx + 0.20, 0.0), 0.9, 0.13, True)):
     px, py = np.array([x, y]) + at[0] * along + at[1] * across
     model, data, part = _with_a_leg(float(px), float(py), z, half)
@@ -216,26 +220,52 @@ def test_no_shelf_offer_sets_the_cart_down_where_a_robot_stands(tmp_path, monkey
   assert store.away(life.model, life.data, store.SHELF), "put away, never held for the way"
 
 
-def test_an_open_offer_held_back_for_a_robot_in_the_way_is_set_out_once_it_moves(tmp_path,
-                                                                                monkeypatch):
-  """A restart's set-out of an offer the saved world never saw is held back
-  where a robot stands in the way (`set_out_unseen`), and the stock waits
-  put away under the floor while its offer stands: the sweep sets it out
-  for that offer once nothing stands there (round 2: nothing else did)."""
+def test_a_restart_puts_the_stock_away_where_a_robot_stands_and_sets_it_out_once_it_moves(
+    tmp_path, monkeypatch):
+  """A restart's set-out of an offer the saved world never saw, held back
+  where a robot stands in the way, in a restart's own order: the board's
+  open offer set out (`restore_jobs`, in `begin`), the save's places put
+  back (`continuation.put_physics`), then `set_out_unseen` -- the stock put
+  away there, under the floor with its contacts off and its weight held,
+  and set out for its offer by the sweep once nothing stands there; and so
+  again for a save taken while it waits, which saw the offer (round 3:
+  `restore_jobs` had switched the stock live before the save's places came
+  back, and it lay under the floor live, never put away nor set out)."""
+  from pluggybot import continuation
   life = _life(tmp_path)
-  task = _offer(life)
-  assert not store.away(life.model, life.data, store.SHELF), "the offer set it out"
-  store.put_away(life.model, life.data, store.SHELF)   # ...as a restart held it back
   standing = {"on": True}
   monkeypatch.setattr(store, "in_the_way", lambda *a: standing["on"])
-  for _ in range(3):
+  m, d = life.model, life.data
+
+  def restarted(seen) -> list:
+    life.restore_jobs()
+    continuation.put_physics(m, d, *saved)
+    return life.set_out_unseen(seen)
+
+  def put_away() -> None:
+    assert store.away(m, d, store.SHELF), "put away, as `away` reads it"
+    for name in st.BODIES:
+      b = m.body(name).id
+      geoms = range(int(m.body_geomadr[b]), int(m.body_geomadr[b] + m.body_geomnum[b]))
+      assert not any(m.geom_contype[g] or m.geom_conaffinity[g] for g in geoms), name
+    assert all(m.body_gravcomp[m.body(p).id] == 1.0 for p in st.PRODUCTS), "weight held"
+
+  def swept() -> None:
     life.data.time = max(float(life.data.time), life._next_task_check) + CHECK_S
     life._task_step()
-  assert store.away(life.model, life.data, store.SHELF), "held back while a robot stands there"
+
+  saved = continuation.physics(m, d)            # ...the stock put away, the offer after it
+  task = _offer(life)
+  assert restarted(task.number - 1) == []
+  put_away()
+  swept()
+  put_away()
+  saved = continuation.physics(m, d)            # ...a save taken while it waits
+  assert restarted(task.number) == []
+  put_away()
   standing["on"] = False
-  life.data.time = max(float(life.data.time), life._next_task_check) + CHECK_S
-  life._task_step()
-  assert not store.away(life.model, life.data, store.SHELF), "set out once it moved"
+  swept()
+  assert not store.away(m, d, store.SHELF), "set out once it moved"
   so = ct.stock_set_out(task.secret["draw"])
   for p, (x, y, _) in so.products.items():
     assert _at(life, p)[:2] == pytest.approx((x, y)), p

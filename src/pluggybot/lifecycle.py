@@ -5883,20 +5883,34 @@ class HubLifecycle:
     that save and a crash -- set out for it now, as the offer did
     (`_set_out_job`). Put back as saved, a drawer the last job left out
     stood out under the standing offer, a job paid for nothing. Never one a
-    robot is touching or stands where it goes (the producer's `busy`,
-    `_unoffered_props`); nothing for a save from
-    before it kept the count (`seen` None). Returns the targets set out."""
-    unseen = [(prop, t) for prop, t in self._newest_offers().items()
-              if seen is not None and t.number > seen]
-    if not unseen:
-      return []
-    worked, out = self._unoffered_props(), []
-    for prop, t in unseen:
-      if prop in worked:
-        self._say(f"TASK {t.id}: the {prop} is touched or stood in: set out once it is not")
+    robot is touching, left as saved; nor where a robot stands in the way
+    (`_unoffered_props`): put away (`home.jobs`' `put_away`), set out once it
+    moves (`_put_away_step`). ⚠ AND AN OPEN OFFER WHOSE THINGS THE SAVE HAD
+    PUT AWAY SO (`stowed`) LIKEWISE: `restore_jobs` set them out live before
+    the save's places came back, and left so, they lay under the floor live,
+    never put away nor set out (the offering's review, round 3). Nothing
+    unseen for a save from before it kept the count (`seen` None). Returns
+    the targets set out."""
+    from pluggybot.home import jobs
+    out, worked, blocked = [], None, None
+    for prop, t in self._newest_offers().items():
+      area = jobs.area_of(prop)
+      unseen = seen is not None and t.number > seen
+      stowed = (not unseen and t.open and hasattr(area, "stowed")
+                and area.stowed(self.model, self.data, prop))
+      if not (unseen or stowed):
         continue
-      self._set_out_job(t)
-      out.append(prop)
+      if worked is None:
+        worked, blocked = self._worked_props(), self._unoffered_props()
+      if unseen and prop in worked:
+        self._say(f"TASK {t.id}: the {prop} is touched, left as the world was saved")
+      elif prop in blocked:
+        area.put_away(self.model, self.data, prop)
+        self._say(f"TASK {t.id}: a robot stands where the {prop}'s things go: "
+                  "put away until it moves")
+      else:
+        self._set_out_job(t)
+        out.append(prop)
     return out
 
   def _newest_offers(self) -> dict:

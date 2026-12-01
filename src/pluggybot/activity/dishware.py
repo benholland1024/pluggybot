@@ -331,13 +331,15 @@ def park(model, data, at: dict) -> None:
     _pose(model, data, b, (x, y, PARK_Z))
 
 
-def parked(model, data, at: dict) -> bool:
+def parked(model, data, at: dict, placed: bool = False) -> bool:
   """Whether every body of `at` is put away where `park` puts it: its geoms
-  in the parked group and its place within a millimetre of its own."""
+  in the parked group and its place within a millimetre of its own -- or,
+  `placed`, its place alone (a save's put-away read back into a world whose
+  set-out switched its geoms live: `HubLifecycle.set_out_unseen`)."""
   from pluggybot.perception.cull import PARKED_GROUP
   for name, (x, y) in at.items():
     b = model.body(name).id
-    if model.geom_group[int(model.body_geomadr[b])] != PARKED_GROUP:
+    if not placed and model.geom_group[int(model.body_geomadr[b])] != PARKED_GROUP:
       return False
     if np.linalg.norm(_placed_at(model, data, b) - np.array([x, y, PARK_Z])) > 1e-3:
       return False

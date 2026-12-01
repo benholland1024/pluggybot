@@ -1177,12 +1177,14 @@ save a filmstrip PNG named after the script.
   `busy`): set out from under a hand, a drawer left out was paid for
   nothing; ⚠ NOR WHERE A ROBOT'S PART STANDS IN THE WAY OF WHAT IT SETS
   DOWN (an area's `in_the_way`, `_unoffered_props`): the shop's cart, a
-  mocap box on the aisle's floor, and the table's pieces and card, every
-  kind's spots at once -- a part's bounding sphere within 5 cm (`CLEAR_M`);
-  put away they touch nothing, so contacts saw no one there. It holds every
-  table offer while a robot rests at a spot, and a restart's set-out held
-  back so is set out once it moves (`_set_out_held_back`); the put-away never
-  waits on it. ⚠ THE TABLE'S THREE KINDS SHARE ITS ONE TARGET AND ITS ONE SET
+  mocap box on the aisle's floor, up to its stock's top (`STOCK_TOP`), and
+  the table's pieces and card, every kind's spots at once -- a part's
+  bounding sphere within 5 cm (`CLEAR_M`); put away they touch nothing, so
+  contacts saw no one there. It holds every table offer while a robot's
+  part rests at a spot (a hand left out over it), and a restart's set-out
+  held back so, or saved held back, is put away and set out once it moves
+  (`set_out_unseen`, `stowed`, `_set_out_held_back`: left as the save had
+  it, it lay under the floor live, round 3); the put-away never waits on it. ⚠ THE TABLE'S THREE KINDS SHARE ITS ONE TARGET AND ITS ONE SET
   OF DISHWARE, so one is offered or held at a time (the producer books a
   target any open task names; `test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence`):
   a target of its own a kind, and an offer would set the pieces out from

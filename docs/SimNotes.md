@@ -2986,7 +2986,7 @@ standing one (`HumanoidMission.to_stand_routine`): at a `step`'s end, and
 at the first hand verb after a `drive_to`, `face` or `find`. Until #740 the
 walker was held still `SETTLE_S` (0.8 s) and the legs handed over whatever
 the soles were doing. The loop of 11-22's W4 took apart a fall of the
-pass's reference (`set_table_pass`, never offered; draw 3511 from the lab,
+pass's reference (`set_table_pass`, unoffered then; draw 3511 from the lab,
 the fork shut at 40 N, on an EPYC 9654): `to_place`'s sidestep of 14.6 cm
 to the right. Through the settle the trunk leant forward from 0.4 to 3.2
 deg, the right sole carried the robot on its toes (its middle 5-8 mm over
@@ -3105,7 +3105,7 @@ hands check's table, three of the tour's tables and a door), holding each
 the base's end state for end state. The pools sealed by dbf3296d (the hands
 checks at 32 fresh set-outs, the tour's five jobs at 16 fresh draws): 201
 of 240 and 2 falls on both trees, the rule acting on none of them, every
-flight the base's end state. The pass's 64 (never offered): the 21 flights
+flight the base's end state. The pass's 64 (unoffered then): the 21 flights
 it does not act on the base's end state for end state; on the 43 it acts
 on, places laid 21 against the base's 22 (7 gained, 8 lost), falls 2
 against 1 -- the base's (draw 1) gone, two new: draw 21 a walker's fall in
@@ -8381,7 +8381,7 @@ and the loop's patch where both act, flight for flight.
 `loop-staging` 0505dfc1 against the cure; the shelf on `loop-736` 97bbc19c
 against it with the cure applied; each flight its own noise, the arms
 interleaved; the loop of 11-25b, C3):
-- **The stall is gone.** The shelf's reference (#736, never offered; `loop-736`
+- **The stall is gone.** The shelf's reference (#736, unoffered then; `loop-736`
   97bbc19c, A3's frozen round 3) at the bar's 32 check set-outs and its 32
   tour draws: the first carried step after a pick read "got nowhere" in 87
   of 98 trips, and with the cure in none of 95 -- 84 stepped, 11 walked on
@@ -8393,7 +8393,7 @@ interleaved; the loop of 11-25b, C3):
   along its board), none of a new kind: the shelf's steps are placed off its
   looks and a stalled step is asked again, so nothing in it leans on the
   stall.
-- **The pass** (`set_table_pass`, never offered; its reference from the tour's
+- **The pass** (`set_table_pass`, unoffered then; its reference from the tour's
   32 draws): the cure makes walk2 do what it is asked while carrying -- walks
   that ask no turn veered toward the carrying arm 9.3 deg a metre (the left
   hand) and 11.6 (the right), and now 0.4 and 3.3 (walks carrying nothing, the
@@ -10567,7 +10567,7 @@ trials are the base's: docked and unplugged from 36 of 36 starts round the
 standoff, the same rows, and plugged in and unplugged from 140 of 140 seats,
 5 of them 0.1-0.6 s apart (their withdraws, at the stand, waited on the
 trunk). The place laid from the pass (`set_table_pass`, merged beside this;
-never offered), over the tour's 32 draws on the same pod: 15 at a0df301, its
+unoffered then), over the tour's 32 draws on the same pod: 15 at a0df301, its
 own reading, and 14 with this, falls 2 then 1 -- every flight parted at its
 first walk with a piece in hand, whose hand-over asks the stand as the arm's
 own way does (as it sets off for its carry pose, or once there), where

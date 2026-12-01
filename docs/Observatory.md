@@ -58,15 +58,35 @@ observatory is NOT a result: it reports into the issue it informs.
   down where a robot's part stands in its way (`_unoffered_props`, an area's
   `in_the_way`; the offering's review). A part whose bounding sphere comes
   within 5 cm of where any table kind sets a piece or the card down -- a
-  hand left over the pass's counter, a robot resting at the table after a
-  lay -- holds every table offer until it moves, the other kinds still
-  coming; and the shop's cart is not set down where a robot stands in its
-  footprint (judged by each part's bounding sphere, so a torso whose middle
-  stands 0.20 m off it holds the offer too). Put away, these things touch
-  nothing, so contacts alone saw no one there.
-- **After a restart**, an open offer whose things a robot stood in the way
-  of is set out once it moves (`_set_out_held_back`), where before it was set
-  out under the robot.
+  hand left out over the pass's counter, the kitchen shelf's board or the
+  table beside the card -- holds every table offer until it moves, the other
+  kinds still coming; a robot standing at the table where a lay begins, its
+  arms hanging, holds none. The shop's cart is not set down where a robot's
+  part stands in the box the cart and its stock stand in, judged by each
+  part's bounding sphere: standing facing the cart, its arms hanging, a robot
+  holds the shelf's offer with its toes within 9 cm of the cart's front (its
+  shank's sphere), and none at the 13 cm the shelf is stocked from. Put away,
+  these things touch nothing, so contacts alone saw no one there.
+- **After a restart**, an open table or shop offer whose things a robot
+  stands in the way of -- one made in the minute between the last save and
+  a crash, or one held back so when the save was taken -- is put away, its
+  contacts off and its weight held, and set out once the robot moves
+  (`set_out_unseen`, `_set_out_held_back`); before, it was set out under the
+  robot. The board says so: "a robot stands where the shop_shelf's things
+  go: put away until it moves".
+- ⚠ **An open edge, left open (Ben's to close or not)**: the robot in the
+  way after such a restart may be the one holding the job, and stay so --
+  a hand left out over the place's spot or the cart, or its toes within 9
+  cm of the cart's front: its things are not set out while it does, and
+  its job runs out unworked, failed at its minutes -- no fall, nothing set
+  out into anyone. It takes a crash within a minute of a table or shop
+  offer with a robot standing in the way at the save (a clean stop saves
+  as it stops). Two ways to close it: (1) a restart that holds an offer
+  back withdraws it -- an unclaimed one expires, a claimed one fails as
+  one a restart interrupted -- and the producer offers the job afresh once
+  nothing stands there; (2) the holder is told, in its History, that its
+  job's things are put away until no robot stands where they go (words for
+  Ben).
 - The tests' pack grows to 50 Wh, which nothing served runs on.
 
 **To read.**
@@ -77,6 +97,8 @@ observatory is NOT a result: it reports into the issue it informs.
   references' slowest passes of 502, 578 and 724 s.
 - The pair's pace with the stock put away and set out (`vitals.txt`'s rate
   a minute).
+- Whether a restart ever holds an offer back (the board's "put away until it
+  moves"), and how its job ended.
 - ⚠ **Not to be pooled with the period before for the table or the
   rotation**: eight kinds share the board's four standing offers, so each of
   the five before is offered less often.
