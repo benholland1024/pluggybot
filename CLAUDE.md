@@ -636,7 +636,17 @@ save a filmstrip PNG named after the script.
   GRIPS WHAT IT PULLS TAKES ITS POSTURES AS IT DID: two of our door's 72
   held-out passes opened only by the body leaning on the gripped lever, and
   a gripped fork or knob still falls the same way: widening it is Ben's
-  call. ⚠ A PROCEDURE'S CARRY (`move_hand`) OF A HAND THAT HOLDS NOTHING
+  call. ⚠ AND A PROCEDURE'S PULL OF A HAND THAT HOLDS NOTHING TAKES NO
+  POSTURE BOWED DEEPER THAN THE BODY STOOD IN AS IT WAS ASKED (#795;
+  `Reach.pull`'s `deepest`, `_past_bound`; SimNotes, "A pull's bow out of a
+  shelf"), at its ask and in its onward replans, the posture it holds no
+  posture taken: the shop shelf's fallback pull, its empty hand left in the
+  shelf, bowed 0.8 rad turned 60 deg, and rising out of it the body left its
+  statue -- the pelvis 0.39 m past it, the head into the board above at 822
+  N -- and went over backward; no judgment of the statue's walks saw it
+  coming (the trunk's with the pelvis added, or the board above in view, move
+  no verdict). A gripped pull and the loop's own are as they were.
+  ⚠ A PROCEDURE'S CARRY (`move_hand`) OF A HAND THAT HOLDS NOTHING
   TAKES NONE WHILE IT READS PAST 20 N, at its ask (held where the body is)
   and on its way, one coming given up and backed off so too, but only for a
   load held past `MEAN_S` (#699 on a carry; `reach.CARRY_PRESSED_SHARE`): a

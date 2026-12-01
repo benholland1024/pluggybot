@@ -14520,6 +14520,55 @@ pass (below).
     m from the lever's grip) and, on the pass, the pass's edge on about 4,000
     of 48,000 held scans a tree.
 
+## A pull's bow out of a shelf (issue #795)
+
+On the release tree that first offers the shop shelf (`loop-staging`
+9bd83f8e), its reference fell once in 128 flights (the sealed tour
+k900714370, from the garden). The chain, replayed bit for bit with what
+touched what and every posture's asker recorded (the loop of 11-30's B5):
+the frame was already on the floor (dropped in a reach that read false,
+453.6-460.4 s); the set-down ran on with an empty hand, its `move_hand` back
+out read false, and line 54's fallback, `pull("left", -1, 0, 0, 10, 0.15)`,
+began standing with the empty hand inside the shelf, 6-9 cm under the board
+above (board 3, 1.34-1.36 m). The pull's ONWARD REPLANS (`_pulled`'s
+`posture_for(onward=True)`, never #699's back-off, which did not fire) took
+the deepest bow turned 60 deg, then the stand, then a crouch. Rising to the
+stand, the body left its statue: the pelvis ran from 0.14 m behind the soles
+to 0.37 m ahead of them (0.39 m past the stand's statue, which stands it 1.4
+cm behind), the head rose almost straight up 5-17 cm out of the shelf's
+front and its cap met board 3's underside at 822 N, then the torso board 2's
+edge (810 N) and the right gripper board 1 (285 N): the body leant on the
+shelf, the crouch lowered the pelvis onto board 1's edge (449-1,217 N), and
+the withdraw's stand took it over backward.
+
+- **The statue's walks clear every board.** The bow's statue keeps the head
+  2.4 cm out of board 3's face and 30 cm under it; the stand's walk takes the
+  head back over the feet; the crouch's takes the pelvis back. So the trunk
+  judge (#763) with the pelvis and the thighs walked too (#795's option 2)
+  changes no verdict at this flight (flown: identical to the base by end
+  hash, every contact row and every judge call), and neither does board 3
+  added to its view where it is (option 1, a counterfactual: 5,168-6,162
+  voxels, 0 of 12 verdicts moved).
+- **The depth camera never sees board 3**: pitched 40 deg down with a 58 deg
+  field, its picture spans 11-69 deg below level, nothing at or above its own
+  1.26 m. The LIDAR does: from 1.46 m out on the walk in, 113-174 rays a
+  frame standing at the shelf, none while bowed; placed through the belief,
+  those returns stay within about 1-3 cm through the steps and bows.
+- **The lurch needs the bow.** The set-down's own rise (the `move_hand`'s
+  stand out of a 0.8 rad bow turned 15 deg, the hand in the shelf) ran the
+  pelvis 8 cm past its statue; the fallback's out of the bow turned 60 deg,
+  0.39 m. With the pull asked no posture change at all it ended out of reach
+  at once, the pelvis never moved, and the withdraw's arm stayed caught under
+  board 3 ("something holds it there").
+- **The rule** (`Reach.pull`'s `deepest`, `_past_bound`): a procedure's pull
+  of a hand that holds nothing takes no posture bowed deeper than the body
+  stands in as it is asked, at its ask (`path_for`) and in its onward
+  replans (`posture_for`), the posture the body holds exempt. Flown first as
+  a kit patch on k900714370: the pull took turned stands (-15, -30 deg), the
+  pelvis stayed within 3.3 cm of its soles, the hand came out and the
+  withdraw home, no fall (the job failed on the dropped frame). A gripped
+  pull and the loop's own are as they were.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

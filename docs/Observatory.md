@@ -10,6 +10,34 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A procedure's empty-hand pull bows no deeper than it stood in as it was asked (#795's option 3; B5, `loop-795`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were: no verb's text names the rule, and no History line is
+new -- a pull the bound holds back reads as one that "can reach no further"
+did before (`pull.reach`). A clause for the `pull`'s text is drafted for Ben
+in the PR, unbuilt.
+
+**The change** (`Reach.pull`'s `deepest`, `posture_for` and `path_for`,
+`_past_bound`; SimNotes, "A pull's bow out of a shelf"). A procedure's pull
+of a hand that holds nothing takes no posture bowed deeper than the posture
+the body stands in as the pull is asked -- at its ask and in its onward
+replans; the posture it holds is no posture taken. A gripped pull and the
+loop's own pulls are as they were.
+
+**What the period is for.**
+- **The acceptance**: the shop shelf's (and every served job's) pulls of an
+  empty hand: how many the bound held back (a posture it would have bowed
+  into, passed over), what each then did (out of reach, a turned stand, the
+  withdraw after), and every head or trunk on a shelf's board over 20 N in a
+  procedure's verb.
+- **What it costs**: a procedure's empty-hand pull that needed a deeper bow
+  to follow its way ends out of reach sooner; Ben's bar and the robots' own
+  tries on the final code say how often (the PR).
+- **What would close it**: a fall in a rise out of a bow the bound let a
+  pull take (one it began in), or a job lost because an empty-hand pull could
+  not bow.
+
 ### One job offered: the shop's shelf stocked (#736's stage 1, A1, `loop-offer`); the place laid from the pass and from the kitchen's shelf left out (A3) — opens when the release that offers it is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
