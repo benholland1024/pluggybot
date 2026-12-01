@@ -14621,8 +14621,9 @@ withdraw's stand drove it there at 1,918 N and over backward.
   read "your left arm did not get home: something holds it there".
 - **The rule** (`Reach.pull`'s `deepest`, `_past_bound`; round 3's C2, below):
   a procedure's pull of a hand that holds nothing takes no posture both bowed
-  deeper and turned further round than the posture the body was asked before
-  it, at its ask (`path_for`) and in its onward replans (`posture_for`). As
+  deeper than the posture the body was asked before it and turned other than
+  toward square from it -- further round, or past square to the other side --
+  at its ask (`path_for`) and in its onward replans (`posture_for`). As
   first built (option 3) it bounded the pitch alone, flown first as a kit
   patch on k900714370: the pull took turned stands (-15, -30 deg), the
   pelvis stayed within 3.3 cm of its soles, the hand came out and the
@@ -14637,7 +14638,10 @@ withdraw's stand drove it there at 1,918 N and over backward.
   ⚠ A deeper crouch is not bounded, and a pull asked turned may bow deeper
   turned as far: line 54's fallback began in a bow in 3 of the release tree's
   5 check firings (the body reading itself at 0.79-1.03 rad, turned 0-44
-  deg), none of which fell.
+  deg), none of which fell; of the 37 deeper postures the round-3 C2 flights
+  took at the table, none was turned 40 deg or more. A procedure's carry of an
+  empty hand (`move_hand`) is not bounded either: the set-down's own rise ran
+  the pelvis 8 cm past its statue (above).
 - **Round 3: the pitch alone cost the table's cup.** On one pod beside the
   base, the pitch-only bound met the shop shelf's bar and kept its fall away,
   but cost the table 7 passes of 192 over two noise draws (164 -> 157, none
@@ -14655,7 +14659,11 @@ withdraw's stand drove it there at 1,918 N and over backward.
   flies exactly as the base, and every other firing reads the base's verdict.
   Of the 34, C1 parted from the base in 19 and C2 in 13: C1 at the cup's
   second replan, where the base bows two levels deeper square, C2 only where
-  the base's deeper bow is turned too. C2 is the rule.
+  the base's deeper bow is turned too. C2 is the rule -- with its turn read
+  signed: as first built it bounded the turn's size alone, and a fork's pull
+  asked turned 60 deg one way took a deeper bow turned 30 the other (the base
+  does the same there; the only such decision in C2's 200 bounded searches at
+  the table), a swing through square the rule now refuses.
 
 ## Debugging workflow that worked
 

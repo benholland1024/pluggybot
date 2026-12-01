@@ -20,12 +20,14 @@ in the PR, unbuilt.
 
 **The change** (`Reach.pull`'s `deepest`, `posture_for` and `path_for`,
 `_past_bound`; SimNotes, "A pull's bow out of a shelf"). A procedure's pull
-of a hand that holds nothing takes no posture both bowed deeper and turned
-further round than the posture the body was asked before it (or where a stop
-held it), within that posture's own tolerances, never as sensed -- at its ask
-and in its onward replans. A deeper bow square is taken (the table's cup's);
-a pull asked turned may bow deeper turned as far. A gripped pull and the
-loop's own pulls are as they were.
+of a hand that holds nothing takes no posture both bowed deeper than the
+posture the body was asked before it (or where a stop held it) and turned
+other than toward square from it -- further round, or past square to the
+other side -- within that posture's own tolerances, never as sensed, at its
+ask and in its onward replans. A deeper bow square, or turned back toward
+square, is taken (the table's cup's); a pull asked turned may bow deeper
+turned as far. A procedure's carry of an empty hand (`move_hand`) is not
+bounded. A gripped pull and the loop's own pulls are as they were.
 
 **What the period is for.**
 - **The acceptance**: the shop shelf's (and every served job's) pulls of an

@@ -1635,11 +1635,15 @@ def trunk_model() -> SelfModel:
 
 
 def _past_bound(posture, deepest: tuple | None) -> bool:
-  """Whether a posture search bounded at `deepest` (a pull's, #795: a pitch
-  and a waist's turn, rad) passes over `posture`: bowed deeper than that
-  pitch AND turned further round than that turn, either way."""
-  return (deepest is not None and float(posture[1]) > deepest[0] + 1e-9
-          and abs(float(posture[2])) > deepest[1] + 1e-9)
+  """Whether a posture search bounded at `deepest` (a pull's, #795: the pitch
+  it may bow to and the turn of the posture asked, rad) passes over `posture`:
+  bowed deeper than that pitch AND turned other than toward square from that
+  turn -- further round, or past square to the other side -- beyond the
+  turn's own tolerance (`POSTURE_TOL`)."""
+  if deepest is None or float(posture[1]) <= deepest[0] + 1e-9:
+    return False
+  turn, asked, tol = float(posture[2]), float(deepest[1]), POSTURE_TOL[2] + 1e-9
+  return not min(0.0, asked) - tol <= turn <= max(0.0, asked) + tol
 
 
 class Reach:
@@ -2415,8 +2419,8 @@ class Reach:
     posture it held again, and ended out of reach (#626, #627). `judge`: a
     procedure's, each posture it would change to passed over where its trunk
     would meet what it saw (#763, `_trunk`) -- the first such, `trunked`.
-    `deepest`: none bowed deeper than its pitch AND turned further round than
-    its turn, rad (a pull's, `pull`, #795's C2)."""
+    `deepest`: none bowed deeper than its pitch AND turned other than toward
+    square from its turn, rad (a pull's, `pull`, #795's C2: `_past_bound`)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     lean, arms = self._lean(), self._arms()
@@ -2478,7 +2482,8 @@ class Reach:
     (`keep`). `judge`: a procedure's, each posture it would change to passed
     over where its trunk would meet what it saw (#763, `_trunk`) -- the
     first such, `trunked`. `deepest`: none bowed deeper than its pitch AND
-    turned further round than its turn, rad (a pull's, `pull`, #795's C2)."""
+    turned other than toward square from its turn, rad (a pull's, `pull`,
+    #795's C2: `_past_bound`)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     poses = [np.asarray(p, dtype=float) for p in poses]
@@ -2684,18 +2689,20 @@ class Reach:
     if verb:
       self.trunked[side] = None
     # ...and a `verb`'s whose hand holds nothing, none both bowed deeper and
-    # turned further round than the posture the body was asked before it
-    # (#795), here or on its way: an empty hand left in a shelf as the body rose
-    # from a bow 0.8 rad turned 60 deg drew the pelvis 0.38 m past its statue,
-    # and the head rose into the board above at 822 N -- over backward. A deeper
-    # bow square it takes: bounded at the pitch alone, the table's cup's pull
-    # down turned the waist instead, and its open hand tipped the cup. ⚠ THE
-    # POSTURE ASKED -- or where a stop held the body as it read itself (`halt`,
-    # a back-off) -- WITHIN ITS OWN TOLERANCES (`POSTURE_TOL`: under the 0.15
-    # rad between two carry postures' pitches and the 15 deg between two turns),
-    # NEVER AS SENSED: off the IMU a settling stand read -0.002 rad and ruled out
-    # every posture level with it. (One kept, #719, takes no other posture.)
-    deepest = ((float(self.posture[1]) + POSTURE_TOL[1], abs(float(self.posture[2])) + POSTURE_TOL[2])
+    # turned other than toward square from the posture the body was asked
+    # before it -- further round, or past square (#795), here or on its way:
+    # an empty hand left in a shelf as the body rose from a bow 0.8 rad turned
+    # 60 deg drew the pelvis 0.38 m past its statue, and the head rose into the
+    # board above at 822 N -- over backward; and a fork's pull asked turned 60
+    # deg one way took a deeper bow turned 30 the other. A deeper bow square it
+    # takes: bounded at the pitch alone, the table's cup's pull down turned the
+    # waist instead, and its open hand tipped the cup. ⚠ THE POSTURE ASKED -- or
+    # where a stop held the body as it read itself (`halt`, a back-off) --
+    # WITHIN ITS OWN TOLERANCES (`POSTURE_TOL`: under the 0.15 rad between two
+    # carry postures' pitches and the 15 deg between two turns), NEVER AS
+    # SENSED: off the IMU a settling stand read -0.002 rad and ruled out every
+    # posture level with it. (One kept, #719, takes no other posture.)
+    deepest = ((float(self.posture[1]) + POSTURE_TOL[1], float(self.posture[2]))
                if verb and not gripped and kept is None else None)
     bound = {} if deepest is None else {"deepest": deepest}
     posture = (None if not gripped and self._pressed(self.force[side], force)
