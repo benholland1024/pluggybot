@@ -94,7 +94,9 @@ line's reason into "(+N more)".
 its step and History "your left hand got there, but ended 7 deg off the turn
 asked" (its number its hand's reading) where it said "your left hand
 was held back short of it: what it holds or pushes on stopped it"; held back
-by its place, it reads as before. The prompt `87e52cc0…` (72,462 characters,
+by its place, it reads as before (with #774 (b), as here, how far short: "your
+left hand stopped 2.1 cm short of it, by its own reading"). The prompt
+`87e52cc0…` (72,462 characters,
 17 sections) and the session host's hello `53cee523` are byte for byte as
 they were on `loop-staging` e0eaf6e2 (as `3f8b2dc7…` and `9dcf6202` were on
 16519f71, where this change was built).
@@ -195,7 +197,10 @@ the same on the base, so not this change's. Each a draft for Ben:
   right hand): "your right hand was held back short of it: what it holds or
   pushes on stopped it"; AFTER (62, 63 at 10 cm or more): "your right hand
   stopped 2.1 cm short of it, by its own reading". It rides History's run
-  line, which it leaves 18 characters more room; no shorter form. #774's
+  line, which it leaves 18 characters more room; no shorter form. (With #767,
+  as here, a carry asked a turn and held back by that turn, its hand at its
+  place, says #767's words instead: "your left hand got there, but ended 7 deg
+  off the turn asked".) #774's
   draft ended "...and went no nearer": a carry ended so is held at its goal,
   so the hand may still come nearer after the verb has returned.
 - A new sensor, `move_hand.short`: "how far short of where it was going your
