@@ -54,6 +54,44 @@ replayer treats it like any other world -- one scene, one recording, keyed
 by that name (`pluggybot.robot.pair_model_name`). The served world is the
 pair, `home_humanoid_pair` (`home_quad_pair` until #559's stage 4).
 
+### 0.21.0, additive: a refused call's status (`call.status`, `call.retryAfter`, pluggybot #790)
+
+On 11-29 the HF router answered 429 to 99 decisions, and the wire carried
+each as `fallback:offline` with no `call`: nobody had answered. A refusal is
+a call now:
+
+- **A `call` event for an `offline` decision a refusal answered**, at the
+  same `t` and `robot` as its `DECIDE` line, as every `call` is. `provider`
+  is null (nobody answered), `tokensIn` and `tokensOut` are null (nothing
+  was counted), `cut` is false, and `route` is the refusal's own
+  `x-inference-provider` header, null where it sent none.
+- **`status`**: the refusal's HTTP status (`429`). An error a stream sent
+  before any of its answer -- its exchange began `200` -- is its own error
+  `code` where it carries one.
+- **`retryAfter`**: its `Retry-After` header as sent (a string: seconds or
+  a date), null where it sent none.
+- Both ABSENT from every `call` an answer brought, as before.
+
+```jsonc
+{"type": "call", "t": 415233.9, "robot": "pluggybot", "source": "fallback:offline",
+ "provider": null, "route": "openrouter", "tokensIn": null, "tokensOut": null,
+ "cut": false, "wallS": 0.8, "status": 429, "retryAfter": "30"}
+```
+
+What the refusal said of whose limit it was, a limit a router stated and
+the names of the headers it sent stay off the wire (`overseer.
+CALL_OFF_WIRE`): the console's `DECIDE` line says the first two, a run's
+end names the headers, and the run's `decisions[]` keeps all three. A dead
+endpoint (no HTTP answer) still carries no `call`. The site's `call`
+consumer (`callFrom`) files six fields and ignores the rest, so an
+`offline` row gets the refusal's `wallS` and `cut: false`, and nothing of
+`status`, until a column is added: a change in what the decision rows hold,
+and docs/Observatory.md's period says how a reading tells a refusal's row
+apart (its class, and a null `provider` beside a `wall_s`).
+
+No bump: the fields are new and optional, and the event is the one every
+consumer already files.
+
 ### 0.21.0, additive: a second task kind no world offers (`set_table_shelf`, pluggybot #682's stage C)
 
 `taskKinds` (every kind the producer knows) gains `set_table_shelf`: table
@@ -174,7 +212,10 @@ type is new:
   Nothing the robot is shown carries the truth. A fall nothing else told is
   ONE line of the robot's History once its get-up stands it, alive, and
   narrated (`status`): "I fell over and got up again 4 s later"
-  (`lifecycle.FELL_LINE`).
+  (`lifecycle.FELL_LINE`). One another line told (`told` `run`, `job` or
+  `aside`) is ONE line too as its get-up stands it, alive, the row's `told`
+  unchanged (pluggybot #793): "I got up again 4 s after the fall"
+  (`lifecycle.GOT_UP_LINE`).
 
   ```jsonc
   {"type": "fall", "robot": "pluggybot", "t": 94.944, "falls": 1,
