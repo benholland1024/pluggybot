@@ -14669,7 +14669,10 @@ withdraw's stand drove it there at 1,918 N and over backward.
   on the build that read the turn's size alone; read signed, the bound only
   refuses more, so every other recorded decision there returns the posture it
   returned, and the final head flew the 10 firings and that table again:
-  (TO FILL).
+  each firing flies exactly as before (the shop's tours differ only in their
+  grades' metrics, which `loop-staging` 80f3c3fd added), and the table parts
+  from the base there and fails as the base does ("the fork ended 9 cm from
+  its place").
 
 ## Debugging workflow that worked
 
