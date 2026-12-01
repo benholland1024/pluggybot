@@ -695,7 +695,7 @@ def test_the_pass_cup_set_down_is_looked_at_again_and_moved_where_the_stance_tur
   move, reach = calls[3][1], calls[0][1]
   assert math.isclose(move["x"] - reach["x"], x1 - x0, abs_tol=1e-9), (move, reach)
   assert math.isclose(move["y"] - reach["y"], y1 - y0, abs_tol=1e-9), (move, reach)
-  # ...at the height the press left the hand (here where the reach sent it), 2 mm higher
+  # ...at the height the press left the hand (here where the reach sent it), PASS_CUP_SLIDE_UP higher
   assert math.isclose(move["z"], reach["z"] - 0.09 + solutions.PASS_CUP_SLIDE_UP, abs_tol=1e-9), move
   assert math.hypot(x1 - x0, y1 - y0) > solutions.PASS_CUP_AGAIN
   # within PASS_CUP_AGAIN, or the card not in the picture: let go as it is

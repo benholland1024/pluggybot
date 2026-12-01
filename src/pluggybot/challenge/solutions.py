@@ -613,8 +613,17 @@ PASS_FORK = '''def lay_fork():
 #: the cup's descent ran out of reach or its lift swung it (2 of 4 pushed
 #: out of the line), and the fork's reach or descent ran out of reach or its
 #: swing was refused (3 of 4 never moved it) (SimNotes, "The place laid from
-#: the pass", round 14).
+#: the pass", round 14). ⚠ Under the grader's 2.5 cm (`table.PLACE_M`) on
+#: purpose: over 676 reads the read erred a median 2.7 mm and up to 6.8, so
+#: a plate truly past 2.5 cm can read under it; the plates it takes that
+#: already lay within 2.5 cm risk a pass for that -- 30 of the 38 re-takes
+#: over rounds 2-4 and both bars, none put out, no drop, no fall, where 8
+#: past it came in.
 PASS_CHECK = 0.02
+#: The re-take's own moves; ⚠ a `move_hand` reading false lets the plate go
+#: where the hand is: of those 38, 5 read "held back", each having moved
+#: about its ask (1.9-2.9 cm), every plate ending within 1.7 cm, and none
+#: read out of reach.
 PASS_FIX = '''def fix(h, ex, ey, u, f):
   if close_hand(h, f):
     pull(h, 0, 0, 1, 20, 0.015, give=0)
@@ -632,8 +641,8 @@ PASS_PLATE_CHECK = '''  ex = 0
   ey = 0
   if spot(93):
     a = atan2(read("spot.ny"), read("spot.nx"))
-    qx = read("spot.x") - %(plate_s)s * cos(a)
-    qy = read("spot.y") - %(plate_s)s * sin(a)
+    qx = read("spot.x") - %(plate_spot)s * cos(a)
+    qy = read("spot.y") - %(plate_spot)s * sin(a)
     if spot(90):
       px = read("spot.x")
       py = read("spot.y")
@@ -705,13 +714,17 @@ def _pass_terms() -> dict:
 
 def _check_terms() -> dict:
   """Where the plate's spot lies off the card's tag as `spot` reads it, m:
-  the grader's spot (`table.SPOTS`, from the foot of the card's face) the
-  card's half its thickness and its tag's film nearer; the plate's wall's
-  middle off its own; and `PASS_CHECK` squared."""
+  the grader's spot (`table.SPOTS`, off the place frame's origin, the card
+  body's origin in the middle of its thickness: `table.place_frame`) less
+  the card's half its thickness and half its tag's film (the pass's
+  put-downs take the whole film, 0.2 mm further, as they were tuned: under
+  the read's noise either way); the plate's wall's middle off its own; and
+  `PASS_CHECK` squared. Its keys are its own: the shelf's terms name
+  `plate_s` otherwise."""
   from pluggybot.activity import dishware as dw
   from pluggybot.challenge import table as tb
   face = dw.CARD[1] + dw.FILM / 2
-  return {"plate_s": repr(round(tb.SPOTS["plate"][0] - face, 4)),
+  return {"plate_spot": repr(round(tb.SPOTS["plate"][0] - face, 4)),
           "plate_wall": repr(round(dw.PLATE_R - dw.PLATE_WALL_T / 2, 4)),
           "check2": repr(round(PASS_CHECK * PASS_CHECK, 8))}
 
@@ -734,6 +747,10 @@ def _pass_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
            PASS_FORK.replace(*PASS_FORK_STEP) % terms))
 
 
+#: ⚠ The pass's library and runs fill a library to its cap (`text.
+#: MAX_PROCEDURES`, 8: five procedures and three runs), as every flight and
+#: test that defines the whole kind in one `Library` does: another helper, or
+#: a run that keeps an extra def, is refused "library is full" there.
 PASS_LIBRARY, PASS = _pass_job()
 
 
@@ -871,9 +888,10 @@ SHELF_FORK_LEFT = 0.25
 #: from the kitchen's shelf").
 SHELF_FORK_EDGE, SHELF_FORK_STOW_N = 0.425, 3
 #: How far left of the stance's middle the shelf's fork put-down may be
-#: aimed, m -- the shelf's own line, where the pass's is `PASS_FORK_LEFT`
-#: (0.18) -- past which it steps sideways first toward `PASS_FORK_MID`
-#: (0.14): on the shelf's trips the put-down aimed 0.17-0.18 m left failed 18
+#: aimed, m -- the pass's line too since the loop of 11-30
+#: (`PASS_FORK_LEFT`, one value) -- past which it steps sideways first
+#: toward `PASS_FORK_MID` (0.14): on the shelf's trips the put-down aimed
+#: 0.17-0.18 m left failed 18
 #: of 83, its pull down out of reach or the stance turning under it, where
 #: stepped from 0.18-0.19 1 of 42 did. A step goes
 #: about half its way, so the card looked at after it is held to the line
@@ -881,10 +899,13 @@ SHELF_FORK_EDGE, SHELF_FORK_STOW_N = 0.425, 3
 #: left 26 of 50 aimed past it, and 4 of those lost the fork at the put-down
 #: (SimNotes, "The place laid from the kitchen's shelf").
 SHELF_FORK_PUT = 0.17
-#: The pass's fork put-down's step (old) and the shelf's (new): past
-#: `SHELF_FORK_PUT`, a step and a look, the card then held to the line again
-#: with one more of each; each look after a step taken again once where it
-#: misses, as a bare look that misses ends the run with the fork in the hand.
+#: The fork put-down's step as `PASS_FORK` writes it (old: one step past
+#: `PASS_FORK_LEFT`) and as the shelf's runs take it (new); since the loop of
+#: 11-30 the pass's take the same form on their own line (`PASS_FORK_STEP`,
+#: `PASS_FORK_LEFT` one value with this): past `SHELF_FORK_PUT`, a step and a look, the card
+#: then held to the line again with one more of each; each look after a
+#: step taken again once where it misses, as a bare look that misses ends
+#: the run with the fork in the hand.
 SHELF_FORK_STEP = ('''  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
     if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
       pass
