@@ -68,6 +68,60 @@ observatory is NOT a result: it reports into the issue it informs.
   rotation**: eight kinds share the board's four standing offers, so each of
   the five before is offered less often.
 
+### A refused call keeps its status and what it said (#790's option 2, H1, `loop-790`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt and the session host's
+hello are byte for byte as they were, and so is every line a failed call
+leaves the robot: a refusal is still `fallback:offline`, its reason, its
+History line and the cooloff's count as a plain offline call's.
+
+**The change** (`llm.CallRefused`, `KEPT_HEADERS`, `ERROR_FIELDS`;
+`overseer._refused_record`, `CALL_OFF_WIRE`, `Usage.refusals`; Overseer.md
+§6, "A refusal is a call"). A refused call (an HTTP no) has a call record:
+its status, its `Retry-After`, its route, and whose no it was by the router's
+own headers and the error body's `metadata`. On the wire, the `call` event
+carries `status` and `retryAfter` for an `offline` decision a refusal
+answered (none came before); the console's DECIDE line says the rest
+(`refused 429 via openrouter: …`); a run's end prints every refused decision
+or interrupt by its status (an escalation's is not counted) and the names of
+the headers they carried (`overseer refused : 429
+x47`, `overseer refusal heads : …`).
+
+**What our own instruments read differently.**
+- The run-end error lines read `CallRefused: HF router 429: …` where they
+  read `RuntimeError: …`: a filter for them takes both,
+  `(RuntimeError|CallRefused): HF router [0-9]{3}:` (W2's `read_fellback.sh`
+  matched `RuntimeError` alone).
+- The new run-end lines begin `overseer refus`, which the wake export's
+  pattern for run-end lines (`overseer fell back on`) does not take: widen
+  it to `overseer (fell back on|refus)`.
+- The site's `call` consumer (rooftop `callFrom`) files six fields and
+  ignores the rest, and nothing of `status` lands until a column is added.
+- **What a decision row holds changes from the release that carries this.**
+  A refused call stamps its `fallback:offline` row in `pw_decisions` with
+  `wall_s` (the refusal's own seconds, about one) and `cut = false`, where
+  such a row had nulls. A reading that sums wall seconds over decisions, or
+  takes the share cut off over the rows with a `cut`, now meets refusals
+  too. Tell them apart by the row's class and its `provider`: a
+  `fallback:offline` row with `provider` null and `wall_s` set is a
+  refusal; one with `provider` set is a stream that closed or failed
+  mid-answer (it has carried its call since #604's follow-up); one with
+  every call field null is a dead endpoint -- or, before this release, a
+  refusal. An answer's seconds are the `llm` rows' (and a failure's with
+  its `provider` named).
+- Wednesday 12-02's wake runs b667f236, before this: it still reads
+  `RuntimeError`.
+
+**What the period is for.**
+- **Counting every failure by its status**, not the five a robot printed at
+  each run's end (11-29: 47 of 99), and reading whose limit a 429 was: the
+  DECIDE lines in the export (`log_mind.txt`) carry it.
+- **The first wake with it says which headers the router really sends on a
+  refusal** (the run's end, `overseer refusal heads`): widen `KEPT_HEADERS`
+  only on that evidence.
+- **Before it**: an `offline` decision has no `call`, and the router's words
+  survive only in the run-end lines of a container still running.
+
 ### A get-up's stand after a fall another line told is a line of its own (#793, B1, `loop-793`) — opens when this PR is deployed
 
 **What moves for the robots is one History line** (the prompt `3f8b2dc7…`,

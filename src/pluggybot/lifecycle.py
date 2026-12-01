@@ -51,7 +51,7 @@ from pluggybot.mind.tickets import Desk, DeskRefused
 from pluggybot.mind.mode import ModeSwitch, open_switch
 from pluggybot.mind.spend import open_book
 from pluggybot.mind.overseer import (
-  CALLS_PER_HOUR, HEART_PRICE, HEART_RESERVE_HOURS, MAX_LOOK_RUN,
+  CALL_OFF_WIRE, CALLS_PER_HOUR, HEART_PRICE, HEART_RESERVE_HOURS, MAX_LOOK_RUN,
   MAX_RECALL_RUN, MAX_REPLY, PROCEDURE_NEW, PROCEDURE_PREFIX, RECALL_S,
   SAY_EVERY_S, THINK_SLICE_S, call_said, left_out_said, order_runnable,
   say_again_in,
@@ -6833,8 +6833,11 @@ class HubLifecycle:
     # the wire just before its line and on the console beside it.
     call = getattr(decision, "call", None)
     if call:
+      # ...a refused one's status too, never what it said of whose limit
+      # (`CALL_OFF_WIRE`, #790's option 2: the console's and `decisions[]`'s)
       self._emit({"type": "call", "t": round(float(self.data.time), 3),
-                  "robot": self.root, "source": decision.source, **call})
+                  "robot": self.root, "source": decision.source,
+                  **{k: v for k, v in call.items() if k not in CALL_OFF_WIRE}})
     self._say(f"DECIDE {decision.summary()}", detail=call_said(call),
               doing=f"DECIDE {decision.shown()}" if decision.shown() else False)
     # THE CHAIN ENDS HERE (issue #221): any action but another recall clears

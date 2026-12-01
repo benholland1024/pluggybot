@@ -2284,6 +2284,39 @@ How fast each provider writes on this route, and how often a think runs
 out its deadline, is a reading, never a design fact here: the Observatory's
 period for this change.
 
+### A refusal is a call (#790)
+
+On 11-29 the router answered 429 to 99 of the deployed minds' decisions,
+and each row said `fallback:offline` and nothing else: the status reached
+a log only among the last five errors a robot printed at a run's end (47 of
+the 99), the headers nowhere, and the container that printed them was gone
+by the time anyone asked what the 429s had said. Since the router runs on
+OpenRouter (HF's docs, 11-16) a pinned provider is never replaced, and
+OpenRouter's documented 429s are its own limits (free models, key
+management, per-IP bursts) or the upstream provider at capacity, told apart
+by the error body's `metadata` and its headers.
+
+So a refusal keeps what it said (`llm.CallRefused`, raised where a
+`RuntimeError` was, its text byte for byte): its status -- for an error a
+stream sent before any of its answer, the error's own `code`, where the
+fetch says 500 -- its headers by name, the values of the few that say how
+long to wait and whose no it was (`llm.KEPT_HEADERS`, `KEPT_PREFIXES`),
+and the error body's small fields (`llm.ERROR_FIELDS`; never its `raw`). The
+decision's `call` record carries them (`_refused_record`: `status`,
+`retryAfter`, `route`, `refusal`, `rateLimit`, `headerNames`, `provider` and
+the counts null), and so does an interrupt's; the console's DECIDE line
+says all but the names (`refused 429 via openrouter: …`); the `call` event
+carries `status` and `retryAfter` alone (`CALL_OFF_WIRE`); and a run's end
+counts every refusal by its status and names the headers they carried
+(`Usage.refusals`, `refusal_headers`: `overseer refused : 429 x47`,
+`overseer refusal heads : …`) -- `decisions[]` is saved nowhere on the box.
+A record is evidence, never control: one that cannot be made is none
+(`_refused`), and the call's slot is published all the same. The bucket
+stays `offline`, the cooloff counts a refusal as it counted any, and nothing
+the robot reads moves. ⚠ The chat backends' refusals alone (the router, a
+local or an openai-compatible endpoint): an escalation's refusal and the
+Anthropic SDK's errors keep no record, neither deployed.
+
 ### The deadline doubled (11-22)
 
 Ben's call of 11-22: quality before speed. The mind and its effort stay as
