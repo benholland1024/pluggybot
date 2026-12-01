@@ -53,9 +53,11 @@ SERVED = False
 #: THE LAYOUT (#764's call 4, a sidestep each): the scanner's box's middle
 #: (a, b) -- its window toward the store -- and the bagging mat's middle and
 #: half-extents (along a, along b), m: the products wait at the counter's
-#: left end as one faces it, the scanner in its middle, the mat at its right.
-SCANNER_AT = (0.40, 0.0)
-MAT_AT, MAT_HALF = (0.12, -0.45), (0.12, 0.15)
+#: left end as one faces it, the scanner in its middle, the mat at its right,
+#: each near enough the edge to be worked from 0.40 m off it
+#: (`counter.CHECKOUT_GAP`, SimNotes "A checkout at the store").
+SCANNER_AT = (0.25, 0.0)
+MAT_AT, MAT_HALF = (0.10, -0.45), (0.10, 0.15)
 #: The mat's tag (106) on its back corner on the right as one faces it, its
 #: plate this far in from both edges, m.
 MAT_TAG_IN = 0.01

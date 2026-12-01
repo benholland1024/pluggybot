@@ -615,15 +615,18 @@ def loading_set_out(k: int) -> StockSetOut:
 #: far each is turned, rad: the candle any way (its code's band faces every
 #: way), the frame's face toward the store within 10 deg, its code on its back
 #: toward the scanner as a hand takes it face-on.
-CHECKOUT_SOURCES = {"checkout_candle": ((0.05, 0.45), (0.01, 0.015), math.pi),
-                    "checkout_frame": ((0.05, 0.63), (0.01, 0.015), math.radians(10.0))}
+CHECKOUT_SOURCES = {"checkout_candle": ((0.04, 0.45), (0.01, 0.015), math.pi),
+                    "checkout_frame": ((0.04, 0.63), (0.01, 0.015), math.radians(10.0))}
 #: ...each turned so about this, rad: the frame's face (its body's -x)
 #: toward the store.
 CHECKOUT_FACING = {"checkout_candle": 0.0, "checkout_frame": math.pi}
-#: Where an offline flight starts: its soles' middle this far off the
-#: counter's face, the candle in front of its left shoulder (`ITEM_LEFT`),
-#: facing the counter, m.
-CHECKOUT_GAP, ITEM_LEFT = 0.30, 0.18
+#: Where an offline flight starts, and where our reference works the
+#: counter from: its soles' middle this far off the counter's face, the
+#: candle in front of its left shoulder (`ITEM_LEFT`), facing the counter, m
+#: -- 0.40, so the carry pose holds a product clear of the counter's edge
+#: (from 0.30 its middle was 0.33 m ahead and its bottom at the top's height,
+#: and the frame turned over in the jaws as the next reach began, 16 of 16).
+CHECKOUT_GAP, ITEM_LEFT = 0.40, 0.18
 #: `checkout_set_out(k)`'s stream is this and k: a stream of its own, never
 #: the products' hidden draw's (`stock.draw`, the shelf's too).
 CHECKOUT_SEED = 7641
