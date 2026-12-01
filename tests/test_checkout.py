@@ -518,13 +518,14 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_before_the
 
 
 def test_the_checkout_reference_holds_its_code_to_the_window_with_its_hand_no_further_out():
-  """Holding the code 0.17 m off the window from the others' stance, the
-  hand went 0.36-0.43 m ahead and stopped short 14 times of 23 (round 7's
-  timelines), where at 0.35-0.39 it stopped 5 of 29 (round 6's), and the
-  walk's hand-over then let the candle go. Read off our reference's own
-  source, the scanner's tag where `near(89)` puts it: each product's grip at
-  the window no further than 0.37 m ahead, and its code inside the part's
-  22.4 cm by 4 cm."""
+  """Both ends of the window's hold: holding the code 0.17 m off the window
+  from the others' stance, the hand went 0.36-0.43 m ahead and stopped short
+  14 times of 23 (round 7's timelines), where at 0.35-0.39 it stopped 5 of
+  29 (round 6's); held 0.21 m off, a skewed copy's far corners passed the
+  part's 22.4 cm and 8 lifted candles of 26 were never read (round 6). Read
+  off our reference's own source, the scanner's tag where `near(89)` puts
+  it: each product's grip at the window no further than 0.39 m ahead, and
+  its code inside the part's 22.4 cm by 3 cm."""
   import ast
   from pluggybot.challenge import solutions
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
@@ -538,9 +539,9 @@ def test_the_checkout_reference_holds_its_code_to_the_window_with_its_hand_no_fu
   for i, product in ((1, "candle"), (0, "frame")):
     scope = {"i": i, "j": 1 - i, "read": lambda name: tag_x if name == "spot.x" else 0.0}
     grip_x = eval(compile(ast.Expression(assigned["wx"]), "wx", "eval"), {}, scope)
-    assert grip_x <= 0.37, f"the {product}'s grip {grip_x:.3f} m ahead at the window"
+    assert grip_x <= 0.39, f"the {product}'s grip {grip_x:.3f} m ahead at the window"
     code_x = grip_x + solutions.CODE_FROM_GRIP[product][0]
-    assert tag_x - code_x <= sc.FAR_M - 0.04, (product, tag_x - code_x)
+    assert tag_x - code_x <= sc.FAR_M - 0.03, f"the {product}'s code {tag_x - code_x:.3f} m off the window"
 
 
 def test_the_checkout_reference_brings_a_hand_stopped_at_the_window_back_and_aims_the_candle_nearer():
@@ -584,6 +585,32 @@ def test_the_checkout_reference_brings_a_hand_stopped_at_the_window_back_and_aim
                  {"i": i, "j": 1 - i, "q": 0.0, "read": lambda name: 0.0}) for i in (1, 0)}
   assert aim[1] - aim[0] == pytest.approx(solutions.CANDLE_IN), aim
   assert aim[1] < aim[0], aim
+
+
+def test_the_checkout_reference_picks_again_where_its_jaws_closed_narrow():
+  """The frame's 7.5 cm panel leaves the jaws' 9 cm opening 0.75 cm either
+  side: 6 of 15 frame picks closed on it at 2.3-3 cm, across its 2 cm
+  thickness, and 3 of them slipped out of the jaws at the lift (round 8's
+  timelines). Read off our reference's own source: inside the pick's loop, a
+  close whose jaws stop nearer than `NARROW_M` marks the pick failed, so it is
+  taken again -- and `NARROW_M` lies between the narrow grips and the
+  products' own widths (the candle's 7 cm, the frame's 7.5)."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.parse(item).body[0].body if isinstance(n, ast.While))
+  checks = []
+  for n in ast.walk(loop):
+    if (isinstance(n, ast.If) and isinstance(n.test, ast.Compare) and isinstance(n.test.ops[0], ast.Lt)
+        and isinstance(n.test.left, ast.Call) and getattr(n.test.left.func, "id", "") == "read"
+        and n.test.left.args[0].value == "left.gap"):
+      checks.append(n)
+  assert checks, "no check of the jaws' gap in the pick's loop"
+  limit = ast.literal_eval(checks[0].test.comparators[0])
+  assert limit == pytest.approx(solutions.NARROW_M)
+  assert 0.03 < solutions.NARROW_M < 2 * stock.CANDLE_R
+  sets = [a for a in checks[0].body if isinstance(a, ast.Assign)]
+  assert sets and ast.literal_eval(sets[0].value) != 0, "the narrow close marks the pick failed"
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
