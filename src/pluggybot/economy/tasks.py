@@ -255,6 +255,10 @@ SHELF_MINUTES = 29
 #: its flight's clock (858 s from its claim to the shelf stocked), rounded up
 #: -- a claim leaves about 1,770 s. Its bar's flights were graded under 45.
 FAR_MINUTES = 44
+#: ...and the checkout's (#764, stage 1; NOT OFFERED): PROVISIONAL, the
+#: offline flights' limit until its reference's slowest pass is measured --
+#: at its offering the table's rule sets it, three times that pass.
+CHECKOUT_MINUTES = 40
 
 
 KINDS: dict[str, TaskKind] = {
@@ -415,6 +419,23 @@ KINDS: dict[str, TaskKind] = {
              "5 s later. The pieces were set out at t={offered}, when this job was offered. No "
              "errand does this: write the procedure.",
     estimate_wh=25.17, discharge="procedure", draws=True, minutes=SHELF_MINUTES),
+  # A CHECKOUT (#764, #560's checkout task, stage 1; Ben's ten defaults of
+  # 11-30): the checkout's own candle and desk frame waiting on its counter's
+  # near edge, each code held to its scanner's window until it reads, once,
+  # and each set upright on the bagging mat (`home.checkout`), graded by the
+  # checkout check's evaluator (`challenge/checkout.py`). NOT OFFERED and in
+  # no world's cadence; its things are in no served house (`checkout.SERVED`).
+  # Its sentence is #764's draft for Ben; its minutes provisional;
+  # unmeasured, priced at the shop shelf's figure, a job of its kind.
+  "checkout": TaskKind(
+    "checkout", task="checkout", target_kind="checkout",
+    template="Check out the items on the store's checkout counter: take each one, hold its "
+             "barcode to the scanner's window until it reads it, and set it upright in the bagging "
+             "area. Every item read once and none twice, each set down there and let go of, within "
+             "{minutes} minutes of taking this job, without falling; graded when you say you are "
+             "done and 5 s later. These were set out at t={offered}, when this job was offered. No "
+             "errand does this: write the procedure.",
+    estimate_wh=11.93, discharge="procedure", draws=True, minutes=CHECKOUT_MINUTES),
 }
 
 #: The hand jobs' graders (#559, #560): each served job's row is its own --
@@ -423,7 +444,8 @@ KINDS: dict[str, TaskKind] = {
 #: practice's, unpaid.
 HAND_JOBS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "place",
              "open_chest": "lid", "set_table": "table", "set_table_pass": "table",
-             "set_table_shelf": "table", "stock_shelf": "shelf", "stock_shelf_far": "shelf"}
+             "set_table_shelf": "table", "stock_shelf": "shelf", "stock_shelf_far": "shelf",
+             "checkout": "checkout"}
 
 
 def kind_names() -> list[str]:

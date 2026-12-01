@@ -266,11 +266,12 @@ def set_const(model) -> None:
   the count is 0: counted with the pieces set out, a put-away after held
   nothing -- they fell at g and were put back every second (Observatory.md,
   the period of `loop-k4`). So it is recomputed with every piece counted,
-  and the store's products (`activity.stock`, #736) with them."""
+  and the store's products (`activity.stock`, #736) with them -- the
+  checkout's pair too (#764)."""
   import mujoco
-  from pluggybot.activity.stock import PRODUCTS
+  from pluggybot.activity.stock import CHECKOUT_BODIES, PRODUCTS
   held = [b for b in (mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, p)
-                      for p in (*PIECES, *PRODUCTS))
+                      for p in (*PIECES, *PRODUCTS, *CHECKOUT_BODIES))
           if b >= 0]
   was = model.body_gravcomp[held].copy()
   extent, center = float(model.stat.extent), model.stat.center.copy()

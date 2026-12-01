@@ -225,7 +225,7 @@ def place_tags(model) -> tuple[list[int], tuple]:
   (`world_places`), the storeroom's counter's row (#559), the restaurant's
   place card, one tag and no fixture, out while its job is (#560), the
   shop shelf's slot labels, out while its job is (#736), and the loading
-  zone's pair where a house has it (#761)."""
+  zone's pair where a house has it (#761) -- and the checkout's (#764)."""
   from pluggybot.home import restaurant, storeroom
   from pluggybot.perception.tags import PLACE_TAG_IDS
   ids, fixtures = world_places(model)
@@ -246,6 +246,16 @@ def place_tags(model) -> tuple[list[int], tuple]:
     (left, lx, ly, _), (right, rx, ry, _) = store.loading_tags()
     half = math.hypot(lx - rx, ly - ry) / 2.0
     ids = [*ids, left, right]
+    fixtures = (*fixtures, Fixture(layout={left: (half, 0.0), right: (-half, 0.0)},
+                                   facing=math.pi / 2))
+  # ...and the checkout's, where a house has it (#764): its counter's pair,
+  # an area's fixture, and the scanner's and the mat's tags alone
+  from pluggybot.home import checkout
+  if checkout.present(model):
+    from pluggybot.mapping.places import Fixture
+    (left, lx, ly, _), (right, rx, ry, _) = checkout.pair_tags()
+    half = math.hypot(lx - rx, ly - ry) / 2.0
+    ids = [*ids, *checkout.TAGS]
     fixtures = (*fixtures, Fixture(layout={left: (half, 0.0), right: (-half, 0.0)},
                                    facing=math.pi / 2))
   return ids, fixtures

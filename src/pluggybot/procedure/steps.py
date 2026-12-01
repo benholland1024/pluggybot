@@ -2035,13 +2035,16 @@ def hand_facts(measure: bool = True, step: bool = True, guarded: bool = True,
 SERVED_WALK_VERBS = ("drive_to", "face")
 
 
-def served_hand_facts(bounds=(-1e3, -1e3, 1e3, 1e3), places: tuple = ()) -> "WorldFacts":
+def served_hand_facts(bounds=(-1e3, -1e3, 1e3, 1e3), places: tuple = (),
+                      register: bool = False) -> "WorldFacts":
   """What a procedure a served humanoid writes is validated against (#559,
   stage 3): the practice's hands, every one of its switches on and their
   sensors (`hand_facts`), and its walks over its map (`SERVED_WALK_VERBS`),
   its pack, its wallet -- its LIDAR's front stop is no part a procedure
   reads. Where its world has task areas (`places`, their tags), it finds
-  them, `find`, and reads where it found one (`axes.FIND_SENSORS`)."""
+  them, `find`, and reads where it found one (`axes.FIND_SENSORS`); and
+  where it has a checkout (`register`, #764), the store's register's lines
+  (`axes.REGISTER_SENSORS`)."""
   from dataclasses import replace
   from pluggybot.procedure import axes
   hands = hand_facts()
@@ -2049,7 +2052,8 @@ def served_hand_facts(bounds=(-1e3, -1e3, 1e3, 1e3), places: tuple = ()) -> "Wor
   places = tuple(int(t) for t in places)
   return replace(hands, bounds=tuple(float(v) for v in bounds),
                  verbs=SERVED_WALK_VERBS + (PLACE_VERBS if places else ()) + hands.verbs,
-                 sensors=body + (axes.FIND_SENSORS if places else ()) + hands.sensors,
+                 sensors=(body + (axes.FIND_SENSORS if places else ()) + hands.sensors
+                          + (axes.REGISTER_SENSORS if register else ())),
                  places=places)
 
 

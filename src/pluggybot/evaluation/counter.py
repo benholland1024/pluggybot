@@ -606,6 +606,68 @@ def loading_set_out(k: int) -> StockSetOut:
                      start=start, cart=store.loading_cart_place())
 
 
+#: THE CHECKOUT (#764, #560's checkout task, easy mode; Ben's defaults of
+#: 11-30): the checkout's own candle and frame (`home.checkout`) waiting on
+#: its counter's near edge at its left end as one faces it, each in front of
+#: the left shoulder of a robot standing a sidestep left of the next -- in the
+#: counter's frame C (`home.checkout.to_world`: a into the counter from its
+#: face, b to the left of one facing it), m, each drawn about it -- and how
+#: far each is turned, rad: the candle any way (its code's band faces every
+#: way), the frame's face toward the store within 10 deg, its code on its back
+#: toward the scanner as a hand takes it face-on.
+CHECKOUT_SOURCES = {"checkout_candle": ((0.05, 0.45), (0.01, 0.015), math.pi),
+                    "checkout_frame": ((0.05, 0.63), (0.01, 0.015), math.radians(10.0))}
+#: ...each turned so about this, rad: the frame's face (its body's -x)
+#: toward the store.
+CHECKOUT_FACING = {"checkout_candle": 0.0, "checkout_frame": math.pi}
+#: Where an offline flight starts: its soles' middle this far off the
+#: counter's face, the candle in front of its left shoulder (`ITEM_LEFT`),
+#: facing the counter, m.
+CHECKOUT_GAP, ITEM_LEFT = 0.30, 0.18
+#: `checkout_set_out(k)`'s stream is this and k: a stream of its own, never
+#: the products' hidden draw's (`stock.draw`, the shelf's too).
+CHECKOUT_SEED = 7641
+
+
+@dataclass(frozen=True)
+class CheckoutSetOut:
+  """A checkout k (#764): the products' hidden parameters (`stock.draw(k)`),
+  where each waits on the counter (world x, y, yaw; by its body's name) and
+  the humanoid's start (x, y, heading)."""
+  k: int
+  load: object
+  products: dict
+  start: tuple[float, float, float]
+  counter: None = None
+
+  def attach(self, spec) -> None:
+    """The checkout with its products set out (`home.checkout.attach`)."""
+    from pluggybot.home import checkout
+    checkout.attach(spec, self, parked=False)
+
+
+def checkout_set_out(k: int) -> CheckoutSetOut:
+  """Checkout `k` (seeded): each product on the counter round
+  `CHECKOUT_SOURCES`, drawn off it and turned, off a stream of its own; the
+  robot standing at the counter, the candle in front of its left shoulder."""
+  from pluggybot.activity import stock as st
+  from pluggybot.home import checkout
+  if k < 0:
+    raise ValueError(f"a set-out is a whole number from 0, not {k}")
+  rng = np.random.default_rng((CHECKOUT_SEED, k))
+  products = {}
+  for name, ((a, b), (da, db), turn) in CHECKOUT_SOURCES.items():
+    a = a + float(rng.uniform(-da, da))
+    b = b + float(rng.uniform(-db, db))
+    products[name] = (*checkout.to_world(a, b),
+                      CHECKOUT_FACING[name] + float(rng.uniform(-turn, turn)))
+  heading = checkout.facing()
+  sx, sy = checkout.to_world(-CHECKOUT_GAP, CHECKOUT_SOURCES["checkout_candle"][0][1] - ITEM_LEFT)
+  ahead = _stance_ahead()
+  start = (sx - ahead * math.cos(heading), sy - ahead * math.sin(heading), heading)
+  return CheckoutSetOut(k=k, load=st.draw(k), products=products, start=start)
+
+
 def world(so, policy=None, noise: str | None = None):
   """A set-out's world: the house with the humanoid standing at its start,
   the counter and the prop on it -- the chest (`SetOut`), or a check's

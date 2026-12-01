@@ -1179,15 +1179,144 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
 
 FAR_LIBRARY, FAR = _far_job()
 
+#: A CHECKOUT (#764, stage 1; Ben's ten defaults of 11-30): a sidestep each
+#: (#764's call 4) -- each product picked where it waits in front of the left
+#: shoulder (C2d's straight-in pick, #736's grip: the frame's 2.5 cm over its
+#: middle, `FAR_FRAME_UP`'s reason: at its middle it turned over in the jaws),
+#: carried a sidestep right to the scanner, its code held `CODE_BEFORE` m
+#: before the window until the register's lines rise (`register.lines`, at
+#: most 2 s) and taken straight out once; a sidestep right to the mat, set
+#: down there off the mat's tag, the hand opened and lifted clear before it
+#: backs out; and back to the next. What flying took is SimNotes', "A
+#: checkout". Four sources: the steps (`side`, `near`), one product's trip
+#: (`item`), and the run.
+CHECKOUT_SIDE = '''def side(d):
+  for j in range(6):
+    if d*d>0.0036:
+      g=d
+      if d*d>0.2:g=0.45*d/sqrt(d*d)
+      if not step(0,g):pass
+      d=d-read("step.dy")
+'''
+CHECKOUT_NEAR = '''def near(t,yt,o):
+  for j in range(3):
+    d=o
+    if spot(t):
+      d=read("spot.y")-yt
+      if d*d<=0.0009:return
+    if not step(0,d):pass
+  spot(t)
+'''
+CHECKOUT_ITEM = '''def item(t,i):
+  j=1-i
+  near(t,%(left)g,0.1)
+  open_hand("left")
+  spot(t)
+  a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
+  mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
+  if j*(a+0.1*(my<0.2))>0:c=-0.1*(my<0.2);e=cos(c);s=sin(c)
+  gz=read("spot.z")-0.035*i+%(up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.02+0.01*j
+  if not reach("left",mx-(h+0.15)*e,my-(h+0.15)*s,gz,e,s,0,-s,e,0):e=1;s=0;reach("left",mx-h-0.15,my,gz,1,0,0,0,1,0)
+  if not move_hand("left",mx-h*e,my-h*s,gz):pass
+  if not close_hand("left",40):pass
+  u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz
+  pull("left",0,0,1,20,0.04,give=0)
+  spot(89)
+  side(read("spot.y")-%(left)g)
+  spot(89)
+  a=atan2(read("spot.ny"),read("spot.nx"))
+  if a*a>0.0012:
+    if not step(0,0,a):pass
+    spot(89)
+  wx=read("spot.x");wy=read("spot.y");wz=read("spot.z")+%(window)g
+  l=read("register.lines")
+  if not reach("left",wx-%(before)g-%(candle_x)g*i-%(frame_x)g*j,wy,wz+%(candle_z)g*i+%(frame_z)g*j,1,0,0,0,1,0):pass
+  for n in range(20):
+    if read("register.lines")<=l:wait(0.1)
+  if not move_hand("left",read("left.x")-%(out)g,read("left.y"),read("left.z")):pass
+  side(%(to_mat)g)
+  spot(106)
+  x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g-r;z=read("spot.z")+oz+%(clear)g
+  if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
+  pull("left",0,0,-1,6,%(press)g,give=0)
+  if read("pull.force")<3:
+    if not move_hand("left",read("left.x"),read("left.y"),read("left.z")-0.05):pass
+  open_hand("left");wait(0.3)
+  pull("left",0,0,1,20,%(lift)g,give=0)
+  if not move_hand("left",read("left.x")-0.15,read("left.y"),read("left.z")+0.01):pull("left",-1,0,0,10,0.15,give=0)
+  withdraw("left")
+'''
+CHECKOUT_RUN = '''def check_out():
+  budget(steps=200,seconds=900)
+  item(76,1)
+  side(%(back)g)
+  item(77,0)
+'''
+#: How far before the scanner's window the code is held, m (C2d's: every
+#: presentation read on its way in, 19 of 19), and how far the hand is taken
+#: straight back after, m: out of the 22.4 cm the part reads to.
+CODE_BEFORE, CODE_OUT = 0.12, 0.12
+#: Where the product's code is from the grip, level, m (ahead, up): the
+#: candle's far side's middle, gripped 2 cm short of its axis and 3.5 cm under
+#: its top; the frame's back label, gripped 2 cm before its face and
+#: `FAR_FRAME_UP` over its middle -- held `CODE_FRAME_UP` higher in the field,
+#: its bottom then clear of the counter (C2d: at the window's height it dragged
+#: on it).
+CODE_FROM_GRIP = {"candle": (0.055, -0.015), "frame": (0.04, 0.0425 - FAR_FRAME_UP)}
+CODE_FRAME_UP = 0.04
+#: How far over the mat the product's bottom is carried before the press,
+#: m (S1: 5 cm and a pre-pose behind the point was refused for the head on
+#: the counter), and how far the press may go down, m.
+CHECKOUT_CLEAR, CHECKOUT_PRESS = 0.10, 0.15
+#: How far the open hand is lifted before it backs out, m (S1: backed out
+#: level, a jaw dragged the frame over on its face).
+CHECKOUT_LIFT = 0.07
+
+
+def _checkout_terms() -> dict:
+  """The checkout reference's numbers off the checkout's layout
+  (`home.checkout`): the scanner's window over its tag, the mat's middle off
+  its tag, the sidesteps between the stances -- each product, the window and
+  the mat's middle in front of the left shoulder (`counter.ITEM_LEFT`)."""
+  from pluggybot.activity import scanner as sc
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import checkout
+  from pluggybot.perception.tags import SCANNER_TAG_IDS, TAG_SIZES, plate_half_extent
+  window = sc.WINDOW_HALF[1] + plate_half_extent(TAG_SIZES[SCANNER_TAG_IDS[0]]) + 0.002
+  ta, tb = checkout.mat_tag()
+  scan_b = checkout.SCANNER_AT[1]
+  mat_b = checkout.MAT_AT[1]
+  frame_b = ct.CHECKOUT_SOURCES["checkout_frame"][0][1]
+  cx, cz = CODE_FROM_GRIP["candle"]
+  fx, fz = CODE_FROM_GRIP["frame"]
+  return {"left": ct.ITEM_LEFT, "up": FAR_FRAME_UP, "window": round(window, 4),
+          "before": CODE_BEFORE, "out": CODE_OUT, "candle_x": cx, "candle_z": round(-cz, 4),
+          "frame_x": fx, "frame_z": round(CODE_FRAME_UP - fz, 4),
+          "to_mat": round(mat_b - scan_b, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
+          "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
+          "lift": CHECKOUT_LIFT, "back": round(frame_b - mat_b, 4)}
+
+
+def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
+  """The checkout reference: the procedures its run calls (the steps, then
+  one product's trip, a callee before its caller) and its run, from a
+  stance at the counter."""
+  terms = _checkout_terms()
+  return (CHECKOUT_SIDE, CHECKOUT_NEAR, CHECKOUT_ITEM % terms), (CHECKOUT_RUN % terms,)
+
+
+CHECKOUT_LIBRARY, CHECKOUT = _checkout_job()
+
 #: The procedures that discharge each job, by kind: each run in turn, a run
 #: that does not end ok the last.
 PROCEDURES = {"open_drawer": DRAWER, "open_door": DOOR, "place_cube": CUBE,
               "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS,
-              "set_table_shelf": SHELF, "stock_shelf": STOCK, "stock_shelf_far": FAR}
+              "set_table_shelf": SHELF, "stock_shelf": STOCK, "stock_shelf_far": FAR,
+              "checkout": CHECKOUT}
 #: ...and the procedures they call, by kind: put in the library first, run
 #: only by a call (#560's defs that call defs).
 LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY,
-                 "stock_shelf_far": FAR_LIBRARY}
+                 "stock_shelf_far": FAR_LIBRARY, "checkout": CHECKOUT_LIBRARY}
 
 
 #: The jobs by their place: the counter's props and the restaurant's table
@@ -1196,7 +1325,8 @@ LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRAR
 TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
            "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0",
-           "stock_shelf": "shop_shelf", "stock_shelf_far": "shop_shelf"}
+           "stock_shelf": "shop_shelf", "stock_shelf_far": "shop_shelf",
+           "checkout": "shop_checkout"}
 
 
 def _words(kind: str, k: int) -> dict:

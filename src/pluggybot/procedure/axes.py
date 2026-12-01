@@ -440,6 +440,36 @@ for _k, _a in enumerate("xyz"):
     "frame: a unit vector, where what it held let it go")
 
 
+#: ...and the store's register, where a world has a checkout (#764, the
+#: checkout's call 3a): what a networked store tells its robot of the sale
+#: its scanner feeds -- how many lines it holds, each a code the scanner read
+#: (`activity.scanner.Scanner.lines`), never where anything is. Fresh at each
+#: of the scanner's checks.
+REGISTER_SENSORS = ("register.lines",)
+
+
+def _register_lines(life) -> float:
+  """The register's lines for this sale: the checkout's scanner's, among the
+  world's activities (`HubLifecycle.activities`, a pair's both robots'), or
+  why there are none."""
+  for act in (getattr(life, "activities", None) or ()):
+    if getattr(act, "name", None) == "shop_checkout" and hasattr(act, "lines"):
+      return float(act.lines)
+  raise NoReading("register.lines has no reading: no register is near")
+
+
+def _scanner_check_s() -> float:
+  from pluggybot.activity.scanner import CHECK_S
+  return CHECK_S
+
+
+SENSORS["register.lines"] = Sensor(
+  "register.lines", _register_lines,
+  "how many lines the store's register holds for this sale: each a code its checkout's "
+  "scanner read, one line for each read",
+  every_s=_scanner_check_s())
+
+
 #: ...and whether the last of each hand's move stopped on its reading
 #: (#554, `until`): 1 where it did, 0 where it ended otherwise.
 STOPPED_SENSORS = ("reach.stopped", "move_hand.stopped", "pull.stopped")

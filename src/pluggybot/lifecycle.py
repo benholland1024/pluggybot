@@ -5130,9 +5130,14 @@ class HubLifecycle:
     from pluggybot.home import storeroom
     kind = KINDS[task.kind]
     draw = task.secret.get("draw")
+    started = task.claimed_t if task.claimed_t is not None else t0
+    act = self._target_activity(task.target)
     return scoring.SAMPLERS[kind.task](
       self, None, None, {"at_call": at_call, "watch": watch,
-                         "started": task.claimed_t if task.claimed_t is not None else t0,
+                         "started": started,
+                         # ...what the checkout's scanner read from the
+                         # claim to now (#764), its sale's log
+                         "reads": act.reads(since=started) if hasattr(act, "reads") else None,
                          "limitS": task.limit_s,
                          "catchN": (storeroom.drawn(task.target, int(draw)).catch_n
                                     if HAND_JOBS[kind.task] == "lid" and draw is not None
@@ -7985,8 +7990,11 @@ def home_activities(model, data):
   from pluggybot.home import restaurant, storeroom, store
   acts += storeroom.activities(model, data)
   acts += restaurant.activities(model, data)
-  # ...and the shop's stock, where a world has it (#736)
+  # ...and the shop's stock, where a world has it (#736), and the checkout's
+  # scanner (#764)
   acts += store.activities(model, data)
+  from pluggybot.home import checkout
+  acts += checkout.activities(model, data)
   return ActivitySet(acts)
 
 
@@ -8066,9 +8074,9 @@ def _hand_grader(check: str):
   """A hand job's check (`tasks.HAND_JOBS`'s value): its grader's module.
   The thing it grades is the job's target: a counter's prop, or the table a
   place is laid at."""
-  from pluggybot.challenge import door, drawer, lid, place, shelf, table
+  from pluggybot.challenge import checkout, door, drawer, lid, place, shelf, table
   return {"drawer": drawer, "door": door, "place": place, "lid": lid, "table": table,
-          "shelf": shelf}[check]
+          "shelf": shelf, "checkout": checkout}[check]
 
 
 def world_targets(world: str, book=None, procedures: bool = False,
@@ -8297,10 +8305,12 @@ def world_facts(world: str):
   humanoid's hands and its walks (`steps.served_hand_facts`, #559), every
   one of its practice's switches on, the box its map covers, and where its
   world has task areas, `find` by their tags (issue #419)."""
+  from pluggybot.home import checkout
   from pluggybot.procedure.steps import served_hand_facts
   cfg = world_config(world)
   return served_hand_facts(bounds=cfg["grid_bounds"],
-                           places=tuple(int(t) for t in cfg.get("places") or ()))
+                           places=tuple(int(t) for t in cfg.get("places") or ()),
+                           register=checkout.SERVED)
 
 
 def _zone(world: str, name: str) -> dict:
@@ -8553,7 +8563,7 @@ def world_config(world: str) -> dict:
     raise ValueError(f"unknown world {world!r} ({HUMANOID_HOME}; the quadruped's "
                      f"home_quad left with it in #559, the rover's in #376)")
   from pluggybot.home import world as home
-  from pluggybot.home import jobs, store
+  from pluggybot.home import checkout, jobs, store
   from pluggybot.home.areas import area_ids
   from pluggybot.humanoid import world as humanoid_world
   from pluggybot.perception.tags import (BOARD_TAG_IDS, COUNTER_TAG_IDS, LABEL_TAG_IDS,
@@ -8587,12 +8597,14 @@ def world_config(world: str) -> dict:
     # out while its job is (#560, `home.restaurant`), and the shop shelf's
     # labels, out while its job is (#736, `home.store`), as a look takes them
     # (`humanoid.places.place_tags`) -- and the loading zone's pair where
-    # its job is (#761, `store.LOADING`). No verb presses a plate, and its
+    # its job is (#761, `store.LOADING`), and the checkout's where its job is
+    # (#764, `checkout.SERVED`). No verb presses a plate, and its
     # walks keep off none: one crossing a plate presses it.
     "places": PLATE_TAG_IDS + tuple(t for ids in BOARD_TAG_IDS.values() for t in ids)
               + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS
               + (LABEL_TAG_IDS if store.SERVED else ())
-              + (store.LOADING_TAGS if store.LOADING else ()),
+              + (store.LOADING_TAGS if store.LOADING else ())
+              + (checkout.TAGS if checkout.SERVED else ()),
     # ...and its hand jobs' targets by their kinds (`home.jobs`): the
     # storeroom counter's props (#559, stage 3), each the target of its job,
     # and the restaurant's table a place is laid at (#560)
