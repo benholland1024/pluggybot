@@ -13999,6 +13999,15 @@ bin on the floor beyond the table's south-east corner, by our reference
   (8.6 N), and a second met nothing, so the hand kept it and the run took
   nothing more. ⚠ Read `pull.held` only off a `pull` that ran: a refused
   one leaves no reading, and the expression's fault ended four runs.
+- **A carried dish leaves a ghost where the arms swing** (#797): its far half,
+  past the 0.12 m kept clear round a grip, stays in the arms' memory as a face
+  for a minute, and the next dish's reach was refused for its swing against
+  one 25 s old (round 1: 6 refusals in 32 flights). The reference waits 36 s
+  before each dish after the first; round 3 met none.
+- **What a failed reach leaves is no place to go on from**: past a hover reach
+  that stopped short (caught on its way out), a `go` or a descent run anyway
+  fell 3 times in 32 (round 2), so the piece is skipped; and the withdraw after
+  such a reach is where round 3's falls came (2 of its 3).
 
 ## A reach's bow under a shelf's board (issue #763)
 
