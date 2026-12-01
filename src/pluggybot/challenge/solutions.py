@@ -1047,19 +1047,12 @@ STOCK = _stock_job()
 #: turned to it; each hand placed off the card at its hover, or the piece's
 #: own tag where `spot` reads it there. Stage 1's rounds are SimNotes,
 #: "Clearing a table"; not offered, never shown to a mind.
-CLEAR_AT = '''def at(w, e):
+CLEAR_AT = '''def at(w):
   spot(93)
-  if read("spot.x") < e + 0.15:
-    if not step(-0.30, 0):
-      pass
-    spot(93)
   d = read("spot.y") - w
   if d * d > 0.0009:
     if not step(0, d):
       pass
-    spot(93)
-  if not step(read("spot.x") - e, 0):
-    pass
 '''
 CLEAR_CARRY = '''def carry(d):
   if d * d > 0.0009:
@@ -1096,8 +1089,9 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
   c = 0.707 * f
   e = -1 + 0.293 * f
   hz = z + 0.10 - 0.04 * f
-  if not reach("right", x, y, hz, c, 0, e, 0, 1, 0):
-    pass
+  ok = 0
+  if reach("right", x, y, hz, c, 0, e, 0, 1, 0):
+    ok = 1
   w = read("reach.turn")
   a = x - read("reach.dx")
   b = y - read("reach.dy")
@@ -1107,14 +1101,14 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
   b = cy + by - read("reach.dy")
   gx = a * cos(w) + b * sin(w)
   gy = b * cos(w) - a * sin(w)
-  go("right", x, y, hz, 20, 0)
-  if not move_hand("right", x, y, z):
-    if not reach("right", x, y, z, c, 0, e, 0, 1, 0):
+  if ok > 0:
+    go("right", x, y, hz, 20, 0)
+    if not move_hand("right", x, y, z):
       pass
-  if not close_hand("right", 20 + 5 * f):
-    open_hand("right")
-    if not close_hand("right", 15 + 10 * f):
-      pass
+    if not close_hand("right", 20 + 5 * f):
+      open_hand("right")
+      if not close_hand("right", 15 + 10 * f):
+        pass
   if read("right.held") > 0.5:
     ox = x - read("right.x")
     oy = y - read("right.y")
@@ -1138,8 +1132,7 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
     wait(1)
     if not pull("right", 0, 0, 1, 20, 0.06, give=0):
       pass
-  if not withdraw("right"):
-    pass
+  withdraw("right")
 '''
 CLEAR_TAKE = '''def take(g, x, y, z):
   spot(93)
@@ -1174,23 +1167,27 @@ CLEAR_TAKE = '''def take(g, x, y, z):
   k2 = -0.866 + 0.159 * (g == 2)
   y = y + 0.066 * (g == 0)
   hz = gz + 0.06 + 0.04 * (g == 2) - 0.04 * (g == 0)
-  if not reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
-    pass
-  t = read("reach.turn")
-  a = x - read("reach.dx")
-  b = y - read("reach.dy")
-  x = a * cos(t) + b * sin(t)
-  y = b * cos(t) - a * sin(t)
-  go("left", x, y, hz, 20, 0)
-  if g == 1:
-    if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
-      pass
-  else:
-    if not move_hand("left", x, y, gz):
-      if not reach("left", x, y, gz, k1 * c, k1 * e, k2, e, -c, 0):
+  ok = 0
+  if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
+    ok = 1
+  if ok > 0:
+    t = read("reach.turn")
+    a = x - read("reach.dx")
+    b = y - read("reach.dy")
+    x = a * cos(t) + b * sin(t)
+    y = b * cos(t) - a * sin(t)
+    go("left", x, y, hz, 20, 0)
+    if g == 1:
+      if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
         pass
+    elif not move_hand("left", x, y, gz):
+      pass
   f = 80 - 55 * (g > 0)
-  if not close_hand("left", f):
+  r = 0
+  if ok > 0:
+    if not close_hand("left", f):
+      r = 1
+  if ok * r > 0:
     open_hand("left")
     if g == 0:
       if not move_hand("left", x, y - 0.012, gz + 0.02):
@@ -1199,10 +1196,11 @@ CLEAR_TAKE = '''def take(g, x, y, z):
         pass
     if not close_hand("left", f):
       pass
-  if not pull("left", 0, 0, 1, 20, 0.05, give=0):
-    pass
-  if g == 1:
-    go("left", 0.33, read("left.y"), read("left.z"), 20, 0)
+  if ok > 0:
+    if not pull("left", 0, 0, 1, 20, 0.05, give=0):
+      pass
+    if g == 1:
+      go("left", 0.33, read("left.y"), read("left.z"), 20, 0)
 '''
 CLEAR_PUT = '''def put(g, u, v, tx, ty):
   spot(93)
@@ -1245,13 +1243,10 @@ CLEAR_PUT = '''def put(g, u, v, tx, ty):
     wait(0.4)
     if not pull("left", 0, 0, 1, 20, 0.09, give=0):
       pass
-    if not withdraw("left"):
-      pass
+    withdraw("left")
 '''
 CLEAR_RUN = '''def clear_table():
   budget(steps=200, seconds=1500)
-  spot(93)
-  e = read("spot.x")
   if not step(-0.30, 0):
     pass
   spot(93)
@@ -1286,10 +1281,13 @@ CLEAR_RUN = '''def clear_table():
   by = u * sin(r) + v * cos(r) - m
   if not step(0, 0, -r):
     pass
-  at(-0.13 - ny, e)
+  if not step(0.30, 0):
+    pass
+  at(-0.13 - ny)
   trash(0, nx, ny, nz + 0.004, bx, by, 0)
-  at(-0.32 - ay, e)
+  at(-0.32 - ay)
   trash(95, 0, 0, 0, bx, by, -0.12)
+  at(0)
   if not step(-0.30, 0):
     pass
   spot(93)
@@ -1300,41 +1298,42 @@ CLEAR_RUN = '''def clear_table():
     qx = read("spot.x") - k
     qy = read("spot.y") - m
     q = 1
-  at(-fy, e)
+  if not step(0.30, 0):
+    pass
+  at(-fy)
   take(1, fx, fy, 0)
   if read("left.held") > 0.5:
     carry(-fy - 0.08 + ty)
     put(1, -0.02, 0.105, tx, ty)
   else:
-    if not withdraw("left"):
-      pass
+    withdraw("left")
   if read("left.held") < 0.5:
-    at(-0.05 - py, e)
+    at(-0.05 - py)
+    wait(36)
     take(0, px, py, 0)
     if read("left.held") > 0.5:
       carry(-0.05 - py - 0.08 + ty)
       put(0, 0.03, -0.04, tx, ty)
     else:
-      if not withdraw("left"):
-        pass
+      withdraw("left")
   if q * (read("left.held") < 0.5) > 0:
-    at(-0.05 - qy, e)
+    at(-0.05 - qy)
+    wait(36)
     take(0, qx, qy, 0)
     if read("left.held") > 0.5:
       carry(-0.05 - qy - 0.08 + ty)
       put(3, 0.03, -0.04, tx, ty)
     else:
-      if not withdraw("left"):
-        pass
+      withdraw("left")
   if read("left.held") < 0.5:
-    at(-uy, e)
+    at(-uy)
+    wait(36)
     take(2, ux, uy, uz - 0.015)
     if read("left.held") > 0.5:
       carry(-uy - 0.08 + ty)
       put(2, -0.12, 0.085, tx, ty)
     else:
-      if not withdraw("left"):
-        pass
+      withdraw("left")
 '''
 CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, CLEAR_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR_PUT)
 CLEAR = (TABLE[0], CLEAR_RUN)
