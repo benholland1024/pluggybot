@@ -6,6 +6,34 @@ measure or why, how anything is graded, a hidden truth, a hypothesis, or
 advice. Ben approves each entry before it ships. The rules:
 docs/Overseer.md §7b; tests/test_changelog.py reads every entry. -->
 
+## 2026-11-30
+
+- `face`'s line in your verb list now says that its `heading` is a heading
+  in your map, in radians. How it turns you is as it was.
+- A `reach`, a carry with `move_hand` or a `pull` in a procedure now passes
+  over any posture that would bring your head or your trunk into something
+  your depth camera has seen since your feet last moved. Where no posture
+  keeps clear, a `reach` moves nothing and says which part of your body
+  would meet it and where.
+- After a charge at the research center's or the mall's station, you now
+  step clear to a spot about 2.5 m round that station. Before, you walked
+  20-33 m back to where you start in the house.
+- When a `move_hand` carries your empty hand down onto a top and its push
+  tips your body back, the carry now ends there: your hand could reach no
+  further, and your body keeps the posture it is in. Before, it pressed on
+  until you could go over backward.
+- When the other robot stands between you and a sign that `find` looks for
+  first, the find now waits for that robot to move off the line, up to
+  120 s, and looks again from there. Before, it walked on and never looked
+  from there again.
+- When a `find` walks to its address and the way to that spot would go a
+  long way round a building, it now walks to the floor you have seen
+  nearest the address, on your side of the wall. Before, such a walk could
+  go 55-61 m round the building.
+- When a walk carries something your jaws hold less than 3 cm apart, the
+  way your hand takes to its carry pose is now the one that brings it down
+  least while it is still out in front of you.
+
 ## 2026-11-26
 
 - A `reach` now reads false and moves nothing where every posture that puts

@@ -129,6 +129,228 @@ def test_a_bare_string_error_body_is_still_the_providers_no():
   assert len(fetch.calls) == 1
 
 
+def refuse(monkeypatch, status, headers, body):
+  """`urlopen` answering every request with an HTTP refusal: its status, its
+  headers (name, value pairs) and its body (a JSON object, or raw bytes)."""
+  import email.message
+  import io
+
+  def refused(req, timeout=None):
+    msg = email.message.Message()
+    for name, value in headers:
+      msg[name] = value
+    raw = body if isinstance(body, bytes) else json.dumps(body).encode()
+    raise llm.urllib.error.HTTPError(req.full_url, status, "refused", msg, io.BytesIO(raw))
+  monkeypatch.setattr(llm.urllib.request, "urlopen", refused)
+
+
+#: A refusal's headers as the router might send them: kept by value, kept by
+#: name only, and one whose value is never kept (a cookie).
+REFUSAL_HEADERS = [("Retry-After", "30"), ("X-RateLimit-Remaining-Requests", "0"),
+                   ("x-inference-provider", "openrouter"),
+                   ("x-openrouter-error-origin", "upstream"), ("X-Provider-Name", "BaseTen"),
+                   ("RateLimit-Policy", "p" * 100), ("Set-Cookie", "session=SECRET"),
+                   ("X-Something-Else", "named only")]
+
+
+def test_a_refusal_keeps_what_its_headers_say_and_no_more(monkeypatch):
+  """#790's option 2: both fetches kept a refusal's body and dropped its
+  headers, so nothing could say how long to wait or whose limit a 429 was.
+  Every header's name is kept, the values of the few that say so alone,
+  each cut, and never a cookie's."""
+  for fetch in (llm._default_fetch, llm.stream_fetch, llm.deadline_fetch):
+    refuse(monkeypatch, 429, REFUSAL_HEADERS, {"error": {"message": "slow down"}})
+    status, payload = fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+    kept = payload[llm.HEADERS_KEY]
+    assert status == 429 and payload["error"] == {"message": "slow down"}
+    assert kept["values"] == {"retry-after": "30", "x-ratelimit-remaining-requests": "0",
+                              "x-inference-provider": "openrouter",
+                              "x-openrouter-error-origin": "upstream", "x-provider-name": "BaseTen",
+                              "ratelimit-policy": "p" * llm.KEPT_VALUE_CHARS}, fetch
+    assert kept["names"] == sorted(name.lower() for name, _ in REFUSAL_HEADERS)
+    assert "SECRET" not in json.dumps(payload)
+  # ...a body that is not JSON (a gateway's page) is its reason, as before
+  refuse(monkeypatch, 429, [("Retry-After", "5")], b"<html>busy</html>")
+  status, payload = llm.stream_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  assert payload["error"] == {"message": "HTTP Error 429: refused"}
+  assert payload[llm.HEADERS_KEY]["values"] == {"retry-after": "5"}
+
+
+def test_a_refusal_is_said_as_it_always_was_and_carries_what_it_said():
+  """#790's option 2: `_create` raises `CallRefused`, whose text is the line
+  every refusal was said in, byte for byte (a log's filter, practice's
+  retry on " 429"), and which carries the status, the headers kept and the
+  error body's small fields: never its `raw`, nor our own keys."""
+  payload = {"error": {"code": 429, "message": "Provider returned error",
+                       "metadata": {"provider_name": "BaseTen", "provider_code": "rate_limited",
+                                    "error_type": "rate_limit_exceeded",
+                                    "limit_source": "upstream_provider_shared_pool",
+                                    "raw": "r" * 900}},
+             llm.HEADERS_KEY: {"names": ["retry-after"], "values": {"retry-after": "7"}}}
+  with pytest.raises(llm.CallRefused) as caught:
+    create(fake_fetch([(429, payload)]))
+  e = caught.value
+  assert str(e) == "HF router 429: Provider returned error"
+  assert (e.status, e.headers["values"], e.streamed) == (429, {"retry-after": "7"}, False)
+  assert e.error == {"code": 429, "provider_name": "BaseTen", "provider_code": "rate_limited",
+                     "error_type": "rate_limit_exceeded",
+                     "limit_source": "upstream_provider_shared_pool"}
+  assert overseer.fallback_reason(e) == "offline" and isinstance(e, RuntimeError)
+  # a body with no message is said in its own words, never ours
+  for theirs in ({"detail": "nope"}, {"error": ""}, {"error": "rate limit exceeded"}):
+    ours = {**theirs, llm.HEADERS_KEY: {"names": ["x"], "values": {}}}
+    assert llm._error_line("HF router", 503, ours) == llm._error_line("HF router", 503, theirs)
+    assert llm._blames_format(ours) == llm._blames_format(theirs)
+  assert llm._error_line("HF router", 503, {"detail": "nope"}) == "HF router 503: {'detail': 'nope'}"
+
+
+def test_a_refusal_a_stream_sends_first_is_said_by_its_own_code(monkeypatch):
+  """#790's option 2: an error a stream sends before any delta is returned
+  as status 500, so a 429 arriving as the stream's first chunk read as a
+  500 -- the case the status is kept to count. Its own `code` is the
+  refusal's status; the line it is said in is as it always was."""
+  class Answered:
+    headers = {"x-inference-provider": "openrouter"}
+
+    def __enter__(self):
+      return self
+
+    def __exit__(self, *a):
+      return False
+
+    def __iter__(self):
+      yield (b'data: {"error": {"code": 429, "message": "Rate limit exceeded", '
+             b'"metadata": {"error_type": "rate_limit_exceeded"}}}\n')
+  monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: Answered())
+  status, payload = llm.deadline_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  assert status == 500
+  with pytest.raises(llm.CallRefused) as caught:
+    create(fake_fetch([(status, payload)]))
+  e = caught.value
+  assert (e.status, e.streamed, str(e)) == (429, True, "HF router 500: Rate limit exceeded")
+  assert e.headers["values"] == {"x-inference-provider": "openrouter"}
+  # ...and an HTTP 500 that says another code in its body is a 500
+  assert llm.CallRefused("HF router", 500, {"error": {"code": 429, "message": "x"}}).status == 500
+
+
+def test_only_a_fetch_says_what_a_refusal_carried(monkeypatch):
+  """#790's review: an endpoint's own body could carry our two keys, and
+  `CallRefused` read them as ours -- a 200 with `streamedError` made its
+  code the status, and an `httpHeaders` of the wrong shape broke the
+  record inside the call's `except`. Every payload an endpoint sent has
+  them taken out; a 200's error body, unstreamed, is its own code too
+  (the probe's, a local endpoint's); and a stream that answered before its
+  error (practice's, no wall) is a 500, never marked."""
+  class Whole:
+    status = 200
+    headers = {}
+
+    def __init__(self, body):
+      self.body = body
+
+    def __enter__(self):
+      return self
+
+    def __exit__(self, *a):
+      return False
+
+    def read(self):
+      return json.dumps(self.body).encode()
+  body = {"error": {"code": 429, "message": "slow"}, llm.HEADERS_KEY: {"values": []},
+          llm.STREAMED_KEY: True}
+  monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: Whole(dict(body)))
+  status, payload = llm._default_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  # ours replaces theirs: the 200's own headers (none here), never its body's
+  assert payload[llm.HEADERS_KEY] == {"names": [], "values": {}}
+  assert llm.STREAMED_KEY not in payload
+  e = llm.CallRefused("HF router", status, payload)
+  assert (e.status, e.streamed, e.headers) == (429, False, {"names": [], "values": {}})
+  refuse(monkeypatch, 429, [("Retry-After", "1")], dict(body))
+  status, payload = llm.stream_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  assert llm.STREAMED_KEY not in payload and payload[llm.HEADERS_KEY]["values"] == {"retry-after": "1"}
+  # a malformed record of ours is no record, never a crash
+  assert llm.CallRefused("HF router", 429, {"error": "x", llm.HEADERS_KEY: {"values": []}}).headers == {
+    "names": [], "values": {}}
+
+  class Answered:
+    headers = {}
+
+    def __enter__(self):
+      return self
+
+    def __exit__(self, *a):
+      return False
+
+    def __iter__(self):
+      yield b'data: {"choices": [{"delta": {"content": "{\\"act"}}]}\n'
+      yield b'data: {"error": {"code": 502, "message": "upstream went away"}}\n'
+  monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: Answered())
+  status, payload = llm.stream_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  assert status == 500 and llm.STREAMED_KEY not in payload
+  assert llm.CallRefused("HF router", status, payload).status == 500
+
+
+def test_a_refusal_keeps_its_headers_whatever_its_body(monkeypatch):
+  """#790's review, round 2: past 40 headers the kept ones' names went first
+  (cut alphabetically, the `x-` names last); a 200's error body, unstreamed,
+  kept no header; nor did a JSON body that is no object (a bare "rate
+  limited"); a code sent as "429" was no code; and a null field in
+  `metadata` hid the error's own."""
+  many = [(f"a-header-{i:02d}", "v") for i in range(45)] + [("Retry-After", "30"),
+                                                             ("X-Provider-Name", "BaseTen")]
+  refuse(monkeypatch, 429, many, {"error": {"message": "slow"}})
+  status, payload = llm.stream_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  names = payload[llm.HEADERS_KEY]["names"]
+  assert len(names) == llm.KEPT_NAMES and {"retry-after", "x-provider-name"} <= set(names)
+  assert names == sorted(names)
+  refuse(monkeypatch, 429, [("Retry-After", "60")], "rate limited")
+  status, payload = llm.stream_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  e = llm.CallRefused("HF router", status, payload)
+  assert (e.status, str(e), e.headers["values"]) == (429, "HF router 429: rate limited",
+                                                     {"retry-after": "60"})
+
+  class Whole:
+    status = 200
+    headers = {"Retry-After": "30", "x-inference-provider": "openrouter"}
+
+    def __enter__(self):
+      return self
+
+    def __exit__(self, *a):
+      return False
+
+    def read(self):
+      return json.dumps({"error": {"code": "429", "message": "slow", "provider_name": "BaseTen",
+                                   "metadata": {"provider_name": None}}}).encode()
+  monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: Whole())
+  status, payload = llm._default_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  e = llm.CallRefused("HF router", status, payload)
+  assert (e.status, e.error["provider_name"]) == (429, "BaseTen")
+  assert e.headers["values"] == {"retry-after": "30", "x-inference-provider": "openrouter"}
+
+
+def test_the_probe_says_a_refused_call_apart_from_who_answered(capsys):
+  """#790's review: a refusal has a call record now, and the probe -- what a
+  candidate is measured with -- read it as an answer: "unnamed" among who
+  answered, and the cost per call divided by calls nobody billed."""
+  import importlib.util
+  from pathlib import Path
+  from types import SimpleNamespace as Bag
+  path = Path(__file__).resolve().parent.parent / "scripts" / "overseer_probe.py"
+  spec = importlib.util.spec_from_file_location("overseer_probe", path)
+  probe = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(probe)
+  calls = [{"provider": None, "route": "openrouter", "tokensIn": None, "tokensOut": None, "cut": False,
+            "wallS": 0.8, "status": 429, "retryAfter": None},
+           {"provider": "deepinfra", "tokensIn": 9, "tokensOut": 1500, "cut": False, "wallS": 12.0}]
+  boss = Bag(decisions=[Bag(call=c) for c in calls], max_tokens=32768)
+  probe.report_calls(boss)
+  out = capsys.readouterr().out
+  assert "refused (nobody answered, nothing billed): 429 x1" in out
+  assert "unnamed" not in out and "deepinfra" in out
+  assert probe.answered(boss) == [calls[1]]
+
+
 def test_a_reasoning_models_thinking_is_not_a_malformed_answer():
   """`<think>` before the JSON is the model reasoning, not the model failing
   to answer -- only the second should ever become fallback:garbled."""
