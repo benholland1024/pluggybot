@@ -248,6 +248,11 @@ Before doing anything, read the doc that owns what you are about to touch:
   mid-answer `offline` (`StreamClosed`); either, its count never come, is
   BOOKED AT AN ESTIMATE (`llm.CHARS_PER_TOKEN`), never free, and its row's
   tokens are null. Only with a wall: practice's streams are as they were.
+  ⚠ A REFUSAL (an HTTP no, `llm.CallRefused`, its text the old line's) is
+  `offline` WITH A CALL RECORD (#790's option 2): its status -- a stream's
+  first-chunk error by its own code -- `Retry-After`, and whose no it was,
+  that last off the wire (`overseer.CALL_OFF_WIRE`); a run's end counts
+  every refusal by status (`Usage.refusals`).
 - **Two arms: `scripted`, the loop with no mind, and `autonomous`, the one
   mind** (issues #115, #427; Evaluation.md §2). There is no control: what is
   measured is the observatory's rows. A mind takes THREE rails off —

@@ -244,6 +244,97 @@ def test_the_decision_names_the_call_behind_it(menu):
   assert offline.call is None and "call" not in offline.as_dict()
 
 
+def _refusing_router(monkeypatch, first_chunk: bool):
+  """The router refusing every request with a 429, as an HTTP status with
+  its headers, or as the first chunk of a stream it began (`first_chunk`),
+  through the robots' own fetch (`llm.deadline_fetch`)."""
+  import email.message
+  import io
+  from pluggybot.mind import llm
+  body = {"error": {"code": 429, "message": "Provider returned error",
+                    "metadata": {"provider_name": "BaseTen", "error_type": "rate_limit_exceeded",
+                                 "raw": "r" * 500}}}
+
+  class Began:
+    headers = {"x-inference-provider": "openrouter"}
+
+    def __enter__(self):
+      return self
+
+    def __exit__(self, *a):
+      return False
+
+    def __iter__(self):
+      yield b"data: " + json.dumps(body).encode() + b"\n"
+
+  def urlopen(req, timeout=None):
+    if first_chunk:
+      return Began()
+    msg = email.message.Message()
+    for name, value in (("Retry-After", "30"), ("x-inference-provider", "openrouter"),
+                        ("x-openrouter-error-origin", "upstream")):
+      msg[name] = value
+    raise llm.urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", msg,
+                                     io.BytesIO(json.dumps(body).encode()))
+  monkeypatch.setattr(llm.urllib.request, "urlopen", urlopen)
+  return llm.HFClient(token="hf_test", fetch=llm.deadline_fetch)
+
+
+@pytest.mark.parametrize("first_chunk", [False, True])
+def test_a_refused_call_keeps_its_status_in_its_record(monkeypatch, menu, first_chunk):
+  """Issue #790: on 11-29 the router answered 429 to 99 decisions, and each
+  row kept `fallback:offline` alone; the status reached a log only among the
+  last five errors a robot printed at a run's end, the headers that say how
+  long to wait and whose limit it was nowhere -- and a 429 sent as a
+  stream's first chunk read as a 500. A refusal is a call: its record
+  carries its status, `Retry-After`, the route and whose no it was; nobody
+  answered, so no provider and no count. Shown failing before: the
+  decision's call was None."""
+  boss = Overseer(menu, client=_refusing_router(monkeypatch, first_chunk))
+  d = boss.decide({})
+  assert d.source == "fallback:offline"
+  call = d.as_dict()["call"]
+  assert {k: call[k] for k in ("provider", "route", "tokensIn", "tokensOut", "cut", "status")} == {
+    "provider": None, "route": "openrouter", "tokensIn": None, "tokensOut": None, "cut": False,
+    "status": 429}
+  assert call["retryAfter"] == (None if first_chunk else "30")
+  assert call["refusal"] == {**({} if first_chunk else {"origin": "upstream"}),
+                             "providerName": "BaseTen", "code": 429,
+                             "errorType": "rate_limit_exceeded",
+                             **({"streamed": True} if first_chunk else {})}
+  assert boss.stats()["refusals"] == {"429": 1}
+  assert boss.usage.errors == [
+    f"call: CallRefused: HF router {500 if first_chunk else 429}: Provider returned error"]
+
+
+def test_a_refusal_reads_to_the_robot_as_any_offline_call_did(menu):
+  """#790's option 2 moves nothing the robot reads: a refusal's decision is
+  the plain offline one's but for its call record, three of them running
+  start the cooloff as three offline calls do, and a run with none says
+  none (`refusals` absent). The interrupt's record keeps the status too."""
+  from pluggybot.mind import llm
+  refused = llm.CallRefused("HF router", 429, {
+    "error": {"message": "slow down"},
+    llm.HEADERS_KEY: llm.kept_headers({"Retry-After": "30"})})
+  a = make(menu, refused).decide({}).as_dict()
+  b = make(menu, RuntimeError(str(refused))).decide({}).as_dict()
+  assert a.pop("call")["status"] == 429 and "call" not in b
+  assert a == b
+  boss = make(menu, refused)
+  for _ in range(ov.MAX_CONSECUTIVE_ERRORS):
+    assert boss.decide({}).source == "fallback:offline"
+  assert boss.decide({}).source == "fallback:cooloff"
+  assert boss.stats()["refusals"] == {"429": ov.MAX_CONSECUTIVE_ERRORS}
+  assert "refusals" not in make(menu, full(action="explore", reason=".")).stats()
+  boss = make(menu, refused)
+  boss.start_interrupt({}, "the drawer", "battery_below")
+  while boss.interrupt_pending:
+    time.sleep(0.005)
+  answer = boss.interrupt_result()
+  assert (answer["source"], answer["continue"]) == ("fallback:offline", False)
+  assert (answer["call"]["status"], answer["call"]["retryAfter"]) == (429, "30")
+
+
 def test_a_cut_off_answer_is_no_dead_endpoint_and_stops_an_errand(menu):
   """Issue #604, the two other places a cut-off lands. Cut-offs running
   start no cooloff -- the endpoint answered, as a garbled one does (#115)

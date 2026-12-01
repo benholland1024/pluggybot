@@ -1242,6 +1242,17 @@ def test_a_run_with_errands_reports_its_mind_and_its_clock(capsys):
   assert "3612.9 s / 3840.0 s  (0.94x real time)" in out
 
 
+def test_a_runs_end_counts_every_refused_call_by_its_status(capsys):
+  """Issue #790: a run's end printed the last five errors of any kind, so
+  11-29's eight run ends kept 47 of 99 refusals' statuses. It says them
+  all, by status (`refusals`), beside the sample; a run with none says
+  nothing of them."""
+  out = _report(dict(_RESULT, errands=[], overseer=dict(
+    _OVERSEER, refusals={"503": 2, "429": 47})), capsys)
+  assert "overseer refused       : 429 x47\noverseer refused       : 503 x2\n" in out
+  assert "overseer refused" not in _report(dict(_RESULT, errands=[], overseer=_OVERSEER), capsys)
+
+
 def test_a_deploys_signal_is_the_exit_lines_reason(monkeypatch, tmp_path, capsys):
   """Issue #349: a deploy's SIGTERM ends the run the way the hourly
   ceiling does, and the exit line is what tells the two apart."""

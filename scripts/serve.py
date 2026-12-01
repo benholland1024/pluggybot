@@ -1046,6 +1046,10 @@ def report(r: dict, wall: float, life, publisher, pacer, label: str = "",
       # produced under a weaker guarantee than the default one.
       print("overseer decoding      : UNCONSTRAINED -- this endpoint refused "
             "the schema; answers are checked sim-side only")
+    for status, n in sorted((o.get("refusals") or {}).items()):
+      # EVERY refused call by its status (#790's option 2): the five errors
+      # below are a sample, the last of any kind
+      print(f"overseer refused       : {status} x{n}")
     for err in o["errors"]:
       # A run that was scripted all along looks identical to a thoughtful one
       # from the outside unless this is printed.

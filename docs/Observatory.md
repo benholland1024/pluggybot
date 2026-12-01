@@ -10,6 +10,35 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A refused call keeps its status and what it said (#790's option 2, H1, `loop-790`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt and the session host's
+hello are byte for byte as they were, and so is every line a failed call
+leaves the robot: a refusal is still `fallback:offline`, its reason, its
+History line and the cooloff's count as a plain offline call's.
+
+**The change** (`llm.CallRefused`, `KEPT_HEADERS`, `ERROR_FIELDS`;
+`overseer._refused_record`, `CALL_OFF_WIRE`, `Usage.refusals`; Overseer.md
+§6, "A refusal is a call"). A refused call (an HTTP no) has a call record:
+its status, its `Retry-After`, its route, and whose no it was by the router's
+own headers and the error body's `metadata`. On the wire, the `call` event
+carries `status` and `retryAfter` for an `offline` decision a refusal
+answered (none came before); the console's DECIDE line says the rest
+(`refused 429 via openrouter: …`); a run's end prints every refusal by its
+status (`overseer refused : 429 x47`). The run-end error lines read
+`CallRefused: HF router 429: …` where they read `RuntimeError: …`: a
+reader's filter takes both.
+
+**What the period is for.**
+- **Counting every failure by its status**, not the five a robot printed at
+  each run's end (11-29: 47 of 99), and reading whose limit a 429 was: the
+  DECIDE lines in the export (`log_mind.txt`) carry it.
+- **The first wake with it says which headers the router really sends on a
+  refusal** (`headerNames`, in `decisions[]`): widen `KEPT_HEADERS` only on
+  that evidence.
+- **Before it**: an `offline` decision has no `call`, and the router's words
+  survive only in the run-end lines of a container still running.
+
 ### A find's walk for its address whose stand-in is a detour goes to the floor it has seen nearest the address (#787, B2r, `loop-787`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160

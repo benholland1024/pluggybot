@@ -214,6 +214,84 @@ def _who(named, header: str | None) -> str | None:
   return header
 
 
+#: WHAT A REFUSAL KEEPS OF ITS RESPONSE'S HEADERS (#790's option 2): every
+#: header's NAME, and the VALUES of only these -- how long to wait, how the
+#: router reached whoever refused (as `route` is an answer's), and whose no
+#: it was in OpenRouter's own headers (a success's expose list names
+#: `x-openrouter-error-origin` and `x-provider-name`: measured, 11-30) --
+#: each cut to `KEPT_VALUE_CHARS`. Never a cookie's value, never a request's.
+KEPT_HEADERS = ("retry-after", "x-inference-provider", "x-error-code",
+                "x-openrouter-error-origin", "x-provider-name")
+#: ...and every header that begins so: a limit a router states (OpenRouter's
+#: `X-RateLimit-*` come only with its own free-model or key limits; the
+#: IETF draft's `RateLimit` and `RateLimit-Policy`).
+KEPT_PREFIXES = ("x-ratelimit-", "ratelimit")
+KEPT_NAMES = 40
+KEPT_VALUE_CHARS = 64
+#: Where a fetch puts what a refusal's headers said (`kept_headers`): a key
+#: of our own in the payload it returns, never read as the endpoint's words.
+HEADERS_KEY = "httpHeaders"
+#: ...and the mark on an error a stream sent before any delta, returned as
+#: status 500 (`stream_fetch`): the exchange said 200, and the error's own
+#: `code` is the refusal's status (`CallRefused`).
+STREAMED_KEY = "streamedError"
+#: The error body's small fields a refusal keeps beside its `code`:
+#: OpenRouter's word on who refused and whose limit it was, read off
+#: `error.metadata` (else `error`), each cut to `KEPT_VALUE_CHARS`.
+ERROR_FIELDS = ("provider_name", "provider_code", "error_type", "limit_source")
+
+
+def kept_headers(headers) -> dict:
+  """A refusal's response headers as kept (#790's option 2): `names`, every
+  name lower-cased and sorted, at most `KEPT_NAMES`; `values`, those of
+  `KEPT_HEADERS` and `KEPT_PREFIXES` alone, each cut to `KEPT_VALUE_CHARS`."""
+  pairs = [(str(k).strip().lower(), str(v))
+           for k, v in (headers.items() if headers is not None else ())]
+  return {"names": sorted({k for k, _ in pairs})[:KEPT_NAMES],
+          "values": {k: v[:KEPT_VALUE_CHARS] for k, v in pairs
+                     if k in KEPT_HEADERS or k.startswith(KEPT_PREFIXES)}}
+
+
+def refusal_fields(payload) -> dict:
+  """An error body's small fields (#790's option 2): its own `code`, and
+  `ERROR_FIELDS` -- never its `raw` payload, nor its message, which the
+  error's text already says (`_error_line`)."""
+  err = payload.get("error") if isinstance(payload, dict) else None
+  if not isinstance(err, dict):
+    return {}
+  meta = err.get("metadata") if isinstance(err.get("metadata"), dict) else {}
+  out = {}
+  for key in ("code", *ERROR_FIELDS):
+    value = meta.get(key, err.get(key)) if key != "code" else err.get("code")
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+      continue
+    if isinstance(value, str):
+      value = value.strip()[:KEPT_VALUE_CHARS]
+    if value != "":
+      out[key] = value
+  return out
+
+
+def _refusal_payload(e: urllib.error.HTTPError) -> dict:
+  """What both fetches return for an HTTP refusal: its body's JSON (its
+  reason where the body is not JSON: an HTML page), and what its headers
+  said beside it (`HEADERS_KEY`, #790's option 2)."""
+  try:
+    payload = json.loads(e.read().decode())
+  except Exception:                       # noqa: BLE001 -- body may be HTML
+    payload = {"error": {"message": str(e)}}
+  if isinstance(payload, dict):
+    payload[HEADERS_KEY] = kept_headers(e.headers)
+  return payload
+
+
+def _theirs(payload) -> dict:
+  """The payload as the endpoint sent it, our own keys left out."""
+  if not isinstance(payload, dict):
+    return payload
+  return {k: v for k, v in payload.items() if k not in (HEADERS_KEY, STREAMED_KEY)}
+
+
 def _default_fetch(url: str, body: dict | None, headers: dict,
                    timeout: float) -> tuple[int, dict]:
   """One HTTP exchange: (status, parsed JSON). The injection seam for tests.
@@ -236,11 +314,7 @@ def _default_fetch(url: str, body: dict | None, headers: dict,
         payload["route"] = route
       return resp.status, payload
   except urllib.error.HTTPError as e:
-    try:
-      payload = json.loads(e.read().decode())
-    except Exception:                       # noqa: BLE001 -- body may be HTML
-      payload = {"error": {"message": str(e)}}
-    return e.code, payload
+    return e.code, _refusal_payload(e)
 
 
 def stream_fetch(url: str, body: dict | None, headers: dict,
@@ -303,6 +377,11 @@ def stream_fetch(url: str, body: dict | None, headers: dict,
           d = json.loads(chunk)
           if "error" in d:
             if end is None or not streamed:
+              # the stream's own no, read as a 500: its code is the
+              # refusal's (`CallRefused`, #790's option 2)
+              if isinstance(d, dict):
+                d[STREAMED_KEY] = True
+                d[HEADERS_KEY] = kept_headers(resp.headers)
               return 500, d
             err = d["error"]
             said = err.get("message") if isinstance(err, dict) else err
@@ -332,11 +411,7 @@ def stream_fetch(url: str, body: dict | None, headers: dict,
           raise
         failed = f"the stream broke mid-answer: {type(e).__name__}: {e}"[:200]
   except urllib.error.HTTPError as e:
-    try:
-      payload = json.loads(e.read().decode())
-    except Exception:                       # noqa: BLE001 -- body may be HTML
-      payload = {"error": {"message": str(e)}}
-    return e.code, payload
+    return e.code, _refusal_payload(e)
   thought = "".join(reasoning)
   text = (f"<think>{thought}</think>" if thought else "") + "".join(content)
   if failed:
@@ -509,7 +584,7 @@ class ChatClient:
       left = max(0.001, timeout - (monotonic() - asked))
       status, payload = self.fetch(url, retry, self._headers(), left)
     if status != 200 or "error" in payload:
-      raise RuntimeError(_error_line(self.label, status, payload))
+      raise CallRefused(self.label, status, payload)
     text = _answer_text(payload)
     usage = payload.get("usage") or {}
     finish = ((payload.get("choices") or [{}])[0] or {}).get("finish_reason")
@@ -662,10 +737,33 @@ def build_client(backend: str, model: str, timeout: float = 8.0,
     reasoning_effort=reasoning_effort)
 
 
+class CallRefused(RuntimeError):
+  """An endpoint's NO (#790's option 2): its text is `_error_line`'s, byte
+  for byte, and it carries what the refusal said beside it -- `status` (for
+  an error a stream sent before any delta, its own `code` where it carries
+  one: the exchange said 200 and the fetch 500), `headers` (`kept_headers`)
+  and `error` (`refusal_fields`). A RuntimeError, so `overseer.
+  fallback_reason` reads it `offline` as it always read a refusal, and
+  practice's retry, which reads " 429" in an error's text, is as it was."""
+
+  def __init__(self, label: str, status: int, payload) -> None:
+    if not isinstance(payload, dict):
+      payload = {"error": payload}
+    super().__init__(_error_line(label, status, payload))
+    self.error = refusal_fields(payload)
+    self.streamed = bool(payload.get(STREAMED_KEY))
+    own = self.error.get("code")
+    self.status = (own if self.streamed and isinstance(own, int) and 100 <= own <= 599
+                   else status)
+    kept = payload.get(HEADERS_KEY)
+    self.headers = kept if isinstance(kept, dict) else {"names": [], "values": {}}
+
+
 def _blames_format(payload: dict) -> bool:
   # `error` is a dict on most providers and a bare STRING on some (the
   # router's own 4xx bodies): MEASURED as `AttributeError: 'str' object
   # has no attribute 'get'` filed as `fallback:offline` (issue #264).
+  payload = _theirs(payload)
   err = payload.get("error")
   msg = str(err.get("message", payload) if isinstance(err, dict) else (err or payload))[:500].lower()
   return ("response_format" in msg or "json_schema" in msg
@@ -673,6 +771,7 @@ def _blames_format(payload: dict) -> bool:
 
 
 def _error_line(label: str, status: int, payload: dict) -> str:
+  payload = _theirs(payload)
   err = payload.get("error")
   msg = err.get("message") if isinstance(err, dict) else err
   return f"{label} {status}: {str(msg or payload)[:160]}"

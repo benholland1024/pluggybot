@@ -119,6 +119,7 @@ def test_the_fallback_vocabulary_is_closed_and_documented():
   (ValueError("no JSON object could be decoded"), "garbled"),
   (KeyError("content"), "garbled"),
   (ov.CutOff("its tokens ran out before the answer was written: ''"), "cutoff"),
+  (ov.llm.CallRefused("HF router", 429, {"error": {"message": "slow down"}}), "offline"),
 ])
 def test_every_transport_failure_buckets_to_a_token(boom, expect):
   assert ov.fallback_reason(boom) == expect
@@ -192,6 +193,46 @@ def test_a_decision_puts_its_call_on_the_wire_before_its_line():
   assert (call["source"], call["provider"], call["cut"]) == ("fallback:cutoff", "baseten", True)
   assert life.decisions[-1]["call"]["provider"] == "baseten"
   assert any("DECIDE" in ln and "[baseten: 1200 in, 60 out, cut off" in ln for ln in life.log)
+
+
+def test_a_refused_call_rides_the_wire_by_its_status_and_the_console_by_whose_no():
+  """Issue #790's option 2: a refused call puts one `call` event on the wire
+  with its `status`, `retryAfter` and `route` -- never what the refusal said
+  of whose limit it was, a limit a router stated or the headers it sent
+  (`CALL_OFF_WIRE`: the console's and `decisions[]`'s) -- and the console's
+  DECIDE line says all of it. The robot's own line and its History read as
+  a plain offline call's, byte for byte."""
+  llm = ov.llm
+  refused = llm.CallRefused("HF router", 429, {
+    "error": {"code": 429, "message": "Provider returned error",
+              "metadata": {"provider_name": "BaseTen"}},
+    llm.HEADERS_KEY: llm.kept_headers({"Retry-After": "30", "x-inference-provider": "openrouter",
+                                       "X-RateLimit-Remaining-Requests": "0"})})
+
+  def run(boom):
+    life = stub_life()
+    life.max_sim_time = 0.0
+    life.overseer = Overseer(_menu(), client=FakeClient(boom))
+    seen = []
+    life.on_event.append(seen.append)
+    said = narration(life)
+    life._decide()
+    return life, seen, said
+
+  life, seen, said = run(refused)
+  calls = [m for m in seen if m["type"] == "call"]
+  assert len(calls) == 1
+  assert ({k: calls[0][k] for k in ("source", "status", "retryAfter", "route", "provider")}
+          == {"source": "fallback:offline", "status": 429, "retryAfter": "30",
+              "route": "openrouter", "provider": None})
+  assert not set(ov.CALL_OFF_WIRE) & set(calls[0])
+  assert set(ov.CALL_OFF_WIRE) <= set(life.decisions[-1]["call"])
+  assert any("DECIDE" in ln and "[refused 429 via openrouter: providerName BaseTen, code 429, "
+             "retry-after 30, x-ratelimit-remaining-requests 0, " in ln for ln in life.log), life.log
+  plain, plain_seen, plain_said = run(RuntimeError(str(refused)))
+  assert not [m for m in plain_seen if m["type"] == "call"]
+  assert said == plain_said
+  assert life.thoughts.lines("History.md") == plain.thoughts.lines("History.md")
 
 
 def test_a_policy_fallback_is_still_not_an_incident():
