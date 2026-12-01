@@ -86,8 +86,9 @@ Every name you choose is %(names)s.
 Expressions: numbers, your variables,
 `read("sensor")`, + - * /, comparisons, `and`/`or`/`not`. Nothing else: no
 other calls, no strings but a verb's or a read's argument, no imports, no
-trigonometry. A procedure runs until it ends, a verb fails, you fall, its
-budget runs out or it has run %(statements)s statements; a verb fails when the
+trigonometry. A procedure runs until it ends, a verb fails, you fall, you
+`read` a sensor that has no reading (it says why), its budget runs out or it
+has run %(statements)s statements; a verb fails when the
 world says it did not do what it said -- and then the procedure stops there. A verb's numbers come back only
 through `read`, and your variables are your readout."""
 #: ...where the world gives the maths (`WorldFacts.math`), what replaces
@@ -139,11 +140,13 @@ first def's budget, and every call spends from it."""
 VERB_TESTS = """
 A verb may also stand alone as the test of an `if` or an `elif` -- `if
 move_hand("left", 0.3, 0.2, 0.9):` or `if not reach(...):` -- and then it
-runs as the test: true when it did what it said, false when it did not,
-and its failing does not stop the procedure."""
+runs as the test: true when it did what it said, false when it did not or an
+argument could not be computed (a `read` with no reading, say), and its
+failing does not stop the procedure."""
 #: ...a call too, where it may be one.
 CALL_TESTS = """ So may a call: true when its def
-ran to its end or a `return`, false where it stopped short."""
+ran to its end or a `return`, false where it stopped short (a `read` in it
+with no reading, say)."""
 #: ...and a fall, which no test reads (#671; `steps.run_verb`): it stops the
 #: run as it fails a job's try.
 FALL_TESTS = """ But if

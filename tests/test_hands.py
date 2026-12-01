@@ -571,6 +571,9 @@ def _bare_reach():
   # balance, closed
   r.force = {s: np.zeros(3) for s in hm.SIDES}
   r.closed = {s: True for s in hm.SIDES}
+  # ...nor a grip its senses have placed: what an arm reads tips the body
+  # nowhere (`_tipping`, which a loaded carry reads: #782)
+  r.sensed_grip = {s: None for s in hm.SIDES}
   r.homes, r._planner = {s: [] for s in hm.SIDES}, None
   r.outs = {s: [] for s in hm.SIDES}
   # ...and no other robot's body for its ways to keep off (#678)
@@ -1055,6 +1058,40 @@ def test_the_stand_a_way_home_kept_comes_when_the_last_arm_is_left_held(monkeypa
   for _ in range(int(round(rc.HELD_S / 0.01))):
     r._update(0.01)
   assert r.held("left") and not r.stand_home and r.postures == [(0.0, 0.0, 0.0)]
+
+
+@pytest.mark.parametrize("by", [False, True])
+def test_the_stand_an_arm_left_held_asks_keeps_the_waist_where_it_is(by, monkeypatch):
+  """#785's option 1 (C21's flights of Luca's live stance of 11-28, and
+  #693's leftover (a)'s fresh key 14): an arm left held -- its raises spent,
+  or another robot by -- asked the stand at once, and the torso rose out of
+  its crouch and turned its waist home with the held arm fixed to it: the
+  held hand swung into the cupboard's door at 36-134 N and the robot went
+  over backward. The stand it asks takes the stand's height and pitch alone,
+  the waist kept where the posture has it; an arm that comes home takes the
+  waist home with the stand, as before."""
+  from pluggybot.humanoid import reach as rc
+  waist = 0.5236
+  r = _stepped(_standing_reach())
+  _held_at_rest(r, "left", monkeypatch, lifts=0 if not by else 1)
+  if by:
+    r.keep_out = [(0.1, -0.61)]
+  r.posture = np.array([-0.16, 0.0, waist])
+  r.stand_home, r.postures = True, []
+  for _ in range(int(round(rc.HELD_S / 0.01))):
+    r._update(0.01)
+  assert r.held("left") and not r.stand_home
+  assert r.postures == [(0.0, 0.0, waist)], "the waist turned home with the arm held"
+  # ...and an arm read home takes the waist home with the stand
+  r = _stepped(_standing_reach())
+  _sent_home(r, "left", RAISED)
+  r.posture = np.array([-0.16, 0.0, waist])
+  r.stand_home, r.postures = True, []
+  for _ in range(2000):
+    r._update(0.01)
+    if r.postures:
+      break
+  assert r.postures == [(0.0, 0.0, 0.0)] and not r.held("left")
 
 
 def test_a_new_move_ends_a_way_home_still_to_be_read():
@@ -2505,6 +2542,173 @@ def test_the_tip_back_is_read_off_the_bow_the_legs_hold(monkeypatch):
       r.feel(np.zeros(3))
       r._update(0.01)
     assert r.held("left") == held, back
+
+
+def _rolled(r, roll, bow=0.0):
+  """The trunk, as its IMU reads it, pitched `bow` forward and its sideways
+  axis tilted `roll` rad (+ its left side down) off the horizontal: gravity
+  in its own frame."""
+  r.stand.trunk.gravity = lambda: np.array([math.sin(bow) * math.cos(roll), math.sin(roll),
+                                            -math.cos(bow) * math.cos(roll)])
+
+
+@pytest.mark.parametrize("way", [1.0, -1.0])
+@pytest.mark.parametrize("phase", ["home", "rest"])
+def test_a_way_home_held_back_as_the_trunk_rolls_is_held_where_its_drivers_read_it(
+    phase, way, monkeypatch):
+  """#693's leftover (a) (W1's flights of Luca's live fall of 11-28 from its
+  stance, `door_final60` line 99): crouched with the stand kept, a withdraw's
+  way home dragged its jaw over the door's edge and the counter's top, the
+  arm 0.2-0.38 rad behind its command; the trunk ROLLED first, 2 -> 8.6 deg
+  over a second with its pitch within 1.5 deg, then went over backward in 0.3
+  s, the back line reading it 0.2 s before the fall. Any way home whose
+  drivers read it more than `TIP_BACK_LAG_RAD` off its command while the
+  trunk rolls past `TIP_ROLL_RAD` either way off level, its pitch at the
+  stand's, for `TIP_BACK_S` running, is held where its drivers read it, as
+  one tipped back is: pressing on nothing, its lifts spent left there."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "LIFTS", 0)
+  lag = 1.05 * rc.TIP_BACK_LAG_RAD
+  assert lag < rc.STALL_RAD, "the premise: no stall in it"
+  r, _ = _walking_home(phase=phase, watch=False)
+  read = _held_back(r, lag)
+  _rolled(r, way * 1.05 * rc.TIP_ROLL_RAD)
+  assert abs(r.trunk_back()) < 1e-9 and abs(abs(r.trunk_roll()) - 1.05 * rc.TIP_ROLL_RAD) < 1e-9
+  ticks = round(rc.TIP_BACK_S / 0.01)
+  for k in range(ticks - 1):
+    r.feel(np.zeros(3))
+    r._update(0.01)
+    assert not r.held("left"), k
+  r.feel(np.zeros(3))
+  r._update(0.01)
+  assert r.held("left") and not r.homing["left"] and r.home_over("left")
+  assert np.allclose(r.q_cmd["left"], read) and np.allclose(r.q_to["left"], read), \
+    "still pressed on toward its rest"
+
+
+def test_a_way_home_whose_trunk_rolls_under_the_line_or_nothing_holds_walks_on(monkeypatch):
+  """⚠ NOT LOWER, AND NEVER A WAY HOME NOTHING HOLDS: the door check's first
+  way home begins with the trunk rolled 4-6 deg by its reach's push and comes
+  home on its own (a 4 deg line held 10 of Ben's bar's such ways home, 5 deg
+  one) -- a roll under `TIP_ROLL_RAD` walks on however long, with the arm
+  held back; one past it walks on with its drivers under `TIP_BACK_LAG_RAD`
+  off its command, or for less than `TIP_BACK_S`; and a carry's way to its
+  pose (#682) never is."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "LIFTS", 0)
+  ticks = round(rc.TIP_BACK_S / 0.01)
+  n = 3 * ticks
+  lag = 1.05 * rc.TIP_BACK_LAG_RAD
+  assert n * 0.01 * rc.JOINT_RATE < 1.0, "the premise: its command not yet at the rest"
+  for held, roll in ((lag, 0.95 * rc.TIP_ROLL_RAD), (lag, -0.95 * rc.TIP_ROLL_RAD),
+                     (0.95 * rc.TIP_BACK_LAG_RAD, 3.0 * rc.TIP_ROLL_RAD)):
+    r, _ = _walking_home(watch=False)
+    _rolled(r, roll)
+    for k in range(n):
+      _held_back(r, held)
+      r.feel(np.zeros(3))
+      r._update(0.01)
+      assert r.phase["left"] == "home", (held, roll, k)
+  r, _ = _walking_home(watch=False)
+  _held_back(r, lag)
+  for k in range(n):
+    _rolled(r, 0.0 if k % ticks == ticks - 1 else 1.05 * rc.TIP_ROLL_RAD)
+    r.feel(np.zeros(3))
+    r._update(0.01)
+    assert r.phase["left"] == "home", k
+  r, _ = _walking_home(watch=False)
+  r.carry_q["left"] = np.array([0.15, 0.25, 0.0, 2.0, 0.0, 0.0])
+  _held_back(r, lag)
+  _rolled(r, 3.0 * rc.TIP_ROLL_RAD)
+  for k in range(n):
+    r.feel(np.zeros(3))
+    r._update(0.01)
+    assert r.phase["left"] == "home", k
+
+
+def test_the_roll_is_read_off_level_whatever_the_bow(monkeypatch):
+  """The roll is the trunk's sideways axis's tilt off the horizontal
+  (`trunk_roll`), never the roll after the pitch, which grows by 1/cos(pitch)
+  (#693's leftover (a), review round 1: bowed 57 deg, a 3 deg lean read 5.5,
+  past the line): bowed as the posture its legs hold, the arm held back, a
+  sideways lean under `TIP_ROLL_RAD` walks on however deep the bow; past it,
+  it is held."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "LIFTS", 0)
+  bow = 1.0
+  assert rc.PITCH_RANGE[0] <= bow <= rc.PITCH_RANGE[1], "the premise: a bow the policy holds"
+  under = 0.6 * rc.TIP_ROLL_RAD
+  assert math.atan2(math.sin(under), math.cos(bow) * math.cos(under)) > rc.TIP_ROLL_RAD, \
+    "the premise: read after the pitch, this lean is past the line"
+  ticks = round(rc.TIP_BACK_S / 0.01)
+  for lean, held in ((under, False), (-under, False), (1.05 * rc.TIP_ROLL_RAD, True)):
+    r, _ = _walking_home(watch=False)
+    r.posture = np.array([0.0, bow, 0.0])
+    r.stand.goal = np.array([0.0, bow])
+    _held_back(r, 1.05 * rc.TIP_BACK_LAG_RAD)
+    _rolled(r, lean, bow=bow)
+    assert abs(r.trunk_back()) < 1e-9 and abs(r.trunk_roll() - lean) < 1e-9
+    for _ in range(3 * ticks if not held else ticks):
+      _held_back(r, 1.05 * rc.TIP_BACK_LAG_RAD)
+      r.feel(np.zeros(3))
+      r._update(0.01)
+    assert r.held("left") == held, lean
+
+
+@pytest.mark.parametrize("way", [1.0, -1.0])
+def test_a_way_home_the_roll_holds_is_left_held_there_never_raised(way, monkeypatch):
+  """#693's leftover (a), round 2 (A14, loop-1126b): a way home the roll held
+  was raised 5 cm and sent home again, as #693's holds are, and the next way
+  home dragged the jaw over the same counter again -- every fall the roll's
+  hold gained began so (the robots' t_0818 door procedure at keys 13 and 14,
+  Luca's live stance's key 4, its fresh key 14), and where it left the arm
+  held at once, with another robot by, the stance's keys stood. A way home
+  held with the trunk rolled past `TIP_ROLL_RAD` either way is left held where
+  it is, at once: its lifts unspent, its command where its drivers read it,
+  the stand it kept asked."""
+  from pluggybot.humanoid import reach as rc
+  assert rc.LIFTS >= 1, "the premise: a held way home is raised"
+  r, _ = _walking_home(watch=False)
+  read = _held_back(r, 1.05 * rc.TIP_BACK_LAG_RAD)
+  _rolled(r, way * 1.05 * rc.TIP_ROLL_RAD)
+  r.stand_home, r.postures = True, []
+  for _ in range(round(rc.TIP_BACK_S / 0.01)):
+    r.feel(np.zeros(3))
+    r._update(0.01)
+  assert r.held("left") and r.lifted["left"] == 0, "raised and sent home again with the trunk rolled"
+  assert np.allclose(r.q_cmd["left"], read) and not r.homing["left"]
+  assert not r.stand_home and r.postures == [(0.0, 0.0, 0.0)]
+
+
+@pytest.mark.parametrize("roll, raised", [(1.05, False), (-1.05, False), (0.95, True), (-0.95, True)])
+def test_any_hold_taken_with_the_trunk_rolled_leaves_the_arm_held(roll, raised, monkeypatch):
+  """...whichever rule held it -- a way home read held at its rest
+  (`HELD_S`), a stall, a shove -- the response reads the body's roll, as
+  its IMU reads it: past `TIP_ROLL_RAD` left held at once; under it, raised
+  and sent home again, as #693's holds are."""
+  from pluggybot.humanoid import reach as rc
+  r = _stepped(_standing_reach())
+  held_at = _held_at_rest(r, "left", monkeypatch, lifts=rc.LIFTS)
+  _rolled(r, roll * rc.TIP_ROLL_RAD)
+  r.phase["left"], r.homing["left"] = "rest", True
+  r._held_home("left")
+  if raised:
+    assert r.phase["left"] == "retreat" and r.lifted["left"] == 1
+  else:
+    assert r.held("left") and r.lifted["left"] == 0 and np.allclose(r.q_cmd["left"], held_at)
+
+
+def test_the_words_of_a_held_arm_say_it_is_never_raised_with_the_body_leaning():
+  """...and what the robots read of a held arm says so -- the `withdraw`'s
+  text and YOUR BODY's: told only that another robot near keeps a held arm
+  from its raise, they would read a raise that does not come."""
+  from pluggybot.humanoid import reach as rc
+  from pluggybot.mind import practice
+  from pluggybot.procedure import steps
+  said = f"or your body leans more than {math.degrees(rc.TIP_ROLL_RAD):.0f} degrees to one side"
+  assert said in steps.HELD_SAID
+  assert steps.HELD_SAID in steps.HANDS_VERBS["withdraw"].doc
+  assert said in " ".join(practice.WALK_LETS_GO.split())
 
 
 def test_each_way_home_begins_its_tip_back_count_afresh():
