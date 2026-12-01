@@ -212,7 +212,10 @@ type is new:
   Nothing the robot is shown carries the truth. A fall nothing else told is
   ONE line of the robot's History once its get-up stands it, alive, and
   narrated (`status`): "I fell over and got up again 4 s later"
-  (`lifecycle.FELL_LINE`).
+  (`lifecycle.FELL_LINE`). One another line told (`told` `run`, `job` or
+  `aside`) is ONE line too as its get-up stands it, alive, the row's `told`
+  unchanged (pluggybot #793): "I got up again 4 s after the fall"
+  (`lifecycle.GOT_UP_LINE`).
 
   ```jsonc
   {"type": "fall", "robot": "pluggybot", "t": 94.944, "falls": 1,
