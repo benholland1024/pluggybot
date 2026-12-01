@@ -548,7 +548,12 @@ of 2026-11-30 offered it, its bar read again on the release tree first:
 there (`loop-offer` e23c208e, island sleeping re-rolling every flight) it
 laid 22 of 32 over the tour and 28 of 32 sealed, no fall, so it is LEFT OUT
 of the house's rotation (loop-1130's A3; over the 128 flights of both trees
-it lays 103, 80.5 %). Kept for its offering: 26 minutes (three times its
+it lays 103, 80.5 %). With the plate read again once laid, the fork's
+put-down stepped toward the middle past 17 cm and the cup's re-set slid on
+the table (loop-1130's B8, four dev rounds; SimNotes, round 14), on the
+release tree (`loop-staging` 84dfebdd) it lays 27 of 32 over the tour and
+25 of 32 sealed by 90a6453e, no fall: its bar is met again, and Ben's
+word of 2026-11-30 offers it by the one commit `loop-offer-pass` holds. Kept for its offering: 26 minutes (three times its
 slowest pass, 502 s), 146 points (90 for 16 minutes, pro rata), its row
 20.593 Wh from the dearest station, and directions of its own, saying its
 pieces wait on the pass's counter (`places.json`'s `byKind`).
