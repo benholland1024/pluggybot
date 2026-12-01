@@ -1246,7 +1246,7 @@ CHECKOUT_ITEM = '''def item(t,i):
       if not reach("left",mx-h-%(pre)g,my,gz,1,0,0,0,1,0):m=3
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
-      if not close_hand("left",40):m=2
+      if not close_hand("left",%(squeeze)g):m=2
     if m==0:g=1
     if g==0:
       open_hand("left")
@@ -1258,10 +1258,9 @@ CHECKOUT_ITEM = '''def item(t,i):
   near(89,%(win_ahead)g,%(left)g,0)
   wx=read("spot.x");wy=read("spot.y");wz=read("spot.z")+%(window)g
   l=read("register.lines")
-  if not reach("left",wx-%(before)g-%(candle_x)g*i-%(frame_x)g*j,wy,wz%(candle_z)+g*i%(frame_z)+g*j,1,0,0,0,1,0,until="register.lines",above=l+0.5):pass
+  if not reach("left",wx-%(before)g-%(candle_x)g*i-%(frame_x)g*j,wy,wz%(candle_z)+g*i%(frame_z)+g*j,1,0,0,0,1,0):pass
   for n in range(20):
     if read("register.lines")<=l:wait(0.1)
-  if not move_hand("left",read("left.x")-%(out)g,read("left.y"),read("left.z")-%(out_down)g):pass
   side(%(to_mat)g)
   near(106,%(mat_ahead)g,%(mat_tag_left)g,0)
   x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g-r;z=read("spot.z")+oz+%(clear)g
@@ -1270,7 +1269,7 @@ CHECKOUT_ITEM = '''def item(t,i):
   if read("pull.force")<3:
     if not move_hand("left",read("left.x"),read("left.y"),read("left.z")-0.05):pass
   open_hand("left");wait(0.3)
-  if not move_hand("left",read("left.x")-0.15,read("left.y"),read("left.z")+0.01):pull("left",-1,0,0,10,0.15,give=0)
+  if not move_hand("left",read("left.x")-%(let_out)g,read("left.y"),read("left.z")+0.02):pull("left",-1,0,0,10,%(let_out)g,give=0)
   withdraw("left")
 '''
 CHECKOUT_APPROACH = '''def to_checkout():
@@ -1303,6 +1302,7 @@ CHECKOUT_APPROACH = '''def to_checkout():
 CHECKOUT_RUN = '''def check_out():
   budget(steps=200,seconds=900)
   item(76,1)
+  if not step(-%(mat_in)g,0):pass
   square(88,106,%(mat_square)g)
   side(%(back)g)
   item(77,0)
@@ -1327,16 +1327,19 @@ CHECKOUT_OUT = 1.0
 #: ahead planned through the robot's own trunk, or swung into the counter's
 #: face: from 0.40 off it is 0.26 m ahead).
 CHECKOUT_PRE = 0.15
-#: How far before the scanner's window the code is aimed, m -- the reach
-#: stopped where the register's lines rise (`register.lines`), the code read
-#: on its way in -- and how far the hand then goes back and down, m: out of
-#: the 22.4 cm the part reads to and under the field the code came up into,
-#: where the next sidestep's carry, whose lift crept a hand up to 8 cm
-#: forward, cannot bring it back. Each other move after the read brought the
-#: code back in: back and up at once (round 3: 16 codes read more than once),
-#: left where it was (the lift, 0.20 m to 0.115), up first (held back), and
-#: 0.15 m back pressed the candle into the robot's own chest (timelines).
-CODE_BEFORE, CODE_OUT, CODE_OUT_DOWN = 0.16, 0.08, 0.05
+#: How far before the scanner's window the code is held, m: inside the 22.4 cm
+#: the part reads to and short enough of the arm's reach that the reach gets
+#: there and holds -- the code read as it comes in and kept in view -- so the
+#: next sidestep's hand-over takes the hand out of the field once: its lift
+#: (2 cm, still in view), back along its line (out of range), home. Each way
+#: out of ours read codes again (a move of a hand near the scanner takes a
+#: posture and swings it): back and up (round 3: 16 codes read more than
+#: once), back and down after a reach stopped at the read (round 5's
+#: timelines: 5 candles of 16 read three times), the codes turned away (a
+#: smoke: read again as the hand came back); and a reach aimed 0.12-0.16 m
+#: out was blocked short, its arm strained, so the hand-over's lift crept the
+#: code back in or did not go and let the product go.
+CODE_BEFORE = 0.21
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top
 #: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's
@@ -1370,6 +1373,10 @@ CHECKOUT_AHEAD = 0.44
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
 #: set-down's reach with a product's bottom 10 cm over it (round 4's smokes:
 #: blocked, and its fallback 0.25 m behind let the frame go short of the mat).
+#: Stepped back out again before the square-off: from 0.32 m off the counter's
+#: right tag's low edge (0.755 m up) lies just under the colour picture's
+#: bottom edge, by the camera's geometry (round 4's timelines: its looks
+#: there missed).
 MAT_IN = 0.08
 #: How far left of the robot's middle each product is picked from, m: its
 #: pre-grasp in front of it, fingers ahead, is out of the left arm's reach
@@ -1377,6 +1384,16 @@ MAT_IN = 0.08
 #: 0.154-0.173 m left refused, 7 of 7, and 0.173-0.203 reached, 9 of 9 --
 #: `near`'s 3 cm put the product either side of 0.18).
 PICK_LEFT = 0.21
+#: How far the empty hand is backed out after a set-down's let-go before it is
+#: withdrawn, m: from the mat's stance (0.32 m off the counter's face) 0.15 m
+#: left the fingertips at the face's line, and the way home caught a jaw on the
+#: counter's edge, was raised and sent again through the set-down candle, and
+#: the robot fell (round 5's timelines, 7274; round 4's B 7107 the same withdraw).
+LET_OUT = 0.22
+#: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
+#: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
+#: timelines).
+SQUEEZE_N = 80.0
 
 
 def _checkout_terms() -> dict:
@@ -1399,7 +1416,8 @@ def _checkout_terms() -> dict:
   cx, cz = CODE_FROM_GRIP["candle"]
   fx, fz = CODE_FROM_GRIP["frame"]
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
-          "before": CODE_BEFORE, "out": CODE_OUT, "out_down": CODE_OUT_DOWN, "pick_left": PICK_LEFT, "candle_x": cx, "candle_z": round(-cz, 4),
+          "before": CODE_BEFORE, "pick_left": PICK_LEFT,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "squeeze": SQUEEZE_N, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
           "to_mat": round(mat_b - scan_b, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
