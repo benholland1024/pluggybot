@@ -465,8 +465,8 @@ def _scanner_check_s() -> float:
 
 SENSORS["register.lines"] = Sensor(
   "register.lines", _register_lines,
-  "how many lines the store's register holds for this sale: each a code its checkout's "
-  "scanner read, one line for each read",
+  "how many lines the store's register holds for the sale at its checkout: one for each "
+  "time its scanner read a code since the items were set out",
   every_s=_scanner_check_s())
 
 

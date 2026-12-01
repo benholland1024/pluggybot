@@ -8303,14 +8303,14 @@ def others_context(life) -> list[dict]:
 def world_facts(world: str):
   """What a program is validated against (procedure/steps.py): the
   humanoid's hands and its walks (`steps.served_hand_facts`, #559), every
-  one of its practice's switches on, the box its map covers, and where its
-  world has task areas, `find` by their tags (issue #419)."""
-  from pluggybot.home import checkout
+  one of its practice's switches on, the box its map covers, where its
+  world has task areas, `find` by their tags (issue #419), and where it has
+  a store's register, its reading (#764)."""
   from pluggybot.procedure.steps import served_hand_facts
   cfg = world_config(world)
   return served_hand_facts(bounds=cfg["grid_bounds"],
                            places=tuple(int(t) for t in cfg.get("places") or ()),
-                           register=checkout.SERVED)
+                           register=bool(cfg.get("register")))
 
 
 def _zone(world: str, name: str) -> dict:
@@ -8605,6 +8605,9 @@ def world_config(world: str) -> dict:
               + (LABEL_TAG_IDS if store.SERVED else ())
               + (store.LOADING_TAGS if store.LOADING else ())
               + (checkout.TAGS if checkout.SERVED else ()),
+    # ...and the store's register its robots read where the checkout is
+    # (#764's call 3a, `register.lines`)
+    "register": checkout.SERVED,
     # ...and its hand jobs' targets by their kinds (`home.jobs`): the
     # storeroom counter's props (#559, stage 3), each the target of its job,
     # and the restaurant's table a place is laid at (#560)

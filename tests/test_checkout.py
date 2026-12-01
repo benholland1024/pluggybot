@@ -408,3 +408,19 @@ def test_a_product_inside_the_mat_by_less_than_its_spare_fails():
   assert not ok
   ok, _, _ = gc.eval_checkout(_good(**{"candle.intoM": half - gc.SPARE_M - 0.001}))
   assert ok
+
+
+def test_the_prompt_carries_the_register_only_where_a_world_has_a_checkout(monkeypatch):
+  """What the robots read moves only on purpose (#764's call 3a: a draft
+  for Ben): the served prompt lists no `register.lines`; a world with the
+  checkout put in lists it, one sensor line."""
+  from pluggybot.lifecycle import HUMANOID_HOME
+  from pluggybot.mind import overseer as ov
+  line = "  register.lines -- "
+  served = ov.Menu.for_world(HUMANOID_HOME)
+  assert not served.register
+  assert line not in ov.hands_procedure_rule(served.place_tags, served.register)
+  monkeypatch.setattr(checkout, "SERVED", True)
+  housed = ov.Menu.for_world(HUMANOID_HOME)
+  rule = ov.hands_procedure_rule(housed.place_tags, housed.register)
+  assert housed.register and rule.count(line) == 1
