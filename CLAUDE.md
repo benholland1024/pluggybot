@@ -1302,7 +1302,8 @@ save a filmstrip PNG named after the script.
   Ben's call), 9.82 Wh from the dearest station (`energy.json`). ⚠ ITS
   PLACE LAID FROM THE PASS IS A KIND OF ITS OWN, NOT OFFERED: Ben's word
   of 11-30 offered it, and on the release tree its reference read 22 of 32
-  over the tour (A3, loop-1130; Challenges.md §12), so it is left out, its
+  over the tour on the 16-box plate (A3, loop-1130; Challenges.md §12; on the
+  48-box plate 24 and 24 of 32, no fall, A6), so it is left out, its
   pay, minutes, energy and directions kept (`set_table_pass`, #682's stage C; `counter.pass_set_out`, the kind
   choosing the set-out, `restaurant.SET_OUTS`; `solutions.PASS` over
   `solutions.LIBRARY`; `solve.py --feature pass`; Challenges.md §12; SimNotes,
@@ -1340,8 +1341,9 @@ save a filmstrip PNG named after the script.
   hand-over swung the plate into the pass's top, a drop) and ⚠ tries the
   cup's pick again where its descent is held back on the lid (every such pick
   was lost): `test_solutions`. ⚠ ITS BAR (24 of 32 over the tour, a fall
-  failing the try) IS MET (the loop of 11-26b's round 5): 26 of 32 on the
-  bar's draws and 27 of 32 on 32 draws sealed by 63886fe, no fall, one pod,
+  failing the try) IS MET (the loop of 11-26b's round 5, on the 16-box plate):
+  26 of 32 on the bar's draws and 27 of 32 on 32 draws sealed by 63886fe, no
+  fall, one pod,
   where the reference before it laid 20 and 21 (SimNotes, "The place laid
   from the pass", has every round): 26 minutes, 146 points, 20.593 Wh from
   the dearest station, kept for its offering. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
@@ -1382,8 +1384,9 @@ save a filmstrip PNG named after the script.
   the stance turning under it), and is held to that line again after its
   step, with one more (a step goes about half its way: `SHELF_FORK_STEP`),
   and ⚠ a put-down waits on its hand reading held (from the hanging arm the
-  reach fell). ⚠ ITS BAR (the pass's) IS MET, BOTH HALVES: 24 of 32 over the
-  tour and 27 of 32 on 32 draws sealed by bd98064e, no fall -- the bar's 24
+  reach fell). ⚠ ITS BAR (the pass's) IS MET, BOTH HALVES, on the 16-box plate
+  before island sleeping: 24 of 32 over the tour and 27 of 32 on 32 draws
+  sealed by bd98064e, no fall -- the bar's 24
   round 10's own flights replayed, the sealed 27 round 10's too on a kind
   pool, its own gain +8 -0 over 256 fresh draws (SimNotes has each round):
   29 minutes, 163 points, 25.164 Wh from the dearest station, kept for its
@@ -1391,7 +1394,7 @@ save a filmstrip PNG named after the script.
   (`humanoid.world.DEMO_WH`, 50 Wh); its largest miss on the 16-box plate,
   the plate let go carried, the 48-box wall took away (#771). ⚠ The dev draws
   4000-4063 flatter it (it was chosen on them; on fresh draws it laid 65 of 128
-  on the served plate): read a lever that flies the fork's trip afresh on fresh
+  on the 16-box plate): read a lever that flies the fork's trip afresh on fresh
   draws.
 - **The humanoid opens the chest at a counter** (#493 stages 2-3;
   `evaluation/opener.py`, `evaluation/counter.py`; SimNotes, "The humanoid

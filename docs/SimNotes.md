@@ -14697,9 +14697,9 @@ gripper's spring caps it at 48 N a pad, whatever is asked.
 before (a test reads the compiled plate). The plate's mass, centre, frame and
 inertia are the 16-box plate's as MuJoCo compiles them, to the bit, in the
 served house too (left to its 48 boxes, its inertia falls 1.1 %), and a
-redraw scales them as before. `PLATE_WALL_LIFT` raises the wall's underside
-off what the plate stands on, as a real plate's foot ring does; it is 0, as
-served.
+redraw scales them as before. A third wall, its underside raised 1.5 mm off
+what the plate stands on as a real plate's foot ring is (C8, #771's comment of
+11-27), was measured and not built.
 
 - **Where the pinch closes no longer decides the plate.** On the frozen
   shelf reference's dev census (C8, one EPYC 7642, before island sleeping),
@@ -14728,7 +14728,8 @@ served.
   both tipped back over it: on the 16-box plate the torso came down on the
   table's top at about 100 N, 42 deg, and stood again; here it went over.
   Nothing touched the plate in that trip on either wall (the contacts of 5 N
-  or more, every 20 ms, recorded on both replays). On a second noise draw of
+  or more, every 20 ms, recorded on both replays): the table check's own fork
+  put-down, after a carry its feet stopped (#799). On a second noise draw of
   the table's 96 flights a tree, the 16-box plate laid 80 with a fall (the
   check's set-out 6, in the fork's trip again) and this one 78 with none:
   over both draws, 164 and 164, a fall each, the flips 13 one way and 13 the

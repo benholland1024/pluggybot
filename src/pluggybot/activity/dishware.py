@@ -26,6 +26,7 @@ robot's context.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import functools
 import math
 
 import numpy as np
@@ -51,11 +52,6 @@ PLATE_R, PLATE_WALL_T, PLATE_H, PLATE_FLOOR_T = 0.090, 0.008, 0.028, 0.005
 #: are the 16-box plate's (`INERTIA_WALLS`): off its own geoms they fall 1.1 %.
 PLATE_WALLS = 48
 INERTIA_WALLS = 16
-#: ...and how far the wall's underside stands over the floor's, m, its top
-#: where it was: 0, every box resting on what the plate stands on. Raised,
-#: the floor alone rests there, as a real plate's foot ring does (#771's
-#: third wall, measured and not served); its inertia stays the 16-box plate's.
-PLATE_WALL_LIFT = 0.0
 #: THE CUP: its radius and height, m: taken across its body, 70 mm of the
 #: jaws' 90.
 CUP_R, CUP_H = 0.035, 0.090
@@ -133,15 +129,12 @@ def _free(spec, name: str, at, yaw: float, z: float):
 
 
 def attach_plate(spec, at, yaw: float, z: float, kg: float, friction: float,
-                 tags: bool = True, name: str = "plate", walls: int | None = None,
-                 lift: float | None = None) -> None:
+                 tags: bool = True, name: str = "plate", walls: int | None = None) -> None:
   """The plate at `at` (x, y) on the surface `z` up, turned `yaw`: its floor,
-  its wall in `walls` boxes (`PLATE_WALLS`) its underside `lift` over the
-  floor's (`PLATE_WALL_LIFT`), its tag on the floor's middle, and its
-  inertia the 16-box plate's (`INERTIA_WALLS` boxes, unlifted) as compiled."""
+  its wall in `walls` boxes (`PLATE_WALLS`), its tag on the floor's middle,
+  and its inertia the 16-box plate's (`INERTIA_WALLS` boxes) as compiled."""
   import mujoco
   walls = PLATE_WALLS if walls is None else int(walls)
-  lift = PLATE_WALL_LIFT if lift is None else float(lift)
   body = _free(spec, name, at, yaw, z)
   fr = [float(friction), 0.005, 0.0001]
   floor_r = PLATE_R - PLATE_WALL_T
@@ -156,28 +149,28 @@ def attach_plate(spec, at, yaw: float, z: float, kg: float, friction: float,
   for i in range(walls):
     a = 2 * math.pi * i / walls
     body.add_geom(name=f"{name}_wall{i}", type=mujoco.mjtGeom.mjGEOM_BOX,
-                  size=[PLATE_WALL_T / 2, half_t, (PLATE_H - lift) / 2],
-                  pos=[r * math.cos(a), r * math.sin(a), (PLATE_H + lift) / 2],
+                  size=[PLATE_WALL_T / 2, half_t, PLATE_H / 2],
+                  pos=[r * math.cos(a), r * math.sin(a), PLATE_H / 2],
                   quat=[math.cos(a / 2), 0.0, 0.0, math.sin(a / 2)],
                   mass=float(kg) * wall / (area + wall) / walls, friction=fr, rgba=rgba)
   _film(body, f"{name}_tag", TAG_OF["plate"], TAG_SIZE["plate"], PLATE_FLOOR_T, spec, tags)
-  if walls != INERTIA_WALLS or lift:
+  if walls != INERTIA_WALLS:
     body.explicitinertial = True
-    body.mass, body.ipos, body.iquat, body.inertia = plate_inertial(kg, friction)
+    body.mass, body.ipos, body.iquat, body.inertia = plate_inertial(float(kg))
 
 
-def plate_inertial(kg: float, friction: float = 0.7) -> tuple:
+@functools.lru_cache(maxsize=None)
+def plate_inertial(kg: float) -> tuple:
   """The 16-box plate's mass, centre, frame and inertia (`INERTIA_WALLS`
-  boxes, unlifted) as MuJoCo compiles them off its geoms: `(mass, ipos,
-  iquat, inertia)`."""
+  boxes) as MuJoCo compiles them off its geoms at `kg`: `(mass, ipos, iquat,
+  inertia)`, the last three tuples."""
   import mujoco
   spec = mujoco.MjSpec()
-  attach_plate(spec, (0.0, 0.0), 0.0, 0.0, kg, friction, tags=False, name="p",
-               walls=INERTIA_WALLS, lift=0.0)
+  attach_plate(spec, (0.0, 0.0), 0.0, 0.0, kg, 0.7, tags=False, name="p", walls=INERTIA_WALLS)
   m = spec.compile()
   b = m.body("p").id
-  return (float(m.body_mass[b]), m.body_ipos[b].copy(), m.body_iquat[b].copy(),
-          m.body_inertia[b].copy())
+  return (float(m.body_mass[b]), tuple(m.body_ipos[b].tolist()), tuple(m.body_iquat[b].tolist()),
+          tuple(m.body_inertia[b].tolist()))
 
 
 def attach_cup(spec, at, yaw: float, z: float, kg: float, friction: float,

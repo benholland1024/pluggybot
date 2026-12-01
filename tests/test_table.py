@@ -353,18 +353,17 @@ def test_the_plates_wall_has_no_face_near_a_pads_width_and_no_open_joint():
 
 @pytest.mark.parametrize("kg", (0.25, 0.35, 0.50))
 def test_the_plate_weighs_and_swings_as_the_sixteen_box_plate_to_the_bit(kg):
-  """However its wall is cut, raised or not, the plate's mass, centre, frame
-  and inertia are the 16-box plate's as MuJoCo compiles them off its geoms
-  (#771): off its own geoms, 48 boxes' fall 1.1 %, and a redraw scales them
-  from there (`restaurant.redraw`)."""
-  base_model, base = _plate(kg, walls=dw.INERTIA_WALLS, lift=0.0)
+  """However its wall is cut, the plate's mass, centre, frame and inertia
+  are the 16-box plate's as MuJoCo compiles them off its geoms (#771): off
+  its own geoms, 48 boxes' fall 1.1 %, and a redraw scales them from there
+  (`restaurant.redraw`)."""
+  base_model, base = _plate(kg, walls=dw.INERTIA_WALLS)
   want = (base_model.body_mass[base], base_model.body_ipos[base], base_model.body_iquat[base],
           base_model.body_inertia[base])
-  for kw in ({}, {"lift": 0.0015}):
-    model, b = _plate(kg, **kw)
-    got = (model.body_mass[b], model.body_ipos[b], model.body_iquat[b], model.body_inertia[b])
-    for x, y in zip(got, want):
-      assert np.array_equal(x, y), (kw, x, y)
+  model, b = _plate(kg)
+  got = (model.body_mass[b], model.body_ipos[b], model.body_iquat[b], model.body_inertia[b])
+  for x, y in zip(got, want):
+    assert np.array_equal(x, y), (x, y)
 
 
 def test_the_tags_are_the_registrys_each_its_own_and_drawn():
