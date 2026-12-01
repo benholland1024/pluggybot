@@ -335,6 +335,10 @@ MAP_MATCHING = "My map matches my scans again"
 #: its get-up stands it again, alive: its own watch and its own clock, never
 #: the truth its `fall` row carries.
 FELL_LINE = "I fell over and got up again {seconds:.0f} s later"
+#: ...and of a fall another line told it of (a run's, a hand job's, a step
+#: aside's), once that get-up stands it, alive (issue #793): nothing else
+#: says it is up -- a `stood_up` follows only a death or a reset.
+GOT_UP_LINE = "I got up again {seconds:.0f} s after the fall"
 #: Sim seconds an overseer-chosen `explore` runs for before the arbitration
 #: loop gets to reconsider (issue #15). Bounded on purpose: without it one
 #: `explore` decision eats the whole mission, and the point of an overseer is
@@ -5264,21 +5268,23 @@ class HubLifecycle:
   def _close_fall(self, ended: str) -> None:
     """The open fall's `fall` row, its get-up ended as `ended` says
     (`protocol.FALL_ENDINGS`): how far the get-up moved the body and the
-    belief, and the belief's error as it ended (a `drift` row's) -- and,
-    where nothing else told it, a robot alive at the fall and stood again
-    by its get-up, `FELL_LINE` in History. One a run's end sent its row for
-    and the next run carried on (`rowed`) owes its line alone. Nothing where
-    none is open."""
+    belief, and the belief's error as it ended (a `drift` row's) -- and, a
+    robot alive at the fall and stood again by its get-up, ONE line in
+    History: `FELL_LINE` where nothing else told the fall, `GOT_UP_LINE`
+    where another line did (#793; the row's `told` stays that line's). One a
+    run's end sent its row for and the next run carried on (`rowed`) owes its
+    line alone. Nothing where none is open."""
     fall, self._fall_open = self._fall_open, None
     if fall is None:
       return
     t, truth, belief = float(self.data.time), self.body.true_pose(), self.body.pose
     told = fall["told"]
-    if told is None and ended == "stood" and not fall["dead"] and self.dead is None:
-      line = FELL_LINE.format(seconds=t - fall["fellT"])
+    if ended == "stood" and not fall["dead"] and self.dead is None:
+      said = GOT_UP_LINE if told is not None else FELL_LINE
+      line = said.format(seconds=t - fall["fellT"])
       self._say(f"FELL: {line}")
       self._remember(line)
-      told = "line"
+      told = told or "line"
     elif told is None and ended == "died" and self.dead["cause"] == "stuck":
       told = "death"                        # ..."fell and could not get up"
     if fall.get("rowed"):
