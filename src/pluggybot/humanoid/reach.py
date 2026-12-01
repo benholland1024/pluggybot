@@ -2685,8 +2685,10 @@ class Reach:
     # ...and a `verb`'s whose hand holds nothing, none bowed deeper than the body
     # stands in as it is asked, here or on its way (#795): an empty hand left in
     # a shelf as the body rose from such a bow drew the pelvis 0.39 m past its
-    # statue, and the head rose into the board above at 822 N -- over backward
-    deepest = float(self._standing_in()[1]) if verb and not gripped else None
+    # statue, and the head rose into the board above at 822 N -- over backward.
+    # (One kept, #719, takes no other posture anyway.)
+    deepest = (float(self._standing_in()[1]) if verb and not gripped and kept is None
+               else None)
     bound = {} if deepest is None else {"deepest": deepest}
     posture = (None if not gripped and self._pressed(self.force[side], force)
                else kept if kept is not None
