@@ -1634,6 +1634,13 @@ def trunk_model() -> SelfModel:
   return _TRUNK
 
 
+def _past_bound(posture, here: tuple, deepest: float | None) -> bool:
+  """Whether a posture search bounded at `deepest` (a pull's, #795) passes
+  over `posture`: bowed deeper than that pitch, rad -- never the posture the
+  body holds (`here`), which taking changes nothing."""
+  return deepest is not None and tuple(posture) != here and float(posture[1]) > deepest + 1e-9
+
+
 class Reach:
   """The arms and grippers of one body beside its standing policy (module
   docstring). A hand's PHASE: `rest` (hanging), `move` (joint space to the
@@ -2393,7 +2400,8 @@ class Reach:
     return self._planner
 
   def posture_for(self, side: str, pos, rot=None, onward: bool = False,
-                  past=(), postures=None, judge: bool = False) -> tuple | None:
+                  past=(), postures=None, judge: bool = False,
+                  deepest: float | None = None) -> tuple | None:
     """The least-bent posture (`CARRY_POSTURES`: the legs' and the waist's)
     from which `side`'s grip reaches `pos` -- turned to `rot`, or at any
     turn -- on the robot's model of itself as it would stand in each, its
@@ -2405,7 +2413,9 @@ class Reach:
     BALANCED AT ITS SOLES' MIDDLE: a carry re-planned on one took the
     posture it held again, and ended out of reach (#626, #627). `judge`: a
     procedure's, each posture it would change to passed over where its trunk
-    would meet what it saw (#763, `_trunk`) -- the first such, `trunked`."""
+    would meet what it saw (#763, `_trunk`) -- the first such, `trunked`.
+    `deepest`: none but the one it holds bowed deeper than this pitch, rad
+    (a pull's, `pull`)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     lean, arms = self._lean(), self._arms()
@@ -2429,6 +2439,8 @@ class Reach:
     if judge:
       self.trunked[side] = None
     for posture in order:
+      if _past_bound(posture, here, deepest):
+        continue
       if not stands(sm, posture, q0) or out_of_reach(sm, side, pos, -LEAN_MOST_M):
         continue
       statue(sm, posture, q0, arms, lean, fast=True)
@@ -2448,7 +2460,7 @@ class Reach:
     return None
 
   def path_for(self, side: str, poses, rot=None, postures=None,
-               judge: bool = False) -> tuple | None:
+               judge: bool = False, deepest: float | None = None) -> tuple | None:
     """A posture (`CARRY_POSTURES`, the least bent first) from which `side`'s grip
     FOLLOWS `poses` (stance frame) in turn at the turn `rot` -- or at each
     pose its own, where `rot` is a list -- the first
@@ -2464,7 +2476,8 @@ class Reach:
     and jerked the lid shut at 3.3 rad/s (#493). `postures`: those alone
     (`keep`). `judge`: a procedure's, each posture it would change to passed
     over where its trunk would meet what it saw (#763, `_trunk`) -- the
-    first such, `trunked`."""
+    first such, `trunked`. `deepest`: none but the one it holds bowed deeper
+    than this pitch, rad (a pull's, `pull`)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     poses = [np.asarray(p, dtype=float) for p in poses]
@@ -2490,6 +2503,8 @@ class Reach:
     if judge:
       self.trunked[side] = None
     for posture in order:
+      if _past_bound(posture, here, deepest):
+        continue
       # ⚠ ...AND THE ROBOT AS IT STANDS, its model posed off its senses, in
       # the posture it holds: up a lid's arc it stood 4 cm behind the
       # statue of that posture, which could not reach where its hand WAS
@@ -2667,10 +2682,16 @@ class Reach:
     # where it is, it goes as far as its arm reaches from there
     if verb:
       self.trunked[side] = None
+    # ...and a `verb`'s whose hand holds nothing, none bowed deeper than the body
+    # stands in as it is asked, here or on its way (#795): an empty hand left in
+    # a shelf as the body rose from such a bow drew the pelvis 0.39 m past its
+    # statue, and the head rose into the board above at 822 N -- over backward
+    deepest = float(self._standing_in()[1]) if verb and not gripped else None
+    bound = {} if deepest is None else {"deepest": deepest}
     posture = (None if not gripped and self._pressed(self.force[side], force)
                else kept if kept is not None
                else self.path_for(side, [h, h + float(distance_m) * w], rot=r,
-                                  **({"judge": True} if verb else {})))
+                                  **({"judge": True} if verb else {}), **bound))
     moved = posture is not None and tuple(posture) != tuple(float(v) for v in self.posture)
     began = self._standing_in() if moved else None
     if moved:
@@ -2680,7 +2701,7 @@ class Reach:
     self.speed[side], self._off[side] = float(speed), 0.0
     self.pulls[side] = {"start": h.copy(), "t": 0.0, "ways": [], "fixed": True, "peak": 0.0,
                         **({"postured": 0.0, "began": began} if moved else {}),
-                        **({"verb": True} if verb else {}),
+                        **({"verb": True} if verb else {}), **bound,
                         **({"trunk": dict(self.trunked[side])}
                            if verb and posture is None and self.trunked[side] is not None else {}),
                         "pull": {"way": w, "force": float(force), "distance": float(distance_m),
@@ -3950,7 +3971,8 @@ class Reach:
         # ...a `verb`'s, none its trunk would meet what it saw in (#763): held
         # where it is, it reaches no further
         posture = self.posture_for(side, c.pos, rot=c.rot, onward=True, past=left_,
-                                   **({"judge": True} if st.get("verb") else {}))
+                                   **({"judge": True} if st.get("verb") else {}),
+                                   **({"deepest": st["deepest"]} if "deepest" in st else {}))
         self._trunk_said(side, st, posture)
         if posture is not None and tuple(posture) != tuple(self.posture):
           left_.append(tuple(float(v) for v in self.posture))
