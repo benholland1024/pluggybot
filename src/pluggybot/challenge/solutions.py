@@ -1181,15 +1181,18 @@ FAR_LIBRARY, FAR = _far_job()
 
 #: A CHECKOUT (#764, stage 1; Ben's ten defaults of 11-30): a sidestep each
 #: (#764's call 4) -- each product picked where it waits in front of the left
-#: shoulder (C2d's straight-in pick, #736's grip: the frame's 2.5 cm over its
-#: middle, `FAR_FRAME_UP`'s reason: at its middle it turned over in the jaws),
-#: carried a sidestep right to the scanner, its code held `CODE_BEFORE` m
-#: before the window until the register's lines rise (`register.lines`, at
-#: most 2 s) and taken straight out once; a sidestep right to the mat, set
-#: down there off the mat's tag, the hand opened and lifted clear before it
-#: backs out; and back to the next. What flying took is SimNotes', "A
-#: checkout". Four sources: the steps (`side`, `near`), one product's trip
-#: (`item`), and the run.
+#: shoulder, `CHECKOUT_AHEAD` m ahead, from above as #736's pick takes it (C2d's
+#: straight in from 15 cm in front of it now plans through the robot's own
+#: trunk or swings into the counter's face, R0), the frame `FAR_FRAME_UP` over
+#: its middle (#761's grip: at its middle it turned over in the jaws), carried a
+#: sidestep right to the scanner, its
+#: code held `CODE_BEFORE` m before the window until the register's lines rise
+#: (`register.lines`, at most 2 s) and taken straight out once; a sidestep
+#: right to the mat, set down there off the mat's tag straight down from over
+#: it (#736's pre-pose behind the point bows the head into the counter), let
+#: go and backed out; and back to the next. What flying took is SimNotes', "A
+#: checkout at the store". Four sources: the steps (`side`, `near`), one
+#: product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
   for j in range(6):
     if d*d>0.0036:
@@ -1198,25 +1201,25 @@ CHECKOUT_SIDE = '''def side(d):
       if not step(0,g):pass
       d=d-read("step.dy")
 '''
-CHECKOUT_NEAR = '''def near(t,yt,o):
+CHECKOUT_NEAR = '''def near(t,xt,yt,o):
   for j in range(3):
-    d=o
+    d=o;b=0
     if spot(t):
-      d=read("spot.y")-yt
-      if d*d<=0.0009:return
-    if not step(0,d):pass
+      d=read("spot.y")-yt;b=read("spot.x")-xt
+      if d*d+b*b<=0.0009:return
+    if not step(b,d):pass
   spot(t)
 '''
 CHECKOUT_ITEM = '''def item(t,i):
   j=1-i
-  near(t,%(left)g,0.1)
+  near(t,%(ahead)g,%(left)g,0.1)
   open_hand("left")
   spot(t)
   a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
   mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
   if j*(a+0.1*(my<0.2))>0:c=-0.1*(my<0.2);e=cos(c);s=sin(c)
   gz=read("spot.z")-0.035*i+%(up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.02+0.01*j
-  if not reach("left",mx-(h+0.15)*e,my-(h+0.15)*s,gz,e,s,0,-s,e,0):e=1;s=0;reach("left",mx-h-0.15,my,gz,1,0,0,0,1,0)
+  if not reach("left",mx-h*e,my-h*s,gz+0.1,e,s,0,-s,e,0):e=1;s=0;reach("left",mx-h,my,gz+0.1,1,0,0,0,1,0)
   if not move_hand("left",mx-h*e,my-h*s,gz):pass
   if not close_hand("left",40):pass
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz
@@ -1242,7 +1245,6 @@ CHECKOUT_ITEM = '''def item(t,i):
   if read("pull.force")<3:
     if not move_hand("left",read("left.x"),read("left.y"),read("left.z")-0.05):pass
   open_hand("left");wait(0.3)
-  pull("left",0,0,1,20,%(lift)g,give=0)
   if not move_hand("left",read("left.x")-0.15,read("left.y"),read("left.z")+0.01):pull("left",-1,0,0,10,0.15,give=0)
   withdraw("left")
 '''
@@ -1294,9 +1296,11 @@ CODE_FRAME_UP = 0.04
 #: m (S1: 5 cm and a pre-pose behind the point was refused for the head on
 #: the counter), and how far the press may go down, m.
 CHECKOUT_CLEAR, CHECKOUT_PRESS = 0.10, 0.15
-#: How far the open hand is lifted before it backs out, m (S1: backed out
-#: level, a jaw dragged the frame over on its face).
-CHECKOUT_LIFT = 0.07
+#: How far ahead each product's tag is kept as its trip begins, m: the
+#: set-out's (`counter.CHECKOUT_GAP` and its products' 5 cm in) -- left to
+#: itself the stance crept in 4-9 cm over the steps (R0: the frame's
+#: pre-grasp then swung an arm into the counter's face, 3 of 3).
+CHECKOUT_AHEAD = 0.35
 
 
 def _checkout_terms() -> dict:
@@ -1320,7 +1324,7 @@ def _checkout_terms() -> dict:
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - fz, 4),
           "to_mat": round(mat_b - scan_b, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
-          "lift": CHECKOUT_LIFT, "back": round(frame_b - mat_b, 4)}
+          "ahead": CHECKOUT_AHEAD, "back": round(frame_b - mat_b, 4)}
 
 
 def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:

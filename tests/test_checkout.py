@@ -424,3 +424,23 @@ def test_the_prompt_carries_the_register_only_where_a_world_has_a_checkout(monke
   housed = ov.Menu.for_world(HUMANOID_HOME)
   rule = ov.hands_procedure_rule(housed.place_tags, housed.register)
   assert housed.register and rule.count(line) == 1
+
+
+def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
+  """`dishware.set_const` counts afresh the bodies whose weight is held, and
+  MuJoCo holds none while the count is 0: in a world whose only put-away
+  bodies are the checkout's (no dishware, no stock), a redraw with its
+  products set out and a put-away after must still hold them."""
+  from pluggybot.evaluation import counter as ct
+  spec = mujoco.MjSpec.from_file(ct.HOME_XML)
+  checkout.attach(spec)
+  m = spec.compile()
+  d = mujoco.MjData(m)
+  mujoco.mj_forward(m, d)
+  checkout.set_out(m, d, checkout.COUNTER, 2)
+  checkout.set_out(m, d, checkout.COUNTER, 3)        # redraws (`set_const`) with them out
+  checkout.put_away(m, d, checkout.COUNTER)
+  for _ in range(int(0.5 / m.opt.timestep)):
+    mujoco.mj_step(m, d)
+  for name in checkout.PRODUCTS:
+    assert abs(float(d.xpos[m.body(name).id][2]) - (-1.0)) < 1e-3, name
