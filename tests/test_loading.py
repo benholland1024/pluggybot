@@ -363,8 +363,10 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
     library.define(solutions._def_name(source), source)
   assert all(e.valid for e in library.entries.values())
   assert set(library.runnable()) == {"to_cart", "stock"}
-  one = helpers[1]
+  near, side, one = helpers
   shelf = hands_check.SHELF
+  assert near == shelf[shelf.index("def near(t,w,yt,o):"):]
+  assert side in shelf, "#736's own side"
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
   grip = 'gz=read("spot.z")-0.035*i;'
   assert ours.count(grip) == 1 and solutions.FAR_FRAME_UP > 0

@@ -1054,20 +1054,35 @@ FAR_RUN = '''def stock():
   find(85, %(ax)g, %(ay)g, 120)
   bx = read("find.x")
   by = read("find.y")
+  if not spot(77):
+    if not step(-%(back)g, 0): pass
   one(%%(frame)d, 0, bx, by)
   if not drive_to(bx + %(dx)g, by + %(dy)g, 300): pass
   if not face(%(facing)g): pass
   if spot(76):
-    if not step(read("spot.x") - %(cin)g, read("spot.y") - 0.225): pass
+    side(read("spot.y") - 0.225)
+    if spot(76):
+      if not step(read("spot.x") - %(cin)g, read("spot.y") - 0.225): pass
   one(%%(candle)d, 1, bx, by)
 '''
 #: How far out of the shelf's front the carried walk stops, m: its soles'
-#: middle, its label `FAR_LEFT` m to their left -- where #761's stage 0 flew
-#: it (C2c's `aso`), and #736's `near` steps it in to 0.5.
-FAR_OUT, FAR_LEFT = 0.9, 0.23
+#: middle, its label `FAR_LEFT` m to their left; #736's `near` steps it in to
+#: 0.5. From 0.9 (#761's stage 0's) an upper label's tag -- which a lower
+#: label is read off -- lies 19.3 deg below level, at the colour picture's top
+#: edge (19), and twice a label went unread there by every look (R1, round 2).
+FAR_OUT, FAR_LEFT = 0.75, 0.23
 #: How far ahead the walk back leaves the candle's tag before `one`'s `near`,
-#: m: within its three steps of the 0.34 it wants.
+#: m: within its three steps of the 0.34 it wants -- brought across first by
+#: #736's `side` (steps of at most 0.45 m): the walk back goes to where tag
+#: 85's found place puts the cart, which was off 0.25-0.5 m, past one step's
+#: 0.5 m, and the candle's pick never began (R1: 4 of 32, and a fall).
 FAR_CANDLE_IN = 0.45
+#: How far the robot steps back where the frame's tag reads from nowhere it
+#: stands as the walk in left it, m: the walk's last step goes long, and
+#: nearer than 0.29 m the colour camera no longer reads it (#736) -- where
+#: #736's `near` steps it 5 cm sideways, which reads too short and moves
+#: nothing (R1: 2 of 32 picks never began so).
+FAR_BACK = 0.08
 #: How far above its middle the frame is gripped for the long carry, m (Ben's
 #: call 3 on #761, its first lead): at its middle (#736's) the frame was lost
 #: at the walk's lift or past the staff door in 2 of 6 carries begun (round 1).
@@ -1100,7 +1115,7 @@ def _far_terms() -> dict:
           "gy": round(cy - ty, 4), "dx": round(cx - bx, 4), "dy": round(cy - by, 4),
           "lx": round(lx - bx, 4), "ly": round(ly - by, 4),
           "facing": round(store.facing_rack(), 4) + 0.0, "east": round(h, 4) + 0.0,
-          "cin": FAR_CANDLE_IN}
+          "cin": FAR_CANDLE_IN, "back": FAR_BACK}
 
 
 def _rep(s: str, old: str, new: str) -> str:
@@ -1124,6 +1139,7 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
              "  if not face(%(east)g):pass\n")
   one = one[:one.index("  if i==0:\n    a=0\n")]
   near = shelf[shelf.index("def near(t,w,yt,o):"):]
+  side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
   # ...its budget #736's and the second find's patience
   walk = _rep(walk, "  budget(steps=30, seconds=900)\n", "  budget(steps=30, seconds=1200)\n")
@@ -1137,7 +1153,7 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
               '  find(85, %(ax)g, %(ay)g, 300)\n'
               '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n'
               '  face(%(facing)g)\n')
-  return (near, one % terms), (walk % terms, FAR_RUN % terms)
+  return (near, side, one % terms), (walk % terms, FAR_RUN % terms)
 
 
 FAR_LIBRARY, FAR = _far_job()
