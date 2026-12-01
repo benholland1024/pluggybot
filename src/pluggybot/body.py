@@ -730,7 +730,8 @@ class Body(abc.ABC):
     """A procedure's `step` (`steps._step`): the body's step (`step_routine`)
     as a procedure asks it -- on the humanoid, the one walk a push a hanging
     hand reads is read in (#798's (b'), `HumanoidMission.stepping`); the
-    loop's own steps call `step_routine`."""
+    loop's own steps call `step_routine`. Its patience is `step_routine`'s
+    own default, as the verb's step always was: a procedure gives none."""
 
   @abc.abstractmethod
   def gaze_routine(self, down: float) -> Routine:
