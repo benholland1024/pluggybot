@@ -397,11 +397,14 @@ PASS_PLATE_LEAST = 0.05
 #: 75 were (SimNotes, "The place laid from the pass").
 PASS_CUP_RIGHT, PASS_CUP_MID = 0.20, 0.15
 #: How far left of the stance's middle the fork's put-down may be aimed, m,
-#: past which it steps sideways first, and how far left that one step asks
-#: it to go (the step goes about half its way): past about 0.18 m its pull
-#: down crouched and swivelled the feet as the cup's did -- 25 of 37
-#: put-downs within 2.5 cm there, 54 of 57 at 0.11-0.17 m.
-PASS_FORK_LEFT, PASS_FORK_MID = 0.18, 0.14
+#: past which it steps sideways first (`PASS_FORK_STEP`), and how far left
+#: that step asks it to go (the step goes about half its way): past about
+#: 0.18 m its pull down crouched and swivelled the feet as the cup's did --
+#: 25 of 37 put-downs within 2.5 cm there, 54 of 57 at 0.11-0.17 m -- and
+#: aimed 0.17-0.18 m and unstepped, the pull down ended out of reach above
+#: the table 4 times in 40 and the fork was let go up to 8 cm over it (the
+#: kitchen shelf's 18 of 83 at its `SHELF_FORK_PUT`).
+PASS_FORK_LEFT, PASS_FORK_MID = 0.17, 0.14
 #: How far the cup set down may lie from where the card, looked at again with
 #: the cup down and still held, puts its place before it is lifted 1.5 cm,
 #: moved there and set down again, m: the reach and the pull down turned the
@@ -581,16 +584,18 @@ PASS_FORK = '''def lay_fork():
 '''
 
 
-#: EACH PIECE READ AGAIN ONCE LAID (the loop of 11-30, B8): its hand home, the
-#: piece's own tag is read against the card's, standing still, and where it
-#: lies further than `PASS_CHECK` from its spot -- the grader's spots
-#: (`table.SPOTS`), off the card's face -- the hand takes it as it took it at
-#: the pass (the plate at its wall's middle: at the pick's 6.6 cm the closing
-#: jaws shoved it 2.6 cm), lifts it 1.5 cm, moves it by what was read and
-#: sets it down again (`fix`). Every piece's spread at its let-go is in the
-#: hand: the cup creeps in its jaws over the carry and its press down drifts
-#: it 1.5-2 cm, and on the release tree 8 of 96 places were lost to a piece
-#: let go 2.5-3.4 cm off (SimNotes, "The place laid from the pass").
+#: THE PLATE READ AGAIN ONCE LAID (the loop of 11-30, B8): its hand home,
+#: the plate's own tag is read against the card's, standing still, and where
+#: it lies further than `PASS_CHECK` from its spot -- the grader's (`table.
+#: SPOTS`), off the card's face -- the hand takes it again at its wall's
+#: middle (at the pick's 6.6 cm the closing jaws shoved it 2.6 cm), lifts it
+#: 1.5 cm, moves it by what was read and sets it down again (`fix`): 3 of 3
+#: such re-takes came within 1.3 cm, and over 31 taken of every plate none
+#: ended past 2.5 cm. Never the cup's or the fork's: re-taken at the table,
+#: the cup's descent ran out of reach or its lift swung it (2 of 4 pushed
+#: out of the line), and the fork's reach or descent ran out of reach or its
+#: swing was refused (3 of 4 never moved it) (SimNotes, "The place laid from
+#: the pass", round 14).
 PASS_CHECK = 0.02
 PASS_FIX = '''def fix(h, ex, ey, u, f):
   if close_hand(h, f):
@@ -604,30 +609,6 @@ PASS_FIX = '''def fix(h, ex, ey, u, f):
   open_hand(h)
   wait(0.4)
   pull(h, 0, 0, 1, 20, u, give=0)
-'''
-PASS_CUP_CHECK = '''  ex = 0
-  ey = 0
-  if spot(93):
-    a = atan2(read("spot.ny"), read("spot.nx"))
-    qx = read("spot.x") - %(cup_s)s * cos(a) + %(cup_r)s * sin(a)
-    qy = read("spot.y") - %(cup_s)s * sin(a) - %(cup_r)s * cos(a)
-    if spot(91):
-      x = read("spot.x")
-      y = read("spot.y")
-      cz = read("spot.z") - 0.015
-      ex = x - qx
-      ey = y - qy
-  if ex * ex + ey * ey > %(check2)s:
-    move("right_shoulder_roll", -0.9)
-    move("right_elbow", 1.4)
-    open_hand("right")
-    if spot(91):
-      x = read("spot.x")
-      y = read("spot.y")
-    if reach("right", x, y, cz + 0.1, 0.707, 0, -0.707, 0, 1, 0):
-      if move_hand("right", x, y, cz):
-        fix("right", ex, ey, 0.08, 25)
-    withdraw("right")
 '''
 PASS_PLATE_CHECK = '''  ex = 0
   ey = 0
@@ -653,37 +634,25 @@ PASS_PLATE_CHECK = '''  ex = 0
       fix("left", ex, ey, 0.09, 80)
     withdraw("left")
 '''
-PASS_FORK_CHECK = '''  ex = 0
-  ey = 0
-  if spot(93):
-    a = atan2(read("spot.ny"), read("spot.nx"))
-    qx = read("spot.x") - %(fork_s)s * cos(a) - %(fork_l)s * sin(a)
-    qy = read("spot.y") - %(fork_s)s * sin(a) + %(fork_l)s * cos(a)
-    if spot(92):
-      px = read("spot.x")
-      py = read("spot.y")
-      gz = read("spot.z") + 0.0264
-      a = atan2(read("spot.ey"), read("spot.ex"))
-      ex = px - qx
-      ey = py - qy
-  if ex * ex + ey * ey > %(check2)s:
-    while a > 0.79:
-      a = a - 1.571
-    while a < -0.79:
-      a = a + 1.571
-    move("left_shoulder_roll", 0.9)
-    move("left_elbow", 1.4)
-    open_hand("left")
-    if spot(92):
-      px = read("spot.x")
-      py = read("spot.y")
-    c = cos(a)
-    e = sin(a)
-    if reach("left", px, py, gz + 0.06, 0.5 * c, 0.5 * e, -0.866, e, -c, 0):
-      pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0)
-      fix("left", ex, ey, 0.09, 25)
-    withdraw("left")
-'''
+#: The fork's put-down's step as the kitchen shelf's (`SHELF_FORK_STEP`):
+#: past `PASS_FORK_LEFT`, a step and a look, the card then held to the line
+#: again with one more of each (a step goes about half its way); each look
+#: after a step taken again once where it misses.
+PASS_FORK_STEP = ("""  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
+    if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+      pass
+    spot(93)
+""", """  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
+    if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+      pass
+    if not spot(93):
+      spot(93)
+    if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
+      if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+        pass
+      if not spot(93):
+        spot(93)
+""")
 
 
 def _aim(v: float) -> str:
@@ -717,16 +686,14 @@ def _pass_terms() -> dict:
 
 
 def _check_terms() -> dict:
-  """Where each piece's spot lies off the card's tag as `spot` reads it, m:
-  the grader's spots (`table.SPOTS`, from the foot of the card's face) the
-  card's half its thickness and its tag's film nearer; and `PASS_CHECK`
-  squared."""
+  """Where the plate's spot lies off the card's tag as `spot` reads it, m:
+  the grader's spot (`table.SPOTS`, from the foot of the card's face) the
+  card's half its thickness and its tag's film nearer; the plate's wall's
+  middle off its own; and `PASS_CHECK` squared."""
   from pluggybot.activity import dishware as dw
   from pluggybot.challenge import table as tb
   face = dw.CARD[1] + dw.FILM / 2
-  return {"cup_s": repr(round(tb.SPOTS["cup"][0] - face, 4)), "cup_r": repr(-tb.SPOTS["cup"][1]),
-          "plate_s": repr(round(tb.SPOTS["plate"][0] - face, 4)),
-          "fork_s": repr(round(tb.SPOTS["fork"][0] - face, 4)), "fork_l": repr(tb.SPOTS["fork"][1]),
+  return {"plate_s": repr(round(tb.SPOTS["plate"][0] - face, 4)),
           "plate_wall": repr(round(dw.PLATE_R - dw.PLATE_WALL_T / 2, 4)),
           "check2": repr(round(PASS_CHECK * PASS_CHECK, 8))}
 
@@ -734,16 +701,18 @@ def _check_terms() -> dict:
 def _pass_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the pass's reference: the procedures its runs call
   (the walks to the pass and to the place, `near`, `go`, `fix`) and its
-  three runs, a piece each, the address its offer gives in its finds, each
-  piece read again once laid (`PASS_CHECK`)."""
+  three runs, a piece each, the address its offer gives in its finds, the
+  plate read again once laid (`PASS_CHECK`) and the fork's put-down's step
+  the shelf's (`PASS_FORK_STEP`)."""
   place = TABLE_APPROACH
   for old, new in PASS_TO_PLACE:
     assert place.count(old) == 1, old
     place = place.replace(old, new)
   terms = {**_pass_terms(), **_check_terms()}
+  assert PASS_FORK.count(PASS_FORK_STEP[0]) == 1
   return ((PASS_TO % terms, place % terms, PASS_NEAR, PASS_GO, PASS_FIX),
-          ((PASS_CUP + PASS_CUP_CHECK) % terms, (PASS_PLATE + PASS_PLATE_CHECK) % terms,
-           (PASS_FORK + PASS_FORK_CHECK) % terms))
+          (PASS_CUP % terms, (PASS_PLATE + PASS_PLATE_CHECK) % terms,
+           PASS_FORK.replace(*PASS_FORK_STEP) % terms))
 
 
 PASS_LIBRARY, PASS = _pass_job()

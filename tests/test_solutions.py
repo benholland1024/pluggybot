@@ -487,7 +487,7 @@ def test_the_pass_put_downs_are_aimed_off_the_pass_own_constants(monkeypatch):
     assert not steps, (sy, a, steps)
     assert math.isclose(cx, sx - ca * math.cos(a) + cb * math.sin(a) - ox, abs_tol=1e-9), (cx, a)
     assert math.isclose(cy, sy - ca * math.sin(a) - cb * math.cos(a) - oy, abs_tol=1e-9), (cy, a)
-  for sx, sy, a in ((0.52, 0.0, 0.0), (0.49, -0.015, 0.05), (0.55, 0.012, -0.04)):
+  for sx, sy, a in ((0.52, 0.0, 0.0), (0.49, -0.015, 0.05), (0.55, 0.005, -0.04)):
     spot = {"x": sx, "y": sy, "z": 0.75, "nx": math.cos(a), "ny": math.sin(a)}
     for run, at in ((1, solutions.PASS_PLATE_AT), (2, solutions.PASS_FORK_AT)):
       steps = []
@@ -782,50 +782,49 @@ def _read_again(monkeypatch, run: int, card: dict | None, piece: dict | None) ->
   return calls
 
 
-def test_the_pass_reads_each_piece_again_once_laid_and_moves_one_off_its_spot(monkeypatch):
+def test_the_pass_reads_the_plate_again_once_laid_and_moves_it_off_its_spot(monkeypatch):
   """The loop of 11-30's B8: on the release tree 8 of 96 places were lost to
-  a piece let go 2.5-3.4 cm off its spot -- the cup crept in its jaws over
-  the carry and drifted in its press down, the fork lay short (SimNotes,
-  "The place laid from the pass"). Its hand home, each run reads its piece's
-  own tag against the card's; where the piece lies further than
-  `PASS_CHECK` from its spot -- the grader's spots (`table.SPOTS`) off the
-  card's face, the card's tag `dw.CARD[1]` and its film nearer -- the hand
-  takes it as at the pass and `fix` moves it by what was read; nearer, or
-  either tag not in the picture, it is left as it lies. Off the reference's
-  own source, run by the language."""
+  a piece let go 2.5-3.4 cm off its spot, the plate 3 of them (SimNotes,
+  "The place laid from the pass"). Its hand home, the plate's run reads the
+  plate's own tag against the card's; where the plate lies further than
+  `PASS_CHECK` from its spot -- the grader's (`table.SPOTS`) off the card's
+  face, the card's tag `dw.CARD[1]` and its film nearer -- the hand takes
+  it again at its wall's middle and `fix` moves it by what was read;
+  nearer, or either tag not in the picture, it is left as it lies. The cup
+  and the fork are never re-taken (at the table the cup's descent ran out
+  of reach or its lift swung it, the fork's reach ran out of reach). Off
+  the reference's own source, run by the language."""
   from pluggybot.activity import dishware as dw
   from pluggybot.challenge import solutions
   from pluggybot.challenge import table as tb
   face = dw.CARD[1] + dw.FILM / 2
-  for run, (piece, hand, shut) in enumerate((("cup", "right", 25), ("plate", "left", 80),
-                                             ("fork", "left", 25))):
-    for turn in (0.0, 0.07):
-      card = {"x": 0.52, "y": 0.03, "z": 0.775, "nx": math.cos(turn), "ny": math.sin(turn)}
-      a, b = tb.SPOTS[piece]
-      # the spot, toward the robot (against the card's face) and to its left
-      sx = card["x"] - (a - face) * math.cos(turn) - b * math.sin(turn)
-      sy = card["y"] - (a - face) * math.sin(turn) + b * math.cos(turn)
-      for off in ((0.012, -0.011), (0.0, 0.019)):
-        at = {"x": sx + off[0], "y": sy + off[1], "z": 0.74}
-        got = _read_again(monkeypatch, run, card, at)
-        assert [(n, a_["tag"]) for n, a_ in got] == [("spot", 93), ("spot", dw.TAG_OF[piece])], (piece, off, got)
-      off = (-0.021, 0.013)
+  for run in (0, 2):
+    assert _read_again(monkeypatch, run, {"x": 0.52, "y": 0.0, "z": 0.775}, None) == [], run
+    assert "fix(" not in solutions.PROCEDURES["set_table_pass"][run], run
+  for turn in (0.0, 0.07):
+    card = {"x": 0.52, "y": 0.03, "z": 0.775, "nx": math.cos(turn), "ny": math.sin(turn)}
+    a, b = tb.SPOTS["plate"]
+    sx = card["x"] - (a - face) * math.cos(turn) - b * math.sin(turn)
+    sy = card["y"] - (a - face) * math.sin(turn) + b * math.cos(turn)
+    for off in ((0.012, -0.011), (0.0, 0.019)):
       at = {"x": sx + off[0], "y": sy + off[1], "z": 0.74}
-      got = _read_again(monkeypatch, run, card, at)
-      names = [n for n, _ in got]
-      assert names[:3] == ["spot", "spot", "move"] and names[-2:] == ["fix", "withdraw"], (piece, names)
-      reach = next(a_ for n, a_ in got if n == "reach")
-      assert reach["hand"] == hand and math.isclose(reach["x"], at["x"], abs_tol=1e-9), (piece, reach)
-      # ...the plate's wall gripped at its middle: at the pick's 6.6 cm the closing jaws shoved it 2.6 cm
-      across = dw.PLATE_R - dw.PLATE_WALL_T / 2 if piece == "plate" else 0.0
-      assert math.isclose(reach["y"], at["y"] + across, abs_tol=1e-9), (piece, reach)
-      fix = got[-2][1]
-      assert fix["h"] == hand and fix["f"] == shut and math.isclose(fix["ex"], off[0], abs_tol=1e-9) \
-          and math.isclose(fix["ey"], off[1], abs_tol=1e-9), (piece, fix)
-      # ...either tag not in the picture: left as it lies
-      assert [n for n, _ in _read_again(monkeypatch, run, None, at)] == ["spot"], piece
-      assert [n for n, _ in _read_again(monkeypatch, run, card, None)] == ["spot", "spot"], piece
-
+      got = _read_again(monkeypatch, 1, card, at)
+      assert [(n, a_["tag"]) for n, a_ in got] == [("spot", 93), ("spot", dw.TAG_OF["plate"])], (off, got)
+    off = (-0.021, 0.013)
+    at = {"x": sx + off[0], "y": sy + off[1], "z": 0.74}
+    got = _read_again(monkeypatch, 1, card, at)
+    names = [n for n, _ in got]
+    assert names[:3] == ["spot", "spot", "move"] and names[-2:] == ["fix", "withdraw"], names
+    reach = next(a_ for n, a_ in got if n == "reach")
+    # ...the plate's wall gripped at its middle: at the pick's 6.6 cm the closing jaws shoved it 2.6 cm
+    assert reach["hand"] == "left" and math.isclose(reach["x"], at["x"], abs_tol=1e-9), reach
+    assert math.isclose(reach["y"], at["y"] + dw.PLATE_R - dw.PLATE_WALL_T / 2, abs_tol=1e-9), reach
+    fix = got[-2][1]
+    assert fix["h"] == "left" and fix["f"] == 80 and math.isclose(fix["ex"], off[0], abs_tol=1e-9) \
+        and math.isclose(fix["ey"], off[1], abs_tol=1e-9), fix
+    # ...either tag not in the picture: left as it lies
+    assert [n for n, _ in _read_again(monkeypatch, 1, None, at)] == ["spot"]
+    assert [n for n, _ in _read_again(monkeypatch, 1, card, None)] == ["spot", "spot"]
 
 
 def _fix_calls(monkeypatch, ex: float, ey: float, held: bool, z: float = 0.80) -> list:
@@ -1028,25 +1027,24 @@ def test_the_shelf_reference_is_a_library_the_served_language_takes():
 
 def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
   """Each run of the shelf's, from its walk to the place on, is the pass's
-  run byte for byte but its check that the piece is still held, the cup's
-  re-set's move taken back where it reads false (`SHELF_CUP_UNDO`), and the
-  fork's step before its put-down (`SHELF_FORK_STEP`: past the shelf's own
-  line, `SHELF_FORK_PUT`, and held to it again after the step): the shelf
-  changes how a piece is fetched, that one failure's answer, and that one
-  step. The pass's piece read again once laid (`PASS_CHECK`, its runs'
-  tails and `fix`) is the pass's alone: the shelf was never read with it."""
+  run byte for byte but its check that the piece is still held and the cup's
+  re-set's move taken back where it reads false (`SHELF_CUP_UNDO`): the shelf
+  changes how a piece is fetched, and that one failure's answer. The fork's
+  step before its put-down is the same on both (`SHELF_FORK_STEP`,
+  `PASS_FORK_STEP`: past one line, held to it again after the step), and the
+  pass's plate read again once laid (`PASS_CHECK`, its run's tail and `fix`)
+  is the pass's alone: the shelf was never read with it."""
   from pluggybot.challenge import solutions
   undo_old, undo_new = solutions.SHELF_CUP_UNDO
   terms = solutions._shelf_terms()
-  step_old, step_new = (s % terms for s in solutions.SHELF_FORK_STEP)
-  checks = {**solutions._pass_terms(), **solutions._check_terms()}
-  for run, (shelf, pass_, hand, check) in enumerate(zip(
-      solutions.PROCEDURES["set_table_shelf"], solutions.PROCEDURES["set_table_pass"],
-      ("right", "left", "left"),
-      (solutions.PASS_CUP_CHECK, solutions.PASS_PLATE_CHECK, solutions.PASS_FORK_CHECK))):
-    check %= checks
-    assert pass_.endswith(check) and check not in shelf, run
-    pass_ = pass_[:-len(check)]
+  step = solutions.SHELF_FORK_STEP[1] % terms
+  check = solutions.PASS_PLATE_CHECK % {**solutions._pass_terms(), **solutions._check_terms()}
+  for run, (shelf, pass_, hand) in enumerate(zip(solutions.PROCEDURES["set_table_shelf"],
+                                                 solutions.PROCEDURES["set_table_pass"],
+                                                 ("right", "left", "left"))):
+    if run == 1:
+      assert pass_.endswith(check) and check not in shelf
+      pass_ = pass_[:-len(check)]
     assert shelf.count("  to_place(") == pass_.count("  to_place(") == 1
     lay = shelf[shelf.index("  to_place("):]
     assert lay.count(solutions.SHELF_HELD % hand) == 1, hand
@@ -1054,8 +1052,7 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
       assert lay.count(undo_new) == 1 and pass_.count(undo_old) == 1
       lay = lay.replace(undo_new, undo_old)
     if run == 2:
-      assert lay.count(step_new) == 1 and pass_.count(step_old) == 1, (step_new, step_old)
-      lay = lay.replace(step_new, step_old)
+      assert lay.count(step) == 1 and pass_.count(step) == 1, step
     assert lay.replace(solutions.SHELF_HELD % hand, "") == pass_[pass_.index("  to_place("):]
   assert solutions.LIBRARY["set_table_shelf"][1:] == solutions.LIBRARY["set_table_pass"][1:4]
   assert solutions.LIBRARY["set_table_pass"][4:] == (solutions.PASS_FIX,)
@@ -1420,11 +1417,13 @@ def test_the_shelf_fork_steps_left_where_its_put_down_goes_past_the_shelf_s_line
   fork's hand further left than `SHELF_FORK_PUT` is stepped toward, sideways,
   so that the hand goes `PASS_FORK_MID` left, and looked at again; one that
   does not is put down as read: the pass's rule (`PASS_FORK_LEFT`) at the
-  shelf's own line. Off the reference's own source, run by the language."""
+  shelf's own line, which the pass's is since the loop of 11-30 (its 0.17-0.18
+  m put-downs ended out of reach above the table 4 times in 40). Off the
+  reference's own source, run by the language."""
   from pluggybot.challenge import solutions
   a, b = solutions.PASS_FORK_AT
-  assert solutions.PASS_FORK_MID < solutions.SHELF_FORK_PUT < solutions.PASS_FORK_LEFT
-  for sy in (solutions.SHELF_FORK_PUT - b + 0.002, solutions.PASS_FORK_LEFT - b - 0.002, 0.05):
+  assert solutions.PASS_FORK_MID < solutions.SHELF_FORK_PUT == solutions.PASS_FORK_LEFT
+  for sy in (solutions.SHELF_FORK_PUT - b + 0.002, 0.05):
     steps = []
     x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": sy, "z": 0.75}, {"oz": 0.07}, steps,
                      kind="set_table_shelf")

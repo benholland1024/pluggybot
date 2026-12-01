@@ -8447,7 +8447,11 @@ the walk's hand-over judging a thin piece's way by where its hand comes down
 keeps one posture (round 12), the cup looked at again once set down and the
 plate's trip squared to the pass (round 13; all below), lays 26 of 32 on the
 bar's draws and 27 of 32 on draws sealed by 63886fe, no fall, where round
-12's laid 20 and 21 on the same pod.
+12's laid 20 and 21 on the same pod. Since round 14 the plate, once laid
+and its hand home, is read again by its own tag against the card's and taken
+again where it lies further than `PASS_CHECK` (2 cm) off its spot, and the
+fork's put-down steps toward the middle past 17 cm as the shelf's does
+(below).
 What developing it took, each
 measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
 9654, Xeon Gold 6138, osmesa, each draw its own noise; rows in
@@ -9339,6 +9343,55 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     pass ran out of reach after 13-15 cm, its command left 6 cm beyond the
     hand), the cup off 1, the fork off 1, a fork pick 1, the plate off 1; on
     the sealed draws the plate off 3, the cup let go 1, the cup's walk 1.
+- **Round 14** (the loop of 11-30, its lane B's B8; `~/pluggybot-training/loop-1130/b8-pass/`,
+  rows in `~/pluggybot-training/batches/b8_pass/`, one pod, an AMD EPYC 7C13,
+  osmesa): each piece read again once laid; the plate's kept.
+  - **What the release tree lost.** Over A3's 64 flights (`loop-offer`
+    e23c208e) and B7's 32 (255992c0) the reference laid 77 of 96. Of its 19
+    misses 8 were a piece set down 2.5-3.4 cm off its spot (the cup 3, the
+    plate 3, the fork 2), each already that far off at its let-go: the cup
+    creeps along its fingers over the carry (its place in the hand moved
+    2.5 cm in one trace) and its press down drifted the hand 1.5-2 cm ahead;
+    the forks lay a median 0.6 cm short. 4 of A3's 14 were the walk's
+    hand-over at the pass (two cups let go, a plate's and a fork's slip
+    caught again but graded by their free speed), and the rest single
+    classes.
+  - **The read.** Its hand home, standing still, the piece's own tag read
+    against the card's (the grader's spots, the card's tag its half a
+    thickness and its film nearer the robot) gives the piece's offset from
+    its spot: over round 1's 90 reads, the cup's within 1.2 mm of the truth
+    (median; at most 3.1), read standing, and the plate's and the fork's 2.4
+    and 3.6 mm (at most 8.0 and 7.8), 2-3 mm short along the robot's line,
+    read bowed (`spot`'s gazes).
+  - **The re-take**, flown on every piece first (exploration):
+    `move_hand` ends "arrived" once within 1 cm of its goal
+    (`reach.ARRIVE_M`), so a 1 cm correction moved 0.5; a pull's least is 1
+    cm, and a pull across a lifted piece sagged 1.2 cm and overshot; the
+    plate's re-grip at the pick's 6.6 cm from its middle shoved it 2.6 cm as
+    the closing jaws centred its wall, and at its wall's middle it did not.
+    `fix` lifts 1.5 cm, moves by `move_hand` and sets down as the put-down
+    does; a re-take costs 15-24 s and moved no other piece over 5 mm.
+  - **Round 1** (fresh dev draws 8000-8031, beside the reference, one pod):
+    each piece re-taken past 2 cm laid 24 of 32 where the reference laid 24
+    (+5 -5), no fall in either; its 11 re-takes brought 1 piece in from past
+    2.5 cm (a plate, 2.6 -> 0.4 cm) and took 2 out (cups, 2.1 -> 3.0 and
+    1.9 -> 8.1 cm) -- not kept. Re-taken at the table, the cup's descent ran
+    out of reach or its lift swung it; the fork's reach or descent ran out
+    of reach or its swing was refused (3 of 4 never moved it); the plate's
+    three all came within 1.3 cm. Two arms re-taking every piece read
+    (never kept): lifted, the cups went 12.1 -> 8.3 mm (median), the plates
+    10.3 -> 9.4 (none of 31 past 2.5 cm) and the forks 8.4 -> 12.2 (6 past);
+    slid on the table, the cups 12.1 -> 4.2 and the plates 11.0 -> 13.6.
+    The reference's own misses there were forks above all, 5 of its 8: two
+    aimed 17-18 cm left of the middle and unstepped, whose pull down ended
+    out of reach above the table and let the fork go up to 8 cm over it (over
+    every arm's put-downs and A3's, 4 of the 40 aimed 17-18 cm left, none of
+    the 48 aimed nearer than 15.5 cm), two laid 3 cm off and one never
+    picked.
+  - **Round 2's candidate**: the plate alone read again and re-taken
+    (`PASS_CHECK`), and the fork's put-down stepped toward the middle past
+    17 cm, held to that line again after its step, as the kitchen shelf's is
+    (`PASS_FORK_STEP`, `SHELF_FORK_STEP`).
 
 ## The place laid from the kitchen's shelf (#682's stage C, the full task)
 

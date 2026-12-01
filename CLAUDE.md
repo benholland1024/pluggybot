@@ -1322,18 +1322,28 @@ save a filmstrip PNG named after the script.
   middle than 5 cm (under 4.5 cm it found no posture or bowed 0.95 rad, the
   waist turned, and dropped the plate or fell, 7 of 21), ⚠ steps sideways
   before the cup's put-down where its hand would go further right of the
-  middle than 20 cm, and before the fork's where further left than 18 cm
-  (there the reach took no waist turn, its pull down crouched and the feet
-  swivelled 3-7 deg under it: 25 of 44 cups within 2.5 cm, 75 of 75 nearer),
+  middle than 20 cm, and before the fork's where further left than 17 cm,
+  held to that line again after its step as the shelf's is (there the reach
+  took no waist turn, its pull down crouched and the feet swivelled 3-7 deg
+  under it: 25 of 44 cups within 2.5 cm, 75 of 75 nearer; aimed 17-18 cm
+  left, the fork's pull down ended out of reach above the table 4 times in
+  40 and the fork was let go up to 8 cm over it),
   ⚠ looks at the card again once the cup is set down and still held, and
   where the cup's place lies 1 cm or more from where its hand was sent lifts
   it 1.5 cm, moves it there and sets it down again (the reach and the pull
   down turned the stance under it, 0.6 cm a degree), ⚠ turns the plate's trip
   left 0.10 rad after its walk to the pass (the walk's `face` stops a median
   5.6 deg short of square, and from a stance turned right 8 deg or more the
-  hand-over swung the plate into the pass's top, a drop) and ⚠ tries the
+  hand-over swung the plate into the pass's top, a drop), ⚠ tries the
   cup's pick again where its descent is held back on the lid (every such pick
-  was lost): `test_solutions`. ⚠ ITS BAR (24 of 32 over the tour, a fall
+  was lost) and ⚠ reads the plate again once laid, its hand home -- its own
+  tag against the card's -- and takes it again where it reads further than
+  `PASS_CHECK` (2 cm) from its spot (`fix`: at its wall's middle, where at
+  the pick's 6.6 cm the closing jaws shoved it 2.6 cm; lifted 1.5 cm, moved
+  by `move_hand`, set down), ⚠ never the cup or the fork (re-taken at the
+  table, the cup's descent ran out of reach or its lift swung it, 2 of 4
+  pushed out of the line, and the fork's reach or descent ran out of reach or
+  its swing was refused, 3 of 4 never moved; the loop of 11-30's B8): `test_solutions`. ⚠ ITS BAR (24 of 32 over the tour, a fall
   failing the try) IS MET (the loop of 11-26b's round 5): 26 of 32 on the
   bar's draws and 27 of 32 on 32 draws sealed by 63886fe, no fall, one pod,
   where the reference before it laid 20 and 21 (SimNotes, "The place laid
@@ -1345,8 +1355,8 @@ save a filmstrip PNG named after the script.
   kitchen`, `--from shelf`; Challenges.md §12; SimNotes, "The place laid from
   the kitchen's shelf", has every number), no tag added. Its reference
   (`solutions.SHELF`) is the pass's three runs, each piece fetched from the
-  shelf and laid as the pass lays it but a check that it is still held
-  (`test_solutions`): ⚠ the board above is at the standing head's height
+  shelf and laid as the pass lays it but a check that it is still held,
+  without the pass's plate read again (`test_solutions`): ⚠ the board above is at the standing head's height
   (1.34 m), ⚠ `spot` reads a piece there only from close in (the walk stands
   2.2 m behind the pass's tags), ⚠ the left pre-pose rolls out to 1.2 before
   its elbow bends to 1.9 (the pass's puts the gripper on the board's edge),
@@ -1369,8 +1379,8 @@ save a filmstrip PNG named after the script.
   11 of 18 such forks were lost; nothing the robot reads says the pre-pose's
   turn), and `near`'s three missed looks turn `SHELF_NEAR_TURN` toward it and
   look again, ⚠ the fork's put-down steps sideways first where its aim reads
-  further left than `SHELF_FORK_PUT` (0.17 m; the pass's 0.18: aimed
-  0.17-0.18 m and unstepped, 18 of 83 failed, its pull down out of reach or
+  further left than `SHELF_FORK_PUT` (0.17 m, the pass's too since the loop
+  of 11-30: aimed 0.17-0.18 m and unstepped, 18 of 83 failed, its pull down out of reach or
   the stance turning under it), and is held to that line again after its
   step, with one more (a step goes about half its way: `SHELF_FORK_STEP`),
   and ⚠ a put-down waits on its hand reading held (from the hanging arm the
