@@ -1304,10 +1304,8 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
 '''
 CLEAR_TAKE = '''def take(g, x, y, z):
   spot(93)
-  kx = read("spot.x")
-  ky = read("spot.y")
-  x = kx + x
-  y = ky + y
+  x = read("spot.x") + x
+  y = read("spot.y") + y
   gz = read("spot.z") - 0.0118
   c = 1
   e = 0
@@ -1340,19 +1338,12 @@ CLEAR_TAKE = '''def take(g, x, y, z):
   ok = 0
   if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
     ok = 1
-  m = 0
-  if ok * (g == 2) > 0:
-    if spot(93):
-      x = x + read("spot.x") - kx
-      y = y + read("spot.y") - ky
-      m = 1
-  if ok * (1 - m) > 0:
+  if ok > 0:
     t = read("reach.turn")
     a = x - read("reach.dx")
     b = y - read("reach.dy")
     x = a * cos(t) + b * sin(t)
     y = b * cos(t) - a * sin(t)
-  if ok > 0:
     go("left", x, y, hz, 20, 0)
     if g == 1:
       if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
@@ -1482,7 +1473,7 @@ CLEAR_RUN = '''def clear_table():
   take(1, fx, fy, 0)
   if read("left.held") > 0.5:
     carry(-fy - 0.08 + ty)
-    put(1, -0.02, 0.095, tx, ty)
+    put(1, 0.0, 0.095, tx, ty)
   else:
     withdraw("left")
   if read("left.held") < 0.5:
@@ -1509,7 +1500,7 @@ CLEAR_RUN = '''def clear_table():
     take(2, ux, uy, uz - 0.015)
     if read("left.held") > 0.5:
       carry(-uy - 0.08 + ty)
-      put(2, -0.12, 0.075, tx, ty)
+      put(2, -0.10, 0.075, tx, ty)
     else:
       withdraw("left")
 '''
