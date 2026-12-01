@@ -1509,8 +1509,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     return bits
 
   def _grips_held(self) -> int:
-    """The grips whose gripper says it holds something (`GRIP_BITS`)."""
-    return sum(b for s, b in GRIP_BITS.items() if self.reach.grippers[s].held())
+    """The grips whose gripper says it holds something (`GRIP_BITS`): none
+    of a reach with no grippers (a stub's)."""
+    return sum(GRIP_BITS[s] for s, g in self.reach.grippers.items() if g.held())
 
   def _front_blocked(self, angles, ranges) -> bool:
     return bool(len(self.in_front(angles, ranges)))
