@@ -24,8 +24,9 @@ hanging at rest, its way home over and its drivers having read it at its rest,
 whose arm's own reading passes 20 N every command for 0.2 s running is drawn
 in: its shoulder pitched 0.2 rad back, the hand about 10 cm back and 1 cm
 lower, behind the toes -- where that way keeps the arm 2 cm off the robot's
-own parts (or begun nearer no nearer) and off another robot one look sees,
-else nothing moves -- and held there while the arm stays at rest, through
+own parts (or begun nearer no nearer) and then off another robot one look
+sees, else nothing moves, said once a run of pushes -- and held there while
+the arm stays at rest, through
 walks and steps, until it next goes out (a reach, a joint moved by `move`),
 whose way home ends at its rest as ever. Any hanging hand, a procedure's walks
 and the loop's own (a charge's) alike.

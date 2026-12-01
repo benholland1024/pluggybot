@@ -14716,16 +14716,22 @@ from wherever the get-up left them, and that drive reads as a hand's force
 it stands, from its command and from where its drivers read it: every part of
 the arm kept 2 cm off the robot's own parts it meets (the trunk, both thighs
 and shanks, the other arm), or begun nearer no nearer, and off another robot
-ONE look sees, as #678's ways home keep off one (alone, no look, so a robot
+ONE look sees, as #678's ways home keep off one -- looked for only once its
+own parts are clear (alone, or refused for its own body, no look, so a robot
 alone flies bit for bit); on the model it is clear at the stand, in every
 square posture and turned up to 30 deg, and refused only in a crouch turned
 45-60 deg away from the hand's side, where the hanging hand already lies at
 its own thigh and the way back takes it 1-2 cm deeper -- refused, nothing
-moves, and the push is read afresh. Nothing judges it against the world (the
-depth camera never looks beside or behind the hip); it is watched as a way
-home is: not read there `HELD_S` after its command arrived, it is left where
-its drivers read it, pressing on nothing, and until then it is a hand moving
-(no rest, no walk's hand-over). The walker sees the drawn arm: walk2's
+moves, said once, and judged again only once the push has let up and is read
+again (the second review: a hand held at its own thigh would otherwise be
+judged and said five times a second). No push is read while the trunk is past
+12 deg off the posture its legs hold (a body toppling before its fall watch
+takes the legs). Nothing judges it against the world (the depth camera never
+looks beside or behind the hip); its drivers watch it as a way home's end is
+watched: not read there `HELD_S` after its command arrived, it is left where
+they read it, pressing on nothing -- its 0.2 rad is under what #693's stall
+and tip-back holds read -- and until then it is a hand moving (no rest, no
+walk's hand-over, though a step aside goes on). The walker sees the drawn arm: walk2's
 scripted arms trained to 0.3 rad back, and on a bare floor, seven commands
 three times each, it walked as with its arms at rest -- no fall, never still,
 a straight walk turning 0.0001-0.001 rad a metre against 0.005-0.009 at rest

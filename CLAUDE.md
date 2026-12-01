@@ -583,12 +583,15 @@ save a filmstrip PNG named after the script.
   SINCE IT CAME THERE (`rested`: a stand-up's fresh reach drives the arms home,
   and the drive reads as a push). ⚠ ITS WAY JUDGED FIRST, from its command and
   its reading (`_draw_clear`): 2 cm off its own trunk, legs and other arm, or
-  begun nearer no nearer, and off another robot ONE look sees (#678's form;
-  alone, no look, bit for bit) -- else nothing moves and the push is read
-  afresh; never the world; ⚠ WATCHED AS A WAY HOME IS (`_drawn_there`, `HELD_S`),
-  a hand moving until read there (`drawing`). ⚠ No word the robots read
-  says it: each is a line of the log alone (`ARM:`, `Body.draw_ins`,
-  `HubLifecycle._draw_in_step`). ⚠ BOTH WAYS KEEP OFF
+  begun nearer no nearer, THEN off another robot ONE look sees (#678's form;
+  alone, or refused for its own body, no look: bit for bit) -- else nothing
+  moves, said once, until the push lets up and is read again; never the world;
+  ⚠ WATCHED BY ITS DRIVERS ALONE (`_drawn_there`, `HELD_S`: its 0.2 rad is
+  under #693's stall and tip-back lines), a hand moving until read there
+  (`drawing`), though a step aside goes on; ⚠ NO PUSH READ WHILE THE TRUNK
+  TOPPLES (`PRESS_TIP_RAD`, 12 deg off the posture its legs hold). ⚠ No word
+  the robots read says it: each is a line of the log alone (`ARM:`,
+  `Body.draw_ins`, `HubLifecycle._draw_in_step`). ⚠ BOTH WAYS KEEP OFF
   ANOTHER ROBOT THE LIDAR SEES IN ONE LOOK AS THE MOVE BEGINS (#678;
   `Reach._kept_off`, `HumanoidMission.look_round` and `keep_out`;
   SimNotes, "The arms keep off the other robot"): a
