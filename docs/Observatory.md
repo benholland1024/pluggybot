@@ -82,9 +82,10 @@ line's reason into "(+N more)".
 its step and History "your left hand got there, but ended 7 deg off the turn
 asked" (its number its hand's reading) where it said "your left hand
 was held back short of it: what it holds or pushes on stopped it"; held back
-by its place, it reads as before. The prompt `3f8b2dc7…` (72,160 characters,
-17 sections) and the session host's hello `9dcf6202` are byte for byte as
-they were.
+by its place, it reads as before. The prompt `87e52cc0…` (72,462 characters,
+17 sections) and the session host's hello `53cee523` are byte for byte as
+they were on `loop-staging` e0eaf6e2 (as `3f8b2dc7…` and `9dcf6202` were on
+16519f71, where this change was built).
 
 **The change** (`Reach._held`, `reach.ARRIVE_ROT`; SimNotes, "A turned carry
 arrives once turned"). A procedure's carry asked a turn (`fx..jz`, or a
