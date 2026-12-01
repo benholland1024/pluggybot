@@ -81,6 +81,43 @@ observatory is NOT a result: it reports into the issue it informs.
   rotation**: eight kinds share the board's four standing offers, so each of
   the five before is offered less often.
 
+### `step`'s line says its bounds, and the language says a `read` with no reading ends a run (#794, C0, `loop-794`) — opens when this PR is deployed
+
+**What the robots read moves** (drafts for Ben's words): on the release
+tree it merged into (the four of `loop-compose`), the prompt `10f495fe…`
+(72,262 characters, 17 sections) becomes `87e52cc0…` (72,462), and the
+session host's hello `f8682daa` becomes `53cee523`, every sentence below in
+it; the site re-vendors the hello.
+- `step`'s line: "turn `turn` rad on the spot (left, +), then walk `ahead`
+  m and `left` m in the frame you then stand in" becomes "turn `turn` rad
+  on the spot (left, +; -3.2 to 3.2 rad), then walk `ahead` m and `left` m
+  (each -0.5 to 0.5 m) in the frame you then stand in", the bounds read off
+  its arguments' own (`steps._STEP`, `step_bounds`).
+- The language's list of what ends a run: "…a verb fails, you fall, its
+  budget runs out…" becomes "…a verb fails, you fall, you `read` a sensor
+  that has no reading (it says why), its budget runs out…", in the
+  practice's text, which the served pair's rule and the hello carry byte
+  for byte.
+- ...and where a verb may be an `if`'s test, the test: "true when it did
+  what it said, false when it did not, and its failing does not stop the
+  procedure" becomes "true when it did what it said, false when it did not
+  or an argument could not be computed (a `read` with no reading, say), and
+  its failing does not stop the procedure" (`lang.verb_step`: an argument
+  it cannot compute fails its verb, which a test reads);
+- ...and a call as a test: "false where it stopped short" becomes "false
+  where it stopped short (a `read` in it with no reading, say)" (`lang.call`).
+
+**What the period is for.**
+- **No define refused on `step`'s bounds**: the wakes of 11-15 to 11-29 had
+  six ("line N, step: left=0.7 is above 0.5"), one a step aside Luca had
+  promised Rowan.
+- **A `done` beside a run a `read` with no reading stopped**: count the
+  runs that stopped on "has no reading" and whether the same answer said
+  `done` (11-28's `cube_left4` did, and its job was graded on a cube it
+  never touched). The words say the stop, not how to avoid it: a robot
+  learns that from the stop, as before (#794's option 2, a reading that says
+  whether an end has one, is a design for Ben, not built).
+
 ### The LIDAR's self-filter widened to 0.16 m, the depth camera's as before (#762's option (c); C15, C16, `loop-762`) — opens when this PR is deployed
 
 **What the robots read does not move** by this change: the prompt `3f8b2dc7…`
