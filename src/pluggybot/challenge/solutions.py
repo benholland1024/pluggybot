@@ -1119,6 +1119,8 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   one = one[:one.index("  if i==0:\n    a=0\n")]
   near = shelf[shelf.index("def near(t,w,yt,o):"):]
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
+  # ...its budget #736's and the second find's patience
+  walk = _rep(walk, "  budget(steps=30, seconds=900)\n", "  budget(steps=30, seconds=1200)\n")
   walk = _rep(walk, '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n',
               '  find(85, read("find.x") + %(gx)g, read("find.y") + %(gy)g, 300)\n'
               '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n')

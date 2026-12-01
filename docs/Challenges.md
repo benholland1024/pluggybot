@@ -671,3 +671,19 @@ bringing the stock in moved).
 **What it cannot grade**, beyond §6: whether the shelf looks right, and
 anything but its two products: stock already on the shelf and "nothing
 else moved" are facing's, #560's next store task.
+
+**Stocked from the loading zone** (#761's stage 1, the full task's easy
+mode; Ben's defaults of 2026-11-30): the same products and labels, the cart
+standing in the loading zone 1.2 m in front of the rack on its south wall
+(`counter.loading_set_out`, `store.set_outs` by kind), each product carried
+about 11 m through the staff door. `stock_shelf_far` is graded by this
+section's grader, unchanged -- it reads the products and the labels off the
+world wherever the products began, pinned so (`test_loading.py`) -- NOT
+OFFERED and in no cadence. The rack's pair of tags (85 on the left, 86 on
+the right as one faces them, on its back between its two highest boards at
+the areas' 1.15 m) is in no served house yet (`store.LOADING`): a flight
+puts it into its own, so nothing served moves until it is offered. Its own
+directions (`places.json`'s `byKind`) and its sentence (#761's) are drafts
+for Ben. Our reference (`solutions.FAR`): #736's walk with the rack's tag
+found after the shop's, then #736's own trip but its carry a walk off tag
+85 to 0.9 m out of the shelf in front of the label, and the walk back.
