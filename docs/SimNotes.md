@@ -6064,9 +6064,9 @@ building's address (since #698 that walk is given what a walk that long
 needs: "Places, not coordinates"), and the drawer's reference then asked
 `step` for 0.79 m aside, past the 0.5 m it takes, and could not reach the
 handle.
-The tests' pack (`DEMO_WH`) grew from 30 Wh to 33 on 3 Nov, so that
-charged it still funds the dearest job and the reserve both (29.7 of
-29.36), and the pair's fixture was flown again on it.
+The tests' pack (`DEMO_WH`) is sized so that charged it funds the dearest
+job and the reserve both (Overseer.md, "The margin is all-or-nothing"): 50 Wh since the
+kitchen shelf's place was offered, the pair's fixture flown again on it.
 
 **Three stations sensed every step** (`Station.sense`, on the physics
 seam) cost 32 us a step each, against a pair's 229 us `mj_step`; an armed

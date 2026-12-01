@@ -224,6 +224,34 @@ def activities(model, data) -> list:
   return [activity_for(model, data, SHELF, 0)] if present(model) else []
 
 
+#: How far round the cart's footprint a part of a robot keeps an offer from
+#: setting it down, m: a part is judged by its middle, and the humanoid's
+#: parts reach under 0.1 m past theirs. The cart stands on the aisle's floor,
+#: and set down where a robot stands it would come up inside its legs.
+CLEAR_M = 0.15
+
+
+def in_the_way(model, data, target: str, geoms) -> bool:
+  """Whether anything of `geoms` (a robot's) stands where an offer at
+  `target` sets the stock down: a part's middle within `CLEAR_M` of the
+  cart's footprint and under its top and `CLEAR_M` more. Put away, the cart
+  touches nothing (`touched_by` reads contacts alone), so its offer waits on
+  this too (`HubLifecycle._unoffered_props`) -- its put-away never does,
+  which takes it off a robot, never onto one."""
+  _ours(target)
+  ids = np.fromiter(geoms, dtype=int)
+  if not ids.size:
+    return False
+  x, y, yaw = cart_place()
+  at = data.geom_xpos[ids]
+  rel = at[:, :2] - (x, y)
+  along = rel @ np.array([math.cos(yaw), math.sin(yaw)])
+  across = rel @ np.array([-math.sin(yaw), math.cos(yaw)])
+  return bool(((np.abs(along) <= st.CART_HALF[0] + CLEAR_M)
+               & (np.abs(across) <= st.CART_HALF[1] + CLEAR_M)
+               & (at[:, 2] <= st.CART_TOP + CLEAR_M)).any())
+
+
 def touched_by(model, data, target: str, geoms) -> bool:
   """Whether anything of `geoms` (a robot's) touches a product or the cart:
   stock a hand is on is not set out or put away from under it."""

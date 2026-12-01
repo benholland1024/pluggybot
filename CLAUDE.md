@@ -1118,7 +1118,10 @@ save a filmstrip PNG named after the script.
   board's count the save keeps, `boardSeq`, never a stamp; #610); ⚠ NO
   OFFER LANDS ON A PROP A ROBOT IS TOUCHING (the producer's
   `busy`): set out from under a hand, a drawer left out was paid for
-  nothing. ⚠ THE TABLE'S THREE KINDS SHARE ITS ONE TARGET AND ITS ONE SET
+  nothing; ⚠ NOR ON THE SHOP'S CART WHERE A ROBOT STANDS IN ITS FOOTPRINT
+  (`store.in_the_way`, `_unoffered_props`): put away it touches nothing, and
+  set down there it would come up inside the robot -- the put-away never
+  waits on it. ⚠ THE TABLE'S THREE KINDS SHARE ITS ONE TARGET AND ITS ONE SET
   OF DISHWARE, so one is offered or held at a time (the producer books a
   target any open task names; `test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence`):
   a target of its own a kind, and an offer would set the pieces out from

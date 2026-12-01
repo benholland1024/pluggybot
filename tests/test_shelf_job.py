@@ -133,6 +133,85 @@ def _verdict():
   return evaluate("stock_shelf", {})
 
 
+def _with_a_leg(x: float, y: float, z: float):
+  """The shelf's world with a robot's leg in it -- a box on a free joint,
+  0.05 m round, its middle at (x, y, z) -- and the leg's geom."""
+  spec = mujoco.MjSpec.from_string(STUB_WORLD)
+  spec.texturedir = "models/"
+  name, cx, cy, length, depth, yaw, double = next(s for s in hw.SHELVES if s[0] == store.SHELF)
+  shelf = spec.worldbody.add_body(name=name, pos=[cx, cy, 0.0],
+                                  quat=[math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)])
+  for s, c, hh in hw.shelf_geoms(length, depth, double):
+    shelf.add_geom(name=f"{name}_{s}", type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(c), size=list(hh))
+  leg = spec.worldbody.add_body(name="leg", pos=[x, y, z])
+  leg.add_freejoint()
+  leg.add_geom(name="leg_geom", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.05, 0.05, 0.05])
+  store.attach(spec, ct.stock_set_out(0))
+  model = spec.compile()
+  data = mujoco.MjData(model)
+  mujoco.mj_forward(model, data)
+  return model, data, {model.geom("leg_geom").id}
+
+
+def test_a_robot_standing_where_the_cart_goes_is_in_the_way():
+  """Put away, the cart touches nothing (`touched_by` reads contacts alone),
+  so an offer would set it down inside a robot standing where it goes, and
+  the cart is a mocap box on the aisle's floor (#736's offering, its
+  review): a part of a robot whose middle is within `CLEAR_M` of the cart's
+  footprint, under its top and `CLEAR_M` more, is in the way; beside it, or
+  over it, it is not."""
+  x, y, yaw = store.cart_place()
+  along = np.array([math.cos(yaw), math.sin(yaw)])
+  across = np.array([-along[1], along[0]])
+  hx, hy = st.CART_HALF
+  for at, z, inside in (((0.0, 0.0), 0.3, True),
+                        ((hx + 0.10, 0.0), 0.3, True),
+                        ((0.0, hy + 0.10), 0.1, True),
+                        ((hx + store.CLEAR_M + 0.05, 0.0), 0.3, False),
+                        ((0.0, hy + store.CLEAR_M + 0.05), 0.3, False),
+                        ((0.0, 0.0), st.CART_TOP + store.CLEAR_M + 0.05, False)):
+    px, py = np.array([x, y]) + at[0] * along + at[1] * across
+    model, data, leg = _with_a_leg(float(px), float(py), z)
+    assert store.away(model, data, store.SHELF), "put away, as an offer finds it"
+    assert not store.touched_by(model, data, store.SHELF, leg), (at, z, "contacts read nothing")
+    assert store.in_the_way(model, data, store.SHELF, leg) == inside, (at, z)
+  assert not store.in_the_way(model, data, store.SHELF, set()), "no robot, nothing in the way"
+
+
+def test_no_shelf_offer_sets_the_cart_down_where_a_robot_stands(tmp_path, monkeypatch):
+  """The offer's gate (`_unoffered_props`, the producer's `busy`): no
+  `stock_shelf` offer lands while a robot stands where the cart goes
+  (`store.in_the_way`); out of the way, it is offered and set out. The
+  put-away is never held for it: taking the cart away moves it off a robot,
+  never onto one."""
+  from pluggybot.economy.cadence import Cadence
+  life = _life(tmp_path)
+  life.producer = task_producer(life.tasks, HUMANOID_HOME, procedures=True,
+                                cadence=Cadence._build(HUMANOID_HOME, {"kinds": {"stock_shelf": {}}},
+                                                       None))
+  standing = {"on": True}
+  monkeypatch.setattr(store, "in_the_way", lambda *a: standing["on"])
+
+  def shelves() -> list:
+    for _ in range(8):
+      life.data.time += 600.0
+      life._task_step()
+      offered = [t for t in life.tasks.tasks.values() if t.kind == "stock_shelf"]
+      if offered:
+        return offered
+    return []
+  assert shelves() == []
+  standing["on"] = False
+  [task] = shelves()
+  assert not store.away(life.model, life.data, store.SHELF), "out of the way, offered and set out"
+  # ...settled with a robot standing by the cart: put away all the same
+  standing["on"] = True
+  life.tasks.resolve(task.id, _verdict(), t=float(life.data.time))
+  life.data.time = max(float(life.data.time), life._next_task_check) + CHECK_S
+  life._task_step()
+  assert store.away(life.model, life.data, store.SHELF), "put away, never held for the way"
+
+
 def test_the_shelf_stocked_over_its_draws_labels_passes_and_is_paid_for_its_time(tmp_path):
   """The grade on the seam reads the products against the labels its OWN
   draw names (the activity's, `_hands_measured`'s `slots`): stocked over

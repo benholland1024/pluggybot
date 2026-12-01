@@ -5789,6 +5789,19 @@ class HubLifecycle:
     return {t for area in jobs.AREAS if area.present(self.model) for t in area.TARGETS
             if area.touched_by(self.model, self.data, t, self._robot_geoms)}
 
+  def _unoffered_props(self) -> set:
+    """The job targets no offer may land on now (the producer's `busy`,
+    `set_out_unseen`): those a robot touches (`_worked_props`), and those a
+    robot stands where an offer sets their things down (an area's
+    `in_the_way`: the shop's cart, which put away touches nothing and set
+    down there would come up inside it, #736). Never the put-away's, which
+    takes a thing off a robot, never onto one."""
+    from pluggybot.home import jobs
+    worked = self._worked_props()
+    return worked | {t for area in jobs.AREAS if hasattr(area, "in_the_way") and area.present(self.model)
+                     for t in area.TARGETS
+                     if area.in_the_way(self.model, self.data, t, self._robot_geoms)}
+
   def _put_away_step(self) -> None:
     """What no job holds put away (#560; `home.jobs`): the table's dishware
     parked once its offer lapsed or its job was settled -- a free body costs
@@ -5842,16 +5855,17 @@ class HubLifecycle:
     that save and a crash -- set out for it now, as the offer did
     (`_set_out_job`). Put back as saved, a drawer the last job left out
     stood out under the standing offer, a job paid for nothing. Never one a
-    robot is touching (the producer's `busy`); nothing for a save from
+    robot is touching or stands where it goes (the producer's `busy`,
+    `_unoffered_props`); nothing for a save from
     before it kept the count (`seen` None). Returns the targets set out."""
     unseen = [(prop, t) for prop, t in self._newest_offers().items()
               if seen is not None and t.number > seen]
     if not unseen:
       return []
-    worked, out = self._worked_props(), []
+    worked, out = self._unoffered_props(), []
     for prop, t in unseen:
       if prop in worked:
-        self._say(f"TASK {t.id}: the {prop} is touched, left as the world was saved")
+        self._say(f"TASK {t.id}: the {prop} is touched or stood in, left as the world was saved")
         continue
       self._set_out_job(t)
       out.append(prop)
@@ -5907,7 +5921,7 @@ class HubLifecycle:
       self._unwatch_job(task_id)
     if self.producer is not None:
       for task in self.producer.tick(float(self.data.time), self.fundable_wh,
-                                     busy=self._worked_props):
+                                     busy=self._unoffered_props):
         self._say(f"TASK {task.id} offered: {task.description}")
     # ...and what no job holds now put away (#560), where the world's
     # activities are
