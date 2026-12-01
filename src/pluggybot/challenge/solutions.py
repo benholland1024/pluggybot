@@ -1504,11 +1504,11 @@ CLEAR_RUN = '''def clear_table():
     else:
       withdraw("left")
   if read("left.held") < 0.5:
-    at(-uy)
+    at(-0.10 - uy)
     wait(36)
     take(2, ux, uy, uz - 0.015)
     if read("left.held") > 0.5:
-      carry(-uy - 0.08 + ty)
+      carry(-0.18 - uy + ty)
       put(2, -0.10, 0.075, tx, ty)
     else:
       withdraw("left")
