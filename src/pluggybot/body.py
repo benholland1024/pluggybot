@@ -702,7 +702,7 @@ class Body(abc.ABC):
 
   @abc.abstractmethod
   def step_routine(self, ahead: float, left: float = 0.0, turn: float = 0.0,
-                   patience: float = 15.0) -> Routine:
+                   patience: float = 15.0, verb: bool = False) -> Routine:
     """THE STEP (#525): its hands home -- a hand whose gripper says it
     holds something CARRIED at its side, as every walk carries one (#682,
     `carrying`) -- the body turns `turn`
@@ -716,7 +716,9 @@ class Body(abc.ABC):
     its legs counted in which window (`m`, m, along its way in `s` s, `underWay` where the step had
     walked before it, and `way` -- "ahead", "back", "left" or "right" -- where that walk was one
     of two, an oblique step's; #751), or kept off another robot as a
-    walk does (#670), or a wall or what stands at its knees (#717), and then `keptOff` says how
+    walk does (#670), or a wall or what stands at its knees (#717) -- or, a
+    procedure's step (`verb`, never the loop's own), what stands at a hanging
+    hand's height (#798) -- and then `keptOff` says how
     -- "fell", "out of time"), in
     how long, and where its stance went by its own reckoning, in the stance
     frame it stood in before
@@ -1479,10 +1481,10 @@ class StubBody(Body):
     return self.bow_held if down > 0.0 else None
     yield
 
-  def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0):
+  def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0, verb=False):
     """The step at once, as asked -- its hands home, a hand that holds
     something carried (#682), turned, then walked; its asks kept in
-    `stepped`."""
+    `stepped` (nothing it keeps off: no room)."""
     self.stepped.append((float(ahead), float(left), float(turn)))
     # ...its hands home first, as a walk's are, but what holds is carried
     self.carry()

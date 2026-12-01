@@ -148,6 +148,11 @@ ARMS_TOP_Z, ARMS_VOX_M = 1.35, 0.02
 #: counter's top seen 0.5-1 m off reads a voxel or two deep, and read as a
 #: face it was met by every hand that came over it.
 ARMS_TOP_M = 0.03
+#: A hand's parts, as its model of itself draws them (`hands_hanging`): its
+#: gripper and its jaws' pads.
+HAND_PARTS = ("gripper",) + tuple(f"{j}_pad" for j in hm.JAWS)
+#: ...a box's eight corners about its middle, in its half-sizes
+_CORNERS = np.array([[sx, sy, sz] for sx in (-1.0, 1.0) for sy in (-1.0, 1.0) for sz in (-1.0, 1.0)])
 
 
 def _bins(a: np.ndarray) -> np.ndarray:
@@ -385,6 +390,9 @@ class ArmsMemory(KneeMemory):
   def __init__(self) -> None:
     super().__init__()
     self.pts = np.zeros((0, 3))
+    #: the faces of the memory as last laid (`faces_between`): (its points'
+    #: array, their faces in the believed world)
+    self._faced = (None, None)
 
   def forget(self) -> None:
     self.pts, self.t = np.zeros((0, 3)), np.zeros(0)
@@ -466,6 +474,33 @@ class ArmsMemory(KneeMemory):
     high = np.full(int(inverse.max()) + 1, -np.inf)
     np.maximum.at(high, inverse, self.pts[:, 2])
     return pts[self.pts[:, 2] < high[inverse] - top_m - 1e-9]
+
+  def faces_between(self, pose, corrected, low: float, high: float) -> np.ndarray:
+    """`faces`' voxels from `low` to `high` m over the floor, from its pelvis
+    along its heading where its belief has them now (#798, what a step keeps
+    its hanging hands off) -- a read that forgets nothing, none where the
+    belief jumped since the memory last read it (as `since` reads it):
+    nothing a flight reads after it changes. Its faces are worked out once
+    each time the memory is laid again."""
+    if not len(self.pts):
+      return np.zeros((0, 3))
+    if self.seen is not None:
+      d = np.asarray(corrected, dtype=float) - self.seen
+      if math.hypot(d[0], d[1]) > KNEE_JUMP_M or abs(d[2]) > KNEE_JUMP_RAD:
+        return np.zeros((0, 3))
+    if self._faced[0] is not self.pts:
+      v = np.round(self.pts / ARMS_VOX_M).astype(np.int64) + (1 << 20)
+      column = (v[:, 0] << 21) | v[:, 1]
+      _, inverse = np.unique(column, return_inverse=True)
+      top = np.full(int(inverse.max()) + 1, -np.inf)
+      np.maximum.at(top, inverse, self.pts[:, 2])
+      self._faced = (self.pts, self.pts[self.pts[:, 2] < top[inverse] - ARMS_TOP_M - 1e-9])
+    world = self._faced[1]
+    world = world[(world[:, 2] >= low) & (world[:, 2] <= high)]
+    x, y, yaw = (float(v) for v in pose)
+    c, s = math.cos(yaw), math.sin(yaw)
+    dx, dy = world[:, 0] - x, world[:, 1] - y
+    return np.stack([c * dx + s * dy, c * dy - s * dx, world[:, 2]], axis=1)
 
   def kept_state(self) -> tuple[dict, dict]:
     return ({"seen": None if self.seen is None else [float(v) for v in self.seen]},
@@ -805,6 +840,36 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         out[s] = self.reach.carry_q[s].copy()
       elif self.reach.out(s):
         out[s] = self.reach.carry_pose(s)
+    return out
+
+  def hands_hanging(self) -> dict[str, tuple[float, ...]]:
+    """By side, each hand hanging at rest (its arm's phase "rest"; never one
+    carried or left held) and where it is (#798): its gripper's and its jaw
+    pads' extents from its pelvis along its heading -- (x low, x high, y low,
+    y high, z low, z high), m, z over the floor -- off its odometry's model
+    of itself as last posed (the joints off their drivers), never the
+    simulator's geoms. Nothing moves, and no joint is read."""
+    sm = self.odo.sm
+    rot = np.zeros(9)
+    mujoco.mju_quat2Mat(rot, sm.d.qpos[3:7])
+    yaw = math.atan2(rot[3], rot[0])
+    c, s_ = math.cos(yaw), math.sin(yaw)
+    px, py = float(sm.d.qpos[0]), float(sm.d.qpos[1])
+    if getattr(self, "_hand_geoms", (None,))[0] is not sm.m:
+      self._hand_geoms = (sm.m, {s: [sm.m.geom(f"{s}_{p}").id for p in HAND_PARTS] for s in hm.SIDES})
+    out = {}
+    for s in hm.SIDES:
+      if self.reach.phase[s] != "rest":
+        continue
+      corners = []
+      for g in self._hand_geoms[1][s]:
+        r = sm.d.geom_xmat[g].reshape(3, 3)
+        corners.append(sm.d.geom_xpos[g] + r @ sm.m.geom_aabb[g, :3]
+                       + (_CORNERS * sm.m.geom_aabb[g, 3:]) @ r.T)
+      p = np.concatenate(corners)
+      x, y = c * (p[:, 0] - px) + s_ * (p[:, 1] - py), c * (p[:, 1] - py) - s_ * (p[:, 0] - px)
+      out[s] = (float(x.min()), float(x.max()), float(y.min()), float(y.max()),
+                float(p[:, 2].min()), float(p[:, 2].max()))
     return out
 
   def to_walk_routine(self):

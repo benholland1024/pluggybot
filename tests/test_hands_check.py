@@ -718,8 +718,8 @@ def _table_flown(hide=None, drift=0.0):
       return {"x": x, "y": y, "z": z, "normal": [0.0, 0.0, -1.0], "edge": [1.0, 0.0, 0.0],
               "range": 0.5}
 
-    def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0):
-      return (yield from super().step_routine(ahead, left, turn + drift, patience))
+    def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0, verb=False):
+      return (yield from super().step_routine(ahead, left, turn + drift, patience, verb))
 
     def reach_routine(self, side, pos, rot=None, **kw):
       self.turns[side] = np.asarray(rot, dtype=float)
@@ -1156,8 +1156,8 @@ def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, u
       y += label_left if int(tag) >= 79 else 0.0
       return {"x": x, "y": y, "z": z, "normal": list(n), "edge": [0.0, 1.0, 0.0], "range": 0.5}
 
-    def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0):
-      rep = yield from super().step_routine(ahead, left, turn + drift, patience)
+    def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0, verb=False):
+      rep = yield from super().step_routine(ahead, left, turn + drift, patience, verb)
       return {**rep, "dx": rep["dx"] * (1.0 - undercount), "dy": rep["dy"] * (1.0 - undercount)}
 
     def reach_routine(self, side, pos, rot=None, **kw):

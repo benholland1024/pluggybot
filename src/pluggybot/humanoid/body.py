@@ -149,6 +149,16 @@ STEP_NEARER_M = 0.02
 #: ...how many of the nearest it reads past, of either (a lone return is not
 #: a surface: `box._agreed`).
 STEP_NEAREST = 3
+#: A PROCEDURE'S STEP KEEPS ITS HANGING HANDS OFF WHAT ITS DEPTH CAMERA SAW AT
+#: THEIR HEIGHT TOO (#798's option (a); `_Room`, `verb`): each hand hanging at
+#: rest, its gripper and pads where its model of itself has them
+#: (`HumanoidMission.hands_hanging`), kept this far, m, from the faces the
+#: arms' memory holds within this of its height either way, m
+#: (`ArmsMemory.faces_between`), ahead along its way -- a hand hangs 0.19-0.27
+#: m beside the pelvis, so a sidestep that kept the pelvis 0.28-0.30 m off a
+#: table's leg put the gripper on it. ⚠ NEVER THE LOOP'S OWN STEPS (a charge's).
+STEP_HAND_M = 0.03
+STEP_HAND_DZ_M = 0.02
 #: A STEP ITS SCANS SAY WENT UNDER `STEP_PRESSED_SHARE` OF WHAT ITS LEGS COUNT,
 #: these at least `STEP_PRESSED_M` along its way, did not go (#718, Ben's
 #: option 1; `steps._step`; SimNotes, "A step into a wall, and the look's bow
@@ -250,6 +260,26 @@ def _ahead_of(pts: np.ndarray, ux: float, uy: float, at: float, carry: float) ->
   return float(now), float(then)
 
 
+def _ahead_of_box(pts: np.ndarray, box, ux: float, uy: float, carry: float) -> tuple[float, float]:
+  """`_ahead_of` for a hand (#798): of points (n, 2 or more) from the pelvis,
+  those ahead along the way of the middle of the box (x low, x high, y low, y
+  high, ...): how near the `STEP_NEAREST`-th nearest is to the box, and to the
+  box the stride's `carry` would take there; inf where there are too few."""
+  if not len(pts):
+    return math.inf, math.inf
+  mx, my = 0.5 * (box[0] + box[1]), 0.5 * (box[2] + box[3])
+  front = pts[(pts[:, 0] - mx) * ux + (pts[:, 1] - my) * uy > 0.0]
+  if len(front) < STEP_NEAREST:
+    return math.inf, math.inf
+  k = STEP_NEAREST - 1
+  out = []
+  for sx, sy in ((0.0, 0.0), (carry * ux, carry * uy)):
+    dx = np.maximum(np.maximum(box[0] + sx - front[:, 0], 0.0), front[:, 0] - box[1] - sx)
+    dy = np.maximum(np.maximum(box[2] + sy - front[:, 1], 0.0), front[:, 1] - box[3] - sy)
+    out.append(float(np.partition(np.hypot(dx, dy), k)[k]))
+  return out[0], out[1]
+
+
 class _Room:
   """WHAT A STEP'S WALK KEEPS OFF BESIDES ANOTHER ROBOT (#717; `STEP_WALL_M`):
   walls and what stands at its head's height, off its LIDAR's newest scan
@@ -257,11 +287,15 @@ class _Room:
   what its legs have walked since it was taken (none before the walk began,
   at `walk_t`); and what its depth camera
   has seen at its knees' height, remembered where its belief placed it
-  (`HumanoidMission.knee`), from its pelvis. Its way (`ux`, `uy`)
-  in the trunk's frame as the walk began."""
+  (`HumanoidMission.knee`), from its pelvis -- and, a procedure's step's
+  (`hands`, #798), at each hanging hand's height (`HumanoidMission.swing`),
+  from that hand. Its way (`ux`, `uy`) in the trunk's frame as the walk
+  began."""
 
-  def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float) -> None:
+  def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float,
+               hands: bool = False) -> None:
     self.mi, self.ux, self.uy, self.since, self.walk_t = mission, ux, uy, since, walk_t
+    self.hands = hands
     self.began: dict[str, float] = {}
     #: the newest scan's time, and how far the walk had gone as it came
     #: (one taken before the walk began, at `walk_t`: none); and its points,
@@ -287,10 +321,11 @@ class _Room:
 
   def kept(self, carry: float, went: float) -> dict | None:
     """None while its walk, `went` m along its way by its legs, is clear of
-    both, else how it keeps off: `by` "wall" (what its LIDAR reads at its
-    head's height) or "low" (what its depth camera saw at its knees), `m`
-    how near it is now -- from its LIDAR, or from its middle -- and `keepM`
-    how near a step lets it."""
+    them all, else how it keeps off: `by` "wall" (what its LIDAR reads at its
+    head's height), "low" (what its depth camera saw at its knees) or "hand"
+    (what it saw at a hanging hand's height, `hand` which), `m` how near it
+    is now -- from its LIDAR, its middle or that hand -- and `keepM` how near
+    a step lets it."""
     pts = self._wall()
     if pts is not None:
       t = self.mi.over_returns[0]
@@ -303,12 +338,30 @@ class _Room:
     now, then = _ahead_of(pts, self.ux, self.uy, 0.0, carry)
     if self._nearer("low", now, then, STEP_LOW_M):
       return {"by": "low", "m": round(now, 3), "keepM": STEP_LOW_M, "room": self}
+    if self.hands:
+      for side, box in self.mi.hands_hanging().items():
+        now, then = self._hand(box, carry)
+        if self._nearer(f"hand {side}", now, then, STEP_HAND_M):
+          return {"by": "hand", "hand": side, "m": round(now, 3), "keepM": STEP_HAND_M,
+                  "room": self}
     return None
 
-  def now(self, by: str) -> float:
+  def _hand(self, box, carry: float) -> tuple[float, float]:
+    """A hanging hand's footprint (`HumanoidMission.hands_hanging`) against
+    the arms' memory's faces at its height (`STEP_HAND_DZ_M` either way),
+    ahead of it along the way: how near now, and with the stride's carry."""
+    pts = self.mi.swing.faces_between(self.mi.pose, self.mi.odo.corrected,
+                                      box[4] - STEP_HAND_DZ_M, box[5] + STEP_HAND_DZ_M)
+    return _ahead_of_box(pts, box, self.ux, self.uy, carry)
+
+  def now(self, by: str, hand: str | None = None) -> float:
     """How near what it kept off by `by` stands now, m, ahead along its
     way: its stride's carry and its settle walked (off the scans its settle
-    took, and the knees' memory as its legs carried it)."""
+    took, the knees' memory as its legs carried it, and the arms' memory
+    from `hand` where it still hangs)."""
+    if by == "hand":
+      box = self.mi.hands_hanging().get(hand)
+      return math.inf if box is None else self._hand(box, 0.0)[0]
     pts = (self._wall() if by == "wall"
            else self.mi.knee.near(self.mi.pose, self.mi.odo.corrected))
     return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
@@ -1341,7 +1394,7 @@ class HumanoidBody(Body):
     f = _rz(self.stance[2]) @ self.reach.sensed_force[side]
     return float(f[0]), float(f[1]), float(f[2])
 
-  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S):
+  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S, verb=False):
     """THE STEP (#525): its hands home -- or a hand whose gripper says it
     holds something carried at its side, the walk's hand-over's (#682,
     `HumanoidMission.to_walk_routine`) -- it turns `turn` on the
@@ -1359,7 +1412,9 @@ class HumanoidBody(Body):
     -- its walk got nowhere (then `stuck` says what its legs counted, in which
     window, #751), or kept off another robot as a walk does
     (`_kept_off`, #670), or kept off a wall or what stands at its knees
-    (`_Room`, #717: then `keptOff` says how) -- "fell", "out of time"), in
+    (`_Room`, #717: then `keptOff` says how) -- or, a procedure's step
+    (`verb`, never the loop's own), what stands at a hanging hand's height
+    (#798) -- "fell", "out of time"), in
     how long, and where its stance went, by its own reckoning, in the stance
     frame it stood in before (`dx`, `dy`, m; `turn`, rad) -- and by its scans
     of the room, the matcher's corrections in (`mdx`, `mdy`: what a pressed
@@ -1424,7 +1479,8 @@ class HumanoidBody(Body):
       if why == "stepped":
         # ...each walk reading every scan the step has taken, its hand-over's
         # and its turn's included: standing still, the LIDAR takes none
-        why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0)
+        why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0,
+                                                         hands=verb)
         if stuck is not None and len(walks) > 1:
           # ...one of an oblique step's two walks counts its own way alone,
           # never the step's (#751)
@@ -1454,7 +1510,7 @@ class HumanoidBody(Body):
         kept["m"] = round(math.hypot(b.x - px, b.y - py), 3)
     elif why == "blocked" and kept and "room" in kept:
       # ...and a wall or a counter, as its senses read it now (#717)
-      now = kept["room"].now(kept["by"])
+      now = kept["room"].now(kept["by"], kept.get("hand"))
       if math.isfinite(now):
         kept["m"] = round(now, 3)
     x1, y1, yaw1 = by_legs(self.stance)
@@ -1542,13 +1598,14 @@ class HumanoidBody(Body):
       pulses, settle = pulses + 1, TURN_SETTLE_S
     return why
 
-  def _walk_routine(self, ahead, left, over, by_legs, since):
+  def _walk_routine(self, ahead, left, over, by_legs, since, hands=False):
     """One straight walk of a step, its legs the walker's: "stepped" once
     what its legs reckon it has walked (`by_legs`), and its speed times
     `STEP_STOP_S`, reach its length; "blocked" where it gets nowhere in a
     window, its first `STEP_START_S`, or where it keeps off another robot
     (`_kept_off`, judged where its stride's carry would take it, off the
-    scans taken since `since`, the step's start); else what `over` says.
+    scans taken since `since`, the step's start) or what its room holds
+    (`_Room`, its hanging hands judged too where `hands`); else what `over` says.
     Returns (why, how it kept off, or None, and how it got nowhere, or None:
     under `m` m along its way in a window of `s` s, `underWay` once an earlier
     window had passed -- what its legs counted, never why, #751)."""
@@ -1565,7 +1622,7 @@ class HumanoidBody(Body):
     seen = mi.odo.corrected.copy()
     # ...and walls and furniture (#717), off every scan the step has taken
     # as a walk's front stop reads the other robot's
-    room = _Room(mi, ux, uy, since, float(self._d.time))
+    room = _Room(mi, ux, uy, since, float(self._d.time), hands=hands)
     while True:
       if mi.held_s != held:
         # ...held through the other robot's blocking run (#690): its window

@@ -937,6 +937,168 @@ def test_the_knee_memory_is_placed_by_the_belief_and_forgets_where_it_cannot_be(
   assert not len(swing.pts), "a fall kept what it saw where its arms swing"
 
 
+#: The hands hanging at the stand as the model of itself has them, from the
+#: pelvis along its heading (`HumanoidMission.hands_hanging`): (x low, x high,
+#: y low, y high, z low, z high), m.
+_LEFT_HANGS = (0.042, 0.136, 0.192, 0.267, 0.545, 0.701)
+_RIGHT_HANGS = (0.042, 0.136, -0.267, -0.192, 0.545, 0.701)
+
+
+class Hanging(Walk):
+  """A walk whose hands hang where the model of itself has them at the
+  stand, each in its arm's phase (`phase`), and whose arms' memory is its
+  own (#798)."""
+
+  def __init__(self, phase=("rest", "rest"), **kw):
+    super().__init__(**kw)
+    self.swing = hmis.ArmsMemory()
+    self.reach = NS(phase=dict(zip(("left", "right"), phase)))
+
+  def hands_hanging(self):
+    return {s: b for s, b in (("left", _LEFT_HANGS), ("right", _RIGHT_HANGS))
+            if self.reach.phase[s] == "rest"}
+
+  def saw(self, pts):
+    """What its depth camera saw where it stands, into both memories."""
+    self.knee.fold(pts, self.t, self.pose, self.odo.corrected)
+    self.swing.fold(pts, self.t, self.pose, self.odo.corrected)
+
+
+def _post(x, y, half=0.025, z=(0.10, 0.66)):
+  """A post's four faces from `z[0]` to `z[1]` m, its middle at (x, y)."""
+  zs = np.arange(z[0], z[1] + 1e-9, 0.01)
+  side = np.linspace(-half, half, 6)
+  faces = [(x + sx, y + a) for sx in (-half, half) for a in side] + \
+          [(x + a, y + sy) for sy in (-half, half) for a in side]
+  return np.array([(fx, fy, fz) for fx, fy in faces for fz in zs])
+
+
+class HandsStepper(Stepper):
+  """The step verb's own body (`steps._step`): no arm out to refuse it, none
+  carried, none left held."""
+
+  def arm_kept(self):
+    return None
+
+  def carrying(self, side):
+    return False
+
+  def arm_held(self, side):
+    return False
+
+
+def _verb_step(walk, ahead, left):
+  """The `step` verb as a procedure calls it (`steps._step`), driven to its
+  end on `walk`."""
+  body = object.__new__(HandsStepper)
+  body.mission, body._d, body._m = walk, NS(time=0.0), NS(opt=NS(timestep=DT))
+  routine = st._step(NS(body=body, reports=None), {"ahead": ahead, "left": left})
+  try:
+    while True:
+      next(routine)
+      body._d.time = walk.t
+  except StopIteration as e:
+    return e.value
+
+
+def test_a_procedures_step_keeps_its_hanging_hand_off_a_post_its_middle_clears():
+  """#798: at a table on legs, a sidestep that kept the pelvis 0.28-0.30 m
+  off the leg put the hanging gripper, 0.19-0.27 m beside it, on the leg --
+  the step keeps its middle `STEP_LOW_M` off what it saw at its knees, never
+  its hands. A procedure's step keeps each hanging hand `STEP_HAND_M` off
+  what its depth camera saw at that hand's height, ahead along its way, and
+  says so; the loop's own step does not (a charge's)."""
+  # ...a 5 cm post whose near face is 1 cm inside the left hand's front, 0.27 m
+  # out along a sidestep of 0.25 m, which keeps the middle 0.27 m off it
+  post = _post(0.151, 0.52)
+  walk = Hanging(coast_s=hb.STEP_STOP_S)
+  walk.saw(post)
+  out = _verb_step(walk, 0.0, 0.25)
+  assert not out["ok"] and out["why"] == "blocked", out
+  said = re.fullmatch(re.escape(st.STEP_KEPT_OFF["hand"]).replace(r"\{hand\}", "left")
+                      .replace(r"\{keepM:\.2f\}", f"{hb.STEP_HAND_M:.2f}")
+                      .replace(r"\{m:\.2f\}", r"0\.0[0-9]"), out["reason"])
+  assert said, out["reason"]
+  # ...stopped about `STEP_HAND_M` before its hand met the post, its stride's
+  # carry walked (the memory lays the face to its 2 cm voxels)
+  gap = 0.52 - 0.025 - (_LEFT_HANGS[3] + walk.pose[1])
+  assert hb.STEP_HAND_M - 0.015 < gap < hb.STEP_HAND_M + 0.02, gap
+  # ...the loop's own step walks on into it: no hand of a charge is judged,
+  # and its middle never comes within the knees' keep of it
+  walk = Hanging(coast_s=hb.STEP_STOP_S)
+  walk.saw(post)
+  assert _step(_walker(walk), 0.0, 0.25)["why"] == "stepped"
+  assert 0.52 - 0.025 - (_LEFT_HANGS[3] + walk.pose[1]) < 0.0
+  assert math.hypot(0.151 - 0.025, 0.52 - 0.025 - walk.pose[1]) > hb.STEP_LOW_M
+  # ...nor a hand carried or left held, nor one whose post stands lower than it
+  # hangs, nor one ahead of the other hand alone
+  for phase, pts in ((("carried", "rest"), post), (("held", "rest"), post),
+                     (("rest", "rest"), _post(0.151, 0.52, z=(0.10, 0.45))),
+                     (("rest", "rest"), _post(0.151, -0.52))):
+    walk = Hanging(phase=phase, coast_s=hb.STEP_STOP_S)
+    walk.saw(pts)
+    assert _verb_step(walk, 0.0, 0.25)["why"] == "stepped", phase
+
+
+def test_a_procedures_step_begun_at_a_post_goes_along_it_but_no_nearer():
+  """#798 as #717 keeps the pelvis: a hand that begins within its keep of
+  what it saw goes along it, but no nearer than `STEP_NEARER_M` less than it
+  began."""
+  # ...a face 2.5 cm in front of the hands, higher than their knees' memory
+  # holds, along their whole stride
+  face = np.array([(_LEFT_HANGS[1] + 0.025, y, z) for y in np.arange(-0.8, 0.8, 0.01)
+                   for z in np.arange(0.62, 0.705, 0.01)])
+  walk = Hanging(coast_s=hb.STEP_STOP_S)
+  walk.saw(face)
+  assert not len(walk.knee.pts) and len(walk.swing.pts)
+  assert _verb_step(walk, 0.0, 0.2)["why"] == "stepped"
+  # ...and toward it, it goes no more than its first 2 cm (no stride's carry
+  # after its last command here: the fake walker reaches its pace at once)
+  walk = Hanging(coast_s=0.0)
+  walk.saw(face)
+  out = _verb_step(walk, 0.1, 0.0)
+  assert out["why"] == "blocked" and "hand" in out["reason"], out
+  assert 0.0 < walk.pose[0] < hb.STEP_NEARER_M + 1e-3, walk.pose
+
+
+def test_the_hands_hanging_are_read_off_the_model_of_itself_and_the_memory_forgets_nothing():
+  """#798: where a hand hangs is its odometry's model of itself as last posed
+  (the joints off their drivers), never the simulator's geoms -- a hand at
+  rest alone -- and what a step keeps it off is the arms' memory's faces at
+  its height, read without forgetting: a flight no step of it stops is the
+  flight it was."""
+  body = _floor_body()
+  try:
+    mi = body.mission
+    body.run(body.hold_routine(0.2))
+    boxes = mi.hands_hanging()
+    assert set(boxes) == {"left", "right"}
+    for side, want in (("left", _LEFT_HANGS), ("right", _RIGHT_HANGS)):
+      assert boxes[side] == pytest.approx(want, abs=0.01), side
+    # ...off the model of itself alone: the simulator's arm moved, nothing moves
+    import mujoco
+    adr = body._m.jnt_qposadr[body._m.joint("left_shoulder_roll").id]
+    body._d.qpos[adr] += 1.0
+    mujoco.mj_kinematics(body._m, body._d)
+    assert mi.hands_hanging()["left"] == boxes["left"]
+    mi.reach.phase["left"] = "carried"
+    assert set(mi.hands_hanging()) == {"right"}
+  finally:
+    body.close()
+  sw = hmis.ArmsMemory()
+  pts = np.concatenate((_post(0.4, 0.0, z=(0.10, 0.66)),
+                        # ...and a top on legs: no face
+                        np.array([(x, y, 0.72) for x in np.arange(0.8, 1.0, 0.01)
+                                  for y in np.arange(-0.1, 0.1, 0.01)])))
+  sw.fold(pts, 0.0, (0.0, 0.0, 0.0), np.zeros(3))
+  seen = sw.faces_between((0.0, 0.0, 0.0), np.zeros(3), 0.5, 0.75)
+  assert len(seen) and seen[:, 0].max() < 0.5 and seen[:, 2].min() >= 0.5 and seen[:, 2].max() <= 0.62
+  kept = sw.pts
+  jump = np.array([hmis.KNEE_JUMP_M + 0.01, 0.0, 0.0])
+  assert not len(sw.faces_between((0.0, 0.0, 0.0), jump, 0.5, 0.75))
+  assert sw.pts is kept, "a read forgot what it saw"
+
+
 def test_a_steps_own_scan_draws_noise_of_its_own():
   """The scan a step takes as it sets off, and a look's (`look_scan`), draw
   their noise from a stream of their own (#717): every other scan the LIDAR

@@ -1530,7 +1530,12 @@ STEP_KEPT_OFF = {
           "step keeps it {keepM:.2f} m from your LIDAR in the way you step ({m:.2f} m now)",
   "low": "your step stopped short of something your depth camera saw in front of you at your "
          "knees' height: a step keeps it {keepM:.2f} m from your middle in the way you step "
-         "({m:.2f} m now)"}
+         "({m:.2f} m now)",
+  # ...and, a procedure's, of what stands at a hanging hand's height (#798;
+  # `HumanoidBody._Room`'s `hands`)
+  "hand": "your step stopped short of something your depth camera saw at the height of your "
+          "{hand} hand, hanging at your side: a step keeps that hand {keepM:.2f} m from it "
+          "({m:.2f} m now)"}
 #: ...and one whose walk got nowhere (`stuck`, #751; Observatory.md, the period
 #: of #751's words): what its legs counted, the way they counted it, and in
 #: which window -- its walk's first, or one once it was under way -- never what
@@ -1569,7 +1574,7 @@ def _step(life, args: dict) -> Routine:
     _reports(life)["step"] = {"dx": 0.0, "dy": 0.0, "turn": 0.0}
     return {**refused, "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0}
   ahead, left = float(args["ahead"]), float(args.get("left", 0.0))
-  rep = yield from life.body.step_routine(ahead, left, float(args.get("turn", 0.0)))
+  rep = yield from life.body.step_routine(ahead, left, float(args.get("turn", 0.0)), verb=True)
   rep = _pressed(rep, ahead, left)
   _reports(life)["step"] = {k: float(rep.get(k, 0.0)) for k in ("dx", "dy", "turn")}
   out = {"why": rep["why"], "seconds": rep.get("seconds"),
