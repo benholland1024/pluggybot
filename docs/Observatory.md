@@ -12,11 +12,14 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ### The step's text says when a walk stalls and when a step runs out of time (#766 (b)'s option 5, C11, `loop-words4`) — opens when this PR is deployed
 
-**What the robots read** moves by one sentence, on purpose: the prompt
-`3f8b2dc7…` (72,160 characters, 17 sections) becomes `fc39ebf2…` (72,414),
-one section moved, PROCEDURES YOU MAY WRITE (+254: `step`'s line, 2,356 ->
-2,610); the session host's hello `9dcf6202` becomes `74b09b66` (`step` is one
-of a session's verbs). No History line is new or reworded. A draft for Ben,
+**What the robots read** moves by one sentence, on purpose: on `loop-staging`
+e0eaf6e2 the prompt `87e52cc0…` (72,462 characters, 17 sections) becomes
+`ca1c6d7b…` (72,716), one section moved, PROCEDURES YOU MAY WRITE (+254:
+`step`'s line, 2,394 -> 2,648, after #794's bounds at its head); the session
+host's hello `53cee523` becomes `55bc6d60` (`step` is one of a session's
+verbs). Built first on 503a9a6c (C11, `loop-words4`'s 8412e019), the same
+sentence read `3f8b2dc7…` -> `fc39ebf2…` and `9dcf6202` -> `74b09b66`. No
+History line is new or reworded. A draft for Ben,
 in `step`'s text after its too-short sentence, AFTER (254 characters, new):
 "A walk that your legs count under 1 cm along its way in its first 2 s, or in
 any 1 s after that, reads false and says your step got nowhere or stalled;
