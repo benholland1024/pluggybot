@@ -521,6 +521,9 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   "set_table_pass": table.eval_table,
   "stock_shelf": shelf.eval_shelf,
   "set_table_shelf": table.eval_table,
+  # ...and the shelf stocked from the loading zone's cart (#761, unoffered):
+  # the shelf check's predicate, wherever its products began
+  "stock_shelf_far": shelf.eval_shelf,
   # ...and the place cleared (#757, stage 1: unoffered, unpaid)
   "clear_table": clear.eval_clear,
 }
@@ -656,6 +659,7 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "set_table_pass": table.sample_table,
   "stock_shelf": shelf.sample_shelf,
   "set_table_shelf": table.sample_table,
+  "stock_shelf_far": shelf.sample_shelf,
   "clear_table": clear.sample_clear,
 }
 

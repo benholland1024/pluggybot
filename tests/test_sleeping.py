@@ -360,7 +360,8 @@ def test_what_an_offer_sets_out_wakes_rests_where_it_goes_and_put_away_sleeps_st
   dishware's and stock's free trees sleep; an offer's set-out
   (`restaurant.set_out`, `store.set_out`, what `_set_out_job` calls) wakes
   every piece the step after, and each comes to rest where its set-out lays
-  it -- the table, the pass, the kitchen shelf's board, the cart -- its
+  it -- the table, the pass, the kitchen shelf's board, the cart at the
+  shelf or in the loading zone (#761) -- its
   weight on, so that woken again it stays there (never hanging at the
   written pose); and a put-away after leaves nothing falling: still where it
   parks, held, woken or asleep, and asleep again."""
@@ -398,11 +399,12 @@ def test_what_an_offer_sets_out_wakes_rests_where_it_goes_and_put_away_sleeps_st
              for kind, top in (("set_table", ct.TABLE_H), ("set_table_pass", ct.PASS_H),
                                ("set_table_shelf", ct.SHELF_H))]
   setouts.append((store, store.SHELF, "stock_shelf", ct.stock_set_out(7).products, st.CART_TOP))
+  # ...and the shelf stocked from the loading zone's cart (#761), its cart
+  # stood there by its kind
+  setouts.append((store, store.SHELF, "stock_shelf_far", ct.loading_set_out(7).products,
+                  st.CART_TOP))
   for area, target, kind, where, top in setouts:
-    if area is store:
-      area.set_out(model, data, target, 7)
-    else:
-      area.set_out(model, data, target, 7, kind=kind)
+    area.set_out(model, data, target, 7, kind=kind)
     step(1)
     assert not any(asleep(p) for p in where), (kind, "set out, woken")
     step(750)

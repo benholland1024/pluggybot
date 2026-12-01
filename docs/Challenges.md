@@ -672,6 +672,31 @@ bringing the stock in moved).
 anything but its two products: stock already on the shelf and "nothing
 else moved" are facing's, #560's next store task.
 
+**Stocked from the loading zone** (#761's stage 1, the full task's easy
+mode; Ben's defaults of 2026-11-30): the same products and labels, the cart
+standing in the loading zone 1.2 m in front of the rack on its south wall
+(`counter.loading_set_out`, `store.set_outs` by kind), each product carried
+about 11 m through the staff door. `stock_shelf_far` is graded by this
+section's grader, unchanged -- it reads the products and the labels off the
+world wherever the products began, pinned so (`test_loading.py`) -- NOT
+OFFERED and in no cadence. The rack's pair of tags (85 on the left, 86 on
+the right as one faces them, on its back between its two highest boards at
+the areas' 1.15 m) is in no served house yet (`store.LOADING`): a flight
+puts it into its own, so nothing served moves until it is offered. Its own
+directions (`places.json`'s `byKind`) and its sentence (#761's) are drafts
+for Ben, and it is paid nothing while no world offers it. Our reference
+(`solutions.FAR`, `FAR_LIBRARY`): #736's walk to the cart, the rack's tag
+found there after the shop's (each find round the job's address), then
+#736's own trip but the frame gripped 2.5 cm above its middle, a pick's
+unread tag stepped back from and each set-down aimed across its measured
+drift, its carry a walk off tag 85 -- first to a point clear
+of the shelf's north-west corner, then to 0.75 m out of the shelf in front
+of the label -- and the walk back, the candle brought across by #736's
+`side`. SimNotes, "Stocking the shop's shelf from the loading zone", has
+what flying took; its bar, written before it flew: 24 of 32 over the tour,
+a fall failing the try, on one pod, then 32 sealed by its frozen commit --
+read on 37c227d0 (a Xeon E7-8890 v4): 25 and 27 of 32, no fall (met).
+
 ## 14. Clear a table (issue #757, #560's bussing task)
 
 The restaurant's bussing task, easy mode (#757's nine calls, Ben's defaults
