@@ -5340,7 +5340,8 @@ def _refused_record(e: "llm.CallRefused", wall_s: float) -> dict:
           "providerName": e.error.get("provider_name") or values.get("x-provider-name"),
           "code": e.error.get("code"),
           "errorType": e.error.get("error_type"),
-          "providerCode": e.error.get("provider_code"),
+          # the docs' `provider_code` wins where a body gives both: the key is named for it
+          "providerCode": e.error.get("provider_code", e.error.get("provider_error_code")),
           "limitSource": e.error.get("limit_source"),
           "errorCode": values.get("x-error-code"),
           "streamed": e.streamed or None}
