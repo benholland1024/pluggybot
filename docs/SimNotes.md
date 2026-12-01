@@ -14594,10 +14594,23 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
 - **A reach straight over the point, the product's bottom 10 cm over the counter, then #736's press and back-out,
   sets the candle down**: upright and let go 3 of 3 (2.0, 5.1 and 6.0 cm off an aim carried by the steps' own
   reports). Lifting the open hand 7 cm before backing out knocked it over 2 of 2.
-- **The frame turns over in the jaws gripped at its middle** (16 of 16 failed, as #761's carry found): its weight
-  is 2 mm under the jaws' line, and the jaws meet its panel's edges at points, so nothing holds its turn about
-  that line -- squeezed at 120 N it still turned, 3 of 3. Gripped 2.5 cm over its middle straight in, the
-  fingertips met its strut's top and pushed it back 3 cm, and the lift let it go 4 of 6.
+- **The frame turns over in the jaws** as a reach leaves the carry pose: gripped at its middle its weight is 2 mm
+  under the jaws' line, and the jaws meet its panel's edges at points, so nothing holds its turn about that line
+  (squeezed at 120 N it still turned, 3 of 3). Over 66 frame flights (S1 on the dev box, S2's 32 on a pod; each
+  set-down CLEAN = upright on the counter within 6 cm of its aim, set down, let go, no fall): at its middle from
+  0.30 m off, 0 of 16; from 0.40 m off, 3 of 6 -- the carry pose then holds it clear of the counter's edge; #761's
+  grip, from above 2.5 cm over its middle, 0 of 19 at the counter (its descent knocked the frame off or was out of
+  reach); 2.5 cm over straight in, the fingertips met its strut's top and pushed it back 3 cm; every other grip
+  tried, 0 of 25.
+- **The colour camera sees a tag only so far out**: 1.259 m up and 0.045 m ahead of the soles, its picture's top
+  edge 19 deg below level (`steps.SPOT_TOP_DEG`), so the top edge stands `SPOT_TOP_AT_FEET_M` (1.275 m) over the
+  soles' middle and falls tan 19 deg (0.344) a metre ahead of it, and a tag is whole in the picture only where its
+  highest edge is under that line: an upright tag of size s centred at height z within (1.275 - z - s/2) / 0.344
+  m ahead of the soles, a flat one within (1.275 - z) / 0.344 - s/2 -- the counter's pair (120 mm at 0.815 m)
+  1.16 m, the candle's top (40 mm at 1.00 m) 0.78, the frame's (56 mm at 0.9575 m) 0.84, the scanner's (40 mm at
+  0.948 m) 0.89, the mat's (64 mm at 0.901 m) 1.05 -- and 34 deg to either side at that edge. Round 1's walk
+  stopped 1.2 m out and saw neither the pair (at 0.6 m either side) nor the candle's tag: 62 of 64 walks ended
+  there, the rest at the find (#796: tag 70 found in 358-589 s, median 430).
 
 ## Debugging workflow that worked
 
