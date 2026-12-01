@@ -10,6 +10,34 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### `step`'s line says its bounds, and the language says a `read` with no reading ends a run (#794, C0, `loop-794`) — opens when this PR is deployed
+
+**What the robots read moves** (drafts for Ben's words): the prompt
+`3f8b2dc7…` (72,160 characters, 17 sections) becomes `e7542f12…` (72,253),
+and the session host's hello `9dcf6202` becomes `6199e4cd`; the site
+re-vendors the hello.
+- `step`'s line: "turn `turn` rad on the spot (left, +), then walk `ahead`
+  m and `left` m in the frame you then stand in" becomes "turn `turn` rad
+  on the spot (left, +; -3.2 to 3.2 rad), then walk `ahead` m and `left` m
+  (each -0.5 to 0.5 m) in the frame you then stand in", the bounds read off
+  its arguments' own (`steps._STEP`, `step_bounds`).
+- The language's list of what ends a run: "…a verb fails, you fall, its
+  budget runs out…" becomes "…a verb fails, you fall, you `read` a sensor
+  that has no reading (it says why), its budget runs out…", in the
+  practice's text, which the served pair's rule and the hello carry byte
+  for byte.
+
+**What the period is for.**
+- **No define refused on `step`'s bounds**: the wakes of 11-15 to 11-29 had
+  six ("line N, step: left=0.7 is above 0.5"), one a step aside Luca had
+  promised Rowan.
+- **A `done` beside a run a `read` with no reading stopped**: count the
+  runs that stopped on "has no reading" and whether the same answer said
+  `done` (11-28's `cube_left4` did, and its job was graded on a cube it
+  never touched). The words say the stop, not how to avoid it: a robot
+  learns that from the stop, as before (#794's option 2, a reading that says
+  whether an end has one, is a design for Ben, not built).
+
 ### A refused call keeps its status and what it said (#790's option 2, H1, `loop-790`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt and the session host's
