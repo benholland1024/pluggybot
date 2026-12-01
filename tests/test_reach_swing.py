@@ -154,6 +154,109 @@ def test_what_it_saw_where_its_arms_swing_rides_a_restart():
     body.close()
 
 
+def test_a_voxel_is_a_hands_to_forget_only_while_every_sight_of_it_was_near_that_hand():
+  """#797's option 2 (`ArmsMemory.holds`): a voxel seen only near a grip that
+  reads held is forgotten when that grip lets go; one also seen with no such
+  grip near -- before the hold or since -- is confirmed and kept; the other
+  hand's let-go forgets none of the first's."""
+  m = hmis.ArmsMemory()
+  pose, corr = (0.0, 0.0, 0.0), np.zeros(3)
+  left, right = hmis.GRIP_BITS["left"], hmis.GRIP_BITS["right"]
+  face = np.array([[0.5, 0.0, 0.7], [0.5, 0.0, 0.5]])
+  plate = np.array([[0.6, 0.1, 0.88], [0.62, 0.1, 0.88]])
+  later = np.array([[0.7, 0.2, 0.9]])
+  m.fold(face, 0.0, pose, corr)
+  m.holds(left)
+  # ...the face seen again near the left hand, the plate and a place seen
+  # only there
+  m.fold(np.concatenate((face, plate, later)), 0.2, pose, corr,
+         near=np.array([left, left, left, left, left], dtype=np.int8))
+  # ...and the last confirmed since, with no hand near it
+  m.fold(later, 0.4, pose, corr)
+  assert len(m.pts) == 5
+  m.holds(left | right)
+  m.holds(left)
+  assert len(m.pts) == 5, "the right let go: none of the left's forgotten"
+  m.holds(0)
+  assert sorted(map(tuple, m.pts.round(6))) == [(0.5, 0.0, 0.5), (0.5, 0.0, 0.7), (0.7, 0.2, 0.9)]
+  # ...and a restart keeps whose each voxel is and which hands held
+  m.fold(plate, 0.6, pose, corr, near=np.array([right, right], dtype=np.int8))
+  m.holds(right)
+  state, arrays = m.kept_state()
+  back = hmis.ArmsMemory()
+  back.restore_kept(state, arrays)
+  assert np.array_equal(back.held, m.held) and back.holding == right
+  back.holds(0)
+  assert len(back.pts) == 3
+  # ...and a save from before it kept no hand's: every voxel confirmed
+  old = hmis.ArmsMemory()
+  old.restore_kept({"seen": None}, {k: v for k, v in arrays.items() if k != "armsHeld"})
+  assert old.holding == 0
+  old.holds(left | right)
+  old.holds(0)
+  assert len(old.pts) == 5
+
+
+def _plate_ghost(mi, held: dict, t: float):
+  """A held plate's far half as the depth camera leaves it past
+  `HELD_DEPTH_M` (#797): 0.13-0.17 m ahead of the left grip as its model of
+  itself places it, at the grip's height and 5 cm under it (the lift's two
+  sights: the lower a face), folded through the body's own look while the
+  left gripper reads held."""
+  held["left"] = True
+  (gx, gy, gz), = mi._held_drop()[0]
+  far = np.array([[gx + dx, gy + dy, gz + dz] for dx in (0.13, 0.15, 0.17)
+                  for dy in (-0.04, -0.02, 0.0, 0.02, 0.04) for dz in (0.0, -0.05)])
+  _fold(mi, far, t)
+  return far
+
+
+def _fold(mi, points, t: float):
+  frame = NS(points=np.asarray(points, dtype=float))
+  mi.latest_depth = lambda: frame
+  mi._frame_t, mi._frame_level = t, True
+  mi._look_step()
+
+
+def test_what_it_saw_only_near_a_hand_that_holds_is_forgotten_when_that_hand_lets_go():
+  """#797: a plate held at its wall stays in the depth camera's frame to 0.17
+  m from the grip, past `HELD_DEPTH_M`; folded into the arms' memory and kept
+  as faces, its far half refused the next reach's swing 25 s on where the
+  plate no longer was. Folded through the body's own look while the left
+  gripper reads held, it is gone from what a reach is judged against once the
+  grip reads let go -- the steps after, nothing asked -- and a counter's face
+  seen before the hold is still there."""
+  from test_guard import _floor_body
+  body = _floor_body()
+  try:
+    mi = body.mission
+    held = {"left": False, "right": False}
+    for side in hm.SIDES:
+      mi.reach.grippers[side].held = lambda side=side: held[side]
+    mi.level = lambda: True
+    mi._place_step = lambda: None
+    # ...its model of itself posed by its own steps, as a flight's is
+    body.run(body.hold_routine(0.1))
+    t = float(body._d.time)
+    face = np.array([[0.45, y, z] for y in np.arange(-0.3, 0.31, 0.02) for z in np.arange(0.3, 0.71, 0.02)])
+    _fold(mi, face, t)
+    faces = len(mi.arms_seen())
+    far = _plate_ghost(mi, held, t + 0.2)
+    seen = mi.arms_seen()
+    ghost = mi._in_stance(far)
+
+    def near(pts):
+      return int((np.linalg.norm(seen[:, None, :] - pts[None, :, :], axis=2) < 0.015).any(axis=0).sum())
+    assert near(ghost) >= 10, "the premise: the plate's far half kept as faces"
+    held["left"] = False
+    body.run(body.hold_routine(0.05))
+    seen = mi.arms_seen()
+    assert near(ghost) == 0, "the far half forgotten at the let-go"
+    assert len(seen) == faces, "the counter's face kept"
+  finally:
+    body.close()
+
+
 # ---- the judgment -------------------------------------------------------------------------------
 
 

@@ -171,6 +171,18 @@ HELD_DROP_M = 0.16
 #: fork's head stay in its frame, as they did (#762: at 0.20 the pass laid
 #: no better).
 HELD_DEPTH_M = 0.12
+#: A PLACE SEEN ONLY NEAR A HAND THAT HOLDS IS THAT HAND'S TO FORGET (#797's
+#: option 2; `ArmsMemory.holds`): what its depth camera saw within this of a
+#: grip that reads held, m -- placed as the self-filter places it -- is kept in
+#: its arms' memory as that hand's until a sight with no such grip near
+#: confirms it, and forgotten when that grip reads let go: past `HELD_DEPTH_M`
+#: a plate held at its wall stays in the frame to 0.17 m from the grip, and
+#: kept as faces for `KNEE_S`, its far half refused the next reach's swing
+#: where the plate no longer was.
+HELD_SEEN_M = 0.25
+#: ...each grip's bit in what the memory keeps: a voxel the hands whose let-go
+#: forgets it.
+GRIP_BITS = {"left": 1, "right": 2}
 #: A CARRY BEGINS WITH A LIFT, AND WHAT DOES NOT COME AWAY IS LET GO (#682;
 #: `to_walk_routine`): a hand that holds is first pulled this far straight up,
 #: m, with at most this much, N -- the most the standing body holds at a hand
@@ -380,22 +392,46 @@ class ArmsMemory(KneeMemory):
   `ARMS_VOX_M` wide, placed in its believed world, the newest sight of each
   kept, what a frame sees afresh past `KNEE_FULL_M` replacing what was kept
   there, forgotten where the belief jumps or no leg counts how the body
-  moved. Read by a procedure's reach alone (`HumanoidMission.arms_seen`)."""
+  moved. Read by a procedure's reach alone (`HumanoidMission.arms_seen`).
+  ⚠ A VOXEL SEEN ONLY NEAR A HAND THAT HOLDS IS THAT HAND'S (#797,
+  `HELD_SEEN_M`; `held`, `holds`): forgotten when its grip reads let go,
+  unless a sight with no such grip near it confirmed it."""
 
   def __init__(self) -> None:
     super().__init__()
     self.pts = np.zeros((0, 3))
+    #: by voxel, the grips (`GRIP_BITS`) whose let-go forgets it: every sight
+    #: of it came within `HELD_SEEN_M` of each while it read held
+    self.held = np.zeros(0, dtype=np.int8)
+    #: the grips that read held as `holds` last asked, or that a fold since
+    #: saw something near
+    self.holding = 0
 
   def forget(self) -> None:
-    self.pts, self.t = np.zeros((0, 3)), np.zeros(0)
+    self.pts, self.t, self.held = np.zeros((0, 3)), np.zeros(0), np.zeros(0, dtype=np.int8)
 
-  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0) -> None:
+  def holds(self, grips: int) -> None:
+    """The grips that read held now (`GRIP_BITS`): each that held as last
+    asked and no longer does has let go, and the voxels seen only near it
+    while it held are forgotten -- what it held, it may have been."""
+    gone = self.holding & ~grips
+    self.holding = grips
+    if gone and len(self.pts):
+      keep = (self.held & gone) == 0
+      if not keep.all():
+        self.pts, self.t, self.held = self.pts[keep], self.t[keep], self.held[keep]
+
+  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0,
+           near: np.ndarray | None = None) -> None:
     """A levelled frame's points (from the pelvis along its heading, z over
     the floor; what a hand holds already out) at time `t`, its camera turned
     `facing` rad off the heading: those from `LOW_MIN_Z` to `ARMS_TOP_Z`
     within `KNEE_M` kept, in the believed world, in place of what was kept
     where the frame saw past it afresh (`KneeMemory.fold`'s rule); what is
-    older or further gone."""
+    older or further gone. `near`: by point, the grips that read held within
+    `HELD_SEEN_M` of it (`GRIP_BITS`), None for none -- a voxel keeps a
+    grip's bit only while every sight of it, this frame's and the one kept,
+    had that grip near it (#797)."""
     self._jumped(corrected)
     p = points
     keep = ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= ARMS_TOP_Z)
@@ -403,6 +439,10 @@ class ArmsMemory(KneeMemory):
     x, y, yaw = (float(v) for v in pose)
     c, s = math.cos(yaw), math.sin(yaw)
     q = p[keep]
+    bits = (np.zeros(len(q), dtype=np.int8) if near is None
+            else np.asarray(near, dtype=np.int8)[keep])
+    if len(bits):
+      self.holding |= int(np.bitwise_or.reduce(bits))
     new = np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1], q[:, 2]], axis=1)
     rel = self._from(pose)
     r = np.hypot(rel[:, 0], rel[:, 1])
@@ -417,15 +457,19 @@ class ArmsMemory(KneeMemory):
     old = (t - self.t <= KNEE_S) & (r <= KNEE_M) & ~afresh
     pts = np.concatenate((new, self.pts[old]))
     ts = np.concatenate((np.full(len(new), float(t)), self.t[old]))
+    hb = np.concatenate((bits, self.held[old]))
     if not len(pts):
-      self.pts, self.t = pts.reshape(0, 3), ts
+      self.pts, self.t, self.held = pts.reshape(0, 3), ts, hb
       return
     # ...one a voxel, the newest sight of it: its index packed into one key
     # (a voxel's three indices each well inside 2**20 either side)
     v = np.round(pts / ARMS_VOX_M).astype(np.int64) + (1 << 20)
     key = (v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2]
-    _, first = np.unique(key, return_index=True)
-    self.pts, self.t = (v[first] - (1 << 20)) * ARMS_VOX_M, ts[first]
+    _, first, inverse = np.unique(key, return_index=True, return_inverse=True)
+    # ...a grip's bit kept only where every sight of the voxel had it (#797)
+    held = np.full(len(first), sum(GRIP_BITS.values()), dtype=np.int8)
+    np.bitwise_and.at(held, inverse.reshape(-1), hb)
+    self.pts, self.t, self.held = (v[first] - (1 << 20)) * ARMS_VOX_M, ts[first], held
 
   def near(self, pose, corrected) -> np.ndarray:
     """The voxels from its pelvis along its heading, z over the floor, where
@@ -468,16 +512,22 @@ class ArmsMemory(KneeMemory):
     return pts[self.pts[:, 2] < high[inverse] - top_m - 1e-9]
 
   def kept_state(self) -> tuple[dict, dict]:
-    return ({"seen": None if self.seen is None else [float(v) for v in self.seen]},
-            {"armsPts": self.pts, "armsT": self.t})
+    return ({"seen": None if self.seen is None else [float(v) for v in self.seen],
+             "holding": int(self.holding)},
+            {"armsPts": self.pts, "armsT": self.t, "armsHeld": self.held})
 
   def restore_kept(self, state: dict | None, arrays: dict) -> None:
     if state is None or "armsPts" not in arrays:
       self.forget()
       self.seen = None
+      self.holding = 0
       return
     self.pts = np.asarray(arrays["armsPts"], dtype=float).reshape(-1, 3)
     self.t = np.asarray(arrays["armsT"], dtype=float)
+    # ...a save from before #797 kept no hand's: every voxel confirmed
+    self.held = (np.asarray(arrays["armsHeld"], dtype=np.int8) if "armsHeld" in arrays
+                 else np.zeros(len(self.pts), dtype=np.int8))
+    self.holding = int(state.get("holding", 0))
     self.seen = None if state["seen"] is None else np.array(state["seen"], dtype=float)
 
 
@@ -751,6 +801,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...nothing seen while the get-up policy has every joint: no arm's
       # loop poses its model of itself, so no picture can be placed
       self.sight.step(float(self.data.time), sees=self.legs != "getup")
+    # ...a hand that let go forgets what it saw only near it while it held
+    # (#797): every step, a let-go's in a bow among them
+    self.swing.holds(self._grips_held())
     self._steps += 1
     self._on_step()
 
@@ -1418,9 +1471,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     as last posed (its drivers' readings and its IMU), and the radius round
     it: `radius`, else the LIDAR's (`HELD_DROP_M`, read as it is called);
     None with nothing held."""
+    grips = self._held_grips()
+    if not grips:
+      return None
+    return np.array([p for _, p in grips]), HELD_DROP_M if radius is None else radius
+
+  def _held_grips(self) -> list[tuple[str, tuple]]:
+    """Each side whose gripper says it holds something and its grip, placed
+    as the self-filter places it (`_held_drop`)."""
     held = [s for s in hm.SIDES if self.reach.grippers[s].held()]
     if not held:
-      return None
+      return []
     sm = self.odo.sm
     d = sm.d
     rot, root = d.xmat[sm.root], d.xpos[sm.root]
@@ -1430,8 +1491,26 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     for side in held:
       p = d.site_xpos[sm.grip[side]]
       v = p - root
-      out.append((c * v[0] + s_ * v[1], -s_ * v[0] + c * v[1], float(p[2])))
-    return np.array(out), HELD_DROP_M if radius is None else radius
+      out.append((side, (c * v[0] + s_ * v[1], -s_ * v[0] + c * v[1], float(p[2]))))
+    return out
+
+  def _held_near(self, points: np.ndarray) -> np.ndarray | None:
+    """By point of a levelled frame, the grips that read held within
+    `HELD_SEEN_M` of it (`GRIP_BITS`, placed as `_held_drop` places them):
+    what its arms' memory forgets at their let-go (#797). None with nothing
+    held."""
+    grips = self._held_grips()
+    if not grips or not len(points):
+      return None
+    bits = np.zeros(len(points), dtype=np.int8)
+    for side, p in grips:
+      d2 = ((points - np.asarray(p, dtype=float)[None, :]) ** 2).sum(axis=1)
+      bits[d2 <= HELD_SEEN_M * HELD_SEEN_M] |= GRIP_BITS[side]
+    return bits
+
+  def _grips_held(self) -> int:
+    """The grips whose gripper says it holds something (`GRIP_BITS`)."""
+    return sum(b for s, b in GRIP_BITS.items() if self.reach.grippers[s].held())
 
   def _front_blocked(self, angles, ranges) -> bool:
     return bool(len(self.in_front(angles, ranges)))
@@ -1505,7 +1584,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._fold_low(points)
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
-    self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
+    # ...what it saw near a hand that holds, that hand's to forget at its
+    # let-go (#797)
+    self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing,
+                    near=self._held_near(points))
 
   def arms_seen(self) -> np.ndarray:
     """What its depth camera has seen where its arms swing (`ArmsMemory`) at a
