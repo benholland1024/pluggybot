@@ -406,12 +406,32 @@ PASS_CUP_RIGHT, PASS_CUP_MID = 0.20, 0.15
 #: kitchen shelf's 18 of 83 at its `SHELF_FORK_PUT`).
 PASS_FORK_LEFT, PASS_FORK_MID = 0.17, 0.14
 #: How far the cup set down may lie from where the card, looked at again with
-#: the cup down and still held, puts its place before it is lifted 1.5 cm,
-#: moved there and set down again, m: the reach and the pull down turned the
-#: stance under the hand 1-2.5 deg (a stance stepped sideways before them, 2.5
-#: deg), each degree 0.6 cm at the cup's place (SimNotes, "The place laid from
-#: the pass").
+#: the cup down and still held, puts its place before it is moved there
+#: (`PASS_CUP_SLIDE`), m: the reach and the pull down turned the stance under
+#: the hand 1-2.5 deg (a stance stepped sideways before them, 2.5 deg), each
+#: degree 0.6 cm at the cup's place (SimNotes, "The place laid from the pass").
 PASS_CUP_AGAIN = 0.01
+#: The cup's re-set (`PASS_CUP_AGAIN`) slid on the table, never lifted: the
+#: held cup moved where the card puts its place at the height its press left
+#: the hand, `PASS_CUP_SLIDE_UP` higher, and let go there; where the move
+#: reads false, the hand goes back to where it began (`go`), as the kitchen
+#: shelf's re-set does (`SHELF_CUP_UNDO`). Lifted 1.5 cm, the move went out of
+#: reach and swung the hand about 7 cm right, and the second press down drifted
+#: the cup 1-2.7 cm ahead; 2 mm up, the cup's friction on the table held the
+#: hand short inside the move's 1 cm arrival (`reach.ARRIVE_M`) and a cup came
+#: down 25.3 mm off where 5 mm up it came down 23.4 (SimNotes, "The place laid
+#: from the pass", round 14).
+PASS_CUP_SLIDE_UP = 0.005
+PASS_CUP_SLIDE = ('''      pull("right", 0, 0, 1, 20, 0.015, give=0)
+      if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z")):
+        pass
+      pull("right", 0, 0, -1, 6, 0.05, give=0)
+''', '''      rx = read("right.x")
+      ry = read("right.y")
+      rz = read("right.z") + %(cup_slide_up)g
+      if not move_hand("right", rx + dx, ry + dy, rz):
+        go("right", rx, ry, rz, 20, 0)
+''')
 #: How far the plate's trip turns left after its walk to the pass, rad, before
 #: it walks up to the plate: the walk's `face` stops 5.6 deg short of square to
 #: the pass (median; sd 2.9), and turned right of square 8 deg or more, the
@@ -702,16 +722,17 @@ def _pass_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the pass's reference: the procedures its runs call
   (the walks to the pass and to the place, `near`, `go`, `fix`) and its
   three runs, a piece each, the address its offer gives in its finds, the
-  plate read again once laid (`PASS_CHECK`) and the fork's put-down's step
-  the shelf's (`PASS_FORK_STEP`)."""
+  cup's re-set slid (`PASS_CUP_SLIDE`), the plate read again once laid
+  (`PASS_CHECK`) and the fork's put-down's step the shelf's
+  (`PASS_FORK_STEP`)."""
   place = TABLE_APPROACH
   for old, new in PASS_TO_PLACE:
     assert place.count(old) == 1, old
     place = place.replace(old, new)
-  terms = {**_pass_terms(), **_check_terms()}
-  assert PASS_FORK.count(PASS_FORK_STEP[0]) == 1
+  terms = {**_pass_terms(), **_check_terms(), "cup_slide_up": PASS_CUP_SLIDE_UP}
+  assert PASS_FORK.count(PASS_FORK_STEP[0]) == 1 and PASS_CUP.count(PASS_CUP_SLIDE[0]) == 1
   return ((PASS_TO % terms, place % terms, PASS_NEAR, PASS_GO, PASS_FIX),
-          (PASS_CUP % terms, (PASS_PLATE + PASS_PLATE_CHECK) % terms,
+          (PASS_CUP.replace(*PASS_CUP_SLIDE) % terms, (PASS_PLATE + PASS_PLATE_CHECK) % terms,
            PASS_FORK.replace(*PASS_FORK_STEP) % terms))
 
 

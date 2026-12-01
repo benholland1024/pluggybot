@@ -1329,9 +1329,13 @@ save a filmstrip PNG named after the script.
   left, the fork's pull down ended out of reach above the table 4 times in
   40 and the fork was let go up to 8 cm over it),
   ⚠ looks at the card again once the cup is set down and still held, and
-  where the cup's place lies 1 cm or more from where its hand was sent lifts
-  it 1.5 cm, moves it there and sets it down again (the reach and the pull
-  down turned the stance under it, 0.6 cm a degree), ⚠ turns the plate's trip
+  where the cup's place lies 1 cm or more from where its hand was sent slides
+  it there on the table, 5 mm up from where its press left the hand, never
+  lifted or pressed again, the hand back where it began if that move reads
+  false (the reach and the pull down turned the stance under it, 0.6 cm a
+  degree; `PASS_CUP_SLIDE`, the loop of 11-30's B8: lifted 1.5 cm, the move
+  swung out of reach about 7 cm and the second press drifted the cup 1-2.7
+  cm), ⚠ turns the plate's trip
   left 0.10 rad after its walk to the pass (the walk's `face` stops a median
   5.6 deg short of square, and from a stance turned right 8 deg or more the
   hand-over swung the plate into the pass's top, a drop), ⚠ tries the
@@ -1356,7 +1360,8 @@ save a filmstrip PNG named after the script.
   the kitchen's shelf", has every number), no tag added. Its reference
   (`solutions.SHELF`) is the pass's three runs, each piece fetched from the
   shelf and laid as the pass lays it but a check that it is still held,
-  without the pass's plate read again (`test_solutions`): ⚠ the board above is at the standing head's height
+  without the pass's plate read again, and its cup's re-set lifted as before
+  where the pass's slides (`test_solutions`): ⚠ the board above is at the standing head's height
   (1.34 m), ⚠ `spot` reads a piece there only from close in (the walk stands
   2.2 m behind the pass's tags), ⚠ the left pre-pose rolls out to 1.2 before
   its elbow bends to 1.9 (the pass's puts the gripper on the board's edge),

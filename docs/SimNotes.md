@@ -9408,6 +9408,31 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     read and part there: of the 11 flips 5 were the fork's pick at the pass
     failing (2 of the reference's misses, 3 of its), and the cup's 9 misses,
     7 of them drops on its way, were both arms'.
+  - **The bar on round 2's candidate** (bb86e5dc, one pod, an AMD EPYC 7702):
+    22 of 32 over the tour and 25 of 32 sealed by bb86e5dc, no fall -- under
+    its tour half. 8 of its 10 tour misses are draws the base's reading on the
+    release tree failed (A3), 6 the same way (garden_23's cup drop at the same
+    4.1 m/s): on one tree the tour's misses replay draw by draw until
+    something acts before them. Its three cups 2.5-3.4 cm off had each been
+    re-set to within 0.4-1.3 cm, and the re-set's second press down drifted
+    them 1.1-2.7 cm ahead; its four forks 2.5-2.8 cm off were already off held
+    5 cm over the table (their place in the jaws). On #771's plate (bb86e5dc
+    merged with 765db392, apart from the bar) the same 64 draws laid 25 and
+    28, no fall.
+  - **Round 3's candidate**: the cup's re-set slid (`PASS_CUP_SLIDE`). The
+    re-set's press down moved the cup a median 9-12 mm over the base's dev
+    rows (27 of 55 more than 10 mm), mostly ahead, and the second look, which
+    reads the card against where the hand was sent, never sees it; round 2's
+    two dev cup misses were each the lifted move going out of reach, the
+    hand swung about 7 cm right for an ask of 2. Smoked on spent round-2
+    draws (the replay exact), the cup's offset at the end, mm, the base's and
+    the slide's: 53.7 and 8.5, 44.1 and 5.0 (the swings), 24.9 and 23.4,
+    21.5 and 23.2; at 2 mm up rather than 5, 25.3 and 24.7 for the last two
+    (the cup's friction holds the hand short inside the move's 1 cm arrival),
+    and 14.0 and 12.9, 13.5 and 3.7, 20.5 and 24.1 elsewhere. A lifted move
+    from where the hand pressed, lowered until its height read the press's
+    again, slid the hand 2 cm across as it came down and put one cup off the
+    table; a lighter press kept both the swing and the drift.
 
 ## The place laid from the kitchen's shelf (#682's stage C, the full task)
 
