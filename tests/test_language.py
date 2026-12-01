@@ -814,8 +814,11 @@ def test_the_arms_axes_ramp_at_its_slew_and_the_world_names_them_all():
   assert all(a.lo < a.hi and a.speed > 0 for a in axes.AXES.values())
   # the served world names every axis and every sensor its body has, and
   # every one registered is its body's: the humanoid is the one body (#559)
+  # -- but the store's register's, a world's where it has a checkout (#764)
+  from pluggybot.home import checkout
   assert set(HOME.axes) == set(axes.BODY_AXES["humanoid"]) == set(axes.AXES)
-  assert set(HOME.sensors) == set(axes.SENSORS)
+  unserved = set() if checkout.SERVED else set(axes.REGISTER_SENSORS)
+  assert set(HOME.sensors) == set(axes.SENSORS) - unserved
   assert len(HOME.sensors) == len(set(HOME.sensors)), "a sensor named twice"
 
 

@@ -91,6 +91,11 @@ FOUND_AFTER = {"stock_shelf_far": (85,)}
 #: rack's tags no served house has (`home.store.LOADING`): priced in a house
 #: they are put into (`put_in_loading`), as `solve.py --feature far` flies.
 LOADING_JOBS = ("stock_shelf_far",)
+#: The jobs at the shop's checkout (#764, not offered), whose scanner, tags,
+#: mat and register no served house has (`home.checkout.SERVED`): priced in a
+#: house it is put into (`put_in_checkout`), as `solve.py --feature checkout`
+#: flies.
+CHECKOUT_JOBS = ("checkout",)
 #: The shop's shelf's place: the store's left tag, which the shelf's walk
 #: finds round the shop's address (`solutions.STOCK_APPROACH`): its labels
 #: and products are no places (`world_facts`).
@@ -125,12 +130,14 @@ BIG_PACK_WH = 40.0
 
 def _place_tag(target: str) -> int:
   """The tag a target's place is found by: the counter's row's over its
-  prop, the shop's shelf's store tag, the restaurant's place card."""
-  from pluggybot.home import storeroom
+  prop, the store tag for the shop's shelf and its checkout (whose walk finds
+  it first, `solutions.CHECKOUT_APPROACH`, #764), the restaurant's place
+  card."""
+  from pluggybot.home import checkout, storeroom
   from pluggybot.perception.tags import PLACE_TAG_IDS
   if target in storeroom.TAGS:
     return storeroom.TAGS[target]
-  return STORE_TAG if target == store.SHELF else PLACE_TAG_IDS[0]
+  return STORE_TAG if target in (store.SHELF, checkout.COUNTER) else PLACE_TAG_IDS[0]
 
 
 def found_first(action: str) -> tuple[int, ...]:
@@ -181,6 +188,20 @@ def put_in_loading(actions) -> bool:
   return True
 
 
+def put_in_checkout(actions) -> bool:
+  """Whether this script puts the shop's checkout into the house for
+  `actions` -- where it is priced and the served house has none
+  (`home.checkout.SERVED`, #764) -- and, if so, does it for the whole
+  process, as `solve.py --feature checkout` does: its things in the model,
+  its tags among the places and its register among the world's sensors,
+  which all read the flag, so before the world is built."""
+  from pluggybot.home import checkout
+  if checkout.SERVED or not any(a in CHECKOUT_JOBS for a in actions):
+    return False
+  checkout.SERVED = True
+  return True
+
+
 def world_model(world: str, actions=()) -> mujoco.MjModel:
   """The world compiled with its body in it -- and, where the shop's shelf is
   priced where the served house has none (`home.store.SERVED`), its stock
@@ -198,8 +219,10 @@ def world_model(world: str, actions=()) -> mujoco.MjModel:
 def house(world: str, actions=()) -> tuple[bool, dict, mujoco.MjModel]:
   """The world `actions` are priced in: whether the loading zone's tags were
   put into it (`put_in_loading`, first: its places and its model are both
-  read off `home.store.LOADING`), its configuration and its model."""
+  read off `home.store.LOADING`; the checkout likewise, `put_in_checkout`),
+  its configuration and its model."""
   loading = put_in_loading(actions)
+  put_in_checkout(actions)
   return loading, world_config(world), world_model(world, actions)
 
 
