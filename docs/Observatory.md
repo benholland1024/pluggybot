@@ -13,11 +13,13 @@ observatory is NOT a result: it reports into the issue it informs.
 ### `spot`'s words say its normal points into the tag's face (#776's option 1, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one sentence and six sensor lines, on
-purpose: the prompt `3f8b2dc7…` (72,160 characters, 17 sections) becomes
-`72ba9d1d…` (72,233, 17 sections), one section moved, PROCEDURES YOU MAY
-WRITE (+73); the session host's hello `9dcf6202` becomes `63b8b6d3` (its
-body's `spot` text and the same six lines, in its vocabulary and its index).
-No History line is new or reworded. Each a draft for Ben:
+purpose: on `loop-staging` e0eaf6e2 the prompt `87e52cc0…` (72,462
+characters, 17 sections) becomes `d73ae73f…` (72,535, 17 sections), one
+section moved, PROCEDURES YOU MAY WRITE (+73); the session host's hello
+`53cee523` becomes `a752067d` (its body's `spot` text and the same six lines,
+in its vocabulary and its index). Built first on 503a9a6c (C11,
+`loop-words4`'s 48a79f34), the same words read `3f8b2dc7…` -> `72ba9d1d…` and
+`9dcf6202` -> `63b8b6d3`. No History line is new or reworded. Each a draft for Ben:
 - `spot`'s text, BEFORE: "Where its face is, which way the face looks and
   which way its edges run ride `spot.*`." AFTER: "Where its face is, the way
   into it and which way its edges run ride `spot.*`: `spot.nx`..`nz` point
