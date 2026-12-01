@@ -383,8 +383,11 @@ KINDS: dict[str, TaskKind] = {
   # products and labels, the cart standing in the loading zone in front of
   # its rack (`home.store.set_outs`), each product carried about 11 m through
   # the staff door, graded by the shelf check's evaluator. NOT OFFERED, no
-  # cadence row; its sentence #761's draft. Unmeasured: its energy a guess off
-  # #761's stage 0 (30-45 Wh at the explore's 173 W), no row until measured.
+  # cadence row; its sentence #761's draft. Its energy measured in one flight
+  # (`energy_spike.py` at f75a7aa3, #761's review): from the house's station,
+  # the dearest for the shop's shelf, draw 0, the area remembered, 17.396 Wh
+  # over 372.7 s, both trips flown -- rounded up; no `energy.json` row while
+  # no world offers it.
   "stock_shelf_far": TaskKind(
     "stock_shelf_far", task="stock_shelf_far", target_kind="shelf",
     template="Stock the store's shelf from the loading zone's cart: the candle over label "
@@ -394,7 +397,7 @@ KINDS: dict[str, TaskKind] = {
              "minutes of taking this job, without falling; graded when you say you are done and "
              "5 s later. These were set out at t={offered}, when this job was offered. No "
              "errand does this: write the procedure.",
-    estimate_wh=45.0, discharge="procedure", draws=True, minutes=FAR_MINUTES),
+    estimate_wh=17.40, discharge="procedure", draws=True, minutes=FAR_MINUTES),
   # ...and its full task (#682's stage C; Ben, 11-26): the same place, its
   # pieces set out on the restaurant kitchen's shelf, on its third board
   # (`home.restaurant.SET_OUTS`), each carried 10-13 m through the staff door

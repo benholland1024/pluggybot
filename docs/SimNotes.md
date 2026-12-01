@@ -13441,6 +13441,14 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
   23 of 32 and 27 of 32 on fresh dev draws, 50 of 64, no fall, where 2edd214c read 19 of 32 and a fall beside the
   23 -- and its bar 25 of 32 over the tour and 27 of 32 sealed by 37c227d0, no fall (#796's misses 1
   and 3): the bar met.
+- **Its energy, measured in one flight** (`energy_spike.py --actions stock_shelf_far --battery-wh 100` at
+  f75a7aa3, on the dev box): from the house's station, the dearest for the shop's shelf, draw 0, the robot's own
+  noise, its area remembered -- 17.396 Wh over 372.7 s (168 W), both trips flown and the frame then dropped. The
+  area took two rounds to remember: tag 70 found in 577.5 s (#796), the first dock's fix then moved the belief 40 cm
+  and dropped the places (#681). The rack's tag 85 is searched round the cart's place, never round the shop's
+  address: it is 10.75 m from the address, and a search's viewpoints keep within 7.5 m of it. No `energy.json` row
+  while the kind is unoffered (`--write` takes nothing of a house with the rack's tags put in); below the table's
+  dearest, 25.164, as a row it would move no margin.
 
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 
