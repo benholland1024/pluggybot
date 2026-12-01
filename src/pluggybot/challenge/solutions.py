@@ -1048,12 +1048,17 @@ STOCK = _stock_job()
 #: then both trips -- each #736's own `one` (`hands_check.SHELF`), its
 #: sidestep carry a walk off tag 85 to `FAR_OUT` m out of the shelf in front
 #: of its label, its trip back cut: the walk back to the cart off 85 and a
-#: step in off the candle's tag take its place.
+#: step in off the candle's tag take its place. The frame's tag is looked at
+#: once before its pick, standing where the find left the robot: without that
+#: look, #736's move in was held back at 5 picks of 32 where it was at 2 (R3,
+#: the same draws, nothing else changed before the pick), and of the three it
+#: added, one fell in the pick's retry and two never lifted the frame.
 FAR_RUN = '''def stock():
   budget(steps=200, seconds=1500)
   find(85, %(ax)g, %(ay)g, 120)
   bx = read("find.x")
   by = read("find.y")
+  if not spot(77): pass
   one(%%(frame)d, 0, bx, by)
   if not drive_to(bx + %(dx)g, by + %(dy)g, 300): pass
   if not face(%(facing)g): pass
@@ -1083,12 +1088,11 @@ FAR_FRAME_UP = 0.025
 #: in, m: gripped `FAR_FRAME_UP` above its middle, it rode 3-4 cm over the upper
 #: board's top in #736's carry-in (traced: the hand's sag and the frame's hang),
 #: and its strut's foot caught the board's front edge -- the frame slipped out of
-#: the jaws, or was left at the edge and fell (R1: 3 of 27 set-downs).
+#: the jaws, or was left at the edge and fell (R1: 3 of 27 set-downs). Its pull
+#: down onto the board is as much longer: at #736's 0.1 m it ran its whole way
+#: short of the board at 3 of 30 set-downs, #736's press after it, and all 3
+#: were lost -- two of them falls (R3).
 FAR_FRAME_LIFT = 0.03
-#: How hard the frame is squeezed, N (#736's 40 for the candle): its first
-#: lead with Ben's second (round 1's best two), against R2's frames let go in
-#: the walk itself, 4 of 31 carried (R3's arm b).
-FAR_FRAME_SQUEEZE = 80
 #: Where the carried walk goes first, m west of the staff door's middle: past
 #: the door it turned into the aisle round the shelf's north-west corner, the
 #: carried hand on the inside of that turn -- the shelf's hardest touch on a
@@ -1148,7 +1152,7 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
   one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
   one = _rep(one, "z=z+0.075+oz;", f"z=z+0.075+oz+{FAR_FRAME_LIFT:g}*(1-i);")
-  one = _rep(one, 'close_hand("left",40)', f'close_hand("left",40+{FAR_FRAME_SQUEEZE - 40:g}*(1-i))')
+  one = _rep(one, 'pull("left",0,0,-1,6,0.1,give=0)', f'pull("left",0,0,-1,6,0.1+{FAR_FRAME_LIFT:g}*(1-i),give=0)')
   one = _rep(one, "  side(my-0.87+0.36*i-0.25*k+tz)\n",
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
