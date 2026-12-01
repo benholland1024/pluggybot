@@ -1634,10 +1634,12 @@ def trunk_model() -> SelfModel:
   return _TRUNK
 
 
-def _past_bound(posture, deepest: float | None) -> bool:
-  """Whether a posture search bounded at `deepest` (a pull's, #795) passes
-  over `posture`: bowed deeper than that pitch, rad."""
-  return deepest is not None and float(posture[1]) > deepest + 1e-9
+def _past_bound(posture, deepest: tuple | None) -> bool:
+  """Whether a posture search bounded at `deepest` (a pull's, #795: a pitch
+  and a waist's turn, rad) passes over `posture`: bowed deeper than that
+  pitch AND turned further round than that turn, either way."""
+  return (deepest is not None and float(posture[1]) > deepest[0] + 1e-9
+          and abs(float(posture[2])) > deepest[1] + 1e-9)
 
 
 class Reach:
@@ -2400,7 +2402,7 @@ class Reach:
 
   def posture_for(self, side: str, pos, rot=None, onward: bool = False,
                   past=(), postures=None, judge: bool = False,
-                  deepest: float | None = None) -> tuple | None:
+                  deepest: tuple | None = None) -> tuple | None:
     """The least-bent posture (`CARRY_POSTURES`: the legs' and the waist's)
     from which `side`'s grip reaches `pos` -- turned to `rot`, or at any
     turn -- on the robot's model of itself as it would stand in each, its
@@ -2413,7 +2415,8 @@ class Reach:
     posture it held again, and ended out of reach (#626, #627). `judge`: a
     procedure's, each posture it would change to passed over where its trunk
     would meet what it saw (#763, `_trunk`) -- the first such, `trunked`.
-    `deepest`: none bowed deeper than this pitch, rad (a pull's, `pull`)."""
+    `deepest`: none bowed deeper than its pitch AND turned further round than
+    its turn, rad (a pull's, `pull`, #795's C2)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     lean, arms = self._lean(), self._arms()
@@ -2458,7 +2461,7 @@ class Reach:
     return None
 
   def path_for(self, side: str, poses, rot=None, postures=None,
-               judge: bool = False, deepest: float | None = None) -> tuple | None:
+               judge: bool = False, deepest: tuple | None = None) -> tuple | None:
     """A posture (`CARRY_POSTURES`, the least bent first) from which `side`'s grip
     FOLLOWS `poses` (stance frame) in turn at the turn `rot` -- or at each
     pose its own, where `rot` is a list -- the first
@@ -2474,8 +2477,8 @@ class Reach:
     and jerked the lid shut at 3.3 rad/s (#493). `postures`: those alone
     (`keep`). `judge`: a procedure's, each posture it would change to passed
     over where its trunk would meet what it saw (#763, `_trunk`) -- the
-    first such, `trunked`. `deepest`: none bowed deeper than this pitch, rad
-    (a pull's, `pull`)."""
+    first such, `trunked`. `deepest`: none bowed deeper than its pitch AND
+    turned further round than its turn, rad (a pull's, `pull`, #795's C2)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     poses = [np.asarray(p, dtype=float) for p in poses]
@@ -2690,8 +2693,11 @@ class Reach:
     # NEVER AS SENSED: off the IMU a settling stand read -0.002 rad and ruled out
     # every posture level with it, and a body rising out of a bow was bounded at
     # its mid-rise pitch. (One kept, #719, takes no other posture anyway.)
-    deepest = (float(self.posture[1]) + POSTURE_TOL[1] if verb and not gripped and kept is None
-               else None)
+    # ...C2 (#795's round 3): a deeper bow, but turned no further round than
+    # the posture asked: the table's cup is reached by its pull down a level
+    # deeper, square, and the fall's bow was 0.8 rad turned 60 deg.
+    deepest = ((float(self.posture[1]) + POSTURE_TOL[1], abs(float(self.posture[2])) + POSTURE_TOL[2])
+               if verb and not gripped and kept is None else None)
     bound = {} if deepest is None else {"deepest": deepest}
     posture = (None if not gripped and self._pressed(self.force[side], force)
                else kept if kept is not None
