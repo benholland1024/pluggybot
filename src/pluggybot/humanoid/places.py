@@ -14,10 +14,13 @@ standing still spends no render.
 
 FINDING (`find_routine`). Where it should be first: where it was found,
 or where the row's drawing puts it off a sign already read
-(`Places.expected`) -- facing it from its standoff, a look and a look
-round, the walk there given what a walk that long needs
-(`guess_patience`). Else to `near` -- a job's address, in the map -- over
-#399's planner, and a search round it: a look-around (`LOOK_AROUND_DEG` turns, a
+(`Places.expected`) -- facing it from its standoff, a look (the other
+robot standing across it waited for, then a look again from there: #783's
+`_wait_across_routine`) and a look round, the walk there given what a walk
+that long needs (`guess_patience`). Else to `near` -- a job's address, in the map -- over
+#399's planner (or, where its plan's stand-in for it is a detour, to the floor it
+has seen nearest it on its own side: #787's `address_floor`), and a search round
+it: a look-around (`LOOK_AROUND_DEG` turns, a
 look after each) from each viewpoint `next_viewpoint` picks, the frontiers
 of its own map nearest `near` and then a lattice round it, until the tag is
 in view or its patience runs out. Every walk stops the moment the tag is
@@ -42,6 +45,7 @@ import mujoco
 import numpy as np
 
 from pluggybot.activity import cage
+from pluggybot.body import SEAT_HELD_M
 from pluggybot.control import wrap_angle
 from pluggybot.mapping.places import CLOSE_M, OBLIQUE_RAD, Places
 from pluggybot.navigator import DRIVE_STOPPED
@@ -86,6 +90,52 @@ GUESS_WALK_S_M = 10.0
 #: the quadrupeds' (#419), where the neighbours' signs 1 m either side
 #: were inside their camera's half-field and one look there fit the row.
 STANDOFF_M = 1.8
+#: ⚠ A LOOK FROM THERE THAT THE OTHER ROBOT STANDS ACROSS WAITS FOR IT,
+#: this long at most, s, out of the find's own patience (#783; SimNotes,
+#: "Places, not coordinates"): a robot its LIDAR sees, standing between its
+#: head and the place within a body's width of the line (`body.SEAT_HELD_M`;
+#: MEASURED, static rays at the counter's row: a standing robot hides part
+#: of a sign within 0.25 m of it -- an arm out, a body turned and the
+#: guess's own error are the rest). One standing still there is most often
+#: one thinking, and the cap is a median answer (11-28's 203, 138 s of wall
+#: at the world's 0.79x real time, 110 s of its own). A robot that stays
+#: longer is left to the search as before.
+HIDDEN_WAIT_S = 120.0
+#: ...standing still, its senses stepped, reading that again this often, s.
+HIDDEN_POLL_S = 0.5
+#: ⚠ A WALK FOR THE ADDRESS WHOSE STAND-IN IS A DETOUR GOES TO THE FLOOR IT
+#: HAS SEEN NEAREST THE ADDRESS, ON ITS OWN SIDE (#787, `address_floor`;
+#: SimNotes, "Places, not coordinates"): a sign's coordinates 5 cm off the
+#: storeroom's east wall stood in 0.60 m east, in the unknown outside it,
+#: where the floor it had seen lay 1.00 m west. That floor within this of the
+#: address, m: a step of the search's own lattice.
+ADDRESS_FLOOR_M = SEARCH_STEP_M
+#: ...each stretch of it within this further than its nearest, joined on the
+#: lattice, a side, its own the one its walk comes to first, m: past a 0.6 m
+#: counter by a 4 cm wall the far side is up to 0.7 m nearer (#787's 0.40).
+ADDRESS_SIDE_M = 1.0
+#: ...and only where the planner's walk to the stand-in is longer than its
+#: walk there by this, m as it prices them, no robot's disc taken out (they
+#: move: a detour a disc makes is not counted): twice the search's radius.
+#: MEASURED on #787's map: 27.6 against 0.9 (walked, 53-89 m round the
+#: building).
+ADDRESS_DETOUR_M = 2.0 * SEARCH_RADIUS_M
+#: ...a stand-in judged so judged again once this has passed, s: walking in,
+#: its map lays the walls on the way round and the walk there grows, and a
+#: judging is a plan's work (MEASURED, 57 ms on the dev box).
+ADDRESS_REJUDGE_S = 10.0
+
+
+def off_line(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+  """How far (px, py) stands off the line from (ax, ay) to (bx, by), m, where
+  it stands between them -- its foot on the line inside the segment -- else
+  inf: beside or behind (ax, ay) it is in no look from there to (bx, by)."""
+  dx, dy = bx - ax, by - ay
+  l2 = dx * dx + dy * dy
+  t = ((px - ax) * dx + (py - ay) * dy) / l2 if l2 > 0.0 else -1.0
+  if not 0.0 < t < 1.0:
+    return math.inf
+  return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
 def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
@@ -436,6 +486,126 @@ class HumanoidPlaces:
 
     return wall, seen, frontier, walk, known
 
+  def _across(self, at: tuple[float, float], eye=None) -> str | None:
+    """The other robot standing across its look at `at` (#783), its root, or
+    None: one its LIDAR sees (`seen_at`), standing where `others` places it
+    at its body -- `seen`, standing or walking (#675), or `resting` --
+    between `eye` (its head where none is given: its navigation camera,
+    placed as a look places it, `_placed`) and `at`, within `SEAT_HELD_M` of
+    the line (`off_line`).
+    Never one placed only where it says it is, nor one down or dead
+    (`KeepClear` says neither of those `seen` nor `resting`): on the floor
+    it is under the line to a sign, and dead it does not move until the
+    world stands it up."""
+    bodies = [b for b in self._bodies() if b.root and (b.seen or b.resting)
+              and self.seen_at(b.root) is not None]
+    if not bodies:
+      return None
+    if eye is None:
+      eye, _ = self._placed({}, ())
+    for b in bodies:
+      if off_line(b.x, b.y, float(eye[0]), float(eye[1]), at[0], at[1]) <= SEAT_HELD_M:
+        return b.root
+    return None
+
+  def _wait_across_routine(self, at: tuple[float, float], halt, until: float) -> Routine:
+    """Stand still while the other robot stands across its look at `at`
+    (`_across`), its senses stepped, reading that again every
+    `HIDDEN_POLL_S` along the line it looked along, from where it looked --
+    so one asked aside meanwhile (it rests standing) waits on the look it
+    walks back to take -- until none does, `HIDDEN_WAIT_S` is over, or `halt()`
+    (the place seen, its interrupt), and never more than a physics step past
+    `until`, the find's own end, so the find is over where its time is. The
+    wait's record on the find's trail -- whom it waited for, how long, and
+    whether one still stood across as it ended -- or None where none stood
+    across."""
+    who = self._across(at)
+    if who is None:
+      return None
+    eye, _ = self._placed({}, ())
+    t0 = float(self.data.time)
+    end = min(until, t0 + HIDDEN_WAIT_S)
+    dt = self.model.opt.timestep
+    across = who
+    while not halt():
+      left = end - float(self.data.time)
+      if left <= 0.0:
+        break
+      # ...a step at least: under half of one the hold steps nothing
+      yield from self._drive_routine(max(dt, min(HIDDEN_POLL_S, left)), 0.0, 0.0)
+      across = self._across(at, eye)
+      if across is None:
+        break
+    return {"waitedFor": who, "seconds": round(float(self.data.time) - t0, 1),
+            "across": across is not None}
+
+  def _seen_cell(self, x: float, y: float) -> bool:
+    """Has its map seen the cell (x, y) lies in -- free or solid, the
+    planner's grid's word (`_planning_at`)?"""
+    from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
+    v = self._planning_at(x, y)
+    return v is not None and not FREE_THRESH <= v <= OCC_THRESH
+
+  def address_floor(self, near: tuple[float, float],
+                    stand: tuple[float, float] | None) -> tuple[float, float] | None:
+    """Where a find's walk for its address `near` goes instead (#787), or
+    None -- to `near` itself, as before. Only where its map holds that no
+    body stands on `near` (its planner's lattice cell no floor, the map's
+    doing, never another robot's disc) and has seen `near`'s own cell, and
+    `stand` -- the plan's stand-in for `near` -- is a DETOUR: the planner's
+    walk to it longer than the walk to the floor it has seen nearest `near`
+    by more than `ADDRESS_DETOUR_M`, both from where it stands and priced as
+    the planner prices them, no robot's disc taken out, the stand-in's read
+    as `walks_m` reads a goal's (and none, no detour). That
+    floor is one a body stands on, within `ADDRESS_FLOOR_M` of `near`, ON ITS
+    OWN SIDE: of each stretch of it within `ADDRESS_SIDE_M` further than the
+    nearest (joined on the lattice), the one its walk comes to first, at its
+    point nearest `near`."""
+    from scipy import ndimage
+
+    from pluggybot.mapping import optimistic
+    from pluggybot.mapping.frontier import FREE_THRESH
+    if stand is None or not self._seen_cell(*near):
+      return None
+    g, b = self.grid, optimistic.BLOCK
+    planning = self._planning_grid()
+    cx, cy = g.world_to_cell(near[0], near[1])
+    full = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
+    cost = optimistic.coarsen(full, b)
+    lx, ly = cx // b, cy // b
+    if np.isfinite(cost[ly, lx]):
+      return None                       # ...a body stands there by its map
+    full[planning >= FREE_THRESH] = np.inf
+    seen = optimistic.coarsen(full, b)
+    side = g.resolution * b
+    n = int(math.ceil(ADDRESS_FLOOR_M / side))
+    y0, y1 = max(ly - n, 0), min(ly + n + 1, seen.shape[0])
+    x0, x1 = max(lx - n, 0), min(lx + n + 1, seen.shape[1])
+    ys, xs = np.mgrid[y0:y1, x0:x1]
+    wx, wy = g.x_min + (xs + 0.5) * side, g.y_min + (ys + 0.5) * side
+    d = np.hypot(wx - near[0], wy - near[1])
+    floor = np.isfinite(seen[y0:y1, x0:x1]) & (d <= ADDRESS_FLOOR_M)
+    if not floor.any():
+      return None
+    ring = floor & (d <= d[floor].min() + ADDRESS_SIDE_M)
+    field = self.walk_field(cost, self.pose_xy())
+    walk = field[y0:y1, x0:x1]
+    reached = ring & np.isfinite(walk)
+    if not reached.any():
+      return None
+    labels, _ = ndimage.label(ring)
+    mine = labels == labels.flat[int(np.argmin(np.where(reached, walk, np.inf)))]
+    k = int(np.lexsort((np.where(mine, walk, np.inf).ravel(), np.where(mine, d, np.inf).ravel()))[0])
+    # ...the walk to the stand-in as `walks_m` reads a goal's, the least over
+    # its lattice cell and the eight round it: the map moves between a plan
+    # and this, and a stand-in no walk reaches is no detour
+    sx, sy = (v // b for v in g.world_to_cell(stand[0], stand[1]))
+    to = field[max(sy - 1, 0):sy + 2, max(sx - 1, 0):sx + 2]
+    to = float(to.min()) if to.size else math.inf
+    if not (math.isfinite(to) and to - walk.flat[k] > ADDRESS_DETOUR_M):
+      return None
+    return round(float(wx.flat[k]), 3), round(float(wy.flat[k]), 3)
+
   def find_routine(self, tag: int, near: tuple[float, float] | None,
                    patience: float, stop=None, resume: bool = False) -> Routine:
     """Find the place `tag` marks (the module docstring). Returns its
@@ -447,8 +617,11 @@ class HumanoidPlaces:
     took, whether it was `remembered`, how many `guesses`, `viewpoints` and
     look-`arounds`, where the place is (`at`) once found, and its `trail`,
     in order: each walk -- what to (`to`: "guess", where the place should
-    be; "address"; "viewpoint") and how it ended (its `last_drive`) -- and
-    each look round (`lookedAt`); then where the belief stood (`err`
+    be; "address"; "floor", the floor it has seen by the address that a
+    walk for it went to instead, #787; "viewpoint") and how it ended (its
+    `last_drive`) -- and
+    each look round (`lookedAt`) and each wait for the other robot across a
+    look (`waitedFor`); then where the belief stood (`err`
     against the truth, a trace's). Out of time, a walk ends where it stands
     and a look-around at its next look.
 
@@ -497,15 +670,15 @@ class HumanoidPlaces:
                     else {}))
       return rec
 
-    def walked(to: str, x: float, y: float) -> None:
+    def walked(to: str, x: float, y: float, why: str | None = None, **more) -> None:
       """The walk just taken, on the trail: the body's record of it, where
       that record is this walk's, and one the find stopped saying what
-      stopped it -- "found", "out of time" or "interrupted"."""
+      stopped it -- `why`, else "found", "out of time" or "interrupted"."""
       d = self.last_drive
       mine = d is not None and math.hypot(d["goal"][0] - x, d["goal"][1] - y) < 1e-6
-      entry = {"to": to, **(d if mine else {"goal": (float(x), float(y))})}
+      entry = {"to": to, **(d if mine else {"goal": (float(x), float(y))}), **more}
       if entry.get("why") == DRIVE_STOPPED:
-        entry["why"] = ended() or DRIVE_STOPPED
+        entry["why"] = why or ended() or DRIVE_STOPPED
       rec["trail"].append(entry)
 
     def looked_round(at: tuple[float, float]) -> None:
@@ -555,6 +728,30 @@ class HumanoidPlaces:
         if ended():
           cut = mark
           break
+        # ...THE OTHER ROBOT ACROSS THAT LOOK waited for, then a look again
+        # from there (#783)
+        waited = yield from self._wait_across_routine((gx, gy), halt, until)
+        if waited is not None:
+          rec["trail"].append(waited)
+          if ended():
+            cut = mark
+            break
+          x, y = self.pose_xy()
+          if math.hypot(x - sx, y - sy) > LOOKED_M:
+            # ...asked aside as it waited -- standing still, it rests (#415)
+            # -- back to where it looked from
+            yield from self.drive_to_routine(sx, sy, timeout=min(left(), self.guess_patience(sx, sy)),
+                                             stop=halt)
+            walked("guess", sx, sy)
+            if ended():
+              cut = mark
+              break
+            x, y = self.pose_xy()
+          yield from self.face_routine(math.atan2(gy - y, gx - x))
+          self.look_for_places()
+          if ended():
+            cut = mark
+            break
         rec["arounds"] += 1
         if (yield from self._look_around_routine(halt)):
           cut = mark
@@ -562,10 +759,38 @@ class HumanoidPlaces:
         looked_round(self.pose_xy())
         continue
       if not went_near:
-        # ...else THE ADDRESS, looking as it walks
+        # ...else THE ADDRESS, looking as it walks -- or, where its plan's
+        # stand-in for it is a detour, the floor it has seen nearest it, on
+        # its own side (#787, `address_floor`): asked of the walk's own first
+        # plan, and of its plans' stand-ins as it walks, each again once
+        # `ADDRESS_REJUDGE_S` has passed; taken once
         went_near = True
-        yield from self.drive_to_routine(near[0], near[1], timeout=left(), stop=halt)
-        walked("address", *near)
+        floor, instead, judged = None, None, {}
+
+        def detour() -> bool:
+          """The plan stands in for the address by its map's doing, the
+          address's own cell seen: is it a detour (`address_floor`)? Each
+          stand-in judged again only once `ADDRESS_REJUDGE_S` has passed."""
+          nonlocal floor, instead
+          t = float(self.data.time)
+          if (floor is not None or self._stand_in is None or self._kept_by is None
+              or t - judged.get(self._stand_in, -math.inf) < ADDRESS_REJUDGE_S
+              or not self._seen_cell(*near)):
+            return False
+          judged[self._stand_in] = t
+          floor = self.address_floor(near, self._stand_in)
+          instead = None if floor is None else [round(float(v), 3) for v in self._stand_in]
+          return floor is not None
+        # ...the walk's first plan, made again as the walk begins: none left in
+        # its memo, or a walk whose first step makes none takes this one
+        self._plan_near(near[0], near[1])
+        if not detour():
+          yield from self.drive_to_routine(near[0], near[1], timeout=left(),
+                                           stop=lambda: halt() or detour())
+          walked("address", *near, why="detour" if floor is not None else None)
+        if floor is not None and not ended():
+          yield from self.drive_to_routine(floor[0], floor[1], timeout=left(), stop=halt)
+          walked("floor", *floor, address=list(near), insteadOf=instead)
         if ended():
           cut = mark
           break
