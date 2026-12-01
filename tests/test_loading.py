@@ -347,7 +347,8 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   against the served language in one library, in a house that has the
   loading zone -- each source inside the language's cap -- and only the
   runs are runnable alone. Its trips are #736's own `one` but its carry, a
-  walk, and its trip back cut: the pick and the set-down as #736's."""
+  walk, and its trip back cut: the pick and the set-down as #736's, but the
+  frame gripped `FAR_FRAME_UP` above its middle (round 1)."""
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import hands_check
   from pluggybot.lifecycle import world_facts
@@ -364,6 +365,9 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   one = helpers[1]
   shelf = hands_check.SHELF
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
-  assert one.startswith(ours.replace("def one(lab,i):", "def one(lab,i,bx,by):"))
+  grip = 'gz=read("spot.z")-0.035*i;'
+  assert ours.count(grip) == 1 and solutions.FAR_FRAME_UP > 0
+  assert one.startswith(ours.replace("def one(lab,i):", "def one(lab,i,bx,by):").replace(
+    grip, f'gz=read("spot.z")-0.035*i+{solutions.FAR_FRAME_UP:g}*(1-i);'))
   rest = shelf[shelf.index("  near(tl,0.5,0.23-tz,0.08)\n"):shelf.index("  if i==0:\n    a=0")]
   assert one.endswith(rest)

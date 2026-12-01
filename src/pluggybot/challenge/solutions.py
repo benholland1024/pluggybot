@@ -1067,6 +1067,10 @@ FAR_OUT, FAR_LEFT = 0.9, 0.23
 #: How far ahead the walk back leaves the candle's tag before `one`'s `near`,
 #: m: within its three steps of the 0.34 it wants.
 FAR_CANDLE_IN = 0.45
+#: How far above its middle the frame is gripped for the long carry, m (Ben's
+#: call 3 on #761, its first lead): at its middle (#736's) the frame was lost
+#: at the walk's lift or past the staff door in 2 of 6 carries begun (round 1).
+FAR_FRAME_UP = 0.025
 
 
 def _far_terms() -> dict:
@@ -1113,6 +1117,7 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   shelf = hands_check.SHELF
   one = shelf[shelf.index("def one(lab,i):"):shelf.index("\n\ndef side(d):")] + "\n"
   one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
+  one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
   one = _rep(one, "  side(my-0.87+0.36*i-0.25*k+tz)\n",
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
              "  if not face(%(east)g):pass\n")
