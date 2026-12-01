@@ -10,7 +10,7 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### A procedure's empty-hand pull bows no deeper than the posture asked before it (#795's option 3; B5, `loop-795`) — opens when this PR is deployed
+### A procedure's empty-hand pull takes no bow both deeper and turned further than the posture asked before it (#795's round 3, C2; B5, `loop-795-c2`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
 for byte as they were: no verb's text names the rule, and no History line is
@@ -20,10 +20,11 @@ in the PR, unbuilt.
 
 **The change** (`Reach.pull`'s `deepest`, `posture_for` and `path_for`,
 `_past_bound`; SimNotes, "A pull's bow out of a shelf"). A procedure's pull
-of a hand that holds nothing takes no posture bowed deeper than the posture
-the body was asked before it (or where a stop held it), within that
-posture's own pitch tolerance, never as sensed -- at its ask and in its
-onward replans. The waist's turn is not bounded. A gripped pull and the
+of a hand that holds nothing takes no posture both bowed deeper and turned
+further round than the posture the body was asked before it (or where a stop
+held it), within that posture's own tolerances, never as sensed -- at its ask
+and in its onward replans. A deeper bow square is taken (the table's cup's);
+a pull asked turned may bow deeper turned as far. A gripped pull and the
 loop's own pulls are as they were.
 
 **What the period is for.**
@@ -33,11 +34,13 @@ loop's own pulls are as they were.
   withdraw after), and every head or trunk on a shelf's board over 20 N in a
   procedure's verb.
 - **What it costs**: a procedure's empty-hand pull that needed a deeper bow
-  to follow its way ends out of reach sooner; Ben's bar and the robots' own
-  tries on the final code say how often (the PR).
+  turned further round than the posture asked ends out of reach sooner;
+  Ben's bar and the robots' own tries on the final code say how often (the
+  PR). Bounded at the pitch alone (#795's first build), the table's cup lost
+  7 passes of 192 on Ben's bar.
 - **What would close it**: a fall in a rise out of a bow the bound let a
-  pull take (one it began in), or a job lost because an empty-hand pull could
-  not bow.
+  pull take (square, or turned as far as the posture asked), or a job lost
+  because an empty-hand pull could not bow and turn at once.
 
 ### One job offered: the shop's shelf stocked (#736's stage 1, A1, `loop-offer`); the place laid from the pass and from the kitchen's shelf left out (A3) — opens when the release that offers it is deployed
 

@@ -1,7 +1,9 @@
 """#795: a procedure's pull of a hand that holds nothing takes no posture
-bowed deeper than the posture the body was asked before it -- at its ask
-(`path_for`) and on its way (`_pulled`'s onward `posture_for`) -- the posture
-asked, never as sensed (`deepest`). Unbounded, the shop shelf's fallback pull
+both bowed deeper than the posture the body was asked before it and turned
+further round than it -- at its ask (`path_for`) and on its way (`_pulled`'s
+onward `posture_for`) -- the posture asked, never as sensed (`deepest`, a
+pitch and a turn). A deeper bow square is the table's cup's (bounded at the
+pitch alone, its open hand tipped the cup: #795's round 3). Unbounded, the shop shelf's fallback pull
 (its empty hand left inside the shelf) bowed 0.8 rad turned 60 deg, and the
 rise out of it ran the pelvis 0.38 m past its statue and the head into the
 board above at 822 N: over backward. A hand that holds something, and the
@@ -22,33 +24,48 @@ def floor():
   return _floor()
 
 
-def test_a_bounded_search_takes_no_posture_bowed_deeper(floor):
-  """`deepest`: k253's point from the stand plans only the deepest bow; bound
-  at the stand's pitch, or a hundredth of a radian short of the bow's, no
-  posture is found, at the bow's own pitch that bow -- for `posture_for` and
+def test_a_bounded_search_takes_no_posture_bowed_deeper_and_turned_further(floor):
+  """`deepest` (a pitch, a turn): k253's point from the stand plans only the
+  deepest bow turned 60 deg; bound at the stand -- or a hundredth of a radian
+  short of the bow's pitch, or of its turn -- no posture is found; at the
+  bow's own pitch, or its own turn, that bow -- for `posture_for` and
   `path_for` alike."""
   short = ((0.0, 0.0, 0.0), DEEP)
   assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short) == DEEP, "the premise"
-  assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short, deepest=0.0) is None
-  assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short, deepest=DEEP[1] - 0.01) is None
-  assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short, deepest=DEEP[1]) == DEEP
+  for bound, want in (((0.0, 0.0), None), ((DEEP[1] - 0.01, DEEP[2] - 0.01), None),
+                      ((DEEP[1], 0.0), DEEP), ((0.0, DEEP[2]), DEEP)):
+    assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short, deepest=bound) == want, bound
   path = [K253.pos, K253.pos + [0.0, 0.0, -0.05]]
   assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,)) == DEEP, "the premise"
-  assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,), deepest=0.0) is None
-  assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,), deepest=DEEP[1]) == DEEP
+  assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,), deepest=(0.0, 0.0)) is None
+  assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,), deepest=(0.0, DEEP[2])) == DEEP
+
+
+def test_the_bound_passes_a_deeper_bow_square_and_a_turn_unbowed():
+  """`_past_bound`: past it is a posture both bowed deeper than its pitch and
+  turned further round than its turn, either way; a deeper bow square (the
+  table's cup's), or a turn at the same bow, is not."""
+  bound = (0.3 + rc.POSTURE_TOL[1], 0.0 + rc.POSTURE_TOL[2])
+  assert not rc._past_bound((-0.2, 0.55, 0.0), bound)
+  assert not rc._past_bound((-0.16, 0.3, 0.262), bound)
+  assert rc._past_bound((-0.2, 0.55, 0.262), bound)
+  assert rc._past_bound((-0.22, 0.8, -1.047), bound)
+  assert not rc._past_bound((-0.22, 0.8, 1.047), None)
 
 
 @pytest.mark.parametrize("verb,held,sensed", [
-  (True, False, None), (True, False, "settling"), (True, False, "halted"), (True, True, None),
-  (False, False, None)])
+  (True, False, None), (True, False, "settling"), (True, False, "rising"), (True, False, "halted"),
+  (True, False, "turned"), (True, True, None), (False, False, None)])
 def test_a_procedures_empty_hand_pull_hands_its_bound_on_and_no_other_pull_does(monkeypatch, verb, held, sensed):
   """The wiring: a procedure's pull (`verb`) of a hand that holds nothing
   hands its ask's `path_for` a bound, keeps it, and hands it to its onward
   `posture_for` -- one that passes every posture at the pitch of the posture
-  the body was asked and none a level deeper (0.15 rad on): where the body has
-  not settled and its senses read it lower (the IMU's noise, a body still
-  rising out of a bow), and where a stop held it as it read itself, a little
-  under that level (`halt`, a back-off); a hand that holds something, or the
+  the body was asked, turned or not, and a level deeper (0.15 rad on) turned
+  as far round as that posture, and none a level deeper turned 15 deg further:
+  where the body has not settled and its senses read it lower (the IMU's
+  noise) or still bowed and turned (a body rising out of a bow), where a stop
+  held it as it read itself, a little under that level (`halt`, a back-off),
+  and where the posture asked was turned; a hand that holds something, or the
   loop's own pull, hands none."""
   reach = _floor()
   assert reach.reach("left", HandGoal(np.array([0.30, 0.10, 0.80]), None, 0.5), verb=verb)
@@ -61,8 +78,15 @@ def test_a_procedures_empty_hand_pull_hands_its_bound_on_and_no_other_pull_does(
     monkeypatch.setattr(reach, "posture_now", lambda: np.array([float(reach.posture[0]), level - 0.004,
                                                                 float(reach.posture[2])]))
     assert float(reach._standing_in()[1]) < level, "the premise: its senses read it lower"
+  if sensed == "rising":
+    monkeypatch.setattr(reach, "_posture_held", lambda: False)
+    monkeypatch.setattr(reach, "posture_now", lambda: np.array([float(reach.posture[0]), level + 0.4,
+                                                                float(reach.posture[2]) + 0.5]))
+    assert float(reach._standing_in()[1]) > level + 0.3, "the premise: it reads itself still bowed, turned"
   if sensed == "halted":
     reach.hold_posture(float(reach.posture[0]), level - 0.002, float(reach.posture[2]))
+  if sensed == "turned":
+    reach.hold_posture(float(reach.posture[0]), level, 0.524)
   asked = []
 
   def path_for(side, poses, rot=None, postures=None, judge=False, deepest=None):
@@ -83,5 +107,7 @@ def test_a_procedures_empty_hand_pull_hands_its_bound_on_and_no_other_pull_does(
     assert bound is None, asked
     return
   assert bound is not None
-  assert not rc._past_bound((0.0, level, 0.262), bound), (level, bound)
-  assert rc._past_bound((0.0, level + 0.15, 0.0), bound), (level, bound)
+  turn = 0.524 if sensed == "turned" else abs(float(reach.posture[2]))
+  assert not rc._past_bound((0.0, level, turn + 0.262), bound), (level, bound)
+  assert not rc._past_bound((0.0, level + 0.15, turn), bound), (level, bound)
+  assert rc._past_bound((0.0, level + 0.15, turn + 0.262), bound), (level, bound)

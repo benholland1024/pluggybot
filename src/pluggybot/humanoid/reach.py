@@ -2683,19 +2683,18 @@ class Reach:
     # where it is, it goes as far as its arm reaches from there
     if verb:
       self.trunked[side] = None
-    # ...and a `verb`'s whose hand holds nothing, none bowed deeper than the
-    # posture the body was asked before it (#795), here or on its way: an empty
-    # hand left in a shelf as the body rose from such a bow drew the pelvis
-    # 0.38 m past its statue, and the head rose into the board above at 822 N --
-    # over backward. ⚠ THE POSTURE ASKED -- or where a stop held the body as it
-    # read itself (`halt`, a back-off) -- WITHIN ITS OWN PITCH TOLERANCE
-    # (`POSTURE_TOL`, under the 0.15 rad between two carry postures' pitches),
+    # ...and a `verb`'s whose hand holds nothing, none both bowed deeper and
+    # turned further round than the posture the body was asked before it
+    # (#795), here or on its way: an empty hand left in a shelf as the body rose
+    # from a bow 0.8 rad turned 60 deg drew the pelvis 0.38 m past its statue,
+    # and the head rose into the board above at 822 N -- over backward. A deeper
+    # bow square it takes: bounded at the pitch alone, the table's cup's pull
+    # down turned the waist instead, and its open hand tipped the cup. ⚠ THE
+    # POSTURE ASKED -- or where a stop held the body as it read itself (`halt`,
+    # a back-off) -- WITHIN ITS OWN TOLERANCES (`POSTURE_TOL`: under the 0.15
+    # rad between two carry postures' pitches and the 15 deg between two turns),
     # NEVER AS SENSED: off the IMU a settling stand read -0.002 rad and ruled out
-    # every posture level with it, and a body rising out of a bow was bounded at
-    # its mid-rise pitch. (One kept, #719, takes no other posture anyway.)
-    # ...C2 (#795's round 3): a deeper bow, but turned no further round than
-    # the posture asked: the table's cup is reached by its pull down a level
-    # deeper, square, and the fall's bow was 0.8 rad turned 60 deg.
+    # every posture level with it. (One kept, #719, takes no other posture.)
     deepest = ((float(self.posture[1]) + POSTURE_TOL[1], abs(float(self.posture[2])) + POSTURE_TOL[2])
                if verb and not gripped and kept is None else None)
     bound = {} if deepest is None else {"deepest": deepest}

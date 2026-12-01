@@ -14563,26 +14563,43 @@ withdraw's stand drove it there at 1,918 N and over backward.
   0.38 m. With the pull asked no posture change at all it ended out of reach
   in 0.4 s, the pelvis stayed within 3.3 cm of the soles, and the withdraw
   read "your left arm did not get home: something holds it there".
-- **The rule** (`Reach.pull`'s `deepest`, `_past_bound`): a procedure's pull
-  of a hand that holds nothing takes no posture bowed deeper than the posture
-  the body was asked before it, at its ask (`path_for`) and in its onward
-  replans (`posture_for`). Flown first as a kit patch on k900714370: the pull
-  took turned stands (-15, -30 deg), the pelvis stayed within 3.3 cm of its
-  soles, the hand came out and the withdraw home, no fall (the job failed on
-  the dropped frame). The patch bounded at the pitch the body READ itself
-  at, and at a check's settling stand that read -0.002 rad, which ruled out
-  every posture level with it; a body still rising out of a bow would be
-  bounded at its mid-rise pitch and could bow back down. So the bound is the
-  posture ASKED -- or where a stop held the body as it read itself (`halt`, a
-  back-off) -- within its own pitch tolerance (`POSTURE_TOL`'s 0.06 rad,
-  under the 0.15 between two carry postures' pitches), never as sensed. A
-  gripped pull and the loop's own are as they were; the waist's turn and a
-  deeper crouch are not bounded: at the fall's draw the pull that took
-  turned stands brought the arm home, where one asked no posture change at
-  all left it held. ⚠ So a pull begun in a bow may turn at its depth and
-  rise out of it later: line 54's fallback began in a bow in 3 of the release
-  tree's 5 check firings (the body reading itself at 0.79-1.03 rad, turned
-  0-44 deg), none of which fell.
+- **The rule** (`Reach.pull`'s `deepest`, `_past_bound`; round 3's C2, below):
+  a procedure's pull of a hand that holds nothing takes no posture both bowed
+  deeper and turned further round than the posture the body was asked before
+  it, at its ask (`path_for`) and in its onward replans (`posture_for`). As
+  first built (option 3) it bounded the pitch alone, flown first as a kit
+  patch on k900714370: the pull took turned stands (-15, -30 deg), the
+  pelvis stayed within 3.3 cm of its soles, the hand came out and the
+  withdraw home, no fall (the job failed on the dropped frame). That patch
+  bounded at the pitch the body READ itself at, and a check's settling stand
+  read -0.002 rad, which ruled out every posture level with it; a body still
+  rising out of a bow would be bounded at its mid-rise pitch. So the bound is
+  the posture ASKED -- or where a stop held the body as it read itself
+  (`halt`, a back-off) -- within its own tolerances (`POSTURE_TOL`: 0.06 rad
+  of pitch, under the 0.15 between two carry postures' pitches, and 0.02 of
+  turn), never as sensed. A gripped pull and the loop's own are as they were.
+  ⚠ A deeper crouch is not bounded, and a pull asked turned may bow deeper
+  turned as far: line 54's fallback began in a bow in 3 of the release tree's
+  5 check firings (the body reading itself at 0.79-1.03 rad, turned 0-44
+  deg), none of which fell.
+- **Round 3: the pitch alone cost the table's cup.** On one pod beside the
+  base, the pitch-only bound met the shop shelf's bar and kept its fall away,
+  but cost the table 7 passes of 192 over two noise draws (164 -> 157, none
+  gained; every other job unmoved). Taken apart on both trees: the cup's
+  open-hand pull down misses in the cup's reach posture [-0.16, 0.3, 0] and
+  replans onward; the base bows one level deeper, square ([-0.2, 0.55, 0]);
+  bounded, the replan turned the waist 15 deg, then 30, at the same bow, and
+  the open hand drifted 5-7 cm outward against the cup's rim and tipped it
+  (52 deg as the jaws shut, where the base's shut on it at 2-9 deg) or pushed
+  it along the table; carried tilted, it dropped or landed off its place.
+  The bound was narrowed two ways and flown locally on the fall's draw, the
+  24 tables the pitch-only bound had parted and line 54's other 9 firings:
+  ONE LEVEL DEEPER AT MOST (C1) and A DEEPER BOW ONLY TURNED NO FURTHER (C2).
+  Neither falls at the fall's draw; on both, every table the base passes
+  flies exactly as the base, and every other firing reads the base's verdict.
+  Of the 34, C1 parted from the base in 19 and C2 in 13: C1 at the cup's
+  second replan, where the base bows two levels deeper square, C2 only where
+  the base's deeper bow is turned too. C2 is the rule.
 
 ## Debugging workflow that worked
 
