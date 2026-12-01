@@ -60,8 +60,10 @@ MAT_AT, MAT_HALF = (0.12, -0.45), (0.12, 0.15)
 #: plate this far in from both edges, m.
 MAT_TAG_IN = 0.01
 #: The pair on the counter's face, this far either side of its middle, its
-#: plates' middles this far under its top, m.
-PAIR_B, PAIR_UNDER = 0.60, 0.085
+#: plates' middles this far under its top, m: both in the colour camera's
+#: picture from 1 m out in front of the middle (25 deg either side; at 0.6
+#: they were 32, at its 34 deg edge).
+PAIR_B, PAIR_UNDER = 0.45, 0.085
 #: The bodies a job sets out and puts away: the products and the mat.
 MAT = "checkout_mat"
 PRODUCTS = dict(st.CHECKOUT_BODIES)

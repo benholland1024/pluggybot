@@ -1253,21 +1253,15 @@ CHECKOUT_APPROACH = '''def to_checkout():
   find(70,%(ax)g,%(ay)g,600)
   drive_to(read("find.x")%(dx)+g,read("find.y")%(dy)+g,180)
   face(%(facing)g)
-  square()
-  spot(76)
-  if not step(read("spot.x")-%(mid_in)g,read("spot.y")-%(left)g):pass
-  square()
-  spot(76)
-  if not step(read("spot.x")-%(item_in)g,read("spot.y")-%(left)g):pass
-
-
-def square():
-  a=0
-  if spot(87):
-    fx=read("spot.x");fy=read("spot.y")
-    if spot(88):a=atan2(read("spot.x")-fx,fy-read("spot.y"))
+  spot(87);fx=read("spot.x");fy=read("spot.y")
+  spot(88);a=atan2(read("spot.x")-fx,fy-read("spot.y"))
   if a*a>0.0012:
     if not step(0,0,a):pass
+    spot(87);fx=read("spot.x");fy=read("spot.y")
+    spot(88)
+  x=(fx+read("spot.x"))/2-%(gap)g;y=(fy+read("spot.y"))/2+%(stance_left)g
+  if not step(x/2,y/2):pass
+  if not step(x-read("step.dx"),y-read("step.dy")):pass
 '''
 CHECKOUT_RUN = '''def check_out():
   budget(steps=200,seconds=900)
@@ -1276,10 +1270,15 @@ CHECKOUT_RUN = '''def check_out():
   item(77,0)
 '''
 #: Where the walk to the counter stops, m out of its face, in front of its
-#: middle -- the pair (87, 88) either side of it in the colour camera's
-#: picture, the line between them what the walk squares itself off -- and
-#: where its step in stops first, the candle's tag this far ahead.
-CHECKOUT_OUT, CHECKOUT_MID_IN = 1.2, 0.62
+#: middle: the counter's pair (87, 88) in the colour camera's picture --
+#: whose top edge is 19 deg below level, so the pair's 0.815 m middles are in
+#: it within 1.24 m ahead of the soles, and 34 deg to either side (R1: from
+#: 1.2 m out they were not, nor the candle's tag, and the walks stopped) --
+#: the robot squared off the line between them and stepped in by their middle
+#: to the candle's stance; then each station's tag puts it where it works
+#: (`near`): the product's, the scanner's (89) and the mat's (106). A single
+#: tag's facing is a coin flip square-on (`perception.tags`, #88).
+CHECKOUT_OUT = 1.0
 #: How far before the scanner's window the code is held, m (C2d's: every
 #: presentation read on its way in, 19 of 19), and how far the hand is taken
 #: straight back after, m: out of the 22.4 cm the part reads to.
@@ -1341,10 +1340,9 @@ def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
   x, y = checkout.to_world(-CHECKOUT_OUT, 0.0)
   walk = CHECKOUT_APPROACH % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
-                              "dy": round(y - ty, 4), "facing": 3.1415,
-                              "mid_in": CHECKOUT_MID_IN, "left": ct.ITEM_LEFT,
-                              "item_in": round(ct.CHECKOUT_GAP + ct.CHECKOUT_SOURCES[
-                                "checkout_candle"][0][0], 4)}
+                              "dy": round(y - ty, 4), "facing": 3.1415, "gap": ct.CHECKOUT_GAP,
+                              "stance_left": round(ct.CHECKOUT_SOURCES["checkout_candle"][0][1]
+                                                   - ct.ITEM_LEFT, 4)}
   return (CHECKOUT_SIDE, CHECKOUT_NEAR, CHECKOUT_ITEM % terms), (walk, CHECKOUT_RUN % terms)
 
 
