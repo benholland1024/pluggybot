@@ -3246,9 +3246,9 @@ save a filmstrip PNG named after the script.
   stand): told twice, one fall reads as two. ⚠ BUT THE STAND OF A FALL
   ANOTHER LINE TOLD IS A LINE OF ITS OWN (#793; `GOT_UP_LINE`, "I got up
   again N s after the fall"), as the get-up stands it, alive -- one line a
-  stand, either way: told only the fall, a robot read nothing saying it was
-  up (a `stood_up` follows a death or a reset alone), and Luca, up 3 s after
-  its door job's fall, waited 1.9 sim-hours for one and ran flat. ⚠ PER
+  stand, either way: told only the fall, nothing said it was up (a
+  `stood_up` follows a death or a reset alone), and a robot waited 1.9
+  sim-hours for one (Observatory.md, #793's period). ⚠ PER
   FALL, AS THE BODY COUNTS IT: a struggle's second fall is a row and a line
   of its own, the row's
   `struggle` the `stuck` clock's own count (`_down_since` already running

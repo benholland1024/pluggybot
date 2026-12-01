@@ -337,8 +337,7 @@ MAP_MATCHING = "My map matches my scans again"
 FELL_LINE = "I fell over and got up again {seconds:.0f} s later"
 #: ...and of a fall another line told it of (a run's, a hand job's, a step
 #: aside's), once that get-up stands it, alive (issue #793): nothing else
-#: says it is up -- a `stood_up` follows only a death or a reset -- and Luca,
-#: up 3 s after a fall its job's line told, waited 1.9 sim-hours for one.
+#: says it is up -- a `stood_up` follows only a death or a reset.
 GOT_UP_LINE = "I got up again {seconds:.0f} s after the fall"
 #: Sim seconds an overseer-chosen `explore` runs for before the arbitration
 #: loop gets to reconsider (issue #15). Bounded on purpose: without it one
