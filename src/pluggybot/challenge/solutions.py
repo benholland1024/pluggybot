@@ -1041,9 +1041,9 @@ STOCK = _stock_job()
 
 #: THE TABLE CLEARED (#757's stage 1): table 0's place after a meal cleared
 #: (`counter.clear_set_out`): the trash into the bin by the right hand, each
-#: dish into the tray by the left -- the cup and the fork, then the plates,
-#: the second onto the first -- each from a stance stepped to it and carried
-#: to the tray by a step aside. Every tag read from 0.3 m back, the bin's
+#: dish into the tray by the left -- the fork, the plates, the second onto the
+#: first, and the cup last, which a plate's way to the stack knocked over --
+#: each from a stance stepped to it and carried to the tray by a step aside. Every tag read from 0.3 m back, the bin's
 #: turned to it; each hand placed off the card at its hover, or the piece's
 #: own tag where `spot` reads it there. Stage 1's rounds are SimNotes,
 #: "Clearing a table"; not offered, never shown to a mind.
@@ -1280,21 +1280,13 @@ CLEAR_RUN = '''def clear_table():
     q = 1
   if not step(0.30, 0):
     pass
-  at(-uy)
-  take(2, ux, uy, uz - 0.015)
+  at(-fy)
+  take(1, fx, fy, 0)
   if read("left.held") > 0.5:
-    carry(-uy - 0.08 + ty)
-    put(2, -0.12, 0.085, tx, ty)
+    carry(-fy - 0.08 + ty)
+    put(1, -0.02, 0.105, tx, ty)
   else:
     withdraw("left")
-  if read("left.held") < 0.5:
-    at(-fy)
-    take(1, fx, fy, 0)
-    if read("left.held") > 0.5:
-      carry(-fy - 0.08 + ty)
-      put(1, -0.02, 0.105, tx, ty)
-    else:
-      withdraw("left")
   if read("left.held") < 0.5:
     at(-0.05 - py)
     take(0, px, py, 0)
@@ -1309,6 +1301,16 @@ CLEAR_RUN = '''def clear_table():
     if read("left.held") > 0.5:
       carry(-0.05 - qy - 0.08 + ty)
       put(3, 0.03, -0.04, tx, ty)
+    else:
+      withdraw("left")
+  if read("left.held") < 0.5:
+    at(-uy)
+    take(2, ux, uy, uz - 0.015)
+    if read("left.held") > 0.5:
+      carry(-uy - 0.08 + ty)
+      put(2, -0.12, 0.085, tx, ty)
+    else:
+      withdraw("left")
 '''
 CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, PASS_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR_PUT)
 CLEAR = (TABLE[0], CLEAR_RUN)
