@@ -1085,6 +1085,10 @@ FAR_FRAME_UP = 0.025
 #: and its strut's foot caught the board's front edge -- the frame slipped out of
 #: the jaws, or was left at the edge and fell (R1: 3 of 27 set-downs).
 FAR_FRAME_LIFT = 0.03
+#: How hard the frame is squeezed, N (#736's 40 for the candle): its first
+#: lead with Ben's second (round 1's best two), against R2's frames let go in
+#: the walk itself, 4 of 31 carried (R3's arm b).
+FAR_FRAME_SQUEEZE = 80
 #: Where the carried walk goes first, m west of the staff door's middle: past
 #: the door it turned into the aisle round the shelf's north-west corner, the
 #: carried hand on the inside of that turn -- the shelf's hardest touch on a
@@ -1144,6 +1148,7 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
   one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
   one = _rep(one, "z=z+0.075+oz;", f"z=z+0.075+oz+{FAR_FRAME_LIFT:g}*(1-i);")
+  one = _rep(one, 'close_hand("left",40)', f'close_hand("left",40+{FAR_FRAME_SQUEEZE - 40:g}*(1-i))')
   one = _rep(one, "  side(my-0.87+0.36*i-0.25*k+tz)\n",
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"

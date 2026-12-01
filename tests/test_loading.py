@@ -369,10 +369,11 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   assert near == shelf[shelf.index("def near(t,w,yt,o):"):]
   assert side in shelf, "#736's own side"
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
-  grip = 'gz=read("spot.z")-0.035*i;'
-  assert ours.count(grip) == 1 and solutions.FAR_FRAME_UP > 0
+  grip, squeeze = 'gz=read("spot.z")-0.035*i;', 'close_hand("left",40)'
+  assert ours.count(grip) == ours.count(squeeze) == 1 and solutions.FAR_FRAME_UP > 0
   assert one.startswith(ours.replace("def one(lab,i):", "def one(lab,i,bx,by):").replace(
-    grip, f'gz=read("spot.z")-0.035*i+{solutions.FAR_FRAME_UP:g}*(1-i);'))
+    grip, f'gz=read("spot.z")-0.035*i+{solutions.FAR_FRAME_UP:g}*(1-i);').replace(
+    squeeze, f'close_hand("left",40+{solutions.FAR_FRAME_SQUEEZE - 40:g}*(1-i))'))
   rest = shelf[shelf.index("  near(tl,0.5,0.23-tz,0.08)\n"):shelf.index("  if i==0:\n    a=0")]
   lift = "z=z+0.075+oz;"
   assert rest.count(lift) == 1 and solutions.FAR_FRAME_LIFT > 0
