@@ -14801,6 +14801,24 @@ first (C5's counterfactual), 5995 falls where the base does, 6005's withdraw is
 held and 6012 never catches. The dev box replays that pod's Xeon flights bit
 for bit (the six cube checks' ends).
 
+**What (b') read** (C5b, 54e9c12a). Locally, the served lays at tour table
+32-35 end at the base's hashes, all four laid with no draw-in, the pair's
+fixture day is the base's but for two wall-clock stamps, and C2's three are
+C5's counterfactual: 6005 and 6012 no longer fall, and 5995 falls where the
+base does (219.4 s against 219.6). On one pod (an AMD EPYC 7B12;
+`loop-staging` 255992c0 beside it, 736 flights a tree) it met Ben's bar by
+its letter, by equality: 615 passes and 2 falls on both trees, every held-out
+job equal, 735 of the 736 flights ending at the base's hash; the robots' own
+200 tries read 5 passes and 3 with a fall on both trees, none flipped. (b)'s
+rule, read passively on the base there, fires in (b)'s 12 flights at (b)'s
+instants, and (b') drew in in 2 of the 936, each a push from outside: a
+forearm on the store's counter as a try fell, as under (b); and in lid_12,
+its first push declined (the forearm on its own thigh, the model's room -0.2
+mm), the right gripper pressed on the counter at 33.68 s (27.2 N by the sim,
+the model holding the arm 31.5 mm off its own body). Drawn in, the gripper
+came off the counter and the robot fell at 50.7 s where the base fell at
+37.7, the lid failing on both trees.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
