@@ -13945,6 +13945,61 @@ one a plan's), in the table's check 0.1 %, and in `door_fix3` at k1 3 of
 8, the posing 6, the errors 7, the grip 1; the stop's bookkeeping 0.2 (0.4
 %).
 
+## Clearing a table (issue #757)
+
+#757's stage 1 (Challenges.md §14): table 0's place after a meal cleared,
+the dishes into a tray on the table to the place's left and the trash into a
+bin on the floor beyond the table's south-east corner, by our reference
+(`solutions.CLEAR`). What flying it on dev draws taught, each true now:
+
+- **Every tag is read from 0.3 m back.** From the place's start the colour
+  camera's picture ends 61 deg below level, and a plate's tag 0.30 m ahead
+  on the 0.72 m table is 64 deg down: no plate reads there. A step back of
+  0.30 m (it goes 0.27-0.28) reads every tag on the table relative to the
+  card, to 4 mm against the set-out's truth on the first dev draws (12 mm
+  for the second plate's, read with the trash gone), and a 0.5 rad turn there
+  reads the bin's tag (4.5 cm). The pieces 0.46-0.47 m ahead -- the fork,
+  the cup, the can -- read from the stance itself, and each is taken off its
+  own tag; the plates and the napkin are taken off the card.
+- **The stance moves as the arm goes out.** Aimed off a look taken before
+  the arm moved, the can's hand stopped 3.6 cm short and 3.3 cm left of it;
+  the target carried through the reach's own reckoning of the stance's move
+  (`reach.dx`, `reach.dy`, `reach.turn`) brought the cup's grips within 3 mm
+  of its middle on both dev draws its grip was measured on.
+- **A plate's wall is gripped only from low enough.** Its pads must come down
+  past the wall's 28 mm top: grips whose site stood 7.3-7.7 cm over the
+  plate's bottom closed on nothing, and at 6-7 cm (the table check's) the
+  pads caught under a centimetre of wall and the plate slipped out in the
+  lift or the hand-over -- the pass's grip, 3.84 cm over the plate's tag, holds.
+  At 0.30 m ahead a 6 cm hover over it was refused for the robot's own body
+  or its head (the trunk's judgment, #763), and a 12 N pull down from it read
+  "held fast" 3 cm short in free air: a 2 cm hover and a position descent go.
+- **A turn at the table presses the trunk on it**: 1.2 rad from 0.13 m off
+  the edge pressed the torso on the top at 138 N.
+- **A carried step at the table works** (a plate, the cup, the fork), its
+  hand-over to the carry pose and back out to the tray. A step aside toward
+  the tray stops 0.20 m short of the table's south-west leg, by what the
+  depth camera saw at the knees (`STEP_LOW_M`), 2-6 cm short of a stance
+  that puts the tray's middle 8 cm left; the put-down's reach, aimed off the
+  tray's tag after the step, takes up the difference.
+- **The trash goes into the bin from a stance no further than about 0.45 m
+  left of it**: dropped from 0.56 m, the forearm and the thigh met the bin at
+  567 and 679 N and the robot fell. The can is carried a step right first;
+  after a carried step the hand is carried, and a `pull` reads "not out"
+  until a `reach` takes it out again.
+- **Never `spot` with a hand full in front of the camera**: the arm hides
+  the card.
+- **What stands in the tray is in the way of what comes after**: the second
+  plate's way to the stack swept the gripper into the cup at 63 N and laid
+  it on its side, so the cup goes in last; and a fork set down 2 cm further
+  in than aimed rested its head on the far rim of a tray 0.30 m deep and fell
+  2.3 cm as it was let go (a drop), so the tray is 0.34 m deep.
+- **A lowering that did not read held fast is never let go of** (#757's
+  plan): a fork's 6 N lowering backed off 5 cm up out of reach on what it met
+  (8.6 N), and a second met nothing, so the hand kept it and the run took
+  nothing more. ⚠ Read `pull.held` only off a `pull` that ran: a refused
+  one leaves no reading, and the expression's fault ended four runs.
+
 ## A reach's bow under a shelf's board (issue #763)
 
 A procedure's reach takes the least bent posture its hand gets there from

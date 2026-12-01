@@ -1041,12 +1041,17 @@ STOCK = _stock_job()
 
 #: THE TABLE CLEARED (#757's stage 1): table 0's place after a meal cleared
 #: (`counter.clear_set_out`): the trash into the bin by the right hand, each
-#: dish into the tray by the left -- the cup and the fork, then the plates,
-#: the second onto the first -- each from a stance stepped to it and carried
-#: to the tray by a step aside. Every tag read from 0.3 m back, the bin's
-#: turned to it; each hand placed off the card at its hover, or the piece's
-#: own tag where `spot` reads it there. Stage 1's rounds are SimNotes,
-#: "Clearing a table"; not offered, never shown to a mind.
+#: dish into the tray by the left -- the fork, the plates, the second onto the
+#: first, and the cup last, which a plate's way to the stack knocked over --
+#: each from a stance stepped to it and carried to the tray by a step aside.
+#: Every tag read from 0.3 m back, the bin's turned to it; each hand placed
+#: off the card at its hover, or the piece's own tag where `spot` reads it
+#: there. ⚠ BEFORE EACH DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
+#: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
+#: the arms' memory as a face for a minute, and plate 94's reach was refused
+#: for its swing against one 25 s old -- the job's minutes carry those 108 s.
+#: Stage 1's rounds are SimNotes, "Clearing a table"; not offered, never
+#: shown to a mind.
 CLEAR_AT = '''def at(w):
   spot(93)
   d = read("spot.y") - w
@@ -1170,6 +1175,7 @@ CLEAR_TAKE = '''def take(g, x, y, z):
   ok = 0
   if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
     ok = 1
+  d = 0
   if ok > 0:
     t = read("reach.turn")
     a = x - read("reach.dx")
@@ -1181,6 +1187,25 @@ CLEAR_TAKE = '''def take(g, x, y, z):
       if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
         pass
     elif not move_hand("left", x, y, gz):
+      d = 1
+  if ok * d * (g == 0) > 0:
+    if not pull("left", 0, 0, -1, 20, read("left.z") - gz, give=0):
+      pass
+  if ok * d * (g == 2) > 0:
+    if not withdraw("left"):
+      ok = 0
+  if ok * d * (g == 2) > 0:
+    move("left_shoulder_roll", 0.9)
+    move("left_elbow", 1.4)
+    open_hand("left")
+    ok = 0
+    if spot(91):
+      x = read("spot.x")
+      y = read("spot.y")
+      if reach("left", x, y, hz, k1, 0, k2, 0, -1, 0):
+        ok = 1
+  if ok * d * (g == 2) > 0:
+    if not move_hand("left", x, y, gz):
       pass
   f = 80 - 55 * (g > 0)
   r = 0
