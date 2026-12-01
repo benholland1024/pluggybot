@@ -447,6 +447,27 @@ def test_the_checkout_reference_is_a_library_the_served_language_takes(monkeypat
   assert set(library.runnable()) == {"to_checkout", "check_out"}
 
 
+def test_the_checkout_reference_passes_every_verb_s_arguments_in_their_places():
+  """A call's arguments past those the verb's table takes in order would be
+  read as the next ones: a carry's turn written after its place reads as its
+  speed and stiffness, the call refused before it runs, and a refused carry
+  is a test that reads false -- round 4's draft never carried its hand in.
+  Every positional argument of every call in our reference stands in its
+  verb's own order, and the turn of a `move_hand` is named."""
+  import ast
+  from pluggybot.challenge import solutions
+  from pluggybot.procedure import steps
+  table = {**steps.VERBS, **steps.HANDS_VERBS}
+  for source in (*solutions.LIBRARY["checkout"], *solutions.PROCEDURES["checkout"]):
+    for node in ast.walk(ast.parse(source)):
+      if isinstance(node, ast.Call) and getattr(node.func, "id", "") in table:
+        verb = table[node.func.id]
+        order = list(verb.args)
+        assert len(node.args) <= len(order), (node.func.id, ast.unparse(node))
+        if node.func.id == "move_hand":
+          assert len(node.args) <= order.index("speed"), ast.unparse(node)
+
+
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
   """`dishware.set_const` counts afresh the bodies whose weight is held, and
   MuJoCo holds none while the count is 0: in a world whose only put-away

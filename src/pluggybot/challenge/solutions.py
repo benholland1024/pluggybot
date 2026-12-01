@@ -1239,7 +1239,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
     mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
     if j*(a+0.1*(my<0.2))>0:c=-0.1*(my<0.2);e=cos(c);s=sin(c)
-    gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.02+0.01*j
+    gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.03*j
     m=0
     if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):
       e=1;s=0
@@ -1249,17 +1249,19 @@ CHECKOUT_ITEM = '''def item(t,i):
       if not close_hand("left",40):m=2
     if m==0:g=1
     if g==0:
-      open_hand("left");pull("left",-2,0,1,20,0.25,give=0);withdraw("left")
+      open_hand("left")
+      if m<3:pull("left",-2,0,1,20,0.25,give=0)
+      withdraw("left")
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz
   pull("left",0,0,1,20,0.04,give=0)
   side(%(scan_c)g*i%(scan_f)+g*j)
   near(89,%(win_ahead)g,%(left)g,0)
   wx=read("spot.x");wy=read("spot.y");wz=read("spot.z")+%(window)g
   l=read("register.lines")
-  if not reach("left",wx-%(before)g-%(candle_x)g*i-%(frame_x)g*j,wy,wz%(candle_z)+g*i%(frame_z)+g*j,1,0,0,0,1,0):pass
+  if not reach("left",wx-%(before)g-%(candle_x)g*i-%(frame_x)g*j,wy,wz%(candle_z)+g*i%(frame_z)+g*j,1,0,0,0,1,0,until="register.lines",above=l+0.5):pass
   for n in range(20):
     if read("register.lines")<=l:wait(0.1)
-  if not move_hand("left",read("left.x")-%(out)g,read("left.y"),read("left.z")+%(out_up)g):pass
+  if not move_hand("left",read("left.x")-%(out)g,read("left.y"),read("left.z")-%(out_down)g):pass
   side(%(to_mat)g)
   near(106,%(mat_ahead)g,%(mat_tag_left)g,0)
   x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g-r;z=read("spot.z")+oz+%(clear)g
@@ -1274,7 +1276,7 @@ CHECKOUT_ITEM = '''def item(t,i):
 CHECKOUT_APPROACH = '''def to_checkout():
   budget(steps=40,seconds=900)
   find(70,%(ax)g,%(ay)g,600)
-  drive_to(read("find.x")%(dx)+g,read("find.y")%(dy)+g,180)
+  if not drive_to(read("find.x")%(dx)+g,read("find.y")%(dy)+g,180):pass
   face(%(facing)g)
   k=0;n=0;fx=0;fy=0;gx=0;gy=0
   while k+(n>3)==0:
@@ -1325,20 +1327,26 @@ CHECKOUT_OUT = 1.0
 #: ahead planned through the robot's own trunk, or swung into the counter's
 #: face: from 0.40 off it is 0.26 m ahead).
 CHECKOUT_PRE = 0.15
-#: How far before the scanner's window the code is held, m (C2d's: every
-#: presentation read on its way in, 19 of 19), and how far the hand is taken
-#: back after, m, and up: out of the 22.4 cm the part reads to and over its
-#: field (33 deg tall), where the carry's lift and its way after should not
-#: bring the code back into it (taken back alone, round 2 read three codes
-#: more than once, where from not known).
-CODE_BEFORE, CODE_OUT, CODE_OUT_UP = 0.12, 0.12, 0.08
+#: How far before the scanner's window the code is aimed, m -- the reach
+#: stopped where the register's lines rise (`register.lines`), the code read
+#: on its way in -- and how far the hand then goes back and down, m: out of
+#: the 22.4 cm the part reads to and under the field the code came up into,
+#: where the next sidestep's carry, whose lift crept a hand up to 8 cm
+#: forward, cannot bring it back. Each other move after the read brought the
+#: code back in: back and up at once (round 3: 16 codes read more than once),
+#: left where it was (the lift, 0.20 m to 0.115), up first (held back), and
+#: 0.15 m back pressed the candle into the robot's own chest (timelines).
+CODE_BEFORE, CODE_OUT, CODE_OUT_DOWN = 0.16, 0.08, 0.05
 #: Where the product's code is from the grip, level, m (ahead, up): the
-#: candle's far side's middle, gripped 2 cm short of its axis and 3.5 cm under
-#: its top; the frame's back label, gripped 2 cm before its face at its middle
+#: candle's far side's middle, gripped AT its axis 3.5 cm under its top
+#: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's
+#: candle slipped out of the jaws held still at the carry pose; round 3's 16
+#: runs through both trips left 16 candles on the floor); the frame's back
+#: label, gripped 2 cm before its face at its middle
 #: (gripped `FRAME_GRIP_UP` higher, as it is, the label is that much nearer)
 #: -- held `CODE_FRAME_UP` higher in the field, its bottom then clear of the
 #: counter (C2d: at the window's height it dragged on it).
-CODE_FROM_GRIP = {"candle": (0.055, -0.015), "frame": (0.04, 0.0425)}
+CODE_FROM_GRIP = {"candle": (0.035, -0.015), "frame": (0.04, 0.0425)}
 CODE_FRAME_UP = 0.04
 #: How far over its panel's middle the frame is gripped, m: its weight sits
 #: 4.4 mm behind and 2.3 mm under the middle (15 % of it in the strut), so
@@ -1358,6 +1366,11 @@ CHECKOUT_CLEAR, CHECKOUT_PRESS = 0.10, 0.15
 #: and the mat's tags as the layout puts them from there, each station in
 #: front of the left shoulder.
 CHECKOUT_AHEAD = 0.44
+#: How much nearer the counter the mat's stance is than the others', m: from
+#: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
+#: set-down's reach with a product's bottom 10 cm over it (round 4's smokes:
+#: blocked, and its fallback 0.25 m behind let the frame go short of the mat).
+MAT_IN = 0.08
 
 
 def _checkout_terms() -> dict:
@@ -1380,14 +1393,14 @@ def _checkout_terms() -> dict:
   cx, cz = CODE_FROM_GRIP["candle"]
   fx, fz = CODE_FROM_GRIP["frame"]
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
-          "before": CODE_BEFORE, "out": CODE_OUT, "out_up": CODE_OUT_UP, "candle_x": cx, "candle_z": round(-cz, 4),
+          "before": CODE_BEFORE, "out": CODE_OUT, "out_down": CODE_OUT_DOWN, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
           "to_mat": round(mat_b - scan_b, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
           "ahead": CHECKOUT_AHEAD, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
-          "mat_ahead": round(ct.CHECKOUT_GAP + ta, 4),
+          "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1], 4),
           "scan_f": round(scan_b - frame_b, 4),
