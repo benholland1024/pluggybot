@@ -14734,7 +14734,7 @@ and tip-back holds read -- and until then it is a hand moving (no rest, no
 walk's hand-over, though a step aside goes on). The walker sees the drawn arm: walk2's
 scripted arms trained to 0.3 rad back, and on a bare floor, seven commands
 three times each, it walked as with its arms at rest -- no fall, never still,
-a straight walk turning 0.0001-0.001 rad a metre against 0.005-0.009 at rest
+a straight walk turning 0.0001-0.0012 rad a metre against 0.005-0.009 at rest
 and 0.012-0.018 shown its arms at rest (#751's cure, not taken).
 
 **Why drawn in, and not a refusal.** In 5995 the reading fires at 205.57 s, in
