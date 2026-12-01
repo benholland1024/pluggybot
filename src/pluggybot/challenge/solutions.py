@@ -1182,32 +1182,34 @@ FAR_LIBRARY, FAR = _far_job()
 #: A CHECKOUT (#764, stage 1; Ben's ten defaults of 11-30): a sidestep each
 #: (#764's call 4) -- each product picked where it waits in front of the left
 #: shoulder, `CHECKOUT_AHEAD` m ahead, straight in at its middle, the frame
-#: `FRAME_GRIP_UP` over it (C2d's pick; #761's, from above and 2.5 cm over the
-#: frame's middle, was knocked off or out of reach at the counter, S2), and
-#: picked again from a fresh look where its reach, its carry in or its close
-#: failed (the shop shelf's, `hands_check.SHELF`); carried a sidestep right to
-#: the scanner by the layout -- a look for its tag with the hand still out
-#: keeps the reach's bow, and from the frame's stance the tag stands outside
-#: the colour picture (round 2: 26 runs of 64 ended there) -- its
-#: code held `CODE_BEFORE` m before the window until the register's lines rise
-#: (`register.lines`, at most 2 s) and taken out of the field once -- or not
-#: held there at all where the register counted it on the way in (the carried
-#: code passes within about 0.2 m of the window, round 6's timelines); a reach
-#: that stops short with a product in the hand tried once more (round 6: 8 of
-#: 41 reaches to the window stopped 2.6-27 cm from their goals, "out of reach
-#: from how you truly stand", and 7 of 29 over the mat in its timelines); a
-#: sidestep right to the mat, set down
-#: there off the mat's tag straight down from over it (#736's pre-pose behind
-#: the point bows the head into the counter), lowered by the grip's own measure
-#: where the press left it high, let go and backed out; squared off the
-#: counter's right tag and the mat's (its
-#: stance turned 14 deg by then in a flight, and the long sidestep back walked
-#: 0.26 m off the counter) and back to the next, each sidestep
-#: stepping back the drift toward the counter its legs counted (2-9 cm a 0.45
-#: m step right). What flying took is SimNotes', "A checkout at the store".
-#: Five sources: the steps (`side`, `near`, `square`), one product's trip
+#: `FRAME_GRIP_UP` over it (C2d's pick; #761's, from above and 2.5 cm over
+#: the frame's middle, was knocked off or out of reach at the counter, S2),
+#: and picked again from a fresh look where its reach, its carry in or its
+#: close failed (the shop shelf's, `hands_check.SHELF`); carried a sidestep
+#: right to the scanner by the layout, `SCANNER_IN` nearer the counter -- a
+#: look for its tag with the hand still out keeps the reach's bow, and from
+#: the frame's stance the tag stands outside the colour picture (round 2: 26
+#: runs of 64 ended there) -- its code held `CODE_BEFORE` m before the window
+#: until the register's lines rise (`register.lines`, at most 2 s) and taken
+#: out of the field once, or not held there at all where the register counted
+#: it on the way in (the carried code passes within about 0.2 m of the
+#: window, round 6's timelines); a reach that stops short with a product in
+#: the hand tried once more, and a hand still short brought back `UNSTRAIN`
+#: before the next sidestep (round 6: 8 of 41 reaches to the window stopped
+#: 2.6-27 cm from their goals, "out of reach from how you truly stand", and 7
+#: of 29 over the mat in its timelines); a sidestep right to the mat, each
+#: product set down `MAT_SPREAD` to its side of the mat's middle off the
+#: mat's tag, straight down from over it (#736's pre-pose behind the point
+#: bows the head into the counter), lowered by the grip's own measure where
+#: the press left it high, let go and backed out; squared off the counter's
+#: right tag and the mat's (its stance turned 14 deg by then in a flight, and
+#: the long sidestep back walked 0.26 m off the counter) and back to the
+#: next, each sidestep stepping back the drift toward the counter its legs
+#: counted (2-9 cm a 0.45 m step right; at the scanner it keeps `SCANNER_IN`
+#: of it). What flying took is SimNotes', "A checkout at the store". Five
+#: sources: the steps (`side`, `near`, `square`), one product's trip
 #: (`item`), and the run.
-CHECKOUT_SIDE = '''def side(d):
+CHECKOUT_SIDE = '''def side(d,a):
   e=0
   for j in range(6):
     if d*d>0.0036:
@@ -1215,8 +1217,8 @@ CHECKOUT_SIDE = '''def side(d):
       if d*d>0.2:g=0.45*d/sqrt(d*d)
       if not step(0,g):pass
       d=d-read("step.dy");e=e+read("step.dx")
-  if e*e>0.0009:
-    if not step(-e,0):pass
+  if (e-a)*(e-a)>0.0009:
+    if not step(a-e,0):pass
 '''
 CHECKOUT_SQUARE = '''def square(p,q,a):
   c=0;x=0;y=0
@@ -1261,22 +1263,25 @@ CHECKOUT_ITEM = '''def item(t,i):
       withdraw("left")
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
   pull("left",0,0,1,20,0.04,give=0)
-  side(%(scan_c)g*i%(scan_f)+g*j)
+  side(%(scan_c)g*i%(scan_f)+g*j,%(scan_in)g)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(left)g,0)
-  p=read("register.lines")<=l;k=0
+  p=read("register.lines")<=l;b=0
   wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
   if p:
-    if not reach("left",wx,wy,wz,1,0,0,0,1,0):k=1
-  if k*(read("register.lines")<=l):
-    if not reach("left",wx,wy,wz,1,0,0,0,1,0):pass
+    if not reach("left",wx,wy,wz,1,0,0,0,1,0):b=1
+  if b*(read("register.lines")<=l):
+    b=0
+    if not reach("left",wx,wy,wz,1,0,0,0,1,0):b=1
   k=20*p
   while k>0:
     k=k-1
     if read("register.lines")>l:k=0
     if k>0:wait(0.1)
-  side(%(to_mat)g+f)
+  if b:
+    if not move_hand("left",read("left.x")-%(unstrain)g,read("left.y"),read("left.z")):pass
+  side(%(to_mat)g+f,0)
   near(106,%(mat_ahead)g,%(mat_tag_left)g-f,0)
-  x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
+  x=read("spot.x")-%(mat_back)g+%(candle_in)g*i-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
   if not reach("left",x,w,z,1,0,0,0,1,0):
     if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
@@ -1319,7 +1324,7 @@ CHECKOUT_RUN = '''def check_out():
   item(76,1)
   if not step(-%(mat_in)g,0):pass
   square(88,106,%(mat_square)g)
-  side(%(back)g-%(spread)g)
+  side(%(back)g-%(spread)g,0)
   item(77,0)
 '''
 #: Where the walk to the counter stops, m out of its face, in front of its
@@ -1360,6 +1365,20 @@ CHECKOUT_PRE = 0.15
 #: out was blocked short, its arm strained, so the hand-over's lift crept the
 #: code back in or did not go and let the product go.
 CODE_BEFORE = 0.17
+#: How much nearer the counter the scanner's stance is than the others', m,
+#: so the hand holding the code `CODE_BEFORE` off the window reaches no
+#: further than it did holding it 0.21 m off: round 7's window reaches went
+#: 0.36-0.43 m ahead and stopped short 14 times of 23 (its timelines), where
+#: round 6's at 0.35-0.39 stopped 5 of 29. Got there by the sidestep keeping
+#: that much of its own drift forward (`side`'s second argument: a step to the
+#: right drifts 2-9 cm forward, its legs counting it) -- the walker takes no
+#: stride at all for many asks under 6 cm (`humanoid.body.STEP_SHORT_M`).
+SCANNER_IN = 0.04
+#: How far a hand whose window reach stopped short is brought back in, m,
+#: before the sidestep to the mat: stopped at the edge of its reach, the
+#: hand-over's 2 cm lift did not come away and the walk let the product go
+#: (round 7's timelines: 3 candles of 16, each after such a stop).
+UNSTRAIN = 0.08
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top
 #: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's
@@ -1426,6 +1445,12 @@ SQUEEZE_N = 80.0
 #: were let go 5-11 cm up, faster than the grader's 0.5 m/s by the time they
 #: met the mat (a fall of 1.27 cm reaches it).
 SETDOWN_HIGH, SETDOWN_OVER = 0.008, 0.004
+#: Where along the mat the candle is aimed, m past its middle into the
+#: counter (the frame at the middle): aimed at the middle, the 20 candles
+#: round 7's C set on the mat ended 2.3 cm short of it to 8.7 cm past it, 2.5
+#: on the mean, one past the grader's room of 8 cm (`challenge.checkout.SPARE_M`
+#: in from the edge).
+CANDLE_IN = -0.025
 #: How far either side of the mat's middle the products are set down, m: the
 #: candle to its left, the frame to its right as one faces it (where its tag
 #: is, looked at for the last time before the frame goes down), each spot
@@ -1466,7 +1491,8 @@ def _checkout_terms() -> dict:
           "to_mat": round(mat_b - scan_b, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
           "ahead": CHECKOUT_AHEAD, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
-          "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
+          "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2 - SCANNER_IN, 4),
+          "unstrain": UNSTRAIN, "scan_in": SCANNER_IN, "candle_in": CANDLE_IN,
           "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1], 4),

@@ -486,7 +486,7 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_before_the
               if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
   calls = [n for n in ast.walk(ast.Module(body=body, type_ignores=[])) if isinstance(n, ast.Call)]
   near_mat = next(c for c in calls if getattr(c.func, "id", "") == "near"
-                  and ast.literal_eval(c.args[0]) == 106)
+                  and isinstance(c.args[0], ast.Constant) and c.args[0].value == 106)
   to_mat = [c for c in calls if getattr(c.func, "id", "") == "side"][-1]
 
   def value(node, i, **names):
@@ -515,6 +515,75 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_before_the
   back = next(c for c in ast.walk(ast.parse(run)) if isinstance(c, ast.Call)
               and getattr(c.func, "id", "") == "side")
   assert value(back.args[0], 1) == pytest.approx(terms["back"] - aim[1])
+
+
+def test_the_checkout_reference_holds_its_code_to_the_window_with_its_hand_no_further_out():
+  """Holding the code 0.17 m off the window from the others' stance, the
+  hand went 0.36-0.43 m ahead and stopped short 14 times of 23 (round 7's
+  timelines), where at 0.35-0.39 it stopped 5 of 29 (round 6's), and the
+  walk's hand-over then let the candle go. Read off our reference's own
+  source, the scanner's tag where `near(89)` puts it: each product's grip at
+  the window no further than 0.37 m ahead, and its code inside the part's
+  22.4 cm by 4 cm."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  module = ast.Module(body=ast.parse(item).body[0].body, type_ignores=[])
+  assigned = {n.targets[0].id: n.value for n in ast.walk(module)
+              if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
+  near_scanner = next(c for c in ast.walk(module) if isinstance(c, ast.Call)
+                      and getattr(c.func, "id", "") == "near" and isinstance(c.args[0], ast.Constant)
+                      and c.args[0].value == 89)
+  tag_x = ast.literal_eval(near_scanner.args[1])
+  for i, product in ((1, "candle"), (0, "frame")):
+    scope = {"i": i, "j": 1 - i, "read": lambda name: tag_x if name == "spot.x" else 0.0}
+    grip_x = eval(compile(ast.Expression(assigned["wx"]), "wx", "eval"), {}, scope)
+    assert grip_x <= 0.37, f"the {product}'s grip {grip_x:.3f} m ahead at the window"
+    code_x = grip_x + solutions.CODE_FROM_GRIP[product][0]
+    assert tag_x - code_x <= sc.FAR_M - 0.04, (product, tag_x - code_x)
+
+
+def test_the_checkout_reference_brings_a_hand_stopped_at_the_window_back_and_aims_the_candle_nearer():
+  """Two rules read off our reference's own source. A window reach that
+  stopped short left the hand at the edge of its reach, the next sidestep's
+  2 cm lift did not come away and the walk let the candle go (round 7's
+  timelines, 3 of 16; its one fall, 7194, in that step): so the hand is
+  brought back `UNSTRAIN` along its fingers, only where a window reach (or
+  its try again) stopped, before the sidestep to the mat. And aimed at the
+  mat's middle, the candles ended 2.5 cm past it on the mean, one past the
+  grader's room: the candle's aim is `CANDLE_IN` along the mat from the
+  frame's."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  body = ast.parse(item).body[0].body
+  module = ast.Module(body=body, type_ignores=[])
+  calls = [c for c in ast.walk(module) if isinstance(c, ast.Call)]
+  windows = [c for c in calls if getattr(c.func, "id", "") == "reach"
+             and isinstance(c.args[1], ast.Name) and c.args[1].id == "wx"]
+  assert windows, "no reach to the window"
+  # ...each window reach's failure sets the flag the move back is gated on
+  gates = set()
+  for n in ast.walk(module):
+    if isinstance(n, ast.If) and isinstance(n.test, ast.UnaryOp) and n.test.operand in windows:
+      gates |= {a.targets[0].id for a in n.body if isinstance(a, ast.Assign)}
+  backs = [n for n in ast.walk(module) if isinstance(n, ast.If) and isinstance(n.test, ast.Name)
+           and n.test.id in gates and any(isinstance(c, ast.Call) and getattr(c.func, "id", "") == "move_hand"
+                                          for c in ast.walk(ast.Module(body=n.body, type_ignores=[])))]
+  assert backs, "no move back gated on a window reach that stopped"
+  move = next(c for c in ast.walk(ast.Module(body=backs[0].body, type_ignores=[]))
+              if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "move_hand")
+  back = eval(compile(ast.Expression(move.args[1]), "x", "eval"), {}, {"read": lambda name: 0.0})
+  assert back == pytest.approx(-solutions.UNSTRAIN)
+  sides = [n for n in body if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
+           and getattr(n.value.func, "id", "") == "side"]
+  assert body.index(backs[0]) < body.index(sides[1]), "the move back comes before the sidestep to the mat"
+  assigned = {n.targets[0].id: n.value for n in ast.walk(module)
+              if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
+  aim = {i: eval(compile(ast.Expression(assigned["x"]), "x", "eval"), {},
+                 {"i": i, "j": 1 - i, "q": 0.0, "read": lambda name: 0.0}) for i in (1, 0)}
+  assert aim[1] - aim[0] == pytest.approx(solutions.CANDLE_IN), aim
+  assert aim[1] < aim[0], aim
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
