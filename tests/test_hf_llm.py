@@ -260,7 +260,9 @@ def test_only_a_fetch_says_what_a_refusal_carried(monkeypatch):
           llm.STREAMED_KEY: True}
   monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: Whole(dict(body)))
   status, payload = llm._default_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
-  assert llm.HEADERS_KEY not in payload and llm.STREAMED_KEY not in payload
+  # ours replaces theirs: the 200's own headers (none here), never its body's
+  assert payload[llm.HEADERS_KEY] == {"names": [], "values": {}}
+  assert llm.STREAMED_KEY not in payload
   e = llm.CallRefused("HF router", status, payload)
   assert (e.status, e.streamed, e.headers) == (429, False, {"names": [], "values": {}})
   refuse(monkeypatch, 429, [("Retry-After", "1")], dict(body))

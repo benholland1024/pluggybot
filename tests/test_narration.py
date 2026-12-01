@@ -232,7 +232,10 @@ def test_a_refused_call_rides_the_wire_by_its_status_and_the_console_by_whose_no
   plain, plain_seen, plain_said = run(RuntimeError(str(refused)))
   assert not [m for m in plain_seen if m["type"] == "call"]
   assert said == plain_said
-  assert life.thoughts.lines("History.md") == plain.thoughts.lines("History.md")
+  # ...stamps aside: the sim clock a decision lands at is the worker's timing
+  def unstamped(one):
+    return [re.sub(r"^\[t=\d+s\] ", "", ln) for ln in one.thoughts.lines("History.md")]
+  assert unstamped(life) == unstamped(plain) and unstamped(life)
 
 
 def test_a_policy_fallback_is_still_not_an_incident():
