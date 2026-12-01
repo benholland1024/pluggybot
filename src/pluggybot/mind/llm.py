@@ -238,8 +238,9 @@ STREAMED_KEY = "streamedError"
 #: The error body's small fields a refusal keeps beside its `code`:
 #: OpenRouter's word on who refused and whose limit it was, read off
 #: `error.metadata` (else `error`), each cut to `KEPT_VALUE_CHARS`. ⚠ The
-#: router's 429 body names the provider's code `provider_error_code`, never
-#: the docs' `provider_code` (measured 12-01): both are read.
+#: router's 429 body names the provider's code `provider_error_code`, not
+#: the docs' `provider_code`, and carries no `error_type`, which a stream's
+#: mid-answer error does (both measured 12-01): both codes are read.
 ERROR_FIELDS = ("provider_name", "provider_code", "provider_error_code", "error_type",
                 "limit_source")
 

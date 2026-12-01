@@ -224,14 +224,15 @@ TEED_429 = {
 
 def test_a_refusal_keeps_the_providers_code_by_the_name_the_router_sends(monkeypatch):
   """#790's follow-up: the router's 429 body names the provider's code
-  `provider_error_code` (all ten a probe teed on 12-01), never the
+  `provider_error_code` (all ten a probe teed on 12-01), not the
   `provider_code` OpenRouter's docs name, so every real refusal's record
   kept none. Replayed through the robots' own fetch, it is the record's
   `providerCode`, and the body's `raw`, message and hint are kept in neither
   the record nor the error's small fields. A body that carries the docs'
-  name is read as before, and where it carries both, the docs' name wins:
-  no code a record kept before moves. Shown failing before: the record had
-  no `providerCode`."""
+  name is read as before, and where it carries both, wherever each sits,
+  the docs' name wins and the router's own is kept beside it only where the
+  two differ: no code a record kept before moves, and none is dropped.
+  Shown failing before: the record had no `providerCode`."""
   refuse(monkeypatch, 429, [("Retry-After", "2"), ("x-inference-provider", "openrouter"),
                             ("x-openrouter-error-origin", "provider")], {"error": TEED_429})
   with pytest.raises(llm.CallRefused) as caught:
@@ -248,12 +249,19 @@ def test_a_refusal_keeps_the_providers_code_by_the_name_the_router_sends(monkeyp
   for theirs in (TEED_429["message"], TEED_429["metadata"]["raw"],
                  TEED_429["metadata"]["remedy_hint"]):
     assert theirs[:20] not in kept            # under `KEPT_VALUE_CHARS`: a cut one too
-  # the docs' name, read as before -- and where a body carries both, its word
-  for metadata in ({"provider_code": "rate_limited"},
-                   {"provider_code": "rate_limited", "provider_error_code": "rate_limit_exceeded"}):
-    e = llm.CallRefused("HF router", 429, {"error": {"code": 429, "metadata": metadata}})
-    assert e.error == {"code": 429, **metadata}
-    assert overseer._refused_record(e, 0.0)["refusal"]["providerCode"] == "rate_limited"
+  # the docs' name, read as before -- and where a body carries both, its word,
+  # with the router's own beside it where they differ (#790's follow-up's review)
+  both = {"provider_code": "rate_limited", "provider_error_code": "rate_limit_exceeded"}
+  for error, said in (
+      ({"metadata": {"provider_code": "rate_limited"}}, {"providerCode": "rate_limited"}),
+      ({"metadata": {**both, "provider_error_code": "rate_limited"}},
+       {"providerCode": "rate_limited"}),
+      ({"metadata": both},
+       {"providerCode": "rate_limited", "providerErrorCode": "rate_limit_exceeded"}),
+      ({"provider_code": "generic", "metadata": {"provider_error_code": "rate_limit_exceeded"}},
+       {"providerCode": "generic", "providerErrorCode": "rate_limit_exceeded"})):
+    e = llm.CallRefused("HF router", 429, {"error": {"code": 429, **error}})
+    assert overseer._refused_record(e, 0.0)["refusal"] == {"code": 429, **said}, error
 
 
 def test_a_refusal_a_stream_sends_first_is_said_by_its_own_code(monkeypatch):
