@@ -514,13 +514,16 @@ class StockSetOut:
   """Stocking k at the shop's shelf (#736): the products' hidden parameters
   (`stock.draw(k)`), where each waits on the cart (world x, y, yaw), which
   label each goes over ({product: label id}, the job's word), and the
-  humanoid's start (x, y, heading)."""
+  humanoid's start (x, y, heading) -- and where the cart stands (x, y, yaw):
+  None at the shelf (`home.store.cart_place`), else in the loading zone
+  (`loading_set_out`, #761)."""
   k: int
   load: object
   products: dict
   slots: dict
   start: tuple[float, float, float]
   counter: None = None
+  cart: tuple[float, float, float] | None = None
 
   def attach(self, spec) -> None:
     """The cart, the labels and the products, set out (`home.store.attach`)."""
@@ -555,6 +558,45 @@ def stock_set_out(k: int) -> StockSetOut:
   ahead = _stance_ahead()
   start = (sx - ahead * math.cos(heading), sy - ahead * math.sin(heading), heading)
   return StockSetOut(k=k, load=st.draw(k), products=products, slots=slots, start=start)
+
+
+#: STOCKING THE SHOP'S SHELF FROM THE LOADING ZONE (#761, #560's full store
+#: task, easy mode; Ben's defaults of 11-30): #736's cart standing in the
+#: loading zone in front of its rack (`home.store.loading_cart_place`), the
+#: products on it as on #736's cart -- round `STOCK_SOURCES`, off the cart's
+#: middle and its front edge, in the rack's frame -- each over the label
+#: #736's set-out k names (the job's word, `stock_set_out(k).slots`: one draw
+#: names one pair of labels whichever cart it sets out), and the robot at the
+#: cart as at #736's. The places and turns are a stream of their own, this
+#: and k: never #736's (whose draws chose its reference) nor the products'
+#: hidden draw's (`stock.draw`, which both kinds share).
+LOADING_SEED = 7611
+
+
+def loading_set_out(k: int) -> StockSetOut:
+  """Stocking `k` from the loading zone (seeded): each product on the cart
+  there round `STOCK_SOURCES`, drawn off it and turned as `stock_set_out`
+  draws it at the shelf, its label `stock_set_out(k)`'s; the robot in front
+  of the cart, facing the rack."""
+  from pluggybot.activity import stock as st
+  from pluggybot.home import store
+  if k < 0:
+    raise ValueError(f"a set-out is a whole number from 0, not {k}")
+  rng = np.random.default_rng((LOADING_SEED, k))
+  cart_front = store.LOADING_GAP + 2 * st.CART_HALF[0]
+  heading = store.facing_rack()
+  products = {}
+  for name in st.PRODUCTS:
+    (s, d), (ds, dd), turn = STOCK_SOURCES[name]
+    s = store.LOADING_AT + s + float(rng.uniform(-ds, ds))
+    d = cart_front + d + float(rng.uniform(-dd, dd))
+    products[name] = (*store.rack_to_world(s, d), heading + float(rng.uniform(-turn, turn)))
+  sx, sy = store.rack_to_world(store.LOADING_AT, cart_front + CART_GAP)
+  # the start is the pelvis's: the soles' middle stands `_stance_ahead()` before it
+  ahead = _stance_ahead()
+  start = (sx - ahead * math.cos(heading), sy - ahead * math.sin(heading), heading)
+  return StockSetOut(k=k, load=st.draw(k), products=products, slots=stock_set_out(k).slots,
+                     start=start, cart=store.loading_cart_place())
 
 
 def world(so, policy=None, noise: str | None = None):

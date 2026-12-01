@@ -1054,14 +1054,15 @@ LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRAR
 TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
            "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0",
-           "stock_shelf": "shop_shelf"}
+           "stock_shelf": "shop_shelf", "stock_shelf_far": "shop_shelf"}
 
 
 def _words(kind: str, k: int) -> dict:
   """What a job's offer at draw `k` names of what it sets out, the words its
   sentence and our procedures for it are written with: the shelf's labels
-  (`{candle}`, `{frame}`, #736), none for any other kind."""
-  if kind == "stock_shelf":
+  (`{candle}`, `{frame}`, #736; stocked from the loading zone too, #761),
+  none for any other kind."""
+  if kind in ("stock_shelf", "stock_shelf_far"):
     from pluggybot.home import store
     return store.labels(k)
   return {}

@@ -108,12 +108,100 @@ def labels_place() -> tuple[float, float, float]:
   return x, y, facing_in()
 
 
+# ---- the loading zone (#761: the shelf stocked from it, easy mode) -------------------
+#: The rack in the loading zone (`home.world.SHELVES`) the cart stands in front
+#: of, and its entry, as `SHELF`'s. Its frame L as S is the shelf's: from the
+#: middle of its boards' front edge on the floor, `s` along it to the right as
+#: one faces it and `d` out of its front.
+RACK = "loading_rack"
+_RACK = next(s for s in home.SHELVES if s[0] == RACK)
+RACK_XY, RACK_LEN, RACK_DEPTH, RACK_YAW = (_RACK[1], _RACK[2]), _RACK[3], _RACK[4], _RACK[5]
+#: #736's cart in the loading zone (Ben's default of 11-30 on #761): its middle
+#: this far along the rack (to the right as one faces it), its back this far
+#: out of the rack's front, m -- where #761's stage 0 flew it (C2c, 11-26).
+LOADING_AT, LOADING_GAP = 0.34, 1.2
+
+
+def rack_axes() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+  """The rack's frame L in the world, as `axes` gives the shelf's."""
+  out = np.array([-math.sin(RACK_YAW), math.cos(RACK_YAW)])
+  right = np.array([-out[1], out[0]])
+  return np.array(RACK_XY) + out * RACK_DEPTH / 2, out, right
+
+
+def rack_to_world(s: float, d: float) -> tuple[float, float]:
+  """A point of L in the world: `s` along to the right, `d` out of the front."""
+  origin, out, right = rack_axes()
+  x, y = origin + s * right + d * out
+  return float(x), float(y)
+
+
+def facing_rack() -> float:
+  """The heading of one facing the rack, rad: into it."""
+  _, out, _ = rack_axes()
+  return math.atan2(-out[1], -out[0])
+
+
+def loading_cart_place() -> tuple[float, float, float]:
+  """The cart's middle (x, y) and its turn in the loading zone: facing the
+  rack, its x out of it, as `cart_place` stands it at the shelf."""
+  x, y = rack_to_world(LOADING_AT, LOADING_GAP + st.CART_HALF[0])
+  return x, y, facing_rack()
+
+
+#: The pair of tags marking where the products wait (#761, Ben's default 5):
+#: 85 on the left and 86 on the right as one faces the rack, on its back's
+#: face between its two highest boards, at the areas' height
+#: (`home.areas.NEW_TAG_Z`) and spacing (`PAIR_HALF_M` either side of the
+#: cart's middle); 87-89 stay kept for the store.
+LOADING_TAGS = (85, 86)
+#: ...and whether a SERVED house has them, and so the loading zone's job:
+#: not yet (#761's stage 1 offers nothing). Put into a world here alone
+#: (`attach_loading`), they move its geometry's fingerprint, so a flight puts
+#: them into its own house (`scripts/solve.py --feature far`).
+LOADING = False
+
+
+def loading_tags() -> list[tuple[int, float, float, float]]:
+  """The pair as (tag, x, y, facing), as `home.areas.area_tags` gives an
+  area's: each on the rack's back's face, looking out of the rack, the left
+  one first as one faces them."""
+  from pluggybot.home.areas import PAIR_HALF_M
+  d = -RACK_DEPTH + home.SHELF_T                 # the back's face: its thickness in from the wall
+  facing = facing_rack() + math.pi
+  return [(tag, *rack_to_world(LOADING_AT + side * PAIR_HALF_M, d), facing)
+          for tag, side in zip(LOADING_TAGS, (-1, 1))]
+
+
+def attach_loading(spec) -> None:
+  """The loading zone's tags into a world's `spec`, each a film 2 mm off the
+  rack's back as an area's tag is off its wall (`home.areas.area_tags_xml`)."""
+  import mujoco
+  from pluggybot.home.areas import NEW_TAG_Z
+  from pluggybot.perception.tags import AREA_TAG_SIZE, plate_half_extent
+  half = plate_half_extent(AREA_TAG_SIZE)
+  for tag, x, y, facing in loading_tags():
+    body = spec.worldbody.add_body(
+      name=f"loading_tag{tag}", pos=[x + 0.002 * math.cos(facing), y + 0.002 * math.sin(facing),
+                                     NEW_TAG_Z], quat=dw._yaw_quat(facing))
+    body.add_geom(name=f"loading_tag{tag}", type=mujoco.mjtGeom.mjGEOM_BOX,
+                  size=[0.001, half, half], contype=0, conaffinity=0,
+                  material=dw._material(spec, tag))
+
+
+def loading_present(model) -> bool:
+  """Whether this world has the loading zone's tags, and so its job's cart."""
+  import mujoco
+  return mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, f"loading_tag{LOADING_TAGS[0]}") >= 0
+
+
 def attach(spec, so, parked: bool = True) -> None:
   """The stock into a world's `spec`: the cart, the labels and each product
   where the set-out `so` (`counter.stock_set_out`) puts it, at its hidden
   weights and friction -- PUT AWAY (`dishware.park_spec`) unless `parked`
-  is False, as an offline set-out's own world has it out."""
-  cx, cy, cyaw = cart_place()
+  is False, as an offline set-out's own world has it out (its cart where
+  the set-out stands it, `so.cart`: the shelf's, or the loading zone's)."""
+  cx, cy, cyaw = so.cart or cart_place()
   lx, ly, lyaw = labels_place()
   bodies = {st.CART: st.attach_cart(spec, (cx, cy), cyaw),
             st.LABELS: st.attach_labels(spec, (lx, ly), lyaw, label_places())}
@@ -188,15 +276,24 @@ def redraw(model, data, target: str, k: int) -> None:
   dw.set_const(model)
 
 
-def set_out(model, data, target: str, k: int, kind: str = "shelf") -> None:
-  """The stock set out for draw `k`: the products where set-out k puts them
-  on the cart, the cart and the labels at the shelf, live and still, the
-  hidden parameters drawn (`redraw`)."""
+def set_outs() -> dict:
+  """Each kind's set-out of the stock: its cart at the shelf beside the
+  slots (#736's, `counter.stock_set_out`), or in the loading zone in front
+  of its rack (#761's, `counter.loading_set_out`) -- the labels at the shelf
+  either way."""
   from pluggybot.evaluation import counter as ct
+  return {"stock_shelf": ct.stock_set_out, "stock_shelf_far": ct.loading_set_out}
+
+
+def set_out(model, data, target: str, k: int, kind: str = "stock_shelf") -> None:
+  """The stock set out for an offer of `kind` drawing `k`: the products
+  where that kind's set-out k puts them on the cart, the cart where it
+  stands it (`set_outs`) and the labels at the shelf, live and still, the
+  hidden parameters drawn (`redraw`)."""
   _ours(target)
-  so = ct.stock_set_out(k)
+  so = set_outs()[kind](k)
   redraw(model, data, target, k)
-  st.place(model, data, so.products, cart_place(), labels_place())
+  st.place(model, data, so.products, so.cart or cart_place(), labels_place())
 
 
 def put_away(model, data, target: str) -> None:
@@ -256,15 +353,20 @@ def in_the_way(model, data, target: str, geoms) -> bool:
   ids = np.fromiter(geoms, dtype=int)
   if not ids.size:
     return False
-  x, y, yaw = cart_place()
   at = data.geom_xpos[ids]
-  rel = at[:, :2] - (x, y)
-  along = rel @ np.array([math.cos(yaw), math.sin(yaw)])
-  across = rel @ np.array([-math.sin(yaw), math.cos(yaw)])
-  off = np.stack([np.maximum(np.abs(along) - st.CART_HALF[0], 0.0),
-                  np.maximum(np.abs(across) - st.CART_HALF[1], 0.0),
-                  np.maximum(at[:, 2] - STOCK_TOP, 0.0)], axis=1)
-  return bool((np.linalg.norm(off, axis=1) <= model.geom_rbound[ids] + CLEAR_M).any())
+  # ...every kind's cart at once, as the table's spots are (`restaurant.
+  # in_the_way`): asked before a kind is picked -- the loading zone's where
+  # this world has it (`loading_present`)
+  for x, y, yaw in (cart_place(), *((loading_cart_place(),) if loading_present(model) else ())):
+    rel = at[:, :2] - (x, y)
+    along = rel @ np.array([math.cos(yaw), math.sin(yaw)])
+    across = rel @ np.array([-math.sin(yaw), math.cos(yaw)])
+    off = np.stack([np.maximum(np.abs(along) - st.CART_HALF[0], 0.0),
+                    np.maximum(np.abs(across) - st.CART_HALF[1], 0.0),
+                    np.maximum(at[:, 2] - STOCK_TOP, 0.0)], axis=1)
+    if bool((np.linalg.norm(off, axis=1) <= model.geom_rbound[ids] + CLEAR_M).any()):
+      return True
+  return False
 
 
 def touched_by(model, data, target: str, geoms) -> bool:
