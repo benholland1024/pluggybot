@@ -974,11 +974,75 @@ def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
 
 SHELF_LIBRARY, SHELF = _shelf_job()
 
+
+#: THE SHOP'S SHELF STOCKED (#736): the walk to the cart, then
+#: the shelf check's procedure from the check's start
+#: (`evaluation.hands_check.SHELF`, its labels filled from the job's,
+#: `job_routine`). The walk finds the shop's left wall tag (70) round the
+#: shop's address, walks to `STOCK_OUT` m
+#: out of the shelf in front of where the cart stands (off that tag by the
+#: store's layout, `home.store`), faces the shelf, steps to 0.62 m from the
+#: frame's tag, then in to leave the frame 0.35 m ahead and 0.19 m left
+#: (the check's start is 0.32 and 0.21: the looks that follow creep the
+#: stance in, nearer than 0.29 the frame's tag no longer reads, and every
+#: frame the walk's last look missed stood 0.25 m or more to the left, past
+#: the colour camera's side edge). ⚠ AT EACH OF THE TWO IT IS SQUARED OFF THE
+#: LINE FROM THE FRAME TO THE CANDLE (`square`), past 3 deg: square, the line
+#: lies 4.8 deg off the robot's side, to 2 either way over the set-outs'
+#: spread. Walked there and faced by its belief, the robot stood 10-12 deg off
+#: square in 5 of 9 flights, and the carried trips then took it out of the
+#: labels' view; squared once, the oblique step in turned it 2-4 deg again
+#: (SimNotes, "Stocking the shop's shelf"). ⚠ `square`'S LOOKS ARE TESTED: a
+#: walk whose look missed failed, and the job's runner stopped there, the
+#: check never begun.
+STOCK_APPROACH = '''def to_shelf():
+  budget(steps=30, seconds=900)
+  find(70, %(ax)g, %(ay)g, 600)
+  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)
+  face(%(facing)g)
+  spot(77)
+  if not step(read("spot.x") - 0.62, read("spot.y") - 0.21): pass
+  square()
+  spot(77)
+  if not step(read("spot.x") - 0.35, read("spot.y") - 0.19): pass
+  square()
+
+
+def square():
+  a = 0
+  if spot(77):
+    fx = read("spot.x"); fy = read("spot.y")
+    if spot(76): a = atan2(read("spot.x") - fx, fy - read("spot.y")) - 0.085
+  if a * a > 0.0027:
+    if not step(0, 0, a): pass
+'''
+#: How far out of the shelf's front the walk stops, m: half a metre further
+#: out than the check's start, in the aisle (1.68 m wide) clear of the cart.
+STOCK_OUT = 1.0
+
+
+def _stock_job() -> tuple[str, str]:
+  """The shelf job's reference: the walk to the cart (`STOCK_APPROACH`)
+  from the address its offer gives (its area's, the mall's), then the shelf
+  check's procedure (`hands_check.SHELF`, a template its job's labels fill)."""
+  from pluggybot.evaluation import hands_check
+  from pluggybot.home import areas, store
+  from pluggybot.home import places as addresses
+  address = addresses.area(store.SHELF)["address"]
+  _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
+  x, y = store.to_world(store.CART_AT, STOCK_OUT)
+  return (STOCK_APPROACH % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
+                            "dy": round(y - ty, 4), "facing": round(store.facing_in(), 4) + 0.0},
+          hands_check.SHELF)
+
+
+STOCK = _stock_job()
+
 #: The procedures that discharge each job, by kind: each run in turn, a run
 #: that does not end ok the last.
 PROCEDURES = {"open_drawer": DRAWER, "open_door": DOOR, "place_cube": CUBE,
               "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS,
-              "set_table_shelf": SHELF}
+              "set_table_shelf": SHELF, "stock_shelf": STOCK}
 #: ...and the procedures they call, by kind: put in the library first, run
 #: only by a call (#560's defs that call defs).
 LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY}
@@ -989,7 +1053,18 @@ LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRAR
 #: kitchen's shelf, is the table's.
 TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
-           "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0"}
+           "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0",
+           "stock_shelf": "shop_shelf"}
+
+
+def _words(kind: str, k: int) -> dict:
+  """What a job's offer at draw `k` names of what it sets out, the words its
+  sentence and our procedures for it are written with: the shelf's labels
+  (`{candle}`, `{frame}`, #736), none for any other kind."""
+  if kind == "stock_shelf":
+    from pluggybot.home import store
+    return store.labels(k)
+  return {}
 
 
 def _def_name(source: str) -> str:
@@ -1015,6 +1090,9 @@ def job_routine(life, kind: str, world: str):
   from pluggybot.procedure import library as lib
   maker = task_producer(life.tasks, world, procedures=True)
   params, secret = maker._build(kind, TARGETS[kind])
+  # ...the words its draw's offer says (the shelf's labels, filled by the
+  # producer), which our procedures are written with too
+  words = _words(kind, int(secret.get("draw", 0)))
   task = life.tasks.offer(kind, TARGETS[kind], params=params, secret=secret, ttl=3000.0,
                           t=float(life.data.time))
   assert task is not None and life._claim_task(task.id), "the claim was refused"
@@ -1024,6 +1102,8 @@ def job_routine(life, kind: str, world: str):
   for source in LIBRARY.get(kind, ()):
     library.define(_def_name(source), source)
   sources = PROCEDURES[kind] if isinstance(PROCEDURES[kind], tuple) else (PROCEDURES[kind],)
+  if words:
+    sources = tuple(s % words if "%(" in s else s for s in sources)
   runs = []
   for source in sources:
     name = _def_name(source)

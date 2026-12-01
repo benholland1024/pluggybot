@@ -476,7 +476,8 @@ The offer says where by the area's terms (#419): the mall's address and the
 restaurant's directions, naming the table, the card's tag (93) and the
 pieces' (90-92), that the card faces south, and that an offer there sets
 the pieces out on the table near the card, none where it goes -- never a
-position. Its sentence states this check's criteria and when the place was
+position (the kinds laid from the pass and from the kitchen's shelf, below,
+carry directions of their own). Its sentence states this check's criteria and when the place was
 set out (#659), within a description's 500 characters
 (`tasks.MAX_DESCRIPTION`); its row's detail carries all of them. Each says
 a piece's side as the robot's own as it faces the card ("16 cm to your
@@ -508,8 +509,8 @@ walk's hand-over clears the counter only from about 0.37 m off it), the card
 at table 0 as `table_set_out` stands it. Each piece is a trip: gripped at the
 pass, carried 4-5 m by the walk's own hand-over, put down at the place. Its
 set-out is the kind's (`restaurant.SET_OUTS`): the dishware and the house are
-the served ones, nothing added. NOT OFFERED -- no world's cadence names it --
-and paid nothing (`shown: false`): its reference (`solutions.PASS`, three runs
+the served ones, nothing added. Unoffered and unpaid until it met its bar
+(`shown: false`): its reference (`solutions.PASS`, three runs
 over the procedures they call, `solutions.LIBRARY`) flew against a bar
 written before it, on the table's terms -- 24 of 32 draws over the tour, a
 fall failing its try, on walk2 and on the carry walker, one pod -- and did
@@ -541,9 +542,16 @@ changed posture under it (round 4), it lays 20 of 32 where 17, and 20 of 32
 held out where 18, no fall. With the cup looked at again once set down and
 moved where the stance turned under it, and the plate's trip squared to the
 pass before its pick (round 5), it lays 26 of 32 where 20, and 27 of 32 held
-out where 21, no fall: the bar, 24 of 32, is met.
-Offering it is Ben's call (SimNotes, "The place laid from the pass", has
-what flying took and what it read).
+out where 21, no fall: the bar, 24 of 32, is met (SimNotes, "The place
+laid from the pass", has what flying took and what it read). Ben's word
+of 2026-11-30 offered it, its bar read again on the release tree first:
+there (`loop-offer` e23c208e, island sleeping re-rolling every flight) it
+laid 22 of 32 over the tour and 28 of 32 sealed, no fall, so it is LEFT OUT
+of the house's rotation (loop-1130's A3; over the 128 flights of both trees
+it lays 103, 80.5 %). Kept for its offering: 26 minutes (three times its
+slowest pass, 502 s), 146 points (90 for 16 minutes, pro rata), its row
+20.593 Wh from the dearest station, and directions of its own, saying its
+pieces wait on the pass's counter (`places.json`'s `byKind`).
 
 **Laid from the kitchen's shelf: `set_table_shelf`** (#682's stage C, its
 full task; Ben, 2026-11-26). The same place, graded by this check's evaluator
@@ -555,8 +563,8 @@ Each piece is a trip through the staff door, 10-13 m each way. Its set-out is
 the kind's (`restaurant.SET_OUTS`); the dishware, the shelf and the house are
 the served ones, and no tag was added: our reference (`solutions.SHELF`, the
 pass's three runs, each piece fetched from the shelf and laid as the pass lays
-it) finds the kitchen off the pass's pair. NOT OFFERED and paid nothing
-(`shown: false`), its minutes a generous 45 (`tasks.SHELF_MINUTES`); its bar
+it) finds the kitchen off the pass's pair. Unoffered and unpaid until it met
+its bar (`shown: false`), graded under a generous 45 minutes; its bar
 is the pass's, written before any reference flew -- 24 of 32 draws over the
 tour, a fall failing its try, then 32 draws sealed by the frozen commit
 (`scripts/solve.py --feature kitchen`; SimNotes, "The place laid from the
@@ -572,10 +580,94 @@ its step, and `near`'s misses turned further), at bd98064e it laid 24 of 32 on
 the bar's draws and 27 of 32 on 32 draws sealed by that commit, no fall, where
 round 10's reference beside it laid the same 24 and 27 -- the bar's 24 its own
 flights replayed, the sealed 27 on a kind pool -- and on fresh draws 172 of
-256 against 164 (+8 -0): the bar is met, both halves. Offering it is Ben's
-call. Offered, like the pass's it moves the place's directions, which every
-kind's offer at the table carries: they say an offer sets the pieces out on
-the table near the card.
+256 against 164 (+8 -0): the bar is met, both halves. Ben's word of
+2026-11-30 offered it as the pass's, and on the release tree it laid 26 of
+32 over the tour but 20 of 32 sealed, no fall (five of the twelve misses a
+plate let go carried, #771), so it is LEFT OUT too (A3; over 128 flights it
+lays 97, 75.8 %). Kept for its offering: 29 minutes (three times its
+slowest sealed pass, 578 s), 163 points, its row 25.164 Wh from the dearest
+station -- the dearest row, which grew the tests' pack to 50 Wh -- and
+directions of its own, saying its pieces wait in the kitchen on its shelf's
+third board (`places.json`'s `byKind`). The table's kinds share its one
+target and its one set of dishware, so should more than set_table's be
+offered, one stands or is held at a time.
 
 **What it cannot grade**, beyond §6: whether the place is pleasing -- a
 plate 2 cm off its spot passes -- and anything but its three pieces.
+
+## 13. Stock a shelf (issue #736, #560's first store task)
+
+The store's first job, easy mode (#736's nine calls, Ben's defaults of
+2026-11-22): a pillar candle and a desk frame taken off a cart standing at
+the shop's back shelf beside its slots, and each set down over the label its
+job names (`challenge/shelf.py`; the stock `activity/stock.py`; where the
+labels and the cart stand `home/store.py`; the set-out
+`counter.stock_set_out`). Its slots are three on each of the shelf's second
+and third boards (tops 0.56 and 0.96 m: the two whose fronts the body
+reaches), each marked by a 40 mm label on the board's front edge, 79-81 and
+82-84 left to right as one faces it; the products wear 76 (the candle's top)
+and 77 (the frame's face); the lamp (78) is a round of its own.
+
+**The criteria**, written before any procedure flew them, in the SHELF's
+frame off its boards' true poses -- along it to the right as one faces it,
+out of its front edge, and up: (1) 5 s after the call each product rests on
+its label's board (its bottom within 4 mm of the board's top), its middle
+within 4 cm of its label's middle along the board, its front no more than
+10 cm behind the board's front edge and not over it, upright within 10 deg
+(the frame as its strut stands it), and the frame's face toward the aisle
+within 20 deg; (2) no product nothing of the robot touched ever came down
+faster than 0.5 m/s (the table's line and its watch); (3) nothing of the
+robot touches a product during the hold; (4) in time; (5) no fall, the
+lid's (6). Said beside, gating nothing: how high each was lifted, how far
+each was from its label at the call, each one's tilt and the frame's turn,
+and the body's worst tilt.
+
+**Which label is the job's word**, never the world's: the measurement reads
+each label and each product off the world, and pairs them by the job's
+`slots` ({product: label}), which an offer states. **Its reason names every
+product at fault** as the table's does (§12): once, by its first fault in
+the criteria's order -- its drop, where it ended (which side of its label,
+and how far over or under its board), its front, how it stands, the
+frame's turn -- each rule said once over the products it names, and each
+reading against its line as the five graders say theirs (`lid.against`,
+#737): "4.01 cm" against "within 4 cm", never the line's own number.
+
+**Our reference** (`hands_check.SHELF`, the check's procedure from the
+check's start, and `solutions.STOCK_APPROACH`, the walk there from the
+shop's address; Evaluation.md §7): the frame, then the candle, each read off
+its tag, taken from above, carried by sidesteps to its label, squared off
+the label's face, set down from in front of the board and let go of, then
+backed out before the arm goes home (never from over an edge, #736's item
+9). Its bar, written before it flew: 24 of 32 draws over the tour, a fall
+failing its try, each draw its own noise, on one pod, then 32 held out
+sealed by the frozen commit. **It is met** by round 23's reference (frozen
+at 64a1c201: round 22b's, with the upper set-down's pre-pose at most 0.35 m
+ahead and a lower set-down aimed no nearer the robot's middle than 0.19 m,
+on the rules of rounds 5-20 the SHELF's comment lists): beside round 20's
+kept reference (6b6a1bf8) on one pod, a Xeon E5-2699 v4, 24 of 32 over the
+tour (its 21) and 31 at the check (30); held out, on 32 draws sealed by
+64a1c20, 25 over the tour (22) and 29 at the check (29) -- 109 passes of 128
+against 102, no fall (one of round 20's). The bar's draws were read at every
+keep since round 9, and the 0.19 was read off rows that hold them, so only
+the sealed draws are independent; round 20's own held out 29 and 26 on two
+earlier pools. SimNotes, "Stocking the shop's shelf", has what flying took.
+Offered with round 23's reference on Ben's word of 2026-11-30, the stock put
+into the served house with it: 37 minutes (three times the bar's slowest
+pass, 723.5 s), 208 points, its row 11.928 Wh from the dearest station.
+
+**Where its offer says it is** (#419; drafts for Ben, #736's stage 1 made
+ready): the `shop_shelf` area (`places.json`), the mall's address and
+directions that give the `shop` area's paragraph word for word, then the
+labels by number on the back shelf's second and third boards, the cart
+beside them on their left with the candle and the frame on it, and each
+product's tag; the offer's sentence and its row name the back shelf, the
+store's other shelf being the gondola down its middle (`test_shelf_job`).
+
+**The practice's row: none departs** -- `shelf` is `shown: false`, paying 0,
+as the checks' rows are; the job's row, `stock_shelf`, pays for its time and
+is shown where the house offers it (`home.store`'s docstring has what
+bringing the stock in moved).
+
+**What it cannot grade**, beyond §6: whether the shelf looks right, and
+anything but its two products: stock already on the shelf and "nothing
+else moved" are facing's, #560's next store task.

@@ -23,14 +23,16 @@ from pluggybot.telemetry.protocol import ROBOT_ROOT
 #: The house the humanoids move into.
 HOME_XML = "models/home_world.xml"
 #: The pack in this world, Wh, a test's (`--pack demo`), never a part: small
-#: enough that a day's test charges -- about 21 minutes on its feet at the
+#: enough that a day's test charges -- about 32 minutes on its feet at the
 #: 93 W it draws standing -- and big enough that charged (`CHARGED`) it funds
 #: the dearest job and the reserve both, so the job gate keeps the reserve
-#: as on the served pack (`parts.PACK`): 29.7 of 29.4 Wh (#560: the cube
-#: from the mall's station, 9.86, and the reserve, 19.5; 30 Wh was 27 of
-#: 26.6 before them). At 20 it kept none, a branch the served pack never
-#: takes (#580).
-DEMO_WH = 33.0
+#: as on the served pack (`parts.PACK`): 45.0 of 44.66 Wh (the dearest row,
+#: the place laid from the kitchen's shelf, 25.16, kept for its offering,
+#: and the reserve, 19.5;
+#: 33 Wh was 29.7 of 29.36 before that row was in the table, the cube's 9.86
+#: the dearest, and 30 Wh 27 of 26.6 before #560). At 20 it kept none, a
+#: branch the served pack never takes (#580).
+DEMO_WH = 50.0
 PACK_WH = hp.PACK.wh
 #: The return-trip reserve, Wh: the walk to the NEAREST of its stations
 #: from the world's worst place, and its plug-in with one failed, on the
@@ -160,11 +162,15 @@ def home_spec(first_at=(1.5, 0.5), second_at=None, second_prefix: str = "r2_",
   for name, (pose, tags) in stations().items():
     attach_station(spec, pose, name=name, roots=roots, tags=tags)
   # ...and the storeroom's counter, its four jobs' props and its row of tags
-  # (stage 3, `home.storeroom`), and the restaurant's place's dishware, put
-  # away until a job sets it out (#560, `home.restaurant`)
-  from pluggybot.home import restaurant, storeroom
+  # (stage 3, `home.storeroom`), the restaurant's place's dishware, put
+  # away until a job sets it out (#560, `home.restaurant`), and the shop
+  # shelf's stock, put away so too (#736, `home.store`)
+  from pluggybot.home import restaurant, store, storeroom
   storeroom.attach(spec)
   restaurant.attach(spec)
+  if store.SERVED:
+    from pluggybot.evaluation import counter as ct
+    store.attach(spec, ct.stock_set_out(0))
   fix_static_inertials(spec)
   # ...and what rests asleep, every robot never (#779)
   from pluggybot import sleeping

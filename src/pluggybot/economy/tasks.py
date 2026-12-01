@@ -232,15 +232,24 @@ TABLE_MINUTES = 14
 #: it). A claim there on a fresh map, its find before the walk, was not
 #: flown.
 CUBE_MINUTES = 9
-#: ...and the place laid from the pass's (#682's stage C, easy mode): NOT
-#: OFFERED, so a generous limit its reference's flights are graded under,
-#: the bar written before they flew (Ben's call to offer it, and then its
-#: minutes by the table's rule, three times its slowest pass).
-PASS_MINUTES = 30
+#: ...and the place laid from the pass's (#682's stage C, easy mode; NOT
+#: OFFERED, Challenges.md §12, kept for its offering): the table's rule, three times its reference's
+#: slowest pass over the tour from the claim to the call, 502 s on the bar's
+#: draws (470 sealed), rounded up -- a claim leaves a mind about 1,060 s to
+#: write its procedure, and one think may take 600 (`CALL_TIMEOUT_S`). Its
+#: bar's flights were graded under 30.
+PASS_MINUTES = 26
+#: ...and the shop's shelf stocked's (#736, stage 1; offered on Ben's word of
+#: 11-30): the table's rule, three times its bar's slowest pass, 723.5 s,
+#: rounded up (the cube's rule gave 13) -- a claim leaves about 1,500 s.
+#: Its bar's flights were graded under 30.
+STOCK_MINUTES = 37
 #: ...and the place laid from the kitchen's shelf's (#682's stage C, the full
-#: task): NOT OFFERED either, its limit as generous for trips about three times
-#: the pass's walking, the bar written before its reference flew.
-SHELF_MINUTES = 45
+#: task; NOT OFFERED, as the pass's): the table's rule, three times its
+#: slowest sealed pass, 578 s (576 on the bar's draws), rounded up (the
+#: cube's rule gave 27) -- a claim leaves about 1,160 s. Its bar's flights
+#: were graded under 45.
+SHELF_MINUTES = 29
 
 
 KINDS: dict[str, TaskKind] = {
@@ -333,47 +342,55 @@ KINDS: dict[str, TaskKind] = {
   # place, its pieces set out on the pass, the expo counter in the dining
   # room's east wall between the restaurant's two tags (68, 69), each carried
   # 4-5 m to the table (`home.restaurant.SET_OUTS`) and graded by the
-  # table's evaluator. NOT OFFERED (no world's cadence names it) and paid
-  # nothing (`challenges.json`): offering it is Ben's call. Its energy is its
-  # own, measured 14 Nov 2026 at 5d9b6ab as `set_table` was, from each
-  # station (`energy_spike.py --station S --actions set_table_pass`, the
-  # pass's tags and the card found first): the research center's 20.59 Wh
-  # over 443 s, the house's 20.15 over 424, the mall's 17.80 over 364 (a
-  # fall cut its fork short) -- the dearest; that reference was round 2's,
-  # and round 3's lays a place in about the same time (387-494 s against
-  # 413-516), so it is not measured again while the kind is unoffered. ⚠ NOT
-  # a row of `energy.json`: there the dearest row prices every errand that
-  # has none, and a kind no world offers moves nothing served.
+  # table's evaluator. NOT OFFERED (Challenges.md §12); kept for its
+  # offering: its pay for its time as the table's (`challenges.json`), its
+  # offer's own directions (`places.json`'s `byKind`), and its energy MEASURED
+  # from the dearest station, the research center's (`energy.json`); the
+  # fallback a touch above.
   "set_table_pass": TaskKind(
     "set_table_pass", task="set_table_pass", target_kind="table",
-    template="Lay the card's place on the restaurant's table from the pieces on its pass: "
+    template="Lay the card's place from the restaurant's pass: "
              "from the foot of the card's face toward you, the plate's middle 19 cm out; the fork "
-             "19 cm out, 16 cm left, along the line, head to the card; the cup 7 cm out, 24 cm "
-             "right. Each within 2.5 cm, set down and let go of, within {minutes} minutes of "
-             "taking this job, without falling; graded when you say you are done and 5 s later. "
-             "These were set out at t={offered}, when this job was offered. No errand does this: "
-             "write the procedure.",
-    estimate_wh=20.59, discharge="procedure", draws=True, minutes=PASS_MINUTES),
+             "19 cm out, 16 cm to your left, along the line, head to the card; the cup 7 cm out, "
+             "24 cm to your right. Each within 2.5 cm, set down and let go of, within {minutes} "
+             "minutes of taking this job, without falling; graded when you say you are done and "
+             "5 s later. The pieces were set out at t={offered}, when this job was offered. No "
+             "errand does this: write the procedure.",
+    estimate_wh=20.60, discharge="procedure", draws=True, minutes=PASS_MINUTES),
+  # STOCKING THE SHOP'S SHELF (#736, #560's first store task, stage 1): the
+  # candle and the desk frame off the cart beside its slots, each over the
+  # label its draw names (`{candle}`, `{frame}`: `home.store.labels`), graded
+  # by the shelf check's evaluator (`challenge/shelf.py`). Offered on Ben's
+  # word of 11-30, its stock in the served house (`home.store`), paid for its
+  # time as the table's is (`challenges.json`). MEASURED from the dearest
+  # station, the house's (`energy.json`); the fallback a touch above.
+  "stock_shelf": TaskKind(
+    "stock_shelf", task="stock_shelf", target_kind="shelf",
+    template="Stock the store's back shelf from the cart: the candle over label {candle}, the frame "
+             "over label {frame}, each upright on that label's board, its middle within 4 cm of "
+             "the label's, its front within 10 cm of the board's edge and not over it, the frame "
+             "facing the aisle. Set down and let go of, within {minutes} "
+             "minutes of taking this job, without falling; graded when you say you are done and "
+             "5 s later. These were set out at t={offered}, when this job was offered. No "
+             "errand does this: write the procedure.",
+    estimate_wh=11.93, discharge="procedure", draws=True, minutes=STOCK_MINUTES),
   # ...and its full task (#682's stage C; Ben, 11-26): the same place, its
   # pieces set out on the restaurant kitchen's shelf, on its third board
   # (`home.restaurant.SET_OUTS`), each carried 10-13 m through the staff door
-  # and graded by the table's evaluator. NOT OFFERED and paid nothing, as the
-  # pass's. Its energy is its own, measured 27 Nov 2026 at 2bf94b77 as the
-  # pass's was, from each station (`energy_spike.py --station S --actions
-  # set_table_shelf`, the pass's tags and the card found first; each laid):
-  # the research center's 25.16 Wh over 535 s, the mall's 23.37 over 498, the
-  # house's 22.56 over 488 -- the dearest, inside 90 % of the served pack's
-  # 33 Wh. ⚠ NOT a row of `energy.json`, for the pass's reason.
+  # and graded by the table's evaluator. NOT OFFERED, as the pass's is, its
+  # pay and directions kept. MEASURED from the dearest station, the research
+  # center's (`energy.json`): the dearest row, which sizes the tests' pack
+  # (`humanoid.world.DEMO_WH`); the fallback a touch above.
   "set_table_shelf": TaskKind(
     "set_table_shelf", task="set_table_shelf", target_kind="table",
-    template="Lay the card's place on the restaurant's table from its kitchen shelf: "
+    template="Lay the card's place from the kitchen's shelf: "
              "from the foot of the card's face toward you, the plate's middle 19 cm out; the fork "
-             "19 cm out, 16 cm left, along the line, head to the card; the cup 7 cm out, 24 cm "
-             "right. Each within 2.5 cm, set down and let go of, within {minutes} minutes of "
-             "taking this job, without falling; graded when you say you are done and 5 s later. "
-             "Its pieces were set out at t={offered}, when this job was offered. No errand does "
-             "this: write the procedure.",
-    estimate_wh=25.16, discharge="procedure", draws=True, minutes=SHELF_MINUTES),
+             "19 cm out, 16 cm to your left, along the line, head to the card; the cup 7 cm out, "
+             "24 cm to your right. Each within 2.5 cm, set down and let go of, within {minutes} "
+             "minutes of taking this job, without falling; graded when you say you are done and "
+             "5 s later. The pieces were set out at t={offered}, when this job was offered. No "
+             "errand does this: write the procedure.",
+    estimate_wh=25.17, discharge="procedure", draws=True, minutes=SHELF_MINUTES),
 }
 
 #: The hand jobs' graders (#559, #560): each served job's row is its own --
@@ -382,7 +399,7 @@ KINDS: dict[str, TaskKind] = {
 #: practice's, unpaid.
 HAND_JOBS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "place",
              "open_chest": "lid", "set_table": "table", "set_table_pass": "table",
-             "set_table_shelf": "table"}
+             "set_table_shelf": "table", "stock_shelf": "shelf"}
 
 
 def kind_names() -> list[str]:

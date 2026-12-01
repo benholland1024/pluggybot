@@ -5136,7 +5136,10 @@ class HubLifecycle:
                          "limitS": task.limit_s,
                          "catchN": (storeroom.drawn(task.target, int(draw)).catch_n
                                     if HAND_JOBS[kind.task] == "lid" and draw is not None
-                                    else None)})
+                                    else None),
+                         # ...which label each product goes over: the shelf's
+                         # job's word, its activity's (#736)
+                         "slots": getattr(self._target_activity(task.target), "slots", None)})
 
   def _settle_graded(self, task, verdict, t0: float) -> None:
     """A grade's verdict settled, named by its job's id, as a run-out's is
@@ -5760,10 +5763,11 @@ class HubLifecycle:
     counter's prop back at rest, the table's dishware where the draw lays it
     out, their hidden dynamics drawn afresh -- the offer's secret draw -- and
     the activity begun again over that draw's truth (the door latched, the
-    lid caught). No offer lands on things a robot is touching
-    (`_worked_props`): set out from under a hand, a door was clamped shut
-    round it, and a drawer left out was a job paid for nothing. Silent for
-    any other kind; idempotent, as a pair hooks one board twice."""
+    lid caught). No offer lands on things a robot is touching, or where a
+    robot stands in the way of them (`_unoffered_props`): set out from under a
+    hand, a door was clamped shut round it, and a drawer left out was a job
+    paid for nothing. Silent for any other kind; idempotent, as a pair hooks
+    one board twice."""
     from pluggybot.economy.tasks import KINDS
     from pluggybot.home import jobs
     if task is None or task.kind not in KINDS or not KINDS[task.kind].draws:
@@ -5781,9 +5785,10 @@ class HubLifecycle:
 
   def _worked_props(self) -> set:
     """The job targets whose things a robot is touching now (#559, #560;
-    `home.jobs`): no target for an offer until it lets go, and nothing is
-    put away from under it. Asked only when an offer is due (`TaskProducer.
-    tick`'s `busy`) or something is to be put away."""
+    `home.jobs`): no target for an offer until it lets go (one of
+    `_unoffered_props`, the producer's `busy`), and nothing is put away from
+    under it -- the put-away's own check. Asked only when an offer is due or
+    something is to be put away or set out again."""
     from pluggybot.home import jobs
     if self._robot_geoms is None:
       self._robot_geoms = set()
@@ -5792,12 +5797,28 @@ class HubLifecycle:
     return {t for area in jobs.AREAS if area.present(self.model) for t in area.TARGETS
             if area.touched_by(self.model, self.data, t, self._robot_geoms)}
 
+  def _unoffered_props(self) -> set:
+    """The job targets no offer may land on now (the producer's `busy`,
+    `set_out_unseen`): those a robot touches (`_worked_props`), and those a
+    robot stands where an offer sets their things down (an area's
+    `in_the_way`: the shop's cart, which put away touches nothing and set
+    down there would come up inside it, #736). Never the put-away's, which
+    takes a thing off a robot, never onto one."""
+    from pluggybot.home import jobs
+    worked = self._worked_props()
+    return worked | {t for area in jobs.AREAS if hasattr(area, "in_the_way") and area.present(self.model)
+                     for t in area.TARGETS
+                     if area.in_the_way(self.model, self.data, t, self._robot_geoms)}
+
   def _put_away_step(self) -> None:
     """What no job holds put away (#560; `home.jobs`): the table's dishware
     parked once its offer lapsed or its job was settled -- a free body costs
     the physics and a geom every ray -- never from under a robot's hand,
-    which it waits for. The world's: a pair's robots share its activities,
-    and whichever looks first puts away (put away, it is left)."""
+    which it waits for -- and an open job's things a restart held back put
+    away where a robot stood in the way (`set_out_unseen`), set out once
+    nothing does (`_set_out_held_back`). The world's: a pair's robots share
+    its activities, and whichever looks first puts away (put away, it is
+    left)."""
     from pluggybot.home import jobs
     held = {t.target for t in self.tasks.open_tasks()}
     worked = None
@@ -5805,13 +5826,30 @@ class HubLifecycle:
       if not area.present(self.model):
         continue
       for target in area.TARGETS:
-        if target in held or area.away(self.model, self.data, target):
+        if target in held:
+          # ...an open job's things a restart held back where a robot stood
+          # in the way (`set_out_unseen`) set out once nothing does
+          if hasattr(area, "in_the_way") and area.away(self.model, self.data, target):
+            self._set_out_held_back(target)
+          continue
+        if area.away(self.model, self.data, target):
           continue
         worked = self._worked_props() if worked is None else worked
         if target in worked:
           continue
         area.put_away(self.model, self.data, target)
         self._say(f"the {target}'s things are put away: no job holds it")
+
+  def _set_out_held_back(self, target: str) -> None:
+    """An open job's things still put away -- set out for its newest offer,
+    as the offer did (`_set_out_job`), once nothing touches them or stands
+    where they go (`_unoffered_props`): a restart holds a set-out back where
+    a robot stood in the way, and nothing else sets it out again."""
+    if target in self._unoffered_props():
+      return
+    t = self._newest_offers().get(target)
+    if t is not None and t.open:
+      self._set_out_job(t)
 
   def restore_jobs(self) -> None:
     """After a restart (#559, #560): the world file carries each target's
@@ -5845,19 +5883,34 @@ class HubLifecycle:
     that save and a crash -- set out for it now, as the offer did
     (`_set_out_job`). Put back as saved, a drawer the last job left out
     stood out under the standing offer, a job paid for nothing. Never one a
-    robot is touching (the producer's `busy`); nothing for a save from
-    before it kept the count (`seen` None). Returns the targets set out."""
-    unseen = [(prop, t) for prop, t in self._newest_offers().items()
-              if seen is not None and t.number > seen]
-    if not unseen:
-      return []
-    worked, out = self._worked_props(), []
-    for prop, t in unseen:
-      if prop in worked:
-        self._say(f"TASK {t.id}: the {prop} is touched, left as the world was saved")
+    robot is touching, left as saved; nor where a robot stands in the way
+    (`_unoffered_props`): put away (`home.jobs`' `put_away`), set out once it
+    moves (`_put_away_step`). ⚠ AND AN OPEN OFFER WHOSE THINGS THE SAVE HAD
+    PUT AWAY SO (`placed_away`) LIKEWISE: `restore_jobs` set them out live
+    before the save's places came back, and left so, they lay under the floor
+    live, never put away nor set out (the offering's review, round 3). Nothing
+    unseen for a save from before it kept the count (`seen` None). Returns
+    the targets set out."""
+    from pluggybot.home import jobs
+    out, worked, blocked = [], None, None
+    for prop, t in self._newest_offers().items():
+      area = jobs.area_of(prop)
+      unseen = seen is not None and t.number > seen
+      kept_away = (not unseen and t.open and hasattr(area, "placed_away")
+                   and area.placed_away(self.model, self.data, prop))
+      if not (unseen or kept_away):
         continue
-      self._set_out_job(t)
-      out.append(prop)
+      if worked is None:
+        worked, blocked = self._worked_props(), self._unoffered_props()
+      if unseen and prop in worked:
+        self._say(f"TASK {t.id}: the {prop} is touched, left as the world was saved")
+      elif prop in blocked:
+        area.put_away(self.model, self.data, prop)
+        self._say(f"TASK {t.id}: a robot stands where the {prop}'s things go: "
+                  "put away until it moves")
+      else:
+        self._set_out_job(t)
+        out.append(prop)
     return out
 
   def _newest_offers(self) -> dict:
@@ -5910,7 +5963,7 @@ class HubLifecycle:
       self._unwatch_job(task_id)
     if self.producer is not None:
       for task in self.producer.tick(float(self.data.time), self.fundable_wh,
-                                     busy=self._worked_props):
+                                     busy=self._unoffered_props):
         self._say(f"TASK {task.id} offered: {task.description}")
     # ...and what no job holds now put away (#560), where the world's
     # activities are
@@ -7929,9 +7982,11 @@ def home_activities(model, data):
   # stage 3): the chest's catch and the door's latch are physics they apply;
   # and the restaurant's place, its dishware put away until a job sets it
   # out (#560)
-  from pluggybot.home import restaurant, storeroom
+  from pluggybot.home import restaurant, storeroom, store
   acts += storeroom.activities(model, data)
   acts += restaurant.activities(model, data)
+  # ...and the shop's stock, where a world has it (#736)
+  acts += store.activities(model, data)
   return ActivitySet(acts)
 
 
@@ -8011,8 +8066,9 @@ def _hand_grader(check: str):
   """A hand job's check (`tasks.HAND_JOBS`'s value): its grader's module.
   The thing it grades is the job's target: a counter's prop, or the table a
   place is laid at."""
-  from pluggybot.challenge import door, drawer, lid, place, table
-  return {"drawer": drawer, "door": door, "place": place, "lid": lid, "table": table}[check]
+  from pluggybot.challenge import door, drawer, lid, place, shelf, table
+  return {"drawer": drawer, "door": door, "place": place, "lid": lid, "table": table,
+          "shelf": shelf}[check]
 
 
 def world_targets(world: str, book=None, procedures: bool = False,
@@ -8064,8 +8120,11 @@ def task_producer(board, world: str, book=None, cadence=None,
   it is called.
   """
   from pluggybot.economy.cadence import TaskProducer, default_cadence
+  from pluggybot.home import jobs
   cfg = world_config(world)
-  facts = {}
+  # ...what a job's draw sets out that its sentence names (#736: the
+  # shelf's labels; every other kind none)
+  facts = {"words": jobs.words}
   if cfg.get("places"):
     # WHERE A JOB IS (issue #419): each task area's address and directions,
     # what an offer naming it carries -- never a finer position
@@ -8494,11 +8553,11 @@ def world_config(world: str) -> dict:
     raise ValueError(f"unknown world {world!r} ({HUMANOID_HOME}; the quadruped's "
                      f"home_quad left with it in #559, the rover's in #376)")
   from pluggybot.home import world as home
-  from pluggybot.home import jobs
+  from pluggybot.home import jobs, store
   from pluggybot.home.areas import area_ids
   from pluggybot.humanoid import world as humanoid_world
-  from pluggybot.perception.tags import (BOARD_TAG_IDS, COUNTER_TAG_IDS, PLACE_TAG_IDS,
-                                         PLATE_TAG_IDS)
+  from pluggybot.perception.tags import (BOARD_TAG_IDS, COUNTER_TAG_IDS, LABEL_TAG_IDS,
+                                         PLACE_TAG_IDS, PLATE_TAG_IDS)
   return {
     "model": "models/home_world.xml", "model_name": HUMANOID_HOME,
     "body": "humanoid",
@@ -8524,11 +8583,14 @@ def world_config(world: str) -> dict:
     # ...the task areas' tags its robots find and remember (#419; the
     # humanoid's `find`, #559's stage 3): the house's -- the lab's plate
     # signs, the whiteboards' and the areas' -- the storeroom counter's row,
-    # over its four jobs (`home.storeroom`), and the restaurant's place card,
-    # out while its job is (#560, `home.restaurant`). No verb presses a
-    # plate, and its walks keep off none: one crossing a plate presses it.
+    # over its four jobs (`home.storeroom`), the restaurant's place card,
+    # out while its job is (#560, `home.restaurant`), and the shop shelf's
+    # labels, out while its job is (#736, `home.store`), as a look takes them
+    # (`humanoid.places.place_tags`). No verb presses a plate, and its walks
+    # keep off none: one crossing a plate presses it.
     "places": PLATE_TAG_IDS + tuple(t for ids in BOARD_TAG_IDS.values() for t in ids)
-              + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS,
+              + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS
+              + (LABEL_TAG_IDS if store.SERVED else ()),
     # ...and its hand jobs' targets by their kinds (`home.jobs`): the
     # storeroom counter's props (#559, stage 3), each the target of its job,
     # and the restaurant's table a place is laid at (#560)

@@ -2986,7 +2986,7 @@ standing one (`HumanoidMission.to_stand_routine`): at a `step`'s end, and
 at the first hand verb after a `drive_to`, `face` or `find`. Until #740 the
 walker was held still `SETTLE_S` (0.8 s) and the legs handed over whatever
 the soles were doing. The loop of 11-22's W4 took apart a fall of the
-pass's reference (`set_table_pass`, never offered; draw 3511 from the lab,
+pass's reference (`set_table_pass`, unoffered then; draw 3511 from the lab,
 the fork shut at 40 N, on an EPYC 9654): `to_place`'s sidestep of 14.6 cm
 to the right. Through the settle the trunk leant forward from 0.4 to 3.2
 deg, the right sole carried the robot on its toes (its middle 5-8 mm over
@@ -3105,7 +3105,7 @@ hands check's table, three of the tour's tables and a door), holding each
 the base's end state for end state. The pools sealed by dbf3296d (the hands
 checks at 32 fresh set-outs, the tour's five jobs at 16 fresh draws): 201
 of 240 and 2 falls on both trees, the rule acting on none of them, every
-flight the base's end state. The pass's 64 (never offered): the 21 flights
+flight the base's end state. The pass's 64 (unoffered then): the 21 flights
 it does not act on the base's end state for end state; on the 43 it acts
 on, places laid 21 against the base's 22 (7 gained, 8 lost), falls 2
 against 1 -- the base's (draw 1) gone, two new: draw 21 a walker's fall in
@@ -6065,9 +6065,9 @@ building's address (since #698 that walk is given what a walk that long
 needs: "Places, not coordinates"), and the drawer's reference then asked
 `step` for 0.79 m aside, past the 0.5 m it takes, and could not reach the
 handle.
-The tests' pack (`DEMO_WH`) grew from 30 Wh to 33 on 3 Nov, so that
-charged it still funds the dearest job and the reserve both (29.7 of
-29.36), and the pair's fixture was flown again on it.
+The tests' pack (`DEMO_WH`) is sized so that charged it funds the dearest
+job and the reserve both (Overseer.md, "The margin is all-or-nothing"): 50 Wh since the
+kitchen shelf's place was offered, the pair's fixture flown again on it.
 
 **Three stations sensed every step** (`Station.sense`, on the physics
 seam) cost 32 us a step each, against a pair's 229 us `mj_step`; an armed
@@ -8381,7 +8381,7 @@ and the loop's patch where both act, flight for flight.
 `loop-staging` 0505dfc1 against the cure; the shelf on `loop-736` 97bbc19c
 against it with the cure applied; each flight its own noise, the arms
 interleaved; the loop of 11-25b, C3):
-- **The stall is gone.** The shelf's reference (#736, never offered; `loop-736`
+- **The stall is gone.** The shelf's reference (#736, unoffered then; `loop-736`
   97bbc19c, A3's frozen round 3) at the bar's 32 check set-outs and its 32
   tour draws: the first carried step after a pick read "got nowhere" in 87
   of 98 trips, and with the cure in none of 95 -- 84 stepped, 11 walked on
@@ -8393,7 +8393,7 @@ interleaved; the loop of 11-25b, C3):
   along its board), none of a new kind: the shelf's steps are placed off its
   looks and a stalled step is asked again, so nothing in it leans on the
   stall.
-- **The pass** (`set_table_pass`, never offered; its reference from the tour's
+- **The pass** (`set_table_pass`, unoffered then; its reference from the tour's
   32 draws): the cure makes walk2 do what it is asked while carrying -- walks
   that ask no turn veered toward the carrying arm 9.3 deg a metre (the left
   hand) and 11.6 (the right), and now 0.4 and 3.3 (walks carrying nothing, the
@@ -8434,8 +8434,8 @@ put-downs, above) is tuned on errors the cure takes away.
 **What is true now.** Table 0's place can be laid from its pieces set out on
 the restaurant's pass -- the expo counter in the dining room's east wall,
 0.90 m up, between its pair of tags (68, 69) -- each piece carried 4-5 m to
-the place by the walk's own hand-over (`set_table_pass`, NOT OFFERED and paid
-nothing; `counter.pass_set_out`; Challenges.md §12). Its reference
+the place by the walk's own hand-over (`set_table_pass`, offered by Ben's
+word of 11-30 and left out at the release on its reading there, Challenges.md §12; 26 minutes and 146 points kept; `counter.pass_set_out`; Challenges.md §12). Its reference
 (`challenge/solutions.py`, `PASS` over `LIBRARY`) was flown against the bar
 written before it, 24 of 32 draws over the tour on walk2 and on the carry
 walker (`scripts/solve.py --feature pass --from tour`; the readings are
@@ -8447,7 +8447,7 @@ the walk's hand-over judging a thin piece's way by where its hand comes down
 keeps one posture (round 12), the cup looked at again once set down and the
 plate's trip squared to the pass (round 13; all below), lays 26 of 32 on the
 bar's draws and 27 of 32 on draws sealed by 63886fe, no fall, where round
-12's laid 20 and 21 on the same pod. Offering it is Ben's call.
+12's laid 20 and 21 on the same pod.
 What developing it took, each
 measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
 9654, Xeon Gold 6138, osmesa, each draw its own noise; rows in
@@ -9345,8 +9345,8 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
 **What is true now.** Table 0's place can be offered laid from its pieces set
 out on the restaurant kitchen's shelf -- against the kitchen's east wall,
 across from the pass, its third board (top 0.96 m) -- each piece carried
-through the staff door, 10-13 m (`set_table_shelf`, NOT OFFERED and paid
-nothing; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
+through the staff door, 10-13 m (`set_table_shelf`, offered by Ben's word
+of 11-30 and left out at the release as the pass's, 29 minutes and 163 points kept; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
 Challenges.md §12). No geometry was added: the reference finds the kitchen
 off the pass's pair (68, 69). Its bar was written before any reference flew:
 24 of 32 draws over the tour, a fall failing the try, then 32 draws sealed by
@@ -9366,7 +9366,7 @@ where round 10's reference beside it laid the same 24 and 27 (on the bar's
 draws its flights were the reference's to the bit, and the sealed draws were
 kind, one plate let go carried): THE BAR IS MET, BOTH HALVES (its misses
 below), round 11's own gain read on fresh draws, 172 of 256 against 164 (+8
--0); offering it is Ben's call.
+-0).
 Its largest miss on the dev draws and the bar's is the plate let go carried,
 which a rounder wall all but took away (#771). The fork's largest was its stow
 catching the work board, which round 9 takes where the grip's own reading puts
@@ -10567,7 +10567,7 @@ trials are the base's: docked and unplugged from 36 of 36 starts round the
 standoff, the same rows, and plugged in and unplugged from 140 of 140 seats,
 5 of them 0.1-0.6 s apart (their withdraws, at the stand, waited on the
 trunk). The place laid from the pass (`set_table_pass`, merged beside this;
-never offered), over the tour's 32 draws on the same pod: 15 at a0df301, its
+unoffered then), over the tour's 32 draws on the same pod: 15 at a0df301, its
 own reading, and 14 with this, falls 2 then 1 -- every flight parted at its
 first walk with a piece in hand, whose hand-over asks the stand as the arm's
 own way does (as it sets off for its carry pose, or once there), where
@@ -13033,6 +13033,366 @@ searched; and a station truly empty out of sight, or with a dead robot by
 its seat, is a robot lost, searched at once, as before. ⚠ The report is the other robot's
 own word, read as its reported pose is: a robot whose port says nothing
 holds nothing by this rule.
+
+## Stocking the shop's shelf (issue #736)
+
+Our reference for `shelf` (`hands_check.SHELF`, the walk there
+`solutions.STOCK_APPROACH`; Challenges.md §13), flown on Vast pods -- stage 1
+(the loop of 2026-11-22, task W3) on an EPYC 7C13 share, stage 2 (the loop of
+2026-11-23, task X6) on a Xeon E5-2697A v4 share for its dev draws and an EPYC
+7532 share for the bar, round 2 of stage 2 (the loop of 2026-11-24, task Y5)
+on the merged tree 1cad3d99 on an EPYC 7B13 share for its dev draws and the
+bar, round 3 (the loop of 2026-11-25, task A3) on a Xeon E7-8890 v4
+share, its dev draws on the merged tree 969746ef and its bar and sealed pool
+on its frozen commit 5c74ead7 (with #747), and round 4 (the loop of
+2026-11-26, task D5) on a Xeon E5-2698 v4 share, its dev draws on the merged
+tree 38b0bfe4 (with #751's cure and #681's pair) and its bar and sealed pool
+on its frozen commit 1e332737 -- each stage-2 flight with a trail of every
+product's true place and the true stance after each verb. What flying took:
+
+- **The cart is 0.35 m deep, not #736's 0.5.** At 0.5 the robot standing
+  0.13 m off its front stands 0.63 m off the shelf's, where neither board's
+  front is reached; the walker barely backs up, so a product would be a step
+  forward and back each. At 0.35 the robot stands 0.50 m off the shelf in
+  front of the cart and at its slots alike, and a product is a sidestep.
+- **Where the products wait.** 16 cm in from the cart's front the colour
+  camera looks down on the frame's face too steeply to read its tag; 26 cm
+  in, no level grip planned. The frame waits 19 cm in, 21 cm left of the
+  robot's middle (in front of the left shoulder), the candle 21 in.
+- **`spot.n*` points INTO the frame's face**, as the cube's procedure uses
+  it: the fingers go along it; a turned grip out of reach tries the straight.
+- **The grip from above, and again.** Sent level straight to its grip, the
+  arm swung the hand in from the side and pushed the frame 30 N; from 10 cm
+  above, straight down, it closes round either product. The frame is 75 mm
+  in the Dex1-1's 90, and a descent a few mm off lands a jaw on its top (8
+  of 64 dev flights); reached level from there, the pick closed on nothing.
+  A pick held back, or shut on nothing, opens, backs off, goes home and
+  begins again from a fresh look.
+- **The candle is gripped 1.5 cm above its middle.** Held across its centre
+  of mass it hangs free to spin about the jaws' line, and the walk's swing to
+  the carry pose turned it upside down (set down tipped 180 deg in 3 of 64);
+  gripped 1.5 cm above, in none of 64 on the same set-outs, and in 2 of the
+  bar's 64 draws and none of the sealed pool's 64.
+- **The hand sags under a product.** Its own reading of its height is 2-3 cm
+  over where it truly is with 0.25-0.45 kg in the jaws. Brought in 3 cm over
+  the board, the products snagged its front edge; at 5 cm they clear it.
+- **A sidestep's count reads short of the feet, so a trip over-travels.**
+  Each step's `step.dy` reads 1-4 cm short (true over count 1.14-1.17 on
+  the corrective steps), so a trip in steps until its count is done goes
+  about 3 cm a step too far: labels aimed 0.12 m left after a carried trip of
+  three or four steps first read at a median 0.215. A single carried
+  sidestep went 0.68 of what it asked (quartiles 0.42-0.92), and one asked
+  under ~5 cm mostly read `too short`; an uncarried one asked 8 cm went 14.
+- **A carried product hides a label to its left.** With the product at the
+  left hip, labels read reliably from 0.12 to 0.25 m left of the robot's
+  middle; past 0.25 the upper board's missed 6 of 28 and 3 of 6 at 0.30, and a
+  step left carrying the frame read `blocked` twice running. So the carried
+  trip is aimed to bring its label in 0.06 m left and the label is brought to
+  0.23 by steps right.
+- **A look that misses steps the way its tag most likely went** -- a label
+  after the carried trip to its left, the candle after the trip back to its
+  right. Standing still, a missed tag was never found again.
+- **The stance turns, and is squared off a label's face.** Corrective steps
+  and the set-down turned the stance 5-9 deg off square; a metre's sidestep 9
+  deg off moved the robot 16 cm off the shelf going back and 9 cm in going
+  out, to 0.37-0.43 m, where no low label was in view -- most of the falls and
+  lost looks. Each label's normal gives its board's facing: the stance is
+  turned square past 2 deg before each set-down and before the trip back.
+- **A press that never landed.** Set down by a press of 6 N down, a product
+  that reached its board read held fast at about 6 N (or out of reach above
+  3.5); on the upper board at full stretch some presses ended out of reach
+  under 2.5 N, 5-7 cm up or not over the board at all, and the product let go
+  there fell. Under 3 N the hand goes 5 cm lower before it lets go.
+- **The upper board's set-down reach can stop short**: the frame carried at
+  the hip came forward but not up, 13-28 cm short of a goal 1.07 m up; it is
+  tried again 8 cm further back and 3 cm higher.
+- **Where each board's placements land.** Aimed at the label read, the upper
+  board's landed 2.7 cm right on average and the lower board's about 1 cm
+  left: the hand is aimed 2.5 cm left of its label on the upper board and 1 cm
+  right on the lower. Measured, not understood.
+- **The walk there squares itself.** Walked from across the house and faced
+  by its belief, the robot stood a median 9.3 deg off square (12 of 15 tour
+  flights past 4); the frame and the candle stand on the cart along a line
+  4.8 deg off the robot's side when square (to 2 either way over the
+  set-outs' spread), so the walk squares off it at 0.62 m and again at the
+  cart, past 3 deg -- once only, the oblique step in turned it 2-4 deg again
+  -- and ends with the frame 0.35 m ahead, not the check's 0.32: its looks
+  creep the stance in, and nearer than 0.29 the frame's tag no longer reads.
+  Landed a median 1.3 deg off square (1 of 15 past 4).
+- **On the merged tree the near-shelf family ends at a look.** With #740's
+  hand-back (a walk's end held until both soles read planted), stage 2's
+  first reference read 13 of 32 over the tour, with no fall, and 18 of 32 at
+  the check (one pod): the robot still comes to stand 0.41-0.47 m off the
+  shelf, but 11 of the tour's 19 failures end at `near`'s last look, which no
+  test reads -- a label carried, the candle at the cart, the frame at the
+  walk's end -- and the check's three falls are the family's: back steps of
+  3-5 cm asked carrying, which read `too short` (17 such asks of 4-7 cm moved
+  the feet 3 % of the ask), then a fall.
+- **Carrying, a look never bows** (`Body.gaze_routine`: no bow with a hand
+  out of its rest), so a label on the lower board, 0.535 m up, reads only
+  from about 0.46-0.47 m ahead, and `near` brings it to 0.50.
+- **The stance turns as it steps, and says by how much.** Over 96 check
+  flights the carried trips turned the stance +2.1 deg (the frame's) and +1.5
+  (the candle's) on average, 53 and 27 % of them past 2; the corrective steps
+  at a label, carrying, +1.1 and +2.3; the candle's steps at the cart -1.8. A
+  step's own `step.turn` reads its true turn to 0.08 deg (the median; 0.21 at
+  the 90th percentile, 1,259 steps).
+- **The candle lost at the cart.** After the trip back it read 0.38-0.44 m
+  ahead, the uncarried trip back having drifted the stance out from the
+  shelf (4 cm at the median, up to 10), square; `near`'s step ahead went
+  about 1.4 times its ask, and at 0.28-0.30 m ahead and 0.23-0.24 m left or
+  more the candle no longer read.
+  The search the procedure was told -- a step right -- took it further left
+  each time, out to 0.3-0.6 m (9 of 64 dev checks).
+- **The frame lost at the walk's end** stood 0.25-0.26 m left of the robot's
+  middle, 0.31-0.33 ahead, past the colour camera's side edge, each time.
+- **Where the products fell.** Of 8 drops in 96 checks, 4 were let go 15-25
+  cm over an upper-board slot: at full stretch the press went up, out of
+  reach, and the rule's 5 cm lower from there was not the board; 2 slipped out
+  in the set-down reach, 1 in a carried step, 1 was dragged off by the
+  back-out.
+- **Round 2's levers, and which stayed.** Of round 2's reference's levers
+  (66ba56fa), its rows bore out three -- at the cart 0.6 of a step ahead (a
+  product lost at the cart in 4 of 64 dev checks, the first reference's
+  10); at a label no step back, and ahead only past 5 cm, half of it (the
+  first reference's carried back-step falls gone); the walk's looks at the
+  cart tested (a walk whose look missed had stopped the job's runner), its
+  step in leaving the frame 0.19 m left, not 0.21 -- and round 3's
+  reference is the first reference with those three alone. Its others came
+  before six of its nine falls or gained nothing, and are in no reference
+  now: a look missed after a step stepping back half of it, a last look
+  from 8 cm back and 5 cm left (it fell twice in that step back, carrying,
+  0.40-0.42 m out), and a press that never landed carried to the set-down
+  point 4 cm under it.
+- **Round 2 tried on the dev draws and did not keep** (each flown once on
+  the check's set-outs 200-263 and the tour's draws 300-315; the first
+  reference 47 of 80, 3 falls; the kept one 50, 3): each trip keeping the
+  heading it began with, its steps' own turns summed and turned back past
+  1.5 deg (39 of 80) -- the carried trips' own turn past 2 deg fell from 48
+  to 7 % of them and they ended no nearer the shelf, but the looks were
+  lost as before, by `near`'s own steps; with the steps at the cart turning
+  back theirs too (35: of the 16 flights it moved, 4 failed and none
+  passed); with the pick's reach turned back first (42), and the frame
+  sought to the left with the walk's looks tested (42); the kept one's
+  levers with every heading lever (48, 4 falls) and without the cart's turn
+  back (46, 5 falls) -- the heading levers added falls, and products set
+  more than 4 cm off along their board (10-11 of the dev checks' products,
+  against 3 and 5); and the kept one with an upper-board label stepped to
+  past 2 cm (49, 4 falls).
+- **Tried on the dev draws and not kept** (each mended the failure it was
+  aimed at; none read better overall on the same 64 set-outs, 34-36 against
+  the kept one's 38): the trip back aimed 4 cm short of where it should end
+  (the candle had arrived 0.10-0.15 m left, a forward step had overshot a
+  stride, and its top tag stops reading nearer than 0.31 m or further than
+  0.24 m left); the carried trip aimed by board (0.15 m left on the lower
+  board, 0.06 on the upper); a look lost by a step undoing half of it; a
+  press that never landed going back to the set-down point itself 4 cm lower
+  (going on from full stretch, the pull took another posture that carried
+  the hand 25 cm up and 17 cm out in front of the board, and the kept rule's
+  5 cm from there let two frames fall to the floor in its own dev rows); and
+  no step back carrying
+  between 0.40 m and the label's place (an oblique step back carrying fell;
+  aiming the label 3 cm further out, three flights of three fell).
+- **The numbers** (each draw its own noise; each reading beside the
+  reference before it on one pod). Stage 1's reference read 10 of 32 at the
+  check's set-outs 0-31 and 0 of 32 over the tour (on 3b16a76b). Stage 2's
+  first, frozen at c64b2fd2, read 16 and 18 of 32 there on 3b16a76b (held
+  out, 14 and 16 of 32), and on
+  the merged tree f37e9fd5 (with #740) 18 of 32 at the check (one fall) and
+  13 of 32 over the tour (none). Round 2's, frozen at 66ba56fa, beside it on
+  the merged tree on one pod: over the tour's draws 0-31 12 of 32 (one fall;
+  the first's 13, none) -- short of the bar's 24, and no gain -- and at the
+  check's set-outs 0-31 19 of 32 (two falls; 18, one); held out, on 32
+  draws sealed by 66ba56fa on a second pod, 19 of 32 at the check (one
+  fall; the first's 20, none) and 16 of 32 over the tour (two falls; 12,
+  none) -- the lost looks there 1 against 11, the reaches out of reach 6
+  against 4, the drops 3 against 1. It was
+  chosen, by a rule written before their rows, as the best of eight
+  variants flown on the check's set-outs 200-263 and the tour's draws
+  300-315 (50 of 80, three falls; the first's 47, three): its dev lead did
+  not carry to the bar's draws. Of its nine falls over the dev tour, the
+  bar and the pool, six came in its recovery step back, carrying, 0.40-0.46
+  m out, the label lost after a squaring turn or a step, two in the
+  withdraw from the upper board after it had
+  set down without the step its board needed (from 0.42 m, and 0.55), and
+  one in its landing move after a press that let go.
+- **Where the looks were lost, read again for round 3** (round 2's 128
+  checks of the first reference, f37e9fd5, each look's tag where it truly
+  stood): a carried look read a lower-board label every time from 0.48 m
+  out or more, at every place across from 0.02 to 0.30 m left -- 29 of 35
+  times at 0.46 m, 4 of 14 at 0.44 -- and an upper-board label every time
+  up to 0.22 m left, 76 of 80 at 0.24 and 45 of 57 at 0.26, behind the
+  carried frame. The first look after a carried trip read its label 106
+  times in 111 on the lower board and 107 in 108 on the upper, a median 0.51
+  m out and 0.14 m left (aimed at 0.06: the trip over-travels about 8 cm);
+  the robot crept in from there to 0.49 m by the set-down reach, and runs
+  that ended at a lower label's look stood a median 0.44 m out: those looks
+  were lost after `near`'s own small carried steps. The candle's first look
+  after the trip back read it 112 times in 112, a median 0.38 m out and 0.16
+  left; 10 of the first reference's 12 products lost at the cart on today's
+  tree are the candle, which `near`'s step toward its mark (0.34, 0.225)
+  took to (0.29-0.30, 0.19-0.24), and the next past the colour camera's
+  edge. Of the 7 picks out of reach in its bar and held-out tours, 5 read
+  the frame 0.176-0.182 m left, inside the 3.5 cm `near` accepts round 0.21.
+- **Round 3's arms on the dev draws** (the check's set-outs 200-263 and the
+  tour's draws 300-315, each flight its own noise, one pod, 969746ef; the
+  first reference 46 of 80, three falls): **the first reference with round
+  2's three kept levers alone, 54 and no fall** (frozen, below); with Z5's
+  option 2 on top -- a label read within 6 cm of its mark across set down
+  from where it was read, the carried trip aimed by board to land it there,
+  ahead only past 0.58 m -- 42 and three falls: the set-down reach from a
+  label read outside 0.19-0.27 m left went out of reach (5 of 64 checks) or
+  set its product 4-11 cm off along or 14-24 cm too deep, and its tours
+  passed 3 of 16; and with the candle's mark moved to 0.17 m left, where its
+  first look reads it, 5 of 80: the hand picks the candle at (0.32, 0.225)
+  and not at (0.36-0.40, 0.14-0.17), where that mark leaves it (62 of 80
+  flights ended at that pick, out of reach), and every arm built on it read
+  as low (the upper board's own step ahead, 4; the frame taken within 2 cm,
+  3).
+- **What round 3 did not touch.** The first carried step after a pick stood
+  still (`blocked` in 113 of A1's 129 dev checks) until #751's cure, on
+  which it steps (none of 95 trips, the loop of 2026-11-25b). And the
+  set-down: of A1's 10 products dropped on the dev checks, three frames were
+  let go 25 cm over the upper board's edge -- its press, from full stretch
+  about 0.58 m out, read out of reach and its posture search carried the
+  hand 25 cm up and back in front of the edge -- and fell 1.2 m; four
+  toppled as they were let go; one slipped out of the jaws in a carried
+  step, and two candles fell in the let-go's wait or the back-out.
+- **Round 3's numbers.** Its reference, frozen at 5c74ead7 (the first
+  reference with round 2's three kept levers alone), beside the first on its
+  frozen tree (with #747) on one pod: over the tour's draws 0-31 13 of 32 (no
+  fall; the first's 12, none; paired 9 and 8) -- short of the bar's 24 --
+  and at the check's set-outs 0-31 17 of 32 (one fall; 18, one); held out,
+  on 32 draws sealed by 5c74ead7, 19 of 32 over the tour (no fall; the
+  first's 16, three falls) and 21 at the check (none; 17, two) -- over the
+  four readings 70 passes of 128 against 63 and one fall against six, its
+  whole lead on the sealed draws. Its dev lead (54 of 80 against 46) did
+  not carry to the bar's draws. Of its 7 tours lost at the cart, 4
+  are the frame after a pick held back on its top (a jaw knocked it, its
+  middle 1 cm higher, and the retry's looks never read it again), 2 the
+  candle after the trip back and 1
+  the frame at the walk's end, 0.27 m left, past the camera's side edge;
+  its 4 picks out of reach all read the frame 0.177-0.193 m left. #747
+  refused one reach in the 256 final flights, the first reference's, in a
+  check that failed anyway.
+- **On #751's cure, where it missed.** Round 3's reference on the merged
+  tree with the cure and #681's pair (38b0bfe4) replays the cure's rows of
+  the loop of 2026-11-25b on 62 of the bar's 64 flights (the 2 that part,
+  #681's pair's, keep their grades): 12 of 32 over the tour and 21 of 32 at
+  the check, no fall. Of the tour's 20 failures, 8 are one fault: the walk's
+  step in, aimed to leave the frame 0.19 m left, left it 0.177-0.19 m left,
+  which `near` took as at its 0.21 mark (within 3.46 cm); there the frame's
+  turned reach was out of reach, and the straight one was too or came down
+  on the frame's top, held back, and the close and the back-out tipped the
+  frame, whose tag never read again. Over 323 flights of that reference on
+  record, a frame read 0.17-0.19 m left (55, every one a tour's) passed 15
+  times and one read at 0.21 m 54 of 75; its first reach reached 33 % of
+  the time there and 91 % at 0.23. The rest: the candle lost at the cart 3,
+  a frame dropped at the upper board's set-down 3, a label lost with a
+  product carried 3 (the carried product in its line of sight, or the stance
+  crept in: the check's lost lower labels read 0.435-0.465 m out, where a
+  carried look reads one only from about 0.48), the frame past the camera's
+  edge 1, off along 1, a find out of time 1.
+- **Uncarried sidesteps at the cart** (the candle's 955 in `near` on
+  record) go a median 0.71-0.80 of their ask to the right (1.17-1.47 at the
+  90th percentile) and 0.55-0.57 to the left, where one in five reads `too
+  short`; the frame's asks under 4 cm (round 4's first arms, 35) went a
+  median 2.7 times themselves, a stride. So the
+  candle, read 0.12 m left after the trip back, was asked 10.5 cm right and
+  went 15-17, past the camera's left edge at 0.27-0.29 m, and the search the
+  procedure was told stepped right again; every candle on record whose look
+  missed stood 0.27-0.80 m left. The walk's step in lands the frame -2.8 to
+  +3.3 cm of its aim (5-95 %, 140 tours), and the colour camera reads the
+  frame's tag from 0.28 m ahead and up to 0.24 m left, so the walk keeps its
+  0.19.
+- **Round 4's first arms on the dev draws** (the check's set-outs 200-263
+  and the tour's draws 300-331, each flight its own noise, one pod; the
+  reference 53 of 96, one fall): the frame brought to 0.225 m left within 2
+  cm before its pick and a frame its look missed sought 5 cm left, 54 and
+  two falls (paired 9 and 8); with a candle its look missed sought 8 cm left
+  too, 55 and two (10 and 8). The line written first, 57, was not met. The
+  frame's step took away the dev tours' two picks out of reach at 0.17-0.19
+  (one frame read 0.228 m left was still out of reach), but the 15 checks
+  and 24 tours it re-routed drew every hazard after the pick again: its four
+  lost checks failed after the pick, and one tour fell setting down at the
+  upper board from 0.39 m out. ⚠ Those arms wrote
+  the candle's mark as 0.225 and its search as 0.05-0.15*i where the
+  reference computes 0.21+0.015*i and -0.1*i: the last bit differs, and a
+  dev flight the levers never touched parted; written as the reference
+  computes them, they replayed it there.
+- **Round 4's reference: a product its look missed at the cart is sought to
+  its left** (frozen at 1e332737): round 3's with `near`'s search for the
+  frame 5 cm left (it stood still) and for the candle 8 cm left (it stepped
+  10 cm right), and nothing else, so a flight with no missed look is round
+  3's, bit for bit. Beside round 3's on one pod (the same tree but for the
+  procedure): over the tour's draws 0-31 13 of 32 (no fall; round 3's 12) --
+  short of the bar's 24 -- and at the check 22 (21); held out, on 32 draws
+  sealed by 1e332737, 21 over the tour (15) and 26 at the check (26) -- 82
+  passes of 128 against 74, no fall on either, and none lost. It acted on 22
+  of those 128 flights, each one round 3's reference failed, and won 8; on
+  the dev draws on 15, winning 5. What it finds is the frame a step right to
+  its mark carried past the camera's left edge, upright 0.25-0.27 m left: 11
+  of the 14 such flights passed. A candle found again after a step left that
+  went half its ask leaves `near` no try to bring it to its mark (one was
+  picked from 0.14 m left, out of reach): 2 of its 14 searches passed. A
+  frame tipped on the cart by a descent held back on its top reads from
+  nowhere (8 of 8 failed).
+- **Rounds 5-23 (the loop of 2026-11-26 to 11-28, lane B): the reference
+  that meets the bar.** Each round flew its arms on fresh dev draws beside the
+  reference it would replace, on one pod, froze at most one over a line
+  written first, and kept it only where it read more than the kept reference
+  on 64 draws sealed by its frozen commit, with no more falls and the bar's 64
+  no lower; each kept rule and what it was measured on is at the SHELF's
+  comment. Round 23's (64a1c201), beside round 20's kept one (6b6a1bf8) on a
+  Xeon E5-2699 v4: the bar's tour 24 of 32 (21), its check 31 (30); sealed by
+  64a1c20, the tour 25 (22) and the check 29 (29); no fall (one of round
+  20's). The bar's draws were read at every keep since round 9 -- on this CPU
+  type each tour is a fresh draw of their noise, none of round 20's 32
+  replaying its Gold 6140 rows -- and the 0.19 below was read off rows that
+  hold them, so only the 64a1c20 pool is independent; round 20's own held out
+  29 and 26 (its bar's tour 21), round 18's 19 (25), round 22b's 23 (25).
+- **An upper set-down is decided by whether its reach goes at once to the deep
+  bow** (-0.22, 0.8): so set down, 295 of 299 ended on their label; reached
+  standing -- a pre-pose within the stand's reach, a label read past about
+  0.50 m -- 41 of 85, the carry in and the press each then taking another
+  posture with the product at the board (where the press kept the carry's
+  posture, 348 of 367 ended ok; where it took another, 129 of 193). The
+  pre-pose at most 0.35 m ahead (round 22b) sends 80 of 112 deep at once and
+  none standing (round 20's: 63 and 17). Its own cost: the frame's first reach
+  to 0.35 m pushed on something at 174-373 N and the frame fell from the hand,
+  3 of 124 upper frame set-downs (round 20's none).
+- **A lower set-down planned under 0.19 m left is refused** ("no posture you
+  hold puts your left hand there turned as asked"): over the rows of rounds
+  9-22b a candle's first reach 36 of 98 times in checks and 12 of 96 in
+  tours, a frame's at one check's draw, never one of 3,578 planned at 0.19 or
+  more; in a tour the fallback was refused too, 10 times of 12, the run ending
+  with the product held 35 cm over its board. Aimed no nearer than 0.19 (round
+  23), the 4 such refusals on its dev draws were none.
+- **The upper board's lateral window at 0.19** (its sidestep after the
+  squaring) fell twice in 128 dev flights, both in a withdraw after that step,
+  and was not frozen.
+- **The walk's find runs out at the language's 600 s** (`steps.MAX_PATIENCE_S`,
+  which the robots' text states): the shop's address is the mall's, and the
+  viewpoint that sees tag 70 comes 7th to 11th, at 359-603 s; 14 of 352 tours
+  ran out. A second find walks back to the address and begins its lattice
+  again, so none extends the first.
+- **Two CPU types do not replay each other's flights**: on the E5-2699 v4 none
+  of round 22b's 64 dev tours replays its Gold 6140 rows (the find's end
+  stance parts at the first verb), 41 of its 64 checks do; its dev tours read
+  45 there, 52 on the Gold. A round on a new CPU type flies its base beside.
+- **Open:** drops at the upper board (the frame falling during its set-down
+  reach; a press at the deepest bow; a knock in the withdraw) and the find's
+  run-outs (about 4% of tours). An offer of it says where by its area's terms
+  (`shop_shelf` in `home/places.json`, drafts for Ben; Challenges.md §13).
+- **Offered, its stock in the served house** (Ben's word of 11-30; `store.SERVED`): put away there, the stock moves
+  nothing of the pair's scripted day -- its fixture, flown beside the 50 Wh pack alone, differs only in the stock's
+  own bodies and activity -- and compiled, the house is the shelf's bar flights' house array for array. Its pace,
+  each arm against loop-staging without the stock, the robots' walks the same in every arm: on the dev box (one
+  flight at a time) put away x0.994 in the far layout over 4 rounds and x1.011 near, set out x0.978 and x0.992, its
+  steps 11-17 % dearer (the candle and the frame at rest on the cart); on a pod whose host was loaded (its base's
+  own spread 15-17 % across 4 rounds) nothing within 5 % read. ⚠ AN OFFER WOULD HAVE SET THE CART DOWN INSIDE A
+  ROBOT standing in its footprint: put away it touches nothing, and contacts alone kept an offer off a prop -- so
+  the offer waits on `store.in_the_way` too (the put-away never does).
 
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 

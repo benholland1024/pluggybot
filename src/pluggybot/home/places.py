@@ -51,21 +51,39 @@ def address(house: str) -> dict:
           "withinM": float(data["withinM"])}
 
 
-def area(name: str) -> dict | None:
-  """A task area's terms for a job -- `address` and `directions` -- or
-  None for a target with no area written."""
+def area(name: str, kind: str | None = None) -> dict | None:
+  """A task area's terms for a job of `kind` -- `address` and `directions`
+  -- or None for a target with no area written: the kind's own directions
+  where the area's jobs set their things out in different places
+  (`byKind`: the restaurant's table, whose pieces wait beside the card, on
+  the pass or on the kitchen's shelf, #682), the area's otherwise."""
   spec = load()["areas"].get(name)
   if spec is None:
     return None
-  return {"address": address(spec["house"]), "directions": spec["directions"]}
+  own = (spec.get("byKind") or {}).get(kind)
+  return {"address": address(spec["house"]), "directions": (own or spec)["directions"]}
 
 
 def areas() -> dict[str, dict]:
-  """Every task area's terms, by the name a job targets it by."""
-  return {name: area(name) for name in load()["areas"]}
+  """Every task area's terms, by the name a job targets it by -- and, where
+  its kinds' things are set out in different places, each such kind's own
+  directions (`byKind`), which an offer of it carries instead
+  (`TaskProducer._build`)."""
+  out = {}
+  for name, spec in load()["areas"].items():
+    own = {kind: terms["directions"] for kind, terms in (spec.get("byKind") or {}).items()}
+    out[name] = {**area(name), **({"byKind": own} if own else {})}
+  return out
+
+
+def texts(spec: dict) -> list[tuple[str, dict]]:
+  """An area's directions and the tags they name: its own, and each of its
+  kinds' that has its own (`byKind`)."""
+  return [(spec["directions"], spec["tags"]),
+          *((own["directions"], own["tags"]) for own in (spec.get("byKind") or {}).values())]
 
 
 def tag_names() -> dict[int, str]:
   """Every task area's tags, by what its directions call them."""
   return {int(t): name for spec in load()["areas"].values()
-          for t, name in spec["tags"].items()}
+          for _, tags in texts(spec) for t, name in tags.items()}

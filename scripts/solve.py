@@ -3,14 +3,15 @@ offered job flown the way the robot's own attempt runs and graded by the
 job's own grader -- so a passing verdict here is the verdict a robot would
 be paid for, and a robot that never earns it is a finding about the robot.
 
-  --feature drawer | door | cube | chest | table | pass | kitchen
+  --feature drawer | door | cube | chest | table | pass | kitchen | shelf
                     a hand job: `open_drawer`, `open_door`, `place_cube` or
                     `open_chest` offered on the storeroom's counter, or
                     `set_table` at the restaurant's table (#560) -- or
                     `set_table_pass`, its place laid from the pass, or
                     `set_table_shelf`, laid from the kitchen's shelf (#682's
-                    stage C, never offered; a kind with no reference written
-                    yet is refused) -- as the cadence offers it -- the area's address and directions,
+                    stage C; a kind with no reference written yet is
+                    refused), or `stock_shelf`, the shop's shelf stocked from
+                    its cart (#736) -- as the cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
                     set out -- claimed, the hand-written reference's two
@@ -85,7 +86,8 @@ HAND_JOBS = {"drawer": ("open_drawer", "drawer"), "door": ("open_door", "door"),
              "cube": ("place_cube", "cube"), "chest": ("open_chest", "chest"),
              "table": ("set_table", "dining_table_0"),
              "pass": ("set_table_pass", "dining_table_0"),
-             "kitchen": ("set_table_shelf", "dining_table_0")}
+             "kitchen": ("set_table_shelf", "dining_table_0"),
+             "shelf": ("stock_shelf", "shop_shelf")}
 
 
 def refused(feature: str) -> str | None:
@@ -108,6 +110,12 @@ def work_view(target: str) -> tuple[tuple[float, float], list[float], float, flo
   (`scripts/hands_check.py`'s strip)."""
   from pluggybot.evaluation import counter as ct
   from pluggybot.home import storeroom
+  if target == "shop_shelf":
+    # ...the shop's shelf (#736): the cart's middle from the aisle, behind
+    # the robot's left
+    from pluggybot.home import store
+    cx, cy, _ = store.cart_place()
+    return (cx, cy), [cx - 0.3, cy + 0.2, 0.8], 1.3, 25.0
   if target in storeroom.PROPS:
     hx, hy = storeroom.handle(target)
     return (hx, hy), [hx - 0.25, hy - 0.15, storeroom.COUNTER_H + 0.1], 2.0, -70.0
@@ -165,14 +173,22 @@ def noise_of(kind: str, start: str, draw: int | None) -> str:
   return f"{kind}:{0 if draw is None else int(draw)}:{start}"
 
 
-def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None):
+def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
+              stock: bool = False):
   """One humanoid in its house, as a served robot is built -- the hosting
   pack, near-field on, the world's activities on its seam, a board and a
   ledger, a mind with a library -- at `start`, a fresh map begun, drawing
-  `noise`'s noise (None: the robot's own)."""
+  `noise`'s noise (None: the robot's own). `stock`: the shop's stock put
+  into the house as its job brings it, where the served house has none
+  (`home.store.SERVED`), put away until the offer sets it out."""
   from pluggybot.body import body_for
+  from pluggybot.home import store
   cfg = world_config(HUMANOID_HOME)
-  model = world_spec(cfg["model"]).compile()
+  spec = world_spec(cfg["model"])
+  if stock and not store.SERVED:
+    from pluggybot.evaluation import counter as ct
+    store.attach(spec, ct.stock_set_out(0))
+  model = spec.compile()
   data = mujoco.MjData(model)
   if viewer == "open":
     from mujoco import viewer as mj_viewer
@@ -209,7 +225,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
   noise = noise_of(kind, start, draw) if noise is None else noise
   wall = time.time()
   with tempfile.TemporaryDirectory() as state_dir:
-    life, viewer = hand_life(state_dir, start, "open" if view else None, noise)
+    life, viewer = hand_life(state_dir, start, "open" if view else None, noise,
+                             stock=feature == "shelf")
     data, body = life.data, life.body
     if draw is not None:
       life.tasks.seq = int(draw)
@@ -385,7 +402,7 @@ def _hand_job_row(spec) -> dict:
 
 
 def hands_main(args) -> None:
-  """`--feature drawer|door|cube|chest`: one flight, or `--n` draws from
+  """`--feature drawer|door|cube|chest|table|pass|shelf`: one flight, or `--n` draws from
   `--draw` (0 where none is given), a process each, a row each."""
   import json
   import multiprocessing as mp
@@ -419,7 +436,8 @@ def main() -> None:
                                    formatter_class=argparse.RawDescriptionHelpFormatter)
   parser.add_argument("--feature", choices=tuple(HAND_JOBS), default="drawer",
                       help="the hand job: the drawer, the door, the cube, the chest or the "
-                           "table, or the table laid from the pass or from the kitchen's shelf")
+                           "table, or the table laid from the pass or from the kitchen's shelf, "
+                           "or the shop's shelf stocked")
   parser.add_argument("--view", action="store_true", help="watch one flight in the viewer")
   parser.add_argument("--n", type=int, default=1,
                       help="how many draws, from --draw, a process each")
