@@ -27,6 +27,11 @@ your legs count, these 4 cm or more -- under 0.8, where it stalled -- reads
 false: pressed on something, a stride can come down where it began while
 your legs count it; `step.*` then says what your scans do." (+33)
 
+*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
+#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+#766 (a)'s clause saying it comes "in place of the stall") make the prompt
+`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
+
 **What a step reports.** A walk that stalled once under way, its scans under
 0.8 of its legs' count (`STEP_STALL_PRESSED_SHARE`), these 4 cm or more, the
 walk that stalled judged alone, BEFORE (#751's words, 103 characters, its
@@ -69,7 +74,10 @@ step got nowhere or stalled; ...") before this clause, which names the stalls
 that read pressed instead. Together on 3beda546 they made the prompt
 `079820e0…` (72,447 characters) and the hello `d0392df8`; on e0eaf6e2, with
 all of `loop-words4`, `loop-wordsall` says them together (where this clause
-says it comes "in place of the stall").
+says it comes "in place of the stall": composed, #766 (b)'s sentence says a
+stall "says your step got nowhere or stalled", and `_pressed` turns a stall
+under 0.8 into a press before its words are chosen, so without it the text
+said two things of one walk; +23 characters, a draft for Ben).
 
 **What to read.** On the wakes after this deploys: the steps that read
 pressed, by whether their walk stepped or stalled; a stall that read pressed
@@ -90,6 +98,11 @@ by its place, it reads as before. The prompt `87e52cc0…` (72,462 characters,
 17 sections) and the session host's hello `53cee523` are byte for byte as
 they were on `loop-staging` e0eaf6e2 (as `3f8b2dc7…` and `9dcf6202` were on
 16519f71, where this change was built).
+
+*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
+#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+#766 (a)'s clause saying it comes "in place of the stall") make the prompt
+`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
 
 **The change** (`Reach._held`, `reach.ARRIVE_ROT`; SimNotes, "A turned carry
 arrives once turned"). A procedure's carry asked a turn (`fx..jz`, or a
@@ -131,8 +144,9 @@ says it ran out of time." Its numbers are the constants the walk is judged by
 plus `TURN_CLOSE_S`, 20.82, for a step that turns). #766's draft said "in any
 1 s once it is under way" and "(21 s with a turn)": "after that" needs no
 word for under way, and the turn's patience is said to its tenth. Its option
-2, a stall judged pressed by a bar of its own (0.8), is not built: it moves a
-reason and `step.*`, and its bar is read off one place in one run.
+2, a stall judged pressed by a bar of its own (0.8), was not built with it:
+it moves a reason and `step.*`, and its bar is read off one place in one run.
+It is #766 (a) (C20, `loop-766a`), composed here.
 
 *All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
 `loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
@@ -140,6 +154,11 @@ reason and `step.*`, and its bar is read off one place in one run.
 the hello `f210b105`; this period's own numbers are its change's alone, on
 e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
+
+*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
+#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+#766 (a)'s clause saying it comes "in place of the stall") make the prompt
+`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
 
 **What a deployed robot does**: nothing new. A step is judged as it was
 (`HumanoidBody._walk_routine`'s windows, `step_routine`'s patience).
@@ -193,6 +212,11 @@ the hello `f210b105`; this period's own numbers are its change's alone, on
 e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
+*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
+#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+#766 (a)'s clause saying it comes "in place of the stall") make the prompt
+`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
+
 **What a deployed robot does**: nothing new. No flight moves: the carry's
 rule and its report are as they were (`Reach._end`'s `shortM`, the grip as
 its senses place it), and no procedure reads the new sensor yet.
@@ -243,6 +267,11 @@ the hello `f210b105`; this period's own numbers are its change's alone, on
 e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
+*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
+#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+#766 (a)'s clause saying it comes "in place of the stall") make the prompt
+`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
+
 **What a deployed robot does**: nothing new. A carried hand was never out
 (`Reach.out`: a pose of its own), nor one whose way home was held (phase
 "held"), and `move_hand` and `pull` refuse it, "your left hand is not out:
@@ -290,6 +319,11 @@ in its vocabulary and its index). Built first on 503a9a6c (C11,
 the hello `f210b105`; this period's own numbers are its change's alone, on
 e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
+
+*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
+#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+#766 (a)'s clause saying it comes "in place of the stall") make the prompt
+`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
 
 **What a deployed robot does**: nothing new. The reading is as it was, the
 normal into the face (`perception.tags.TagDetector.detect`): a tag lying face
