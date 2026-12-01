@@ -508,8 +508,8 @@ walk's hand-over clears the counter only from about 0.37 m off it), the card
 at table 0 as `table_set_out` stands it. Each piece is a trip: gripped at the
 pass, carried 4-5 m by the walk's own hand-over, put down at the place. Its
 set-out is the kind's (`restaurant.SET_OUTS`): the dishware and the house are
-the served ones, nothing added. NOT OFFERED -- no world's cadence names it --
-and paid nothing (`shown: false`): its reference (`solutions.PASS`, three runs
+the served ones, nothing added. Unoffered and unpaid until it met its bar
+(`shown: false`): its reference (`solutions.PASS`, three runs
 over the procedures they call, `solutions.LIBRARY`) flew against a bar
 written before it, on the table's terms -- 24 of 32 draws over the tour, a
 fall failing its try, on walk2 and on the carry walker, one pod -- and did
@@ -541,9 +541,13 @@ changed posture under it (round 4), it lays 20 of 32 where 17, and 20 of 32
 held out where 18, no fall. With the cup looked at again once set down and
 moved where the stance turned under it, and the plate's trip squared to the
 pass before its pick (round 5), it lays 26 of 32 where 20, and 27 of 32 held
-out where 21, no fall: the bar, 24 of 32, is met.
-Offering it is Ben's call (SimNotes, "The place laid from the pass", has
-what flying took and what it read).
+out where 21, no fall: the bar, 24 of 32, is met (SimNotes, "The place
+laid from the pass", has what flying took and what it read). Offered on
+Ben's word of 2026-11-30, in the house's rotation: 26 minutes (three times
+its slowest pass, 502 s), 146 points (90 for 16 minutes, pro rata), its
+row 20.593 Wh from the dearest station; its offer carries directions of its
+own, saying its pieces wait on the pass's counter (`places.json`'s
+`byKind`).
 
 **Laid from the kitchen's shelf: `set_table_shelf`** (#682's stage C, its
 full task; Ben, 2026-11-26). The same place, graded by this check's evaluator
@@ -555,8 +559,8 @@ Each piece is a trip through the staff door, 10-13 m each way. Its set-out is
 the kind's (`restaurant.SET_OUTS`); the dishware, the shelf and the house are
 the served ones, and no tag was added: our reference (`solutions.SHELF`, the
 pass's three runs, each piece fetched from the shelf and laid as the pass lays
-it) finds the kitchen off the pass's pair. NOT OFFERED and paid nothing
-(`shown: false`), its minutes a generous 45 (`tasks.SHELF_MINUTES`); its bar
+it) finds the kitchen off the pass's pair. Unoffered and unpaid until it met
+its bar (`shown: false`), graded under a generous 45 minutes; its bar
 is the pass's, written before any reference flew -- 24 of 32 draws over the
 tour, a fall failing its try, then 32 draws sealed by the frozen commit
 (`scripts/solve.py --feature kitchen`; SimNotes, "The place laid from the
@@ -572,10 +576,14 @@ its step, and `near`'s misses turned further), at bd98064e it laid 24 of 32 on
 the bar's draws and 27 of 32 on 32 draws sealed by that commit, no fall, where
 round 10's reference beside it laid the same 24 and 27 -- the bar's 24 its own
 flights replayed, the sealed 27 on a kind pool -- and on fresh draws 172 of
-256 against 164 (+8 -0): the bar is met, both halves. Offering it is Ben's
-call. Offered, like the pass's it moves the place's directions, which every
-kind's offer at the table carries: they say an offer sets the pieces out on
-the table near the card.
+256 against 164 (+8 -0): the bar is met, both halves. Offered on Ben's word
+of 2026-11-30, in the house's rotation: 29 minutes (three times its slowest
+sealed pass, 578 s), 163 points, its row 25.164 Wh from the dearest station
+-- the dearest job offered, which grew the tests' pack to 50 Wh; its offer
+carries directions of its own, saying its pieces wait in the kitchen on its
+shelf's third board (`places.json`'s `byKind`). The table's three kinds share
+its one target and its one set of dishware, so one stands or is held at a
+time.
 
 **What it cannot grade**, beyond §6: whether the place is pleasing -- a
 plate 2 cm off its spot passes -- and anything but its three pieces.
@@ -635,8 +643,10 @@ tour (its 21) and 31 at the check (30); held out, on 32 draws sealed by
 against 102, no fall (one of round 20's). The bar's draws were read at every
 keep since round 9, and the 0.19 was read off rows that hold them, so only
 the sealed draws are independent; round 20's own held out 29 and 26 on two
-earlier pools. Offering it is Ben's call. SimNotes, "Stocking the shop's
-shelf", has what flying took.
+earlier pools. SimNotes, "Stocking the shop's shelf", has what flying took.
+Offered with round 23's reference on Ben's word of 2026-11-30, the stock put
+into the served house with it: 37 minutes (three times the bar's slowest
+pass, 723.5 s), 208 points, its row 11.928 Wh from the dearest station.
 
 **Where its offer says it is** (#419; drafts for Ben, #736's stage 1 made
 ready): the `shop_shelf` area (`places.json`), the mall's address and
@@ -647,8 +657,9 @@ product's tag; the offer's sentence and its row name the back shelf, the
 store's other shelf being the gondola down its middle (`test_shelf_job`).
 
 **The practice's row: none departs** -- `shelf` is `shown: false`, paying 0,
-as the checks' rows are. No world offers it: the stock is not in the served
-house (`home.store`'s docstring has why, and what bringing it in moves).
+as the checks' rows are; the job's row, `stock_shelf`, pays for its time and
+is shown where the house offers it (`home.store`'s docstring has what
+bringing the stock in moved).
 
 **What it cannot grade**, beyond §6: whether the shelf looks right, and
 anything but its two products: stock already on the shelf and "nothing

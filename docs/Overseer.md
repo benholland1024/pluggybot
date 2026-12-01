@@ -1899,9 +1899,10 @@ One number per world, so `Task.claimable`, the producer's `fundable_wh` and
 the errand gate are the same arithmetic. On the humanoid the served pack
 (`humanoid.world.PACK_WH`, 777.6 Wh) funds the dearest job plus the reserve
 many times over, so the full margin is kept and the mid-errand death is
-unreachable there. The tests' pack (`DEMO_WH`, 33 Wh, 29.7 charged) carries
-the cube's 9.86 Wh and the 19.5 Wh reserve both, so it keeps the margin
-too (#560 grew it from 30). At 20 Wh it kept none, a branch the served
+unreachable there. The tests' pack (`DEMO_WH`, 50 Wh, 45.0 charged) carries
+the dearest job, the kitchen shelf's place at 25.164 Wh, and the 19.5 Wh
+reserve both, so it keeps the margin too (grown from 33 when that job was
+offered, and from 30 by #560). At 20 Wh it kept none, a branch the served
 pack never takes (#580).
 
 ### The reserve, and the hosting pack

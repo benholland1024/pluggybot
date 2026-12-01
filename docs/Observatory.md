@@ -10,6 +10,64 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### Three jobs offered: the place laid from the pass and from the kitchen's shelf, and the shop's shelf stocked (#682's stage C, #736's stage 1, A1, `loop-offer`) — opens when the release that offers them is deployed
+
+**What the robots read moves**, every word a draft Ben approves at the release:
+- The prompt `3f8b2dc7…` (72,160 characters, 17 sections) becomes
+  `2a9cd358…` (74,909, 17) on `loop-offer`: WHAT TASKS PAY gains three
+  rows, `stock_shelf` 208 points, `set_table_pass` 146 and
+  `set_table_shelf` 163, each its row's detail as written (shown till now to
+  no mind). Other merges before the release move it again: the release's
+  sha is the period's. The session host's hello `9dcf6202` does not move.
+- Three more offers in the house's rotation, eight kinds where there were
+  five: their sentences, and the pass's and the kitchen shelf's now say "16
+  cm to your left" and "24 cm to your right" (#723's rule for every offered
+  table kind) and begin "Lay the card's place from the restaurant's pass:"
+  and "Lay the card's place from the kitchen's shelf:", where they read "Lay
+  the card's place on the restaurant's table from the pieces on its pass:"
+  and "...from its kitchen shelf:".
+- Each table kind's offer carries its own directions (`places.json`'s
+  `byKind`): `set_table`'s as they were; the pass's say its pieces wait on
+  the pass's counter, near its edge on the dining room's side, the fork, the
+  plate and the cup left to right as one faces it from the dining room, with
+  the pass's tags 68 and 69; the kitchen shelf's, in the kitchen, on the
+  shelf against its east wall across from the pass, on its third board from
+  the floor near its front edge, in the same order, the kitchen's door
+  beside the pass on its right.
+- The shop shelf's offer carries its area, `shop_shelf`: the mall's address
+  and the directions to the back shelf, its labels and the cart, as drafted
+  for #736's stage 1.
+- History names a shelf's label a robot finds ("found the back shelf's left
+  label on its second board (tag 79) at ..."), and `find` takes the labels:
+  a refused `find`'s list of places gains "79 to 84".
+
+**The world moves.**
+- The shop's stock (a cart, the labels, a candle and a frame) is compiled
+  into the served house, put away until an offer sets it out: the
+  geometry's fingerprint moves, so at the deploy both robots' maps, places
+  and bodies are dropped (Ben's call 6), the clock, packs, deaths, jobs and
+  memories kept. Put away, it moves nothing of the pair's scripted day.
+- The cadence's and the energy table's hashes move: three rows, 20.593,
+  25.164 and 11.928 Wh, each the dearer of its kind's measurements from its
+  dearest station. The kitchen shelf's place is the dearest job; with the
+  19.5 Wh reserve that is 44.7 Wh of the served 777.6 Wh pack, so the margin
+  stays on.
+- The table's three kinds share its one target and its one set of dishware:
+  one stands or is held at a time, the others keeping their turn.
+- The tests' pack grows to 50 Wh, which nothing served runs on.
+
+**To read.**
+- Each new kind's tries: passes, falls and their causes; whether a robot
+  finds the pass, the kitchen's shelf and the shop's back shelf from its
+  directions, and looks for the pieces where they say.
+- What a think leaves of a claim: 26, 29 and 37 minutes against the
+  references' slowest passes of 502, 578 and 724 s.
+- The pair's pace with the stock put away and set out (`vitals.txt`'s rate
+  a minute).
+- ⚠ **Not to be pooled with the period before for the table or the
+  rotation**: eight kinds share the board's four standing offers, so each of
+  the five before is offered less often.
+
 ### A find's walk for its address whose stand-in is a detour goes to the floor it has seen nearest the address (#787, B2r, `loop-787`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
