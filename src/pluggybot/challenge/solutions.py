@@ -1262,8 +1262,8 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
     ok = 1
   gx = cx + bx
   gy = cy + by
-  if ok > 0:
-    if spot(t + 96 * (t == 0)):
+  if ok * f > 0:
+    if spot(t):
       x = read("spot.x")
       y = read("spot.y")
   if ok > 0:
@@ -1299,7 +1299,7 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
       pass
   withdraw("right")
 '''
-CLEAR_TAKE = '''def take(g, x, y, z, n):
+CLEAR_TAKE = '''def take(g, x, y, z):
   spot(93)
   x = read("spot.x") + x
   y = read("spot.y") + y
@@ -1335,14 +1335,18 @@ CLEAR_TAKE = '''def take(g, x, y, z, n):
   ok = 0
   if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
     ok = 1
+  w = ok
   if ok * (g > 0) > 0:
     if spot(93 - g):
       x = read("spot.x")
       y = read("spot.y")
-  if ok * (g == 0) > 0:
-    if spot(n):
-      x = read("spot.x")
-      y = read("spot.y") + 0.066
+      w = 0
+  if w > 0:
+    t = read("reach.turn")
+    a = x - read("reach.dx")
+    b = y - read("reach.dy")
+    x = a * cos(t) + b * sin(t)
+    y = b * cos(t) - a * sin(t)
   if ok > 0:
     go("left", x, y, hz, 20, 0)
     if g == 1:
@@ -1470,7 +1474,7 @@ CLEAR_RUN = '''def clear_table():
   if not step(k - 0.50, 0):
     pass
   at(-fy)
-  take(1, fx, fy, 0, 92)
+  take(1, fx, fy, 0)
   if read("left.held") > 0.5:
     carry(-fy - 0.08 + ty)
     put(1, 0.0, 0.095, tx, ty)
@@ -1479,7 +1483,7 @@ CLEAR_RUN = '''def clear_table():
   if read("left.held") < 0.5:
     at(-0.05 - py)
     wait(36)
-    take(0, px, py, 0, 90)
+    take(0, px, py, 0)
     if read("left.held") > 0.5:
       carry(-0.05 - py - 0.08 + ty)
       put(0, 0.03, -0.03, tx, ty)
@@ -1488,7 +1492,7 @@ CLEAR_RUN = '''def clear_table():
   if q * (read("left.held") < 0.5) > 0:
     at(-0.05 - qy)
     wait(36)
-    take(0, qx, qy, 0, 94)
+    take(0, qx, qy, 0)
     if read("left.held") > 0.5:
       carry(-0.05 - qy - 0.08 + ty)
       put(3, 0.03, -0.03, tx, ty)
@@ -1497,7 +1501,7 @@ CLEAR_RUN = '''def clear_table():
   if read("left.held") < 0.5:
     at(-uy)
     wait(36)
-    take(2, ux, uy, uz - 0.015, 91)
+    take(2, ux, uy, uz - 0.015)
     if read("left.held") > 0.5:
       carry(-uy - 0.08 + ty)
       put(2, -0.10, 0.075, tx, ty)
