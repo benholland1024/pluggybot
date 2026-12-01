@@ -1758,18 +1758,18 @@ def test_the_shelf_cup_s_re_set_move_is_taken_back_where_it_reads_false(monkeypa
   assert not math.isclose(move["y"], began[-1]["y"], abs_tol=1e-6), "the re-set moved nothing"
 
 
-def test_the_pass_cup_s_re_set_slides_and_is_taken_back_where_its_move_reads_false(monkeypatch):
+def test_the_pass_cup_s_re_set_slides_and_lets_go_where_its_move_ends(monkeypatch):
   """The pass's cup re-set slides the cup on the table (`PASS_CUP_SLIDE`):
   lifted 1.5 cm, its move went out of reach and swung the hand about 7 cm to
   the right (both of round 2's dev cup misses), and the press down after a
-  good move drifted the cup 1.1-2.7 cm ahead (the bar's tour's three); slid at
-  the height the press left the hand, the move never swung (SimNotes, "The
-  place laid from the pass", round 14). Off the reference's own source, run
-  by the language: no pull between the card's second look and the let-go --
-  never lifted, never pressed again -- the hand moved by what the look reads
-  at the pressed height, `PASS_CUP_SLIDE_UP` higher; and where that move
-  reads false, the hand goes back by `go` to where it began, at that height,
-  before it lets go, as the kitchen shelf's re-set does (`SHELF_CUP_UNDO`)."""
+  good move drifted the cup 1.1-2.7 cm ahead (the bar's tour's three)
+  (SimNotes, "The place laid from the pass", round 14). Off the reference's
+  own source, run by the language: no pull between the card's second look and
+  the let-go -- never lifted, never pressed again -- the hand moved by what the
+  look reads at the pressed height, `PASS_CUP_SLIDE_UP` higher; and where that
+  move reads false, the cup is let go where it is, never taken back: on the
+  table the kitchen shelf's undo (`SHELF_CUP_UNDO`, a `go` back) dragged a cup
+  its jaws no longer held at 0.56 m/s, and the grade failed it (round 3)."""
   from pluggybot.challenge import solutions
   card = {"x": 0.47, "y": 0.06, "z": 0.775, "nx": math.cos(0.05), "ny": math.sin(0.05)}
   d = math.radians(2.5)
@@ -1785,7 +1785,4 @@ def test_the_pass_cup_s_re_set_slides_and_is_taken_back_where_its_move_reads_fal
   assert not math.isclose(slide["y"], pressed["y"], abs_tol=1e-6), "the re-set moved nothing"
   calls, began = _shelf_cup_reset(monkeypatch, card, turned, swung=(-0.01, -0.07), kind="set_table_pass")
   names = [n for n, _ in calls]
-  assert names == ["reach", "pull", "spot", "move_hand", "go", "open_hand"], names
-  back = calls[4][1]
-  assert [back[k] for k in ("h", "x", "y")] == ["right", began[-1]["x"], began[-1]["y"]], (back, began)
-  assert math.isclose(back["z"], began[-1]["z"] + solutions.PASS_CUP_SLIDE_UP, abs_tol=1e-9), (back, began)
+  assert names == ["reach", "pull", "spot", "move_hand", "open_hand"], names

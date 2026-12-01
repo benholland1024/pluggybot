@@ -413,24 +413,22 @@ PASS_FORK_LEFT, PASS_FORK_MID = 0.17, 0.14
 PASS_CUP_AGAIN = 0.01
 #: The cup's re-set (`PASS_CUP_AGAIN`) slid on the table, never lifted: the
 #: held cup moved where the card puts its place at the height its press left
-#: the hand, `PASS_CUP_SLIDE_UP` higher, and let go there; where the move
-#: reads false, the hand goes back to where it began (`go`), as the kitchen
-#: shelf's re-set does (`SHELF_CUP_UNDO`). Lifted 1.5 cm, the move went out of
-#: reach and swung the hand about 7 cm right, and the second press down drifted
-#: the cup 1-2.7 cm ahead; 2 mm up, the cup's friction on the table held the
-#: hand short inside the move's 1 cm arrival (`reach.ARRIVE_M`) and a cup came
-#: down 25.3 mm off where 5 mm up it came down 23.4 (SimNotes, "The place laid
-#: from the pass", round 14).
+#: the hand, `PASS_CUP_SLIDE_UP` higher, and let go where the move ends, never
+#: taken back. Lifted 1.5 cm, the move went out of reach and swung the hand
+#: about 7 cm right, and the second press down drifted the cup 1-2.7 cm ahead;
+#: 2 mm up, the cup's friction on the table held the hand short inside the
+#: move's 1 cm arrival (`reach.ARRIVE_M`) and a cup came down 25.3 mm off
+#: where 5 mm up it came down 23.4; taken back by the kitchen shelf's undo
+#: (`SHELF_CUP_UNDO`, a `go`), a cup the jaws no longer held was dragged across
+#: the table at 0.56 m/s, a drop by the grade (SimNotes, "The place laid from
+#: the pass", round 14).
 PASS_CUP_SLIDE_UP = 0.005
 PASS_CUP_SLIDE = ('''      pull("right", 0, 0, 1, 20, 0.015, give=0)
       if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z")):
         pass
       pull("right", 0, 0, -1, 6, 0.05, give=0)
-''', '''      rx = read("right.x")
-      ry = read("right.y")
-      rz = read("right.z") + %(cup_slide_up)g
-      if not move_hand("right", rx + dx, ry + dy, rz):
-        go("right", rx, ry, rz, 20, 0)
+''', '''      if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z") + %(cup_slide_up)g):
+        pass
 ''')
 #: How far the plate's trip turns left after its walk to the pass, rad, before
 #: it walks up to the plate: the walk's `face` stops 5.6 deg short of square to

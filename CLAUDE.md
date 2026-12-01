@@ -1331,11 +1331,12 @@ save a filmstrip PNG named after the script.
   ⚠ looks at the card again once the cup is set down and still held, and
   where the cup's place lies 1 cm or more from where its hand was sent slides
   it there on the table, 5 mm up from where its press left the hand, never
-  lifted or pressed again, the hand back where it began if that move reads
-  false (the reach and the pull down turned the stance under it, 0.6 cm a
-  degree; `PASS_CUP_SLIDE`, the loop of 11-30's B8: lifted 1.5 cm, the move
-  swung out of reach about 7 cm and the second press drifted the cup 1-2.7
-  cm), ⚠ turns the plate's trip
+  lifted or pressed again, and lets go where that move ends (the reach and
+  the pull down turned the stance under it, 0.6 cm a degree;
+  `PASS_CUP_SLIDE`, the loop of 11-30's B8: lifted 1.5 cm, the move swung out
+  of reach about 7 cm and the second press drifted the cup 1-2.7 cm; ⚠ never
+  taken back by the shelf's undo, whose `go` dragged a cup the jaws no longer
+  held across the table at 0.56 m/s), ⚠ turns the plate's trip
   left 0.10 rad after its walk to the pass (the walk's `face` stops a median
   5.6 deg short of square, and from a stance turned right 8 deg or more the
   hand-over swung the plate into the pass's top, a drop), ⚠ tries the
