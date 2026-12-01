@@ -426,6 +426,27 @@ def test_the_prompt_carries_the_register_only_where_a_world_has_a_checkout(monke
   assert housed.register and rule.count(line) == 1
 
 
+def test_the_checkout_reference_is_a_library_the_served_language_takes(monkeypatch):
+  """Our checkout reference compiles against the language a world with the
+  checkout speaks (its register, its tags among the places): the procedures
+  its runs call, then the walk and the run, each inside the language's cap
+  and its nesting (round 3's first smoke: a pick's retry nested five deep
+  was refused at its define, the job never begun), only the runs runnable."""
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import lang
+  from pluggybot.procedure import library as lib
+  monkeypatch.setattr(checkout, "SERVED", True)
+  library = lib.Library(world_facts(HUMANOID_HOME))
+  helpers, runs = solutions.LIBRARY["checkout"], solutions.PROCEDURES["checkout"]
+  for source in (*helpers, *runs):
+    assert len(source) <= lang.MAX_SOURCE_CHARS
+    library.define(solutions._def_name(source), source)
+  assert [solutions._def_name(s) for s in runs] == ["to_checkout", "check_out"]
+  assert all(e.valid for e in library.entries.values())
+  assert set(library.runnable()) == {"to_checkout", "check_out"}
+
+
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
   """`dishware.set_const` counts afresh the bodies whose weight is held, and
   MuJoCo holds none while the count is 0: in a world whose only put-away

@@ -14594,9 +14594,10 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
 - **A reach straight over the point, the product's bottom 10 cm over the counter, then #736's press and back-out,
   sets the candle down**: upright and let go 3 of 3 (2.0, 5.1 and 6.0 cm off an aim carried by the steps' own
   reports). Lifting the open hand 7 cm before backing out knocked it over 2 of 2.
-- **The frame turns over in the jaws** as a reach leaves the carry pose: gripped at its middle its weight is 2 mm
-  under the jaws' line, and the jaws meet its panel's edges at points, so nothing holds its turn about that line
-  (squeezed at 120 N it still turned, 3 of 3). Over 66 frame flights (S1 on the dev box, S2's 32 on a pod; each
+- **The frame turns over in the jaws** as a reach leaves the carry pose: its weight sits 4.4 mm behind and 2.3 mm
+  under its panel's middle (15 % of it in the strut), so gripped at the middle it hangs 62 deg off upright, its top
+  toward the robot (1.5 cm over the middle, 14 deg; 2.5 cm over, 9), and the jaws meet its panel's edges at points,
+  so little holds its turn about their line (squeezed at 120 N it still turned, 3 of 3). Over 66 frame flights (S1 on the dev box, S2's 32 on a pod; each
   set-down CLEAN = upright on the counter within 6 cm of its aim, set down, let go, no fall): at its middle from
   0.30 m off, 0 of 16; from 0.40 m off, 3 of 6 -- the carry pose then holds it clear of the counter's edge; #761's
   grip, from above 2.5 cm over its middle, 0 of 19 at the counter (its descent knocked the frame off or was out of
@@ -14611,6 +14612,14 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   0.948 m) 0.89, the mat's (64 mm at 0.901 m) 1.05 -- and 34 deg to either side at that edge. Round 1's walk
   stopped 1.2 m out and saw neither the pair (at 0.6 m either side) nor the candle's tag: 62 of 64 walks ended
   there, the rest at the find (#796: tag 70 found in 358-589 s, median 430).
+- **A sidestep at the counter moves the stance off its line**: from 0.40 m off, hands home, each 0.45 m step to
+  the right went 2.1-8.6 cm FORWARD (18 cm over four, which the legs' reckoning, `step.dx`, saw: 18.1), each to the
+  left 2.2-3.0 cm back (10.5 over four, which it did not: 0.2), and the legs under-read the step itself by 8 % to
+  the right and 13 % to the left (one flight). And the stance TURNS where a hand presses on something: after the
+  mat's set-down one flight stood 14 deg off square, and its 1.08 m sidestep back to the frame walked it 0.26 m
+  further off the counter, where the frame's tag stood over the picture's top. So the reference's sidestep steps
+  back the drift its legs counted, and it squares itself off the counter's right tag and the mat's before the long
+  one.
 
 ## Debugging workflow that worked
 
