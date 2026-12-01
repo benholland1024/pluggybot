@@ -14576,6 +14576,107 @@ pass (below).
     m from the lever's grip) and, on the pass, the pass's edge on about 4,000
     of 48,000 held scans a tree.
 
+## A pull's bow out of a shelf (issue #795)
+
+On the release tree that first offers the shop shelf (`loop-staging`
+9bd83f8e), its reference fell once in 128 flights (the sealed tour
+k900714370, from the garden). The chain, replayed bit for bit with what
+touched what and every posture's asker recorded (the loop of 11-30's B5):
+the frame had already left the hand (its jaws last held it at 458.9 s, in
+the set-down's second reach, 453.6-460.4 s); the set-down ran on with an
+empty hand, its `move_hand` back out read false, and line 54's fallback,
+`pull("left", -1, 0, 0, 10, 0.15)`, began standing with the empty hand
+inside the shelf, its grip 8.5 cm under the board above (board 3, 1.34-1.36
+m). The pull's ONWARD REPLANS (`_pulled`'s `posture_for(onward=True)`,
+never #699's back-off, which did not fire) took the deepest bow turned 60
+deg, then the stand, then a crouch. Rising to the stand, the body left its
+statue: the pelvis ran from 0.14 m behind the soles to 0.37 m ahead of them
+(0.38 m past the stand's statue, which stands it 1.4 cm behind), the head
+rose 27 cm, nearly straight up, 5-10 cm out of the shelf's front, and its
+cap met board 3's underside at 822 N, then the torso board 2's edge (810 N)
+and the right gripper board 1 (285 N): the body leant on the shelf, the
+crouch lowered the pelvis onto board 1's edge (449-1,217 N), and the
+withdraw's stand drove it there at 1,918 N and over backward.
+
+- **The statue's walks clear every board.** The stand's statue stands the
+  head and the pelvis 1.4 cm behind the soles' middle and the crouch's 4.2
+  cm, so their walks take both back over the feet. So the trunk
+  judge (#763) with the pelvis and the thighs walked too (#795's option 2)
+  changes no verdict at this flight (flown: identical to the base by end
+  hash, every contact row and every judge call), and neither does board 3
+  added to its view where it is (option 1, a counterfactual: 5,168-6,162
+  voxels, 0 of 12 verdicts moved).
+- **The depth camera never sees board 3**: pitched 40 deg down with a 58 deg
+  field, its picture spans 11-69 deg below level, nothing at or above its own
+  1.26 m. The LIDAR does: from 1.46 m out on the walk in, 113-174 rays a
+  frame standing at the shelf, none while bowed; placed through the belief,
+  the returns kept from the walk in read 0.3-3.0 cm off at the set-down and
+  0.3-4.9 cm at the pull (each frame's median; the first two frames 3.5-8.5
+  cm).
+- **The lurch needs the bow.** The set-down's own rise (the `move_hand`'s
+  stand out of a 0.8 rad bow turned 15 deg, the hand in the shelf) ran the
+  pelvis 8 cm past its statue; the fallback's out of the bow turned 60 deg,
+  0.38 m. With the pull asked no posture change at all it ended out of reach
+  in 0.4 s, the pelvis stayed within 3.3 cm of the soles, and the withdraw
+  read "your left arm did not get home: something holds it there".
+- **The rule** (`Reach.pull`'s `deepest`, `_past_bound`; round 3's C2, below):
+  a procedure's pull of a hand that holds nothing takes no posture both bowed
+  deeper than the posture the body was asked before it and turned other than
+  toward square from it -- further round, or past square to the other side --
+  at its ask (`path_for`) and in its onward replans (`posture_for`). As
+  first built (option 3) it bounded the pitch alone, flown first as a kit
+  patch on k900714370: the pull took turned stands (-15, -30 deg), the
+  pelvis stayed within 3.3 cm of its soles, the hand came out and the
+  withdraw home, no fall (the job failed on the dropped frame). That patch
+  bounded at the pitch the body READ itself at, and a check's settling stand
+  read -0.002 rad, which ruled out every posture level with it; a body still
+  rising out of a bow would be bounded at its mid-rise pitch. So the bound is
+  the posture ASKED -- or where a stop held the body as it read itself
+  (`halt`, a back-off) -- within its own tolerances (`POSTURE_TOL`: 0.06 rad
+  of pitch, under the 0.15 between two carry postures' pitches, and 0.02 of
+  turn), never as sensed. A gripped pull and the loop's own are as they were.
+  ⚠ It keeps a pull from bowing deeper, never a rise out of a bow the body is
+  already in: the fall's rise came out of the bow the pull itself had taken.
+  ⚠ A deeper crouch is not bounded, and a pull asked turned may bow deeper
+  turned as far: line 54's fallback began in a bow in 3 of the release tree's
+  5 check firings (the body reading itself at 0.79-1.03 rad, turned 0-44
+  deg), none of which fell; of the 37 deeper postures the round-3 C2 flights
+  took at the table, none was turned 40 deg or more. A procedure's carry of an
+  empty hand (`move_hand`) is not bounded either: the set-down's own rise ran
+  the pelvis 8 cm past its statue (above).
+- **Round 3: the pitch alone cost the table's cup.** On one pod beside the
+  base, the pitch-only bound met the shop shelf's bar and kept its fall away,
+  but cost the table 7 passes of 192 over two noise draws (164 -> 157, none
+  gained; every other job unmoved). Taken apart on both trees: the cup's
+  open-hand pull down misses in the cup's reach posture [-0.16, 0.3, 0] and
+  replans onward; the base bows one level deeper, square ([-0.2, 0.55, 0]);
+  bounded, the replan turned the waist 15 deg, then 30, at the same bow, and
+  the open hand drifted 5-7 cm outward against the cup's rim and tipped it
+  (52 deg as the jaws shut, where the base's shut on it at 2-9 deg) or pushed
+  it along the table; carried tilted, it dropped or landed off its place.
+  The bound was narrowed two ways and flown locally on the fall's draw, the
+  24 tables the pitch-only bound had parted and line 54's other 9 firings:
+  ONE LEVEL DEEPER AT MOST (C1) and A DEEPER BOW ONLY TURNED NO FURTHER (C2).
+  Neither falls at the fall's draw; on both, every table the base passes
+  flies exactly as the base, and every other firing reads the base's verdict.
+  Of the 34, C1 parted from the base in 19 and C2 in 13: C1 at the cup's
+  second replan, where the base bows two levels deeper square, C2 only where
+  the base's deeper bow is turned too. C2 is the rule -- with its turn read
+  signed: as first built it bounded the turn's size alone, and a fork's pull
+  asked turned 60 deg one way took a deeper bow turned 30 the other (the base
+  does the same there; the only such decision in C2's 200 bounded searches at
+  the table), a swing through square the rule now refuses. The 34 were flown
+  on the build that read the turn's size alone; read signed, the bound only
+  refuses more, so every other recorded decision there returns the posture it
+  returned, and the final head flew the 10 firings and that table again:
+  each firing flies exactly as before (the shop's tours differ only in their
+  grades' metrics, which `loop-staging` 80f3c3fd added), and the table parts
+  from the base there and fails as the base does ("the fork ended 9 cm from
+  its place"). On one pod beside 80f3c3fd (an EPYC 7C13) C2 met Ben's bar by
+  its letter: 615 passes and 2 falls on both trees, no flip in 736, the robots'
+  200 tries and the station's checks identical, and the shop shelf 27 and 25
+  of 32 on its tour halves on both, the base falling at k900714370 and C2 not.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
