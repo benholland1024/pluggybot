@@ -1178,9 +1178,10 @@ save a filmstrip PNG named after the script.
   nothing; ⚠ NOR WHERE A ROBOT'S PART STANDS IN THE WAY OF WHAT IT SETS
   DOWN (an area's `in_the_way`, `_unoffered_props`): the shop's cart, a
   mocap box on the aisle's floor, up to its stock's top (`STOCK_TOP`), and
-  the table's pieces and card, every OFFERED kind's spots at once (set_table's
-  alone while the pass's and the kitchen shelf's are left out; a test reads
-  them against the served cadence) -- a part's
+  the table's pieces and card, every kind's spots at once, offered or kept
+  for its offering (keyed to the rotation alone, a rotation changed by data
+  would set pieces into a hand: so set_table's offers also wait on a hand
+  over the pass's counter or the kitchen shelf's board) -- a part's
   bounding sphere within 5 cm (`CLEAR_M`); put away they touch nothing, so
   contacts saw no one there. It holds every table offer while a robot's
   part rests at a spot (a hand left out over it), and a restart's set-out

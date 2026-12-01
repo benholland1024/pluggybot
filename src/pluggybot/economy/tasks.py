@@ -232,8 +232,8 @@ TABLE_MINUTES = 14
 #: it). A claim there on a fresh map, its find before the walk, was not
 #: flown.
 CUBE_MINUTES = 9
-#: ...and the place laid from the pass's (#682's stage C, easy mode; Ben's
-#: word of 11-30 offered it, its release reading left it out, A3): the table's rule, three times its reference's
+#: ...and the place laid from the pass's (#682's stage C, easy mode; NOT
+#: OFFERED, Challenges.md §12, kept for its offering): the table's rule, three times its reference's
 #: slowest pass over the tour from the claim to the call, 502 s on the bar's
 #: draws (470 sealed), rounded up -- a claim leaves a mind about 1,060 s to
 #: write its procedure, and one think may take 600 (`CALL_TIMEOUT_S`). Its
@@ -245,7 +245,7 @@ PASS_MINUTES = 26
 #: Its bar's flights were graded under 30.
 STOCK_MINUTES = 37
 #: ...and the place laid from the kitchen's shelf's (#682's stage C, the full
-#: task; left out as the pass's is): the table's rule, three times its
+#: task; NOT OFFERED, as the pass's): the table's rule, three times its
 #: slowest sealed pass, 578 s (576 on the bar's draws), rounded up (the
 #: cube's rule gave 27) -- a claim leaves about 1,160 s. Its bar's flights
 #: were graded under 45.
@@ -342,12 +342,11 @@ KINDS: dict[str, TaskKind] = {
   # place, its pieces set out on the pass, the expo counter in the dining
   # room's east wall between the restaurant's two tags (68, 69), each carried
   # 4-5 m to the table (`home.restaurant.SET_OUTS`) and graded by the
-  # table's evaluator. NOT OFFERED: Ben's word of 11-30 offered it, and on
-  # the release tree its reference read under one half of its bar
-  # (Challenges.md §12). Kept for its offering: its pay for its time as the
-  # table's (`challenges.json`), its offer's own directions (`places.json`'s
-  # `byKind`), and its energy MEASURED from the dearest station, the research
-  # center's (`energy.json`); the fallback a touch above.
+  # table's evaluator. NOT OFFERED (Challenges.md §12); kept for its
+  # offering: its pay for its time as the table's (`challenges.json`), its
+  # offer's own directions (`places.json`'s `byKind`), and its energy MEASURED
+  # from the dearest station, the research center's (`energy.json`); the
+  # fallback a touch above.
   "set_table_pass": TaskKind(
     "set_table_pass", task="set_table_pass", target_kind="table",
     template="Lay the card's place from the restaurant's pass: "

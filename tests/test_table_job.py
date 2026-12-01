@@ -602,7 +602,7 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
   house's own drawing (why: #723's period in Observatory.md, and the period
   of the shop's shelf offered). set_table's words are the area's, the
   others' their own -- kept, with the two kinds left out at the release
-  (A3), for their offering."""
+  (Challenges.md §12), for their offering."""
   from pluggybot.home import places as addresses
   offered = _offered()
   assert [k for k in TABLE_KINDS if k in offered] == ["set_table"], "set_table alone offered"
@@ -642,7 +642,7 @@ def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
   task names (`TaskProducer._offer_one`), never puts one up while another's
   offer stands or its job is held, and never sets the pieces out from under
   a job. The served cadence names set_table alone at the table (the pass's
-  and the kitchen shelf's left out at the release, A3); with those two
+  and the kitchen shelf's left out at the release, Challenges.md §12); with those two
   joined to it, as an offering of them would, ticked over two sim days on a
   board of its own -- offers left to lapse, every other table offer taken,
   held its minutes and failed -- it never stands two table tasks at once,
@@ -653,7 +653,14 @@ def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
   from pluggybot.lifecycle import world_targets
   served = Cadence.load(HUMANOID_HOME, CADENCE_PATH)
   assert [k for k in served.kinds if k in TABLE_KINDS] == ["set_table"], "set_table alone served"
-  beat = _replace(served, kinds={**served.kinds, **{k: {} for k in TABLE_KINDS if k not in served.kinds}})
+  kinds = {}
+  for k, v in served.kinds.items():
+    if k == "stock_shelf":
+      # ...at their place before it, as cadence.json named them
+      kinds.update({t: {} for t in TABLE_KINDS if t not in served.kinds})
+    kinds[k] = v
+  beat = _replace(served, kinds=kinds)
+  assert list(beat.kinds)[-3:] == ["set_table_pass", "set_table_shelf", "stock_shelf"]
   assert set(TABLE_KINDS) <= set(beat.kinds), "the rotation with the table's three"
   board = TaskBoard(path=None)
   maker = TaskProducer(board, beat, world_targets(HUMANOID_HOME, procedures=True))
@@ -678,29 +685,24 @@ def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
 
 def test_a_robot_part_where_a_piece_goes_is_in_the_way():
   """Put away, the dishware touches nothing (`touched_by` reads contacts
-  alone), so an offer would set a piece into a hand left where it goes, and
-  the card -- a mocap body -- into whatever stood at the table (the
-  offering's review, round 2): a part whose bounding sphere comes within
-  `CLEAR_M` of a piece's or the card's where an OFFERED kind sets it down is
-  in the way -- and where only a kind the served cadence leaves out sets it
-  down, it is not, so set_table waits on no hand over the pass or the
-  kitchen shelf (A3: the two left out at the release; their set-outs rejoin
-  `restaurant._spots` with them, or this fails); across the room it is
-  not."""
-  offered = _offered()
-  spots = {"set_table_pass": (*ct.pass_to_world(*ct.PASS_SOURCES["plate"][0]), ct.PASS_H + 0.05),
-           "set_table_shelf": (*ct.shelf_to_world(*ct.SHELF_SOURCES["cup"][0]), ct.SHELF_H + 0.05),
-           "set_table": (*ct.place_to_world(*ct.TABLE_SOURCES["fork"][0]), ct.TABLE_H + 0.05),
+  alone), so an offer would set a piece into a hand left on the pass's
+  counter or the kitchen shelf's board, and the card -- a mocap body -- into
+  whatever stood at the table (the offering's review, round 2): a part whose
+  bounding sphere comes within `CLEAR_M` of a piece's or the card's where
+  any of the table's kinds sets it down -- offered, or kept for its
+  offering, whatever the cadence names -- is in the way; across the room it
+  is not."""
+  spots = {"the pass's plate": (*ct.pass_to_world(*ct.PASS_SOURCES["plate"][0]), ct.PASS_H + 0.05),
+           "the kitchen shelf's cup": (*ct.shelf_to_world(*ct.SHELF_SOURCES["cup"][0]), ct.SHELF_H + 0.05),
+           "the table's fork": (*ct.place_to_world(*ct.TABLE_SOURCES["fork"][0]), ct.TABLE_H + 0.05),
            "the card": (*ct.place_to_world(ct.CARD_IN, 0.0), ct.TABLE_H + 0.10)}
-  assert set(spots) - {"the card"} == set(TABLE_KINDS)
   for name, at in spots.items():
     model, data = _table_world(part=(at, 0.04))
     mujoco.mj_forward(model, data)
     part = {model.geom("part").id}
     assert restaurant.away(model, data, restaurant.TABLE), "put away, as an offer finds it"
     assert not restaurant.touched_by(model, data, restaurant.TABLE, part), name
-    held = name == "the card" or name in offered
-    assert restaurant.in_the_way(model, data, restaurant.TABLE, part) == held, name
+    assert restaurant.in_the_way(model, data, restaurant.TABLE, part), name
   tx, ty = hw.DINING_TABLES[hw.SET_TABLE + 1]
   model, data = _table_world(part=((tx, ty - 1.2, 0.3), 0.04))
   mujoco.mj_forward(model, data)
@@ -710,12 +712,16 @@ def test_a_robot_part_where_a_piece_goes_is_in_the_way():
 
 def test_a_robot_resting_where_a_piece_goes_holds_only_the_tables_offers(tmp_path):
   """A change of WHEN work turns up (the offering's review, round 2): a
-  robot whose part rests where an offered kind of the table's sets a piece
-  down -- here a hand over the table's fork -- holds every table offer until
-  it moves (`_unoffered_props`, the producer's `busy`), and the other kinds
-  still come; moved off, the table's are offered again."""
+  robot whose part rests where any of the table's kinds sets a piece down --
+  here a hand over the pass's counter, the pass's kind not offered (its
+  release reading, Challenges.md §12) -- holds every table offer, the one
+  offered (set_table's), until it moves (`_unoffered_props`, the producer's
+  `busy`), and the other kinds still come; moved off, the table's are
+  offered again. The gate judges every kind's set-out, not the cadence's:
+  keyed to the rotation alone, a rotation changed by data would set pieces
+  into a hand (the release review)."""
   from pluggybot.home import storeroom
-  at = (*ct.place_to_world(*ct.TABLE_SOURCES["fork"][0]), ct.TABLE_H + 0.05)
+  at = (*ct.pass_to_world(*ct.PASS_SOURCES["fork"][0]), ct.PASS_H + 0.05)
   life = _life(tmp_path, part=(at, 0.04))
   life.producer = task_producer(life.tasks, HUMANOID_HOME, procedures=True)
   table = {k for k in life.producer.kinds if KINDS[k].target_kind == "table"}
@@ -844,8 +850,8 @@ def test_the_place_laid_from_the_pass_is_graded_as_the_tables_and_paid_for_its_t
   """Its grade is the table's evaluator under a row of its own (`HAND_JOBS`),
   paid for its time as the table's is (Ben's call of 11-30: the counter's 90
   for its 16 minutes, times its minutes over 16), kept for its offering:
-  the house's cadence leaves it out (A3: under one half of its bar on the
-  release tree), so no mind is shown it."""
+  the house's cadence leaves it out (Challenges.md §12), so no mind is
+  shown it."""
   from pluggybot.economy import scoring
   from pluggybot.economy.cadence import default_cadence
   from pluggybot.economy.tasks import HAND_JOBS, PASS_MINUTES
@@ -997,8 +1003,8 @@ def test_the_shelf_set_out_lies_on_its_third_board_near_its_edge_each_draw_its_o
 def test_the_place_laid_from_the_shelf_is_graded_as_the_tables_and_paid_for_its_time(tmp_path):
   """Its grade is the table's evaluator under a row of its own (`HAND_JOBS`),
   paid for its time as the table's is (Ben's call of 11-30), kept for its
-  offering -- the house's cadence leaves it out (A3), so no mind is shown it
-  -- and its pieces read lifted off the shelf where they were set out, never
+  offering -- the house's cadence leaves it out (Challenges.md §12), so no
+  mind is shown it -- and its pieces read lifted off the shelf where they were set out, never
   off the table's top."""
   from pluggybot.economy import scoring
   from pluggybot.economy.cadence import default_cadence

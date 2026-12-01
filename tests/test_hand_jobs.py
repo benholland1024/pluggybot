@@ -1305,7 +1305,8 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
 
 
 #: The table's two kinds Ben's word of 11-30 offered and their reading on the
-#: release tree left out (A3): their pay, minutes, energy and directions kept.
+#: release tree left out (Challenges.md §12): their pay, minutes, energy and
+#: directions kept.
 KEPT_FOR_OFFERING = ("set_table_pass", "set_table_shelf")
 
 
@@ -1314,8 +1315,8 @@ def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
   graded by the same evaluator; the humanoid's table shows its jobs' rows,
   and a table naming no world's kinds -- every `shown` row -- none of them,
   nor the practice's. A job no world offers is paid nothing, but the two
-  left out at the release (A3) keep the pay their offering gave them, for
-  their offering: shown to no mind all the same."""
+  left out at the release (Challenges.md §12) keep the pay their offering
+  gave them, for their offering: shown to no mind all the same."""
   from pluggybot.economy import scoring
   from pluggybot.mind.overseer import world_kinds
   table = default_table()

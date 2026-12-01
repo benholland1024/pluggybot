@@ -45,18 +45,24 @@ observatory is NOT a result: it reports into the issue it informs.
 - The cadence's, the reward table's and the energy table's hashes move:
   the shop's row, and the two table kinds' rows kept for their offering
   (20.593, 25.164 and 11.928 Wh, each the dearer of its kind's measurements
-  from its dearest station). The kitchen shelf's row is the dearest; with
-  the 19.5 Wh reserve that is 44.7 Wh of the served 777.6 Wh pack, so the
-  margin stays on.
+  from its dearest station). The kitchen shelf's kept row is the dearest,
+  so it still prices every errand that has no row of its own (25.164 Wh,
+  where the shop's 11.928 would be the dearest offered), and with the 19.5
+  Wh reserve it is 44.7 Wh of the served 777.6 Wh pack, so the margin stays
+  on. The two kept rows keep their pay too (146 and 163 points): "a job no
+  world offers is paid nothing" now has that one exception, shown to no
+  mind (`test_each_jobs_row_is_its_own_shown_only_where_it_is_offered`).
 - **When work turns up moves, `set_table`'s too**: no offer sets a thing
   down where a robot's part stands in its way (`_unoffered_props`, an area's
   `in_the_way`; the offering's review). A part whose bounding sphere comes
-  within 5 cm of where `set_table` sets a piece or the card down -- a hand
-  left out over the table beside the card -- holds its offers until it
-  moves, the other kinds still coming; a robot standing at the table where a
-  lay begins, its arms hanging, holds none. The pass's counter and the
-  kitchen shelf's board hold nothing while their kinds are left out (a test
-  reads the spots against the served cadence). The shop's cart is not set
+  within 5 cm of where any table kind sets a piece or the card down -- a
+  hand left out over the pass's counter, the kitchen shelf's board or the
+  table beside the card -- holds set_table's offers until it moves, the
+  other kinds still coming; a robot standing at the table where a lay
+  begins, its arms hanging, holds none. The two kinds left out keep their
+  spots in the gate (keyed to the rotation alone, a rotation changed by data
+  would set their pieces into a hand: the release review), so set_table
+  waits on a hand over the pass or the kitchen shelf too. The shop's cart is not set
   down where a robot's part stands in the box the cart and its stock stand
   in, judged by each part's bounding sphere: standing facing the cart, its
   arms hanging, a robot holds the shelf's offer with its toes within 9 cm of

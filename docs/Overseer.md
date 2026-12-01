@@ -1881,7 +1881,7 @@ with them. Collapsing any pair is a real bug:
 capability a demo cell was built to run flat on. Nothing spins either way: an
 errand deferred `MAX_ERRAND_DEFERRALS` (2) times is dropped, because at that
 point charging is what is broken. The humanoid's demo cell overspends on
-nothing (its dearest job, 9.86 Wh, fits the 29.7 Wh it charges to), so the
+nothing (its dearest row, 25.164 Wh, fits the 45.0 Wh it charges to), so the
 fourth answer is guarded synthetically.
 
 ### ⚠ The margin is all-or-nothing, and that is the design
