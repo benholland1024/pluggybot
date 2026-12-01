@@ -13394,6 +13394,32 @@ product's true place and the true stance after each verb. What flying took:
   ROBOT standing in its footprint: put away it touches nothing, and contacts alone kept an offer off a prop -- so
   the offer waits on `store.in_the_way` too (the put-away never does).
 
+## Stocking the shop's shelf from the loading zone (issue #761)
+
+Our reference for `stock_shelf_far` (`solutions.FAR`, `FAR_LIBRARY`; Challenges.md §13), flown on the dev box and on
+a Vast pod (a Xeon E5-2699 v3 share) in the loop of 2026-11-30 to 12-04 (task A5): #736's products and labels, its
+cart standing in the loading zone 1.2 m in front of the rack (`counter.loading_set_out`), each product carried about
+11 m through the staff door. What flying took:
+
+- **The frame is gripped 2.5 cm above its middle for the long carry** (Ben's call 3's first lead, `FAR_FRAME_UP`).
+  Round 1 flew the frame's trip alone from the cart's start, its walk to a standoff the truth placed, at dev draws
+  5000-5007, Ben's three leads beside #736's grip: where the pick began (7 draws), 2.5 cm above its middle carried,
+  set down and stocked 7 of 7; #736's middle grip 4 (lost as the walk's lift began, and in the staff doorway); 80 N 5;
+  a pick straight in 3 (lost at the cart and past the door). Round 2 flew it on the reference's own code from where
+  its walk to the cart ends, fresh draws 5008-5015: 2.5 cm above 8 of 8, all stocked; the middle grip and 2.5 cm
+  above at 80 N 7 each, no fall anywhere. Gripped at its middle the frame turns in the jaws over the walk, as #761's
+  stage 0 found (its strut's weight behind the jaws' line); above, it hangs below them.
+- **A look that the robot stands too near for.** From the cart's start (the frame 0.305 m ahead at draw 5002) and
+  after a first pick held back on the frame's top, the colour camera no longer reads the frame's tag (#736's 0.29),
+  and `near` steps the frame no nearer or further: the pick never begins.
+- **The colour camera's picture tops out 19 deg below level** (the camera 1.26 m up, pitched 40 deg down, 42 deg
+  across): from 0.9 m out of the shelf an upper label's tag is at 19.3 deg, the picture's edge, and once the walk
+  ended there with the label unread by four looks.
+- **The shelf's north-west corner is the route's hazard.** The walk turns into the aisle round the shelf's north end
+  0.6 m past the staff door, and the carried hand rides on the inside of that turn: the frames' middles passed the
+  corner 3-32 cm off, the shelf touched the carried frame there in 4 of 7 carries gripped at its middle (round 2), and
+  in a passing job the frame met it at 100.8 N and the candle at 49.4 N, the left jaw pad at 37.7 N.
+
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 
 **Why a fix that keeps the map does not hold.** Each region of a kept map
