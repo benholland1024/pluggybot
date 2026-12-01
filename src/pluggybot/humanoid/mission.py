@@ -152,17 +152,25 @@ ARMS_TOP_M = 0.03
 
 def _bins(a: np.ndarray) -> np.ndarray:
   return np.floor((np.asarray(a) + math.pi) / (2 * math.pi / KNEE_BINS)).astype(np.int64) % KNEE_BINS
-#: THE SELF-FILTER (#682; Ben, 2026-11-12): a return within this of a grip
-#: whose gripper says it holds something, m -- placed off the robot's model of
-#: itself, as its LIDAR's band and its depth camera's layer are -- is the
-#: robot's own, in neither (`_held_drop`): seen, 7 of 10 poses holding the
-#: table's plate or cup never arrived walked to a goal 4 m off, the front stop
-#: backing it off its own plate (9-13 m backward) or the map leaving no
-#: route, and the plate held out fell from the hand in 4 of 12; hidden from
-#: every cast, all arrived (SimNotes, "Carrying while walking, measured").
-#: Never by the simulator's geoms: the robot knows its own hand and its
-#: grip's word, never what is in it.
-HELD_DROP_M = 0.12
+#: THE SELF-FILTER (#682; Ben, 2026-11-12): a LIDAR return within this of a
+#: grip whose gripper says it holds something, m -- placed off the robot's
+#: model of itself, as its band is -- is the robot's own (`_held_drop`): seen,
+#: 7 of 10 poses holding the table's plate or cup never arrived walked to a
+#: goal 4 m off, the front stop backing it off its own plate. Never by the
+#: simulator's geoms: the robot knows its own hand and its grip's word, never
+#: what is in it. ⚠ SIZED BETWEEN TWO MEASURES (#762, `test_self_filter.py`;
+#: SimNotes, "The self-filter sized by what a job carries"): over what a
+#: carried candle's own returns need at one sigma of the range noise, 0.154
+#: (at 0.12 they fired the front stop on a fifth of the scans carried, and its
+#: walks crawled), and narrow enough for the front stop to see the pass's edge
+#: beside a carried fork or plate as its walk begins (at 0.25 it saw it on a
+#: third as many scans, and the walk turned into it).
+HELD_DROP_M = 0.16
+#: ...and its depth camera's (its low layer, its knees' and arms' memories),
+#: m, #682's: a cup or a candle whole, its noise a few mm; a plate's rim and a
+#: fork's head stay in its frame, as they did (#762: at 0.20 the pass laid
+#: no better).
+HELD_DEPTH_M = 0.12
 #: A CARRY BEGINS WITH A LIFT, AND WHAT DOES NOT COME AWAY IS LET GO (#682;
 #: `to_walk_routine`): a hand that holds is first pulled this far straight up,
 #: m, with at most this much, N -- the most the standing body holds at a hand
@@ -849,9 +857,32 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # something holds it (`Reach.HELD_S`, #693's family: read home by its
       # command alone, a walk walked a jaw on a counter's top), which the walk
       # carries as it is, pressing on nothing, and says so (`Body.arm_held`)
+      waist_waited = 0.0
       while (any(p not in AT_EASE for p in self.reach.phase.values())
              or not all(self.reach.home_over(s) for s in hm.SIDES)
              or not self.stand.settled or not self.reach.waist_home()):
+        at_ease = (all(p in AT_EASE for p in self.reach.phase.values())
+                   and all(self.reach.home_over(s) for s in hm.SIDES))
+        # ...and the waist an arm left held kept turned (#785's option 1)
+        # taken home now, every arm at ease and its way home over: neither the
+        # walker nor the get-up knows it, and nothing else asks it -- unasked,
+        # an arm held again on its way home here kept the hand-over waiting
+        # for good
+        if self.reach.posture[2:].any() and at_ease:
+          self.reach.hold_posture(0.0, 0.0)
+        # ...and waited on, with the stand's settle, `STAND_BACK_S` at most
+        # once every arm is at ease and its way home over (a terminal loop's
+        # budget; both take 2.2 s at most): a waist its driver never reads
+        # home -- an arm held against something turning it back -- or a
+        # settle that never holds would keep the hand-over, a charge's walk
+        # too, for good; the walker takes the legs with the waist commanded
+        # home, after the posture's own wait below. ⚠ Never while the get-up
+        # has the legs: its reach's phases unread there, a get-up past the
+        # budget spent it, and the walker took the legs the step it stood
+        waist_waited = (waist_waited + self.model.opt.timestep
+                        if at_ease and self.legs != "getup" else 0.0)
+        if waist_waited >= STAND_BACK_S:
+          break
         yield from self._booked_routine(STILL)
       for _ in range(int(round(STAND_BACK_S / self.model.opt.timestep))):
         # ...a fall in it is the get-up's, waited out below
@@ -1380,12 +1411,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                            float(self.odo.sm.d.qpos[2]), joints=self.waist_read(),
                            drop=self._held_drop())
 
-  def _held_drop(self) -> tuple[np.ndarray, float] | None:
-    """The self-filter (`HELD_DROP_M`, #682): each grip whose gripper says
-    it holds something, levelled as a scan's points are -- x and y from the
-    pelvis along its heading, z over the floor -- off its odometry's model
-    of itself as last posed (its drivers' readings and its IMU), and the
-    radius round it; None with nothing held."""
+  def _held_drop(self, radius: float | None = None) -> tuple[np.ndarray, float] | None:
+    """The self-filter (#682): each grip whose gripper says it holds
+    something, levelled as a scan's points are -- x and y from the pelvis
+    along its heading, z over the floor -- off its odometry's model of itself
+    as last posed (its drivers' readings and its IMU), and the radius round
+    it: `radius`, else the LIDAR's (`HELD_DROP_M`, read as it is called);
+    None with nothing held."""
     held = [s for s in hm.SIDES if self.reach.grippers[s].held()]
     if not held:
       return None
@@ -1399,7 +1431,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       p = d.site_xpos[sm.grip[side]]
       v = p - root
       out.append((c * v[0] + s_ * v[1], -s_ * v[0] + c * v[1], float(p[2])))
-    return np.array(out), HELD_DROP_M
+    return np.array(out), HELD_DROP_M if radius is None else radius
 
   def _front_blocked(self, angles, ranges) -> bool:
     return bool(len(self.in_front(angles, ranges)))
@@ -1445,6 +1477,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     out[low] = np.maximum(out[low], LOW_BURN)
     return out
 
+  def _planning_at(self, x: float, y: float) -> float | None:
+    """`_planning_grid` at the cell (x, y) lies in, without its copy (a
+    find's address walk reads it every second, #787); None off the grid."""
+    cx, cy = self.grid.world_to_cell(x, y)
+    rows, cols = self.grid.grid.shape
+    if not (0 <= cx < cols and 0 <= cy < rows):
+      return None
+    v = float(self.grid.grid[cy, cx])
+    return max(v, LOW_BURN) if self.low[cy, cx] > LOW_OCC else v
+
   def _look_step(self) -> None:
     """The depth camera, at its rate: what it sees under the LIDAR's plane
     goes into the planner's layer, off a frame taken level and on its feet
@@ -1458,8 +1500,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if frame is None or self._frame_t == self._frame_used_t or not self._frame_level:
       return
     self._frame_used_t = self._frame_t
-    # ...what a hand holds is no obstacle (#682's self-filter, `HELD_DROP_M`)
-    points = _held_out(frame.points, self._held_drop())
+    # ...what a hand holds is no obstacle (#682's self-filter, its own radius)
+    points = _held_out(frame.points, self._held_drop(HELD_DEPTH_M))
     self._fold_low(points)
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)

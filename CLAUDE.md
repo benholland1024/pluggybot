@@ -248,6 +248,14 @@ Before doing anything, read the doc that owns what you are about to touch:
   mid-answer `offline` (`StreamClosed`); either, its count never come, is
   BOOKED AT AN ESTIMATE (`llm.CHARS_PER_TOKEN`), never free, and its row's
   tokens are null. Only with a wall: practice's streams are as they were.
+  ⚠ A REFUSAL (an HTTP no, `llm.CallRefused`, its text the old line's) is
+  `offline` WITH A CALL RECORD (#790's option 2): its status -- a stream's
+  first-chunk error by its own code -- `Retry-After`, and whose no it was,
+  that last off the wire (`overseer.CALL_OFF_WIRE`); a run's end counts a
+  decision's and an interrupt's refusals by status and names their headers
+  (`Usage.refusals`; an escalation's is not counted). ⚠ A
+  record is evidence, never control: one that cannot be made is none, and
+  the slot is published all the same (`_refused`).
 - **Two arms: `scripted`, the loop with no mind, and `autonomous`, the one
   mind** (issues #115, #427; Evaluation.md §2). There is no control: what is
   measured is the observatory's rows. A mind takes THREE rails off —
@@ -346,6 +354,13 @@ save a filmstrip PNG named after the script.
   hands check's iterations go, 6 % of the robots' own tries' -- ⚠ NEVER ON A
   TOLERANCE: ended once no joint moved 1e-9 rad (#769's option 2), no verdict
   changed but 26 of the 38 flights it was flown on parted from their paths.
+  ⚠ A PLAN MAKES NO GOAL SOLVE WITHOUT SLACK THAT ITS SLACK PASS SAW COME
+  BACK NONE (#788; `_goal_arm`'s `memo`, one plan's own; SimNotes, "A plan's
+  no-slack pass, remembered"): keyed on that solve's whole input bit for bit
+  -- the posed model's `qpos`, never the posture -- the model posed as it
+  left it, so every flight is the same to the bit, and a refused reach that
+  searches every posture spends 0.62-0.78 of its time (0.70 at the median,
+  252 of them on Ben's bar and B2s's states).
   ⚠ A HAND THAT CANNOT GET
   THERE STOPS (`reach.BLOCKED_M`/`BLOCKED_N`, held `BLOCKED_S`): its own
   solve out of reach, or the force it reads (below) a push on its way in --
@@ -461,7 +476,8 @@ save a filmstrip PNG named after the script.
   `_after_step` -- judges nothing. ⚠ A refusal searches every posture,
   6.2-6.6 s of the one physics thread -- one the trunk's judgment (below)
   sends on to full stretch 11.5-12.3 s -- and each plan its words ask too (a
-  passing plan 40 ms more). ⚠ The loop's own reach is never judged. ⚠ AND
+  passing plan 40 ms more; #788's memo, above, takes a refused reach to
+  0.62-0.78 of its time). ⚠ The loop's own reach is never judged. ⚠ AND
   A PROCEDURE'S POSTURE JUDGES ITS TRUNK TOO -- A REACH'S PLAN AND LOOK, A
   CARRY'S AND A PULL'S AT THEIR ASK AND ON THEIR WAY (#763, #736's call 6;
   `Reach._trunk`, `posture_for`/`path_for`'s `judge`,
@@ -499,12 +515,23 @@ save a filmstrip PNG named after the script.
   `_homed`, `held`; SimNotes, "A way home something holds"): read off its
   rest `HELD_S` (0.5 s) with its rest commanded, it is raised `LIFT_M` (5
   cm) and sent home again `LIFTS` (2) times -- never with another robot by,
-  nor from a raise its arm did not follow -- then left where it is held,
+  nor held with the trunk rolled past `TIP_ROLL_RAD` (below), nor from a
+  raise its arm did not follow -- then left where it is held,
   pressing on nothing (phase "held": out, saved through as a carry is, never
   rested with) -- left "rest" and pressed on toward it, a jaw on a counter's
   top tipped Rowan over backward inside a withdraw's 15 s wait; a withdraw
   ends there ("held"), and a walk's hand-over waits for it and goes with
-  an arm left held, its report saying so (`armHeld`). ⚠ A WALK'S
+  an arm left held, its report saying so (`armHeld`). ⚠ THE STAND IT THEN
+  ASKS KEEPS THE WAIST WHERE IT IS (#785's option 1; `_stand_at_ease`):
+  rising and turning home with the held arm fixed to the torso, the held
+  hand swung into a cupboard's door at 36-134 N and the robot went over
+  backward; the waist goes home with the next posture asked, the arm's
+  next way home, or a walk's hand-over, which asks it home once every arm is
+  at ease -- an arm held there turns home with it -- and waits on it, with
+  the stand's settle, `STAND_BACK_S` (4 s) at most from then (a terminal
+  loop's budget, none of it spent while a get-up has the legs: spent there,
+  the walker took them the step the get-up stood), then on the posture as
+  before. ⚠ A WALK'S
   HAND-OVER'S WAY HOME IS HELD SO AT ONCE WHERE WHAT ITS ARM READS TIPS THE
   BODY AWAY FROM THE HAND PAST `HOME_TIP_NM` (15 N m) FOR `HOME_TIP_S` (0.2
   s) RUNNING (#693's live family; `Reach._shoved`, `retreat(watch=True)`;
@@ -533,7 +560,19 @@ save a filmstrip PNG named after the script.
   door 112 reference read "held" and its run ended (as the tour's table 6 won
   a pass); ⚠ OFF THE PITCH THE STANDING POLICY IS SHOWN, LESS ITS
   TRIM (`held_pitch`), NEVER UPRIGHT: out of a bow the shown pitch walks down
-  ahead of the trunk, which mostly reads forward of it. ⚠ BOTH WAYS KEEP OFF
+  ahead of the trunk, which mostly reads forward of it. ⚠ AND SO, ON THE SAME
+  COUNT, WHERE THE TRUNK ROLLS PAST `TIP_ROLL_RAD` (5 deg) EITHER WAY OFF
+  LEVEL (#693's leftover (a); `Reach.trunk_roll`; SimNotes, "A way home that
+  rolls the body"): crouched with the stand kept, a withdraw's drag rolled the
+  trunk away from the hand 2 -> 8.6 deg in a second, its pitch within 1.5 deg,
+  then it went over backward in 0.3 s, the back line reading it 0.2 s before;
+  ⚠ NOT LOWER: the door check's first way home begins rolled 4-6 deg by its
+  reach's push, and comes home; ⚠ NOT HIGHER: held at 6 deg with another
+  robot by, the stand's rise it asks tipped the robot over; ⚠ HELD WITH THE
+  TRUNK ROLLED PAST IT, BY THIS RULE OR ANY, AN ARM IS LEFT HELD AT ONCE,
+  NEVER RAISED (round 2; `_held_home`): raised, its next way home dragged the
+  jaw over the same counter, and the robots' own door procedure fell where
+  the base came home -- and the robots read so (`steps.HELD_SAID`). ⚠ BOTH WAYS KEEP OFF
   ANOTHER ROBOT THE LIDAR SEES IN ONE LOOK AS THE MOVE BEGINS (#678;
   `Reach._kept_off`, `HumanoidMission.look_round` and `keep_out`;
   SimNotes, "The arms keep off the other robot"): a
@@ -615,7 +654,16 @@ save a filmstrip PNG named after the script.
   given up (`held_here`), and a path's or a turned carry's posture withheld
   at its ask is planned again once light (`recheck`: it plans none on its
   way). One so ended out of reach where another posture would reach says why
-  (`steps.MOVE_LOADED`). Never the loop's own (a charge's). ⚠ WHILE ONE
+  (`steps.MOVE_LOADED`). Never the loop's own (a charge's). ⚠ AND ONE WHOSE
+  ARM'S READING -- ON COMMANDS THAT CLOSE, NONE WHILE A POSTURE IT ASKED
+  STILL COMES -- TIPS THE BODY AWAY FROM THE HAND PAST `HOME_TIP_NM` (15 N m) FOR
+  `HOME_TIP_S` (0.2 s) RUNNING ENDS THERE, OUT OF REACH AND LOADED, ITS ARM
+  HELD WHERE ITS DRIVERS READ IT AND ITS BODY WHERE IT HAS GOT TO (#782;
+  `Reach._carry_shoved`, `_carry_held`; SimNotes, "An open hand pressed down
+  onto a top"): carried down onto a cube's board, its arm walking on below
+  the top, the press shoved the pelvis back and the robot went over backward
+  as the carry ended; read off the trunk's tip back (#693's line), the stop
+  came 0.19 s before the carry ended itself, and the robot fell all the same. ⚠ WHILE ONE
   HAND IS OUT AT ITS WORK AND ITS GRIPPER READS IT HOLDS
   SOMETHING, THE OTHER'S REACH, CARRY AND PULL -- A PROCEDURE'S (`verb`),
   NEVER THE LOOP'S OWN (A CHARGE'S, A WALK'S LIFT) -- TAKE NO POSTURE BUT THE
@@ -684,8 +732,10 @@ save a filmstrip PNG named after the script.
   every frame (`Mount.pose`, `HumanoidMission.waist_read`), the LIDAR's band
   levelled through the IMU's tilt composed with its turn; a pose handed no
   reading is refused, never laid at zero. ⚠ The walker and the get-up never
-  knew it: a walk takes the legs once it reads home (`Reach.waist_home`),
-  the get-up walks it home stiff (`Reach.hold_waist`). ⚠ Its gains are its
+  knew it: a walk takes the legs once it reads home (`Reach.waist_home`) --
+  or, its hand-over's budget spent (`STAND_BACK_S` once every arm is at
+  ease), with it commanded home -- the get-up walks it home stiff
+  (`Reach.hold_waist`). ⚠ Its gains are its
   own (`WAIST_GAIN_SCALE`: at the arms' it rang at 2.7 Hz, a damping ratio
   of 0.27), and it is set going and stopped at `WAIST_ACCEL` only because
   the stand's training turns it so (a test reads training's source). ⚠ THE
@@ -950,12 +1000,28 @@ save a filmstrip PNG named after the script.
   a self-hit is none); its robot's own returns dropped, another robot's split
   out (#316), its noise its robot's own (`imu.seed_for`). ⚠ WHAT A HAND HOLDS
   IS NO RETURN (#682, Ben's call 5; `HumanoidMission.HELD_DROP_M`,
-  `_held_drop`, `Lidar.band`'s `drop`): every return within 0.12 m of a grip
-  that reads held, placed off the robot's model of itself -- never the
-  simulator's geoms -- is neither a point nor a ray that went on (a bearing it
-  stopped reads nothing, never free), in the band and in the depth camera's
-  low layer alike: seen, 7 of 10 holding poses never arrived, the front stop
-  backing the robot off its own plate. ⚠ THE MAP'S SCAN IS
+  `HELD_DEPTH_M`, `_held_drop`, `Lidar.band`'s `drop`): every return within
+  0.16 m of a grip that reads held -- in the depth camera's frame, 0.12 --
+  placed off the robot's model of itself, never the simulator's geoms, is
+  neither a point nor a ray that went on (a bearing it stopped reads nothing,
+  never free): seen, 7 of 10 holding poses never arrived, the front stop
+  backing the robot off its own plate. ⚠ THE LIDAR'S RADIUS LIES BETWEEN TWO
+  MEASURES (#762; `tests/test_self_filter.py`): over what a carried candle's
+  own returns need at ONE sigma of its range noise -- its farthest point the
+  rings reach at the carry pose and the 3 cm the model may be off the true
+  grip, 0.154 (at 0.12, #736's candle fired the front stop on a fifth of the
+  scans carried and every carried walk crawled) -- and narrow enough for the
+  front stop to see the pass's edge beside a carried fork or plate as its
+  walk begins (its nearest point 0.13-0.27 m from the grip: at 0.16 the front
+  stop still fired on it in every trip it did at 0.12; at 0.25 in three of
+  five, on a third as many scans, and the walk turned into it, the fork on
+  the pass's face twice as often). ⚠ SO IT LEAVES WHAT IT CANNOT COVER: a
+  candle still fires the front stop on 1-6 % of the scans carried, and a
+  fork's head (0.24 at two sigmas) is laid in the map on a fifth to a half
+  of them. ⚠ THE DEPTH CAMERA'S IS #682'S, a cup or a candle whole (its
+  noise a few mm): a plate's rim and a fork's head stay in its frame, which a
+  reach's swing, its trunk and a step's knee room are judged against (at
+  0.20 the pass laid no better; SimNotes). ⚠ THE MAP'S SCAN IS
   THE BAND (`Lidar.band`): per bearing the nearest surface 0.15-2.2 m over
   the floor, levelled through the IMU's tilt and set over the floor by its
   model of itself -- the fences, the tables, the couch with the walls -- ⚠ its
@@ -1254,16 +1320,23 @@ save a filmstrip PNG named after the script.
   cup re-set's move that reads false is taken back before the cup is set down
   (`SHELF_CUP_UNDO`), ⚠ the fork's hand stays at least 0.25 m left of the
   middle (nearer, its pulls bowed the head onto the board), ⚠ the fork's
-  put-down steps sideways first where its aim reads further left than
-  `SHELF_FORK_PUT` (0.17 m; the pass's 0.18: aimed 0.17-0.18 m and
-  unstepped, 18 of 83 failed, its pull down out of reach or the stance
-  turning under it), and ⚠ a put-down waits on its hand reading held (from
-  the hanging arm the reach fell). ⚠ ITS BAR (the pass's) IS MET ON ITS
-  DRAWS, NOT ON THE SEALED ONES: 24 of 32 over the tour by bd7146f1, no fall,
-  and 20 of 32 on 32 draws sealed by that commit (round 9's reference beside
-  it 22 and 18, where on 2ddbe238's sealed 32 it laid 24: 32 draws are that
-  noisy); offering it is Ben's call (SimNotes has each round; the plate's wall
-  is #771). ⚠ The dev draws
+  look after its left pre-pose that misses (the fork past 32 deg left, the
+  pre-pose having turned the robot right about 3 deg) turns `SHELF_LOOK_TURN`
+  toward it, takes the pre-pose again and looks again (aimed at the look from
+  before the turn, the grip landed 1.8 cm along the fork and 2.6 across, and
+  11 of 18 such forks were lost; nothing the robot reads says the pre-pose's
+  turn), and `near`'s three missed looks turn `SHELF_NEAR_TURN` toward it and
+  look again, ⚠ the fork's put-down steps sideways first where its aim reads
+  further left than `SHELF_FORK_PUT` (0.17 m; the pass's 0.18: aimed
+  0.17-0.18 m and unstepped, 18 of 83 failed, its pull down out of reach or
+  the stance turning under it), and is held to that line again after its
+  step, with one more (a step goes about half its way: `SHELF_FORK_STEP`),
+  and ⚠ a put-down waits on its hand reading held (from the hanging arm the
+  reach fell). ⚠ ITS BAR (the pass's) IS MET, BOTH HALVES: 24 of 32 over the
+  tour and 27 of 32 on 32 draws sealed by bd98064e, no fall -- the bar's 24
+  round 10's own flights replayed, the sealed 27 round 10's too on a kind
+  pool, its own gain +8 -0 over 256 fresh draws (SimNotes has each round);
+  offering it is Ben's call (the plate's wall is #771). ⚠ The dev draws
   4000-4063 flatter it (it was chosen on them; on fresh draws it laid 65 of 128
   on the served plate): read a lever that flies the fork's trip afresh on fresh
   draws.
@@ -2013,7 +2086,8 @@ save a filmstrip PNG named after the script.
   run calls) are capped by code (`MAX_STEPS` 200, `MAX_BUDGET_S` 1800) and
   checked at every verb; a computed argument by the same `check_arg`. ⚠ THE
   TEXT SAYS ITS NUMBERS OFF THEIR CONSTANTS -- the caps, 60 verbs and 600 s
-  without a budget, a name's rule (`lang.name_rule`, `MAX_NAME_CHARS`) --
+  without a budget, a name's rule (`lang.name_rule`, `MAX_NAME_CHARS`),
+  `step`'s bounds off its own arguments (`steps.step_bounds`, #794) --
   and a tag is named by its number in each verb that takes one (#640:
   unsaid, 11 of 11 first answers were refused; a test moves the constants);
   a refused name says its own reason, once, never "reserved" for one that
@@ -2187,7 +2261,13 @@ save a filmstrip PNG named after the script.
   (without it a step parts by 1e-12), and the LAST STEP STEPPED AGAIN from
   where it began (#420; `LastStep`, `replay`): a running world's forward
   pass is a step behind its `qpos`, and one forwarded fresh parted at the
-  walking policy's first decision. ⚠ AND THE BOOKKEEPING A ROUTINE STILL
+  walking policy's first decision. ⚠ AND THE ISLANDS' SLEEP (#779;
+  `sleeping.kept`, `put`): MuJoCo's own state calls leave `tree_asleep` out,
+  so a save carries it by each tree's root body's name (the replayed step's
+  too), a write the next step will wake a tree for applied first (saved as
+  it stood, a prop set out asleep came back frozen at its new pose), and a
+  restore forwards with every tree awake and puts it back -- put back as
+  MuJoCo puts a state, every island woke at a restore and the world parted. ⚠ AND THE BOOKKEEPING A ROUTINE STILL
   OWED IT AFTER THE HOOKS (`_after_step`: the look, the depth frame's fold,
   the scan) BOOKED THERE (#749; `Body.book_owed`; Webserver.md): the keeper
   saves inside a step's hooks, so every routine that books its steps yields
@@ -2837,6 +2917,22 @@ save a filmstrip PNG named after the script.
   and a runtime toggle is global state that leaks across fixtures and robots.
   Creep is fixed at its source, per part; `tests/test_noslip_policy.py`
   guards it.
+- **What rests SLEEPS, every robot `never`** (#779; `pluggybot/sleeping.py`,
+  `tests/test_sleeping.py`; SimNotes, "Bodies at rest asleep"): MuJoCo 3.10's
+  island sleeping at its own tolerance in every world `home_spec` and
+  `counter.model_of` build, each robot's root named by the builder
+  (`sleeping.enable`) -- a tree still for `mjMINAWAKE` (10) steps sleeps
+  with what it touches, its contacts and dynamics skipped until a touch, a
+  write of its pose, a velocity or a force wakes it in that step (the step
+  x0.645 with the place set out, the pair's pace x1.05-1.06 at 11-25's
+  hours, C10). ⚠ The flag acts when the `MjData` is made: a world compiled
+  elsewhere (an instrument's own) does not sleep. ⚠ A BODY NOTHING WAKES
+  STAYS WHERE IT SLEPT: a redraw's springs or masses act on a sleeping prop
+  only once something wakes it, and a set-out writing the pose it rests at
+  wakes nothing (the drawer's). ⚠ A load cell reads nothing of a sleeping
+  body resting on it (its contacts with static ground are skipped). ⚠ Static
+  scenery's poses are computed once, as the `MjData` is made
+  (`activity/base.py`). A feature MuJoCo calls preliminary (3.4.0, 2025-12).
 - **What the rover paid for that binds any body** (`rover-final` has the
   stories): every TERMINAL LOOP has a budget and an explicit answer — an
   empty pack does not stop the body and the guards run between errands, so an
@@ -3093,7 +3189,32 @@ save a filmstrip PNG named after the script.
   over its own map (`Navigator.walk_m`), at least a viewpoint's 90 s --
   given 90 s, every far first walk ran out short; at the charge's 6 s a
   metre, two from the mall whose map read 27 m through a wall it had carved
-  out (#401) did. ⚠ The
+  out (#401) did. ⚠ A LOOK FROM WHERE IT SHOULD BE THAT THE OTHER ROBOT
+  STANDS ACROSS WAITS FOR IT (#783; `HumanoidPlaces._wait_across_routine`;
+  SimNotes, the same): a robot its LIDAR sees (`seen_at`), standing or
+  resting where `others` places it, between its head and the place within a
+  body's width of the line (`SEAT_HELD_M`), is waited for, standing still,
+  `HIDDEN_WAIT_S` (120 s) at most and never past the find's patience; then
+  it looks again from there -- walking back to its standoff first if it
+  stands more than `LOOKED_M` (1.25 m) off it, asked aside meanwhile -- and
+  searches as before. ⚠ Never one placed only where it
+  says it is, nor one down, dead, beside or behind its head. ⚠ A WALK FOR
+  THE ADDRESS WHOSE STAND-IN IS A DETOUR GOES TO THE FLOOR IT HAS SEEN
+  NEAREST THE ADDRESS, ON ITS OWN SIDE (#787; `HumanoidPlaces.
+  address_floor`; SimNotes, the same): where its map holds that no body
+  stands on the address (its lattice cell no floor, the map's doing, never
+  a disc) and has seen the address's own cell, and the planner's walk to
+  its stand-in is longer than its walk to that floor by more than
+  `ADDRESS_DETOUR_M` (15 m, as it prices them) -- asked of the walk's own
+  first plan and of its stand-ins as it walks, each again once
+  `ADDRESS_REJUDGE_S` (10 s) has passed, taken once: a sign's
+  coordinates 5 cm off the storeroom's east wall stood in outside it, and
+  the walk went 53-89 m round the building. Its side: of the seen floor
+  within `ADDRESS_FLOOR_M` (2.5 m), the stretch its walk comes to first. ⚠
+  An address whose own cell it has not seen (a wall seen from its far
+  side) walks as before. ⚠ The check's plan leaves nothing in the memo
+  (`_plan_near`, never `_plan_to`): left there, a drive whose first step
+  planned nothing took it later, and a try parted from the base. ⚠ The
   signs are put in at load (`humanoid/world.py`), after the robots. ⚠
   Places ride a restart WITH the map (no map back, no places) and a true
   death, a stand-up or a station's fix that moves the belief (#681) forgets
@@ -3156,8 +3277,8 @@ save a filmstrip PNG named after the script.
   (`HumanoidMission._fold_low`, the quadruped's rules, #387) -- within 1.8
   m, three frames of evidence, never beside what the LIDAR maps, each rule
   after a stray cell shut a door (`tests/test_humanoid_served.py`), and
-  nothing within `HELD_DROP_M` of a grip that holds (#682, the LIDAR's
-  bullet). KEPT
+  nothing within `HELD_DEPTH_M` of a grip that holds (#682, #762, the
+  LIDAR's bullet). KEPT
   beside the band, MEASURED (#581's stage 2): it adds the tops of the bed
   and the couch, which the band outlines from where it stands, and what lies
   under the band's floor (the flight's first riser); nothing it laid was
@@ -3217,8 +3338,14 @@ save a filmstrip PNG named after the script.
   teller marks the open fall AS ITS LINE SAYS IT (`_fall_told_by`: guessed
   off a flag, `_in_errand` or `making_way`, a fall no line said reads as
   told), a `done`'s grade as the fall comes (its verdict may follow the
-  stand): told twice, one fall reads as two. ⚠ PER FALL, AS THE BODY COUNTS
-  IT: a struggle's second fall is a row and a line of its own, the row's
+  stand): told twice, one fall reads as two. ⚠ BUT THE STAND OF A FALL
+  ANOTHER LINE TOLD IS A LINE OF ITS OWN (#793; `GOT_UP_LINE`, "I got up
+  again N s after the fall"), as the get-up stands it, alive -- one line a
+  stand, either way: told only the fall, nothing said it was up (a
+  `stood_up` follows a death or a reset alone), and a robot waited 1.9
+  sim-hours for one (Observatory.md, #793's period). ⚠ PER
+  FALL, AS THE BODY COUNTS IT: a struggle's second fall is a row and a line
+  of its own, the row's
   `struggle` the `stuck` clock's own count (`_down_since` already running
   as it came). ⚠ A RUN'S END SAVES A WORLD MID GET-UP (`Keeper.finish`): the
   row is that run's, `unfinished` (a save may never carry it on: a
