@@ -585,20 +585,19 @@ PASS_FORK = '''def lay_fork():
 #: piece's own tag is read against the card's, standing still, and where it
 #: lies further than `PASS_CHECK` from its spot -- the grader's spots
 #: (`table.SPOTS`), off the card's face -- the hand takes it as it took it at
-#: the pass, lifts it 1.5 cm, moves it by what was read and sets it down
-#: again (`fix`). Every piece's spread at its let-go is in the hand: the cup
-#: creeps in its jaws over the carry and its press down drifts it 1.5-2 cm,
-#: and on the release tree 8 of 96 places were lost to a piece let go 2.5-3.4
-#: cm off (SimNotes, "The place laid from the pass").
+#: the pass (the plate at its wall's middle: at the pick's 6.6 cm the closing
+#: jaws shoved it 2.6 cm), lifts it 1.5 cm, moves it by what was read and
+#: sets it down again (`fix`). Every piece's spread at its let-go is in the
+#: hand: the cup creeps in its jaws over the carry and its press down drifts
+#: it 1.5-2 cm, and on the release tree 8 of 96 places were lost to a piece
+#: let go 2.5-3.4 cm off (SimNotes, "The place laid from the pass").
 PASS_CHECK = 0.02
 PASS_FIX = '''def fix(h, ex, ey, u, f):
   if close_hand(h, f):
-    z = read(h + ".z")
     pull(h, 0, 0, 1, 20, 0.015, give=0)
-    if not pull(h, -ex, -ey, 0, 20, sqrt(ex * ex + ey * ey), give=0):
+    if not move_hand(h, read(h + ".x") - ex, read(h + ".y") - ey, read(h + ".z")):
       pass
-    if not pull(h, 0, 0, -1, 6, read(h + ".z") - z - 0.002, give=0):
-      pass
+    pull(h, 0, 0, -1, 6, 0.05, give=0)
     if not close_hand(h, 5):
       pass
     wait(0.5)

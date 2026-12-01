@@ -885,26 +885,25 @@ def _fix_calls(monkeypatch, ex: float, ey: float, held: bool, z: float = 0.80) -
   return calls
 
 
-def test_the_pass_re_take_moves_the_piece_the_whole_way_and_sets_it_down_without_a_press(monkeypatch):
-  """The loop of 11-30's B8: a re-take's move by `move_hand` ended "arrived"
-  once within 1 cm of its goal (`reach.ARRIVE_M`), so a 1 cm correction
-  moved 0.5, and its press down drifted the piece 4-8 mm (SimNotes, "The
-  place laid from the pass"). `fix` shuts on the piece, lifts it 1.5 cm,
-  pulls it the read's whole way across, holding its line, then down to 2 mm
-  over where it was gripped by the hand's own height -- no press -- eases to
-  the least squeeze, opens and lifts its hand; a shut that holds nothing
-  moves nothing. Off its own source, run by the language."""
+def test_the_pass_re_take_lifts_the_piece_moves_it_by_what_was_read_and_eases_it_down(monkeypatch):
+  """The loop of 11-30's B8: `fix`, the pass's re-take of a piece read off
+  its spot, shuts on it, lifts it 1.5 cm, moves its hand by the read's
+  offset back across (`move_hand`, its arm in one posture), sets it down
+  (a pull down to the table's touch), eases to the least squeeze and lets
+  go, then lifts its hand; a shut that holds nothing moves nothing (its
+  hand opens and lifts). Off its own source, run by the language."""
   from pluggybot.procedure import steps
   ex, ey = 0.021, -0.013
   calls = _fix_calls(monkeypatch, ex, ey, held=True, z=0.80)
   names = [n for n, _ in calls]
-  assert names == ["close_hand", "pull", "pull", "pull", "close_hand", "wait", "open_hand", "wait", "pull"], names
+  assert names == ["close_hand", "pull", "move_hand", "pull", "close_hand", "wait", "open_hand", "wait",
+                   "pull"], names
   shut, up, across, down, ease = (a for _, a in calls[:5])
   assert shut["force"] == 80 and ease["force"] <= steps._GRIP.lo + 1e-9, (shut, ease)
   assert up["dz"] == 1 and math.isclose(up["distance"], 0.015), up
-  assert (across["dx"], across["dy"], across["dz"]) == (-ex, -ey, 0) and across["give"] == 0, across
-  assert math.isclose(across["distance"], math.hypot(ex, ey), abs_tol=1e-12), across
-  assert down["dz"] == -1 and math.isclose(down["distance"], 0.015 - 0.002, abs_tol=1e-12), down
+  assert math.isclose(across["x"], 0.3 - ex) and math.isclose(across["y"], 0.1 - ey) \
+      and math.isclose(across["z"], 0.815), across
+  assert down["dz"] == -1 and down["give"] == 0, down
   assert calls[-1][1]["dz"] == 1 and calls[-1][1]["distance"] == 0.09, calls[-1]
   # ...a shut on nothing: open, lift, nothing moved
   names = [n for n, _ in _fix_calls(monkeypatch, ex, ey, held=False)]
