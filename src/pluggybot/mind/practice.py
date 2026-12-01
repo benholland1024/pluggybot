@@ -210,8 +210,9 @@ WALK_LETS_GO = (" Before a `step` or any other walk moves your\n"
 #: ...and that a walk's hand-over ends a hand being OUT (#774 (a): `Reach.out`
 #: is a pose of its own, never `carried`, and `move_hand` and `pull` refuse a
 #: carried hand; told only "until you withdraw it", a hand carried at the side
-#: read as out). Said where WALK_LETS_GO is.
-WALK_ENDS_OUT = " or a walk takes it home or to your side"
+#: read as out). Said where WALK_LETS_GO is. ⚠ SENDS, never "takes": a way
+#: home held is no hand out either ("held", #693), and the walk goes with it.
+WALK_ENDS_OUT = " or a walk sends it home or to your side"
 
 YOUR_BODY = """YOUR BODY
 
