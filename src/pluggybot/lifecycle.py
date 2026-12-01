@@ -8066,9 +8066,9 @@ def _hand_grader(check: str):
   """A hand job's check (`tasks.HAND_JOBS`'s value): its grader's module.
   The thing it grades is the job's target: a counter's prop, or the table a
   place is laid at."""
-  from pluggybot.challenge import door, drawer, lid, place, shelf, table
+  from pluggybot.challenge import clear, door, drawer, lid, place, shelf, table
   return {"drawer": drawer, "door": door, "place": place, "lid": lid, "table": table,
-          "shelf": shelf}[check]
+          "shelf": shelf, "clear": clear}[check]
 
 
 def world_targets(world: str, book=None, procedures: bool = False,

@@ -3,7 +3,7 @@ offered job flown the way the robot's own attempt runs and graded by the
 job's own grader -- so a passing verdict here is the verdict a robot would
 be paid for, and a robot that never earns it is a finding about the robot.
 
-  --feature drawer | door | cube | chest | table | pass | kitchen | shelf
+  --feature drawer | door | cube | chest | table | pass | kitchen | shelf | clear
                     a hand job: `open_drawer`, `open_door`, `place_cube` or
                     `open_chest` offered on the storeroom's counter, or
                     `set_table` at the restaurant's table (#560) -- or
@@ -11,7 +11,10 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     `set_table_shelf`, laid from the kitchen's shelf (#682's
                     stage C; a kind with no reference written yet is
                     refused), or `stock_shelf`, the shop's shelf stocked from
-                    its cart (#736) -- as the cadence offers it -- the area's address and directions,
+                    its cart (#736), or `clear_table`, the place cleared after
+                    a meal into a tray and a bin (#757, never offered: its
+                    things put into the house for the flight) -- as the
+                    cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
                     set out -- claimed, the hand-written reference's two
@@ -87,7 +90,8 @@ HAND_JOBS = {"drawer": ("open_drawer", "drawer"), "door": ("open_door", "door"),
              "table": ("set_table", "dining_table_0"),
              "pass": ("set_table_pass", "dining_table_0"),
              "kitchen": ("set_table_shelf", "dining_table_0"),
-             "shelf": ("stock_shelf", "shop_shelf")}
+             "shelf": ("stock_shelf", "shop_shelf"),
+             "clear": ("clear_table", "dining_table_0")}
 
 
 def refused(feature: str) -> str | None:
@@ -174,20 +178,23 @@ def noise_of(kind: str, start: str, draw: int | None) -> str:
 
 
 def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
-              stock: bool = False):
+              stock: bool = False, clearing: bool = False):
   """One humanoid in its house, as a served robot is built -- the hosting
   pack, near-field on, the world's activities on its seam, a board and a
   ledger, a mind with a library -- at `start`, a fresh map begun, drawing
   `noise`'s noise (None: the robot's own). `stock`: the shop's stock put
   into the house as its job brings it, where the served house has none
-  (`home.store.SERVED`), put away until the offer sets it out."""
+  (`home.store.SERVED`), put away until the offer sets it out; `clearing`,
+  a table cleared's things so (#757, `home.restaurant.CLEAR_SERVED`)."""
   from pluggybot.body import body_for
-  from pluggybot.home import store
+  from pluggybot.home import restaurant, store
   cfg = world_config(HUMANOID_HOME)
   spec = world_spec(cfg["model"])
   if stock and not store.SERVED:
     from pluggybot.evaluation import counter as ct
     store.attach(spec, ct.stock_set_out(0))
+  if clearing and not restaurant.CLEAR_SERVED:
+    restaurant.attach_clearing(spec)
   model = spec.compile()
   data = mujoco.MjData(model)
   if viewer == "open":
@@ -226,7 +233,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
   wall = time.time()
   with tempfile.TemporaryDirectory() as state_dir:
     life, viewer = hand_life(state_dir, start, "open" if view else None, noise,
-                             stock=feature == "shelf")
+                             stock=feature == "shelf", clearing=feature == "clear")
     data, body = life.data, life.body
     if draw is not None:
       life.tasks.seq = int(draw)
@@ -437,7 +444,7 @@ def main() -> None:
   parser.add_argument("--feature", choices=tuple(HAND_JOBS), default="drawer",
                       help="the hand job: the drawer, the door, the cube, the chest or the "
                            "table, or the table laid from the pass or from the kitchen's shelf, "
-                           "or the shop's shelf stocked")
+                           "or the shop's shelf stocked, or the table cleared")
   parser.add_argument("--view", action="store_true", help="watch one flight in the viewer")
   parser.add_argument("--n", type=int, default=1,
                       help="how many draws, from --draw, a process each")

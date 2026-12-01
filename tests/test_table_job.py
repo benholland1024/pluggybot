@@ -19,7 +19,7 @@ from pluggybot.body import STUB_WORLD, StubBody
 from pluggybot.challenge import table
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.scoring import default_table
-from pluggybot.economy.tasks import HAND_MINUTES, KINDS, TABLE_MINUTES, TaskBoard
+from pluggybot.economy.tasks import HAND_JOBS, HAND_MINUTES, KINDS, TABLE_MINUTES, TaskBoard
 from pluggybot.evaluation import counter as ct
 from pluggybot.home import restaurant
 from pluggybot.home import world as hw
@@ -455,8 +455,11 @@ def test_the_sentence_says_the_graders_own_numbers_within_the_cap():
     assert len(words.format(minutes=999, offered=99_999_999)) <= MAX_DESCRIPTION, kind
 
 
-#: The kinds whose place is laid at the table, each by its set-out.
+#: The kinds whose job is at the table, each by its set-out -- and of them,
+#: those that lay its place, graded by the table's evaluator (a table cleared,
+#: #757's, is graded by its own).
 TABLE_KINDS = list(restaurant.SET_OUTS)
+LAID_KINDS = [k for k in TABLE_KINDS if HAND_JOBS[k] == "table"]
 
 
 def _offered() -> set:
@@ -495,7 +498,9 @@ def test_the_tables_words_say_which_left_the_graders_is():
   sides = {p: ("left" if b > 0 else "right", f"{100 * abs(b):g}")
            for p, (_, b) in table.SPOTS.items() if b}
   offered = _offered()
-  for kind in TABLE_KINDS:
+  # ...each that lays the place (a table cleared, #757, says its sides in
+  # `test_clear.py`)
+  for kind in LAID_KINDS:
     row = rewards[kind].detail
     assert "as you face the card" in row, kind
     for p, (side, cm) in sides.items():
@@ -530,6 +535,11 @@ SET_OUT_WORDS = {
                      "shelf's third board from the floor, near its front edge, the fork on the "
                      "left, the plate in the middle and the cup on the right as you face the "
                      "shelf.",
+  # ...a table cleared's (#757, a draft: its world and its tray and bin held to
+  # these words in `test_clear.py`)
+  "clear_table": "When a job to clear it is offered, the place is left as after a meal: two "
+                 "plates, the cup and the fork used at the place, with trash among them, a drink "
+                 "can and a crumpled napkin.",
 }
 
 
@@ -614,6 +624,8 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
       kind, restaurant.TABLE, 0.0).as_context(0.0)["directions"]
     assert SET_OUT_WORDS[kind] in words, kind
     assert words == (area["byKind"][kind] if kind in area.get("byKind", {}) else area)["directions"]
+    if kind == "clear_table":
+      continue
     for k in range(32):
       restaurant.set_out(model, data, restaurant.TABLE, k, kind=kind)
       mujoco.mj_forward(model, data)
@@ -660,7 +672,8 @@ def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
       kinds.update({t: {} for t in TABLE_KINDS if t not in served.kinds})
     kinds[k] = v
   beat = _replace(served, kinds=kinds)
-  assert list(beat.kinds)[-3:] == ["set_table_pass", "set_table_shelf", "stock_shelf"]
+  assert list(beat.kinds)[-4:] == ["set_table_pass", "set_table_shelf", "clear_table",
+                                   "stock_shelf"]
   assert set(TABLE_KINDS) <= set(beat.kinds), "the rotation with the table's three"
   board = TaskBoard(path=None)
   maker = TaskProducer(board, beat, world_targets(HUMANOID_HOME, procedures=True))

@@ -1202,7 +1202,7 @@ def test_a_bare_offer_gives_its_kinds_minutes_and_is_graded_on_them(tmp_path):
     assert task.params["minutes"] == KINDS[kind].minutes
   assert {KINDS[k].minutes for k in HAND_JOBS
           if k not in ("set_table", "place_cube", "set_table_pass", "set_table_shelf",
-                       "stock_shelf")} == {HAND_MINUTES}
+                       "stock_shelf", "clear_table")} == {HAND_MINUTES}
   life = _life(tmp_path)
   task = life.tasks.offer("open_drawer", "drawer", ttl=3000.0, t=float(life.data.time))
   life.tasks.tasks[task.id] = replace(task, params={})
@@ -1308,6 +1308,9 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
 #: release tree left out (Challenges.md §12): their pay, minutes, energy and
 #: directions kept.
 KEPT_FOR_OFFERING = ("set_table_pass", "set_table_shelf")
+#: ...and a kind no word has offered yet: a table cleared (#757's stage 1),
+#: its things in no served house, paid nothing.
+NOT_YET_OFFERED = ("clear_table",)
 
 
 def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
@@ -1350,7 +1353,7 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   # 24 of 32 and the cube's 28 of 32 over the tour (#560), and since Ben's
   # word of 11-30 the shop's shelf stocked (#736's stage 1); the place laid
   # from the pass and from the kitchen's shelf (#682's stage C) left out
-  assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) == set(offered)
+  assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) - set(NOT_YET_OFFERED) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in offered:
     task = maker._offer(kind, here[KINDS[kind].target_kind][0], 0.0)

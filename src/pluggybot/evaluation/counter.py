@@ -486,6 +486,104 @@ def shelf_set_out(k: int) -> TableSetOut:
                      surface=SHELF_H)
 
 
+#: A TABLE CLEARED (#757, #560's bussing task, stage 1): table 0's place
+#: after a meal -- its plate, cup and fork used, a second plate and the trash
+#: (a drink can, a crumpled napkin) beside them -- and the tray on the table
+#: to the place's left the dishes go into, and the bin on the floor at the
+#: table's south-east corner the trash goes into (`activity.clearing`; Ben's
+#: calls 1-2, 11-30). Where each piece waits in T (x, y, m), how far either
+#: way it is drawn off it (m) and how far its turn is (rad). ⚠ #757's own
+#: layout does not fit: the tray stands in the band C2a measured (its middle
+#: 0.46 m ahead of the soles and 0.18-0.24 left, where the left hand set a
+#: plate into it 12 of 12), and there the fork's laid spot (0.17, 0.16), its
+#: head to the card, reaches 0.295 m in under the tray's near wall, and a
+#: plate on the place's line touches its right wall -- so the used plate
+#: lies 3 cm right of the line and the fork right of the plate (a draft for
+#: Ben, #757's stage 1). The right half holds the rest, apart by a draw's
+#: worst: the cup beyond the fork, the second plate nearer the robot right of
+#: the fork, the can at the table's right edge, the napkin by the card.
+CLEAR_SOURCES = {"plate": ((0.17, -0.03), (0.010, 0.008), math.pi),
+                 "fork": ((0.13, -0.17), (0.008, 0.005), math.radians(4.0)),
+                 "cup": ((0.31, -0.26), (0.010, 0.010), math.pi),
+                 "plate_2": ((0.12, -0.30), (0.005, 0.005), math.pi),
+                 "can": ((0.33, -0.355), (0.008, 0.008), math.pi),
+                 "napkin": ((0.34, -0.13), (0.010, 0.010), math.pi)}
+#: Where the tray's middle stands in T, its frame's x into the table, and how
+#: far either way it is drawn, m: 0.30 m square inside (`clearing.TRAY_IN`),
+#: its right wall 6 mm clear of the plate's rim at a draw's worst, its left
+#: at the table's edge. And the bin's on the floor: its middle 0.55 m right of
+#: the place's line and 0.08 m out of the table's edge, where C2a's can and
+#: crumpled napkin, lifted 10 cm, went in 2 of 2 (#757's call 1).
+CLEAR_TRAY = ((0.33, 0.237), (0.010, 0.003))
+CLEAR_BIN = ((-0.08, -0.55), (0.020, 0.020))
+#: `clear_set_out(k)`'s stream is this and k: a stream of its own, never the
+#: table's set-out's nor the pieces' hidden draws (`dishware.draw`,
+#: `clearing.draw`).
+CLEAR_SEED = 7572
+
+
+@dataclass(frozen=True)
+class ClearSetOut:
+  """A table cleared k (#757): the dishware's hidden parameters
+  (`dishware.draw(k)`) and the rest's (`clearing.draw(k)`), where each piece
+  waits (world x, y, yaw) -- the dishware's three and what the meal left --
+  where the tray and the bin stand (x, y, yaw), the card's foot (x, y) and
+  facing, and the humanoid's start (x, y, heading)."""
+  k: int
+  load: object
+  clear_load: object
+  pieces: dict
+  containers: dict
+  card: tuple[float, float, float]
+  start: tuple[float, float, float]
+  counter: None = None
+  surface: float = TABLE_H
+
+  def attach(self, spec) -> None:
+    """The card on the house's own table 0, each piece set out on its top,
+    the tray on it and the bin on the floor beside it: live, a world of its
+    own (the check's)."""
+    from pluggybot.activity import clearing as cl
+    from pluggybot.activity import dishware as dw
+    dw.attach_card(spec, self.card[:2], self.card[2], TABLE_H)
+    for name in dw.PIECES:
+      x, y, yaw = self.pieces[name]
+      dw.ATTACH[name](spec, (x, y), yaw, TABLE_H, getattr(self.load, f"{name}_kg"),
+                      self.load.friction)
+    for name in cl.PIECES:
+      x, y, yaw = self.pieces[name]
+      cl.attach_piece(spec, name, (x, y), yaw, TABLE_H, self.clear_load)
+    x, y, yaw = self.containers["tray"]
+    cl.attach_tray(spec, (x, y), yaw, TABLE_H)
+    x, y, yaw = self.containers["bin"]
+    cl.attach_bin(spec, (x, y), yaw)
+
+
+def clear_set_out(k: int) -> ClearSetOut:
+  """A table cleared `k` (seeded): each piece round `CLEAR_SOURCES`, the
+  tray round `CLEAR_TRAY` and the bin round `CLEAR_BIN`, each drawn off it
+  and turned, off a stream of its own; the card where the table set stands
+  it; the robot at the place facing in (north), as the table set's."""
+  from pluggybot.activity import clearing as cl
+  from pluggybot.activity import dishware as dw
+  if k < 0:
+    raise ValueError(f"a set-out is a whole number from 0, not {k}")
+  rng = np.random.default_rng((CLEAR_SEED, k))
+  north = math.pi / 2
+  pieces = {}
+  for name in (*dw.PIECES, *cl.PIECES):
+    (x, y), (dx, dy), turn = CLEAR_SOURCES[name]
+    px, py = x + float(rng.uniform(-dx, dx)), y + float(rng.uniform(-dy, dy))
+    pieces[name] = (*place_to_world(px, py), north + float(rng.uniform(-turn, turn)))
+  containers = {}
+  for name, ((x, y), (dx, dy)) in (("tray", CLEAR_TRAY), ("bin", CLEAR_BIN)):
+    px, py = x + float(rng.uniform(-dx, dx)), y + float(rng.uniform(-dy, dy))
+    containers[name] = (*place_to_world(px, py), north)
+  base = table_set_out(k)
+  return ClearSetOut(k=k, load=dw.draw(k), clear_load=cl.draw(k), pieces=pieces,
+                     containers=containers, card=base.card, start=base.start)
+
+
 #: STOCKING THE SHOP'S SHELF (#736, #560's first store task, easy mode):
 #: the products on the cart at the shelf beside the slots (`home.store`),
 #: each over a label the draw names. Where each product waits on the cart,

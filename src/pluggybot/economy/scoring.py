@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pluggybot.challenge import door, drawer, lid, place, shelf, table
+from pluggybot.challenge import clear, door, drawer, lid, place, shelf, table
 
 #: The evaluation tiers, in the design doc's own order.
 TIERS = ("auto", "hidden", "visitor", "narrative")
@@ -502,6 +502,10 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   # candle and a desk frame each over its label, practiced offline as the
   # table's place is.
   "shelf": shelf.eval_shelf,
+  # A table cleared (issue #757, #560's bussing task, stage 1): the dishes
+  # into a tray, the plates stacked, the trash into a bin, practiced offline
+  # as the table's place is.
+  "clear": clear.eval_clear,
   # ...and set into the house (#559, stage 3): the humanoids' first jobs,
   # each its check's predicate under a row of its own -- paid, and shown
   # where a world offers it -- the practice's rows unpaid beside them
@@ -517,6 +521,8 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   "set_table_pass": table.eval_table,
   "stock_shelf": shelf.eval_shelf,
   "set_table_shelf": table.eval_table,
+  # ...and the place cleared (#757, stage 1: unoffered, unpaid)
+  "clear_table": clear.eval_clear,
 }
 
 
@@ -636,6 +642,8 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "table": table.sample_table,
   # ...and the shelf's products (#736), off them, the boards and the labels.
   "shelf": shelf.sample_shelf,
+  # ...and a table cleared's pieces (#757), off them, the tray and the bin.
+  "clear": clear.sample_clear,
   # ...and the humanoids' served jobs (#559), off the same props on the
   # storeroom's counter -- called by the grade on the seam (`HubLifecycle.
   # _grade_hands_routine`), which hands each the watch it kept from the
@@ -648,6 +656,7 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "set_table_pass": table.sample_table,
   "stock_shelf": shelf.sample_shelf,
   "set_table_shelf": table.sample_table,
+  "clear_table": clear.sample_clear,
 }
 
 
