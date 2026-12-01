@@ -1278,7 +1278,13 @@ save a filmstrip PNG named after the script.
   `tests/test_table_job.py`); an offer sets it out where
   set-out k lays it (`_set_out_job`) and a sweep puts it away once no job
   holds the table, never from under a hand (`_put_away_step`); the pair's
-  speed with it 0.915x, without 0.903x (one pod). ⚠ `set_table` IS ONE MORE KIND IN THE
+  speed with it 0.915x, without 0.903x (one pod). ⚠ THE PLATE'S WALL IS 48
+  BOXES, 7.5 DEG APART, its mass, centre and inertia the 16-box plate's to the
+  bit (#771; `dishware.PLATE_WALLS`, `INERTIA_WALLS`, two tests; SimNotes, "The
+  plate's wall in 48 boxes"): in 16, 22.5 deg apart, a pinch square on one
+  box's 35.8 mm face let the plate go while carried 6 times in 9, against 3
+  in 52 elsewhere; set out and awake it rests on 197 contacts (16 boxes: 69),
+  none once it sleeps. ⚠ `set_table` IS ONE MORE KIND IN THE
   ROTATION (`cadence.json`'s `home_humanoid`) since its reference
   (`solutions.TABLE`) laid 24 of 32 over the tour, its bar written first
   (a fall fails its try; 12 on the tree before it; SimNotes, "The lay from
@@ -1340,7 +1346,9 @@ save a filmstrip PNG named after the script.
   from the pass", has every round): 26 minutes, 146 points, 20.593 Wh from
   the dearest station, kept for its offering. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
   OF ITS OWN TOO, NOT OFFERED, left out as the pass's is (A3: 20 of 32 on its
-  sealed draws on the release tree) (`set_table_shelf`, #682's stage C, the full task; `counter.shelf_set_out`,
+  sealed draws on the release tree, on the 16-box plate; on the 48-box plate,
+  A6: 26 of 32 over the tour and 29 of 32 sealed by 765db39, no fall)
+  (`set_table_shelf`, #682's stage C, the full task; `counter.shelf_set_out`,
   the pass's row on the shelf's third board, top 0.96 m; `solve.py --feature
   kitchen`, `--from shelf`; Challenges.md §12; SimNotes, "The place laid from
   the kitchen's shelf", has every number), no tag added. Its reference
@@ -1380,7 +1388,8 @@ save a filmstrip PNG named after the script.
   pool, its own gain +8 -0 over 256 fresh draws (SimNotes has each round):
   29 minutes, 163 points, 25.164 Wh from the dearest station, kept for its
   offering -- the dearest row, which sizes the tests' pack
-  (`humanoid.world.DEMO_WH`, 50 Wh); the plate's wall is #771. ⚠ The dev draws
+  (`humanoid.world.DEMO_WH`, 50 Wh); its largest miss on the 16-box plate,
+  the plate let go carried, the 48-box wall took away (#771). ⚠ The dev draws
   4000-4063 flatter it (it was chosen on them; on fresh draws it laid 65 of 128
   on the served plate): read a lever that flies the fork's trip afresh on fresh
   draws.

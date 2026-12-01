@@ -584,7 +584,11 @@ flights replayed, the sealed 27 on a kind pool -- and on fresh draws 172 of
 2026-11-30 offered it as the pass's, and on the release tree it laid 26 of
 32 over the tour but 20 of 32 sealed, no fall (five of the twelve misses a
 plate let go carried, #771), so it is LEFT OUT too (A3; over 128 flights it
-lays 97, 75.8 %). Kept for its offering: 29 minutes (three times its
+lays 97, 75.8 %). On #771's plate, its wall in 48 boxes (A6, `loop-771`), it
+laid 26 of 32 over the tour and 29 of 32 on 32 draws sealed by 765db39, no
+fall, where the 16-box plate beside it laid 26 and 16: both halves met on that
+plate, whose serving, and the kind's offering on it, are Ben's call. Kept for
+its offering: 29 minutes (three times its
 slowest sealed pass, 578 s), 163 points, its row 25.164 Wh from the dearest
 station -- the dearest row, which grew the tests' pack to 50 Wh -- and
 directions of its own, saying its pieces wait in the kitchen on its shelf's

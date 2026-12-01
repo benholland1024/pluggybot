@@ -9366,7 +9366,11 @@ where round 10's reference beside it laid the same 24 and 27 (on the bar's
 draws its flights were the reference's to the bit, and the sealed draws were
 kind, one plate let go carried): THE BAR IS MET, BOTH HALVES (its misses
 below), round 11's own gain read on fresh draws, 172 of 256 against 164 (+8
--0).
+-0). On the release tree it read 26 of 32 over the tour and 20 of 32 on
+bd98064e's sealed draws, no fall (A3), and was left out; on #771's 48-box
+plate, 26 of 32 over the tour and 29 of 32 on 32 draws sealed by 765db39, no
+fall, where the 16-box plate beside it laid 26 and 16 ("The plate's wall in
+48 boxes", below).
 Its largest miss on the dev draws and the bar's is the plate let go carried,
 which a rounder wall all but took away (#771). The fork's largest was its stow
 catching the work board, which round 9 takes where the grip's own reading puts
@@ -14676,6 +14680,80 @@ withdraw's stand drove it there at 1,918 N and over backward.
   its letter: 615 passes and 2 falls on both trees, no flip in 736, the robots'
   200 tries and the station's checks identical, and the shop shelf 27 and 25
   of 32 on its tour halves on both, the base falling at k900714370 and C2 not.
+
+## The plate's wall in 48 boxes (issue #771)
+
+The place's plate is pinched by its wall, one pad in the well and one
+outside (`activity/dishware.py`). The wall was 16 flat boxes, 22.5 deg
+apart, each outer face 35.8 mm against a pad's 30 mm, and where a pinch
+closed square on one box's face the plate turned in it about the jaws' line
+as it was carried and was let go: 6 times in 9 such pinches, against 3 in 52
+elsewhere (A3's probe and census on the frozen kitchen-shelf reference, dev
+draws 4000-4063). The squeeze cannot hold it harder: at the wall's 8 mm the
+gripper's spring caps it at 48 N a pad, whatever is asked.
+
+**What is true now:** the wall is 48 boxes, 7.5 deg apart, each outer face
+11.8 mm; its thickness, height and radius, the floor and the tag are as
+before (a test reads the compiled plate). The plate's mass, centre, frame and
+inertia are the 16-box plate's as MuJoCo compiles them, to the bit, in the
+served house too (left to its 48 boxes, its inertia falls 1.1 %), and a
+redraw scales them as before. `PLATE_WALL_LIFT` raises the wall's underside
+off what the plate stands on, as a real plate's foot ring does; it is 0, as
+served.
+
+- **Where the pinch closes no longer decides the plate.** On the frozen
+  shelf reference's dev census (C8, one EPYC 7642, before island sleeping),
+  1 plate of 64 was let go carried, from no square pinch, where the 16-box
+  wall lost 9. The plate still turns on the board as the jaws shut (+4.6 to
+  +25.4 deg, every pinch counterclockwise) and still pivots about the jaws'
+  line in the walk, less: its tilt after the walk a median 9.5 deg, against
+  12.1.
+- **The kitchen shelf's bar, on the release tree** (A6, one EPYC 7K62,
+  `loop-771` 765db392 beside `loop-staging` 255992c0): 26 of 32 over the
+  tour and 29 of 32 on 32 draws sealed by 765db39, no fall, where the 16-box
+  plate laid 26 and 16 on the same draws (7 plates let go carried there,
+  none here; over the 64 pairs +19 -6, a one-sided sign test's p 0.007).
+  Every pair's log was the base's line for line until its walk to the shelf
+  (the run's `drive_to`), where the plate comes within its sensors' reach.
+- **Nothing else moves** (the same pod, `loop-staging` 255992c0 beside it):
+  of Ben's bar of 11-16, the 640 flights in which no place is set out are the
+  base's by their end state, every one; so are the robots' own 200 tries
+  (their end pose, steps and time) and the station's three checks (their rows,
+  byte for byte). Only the table's 96 flights part, all 96: the table check
+  27 of 32 on both walls, held out (32-63) 30 on both, the served `set_table`
+  over the tour 27 on the 16-box plate and 29 here, no fall in either but one:
+  held out at set-out 41 the robot fell here where it stood on the 16-box
+  plate. Both flights reached the same verbs into the fork's trip -- its carry
+  stopped on "feet moved", then its put-down pressed down from there -- and
+  both tipped back over it: on the 16-box plate the torso came down on the
+  table's top at about 100 N, 42 deg, and stood again; here it went over.
+  Nothing touched the plate in that trip on either wall (the contacts of 5 N
+  or more, every 20 ms, recorded on both replays). On a second noise draw of
+  the table's 96 flights a tree, the 16-box plate laid 80 with a fall (the
+  check's set-out 6, in the fork's trip again) and this one 78 with none:
+  over both draws, 164 and 164, a fall each, the flips 13 one way and 13 the
+  other -- so by Ben's bar's letter the first draw misses on its one fall
+  and the second on two passes, and over both the trees are even (1,226
+  passes of 1,472 each, five flights with a fall each).
+- **The place laid from the pass** on it laid 24 of 32 over the tour and 24
+  of 32 on 32 draws sealed by 765db39, no fall, where the 16-box plate laid 22
+  and 25 on the same draws.
+- **What it costs.** Set out and awake, the plate rests on 197 contacts
+  where 16 boxes made 69 (the place 208-210 against 80-82); it sleeps within about
+  100 steps of coming to rest, and asleep it makes none, on either wall. So
+  the pair's walks across the house, `humanoid_spike`'s, with the place set
+  out (A6, `c8_speed`'s instrument on the release tree, 8 rounds, the arms
+  interleaved), ran 0.4 % slower than on the 16-box plate set out (0.891x
+  real time against 0.894x; put away, 0.899x against 0.905x): the plate
+  slept at every sample, and every cast left it out past its reach (`Cull`).
+  Near it, every ray pays for its geoms: a LIDAR cast 0.8 m from the plate
+  took 12.8 ms where 16 boxes took 11.0 (9.6 put away), a depth grid 32.6
+  against 27.8 (24.1). Handled, the kitchen shelf's plate trip ran at 1.059
+  times the base's wall per sim second (its 64 pairs, flown at once).
+- **A deploy drops both robots' maps:** the world's fingerprint
+  (`continuation.fingerprint`) hashes every geom, so a save from the 16-box
+  house comes back with its clock, packs, deaths and jobs but not its bodies
+  or maps.
 
 ## Debugging workflow that worked
 
