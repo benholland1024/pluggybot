@@ -1328,11 +1328,9 @@ save a filmstrip PNG named after the script.
   hand nearer the table struck its edge going home). On draws nothing was
   tuned on, 46 of 64. 14 minutes, 79 points (90 for 16 minutes pro rata,
   Ben's call), 9.82 Wh from the dearest station (`energy.json`). ⚠ ITS
-  PLACE LAID FROM THE PASS IS A KIND OF ITS OWN, NOT OFFERED: Ben's word
-  of 11-30 offered it, and on the release tree its reference read 22 of 32
-  over the tour (A3, loop-1130; Challenges.md §12), so it is left out, its
-  pay, minutes, energy and directions kept -- its bar met again since (B8,
-  below), Ben's word of 11-30 offers it by `loop-offer-pass`'s one commit (`set_table_pass`, #682's stage C; `counter.pass_set_out`, the kind
+  PLACE LAID FROM THE PASS IS A KIND OF ITS OWN, OFFERED on Ben's word of
+  11-30 once its bar was met on the release tree (A3 read it under its
+  tour half, 22 of 32; B8's three levers met it, below; Challenges.md §12) (`set_table_pass`, #682's stage C; `counter.pass_set_out`, the kind
   choosing the set-out, `restaurant.SET_OUTS`; `solutions.PASS` over
   `solutions.LIBRARY`; `solve.py --feature pass`; Challenges.md §12; SimNotes,
   "The place laid from the pass"): ⚠ its pieces lie near the pass's dining
@@ -1390,8 +1388,8 @@ save a filmstrip PNG named after the script.
   on the release tree the reference without them read 22 and 28 (A3) and
   with the first two 22 and 25 (SimNotes, "The place laid from the pass",
   has every round): 26 minutes, 146 points, 20.593 Wh from the dearest
-  station, kept for its offering. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
-  OF ITS OWN TOO, NOT OFFERED, left out as the pass's is (A3: 20 of 32 on its
+  station, offered. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
+  OF ITS OWN TOO, NOT OFFERED, left out at the release (A3: 20 of 32 on its
   sealed draws on the release tree) (`set_table_shelf`, #682's stage C, the full task; `counter.shelf_set_out`,
   the pass's row on the shelf's third board, top 0.96 m; `solve.py --feature
   kitchen`, `--from shelf`; Challenges.md §12; SimNotes, "The place laid from

@@ -8435,7 +8435,7 @@ put-downs, above) is tuned on errors the cure takes away.
 the restaurant's pass -- the expo counter in the dining room's east wall,
 0.90 m up, between its pair of tags (68, 69) -- each piece carried 4-5 m to
 the place by the walk's own hand-over (`set_table_pass`, offered by Ben's
-word of 11-30 and left out at the release on its reading there, Challenges.md §12; 26 minutes and 146 points kept; `counter.pass_set_out`; Challenges.md §12). Its reference
+word of 11-30 once its bar was met on the release tree, Challenges.md §12; 26 minutes and 146 points; `counter.pass_set_out`). Its reference
 (`challenge/solutions.py`, `PASS` over `LIBRARY`) was flown against the bar
 written before it, 24 of 32 draws over the tour on walk2 and on the carry
 walker (`scripts/solve.py --feature pass --from tour`; the readings are
