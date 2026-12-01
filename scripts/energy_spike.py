@@ -79,7 +79,11 @@ HAND_JOBS = solutions.TARGETS
 #: stage C), which every trip of the place laid from the pass, and from the
 #: kitchen's shelf, finds first.
 FOUND_FIRST = {"set_table_pass": (69, 68),   # tags.RESTAURANT_TAG_IDS, as `solutions.PASS_TO`
-               "set_table_shelf": (69, 68)}  # ...and `solutions.SHELF_TO` find them
+               "set_table_shelf": (69, 68),  # ...and `solutions.SHELF_TO` find them
+               # ...and the loading zone's rack's left tag, which the shelf
+               # stocked from there finds after the shop's (#761, not offered:
+               # in a house with the rack's tags alone, `store.LOADING`)
+               "stock_shelf_far": (85,)}
 #: The shop's shelf's place: the store's left tag, which the shelf's walk
 #: finds round the shop's address (`solutions.STOCK_APPROACH`): its labels
 #: and products are no places (`world_facts`).

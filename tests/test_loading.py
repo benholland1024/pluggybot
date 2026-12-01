@@ -21,7 +21,7 @@ from pluggybot.activity.base import ActivitySet
 from pluggybot.body import STUB_WORLD, StubBody
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.scoring import default_table
-from pluggybot.economy.tasks import HAND_MINUTES, KINDS, MAX_DESCRIPTION, Task, TaskBoard
+from pluggybot.economy.tasks import KINDS, MAX_DESCRIPTION, Task, TaskBoard
 from pluggybot.evaluation import counter as ct
 from pluggybot.home import store
 from pluggybot.home import world as hw
@@ -202,7 +202,8 @@ def test_the_far_kind_is_graded_as_the_shelf_wherever_its_products_began(tmp_pat
   """#736's grader, unchanged, with this one more pin: stocked over its
   draw's labels, a job whose products were set out in the loading zone is
   judged as one set out at the shelf -- the same verdict on the same
-  numbers -- and paid for its time; left on the cart, it is not stocked."""
+  numbers -- paid nothing while no world offers it; left on the cart, it is
+  not stocked."""
   verdicts = {}
   for kind in ("stock_shelf", FAR):
     life = _life(tmp_path / kind)
@@ -216,7 +217,7 @@ def test_the_far_kind_is_graded_as_the_shelf_wherever_its_products_began(tmp_pat
   for kind, v in verdicts.items():
     assert v["metrics"].pop("limitS") == 60 * KINDS[kind].minutes, kind
   assert far["metrics"] == near["metrics"]
-  assert far["points"] == default_table()[FAR].base == round(90 * KINDS[FAR].minutes / HAND_MINUTES)
+  assert far["points"] == default_table()[FAR].base == 0 < near["points"]
   life = _life(tmp_path / "left")
   task = _offer(life)
   assert life._claim_task(task.id)

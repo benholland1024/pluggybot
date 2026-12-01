@@ -1042,8 +1042,9 @@ STOCK = _stock_job()
 #: THE SHOP'S SHELF STOCKED FROM THE LOADING ZONE (#761, stage 1; Ben's
 #: defaults of 11-30): #736's reference with a walk between its pick and its
 #: set-down. Two runs over the procedures they call (`FAR_LIBRARY`): the walk
-#: to the cart (`STOCK_APPROACH`, the shop's tag 70 found and then the
-#: rack's 85 from where the store's layout puts the cart, the walk off 85),
+#: to the cart (`STOCK_APPROACH`, the shop's tag 70 found, the walk to where
+#: the store's layout puts the cart's standoff off it, then the rack's 85 found
+#: from there and the standoff taken off 85),
 #: then both trips -- each #736's own `one` (`hands_check.SHELF`), its
 #: sidestep carry a walk off tag 85 to `FAR_OUT` m out of the shelf in front
 #: of its label, its trip back cut: the walk back to the cart off 85 and a
@@ -1126,9 +1127,16 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
   # ...its budget #736's and the second find's patience
   walk = _rep(walk, "  budget(steps=30, seconds=900)\n", "  budget(steps=30, seconds=1200)\n")
-  walk = _rep(walk, '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n',
-              '  find(85, read("find.x") + %(gx)g, read("find.y") + %(gy)g, 300)\n'
-              '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n')
+  # ...the cart's standoff by the layout off the shop's tag, the rack's tag
+  # found there round the job's address (in view at once, facing the rack: a
+  # find searches round the address its offer gives), the standoff off it
+  walk = _rep(walk, '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n'
+                    '  face(%(facing)g)\n',
+              '  drive_to(read("find.x") + %(gx)g, read("find.y") + %(gy)g, 180)\n'
+              '  face(%(facing)g)\n'
+              '  find(85, %(ax)g, %(ay)g, 300)\n'
+              '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n'
+              '  face(%(facing)g)\n')
   return (near, one % terms), (walk % terms, FAR_RUN % terms)
 
 
