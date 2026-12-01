@@ -12,11 +12,13 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ### A stall its scans say was held back reads pressed (#766 (a)'s option 2, C20, `loop-766a`) — opens when this PR is deployed
 
-**What the robots read** moves by one clause and one reading, on purpose: the
-prompt `3f8b2dc7…` (72,160 characters, 17 sections) becomes `15136328…`
-(72,193), one section moved, PROCEDURES YOU MAY WRITE (`step`'s line, 2,356
--> 2,389); the session host's hello `9dcf6202` becomes `e880efeb` (`step` is
-one of a session's verbs). A draft for Ben, in `step`'s text, BEFORE: "A walk
+**What the robots read** moves by one clause and one reading, on purpose: on
+`loop-staging` e0eaf6e2 the prompt `87e52cc0…` (72,462 characters, 17
+sections) becomes `2359e5b9…` (72,495), one section moved, PROCEDURES YOU MAY
+WRITE (`step`'s line, 2,394 -> 2,427, after #794's bounds at its head); the
+session host's hello `53cee523` becomes `cdba7756` (`step` is one of a
+session's verbs). Built on b845d920, the same clause read `3f8b2dc7…` ->
+`15136328…` and `9dcf6202` -> `e880efeb`. A draft for Ben, in `step`'s text, BEFORE: "A walk
 your LIDAR's scans of the room say went under 0.5 of what your legs count,
 these 4 cm or more, reads false: pressed on something, a stride can come down
 where it began while your legs count it; `step.*` then says what your scans
@@ -64,8 +66,10 @@ of 190-260 before it).
 **With #766 (b)'s period** (C11, `loop-words4`, 8412e019): both are in
 `step`'s text, its sentence on a stall's windows ("...reads false and says your
 step got nowhere or stalled; ...") before this clause, which names the stalls
-that read pressed instead. Together they make the prompt `079820e0…` (72,447
-characters) and the hello `d0392df8`.
+that read pressed instead. Together on 3beda546 they made the prompt
+`079820e0…` (72,447 characters) and the hello `d0392df8`; on e0eaf6e2, with
+all of `loop-words4`, `loop-wordsall` says them together (where this clause
+says it comes "in place of the stall").
 
 **What to read.** On the wakes after this deploys: the steps that read
 pressed, by whether their walk stepped or stalled; a stall that read pressed
