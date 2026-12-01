@@ -1260,15 +1260,12 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
   ok = 0
   if reach("right", x, y, hz, c, 0, e, 0, 1, 0):
     ok = 1
-  w = read("reach.turn")
-  a = x - read("reach.dx")
-  b = y - read("reach.dy")
-  x = a * cos(w) + b * sin(w)
-  y = b * cos(w) - a * sin(w)
-  a = cx + bx - read("reach.dx")
-  b = cy + by - read("reach.dy")
-  gx = a * cos(w) + b * sin(w)
-  gy = b * cos(w) - a * sin(w)
+  gx = cx + bx
+  gy = cy + by
+  if ok * f > 0:
+    if spot(t):
+      x = read("spot.x")
+      y = read("spot.y")
   if ok > 0:
     go("right", x, y, hz, 20, 0)
     if not move_hand("right", x, y, z):
@@ -1338,12 +1335,11 @@ CLEAR_TAKE = '''def take(g, x, y, z):
   ok = 0
   if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
     ok = 1
+  if ok * (g > 0) > 0:
+    if spot(93 - g):
+      x = read("spot.x")
+      y = read("spot.y")
   if ok > 0:
-    t = read("reach.turn")
-    a = x - read("reach.dx")
-    b = y - read("reach.dy")
-    x = a * cos(t) + b * sin(t)
-    y = b * cos(t) - a * sin(t)
     go("left", x, y, hz, 20, 0)
     if g == 1:
       if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
