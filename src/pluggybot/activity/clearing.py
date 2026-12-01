@@ -55,13 +55,13 @@ NAPKIN = (0.025, 0.025, 0.020)
 #: THE TRAY: its inside's half-extents -- along its frame's x, into the table,
 #: and its y, across -- its walls' and its floor's thickness, and its RIM, how
 #: far its walls stand over its floor's top, m (Ben's call 1 on #757: a 3 cm
-#: rim). ⚠ 0.34 m deep and 0.30 across inside: two plates stacked (0.18
+#: rim). ⚠ 0.34 m deep and 0.28 across inside: two plates stacked (0.18
 #: across) and, on its floor beside them, the cup (0.07) and the fork (0.18
 #: long) end to end -- a dish resting on the stack is 33 mm up, over the rim
 #: (#757's criterion 1, `challenge.clear`) -- with room for where a put-down
 #: lands: 0.30 deep, a fork set down 2 cm further in than aimed rested its
 #: head on the far rim and fell 2.3 cm as it was let go (a drop).
-TRAY_IN = (0.17, 0.15)
+TRAY_IN = (0.17, 0.14)
 TRAY_WALL, TRAY_FLOOR, TRAY_RIM = 0.010, 0.006, 0.030
 #: THE BIN: its inside's half-extents, its walls' and its floor's thickness,
 #: and its height, m; its tag's middle this high up its side, m.

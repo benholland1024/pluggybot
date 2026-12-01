@@ -513,12 +513,14 @@ CLEAR_SOURCES = {"plate": ((0.17, -0.06), (0.010, 0.006), math.pi),
                  "napkin": ((0.02, -0.01), (0.015, 0.015), math.pi)}
 CLEAR_ON = {"napkin": "plate_2"}
 #: Where the tray's middle stands in T, its frame's x into the table, and how
-#: far either way it is drawn, m: 0.34 m deep inside (`clearing.TRAY_IN`),
-#: its right wall 6 mm clear of the plate's rim at a draw's worst, its left
-#: at the table's edge. And the bin's on the floor: its middle 0.55 m right of
+#: far either way it is drawn, m: 0.34 m deep and 0.28 across inside
+#: (`clearing.TRAY_IN`), its right wall 5.8 cm clear of the plate's rim at a
+#: draw's worst -- at 3.8 cm the outer pad of the plate's wall grip, landed
+#: 2-3 cm left of its aim, pinched the tray's wall at 113 N and the lift read
+#: held fast -- its left at the table's edge. And the bin's on the floor: its middle 0.55 m right of
 #: the place's line and 0.08 m out of the table's edge, where C2a's can and
 #: crumpled napkin, lifted 10 cm, went in 2 of 2 (#757's call 1).
-CLEAR_TRAY = ((0.33, 0.237), (0.010, 0.003))
+CLEAR_TRAY = ((0.33, 0.247), (0.010, 0.003))
 CLEAR_BIN = ((-0.08, -0.55), (0.020, 0.020))
 #: `clear_set_out(k)`'s stream is this and k: a stream of its own, never the
 #: table's set-out's nor the pieces' hidden draws (`dishware.draw`,
