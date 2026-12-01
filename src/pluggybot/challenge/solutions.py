@@ -1086,6 +1086,14 @@ FAR_FRAME_UP = 0.025
 #: stepped back and lost it again, and its closing `spot` ended the run (R5, and
 #: R1's frames). A label (`near`'s `w` 0.5) still steps sideways.
 FAR_UNREAD_BACK = 0.08
+#: How near the frame's tag may read for its pick, m, and how far back the
+#: robot steps where it reads nearer (one stride; asked under it the walker may
+#: take none): #736's frame `near` steps no nearer or further, so its pick was
+#: taken wherever the walk in left it, and over the dev rounds a frame picked
+#: with its first pre-pose under 0.30 m ahead (its tag nearer than about 0.32)
+#: was let go in the carried walk 15 times of 100, from 0.30 m or more 3 of 162
+#: (R2-R6; no trend with its drawn mass or friction).
+FAR_PICK_NEAR, FAR_PICK_BACK = 0.32, 0.06
 #: How far left of #736's aim each product is set down, m (the frame, the
 #: candle): the drift along the board measured over R2-R5's set-downs, its
 #: right positive as one faces the shelf -- the frame +1.13 cm (sd 1.77, 184),
@@ -1159,7 +1167,9 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   one = one[:one.index("  if i==0:\n    a=0\n")]
   near = shelf[shelf.index("def near(t,w,yt,o):"):]
   # ...a pick's tag unread steps back, never across (a label's steps across)
-  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b=0-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  # ...and the frame's pick (`w` 0: #736's steps it no nearer or further) from no nearer than FAR_PICK_NEAR
+  near = _rep(near, "-0.4*(w<0.4)*(x>w));q=0", f"-0.4*(w<0.4)*(x>w))-{FAR_PICK_BACK:g}*(w<0.01)*(x<{FAR_PICK_NEAR:g});q=0")
   side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
   # ...its budget #736's and the second find's patience

@@ -365,8 +365,12 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   assert set(library.runnable()) == {"to_cart", "stock"}
   near, side, one = helpers
   shelf = hands_check.SHELF
+  far = "-0.4*(w<0.4)*(x>w));q=0"
+  assert 0 < solutions.FAR_PICK_BACK < solutions.FAR_PICK_NEAR
   assert near == shelf[shelf.index("def near(t,w,yt,o):"):].replace(
-    "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{solutions.FAR_UNREAD_BACK:g}*(w<0.4);q=1"), "#736's, a pick's unread tag stepping back"
+    "d=o;b=0;q=1", f"d=o*(w>0.4);b=0-{solutions.FAR_UNREAD_BACK:g}*(w<0.4);q=1").replace(
+    far, f"-0.4*(w<0.4)*(x>w))-{solutions.FAR_PICK_BACK:g}*(w<0.01)*(x<{solutions.FAR_PICK_NEAR:g});q=0"), \
+    "#736's, a pick's unread tag stepping back and the frame picked from no nearer"
   assert side in shelf, "#736's own side"
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
   grip = 'gz=read("spot.z")-0.035*i;'
