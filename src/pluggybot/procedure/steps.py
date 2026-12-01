@@ -1994,7 +1994,7 @@ HANDS_VERBS: dict[str, Verb] = {
                "That too reads false and says so. A walk your LIDAR's scans of the room say "
                f"went under {STEP_PRESSED_SHARE:g} of what your legs count, these "
                f"{100 * STEP_PRESSED_M:.0f} cm or more -- under {STEP_STALL_PRESSED_SHARE:g}, where "
-               "it stalled -- reads false: pressed on something, a "
+               "it stalled, in place of the stall -- reads false: pressed on something, a "
                "stride can come down where it began while your legs count it; `step.*` then "
                "says what your scans do. "
                "A turn lands within a degree or two of what you asked -- one that does not "

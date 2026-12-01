@@ -1159,7 +1159,7 @@ def test_the_steps_text_says_what_it_keeps_off_and_a_pressed_step_off_its_consta
     [hb.STEP_WALL_M, lidar.OVER_Z, hb.STEP_LOW_M, hmis.KNEE_Z], abs=1e-9)
   assert "a walk goes along it but no nearer" in doc
   said = re.search(r"went under ([0-9.]+) of what your legs count, these ([0-9]+) cm or more "
-                   r"-- under ([0-9.]+), where it stalled -- reads false", doc)
+                   r"-- under ([0-9.]+), where it stalled, in place of the stall -- reads false", doc)
   assert said and float(said.group(1)) == hb.STEP_PRESSED_SHARE
   assert float(said.group(2)) == pytest.approx(100 * hb.STEP_PRESSED_M)
   # ...and a stall's own (#766 (a))
@@ -1186,6 +1186,11 @@ def test_the_steps_text_says_when_a_walk_stalls_or_runs_out_of_time_off_its_cons
   assert st.STEP_STUCK.startswith("your step got nowhere:")
   assert st.STEP_STALLED.startswith("your step stalled:")
   assert st.STEP_WHY["out of time"] == "your step ran out of time"
+  # ...but a stall its scans say was held back reads pressed instead
+  # (#766 (a): `test_a_stall_its_scans_say_was_held_back_reads_pressed`), and
+  # the press's sentence says so: told only "says your step ... stalled", a
+  # stall that reads "something held your body back" was not what it said
+  assert "-- under 0.8, where it stalled, in place of the stall -- reads false: pressed" in doc
 
 
 def test_a_small_turn_is_closed_on_the_stance_not_the_pelvis():
