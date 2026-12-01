@@ -357,16 +357,21 @@ def test_the_pass_plate_is_brought_back_in_two_moves_ending_out_of_the_middle(mo
 
 
 def _put_down(monkeypatch, run: int, spot: dict, env: dict,
-              steps: list | None = None) -> tuple[float, float]:
+              steps: list | None = None, kind: str = "set_table_pass",
+              gone: float = 1.0, missed: tuple = ()) -> tuple[float, float] | None:
   """Where the pass reference's run `run` (0 the cup, 1 the plate, 2 the
-  fork) aims its put-down: the first `reach` after its walk to the place,
+  fork) aims its put-down -- or the kitchen shelf's (`kind`), its hands
+  reading held: the first `reach` after its walk to the place,
   its x and y worked out by the language's own evaluator (`lang._eval`)
   from the card's tag read at `spot` (`spot.*`) and the locals of `env`
   (set at the pass), the statements between run as the run sets them --
   an `if` by the language's own truth, every verb it tests doing what it
-  said, a `step` moving the card as the stance moves under it (each step's
-  ahead and left put in `steps`) and a `spot` reading it where it is. A
-  statement this walk does not know fails, never one followed otherwise."""
+  said, a `step` moving the card as the stance moves under it, `gone` of
+  what it asks (each step's ahead and left as asked put in `steps`), and a
+  `spot` reading it where it is -- but the looks counted in `missed` (0 the
+  first after the walk) miss, and a bare look that misses ends the run, None
+  then. A statement this walk does not know fails, never one followed
+  otherwise."""
   from types import SimpleNamespace
   from pluggybot.challenge import solutions
   from pluggybot.lifecycle import HUMANOID_HOME, world_facts
@@ -374,45 +379,55 @@ def _put_down(monkeypatch, run: int, spot: dict, env: dict,
   from pluggybot.procedure import library as lib
   facts = world_facts(HUMANOID_HOME)
   library = lib.Library(facts)
-  for source in (*solutions.LIBRARY["set_table_pass"], *solutions.PROCEDURES["set_table_pass"]):
+  for source in (*solutions.LIBRARY[kind], *solutions.PROCEDURES[kind]):
     library.define(solutions._def_name(source), source)
   body = library.entries[("lay_cup", "lay_plate", "lay_fork")[run]].procedure.body
   card, seen = dict(spot), dict(spot)
   for k in card:
     monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
+  if kind == "set_table_shelf":
+    # the shelf's put-downs go on only while the hand reads held (`SHELF_HELD`)
+    for hand in ("left", "right"):
+      monkeypatch.setitem(axes.SENSORS, f"{hand}.held", SimpleNamespace(read=lambda life: 1.0))
   env = dict(env)
   taken = [] if steps is None else steps
+  looks = []
 
   def value(expr):
     return lang._eval(expr, env, SimpleNamespace(), facts)
 
   def verb(name, args):
     if name == "reach":
-      return tuple(value(args[a]) for a in ("x", "y"))
+      return tuple(value(args[a]) for a in ("x", "y")), True
     if name == "step":
       ahead, left = value(args["ahead"]), value(args["left"])
       assert "turn" not in args or value(args["turn"]) == 0, "the put-down's step turns"
       taken.append((ahead, left))
-      card["x"], card["y"] = card["x"] - ahead, card["y"] - left
+      card["x"], card["y"] = card["x"] - gone * ahead, card["y"] - gone * left
     elif name == "spot":
+      looks.append(name)
+      if len(looks) - 1 in missed:
+        return None, False
       seen.update(card)
     else:
       raise AssertionError(f"the put-down's walk meets a {name} it does not follow")
-    return None
+    return None, True
 
   def walk(stmts):
     for s in stmts:
       if s[0] == "set":
         env[s[1]] = value(s[2])
       elif s[0] == "verb":
-        aim = verb(s[1], s[2])
+        aim, ok = verb(s[1], s[2])
+        if not ok:
+          return "ended"
         if aim is not None:
           return aim
       elif s[0] == "if":
         for cond, then in s[1]:
           if cond[0] == "try":
-            verb(cond[2][1], cond[2][2])
-            held = not cond[1]  # the verb did what it said
+            _, ok = verb(cond[2][1], cond[2][2])
+            held = (not ok) if cond[1] else ok
           else:
             held = lang._truth(value(cond))
           if held:
@@ -430,7 +445,7 @@ def _put_down(monkeypatch, run: int, spot: dict, env: dict,
   walked = next(i for i, s in enumerate(body) if s[0] == "call" and s[1] == "to_place")
   aim = walk(body[walked + 1:])
   assert aim is not None, "the run puts nothing down after its walk to the place"
-  return aim
+  return None if aim == "ended" else aim
 
 
 def test_the_pass_put_downs_are_aimed_off_the_pass_own_constants(monkeypatch):
@@ -798,14 +813,28 @@ def test_the_shelf_reference_is_a_library_the_served_language_takes():
 
 def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
   """Each run of the shelf's, from its walk to the place on, is the pass's
-  run byte for byte but its check that the piece is still held: the shelf
-  changes only how a piece is fetched."""
+  run byte for byte but its check that the piece is still held, the cup's
+  re-set's move taken back where it reads false (`SHELF_CUP_UNDO`), and the
+  fork's step before its put-down (`SHELF_FORK_STEP`: past the shelf's own
+  line, `SHELF_FORK_PUT`, and held to it again after the step): the shelf
+  changes how a piece is fetched, that one failure's answer, and that one
+  step."""
   from pluggybot.challenge import solutions
-  for shelf, pass_, hand in zip(solutions.PROCEDURES["set_table_shelf"],
-                                solutions.PROCEDURES["set_table_pass"], ("right", "left", "left")):
+  undo_old, undo_new = solutions.SHELF_CUP_UNDO
+  terms = solutions._shelf_terms()
+  step_old, step_new = (s % terms for s in solutions.SHELF_FORK_STEP)
+  for run, (shelf, pass_, hand) in enumerate(zip(solutions.PROCEDURES["set_table_shelf"],
+                                                 solutions.PROCEDURES["set_table_pass"],
+                                                 ("right", "left", "left"))):
     assert shelf.count("  to_place(") == pass_.count("  to_place(") == 1
     lay = shelf[shelf.index("  to_place("):]
     assert lay.count(solutions.SHELF_HELD % hand) == 1, hand
+    if hand == "right":
+      assert lay.count(undo_new) == 1 and pass_.count(undo_old) == 1
+      lay = lay.replace(undo_new, undo_old)
+    if run == 2:
+      assert lay.count(step_new) == 1 and pass_.count(step_old) == 1, (step_new, step_old)
+      lay = lay.replace(step_new, step_old)
     assert lay.replace(solutions.SHELF_HELD % hand, "") == pass_[pass_.index("  to_place("):]
   assert solutions.LIBRARY["set_table_shelf"][1:] == solutions.LIBRARY["set_table_pass"][1:]
 
@@ -1095,18 +1124,403 @@ def test_the_shelf_s_thin_pieces_are_stowed_clear_of_the_board_before_the_walk()
     moves = _hand_moves(src, "left")
     i_back = _index(moves, lambda m: m[0] == "move_hand" and m[1][1] == back[piece],
                     f"{piece} moved back to SHELF's")
-    stow = moves[i_back + 1]
+    stows = [moves[i_back + 1]]
     if piece == "plate":
+      stow = stows[0]
       assert stow[0] == "move_hand" and stow[1][3] == solutions.SHELF_STOW_Z, stow
     else:
+      # ...the fork's by one pull, its ask the next test's (`SHELF_FORK_EDGE`)
       lowered = f'read("left.z") - {solutions.SHELF_STOW_Z:g}'
-      assert stow[0] == "pull" and [float(v) for v in stow[1][1:4]] == [0, 0, -1], stow
-      assert stow[1][5].replace("'", '"') == lowered, stow
+      stows = [m for m in moves[i_back + 1:] if m[0] == "pull" and isinstance(m[1][5], str)
+               and m[1][5].replace("'", '"') == lowered]
+      assert stows and moves[i_back + 1:i_back + 1 + len(stows)] == stows, moves[i_back + 1:]
+      for stow in stows:
+        assert [float(v) for v in stow[1][1:4]] == [0, 0, -1], stow
       gives = [k.value.value for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call)
                and getattr(n.func, "id", "") == "pull" and ast.unparse(n.args[5]).replace("'", '"') == lowered
                for k in n.keywords if k.arg == "give"]
-      assert gives == [0], gives
+      assert gives == [0] * len(stows), gives
     # ...and the walk next: no hand move between the stow and the walk to the place
     walk = _index(calls, lambda c: c[0] == "to_place", "walk to the place")
     after = [c for c in calls[:walk] if c[0] in ("move_hand", "go", "pull", "reach")]
-    assert after[-1] == stow, after[-1]
+    assert after[-len(stows):] == stows, after[-len(stows):]
+
+
+def test_the_shelf_fork_s_stow_asks_little_only_where_its_tip_stands_at_the_board_s_edge():
+  """The fork lies on the shelf with its head toward it, the tip 0.125 m past
+  the grip and the fork 0.07 m in from the board's edge: brought back to
+  `SHELF_FORK_BACK` from a grip under 0.41 m ahead, the tip stood over the
+  edge, and the stow's lowering, asking 20 N, pressed it on the board's top
+  and turned the fork 28-57 deg in the jaws in 14 of 15 trips. Asking 3 N it
+  stops where the tip meets the board, the fork flat; asked of every stow, 3
+  N slowed almost every one as it began and flew almost every fork trip
+  afresh (A5's and A6's flights; SimNotes, "The place laid from the kitchen's
+  shelf"). Off
+  the reference's own source: the grip's place is read where the move back
+  begins, no verb between; the lowering asks `SHELF_FORK_STOW_N` where it
+  reads nearer than `SHELF_FORK_EDGE` -- the tip then within 1 cm of the edge
+  or over it -- and 20 N, as before, where it does not."""
+  import ast as _ast
+  from pluggybot.activity import dishware as dw
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import counter as ct
+  tip, lies = dw.HANDLE[0] + 2 * dw.HEAD[0], ct.SHELF_SOURCES["fork"][0][0]
+  assert math.isclose(solutions.SHELF_FORK_EDGE, solutions.SHELF_FORK_BACK + tip + lies + 0.01), (
+    "the edge's line is no longer the tip within 1 cm of the board's edge")
+  fn = _ast.parse(solutions.PROCEDURES["set_table_shelf"][2]).body[0]
+  said = [_ast.unparse(st) for st in fn.body]
+  back = f"go('left', {solutions.PASS_FORK_BACK:g},"
+  go = next((i for i, t in enumerate(said) if t.startswith(back)), None)
+  assert go is not None, f"the fork's run has no move back ({back})"
+  read = said.index("gx = read('left.x')")
+  moved = [c.func.id for st in fn.body[read + 1:go] for c in _ast.walk(st)
+           if isinstance(c, _ast.Call) and isinstance(c.func, _ast.Name) and c.func.id != "read"]
+  assert read < go and not moved, said[read:go + 1]
+  stow = next(st for st in fn.body[go:] if isinstance(st, _ast.If)
+              and _ast.unparse(st.test).startswith("read('left.z') >"))
+  gate = stow.body[0]
+  assert len(stow.body) == 1 and isinstance(gate, _ast.If), _ast.unparse(stow)
+  assert _ast.unparse(gate.test) == f"gx < {solutions.SHELF_FORK_EDGE:g}", _ast.unparse(gate)
+
+  def asks(body):
+    return [float(_ast.literal_eval(c.args[4])) for st in body for c in _ast.walk(st)
+            if isinstance(c, _ast.Call) and getattr(c.func, "id", "") == "pull"]
+  assert asks(gate.body) == [solutions.SHELF_FORK_STOW_N] and asks(gate.orelse) == [20.0], _ast.unparse(gate)
+  assert solutions.SHELF_FORK_STOW_N < 20
+
+
+def test_the_shelf_fork_steps_left_where_its_put_down_goes_past_the_shelf_s_line(monkeypatch):
+  """On the shelf's trips the fork's put-down aimed 0.17-0.18 m left of the
+  stance's middle failed 18 of 83 -- its pull down out of reach, or the
+  stance turning under it -- where those stepped from 0.18-0.19 m, a step
+  going about half its way, failed 1 of 42 (read off round 9's own rows;
+  SimNotes, "The place laid from the kitchen's shelf"). A card that puts the
+  fork's hand further left than `SHELF_FORK_PUT` is stepped toward, sideways,
+  so that the hand goes `PASS_FORK_MID` left, and looked at again; one that
+  does not is put down as read: the pass's rule (`PASS_FORK_LEFT`) at the
+  shelf's own line. Off the reference's own source, run by the language."""
+  from pluggybot.challenge import solutions
+  a, b = solutions.PASS_FORK_AT
+  assert solutions.PASS_FORK_MID < solutions.SHELF_FORK_PUT < solutions.PASS_FORK_LEFT
+  for sy in (solutions.SHELF_FORK_PUT - b + 0.002, solutions.PASS_FORK_LEFT - b - 0.002, 0.05):
+    steps = []
+    x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": sy, "z": 0.75}, {"oz": 0.07}, steps,
+                     kind="set_table_shelf")
+    assert len(steps) == 1 and abs(steps[0][0]) < 1e-12, (sy, steps)
+    assert abs(steps[0][1] - (sy + b - solutions.PASS_FORK_MID)) < 1e-12, (sy, steps)
+    assert abs(x - (0.5 - a)) < 1e-9 and abs(y - solutions.PASS_FORK_MID) < 1e-9, (sy, x, y)
+  for sy in (solutions.SHELF_FORK_PUT - b - 0.002, 0.0, -0.04):
+    steps = []
+    x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": sy, "z": 0.75}, {"oz": 0.07}, steps,
+                     kind="set_table_shelf")
+    assert not steps and abs(y - (sy + b)) < 1e-9, (sy, steps, y)
+
+
+def test_the_shelf_fork_s_put_down_is_held_to_its_line_after_its_step(monkeypatch):
+  """A step goes about half its way, so from 0.19-0.21 m left one step left
+  26 of 50 of the shelf's fork put-downs still aimed past `SHELF_FORK_PUT`,
+  and 4 of those lost the fork there (A9's reading of round 10's rows;
+  SimNotes, "The place laid from the kitchen's shelf"). The card looked at
+  after the step is held to the line again: still past it, one more step
+  toward `PASS_FORK_MID` and a look; under it, none. Off the reference's own
+  source, run by the language, each step going half of what it asks."""
+  from pluggybot.challenge import solutions
+  a, b = solutions.PASS_FORK_AT
+  mid, line = solutions.PASS_FORK_MID, solutions.SHELF_FORK_PUT
+  for far in (line + 0.04, line + 0.05):
+    steps = []
+    x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, steps,
+                     kind="set_table_shelf", gone=0.5)
+    after = far - 0.5 * (far - mid)
+    assert after > line
+    assert len(steps) == 2 and all(abs(s[0]) < 1e-12 for s in steps), (far, steps)
+    assert abs(steps[0][1] - (far - mid)) < 1e-12 and abs(steps[1][1] - (after - mid)) < 1e-12, (far, steps)
+    assert abs(x - (0.5 - a)) < 1e-9 and abs(y - (after - 0.5 * (after - mid))) < 1e-9, (far, x, y)
+  # ...where the one step leaves the hand inside the line, none more
+  far = 2 * line - mid - 0.004
+  steps = []
+  x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, steps,
+                   kind="set_table_shelf", gone=0.5)
+  assert len(steps) == 1 and abs(y - (far - 0.5 * (far - mid))) < 1e-9, (far, steps, y)
+  # ...and one more at the most: where neither step takes a stride the card stays where it was,
+  # and the fork is put down where the last look reads it (on the flown rows every second step,
+  # 7 of 24 of them "too short" by the legs, left the aim inside the line)
+  far = line + 0.04
+  steps = []
+  x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, steps,
+                   kind="set_table_shelf", gone=0.0)
+  assert len(steps) == 2 and abs(y - far) < 1e-9, (far, steps, y)
+
+
+def test_the_shelf_fork_s_look_after_its_step_is_taken_again_where_it_misses(monkeypatch):
+  """A bare look that misses ends the run, and the shelf's fork put-down
+  looked at the card that way after its step: a miss there would have ended
+  it with the fork still in the hand (A8's review of round 10; in 171
+  stepped put-downs it never missed). Off the reference's own source, run by
+  the language: each look after a step that misses is taken again, once,
+  and the fork is put down where the look that saw the card puts it."""
+  from pluggybot.challenge import solutions
+  a, b = solutions.PASS_FORK_AT
+  mid, line = solutions.PASS_FORK_MID, solutions.SHELF_FORK_PUT
+  far = line + 0.04
+  for gone, missed, ends in ((1.0, (1,), mid), (0.5, (1, 3), None)):
+    steps = []
+    aim = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, steps,
+                    kind="set_table_shelf", gone=gone, missed=missed)
+    assert aim is not None, (gone, missed)
+    after = far - gone * (far - mid)
+    want = after if after <= line else after - gone * (after - mid)
+    assert abs(aim[1] - (want if ends is None else ends)) < 1e-9, (gone, missed, aim)
+  # ...but once: the look and its second try both missing still end the run
+  aim = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, [],
+                  kind="set_table_shelf", missed=(1, 2))
+  assert aim is None
+
+
+def _fork_pick(monkeypatch, first: dict, later: list) -> tuple[dict, list]:
+  """The shelf reference's fork run from its left pre-pose to its reach at
+  the fork, the language's own evaluator working each argument out: the
+  locals the look after `near` set (`first`: px, py, gz, a), each later
+  `spot(92)` reading the next of `later` (that look's spot readings, or None
+  where it misses), every other verb doing what it said. The reach's
+  worked-out arguments, and each call before it, its name and arguments."""
+  from types import SimpleNamespace
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in (*solutions.LIBRARY["set_table_shelf"], *solutions.PROCEDURES["set_table_shelf"]):
+    library.define(solutions._def_name(source), source)
+  body = library.entries["lay_fork"].procedure.body
+  seen = {}
+  for k in ("x", "y", "z", "ex", "ey"):
+    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
+  env, calls, later = dict(first), [], list(later)
+
+  def value(expr):
+    return lang._eval(expr, env, SimpleNamespace(), facts)
+
+  def args_of(args):
+    return {k: v[1] if isinstance(v, tuple) and v[0] == "str" else value(v) for k, v in args.items()}
+
+  def verb(name, args):
+    calls.append((name, args_of(args)))
+    if name == "spot":
+      look = later.pop(0)
+      if look is None:
+        return False
+      seen.clear()
+      seen.update(look)
+    return True
+
+  def walk(stmts):
+    for st in stmts:
+      if st[0] == "set":
+        env[st[1]] = value(st[2])
+      elif st[0] == "verb":
+        if st[1] == "reach":
+          return args_of(st[2])
+        assert verb(st[1], st[2]), f"a bare {st[1]} that missed ends the run"
+      elif st[0] == "if":
+        for cond, then in st[1]:
+          if cond[0] == "try":
+            ok = verb(cond[2][1], cond[2][2])
+            held = (not ok) if cond[1] else ok
+          else:
+            held = lang._truth(value(cond))
+          if held:
+            got = walk(then)
+            if got is not None:
+              return got
+            break
+        else:
+          got = walk(st[2])
+          if got is not None:
+            return got
+      elif st[0] == "while":
+        while lang._truth(value(st[1])):
+          assert walk(st[2]) is None
+      elif st[0] != "pass":
+        raise AssertionError(f"the fork's pick holds a {st[0]} this walk does not follow")
+    return None
+  pose = next(i for i, st in enumerate(body) if st[0] == "verb" and st[1] == "move")
+  reach = walk(body[pose:])
+  assert reach is not None, "the fork's run never reaches for the fork"
+  return reach, calls
+
+
+def test_the_shelf_fork_s_look_after_its_pre_pose_turns_toward_it_where_it_misses(monkeypatch):
+  """The fork's look after its left pre-pose missed exactly where the fork
+  stood past 32 deg left of the robot (all 18 of 384 trips that missed, at
+  31.7-35.0 deg; every look that saw it, at 32.0 or less): the pre-pose had
+  turned the robot right 3 deg, and the reach, aimed at the look from
+  before that turn, landed the grip 1.8 cm along the fork and 2.6 across it
+  -- 11 of those 18 lost the fork (A9's reading of round 10's rows;
+  SimNotes, "The place laid from the kitchen's shelf"). Off the reference's
+  own source, run by the language: where that look misses, the robot turns
+  `SHELF_LOOK_TURN` toward the fork, takes the pre-pose again, looks again,
+  and reaches where that look reads the fork, its jaws along the fork's
+  edge as that look reads it; where it sees it, it reaches there."""
+  from pluggybot.challenge import solutions
+  first = {"px": 0.44, "py": 0.25, "gz": 0.99, "a": 0.05}
+  t = 0.12
+  again = {"x": 0.47, "y": 0.18, "z": 0.965, "ex": math.cos(t), "ey": math.sin(t)}
+  reach, calls = _fork_pick(monkeypatch, first, [None, again])
+  names = [n for n, _ in calls]
+  missed = names.index("spot")
+  assert calls[missed + 1:missed + 2] == [("step", {"ahead": 0, "left": 0, "turn": solutions.SHELF_LOOK_TURN})], calls
+  assert calls[missed + 2:missed + 6] == [
+    ("move", {"axis": "left_shoulder_roll", "target": solutions.SHELF_LEFT_ROLL}),
+    ("move", {"axis": "left_elbow", "target": solutions.SHELF_LEFT_ELBOW}),
+    ("open_hand", {"hand": "left"}), ("spot", {"tag": 92})], calls
+  assert abs(reach["x"] - again["x"]) < 1e-12 and abs(reach["y"] - again["y"]) < 1e-12, reach
+  assert abs(reach["z"] - (again["z"] + 0.0264 + 0.06)) < 1e-9, reach
+  assert abs(reach["fx"] - 0.5 * math.cos(t)) < 1e-9 and abs(reach["jy"] + math.cos(t)) < 1e-9, reach
+  # ...and where it sees the fork, no turn: the reach there, its jaws as first read
+  seen = {"x": 0.43, "y": 0.26, "z": 0.97, "ex": 1.0, "ey": 0.0}
+  reach, calls = _fork_pick(monkeypatch, first, [seen])
+  assert "step" not in [n for n, _ in calls], calls
+  assert abs(reach["x"] - seen["x"]) < 1e-12 and abs(reach["y"] - seen["y"]) < 1e-12, reach
+  assert abs(reach["z"] - (first["gz"] + 0.06)) < 1e-9, reach
+  assert abs(reach["fx"] - 0.5 * math.cos(first["a"])) < 1e-9, reach
+
+
+def test_the_shelf_fork_s_near_that_misses_turns_further_toward_it_and_steps_as_near_does():
+  """Where all three of `near`'s looks missed the fork -- the robot arrived
+  turned 6-10 deg right of the shelf, its looks' bows turned it further, and
+  `near`'s own turn and step left the fork past the picture's side -- the
+  fork's run ended at `near`'s last look, unpicked (4 of 384 trips; A8's
+  reading of round 10's rows). Off the reference's own source: `near` is the
+  fork's run's test, and where it reads false the robot turns
+  `SHELF_NEAR_TURN` toward the fork, looks, and where it sees it steps as
+  `near`'s own step steps, its distances the run's."""
+  import ast as _ast
+  from pluggybot.challenge import solutions
+  near_src = solutions.LIBRARY["set_table_shelf"][2]
+  fn = _ast.parse(solutions.PROCEDURES["set_table_shelf"][2]).body[0]
+  i = next(j for j, st in enumerate(fn.body) if "near(" in _ast.unparse(st))
+  st = fn.body[i]
+  a = round(0.44 + solutions.SHELF_NEAR_BACK, 4)
+  assert isinstance(st, _ast.If) and _ast.unparse(st.test) == f"not near(92, {a:g}, 0.2)", _ast.unparse(st)
+  assert _ast.unparse(st.body[0]) == f"if not step(0, 0, {solutions.SHELF_NEAR_TURN:g}):\n    pass"
+  seen = st.body[1]
+  assert isinstance(seen, _ast.If) and _ast.unparse(seen.test) == "spot(92)", _ast.unparse(seen)
+  own = [_ast.unparse(s) for s in _ast.parse(near_src).body[0].body[1:]]
+  assert own[0] == "x = read('spot.x') - a" and own[1] == "y = read('spot.y') - b", own
+  want = [s.replace("- a", f"- {a:g}").replace("- b", "- 0.2") for s in own]
+  assert [_ast.unparse(s) for s in seen.body] == want, [_ast.unparse(s) for s in seen.body]
+  assert solutions.SHELF_NEAR_TURN > solutions.SHELF_LOOK_TURN
+
+
+def _shelf_cup_reset(monkeypatch, card: dict, moved: dict, swung: tuple | None) -> list:
+  """The shelf reference's cup run from its put-down's reach to its let-go,
+  the language's own evaluator working each argument out (`lang._eval`),
+  as `_cup_set_down` runs the pass's: the card read at `card` until the
+  reach, then at `moved`; the hand's sensed place where each move sent it --
+  but a `move_hand` after the re-set's lift, given `swung`, reads false and
+  leaves the hand that far off where it was sent (x, y, m). Each call's name
+  and worked-out arguments, a procedure's (`go`) as a verb's, in order."""
+  from types import SimpleNamespace
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in (*solutions.LIBRARY["set_table_shelf"], *solutions.PROCEDURES["set_table_shelf"]):
+    library.define(solutions._def_name(source), source)
+  body = library.entries["lay_cup"].procedure.body
+  now = dict(card)
+  hand = {}
+  for k in ("x", "y", "z", "nx", "ny"):
+    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: now[k]))
+  for k in ("x", "y", "z"):
+    monkeypatch.setitem(axes.SENSORS, f"right.{k}", SimpleNamespace(read=lambda life, k=k: hand[k]))
+  env = {"ox": 0.004, "oy": -0.006, "oz": 0.075}
+  calls, began = [], []
+
+  def value(expr):
+    return lang._eval(expr, env, SimpleNamespace(), facts)
+
+  def verb(name, args):
+    got = {k: v[1] if isinstance(v, tuple) and v[0] == "str" else value(v) for k, v in args.items()}
+    calls.append((name, got))
+    if name == "reach":
+      hand.update(x=got["x"], y=got["y"], z=got["z"] - 0.09)
+      now.update(moved)
+    elif name == "pull":
+      way = [got[k] for k in ("dx", "dy", "dz")]
+      n = math.sqrt(sum(v * v for v in way))
+      hand.update(**{k: hand[k] + got["distance"] * v / n for k, v in zip("xyz", way)})
+    elif name == "move_hand":
+      began.append(dict(hand))
+      lifted = len(calls) > 1 and calls[-2][0] == "pull" and calls[-2][1]["dz"] == 1
+      if lifted and swung is not None:
+        hand.update(x=got["x"] + swung[0], y=got["y"] + swung[1], z=got["z"])
+        return False
+      hand.update(x=got["x"], y=got["y"], z=got["z"])
+    return True
+
+  def walk(stmts):
+    for st in stmts:
+      if st[0] == "set":
+        env[st[1]] = value(st[2])
+      elif st[0] in ("verb", "call"):
+        verb(st[1], st[2])
+        if st[1] == "open_hand":
+          return True
+      elif st[0] == "if":
+        for cond, then in st[1]:
+          if cond[0] == "try":
+            ok = verb(cond[2][1], cond[2][2])
+            held = (not ok) if cond[1] else ok
+          else:
+            held = lang._truth(value(cond))
+          if held:
+            if walk(then):
+              return True
+            break
+        else:
+          if walk(st[2]):
+            return True
+      elif st[0] != "pass":
+        raise AssertionError(f"the cup's set-down holds a {st[0]} this walk does not follow")
+    return False
+  last_reach = max(i for i, st in enumerate(body) if st[0] == "verb" and st[1] == "reach")
+  a = math.atan2(card["ny"], card["nx"])
+  ca, cb = solutions.PASS_CUP_AT
+  env.update(a=a, tx=card["x"] - ca * math.cos(a) + cb * math.sin(a) - env["ox"],
+             ty=card["y"] - ca * math.sin(a) - cb * math.cos(a) - env["oy"], tz=0.89)
+  assert walk(body[last_reach:]), "the cup is never let go"
+  return calls, began
+
+
+def test_the_shelf_cup_s_re_set_move_is_taken_back_where_it_reads_false(monkeypatch):
+  """The cup's re-set (the pass's: looked at again set down and still held,
+  lifted 1.5 cm and moved where the card puts its place) moved the cup
+  further off in 7 of the 8 re-sets whose move read false that can be read:
+  out of reach, the move swung the hand 5-8 cm to the right, and the cup came
+  down 3-7 cm off a place it had first been set down within 2.5 cm of (A6's
+  reading of A5's rows; SimNotes, "The place laid from the kitchen's
+  shelf"). Off the
+  reference's own source, run by the language: where the re-set's move
+  reads false, the hand goes back to where the move began by `go` -- the
+  place read as it began, no verb between -- before it sets the cup down;
+  where it reads true, the run is the pass's, nothing added."""
+  card = {"x": 0.47, "y": 0.06, "z": 0.775, "nx": math.cos(0.05), "ny": math.sin(0.05)}
+  d = math.radians(2.5)
+  turned = {"x": card["x"] * math.cos(d) - card["y"] * math.sin(d),
+            "y": card["x"] * math.sin(d) + card["y"] * math.cos(d), "z": card["z"],
+            "nx": math.cos(0.05 + d), "ny": math.sin(0.05 + d)}
+  calls, _ = _shelf_cup_reset(monkeypatch, card, turned, swung=None)
+  assert [n for n, _ in calls] == ["reach", "pull", "spot", "pull", "move_hand", "pull", "open_hand"], calls
+  calls, began = _shelf_cup_reset(monkeypatch, card, turned, swung=(-0.01, -0.07))
+  names = [n for n, _ in calls]
+  assert names == ["reach", "pull", "spot", "pull", "move_hand", "go", "pull", "open_hand"], names
+  up, move, back, down = (calls[i][1] for i in (3, 4, 5, 6))
+  assert up["dz"] == 1 and math.isclose(up["distance"], 0.015) and down["dz"] == -1, (up, down)
+  # ...back to where the failing move began, the cup lifted: the hand's place as it began
+  assert [back[k] for k in ("h", "x", "y", "z")] == ["right", *(began[-1][k] for k in "xyz")], (back, began)
+  assert not math.isclose(move["y"], began[-1]["y"], abs_tol=1e-6), "the re-set moved nothing"

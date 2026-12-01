@@ -391,7 +391,9 @@ def shut_again(world, side: str, state, force: float, inertia: float, piece: str
   other control held where it was -- the side's jaws at `inertia` kg,
   squeezing `force` N, for the grip's wait (`body.GRIP_S`): held, the
   gripper's own word (`arms.Gripper`, sampled every step), with its pads on
-  `piece`; and how often its force flipped between its clips."""
+  `piece`; and how often its force flipped between its clips. Every tree
+  woken as it lands (#779: `mj_setState` keeps no sleep)."""
+  from pluggybot import sleeping
   from pluggybot.humanoid import arms
   from pluggybot.humanoid.body import GRIP_S
   m, d = world.model, world.data
@@ -404,6 +406,7 @@ def shut_again(world, side: str, state, force: float, inertia: float, piece: str
   try:
     m.dof_armature[dofs] = inertia
     mujoco.mj_setState(m, d, state, mujoco.mjtState.mjSTATE_INTEGRATION)
+    sleeping.wake_all(m, d)
     mujoco.mj_forward(m, d)
     g = arms.Gripper(m, d, side)
     g.shut(force)
@@ -478,10 +481,12 @@ class JawsScene:
     return self.cases[self.k]
 
   def next(self) -> None:
+    from pluggybot import sleeping
     self.k = (self.k + 1) % len(self.cases)
     force, inertia, _ = self.case
     self.m.dof_armature[self.dofs] = inertia
     mujoco.mj_setState(self.m, self.d, self.state, mujoco.mjtState.mjSTATE_INTEGRATION)
+    sleeping.wake_all(self.m, self.d)       # ...as `shut_again` lands it (#779)
     mujoco.mj_forward(self.m, self.d)
     self.m.actuator_forcerange[self.act] = (-2 * force, 2 * force)
     self.d.ctrl[self.act] = 0.0
