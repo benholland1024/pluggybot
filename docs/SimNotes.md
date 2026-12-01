@@ -14620,6 +14620,45 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   further off the counter, where the frame's tag stood over the picture's top. So the reference's sidestep steps
   back the drift its legs counted, and it squares itself off the counter's right tag and the mat's before the long
   one.
+- **Where our reference's error at a pick comes from** (round 3's measurement, its own draws 7200-7215, and a local
+  flight): `spot` read the candle's tag to 3 mm and the reach to its pre-grasp got there to 6 mm, but the 15 cm carry
+  in took a posture of its own, which swung the hand 2.4 cm left and turned the stance 2.5 deg; with a 7 cm carry
+  in, the reach read ok 2.9 cm left of its aim -- and the legs' reckoning said the stance had moved 1.7 cm where it
+  truly had not (#746's `reach.dx`: a posture's swivel, by the legs alone).
+- **The left arm holds a fingers-ahead pre-grasp only so near the middle**: in front of the left shoulder, 0.15 m
+  before a product 0.44 m ahead, a pre-grasp 0.154-0.173 m left of the robot's middle was refused 7 times of 7, and
+  0.173-0.203 m reached 9 of 9 (round 4's timelines) -- so the reference picks from 0.21 m left (`PICK_LEFT`).
+- **A round product gripped short of its axis squeezes out of the jaws**: the candle gripped 2 cm short of its
+  middle had the pads' tips 2 cm past its widest, and held still at the carry pose its gap closed from 6.3 to 4.9 cm
+  as the squeeze fell from 40 to 20 N, and it slid out; at 40 N, 5 products of 16 slid out of the jaws in a carry
+  (round 5's timelines), and at 80 N the candles on the floor fell from 16 runs of 32 to 8 (round 6).
+- **A reach with a product in the hand stops short from how the robot stands**: of round 6's reaches from the carry
+  pose, 9 of 51 to the scanner's window and 4 of 55 over the mat stopped 2.6-27 cm from their goals, "out of reach
+  from how you truly stand" (3 more over the mat refused by the camera's judges); in a smoke one pushed on the
+  counter at 258 N as it set out, and its try again stopped at once on its way out.
+- **A press of 6 N does not find the mat with a product in the hand**: the pull down at 6 N backed off upward or
+  never went down in 5 of 15 set-downs (round 6's timelines), and those products were let go 5-11 cm up, past the
+  grader's 0.5 m/s by the mat (a free fall of 1.27 cm reaches it).
+- **The scanner reads a carried product as the robot arrives**: at the scanner's stance the carry pose holds the
+  code about 0.2 m from the window, inside the part's 22.4 cm, and the scanner read it in the stance's own steps in 5
+  of 16 timelines (round 6) -- some twice, as the steps took it out of view and back.
+- **A walk's hand-over lets go of what will not lift**: after a reach that stopped short at the edge of the arm's
+  reach, the sidestep's 2 cm lift did not come away (in 0.44 s) and the hand-over let the candle go, as #682 says it
+  does for what is held fast -- 3 candles of 16 in round 7's timelines, each after a window reach that stopped, and
+  round 7's one fall (7194) came in such a step.
+- **The empty hand backs out of a set-down only so far**: from the mat's stance 0.32 m off the counter, a back-out
+  of 0.22 m along the fingers was out of the arm's reach 13 times of 25 (0.15 m: 6 of 17), and a pull back after a
+  failed one dragged 3 set-down candles of 13 off the counter; two runs of 32 fell in the withdraw after one, and
+  one in a withdraw whose way home #693's raise sent again through the candle (round 5's 7274: let go at 95.20 s,
+  raised at 102.02, the candle moved 101.73-102.23, the fall at 102.58).
+- **Two products set down on one aim meet**: our reference first aimed both at the mat's middle, and in round 6 the
+  candle was off the mat or both tipped in 7 runs of 32 where the frame ended there; set 0.07 m either side
+  (`MAT_SPREAD`), round 7's 20 candles on the mat ended 5.4-11.8 cm left of its middle and its 10 frames 2.4-7.6 cm
+  right, 11.7-16.5 cm apart where both were, and the reference passed 3 runs of 32 where the one before passed none.
+- **A presentation reach from the carry pose stops short by its own start**: with the code held 0.17 m off the
+  window, a reach 0.36-0.43 m ahead stopped short 14 times of 23 (round 7's timelines) where 0.35-0.39 had stopped
+  5 of 29 (round 6's); but stood 4 cm nearer, one 0.367 m ahead still stopped 19.9 cm from its goal, near where it
+  set out (round 8's smoke).
 
 ## Debugging workflow that worked
 
