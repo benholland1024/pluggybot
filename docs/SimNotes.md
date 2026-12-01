@@ -9433,6 +9433,20 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     from where the hand pressed, lowered until its height read the press's
     again, slid the hand 2 cm across as it came down and put one cup off the
     table; a lighter press kept both the swing and the drift.
+  - **Round 3** (fresh dev draws 8096-8223, 128 a side, beside round 2's
+    candidate, one pod): the slide with the kitchen shelf's undo where its
+    move read false (`SHELF_CUP_UNDO`) laid 109 of 128 where 107, no fall
+    either way. It acted in 76 flights, and its cups came in 5 where they had
+    ended 2.7-5.0 cm off (two the lifted move's swings, three its drift) and
+    went out 1 -- but the slide swings too, 2 of 76 as the lifted move did,
+    and in one of the two the undo's `go` back dragged a cup its jaws no
+    longer held across the table at 0.56 m/s, a drop by the grade where the
+    reference laid it: not kept. Without the undo that cup is a loss, not a
+    knock (it stood 3.5 cm off), and the slide is the same flight everywhere
+    its move arrived.
+  - **Round 4's candidate**: the slide without the undo, the cup let go
+    where its move ends (`PASS_CUP_SLIDE`; the smokes' 5 mm variant byte for
+    byte).
 
 ## The place laid from the kitchen's shelf (#682's stage C, the full task)
 
