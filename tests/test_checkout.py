@@ -444,3 +444,139 @@ def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away(
     mujoco.mj_step(m, d)
   for name in checkout.PRODUCTS:
     assert abs(float(d.xpos[m.body(name).id][2]) - (-1.0)) < 1e-3, name
+
+
+# ---- the job, on the stub: offered, claimed, presented, bagged, graded -------------
+
+class _Mind:
+  """A mind as the claim reads one: a library, and nothing that decides."""
+  event_map = None
+  pending = None
+  interrupt_pending = None
+  can_escalate = False
+  spend = None
+  library = object()
+  decisions: list = []
+  model, backend = "none", "stub"
+  reasoning_effort = None
+
+
+def _checkout_life(tmp_path, monkeypatch):
+  """The stub's floor with the checkout counter on it as the house draws it,
+  the checkout put in (`checkout.attach`: put away), its scanner on the
+  first robot's hooks -- a house that has it (`checkout.SERVED`)."""
+  from pluggybot.activity.base import ActivitySet
+  from pluggybot.body import STUB_WORLD, StubBody
+  from pluggybot.economy.ledger import Ledger
+  from pluggybot.economy.tasks import TaskBoard
+  from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, world_config
+  monkeypatch.setattr(checkout, "SERVED", True)
+  spec = mujoco.MjSpec.from_string(STUB_WORLD)
+  spec.texturedir = "models/"
+  body = spec.worldbody.add_body(name=checkout.COUNTER, pos=[checkout.CX, checkout.CY, 0.0])
+  body.add_geom(name=f"{checkout.COUNTER}_geom", type=mujoco.mjtGeom.mjGEOM_BOX,
+                pos=[0, 0, checkout.TOP / 2], size=list(checkout.HALF))
+  checkout.attach(spec)
+  model = spec.compile()
+  data = mujoco.MjData(model)
+  mujoco.mj_forward(model, data)
+  stub = StubBody(model, data, grid_bounds=(19.0, -25.0, 25.0, -17.0))
+  life = HubLifecycle(model, data, realtime=False, world=HUMANOID_HOME, body=stub,
+                      battery_wh=world_config(HUMANOID_HOME)["hosting_battery_wh"],
+                      tasks=TaskBoard(path=str(tmp_path / "tasks.json")),
+                      ledger=Ledger(path=str(tmp_path / "ledger.json")), overseer=_Mind())
+  acts = ActivitySet(checkout.activities(model, data))
+  stub.step_hooks.append(acts.step_hook(model, data))
+  life.activities = acts
+  return life
+
+
+def _offer_checkout(life):
+  from pluggybot.lifecycle import HUMANOID_HOME, task_producer
+  maker = task_producer(life.tasks, HUMANOID_HOME, procedures=True)
+  made, secret = maker._build("checkout", checkout.COUNTER)
+  return life.tasks.offer("checkout", checkout.COUNTER, params=made, secret=secret, ttl=3000.0,
+                          t=float(life.data.time))
+
+
+class _Hand:
+  """A step hook standing in for a hand: holds a product at a pose each step."""
+
+  def __init__(self, life):
+    self.m, self.d, self.at = life.model, life.data, None
+
+  def __call__(self):
+    if self.at is not None:
+      name, xyz, quat = self.at
+      b = self.m.body(name).id
+      q = self.m.jnt_qposadr[self.m.body_jntadr[b]]
+      v = self.m.jnt_dofadr[self.m.body_jntadr[b]]
+      self.d.qpos[q:q + 3], self.d.qpos[q + 3:q + 7] = xyz, quat
+      self.d.qvel[v:v + 6] = 0.0
+
+
+def _present(life, hand, name, seconds=0.4):
+  """`name` held with its code 12 cm before the window -- the candle a copy
+  of its band toward it, the frame its back -- for `seconds`, then set down on
+  the mat's middle, still."""
+  s = life._target_activity(checkout.COUNTER)
+  w, out = s.window, s.axis
+  kind = checkout.PRODUCTS[name]
+  copy = stock.codes(kind)[0]
+  yaw = math.atan2(-out[1], -out[0]) - math.atan2(copy.normal[1], copy.normal[0])
+  quat = [math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)]
+  c, sn = math.cos(yaw), math.sin(yaw)
+  mx, my, mz = copy.middle
+  at = w + 0.12 * out - np.array([c * mx - sn * my, sn * mx + c * my, mz])
+  hand.at = (name, at, quat)
+  life.body.run(life.body.hold_routine(seconds))
+  x, y = checkout.to_world(*checkout.MAT_AT)
+  facing = [1.0, 0, 0, 0] if kind == "candle" else [0.0, 0, 0, 1.0]
+  hand.at = (name, np.array([x, y, checkout.TOP]), facing)
+  life.body.run(life.body.hold_routine(0.1))
+  hand.at = None
+
+
+def _grade_checkout(life, task_id):
+  life._done(ov_decision(task_id))
+  life.body.run(life._grade_routine())
+  return dict(life.tasks.get(task_id).verdict or {})
+
+
+def ov_decision(task_id):
+  from pluggybot.mind import overseer as ov
+  return ov.Decision(action="idle", reason="", done=task_id)
+
+
+def test_a_checkout_job_read_once_and_bagged_passes_on_the_seam(tmp_path, monkeypatch):
+  """The grade on the seam reads the scanner's own log from the claim
+  (`_hands_measured`'s `reads`): each product presented once and set on the
+  mat passes; the register's lines read 2."""
+  from pluggybot.procedure import axes
+  life = _checkout_life(tmp_path, monkeypatch)
+  task = _offer_checkout(life)
+  assert life._claim_task(task.id)
+  hand = _Hand(life)
+  life.body.step_hooks.insert(0, hand)
+  for name in checkout.PRODUCTS:
+    _present(life, hand, name)
+  assert axes.SENSORS["register.lines"].read(life) == 2.0
+  verdict = _grade_checkout(life, task.id)
+  assert verdict["ok"], verdict["reason"]
+  assert all(len(verdict["metrics"][p]["reads"]) == 1 for p in checkout.PRODUCTS)
+
+
+def test_a_checkout_job_with_a_code_read_twice_or_never_fails_on_the_seam(tmp_path, monkeypatch):
+  life = _checkout_life(tmp_path, monkeypatch)
+  task = _offer_checkout(life)
+  assert life._claim_task(task.id)
+  hand = _Hand(life)
+  life.body.step_hooks.insert(0, hand)
+  candle, frame = checkout.PRODUCTS
+  _present(life, hand, candle)
+  life.body.run(life.body.hold_routine(0.6))           # ...out of view past the part's 0.5 s
+  _present(life, hand, candle)
+  verdict = _grade_checkout(life, task.id)
+  assert not verdict["ok"]
+  assert "the frame's code was never read" in verdict["reason"], verdict["reason"]
+  assert "the candle's code 2 times" in verdict["reason"], verdict["reason"]
