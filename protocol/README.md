@@ -80,8 +80,12 @@ a call now:
 
 What the refusal said of whose limit it was, a limit a router stated and
 the names of the headers it sent stay off the wire (`overseer.
-CALL_OFF_WIRE`): the console's `DECIDE` line and the run's `decisions[]`
-carry them. A dead endpoint (no HTTP answer) still carries no `call`.
+CALL_OFF_WIRE`): the console's `DECIDE` line says the first two, a run's
+end names the headers, and the run's `decisions[]` keeps all three. A dead
+endpoint (no HTTP answer) still carries no `call`. The site's `call`
+consumer (`callFrom`) files six fields and ignores the rest, so an
+`offline` row gets the refusal's `wallS` and `cut: false`, and nothing of
+`status`, until a column is added.
 
 No bump: the fields are new and optional, and the event is the one every
 consumer already files.

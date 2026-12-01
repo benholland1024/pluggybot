@@ -3524,8 +3524,12 @@ class Usage:
   priced: bool = True
   errors: list[str] = field(default_factory=list)
   #: Every refused call by its status (#790's option 2), where `errors`
-  #: keeps the last five lines of any kind: a run's end says them all.
+  #: keeps the last five lines of any kind: a run's end says them all...
   refusals: dict[str, int] = field(default_factory=dict)
+  #: ...and every header name a refusal carried (`llm.kept_headers`): which
+  #: headers a router really sends on a no, for `llm.KEPT_HEADERS` to widen
+  #: on evidence.
+  refusal_headers: set[str] = field(default_factory=set)
 
   def unpriced(self) -> None:
     """This backend's rates are not knowable from here. Zero the rates and
@@ -3563,7 +3567,9 @@ class Usage:
             "priced": self.priced,
             "errors": list(self.errors[-5:]),
             # ABSENT where nothing was refused, as `interrupts` is
-            **({"refusals": dict(self.refusals)} if self.refusals else {})}
+            **({"refusals": dict(self.refusals),
+                "refusalHeaders": sorted(self.refusal_headers)}
+               if self.refusals else {})}
 
 
 class Overseer:
@@ -4965,13 +4971,22 @@ class Overseer:
 
   def _refused(self, e: BaseException, asked: float | None) -> dict | None:
     """The call record of an endpoint's NO (`llm.CallRefused`, #790's
-    option 2), counted by its status (`Usage.refusals`); None for any other
-    failure, which keeps no record (a dead endpoint: nothing answered)."""
+    option 2), counted by its status (`Usage.refusals`) and its headers'
+    names kept for the run's end (`Usage.refusal_headers`); None for any
+    other failure, which keeps no record (a dead endpoint: nothing
+    answered). ⚠ NEVER RAISES: it runs inside the call's `except`, and the
+    slot must be published or every next decision is `busy`."""
     if not isinstance(e, llm.CallRefused) or asked is None:
       return None
-    key = str(e.status)
-    self.usage.refusals[key] = self.usage.refusals.get(key, 0) + 1
-    return _refused_record(e, self.clock() - asked)
+    try:
+      record = _refused_record(e, self.clock() - asked)
+      with self._lock:                      # the decision's and the interrupt's workers
+        key = str(e.status)
+        self.usage.refusals[key] = self.usage.refusals.get(key, 0) + 1
+        self.usage.refusal_headers.update(record["headerNames"])
+      return record
+    except Exception:                       # noqa: BLE001 -- a record is evidence, never control
+      return None
 
   def _meter(self, response, into: "Usage | None" = None) -> None:
     """Bank one response's tokens. `into` is the escalation's own counter --
@@ -5302,7 +5317,8 @@ def _call_record(response, wall_s: float) -> dict:
 
 #: What of a refused call's record never rides the wire (#790's option 2):
 #: whose no it was, a limit a router stated, and every header it sent --
-#: the console's and `decisions[]`'s, never the viewers' (the `call` event).
+#: the console's (a run's end names the headers) and `decisions[]`'s, never
+#: the viewers' (the `call` event).
 CALL_OFF_WIRE = ("refusal", "rateLimit", "headerNames")
 
 

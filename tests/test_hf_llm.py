@@ -233,6 +233,83 @@ def test_a_refusal_a_stream_sends_first_is_said_by_its_own_code(monkeypatch):
   assert llm.CallRefused("HF router", 500, {"error": {"code": 429, "message": "x"}}).status == 500
 
 
+def test_only_a_fetch_says_what_a_refusal_carried(monkeypatch):
+  """#790's review: an endpoint's own body could carry our two keys, and
+  `CallRefused` read them as ours -- a 200 with `streamedError` made its
+  code the status, and an `httpHeaders` of the wrong shape broke the
+  record inside the call's `except`. Every payload an endpoint sent has
+  them taken out; a 200's error body, unstreamed, is its own code too
+  (the probe's, a local endpoint's); and a stream that answered before its
+  error (practice's, no wall) is a 500, never marked."""
+  class Whole:
+    status = 200
+    headers = {}
+
+    def __init__(self, body):
+      self.body = body
+
+    def __enter__(self):
+      return self
+
+    def __exit__(self, *a):
+      return False
+
+    def read(self):
+      return json.dumps(self.body).encode()
+  body = {"error": {"code": 429, "message": "slow"}, llm.HEADERS_KEY: {"values": []},
+          llm.STREAMED_KEY: True}
+  monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: Whole(dict(body)))
+  status, payload = llm._default_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  assert llm.HEADERS_KEY not in payload and llm.STREAMED_KEY not in payload
+  e = llm.CallRefused("HF router", status, payload)
+  assert (e.status, e.streamed, e.headers) == (429, False, {"names": [], "values": {}})
+  refuse(monkeypatch, 429, [("Retry-After", "1")], dict(body))
+  status, payload = llm.stream_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  assert llm.STREAMED_KEY not in payload and payload[llm.HEADERS_KEY]["values"] == {"retry-after": "1"}
+  # a malformed record of ours is no record, never a crash
+  assert llm.CallRefused("HF router", 429, {"error": "x", llm.HEADERS_KEY: {"values": []}}).headers == {
+    "names": [], "values": {}}
+
+  class Answered:
+    headers = {}
+
+    def __enter__(self):
+      return self
+
+    def __exit__(self, *a):
+      return False
+
+    def __iter__(self):
+      yield b'data: {"choices": [{"delta": {"content": "{\\"act"}}]}\n'
+      yield b'data: {"error": {"code": 502, "message": "upstream went away"}}\n'
+  monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: Answered())
+  status, payload = llm.stream_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  assert status == 500 and llm.STREAMED_KEY not in payload
+  assert llm.CallRefused("HF router", status, payload).status == 500
+
+
+def test_the_probe_says_a_refused_call_apart_from_who_answered(capsys):
+  """#790's review: a refusal has a call record now, and the probe -- what a
+  candidate is measured with -- read it as an answer: "unnamed" among who
+  answered, and the cost per call divided by calls nobody billed."""
+  import importlib.util
+  from pathlib import Path
+  from types import SimpleNamespace as Bag
+  path = Path(__file__).resolve().parent.parent / "scripts" / "overseer_probe.py"
+  spec = importlib.util.spec_from_file_location("overseer_probe", path)
+  probe = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(probe)
+  calls = [{"provider": None, "route": "openrouter", "tokensIn": None, "tokensOut": None, "cut": False,
+            "wallS": 0.8, "status": 429, "retryAfter": None},
+           {"provider": "deepinfra", "tokensIn": 9, "tokensOut": 1500, "cut": False, "wallS": 12.0}]
+  boss = Bag(decisions=[Bag(call=c) for c in calls], max_tokens=32768)
+  probe.report_calls(boss)
+  out = capsys.readouterr().out
+  assert "refused (nobody answered, nothing billed): 429 x1" in out
+  assert "unnamed" not in out and "deepinfra" in out
+  assert probe.answered(boss) == [calls[1]]
+
+
 def test_a_reasoning_models_thinking_is_not_a_malformed_answer():
   """`<think>` before the JSON is the model reasoning, not the model failing
   to answer -- only the second should ever become fallback:garbled."""

@@ -303,8 +303,29 @@ def test_a_refused_call_keeps_its_status_in_its_record(monkeypatch, menu, first_
                              "errorType": "rate_limit_exceeded",
                              **({"streamed": True} if first_chunk else {})}
   assert boss.stats()["refusals"] == {"429": 1}
+  assert boss.stats()["refusalHeaders"] == (
+    ["x-inference-provider"] if first_chunk
+    else ["retry-after", "x-inference-provider", "x-openrouter-error-origin"])
   assert boss.usage.errors == [
     f"call: CallRefused: HF router {500 if first_chunk else 429}: Provider returned error"]
+
+
+def test_a_record_that_cannot_be_made_never_leaves_the_mind_busy(monkeypatch, menu):
+  """#790's review: a refusal's record is made inside the call's `except`,
+  and a failure there left its slot unpublished -- the decision ran out its
+  deadline and every next one was `busy`, a mind silenced by its own
+  evidence. A record is evidence, never control: one that cannot be made
+  is none, and the decision is the plain offline one."""
+  from pluggybot.mind import llm
+
+  def broken(e, wall_s):
+    raise AttributeError("'list' object has no attribute 'get'")
+  monkeypatch.setattr(ov, "_refused_record", broken)
+  refused = llm.CallRefused("HF router", 429, {"error": {"message": "slow"}})
+  boss = Overseer(menu, client=FakeClient(refused), timeout_s=0.2)
+  first, second = boss.decide({}), boss.decide({})
+  assert (first.source, second.source) == ("fallback:offline", "fallback:offline")
+  assert first.call is None and "refusals" not in boss.stats()
 
 
 def test_a_refusal_reads_to_the_robot_as_any_offline_call_did(menu):

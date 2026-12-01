@@ -252,7 +252,9 @@ Before doing anything, read the doc that owns what you are about to touch:
   `offline` WITH A CALL RECORD (#790's option 2): its status -- a stream's
   first-chunk error by its own code -- `Retry-After`, and whose no it was,
   that last off the wire (`overseer.CALL_OFF_WIRE`); a run's end counts
-  every refusal by status (`Usage.refusals`).
+  every refusal by status and names their headers (`Usage.refusals`). ⚠ A
+  record is evidence, never control: one that cannot be made is none, and
+  the slot is published all the same (`_refused`).
 - **Two arms: `scripted`, the loop with no mind, and `autonomous`, the one
   mind** (issues #115, #427; Evaluation.md §2). There is no control: what is
   measured is the observatory's rows. A mind takes THREE rails off —

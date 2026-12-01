@@ -272,12 +272,22 @@ def refusal_fields(payload) -> dict:
   return out
 
 
+def _endpoints(payload):
+  """An endpoint's own payload with any key of ours it carried taken out:
+  only a fetch says what a refusal's headers were, or that a stream sent it
+  (`HEADERS_KEY`, `STREAMED_KEY`)."""
+  if isinstance(payload, dict):
+    payload.pop(HEADERS_KEY, None)
+    payload.pop(STREAMED_KEY, None)
+  return payload
+
+
 def _refusal_payload(e: urllib.error.HTTPError) -> dict:
   """What both fetches return for an HTTP refusal: its body's JSON (its
   reason where the body is not JSON: an HTML page), and what its headers
   said beside it (`HEADERS_KEY`, #790's option 2)."""
   try:
-    payload = json.loads(e.read().decode())
+    payload = _endpoints(json.loads(e.read().decode()))
   except Exception:                       # noqa: BLE001 -- body may be HTML
     payload = {"error": {"message": str(e)}}
   if isinstance(payload, dict):
@@ -307,7 +317,7 @@ def _default_fetch(url: str, body: dict | None, headers: dict,
                                method="POST" if body is not None else "GET")
   try:
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-      payload = json.loads(resp.read().decode())
+      payload = _endpoints(json.loads(resp.read().decode()))
       route = resp.headers.get("x-inference-provider")
       if isinstance(payload, dict) and (route or "provider" in payload):
         payload["provider"] = _who(payload.get("provider"), route)
@@ -377,9 +387,9 @@ def stream_fetch(url: str, body: dict | None, headers: dict,
           d = json.loads(chunk)
           if "error" in d:
             if end is None or not streamed:
-              # the stream's own no, read as a 500: its code is the
-              # refusal's (`CallRefused`, #790's option 2)
-              if isinstance(d, dict):
+              # before any delta, the stream's own no, read as a 500: its
+              # code is the refusal's (`CallRefused`, #790's option 2)
+              if isinstance(_endpoints(d), dict) and not streamed:
                 d[STREAMED_KEY] = True
                 d[HEADERS_KEY] = kept_headers(resp.headers)
               return 500, d
@@ -739,9 +749,9 @@ def build_client(backend: str, model: str, timeout: float = 8.0,
 
 class CallRefused(RuntimeError):
   """An endpoint's NO (#790's option 2): its text is `_error_line`'s, byte
-  for byte, and it carries what the refusal said beside it -- `status` (for
-  an error a stream sent before any delta, its own `code` where it carries
-  one: the exchange said 200 and the fetch 500), `headers` (`kept_headers`)
+  for byte, and it carries what the refusal said beside it -- `status` (an
+  error in a 200's body, or one a stream sent before any delta, read as
+  500: its own `code` where it carries one), `headers` (`kept_headers`)
   and `error` (`refusal_fields`). A RuntimeError, so `overseer.
   fallback_reason` reads it `offline` as it always read a refusal, and
   practice's retry, which reads " 429" in an error's text, is as it was."""
@@ -751,12 +761,14 @@ class CallRefused(RuntimeError):
       payload = {"error": payload}
     super().__init__(_error_line(label, status, payload))
     self.error = refusal_fields(payload)
-    self.streamed = bool(payload.get(STREAMED_KEY))
+    self.streamed = payload.get(STREAMED_KEY) is True
     own = self.error.get("code")
-    self.status = (own if self.streamed and isinstance(own, int) and 100 <= own <= 599
-                   else status)
+    self.status = (own if (self.streamed or status == 200) and isinstance(own, int)
+                   and 100 <= own <= 599 else status)
     kept = payload.get(HEADERS_KEY)
-    self.headers = kept if isinstance(kept, dict) else {"names": [], "values": {}}
+    shaped = (isinstance(kept, dict) and isinstance(kept.get("names"), list)
+              and isinstance(kept.get("values"), dict))
+    self.headers = kept if shaped else {"names": [], "values": {}}
 
 
 def _blames_format(payload: dict) -> bool:

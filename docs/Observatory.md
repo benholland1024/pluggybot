@@ -25,17 +25,31 @@ own headers and the error body's `metadata`. On the wire, the `call` event
 carries `status` and `retryAfter` for an `offline` decision a refusal
 answered (none came before); the console's DECIDE line says the rest
 (`refused 429 via openrouter: …`); a run's end prints every refusal by its
-status (`overseer refused : 429 x47`). The run-end error lines read
-`CallRefused: HF router 429: …` where they read `RuntimeError: …`: a
-reader's filter takes both.
+status and the names of the headers they carried (`overseer refused : 429
+x47`, `overseer refusal heads : …`).
+
+**What our own instruments read differently.**
+- The run-end error lines read `CallRefused: HF router 429: …` where they
+  read `RuntimeError: …`: a filter for them takes both,
+  `(RuntimeError|CallRefused): HF router [0-9]{3}:` (W2's `read_fellback.sh`
+  matched `RuntimeError` alone).
+- The new run-end lines begin `overseer refus`, which the wake export's
+  pattern for run-end lines (`overseer fell back on`) does not take: widen
+  it to `overseer (fell back on|refus)`.
+- The site's `call` consumer (rooftop `callFrom`) files six fields and
+  ignores the rest: an `offline` row now gets the refusal's `wallS` and
+  `cut: false` where it had nulls, and nothing of `status` until a column is
+  added.
+- Wednesday 12-02's wake runs b667f236, before this: it still reads
+  `RuntimeError`.
 
 **What the period is for.**
 - **Counting every failure by its status**, not the five a robot printed at
   each run's end (11-29: 47 of 99), and reading whose limit a 429 was: the
   DECIDE lines in the export (`log_mind.txt`) carry it.
 - **The first wake with it says which headers the router really sends on a
-  refusal** (`headerNames`, in `decisions[]`): widen `KEPT_HEADERS` only on
-  that evidence.
+  refusal** (the run's end, `overseer refusal heads`): widen `KEPT_HEADERS`
+  only on that evidence.
 - **Before it**: an `offline` decision has no `call`, and the router's words
   survive only in the run-end lines of a container still running.
 

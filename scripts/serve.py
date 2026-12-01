@@ -1050,6 +1050,10 @@ def report(r: dict, wall: float, life, publisher, pacer, label: str = "",
       # EVERY refused call by its status (#790's option 2): the five errors
       # below are a sample, the last of any kind
       print(f"overseer refused       : {status} x{n}")
+    if o.get("refusalHeaders"):
+      # ...and which headers the router sent with them, by name: the
+      # evidence `llm.KEPT_HEADERS` widens on
+      print(f"overseer refusal heads : {', '.join(o['refusalHeaders'])}")
     for err in o["errors"]:
       # A run that was scripted all along looks identical to a thoughtful one
       # from the outside unless this is printed.
