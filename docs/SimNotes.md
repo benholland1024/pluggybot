@@ -14561,13 +14561,19 @@ the withdraw's stand took it over backward.
   at once, the pelvis never moved, and the withdraw's arm stayed caught under
   board 3 ("something holds it there").
 - **The rule** (`Reach.pull`'s `deepest`, `_past_bound`): a procedure's pull
-  of a hand that holds nothing takes no posture bowed deeper than the body
-  stands in as it is asked, at its ask (`path_for`) and in its onward
-  replans (`posture_for`), the posture the body holds exempt. Flown first as
-  a kit patch on k900714370: the pull took turned stands (-15, -30 deg), the
-  pelvis stayed within 3.3 cm of its soles, the hand came out and the
-  withdraw home, no fall (the job failed on the dropped frame). A gripped
-  pull and the loop's own are as they were.
+  of a hand that holds nothing takes no posture bowed deeper than the posture
+  the body was asked before it, at its ask (`path_for`) and in its onward
+  replans (`posture_for`). Flown first as a kit patch on k900714370: the pull
+  took turned stands (-15, -30 deg), the pelvis stayed within 3.3 cm of its
+  soles, the hand came out and the withdraw home, no fall (the job failed on
+  the dropped frame). The patch bounded at the pitch the body READ itself
+  at, and at a check's settling stand that read -0.002 rad, which ruled out
+  every posture level with it; a body still rising out of a bow would be
+  bounded at its mid-rise pitch and could bow back down. So the bound is the
+  posture ASKED, never as sensed. A gripped pull and the loop's own are as
+  they were; the waist's turn and a deeper crouch are not bounded: at the
+  fall's draw the turned stands freed the hand, and a pull asked no posture
+  change at all left the arm caught under the board above.
 
 ## Debugging workflow that worked
 

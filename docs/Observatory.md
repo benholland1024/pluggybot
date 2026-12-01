@@ -10,7 +10,7 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### A procedure's empty-hand pull bows no deeper than it stood in as it was asked (#795's option 3; B5, `loop-795`) — opens when this PR is deployed
+### A procedure's empty-hand pull bows no deeper than the posture asked before it (#795's option 3; B5, `loop-795`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
 for byte as they were: no verb's text names the rule, and no History line is
@@ -21,9 +21,9 @@ in the PR, unbuilt.
 **The change** (`Reach.pull`'s `deepest`, `posture_for` and `path_for`,
 `_past_bound`; SimNotes, "A pull's bow out of a shelf"). A procedure's pull
 of a hand that holds nothing takes no posture bowed deeper than the posture
-the body stands in as the pull is asked -- at its ask and in its onward
-replans; the posture it holds is no posture taken. A gripped pull and the
-loop's own pulls are as they were.
+the body was asked before it (asked, never as sensed) -- at its ask and in
+its onward replans. A gripped pull and the loop's own pulls are as they
+were.
 
 **What the period is for.**
 - **The acceptance**: the shop shelf's (and every served job's) pulls of an

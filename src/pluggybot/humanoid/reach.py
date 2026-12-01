@@ -1634,11 +1634,10 @@ def trunk_model() -> SelfModel:
   return _TRUNK
 
 
-def _past_bound(posture, here: tuple, deepest: float | None) -> bool:
+def _past_bound(posture, deepest: float | None) -> bool:
   """Whether a posture search bounded at `deepest` (a pull's, #795) passes
-  over `posture`: bowed deeper than that pitch, rad -- never the posture the
-  body holds (`here`), which taking changes nothing."""
-  return deepest is not None and tuple(posture) != here and float(posture[1]) > deepest + 1e-9
+  over `posture`: bowed deeper than that pitch, rad."""
+  return deepest is not None and float(posture[1]) > deepest + 1e-9
 
 
 class Reach:
@@ -2414,8 +2413,7 @@ class Reach:
     posture it held again, and ended out of reach (#626, #627). `judge`: a
     procedure's, each posture it would change to passed over where its trunk
     would meet what it saw (#763, `_trunk`) -- the first such, `trunked`.
-    `deepest`: none but the one it holds bowed deeper than this pitch, rad
-    (a pull's, `pull`)."""
+    `deepest`: none bowed deeper than this pitch, rad (a pull's, `pull`)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     lean, arms = self._lean(), self._arms()
@@ -2439,7 +2437,7 @@ class Reach:
     if judge:
       self.trunked[side] = None
     for posture in order:
-      if _past_bound(posture, here, deepest):
+      if _past_bound(posture, deepest):
         continue
       if not stands(sm, posture, q0) or out_of_reach(sm, side, pos, -LEAN_MOST_M):
         continue
@@ -2476,8 +2474,8 @@ class Reach:
     and jerked the lid shut at 3.3 rad/s (#493). `postures`: those alone
     (`keep`). `judge`: a procedure's, each posture it would change to passed
     over where its trunk would meet what it saw (#763, `_trunk`) -- the
-    first such, `trunked`. `deepest`: none but the one it holds bowed deeper
-    than this pitch, rad (a pull's, `pull`)."""
+    first such, `trunked`. `deepest`: none bowed deeper than this pitch, rad
+    (a pull's, `pull`)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     poses = [np.asarray(p, dtype=float) for p in poses]
@@ -2503,7 +2501,7 @@ class Reach:
     if judge:
       self.trunked[side] = None
     for posture in order:
-      if _past_bound(posture, here, deepest):
+      if _past_bound(posture, deepest):
         continue
       # ⚠ ...AND THE ROBOT AS IT STANDS, its model posed off its senses, in
       # the posture it holds: up a lid's arc it stood 4 cm behind the
@@ -2682,13 +2680,15 @@ class Reach:
     # where it is, it goes as far as its arm reaches from there
     if verb:
       self.trunked[side] = None
-    # ...and a `verb`'s whose hand holds nothing, none bowed deeper than the body
-    # stands in as it is asked, here or on its way (#795): an empty hand left in
-    # a shelf as the body rose from such a bow drew the pelvis 0.39 m past its
-    # statue, and the head rose into the board above at 822 N -- over backward.
-    # (One kept, #719, takes no other posture anyway.)
-    deepest = (float(self._standing_in()[1]) if verb and not gripped and kept is None
-               else None)
+    # ...and a `verb`'s whose hand holds nothing, none bowed deeper than the
+    # posture the body was asked before it (#795), here or on its way: an empty
+    # hand left in a shelf as the body rose from such a bow drew the pelvis
+    # 0.39 m past its statue, and the head rose into the board above at 822 N --
+    # over backward. ⚠ THE POSTURE ASKED, NEVER AS SENSED: off the IMU a settling
+    # stand read -0.002 rad and ruled out every posture level with it, and a
+    # body rising out of a bow was bounded at its mid-rise pitch. (One kept,
+    # #719, takes no other posture anyway.)
+    deepest = float(self.posture[1]) if verb and not gripped and kept is None else None
     bound = {} if deepest is None else {"deepest": deepest}
     posture = (None if not gripped and self._pressed(self.force[side], force)
                else kept if kept is not None
