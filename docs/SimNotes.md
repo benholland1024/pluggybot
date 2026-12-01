@@ -14793,6 +14793,148 @@ withdraw's stand drove it there at 1,918 N and over backward.
   200 tries and the station's checks identical, and the shop shelf 27 and 25
   of 32 on its tour halves on both, the base falling at k900714370 and C2 not.
 
+## A hanging hand drawn in (issue #798's option (b))
+
+In #757's clearing rounds (the loop of 11-30's C2) the clear reference's best
+version fell 5 times in 192 flights, each the same way: the left hand's hover
+reach for a dish stopped on its way out, "caught on something", and the
+`withdraw` after it went over. Round 10's three (draws 5995, 6005 and 6012)
+replay on the dev box bit for bit against their EPYC 7642 rows (C4), and in
+each the chain is the same. As the RIGHT arm's withdraw came home, the waist
+turned home and swung the hanging left hand forward under the table top's
+edge: the hanging gripper's top is at 0.69-0.70 m and the top's underside at
+0.69, with the pelvis 0.13-0.18 m from the edge. Later steps dragged the hand
+along the top and into the leg; the left arm's own pre-pose `move`s pressed
+it there at 103-253 N while the arm, stalled, read 14-33 N; and the hover
+reach's way out, its waist turned 45-60 deg toward the dish, caught the top
+(228-318 N), and the withdraw went over.
+
+C4 measured option (a), a step keeping its hanging hands off what its depth
+camera saw at their height (`loop-798`, a record): it removed the three falls
+but stopped the served lay's own walk-in 4-7 cm short and lost 2 of its 4
+lays. It also read which of the robot's own readings would have caught each
+fall: the hanging arm's own force estimate past 20 N for 0.2 s fired in each
+fall's step back, 14-17 s before the fall, in none of the four served lays,
+and never while the hand touched nothing.
+
+**What (b) is.** That reading, at every command of the arm (100 Hz), on a hand
+whose arm is at its rest with its way home over -- the end of a way home
+belongs to #693's `HELD_S` and is never read: the right arm read 108-121 N
+there for 0.3-0.5 s as its withdraw came home onto the table. A hand that
+reads it is DRAWN IN: its shoulder pitched 0.2 rad back from its rest, which
+at the stand takes the hand 10 cm back and 1.3 cm lower, its front 9.5 cm
+behind the toes (a table's top the robot stands at is ahead of them), and
+holds it there while the arm stays at rest, through walks and steps, until it
+next goes out. A push is read only once its drivers have read the arm at its
+rest since it came there: a fresh reach after a stand-up drives the arms home
+from wherever the get-up left them, and that drive reads as a hand's force
+(the first review's finding). Its way is judged first on a model of itself as
+it stands, from its command and from where its drivers read it: every part of
+the arm kept 2 cm off the robot's own parts it meets (the trunk, both thighs
+and shanks, the other arm), or begun nearer no nearer, and off another robot
+ONE look sees, as #678's ways home keep off one -- looked for only once its
+own parts are clear (alone, or refused for its own body, no look, so a robot
+alone flies bit for bit); on the model it is clear at the stand, in every
+square posture and turned up to 30 deg, and refused only in a crouch turned
+45-60 deg away from the hand's side, where the hanging hand already lies at
+its own thigh and the way back takes it 1-2 cm deeper -- refused, nothing
+moves, said once, and judged again only once the push has let up and is read
+again (the second review: a hand held at its own thigh would otherwise be
+judged and said five times a second). No push is read while the trunk is past
+12 deg off the posture its legs hold (a body toppling before its fall watch
+takes the legs). Nothing judges it against the world (the depth camera never
+looks beside or behind the hip); its drivers watch it as a way home's end is
+watched: not read there `HELD_S` after its command arrived, it is left where
+they read it, pressing on nothing -- its 0.2 rad is under what #693's stall
+and tip-back holds read -- and until then it is a hand moving (no rest, no
+walk's hand-over, though a step aside goes on). The walker sees the drawn arm: walk2's
+scripted arms trained to 0.3 rad back, and on a bare floor, seven commands
+three times each, it walked as with its arms at rest -- no fall, never still,
+a straight walk turning 0.0001-0.0012 rad a metre against 0.005-0.009 at rest
+and 0.012-0.018 shown its arms at rest (#751's cure, not taken).
+
+**Why drawn in, and not a refusal.** In 5995 the reading fires at 205.57 s, in
+the step back; the step back itself frees the hand (no contact from 206.70
+s), and the step in puts it back under the top (from 210.56 s, at 4-36 N,
+the arm reading 16 N at most: under the line). A refusal latched until the
+hand reads free would have cleared before the pre-pose and refused nothing;
+one latched for the run would end every later use of that hand and leave it
+in the trap. Drawn in, the hand stays 10 cm back of where it was trapped
+through every step that follows. Nothing the robot reads says it: each
+draw-in, refusal or draw-in held short is a line of the log alone (`ARM:`),
+which the observatory's export copies with the sim's log.
+
+**Measured** (the loop of 11-30's C5; `~/pluggybot-training/loop-1130/c5-pushread/`).
+The reading as built, flown passively at the command rate on C2's tree,
+fires on the left hand in each of the three falls, in the step back, 8.7-11.6
+s before the left pre-pose's first `move` (205.57, 326.65 and 232.38 s), and
+never on the right, whose readings past the line all came at its way home's
+end; the passive flights replay C4's rows bit for bit. With (b) on C2's tree,
+each flight draws its left hand in once, at those instants, and the hand
+leaves the top within 0.2-0.25 s. None falls where the base fell. In 5995 the
+pre-pose's `move`s then pressed the hand at 23 N where the base's pressed it
+at 103-253, the hover reach held and took the fork, and the robot fell at
+235.5 s in the put's reach to the tray (a jaw pad on the tray's wall at 70 N)
+-- where the base never got; 6005 cleared on until its run ended at 566 s
+(its plates off the tray), and 6012 until a later withdraw's way home was
+held on the table's top, at 282 s.
+
+**What (b) read on Ben's bar, and (b')** (the loop of 11-30's C5b). On one pod
+(a Xeon E5-4667 v4; `loop-staging` 255992c0 beside (b), 736 flights a tree)
+(b) read 613 passes and 1 fall where the base read 615 and 2, held out no job
+worse by more than one: not met by its letter. It acted in 12 of 936 flights
+(the tours 3 of 160, the hands checks 8 of 576, the robots' own 200 tries 1),
+and every flight it parted had a draw-in. Replayed with every contact of each
+arm recorded (the sim's, for the record), each draw-in had something real on
+the arm. In the 8 hands checks it was the right forearm or gripper on the
+robot's own right thigh, standing, in the cube's crouch (contact runs of 55-163
+N): the arm's reading cannot tell its own body from the world. In the 3 tours
+it was the hanging hand brushing the restaurant's dining table 3 on the walk to
+table 0, the walking policy holding the legs (43-77 N); 2 of those 3 lays then
+failed downstream, with no fall. In the try it was a forearm on the store's
+counter as the robot fell. A gate on the walking policy's legs alone would
+have removed (b) from C2's three falls too: each of their draw-ins came inside
+`step(ahead=-0.3)`, a walk on the walking policy.
+
+(b') adds three things. No push is read where the robot's model of itself,
+both arms posed as their drivers read them, puts that arm within 1 cm of its
+own trunk, legs or other arm (`PRESS_OWN_M`, `_on_itself`): at the cube checks'
+ten firings the model put the right arm between 1.4 mm through its thigh and
+1.5 mm off it, and at every command there past 20 N within 2 mm, while at
+C2's six firings the left arm stood 3.0-3.4 cm off its torso; it is judged
+as a run reaches the hold, never every command, and on its own body the run
+begins again. While the walking policy has the legs, a push is read only
+inside a procedure's `step` (`Reach.stepping`, off `HumanoidMission.stepping`,
+which `HumanoidBody.verb_step_routine` holds for its whole walk; never
+the loop's own, a charge's seat or the lost search). And a joint `move` of an
+arm drawn in walks it back to its rest first, at the move's own speed, the
+joint asked left where it is (`HumanoidBody.ramp_routine`), where that way is
+judged clear as its draw-in's was (`Reach.way_clear`: its own parts, then
+another robot one look sees; refused, the joint moves from where it was drawn
+in): left 0.2 rad back,
+5995's pre-pose no longer caught and its run fell later, elsewhere; walked back
+first (C5's counterfactual), 5995 falls where the base does, 6005's withdraw is
+held and 6012 never catches. The dev box replays that pod's Xeon flights bit
+for bit (the six cube checks' ends).
+
+**What (b') read** (C5b, 54e9c12a). Locally, the served lays at tour table
+32-35 end at the base's hashes, all four laid with no draw-in, the pair's
+fixture day is the base's but for two wall-clock stamps, and C2's three are
+C5's counterfactual: 6005 and 6012 no longer fall, and 5995 falls where the
+base does (219.4 s against 219.6). On one pod (an AMD EPYC 7B12;
+`loop-staging` 255992c0 beside it, 736 flights a tree) it met Ben's bar by
+its letter, by equality: 615 passes and 2 falls on both trees, every held-out
+job equal, 735 of the 736 flights ending at the base's hash; the robots' own
+200 tries read 5 passes and 3 with a fall on both trees, none flipped. (b)'s
+rule, read passively on the base there, fires in (b)'s 12 flights at (b)'s
+instants, and (b') drew in in 2 of the 936, each a push from outside: a
+forearm on the store's counter as a try fell, as under (b); and in lid_12,
+its first push declined (the forearm on its own thigh, the model's room -0.2
+mm), the right gripper pressed on the counter at 33.68 s (27.2 N by the sim,
+the model holding the arm 31.5 mm off its own body). Drawn in, the gripper
+came off the counter and the robot fell at 50.7 s where the base fell at
+37.7, the lid failing on both trees.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
