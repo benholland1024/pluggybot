@@ -12,22 +12,28 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ### A hand a walk carried is no longer out, and the body text says so (#774 (a)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
 
-**What the robots read** moves by one clause, on purpose: the prompt
-`3f8b2dc7…` (72,160 characters, 17 sections) becomes `efdaa421…` (72,200),
-one section moved, PROCEDURES YOU MAY WRITE (+40); the session host's hello
-`9dcf6202` becomes `0d02824f` (its body section). No History line is new or
-reworded. A draft for Ben, YOUR BODY's definition, BEFORE (71 characters):
-"A hand that is OUT is one you have reached with, until you withdraw it."
-AFTER (111): "A hand that is OUT is one you have reached with, until you
-withdraw it or a walk takes it home or to your side." The clause is said only
-where the walk's text is (a world whose verbs give a `step`, the served pair's
-and every practice's), and nowhere else. #774's own draft said "or a walk
-carries it to your side": by it, a hand a walk brought home empty would still
-be out.
+**What the robots read** moves by one clause, on purpose: on `loop-staging`
+e0eaf6e2 the prompt `87e52cc0…` (72,462 characters, 17 sections) becomes
+`f44a1a73…` (72,502), one section moved, PROCEDURES YOU MAY WRITE (+40); the
+session host's hello `53cee523` becomes `23dad112` (its body section). No
+History line is new or reworded. A draft for Ben, YOUR BODY's definition,
+BEFORE (71 characters): "A hand that is OUT is one you have reached with,
+until you withdraw it." AFTER (111): "A hand that is OUT is one you have
+reached with, until you withdraw it or a walk sends it home or to your
+side." The clause is said only where the walk's text is (a world whose verbs
+give a `step`, the served pair's and every practice's), and nowhere else.
+#774's own draft said "or a walk carries it to your side": by it, a hand a
+walk brought home empty would still be out. Built first on 503a9a6c (C11,
+`loop-words4`'s f0cc1cac: the prompt `3f8b2dc7…` -> `efdaa421…`, the hello
+`9dcf6202` -> `0d02824f`) it said "takes it home"; brought onto the release
+tree, beside `loop-693t`'s arm left held on its way home for the walk to go
+with, a walk SENDS it home (B4): a hand whose way home a walk left held is
+no hand out either, and no walk took it home.
 
 **What a deployed robot does**: nothing new. A carried hand was never out
-(`Reach.out`: a pose of its own), and `move_hand` and `pull` refuse it,
-"your left hand is not out: `reach` with it first", as before.
+(`Reach.out`: a pose of its own), nor one whose way home was held (phase
+"held"), and `move_hand` and `pull` refuse it, "your left hand is not out:
+`reach` with it first", as before.
 
 **Why** (#774 (a)). The walk text says a carried hand stays at the robot's
 side "until you reach with that hand again or withdraw it", and the

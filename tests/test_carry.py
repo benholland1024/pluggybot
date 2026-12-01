@@ -465,7 +465,9 @@ def test_a_hand_a_walk_carried_is_not_out_and_your_body_says_so():
   again or withdraw it -- yet a carried hand is no hand out (`Reach.out`: a
   pose of its own), and `move_hand` and `pull` refuse it "not out" (C2d's
   instrument, 19 times after a step). Where there are walks the definition
-  says a walk ends it; where there are none it names no walk."""
+  says a walk ends it; where there are none it names no walk. ⚠ A walk SENDS
+  it home: one whose way home is held, left where it is held for the walk to
+  go with (#693), is no hand out either -- "takes it home" read as still out."""
   body = body_for(*_floor())
   m = body.mission
   try:
@@ -474,11 +476,17 @@ def test_a_hand_a_walk_carried_is_not_out_and_your_body_says_so():
     assert not m.reach.out("left")
     assert body.run(body.move_hand_routine("left", (0.4, 0.2, 0.9)))["why"] == "not out"
     assert body.run(body.pull_routine("left", (1.0, 0.0, 0.0), 10.0, 0.05))["why"] == "not out"
+    m.reach.goal["right"] = HandGoal(np.array([0.4, -0.2, 0.9]))
+    m.reach.phase["right"] = "held"
+    assert not m.reach.out("right")
+    assert body.run(body.move_hand_routine("right", (0.4, -0.2, 0.9)))["why"] == "not out"
+    assert body.run(body.pull_routine("right", (1.0, 0.0, 0.0), 10.0, 0.05))["why"] == "not out"
   finally:
     body.close()
   told = " ".join(mp.system_prompt(st.hand_facts()).split())
   assert ("A hand that is OUT is one you have reached with, until you withdraw it or a "
-          "walk takes it home or to your side. Before a `step` or any other walk") in told
+          "walk sends it home or to your side. Before a `step` or any other walk") in told
+  assert "and a `withdraw` or the next walk sends it home again" in told
   bare = " ".join(mp.system_prompt(st.hand_facts(step=False)).split())
   assert "A hand that is OUT is one you have reached with, until you withdraw it. " in bare
   assert "walk" not in bare.partition("A hand that is OUT")[2].partition("VERBS")[0]
