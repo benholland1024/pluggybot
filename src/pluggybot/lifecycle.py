@@ -7926,7 +7926,7 @@ def home_activities(model, data):
   from pluggybot.home import restaurant, storeroom, store
   acts += storeroom.activities(model, data)
   acts += restaurant.activities(model, data)
-  # ...and the shop's stock, where a world has it (#736: none served yet)
+  # ...and the shop's stock, where a world has it (#736)
   acts += store.activities(model, data)
   return ActivitySet(acts)
 
@@ -8494,11 +8494,11 @@ def world_config(world: str) -> dict:
     raise ValueError(f"unknown world {world!r} ({HUMANOID_HOME}; the quadruped's "
                      f"home_quad left with it in #559, the rover's in #376)")
   from pluggybot.home import world as home
-  from pluggybot.home import jobs
+  from pluggybot.home import jobs, store
   from pluggybot.home.areas import area_ids
   from pluggybot.humanoid import world as humanoid_world
-  from pluggybot.perception.tags import (BOARD_TAG_IDS, COUNTER_TAG_IDS, PLACE_TAG_IDS,
-                                         PLATE_TAG_IDS)
+  from pluggybot.perception.tags import (BOARD_TAG_IDS, COUNTER_TAG_IDS, LABEL_TAG_IDS,
+                                         PLACE_TAG_IDS, PLATE_TAG_IDS)
   return {
     "model": "models/home_world.xml", "model_name": HUMANOID_HOME,
     "body": "humanoid",
@@ -8524,11 +8524,14 @@ def world_config(world: str) -> dict:
     # ...the task areas' tags its robots find and remember (#419; the
     # humanoid's `find`, #559's stage 3): the house's -- the lab's plate
     # signs, the whiteboards' and the areas' -- the storeroom counter's row,
-    # over its four jobs (`home.storeroom`), and the restaurant's place card,
-    # out while its job is (#560, `home.restaurant`). No verb presses a
-    # plate, and its walks keep off none: one crossing a plate presses it.
+    # over its four jobs (`home.storeroom`), the restaurant's place card,
+    # out while its job is (#560, `home.restaurant`), and the shop shelf's
+    # labels, out while its job is (#736, `home.store`), as a look takes them
+    # (`humanoid.places.place_tags`). No verb presses a plate, and its walks
+    # keep off none: one crossing a plate presses it.
     "places": PLATE_TAG_IDS + tuple(t for ids in BOARD_TAG_IDS.values() for t in ids)
-              + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS,
+              + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS
+              + (LABEL_TAG_IDS if store.SERVED else ()),
     # ...and its hand jobs' targets by their kinds (`home.jobs`): the
     # storeroom counter's props (#559, stage 3), each the target of its job,
     # and the restaurant's table a place is laid at (#560)

@@ -40,18 +40,21 @@ def test_the_offers_say_where_by_their_areas_terms_and_never_a_position(tmp_path
   from pluggybot.economy.tasks import KINDS, TaskBoard
   from pluggybot.home import places as addresses
   from pluggybot.lifecycle import HUMANOID_HOME, task_producer, world_targets
-  board = TaskBoard(path=str(tmp_path / "t.json"))
-  producer = task_producer(board, HUMANOID_HOME, procedures=True)
-  offered = list(producer.cadence.kinds)
+  from pluggybot.economy.cadence import default_cadence
+  offered = list(default_cadence(HUMANOID_HOME).kinds)
   assert offered
+  # ...one of each standing at once and a bare one: more than the board's cap
+  board = TaskBoard(path=str(tmp_path / "t.json"), max_offered=len(offered) + 1)
+  producer = task_producer(board, HUMANOID_HOME, procedures=True)
+  assert list(producer.cadence.kinds) == offered
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in offered:
     area = here[KINDS[kind].target_kind][0]
     params, secret = producer._build(kind, area)
     job = board.offer(kind, area, params=params, secret=secret, t=1.0)
     shown = job.as_context(1.0)
-    assert shown["directions"] == addresses.area(area)["directions"], kind
-    assert shown["address"] == addresses.area(area)["address"], kind
+    assert shown["directions"] == addresses.area(area, kind)["directions"], kind
+    assert shown["address"] == addresses.area(area, kind)["address"], kind
     assert not re.search(r"-?\d+\.\d+\s*,\s*-?\d+\.\d+", job.description), (
       kind, job.description)
     assert "write the procedure" in job.description, kind
@@ -61,8 +64,10 @@ def test_the_offers_say_where_by_their_areas_terms_and_never_a_position(tmp_path
   # rule): the producer is handed the places and what a draw's sentence
   # names (#736: the shelf's labels, off the draw alone), and nothing else
   assert set(producer.facts) == {"places", "words"}
+  from pluggybot.home import store
   from pluggybot.lifecycle import world_config
-  assert all(producer.facts["words"](t, 3) == {} for t in world_config(HUMANOID_HOME)["jobs"])
+  for t in world_config(HUMANOID_HOME)["jobs"]:
+    assert producer.facts["words"](t, 3) == (store.labels(3) if t == store.SHELF else {}), t
 
 
 def test_the_prompt_says_what_a_bare_return_does():

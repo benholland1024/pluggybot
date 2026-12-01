@@ -9,10 +9,9 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     `set_table` at the restaurant's table (#560) -- or
                     `set_table_pass`, its place laid from the pass, or
                     `set_table_shelf`, laid from the kitchen's shelf (#682's
-                    stage C, never offered; a kind with no reference written
-                    yet is refused), or `stock_shelf`, the shop's shelf
-                    stocked from its cart (#736, never offered: its stock put
-                    into the house by this script) -- as the cadence offers it -- the area's address and directions,
+                    stage C; a kind with no reference written yet is
+                    refused), or `stock_shelf`, the shop's shelf stocked from
+                    its cart (#736) -- as the cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
                     set out -- claimed, the hand-written reference's two
@@ -180,14 +179,14 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   pack, near-field on, the world's activities on its seam, a board and a
   ledger, a mind with a library -- at `start`, a fresh map begun, drawing
   `noise`'s noise (None: the robot's own). `stock`: the shop's stock put
-  into the house as its job would bring it (#736: no served house has it
-  yet, `home.store`), put away until the offer sets it out."""
+  into the house as its job brings it, where the served house has none
+  (`home.store.SERVED`), put away until the offer sets it out."""
   from pluggybot.body import body_for
+  from pluggybot.home import store
   cfg = world_config(HUMANOID_HOME)
   spec = world_spec(cfg["model"])
-  if stock:
+  if stock and not store.SERVED:
     from pluggybot.evaluation import counter as ct
-    from pluggybot.home import store
     store.attach(spec, ct.stock_set_out(0))
   model = spec.compile()
   data = mujoco.MjData(model)
@@ -438,7 +437,7 @@ def main() -> None:
   parser.add_argument("--feature", choices=tuple(HAND_JOBS), default="drawer",
                       help="the hand job: the drawer, the door, the cube, the chest or the "
                            "table, or the table laid from the pass or from the kitchen's shelf, "
-                           "or the shop's shelf stocked (never offered)")
+                           "or the shop's shelf stocked")
   parser.add_argument("--view", action="store_true", help="watch one flight in the viewer")
   parser.add_argument("--n", type=int, default=1,
                       help="how many draws, from --draw, a process each")

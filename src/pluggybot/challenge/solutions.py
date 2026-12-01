@@ -975,12 +975,11 @@ def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
 SHELF_LIBRARY, SHELF = _shelf_job()
 
 
-#: THE SHOP'S SHELF STOCKED (#736; not offered): the walk to the cart, then
+#: THE SHOP'S SHELF STOCKED (#736): the walk to the cart, then
 #: the shelf check's procedure from the check's start
 #: (`evaluation.hands_check.SHELF`, its labels filled from the job's,
 #: `job_routine`). The walk finds the shop's left wall tag (70) round the
-#: shop's address -- the labels are no place of the served house's
-#: (`world_facts`), so `find` takes none of them -- walks to `STOCK_OUT` m
+#: shop's address, walks to `STOCK_OUT` m
 #: out of the shelf in front of where the cart stands (off that tag by the
 #: store's layout, `home.store`), faces the shelf, steps to 0.62 m from the
 #: frame's tag, then in to leave the frame 0.35 m ahead and 0.19 m left

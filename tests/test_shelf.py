@@ -439,22 +439,30 @@ def test_the_stock_is_compiled_put_away_set_out_and_put_away_again():
   assert act.flags["setOut"] is False
 
 
-def test_the_stock_is_not_in_the_served_house():
-  """#736's stage 1 offers nothing: the served house carries no stock, so
-  its geometry, its fingerprint and the scenes the site vendors are as they
-  were. It comes in with the job that offers it."""
+def test_the_stock_is_in_the_served_house_with_its_job(monkeypatch):
+  """#736's stage 1 offered (Ben's word of 11-30): the served house carries
+  the stock, put away until an offer sets it out, its geometry, its
+  fingerprint and the scenes the site vendors moved with it; served without
+  it (`store.SERVED` False), the house is as it was."""
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
   from pluggybot.robot import world_spec
   model = world_spec(world_config(HUMANOID_HOME)["model"]).compile()
-  assert not store.present(model)
+  data = mujoco.MjData(model)
+  mujoco.mj_forward(model, data)
+  assert store.present(model) and store.away(model, data, store.SHELF)
   names = {model.body(b).name for b in range(model.nbody)}
-  assert not names & set(st.BODIES)
+  assert set(st.BODIES) <= names
+  monkeypatch.setattr(store, "SERVED", False)
+  bare = world_spec(world_config(HUMANOID_HOME)["model"]).compile()
+  assert not store.present(bare)
+  assert not {bare.body(b).name for b in range(bare.nbody)} & set(st.BODIES)
 
 
-def test_the_served_houses_hold_is_counted_as_before(monkeypatch):
-  """`dishware.set_const` counts the products' hold too, and in the served
-  house -- no stock in it -- an offer's redraw holds the dishware's pieces
-  alone at `mj_setConst`, as it did, and puts them away held."""
+def test_the_served_houses_hold_is_counted_with_the_stock(monkeypatch):
+  """`dishware.set_const` counts the products' hold too: in the served house
+  -- its stock put away in it -- an offer's redraw holds the dishware's
+  pieces and the stock's products, both put away, at `mj_setConst`, and
+  sets the pieces out unheld."""
   from pluggybot.home import restaurant
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
   from pluggybot.robot import world_spec
@@ -468,7 +476,8 @@ def test_the_served_houses_hold_is_counted_as_before(monkeypatch):
     return real(m, d)
   monkeypatch.setattr(mujoco, "mj_setConst", spy)
   restaurant.set_out(model, data, restaurant.TABLE, 3)
-  assert seen == [set(dw.PIECES)] and model.ngravcomp == len(dw.PIECES)
+  assert seen == [set(dw.PIECES) | set(st.PRODUCTS)]
+  assert model.ngravcomp == len(dw.PIECES) + len(st.PRODUCTS)
   assert all(model.body_gravcomp[model.body(p).id] == 0.0 for p in dw.PIECES)
 
 

@@ -27,7 +27,7 @@ NET rate into the pack plugged in at its station, which the charge timeout
 is sized against), and per hand job (`--actions`, each from the station
 with its area remembered -- found again where a station's fix dropped it
 with the map -- its reference's procedures flown; the shop's shelf's,
-#736, in a house its stock is put into, as no served one has it yet). A
+#736, in a house its stock is put into where the served one has none). A
 job is taken from any of the world's stations (#560: one in each
 building), and the table carries the dearest: `--station` names the one
 every job is flown from -- the mall's, 43 m by route from the storeroom's
@@ -44,8 +44,8 @@ several of each:
 instead (`humanoid.world.RESERVE_WH`). ⚠ `--write` OVERWRITES `energy.json`'s
 rows it measured -- the jobs', the explore's rate and the charge's watts --
 and its `measuredOn` note (never a kind no robot is offered, a job flown
-with its area forgotten, or a run in a house the shop's stock was put into:
-`fold`): a re-price is folded in by hand, the dearer of two honest readings
+with its area forgotten, or a run in a house this script put the shop's
+stock into: `fold`): a re-price is folded in by hand, the dearer of two honest readings
 carried, each job's from its dearest station.
 """
 
@@ -70,8 +70,8 @@ from pluggybot.lifecycle import (
 #: The humanoids' hand jobs (#559, stage 3; #560), priced on request, by
 #: kind: each with a hand-written reference (`challenge.solutions`), at its
 #: target -- a prop on the storeroom's counter, the restaurant's table, the
-#: shop's shelf (#736, in no served house: its stock put into this one for
-#: it, `world_model`) -- its procedures flown from the station with its
+#: shop's shelf (#736; its stock put into the house for it where the served
+#: one has none, `world_model`) -- its procedures flown from the station with its
 #: place remembered.
 HAND_JOBS = solutions.TARGETS
 #: ...and the tags a job's reference finds before its place's, found first
@@ -133,13 +133,20 @@ def address_of(target: str) -> dict:
   return area(AREA_OF.get(target, target))["address"]
 
 
+def stocked(actions) -> bool:
+  """Whether this script puts the shop's stock into the house for
+  `actions`: where the shelf is priced and the served house has none
+  (`home.store.SERVED`)."""
+  return not store.SERVED and any(HAND_JOBS[a] == store.SHELF for a in actions)
+
+
 def world_model(world: str, actions=()) -> mujoco.MjModel:
   """The world compiled with its body in it -- and, where the shop's shelf is
-  priced, its stock put in, put away until the job's offer sets it out, as
-  `scripts/solve.py --feature shelf` puts it (#736: no served house has it
-  yet, `home.store`); the house as served otherwise."""
+  priced where the served house has none (`home.store.SERVED`), its stock
+  put in, put away until the job's offer sets it out, as `scripts/solve.py
+  --feature shelf` puts it (#736); the house as served otherwise."""
   spec = world_spec(world_config(world)["model"])
-  if any(HAND_JOBS[a] == store.SHELF for a in actions):
+  if stocked(actions):
     from pluggybot.evaluation import counter as ct
     store.attach(spec, ct.stock_set_out(0))
   return spec.compile()
@@ -237,8 +244,9 @@ def measure(world: str, actions, battery_wh: float, explore_s: float,
   life.explore_deadline = 1e9
 
   out: dict = {"world": world, "batteryWh": battery_wh, "actions": {},
-               # ...in a house its stock was put into, which no served one has
-               "stock": any(HAND_JOBS[a] == store.SHELF for a in actions)}
+               # ...in a house this script put the stock into, which the
+               # served one is not
+               "stock": stocked(actions)}
   try:
     life.body.start_at(*cfg["start"])
     life.body.start_discovery()
@@ -434,9 +442,10 @@ def fold(out: dict, path: Path, world: str, measured_on: str) -> None:
   CLAUDE.md, "What an errand costs") or of a kind its world offers no
   robot (the dearest row prices every errand that has none), and the
   explore's rate and the charge's watts -- and nothing of a run in a house
-  the shop's stock was put into, which no served house is."""
+  this script put the shop's stock into, which the served house is not."""
   if out["stock"]:
-    print("NOT written: flown in a house the shop's stock was put into, which no served one is")
+    print("NOT written: flown in a house this script put the shop's stock into, "
+          "which the served one is not")
     return
   from pluggybot.economy.cadence import default_cadence
   offered = default_cadence(world).kinds

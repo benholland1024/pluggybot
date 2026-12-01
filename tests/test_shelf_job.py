@@ -1,6 +1,6 @@
-"""The shop's shelf stocked as a JOB (issue #736's stage 1, not offered): the
-stock compiled put away into a house that has it (`home.store`; no served
-house does yet), an offer of `stock_shelf` setting it out at its draw, its
+"""The shop's shelf stocked as a JOB (issue #736's stage 1, offered on Ben's
+word of 11-30): the stock compiled put away into a house that has it
+(`home.store`; the served house since), an offer of `stock_shelf` setting it out at its draw, its
 labels the offer's words, watched from the claim and graded after `done`
 against those labels -- each rule pinned on a stub whose world is the shop's
 shelf alone (`StubBody`), nothing flown. Our reference flown as the job is
@@ -20,7 +20,7 @@ from pluggybot.activity.base import ActivitySet
 from pluggybot.body import STUB_WORLD, StubBody
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.scoring import default_table
-from pluggybot.economy.tasks import KINDS, MAX_DESCRIPTION, Task, TaskBoard
+from pluggybot.economy.tasks import HAND_MINUTES, KINDS, MAX_DESCRIPTION, Task, TaskBoard
 from pluggybot.evaluation import counter as ct
 from pluggybot.home import jobs, store
 from pluggybot.home import world as hw
@@ -133,10 +133,12 @@ def _verdict():
   return evaluate("stock_shelf", {})
 
 
-def test_the_shelf_stocked_over_its_draws_labels_passes_and_pays_nothing(tmp_path):
+def test_the_shelf_stocked_over_its_draws_labels_passes_and_is_paid_for_its_time(tmp_path):
   """The grade on the seam reads the products against the labels its OWN
   draw names (the activity's, `_hands_measured`'s `slots`): stocked over
-  them it passes, over the two swapped it does not."""
+  them it passes and is paid for its time, as the table's place is (Ben's
+  call of 11-30: 90 for 16 minutes, times its minutes over 16); over the two
+  swapped it does not."""
   life = _life(tmp_path)
   task = _offer(life)
   slots = ct.stock_set_out(task.secret["draw"]).slots
@@ -144,7 +146,9 @@ def test_the_shelf_stocked_over_its_draws_labels_passes_and_pays_nothing(tmp_pat
   _stock(life, slots)
   verdict = _grade(life, task.id)
   assert verdict["ok"], verdict["reason"]
-  assert default_table()["stock_shelf"].base == 0
+  pay = default_table()["stock_shelf"].base
+  assert pay == round(90 * KINDS["stock_shelf"].minutes / HAND_MINUTES) == 208
+  assert life.ledger.robots[life.root]["balance"] == pay
   life = _life(tmp_path / "again")
   task = _offer(life)
   assert life._claim_task(task.id)
@@ -153,13 +157,13 @@ def test_the_shelf_stocked_over_its_draws_labels_passes_and_pays_nothing(tmp_pat
   assert not verdict["ok"] and f"label {slots['candle']}" in verdict["reason"], verdict["reason"]
 
 
-def test_the_kind_is_offered_nowhere_and_its_sentence_fits_every_draw():
-  """No world's cadence names `stock_shelf`, and the served house has no
-  stock to set out; its sentence, labels filled, fits a description's cap
+def test_the_kind_is_offered_in_the_house_alone_and_its_sentence_fits_every_draw():
+  """The house's cadence names `stock_shelf` (Ben's word of 11-30), and the
+  default's does not; its sentence, labels filled, fits a description's cap
   at a 7-digit clock for any draw."""
   from pluggybot.economy.cadence import default_cadence
-  for world in ("", HUMANOID_HOME):
-    assert "stock_shelf" not in default_cadence(world).kinds
+  assert "stock_shelf" in default_cadence(HUMANOID_HOME).kinds
+  assert "stock_shelf" not in default_cadence("").kinds
   assert jobs.area_of(store.SHELF) is store and KINDS["stock_shelf"].target_kind == "shelf"
   for k in range(64):
     t = Task.create("stock_shelf", store.SHELF, "t_1", params=store.labels(k), t=9_999_999.0)
@@ -223,40 +227,49 @@ def test_the_shelfs_directions_say_where_an_offer_sets_the_stock_out():
   assert frame.pos[0] < -st.PANEL[0] and abs(frame.pos[2] - st.PANEL[2]) < 1e-9, "its face"
 
 
-def test_the_labels_are_places_only_where_the_stock_is():
+def test_the_labels_are_places_only_where_the_stock_is(monkeypatch):
   """The body's place memory takes the labels where a house has the stock
-  (`place_tags`), and the served house's places are as they were. ⚠ A
-  procedure's `find` still takes none of them: the library checks a source
-  against its world's facts (`world_facts`, the served house's places), so
-  the shelf job's walk finds the shop's wall tag (`solutions.STOCK`)."""
+  (`place_tags`) -- the served house since its job is offered -- and a
+  procedure's `find` takes them there too (`world_config`'s places, which
+  `world_facts` checks a source against): one list and not the other is a
+  find that can never succeed. Served without the stock, neither does."""
   from pluggybot.humanoid.places import place_tags
+  from pluggybot.lifecycle import world_facts
   from pluggybot.perception.tags import LABEL_TAG_IDS
   from pluggybot.robot import world_spec
   served = world_spec(world_config(HUMANOID_HOME)["model"]).compile()
-  assert not set(LABEL_TAG_IDS) & set(place_tags(served)[0])
+  assert set(LABEL_TAG_IDS) <= set(place_tags(served)[0])
+  assert set(LABEL_TAG_IDS) <= set(world_config(HUMANOID_HOME)["places"])
+  assert set(LABEL_TAG_IDS) <= set(world_facts(HUMANOID_HOME).places)
   model, _ = _shelf_world()
   assert set(LABEL_TAG_IDS) <= set(place_tags(model)[0])
+  monkeypatch.setattr(store, "SERVED", False)
+  bare = world_spec(world_config(HUMANOID_HOME)["model"]).compile()
+  assert not set(LABEL_TAG_IDS) & set(place_tags(bare)[0])
+  assert not set(LABEL_TAG_IDS) & set(world_config(HUMANOID_HOME)["places"])
 
 
 def test_the_stock_put_into_a_house_with_robots_is_compiled_put_away():
-  """`solve.py --feature shelf`'s house: home_spec's with its robot in it,
-  the stock put in by its own call. Such a spec finds no body added after
-  the robot by its name, and parked by name the first flight raised
+  """The served house: home_spec's with its robot in it, the stock put in
+  after it (`store.attach`). Such a spec finds no body added after the robot
+  by its name, and parked by name the first flight raised
   (`dishware.park_body`, by the bodies themselves)."""
   from pluggybot.robot import world_spec
   spec = world_spec(world_config(HUMANOID_HOME)["model"])
-  store.attach(spec, ct.stock_set_out(0))
   model = spec.compile()
   data = mujoco.MjData(model)
   mujoco.mj_forward(model, data)
   assert store.present(model) and store.away(model, data, store.SHELF)
 
 
-def test_the_served_house_offers_no_shelf_job():
+def test_the_served_house_offers_the_shelf_job_only_with_its_stock(monkeypatch):
   """Review round 1: with the store an area of `home.jobs`, the served
-  house's config named `shop_shelf` a target it has no stock for. Not
-  served (`store.SERVED`), it is no world's target until the release that
-  puts the stock in."""
+  house's config named `shop_shelf` a target it had no stock for. Its job is
+  a target only where the house has the stock (`store.SERVED`): served,
+  since its job is offered; unserved, no world's."""
   from pluggybot.lifecycle import world_targets
+  assert "shelf" in world_targets(HUMANOID_HOME, procedures=True)
+  assert store.SHELF in world_config(HUMANOID_HOME)["jobs"]
+  monkeypatch.setattr(store, "SERVED", False)
   assert "shelf" not in world_targets(HUMANOID_HOME, procedures=True)
   assert store.SHELF not in world_config(HUMANOID_HOME)["jobs"]

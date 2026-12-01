@@ -390,8 +390,10 @@ class TaskProducer:
     # has written -- and never a position finer than the house
     area = (self.facts.get("places") or {}).get(target)
     if area:
+      # ...the kind's own directions where the area sets its things out in
+      # another place (`places.json`'s `byKind`: the restaurant's table)
       params.update({"address": dict(area["address"]),
-                     "directions": area["directions"]})
+                     "directions": (area.get("byKind") or {}).get(kind, area["directions"])})
     if KINDS[kind].draws:
       # A hand job (#559): its prop's hidden dynamics drawn afresh, off the
       # same counter, set into the world as the offer lands -- the draw's

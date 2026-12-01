@@ -42,7 +42,7 @@ from pluggybot.mission.errand import Errand
 RESERVE = humanoid_world.RESERVE_WH    # the house's return-trip reserve
 DEMO_WH = humanoid_world.DEMO_WH       # ...a test's pack, which keeps it too
 HOSTING_WH = humanoid_world.PACK_WH    # what the deployment actually runs
-SMALL_WH = 20.0                        # a pack too small to keep it (the old demo pack)
+SMALL_WH = 30.0                        # a pack too small to keep it (the demo pack before #560)
 
 
 def table(**kw) -> en.EnergyModel:
@@ -107,7 +107,7 @@ def test_the_why_line_says_which_of_the_four_it_is():
 
 
 def test_a_pack_too_small_keeps_no_margin_it_cannot_fund():
-  """All or nothing, on the humanoids' own table: a 20 Wh pack funds the
+  """All or nothing, on the humanoids' own table: a 30 Wh pack funds the
   dearest job but not that job AND the 19.5 Wh return trip, so it keeps none
   of the trip -- a demo cell, whose jobs run on what is left."""
   t = en.load(HUMANOID_HOME)
@@ -298,13 +298,16 @@ def test_the_hosting_pack_funds_the_dearest_job_with_the_reserve_intact():
   still must not collapse; a future world that exercises the fourth is
   flown again. The pack the deployment runs funds the dearest job with the
   return trip in hand."""
-  # the dearest row: the cube from the mall's station (#560), as the board
-  # prices its offer
+  # the dearest row's job, whichever it is, as the board prices its offer
+  from pluggybot.economy.tasks import KINDS
   board = lc.task_board(world=HUMANOID_HOME)
-  cube = board.offer("place_cube", "cube", t=0.0)
-  errand = Errand(name="place_cube:cube", task_id=cube.id, estimate_wh=cube.estimate_wh)
+  rows = en.load(HUMANOID_HOME).errand_wh
+  kind = max(rows, key=rows.get)
+  target = lc.world_targets(HUMANOID_HOME, procedures=True)[KINDS[kind].target_kind][0]
+  job = board.offer(kind, target, t=0.0)
+  errand = Errand(name=f"{kind}:{target}", task_id=job.id, estimate_wh=job.estimate_wh)
   life = life_with(battery_wh=HOSTING_WH, errands=[errand])
-  assert errand.estimate_wh == life.energy.dearest_wh() == life.energy.cost("place_cube")
+  assert errand.estimate_wh == life.energy.dearest_wh() == life.energy.cost(kind)
   assert life.energy.dearest_wh() + RESERVE <= life.charged_wh, \
       "the hosting pack no longer holds reserve + the dearest job"
   assert life._afford_next() is True
@@ -444,13 +447,13 @@ def test_the_prompt_still_never_carries_a_hidden_answer():
 # ---- 3, the gate and the cap -------------------------------------------------
 
 #: About the SMALLEST pack in the margin regime here: the dearest job, the
-#: cube from the mall's station at 9.858 Wh, plus the 19.5 Wh reserve (#560)
-#: must fit a charged pack -- capacity >= 29.358 / 0.9 = 32.6, so 32.7 -- and these cost
-#: one short charge. The regime is what is under test, not the capacity -- the hosting
+#: place laid from the kitchen's shelf at 25.164 Wh, plus the 19.5 Wh reserve
+#: must fit a charged pack -- capacity >= 44.664 / 0.9 = 49.63, so 49.7 -- and these
+#: cost one short charge. The regime is what is under test, not the capacity -- the hosting
 #: pack is the same arithmetic with more room in it. A pack below the floor
 #: silently drops to zero margin (the all-or-nothing rule), which is exactly
 #: what the first assertion catches.
-MARGIN_PACK_WH = 32.7
+MARGIN_PACK_WH = 49.7
 
 
 # What regresses is a RULE -- an inequality in `_afford_next`, the loop bound
@@ -589,9 +592,9 @@ def test_energy_spike_writes_no_row_a_job_was_not_priced_for(monkeypatch, tmp_pa
   """`--write` folds what was measured into the energy table, but never a
   job flown with its area forgotten (a first search of the map is never
   priced), nor a kind its world offers no robot (the dearest row prices
-  every errand without one), nor anything of a run in a house the shop's
-  stock was put into, which no served house is (#736's review) -- and its
-  note only where something was written."""
+  every errand without one), nor anything of a run in a house the
+  instrument put the shop's stock into, which the served house is not
+  (#736's review) -- and its note only where something was written."""
   spike = _energy_spike(monkeypatch)
   path = tmp_path / "energy.json"
   before = {"worlds": {HUMANOID_HOME: {"errandWh": {"set_table": 9.0}, "chargeW": 300.0,
@@ -601,7 +604,7 @@ def test_energy_spike_writes_no_row_a_job_was_not_priced_for(monkeypatch, tmp_pa
   spike.fold({"actions": {"set_table": dict(row)}, "stock": True, "chargeW": 330.0}, path,
              HUMANOID_HOME, "new")
   assert json.loads(path.read_text()) == before, "a stocked house's run written"
-  spike.fold({"actions": {"stock_shelf": dict(row), "open_door": dict(row, remembered=False)},
+  spike.fold({"actions": {"take_points": dict(row), "open_door": dict(row, remembered=False)},
               "stock": False}, path, HUMANOID_HOME, "new")
   assert json.loads(path.read_text()) == before, "an unoffered kind's or a forgotten area's row written"
   spike.fold({"actions": {"set_table": dict(row)}, "stock": False, "chargeW": 330.0}, path,
@@ -636,11 +639,18 @@ def test_energy_spike_finds_every_tag_a_reference_finds_before_it_flies(monkeypa
 
 
 def test_energy_spike_flies_the_shelf_in_a_house_its_stock_is_put_into(monkeypatch):
-  """No served house has the shop's stock (`store.SERVED`, #736): the
-  instrument puts it in, put away, where the shelf is priced -- as `solve.py
-  --feature shelf` does -- and leaves the house as served otherwise."""
+  """The served house has the shop's stock (`store.SERVED`, #736), so the
+  instrument flies the house as served, the shelf priced or not, and puts no
+  second stock into it (a repeated name); in a house served without it, it
+  puts it in, put away, where the shelf is priced -- as `solve.py --feature
+  shelf` does -- and leaves the house as served otherwise."""
   from pluggybot.home import store
   spike = _energy_spike(monkeypatch)
+  assert store.SERVED and not spike.stocked(("stock_shelf",))
+  assert store.present(spike.world_model(HUMANOID_HOME, ("stock_shelf",)))
+  assert store.present(spike.world_model(HUMANOID_HOME, ("set_table", "open_drawer")))
+  monkeypatch.setattr(store, "SERVED", False)
+  assert spike.stocked(("stock_shelf",)) and not spike.stocked(("set_table", "open_drawer"))
   assert store.present(spike.world_model(HUMANOID_HOME, ("stock_shelf",)))
   assert not store.present(spike.world_model(HUMANOID_HOME, ("set_table", "open_drawer")))
 

@@ -1294,12 +1294,13 @@ def test_a_restore_names_only_the_props_it_set_out(tmp_path):
 
 
 def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
-  """Each prop is a target of its own kind, on the challenges' gate -- but
-  the shop's shelf's, which no served house has yet (#736, `store.SERVED`)."""
+  """Each prop is a target of its own kind, on the challenges' gate -- the
+  shop's shelf's too, since the served house has its stock (#736,
+  `store.SERVED`)."""
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in HAND_JOBS:
     assert KINDS[kind].discharge == "procedure"
-    assert (KINDS[kind].target_kind in here) == (kind != "stock_shelf"), kind
+    assert KINDS[kind].target_kind in here, kind
   assert not set(storeroom.PROPS) & set(world_targets(HUMANOID_HOME))
 
 
@@ -1316,8 +1317,7 @@ def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
   for job, check in HAND_JOBS.items():
     assert scoring.EVALUATORS[job] is scoring.EVALUATORS[check]
     assert 0 == table[check].base
-    # ...paid where a world offers it, and nothing where none does (#682's
-    # stage C: the place laid from the pass, its reference read, never offered)
+    # ...paid where a world offers it, and nothing where none does
     assert (table[job].base > 0) == (job in offered), job
   served = {r["task"] for r in table.as_context(challenges=True,
                                                 kinds=world_kinds(HUMANOID_HOME))}
@@ -1332,20 +1332,21 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   """Its address and directions (#419: every number in them a tag) and the
   minutes it gives from the claim; never a position."""
   from pluggybot.perception.tags import TAG_SIZES
-  board = TaskBoard()
-  maker = task_producer(board, HUMANOID_HOME, procedures=True)
-  offered = list(maker.cadence.kinds)
+  from pluggybot.economy.cadence import default_cadence
+  offered = list(default_cadence(HUMANOID_HOME).kinds)
+  # ...one of each standing at once: more than the board's cap
+  maker = task_producer(TaskBoard(max_offered=len(offered)), HUMANOID_HOME, procedures=True)
+  assert list(maker.cadence.kinds) == offered
   # ...each once its reference passed there (cadence.json's note): the table's
-  # 24 of 32 and the cube's 28 of 32 over the tour (#560) -- all but the place
-  # laid from the pass and from the kitchen's shelf, never offered (#682's
-  # stage C, Ben's call), and the shop's shelf stocked, in no served house
-  # yet (#736's stage 1)
-  assert set(HAND_JOBS) - set(offered) == {"set_table_pass", "set_table_shelf",
-                                           "stock_shelf"}
+  # 24 of 32 and the cube's 28 of 32 over the tour (#560), and since Ben's
+  # word of 11-30 the place laid from the pass and from the kitchen's shelf
+  # (#682's stage C) and the shop's shelf stocked (#736's stage 1)
+  assert set(HAND_JOBS) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in offered:
     task = maker._offer(kind, here[KINDS[kind].target_kind][0], 0.0)
-    assert task.params["address"]["house"] == ("mall" if kind == "set_table" else "facility")
+    assert task.params["address"]["house"] == (
+      "facility" if KINDS[kind].target_kind in storeroom.PROPS else "mall"), kind
     assert f"within {KINDS[kind].minutes} minutes" in task.description
     assert set(task.secret) == {"draw"}
     for n in re.findall(r"\d+(?:\.\d+)?", task.params["directions"]):

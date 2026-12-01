@@ -6,13 +6,12 @@ stock -- a candle, a desk frame, the cart and the labels (`activity/stock.py`)
 restaurant's dishware is (`home.restaurant`): every free body costs the
 physics and every geom a ray, and a world is compiled once.
 
-⚠ NOT IN THE SERVED HOUSE YET (#736's stage 1, the loop of 2026-11-22):
-`humanoid.world.home_spec` does not call `attach`. Every body it puts in
-moves the served world's geometry fingerprint (`continuation.fingerprint`:
-both robots' maps and bodies are dropped at the deploy that brings it) and
-the scenes the site vendors (`telemetry.scene`), so it comes in with the job
-that offers it. The offline check (`evaluation.counter.stock_set_out`) and
-`scripts/solve.py --feature shelf` put it into their own house.
+IN THE SERVED HOUSE SINCE ITS JOB IS OFFERED (#736's stage 1; Ben, 11-30):
+`humanoid.world.home_spec` calls `attach` where `SERVED`. Its bodies moved
+the served world's geometry fingerprint (`continuation.fingerprint`: both
+robots' maps and bodies were dropped at the deploy that brought it) and the
+scenes the site vendors (`telemetry.scene`). The offline check
+(`evaluation.counter.stock_set_out`) puts it into a world of its own.
 
 The shelf's own frame here, S: from the middle of its boards' front edge on
 the floor, `s` along it to the right as one faces it and `d` out of its
@@ -21,8 +20,8 @@ their labels (79-84) and the products by theirs (76, 77).
 
 The store's members (`home.jobs`): a lifecycle sets it out for an
 offer, puts it back after a restart and keeps an offer off it while a
-robot touches it -- in a world that has it (`present`), which no served one
-does yet; `stock_shelf` is a kind no cadence names (`economy.tasks`).
+robot touches it -- in a world that has it (`present`): `stock_shelf`'s
+(`economy.tasks`).
 """
 
 from __future__ import annotations
@@ -43,9 +42,10 @@ _ENTRY = next(s for s in home.SHELVES if s[0] == SHELF)
 SHELF_XY, SHELF_LEN, SHELF_DEPTH, SHELF_YAW = (_ENTRY[1], _ENTRY[2]), _ENTRY[3], _ENTRY[4], _ENTRY[5]
 #: The job's target: the shelf's own body, and a `shelf`.
 TARGETS = {SHELF: "shelf"}
-#: ...and whether a served house has it (`home.jobs.targets`): not until the
-#: release that puts `attach` into `home_spec` (this module's docstring).
-SERVED = False
+#: ...and whether a served house has it (`home.jobs.targets`, `home_spec`):
+#: since its job is offered (this module's docstring). False takes the
+#: stock out of the house and its job off every producer.
+SERVED = True
 #: The slots, along the shelf: the middle one this far to the right of the
 #: shelf's middle, m, and the others this far either side of it -- three a
 #: board, each label at its slot's middle (#736's call 3), the products 7-8

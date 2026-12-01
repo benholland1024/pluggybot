@@ -1168,8 +1168,9 @@ def test_find_is_a_verb_where_the_world_has_places_and_nothing_presses(monkeypat
   from pluggybot.perception.tags import COUNTER_TAG_IDS
   facts = world_facts(HUMANOID_HOME)
   boards = tuple(t for ids in BOARD_TAG_IDS.values() for t in ids)
-  from pluggybot.perception.tags import PLACE_TAG_IDS
-  assert facts.places == PLATE_TAG_IDS + boards + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS
+  from pluggybot.perception.tags import LABEL_TAG_IDS, PLACE_TAG_IDS
+  assert facts.places == (PLATE_TAG_IDS + boards + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS
+                          + LABEL_TAG_IDS)
   assert "find" in facts.verbs and "press" not in st.VERBS, "no verb presses a plate"
   assert st.check_step(st.VERBS["find"], {"tag": FEED, "x": 25.2, "y": -2.4}, facts) == []
   assert "no place" in st.check_step(st.VERBS["find"], {"tag": 99, "x": 0, "y": 0}, facts)[0]
@@ -1243,11 +1244,13 @@ def test_the_address_is_the_houses_middle_off_by_its_error_and_within_its_word()
 def test_the_directions_pass_the_dispatcher_test():
   """TaskPattern.md §2: could someone who cannot see the room have written
   it? A number in the directions is one of the area's tags, and never a
-  position; every tag the area has, it names."""
+  position; every tag the area has, it names -- each kind's own directions
+  too, by their own tags (`byKind`: the restaurant's table)."""
   for name, spec in addresses.load()["areas"].items():
-    numbers = {int(n) for n in re.findall(r"\d+(?:\.\d+)?", spec["directions"])}
-    tags = {int(t) for t in spec["tags"]}
-    assert numbers == tags, (name, numbers - tags)
+    for words, named in addresses.texts(spec):
+      numbers = {int(n) for n in re.findall(r"\d+(?:\.\d+)?", words)}
+      tags = {int(t) for t in named}
+      assert numbers == tags, (name, numbers ^ tags)
   # ...the areas' own tags, and the cubes their directions name (#407), the
   # storeroom counter's row and the handles under it (#559), the
   # restaurant's place card and its dishware (#560), and the shop shelf's
@@ -1271,8 +1274,9 @@ def test_a_tag_two_areas_name_is_named_the_same_in_both():
   is named."""
   names: dict[int, set[str]] = {}
   for spec in addresses.load()["areas"].values():
-    for t, name in spec["tags"].items():
-      names.setdefault(int(t), set()).add(name)
+    for _, tags in addresses.texts(spec):
+      for t, name in tags.items():
+        names.setdefault(int(t), set()).add(name)
   assert {t: n for t, n in names.items() if len(n) > 1} == {}
   assert len(names[70]) == 1 and len([a for a in addresses.load()["areas"].values()
                                       if "70" in a["tags"]]) == 2, "premise: shared"
