@@ -277,7 +277,8 @@ class _Ends(StubBody):
 def test_a_move_held_back_by_its_turn_says_how_far_short_its_turn_was():
   """Held back by its turn, a `move_hand` reads false saying it got there
   and how far short of the turn asked it turned, in History's words too;
-  held back by its place, as it always did."""
+  held back by its place, as any carry short of its place (with #774 (b),
+  how far short)."""
   body = _Ends(*_bare())
   body.ends = [{"why": "held back", "heldBy": "turn", "turnRad": 0.1745, "shortM": 0.004},
                {"why": "held back", "heldBy": "place", "turnRad": 0.01, "shortM": 0.05}]
@@ -289,6 +290,6 @@ def test_a_move_held_back_by_its_turn_says_how_far_short_its_turn_was():
              '    move_hand("left", 0.3, 0.2, 0.95, fx=1, fy=0, fz=0, jx=0, jy=1, jz=0)\n', body)
   tested, failed = ran["steps"][-2], ran["steps"][-1]
   assert (tested["ok"], tested["reason"]) == (False, said), tested
-  assert failed["reason"] == st.MOVE_WHY["held back"].format(hand="left"), failed
+  assert failed["reason"] == st.MOVE_WHY["held back"].format(hand="left", short=5.0), failed
   [history] = lc.procedure_outcome("a", ran)
   assert f"1 test read false -- line 4, move_hand: {said}" in history, history

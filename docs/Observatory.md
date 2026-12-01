@@ -107,6 +107,181 @@ asks a turn (an ast scan, `c19-turn/c/scan_live.py`), their runs, and each
 such move's end -- "arrived", or the new sentence -- off the run's steps and
 History.
 
+### The step's text says when a walk stalls and when a step runs out of time (#766 (b)'s option 5, C11, `loop-words4`) — opens when this PR is deployed
+
+**What the robots read** moves by one sentence, on purpose: the prompt
+`3f8b2dc7…` (72,160 characters, 17 sections) becomes `fc39ebf2…` (72,414),
+one section moved, PROCEDURES YOU MAY WRITE (+254: `step`'s line, 2,356 ->
+2,610); the session host's hello `9dcf6202` becomes `74b09b66` (`step` is one
+of a session's verbs). No History line is new or reworded. A draft for Ben,
+in `step`'s text after its too-short sentence, AFTER (254 characters, new):
+"A walk that your legs count under 1 cm along its way in its first 2 s, or in
+any 1 s after that, reads false and says your step got nowhere or stalled;
+and a step not done 15 s after it began (20.8 s with a turn) reads false and
+says it ran out of time." Its numbers are the constants the walk is judged by
+(`STEP_STUCK_M`, `STEP_START_S`, `STEP_STUCK_S`, `STEP_PATIENCE_S`, and that
+plus `TURN_CLOSE_S`, 20.82, for a step that turns). #766's draft said "in any
+1 s once it is under way" and "(21 s with a turn)": "after that" needs no
+word for under way, and the turn's patience is said to its tenth. Its option
+2, a stall judged pressed by a bar of its own (0.8), is not built: it moves a
+reason and `step.*`, and its bar is read off one place in one run.
+
+*All four words of `loop-words4` together (#776, #774 (a) and (b), #766)
+make the prompt `cdc43621…` (72,664 characters, 17 sections, +504) and the
+hello `94dcbadb`; this period's own numbers are its commit's alone, on
+`loop-staging` 503a9a6c.*
+
+**What a deployed robot does**: nothing new. A step is judged as it was
+(`HumanoidBody._walk_routine`'s windows, `step_routine`'s patience).
+
+**Why** (#766 (b)). The step's text said what a walk too short reads, what it
+keeps off and what a press reads, but nothing of when a walk counts as
+stalled or a step as out of time; since #751 a stall's reason says its window
+only once it has stalled. A procedure choosing how far and how often to step
+could not read it beforehand.
+
+**What to read.** On the wakes after this deploys: the steps that read false
+stalled ("got nowhere", "stalled") and out of time, by procedure, and whether
+a procedure's steps change their length or their count after reading it,
+against the weekend's wakes (11-28 and 11-29, which fly the old text).
+
+### A carry "held back" says how far short its hand ended, by its own reading, and `move_hand.short` reads it (#774 (b)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
+
+**What the robots read** moves by one failure's words and one sensor, on
+purpose: the prompt `3f8b2dc7…` (72,160 characters, 17 sections) becomes
+`39a556b4…` (72,297), one section moved, PROCEDURES YOU MAY WRITE (+137, the
+sensor's line); the session host's hello `9dcf6202` becomes `1994174a` (the
+sensor in its body section and its index), and the counter's recording
+(`protocol/telemetry.home_humanoid_counter.jsonl.gz`) was flown again on
+osmesa: its 60 `readouts` lines carry `move_hand.short` (null: the reference
+at chest 0 flies no `move_hand`), every other line of its 671 the base's
+re-flight's, byte for byte, as are its scene and textures; the base re-flown
+was the committed file's to the byte. Each a draft for Ben:
+- A `move_hand` that read false "held back", BEFORE (80 characters for the
+  right hand): "your right hand was held back short of it: what it holds or
+  pushes on stopped it"; AFTER (62, 63 at 10 cm or more): "your right hand
+  stopped 2.1 cm short of it, by its own reading". It rides History's run
+  line, which it leaves 18 characters more room; no shorter form. #774's
+  draft ended "...and went no nearer": a carry ended so is held at its goal,
+  so the hand may still come nearer after the verb has returned.
+- A new sensor, `move_hand.short`: "how far short of where it was going your
+  hand's grip ended in the last `move_hand`, m, as your hand reads its place"
+  -- after every `move_hand` that ran however it ended, arrived (under 1 cm)
+  too; none after a hand not out or a fall, or a call refused before it ran,
+  as every verb's reading (reading it then says "your last `move_hand`
+  failed").
+
+*All four words of `loop-words4` together (#776, #774 (a) and (b), #766)
+make the prompt `cdc43621…` (72,664 characters, 17 sections, +504) and the
+hello `94dcbadb`; this period's own numbers are its commit's alone, on
+`loop-staging` 503a9a6c.*
+
+**What a deployed robot does**: nothing new. No flight moves: the carry's
+rule and its report are as they were (`Reach._end`'s `shortM`, the grip as
+its senses place it), and no procedure reads the new sensor yet.
+
+**Why** (#774 (b)). A carry is "held back" when its hand, by its own
+reading, is still more than `ARRIVE_M` (1 cm) from its goal `HELD_BACK_S`
+(1 s) after its command got there; the words named a cause, what the hand
+holds or pushes on, that nothing measured. In C2d's checkout flights
+(`~/pluggybot-training/loop-1126b/c2d-checkout/`): holding the candle or the
+frame, 40 of 83 carries read held back, the hand's true grip 1.2-3.2 cm short
+in the 32 measured (median 2.0, 1.6 of it low: the load's sag); empty, 29 of
+55 straight approaches read held back while on the open counter the hand
+truly stood 0.6-0.8 cm from its goal, inside the 1 cm (in a basket up to 9.7
+cm), the item it went to pick unmoved on the five flights checked. Live, five
+of Luca's cube runs ended on
+it (11-15, 11-18, 11-21 twice, 11-22), each at a lowering of a held cube that
+was not an `if`'s test, before its `pull` down and its let-go.
+
+**What to read.** On the wakes after this deploys: `move_hand` steps that read
+false held back and the shortfalls their words say, by hand and by whether it
+held something; whether a procedure reads `move_hand.short` and what it does
+with it (a retry, a `pull`, going on), against the weekend's wakes.
+
+### A hand a walk carried is no longer out, and the body text says so (#774 (a)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
+
+**What the robots read** moves by one clause, on purpose: the prompt
+`3f8b2dc7…` (72,160 characters, 17 sections) becomes `efdaa421…` (72,200),
+one section moved, PROCEDURES YOU MAY WRITE (+40); the session host's hello
+`9dcf6202` becomes `0d02824f` (its body section). No History line is new or
+reworded. A draft for Ben, YOUR BODY's definition, BEFORE (71 characters):
+"A hand that is OUT is one you have reached with, until you withdraw it."
+AFTER (111): "A hand that is OUT is one you have reached with, until you
+withdraw it or a walk takes it home or to your side." The clause is said only
+where the walk's text is (a world whose verbs give a `step`, the served pair's
+and every practice's), and nowhere else. #774's own draft said "or a walk
+carries it to your side": by it, a hand a walk brought home empty would still
+be out.
+
+*All four words of `loop-words4` together (#776, #774 (a) and (b), #766)
+make the prompt `cdc43621…` (72,664 characters, 17 sections, +504) and the
+hello `94dcbadb`; this period's own numbers are its commit's alone, on
+`loop-staging` 503a9a6c.*
+
+**What a deployed robot does**: nothing new. A carried hand was never out
+(`Reach.out`: a pose of its own), and `move_hand` and `pull` refuse it,
+"your left hand is not out: `reach` with it first", as before.
+
+**Why** (#774 (a)). The walk text says a carried hand stays at the robot's
+side "until you reach with that hand again or withdraw it", and the
+definition said it stayed out until withdrawn: a procedure that stepped
+holding something and then carried or pulled with that hand was refused
+"not out", against the words it was given. C2d's checkout instrument met it
+19 times, each after a step (`~/pluggybot-training/loop-1126b/c2d-checkout/`).
+The robots' own live procedures never did: "is not out" is in no run of the
+wakes of 11-15, 11-18, 11-22 and 11-25; they rarely walk holding something.
+
+**What to read.** On the wakes after this deploys: a `move_hand` or `pull`
+refused "not out" after a walk that carried that hand, against none before;
+and a `reach` with a carried hand after a walk, its piece still held.
+
+### `spot`'s words say its normal points into the tag's face (#776's option 1, C11, `loop-words4`) — opens when this PR is deployed
+
+**What the robots read** moves by one sentence and six sensor lines, on
+purpose: the prompt `3f8b2dc7…` (72,160 characters, 17 sections) becomes
+`72ba9d1d…` (72,233, 17 sections), one section moved, PROCEDURES YOU MAY
+WRITE (+73); the session host's hello `9dcf6202` becomes `63b8b6d3` (its
+body's `spot` text and the same six lines, in its vocabulary and its index).
+No History line is new or reworded. Each a draft for Ben:
+- `spot`'s text, BEFORE: "Where its face is, which way the face looks and
+  which way its edges run ride `spot.*`." AFTER: "Where its face is, the way
+  into it and which way its edges run ride `spot.*`: `spot.nx`..`nz` point
+  from the face into the thing it is printed on, the opposite of the way it
+  looks." (+94)
+- `spot.nx`..`nz`, BEFORE: "which way that face looks (x): a unit vector from
+  it into the thing it is printed on"; AFTER: "the way into that face (x): a
+  unit vector from it into the thing it is printed on" (-3 each).
+  `watch.nx`..`nz`, read off the same decode, the same ("which way that face
+  looked" before, -4 each).
+  `find.facing` says which way a tag's face looks, out of it, and is
+  unchanged: that is what it reads.
+
+*All four words of `loop-words4` together (#776, #774 (a) and (b), #766)
+make the prompt `cdc43621…` (72,664 characters, 17 sections, +504) and the
+hello `94dcbadb`; this period's own numbers are its commit's alone, on
+`loop-staging` 503a9a6c.*
+
+**What a deployed robot does**: nothing new. The reading is as it was, the
+normal into the face (`perception.tags.TagDetector.detect`): a tag lying face
+up on the floor, decoded by the standing robot's colour camera, reads `nz`
+-1 on both trees (`test_hands.py`).
+
+**Why** (#776). A procedure that took the words at face value and turned the
+robot to where the face looks would turn it 180 deg the wrong way. Our
+references read the true sign (`challenge/solutions.py`: 13 reads on 8
+lines at 503a9a6c, 9 on 6 on the live tree). Lines
+naming `spot.nx`, `spot.ny` or `spot.nz` in the wakes' procedure rows,
+sources and readouts alike (#776's count, not uses): 58 on 11-15, 17 on
+11-18, 15 on 11-22, 49 on 11-25.
+
+**What to read.** The weekend's wakes (11-28 and 11-29, build 4e486aa1) fly
+the old words. On the wakes after this deploys: each robot procedure that
+reads `spot.n*` into a turn or a place, and whether it takes the sign as the
+reading has it (to face a tag square-on is to turn along the reading,
+`atan2(ny, nx)`, as our references do; a point behind its face is `spot.x`
+plus the normal), against those wakes.
+
 ### `step`'s line says its bounds, and the language says a `read` with no reading ends a run (#794, C0, `loop-794`) — opens when this PR is deployed
 
 **What the robots read moves** (drafts for Ben's words): on the release
