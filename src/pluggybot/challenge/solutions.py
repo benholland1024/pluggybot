@@ -1233,7 +1233,7 @@ CHECKOUT_ITEM = '''def item(t,i):
   j=1-i;g=0;n=0
   while g+(n>1)==0:
     n=n+1
-    near(t,%(ahead)g,%(left)g,0.1)
+    near(t,%(ahead)g,%(pick_left)g,0.1)
     open_hand("left")
     spot(t)
     a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
@@ -1371,6 +1371,12 @@ CHECKOUT_AHEAD = 0.44
 #: set-down's reach with a product's bottom 10 cm over it (round 4's smokes:
 #: blocked, and its fallback 0.25 m behind let the frame go short of the mat).
 MAT_IN = 0.08
+#: How far left of the robot's middle each product is picked from, m: its
+#: pre-grasp in front of it, fingers ahead, is out of the left arm's reach
+#: nearer the middle than about 0.175 m (round 4's timelines: first pre-grasps
+#: 0.154-0.173 m left refused, 7 of 7, and 0.173-0.203 reached, 9 of 9 --
+#: `near`'s 3 cm put the product either side of 0.18).
+PICK_LEFT = 0.21
 
 
 def _checkout_terms() -> dict:
@@ -1393,7 +1399,7 @@ def _checkout_terms() -> dict:
   cx, cz = CODE_FROM_GRIP["candle"]
   fx, fz = CODE_FROM_GRIP["frame"]
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
-          "before": CODE_BEFORE, "out": CODE_OUT, "out_down": CODE_OUT_DOWN, "candle_x": cx, "candle_z": round(-cz, 4),
+          "before": CODE_BEFORE, "out": CODE_OUT, "out_down": CODE_OUT_DOWN, "pick_left": PICK_LEFT, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
           "to_mat": round(mat_b - scan_b, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
