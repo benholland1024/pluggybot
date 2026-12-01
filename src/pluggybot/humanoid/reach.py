@@ -1640,6 +1640,16 @@ def _past_bound(posture, deepest: float | None) -> bool:
   return deepest is not None and float(posture[1]) > deepest + 1e-9
 
 
+#: The legs' bows a held hand's posture may take, rad, the shallowest first.
+HOLD_PITCHES = tuple(sorted({float(p) for _, p in HOLD_POSTURES}))
+
+
+def _next_pitch(pitch: float) -> float:
+  """The bow one level deeper than `pitch` (`HOLD_PITCHES`), past its own
+  tolerance (`POSTURE_TOL`); at the deepest, that within its tolerance, rad."""
+  return next((p for p in HOLD_PITCHES if p > pitch + POSTURE_TOL[1]), pitch + POSTURE_TOL[1])
+
+
 class Reach:
   """The arms and grippers of one body beside its standing policy (module
   docstring). A hand's PHASE: `rest` (hanging), `move` (joint space to the
@@ -2690,7 +2700,9 @@ class Reach:
     # NEVER AS SENSED: off the IMU a settling stand read -0.002 rad and ruled out
     # every posture level with it, and a body rising out of a bow was bounded at
     # its mid-rise pitch. (One kept, #719, takes no other posture anyway.)
-    deepest = (float(self.posture[1]) + POSTURE_TOL[1] if verb and not gripped and kept is None
+    # ...C1 (#795's round 3): one level deeper at the most (`_next_pitch`): the
+    # table's cup is reached by its pull down one level deeper, square.
+    deepest = (_next_pitch(float(self.posture[1])) if verb and not gripped and kept is None
                else None)
     bound = {} if deepest is None else {"deepest": deepest}
     posture = (None if not gripped and self._pressed(self.force[side], force)
