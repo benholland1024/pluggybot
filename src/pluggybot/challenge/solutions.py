@@ -1054,8 +1054,6 @@ FAR_RUN = '''def stock():
   find(85, %(ax)g, %(ay)g, 120)
   bx = read("find.x")
   by = read("find.y")
-  if not spot(77):
-    if not step(-%(back)g, 0): pass
   one(%%(frame)d, 0, bx, by)
   if not drive_to(bx + %(dx)g, by + %(dy)g, 300): pass
   if not face(%(facing)g): pass
@@ -1077,16 +1075,16 @@ FAR_OUT, FAR_LEFT = 0.75, 0.23
 #: 85's found place puts the cart, which was off 0.25-0.5 m, past one step's
 #: 0.5 m, and the candle's pick never began (R1: 4 of 32, and a fall).
 FAR_CANDLE_IN = 0.45
-#: How far the robot steps back where the frame's tag reads from nowhere it
-#: stands as the walk in left it, m: the walk's last step goes long, and
-#: nearer than 0.29 m the colour camera no longer reads it (#736) -- where
-#: #736's `near` steps it 5 cm sideways, which reads too short and moves
-#: nothing (R1: 2 of 32 picks never began so).
-FAR_BACK = 0.08
 #: How far above its middle the frame is gripped for the long carry, m (Ben's
 #: call 3 on #761, its first lead): at its middle (#736's) the frame was lost
 #: at the walk's lift or past the staff door in 2 of 6 carries begun (round 1).
 FAR_FRAME_UP = 0.025
+#: How much higher than #736's 7.5 cm over its board's top the frame is carried
+#: in, m: gripped `FAR_FRAME_UP` above its middle, it rode 3-4 cm over the upper
+#: board's top in #736's carry-in (traced: the hand's sag and the frame's hang),
+#: and its strut's foot caught the board's front edge -- the frame slipped out of
+#: the jaws, or was left at the edge and fell (R1: 3 of 27 set-downs).
+FAR_FRAME_LIFT = 0.03
 #: Where the carried walk goes first, m west of the staff door's middle: past
 #: the door it turned into the aisle round the shelf's north-west corner, the
 #: carried hand on the inside of that turn -- the shelf's hardest touch on a
@@ -1126,7 +1124,7 @@ def _far_terms() -> dict:
           "lx": round(lx - bx, 4), "ly": round(ly - by, 4),
           "px": round(px - bx, 4), "py": round(py - by, 4),
           "facing": round(store.facing_rack(), 4) + 0.0, "east": round(h, 4) + 0.0,
-          "cin": FAR_CANDLE_IN, "back": FAR_BACK}
+          "cin": FAR_CANDLE_IN}
 
 
 def _rep(s: str, old: str, new: str) -> str:
@@ -1145,6 +1143,7 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   one = shelf[shelf.index("def one(lab,i):"):shelf.index("\n\ndef side(d):")] + "\n"
   one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
   one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
+  one = _rep(one, "z=z+0.075+oz;", f"z=z+0.075+oz+{FAR_FRAME_LIFT:g}*(1-i);")
   one = _rep(one, "  side(my-0.87+0.36*i-0.25*k+tz)\n",
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
