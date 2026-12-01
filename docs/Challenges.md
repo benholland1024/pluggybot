@@ -687,10 +687,12 @@ directions (`places.json`'s `byKind`) and its sentence (#761's) are drafts
 for Ben, and it is paid nothing while no world offers it. Our reference
 (`solutions.FAR`, `FAR_LIBRARY`): #736's walk to the cart, the rack's tag
 found there after the shop's (each find round the job's address), then
-#736's own trip but the frame gripped 2.5 cm above its middle and carried in
-over its board higher, its carry a walk off tag 85 -- first to a point clear
+#736's own trip but the frame gripped 2.5 cm above its middle, a pick's
+unread tag stepped back from and each set-down aimed across its measured
+drift, its carry a walk off tag 85 -- first to a point clear
 of the shelf's north-west corner, then to 0.75 m out of the shelf in front
 of the label -- and the walk back, the candle brought across by #736's
 `side`. SimNotes, "Stocking the shop's shelf from the loading zone", has
 what flying took; its bar, written before it flew: 24 of 32 over the tour,
-a fall failing the try, on one pod, then 32 sealed by its frozen commit.
+a fall failing the try, on one pod, then 32 sealed by its frozen commit --
+read on 37c227d0 (a Xeon E7-8890 v4): 25 and 27 of 32, no fall (met).

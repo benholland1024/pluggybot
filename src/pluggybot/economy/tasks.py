@@ -251,9 +251,10 @@ STOCK_MINUTES = 37
 #: were graded under 45.
 SHELF_MINUTES = 29
 #: ...and the shop's shelf stocked from the loading zone's (#761, stage 1; NOT
-#: OFFERED): #761's stage-0 estimate, three times a slowest pass of about 15
-#: minutes, until its bar's slowest pass sets it by the table's rule.
-FAR_MINUTES = 45
+#: OFFERED): the table's rule, three times its bar's slowest pass, 869.4 s by
+#: its flight's clock (858 s from its claim to the shelf stocked), rounded up
+#: -- a claim leaves about 1,770 s. Its bar's flights were graded under 45.
+FAR_MINUTES = 44
 
 
 KINDS: dict[str, TaskKind] = {
