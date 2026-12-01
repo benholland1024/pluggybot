@@ -96,25 +96,29 @@ the loop's own pulls are as they were.
   pull take (square, or turned as far as the posture asked), or a job lost
   because an empty-hand pull could not bow and turn at once.
 
-### One job offered: the shop's shelf stocked (#736's stage 1, A1, `loop-offer`); the place laid from the pass and from the kitchen's shelf left out (A3) — opens when the release that offers it is deployed
+### Two jobs offered: the shop's shelf stocked (#736's stage 1, A1, `loop-offer`) and the place laid from the pass (#682's stage C, B8, `loop-offer-pass`); the kitchen shelf's left out (A3) — opens when the release that offers them is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
 - The prompt `87e52cc0…` (72,462 characters, 17 sections: `loop-staging`
   at e0eaf6e2) becomes `99d9925f…` (73,092, 17) on `loop-offer`: WHAT TASKS
   PAY gains one row, `stock_shelf` at 208 points, its row's detail as
-  written (shown till now to no mind), and nothing else moves. Other merges
-  before the release move it again: the release's sha is the period's. The
-  session host's hello does not move by this (`53cee523`, `loop-staging`'s).
-- One more offer in the house's rotation, six kinds where there were five.
+  written (shown till now to no mind), and nothing else moves. On
+  `loop-offer-pass` (its one commit on `loop-pass2`) it becomes `9a3e6779…`
+  (74,150, 17): WHAT TASKS PAY gains the pass's row too, `set_table_pass` at
+  146 points, its detail as written. Other merges before the release move it
+  again: the release's sha is the period's. The session host's hello does not
+  move by this (`53cee523`, `loop-staging`'s).
+- Two more offers in the house's rotation, seven kinds where there were five.
   Ben's word of 11-30 offered the place laid from the pass and from the
-  kitchen's shelf too, and both were left out at the release when their
-  bars, read again on its tree, missed one half each (Challenges.md §12):
-  their rows stay shown to no mind, and the words their offers would carry
-  are kept for their offering -- their sentences in #723's form ("16 cm to
-  your left", "24 cm to your right", beginning "Lay the card's place from
-  the restaurant's pass:" and "...from the kitchen's shelf:") and their own
-  directions (`places.json`'s `byKind`) -- which no robot reads while they
-  are not offered. `set_table`'s offer and directions do not move.
+  kitchen's shelf too. Read again on the release tree, each missed one half
+  of its bar (A3; Challenges.md §12); the pass's met it with B8's three levers
+  (27 and 25 of 32, no fall, on `loop-staging` 84dfebdd) and is offered, its
+  offer carrying its sentence in #723's form ("16 cm to your left", "24 cm
+  to your right", beginning "Lay the card's place from the restaurant's
+  pass:") and its own directions (`places.json`'s `byKind`), as kept for its
+  offering. The kitchen shelf's stays left out, its row shown to no mind and
+  its words kept for its offering. `set_table`'s offer and directions do not
+  move.
 - The shop shelf's offer carries its area, `shop_shelf`: the mall's address
   and the directions to the back shelf, its labels and the cart, as drafted
   for #736's stage 1.
@@ -129,15 +133,16 @@ the loop's own pulls are as they were.
   and bodies are dropped (Ben's call 6), the clock, packs, deaths, jobs and
   memories kept. Put away, it moves nothing of the pair's scripted day.
 - The cadence's, the reward table's and the energy table's hashes move:
-  the shop's row, and the two table kinds' rows kept for their offering
-  (20.593, 25.164 and 11.928 Wh, each the dearer of its kind's measurements
-  from its dearest station). The kitchen shelf's kept row is the dearest,
+  the shop's row and the pass's, offered, and the kitchen shelf's kept for
+  its offering (11.928, 20.593 and 25.164 Wh, each the dearer of its kind's
+  measurements from its dearest station). The kitchen shelf's kept row is the dearest,
   so it still prices every errand that has no row of its own (25.164 Wh,
   where the shop's 11.928 would be the dearest offered), and with the 19.5
   Wh reserve it is 44.7 Wh of the served 777.6 Wh pack, so the margin stays
-  on. The two kept rows keep their pay too (146 and 163 points): "a job no
-  world offers is paid nothing" now has that one exception, shown to no
-  mind (`test_each_jobs_row_is_its_own_shown_only_where_it_is_offered`).
+  on. The pass's row pays 146 points, shown with its offer; the kept row
+  keeps its pay (163 points): "a job no world offers is paid nothing" now
+  has that one exception, shown to no mind
+  (`test_each_jobs_row_is_its_own_shown_only_where_it_is_offered`).
 - **When work turns up moves, `set_table`'s too**: no offer sets a thing
   down where a robot's part stands in its way (`_unoffered_props`, an area's
   `in_the_way`; the offering's review). A part whose bounding sphere comes
@@ -145,10 +150,11 @@ the loop's own pulls are as they were.
   hand left out over the pass's counter, the kitchen shelf's board or the
   table beside the card -- holds set_table's offers until it moves, the
   other kinds still coming; a robot standing at the table where a lay
-  begins, its arms hanging, holds none. The two kinds left out keep their
-  spots in the gate (keyed to the rotation alone, a rotation changed by data
-  would set their pieces into a hand: the release review), so set_table
-  waits on a hand over the pass or the kitchen shelf too. The shop's cart is not set
+  begins, its arms hanging, holds none. The kind left out keeps its spots
+  in the gate (keyed to the rotation alone, a rotation changed by data would
+  set its pieces into a hand: the release review), so the table's offers
+  wait on a hand over the pass's counter (its kind offered) or the kitchen
+  shelf's board (its kind kept) too. The shop's cart is not set
   down where a robot's part stands in the box the cart and its stock stand
   in, judged by each part's bounding sphere: standing facing the cart, its
   arms hanging, a robot holds the shelf's offer with its toes within 9 cm of
