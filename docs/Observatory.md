@@ -13,9 +13,9 @@ observatory is NOT a result: it reports into the issue it informs.
 ### `step`'s line says its bounds, and the language says a `read` with no reading ends a run (#794, C0, `loop-794`) — opens when this PR is deployed
 
 **What the robots read moves** (drafts for Ben's words): the prompt
-`3f8b2dc7…` (72,160 characters, 17 sections) becomes `e7542f12…` (72,253),
-and the session host's hello `9dcf6202` becomes `6199e4cd`; the site
-re-vendors the hello.
+`3f8b2dc7…` (72,160 characters, 17 sections) becomes `c57c8772…` (72,297),
+and the session host's hello `9dcf6202` becomes `65b26f3c`, every sentence
+below in it; the site re-vendors the hello.
 - `step`'s line: "turn `turn` rad on the spot (left, +), then walk `ahead`
   m and `left` m in the frame you then stand in" becomes "turn `turn` rad
   on the spot (left, +; -3.2 to 3.2 rad), then walk `ahead` m and `left` m
@@ -26,6 +26,13 @@ re-vendors the hello.
   that has no reading (it says why), its budget runs out…", in the
   practice's text, which the served pair's rule and the hello carry byte
   for byte.
+- ...and where a verb may be an `if`'s test, the test: "true when it did
+  what it said, false when it did not, and its failing does not stop the
+  procedure" becomes "true when it did what it said, false when it did not
+  or a `read` in its arguments has no reading, and its failing does not
+  stop the procedure" (`lang.verb_step`: such a read fails its verb, which
+  a test reads; a def called as a test was already "false where it stopped
+  short").
 
 **What the period is for.**
 - **No define refused on `step`'s bounds**: the wakes of 11-15 to 11-29 had
