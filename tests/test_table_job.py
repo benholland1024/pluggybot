@@ -1098,7 +1098,7 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
   the_board_says("is set out", by=lambda: box.update(task=_offer(life)))
   task = box["task"]
   monkeypatch.setattr(life, "_worked_props", lambda: {restaurant.TABLE})
-  the_board_says("left as the world was saved",
+  the_board_says("set out once it is not",
                  by=lambda: life.set_out_unseen(task.number - 1))
   monkeypatch.undo()
   life.tasks.claim(task.id, robot="r9_gone", t=float(life.data.time))
@@ -1136,8 +1136,8 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
 
 #: The board's own lines, by a phrase of each as the lifecycle says it: an
 #: offer, an expiry, an offer's things set out (or not there to set out, or
-#: left where a hand is on them), things put away, a claim given back for a
+#: held back where a hand is on them or a robot stands in their way), things put away, a claim given back for a
 #: robot that is not in this world, a job a restart failed.
 BOARD_LINES = (" offered: ", " expired: ", "is set out", "to set out",
-               "left as the world was saved", "things are put away",
+               "set out once it is not", "things are put away",
                "whoever held it is not", "interrupted by a restart")
