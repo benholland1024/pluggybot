@@ -221,18 +221,24 @@ def test_the_pass_plate_is_eased_before_it_is_let_go():
   and came down at 0.5-0.63 m/s, a drop. Eased to the gripper's least
   squeeze first, the same flights settled flat in the jaws and were let go
   at the table's top (SimNotes, "The place laid from the pass"). Off the
-  reference's own source: the plate's let-go at the place follows a shut
-  at the least squeeze."""
+  reference's own source: the plate's let-go at the place -- the first
+  after its walk there; the hand opens again only empty, to take the plate
+  again (`PASS_CHECK`) -- follows a shut at the least squeeze, and so does
+  a piece's let-go once moved again (`fix`)."""
   from pluggybot.challenge import solutions
   from pluggybot.procedure import steps
   calls = _calls(solutions.PROCEDURES["set_table_pass"][1])
   after = calls[_index(calls, lambda c: c[0] == "to_place", "walk to the place"):]
   let_gos = [i for i, (n, a) in enumerate(after) if n == "open_hand" and a == ["left"]]
   assert let_gos, "the plate is never let go at the place"
-  before = [c for c in after[:let_gos[-1]] if c[0] in steps.HANDS_VERBS and c[1][:1] == ["left"]]
+  before = [c for c in after[:let_gos[0]] if c[0] in steps.HANDS_VERBS and c[1][:1] == ["left"]]
   last = before[-1][0] if before else "nothing"
   assert last == "close_hand", f"the plate is let go straight after {last}"
   assert before[-1][1][1] <= steps._GRIP.lo + 1e-9, f"eased to {before[-1][1][1]} N, not the least squeeze"
+  fix = _calls(solutions.PASS_FIX)
+  opened = _index(fix, lambda c: c[0] == "open_hand", "let-go in fix")
+  shut = [c for c in fix[:opened] if c[0] in steps.HANDS_VERBS][-1]
+  assert shut[0] == "close_hand" and shut[1][1] <= steps._GRIP.lo + 1e-9, shut
 
 
 def _hand_moves(source: str, hand: str) -> list[tuple[str, list]]:
@@ -703,6 +709,208 @@ def test_the_pass_cup_set_down_is_looked_at_again_and_moved_where_the_stance_tur
   assert names == ["reach", "pull", "spot", "open_hand"], names
 
 
+def _read_again(monkeypatch, run: int, card: dict | None, piece: dict | None) -> list:
+  """The pass reference's run `run` (0 the cup, 1 the plate, 2 the fork)
+  from its put-down's withdraw to its end -- the piece read again once laid
+  (`PASS_CHECK`) -- the language's own evaluator working each argument out:
+  the card's tag read at `card` and the piece's at `piece` (None: not in the
+  picture), every verb it tests doing what it said. Each verb's and def's
+  name and worked-out arguments, in order."""
+  from types import SimpleNamespace
+  from pluggybot.activity import dishware as dw
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in (*solutions.LIBRARY["set_table_pass"], *solutions.PROCEDURES["set_table_pass"]):
+    library.define(solutions._def_name(source), source)
+  body = library.entries[("lay_cup", "lay_plate", "lay_fork")[run]].procedure.body
+  tag = dw.TAG_OF[("cup", "plate", "fork")[run]]
+  seen = {}
+  for k in ("x", "y", "z", "nx", "ny", "ex", "ey"):
+    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
+  hand = {"x": 0.3, "y": 0.0, "z": 0.8}
+  for side in ("left", "right"):
+    for k in ("x", "y", "z"):
+      monkeypatch.setitem(axes.SENSORS, f"{side}.{k}", SimpleNamespace(read=lambda life, k=k: hand[k]))
+  env, calls = {}, []
+
+  def value(expr):
+    return lang._eval(expr, env, SimpleNamespace(), facts)
+
+  def args_of(args):
+    return {k: v[1] if isinstance(v, tuple) and v[0] == "str" else value(v) for k, v in args.items()}
+
+  def verb(st):
+    got = args_of(st[2])
+    calls.append((st[1], got))
+    if st[1] == "spot":
+      read = card if got["tag"] == dw.CARD_TAG_ID else piece if got["tag"] == tag else None
+      if read is None:
+        return False
+      seen.clear()
+      seen.update({"nx": 1.0, "ny": 0.0, "ex": 1.0, "ey": 0.0, **read})
+    return True
+
+  def walk(stmts):
+    for st in stmts:
+      if st[0] == "set":
+        env[st[1]] = value(st[2])
+      elif st[0] in ("verb", "call"):
+        verb(st)
+      elif st[0] == "while":
+        while lang._truth(value(st[1])):
+          walk(st[2])
+      elif st[0] == "if":
+        for cond, then in st[1]:
+          if cond[0] == "try":
+            ok = verb(cond[2])
+            held = (not ok) if cond[1] else ok
+          else:
+            held = lang._truth(value(cond))
+          if held:
+            walk(then)
+            break
+        else:
+          walk(st[2])
+      elif st[0] != "pass":
+        raise AssertionError(f"the read again holds a {st[0]} this walk does not follow")
+  home = max(i for i, st in enumerate(body) if st[0] == "verb" and st[1] == "withdraw")
+  walk(body[home + 1:])
+  return calls
+
+
+def test_the_pass_reads_each_piece_again_once_laid_and_moves_one_off_its_spot(monkeypatch):
+  """The loop of 11-30's B8: on the release tree 8 of 96 places were lost to
+  a piece let go 2.5-3.4 cm off its spot -- the cup crept in its jaws over
+  the carry and drifted in its press down, the fork lay short (SimNotes,
+  "The place laid from the pass"). Its hand home, each run reads its piece's
+  own tag against the card's; where the piece lies further than
+  `PASS_CHECK` from its spot -- the grader's spots (`table.SPOTS`) off the
+  card's face, the card's tag `dw.CARD[1]` and its film nearer -- the hand
+  takes it as at the pass and `fix` moves it by what was read; nearer, or
+  either tag not in the picture, it is left as it lies. Off the reference's
+  own source, run by the language."""
+  from pluggybot.activity import dishware as dw
+  from pluggybot.challenge import solutions
+  from pluggybot.challenge import table as tb
+  face = dw.CARD[1] + dw.FILM / 2
+  for run, (piece, hand, shut) in enumerate((("cup", "right", 25), ("plate", "left", 80),
+                                             ("fork", "left", 25))):
+    for turn in (0.0, 0.07):
+      card = {"x": 0.52, "y": 0.03, "z": 0.775, "nx": math.cos(turn), "ny": math.sin(turn)}
+      a, b = tb.SPOTS[piece]
+      # the spot, toward the robot (against the card's face) and to its left
+      sx = card["x"] - (a - face) * math.cos(turn) - b * math.sin(turn)
+      sy = card["y"] - (a - face) * math.sin(turn) + b * math.cos(turn)
+      for off in ((0.012, -0.011), (0.0, 0.019)):
+        at = {"x": sx + off[0], "y": sy + off[1], "z": 0.74}
+        got = _read_again(monkeypatch, run, card, at)
+        assert [(n, a_["tag"]) for n, a_ in got] == [("spot", 93), ("spot", dw.TAG_OF[piece])], (piece, off, got)
+      off = (-0.021, 0.013)
+      at = {"x": sx + off[0], "y": sy + off[1], "z": 0.74}
+      got = _read_again(monkeypatch, run, card, at)
+      names = [n for n, _ in got]
+      assert names[:3] == ["spot", "spot", "move"] and names[-2:] == ["fix", "withdraw"], (piece, names)
+      reach = next(a_ for n, a_ in got if n == "reach")
+      assert reach["hand"] == hand and math.isclose(reach["x"], at["x"], abs_tol=1e-9), (piece, reach)
+      # ...the plate's wall gripped at its middle: at the pick's 6.6 cm the closing jaws shoved it 2.6 cm
+      across = dw.PLATE_R - dw.PLATE_WALL_T / 2 if piece == "plate" else 0.0
+      assert math.isclose(reach["y"], at["y"] + across, abs_tol=1e-9), (piece, reach)
+      fix = got[-2][1]
+      assert fix["h"] == hand and fix["f"] == shut and math.isclose(fix["ex"], off[0], abs_tol=1e-9) \
+          and math.isclose(fix["ey"], off[1], abs_tol=1e-9), (piece, fix)
+      # ...either tag not in the picture: left as it lies
+      assert [n for n, _ in _read_again(monkeypatch, run, None, at)] == ["spot"], piece
+      assert [n for n, _ in _read_again(monkeypatch, run, card, None)] == ["spot", "spot"], piece
+
+
+
+def _fix_calls(monkeypatch, ex: float, ey: float, held: bool, z: float = 0.80) -> list:
+  """`fix` (the pass's re-take, `solutions.PASS_FIX`) run by the language's
+  own evaluator for the left hand from a grip at height `z`, its first shut
+  reading `held`: each verb's name and worked-out arguments, in order, a
+  pull moving the hand's sensed height as it asks."""
+  from types import SimpleNamespace
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  library.define("fix", solutions.PASS_FIX)
+  body = library.entries["fix"].procedure.body
+  hand = {"x": 0.3, "y": 0.1, "z": z}
+  for k in ("x", "y", "z"):
+    monkeypatch.setitem(axes.SENSORS, f"left.{k}", SimpleNamespace(read=lambda life, k=k: hand[k]))
+  env = {"h": "left", "ex": ex, "ey": ey, "u": 0.09, "f": 80}
+  calls = []
+
+  def value(expr):
+    return lang._eval(expr, env, SimpleNamespace(), facts)
+
+  def verb(st):
+    got = {k: lang._name(v, env) if isinstance(v, tuple) and v[0] in ("str", "param", "join") else value(v)
+           for k, v in st[2].items()}
+    calls.append((st[1], got))
+    if st[1] == "pull":
+      hand["z"] += got["dz"] * got["distance"]
+    if st[1] == "close_hand" and got["force"] > 5:
+      return held
+    return True
+
+  def walk(stmts):
+    for st in stmts:
+      if st[0] == "set":
+        env[st[1]] = value(st[2])
+      elif st[0] == "verb":
+        verb(st)
+      elif st[0] == "if":
+        for cond, then in st[1]:
+          if cond[0] == "try":
+            ok = verb(cond[2])
+            hit = (not ok) if cond[1] else ok
+          else:
+            hit = lang._truth(value(cond))
+          if hit:
+            walk(then)
+            break
+        else:
+          walk(st[2])
+      elif st[0] != "pass":
+        raise AssertionError(f"fix holds a {st[0]} this walk does not follow")
+  walk(body)
+  return calls
+
+
+def test_the_pass_re_take_moves_the_piece_the_whole_way_and_sets_it_down_without_a_press(monkeypatch):
+  """The loop of 11-30's B8: a re-take's move by `move_hand` ended "arrived"
+  once within 1 cm of its goal (`reach.ARRIVE_M`), so a 1 cm correction
+  moved 0.5, and its press down drifted the piece 4-8 mm (SimNotes, "The
+  place laid from the pass"). `fix` shuts on the piece, lifts it 1.5 cm,
+  pulls it the read's whole way across, holding its line, then down to 2 mm
+  over where it was gripped by the hand's own height -- no press -- eases to
+  the least squeeze, opens and lifts its hand; a shut that holds nothing
+  moves nothing. Off its own source, run by the language."""
+  from pluggybot.procedure import steps
+  ex, ey = 0.021, -0.013
+  calls = _fix_calls(monkeypatch, ex, ey, held=True, z=0.80)
+  names = [n for n, _ in calls]
+  assert names == ["close_hand", "pull", "pull", "pull", "close_hand", "wait", "open_hand", "wait", "pull"], names
+  shut, up, across, down, ease = (a for _, a in calls[:5])
+  assert shut["force"] == 80 and ease["force"] <= steps._GRIP.lo + 1e-9, (shut, ease)
+  assert up["dz"] == 1 and math.isclose(up["distance"], 0.015), up
+  assert (across["dx"], across["dy"], across["dz"]) == (-ex, -ey, 0) and across["give"] == 0, across
+  assert math.isclose(across["distance"], math.hypot(ex, ey), abs_tol=1e-12), across
+  assert down["dz"] == -1 and math.isclose(down["distance"], 0.015 - 0.002, abs_tol=1e-12), down
+  assert calls[-1][1]["dz"] == 1 and calls[-1][1]["distance"] == 0.09, calls[-1]
+  # ...a shut on nothing: open, lift, nothing moved
+  names = [n for n, _ in _fix_calls(monkeypatch, ex, ey, held=False)]
+  assert names == ["close_hand", "open_hand", "wait", "pull"], names
+
+
 def test_the_pass_plate_trip_squares_itself_to_the_pass_before_it_walks_up_to_the_plate():
   """#682's stage C on #751's cure (the loop of 11-26b, round 5): the walk to
   the pass's `face` stops 5.6 deg short of square (median), and a plate
@@ -826,14 +1034,20 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
   fork's step before its put-down (`SHELF_FORK_STEP`: past the shelf's own
   line, `SHELF_FORK_PUT`, and held to it again after the step): the shelf
   changes how a piece is fetched, that one failure's answer, and that one
-  step."""
+  step. The pass's piece read again once laid (`PASS_CHECK`, its runs'
+  tails and `fix`) is the pass's alone: the shelf was never read with it."""
   from pluggybot.challenge import solutions
   undo_old, undo_new = solutions.SHELF_CUP_UNDO
   terms = solutions._shelf_terms()
   step_old, step_new = (s % terms for s in solutions.SHELF_FORK_STEP)
-  for run, (shelf, pass_, hand) in enumerate(zip(solutions.PROCEDURES["set_table_shelf"],
-                                                 solutions.PROCEDURES["set_table_pass"],
-                                                 ("right", "left", "left"))):
+  checks = {**solutions._pass_terms(), **solutions._check_terms()}
+  for run, (shelf, pass_, hand, check) in enumerate(zip(
+      solutions.PROCEDURES["set_table_shelf"], solutions.PROCEDURES["set_table_pass"],
+      ("right", "left", "left"),
+      (solutions.PASS_CUP_CHECK, solutions.PASS_PLATE_CHECK, solutions.PASS_FORK_CHECK))):
+    check %= checks
+    assert pass_.endswith(check) and check not in shelf, run
+    pass_ = pass_[:-len(check)]
     assert shelf.count("  to_place(") == pass_.count("  to_place(") == 1
     lay = shelf[shelf.index("  to_place("):]
     assert lay.count(solutions.SHELF_HELD % hand) == 1, hand
@@ -844,7 +1058,8 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
       assert lay.count(step_new) == 1 and pass_.count(step_old) == 1, (step_new, step_old)
       lay = lay.replace(step_new, step_old)
     assert lay.replace(solutions.SHELF_HELD % hand, "") == pass_[pass_.index("  to_place("):]
-  assert solutions.LIBRARY["set_table_shelf"][1:] == solutions.LIBRARY["set_table_pass"][1:]
+  assert solutions.LIBRARY["set_table_shelf"][1:] == solutions.LIBRARY["set_table_pass"][1:4]
+  assert solutions.LIBRARY["set_table_pass"][4:] == (solutions.PASS_FIX,)
 
 
 def test_the_shelf_walk_stands_where_a_look_reads_every_piece():

@@ -581,6 +581,112 @@ PASS_FORK = '''def lay_fork():
 '''
 
 
+#: EACH PIECE READ AGAIN ONCE LAID (the loop of 11-30, B8): its hand home, the
+#: piece's own tag is read against the card's, standing still, and where it
+#: lies further than `PASS_CHECK` from its spot -- the grader's spots
+#: (`table.SPOTS`), off the card's face -- the hand takes it as it took it at
+#: the pass, lifts it 1.5 cm, moves it by what was read and sets it down
+#: again (`fix`). Every piece's spread at its let-go is in the hand: the cup
+#: creeps in its jaws over the carry and its press down drifts it 1.5-2 cm,
+#: and on the release tree 8 of 96 places were lost to a piece let go 2.5-3.4
+#: cm off (SimNotes, "The place laid from the pass").
+PASS_CHECK = 0.02
+PASS_FIX = '''def fix(h, ex, ey, u, f):
+  if close_hand(h, f):
+    z = read(h + ".z")
+    pull(h, 0, 0, 1, 20, 0.015, give=0)
+    if not pull(h, -ex, -ey, 0, 20, sqrt(ex * ex + ey * ey), give=0):
+      pass
+    if not pull(h, 0, 0, -1, 6, read(h + ".z") - z - 0.002, give=0):
+      pass
+    if not close_hand(h, 5):
+      pass
+    wait(0.5)
+  open_hand(h)
+  wait(0.4)
+  pull(h, 0, 0, 1, 20, u, give=0)
+'''
+PASS_CUP_CHECK = '''  ex = 0
+  ey = 0
+  if spot(93):
+    a = atan2(read("spot.ny"), read("spot.nx"))
+    qx = read("spot.x") - %(cup_s)s * cos(a) + %(cup_r)s * sin(a)
+    qy = read("spot.y") - %(cup_s)s * sin(a) - %(cup_r)s * cos(a)
+    if spot(91):
+      x = read("spot.x")
+      y = read("spot.y")
+      cz = read("spot.z") - 0.015
+      ex = x - qx
+      ey = y - qy
+  if ex * ex + ey * ey > %(check2)s:
+    move("right_shoulder_roll", -0.9)
+    move("right_elbow", 1.4)
+    open_hand("right")
+    if spot(91):
+      x = read("spot.x")
+      y = read("spot.y")
+    if reach("right", x, y, cz + 0.1, 0.707, 0, -0.707, 0, 1, 0):
+      if move_hand("right", x, y, cz):
+        fix("right", ex, ey, 0.08, 25)
+    withdraw("right")
+'''
+PASS_PLATE_CHECK = '''  ex = 0
+  ey = 0
+  if spot(93):
+    a = atan2(read("spot.ny"), read("spot.nx"))
+    qx = read("spot.x") - %(plate_s)s * cos(a)
+    qy = read("spot.y") - %(plate_s)s * sin(a)
+    if spot(90):
+      px = read("spot.x")
+      py = read("spot.y")
+      gz = read("spot.z") + 0.0384
+      ex = px - qx
+      ey = py - qy
+  if ex * ex + ey * ey > %(check2)s:
+    move("left_shoulder_roll", 0.9)
+    move("left_elbow", 1.4)
+    open_hand("left")
+    if spot(90):
+      px = read("spot.x")
+      py = read("spot.y")
+    if reach("left", px, py + %(plate_wall)s, gz + 0.06, 0.5, 0, -0.866, 0, -1, 0):
+      pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0)
+      fix("left", ex, ey, 0.09, 80)
+    withdraw("left")
+'''
+PASS_FORK_CHECK = '''  ex = 0
+  ey = 0
+  if spot(93):
+    a = atan2(read("spot.ny"), read("spot.nx"))
+    qx = read("spot.x") - %(fork_s)s * cos(a) - %(fork_l)s * sin(a)
+    qy = read("spot.y") - %(fork_s)s * sin(a) + %(fork_l)s * cos(a)
+    if spot(92):
+      px = read("spot.x")
+      py = read("spot.y")
+      gz = read("spot.z") + 0.0264
+      a = atan2(read("spot.ey"), read("spot.ex"))
+      ex = px - qx
+      ey = py - qy
+  if ex * ex + ey * ey > %(check2)s:
+    while a > 0.79:
+      a = a - 1.571
+    while a < -0.79:
+      a = a + 1.571
+    move("left_shoulder_roll", 0.9)
+    move("left_elbow", 1.4)
+    open_hand("left")
+    if spot(92):
+      px = read("spot.x")
+      py = read("spot.y")
+    c = cos(a)
+    e = sin(a)
+    if reach("left", px, py, gz + 0.06, 0.5 * c, 0.5 * e, -0.866, e, -c, 0):
+      pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0)
+      fix("left", ex, ey, 0.09, 25)
+    withdraw("left")
+'''
+
+
 def _aim(v: float) -> str:
   """A put-down's aim as its source writes it: two decimals where they say
   it exactly, as the reference was first typed, else every digit."""
@@ -611,17 +717,34 @@ def _pass_terms() -> dict:
           "fork_at_a": _aim(PASS_FORK_AT[0]), "fork_at_b": _aim(PASS_FORK_AT[1])}
 
 
+def _check_terms() -> dict:
+  """Where each piece's spot lies off the card's tag as `spot` reads it, m:
+  the grader's spots (`table.SPOTS`, from the foot of the card's face) the
+  card's half its thickness and its tag's film nearer; and `PASS_CHECK`
+  squared."""
+  from pluggybot.activity import dishware as dw
+  from pluggybot.challenge import table as tb
+  face = dw.CARD[1] + dw.FILM / 2
+  return {"cup_s": repr(round(tb.SPOTS["cup"][0] - face, 4)), "cup_r": repr(-tb.SPOTS["cup"][1]),
+          "plate_s": repr(round(tb.SPOTS["plate"][0] - face, 4)),
+          "fork_s": repr(round(tb.SPOTS["fork"][0] - face, 4)), "fork_l": repr(tb.SPOTS["fork"][1]),
+          "plate_wall": repr(round(dw.PLATE_R - dw.PLATE_WALL_T / 2, 4)),
+          "check2": repr(round(PASS_CHECK * PASS_CHECK, 8))}
+
+
 def _pass_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the pass's reference: the procedures its runs call
-  (the walks to the pass and to the place, `near`, `go`) and its
-  three runs, a piece each, the address its offer gives in its finds."""
+  (the walks to the pass and to the place, `near`, `go`, `fix`) and its
+  three runs, a piece each, the address its offer gives in its finds, each
+  piece read again once laid (`PASS_CHECK`)."""
   place = TABLE_APPROACH
   for old, new in PASS_TO_PLACE:
     assert place.count(old) == 1, old
     place = place.replace(old, new)
-  terms = _pass_terms()
-  return ((PASS_TO % terms, place % terms, PASS_NEAR, PASS_GO),
-          (PASS_CUP % terms, PASS_PLATE % terms, PASS_FORK % terms))
+  terms = {**_pass_terms(), **_check_terms()}
+  return ((PASS_TO % terms, place % terms, PASS_NEAR, PASS_GO, PASS_FIX),
+          ((PASS_CUP + PASS_CUP_CHECK) % terms, (PASS_PLATE + PASS_PLATE_CHECK) % terms,
+           (PASS_FORK + PASS_FORK_CHECK) % terms))
 
 
 PASS_LIBRARY, PASS = _pass_job()
@@ -965,7 +1088,7 @@ def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
     runs.append(source)
   # ...each run's terms the pass's, and the shelf's
   terms = _shelf_terms()
-  _, place, near, go = PASS_LIBRARY
+  _, place, near, go = PASS_LIBRARY[:4]
   return ((SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
                        "last": round(SHELF_ACROSS - SHELF_FIRST, 4)},
            place, near, go),
