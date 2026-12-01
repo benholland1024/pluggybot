@@ -3,7 +3,7 @@ offered job flown the way the robot's own attempt runs and graded by the
 job's own grader -- so a passing verdict here is the verdict a robot would
 be paid for, and a robot that never earns it is a finding about the robot.
 
-  --feature drawer | door | cube | chest | table | pass | kitchen | shelf
+  --feature drawer | door | cube | chest | table | pass | kitchen | shelf | far
                     a hand job: `open_drawer`, `open_door`, `place_cube` or
                     `open_chest` offered on the storeroom's counter, or
                     `set_table` at the restaurant's table (#560) -- or
@@ -11,7 +11,10 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     `set_table_shelf`, laid from the kitchen's shelf (#682's
                     stage C; a kind with no reference written yet is
                     refused), or `stock_shelf`, the shop's shelf stocked from
-                    its cart (#736) -- as the cadence offers it -- the area's address and directions,
+                    its cart (#736), or `stock_shelf_far`, from the cart in
+                    the loading zone (#761, not offered; its rack's tags put
+                    into this flight's house, `home.store.LOADING`) -- as the
+                    cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
                     set out -- claimed, the hand-written reference's two
@@ -22,7 +25,8 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     station (`--from station`) or inside the storeroom's
                     door (`--from store`), or in front of the restaurant's
                     pass (`--from pass`) or of its kitchen's shelf (`--from
-                    shelf`); `--n` draws from K, a process
+                    shelf`) or of the loading zone's cart (`--from cart`);
+                    `--n` draws from K, a process
                     each (`--jobs`), a row each (`--into DIR`); `--view`
                     watches one, `--strip` its filmstrip, `solve.png`.
                     Each flight draws noise of its own, keyed by its job,
@@ -460,7 +464,7 @@ def main() -> None:
   parser.add_argument("--feature", choices=tuple(HAND_JOBS), default="drawer",
                       help="the hand job: the drawer, the door, the cube, the chest or the "
                            "table, or the table laid from the pass or from the kitchen's shelf, "
-                           "or the shop's shelf stocked")
+                           "or the shop's shelf stocked, from its cart or from the loading zone's")
   parser.add_argument("--view", action="store_true", help="watch one flight in the viewer")
   parser.add_argument("--n", type=int, default=1,
                       help="how many draws, from --draw, a process each")
@@ -469,8 +473,8 @@ def main() -> None:
                       default="station",
                       help="each flight from in front of the station, inside the "
                            "storeroom's door, in front of the restaurant's pass or of its "
-                           "kitchen's shelf, or each of `--n` from the next of eight places "
-                           "across the house (`tour`)")
+                           "kitchen's shelf or of the loading zone's cart, or each of `--n` "
+                           "from the next of eight places across the house (`tour`)")
   parser.add_argument("--draw", type=int, default=None,
                       help="the draw of its prop's hidden dynamics (default: the "
                            "board's own sequence, 0; with --n, the first)")
@@ -507,7 +511,8 @@ def main() -> None:
     from pluggybot.humanoid import mission
     mission.WALK_NPZ = Path(WALKER)
   if args.start == "tour" and (args.view or args.strip):
-    parser.error("--view and --strip fly one: name its start (station, store, pass or shelf), not tour")
+    parser.error("--view and --strip fly one: name its start (station, store, pass, shelf or "
+                 "cart), not tour")
   why = refused(args.feature)
   if why:
     parser.error(why)

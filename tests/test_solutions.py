@@ -191,7 +191,7 @@ def test_solve_names_every_start_one_flight_may_take(monkeypatch, capsys):
   with pytest.raises(SystemExit):
     solve.main()
   said = capsys.readouterr().err
-  for start in ("station", "store", "pass", "shelf"):
+  for start in ("station", "store", "pass", "shelf", "cart"):
     assert start in said.split("fly one:")[1], said
 
 

@@ -127,6 +127,9 @@ DISH_TAG_SIZES = {90: 0.048, 91: 0.040, 92: 0.019, 93: 0.080}
 STOCK_TAG_IDS = (76, 77)
 LABEL_TAG_IDS = (79, 80, 81, 82, 83, 84)
 STOCK_TAG_SIZES = {76: 0.040, 77: 0.056, **{i: 0.040 for i in LABEL_TAG_IDS}}
+#: ...and the loading zone's pair on its rack (#761, `home.store.LOADING`),
+#: an area's size: 87-89 stay kept for the store.
+LOADING_TAG_IDS = (85, 86)
 
 #: The picture a tag detector decodes, pixels (the colour imager's and the
 #: navigation camera's alike): what `spot`'s and `watch`'s texts count their
@@ -153,7 +156,7 @@ TAG_SIZES = {**{i: BLOCK_TAG_SIZE for i in BLOCK_TAG_IDS},
              **{i: AREA_TAG_SIZE for i in (*TOWER_TAG_IDS, *BENCH_TAG_IDS, *GARDEN_TAG_IDS,
                                            *COUNTER_TAG_IDS, *RESTAURANT_TAG_IDS,
                                            *SHOP_TAG_IDS, *PARK_TAG_IDS, *ROOM_TAG_IDS,
-                                           *STUDY_TAG_IDS)},
+                                           *STUDY_TAG_IDS, *LOADING_TAG_IDS)},
              **DISH_TAG_SIZES, **STOCK_TAG_SIZES}
 
 TAG_DIR = Path("models/tags")

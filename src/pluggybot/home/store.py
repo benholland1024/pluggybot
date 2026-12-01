@@ -33,6 +33,7 @@ import numpy as np
 from pluggybot.activity import dishware as dw
 from pluggybot.activity import stock as st
 from pluggybot.home import world as home
+from pluggybot.perception.tags import LOADING_TAG_IDS
 
 #: The shelf the job stocks (`home.world.SHELVES`), and its entry: its
 #: middle, its length and depth, m, and its turn (its front faces its
@@ -143,8 +144,8 @@ def facing_rack() -> float:
 
 
 def loading_cart_place() -> tuple[float, float, float]:
-  """The cart's middle (x, y) and its turn in the loading zone: facing the
-  rack, its x out of it, as `cart_place` stands it at the shelf."""
+  """The cart's middle (x, y) and its turn in the loading zone: turned as
+  one facing the rack, as `cart_place` turns it at the shelf."""
   x, y = rack_to_world(LOADING_AT, LOADING_GAP + st.CART_HALF[0])
   return x, y, facing_rack()
 
@@ -153,8 +154,8 @@ def loading_cart_place() -> tuple[float, float, float]:
 #: 85 on the left and 86 on the right as one faces the rack, on its back's
 #: face between its two highest boards, at the areas' height
 #: (`home.areas.NEW_TAG_Z`) and spacing (`PAIR_HALF_M` either side of the
-#: cart's middle); 87-89 stay kept for the store.
-LOADING_TAGS = (85, 86)
+#: cart's middle).
+LOADING_TAGS = LOADING_TAG_IDS
 #: ...and whether a SERVED house has them, and so the loading zone's job:
 #: not yet (#761's stage 1 offers nothing). Put into a world here alone
 #: (`attach_loading`), they move its geometry's fingerprint, so a flight puts
