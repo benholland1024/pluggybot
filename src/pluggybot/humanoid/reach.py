@@ -460,12 +460,6 @@ PRESS_TIP_RAD = math.radians(12.0)
 #: 12 draw-ins were a right forearm on its own thigh, standing (the cube's
 #: crouch; contact runs of 55-163 N), the world holding nothing.
 PRESS_OWN_M = 0.01
-#: ...and, while the walking policy has the legs, only inside a `step`
-#: (`stepping`, `HumanoidBody.step_routine`'s): walked across a room, a hanging
-#: hand brushes what it passes (the tours' walk to the restaurant's table 0
-#: brushed dining table 3 at 43-77 N), and drawn in there the walk parted and 2
-#: of 3 served lays were lost; in a step at the work it is the drag #798's falls
-#: began with (C2's three: each inside `step`, the walking policy's).
 #: ...drawn in so: its shoulder pitched this much back from its rest, rad
 #: (`rest_of`; at the stand the hand 10 cm back and 1.3 cm lower, behind the
 #: toes), held there while the arm stays at rest, walks and steps too, until it
@@ -1796,9 +1790,13 @@ class Reach:
     #: owner says, every step (`HumanoidMission`); the whole body's reading
     #: assumes it, so until it is said the arm's alone is read.
     self.standing = False
-    #: ...and whether the walking policy has them for a `step` (the body's
-    #: owner says, every step: `HumanoidMission.stepping`) -- where a push
-    #: at rest is read while walking (`_pushed_at_rest`).
+    #: ...and whether the walking policy has them for a procedure's `step`
+    #: (the body's owner says, every step: `HumanoidMission.stepping`), the
+    #: one walk a push at rest is read in (`_pushed_at_rest`, #798's (b')):
+    #: walked across a room a hanging hand brushes what it passes (the tours'
+    #: walk to the restaurant's table 0 brushed dining table 3 at 43-77 N, and
+    #: drawn in there 2 of 3 served lays were lost); a step at the work is
+    #: where #798's drag began (C2's three falls, each inside `step`).
     self.stepping = False
     #: The force each hand pushes with, N, stance frame: the whole body's
     #: reading for a hand at work, standing, else its arm's (`FELT_PHASES`)
@@ -3417,17 +3415,24 @@ class Reach:
     (`rested`) -- has just read past `PRESS_REST_N` (its arm's own reading,
     `arm_force`) every command for `PRESS_REST_S` running, the trunk within
     `PRESS_TIP_RAD` of the posture its legs hold (no fall), the standing
-    policy's legs or a step's (`stepping`), and its model of itself not
-    putting that arm on the robot's own parts (`_on_itself`): True the
+    policy's legs or a procedure step's (`stepping`) -- and, as the run
+    reaches the hold, its model of itself not putting that arm on the
+    robot's own parts (`_on_itself`; on them, the run begins again): True the
     command its run first reaches the hold, once a run; `dt` its tick."""
     over = (self.phase[side] == "rest" and not self.homing[side] and self.rested[side]
             and (self.standing or self.stepping)
             and float(np.linalg.norm(self.arm_force[side])) > PRESS_REST_N
-            and abs(self.trunk_back()) <= PRESS_TIP_RAD and abs(self.trunk_roll()) <= PRESS_TIP_RAD
-            and not self._on_itself(side))
+            and abs(self.trunk_back()) <= PRESS_TIP_RAD and abs(self.trunk_roll()) <= PRESS_TIP_RAD)
     before = self._rest_push[side]
     self._rest_push[side] = before + dt if over else 0.0
-    return before < PRESS_REST_S - 1e-9 <= self._rest_push[side]
+    if not before < PRESS_REST_S - 1e-9 <= self._rest_push[side]:
+      return False
+    if self._on_itself(side):
+      # ...judged as the run reaches the hold, not every command of it: on
+      # its own body, the run begins again
+      self._rest_push[side] = 0.0
+      return False
+    return True
 
   def _draw_in(self, side: str) -> None:
     """A hanging arm that read a push (`_pushed_at_rest`) drawn in: its
@@ -3443,19 +3448,27 @@ class Reach:
     q1 = self.rest[side].copy()
     q1[hm.ARM.index("shoulder_pitch")] += DRAWN_BACK
     n = round(float(np.linalg.norm(self.arm_force[side])), 1)
-    read = self.sensed[self.self_model.arm[side]].copy()
-    starts = [self.q_cmd[side].copy()] + ([read] if np.isfinite(read).all() else [])
-    clear = all(self._own_clear(side, q0, q1) for q0 in starts)
-    if clear:
-      keep = self.others_look() if self.others_look is not None else list(self.keep_out)
-      clear = all(self._others_clear(side, q0, q1, keep) for q0 in starts)
-    if not clear:
+    if not self.way_clear(side, q1):
       self._told(side, "refused", n)
       return
     self.drawn[side] = q1
     self.q_to[side] = q1.copy()
     self._draw_wait[side] = 0.0
     self._told(side, "drawn", n)
+
+  def way_clear(self, side: str, q1) -> bool:
+    """Whether a hanging arm's way to `q1` in joint space -- a draw-in's, or
+    its walk back to its rest (`HumanoidBody.ramp_routine`) -- from its
+    command and from where its drivers read it, keeps off the robot's own
+    parts (`_own_clear`) and then off another robot ONE look sees
+    (`others_look`, `_others_clear`): a way its own body refuses takes no
+    look, and alone none is taken."""
+    read = self.sensed[self.self_model.arm[side]].copy()
+    starts = [self.q_cmd[side].copy()] + ([read] if np.isfinite(read).all() else [])
+    if not all(self._own_clear(side, q0, q1) for q0 in starts):
+      return False
+    keep = self.others_look() if self.others_look is not None else list(self.keep_out)
+    return all(self._others_clear(side, q0, q1, keep) for q0 in starts)
 
   def _told(self, side: str, did: str, n: float) -> None:
     """A draw-in's record handed to whoever listens (`on_draw`): the sim
@@ -3791,7 +3804,7 @@ class Reach:
           "arm_force", "sensed_grip", "speed", "pulls", "report", "waist_cmd", "waist_speed",
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
           "held_for", "lifted", "kept_by", "_shove", "watch_home", "_stall", "_back",
-          "drawn", "_rest_push", "_draw_wait", "rested")
+          "drawn", "_rest_push", "_draw_wait", "rested", "stepping")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},

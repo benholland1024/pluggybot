@@ -14785,12 +14785,17 @@ both arms posed as their drivers read them, puts that arm within 1 cm of its
 own trunk, legs or other arm (`PRESS_OWN_M`, `_on_itself`): at the cube checks'
 ten firings the model put the right arm between 1.4 mm through its thigh and
 1.5 mm off it, and at every command there past 20 N within 2 mm, while at
-C2's six firings the left arm stood 3.0-3.4 cm off its torso. While the
-walking policy has the legs, a push is read only inside a `step`
-(`Reach.stepping`, off `HumanoidMission.stepping`, which
-`HumanoidBody.step_routine` holds for its whole walk). And a joint `move` of an
+C2's six firings the left arm stood 3.0-3.4 cm off its torso; it is judged
+as a run reaches the hold, never every command, and on its own body the run
+begins again. While the walking policy has the legs, a push is read only
+inside a procedure's `step` (`Reach.stepping`, off `HumanoidMission.stepping`,
+which `HumanoidBody.step_routine(verb=True)` holds for its whole walk; never
+the loop's own, a charge's seat or the lost search). And a joint `move` of an
 arm drawn in walks it back to its rest first, at the move's own speed, the
-joint asked left where it is (`HumanoidBody.ramp_routine`): left 0.2 rad back,
+joint asked left where it is (`HumanoidBody.ramp_routine`), where that way is
+judged clear as its draw-in's was (`Reach.way_clear`: its own parts, then
+another robot one look sees; refused, the joint moves from where it was drawn
+in): left 0.2 rad back,
 5995's pre-pose no longer caught and its run fell later, elsewhere; walked back
 first (C5's counterfactual), 5995 falls where the base does, 6005's withdraw is
 held and 6012 never catches. The dev box replays that pod's Xeon flights bit

@@ -25,15 +25,17 @@ in"). A hand hanging at rest, its way home over and its drivers having read it
 at its rest, whose arm's own reading passes 20 N every command for 0.2 s
 running is drawn in -- read only where the robot's model of itself, both arms
 posed as read, does not put that arm within 1 cm of its own trunk, legs or
-other arm, and, while the walking policy has the legs, only inside a `step`:
+other arm, and, while the walking policy has the legs, only inside a
+procedure's `step`:
 its shoulder pitched 0.2 rad back, the hand about 10 cm back and 1 cm lower,
 behind the toes -- where that way keeps the arm 2 cm off the robot's own parts
 (or begun nearer no nearer) and then off another robot one look sees, else
 nothing moves, said once a run of pushes -- and held there while the arm stays
 at rest, through walks and steps, until it next goes out (a reach, or a joint
 moved by `move`, which first walks it back to its rest at the move's own
-speed), whose way home ends at its rest as ever. Any hanging hand, a
-procedure's steps and the loop's own (a charge's) alike.
+speed where that way is judged clear), whose way home ends at its rest as
+ever. Any hanging hand, standing (the loop's own too, a charge's) or in a
+procedure's step.
 
 **How it is read**: each draw-in, refusal and draw-in held short is one line
 of the sim's log alone, `t=...s [root]  ARM: <hand> hand at rest read a push

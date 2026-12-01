@@ -702,7 +702,7 @@ class Body(abc.ABC):
 
   @abc.abstractmethod
   def step_routine(self, ahead: float, left: float = 0.0, turn: float = 0.0,
-                   patience: float = 15.0) -> Routine:
+                   patience: float = 15.0, verb: bool = False) -> Routine:
     """THE STEP (#525): its hands home -- a hand whose gripper says it
     holds something CARRIED at its side, as every walk carries one (#682,
     `carrying`) -- the body turns `turn`
@@ -723,7 +723,8 @@ class Body(abc.ABC):
     (`dx`, `dy`, m; `turn`, rad): what a place read before the step is
     turned into -- and, where its scans of the room say otherwise, by them
     (`mdx`, `mdy`, #718); `feetDown` false where its legs went back to
-    standing before both its soles read down (#740)."""
+    standing before both its soles read down (#740). `verb`: a procedure's
+    step, the one walk a hanging hand's push is read in (#798's (b'))."""
 
   @abc.abstractmethod
   def gaze_routine(self, down: float) -> Routine:
@@ -1486,7 +1487,7 @@ class StubBody(Body):
     return self.bow_held if down > 0.0 else None
     yield
 
-  def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0):
+  def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0, verb=False):
     """The step at once, as asked -- its hands home, a hand that holds
     something carried (#682), turned, then walked; its asks kept in
     `stepped`."""

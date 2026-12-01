@@ -428,7 +428,13 @@ def test_a_push_on_its_own_body_by_its_model_of_itself_is_never_read():
   for side in hm.SIDES:
     r = _crouched_away(side)                 # its gripper 2.5 mm off its own thigh
     r.standing = True
+    judged = []
+    real = r._on_itself
+    r._on_itself = lambda s, real=real: judged.append(s) or real(s)
     assert not any(_read(r, side, 40.0, 40)), side
+    # ...judged as each run reaches the hold, never every command of it (a
+    # crouch's forearm rests on its thigh for seconds): on it, the run begins again
+    assert judged == [side, side], judged
     r = _read_home(_standing_reach())
     assert _read(r, side, 40.0, 20)[-1], side
     # ...posed as its drivers read it, never as commanded
@@ -454,23 +460,43 @@ def test_while_the_walking_policy_has_the_legs_a_push_is_read_only_in_a_step():
   assert not any(_read(r, "left", 0.0, 1)) and _read(r, "left", 40.0, 20)[-1]
 
 
+def test_a_procedures_step_asks_the_bodys_step_as_a_verbs():
+  """The `step` verb asks the body's step as a procedure's (`verb`): the one
+  walk a hanging hand's push is read in -- the loop's own steps never are."""
+  from test_hands import _bare, _fly as _fly_procedure
+  body = StubBody(*_bare())
+  stepped, asked = body.step_routine, []
+
+  def step(*a, **kw):
+    asked.append(kw.get("verb", False))
+    return (yield from stepped(*a, **kw))
+  body.step_routine = step
+  ran = _fly_procedure('def a():\n    step(0.2)\n', body)
+  assert ran["ok"] and asked == [True]
+
+
 def test_a_step_says_it_holds_the_legs_and_the_reach_hears_it_every_step():
-  """`HumanoidBody.step_routine` holds `HumanoidMission.stepping` for its
-  whole walk, the mission tells the reach every physics step, and the flag
-  is down once the step ends -- closed early too (a stand-up, a stop)."""
+  """A procedure's `HumanoidBody.step_routine` (`verb`) holds
+  `HumanoidMission.stepping` for its whole walk, the mission tells the reach
+  every physics step, and the flag is down once the step ends -- closed
+  early too (a stand-up, a stop); the loop's own step holds none."""
   body = body_for(*_floor())
   m = body.mission
   seen = []
   body.step_hooks.append(lambda: seen.append((m.legs, m.stepping, m.reach.stepping)))
   assert not m.stepping
-  got = body.run(body.step_routine(0.1))
+  # the loop's own step (a charge's to its seat, the lost search's) holds none
+  got = body.run(body.step_routine(-0.1))
+  assert [x for x in seen if x[0] == "walk"] and not any(x[1] or x[2] for x in seen)
+  seen.clear()
+  got = body.run(body.step_routine(0.1, verb=True))
   assert got["why"] == "stepped", got
   walking = [x for x in seen if x[0] == "walk"]
   assert walking and all(x[1] and x[2] for x in walking)
   assert not m.stepping
   body.run(body.hold_routine(0.05))
   assert not m.reach.stepping
-  routine = body.step_routine(0.1)
+  routine = body.step_routine(0.1, verb=True)
   next(routine)
   assert m.stepping
   routine.close()
@@ -519,3 +545,34 @@ def test_a_joint_move_of_an_arm_not_drawn_in_is_as_it_was():
   others = [j for j in range(len(hm.ARM)) if j != ROLL]
   assert np.array_equal(r.q_cmd["left"][others], before[others])
   assert abs(r.q_cmd["left"][ROLL] - 0.9) < 1e-9
+
+
+
+def test_a_drawn_arms_walk_back_is_judged_as_its_draw_in_was():
+  """The walk back to its rest is the arm's way toward where the push came
+  from: judged as the draw-in's way was (`Reach.way_clear`: its own parts,
+  then another robot one look sees), from the drawn command to the rest but
+  the joint asked; refused, the joint moves from where it was drawn in."""
+  body, r = _drawn_body()
+  asked = []
+  r.way_clear = lambda side, q1: asked.append((side, np.array(q1))) or False
+  body.run(body.ramp_routine(body.actuator("left_shoulder_roll"), 0.9, 1.0))
+  want = _drawn_q("left")
+  want[ROLL] = 0.9
+  assert np.abs(r.q_cmd["left"] - want).max() < 1e-9, r.q_cmd["left"] - want
+  back = r.rest["left"].copy()
+  back[ROLL] = _drawn_q("left")[ROLL]
+  assert len(asked) == 1 and asked[0][0] == "left" and np.array_equal(asked[0][1], back)
+
+
+def test_whether_a_step_holds_the_legs_is_kept_across_a_restart():
+  from pluggybot.humanoid.policy import StandDriver
+  model = mujoco.MjModel.from_xml_string(hm.body_xml())
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  r = rc.Reach(model, data, StandDriver(model, data))
+  r.stepping = True
+  again = rc.Reach(model, data, StandDriver(model, data))
+  again.restore_kept(r.kept_state())
+  assert again.stepping is True

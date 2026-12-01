@@ -774,7 +774,8 @@ class HumanoidBody(Body):
   def ramp_routine(self, act: int, target: float, speed: float, settle: float = 0.0):
     """An arm joint walked to `target` at `speed` (its arm's other joints
     held where they are, the arm's weight fed forward) -- an arm drawn in
-    (#798) first walked back to its rest, but that joint, at `speed` -- or a
+    (#798) first walked back to its rest, but that joint, at `speed`, where
+    that way is clear (`Reach.way_clear`) -- or a
     gripper's jaws to `target` m apart; then settled. ⚠ A fall lets go of the arm and
     ends the ramp (#520): ramped on, it drove the stand-up's fresh reach,
     whose hanging arms a walk's hand-over reads as home."""
@@ -796,11 +797,15 @@ class HumanoidBody(Body):
       q = self.reach.q_cmd[side].copy()
       # ...an arm drawn in for a push it read (#798) walked back to its rest
       # first, at this move's speed, the joint asked left where it is: a joint
-      # moved alone moves from the arm a procedure posed (`Reach.drawn`)
+      # moved alone moves from the arm a procedure posed (`Reach.drawn`) --
+      # where that way keeps off its own parts and another robot, as its
+      # draw-in's did (`Reach.way_clear`); refused, it moves from there
       back = None
       if self.reach.drawn[side] is not None:
         back = self.reach.rest[side].copy()
         back[k] = q[k]
+        if not self.reach.way_clear(side, back):
+          back = None
       self.reach.set_joints(side, q)
       while back is not None and np.abs(back - q).max() > 1e-9:
         if self.mission.falls != falls:
@@ -1356,7 +1361,7 @@ class HumanoidBody(Body):
     f = _rz(self.stance[2]) @ self.reach.sensed_force[side]
     return float(f[0]), float(f[1]), float(f[2])
 
-  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S):
+  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S, verb=False):
     """THE STEP (#525): its hands home -- or a hand whose gripper says it
     holds something carried at its side, the walk's hand-over's (#682,
     `HumanoidMission.to_walk_routine`) -- it turns `turn` on the
@@ -1384,9 +1389,13 @@ class HumanoidBody(Body):
     corrections walked as steps, stopped a step to the seat 3.6 cm inside it
     (#581's stage 2). ⚠ ITS LEGS GO BACK TO STANDING ONCE BOTH SOLES READ
     DOWN, AND WHERE THE SETTLE'S BOUND RAN OUT FIRST IT SAYS SO, `feetDown`
-    false (#740; `HumanoidMission.to_stand_routine`). ⚠ ITS WALK IS A STEP'S
-    (`HumanoidMission.stepping`, #798): a push a hanging hand reads while
-    the walking policy has the legs is read only then (`Reach.stepping`)."""
+    false (#740; `HumanoidMission.to_stand_routine`). ⚠ A PROCEDURE'S
+    (`verb`) IS A STEP AT THE WORK (`HumanoidMission.stepping`, #798's (b')):
+    a push a hanging hand reads while the walking policy has the legs is read
+    only then (`Reach.stepping`) -- never the loop's own (a charge's seat, the
+    lost search's)."""
+    if not verb:
+      return (yield from self._step_routine(ahead, left, turn, patience))
     self.mission.stepping = True
     try:
       return (yield from self._step_routine(ahead, left, turn, patience))
