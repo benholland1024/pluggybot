@@ -584,6 +584,9 @@ def _bare_reach():
   # ...nor a way home still to be read home by its drivers (#693's family)
   r.homing = {s: False for s in hm.SIDES}
   r.held_for, r.lifted = {s: 0.0 for s in hm.SIDES}, {s: 0 for s in hm.SIDES}
+  # ...nor an arm drawn in for a push it read hanging at rest (#798)
+  r.drawn = {s: None for s in hm.SIDES}
+  r._rest_push, r._draw_wait = {s: 0.0 for s in hm.SIDES}, {s: -1.0 for s in hm.SIDES}
   # ...nor a hand whose grip keeps the body in its posture (#719)
   r.kept_by = {s: None for s in hm.SIDES}
   # ...nor a way out refused for its own trunk (#722)
