@@ -1304,8 +1304,10 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
 '''
 CLEAR_TAKE = '''def take(g, x, y, z):
   spot(93)
-  x = read("spot.x") + x
-  y = read("spot.y") + y
+  kx = read("spot.x")
+  ky = read("spot.y")
+  x = kx + x
+  y = ky + y
   gz = read("spot.z") - 0.0118
   c = 1
   e = 0
@@ -1338,12 +1340,19 @@ CLEAR_TAKE = '''def take(g, x, y, z):
   ok = 0
   if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
     ok = 1
-  if ok > 0:
+  m = 0
+  if ok * (g == 2) > 0:
+    if spot(93):
+      x = x + read("spot.x") - kx
+      y = y + read("spot.y") - ky
+      m = 1
+  if ok * (1 - m) > 0:
     t = read("reach.turn")
     a = x - read("reach.dx")
     b = y - read("reach.dy")
     x = a * cos(t) + b * sin(t)
     y = b * cos(t) - a * sin(t)
+  if ok > 0:
     go("left", x, y, hz, 20, 0)
     if g == 1:
       if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
@@ -1453,7 +1462,7 @@ CLEAR_RUN = '''def clear_table():
   if not step(read("spot.x") - 0.50, 0):
     pass
   at(-0.13 - ny)
-  trash(0, nx, ny, nz + 0.004, bx, by, 0)
+  trash(0, nx, ny, nz + 0.026, bx, by, 0)
   at(-0.32 - ay)
   trash(95, 0, 0, 0, bx, by, -0.12)
   at(0)
