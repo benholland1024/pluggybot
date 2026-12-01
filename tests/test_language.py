@@ -748,8 +748,53 @@ def test_the_language_says_a_fall_stops_the_procedure_in_a_test_or_not():
   from pluggybot.mind import practice
   for facts in (st.hand_facts(), HOME):
     text = " ".join(practice.language_text(facts).split())
-    assert "A procedure runs until it ends, a verb fails, you fall, its budget" in text
+    assert "A procedure runs until it ends, a verb fails, you fall, you `read` a" in text
     assert "But if you fall, the procedure stops there, in a test or not." in text
+
+
+def test_the_language_says_steps_bounds_and_that_a_read_with_no_reading_ends_a_run():
+  """#794 (Luca's tickets of 11-28): `step`'s line never said its bounds --
+  only a refused define did, after the fact: six in the wakes of 11-15 to
+  11-29, one Luca's promised step aside -- and the language's list of what
+  ends a run left out a `read` whose sensor has no reading, which stops the
+  run and says why (`lang`'s `NoReading`: `cube_left4`'s `done` rode the
+  answer it had stopped in). Each bound is said as the served `step`'s `Arg`
+  has it, in the practice's hands world and the served pair's; moved, the
+  words move. #794's review: as a verb's test, a `read` in its arguments
+  with no reading reads false and the run goes on -- the words say that
+  too, and both are run."""
+  from pluggybot.mind import practice
+  for facts in (st.hand_facts(), HOME):
+    step = st.language(facts)["step"]
+    for name, unit in (("ahead", "m"), ("left", "m"), ("turn", "rad")):
+      arg = step.args[name]
+      assert f"{arg.lo:g} to {arg.hi:g} {unit}" in step.doc, name
+    text = " ".join(practice.language_text(facts).split())
+    assert ("A procedure runs until it ends, a verb fails, you fall, you `read` a sensor "
+            "that has no reading (it says why), its budget runs out") in text
+    assert ("false when it did not or an argument could not be computed (a `read` with no "
+            "reading, say), and its failing does not stop the procedure") in text
+    assert "false where it stopped short (a `read` in it with no reading, say)." in text
+  step = st.HANDS_VERBS["step"]
+  moved = dict(step.args, left=st.Arg("float", lo=-0.25, hi=0.25, default=0.0),
+               turn=st.Arg("float", lo=-1.5, hi=1.5, default=0.0))
+  assert st.step_bounds(moved) == ("-1.5 to 1.5 rad", "`ahead` -0.5 to 0.5 m, `left` -0.25 to 0.25 m")
+  assert st.step_bounds(step.args) == ("-3.2 to 3.2 rad", "each -0.5 to 0.5 m")
+  with pytest.raises(ValueError):
+    st.step_bounds(dict(step.args, turn=st.Arg("float", default=0.0)))
+  # ...and as the words say it: untested, the read fails its verb and the
+  # run stops there; as an `if`'s test, the test reads false and it goes on
+  said = "spot.x has no reading: `spot` has not run"
+  r, _ = run('def x():\n  wait(read("spot.x"))\n  wait(1)\n')
+  assert not r["ok"] and (r["steps"][-1]["verb"], r["steps"][-1]["reason"]) == ("wait", said), r
+  r, _ = run('def x():\n  if wait(read("spot.x")):\n    n = 1\n  wait(1)\n')
+  tested = r["steps"][0]
+  assert r["ok"] and r["testsFalse"] == 1 and r["total"] == 2, r
+  assert (tested["verb"], tested["reason"], tested.get("tested")) == ("wait", said, True), tested
+  # ...and a def an `if` tests, which reads one inside it: false, and on
+  r, _ = run('def x():\n  if y():\n    n = 1\n  wait(1)\n\ndef y():\n  a = read("spot.x")\n')
+  assert r["ok"] and r["testsFalse"] == 1 and r["steps"][-1]["verb"] == "wait", r
+  assert any(s.get("reason") == said and s.get("tested") for s in r["steps"]), r
 
 
 # ---- the fence, extended to loops ------------------------------------------------

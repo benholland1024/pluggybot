@@ -707,7 +707,8 @@ class Body(abc.ABC):
     holds something CARRIED at its side, as every walk carries one (#682,
     `carrying`) -- the body turns `turn`
     rad on the spot (left, +) and walks `ahead` m and `left` m in the frame
-    it then stands in (negative backs up, or goes right), and stands still
+    it then stands in (negative backs up, or goes right; the procedure's
+    bounds are `steps._STEP`'s, its line says them), and stands still
     -- as the body walks: the humanoid's least step is a stride, and a walk asked less may
     take none. Returns how it ended (`why`:
     "stepped", "too short" -- a walk its legs reckon went nowhere -- "turned short" -- a
