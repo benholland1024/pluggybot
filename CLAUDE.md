@@ -2071,7 +2071,8 @@ save a filmstrip PNG named after the script.
   run calls) are capped by code (`MAX_STEPS` 200, `MAX_BUDGET_S` 1800) and
   checked at every verb; a computed argument by the same `check_arg`. ⚠ THE
   TEXT SAYS ITS NUMBERS OFF THEIR CONSTANTS -- the caps, 60 verbs and 600 s
-  without a budget, a name's rule (`lang.name_rule`, `MAX_NAME_CHARS`) --
+  without a budget, a name's rule (`lang.name_rule`, `MAX_NAME_CHARS`),
+  `step`'s bounds off its own arguments (`steps.step_bounds`, #794) --
   and a tag is named by its number in each verb that takes one (#640:
   unsaid, 11 of 11 first answers were refused; a test moves the constants);
   a refused name says its own reason, once, never "reserved" for one that

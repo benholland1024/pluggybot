@@ -1715,6 +1715,10 @@ _SPEED = Arg("float", lo=HAND_V[0], hi=HAND_V[2], default=HAND_V[1])
 _GIVE = Arg("float", lo=0.0, hi=1.0, default=1.0)
 #: How hard a gripper squeezes, N a pad (#525): the Dex1-1's adjustable 5-120.
 _GRIP = Arg("float", lo=5.0, hi=120.0, default=120.0)
+#: `step`'s arguments: its line says their bounds off these (`step_bounds`, #794)
+_STEP = {"ahead": Arg("float", lo=-0.5, hi=0.5),
+         "left": Arg("float", lo=-0.5, hi=0.5, default=0.0),
+         "turn": Arg("float", lo=-3.2, hi=3.2, default=0.0)}
 #: WHERE A WALK SENT TO A WALL OR A COUNTER'S EDGE ENDS, m from it (#700):
 #: FLOWN, never derived -- the served humanoid sent to the storeroom's
 #: counter's edge, before it and onto it, and to two plain walls' faces,
@@ -1733,6 +1737,20 @@ def drive_to_doc(keep_m: float, ends: tuple[float, float] = WALK_ENDS_M) -> str:
           "less round a corner: a walk sent to a wall or a counter's edge ends short, "
           f"where you can stand nearest it, {ends[0]:g}-{ends[1]:g} m from the wall or the "
           "edge")
+
+
+def step_bounds(args: dict) -> tuple[str, str]:
+  """`step`'s bounds as its line says them, off its `Arg`s (#794): the
+  turn's, and the walk's (one pair for `ahead` and `left` where they share
+  one). An argument with no bound is an error here, never "None to None"."""
+  def span(arg: Arg, unit: str) -> str:
+    if arg.lo is None or arg.hi is None:
+      raise ValueError(f"step's {unit} argument has no bounds for its line to say")
+    return f"{arg.lo:g} to {arg.hi:g} {unit}"
+  ahead, left = args["ahead"], args["left"]
+  walk = (f"each {span(ahead, 'm')}" if (ahead.lo, ahead.hi) == (left.lo, left.hi)
+          else f"`ahead` {span(ahead, 'm')}, `left` {span(left, 'm')}")
+  return span(args["turn"], "rad"), walk
 
 
 VERBS: dict[str, Verb] = {
@@ -1889,10 +1907,9 @@ HANDS_VERBS: dict[str, Verb] = {
                "an argument was refused, your hand was not out, (dx, dy, dz) are all 0 or you "
                "fell: whatever else stopped it, held fast against something too, it is still "
                "ok, and `pull.moved` says how far it went"),
-  "step": Verb("step", {"ahead": Arg("float", lo=-0.5, hi=0.5),
-                        "left": Arg("float", lo=-0.5, hi=0.5, default=0.0),
-                        "turn": Arg("float", lo=-3.2, hi=3.2, default=0.0)}, _step,
-               "turn `turn` rad on the spot (left, +), then walk `ahead` m and `left` m in "
+  "step": Verb("step", _STEP, _step,
+               f"turn `turn` rad on the spot (left, +; {step_bounds(_STEP)[0]}), then walk "
+               f"`ahead` m and `left` m ({step_bounds(_STEP)[1]}) in "
                "the frame you then stand in (negative: back, right), and stand still -- your "
                "hands home first, but a hand that holds something carried at your side, as "
                "every walk carries it (`carried` in its report). Your feet walk in strides, each "
