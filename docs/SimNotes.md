@@ -14017,16 +14017,30 @@ bin on the floor beyond the table's south-east corner, by our reference
   reads the bin's tag (4.5 cm). The pieces 0.46-0.47 m ahead -- the fork,
   the cup, the can -- read from the stance itself, and each is taken off its
   own tag; the plates and the napkin are taken off the card.
-- **A piece is placed best by a look from the hover itself; the reach's
-  reckoning of the stance's move (`reach.dx`, `reach.dy`, `reach.turn`) is
-  worse than none.** On four dev draws from the set-out's start, the cup's tag
-  read from the hover over it every time, and that look put the cup within
-  0.5-3.2 mm of the truth; carried through the reckoning, the look taken before
-  the reach put it 3-9 mm off, where left uncorrected it was 2-4 mm off. The
-  cup's jaws have 1 cm a side (a 70 mm cup in 90 mm jaws), so the reckoning's
-  error was most of it. (Aimed off a look taken before the arm moved and
-  never corrected, the can's hand once stopped 3.6 cm short and 3.3 cm left
-  of it: a look from the hover is the correction.)
+- **A piece is placed best by a look at its own tag from the hover; without
+  one, by the reach's reckoning of the stance's move (`reach.dx`, `reach.dy`,
+  `reach.turn`), never uncorrected.** On four dev draws from the set-out's
+  start, the cup's tag read from the hover over it every time, and that look
+  put the cup within 0.5-3.2 mm of the truth, where the reckoning put it 3-9
+  mm off and no correction 2-4 mm. The cup's jaws have 1 cm a side (a 70 mm
+  cup in 90 mm jaws). Over the tour it is otherwise: a cup whose look from the
+  hover read was placed 34 times of 39, one whose look read nothing and was
+  aimed uncorrected 0 of 17 (rounds 9-10); and the plates, which have no look
+  of their own there, were placed less often unreckoned than reckoned (29 and
+  17 of 32 reckoned against 26 and 14 uncorrected in round 9; 26 and 18
+  against 22 and 15 in round 10, read off their own tags where those read).
+  With the reckoning as the cup's fallback where its look read nothing
+  (round 11), 1 cup of 13 was placed: the stances where the look fails are
+  bad ones for the reckoning too.
+- **The left hand's far reaches turn the waist right, and the head with
+  it** (traced): the cup's hover 0.47 m ahead took the waist turned 45 deg
+  right, the fork's and the tray's put-down 60 (the right hand's napkin, 15
+  deg left). The cup, straight ahead of the stance, then stood 45 deg left of
+  where the head faced, at the colour camera's side edge (34 deg at its
+  picture's top), and its look from the hover read in 58 takes of 88 over the
+  tour (rounds 9-11). Taken from a stance 10 cm left of the cup instead, it
+  read in 8 of 32 (round 11). A procedure can neither read nor move the
+  waist.
 - **A plate's wall is gripped only from low enough.** Its pads must come down
   past the wall's 28 mm top: grips whose site stood 7.3-7.7 cm over the
   plate's bottom closed on nothing, and at 6-7 cm (the table check's) the
@@ -14077,19 +14091,39 @@ bin on the floor beyond the table's south-east corner, by our reference
   re-flown traced on their CPU). Stepped in to the card at 0.50 m (the check's
   start reads it at 0.486) instead, falls went from 6 to 1 on the same 32
   draws. ⚠ A step under about 4 cm reads "too short": the depth is set from
-  0.30 m back, never corrected at the table.
+  0.30 m back, never corrected at the table. ⚠ That reference's five falls in
+  192 (rounds 5-10) still came this way, each a fork's hover reach caught on
+  its way out and the withdraw after it (round 10's three re-flown traced on
+  their CPU): the step aside back to the place's line after the can went
+  into the bin (10-14 cm left) put the hanging left hand on the south-west
+  leg -- a step keeps its pelvis 0.20 m off what it saw at its knees
+  (`STEP_LOW_M`), and a hanging hand is about 0.25 m to its side -- and it
+  stayed pressed there 14-19 s, at up to 113-124 N, through the step back and
+  in, while the stance turned 21-35 deg right (read off the hands' line;
+  #798).
 - **The tray stands 0.28 m across** (0.30 before): its right wall 2 cm further
   from plate 90's rim placed that plate 19 times of 32 where 8 (the same
   draws); at 3.8 cm the outer pad of its wall grip pinched the tray's wall at
   113 N and the lift read held fast. A layout draft for Ben, beside the one
   before.
-- **The napkin is gripped 2.6 cm over its top**: lower, the pads' tips came
-  down on plate 94's wall (2.8 cm over the table; the napkin's top is 4.5)
-  and 9 napkins of 32 were missed -- each left on plate 94 hides its tag, so
-  that plate is lost too; high, 26 of 32 where 21.
+- **The napkin's grip comes down short, and one missed loses plate 94
+  too**: a napkin left on plate 94 hides that plate's tag, so the plate is
+  skipped. Gripped low, the pads' tips came down on plate 94's wall (2.8 cm
+  over the table; the napkin's top is 4.5); gripped 2.2-2.6 cm over its top
+  instead, 83 napkins of 128 were placed where low 80 (rounds 7-10, each pair
+  on the same draws): no gain. Traced (round 9's three misses, the high grip),
+  the right grip came down 3.8-5.6 cm short of the napkin's middle, toward
+  the robot, with its jaws' line across the reach, so they shut in front of
+  the 5 cm napkin; the low grip's hits in earlier traces were 0.6-3.3 cm
+  short. Aimed 2.5 cm further in, with a second close 2.5 cm further again
+  (round 11), 28 napkins of 32 were placed where 18 on the same draws, and
+  2 closes met nothing where 13 -- but the flights it rescued then failed
+  later (plate 94 stacked 5-6 cm off plate 90, plate 90 dropped, the cup),
+  and 7 passed where 10.
 - **A cup set down 1.5-2 cm nearer than aimed rests on the tray's near rim**
   (3 cm) and tips as it is let go (traced): its spot stands 3.5 cm off that
-  wall.
+  wall, 2 cm further in than before, and 4 cups of 32 tipped where 12 (round
+  11; round 10, 0 where 6).
 - **The served table reference's give-across descent** (`go(..., 12, 1)`)
   lost the cup and the napkin here: placed 1 and 5 of 32 where 17 and 23.
 

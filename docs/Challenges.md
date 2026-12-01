@@ -755,12 +755,17 @@ further from the plate's rim -- the plate's wall grip pinched the tray's wall
 there. That change is a draft for Ben beside the layout before it, never the
 task's own.
 
-**Our reference** (`solutions.CLEAR`: the table's walk to the place, then
-`clear_table`) and **its bar**, written before any reference flight (#757,
-"The offline bar"): 24 of 32 draws over the tour, a fall failing the try,
-each draw its own noise, masses, frictions and places, on one pod; then 32
-draws sealed by the frozen commit, read once. Not yet met: stage 1's rounds
-are SimNotes, "Clearing a table".
+**Our reference** (`solutions.CLEAR`: the table's walk to the place, its
+last step taken in two past 0.45 m, then `clear_table`) and **its bar**,
+written before any reference flight (#757, "The offline bar"): 24 of 32
+draws over the tour, a fall failing the try, each draw its own noise,
+masses, frictions and places, on one pod; then 32 draws sealed by the frozen
+commit, read once. **Not met**: over stage 1's eleven rounds of dev flights
+over the tour, the version flown most passed 67 of 224 (30 %), 5 of them
+falling, and the one kept (round 11's) 10 of 32 beside its 7 -- the
+napkin's grip, plate 94 hidden under a napkin left on it, and the cup lose
+most of the rest. The rounds, and what each miss was traced to, are
+SimNotes, "Clearing a table".
 
 **The practice's row: none departs** -- `clear` is `shown: false`, paying 0,
 as the checks' rows are; the job's row, `clear_table`, pays nothing and is

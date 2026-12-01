@@ -1208,8 +1208,10 @@ def _clear_approach() -> str:
 #: first, and the cup last, which a plate's way to the stack knocked over --
 #: each from a stance stepped to it and carried to the tray by a step aside.
 #: Every tag read from 0.3 m back, the bin's turned to it; each hand placed
-#: off the card at its hover, or the piece's own tag where `spot` reads it
-#: there. ⚠ BEFORE EACH DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
+#: at its hover off the piece's own tag where `spot` reads it there, else a
+#: dish off the card carried through the reach's reckoning of the stance's
+#: move and the trash off the card as read before the reach. ⚠ BEFORE EACH
+#: DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
 #: for its swing against one 25 s old -- the job's minutes carry those 108 s.
@@ -1272,11 +1274,6 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
       pass
     if not close_hand("right", 20 + 5 * f):
       open_hand("right")
-      j = 0.025 * (f < 0.5)
-      if not move_hand("right", x + j, y, z + 0.03 * (f < 0.5)):
-        pass
-      if not move_hand("right", x + j, y, z):
-        pass
       if not close_hand("right", 15 + 10 * f):
         pass
   if read("right.held") > 0.5:
@@ -1462,7 +1459,7 @@ CLEAR_RUN = '''def clear_table():
   if not step(read("spot.x") - 0.50, 0):
     pass
   at(-0.13 - ny)
-  trash(0, nx + 0.025, ny, nz + 0.026, bx, by, 0)
+  trash(0, nx, ny, nz + 0.026, bx, by, 0)
   at(-0.32 - ay)
   trash(95, 0, 0, 0, bx, by, -0.12)
   at(0)
@@ -1504,11 +1501,11 @@ CLEAR_RUN = '''def clear_table():
     else:
       withdraw("left")
   if read("left.held") < 0.5:
-    at(-0.10 - uy)
+    at(-uy)
     wait(36)
     take(2, ux, uy, uz - 0.015)
     if read("left.held") > 0.5:
-      carry(-0.18 - uy + ty)
+      carry(-uy - 0.08 + ty)
       put(2, -0.10, 0.075, tx, ty)
     else:
       withdraw("left")
