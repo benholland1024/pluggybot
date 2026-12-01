@@ -22,7 +22,8 @@ LIDAR keeps while a gripper reads held -- its map, its front stop, what a
 **Four periods open at this one deploy** (`loop-compose`): this one and the
 three below it (#788's, #779's, #693's leftover (a)'s). The robots read the
 prompt `10f495fe…` (72,262 characters, 17 sections) and the hello
-`f8682daa`, moved by #693's clause alone. A served job's passes and falls
+`f8682daa`, moved by #693's clause alone (#790's and #793's periods, below
+them, open at the same release and move neither). A served job's passes and falls
 after it are the four's together -- sleeping re-rolls every path that reads
 or touches what slept -- so no one period owns them; each is told apart by
 its own rows: a walk or a `step` that met something with a hand holding
@@ -207,6 +208,100 @@ home dragged the jaw over the same counter again.
   hand-over that turns the waist home with an arm held again on its way home
   there, or a way home whose stand turns the waist with the other arm held
   (never seen in the rows flown: the review's, open for Ben).
+
+### A refused call keeps its status and what it said (#790's option 2, H1, `loop-790`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt and the session host's
+hello are byte for byte as they were, and so is every line a failed call
+leaves the robot: a refusal is still `fallback:offline`, its reason, its
+History line and the cooloff's count as a plain offline call's.
+
+**The change** (`llm.CallRefused`, `KEPT_HEADERS`, `ERROR_FIELDS`;
+`overseer._refused_record`, `CALL_OFF_WIRE`, `Usage.refusals`; Overseer.md
+§6, "A refusal is a call"). A refused call (an HTTP no) has a call record:
+its status, its `Retry-After`, its route, and whose no it was by the router's
+own headers and the error body's `metadata`. On the wire, the `call` event
+carries `status` and `retryAfter` for an `offline` decision a refusal
+answered (none came before); the console's DECIDE line says the rest
+(`refused 429 via openrouter: …`); a run's end prints every refused decision
+or interrupt by its status (an escalation's is not counted) and the names of
+the headers they carried (`overseer refused : 429
+x47`, `overseer refusal heads : …`).
+
+**What our own instruments read differently.**
+- The run-end error lines read `CallRefused: HF router 429: …` where they
+  read `RuntimeError: …`: a filter for them takes both,
+  `(RuntimeError|CallRefused): HF router [0-9]{3}:` (W2's `read_fellback.sh`
+  matched `RuntimeError` alone).
+- The new run-end lines begin `overseer refus`, which the wake export's
+  pattern for run-end lines (`overseer fell back on`) does not take: widen
+  it to `overseer (fell back on|refus)`.
+- The site's `call` consumer (rooftop `callFrom`) files six fields and
+  ignores the rest, and nothing of `status` lands until a column is added.
+- **What a decision row holds changes from the release that carries this.**
+  A refused call stamps its `fallback:offline` row in `pw_decisions` with
+  `wall_s` (the refusal's own seconds, about one) and `cut = false`, where
+  such a row had nulls. A reading that sums wall seconds over decisions, or
+  takes the share cut off over the rows with a `cut`, now meets refusals
+  too. Tell them apart by the row's class and its `provider`: a
+  `fallback:offline` row with `provider` null and `wall_s` set is a
+  refusal; one with `provider` set is a stream that closed or failed
+  mid-answer (it has carried its call since #604's follow-up); one with
+  every call field null is a dead endpoint -- or, before this release, a
+  refusal. An answer's seconds are the `llm` rows' (and a failure's with
+  its `provider` named).
+- Wednesday 12-02's wake runs b667f236, before this: it still reads
+  `RuntimeError`.
+
+**What the period is for.**
+- **Counting every failure by its status**, not the five a robot printed at
+  each run's end (11-29: 47 of 99), and reading whose limit a 429 was: the
+  DECIDE lines in the export (`log_mind.txt`) carry it.
+- **The first wake with it says which headers the router really sends on a
+  refusal** (the run's end, `overseer refusal heads`): widen `KEPT_HEADERS`
+  only on that evidence.
+- **Before it**: an `offline` decision has no `call`, and the router's words
+  survive only in the run-end lines of a container still running.
+
+### A get-up's stand after a fall another line told is a line of its own (#793, B1, `loop-793`) — opens when this PR is deployed
+
+**What moves for the robots is one History line** (the prompt `3f8b2dc7…`,
+72,160 characters, 17 sections, and the session host's hello `9dcf6202` are
+byte for byte as they were). A fall that a run's line, a hand job's line (or
+a `done`'s grade) or a step aside's line told the robot of was told only as a
+fall: #707's own line is written only where nothing else told the fall, and
+a `stood_up` follows a death or a person's reset alone, so nothing said the
+robot was up again. Luca, its door job's fall on 11-28 stood in 3.28 s,
+believed itself down for 1.9 sim-hours -- by #793's count, 34 of its 36
+thoughts after the fall say it was down or waiting for a stand-up -- changed
+its charge rule to
+ask, and ran flat 5.3 m from a station (#793). Now such a fall's stand is ONE
+line of History, narrated too (`FELL`, a private kind: the other robot is
+not shown it):
+
+- before: nothing;
+- after: "I got up again 3 s after the fall" (`lifecycle.GOT_UP_LINE`, its own
+  clock), as the get-up stands it, alive. Never beside #707's line (which
+  says both), never where a death, a reset, `Stuck` or a run's end ends the
+  get-up first; a struggle's stands each a line of their own; a get-up a
+  run's end carried over is told standing by the next run, as #707's is.
+
+**Nothing on the wire moves**: the `fall` row is as it was, its `told` still
+naming what told the FALL; the narrated line rides `status` as `FELL: I got
+up again 3 s after the fall`.
+
+**Not flown**: History's bookkeeping, pinned on the stub
+(`tests/test_fall_rows.py`): the job's, the run's and the step aside's
+tellers, a fall nothing told (one line, never two), a struggle, the four ways
+a get-up ends unstood, a run's end carried over, and the pair.
+
+**What the period is for.** #793's third box: after a fall in a job, the
+robot's next decisions are not a wait for a stand-up. The next live reading
+takes every `fall` row `told` `run`, `job` or `aside` and `ended` `stood`,
+finds its History line, and reads the robot's thoughts and decisions in the
+15 minutes after (C7's kit): any that says it is still down or waiting for a
+stand-up is a fault of this change's words. Such a row with no such line, its
+robot alive, is a fault of this change.
 
 ### A find's walk for its address whose stand-in is a detour goes to the floor it has seen nearest the address (#787, B2r, `loop-787`) — opens when this PR is deployed
 

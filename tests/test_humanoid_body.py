@@ -567,6 +567,30 @@ def test_a_walks_hand_over_watches_a_way_home_still_to_be_read_home_at_its_rest(
   assert m.legs == "walk" and m.reach.watched == {"right": True}
 
 
+def test_a_get_ups_stand_is_read_a_step_before_any_fall_after_it():
+  """The step a get-up stands the body counts no fall, whatever the fall
+  watch would read: its branch returns before the watch is asked, so the
+  lifecycle's hooks read every stand as "standing" before a second fall can
+  be counted -- the premise of a told fall's stand line (#793) and of #707's
+  rows, which `_fall_read` would otherwise close "stood" unseen."""
+  body = body_for(*_floor())
+  m = body.mission
+  # ...its stand-up in a step whose number the fall watch is read on, were it
+  m.reach, m.getup = _Homing(0, _opened(m.reach.grippers)), _Rising(m._fall_every + 1)
+  m.fall.falling = lambda data, pitch=0.0: True          # ...it would fall again at once
+  m._fell()
+  seen = []
+  body.step_hooks.append(lambda: seen.append((m.legs, m.falls)))
+  body.run(body.hold_routine(0.3))
+  first = {}
+  for i, (_, f) in enumerate(seen):
+    first.setdefault(f, i)
+  assert len(first) > 1, "the watch, read again in the stand, counts the next fall"
+  for f in sorted(first)[:-1]:
+    assert any(legs != "getup" for legs, _ in seen[first[f]:first[f + 1]]), (
+      f"fall {f}'s stand never read before fall {f + 1}")
+
+
 def test_a_release_begun_in_a_get_up_waits_it_out_then_comes_home(monkeypatch):
   """Every hand routine waits out a get-up under way first: begun in one, a
   release spent its `RELEASE_S` on the arm the fall had let go of, and said

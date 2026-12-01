@@ -631,7 +631,10 @@ LEFT_OUT_WHYS = ("filled", "placeholder", "decline")
 #: its call). None for a decision no call answered: a map row, a policy
 #: fallback, a timeout where nothing came back. The observatory files the
 #: fields on the decision row of the same robot and `t`; the decision
-#: carries the same record as `call` in `decisions[]`.
+#: carries the same record as `call` in `decisions[]`. ...and a REFUSAL is a
+#: call (#790's option 2, additive): `status` and `retryAfter` beside a null
+#: `provider` and null counts, `route` its own header; what it said of whose
+#: limit it was stays off the wire (`overseer.CALL_OFF_WIRE`).
 CALL_EVENT_TYPES = ("call",)
 
 #: THE BELIEF AGAINST THE TRUTH (issue #476), additive on the wire, no

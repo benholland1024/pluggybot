@@ -344,16 +344,29 @@ def report_latency(latencies: list[float], boss: Overseer,
     print(f"late even at {held_to:g} s        : {late}")
 
 
+def answered(boss) -> list[dict]:
+  """The calls somebody answered. A refusal's record (#790's option 2: it
+  carries `status`) is none: nobody wrote it, and nothing was billed."""
+  return [d.call for d in boss.decisions if d.call and d.call.get("status") is None]
+
+
 def report_calls(boss: Overseer) -> None:
   """WHO ANSWERED, AND WHAT IT TOOK (issue #604): `:cheapest` picks the
   provider per request, and the providers tied at the cheapest price think
   at different speeds -- so the calls by provider, how many ran out of the
   budget (a cut-off is billed in full: what a budget too small costs), and
-  the output tokens and seconds each took, beside the deadline."""
-  by: dict = {}
+  the output tokens and seconds each took, beside the deadline. The calls
+  refused are said apart, by status (#790)."""
+  refused: dict = {}
   for d in boss.decisions:
-    if d.call:
-      by.setdefault(d.call["provider"] or "unnamed", []).append(d.call)
+    if d.call and d.call.get("status") is not None:
+      refused[str(d.call["status"])] = refused.get(str(d.call["status"]), 0) + 1
+  if refused:
+    print("\nrefused (nobody answered, nothing billed): "
+          + ", ".join(f"{s} x{n}" for s, n in sorted(refused.items())))
+  by: dict = {}
+  for call in answered(boss):
+    by.setdefault(call["provider"] or "unnamed", []).append(call)
   if not by:
     return
   print(f"\nwho answered, at a budget of {boss.max_tokens} tokens "
@@ -651,9 +664,11 @@ def main() -> None:
           f" out={delta['outputTokens']}"
           f" cache_read={delta['cacheReadTokens']}"
           f" cache_write={delta['cacheWriteTokens']}"
-          + (f"  by {decision.call['provider'] or 'unnamed'}"
-             + (", CUT OFF" if decision.call["cut"] else "")
-             if decision.call else ""))
+          + ("" if not decision.call
+             else f"  refused {decision.call['status']}"
+             if decision.call.get("status") is not None
+             else f"  by {decision.call['provider'] or 'unnamed'}"
+             + (", CUT OFF" if decision.call["cut"] else "")))
 
   stats = boss.stats()
   print("\n" + json.dumps(stats, indent=1))
@@ -668,7 +683,7 @@ def main() -> None:
           "\nescalation cost        : unknown -- no published rates")
   # The acceptance criteria, in the units they were written in. A decision
   # every ~2 minutes of sim time is the design doc's cadence.
-  per_call = stats["usd"] / max(1, sum(1 for d in boss.decisions if d.call))
+  per_call = stats["usd"] / max(1, len(answered(boss)))
   valid = sum(1 for d in boss.decisions if not d.scripted)
   report_latency(latencies, boss, args.timeout)
   report_calls(boss)

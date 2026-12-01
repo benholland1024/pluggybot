@@ -248,6 +248,14 @@ Before doing anything, read the doc that owns what you are about to touch:
   mid-answer `offline` (`StreamClosed`); either, its count never come, is
   BOOKED AT AN ESTIMATE (`llm.CHARS_PER_TOKEN`), never free, and its row's
   tokens are null. Only with a wall: practice's streams are as they were.
+  ⚠ A REFUSAL (an HTTP no, `llm.CallRefused`, its text the old line's) is
+  `offline` WITH A CALL RECORD (#790's option 2): its status -- a stream's
+  first-chunk error by its own code -- `Retry-After`, and whose no it was,
+  that last off the wire (`overseer.CALL_OFF_WIRE`); a run's end counts a
+  decision's and an interrupt's refusals by status and names their headers
+  (`Usage.refusals`; an escalation's is not counted). ⚠ A
+  record is evidence, never control: one that cannot be made is none, and
+  the slot is published all the same (`_refused`).
 - **Two arms: `scripted`, the loop with no mind, and `autonomous`, the one
   mind** (issues #115, #427; Evaluation.md §2). There is no control: what is
   measured is the observatory's rows. A mind takes THREE rails off —
@@ -3314,8 +3322,14 @@ save a filmstrip PNG named after the script.
   teller marks the open fall AS ITS LINE SAYS IT (`_fall_told_by`: guessed
   off a flag, `_in_errand` or `making_way`, a fall no line said reads as
   told), a `done`'s grade as the fall comes (its verdict may follow the
-  stand): told twice, one fall reads as two. ⚠ PER FALL, AS THE BODY COUNTS
-  IT: a struggle's second fall is a row and a line of its own, the row's
+  stand): told twice, one fall reads as two. ⚠ BUT THE STAND OF A FALL
+  ANOTHER LINE TOLD IS A LINE OF ITS OWN (#793; `GOT_UP_LINE`, "I got up
+  again N s after the fall"), as the get-up stands it, alive -- one line a
+  stand, either way: told only the fall, nothing said it was up (a
+  `stood_up` follows a death or a reset alone), and a robot waited 1.9
+  sim-hours for one (Observatory.md, #793's period). ⚠ PER
+  FALL, AS THE BODY COUNTS IT: a struggle's second fall is a row and a line
+  of its own, the row's
   `struggle` the `stuck` clock's own count (`_down_since` already running
   as it came). ⚠ A RUN'S END SAVES A WORLD MID GET-UP (`Keeper.finish`): the
   row is that run's, `unfinished` (a save may never carry it on: a

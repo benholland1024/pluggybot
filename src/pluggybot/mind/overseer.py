@@ -742,8 +742,12 @@ class Decision:
   #: every decision a response came back for, a `garbled` or `cutoff`
   #: fallback's included -- an empty answer is the one that most needs saying
   #: who sent it -- and a stream stopped at the deadline's (`StillWriting`),
-  #: whose tokens are None: its count never came. None where nothing came
-  #: back. A `call` event on the wire beside the DECIDE line.
+  #: whose tokens are None: its count never came. ...and a REFUSAL's (#790's
+  #: option 2, `_refused_record`): nobody answered and nothing was billed --
+  #: `provider` and the counts None -- with `status`, `retryAfter`, and
+  #: `refusal`, `rateLimit`, `headerNames` (`CALL_OFF_WIRE`); a record with
+  #: a `status` is no answer. None where nothing came back. A `call` event
+  #: on the wire beside the DECIDE line.
   call: dict | None = None
   source: str = "llm"
 
@@ -3523,6 +3527,14 @@ class Usage:
   usd_per_mtok_out: float = USD_PER_MTOK_OUT
   priced: bool = True
   errors: list[str] = field(default_factory=list)
+  #: Every refused call of a decision or an interrupt by its status (#790's
+  #: option 2; an escalation's is not counted), where `errors` keeps the
+  #: last five lines of any kind: a run's end says them all...
+  refusals: dict[str, int] = field(default_factory=dict)
+  #: ...and every header name a refusal carried (`llm.kept_headers`): which
+  #: headers a router really sends on a no, for `llm.KEPT_HEADERS` to widen
+  #: on evidence.
+  refusal_headers: set[str] = field(default_factory=set)
 
   def unpriced(self) -> None:
     """This backend's rates are not knowable from here. Zero the rates and
@@ -3558,7 +3570,11 @@ class Usage:
             "cacheWriteTokens": self.cache_write_tokens,
             "cacheHitRate": self.cache_hit_rate, "usd": round(self.usd, 6),
             "priced": self.priced,
-            "errors": list(self.errors[-5:])}
+            "errors": list(self.errors[-5:]),
+            # ABSENT where nothing was refused, as `interrupts` is
+            **({"refusals": dict(self.refusals),
+                "refusalHeaders": sorted(self.refusal_headers)}
+               if self.refusals else {})}
 
 
 class Overseer:
@@ -4456,7 +4472,8 @@ class Overseer:
 
   def interrupt_result(self) -> dict:
     """`{"continue": bool, "why": str, "source": str}`, and `call` where a
-    response came back (`_call_record`, #604), a cut-off's included.
+    response came back (`_call_record`, #604), a cut-off's included, or a
+    refusal (`_refused_record`, #790's option 2: a `status`, no answer).
 
     ⚠ EVERY FAILURE ABORTS, and this is the one place in the whole design
     where failing SAFE is the right default rather than failing open. The
@@ -4485,7 +4502,7 @@ class Overseer:
             "source": f"fallback:{why}"}
 
   def _call_interrupt(self, state: dict, errand: str, why: str) -> None:
-    call = None
+    call = asked = None
     try:
       asked = self.clock()
       response = self.client.messages.create(
@@ -4513,6 +4530,7 @@ class Overseer:
       slot = {"error": fallback_reason(e)}
       if isinstance(e, StillWriting):
         slot["late"] = True
+      call = call or self._refused(e, asked)
       if call is not None:
         slot["call"] = call
     with self._int_lock:
@@ -4812,7 +4830,7 @@ class Overseer:
   # ---- the call (worker thread; must never touch the sim) ------------------
 
   def _call(self, state: dict) -> None:
-    call = None
+    call = asked = None
     try:
       # BEFORE the request: the offered ids are part of the GRAMMAR as well
       # as of the check afterwards (issue #115).
@@ -4897,6 +4915,7 @@ class Overseer:
       # `stats()` shows.
       self.usage.errors.append(f"call: {type(e).__name__}: {e}"[:200])
       slot = {"error": fallback_reason(e)}
+      call = call or self._refused(e, asked)
       if call is not None:
         slot["call"] = call
       if slot["error"] == "garbled":
@@ -4955,6 +4974,25 @@ class Overseer:
         if over >= 0:
           self._cooloff_until = self.clock() + min(
             COOLOFF_BASE_S * (2 ** over), COOLOFF_MAX_S)
+
+  def _refused(self, e: BaseException, asked: float | None) -> dict | None:
+    """The call record of an endpoint's NO (`llm.CallRefused`, #790's
+    option 2), counted by its status (`Usage.refusals`) and its headers'
+    names kept for the run's end (`Usage.refusal_headers`); None for any
+    other failure, which keeps no record (a dead endpoint: nothing
+    answered). ⚠ NEVER RAISES: it runs inside the call's `except`, and the
+    slot must be published or every next decision is `busy`."""
+    if not isinstance(e, llm.CallRefused) or asked is None:
+      return None
+    try:
+      record = _refused_record(e, self.clock() - asked)
+      with self._lock:                      # the decision's and the interrupt's workers
+        key = str(e.status)
+        self.usage.refusals[key] = self.usage.refusals.get(key, 0) + 1
+        self.usage.refusal_headers.update(record["headerNames"])
+      return record
+    except Exception:                       # noqa: BLE001 -- a record is evidence, never control
+      return None
 
   def _meter(self, response, into: "Usage | None" = None) -> None:
     """Bank one response's tokens. `into` is the escalation's own counter --
@@ -5283,11 +5321,54 @@ def _call_record(response, wall_s: float) -> dict:
           "wallS": round(wall_s, 3)}
 
 
+#: What of a refused call's record never rides the wire (#790's option 2):
+#: whose no it was, a limit a router stated, and every header it sent --
+#: the console's (a run's end names the headers) and `decisions[]`'s, never
+#: the viewers' (the `call` event).
+CALL_OFF_WIRE = ("refusal", "rateLimit", "headerNames")
+
+
+def _refused_record(e: "llm.CallRefused", wall_s: float) -> dict:
+  """`Decision.call` for an endpoint's NO (#790's option 2): nobody
+  answered, so `provider` is null and nothing was counted -- and beside
+  them what the refusal said: `status`, `retryAfter`, `route` (its
+  `x-inference-provider`), `refusal` (whose no it was: OpenRouter's headers
+  and its error body's small fields, `streamed` where a stream sent it),
+  `rateLimit` (a limit a router stated) and `headerNames`."""
+  values = e.headers.get("values") or {}
+  said = {"origin": values.get("x-openrouter-error-origin"),
+          "providerName": e.error.get("provider_name") or values.get("x-provider-name"),
+          "code": e.error.get("code"),
+          "errorType": e.error.get("error_type"),
+          "providerCode": e.error.get("provider_code"),
+          "limitSource": e.error.get("limit_source"),
+          "errorCode": values.get("x-error-code"),
+          "streamed": e.streamed or None}
+  return {"provider": None, "route": values.get("x-inference-provider"),
+          "tokensIn": None, "tokensOut": None, "cut": False,
+          "wallS": round(wall_s, 3), "status": e.status,
+          "retryAfter": values.get("retry-after"),
+          "refusal": {k: v for k, v in said.items() if v is not None},
+          "rateLimit": {k: v for k, v in values.items()
+                        if k.startswith(llm.KEPT_PREFIXES)},
+          "headerNames": list(e.headers.get("names") or ())}
+
+
 def call_said(call: dict | None) -> str:
   """A decision's call (`Decision.call`) as the operator's evidence beside
-  its DECIDE line, or "" where no call answered it."""
+  its DECIDE line, or "" where no call answered it -- and a refused one's
+  status and what the refusal said (#790's option 2)."""
   if not call:
     return ""
+  if call.get("status") is not None:
+    said = [f"{k} {v}" for k, v in (call.get("refusal") or {}).items()]
+    if call.get("retryAfter") is not None:
+      said.append(f"retry-after {call['retryAfter']}")
+    said += [f"{k} {v}" for k, v in (call.get("rateLimit") or {}).items()]
+    via = f" via {call['route']}" if call.get("route") else ""
+    return (f"refused {call['status']}{via}"
+            + (f": {', '.join(said)}" if said else "")
+            + f", {float(call.get('wallS') or 0):.1f} s")
 
   def count(key):
     n = call.get(key, 0)
