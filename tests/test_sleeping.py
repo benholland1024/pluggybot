@@ -352,3 +352,71 @@ def test_every_state_set_with_mj_set_state_wakes_or_puts_back_its_sleep():
               and isinstance(c.func.value, ast.Name) and c.func.value.id == "sleeping"]
       bare += [f"{path.relative_to(root)}:{n}" for n in sets if not any(w > n for w in woke)]
   assert not bare, f"a state set with no sleep put back or woken: {bare}"
+
+
+def test_what_an_offer_sets_out_wakes_rests_where_it_goes_and_put_away_sleeps_still():
+  """Island sleeping and the things the house's jobs put away (#779 and the
+  three offered with the shop's stock): in the served house the put-away
+  dishware's and stock's free trees sleep; an offer's set-out
+  (`restaurant.set_out`, `store.set_out`, what `_set_out_job` calls) wakes
+  every piece the step after, and each comes to rest where its set-out lays
+  it -- the table, the pass, the kitchen shelf's board, the cart -- its
+  weight on, so that woken again it stays there (never hanging at the
+  written pose); and a put-away after leaves nothing falling: still where it
+  parks, held, woken or asleep, and asleep again."""
+  from pluggybot.activity import dishware as dw
+  from pluggybot.activity import stock as st
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import restaurant, store
+  from pluggybot.humanoid.world import home_spec
+  model = home_spec().compile()
+  data = mujoco.MjData(model)
+  mujoco.mj_forward(model, data)
+  free = (*dw.PIECES, *st.PRODUCTS)
+  body = {b: model.body(b).id for b in free}
+
+  def asleep(b) -> bool:
+    return int(data.tree_asleep[model.body_treeid[body[b]]]) >= 0
+
+  def step(n: int) -> None:
+    for _ in range(n):
+      mujoco.mj_step(model, data)
+
+  def stays(where: dict, what: str) -> None:
+    """Woken, a sleeping thing steps as physics says: 0.2 s on, each still
+    where it was -- held up by its top, or by its hold."""
+    before = {p: data.xpos[body[p]].copy() for p in where}
+    sleeping.wake_all(model, data)
+    step(100)
+    for p in where:
+      assert np.linalg.norm(data.xpos[body[p]] - before[p]) < 0.001, (what, p, "it moved, woken")
+
+  step(2 * mujoco.mjMINAWAKE)
+  assert all(asleep(b) for b in free), "put away, asleep"
+  park = {b: data.xpos[body[b]].copy() for b in free}
+  setouts = [(restaurant, restaurant.TABLE, kind, restaurant.SET_OUTS[kind](7).pieces, top)
+             for kind, top in (("set_table", ct.TABLE_H), ("set_table_pass", ct.PASS_H),
+                               ("set_table_shelf", ct.SHELF_H))]
+  setouts.append((store, store.SHELF, "stock_shelf", ct.stock_set_out(7).products, st.CART_TOP))
+  for area, target, kind, where, top in setouts:
+    if area is store:
+      area.set_out(model, data, target, 7)
+    else:
+      area.set_out(model, data, target, 7, kind=kind)
+    step(1)
+    assert not any(asleep(p) for p in where), (kind, "set out, woken")
+    step(750)
+    for p, (x, y, _) in where.items():
+      at = data.xpos[body[p]]
+      assert np.hypot(at[0] - x, at[1] - y) < 0.01 and abs(at[2] - top) < 0.004, (kind, p, at)
+      assert model.body_gravcomp[body[p]] == 0.0, (kind, p, "its weight on")
+    stays(where, kind)
+    area.put_away(model, data, target)
+    step(750)
+    for p in where:
+      assert np.linalg.norm(data.xpos[body[p]] - park[p]) < 0.002, (kind, p, "still where it parks")
+      assert model.body_gravcomp[body[p]] > 0.0, (kind, p, "held")
+    stays(where, f"{kind}, put away")
+    assert area.away(model, data, target), kind
+  step(2 * mujoco.mjMINAWAKE)
+  assert all(asleep(b) for b in free), "put away again, asleep again"
