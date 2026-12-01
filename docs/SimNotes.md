@@ -14709,15 +14709,27 @@ reads it is DRAWN IN: its shoulder pitched 0.2 rad back from its rest, which
 at the stand takes the hand 10 cm back and 1.3 cm lower, its front 9.5 cm
 behind the toes (a table's top the robot stands at is ahead of them), and
 holds it there while the arm stays at rest, through walks and steps, until it
-next goes out. Its way is judged first on a model of itself as it stands:
-every part of the arm kept 2 cm off the robot's own parts it meets (the trunk,
-both thighs and shanks, the other arm), or begun nearer no nearer, and off
-another robot by as a way home keeps off it; on the model it is clear at the
-stand, in every square posture and turned up to 30 deg, and refused only in a
-crouch turned 45-60 deg away from the hand's side, where the hanging hand
-already lies at its own thigh and the way back takes it 1-2 cm deeper. It is
-watched as a way home is: not read there `HELD_S` after its command arrived,
-it is left where its drivers read it, pressing on nothing.
+next goes out. A push is read only once its drivers have read the arm at its
+rest since it came there: a fresh reach after a stand-up drives the arms home
+from wherever the get-up left them, and that drive reads as a hand's force
+(the first review's finding). Its way is judged first on a model of itself as
+it stands, from its command and from where its drivers read it: every part of
+the arm kept 2 cm off the robot's own parts it meets (the trunk, both thighs
+and shanks, the other arm), or begun nearer no nearer, and off another robot
+ONE look sees, as #678's ways home keep off one (alone, no look, so a robot
+alone flies bit for bit); on the model it is clear at the stand, in every
+square posture and turned up to 30 deg, and refused only in a crouch turned
+45-60 deg away from the hand's side, where the hanging hand already lies at
+its own thigh and the way back takes it 1-2 cm deeper -- refused, nothing
+moves, and the push is read afresh. Nothing judges it against the world (the
+depth camera never looks beside or behind the hip); it is watched as a way
+home is: not read there `HELD_S` after its command arrived, it is left where
+its drivers read it, pressing on nothing, and until then it is a hand moving
+(no rest, no walk's hand-over). The walker sees the drawn arm: walk2's
+scripted arms trained to 0.3 rad back, and on a bare floor, seven commands
+three times each, it walked as with its arms at rest -- no fall, never still,
+a straight walk turning 0.0001-0.001 rad a metre against 0.005-0.009 at rest
+and 0.012-0.018 shown its arms at rest (#751's cure, not taken).
 
 **Why drawn in, and not a refusal.** In 5995 the reading fires at 205.57 s, in
 the step back; the step back itself frees the hand (no contact from 206.70
@@ -14726,7 +14738,9 @@ the arm reading 16 N at most: under the line). A refusal latched until the
 hand reads free would have cleared before the pre-pose and refused nothing;
 one latched for the run would end every later use of that hand and leave it
 in the trap. Drawn in, the hand stays 10 cm back of where it was trapped
-through every step that follows. Nothing the robot reads says it.
+through every step that follows. Nothing the robot reads says it: each
+draw-in, refusal or draw-in held short is a line of the log alone (`ARM:`),
+which the observatory's export copies with the sim's log.
 
 **Measured** (the loop of 11-30's C5; `~/pluggybot-training/loop-1130/c5-pushread/`).
 The reading as built, flown passively at the command rate on C2's tree,

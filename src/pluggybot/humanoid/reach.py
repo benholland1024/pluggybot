@@ -445,23 +445,33 @@ TIP_ROLL_RAD = math.radians(5.0)
 #: past this, N, every command for this long running, s. ⚠ HELD, NEVER AT
 #: ONCE: touching nothing, a hanging arm read up to 22 N in single commands
 #: (#757's clear); a way home's end is never read: there the right arm read
-#: 108-121 N for 0.3-0.5 s as its withdraw came home onto the table. ⚠ NOT AT
-#: A FIRST TOUCH: a hanging arm is blind along its length, and pressed at
-#: 20-50 N it read 4.5 N at the median; the clear's three falls were read only
-#: as a step back dragged the hand along under a table's top, 14-17 s before.
+#: 108-121 N for 0.3-0.5 s as its withdraw came home onto the table. ⚠ ONLY
+#: ONCE ITS DRIVERS HAVE READ THE ARM AT ITS REST SINCE IT CAME THERE
+#: (`rested`): a fresh reach after a stand-up drives the arms home from where
+#: the get-up left them, and the drive reads as a hand's force. ⚠ NOT AT A
+#: FIRST TOUCH: a hanging arm is blind along its length, and pressed at 20-50
+#: N it read 4.5 N at the median; the clear's three falls were read only as a
+#: step back dragged the hand along under a table's top, 14-17 s before.
 PRESS_REST_N, PRESS_REST_S = 20.0, 0.2
 #: ...drawn in so: its shoulder pitched this much back from its rest, rad
 #: (`rest_of`) -- at the stand its hand 10 cm back and 1.3 cm lower, its front
 #: 9.5 cm behind the toes, where a table's top the robot stands at is ahead of
 #: them -- and held there while the arm stays at rest, through walks and steps,
-#: until it next goes out. ⚠ ONLY WHERE THAT WAY KEEPS EVERY PART OF THE ARM
-#: THIS FAR, m, FROM EACH OF THE ROBOT'S OWN PARTS IT MEETS (`_draw_clear`:
-#: the trunk, both legs, the other arm), OR BEGUN NEARER NO NEARER -- and off
-#: another robot as a way home keeps off it (#678): in a crouch turned 45 deg
-#: or more away from its side, the hanging hand lies at its own thigh, and the
-#: way back takes it 1-2 cm deeper. ⚠ WATCHED AS A WAY HOME IS (`_drawn_there`):
-#: its drivers not reading it there `HELD_S` after its command arrived, it is
-#: left where they read it, pressing on nothing.
+#: until it next goes out. ⚠ ONLY WHERE THAT WAY, FROM ITS COMMAND AND FROM
+#: WHERE ITS DRIVERS READ IT, KEEPS EVERY PART OF THE ARM THIS FAR, m, FROM
+#: EACH OF THE ROBOT'S OWN PARTS IT MEETS (`_draw_clear`: the trunk, both
+#: legs, the other arm), OR BEGUN NEARER NO NEARER, and off another robot ONE
+#: look sees as #678's ways home keep off it (`others_look`; alone, no look):
+#: in a crouch turned 45 deg or more away from its side, the hanging hand lies
+#: at its own thigh, and the way back takes it 1-2 cm deeper -- refused,
+#: nothing moves, and the push is read afresh. ⚠ NEVER THE WORLD: the depth
+#: camera never looks beside or behind the hip; WATCHED AS A WAY HOME IS
+#: (`_drawn_there`), its drivers not reading it there `HELD_S` after its
+#: command arrived, it is left where they read it, pressing on nothing, and
+#: until then it is a hand moving (`drawing`: no rest, no walk's hand-over).
+#: ⚠ THE WALKER SEES IT: walked on a bare floor drawn in, walk2 tracked every
+#: command as with its arms at rest, a straight walk turning 0.0001-0.001 rad
+#: a metre (at rest 0.005-0.009; shown its arms at rest, 0.012-0.018).
 DRAWN_BACK, DRAWN_CLEAR_M = 0.2, 0.02
 #: The phases of an arm that keeps no hand at work: at its rest, carried at
 #: the side a walk carries it at (#682), or left where its way home was held
@@ -1877,6 +1887,17 @@ class Reach:
     self.drawn: dict[str, np.ndarray | None] = {s: None for s in hm.SIDES}
     self._rest_push = {s: 0.0 for s in hm.SIDES}
     self._draw_wait = {s: -1.0 for s in hm.SIDES}
+    #: ...and, by side, whether its drivers have read the arm at its rest
+    #: since it came to rest (`home`): a push is read only then -- a fresh
+    #: reach after a stand-up drives the arms home from where the get-up left
+    #: them, and that drive reads as a hand's force (`_pushed_at_rest`).
+    self.rested = {s: False for s in hm.SIDES}
+    #: What a draw-in's way keeps off (#678): a callable the body sets that
+    #: looks and places another robot as `keep_out` does, else None
+    #: (`HumanoidMission.keep_out`, `look_round`: alone, no look at all); and
+    #: who is told each draw-in (`_told`), else None.
+    self.others_look = None
+    self.on_draw = None
 
   # ---- what a caller asks ----
 
@@ -3381,10 +3402,11 @@ class Reach:
 
   def _pushed_at_rest(self, side: str, dt: float) -> bool:
     """Whether a hand hanging at rest -- its arm's phase `rest`, its way home
-    over (`homing`) -- has just read past `PRESS_REST_N` (its arm's own
-    reading, `arm_force`) every command for `PRESS_REST_S` running: True the
-    command its run first reaches the hold, once a run; `dt` its tick."""
-    over = (self.phase[side] == "rest" and not self.homing[side]
+    over (`homing`), and read at its rest by its drivers since it came to rest
+    (`rested`) -- has just read past `PRESS_REST_N` (its arm's own reading,
+    `arm_force`) every command for `PRESS_REST_S` running: True the command
+    its run first reaches the hold, once a run; `dt` its tick."""
+    over = (self.phase[side] == "rest" and not self.homing[side] and self.rested[side]
             and float(np.linalg.norm(self.arm_force[side])) > PRESS_REST_N)
     before = self._rest_push[side]
     self._rest_push[side] = before + dt if over else 0.0
@@ -3393,26 +3415,51 @@ class Reach:
   def _draw_in(self, side: str) -> None:
     """A hanging arm that read a push (`_pushed_at_rest`) drawn in: its
     command walked to its rest with its shoulder pitched `DRAWN_BACK` back and
-    held there (`drawn`) -- where that way keeps off the robot's own parts and
-    another robot's body (`_draw_clear`), else nothing moves; and once: an arm
-    drawn in already is not moved again."""
+    held there (`drawn`) -- where that way, from its command and from where its
+    drivers read it, keeps off the robot's own parts and off another robot its
+    look sees (`_draw_clear`, `others_look`), else nothing moves and its push
+    is read afresh; and once: an arm drawn in already is not moved again.
+    Each is told (`on_draw`)."""
     if self.drawn[side] is not None:
       return
     q1 = self.rest[side].copy()
     q1[hm.ARM.index("shoulder_pitch")] += DRAWN_BACK
-    if not self._draw_clear(side, self.q_cmd[side].copy(), q1):
+    keep = self.others_look() if self.others_look is not None else list(self.keep_out)
+    n = round(float(np.linalg.norm(self.arm_force[side])), 1)
+    read = self.sensed[self.self_model.arm[side]].copy()
+    starts = [self.q_cmd[side].copy()] + ([read] if np.isfinite(read).all() else [])
+    if not all(self._draw_clear(side, q0, q1, keep) for q0 in starts):
+      # ...refused: nothing moves, and the push begins its count again, so a
+      # posture the way is clear from is judged afresh while it lasts
+      self._rest_push[side] = 0.0
+      self._told(side, "refused", n)
       return
     self.drawn[side] = q1
     self.q_to[side] = q1.copy()
     self._draw_wait[side] = 0.0
+    self._told(side, "drawn", n)
 
-  def _draw_clear(self, side: str, q0, q1) -> bool:
+  def _told(self, side: str, did: str, n: float) -> None:
+    """A draw-in's record handed to whoever listens (`on_draw`): the sim
+    time, the hand, what it did -- drawn in, refused, or left where its
+    drivers read it -- and the push it read, N."""
+    if self.on_draw is not None:
+      self.on_draw({"t": round(float(self.d.time), 3), "side": side, "did": did, "n": n})
+
+  def drawing(self, side: str) -> bool:
+    """Whether an arm is on its way to the rest it was drawn in to, its
+    drivers not yet reading it there (`_drawn_there`): a hand moving."""
+    return self._draw_wait[side] >= 0.0
+
+  def _draw_clear(self, side: str, q0, q1, keep=()) -> bool:
     """Whether the arm's way from `q0` to `q1` in joint space, on the robot's
     model of itself as it stands, keeps each of its parts `DRAWN_CLEAR_M` from
     each of the robot's own parts it meets (`model._leg_pairs`: the trunk,
     both thighs and shanks, the other arm) -- a pair begun nearer going no
-    nearer -- and, another robot by (`keep_out`), `OTHER_CLEAR_M` off its body
-    or, begun nearer, no nearer (`room`)."""
+    nearer -- and, another robot by (`keep`, as `keep_out` places one: #678),
+    `OTHER_CLEAR_M` off its body or, begun nearer, no nearer (`room`). Never
+    the world: the depth camera never looks beside or behind the hip, and the
+    way is watched as a way home is instead (`_drawn_there`)."""
     sm = draw_model()
     sm.q = self.self_model.q.copy()
     sm.d.qpos[:] = self.self_model.d.qpos
@@ -3431,9 +3478,9 @@ class Reach:
       sm._set_arm(side, q0 + (q1 - q0) * (k / n))
       if (np.array([apart(m, d, a, b) for a, b in pairs]) < need).any():
         return False
-    if len(self.keep_out):
-      start = room(sm, side, q0, [], self.keep_out)
-      if room(sm, side, q0, [q1], self.keep_out) < min(OTHER_CLEAR_M, start) - OWN_SLACK_M:
+    if len(keep):
+      start = room(sm, side, q0, [], keep)
+      if room(sm, side, q0, [q1], keep) < min(OTHER_CLEAR_M, start) - OWN_SLACK_M:
         return False
     return True
 
@@ -3452,6 +3499,7 @@ class Reach:
       self.drawn[side] = q.copy()
       self.q_cmd[side], self.q_to[side] = q, q.copy()
       self._draw_wait[side] = -1.0
+      self._told(side, "held", round(float(np.linalg.norm(self.arm_force[side])), 1))
 
   def held(self, side: str) -> bool:
     """Whether an arm's way home stopped where something holds it, its
@@ -3495,8 +3543,9 @@ class Reach:
   def home_over(self, side: str) -> bool:
     """Whether an arm's last way home is over by its drivers (`_homed`):
     read home or held -- False only for one whose command reached its rest
-    and whose drivers have not yet read it either way, `HELD_S` at most."""
-    return not (self.homing[side] and self.phase[side] == "rest")
+    and whose drivers have not yet read it either way, `HELD_S` at most, or
+    one on its way to the rest it was drawn in to (`drawing`, #798)."""
+    return not (self.homing[side] and self.phase[side] == "rest") and not self.drawing(side)
 
   def _homed(self, side: str, dt: float) -> None:
     """A way home's end as its drivers read it: home, or -- not home
@@ -3688,7 +3737,7 @@ class Reach:
           "arm_force", "sensed_grip", "speed", "pulls", "report", "waist_cmd", "waist_speed",
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
           "held_for", "lifted", "kept_by", "_shove", "watch_home", "_stall", "_back",
-          "drawn", "_rest_push", "_draw_wait")
+          "drawn", "_rest_push", "_draw_wait", "rested")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -4205,11 +4254,15 @@ class Reach:
       phase, stiffness = self.phase[s], 1.0
       if phase != "rest":
         # ...a hand that goes out is drawn in no longer (#798): its way home
-        # ends at its rest, and a push at rest is read afresh
+        # ends at its rest, and a push at rest is read afresh once its
+        # drivers have read it there
         self.drawn[s], self._rest_push[s], self._draw_wait[s] = None, 0.0, -1.0
-      elif self._pushed_at_rest(s, dt):
-        # ...a hand hanging at rest that reads a push is drawn in (#798)
-        self._draw_in(s)
+        self.rested[s] = False
+      else:
+        self.rested[s] = self.rested[s] or (not self.homing[s] and self.home(s))
+        if self._pushed_at_rest(s, dt):
+          # ...a hand hanging at rest that reads a push is drawn in (#798)
+          self._draw_in(s)
       if phase == "carry":
         pulled = self.pulls[s] is not None and self.pulls[s].get("pull") is not None
         stiffness = (self._pulled if pulled else self._held)(s, dt, *have[s])

@@ -492,6 +492,7 @@ class HumanoidBody(Body):
     self.collision_steps = 0
 
   falls = property(lambda self: self.mission.falls)
+  draw_ins = property(lambda self: self.mission.draw_ins)
 
   @property
   def _station(self) -> RackPose | None:

@@ -575,22 +575,20 @@ save a filmstrip PNG named after the script.
   the base came home -- and the robots read so (`steps.HELD_SAID`). ⚠ A HAND
   HANGING AT REST THAT READS A PUSH IS DRAWN IN (#798's option (b);
   `Reach._pushed_at_rest`, `_draw_in`, `PRESS_REST_N`/`_S`, `DRAWN_BACK`;
-  SimNotes, "A hanging hand drawn in"): its way home over (a way home's end is
-  `HELD_S`'s: the right arm read 108-121 N there as its withdraw came home),
-  its arm's own reading past 20 N every command for 0.2 s running, its
-  shoulder pitched 0.2 rad back -- the hand 10 cm back, behind the toes -- and
-  held there while it stays at rest, through walks and steps, until it next
-  goes out: in #757's clear the other arm's withdraw swung the hanging hand
-  under a table's top, a step back read it dragged there, the step in put it
-  back under at 4-36 N (read 16 N at most), and the left arm's own pre-pose
-  and hover reach pressed it until a withdraw went over. ⚠ ITS WAY IS JUDGED
-  FIRST, on a model of itself as it stands (`_draw_clear`, `draw_model`):
-  every part of the arm 2 cm off its own trunk, both legs and the other arm,
-  or begun nearer no nearer -- in a crouch turned 45 deg or more away from its
-  side the hand lies at its own thigh, and nothing moves -- and off another
-  robot by; ⚠ WATCHED AS A WAY HOME IS (`_drawn_there`): not read there
-  `HELD_S` after its command arrived, left where its drivers read it. ⚠ No
-  word the robots read says it. ⚠ BOTH WAYS KEEP OFF
+  SimNotes, "A hanging hand drawn in"): its arm's own reading past 20 N every
+  command for 0.2 s running, its shoulder pitched 0.2 rad back (the hand 10
+  cm back, behind the toes) and held there while it stays at rest, through
+  walks and steps, until it next goes out. ⚠ NEVER A WAY HOME'S END (`HELD_S`'s:
+  108-121 N read there), NOR AN ARM ITS DRIVERS HAVE NOT READ AT ITS REST
+  SINCE IT CAME THERE (`rested`: a stand-up's fresh reach drives the arms home,
+  and the drive reads as a push). ⚠ ITS WAY JUDGED FIRST, from its command and
+  its reading (`_draw_clear`): 2 cm off its own trunk, legs and other arm, or
+  begun nearer no nearer, and off another robot ONE look sees (#678's form;
+  alone, no look, bit for bit) -- else nothing moves and the push is read
+  afresh; never the world; ⚠ WATCHED AS A WAY HOME IS (`_drawn_there`, `HELD_S`),
+  a hand moving until read there (`drawing`). ⚠ No word the robots read
+  says it: each is a line of the log alone (`ARM:`, `Body.draw_ins`,
+  `HubLifecycle._draw_in_step`). ⚠ BOTH WAYS KEEP OFF
   ANOTHER ROBOT THE LIDAR SEES IN ONE LOOK AS THE MOVE BEGINS (#678;
   `Reach._kept_off`, `HumanoidMission.look_round` and `keep_out`;
   SimNotes, "The arms keep off the other robot"): a

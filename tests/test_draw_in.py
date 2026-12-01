@@ -8,26 +8,37 @@ fails for the right reason (docs/Testing.md):
      not (on a bare floor, a few seconds of sim);
   2. the reading: a way home's end is never read (the right arm read 108-121
      N as its withdraw came home in #757's clear), nor a push shorter than the
-     hold, nor an arm out; a reading under the line begins the count again;
-     once a run;
+     hold, nor an arm out, nor an arm its drivers have not yet read at its
+     rest since it came there (a fresh reach after a stand-up drives the arms
+     home from where the get-up left them); a reading under the line begins
+     the count again; once a run;
   3. its way is judged as the ways home are: kept `DRAWN_CLEAR_M` off the
      robot's own parts the arm meets, or begun nearer no nearer (a crouch
-     turned away from its side refuses it), and off another robot's body;
+     turned away from its side refuses it, and the push is read afresh), and
+     off another robot its ONE look sees (#678) -- alone, no look at all;
   4. watched as a way home is: not read there `HELD_S` after its command
-     arrived, left where its drivers read it;
+     arrived, left where its drivers read it; and a hand moving meanwhile;
   5. drawn in, `home` reads the drawn rest, a withdraw finds it home, and it
      is left as the arm next goes out -- whose way home ends at its rest;
-  6. kept across a restart.
+  6. kept across a restart, and wired into every reach the body builds;
+  7. each one a line of the log alone, never the status.
 """
+
+import math
+from types import SimpleNamespace as NS
 
 import mujoco
 import numpy as np
 
+from pluggybot.body import KeepClear, StubBody, body_for
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
 
+from test_arms_keep_off import _scanning
+from test_body import stub_life
 from test_hands import _standing_reach, _stepped
 from test_humanoid import _fly, _standing
+from test_humanoid_body import _floor
 
 PITCH = hm.ARM.index("shoulder_pitch")
 
@@ -36,6 +47,20 @@ def _drawn_q(side: str) -> np.ndarray:
   q = np.array([hm.stand_qpos().get(f"{side}_{j}", 0.0) for j in hm.ARM])
   q[PITCH] += rc.DRAWN_BACK
   return q
+
+
+def _read_home(r):
+  """The bare reach's drivers reading each arm where it is commanded."""
+  for s in hm.SIDES:
+    r.sensed[r.self_model.arm[s]] = r.q_cmd[s]
+  return r
+
+
+def _told_to(r) -> list:
+  """What the bare reach tells of each draw-in (`on_draw`), its clock at 0."""
+  told = []
+  r.on_draw, r.d = told.append, NS(time=0.0)
+  return told
 
 
 # ---- 1: on a bare floor ------------------------------------------------------------------
@@ -107,22 +132,82 @@ def test_a_way_homes_end_and_a_short_phantom_are_never_read():
     assert not any(_read(r, "left", 60.0, 40, phase=phase)), phase
 
 
+def test_a_push_is_read_only_once_the_arm_has_read_home_since_it_came_to_rest():
+  """A fresh reach -- after a stand-up -- commands its arms at their rest
+  from wherever the get-up left them, and the drive home reads as a hand's
+  force: no push counts until the drivers have read the arm at its rest."""
+  r = _loop(_standing_reach())
+  r.rested = {s: False for s in hm.SIDES}
+  off = r.rest["left"].copy()
+  off[1] += 0.3
+  stub = r._pose
+
+  def pose(arms=None):
+    stub(arms)
+    r.sensed[r.self_model.arm["left"]] = off
+  r._pose = pose
+  r.arm_force["left"] = np.array([0.0, 40.0, 0.0])
+  for _ in range(60):
+    r._update(0.01)
+  assert r.drawn["left"] is None and not r.rested["left"]
+  r._pose = stub
+  for _ in range(21):
+    r._update(0.01)
+  assert r.rested["left"] and np.array_equal(r.drawn["left"], _drawn_q("left"))
+
+
 # ---- 3: its way judged ---------------------------------------------------------------------
+
+
+def _crouched_away(side):
+  """A bare reach in the crouch turned 45 deg away from `side`, where the
+  hanging hand lies at its own thigh, its drivers reading it at its rest."""
+  r = _read_home(_standing_reach())
+  q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
+  rc.statue(r.self_model, (-0.16, 0.0, -0.785 if side == "left" else 0.785), q0, fast=True)
+  return r
 
 
 def test_the_way_in_is_clear_at_the_stand_and_refused_into_its_own_thigh():
   """At the stand the way back keeps every part of the arm 2 cm or more off
   the robot's own; in a crouch turned 45 deg away from its side the hanging
   hand lies at its own thigh, and the way back takes it deeper: refused,
-  nothing moves."""
-  for side, turn in (("left", -0.785), ("right", 0.785)):
-    r = _standing_reach()
+  nothing moves, and said."""
+  for side in hm.SIDES:
+    r = _read_home(_standing_reach())
     assert r._draw_clear(side, r.q_cmd[side].copy(), _drawn_q(side)), side
-    q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
-    rc.statue(r.self_model, (-0.16, 0.0, turn), q0, fast=True)
+    r = _crouched_away(side)
     assert not r._draw_clear(side, r.q_cmd[side].copy(), _drawn_q(side)), side
+    told = _told_to(r)
     r._draw_in(side)
     assert r.drawn[side] is None and np.array_equal(r.q_to[side], np.zeros(len(hm.ARM))), side
+    assert [t["did"] for t in told] == ["refused"], side
+
+
+def test_a_refused_draw_in_is_judged_again_while_its_push_lasts():
+  """Refused, the push begins its count again: still pushed 0.2 s on, the
+  way is judged afresh -- from a posture it may now be clear from."""
+  r = _crouched_away("left")
+  told = _told_to(r)
+  for _ in range(2):
+    got = _read(r, "left", 30.0, 20)
+    assert got[-1] and sum(got) == 1
+    r._draw_in("left")
+  assert [t["did"] for t in told] == ["refused", "refused"] and r._rest_push["left"] == 0.0
+
+
+def test_the_way_in_is_judged_from_where_the_drivers_read_the_arm_too():
+  """Pushed into its thigh's way, the arm's reading is where the way begins:
+  a way clear from the command but not from the reading is not taken."""
+  r = _read_home(_standing_reach())
+  q1, from_cmd = _drawn_q("left"), r.q_cmd["left"].copy()
+  judged = []
+  real = r._draw_clear
+  r._draw_clear = lambda side, q0, q, keep=(): judged.append(np.asarray(q0).copy()) or real(side, q0, q, keep)
+  r.sensed[r.self_model.arm["left"]] = from_cmd + 0.01
+  r._draw_in("left")
+  assert len(judged) == 2 and np.allclose(judged[1], from_cmd + 0.01)
+  assert np.array_equal(r.drawn["left"], q1)
 
 
 def test_the_way_in_keeps_off_another_robot_by():
@@ -130,24 +215,55 @@ def test_the_way_in_keeps_off_another_robot_by():
   the arm begins 6.1 cm off it, and the way back would take it to 2.4 cm,
   under `OTHER_CLEAR_M`, so it is not taken; with that robot a metre away it
   is."""
-  r = _standing_reach()
-  r.keep_out = [(-0.42, 0.25)]
+  r = _read_home(_standing_reach())
+  keep = [(-0.42, 0.25)]
   sm = rc.draw_model()
   sm.d.qpos[:] = r.self_model.d.qpos
   mujoco.mj_kinematics(sm.m, sm.d)
-  assert rc.room(sm, "left", r.q_cmd["left"], [], r.keep_out) >= rc.OTHER_CLEAR_M   # the premise
-  assert not r._draw_clear("left", r.q_cmd["left"].copy(), _drawn_q("left"))
-  r.keep_out = [(-1.0, 0.25)]
-  assert r._draw_clear("left", r.q_cmd["left"].copy(), _drawn_q("left"))
+  assert rc.room(sm, "left", r.q_cmd["left"], [], keep) >= rc.OTHER_CLEAR_M   # the premise
+  assert not r._draw_clear("left", r.q_cmd["left"].copy(), _drawn_q("left"), keep)
+  assert r._draw_clear("left", r.q_cmd["left"].copy(), _drawn_q("left"), [(-1.0, 0.25)])
 
 
-# ---- 4-5: watched, read home, left as it goes out ------------------------------------------
+def test_a_draw_in_keeps_off_another_robot_its_look_sees_and_alone_looks_at_nothing():
+  """The body's reach is handed ONE look as a draw-in is judged (#678's
+  `look_round`, `keep_out`): alone it scans nothing -- drawing nothing on the
+  LIDAR's noise, so a robot alone flies as it did -- and with another robot
+  seen behind the hanging hand, the draw-in is refused; a stand-up's fresh
+  reach is handed the same."""
+  body = body_for(*_floor())
+  m = body.mission
+  q = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
+  m.reach.self_model.pose(q, np.array([0.0, 0.0, -1.0]))
+  _scanning(m, ("r2_",))
+  assert m.reach.others_look() == [] and m.scans == 0, "it looked with nobody about"
+  # ...where `others` places it: 0.42 m behind the left hand's side
+  x, y, yaw = m.pose
+  bx, by = x - 0.42 * math.cos(yaw) - 0.25 * math.sin(yaw), y - 0.42 * math.sin(yaw) + 0.25 * math.cos(yaw)
+  body.others = [lambda: KeepClear(bx, by, root="r2_")]
+  body.data.time += m.model.opt.timestep
+  seen = m.reach.others_look()
+  assert m.scans == 1 and len(seen) == 1 and np.allclose(seen[0], (-0.42, 0.25), atol=0.05)
+  r = m.reach
+  r.sensed[r.self_model.arm["left"]] = r.q_cmd["left"]
+  told = []
+  r.on_draw = told.append
+  body.data.time += m.model.opt.timestep
+  r._draw_in("left")
+  assert r.drawn["left"] is None and [t["did"] for t in told] == ["refused"]
+  m._stood_up()
+  assert m.reach.others_look is not None and m.reach.on_draw is not None
+
+
+# ---- 4-5: watched, read home, a hand moving, left as it goes out -----------------------------
 
 
 def _loop(r):
   """`_stepped`'s loop, its drivers reading each arm exactly where it is
   commanded, and its arm's reading what the test sets (`arm_force`)."""
   r = _stepped(r)
+  # ...its arms commanded at their rest, as a real reach's are
+  r.q_to = {s: r.q_cmd[s].copy() for s in hm.SIDES}
   stub = r._pose
 
   def pose(arms=None):
@@ -161,17 +277,21 @@ def _loop(r):
 
 def test_the_loop_draws_a_pushed_hand_in_and_leaves_it_drawn_once_it_goes_out():
   r = _loop(_standing_reach())
+  told = _told_to(r)
   r.arm_force["left"] = np.array([0.0, -30.0, 0.0])
   for _ in range(19):
     r._update(0.01)
-  assert r.drawn["left"] is None
+  assert r.drawn["left"] is None and not told
   r._update(0.01)
   assert np.array_equal(r.drawn["left"], _drawn_q("left"))
+  assert [(t["side"], t["did"], t["n"]) for t in told] == [("left", "drawn", 30.0)]
+  # ...a hand moving until its drivers read it in: no way home over, no walk
+  assert r.drawing("left") and not r.home_over("left")
   r.arm_force["left"] = np.zeros(3)
   for _ in range(40):
     r._update(0.01)
-  assert np.allclose(r.q_cmd["left"], _drawn_q("left")) and r._draw_wait["left"] == -1.0
-  assert r.home("left") and r.phase["left"] == "rest"
+  assert np.allclose(r.q_cmd["left"], _drawn_q("left")) and not r.drawing("left")
+  assert r.home_over("left") and r.home("left") and r.phase["left"] == "rest"
   # ...a withdraw finds it home, drawn in still
   r.retreat("left")
   assert r.phase["left"] == "rest" and r.drawn["left"] is not None
@@ -179,13 +299,26 @@ def test_the_loop_draws_a_pushed_hand_in_and_leaves_it_drawn_once_it_goes_out():
   # home after ends at its rest
   r.set_joints("left", r.q_cmd["left"].copy())
   r._update(0.01)
-  assert r.drawn["left"] is None
+  assert r.drawn["left"] is None and not r.rested["left"]
   r.retreat("left")
   assert np.allclose(([r.q_to["left"]] + r.homes["left"])[-1], r.rest["left"])
 
 
+def test_an_arm_on_its_way_in_is_a_hand_out_to_the_body():
+  """While a draw-in is under way, the body does not rest, nor hold its
+  heading, nor hand its legs to the walker (`way._hand_out`, `home_over`)."""
+  body = body_for(*_floor())
+  m = body.mission
+  assert not m._hand_out() and not m._hand_out(still=True)
+  m.reach._draw_wait["left"] = 0.0
+  assert m._hand_out() and m._hand_out(still=True) and not m.reach.home_over("left")
+  m.reach._draw_wait["left"] = -1.0
+  assert not m._hand_out()
+
+
 def test_a_draw_in_held_back_is_left_where_its_drivers_read_it():
   r = _standing_reach()
+  told = _told_to(r)
   r.drawn["left"], r._draw_wait["left"] = _drawn_q("left"), 0.0
   r.q_cmd["left"] = r.q_to["left"] = _drawn_q("left")
   held = r.rest["left"].copy()
@@ -193,13 +326,13 @@ def test_a_draw_in_held_back_is_left_where_its_drivers_read_it():
   r.sensed[r.self_model.arm["left"]] = held
   for _ in range(49):
     r._drawn_there("left", 0.01)
-  assert np.array_equal(r.drawn["left"], _drawn_q("left"))
+  assert np.array_equal(r.drawn["left"], _drawn_q("left")) and not told
   r._drawn_there("left", 0.01)
   assert np.array_equal(r.drawn["left"], held) and np.array_equal(r.q_cmd["left"], held)
-  assert r._draw_wait["left"] == -1.0 and r.home("left")
+  assert r._draw_wait["left"] == -1.0 and r.home("left") and [t["did"] for t in told] == ["held"]
 
 
-# ---- 6: kept ---------------------------------------------------------------------------------
+# ---- 6-7: kept, and told -----------------------------------------------------------------------
 
 
 def test_an_arm_drawn_in_is_kept_across_a_restart():
@@ -210,7 +343,29 @@ def test_an_arm_drawn_in_is_kept_across_a_restart():
   mujoco.mj_forward(model, data)
   r = rc.Reach(model, data, StandDriver(model, data))
   r.drawn["left"], r._rest_push["left"], r._draw_wait["left"] = _drawn_q("left"), 0.13, 0.2
+  r.rested["left"] = True
   again = rc.Reach(model, data, StandDriver(model, data))
   again.restore_kept(r.kept_state())
   assert np.array_equal(again.drawn["left"], _drawn_q("left")) and again.drawn["right"] is None
   assert again._rest_push["left"] == 0.13 and again._draw_wait["left"] == 0.2
+  assert again.rested == {"left": True, "right": False}
+
+
+def test_each_draw_in_is_a_line_of_the_log_alone():
+  """Every record its body keeps (`Body.draw_ins`) is ONE line of the log --
+  what the observatory's export keeps of the sim's log -- and never the
+  status, the line the wire and the site show, nor the robot's History."""
+  body = StubBody()
+  body.draw_ins = []
+  life = stub_life(body=body)
+  assert life._draw_in_step in body.step_hooks, "said on the seam, every step"
+  status = life.status
+  body.draw_ins.append({"t": 205.57, "side": "left", "did": "drawn", "n": 26.8})
+  body.draw_ins.append({"t": 212.0, "side": "left", "did": "refused", "n": 31.0})
+  life._draw_in_step()
+  life._draw_in_step()
+  lines = [ln for ln in life.log if "ARM:" in ln]
+  assert lines == ["t= 205.6s  ARM: left hand at rest read a push of 26.8 N -- drawn in",
+                   "t= 212.0s  ARM: left hand at rest read a push of 31.0 N -- "
+                   "not drawn in: that way meets its own body or another robot"]
+  assert life.status == status

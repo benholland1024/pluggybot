@@ -170,8 +170,10 @@ class HumanoidWay:
     # ...a hand carried at its side is none (#682): it rests, and walks aside
     # carrying it, as every walk does -- but an arm left where its way home
     # was held (`Reach.HELD_S`) is one: an aside takes no arm home first --
-    # though, `still`, it moves nothing (its command kept where it is held)
-    return any(p not in (AT_EASE if still else NOT_OUT) for p in self.reach.phase.values())
+    # though, `still`, it moves nothing (its command kept where it is held);
+    # and an arm on its way to the rest it was drawn in to is one (#798)
+    return (any(p not in (AT_EASE if still else NOT_OUT) for p in self.reach.phase.values())
+            or any(self.reach.drawing(s) for s in self.reach.phase))
 
   def _busy(self, still: bool = False) -> bool:
     """Moving by more than a walk command: getting up, inside a walk of its
