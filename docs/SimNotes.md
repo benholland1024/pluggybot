@@ -14570,10 +14570,15 @@ the withdraw's stand took it over backward.
   at, and at a check's settling stand that read -0.002 rad, which ruled out
   every posture level with it; a body still rising out of a bow would be
   bounded at its mid-rise pitch and could bow back down. So the bound is the
-  posture ASKED, never as sensed. A gripped pull and the loop's own are as
-  they were; the waist's turn and a deeper crouch are not bounded: at the
-  fall's draw the turned stands freed the hand, and a pull asked no posture
-  change at all left the arm caught under the board above.
+  posture ASKED -- or where a stop held the body as it read itself (`halt`, a
+  back-off) -- within its own pitch tolerance (`POSTURE_TOL`'s 0.06 rad,
+  under the 0.15 between two carry postures' pitches), never as sensed. A
+  gripped pull and the loop's own are as they were; the waist's turn and a
+  deeper crouch are not bounded: at the fall's draw the turned stands freed
+  the hand, and a pull asked no posture change at all left the arm caught
+  under the board above. ⚠ So a pull begun in a bow may turn at its depth and
+  rise out of it later: line 54's fallback began in a bow in 3 of the release
+  tree's 5 check firings (0.8-1.1 rad, turned 0-45 deg), none of which fell.
 
 ## Debugging workflow that worked
 

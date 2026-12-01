@@ -2684,11 +2684,14 @@ class Reach:
     # posture the body was asked before it (#795), here or on its way: an empty
     # hand left in a shelf as the body rose from such a bow drew the pelvis
     # 0.39 m past its statue, and the head rose into the board above at 822 N --
-    # over backward. ⚠ THE POSTURE ASKED, NEVER AS SENSED: off the IMU a settling
-    # stand read -0.002 rad and ruled out every posture level with it, and a
-    # body rising out of a bow was bounded at its mid-rise pitch. (One kept,
-    # #719, takes no other posture anyway.)
-    deepest = float(self.posture[1]) if verb and not gripped and kept is None else None
+    # over backward. ⚠ THE POSTURE ASKED -- or where a stop held the body as it
+    # read itself (`halt`, a back-off) -- WITHIN ITS OWN PITCH TOLERANCE
+    # (`POSTURE_TOL`, under the 0.15 rad between two carry postures' pitches),
+    # NEVER AS SENSED: off the IMU a settling stand read -0.002 rad and ruled out
+    # every posture level with it, and a body rising out of a bow was bounded at
+    # its mid-rise pitch. (One kept, #719, takes no other posture anyway.)
+    deepest = (float(self.posture[1]) + POSTURE_TOL[1] if verb and not gripped and kept is None
+               else None)
     bound = {} if deepest is None else {"deepest": deepest}
     posture = (None if not gripped and self._pressed(self.force[side], force)
                else kept if kept is not None
