@@ -1218,11 +1218,6 @@ def _clear_approach() -> str:
 CLEAR_AT = '''def at(w):
   spot(93)
   d = read("spot.y") - w
-  if d * d > 0.2025:
-    if not step(0, d / 2):
-      pass
-    spot(93)
-    d = read("spot.y") - w
   if d * d > 0.0009:
     if not step(0, d):
       pass
@@ -1276,11 +1271,8 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
   gy = b * cos(w) - a * sin(w)
   if ok > 0:
     go("right", x, y, hz, 20, 0)
-    if f > 0:
-      if not move_hand("right", x, y, z):
-        pass
-    else:
-      go("right", x, y, z, 12, 1)
+    if not move_hand("right", x, y, z):
+      pass
     if not close_hand("right", 20 + 5 * f):
       open_hand("right")
       if not close_hand("right", 15 + 10 * f):
@@ -1356,8 +1348,6 @@ CLEAR_TAKE = '''def take(g, x, y, z):
     if g == 1:
       if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
         pass
-    elif g == 2:
-      go("left", x, y, gz, 12, 1)
     elif not move_hand("left", x, y, gz):
       pass
   f = 80 - 55 * (g > 0)
