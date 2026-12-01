@@ -1214,4 +1214,4 @@ def job_routine(life, kind: str, world: str):
                     for r in runs for st in r.get("steps", [])],
           "locals": run.get("locals"), "secret": dict(secret),
           "grade": {"ok": bool(verdict.get("ok")), "reason": verdict.get("reason", ""),
-                    "points": verdict.get("points", 0)}}
+                    "points": verdict.get("points", 0), "metrics": verdict.get("metrics")}}
