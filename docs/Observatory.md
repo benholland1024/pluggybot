@@ -10,6 +10,46 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A get-up's stand after a fall another line told is a line of its own (#793, B1, `loop-793`) — opens when this PR is deployed
+
+**What moves for the robots is one History line** (the prompt `3f8b2dc7…`,
+72,160 characters, 17 sections, and the session host's hello `9dcf6202` are
+byte for byte as they were). A fall that a run's line, a hand job's line (or
+a `done`'s grade) or a step aside's line told the robot of was told only as a
+fall: #707's own line is written only where nothing else told the fall, and
+a `stood_up` follows a death or a person's reset alone, so nothing said the
+robot was up again. Luca, its door job's fall on 11-28 stood in 3.28 s,
+believed itself down for 1.9 sim-hours -- by #793's count, 34 of its 36
+thoughts after the fall say it was down or waiting for a stand-up -- changed
+its charge rule to
+ask, and ran flat 5.3 m from a station (#793). Now such a fall's stand is ONE
+line of History, narrated too (`FELL`, a private kind: the other robot is
+not shown it):
+
+- before: nothing;
+- after: "I got up again 3 s after the fall" (`lifecycle.GOT_UP_LINE`, its own
+  clock), as the get-up stands it, alive. Never beside #707's line (which
+  says both), never where a death, a reset, `Stuck` or a run's end ends the
+  get-up first; a struggle's stands each a line of their own; a get-up a
+  run's end carried over is told standing by the next run, as #707's is.
+
+**Nothing on the wire moves**: the `fall` row is as it was, its `told` still
+naming what told the FALL; the narrated line rides `status` as `FELL: I got
+up again 3 s after the fall`.
+
+**Not flown**: History's bookkeeping, pinned on the stub
+(`tests/test_fall_rows.py`): the job's, the run's and the step aside's
+tellers, a fall nothing told (one line, never two), a struggle, the four ways
+a get-up ends unstood, a run's end carried over, and the pair.
+
+**What the period is for.** #793's third box: after a fall in a job, the
+robot's next decisions are not a wait for a stand-up. The next live reading
+takes every `fall` row `told` `run`, `job` or `aside` and `ended` `stood`,
+finds its History line, and reads the robot's thoughts and decisions in the
+15 minutes after (C7's kit): any that says it is still down or waiting for a
+stand-up is a fault of this change's words. Such a row with no such line, its
+robot alive, is a fault of this change.
+
 ### A find's walk for its address whose stand-in is a detour goes to the floor it has seen nearest the address (#787, B2r, `loop-787`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160
