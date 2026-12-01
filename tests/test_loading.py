@@ -367,6 +367,8 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   shelf = hands_check.SHELF
   assert near == shelf[shelf.index("def near(t,w,yt,o):"):].replace(
     "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{solutions.FAR_UNREAD_BACK:g}*(w<0.4);q=1"), "#736's, a pick's unread tag stepping back"
+  from pluggybot.humanoid import body as hb
+  assert solutions.FAR_UNREAD_BACK >= hb.STEP_SHORT_M, "a step back the walker takes, never one it may not"
   assert side in shelf, "#736's own side"
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
   grip = 'gz=read("spot.z")-0.035*i;'
