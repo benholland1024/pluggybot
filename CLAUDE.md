@@ -1332,7 +1332,7 @@ save a filmstrip PNG named after the script.
   of 11-30 offered it, and on the release tree its reference read 22 of 32
   over the tour (A3, loop-1130; Challenges.md §12), so it is left out, its
   pay, minutes, energy and directions kept -- its bar met again since (B8,
-  below), its offering waits on Ben's word at the release (`loop-offer-pass`) (`set_table_pass`, #682's stage C; `counter.pass_set_out`, the kind
+  below), Ben's word of 11-30 offers it by `loop-offer-pass`'s one commit (`set_table_pass`, #682's stage C; `counter.pass_set_out`, the kind
   choosing the set-out, `restaurant.SET_OUTS`; `solutions.PASS` over
   `solutions.LIBRARY`; `solve.py --feature pass`; Challenges.md §12; SimNotes,
   "The place laid from the pass"): ⚠ its pieces lie near the pass's dining
