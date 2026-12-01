@@ -356,7 +356,7 @@ def test_every_state_set_with_mj_set_state_wakes_or_puts_back_its_sleep():
 
 def test_what_an_offer_sets_out_wakes_rests_where_it_goes_and_put_away_sleeps_still():
   """Island sleeping and the things the house's jobs put away (#779 and the
-  three offered with the shop's stock): in the served house the put-away
+  three Ben's word offered with the shop's stock): in the served house the put-away
   dishware's and stock's free trees sleep; an offer's set-out
   (`restaurant.set_out`, `store.set_out`, what `_set_out_job` calls) wakes
   every piece the step after, and each comes to rest where its set-out lays

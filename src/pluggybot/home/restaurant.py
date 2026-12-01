@@ -154,26 +154,27 @@ def activities(model, data) -> list:
 #: How near where an offer sets a piece or the card down a part of a robot
 #: keeps the offer off, m: the part's bounding sphere (`model.geom_rbound`)
 #: and the piece's (`_spots`) this far apart. Put away, the dishware touches
-#: nothing, so an offer would set a piece into a hand left on the pass's
-#: counter or the kitchen shelf's board, and the card -- a mocap body -- into
-#: whatever stood at the table.
+#: nothing, so an offer would set a piece into a hand left where it goes, and
+#: the card -- a mocap body -- into whatever stood at the table.
 CLEAR_M = 0.05
 
 
 def _spots(model) -> list[tuple[np.ndarray, float]]:
-  """Where an offer of any of the table's kinds sets a piece or the card
-  down -- its body's origin there, (x, y, z) -- and how far round it the
-  thing reaches, its body's bounding radius and its draw's spread: every
-  kind's, since what stands in the way is asked before a kind is picked."""
+  """Where an offer of any of the table's kinds the house offers sets a
+  piece or the card down -- its body's origin there, (x, y, z) -- and how
+  far round it the thing reaches, its body's bounding radius and its draw's
+  spread: every such kind's, since what stands in the way is asked before a
+  kind is picked. ⚠ ONLY THE OFFERED KINDS' (a test reads them against the
+  served cadence): set_table's alone since the pass's and the kitchen
+  shelf's were left out (`counter.PASS_SOURCES`, `SHELF_SOURCES` rejoin with
+  them)."""
   def radius(body: str) -> float:
     b = model.body(body).id
     first, n = int(model.body_geomadr[b]), int(model.body_geomnum[b])
     return max(float(np.linalg.norm(model.geom_pos[g]) + model.geom_rbound[g])
                for g in range(first, first + n))
   out = []
-  for sources, to_world, z in ((ct.TABLE_SOURCES, ct.place_to_world, SURFACE_Z),
-                               (ct.PASS_SOURCES, ct.pass_to_world, ct.PASS_H),
-                               (ct.SHELF_SOURCES, ct.shelf_to_world, ct.SHELF_H)):
+  for sources, to_world, z in ((ct.TABLE_SOURCES, ct.place_to_world, SURFACE_Z),):
     for piece, ((x, y), (dx, dy), _) in sources.items():
       out.append((np.array([*to_world(x, y), z]), radius(piece) + float(np.hypot(dx, dy))))
   out.append((np.array([*ct.place_to_world(ct.CARD_IN, 0.0), SURFACE_Z]), radius("place_card")))
@@ -182,7 +183,7 @@ def _spots(model) -> list[tuple[np.ndarray, float]]:
 
 def in_the_way(model, data, target: str, geoms) -> bool:
   """Whether anything of `geoms` (a robot's) stands where an offer at the
-  table, of any of its kinds, sets a piece or the card down: a part whose
+  table, of any of its offered kinds, sets a piece or the card down: a part whose
   bounding sphere comes within `CLEAR_M` of the thing's there (`_spots`).
   The offer waits on it (`HubLifecycle._unoffered_props`); the put-away
   never does, which takes a thing off a robot, never onto one."""

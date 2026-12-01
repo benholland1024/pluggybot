@@ -1304,11 +1304,18 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
   assert not set(storeroom.PROPS) & set(world_targets(HUMANOID_HOME))
 
 
+#: The table's two kinds Ben's word of 11-30 offered and their reading on the
+#: release tree left out (A3): their pay, minutes, energy and directions kept.
+KEPT_FOR_OFFERING = ("set_table_pass", "set_table_shelf")
+
+
 def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
   """A served job's row is paid and the practice's beside it unpaid, each
   graded by the same evaluator; the humanoid's table shows its jobs' rows,
   and a table naming no world's kinds -- every `shown` row -- none of them,
-  nor the practice's."""
+  nor the practice's. A job no world offers is paid nothing, but the two
+  left out at the release (A3) keep the pay their offering gave them, for
+  their offering: shown to no mind all the same."""
   from pluggybot.economy import scoring
   from pluggybot.mind.overseer import world_kinds
   table = default_table()
@@ -1317,8 +1324,9 @@ def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
   for job, check in HAND_JOBS.items():
     assert scoring.EVALUATORS[job] is scoring.EVALUATORS[check]
     assert 0 == table[check].base
-    # ...paid where a world offers it, and nothing where none does
-    assert (table[job].base > 0) == (job in offered), job
+    # ...paid where a world offers it, and nothing where none does but the
+    # two kept for their offering
+    assert (table[job].base > 0) == (job in offered or job in KEPT_FOR_OFFERING), job
   served = {r["task"] for r in table.as_context(challenges=True,
                                                 kinds=world_kinds(HUMANOID_HOME))}
   assert offered and offered <= set(HAND_JOBS)
@@ -1339,9 +1347,9 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   assert list(maker.cadence.kinds) == offered
   # ...each once its reference passed there (cadence.json's note): the table's
   # 24 of 32 and the cube's 28 of 32 over the tour (#560), and since Ben's
-  # word of 11-30 the place laid from the pass and from the kitchen's shelf
-  # (#682's stage C) and the shop's shelf stocked (#736's stage 1)
-  assert set(HAND_JOBS) == set(offered)
+  # word of 11-30 the shop's shelf stocked (#736's stage 1); the place laid
+  # from the pass and from the kitchen's shelf (#682's stage C) left out
+  assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in offered:
     task = maker._offer(kind, here[KINDS[kind].target_kind][0], 0.0)

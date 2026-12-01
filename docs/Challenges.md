@@ -543,12 +543,15 @@ held out where 18, no fall. With the cup looked at again once set down and
 moved where the stance turned under it, and the plate's trip squared to the
 pass before its pick (round 5), it lays 26 of 32 where 20, and 27 of 32 held
 out where 21, no fall: the bar, 24 of 32, is met (SimNotes, "The place
-laid from the pass", has what flying took and what it read). Offered on
-Ben's word of 2026-11-30, in the house's rotation: 26 minutes (three times
-its slowest pass, 502 s), 146 points (90 for 16 minutes, pro rata), its
-row 20.593 Wh from the dearest station; its offer carries directions of its
-own, saying its pieces wait on the pass's counter (`places.json`'s
-`byKind`).
+laid from the pass", has what flying took and what it read). Ben's word
+of 2026-11-30 offered it, its bar read again on the release tree first:
+there (`loop-offer` e23c208e, island sleeping re-rolling every flight) it
+laid 22 of 32 over the tour and 28 of 32 sealed, no fall, so it is LEFT OUT
+of the house's rotation (loop-1130's A3; over the 128 flights of both trees
+it lays 103, 80.5 %). Kept for its offering: 26 minutes (three times its
+slowest pass, 502 s), 146 points (90 for 16 minutes, pro rata), its row
+20.593 Wh from the dearest station, and directions of its own, saying its
+pieces wait on the pass's counter (`places.json`'s `byKind`).
 
 **Laid from the kitchen's shelf: `set_table_shelf`** (#682's stage C, its
 full task; Ben, 2026-11-26). The same place, graded by this check's evaluator
@@ -577,14 +580,17 @@ its step, and `near`'s misses turned further), at bd98064e it laid 24 of 32 on
 the bar's draws and 27 of 32 on 32 draws sealed by that commit, no fall, where
 round 10's reference beside it laid the same 24 and 27 -- the bar's 24 its own
 flights replayed, the sealed 27 on a kind pool -- and on fresh draws 172 of
-256 against 164 (+8 -0): the bar is met, both halves. Offered on Ben's word
-of 2026-11-30, in the house's rotation: 29 minutes (three times its slowest
-sealed pass, 578 s), 163 points, its row 25.164 Wh from the dearest station
--- the dearest job offered, which grew the tests' pack to 50 Wh; its offer
-carries directions of its own, saying its pieces wait in the kitchen on its
-shelf's third board (`places.json`'s `byKind`). The table's three kinds share
-its one target and its one set of dishware, so one stands or is held at a
-time.
+256 against 164 (+8 -0): the bar is met, both halves. Ben's word of
+2026-11-30 offered it as the pass's, and on the release tree it laid 26 of
+32 over the tour but 20 of 32 sealed, no fall (five of the twelve misses a
+plate let go carried, #771), so it is LEFT OUT too (A3; over 128 flights it
+lays 97, 75.8 %). Kept for its offering: 29 minutes (three times its
+slowest sealed pass, 578 s), 163 points, its row 25.164 Wh from the dearest
+station -- the dearest row, which grew the tests' pack to 50 Wh -- and
+directions of its own, saying its pieces wait in the kitchen on its shelf's
+third board (`places.json`'s `byKind`). The table's kinds share its one
+target and its one set of dishware, so should more than set_table's be
+offered, one stands or is held at a time.
 
 **What it cannot grade**, beyond §6: whether the place is pleasing -- a
 plate 2 cm off its spot passes -- and anything but its three pieces.

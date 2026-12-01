@@ -10,31 +10,25 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### Three jobs offered: the place laid from the pass and from the kitchen's shelf, and the shop's shelf stocked (#682's stage C, #736's stage 1, A1, `loop-offer`) — opens when the release that offers them is deployed
+### One job offered: the shop's shelf stocked (#736's stage 1, A1, `loop-offer`); the place laid from the pass and from the kitchen's shelf left out (A3) — opens when the release that offers it is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
 - The prompt `87e52cc0…` (72,462 characters, 17 sections: `loop-staging`
-  at e0eaf6e2) becomes `70c4a0dc…` (75,211, 17) on `loop-offer`'s head: WHAT
-  TASKS PAY gains three rows, `stock_shelf` 208 points, `set_table_pass` 146
-  and `set_table_shelf` 163, each its row's detail as written (shown till
-  now to no mind), and nothing else moves. Other merges before the release
-  move it again: the release's sha is the period's. The session host's
-  hello does not move by this (`53cee523`, `loop-staging`'s).
-- Three more offers in the house's rotation, eight kinds where there were
-  five: their sentences, and the pass's and the kitchen shelf's now say "16
-  cm to your left" and "24 cm to your right" (#723's rule for every offered
-  table kind) and begin "Lay the card's place from the restaurant's pass:"
-  and "Lay the card's place from the kitchen's shelf:", where they read "Lay
-  the card's place on the restaurant's table from the pieces on its pass:"
-  and "...from its kitchen shelf:".
-- Each table kind's offer carries its own directions (`places.json`'s
-  `byKind`): `set_table`'s as they were; the pass's say its pieces wait on
-  the pass's counter, near its edge on the dining room's side, the fork, the
-  plate and the cup left to right as one faces it from the dining room, with
-  the pass's tags 68 and 69; the kitchen shelf's, in the kitchen, on the
-  shelf against its east wall across from the pass, on its third board from
-  the floor near its front edge, in the same order, the kitchen's door
-  beside the pass on its right.
+  at e0eaf6e2) becomes `99d9925f…` (73,092, 17) on `loop-offer`: WHAT TASKS
+  PAY gains one row, `stock_shelf` at 208 points, its row's detail as
+  written (shown till now to no mind), and nothing else moves. Other merges
+  before the release move it again: the release's sha is the period's. The
+  session host's hello does not move by this (`53cee523`, `loop-staging`'s).
+- One more offer in the house's rotation, six kinds where there were five.
+  Ben's word of 11-30 offered the place laid from the pass and from the
+  kitchen's shelf too, and both were left out at the release when their
+  bars, read again on its tree, missed one half each (Challenges.md §12):
+  their rows stay shown to no mind, and the words their offers would carry
+  are kept for their offering -- their sentences in #723's form ("16 cm to
+  your left", "24 cm to your right", beginning "Lay the card's place from
+  the restaurant's pass:" and "...from the kitchen's shelf:") and their own
+  directions (`places.json`'s `byKind`) -- which no robot reads while they
+  are not offered. `set_table`'s offer and directions do not move.
 - The shop shelf's offer carries its area, `shop_shelf`: the mall's address
   and the directions to the back shelf, its labels and the cart, as drafted
   for #736's stage 1.
@@ -48,26 +42,27 @@ observatory is NOT a result: it reports into the issue it informs.
   geometry's fingerprint moves, so at the deploy both robots' maps, places
   and bodies are dropped (Ben's call 6), the clock, packs, deaths, jobs and
   memories kept. Put away, it moves nothing of the pair's scripted day.
-- The cadence's and the energy table's hashes move: three rows, 20.593,
-  25.164 and 11.928 Wh, each the dearer of its kind's measurements from its
-  dearest station. The kitchen shelf's place is the dearest job; with the
-  19.5 Wh reserve that is 44.7 Wh of the served 777.6 Wh pack, so the margin
-  stays on.
-- The table's three kinds share its one target and its one set of dishware:
-  one stands or is held at a time, the others keeping their turn.
+- The cadence's, the reward table's and the energy table's hashes move:
+  the shop's row, and the two table kinds' rows kept for their offering
+  (20.593, 25.164 and 11.928 Wh, each the dearer of its kind's measurements
+  from its dearest station). The kitchen shelf's row is the dearest; with
+  the 19.5 Wh reserve that is 44.7 Wh of the served 777.6 Wh pack, so the
+  margin stays on.
 - **When work turns up moves, `set_table`'s too**: no offer sets a thing
   down where a robot's part stands in its way (`_unoffered_props`, an area's
   `in_the_way`; the offering's review). A part whose bounding sphere comes
-  within 5 cm of where any table kind sets a piece or the card down -- a
-  hand left out over the pass's counter, the kitchen shelf's board or the
-  table beside the card -- holds every table offer until it moves, the other
-  kinds still coming; a robot standing at the table where a lay begins, its
-  arms hanging, holds none. The shop's cart is not set down where a robot's
-  part stands in the box the cart and its stock stand in, judged by each
-  part's bounding sphere: standing facing the cart, its arms hanging, a robot
-  holds the shelf's offer with its toes within 9 cm of the cart's front (its
-  shank's sphere), and none at the 13 cm the shelf is stocked from. Put away,
-  these things touch nothing, so contacts alone saw no one there.
+  within 5 cm of where `set_table` sets a piece or the card down -- a hand
+  left out over the table beside the card -- holds its offers until it
+  moves, the other kinds still coming; a robot standing at the table where a
+  lay begins, its arms hanging, holds none. The pass's counter and the
+  kitchen shelf's board hold nothing while their kinds are left out (a test
+  reads the spots against the served cadence). The shop's cart is not set
+  down where a robot's part stands in the box the cart and its stock stand
+  in, judged by each part's bounding sphere: standing facing the cart, its
+  arms hanging, a robot holds the shelf's offer with its toes within 9 cm of
+  the cart's front (its shank's sphere), and none at the 13 cm the shelf is
+  stocked from. Put away, these things touch nothing, so contacts alone saw
+  no one there.
 - **After a restart**, an open table or shop offer whose things a robot
   stands in the way of -- one made in the minute between the last save and
   a crash, or one held back so when the save was taken -- is put away, its
@@ -91,18 +86,20 @@ observatory is NOT a result: it reports into the issue it informs.
 - The tests' pack grows to 50 Wh, which nothing served runs on.
 
 **To read.**
-- Each new kind's tries: passes, falls and their causes; whether a robot
-  finds the pass, the kitchen's shelf and the shop's back shelf from its
-  directions, and looks for the pieces where they say.
-- What a think leaves of a claim: 26, 29 and 37 minutes against the
-  references' slowest passes of 502, 578 and 724 s.
+- The new kind's tries: passes, falls and their causes; whether a robot
+  finds the shop's back shelf from its directions, and looks for the
+  products where they say. Its reference fell once in 128 flights on the
+  release tree (A3: a pull's postures put the head, the torso and the
+  pelvis into the shelf's boards).
+- What a think leaves of a claim: 37 minutes against the reference's
+  slowest pass of 724 s.
 - The pair's pace with the stock put away and set out (`vitals.txt`'s rate
   a minute).
 - Whether a restart ever holds an offer back (the board's "put away until it
   moves"), and how its job ended.
-- ⚠ **Not to be pooled with the period before for the table or the
-  rotation**: eight kinds share the board's four standing offers, so each of
-  the five before is offered less often.
+- ⚠ **Not to be pooled with the period before for the rotation**: six kinds
+  share the board's four standing offers, so each of the five before is
+  offered less often.
 
 ### `step`'s line says its bounds, and the language says a `read` with no reading ends a run (#794, C0, `loop-794`) — opens when this PR is deployed
 
