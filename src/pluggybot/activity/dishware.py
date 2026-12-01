@@ -40,12 +40,22 @@ TAG_OF = dict(zip(PIECES, DISH_TAG_IDS))
 CARD_TAG_ID = PLACE_TAG_IDS[0]
 
 #: THE PLATE: its outer radius, its wall's thickness and height, and its
-#: floor's thickness, m. The wall is `PLATE_WALLS` boxes round it: a pad 30
-#: mm wide meets a flat face. ⚠ 8 mm: a margin over `HELD_GAP_M` (a test),
+#: floor's thickness, m. ⚠ 8 mm: a margin over `HELD_GAP_M` (a test),
 #: jaws stopped on it reading clear of closed, and every measure of the
 #: table flew it.
 PLATE_R, PLATE_WALL_T, PLATE_H, PLATE_FLOOR_T = 0.090, 0.008, 0.028, 0.005
-PLATE_WALLS = 16
+#: ...its wall in this many boxes round it, 7.5 deg apart, each outer face
+#: 11.8 mm against a pad's 30 mm (#771; a test): in 16, 22.5 deg apart and
+#: 35.8 mm, a pinch square on one box's face let the plate go while carried
+#: 6 times in 9, against 3 in 52 elsewhere. ⚠ Its mass, centre and inertia
+#: are the 16-box plate's (`INERTIA_WALLS`): off its own geoms they fall 1.1 %.
+PLATE_WALLS = 48
+INERTIA_WALLS = 16
+#: ...and how far the wall's underside stands over the floor's, m, its top
+#: where it was: 0, every box resting on what the plate stands on. Raised,
+#: the floor alone rests there, as a real plate's foot ring does (#771's
+#: third wall, measured and not served); its inertia stays the 16-box plate's.
+PLATE_WALL_LIFT = 0.0
 #: THE CUP: its radius and height, m: taken across its body, 70 mm of the
 #: jaws' 90.
 CUP_R, CUP_H = 0.035, 0.090
@@ -123,10 +133,15 @@ def _free(spec, name: str, at, yaw: float, z: float):
 
 
 def attach_plate(spec, at, yaw: float, z: float, kg: float, friction: float,
-                 tags: bool = True, name: str = "plate") -> None:
+                 tags: bool = True, name: str = "plate", walls: int | None = None,
+                 lift: float | None = None) -> None:
   """The plate at `at` (x, y) on the surface `z` up, turned `yaw`: its floor,
-  its wall in `PLATE_WALLS` boxes, its tag on the floor's middle."""
+  its wall in `walls` boxes (`PLATE_WALLS`) its underside `lift` over the
+  floor's (`PLATE_WALL_LIFT`), its tag on the floor's middle, and its
+  inertia the 16-box plate's (`INERTIA_WALLS` boxes, unlifted) as compiled."""
   import mujoco
+  walls = PLATE_WALLS if walls is None else int(walls)
+  lift = PLATE_WALL_LIFT if lift is None else float(lift)
   body = _free(spec, name, at, yaw, z)
   fr = [float(friction), 0.005, 0.0001]
   floor_r = PLATE_R - PLATE_WALL_T
@@ -137,15 +152,32 @@ def attach_plate(spec, at, yaw: float, z: float, kg: float, friction: float,
                 size=[floor_r, PLATE_FLOOR_T / 2, 0], pos=[0, 0, PLATE_FLOOR_T / 2],
                 mass=float(kg) * area / (area + wall), friction=fr, rgba=rgba)
   r = PLATE_R - PLATE_WALL_T / 2
-  half_t = r * math.tan(math.pi / PLATE_WALLS) + PLATE_WALL_T / 2
-  for i in range(PLATE_WALLS):
-    a = 2 * math.pi * i / PLATE_WALLS
+  half_t = r * math.tan(math.pi / walls) + PLATE_WALL_T / 2
+  for i in range(walls):
+    a = 2 * math.pi * i / walls
     body.add_geom(name=f"{name}_wall{i}", type=mujoco.mjtGeom.mjGEOM_BOX,
-                  size=[PLATE_WALL_T / 2, half_t, PLATE_H / 2],
-                  pos=[r * math.cos(a), r * math.sin(a), PLATE_H / 2],
+                  size=[PLATE_WALL_T / 2, half_t, (PLATE_H - lift) / 2],
+                  pos=[r * math.cos(a), r * math.sin(a), (PLATE_H + lift) / 2],
                   quat=[math.cos(a / 2), 0.0, 0.0, math.sin(a / 2)],
-                  mass=float(kg) * wall / (area + wall) / PLATE_WALLS, friction=fr, rgba=rgba)
+                  mass=float(kg) * wall / (area + wall) / walls, friction=fr, rgba=rgba)
   _film(body, f"{name}_tag", TAG_OF["plate"], TAG_SIZE["plate"], PLATE_FLOOR_T, spec, tags)
+  if walls != INERTIA_WALLS or lift:
+    body.explicitinertial = True
+    body.mass, body.ipos, body.iquat, body.inertia = plate_inertial(kg, friction)
+
+
+def plate_inertial(kg: float, friction: float = 0.7) -> tuple:
+  """The 16-box plate's mass, centre, frame and inertia (`INERTIA_WALLS`
+  boxes, unlifted) as MuJoCo compiles them off its geoms: `(mass, ipos,
+  iquat, inertia)`."""
+  import mujoco
+  spec = mujoco.MjSpec()
+  attach_plate(spec, (0.0, 0.0), 0.0, 0.0, kg, friction, tags=False, name="p",
+               walls=INERTIA_WALLS, lift=0.0)
+  m = spec.compile()
+  b = m.body("p").id
+  return (float(m.body_mass[b]), m.body_ipos[b].copy(), m.body_iquat[b].copy(),
+          m.body_inertia[b].copy())
 
 
 def attach_cup(spec, at, yaw: float, z: float, kg: float, friction: float,

@@ -324,6 +324,49 @@ def test_the_dishware_is_shaped_for_the_gripper_it_meets():
     assert across < parts.GRIPPER.stroke - 0.015
 
 
+def _plate(kg: float = 0.35, **kw):
+  spec = mujoco.MjSpec()
+  dw.attach_plate(spec, (0.0, 0.0), 0.0, 0.0, kg, 0.7, tags=False, name="p", **kw)
+  model = spec.compile()
+  return model, model.body("p").id
+
+
+def test_the_plates_wall_has_no_face_near_a_pads_width_and_no_open_joint():
+  """The plate's wall, read off the compiled plate (#771): its boxes 7.5 deg
+  apart at most, each outer face under half a pad's 30 mm, and every box
+  meeting the next at its outer corner. In 16, 22.5 deg apart and 35.8 mm, a
+  pad sat square on one box, and such a pinch let the plate go while carried
+  6 times in 9, against 3 in 52 elsewhere."""
+  from pluggybot.humanoid import parts
+  model, b = _plate()
+  walls = [g for g in range(model.ngeom) if model.geom_bodyid[g] == b
+           and model.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX]
+  at = sorted(math.atan2(model.geom_pos[g][1], model.geom_pos[g][0]) % (2 * math.pi) for g in walls)
+  gaps = np.diff([*at, at[0] + 2 * math.pi])
+  assert len(walls) >= 3 and gaps.max() <= math.radians(7.5) + 1e-9, np.degrees(gaps.max())
+  face = 2 * dw.PLATE_R * math.tan(gaps.max() / 2)
+  assert face < parts.GRIPPER.pad_half[1], (face, parts.GRIPPER.pad_half)
+  for g in walls:
+    half_along = float(model.geom_size[g][1])
+    assert math.atan2(half_along, dw.PLATE_R) >= gaps.max() / 2, g
+
+
+@pytest.mark.parametrize("kg", (0.25, 0.35, 0.50))
+def test_the_plate_weighs_and_swings_as_the_sixteen_box_plate_to_the_bit(kg):
+  """However its wall is cut, raised or not, the plate's mass, centre, frame
+  and inertia are the 16-box plate's as MuJoCo compiles them off its geoms
+  (#771): off its own geoms, 48 boxes' fall 1.1 %, and a redraw scales them
+  from there (`restaurant.redraw`)."""
+  base_model, base = _plate(kg, walls=dw.INERTIA_WALLS, lift=0.0)
+  want = (base_model.body_mass[base], base_model.body_ipos[base], base_model.body_iquat[base],
+          base_model.body_inertia[base])
+  for kw in ({}, {"lift": 0.0015}):
+    model, b = _plate(kg, **kw)
+    got = (model.body_mass[b], model.body_ipos[b], model.body_iquat[b], model.body_inertia[b])
+    for x, y in zip(got, want):
+      assert np.array_equal(x, y), (kw, x, y)
+
+
 def test_the_tags_are_the_registrys_each_its_own_and_drawn():
   others = [i for ids in (tags.BLOCK_TAG_IDS, tags.MASS_TAG_IDS, tags.PLATE_TAG_IDS,
                           tags.CHEST_TAG_IDS, tags.DRAWER_TAG_IDS, tags.DOOR_TAG_IDS,
