@@ -288,6 +288,45 @@ def test_only_a_fetch_says_what_a_refusal_carried(monkeypatch):
   assert llm.CallRefused("HF router", status, payload).status == 500
 
 
+def test_a_refusal_keeps_its_headers_whatever_its_body(monkeypatch):
+  """#790's review, round 2: past 40 headers the kept ones' names went first
+  (cut alphabetically, the `x-` names last); a 200's error body, unstreamed,
+  kept no header; nor did a JSON body that is no object (a bare "rate
+  limited"); a code sent as "429" was no code; and a null field in
+  `metadata` hid the error's own."""
+  many = [(f"a-header-{i:02d}", "v") for i in range(45)] + [("Retry-After", "30"),
+                                                             ("X-Provider-Name", "BaseTen")]
+  refuse(monkeypatch, 429, many, {"error": {"message": "slow"}})
+  status, payload = llm.stream_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  names = payload[llm.HEADERS_KEY]["names"]
+  assert len(names) == llm.KEPT_NAMES and {"retry-after", "x-provider-name"} <= set(names)
+  assert names == sorted(names)
+  refuse(monkeypatch, 429, [("Retry-After", "60")], "rate limited")
+  status, payload = llm.stream_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  e = llm.CallRefused("HF router", status, payload)
+  assert (e.status, str(e), e.headers["values"]) == (429, "HF router 429: rate limited",
+                                                     {"retry-after": "60"})
+
+  class Whole:
+    status = 200
+    headers = {"Retry-After": "30", "x-inference-provider": "openrouter"}
+
+    def __enter__(self):
+      return self
+
+    def __exit__(self, *a):
+      return False
+
+    def read(self):
+      return json.dumps({"error": {"code": "429", "message": "slow", "provider_name": "BaseTen",
+                                   "metadata": {"provider_name": None}}}).encode()
+  monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: Whole())
+  status, payload = llm._default_fetch(llm.ROUTER + "/chat/completions", {"model": "m"}, {}, 5.0)
+  e = llm.CallRefused("HF router", status, payload)
+  assert (e.status, e.error["provider_name"]) == (429, "BaseTen")
+  assert e.headers["values"] == {"retry-after": "30", "x-inference-provider": "openrouter"}
+
+
 def test_the_probe_says_a_refused_call_apart_from_who_answered(capsys):
   """#790's review: a refusal has a call record now, and the probe -- what a
   candidate is measured with -- read it as an answer: "unnamed" among who

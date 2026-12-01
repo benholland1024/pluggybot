@@ -243,11 +243,15 @@ ERROR_FIELDS = ("provider_name", "provider_code", "error_type", "limit_source")
 
 def kept_headers(headers) -> dict:
   """A refusal's response headers as kept (#790's option 2): `names`, every
-  name lower-cased and sorted, at most `KEPT_NAMES`; `values`, those of
-  `KEPT_HEADERS` and `KEPT_PREFIXES` alone, each cut to `KEPT_VALUE_CHARS`."""
+  name lower-cased and sorted, at most `KEPT_NAMES`, those of `KEPT_HEADERS`
+  and `KEPT_PREFIXES` the last to go; `values`, those alone, each cut to
+  `KEPT_VALUE_CHARS`."""
   pairs = [(str(k).strip().lower(), str(v))
            for k, v in (headers.items() if headers is not None else ())]
-  return {"names": sorted({k for k, _ in pairs})[:KEPT_NAMES],
+  names = sorted({k for k, _ in pairs})
+  kept = [k for k in names if k in KEPT_HEADERS or k.startswith(KEPT_PREFIXES)]
+  rest = [k for k in names if k not in kept]
+  return {"names": sorted(kept + rest[:max(0, KEPT_NAMES - len(kept))])[:KEPT_NAMES],
           "values": {k: v[:KEPT_VALUE_CHARS] for k, v in pairs
                      if k in KEPT_HEADERS or k.startswith(KEPT_PREFIXES)}}
 
@@ -262,13 +266,16 @@ def refusal_fields(payload) -> dict:
   meta = err.get("metadata") if isinstance(err.get("metadata"), dict) else {}
   out = {}
   for key in ("code", *ERROR_FIELDS):
-    value = meta.get(key, err.get(key)) if key != "code" else err.get("code")
-    if isinstance(value, bool) or not isinstance(value, (int, str)):
-      continue
-    if isinstance(value, str):
-      value = value.strip()[:KEPT_VALUE_CHARS]
-    if value != "":
+    # `metadata`'s first, else the error's own: a null or empty one is none
+    for value in ((err.get(key),) if key == "code" else (meta.get(key), err.get(key))):
+      if isinstance(value, bool) or not isinstance(value, (int, str)):
+        continue
+      if isinstance(value, str):
+        value = value.strip()[:KEPT_VALUE_CHARS]
+        if not value:
+          continue
       out[key] = value
+      break
   return out
 
 
@@ -290,8 +297,9 @@ def _refusal_payload(e: urllib.error.HTTPError) -> dict:
     payload = _endpoints(json.loads(e.read().decode()))
   except Exception:                       # noqa: BLE001 -- body may be HTML
     payload = {"error": {"message": str(e)}}
-  if isinstance(payload, dict):
-    payload[HEADERS_KEY] = kept_headers(e.headers)
+  if not isinstance(payload, dict):       # JSON, but no object: a bare "rate limited"
+    payload = {"error": payload}
+  payload[HEADERS_KEY] = kept_headers(e.headers)
   return payload
 
 
@@ -318,6 +326,9 @@ def _default_fetch(url: str, body: dict | None, headers: dict,
   try:
     with urllib.request.urlopen(req, timeout=timeout) as resp:
       payload = _endpoints(json.loads(resp.read().decode()))
+      if isinstance(payload, dict) and "error" in payload:
+        # an error in a 200's body is a refusal too (`CallRefused`)
+        payload[HEADERS_KEY] = kept_headers(resp.headers)
       route = resp.headers.get("x-inference-provider")
       if isinstance(payload, dict) and (route or "provider" in payload):
         payload["provider"] = _who(payload.get("provider"), route)
@@ -763,6 +774,8 @@ class CallRefused(RuntimeError):
     self.error = refusal_fields(payload)
     self.streamed = payload.get(STREAMED_KEY) is True
     own = self.error.get("code")
+    if isinstance(own, str) and own.isdigit():
+      own = int(own)                        # "429" is its own code too
     self.status = (own if (self.streamed or status == 200) and isinstance(own, int)
                    and 100 <= own <= 599 else status)
     kept = payload.get(HEADERS_KEY)

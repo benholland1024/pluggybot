@@ -24,8 +24,9 @@ its status, its `Retry-After`, its route, and whose no it was by the router's
 own headers and the error body's `metadata`. On the wire, the `call` event
 carries `status` and `retryAfter` for an `offline` decision a refusal
 answered (none came before); the console's DECIDE line says the rest
-(`refused 429 via openrouter: …`); a run's end prints every refusal by its
-status and the names of the headers they carried (`overseer refused : 429
+(`refused 429 via openrouter: …`); a run's end prints every refused decision
+or interrupt by its status (an escalation's is not counted) and the names of
+the headers they carried (`overseer refused : 429
 x47`, `overseer refusal heads : …`).
 
 **What our own instruments read differently.**

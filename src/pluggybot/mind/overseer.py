@@ -742,8 +742,12 @@ class Decision:
   #: every decision a response came back for, a `garbled` or `cutoff`
   #: fallback's included -- an empty answer is the one that most needs saying
   #: who sent it -- and a stream stopped at the deadline's (`StillWriting`),
-  #: whose tokens are None: its count never came. None where nothing came
-  #: back. A `call` event on the wire beside the DECIDE line.
+  #: whose tokens are None: its count never came. ...and a REFUSAL's (#790's
+  #: option 2, `_refused_record`): nobody answered and nothing was billed --
+  #: `provider` and the counts None -- with `status`, `retryAfter`, and
+  #: `refusal`, `rateLimit`, `headerNames` (`CALL_OFF_WIRE`); a record with
+  #: a `status` is no answer. None where nothing came back. A `call` event
+  #: on the wire beside the DECIDE line.
   call: dict | None = None
   source: str = "llm"
 
@@ -3523,8 +3527,9 @@ class Usage:
   usd_per_mtok_out: float = USD_PER_MTOK_OUT
   priced: bool = True
   errors: list[str] = field(default_factory=list)
-  #: Every refused call by its status (#790's option 2), where `errors`
-  #: keeps the last five lines of any kind: a run's end says them all...
+  #: Every refused call of a decision or an interrupt by its status (#790's
+  #: option 2; an escalation's is not counted), where `errors` keeps the
+  #: last five lines of any kind: a run's end says them all...
   refusals: dict[str, int] = field(default_factory=dict)
   #: ...and every header name a refusal carried (`llm.kept_headers`): which
   #: headers a router really sends on a no, for `llm.KEPT_HEADERS` to widen
@@ -4467,7 +4472,8 @@ class Overseer:
 
   def interrupt_result(self) -> dict:
     """`{"continue": bool, "why": str, "source": str}`, and `call` where a
-    response came back (`_call_record`, #604), a cut-off's included.
+    response came back (`_call_record`, #604), a cut-off's included, or a
+    refusal (`_refused_record`, #790's option 2: a `status`, no answer).
 
     ⚠ EVERY FAILURE ABORTS, and this is the one place in the whole design
     where failing SAFE is the right default rather than failing open. The

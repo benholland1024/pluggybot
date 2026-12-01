@@ -1047,8 +1047,8 @@ def report(r: dict, wall: float, life, publisher, pacer, label: str = "",
       print("overseer decoding      : UNCONSTRAINED -- this endpoint refused "
             "the schema; answers are checked sim-side only")
     for status, n in sorted((o.get("refusals") or {}).items()):
-      # EVERY refused call by its status (#790's option 2): the five errors
-      # below are a sample, the last of any kind
+      # every refused decision or interrupt by its status (#790's option 2):
+      # the five errors below are a sample, the last of any kind
       print(f"overseer refused       : {status} x{n}")
     if o.get("refusalHeaders"):
       # ...and which headers the router sent with them, by name: the
