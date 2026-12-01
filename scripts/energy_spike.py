@@ -27,7 +27,9 @@ NET rate into the pack plugged in at its station, which the charge timeout
 is sized against), and per hand job (`--actions`, each from the station
 with its area remembered -- found again where a station's fix dropped it
 with the map -- its reference's procedures flown; the shop's shelf's,
-#736, in a house its stock is put into where the served one has none). A
+#736, in a house its stock is put into where the served one has none, and
+the shelf stocked from the loading zone's cart, #761, in a house the
+rack's tags are put into, which no served one has). A
 job is taken from any of the world's stations (#560: one in each
 building), and the table carries the dearest: `--station` names the one
 every job is flown from -- the mall's, 43 m by route from the storeroom's
@@ -44,9 +46,10 @@ several of each:
 instead (`humanoid.world.RESERVE_WH`). ⚠ `--write` OVERWRITES `energy.json`'s
 rows it measured -- the jobs', the explore's rate and the charge's watts --
 and its `measuredOn` note (never a kind no robot is offered, a job flown
-with its area forgotten, or a run in a house this script put the shop's
-stock into: `fold`): a re-price is folded in by hand, the dearer of two honest readings
-carried, each job's from its dearest station.
+with its area forgotten or whose pack ran dry, or a run in a house this
+script put the shop's stock or the loading zone's tags into: `fold`): a
+re-price is folded in by hand, the dearer of two honest readings carried,
+each job's from its dearest station.
 """
 
 import argparse
@@ -80,6 +83,14 @@ HAND_JOBS = solutions.TARGETS
 #: kitchen's shelf, finds first.
 FOUND_FIRST = {"set_table_pass": (69, 68),   # tags.RESTAURANT_TAG_IDS, as `solutions.PASS_TO`
                "set_table_shelf": (69, 68)}  # ...and `solutions.SHELF_TO` find them
+#: ...and those it finds after its place's, found after it: the loading
+#: zone's rack's left tag, which the shelf stocked from there finds after the
+#: shop's (#761, `solutions.FAR`'s walk to the cart).
+FOUND_AFTER = {"stock_shelf_far": (85,)}
+#: The jobs flown from the loading zone's cart (#761, not offered), whose
+#: rack's tags no served house has (`home.store.LOADING`): priced in a house
+#: they are put into (`put_in_loading`), as `solve.py --feature far` flies.
+LOADING_JOBS = ("stock_shelf_far",)
 #: The shop's shelf's place: the store's left tag, which the shelf's walk
 #: finds round the shop's address (`solutions.STOCK_APPROACH`): its labels
 #: and products are no places (`world_facts`).
@@ -123,14 +134,31 @@ def _place_tag(target: str) -> int:
 
 
 def found_first(action: str) -> tuple[int, ...]:
-  """The tags a job's area is found by before it is flown, in order."""
-  return (*FOUND_FIRST.get(action, ()), _place_tag(HAND_JOBS[action]))
+  """The tags a job's area is found by before it is flown, in the order its
+  reference finds them."""
+  return (*FOUND_FIRST.get(action, ()), _place_tag(HAND_JOBS[action]),
+          *FOUND_AFTER.get(action, ()))
 
 
 def address_of(target: str) -> dict:
   """The address a target's tags are searched round: its area's."""
   from pluggybot.home.places import area
   return area(AREA_OF.get(target, target))["address"]
+
+
+def searched_near(target: str, tag: int) -> tuple[float, float]:
+  """Where a job's tag is searched round before the job is priced: its
+  area's address (`address_of`) -- but the loading zone's rack's, round the
+  cart's place in front of it (`home.store.loading_cart_place`). The rack's
+  tags are 10.5-10.75 m from the shop's address its find is given, and a
+  search's viewpoints keep within `places.SEARCH_RADIUS_M` (7.5 m) of the
+  address: the reference finds 85 from the cart's standoff, where it is in
+  view at once (#761)."""
+  if tag in store.LOADING_TAGS:
+    x, y, _ = store.loading_cart_place()
+    return x, y
+  at = address_of(target)
+  return at["x"], at["y"]
 
 
 def stocked(actions) -> bool:
@@ -140,16 +168,39 @@ def stocked(actions) -> bool:
   return not store.SERVED and any(HAND_JOBS[a] == store.SHELF for a in actions)
 
 
+def put_in_loading(actions) -> bool:
+  """Whether this script puts the loading zone's rack's tags into the house
+  for `actions` -- where a job flown from there is priced and the served
+  house has none (`home.store.LOADING`, #761) -- and, if so, does it for the
+  whole process, as `solve.py --feature far` does. It must run before the
+  world is built and its places listed (`world_config`): otherwise the tags
+  are in neither, and the job's finds of 85 search for nothing."""
+  if store.LOADING or not any(a in LOADING_JOBS for a in actions):
+    return False
+  store.LOADING = True
+  return True
+
+
 def world_model(world: str, actions=()) -> mujoco.MjModel:
   """The world compiled with its body in it -- and, where the shop's shelf is
   priced where the served house has none (`home.store.SERVED`), its stock
   put in, put away until the job's offer sets it out, as `scripts/solve.py
-  --feature shelf` puts it (#736); the house as served otherwise."""
+  --feature shelf` puts it (#736); the house as served otherwise, with the
+  loading zone's tags where `put_in_loading` put them in (its `home_spec`
+  reads `home.store.LOADING`)."""
   spec = world_spec(world_config(world)["model"])
   if stocked(actions):
     from pluggybot.evaluation import counter as ct
     store.attach(spec, ct.stock_set_out(0))
   return spec.compile()
+
+
+def house(world: str, actions=()) -> tuple[bool, dict, mujoco.MjModel]:
+  """The world `actions` are priced in: whether the loading zone's tags were
+  put into it (`put_in_loading`, first: its places and its model are both
+  read off `home.store.LOADING`), its configuration and its model."""
+  loading = put_in_loading(actions)
+  return loading, world_config(world), world_model(world, actions)
 
 
 def _from_the_station(life, prop: str, tag: int) -> bool:
@@ -169,9 +220,8 @@ def _from_the_station(life, prop: str, tag: int) -> bool:
       # it away a second later)
       job_area.set_out(life.model, life.data, prop, 0)
       life._put_away_step = lambda: None
-    at = address_of(prop)
     try:
-      rec = life.body.run(life.body.find_tag_routine(tag, near=(at["x"], at["y"]),
+      rec = life.body.run(life.body.find_tag_routine(tag, near=searched_near(prop, tag),
                                                      patience=600.0))
     finally:
       life._put_away_step = sweep
@@ -207,9 +257,8 @@ def measure(world: str, actions, battery_wh: float, explore_s: float,
   each from `station` -- the body drawing `noise`'s noise where one is named
   (`humanoid.senses.Noise`; else the robot's own), the jobs drawn from
   `draw` on (else the board's first)."""
-  cfg = world_config(world)
   # ...the world with its body in it
-  model = world_model(world, actions)
+  loading, cfg, model = house(world, actions)
   data = mujoco.MjData(model)
   book = board_book(world)
   body = None
@@ -244,9 +293,9 @@ def measure(world: str, actions, battery_wh: float, explore_s: float,
   life.explore_deadline = 1e9
 
   out: dict = {"world": world, "batteryWh": battery_wh, "actions": {},
-               # ...in a house this script put the stock into, which the
-               # served one is not
-               "stock": stocked(actions)}
+               # ...in a house this script put the stock, or the loading
+               # zone's tags, into, which the served one is not
+               "stock": stocked(actions), "loading": loading}
   try:
     life.body.start_at(*cfg["start"])
     life.body.start_discovery()
@@ -283,6 +332,12 @@ def measure(world: str, actions, battery_wh: float, explore_s: float,
       finally:
         life.overseer = None
       used = battery_wh - life.battery.energy_wh
+      # ...and whether the pack ran dry: it stops at 0 Wh while the job goes
+      # on, so `used` is then the pack, not the job
+      dry = life.battery.energy_wh <= 0.0
+      if dry:
+        print(f"  (the {battery_wh:g} Wh pack ran dry: the job cost more -- price it on a "
+              "bigger --battery-wh)")
       dt = max(1e-6, float(data.time) - t0)
       # ...and what its grade read: the claim to the call (`elapsedS`, its
       # newest task's), and the last find its procedures made (the shelf's
@@ -293,7 +348,7 @@ def measure(world: str, actions, battery_wh: float, explore_s: float,
                                 "errand": action, "ok": run["grade"]["ok"],
                                 "reason": run["grade"]["reason"],
                                 "draw": run["secret"].get("draw"), "remembered": remembered,
-                                "claimToCallS": ((job.verdict or {}).get("metrics") or {})
+                                "dry": dry, "claimToCallS": ((job.verdict or {}).get("metrics") or {})
                                 .get("elapsedS"),
                                 "lastFind": {k: find.get(k) for k in
                                              ("tag", "remembered", "why", "seconds", "viewpoints")}}
@@ -439,13 +494,15 @@ def fold(out: dict, path: Path, world: str, measured_on: str) -> None:
   """`--write`: `out`'s rows into the energy table at `path`, and its
   `measuredOn` note where anything was written -- each job's row but one
   flown with its area forgotten (a first search of the map is never priced:
-  CLAUDE.md, "What an errand costs") or of a kind its world offers no
-  robot (the dearest row prices every errand that has none), and the
-  explore's rate and the charge's watts -- and nothing of a run in a house
-  this script put the shop's stock into, which the served house is not."""
-  if out["stock"]:
-    print("NOT written: flown in a house this script put the shop's stock into, "
-          "which the served one is not")
+  CLAUDE.md, "What an errand costs"), one whose pack ran dry (what it cost
+  is more than the pack), or one of a kind its world offers no robot (the
+  dearest row prices every errand that has none), and the explore's rate
+  and the charge's watts -- and nothing of a run in a house this script put
+  the shop's stock or the loading zone's tags into, which the served house
+  is not."""
+  if out["stock"] or out.get("loading"):
+    print("NOT written: flown in a house this script put the shop's stock or the loading "
+          "zone's tags into, which the served one is not")
     return
   from pluggybot.economy.cadence import default_cadence
   offered = default_cadence(world).kinds
@@ -458,6 +515,8 @@ def fold(out: dict, path: Path, world: str, measured_on: str) -> None:
       print(f"{key}: NOT written -- no robot of {world} is offered it")
     elif not row["remembered"]:
       print(f"{key}: NOT written -- flown with its area forgotten")
+    elif row.get("dry"):
+      print(f"{key}: NOT written -- its pack ran dry")
     else:
       costs[key], wrote = round(row["wh"], 3), True
   for key, digits in (("exploreWhPerS", 6), ("chargeW", 1)):

@@ -1038,14 +1038,156 @@ def _stock_job() -> tuple[str, str]:
 
 STOCK = _stock_job()
 
+
+#: THE SHOP'S SHELF STOCKED FROM THE LOADING ZONE (#761, stage 1; Ben's
+#: defaults of 11-30): #736's reference with a walk between its pick and its
+#: set-down. Two runs over the procedures they call (`FAR_LIBRARY`): the walk
+#: to the cart (`STOCK_APPROACH`, the shop's tag 70 found, the walk to where
+#: the store's layout puts the cart's standoff off it, then the rack's 85 found
+#: from there and the standoff taken off 85),
+#: then both trips -- each #736's own `one` (`hands_check.SHELF`), its
+#: sidestep carry a walk off tag 85 to `FAR_OUT` m out of the shelf in front
+#: of its label, its trip back cut: the walk back to the cart off 85 and a
+#: step in off the candle's tag take its place.
+FAR_RUN = '''def stock():
+  budget(steps=200, seconds=1500)
+  find(85, %(ax)g, %(ay)g, 120)
+  bx = read("find.x")
+  by = read("find.y")
+  one(%%(frame)d, 0, bx, by)
+  if not drive_to(bx + %(dx)g, by + %(dy)g, 300): pass
+  if not face(%(facing)g): pass
+  if spot(76):
+    side(read("spot.y") - 0.225)
+    if spot(76):
+      if not step(read("spot.x") - %(cin)g, read("spot.y") - 0.225): pass
+  one(%%(candle)d, 1, bx, by)
+'''
+#: How far out of the shelf's front the carried walk stops, m: its soles'
+#: middle, its label `FAR_LEFT` m to their left; #736's `near` steps it in to
+#: 0.5. From 0.9 (#761's stage 0's) an upper label's tag -- which a lower
+#: label is read off -- lies 19.3 deg below level, at the colour picture's top
+#: edge (19), and twice a label went unread there by every look (R1, round 2).
+FAR_OUT, FAR_LEFT = 0.75, 0.23
+#: How far ahead the walk back leaves the candle's tag before `one`'s `near`,
+#: m: within its three steps of the 0.34 it wants -- brought across first by
+#: #736's `side` (steps of at most 0.45 m): the walk back goes to where tag
+#: 85's found place puts the cart, which was off 0.25-0.5 m, past one step's
+#: 0.5 m, and the candle's pick never began (R1: 4 of 32, and a fall).
+FAR_CANDLE_IN = 0.45
+#: How far above its middle the frame is gripped for the long carry, m (Ben's
+#: call 3 on #761, its first lead): at its middle (#736's) the frame was lost
+#: at the walk's lift or past the staff door in 2 of 6 carries begun (round 1).
+FAR_FRAME_UP = 0.025
+#: How far back a pick steps where #736's `near` cannot read its product's tag,
+#: m (#736's steps sideways by its offset): the candle's aim, 0.34 m ahead and
+#: 0.225 m left, sits 33.5 deg off the head's facing, at the colour picture's 34
+#: deg edge -- a step that went long put it out, `near` stepped across, read it,
+#: stepped back and lost it again, and its closing `spot` ended the run (R5, and
+#: R1's frames). A label (`near`'s `w` 0.5) still steps sideways.
+FAR_UNREAD_BACK = 0.08
+#: How far left of #736's aim each product is set down, m (the frame, the
+#: candle): the drift along the board measured over R2-R5's set-downs, its
+#: right positive as one faces the shelf -- the frame +1.13 cm (sd 1.77, 184),
+#: the candle +0.60 (sd 1.50, 200) -- every set-down that missed its label's 4
+#: cm but one missed to the right.
+FAR_ALONG = (0.011, 0.006)
+#: Where the carried walk goes first, m west of the staff door's middle: past
+#: the door it turned into the aisle round the shelf's north-west corner, the
+#: carried hand on the inside of that turn -- the shelf's hardest touch on a
+#: carried frame was there in 5 of 22 (34-142 N), and 3 of R1's 6 frames let
+#: go on the walk fell at it or within 0.6 m past it; from here the walk goes
+#: down the aisle clear of it.
+FAR_PAST = 1.2
+
+
+def _far_terms() -> dict:
+  """The far reference's numbers off the store's layout: the mall's address
+  (its offer's), each walk's goal off the tag it is walked from -- the cart's
+  standoff off the shop's tag 70 (where tag 85 is looked for) and off 85
+  itself, and the first label's standoff off 85 (the others 0.25 m right)."""
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import areas, store
+  from pluggybot.home import places as addresses
+  address = addresses.area(store.SHELF)["address"]
+  _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
+  _, bx, by, _ = store.loading_tags()[0]
+  # the cart's standoff: as `STOCK_OUT` stands off #736's cart, its pelvis
+  cx, cy = store.rack_to_world(store.LOADING_AT, store.LOADING_GAP + STOCK_OUT
+                               - store.CART_BACK_GAP)
+  # the waypoint past the corner: FAR_PAST west of the staff door's middle
+  from pluggybot.home import world as home
+  px, py = home.BACK_X - FAR_PAST, sum(home.DOOR_LOADING_Y) / 2
+  # the first label's: its soles FAR_OUT out of the shelf, the label FAR_LEFT
+  # to their left, facing in; its pelvis `_stance_ahead()` behind them
+  import math
+  h, ahead = store.facing_in(), ct._stance_ahead()
+  right = store.axes()[2]
+  lx, ly = store.to_world(store.label_along(79), FAR_OUT)
+  lx, ly = lx + FAR_LEFT * float(right[0]), ly + FAR_LEFT * float(right[1])
+  lx, ly = lx - ahead * math.cos(h), ly - ahead * math.sin(h)
+  return {"ax": address["x"], "ay": address["y"], "gx": round(cx - tx, 4),
+          "gy": round(cy - ty, 4), "dx": round(cx - bx, 4), "dy": round(cy - by, 4),
+          "lx": round(lx - bx, 4), "ly": round(ly - by, 4),
+          "px": round(px - bx, 4), "py": round(py - by, 4),
+          "facing": round(store.facing_rack(), 4) + 0.0, "east": round(h, 4) + 0.0,
+          "cin": FAR_CANDLE_IN}
+
+
+def _rep(s: str, old: str, new: str) -> str:
+  assert s.count(old) == 1, old
+  return s.replace(old, new)
+
+
+def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
+  """The far reference: the procedures its runs call (`near` and `one`,
+  #736's own, `one`'s carry a walk; a callee defined before its caller) and
+  its two runs (the walk to the cart; both trips), its job's labels left for
+  the job to fill."""
+  from pluggybot.evaluation import hands_check
+  terms = _far_terms()
+  shelf = hands_check.SHELF
+  one = shelf[shelf.index("def one(lab,i):"):shelf.index("\n\ndef side(d):")] + "\n"
+  one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
+  one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
+  one = _rep(one, "+0.035*(lab>81);w=w+(0.19-w)",
+             f"+0.035*(lab>81)+{FAR_ALONG[0]:g}*(1-i)+{FAR_ALONG[1]:g}*i;w=w+(0.19-w)")
+  one = _rep(one, "  side(my-0.87+0.36*i-0.25*k+tz)\n",
+             "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
+             "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
+             "  if not face(%(east)g):pass\n")
+  one = one[:one.index("  if i==0:\n    a=0\n")]
+  near = shelf[shelf.index("def near(t,w,yt,o):"):]
+  # ...a pick's tag unread steps back, never across (a label's steps across)
+  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
+  walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
+  # ...its budget #736's and the second find's patience
+  walk = _rep(walk, "  budget(steps=30, seconds=900)\n", "  budget(steps=30, seconds=1200)\n")
+  # ...the cart's standoff by the layout off the shop's tag, the rack's tag
+  # found there round the job's address (in view at once, facing the rack: a
+  # find searches round the address its offer gives), the standoff off it
+  walk = _rep(walk, '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n'
+                    '  face(%(facing)g)\n',
+              '  drive_to(read("find.x") + %(gx)g, read("find.y") + %(gy)g, 180)\n'
+              '  face(%(facing)g)\n'
+              '  find(85, %(ax)g, %(ay)g, 300)\n'
+              '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n'
+              '  face(%(facing)g)\n')
+  return (near, side, one % terms), (walk % terms, FAR_RUN % terms)
+
+
+FAR_LIBRARY, FAR = _far_job()
+
 #: The procedures that discharge each job, by kind: each run in turn, a run
 #: that does not end ok the last.
 PROCEDURES = {"open_drawer": DRAWER, "open_door": DOOR, "place_cube": CUBE,
               "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS,
-              "set_table_shelf": SHELF, "stock_shelf": STOCK}
+              "set_table_shelf": SHELF, "stock_shelf": STOCK, "stock_shelf_far": FAR}
 #: ...and the procedures they call, by kind: put in the library first, run
 #: only by a call (#560's defs that call defs).
-LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY}
+LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY,
+                 "stock_shelf_far": FAR_LIBRARY}
 
 
 #: The jobs by their place: the counter's props and the restaurant's table
@@ -1054,14 +1196,15 @@ LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRAR
 TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
            "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0",
-           "stock_shelf": "shop_shelf"}
+           "stock_shelf": "shop_shelf", "stock_shelf_far": "shop_shelf"}
 
 
 def _words(kind: str, k: int) -> dict:
   """What a job's offer at draw `k` names of what it sets out, the words its
   sentence and our procedures for it are written with: the shelf's labels
-  (`{candle}`, `{frame}`, #736), none for any other kind."""
-  if kind == "stock_shelf":
+  (`{candle}`, `{frame}`, #736; stocked from the loading zone too, #761),
+  none for any other kind."""
+  if kind in ("stock_shelf", "stock_shelf_far"):
     from pluggybot.home import store
     return store.labels(k)
   return {}
@@ -1123,4 +1266,4 @@ def job_routine(life, kind: str, world: str):
                     for r in runs for st in r.get("steps", [])],
           "locals": run.get("locals"), "secret": dict(secret),
           "grade": {"ok": bool(verdict.get("ok")), "reason": verdict.get("reason", ""),
-                    "points": verdict.get("points", 0)}}
+                    "points": verdict.get("points", 0), "metrics": verdict.get("metrics")}}
