@@ -14576,6 +14576,29 @@ pass (below).
     m from the lever's grip) and, on the pass, the pass's edge on about 4,000
     of 48,000 held scans a tree.
 
+## A checkout at the store (issue #764)
+
+The checkout's stage 1 (Challenges.md §15), flown in the loop of 2026-11-30 to 12-04 (task C3): the scanner as an
+activity (`activity/scanner.py`), and the body's moves at the shop's checkout counter (0.9 m tall, 0.6 m deep),
+standing 0.30 m off its face -- C2d's stance in #764's stage 0, from which every reach got out (at 0.13 m the way
+out caught the counter's edge). Its set-down was measured first, on loop-staging 80f3c3fd, one flight at a time on
+the dev box (osmesa), with C2d's instrument: the product picked in front of the left shoulder, a sidestep right
+carrying it, its presentation to the scanner, a second sidestep, the set-down on the mat. What flying took:
+
+- **The carry pose puts the carried product at the counter's edge.** Standing 0.30 m off, the hand at the carry pose
+  holds the product's middle about 0.33 m ahead, its bottom 0.906-0.926 m up against the counter's 0.90.
+- **#736's set-down -- a pre-pose behind the point, straight in, the press -- does not fit the counter.** Its
+  pre-pose 0.17 or 0.08 m behind the point, at the set-down's height, was refused in 6 of 8 flights, both reaches
+  (`head`: every posture bows the head into the counter, #763's trunk judge; or `swing`); the 2 that reached turned
+  the product over.
+- **A reach straight over the point, the product's bottom 10 cm over the counter, then #736's press and back-out,
+  sets the candle down**: upright and let go 3 of 3 (2.0, 5.1 and 6.0 cm off an aim carried by the steps' own
+  reports). Lifting the open hand 7 cm before backing out knocked it over 2 of 2.
+- **The frame turns over in the jaws gripped at its middle** (16 of 16 failed, as #761's carry found): its weight
+  is 2 mm under the jaws' line, and the jaws meet its panel's edges at points, so nothing holds its turn about
+  that line -- squeezed at 120 N it still turned, 3 of 3. Gripped 2.5 cm over its middle straight in, the
+  fingertips met its strut's top and pushed it back 3 cm, and the lift let it go 4 of 6.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

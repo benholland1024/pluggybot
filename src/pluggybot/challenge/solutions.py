@@ -1246,12 +1246,38 @@ CHECKOUT_ITEM = '''def item(t,i):
   if not move_hand("left",read("left.x")-0.15,read("left.y"),read("left.z")+0.01):pull("left",-1,0,0,10,0.15,give=0)
   withdraw("left")
 '''
+CHECKOUT_APPROACH = '''def to_checkout():
+  budget(steps=30,seconds=900)
+  find(70,%(ax)g,%(ay)g,600)
+  drive_to(read("find.x")%(dx)+g,read("find.y")%(dy)+g,180)
+  face(%(facing)g)
+  square()
+  spot(76)
+  if not step(read("spot.x")-%(mid_in)g,read("spot.y")-%(left)g):pass
+  square()
+  spot(76)
+  if not step(read("spot.x")-%(item_in)g,read("spot.y")-%(left)g):pass
+
+
+def square():
+  a=0
+  if spot(87):
+    fx=read("spot.x");fy=read("spot.y")
+    if spot(88):a=atan2(read("spot.x")-fx,fy-read("spot.y"))
+  if a*a>0.0012:
+    if not step(0,0,a):pass
+'''
 CHECKOUT_RUN = '''def check_out():
   budget(steps=200,seconds=900)
   item(76,1)
   side(%(back)g)
   item(77,0)
 '''
+#: Where the walk to the counter stops, m out of its face, in front of its
+#: middle -- the pair (87, 88) either side of it in the colour camera's
+#: picture, the line between them what the walk squares itself off -- and
+#: where its step in stops first, the candle's tag this far ahead.
+CHECKOUT_OUT, CHECKOUT_MID_IN = 1.2, 0.62
 #: How far before the scanner's window the code is held, m (C2d's: every
 #: presentation read on its way in, 19 of 19), and how far the hand is taken
 #: straight back after, m: out of the 22.4 cm the part reads to.
@@ -1299,10 +1325,23 @@ def _checkout_terms() -> dict:
 
 def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The checkout reference: the procedures its run calls (the steps, then
-  one product's trip, a callee before its caller) and its run, from a
-  stance at the counter."""
+  one product's trip, a callee before its caller) and its two runs: the
+  walk to the counter (`CHECKOUT_APPROACH`) from the address its offer
+  gives -- the shop's tag 70 found there, as the shelf's walk finds it, the
+  counter's middle off it by the store's layout -- then the checkout."""
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import areas, checkout
+  from pluggybot.home import places as addresses
   terms = _checkout_terms()
-  return (CHECKOUT_SIDE, CHECKOUT_NEAR, CHECKOUT_ITEM % terms), (CHECKOUT_RUN % terms,)
+  address = addresses.area(checkout.COUNTER)["address"]
+  _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
+  x, y = checkout.to_world(-CHECKOUT_OUT, 0.0)
+  walk = CHECKOUT_APPROACH % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
+                              "dy": round(y - ty, 4), "facing": 3.1415,
+                              "mid_in": CHECKOUT_MID_IN, "left": ct.ITEM_LEFT,
+                              "item_in": round(ct.CHECKOUT_GAP + ct.CHECKOUT_SOURCES[
+                                "checkout_candle"][0][0], 4)}
+  return (CHECKOUT_SIDE, CHECKOUT_NEAR, CHECKOUT_ITEM % terms), (walk, CHECKOUT_RUN % terms)
 
 
 CHECKOUT_LIBRARY, CHECKOUT = _checkout_job()
