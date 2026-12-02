@@ -130,8 +130,8 @@ History.
 ### The step's text says when a walk stalls and when a step runs out of time (#766 (b)'s option 5, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one sentence, on purpose: on `loop-staging`
-e0eaf6e2 the prompt `87e52cc0…` (72,462 characters, 17 sections) becomes
-`ca1c6d7b…` (72,716), one section moved, PROCEDURES YOU MAY WRITE (+254:
+94836f01 the prompt `9a3e6779…` (74,150 characters, 17 sections) becomes
+`e24c7220…` (74,404), one section moved, PROCEDURES YOU MAY WRITE (+254:
 `step`'s line, 2,394 -> 2,648, after #794's bounds at its head); the session
 host's hello `53cee523` becomes `55bc6d60` (`step` is one of a session's
 verbs). Built first on 503a9a6c (C11, `loop-words4`'s 8412e019), the same
@@ -157,11 +157,11 @@ exact draft for Ben: "...and a step not done 15 s after it began (20.8 s with a
 turn), not counting a wait for the other robot to clear your arm's way, reads
 false and says it ran out of time."
 
-*All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
-`loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
-`f447d636…` (72,966 characters, 17 sections, +504 on e0eaf6e2's 72,462) and
+*All four words of `loop-words6` together (#776, #774 (a) and (b), #766 (b):
+`loop-words4` brought onto `loop-staging` 94836f01) make the prompt
+`631f1fd1…` (74,654 characters, 17 sections, +504 on 94836f01's 74,150) and
 the hello `f210b105`; this period's own numbers are its change's alone, on
-e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
+94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
 *All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
@@ -186,8 +186,8 @@ against the weekend's wakes (11-28 and 11-29, which fly the old text).
 ### A carry "held back" says how far short its hand ended, by its own reading, and `move_hand.short` reads it (#774 (b)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one failure's words and one sensor, on
-purpose: on `loop-staging` e0eaf6e2 the prompt `87e52cc0…` (72,462
-characters, 17 sections) becomes `5f7c54c8…` (72,599), one section moved,
+purpose: on `loop-staging` 94836f01 the prompt `9a3e6779…` (74,150
+characters, 17 sections) becomes `9529e543…` (74,287), one section moved,
 PROCEDURES YOU MAY WRITE (+137, the sensor's line); the session host's hello
 `53cee523` becomes `1a219071` (the sensor in its body section and its index).
 The counter's recording (`protocol/telemetry.home_humanoid_counter.jsonl.gz`)
@@ -195,11 +195,11 @@ is the one this change was first flown with, on 503a9a6c (C11, `loop-words4`'s
 f6106aa9: the prompt `3f8b2dc7…` -> `39a556b4…`, the hello `9dcf6202` ->
 `1994174a`), the base's re-flight there to the byte with `move_hand.short` in
 its 60 `readouts` lines (null: the reference at chest 0 flies no
-`move_hand`). Flown again on osmesa on e0eaf6e2 (B4), this change's
-re-flight is the base's re-flight byte for byte but the key in those 60
-lines; and both re-flights differ from the committed files only in the sign
-of a zero (-0.0 for 0.0) in 6 of the 671 lines, the props' poses at rest --
-the same on the base, so not this change's. Each a draft for Ben:
+`move_hand`). Flown again on osmesa on e0eaf6e2 (B4) and on 94836f01 (C7),
+this change's re-flight is the base's re-flight byte for byte but the key in
+those 60 lines; and both re-flights differ from the committed files only in
+the sign of a zero (-0.0 for 0.0) in 6 of the 671 lines, the props' poses at
+rest -- the same on the base, so not this change's. Each a draft for Ben:
 - A `move_hand` that read false "held back", BEFORE (80 characters for the
   right hand): "your right hand was held back short of it: what it holds or
   pushes on stopped it"; AFTER (62, 63 at 10 cm or more): "your right hand
@@ -217,11 +217,11 @@ the same on the base, so not this change's. Each a draft for Ben:
   as every verb's reading (reading it then says "your last `move_hand`
   failed").
 
-*All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
-`loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
-`f447d636…` (72,966 characters, 17 sections, +504 on e0eaf6e2's 72,462) and
+*All four words of `loop-words6` together (#776, #774 (a) and (b), #766 (b):
+`loop-words4` brought onto `loop-staging` 94836f01) make the prompt
+`631f1fd1…` (74,654 characters, 17 sections, +504 on 94836f01's 74,150) and
 the hello `f210b105`; this period's own numbers are its change's alone, on
-e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
+94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
 *All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
@@ -255,8 +255,8 @@ with it (a retry, a `pull`, going on), against the weekend's wakes.
 ### A hand a walk carried is no longer out, and the body text says so (#774 (a)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one clause, on purpose: on `loop-staging`
-e0eaf6e2 the prompt `87e52cc0…` (72,462 characters, 17 sections) becomes
-`f44a1a73…` (72,502), one section moved, PROCEDURES YOU MAY WRITE (+40); the
+94836f01 the prompt `9a3e6779…` (74,150 characters, 17 sections) becomes
+`72ac809b…` (74,190), one section moved, PROCEDURES YOU MAY WRITE (+40); the
 session host's hello `53cee523` becomes `23dad112` (its body section). No
 History line is new or reworded. A draft for Ben, YOUR BODY's definition,
 BEFORE (71 characters): "A hand that is OUT is one you have reached with,
@@ -272,11 +272,11 @@ tree, beside `loop-693t`'s arm left held on its way home for the walk to go
 with, a walk SENDS it home (B4): a hand whose way home a walk left held is
 no hand out either, and no walk took it home.
 
-*All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
-`loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
-`f447d636…` (72,966 characters, 17 sections, +504 on e0eaf6e2's 72,462) and
+*All four words of `loop-words6` together (#776, #774 (a) and (b), #766 (b):
+`loop-words4` brought onto `loop-staging` 94836f01) make the prompt
+`631f1fd1…` (74,654 characters, 17 sections, +504 on 94836f01's 74,150) and
 the hello `f210b105`; this period's own numbers are its change's alone, on
-e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
+94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
 *All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
@@ -305,8 +305,8 @@ and a `reach` with a carried hand after a walk, its piece still held.
 ### `spot`'s words say its normal points into the tag's face (#776's option 1, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one sentence and six sensor lines, on
-purpose: on `loop-staging` e0eaf6e2 the prompt `87e52cc0…` (72,462
-characters, 17 sections) becomes `d73ae73f…` (72,535, 17 sections), one
+purpose: on `loop-staging` 94836f01 the prompt `9a3e6779…` (74,150
+characters, 17 sections) becomes `d334c1f6…` (74,223, 17 sections), one
 section moved, PROCEDURES YOU MAY WRITE (+73); the session host's hello
 `53cee523` becomes `a752067d` (its body's `spot` text and the same six lines,
 in its vocabulary and its index). Built first on 503a9a6c (C11,
@@ -325,11 +325,11 @@ in its vocabulary and its index). Built first on 503a9a6c (C11,
   `find.facing` says which way a tag's face looks, out of it, and is
   unchanged: that is what it reads.
 
-*All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
-`loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
-`f447d636…` (72,966 characters, 17 sections, +504 on e0eaf6e2's 72,462) and
+*All four words of `loop-words6` together (#776, #774 (a) and (b), #766 (b):
+`loop-words4` brought onto `loop-staging` 94836f01) make the prompt
+`631f1fd1…` (74,654 characters, 17 sections, +504 on 94836f01's 74,150) and
 the hello `f210b105`; this period's own numbers are its change's alone, on
-e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
+94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
 *All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
@@ -345,7 +345,7 @@ up on the floor, decoded by the standing robot's colour camera, reads `nz`
 **Why** (#776). A procedure that took the words at face value and turned the
 robot to where the face looks would turn it 180 deg the wrong way. Our
 references read the true sign (`challenge/solutions.py`: 13 reads on 8
-lines at 503a9a6c, 9 on 6 on the live tree). Lines
+lines at 503a9a6c, 15 on 9 at 94836f01). Lines
 naming `spot.nx`, `spot.ny` or `spot.nz` in the wakes' procedure rows,
 sources and readouts alike (#776's count, not uses): 58 on 11-15, 17 on
 11-18, 15 on 11-22, 49 on 11-25.
