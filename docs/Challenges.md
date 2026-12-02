@@ -589,7 +589,15 @@ flights replayed, the sealed 27 on a kind pool -- and on fresh draws 172 of
 2026-11-30 offered it as the pass's, and on the release tree it laid 26 of
 32 over the tour but 20 of 32 sealed, no fall (five of the twelve misses a
 plate let go carried, #771), so it is LEFT OUT too (A3; over 128 flights it
-lays 97, 75.8 %). Kept for its offering: 29 minutes (three times its
+lays 97, 75.8 %). With the pass's two levers of the loop of 11-30 (its round
+12: the plate read again once laid and re-taken past 2 cm, the cup's re-set
+slid on the table), on fresh draws it laid 25 of 32 where the reference beside
+it laid 16 (+11 -2), no fall either way, and frozen at 11240b13 on the release
+tree it laid 25 of 32 over the tour and 25 of 32 on 32 draws sealed by that
+commit, no fall: its bar is met again, both halves. Its plate
+is what is left: let go from a pinch its own weight turns on the 16-box wall,
+which the reference cannot steer, and #771's wall takes away (SimNotes, "The
+place laid from the kitchen's shelf", round 12). Kept for its offering: 29 minutes (three times its
 slowest sealed pass, 578 s), 163 points, its row 25.164 Wh from the dearest
 station -- the dearest row, which grew the tests' pack to 50 Wh -- and
 directions of its own, saying its pieces wait in the kitchen on its shelf's

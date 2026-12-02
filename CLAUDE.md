@@ -1398,14 +1398,14 @@ save a filmstrip PNG named after the script.
   has every round): 26 minutes, 146 points, 20.593 Wh from the dearest
   station, offered. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
   OF ITS OWN TOO, NOT OFFERED, left out at the release (A3: 20 of 32 on its
-  sealed draws on the release tree) (`set_table_shelf`, #682's stage C, the full task; `counter.shelf_set_out`,
+  sealed draws on the release tree; its bar met again since, below) (`set_table_shelf`, #682's stage C, the full task; `counter.shelf_set_out`,
   the pass's row on the shelf's third board, top 0.96 m; `solve.py --feature
   kitchen`, `--from shelf`; Challenges.md §12; SimNotes, "The place laid from
   the kitchen's shelf", has every number), no tag added. Its reference
   (`solutions.SHELF`) is the pass's three runs, each piece fetched from the
-  shelf and laid as the pass lays it but a check that it is still held,
-  without the pass's plate read again, and its cup's re-set lifted as before
-  where the pass's slides (`test_solutions`): ⚠ the board above is at the standing head's height
+  shelf and laid as the pass lays it -- its plate read again once laid and its
+  cup's re-set slid on the table included since its round 12 -- but a check
+  that it is still held (`test_solutions`): ⚠ the board above is at the standing head's height
   (1.34 m), ⚠ `spot` reads a piece there only from close in (the walk stands
   2.2 m behind the pass's tags), ⚠ the left pre-pose rolls out to 1.2 before
   its elbow bends to 1.9 (the pass's puts the gripper on the board's edge),
@@ -1417,9 +1417,7 @@ save a filmstrip PNG named after the script.
   of 658 dev trips, the fork's largest failure -- ⚠ SO IT ASKS 3 N WHERE THE
   GRIP READS UNDER `SHELF_FORK_EDGE` (0.425 m) AS ITS MOVE BACK BEGINS, the tip
   then within 1 cm of the edge, AND ONLY THERE: asked of every stow, 3 N flew
-  almost every fork trip afresh; SimNotes, "Rounds 6-8" and "Round 9"), ⚠ a
-  cup re-set's move that reads false is taken back before the cup is set down
-  (`SHELF_CUP_UNDO`), ⚠ the fork's hand stays at least 0.25 m left of the
+  almost every fork trip afresh; SimNotes, "Rounds 6-8" and "Round 9"), ⚠ the fork's hand stays at least 0.25 m left of the
   middle (nearer, its pulls bowed the head onto the board), ⚠ the fork's
   look after its left pre-pose that misses (the fork past 32 deg left, the
   pre-pose having turned the robot right about 3 deg) turns `SHELF_LOOK_TURN`
@@ -1436,10 +1434,17 @@ save a filmstrip PNG named after the script.
   reach fell). ⚠ ITS BAR (the pass's) IS MET, BOTH HALVES: 24 of 32 over the
   tour and 27 of 32 on 32 draws sealed by bd98064e, no fall -- the bar's 24
   round 10's own flights replayed, the sealed 27 round 10's too on a kind
-  pool, its own gain +8 -0 over 256 fresh draws (SimNotes has each round):
-  29 minutes, 163 points, 25.164 Wh from the dearest station, kept for its
+  pool, its own gain +8 -0 over 256 fresh draws (SimNotes has each round);
+  ⚠ ON THE RELEASE TREE IT READ 26 AND 20 (A3), AND WITH THE PASS'S TWO
+  LEVERS MEETS ITS BAR AGAIN, BOTH HALVES (round 12, the loop of 11-30's A9):
+  25 of 32 over the tour and 25 of 32 on 32 draws sealed by 11240b13, no fall,
+  one pod (on fresh draws 25 of 32 where the reference before them laid 16, +11
+  -2); its slowest pass 603 s, past the 580 s whose three times its minutes
+  are: 29 minutes, 163 points, 25.164 Wh from the dearest station, kept for its
   offering -- the dearest row, which sizes the tests' pack
-  (`humanoid.world.DEMO_WH`, 50 Wh); the plate's wall is #771. ⚠ The dev draws
+  (`humanoid.world.DEMO_WH`, 50 Wh); the plate's wall is #771 -- ⚠ on the
+  served plate the reference cannot steer the pinch that lets a heavy plate go
+  (SimNotes, "Round 12"). ⚠ The dev draws
   4000-4063 flatter it (it was chosen on them; on fresh draws it laid 65 of 128
   on the served plate): read a lever that flies the fork's trip afresh on fresh
   draws.
