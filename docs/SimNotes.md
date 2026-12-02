@@ -4506,7 +4506,12 @@ one process with no save:
 | kept (`stationSeen`) | identical | -0.031, -0.008, -0.038 both | 21.45 s both, no fall | identical, bit for bit: the straight flight's own end |
 
 Kept with the body's state, it is put back only where the station the save
-chose is chosen back. None of W3's 176 restored unplugs on two pods fell,
+chose is chosen back. An unplug that takes the plug out forgets it, as it
+forgets the plug's clock, and so does `forget_world` (a stand-up, a true
+death, a fix that moved the belief), whose frame it was in. The unplug's forgetting moves nothing (a
+dock sees the station again before anything reads it), nor does
+`forget_world`'s at the dock's own fix, which forgot it already. None of
+W3's 176 restored unplugs on two pods fell,
 every one without its sighting; where the look failed (4 of 24 at the live
 offset), the seat was read 4.5-4.9 cm sideways, and each still unplugged at
 its first try.

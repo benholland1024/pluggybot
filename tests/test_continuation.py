@@ -1424,8 +1424,11 @@ def test_the_pair_carries_on_both_robots_from_one_saved_world(tmp_path):
   # ...and the station as each one's dock last saw it, which its unplug
   # places the station by (#801: forgotten, a restored unplug looked afresh
   # where the charge flown straight through took no look), bit for bit --
-  # the second's of a station this world has not, which it never chooses back
+  # the first's at the mall's, never the station a fresh body chooses; the
+  # second's of a station this world has not, which it never chooses back
   seen = RackPose(20.453108376512237, -5.872716023481129, -1.5735981142083516)
+  lives[0].body.mission.station = "station_mall"
+  assert lives[0].body.mission.station != next(iter(lives[0].body.mission.stations))
   lives[0].body._station_seen = seen
   lives[1].body._station_seen = RackPose(3.4512345678, -0.3567890123, 1.5701234567)
   path = tmp_path / "world.npz"
@@ -1446,6 +1449,7 @@ def test_the_pair_carries_on_both_robots_from_one_saved_world(tmp_path):
     assert np.array_equal(now.body.grid.grid, was.body.grid.grid)
   assert back[0].encounters.count == 4
   assert back[0].body.mission.plugged_t == 12.5 and back[1].body.mission.plugged_t is None
+  assert back[0].body.mission.station == "station_mall"
   assert back[0].body._station_seen == seen, "the dock's sighting, as it was saved"
   assert back[1].body._station_seen is None, "of a station this world does not choose back"
 

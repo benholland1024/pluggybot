@@ -19,7 +19,8 @@ for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
 **The change** (`HumanoidBody.kept_state`, `restore_kept`; SimNotes, "A plug
 through a restart"). The station as the robot's dock last saw it, in the
 believed world, rides a restart with the rest of its body's state, put back
-where the station the save chose is chosen back. A run that ends with the
+where the station the save chose is chosen back; an unplug that takes the
+plug out forgets it, and so does `forget_world`. A run that ends with the
 plug in (#654) is carried on by an unplug that places the station by that
 sighting, as the same charge in one process does, where it took a plain
 look of its own before -- or, the look seeing no pair, read the commissioned
