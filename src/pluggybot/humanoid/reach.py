@@ -572,7 +572,17 @@ def turned(at: np.ndarray, speed: np.ndarray, goal: np.ndarray, dt: float
            ) -> tuple[np.ndarray, np.ndarray]:
   """A command walked toward `goal` one step of `dt`: no faster than
   `WAIST_RATE`, its speed changed by no more than `WAIST_ACCEL` a second,
-  slowing in time to stop there. (command, speed)."""
+  slowing in time to stop there. (command, speed). A command on its goal
+  and still is there, as the walk below finds it, without walking it: the
+  waist's at rest, every tick (SimNotes, "The arm loop's cost, cut bit for
+  bit")."""
+  if (dt > 0.0 and 0.0 < WAIST_ACCEL * dt * dt < math.inf and at.shape == speed.shape == goal.shape
+      and np.logical_and.reduce(np.isfinite(at), axis=None)
+      and np.logical_and.reduce(at == goal, axis=None)
+      and not np.logical_or.reduce(speed != 0.0, axis=None)):
+    # ...a step's whole walk from rest on its goal, every term 0: dt neither 0, nor below it, nor so small its
+    # square vanishes (0/0 below), nor infinite, and the command finite (inf - inf below)
+    return np.array(goal, dtype=float), np.zeros(goal.shape)
   to_go = goal - at
   # the fastest that can still stop there, a step's travel counted in
   brake = WAIST_ACCEL * dt * (np.sqrt(0.25 + 2.0 * np.abs(to_go) / (WAIST_ACCEL * dt * dt)) - 0.5)
@@ -4274,6 +4284,21 @@ class Reach:
       self._end(side, "out of reach" if short else "held fast", h, r)
     return c.stiffness
 
+  def _arm_at_cmd(self, side: str) -> None:
+    """The model of itself with `side`'s arm at its command
+    (`SelfModel._set_arm`), posed afresh only where that moves it: every tick
+    `_pose` poses it with every arm at its command, so at rest the command is
+    where it stands already, bit for bit, and every member that moves the
+    model poses it whole (`SelfModel.pose`, `_set_arm`, `restore_kept`), so
+    its frames are its joints'."""
+    sm = self.self_model
+    q = np.asarray(self.q_cmd[side], dtype=float)
+    arm = sm.arm[side]
+    if q.shape == arm.shape and sm.d.qpos[sm.qadr[arm]].tobytes() == q.tobytes():
+      sm.q[arm] = q
+      return
+    sm._set_arm(side, self.q_cmd[side])
+
   def _feel(self) -> None:
     """Each hand's force off the drivers' torques as just read, the model
     posed off the senses (`_pose`), a turning joint's friction taken off
@@ -4333,10 +4358,10 @@ class Reach:
       if phase == "carry":
         pulled = self.pulls[s] is not None and self.pulls[s].get("pull") is not None
         stiffness = (self._pulled if pulled else self._held)(s, dt, *have[s])
-        sm._set_arm(s, self.q_cmd[s])
+        self._arm_at_cmd(s)
       elif phase == "move" and self._tipped(s, dt):
         self._struck(s)
-        sm._set_arm(s, self.q_cmd[s])
+        self._arm_at_cmd(s)
         self.miss[s], stiffness = 0.0, self.cmd[s].stiffness
       elif phase in ("rest", "move", "joints", "home", "carried", "held"):
         if self._shoved(s, dt) or self._stalled(s, dt) or self._leaning_back(s, dt):
@@ -4354,7 +4379,7 @@ class Reach:
         if phase == "rest" and there and self._draw_wait[s] >= 0.0:
           # ...an arm drawn in, watched as a way home is (#798)
           self._drawn_there(s, dt)
-        sm._set_arm(s, self.q_cmd[s])
+        self._arm_at_cmd(s)
         self.miss[s] = 0.0
         if phase == "move" and there and self.outs[s]:
           self.q_to[s] = self.outs[s].pop(0)
@@ -4376,7 +4401,7 @@ class Reach:
             # (`_go_home`), its drivers not yet read
             self._stand_at_ease()
       elif phase == "blocked":
-        sm._set_arm(s, self.q_cmd[s])
+        self._arm_at_cmd(s)
         stiffness = self.cmd[s].stiffness
       else:
         # approach, pull, hold or retreat: a line (`_line`), solved again.
@@ -4433,7 +4458,7 @@ class Reach:
             if self.held_for[s] >= BLOCKED_S:
               self._ease(s)
               self._stand_at_ease()
-              sm._set_arm(s, self.q_cmd[s])
+              self._arm_at_cmd(s)
           else:
             self._go_home(s)
       self.arms[s].command(self.q_cmd[s], sm.gravity(s), stiffness)
