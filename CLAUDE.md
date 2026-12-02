@@ -368,7 +368,8 @@ save a filmstrip PNG named after the script.
   waist's command -- runs none of numpy's Python round a few numbers, the
   arithmetic its old body did to the bit (`tests/test_arm_loop_cost.py` keeps
   each old body as its oracle; SimNotes, "The arm loop's cost, cut bit for
-  bit"): a standing pair's thread about 4 % shorter, every flight the same.
+  bit"): a standing pair's thread 3.5-4 % shorter, every flight the same
+  (Ben's bar's 736 and the robots' 200 tries, every end hash).
   ⚠ A HAND THAT CANNOT GET
   THERE STOPS (`reach.BLOCKED_M`/`BLOCKED_N`, held `BLOCKED_S`): its own
   solve out of reach, or the force it reads (below) a push on its way in --

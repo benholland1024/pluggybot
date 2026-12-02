@@ -15027,7 +15027,7 @@ and a pose the loop made twice:
 
 - **`SelfModel.pose`**, the arm loop's model twice a tick, the stance
   odometry's own once and the fall watch's own at 50 Hz (A7's "6.0 %" was all
-  three; the arm loop's own two were 3.4 %): 56.6 -> 34.8 us a pose on the
+  three; the arm loop's own two were 3.4 %): 58.5 -> 36.9 us a pose on the
   dev box. numpy's Python wrappers round a few numbers (`np.mean` over a
   list, `np.linalg.norm`, generator sums) were most of it. The arithmetic is
   the same: `np.linalg.norm`'s own `sqrt(x.dot(x))` and the matmul are kept,
@@ -15043,16 +15043,17 @@ and a pose the loop made twice:
 - **`Reach._arm_at_cmd`**: an arm set to the command the loop has just posed
   it at is not posed again (at rest, 4 kinematics a tick where it ran 6). ⚠
   Only because the reach's own model is only ever posed whole (`pose`,
-  `_set_arm`, `restore_kept`), so its frames are its joints'. A planner's
-  model posed by `mj_kinematics` alone keeps `mj_comPos`'s frames from before,
-  which a Jacobian reads, and its `_set_arm` is never skipped.
+  `_set_arm`, `restore_kept`), so its frames are its joints': a test reads
+  every write into it in `src/` (`OWN_MODEL_WRITERS`). A planner's model posed
+  by `mj_kinematics` alone keeps `mj_comPos`'s frames from before, which a
+  Jacobian reads, and its `_set_arm` is never skipped.
 - **`reach.turned`**: a waist command on its goal and still (every tick at
   rest) comes back there without the step's walk.
 
 **Bit for bit.** `tests/test_arm_loop_cost.py` holds each member's old body as
 its oracle: signed zeros, nan, a statue's exact gravity, any tilt of a fall,
-and the Jacobian's buffer poisoned first. Its pins fail on 13 mutants of 13
-that put a wrapper back or move the arithmetic. Flown on the base (94836f01)
+and the Jacobian's buffer poisoned first. Its pins fail on 19 mutants of 19
+that put a wrapper back, move the arithmetic or write the model in place. Flown on the base (94836f01)
 and the branch, these ended alike, the world's state and each robot's kept
 state to the bit:
 
@@ -15062,14 +15063,20 @@ state to the bit:
   world every 0.5 s, each LIDAR frame, each tag picture and decode, each
   narrated line).
 
-**What it saves.** On the dev box, A7's two scenes were flown base and branch
-in alternation, the timed 60 s after a 20 s warm-up. The four pairs that flew
-quiet read the branch 2.5-5.5 % shorter, 4.1 % at the median (stand 3.4-5.5 %,
-house 2.5 %). A pair flown with the loop's and A7's timers (its base under 5 %
-of the box's load) puts about half the saving in the poses -- the arm loop's,
-the odometry's and the fall watch's -- and the rest in the grippers' samples,
-the hands' forces, the waist's command and the arms' second poses, in that
-order.
+On one pod, Ben's bar's flights and the robots' own tries ended alike on both
+trees, every end hash and everything each said: 736 of 736 and 200 of 200,
+and 9 of the 9 speed pairs below.
+
+**What it saves.** A7's two scenes were flown base and branch one after the
+other, the timed 60 s after a 20 s warm-up. On the pod beside the bar (each
+flight beside 136 others), 8 pairs read the branch 0.8-9.7 % shorter, 3.45 %
+at the median (stand 1.9, house 4.4); on the dev box the 4 pairs that flew
+quiet read it 2.5-5.5 % shorter, 4.1 % at the median. The pod's timed pair
+puts the arm loop 3.7 % of the pair shorter -- the poses 1.9, the grippers'
+samples 0.9, the arms' second poses 0.5, the waist's command 0.5, the hands'
+forces 0.4 -- and the odometry's step 0.6 more. A call, old against new,
+interleaved on the dev box: a pose 58.5 -> 36.9 us, a Jacobian 9.7 -> 3.8, a
+count 2.7 -> 1.1, the waist's command at rest 19.5 -> 3.9.
 
 **What is left.** Each of these is under 0.2 % of a standing pair and not
 built:
