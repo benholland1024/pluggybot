@@ -946,6 +946,19 @@ SHELF_PLATE_SHORT = 0.06
 #: plate's `SHELF_PLATE_SHORT`.
 SHELF_PLACE_SHORT = (("def to_place(f):\n", "def to_place(f, b):\n"),
                      ("  x = x - %(ahead)g - %(back_pass)g\n", "  x = x - %(ahead)g - %(back_pass)g - b\n"))
+#: Where the fork's trip walks first on its way to the place, m: out of the
+#: pass's wall and along it toward its middle from tag 68 -- the pass's north
+#: tag, the run's last find -- the axes the map's, as `to_place`'s standoff
+#: takes them (the shelf's round 13). Walked from where its find first sees
+#: the card -- just inside the staff door, 189 of 219 fork trips -- the drive
+#: to the place's standoff runs through table 3's north chair, and rounding
+#: its corner, the fork carried at the left hip, its tip 0.3 m ahead, struck
+#: the chair in 13 flights of 256 on the release trees, 7 of them losing the
+#: fork (SimNotes, "The place laid from the kitchen's shelf", round 13).
+SHELF_FORK_VIA = (1.0, 2.3)
+SHELF_FORK_VIA_WALK = '''  if not drive_to(read("find.x") - %(fork_via_out)g, read("find.y") - %(fork_via_along)g, 180):
+    pass
+'''
 #: What the shelf's runs change in the pass's, each (old, new) once: the
 #: trip's walk, the plate's turn, `near`'s distance, the left pre-pose, the
 #: cup's and the fork's looks (the fork's after `near` and after its
@@ -1037,7 +1050,7 @@ SHELF_FROM_PASS = {
             "      if y * y < 0.0009:\n        y = 0\n"
             "      if not step(x, y):\n        pass\n"
             "  if not spot(92):\n    if not step(0, 0, %(look_turn)g):\n      pass\n    spot(92)\n"),
-           ("  to_place(%(facing)g)\n", "  to_place(%(facing)g, 0)\n" + SHELF_HELD % "left"),
+           ("  to_place(%(facing)g)\n", SHELF_FORK_VIA_WALK + "  to_place(%(facing)g, 0)\n" + SHELF_HELD % "left"),
            SHELF_FORK_STEP,
            ('  move("left_shoulder_roll", 0.9)\n  move("left_elbow", 1.4)\n',
             '  move("left_shoulder_roll", %(left_roll)g)\n  move("left_elbow", %(left_elbow)g)\n'),
@@ -1081,7 +1094,8 @@ def _shelf_terms() -> dict:
                 "fork_edge": SHELF_FORK_EDGE, "stow_n": SHELF_FORK_STOW_N,
                 "shelf_fork_put": SHELF_FORK_PUT,
                 "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4),
-                "cup_slide_up": PASS_CUP_SLIDE_UP, "plate_short": SHELF_PLATE_SHORT})
+                "cup_slide_up": PASS_CUP_SLIDE_UP, "plate_short": SHELF_PLATE_SHORT,
+                "fork_via_out": SHELF_FORK_VIA[0], "fork_via_along": SHELF_FORK_VIA[1]})
   return terms
 
 

@@ -1071,6 +1071,58 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
   assert solutions.LIBRARY["set_table_pass"][4:] == (solutions.PASS_FIX,)
 
 
+def test_the_shelf_fork_walks_by_the_pass_s_front_clear_of_table_3_s_chair():
+  """The shelf's round 13: the fork's trip's find of the card ended where
+  its walking look first saw it, just inside the staff door (189 of 219 fork
+  trips), and the drive from there to the place's standoff ran through table
+  3's north chair; rounding its corner, the fork carried at the left hip, its
+  tip 0.3 m ahead, struck the chair in 13 flights of 256, 7 of them losing
+  the fork. So the fork's trip walks first to `SHELF_FORK_VIA` off tag 68,
+  the run's last find (its walk to the shelf's), in front of the pass: that
+  point, and the straight way from it to the place's standoff, stand clear
+  of every dining chair and table but the place's own by more than the
+  carried fork reaches past the body (`WALK_KEEP_M` and its tip's 0.35 m)."""
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import areas
+  from pluggybot.home import world as hw
+  from pluggybot.humanoid.body import WALK_KEEP_M
+  calls = _calls(solutions.PROCEDURES["set_table_shelf"][2])
+  place = _index(calls, lambda c: c[0] == "to_place", "walk to the place")
+  at = max(i for i in range(place) if calls[i][0] == "drive_to")
+  out, along = solutions.SHELF_FORK_VIA
+  assert calls[at] == ("drive_to", [f"read('find.x') - {out:g}", f"read('find.y') - {along:g}", 180]), calls[at]
+  assert calls[at + 1:place] == [("read", ["find.x"]), ("read", ["find.y"])], calls[at + 1:place]
+  # ...the run's last find before it is its walk to the shelf's, whose last is tag 68
+  shelf = _calls(solutions.LIBRARY["set_table_shelf"][0])
+  assert [c[1][0] for c in shelf if c[0] == "find"][-1] == 68
+  assert calls[0][0] == "budget" and calls[1] == ("to_shelf", [solutions.SHELF_S["fork"]])
+  assert not any(c[0] in ("find", "to_shelf", "to_place") for c in calls[2:at]), calls
+  tags = {t: (x, y) for t, x, y, _ in areas.area_tags()["restaurant"]}
+  w = (tags[68][0] - out, tags[68][1] - along)
+  cx, cy = ct.place_to_world(ct.CARD_IN, 0.0)
+  back = ct.CARD_IN + ct.TABLE_GAP - 0.003 + 0.3
+  goal = (cx - back, cy - back)
+  boxes = []
+  for i, (tx, ty) in enumerate(hw.DINING_TABLES):
+    hx, hy, _ = hw.DINING_TABLE_HALF
+    boxes.append((f"table {i}", tx - hx, tx + hx, ty - hy, ty + hy))
+    off = hy + hw.CHAIR_GAP + hw.CHAIR_HALF[1]
+    for k, dy in enumerate((off, -off)):
+      if k == 1 and i == hw.SET_TABLE:
+        continue
+      boxes.append((f"table {i}'s chair {k}", tx - hw.CHAIR_HALF[0], tx + hw.CHAIR_HALF[0],
+                    ty + dy - hw.CHAIR_HALF[1], ty + dy + hw.CHAIR_HALF[1]))
+  reach = WALK_KEEP_M + 0.35
+  for n in range(101):
+    px, py = w[0] + (goal[0] - w[0]) * n / 100, w[1] + (goal[1] - w[1]) * n / 100
+    for name, x0, x1, y0, y1 in boxes:
+      gap = ((max(x0 - px, 0.0, px - x1)) ** 2 + (max(y0 - py, 0.0, py - y1)) ** 2) ** 0.5
+      if name == "table 0":
+        continue  # the place's own table, which the walk comes to
+      assert gap > reach, (name, round(px, 2), round(py, 2), round(gap, 3), reach)
+
+
 def test_the_shelf_walk_stands_where_a_look_reads_every_piece():
   """On the shelf's 0.96 m board a piece's tag is in `spot`'s picture only
   where it stands lower than `SPOT_TOP_AT_FEET_M - SPOT_TOP_DROP x` over the
