@@ -591,13 +591,26 @@ class HumanoidBody(Body):
 
   def kept_state(self):
     """What it believes and what its controllers hold, for a restart (#559:
-    `HumanoidMission.kept_state`), and whether it rests."""
-    return self.mission.kept_state()
+    `HumanoidMission.kept_state`), and whether it rests -- and the station
+    as its dock last saw it, in the believed world (#801), which its unplug,
+    a re-plug and the dock's fix place the station by: forgotten, a restored
+    unplug looked afresh where the charge flown straight through took none."""
+    state, arrays = self.mission.kept_state()
+    seen = self._station_seen
+    return {**state, "stationSeen": (None if seen is None else
+                                     [float(seen.x), float(seen.y), float(seen.yaw)])}, arrays
 
   def restore_kept(self, state, arrays) -> bool:
     if "legs" not in state:
       return False                      # saved before a humanoid kept any
-    return self.mission.restore_kept(state, arrays)
+    mapped = self.mission.restore_kept(state, arrays)
+    # ...only of the station it was saved choosing, chosen back (#801): a save
+    # from before it saw none
+    seen = state.get("stationSeen")
+    self._station_seen = (RackPose(*(float(v) for v in seen))
+                          if seen is not None and state.get("station") == self.mission.station
+                          else None)
+    return mapped
 
   def book_owed(self) -> bool:
     return self.mission.book_owed()
