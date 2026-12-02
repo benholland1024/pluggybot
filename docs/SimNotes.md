@@ -9474,7 +9474,7 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
 out on the restaurant kitchen's shelf -- against the kitchen's east wall,
 across from the pass, its third board (top 0.96 m) -- each piece carried
 through the staff door, 10-13 m (`set_table_shelf`, offered by Ben's word
-of 11-30 and left out at the release as the pass's, 29 minutes and 163 points kept; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
+of 11-30 once its bar was met again on the release tree, 29 minutes and 163 points; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
 Challenges.md §12). No geometry was added: the reference finds the kitchen
 off the pass's pair (68, 69). Its bar was written before any reference flew:
 24 of 32 draws over the tour, a fall failing the try, then 32 draws sealed by
