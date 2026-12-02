@@ -24,6 +24,7 @@ ratio kept): a compliant pull is a low stiffness.
 """
 
 from dataclasses import dataclass
+import functools
 import hashlib
 import math
 
@@ -135,9 +136,6 @@ class SelfModel:
     self.ranges = np.array([hm.joint_range(n) for n in hm.JOINT_NAMES])
     self.grip = {s: m.site(f"{s}_grip").id for s in hm.SIDES}
     self.soles = [m.geom(f"{s}_sole").id for s in hm.SIDES]
-    #: ...as an index, and each sole's half height (`pose`, two soles).
-    self._soles = np.array(self.soles)
-    self._sole_half = [float(m.geom_size[g][2]) for g in self.soles]
     self.root = m.body(ROBOT_ROOT).id
     #: Each arm's six joints' places in `hm.JOINT_NAMES`, each leg's, and
     #: the waist's.
@@ -147,9 +145,6 @@ class SelfModel:
                 for s in hm.SIDES}
     self.waist = np.array([hm.JOINT_NAMES.index(j) for j in hm.WAIST])
     self.q = np.zeros(len(hm.JOINT_NAMES))
-    #: The grip's Jacobian over every dof, position over rotation
-    #: (`jacobian`).
-    self._jac = np.zeros((6, m.nv))
     #: What a planner works out once off this drawing and keeps, shared by
     #: every model of it -- a fresh reach after each stand-up included: each
     #: posture's statue and whether it stands (`reach.static_legs`,
@@ -157,6 +152,24 @@ class SelfModel:
     #: the drawing alone (36 ms a statue), so kept or worked out afresh it is
     #: the same answer.
     self.statues: dict = _STATUES.setdefault(hashlib.sha256(xml.encode()).hexdigest(), {})
+
+  # ...worked out on first use, so a model built otherwise (a candidate's
+  # drawing, `scripts/waist_spike.py`) has them too
+  @functools.cached_property
+  def _soles(self) -> np.ndarray:
+    """`soles` as an index (`pose`: two soles)."""
+    return np.array(self.soles)
+
+  @functools.cached_property
+  def _sole_half(self) -> list[float]:
+    """Each sole's half height, m (`pose`)."""
+    return [float(self.m.geom_size[g][2]) for g in self.soles]
+
+  @functools.cached_property
+  def _jac(self) -> np.ndarray:
+    """The grip's Jacobian over every dof, position over rotation
+    (`jacobian`'s buffer)."""
+    return np.zeros((6, self.m.nv))
 
   def pose(self, q: np.ndarray, gravity_b: np.ndarray) -> None:
     """The model as the senses say: joints `q` (`hm.JOINT_NAMES` order) and
