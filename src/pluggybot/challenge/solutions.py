@@ -942,24 +942,6 @@ SHELF_CUP_UNDO = ('''      if not move_hand("right", read("right.x") + dx, read(
       if not move_hand("right", rx + dx, ry + dy, rz):
         go("right", rx, ry, rz, 20, 0)
 ''')
-#: How far nearer the robot than its tag's middle the plate's grip is aimed,
-#: m, and its put-down as much further ahead: the pads touch the wall ahead of
-#: the grip (the fingers pitched 60 deg), and the closing jaws shove the
-#: plate away less the heavier it is, so a heavy plate's inner pad met the
-#: wall at one point about 1.9 cm ahead of the plate's centre of mass -- its
-#: weight a steady torque about the jaws' line, which the pinch holds only by
-#: friction, and it turned there as it was carried and was let go -- where a
-#: light one's met it on both sides of it (A9's probes; 0, 4 and 13 drops in
-#: the light, middle and heavy thirds of 96 flights: SimNotes, "The place laid
-#: from the kitchen's shelf").
-SHELF_PLATE_GRIP_BACK = 0.008
-SHELF_PLATE_GRIP = (
-  ('  reach("left", px, py + %(plate_across)g, gz + 0.06, 0.5, 0, -0.866, 0, -1, 0)\n',
-   '  reach("left", px - %(plate_grip_back)g, py + %(plate_across)g, gz + 0.06, 0.5, 0, -0.866, 0, -1, 0)\n'),
-  ('    go("left", read("spot.x"), read("spot.y") + %(plate_across)g, gz + 0.06, 20, 0)\n',
-   '    go("left", read("spot.x") - %(plate_grip_back)g, read("spot.y") + %(plate_across)g, gz + 0.06, 20, 0)\n'),
-  ('  reach("left", read("spot.x") - %(plate_at_a)s, read("spot.y") + %(plate_at_b)s, tz,',
-   '  reach("left", read("spot.x") - %(shelf_plate_at_a)s, read("spot.y") + %(plate_at_b)s, tz,'))
 #: What the shelf's runs change in the pass's, each (old, new) once: the
 #: trip's walk, the plate's turn, `near`'s distance, the left pre-pose, the
 #: cup's and the fork's looks (the fork's after `near` and after its
@@ -1041,8 +1023,7 @@ SHELF_FROM_PASS = {
             ('(read("left.x") + %(plate_back)g) / 2', '(read("left.x") + %(shelf_plate_back)g) / 2'),
             ('  if not move_hand("left", %(plate_back)g, y, read("left.z")):\n    pass\n',
              '  if not move_hand("left", %(shelf_plate_back)g, y, read("left.z")):\n    pass\n'
-             '  if not move_hand("left", read("left.x"), read("left.y"), %(stow_z)g):\n    pass\n'))
-           + SHELF_PLATE_GRIP,
+             '  if not move_hand("left", read("left.x"), read("left.y"), %(stow_z)g):\n    pass\n')),
   "fork": (("  to_pass(0.10)\n", "  to_shelf(%(fork_s)g)\n"),
            ("  near(92, 0.44, 0.20)\n  spot(92)\n",
             "  if not near(92, %(fork_near)g, 0.20):\n"
@@ -1096,8 +1077,7 @@ def _shelf_terms() -> dict:
                 "fork_edge": SHELF_FORK_EDGE, "stow_n": SHELF_FORK_STOW_N,
                 "shelf_fork_put": SHELF_FORK_PUT,
                 "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4),
-                "cup_slide_up": PASS_CUP_SLIDE_UP, "plate_grip_back": SHELF_PLATE_GRIP_BACK,
-                "shelf_plate_at_a": _aim(round(PASS_PLATE_AT[0] + SHELF_PLATE_GRIP_BACK, 4))})
+                "cup_slide_up": PASS_CUP_SLIDE_UP})
   return terms
 
 
