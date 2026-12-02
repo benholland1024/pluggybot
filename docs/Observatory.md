@@ -13,8 +13,8 @@ observatory is NOT a result: it reports into the issue it informs.
 ### A carry "held back" says how far short its hand ended, by its own reading, and `move_hand.short` reads it (#774 (b)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one failure's words and one sensor, on
-purpose: on `loop-staging` e0eaf6e2 the prompt `87e52cc0…` (72,462
-characters, 17 sections) becomes `5f7c54c8…` (72,599), one section moved,
+purpose: on `loop-staging` 94836f01 the prompt `9a3e6779…` (74,150
+characters, 17 sections) becomes `9529e543…` (74,287), one section moved,
 PROCEDURES YOU MAY WRITE (+137, the sensor's line); the session host's hello
 `53cee523` becomes `1a219071` (the sensor in its body section and its index).
 The counter's recording (`protocol/telemetry.home_humanoid_counter.jsonl.gz`)
@@ -22,11 +22,11 @@ is the one this change was first flown with, on 503a9a6c (C11, `loop-words4`'s
 f6106aa9: the prompt `3f8b2dc7…` -> `39a556b4…`, the hello `9dcf6202` ->
 `1994174a`), the base's re-flight there to the byte with `move_hand.short` in
 its 60 `readouts` lines (null: the reference at chest 0 flies no
-`move_hand`). Flown again on osmesa on e0eaf6e2 (B4), this change's
-re-flight is the base's re-flight byte for byte but the key in those 60
-lines; and both re-flights differ from the committed files only in the sign
-of a zero (-0.0 for 0.0) in 6 of the 671 lines, the props' poses at rest --
-the same on the base, so not this change's. Each a draft for Ben:
+`move_hand`). Flown again on osmesa on e0eaf6e2 (B4) and on 94836f01 (C7),
+this change's re-flight is the base's re-flight byte for byte but the key in
+those 60 lines; and both re-flights differ from the committed files only in
+the sign of a zero (-0.0 for 0.0) in 6 of the 671 lines, the props' poses at
+rest -- the same on the base, so not this change's. Each a draft for Ben:
 - A `move_hand` that read false "held back", BEFORE (80 characters for the
   right hand): "your right hand was held back short of it: what it holds or
   pushes on stopped it"; AFTER (62, 63 at 10 cm or more): "your right hand
@@ -51,9 +51,11 @@ reading, is still more than `ARRIVE_M` (1 cm) from its goal `HELD_BACK_S`
 holds or pushes on, that nothing measured. In C2d's checkout flights
 (`~/pluggybot-training/loop-1126b/c2d-checkout/`): holding the candle or the
 frame, 40 of 83 carries read held back, the hand's true grip 1.2-3.2 cm short
-(median 2.0, 1.6 of it low: the load's sag); empty, 29 of 55 straight
-approaches read held back while the hand truly stood 0.6-0.8 cm from its goal,
-inside the 1 cm, the item untouched. Live, five of Luca's cube runs ended on
+in the 32 measured (median 2.0, 1.6 of it low: the load's sag); empty, 29 of
+55 straight approaches read held back while on the open counter the hand
+truly stood 0.6-0.8 cm from its goal, inside the 1 cm (in a basket up to 9.7
+cm), the item it went to pick unmoved on the five flights checked. Live, five
+of Luca's cube runs ended on
 it (11-15, 11-18, 11-21 twice, 11-22), each at a lowering of a held cube that
 was not an `if`'s test, before its `pull` down and its let-go.
 
