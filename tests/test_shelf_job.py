@@ -271,6 +271,54 @@ def test_a_restart_puts_the_stock_away_where_a_robot_stands_and_sets_it_out_once
     assert _at(life, p)[:2] == pytest.approx((x, y)), p
 
 
+def test_an_offer_a_restart_holds_back_is_shown_to_nobody_and_taken_by_nobody_until_set_out(
+    tmp_path, monkeypatch):
+  """#802: while a restart holds an open offer's set-out back for a robot
+  standing where its things go (`set_out_unseen`), no robot is shown it
+  (`shown_offers`) and a take of it is refused, said in History
+  (`_no_take`) -- left takeable, its sentence said its stock was set out
+  while it lay under the floor, and a robot that took it and walked to
+  where the stock is picked, inside the cart's box, held its own job's
+  stock away for as long as it stood there (never by leaving the holder out
+  of the check, which would set the cart down inside it). Once nothing
+  stands there the sweep sets the stock out (`_set_out_held_back`), and the
+  offer is shown and taken as any other. In a restart's own order: the
+  save, the offer, `restore_jobs`, the save's places, `set_out_unseen`."""
+  from pluggybot import continuation
+  from pluggybot.lifecycle import HELD_BACK, shown_offers
+  from pluggybot.mind.thoughts import HISTORY
+  life = _life(tmp_path)
+  standing = {"on": True}
+  monkeypatch.setattr(store, "in_the_way", lambda *a: standing["on"])
+  m, d = life.model, life.data
+  saved = continuation.physics(m, d)            # ...the stock put away, the offer after it
+  task = _offer(life)
+  life.restore_jobs()
+  continuation.put_physics(m, d, *saved)
+  assert life.set_out_unseen(task.number - 1) == []
+  assert store.away(m, d, store.SHELF), "premise: held back, put away"
+
+  def shown() -> list[str]:
+    return [o["id"] for o in shown_offers(life)]
+
+  def swept() -> None:
+    life.data.time = max(float(life.data.time), life._next_task_check) + CHECK_S
+    life._task_step()
+
+  for _ in range(3):                              # ...however long it stands there
+    assert task.id not in shown(), "shown while its stock lies under the floor"
+    assert not life._claim_task(task.id), "taken while its stock lies under the floor"
+    swept()
+    assert store.away(m, d, store.SHELF)
+  assert life.tasks.get(task.id).state == "offered" and not life.claimed
+  said = [ln for ln in life.thoughts.texts[HISTORY].splitlines() if "could not take" in ln]
+  assert len(said) == 3 and all(f"{task.id} (stock_shelf): {HELD_BACK}" in ln for ln in said)
+  standing["on"] = False
+  swept()
+  assert not store.away(m, d, store.SHELF), "set out once it moved"
+  assert task.id in shown() and life._claim_task(task.id), "then shown and taken"
+
+
 def test_the_shelf_stocked_over_its_draws_labels_passes_and_is_paid_for_its_time(tmp_path):
   """The grade on the seam reads the products against the labels its OWN
   draw names (the activity's, `_hands_measured`'s `slots`): stocked over

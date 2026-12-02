@@ -1250,7 +1250,15 @@ save a filmstrip PNG named after the script.
   held back so, or saved held back, is put away and set out once it moves
   (`set_out_unseen`, `placed_away`, `_set_out_held_back`: left as the save
   had it, it lay under the floor live, round 3); the put-away never waits on
-  it. ⚠ THE TABLE'S KINDS SHARE ITS ONE TARGET AND ITS ONE SET
+  it. ⚠ WHILE A SET-OUT IS HELD BACK, ITS OFFER IS SHOWN TO NO ROBOT AND A
+  TAKE OF IT IS REFUSED, SAID IN HISTORY (#802; `HubLifecycle._held_back`,
+  `shown_offers`, `_claim_task`, `HELD_BACK`): left takeable, its sentence said
+  its things were set out while they lay under the floor, and a robot that
+  took it and walked to where its stock is picked, inside the cart's box,
+  held its own job's things away while it stood there -- never mended by
+  leaving the holder out of the check, which sets the cart down inside it.
+  ⚠ A job HELD by a claim made before such a restart is left as it was.
+  ⚠ THE TABLE'S KINDS SHARE ITS ONE TARGET AND ITS ONE SET
   OF DISHWARE, so one is offered or held at a time once more than set_table's
   is offered (the producer books a
   target any open task names; `test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence`):
