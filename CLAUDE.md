@@ -916,7 +916,7 @@ save a filmstrip PNG named after the script.
   station by, where that station is chosen back -- `HumanoidBody.kept_state`,
   #801: unkept, a restored unplug looked afresh and parted from the same
   charge in one process; forgotten once an unplug takes the plug out, and
-  with the map), never with a hand out (`Body.working`); a test saving
+  by `forget_world`), never with a hand out (`Body.working`); a test saving
   on a step every controller's period divides read a fresh reach as kept.
   ⚠ #558's two levers: a plan held `REPLAN_HOLD_S` (the Navigator's; it
   replanned every step its waypoints ran out short of the goal) and the

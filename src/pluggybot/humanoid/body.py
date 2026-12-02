@@ -2082,7 +2082,7 @@ class HumanoidBody(Body):
     median, 0.7 without."""
     if (self._station_seen is not None and self._station is not None
         and self._fix_at(self._station_seen) is not None):
-      self._station_seen = None
+      self._station_seen = None           # ...as `_fix_at`'s `forget_world` did (#801)
       if self.mission.matcher is not None:
         self.mission.matcher.anchored()
 
@@ -2125,8 +2125,8 @@ class HumanoidBody(Body):
                                              back=charge.crept(self.plugged_s))
       self._charge_trace.append({"undock": why})
     if not self.charging():
-      # ...and the station its dock saw, once the plug is out (#801): the
-      # next charge's dock sees it again, and a save carries none
+      # ...and the station its dock saw, once this unplug has the plug out
+      # (#801): the next charge's dock sees it again before anything reads it
       self.mission.plugged_t, self._station_seen = None, None
     yield from self.step_routine(0.0, 0.0, math.pi)
 
