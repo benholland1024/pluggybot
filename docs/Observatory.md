@@ -13,8 +13,8 @@ observatory is NOT a result: it reports into the issue it informs.
 ### A stall its scans say was held back reads pressed (#766 (a)'s option 2, C20, `loop-766a`) — opens when this PR is deployed
 
 **What the robots read** moves by one clause and one reading, on purpose: on
-`loop-staging` e0eaf6e2 the prompt `87e52cc0…` (72,462 characters, 17
-sections) becomes `2359e5b9…` (72,495), one section moved, PROCEDURES YOU MAY
+`loop-staging` 94836f01 the prompt `9a3e6779…` (74,150 characters, 17
+sections) becomes `5853dcbb…` (74,183), one section moved, PROCEDURES YOU MAY
 WRITE (`step`'s line, 2,394 -> 2,427, after #794's bounds at its head); the
 session host's hello `53cee523` becomes `cdba7756` (`step` is one of a
 session's verbs). Built on b845d920, the same clause read `3f8b2dc7…` ->
@@ -67,8 +67,8 @@ of 190-260 before it).
 `step`'s text, its sentence on a stall's windows ("...reads false and says your
 step got nowhere or stalled; ...") before this clause, which names the stalls
 that read pressed instead. Together on 3beda546 they made the prompt
-`079820e0…` (72,447 characters) and the hello `d0392df8`; on e0eaf6e2, with
-all of `loop-words4`, `loop-wordsall` says them together (where this clause
+`079820e0…` (72,447 characters) and the hello `d0392df8`; on 94836f01, with
+all of `loop-words4`, `loop-wordsall2` says them together (where this clause
 says it comes "in place of the stall").
 
 **What to read.** On the wakes after this deploys: the steps that read
