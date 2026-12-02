@@ -27,10 +27,10 @@ your legs count, these 4 cm or more -- under 0.8, where it stalled -- reads
 false: pressed on something, a stride can come down where it began while
 your legs count it; `step.*` then says what your scans do." (+33)
 
-*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
-#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+*All six of `loop-wordsall2` together on `loop-staging` 94836f01 (#767,
+#766 (a), and `loop-words6`'s #776, #774 (a), #774 (b) and #766 (b), with
 #766 (a)'s clause saying it comes "in place of the stall") make the prompt
-`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
+`d15eeca8…` (74,710 characters, 17 sections) and the hello `74896db2`.*
 
 **What a step reports.** A walk that stalled once under way, its scans under
 0.8 of its legs' count (`STEP_STALL_PRESSED_SHARE`), these 4 cm or more, the
@@ -101,10 +101,10 @@ left hand stopped 2.1 cm short of it, by its own reading"). The prompt
 they were on `loop-staging` 94836f01 (as `3f8b2dc7…` and `9dcf6202` were on
 16519f71, where this change was built).
 
-*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
-#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+*All six of `loop-wordsall2` together on `loop-staging` 94836f01 (#767,
+#766 (a), and `loop-words6`'s #776, #774 (a), #774 (b) and #766 (b), with
 #766 (a)'s clause saying it comes "in place of the stall") make the prompt
-`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
+`d15eeca8…` (74,710 characters, 17 sections) and the hello `74896db2`.*
 
 **The change** (`Reach._held`, `reach.ARRIVE_ROT`; SimNotes, "A turned carry
 arrives once turned"). A procedure's carry asked a turn (`fx..jz`, or a
@@ -164,10 +164,10 @@ the hello `f210b105`; this period's own numbers are its change's alone, on
 94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
-*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
-#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+*All six of `loop-wordsall2` together on `loop-staging` 94836f01 (#767,
+#766 (a), and `loop-words6`'s #776, #774 (a), #774 (b) and #766 (b), with
 #766 (a)'s clause saying it comes "in place of the stall") make the prompt
-`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
+`d15eeca8…` (74,710 characters, 17 sections) and the hello `74896db2`.*
 
 **What a deployed robot does**: nothing new. A step is judged as it was
 (`HumanoidBody._walk_routine`'s windows, `step_routine`'s patience).
@@ -224,10 +224,10 @@ the hello `f210b105`; this period's own numbers are its change's alone, on
 94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
-*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
-#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+*All six of `loop-wordsall2` together on `loop-staging` 94836f01 (#767,
+#766 (a), and `loop-words6`'s #776, #774 (a), #774 (b) and #766 (b), with
 #766 (a)'s clause saying it comes "in place of the stall") make the prompt
-`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
+`d15eeca8…` (74,710 characters, 17 sections) and the hello `74896db2`.*
 
 **What a deployed robot does**: nothing new. No flight moves: the carry's
 rule and its report are as they were (`Reach._end`'s `shortM`, the grip as
@@ -279,10 +279,10 @@ the hello `f210b105`; this period's own numbers are its change's alone, on
 94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
-*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
-#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+*All six of `loop-wordsall2` together on `loop-staging` 94836f01 (#767,
+#766 (a), and `loop-words6`'s #776, #774 (a), #774 (b) and #766 (b), with
 #766 (a)'s clause saying it comes "in place of the stall") make the prompt
-`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
+`d15eeca8…` (74,710 characters, 17 sections) and the hello `74896db2`.*
 
 **What a deployed robot does**: nothing new. A carried hand was never out
 (`Reach.out`: a pose of its own), nor one whose way home was held (phase
@@ -332,10 +332,10 @@ the hello `f210b105`; this period's own numbers are its change's alone, on
 94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
-*All six of `loop-wordsall` together on `loop-staging` e0eaf6e2 (#767,
-#766 (a), and `loop-words5`'s #776, #774 (a), #774 (b) and #766 (b), with
+*All six of `loop-wordsall2` together on `loop-staging` 94836f01 (#767,
+#766 (a), and `loop-words6`'s #776, #774 (a), #774 (b) and #766 (b), with
 #766 (a)'s clause saying it comes "in place of the stall") make the prompt
-`60d69a48…` (73,022 characters, 17 sections) and the hello `74896db2`.*
+`d15eeca8…` (74,710 characters, 17 sections) and the hello `74896db2`.*
 
 **What a deployed robot does**: nothing new. The reading is as it was, the
 normal into the face (`perception.tags.TagDetector.detect`): a tag lying face
