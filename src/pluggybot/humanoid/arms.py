@@ -157,7 +157,7 @@ class SelfModel:
   # drawing, `scripts/waist_spike.py`) has them too
   @functools.cached_property
   def _soles(self) -> np.ndarray:
-    """`soles` as an index (`pose`: two soles)."""
+    """`soles` as an index (`pose`)."""
     return np.array(self.soles)
 
   @functools.cached_property
@@ -184,7 +184,7 @@ class SelfModel:
     g = np.asarray(gravity_b, dtype=float)
     x = g.ravel(order="K")
     # g_b = (sin p, -cos p sin r, -cos p cos r) for a roll r then a pitch p.
-    g0, g1, g2 = (g / np.sqrt(x.dot(x))).tolist()
+    g0, g1, g2 = (g / np.sqrt(x.dot(x))).ravel()[:3].tolist()
     pitch = math.asin(max(-1.0, min(1.0, g0)))
     roll = math.atan2(-g1, -g2)
     self.q = np.array(q, dtype=float)
@@ -198,12 +198,16 @@ class SelfModel:
     mujoco.mj_kinematics(m, d)
     # The soles' mean heading and their middle on the floor: the frame the
     # model is moved into.
-    (ma, mb), (pa, pb) = d.geom_xmat[self._soles].tolist(), d.geom_xpos[self._soles].tolist()
-    sa, sb = self._sole_half
-    heads = (math.atan2(ma[3], ma[0]), math.atan2(mb[3], mb[0]))
+    mats, places = d.geom_xmat[self._soles].tolist(), d.geom_xpos[self._soles].tolist()
+    heads = [math.atan2(r[3], r[0]) for r in mats]
     yaw = math.atan2(sum([math.sin(h) for h in heads]), sum([math.cos(h) for h in heads]))
-    mid = np.array([(0.0 + (pa[i] - ma[2 + 3 * i] * sa) + (pb[i] - mb[2 + 3 * i] * sb)) / 2
-                    for i in range(3)])
+    if len(mats) == 2:
+      (ma, mb), (pa, pb), (sa, sb) = mats, places, self._sole_half
+      mid = np.array([(0.0 + (pa[i] - ma[2 + 3 * i] * sa) + (pb[i] - mb[2 + 3 * i] * sb)) / 2
+                      for i in range(3)])
+    else:
+      mid = np.mean(np.array([[p[i] - r[2 + 3 * i] * half for i in range(3)]
+                              for p, r, half in zip(places, mats, self._sole_half)]), axis=0)
     turn = np.zeros(4)
     mujoco.mju_axisAngle2Quat(turn, _UP, -yaw)
     c, s = math.cos(-yaw), math.sin(-yaw)

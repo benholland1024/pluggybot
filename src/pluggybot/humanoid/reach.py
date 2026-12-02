@@ -576,8 +576,12 @@ def turned(at: np.ndarray, speed: np.ndarray, goal: np.ndarray, dt: float
   and still is there, as the walk below finds it, without walking it: the
   waist's at rest, every tick (SimNotes, "The arm loop's cost, cut bit for
   bit")."""
-  if (at.shape == speed.shape == goal.shape and np.logical_and.reduce(at == goal, axis=None)
+  if (dt > 0.0 and 0.0 < WAIST_ACCEL * dt * dt < math.inf and at.shape == speed.shape == goal.shape
+      and np.logical_and.reduce(np.isfinite(at), axis=None)
+      and np.logical_and.reduce(at == goal, axis=None)
       and not np.logical_or.reduce(speed != 0.0, axis=None)):
+    # ...a step's whole walk from rest on its goal, every term 0: dt neither 0, nor below it, nor so small its
+    # square vanishes (0/0 below), nor infinite, and the command finite (inf - inf below)
     return np.array(goal, dtype=float), np.zeros(goal.shape)
   to_go = goal - at
   # the fastest that can still stop there, a step's travel counted in

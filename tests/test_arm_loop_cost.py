@@ -4,12 +4,13 @@ always did -- against its old body, kept here as the oracle -- with none of
 numpy's Python around it (the Python-level calls it makes, counted), and an
 arm at the command it was just posed at is not posed again."""
 
+import ast
 import math
 import sys
+from pathlib import Path
 
 import mujoco
 import numpy as np
-import pytest
 
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
@@ -133,9 +134,22 @@ def _poses(n: int):
 def test_a_pose_is_the_arithmetic_it_always_was():
   """Every array a pose leaves, bit for bit as its old body left them: over
   what the arm loop, the odometry and the fall watch hand it, and a statue's
-  signed zeros."""
+  signed zeros -- and a gravity of four numbers (its first three read off
+  the whole one's norm), and a drawing with a third sole (their mean
+  `np.mean`'s own)."""
   old, new = SelfModel(), SelfModel()
   for q, g in _poses(350):
+    _old_pose(old, q, g)
+    new.pose(q, g)
+    assert _posed(new) == _posed(old), (q, g)
+  q, g = next(_poses(1))
+  _old_pose(old, q, np.append(g, 0.3))
+  new.pose(q, np.append(g, 0.3))
+  assert _posed(new) == _posed(old)
+  old, new = SelfModel(), SelfModel()
+  for sm in (old, new):
+    sm.soles = sm.soles + [sm.soles[0]]
+  for q, g in _poses(14):
     _old_pose(old, q, g)
     new.pose(q, g)
     assert _posed(new) == _posed(old), (q, g)
@@ -176,15 +190,18 @@ def test_a_count_is_np_rounds_to_the_bit():
 
 def test_a_waist_command_on_its_goal_and_still_is_what_its_walk_would_say():
   """`turned` on its goal and still says where the step's walk would leave
-  it -- every signed zero and nan -- and anywhere else walks it as before."""
-  vals = [0.0, -0.0, 0.3, -0.3, 1e-12, math.pi / 3, np.nan]
+  it -- every signed zero, nan and infinity, and a step of no time, of less,
+  of a time whose square vanishes or of an endless one -- and anywhere else
+  walks it as before."""
+  vals = [0.0, -0.0, 0.3, -0.3, 1e-12, math.pi / 3, np.nan, np.inf, -np.inf]
   for at in vals:
     for speed in vals:
       for goal in vals:
-        for dt in (0.01, 0.002):
+        for dt in (0.01, 0.002, 0.0, -0.01, 1e-200, np.inf, np.nan):
           a, s, g = np.array([at]), np.array([speed]), np.array([goal])
-          want = _old_turned(a, s, g, dt)
-          got = rc.turned(a, s, g, dt)
+          with np.errstate(all="ignore"):
+            want = _old_turned(a, s, g, dt)
+            got = rc.turned(a, s, g, dt)
           assert _same(got[0], want[0]) and _same(got[1], want[1]), (at, speed, goal, dt)
           # ...in arrays of its own, as `np.where` makes them: the goal is
           # the posture's, which moves under a command that shares it
@@ -207,6 +224,96 @@ def test_the_arm_loops_members_run_none_of_numpys_python():
   assert _ours(quantised, np.float64(0.3), 1e-4) == ["encoders.py"]
   assert _ours(quantised, np.arange(3.0), 1e-4) == ["encoders.py"]
   assert _ours(rc.turned, np.array([0.0]), np.zeros(1), np.array([0.0]), 0.01) == ["reach.py"]
+
+
+# ---- the reach's own model, only ever posed whole --------------------------------------
+
+#: Where code outside `SelfModel` may write the reach's own model of itself:
+#: `Reach._arm_at_cmd` sets its joints' mirror (`q`) as `_set_arm` would where
+#: the model stands at them already. Adding one is a decision made here.
+OWN_MODEL_WRITERS = {("humanoid/reach.py", "_arm_at_cmd", "sm.q[arm]")}
+#: MuJoCo's own that write nothing a pose leaves: the cameras' frames.
+_HARMLESS = {"mj_camlight"}
+
+
+def _chain(node):
+  """An attribute or subscript chain's names, outermost first:
+  `self.self_model.d.qpos[3]` -> [self, self_model, d, qpos]; else None."""
+  out = []
+  while True:
+    if isinstance(node, ast.Subscript):
+      node = node.value
+    elif isinstance(node, ast.Attribute):
+      out.append(node.attr)
+      node = node.value
+    elif isinstance(node, ast.Name):
+      return [node.id] + out[::-1]
+    else:
+      return None
+
+
+def _writes_own_model(tree) -> list[tuple[str, str]]:
+  """Each place a function writes the reach's own model of itself -- into
+  `<...>.self_model.<d, m or q>`, or a name bound to `<...>.self_model` in
+  the function -- or hands its `m` or `d` to a `mujoco.mj_*` call: (the
+  function, what it writes)."""
+  found = []
+  for fn in ast.walk(tree):
+    if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+      continue
+    bound = {n.targets[0].id for n in ast.walk(fn)
+             if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
+             and (_chain(n.value) or [""])[-1] == "self_model"}
+
+    def own(node):
+      c = _chain(node)
+      if not c:
+        return None
+      if "self_model" in c:
+        return c[c.index("self_model") + 1:]
+      return c[1:] if c[0] in bound else None
+    for node in ast.walk(fn):
+      if isinstance(node, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
+        for t in (node.targets if isinstance(node, ast.Assign) else [node.target]):
+          for one in (t.elts if isinstance(t, ast.Tuple) else [t]):
+            if (own(one) or [""])[0] in ("d", "m", "q"):
+              found.append((fn.name, ast.unparse(one)))
+      elif isinstance(node, ast.Call):
+        f = _chain(node.func)
+        if f and len(f) == 2 and f[0] == "mujoco" and f[1].startswith("mj_") and f[1] not in _HARMLESS:
+          if any(own(a) in (["m"], ["d"]) for a in node.args):
+            found.append((fn.name, ast.unparse(node.func)))
+  return found
+
+
+def test_the_reachs_own_model_is_only_ever_posed_whole():
+  """The arm loop skips posing an arm at the command it was just posed at
+  (`Reach._arm_at_cmd`) because its model of itself is only ever posed whole
+  -- by `SelfModel.pose`, `_set_arm` and `restore_kept`, each running
+  `mj_kinematics` and `mj_comPos` -- so its frames are its joints'. Written
+  into in place, or run through MuJoCo by hand (a planner's way: kinematics
+  alone, `mj_comPos`'s frames left as they were), a skip would read stale
+  frames, and every gravity feed and Jacobian after it would move."""
+  src = Path(__file__).resolve().parents[1] / "src" / "pluggybot"
+  writers = set()
+  for path in sorted(src.rglob("*.py")):
+    for fn, what in _writes_own_model(ast.parse(path.read_text(), filename=str(path))):
+      writers.add((str(path.relative_to(src)), fn, what))
+  assert writers == OWN_MODEL_WRITERS, writers ^ OWN_MODEL_WRITERS
+
+
+def test_the_fence_sees_a_write_to_the_reachs_own_model():
+  def found(code):
+    return _writes_own_model(ast.parse("def f(self):\n" + "".join(f"  {line}\n" for line in code)))
+  assert found(["self.self_model.d.qpos[3] = 1.0"])
+  assert found(["sm = self.self_model", "sm.d.qpos[:] = q"])
+  assert found(["sm = body.reach.self_model", "sm.q, x = q, 1"])
+  assert found(["sm = self.self_model", "mujoco.mj_kinematics(sm.m, sm.d)"])
+  assert found(["mujoco.mj_forward(self.self_model.m, self.self_model.d)"])
+  assert not found(["sm = self.self_model", "mujoco.mj_camlight(sm.m, sm.d)"])
+  assert not found(["sm = self._planner_model()", "sm.d.qpos[:] = self.self_model.d.qpos",
+                    "mujoco.mj_kinematics(sm.m, sm.d)"])
+  assert not found(["x = self.self_model.d.qpos[3]", "self.self_model._set_arm('left', q)"])
 
 
 # ---- an arm at its command, posed once a tick ----------------------------------------
