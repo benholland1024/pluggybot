@@ -1633,8 +1633,9 @@ def _pressed(rep: dict, ahead: float, left: float) -> dict:
     share, walk = STEP_PRESSED_SHARE, rep
   elif (rep.get("why") == "blocked"
         and walk.get("underWay", (rep.get("stuck") or {}).get("underWay"))):
-    # ...the walk under way by its own windows: an oblique step's second walk
-    # is under way as a step where the first walked
+    # ...the walk under way by its own windows (`walk`'s): the step's own,
+    # which has an oblique step's second walk under way where the first
+    # walked, only for a record with no `walk`
     share = STEP_STALL_PRESSED_SHARE
   else:
     return rep

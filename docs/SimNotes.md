@@ -12081,10 +12081,11 @@ a walk that stepped. Its words name that walk's way as a stall's do ("to your
 left"), and its two counts are printed against each other (`lid.against`,
 #737's rule): at this bar two whole cm can read alike, "4 cm, but only 4 cm".
 A walk that got nowhere in its first window by its own windows (none such
-was measured; an oblique step's second walk is under way as a step where its
-first walked), a step kept off something and one its belief jumped across are
-never judged so, and a walk that stepped keeps #718's half. The step's text
-says both bars. No motion moves: flown base against branch, every flight
+was measured; an oblique step's sidestep too, by its own windows, though the
+step reads under way where its walk ahead walked), a step kept off something
+and one its belief jumped across are never judged so, and a walk that
+stepped keeps #718's half. The step's text says both bars. No motion moves:
+flown base against branch, every flight
 ended in the same state bit for bit, its steps and its calls the same, and
 only the stalls' verdicts moved. A press's shorter form is its two counts,
 the words before its colon (the second review: a stall read pressed lost
