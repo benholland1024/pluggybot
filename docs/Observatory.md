@@ -10,6 +10,36 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The dock's sighting rides a restart (#801, A12, `loop-801`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` cfdca74c), and no line is new.
+
+**The change** (`HumanoidBody.kept_state`, `restore_kept`; SimNotes, "A plug
+through a restart"). The station as the robot's dock last saw it, in the
+believed world, rides a restart with the rest of its body's state, put back
+where the station the save chose is chosen back. A run that ends with the
+plug in (#654) is carried on by an unplug that places the station by that
+sighting, as the same charge in one process does, where it took a plain
+look of its own before -- or, the look seeing no pair, read the commissioned
+station through its belief. A re-plug and a carried-on charge's fix read it
+too. After a charge its clock says was long (300 s), the unplug's first try
+still steps straight back and looks afresh (#703's option 2).
+
+**How it is read**: nothing new is logged: an unplug's trace is the log's
+only where it failed (`UNPLUG_FAILED`, "my hand could not get the plug
+out"), and whether a carried-on unplug looked is in no line.
+
+**What the period is for.**
+- **The acceptance**: the unplugs that begin a run plugged in, their
+  failures and falls beside the period before (12-02's wake: one fall
+  inside such an unplug, live only -- no flown unplug, with the sighting or
+  without, came within 0.28 rad of its arm's commands).
+- **What would close it**: a carried-on unplug that failed or fell where its
+  dock's sighting, not a look, placed the station (a belief that walked off
+  the body while it was plugged in, which a fresh look would have caught).
+
 ### A hand hanging at rest that reads a push is drawn in (#798's option (b'), C5 and C5b, `loop-798b`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
