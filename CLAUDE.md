@@ -1444,12 +1444,10 @@ save a filmstrip PNG named after the script.
   tour and 27 of 32 on 32 draws sealed by bd98064e, no fall -- the bar's 24
   round 10's own flights replayed, the sealed 27 round 10's too on a kind
   pool, its own gain +8 -0 over 256 fresh draws (SimNotes has each round);
-  ⚠ ON THE RELEASE TREE IT READ 26 AND 20 (A3), AND WITH THE PASS'S TWO
-  LEVERS MEETS ITS BAR AGAIN, BOTH HALVES (round 12, the loop of 11-30's A9):
-  25 of 32 over the tour and 25 of 32 on 32 draws sealed by 11240b13, no fall,
-  one pod (on fresh draws 25 of 32 where the reference before them laid 16, +11
-  -2); its slowest pass 603 s, past the 580 s whose three times its minutes
-  are: 29 minutes, 163 points, 25.164 Wh from the dearest station, kept for its
+  ⚠ ON THE RELEASE TREE, WITH THE PASS'S TWO LEVERS, IT MEETS ITS BAR AGAIN:
+  25 and 25 of 32 sealed by 11240b13, no fall (SimNotes, "Round 12"; its slowest
+  pass 603 s, past three times its minutes' 580 s: Ben's call):
+  29 minutes, 163 points, 25.164 Wh from the dearest station, kept for its
   offering -- the dearest row, which sizes the tests' pack
   (`humanoid.world.DEMO_WH`, 50 Wh); the plate's wall is #771 -- ⚠ on the
   served plate the reference cannot steer the pinch that lets a heavy plate go

@@ -249,7 +249,9 @@ STOCK_MINUTES = 37
 #: task; NOT OFFERED, Challenges.md §12): the table's rule, three times its
 #: slowest sealed pass, 578 s (576 on the bar's draws), rounded up (the
 #: cube's rule gave 27) -- a claim leaves about 1,160 s. Its bar's flights
-#: were graded under 45.
+#: were graded under 45. ⚠ Since its round 12 (the plate read again once
+#: laid) the reference's slowest pass is 603 s, whose three times are 31
+#: minutes: 29 kept until Ben's word on its offering (Challenges.md §12).
 SHELF_MINUTES = 29
 #: ...and the shop's shelf stocked from the loading zone's (#761, stage 1; NOT
 #: OFFERED): the table's rule, three times its bar's slowest pass, 869.4 s by

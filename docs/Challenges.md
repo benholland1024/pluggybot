@@ -594,7 +594,8 @@ lays 97, 75.8 %). With the pass's two levers of the loop of 11-30 (its round
 slid on the table), on fresh draws it laid 25 of 32 where the reference beside
 it laid 16 (+11 -2), no fall either way, and frozen at 11240b13 on the release
 tree it laid 25 of 32 over the tour and 25 of 32 on 32 draws sealed by that
-commit, no fall: its bar is met again, both halves. Its plate
+commit, no fall: its bar is met again, both halves -- its slowest pass 603 s,
+whose three times are 31 minutes where 29 are kept (Ben's call). Its plate
 is what is left: let go from a pinch its own weight turns on the 16-box wall,
 which the reference cannot steer, and #771's wall takes away (SimNotes, "The
 place laid from the kitchen's shelf", round 12). Kept for its offering: 29 minutes (three times its

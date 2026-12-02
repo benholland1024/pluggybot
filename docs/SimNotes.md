@@ -9438,7 +9438,7 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     table; a lighter press kept both the swing and the drift.
   - **Round 3** (fresh dev draws 8096-8223, 128 a side, beside round 2's
     candidate, one pod): the slide with the kitchen shelf's undo where its
-    move read false (`SHELF_CUP_UNDO`) laid 109 of 128 where 107, no fall
+    move read false (round 9's, gone since its round 12) laid 109 of 128 where 107, no fall
     either way. It acted in 76 flights, and its cups came in 5 where they had
     ended 2.7-5.0 cm off (two the lifted move's swings, three its drift) and
     went out 1 -- but the slide swings too, 2 of 76 as the lifted move did,
@@ -9780,8 +9780,8 @@ re-sets on the dev draws that move read false: out of reach in 7, swinging the
 hand 4.8-8.1 cm to the right, and held back in 2. The cup then came down
 3.2-6.8 cm off, where before the re-set it had been set down within 2.5 cm in
 all 8 that can be read (0.8-2.4 cm; in the ninth the pull down after knocked it
-off the table). Taken back to where the move began (`SHELF_CUP_UNDO`), the cup
-was laid in 6 of the 9 where the reference laid 1 -- but each such flight's
+off the table). Taken back to where the move began (an undo, since round 12 the
+pass's slide instead), the cup was laid in 6 of the 9 where the reference laid 1 -- but each such flight's
 plate and fork fly afresh after the cup, and 4 of them then left a piece off
 that the reference had laid: the place came out +1 -1.
 

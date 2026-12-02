@@ -1092,6 +1092,11 @@ def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
           tuple(source % terms for source in runs))
 
 
+#: ⚠ The shelf's library and runs fill a library to its cap (`text.
+#: MAX_PROCEDURES`, 8: five procedures, `fix` among them since round 12, and
+#: three runs), as the pass's do: another helper, or a run that keeps an extra
+#: def, is refused "library is full" in every flight and test that defines the
+#: whole kind in one `Library`.
 SHELF_LIBRARY, SHELF = _shelf_job()
 
 
