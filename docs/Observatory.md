@@ -124,8 +124,8 @@ with it (a retry, a `pull`, going on), against the weekend's wakes.
 ### A hand a walk carried is no longer out, and the body text says so (#774 (a)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one clause, on purpose: on `loop-staging`
-e0eaf6e2 the prompt `87e52cc0…` (72,462 characters, 17 sections) becomes
-`f44a1a73…` (72,502), one section moved, PROCEDURES YOU MAY WRITE (+40); the
+94836f01 the prompt `9a3e6779…` (74,150 characters, 17 sections) becomes
+`72ac809b…` (74,190), one section moved, PROCEDURES YOU MAY WRITE (+40); the
 session host's hello `53cee523` becomes `23dad112` (its body section). No
 History line is new or reworded. A draft for Ben, YOUR BODY's definition,
 BEFORE (71 characters): "A hand that is OUT is one you have reached with,
