@@ -1035,17 +1035,12 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
   it again after the step), and so are the plate read again once laid
   (`PASS_PLATE_CHECK`, its run's tail, and `fix`) and the cup's re-set slid on
   the table (`PASS_CUP_SLIDE`): the pass's levers of the loop of 11-30, the
-  shelf's since its round 12. The walk to the place is the pass's too, but
-  its last step stops `b` shorter (`SHELF_PLACE_SHORT`): the plate's trip
-  passes `SHELF_PLATE_SHORT` (round 13: its tilted rim off table 0's edge),
-  the cup's and the fork's 0."""
+  shelf's since its round 12."""
   from pluggybot.challenge import solutions
   terms = {**solutions._shelf_terms(), **solutions._check_terms()}
   step = solutions.SHELF_FORK_STEP[1] % terms
   slid = solutions.PASS_CUP_SLIDE[1] % terms
   check = solutions.PASS_PLATE_CHECK % {**solutions._pass_terms(), **solutions._check_terms()}
-  short = (0, solutions.SHELF_PLATE_SHORT, 0)
-  assert solutions.SHELF_PLATE_SHORT > 0
   for run, (shelf, pass_, hand) in enumerate(zip(solutions.PROCEDURES["set_table_shelf"],
                                                  solutions.PROCEDURES["set_table_pass"],
                                                  ("right", "left", "left"))):
@@ -1058,16 +1053,8 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
       assert pass_.endswith(check) and lay.endswith(check)
     if run == 2:
       assert lay.count(step) == 1 and pass_.count(step) == 1, step
-    call, lay = lay.split("\n", 1)
-    passed, pass_lay = pass_[pass_.index("  to_place("):].split("\n", 1)
-    assert call == f"{passed[:-1]}, {short[run]:g})", (call, passed)
-    assert lay.replace(solutions.SHELF_HELD % hand, "") == pass_lay
-  place = solutions.LIBRARY["set_table_pass"][1]
-  for old, new in solutions.SHELF_PLACE_SHORT:
-    assert place.count(old % terms) == 1, old
-    place = place.replace(old % terms, new % terms)
-  assert place != solutions.LIBRARY["set_table_pass"][1] and place.count(" - b\n") == 1, "the last step, less b"
-  assert solutions.LIBRARY["set_table_shelf"][1:] == (place, *solutions.LIBRARY["set_table_pass"][2:])
+    assert lay.replace(solutions.SHELF_HELD % hand, "") == pass_[pass_.index("  to_place("):]
+  assert solutions.LIBRARY["set_table_shelf"][1:] == solutions.LIBRARY["set_table_pass"][1:]
   assert solutions.LIBRARY["set_table_pass"][4:] == (solutions.PASS_FIX,)
 
 
