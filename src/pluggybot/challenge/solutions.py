@@ -1013,7 +1013,7 @@ SHELF_FROM_PASS = {
       pass
     withdraw("right")
 '''),
-          SHELF_CUP_UNDO),
+          PASS_CUP_SLIDE),
   "plate": (("  to_pass(-0.18)\n  if not step(0, 0, %(plate_turn)g):\n    pass\n",
              "  to_shelf(%(plate_s)g)\n"),
             ("  near(90, 0.50, %(plate_aim)g)\n", "  near(90, %(plate_near)g, %(plate_aim)g)\n"),
@@ -1076,30 +1076,32 @@ def _shelf_terms() -> dict:
                 "shelf_fork_left": SHELF_FORK_LEFT,
                 "fork_edge": SHELF_FORK_EDGE, "stow_n": SHELF_FORK_STOW_N,
                 "shelf_fork_put": SHELF_FORK_PUT,
-                "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4)})
+                "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4),
+                "cup_slide_up": PASS_CUP_SLIDE_UP})
   return terms
 
 
 def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the kitchen's shelf's reference: the walk to the
-  shelf, the pass's walk to the place, `near` and `go`, and the pass's three
-  runs changed where `SHELF_FROM_PASS` says, the address its offer gives in
-  its finds."""
+  shelf, the pass's walk to the place, `near`, `go` and `fix`, and the pass's
+  three runs changed where `SHELF_FROM_PASS` says, the address its offer
+  gives in its finds, the plate read again once laid as the pass's is
+  (`PASS_PLATE_CHECK`)."""
   from pluggybot.home import places as addresses
   from pluggybot.home import restaurant
   address = addresses.area(restaurant.TABLE)["address"]
   runs = []
-  for piece, source in (("cup", PASS_CUP), ("plate", PASS_PLATE), ("fork", PASS_FORK)):
+  for piece, source in (("cup", PASS_CUP), ("plate", PASS_PLATE + PASS_PLATE_CHECK), ("fork", PASS_FORK)):
     for old, new in SHELF_FROM_PASS[piece]:
       assert source.count(old) == 1, (piece, old)
       source = source.replace(old, new)
     runs.append(source)
-  # ...each run's terms the pass's, and the shelf's
-  terms = _shelf_terms()
-  _, place, near, go = PASS_LIBRARY[:4]
+  # ...each run's terms the pass's, the plate's read again once laid, and the shelf's
+  terms = {**_shelf_terms(), **_check_terms()}
+  _, place, near, go, fix = PASS_LIBRARY
   return ((SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
                        "last": round(SHELF_ACROSS - SHELF_FIRST, 4)},
-           place, near, go),
+           place, near, go, fix),
           tuple(source % terms for source in runs))
 
 
