@@ -588,18 +588,27 @@ flights replayed, the sealed 27 on a kind pool -- and on fresh draws 172 of
 256 against 164 (+8 -0): the bar is met, both halves. Ben's word of
 2026-11-30 offered it as the pass's, and on the release tree it laid 26 of
 32 over the tour but 20 of 32 sealed, no fall (five of the twelve misses a
-plate let go carried, #771), so it is LEFT OUT too (A3; over 128 flights it
-lays 97, 75.8 %). On #771's plate, its wall in 48 boxes (A6, `loop-771`), it
-laid 26 of 32 over the tour and 29 of 32 on 32 draws sealed by 765db39, no
-fall, where the 16-box plate beside it laid 26 and 16: both halves met on that
-plate, whose serving, and the kind's offering on it, are Ben's call. Kept for
-its offering: 29 minutes (three times its
-slowest sealed pass, 578 s), 163 points, its row 25.164 Wh from the dearest
-station -- the dearest row, which grew the tests' pack to 50 Wh -- and
-directions of its own, saying its pieces wait in the kitchen on its shelf's
-third board (`places.json`'s `byKind`). The table's kinds share its one
-target and its one set of dishware, so should more than set_table's be
-offered, one stands or is held at a time.
+plate let go carried, #771), so it was left out at first (A3; over 128 flights
+it laid 97, 75.8 %). With the pass's two levers of the loop of 11-30 (its round
+12: the plate read again once laid and re-taken past 2 cm, the cup's re-set
+slid on the table), on fresh draws it laid 25 of 32 where the reference beside
+it laid 16 (+11 -2), no fall either way, and frozen at 11240b13 on the release
+tree it laid 25 of 32 over the tour and 25 of 32 on 32 draws sealed by that
+commit, no fall: its bar is met again, both halves, and it is OFFERED on Ben's
+word of 2026-11-30, in the house's rotation. Its plate is what is left on the
+16-box wall: let go from a pinch its own weight turns, which the reference
+cannot steer, and which #771's wall in 48 boxes takes away (SimNotes, "The
+place laid from the kitchen's shelf", round 12): on that wall the reference
+before the two levers laid 26 of 32 over the tour and 29 of 32 on 32 draws
+sealed by 765db39, no fall, where the 16-box plate beside it laid 26 and 16
+(A6, `loop-771`). Its offer: 29 minutes (three times its slowest
+sealed pass, 578 s, before its round 12; its slowest pass since, 603 s, would
+give 31 -- Ben's call), 163 points (90 for 16 minutes, pro rata), its row
+25.164 Wh from the dearest station -- the dearest job, which grew the tests'
+pack to 50 Wh -- and directions of its own, saying its pieces wait in the
+kitchen on its shelf's third board (`places.json`'s `byKind`). The table's
+three kinds share its one target and its one set of dishware, so one stands or
+is held at a time.
 
 **What it cannot grade**, beyond §6: whether the place is pleasing -- a
 plate 2 cm off its spot passes -- and anything but its three pieces.

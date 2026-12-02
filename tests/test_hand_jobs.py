@@ -1304,11 +1304,11 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
   assert not set(storeroom.PROPS) & set(world_targets(HUMANOID_HOME))
 
 
-#: The table's kind Ben's word of 11-30 offered and its reading on the
-#: release tree left out (Challenges.md §12): its pay, minutes, energy and
-#: directions kept. (The pass's, left out beside it, met its bar again on the
-#: release tree and is offered.)
-KEPT_FOR_OFFERING = ("set_table_shelf",)
+#: The table's kinds Ben's word of 11-30 offered and their readings on the
+#: release tree left out, their pay, minutes, energy and directions kept:
+#: none now -- the pass's and the kitchen shelf's each met its bar again on
+#: the release tree and is offered (Challenges.md §12).
+KEPT_FOR_OFFERING = ()
 #: ...and the kinds built and graded but never offered, paid nothing: the
 #: shelf stocked from the loading zone (#761's stage 1)
 NEVER_OFFERED = ("stock_shelf_far",)
@@ -1318,9 +1318,9 @@ def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
   """A served job's row is paid and the practice's beside it unpaid, each
   graded by the same evaluator; the humanoid's table shows its jobs' rows,
   and a table naming no world's kinds -- every `shown` row -- none of them,
-  nor the practice's. A job no world offers is paid nothing, but the one
-  left out at the release (Challenges.md §12) keeps the pay its offering
-  gave it, for its offering: shown to no mind all the same."""
+  nor the practice's. A job no world offers is paid nothing (a kind left
+  out at a release would keep the pay its offering gave it, for its
+  offering, shown to no mind all the same: `KEPT_FOR_OFFERING`, none now)."""
   from pluggybot.economy import scoring
   from pluggybot.mind.overseer import world_kinds
   table = default_table()
@@ -1329,8 +1329,8 @@ def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
   for job, check in HAND_JOBS.items():
     assert scoring.EVALUATORS[job] is scoring.EVALUATORS[check]
     assert 0 == table[check].base
-    # ...paid where a world offers it, and nothing where none does but the
-    # one kept for its offering
+    # ...paid where a world offers it, and nothing where none does but a
+    # kind kept for its offering
     assert (table[job].base > 0) == (job in offered or job in KEPT_FOR_OFFERING), job
   served = {r["task"] for r in table.as_context(challenges=True,
                                                 kinds=world_kinds(HUMANOID_HOME))}
@@ -1353,8 +1353,8 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   # ...each once its reference passed there (cadence.json's note): the table's
   # 24 of 32 and the cube's 28 of 32 over the tour (#560), and since Ben's
   # word of 11-30 the shop's shelf stocked (#736's stage 1) and the place laid
-  # from the pass once its bar was met on the release tree (#682's stage C);
-  # the place laid from the kitchen's shelf left out
+  # from the pass and from the kitchen's shelf, each once its bar was met on
+  # the release tree (#682's stage C)
   assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) - set(NEVER_OFFERED) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in offered:

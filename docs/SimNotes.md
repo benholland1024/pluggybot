@@ -9438,7 +9438,7 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
     table; a lighter press kept both the swing and the drift.
   - **Round 3** (fresh dev draws 8096-8223, 128 a side, beside round 2's
     candidate, one pod): the slide with the kitchen shelf's undo where its
-    move read false (`SHELF_CUP_UNDO`) laid 109 of 128 where 107, no fall
+    move read false (round 9's, gone since its round 12) laid 109 of 128 where 107, no fall
     either way. It acted in 76 flights, and its cups came in 5 where they had
     ended 2.7-5.0 cm off (two the lifted move's swings, three its drift) and
     went out 1 -- but the slide swings too, 2 of 76 as the lifted move did,
@@ -9474,7 +9474,7 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
 out on the restaurant kitchen's shelf -- against the kitchen's east wall,
 across from the pass, its third board (top 0.96 m) -- each piece carried
 through the staff door, 10-13 m (`set_table_shelf`, offered by Ben's word
-of 11-30 and left out at the release as the pass's, 29 minutes and 163 points kept; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
+of 11-30 once its bar was met again on the release tree, 29 minutes and 163 points; `counter.shelf_set_out`, the pass's row in the shelf's own frame;
 Challenges.md §12). No geometry was added: the reference finds the kitchen
 off the pass's pair (68, 69). Its bar was written before any reference flew:
 24 of 32 draws over the tour, a fall failing the try, then 32 draws sealed by
@@ -9494,19 +9494,22 @@ where round 10's reference beside it laid the same 24 and 27 (on the bar's
 draws its flights were the reference's to the bit, and the sealed draws were
 kind, one plate let go carried): THE BAR IS MET, BOTH HALVES (its misses
 below), round 11's own gain read on fresh draws, 172 of 256 against 164 (+8
--0). On the release tree it read 26 of 32 over the tour and 20 of 32 on
-bd98064e's sealed draws, no fall (A3), and was left out; on #771's 48-box
-plate, 26 of 32 over the tour and 29 of 32 on 32 draws sealed by 765db39, no
-fall, where the 16-box plate beside it laid 26 and 16 ("The plate's wall in
-48 boxes", below).
+-0). Read again on the release tree (the loop of 11-30's A3) it laid 26 and 20,
+and was left out; with round 12's two levers, the pass's (below), at 11240b13 it
+laid 25 of 32 on the bar's draws and 25 of 32 on 32 draws sealed by that
+commit, no fall, on the release tree: THE BAR IS MET, BOTH HALVES.
+On #771's 48-box plate the reference before round 12 laid 26 of 32 over the
+tour and 29 of 32 on 32 draws sealed by 765db39, no fall, where the 16-box
+plate beside it laid 26 and 16 (A6; "The plate's wall in 48 boxes", below).
 Its largest miss on the dev draws and the bar's is the plate let go carried,
-which a rounder wall all but took away (#771). The fork's largest was its stow
+which a rounder wall all but took away (#771): on the 16-box plate the
+reference cannot steer the pinch that lets it go (round 12). The fork's largest was its stow
 catching the work board, which round 9 takes where the grip's own reading puts
 the head's tip at the board's edge, then its put-down aimed just inside the
 pass's line, which round 10 steps away from, and then its grip taken off a look
 from before the left pre-pose turned the robot, which round 11 takes again
 (below). ⚠ The dev draws 4000-4063
-flatter the reference, which was chosen on them. On the served plate, on draws
+flatter the reference, which was chosen on them. On the 16-box plate, on draws
 nobody tuned on (4300-4363 and 4400-4463), it laid 65 of 128, where on the dev
 draws it laid 42 of 64; on the raised 48-box plate, 45 of 64 on 4300-4363
 against 51.
@@ -9554,9 +9557,12 @@ flights, osmesa, each its own noise):
 
 **The reference** (`solutions.SHELF` over `SHELF_LIBRARY`) is the pass's three
 runs, each piece fetched from the shelf and laid as the pass lays it, byte for
-byte but a check that the piece is still held, the cup's failed re-set taken
-back (round 9, below) and the line past which the fork's put-down steps first
-(round 10), and to which it is held again after its step (round 11). What
+byte but a check that the piece is still held: the plate read again once laid
+and the cup's re-set slid on the table, the pass's since the loop of 11-30, are
+the shelf's since round 12 (below; the cup's failed re-set taken back, round
+9's, went with it), and the line past which the fork's put-down steps first
+(round 10), and to which it is held again after its step (round 11), is the
+pass's too. What
 fetching from the shelf
 took, found on local flights and on dev draws from 4000 up (one pod, Xeon
 E7-8890 v4, osmesa, each its own noise; `~/pluggybot-training/batches/
@@ -9777,8 +9783,8 @@ re-sets on the dev draws that move read false: out of reach in 7, swinging the
 hand 4.8-8.1 cm to the right, and held back in 2. The cup then came down
 3.2-6.8 cm off, where before the re-set it had been set down within 2.5 cm in
 all 8 that can be read (0.8-2.4 cm; in the ninth the pull down after knocked it
-off the table). Taken back to where the move began (`SHELF_CUP_UNDO`), the cup
-was laid in 6 of the 9 where the reference laid 1 -- but each such flight's
+off the table). Taken back to where the move began (an undo, since round 12 the
+pass's slide instead), the cup was laid in 6 of the 9 where the reference laid 1 -- but each such flight's
 plate and fork fly afresh after the cup, and 4 of them then left a piece off
 that the reference had laid: the place came out +1 -1.
 
@@ -9885,6 +9891,57 @@ reference's 27 too, on a kind pool, one plate let go carried where about five in
 32 are elsewhere. Round 11's own gain is read on the fresh draws: 172 of 256
 against 164, +8 -0, no fall. The sealed draws' misses: the plate let go carried
 once, the fork put down off twice, the cup and the plate put down off once each.
+
+**Round 12** (the loop of 11-30's A9,
+`~/pluggybot-training/loop-1130/a9-kitchen/`, each rule sent before it flew).
+*The misses on the release tree, taken apart:* A3's 64 flights (e23c208e) and
+A6's base sealed 32 (255992c0; its bar rows are A3's, every number equal) laid
+62 of 96, and the plate decided 23 of the 34 misses. 17 plates slipped out of a
+pinch tilted 21-45 deg: 12 carried, at 3.5-3.7 m/s, 7 of them in the steps at
+the table, and 5 over the table, at 0.64-0.76 m/s, in the put-down's reach or
+the look after the walk -- the "set down too fast" of A3's count, which the
+put-down's pull down read (it moved 5.5-6.1 cm, where the 77 others that
+reached it moved 1.9-4.2). Those 5, and one carried drop, first struck table
+0's top in the steps in: carried, the plate's bottom rides about 1 cm over the
+0.72 m top, 0.39 m ahead of the pelvis, and tilted, its rim catches the edge. 4
+more plates lay 2.6-3.3 cm off and 2 were never picked. The drops follow the
+plate's hidden mass: 0, 4 and 13 in its light, middle and heavy thirds. *Why
+they tilt:* the pads touch the wall ahead of the grip site (the fingers pitched
+60 deg), and where their force-weighted contact lies off the plate's centre of
+mass the weight is a steady torque about the jaws' line, the one axis the pinch
+holds only by friction: the plate creeps toward hanging with its centre of mass
+under that line -- about 35 deg for 1 cm off and the 1.4 cm it hangs under the
+contacts. Which pads touch where is the 16-box wall's: the closing jaws spin
+the plate 8-16 deg and shove it, and aimed 0.4-1.6 cm nearer the robot, the
+grip landed the heavy plates' contacts no nearer their centres of mass
+(pick-only probes on a pod, 15 draws x 5 aims: the heavy ones' mean |offset|
+0.77 cm at the tag's middle, 0.87-1.00 cm at the others, non-monotonic draw by
+draw), so the reference cannot steer it; #771's 48-box wall takes the drops
+away (A6: 7 -> 0). The fork's pinch, a box handle, is 6-7 contacts, their
+centroid within 1.1 cm of its centre of mass (11 probes); 4 of its 5 carried
+drops were the fork striking table 3's chair on the walk to the place. *The
+levers*, the pass's two of the loop of 11-30 (B8): the plate read again once
+laid and re-taken past 2 cm (`PASS_PLATE_CHECK`, `fix`), for the plates laid
+off, and the cup's re-set slid on the table (`PASS_CUP_SLIDE`) for the 2 cups
+whose re-set's move read false and whose undo let them down off or too fast. On
+fresh draws 8600-8631 (an E5-2698 v4), beside the reference, they laid 25 of 32
+where it laid 16 (+11 -2, one-sided sign p 0.011), no fall either way: the
+reference's 6 plates laid off became none (3 re-takes, each a plate 2.5-3.8 cm
+off brought under 0.7 cm, none of a plate within 2.5 cm), its plate drops 8
+against 6 (light, middle and heavy thirds 1, 4, 3 against 1, 3, 2), and every
+slid cup let go within 1.9 cm -- one then caught by the pull up after its
+let-go and dragged to 2.6 cm, the let-go's rare catch of rounds 6-8. *The bar*,
+frozen at 11240b13 (the levers' sources, ef059295's) on the release tree
+(`loop-staging` 94836f01, the same pod): 25 of 32 on its draws and 25 of 32 on
+32 draws sealed by that commit, no fall -- THE BAR IS MET, BOTH HALVES. Its 14
+misses: the plate in 8 (5 let go carried, 3 over the table), the fork in 4 (3
+let go carried), the cup in 2 (one 3 cm off; one the slide's move read out of
+reach after 7.3 cm, and the cup, let go where it was, tipped off the table -- 1
+slide of 60 read false, where round 1's lifted re-set read false 2 of 21). Its
+10 re-takes: 5 of plates lying 1.7-2.3 cm off that the read put past 2 cm, each
+set down again within 1.2 cm; 3 brought from 2.5-3.8 cm to under 0.8; 2 of
+plates already dropped. Its slowest pass took 603 s, past the 580 s whose three
+times its 29 minutes are.
 
 **A thin piece's hand-over rises over the shoulder and sweeps down at the
 robot's side** (#770; not fixed). The walk's hand-over takes the side way for
