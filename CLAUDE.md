@@ -1325,8 +1325,8 @@ save a filmstrip PNG named after the script.
   BOXES, 7.5 DEG APART, its mass, centre and inertia the 16-box plate's to the
   bit (#771; `dishware.PLATE_WALLS`, `INERTIA_WALLS`, two tests; SimNotes, "The
   plate's wall in 48 boxes"): in 16, 22.5 deg apart, a pinch square on one
-  box's 35.8 mm face let the plate go while carried 6 times in 9, against 3
-  in 52 elsewhere; set out and awake it rests on 197 contacts (16 boxes: 69),
+  box's exposed 35.8 mm face let the plate go while carried 6 times in 9,
+  against 3 in 52 elsewhere; set out and awake it rests on 197 contacts (16 boxes: 69),
   none once it sleeps. ⚠ `set_table` IS ONE MORE KIND IN THE
   ROTATION (`cadence.json`'s `home_humanoid`) since its reference
   (`solutions.TABLE`) laid 24 of 32 over the tour, its bar written first
@@ -1411,13 +1411,9 @@ save a filmstrip PNG named after the script.
   of 32 on the bar's draws and 25 of 32 on 32 draws sealed by 90a6453e (its
   three levers above on `loop-staging` 84dfebdd), no fall, one pod, where
   on the release tree the reference without them read 22 and 28 (A3) and
-  with the first two 22 and 25 (on the 48-box plate, without them, 24 of 32
-  over the tour and 24 of 32 on 32 draws sealed by 765db39, no fall, A6;
-  with them, on `loop-staging` 94836f01, 25 and 24 on the bar's and
-  90a6453e's draws, no fall, where the 16-box plate laid 27 and 27 with a
-  fall, C8)
-  (SimNotes, "The place laid from the pass",
-  has every round): 26 minutes, 146 points, 20.593 Wh from the dearest
+  with the first two 22 and 25 (SimNotes, "The place laid from the pass",
+  has every round; on #771's 48-box plate, at the line, 25 and 24: "The
+  plate's wall in 48 boxes"): 26 minutes, 146 points, 20.593 Wh from the dearest
   station, offered. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
   OF ITS OWN TOO, OFFERED (`set_table_shelf`, #682's stage C, the full task; `counter.shelf_set_out`,
   the pass's row on the shelf's third board, top 0.96 m; `solve.py --feature
@@ -1464,12 +1460,10 @@ save a filmstrip PNG named after the script.
   offered (Ben's word of 11-30) -- the dearest job, which sizes the tests' pack
   (`humanoid.world.DEMO_WH`, 50 Wh) -- ⚠ on the 16-box plate the reference
   cannot steer the pinch that lets a heavy plate go (SimNotes, "Round 12"),
-  the miss #771's 48-box wall took away: on it the reference before those
-  levers laid 26 of 32 over the tour and 29 of 32 sealed by 765db39, no fall
-  (A6), and 26 and 24 sealed by e3f49b3 on `loop-staging` 94836f01, where the
-  16-box plate laid 26 and 20 (C8); ⚠ with them (cfdca74c) on fresh draws it
-  laid 24 and 23 sealed by 5a837671 on the 48-box plate and 25 and 21 on the
-  16-box plate, no fall: the sealed half short on both (C8). ⚠ The dev draws
+  the miss #771's 48-box wall takes away -- ⚠ yet on it, on fresh draws, this
+  reference's sealed half is one short, 24 and 23 where the 16-box plate laid
+  25 and 21 (SimNotes, "The plate's wall in 48 boxes", has every reading).
+  ⚠ The dev draws
   4000-4063 flatter it (it was chosen on them; on fresh draws it laid 65 of 128
   on the 16-box plate): read a lever that flies the fork's trip afresh on fresh
   draws.

@@ -45,10 +45,11 @@ CARD_TAG_ID = PLACE_TAG_IDS[0]
 #: jaws stopped on it reading clear of closed, and every measure of the
 #: table flew it.
 PLATE_R, PLATE_WALL_T, PLATE_H, PLATE_FLOOR_T = 0.090, 0.008, 0.028, 0.005
-#: ...its wall in this many boxes round it, 7.5 deg apart, each outer face
-#: 11.8 mm against a pad's 30 mm (#771; a test): in 16, 22.5 deg apart and
-#: 35.8 mm, a pinch square on one box's face let the plate go while carried
-#: 6 times in 9, against 3 in 52 elsewhere. ⚠ Its mass, centre and inertia
+#: ...its wall in this many boxes round it, 7.5 deg apart, each exposed outer
+#: face (its chord between its neighbours) 11.8 mm against a pad's 30 mm
+#: (#771; a test): in 16, 22.5 deg apart and 35.8 mm, a pinch square on one
+#: box's face let the plate go while carried 6 times in 9, against 3 in 52
+#: elsewhere. ⚠ Its mass, centre and inertia
 #: are the 16-box plate's (`INERTIA_WALLS`): off its own geoms they fall 1.1 %.
 PLATE_WALLS = 48
 INERTIA_WALLS = 16
@@ -159,7 +160,7 @@ def attach_plate(spec, at, yaw: float, z: float, kg: float, friction: float,
     body.mass, body.ipos, body.iquat, body.inertia = plate_inertial(float(kg))
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=64)
 def plate_inertial(kg: float) -> tuple:
   """The 16-box plate's mass, centre, frame and inertia (`INERTIA_WALLS`
   boxes) as MuJoCo compiles them off its geoms at `kg`: `(mass, ipos, iquat,

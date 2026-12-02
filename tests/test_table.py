@@ -333,7 +333,7 @@ def _plate(kg: float = 0.35, **kw):
 
 def test_the_plates_wall_has_no_face_near_a_pads_width_and_no_open_joint():
   """The plate's wall, read off the compiled plate (#771): its boxes 7.5 deg
-  apart at most, each outer face under half a pad's 30 mm, and every box
+  apart at most, each exposed outer face under half a pad's 30 mm, and every box
   meeting the next at its outer corner. In 16, 22.5 deg apart and 35.8 mm, a
   pad sat square on one box, and such a pinch let the plate go while carried
   6 times in 9, against 3 in 52 elsewhere."""

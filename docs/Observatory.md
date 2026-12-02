@@ -18,7 +18,7 @@ is the served plate's shape and, through it, every flight that carries it.
 
 **The change** (`dishware.PLATE_WALLS`, `INERTIA_WALLS`, `plate_inertial`;
 SimNotes, "The plate's wall in 48 boxes"). The plate's wall is 48 boxes, 7.5
-deg apart, each outer face 11.8 mm against a pad's 30 mm, where it was 16
+deg apart, each exposed outer face 11.8 mm against a pad's 30 mm, where it was 16
 boxes 22.5 deg apart; its mass, centre, frame and inertia are the 16-box
 plate's to the bit. Both `home_humanoid` scenes carry the new wall (the site
 re-vendors them). ⚠ The world's fingerprint moves with it: the deploy keeps
@@ -35,12 +35,8 @@ and maps, as the shop shelf's store does at its release.
   16-box plate laid 26 and 16 (7 plates let go carried there, none here); of
   Ben's bar of 11-16 only the table's 96 flights a tree moved, even over two
   noise draws (164 and 164 passes, a fall each). Again on `loop-staging`
-  94836f01 and cfdca74c (one Xeon E5-4667 v4, C8): only the table's flights
-  moved, 167 passes against 171 over the two draws, no fall either way (by
-  the bar's letter 4 passes short); the kitchen shelf's reference before
-  round 12 laid 26 and 24, and A9's (served) 24 and 23, where the 16-box
-  plate laid 26 and 20, and 25 and 21; the pass 25 and 24 where 27 and 27
-  with a fall.
+  94836f01 and cfdca74c (C8): only the table's flights moved, by the bar's
+  letter 4 passes short over two draws (SimNotes has every reading).
 - **What it costs**: measured offline (one EPYC 7K62, 8 interleaved rounds of
   the pair's walks across the house), the place set out cost the pair 0.4 %
   of its pace more than the 16-box plate set out did (0.891x against 0.894x

@@ -9727,10 +9727,10 @@ caught (the fork turned 46 deg).
   the cap changes almost every stow's start, and almost every fork trip is
   flown afresh. Elsewhere it came out +3 -10 on the dev draws and +11 -14 on
   fresh ones, counting the few flights that replayed the reference.
-- On dev it laid 41 and 48 against the reference's 42 and 51 (served,
+- On dev it laid 41 and 48 against the reference's 42 and 51 (16-box,
   raised). On fresh draws (round 8): on 4300-4363 it laid 38 against 31
-  (+11 -4, one-sided p 0.06) and 44 against 45; on 4400-4463 (served) 33
-  against 34. Both fresh sets pooled, on the served plate: 71 against 65
+  (+11 -4, one-sided p 0.06) and 44 against 45; on 4400-4463 (16-box) 33
+  against 34. Both fresh sets pooled, on the 16-box plate: 71 against 65
   (+13 -7, p 0.13).
 
 *A second look at the card, as the cup's (`PASS_CUP_AGAIN`), made the fork
@@ -15158,15 +15158,16 @@ noise or reads what does.
 
 The place's plate is pinched by its wall, one pad in the well and one
 outside (`activity/dishware.py`). The wall was 16 flat boxes, 22.5 deg
-apart, each outer face 35.8 mm against a pad's 30 mm, and where a pinch
+apart, each exposed outer face 35.8 mm against a pad's 30 mm, and where a pinch
 closed square on one box's face the plate turned in it about the jaws' line
 as it was carried and was let go: 6 times in 9 such pinches, against 3 in 52
 elsewhere (A3's probe and census on the frozen kitchen-shelf reference, dev
 draws 4000-4063). The squeeze cannot hold it harder: at the wall's 8 mm the
 gripper's spring caps it at 48 N a pad, whatever is asked.
 
-**What is true now:** the wall is 48 boxes, 7.5 deg apart, each outer face
-11.8 mm; its thickness, height and radius, the floor and the tag are as
+**What is true now:** the wall is 48 boxes, 7.5 deg apart, each exposed outer
+face 11.8 mm (a box is 19.3 mm along, its neighbours overlapping it); its
+thickness, height and radius, the floor and the tag are as
 before (a test reads the compiled plate). The plate's mass, centre, frame and
 inertia are the 16-box plate's as MuJoCo compiles them, to the bit, in the
 served house too (left to its 48 boxes, its inertia falls 1.1 %), and a

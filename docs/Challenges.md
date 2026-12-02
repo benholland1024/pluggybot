@@ -557,10 +557,8 @@ OFFERED on Ben's word of 2026-11-30, in the house's rotation: 26 minutes (three 
 slowest pass, 502 s), 146 points (90 for 16 minutes, pro rata), its row
 20.593 Wh from the dearest station, and directions of its own, saying its
 pieces wait on the pass's counter (`places.json`'s `byKind`). On #771's
-plate, its wall in 48 boxes (loop-1130's C8, `loop-771b`, one Xeon E5-4667
-v4, beside `loop-staging` 94836f01), it laid 25 of 32 over the tour and 24
-of 32 on 90a6453e's sealed draws, no fall, where the 16-box plate laid 27 and
-27, one of them a fall.
+48-box plate it laid 25 and 24 of 32, no fall (SimNotes, "The plate's wall in
+48 boxes").
 
 **Laid from the kitchen's shelf: `set_table_shelf`** (#682's stage C, its
 full task; Ben, 2026-11-26). The same place, graded by this check's evaluator
@@ -605,17 +603,11 @@ cannot steer, and which #771's wall in 48 boxes takes away (SimNotes, "The
 place laid from the kitchen's shelf", round 12): on that wall the reference
 before the two levers laid 26 of 32 over the tour and 29 of 32 on 32 draws
 sealed by 765db39, no fall, where the 16-box plate beside it laid 26 and 16
-(A6, `loop-771`); the same reference on `loop-staging` 94836f01 laid 26 and 24
-on 32 draws sealed by e3f49b3 on that wall, no fall, and 26 and 20 on the
-16-box wall (C8, `loop-771b`, one Xeon E5-4667 v4). With the two levers (on
-cfdca74c, the same pod) it laid 24 of 32 over the tour and 23 of 32 on 32
-draws sealed by 5a837671 on the 48-box wall, and 25 and 21 on the 16-box
-wall, no fall: on these fresh sealed draws the sealed half is short on both
-walls (the 16-box arm a replicate of the bar above on the code it was offered
-on, another CPU type and a fresh seal: with the bar's own 25 and 25, 96 of
-128); the 48-box wall took the plate's coming down unheld or too fast from 11
-to 2, and the fork's pick closing on nothing, a tag out of a look's picture
-and a reach rose in their place (10 against 2). Its offer: 29
+(A6, `loop-771`). With the two levers, on fresh draws sealed by 5a837671, it
+laid 24 and 23 of 32 on the 48-box wall and 25 and 21 on the 16-box wall, no
+fall: the sealed half short on both, the 16-box arm a replicate of the bar
+above on the code it was offered on (with the bar's own 25 and 25, 96 of 128;
+SimNotes, "The plate's wall in 48 boxes", has every reading). Its offer: 29
 minutes (three times its slowest
 sealed pass, 578 s, before its round 12; its slowest pass since, 603 s, would
 give 31 -- Ben's call), 163 points (90 for 16 minutes, pro rata), its row
