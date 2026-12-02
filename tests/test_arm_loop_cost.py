@@ -1,0 +1,270 @@
+"""The arm loop's cost on standing robots, cut bit for bit (SimNotes, "The arm
+loop's cost, cut bit for bit"): each member below does the arithmetic it
+always did -- against its old body, kept here as the oracle -- with none of
+numpy's Python around it (the Python-level calls it makes, counted), and an
+arm at the command it was just posed at is not posed again."""
+
+import math
+import sys
+
+import mujoco
+import numpy as np
+import pytest
+
+from pluggybot.humanoid import model as hm
+from pluggybot.humanoid import reach as rc
+from pluggybot.humanoid.arms import SelfModel
+from pluggybot.perception.encoders import quantised
+
+
+def _ours(fn, *args) -> list[str]:
+  """Where every Python-level function `fn(*args)` runs lives, `fn` itself
+  first -- once warmed, a first call may import."""
+  fn(*args)
+  seen = []
+
+  def prof(frame, event, arg):
+    if event == "call":
+      seen.append(frame.f_code.co_filename.replace("\\", "/").split("/")[-1])
+  sys.setprofile(prof)
+  try:
+    fn(*args)
+  finally:
+    sys.setprofile(None)
+  return seen
+
+
+# ---- the old bodies, the oracles ---------------------------------------------
+
+def _old_pose(self, q, gravity_b):
+  g = np.asarray(gravity_b, dtype=float)
+  g = g / np.linalg.norm(g)
+  pitch = math.asin(max(-1.0, min(1.0, g[0])))
+  roll = math.atan2(-g[1], -g[2])
+  self.q = np.array(q, dtype=float)
+  d = self.d
+  d.qpos[:] = 0.0
+  d.qpos[self.qadr] = self.q
+  quat = np.zeros(4)
+  mujoco.mju_euler2Quat(quat, np.array([roll, pitch, 0.0]), "XYZ")
+  d.qpos[3:7] = quat
+  mujoco.mj_kinematics(self.m, d)
+  heads = [math.atan2(d.geom_xmat[g_][3], d.geom_xmat[g_][0]) for g_ in self.soles]
+  yaw = math.atan2(sum(math.sin(h) for h in heads), sum(math.cos(h) for h in heads))
+  bottoms = [d.geom_xpos[g_] - d.geom_xmat[g_].reshape(3, 3)[:, 2] * self.m.geom_size[g_][2]
+             for g_ in self.soles]
+  mid = np.mean(bottoms, axis=0)
+  turn = np.zeros(4)
+  mujoco.mju_axisAngle2Quat(turn, np.array([0.0, 0.0, 1.0]), -yaw)
+  c, s = math.cos(-yaw), math.sin(-yaw)
+  rz = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+  d.qpos[0:3] = rz @ (-mid)
+  out = np.zeros(4)
+  mujoco.mju_mulQuat(out, turn, quat)
+  d.qpos[3:7] = out
+  mujoco.mj_kinematics(self.m, d)
+  mujoco.mj_comPos(self.m, d)
+
+
+def _old_jacobian(sm, side):
+  jp, jr = np.zeros((3, sm.m.nv)), np.zeros((3, sm.m.nv))
+  mujoco.mj_jacSite(sm.m, sm.d, jp, jr, sm.grip[side])
+  cols = sm.vadr[sm.arm[side]]
+  return np.vstack([jp[:, cols], jr[:, cols]])
+
+
+def _old_turned(at, speed, goal, dt):
+  to_go = goal - at
+  brake = rc.WAIST_ACCEL * dt * (np.sqrt(0.25 + 2.0 * np.abs(to_go) / (rc.WAIST_ACCEL * dt * dt))
+                                 - 0.5)
+  want = np.sign(to_go) * np.minimum(brake, rc.WAIST_RATE)
+  speed = speed + np.clip(want - speed, -rc.WAIST_ACCEL * dt, rc.WAIST_ACCEL * dt)
+  step = speed * dt
+  there = (((np.sign(step) == np.sign(to_go)) & (np.abs(step) >= np.abs(to_go)))
+           | ((np.abs(to_go) < 1e-9) & (np.abs(speed) <= rc.WAIST_ACCEL * dt)))
+  return np.where(there, goal, at + step), np.where(there, 0.0, speed)
+
+
+def _same(a, b) -> bool:
+  a, b = np.asarray(a), np.asarray(b)
+  return a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()
+
+
+#: Every array a pose leaves, as it is read after (`mj_kinematics`, `mj_comPos`).
+POSED = ("qpos", "xpos", "xquat", "xmat", "xipos", "ximat", "xanchor", "xaxis", "geom_xpos",
+         "geom_xmat", "site_xpos", "site_xmat", "subtree_com", "cinert", "cdof")
+
+
+def _posed(sm) -> list[bytes]:
+  return [np.asarray(getattr(sm.d, f)).tobytes() for f in POSED] + [sm.q.tobytes()]
+
+
+def _poses(n: int):
+  """What a pose is handed: standing and noisy, any joints at any tilt (a
+  fall), a statue's exact gravity with its signed zeros, counted joints, a
+  list and an unnormalised gravity, gravity along an axis."""
+  rng = np.random.default_rng(1202)
+  q0 = np.array([hm.stand_qpos().get(n_, 0.0) for n_ in hm.JOINT_NAMES])
+  for i in range(n):
+    kind = i % 7
+    if kind == 0:
+      yield q0 + rng.normal(0, 2e-3, len(q0)), np.array([0.01, -0.002, -1.0]) + rng.normal(0, 2e-3, 3)
+    elif kind == 1:
+      yield rng.uniform(-2, 2, len(q0)), rng.normal(0, 1, 3)
+    elif kind == 2:
+      yield q0.copy(), np.array([rng.choice([0.0, -0.0]), rng.choice([0.0, -0.0]), -1.0])
+    elif kind == 3:
+      pitch, roll = rng.uniform(-0.2, 1.2), rng.choice([0.0, -0.0, rng.normal(0, 0.05)])
+      yield q0.copy(), np.array([math.sin(pitch), -math.cos(pitch) * math.sin(roll),
+                                 -math.cos(pitch) * math.cos(roll)])
+    elif kind == 4:
+      lsb = 3.836e-4
+      yield np.round((q0 + rng.normal(0, 3e-3, len(q0))) / lsb) * lsb, np.array([0.02, 0.001, -0.9998])
+    elif kind == 5:
+      yield list(q0 + rng.normal(0, 1e-2, len(q0))), [0, 0, -9]
+    else:
+      g = np.zeros(3)
+      g[rng.integers(3)] = rng.choice([1.0, -1.0])
+      yield q0 + rng.normal(0, 0.5, len(q0)), g
+
+
+# ---- each member's arithmetic, to the bit --------------------------------------
+
+def test_a_pose_is_the_arithmetic_it_always_was():
+  """Every array a pose leaves, bit for bit as its old body left them: over
+  what the arm loop, the odometry and the fall watch hand it, and a statue's
+  signed zeros."""
+  old, new = SelfModel(), SelfModel()
+  for q, g in _poses(350):
+    _old_pose(old, q, g)
+    new.pose(q, g)
+    assert _posed(new) == _posed(old), (q, g)
+
+
+def test_a_jacobian_is_mujocos_into_a_buffer_it_clears():
+  """The grip's Jacobian worked out into the model's own buffer -- poisoned
+  first, as whatever the last call left there -- is its old body's to the
+  bit, and a copy: the next call never moves it (`solve` scales its rows in
+  place)."""
+  sm = SelfModel()
+  rng = np.random.default_rng(7)
+  q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
+  for _ in range(60):
+    sm.pose(q0 + rng.normal(0, 0.5, len(q0)), rng.normal(0, 1, 3))
+    for side in hm.SIDES:
+      sm._jac[:] = np.nan
+      got = sm.jacobian(side)
+      assert _same(got, _old_jacobian(sm, side))
+      kept = got.copy()
+      sm.jacobian(hm.SIDES[0] if side != hm.SIDES[0] else hm.SIDES[1])
+      assert _same(got, kept)
+
+
+def test_a_count_is_np_rounds_to_the_bit():
+  """`np.rint` is the ufunc `np.round` calls for no decimals: every half to
+  even, every signed zero, and the type each caller hands it back."""
+  rng = np.random.default_rng(3)
+  for lsb in (3.836e-4, 1e-4, 0.5, 2.0 ** -12):
+    xs = [0.0, -0.0, 0.5, -0.5, 1.5, -2.5, 1e-300, -1e-300] + list(rng.normal(0, 1, 40))
+    xs += [k * lsb / 2 for k in range(-7, 8)]
+    for x in xs:
+      for form in (float(x), np.float64(x), np.array(x), np.array([x, -x, 3 * x])):
+        want = np.round(np.asarray(form) / lsb) * lsb
+        got = quantised(form, lsb)
+        assert _same(got, want) and type(got) is type(want), (lsb, form)
+
+
+def test_a_waist_command_on_its_goal_and_still_is_what_its_walk_would_say():
+  """`turned` on its goal and still says where the step's walk would leave
+  it -- every signed zero and nan -- and anywhere else walks it as before."""
+  vals = [0.0, -0.0, 0.3, -0.3, 1e-12, math.pi / 3, np.nan]
+  for at in vals:
+    for speed in vals:
+      for goal in vals:
+        for dt in (0.01, 0.002):
+          a, s, g = np.array([at]), np.array([speed]), np.array([goal])
+          want = _old_turned(a, s, g, dt)
+          got = rc.turned(a, s, g, dt)
+          assert _same(got[0], want[0]) and _same(got[1], want[1]), (at, speed, goal, dt)
+          # ...in arrays of its own, as `np.where` makes them: the goal is
+          # the posture's, which moves under a command that shares it
+          assert not any(np.shares_memory(x, y) for x in got for y in (a, s, g))
+
+
+# ---- none of numpy's Python around them ------------------------------------------
+
+def test_the_arm_loops_members_run_none_of_numpys_python():
+  """A pose (the arm loop's twice a tick, the odometry's once, the fall
+  watch's at 50 Hz), a grip's Jacobian (two a tick), a count (every joint
+  read, every gripper's sample) and the waist's command at rest run no
+  Python-level function but their own: numpy's wrappers round a few
+  numbers -- `np.mean`, `np.linalg.norm`, `np.vstack`, `np.round`,
+  `np.clip` -- were most of what they cost."""
+  sm = SelfModel()
+  q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
+  assert _ours(sm.pose, q0, np.array([0.01, -0.002, -1.0])) == ["arms.py"]
+  assert _ours(sm.jacobian, "left") == ["arms.py"]
+  assert _ours(quantised, np.float64(0.3), 1e-4) == ["encoders.py"]
+  assert _ours(quantised, np.arange(3.0), 1e-4) == ["encoders.py"]
+  assert _ours(rc.turned, np.array([0.0]), np.zeros(1), np.array([0.0]), 0.01) == ["reach.py"]
+
+
+# ---- an arm at its command, posed once a tick ----------------------------------------
+
+def _standing():
+  from pluggybot.humanoid.policy import StandDriver
+  model = mujoco.MjModel.from_xml_string(hm.body_xml())
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  stand = StandDriver(model, data)
+  return model, data, stand, rc.Reach(model, data, stand)
+
+
+def test_an_arm_at_its_command_is_posed_once_a_tick(monkeypatch):
+  """Standing with its hands at rest, the arm loop poses its model of itself
+  from its senses and again with its arms at their commands -- two
+  kinematics each -- and sets no arm to the command it was just posed at
+  again (four a tick, never six). An arm going somewhere is posed where its
+  command moves it (five), and a skipped pose leaves the model as posing it
+  would have, to the bit."""
+  model, data, stand, reach = _standing()
+  sm = reach.self_model
+  counts, ticking = [], [False]
+  kinematics = mujoco.mj_kinematics
+
+  def counted(m, d):
+    if ticking[0] and m is sm.m:
+      counts[-1] += 1
+    return kinematics(m, d)
+  monkeypatch.setattr(mujoco, "mj_kinematics", counted)
+  update = reach._update
+
+  def ticked(dt):
+    counts.append(0)
+    ticking[0] = True
+    try:
+      return update(dt)
+    finally:
+      ticking[0] = False
+  reach._update = ticked
+
+  def fly(seconds):
+    counts.clear()
+    for _ in range(int(round(seconds / model.opt.timestep))):
+      stand.step()
+      reach.step()
+      mujoco.mj_step(model, data)
+    return list(counts)
+
+  assert set(fly(0.3)) == {4}
+  # ...and what a skip leaves is what a pose would: set again, nothing moves
+  before = _posed(sm)
+  for side in hm.SIDES:
+    sm._set_arm(side, reach.q_cmd[side])
+  assert _posed(sm) == before
+  # ...an arm walked in joint space is posed where its command moves it
+  q = reach.rest["left"].copy()
+  q[hm.ARM.index("elbow")] += 0.3
+  reach.set_joints("left", q)
+  assert set(fly(0.05)) == {5}
