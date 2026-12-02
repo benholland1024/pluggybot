@@ -929,6 +929,23 @@ SHELF_FORK_STEP = ('''  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
 SHELF_HELD = '''  if read("%s.held") < 0.5:
     return
 '''
+#: How much shorter the plate's walk to the place stops its last step than
+#: the cup's and the fork's, m (the shelf's round 13): carried, a plate whose
+#: pinch has crept with its rear and its right side down, 17-26 deg, rides
+#: its body 0.752-0.763 m up and its low rim at about the table's 0.72 m top,
+#: and where the step in, or the turn after it, carried that rim over table
+#: 0's edge, the plate struck it (24 flights of 256 on the release trees, 13
+#: of them losing the plate); plates creeping the other way ride at
+#: 0.78-0.80 m and struck none. Stopped short, that part of the plate stays
+#: in front of the edge, and the put-down's reach, aimed off the card from
+#: where the robot stands, goes as much further (SimNotes, "The place laid
+#: from the kitchen's shelf", round 13).
+SHELF_PLATE_SHORT = 0.06
+#: The shelf's walk to the place: the pass's (`to_place`), its last step
+#: stopping `b` shorter -- the cup's and the fork's trips pass 0, the
+#: plate's `SHELF_PLATE_SHORT`.
+SHELF_PLACE_SHORT = (("def to_place(f):\n", "def to_place(f, b):\n"),
+                     ("  x = x - %(ahead)g - %(back_pass)g\n", "  x = x - %(ahead)g - %(back_pass)g - b\n"))
 #: What the shelf's runs change in the pass's, each (old, new) once: the
 #: trip's walk, the plate's turn, `near`'s distance, the left pre-pose, the
 #: cup's and the fork's looks (the fork's after `near` and after its
@@ -938,7 +955,7 @@ SHELF_HELD = '''  if read("%s.held") < 0.5:
 #: and each put-down's check that its piece is still held.
 SHELF_FROM_PASS = {
   "cup": (("  to_pass(-0.10)\n", "  to_shelf(%(cup_s)g)\n"),
-          ("  to_place(%(cup_facing)g)\n", "  to_place(%(cup_facing)g)\n" + SHELF_HELD % "right"),
+          ("  to_place(%(cup_facing)g)\n", "  to_place(%(cup_facing)g, 0)\n" + SHELF_HELD % "right"),
           ('''  near(91, 0.47, -0.25)
   move("right_shoulder_roll", -0.9)
   move("right_elbow", 1.4)
@@ -1006,7 +1023,7 @@ SHELF_FROM_PASS = {
             ("  near(90, 0.50, %(plate_aim)g)\n", "  near(90, %(plate_near)g, %(plate_aim)g)\n"),
             ('  move("left_shoulder_roll", 0.9)\n  move("left_elbow", 1.4)\n',
              '  move("left_shoulder_roll", %(left_roll)g)\n  move("left_elbow", %(left_elbow)g)\n'),
-            ("  to_place(%(facing)g)\n", "  to_place(%(facing)g)\n" + SHELF_HELD % "left"),
+            ("  to_place(%(facing)g)\n", "  to_place(%(facing)g, %(plate_short)g)\n" + SHELF_HELD % "left"),
             ('(read("left.x") + %(plate_back)g) / 2', '(read("left.x") + %(shelf_plate_back)g) / 2'),
             ('  if not move_hand("left", %(plate_back)g, y, read("left.z")):\n    pass\n',
              '  if not move_hand("left", %(shelf_plate_back)g, y, read("left.z")):\n    pass\n'
@@ -1020,7 +1037,7 @@ SHELF_FROM_PASS = {
             "      if y * y < 0.0009:\n        y = 0\n"
             "      if not step(x, y):\n        pass\n"
             "  if not spot(92):\n    if not step(0, 0, %(look_turn)g):\n      pass\n    spot(92)\n"),
-           ("  to_place(%(facing)g)\n", "  to_place(%(facing)g)\n" + SHELF_HELD % "left"),
+           ("  to_place(%(facing)g)\n", "  to_place(%(facing)g, 0)\n" + SHELF_HELD % "left"),
            SHELF_FORK_STEP,
            ('  move("left_shoulder_roll", 0.9)\n  move("left_elbow", 1.4)\n',
             '  move("left_shoulder_roll", %(left_roll)g)\n  move("left_elbow", %(left_elbow)g)\n'),
@@ -1064,7 +1081,7 @@ def _shelf_terms() -> dict:
                 "fork_edge": SHELF_FORK_EDGE, "stow_n": SHELF_FORK_STOW_N,
                 "shelf_fork_put": SHELF_FORK_PUT,
                 "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4),
-                "cup_slide_up": PASS_CUP_SLIDE_UP})
+                "cup_slide_up": PASS_CUP_SLIDE_UP, "plate_short": SHELF_PLATE_SHORT})
   return terms
 
 
@@ -1086,6 +1103,10 @@ def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   # ...each run's terms the pass's, the plate's read again once laid, and the shelf's
   terms = {**_shelf_terms(), **_check_terms()}
   _, place, near, go, fix = PASS_LIBRARY
+  for old, new in SHELF_PLACE_SHORT:
+    old, new = old % terms, new % terms
+    assert place.count(old) == 1, old
+    place = place.replace(old, new)
   return ((SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
                        "last": round(SHELF_ACROSS - SHELF_FIRST, 4)},
            place, near, go, fix),
