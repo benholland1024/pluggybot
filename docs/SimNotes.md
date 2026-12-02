@@ -15012,6 +15012,78 @@ passive log of every verb's times and every posture asked or searched):
   lay (`solutions.TABLE`) 2,988: 22 lines' arithmetic is written tight to
   make room, AST-identical to the base's.
 
+## The arm loop's cost, cut bit for bit (the loop of 11-30)
+
+Two robots standing with their hands at rest -- about three quarters of a
+served day -- spent 16.2-16.6 % of the pair's physics thread in their arm
+loops (`Reach.step`; A7's timers on the release tree). The work there is
+needed. Each tick the loop poses its model of itself from a read of the
+joints and again with its arms at their commands, and each read draws its
+own noise: a leg's backlash is 11 of its driver's counts, so no two reads and
+no two poses are alike to the bit. Both hands' forces come through an SVD
+whose inputs never repeat, and #798's draw-in reads them at rest. Nothing
+there can be kept by its input. What went is Python round the arithmetic,
+and a pose the loop made twice:
+
+- **`SelfModel.pose`**, the arm loop's model twice a tick, the stance
+  odometry's own once and the fall watch's own at 50 Hz (A7's "6.0 %" was all
+  three; the arm loop's own two were 3.4 %): 56.6 -> 34.8 us a pose on the
+  dev box. numpy's Python wrappers round a few numbers (`np.mean` over a
+  list, `np.linalg.norm`, generator sums) were most of it. The arithmetic is
+  the same: `np.linalg.norm`'s own `sqrt(x.dot(x))` and the matmul are kept,
+  BLAS's sums (a norm summed in floats parts from `x.dot(x)` in its last bit
+  on some inputs); each sole's bottom and their mean are worked out in
+  floats, the mean's sum begun at +0.0 as `np.mean` begins it (two soles'
+  -0.0 average to +0.0 there, -0.0 by `(a + b) / 2`).
+- **`encoders.quantised`** (three counts a joint read, four reads a tick, and
+  each gripper's sample every physics step) calls `np.rint`, the ufunc
+  `np.round` calls for no decimals.
+- **`SelfModel.jacobian`** (two a tick) writes into a buffer of the model's
+  own, which `mj_jacSite` clears, and returns a copy.
+- **`Reach._arm_at_cmd`**: an arm set to the command the loop has just posed
+  it at is not posed again (at rest, 4 kinematics a tick where it ran 6). ⚠
+  Only because the reach's own model is only ever posed whole (`pose`,
+  `_set_arm`, `restore_kept`), so its frames are its joints'. A planner's
+  model posed by `mj_kinematics` alone keeps `mj_comPos`'s frames from before,
+  which a Jacobian reads, and its `_set_arm` is never skipped.
+- **`reach.turned`**: a waist command on its goal and still (every tick at
+  rest) comes back there without the step's walk.
+
+**Bit for bit.** `tests/test_arm_loop_cost.py` holds each member's old body as
+its oracle: signed zeros, nan, a statue's exact gravity, any tilt of a fall,
+and the Jacobian's buffer poisoned first. Its pins fail on 13 mutants of 13
+that put a wrapper back or move the arithmetic. Flown on the base (94836f01)
+and the branch, these ended alike, the world's state and each robot's kept
+state to the bit:
+
+- A7's standing pair and its house scene;
+- a hands check, a tour, and one of the robots' own tries;
+- the pair's scripted day, with its fall and its death (8,350 trace rows: the
+  world every 0.5 s, each LIDAR frame, each tag picture and decode, each
+  narrated line).
+
+**What it saves.** On the dev box, A7's two scenes were flown base and branch
+in alternation, the timed 60 s after a 20 s warm-up. The four pairs that flew
+quiet read the branch 2.5-5.5 % shorter, 4.1 % at the median (stand 3.4-5.5 %,
+house 2.5 %). A pair flown with the loop's and A7's timers (its base under 5 %
+of the box's load) puts about half the saving in the poses -- the arm loop's,
+the odometry's and the fall watch's -- and the rest in the grippers' samples,
+the hands' forces, the waist's command and the arms' second poses, in that
+order.
+
+**What is left.** Each of these is under 0.2 % of a standing pair and not
+built:
+
+- the gravity torques both hands' forces share (a fake `hand_force` in the
+  tests takes no `still`);
+- the body's motion read at rest for nobody (a fake `motion` takes no skip);
+- a gripper's share of a step kept (the tests set the timestep after the
+  gripper is built);
+- a joint read's `np.clip` (its wrapper, 2 us).
+
+The second pose, the SVD and each gripper's sample stay: each draws its own
+noise or reads what does.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
