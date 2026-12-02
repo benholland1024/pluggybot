@@ -418,10 +418,10 @@ PASS_CUP_AGAIN = 0.01
 #: about 7 cm right, and the second press down drifted the cup 1-2.7 cm ahead;
 #: 2 mm up, the cup's friction on the table held the hand short inside the
 #: move's 1 cm arrival (`reach.ARRIVE_M`) and a cup came down 25.3 mm off
-#: where 5 mm up it came down 23.4; taken back by the kitchen shelf's undo
-#: (`SHELF_CUP_UNDO`, a `go`), a cup the jaws no longer held was dragged across
-#: the table at 0.56 m/s, a drop by the grade (SimNotes, "The place laid from
-#: the pass", round 14).
+#: where 5 mm up it came down 23.4; taken back by the kitchen shelf's undo of
+#: its round 9 (a `go`), a cup the jaws no longer held was dragged across the
+#: table at 0.56 m/s, a drop by the grade (SimNotes, "The place laid from the
+#: pass", round 14). The shelf's cup slides so too since its round 12.
 PASS_CUP_SLIDE_UP = 0.005
 PASS_CUP_SLIDE = ('''      pull("right", 0, 0, 1, 20, 0.015, give=0)
       if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z")):
@@ -783,6 +783,8 @@ PASS_LIBRARY, PASS = _pass_job()
 #:    `SHELF_STOW_Z` before the walk, the fork by a `pull` that holds its
 #:    line and turn, its hand at least `SHELF_FORK_LEFT` left of the middle;
 #:  - each piece put down only while its hand still holds it (`SHELF_HELD`);
+#:  - the pass's plate read again once laid (`PASS_PLATE_CHECK`, `fix`) and its
+#:    cup's re-set slid on the table (`PASS_CUP_SLIDE`), since round 12;
 #:  - the fork's put-down stepped toward the middle first past the shelf's own
 #:    line, `SHELF_FORK_PUT`, and held to it again after its step
 #:    (`SHELF_FORK_STEP`);
@@ -927,28 +929,13 @@ SHELF_FORK_STEP = ('''  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
 SHELF_HELD = '''  if read("%s.held") < 0.5:
     return
 '''
-#: The cup's re-set (the pass's, `PASS_CUP_AGAIN`) taken back where its move
-#: reads false, the hand sent back to where that move began before the cup
-#: is set down: out of reach, the move swung the hand 5-8 cm to the right,
-#: and where it read false the cup came down 3-7 cm off in 7 of 8, each set
-#: down within 2.5 cm before (SimNotes, "The place laid from the kitchen's
-#: shelf"). Its `go` reads false only where the hand is no longer out or the
-#: robot fell (its distance is the swing's, under `pull`'s 0.6 m).
-SHELF_CUP_UNDO = ('''      if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z")):
-        pass
-''', '''      rx = read("right.x")
-      ry = read("right.y")
-      rz = read("right.z")
-      if not move_hand("right", rx + dx, ry + dy, rz):
-        go("right", rx, ry, rz, 20, 0)
-''')
 #: What the shelf's runs change in the pass's, each (old, new) once: the
 #: trip's walk, the plate's turn, `near`'s distance, the left pre-pose, the
 #: cup's and the fork's looks (the fork's after `near` and after its
 #: pre-pose, and `near`'s own where all three miss), the cup's retries and
-#: its re-set's move taken back, each thin piece's stow before the walk, the
-#: fork's put-down held to its line after its step, and each put-down's
-#: check that its piece is still held.
+#: its re-set slid as the pass's is (`PASS_CUP_SLIDE`), each thin piece's
+#: stow before the walk, the fork's put-down held to its line after its step,
+#: and each put-down's check that its piece is still held.
 SHELF_FROM_PASS = {
   "cup": (("  to_pass(-0.10)\n", "  to_shelf(%(cup_s)g)\n"),
           ("  to_place(%(cup_facing)g)\n", "  to_place(%(cup_facing)g)\n" + SHELF_HELD % "right"),
@@ -1013,7 +1000,7 @@ SHELF_FROM_PASS = {
       pass
     withdraw("right")
 '''),
-          SHELF_CUP_UNDO),
+          PASS_CUP_SLIDE),
   "plate": (("  to_pass(-0.18)\n  if not step(0, 0, %(plate_turn)g):\n    pass\n",
              "  to_shelf(%(plate_s)g)\n"),
             ("  near(90, 0.50, %(plate_aim)g)\n", "  near(90, %(plate_near)g, %(plate_aim)g)\n"),
@@ -1076,33 +1063,40 @@ def _shelf_terms() -> dict:
                 "shelf_fork_left": SHELF_FORK_LEFT,
                 "fork_edge": SHELF_FORK_EDGE, "stow_n": SHELF_FORK_STOW_N,
                 "shelf_fork_put": SHELF_FORK_PUT,
-                "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4)})
+                "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4),
+                "cup_slide_up": PASS_CUP_SLIDE_UP})
   return terms
 
 
 def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the kitchen's shelf's reference: the walk to the
-  shelf, the pass's walk to the place, `near` and `go`, and the pass's three
-  runs changed where `SHELF_FROM_PASS` says, the address its offer gives in
-  its finds."""
+  shelf, the pass's walk to the place, `near`, `go` and `fix`, and the pass's
+  three runs changed where `SHELF_FROM_PASS` says, the address its offer
+  gives in its finds, the plate read again once laid as the pass's is
+  (`PASS_PLATE_CHECK`)."""
   from pluggybot.home import places as addresses
   from pluggybot.home import restaurant
   address = addresses.area(restaurant.TABLE)["address"]
   runs = []
-  for piece, source in (("cup", PASS_CUP), ("plate", PASS_PLATE), ("fork", PASS_FORK)):
+  for piece, source in (("cup", PASS_CUP), ("plate", PASS_PLATE + PASS_PLATE_CHECK), ("fork", PASS_FORK)):
     for old, new in SHELF_FROM_PASS[piece]:
       assert source.count(old) == 1, (piece, old)
       source = source.replace(old, new)
     runs.append(source)
-  # ...each run's terms the pass's, and the shelf's
-  terms = _shelf_terms()
-  _, place, near, go = PASS_LIBRARY[:4]
+  # ...each run's terms the pass's, the plate's read again once laid, and the shelf's
+  terms = {**_shelf_terms(), **_check_terms()}
+  _, place, near, go, fix = PASS_LIBRARY
   return ((SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
                        "last": round(SHELF_ACROSS - SHELF_FIRST, 4)},
-           place, near, go),
+           place, near, go, fix),
           tuple(source % terms for source in runs))
 
 
+#: ⚠ The shelf's library and runs fill a library to its cap (`text.
+#: MAX_PROCEDURES`, 8: five procedures, `fix` among them since round 12, and
+#: three runs), as the pass's do: another helper, or a run that keeps an extra
+#: def, is refused "library is full" in every flight and test that defines the
+#: whole kind in one `Library`.
 SHELF_LIBRARY, SHELF = _shelf_job()
 
 
