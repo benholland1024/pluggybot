@@ -14860,18 +14860,29 @@ passive log of every verb's times and every posture asked or searched):
 - *Asked again from home*, the same reach took a turned stand in 14 of the
   17 (4.7-5.6 s), and in 16 of the 17 its carry searched no posture and
   ended at its distance.
+- *The retry's withdraw* gets no 9 cm lift first, as an open hand that set
+  a piece down does: it goes back along its way in, up along the fingers.
+  All 17 came home in 4.7-4.9 s, none held. In both base tips replayed
+  locally it touched nothing at 5 N or more, and the fork stayed where it
+  lay.
+- *Its cost in time:* the slowest lay (the procedure's own run) was 103 s
+  on both trees, against the 290 s of its own budget.
 
 **What it cannot say.**
 - The 3.1 s is a reading of our reference's own reaches, not a bound any
   robot is told. A robot's own procedure meets the same knife edge, and its
   fall is not counted here.
+- The time is the whole verb's, including the reach's wait for a still
+  trunk before it goes in. In the 17 it acted on, each plan began in a
+  crouch or a bow; none was a stand that only waited.
 - Three reaches of 3.16-3.18 s (a crouch relaxed to the stand turned 15 deg)
   laid on both trees, each about 10 s later with the retry.
 - One second reach went deep again (hc table 1 on the second draw): where
   the base fell, it dropped the fork.
 - The cause stays in the served posture choice (#799, option 2).
-- The source is 2,983 of the language's 3,000 characters: 22 lines'
-  arithmetic is written tight to make room, AST-identical to the base's.
+- The source is 2,983 of the language's 3,000 characters, and the served
+  lay (`solutions.TABLE`) 2,988: 22 lines' arithmetic is written tight to
+  make room, AST-identical to the base's.
 
 ## Debugging workflow that worked
 

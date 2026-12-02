@@ -1325,14 +1325,16 @@ save a filmstrip PNG named after the script.
   carries what it read through its step's own turn; ⚠ the cup's reach is
   aimed inside the band its shallow posture holds, a pull carrying it the
   last of the way; ⚠ the left arm lifts 9 cm before its way home (at 6 a
-  hand nearer the table struck its edge going home); ⚠ a left reach that
-  took more than 3.1 s is taken back and asked again from home before its
-  jaws shut (#799; SimNotes, "A fork's reach planned deep": at a knife edge
-  the fork's reach planned a square deep bow, and its carry from that crouch
-  swung into a deep bow turned the other way, onto the table's top; on one
-  pod the table's 192 flights a tree laid 175 for 164 and fell 0 for 1);
-  ⚠ the source sits at 2,983 of the language's 3,000 characters. On draws
-  nothing was tuned on, 46 of 64. 14 minutes, 79 points (90 for 16 minutes pro rata,
+  hand nearer the table struck its edge going home). On draws nothing was
+  tuned on, 46 of 64 (the 24 and the 46 are the tree before #799). ⚠ A left
+  reach that took more than 3.1 s is taken back and asked again from home
+  before its jaws shut (#799; SimNotes, "A fork's reach planned deep": at a
+  knife edge the fork's reach planned a square deep bow, and its carry from
+  that crouch swung into a deep bow turned the other way, onto the table's
+  top; on one pod the table's 192 flights a tree laid 175 for 164 and fell 0
+  for 1, the bar's 32 draws over the tour 28 for 27); ⚠ the source sits at
+  2,983 of the language's 3,000 characters, the served lay at 2,988. 14
+  minutes, 79 points (90 for 16 minutes pro rata,
   Ben's call), 9.82 Wh from the dearest station (`energy.json`). ⚠ ITS
   PLACE LAID FROM THE PASS IS A KIND OF ITS OWN, NOT OFFERED: Ben's word
   of 11-30 offered it, and on the release tree its reference read 22 of 32

@@ -368,7 +368,8 @@ PLACE = '''def place_cube():
 #: back and asked once more, the arm from home (#799; SimNotes, "A fork's
 #: reach planned deep"): carried from there, the fork's pull swung into a deep
 #: bow turned the other way, the jaw or the torso onto the table's top. ⚠ It
-#: sits at the language's 3,000 characters: its arithmetic is written tight.
+#: sits at 2,983 of the language's 3,000 characters, the served lay
+#: (`solutions.TABLE`) at 2,988: its arithmetic is written tight.
 TABLE = '''def lay_place():
   budget(steps=190, seconds=290)
   spot(93)
