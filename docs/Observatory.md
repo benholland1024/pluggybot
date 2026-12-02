@@ -26,8 +26,8 @@ the clock, the packs, the deaths and the jobs, and drops both robots' bodies
 and maps, as the shop shelf's store does at its release.
 
 **What the period is for.**
-- **The acceptance**: in the served table jobs (`set_table`, and the
-  kitchen shelf's or the pass's place if Ben offers them), how many plates
+- **The acceptance**: in the served table jobs (`set_table` and the pass's
+  place, and the kitchen shelf's if Ben offers it), how many plates
   are let go while carried, and how often a plate's tilt in its pinch grows
   past 5 deg before its walk. Measured offline (one EPYC 7K62, beside
   `loop-staging` 255992c0): the kitchen shelf's reference laid 26 of 32 over

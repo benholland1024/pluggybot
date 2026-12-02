@@ -15137,13 +15137,14 @@ what the plate stands on as a real plate's foot ring is (C8, #771's comment of
   27 of 32 on both walls, held out (32-63) 30 on both, the served `set_table`
   over the tour 27 on the 16-box plate and 29 here, no fall in either but one:
   held out at set-out 41 the robot fell here where it stood on the 16-box
-  plate. Both flights reached the same verbs into the fork's trip -- its carry
-  stopped on "feet moved", then its put-down pressed down from there -- and
-  both tipped back over it: on the 16-box plate the torso came down on the
-  table's top at about 100 N, 42 deg, and stood again; here it went over.
-  Nothing touched the plate in that trip on either wall (the contacts of 5 N
-  or more, every 20 ms, recorded on both replays): the table check's own fork
-  put-down, after a carry its feet stopped (#799). On a second noise draw of
+  plate. Both flights reached the same verbs into the fork's trip and both
+  tipped back in it: on the 16-box plate the torso came down on the table's
+  top at about 100 N, 42 deg, and stood again; here it went over. Nothing
+  touched the plate in that trip on either wall (the contacts of 5 N or more,
+  every 20 ms, recorded on both replays): it is the table check's own fork
+  trip, whose tips begin inside the fork's carry after its reach planned a
+  deep bow (#799, "A fork's reach planned deep", above: the reference asks
+  such a reach again since). On a second noise draw of
   the table's 96 flights a tree, the 16-box plate laid 80 with a fall (the
   check's set-out 6, in the fork's trip again) and this one 78 with none:
   over both draws, 164 and 164, a fall each, the flips 13 one way and 13 the
