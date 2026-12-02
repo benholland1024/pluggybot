@@ -808,8 +808,9 @@ class Body(abc.ABC):
     "let go" -- a `verb`'s, a grip it began with lost on its way, ended
     where the hand is (#742) -- "fell", "feet moved", "out of time"), in
     how long, how far the hand went (`moved`, m), how far short of where
-    it was going it ended by its own reading (`shortM`, m; none where it
-    never moved on, "not out" or "fell") and where it ended up from
+    it was going it ended by its own reading (`shortM`, m: the whole way
+    where no posture reached it and nothing moved; none where it never set
+    off, "not out" or "fell") and where it ended up from
     where it began (`dx`, `dy`, `dz`, believed world frame, m). `verb`: a
     procedure's, whose posture the other hand's grip keeps (#719), never
     the loop's own (a charge's)."""
