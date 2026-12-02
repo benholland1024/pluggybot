@@ -59,10 +59,12 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from pluggybot.challenge.lid import against
 from pluggybot.humanoid.body import (BOW_CLEAR_M, STEP_DY_LEFT_AFTER_M, STEP_DY_SHORT_M,
                                      STEP_FRONT_HALF_M, STEP_FRONT_M, STEP_KEEP_DOWN_M, STEP_KEEP_M,
                                      STEP_JUMP_M, STEP_LEAST_M, STEP_LOW_M, STEP_PRESSED_M,
-                                     STEP_PRESSED_SHARE, STEP_SHORT_M, STEP_WALL_M, WALK_KEEP_M)
+                                     STEP_PRESSED_SHARE, STEP_SHORT_M, STEP_STALL_PRESSED_SHARE,
+                                     STEP_WALL_M, WALK_KEEP_M)
 from pluggybot.humanoid.mission import KNEE_Z
 from pluggybot.humanoid.reach import (CARRY_PRESSED_SHARE, LIFT_M as HELD_LIFT_M, LIFTS as HELD_LIFTS,
                                       PRESSED_ASK_N, TIP_ROLL_RAD as HELD_ROLL_RAD)
@@ -1586,16 +1588,32 @@ def _step(life, args: dict) -> Routine:
       # live runs with a stall, and a readout onto a line of its own in 5 (#751)
       reason = step_stuck_said(stuck)
       return {"ok": False, **out, "reason": reason, "brief": reason.partition(":")[0]}
+    if rep["why"] == "pressed":
+      # ...its two counts alone, before the colon, where the rest would move
+      # anything else History's line says, as a stall's head (#728's shorter
+      # form; #766's review: a stall read pressed lost #751's)
+      reason = step_pressed_said(rep)
+      return {"ok": False, **out, "reason": reason, "brief": reason.partition(":")[0]}
     reason = (STEP_KEPT_OFF[kept["by"]].format(**kept) if kept
-              else STEP_PRESSED.format(**rep) if rep["why"] == "pressed"
               else STEP_WHY.get(rep["why"], "your step stopped short"))
     return {"ok": False, **out, "reason": reason}
   return {"ok": True, **out}
 
 
-#: ...and one its scans say went under half of what its legs count (#718).
-STEP_PRESSED = ("your legs counted {legsCm:.0f} cm along the way you stepped, but your scans of "
-                "the room put you only {scansCm:.0f} cm on: something held your body back")
+#: ...and one its scans say went under half of what its legs count (#718), or
+#: a stall once under way under `STEP_STALL_PRESSED_SHARE` (#766): each count
+#: printed against the other (`lid.against`, #737's rule: at the stall's bar
+#: two whole cm can read the same), along the way that walk went (`STUCK_WAYS`:
+#: one of an oblique step's two walks names its own, as a stall's words do).
+STEP_PRESSED = ("your legs counted {legs} cm {way}, but your scans of the room put you only "
+                "{scans} cm on: something held your body back")
+
+
+def step_pressed_said(rep: dict) -> str:
+  """A pressed step's reason (#718, #766), off `_pressed`'s record."""
+  scans, legs = against(float(rep["scansCm"]), float(rep["legsCm"]))
+  return STEP_PRESSED.format(legs=legs, scans=scans,
+                             way=STUCK_WAYS[(rep.get("stuck") or {}).get("way")])
 
 
 def _pressed(rep: dict, ahead: float, left: float) -> dict:
@@ -1604,17 +1622,32 @@ def _pressed(rep: dict, ahead: float, left: float) -> dict:
   `STEP_PRESSED_SHARE` of what its legs count, these at least
   `STEP_PRESSED_M` along its walk's way (after its turn), did not go (#718):
   "pressed", `step.*` then the scans' move -- never judged where its belief
-  jumped as it walked (`jump`, past `STEP_JUMP_M`)."""
+  jumped as it walked (`jump`, past `STEP_JUMP_M`). One whose walk stalled
+  once under way (`stuck`, #751) is judged so under `STEP_STALL_PRESSED_SHARE`,
+  on that walk alone (`walk`: its own way and travel, never an oblique step's
+  other walk; #766: a hand pressed on a counter held the body back while its
+  legs counted on); one that got nowhere in its walk's first window, or kept
+  off something (`keptOff`, never with `stuck`), never."""
+  walk = rep.get("walk") or rep
+  if rep.get("why") == "stepped":
+    share, walk = STEP_PRESSED_SHARE, rep
+  elif (rep.get("why") == "blocked"
+        and walk.get("underWay", (rep.get("stuck") or {}).get("underWay"))):
+    # ...the walk under way by its own windows: an oblique step's second walk
+    # is under way as a step where the first walked
+    share = STEP_STALL_PRESSED_SHARE
+  else:
+    return rep
+  ahead, left = float(walk.get("ahead", ahead)), float(walk.get("left", left))
   n = math.hypot(ahead, left)
-  if (rep.get("why") != "stepped" or "mdx" not in rep or not n
-      or float(rep.get("jump", 0.0)) > STEP_JUMP_M):
+  if "mdx" not in walk or not n or float(rep.get("jump", 0.0)) > STEP_JUMP_M:
     return rep
   # ...along its walk's way in the frame it stood in before: after its turn
   c, s = math.cos(float(rep.get("turn", 0.0))), math.sin(float(rep.get("turn", 0.0)))
   ux, uy = (c * ahead - s * left) / n, (s * ahead + c * left) / n
-  legs = float(rep["dx"]) * ux + float(rep["dy"]) * uy
-  scans = float(rep["mdx"]) * ux + float(rep["mdy"]) * uy
-  if legs < STEP_PRESSED_M or scans >= STEP_PRESSED_SHARE * legs:
+  legs = float(walk["dx"]) * ux + float(walk["dy"]) * uy
+  scans = float(walk["mdx"]) * ux + float(walk["mdy"]) * uy
+  if legs < STEP_PRESSED_M or scans >= share * legs:
     return rep
   return {**rep, "why": "pressed", "dx": float(rep["mdx"]), "dy": float(rep["mdy"]),
           "legsCm": 100 * legs, "scansCm": 100 * scans}
@@ -1932,7 +1965,8 @@ HANDS_VERBS: dict[str, Verb] = {
                "that near already, a walk goes along it but no nearer. "
                "That too reads false and says so. A walk your LIDAR's scans of the room say "
                f"went under {STEP_PRESSED_SHARE:g} of what your legs count, these "
-               f"{100 * STEP_PRESSED_M:.0f} cm or more, reads false: pressed on something, a "
+               f"{100 * STEP_PRESSED_M:.0f} cm or more -- under {STEP_STALL_PRESSED_SHARE:g}, where "
+               "it stalled -- reads false: pressed on something, a "
                "stride can come down where it began while your legs count it; `step.*` then "
                "says what your scans do. "
                "A turn lands within a degree or two of what you asked -- one that does not "

@@ -12043,6 +12043,60 @@ reckoning by both soles or by the reading ahead closing:
   seats and its lost search the base's, none slower; the pair's recorded
   day unmoved. The period of `loop-step` (Observatory.md) has the rest.
 
+## A stall judged as a press (issue #766)
+
+On 11-25 Rowan's `door_p7` stepped 0.11 m at a time into the storeroom's
+counter (its line 39), turned 17-39 deg left of square, its right gripper
+hanging at its side on the counter at 21-41 N. Of its 36 steps there over two
+runs, 8 read that the step got nowhere and 1 read pressed. C1's 8 replays of
+the second run at its live draw (the loop of 11-25b, ff2896af) held 159 such
+steps, the gripper on the counter in every one, 17 of them stalls. #718's
+rule judged only a walk that stepped, and its bar, half the legs' count,
+caught 1 of the 16 stalls whose legs counted 4 cm or more.
+
+**Measured** (C20, the loop of 11-26b), along the way `steps._pressed` judges
+a step, after the record's turn: the issue's figures were along the ask, and
+these walks turned 10-18 deg as they went. The scans are the believed
+stance's move, which on C20's replays of the run is the code's `mdx`/`mdy`
+to 0.1 cm in every step:
+- the 16 stalls, every one under way and the step's one walk: scans 0.47-0.80
+  of the legs' count, the soles 0.41-0.79; the legs counted 1.5-3.4 cm past
+  where the soles went;
+- untouched walks that stepped, legs 4 cm or more (C1's 88 replays, X5's 200
+  tries): of all 748, 0.773 at the least (a 12 cm step back) and 1 under
+  0.8; of the 190 whose legs counted 4-8 cm, a stall's length, 0.872 at the
+  least. Backward walks read lowest (135, least 0.773; ahead 445, 0.872), but
+  not at a stall's length (12 of 4-8 cm, least 0.999; 25 of 4-12 cm, 0.982):
+  the two lowest went 12 and 20 cm;
+- walks that stepped with a hand on the counter: 58 of 224 under 0.8.
+
+**What is true now** (#766 (a), its option 2, and its review's first round):
+a walk that stalled once under way (`stuck`) whose scans went under 0.8 of
+what its legs count (`STEP_STALL_PRESSED_SHARE`), these 4 cm or more, reads
+pressed in #718's words, `step.*` the scans'. It is judged on the walk that
+stalled alone (the record's `walk`, its own way and its travel from where it
+set off): judged over both walks, an oblique step whose walk ahead was held
+back read pressed for a sidestep that stalled 0.5 cm on, at the stall's bar
+a walk that stepped. Its words name that walk's way as a stall's do ("to your
+left"), and its two counts are printed against each other (`lid.against`,
+#737's rule): at this bar two whole cm can read alike, "4 cm, but only 4 cm".
+A walk that got nowhere in its first window by its own windows (none such
+was measured; an oblique step's second walk is under way as a step where its
+first walked), a step kept off something and one its belief jumped across are
+never judged so, and a walk that stepped keeps #718's half. The step's text
+says both bars. No motion moves: flown base against branch, every flight
+ended in the same state bit for bit, its steps and its calls the same, and
+only the stalls' verdicts moved. A press's shorter form is its two counts,
+the words before its colon (the second review: a stall read pressed lost
+#751's head): History says it where the full words would move anything
+else. At 97 characters against a stall's head's 17, a pressed stall that is
+the first false read of its line can still push a later line's reason into
+"(+N more)" on a tight line (a 190-230 character reason after it), where the
+stall's head left room. On every real run line measured (both live runs, 288
+replays laid again in today's words) line 39 was never said. ⚠ The bar is
+read off one counter, one procedure and one run, and the 16th stall stands
+at 0.799.
+
 ## A way home something holds (issue #693's live family)
 
 On 11-15 three of Rowan's falls at the storeroom's counter came after a
