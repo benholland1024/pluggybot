@@ -10,6 +10,43 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The plate's wall in 48 boxes (#771; A6, `loop-771`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were; no History line and no verb's text moves. What moves
+is the served plate's shape and, through it, every flight that carries it.
+
+**The change** (`dishware.PLATE_WALLS`, `INERTIA_WALLS`, `plate_inertial`;
+SimNotes, "The plate's wall in 48 boxes"). The plate's wall is 48 boxes, 7.5
+deg apart, each outer face 11.8 mm against a pad's 30 mm, where it was 16
+boxes 22.5 deg apart; its mass, centre, frame and inertia are the 16-box
+plate's to the bit. Both `home_humanoid` scenes carry the new wall (the site
+re-vendors them). ⚠ The world's fingerprint moves with it: the deploy keeps
+the clock, the packs, the deaths and the jobs, and drops both robots' bodies
+and maps, as the shop shelf's store does at its release.
+
+**What the period is for.**
+- **The acceptance**: in the served table jobs (`set_table`, and the
+  kitchen shelf's or the pass's place if Ben offers them), how many plates
+  are let go while carried, and how often a plate's tilt in its pinch grows
+  past 5 deg before its walk. Measured offline (one EPYC 7K62, beside
+  `loop-staging` 255992c0): the kitchen shelf's reference laid 26 of 32 over
+  the tour and 29 of 32 on 32 draws sealed by 765db39, no fall, where the
+  16-box plate laid 26 and 16 (7 plates let go carried there, none here); of
+  Ben's bar of 11-16 only the table's 96 flights a tree moved, even over two
+  noise draws (164 and 164 passes, a fall each).
+- **What it costs**: measured offline (one EPYC 7K62, 8 interleaved rounds of
+  the pair's walks across the house), the place set out cost the pair 0.4 %
+  of its pace more than the 16-box plate set out did (0.891x against 0.894x
+  real time), and put away 0.5 % (0.899x against 0.905x). Set out and awake,
+  the plate rests on 197 contacts where 16 boxes made 69; asleep it makes
+  none. Near it every ray pays for its 50 geoms (a LIDAR cast at the table
+  12.8 ms against 11.0). The served pair's real-time multiple while a table
+  job is held, and while its place stands set out, is the period's to read.
+- **What would close it**: a plate let go while carried from a pinch that
+  closed square on one box's face, or a served job lost to a plate the robot
+  could not set down within its tolerance where the 16-box plate laid it.
+
 ### A hand hanging at rest that reads a push is drawn in (#798's option (b'), C5 and C5b, `loop-798b`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
