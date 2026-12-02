@@ -273,17 +273,13 @@ def test_a_restart_puts_the_stock_away_where_a_robot_stands_and_sets_it_out_once
 
 def test_an_offer_a_restart_holds_back_is_shown_to_nobody_and_taken_by_nobody_until_set_out(
     tmp_path, monkeypatch):
-  """#802: while a restart holds an open offer's set-out back for a robot
-  standing where its things go (`set_out_unseen`), no robot is shown it
-  (`shown_offers`) and a take of it is refused, said in History
-  (`_no_take`) -- left takeable, its sentence said its stock was set out
-  while it lay under the floor, and a robot that took it and walked to
-  where the stock is picked, inside the cart's box, held its own job's
-  stock away for as long as it stood there (never by leaving the holder out
-  of the check, which would set the cart down inside it). Once nothing
-  stands there the sweep sets the stock out (`_set_out_held_back`), and the
-  offer is shown and taken as any other. In a restart's own order: the
-  save, the offer, `restore_jobs`, the save's places, `set_out_unseen`."""
+  """#802 (why: Webserver.md, "A restart is a continuation"): while a restart
+  holds an open offer's set-out back for a robot standing where its things
+  go (`set_out_unseen`), no robot is shown it (`shown_offers`) and a take of
+  it is refused, said in History (`_no_take`); once nothing stands there the
+  sweep sets the stock out (`_set_out_held_back`), and the offer is shown
+  and taken as any other. In a restart's own order: the save, the offer,
+  `restore_jobs`, the save's places, `set_out_unseen`."""
   from pluggybot import continuation
   from pluggybot.lifecycle import HELD_BACK, shown_offers
   from pluggybot.mind.thoughts import HISTORY

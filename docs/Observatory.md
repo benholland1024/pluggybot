@@ -17,20 +17,22 @@ for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
 `53cee523`, at `loop-staging` cfdca74c). One History line is new, said only
 where a robot takes such an offer: `could not take t_0042 (stock_shelf): its
 things are not set out while a robot stands where they go, and it cannot be
-taken until they are` (`HELD_BACK`; 154 characters at most with its stamp).
-Its words are a draft for Ben.
+taken until they are` (`HELD_BACK`; with its stamp, 150 characters for
+`stock_shelf` and 154 at most, for `set_table_shelf` or `stock_shelf_far`, a
+seven-digit clock and a four-digit job). Its words are a draft for Ben.
 
-**The change** (`HubLifecycle._held_back`, `shown_offers`, `_claim_task`).
-While a restart holds an open table or shop offer's set-out back for a robot
-standing where its things go -- one made between the world's last save and
-an end that saved nothing, or one held back when the save was taken
-(`set_out_unseen`; set out by the sweep once nothing stands there,
-`_set_out_held_back`) -- no robot is shown the offer (`offeredTasks`, and a
+**The change** (`HubLifecycle._held_back`, `shown_offers`, `_claim_task`;
+why, Webserver.md, "A restart is a continuation"). While a restart holds an
+open table or shop offer's set-out back for a robot standing where its
+things go (`set_out_unseen`, until the sweep sets them out,
+`_set_out_held_back`), no robot is shown the offer (`offeredTasks`, and a
 `nothing_to_do` row's `offers` / `none` with it), and a take of it is
 refused and said in History, as #648's takes are. Once its things are set
 out it is shown and taken as any other. Its deadline and its sentence are
-as they were: it may lapse unseen. A job a robot already held when the world
-stopped is left as it was: the offering's open edge, half closed.
+as they were. No robot is told it is held back, nor that it is the one
+standing in the way, as none is told the producer holds an offer back for
+it (`busy`). A job a robot already held when the world stopped is left as
+it was: the offering's open edge, half closed.
 
 **How it is read**: a restart that holds an offer back says so on the log
 (`TASK t_N: a robot stands where the shop_shelf's things go: put away until
@@ -43,6 +45,8 @@ restarts hold nothing back.
 - **The acceptance**: every hold-back, how long it held and how its offer
   ended (taken once set out, lapsed while held back), and every take
   refused for it.
+- **What it costs**: an offer that lapses unseen while a robot stands where
+  its things go, that robot never told.
 - **What would close it**: a take refused, or an offer hidden, while its
   things were out (the world read wrong), or a held job left waiting on its
   own holder (the half left open).

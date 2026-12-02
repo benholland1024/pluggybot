@@ -370,8 +370,10 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   and it cannot be taken until they are" (#802): left takeable, its
   sentence said its things were set out, and a robot that took it and
   walked to where they go held its own job's things away for as long as it
-  stood there. A job a robot already held when the world stopped is left
-  as it was.
+  stood there. No robot is told an offer is held back, nor that it is the
+  one standing where its things go, as none is told the producer holds an
+  offer back for it (`busy`): the offer can lapse unseen. A job a robot
+  already held when the world stopped is left as it was.
 - **Another body in the same house** (#559: Luca and Rowan keep who they are
   in new bodies). A save of one body's world carries on in another body's
   world of the same house (`lifecycle.HOUSES`) as a changed world does,
