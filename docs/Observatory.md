@@ -17,9 +17,9 @@ observatory is NOT a result: it reports into the issue it informs.
 its step and History "your left hand got there, but ended 7 deg off the turn
 asked" (its number its hand's reading) where it said "your left hand
 was held back short of it: what it holds or pushes on stopped it"; held back
-by its place, it reads as before. The prompt `87e52cc0…` (72,462 characters,
+by its place, it reads as before. The prompt `9a3e6779…` (74,150 characters,
 17 sections) and the session host's hello `53cee523` are byte for byte as
-they were on `loop-staging` e0eaf6e2 (as `3f8b2dc7…` and `9dcf6202` were on
+they were on `loop-staging` 94836f01 (as `3f8b2dc7…` and `9dcf6202` were on
 16519f71, where this change was built).
 
 **The change** (`Reach._held`, `reach.ARRIVE_ROT`; SimNotes, "A turned carry
