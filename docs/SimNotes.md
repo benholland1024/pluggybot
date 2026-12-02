@@ -9500,7 +9500,9 @@ laid 25 of 32 on the bar's draws and 25 of 32 on 32 draws sealed by that
 commit, no fall, on the release tree: THE BAR IS MET, BOTH HALVES.
 On #771's 48-box plate the reference before round 12 laid 26 of 32 over the
 tour and 29 of 32 on 32 draws sealed by 765db39, no fall, where the 16-box
-plate beside it laid 26 and 16 (A6; "The plate's wall in 48 boxes", below).
+plate beside it laid 26 and 16 (A6; "The plate's wall in 48 boxes", below);
+on 94836f01, 26 and 24 where 26 and 20 (C8), and with round 12's levers, on
+cfdca74c, 24 and 23 where 25 and 21 (C8, below).
 Its largest miss on the dev draws and the bar's is the plate let go carried,
 which a rounder wall all but took away (#771): on the 16-box plate the
 reference cannot steer the pinch that lets it go (round 12). The fork's largest was its stow
@@ -15211,6 +15213,41 @@ what the plate stands on as a real plate's foot ring is (C8, #771's comment of
 - **The place laid from the pass** on it laid 24 of 32 over the tour and 24
   of 32 on 32 draws sealed by 765db39, no fall, where the 16-box plate laid 22
   and 25 on the same draws.
+- **On today's head** (C8, one Intel Xeon E5-4667 v4, `loop-771b` e3f49b34
+  beside `loop-staging` 94836f01, which since 255992c0 carries #798 (b')'s
+  draw-in, the pass's three levers and #799's retry; B9's arm loop since, bit
+  for bit). Ben's bar again moved only the table's flights: the 640 others,
+  the robots' own 200 tries and the station's three checks were the base's
+  exactly. The table's 192 flights a tree over the same two noise draws laid
+  167 where the 16-box plate laid 171, no fall on either (lost 16, gained 12,
+  a two-sided sign test's p 0.57): of the 16 lost, the cup 11 -- six ended
+  2.5-4.6 cm from its place where the base's lay 0.4-2.4, five came down, four
+  of them let go carried --, the fork 4 and the plate one set down at 0.7 m/s;
+  of the 12 gained, the base's fork 6, its cup 4 and its whole place laid 11-22
+  cm off 2. So by Ben's bar's letter over
+  both draws the plate is 4 passes short (1,229 of 1,472 against 1,233; on the
+  first draw alone 619 against 618), even on falls (4 and 4, the same two
+  flights on each tree). The served `set_table` over the tour laid 29 where
+  27 on the first draw and 25 where 28 on the second. The kitchen shelf's
+  reference before round 12 laid 26 of 32 over the tour and 24 of 32 on 32
+  draws sealed by e3f49b3, no fall, where the 16-box plate laid 26 and 20 (a
+  plate let go carried 1 time against 4); its 64 tour flights ended bit for bit
+  where A6's did, on another CPU and the tree before. The pass, with its three
+  levers, laid 25 and 24 of 32 (90a6453e's sealed draws), no fall, where the
+  16-box plate laid 27 and 27, one a fall in the fork's pull back from the
+  pass. With round 12's levers (A9's, on `loop-staging` cfdca74c, the same
+  pod) the kitchen shelf's reference laid 24 and 23 of 32 sealed by 5a837671
+  on the 48-box plate and 25 and 21 on the 16-box plate, no fall: the sealed
+  half short on both, the pairs even (+15 -14). The 16-box arm is a replicate
+  of round 12's bar on the code it was offered on, another CPU type and a
+  fresh seal: with round 12's own 25 and 25, 96 of 128. There the plate came
+  down unheld or too fast 11 times on the 16-box plate and 2 on the 48-box,
+  and other misses rose in their place (the fork's pick closing on nothing 3
+  times against none, a tag out of a look's picture 4 against 2, a reach 3
+  against none): every flight parts from its base at its first walk to the
+  shelf, where the plate comes within its sensors' reach. The pair's recording does not move
+  (re-flown on osmesa on both trees: the committed copy but two wall-clock
+  stamps).
 - **What it costs.** Set out and awake, the plate rests on 197 contacts
   where 16 boxes made 69 (the place 208-210 against 80-82); it sleeps within about
   100 steps of coming to rest, and asleep it makes none, on either wall. So

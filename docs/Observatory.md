@@ -10,7 +10,7 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### The plate's wall in 48 boxes (#771; A6, `loop-771`) — opens when this PR is deployed
+### The plate's wall in 48 boxes (#771; A6, `loop-771`; C8, `loop-771b`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
 for byte as they were; no History line and no verb's text moves. What moves
@@ -34,7 +34,13 @@ and maps, as the shop shelf's store does at its release.
   the tour and 29 of 32 on 32 draws sealed by 765db39, no fall, where the
   16-box plate laid 26 and 16 (7 plates let go carried there, none here); of
   Ben's bar of 11-16 only the table's 96 flights a tree moved, even over two
-  noise draws (164 and 164 passes, a fall each).
+  noise draws (164 and 164 passes, a fall each). Again on `loop-staging`
+  94836f01 and cfdca74c (one Xeon E5-4667 v4, C8): only the table's flights
+  moved, 167 passes against 171 over the two draws, no fall either way (by
+  the bar's letter 4 passes short); the kitchen shelf's reference before
+  round 12 laid 26 and 24, and A9's (served) 24 and 23, where the 16-box
+  plate laid 26 and 20, and 25 and 21; the pass 25 and 24 where 27 and 27
+  with a fall.
 - **What it costs**: measured offline (one EPYC 7K62, 8 interleaved rounds of
   the pair's walks across the house), the place set out cost the pair 0.4 %
   of its pace more than the 16-box plate set out did (0.891x against 0.894x

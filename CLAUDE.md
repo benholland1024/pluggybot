@@ -1412,7 +1412,10 @@ save a filmstrip PNG named after the script.
   three levers above on `loop-staging` 84dfebdd), no fall, one pod, where
   on the release tree the reference without them read 22 and 28 (A3) and
   with the first two 22 and 25 (on the 48-box plate, without them, 24 of 32
-  over the tour and 24 of 32 on 32 draws sealed by 765db39, no fall, A6)
+  over the tour and 24 of 32 on 32 draws sealed by 765db39, no fall, A6;
+  with them, on `loop-staging` 94836f01, 25 and 24 on the bar's and
+  90a6453e's draws, no fall, where the 16-box plate laid 27 and 27 with a
+  fall, C8)
   (SimNotes, "The place laid from the pass",
   has every round): 26 minutes, 146 points, 20.593 Wh from the dearest
   station, offered. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
@@ -1463,7 +1466,10 @@ save a filmstrip PNG named after the script.
   cannot steer the pinch that lets a heavy plate go (SimNotes, "Round 12"),
   the miss #771's 48-box wall took away: on it the reference before those
   levers laid 26 of 32 over the tour and 29 of 32 sealed by 765db39, no fall
-  (A6). ⚠ The dev draws
+  (A6), and 26 and 24 sealed by e3f49b3 on `loop-staging` 94836f01, where the
+  16-box plate laid 26 and 20 (C8); ⚠ with them (cfdca74c) on fresh draws it
+  laid 24 and 23 sealed by 5a837671 on the 48-box plate and 25 and 21 on the
+  16-box plate, no fall: the sealed half short on both (C8). ⚠ The dev draws
   4000-4063 flatter it (it was chosen on them; on fresh draws it laid 65 of 128
   on the 16-box plate): read a lever that flies the fork's trip afresh on fresh
   draws.
