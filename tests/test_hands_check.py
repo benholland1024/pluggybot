@@ -696,10 +696,11 @@ def _table_tags() -> dict:
           92: (*at["fork"], h + 2 * dish.HANDLE[2])}
 
 
-def _table_flown(hide=None, drift=0.0):
+def _table_flown(hide=None, drift=0.0, slow=None):
   """Our table procedure on a stub that does every move at once, as asked, and sees each tag
   where the set-out's middle puts it -- but where `hide(tag, body)` says -- each step turning
-  `drift` rad more than it asked, as a live one does: each grip it shut (the hand, where,
+  `drift` rad more than it asked, as a live one does, and each reach taking the seconds
+  `slow(side, n)` gives its side's n-th (1 the first): each grip it shut (the hand, where,
   turned how, at what squeeze), each verb as it began (its arguments and where each hand was),
   and the run."""
   from pluggybot.body import StubBody
@@ -724,6 +725,8 @@ def _table_flown(hide=None, drift=0.0):
     def reach_routine(self, side, pos, rot=None, **kw):
       self.turns[side] = np.asarray(rot, dtype=float)
       self.reached[side] = self.reached.get(side, 0) + 1
+      if slow is not None and slow(side, self.reached[side]) > 0.0:
+        yield from self.hold_routine(slow(side, self.reached[side]))
       return (yield from super().reach_routine(side, pos, rot, **kw))
 
     def grip_routine(self, side, closed, force=None):
@@ -867,6 +870,29 @@ def test_a_cup_reach_that_bows_out_of_the_plates_tags_view_goes_home_and_reaches
   assert again[1]["z"] - first[1]["z"] >= 0.01
   seen, _, _ = _table_flown()
   assert np.allclose(body.shuts[0][1], seen.shuts[0][1], atol=1e-9)
+
+
+def test_a_left_reach_that_took_more_than_3_1_s_is_taken_back_and_asked_again_from_home():
+  """⚠ A LEFT REACH OVER 3.1 S IS ASKED ONCE MORE, THE ARM FROM HOME, BEFORE ITS JAWS SHUT (#799;
+  SimNotes, "A fork's reach planned deep"): at a knife edge the fork's reach planned a square
+  deep bow and stood in a crouch, 3.8-3.9 s where the turned stand took 2.4 -- and carried from
+  there, the fork's pull swung into a deep bow turned the other way, its jaw or the torso onto
+  the table's top. A reach under it is left as it reached."""
+  def lefts(log):
+    return [(v, a) for v, a, _ in log
+            if a.get("hand") == "left" and v in ("reach", "withdraw", "close_hand")]
+  _, ran, log = _table_flown()
+  assert ran["ok"], ran
+  plain = [v for v, _ in lefts(log)]
+  assert plain == ["reach", "close_hand", "withdraw", "reach", "close_hand", "withdraw"], plain
+  _, ran, log = _table_flown(slow=lambda side, n: 3.2 if (side, n) == ("left", 2) else 0.0)
+  assert ran["ok"], ran
+  fork = lefts(log)[3:]
+  assert [v for v, _ in fork] == ["reach", "withdraw", "reach", "close_hand", "withdraw"], fork
+  assert fork[0][1] == fork[2][1]
+  _, ran, log = _table_flown(slow=lambda side, n: 3.0 if (side, n) == ("left", 2) else 0.0)
+  assert ran["ok"], ran
+  assert [v for v, _ in lefts(log)] == plain
 
 
 # ---- the cube's procedure: its tries ------------------------------------------------------
