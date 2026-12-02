@@ -1029,40 +1029,32 @@ def test_the_shelf_reference_is_a_library_the_served_language_takes():
 
 def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
   """Each run of the shelf's, from its walk to the place on, is the pass's
-  run byte for byte but its check that the piece is still held and the cup's
-  re-set's move taken back where it reads false (`SHELF_CUP_UNDO`): the shelf
-  changes how a piece is fetched, and that one failure's answer. The fork's
-  step before its put-down is the same on both (`SHELF_FORK_STEP`,
-  `PASS_FORK_STEP`: past one line, held to it again after the step), and the
-  pass's plate read again once laid (`PASS_CHECK`, its run's tail and `fix`)
-  and its cup's re-set slid on the table (`PASS_CUP_SLIDE`) are the pass's
-  alone: the shelf was never read with them."""
+  run byte for byte but its check that the piece is still held: the shelf
+  changes how a piece is fetched. The fork's step before its put-down is the
+  same on both (`SHELF_FORK_STEP`, `PASS_FORK_STEP`: past one line, held to
+  it again after the step), and so are the plate read again once laid
+  (`PASS_PLATE_CHECK`, its run's tail, and `fix`) and the cup's re-set slid on
+  the table (`PASS_CUP_SLIDE`): the pass's levers of the loop of 11-30, the
+  shelf's since its round 12."""
   from pluggybot.challenge import solutions
-  undo_old, undo_new = solutions.SHELF_CUP_UNDO
-  lifted, slid = solutions.PASS_CUP_SLIDE
-  slid = slid % {"cup_slide_up": solutions.PASS_CUP_SLIDE_UP}
-  terms = solutions._shelf_terms()
+  terms = {**solutions._shelf_terms(), **solutions._check_terms()}
   step = solutions.SHELF_FORK_STEP[1] % terms
+  slid = solutions.PASS_CUP_SLIDE[1] % terms
   check = solutions.PASS_PLATE_CHECK % {**solutions._pass_terms(), **solutions._check_terms()}
   for run, (shelf, pass_, hand) in enumerate(zip(solutions.PROCEDURES["set_table_shelf"],
                                                  solutions.PROCEDURES["set_table_pass"],
                                                  ("right", "left", "left"))):
-    if run == 0:
-      assert pass_.count(slid) == 1 and slid not in shelf
-      pass_ = pass_.replace(slid, lifted)
-    if run == 1:
-      assert pass_.endswith(check) and check not in shelf
-      pass_ = pass_[:-len(check)]
     assert shelf.count("  to_place(") == pass_.count("  to_place(") == 1
     lay = shelf[shelf.index("  to_place("):]
     assert lay.count(solutions.SHELF_HELD % hand) == 1, hand
-    if hand == "right":
-      assert lay.count(undo_new) == 1 and pass_.count(undo_old) == 1
-      lay = lay.replace(undo_new, undo_old)
+    if run == 0:
+      assert lay.count(slid) == 1 and pass_.count(slid) == 1
+    if run == 1:
+      assert pass_.endswith(check) and lay.endswith(check)
     if run == 2:
       assert lay.count(step) == 1 and pass_.count(step) == 1, step
     assert lay.replace(solutions.SHELF_HELD % hand, "") == pass_[pass_.index("  to_place("):]
-  assert solutions.LIBRARY["set_table_shelf"][1:] == solutions.LIBRARY["set_table_pass"][1:4]
+  assert solutions.LIBRARY["set_table_shelf"][1:] == solutions.LIBRARY["set_table_pass"][1:]
   assert solutions.LIBRARY["set_table_pass"][4:] == (solutions.PASS_FIX,)
 
 
@@ -1148,7 +1140,9 @@ def test_the_shelf_left_pre_pose_clears_the_board_s_front_edge():
   to `SHELF_LEFT_ROLL` before it bends to `SHELF_LEFT_ELBOW`, no corner of
   the arm comes beyond an edge 0.33 m ahead at or under the board on the way,
   and the gripper ends over the board and under the one above. Off the
-  shelf's runs' own sources, in that order, before the left hand's reach."""
+  shelf's runs' own sources, in that order, before the left hand's reach --
+  and no pass pre-pose at the shelf (the plate read again once laid takes
+  the pass's at the table, after the walk to the place, as the pass does)."""
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import counter as ct
   from pluggybot.home import world as hw
@@ -1163,7 +1157,8 @@ def test_the_shelf_left_pre_pose_clears_the_board_s_front_edge():
     bend = _index(calls, lambda c: c == ("move", ["left_elbow", solutions.SHELF_LEFT_ELBOW]),
                   "left elbow bent", start=roll + 1)
     _index(calls, lambda c: c[0] == "reach" and c[1][:1] == ["left"], "left reach", start=bend + 1)
-    assert not any(c[0] == "move" and c[1][1] in (0.9, 1.4) for c in calls), calls
+    walked = _index(calls, lambda c: c[0] == "to_place", "walk to the place")
+    assert not any(c[0] == "move" and c[1][1] in (0.9, 1.4) for c in calls[:walked]), calls
 
 
 def test_the_shelf_cup_retries_bring_the_hand_out_from_under_the_board_above():
@@ -1729,33 +1724,30 @@ def _shelf_cup_reset(monkeypatch, card: dict, moved: dict, swung: tuple | None,
   return calls, began
 
 
-def test_the_shelf_cup_s_re_set_move_is_taken_back_where_it_reads_false(monkeypatch):
-  """The cup's re-set (the pass's: looked at again set down and still held,
-  lifted 1.5 cm and moved where the card puts its place) moved the cup
-  further off in 7 of the 8 re-sets whose move read false that can be read:
-  out of reach, the move swung the hand 5-8 cm to the right, and the cup came
-  down 3-7 cm off a place it had first been set down within 2.5 cm of (A6's
-  reading of A5's rows; SimNotes, "The place laid from the kitchen's
-  shelf"). Off the
-  reference's own source, run by the language: where the re-set's move
-  reads false, the hand goes back to where the move began by `go` -- the
-  place read as it began, no verb between -- before it sets the cup down;
-  where it reads true, the lifted re-set as it was, nothing added."""
+def test_the_shelf_cup_s_re_set_slides_as_the_pass_s(monkeypatch):
+  """The shelf's cup re-set was the pass's lifted one, its move taken back
+  by a `go` where it read false (its round 9): of the 3 cups the shelf lost
+  in A3's and A6's 96 flights on the release tree, 2 followed a re-set move
+  that read false, the cup let go 2.8 cm off or coming down at 0.55 m/s after
+  the undo. Since its round 12 the shelf slides it as the pass does
+  (`PASS_CUP_SLIDE`). Off the reference's own source, run by the language:
+  no pull between the card's second look and the let-go, the hand moved by
+  what the look reads at the pressed height, `PASS_CUP_SLIDE_UP` higher; and
+  where that move reads false the cup is let go where it is, never taken
+  back."""
+  from pluggybot.challenge import solutions
   card = {"x": 0.47, "y": 0.06, "z": 0.775, "nx": math.cos(0.05), "ny": math.sin(0.05)}
   d = math.radians(2.5)
   turned = {"x": card["x"] * math.cos(d) - card["y"] * math.sin(d),
             "y": card["x"] * math.sin(d) + card["y"] * math.cos(d), "z": card["z"],
             "nx": math.cos(0.05 + d), "ny": math.sin(0.05 + d)}
-  calls, _ = _shelf_cup_reset(monkeypatch, card, turned, swung=None)
-  assert [n for n, _ in calls] == ["reach", "pull", "spot", "pull", "move_hand", "pull", "open_hand"], calls
+  calls, began = _shelf_cup_reset(monkeypatch, card, turned, swung=None)
+  assert [n for n, _ in calls] == ["reach", "pull", "spot", "move_hand", "open_hand"], calls
+  slide = calls[3][1]
+  assert math.isclose(slide["z"], began[-1]["z"] + solutions.PASS_CUP_SLIDE_UP, abs_tol=1e-9), (slide, began)
+  assert not math.isclose(slide["y"], began[-1]["y"], abs_tol=1e-6), "the re-set moved nothing"
   calls, began = _shelf_cup_reset(monkeypatch, card, turned, swung=(-0.01, -0.07))
-  names = [n for n, _ in calls]
-  assert names == ["reach", "pull", "spot", "pull", "move_hand", "go", "pull", "open_hand"], names
-  up, move, back, down = (calls[i][1] for i in (3, 4, 5, 6))
-  assert up["dz"] == 1 and math.isclose(up["distance"], 0.015) and down["dz"] == -1, (up, down)
-  # ...back to where the failing move began, the cup lifted: the hand's place as it began
-  assert [back[k] for k in ("h", "x", "y", "z")] == ["right", *(began[-1][k] for k in "xyz")], (back, began)
-  assert not math.isclose(move["y"], began[-1]["y"], abs_tol=1e-6), "the re-set moved nothing"
+  assert [n for n, _ in calls] == ["reach", "pull", "spot", "move_hand", "open_hand"], calls
 
 
 def test_the_pass_cup_s_re_set_slides_and_lets_go_where_its_move_ends(monkeypatch):
@@ -1768,7 +1760,7 @@ def test_the_pass_cup_s_re_set_slides_and_lets_go_where_its_move_ends(monkeypatc
   the let-go -- never lifted, never pressed again -- the hand moved by what the
   look reads at the pressed height, `PASS_CUP_SLIDE_UP` higher; and where that
   move reads false, the cup is let go where it is, never taken back: on the
-  table the kitchen shelf's undo (`SHELF_CUP_UNDO`, a `go` back) dragged a cup
+  table the kitchen shelf's undo of its round 9 (a `go` back) dragged a cup
   its jaws no longer held at 0.56 m/s, and the grade failed it (round 3)."""
   from pluggybot.challenge import solutions
   card = {"x": 0.47, "y": 0.06, "z": 0.775, "nx": math.cos(0.05), "ny": math.sin(0.05)}
