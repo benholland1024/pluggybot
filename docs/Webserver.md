@@ -257,9 +257,11 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   (`continuation.LastStep`). Per robot: its pack, its believed pose
   (its legs' reckoning, with its planted foot), its posture and its
   clocks, its policies' drivers (their steps and targets, and the gains
-  they set in the model) and its reach, the places it has found, the
-  occupancy grid, the depth camera's layer and the walls it is kept off,
-  and the sensors' noise generators. Also whether it is
+  they set in the model) and its reach, the station as its dock last saw
+  it (#801: forgotten, a restored unplug looked afresh where the same
+  charge in one process did not, and parted from it), the places it has
+  found, the occupancy grid, the depth camera's layer and the walls it is
+  kept off, and the sensors' noise generators. Also whether it is
   dead and since when, its survival and unminded clocks, its explore state,
   the errand it was in, and what it had queued. For the world: its
   activities (the mouse, the plates, the station, the counter's props, the
