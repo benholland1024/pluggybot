@@ -361,6 +361,15 @@ save a filmstrip PNG named after the script.
   left it, so every flight is the same to the bit, and a refused reach that
   searches every posture spends 0.62-0.78 of its time (0.70 at the median,
   252 of them on Ben's bar and B2s's states).
+  ⚠ THE REACH'S OWN MODEL OF ITSELF IS ONLY EVER POSED WHOLE (`SelfModel.pose`,
+  `_set_arm`, `restore_kept`): the arm loop poses an arm again only where its
+  command moved it (`Reach._arm_at_cmd`: at rest 4 kinematics a tick, not 6),
+  and what it runs every tick -- a pose, a grip's Jacobian, a count, the
+  waist's command -- runs none of numpy's Python round a few numbers, the
+  arithmetic its old body did to the bit (`tests/test_arm_loop_cost.py` keeps
+  each old body as its oracle; SimNotes, "The arm loop's cost, cut bit for
+  bit"): a standing pair's thread 3.5-4 % shorter, every flight the same
+  (Ben's bar's 736 and the robots' 200 tries, every end hash).
   ⚠ A HAND THAT CANNOT GET
   THERE STOPS (`reach.BLOCKED_M`/`BLOCKED_N`, held `BLOCKED_S`): its own
   solve out of reach, or the force it reads (below) a push on its way in --
