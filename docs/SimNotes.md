@@ -12096,7 +12096,9 @@ the first false read of its line can still push a later line's reason into
 stall's head left room. On every real run line measured (both live runs, 288
 replays laid again in today's words) line 39 was never said. ⚠ The bar is
 read off one counter, one procedure and one run, and the 16th stall stands
-at 0.799.
+at 0.799. ⚠ On 94836f01, #798 (b')'s draw-in since (the loop of 11-30's C7,
+the 8 keys again): line 39 stalled under way 11 times, its scans 0.45-0.78
+of its legs' 2.2-4.1 cm, and one reached the 4 cm and read pressed.
 
 ## A way home something holds (issue #693's live family)
 

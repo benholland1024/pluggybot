@@ -53,6 +53,15 @@ their scans see 0.47-0.80 of the legs' count; untouched walks of a stall's
 length, 0.872 at the least (190), and all 748 untouched walks 0.773 (a 12 cm
 step back).
 
+**On 94836f01, beside #798 (b')** (C7, the loop of 11-30: `door_p7`'s 8 keys at
+their live draws, base against `loop-wordsall2`, one pod, osmesa). The figures
+above, and the flights base against branch, predate #798 (b') (84dfebdd), which
+draws in a hanging hand that reads a push in a procedure's step, line 39's
+case: it drew Rowan's right hand in at 20.4-20.8 N in 3 of the 8 keys. Line 39
+still stalled under way 11 times (9 on e0eaf6e2), its scans 0.45-0.78 of its
+legs' count, but its legs counted 2.2-4.1 cm (3.4-6.4 there), so one stall
+reached the 4 cm and read pressed (8 there).
+
 **History.** A press's shorter form is its two counts (97 characters, where a
 stall's head is 17), said where its full words would move anything else. On
 every real run line measured -- Rowan's two `door_p7` runs of 11-25, and C1's
