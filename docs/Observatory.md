@@ -39,11 +39,11 @@ exact draft for Ben: "...and a step not done 15 s after it began (20.8 s with a
 turn), not counting a wait for the other robot to clear your arm's way, reads
 false and says it ran out of time."
 
-*All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
-`loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
-`f447d636…` (72,966 characters, 17 sections, +504 on e0eaf6e2's 72,462) and
+*All four words of `loop-words6` together (#776, #774 (a) and (b), #766 (b):
+`loop-words4` brought onto `loop-staging` 94836f01) make the prompt
+`631f1fd1…` (74,654 characters, 17 sections, +504 on 94836f01's 74,150) and
 the hello `f210b105`; this period's own numbers are its change's alone, on
-e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
+94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
 **What a deployed robot does**: nothing new. A step is judged as it was
@@ -91,11 +91,11 @@ rest -- the same on the base, so not this change's. Each a draft for Ben:
   as every verb's reading (reading it then says "your last `move_hand`
   failed").
 
-*All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
-`loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
-`f447d636…` (72,966 characters, 17 sections, +504 on e0eaf6e2's 72,462) and
+*All four words of `loop-words6` together (#776, #774 (a) and (b), #766 (b):
+`loop-words4` brought onto `loop-staging` 94836f01) make the prompt
+`631f1fd1…` (74,654 characters, 17 sections, +504 on 94836f01's 74,150) and
 the hello `f210b105`; this period's own numbers are its change's alone, on
-e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
+94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
 **What a deployed robot does**: nothing new. No flight moves: the carry's
@@ -141,11 +141,11 @@ tree, beside `loop-693t`'s arm left held on its way home for the walk to go
 with, a walk SENDS it home (B4): a hand whose way home a walk left held is
 no hand out either, and no walk took it home.
 
-*All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
-`loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
-`f447d636…` (72,966 characters, 17 sections, +504 on e0eaf6e2's 72,462) and
+*All four words of `loop-words6` together (#776, #774 (a) and (b), #766 (b):
+`loop-words4` brought onto `loop-staging` 94836f01) make the prompt
+`631f1fd1…` (74,654 characters, 17 sections, +504 on 94836f01's 74,150) and
 the hello `f210b105`; this period's own numbers are its change's alone, on
-e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
+94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
 **What a deployed robot does**: nothing new. A carried hand was never out
@@ -189,11 +189,11 @@ in its vocabulary and its index). Built first on 503a9a6c (C11,
   `find.facing` says which way a tag's face looks, out of it, and is
   unchanged: that is what it reads.
 
-*All four words of `loop-words5` together (#776, #774 (a) and (b), #766 (b):
-`loop-words4` brought onto `loop-staging` e0eaf6e2) make the prompt
-`f447d636…` (72,966 characters, 17 sections, +504 on e0eaf6e2's 72,462) and
+*All four words of `loop-words6` together (#776, #774 (a) and (b), #766 (b):
+`loop-words4` brought onto `loop-staging` 94836f01) make the prompt
+`631f1fd1…` (74,654 characters, 17 sections, +504 on 94836f01's 74,150) and
 the hello `f210b105`; this period's own numbers are its change's alone, on
-e0eaf6e2. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
+94836f01. On 503a9a6c, `loop-words4`'s four made `cdc43621…` (72,664) and
 `94dcbadb`.*
 
 **What a deployed robot does**: nothing new. The reading is as it was, the
