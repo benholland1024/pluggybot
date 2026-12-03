@@ -25,9 +25,10 @@ carry pose, its sensors cast at it, a direct call (docs/Testing.md):
      camera's frame at its own for the memories and at the planner's layer's
      for the layer;
   6. the planner's layer's radius covers every piece a job carries whole --
-     a plate's far rim the widest -- so a carried piece is never laid in the
-     layer as a wall (#805), while the memories still take what lies past
-     their own radius, and a grip that reads empty leaves out nothing.
+     a plate's far rim the widest -- and no more, to the cm, so a carried
+     piece is never laid in the layer as a wall (#805), while the memories
+     still take what lies past their own radius, and a grip that reads empty
+     leaves out nothing.
 
 #736's merge adds its candle and its frame to `CARRIED`, and its candle to
 `WHOLE`.
@@ -438,19 +439,25 @@ def test_the_band_drops_at_the_lidars_radius_and_the_depth_frame_at_its_own(carr
 # ---- 6: the planner's layer at its own radius (#805) ------------------------------
 
 
-def test_the_planners_layer_radius_covers_every_piece_a_job_carries_whole(carry):
+def test_the_planners_layer_radius_covers_every_piece_a_job_carries_whole_and_no_more(carry):
   """#805: the planner's low layer leaves out what lies within `HELD_LOW_M`
   of a held grip, so no piece a job carries is laid in it -- at the
   memories' 0.12 a carried plate's far rim (0.20 with the grip's 3 cm and two
   sigmas) and a fork's head (0.17) were laid as walls wherever the robot
   stood and turned with them, and beside table 1 they shut the walk out from
-  the bus tray (SimNotes, "The planner's layer and what a hand carries")."""
+  the bus tray (SimNotes, "The planner's layer and what a hand carries") --
+  and no more, to the cm, as the memories' radius is sized (4): what it hides
+  near a held hand the planner never sees. #758's two flights flew the same
+  to the bit at 0.20 and at 0.25."""
   needs = {c[0]: _needs(carry, c[0])[0] for c in (*CARRIED, CANDLE)}
   widest = max(needs, key=needs.get)
   assert "plate" in widest, f"the premise: a plate's rim is the widest, not {widest}'s"
   assert needs[widest] > hmis.HELD_DEPTH_M, "the premise: the memories' radius leaves the rim in"
   assert needs[widest] <= hmis.HELD_LOW_M, (
     f"{widest} needs {needs[widest]:.3f} m of the planner's layer's {hmis.HELD_LOW_M}")
+  assert hmis.HELD_LOW_M == math.ceil(needs[widest] * 100 - 1e-6) / 100, (
+    f"the planner's layer's radius {hmis.HELD_LOW_M} is wider than every carried piece needs, "
+    f"{needs[widest]:.3f}")
 
 
 def _cell(m, p) -> tuple[int, int]:
@@ -493,11 +500,14 @@ def test_the_planners_layer_leaves_out_a_carried_plates_rim_the_memories_keep_it
     monkeypatch.setattr(getattr(m, name), "fold", spy)
   monkeypatch.setattr(m, "level", lambda: True)
   monkeypatch.setattr(m, "_place_step", lambda: None)
+  # ...the module's one body: what this test changes of its mission is put back
+  kept_state = (m.low.copy(), m.knee.kept_state(), m.swing.kept_state())
 
   def look(t):
     frame = pd.DepthFrame(z=np.zeros((1, 1)), points=np.array(list(pts.values())), self_fraction=0.0)
     monkeypatch.setattr(m, "latest_depth", lambda: frame)
-    m._frame_t, m._frame_used_t, m._frame_level = t, -math.inf, True
+    for name, value in (("_frame_t", t), ("_frame_used_t", -math.inf), ("_frame_level", True)):
+      monkeypatch.setattr(m, name, value)
     m.low[...] = 0.0
     m.knee.forget()
     m.swing.forget()
@@ -507,16 +517,21 @@ def test_the_planners_layer_leaves_out_a_carried_plates_rim_the_memories_keep_it
   def has(points, p):
     return bool(len(points)) and bool(np.isclose(points, p, atol=1e-9).all(axis=1).any())
 
-  laid = look(1.0)
-  assert laid["far"] > 0.0, "the premise: what lies past the radius is laid"
-  assert laid["rim"] == 0.0, "a carried plate's far rim raised a cell of the planner's layer"
-  assert laid["mid"] == 0.0 and laid["at"] == 0.0, laid
-  for name in ("knee", "swing"):
-    assert has(handed[name], pts["mid"]) and has(handed[name], pts["rim"]), f"the {name} memory lost them"
-    assert not has(handed[name], pts["at"]), f"the {name} memory was handed the grip's own point"
-  kept = m.swing.near(m.pose, m.odo.corrected)
-  assert len(kept) and np.min(np.linalg.norm(kept - pts["mid"], axis=1)) <= hmis.ARMS_VOX_M, (
-    "the arms' memory did not keep what lies 0.15 m from the grip")
-  held[0] = False
-  laid = look(2.0)
-  assert all(v > 0.0 for v in laid.values()), f"a grip that reads empty left something out: {laid}"
+  try:
+    laid = look(1.0)
+    assert laid["far"] > 0.0, "the premise: what lies past the radius is laid"
+    assert laid["rim"] == 0.0, "a carried plate's far rim raised a cell of the planner's layer"
+    assert laid["mid"] == 0.0 and laid["at"] == 0.0, laid
+    for name in ("knee", "swing"):
+      assert has(handed[name], pts["mid"]) and has(handed[name], pts["rim"]), f"the {name} memory lost them"
+      assert not has(handed[name], pts["at"]), f"the {name} memory was handed the grip's own point"
+    kept = m.swing.near(m.pose, m.odo.corrected)
+    assert len(kept) and np.min(np.linalg.norm(kept - pts["mid"], axis=1)) <= hmis.ARMS_VOX_M, (
+      "the arms' memory did not keep what lies 0.15 m from the grip")
+    held[0] = False
+    laid = look(2.0)
+    assert all(v > 0.0 for v in laid.values()), f"a grip that reads empty left something out: {laid}"
+  finally:
+    m.low[...] = kept_state[0]
+    m.knee.restore_kept(*kept_state[1])
+    m.swing.restore_kept(*kept_state[2])

@@ -8651,7 +8651,9 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
   stance (`atan2(spot.ny, spot.nx)`: square-on, a 3 deg error is 1.3 cm
   toward the robot), and moved by where dev draws set the cup down
   (`PASS_CUP_AT`).
-- **A carried plate or fork walls the robot in.** The robot's own body is left
+- **A carried plate or fork walls the robot in.** (Since #805 the planner's
+  layer leaves out 0.20 m: below, "The planner's layer and what a hand
+  carries".) The robot's own body is left
   out of its depth camera by its geoms, and a held piece only within 0.12 m of
   the grip (`HELD_DEPTH_M`; the LIDAR's then too, 0.16 since #762): the cup,
   gripped at its middle, lies inside it; the plate's rim reaches 0.18 m from
@@ -14952,7 +14954,7 @@ pass (below).
   the pass laid no better (46 of 64 against 50), and #736's candle trips
   flew the same to the millimetre at 0.20 and at 0.12 (below). Since #805
   it is the knees' and arms' memories' alone: the planner's layer leaves out
-  0.25 (below, "The planner's layer and what a hand carries").
+  0.20 (below, "The planner's layer and what a hand carries").
 - **Flown** (C15 and C16, one Vast pod each, both machine 44170, an AMD
   EPYC 7B12; the base B at 0.12, 119c0a7e and 1e0bf6ab, one src; rows
   `~/pluggybot-training/batches/c15_part1/`, `c15_r2/`, `c15_d2/`,
@@ -15468,14 +15470,27 @@ the carry pose, and nothing cleared them once the robot had turned away.
   Earlier in tour 22 the walk to the tray ended at a stand-in "0.12 m from
   something the map holds solid": its own plate.
 - **The rule** (`HELD_LOW_M`, `_look_step`): the layer leaves out what lies
-  within 0.25 m of a held grip; the knees' and arms' memories keep #682's 0.12
+  within 0.20 m of a held grip; the knees' and arms' memories keep #682's 0.12
   (`HELD_DEPTH_M`), so what a reach's swing, its trunk and a step's knee room
-  are judged against near a held hand stays as it was. 0.25 covers every piece
-  a job carries whole (`test_self_filter.py`, section 6). Nothing held, nothing
-  changes.
+  are judged against near a held hand stays as it was. 0.20 covers every piece
+  a job carries whole and no more, to the cm, as the memories' radius is
+  sized (`test_self_filter.py`, section 6): the table check's plate needs
+  0.198, the pass's 0.195, the forks 0.167, the cups 0.101-0.115, a candle
+  0.117. Any grip that reads held, a handle held fast or the plug too: until
+  its lift the robot cannot tell a piece from a handle (the walk's hand-over
+  lets a handle go first, and the frames before its first plan lay again what
+  is in view). Nothing held, nothing changes.
+- **Why 0.20, not #805's 0.25.** A17's four plans, run again offline on the
+  kept grids with the cells a radius would have left out (by cell middles,
+  plus or minus 3.5 cm), found their way at 0.25 in 4 of 4 and at 0.20 in 3.
+  Flown, the two flights are the same to the bit at 0.20 and at 0.25 (their
+  end hashes, the layer's among them): no point 0.20-0.25 m from a held grip
+  changed a cell in either, and the offline count went by the cells' middles,
+  not by the points.
 - **A17's two flights with it** (fbd2c412 with this change, A17's observer, the
-  dev box, A18). Tour 22: its walk to the tray's standoff arrived where the
-  base's stood in, and its `back` walk arrived where the base's gave up twice;
+  dev box, A18; at 0.20 and at 0.25 alike). Tour 22: its walk to the tray's
+  standoff arrived where the base's stood in, and its `back` walk arrived where
+  the base's gave up twice;
   the job still failed as the base's did (the plate 49 cm from the tray's
   middle), its `back`'s steps stalling after the walk. Sealed 982878399: its
   `back` walk arrived where the base's gave up twice, and the job passed ("the
@@ -15483,9 +15498,12 @@ the carry pose, and nothing cleared them once the robot had turned away.
   flight until a walk carrying a piece plans round the layer differently:
   tour 22 parts at 332.4 s, the sealed at 405.4 s (the same goal, its route a
   point longer).
-- **What it gives up.** At the carry pose the ball is 0.61-1.11 m up and reaches
-  about 0.45 m ahead of the soles' middle: a table's top, a counter, the pass's
-  edge; round any other held grip, the furniture there. The layer is never laid
+- **What it gives up.** At the carry pose the ball is 0.66-1.06 m up and reaches
+  about 0.39 m ahead of the soles' middle: a table's top, a counter, the pass's
+  edge; round any other held grip, the furniture there. (#762's round 1 flew
+  the whole depth frame at 0.20, the memories with the layer, beside the
+  LIDAR at 0.16: the pass laid 46 of 64, against 50 with the frame at 0.12;
+  here only the layer moves.) The layer is never laid
   within 3 cells of what the LIDAR maps, which every piece of the served world's
   furniture is from further off; what it can lose is something the LIDAR never
   mapped that the camera saw only beside a held hand (an open drawer, or a

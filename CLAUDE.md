@@ -1064,7 +1064,7 @@ save a filmstrip PNG named after the script.
   IS NO RETURN (#682, Ben's call 5; `HumanoidMission.HELD_DROP_M`,
   `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`, `Lidar.band`'s `drop`): every
   return within 0.16 m of a grip that reads held -- in the depth camera's
-  frame, 0.12 for its knees' and arms' memories and 0.25 for the planner's
+  frame, 0.12 for its knees' and arms' memories and 0.20 for the planner's
   layer (#805) -- placed off the robot's model of itself, never the
   simulator's geoms, is neither a point nor a ray that went on (a bearing it
   stopped reads nothing, never free): seen, 7 of 10 holding poses never
@@ -1086,11 +1086,14 @@ save a filmstrip PNG named after the script.
   a cup or a candle whole (its noise a few mm): a plate's rim and a fork's
   head stay in what a reach's swing, its trunk and a step's knee room are
   judged against (at 0.20 the pass laid no better; SimNotes). ⚠ BUT THE
-  PLANNER'S LAYER LEAVES OUT 0.25 (`HELD_LOW_M`, #805; SimNotes, "The
-  planner's layer and what a hand carries"), every piece a job carries
-  whole: at 0.12 a carried plate's far rim and a fork's head were laid in it
-  as walls wherever the robot stood and turned with them, and beside a table
-  they shut the walk out, "no route" (4 plans of #758's reference). ⚠ THE
+  PLANNER'S LAYER LEAVES OUT 0.20 (`HELD_LOW_M`, #805; SimNotes, "The
+  planner's layer and what a hand carries"), every piece a job carries whole
+  and no more, to the cm (the plate's rim, 0.198): at 0.12 a carried plate's
+  far rim and a fork's head were laid in it as walls wherever the robot stood
+  and turned with them, and beside a table they shut the walk out, "no route"
+  (#758's reference; its two flights flew the same to the bit at 0.20 and
+  0.25). ⚠ ANY GRIP THAT READS HELD, a handle held fast or the plug too:
+  until its lift the robot cannot tell a piece from a handle. ⚠ THE
   MAP'S SCAN IS THE BAND (`Lidar.band`): per bearing the nearest surface
   0.15-2.2 m over the floor, levelled through the IMU's tilt and set over
   the floor by its model of itself -- the fences, the tables, the couch with
@@ -3398,7 +3401,7 @@ save a filmstrip PNG named after the script.
   (`HumanoidMission._fold_low`, the quadruped's rules, #387) -- within 1.8
   m, three frames of evidence, never beside what the LIDAR maps, each rule
   after a stray cell shut a door (`tests/test_humanoid_served.py`), and
-  nothing within `HELD_LOW_M` (0.25 m) of a grip that holds (#682, #762,
+  nothing within `HELD_LOW_M` (0.20 m) of a grip that holds (#682, #762,
   #805, the LIDAR's bullet). KEPT
   beside the band, MEASURED (#581's stage 2): it adds the tops of the bed
   and the couch, which the band outlines from where it stands, and what lies
