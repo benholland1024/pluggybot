@@ -776,12 +776,18 @@ last step taken in two past 0.45 m, then `clear_table`) and **its bar**,
 written before any reference flight (#757, "The offline bar"): 24 of 32
 draws over the tour, a fall failing the try, each draw its own noise,
 masses, frictions and places, on one pod; then 32 draws sealed by the frozen
-commit, read once. **Not met**: over stage 1's eleven rounds of dev flights
-over the tour, the version flown most passed 67 of 224 (30 %), 5 of them
-falling, and the one kept (round 11's) 10 of 32 beside its 7 -- the
-napkin's grip, plate 94 hidden under a napkin left on it, and the cup lose
-most of the rest. The rounds, and what each miss was traced to, are
-SimNotes, "Clearing a table".
+commit, read once. **Met** (A14's four rounds, the loop of 11-30), by
+round 11's reference with C2's second close of the napkin (its arm N) and
+three levers more: each offset it reads against the card turned by the
+stance's turn since that look, the napkin aimed 1.1 cm to the robot's left
+of where it reads (C2's 2.5 cm further in taken off), and every step aside
+first turned back square to the run's first look. On fresh dev draws round 11's passed 8 of 32 (A14's round 1) and this
+one 28, no fall (round 3). Frozen as b63e47e1 and read once: 27 of 32 over
+the tour and 25 of 32 sealed by b63e47e, no fall in the 64 -- the version
+before its last lever, f1f1bf06, read 18 and 18 with a fall -- and 25 of 32
+fresh draws more (round 4). The rounds, and what each miss was traced to
+(10 of its 19 there the withdraw after plate 94's put), are SimNotes,
+"Clearing a table".
 
 **The practice's row: none departs** -- `clear` is `shown: false`, paying 0,
 as the checks' rows are; the job's row, `clear_table`, pays nothing and is

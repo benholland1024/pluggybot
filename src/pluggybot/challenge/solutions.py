@@ -1335,7 +1335,16 @@ def _clear_approach() -> str:
 #: Every tag read from 0.3 m back, the bin's turned to it; each hand placed
 #: at its hover off the piece's own tag where `spot` reads it there, else a
 #: dish off the card carried through the reach's reckoning of the stance's
-#: move and the trash off the card as read before the reach. ⚠ BEFORE EACH
+#: move and the trash off the card as read before the reach. ⚠ AN OFFSET
+#: READ AGAINST THE CARD IS TURNED BY THE CARD EDGE'S TURN SINCE THAT LOOK,
+#: AND EVERY STEP ASIDE FIRST TURNS THE STANCE BACK SQUARE TO THE RUN'S
+#: FIRST LOOK (`at`): the stance turns clockwise through the run; unturned,
+#: a plate's aim ran 0.3-0.4 cm a degree off, and every fork taken with the
+#: stance turned past 15 deg failed, 15 of 15, 4 falling. ⚠ The napkin is
+#: aimed 1.1 cm to the robot's left of where it reads: its grip's own bias
+#: is 1.6 cm right. ⚠ The reckoning's move reads the reach's bow as the feet
+#: moving (0.6 cm ahead at the median), yet corrected by its turn alone 22
+#: passed where 25 (A14's round 4). ⚠ BEFORE EACH
 #: DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
