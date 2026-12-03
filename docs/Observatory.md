@@ -41,8 +41,7 @@ oblique step's two walks names its own way ("your legs counted 5 cm to your
 left, ..."), and two counts that would read alike in whole cm are printed to
 a tenth ("4 cm ..., only 3.5 cm on"); #718's own presses read as they did. A
 step reads false either way, and a procedure that reads `step.*` after such a
-step reads the scans' numbers and moves by them; no procedure flown base
-against branch has read `step.*` after one (below).
+step reads the scans' numbers; none flown base against branch has (below).
 
 **Why** (#766 (a); SimNotes, "A stall judged as a press"). A hand hanging at
 the robot's side pressed on the storeroom's counter held its body back while
@@ -67,15 +66,16 @@ read pressed, so what one does then was not flown. The shelf's and the cube's
 references read `step.dx`/`step.dy` after a step whether or not it read ok.
 In the capability check's world a step's scans never parted from its legs
 (`mdx` = `dx`, `mdy` = `dy` to 1e-6 in all 96 steps of its 16 flights, each
-tree), so no step there can read pressed; from the tour, where they parted in
+tree), so no step there could read pressed; from the tour, where they parted in
 132 of 148 steps, the 18 that read false were kept off what stood at the
 knees (17) or too short (1). The figures above, and C20's six flights base
 against branch, predate #798 (b') (84dfebdd), which draws in a hanging hand
 that reads a push in a procedure's step, line 39's case: it drew Rowan's
 right hand in at 20.4-20.8 N in 3 of the 8 keys. Line 39 still stalled under
 way 9 times, its scans 0.45-0.78 of its legs' count, but its legs counted
-2.2-4.5 cm (3.4-6.4 on e0eaf6e2, before #798 (b')), so two stalls reached the
-4 cm and read pressed (8 there).
+2.2-4.5 cm, so two stalls reached the 4 cm and read pressed. On the earlier
+trees: on 94836f01 (C7, one pod) 11 stalls, 2.2-4.1 cm and one pressed; on
+e0eaf6e2, before #798 (b'), 9 stalls, 3.4-6.4 cm and 8 pressed.
 
 **History.** A press's shorter form is its two counts (97 characters, where a
 stall's head is 17), said where its full words would move anything else. On

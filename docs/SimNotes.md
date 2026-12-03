@@ -12213,16 +12213,16 @@ was measured; an oblique step's sidestep too, by its own windows, though the
 step reads under way where its walk ahead walked), a step kept off something
 and one its belief jumped across are never judged so, and a walk that
 stepped keeps #718's half. The step's text says both bars. A step reads
-false either way, and `step.*` then says the scans' move, so a procedure that
-reads it after a stall read pressed moves by it -- a case no flight base
-against branch has met. Flown so on e0f21464 (the loop of 11-30's C11,
+false either way, and `step.*` then says the scans' move; no procedure flown
+base against branch has read it after a stall read pressed. Flown so on
+e0f21464 (the loop of 11-30's C11,
 against `loop-wordsall3`, the dev box: C7's 26 pairs, the shelf's and the cube's
 capability checks at set-outs 0-7 and their references from the tour at
 draws 0-7), every pair ended in the same state bit for bit, its steps and its
 calls the same, and only words moved; no step stalled but `door_p7`'s line
 39, and `door_p7` reads no `step.*`. In the check's world a step's scans
 never parted from its legs (all 96 steps of its 16 flights, each tree), so
-nothing there can read pressed; from the tour the 18 steps that read false
+nothing there could read pressed; from the tour the 18 steps that read false
 were kept off what stood at the knees or too short. A press's shorter form is
 its two counts,
 the words before its colon (the second review: a stall read pressed lost
@@ -12235,7 +12235,8 @@ replays laid again in today's words) line 39 was never said. ⚠ The bar is
 read off one counter, one procedure and one run, and the 16th stall stands
 at 0.799. ⚠ On e0f21464, #798 (b')'s draw-in since (the loop of 11-30's C11,
 the 8 keys again, the dev box): line 39 stalled under way 9 times, its scans
-0.45-0.78 of its legs' 2.2-4.5 cm, and two reached the 4 cm and read pressed.
+0.45-0.78 of its legs' 2.2-4.5 cm, and two reached the 4 cm and read pressed
+(on the earlier tree, 94836f01, C7's pod: 11 times, 2.2-4.1 cm, and one).
 
 ## A way home something holds (issue #693's live family)
 
