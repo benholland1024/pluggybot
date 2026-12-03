@@ -119,6 +119,28 @@ def test_the_clear_reference_is_a_library_the_served_language_takes():
   assert set(library.runnable()) == {"to_table", "clear_table"}
 
 
+def test_the_tables_reference_is_a_library_the_served_language_takes():
+  """Two tables cleared (#758's stage 1): the procedures its runs call, the
+  walk to table 0's place and each table's clear compile against the served
+  pair's language in one library -- each source inside the language's cap,
+  the whole, its runs counted, inside a library's -- and only the three
+  runs are runnable alone."""
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import lang
+  from pluggybot.procedure import library as lib
+  library = lib.Library(world_facts(HUMANOID_HOME))
+  helpers = solutions.LIBRARY["clear_tables"]
+  runs = solutions.PROCEDURES["clear_tables"]
+  assert len(helpers) + len(runs) <= lib.MAX_PROCEDURES
+  for source in (*helpers, *runs):
+    assert len(source) <= lang.MAX_SOURCE_CHARS
+    library.define(solutions._def_name(source), source)
+  assert [solutions._def_name(s) for s in runs] == ["to_table", "clear_table_0", "clear_table_1"]
+  assert all(e.valid for e in library.entries.values())
+  assert set(library.runnable()) == {"to_table", "clear_table_0", "clear_table_1"}
+
+
 def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
   """The table cleared's walk to its place is the table's (`TABLE[0]`) but
   its last step ahead, taken in two where it is over 0.45 m, as the pass's

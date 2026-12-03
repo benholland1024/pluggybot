@@ -656,8 +656,7 @@ def test_the_set_out_lays_each_place_on_its_table_apart_over_32_draws():
   half = hw.DINING_TABLE_HALF[0]
   card = (ct.CARD_IN, 0.0, dw.CARD[1], dw.CARD[0])
   across, thick, _ = cl.BUS_FLAG
-  fx = cl.BUS_IN[0] + cl.TRAY_WALL + cl.BUS_FLAG_GAP + thick
-  fy = cl.BUS_IN[1] + cl.TRAY_WALL - across
+  fx, fy = cl.BUS_FLAG_AT
   for k in range(32):
     so = ct.tables_set_out(k)
     bx, by, byaw = so.containers[cl.BUS_TRAY]
@@ -891,11 +890,14 @@ def _tag_of(model, geom: str) -> str:
                            int(model.geom_matid[model.geom(geom).id]))
 
 
-def test_the_bus_trays_flag_stands_clear_past_its_far_wall_at_its_left_corner():
+def test_the_bus_trays_flag_stands_clear_past_its_far_wall_at_its_right_corner():
   """#758's call 6: the bus tray's tag on a flag past its far wall, at its
-  left corner -- clear of the wall (stage 0's card at the wall's middle had
-  the fork lean on it, 2 of 2) -- its whole tag over the rim by 2 cm or more
-  (at the place card's height the rim hid it from the standoff, 0 of 4)."""
+  right corner as a robot putting faces it -- clear of the wall (stage 0's
+  card at the wall's middle had the fork lean on it, 2 of 2), past the
+  plates' half (at the left, past the forks', a plate's put's stance had it
+  beside the picture, `test_every_put_to_the_bus_tray_sees_its_flag`) -- its
+  whole tag over the rim by 2 cm or more (at the place card's height the rim
+  hid it from the standoff, 0 of 4)."""
   model, data = _set_out(3)
   b = model.body(cl.BUS_TRAY).id
   origin, rot = data.xpos[b], data.xmat[b].reshape(3, 3)
@@ -907,9 +909,43 @@ def test_the_bus_trays_flag_stands_clear_past_its_far_wall_at_its_left_corner():
   # the tray's y, its thickness along the tray's x
   (fx, fy, _), (across, thick, _) = local(f"{cl.BUS_TRAY}_flag")
   assert fx - thick >= cl.BUS_IN[0] + cl.TRAY_WALL + 0.015, "clear past the far wall"
-  assert 0.0 < fy - across and fy + across <= cl.BUS_IN[1] + cl.TRAY_WALL + 1e-9, "left corner"
+  assert fy + across < 0.0 and fy - across >= -(cl.BUS_IN[1] + cl.TRAY_WALL) - 1e-9, "right corner"
   (_, _, tz), (half, _, _) = local(f"{cl.BUS_TRAY}_tag")
   assert tz - half >= cl.TRAY_FLOOR + cl.TRAY_RIM + 0.02, "its whole tag over the rim"
+
+
+def test_every_put_to_the_bus_tray_sees_its_flag():
+  """Each dish's put reads the flag again from where it stands to put (the
+  reference, `solutions.TABLES_PUT`: up close the first plate's tag is under
+  the picture, and the legs read a 0.45 m step up to 3 cm short): from where
+  the carry pose holds the dish over its place in the tray
+  (`solutions.TABLES_HOLDS`, `TABLES_TARGETS`), and from the walk's standoff
+  0.40 m back, the stance turned up to 6 deg either way, the flag's whole tag
+  is in `spot`'s picture standing -- a pinhole pitched down as the head's
+  colour camera is (`steps.SPOT_TOP_DEG`'s numbers). At the left corner a
+  plate's put had it beside the picture (dev smoke 7003)."""
+  from pluggybot.challenge import solutions
+  from pluggybot.procedure import steps
+  pitch = math.radians(steps.CHOSEN.depth_pitch_deg)
+  tall = math.tan(math.radians(steps.COLOR_FOVY_DEG / 2))
+  wide = tall * steps.PICTURE_W / steps.PICTURE_H
+  eye = np.array([steps.color_camera_ahead(), 0.0, steps.color_camera_z()])
+  ahead, up = np.array([math.cos(pitch), 0.0, -math.sin(pitch)]), np.array([math.sin(pitch), 0.0, math.cos(pitch)])
+  half = tags.plate_half_extent(cl.TAG_SIZE["tray"])
+  face = cl.BUS_FLAG_AT[0] - cl.BUS_FLAG[1] - cl.FILM / 2
+  hold = solutions.TABLES_HOLDS["tray"]
+  for name, (u, v) in solutions.TABLES_TARGETS.items():
+    for back in (0.0, 0.40):
+      for turn in np.radians([-6.0, 0.0, 6.0]):
+        c, s = math.cos(turn), math.sin(turn)
+        for dy in (-half, half):
+          for dz in (-half, half):
+            rx, ry = face - u, cl.BUS_FLAG_AT[1] + dy - v
+            corner = np.array([hold[0] + back + c * rx - s * ry, hold[1] + s * rx + c * ry,
+                               ct.TABLE_H + cl.BUS_TAG_Z + dz]) - eye
+            depth = corner @ ahead
+            assert depth > 0 and abs(corner[1]) / depth < wide and abs(corner @ up) / depth < tall, (
+              name, back, round(math.degrees(turn)))
 
 
 def test_the_directions_say_what_the_world_holds():

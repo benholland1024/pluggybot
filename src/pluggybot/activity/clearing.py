@@ -127,16 +127,24 @@ TABLES_TAG_OF = {TABLES_CARD: 100, "plate_t1": 102, "fork_t1": 104, "can_t1": 10
 #: with the 4 cm a put lands off its aim).
 BUS_IN = (0.15, 0.20)
 #: ITS FLAG (#758's call 6, the default): a card standing on the table past
-#: the far wall at the tray's left corner, its face toward a robot putting --
-#: its half-extents (across, thick, tall), how far past the far wall it
-#: stands and its tag's middle over the table, m. ⚠ A card at the far wall's
-#: middle with its tag at the place card's 5.5 cm was hidden by the rim from
-#: the standoff (0 of 4 looks); raised to 10 cm it read every time, but the
-#: fork, put in along the robot's way, leaned on it (2 of 2): so a corner,
-#: clear of the wall, the tag's foot 2.4 cm over the rim.
+#: the far wall at the tray's right corner as a robot putting faces it, its
+#: face toward that robot -- its half-extents (across, thick, tall), how far
+#: past the far wall it stands and its tag's middle over the table, m. ⚠ A
+#: card at the far wall's middle with its tag at the place card's 5.5 cm was
+#: hidden by the rim from the standoff (0 of 4 looks); raised to 10 cm it
+#: read every time, but the fork, put in along the robot's way, leaned on it
+#: (2 of 2): so a corner, clear of the wall, the tag's foot 2.4 cm over the
+#: rim. ⚠ The RIGHT corner, past the plates' half: at the left, past the
+#: forks', it stood 39-42 deg left of a plate's put's stance, beside the
+#: picture, and the plates were put by the legs' reckoning alone (dev smoke
+#: 7003: the stack 3.1 cm off).
 BUS_FLAG = (0.06, 0.003, 0.085)
 BUS_FLAG_GAP = 0.02
 BUS_TAG_Z = 0.11
+#: ...its middle in the tray's frame (x away from a robot putting, y to its
+#: left), m.
+BUS_FLAG_AT = (BUS_IN[0] + TRAY_WALL + BUS_FLAG_GAP + BUS_FLAG[1],
+               -(BUS_IN[1] + TRAY_WALL - BUS_FLAG[0]))
 
 
 @dataclass(frozen=True)
@@ -254,14 +262,13 @@ def attach_bin(spec, at, yaw: float, tags: bool = True, name: str = "bin"):
 def attach_bus_tray(spec, at, yaw: float, z: float, tags: bool = True, name: str = BUS_TRAY):
   """The bus tray standing at `at` (x, y) on the surface `z` up, its frame's
   x toward `yaw` -- away from a robot putting to it -- and its flag past the
-  far wall at its left corner (+x, +y), the tag on the flag's face toward
+  far wall at its right corner (+x, -y), the tag on the flag's face toward
   the robot: a mocap body a job sets out and puts away (#758)."""
   import mujoco
   body = _box_body(spec, name, at, yaw, z, BUS_IN, TRAY_WALL, TRAY_FLOOR,
                    TRAY_FLOOR + TRAY_RIM, [0.30, 0.42, 0.50, 1])
   across, thick, tall = BUS_FLAG
-  fx = BUS_IN[0] + TRAY_WALL + BUS_FLAG_GAP + thick
-  fy = BUS_IN[1] + TRAY_WALL - across
+  fx, fy = BUS_FLAG_AT
   # ...a card's drawing turned a quarter in the tray's frame: its face, its
   # +y, toward the tray's -x, as the bin's tag faces off a turned body
   face = dw._yaw_quat(math.pi / 2)
