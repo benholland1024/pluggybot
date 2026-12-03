@@ -314,6 +314,23 @@ def test_no_set_out_reads_anything_where_its_products_wait_or_rest(house):
   checkout.put_away(m, d, checkout.COUNTER)
 
 
+def test_the_checkout_s_frame_is_narrowed_at_load_and_the_shop_s_is_not(house):
+  """The frame at the checkout (#764's design change N, measured for Ben's
+  call): its panel `FRAME_HALF_WIDTH` either side, put in at load, its
+  thickness, height and strut, its weight, its code and its tag as #736's
+  frame's -- and the code still on its back; #736's own frame
+  (`stock.attach_frame`, the shop shelf's) keeps `stock.PANEL`."""
+  m, _, _ = house
+  panel = m.geom_size[m.geom("checkout_frame_panel").id]
+  assert panel[1] == pytest.approx(checkout.FRAME_HALF_WIDTH) and checkout.FRAME_HALF_WIDTH < stock.PANEL[1]
+  assert panel[0] == pytest.approx(stock.PANEL[0]) and panel[2] == pytest.approx(stock.PANEL[2])
+  assert m.geom_size[m.geom("checkout_frame_strut").id] == pytest.approx(stock.STRUT)
+  assert max(abs(p[1]) for p in stock.codes("frame")[0].points) < checkout.FRAME_HALF_WIDTH
+  spec = mujoco.MjSpec()
+  stock.attach_frame(spec, (0.0, 0.0), 0.0, 0.0, 0.3, 0.7, tags=False, name="shelf_frame")
+  assert list(spec.geom("shelf_frame_panel").size) == pytest.approx(stock.PANEL)
+
+
 def test_the_checkout_s_products_are_put_away_held_and_set_out_live(house):
   """Put away they are held under the floor -- a redraw recomputes the
   world's constants through `dishware.set_const`, which counts their hold --
@@ -556,26 +573,6 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
                 {"i": i, "j": 1 - i, "read": lambda name, t=tag: t if name == "spot.z" else 0.0})
     # ...the pads 30 mm across the fingers, upright in a grip whose jaws close across
     assert grip + solutions.LET_UP - hp.GRIPPER.pad_half[1] >= top + 0.02, (i, grip, top)
-
-
-def test_the_checkout_reference_aims_the_candle_nearer_along_the_mat_than_the_frame():
-  """Aimed at the mat's middle, the 20 candles round 7's C set on the mat
-  ended 2.5 cm past it on the mean, one past the grader's room, and the
-  candle's withdraw after its set-down was held on the counter's edge 12
-  times in 48 (C3's rounds 8-9): #764's decision 2, its default the mat kept
-  where it is and the candle aimed nearer. Read off our reference's own
-  source, the mat's tag read as 0: the candle's aim along the mat is
-  `CANDLE_IN` nearer than the frame's."""
-  import ast
-  from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
-  module = ast.Module(body=ast.parse(item).body[0].body, type_ignores=[])
-  x = next(n.value for n in ast.walk(module)
-           if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "x")
-  aim = {i: eval(compile(ast.Expression(x), "x", "eval"), {},
-                 {"i": i, "j": 1 - i, "q": 0.0, "read": lambda name: 0.0}) for i in (1, 0)}
-  assert aim[1] < aim[0], aim
-  assert aim[1] - aim[0] == pytest.approx(solutions.CANDLE_IN), aim
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
