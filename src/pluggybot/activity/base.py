@@ -197,7 +197,8 @@ class Activity:
     finishes, which a restore would leave to none, in a few words -- or "":
     a stop asked by signal waits on past its bound for it, then stops
     unsaved (`continuation.Keeper`, #804). Its own read of the world, as
-    `sense` reads it; read only while such a stop waits. None by default."""
+    `sense` reads it; read only once such a stop is asked. None by
+    default."""
     return ""
 
   # ---- plumbing ------------------------------------------------------------

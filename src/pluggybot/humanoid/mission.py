@@ -1187,8 +1187,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     the gains they set in the model, its senses' noise, its reach (`Reach.
     kept_state`), the depth frame it last took, the plan it last made, its
     clocks, who its LIDAR saw (#675); the grid, the camera's layer and the
-    walls it is kept off as arrays. Never saved with a hand out or getting up (`HumanoidBody.
-    working`, `posture`): a hand's move is a routine's. ⚠ The walker that
+    walls it is kept off as arrays. A periodic save waits for a hand out, a
+    get-up and a step aside (`continuation.Keeper.busy`); a run's end and a
+    stop past its bound save them (#804): a get-up goes on from its
+    driver's state, but a hand's move is a routine's, which the restore
+    ends, and a step aside (`_aside`) is not kept. ⚠ The walker that
     sees the ground (not served) keeps no scan: it starts its ground anew,
     as after a fall. ⚠ Nor is the hands' depth cloud's noise kept
     (`HumanoidBody.depth_cloud`, `measure`): nothing served measures until

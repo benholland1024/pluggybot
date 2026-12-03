@@ -916,8 +916,9 @@ save a filmstrip PNG named after the script.
   station by, where that station is chosen back -- `HumanoidBody.kept_state`,
   #801: unkept, a restored unplug looked afresh and parted from the same
   charge in one process; forgotten once an unplug takes the plug out, and
-  by `forget_world`), never with a hand out (`Body.working`); a test saving
-  on a step every controller's period divides read a fresh reach as kept.
+  by `forget_world`), never with a hand out (`Body.working`: the restore
+  ends the routine that moves it); a test saving on a step every
+  controller's period divides read a fresh reach as kept.
   ⚠ #558's two levers: a plan held `REPLAN_HOLD_S` (the Navigator's; it
   replanned every step its waypoints ran out short of the goal) and the
   walls grown in the camera's window -- ⚠ and the way past a robot asked
@@ -2395,22 +2396,23 @@ save a filmstrip PNG named after the script.
   them and says so (`Flight`), and one in the stand-by holds a fresh 5 s, so
   a branch a later pass takes (a charge) begins at another instant -- a save
   at the loop's pass keeps its passes' times. ⚠ A signal only ASKS
-  (`Keeper.request_stop`); no save mid stand-up or mid-move (a humanoid
-  getting up is a policy part-way, one with a hand out is `Body.working`, one
-  stepping aside is a walk no routine holds;
-  `Keeper.busy`), NEVER on a crash. ⚠ A STOP WAITS FOR A BODY MID-MOVE
-  `STOP_WAIT_S` (5 s, WALL, `Keeper.clock`) AT MOST (#804; Webserver.md):
-  then it stops at the next step no death or stand-up landed in and the
-  run's end saves the world as it stands -- Docker kills 10 s after its
-  SIGTERM, and waited out, an arm kept out was killed unsaved, the world
-  540 s old; ⚠ WHILE AN ACTIVITY IS PART-WAY (`Activity.part_way`: a
-  station's plug in a hand), ON TO `STOP_LAST_S` (8.5 s), THEN UNSAVED, its
-  count given back (restored with their plugs in their jaws, both robots
-  carried them 440 s); with no stop asked, none of it runs (a test). It
-  says so after `stopped by SIGTERM`, and every end that saves nothing
-  says `world state: not saved`: a reading keys on both. ⚠ One physics
-  stretch past the margin (a refused reach's posture search, 6-12 s) still
-  carries a stop past the kill; a `stop_grace_period` only adds room.
+  (`Keeper.request_stop`); no periodic save mid stand-up or mid-move (a
+  humanoid getting up is a policy part-way, one with a hand out is
+  `Body.working`, one stepping aside is a walk no routine holds;
+  `Keeper.busy`), NEVER on a crash. ⚠ A STOP WAITS FOR A LIVING BODY
+  MID-MOVE `STOP_WAIT_S` (5 s, WALL, `Keeper.clock`) AT MOST, AND FOR ONE
+  LYING DEAD NOT AT ALL (#804; Webserver.md): then it stops at the next
+  step no death or stand-up landed in and the run's end saves the world as
+  it stands -- Docker kills 10 s after its SIGTERM, and waited out, an arm
+  kept out was killed unsaved; ⚠ WHILE AN ACTIVITY IS PART-WAY
+  (`Activity.part_way`, read whatever the arms are doing: a station's plug
+  in a hand), ON TO `STOP_LAST_S` (8.5 s), THEN UNSAVED, its count given
+  back (a plug restored in its jaws is carried, its cup left empty); with
+  no stop asked, none of it runs (a test). It says so after `stopped by
+  SIGTERM`, and every end that saves nothing says `world state: not
+  saved`: a reading keys on both. ⚠ One physics stretch past the margin (a
+  refused reach's posture search, 6-12 s) still carries a stop past the
+  kill; a `stop_grace_period` only adds room.
   ⚠ A STOP ASKED WHILE PAUSED ENDS THE
   PAUSE (#594, `HubLifecycle.stopping`): the world stops at that step, and
   the run's end (`Keeper.finish`) saves it -- unless a LIVING body was

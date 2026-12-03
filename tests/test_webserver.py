@@ -1307,6 +1307,7 @@ def test_a_stop_that_stopped_waiting_for_a_hand_says_so_after_the_exit_lines_wor
       self.body.working = True
       signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
       keeper.step_hook()                           # waiting
+      self.data.time += continuation.PART_WAY_LEFT_S
       now[0] = continuation.STOP_WAIT_S
       with pytest.raises(MissionAborted):
         keeper.step_hook()

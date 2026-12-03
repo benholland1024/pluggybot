@@ -289,27 +289,35 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   saves as it always did, whatever a body is doing: skipped for `busy`, an
   end inside a death -- mid get-up until the stand-up, 300 s -- brought the
   robot back from before its fall, alive.
-- **A stop waits for a body mid-move 5 s at most** (#804). Docker kills
-  the process 10 s (wall) after its SIGTERM (the site's compose sets no
-  `stop_grace_period`), and a stop waited for a body mid-move however long
-  it took: an arm kept out beside the other robot (#678) held one 1,028 sim
-  s, the process was killed unsaved, and the world came back from a save
-  540 s old. Now it waits `STOP_WAIT_S` (5 s) at most on the wall clock
-  from the first ask (`Keeper.clock`), then stops at the next step no death
-  or stand-up landed in (#749), and the run's end saves the world as it
-  stands, as an end by the budget does. Flown from such saves: a hand out
+- **A stop waits for a living body mid-move 5 s at most** (#804). Docker
+  kills the process 10 s (wall) after its SIGTERM (the site's compose sets
+  no `stop_grace_period`), and a stop waited for a body mid-move however
+  long it took: an arm kept out beside the other robot (#678) held one
+  1,028 sim s, the process was killed unsaved, and the world came back from
+  a save 540 s old. Now it waits `STOP_WAIT_S` (5 s) at most on the wall
+  clock from the first ask (`Keeper.clock`), then stops at the next step no
+  death or stand-up landed in (#749), and the run's end saves the world as
+  it stands, as an end by the budget does. A robot lying dead is not waited
+  for at all, as in a pause: its legs are the get-up's until its stand-up,
+  and nothing comes of the wait. Flown from such saves: a hand out
   mid-unplug came home as the next walk took the legs, and a get-up
   part-way went on as it would have (the same `stuck` death at the same
-  instant). The end after the stop took 0.19 s on the dev box and 0.26 s on
-  the deploy box, the save included; the rest of the 10 s is margin.
+  instant). The end after the stop took 0.19 s on the dev box (0.46-0.50 s
+  with another flight running beside it) and 0.26 s on the deploy box, the
+  save included; the rest of the 10 s is margin.
   ⚠ While an activity is part-way through what only a robot's own routine
-  finishes (`Activity.part_way`: a station's plug in a hand, off its pads,
-  counted until `PART_WAY_LEFT_S` after it last read so, for a pad flickers
-  off the plug 2-18 ms at a time), it waits on to `STOP_LAST_S` (8.5 s) and
-  then stops UNSAVED, its count given back, as a paused world's stop
-  mid-move does: restored with their plugs in their jaws, both robots
-  carried them as a held piece (#682) for 440 s, both stations' cups empty.
-  A plug is in a hand 6.3-6.7 s of an unplug or a plug-in. Said in the log:
+  finishes (`Activity.part_way`: a station's plug in a hand, off its pads),
+  it waits on to `STOP_LAST_S` (8.5 s) and then stops UNSAVED, its count
+  given back, as a paused world's stop mid-move does: restored with their
+  plugs in their jaws, both robots carried them as a held piece (#682) for
+  440 s, both stations' cups empty. A plug is in a hand 6.3-6.7 s of an
+  unplug or a plug-in. It is read at every step once a stop is asked,
+  whatever the robots' arms are doing (a plug held by a hand the body read
+  at ease would else be saved in its jaws), counted until `PART_WAY_LEFT_S`
+  (0.1 s) after it last read so, for a pad flickers off the plug 2-18 ms at
+  a time, and none is counted gone before the wait has read them that long:
+  a wait whose first read comes past the bound, after a long stretch of the
+  physics thread, would else take one flicker for a let-go. Said in the log:
   `world state: SIGTERM -- stopping after 5.0 s mid-move (r2_pluggybot: a
   hand out)` (`, unsaved` after it, and each such activity's words in it,
   where it stopped unsaved), the exit line the same after `stopped by SIGTERM`,
@@ -529,7 +537,7 @@ log carries:
 - **`vitals: exiting -- <why>`** when the process ends by any path Python
   sees: the run ended, `stopped by SIGTERM` (a deploy) -- `stopped by
   SIGTERM after 5.0 s mid-move (r2_pluggybot: a hand out)` where the stop
-  stopped waiting for a body mid-move (#804, "A restart is a
+  stopped waiting for a living body mid-move (#804, "A restart is a
   continuation"), an exception
   (named, with its traceback after the line), a second signal. **A process
   with no such line was killed.** If its last `vitals: rss` lines were

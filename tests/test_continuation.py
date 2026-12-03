@@ -1426,28 +1426,32 @@ class _Plug(Activity):
     return "its plug in a hand" if self.held else ""
 
 
-#: How each kind of `Keeper.busy` is set on the stub, by the words a stop
-#: that stopped waiting says of it
+#: How each kind of `Keeper.busy` a living body is in is set on the stub,
+#: by the words a stop that stopped waiting says of it
 _MID_MOVE = {
   "a hand out": lambda life: setattr(life.body, "working", True),
   "getting up": lambda life: setattr(life.body, "posture", "getting_up"),
   "making way": lambda life: setattr(life.body, "making_way", "r2_pluggybot"),
   "standing up": lambda life: setattr(life, "_standing_up", True),
-  "lying dead": lambda life: (life._die("stuck", "fell and could not get up"),
-                              setattr(life.body, "posture", "getting_up")),
 }
 
 
-def _waiting(tmp_path, kind: str = "a hand out", resumes: int = 0):
-  """A stub carried on from a save, a body mid-move (`_MID_MOVE`), its
-  keeper's wall clock the test's own (`now[0]`), and a stop asked at 0 as
-  `serve.keep_world`'s handler asks it: (life, keeper, path, now)."""
+def _waiting(tmp_path, kind: str | None = "a hand out", resumes: int = 0,
+             dead: bool = False):
+  """A stub carried on from a save, a body mid-move (`_MID_MOVE`, or none),
+  or lying dead, its keeper's wall clock the test's own (`now[0]`), and a
+  stop asked at 0 as `serve.keep_world`'s handler asks it: (life, keeper,
+  path, now)."""
   life = _stub(tmp_path)
   path, snap = _carried_on(life, tmp_path, resumes=resumes)
   keeper = continuation.Keeper([life], path, every_s=1e9, carried_on=snap)
   now = [0.0]
   keeper.clock = lambda: now[0]
-  _MID_MOVE[kind](life)
+  if kind:
+    _MID_MOVE[kind](life)
+  if dead:
+    life._die("stuck", "fell and could not get up")
+    life.body.posture = "getting_up"
   _hold(life, life.model.opt.timestep)             # ...a death landed a step ago
   keeper.request_stop("SIGTERM")
   return life, keeper, path, now
@@ -1464,7 +1468,7 @@ def test_a_stop_waits_for_a_body_mid_move_until_its_bound_and_then_saves_it(
   it, and says how long and what it found, its exit line too."""
   life, keeper, path, now = _waiting(tmp_path, kind)
   now[0] = continuation.STOP_WAIT_S - 0.1
-  _hold(life, 0.05)                                # waiting, not raised
+  _hold(life, continuation.PART_WAY_LEFT_S)        # waiting, not raised
   now[0] = continuation.STOP_WAIT_S
   t0 = float(life.data.time)
   with pytest.raises(MissionAborted, match="SIGTERM"):
@@ -1500,6 +1504,7 @@ def test_a_stop_past_its_bound_still_waits_out_a_step_a_death_or_a_stand_up_land
   """...but never on a step a death or a stand-up landed in, which a
   routine there may yet close unbooked (#749): a step later."""
   life, keeper, _, now = _waiting(tmp_path)
+  _hold(life, continuation.PART_WAY_LEFT_S)        # the wait reading, inside its bound
   now[0] = continuation.STOP_LAST_S + 1.0
   dt = life.model.opt.timestep
   landing = [(lambda: setattr(life, "dead", {"t": float(life.data.time), "cause": "flat"}))
@@ -1508,6 +1513,68 @@ def test_a_stop_past_its_bound_still_waits_out_a_step_a_death_or_a_stand_up_land
   _hold(life, dt)                                  # the step it landed in
   with pytest.raises(MissionAborted, match="SIGTERM"):
     _hold(life, dt)
+
+
+def test_a_stop_never_waits_for_a_robot_lying_dead(tmp_path, capsys):
+  """⚠ ...but never for a robot lying dead (#804's review), as a paused
+  world's stop counts the living alone: its legs are the get-up's until its
+  stand-up, 300 s on, and there is nothing to wait for. A stop asked in a
+  death stops at its first step, saved as a run's end saves it (a periodic
+  save still waits the death out, `busy`)."""
+  life, keeper, path, now = _waiting(tmp_path, kind=None, dead=True)
+  assert keeper.busy()
+  t0 = float(life.data.time)
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  assert float(life.data.time) == pytest.approx(t0 + life.model.opt.timestep)
+  assert "mid-move" not in capsys.readouterr().out
+  assert keeper.stopped_by() == "SIGTERM"
+  assert keeper.finish() and _resumes(path) == 0
+
+
+def test_a_plug_in_a_hand_holds_a_stop_with_no_body_mid_move(tmp_path, capsys):
+  """⚠ The plug is read whatever the robots' arms are doing (#804's
+  review): it is in a hand only inside the charge's routines, an arm out,
+  but read only while a body was mid-move, a plug held by a hand the body
+  read at ease would have been saved in its jaws. With no living body
+  mid-move it waits as with one, and still in a hand at `STOP_LAST_S`,
+  stops unsaved."""
+  life, keeper, path, now = _waiting(tmp_path, kind=None)
+  assert not keeper.busy()
+  life.activities = ActivitySet([_Plug()])
+  _hold(life, 0.05)                                # waiting, not stopped at once
+  now[0] = continuation.STOP_LAST_S - 0.1
+  _hold(life, 0.05)
+  now[0] = continuation.STOP_LAST_S
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  assert capsys.readouterr().out.splitlines()[-1] == (
+    "world state: SIGTERM -- stopping after 8.5 s mid-move (station: its plug in a hand), "
+    "unsaved")
+  assert not keeper.finish() and keeper.saves == 0
+
+
+def test_a_wait_begun_past_its_bound_reads_no_let_go_off_its_first_read(tmp_path, capsys):
+  """⚠ ...and none is counted gone until the wait has read them
+  `PART_WAY_LEFT_S` (#804's review): asked inside a long stretch of the
+  physics thread (a refused reach's posture search, 6-12 s), the wait's
+  first read comes past `STOP_WAIT_S`, and with no memory yet, a pad's
+  flicker there read as a let-go and saved a plug in a hand."""
+  life, keeper, path, now = _waiting(tmp_path)
+  plug = _Plug()
+  plug.held = False                                # a pad's flicker, the first read
+  life.activities = ActivitySet([plug])
+  now[0] = continuation.STOP_WAIT_S + 1.0
+  _hold(life, continuation.PART_WAY_LEFT_S / 2)
+  plug.held = True
+  _hold(life, 0.05)
+  now[0] = continuation.STOP_LAST_S
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  assert capsys.readouterr().out.splitlines()[-1] == (
+    "world state: SIGTERM -- stopping after 8.5 s mid-move (pluggybot: a hand out; "
+    "station: its plug in a hand), unsaved")
+  assert not keeper.finish() and keeper.saves == 0
 
 
 def test_a_stop_waits_on_past_its_bound_while_a_plug_is_in_a_hand(tmp_path, capsys):
