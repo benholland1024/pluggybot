@@ -105,9 +105,9 @@ asked" (its number its hand's reading) where it said "your left hand
 was held back short of it: what it holds or pushes on stopped it"; held back
 by its place, it reads as before (with #774 (b), as here, how far short: "your
 left hand stopped 2.1 cm short of it, by its own reading"). The prompt
-`9a3e6779…` (74,150 characters,
+`70c4a0dc…` (75,211 characters,
 17 sections) and the session host's hello `53cee523` are byte for byte as
-they were on `loop-staging` 94836f01 (as `3f8b2dc7…` and `9dcf6202` were on
+they were on `loop-staging` e0f21464 (as `3f8b2dc7…` and `9dcf6202` were on
 16519f71, where this change was built).
 
 *All six of `loop-wordsall2` together: #766 (a)'s period, above.*
