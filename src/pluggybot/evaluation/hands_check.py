@@ -363,7 +363,13 @@ PLACE = '''def place_cube():
 #: nearer the robot against what the carry's turn leaves; an open hand
 #: lifted straight up, its jaws opened first, 9 cm before the left arm's way
 #: home (at 6, a hand nearer the table struck its edge going home, and at 12
-#: the lift itself ran out of reach and moved the feet).
+#: the lift itself ran out of reach and moved the feet). ⚠ A left reach that
+#: took more than 3.1 s (its plan a square deep bow, then a crouch) is taken
+#: back and asked once more, the arm from home (#799; SimNotes, "A fork's
+#: reach planned deep"): carried from there, the fork's pull swung into a deep
+#: bow turned the other way, the jaw or the torso onto the table's top. ⚠ It
+#: sits at 2,983 of the language's 3,000 characters, the served lay
+#: (`solutions.TABLE`) at 2,988: its arithmetic is written tight.
 TABLE = '''def lay_place():
   budget(steps=190, seconds=290)
   spot(93)
@@ -373,8 +379,8 @@ TABLE = '''def lay_place():
   spot(90)
   px = read("spot.x")
   py = read("spot.y")
-  s = k - 0.077 - px
-  w = m - 0.243 - py
+  s = k-0.077-px
+  w = m-0.243-py
   t = 0
   if not spot(91):
     if not step(0, 0, -0.17):
@@ -392,35 +398,35 @@ TABLE = '''def lay_place():
   r = read("step.turn")
   c = cos(r)
   e = sin(r)
-  q = c * u + e * v
-  v = c * v - e * u
-  u = q - 0.03
-  c = cos(r + t)
-  e = sin(r + t)
-  q = c * s + e * w
-  w = c * w - e * s
-  s = q - 0.03
+  q = c*u+e*v
+  v = c*v-e*u
+  u = q-0.03
+  c = cos(r+t)
+  e = sin(r+t)
+  q = c*s+e*w
+  w = c*w-e*s
+  s = q-0.03
   move("right_shoulder_roll", -0.9)
   move("right_elbow", 1.4)
   open_hand("right")
   spot(90)
   x = read("spot.x") + u
   y = read("spot.y") + v
-  e = 0.7 * y - 0.72 * x
+  e = 0.7*y-0.72*x
   f = 0
   if e > -0.577:
-    f = e + 0.577
+    f = e+0.577
   if e < -0.597:
-    f = e + 0.597
+    f = e+0.597
   g = 0
-  if reach("right", x + 0.72 * f, y - 0.7 * f, cz + 0.10, 0.707, 0, -0.707, 0, 1, 0):
+  if reach("right", x+0.72*f, y-0.7*f, cz+0.10, 0.707, 0, -0.707, 0, 1, 0):
     if spot(90):
       x = read("spot.x") + u
       y = read("spot.y") + v
       g = 1
   if g == 0:
     withdraw("right")
-    reach("right", x + 0.72 * f + 0.005, y - 0.7 * f, cz + 0.115, 0.707, 0, -0.707, 0, 1, 0)
+    reach("right", x+0.72*f+0.005, y-0.7*f, cz+0.115, 0.707, 0, -0.707, 0, 1, 0)
     if spot(90):
       x = read("spot.x") + u
       y = read("spot.y") + v
@@ -435,8 +441,8 @@ TABLE = '''def lay_place():
     x = read("spot.x") + s
     y = read("spot.y") + w
   else:
-    x = x + s - u
-    y = y + w - v
+    x = x+s-u
+    y = y+w-v
   go("right", x - ox, y, read("right.z"), 20, 0)
   pull("right", 0, 0, -1, 6, 0.09, give=0)
   open_hand("right")
@@ -455,7 +461,11 @@ TABLE = '''def lay_place():
     py = read("spot.y")
     gy = py + 0.066 * (1 - i)
     gz = 0.7734 - 0.005 * i
+    n = read("time")
     reach("left", px, gy, gz, 0.5, 0, -0.866, 0, -1, 0)
+    if read("time") > n+3.1:
+      withdraw("left")
+      reach("left", px, gy, gz, 0.5, 0, -0.866, 0, -1, 0)
     if not close_hand("left", 40 - 15 * i):
       open_hand("left")
       close_hand("left", 30 - 15 * i)
@@ -465,7 +475,7 @@ TABLE = '''def lay_place():
     if spot(93):
       k = read("spot.x")
       m = read("spot.y")
-    go("left", k - 0.19 - 0.005 * i - ox, m + 0.16 * i - 0.01 * (1 - i) - oy, read("left.z"), 20, 0)
+    go("left", k-0.19-0.005*i-ox, m+0.16*i-0.01*(1-i)-oy, read("left.z"), 20, 0)
     pull("left", 0, 0, -1, 6, 0.09, give=0)
     open_hand("left")
     wait(0.4)
@@ -474,10 +484,10 @@ TABLE = '''def lay_place():
 
 
 def go(h, x, y, z, f, g):
-  dx = x - read(h + ".x")
-  dy = y - read(h + ".y")
-  dz = z - read(h + ".z")
-  d = sqrt(dx * dx + dy * dy + dz * dz)
+  dx = x-read(h+".x")
+  dy = y-read(h+".y")
+  dz = z-read(h+".z")
+  d = sqrt(dx*dx+dy*dy+dz*dz)
   if d > 0.01:
     pull(h, dx, dy, dz, f, d, give=g)
   elif d > 0.002:

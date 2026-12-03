@@ -1900,10 +1900,9 @@ the errand gate are the same arithmetic. On the humanoid the served pack
 (`humanoid.world.PACK_WH`, 777.6 Wh) funds the dearest job plus the reserve
 many times over, so the full margin is kept and the mid-errand death is
 unreachable there. The tests' pack (`DEMO_WH`, 50 Wh, 45.0 charged) carries
-the dearest row, the kitchen shelf's place at 25.164 Wh (kept for its
-offering, which the release left out), and the 19.5 Wh reserve both, so it
-keeps the margin too (grown from 33 when that job was to be offered, and
-from 30 by #560). At 20 Wh it kept none, a branch the served
+the dearest job, the kitchen shelf's place at 25.164 Wh, and the 19.5 Wh
+reserve both, so it keeps the margin too (grown from 33 when that job was
+offered, and from 30 by #560). At 20 Wh it kept none, a branch the served
 pack never takes (#580).
 
 ### The reserve, and the hosting pack

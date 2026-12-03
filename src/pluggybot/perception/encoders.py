@@ -10,5 +10,8 @@ import numpy as np
 
 
 def quantised(x, lsb: float):
-  """A value sent in a fixed-point field: the nearest count."""
-  return np.round(np.asarray(x) / lsb) * lsb
+  """A value sent in a fixed-point field: the nearest count, a tie to the
+  even one -- `np.rint`, the ufunc `np.round` calls for no decimals, bit for
+  bit, without its Python wrappers (a gripper's is read every physics
+  step)."""
+  return np.rint(np.asarray(x) / lsb) * lsb

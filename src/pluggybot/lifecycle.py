@@ -254,6 +254,11 @@ MAP_GONE = "the map I had and the places I had found are gone"
 #: call of 11-16), in its History line's words (Observatory.md, its period).
 NEVER_BEGAN = ("the run I said it beside never began -- I still hold it, "
                "and its time runs on")
+#: Why a take of an offer whose set-out a restart holds back is refused
+#: (#802, `_held_back`), in its History line's words (Observatory.md, its
+#: period).
+HELD_BACK = ("its things are not set out while a robot stands where they go, "
+             "and it cannot be taken until they are")
 #: A grade waiting on a run no errand has been built for yet (#706).
 NO_RUN_YET = object()
 
@@ -269,6 +274,11 @@ NO_CHARGER = "there is nowhere for me to charge here"
 #: ...and what a hand that could not take its plug out says, its run's
 #: unplug and a charge's end alike (#703).
 UNPLUG_FAILED = "CHARGE: my hand could not get the plug out -- going on anyway"
+#: What a hanging hand's draw-in line says it did (#798, `_draw_in_step`):
+#: the log's alone.
+DRAW_SAID = {"drawn": "drawn in",
+             "refused": "not drawn in: that way meets its own body or another robot",
+             "held": "drawn in as far as its drivers read it, something holding it"}
 
 #: THE STATED LIST of what the other robot may read of this one's narration
 #: (`others[].doing`, issue #709; Overseer.md §2c has the rule and each
@@ -1129,6 +1139,10 @@ class HubLifecycle:
     self._struggle = 0
     self.fall_rows: list[dict] = []
     self.body.step_hooks.append(self._fall_row_step)
+    # ...and every hanging hand drawn in for a push it read (#798), a line of
+    # the log's alone: how many of the body's records it has said
+    self._draws_said = len(self.body.draw_ins)
+    self.body.step_hooks.append(self._draw_in_step)
     # ...and the robot's own clock (issue #36), on the same seam and for a
     # closer version of the same reason: an appetite ticked on the
     # arbitration loop would not charge the robot for the twenty minutes it
@@ -5224,6 +5238,21 @@ class HubLifecycle:
     watch = self._job_watches.get(task_id)
     return task_id in self._fallen or (watch is not None and _fell_unheld(watch))
 
+  def _draw_in_step(self) -> None:
+    """Every hanging hand its body drew in for a push it read, or did not
+    (#798, `Body.draw_ins`), one line of the log's alone, `ARM:` -- what the
+    observatory's export keeps of the sim's log, never the status, the wire
+    or History: no robot reads it."""
+    draws = self.body.draw_ins
+    while self._draws_said < len(draws):
+      d = draws[self._draws_said]
+      self._draws_said += 1
+      who = f" {self.root}" if self.body.handle.prefix else ""
+      line = (f"t={d['t']:6.1f}s{who}  ARM: {d['side']} hand at rest read a push of {d['n']:.1f} N"
+              f" -- {DRAW_SAID.get(d['did'], d['did'])}")
+      self.log.append(line)
+      print(line, flush=True)
+
   def _fall_row_step(self) -> None:
     """Every fall the body's own watch counts (`Body.falls`) is ONE `fall`
     row (issue #707), sent as its get-up ends: stood again, or its robot
@@ -5855,6 +5884,22 @@ class HubLifecycle:
     t = self._newest_offers().get(target)
     if t is not None and t.open:
       self._set_out_job(t)
+
+  def _held_back(self, task) -> bool:
+    """Is an open job's set-out held back (#802): its things put away under
+    the floor, where a restart put them for a robot standing where they go
+    (`set_out_unseen`), until the sweep sets them out (`_set_out_held_back`)?
+    While it is, no robot is shown its offer (`shown_offers`) and a take of
+    it is refused (`_claim_task`): its sentence says its things were set
+    out. Only a job whose offer sets its things out (`TaskKind.draws`), in
+    an area that puts them away at all (`in_the_way`: the counter's props
+    stay out). A read of the world, nothing kept."""
+    from pluggybot.economy.tasks import KINDS
+    from pluggybot.home import jobs
+    area = jobs.area_of(task.target)
+    return (task.open and getattr(KINDS.get(task.kind), "draws", False)
+            and area is not None and hasattr(area, "in_the_way")
+            and area.present(self.model) and area.away(self.model, self.data, task.target))
 
   def restore_jobs(self) -> None:
     """After a restart (#559, #560): the world file carries each target's
@@ -6602,6 +6647,10 @@ class HubLifecycle:
     if task is None or not task.claimable(now, self.claim_budget_wh):
       return self._no_take(task_id, task,
                            self._not_mine(task, now, self.claim_budget_wh))
+    if self._held_back(task):
+      # ...nor while a restart holds its things back (#802): taken, its holder
+      # walked to where they go and held its own job's things away
+      return self._no_take(task.id, task, HELD_BACK)
     from pluggybot.economy.tasks import KINDS
     other = None
     if KINDS[task.kind].discharge == "act":
@@ -8343,7 +8392,9 @@ def shown_offers(life) -> list[dict]:
   what it pays, and whether it can be taken RIGHT NOW. The claimability
   flag is computed here rather than left to the model, because "can I
   afford this" is arithmetic with a right answer (issue #21). Never an
-  offer done TO this robot, nor one it declined (issue #228).
+  offer done TO this robot, nor one it declined (issue #228), nor one whose
+  things a restart holds back (#802, `HubLifecycle._held_back`): its
+  sentence says they were set out.
 
   ⚠ FILTERED ON `claim_budget_wh`, THE OFFER RAIL, NOT ON `spendable_wh`:
   where there is a mind the rail is off and the rules say an offer it
@@ -8352,9 +8403,10 @@ def shown_offers(life) -> list[dict]:
   """
   if life.tasks is None:
     return []
+  held = {t.id for t in life.tasks.offered() if life._held_back(t)}
   return life.tasks.context(float(life.data.time), life.claim_budget_wh,
                             limit=TASKS_SHOWN, reader=life.robot_name,
-                            hidden=life.declined)
+                            hidden=life.declined | held)
 
 
 def overseer_context(life) -> dict:

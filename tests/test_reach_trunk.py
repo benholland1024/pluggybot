@@ -179,12 +179,13 @@ def test_a_procedures_carry_and_pull_hand_their_judge_on_and_the_loops_own_do_no
   met = {"part": "head_cap", "m": -0.02, "began": None, "at": [0.42, 0.2, 0.94], "way": "up",
          "t": 0.3}
 
-  def posture_for(side, pos, rot=None, onward=False, past=(), postures=None, judge=False):
+  def posture_for(side, pos, rot=None, onward=False, past=(), postures=None, judge=False,
+                  deepest=None):
     asked.append(("posture_for", judge))
     reach.trunked[side] = met if judge else None
     return None
 
-  def path_for(side, poses, rot=None, postures=None, judge=False):
+  def path_for(side, poses, rot=None, postures=None, judge=False, deepest=None):
     asked.append(("path_for", judge))
     reach.trunked[side] = met if judge else None
     return None
@@ -428,7 +429,7 @@ def test_a_procedures_pull_judges_its_trunk_going_on_and_the_loops_own_does_not(
     assert _stepped(reach, lambda: reach.phase["left"] == "hold", 4.0), "the premise: it holds"
     asked = []
 
-    def spy(side, pos, rot=None, onward=False, past=(), postures=None, judge=False):
+    def spy(side, pos, rot=None, onward=False, past=(), postures=None, judge=False, deepest=None):
       asked.append((onward, judge))
       return None
     monkeypatch.setattr(reach, "posture_for", spy)

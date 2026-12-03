@@ -304,14 +304,19 @@ def test_a_bowed_humanoid_matches_and_maps_its_lidars_points():
 
 def test_a_humanoids_true_death_forgets_its_plan_and_its_walls():
   """`Body.forget_world` (#419) leaves nothing of the map behind: the plan
-  it held and the walls it grew, as the quadruped's."""
+  it held and the walls it grew, as the quadruped's -- nor the station as
+  its dock last saw it, in the frame its belief leaves (#801), which a save
+  would otherwise carry."""
+  from pluggybot.body import RackPose
   life = _humanoid()
   m = life.body.mission
   try:
     m._plan_memo = ((1.0, 1.0), 0.0, (0.0, 0.0), [(1.0, 1.0)], None, None)
     m._walls_t, m._walls_mask = 1.0, np.ones_like(m.grid.grid, dtype=bool)
+    life.body._station_seen = RackPose(3.4, -0.3, 1.57)
     life.body.forget_world()
     assert m._plan_memo is None and m._walls_mask is None and m._walls_t is None
+    assert life.body._station_seen is None
   finally:
     life.body.close()
 

@@ -302,7 +302,7 @@ save a filmstrip PNG named after the script.
 | `scripts/determinism_spike.py` | is the world the same world twice? N scripted days hashed, first divergence attributed to GPU / decoder / raycast; `--pair` (`--fall-at`, `--drain-at`); `--compare DIR`; `--resume-at T` flies a day against one saved and carried on in a new process (#345), `--in-step` in a step's hooks as the keeper saves (#749), past what a restart ends and saying so (#780); `--no-economy`, `--sequential`, `--nthreads` |
 | `scripts/make_way_spike.py` | #415 on two legs (#559): the humanoid pair in the house on true-floor maps, one robot resting standing in a doorway and the other walking through it, one process a scene: the walk's end, the step aside (how far, how long, why it stopped), touches and falls; `--before` nobody asks, `--finished` the resting robot's day is over, `--scene A,B`, `--drift`/`--drift-walker` a map laid off the world, `--standing S`, `--near-field` |
 | `scripts/station_spike.py` | the humanoid's charging station (#559 stage 2; SimNotes "The humanoid's charging station"): `--approach [--n N] [--parallel P]` docked and unplugged or why not from seeded starts round the standoff, one process a trial; `--seats` started at 140 seats over what the seat check accepts: plugged in and unplugged or why not; `--lost [--n N]` a fresh robot 2 m out, its belief set 0.4-1 m wrong: the loop's charge path, its lost search and the fix; `--lost --far [--from near,house,street] [--n N] [--explore S]` its belief set 1-5 m and 5-20 deg wrong (#572), 2 m out, in the house's rooms and across the street, explored first or not, and how each charge ended (`--lost-table ROWS` its table again); `--reach` how far its head's camera and its colour imager read the station's tags, out of its face and off its axis, and the head's fit of the pair (#572 stage 3); `--hold [--seconds S]` plugged in: the charger's watts against what it draws, and how far the balancer's pull crept it in and turned it (#703); `--fall` shoved over plugged in: the breakaway, the plug home, the robot up; `--anatomy` #596's scene, the first robot's plug-in taken apart: each look's fit, the plug in the jaws, how the feet and the belief moved since the look, the hand and the plug at the port (every batch's rows say where each try let the plug go, `letGo`); `--walk-in [--explore 120,240]` explored, walked out to 8 places across the house on its own map, then the loop's own `go_charge`; `--view [plug\|fall\|lost]` in the viewer, looped (MUJOCO_GL unset), `--lost-from P --lost-off X,Y,DEG` the lost scene from elsewhere, the camera over the robot; `--strip [plug\|fall\|lost]` its filmstrip, `station_spike.png` (`_fall`, `_lost`); each trial its own noise by its scene and start (`trial_noise`), `--noise KEY` a draw again |
-| `scripts/solve.py --feature drawer` | ladder A of #264 on the humanoid's hands (#559): a hand job (`--feature drawer\|door\|cube\|chest`: `open_drawer`, `open_door`, `place_cube`, `open_chest`) offered on the storeroom's counter, or `--feature table` (`set_table`) at the restaurant's table (#560) -- or `--feature pass` (`set_table_pass`, not offered: its place laid from the pass, #682's stage C) or `--feature kitchen` (`set_table_shelf`, not offered: laid from the kitchen's shelf) -- or `--feature shelf` (`stock_shelf`: the shop's shelf stocked from its cart, #736) or `--feature far` (`stock_shelf_far`, not offered: from the cart in the loading zone, #761; the rack's tags put into its own house) or `--feature checkout` (`checkout`, not offered: a checkout at the shop's counter, #764; its scanner, tags, mat and products put into its own house) --, its prop drawn (`--draw K`) and set out, claimed, the reference's procedures (`challenge/solutions.py`) run as the robot's, `done`, graded on the seam; a fresh humanoid on a fresh map from the station (`--from station\|store\|pass\|shelf\|cart\|checkout`, or `tour`: flight k from the next of eight places across the house), `--n` draws a process each (`--jobs`, `--into DIR`), or `--held-out N` draws sealed by the frozen commit as the attempt kit seals them, each its own noise by its job, draw and start (`--noise KEY` a draw again), `--walker NPZ` another walking policy, `--view`, `--strip` (`--strip-out PATH`; the pick-ups as well as the place's put-downs for `--feature pass` and `kitchen`); filmstrip `solve.png` |
+| `scripts/solve.py --feature drawer` | ladder A of #264 on the humanoid's hands (#559): a hand job (`--feature drawer\|door\|cube\|chest`: `open_drawer`, `open_door`, `place_cube`, `open_chest`) offered on the storeroom's counter, or `--feature table` (`set_table`) at the restaurant's table (#560) -- or `--feature pass` (`set_table_pass`: its place laid from the pass, #682's stage C) or `--feature kitchen` (`set_table_shelf`: laid from the kitchen's shelf) -- or `--feature shelf` (`stock_shelf`: the shop's shelf stocked from its cart, #736) or `--feature far` (`stock_shelf_far`, not offered: from the cart in the loading zone, #761; the rack's tags put into its own house) or `--feature checkout` (`checkout`, not offered: a checkout at the shop's counter, #764; its scanner, tags, mat and products put into its own house) --, its prop drawn (`--draw K`) and set out, claimed, the reference's procedures (`challenge/solutions.py`) run as the robot's, `done`, graded on the seam; a fresh humanoid on a fresh map from the station (`--from station\|store\|pass\|shelf\|cart\|checkout`, or `tour`: flight k from the next of eight places across the house), `--n` draws a process each (`--jobs`, `--into DIR`), or `--held-out N` draws sealed by the frozen commit as the attempt kit seals them, each its own noise by its job, draw and start (`--noise KEY` a draw again), `--walker NPZ` another walking policy, `--view`, `--strip` (`--strip-out PATH`; the pick-ups as well as the place's put-downs for `--feature pass` and `kitchen`); filmstrip `solve.png` |
 | `scripts/board_png.py` | a whiteboard's ink as a PNG from the boards state file or a recording. ⚠ +lat is the viewer's LEFT, as in the site's `surfaces/board.ts`; the test pins it because every figure the quadruped's pen drew is symmetric |
 | `scripts/humanoid_spike.py` | the humanoid (#507; SimNotes "The humanoid body", "The humanoid stands, reaches and grasps", "The humanoid behind Body", "The humanoid walks", "The humanoid climbs, falls and gets up" and "One walker that sees the ground", Parts.md "The humanoid body"): `--view body` the body held up on a gantry in the house, each joint through its range, then the grippers; `--view stand` its standing policy shoved, crouching and bowing, `--view reach` a hand to a counter, a high shelf, a low shelf and the floor through `Body`, its get-up loaded, `--view grasp` a drawer's handle gripped and pulled, `--view pull` a locked handle pulled at `pull`'s most, 20 N, each way (#544), `--view bar` the `pull` verb on it at its most, back, up, forward and down (#547), `--view feel` 20 N staged at a held-out hand, what its arm and its whole body read (#547), `--view demo` the chest's knob on a counter found by its tag, reached and gripped through `Body`, `--view walk` living room to kitchen and back on its own map, `--view rough` the walker that sees the ground (not served) across doorsteps, paving, a slope and blocks, `--view stairs` it up the house's flight on its own map, round on the landing and down, `--view fall` shoved over three ways, its get-up taking each fall, `--view getup` up off its back, its front and its side, `--view jaws` our table reference flown to its fork's grip, then the fork shut on again from there at 40, 80 and 120 N, the jaws as before #628 and as built, `--view way_home` bowed at a counter, its arm sent home from where Luca's began at the cupboard's lever, home in the bow, then the stand (`--stand-at-once` as before #693: a jaw on the top, over backward) (`--strip SCENE` the filmstrip, `--record SCENE PATH [--gif]` its clip, #517: once through, headless, an MP4 at 1280x720 and 30 fps on the sim clock, the camera following the robot, the frames brightened after rendering and never the scene's light, a GIF 640 px wide beside it, drawn on EGL: osmesa took 1.3 s a frame; `--policy NPZ` another standing policy, `--getup-policy NPZ`); `--mass` beside the T2's published model, `--torque` held in our physics and the walking, the stairs and the get-up FLOWN, `--thermal`, `--energy`, `--sensors`; `--friction [--write]` its arm joints' and its waist's friction calibrated in free air beside the sheets', kept in `models/humanoid_friction.json`; `--lean [--write]` the live trunk against the statue a reach plans on -- the stand, each bow, an arm out, after a step, the table's plate (#627) -- its four states kept for `tests/test_reach_lean.py`; `--shove` the shoves it stands through, `--envelope` the reach flown floor to over the head, `--hold` a locked handle pulled harder, `--pulls` a hand pulling each of 14 ways at a counter's height until it falls, `--bar` the force move on the locked handle each way at 10 and 20 N (`--oracle` closed on its true force: the loop's floor), `--feel` what its arm and its whole body read of 20 N staged at the grip, still and swaying (#547), `--grips [A-B]` our table reference's three grips at its set-outs, each shut again from where it began at 10-120 N, the jaws as before #628 and as built (#628), `--handover [N]` the walk's hand-over at a standstill through `step` (#544), `--demo-table [N]` the demo's set-outs flown through `Body`, `--track` / `--rough [NPZ,...]` the served and any walker asked each command on a bare floor / over a doorstep, paving, a slope and blocks (one that sees the ground on its own map), `--odometry` the leg odometry against the truth, `--climb [NPZ]` flights of five at each riser up and down on the ideal scan and its own map, `--fall [NPZ]` shoved over six ways standing, limp or getting up (how far it reaches lying: the fallen disc's, #580; which of the head's parts struck and how fast, and whether the LIDAR itself did, #581), in five places in the house, at the storeroom's counter and laid along it and a wall (#679), and from each bow a reach takes (#520) (`--fall-watch S` the get-up's falls watched longer, `--fall-out JSON` every row; each get-up flown on past its stand as the mission flies it, a fall taken again, till #684's `stuck` clock settles -- its row says every get-up, the clock's verdict and where a body that died lay), `--fall-ends [NPZ]` where a get-up ends four falls, as it ends them and as it is handed them (the wall get-up's posed starts, `training/humanoid_train/getup_poses.json`, #679), `--speed [SIM_S]` the real-time multiple of one humanoid and a pair, the same walks in the house (`--profile`); filmstrip `humanoid_spike.png` |
 | `scripts/attempts.py` | #493's harness: a skill tried at chests through the attempt protocol (`evaluation.attempts`) and graded by the lid's grader (`challenge/lid.py`), the humanoid's reference at its counter (`evaluation.opener`; `--body humanoid`, the one there is): `--chests A-B` (0-31), `--held-out N [--seed S]`, `--noise KEY` (a draw again, `robot` the robot's own), `--attempts N`, `--jobs`, `--into DIR` (`rows.jsonl`, a row an attempt), `--read DIR` the per-task record, `--drops` the drawn lids let fall (what the grader's lines were read off), `--view [K]` an attempt in the viewer, `--strip [K]` its filmstrip `attempts.png`, `--record PATH [--chest K]` the humanoid's attempt as the site replays it, a session's stream (#530: the fixture, its scene beside it) |
@@ -361,6 +361,15 @@ save a filmstrip PNG named after the script.
   left it, so every flight is the same to the bit, and a refused reach that
   searches every posture spends 0.62-0.78 of its time (0.70 at the median,
   252 of them on Ben's bar and B2s's states).
+  ⚠ THE REACH'S OWN MODEL OF ITSELF IS ONLY EVER POSED WHOLE (`SelfModel.pose`,
+  `_set_arm`, `restore_kept`): the arm loop poses an arm again only where its
+  command moved it (`Reach._arm_at_cmd`: at rest 4 kinematics a tick, not 6),
+  and what it runs every tick -- a pose, a grip's Jacobian, a count, the
+  waist's command -- runs none of numpy's Python round a few numbers, the
+  arithmetic its old body did to the bit (`tests/test_arm_loop_cost.py` keeps
+  each old body as its oracle; SimNotes, "The arm loop's cost, cut bit for
+  bit"): a standing pair's thread 3.5-4 % shorter, every flight the same
+  (Ben's bar's 736 and the robots' 200 tries, every end hash).
   ⚠ A HAND THAT CANNOT GET
   THERE STOPS (`reach.BLOCKED_M`/`BLOCKED_N`, held `BLOCKED_S`): its own
   solve out of reach, or the force it reads (below) a push on its way in --
@@ -572,7 +581,41 @@ save a filmstrip PNG named after the script.
   TRUNK ROLLED PAST IT, BY THIS RULE OR ANY, AN ARM IS LEFT HELD AT ONCE,
   NEVER RAISED (round 2; `_held_home`): raised, its next way home dragged the
   jaw over the same counter, and the robots' own door procedure fell where
-  the base came home -- and the robots read so (`steps.HELD_SAID`). ⚠ BOTH WAYS KEEP OFF
+  the base came home -- and the robots read so (`steps.HELD_SAID`). ⚠ A HAND
+  HANGING AT REST THAT READS A PUSH IS DRAWN IN (#798's option (b);
+  `Reach._pushed_at_rest`, `_draw_in`, `PRESS_REST_N`/`_S`, `DRAWN_BACK`;
+  SimNotes, "A hanging hand drawn in"): its arm's own reading past 20 N every
+  command for 0.2 s running, its shoulder pitched 0.2 rad back (the hand 10
+  cm back, behind the toes) and held there while it stays at rest, through
+  walks and steps, until it next goes out. ⚠ NEVER A WAY HOME'S END (`HELD_S`'s:
+  108-121 N read there), NOR AN ARM ITS DRIVERS HAVE NOT READ AT ITS REST
+  SINCE IT CAME THERE (`rested`: a stand-up's fresh reach drives the arms home,
+  and the drive reads as a push). ⚠ ITS WAY JUDGED FIRST, from its command and
+  its reading (`_draw_clear`): 2 cm off its own trunk, legs and other arm, or
+  begun nearer no nearer, THEN off another robot ONE look sees (#678's form;
+  alone, or refused for its own body, no look: bit for bit) -- else nothing
+  moves, said once, until the push lets up and is read again; never the world;
+  ⚠ WATCHED BY ITS DRIVERS ALONE (`_drawn_there`, `HELD_S`: its 0.2 rad is
+  under #693's stall and tip-back lines), a hand moving until read there
+  (`drawing`), though a step aside goes on; ⚠ NO PUSH READ WHILE THE TRUNK
+  TOPPLES (`PRESS_TIP_RAD`, 12 deg off the posture its legs hold), ⚠ NOR
+  WHERE ITS MODEL OF ITSELF, BOTH ARMS POSED AS READ, PUTS THAT ARM WITHIN
+  `PRESS_OWN_M` (1 cm) OF ITS OWN TRUNK, LEGS OR OTHER ARM (`_on_itself`,
+  #798's (b'): on Ben's bar 8 of (b)'s 12 draw-ins were a forearm on its own
+  thigh) -- judged as a run reaches the hold, never every command --, ⚠ AND,
+  THE WALKING POLICY HOLDING THE LEGS, ONLY IN A PROCEDURE'S `step`
+  (`Reach.stepping`, off `HumanoidMission.stepping`, held by
+  `HumanoidBody.verb_step_routine` -- `Body`'s member a procedure's `step`
+  asks -- never the loop's own: walked across
+  a room a hand brushes what it passes, and drawn in there 2 of 3 served lays
+  were lost; #798's drag is a step's). ⚠ A JOINT `move` OF AN ARM DRAWN IN
+  WALKS IT BACK TO ITS REST FIRST, at the move's speed, the joint asked left
+  where it is, where that way is judged clear as its draw-in's was
+  (`Reach.way_clear`; refused, it moves from where it was drawn in;
+  `HumanoidBody.ramp_routine`): left 0.2 rad back, a procedure's
+  joint-by-joint pre-pose began there unknowing. ⚠ No word
+  the robots read says it: each is a line of the log alone (`ARM:`,
+  `Body.draw_ins`, `HubLifecycle._draw_in_step`). ⚠ BOTH WAYS KEEP OFF
   ANOTHER ROBOT THE LIDAR SEES IN ONE LOOK AS THE MOVE BEGINS (#678;
   `Reach._kept_off`, `HumanoidMission.look_round` and `keep_out`;
   SimNotes, "The arms keep off the other robot"): a
@@ -636,7 +679,22 @@ save a filmstrip PNG named after the script.
   GRIPS WHAT IT PULLS TAKES ITS POSTURES AS IT DID: two of our door's 72
   held-out passes opened only by the body leaning on the gripped lever, and
   a gripped fork or knob still falls the same way: widening it is Ben's
-  call. ⚠ A PROCEDURE'S CARRY (`move_hand`) OF A HAND THAT HOLDS NOTHING
+  call. ⚠ AND A PROCEDURE'S PULL OF A HAND THAT HOLDS NOTHING TAKES NO
+  POSTURE BOTH BOWED DEEPER THAN THE POSTURE THE BODY WAS ASKED BEFORE IT AND
+  TURNED OTHER THAN TOWARD SQUARE FROM IT -- further round, or past square
+  (#795; `Reach.pull`'s `deepest`, a pitch and the turn asked, `_past_bound`;
+  SimNotes, "A pull's bow out of a shelf"), at its ask and in its onward
+  replans: rising out of the bow such a pull took, 0.8 rad turned 60 deg, the
+  pelvis ran 0.38 m past its statue and the head into the board above at 822
+  N. ⚠ A DEEPER BOW SQUARE, OR TURNED BACK TOWARD SQUARE, IT TAKES: bounded at
+  the pitch alone, the table's cup's pull down turned the waist instead and
+  its open hand tipped the cup. ⚠ THE POSTURE ASKED (OR WHERE A STOP HELD THE
+  BODY) WITHIN ITS OWN TOLERANCES, NEVER AS SENSED: off the IMU a settling
+  stand read -0.002 rad. ⚠ It keeps a pull from bowing deeper, never a rise
+  out of a bow the body is already in; a pull asked turned may bow deeper
+  turned as far; and a procedure's carry of an empty hand (`move_hand`) is
+  not bounded. A gripped pull and the loop's own are as they were.
+  ⚠ A PROCEDURE'S CARRY (`move_hand`) OF A HAND THAT HOLDS NOTHING
   TAKES NONE WHILE IT READS PAST 20 N, at its ask (held where the body is)
   and on its way, one coming given up and backed off so too, but only for a
   load held past `MEAN_S` (#699 on a carry; `reach.CARRY_PRESSED_SHARE`): a
@@ -853,8 +911,12 @@ save a filmstrip PNG named after the script.
   its drivers' steps and targets, the gains they set in the MODEL, its
   senses' noise, its reach, its reckoning's planted foot, the walls its
   layer is kept off, ⚠ its MODELS OF ITSELF as last posed, which the band
-  and a look are placed through until the next tick, `SelfModel.kept_state`),
-  never with a hand out (`Body.working`); a test saving
+  and a look are placed through until the next tick, `SelfModel.kept_state`;
+  ⚠ and the station as its dock last saw it, which its unplug places the
+  station by, where that station is chosen back -- `HumanoidBody.kept_state`,
+  #801: unkept, a restored unplug looked afresh and parted from the same
+  charge in one process; forgotten once an unplug takes the plug out, and
+  by `forget_world`), never with a hand out (`Body.working`); a test saving
   on a step every controller's period divides read a fresh reach as kept.
   ⚠ #558's two levers: a plan held `REPLAN_HOLD_S` (the Navigator's; it
   replanned every step its waypoints ran out short of the goal) and the
@@ -1192,7 +1254,14 @@ save a filmstrip PNG named after the script.
   held back so, or saved held back, is put away and set out once it moves
   (`set_out_unseen`, `placed_away`, `_set_out_held_back`: left as the save
   had it, it lay under the floor live, round 3); the put-away never waits on
-  it. ⚠ THE TABLE'S KINDS SHARE ITS ONE TARGET AND ITS ONE SET
+  it. ⚠ WHILE A SET-OUT IS HELD BACK, ITS OFFER IS SHOWN TO NO ROBOT AND A
+  TAKE OF IT IS REFUSED, SAID IN HISTORY (#802; `HubLifecycle._held_back`,
+  `shown_offers`, `_claim_task`, `HELD_BACK`; Webserver.md, "A restart is a
+  continuation"), never by leaving the holder out of the check, which sets
+  the cart down inside it. ⚠ No robot is told it stands in the way, as the
+  producer's `busy` tells none; a job held before such a restart is left as
+  it was.
+  ⚠ THE TABLE'S KINDS SHARE ITS ONE TARGET AND ITS ONE SET
   OF DISHWARE, so one is offered or held at a time once more than set_table's
   is offered (the producer books a
   target any open task names; `test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence`):
@@ -1277,12 +1346,19 @@ save a filmstrip PNG named after the script.
   aimed inside the band its shallow posture holds, a pull carrying it the
   last of the way; ⚠ the left arm lifts 9 cm before its way home (at 6 a
   hand nearer the table struck its edge going home). On draws nothing was
-  tuned on, 46 of 64. 14 minutes, 79 points (90 for 16 minutes pro rata,
+  tuned on, 46 of 64 (the 24 and the 46 are the tree before #799). ⚠ A left
+  reach that took more than 3.1 s is taken back and asked again from home
+  before its jaws shut (#799; SimNotes, "A fork's reach planned deep": at a
+  knife edge the fork's reach planned a square deep bow, and its carry from
+  that crouch swung into a deep bow turned the other way, onto the table's
+  top; on one pod the table's 192 flights a tree laid 175 for 164 and fell 0
+  for 1, the bar's 32 draws over the tour 28 for 27); ⚠ the source sits at
+  2,983 of the language's 3,000 characters, the served lay at 2,988. 14
+  minutes, 79 points (90 for 16 minutes pro rata,
   Ben's call), 9.82 Wh from the dearest station (`energy.json`). ⚠ ITS
-  PLACE LAID FROM THE PASS IS A KIND OF ITS OWN, NOT OFFERED: Ben's word
-  of 11-30 offered it, and on the release tree its reference read 22 of 32
-  over the tour (A3, loop-1130; Challenges.md §12), so it is left out, its
-  pay, minutes, energy and directions kept (`set_table_pass`, #682's stage C; `counter.pass_set_out`, the kind
+  PLACE LAID FROM THE PASS IS A KIND OF ITS OWN, OFFERED on Ben's word of
+  11-30 once its bar was met on the release tree (A3 read it under its
+  tour half, 22 of 32; B8's three levers met it, below; Challenges.md §12) (`set_table_pass`, #682's stage C; `counter.pass_set_out`, the kind
   choosing the set-out, `restaurant.SET_OUTS`; `solutions.PASS` over
   `solutions.LIBRARY`; `solve.py --feature pass`; Challenges.md §12; SimNotes,
   "The place laid from the pass"): ⚠ its pieces lie near the pass's dining
@@ -1307,31 +1383,48 @@ save a filmstrip PNG named after the script.
   middle than 5 cm (under 4.5 cm it found no posture or bowed 0.95 rad, the
   waist turned, and dropped the plate or fell, 7 of 21), ⚠ steps sideways
   before the cup's put-down where its hand would go further right of the
-  middle than 20 cm, and before the fork's where further left than 18 cm
-  (there the reach took no waist turn, its pull down crouched and the feet
-  swivelled 3-7 deg under it: 25 of 44 cups within 2.5 cm, 75 of 75 nearer),
+  middle than 20 cm, and before the fork's where further left than 17 cm,
+  held to that line again after its step as the shelf's is (there the reach
+  took no waist turn, its pull down crouched and the feet swivelled 3-7 deg
+  under it: 25 of 44 cups within 2.5 cm, 75 of 75 nearer; aimed 17-18 cm
+  left, the fork's pull down ended out of reach above the table 4 times in
+  40 and the fork was let go up to 8 cm over it),
   ⚠ looks at the card again once the cup is set down and still held, and
-  where the cup's place lies 1 cm or more from where its hand was sent lifts
-  it 1.5 cm, moves it there and sets it down again (the reach and the pull
-  down turned the stance under it, 0.6 cm a degree), ⚠ turns the plate's trip
+  where the cup's place lies 1 cm or more from where its hand was sent slides
+  it there on the table, 5 mm up from where its press left the hand, never
+  lifted or pressed again, and lets go where that move ends (the reach and
+  the pull down turned the stance under it, 0.6 cm a degree;
+  `PASS_CUP_SLIDE`, the loop of 11-30's B8: lifted 1.5 cm, the move swung out
+  of reach about 7 cm and the second press drifted the cup 1-2.7 cm; ⚠ never
+  taken back by the shelf's undo, whose `go` dragged a cup the jaws no longer
+  held across the table at 0.56 m/s), ⚠ turns the plate's trip
   left 0.10 rad after its walk to the pass (the walk's `face` stops a median
   5.6 deg short of square, and from a stance turned right 8 deg or more the
-  hand-over swung the plate into the pass's top, a drop) and ⚠ tries the
+  hand-over swung the plate into the pass's top, a drop), ⚠ tries the
   cup's pick again where its descent is held back on the lid (every such pick
-  was lost): `test_solutions`. ⚠ ITS BAR (24 of 32 over the tour, a fall
-  failing the try) IS MET (the loop of 11-26b's round 5): 26 of 32 on the
-  bar's draws and 27 of 32 on 32 draws sealed by 63886fe, no fall, one pod,
-  where the reference before it laid 20 and 21 (SimNotes, "The place laid
-  from the pass", has every round): 26 minutes, 146 points, 20.593 Wh from
-  the dearest station, kept for its offering. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
-  OF ITS OWN TOO, NOT OFFERED, left out as the pass's is (A3: 20 of 32 on its
-  sealed draws on the release tree) (`set_table_shelf`, #682's stage C, the full task; `counter.shelf_set_out`,
+  was lost) and ⚠ reads the plate again once laid, its hand home -- its own
+  tag against the card's -- and takes it again where it reads further than
+  `PASS_CHECK` (2 cm) from its spot (`fix`: at its wall's middle, where at
+  the pick's 6.6 cm the closing jaws shoved it 2.6 cm; lifted 1.5 cm, moved
+  by `move_hand`, set down), ⚠ never the cup or the fork (re-taken at the
+  table, the cup's descent ran out of reach or its lift swung it, 2 of 4
+  pushed out of the line, and the fork's reach or descent ran out of reach or
+  its swing was refused, 3 of 4 never moved; the loop of 11-30's B8): `test_solutions`. ⚠ ITS BAR (24 of 32 over the tour, a fall
+  failing the try) IS MET ON THE RELEASE TREE (the loop of 11-30's B8): 27
+  of 32 on the bar's draws and 25 of 32 on 32 draws sealed by 90a6453e (its
+  three levers above on `loop-staging` 84dfebdd), no fall, one pod, where
+  on the release tree the reference without them read 22 and 28 (A3) and
+  with the first two 22 and 25 (SimNotes, "The place laid from the pass",
+  has every round): 26 minutes, 146 points, 20.593 Wh from the dearest
+  station, offered. ⚠ ITS PLACE LAID FROM THE KITCHEN'S SHELF IS A KIND
+  OF ITS OWN TOO, OFFERED (`set_table_shelf`, #682's stage C, the full task; `counter.shelf_set_out`,
   the pass's row on the shelf's third board, top 0.96 m; `solve.py --feature
   kitchen`, `--from shelf`; Challenges.md §12; SimNotes, "The place laid from
   the kitchen's shelf", has every number), no tag added. Its reference
   (`solutions.SHELF`) is the pass's three runs, each piece fetched from the
-  shelf and laid as the pass lays it but a check that it is still held
-  (`test_solutions`): ⚠ the board above is at the standing head's height
+  shelf and laid as the pass lays it -- its plate read again once laid and its
+  cup's re-set slid on the table included since its round 12 -- but a check
+  that it is still held (`test_solutions`): ⚠ the board above is at the standing head's height
   (1.34 m), ⚠ `spot` reads a piece there only from close in (the walk stands
   2.2 m behind the pass's tags), ⚠ the left pre-pose rolls out to 1.2 before
   its elbow bends to 1.9 (the pass's puts the gripper on the board's edge),
@@ -1343,9 +1436,7 @@ save a filmstrip PNG named after the script.
   of 658 dev trips, the fork's largest failure -- ⚠ SO IT ASKS 3 N WHERE THE
   GRIP READS UNDER `SHELF_FORK_EDGE` (0.425 m) AS ITS MOVE BACK BEGINS, the tip
   then within 1 cm of the edge, AND ONLY THERE: asked of every stow, 3 N flew
-  almost every fork trip afresh; SimNotes, "Rounds 6-8" and "Round 9"), ⚠ a
-  cup re-set's move that reads false is taken back before the cup is set down
-  (`SHELF_CUP_UNDO`), ⚠ the fork's hand stays at least 0.25 m left of the
+  almost every fork trip afresh; SimNotes, "Rounds 6-8" and "Round 9"), ⚠ the fork's hand stays at least 0.25 m left of the
   middle (nearer, its pulls bowed the head onto the board), ⚠ the fork's
   look after its left pre-pose that misses (the fork past 32 deg left, the
   pre-pose having turned the robot right about 3 deg) turns `SHELF_LOOK_TURN`
@@ -1354,18 +1445,23 @@ save a filmstrip PNG named after the script.
   11 of 18 such forks were lost; nothing the robot reads says the pre-pose's
   turn), and `near`'s three missed looks turn `SHELF_NEAR_TURN` toward it and
   look again, ⚠ the fork's put-down steps sideways first where its aim reads
-  further left than `SHELF_FORK_PUT` (0.17 m; the pass's 0.18: aimed
-  0.17-0.18 m and unstepped, 18 of 83 failed, its pull down out of reach or
+  further left than `SHELF_FORK_PUT` (0.17 m, the pass's too since the loop
+  of 11-30: aimed 0.17-0.18 m and unstepped, 18 of 83 failed, its pull down out of reach or
   the stance turning under it), and is held to that line again after its
   step, with one more (a step goes about half its way: `SHELF_FORK_STEP`),
   and ⚠ a put-down waits on its hand reading held (from the hanging arm the
   reach fell). ⚠ ITS BAR (the pass's) IS MET, BOTH HALVES: 24 of 32 over the
   tour and 27 of 32 on 32 draws sealed by bd98064e, no fall -- the bar's 24
   round 10's own flights replayed, the sealed 27 round 10's too on a kind
-  pool, its own gain +8 -0 over 256 fresh draws (SimNotes has each round):
-  29 minutes, 163 points, 25.164 Wh from the dearest station, kept for its
-  offering -- the dearest row, which sizes the tests' pack
-  (`humanoid.world.DEMO_WH`, 50 Wh); the plate's wall is #771. ⚠ The dev draws
+  pool, its own gain +8 -0 over 256 fresh draws (SimNotes has each round);
+  ⚠ ON THE RELEASE TREE, WITH THE PASS'S TWO LEVERS, IT MEETS ITS BAR AGAIN:
+  25 and 25 of 32 sealed by 11240b13, no fall (SimNotes, "Round 12"; its slowest
+  pass 603 s, past three times its minutes' 580 s: Ben's call):
+  29 minutes, 163 points, 25.164 Wh from the dearest station, offered (Ben's
+  word of 11-30) -- the dearest job, which sizes the tests' pack
+  (`humanoid.world.DEMO_WH`, 50 Wh); the plate's wall is #771 -- ⚠ on the
+  served plate the reference cannot steer the pinch that lets a heavy plate go
+  (SimNotes, "Round 12"). ⚠ The dev draws
   4000-4063 flatter it (it was chosen on them; on fresh draws it laid 65 of 128
   on the served plate): read a lever that flies the fork's trip afresh on fresh
   draws.

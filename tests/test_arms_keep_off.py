@@ -454,6 +454,10 @@ class _Arms:
   def home_over(self, side) -> bool:
     return not (self.homing[side] and self.phase[side] == "rest")
 
+  def drawing(self, side) -> bool:
+    # ...nor an arm on its way to a rest it was drawn in to (#798)
+    return False
+
   def carried(self, side) -> bool:
     return self.phase[side] == "carried" and self.carry_q[side] is not None
 
