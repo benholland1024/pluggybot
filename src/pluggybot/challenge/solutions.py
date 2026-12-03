@@ -1928,8 +1928,6 @@ def to_tray(g, u, v):
     wait(0.4)
     if not pull("left", 0, 0, 1, 20, 0.09, give=0):
       pass
-    if not move_hand("left", read("left.x") - 0.15, read("left.y"), read("left.z")):
-      pass
   if not withdraw("left"):
     pass
 '''
