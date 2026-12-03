@@ -715,7 +715,9 @@ class Body(abc.ABC):
     turn that could not get there -- "blocked" -- its walk got nowhere, and then `stuck` says what
     its legs counted in which window (`m`, m, along its way in `s` s, `underWay` where the step had
     walked before it, and `way` -- "ahead", "back", "left" or "right" -- where that walk was one
-    of two, an oblique step's; #751), or kept off another robot as a
+    of two, an oblique step's; #751), and `walk` that walk's own way (`ahead`, `left`), whether
+    its own windows had it under way (`underWay`), and where its legs and its scans took it from
+    where it set off (`dx`, `dy`, `mdx`, `mdy`, #766), or kept off another robot as a
     walk does (#670), or a wall or what stands at its knees (#717), and then `keptOff` says how
     -- "fell", "out of time"), in
     how long, and where its stance went by its own reckoning, in the stance
