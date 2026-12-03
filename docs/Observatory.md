@@ -10,6 +10,49 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The step's text says when a walk stalls and when a step runs out of time (#766 (b)'s option 5, C11, `loop-words4`) — opens when this PR is deployed
+
+**What the robots read** moves by one sentence, on purpose: on `loop-staging`
+94836f01 the prompt `9a3e6779…` (74,150 characters, 17 sections) becomes
+`e24c7220…` (74,404), one section moved, PROCEDURES YOU MAY WRITE (+254:
+`step`'s line, 2,394 -> 2,648, after #794's bounds at its head); the session
+host's hello `53cee523` becomes `55bc6d60` (`step` is one of a session's
+verbs). Built first on 503a9a6c (C11, `loop-words4`'s 8412e019), the same
+sentence read `3f8b2dc7…` -> `fc39ebf2…` and `9dcf6202` -> `74b09b66`. No
+History line is new or reworded. A draft for Ben,
+in `step`'s text after its too-short sentence, AFTER (254 characters, new):
+"A walk that your legs count under 1 cm along its way in its first 2 s, or in
+any 1 s after that, reads false and says your step got nowhere or stalled;
+and a step not done 15 s after it began (20.8 s with a turn) reads false and
+says it ran out of time." Its numbers are the constants the walk is judged by
+(`STEP_STUCK_M`, `STEP_START_S`, `STEP_STUCK_S`, `STEP_PATIENCE_S`, and that
+plus `TURN_CLOSE_S`, 20.82, for a step that turns). #766's draft said "in any
+1 s once it is under way" and "(21 s with a turn)": "after that" needs no
+word for under way, and the turn's patience is said to its tenth. Its option
+2, a stall judged pressed by a bar of its own (0.8), is not built: it moves a
+reason and `step.*`, and its bar is read off one place in one run. ⚠ A STATED
+LIMIT (B4's review, 12-01): the step's patience leaves out the time its walk is
+held (`Navigator.held_s`: its hand-over standing while the other robot clears
+its arm's way, or a blocking run of the other robot's), so with another robot
+by a step can run past 15 s of sim time before it reads out of time. A more
+exact draft for Ben: "...and a step not done 15 s after it began (20.8 s with a
+turn), not counting a wait for the other robot to clear your arm's way, reads
+false and says it ran out of time."
+
+**What a deployed robot does**: nothing new. A step is judged as it was
+(`HumanoidBody._walk_routine`'s windows, `step_routine`'s patience).
+
+**Why** (#766 (b)). The step's text said what a walk too short reads, what it
+keeps off and what a press reads, but nothing of when a walk counts as
+stalled or a step as out of time; since #751 a stall's reason says its window
+only once it has stalled. A procedure choosing how far and how often to step
+could not read it beforehand.
+
+**What to read.** On the wakes after this deploys: the steps that read false
+stalled ("got nowhere", "stalled") and out of time, by procedure, and whether
+a procedure's steps change their length or their count after reading it,
+against the weekend's wakes (11-28 and 11-29, which fly the old text).
+
 ### The dock's sighting rides a restart (#801, A12, `loop-801`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
