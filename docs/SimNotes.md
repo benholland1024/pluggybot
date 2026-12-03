@@ -15441,6 +15441,57 @@ built:
 The second pose, the SVD and each gripper's sample stay: each draws its own
 noise or reads what does.
 
+## The planner's layer and what a hand carries (issue #805)
+
+#682's self-filter left out of the depth camera's frame what lies within 0.12
+m of a grip that reads held, and that one frame fed three things: the
+planner's low layer (`_fold_low`), the knees' memory (#717) and the arms'
+(#747, #763). A carried plate's far rim lies about 0.18 m from its grip (0.198
+with the grip's 3 cm and two sigmas of the noise, #762's table) and a fork's
+head 0.135-0.146 m: both stayed in the frame. The layer raises a 5 cm cell by
+0.9 for each frame that sees something 0.08-1.35 m up in it, takes three
+frames as solid, and lowers a cell only by floor seen in it; the planner keeps
+the body 0.35 m off a solid cell as off a wall. So the layer laid the plate and
+the fork as walls wherever the robot stood, turned and stepped with them at
+the carry pose, and nothing cleared them once the robot had turned away.
+
+- **What it did** (A17, the loop of 11-30: #758's two-table reference at its
+  bar's tour draw 22 and sealed draw 982878399, on fbd2c412, flown again on the
+  dev box bit for bit with a passive observer). At the bus tray's standoff the
+  cells of table 0's plate (tour 22: 301 of 305 raisings) and of the forks
+  (sealed: 53 of 55), laid 20-24 s before and 0.2-0.5 m behind where the robot
+  then stood to put, with table 1's keep-off left the planner's 0.5 m escape no
+  passing floor, or an island of 1-2 lattice cells: four `back` walks gave up
+  "no route over the floor mapped so far" at once. Every LIDAR cell near those
+  starts had the world under it; the layer held 34 and 5 cells with nothing
+  under them, and without them each plan found its way (8-13 lattice cells).
+  Earlier in tour 22 the walk to the tray ended at a stand-in "0.12 m from
+  something the map holds solid": its own plate.
+- **The rule** (`HELD_LOW_M`, `_look_step`): the layer leaves out what lies
+  within 0.25 m of a held grip; the knees' and arms' memories keep #682's 0.12
+  (`HELD_DEPTH_M`), so what a reach's swing, its trunk and a step's knee room
+  are judged against near a held hand stays as it was. 0.25 covers every piece
+  a job carries whole (`test_self_filter.py`, section 6). Nothing held, nothing
+  changes.
+- **A17's two flights with it** (fbd2c412 with this change, A17's observer, the
+  dev box, A18). Tour 22: its walk to the tray's standoff arrived where the
+  base's stood in, and its `back` walk arrived where the base's gave up twice;
+  the job still failed as the base's did (the plate 49 cm from the tray's
+  middle), its `back`'s steps stalling after the walk. Sealed 982878399: its
+  `back` walk arrived where the base's gave up twice, and the job passed ("the
+  tables cleared in 619 s"), where the base's failed. Each is the base's
+  flight until a walk carrying a piece plans round the layer differently:
+  tour 22 parts at 332.4 s, the sealed at 405.4 s (the same goal, its route a
+  point longer).
+- **What it gives up.** At the carry pose the ball is 0.61-1.11 m up and reaches
+  about 0.45 m ahead of the soles' middle: a table's top, a counter, the pass's
+  edge; round any other held grip, the furniture there. The layer is never laid
+  within 3 cells of what the LIDAR maps, which every piece of the served world's
+  furniture is from further off; what it can lose is something the LIDAR never
+  mapped that the camera saw only beside a held hand (an open drawer, or a
+  cupboard door while its handle is held; let go, the next three level frames
+  in view lay it again).
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
