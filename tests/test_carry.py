@@ -25,6 +25,7 @@ rule pinned without a flight -- a fake reach, the stub body, a direct call
 """
 
 import math
+import types
 
 import mujoco
 import numpy as np
@@ -478,7 +479,8 @@ def test_a_carried_arm_rides_a_restart():
 def test_a_lift_that_never_ends_is_ended_and_carries_nothing(monkeypatch):
   """A hold that gives slowly kept a lift going and every walk waiting on it
   (the #668 class): it is ended where the hand is after `CARRY_LIFT_S`, read
-  as not come away, and the hand let go."""
+  as not come away -- here its hand rose nothing (below, one that rose its
+  distance) -- and the hand let go."""
   body = body_for(*_floor())
   m = body.mission
   log = []
@@ -503,6 +505,106 @@ def test_a_lift_that_never_ends_is_ended_and_carries_nothing(monkeypatch):
   assert stopped == [("left", "out of time")]
   assert at() - t0 < hmis.CARRY_LIFT_S + 2.0 and m.legs == "walk"
   assert ("open", "left") in [e[:2] for e in log] and m.reach.carry_q["left"] is None
+
+
+class _Lifting(hmis.HumanoidMission):
+  """A hand-over's lift (`HumanoidMission._lift_routine`, its rule and all)
+  on nothing but a stubbed pull: the left hand out holding, its pull ended at
+  its first step with `report`, its gripper reading held until then and
+  `held` after. No world is built."""
+
+  def __init__(self, report: dict, held: bool):  # noqa: D107 -- the routine's members alone
+    self.falls, self.data, self.ended, self.end = 0, types.SimpleNamespace(time=0.0), False, dict(report)
+    mission = self
+
+    class Gripper:
+      def held(self) -> bool:
+        return held if mission.ended else True
+
+    class Reach:
+      def __init__(self):
+        self.phase = {"left": "hold", "right": "rest"}
+        self.report = {"left": None, "right": None}
+        self.grippers = {"left": Gripper(), "right": Gripper()}
+
+      def out(self, side) -> bool:
+        return self.phase[side] == "hold"
+
+      def pull(self, side, way, force, distance_m, speed=None, give=True, verb=False) -> bool:
+        self.phase[side], self.report[side] = "carry", None
+        return True
+
+    self.reach = Reach()
+
+  def _booked_routine(self, command):
+    self.data.time += 0.002
+    for s, phase in self.reach.phase.items():
+      if phase == "carry":
+        self.reach.phase[s], self.reach.report[s], self.ended = "hold", dict(self.end), True
+    yield command
+
+
+def _kept(report: dict, held: bool = True) -> bool:
+  """Whether a hand-over's lift keeps the left hand, its pull ended with
+  `report` and its gripper reading `held` as the lift returns."""
+  lift = _Lifting(report, held)._lift_routine({"left": np.zeros(6)})
+  try:
+    while True:
+      next(lift)
+  except StopIteration as done:
+    return "left" in done.value
+
+
+@pytest.mark.parametrize("report, held, kept", [
+  # what the rule adds: a lift that rose its distance by its own reading, its
+  # gripper still holding, whatever word ended it
+  ({"why": "out of time", "went": 0.025, "dz": 0.025, "moved": 0.026}, True, True),
+  ({"why": "out of reach", "went": 0.025, "dz": 0.025, "moved": 0.027}, True, True),
+  ({"why": "out of time", "went": hmis.CARRY_LIFT_M, "dz": hmis.CARRY_LIFT_M, "moved": 0.021}, True, True),
+  ({"why": "let go", "went": 0.025, "dz": 0.025, "moved": 0.025}, True, True),
+  # ...and what it leaves as it was: a rise short of its distance, whatever
+  # the hand moved across its line; a gripper that reads nothing held; and
+  # "distance", kept whatever its rise or its gripper reads now
+  ({"why": "out of reach", "went": 0.015, "dz": 0.015, "moved": 0.031}, True, False),
+  ({"why": "held fast", "went": 0.0199, "dz": 0.0199, "moved": 0.026}, True, False),
+  ({"why": "out of reach", "went": 0.025, "dz": 0.025, "moved": 0.025}, False, False),
+  ({"why": "distance", "went": 0.021, "dz": 0.021, "moved": 0.021}, True, True),
+  ({"why": "distance", "went": 0.019, "dz": 0.019, "moved": 0.019}, True, True),
+  ({"why": "distance", "went": 0.021, "dz": 0.021, "moved": 0.021}, False, True),
+], ids=["out of time 2.5 cm", "out of reach 2.5 cm", "at its distance", "let go, held again",
+        "out of reach 1.5 cm, moved 3.1", "held fast 1.99 cm", "not held", "distance", "distance 1.9 cm",
+        "distance, not held"])
+def test_a_lift_that_went_its_distance_is_kept_whatever_word_ended_it(report, held, kept):
+  """#764's call 4: a hand-over kept a lift only where its pull's WORD read
+  "distance", and a pull whose arm's solve misses by more than 3 cm, or whose
+  posture is still coming, never reads it -- on the pass's bar four cups
+  that rose 2.5-6.2 cm, still gripped, were let go at the lift's 3 s bound
+  and fell at 4.6 m/s. It keeps one whose own reading of its rise (`went`)
+  reached `CARRY_LIFT_M` with its gripper still reading held, whatever the
+  word; never on `moved`, which counts the hand's drift across its line (a
+  door's lever lifted with the door open moved 2.6 cm and rose 0.8, flown);
+  and "distance" as before."""
+  assert _kept(report, held) is kept
+
+
+def test_a_walk_carries_a_hand_whose_lift_rose_its_distance_on_another_word(monkeypatch):
+  """...and the walk carries it as one that read "distance": out along its
+  line to its carry pose, its gripper never opened (#764's call 4: the pass's four
+  cups were let go here)."""
+  body = body_for(*_floor())
+  m = body.mission
+  log = []
+  _spy_opens(monkeypatch, body, log)
+  at = lambda: float(body.data.time)  # noqa: E731
+  grippers = m.reach.grippers
+  m.reach = _Out(grippers, ("left",), log, at, lifts={"left": {"why": "out of time", "went": 0.025}})
+  grippers["left"].shut()
+  monkeypatch.setattr(grippers["left"], "held", lambda: True)
+  body.run(m.to_walk_routine())
+  said = [e[:2] for e in log]
+  assert ("open", "left") not in said, said
+  assert said.index(("lift", "left")) < said.index(("retreat", "left")), said
+  assert m.reach.carried("left") and m.legs == "walk"
 
 
 def test_only_a_hand_out_at_a_pose_of_its_own_or_carried_is_carried(monkeypatch):

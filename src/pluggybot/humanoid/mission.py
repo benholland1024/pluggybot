@@ -916,22 +916,39 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     is out at a pose of its own (`Reach.out`; one carried already came away
     before) pulled straight up, holding its line and turn, all at once, and
     waited on. Returns `carry` less every hand whose lift did not go its
-    distance -- held fast, its grip lost, or a fall -- which a walk lets go."""
+    distance (`_came_away`) -- held fast, its grip lost, or a fall -- which a
+    walk lets go."""
     lifting = [s for s in carry if self.reach.out(s)]
     for s in lifting:
       self.reach.pull(s, (0.0, 0.0, 1.0), CARRY_LIFT_N, CARRY_LIFT_M, give=False)
     falls, t0 = self.falls, float(self.data.time)
     while any(self.reach.phase[s] == "carry" for s in lifting) and self.falls == falls:
       if float(self.data.time) - t0 >= CARRY_LIFT_S:
-        # ...a lift that will not end, ended where the hand is: not come away
+        # ...a lift that will not end, ended where the hand is: come away only
+        # where it rose its distance (`_came_away`)
         for s in lifting:
           self.reach.stop(s, "out of time")
         break
       yield from self._booked_routine(STILL)
     if self.falls != falls:
       return {}
-    return {s: q for s, q in carry.items()
-            if s not in lifting or (self.reach.report[s] or {}).get("why") == "distance"}
+    return {s: q for s, q in carry.items() if s not in lifting or self._came_away(s)}
+
+  def _came_away(self, side: str) -> bool:
+    """Whether `side`'s lift (`_lift_routine`) went its distance: its pull
+    read "distance" -- or, whatever word ended it, its own reading of the
+    hand's rise (its report's `went`, off its senses) reached `CARRY_LIFT_M`
+    with its gripper still reading held (#764's call 4). ⚠ THE WORD IS NOT THE
+    DISTANCE: a pull whose arm's solve misses by more than `reach.BLOCKED_M`
+    ends before it reads its distance, and one whose posture is still coming
+    runs on to `CARRY_LIFT_S` -- read off the word, four cups on the pass's
+    bar that rose 2.5-6.2 cm were let go at that bound and fell. ⚠ THE RISE,
+    NEVER `moved`, which counts the hand's drift across its line: a door's
+    lever lifted with the door open moved 2.6 cm, rose 0.8 and read held
+    fast."""
+    rep = self.reach.report[side] or {}
+    return rep.get("why") == "distance" or (
+      float(rep.get("went") or 0.0) >= CARRY_LIFT_M and self.reach.grippers[side].held())
 
   def _arms_wait_routine(self, sides=hm.SIDES, nav: bool = True):
     """The loop's own move home for `sides`' arms that are out -- a walk's

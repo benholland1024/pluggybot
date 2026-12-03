@@ -8225,7 +8225,8 @@ walk that carries, on walk2 (the loop of 11-12/13, L4; rows and probes in
   `_lift_routine`, `to_walk_routine`; `Reach.CARRY_POSE`, `carry_pose`): a
   hand out at a pose of its own whose gripper reads held is lifted 2 cm
   straight up at 20 N, the most the standing body holds; only if the lift
-  went its distance is it carried -- out along its line, then its judged way
+  went its distance -- by its own reading, whatever word ended it (below) --
+  is it carried -- out along its line, then its judged way
   (the way home's, ending there) to the forearm folded up and the hand at the
   hips, its gripper as it was -- and held there in joint space through every
   walk, a `step` too, until a reach or a let-go ends it. Anything else that is
@@ -8237,6 +8238,27 @@ walk that carries, on walk2 (the loop of 11-12/13, L4; rows and probes in
   drawer flown: the arm, let go mid-move against the drawer's pull, threw the
   trunk. With the lift, a drawer's handle (2 draws) and a door's lever read
   held fast and were let go, no fall (`probe/held_handle.py`).
+- **The lift's word is not its distance** (#764's call 4; the loop of 11-30's C12
+  and B15; `_came_away`). The hand-over kept a lift only where its pull's
+  word read "distance", but the pull (`Reach._pulled`) ends a tick whose
+  arm's solve misses by more than 3 cm before it reads its distance, and one
+  whose posture is still coming runs on to the lift's 3 s bound: on the
+  pass's bar (B8's tree 90a6453e) the cup of four tries in 64, risen 2.5-6.2
+  cm and still gripped, was let go 3.0-3.1 s into the walk and came down at
+  4.6 m/s, each a failed try. A lift is now carried where its word reads
+  "distance" or where its own reading of the hand's rise -- its report's
+  `went`, off its senses (`dz` the same: the way is straight up) -- reached
+  `CARRY_LIFT_M` with its gripper still reading held, whatever the word. The
+  bar is the word's own, on the same reading: over C12's 139 lifts on the
+  release tree (e0f21464) `went` read within 3.5 mm of the grip's true rise.
+  Never `moved`, the hand's whole displacement: `held_handle.py`'s fixtures
+  flown again (B15), 12 held-fast lifts of drawers' handles and doors'
+  levers rose -0.02 to 1.15 cm and moved 1.0-2.6 cm (a door's lever lifted
+  with its door open moved 2.6 cm, rising 0.8). On the release tree every
+  one of C12's 139 lifts read "distance". The chest's knob comes away on the
+  lid's hinge: it rose 2.35-2.64 cm, the lid opening 4.5-5.5 deg, read
+  "distance" and was carried, and the step after it stalled, the lid dragged
+  to 27-30 deg (4 of 4, no fall) -- as before the rule.
 - **The wrist keeps the hand turned against the floor as it was, solved on
   the stand's statue.** Solved on the model as it stood -- bowed 0.3 rad for
   the table reference's plate grip -- the plate rode 15-17 deg tipped once the
@@ -8291,9 +8313,11 @@ walk that carries, on walk2 (the loop of 11-12/13, L4; rows and probes in
   lay walks nothing, so it squeezes at 40 N still; 80 N is a carried plate's,
   stage C's reference's.
 
-**What is true now:** a walk carries a hand that holds and has come away, at
-one pose, its wrist level as it was, its piece hidden from its own sensors
-within 0.12 m of the grip; everything else lets go as before. Seeing its
+**What is true now:** a walk carries a hand that holds and has come away --
+its lift's own reading of the hand's rise at 2 cm, its gripper still held,
+whatever word ended the lift -- at one pose, its wrist level as it was, its
+piece hidden from its own sensors within 0.12 m of the grip; everything else
+lets go as before. A hinged lid's knob comes away too, and is carried. Seeing its
 carried arm, walk2 veered toward it and stood still at the first carried
 step after a pick; it is shown its arms at rest while a hand is carried
 (below, "The walker shown its arms at rest while a hand is carried"). Two
