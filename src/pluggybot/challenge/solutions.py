@@ -1307,29 +1307,27 @@ FAR_LIBRARY, FAR = _far_job()
 #: A CHECKOUT (#764, stage 1; Ben's ten defaults of 11-30): a sidestep each
 #: (#764's call 4) -- each product picked where it waits in front of the left
 #: shoulder, `CHECKOUT_AHEAD` m ahead, straight in at its middle, the frame
-#: `FRAME_GRIP_UP` over it (C2d's pick; #761's, from above and 2.5 cm over
-#: the frame's middle, was knocked off or out of reach at the counter, S2),
-#: and picked again from a fresh look where its reach, its carry in or its
-#: close failed, or its jaws closed nearer than `NARROW_M` (the shop shelf's,
-#: `hands_check.SHELF`); carried a sidestep right to the scanner by the
-#: layout -- a look for its tag with the hand still out keeps the reach's
-#: bow, and from the frame's stance the tag stands outside the colour picture
-#: (round 2: 26 runs of 64 ended there) -- its code held `CODE_BEFORE` m
-#: before the window until the register's lines rise (`register.lines`, at
-#: most 2 s) and taken out of the field once, or not held there at all where
-#: the register counted it on the way in (the carried code passes within
-#: about 0.2 m of the window, round 6's timelines); a reach that stops short
-#: with a product in the hand tried once more, and a hand still short brought
-#: back `UNSTRAIN` before the next sidestep (round 6: 8 of 41 reaches to the
-#: window stopped 2.6-27 cm from their goals, "out of reach from how you
-#: truly stand", and 7 of 29 over the mat in its timelines); a sidestep right
-#: to the mat, each product set down `MAT_SPREAD` to its side of the mat's
-#: middle off the mat's tag (the candle `CANDLE_IN` nearer), straight down
-#: from over it (#736's pre-pose behind the point bows the head into the
-#: counter), lowered by the grip's own measure where the press left it high,
-#: let go and backed out; squared off the counter's right tag and the mat's
-#: (its stance turned 14 deg by then in a flight, and the long sidestep back
-#: walked 0.26 m off the counter) and back to the next, each sidestep
+#: `FRAME_GRIP_UP` over it (C2d's pick; #761's, from above and 2.5 cm over the
+#: frame's middle, was knocked off or out of reach at the counter, S2), and
+#: picked again from a fresh look where its reach, its carry in or its close
+#: failed (the shop shelf's, `hands_check.SHELF`); carried a sidestep right to
+#: the scanner by the layout -- a look for its tag with the hand still out
+#: keeps the reach's bow, and from the frame's stance the tag stands outside
+#: the colour picture (round 2: 26 runs of 64 ended there) -- its
+#: code held `CODE_BEFORE` m before the window until the register's lines rise
+#: (`register.lines`, at most 2 s) and taken out of the field once -- or not
+#: held there at all where the register counted it on the way in (the carried
+#: code passes within about 0.2 m of the window, round 6's timelines); a reach
+#: that stops short with a product in the hand tried once more (round 6: 8 of
+#: 41 reaches to the window stopped 2.6-27 cm from their goals, "out of reach
+#: from how you truly stand", and 7 of 29 over the mat in its timelines); a
+#: sidestep right to the mat, set down
+#: there off the mat's tag straight down from over it (#736's pre-pose behind
+#: the point bows the head into the counter), lowered by the grip's own measure
+#: where the press left it high, let go and backed out; squared off the
+#: counter's right tag and the mat's (its
+#: stance turned 14 deg by then in a flight, and the long sidestep back walked
+#: 0.26 m off the counter) and back to the next, each sidestep
 #: stepping back the drift toward the counter its legs counted (2-9 cm a 0.45
 #: m step right). What flying took is SimNotes', "A checkout at the store".
 #: Five sources: the steps (`side`, `near`, `square`), one product's trip
@@ -1381,7 +1379,6 @@ CHECKOUT_ITEM = '''def item(t,i):
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
-      if read("left.gap")<%(narrow)g:m=2
     if m==0:g=1
     if g==0:
       open_hand("left")
@@ -1391,23 +1388,20 @@ CHECKOUT_ITEM = '''def item(t,i):
   pull("left",0,0,1,20,0.04,give=0)
   side(%(scan_c)g*i%(scan_f)+g*j)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(left)g,0)
-  p=read("register.lines")<=l;b=0
+  p=read("register.lines")<=l;k=0
   wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
   if p:
-    if not reach("left",wx,wy,wz,1,0,0,0,1,0):b=1
-  if b*(read("register.lines")<=l):
-    b=0
-    if not reach("left",wx,wy,wz,1,0,0,0,1,0):b=1
+    if not reach("left",wx,wy,wz,1,0,0,0,1,0):k=1
+  if k*(read("register.lines")<=l):
+    if not reach("left",wx,wy,wz,1,0,0,0,1,0):pass
   k=20*p
   while k>0:
     k=k-1
     if read("register.lines")>l:k=0
     if k>0:wait(0.1)
-  if b:
-    if not move_hand("left",read("left.x")-%(unstrain)g,read("left.y"),read("left.z")):pass
   side(%(to_mat)g+f)
   near(106,%(mat_ahead)g,%(mat_tag_left)g-f,0)
-  x=read("spot.x")-%(mat_back)g+%(candle_in)g*i-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
+  x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
   if not reach("left",x,w,z,1,0,0,0,1,0):
     if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
@@ -1474,30 +1468,23 @@ CHECKOUT_OUT = 1.0
 #: face: from 0.40 off it is 0.26 m ahead).
 CHECKOUT_PRE = 0.15
 #: How far before the scanner's window the code is held, m: the part reads a
-#: copy only with every corner of it inside its 22.4 cm, and the copies on
-#: the candle's round side were read turned 24-56 deg off the window, their
-#: far corners deeper than their middles (round 6: held 0.21 m off, 8 candles
-#: of 26 lifted were never read -- 4 whose reach got there, 4 whose reach
-#: stopped 2.6-8 cm short); but the nearer, the further the hand goes from
-#: the others' stance, and from the carry pose the arm got there less often
-#: (round 7: held 0.17 m off, its reaches 0.36-0.43 m ahead stopped short 14
-#: times of 23, where round 6's at 0.35-0.39 stopped 5 of 29; stood 4 cm
-#: nearer to keep them so, round 8's arrival read more codes twice, 11
-#: candles of 26 where the base's 3). Held so the reach gets there and holds,
-#: the code read as it comes in and kept in view, the next sidestep's
-#: hand-over takes the hand out of the field once: its lift (2 cm, still in
-#: view), back along its line (out of range), home. Each way out of ours read
-#: codes again (a move of a hand near the scanner takes a posture and swings
-#: it): back and up (round 3: 16 codes read more than once), back and down
-#: after a reach stopped at the read (round 5's timelines: 5 candles of 16
-#: read three times), the codes turned away (a smoke: read again as the hand
-#: came back).
-CODE_BEFORE = 0.19
-#: How far a hand whose window reach stopped short is brought back in, m,
-#: before the sidestep to the mat: stopped at the edge of its reach, the
-#: hand-over's 2 cm lift did not come away and the walk let the product go
-#: (round 7's timelines: 3 candles of 16, each after such a stop).
-UNSTRAIN = 0.08
+#: copy only with every corner of it inside its 22.4 cm, and the copies on the
+#: candle's round side were read turned 24-56 deg off the window, their far
+#: corners deeper than their middles (round 6: held 0.21 m off, 8 candles of 26
+#: lifted were never read -- 4 whose reach got there, 4 whose reach stopped
+#: 2.6-8 cm short -- where the base's 0 of 28) -- and short enough of the arm's
+#: reach that the reach gets there and holds, the code read as it comes in and
+#: kept in view, so the next sidestep's hand-over takes the hand out of the
+#: field once: its lift (2 cm, still in view), back along its line (out of
+#: range), home.
+#: Each way out of ours read codes again (a move of a hand near the scanner
+#: takes a posture and swings it): back and up (round 3: 16 codes read more
+#: than once), back and down after a reach stopped at the read (round 5's
+#: timelines: 5 candles of 16 read three times), the codes turned away (a
+#: smoke: read again as the hand came back); and a reach aimed 0.12-0.16 m
+#: out was blocked short, its arm strained, so the hand-over's lift crept the
+#: code back in or did not go and let the product go.
+CODE_BEFORE = 0.17
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top
 #: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's
@@ -1556,13 +1543,6 @@ LET_OUT = 0.15
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
 SQUEEZE_N = 80.0
-#: A pick whose jaws stop nearer than this, m, has closed on the wrong part
-#: of its product and is taken again from a fresh look: across its width the
-#: candle reads 0.07 and the frame 0.075, but the frame's 7.5 cm panel leaves
-#: the jaws' 9 cm opening 0.75 cm either side, and 6 of 15 frame picks closed
-#: on it at 2.3-3 cm, 3 of them slipping out of the jaws at the lift (round
-#: 8's timelines).
-NARROW_M = 0.05
 #: Where the press (a pull down at 6 N, `CHECKOUT_PRESS` at most) leaves the
 #: product's bottom more than `SETDOWN_HIGH` over the mat, m -- its height off
 #: the hand's and the grip's offset measured at the pick -- the hand is
@@ -1571,12 +1551,6 @@ NARROW_M = 0.05
 #: were let go 5-11 cm up, faster than the grader's 0.5 m/s by the time they
 #: met the mat (a fall of 1.27 cm reaches it).
 SETDOWN_HIGH, SETDOWN_OVER = 0.008, 0.004
-#: Where along the mat the candle is aimed, m past its middle into the
-#: counter (the frame at the middle): aimed at the middle, the 20 candles
-#: round 7's C set on the mat ended 2.3 cm short of it to 8.7 cm past it, 2.5
-#: on the mean, one past the grader's room of 8 cm (`challenge.checkout.SPARE_M`
-#: in from the edge).
-CANDLE_IN = -0.025
 #: How far either side of the mat's middle the products are set down, m: the
 #: candle to its left, the frame to its right as one faces it (where its tag
 #: is, looked at for the last time before the frame goes down), each spot
@@ -1618,7 +1592,6 @@ def _checkout_terms() -> dict:
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
           "ahead": CHECKOUT_AHEAD, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
-          "unstrain": UNSTRAIN, "candle_in": CANDLE_IN, "narrow": NARROW_M,
           "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1], 4),
