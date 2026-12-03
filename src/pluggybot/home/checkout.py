@@ -62,6 +62,13 @@ SERVED = False
 #: the hand 0.40 m out, where loaded reaches stopped short; here the hand
 #: holds it from the carry pose's reach.
 SCANNER_AT = (0.06, 0.0)
+#: Where the scanner's tag (89) lies (`scanner.tag_face`): FLAT ON ITS TOP
+#: (#764's W', the change W makes): on the face, under the window that W
+#: brings 0.40 m from the stance, the product carried at the hips stood
+#: between it and the colour camera from the scanner's stance -- draw
+#: 7399's candle hid two of its corners, the look read nothing, and the step
+#: taken instead lost the candle.
+SCANNER_TAG_ON = "top"
 MAT_AT, MAT_HALF = (0.10, -0.45), (0.10, 0.15)
 #: The mat's tag (106) on its back corner on the right as one faces it, its
 #: plate this far in from both edges, m.
@@ -108,11 +115,11 @@ def mat_tag() -> tuple[float, float]:
 
 
 def attach_fixtures(spec) -> None:
-  """What stays on the counter: the scanner (its tag under its window) and
-  the pair on the counter's face, each a film 2 mm off it."""
+  """What stays on the counter: the scanner (its tag where `SCANNER_TAG_ON`
+  puts it) and the pair on the counter's face, each a film 2 mm off it."""
   sx, sy = to_world(*SCANNER_AT)
   sc.attach_scanner(spec, (sx, sy), 0.0, TOP, name=SCANNER, tag=SCANNER_TAG_IDS[0],
-                    tag_size=TAG_SIZES[SCANNER_TAG_IDS[0]])
+                    tag_size=TAG_SIZES[SCANNER_TAG_IDS[0]], tag_on=SCANNER_TAG_ON)
   import mujoco
   for tag, x, y, face in pair_tags():
     half = plate_half_extent(TAG_SIZES[tag])

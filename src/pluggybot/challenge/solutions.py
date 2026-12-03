@@ -1389,7 +1389,7 @@ CHECKOUT_ITEM = '''def item(t,i):
   side(%(scan_c)g*i%(scan_f)+g*j)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(left)g,0)
   p=read("register.lines")<=l;k=0
-  wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
+  wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")%(window)+g%(candle_z)+g*i%(frame_z)+g*j
   if p:
     if not reach("left",wx,wy,wz,1,0,0,0,1,0):k=1
   if k*(read("register.lines")<=l):
@@ -1572,8 +1572,11 @@ def _checkout_terms() -> dict:
   from pluggybot.activity import scanner as sc
   from pluggybot.evaluation import counter as ct
   from pluggybot.home import checkout
-  from pluggybot.perception.tags import SCANNER_TAG_IDS, TAG_SIZES, plate_half_extent
-  window = sc.WINDOW_HALF[1] + plate_half_extent(TAG_SIZES[SCANNER_TAG_IDS[0]]) + 0.002
+  from pluggybot.perception.tags import SCANNER_TAG_IDS, TAG_SIZES
+  out, up = sc.tag_face(checkout.SCANNER_TAG_ON, TAG_SIZES[SCANNER_TAG_IDS[0]])
+  # ...the window's middle over the tag's, and its face this much nearer the
+  # stance than the tag's middle, m (0 with the tag on the face under it)
+  window, back = sc.WINDOW_Z - up, sc.BOX[0] / 2 - out
   ta, tb = checkout.mat_tag()
   # ...the pair's right tag (88), on the counter's face, in C
   pair_a, pair_b = -0.002, -checkout.PAIR_B
@@ -1583,7 +1586,7 @@ def _checkout_terms() -> dict:
   cx, cz = CODE_FROM_GRIP["candle"]
   fx, fz = CODE_FROM_GRIP["frame"]
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
-          "before": CODE_BEFORE, "pick_left": PICK_LEFT,
+          "before": round(CODE_BEFORE + back, 4), "pick_left": PICK_LEFT,
           "mat_in": MAT_IN, "let_out": LET_OUT, "squeeze": SQUEEZE_N,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
@@ -1591,7 +1594,7 @@ def _checkout_terms() -> dict:
           "to_mat": round(mat_b - scan_b, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
           "ahead": CHECKOUT_AHEAD, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
-          "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
+          "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2 + back, 4),
           "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1], 4),

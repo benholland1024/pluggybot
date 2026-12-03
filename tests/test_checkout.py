@@ -536,12 +536,56 @@ def test_the_checkout_reference_holds_each_code_to_the_window_from_the_carry_pos
                       and getattr(c.func, "id", "") == "near" and isinstance(c.args[0], ast.Constant)
                       and c.args[0].value == 89)
   tag_x = ast.literal_eval(near_scanner.args[1])
+  from pluggybot.perception.tags import SCANNER_TAG_IDS, TAG_SIZES
+  # ...the window's face this much nearer than the tag's middle (W': the tag on the top)
+  window_x = tag_x - (sc.BOX[0] / 2 - sc.tag_face(checkout.SCANNER_TAG_ON, TAG_SIZES[SCANNER_TAG_IDS[0]])[0])
   for i, product in ((1, "candle"), (0, "frame")):
     scope = {"i": i, "j": 1 - i, "read": lambda name: tag_x if name == "spot.x" else 0.0}
     grip_x = eval(compile(ast.Expression(assigned["wx"]), "wx", "eval"), {}, scope)
     assert grip_x <= 0.25, f"the {product}'s grip {grip_x:.3f} m ahead at the window"
     code_x = grip_x + solutions.CODE_FROM_GRIP[product][0]
-    assert tag_x - code_x <= sc.FAR_M - 0.03, f"the {product}'s code {tag_x - code_x:.3f} m off the window"
+    assert window_x - code_x <= sc.FAR_M - 0.03, f"the {product}'s code {window_x - code_x:.3f} m off the window"
+
+
+def _holds(monkeypatch, on: str) -> list:
+  """Where our reference holds each product's grip at the window (x, y, z in
+  its stance frame), its `near(89)` having put the scanner's tag where it
+  means to, with the tag where `on` puts it (`scanner.tag_face`)."""
+  import ast
+  from pluggybot.challenge import solutions
+  from pluggybot.perception.tags import SCANNER_TAG_IDS, TAG_SIZES
+  monkeypatch.setattr(checkout, "SCANNER_TAG_ON", on)
+  item = next(s for s in solutions._checkout_job()[0] if s.startswith("def item("))
+  module = ast.Module(body=ast.parse(item).body[0].body, type_ignores=[])
+  assigned = {n.targets[0].id: n.value for n in ast.walk(module)
+              if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
+  near_scanner = next(c for c in ast.walk(module) if isinstance(c, ast.Call)
+                      and getattr(c.func, "id", "") == "near" and isinstance(c.args[0], ast.Constant)
+                      and c.args[0].value == 89)
+  at = {"spot.x": ast.literal_eval(near_scanner.args[1]), "spot.y": ast.literal_eval(near_scanner.args[2]),
+        "spot.z": checkout.TOP + sc.tag_face(on, TAG_SIZES[SCANNER_TAG_IDS[0]])[1]}
+  out = []
+  for i in (1, 0):
+    scope = {"i": i, "j": 1 - i, "read": lambda name: at.get(name, 0.0)}
+    out.append([eval(compile(ast.Expression(assigned[w]), w, "eval"), {}, scope) for w in ("wx", "wy", "wz")])
+  return out
+
+
+def test_the_scanner_s_tag_lies_on_its_top_and_each_code_is_held_where_it_was(house, monkeypatch):
+  """The scanner's tag flat on its box's top (#764's W', the change W makes):
+  on its face, under the window W brings 0.40 m from the stance, the product
+  carried at the hips stood between it and the colour camera from the
+  scanner's stance (draw 7399: the candle hid two of its corners, the look
+  read nothing, and the step taken instead lost the candle). And our
+  reference holds each product where it held it with the tag on the face --
+  the window's place off the tag's (`scanner.tag_face`)."""
+  m, d, _ = house
+  g = m.geom("checkout_scanner_tag").id
+  box = m.body(checkout.SCANNER).id
+  assert abs(float(d.geom_xpos[g][2]) - (float(d.xpos[box][2]) + sc.BOX[2])) < 1e-3, "the tag is not on the top"
+  assert float(np.linalg.norm(d.geom_xpos[g][:2] - d.xpos[box][:2])) < 1e-6
+  assert float(d.geom_xmat[g].reshape(3, 3)[2, 2]) > 0.999
+  assert sum(_holds(monkeypatch, "top"), []) == pytest.approx(sum(_holds(monkeypatch, "front"), []), abs=1e-6)
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
