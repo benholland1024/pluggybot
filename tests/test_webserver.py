@@ -789,6 +789,9 @@ class _FakeLife:
     self.dead = None
     self.resets: list = []
     self._standing_up = False
+    # ...and the world's activities, where serve.py hooks them: what a
+    # stop's wait for a body mid-move reads (#804)
+    self.activities = None
     self.run_args: tuple = ()
     self.run_kwargs: dict = {}
 
@@ -1281,6 +1284,48 @@ def test_a_deploys_signal_is_the_exit_lines_reason(monkeypatch, tmp_path, capsys
     for sig, h in before.items():
       signal.signal(sig, h)
   assert "vitals: exiting -- stopped by SIGTERM" in capsys.readouterr().out
+
+
+def test_a_stop_that_stopped_waiting_for_a_hand_says_so_after_the_exit_lines_words(
+    monkeypatch, tmp_path, capsys):
+  """#804: a deploy's SIGTERM with a hand out waits `STOP_WAIT_S` at most
+  (`continuation.Keeper`), and the exit line says how long and what it
+  waited for -- after `stopped by SIGTERM`, the words a reading of a run's
+  end keys on."""
+  import signal
+
+  from pluggybot import continuation
+  from pluggybot.tick import MissionAborted
+  serve = _load_serve()
+  before = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGINT)}
+
+  class _Held(_FakeLife):
+    def run(self, *a, **kw):
+      keeper = self.body.last_hooks[-1].__self__
+      now = [0.0]
+      keeper.clock = lambda: now[0]
+      self.body.working = True
+      signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+      keeper.step_hook()                           # waiting
+      now[0] = continuation.STOP_WAIT_S
+      with pytest.raises(MissionAborted):
+        keeper.step_hook()
+      return super().run(*a, **kw)
+
+  monkeypatch.setattr(serve, "HubLifecycle",
+                      lambda model, data, **kw: _Held(model, data, **kw))
+  monkeypatch.setattr(serve, "WsPublisher", _FakePublisher)
+  monkeypatch.setattr(sys, "argv", ["serve.py", "--free-run", "--world-state",
+                                    str(tmp_path / "w.npz")])
+  try:
+    serve.main()
+  finally:
+    for sig, h in before.items():
+      signal.signal(sig, h)
+  out = capsys.readouterr().out
+  assert "world state: SIGTERM -- stopping after 5.0 s mid-move (pluggybot: a hand out)\n" in out
+  assert ("vitals: exiting -- stopped by SIGTERM after 5.0 s mid-move "
+          "(pluggybot: a hand out); rss ") in out
 
 
 def test_flush_waits_for_the_queue_to_leave_and_gives_up_on_the_bound(mini_model):

@@ -192,6 +192,14 @@ class Activity:
     the whole snapshot anyway."""
     self.flags = dict(state.get("flags") or {})
 
+  def part_way(self, data) -> str:
+    """What it is part-way through that only a robot's own routine
+    finishes, which a restore would leave to none, in a few words -- or "":
+    a stop asked by signal waits on past its bound for it, then stops
+    unsaved (`continuation.Keeper`, #804). Its own read of the world, as
+    `sense` reads it; read only while such a stop waits. None by default."""
+    return ""
+
   # ---- plumbing ------------------------------------------------------------
 
   def set(self, **flags) -> None:

@@ -375,6 +375,13 @@ class Station(Activity):
     pairs = g[on_plug]
     return bool(len(pairs)) and bool(np.isin(pairs, self._pads).any())
 
+  def part_way(self, data) -> str:
+    """Its plug in a hand (#804): only the charge's routine lets it go, at
+    the port or at the cup's mouth, and a restore ends that routine --
+    restored with their plugs in their jaws, both robots carried them as a
+    held piece is carried (#682) for 440 s, their cups empty."""
+    return "its plug in a hand" if self._held(data) else ""
+
   # ---- the catches -----------------------------------------------------------------
 
   def _take(self, data, eq: int) -> None:

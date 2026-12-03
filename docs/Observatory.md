@@ -10,6 +10,58 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A stop asked by signal waits for a body mid-move 5 s at most (#804, B12, `loop-804`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` e0f21464), and so are the world's
+fingerprints and the header's data hashes. No line of theirs is new.
+
+**The change** (`continuation.Keeper`, `STOP_WAIT_S`, `STOP_LAST_S`,
+`Activity.part_way`; Webserver.md, "A restart is a continuation"). A stop
+asked by signal -- a deploy's SIGTERM, `docker stop` -- waits for a body
+mid-move 5 s at most on the wall clock, then stops at the next step no
+death or stand-up landed in, and the run's end saves the world as it
+stands; while a station's plug is in a hand, on to 8.5 s, and then the
+world stops unsaved, its count given back. Before, the wait had no bound,
+and Docker killed the process 10 s after its SIGTERM, unsaved. With no stop
+asked nothing runs that did not: the hourly ends (the budget's) and the
+periodic saves are as they were.
+
+**How it is read**: the container's log at a run's end. New lines:
+- `world state: SIGTERM -- stopping after 5.0 s mid-move (r2_pluggybot: a
+  hand out)`: a stop that stopped waiting, saved. Each robot that was
+  mid-move by its root, `; ` between, its kinds of `a hand out`, `getting
+  up`, `lying dead`, `making way` and `standing up`.
+- `world state: SIGTERM -- stopping after 8.5 s mid-move (pluggybot: a hand
+  out; station: its plug in a hand), unsaved`: at the last bound with a
+  plug in a hand (`station`, `station_facility` or `station_mall`), and at
+  the end `world state: not saved at the end -- the world was stopped after
+  8.5 s mid-move (pluggybot: a hand out; station: its plug in a hand)`.
+- `world state: not saved at the end -- the save failed`, after a failed
+  save's `world state: could not save (...)` at any end. The paused stop's
+  `world state: not saved at the end -- the world was stopped while paused
+  with a body mid-move` is as it was: every end that saves nothing now
+  says `world state: not saved`.
+- The exit line `vitals: exiting -- stopped by SIGTERM after 5.0 s mid-move
+  (r2_pluggybot: a hand out); rss ...`, a stop that waited for nothing
+  `stopped by SIGTERM` as before.
+
+**What the period is for.**
+- **The acceptance**: every deploy's end has its exit line (none killed
+  with a stop asked), each that waited says how long and for what, and a
+  restore from a save taken mid-move carries on: no fall in its first
+  minute, no arm left out, no plug left out of its cup. Flown from such
+  saves before the deploy: a hand out mid-unplug came home as the next walk
+  took the legs, and a get-up part-way went on to the same `stuck` death at
+  the same instant.
+- **What would close it**: a restore from a mid-move save that the robots
+  could not carry on from, or an end killed with a stop asked (one physics
+  stretch past the margin, a refused reach's posture search; Webserver.md).
+- ⚠ The first minutes after a deploy's restore are not to be pooled with
+  the periods before for anything a restore decides: before, a deploy's
+  restore came from a save with no living body mid-move.
+
 ### The dock's sighting rides a restart (#801, A12, `loop-801`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte

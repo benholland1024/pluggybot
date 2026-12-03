@@ -655,12 +655,47 @@ def start_over(lives, t: float) -> None:
 
 #: The postures a save waits out (`Body.posture`): a get-up part-way.
 MOVING_POSTURES = ("getting_up",)
+#: Wall seconds a stop asked by signal waits for a body mid-move
+#: (`Keeper.busy`), from its first ask; then it stops all the same, and
+#: `finish` saves the world as it stands, as a run's end does (#804). Docker
+#: kills the process 10 s (wall) after its SIGTERM, and waited out, a stop
+#: held by an arm kept out beside the other robot (#678) was held 1,028 sim
+#: s, the save 540 s old. MEASURED, the end after the stop takes 0.19 s on
+#: the dev box and 0.26 s on the deploy box, its save included: the rest is
+#: margin. ⚠ One stretch of the physics thread longer than it -- a refused
+#: reach's posture search, 6-12 s -- still carries a stop past the kill.
+STOP_WAIT_S = 5.0
+#: ...but while an activity is part-way through what only a robot's own
+#: routine finishes (`Activity.part_way`: a station's plug in a hand), on
+#: until this long from the ask, and then it stops UNSAVED, as a paused
+#: world's does: restored with their plugs in their jaws, both robots
+#: carried them (#682) for 440 s, their stations' cups empty. A plug is in
+#: a hand 6.3-6.7 s an unplug or a plug-in.
+STOP_LAST_S = 8.5
+#: ...counted part-way until this long (sim s) after it last said so: a pad
+#: on a plug in the jaws reads off it 2-18 ms at a time.
+PART_WAY_LEFT_S = 0.1
 
 
 def _mid_move(life) -> bool:
   """Is this robot part-way through something no file holds (`Keeper.busy`)?"""
   return (life._standing_up or life.body.posture in MOVING_POSTURES
           or life.body.working or life.body.making_way is not None)
+
+
+def _moving(life) -> list[str]:
+  """...and what, in words, `_mid_move`'s each: what a stop that stopped
+  waiting for it says (#804)."""
+  words = []
+  if life._standing_up:
+    words.append("standing up")
+  if life.body.posture in MOVING_POSTURES:
+    words.append("lying dead" if life.dead is not None else "getting up")
+  if life.body.working:
+    words.append("a hand out")
+  if life.body.making_way is not None:
+    words.append("making way")
+  return words
 
 
 class Keeper:
@@ -684,6 +719,13 @@ class Keeper:
   paused in stops. Never read there, a deploy's SIGTERM was never honoured,
   the process was killed unsaved, and on 2026-11-01 three restarts while
   paused counted up to `MAX_RESUMES` and the fourth started the world over.
+
+  ⚠ A STOP WAITS FOR A BODY MID-MOVE `STOP_WAIT_S` AT MOST (#804), on the
+  wall clock Docker kills by (`clock`): then it stops at the next step no
+  death or stand-up landed in, and `finish` saves the world mid-move, as a
+  run's end does -- waited out, an arm kept out was killed unsaved. While an
+  activity is part-way (`Activity.part_way`), on to `STOP_LAST_S`, and then
+  it stops and saves nothing. With no stop asked, none of it runs.
   """
 
   def __init__(self, lives, path: str | os.PathLike,
@@ -705,8 +747,19 @@ class Keeper:
     #: ...and the start-overs at a refused save's clock it counted for this
     #: world (`Loaded.start_overs`, #594), or None: given back alike
     self.start_overs = start_overs
-    #: Was a body mid-move when a paused world stopped (`step_hook`)?
+    #: Was a body mid-move when a paused world stopped (`step_hook`), or an
+    #: activity part-way when a stop stopped waiting (#804)? `finish` saves
+    #: nothing then, and says why (`_unsaved`).
     self.stopped_mid_move = False
+    self._unsaved = ""
+    #: The wall clock a stop's wait is read on (`STOP_WAIT_S`; a test sets
+    #: its own), when the stop was first asked on it, and what stopped
+    #: waiting found (`stopped_by`)
+    self.clock = time.monotonic
+    self._asked_at: float | None = None
+    self._waited = ""
+    #: The last activity part-way since the stop was asked: (sim t, what)
+    self._part_way: tuple[float, str] | None = None
     self._next: float | None = None
     self.last_step = LastStep(self.lives[0])
     #: Each robot's death and stand-ups as the last step left them (`landed`)
@@ -733,8 +786,8 @@ class Keeper:
     mid-move (issue #387): one getting up is a policy part-way, which no
     file holds; one with a hand out (`Body.working`); and one stepping
     aside for the other robot (issue #415), a walk no routine holds. A stop
-    waits too, killed first, the world comes back from the save before --
-    but in a paused world it does not wait (`step_hook`)."""
+    waits too, `STOP_WAIT_S` at most (#804; `step_hook`) -- and in a paused
+    world not at all."""
     return any(_mid_move(life) for life in self.lives)
 
   def step_hook(self) -> None:
@@ -747,7 +800,12 @@ class Keeper:
       # it (`finish`).
       self.stopped_mid_move = any(_mid_move(life) for life in self.lives
                                   if life.dead is None)
+      if self.stopped_mid_move:
+        self._unsaved = "the world was stopped while paused with a body mid-move"
       raise MissionAborted(f"stopping: {self.stop_requested}")
+    if self.stop_requested and not landed and self.busy():
+      self._wait_step()                   # raises once its wait is over
+      return
     if self.busy() or landed:             # after a busy stretch replays too
       return
     if self.stop_requested:
@@ -765,25 +823,71 @@ class Keeper:
     switch = self.lives[0].mode
     return switch is not None and switch.paused
 
+  def _wait_step(self) -> None:
+    """A step of a stop's wait for a body mid-move (#804): over once
+    `STOP_WAIT_S` has passed on the wall clock since the ask, and then it
+    stops, `finish` saving the world as it stands -- but while an activity
+    has said it is part-way in the last `PART_WAY_LEFT_S`, on until
+    `STOP_LAST_S`, and then it stops unsaved. Said as it stops."""
+    first = self.lives[0]
+    t = float(first.data.time)
+    for act in (first.activities or ()):
+      what = act.part_way(first.data)
+      if what:
+        self._part_way = (t, f"{act.name}: {what}")
+        break
+    if self._asked_at is None:            # ...asked other than by `request_stop`
+      self._asked_at = self.clock()
+    waited = self.clock() - self._asked_at
+    if waited < STOP_WAIT_S:
+      return
+    part = (self._part_way[1] if self._part_way is not None
+            and t - self._part_way[0] < PART_WAY_LEFT_S else "")
+    if part and waited < STOP_LAST_S:
+      return
+    who = "; ".join([f"{life.root}: {', '.join(words)}" for life in self.lives
+                     if (words := _moving(life))] + ([part] if part else []))
+    self._waited = f" after {waited:.1f} s mid-move ({who})"
+    if part:
+      self.stopped_mid_move = True
+      self._unsaved = f"the world was stopped{self._waited}"
+    print(f"world state: {self.stop_requested} -- stopping{self._waited}"
+          + (", unsaved" if part else ""))
+    raise MissionAborted(f"stopping: {self.stop_requested}")
+
   def request_stop(self, why: str) -> None:
+    if self._asked_at is None:
+      self._asked_at = self.clock()
     self.stop_requested = why
     for life in self.lives:
       life.stopping = why
 
+  def stopped_by(self) -> str:
+    """What stopped the run, for its exit line (`vitals.why_of`): the
+    signal's name, or "" where none asked -- and where the stop stopped
+    waiting for a body mid-move (#804), how long after and what it found,
+    each robot's and an activity's part-way."""
+    return f"{self.stop_requested}{self._waited}" if self.stop_requested else ""
+
   def finish(self) -> bool:
     """The save a run ends with, after its day; True if it was written.
     ⚠ NONE WHERE A PAUSED WORLD STOPPED WITH A LIVING BODY MID-MOVE
-    (`step_hook`), and then the restore or the start-over this process
+    (`step_hook`), NOR WHERE A STOP STOPPED WAITING WITH AN ACTIVITY
+    PART-WAY (#804), and then the restore or the start-over this process
     counted is given back, where no save came after it (`uncount`): a clean
     stop is no crash.
     ⚠ ANY OTHER END SAVES, whatever a body is doing: skipped for `busy`, a
     run ending by its budget while a robot lay dead -- mid get-up until its
     stand-up, 300 s -- came back from before its fall, alive (#594's
-    review)."""
+    review). ⚠ Every end it does not save says so in a line beginning
+    "world state: not saved", a failed save's too: what a reading of the
+    run ends keys on."""
     if not self.stopped_mid_move:
-      return self.save()
-    print("world state: not saved at the end -- the world was stopped while "
-          "paused with a body mid-move")
+      if self.save():
+        return True
+      print("world state: not saved at the end -- the save failed")
+      return False
+    print(f"world state: not saved at the end -- {self._unsaved}")
     if self.saves == 0 and self.counted is not None:
       uncount(self.path, self.counted)
     if self.saves == 0 and self.start_overs is not None:

@@ -119,7 +119,9 @@ def main() -> None:
 
 def serve(watchdog: "vitals.Watchdog") -> str | None:
   """The served world, start to end; the signal that asked it to stop (a
-  deploy's SIGTERM), if one did, so the exit line can say so."""
+  deploy's SIGTERM), if one did, so the exit line can say so -- and where
+  that stop stopped waiting for a body mid-move, after how long and what it
+  found (`Keeper.stopped_by`, #804)."""
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument("--endpoint", default="ws://localhost:8765",
                       help="WebSocket endpoint to publish to")
@@ -720,7 +722,7 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
   wall = time.monotonic() - wall0
 
   report(r, wall, life, publisher, pacer, t0=opened.t or 0.0)
-  return keeper.stop_requested if keeper is not None else None
+  return keeper.stopped_by() if keeper is not None else None
 
 
 def serve_pair(args, flags: dict, rung, origin, watchdog) -> str | None:
@@ -913,7 +915,7 @@ def serve_pair(args, flags: dict, rung, origin, watchdog) -> str | None:
   wall = time.monotonic() - wall0
   for life, r, name in zip(lives, results, names):
     report(r, wall, life, publisher, pacer, label=name, t0=opened.t or 0.0)
-  return keeper.stop_requested if keeper is not None else None
+  return keeper.stopped_by() if keeper is not None else None
 
 
 def open_world(path, world: str) -> "continuation.Loaded":
@@ -935,6 +937,9 @@ def keep_world(lives, path, snap=None, start_overs=None):
   SIGTERM (a deploy, `docker stop`) and SIGINT only ASK: the next step
   boundary ends the day, which then saves -- a handler that raised would
   land between any two bytecodes, a ledger write or a death half done. A
+  body mid-move is waited for `continuation.STOP_WAIT_S` at most, and then
+  saved as it stands, an activity part-way on to `STOP_LAST_S` and then
+  not saved (#804): Docker kills 10 s after its SIGTERM. A
   second signal stops at once, unsaved; the minute-old save stands. `snap`
   is the save this process carried on from, whose count an end that can
   save nothing gives back (`Keeper.finish`, #594) -- and `start_overs` the
