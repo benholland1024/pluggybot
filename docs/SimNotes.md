@@ -14950,7 +14950,9 @@ pass (below).
   knee room (#717) are judged against: what a radius hides near a held hand
   -- a counter's face beside a handle -- those judgments never see. At 0.20
   the pass laid no better (46 of 64 against 50), and #736's candle trips
-  flew the same to the millimetre at 0.20 and at 0.12 (below).
+  flew the same to the millimetre at 0.20 and at 0.12 (below). Since #805
+  it is the knees' and arms' memories' alone: the planner's layer leaves out
+  0.25 (below, "The planner's layer and what a hand carries").
 - **Flown** (C15 and C16, one Vast pod each, both machine 44170, an AMD
   EPYC 7B12; the base B at 0.12, 119c0a7e and 1e0bf6ab, one src; rows
   `~/pluggybot-training/batches/c15_part1/`, `c15_r2/`, `c15_d2/`,

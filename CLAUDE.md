@@ -1062,13 +1062,15 @@ save a filmstrip PNG named after the script.
   a self-hit is none); its robot's own returns dropped, another robot's split
   out (#316), its noise its robot's own (`imu.seed_for`). ⚠ WHAT A HAND HOLDS
   IS NO RETURN (#682, Ben's call 5; `HumanoidMission.HELD_DROP_M`,
-  `HELD_DEPTH_M`, `_held_drop`, `Lidar.band`'s `drop`): every return within
-  0.16 m of a grip that reads held -- in the depth camera's frame, 0.12 --
-  placed off the robot's model of itself, never the simulator's geoms, is
-  neither a point nor a ray that went on (a bearing it stopped reads nothing,
-  never free): seen, 7 of 10 holding poses never arrived, the front stop
-  backing the robot off its own plate. ⚠ THE LIDAR'S RADIUS LIES BETWEEN TWO
-  MEASURES (#762; `tests/test_self_filter.py`): over what a carried candle's
+  `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`, `Lidar.band`'s `drop`): every
+  return within 0.16 m of a grip that reads held -- in the depth camera's
+  frame, 0.12 for its knees' and arms' memories and 0.25 for the planner's
+  layer (#805) -- placed off the robot's model of itself, never the
+  simulator's geoms, is neither a point nor a ray that went on (a bearing it
+  stopped reads nothing, never free): seen, 7 of 10 holding poses never
+  arrived, the front stop backing the robot off its own plate. ⚠ THE
+  LIDAR'S RADIUS LIES BETWEEN TWO MEASURES (#762;
+  `tests/test_self_filter.py`): over what a carried candle's
   own returns need at ONE sigma of its range noise -- its farthest point the
   rings reach at the carry pose and the 3 cm the model may be off the true
   grip, 0.154 (at 0.12, #736's candle fired the front stop on a fifth of the
@@ -1080,13 +1082,19 @@ save a filmstrip PNG named after the script.
   the pass's face twice as often). ⚠ SO IT LEAVES WHAT IT CANNOT COVER: a
   candle still fires the front stop on 1-6 % of the scans carried, and a
   fork's head (0.24 at two sigmas) is laid in the map on a fifth to a half
-  of them. ⚠ THE DEPTH CAMERA'S IS #682'S, a cup or a candle whole (its
-  noise a few mm): a plate's rim and a fork's head stay in its frame, which a
-  reach's swing, its trunk and a step's knee room are judged against (at
-  0.20 the pass laid no better; SimNotes). ⚠ THE MAP'S SCAN IS
-  THE BAND (`Lidar.band`): per bearing the nearest surface 0.15-2.2 m over
-  the floor, levelled through the IMU's tilt and set over the floor by its
-  model of itself -- the fences, the tables, the couch with the walls -- ⚠ its
+  of them. ⚠ THE DEPTH CAMERA'S IS #682'S FOR ITS KNEES' AND ARMS' MEMORIES,
+  a cup or a candle whole (its noise a few mm): a plate's rim and a fork's
+  head stay in what a reach's swing, its trunk and a step's knee room are
+  judged against (at 0.20 the pass laid no better; SimNotes). ⚠ BUT THE
+  PLANNER'S LAYER LEAVES OUT 0.25 (`HELD_LOW_M`, #805; SimNotes, "The
+  planner's layer and what a hand carries"), every piece a job carries
+  whole: at 0.12 a carried plate's far rim and a fork's head were laid in it
+  as walls wherever the robot stood and turned with them, and beside a table
+  they shut the walk out, "no route" (4 plans of #758's reference). ⚠ THE
+  MAP'S SCAN IS THE BAND (`Lidar.band`): per bearing the nearest surface
+  0.15-2.2 m over the floor, levelled through the IMU's tilt and set over
+  the floor by its model of itself -- the fences, the tables, the couch with
+  the walls -- ⚠ its
   floor rising 2 deg a metre out (`BAND_RISE`: walking, the IMU's tilt is off
   1.8 deg at its 95th percentile, and the floor 6.9 m out read 0.22 m up), ⚠
   laid while the trunk is within `MAP_TIP_RAD` (12 deg) of the posture its
@@ -3390,8 +3398,8 @@ save a filmstrip PNG named after the script.
   (`HumanoidMission._fold_low`, the quadruped's rules, #387) -- within 1.8
   m, three frames of evidence, never beside what the LIDAR maps, each rule
   after a stray cell shut a door (`tests/test_humanoid_served.py`), and
-  nothing within `HELD_DEPTH_M` of a grip that holds (#682, #762, the
-  LIDAR's bullet). KEPT
+  nothing within `HELD_LOW_M` (0.25 m) of a grip that holds (#682, #762,
+  #805, the LIDAR's bullet). KEPT
   beside the band, MEASURED (#581's stage 2): it adds the tops of the bed
   and the couch, which the band outlines from where it stands, and what lies
   under the band's floor (the flight's first riser); nothing it laid was

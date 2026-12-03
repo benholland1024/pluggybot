@@ -1,7 +1,9 @@
 """#762: the self-filter round a held grip (`mission.HELD_DROP_M`, the LIDAR's;
-`HELD_DEPTH_M`, the depth camera's; SimNotes, "The self-filter sized by what
-a job carries"). Each rule pinned without a flight -- the bare body posed at
-the carry pose, its sensors cast at it, a direct call (docs/Testing.md):
+`HELD_DEPTH_M`, the depth camera's for the knees' and arms' memories;
+`HELD_LOW_M`, the planner's low layer's, #805; SimNotes, "The self-filter
+sized by what a job carries" and "The planner's layer and what a hand
+carries"). Each rule pinned without a flight -- the bare body posed at the
+carry pose, its sensors cast at it, a direct call (docs/Testing.md):
 
   1. the LIDAR's radius lies between two measures: over what a carried
      candle's own returns need at one sigma of its range noise -- its
@@ -15,11 +17,17 @@ the carry pose, its sensors cast at it, a direct call (docs/Testing.md):
   3. no piece a job carries (`CARRIED`: its drawing, and where and how its
      reference grips it) stops the walk at it, and those grips are the
      references' own: a reference that moves its grip fails here first;
-  4. the depth camera's radius covers a cup or a candle whole -- its noise a
-     few mm -- and no more: a plate's rim and a fork's head stay in its
-     frame, as they did;
+  4. the depth camera's radius for the knees' and arms' memories covers a
+     cup or a candle whole -- its noise a few mm -- and no more: a plate's
+     rim and a fork's head stay in what a reach and a step are judged
+     against, as they did;
   5. each sensor drops at its own radius: the band at the LIDAR's, the depth
-     camera's frame at its own.
+     camera's frame at its own for the memories and at the planner's layer's
+     for the layer;
+  6. the planner's layer's radius covers every piece a job carries whole --
+     a plate's far rim the widest -- so a carried piece is never laid in the
+     layer as a wall (#805), while the memories still take what lies past
+     their own radius, and a grip that reads empty leaves out nothing.
 
 #736's merge adds its candle and its frame to `CARRIED`, and its candle to
 `WHOLE`.
@@ -373,12 +381,13 @@ def test_the_grips_are_the_references_own(what, refs):
 def test_the_depth_cameras_radius_covers_a_cup_or_a_candle_whole_and_no_more(carry):
   """The depth camera's noise is a few mm (`depth.NOISE_K` z^2), and its
   frame is what a reach's swing, its trunk and a step's knee room are judged
-  against: what a radius hides near a held hand -- a counter's face beside a
-  handle -- those judgments never see. #682's 0.12 covers what stands up in
-  the hand whole, its farthest point, the 3 cm and two sigmas (a candle
-  0.117, a cup 0.115), to the cm; a carried plate's rim (0.20) and a fork's
-  head (0.17) stay in its frame, as they did -- at 0.20 the pass laid no
-  better (#762: 46 of 64 against 50)."""
+  against (its knees' and arms' memories): what a radius hides near a held
+  hand -- a counter's face beside a handle -- those judgments never see.
+  #682's 0.12 covers what stands up in the hand whole, its farthest point,
+  the 3 cm and two sigmas (a candle 0.117, a cup 0.115), to the cm; a
+  carried plate's rim (0.20) and a fork's head (0.17) stay in the memories'
+  frame, as they did -- at 0.20 the pass laid no better (#762: 46 of 64
+  against 50). The planner's layer leaves them out at its own radius (6)."""
   needs = [_needs(carry, c[0])[0] for c in (*CARRIED, CANDLE) if c[1] in WHOLE]
   assert max(needs) <= hmis.HELD_DEPTH_M
   assert hmis.HELD_DEPTH_M == math.ceil(max(needs) * 100 - 1e-6) / 100, (
@@ -393,9 +402,11 @@ def test_the_band_drops_at_the_lidars_radius_and_the_depth_frame_at_its_own(carr
   """The LIDAR's noise is centimetres and the depth camera's millimetres: the
   band (the map, the front stop, what a step's room reads at the head's
   height) leaves out what lies within `HELD_DROP_M` of a held grip, the
-  depth camera's frame (its low layer, its knees' and arms' memories) what
-  lies within `HELD_DEPTH_M` -- the narrower, so a counter's face near a
-  held handle stays in what a reach's swing is judged against."""
+  depth camera's frame for its knees' and arms' memories what lies within
+  `HELD_DEPTH_M` -- the narrower, so a counter's face near a held handle
+  stays in what a reach's swing is judged against -- and for the planner's
+  layer what lies within `HELD_LOW_M`, the widest (#805: what the hand
+  carries is never a wall)."""
   _, drawing, side, grip, fingers, jaws = CANDLE
   body, _, _ = carry(side, grip, fingers, jaws, drawing)
   m = body.mission
@@ -404,9 +415,10 @@ def test_the_band_drops_at_the_lidars_radius_and_the_depth_frame_at_its_own(carr
   monkeypatch.setattr(m.lidar, "band", lambda *a, **kw: drops.setdefault("band", kw["drop"]))
   m._scan()
   real = hmis._held_out
+  depth = []
 
   def held_out(points, drop):
-    drops["depth"] = drop
+    depth.append(drop)
     return real(points, drop)
   monkeypatch.setattr(hmis, "_held_out", held_out)
   frame = m.latest_depth()
@@ -417,6 +429,94 @@ def test_the_band_drops_at_the_lidars_radius_and_the_depth_frame_at_its_own(carr
   monkeypatch.setattr(m, "_place_step", lambda: None)
   m._look_step()
   assert drops["band"][1] == hmis.HELD_DROP_M
-  assert drops["depth"][1] == hmis.HELD_DEPTH_M
-  assert hmis.HELD_DEPTH_M < hmis.HELD_DROP_M
-  assert np.allclose(drops["band"][0], drops["depth"][0]), "one grip, placed once"
+  assert [d[1] for d in depth] == [hmis.HELD_DEPTH_M, hmis.HELD_LOW_M], (
+    "the frame filtered for the memories, then again for the planner's layer")
+  assert hmis.HELD_DEPTH_M < hmis.HELD_DROP_M < hmis.HELD_LOW_M
+  assert all(np.allclose(drops["band"][0], d[0]) for d in depth), "one grip, placed once"
+
+
+# ---- 6: the planner's layer at its own radius (#805) ------------------------------
+
+
+def test_the_planners_layer_radius_covers_every_piece_a_job_carries_whole(carry):
+  """#805: the planner's low layer leaves out what lies within `HELD_LOW_M`
+  of a held grip, so no piece a job carries is laid in it -- at the
+  memories' 0.12 a carried plate's far rim (0.20 with the grip's 3 cm and two
+  sigmas) and a fork's head (0.17) were laid as walls wherever the robot
+  stood and turned with them, and beside table 1 they shut the walk out from
+  the bus tray (SimNotes, "The planner's layer and what a hand carries")."""
+  needs = {c[0]: _needs(carry, c[0])[0] for c in (*CARRIED, CANDLE)}
+  widest = max(needs, key=needs.get)
+  assert "plate" in widest, f"the premise: a plate's rim is the widest, not {widest}'s"
+  assert needs[widest] > hmis.HELD_DEPTH_M, "the premise: the memories' radius leaves the rim in"
+  assert needs[widest] <= hmis.HELD_LOW_M, (
+    f"{widest} needs {needs[widest]:.3f} m of the planner's layer's {hmis.HELD_LOW_M}")
+
+
+def _cell(m, p) -> tuple[int, int]:
+  """The low layer's cell (row, column) a levelled point -- from the pelvis
+  along its heading, z over the floor -- folds into, as `_fold_low` lays it."""
+  x, y, th = m.pose
+  c, s = math.cos(th), math.sin(th)
+  wx, wy = x + c * p[0] - s * p[1], y + s * p[0] + c * p[1]
+  g = m.grid
+  return int(math.floor((wy - g.y_min) / g.resolution)), int(math.floor((wx - g.x_min) / g.resolution))
+
+
+def test_the_planners_layer_leaves_out_a_carried_plates_rim_the_memories_keep_it(carry, monkeypatch):
+  """#805, by a direct call: at the carry pose with the pass's plate in the
+  hand, a frame's points round the grip that reads held -- its far rim 0.18 m
+  off and a point 0.15 m off -- raise no cell of the planner's layer, where a
+  point 0.40 m off does; the knees' and arms' memories are handed both (past
+  their own 0.12), and the arms' memory keeps the one at 0.15; and with the
+  grip empty nothing is left out, a point at the grip itself raising its
+  cell."""
+  _, drawing, side, grip, fingers, jaws, _ = _carried(CARRIED[1][0])
+  body, _, _ = carry(side, grip, fingers, jaws, drawing)
+  m = body.mission
+  held = [True]
+  monkeypatch.setattr(m.reach.grippers[side], "held", lambda: held[0])
+  centre = m._held_drop()[0][0]
+  # ...levelled as a frame's points are, round the grip where the robot's
+  # model of itself places it, in the layer's band
+  pts = {"at": centre + [0.03, 0.0, 0.0], "mid": centre + [0.0, -0.15, 0.0],
+         "rim": centre + [0.18, 0.0, 0.0], "far": centre + [0.40, 0.0, 0.0]}
+  assert all(hmis.LOW_MIN_Z <= p[2] <= hmis.LOW_MAX_Z for p in pts.values()), "the premise: the band"
+  assert len({_cell(m, p) for p in pts.values()}) == len(pts), "the premise: a cell a point"
+  handed = {}
+  for name in ("knee", "swing"):
+    real = getattr(m, name).fold
+
+    def spy(points, *a, _real=real, _name=name, **kw):
+      handed[_name] = np.array(points, copy=True)
+      return _real(points, *a, **kw)
+    monkeypatch.setattr(getattr(m, name), "fold", spy)
+  monkeypatch.setattr(m, "level", lambda: True)
+  monkeypatch.setattr(m, "_place_step", lambda: None)
+
+  def look(t):
+    frame = pd.DepthFrame(z=np.zeros((1, 1)), points=np.array(list(pts.values())), self_fraction=0.0)
+    monkeypatch.setattr(m, "latest_depth", lambda: frame)
+    m._frame_t, m._frame_used_t, m._frame_level = t, -math.inf, True
+    m.low[...] = 0.0
+    m.knee.forget()
+    m.swing.forget()
+    m._look_step()
+    return {k: float(m.low[_cell(m, p)]) for k, p in pts.items()}
+
+  def has(points, p):
+    return bool(len(points)) and bool(np.isclose(points, p, atol=1e-9).all(axis=1).any())
+
+  laid = look(1.0)
+  assert laid["far"] > 0.0, "the premise: what lies past the radius is laid"
+  assert laid["rim"] == 0.0, "a carried plate's far rim raised a cell of the planner's layer"
+  assert laid["mid"] == 0.0 and laid["at"] == 0.0, laid
+  for name in ("knee", "swing"):
+    assert has(handed[name], pts["mid"]) and has(handed[name], pts["rim"]), f"the {name} memory lost them"
+    assert not has(handed[name], pts["at"]), f"the {name} memory was handed the grip's own point"
+  kept = m.swing.near(m.pose, m.odo.corrected)
+  assert len(kept) and np.min(np.linalg.norm(kept - pts["mid"], axis=1)) <= hmis.ARMS_VOX_M, (
+    "the arms' memory did not keep what lies 0.15 m from the grip")
+  held[0] = False
+  laid = look(2.0)
+  assert all(v > 0.0 for v in laid.values()), f"a grip that reads empty left something out: {laid}"
