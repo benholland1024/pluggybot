@@ -1703,6 +1703,11 @@ CLEAR = (_clear_approach(), CLEAR_RUN)
 #: shown to a mind.
 TABLES_AT = CLEAR_AT.replace("def at(w, a0):", "def at(c, w, a0):").replace("spot(93)", "spot(c)").replace(
   "  spot(c)\n  e2 = ", "  if not spot(c):\n    back(c, 0.5)\n    spot(c)\n  e2 = ")
+#: The take squeezes a fork at 40 N, not #757's 25: at 25 table 1's fork
+#: turned in the jaws as the put's first reach rose from the carry pose (10
+#: deg or more in 54 of 136 short reaches over #758's rounds 3-4, table 0's
+#: in 1 of 119), and on the pass 40 N cut the carried forks' slips from 12
+#: to 2 (#682).
 TABLES_TAKE = '''def take(c, t, g, x, y, a0):
   spot(c)
   d = atan2(read("spot.ey"), read("spot.ex")) - a0
@@ -1756,7 +1761,7 @@ TABLES_TAKE = '''def take(c, t, g, x, y, a0):
         pass
     elif not move_hand("left", x, y, gz):
       pass
-  f = 80 - 55 * g
+  f = 80 - 40 * g
   r = 0
   if ok > 0:
     if not close_hand("left", f):
