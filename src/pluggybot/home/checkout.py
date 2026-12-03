@@ -66,6 +66,13 @@ MAT_TAG_IN = 0.01
 #: picture from 1 m out in front of the middle (25 deg either side; at 0.6
 #: they were 32, at its 34 deg edge).
 PAIR_B, PAIR_UNDER = 0.45, 0.085
+#: THE FRAME AT THE CHECKOUT, its panel's half width, m (#764's design change
+#: N, measured for Ben's call): #736's frame (`stock.PANEL`) narrowed from
+#: 7.5 cm to 6 cm, so the jaws' 9 cm opening leaves it 1.5 cm either side,
+#: not 0.75 -- its thickness, height and strut, its weight, its code and its
+#: tag as they are (the tag's 7 cm plate, a film, over its edges). Put in at
+#: load (`attach`); the shop shelf's frame is #736's.
+FRAME_HALF_WIDTH = 0.030
 #: The bodies a job sets out and puts away: the products and the mat.
 MAT = "checkout_mat"
 PRODUCTS = dict(st.CHECKOUT_BODIES)
@@ -153,6 +160,9 @@ def attach(spec, so=None, parked: bool = True) -> None:
     kind = PRODUCTS[name]
     bodies[name] = st.ATTACH[kind](spec, (x, y), yaw, TOP, getattr(so.load, f"{kind}_kg"),
                                    so.load.friction, name=name)
+    if kind == "frame":
+      panel = spec.geom(f"{name}_panel")
+      panel.size = [panel.size[0], FRAME_HALF_WIDTH, panel.size[2]]
   if parked:
     for name, body in bodies.items():
       dw.park_body(body, PARK_AT[name])

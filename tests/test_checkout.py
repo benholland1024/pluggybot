@@ -314,6 +314,23 @@ def test_no_set_out_reads_anything_where_its_products_wait_or_rest(house):
   checkout.put_away(m, d, checkout.COUNTER)
 
 
+def test_the_checkout_s_frame_is_narrowed_at_load_and_the_shop_s_is_not(house):
+  """The frame at the checkout (#764's design change N, measured for Ben's
+  call): its panel `FRAME_HALF_WIDTH` either side, put in at load, its
+  thickness, height and strut, its weight, its code and its tag as #736's
+  frame's -- and the code still on its back; #736's own frame
+  (`stock.attach_frame`, the shop shelf's) keeps `stock.PANEL`."""
+  m, _, _ = house
+  panel = m.geom_size[m.geom("checkout_frame_panel").id]
+  assert panel[1] == pytest.approx(checkout.FRAME_HALF_WIDTH) and checkout.FRAME_HALF_WIDTH < stock.PANEL[1]
+  assert panel[0] == pytest.approx(stock.PANEL[0]) and panel[2] == pytest.approx(stock.PANEL[2])
+  assert m.geom_size[m.geom("checkout_frame_strut").id] == pytest.approx(stock.STRUT)
+  assert max(abs(p[1]) for p in stock.codes("frame")[0].points) < checkout.FRAME_HALF_WIDTH
+  spec = mujoco.MjSpec()
+  stock.attach_frame(spec, (0.0, 0.0), 0.0, 0.0, 0.3, 0.7, tags=False, name="shelf_frame")
+  assert list(spec.geom("shelf_frame_panel").size) == pytest.approx(stock.PANEL)
+
+
 def test_the_checkout_s_products_are_put_away_held_and_set_out_live(house):
   """Put away they are held under the floor -- a redraw recomputes the
   world's constants through `dishware.set_const`, which counts their hold --
@@ -515,55 +532,6 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_before_the
   back = next(c for c in ast.walk(ast.parse(run)) if isinstance(c, ast.Call)
               and getattr(c.func, "id", "") == "side")
   assert value(back.args[0], 1) == pytest.approx(terms["back"] - aim[1])
-
-
-def test_the_checkout_reference_closes_again_deeper_where_its_jaws_closed_narrow():
-  """The frame's 7.5 cm panel leaves the jaws' 9 cm opening 0.75 cm either
-  side. At each frame close in round 8's timelines (C3's, loop-1130), the
-  true grip against the frame's middle: all 10 wide grips (7.5-7.8 cm) were
-  2.7-3.2 cm before it, all 6 narrow ones (0.7-3.1 cm) 5.8-6.6 cm before it,
-  their pads closed across the panel's thickness, and 3 of them slipped out
-  of the jaws at the lift. Read off our reference's own source: inside the
-  pick's loop, a close that held with its jaws nearer than `NARROW_M` is
-  opened, carried `DEEPER_M` further along its way in and closed again,
-  before the item's try again -- and a close again that stops narrow too
-  marks the pick failed."""
-  import ast
-  from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
-  loop = next(n for n in ast.parse(item).body[0].body if isinstance(n, ast.While))
-
-  def calls(nodes, verb):
-    return [c for n in nodes for c in ast.walk(n)
-            if isinstance(c, ast.Call) and getattr(c.func, "id", "") == verb]
-
-  def narrow(node):
-    return [c for c in ast.walk(node) if isinstance(c, ast.Compare) and isinstance(c.ops[0], ast.Lt)
-            and isinstance(c.left, ast.Call) and getattr(c.left.func, "id", "") == "read"
-            and c.left.args[0].value == "left.gap"
-            and ast.literal_eval(c.comparators[0]) == pytest.approx(solutions.NARROW_M)]
-
-  closes = [n for n in loop.body if isinstance(n, ast.If) and calls(n.body, "close_hand")]
-  assert len(closes) == 2, "no close again inside the pick's loop"
-  first, again = closes
-  assert calls(again.body, "open_hand"), "the close again opens the jaws first"
-  # ...on a flag the first close's block sets off the jaws' gap
-  assert isinstance(again.test, ast.Name), ast.dump(again.test)
-  flags = [a for a in first.body if isinstance(a, ast.Assign) and a.targets[0].id == again.test.id]
-  assert flags and narrow(flags[0].value), "the close again is not gated on a narrow close"
-  # ...aimed DEEPER_M further along the way in, whichever way it comes in
-  for e, s in ((1.0, 0.0), (0.6, 0.8)):
-    scope = {"mx": 0.0, "my": 0.0, "e": e, "s": s, "h": 0.03}
-    at = [[eval(compile(ast.Expression(a), "a", "eval"), {}, scope) for a in calls(b.body, "move_hand")[0].args[1:3]]
-          for b in (first, again)]
-    assert at[1][0] - at[0][0] == pytest.approx(solutions.DEEPER_M * e)
-    assert at[1][1] - at[0][1] == pytest.approx(solutions.DEEPER_M * s)
-  # ...before the item's try again, and narrow again it fails the pick
-  tries = [n for n in loop.body if isinstance(n, ast.If) and calls(n.body, "withdraw")]
-  assert loop.body.index(first) < loop.body.index(again) < loop.body.index(tries[0])
-  fails = [n for n in again.body if isinstance(n, ast.If) and narrow(n.test)]
-  assert fails and ast.literal_eval(fails[0].body[0].value) != 0, "a second narrow close does not fail the pick"
-  assert 0.03 < solutions.NARROW_M < 2 * stock.CANDLE_R
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
