@@ -310,22 +310,31 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   0.25 s of it the publisher's close, its sender polling every 0.25 s) and
   0.26 s on the deploy box, the save included; the rest of the 10 s is
   margin.
-  ⚠ While an activity is part-way through what only a robot's own routine
-  finishes (`Activity.part_way`: a station's plug in a hand, off its pads),
-  it waits on to `STOP_LAST_S` (8.5 s) and then stops UNSAVED, its count
-  given back, as a paused world's stop mid-move does: restored with their
-  plugs in their jaws, both robots carried them as a held piece (#682) for
-  440 s, both stations' cups empty. A plug is in a hand 6.3-6.7 s of an
-  unplug or a plug-in. It is read at every step once a stop is asked,
-  whatever the robots' arms are doing (a plug held by a hand the body read
-  at ease would else be saved in its jaws), counted until `PART_WAY_LEFT_S`
-  (0.1 s) after it last read so, for a pad flickers off the plug 2-18 ms at
-  a time, and none is counted gone before the wait has read them that long:
-  a wait whose first read comes past the bound, after a long stretch of the
-  physics thread, would else take one flicker for a let-go. Said in the log:
-  `world state: SIGTERM -- stopping after 5.0 s mid-move (r2_pluggybot: a
-  hand out)` (`, unsaved` after it, and each such activity's words in it,
-  where it stopped unsaved), the exit line the same after `stopped by SIGTERM`,
+  ⚠ While an activity is part-way through what only a living robot's own
+  routine finishes (`Activity.part_way`: a station's plug in a living
+  robot's hand, off its pads), it waits on to `STOP_LAST_S` (8.5 s) and
+  then stops UNSAVED, its count given back, as a paused world's stop
+  mid-move does: restored with their plugs in their jaws, both robots
+  carried them as a held piece (#682) for 440 s, both stations' cups
+  empty. A plug is in a hand 6.3-6.7 s of an unplug or a plug-in. A dead
+  robot's hand is not read, as its body is not waited for: a death on the
+  floor holds off the periodic saves (its body mid get-up until its
+  stand-up), so a stop it held unsaved would bring the world back from
+  before the fall; saved, its plug comes back in its jaws, as a living
+  robot's would. It is read at every step once a stop is asked, whatever
+  the robots' arms are doing (a plug held by a hand the body read at ease
+  would else be saved in its jaws), counted until `PART_WAY_LEFT_S` (0.1 s)
+  after it last read so, for a pad flickers off the plug 2-18 ms at a time,
+  and no stop is decided before it has read them that long, whatever it
+  waits for: a first read in a flicker, at the ask or past the bound after
+  a long stretch of the physics thread, would else be a let-go. A stop
+  asked while paused reads none of it, and stops at its step. Said in the
+  log as the signal lands: `world state: SIGTERM -- stopping at the next
+  step with no living body mid-move, after 0.1 s and within 5 s (8.5 s
+  while a plug is in a hand, then unsaved)`; as it stops waiting: `world
+  state: SIGTERM -- stopping after 5.0 s mid-move (r2_pluggybot: a hand
+  out)` (`, unsaved` after it, and each such activity's words in it, where
+  it stopped unsaved), the exit line the same after `stopped by SIGTERM`,
   and every end that saves nothing, a failed save's too, `world state: not
   saved at the end -- <why>`. ⚠ The residual: a stop is read between
   physics steps, so one stretch of the physics thread longer than the

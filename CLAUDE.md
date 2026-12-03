@@ -916,9 +916,10 @@ save a filmstrip PNG named after the script.
   station by, where that station is chosen back -- `HumanoidBody.kept_state`,
   #801: unkept, a restored unplug looked afresh and parted from the same
   charge in one process; forgotten once an unplug takes the plug out, and
-  by `forget_world`), never with a hand out (`Body.working`: the restore
-  ends the routine that moves it); a test saving on a step every
-  controller's period divides read a fresh reach as kept.
+  by `forget_world`); its periodic save never with a hand out
+  (`Body.working`) -- a run's end and a stop past its bound save one
+  (#804), and the restore ends the routine that moves it; a test saving on
+  a step every controller's period divides read a fresh reach as kept.
   ⚠ #558's two levers: a plan held `REPLAN_HOLD_S` (the Navigator's; it
   replanned every step its waypoints ran out short of the goal) and the
   walls grown in the camera's window -- ⚠ and the way past a robot asked
@@ -2404,11 +2405,16 @@ save a filmstrip PNG named after the script.
   LYING DEAD NOT AT ALL (#804; Webserver.md): then it stops at the next
   step no death or stand-up landed in and the run's end saves the world as
   it stands -- Docker kills 10 s after its SIGTERM, and waited out, an arm
-  kept out was killed unsaved; ⚠ WHILE AN ACTIVITY IS PART-WAY
-  (`Activity.part_way`, read whatever the arms are doing: a station's plug
-  in a hand), ON TO `STOP_LAST_S` (8.5 s), THEN UNSAVED, its count given
-  back (a plug restored in its jaws is carried, its cup left empty); with
-  no stop asked, none of it runs (a test). It says so after `stopped by
+  kept out was killed unsaved; ⚠ WHILE AN ACTIVITY IS PART-WAY FOR A
+  LIVING ROBOT (`Activity.part_way`, read whatever the arms are doing: a
+  station's plug in a living robot's hand -- a dead one's would hold every
+  stop to the last bound, unsaved, and a death on the floor holds off the
+  periodic saves: the restore would undo it), ON TO `STOP_LAST_S` (8.5 s),
+  THEN UNSAVED, its count given back (a plug restored in its jaws is
+  carried, its cup left empty); ⚠ EVERY STOP READS WHAT IS PART-WAY
+  `PART_WAY_LEFT_S` (0.1 s) FIRST (a pad flickers off a plug in the jaws),
+  but a stop asked while paused stops at its step; with no stop asked, none
+  of it runs (each a test). It says so after `stopped by
   SIGTERM`, and every end that saves nothing says `world state: not
   saved`: a reading keys on both. ⚠ One physics stretch past the margin (a
   refused reach's posture search, 6-12 s) still carries a stop past the

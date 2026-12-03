@@ -23,14 +23,19 @@ asked by signal -- a deploy's SIGTERM, `docker stop` -- waits for a
 living body mid-move 5 s at most on the wall clock (a robot lying dead not
 at all), then stops at the next step no death or stand-up landed in, and
 the run's end saves the world as it stands; while a station's plug is in a
-hand, whatever the arms are doing, on to 8.5 s, and then the world stops
-unsaved, its count given back. Before, the wait had no bound, a robot
-lying dead included, and Docker killed the process 10 s after its SIGTERM,
-unsaved. With no stop
-asked nothing runs that did not: the hourly ends (the budget's) and the
-periodic saves are as they were.
+living robot's hand, whatever the arms are doing, on to 8.5 s, and then the
+world stops unsaved, its count given back. Every stop but a paused world's
+first reads 0.1 s (sim) of what is part-way, so one that waits for nothing
+stops that much later than it did. Before, the wait had no bound, a robot lying dead
+included, and Docker killed the process 10 s after its SIGTERM, unsaved.
+With no stop asked nothing runs that did not: the hourly ends (the
+budget's) and the periodic saves are as they were.
 
-**How it is read**: the container's log at a run's end. New lines:
+**How it is read**: the container's log at a run's end. A changed line, its
+words kept first: as the signal lands, `world state: SIGTERM -- stopping at
+the next step with no living body mid-move, after 0.1 s and within 5 s (8.5
+s while a plug is in a hand, then unsaved)` (before, it ended at `next
+step`). New lines:
 - `world state: SIGTERM -- stopping after 5.0 s mid-move (r2_pluggybot: a
   hand out)`: a stop that stopped waiting, saved. Each living robot that
   was mid-move by its root, `; ` between, its kinds of `a hand out`,

@@ -1324,6 +1324,9 @@ def test_a_stop_that_stopped_waiting_for_a_hand_says_so_after_the_exit_lines_wor
     for sig, h in before.items():
       signal.signal(sig, h)
   out = capsys.readouterr().out
+  assert ("world state: SIGTERM -- stopping at the next step with no living body "
+          "mid-move, after 0.1 s and within 5 s (8.5 s while a plug is in a hand, "
+          "then unsaved)\n") in out
   assert "world state: SIGTERM -- stopping after 5.0 s mid-move (pluggybot: a hand out)\n" in out
   assert ("vitals: exiting -- stopped by SIGTERM after 5.0 s mid-move "
           "(pluggybot: a hand out); rss ") in out
@@ -1875,10 +1878,12 @@ def test_serve_pair_starts_in_the_images_environment_and_keeps_each_robots_docum
 def test_serve_keeps_the_world_and_a_signal_only_asks_it_to_stop(monkeypatch, tmp_path):
   """Issue #345. `--world-state` attaches a keeper to the seam and hands
   the run what there is to carry on from (nothing, the first time). A
-  SIGTERM -- a deploy, `docker stop` -- only ASKS: the next step boundary
-  ends the day, which then saves; a second signal stops at once."""
+  SIGTERM -- a deploy, `docker stop` -- only ASKS: a step boundary ends the
+  day once it has read what is part-way (#804), and the day then saves; a
+  second signal stops at once."""
   import signal
 
+  from pluggybot import continuation
   from pluggybot.tick import MissionAborted
   before = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGINT)}
   try:
@@ -1889,6 +1894,8 @@ def test_serve_keeps_the_world_and_a_signal_only_asks_it_to_stop(monkeypatch, tm
     handler = signal.getsignal(signal.SIGTERM)
     handler(signal.SIGTERM, None)
     assert keeper.stop_requested == "SIGTERM"
+    keeper.step_hook()                     # reading what is part-way
+    life.data.time += continuation.PART_WAY_LEFT_S
     with pytest.raises(MissionAborted):
       keeper.step_hook()
     with pytest.raises(KeyboardInterrupt):

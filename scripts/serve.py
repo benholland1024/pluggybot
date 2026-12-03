@@ -938,8 +938,9 @@ def keep_world(lives, path, snap=None, start_overs=None):
   boundary ends the day, which then saves -- a handler that raised would
   land between any two bytecodes, a ledger write or a death half done. A
   living body mid-move is waited for `continuation.STOP_WAIT_S` at most, and
-  then saved as it stands, an activity part-way on to `STOP_LAST_S` and
-  then not saved (#804): Docker kills 10 s after its SIGTERM. A
+  then saved as it stands, an activity part-way for a living robot (a plug
+  in its hand) on to `STOP_LAST_S` and then not saved (#804): Docker kills
+  10 s after its SIGTERM. A
   second signal stops at once, unsaved; the minute-old save stands. `snap`
   is the save this process carried on from, whose count an end that can
   save nothing gives back (`Keeper.finish`, #594) -- and `start_overs` the
@@ -953,7 +954,10 @@ def keep_world(lives, path, snap=None, start_overs=None):
     if keeper.stop_requested:
       raise KeyboardInterrupt
     keeper.request_stop(signal.Signals(signum).name)
-    print(f"world state: {keeper.stop_requested} -- stopping at the next step")
+    print(f"world state: {keeper.stop_requested} -- stopping at the next step"
+          f" with no living body mid-move, after {continuation.PART_WAY_LEFT_S:g} s"
+          f" and within {continuation.STOP_WAIT_S:g} s"
+          f" ({continuation.STOP_LAST_S:g} s while a plug is in a hand, then unsaved)")
 
   signal.signal(signal.SIGTERM, stop)
   signal.signal(signal.SIGINT, stop)

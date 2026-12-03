@@ -295,6 +295,9 @@ class Station(Activity):
                                  if int(model.geom_bodyid[g]) == self.plug])
     self._pads = np.array([g for g in range(model.ngeom)
                            if model.geom(g).name.endswith("_pad")])
+    #: ...and whose each is, by its root body's name (`part_way`)
+    self._pad_roots = np.array([
+      model.body(int(model.body_rootid[model.geom_bodyid[g]])).name for g in self._pads])
     #: Each robot's catch: its eq id -> (its root body, its port site); the
     #: catch welds the plug to the body the port rides (`body1`).
     self.ports = {}
@@ -364,22 +367,24 @@ class Station(Activity):
     tilt = math.degrees(math.acos(max(-1.0, min(1.0, float(-axis @ out)))))
     return gap, lateral, tilt
 
-  def _held(self, data) -> bool:
+  def _held(self, data, roots=None) -> bool:
     """A gripper's pad on the plug: a magnet and a funnel do not draw a
     plug in against the hand that holds it -- held so, the catch fought the
-    hand past 20 N and let go, again and again."""
+    hand past 20 N and let go, again and again. Any pad; or only those of
+    the robots `roots` names (`part_way`)."""
     g = data.contact.geom[:data.ncon]
-    if not len(g) or not len(self._pads):
+    pads = self._pads if roots is None else self._pads[np.isin(self._pad_roots, list(roots))]
+    if not len(g) or not len(pads):
         return False
     on_plug = np.isin(g[:, 0], self._plug_geoms) | np.isin(g[:, 1], self._plug_geoms)
     pairs = g[on_plug]
-    return bool(len(pairs)) and bool(np.isin(pairs, self._pads).any())
+    return bool(len(pairs)) and bool(np.isin(pairs, pads).any())
 
-  def part_way(self, data) -> str:
-    """Its plug in a hand (#804): only the charge's routine lets it go, at
-    the port or at the cup's mouth, and a restore ends that routine
-    (Webserver.md, "A restart is a continuation")."""
-    return "its plug in a hand" if self._held(data) else ""
+  def part_way(self, data, living) -> str:
+    """Its plug in a living robot's hand (#804): only the charge's routine
+    lets it go, at the port or at the cup's mouth, and a restore ends that
+    routine (Webserver.md, "A restart is a continuation")."""
+    return "its plug in a hand" if self._held(data, living) else ""
 
   # ---- the catches -----------------------------------------------------------------
 
