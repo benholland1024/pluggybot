@@ -4488,6 +4488,34 @@ process from that save:
 A bow while plugged in, down to its deepest (1.1 rad, 63 deg), leaves the plug in, no
 catch broken and no fall: what a `spot` looking lower does.
 
+**The dock's sighting rides it too** (#801). The station as its dock last saw
+it, in the believed world (`HumanoidBody._station_seen`), places the station
+for the unplug, a re-plug and the dock's fix, and a restart forgot it: a
+restored unplug took a plain look of its own -- or, where that look saw no
+pair, read the commissioned station through its belief -- where the same
+charge in one process took none. Flown as the loop of 11-30's W3 flew it
+(the lobby's station, osmesa, the noise key `w1:t_1193:k0`, the belief set
+4.6 cm off as the live robot's was; docked at 54 %, plugged in 106 s, the
+run's end with the plug in, 146 s more, then the unplug a procedure's verb
+begins and 10 s of its walk), the restart flight against its twin flown in
+one process with no save:
+
+| | until the unplug | the unplug's seat (ahead, left m; turn rad) | the unplug | after 10 s of walk |
+|---|---|---|---|---|
+| forgotten (`loop-staging` cfdca74c) | identical | -0.035, 0.000, -0.050 restored; -0.031, -0.008, -0.038 straight | 21.12 s against 21.45 s, no fall | 0.61 m and 30 deg apart |
+| kept (`stationSeen`) | identical | -0.031, -0.008, -0.038 both | 21.45 s both, no fall | identical, bit for bit: the straight flight's own end |
+
+Kept with the body's state, it is put back only where the station the save
+chose is chosen back. An unplug that takes the plug out forgets it, as it
+forgets the plug's clock, and so does `forget_world` (a stand-up, a true
+death, a fix that moved the belief), whose frame it was in. The unplug's forgetting moves nothing (a
+dock sees the station again before anything reads it), nor does
+`forget_world`'s at the dock's own fix, which forgot it already. None of
+W3's 176 restored unplugs on two pods fell,
+every one without its sighting; where the look failed (4 of 24 at the live
+offset), the seat was read 4.5-4.9 cm sideways, and each still unplugged at
+its first try.
+
 ### The unplug after a long charge (#703)
 
 **What is true now.** Plugged in, a standing robot creeps in toward its
