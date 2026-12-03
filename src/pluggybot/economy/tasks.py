@@ -258,9 +258,10 @@ SHELF_MINUTES = 29
 #: its flight's clock (858 s from its claim to the shelf stocked), rounded up
 #: -- a claim leaves about 1,770 s. Its bar's flights were graded under 45.
 FAR_MINUTES = 44
-#: ...and the place cleared's (#757, stage 1; NOT OFFERED): PROVISIONAL, the
-#: offline flights' limit until its reference's slowest pass is measured --
-#: at its offering the table's rule sets it, three times that pass.
+#: ...and the place cleared's (#757, stage 1; NOT OFFERED): the table's rule,
+#: three times its bar's slowest pass over the tour from the claim to the
+#: call, 599.7 s, rounded up (by its flight's clock, 611.0 s, 31) -- a claim
+#: leaves about 1,200 s. Its bar's flights were graded under 30.
 CLEAR_MINUTES = 30
 
 
@@ -433,9 +434,11 @@ KINDS: dict[str, TaskKind] = {
   # the tray and the bin its offer sets out (`home.restaurant.SET_OUTS`),
   # graded by the clear check's evaluator (`challenge/clear.py`). NOT OFFERED
   # and in no world's cadence; its things are in no served house
-  # (`restaurant.CLEAR_SERVED`). Its sentence is a DRAFT for Ben (#757); its
-  # minutes provisional; unmeasured, priced at the pass's figure, a job of
-  # about its length.
+  # (`restaurant.CLEAR_SERVED`). Its sentence is a DRAFT for Ben (#757).
+  # MEASURED (`energy_spike.py` at d15fb0ba, its things compiled in for the
+  # flight, #757's review): from the research center's station, the dearest of
+  # the three, draw 0, the area remembered, 16.975 Wh over 469.6 s --
+  # rounded up; no `energy.json` row while no world offers it.
   "clear_table": TaskKind(
     "clear_table", task="clear_table", target_kind="table",
     template="Clear the card's place at the restaurant's table: the trash into the bin; the plates "
@@ -445,7 +448,7 @@ KINDS: dict[str, TaskKind] = {
              "taking this job, without falling; graded when you say you are done and 5 s later. "
              "These were set out at t={offered}, when this job was offered. No errand does "
              "this: write the procedure.",
-    estimate_wh=20.60, discharge="procedure", draws=True, minutes=CLEAR_MINUTES),
+    estimate_wh=16.98, discharge="procedure", draws=True, minutes=CLEAR_MINUTES),
 }
 
 #: The hand jobs' graders (#559, #560): each served job's row is its own --
