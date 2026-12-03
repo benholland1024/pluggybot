@@ -1376,9 +1376,16 @@ CHECKOUT_ITEM = '''def item(t,i):
     if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):
       e=1;s=0
       if not reach("left",mx-h-%(pre)g,my,gz,1,0,0,0,1,0):m=3
+    nw=0
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
+      nw=(m==0)*(read("left.gap")<%(narrow)g)
+    if nw:
+      open_hand("left")
+      if not move_hand("left",mx-(h-%(deeper)g)*e,my-(h-%(deeper)g)*s,gz):m=1
+      if not close_hand("left",%(squeeze)g):m=2
+      if read("left.gap")<%(narrow)g:m=2
     if m==0:g=1
     if g==0:
       open_hand("left")
@@ -1543,6 +1550,19 @@ LET_OUT = 0.15
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
 SQUEEZE_N = 80.0
+#: A pick whose jaws stop nearer than this, m, closed on the wrong part of
+#: its product: across its width the candle reads 0.07 and the frame 0.075,
+#: but the frame's 7.5 cm panel leaves the jaws' 9 cm opening 0.75 cm either
+#: side, and in round 8's timelines 6 of 15 frame picks closed across its 2 cm
+#: thickness at 0.7-3.1 cm, 3 of them slipping out of the jaws at the lift.
+NARROW_M = 0.05
+#: How much further along its way in a pick that closed narrow is carried
+#: before it closes again, m: at each frame close in round 8's timelines the
+#: wide grips were 2.7-3.2 cm before the frame's middle and the narrow ones
+#: 5.8-6.6 (the hand stopped about 3 cm short). The fingertips reach 4 cm
+#: past the grip, so one that was not short ends 3 cm past the panel's back,
+#: near its strut.
+DEEPER_M = 0.03
 #: Where the press (a pull down at 6 N, `CHECKOUT_PRESS` at most) leaves the
 #: product's bottom more than `SETDOWN_HIGH` over the mat, m -- its height off
 #: the hand's and the grip's offset measured at the pick -- the hand is
@@ -1584,7 +1604,7 @@ def _checkout_terms() -> dict:
   fx, fz = CODE_FROM_GRIP["frame"]
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
-          "mat_in": MAT_IN, "let_out": LET_OUT, "squeeze": SQUEEZE_N,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "squeeze": SQUEEZE_N, "narrow": NARROW_M, "deeper": DEEPER_M,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
