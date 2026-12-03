@@ -1983,6 +1983,11 @@ TABLES_BACK = '''def back(c, r):
     if not step(x - (x + 0.3) * (x < -0.3), 0):
       pass
 '''
+#: How far right of the stance's middle a can is taken, m: `at` sidesteps
+#: there where it reads more than 3 cm off. Of #758's rounds 1-2's 221 can
+#: takes (table 0's counted once a draw), asked further right than 0.32 m 15
+#: of 71 missed or let the can go in their lift; at 0.32 m or nearer, 8 of 150.
+TABLES_CAN_SIDE = 0.29
 TABLES_RUN = '''def clear_%(name)s():
   budget(steps=200, seconds=1800)
 %(first)s  spot(%(card)d)
@@ -1999,7 +2004,7 @@ TABLES_RUN = '''def clear_%(name)s():
   py = read("spot.y") - m
   if not step(k - 0.50, 0):
     pass
-  at(%(card)d, -0.32 - ay, f)
+  at(%(card)d, -%(can_side)g - ay, f)
   can(%(can)d, %(card)d, 0.50)
   at(%(card)d, -fy, f)
   take(%(card)d, %(fork)d, 1, fx, fy, f)
@@ -2097,7 +2102,7 @@ def _tables_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
        TABLES_TARGETS["fork_t1"])):
     runs.append(TABLES_RUN % {
       "name": name, "first": first, "card": card, "can": can, "fork": fork, "plate": plate,
-      "stack": stack, "next": nxt, "fork_u": fu, "fork_v": fv,
+      "stack": stack, "next": nxt, "fork_u": fu, "fork_v": fv, "can_side": TABLES_CAN_SIDE,
       "plate_u": TABLES_TARGETS["plate"][0], "plate_v": TABLES_TARGETS["plate"][1]}
       + "\n\n" + TABLES_AT)
   return library, (_clear_approach(), *runs)
