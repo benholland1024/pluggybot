@@ -78,7 +78,10 @@ step got nowhere or stalled; ...") before this clause, which names the stalls
 that read pressed instead. Together on 3beda546 they made the prompt
 `079820e0…` (72,447 characters) and the hello `d0392df8`; on e0f21464, with
 all of `loop-words4`, `loop-wordsall3` says them together (where this clause
-says it comes "in place of the stall").
+says it comes "in place of the stall"). Composed so, the AFTER above reads
+"...these 4 cm or more -- under 0.8, where it stalled, in place of the stall
+-- reads false: ..." (+23, a draft for Ben; `step`'s line 2,704 with all six,
+`loop-wordsall3`'s period saying why).
 
 **What to read.** On the wakes after this deploys: the steps that read
 pressed, by whether their walk stepped or stalled; a stall that read pressed
