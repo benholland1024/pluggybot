@@ -86,7 +86,9 @@ all of `loop-words4`, `loop-wordsall3` says them together (where this clause
 says it comes "in place of the stall": composed, #766 (b)'s sentence says a
 stall "says your step got nowhere or stalled", and `_pressed` turns a stall
 under 0.8 into a press before its words are chosen, so without it the text
-said two things of one walk; +23 characters, a draft for Ben).
+said two things of one walk; +23 characters, a draft for Ben). Composed so,
+the AFTER above reads "...these 4 cm or more -- under 0.8, where it stalled,
+in place of the stall -- reads false: ..." (`step`'s line 2,704 with all six).
 
 **What to read.** On the wakes after this deploys: the steps that read
 pressed, by whether their walk stepped or stalled; a stall that read pressed
