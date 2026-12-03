@@ -68,9 +68,9 @@ In the capability check's world a step's scans never parted from its legs
 (`mdx` = `dx`, `mdy` = `dy` to 1e-6 in all 96 steps of its 16 flights, each
 tree), so no step there could read pressed; from the tour, where they parted in
 132 of 148 steps, the 18 that read false were kept off what stood at the
-knees (17) or too short (1). The figures above, and C20's six flights base
-against branch, predate #798 (b') (84dfebdd), which draws in a hanging hand
-that reads a push in a procedure's step, line 39's case: it drew Rowan's
+knees (17) or too short (1). The figures in **Why** above, and C20's six flights
+base against branch, predate #798 (b') (84dfebdd), which draws in a hanging
+hand that reads a push in a procedure's step, line 39's case: it drew Rowan's
 right hand in at 20.4-20.8 N in 3 of the 8 keys. Line 39 still stalled under
 way 9 times, its scans 0.45-0.78 of its legs' count, but its legs counted
 2.2-4.5 cm, so two stalls reached the 4 cm and read pressed. On the earlier
