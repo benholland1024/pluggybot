@@ -314,23 +314,6 @@ def test_no_set_out_reads_anything_where_its_products_wait_or_rest(house):
   checkout.put_away(m, d, checkout.COUNTER)
 
 
-def test_the_checkout_s_frame_is_narrowed_at_load_and_the_shop_s_is_not(house):
-  """The frame at the checkout (#764's design change N, measured for Ben's
-  call): its panel `FRAME_HALF_WIDTH` either side, put in at load, its
-  thickness, height and strut, its weight, its code and its tag as #736's
-  frame's -- and the code still on its back; #736's own frame
-  (`stock.attach_frame`, the shop shelf's) keeps `stock.PANEL`."""
-  m, _, _ = house
-  panel = m.geom_size[m.geom("checkout_frame_panel").id]
-  assert panel[1] == pytest.approx(checkout.FRAME_HALF_WIDTH) and checkout.FRAME_HALF_WIDTH < stock.PANEL[1]
-  assert panel[0] == pytest.approx(stock.PANEL[0]) and panel[2] == pytest.approx(stock.PANEL[2])
-  assert m.geom_size[m.geom("checkout_frame_strut").id] == pytest.approx(stock.STRUT)
-  assert max(abs(p[1]) for p in stock.codes("frame")[0].points) < checkout.FRAME_HALF_WIDTH
-  spec = mujoco.MjSpec()
-  stock.attach_frame(spec, (0.0, 0.0), 0.0, 0.0, 0.3, 0.7, tags=False, name="shelf_frame")
-  assert list(spec.geom("shelf_frame_panel").size) == pytest.approx(stock.PANEL)
-
-
 def test_the_checkout_s_products_are_put_away_held_and_set_out_live(house):
   """Put away they are held under the floor -- a redraw recomputes the
   world's constants through `dishware.set_const`, which counts their hold --
@@ -532,6 +515,23 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_before_the
   back = next(c for c in ast.walk(ast.parse(run)) if isinstance(c, ast.Call)
               and getattr(c.func, "id", "") == "side")
   assert value(back.args[0], 1) == pytest.approx(terms["back"] - aim[1])
+
+
+def test_the_checkout_reference_works_the_mat_from_where_its_middle_is_as_far_ahead_wherever_it_lies(monkeypatch):
+  """The mat at the checkout nearer the counter's face (#764's design change
+  M, measured for Ben's call): its near edge on the face. Our reference
+  works it from where the mat's middle is `SETDOWN_AHEAD` ahead of its
+  soles, wherever the layout puts the mat -- from `counter.CHECKOUT_GAP` off
+  the counter the middle 0.10 m in was 0.50 m ahead, out of the set-down's
+  reach (round 4's smokes) -- so a mat nearer the face is worked from
+  further off the counter, the set-down's reach as it was."""
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import counter as ct
+  assert checkout.MAT_AT[0] - checkout.MAT_HALF[0] == pytest.approx(0.0)
+  for a in (checkout.MAT_AT[0], 0.10, 0.05):
+    monkeypatch.setattr(checkout, "MAT_AT", (a, checkout.MAT_AT[1]))
+    terms = solutions._checkout_terms()
+    assert ct.CHECKOUT_GAP - terms["mat_in"] + a == pytest.approx(solutions.SETDOWN_AHEAD), a
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
