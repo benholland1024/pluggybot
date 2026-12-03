@@ -1650,7 +1650,11 @@ save a filmstrip PNG named after the script.
   SimNotes, "Carrying, served"): ⚠ ONLY A HAND OUT AT A POSE OF ITS OWN
   (`Reach.out`) OR CARRIED ALREADY, and ⚠ LIFTED FIRST, 2 cm at 20 N
   (`CARRY_LIFT_M`, `CARRY_LIFT_S` its bound, `_lift_routine`), carried only
-  once what it holds came away -- held fast, a drawer's handle or a door's
+  once what it holds came away -- ⚠ ITS OWN READING OF THE HAND'S RISE
+  (`went`) AT 2 CM, ITS GRIPPER STILL HELD, WHATEVER WORD ENDED THE LIFT
+  (#806, `_came_away`: on the word alone, four cups risen 6.8-7.1 cm were
+  let go at the 3 s bound), never `moved` (a door's lever moved 2.6 cm,
+  rising 0.8) -- held fast, a drawer's handle or a door's
   lever is let go as an empty hand is (carried unasked, a drawer came out 19
   cm with the arm; let go where the arm's force passed 30 N, the robot
   fell); then its gripper as it is, out along its line,
