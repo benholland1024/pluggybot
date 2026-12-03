@@ -2037,9 +2037,11 @@ TABLES_RUN = '''def clear_%(name)s():
 #: to the bin the hand's open threw the can off it (5 of the kept arm's 16),
 #: so the bin is held 0.15 m to the side; at the tray one turned a fork in
 #: its grip (16 of 46 lost), so a fork's put stands `fork_in` further left
-#: and reaches straight over its place: carried out to it from a hover that
-#: much nearer the middle (round 2), 39 of 126 carries read out of reach and
-#: 16 of those lost the fork.
+#: and reaches straight over its place, asked 0.13 m to the side: at 0.15
+#: (round 3) where the steps left the stance asked 16 of 62 at 0.17 m or
+#: more, 4 went long and 3 of those lost the fork; carried out to it from a
+#: hover that much nearer the middle (round 2), 39 of 126 carries read out of
+#: reach and 16 of those lost the fork.
 TABLES_HOLDS = {"tray": (0.33, 0.20), "bin": (0.40, -0.15)}
 #: Where each dish goes in the bus tray's frame (x away from the robot, y to
 #: its left), m: the plates' stack in its right half, 4 cm off the wall at a
@@ -2072,7 +2074,7 @@ def _tables_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   # look bows, and from 0.56 m it lay under the picture, dev smoke 7001)
   ys = [tray[1] + v - ts for _, v in TABLES_TARGETS.values()]
   terms = {
-    "back_fork": 0.33, "back_can": 0.20, "fork_in": 0.05,
+    "back_fork": 0.33, "back_can": 0.20, "fork_in": 0.07,
     "tray_x": round(tray[0] - ta - 0.40 - tag[0], 3),
     "tray_y": round((min(ys) + max(ys)) / 2 - tag[1], 3),
     "face_from": TABLES_FACE[0], "face_to": TABLES_FACE[1],
