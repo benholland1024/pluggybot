@@ -14330,13 +14330,15 @@ bin on the floor beyond the table's south-east corner, by our reference
   the cup, straight ahead of the stance, stood 45 deg left of where the head
   faced, at the colour camera's side edge (34 deg at its picture's top). Its
   look from the hover read 124 times of 124 with the waist at 30 and 8 of 59
-  at 45; every look that read nothing came with the stance turned 5-13 deg
-  clockwise since the run's first look (A14's rounds 2-3 and F's bar, 185
-  takes), and squared to that look (above) all 32 read. Taken from a stance
-  10 cm left of the cup instead, it read in 8 of 32 (C2's round 11). A look
-  at plate 94's own tag from its put's hover, to set it onto the stack where
-  it is, read nothing the same way (A14's NS, one smoke). A procedure can
-  neither read nor move the waist.
+  at 45, and every look that read nothing came with the stance turned 5-13
+  deg clockwise since the run's first look (A14's rounds 2-3 and F's bar,
+  185 takes). Squared to that look (above), the waist went to 45 in 15 cup
+  takes of 95 over the kept reference's bar and round 4, and the look read
+  nothing in 4 of them, the stance turned 1.5-3.7 deg clockwise; at 30 it
+  read 80 of 80. Taken from a stance 10 cm left of the cup instead, it read
+  in 8 of 32 (C2's round 11). A look at plate 94's own tag from its put's
+  hover, to set it onto the stack where it is, read nothing the same way
+  (A14's NS, one smoke). A procedure can neither read nor move the waist.
 - **A plate's wall is gripped only from low enough.** Its pads must come down
   past the wall's 28 mm top: grips whose site stood 7.3-7.7 cm over the
   plate's bottom closed on nothing, and at 6-7 cm (the table check's) the
