@@ -14762,6 +14762,43 @@ robots' tries) left a sleeping tree touching an awake one. The robots' own 200 t
 two of them fell here alone (a withdraw's way home, a hold after a pull),
 with no hard contact in the 12 s before either; one fell on both.
 
+**A plate at rest, asleep (#758's call 9).** #758's stage 0 priced a plate at
+rest at 69 contacts and 276 rows -- its floor and each of its 16 wall boxes on
+what it rests on -- and three tables' full meals at 0.49x of the pair's pace,
+on a world that never slept. Asleep, a plate makes none. Set out on the table,
+the pass's top or the kitchen shelf's board it sleeps in 84 steps (0.168 s),
+and in a table cleared's tray -- a mocap body, which MuJoCo reads as always
+awake (`sleeping.update`) -- in 84 alone and 81-85 two stacked, the upper
+turned on the lower by up to a radian or shifted 3-6 mm, each set down exactly
+on what it rests on (dropped from 1 mm instead, 164 alone and 195 stacked);
+sleeping off, the tray's keep 69 and 89 contacts for good. Stage 0's meals
+flown again (A15, one AMD EPYC 7742 pod, 14 rounds at fa6c904d): two plates
+alone add no contact and
+no row, and 1.6 % of the pair's pace by the rounds' median -- 0.5 % on the
+runs of the pod's faster socket (the other read 400 MHz and ran them 1.9x
+slower); two places cost 6.0 % (3.4 %) and three full meals 8.9 % (6.0 %),
+the contacts they add all their cups' and cans', whose flat ends never sleep
+(5 each); sleeping off, three full meals ran the pair at 0.477x of nothing
+out, stage 0's 0.49x again. A resting contact awake costs 0.8-1.0 ms of wall a
+sim second there. So no cheaper plate was built: one whose walls keep off what
+it rests on rests on its floor alone, which jitters as the cup's end does and
+never sleeps (5 contacts alone, 302 two stacked, for good), and fewer or fewer
+resting wall boxes change only what a plate makes awake (12 walls 53, 8 walls
+37, four walls resting 16-21), as #771's 48-box plate does (197 alone, 1,089
+two stacked), which sleeps at rest too. A plate is awake only while it is
+handled: in our references' own flights over the tour (draws 0-3), out 197-564
+s, it was awake 8-11 s of the table's lay, 59-70 s of the pass's and 82-89 s
+of the kitchen shelf's (carried most of it) and 16-23 s of a table cleared, its
+contacts with a top, a board or the tray 58-717 contact-seconds a flight (in a
+table cleared 146-636 more on the other plate): at 0.8-1.0 ms each, under 1.4 s
+of wall. The cup, awake every second it is out, makes 970-2,660
+contact-seconds a flight on what it rests on.
+
+**What is true now:** a plate at rest sleeps on every top a place lays it and
+in the tray, in 81-85 steps (0.16-0.17 s), and asleep makes no contact
+(`test_sleeping.py`'s plate at rest holds it to 0.5 s); what a meal at rest
+costs is its cups' and cans' contacts.
+
 ## A plan's no-slack pass, remembered (issue #788)
 
 A reach's plan (`reach.plan`) tries each posture of `REACH_POSTURES` with
