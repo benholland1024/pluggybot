@@ -57,17 +57,20 @@ SERVED = False
 #: each near enough the edge to be worked from 0.40 m off it
 #: (`counter.CHECKOUT_GAP`, SimNotes "A checkout at the store").
 #: ⚠ THE SCANNER NEARER THE COUNTER'S FACE (#764's design change W, measured
-#: for Ben's call): its box's middle 0.06 m in, its window's face 1.85 cm in
-#: from the counter's -- 0.25 m in, a code held 0.17 m off its window sent
-#: the hand 0.40 m out, where loaded reaches stopped short; here the hand
-#: holds it from the carry pose's reach.
-SCANNER_AT = (0.06, 0.0)
+#: for Ben's call): its box's middle 0.15 m in, its window's face 10.85 cm
+#: in from the counter's, so a code held 0.17 m off it puts the grip where
+#: the carry pose carries it, 0.29-0.34 m ahead of the soles' middle in
+#: round 10's timelines. 0.25 m in, the hand went 0.40 m out, where loaded
+#: reaches stopped short; 0.06 m in (W'), it was held 0.21 m ahead, and the
+#: reach turned the waist 60 deg and swung the code through the field twice
+#: (draw 7399: three reads).
+SCANNER_AT = (0.15, 0.0)
 #: Where the scanner's tag (89) lies (`scanner.tag_face`): FLAT ON ITS TOP
-#: (#764's W', the change W makes): on the face, under the window that W
-#: brings 0.40 m from the stance, the product carried at the hips stood
-#: between it and the colour camera from the scanner's stance -- draw
-#: 7399's candle hid two of its corners, the look read nothing, and the step
-#: taken instead lost the candle.
+#: (#764's W', the change W makes): on the face, under a window brought
+#: nearer, the product carried at the hips stood between it and the colour
+#: camera from the scanner's stance -- 0.06 m in, draw 7399's candle hid two
+#: of its corners, the look read nothing, and the step taken instead lost
+#: the candle.
 SCANNER_TAG_ON = "top"
 MAT_AT, MAT_HALF = (0.10, -0.45), (0.10, 0.15)
 #: The mat's tag (106) on its back corner on the right as one faces it, its

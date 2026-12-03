@@ -523,9 +523,10 @@ def test_the_checkout_reference_holds_each_code_to_the_window_from_the_carry_pos
   in from the face, the hand went 0.36-0.43 m ahead and stopped short 14
   times of 23 (round 7's timelines). Read off our reference's own source,
   the scanner's tag where `near(89)` puts it: each product's grip at the
-  window no further ahead than 0.25 m -- the carry pose holds a hand
-  0.19-0.23 m ahead (`reach.CARRY_POSE`) -- and its code inside the part's
-  22.4 cm by 3 cm."""
+  window 0.28-0.32 m ahead -- where the carry pose held the carried grip,
+  0.29-0.34 m ahead of the soles' middle in round 10's timelines (W', its
+  window 0.06 m in, held it 0.21 m ahead, and the reach turned the waist 60
+  deg) -- and its code inside the part's 22.4 cm by 3 cm."""
   import ast
   from pluggybot.challenge import solutions
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
@@ -542,7 +543,7 @@ def test_the_checkout_reference_holds_each_code_to_the_window_from_the_carry_pos
   for i, product in ((1, "candle"), (0, "frame")):
     scope = {"i": i, "j": 1 - i, "read": lambda name: tag_x if name == "spot.x" else 0.0}
     grip_x = eval(compile(ast.Expression(assigned["wx"]), "wx", "eval"), {}, scope)
-    assert grip_x <= 0.25, f"the {product}'s grip {grip_x:.3f} m ahead at the window"
+    assert 0.28 <= grip_x <= 0.32, f"the {product}'s grip {grip_x:.3f} m ahead at the window"
     code_x = grip_x + solutions.CODE_FROM_GRIP[product][0]
     assert window_x - code_x <= sc.FAR_M - 0.03, f"the {product}'s code {window_x - code_x:.3f} m off the window"
 
