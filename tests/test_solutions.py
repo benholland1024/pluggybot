@@ -137,6 +137,141 @@ def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
   assert table.startswith(head.rsplit("\n", 2)[0]) and table.endswith(tail)
 
 
+def _clear_procedure(name: str):
+  """The table cleared's def `name` as the served world's language compiles it (`solutions.CLEAR`'s library
+  defined in full), with the facts it was compiled on."""
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in (*solutions.LIBRARY["clear_table"], *solutions.PROCEDURES["clear_table"]):
+    library.define(solutions._def_name(source), source)
+  return library.entries[name].procedure, facts
+
+
+def _clear_first_reach(monkeypatch, name: str, args: tuple, card: dict) -> dict:
+  """The table cleared's def `name` handed `args`, the card's tag (93) read at `card` (its edge `ex`, `ey`), run
+  by the language's own evaluator through its first `reach`: that reach's worked-out arguments. Every verb it
+  tests does what it said; no other tag is in the picture; a def it calls is not run."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import axes, lang
+  proc, facts = _clear_procedure(name)
+  seen = {}
+  for k in ("x", "y", "z", "nx", "ny", "ex", "ey"):
+    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
+  env = dict(zip(proc.params, args))
+
+  def value(expr):
+    return lang._eval(expr, env, SimpleNamespace(), facts)
+
+  def verb(st):
+    got = {k: v[1] if isinstance(v, tuple) and v[0] == "str" else value(v) for k, v in st[2].items()}
+    if st[1] == "reach":
+      raise StopIteration(got)
+    if st[1] == "spot":
+      if got["tag"] != 93:
+        return False
+      seen.clear()
+      seen.update(card)
+    return True
+
+  def walk(stmts):
+    for st in stmts:
+      if st[0] == "set":
+        env[st[1]] = value(st[2])
+      elif st[0] in ("verb", "call"):
+        verb(st)
+      elif st[0] == "while":
+        while lang._truth(value(st[1])):
+          walk(st[2])
+      elif st[0] == "if":
+        for cond, then in st[1]:
+          if cond[0] == "try":
+            ok = verb(cond[2])
+            held = (not ok) if cond[1] else ok
+          else:
+            held = lang._truth(value(cond))
+          if held:
+            walk(then)
+            break
+        else:
+          walk(st[2])
+  try:
+    walk(proc.body)
+  except StopIteration as got:
+    return got.value
+  raise AssertionError(f"{name} reached nothing")
+
+
+def _turned(off: tuple, a0: float, turn: float) -> tuple:
+  """`off` turned by the card's edge's change `turn` as the reference folds it (to within 45 deg, by 1.571)."""
+  d = math.atan2(math.sin(a0 + turn), math.cos(a0 + turn)) - a0
+  while d > 0.785:
+    d -= 1.571
+  while d < -0.785:
+    d += 1.571
+  return off[0] * math.cos(d) - off[1] * math.sin(d), off[0] * math.sin(d) + off[1] * math.cos(d)
+
+
+#: The card's edge at a look (`a0`) and its turn since, as the table cleared's pins try them: none, the stance
+#: turned clockwise as it drifts (by plate 90's take -0.4 to -24.4 deg over 96 flights), the edge read on the
+#: other sign, and the edge read half a turn round.
+CLEAR_TURNS = ((1.55, 0.0), (1.55, math.radians(-9.0)), (-1.58, math.radians(7.0)),
+               (1.55, math.radians(-9.0) + math.pi))
+
+
+def test_the_clear_takes_a_look_s_offset_turned_by_the_card_s_edge_since(monkeypatch):
+  """#757's stage 1 (the loop of 11-30's A14, round 2): the reference measures each piece against the card at a
+  look from 0.3 m back and adds that offset to the card as read at the take -- the stance turned in between,
+  and added unturned, plate 90's aim ran with the turn at 0.26-0.29 cm a degree across the reach (r -0.91 to
+  -0.95) and plate 94's at 0.42-0.51 along it. So the offset is turned by the card's horizontal edge's change
+  since the look (folded to within 45 deg: the edge's sign is the tag's), read off the same look that places
+  the card: turned, neither ran with the turn (r 0.03-0.43, medians 0.2 cm). Off the reference's own source,
+  run by the language."""
+  off = (-0.15, -0.06)
+  for a0, turn in CLEAR_TURNS:
+    a = a0 + turn
+    card = {"x": 0.50, "y": 0.02, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(a), "ey": math.sin(a)}
+    got = _clear_first_reach(monkeypatch, "take", (0, off[0], off[1], 0.0, a0), card)
+    dx, dy = _turned(off, a0, turn)
+    assert math.isclose(got["x"], card["x"] + dx, abs_tol=1e-9) and \
+      math.isclose(got["y"], card["y"] + dy + 0.066, abs_tol=1e-9), (a0, turn, got)
+
+
+def test_the_clear_trashes_at_a_look_s_offset_turned_by_the_card_s_edge_since(monkeypatch):
+  """The same for the napkin's (#757's stage 1, A14's round 2): its offset from the card, measured at the run's
+  first look, is turned by the card's edge's change since -- added unturned, its aim ran with the turn at 0.46
+  cm a degree along the reach (r +0.97); turned, -0.02 (r -0.16)."""
+  off = (0.03, -0.13)
+  for a0, turn in CLEAR_TURNS:
+    a = a0 + turn
+    card = {"x": 0.45, "y": 0.10, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(a), "ey": math.sin(a)}
+    got = _clear_first_reach(monkeypatch, "trash", (0, off[0], off[1], 0.80, 0.2, -0.4, 0, a0), card)
+    dx, dy = _turned(off, a0, turn)
+    assert math.isclose(got["x"], card["x"] + dx, abs_tol=1e-9) and \
+      math.isclose(got["y"], card["y"] + dy, abs_tol=1e-9) and math.isclose(got["z"], 0.90), (a0, turn, got)
+
+
+def test_the_clear_aims_the_napkin_at_its_look_1_1_cm_to_the_left():
+  """The run's napkin (#757's stage 1, A14's round 2): its first aim is its look's own offset from the card,
+  with nothing more along the reach -- the 2.5 cm further in that placed 28 of 32 on the older tree was making
+  up for the stance's turn, which the trash now takes off, and over-aimed where the stance had not turned (7 of
+  round 1's 8 misses) -- and 1.1 cm to the robot's left: where the stance had not turned, the aim stood 1.59 cm
+  to the right of the napkin's middle (round 1's 32 flights, residual sd 0.57), every napkin aimed 1.4 cm or
+  more right was missed, and the 1.1 cm (tuned on round 1's draws) left -0.12 cm on round 2's fresh ones. The
+  run's call of `trash` with the napkin's tag, its arguments worked out with every look's offset 0."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import lang
+  proc, facts = _clear_procedure("clear_table")
+  calls = [st for st in proc.body if st[0] == "call" and st[1] == "trash"]
+  env = {k: 0.0 for k in ("nx", "ny", "nz", "bx", "by", "f")}
+  got = [{k: lang._eval(v, env, SimpleNamespace(), facts) for k, v in st[2].items()} for st in calls]
+  napkin = [g for g in got if g["t"] == 0]
+  assert len(napkin) == 1, got
+  assert (napkin[0]["x"], napkin[0]["y"], napkin[0]["z"]) == (0.0, 0.011, 0.026), napkin
+
+
 def _pass_cup_grip():
   """The pass reference's cup grip as its source says it: how far short of
   the cup's middle it is aimed along the fingers' way, how far under the
