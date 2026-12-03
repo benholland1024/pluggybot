@@ -406,6 +406,22 @@ def test_put_away_after_a_set_out_taken_twice_the_pieces_stay_where_they_are_par
   assert model.ngravcomp == len(dw.PIECES) + len(cl.PIECES)
 
 
+def test_a_place_laid_after_a_table_cleared_puts_what_the_clear_added_away():
+  """An offer of any other kind at the table sets out the dishware and the
+  card -- and puts away the tray, the bin, the second plate and the trash a
+  table cleared left out: the producer offers on the step the table comes
+  free, before the sweep puts anything away (#757's review: the tray stood
+  where the fork is laid). Where they are put away already, untouched."""
+  for kind in ("set_table", "set_table_pass", "set_table_shelf"):
+    model, data = _set_out(3)
+    restaurant.set_out(model, data, restaurant.TABLE, 5, kind=kind)
+    assert dw.parked(model, data, restaurant.CLEAR_PARK_AT), kind
+    assert not dw.parked(model, data, {p: restaurant.PARK_AT[p] for p in dw.PIECES}), kind
+    qpos = data.qpos.copy()
+    restaurant.set_out(model, data, restaurant.TABLE, 5, kind=kind)
+    assert np.array_equal(data.qpos, qpos), kind
+
+
 def test_a_piece_asleep_put_away_wakes_where_its_set_out_lays_it():
   """#779: put away, a piece sleeps under the floor; set out, its pose is
   written, which wakes it, and it comes to rest on the table where its
@@ -588,6 +604,32 @@ def test_an_offer_of_a_table_cleared_in_a_world_without_its_things_is_said_and_s
   assert restaurant.away(life.model, life.data, restaurant.TABLE)
 
 
+def test_an_open_offer_of_a_table_cleared_without_its_things_is_said_at_its_offer_alone(tmp_path):
+  """...and while it stays open, the sweep (`_put_away_step`, every
+  `CHECK_S`) neither sets it out nor says so again, and a restart's set-out
+  of the offers its save never saw (`set_out_unseen`) says it once and
+  reports no table set out (#757's review: said every second for as long as
+  the offer stayed open, and reported in the restore's `setOut`)."""
+  from test_table_job import _life, _sweep  # noqa: I001 -- tests/ is on sys.path
+  from pluggybot.lifecycle import HUMANOID_HOME, task_producer
+  life = _life(tmp_path)
+  made, secret = task_producer(life.tasks, HUMANOID_HOME, procedures=True)._build(
+    "clear_table", restaurant.TABLE)
+  task = life.tasks.offer("clear_table", restaurant.TABLE, params=made, secret=secret,
+                          ttl=3000.0, t=float(life.data.time))
+  said = []
+  life.say_hooks.append(lambda t, msg, *a: said.append(msg))
+  nothing = (f"TASK {task.id}: this world has nothing at the {restaurant.TABLE} to set out for "
+             "clear_table")
+  life._set_out_job(task)
+  for _ in range(4):
+    _sweep(life)
+  assert said.count(nothing) == 1, said
+  assert restaurant.away(life.model, life.data, restaurant.TABLE)
+  assert life.set_out_unseen(task.number - 1) == []
+  assert said.count(nothing) == 2, said
+
+
 def test_a_piece_just_past_its_containers_walls_is_told_how_far_past():
   """A reading is printed against its line (#737): a piece whose middle
   ended past its container's walls is told how far past them, not only how
@@ -703,6 +745,18 @@ def test_a_clears_reading_says_what_it_flatters():
   said = at.flatters("clear")
   assert any("telling dishes from trash" in f for f in said) and any("chair" in f for f in said)
   assert at.WATCH_FLATTERS in said and "clear" in at.GRADERS
+  # ...and nothing of the table's shape: the check's is the served one, a top
+  # on legs since #560 (`test_table_job`'s one geometry; #757's review)
+  assert not any("solid box" in f for f in said)
+
+
+def test_the_kits_limit_is_three_times_the_references_slowest_run():
+  """The attempt kit's limit for the clear check is the lid's and the door's
+  rule: three times our procedure's slowest pass, set before any mind flew
+  it (#757's review: it was 900 s, on no stated basis)."""
+  from pluggybot.evaluation import attempts as at
+  task = at.Task(chest=0, grader="clear")
+  assert task.limit_s == at.JOB_LIMIT_S["clear"] == 3 * at.CLEAR_REFERENCE_S
 
 
 def test_its_grade_through_the_lifecycle_is_the_checks_and_says_a_fall_first():

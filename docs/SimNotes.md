@@ -14302,7 +14302,7 @@ bin on the floor beyond the table's south-east corner, by our reference
 - **A piece is placed best by a look at its own tag from the hover; without
   one, by the reach's reckoning of the stance's move (`reach.dx`, `reach.dy`,
   `reach.turn`), never uncorrected -- though that move reads the reach's bow
-  as the feet moving.** On four dev draws from the set-out's
+  as the feet moving (#803).** On four dev draws from the set-out's
   start, the cup's tag read from the hover over it every time, and that look
   put the cup within 0.5-3.2 mm of the truth, where the reckoning put it 3-9
   mm off and no correction 2-4 mm. The cup's jaws have 1 cm a side (a 70 mm

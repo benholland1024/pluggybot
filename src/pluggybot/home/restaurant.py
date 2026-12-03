@@ -217,6 +217,11 @@ def set_out(model, data, target: str, k: int, kind: str = "set_table") -> None:
     cl.place(model, data, {p: so.pieces[p] for p in cl.PIECES}, so.containers, SURFACE_Z,
              heights=so.heights)
     return
+  # ...and any other kind puts away what a table cleared left out: the
+  # producer offers on the step the table comes free, before the sweep puts
+  # anything away, and the tray stood where the fork is laid (#757's review)
+  if clearing_present(model) and not dw.parked(model, data, CLEAR_PARK_AT):
+    dw.park(model, data, CLEAR_PARK_AT)
   dw.place(model, data, so.pieces, so.card, SURFACE_Z, piece_z=so.surface)
 
 

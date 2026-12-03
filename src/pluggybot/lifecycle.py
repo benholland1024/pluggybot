@@ -5787,7 +5787,7 @@ class HubLifecycle:
       return
     self._set_out_job(self.tasks.get(str((msg.get("task") or {}).get("id", ""))))
 
-  def _set_out_job(self, task) -> None:
+  def _set_out_job(self, task) -> bool:
     """A hand job's offer sets its things out (#559, #560; `home.jobs`): a
     counter's prop back at rest, the table's dishware where the draw lays it
     out, their hidden dynamics drawn afresh -- the offer's secret draw -- and
@@ -5796,25 +5796,26 @@ class HubLifecycle:
     robot stands in the way of them (`_unoffered_props`): set out from under a
     hand, a door was clamped shut round it, and a drawer left out was a job
     paid for nothing. Silent for any other kind; idempotent, as a pair hooks
-    one board twice."""
+    one board twice. Whether it set them out."""
     from pluggybot.economy.tasks import KINDS
     from pluggybot.home import jobs
     if task is None or task.kind not in KINDS or not KINDS[task.kind].draws:
-      return
+      return False
     target, k = task.target, task.secret.get("draw")
     area = jobs.area_of(target)
     if area is None or k is None or not area.present(self.model):
       self._say(f"TASK {task.id}: this world has no {target} to set out")
-      return
+      return False
     if not self._sets_out(area, task.kind):
       self._say(f"TASK {task.id}: this world has nothing at the {target} to set out for "
                 f"{task.kind}")
-      return
+      return False
     area.set_out(self.model, self.data, target, int(k), kind=task.kind)
     act = self._target_activity(target)
     if act is not None:
       act.renew(self.model, area.drawn(target, int(k)))
     self._say(f"TASK {task.id}: the {target} is set out")
+    return True
 
   def _sets_out(self, area, kind: str) -> bool:
     """Whether this world has what an offer of `kind` sets out in `area`
@@ -5884,11 +5885,14 @@ class HubLifecycle:
     """An open job's things still put away -- set out for its newest offer,
     as the offer did (`_set_out_job`), once nothing touches them or stands
     where they go (`_unoffered_props`): a restart holds a set-out back where
-    a robot stood in the way, and nothing else sets it out again."""
+    a robot stood in the way, and nothing else sets it out again. Never one
+    whose things this world has not (`_sets_out`): said at its offer, never
+    again at every sweep while it stays open (#757's review)."""
+    from pluggybot.home import jobs
     if target in self._unoffered_props():
       return
     t = self._newest_offers().get(target)
-    if t is not None and t.open:
+    if t is not None and t.open and self._sets_out(jobs.area_of(target), t.kind):
       self._set_out_job(t)
 
   def _held_back(self, task) -> bool:
@@ -5964,8 +5968,9 @@ class HubLifecycle:
         area.put_away(self.model, self.data, prop)
         self._say(f"TASK {t.id}: a robot stands where the {prop}'s things go: "
                   "put away until it moves")
-      else:
-        self._set_out_job(t)
+      # ...reported only where they were set out (a world without its
+      # things says so instead: `_set_out_job`, #757's review)
+      elif self._set_out_job(t):
         out.append(prop)
     return out
 

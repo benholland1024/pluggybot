@@ -1343,8 +1343,8 @@ def _clear_approach() -> str:
 #: stance turned past 15 deg failed, 15 of 15, 4 falling. ⚠ The napkin is
 #: aimed 1.1 cm to the robot's left of where it reads: its grip's own bias
 #: is 1.6 cm right. ⚠ The reckoning's move reads the reach's bow as the feet
-#: moving (0.6 cm ahead at the median), yet corrected by its turn alone 22
-#: passed where 25 (A14's round 4). ⚠ BEFORE EACH
+#: moving (0.6 cm ahead at the median, #803), yet corrected by its turn alone
+#: 22 passed where 25 (A14's round 4). ⚠ BEFORE EACH
 #: DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
