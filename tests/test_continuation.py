@@ -1415,8 +1415,8 @@ class _Plug(Activity):
 
   name = "station"
 
-  def __init__(self) -> None:
-    super().__init__()
+  def __init__(self, name: str | None = None) -> None:
+    super().__init__(name)
     self.held = True
 
   def sense(self, model, data) -> None:
@@ -1542,16 +1542,18 @@ def test_a_plug_still_in_a_hand_at_the_last_bound_stops_the_world_unsaved(
   """...and still in a hand at `STOP_LAST_S`, the world stops, saves
   nothing -- the last save stands -- and gives back the restore its
   process counted, as a paused world's stop mid-move does (#594). Said in
-  the words a reading of the run ends keys on, `world state: not saved`."""
+  the words a reading of the run ends keys on, `world state: not saved`,
+  each station with its plug in a hand named."""
   life, keeper, path, now = _waiting(tmp_path, resumes=1)
   assert _resumes(path) == 2
-  life.activities = ActivitySet([_Plug()])
+  life.activities = ActivitySet([_Plug(), _Plug("station_mall")])
   now[0] = continuation.STOP_LAST_S - 0.1
   _hold(life, 0.05)
   now[0] = continuation.STOP_LAST_S
   with pytest.raises(MissionAborted, match="SIGTERM"):
     _hold(life, 1.0)
-  waited = "after 8.5 s mid-move (pluggybot: a hand out; station: its plug in a hand)"
+  waited = ("after 8.5 s mid-move (pluggybot: a hand out; station: its plug in a hand; "
+            "station_mall: its plug in a hand)")
   assert not keeper.finish() and keeper.saves == 0
   assert _resumes(path) == 1, "a clean stop counted as a crash"
   assert capsys.readouterr().out.splitlines()[-2:] == [

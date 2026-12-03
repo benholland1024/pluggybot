@@ -311,8 +311,8 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   carried them as a held piece (#682) for 440 s, both stations' cups empty.
   A plug is in a hand 6.3-6.7 s of an unplug or a plug-in. Said in the log:
   `world state: SIGTERM -- stopping after 5.0 s mid-move (r2_pluggybot: a
-  hand out)` (`, unsaved` after it, and the activity's words in it, where
-  it stopped unsaved), the exit line the same after `stopped by SIGTERM`,
+  hand out)` (`, unsaved` after it, and each such activity's words in it,
+  where it stopped unsaved), the exit line the same after `stopped by SIGTERM`,
   and every end that saves nothing, a failed save's too, `world state: not
   saved at the end -- <why>`. ⚠ The residual: a stop is read between
   physics steps, so one stretch of the physics thread longer than the

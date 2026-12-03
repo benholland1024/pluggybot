@@ -758,8 +758,9 @@ class Keeper:
     self.clock = time.monotonic
     self._asked_at: float | None = None
     self._waited = ""
-    #: The last activity part-way since the stop was asked: (sim t, what)
-    self._part_way: tuple[float, str] | None = None
+    #: Each activity part-way since the stop was asked, by its name: the
+    #: sim time it last said so, and what
+    self._part_way: dict[str, tuple[float, str]] = {}
     self._next: float | None = None
     self.last_step = LastStep(self.lives[0])
     #: Each robot's death and stand-ups as the last step left them (`landed`)
@@ -832,21 +833,19 @@ class Keeper:
     first = self.lives[0]
     t = float(first.data.time)
     for act in (first.activities or ()):
-      what = act.part_way(first.data)
-      if what:
-        self._part_way = (t, f"{act.name}: {what}")
-        break
+      if what := act.part_way(first.data):
+        self._part_way[act.name] = (t, what)
     if self._asked_at is None:            # ...asked other than by `request_stop`
       self._asked_at = self.clock()
     waited = self.clock() - self._asked_at
     if waited < STOP_WAIT_S:
       return
-    part = (self._part_way[1] if self._part_way is not None
-            and t - self._part_way[0] < PART_WAY_LEFT_S else "")
+    part = [f"{name}: {what}" for name, (at, what) in self._part_way.items()
+            if t - at < PART_WAY_LEFT_S]
     if part and waited < STOP_LAST_S:
       return
     who = "; ".join([f"{life.root}: {', '.join(words)}" for life in self.lives
-                     if (words := _moving(life))] + ([part] if part else []))
+                     if (words := _moving(life))] + part)
     self._waited = f" after {waited:.1f} s mid-move ({who})"
     if part:
       self.stopped_mid_move = True

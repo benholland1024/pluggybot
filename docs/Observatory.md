@@ -35,9 +35,10 @@ periodic saves are as they were.
   up`, `lying dead`, `making way` and `standing up`.
 - `world state: SIGTERM -- stopping after 8.5 s mid-move (pluggybot: a hand
   out; station: its plug in a hand), unsaved`: at the last bound with a
-  plug in a hand (`station`, `station_facility` or `station_mall`), and at
-  the end `world state: not saved at the end -- the world was stopped after
-  8.5 s mid-move (pluggybot: a hand out; station: its plug in a hand)`.
+  plug in a hand, each such station named (`station`, `station_facility`,
+  `station_mall`), and at the end `world state: not saved at the end -- the
+  world was stopped after 8.5 s mid-move (pluggybot: a hand out; station:
+  its plug in a hand)`.
 - `world state: not saved at the end -- the save failed`, after a failed
   save's `world state: could not save (...)` at any end. The paused stop's
   `world state: not saved at the end -- the world was stopped while paused
