@@ -49,8 +49,10 @@ step`). New lines:
 - `world state: not saved at the end -- the save failed`, after a failed
   save's `world state: could not save (...)` at any end. The paused stop's
   `world state: not saved at the end -- the world was stopped while paused
-  with a body mid-move` is as it was: every end that saves nothing now
-  says `world state: not saved`.
+  with a body mid-move` is as it was: every run's end that saves nothing
+  (`Keeper.finish`) now says `world state: not saved`; a crash and a second
+  signal end as before, with their own exit lines (`vitals: exiting --
+  KeyboardInterrupt` for a second signal).
 - The exit line `vitals: exiting -- stopped by SIGTERM after 5.0 s mid-move
   (r2_pluggybot: a hand out); rss ...`, a stop that waited for nothing
   `stopped by SIGTERM` as before.

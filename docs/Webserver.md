@@ -335,10 +335,12 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   state: SIGTERM -- stopping after 5.0 s mid-move (r2_pluggybot: a hand
   out)` (`, unsaved` after it, and each such activity's words in it, where
   it stopped unsaved), the exit line the same after `stopped by SIGTERM`,
-  and every end that saves nothing, a failed save's too, `world state: not
-  saved at the end -- <why>`. ⚠ The residual: a stop is read between
-  physics steps, so one stretch of the physics thread longer than the
-  margin -- a refused reach's search of every posture, 6-12 s -- still
+  and every run's end that saves nothing (`Keeper.finish`), a failed save's
+  too, `world state: not saved at the end -- <why>`; a crash and a second
+  signal end as before, with their own exit lines (`vitals: exiting --
+  KeyboardInterrupt` for a second signal). ⚠ The residual: a stop is read
+  between physics steps, so one stretch of the physics thread longer than
+  the margin -- a refused reach's search of every posture, 6-12 s -- still
   carries it past the kill, the last minute's save standing. A
   `stop_grace_period` in the site's compose would only add room (a longer
   bound, or margin over such a stretch); alone it cures nothing, for a wait

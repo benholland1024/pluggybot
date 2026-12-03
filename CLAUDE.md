@@ -2415,10 +2415,11 @@ save a filmstrip PNG named after the script.
   `PART_WAY_LEFT_S` (0.1 s) FIRST (a pad flickers off a plug in the jaws),
   but a stop asked while paused stops at its step; with no stop asked, none
   of it runs (each a test). It says so after `stopped by
-  SIGTERM`, and every end that saves nothing says `world state: not
-  saved`: a reading keys on both. ⚠ One physics stretch past the margin (a
-  refused reach's posture search, 6-12 s) still carries a stop past the
-  kill; a `stop_grace_period` only adds room.
+  SIGTERM`, and every run's end that saves nothing (`Keeper.finish`) says
+  `world state: not saved`: a reading keys on both (a crash and a second
+  signal end as before, with their own exit lines). ⚠ One physics stretch
+  past the margin (a refused reach's posture search, 6-12 s) still carries
+  a stop past the kill; a `stop_grace_period` only adds room.
   ⚠ A STOP ASKED WHILE PAUSED ENDS THE
   PAUSE (#594, `HubLifecycle.stopping`): the world stops at that step, and
   the run's end (`Keeper.finish`) saves it -- unless a LIVING body was
