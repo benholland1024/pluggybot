@@ -366,7 +366,16 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   (`_set_out_held_back`); and so is an open offer's whose things the save
   had put away so (`placed_away`): `restore_jobs` sets them out live before the
   bodies come back, and left so they lay under the floor live, never put
-  away nor set out (the offering's review, round 3).
+  away nor set out (the offering's review, round 3). While it waits, its
+  offer is shown to no robot and a take of it is refused, in History's
+  words "its things are not set out while a robot stands where they go,
+  and it cannot be taken until they are" (#802): left takeable, its
+  sentence said its things were set out, and a robot that took it and
+  walked to where they go held its own job's things away for as long as it
+  stood there. No robot is told an offer is held back, nor that it is the
+  one standing where its things go, as none is told the producer holds an
+  offer back for it (`busy`): the offer can lapse unseen. A job a robot
+  already held when the world stopped is left as it was.
 - **Another body in the same house** (#559: Luca and Rowan keep who they are
   in new bodies). A save of one body's world carries on in another body's
   world of the same house (`lifecycle.HOUSES`) as a changed world does,
