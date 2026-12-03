@@ -130,14 +130,12 @@ BUS_IN = (0.15, 0.20)
 #: the far wall at the tray's right corner as a robot putting faces it, its
 #: face toward that robot -- its half-extents (across, thick, tall), how far
 #: past the far wall it stands and its tag's middle over the table, m. ⚠ A
-#: card at the far wall's middle with its tag at the place card's 5.5 cm was
-#: hidden by the rim from the standoff (0 of 4 looks); raised to 10 cm it
-#: read every time, but the fork, put in along the robot's way, leaned on it
-#: (2 of 2): so a corner, clear of the wall, the tag's foot 2.4 cm over the
-#: rim. ⚠ The RIGHT corner, past the plates' half: at the left, past the
-#: forks', it stood 39-42 deg left of a plate's put's stance, beside the
-#: picture, and the plates were put by the legs' reckoning alone (dev smoke
-#: 7003: the stack 3.1 cm off).
+#: corner, clear of the wall, its tag's foot 2.4 cm over the rim: at the
+#: wall's middle the rim hid a tag at the place card's height from the
+#: standoff, and one raised clear of it was leaned on by the fork put in. ⚠
+#: The RIGHT corner, past the plates' half: at the left it stood beside a
+#: plate's put's picture, 39-42 deg off its stance (SimNotes, "Clearing two
+#: tables").
 BUS_FLAG = (0.06, 0.003, 0.085)
 BUS_FLAG_GAP = 0.02
 BUS_TAG_Z = 0.11

@@ -1684,6 +1684,15 @@ CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, CLEAR_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR
 CLEAR = (_clear_approach(), CLEAR_RUN)
 
 
+def _tables_at() -> str:
+  """#757's `at` (`CLEAR_AT`) for either table: its card a parameter at both
+  of its looks, and a first look that misses taken again a step back."""
+  at = _rep(CLEAR_AT, "def at(w, a0):", "def at(c, w, a0):")
+  assert at.count("spot(93)") == 2
+  at = at.replace("spot(93)", "spot(c)")
+  return _rep(at, "  spot(c)\n  e2 = ", "  if not spot(c):\n    back(c, 0.5)\n    spot(c)\n  e2 = ")
+
+
 #: TWO TABLES CLEARED (#758's stage 1): table 0's place and table 1's, each
 #: a plate, a fork and a can (`counter.tables_set_out`), one piece a trip --
 #: the can into the bin by the right hand, the fork and the plate into the
@@ -1701,14 +1710,18 @@ CLEAR = (_clear_approach(), CLEAR_RUN)
 #: hand moved to set it there; then the walk back to the place as the
 #: table's walk squares to its card (`TABLE_APPROACH`). Not offered, never
 #: shown to a mind.
-TABLES_AT = CLEAR_AT.replace("def at(w, a0):", "def at(c, w, a0):").replace("spot(93)", "spot(c)").replace(
-  "  spot(c)\n  e2 = ", "  if not spot(c):\n    back(c, 0.5)\n    spot(c)\n  e2 = ")
+TABLES_AT = _tables_at()
 #: The take squeezes a fork at 40 N, not #757's 25: at 25 table 1's fork
 #: turned in the jaws as the put's first reach rose from the carry pose (10
 #: deg or more in 48 of 141 short reaches over #758's rounds 3-4, table 0's
 #: in 1 of 140; on round 5's draws 16 of 30 at 25 N, 4 of 30 at 40), and on
 #: the pass 40 N cut the hand-over's slips from 12 to 2 (#682). Why table
-#: 1's fork turns where table 0's does not is not found (SimNotes).
+#: 1's fork turns where table 0's does not is not found (SimNotes, "Clearing
+#: two tables"). Its aim after the reach is carried as #757's take carries
+#: it, by `reach.dx`/`dy` as well as `reach.turn` (which alone turns the
+#: can's, `TABLES_CAN`), for a plate and for a fork whose look after the
+#: reach missed: over the bar's 151 such takes they read 0.3-0.8 cm each way
+#: at the median and 1.5 at most.
 TABLES_TAKE = '''def take(c, t, g, x, y, a0):
   spot(c)
   d = atan2(read("spot.ey"), read("spot.ex")) - a0
@@ -1782,18 +1795,14 @@ TABLES_TAKE = '''def take(c, t, g, x, y, a0):
     if g == 1:
       go("left", %(back_fork)g, read("left.y"), read("left.z"), 20, 0)
 '''
-#: The can's pick, squeezed at 50 N: at 25 a can gripped above its middle
-#: tilted 7-25 deg in the jaws, and 3 of #758's round 1's 64 slipped out on
-#: the walk to the bin -- at 50 as many still left the hand on the way (3 of
-#: round 2's 64, where 25 lost 2), so it is kept for its passes alone (17 of
-#: 32 where 25 passed 14). Its aim is read again once the arm's pre-pose has
-#: moved, and turned after the reach by `reach.turn` (the legs' reckoning,
-#: within 0.005 rad of the truth; never `reach.dx`/`dy`, which read the
-#: reach's bow as the feet moving): of rounds 1-3's 380 takes, 51 of the 52
-#: that failed failed at the descent, the grip aimed ahead and left of the
-#: can (both 1.5 cm or more off, 18 of 18 failed) as the stance turned after
-#: the spot -- the pre-pose -0.019 rad at the median, the reach +0.016 --
-#: and a look after the reach read the can's tag once.
+#: The can's pick, squeezed at 50 N, kept for its passes alone (17 of 32
+#: where 25 passed 14): it kept no more cans in the hand. Its aim is read
+#: again once the arm's pre-pose has moved, and turned after the reach by
+#: `reach.turn` (the legs' reckoning, within 0.005 rad of the truth; never
+#: `reach.dx`/`dy`, which read the reach's bow as the feet moving): a grip
+#: aimed 1.5 cm or more ahead and left of the can as the stance turned under
+#: it failed at the descent, 18 of 18, and a look after the reach read the
+#: can's tag once (SimNotes, "Clearing two tables").
 TABLES_CAN = '''def can(t, c, r):
   ok = 0
   if spot(t):
@@ -2034,20 +2043,15 @@ TABLES_RUN = '''def clear_%(name)s():
     put(-1, 0, 0, %(next)d, 0.80)
 '''
 #: Where the carry pose holds a piece, m ahead and left of the stance: the
-#: left hand's over the bus tray (stage 0: put from there, its plates 7 of
-#: 7 and forks 5 of 5 in a tray on table 1), the right's over the bin, let
-#: fall from 0.25 m over its rim. A reach from the carry pose asked far to
-#: its side goes the long way round (#758's round 1, 227 reaches: under 0.18
-#: m none of 47, 0.18-0.20 m 38 of 90, 0.20 m or more 85 of 90), taking
-#: 2.3-5.5 s, the hand swinging 7-18 cm out and 3-13 cm up: after a long one
-#: to the bin the hand's open threw the can off it (5 of the kept arm's 16),
-#: so the bin is held 0.15 m to the side; at the tray one turned a fork in
-#: its grip (16 of 46 lost), so a fork's put stands `fork_in` further left
-#: and reaches straight over its place, asked 0.13 m to the side: at 0.15
-#: (round 3) where the steps left the stance asked 16 of 62 at 0.17 m or
-#: more, 4 went long and 3 of those lost the fork; carried out to it from a
-#: hover that much nearer the middle (round 2), 39 of 126 carries read out of
-#: reach and 16 of those lost the fork.
+#: left hand's over the bus tray (stage 0 put 7 plates of 7 and 5 forks of 5
+#: from there), the right's over the bin, the can let fall from 0.25 m over
+#: its rim. A reach from the carry pose asked far to its side can go the
+#: long way round (none of 47 asked under 0.18 m, 85 of 90 at 0.20 m or
+#: more), the hand swinging 7-18 cm out and 3-13 cm up: after one, the
+#: hand's open threw a can off the bin, and a fork turned in its grip. So
+#: the bin is held 0.15 m to the side, and a fork's put stands `fork_in`
+#: further left and reaches straight over its place, asked 0.13 m to the
+#: side, never carried out to it (SimNotes, "Clearing two tables").
 TABLES_HOLDS = {"tray": (0.33, 0.20), "bin": (0.40, -0.15)}
 #: Where each dish goes in the bus tray's frame (x away from the robot, y to
 #: its left), m: the plates' stack in its right half, 4 cm off the wall at a

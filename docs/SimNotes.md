@@ -15433,9 +15433,13 @@ trip. What flying it on dev draws taught, each true now:
   half**: at the left, past the forks', it stood 39-42 deg left of a plate's
   put's stance, beside the picture (34 deg at its top), and the plates were
   aimed by the legs' reckoning alone (dev smoke 7003: the stack 3.1 cm off).
-  A pin projects the tag's corners through the colour camera from every put's
-  stance and the standoff, turned 6 deg either way. The flag's facing reads
-  the robot's heading to 0.04-0.25 deg.
+  It stands clear of the wall, its tag's foot 2.4 cm over the rim: at the far
+  wall's middle with its tag at the place card's 5.5 cm the rim hid it from
+  the standoff (0 of 4 looks), and raised to 10 cm it read every time but the
+  fork, put in along the robot's way, leaned on it (2 of 2). A pin projects
+  the tag's corners through the colour camera from every put's stance and the
+  standoff, turned 6 deg either way. The flag's facing reads the robot's
+  heading to 0.04-0.25 deg.
 - **The stack is aimed at the lower plate's own tag, read beside the flag
   from the standoff and held to it**: from the put's stance that tag is 68 deg
   down, under the picture.
@@ -15463,6 +15467,8 @@ trip. What flying it on dev draws taught, each true now:
   drawn back, was let go at no hand-over where D's were 9 times. E passed 14
   of 32 and EC 17, D 7, none falling. The can's squeeze at 50 N (EC) moved
   nothing of its own: cans left the hand off the bin's open 3, 2 and 3 times.
+  (It was tried because at 25 N a can gripped above its middle tilted 7-25
+  deg in the jaws, and 3 of round 1's 64 slipped out on the walk to the bin.)
 - **A fork carried out from its hover to its place often reads out of reach,
   and then is often lost** (round 2): the carry out read false in 39 of E's
   and EC's 126 fork puts, 16 of those losing the fork, against 4 of the 87

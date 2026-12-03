@@ -835,10 +835,10 @@ by its place's card and its own tag ("the plate at card 100 (tag 102)"), as
 
 **The layout is a draft for Ben** (#758's stage 1): table 1's south chair
 goes at load (a robot clearing table 1's place stands where it was), the bus
-tray stands on table 1's corner nearer table 0 -- on table 1, never between
-the tables, whose 0.13 m gap no tray spans -- and the bin in the aisle behind
-table 1's place, about (23.1, -12.9), where a walk from either place reaches
-it without passing the other robot's way to the pass.
+tray stands on table 1's corner nearer table 0, put to from the 1.40 m
+between the two tables, and the bin in the aisle behind table 1's place,
+about (23.1, -12.9), where a walk from either place reaches it without
+passing the other robot's way to the pass.
 
 **Our reference** (`solutions.TABLES`: #757's walk to card 93's place, then
 `clear_table_0` and `clear_table_1`, which call `go`, `take`, `can`, `put` and
