@@ -1446,7 +1446,7 @@ def _move_hand(life, args: dict) -> Routine:
   _stopped_reading(life, "move_hand", rep.get("why") == UNTIL)
   # ...how far short of where it was going its hand ended, by its own reading,
   # however it ended, the whole way where no posture reached it and nothing
-  # moved -- none where it never set off, a hand not out or a fall, whose
+  # moved -- none where its hand was not out or it fell, whose
   # `move_hand.stopped` stands (#774 (b))
   if "shortM" in rep:
     _reports(life)["move_hand"] = {"short": float(rep["shortM"])}
