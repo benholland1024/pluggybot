@@ -13,8 +13,8 @@ observatory is NOT a result: it reports into the issue it informs.
 ### The step's text says when a walk stalls and when a step runs out of time (#766 (b)'s option 5, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one sentence, on purpose: on `loop-staging`
-94836f01 the prompt `9a3e6779…` (74,150 characters, 17 sections) becomes
-`e24c7220…` (74,404), one section moved, PROCEDURES YOU MAY WRITE (+254:
+e0f21464 the prompt `70c4a0dc…` (75,211 characters, 17 sections) becomes
+`2ab4d692…` (75,465), one section moved, PROCEDURES YOU MAY WRITE (+254:
 `step`'s line, 2,394 -> 2,648, after #794's bounds at its head); the session
 host's hello `53cee523` becomes `55bc6d60` (`step` is one of a session's
 verbs). Built first on 503a9a6c (C11, `loop-words4`'s 8412e019), the same
