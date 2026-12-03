@@ -10,6 +10,44 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A hand a walk carried is no longer out, and the body text says so (#774 (a)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
+
+**What the robots read** moves by one clause, on purpose: on `loop-staging`
+94836f01 the prompt `9a3e6779…` (74,150 characters, 17 sections) becomes
+`72ac809b…` (74,190), one section moved, PROCEDURES YOU MAY WRITE (+40); the
+session host's hello `53cee523` becomes `23dad112` (its body section). No
+History line is new or reworded. A draft for Ben, YOUR BODY's definition,
+BEFORE (71 characters): "A hand that is OUT is one you have reached with,
+until you withdraw it." AFTER (111): "A hand that is OUT is one you have
+reached with, until you withdraw it or a walk sends it home or to your
+side." The clause is said only where the walk's text is (a world whose verbs
+give a `step`, the served pair's and every practice's), and nowhere else.
+#774's own draft said "or a walk carries it to your side": by it, a hand a
+walk brought home empty would still be out. Built first on 503a9a6c (C11,
+`loop-words4`'s f0cc1cac: the prompt `3f8b2dc7…` -> `efdaa421…`, the hello
+`9dcf6202` -> `0d02824f`) it said "takes it home"; brought onto the release
+tree, beside `loop-693t`'s arm left held on its way home for the walk to go
+with, a walk SENDS it home (B4): a hand whose way home a walk left held is
+no hand out either, and no walk took it home.
+
+**What a deployed robot does**: nothing new. A carried hand was never out
+(`Reach.out`: a pose of its own), nor one whose way home was held (phase
+"held"), and `move_hand` and `pull` refuse it, "your left hand is not out:
+`reach` with it first", as before.
+
+**Why** (#774 (a)). The walk text says a carried hand stays at the robot's
+side "until you reach with that hand again or withdraw it", and the
+definition said it stayed out until withdrawn: a procedure that stepped
+holding something and then carried or pulled with that hand was refused
+"not out", against the words it was given. C2d's checkout instrument met it
+19 times, each after a step (`~/pluggybot-training/loop-1126b/c2d-checkout/`).
+The robots' own live procedures never did: "is not out" is in no run of the
+wakes of 11-15, 11-18, 11-22 and 11-25; they rarely walk holding something.
+
+**What to read.** On the wakes after this deploys: a `move_hand` or `pull`
+refused "not out" after a walk that carried that hand, against none before;
+and a `reach` with a carried hand after a walk, its piece still held.
+
 ### The dock's sighting rides a restart (#801, A12, `loop-801`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
