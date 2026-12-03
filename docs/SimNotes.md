@@ -9500,7 +9500,10 @@ laid 25 of 32 on the bar's draws and 25 of 32 on 32 draws sealed by that
 commit, no fall, on the release tree: THE BAR IS MET, BOTH HALVES.
 Its largest miss on the dev draws and the bar's is the plate let go carried,
 which a rounder wall all but took away (#771): on the served plate the
-reference cannot steer the pinch that lets it go (round 12). The fork's largest was its stow
+reference cannot steer the pinch that lets it go (round 12). The same tilt
+brings a carried plate's far rim down on table 0's top in the steps in, and
+standing 6 cm further back did not keep it off (round 13).
+The fork's largest was its stow
 catching the work board, which round 9 takes where the grip's own reading puts
 the head's tip at the board's edge, then its put-down aimed just inside the
 pass's line, which round 10 steps away from, and then its grip taken off a look
@@ -9899,12 +9902,13 @@ the table, and 5 over the table, at 0.64-0.76 m/s, in the put-down's reach or
 the look after the walk -- the "set down too fast" of A3's count, which the
 put-down's pull down read (it moved 5.5-6.1 cm, where the 77 others that
 reached it moved 1.9-4.2). Those 5, and one carried drop, first struck table
-0's top in the steps in: carried, the plate's bottom rides about 1 cm over the
-0.72 m top, 0.39 m ahead of the pelvis, and tilted, its rim catches the edge. 4
-more plates lay 2.6-3.3 cm off and 2 were never picked. The drops follow the
-plate's hidden mass: 0, 4 and 13 in its light, middle and heavy thirds. *Why
-they tilt:* the pads touch the wall ahead of the grip site (the fingers pitched
-60 deg), and where their force-weighted contact lies off the plate's centre of
+0's top in the steps in, tilted 21-23 deg front-right down as they stepped in;
+on other flights an edge probe placed such a strike at the plate's far rim, on
+the top 10-13 cm past its edge (rounds 13 and 14, below). 4 more plates lay
+2.6-3.3 cm off and 2 were never picked. The drops follow the plate's hidden
+mass: 0, 4 and 13 in its light, middle and heavy thirds. *Why they tilt:* the
+pads touch the wall ahead of the grip site (the fingers pitched 60 deg), and
+where their force-weighted contact lies off the plate's centre of
 mass the weight is a steady torque about the jaws' line, the one axis the pinch
 holds only by friction: the plate creeps toward hanging with its centre of mass
 under that line -- about 35 deg for 1 cm off and the 1.4 cm it hangs under the
@@ -9939,6 +9943,44 @@ slide of 60 read false, where round 1's lifted re-set read false 2 of 21). Its
 set down again within 1.2 cm; 3 brought from 2.5-3.8 cm to under 0.8; 2 of
 plates already dropped. Its slowest pass took 603 s, past the 580 s whose three
 times its 29 minutes are.
+
+**Rounds 13 and 14** (the loop of 11-30's C9,
+`~/pluggybot-training/loop-1130/c9-shelf-levers/`, each rule sent before it
+flew; NEITHER KEPT, the levers on `loop-kitchen3`, unmerged) read round 12's
+two strikes on fresh draws 9000-9111 (one Xeon Gold 6140). *The plate on table
+0.* An edge probe (the truth: each carried piece's least clearance to the
+furniture, and where) placed it: of the reference's 7 strikes, 5 met the top
+with the plate's far, front-right rim 10-13 cm past the edge, the plate tilted
+19.7-23.0 deg front-right down; one tilted 29 deg met the edge with its front
+rim, and one level plate carried below the top's height met it with its near
+rim. Plates creeping rear-right down ride 2.6-4.4 cm higher and struck none
+(round 12's rows). Stopped 6 cm short (its put-down's reach 6 cm further, still
+at the stand), the far rim still met the top, 6.7-7.4 cm past the edge, and the
+place was laid 34 times in 48 where the reference laid 36 (35 with the fork's
+lever too), no fall; keeping the whole plate off the top would stand the robot
+about 15 cm further back, a reach of about 0.45 m (not flown). *The fork on
+table 3's north chair.* The fork trip's find ends where its walking look first
+sees the card, just inside the staff door, and the drive from there to the
+standoff rounds the chair's corner with the fork carried at the left hip, its
+tip 0.3 m ahead: its least carried clearance to the chair lay under 0.10 m in
+69 of 106 fork trips. A walk first to the pass's front (1.0 m out, 2.3 m along
+from tag 68) raised its median from 0.095 m to 0.214 but struck the chair twice
+after it (arrived heading north 0.5 m from the chair, the walk west turned past
+west and swung the fork onto it), laying 34 of 48 against 36; 2.0 m along with
+a turn west on the spot there (round 14) kept every fork 0.17 m or more off the
+chair but laid 40 of 64 against 43, no fall -- the fork trip, flown afresh,
+laid 2 forks 3 cm off, lost 1 to table 0's top in a step in and once found no
+route at the card's guess standoff, where its find now walked in 49 of 60 trips
+(the card is 61 deg off its face from the via point, past what a sign reads),
+15 s more a pass. Without the lever the fork's procedure lost 1 fork to the
+chair in 152 fork trips on these draws (on the census's bar and sealed draws, 7
+in 187). *What is true now:* the plate's strike on table 0 is its tilt's,
+#771's, and the reference's stance does not keep it off; the pass's plate,
+gripped and carried the same way, strikes in 10 flights of 896. The fork's
+chair strike is the shelf's route's alone (the pass's walk to the place starts
+at the pass's front, and the table's carries nothing), and a walk by the pass's
+front takes it away at a cost and for a gain under what a round this size
+reads.
 
 **A thin piece's hand-over rises over the shoulder and sweeps down at the
 robot's side** (#770; not fixed). The walk's hand-over takes the side way for
