@@ -13,8 +13,8 @@ observatory is NOT a result: it reports into the issue it informs.
 ### A hand a walk carried is no longer out, and the body text says so (#774 (a)'s option 1, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one clause, on purpose: on `loop-staging`
-94836f01 the prompt `9a3e6779…` (74,150 characters, 17 sections) becomes
-`72ac809b…` (74,190), one section moved, PROCEDURES YOU MAY WRITE (+40); the
+e0f21464 the prompt `70c4a0dc…` (75,211 characters, 17 sections) becomes
+`664643bc…` (75,251), one section moved, PROCEDURES YOU MAY WRITE (+40); the
 session host's hello `53cee523` becomes `23dad112` (its body section). No
 History line is new or reworded. A draft for Ben, YOUR BODY's definition,
 BEFORE (71 characters): "A hand that is OUT is one you have reached with,
