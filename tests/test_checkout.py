@@ -558,17 +558,51 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
     assert grip + solutions.LET_UP - hp.GRIPPER.pad_half[1] >= top + 0.02, (i, grip, top)
 
 
-def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to_the_mat():
+def test_the_checkout_reference_aims_the_frame_s_carry_in_off_a_look_after_its_reach():
+  """The frame's carry in is aimed off a look at its tag taken once the hand
+  is at its pre-grasp, where that look is within `REAIM_M` of the first: the
+  stance moves under the reach, and aimed off the look before it a jaw came
+  down on the panel's face and closed across its 2 cm edge (L's timelines:
+  the frame 1.0-3.3 cm across the approach between that look and the close
+  at each of its 7 narrow closes of 23). The candle's is aimed as before,
+  and nothing is looked at again after a reach that did not get there. Read
+  off our reference's own source: the statements between the pre-grasp's
+  reach and the carry in, run on a fresh look's readings."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
+
+  def calls(n):
+    return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+  pre = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
+  carry = next(k for k, n in enumerate(loop.body) if "move_hand" in calls(n))
+  between = ast.Module(body=loop.body[pre + 1:carry], type_ignores=[])
+  assert "spot" in calls(between), ast.unparse(between)
+
+  def aimed(i, m, look, normal=(1.0, 0.0)):
+    seen = {"spot.x": look[0], "spot.y": look[1], "spot.nx": normal[0], "spot.ny": normal[1]}
+    ns = {"i": i, "j": 1 - i, "m": m, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
+          "cos": math.cos, "sin": math.sin, "spot": lambda t: True, "read": seen.__getitem__}
+    exec(compile(between, "item", "exec"), ns)
+    return ns["mx"], ns["my"]
+  # ...the frame 1.2 cm across from where the first look put it (its tag 1 cm before the panel's middle)
+  assert aimed(0, 0, (0.43, 0.232)) == pytest.approx((0.44, 0.232))
+  assert aimed(1, 0, (0.43, 0.232)) == (0.44, 0.22)
+  assert aimed(0, 3, (0.43, 0.232)) == (0.44, 0.22)
+  assert aimed(0, 0, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
+
+
+def test_the_checkout_reference_brings_the_frame_s_hand_in_before_a_walk_carries_it():
   """A walk's hand-over lifts a hand that holds something 2 cm and lets go of
   one whose lift does not end on its distance (`mission.CARRY_LIFT_M`): from
-  an arm stretched where a reach to the window stopped short the lift ended
-  "out of reach" or "out of time" (round 13: L's candle on the floor after 10
-  of its 15 trips whose reach to the window read false), and a `move_hand`
-  5 cm back read "out of reach" there 20 times of 23 (round 13's B). So where
-  the reach to the window read false -- the second reach's word deciding,
-  where one was made -- the hand is sent back by `reach` to where it was
-  carried before that reach, then the walk. Read off our reference's own
-  source: the window's statements run on scripted reaches and reads."""
+  the pick's lift's top, 0.44 m out, the frame's lift ended "out of reach"
+  (round 13: L's frames' lifts let go 4 times, RB's none). So after the
+  frame's pick lift the hand is brought `BACK_IN` toward the body before the
+  sidestep to the scanner -- the frame's alone: on the candle's trip the move
+  bought no candle, and that trip's withdraw fell twice where L's did not
+  (round 13's B). Read off our reference's own source: the statement before
+  the first sidestep."""
   import ast
   from pluggybot.challenge import solutions
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
@@ -576,35 +610,15 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
   sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
            and getattr(n.value.func, "id", "") == "side"]
   assert len(sides) == 2, ast.unparse(ast.Module(body=body, type_ignores=[]))
-  first = 1 + next(k for k, n in enumerate(body) if isinstance(n, ast.Assign)
-                   and [getattr(t, "id", "") for t in n.targets] == ["wz"])
-  carried, stopped = (0.30, 0.20, 1.02), (0.36, 0.17, 1.00)
 
-  def window(p, reaches, read_on):
-    tries = iter(reaches)
-    calls = {"window": 0, "back": []}
-
-    def reach(hand, x, y, z, *turn):
-      if (x, y, z) == (0.5, 0.2, 1.0):
-        calls["window"] += 1
-        return next(tries)
-      calls["back"].append((hand, x, y, z) + turn)
-      return True
-
-    def read(name):
-      if name == "register.lines":
-        return 1 if calls["window"] >= read_on else 0
-      return dict(zip(("left.x", "left.y", "left.z"), stopped if calls["window"] else carried))[name]
-    ns = {"p": p, "k": 0, "l": 0, "wx": 0.5, "wy": 0.2, "wz": 1.0, "reach": reach, "read": read,
-          "wait": lambda s: True, "move_hand": lambda *a: True}
-    exec(compile(ast.Module(body=body[first:sides[1]], type_ignores=[]), "item", "exec"), ns)
-    return calls["back"]
-  back = [("left",) + carried + (1, 0, 0, 0, 1, 0)]
-  assert window(1, [False], read_on=1) == back           # stopped short, the code read on its way in
-  assert window(1, [False, True], read_on=9) == []       # tried again and got there
-  assert window(1, [False, False], read_on=9) == back    # tried again and stopped short again
-  assert window(1, [True], read_on=1) == []              # got there
-  assert window(0, [], read_on=0) == []                  # read before the window: no reach
+  def moved(i):
+    out = []
+    ns = {"i": i, "j": 1 - i, "move_hand": lambda *a: out.append(a) or True, "pull": lambda *a, **kw: True,
+          "read": {"left.x": 0.40, "left.y": 0.21, "left.z": 1.01}.__getitem__}
+    exec(compile(ast.Module(body=[body[sides[0] - 1]], type_ignores=[]), "item", "exec"), ns)
+    return out
+  assert moved(0) == [("left", pytest.approx(0.40 - solutions.BACK_IN), 0.21, 1.01)]   # the frame
+  assert moved(1) == []                                                               # the candle
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
