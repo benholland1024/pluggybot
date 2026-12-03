@@ -249,9 +249,13 @@ and 100,000 statements a run.
   turned the body over an open hand resting on a cupboard door's top; the
   arm's solve lost the hand, its joints stood, and the body bore on it at
   45-150 N for a 15-20 N pull until the hand slipped off and the robot fell
-  (SimNotes, "A pull's posture and the hand it rests on"). A hand that
-  grips what it pulls takes its postures as it did: our door's lever press
-  leans on its lever.
+  (SimNotes, "A pull's posture and the hand it rests on"). ⚠ AND A
+  PROCEDURE'S PULL OF A HAND THAT HOLDS NOTHING TAKES NO POSTURE BOTH BOWED
+  DEEPER THAN THE POSTURE ASKED BEFORE IT AND TURNED OTHER THAN TOWARD
+  SQUARE FROM IT (#795; SimNotes, "A pull's bow out of a shelf"): rising out
+  of the bow turned 60 deg such a pull took, a robot went over backward. A
+  hand that grips what it pulls takes its postures as it did: our door's
+  lever press leans on its lever.
 - **It stops** at `distance` along its way ("distance"); held fast -- the
   hand moved under `FAST_M` in `FAST_S` pushing at least `FAST_SHARE` of
   its force over `MEAN_S`, or went nowhere along its way that long with its

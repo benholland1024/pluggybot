@@ -584,6 +584,12 @@ def _bare_reach():
   # ...nor a way home still to be read home by its drivers (#693's family)
   r.homing = {s: False for s in hm.SIDES}
   r.held_for, r.lifted = {s: 0.0 for s in hm.SIDES}, {s: 0 for s in hm.SIDES}
+  # ...nor an arm drawn in for a push it read hanging at rest (#798): its
+  # arms read at their rest, nobody else about, and nobody told
+  r.drawn = {s: None for s in hm.SIDES}
+  r._rest_push, r._draw_wait = {s: 0.0 for s in hm.SIDES}, {s: -1.0 for s in hm.SIDES}
+  r.rested = {s: True for s in hm.SIDES}
+  r.others_look, r.on_draw = None, None
   # ...nor a hand whose grip keeps the body in its posture (#719)
   r.kept_by = {s: None for s in hm.SIDES}
   # ...nor a way out refused for its own trunk (#722)
@@ -595,6 +601,8 @@ def _bare_reach():
   # body's (`_feel`'s own tests turn it on) -- and the body taken as still
   # (#631: `arms.Motion`'s own tests are `test_felt`'s)
   r.standing = False
+  # ...nor a step's walk (#798's (b'): a push read at rest while walking only then)
+  r.stepping = False
   r.arm_force = {s: np.zeros(3) for s in hm.SIDES}
   r.motion = NS(read=lambda sm, qd, stand: None, sample=lambda *a: None)
   # ...its trunk upright by its IMU, at the posture its legs hold (#693's

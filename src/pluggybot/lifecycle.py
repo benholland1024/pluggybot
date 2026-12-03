@@ -269,6 +269,11 @@ NO_CHARGER = "there is nowhere for me to charge here"
 #: ...and what a hand that could not take its plug out says, its run's
 #: unplug and a charge's end alike (#703).
 UNPLUG_FAILED = "CHARGE: my hand could not get the plug out -- going on anyway"
+#: What a hanging hand's draw-in line says it did (#798, `_draw_in_step`):
+#: the log's alone.
+DRAW_SAID = {"drawn": "drawn in",
+             "refused": "not drawn in: that way meets its own body or another robot",
+             "held": "drawn in as far as its drivers read it, something holding it"}
 
 #: THE STATED LIST of what the other robot may read of this one's narration
 #: (`others[].doing`, issue #709; Overseer.md §2c has the rule and each
@@ -1129,6 +1134,10 @@ class HubLifecycle:
     self._struggle = 0
     self.fall_rows: list[dict] = []
     self.body.step_hooks.append(self._fall_row_step)
+    # ...and every hanging hand drawn in for a push it read (#798), a line of
+    # the log's alone: how many of the body's records it has said
+    self._draws_said = len(self.body.draw_ins)
+    self.body.step_hooks.append(self._draw_in_step)
     # ...and the robot's own clock (issue #36), on the same seam and for a
     # closer version of the same reason: an appetite ticked on the
     # arbitration loop would not charge the robot for the twenty minutes it
@@ -5218,6 +5227,21 @@ class HubLifecycle:
       return False
     watch = self._job_watches.get(task_id)
     return task_id in self._fallen or (watch is not None and _fell_unheld(watch))
+
+  def _draw_in_step(self) -> None:
+    """Every hanging hand its body drew in for a push it read, or did not
+    (#798, `Body.draw_ins`), one line of the log's alone, `ARM:` -- what the
+    observatory's export keeps of the sim's log, never the status, the wire
+    or History: no robot reads it."""
+    draws = self.body.draw_ins
+    while self._draws_said < len(draws):
+      d = draws[self._draws_said]
+      self._draws_said += 1
+      who = f" {self.root}" if self.body.handle.prefix else ""
+      line = (f"t={d['t']:6.1f}s{who}  ARM: {d['side']} hand at rest read a push of {d['n']:.1f} N"
+              f" -- {DRAW_SAID.get(d['did'], d['did'])}")
+      self.log.append(line)
+      print(line, flush=True)
 
   def _fall_row_step(self) -> None:
     """Every fall the body's own watch counts (`Body.falls`) is ONE `fall`
