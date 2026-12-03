@@ -10,6 +10,42 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A reach's and a withdraw's feet read nowhere on planted soles (#803's option 1 with a turn gate, B13, `loop-803`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` e0f21464), and no line is new. Four readings
+read otherwise: `reach.dx`, `reach.dy`, `withdraw.dx` and `withdraw.dy` read
+0 where both soles read planted at every one of the legs' readings while the
+verb ran and it turned under 5 deg, where they read a bow's pelvis carried
+over planted feet as the feet moving (0.3 cm or more on 269 of the 346 such
+verbs flown on e0f21464, 0.60 cm at the median, 1.52 at most);
+`reach.turn` and `withdraw.turn` read as they did, and so does a verb that
+turned 5 deg or more (a flat swivel: its move the reckoning's, 0.7-5.8 cm
+off, as before). A person's run in a world of its own reads them as the
+robots do.
+
+**What a deployed robot does.** Its body, nothing new: no decision of the
+body's reads these. A robot's own procedure that reads `dx` or `dy` reads 0
+where it read a bow's 0.3-1.5 cm. Of our references only the
+unoffered clear's (`CLEAR_TAKE`) reads them, re-aiming its grip where it
+does not spot again.
+
+**The change** (`Body.unplanted`; `HumanoidMission.planted`, `unplanted`,
+`_read_planted`, kept across a restart; `steps.PLANTED_TURN_RAD`, `_feet`,
+`_feet_went`; SimNotes, "Where the feet went").
+
+**How it is read**: nothing new is logged; the readings ride a procedure's
+readout where its locals keep them.
+
+**What the period is for.**
+- **The acceptance**: the robots' own procedures that read `reach.dx`,
+  `reach.dy`, `withdraw.dx` or `withdraw.dy`, and what they do with a 0
+  where they read up to 1.5 cm.
+- **What would close it**: a 0 where the feet truly moved (a swivel under
+  5 deg that moved them 1 cm or more), or the reckoning itself mended
+  (#803's option 2).
+
 ### The dock's sighting rides a restart (#801, A12, `loop-801`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
