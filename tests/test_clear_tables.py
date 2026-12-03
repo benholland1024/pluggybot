@@ -47,13 +47,14 @@ KIND = "clear_tables"
 TABLE_1 = f"dining_table_{ct.TABLES_I}"
 
 
-def _world(draw: int = 0, part=None, asleep: bool = False, tables: bool = True):
+def _world(draw: int = 0, part=None, asleep: bool = False, tables: bool = True,
+           clearing: bool = True):
   """The stub's floor, the house's dining tables 0 and 1 on it, the place's
-  dishware, what a table cleared adds and -- `tables` -- what the second
-  place adds, all put away (`restaurant.attach`, `attach_clearing`,
-  `attach_tables`), compiled; and, given `part` ((x, y, z), half), a robot's
-  part there: a box on a free joint, named `part`. `asleep`: the world
-  sleeps as the served house does (#779)."""
+  dishware and -- `clearing` -- what a table cleared adds and -- `tables`
+  -- what the second place adds, all put away (`restaurant.attach`,
+  `attach_clearing`, `attach_tables`), compiled; and, given `part` ((x, y,
+  z), half), a robot's part there: a box on a free joint, named `part`.
+  `asleep`: the world sleeps as the served house does (#779)."""
   spec = mujoco.MjSpec.from_string(STUB_WORLD)
   spec.texturedir = "models/"
   hx, hy, hz = hw.DINING_TABLE_HALF
@@ -69,7 +70,8 @@ def _world(draw: int = 0, part=None, asleep: bool = False, tables: bool = True):
     leg.add_freejoint()
     leg.add_geom(name="part", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half] * 3)
   restaurant.attach(spec, draw)
-  restaurant.attach_clearing(spec, draw)
+  if clearing:
+    restaurant.attach_clearing(spec, draw)
   if tables:
     restaurant.attach_tables(spec, draw)
   if asleep:
@@ -474,7 +476,7 @@ def test_the_two_trays_are_never_out_together():
       assert np.array_equal(data.qpos, qpos), (k, kind)
 
 
-def _life(tmp_path, part=None, tables: bool = True):
+def _life(tmp_path, part=None, tables: bool = True, clearing: bool = True):
   """A humanoid world's lifecycle on a stub at the two tables (`_world`'s):
   its board, its ledger, a mind, the place's activity on its seam -- and
   `part`, a robot's part, read as a robot's."""
@@ -484,7 +486,7 @@ def _life(tmp_path, part=None, tables: bool = True):
   from pluggybot.economy.ledger import Ledger
   from pluggybot.economy.tasks import TaskBoard
   from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, world_config
-  model, data = _world(part=part, tables=tables)
+  model, data = _world(part=part, tables=tables, clearing=clearing)
   body = StubBody(model, data, grid_bounds=(15.0, -16.0, 26.0, -8.0))
   life = HubLifecycle(model, data, realtime=False, world=HUMANOID_HOME, body=body,
                       battery_wh=world_config(HUMANOID_HOME)["hosting_battery_wh"],
@@ -762,6 +764,27 @@ def test_a_world_without_the_second_place_is_refused_its_set_out(tmp_path):
          f"{KIND}" in said, said
   assert np.array_equal(life.model.body_mass, mass)
   assert restaurant.away(life.model, life.data, restaurant.TABLE)
+
+
+@pytest.mark.parametrize("kind, clearing", ((KIND, True), ("clear_table", False)))
+def test_an_offer_whose_things_the_world_has_not_is_never_held_back(tmp_path, kind, clearing):
+  """An offer at the table of a kind whose things this world has not --
+  this kind without the second place, #757's without its tray and bin, as
+  in every served house -- is never held back as #802 holds one a restart
+  put away for a robot standing where its things go (`_held_back`): its
+  set-out is refused and said (above), its things stay away for want of
+  them, and it is shown (`shown_offers`) and taken as any other, never
+  refused in #802's words (`HELD_BACK`), which would be false."""
+  from pluggybot.lifecycle import HELD_BACK, shown_offers
+  from pluggybot.mind.thoughts import HISTORY
+  life = _life(tmp_path, tables=False, clearing=clearing)
+  task = _offer(life, kind)
+  assert not life._set_out_job(task)
+  assert restaurant.away(life.model, life.data, restaurant.TABLE), "premise: its things away"
+  assert not life._held_back(task)
+  assert task.id in [o["id"] for o in shown_offers(life)]
+  assert life._claim_task(task.id)
+  assert HELD_BACK not in life.thoughts.texts[HISTORY]
 
 
 # ---- the served house, the tags, the kind, its rows and its words -----------------------

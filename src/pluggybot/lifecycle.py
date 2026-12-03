@@ -5903,13 +5903,16 @@ class HubLifecycle:
     it is refused (`_claim_task`): its sentence says its things were set
     out. Only a job whose offer sets its things out (`TaskKind.draws`), in
     an area that puts them away at all (`in_the_way`: the counter's props
-    stay out). A read of the world, nothing kept."""
+    stay out) and in a world that has them (`_sets_out`: away for want of
+    them, an offer was hidden and its take refused in words that were
+    false). A read of the world, nothing kept."""
     from pluggybot.economy.tasks import KINDS
     from pluggybot.home import jobs
     area = jobs.area_of(task.target)
     return (task.open and getattr(KINDS.get(task.kind), "draws", False)
             and area is not None and hasattr(area, "in_the_way")
-            and area.present(self.model) and area.away(self.model, self.data, task.target))
+            and area.present(self.model) and self._sets_out(area, task.kind)
+            and area.away(self.model, self.data, task.target))
 
   def restore_jobs(self) -> None:
     """After a restart (#559, #560): the world file carries each target's
