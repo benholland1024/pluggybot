@@ -1376,6 +1376,10 @@ CHECKOUT_ITEM = '''def item(t,i):
     if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):
       e=1;s=0
       if not reach("left",mx-h-%(pre)g,my,gz,1,0,0,0,1,0):m=3
+    if m+i==0:
+      cx=0;cy=0
+      if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*cos(b)-mx;cy=read("spot.y")+0.01*sin(b)-my
+      if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
@@ -1515,17 +1519,15 @@ CHECKOUT_CLEAR, CHECKOUT_PRESS = 0.10, 0.15
 #: and the mat's tags as the layout puts them from there, each station in
 #: front of the left shoulder.
 CHECKOUT_AHEAD = 0.44
-#: How far ahead of the soles the mat's middle is worked from, m: from
-#: `counter.CHECKOUT_GAP` off the counter the middle of a mat 0.10 m in is
-#: 0.50 m ahead, out of the set-down's reach with a product's bottom 10 cm
-#: over it (round 4's smokes: blocked, and its fallback 0.25 m behind let the
-#: frame go short of the mat) -- so the mat's stance is nearer the counter
-#: than the others' by what puts its middle here (`mat_in`, off the layout:
-#: 0.08 m for a mat 0.10 m in, 0.05 for one 0.07 in). Stepped back out again
-#: before the square-off: from 0.32 m off the counter's right tag's low edge
-#: (0.755 m up) lies just under the colour picture's bottom edge, by the
-#: camera's geometry (round 4's timelines: its looks there missed).
-SETDOWN_AHEAD = 0.42
+#: How much nearer the counter the mat's stance is than the others', m: from
+#: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
+#: set-down's reach with a product's bottom 10 cm over it (round 4's smokes:
+#: blocked, and its fallback 0.25 m behind let the frame go short of the mat).
+#: Stepped back out again before the square-off: from 0.32 m off the counter's
+#: right tag's low edge (0.755 m up) lies just under the colour picture's
+#: bottom edge, by the camera's geometry (round 4's timelines: its looks
+#: there missed).
+MAT_IN = 0.08
 #: How far left of the robot's middle each product is picked from, m: its
 #: pre-grasp in front of it, fingers ahead, is out of the left arm's reach
 #: nearer the middle than about 0.175 m (round 4's timelines: first pre-grasps
@@ -1553,6 +1555,17 @@ LET_OUT = 0.15
 #: floor, those out of reach 20 of 21 (a timeline's candle tipped onto its
 #: side as the waist turned 15 deg, and was carried off the counter's face).
 LET_UP = 0.08
+#: How far a look at the frame's tag, taken once the hand is at its
+#: pre-grasp, may move the frame's carry in, m: the stance moves under that
+#: reach, and aimed off the look before it a jaw came down on the panel's
+#: face (the jaws' 9 cm opening leaves 0.75 cm either side of its 7.5 cm) and
+#: closed across its 2 cm edge -- L's timelines from the counter: the frame
+#: 1.0-3.3 cm across the approach in the stance between that look and the
+#: close at each of its 7 narrow closes of 23, 0.5-1.7 of it during the reach
+#: (at most 1.1 cm at the 16 wide ones), the grip then 0.7-2.6 cm off the
+#: panel's middle across (at most 0.7 cm at the 16). A look further off is
+#: taken as a misread.
+REAIM_M = 0.05
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
@@ -1596,10 +1609,9 @@ def _checkout_terms() -> dict:
   frame_b = ct.CHECKOUT_SOURCES["checkout_frame"][0][1]
   cx, cz = CODE_FROM_GRIP["candle"]
   fx, fz = CODE_FROM_GRIP["frame"]
-  mat_in = round(ct.CHECKOUT_GAP + checkout.MAT_AT[0] - SETDOWN_AHEAD, 4)
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
-          "mat_in": mat_in, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N, "reaim": REAIM_M ** 2,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
@@ -1607,7 +1619,7 @@ def _checkout_terms() -> dict:
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
           "ahead": CHECKOUT_AHEAD, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
-          "mat_ahead": round(ct.CHECKOUT_GAP - mat_in + ta, 4),
+          "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1], 4),
           "scan_f": round(scan_b - frame_b, 4),

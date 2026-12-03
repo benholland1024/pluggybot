@@ -56,13 +56,8 @@ SERVED = False
 #: left end as one faces it, the scanner in its middle, the mat at its right,
 #: each near enough the edge to be worked from 0.40 m off it
 #: (`counter.CHECKOUT_GAP`, SimNotes "A checkout at the store").
-#: ⚠ THE MAT NEARER THE COUNTER'S FACE (#764's design change M, measured for
-#: Ben's call): its middle 0.07 m in, 0.14 m deep, its near edge on the face
-#: as before -- 0.10 m in and 0.20 deep, the set-down stood 0.32 m off the
-#: counter and the empty hand's way home passed near its edge; so the
-#: grader's room into it is 5 cm either way of its middle, not 8.
 SCANNER_AT = (0.25, 0.0)
-MAT_AT, MAT_HALF = (0.07, -0.45), (0.07, 0.15)
+MAT_AT, MAT_HALF = (0.10, -0.45), (0.10, 0.15)
 #: The mat's tag (106) on its back corner on the right as one faces it, its
 #: plate this far in from both edges, m.
 MAT_TAG_IN = 0.01
@@ -71,13 +66,6 @@ MAT_TAG_IN = 0.01
 #: picture from 1 m out in front of the middle (25 deg either side; at 0.6
 #: they were 32, at its 34 deg edge).
 PAIR_B, PAIR_UNDER = 0.45, 0.085
-#: THE FRAME AT THE CHECKOUT, its panel's half width, m (#764's design change
-#: N, measured for Ben's call): #736's frame (`stock.PANEL`) narrowed from
-#: 7.5 cm to 6 cm, so the jaws' 9 cm opening leaves it 1.5 cm either side,
-#: not 0.75 -- its thickness, height and strut, its weight, its code and its
-#: tag as they are (the tag's 7 cm plate, a film, over its edges). Put in at
-#: load (`attach`); the shop shelf's frame is #736's.
-FRAME_HALF_WIDTH = 0.030
 #: The bodies a job sets out and puts away: the products and the mat.
 MAT = "checkout_mat"
 PRODUCTS = dict(st.CHECKOUT_BODIES)
@@ -165,9 +153,6 @@ def attach(spec, so=None, parked: bool = True) -> None:
     kind = PRODUCTS[name]
     bodies[name] = st.ATTACH[kind](spec, (x, y), yaw, TOP, getattr(so.load, f"{kind}_kg"),
                                    so.load.friction, name=name)
-    if kind == "frame":
-      panel = spec.geom(f"{name}_panel")
-      panel.size = [panel.size[0], FRAME_HALF_WIDTH, panel.size[2]]
   if parked:
     for name, body in bodies.items():
       dw.park_body(body, PARK_AT[name])

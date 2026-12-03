@@ -314,23 +314,6 @@ def test_no_set_out_reads_anything_where_its_products_wait_or_rest(house):
   checkout.put_away(m, d, checkout.COUNTER)
 
 
-def test_the_checkout_s_frame_is_narrowed_at_load_and_the_shop_s_is_not(house):
-  """The frame at the checkout (#764's design change N, measured for Ben's
-  call): its panel `FRAME_HALF_WIDTH` either side, put in at load, its
-  thickness, height and strut, its weight, its code and its tag as #736's
-  frame's -- and the code still on its back; #736's own frame
-  (`stock.attach_frame`, the shop shelf's) keeps `stock.PANEL`."""
-  m, _, _ = house
-  panel = m.geom_size[m.geom("checkout_frame_panel").id]
-  assert panel[1] == pytest.approx(checkout.FRAME_HALF_WIDTH) and checkout.FRAME_HALF_WIDTH < stock.PANEL[1]
-  assert panel[0] == pytest.approx(stock.PANEL[0]) and panel[2] == pytest.approx(stock.PANEL[2])
-  assert m.geom_size[m.geom("checkout_frame_strut").id] == pytest.approx(stock.STRUT)
-  assert max(abs(p[1]) for p in stock.codes("frame")[0].points) < checkout.FRAME_HALF_WIDTH
-  spec = mujoco.MjSpec()
-  stock.attach_frame(spec, (0.0, 0.0), 0.0, 0.0, 0.3, 0.7, tags=False, name="shelf_frame")
-  assert list(spec.geom("shelf_frame_panel").size) == pytest.approx(stock.PANEL)
-
-
 def test_the_checkout_s_products_are_put_away_held_and_set_out_live(house):
   """Put away they are held under the floor -- a redraw recomputes the
   world's constants through `dishware.set_const`, which counts their hold --
@@ -575,21 +558,39 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
     assert grip + solutions.LET_UP - hp.GRIPPER.pad_half[1] >= top + 0.02, (i, grip, top)
 
 
-def test_the_checkout_reference_works_the_mat_from_where_its_middle_is_as_far_ahead_wherever_it_lies(monkeypatch):
-  """The mat at the checkout nearer the counter's face (#764's design change
-  M, measured for Ben's call): its near edge on the face. Our reference
-  works it from where the mat's middle is `SETDOWN_AHEAD` ahead of its
-  soles, wherever the layout puts the mat -- from `counter.CHECKOUT_GAP` off
-  the counter the middle 0.10 m in was 0.50 m ahead, out of the set-down's
-  reach (round 4's smokes) -- so a mat nearer the face is worked from
-  further off the counter, the set-down's reach as it was."""
+def test_the_checkout_reference_aims_the_frame_s_carry_in_off_a_look_after_its_reach():
+  """The frame's carry in is aimed off a look at its tag taken once the hand
+  is at its pre-grasp, where that look is within `REAIM_M` of the first: the
+  stance moves under the reach, and aimed off the look before it a jaw came
+  down on the panel's face and closed across its 2 cm edge (L's timelines:
+  the frame 1.0-3.3 cm across the approach between that look and the close
+  at each of its 7 narrow closes of 23). The candle's is aimed as before,
+  and nothing is looked at again after a reach that did not get there. Read
+  off our reference's own source: the statements between the pre-grasp's
+  reach and the carry in, run on a fresh look's readings."""
+  import ast
   from pluggybot.challenge import solutions
-  from pluggybot.evaluation import counter as ct
-  assert checkout.MAT_AT[0] - checkout.MAT_HALF[0] == pytest.approx(0.0)
-  for a in (checkout.MAT_AT[0], 0.10, 0.05):
-    monkeypatch.setattr(checkout, "MAT_AT", (a, checkout.MAT_AT[1]))
-    terms = solutions._checkout_terms()
-    assert ct.CHECKOUT_GAP - terms["mat_in"] + a == pytest.approx(solutions.SETDOWN_AHEAD), a
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
+
+  def calls(n):
+    return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+  pre = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
+  carry = next(k for k, n in enumerate(loop.body) if "move_hand" in calls(n))
+  between = ast.Module(body=loop.body[pre + 1:carry], type_ignores=[])
+  assert "spot" in calls(between), ast.unparse(between)
+
+  def aimed(i, m, look, normal=(1.0, 0.0)):
+    seen = {"spot.x": look[0], "spot.y": look[1], "spot.nx": normal[0], "spot.ny": normal[1]}
+    ns = {"i": i, "j": 1 - i, "m": m, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
+          "cos": math.cos, "sin": math.sin, "spot": lambda t: True, "read": seen.__getitem__}
+    exec(compile(between, "item", "exec"), ns)
+    return ns["mx"], ns["my"]
+  # ...the frame 1.2 cm across from where the first look put it (its tag 1 cm before the panel's middle)
+  assert aimed(0, 0, (0.43, 0.232)) == pytest.approx((0.44, 0.232))
+  assert aimed(1, 0, (0.43, 0.232)) == (0.44, 0.22)
+  assert aimed(0, 3, (0.43, 0.232)) == (0.44, 0.22)
+  assert aimed(0, 0, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
