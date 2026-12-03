@@ -25,7 +25,7 @@ lifted 2 cm (#682). It was carried only where its pull's word read
 "distance": a pull whose arm's solve misses by more than 3 cm never reads
 it, and one whose posture is still coming runs on to the lift's 3 s bound,
 so a piece that rose its 2 cm was let go -- on the pass's bar, the cup of
-four tries in 64, risen 2.5-6.2 cm, thrown at 4.6 m/s. A lift is now carried
+four tries in 64, risen 6.8-7.1 cm, thrown at 4.6 m/s. A lift is now carried
 where its word reads "distance" or its own reading of the hand's rise
 (`went`) reached 2 cm with its gripper still reading held, whatever the
 word.

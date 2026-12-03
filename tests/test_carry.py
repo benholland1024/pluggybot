@@ -578,7 +578,7 @@ def test_a_lift_that_went_its_distance_is_kept_whatever_word_ended_it(report, he
   """#764's call 4: a hand-over kept a lift only where its pull's WORD read
   "distance", and a pull whose arm's solve misses by more than 3 cm, or whose
   posture is still coming, never reads it -- on the pass's bar four cups
-  that rose 2.5-6.2 cm, still gripped, were let go at the lift's 3 s bound
+  that rose 6.8-7.1 cm, still gripped, were let go at the lift's 3 s bound
   and fell at 4.6 m/s. It keeps one whose own reading of its rise (`went`)
   reached `CARRY_LIFT_M` with its gripper still reading held, whatever the
   word; never on `moved`, which counts the hand's drift across its line (a

@@ -8238,27 +8238,34 @@ walk that carries, on walk2 (the loop of 11-12/13, L4; rows and probes in
   drawer flown: the arm, let go mid-move against the drawer's pull, threw the
   trunk. With the lift, a drawer's handle (2 draws) and a door's lever read
   held fast and were let go, no fall (`probe/held_handle.py`).
-- **The lift's word is not its distance** (#764's call 4; the loop of 11-30's C12
-  and B15; `_came_away`). The hand-over kept a lift only where its pull's
-  word read "distance", but the pull (`Reach._pulled`) ends a tick whose
-  arm's solve misses by more than 3 cm before it reads its distance, and one
-  whose posture is still coming runs on to the lift's 3 s bound: on the
-  pass's bar (B8's tree 90a6453e) the cup of four tries in 64, risen 2.5-6.2
-  cm and still gripped, was let go 3.0-3.1 s into the walk and came down at
-  4.6 m/s, each a failed try. A lift is now carried where its word reads
-  "distance" or where its own reading of the hand's rise -- its report's
+- **The lift's word is not its distance** (#764's call 4; the loop of
+  11-30's C12 and B15; `_came_away`). The hand-over kept a lift only where
+  its pull's word read "distance", but the pull (`Reach._pulled`) ends a
+  tick whose arm's solve misses by more than 3 cm before it reads its
+  distance, and one whose posture is still coming runs on to the lift's 3 s
+  bound: on the pass's bar (B8's tree 90a6453e) the cup of four tries in 64,
+  risen 6.8-7.1 cm and still gripped, was let go 3.0 s into the walk and came
+  down at 4.6 m/s, each a failed try. A lift is now carried where its word
+  reads "distance" or where its own reading of the hand's rise -- its report's
   `went`, off its senses (`dz` the same: the way is straight up) -- reached
   `CARRY_LIFT_M` with its gripper still reading held, whatever the word. The
   bar is the word's own, on the same reading: over C12's 139 lifts on the
   release tree (e0f21464) `went` read within 3.5 mm of the grip's true rise.
   Never `moved`, the hand's whole displacement: `held_handle.py`'s fixtures
-  flown again (B15), 12 held-fast lifts of drawers' handles and doors'
-  levers rose -0.02 to 1.15 cm and moved 1.0-2.6 cm (a door's lever lifted
-  with its door open moved 2.6 cm, rising 0.8). On the release tree every
-  one of C12's 139 lifts read "distance". The chest's knob comes away on the
-  lid's hinge: it rose 2.35-2.64 cm, the lid opening 4.5-5.5 deg, read
-  "distance" and was carried, and the step after it stalled, the lid dragged
-  to 27-30 deg (4 of 4, no fall) -- as before the rule.
+  flown again (B15), the 12 lifts of drawers' handles and doors' levers that
+  read held fast (10) or out of time (2) rose -0.02 to 1.15 cm and moved
+  0.8-2.6 cm (a door's lever lifted with its door open moved 2.6 cm, rising
+  0.8, and ran to the bound). On the release tree every one of C12's 139
+  lifts read "distance", and Ben's bar flew identical, 936 of 936 pairs on
+  one pod, none of its 1,872 flights lifting a hand at a walk's start (B15).
+  Flown again on B8's CPU type (a Threadripper PRO 7995WX; B15), the four
+  tries replayed B8's line for line, each lift ending "out of time" at the
+  bound, `went` 6.9-7.3 cm and the gripper held; with the rule each cup was
+  carried and each try passed (the place laid in 366-451 s, no fall). The
+  chest's knob comes away on the lid's hinge: it rose 2.35-2.64 cm, the lid
+  opening 4.5-5.5 deg, read "distance" and was carried, and the step after
+  it stalled, the lid dragged to 27-30 deg (4 of 4, no fall) -- as before the
+  rule.
 - **The wrist keeps the hand turned against the floor as it was, solved on
   the stand's statue.** Solved on the model as it stood -- bowed 0.3 rad for
   the table reference's plate grip -- the plate rode 15-17 deg tipped once the

@@ -942,10 +942,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     DISTANCE: a pull whose arm's solve misses by more than `reach.BLOCKED_M`
     ends before it reads its distance, and one whose posture is still coming
     runs on to `CARRY_LIFT_S` -- read off the word, four cups on the pass's
-    bar that rose 2.5-6.2 cm were let go at that bound and fell. ⚠ THE RISE,
+    bar that rose 6.8-7.1 cm were let go at that bound and fell. ⚠ THE RISE,
     NEVER `moved`, which counts the hand's drift across its line: a door's
-    lever lifted with the door open moved 2.6 cm, rose 0.8 and read held
-    fast."""
+    lever lifted with the door open moved 2.6 cm, rose 0.8 and ran to the
+    bound."""
     rep = self.reach.report[side] or {}
     return rep.get("why") == "distance" or (
       float(rep.get("went") or 0.0) >= CARRY_LIFT_M and self.reach.grippers[side].held())
