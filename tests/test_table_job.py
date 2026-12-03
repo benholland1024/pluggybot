@@ -540,6 +540,10 @@ SET_OUT_WORDS = {
   "clear_table": "When a job to clear it is offered, the place is left as after a meal: two "
                  "plates, the cup and the fork used at the place, with trash among them, a drink "
                  "can and a crumpled napkin.",
+  # ...and two tables cleared's (#758, a draft: its world held to these words
+  # in `test_clear_tables.py`)
+  "clear_tables": "When it is offered, each place is left as after a meal, a plate, a fork and "
+                  "a drink can on it",
 }
 
 
@@ -624,7 +628,7 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
       kind, restaurant.TABLE, 0.0).as_context(0.0)["directions"]
     assert SET_OUT_WORDS[kind] in words, kind
     assert words == (area["byKind"][kind] if kind in area.get("byKind", {}) else area)["directions"]
-    if kind == "clear_table":
+    if kind in ("clear_table", "clear_tables"):
       continue
     for k in range(32):
       restaurant.set_out(model, data, restaurant.TABLE, k, kind=kind)
@@ -654,8 +658,9 @@ def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
   task names (`TaskProducer._offer_one`), never puts one up while another's
   offer stands or its job is held, and never sets the pieces out from under
   a job. The served cadence names the table's three kinds (Challenges.md
-  §12); with the table cleared joined to them (#757's stage 1, not offered),
-  as an offering of it would, ticked over two sim days on a board of its own
+  §12); with the table cleared and the tables cleared joined to them (#757's
+  and #758's stage 1, not offered), as an offering of each would, ticked over
+  two sim days on a board of its own
   -- offers left to lapse, every other table offer taken, held its minutes
   and failed -- it never stands two table tasks at once, and offers each
   kind."""
@@ -669,12 +674,13 @@ def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
   kinds = {}
   for k, v in served.kinds.items():
     if k == "stock_shelf":
-      # the table cleared (#757's stage 1, not offered) at its place before it
+      # the table cleared and the tables cleared (#757's and #758's stage 1,
+      # not offered) at their places before it
       kinds.update({t: {} for t in TABLE_KINDS if t not in served.kinds})
     kinds[k] = v
   beat = _replace(served, kinds=kinds)
-  assert list(beat.kinds)[-4:] == ["set_table_pass", "set_table_shelf", "clear_table",
-                                   "stock_shelf"]
+  assert list(beat.kinds)[-5:] == ["set_table_pass", "set_table_shelf", "clear_table",
+                                   "clear_tables", "stock_shelf"]
   assert set(TABLE_KINDS) <= set(beat.kinds), "the rotation with the table's three"
   board = TaskBoard(path=None)
   maker = TaskProducer(board, beat, world_targets(HUMANOID_HOME, procedures=True))

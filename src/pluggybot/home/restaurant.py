@@ -22,6 +22,15 @@ A table cleared (#757, stage 1) adds a second plate, the trash, a tray and
 a bin (`activity.clearing`), set out by its kind and put away with the
 dishware -- in a world that has them (`attach_clearing`), which no served
 house is until its job is offered (`CLEAR_SERVED`).
+
+Clearing several tables (#758, stage 1) adds table 1's place -- its plate,
+fork and can and its card -- and the bus tray on table 1, takes table 1's
+south chair away, and shares #757's can and bin (`attach_tables`,
+`take_chair`): in no served house until its job is offered
+(`TABLES_SERVED`). Its kind is offered at table 0, so the board holds one of
+the table's kinds at a time; each kind's set-out puts every other kind's
+things away -- the bus tray wears the tray's tag (98), and the two trays are
+never out together.
 """
 
 from __future__ import annotations
@@ -50,6 +59,20 @@ SURFACE_Z = ct.TABLE_H
 #: fingerprint`: both robots' maps dropped at that deploy). An offline flight
 #: puts them in (`attach_clearing`; `scripts/solve.py --feature clear`).
 CLEAR_SERVED = False
+#: What clearing several tables adds (#758, `activity.clearing`): table 1's
+#: place, its card and the bus tray, its south chair taken away (#758's call
+#: 1, as table 0's is) -- in a served house only once its job is offered, as
+#: a table cleared's (`CLEAR_SERVED`): the bodies and the chair gone would
+#: move the world's geometry fingerprint. An offline flight puts them in, and
+#: #757's things with them, whose can and bin it shares (`attach_tables`,
+#: `take_chair`, `attach_clearing`; `scripts/solve.py --feature tables`).
+TABLES_SERVED = False
+#: Table 1's south chair, where the second place is cleared from (#758's
+#: call 1): the generator's `chairs`' second.
+TABLES_CHAIR = f"dining_table_{ct.TABLES_I}_chair_1"
+#: ...and the second place's card's tag, a place a robot finds as it finds
+#: table 0's (`humanoid.places.place_tags`, `world_config`'s `places`).
+TABLES_PLACE_TAGS = (cl.TABLES_TAG_OF[cl.TABLES_CARD],)
 
 
 def _middles() -> dict:
@@ -79,6 +102,20 @@ def _clear_middles() -> dict:
 
 
 CLEAR_PARK_AT = _clear_middles()
+
+
+def _tables_middles() -> dict:
+  """Where each of table 1's things waits put away, (x, y): under where its
+  set-outs stand it -- a piece's set-outs' middle in table 1's frame, the
+  card's place, the bus tray's middle."""
+  out = {p: ct.place1_to_world(*ct.CLEAR_SOURCES[each][0])
+         for p, each in zip(cl.TABLES_PIECES, ct.TABLES_EACH)}
+  out[cl.TABLES_CARD] = ct.place1_to_world(ct.CARD_IN, 0.0)
+  out[cl.BUS_TRAY] = ct.place1_to_world(*ct.TABLES_TRAY[0])
+  return out
+
+
+TABLES_PARK_AT = _tables_middles()
 
 
 def attach(spec, draw: int = 0) -> None:
@@ -113,6 +150,33 @@ def attach_clearing(spec, draw: int = 0) -> None:
     dw.park_body(body, CLEAR_PARK_AT[name])
 
 
+def take_chair(spec) -> None:
+  """Table 1's south chair taken out of a world's `spec` (#758's call 1), as
+  the generator leaves table 0's out: the second place's robot stands there.
+  A body of the house's own, so found by its name whatever is attached."""
+  spec.delete(spec.body(TABLES_CHAIR))
+
+
+def attach_tables(spec, draw: int = 0) -> None:
+  """What clearing several tables adds into a world's `spec`, put away (by
+  the bodies themselves, as `attach_clearing`'s): table 1's plate, fork and
+  can at draw `draw`'s weights and friction, its card -- a mocap body -- and
+  the bus tray, each where its set-out puts it, then parked. #757's things
+  are `attach_clearing`'s and the chair `take_chair`'s."""
+  so = ct.tables_set_out(draw)
+  bodies = {}
+  for name in cl.TABLES_PIECES:
+    x, y, yaw = so.pieces[name]
+    bodies[name] = cl.attach_table_piece(spec, name, (x, y), yaw, SURFACE_Z, so.tables_load)
+  x, y, yaw = so.card_1
+  bodies[cl.TABLES_CARD] = dw.attach_card(spec, (x, y), yaw, SURFACE_Z, name=cl.TABLES_CARD,
+                                          mocap=True, tag=cl.TABLES_TAG_OF[cl.TABLES_CARD])
+  x, y, yaw = so.containers[cl.BUS_TRAY]
+  bodies[cl.BUS_TRAY] = cl.attach_bus_tray(spec, (x, y), yaw, SURFACE_Z)
+  for name, body in bodies.items():
+    dw.park_body(body, TABLES_PARK_AT[name])
+
+
 def present(model) -> bool:
   """Whether this world has the place's dishware, put away to be set out
   (the set-out's own world has its pieces fixed in place, no card to move)."""
@@ -131,14 +195,26 @@ def clearing_present(model) -> bool:
     return False
 
 
+def tables_present(model) -> bool:
+  """Whether this world has what clearing several tables adds, put away to
+  be set out (`attach_tables`), and #757's things it shares."""
+  try:
+    return int(model.body(cl.BUS_TRAY).mocapid[0]) >= 0 and clearing_present(model)
+  except KeyError:
+    return False
+
+
 def _bodies(model) -> tuple[str, ...]:
   """The bodies an offer at the table sets out and the sweep puts away: the
-  dishware's, and a table cleared's where the world has them."""
-  return (*BODIES, *cl.BODIES) if clearing_present(model) else BODIES
+  dishware's, and a table cleared's and several tables' where the world has
+  them."""
+  out = (*BODIES, *cl.BODIES) if clearing_present(model) else BODIES
+  return (*out, *cl.TABLES_BODIES) if tables_present(model) else out
 
 
 def _park_at(model) -> dict:
-  return {**PARK_AT, **CLEAR_PARK_AT} if clearing_present(model) else PARK_AT
+  out = {**PARK_AT, **CLEAR_PARK_AT} if clearing_present(model) else PARK_AT
+  return {**out, **TABLES_PARK_AT} if tables_present(model) else out
 
 
 def drawn(target: str, k: int) -> dw.Load:
@@ -169,6 +245,11 @@ def redraw(model, data, target: str, k: int) -> None:
     more = cl.draw(k)
     for p in cl.PIECES:
       _weigh(model, p, float(getattr(more, f"{p}_kg")), float(more.friction))
+  # ...and table 1's place, where the world has it (#758), so too
+  if tables_present(model):
+    t1 = cl.draw_tables(k)
+    for p in cl.TABLES_PIECES:
+      _weigh(model, p, float(getattr(t1, f"{p}_kg")), float(t1.friction))
   dw.set_const(model)
 
 
@@ -188,17 +269,27 @@ def _weigh(model, piece: str, kg: float, friction: float) -> None:
 #: kitchen's shelf (its full task; `counter.shelf_set_out`), the card at the
 #: table each way -- or the place after a meal, with what it left and the
 #: tray and the bin it is cleared into (#757; `counter.clear_set_out`, in a
-#: world that has them: `attach_clearing`).
+#: world that has them: `attach_clearing`) -- or two places after a meal,
+#: table 0's and table 1's, with the bus tray and the bin (#758;
+#: `counter.tables_set_out`, in a world that has them: `attach_tables`).
 SET_OUTS = {"set_table": ct.table_set_out, "set_table_pass": ct.pass_set_out,
-            "set_table_shelf": ct.shelf_set_out, "clear_table": ct.clear_set_out}
+            "set_table_shelf": ct.shelf_set_out, "clear_table": ct.clear_set_out,
+            "clear_tables": ct.tables_set_out}
 
 
 def sets_out(model, kind: str) -> bool:
   """Whether this world has what an offer of `kind` sets out at the table:
   the dishware, and for a table cleared its tray, bin and pieces too
-  (`attach_clearing`), which no served house has in #757's stage 1."""
-  return present(model) and (SET_OUTS.get(kind) is not ct.clear_set_out
-                             or clearing_present(model))
+  (`attach_clearing`), which no served house has in #757's stage 1 -- and
+  for several tables table 1's place and the bus tray (`attach_tables`),
+  which none has in #758's."""
+  if not present(model):
+    return False
+  if SET_OUTS.get(kind) is ct.clear_set_out:
+    return clearing_present(model)
+  if SET_OUTS.get(kind) is ct.tables_set_out:
+    return tables_present(model)
+  return True
 
 
 def set_out(model, data, target: str, k: int, kind: str = "set_table") -> None:
@@ -210,19 +301,40 @@ def set_out(model, data, target: str, k: int, kind: str = "set_table") -> None:
   # ...refused before anything is drawn into the world
   if SET_OUTS[kind] is ct.clear_set_out and not clearing_present(model):
     raise KeyError(f"this world has no tray or bin to clear {target} into")
+  if SET_OUTS[kind] is ct.tables_set_out and not tables_present(model):
+    raise KeyError(f"this world has no second place or bus tray to clear {target} with")
   so = SET_OUTS[kind](k)
   redraw(model, data, target, k)
+  # ...every kind puts away what another kind left out that it does not set
+  # out itself: the producer offers on the step the table comes free, before
+  # the sweep puts anything away -- the tray stood where the fork is laid
+  # (#757's review) -- and the two trays wear one tag (#758)
   if isinstance(so, ct.ClearSetOut):
+    _park_unless(model, data, TABLES_PARK_AT if tables_present(model) else {})
     dw.place(model, data, {p: so.pieces[p] for p in dw.PIECES}, so.card, SURFACE_Z)
     cl.place(model, data, {p: so.pieces[p] for p in cl.PIECES}, so.containers, SURFACE_Z,
              heights=so.heights)
     return
-  # ...and any other kind puts away what a table cleared left out: the
-  # producer offers on the step the table comes free, before the sweep puts
-  # anything away, and the tray stood where the fork is laid (#757's review)
-  if clearing_present(model) and not dw.parked(model, data, CLEAR_PARK_AT):
-    dw.park(model, data, CLEAR_PARK_AT)
+  if isinstance(so, ct.TablesSetOut):
+    out = {"plate", "fork", "can", "bin"}
+    _park_unless(model, data, {n: xy for n, xy in {**PARK_AT, **CLEAR_PARK_AT}.items()
+                               if n not in out and n != "place_card"})
+    dw.place(model, data, {p: so.pieces[p] for p in ("plate", "fork")}, so.card, SURFACE_Z)
+    cl.place(model, data, {"can": so.pieces["can"]}, {"bin": so.containers["bin"]}, SURFACE_Z)
+    cl.place(model, data, {p: so.pieces[p] for p in cl.TABLES_PIECES},
+             {cl.BUS_TRAY: so.containers[cl.BUS_TRAY]}, SURFACE_Z)
+    dw.place(model, data, {}, so.card_1, SURFACE_Z, card_name=cl.TABLES_CARD)
+    return
+  _park_unless(model, data, {**(CLEAR_PARK_AT if clearing_present(model) else {}),
+                             **(TABLES_PARK_AT if tables_present(model) else {})})
   dw.place(model, data, so.pieces, so.card, SURFACE_Z, piece_z=so.surface)
+
+
+def _park_unless(model, data, at: dict) -> None:
+  """The bodies of `at` put away there unless they are already: what a kind
+  does not set out, left out by another."""
+  if at and not dw.parked(model, data, at):
+    dw.park(model, data, at)
 
 
 def put_away(model, data, target: str) -> None:
@@ -294,19 +406,42 @@ def _spots(model) -> list[tuple[np.ndarray, float]]:
         x, y, dx, dy = x + ux, y + uy, dx + udx, dy + udy
       out.append((np.array([*to_world(x, y), z]), radius(piece) + float(np.hypot(dx, dy))))
   out.append((np.array([*ct.place_to_world(ct.CARD_IN, 0.0), SURFACE_Z]), radius("place_card")))
+  # ...and table 1's place, where the world has it (#758): its pieces where
+  # table 0's are in its own frame, and its card
+  if tables_present(model):
+    for piece, each in zip(cl.TABLES_PIECES, ct.TABLES_EACH):
+      (x, y), (dx, dy), _ = ct.CLEAR_SOURCES[each]
+      out.append((np.array([*ct.place1_to_world(x, y), SURFACE_Z]),
+                  radius(piece) + float(np.hypot(dx, dy))))
+    out.append((np.array([*ct.place1_to_world(ct.CARD_IN, 0.0), SURFACE_Z]),
+                radius(cl.TABLES_CARD)))
   return out
 
 
-def _boxes() -> list[tuple[np.ndarray, float, np.ndarray, float, float]]:
+def _boxes(tables: bool = False) -> list[tuple[np.ndarray, float, np.ndarray, float, float]]:
   """Where a table cleared's tray and bin stand, as boxes (`in_the_way`'s):
   each one's middle (x, y), its turn, its half-extents across the floor
-  grown by its draw's spread, and the heights its walls span, m."""
+  grown by its draw's spread, and the heights its walls span, m -- and,
+  `tables`, where several tables' bus tray and bin stand (#758)."""
   out = []
   for (xy, spread), inside, wall, z0, top in (
       (ct.CLEAR_TRAY, cl.TRAY_IN, cl.TRAY_WALL, SURFACE_Z, SURFACE_Z + cl.TRAY_FLOOR + cl.TRAY_RIM),
       (ct.CLEAR_BIN, cl.BIN_IN, cl.BIN_WALL, 0.0, cl.BIN_H)):
     half = np.array([inside[0] + wall + spread[0], inside[1] + wall + spread[1]])
     out.append((np.array(ct.place_to_world(*xy)), math.pi / 2, half, z0, top))
+  if tables:
+    # ...the bus tray's box reaching past its far wall (east, its frame's x)
+    # to its flag's back, its draw's spread across table 1's frame -- whose
+    # y is the tray's x turned -- and the bin's in the aisle, turned as
+    # #757's
+    reach = (cl.BUS_FLAG_GAP + 2 * cl.BUS_FLAG[1]) / 2
+    (x, y), (dx, dy) = ct.TABLES_TRAY
+    half = np.array([cl.BUS_IN[0] + cl.TRAY_WALL + reach + dy, cl.BUS_IN[1] + cl.TRAY_WALL + dx])
+    out.append((np.array(ct.place1_to_world(x, y - reach)), 0.0, half, SURFACE_Z,
+                SURFACE_Z + 2 * cl.BUS_FLAG[2]))
+    (x, y), (dx, dy) = ct.TABLES_BIN
+    half = np.array([cl.BIN_IN[0] + cl.BIN_WALL + dx, cl.BIN_IN[1] + cl.BIN_WALL + dy])
+    out.append((np.array(ct.place1_to_world(x, y)), math.pi / 2, half, 0.0, cl.BIN_H))
   return out
 
 
@@ -329,7 +464,7 @@ def in_the_way(model, data, target: str, geoms) -> bool:
     return True
   if not clearing_present(model):
     return False
-  for middle, yaw, half, z0, top in _boxes():
+  for middle, yaw, half, z0, top in _boxes(tables_present(model)):
     rel = at[:, :2] - middle
     along = rel @ np.array([math.cos(yaw), math.sin(yaw)])
     across = rel @ np.array([-math.sin(yaw), math.cos(yaw)])

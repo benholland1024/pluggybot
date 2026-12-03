@@ -1254,7 +1254,8 @@ def test_the_directions_pass_the_dispatcher_test():
   # ...the areas' own tags, and the cubes their directions name (#407), the
   # storeroom counter's row and the handles under it (#559), the
   # restaurant's place card and its dishware (#560), the shop shelf's
-  # labels and its products (#736), and the loading zone's rack's pair (#761)
+  # labels and its products (#736), the loading zone's rack's pair (#761),
+  # and the second place's card and pieces (#758)
   from pluggybot.perception import tags
   assert set(addresses.tag_names()) == {*PLATE_TAG_IDS, *area_ids(), *BLOCK_TAG_IDS,
                                         *MASS_TAG_IDS,
@@ -1264,7 +1265,8 @@ def test_the_directions_pass_the_dispatcher_test():
                                         *tags.CUBE_TAG_IDS, *tags.MAT_TAG_IDS,
                                         *tags.PLACE_TAG_IDS, *tags.DISH_TAG_IDS,
                                         *tags.LABEL_TAG_IDS, *tags.STOCK_TAG_IDS,
-                                        *tags.LOADING_TAG_IDS, *tags.CLEAR_TAG_IDS}
+                                        *tags.LOADING_TAG_IDS, *tags.CLEAR_TAG_IDS,
+                                        *tags.TABLES_TAG_IDS}
 
 
 def test_a_tag_two_areas_name_is_named_the_same_in_both():

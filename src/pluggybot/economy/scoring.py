@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pluggybot.challenge import clear, door, drawer, lid, place, shelf, table
+from pluggybot.challenge import clear, clears, door, drawer, lid, place, shelf, table
 
 #: The evaluation tiers, in the design doc's own order.
 TIERS = ("auto", "hidden", "visitor", "narrative")
@@ -506,6 +506,10 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   # into a tray, the plates stacked, the trash into a bin, practiced offline
   # as the table's place is.
   "clear": clear.eval_clear,
+  # Several tables cleared (issue #758, its second rung, stage 1): two
+  # places' dishes into one bus tray, the plates one stack, their trash into
+  # one bin, practiced offline as the table's place is.
+  "clears": clears.eval_clears,
   # ...and set into the house (#559, stage 3): the humanoids' first jobs,
   # each its check's predicate under a row of its own -- paid, and shown
   # where a world offers it -- the practice's rows unpaid beside them
@@ -526,6 +530,8 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   "stock_shelf_far": shelf.eval_shelf,
   # ...and the place cleared (#757, stage 1: unoffered, unpaid)
   "clear_table": clear.eval_clear,
+  # ...and the places cleared at two tables (#758, stage 1: unoffered, unpaid)
+  "clear_tables": clears.eval_clears,
 }
 
 
@@ -647,6 +653,8 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "shelf": shelf.sample_shelf,
   # ...and a table cleared's pieces (#757), off them, the tray and the bin.
   "clear": clear.sample_clear,
+  # ...and several tables' (#758), off them, the bus tray and the bin.
+  "clears": clears.sample_clears,
   # ...and the humanoids' served jobs (#559), off the same props on the
   # storeroom's counter -- called by the grade on the seam (`HubLifecycle.
   # _grade_hands_routine`), which hands each the watch it kept from the
@@ -661,6 +669,7 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "set_table_shelf": table.sample_table,
   "stock_shelf_far": shelf.sample_shelf,
   "clear_table": clear.sample_clear,
+  "clear_tables": clears.sample_clears,
 }
 
 
