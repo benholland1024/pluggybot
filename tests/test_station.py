@@ -750,7 +750,9 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
   """The clock is its own (#703's option 2), never its belief: set as its
   dock puts the plug in, read by its undock (`HumanoidBody.plugged_s`),
   forgotten once the plug is out; where it does not know (a save from
-  before the clock), as far as a creep goes."""
+  before the clock), as far as a creep goes. And the station as its dock
+  saw it lives as long, which a save carries (#801): kept through an
+  unplug that left the plug in, forgotten once one takes it out."""
   import types
   from pluggybot.body import RackPose
   from pluggybot.humanoid.body import HumanoidBody
@@ -791,16 +793,20 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
       return _done({"why": "stepped"})
   body = Body()
   assert _drive(body.dock_routine()) == "docked" and body.mission.plugged_t == 100.0
+  seen = RackPose(0.35, -0.075, 0.0)
+  assert body._station_seen == seen, "the station as its dock saw it"
   body.plugged = True
   for plugged_s in (300.0, charge.CREPT_AFTER_S + 60.0, 3000.0):
     body._d.time = 100.0 + plugged_s
     _drive(body.undock_routine())
     assert asked.pop() == charge.crept(plugged_s), plugged_s
     assert body.mission.plugged_t == 100.0, "kept while its plug is in"
+    assert body._station_seen == seen, "...and the station its dock saw"
   assert charge.crept(300.0) is None and charge.crept(3000.0) is not None
   out[0] = True
   _drive(body.undock_routine())
   assert body.mission.plugged_t is None, "forgotten once the plug is out"
+  assert body._station_seen is None, "...and the station its dock saw"
   # ...and a charge whose length it does not know -- a save from before the
   # clock, or a clock ahead of the world's -- as far as a creep goes
   body.plugged, out[0] = True, False

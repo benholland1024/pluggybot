@@ -591,13 +591,26 @@ class HumanoidBody(Body):
 
   def kept_state(self):
     """What it believes and what its controllers hold, for a restart (#559:
-    `HumanoidMission.kept_state`), and whether it rests."""
-    return self.mission.kept_state()
+    `HumanoidMission.kept_state`), and whether it rests -- and the station
+    as its dock last saw it, in the believed world (#801), which its unplug,
+    a re-plug and the dock's fix place the station by: forgotten, a restored
+    unplug looked afresh where the charge flown straight through took none."""
+    state, arrays = self.mission.kept_state()
+    seen = self._station_seen
+    return {**state, "stationSeen": (None if seen is None else
+                                     [float(seen.x), float(seen.y), float(seen.yaw)])}, arrays
 
   def restore_kept(self, state, arrays) -> bool:
     if "legs" not in state:
       return False                      # saved before a humanoid kept any
-    return self.mission.restore_kept(state, arrays)
+    mapped = self.mission.restore_kept(state, arrays)
+    # ...only of the station it was saved choosing, chosen back (#801): a save
+    # from before it saw none
+    seen = state.get("stationSeen")
+    self._station_seen = (RackPose(*(float(v) for v in seen))
+                          if seen is not None and state.get("station") == self.mission.station
+                          else None)
+    return mapped
 
   def book_owed(self) -> bool:
     return self.mission.book_owed()
@@ -1815,8 +1828,9 @@ class HumanoidBody(Body):
   def forget_world(self) -> None:
     """`Body.forget_world`: the map, its layer, the walls it is kept off,
     the plan it last made, the places it found, a search its interrupt
-    stopped, and a step aside under way to a spot on that map
-    (`HumanoidWay.drop_aside`), gone."""
+    stopped, a step aside under way to a spot on that map
+    (`HumanoidWay.drop_aside`), and the station as its dock last saw it,
+    in the frame the belief leaves (#801), gone."""
     m = self.mission
     m.drop_aside()
     m.forget_map()
@@ -1824,6 +1838,7 @@ class HumanoidBody(Body):
     m.low[:] = 0.0
     m._walls_t, m._walls_mask, m._plan_memo = None, None, None
     m._find_kept = None
+    self._station_seen = None
 
   def plan_frontier(self, blacklist):
     from pluggybot.behavior.navigation import plan
@@ -2067,7 +2082,7 @@ class HumanoidBody(Body):
     median, 0.7 without."""
     if (self._station_seen is not None and self._station is not None
         and self._fix_at(self._station_seen) is not None):
-      self._station_seen = None
+      self._station_seen = None           # ...as `_fix_at`'s `forget_world` did (#801)
       if self.mission.matcher is not None:
         self.mission.matcher.anchored()
 
@@ -2110,7 +2125,9 @@ class HumanoidBody(Body):
                                              back=charge.crept(self.plugged_s))
       self._charge_trace.append({"undock": why})
     if not self.charging():
-      self.mission.plugged_t = None
+      # ...and the station its dock saw, once this unplug has the plug out
+      # (#801): the next charge's dock sees it again before anything reads it
+      self.mission.plugged_t, self._station_seen = None, None
     yield from self.step_routine(0.0, 0.0, math.pi)
 
   def charge_trace(self) -> str:

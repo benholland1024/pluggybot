@@ -254,6 +254,11 @@ MAP_GONE = "the map I had and the places I had found are gone"
 #: call of 11-16), in its History line's words (Observatory.md, its period).
 NEVER_BEGAN = ("the run I said it beside never began -- I still hold it, "
                "and its time runs on")
+#: Why a take of an offer whose set-out a restart holds back is refused
+#: (#802, `_held_back`), in its History line's words (Observatory.md, its
+#: period).
+HELD_BACK = ("its things are not set out while a robot stands where they go, "
+             "and it cannot be taken until they are")
 #: A grade waiting on a run no errand has been built for yet (#706).
 NO_RUN_YET = object()
 
@@ -5886,6 +5891,22 @@ class HubLifecycle:
     if t is not None and t.open:
       self._set_out_job(t)
 
+  def _held_back(self, task) -> bool:
+    """Is an open job's set-out held back (#802): its things put away under
+    the floor, where a restart put them for a robot standing where they go
+    (`set_out_unseen`), until the sweep sets them out (`_set_out_held_back`)?
+    While it is, no robot is shown its offer (`shown_offers`) and a take of
+    it is refused (`_claim_task`): its sentence says its things were set
+    out. Only a job whose offer sets its things out (`TaskKind.draws`), in
+    an area that puts them away at all (`in_the_way`: the counter's props
+    stay out). A read of the world, nothing kept."""
+    from pluggybot.economy.tasks import KINDS
+    from pluggybot.home import jobs
+    area = jobs.area_of(task.target)
+    return (task.open and getattr(KINDS.get(task.kind), "draws", False)
+            and area is not None and hasattr(area, "in_the_way")
+            and area.present(self.model) and area.away(self.model, self.data, task.target))
+
   def restore_jobs(self) -> None:
     """After a restart (#559, #560): the world file carries each target's
     compiled draw, and the newest offer on it still means the one it drew --
@@ -6632,6 +6653,10 @@ class HubLifecycle:
     if task is None or not task.claimable(now, self.claim_budget_wh):
       return self._no_take(task_id, task,
                            self._not_mine(task, now, self.claim_budget_wh))
+    if self._held_back(task):
+      # ...nor while a restart holds its things back (#802): taken, its holder
+      # walked to where they go and held its own job's things away
+      return self._no_take(task.id, task, HELD_BACK)
     from pluggybot.economy.tasks import KINDS
     other = None
     if KINDS[task.kind].discharge == "act":
@@ -8368,7 +8393,9 @@ def shown_offers(life) -> list[dict]:
   what it pays, and whether it can be taken RIGHT NOW. The claimability
   flag is computed here rather than left to the model, because "can I
   afford this" is arithmetic with a right answer (issue #21). Never an
-  offer done TO this robot, nor one it declined (issue #228).
+  offer done TO this robot, nor one it declined (issue #228), nor one whose
+  things a restart holds back (#802, `HubLifecycle._held_back`): its
+  sentence says they were set out.
 
   ⚠ FILTERED ON `claim_budget_wh`, THE OFFER RAIL, NOT ON `spendable_wh`:
   where there is a mind the rail is off and the rules say an offer it
@@ -8377,9 +8404,10 @@ def shown_offers(life) -> list[dict]:
   """
   if life.tasks is None:
     return []
+  held = {t.id for t in life.tasks.offered() if life._held_back(t)}
   return life.tasks.context(float(life.data.time), life.claim_budget_wh,
                             limit=TASKS_SHOWN, reader=life.robot_name,
-                            hidden=life.declined)
+                            hidden=life.declined | held)
 
 
 def overseer_context(life) -> dict:

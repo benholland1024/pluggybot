@@ -911,8 +911,12 @@ save a filmstrip PNG named after the script.
   its drivers' steps and targets, the gains they set in the MODEL, its
   senses' noise, its reach, its reckoning's planted foot, the walls its
   layer is kept off, ⚠ its MODELS OF ITSELF as last posed, which the band
-  and a look are placed through until the next tick, `SelfModel.kept_state`),
-  never with a hand out (`Body.working`); a test saving
+  and a look are placed through until the next tick, `SelfModel.kept_state`;
+  ⚠ and the station as its dock last saw it, which its unplug places the
+  station by, where that station is chosen back -- `HumanoidBody.kept_state`,
+  #801: unkept, a restored unplug looked afresh and parted from the same
+  charge in one process; forgotten once an unplug takes the plug out, and
+  by `forget_world`), never with a hand out (`Body.working`); a test saving
   on a step every controller's period divides read a fresh reach as kept.
   ⚠ #558's two levers: a plan held `REPLAN_HOLD_S` (the Navigator's; it
   replanned every step its waypoints ran out short of the goal) and the
@@ -1250,7 +1254,14 @@ save a filmstrip PNG named after the script.
   held back so, or saved held back, is put away and set out once it moves
   (`set_out_unseen`, `placed_away`, `_set_out_held_back`: left as the save
   had it, it lay under the floor live, round 3); the put-away never waits on
-  it. ⚠ THE TABLE'S KINDS SHARE ITS ONE TARGET AND ITS ONE SET
+  it. ⚠ WHILE A SET-OUT IS HELD BACK, ITS OFFER IS SHOWN TO NO ROBOT AND A
+  TAKE OF IT IS REFUSED, SAID IN HISTORY (#802; `HubLifecycle._held_back`,
+  `shown_offers`, `_claim_task`, `HELD_BACK`; Webserver.md, "A restart is a
+  continuation"), never by leaving the holder out of the check, which sets
+  the cart down inside it. ⚠ No robot is told it stands in the way, as the
+  producer's `busy` tells none; a job held before such a restart is left as
+  it was.
+  ⚠ THE TABLE'S KINDS SHARE ITS ONE TARGET AND ITS ONE SET
   OF DISHWARE, so one is offered or held at a time once more than set_table's
   is offered (the producer books a
   target any open task names; `test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence`):
