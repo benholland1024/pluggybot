@@ -1698,7 +1698,9 @@ save a filmstrip PNG named after the script.
   where the stance went in the frame before (`step.*`; and while a `reach` or
   a `withdraw` ran, `reach.*` and `withdraw.*`, #746: a posture swivelled
   Luca's feet 15-26 deg, by its legs' reckoning, `Body.reckoned`, nothing
-  read afresh) -- ⚠ ITS LEGS, AND
+  read afresh; ⚠ their `dx` and `dy` 0 where #740's rule read both soles
+  planted at every one of the legs' readings as it ran and it turned under
+  `steps.PLANTED_TURN_RAD`, 5 deg: `Body.unplanted`, #803) -- ⚠ ITS LEGS, AND
   EVERY WALK'S, GO BACK TO THE STANDING POLICY ONLY ONCE BOTH SOLES HAVE READ
   PLANTED `PLANTED_S` (0.1 s) RUNNING (#740; `HumanoidMission.
   to_stand_routine`, `odometry.PlantedRun`; SimNotes, "The step's hand-back
