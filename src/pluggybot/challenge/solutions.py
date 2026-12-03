@@ -1868,7 +1868,7 @@ TABLES_STEP = '''  w = 0
 TABLES_TRAY_STEP = '''  w = 0
   for i in range(2):
     a = x - %(ahead)g
-    b = y - %(side)g
+    b = y - %(side)g + %(fork_in)g * (g == 1)
     a = a - (a - 0.45) * (a > 0.45) - (a + 0.3) * (a < -0.3)
     b = b - (b - 0.45) * (b > 0.45) - (b + 0.45) * (b < -0.45)
     if a * a + b * b > 0.0009:
@@ -1917,11 +1917,8 @@ def to_tray(g, u, v):
         z = read("spot.z") + 0.0226
   x = p + rx
   y = q + ry
-%(tray_step)s  if not reach("left", x - 0.01, y + 0.084 * (g != 1) - %(fork_in)g * (g == 1), z + 0.10, 0.5, 0, -0.866, 0, -1, 0):
+%(tray_step)s  if not reach("left", x - 0.01, y + 0.084 * (g != 1), z + 0.10, 0.5, 0, -0.866, 0, -1, 0):
     pass
-  if g == 1:
-    if not move_hand("left", x - 0.01, y, z + 0.10):
-      pass
   if g == 3:
     if spot(%(upper)d):
       if not move_hand("left", read("left.x") + x - read("spot.x"), read("left.y") + y - read("spot.y"), read("left.z")):
@@ -2028,8 +2025,10 @@ TABLES_RUN = '''def clear_%(name)s():
 #: 2.3-5.5 s, the hand swinging 7-18 cm out and 3-13 cm up: after a long one
 #: to the bin the hand's open threw the can off it (5 of the kept arm's 16),
 #: so the bin is held 0.15 m to the side; at the tray one turned a fork in
-#: its grip (16 of 46 lost), so a fork's hover is asked `fork_in` nearer the
-#: middle and carried out to it at its height.
+#: its grip (16 of 46 lost), so a fork's put stands `fork_in` further left
+#: and reaches straight over its place: carried out to it from a hover that
+#: much nearer the middle (round 2), 39 of 126 carries read out of reach and
+#: 16 of those lost the fork.
 TABLES_HOLDS = {"tray": (0.33, 0.20), "bin": (0.40, -0.15)}
 #: Where each dish goes in the bus tray's frame (x away from the robot, y to
 #: its left), m: the plates' stack in its right half, 4 cm off the wall at a
@@ -2082,7 +2081,7 @@ def _tables_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
     "wider": WIDER, "facing": FACING,
     # the stack: the plate under it, table 0's, and the one carried onto it
     "lower": dw.TAG_OF["plate"], "upper": cl.TABLES_TAG_OF["plate_t1"]}
-  terms["tray_step"] = TABLES_TRAY_STEP % {"ahead": ta, "side": ts}
+  terms["tray_step"] = TABLES_TRAY_STEP % {"ahead": ta, "side": ts, "fork_in": terms["fork_in"]}
   terms["bin_step"] = TABLES_STEP % {"ahead": ba, "side": bs}
   # callees first; `at` rides in each run's source (a library holds eight
   # entries, the runs among them)
