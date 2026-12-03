@@ -593,6 +593,52 @@ def test_the_checkout_reference_aims_the_frame_s_carry_in_off_a_look_after_its_r
   assert aimed(0, 0, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
 
 
+def test_the_checkout_reference_picks_again_where_its_lift_left_nothing_held():
+  """A frame closed on across its 2 cm edge read held, its lift let it go,
+  and L carried on with an empty hand to the window and the mat (round 12's
+  rows: 5 frames of 32 let go at the lift, each then never read). Now the
+  lift is part of the try: a lift that leaves the gripper reading nothing
+  held is a try that failed, picked again from a fresh look, and an item
+  whose tries both fail goes no further. Read off our reference's own
+  source: its try loop run on scripted verbs."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  fn = ast.parse(item).body[0]
+
+  def fly(held):
+    held = iter(held)
+    log = []
+    state = {"held": 0.0}
+
+    def verb(name, ok=True):
+      def f(*a, **kw):
+        log.append(name)
+        if name == "pull" and a[3] == 1 and a[1] == 0:
+          state["held"] = next(held)
+        return ok
+      return f
+    names = ("near", "open_hand", "spot", "reach", "move_hand", "close_hand", "pull", "withdraw", "side",
+             "wait")
+    ns = {n: verb(n) for n in names}
+    seen = {"spot.nx": 1.0, "spot.ny": 0.0, "spot.x": 0.45, "spot.y": 0.2, "spot.z": 0.9, "left.x": 0.42,
+            "left.y": 0.2, "left.z": 0.97, "register.lines": 0.0}
+    ns.update({"atan2": math.atan2, "cos": math.cos, "sin": math.sin,
+               "read": lambda n: state["held"] if n == "left.held" else seen[n]})
+    src = ast.Module(body=[fn], type_ignores=[])
+    exec(compile(src, "item", "exec"), ns)
+    try:
+      ns["item"](77, 0)
+    except StopIteration:
+      pass
+    return log
+  # ...lost at the first lift, held at the second: picked twice, then carried to the scanner
+  log = fly([0.0, 1.0])
+  assert log.count("close_hand") == 2 and "side" in log, log
+  # ...lost at both: the item goes no further, no sidestep to the scanner
+  log = fly([0.0, 0.0])
+  assert log.count("close_hand") == 2 and "side" not in log, log
+
 def test_the_checkout_reference_brings_a_held_hand_in_before_a_walk_carries_it():
   """A walk's hand-over lifts a hand that holds something 2 cm and lets go of
   one whose lift does not end on its distance (`mission.CARRY_LIFT_M`): from

@@ -1310,7 +1310,9 @@ FAR_LIBRARY, FAR = _far_job()
 #: `FRAME_GRIP_UP` over it (C2d's pick; #761's, from above and 2.5 cm over the
 #: frame's middle, was knocked off or out of reach at the counter, S2), and
 #: picked again from a fresh look where its reach, its carry in or its close
-#: failed (the shop shelf's, `hands_check.SHELF`); carried a sidestep right to
+#: failed, or its lift left nothing held -- an item whose tries both fail
+#: goes no further, never carried on with an empty hand (the shop shelf's,
+#: `hands_check.SHELF`); carried a sidestep right to
 #: the scanner by the layout, the hand brought `BACK_IN` toward the body
 #: first (and again before the sidestep to the mat where its reach to the
 #: window read false) -- a look for its tag with the hand still out
@@ -1385,13 +1387,17 @@ CHECKOUT_ITEM = '''def item(t,i):
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
+    if m==0:
+      u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz
+      pull("left",0,0,1,20,0.04,give=0)
+      if read("left.held")<1:m=4
     if m==0:g=1
     if g==0:
       open_hand("left")
-      if m<3:pull("left",-2,0,1,20,0.25,give=0)
+      if m!=3:pull("left",-2,0,1,20,0.25,give=0)
       withdraw("left")
-  u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
-  pull("left",0,0,1,20,0.04,give=0)
+  if g==0:return
+  l=read("register.lines")
   if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
   side(%(scan_c)g*i%(scan_f)+g*j)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(left)g,0)
