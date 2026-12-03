@@ -804,3 +804,77 @@ that deploy, an Observatory period of its own.
 **What it cannot grade**, beyond §6: the table's cleanliness beyond its
 pieces (no crumbs or spills are modelled), and how neatly the tray is packed
 beyond the stack.
+
+## 15. Clear two tables (issue #758, #560's bussing task, its second rung)
+
+#758's stage 1 (Ben's defaults of 2026-11-30, "all nine"): two places after a
+meal -- table 0's at card 93 and table 1's at card 100, each a plate, a fork
+and a drink can -- cleared into one bus tray on table 1 (the dishes) and one
+bin on the floor in the aisle behind table 1's place (the trash)
+(`challenge/clears.py`; table 1's place, the bus tray and the bin
+`activity/clearing.py`, put away and set out by `home/restaurant.py`; the
+set-out `counter.tables_set_out`, table 0's place #757's own draw and table 1's
+a stream of its own). Tags first: table 1's card wears 100 and its plate,
+fork and can 102, 104 and 105; the bus tray 98 on a flag past its far side
+(on its floor, a plate stacked over it would hide it) and the bin 99, #757's
+tray and bin numbers, never set out with #757's. The cups are a round of
+their own (Ben's call 7): 103 is kept for table 1's, and 101 for a third
+table's card.
+
+**The criteria**, written before any procedure flew them, in the BUS TRAY's
+frame and the BIN's, off their true poses, as §14's: (1) 5 s after the call
+every can rests in the bin and every dish in the bus tray, its middle inside
+the walls and its lowest point under the rim; (2) the plates one stack, the
+lowest flat on the tray's floor (4 mm, 10 deg) and the other flat on its
+rim, their middles within 3 cm; (3) no dish nothing of the robot touched
+ever came down faster than 0.5 m/s, while a can may be let fall into the
+bin; (4) nothing of the robot touches a piece, the tray or the bin during the
+hold; (5) in time; (6) no fall. The reason names every piece at fault once,
+by its place's card and its own tag ("the plate at card 100 (tag 102)"), as
+§14's does.
+
+**The layout is a draft for Ben** (#758's stage 1): table 1's south chair
+goes at load (a robot clearing table 1's place stands where it was), the bus
+tray stands on table 1's corner nearer table 0 -- on table 1, never between
+the tables, whose 0.13 m gap no tray spans -- and the bin in the aisle behind
+table 1's place, about (23.1, -12.9), where a walk from either place reaches
+it without passing the other robot's way to the pass.
+
+**Our reference** (`solutions.TABLES`: #757's walk to card 93's place, then
+`clear_table_0` and `clear_table_1`, which call `go`, `take`, `can`, `put` and
+`back` from its library -- eight entries in all, each under the
+3,000-character cap) clears the places one piece a trip, table 0's then table
+1's -- the can into the bin, then the fork and the plate into the bus tray,
+the second plate onto the first -- each take aimed off looks at the card and
+the piece, each put off a look at the tray's flag or the bin's tag. **Its
+bar**, written before any reference flight (#758's stage 1): 24 of 32 draws
+over the tour, a fall failing the try, each draw its own noise, masses,
+frictions and places, on one pod; then 32 draws sealed by the frozen commit,
+read once. **Not met** (A16's five rounds, the loop of 11-30): frozen as
+fbd2c412 and read once, 24 of 32 over the tour and 23 of 32 sealed by fbd2c41,
+no fall in the 64 -- the sealed half one short. On fresh dev draws it rose
+from 7 of 32 (round 1) to 25 (round 5) by the bin held 0.15 m to the side, a
+plate never drawn back, the can squeezed at 50 N, a fork's put standing
+further left (0.07 m) and reaching straight over its place, the can spotted
+again after the pre-pose and aimed through the reach's own turn, and a fork
+squeezed at 40 N -- the last 25 against its parent's 20, within the noise. Its
+17 misses at the bar: table 1's fork 6 (four takes, two lost in their put),
+the stack 3.04-3.8 cm off 4, a look that missed cutting the run 4, and one
+take each of table 0's fork, table 1's plate and table 1's can. The rounds,
+and what each miss was traced to, are SimNotes, "Clearing two tables".
+
+**The practice's row: none departs** -- `clears` is `shown: false`, paying 0;
+the job's row, `clear_tables`, pays nothing and is shown to no mind until its
+offering, when it is paid for its time as `set_table` is: its 36 minutes
+(`TABLES_MINUTES`) would pay 202.5, Ben's to round, and its energy is 23.12
+Wh from the dearest station, the house's (`estimate_wh`, measured).
+
+**Not served** (stage 1): `restaurant.TABLES_SERVED` is False, so no served
+house has table 1's place, the bus tray or the bin, and table 1's south chair
+stands -- the world's geometry fingerprint, both robots' maps, the scenes and
+the fixtures are as they were -- and an offline flight puts them in
+(`scripts/solve.py --feature tables`). Serving them moves the fingerprint, an
+Observatory period of its own.
+
+**What it cannot grade**, beyond §6: the tables' cleanliness beyond their
+pieces, and how the tray is packed beyond the stack.

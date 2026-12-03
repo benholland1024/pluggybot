@@ -15402,6 +15402,147 @@ built:
 The second pose, the SVD and each gripper's sample stay: each draws its own
 noise or reads what does.
 
+## Clearing two tables (issue #758)
+
+#758's stage 1 (Challenges.md §15): table 0's place and table 1's cleared --
+the dishes into one bus tray on table 1, the plates stacked, and the trash into
+the bin in the aisle behind table 1's place -- by our reference
+(`solutions.TABLES`, not offered). Each piece is picked as #757's reference
+picks it and carried by the walk to a standoff off card 93's find, one piece a
+trip. What flying it on dev draws taught, each true now:
+
+- **The walk to a standoff ends up to 14 cm further back than asked, and a
+  look carrying a can never bows** (dev smokes 7000-7002): so the tray's
+  standoff is 0.40 m short of its put and the bin's 0.50 -- from 0.56 m the
+  bin's tag, 0.3 m up, lay under the colour camera's picture -- and a look
+  that misses there steps back 0.2 m and looks again.
+- **A put asked further out than about 0.40 m turns the stance and dips the
+  grip** (dev smoke 7002): asked 0.405 and 0.46 m ahead after a 0.45 m step
+  that was clamped and left it short, the stance swivelled 3.8 and 5.7 deg
+  and the grip dipped to 0.75 m, a fork's jaw onto table 1's top beside the
+  tray at 116 N; asked 0.34-0.39 m, the grip stayed over 0.847 m and the
+  stance turned under 1.3 deg. So a step that leaves it short is taken again.
+- **The legs read a 0.4 m step 1.8-5.1 cm short** (dev smokes 7000-7004), and
+  a second step taken on that reading stood the robot 5 cm nearer than asked
+  (a reach at 0.279 m): the put's lowering pressed the idle right forearm and
+  the pelvis on table 1 at about 400 N, and the fork fell (dev smoke 7003;
+  #758's item 5). So at the tray the flag is read again after every step and
+  the target placed off it, and the legs' reckoning is used only where the
+  flag is not seen.
+- **The tray's flag stands at its far wall's right corner, past the plates'
+  half**: at the left, past the forks', it stood 39-42 deg left of a plate's
+  put's stance, beside the picture (34 deg at its top), and the plates were
+  aimed by the legs' reckoning alone (dev smoke 7003: the stack 3.1 cm off).
+  A pin projects the tag's corners through the colour camera from every put's
+  stance and the standoff, turned 6 deg either way. The flag's facing reads
+  the robot's heading to 0.04-0.25 deg.
+- **The stack is aimed at the lower plate's own tag, read beside the flag
+  from the standoff and held to it**: from the put's stance that tag is 68 deg
+  down, under the picture.
+- **A reach from the carry pose asked far to its side goes the long way
+  round** (round 1, 227 such reaches over both arms): asked under 0.18 m to
+  the side, none of 47 went long; 0.18-0.20 m, 38 of 90; 0.20 m or more, 85 of
+  90. A long one took 2.3-5.5 s (a short one 0.6-1.5), the hand swinging 7-18
+  cm out and 3-13 cm up on the way out's side way, and every fork lost in a
+  put (16 of the 60 forks D carried to the tray) and every can thrown off the
+  bin's open (5 in D, 5 in CW) followed one: a fork gripped at 25 N turns in
+  the jaws, and after a long reach to the bin the grip jumps 3-7 cm up and on
+  as the hand opens, the can leaving at 0.6-0.76 m/s.
+- **A plate drawn back toward the body after its take is let go by the walk**
+  (round 1): drawn back to 0.20 m, it met the forearm on the torso (21-44 N),
+  the walk's 2 cm lift at 20 N read short, and the walk let the plate go (7 of
+  D's 61 walks holding a plate).
+- **The tray put's hand drawn back 0.15 m before its withdraw (round 1's arm
+  CW, against #757's withdraw lifting the stacked plate) gained nothing**:
+  5 passes of 32 and 2 falls, against D's 7 and none.
+- **Round 2's four levers each moved their own mechanism** (D, E, EC on
+  7132-7163, each lever counted per arm off the recorder files): a fork hovered
+  0.05 m nearer the middle than its place (its first reach then short) lost 2
+  and 0 forks inside that reach where D lost 14; the bin held 0.15 m to the
+  side threw no can where D threw 5; a plate left where its lift put it, never
+  drawn back, was let go at no hand-over where D's were 9 times. E passed 14
+  of 32 and EC 17, D 7, none falling. The can's squeeze at 50 N (EC) moved
+  nothing of its own: cans left the hand off the bin's open 3, 2 and 3 times.
+- **A fork carried out from its hover to its place often reads out of reach,
+  and then is often lost** (round 2): the carry out read false in 39 of E's
+  and EC's 126 fork puts, 16 of those losing the fork, against 4 of the 87
+  that arrived; one ended 3 cm past its place and the lowering after it swept
+  the hand 28 cm. So the fork's put now stands that much further left and
+  reaches straight over its place (round 3's G).
+- **The tray's steps leave the place 0-4 cm off where they aim it**: aimed at
+  0.20 m to the side, D's fork reaches read a median 0.203-0.205 m; aimed at
+  0.15, E's and EC's hovers a median 0.152-0.157, 21-24 % at 0.17 or more.
+  The LEFT hand's fork reaches from the carry pose asked under 0.17 m never
+  went the long way (0 of 101), at 0.17-0.18 m 4 of 31, 0.18-0.19 m 12 of
+  35, 0.19-0.20 m 20 of 32.
+- **A can's take fails at its descent where the stance turned after the
+  spot** (rounds 1-4): over rounds 1-3's 380 can takes (table 0's counted once
+  a draw a tree), 52 failed, all but one at the move from 6 cm over the can to
+  its grip -- out of reach or held back, missed -- and they failed where the
+  grip was aimed 1 cm or more ahead AND left of the can's true middle (both
+  past 1.5 cm, 18 of 18; both 1-1.5 cm, 7 of 19; either under 1 cm, 1-6 %).
+  The spot reads the can within 7 mm; the arm's pre-pose then turns the
+  stance -0.019 rad (median), the reach +0.016 back and +0.010 more before the
+  descent. Taken nearer the middle instead (0.29 m right, round 3's GC), the
+  can failed more, out of reach under 0.28 m (14 of 42 there) -- so "a can
+  taken far to the right is the commonest miss" (rounds 1-2) read the stance's
+  turn as the side's. Spotted again after the pre-pose, its aim turned by the
+  reach's own `reach.turn` (within 0.005 rad of the truth; never
+  `reach.dx`/`dy`, which read a bow as the feet moving), takes failed 1 of 58
+  and 3 of 61 where the same tree without it failed 12 of 62 (round 4), none
+  aimed 1 cm off at the descent where it had 16; what is left is a descent out
+  of reach with the aim within 5 mm.
+- **A fork's put is lost by its first reach, asked by how far to the side**
+  (rounds 3-4, the forks carried to the tray by the side their put's first
+  reach was asked, five arms pooled): table 0's, 0 of 110 lost asked nearer
+  than 0.165 m and 13 of 43 at 0.165 m or more; so the put stands 0.07 m
+  further left (round 4's HF: none of its 30 asked past 0.165, none lost).
+  The carry out from a hover it replaced (round 2, above) also cost a fall:
+  its lowering swept the hand 23 cm and the withdraw caught table 1's chair at
+  104 N (round 3's ECc, 7178).
+- **Table 1's fork turns in the jaws where table 0's does not** (rounds 3-4):
+  10 deg or more by the end of its first put reach in 48 of 141 short reaches
+  (2.2 s or less) where table 0's turned in 1 of 140, 45 deg or more 9 against
+  0, and nearer the middle more often (HF, 17 of 27). The turn begins as the
+  hand rises from the carry pose and the fork falls out within 0.5 s, the pads
+  reading 49-114 N on the handle as it levers, nothing of the robot touching
+  anything over 20 N. Both forks are carried from the same place and asked the
+  same place (medians within 1 cm), gripped 2.1-2.2 cm behind their middles,
+  drawn from the same ranges, and the pads' friction is their own: why table
+  1's turns is not found (its reach takes 1.4 s where table 0's takes 1.2 and
+  swings 2-3 cm more toward the middle).
+- **The stack is aimed true and pushed off at its lowering** (rounds 3-4): the
+  lower plate's tag, read from the standoff, is within 1.5 cm in every put (0
+  of 150 off); the hand at the reach's end is 2 cm or more off it in 1-4 an
+  arm, and the lowering pushes the lower plate 1.5 cm or more in 4-9 an arm.
+  Up close the lower tag is under the colour camera's picture, and a look at
+  the upper plate's reads 6 of 54.
+- **A fork squeezed at 40 N turns in the jaws less, for a reason not
+  found** (round 5, I against its parent HF on 7228-7259): table 1's fork
+  turned 10 deg or more by its first put reach's end in 4 of 30 at 40 N where
+  25 N turned 16, and none left the hand before the put's open where 4 did;
+  table 0's turned in none at either. I passed 25 of 32 and HF 20, no fall --
+  8 draws gained and 3 lost, within the noise (HF itself read 18 on round 4's
+  draws). Why table 1's fork turns at 25 N where table 0's does not is still
+  not found: the squeeze is a lever, not the explanation.
+- **A look that misses cuts the run** (rounds 2-5): a look the run cannot do
+  without -- the card's after a blocked sidestep (`back`), the tray's, the
+  bin's, the run's first -- missed twice and ended the run, the pieces after
+  it left where they were, in 9 of rounds 2-4's 288 flights (6 at `back`'s)
+  and 3 of round 5's 64.
+- **The bar, frozen as fbd2c412 and read once, is not met** (#758's: 24 of 32
+  over the tour and 24 of 32 sealed, no fall): 24 of 32 over the tour and 23
+  of 32 sealed by fbd2c41, no fall in the 64. Its 17 misses are the rounds'
+  own kinds: table 1's fork 6 (four takes -- two closed on nothing, the pull
+  down that lowers the open hand to the fork held fast within about 1 cm and
+  the grip left 9 cm over the fork, two caught on their way out -- and two
+  lost in their put, of 120 forks carried), the stack 4 (the lower plate
+  pushed 2.0-3.1 cm by the upper's lowering, an offset of 1.1-1.6 cm at the
+  reach's end ending 3.04-3.8), a look that missed cutting the run 4 (two
+  after `back`'s walk gave up within 3 s, "no route over the floor mapped so
+  far"), and a take each of table 0's fork, table 1's plate and table 1's can.
+  Its slowest pass took 701.74 s from the claim to the call.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
