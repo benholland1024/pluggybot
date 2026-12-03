@@ -12,6 +12,7 @@ sensors stepping on -- on the served humanoid. The flown parity check is
 `scripts/determinism_spike.py --resume-at`.
 """
 
+import itertools
 import json
 import math
 from types import SimpleNamespace
@@ -21,6 +22,7 @@ import numpy as np
 import pytest
 
 from pluggybot import continuation, tick
+from pluggybot.activity.base import Activity, ActivitySet
 from pluggybot.body import RackPose, body_for
 from pluggybot.economy.tasks import TaskBoard
 from pluggybot.humanoid import model as hm
@@ -29,6 +31,7 @@ from pluggybot.mission.errand import programmed_errand
 from pluggybot.mind.thoughts import HISTORY
 from pluggybot.procedure.steps import Program, Step
 from pluggybot.robot import world_spec
+from pluggybot.telemetry import vitals
 from pluggybot.tick import MissionAborted
 from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
 from test_humanoid_body import _floor
@@ -1172,8 +1175,9 @@ def test_a_pair_starts_over_on_the_refused_saves_clock(tmp_path):
 def test_the_keeper_saves_on_the_seam_and_a_signal_stops_at_a_step(tmp_path):
   """Saved every `every_s` of sim time on the first robot's hooks; and a
   stop only ASKS -- a SIGTERM lands between any two bytecodes, a ledger
-  write or a death half done, so the next step boundary raises instead.
-  A robot mid stand-up is half stood up, and neither happens then."""
+  write or a death half done, so a step boundary raises instead, once it
+  has read what is part-way (#804). A robot mid stand-up is half stood up,
+  and neither happens then."""
   life = _stub(tmp_path)
   path = tmp_path / "world.npz"
   keeper = continuation.Keeper([life], path, every_s=0.1)
@@ -1188,7 +1192,7 @@ def test_the_keeper_saves_on_the_seam_and_a_signal_stops_at_a_step(tmp_path):
   _hold(life, 0.01)                                # deferred, not raised
   life._standing_up = False
   with pytest.raises(MissionAborted, match="SIGTERM"):
-    _hold(life, 0.01)
+    _hold(life, 1.0)
 
 
 def test_a_save_waits_out_a_get_up_part_way(tmp_path):
@@ -1240,8 +1244,8 @@ def test_no_save_is_taken_on_a_step_a_death_or_a_stand_up_landed_in(tmp_path):
   procedure's verb on a death (`steps._until_down_routine`), a long routine
   on a stand-up (`_until_stood_up_routine`). Saved there, the step was kept
   owed, and the restore booked one the world never did (#749's review). The
-  keeper saves a step later, and a stop is raised a step later, the
-  routine's word given."""
+  keeper saves a step later, and a stop is raised later too, never on that
+  step, the routine's word given."""
   life = _stub(tmp_path)
   keeper = continuation.Keeper([life], tmp_path / "world.npz", every_s=1e9)
   dt = life.model.opt.timestep
@@ -1261,7 +1265,7 @@ def test_no_save_is_taken_on_a_step_a_death_or_a_stand_up_landed_in(tmp_path):
   keeper.request_stop("SIGTERM")
   _hold(life, dt)                                  # the step it landed in
   with pytest.raises(MissionAborted, match="SIGTERM"):
-    _hold(life, dt)
+    _hold(life, 1.0)
 
 
 def _carried_on(life, tmp_path, resumes: int = 0):
@@ -1402,6 +1406,327 @@ def test_no_pause_begins_once_a_stop_is_asked(tmp_path):
   with pytest.raises(MissionAborted, match="SIGTERM"):
     _hold(life, 1.0)
   assert keeper.finish()
+
+
+# ---- a stop's wait for a body mid-move (#804) ---------------------------------
+
+
+class _Plug(Activity):
+  """A station's plug, in `holder`'s hand while `held` (`Station.part_way`):
+  part-way where that robot is living -- and read with no robots named, in
+  any hand."""
+
+  name = "station"
+
+  def __init__(self, name: str | None = None, holder: str = "pluggybot") -> None:
+    super().__init__(name)
+    self.held = True
+    self.holder = holder
+
+  def sense(self, model, data) -> None:
+    pass
+
+  def part_way(self, data, living=None) -> str:
+    return ("its plug in a hand"
+            if self.held and (living is None or self.holder in living) else "")
+
+
+#: How each kind of `Keeper.busy` a living body is in is set on the stub,
+#: by the words a stop that stopped waiting says of it
+_MID_MOVE = {
+  "a hand out": lambda life: setattr(life.body, "working", True),
+  "getting up": lambda life: setattr(life.body, "posture", "getting_up"),
+  "making way": lambda life: setattr(life.body, "making_way", "r2_pluggybot"),
+  "standing up": lambda life: setattr(life, "_standing_up", True),
+}
+
+
+def _waiting(tmp_path, kind: str | None = "a hand out", resumes: int = 0,
+             dead: bool = False):
+  """A stub carried on from a save, a body mid-move (`_MID_MOVE`, or none),
+  or lying dead, its keeper's wall clock the test's own (`now[0]`), and a
+  stop asked at 0 as `serve.keep_world`'s handler asks it: (life, keeper,
+  path, now)."""
+  life = _stub(tmp_path)
+  path, snap = _carried_on(life, tmp_path, resumes=resumes)
+  keeper = continuation.Keeper([life], path, every_s=1e9, carried_on=snap)
+  now = [0.0]
+  keeper.clock = lambda: now[0]
+  if kind:
+    _MID_MOVE[kind](life)
+  if dead:
+    life._die("stuck", "fell and could not get up")
+    life.body.posture = "getting_up"
+  _hold(life, life.model.opt.timestep)             # ...a death landed a step ago
+  keeper.request_stop("SIGTERM")
+  return life, keeper, path, now
+
+
+@pytest.mark.parametrize("kind", list(_MID_MOVE))
+def test_a_stop_waits_for_a_body_mid_move_until_its_bound_and_then_saves_it(
+    tmp_path, capsys, kind):
+  """⚠ Docker kills the process 10 s (wall) after its SIGTERM, and a stop
+  waited for a body mid-move however long it took: an arm kept out beside
+  the other robot (#678) held the stop 1,028 sim s, and the world came back
+  from a save 540 s old (#804). It waits `STOP_WAIT_S` on the wall clock
+  from the ask, then stops at the next step, saved as a run's end saves
+  it, and says how long and what it found, its exit line too."""
+  life, keeper, path, now = _waiting(tmp_path, kind)
+  now[0] = continuation.STOP_WAIT_S - 0.1
+  _hold(life, continuation.PART_WAY_LEFT_S)        # waiting, not raised
+  now[0] = continuation.STOP_WAIT_S
+  t0 = float(life.data.time)
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  assert float(life.data.time) == pytest.approx(t0 + life.model.opt.timestep)
+  waited = f"SIGTERM after 5.0 s mid-move (pluggybot: {kind})"
+  assert f"world state: SIGTERM -- stopping after 5.0 s mid-move (pluggybot: {kind})\n" \
+    in capsys.readouterr().out
+  assert keeper.stopped_by() == waited
+  assert vitals.why_of(None, keeper.stopped_by()) == f"stopped by {waited}"
+  assert keeper.finish() and _resumes(path) == 0, "the world saved as it stands"
+
+
+def test_a_body_that_comes_free_inside_the_bound_stops_at_its_first_free_step(
+    tmp_path, capsys):
+  """...and a body that comes free inside it stops the world at its first
+  free step, a stop like any other: no wait said, saved."""
+  life, keeper, path, now = _waiting(tmp_path)
+  now[0] = continuation.STOP_WAIT_S - 1.0
+  _hold(life, continuation.PART_WAY_LEFT_S)       # the wait has read what is part-way
+  life.body.working = False
+  t0 = float(life.data.time)
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  assert float(life.data.time) == pytest.approx(t0 + life.model.opt.timestep)
+  assert "mid-move" not in capsys.readouterr().out
+  assert keeper.stopped_by() == "SIGTERM" and keeper.finish()
+
+
+@pytest.mark.parametrize("land", ["death", "stand-up"])
+def test_a_stop_past_its_bound_still_waits_out_a_step_a_death_or_a_stand_up_landed_in(
+    tmp_path, land):
+  """...but never on a step a death or a stand-up landed in, which a
+  routine there may yet close unbooked (#749): a step later."""
+  life, keeper, _, now = _waiting(tmp_path)
+  _hold(life, continuation.PART_WAY_LEFT_S)        # the wait reading, inside its bound
+  now[0] = continuation.STOP_LAST_S + 1.0
+  dt = life.model.opt.timestep
+  landing = [(lambda: setattr(life, "dead", {"t": float(life.data.time), "cause": "flat"}))
+             if land == "death" else (lambda: life.resets.append({"t": 0.0}))]
+  life.body.step_hooks.append(lambda: landing and landing.pop()())
+  _hold(life, dt)                                  # the step it landed in
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, dt)
+
+
+def test_a_stop_never_waits_for_a_robot_lying_dead(tmp_path, capsys):
+  """⚠ ...but never for a robot lying dead (#804's review), as a paused
+  world's stop counts the living alone: its legs are the get-up's until its
+  stand-up, 300 s on, and there is nothing to wait for. A stop asked in a
+  death stops once it has read what is part-way, `PART_WAY_LEFT_S`, saved
+  as a run's end saves it (a periodic save still waits the death out,
+  `busy`)."""
+  life, keeper, path, now = _waiting(tmp_path, kind=None, dead=True)
+  assert keeper.busy()
+  t0 = float(life.data.time)
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  dt = life.model.opt.timestep
+  assert float(life.data.time) - t0 == pytest.approx(continuation.PART_WAY_LEFT_S + dt, abs=dt)
+  assert "mid-move" not in capsys.readouterr().out
+  assert keeper.stopped_by() == "SIGTERM"
+  assert keeper.finish() and _resumes(path) == 0
+
+
+def test_a_plug_in_a_hand_holds_a_stop_with_no_body_mid_move(tmp_path, capsys):
+  """⚠ The plug is read whatever the robots' arms are doing (#804's
+  review): it is in a hand only inside the charge's routines, an arm out,
+  but read only while a body was mid-move, a plug held by a hand the body
+  read at ease would have been saved in its jaws. With no living body
+  mid-move it waits as with one, and still in a hand at `STOP_LAST_S`,
+  stops unsaved."""
+  life, keeper, path, now = _waiting(tmp_path, kind=None)
+  assert not keeper.busy()
+  life.activities = ActivitySet([_Plug()])
+  _hold(life, 0.05)                                # waiting, not stopped at once
+  now[0] = continuation.STOP_LAST_S - 0.1
+  _hold(life, 0.05)
+  now[0] = continuation.STOP_LAST_S
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  assert capsys.readouterr().out.splitlines()[-1] == (
+    "world state: SIGTERM -- stopping after 8.5 s mid-move (station: its plug in a hand), "
+    "unsaved")
+  assert not keeper.finish() and keeper.saves == 0
+
+
+@pytest.mark.parametrize("asked", [0.0, continuation.STOP_WAIT_S + 1.0],
+                         ids=["at the ask", "past the bound"])
+@pytest.mark.parametrize("kind", ["a hand out", None])
+def test_a_wait_begun_past_its_bound_reads_no_let_go_off_its_first_read(
+    tmp_path, capsys, kind, asked):
+  """⚠ ...and no stop is decided until it has read them `PART_WAY_LEFT_S`,
+  whatever it waits for (#804's review, both rounds): asked inside a long
+  stretch of the physics thread (a refused reach's posture search, 6-12 s),
+  the wait's first read comes past `STOP_WAIT_S`, and with no memory yet, a
+  pad's flicker there read as a let-go and saved a plug in a hand; and with
+  no body mid-move -- a plug held by a hand the body reads at ease -- a
+  flicker at the first read stopped the world at once, at the ask too."""
+  life, keeper, path, now = _waiting(tmp_path, kind)
+  plug = _Plug()
+  plug.held = False                                # a pad's flicker, the first read
+  life.activities = ActivitySet([plug])
+  now[0] = asked
+  _hold(life, continuation.PART_WAY_LEFT_S / 2)
+  plug.held = True
+  _hold(life, 0.05)
+  now[0] = continuation.STOP_LAST_S
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  moving = "pluggybot: a hand out; " if kind else ""
+  assert capsys.readouterr().out.splitlines()[-1] == (
+    f"world state: SIGTERM -- stopping after 8.5 s mid-move ({moving}"
+    "station: its plug in a hand), unsaved")
+  assert not keeper.finish() and keeper.saves == 0
+
+
+def test_a_plug_in_a_dead_robots_hand_holds_no_stop(tmp_path, capsys):
+  """⚠ ...and only a LIVING robot's hand is read (#804's review, round 2):
+  a plug in a dead robot's jaws held the stop to `STOP_LAST_S`, unsaved,
+  and a death on the floor holds off the periodic saves (`busy`), so the
+  restore came from before the fall, the robot alive. Its body is never
+  waited for, nor what it holds: the stop is saved once the wait has read
+  them."""
+  life, keeper, path, now = _waiting(tmp_path, kind=None, dead=True)
+  life.activities = ActivitySet([_Plug()])
+  now[0] = continuation.STOP_LAST_S
+  t0 = float(life.data.time)
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  dt = life.model.opt.timestep
+  assert float(life.data.time) - t0 == pytest.approx(continuation.PART_WAY_LEFT_S + dt, abs=dt)
+  assert "mid-move" not in capsys.readouterr().out
+  assert keeper.stopped_by() == "SIGTERM"
+  assert keeper.finish() and _resumes(path) == 0
+
+
+def test_a_stop_waits_on_past_its_bound_while_a_plug_is_in_a_hand(tmp_path, capsys):
+  """⚠ ...on past it, while a station's plug is in a hand (`part_way`):
+  only the charge's routine lets it go, and restored with their plugs in
+  their jaws both robots carried them for 440 s, their cups empty. A pad
+  reads off the plug in the jaws 2-18 ms at a time, so it counts until
+  `PART_WAY_LEFT_S` after it last said so; let go, the world stops then,
+  saved."""
+  life, keeper, path, now = _waiting(tmp_path)
+  plug = _Plug()
+  life.activities = ActivitySet([plug])
+  now[0] = continuation.STOP_WAIT_S + 1.0
+  _hold(life, 0.05)
+  plug.held = False                                # a pad's flicker
+  _hold(life, continuation.PART_WAY_LEFT_S / 2)
+  plug.held = True
+  _hold(life, 0.05)
+  plug.held = False
+  let_go = float(life.data.time)
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  assert float(life.data.time) - let_go == pytest.approx(
+    continuation.PART_WAY_LEFT_S, abs=2 * life.model.opt.timestep)
+  assert "world state: SIGTERM -- stopping after 6.0 s mid-move (pluggybot: a hand out)\n" \
+    in capsys.readouterr().out
+  assert keeper.finish() and _resumes(path) == 0
+
+
+def test_a_plug_still_in_a_hand_at_the_last_bound_stops_the_world_unsaved(
+    tmp_path, capsys):
+  """...and still in a hand at `STOP_LAST_S`, the world stops, saves
+  nothing -- the last save stands -- and gives back the restore its
+  process counted, as a paused world's stop mid-move does (#594). Said in
+  the words a reading of the run ends keys on, `world state: not saved`,
+  each station with its plug in a hand named."""
+  life, keeper, path, now = _waiting(tmp_path, resumes=1)
+  assert _resumes(path) == 2
+  life.activities = ActivitySet([_Plug(), _Plug("station_mall")])
+  now[0] = continuation.STOP_LAST_S - 0.1
+  _hold(life, 0.05)
+  now[0] = continuation.STOP_LAST_S
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  waited = ("after 8.5 s mid-move (pluggybot: a hand out; station: its plug in a hand; "
+            "station_mall: its plug in a hand)")
+  assert not keeper.finish() and keeper.saves == 0
+  assert _resumes(path) == 1, "a clean stop counted as a crash"
+  assert capsys.readouterr().out.splitlines()[-2:] == [
+    f"world state: SIGTERM -- stopping {waited}, unsaved",
+    f"world state: not saved at the end -- the world was stopped {waited}"]
+  assert vitals.why_of(None, keeper.stopped_by()) == f"stopped by SIGTERM {waited}"
+
+
+def test_a_paused_stop_mid_move_never_waits_on_the_bound(tmp_path, capsys):
+  """A paused world's stop mid-move is as it was (#594), a plug in a hand
+  or not: at once, unsaved, its count given back, in its own words -- here
+  on a wall clock a minute on at every read."""
+  life = _stub(tmp_path)
+  path, snap = _carried_on(life, tmp_path, resumes=1)
+  keeper = continuation.Keeper([life], path, every_s=1e9, carried_on=snap)
+  keeper.clock = itertools.count(0.0, 60.0).__next__
+  life.activities = ActivitySet([_Plug()])
+  life.body.working = True
+  _stopped_while_paused(life, keeper, tmp_path)
+  t0 = float(life.data.time)
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    _hold(life, 1.0)
+  assert float(life.data.time) == pytest.approx(t0 + life.model.opt.timestep)
+  assert not keeper.finish() and _resumes(path) == 1
+  assert capsys.readouterr().out.splitlines()[-1] == (
+    "world state: not saved at the end -- the world was stopped while paused "
+    "with a body mid-move")
+  assert keeper.stopped_by() == "SIGTERM"
+
+
+def test_with_no_stop_asked_nothing_of_the_wait_runs_and_the_saves_are_as_before(tmp_path):
+  """With no stop asked the keeper is the one it was: no save while a body
+  is mid-move, every `every_s` once it is free, and neither the wall clock
+  nor an activity's `part_way` is read."""
+  def unread(*a):
+    raise AssertionError("read with no stop asked")
+
+  life = _stub(tmp_path)
+  keeper = continuation.Keeper([life], tmp_path / "world.npz", every_s=0.1)
+  keeper.clock = unread
+  plug = _Plug()
+  plug.part_way = unread
+  life.activities = ActivitySet([plug])
+  life.body.working = True
+  _hold(life, 0.25)
+  assert keeper.saves == 0
+  life.body.working = False
+  _hold(life, 0.25)
+  assert keeper.saves == 2 and keeper.stopped_by() == ""
+
+
+def test_a_runs_end_whose_save_fails_says_it_was_not_saved(tmp_path, capsys):
+  """...and a run's end whose save fails says so in the words every end
+  that saves nothing says (#804): what a reading of the run ends keys on,
+  `world state: not saved`."""
+  (tmp_path / "file").write_text("")
+  keeper = continuation.Keeper([_stub(tmp_path)], tmp_path / "file" / "world.npz")
+  assert not keeper.finish()
+  assert capsys.readouterr().out.splitlines()[-1] == (
+    "world state: not saved at the end -- the save failed")
+
+
+def test_the_station_is_part_way_while_its_plug_is_in_a_hand():
+  """A station is part-way exactly while its plug is in a living robot's
+  hand, as its catches read it (`Station._held`: a gripper pad on the
+  plug), those robots' pads alone (test_station.py reads them by robot)."""
+  from pluggybot.activity.station import Station
+  for held, said in ((True, "its plug in a hand"), (False, "")):
+    read: list = []
+    station = SimpleNamespace(_held=lambda data, roots=None, h=held: read.append(roots) or h)
+    assert Station.part_way(station, None, {"pluggybot"}) == said
+    assert read == [{"pluggybot"}], "read every robot's pads"
 
 
 def test_the_pair_carries_on_both_robots_from_one_saved_world(tmp_path):
