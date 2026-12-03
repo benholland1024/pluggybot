@@ -61,7 +61,22 @@ SERVED = False
 #: as before -- 0.10 m in and 0.20 deep, the set-down stood 0.32 m off the
 #: counter and the empty hand's way home passed near its edge; so the
 #: grader's room into it is 5 cm either way of its middle, not 8.
-SCANNER_AT = (0.25, 0.0)
+#: ⚠ THE SCANNER NEARER THE COUNTER'S FACE (#764's design change W, measured
+#: for Ben's call): its box's middle 0.15 m in, its window's face 10.85 cm
+#: in from the counter's, so a code held 0.17 m off it puts the grip where
+#: the carry pose carries it, 0.29-0.34 m ahead of the soles' middle in
+#: round 10's timelines. 0.25 m in, the hand went 0.40 m out, where loaded
+#: reaches stopped short; 0.06 m in (W'), it was held 0.21 m ahead, and the
+#: reach turned the waist 60 deg and swung the code through the field twice
+#: (draw 7399: three reads).
+SCANNER_AT = (0.15, 0.0)
+#: Where the scanner's tag (89) lies (`scanner.tag_face`): FLAT ON ITS TOP
+#: (#764's W', the change W makes): on the face, under a window brought
+#: nearer, the product carried at the hips stood between it and the colour
+#: camera from the scanner's stance -- 0.06 m in, draw 7399's candle hid two
+#: of its corners, the look read nothing, and the step taken instead lost
+#: the candle.
+SCANNER_TAG_ON = "top"
 MAT_AT, MAT_HALF = (0.07, -0.45), (0.07, 0.15)
 #: The mat's tag (106) on its back corner on the right as one faces it, its
 #: plate this far in from both edges, m.
@@ -115,11 +130,11 @@ def mat_tag() -> tuple[float, float]:
 
 
 def attach_fixtures(spec) -> None:
-  """What stays on the counter: the scanner (its tag under its window) and
-  the pair on the counter's face, each a film 2 mm off it."""
+  """What stays on the counter: the scanner (its tag where `SCANNER_TAG_ON`
+  puts it) and the pair on the counter's face, each a film 2 mm off it."""
   sx, sy = to_world(*SCANNER_AT)
   sc.attach_scanner(spec, (sx, sy), 0.0, TOP, name=SCANNER, tag=SCANNER_TAG_IDS[0],
-                    tag_size=TAG_SIZES[SCANNER_TAG_IDS[0]])
+                    tag_size=TAG_SIZES[SCANNER_TAG_IDS[0]], tag_on=SCANNER_TAG_ON)
   import mujoco
   for tag, x, y, face in pair_tags():
     half = plate_half_extent(TAG_SIZES[tag])
