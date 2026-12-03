@@ -1366,12 +1366,21 @@ CLEAR_GO = '''def go(h, x, y, z, f, g):
     if not move_hand(h, x, y, z):
       pass
 '''
-CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
+CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s, a0):
   spot(93)
   cx = read("spot.x")
   cy = read("spot.y")
-  x = cx + x
-  y = cy + y
+  d = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while d > 0.785:
+    d = d - 1.571
+  while d < -0.785:
+    d = d + 1.571
+  r = x * cos(d) - y * sin(d)
+  y = cy + x * sin(d) + y * cos(d)
+  x = cx + r
+  r = bx * cos(d) - by * sin(d)
+  by = bx * sin(d) + by * cos(d)
+  bx = r
   f = t > 0
   if f > 0:
     if spot(t):
@@ -1431,10 +1440,16 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
       pass
   withdraw("right")
 '''
-CLEAR_TAKE = '''def take(g, x, y, z):
+CLEAR_TAKE = '''def take(g, x, y, z, a0):
   spot(93)
-  x = read("spot.x") + x
-  y = read("spot.y") + y
+  d = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while d > 0.785:
+    d = d - 1.571
+  while d < -0.785:
+    d = d + 1.571
+  r = x * cos(d) - y * sin(d)
+  y = read("spot.y") + x * sin(d) + y * cos(d)
+  x = read("spot.x") + r
   gz = read("spot.z") - 0.0118
   c = 1
   e = 0
@@ -1510,10 +1525,15 @@ CLEAR_TAKE = '''def take(g, x, y, z):
     if g == 1:
       go("left", 0.33, read("left.y"), read("left.z"), 20, 0)
 '''
-CLEAR_PUT = '''def put(g, u, v, tx, ty):
+CLEAR_PUT = '''def put(g, u, v, tx, ty, a0):
   spot(93)
-  x = read("spot.x") + tx + u
-  y = read("spot.y") + ty + v
+  d = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while d > 0.785:
+    d = d - 1.571
+  while d < -0.785:
+    d = d + 1.571
+  x = read("spot.x") + tx * cos(d) - ty * sin(d) + u
+  y = read("spot.y") + tx * sin(d) + ty * cos(d) + v
   z = read("spot.z") - 0.049
   if g == 3:
     if spot(90):
@@ -1560,6 +1580,7 @@ CLEAR_RUN = '''def clear_table():
   spot(93)
   k = read("spot.x")
   m = read("spot.y")
+  f = atan2(read("spot.ey"), read("spot.ex"))
   spot(91)
   ux = read("spot.x") - k
   uy = read("spot.y") - m
@@ -1593,15 +1614,16 @@ CLEAR_RUN = '''def clear_table():
   if not step(read("spot.x") - 0.50, 0):
     pass
   at(-0.13 - ny)
-  trash(0, nx + 0.025, ny, nz + 0.026, bx, by, 0)
+  trash(0, nx + 0.025, ny, nz + 0.026, bx, by, 0, f)
   at(-0.32 - ay)
-  trash(95, 0, 0, 0, bx, by, -0.12)
+  trash(95, 0, 0, 0, bx, by, -0.12, f)
   at(0)
   if not step(-0.30, 0):
     pass
   spot(93)
   k = read("spot.x")
   m = read("spot.y")
+  f2 = atan2(read("spot.ey"), read("spot.ex"))
   q = 0
   if spot(94):
     qx = read("spot.x") - k
@@ -1610,37 +1632,37 @@ CLEAR_RUN = '''def clear_table():
   if not step(k - 0.50, 0):
     pass
   at(-fy)
-  take(1, fx, fy, 0)
+  take(1, fx, fy, 0, f)
   if read("left.held") > 0.5:
     carry(-fy - 0.08 + ty)
-    put(1, 0.0, 0.095, tx, ty)
+    put(1, 0.0, 0.095, tx, ty, f)
   else:
     withdraw("left")
   if read("left.held") < 0.5:
     at(-0.05 - py)
     wait(36)
-    take(0, px, py, 0)
+    take(0, px, py, 0, f)
     if read("left.held") > 0.5:
       carry(-0.05 - py - 0.08 + ty)
-      put(0, 0.03, -0.03, tx, ty)
+      put(0, 0.03, -0.03, tx, ty, f)
     else:
       withdraw("left")
   if q * (read("left.held") < 0.5) > 0:
     at(-0.05 - qy)
     wait(36)
-    take(0, qx, qy, 0)
+    take(0, qx, qy, 0, f2)
     if read("left.held") > 0.5:
       carry(-0.05 - qy - 0.08 + ty)
-      put(3, 0.03, -0.03, tx, ty)
+      put(3, 0.03, -0.03, tx, ty, f)
     else:
       withdraw("left")
   if read("left.held") < 0.5:
     at(-uy)
     wait(36)
-    take(2, ux, uy, uz - 0.015)
+    take(2, ux, uy, uz - 0.015, f)
     if read("left.held") > 0.5:
       carry(-uy - 0.08 + ty)
-      put(2, -0.10, 0.075, tx, ty)
+      put(2, -0.10, 0.075, tx, ty, f)
     else:
       withdraw("left")
 '''
