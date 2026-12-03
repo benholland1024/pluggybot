@@ -1342,8 +1342,17 @@ def _clear_approach() -> str:
 #: for its swing against one 25 s old -- the job's minutes carry those 108 s.
 #: Stage 1's rounds are SimNotes, "Clearing a table"; not offered, never
 #: shown to a mind.
-CLEAR_AT = '''def at(w):
+CLEAR_AT = '''def at(w, a0):
   spot(93)
+  e2 = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while e2 > 0.785:
+    e2 = e2 - 1.571
+  while e2 < -0.785:
+    e2 = e2 + 1.571
+  if e2 * e2 > 0.0009:
+    if not step(0, 0, e2):
+      pass
+    spot(93)
   d = read("spot.y") - w
   if d * d > 0.0009:
     if not step(0, d):
@@ -1609,11 +1618,11 @@ CLEAR_RUN = '''def clear_table():
   spot(93)
   if not step(read("spot.x") - 0.50, 0):
     pass
-  at(-0.13 - ny)
+  at(-0.13 - ny, f)
   trash(0, nx, ny + 0.011, nz + 0.026, bx, by, 0, f)
-  at(-0.32 - ay)
+  at(-0.32 - ay, f)
   trash(95, 0, 0, 0, bx, by, -0.12, f)
-  at(0)
+  at(0, f)
   if not step(-0.30, 0):
     pass
   spot(93)
@@ -1627,7 +1636,7 @@ CLEAR_RUN = '''def clear_table():
     q = 1
   if not step(k - 0.50, 0):
     pass
-  at(-fy)
+  at(-fy, f)
   take(1, fx, fy, 0, f)
   if read("left.held") > 0.5:
     carry(-fy - 0.08 + ty)
@@ -1635,7 +1644,7 @@ CLEAR_RUN = '''def clear_table():
   else:
     withdraw("left")
   if read("left.held") < 0.5:
-    at(-0.05 - py)
+    at(-0.05 - py, f)
     wait(36)
     take(0, px, py, 0, f)
     if read("left.held") > 0.5:
@@ -1644,7 +1653,7 @@ CLEAR_RUN = '''def clear_table():
     else:
       withdraw("left")
   if q * (read("left.held") < 0.5) > 0:
-    at(-0.05 - qy)
+    at(-0.05 - qy, f)
     wait(36)
     take(0, qx, qy, 0, f2)
     if read("left.held") > 0.5:
@@ -1653,7 +1662,7 @@ CLEAR_RUN = '''def clear_table():
     else:
       withdraw("left")
   if read("left.held") < 0.5:
-    at(-uy)
+    at(-uy, f)
     wait(36)
     take(2, ux, uy, uz - 0.015, f)
     if read("left.held") > 0.5:
