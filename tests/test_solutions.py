@@ -150,14 +150,15 @@ def _clear_procedure(name: str):
   return library.entries[name].procedure, facts
 
 
-def _clear_first_reach(monkeypatch, name: str, args: tuple, card: dict) -> dict:
-  """The table cleared's def `name` handed `args`, the card's tag (93) read at `card` (its edge `ex`, `ey`), run
-  by the language's own evaluator through its first `reach`: that reach's worked-out arguments. Every verb it
-  tests does what it said; no other tag is in the picture; a def it calls is not run."""
+def _clear_walk(monkeypatch, name: str, args: tuple, cards: list, until: str = "") -> list:
+  """The table cleared's def `name` handed `args`, run by the language's own evaluator to its end or through its
+  first `until`: every verb and call it makes, in order, each with its worked-out arguments. The card's tag (93)
+  reads `cards` in turn (its edge `ex`, `ey`), the last again thereafter. Every verb it tests does what it said;
+  no other tag is in the picture; a def it calls is not run."""
   from types import SimpleNamespace
   from pluggybot.procedure import axes, lang
   proc, facts = _clear_procedure(name)
-  seen = {}
+  seen, looks, made = {}, list(cards), []
   for k in ("x", "y", "z", "nx", "ny", "ex", "ey"):
     monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
   env = dict(zip(proc.params, args))
@@ -167,13 +168,14 @@ def _clear_first_reach(monkeypatch, name: str, args: tuple, card: dict) -> dict:
 
   def verb(st):
     got = {k: v[1] if isinstance(v, tuple) and v[0] == "str" else value(v) for k, v in st[2].items()}
-    if st[1] == "reach":
-      raise StopIteration(got)
+    made.append((st[1], got))
+    if st[1] == until:
+      raise StopIteration
     if st[1] == "spot":
       if got["tag"] != 93:
         return False
       seen.clear()
-      seen.update(card)
+      seen.update(looks.pop(0) if len(looks) > 1 else looks[0])
     return True
 
   def walk(stmts):
@@ -199,18 +201,33 @@ def _clear_first_reach(monkeypatch, name: str, args: tuple, card: dict) -> dict:
           walk(st[2])
   try:
     walk(proc.body)
-  except StopIteration as got:
-    return got.value
-  raise AssertionError(f"{name} reached nothing")
+  except StopIteration:
+    pass
+  return made
 
 
-def _turned(off: tuple, a0: float, turn: float) -> tuple:
-  """`off` turned by the card's edge's change `turn` as the reference folds it (to within 45 deg, by 1.571)."""
+def _clear_first_reach(monkeypatch, name: str, args: tuple, card: dict) -> dict:
+  """The table cleared's def `name` handed `args`, the card's tag (93) read at `card`, run through its first
+  `reach` (`_clear_walk`): that reach's worked-out arguments."""
+  made = _clear_walk(monkeypatch, name, args, [card], until="reach")
+  assert made and made[-1][0] == "reach", f"{name} reached nothing"
+  return made[-1][1]
+
+
+def _folded(a0: float, turn: float) -> float:
+  """The card's edge's change since a look at `a0`, the edge now at `a0 + turn`, as the reference folds it (to
+  within 45 deg, by 1.571)."""
   d = math.atan2(math.sin(a0 + turn), math.cos(a0 + turn)) - a0
   while d > 0.785:
     d -= 1.571
   while d < -0.785:
     d += 1.571
+  return d
+
+
+def _turned(off: tuple, a0: float, turn: float) -> tuple:
+  """`off` turned by the card's edge's change `turn` as the reference folds it (`_folded`)."""
+  d = _folded(a0, turn)
   return off[0] * math.cos(d) - off[1] * math.sin(d), off[0] * math.sin(d) + off[1] * math.cos(d)
 
 
@@ -270,6 +287,58 @@ def test_the_clear_aims_the_napkin_at_its_look_1_1_cm_to_the_left():
   napkin = [g for g in got if g["t"] == 0]
   assert len(napkin) == 1, got
   assert (napkin[0]["x"], napkin[0]["y"], napkin[0]["z"]) == (0.0, 0.011, 0.026), napkin
+
+
+def test_the_clear_turns_square_to_its_first_look_before_each_step_aside(monkeypatch):
+  """#757's stage 1 (the loop of 11-30's A14, round 3): the stance drifts clockwise 2-7 deg at nearly every step
+  and withdraw, and every flight whose fork take came with it turned past 15 deg since the run's first look
+  failed (15 of 15 over rounds 1-3 and the bar of f1f1bf06, 4 of them falling); and the cup's look from its
+  hover failed only past 5 deg (5.1-13.0), where its reach turned the waist 45 deg right, not 30, and the
+  head with it. So `at` reads the
+  card's edge against its angle at the run's first look (`a0`) and, where it has turned more than 0.03 rad
+  (1.7 deg; folded to within 45 deg), turns the stance back by that much and looks again before its step
+  across: by the fork's take the median turn went 4.78 -> 0.93 deg, the cup's look read 32 of 32 where 22 of
+  31, and 28 of 32 passed where 22, falls 1 -> 0 (draws 6116-6147). Off the reference's own source, run by the
+  language."""
+  w = -0.10
+  for a0, turn in CLEAR_TURNS + ((1.55, math.radians(1.5)), (1.55, math.radians(-2.0))):
+    a = a0 + turn
+    first = {"x": 0.50, "y": 0.02, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(a), "ey": math.sin(a)}
+    again = dict(first, y=0.06, ex=math.cos(a0), ey=math.sin(a0))
+    made = _clear_walk(monkeypatch, "at", (w, a0), [first, again])
+    e2 = _folded(a0, turn)
+    if abs(e2) > 0.03:
+      assert [v for v, _ in made] == ["spot", "step", "spot", "step"], (a0, turn, made)
+      back, across = made[1][1], made[3][1]
+      assert math.isclose(back["turn"], e2, abs_tol=1e-9) and back["ahead"] == 0 and back["left"] == 0, \
+        (a0, turn, back)
+      assert math.isclose(across["left"], again["y"] - w, abs_tol=1e-9), (a0, turn, across)
+    else:
+      assert [v for v, _ in made] == ["spot", "step"], (a0, turn, made)
+      assert "turn" not in made[1][1] and math.isclose(made[1][1]["left"], first["y"] - w, abs_tol=1e-9), \
+        (a0, turn, made)
+
+
+def test_the_clear_squares_every_step_aside_to_the_run_s_first_look():
+  """...and the run hands each of its seven `at` calls the card's edge as its first look read it (`f`), never the
+  second look's (`f2`, which turns only the second plate's offset): one heading the stance is held to all the
+  way through the run."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import lang
+  proc, facts = _clear_procedure("clear_table")
+  calls = []
+
+  def find(node):
+    if isinstance(node, tuple) and len(node) > 2 and node[:2] == ("call", "at"):
+      calls.append(node)
+    if isinstance(node, (tuple, list)):
+      for part in node:
+        find(part)
+  find(proc.body)
+  env = {k: 0.0 for k in ("ny", "ay", "fy", "py", "qy", "uy")}
+  env.update(f=0.37, f2=-0.29)
+  got = [{k: lang._eval(v, env, SimpleNamespace(), facts) for k, v in st[2].items()} for st in calls]
+  assert len(got) == 7 and all(g.get("a0") == 0.37 for g in got), got
 
 
 def _pass_cup_grip():
