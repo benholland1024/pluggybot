@@ -1776,6 +1776,9 @@ TABLES_TAKE = '''def take(c, t, g, x, y, a0):
     if g == 1:
       go("left", %(back_fork)g, read("left.y"), read("left.z"), 20, 0)
 '''
+#: The can's pick, squeezed at 50 N: at 25 a can gripped above its middle
+#: tilted 7-25 deg in the jaws and slipped out on the walk to the bin (3
+#: of #758's round 1's 64 cans).
 TABLES_CAN = '''def can(t, c, r):
   ok = 0
   if spot(t):
@@ -1794,11 +1797,11 @@ TABLES_CAN = '''def can(t, c, r):
     go("right", x, y, z + 0.06, 20, 0)
     if not move_hand("right", x, y, z):
       pass
-    if not close_hand("right", 25):
+    if not close_hand("right", 50):
       open_hand("right")
       if not move_hand("right", x, y, z):
         pass
-      if not close_hand("right", 25):
+      if not close_hand("right", 50):
         pass
   if read("right.held") > 0.5:
     if not pull("right", 0, 0, 1, 20, 0.10, give=0):
