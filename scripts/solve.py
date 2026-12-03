@@ -3,7 +3,7 @@ offered job flown the way the robot's own attempt runs and graded by the
 job's own grader -- so a passing verdict here is the verdict a robot would
 be paid for, and a robot that never earns it is a finding about the robot.
 
-  --feature drawer | door | cube | chest | table | pass | kitchen | shelf | far
+  --feature drawer | door | cube | chest | table | pass | kitchen | shelf | far | clear
                     a hand job: `open_drawer`, `open_door`, `place_cube` or
                     `open_chest` offered on the storeroom's counter, or
                     `set_table` at the restaurant's table (#560) -- or
@@ -13,7 +13,10 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     refused), or `stock_shelf`, the shop's shelf stocked from
                     its cart (#736), or `stock_shelf_far`, from the cart in
                     the loading zone (#761, not offered; its rack's tags put
-                    into this flight's house, `home.store.LOADING`) -- as the
+                    into this flight's house, `home.store.LOADING`), or
+                    `clear_table`, the place cleared after a meal into a tray
+                    and a bin (#757, never offered: its things put into the
+                    house for the flight) -- as the
                     cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
@@ -91,7 +94,8 @@ HAND_JOBS = {"drawer": ("open_drawer", "drawer"), "door": ("open_door", "door"),
              "table": ("set_table", "dining_table_0"),
              "pass": ("set_table_pass", "dining_table_0"),
              "kitchen": ("set_table_shelf", "dining_table_0"),
-             "shelf": ("stock_shelf", "shop_shelf"), "far": ("stock_shelf_far", "shop_shelf")}
+             "shelf": ("stock_shelf", "shop_shelf"), "far": ("stock_shelf_far", "shop_shelf"),
+             "clear": ("clear_table", "dining_table_0")}
 
 
 def refused(feature: str) -> str | None:
@@ -195,7 +199,7 @@ def noise_of(kind: str, start: str, draw: int | None) -> str:
 
 
 def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
-              stock: bool = False, loading: bool = False):
+              stock: bool = False, loading: bool = False, clearing: bool = False):
   """One humanoid in its house, as a served robot is built -- the hosting
   pack, near-field on, the world's activities on its seam, a board and a
   ledger, a mind with a library -- at `start`, a fresh map begun, drawing
@@ -203,9 +207,11 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   into the house as its job brings it, where the served house has none
   (`home.store.SERVED`), put away until the offer sets it out. `loading`:
   the loading zone's tags put in too, its job's (#761), which no served
-  house has yet (`home.store.LOADING`): this process's house has them."""
+  house has yet (`home.store.LOADING`): this process's house has them.
+  `clearing`: a table cleared's things so (#757,
+  `home.restaurant.CLEAR_SERVED`)."""
   from pluggybot.body import body_for
-  from pluggybot.home import store
+  from pluggybot.home import restaurant, store
   if loading:
     store.LOADING = True
   cfg = world_config(HUMANOID_HOME)
@@ -213,6 +219,8 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   if stock and not store.SERVED:
     from pluggybot.evaluation import counter as ct
     store.attach(spec, ct.stock_set_out(0))
+  if clearing and not restaurant.CLEAR_SERVED:
+    restaurant.attach_clearing(spec)
   model = spec.compile()
   data = mujoco.MjData(model)
   if viewer == "open":
@@ -251,7 +259,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
   wall = time.time()
   with tempfile.TemporaryDirectory() as state_dir:
     life, viewer = hand_life(state_dir, start, "open" if view else None, noise,
-                             stock=feature in ("shelf", "far"), loading=feature == "far")
+                             stock=feature in ("shelf", "far"), loading=feature == "far",
+                             clearing=feature == "clear")
     data, body = life.data, life.body
     if draw is not None:
       life.tasks.seq = int(draw)
@@ -296,7 +305,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "wallS": round(time.time() - wall), "falls": falls,
            "find": {k: find.get(k) for k in ("found", "why", "seconds", "viewpoints",
                                              "arounds")},
-           "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"]}
+           "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"],
+           "where": run["where"]}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
   if view and viewer is not None:
@@ -464,7 +474,8 @@ def main() -> None:
   parser.add_argument("--feature", choices=tuple(HAND_JOBS), default="drawer",
                       help="the hand job: the drawer, the door, the cube, the chest or the "
                            "table, or the table laid from the pass or from the kitchen's shelf, "
-                           "or the shop's shelf stocked, from its cart or from the loading zone's")
+                           "or the shop's shelf stocked, from its cart or from the loading zone's, "
+                           "or the table cleared")
   parser.add_argument("--view", action="store_true", help="watch one flight in the viewer")
   parser.add_argument("--n", type=int, default=1,
                       help="how many draws, from --draw, a process each")

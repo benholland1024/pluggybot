@@ -1304,24 +1304,406 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
 
 FAR_LIBRARY, FAR = _far_job()
 
+
+def _clear_approach() -> str:
+  """The table cleared's walk to its place: the table's (`TABLE[0]`), its last
+  step ahead taken in two where it is over 0.45 m, as the pass's walk to the
+  place takes it (`PASS_TO_PLACE`): a step goes 0.5 m at most, and asked
+  0.504-0.525 m (3 of 64 flights over the tour, #757's rounds 1 and 5) one was
+  refused, left no reading for the walk's next line, and ended the run before
+  the clear began. The served table reference's own walk is left as it is."""
+  from pluggybot.activity import dishware as dw
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import places as addresses
+  from pluggybot.home import restaurant
+  old = "  if not step(x - %(ahead)g + %(nearer)g, 0):\n    pass\n"
+  new = ("  x = x - %(ahead)g + %(nearer)g\n  if x > 0.45:\n    if not step(x / 2, 0):\n      pass\n"
+         "    h = h + read(\"step.turn\")\n    x = x / 2\n  if not step(x, 0):\n    pass\n")
+  assert TABLE_APPROACH.count(old) == 1
+  address = addresses.area(restaurant.TABLE)["address"]
+  ahead = ct.CARD_IN + ct.TABLE_GAP - dw.CARD[1] - dw.FILM
+  return TABLE_APPROACH.replace(old, new) % {
+    "ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4), "back": round(ahead + 0.3, 4),
+    "wider": WIDER, "nearer": NEARER, "facing": FACING}
+
+
+#: THE TABLE CLEARED (#757's stage 1): table 0's place after a meal cleared
+#: (`counter.clear_set_out`): the trash into the bin by the right hand, each
+#: dish into the tray by the left -- the fork, the plates, the second onto the
+#: first, and the cup last, which a plate's way to the stack knocked over --
+#: each from a stance stepped to it and carried to the tray by a step aside.
+#: Every tag read from 0.3 m back, the bin's turned to it; each hand placed
+#: at its hover off the piece's own tag where `spot` reads it there, else a
+#: dish off the card carried through the reach's reckoning of the stance's
+#: move and the trash off the card as read before the reach. ⚠ AN OFFSET
+#: READ AGAINST THE CARD IS TURNED BY THE CARD EDGE'S TURN SINCE THAT LOOK,
+#: AND EVERY STEP ASIDE FIRST TURNS THE STANCE BACK SQUARE TO THE RUN'S
+#: FIRST LOOK (`at`): the stance turns clockwise through the run; unturned,
+#: a plate's aim ran 0.3-0.4 cm a degree off, and every fork taken with the
+#: stance turned past 15 deg failed, 15 of 15, 4 falling. ⚠ The napkin is
+#: aimed 1.1 cm to the robot's left of where it reads: its grip's own bias
+#: is 1.6 cm right. ⚠ The reckoning's move reads the reach's bow as the feet
+#: moving (0.6 cm ahead at the median, #803), yet corrected by its turn alone
+#: 22 passed where 25 (A14's round 4). ⚠ BEFORE EACH
+#: DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
+#: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
+#: the arms' memory as a face for a minute, and plate 94's reach was refused
+#: for its swing against one 25 s old -- the job's minutes carry those 108 s.
+#: Stage 1's rounds are SimNotes, "Clearing a table"; not offered, never
+#: shown to a mind.
+CLEAR_AT = '''def at(w, a0):
+  spot(93)
+  e2 = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while e2 > 0.785:
+    e2 = e2 - 1.571
+  while e2 < -0.785:
+    e2 = e2 + 1.571
+  if e2 * e2 > 0.0009:
+    if not step(0, 0, e2):
+      pass
+    spot(93)
+  d = read("spot.y") - w
+  if d * d > 0.0009:
+    if not step(0, d):
+      pass
+'''
+CLEAR_CARRY = '''def carry(d):
+  if d * d > 0.0009:
+    if not step(0, d):
+      pass
+'''
+CLEAR_GO = '''def go(h, x, y, z, f, g):
+  dx = x - read(h + ".x")
+  dy = y - read(h + ".y")
+  dz = z - read(h + ".z")
+  d = sqrt(dx * dx + dy * dy + dz * dz)
+  if d > 0.01:
+    if not pull(h, dx, dy, dz, f, d, give=g):
+      pass
+  elif d > 0.002:
+    if not move_hand(h, x, y, z):
+      pass
+'''
+CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s, a0):
+  spot(93)
+  cx = read("spot.x")
+  cy = read("spot.y")
+  d = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while d > 0.785:
+    d = d - 1.571
+  while d < -0.785:
+    d = d + 1.571
+  r = x * cos(d) - y * sin(d)
+  y = cy + x * sin(d) + y * cos(d)
+  x = cx + r
+  r = bx * cos(d) - by * sin(d)
+  by = bx * sin(d) + by * cos(d)
+  bx = r
+  f = t > 0
+  if f > 0:
+    if spot(t):
+      x = read("spot.x")
+      y = read("spot.y")
+      z = read("spot.z") - 0.015
+  move("right_shoulder_roll", -0.9)
+  move("right_elbow", 1.4)
+  open_hand("right")
+  c = 0.707 * f
+  e = -1 + 0.293 * f
+  hz = z + 0.10 - 0.04 * f
+  ok = 0
+  if reach("right", x, y, hz, c, 0, e, 0, 1, 0):
+    ok = 1
+  gx = cx + bx
+  gy = cy + by
+  if ok * f > 0:
+    if spot(t):
+      x = read("spot.x")
+      y = read("spot.y")
+  if ok > 0:
+    go("right", x, y, hz, 20, 0)
+    if not move_hand("right", x, y, z):
+      pass
+    if not close_hand("right", 20 + 5 * f):
+      open_hand("right")
+      j = 0.025 * (f < 0.5)
+      if not move_hand("right", x + j, y, z + 0.03 * (f < 0.5)):
+        pass
+      if not move_hand("right", x + j, y, z):
+        pass
+      if not close_hand("right", 15 + 10 * f):
+        pass
+  if read("right.held") > 0.5:
+    ox = x - read("right.x")
+    oy = y - read("right.y")
+    gx = gx - ox
+    gy = gy - oy
+    if not pull("right", 0, 0, 1, 20, 0.10, give=0):
+      pass
+    wait(0.5)
+    h = read("right.z")
+    if s * s > 0.0009:
+      if not step(0, s):
+        pass
+      if spot(93):
+        gx = read("spot.x") + bx - ox
+        gy = read("spot.y") + by - oy
+      if not reach("right", gx, gy, h, c, 0, e, 0, 1, 0):
+        pass
+    else:
+      go("right", gx, gy, h, 20, 0)
+    open_hand("right")
+    wait(1)
+    if not pull("right", 0, 0, 1, 20, 0.06, give=0):
+      pass
+  withdraw("right")
+'''
+CLEAR_TAKE = '''def take(g, x, y, z, a0):
+  spot(93)
+  d = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while d > 0.785:
+    d = d - 1.571
+  while d < -0.785:
+    d = d + 1.571
+  r = x * cos(d) - y * sin(d)
+  y = read("spot.y") + x * sin(d) + y * cos(d)
+  x = read("spot.x") + r
+  gz = read("spot.z") - 0.0118
+  c = 1
+  e = 0
+  if g == 2:
+    gz = z
+    if spot(91):
+      x = read("spot.x")
+      y = read("spot.y")
+      gz = read("spot.z") - 0.015
+  if g == 1:
+    gz = gz + 0.0043
+    if spot(92):
+      x = read("spot.x")
+      y = read("spot.y")
+      gz = read("spot.z") + 0.0264
+      a = atan2(read("spot.ey"), read("spot.ex"))
+      while a > 0.79:
+        a = a - 1.571
+      while a < -0.79:
+        a = a + 1.571
+      c = cos(a)
+      e = sin(a)
+  move("left_shoulder_roll", 0.9)
+  move("left_elbow", 1.4)
+  open_hand("left")
+  k1 = 0.5 + 0.207 * (g == 2)
+  k2 = -0.866 + 0.159 * (g == 2)
+  y = y + 0.066 * (g == 0)
+  hz = gz + 0.06 + 0.04 * (g == 2) - 0.04 * (g == 0)
+  ok = 0
+  if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
+    ok = 1
+  w = ok
+  if ok * (g > 0) > 0:
+    if spot(93 - g):
+      x = read("spot.x")
+      y = read("spot.y")
+      w = 0
+  if w > 0:
+    t = read("reach.turn")
+    a = x - read("reach.dx")
+    b = y - read("reach.dy")
+    x = a * cos(t) + b * sin(t)
+    y = b * cos(t) - a * sin(t)
+  if ok > 0:
+    go("left", x, y, hz, 20, 0)
+    if g == 1:
+      if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
+        pass
+    elif not move_hand("left", x, y, gz):
+      pass
+  f = 80 - 55 * (g > 0)
+  r = 0
+  if ok > 0:
+    if not close_hand("left", f):
+      r = 1
+  if ok * r > 0:
+    open_hand("left")
+    if g == 0:
+      if not move_hand("left", x, y - 0.012, gz + 0.02):
+        pass
+      if not move_hand("left", x, y - 0.012, gz):
+        pass
+    if not close_hand("left", f):
+      pass
+  if ok > 0:
+    if not pull("left", 0, 0, 1, 20, 0.05, give=0):
+      pass
+    if g == 1:
+      go("left", 0.33, read("left.y"), read("left.z"), 20, 0)
+'''
+CLEAR_PUT = '''def put(g, u, v, tx, ty, a0):
+  spot(93)
+  d = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while d > 0.785:
+    d = d - 1.571
+  while d < -0.785:
+    d = d + 1.571
+  x = read("spot.x") + tx * cos(d) - ty * sin(d) + u
+  y = read("spot.y") + tx * sin(d) + ty * cos(d) + v
+  z = read("spot.z") - 0.049
+  if g == 3:
+    if spot(90):
+      dx = read("spot.x") - x
+      dy = read("spot.y") - y
+      if dx * dx + dy * dy < 0.0036:
+        x = read("spot.x")
+        y = read("spot.y")
+        z = read("spot.z") + 0.0226
+  elif spot(98):
+    x = read("spot.x") + u
+    y = read("spot.y") + v
+    z = read("spot.z")
+  a = 0.5 + 0.207 * (g == 2)
+  b = -0.866 + 0.159 * (g == 2)
+  h = 0.10 + 0.075 * (g == 2)
+  ox = 0.01 * (g != 2)
+  oy = 0.084 * ((g == 0) + (g == 3))
+  if not reach("left", x - ox, y + oy, z + h, a, 0, b, 0, -1, 0):
+    pass
+  n = 0.11 + 0.04 * (g == 2)
+  d = 0
+  if pull("left", 0, 0, -1, 6, n, give=0):
+    d = read("pull.held")
+  if d < 0.5:
+    if read("left.held") > 0.5:
+      if pull("left", 0, 0, -1, 6, 0.05, give=0):
+        d = read("pull.held")
+  if d > 0.5:
+    if g != 2:
+      if not close_hand("left", 5):
+        pass
+      wait(0.5)
+    open_hand("left")
+    wait(0.4)
+    if not pull("left", 0, 0, 1, 20, 0.09, give=0):
+      pass
+    withdraw("left")
+'''
+CLEAR_RUN = '''def clear_table():
+  budget(steps=200, seconds=1500)
+  if not step(-0.30, 0):
+    pass
+  spot(93)
+  k = read("spot.x")
+  m = read("spot.y")
+  f = atan2(read("spot.ey"), read("spot.ex"))
+  spot(91)
+  ux = read("spot.x") - k
+  uy = read("spot.y") - m
+  uz = read("spot.z")
+  spot(95)
+  ay = read("spot.y") - m
+  spot(96)
+  nx = read("spot.x") - k
+  ny = read("spot.y") - m
+  nz = read("spot.z")
+  spot(92)
+  fx = read("spot.x") - k
+  fy = read("spot.y") - m
+  spot(90)
+  px = read("spot.x") - k
+  py = read("spot.y") - m
+  spot(98)
+  tx = read("spot.x") - k
+  ty = read("spot.y") - m
+  if not step(0, 0, -0.5):
+    pass
+  r = read("step.turn")
+  spot(99)
+  u = read("spot.x") + 0.15 * read("spot.nx")
+  v = read("spot.y") + 0.15 * read("spot.ny")
+  bx = u * cos(r) - v * sin(r) - k
+  by = u * sin(r) + v * cos(r) - m
+  if not step(0, 0, -r):
+    pass
+  spot(93)
+  if not step(read("spot.x") - 0.50, 0):
+    pass
+  at(-0.13 - ny, f)
+  trash(0, nx, ny + 0.011, nz + 0.026, bx, by, 0, f)
+  at(-0.32 - ay, f)
+  trash(95, 0, 0, 0, bx, by, -0.12, f)
+  at(0, f)
+  if not step(-0.30, 0):
+    pass
+  spot(93)
+  k = read("spot.x")
+  m = read("spot.y")
+  f2 = atan2(read("spot.ey"), read("spot.ex"))
+  q = 0
+  if spot(94):
+    qx = read("spot.x") - k
+    qy = read("spot.y") - m
+    q = 1
+  if not step(k - 0.50, 0):
+    pass
+  at(-fy, f)
+  take(1, fx, fy, 0, f)
+  if read("left.held") > 0.5:
+    carry(-fy - 0.08 + ty)
+    put(1, 0.0, 0.095, tx, ty, f)
+  else:
+    withdraw("left")
+  if read("left.held") < 0.5:
+    at(-0.05 - py, f)
+    wait(36)
+    take(0, px, py, 0, f)
+    if read("left.held") > 0.5:
+      carry(-0.05 - py - 0.08 + ty)
+      put(0, 0.03, -0.03, tx, ty, f)
+    else:
+      withdraw("left")
+  if q * (read("left.held") < 0.5) > 0:
+    at(-0.05 - qy, f)
+    wait(36)
+    take(0, qx, qy, 0, f2)
+    if read("left.held") > 0.5:
+      carry(-0.05 - qy - 0.08 + ty)
+      put(3, 0.03, -0.03, tx, ty, f)
+    else:
+      withdraw("left")
+  if read("left.held") < 0.5:
+    at(-uy, f)
+    wait(36)
+    take(2, ux, uy, uz - 0.015, f)
+    if read("left.held") > 0.5:
+      carry(-uy - 0.08 + ty)
+      put(2, -0.10, 0.075, tx, ty, f)
+    else:
+      withdraw("left")
+'''
+CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, CLEAR_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR_PUT)
+CLEAR = (_clear_approach(), CLEAR_RUN)
+
+
 #: The procedures that discharge each job, by kind: each run in turn, a run
 #: that does not end ok the last.
 PROCEDURES = {"open_drawer": DRAWER, "open_door": DOOR, "place_cube": CUBE,
               "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS,
-              "set_table_shelf": SHELF, "stock_shelf": STOCK, "stock_shelf_far": FAR}
+              "set_table_shelf": SHELF, "stock_shelf": STOCK, "stock_shelf_far": FAR,
+              "clear_table": CLEAR}
 #: ...and the procedures they call, by kind: put in the library first, run
 #: only by a call (#560's defs that call defs).
 LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY,
-                 "stock_shelf_far": FAR_LIBRARY}
+                 "stock_shelf_far": FAR_LIBRARY, "clear_table": CLEAR_LIBRARY}
 
 
 #: The jobs by their place: the counter's props and the restaurant's table
 #: (`world_config`'s `jobs`) -- the place laid from the pass, and from the
-#: kitchen's shelf, is the table's.
+#: kitchen's shelf, and the place cleared, are the table's.
 TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
            "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0",
-           "stock_shelf": "shop_shelf", "stock_shelf_far": "shop_shelf"}
+           "stock_shelf": "shop_shelf", "stock_shelf_far": "shop_shelf",
+           "clear_table": "dining_table_0"}
 
 
 def _words(kind: str, k: int) -> dict:
@@ -1389,6 +1771,10 @@ def job_routine(life, kind: str, world: str):
   return {"errand": result, "procedure": {k: run.get(k) for k in ("ok", "failedAt", "seconds")},
           "steps": [(st.get("verb"), st.get("ok"), st.get("why"), st.get("reason"))
                     for r in runs for st in r.get("steps", [])],
+          # ...and where each ran: the def its line is in ("" for the run's
+          # own), its line, the run it is in
+          "where": [(st.get("in", ""), st.get("line"), i) for i, r in enumerate(runs)
+                    for st in r.get("steps", [])],
           "locals": run.get("locals"), "secret": dict(secret),
           "grade": {"ok": bool(verdict.get("ok")), "reason": verdict.get("reason", ""),
                     "points": verdict.get("points", 0), "metrics": verdict.get("metrics")}}

@@ -1264,7 +1264,7 @@ def test_the_directions_pass_the_dispatcher_test():
                                         *tags.CUBE_TAG_IDS, *tags.MAT_TAG_IDS,
                                         *tags.PLACE_TAG_IDS, *tags.DISH_TAG_IDS,
                                         *tags.LABEL_TAG_IDS, *tags.STOCK_TAG_IDS,
-                                        *tags.LOADING_TAG_IDS}
+                                        *tags.LOADING_TAG_IDS, *tags.CLEAR_TAG_IDS}
 
 
 def test_a_tag_two_areas_name_is_named_the_same_in_both():

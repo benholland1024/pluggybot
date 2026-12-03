@@ -69,7 +69,7 @@ import mujoco
 import numpy as np
 
 from pluggybot.activity import chest as ch
-from pluggybot.challenge import door, drawer, lid, place, shelf, table
+from pluggybot.challenge import clear, door, drawer, lid, place, shelf, table
 from pluggybot.economy import scoring
 
 #: The set-outs: which body before which mount, each the world its
@@ -87,10 +87,11 @@ UNSTABLE = (mujoco.mjtWarning.mjWARN_BADQPOS, mujoco.mjtWarning.mjWARN_BADQVEL,
 #: checks' (#525; docs/Hands.md), each watched every step and measured at
 #: the call in its own way (`WATCHED`). A check is the humanoid's at its
 #: counter; its set-out k is `chest` (the lid's name for it).
-GRADERS = ("lid", "drawer", "door", "place", "table", "shelf")
+GRADERS = ("lid", "drawer", "door", "place", "table", "shelf", "clear")
 WATCHED = {"lid": (lid.Watch, lid.measure), "drawer": (drawer.Watch, drawer.measure),
            "door": (door.Watch, door.measure), "place": (place.Watch, place.measure),
-           "table": (table.Watch, table.measure), "shelf": (shelf.Watch, shelf.measure)}
+           "table": (table.Watch, table.measure), "shelf": (shelf.Watch, shelf.measure),
+           "clear": (clear.Watch, clear.measure)}
 CHECKS = tuple(g for g in GRADERS if g != "lid")
 #: Every set-out ends standing still this long, s: the catch pulls only
 #: once a step has run (`activity.chest.Chest.sense`), and the humanoid's
@@ -111,7 +112,13 @@ LIMIT_S = {("humanoid", "counter"): 3 * REFERENCE_S}
 #: s over its 32 public set-outs at 70bf773, 20 passing), set before any
 #: mind flew it, as the lid's was.
 DOOR_REFERENCE_S = 35.81
-JOB_LIMIT_S = {"door": 3 * DOOR_REFERENCE_S, "table": 300.0, "shelf": 300.0}
+#: ...and the place cleared's three times our procedure's slowest run at the
+#: place (#757: `challenge.solutions.CLEAR_RUN`, its first verb to its last,
+#: 321-354 s over its 77 passes of the frozen reference's 96 flights in the
+#: house at b63e47e1, its bar's and round 4's), set before any mind flew it.
+CLEAR_REFERENCE_S = 354.43
+JOB_LIMIT_S = {"door": 3 * DOOR_REFERENCE_S, "table": 300.0, "shelf": 300.0,
+               "clear": 3 * CLEAR_REFERENCE_S}
 #: ...a WATCHED tag's pictures are sharp (#554's stage 2). MEASURED: in our
 #: lid procedure the knob's tag crossed the picture at 270-440 px/s in a
 #: reach or a lift (the 90th percentile at three set-outs), 2.7-4.4 px in a
@@ -179,11 +186,27 @@ SHELF_FLATTERS = (
 )
 
 
+#: ...and what a reading of the table cleared flatters (#757).
+CLEAR_FLATTERS = (
+  "each piece, the place's card, the tray and the bin carry a tag: finding them, and telling "
+  "dishes from trash, is reading a fiducial",
+  "one place: the set-outs differ only in where the pieces wait, by a few cm, and in their "
+  "hidden weights",
+  "the humanoid is stood at the place, its chair taken away: walking to the table is not the task",
+  "the humanoid's mind is told each piece's tag and where each goes: what it would see and be "
+  "told",
+  "with `measure`, a flat top's height and edges are our code's reading of its depth camera",
+  WATCH_FLATTERS,
+  "resets are free and exact, and nothing breaks",
+  "MuJoCo against MuJoCo: an upper bound on hardware",
+)
+
+
 def flatters(grader: str = "lid") -> tuple[str, ...]:
-  """What a reading of `grader`'s job flatters: the door's, the table's or
-  the shelf's own, else the lid's (`FLATTERS`)."""
+  """What a reading of `grader`'s job flatters: the door's, the table's, the
+  shelf's or the table cleared's own, else the lid's (`FLATTERS`)."""
   return {"door": DOOR_FLATTERS, "table": TABLE_FLATTERS,
-          "shelf": SHELF_FLATTERS}.get(grader, FLATTERS)
+          "shelf": SHELF_FLATTERS, "clear": CLEAR_FLATTERS}.get(grader, FLATTERS)
 
 
 #: The chests flown in public before any held-out draw: #466's batches flew
@@ -373,6 +396,11 @@ def _check_set_out(task: Task, policy=None, noise: str | None = None) -> World:
     so = ct.stock_set_out(task.chest)
     model, data, body = ct.world(so, policy, noise=noise)
     act = st.Stock(model, data, so.load, so.slots)
+  elif task.grader == "clear":
+    from pluggybot.activity import dishware as dw
+    so = ct.clear_set_out(task.chest)
+    model, data, body = ct.world(so, policy, noise=noise)
+    act = dw.Dishware(model, data, so.load, ct.TABLE_H)
   body.step_hooks.append(lambda: act.sense(model, data))
   body.run(body.hold_routine(SETTLE_S))
   return World(task=task, model=model, data=data, body=body, chest=None,

@@ -711,3 +711,96 @@ of the label -- and the walk back, the candle brought across by #736's
 what flying took; its bar, written before it flew: 24 of 32 over the tour,
 a fall failing the try, on one pod, then 32 sealed by its frozen commit --
 read on 37c227d0 (a Xeon E7-8890 v4): 25 and 27 of 32, no fall (met).
+
+## 14. Clear a table (issue #757, #560's bussing task)
+
+The restaurant's bussing task, easy mode (#757's nine calls, Ben's defaults
+of 2026-11-30): table 0's place after a meal -- two plates, the cup and the
+fork used, a drink can and a crumpled napkin among them -- cleared into a
+tray on the table to the place's left (the dishes) and a bin on the floor
+beyond the table's south-east corner (the trash) (`challenge/clear.py`; what
+the meal leaves, the tray and the bin `activity/clearing.py`, put away and
+set out by `home/restaurant.py`; the set-out `counter.clear_set_out`). Tags
+first (the perception ladder's first rung): the second plate wears 94, the
+can 95 and the napkin 96 on their tops, the tray 98 on its floor and the bin
+99 on the side facing the place; 97 is kept for the folded napkin, a round
+of its own, and clearing several tables starts at 100.
+
+**The criteria**, #757's as drafted, written before any procedure flew
+them, in the TRAY's frame and the BIN's, off their true poses: (1) 5 s after
+the call every piece of trash rests in the bin (its middle inside the bin's
+walls, its lowest point under the bin's rim, any way up) and every dish in
+the tray (its middle inside the tray's walls, its lowest point under its
+30 mm rim); the plates stacked, one flat on the tray's floor (within 4 mm
+and 10 deg) and the other flat on its rim, their middles within 3 cm; the
+cup upright within 10 deg; (2) no dish nothing of the robot touched ever
+came down faster than 0.5 m/s -- the table's line and its watch -- while
+trash may be let fall into its bin; (3) nothing of the robot touches a
+piece, the tray or the bin during the hold; (4) in time; (5) no fall, the
+lid's (6). Said beside, gating nothing: each piece's distance from its
+container's middle at the call and after the hold, how high each was
+lifted, the stack's offset and the body's worst tilt.
+
+**Its reason names every piece at fault** as the table's does (§12): once,
+by its first fault in the criteria's order -- a dish's drop, where it ended
+("the can ended 44 cm from the bin's middle, 24.8 cm past its walls"), how
+far over its container's rim, the stack, the cup's tilt -- each rule said
+once over the pieces it names, each reading against its line as
+`lid.against` prints it (#737).
+
+**A dish on the stacked plates is over the rim** -- the upper plate's floor
+is 33 mm up, the rim 30 -- so the tray is 0.34 m deep and 0.28 across
+inside, the stack and the cup and the fork on its floor beside it. Whether a
+dish resting on the stack counts as in the tray is Ben's question (#757's
+stage 1); the criterion stands as drafted until he answers.
+
+**The layout is a draft for Ben** (#757's stage 1): #757's own does not
+fit. The tray stands in the band C2a measured (its middle 0.46 m ahead of
+the soles and 0.18-0.24 m left, where the left hand set a plate taken 6 cm
+right of the line into it 12 of 12), and there the fork's laid spot, its
+head toward the card, reaches 0.295 m into the table under the tray's near
+wall, and a plate on the place's line put the outer jaw of its wall's grip
+on the tray's wall (28 N). So the used plate lies 6 cm right of the line, as
+C2a's did, and the rest on the right half, apart at a draw's worst
+(`test_clear.py` reads 32 draws): the second plate beside the first, the
+crumpled napkin left in its well, the fork beyond the plates, the cup beyond
+the second plate and the can at the table's right edge. ⚠ The tray was then
+moved to fit what our reference can do (stage 1's round 4): 0.28 m across,
+not 0.30, and its middle 1 cm further left, where its right wall stands 2 cm
+further from the plate's rim -- the plate's wall grip pinched the tray's wall
+there. That change is a draft for Ben beside the layout before it, never the
+task's own.
+
+**Our reference** (`solutions.CLEAR`: the table's walk to the place, its
+last step taken in two past 0.45 m, then `clear_table`) and **its bar**,
+written before any reference flight (#757, "The offline bar"): 24 of 32
+draws over the tour, a fall failing the try, each draw its own noise,
+masses, frictions and places, on one pod; then 32 draws sealed by the frozen
+commit, read once. **Met** (A14's four rounds, the loop of 11-30), by
+round 11's reference with C2's second close of the napkin (its arm N) and
+three levers more: each offset it reads against the card turned by the
+stance's turn since that look, the napkin aimed 1.1 cm to the robot's left
+of where it reads (C2's 2.5 cm further in taken off), and every step aside
+first turned back square to the run's first look. On fresh dev draws round 11's passed 8 of 32 (A14's round 1) and this
+one 28, no fall (round 3). Frozen as b63e47e1 and read once: 27 of 32 over
+the tour and 25 of 32 sealed by b63e47e, no fall in the 64 -- the version
+before its last lever, f1f1bf06, read 18 and 18 with a fall -- and 25 of 32
+fresh draws more (round 4). The rounds, and what each miss was traced to
+(10 of its 19 there the withdraw after plate 94's put), are SimNotes,
+"Clearing a table".
+
+**The practice's row: none departs** -- `clear` is `shown: false`, paying 0,
+as the checks' rows are; the job's row, `clear_table`, pays nothing and is
+shown to no mind until its offering, when it is paid for its time as
+`set_table` is.
+
+**Not served** (stage 1): `restaurant.CLEAR_SERVED` is False, so no served
+house has the second plate, the trash, the tray or the bin -- the world's
+geometry fingerprint, both robots' maps, the scenes and the fixtures are as
+they were -- and an offline flight puts them in (`scripts/solve.py --feature
+clear`). Serving them moves the fingerprint: both robots' maps are dropped at
+that deploy, an Observatory period of its own.
+
+**What it cannot grade**, beyond §6: the table's cleanliness beyond its
+pieces (no crumbs or spills are modelled), and how neatly the tray is packed
+beyond the stack.
