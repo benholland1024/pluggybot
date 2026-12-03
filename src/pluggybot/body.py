@@ -715,7 +715,9 @@ class Body(abc.ABC):
     turn that could not get there -- "blocked" -- its walk got nowhere, and then `stuck` says what
     its legs counted in which window (`m`, m, along its way in `s` s, `underWay` where the step had
     walked before it, and `way` -- "ahead", "back", "left" or "right" -- where that walk was one
-    of two, an oblique step's; #751), or kept off another robot as a
+    of two, an oblique step's; #751), and `walk` that walk's own way (`ahead`, `left`), whether
+    its own windows had it under way (`underWay`), and where its legs and its scans took it from
+    where it set off (`dx`, `dy`, `mdx`, `mdy`, #766), or kept off another robot as a
     walk does (#670), or a wall or what stands at its knees (#717), and then `keptOff` says how
     -- "fell", "out of time"), in
     how long, and where its stance went by its own reckoning, in the stance
@@ -807,10 +809,15 @@ class Body(abc.ABC):
     -- "out of reach", "not out", "until" -- `stop_hand` stopped it --
     "let go" -- a `verb`'s, a grip it began with lost on its way, ended
     where the hand is (#742) -- "fell", "feet moved", "out of time"), in
-    how long, how far the hand went (`moved`, m) and where it ended up from
+    how long, how far the hand went (`moved`, m), how far short of where
+    it was going it ended by its own reading (`shortM`, m: the whole way
+    where no posture reached it and nothing moved; none where it never set
+    off, "not out" or "fell") and where it ended up from
     where it began (`dx`, `dy`, `dz`, believed world frame, m). `verb`: a
     procedure's, whose posture the other hand's grip keeps (#719), never
-    the loop's own (a charge's)."""
+    the loop's own (a charge's) -- and a `verb`'s given `turns` arrives once
+    its turn is there too, "held back" saying which held it (`heldBy`:
+    "place" or "turn") and how far its turn was off (`turnRad`, #767)."""
 
   @abc.abstractmethod
   def hand_why(self, side: str) -> str:
@@ -1558,7 +1565,7 @@ class StubBody(Body):
       self.turned.append((side, "move_hand", list(turns)[-1]))
     if side not in self.hands:
       return {"why": "not out", "seconds": 0.0, "moved": 0.0, "dx": 0.0, "dy": 0.0, "dz": 0.0}
-    return {"why": "arrived", **self._carried(side, pos)}
+    return {"why": "arrived", "shortM": 0.0, **self._carried(side, pos)}
     yield
 
   def hand_why(self, side) -> str:

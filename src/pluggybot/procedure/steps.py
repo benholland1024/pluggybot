@@ -59,10 +59,13 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from pluggybot.challenge.lid import against
 from pluggybot.humanoid.body import (BOW_CLEAR_M, STEP_DY_LEFT_AFTER_M, STEP_DY_SHORT_M,
                                      STEP_FRONT_HALF_M, STEP_FRONT_M, STEP_KEEP_DOWN_M, STEP_KEEP_M,
-                                     STEP_JUMP_M, STEP_LEAST_M, STEP_LOW_M, STEP_PRESSED_M,
-                                     STEP_PRESSED_SHARE, STEP_SHORT_M, STEP_WALL_M, WALK_KEEP_M)
+                                     STEP_JUMP_M, STEP_LEAST_M, STEP_LOW_M, STEP_PATIENCE_S,
+                                     STEP_PRESSED_M, STEP_PRESSED_SHARE, STEP_SHORT_M,
+                                     STEP_STALL_PRESSED_SHARE, STEP_START_S, STEP_STUCK_M,
+                                     STEP_STUCK_S, STEP_WALL_M, TURN_CLOSE_S, WALK_KEEP_M)
 from pluggybot.humanoid.mission import KNEE_Z
 from pluggybot.humanoid.reach import (CARRY_PRESSED_SHARE, LIFT_M as HELD_LIFT_M, LIFTS as HELD_LIFTS,
                                       PRESSED_ASK_N, TIP_ROLL_RAD as HELD_ROLL_RAD)
@@ -646,8 +649,8 @@ def _spot(life, args: dict) -> Routine:
   """Look for a tag in the head's colour camera, standing still -- as it
   stands, then bowing lower until it is seen (`SPOT_GAZES`), standing up
   again after (#525): where its face is -- the one seen most square-on --,
-  which way it looks and which way its edges run, in `spot.*`. ok when it
-  is seen."""
+  the way into it (#776: the opposite of the way it looks) and which way
+  its edges run, in `spot.*`. ok when it is seen."""
   from pluggybot.procedure import axes
   tag = args["tag"]
   if float(tag) != int(tag):
@@ -1369,8 +1372,11 @@ def _reach(life, args: dict) -> Routine:
 #: What a `move_hand` that did not arrive says, by its report's why.
 MOVE_WHY = {"out of reach": "your {hand} hand could reach no further that way from any "
                             "posture you hold",
-            "held back": "your {hand} hand was held back short of it: what it holds or "
-                         "pushes on stopped it",
+            # ...by its own reading, naming no cause: in C2d's flights a load sagged
+            # the hand 1.2-3.2 cm short, and an empty one truly stood within the
+            # 1 cm (#774 (b)); `move_hand.short` says how far
+            "held back": "your {hand} hand stopped {short:.1f} cm short of it, by its own "
+                         "reading",
             "feet moved": "your feet moved under the force, so it stopped there",
             # ...a carry whose grip it began with was lost on its way (#742)
             "let go": "your {hand} hand's grip let go of what it held on the way",
@@ -1389,6 +1395,9 @@ MOVE_KEPT = ("your {hand} hand could reach no further that way from the posture 
 MOVE_LOADED = ("your {hand} hand could reach no further that way from the posture you are in: "
                f"it holds nothing and read a push of more than "
                f"{CARRY_PRESSED_SHARE * PRESSED_ASK_N:.0f} N, so your body keeps it")
+#: ...and one asked a turn whose hand got to its place but not to that turn
+#: (#767: `reach.ARRIVE_ROT`), how far off it, any way, as its hand read it.
+MOVE_TURN_SHORT = "your {hand} hand got there, but ended {deg:.0f} deg off the turn asked"
 
 
 def _hand_report(life, hand: str, rep: dict) -> dict:
@@ -1417,6 +1426,7 @@ def _move_hand(life, args: dict) -> Routine:
   _stopped_reading(life, "move_hand", False)
   rot, bad = _grip_turn(life, args)
   if bad:
+    forget_readings(life, "move_hand")
     return {"ok": False, "hand": hand, "reason": bad}
   points = _paths(life).pop(hand, [])
   end = _hand_place(life, args)
@@ -1440,6 +1450,14 @@ def _move_hand(life, args: dict) -> Routine:
     rep = {**rep, "why": UNTIL}
     stopped = {"read": 0.0, "s": felt[-1]["t"] if felt else float(rep.get("seconds") or 0.0)}
   _stopped_reading(life, "move_hand", rep.get("why") == UNTIL)
+  # ...how far short of where it was going its hand ended, by its own reading,
+  # however it ended, the whole way where no posture reached it and nothing
+  # moved -- none where it never set off, a hand not out or a fall, whose
+  # `move_hand.stopped` stands (#774 (b))
+  if "shortM" in rep:
+    _reports(life)["move_hand"] = {"short": float(rep["shortM"])}
+  else:
+    _unread(life, "move_hand")
   out = {"hand": hand, **_hand_report(life, hand, rep), "felt": felt,
          **({"points": len(points)} if points else {})}
   said = _said(guard, stopped, rep.get("why"))
@@ -1457,8 +1475,13 @@ def _move_hand(life, args: dict) -> Routine:
     # it saw (#763)
     return {"ok": False, **out, **said, "reason": MOVE_HEAD.format(
       hand=hand, part=TRUNK_PARTS.get(rep["trunk"].get("part"), "head"))}
+  if rep.get("why") == "held back" and rep.get("heldBy") == "turn":
+    # ...or it got to its place, never to the turn asked (#767)
+    return {"ok": False, **out, **said, "reason": MOVE_TURN_SHORT.format(
+      hand=hand, deg=math.degrees(float(rep["turnRad"])))}
   return {"ok": False, **out, **said,
-          "reason": MOVE_WHY.get(rep.get("why"), "your {hand} hand did not get there").format(hand=hand)}
+          "reason": MOVE_WHY.get(rep.get("why"), "your {hand} hand did not get there").format(
+            hand=hand, short=100 * float(rep.get("shortM") or 0.0))}
 
 
 def _pull(life, args: dict) -> Routine:
@@ -1586,16 +1609,32 @@ def _step(life, args: dict) -> Routine:
       # live runs with a stall, and a readout onto a line of its own in 5 (#751)
       reason = step_stuck_said(stuck)
       return {"ok": False, **out, "reason": reason, "brief": reason.partition(":")[0]}
+    if rep["why"] == "pressed":
+      # ...its two counts alone, before the colon, where the rest would move
+      # anything else History's line says, as a stall's head (#728's shorter
+      # form; #766's review: a stall read pressed lost #751's)
+      reason = step_pressed_said(rep)
+      return {"ok": False, **out, "reason": reason, "brief": reason.partition(":")[0]}
     reason = (STEP_KEPT_OFF[kept["by"]].format(**kept) if kept
-              else STEP_PRESSED.format(**rep) if rep["why"] == "pressed"
               else STEP_WHY.get(rep["why"], "your step stopped short"))
     return {"ok": False, **out, "reason": reason}
   return {"ok": True, **out}
 
 
-#: ...and one its scans say went under half of what its legs count (#718).
-STEP_PRESSED = ("your legs counted {legsCm:.0f} cm along the way you stepped, but your scans of "
-                "the room put you only {scansCm:.0f} cm on: something held your body back")
+#: ...and one its scans say went under half of what its legs count (#718), or
+#: a stall once under way under `STEP_STALL_PRESSED_SHARE` (#766): each count
+#: printed against the other (`lid.against`, #737's rule: at the stall's bar
+#: two whole cm can read the same), along the way that walk went (`STUCK_WAYS`:
+#: one of an oblique step's two walks names its own, as a stall's words do).
+STEP_PRESSED = ("your legs counted {legs} cm {way}, but your scans of the room put you only "
+                "{scans} cm on: something held your body back")
+
+
+def step_pressed_said(rep: dict) -> str:
+  """A pressed step's reason (#718, #766), off `_pressed`'s record."""
+  scans, legs = against(float(rep["scansCm"]), float(rep["legsCm"]))
+  return STEP_PRESSED.format(legs=legs, scans=scans,
+                             way=STUCK_WAYS[(rep.get("stuck") or {}).get("way")])
 
 
 def _pressed(rep: dict, ahead: float, left: float) -> dict:
@@ -1604,17 +1643,33 @@ def _pressed(rep: dict, ahead: float, left: float) -> dict:
   `STEP_PRESSED_SHARE` of what its legs count, these at least
   `STEP_PRESSED_M` along its walk's way (after its turn), did not go (#718):
   "pressed", `step.*` then the scans' move -- never judged where its belief
-  jumped as it walked (`jump`, past `STEP_JUMP_M`)."""
+  jumped as it walked (`jump`, past `STEP_JUMP_M`). One whose walk stalled
+  once under way (`stuck`, #751) is judged so under `STEP_STALL_PRESSED_SHARE`,
+  on that walk alone (`walk`: its own way and travel, never an oblique step's
+  other walk; #766: a hand pressed on a counter held the body back while its
+  legs counted on); one that got nowhere in its walk's first window, or kept
+  off something (`keptOff`, never with `stuck`), never."""
+  walk = rep.get("walk") or rep
+  if rep.get("why") == "stepped":
+    share, walk = STEP_PRESSED_SHARE, rep
+  elif (rep.get("why") == "blocked"
+        and walk.get("underWay", (rep.get("stuck") or {}).get("underWay"))):
+    # ...the walk under way by its own windows (`walk`'s): the step's own,
+    # which has an oblique step's second walk under way where the first
+    # walked, only for a record with no `walk`
+    share = STEP_STALL_PRESSED_SHARE
+  else:
+    return rep
+  ahead, left = float(walk.get("ahead", ahead)), float(walk.get("left", left))
   n = math.hypot(ahead, left)
-  if (rep.get("why") != "stepped" or "mdx" not in rep or not n
-      or float(rep.get("jump", 0.0)) > STEP_JUMP_M):
+  if "mdx" not in walk or not n or float(rep.get("jump", 0.0)) > STEP_JUMP_M:
     return rep
   # ...along its walk's way in the frame it stood in before: after its turn
   c, s = math.cos(float(rep.get("turn", 0.0))), math.sin(float(rep.get("turn", 0.0)))
   ux, uy = (c * ahead - s * left) / n, (s * ahead + c * left) / n
-  legs = float(rep["dx"]) * ux + float(rep["dy"]) * uy
-  scans = float(rep["mdx"]) * ux + float(rep["mdy"]) * uy
-  if legs < STEP_PRESSED_M or scans >= STEP_PRESSED_SHARE * legs:
+  legs = float(walk["dx"]) * ux + float(walk["dy"]) * uy
+  scans = float(walk["mdx"]) * ux + float(walk["mdy"]) * uy
+  if legs < STEP_PRESSED_M or scans >= share * legs:
     return rep
   return {**rep, "why": "pressed", "dx": float(rep["mdx"]), "dy": float(rep["mdy"]),
           "legsCm": 100 * legs, "scansCm": 100 * scans}
@@ -1833,8 +1888,10 @@ HANDS_VERBS: dict[str, Verb] = {
                f"about {SPOT_SHOULDER_IN_M:.1f} m ahead of you, a larger one nearer still, and "
                "nothing as high as your camera ever. Inside the picture, a small block's tag "
                f"reads from up to about {SPOT_BLOCK_READS_M:g} m away. Where "
-               "its face is, which way the face looks and which way its edges run ride "
-               "`spot.*`. A small block carries its tag on every face: the one read is the one "
+               "its face is, the way into it and which way its edges run ride `spot.*`: "
+               "`spot.nx`..`nz` point from the face into the thing it is printed on, the "
+               "opposite of the way it looks. A small block carries its tag on every face: the "
+               "one read is the one "
                "you see most square-on, `spot.nx`..`nz` say which, so from elsewhere the same "
                "tag can read another face, its middle up to the block's width from this one's. "
                f"A tag is {BY_NUMBER}: `spot({TAG_EXAMPLE})` looks for tag {TAG_EXAMPLE}"),
@@ -1917,6 +1974,12 @@ HANDS_VERBS: dict[str, Verb] = {
                f"{100 * STEP_SHORT_M:.0f} cm may take none, and a walk may stop a few cm off "
                f"what you asked. A walk asked at least {100 * STEP_LEAST_M:.0f} cm that your own "
                "legs count as under it reads false and says your step was too short to walk. "
+               # ...its windows and its patience, said beforehand (#766 (b))
+               f"A walk that your legs count under {100 * STEP_STUCK_M:g} cm along its way in "
+               f"its first {STEP_START_S:g} s, or in any {STEP_STUCK_S:g} s after that, reads "
+               "false and says your step got nowhere or stalled; and a step not done "
+               f"{STEP_PATIENCE_S:g} s after it began ({STEP_PATIENCE_S + TURN_CLOSE_S:.1f} s with "
+               "a turn) reads false and says it ran out of time. "
                "A walk keeps off another robot as your walks over the map do. It stops "
                f"before it would take your middle within {STEP_KEEP_M:g} m of that robot's "
                f"middle ({STEP_KEEP_DOWN_M:g} m of one that has fallen) -- standing within that "
@@ -1932,7 +1995,8 @@ HANDS_VERBS: dict[str, Verb] = {
                "that near already, a walk goes along it but no nearer. "
                "That too reads false and says so. A walk your LIDAR's scans of the room say "
                f"went under {STEP_PRESSED_SHARE:g} of what your legs count, these "
-               f"{100 * STEP_PRESSED_M:.0f} cm or more, reads false: pressed on something, a "
+               f"{100 * STEP_PRESSED_M:.0f} cm or more -- under {STEP_STALL_PRESSED_SHARE:g}, where "
+               "it stalled, in place of the stall -- reads false: pressed on something, a "
                "stride can come down where it began while your legs count it; `step.*` then "
                "says what your scans do. "
                "A turn lands within a degree or two of what you asked -- one that does not "
@@ -2020,7 +2084,7 @@ def hand_facts(measure: bool = True, step: bool = True, guarded: bool = True,
     hands = hands[:at] + WATCH_VERBS + hands[at:]
   return WorldFacts(bounds=(-1e3, -1e3, 1e3, 1e3), axes=axes.BODY_AXES["humanoid"],
                     sensors=(axes.HAND_SENSORS + (axes.WATCH_SENSORS if watching else ())
-                             + axes.PULL_SENSORS
+                             + axes.MOVE_HAND_SENSORS + axes.PULL_SENSORS
                              + (axes.STEP_SENSORS if step else ()) + axes.STANCE_SENSORS
                              + (axes.MEASURE_SENSORS if measure else ())
                              + (axes.STOPPED_SENSORS if guarded else ())),

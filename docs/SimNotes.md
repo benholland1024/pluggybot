@@ -9685,8 +9685,9 @@ lowering counter-turned against the carry's tilt -- which cut that tilt to
 about 3 deg -- 16 times (34 against 40): the drops are the pinch giving, not
 the tilt. Twice a fork's lift after its let-go took the waist to 60 deg, went
 out of reach, and the withdraw after it fell (the pass's lay; once in 16
-single-fork trips, once in 61 places). A `move_hand` that only turns the
-hand reads "arrived" before its turn is done (#767).
+single-fork trips, once in 61 places). A `move_hand` that only turned the
+hand read "arrived" before its turn was done; since #767 it arrives once
+turned ("A turned carry arrives once turned").
 
 **Rounds 2-5** (the loop of 11-26b's A3,
 `~/pluggybot-training/loop-1126b/a3-plate/`, each round's rule sent before it
@@ -12170,6 +12171,63 @@ reckoning by both soles or by the reading ahead closing:
   #710's family: 32 fall again, 16 now. The station: its approaches, its
   seats and its lost search the base's, none slower; the pair's recorded
   day unmoved. The period of `loop-step` (Observatory.md) has the rest.
+
+## A stall judged as a press (issue #766)
+
+On 11-25 Rowan's `door_p7` stepped 0.11 m at a time into the storeroom's
+counter (its line 39), turned 17-39 deg left of square, its right gripper
+hanging at its side on the counter at 21-41 N. Of its 36 steps there over two
+runs, 8 read that the step got nowhere and 1 read pressed. C1's 8 replays of
+the second run at its live draw (the loop of 11-25b, ff2896af) held 159 such
+steps, the gripper on the counter in every one, 17 of them stalls. #718's
+rule judged only a walk that stepped, and its bar, half the legs' count,
+caught 1 of the 16 stalls whose legs counted 4 cm or more.
+
+**Measured** (C20, the loop of 11-26b), along the way `steps._pressed` judges
+a step, after the record's turn: the issue's figures were along the ask, and
+these walks turned 10-18 deg as they went. The scans are the believed
+stance's move, which on C20's replays of the run is the code's `mdx`/`mdy`
+to 0.1 cm in every step:
+- the 16 stalls, every one under way and the step's one walk: scans 0.47-0.80
+  of the legs' count, the soles 0.41-0.79; the legs counted 1.5-3.4 cm past
+  where the soles went;
+- untouched walks that stepped, legs 4 cm or more (C1's 88 replays, X5's 200
+  tries): of all 748, 0.773 at the least (a 12 cm step back) and 1 under
+  0.8; of the 190 whose legs counted 4-8 cm, a stall's length, 0.872 at the
+  least. Backward walks read lowest (135, least 0.773; ahead 445, 0.872), but
+  not at a stall's length (12 of 4-8 cm, least 0.999; 25 of 4-12 cm, 0.982):
+  the two lowest went 12 and 20 cm;
+- walks that stepped with a hand on the counter: 58 of 224 under 0.8.
+
+**What is true now** (#766 (a), its option 2, and its review's first round):
+a walk that stalled once under way (`stuck`) whose scans went under 0.8 of
+what its legs count (`STEP_STALL_PRESSED_SHARE`), these 4 cm or more, reads
+pressed in #718's words, `step.*` the scans'. It is judged on the walk that
+stalled alone (the record's `walk`, its own way and its travel from where it
+set off): judged over both walks, an oblique step whose walk ahead was held
+back read pressed for a sidestep that stalled 0.5 cm on, at the stall's bar
+a walk that stepped. Its words name that walk's way as a stall's do ("to your
+left"), and its two counts are printed against each other (`lid.against`,
+#737's rule): at this bar two whole cm can read alike, "4 cm, but only 4 cm".
+A walk that got nowhere in its first window by its own windows (none such
+was measured; an oblique step's sidestep too, by its own windows, though the
+step reads under way where its walk ahead walked), a step kept off something
+and one its belief jumped across are never judged so, and a walk that
+stepped keeps #718's half. The step's text says both bars. No motion moves:
+flown base against branch, every flight
+ended in the same state bit for bit, its steps and its calls the same, and
+only the stalls' verdicts moved. A press's shorter form is its two counts,
+the words before its colon (the second review: a stall read pressed lost
+#751's head): History says it where the full words would move anything
+else. At 97 characters against a stall's head's 17, a pressed stall that is
+the first false read of its line can still push a later line's reason into
+"(+N more)" on a tight line (a 190-230 character reason after it), where the
+stall's head left room. On every real run line measured (both live runs, 288
+replays laid again in today's words) line 39 was never said. ⚠ The bar is
+read off one counter, one procedure and one run, and the 16th stall stands
+at 0.799. ⚠ On 94836f01, #798 (b')'s draw-in since (the loop of 11-30's C7,
+the 8 keys again): line 39 stalled under way 11 times, its scans 0.45-0.78
+of its legs' 2.2-4.1 cm, and one reached the 4 cm and read pressed.
 
 ## A way home something holds (issue #693's live family)
 
@@ -15438,6 +15496,109 @@ built:
 
 The second pose, the SVD and each gripper's sample stay: each draws its own
 noise or reads what does.
+
+## A turned carry arrives once turned (issue #767)
+
+A procedure's `move_hand` given a new turn (`fx..jz`) with little or no move
+of its place read "arrived" once its place was within `ARRIVE_M`, while its
+hand was still turning -- and its COMMAND too: `_line` walks a command's turn
+at `HAND_TURN` (1 rad/s), and the held-back clock and the arrival read the
+command's place alone. #767's flight on the bare floor (the robot at its
+keyframe, `tests/test_turned_carry.py`'s): a turn on the spot of 7.5 deg read
+"arrived" 0.11 s in, its command 1.2 deg short of the turn asked and its
+fingers 4.8 deg into the 7.3 their way turns; the next move, keeping its turn
+(a carry keeps the turn its command was asked, never the hand's: #493), kept
+that command's and ended 1.21 deg off the way asked. Holding the table's plate
+at the kitchen's shelf (A2's probe, the plate's trip from the pass at draw
+4160 with its pre-tilt), the turn read "arrived" 0.03 s in, its command 0.101
+rad short and the fingers turned 0.13 deg, and the walk's hand-over carried
+the command's turn: the pre-tilt never applied.
+
+**The rule** (`Reach._held`). Only a procedure's carry asked a turn (a
+`verb`'s given `turns`) changes. Its command is there once its place AND its
+turn are, and the held-back clock starts then: from its place's, a turn longer
+than `HELD_BACK_S` takes at `HAND_TURN` (57 deg) would be held back while its
+command still turned. It reads "arrived" once the hand is within `ARRIVE_M`
+and within `ARRIVE_ROT` of its goal's turn beyond two allowances, else "held
+back" `HELD_BACK_S` on, its report saying which held it (`heldBy`) and how
+far its turn was off (`turnRad`); held back by its turn, the verb says how far
+off ("your left hand got there, but ended 7 deg off the turn asked",
+`steps.MOVE_TURN_SHORT`), any way and never why. The allowances, each a turn
+no hand still turning is (the review of #767's first form): the turn its solve
+misses it by this tick -- a carry goes on with its solve up to `HOLD_ROT_TOL`
+off (0.2 rad: #493's lid arc at the wrist's end missed 7-14 deg), and judged
+against the goal's turn alone such a carry, its hand where its arm turns it,
+could never arrive -- and the hand's own turn off the one its carry keeps as
+the carry began, the sag it carried in: a move that writes out the turn it
+already keeps, as Rowan's door procedures did, is judged as one asked a turn,
+and a load holding its wrist past 0.1 rad would read held back where a move
+given no turn arrives.
+
+**The tolerance is the solve's own**, `arms.REACH_ROT_TOL` (0.1 rad), as
+`ARRIVE_M` is its place's (1 cm, `REACH_POS_TOL`), and the evidence keeps it
+no tighter: holding the cube, the plate, the cup or the fork, the hand sat
+0.001-0.048 rad off its kept turn as 23 plain carries of our references
+arrived, the plate's steady at 0.03-0.04 over their last seconds -- its sag,
+which a tolerance under about 0.05 would read as held back -- and the solve
+stops refining a turn once within `IK_ROT_TOL` (0.02).
+In free air the hand follows a turning command 0.01-0.03 rad behind and
+settles within 0.01 rad 0.1-0.2 s after its command stops.
+
+**Its limits** (the review of the rule's second form; none flown live, each
+stated as what the rule cannot tell, never as what causes it):
+- a turn asked smaller than its allowance -- about 6 deg, more by the sag
+  carried in and the solve's miss -- can read "arrived" with the hand not
+  turned at all, as long as its place is there;
+- a retry of a turn just held back by it carries that offset in as its sag
+  (the carry before left its command at the turn asked), so it reads
+  "arrived" with the hand still where it was held. The next step, unbuilt:
+  no sag allowance where the carry before ended held back by its turn, or a
+  cap on it near the held plate's 0.05 rad;
+- a load that grows along a turned path -- a lid gripped light and heavy at
+  its arc's top, where #493's wrist gave 0.1-0.15 rad -- was never carried in
+  as sag, and can read "held back" by its turn where it arrived before;
+- a path's points are still left on their place (`ways`), their turns still
+  coming, as before: only its end waits for its turn.
+
+A slow, soft hand is not held back by its own lag, flown (`c/soft_c19.py`, the
+bare floor, from #767's reach): turns on the spot of 40, 80 and -50 deg at a
+stiffness of 1.0, 0.3, 0.2 and 0.1 all arrived, 1.5-4.3 s in, the true
+fingers 2.4-5.2 deg off the way asked -- where today's code read "arrived"
+0.3-1.0 s in with them 0.4-12 deg into the turn, 37.8-81.3 deg off it: #767
+at full size.
+
+**What it does.** #767's flight: the turn arrives at 0.14 s, the tick its
+command's turn gets there, its fingers 1.79 deg off the way asked (the arm's
+own lag behind a command that no longer has one), and the next move, keeping
+its turn, ends 0.30 deg off it (1.21 before). A2's probe at draws 4160-4162:
+the pre-tilt arrived 0.15-0.21 s in, its command whole, the hand 0.028-0.042
+rad off it, the fingers turned 6.0-7.4 deg (0.11-0.17 before, 0.03-0.05 s in);
+the plate was laid on all three, 0.7-1.9 cm off, where before it was laid on
+two and dropped on the third -- one draw, no measured gain.
+What it lets through: a hand within 0.1 rad of its turn and still closing on
+it reads "arrived" -- the arm's lag, 1.8 deg there -- and the next move
+finishes it, keeping the whole turn.
+
+**Bit for bit, by construction and flown:** the loop's own carries (a
+charge's plug carried to the port turns; `evaluation.opener`'s lid arc), and
+every carry that keeps its turn. None of our references asks a turn (an ast
+scan of `solutions.PROCEDURES`, its `LIBRARY` and `hands_check`'s procedures),
+and a sample of them ended in the same state on both trees, end hashes equal:
+the hands checks of the lid, the table, the drawer, the door and the cube at
+set-outs 0-2, the pass and the kitchen's shelf from the tour at draws 0-1, and
+two of the station's approaches, whose plug-in is the loop's own turned carry
+(21 flights a tree). The robots' own: none of X5's 200 live tries asks one;
+of 592 distinct sources in five live exports (11-14 to 11-25), two did,
+Rowan's door procedures of 11-15 (it ran once, and fell at its 38th step) and
+11-25 (refused, nested too deep), each restating its reach's turn. The first,
+flown as the door's job from the store at draws 0-1, ended the same on both
+trees: its reaches never got its hand out, so its turned move read "not out".
+
+Measured on the dev box (an Intel i5-9600KF, osmesa),
+`~/pluggybot-training/loop-1126b/c19-turn/`: `c/turnrec.py` records every
+carry passively (end states equal with it and without), `c/turn_c19.py` and
+`c/back_c19.py` fly #767's flight, `c/run_a2.sh` A2's probe, and
+`c/chain_fix.sh` the sample on both trees (`c/compare.py` reads it).
 
 ## Debugging workflow that worked
 
