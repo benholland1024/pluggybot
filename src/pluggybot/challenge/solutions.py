@@ -1334,8 +1334,10 @@ def _clear_approach() -> str:
 #: each from a stance stepped to it and carried to the tray by a step aside.
 #: Every tag read from 0.3 m back, the bin's turned to it; each hand placed
 #: at its hover off the piece's own tag where `spot` reads it there, else a
-#: dish off the card carried through the reach's reckoning of the stance's
-#: move and the trash off the card as read before the reach. ⚠ BEFORE EACH
+#: dish off the card turned by the reach's reckoning of the stance's turn
+#: alone (its move reads the bow as the feet moving, up to 1.3 cm where they
+#: stood: corrected by it, a hand went down 0.5-1 cm short) and the trash off
+#: the card as read before the reach. ⚠ BEFORE EACH
 #: DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
@@ -1499,8 +1501,8 @@ CLEAR_TAKE = '''def take(g, x, y, z, a0):
       w = 0
   if w > 0:
     t = read("reach.turn")
-    a = x - read("reach.dx")
-    b = y - read("reach.dy")
+    a = x
+    b = y
     x = a * cos(t) + b * sin(t)
     y = b * cos(t) - a * sin(t)
   if ok > 0:
