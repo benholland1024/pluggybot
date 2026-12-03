@@ -1780,7 +1780,14 @@ TABLES_TAKE = '''def take(c, t, g, x, y, a0):
 #: tilted 7-25 deg in the jaws, and 3 of #758's round 1's 64 slipped out on
 #: the walk to the bin -- at 50 as many still left the hand on the way (3 of
 #: round 2's 64, where 25 lost 2), so it is kept for its passes alone (17 of
-#: 32 where 25 passed 14).
+#: 32 where 25 passed 14). Its aim is read again once the arm's pre-pose has
+#: moved, and turned after the reach by `reach.turn` (the legs' reckoning,
+#: within 0.005 rad of the truth; never `reach.dx`/`dy`, which read the
+#: reach's bow as the feet moving): of rounds 1-3's 380 takes, 51 of the 52
+#: that failed failed at the descent, the grip aimed ahead and left of the
+#: can (both 1.5 cm or more off, 18 of 18 failed) as the stance turned after
+#: the spot -- the pre-pose -0.019 rad at the median, the reach +0.016 --
+#: and a look after the reach read the can's tag once.
 TABLES_CAN = '''def can(t, c, r):
   ok = 0
   if spot(t):
@@ -1790,12 +1797,16 @@ TABLES_CAN = '''def can(t, c, r):
     move("right_shoulder_roll", -0.9)
     move("right_elbow", 1.4)
     open_hand("right")
-    if reach("right", x, y, z + 0.06, 0.707, 0, -0.707, 0, 1, 0):
-      ok = 1
-  if ok > 0:
     if spot(t):
       x = read("spot.x")
       y = read("spot.y")
+    if reach("right", x, y, z + 0.06, 0.707, 0, -0.707, 0, 1, 0):
+      ok = 1
+  if ok > 0:
+    a = read("reach.turn")
+    u = cos(a) * x + sin(a) * y
+    y = cos(a) * y - sin(a) * x
+    x = u
     go("right", x, y, z + 0.06, 20, 0)
     if not move_hand("right", x, y, z):
       pass
