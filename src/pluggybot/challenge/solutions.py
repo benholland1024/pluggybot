@@ -1399,6 +1399,11 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s):
       pass
     if not close_hand("right", 20 + 5 * f):
       open_hand("right")
+      j = 0.025 * (f < 0.5)
+      if not move_hand("right", x + j, y, z + 0.03 * (f < 0.5)):
+        pass
+      if not move_hand("right", x + j, y, z):
+        pass
       if not close_hand("right", 15 + 10 * f):
         pass
   if read("right.held") > 0.5:
@@ -1584,7 +1589,7 @@ CLEAR_RUN = '''def clear_table():
   if not step(read("spot.x") - 0.50, 0):
     pass
   at(-0.13 - ny)
-  trash(0, nx, ny, nz + 0.026, bx, by, 0)
+  trash(0, nx + 0.025, ny, nz + 0.026, bx, by, 0)
   at(-0.32 - ay)
   trash(95, 0, 0, 0, bx, by, -0.12)
   at(0)
