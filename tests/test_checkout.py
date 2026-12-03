@@ -558,6 +558,26 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
     assert grip + solutions.LET_UP - hp.GRIPPER.pad_half[1] >= top + 0.02, (i, grip, top)
 
 
+def test_the_checkout_reference_aims_the_candle_nearer_along_the_mat_than_the_frame():
+  """Aimed at the mat's middle, the 20 candles round 7's C set on the mat
+  ended 2.5 cm past it on the mean, one past the grader's room, and the
+  candle's withdraw after its set-down was held on the counter's edge 12
+  times in 48 (C3's rounds 8-9): #764's decision 2, its default the mat kept
+  where it is and the candle aimed nearer. Read off our reference's own
+  source, the mat's tag read as 0: the candle's aim along the mat is
+  `CANDLE_IN` nearer than the frame's."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  module = ast.Module(body=ast.parse(item).body[0].body, type_ignores=[])
+  x = next(n.value for n in ast.walk(module)
+           if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "x")
+  aim = {i: eval(compile(ast.Expression(x), "x", "eval"), {},
+                 {"i": i, "j": 1 - i, "q": 0.0, "read": lambda name: 0.0}) for i in (1, 0)}
+  assert aim[1] < aim[0], aim
+  assert aim[1] - aim[0] == pytest.approx(solutions.CANDLE_IN), aim
+
+
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
   """`dishware.set_const` counts afresh the bodies whose weight is held, and
   MuJoCo holds none while the count is 0: in a world whose only put-away

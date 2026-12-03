@@ -1322,7 +1322,8 @@ FAR_LIBRARY, FAR = _far_job()
 #: 41 reaches to the window stopped 2.6-27 cm from their goals, "out of reach
 #: from how you truly stand", and 7 of 29 over the mat in its timelines); a
 #: sidestep right to the mat, set down
-#: there off the mat's tag straight down from over it (#736's pre-pose behind
+#: there off the mat's tag (the candle `CANDLE_IN` nearer) straight down from
+#: over it (#736's pre-pose behind
 #: the point bows the head into the counter), lowered by the grip's own measure
 #: where the press left it high, let go, raised over it and backed out;
 #: squared off the counter's right tag and the mat's (its
@@ -1401,7 +1402,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     if k>0:wait(0.1)
   side(%(to_mat)g+f)
   near(106,%(mat_ahead)g,%(mat_tag_left)g-f,0)
-  x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
+  x=read("spot.x")-%(mat_back)g+%(candle_in)g*i-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
   if not reach("left",x,w,z,1,0,0,0,1,0):
     if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
@@ -1563,6 +1564,14 @@ SQUEEZE_N = 80.0
 #: were let go 5-11 cm up, faster than the grader's 0.5 m/s by the time they
 #: met the mat (a fall of 1.27 cm reaches it).
 SETDOWN_HIGH, SETDOWN_OVER = 0.008, 0.004
+#: Where along the mat the candle is aimed, m past its middle into the
+#: counter (the frame at the middle): aimed at the middle, the 20 candles
+#: round 7's C set on the mat ended 2.3 cm short of it to 8.7 cm past it, 2.5
+#: on the mean, one past the grader's room of 8 cm (`challenge.checkout.SPARE_M`
+#: in from the edge) -- and its withdraw after the set-down was held on the
+#: counter's edge 12 times in 48 (C3's rounds 8-9), aimed so 3 and fell 3 in 46
+#: (#764's decision 2, its default: the mat kept where it is).
+CANDLE_IN = -0.025
 #: How far either side of the mat's middle the products are set down, m: the
 #: candle to its left, the frame to its right as one faces it (where its tag
 #: is, looked at for the last time before the frame goes down), each spot
@@ -1596,7 +1605,7 @@ def _checkout_terms() -> dict:
   fx, fz = CODE_FROM_GRIP["frame"]
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
-          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "candle_in": CANDLE_IN, "squeeze": SQUEEZE_N,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
