@@ -559,7 +559,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: -- a tick the get-up held the legs among them: a verb over which the
     #: count stood still stood on planted soles (`HumanoidBody.unplanted`,
     #: #803).
-    self.planted = PlantedRun(int(round(PLANTED_S / self.ODO_S)))
+    self.planted = PlantedRun(int(round(PLANTED_S / (self._odo_every * model.opt.timestep))))
     self.unplanted = 0
     #: Whose the legs are: "stand" (the standing policy's), "walk", or
     #: "getup" (the get-up policy's, and the arms with them).
@@ -1332,8 +1332,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...a save from before #803: its window begun afresh, its first 0.1 s
     # reading nothing planted
     planted = state.get("planted")
+    self.planted.window.clear()
     if planted is not None:
-      self.planted.window.clear()
       self.planted.window.extend(tuple(r) for r in planted["window"])
       self.unplanted = int(planted["unplanted"])
     # ...a save from before it: posed at the odometry's next tick

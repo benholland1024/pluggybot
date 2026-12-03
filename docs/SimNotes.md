@@ -13966,11 +13966,16 @@ rule read 3 planted throughout, and 3 more unplanted only by its stillness,
 `apart` moving at most 3.1, 3.8 and 5.0 mm within 0.1 s against `STILL_M`'s
 3: ungated, that margin alone keeps those three from reading 0. A step
 under 5 deg is #740's rule's to catch: a withdraw that lifted a sole and
-moved the middle 3.4 cm at 2.4 deg read unplanted. Of the rule's other
-forms, a window as long as the verb let 12 of the first set's 174 phantoms
-through (a bow drifts `apart` past 3 mm over a long verb), and each tick's
-heights alone, without the window's stillness, read 22 of its 24 moves
-planted.
+moved the middle 3.4 cm at 2.4 deg read unplanted. And a slide of both
+soles that turns them under 5 deg reads 0 where it read about 0 before: the
+reckoning takes the planted sole for a fixed point and never sees it slide
+(none of these verbs moved the middle 0.5 cm or more under 2 deg of turn
+without lifting a sole), so the rule sets no bound on the reckoned move: a
+bound of 2 cm would read through 7 bows that moved the middle under 0.07
+cm. Of the rule's other forms, a window as long as the verb let 12 of the
+first set's 174 phantoms through (a bow drifts `apart` past 3 mm over a
+long verb), and each tick's heights alone, without the window's stillness,
+read 22 of its 24 moves planted.
 
 **A reading moves what a procedure decides.** No decision of the body reads
 these, and our references fly as before, but a robot's own procedure that

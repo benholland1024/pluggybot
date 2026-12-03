@@ -472,8 +472,27 @@ def test_the_soles_planted_window_rides_a_restart():
   assert back.unplanted == body.unplanted
   del state["planted"]
   old = _floor_body()
+  old.run(old.settle_routine(0.2))
+  assert old.mission.planted.window, "...a body that has run holds its readings"
   old.mission.restore_kept(state, arrays)
-  assert not old.mission.planted.window
+  assert not old.mission.planted.window, "...and a save from before #803 empties them"
+
+
+def test_the_soles_planted_window_holds_its_tenth_of_a_second_at_any_physics_step():
+  """#740's window is `PLANTED_S` of the odometry's readings however long
+  the physics step (#803's review): sized off `ODO_S` alone, a 3 ms step --
+  the odometry ticking every 9 ms -- held 90 ms of them."""
+  import mujoco
+  from pluggybot.body import body_for
+  from pluggybot.humanoid.mission import PLANTED_S
+  model = mujoco.MjModel.from_xml_string(hm.body_xml())
+  model.opt.timestep = 0.003
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  m = body_for(model, data).mission
+  tick = m._odo_every * model.opt.timestep
+  assert abs(m.planted.window.maxlen * tick - PLANTED_S) <= tick / 2, (m.planted.window.maxlen, tick)
 
 
 def test_the_robot_is_told_its_new_readings():
