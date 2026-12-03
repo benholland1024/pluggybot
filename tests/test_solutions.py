@@ -1059,16 +1059,20 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
 
 
 def test_the_shelf_fork_walks_by_the_pass_s_front_clear_of_table_3_s_chair():
-  """The shelf's round 13: the fork's trip's find of the card ended where
-  its walking look first saw it, just inside the staff door (189 of 219 fork
-  trips), and the drive from there to the place's standoff ran through table
-  3's north chair; rounding its corner, the fork carried at the left hip, its
-  tip 0.3 m ahead, struck the chair in 13 flights of 256, 7 of them losing
-  the fork. So the fork's trip walks first to `SHELF_FORK_VIA` off tag 68,
-  the run's last find (its walk to the shelf's), in front of the pass: that
-  point, and the straight way from it to the place's standoff, stand clear
-  of every dining chair and table but the place's own by more than the
-  carried fork reaches past the body (`WALK_KEEP_M` and its tip's 0.35 m)."""
+  """The shelf's rounds 13 and 14: the fork's trip's find of the card ended
+  where its walking look first saw it, just inside the staff door (189 of 219
+  fork trips), and the drive from there to the place's standoff ran through
+  table 3's north chair; rounding its corner, the fork carried at the left
+  hip, its tip 0.3 m ahead, struck the chair in 13 flights of 256, 7 of them
+  losing the fork. So the fork's trip walks first to `SHELF_FORK_VIA` off tag
+  68, the run's last find (its walk to the shelf's), in front of the pass,
+  and turns there on the spot to `SHELF_FORK_FACE`, west along its way (from
+  0.5 m north of the chair, the walk on turned past west and swung the fork
+  onto it, 2 in 48): that point, and the straight way from it to the place's
+  standoff, stand clear of every dining chair and table but the place's own
+  by more than the carried fork reaches past the body on its side, the walk's
+  left (`WALK_KEEP_M` and its tip's 0.35 m; on its right the keep-off alone),
+  the point by the fork's whole reach turning (0.45 m) more."""
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import counter as ct
   from pluggybot.home import areas
@@ -1079,7 +1083,8 @@ def test_the_shelf_fork_walks_by_the_pass_s_front_clear_of_table_3_s_chair():
   at = max(i for i in range(place) if calls[i][0] == "drive_to")
   out, along = solutions.SHELF_FORK_VIA
   assert calls[at] == ("drive_to", [f"read('find.x') - {out:g}", f"read('find.y') - {along:g}", 180]), calls[at]
-  assert calls[at + 1:place] == [("read", ["find.x"]), ("read", ["find.y"])], calls[at + 1:place]
+  assert calls[at + 1:place] == [("read", ["find.x"]), ("read", ["find.y"]),
+                                 ("face", [solutions.SHELF_FORK_FACE])], calls[at + 1:place]
   # ...the run's last find before it is its walk to the shelf's, whose last is tag 68
   shelf = _calls(solutions.LIBRARY["set_table_shelf"][0])
   assert [c[1][0] for c in shelf if c[0] == "find"][-1] == 68
@@ -1101,13 +1106,19 @@ def test_the_shelf_fork_walks_by_the_pass_s_front_clear_of_table_3_s_chair():
       boxes.append((f"table {i}'s chair {k}", tx - hw.CHAIR_HALF[0], tx + hw.CHAIR_HALF[0],
                     ty + dy - hw.CHAIR_HALF[1], ty + dy + hw.CHAIR_HALF[1]))
   reach = WALK_KEEP_M + 0.35
+  way = math.atan2(goal[1] - w[1], goal[0] - w[0])
+  assert abs(math.remainder(way - solutions.SHELF_FORK_FACE, 2 * math.pi)) < math.radians(30), "faced along its way"
   for n in range(101):
     px, py = w[0] + (goal[0] - w[0]) * n / 100, w[1] + (goal[1] - w[1]) * n / 100
     for name, x0, x1, y0, y1 in boxes:
-      gap = ((max(x0 - px, 0.0, px - x1)) ** 2 + (max(y0 - py, 0.0, py - y1)) ** 2) ** 0.5
       if name == "table 0":
         continue  # the place's own table, which the walk comes to
-      assert gap > reach, (name, round(px, 2), round(py, 2), round(gap, 3), reach)
+      qx, qy = min(max(px, x0), x1), min(max(py, y0), y1)
+      gap = math.hypot(qx - px, qy - py)
+      # ...the fork on the walk's left: a box on its right meets the body's own keep-off alone
+      left = math.cos(way) * (qy - py) - math.sin(way) * (qx - px) > 0
+      need = (reach if left else WALK_KEEP_M) + (0.45 if n == 0 else 0.0)
+      assert gap > need, (name, round(px, 2), round(py, 2), round(gap, 3), need)
 
 
 def test_the_shelf_walk_stands_where_a_look_reads_every_piece():
