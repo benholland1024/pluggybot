@@ -1777,8 +1777,10 @@ TABLES_TAKE = '''def take(c, t, g, x, y, a0):
       go("left", %(back_fork)g, read("left.y"), read("left.z"), 20, 0)
 '''
 #: The can's pick, squeezed at 50 N: at 25 a can gripped above its middle
-#: tilted 7-25 deg in the jaws and slipped out on the walk to the bin (3
-#: of #758's round 1's 64 cans).
+#: tilted 7-25 deg in the jaws, and 3 of #758's round 1's 64 slipped out on
+#: the walk to the bin -- at 50 as many still left the hand on the way (3 of
+#: round 2's 64, where 25 lost 2), so it is kept for its passes alone (17 of
+#: 32 where 25 passed 14).
 TABLES_CAN = '''def can(t, c, r):
   ok = 0
   if spot(t):
@@ -2020,13 +2022,14 @@ TABLES_RUN = '''def clear_%(name)s():
 #: Where the carry pose holds a piece, m ahead and left of the stance: the
 #: left hand's over the bus tray (stage 0: put from there, its plates 7 of
 #: 7 and forks 5 of 5 in a tray on table 1), the right's over the bin, let
-#: fall from 0.25 m over its rim. A reach from the carry pose asked 0.19 m
-#: or more to its side went the long way round about half the time (2.3-5.5
-#: s, the hand swinging 7-18 cm out and up), and asked 0.186 m or less never
-#: did (#758's round 1): at the bin its open threw the can off it (5 of 5
-#: thrown), so the bin is held 0.15 m to the side; at the tray it turned a
-#: fork in its grip (16 lost), so a fork's hover is asked `fork_in` nearer
-#: the middle and carried out to it at its height.
+#: fall from 0.25 m over its rim. A reach from the carry pose asked far to
+#: its side goes the long way round (#758's round 1, 227 reaches: under 0.18
+#: m none of 47, 0.18-0.20 m 38 of 90, 0.20 m or more 85 of 90), taking
+#: 2.3-5.5 s, the hand swinging 7-18 cm out and 3-13 cm up: after a long one
+#: to the bin the hand's open threw the can off it (5 of the kept arm's 16),
+#: so the bin is held 0.15 m to the side; at the tray one turned a fork in
+#: its grip (16 of 46 lost), so a fork's hover is asked `fork_in` nearer the
+#: middle and carried out to it at its height.
 TABLES_HOLDS = {"tray": (0.33, 0.20), "bin": (0.40, -0.15)}
 #: Where each dish goes in the bus tray's frame (x away from the robot, y to
 #: its left), m: the plates' stack in its right half, 4 cm off the wall at a
