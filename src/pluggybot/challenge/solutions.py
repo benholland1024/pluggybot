@@ -1463,7 +1463,7 @@ CLEAR_TAKE = '''def take(g, x, y, z):
   k1 = 0.5 + 0.207 * (g == 2)
   k2 = -0.866 + 0.159 * (g == 2)
   y = y + 0.066 * (g == 0)
-  hz = gz + 0.06 + 0.04 * (g == 2) - 0.01 * (g == 0)
+  hz = gz + 0.06 + 0.04 * (g == 2) - 0.04 * (g == 0)
   ok = 0
   if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
     ok = 1
@@ -1528,8 +1528,19 @@ CLEAR_PUT = '''def put(g, u, v, tx, ty):
   h = 0.10 + 0.075 * (g == 2)
   ox = 0.01 * (g != 2)
   oy = 0.084 * ((g == 0) + (g == 3))
-  if not reach("left", x - ox, y + oy, z + h, a, 0, b, 0, -1, 0):
-    pass
+  r = 0
+  if reach("left", x - ox, y + oy, z + h, a, 0, b, 0, -1, 0):
+    r = 1
+  if r * (g == 3) > 0:
+    if spot(94):
+      t = read("reach.turn")
+      ka = x - read("reach.dx")
+      kb = y - read("reach.dy")
+      ex = ka * cos(t) + kb * sin(t) - read("spot.x")
+      ey = kb * cos(t) - ka * sin(t) - read("spot.y")
+      e = ex * ex + ey * ey
+      if (e > 0.0001) * (e < 0.0036) > 0:
+        go("left", read("left.x") + ex, read("left.y") + ey, read("left.z"), 20, 0)
   n = 0.11 + 0.04 * (g == 2)
   d = 0
   if pull("left", 0, 0, -1, 6, n, give=0):
