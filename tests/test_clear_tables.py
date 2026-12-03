@@ -339,11 +339,15 @@ def test_a_reason_names_each_piece_once_by_its_first_fault():
 
 
 def test_the_shown_metrics_are_rounded_and_the_verdict_judged_on_the_raw():
-  model, data = _set_out()
-  _cleared(model, data, offset=0.02996)
-  ok, metrics, why = _graded(model, data)
-  assert ok, why
-  assert metrics["stack"]["offsetM"] == [pytest.approx(0.03, abs=1e-9)]
+  """2.996 cm off passes and 3.004 cm fails, each shown as 3.0, the reason
+  printing the reading against its line (#737)."""
+  for offset, passes in ((0.02996, True), (0.03004, False)):
+    model, data = _set_out()
+    _cleared(model, data, offset=offset)
+    ok, metrics, why = _graded(model, data)
+    assert ok is passes, why
+    assert metrics["stack"]["offsetM"] == [pytest.approx(0.03, abs=1e-9)]
+  assert "is stacked 3.004 cm off the plate at card 93 (tag 90)'s middle" in why, why
 
 
 # ---- the watch -------------------------------------------------------------------------
@@ -597,6 +601,10 @@ def test_a_redraw_draws_the_second_places_pieces_off_their_own_stream():
              if not dw._is_film(model, g)]
     assert all(model.geom_friction[g][0] == pytest.approx(t1.friction) for g in solid), p
   assert t1.plate_t1_kg != dw.draw(7).plate_kg and t1.can_t1_kg != cl.draw(7).can_kg
+  # ...its own stream: drawn off table 0's plate's or #757's second plate's,
+  # in the same range, it would weigh what they weigh at every draw
+  assert all(cl.draw_tables(k).plate_t1_kg not in (dw.draw(k).plate_kg, cl.draw(k).plate_2_kg)
+             for k in range(32))
   assert cl.draw_tables(7) == cl.draw_tables(7)
   for name, (lo, hi) in cl.TABLES_RANGES.items():
     for k in range(32):
@@ -769,9 +777,17 @@ def test_no_served_house_has_the_second_place_and_its_chair_stands(monkeypatch):
   from pluggybot.humanoid import world as humanoid_world
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
   assert restaurant.TABLES_SERVED is False
+  tx, ty = hw.DINING_TABLES[ct.TABLES_I]
+
+  def south_chairs(model) -> list[str]:
+    """Table 1's chairs on its south side, where its place's robot stands."""
+    names = [model.body(b).name for b in range(model.nbody)]
+    return [n for n in names if n.startswith(f"dining_table_{ct.TABLES_I}_chair")
+            and model.body(n).pos[1] < ty - hw.DINING_TABLE_HALF[1]]
   spec = humanoid_world.home_spec()
   assert spec.body(restaurant.TABLES_CHAIR) is not None
   served = spec.compile()
+  assert south_chairs(served) == [restaurant.TABLES_CHAIR]
   assert not restaurant.tables_present(served)
   assert 100 not in world_config(HUMANOID_HOME)["places"]
   restaurant.attach_clearing(spec)
@@ -781,6 +797,7 @@ def test_no_served_house_has_the_second_place_and_its_chair_stands(monkeypatch):
   monkeypatch.setattr(restaurant, "TABLES_SERVED", True)
   flown = humanoid_world.home_spec()
   assert flown.body(restaurant.TABLES_CHAIR) is None
+  assert south_chairs(flown.compile()) == [], "no chair where the second place's robot stands"
   assert flown.body(cl.BUS_TRAY) is not None and flown.body("tray") is not None
   assert 100 in world_config(HUMANOID_HOME)["places"]
 
@@ -849,6 +866,27 @@ def _tag_faces(model, data, geom: str, inside) -> np.ndarray:
 def _tag_of(model, geom: str) -> str:
   return mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_MATERIAL,
                            int(model.geom_matid[model.geom(geom).id]))
+
+
+def test_the_bus_trays_flag_stands_clear_past_its_far_wall_at_its_left_corner():
+  """#758's call 6: the bus tray's tag on a flag past its far wall, at its
+  left corner -- clear of the wall (stage 0's card at the wall's middle had
+  the fork lean on it, 2 of 2) -- its whole tag over the rim by 2 cm or more
+  (at the place card's height the rim hid it from the standoff, 0 of 4)."""
+  model, data = _set_out(3)
+  b = model.body(cl.BUS_TRAY).id
+  origin, rot = data.xpos[b], data.xmat[b].reshape(3, 3)
+
+  def local(geom: str):
+    g = model.geom(geom).id
+    return rot.T @ (data.geom_xpos[g] - origin), model.geom_size[g]
+  # ...its drawing turned a quarter in the tray's frame: its across along
+  # the tray's y, its thickness along the tray's x
+  (fx, fy, _), (across, thick, _) = local(f"{cl.BUS_TRAY}_flag")
+  assert fx - thick >= cl.BUS_IN[0] + cl.TRAY_WALL + 0.015, "clear past the far wall"
+  assert 0.0 < fy - across and fy + across <= cl.BUS_IN[1] + cl.TRAY_WALL + 1e-9, "left corner"
+  (_, _, tz), (half, _, _) = local(f"{cl.BUS_TRAY}_tag")
+  assert tz - half >= cl.TRAY_FLOOR + cl.TRAY_RIM + 0.02, "its whole tag over the rim"
 
 
 def test_the_directions_say_what_the_world_holds():
