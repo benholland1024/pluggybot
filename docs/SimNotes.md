@@ -14768,10 +14768,12 @@ what it rests on -- and three tables' full meals at 0.49x of the pair's pace,
 on a world that never slept. Asleep, a plate makes none. Set out on the table,
 the pass's top or the kitchen shelf's board it sleeps in 84 steps (0.168 s),
 and in a table cleared's tray -- a mocap body, which MuJoCo reads as always
-awake (`sleeping.update`) -- in 84 alone and 81 two stacked, set down as
-`clearing.place` sets them (dropped 1 mm, in 164 and 195); sleeping off, the
-tray's keep 69 and 89 contacts for good. Stage 0's meals flown again (A15, one
-AMD EPYC 7742 pod, 14 rounds at fa6c904d): two plates alone add no contact and
+awake (`sleeping.update`) -- in 84 alone and 81-85 two stacked, the upper
+turned on the lower by up to a radian or shifted 3-6 mm, each set down exactly
+on what it rests on (dropped from 1 mm instead, 164 alone and 195 stacked);
+sleeping off, the tray's keep 69 and 89 contacts for good. Stage 0's meals
+flown again (A15, one AMD EPYC 7742 pod, 14 rounds at fa6c904d): two plates
+alone add no contact and
 no row, and 1.6 % of the pair's pace by the rounds' median -- 0.5 % on the
 runs of the pod's faster socket (the other read 400 MHz and ran them 1.9x
 slower); two places cost 6.0 % (3.4 %) and three full meals 8.9 % (6.0 %),
@@ -14791,9 +14793,10 @@ contacts with a top, a board or the tray 58-717 contact-seconds a flight (in a
 table cleared 146-636 more on the other plate): at 0.8-1.0 ms each, under 1.4 s
 of wall. The cup, awake every second it is out, makes 970-2,660.
 
-**What is true now:** a plate at rest sleeps within 0.17 s on every top a
-place lays it and in the tray, and asleep makes no contact (`test_sleeping.py`'s
-plate at rest); what a meal at rest costs is its cups' and cans' contacts.
+**What is true now:** a plate at rest sleeps on every top a place lays it and
+in the tray, in 81-85 steps (0.16-0.17 s), and asleep makes no contact
+(`test_sleeping.py`'s plate at rest holds it to 0.5 s); what a meal at rest
+costs is its cups' and cans' contacts.
 
 ## A plan's no-slack pass, remembered (issue #788)
 
