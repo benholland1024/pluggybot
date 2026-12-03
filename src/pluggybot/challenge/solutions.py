@@ -1684,21 +1684,25 @@ CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, CLEAR_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR
 CLEAR = (_clear_approach(), CLEAR_RUN)
 
 
-#: TWO TABLES CLEARED (#758's stage 1): table 0's place and table 1's, each a
-#: plate, a fork and a can (`counter.tables_set_out`), one piece a trip --
+#: TWO TABLES CLEARED (#758's stage 1): table 0's place and table 1's, each
+#: a plate, a fork and a can (`counter.tables_set_out`), one piece a trip --
 #: the can into the bin by the right hand, the fork and the plate into the
 #: bus tray on table 1 by the left, table 1's plate onto table 0's -- each
 #: picked as #757's reference picks it (`at`, `take`; `can` its trash's
-#: pick) and carried by the walk (#682) to a standoff off card 93's find, by
-#: the layout. There a look at the container's tag -- the stack aimed at the
-#: first plate's own tag, read beside the tray's and held to it -- the target
-#: carried through the steps to where the carry pose holds the piece and, at
-#: the tray, placed again off its tag after each step (up close the first
-#: plate's tag is under the picture); the stacked plate's own tag read over
-#: the stack where it is seen, and the hand moved to set it there; then the
-#: walk back to the place as the table's walk squares to its card
-#: (`TABLE_APPROACH`). Not offered, never shown to a mind.
-TABLES_AT = CLEAR_AT.replace("def at(w, a0):", "def at(c, w, a0):").replace("spot(93)", "spot(c)")
+#: pick), a fork drawn back to 0.33 m and a plate not at all (drawn back to
+#: 0.20 m, the walk's 2 cm lift met the forearm on the torso and let it go:
+#: 7 plates of #758's round 1), and carried by the walk (#682) to a standoff
+#: off card 93's find, by the layout. There a look at the container's tag --
+#: the stack aimed at the first plate's own tag, read beside the tray's and
+#: held to it -- the target carried through the steps to where the carry
+#: pose holds the piece and, at the tray, placed again off its tag after
+#: each step (up close the first plate's tag is under the picture); the
+#: stacked plate's own tag read over the stack where it is seen, and the
+#: hand moved to set it there; then the walk back to the place as the
+#: table's walk squares to its card (`TABLE_APPROACH`). Not offered, never
+#: shown to a mind.
+TABLES_AT = CLEAR_AT.replace("def at(w, a0):", "def at(c, w, a0):").replace("spot(93)", "spot(c)").replace(
+  "  spot(c)\n  e2 = ", "  if not spot(c):\n    back(c, 0.5)\n    spot(c)\n  e2 = ")
 TABLES_TAKE = '''def take(c, t, g, x, y, a0):
   spot(c)
   d = atan2(read("spot.ey"), read("spot.ex")) - a0
@@ -1769,7 +1773,8 @@ TABLES_TAKE = '''def take(c, t, g, x, y, a0):
   if ok > 0:
     if not pull("left", 0, 0, 1, 20, 0.05, give=0):
       pass
-    go("left", %(back_fork)g - %(back_less)g * (g == 0), read("left.y"), read("left.z"), 20, 0)
+    if g == 1:
+      go("left", %(back_fork)g, read("left.y"), read("left.z"), 20, 0)
 '''
 TABLES_CAN = '''def can(t, c, r):
   ok = 0
@@ -1907,8 +1912,11 @@ def to_tray(g, u, v):
         z = read("spot.z") + 0.0226
   x = p + rx
   y = q + ry
-%(tray_step)s  if not reach("left", x - 0.01, y + 0.084 * (g != 1), z + 0.10, 0.5, 0, -0.866, 0, -1, 0):
+%(tray_step)s  if not reach("left", x - 0.01, y + 0.084 * (g != 1) - %(fork_in)g * (g == 1), z + 0.10, 0.5, 0, -0.866, 0, -1, 0):
     pass
+  if g == 1:
+    if not move_hand("left", x - 0.01, y, z + 0.10):
+      pass
   if g == 3:
     if spot(%(upper)d):
       if not move_hand("left", read("left.x") + x - read("spot.x"), read("left.y") + y - read("spot.y"), read("left.z")):
@@ -1932,10 +1940,19 @@ def to_tray(g, u, v):
     pass
 '''
 #: The walk back to a place, as the table's walk squares to its card
-#: (`TABLE_APPROACH`), its own entry: the can's and the put's sources call it.
+#: (`TABLE_APPROACH`), its own entry: the can's and the put's sources call it,
+#: and `at` where its card is not in sight. A walk from beside table 1 can
+#: give up at once (no route from inside the table's keep-off), and a step
+#: there can read blocked: the walk is tried again a step back, and a look
+#: that misses after the steps is taken again a step back.
 TABLES_BACK = '''def back(c, r):
-  if not drive_to(read("find.x") + %(next_x)g * (c != 93) - %(stand)g, read("find.y") - %(stand)g, 180):
-    pass
+  u = read("find.x") + %(next_x)g * (c != 93) - %(stand)g
+  v = read("find.y") - %(stand)g
+  if not drive_to(u, v, 180):
+    if not step(-0.2, 0):
+      pass
+    if not drive_to(u, v, 180):
+      pass
   if not face(0.785):
     pass
   spot(c)
@@ -1951,7 +1968,10 @@ TABLES_BACK = '''def back(c, r):
   if h * h > 0.0007:
     if not step(0, 0, h):
       pass
-  spot(c)
+  if not spot(c):
+    if not step(-0.2, 0):
+      pass
+    spot(c)
   x = read("spot.x") - r
   if x > 0.45:
     if not step(x / 2, 0):
@@ -1996,9 +2016,15 @@ TABLES_RUN = '''def clear_%(name)s():
 '''
 #: Where the carry pose holds a piece, m ahead and left of the stance: the
 #: left hand's over the bus tray (stage 0: put from there, its plates 7 of
-#: 7 and forks 5 of 5 in a tray on table 1), the right's over the bin (its
-#: cans 3 of 3, let fall from 0.25 m over the rim).
-TABLES_HOLDS = {"tray": (0.33, 0.20), "bin": (0.40, -0.20)}
+#: 7 and forks 5 of 5 in a tray on table 1), the right's over the bin, let
+#: fall from 0.25 m over its rim. A reach from the carry pose asked 0.19 m
+#: or more to its side went the long way round about half the time (2.3-5.5
+#: s, the hand swinging 7-18 cm out and up), and asked 0.186 m or less never
+#: did (#758's round 1): at the bin its open threw the can off it (5 of 5
+#: thrown), so the bin is held 0.15 m to the side; at the tray it turned a
+#: fork in its grip (16 lost), so a fork's hover is asked `fork_in` nearer
+#: the middle and carried out to it at its height.
+TABLES_HOLDS = {"tray": (0.33, 0.20), "bin": (0.40, -0.15)}
 #: Where each dish goes in the bus tray's frame (x away from the robot, y to
 #: its left), m: the plates' stack in its right half, 4 cm off the wall at a
 #: draw's worst, the forks side by side in its left, the head away.
@@ -2030,7 +2056,7 @@ def _tables_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   # look bows, and from 0.56 m it lay under the picture, dev smoke 7001)
   ys = [tray[1] + v - ts for _, v in TABLES_TARGETS.values()]
   terms = {
-    "back_fork": 0.33, "back_less": 0.13, "back_can": 0.20,
+    "back_fork": 0.33, "back_can": 0.20, "fork_in": 0.05,
     "tray_x": round(tray[0] - ta - 0.40 - tag[0], 3),
     "tray_y": round((min(ys) + max(ys)) / 2 - tag[1], 3),
     "face_from": TABLES_FACE[0], "face_to": TABLES_FACE[1],
