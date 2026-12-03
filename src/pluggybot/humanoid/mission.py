@@ -181,9 +181,10 @@ HELD_DEPTH_M = 0.12
 #: the arm; and an arm stopped on its way by the force it read and let go
 #: there fell with the drawer's spring.
 CARRY_LIFT_M, CARRY_LIFT_N = 0.02, 20.0
-#: ...and waited on this long at most, s, then ended where the hand is and
-#: read as not come away: 2 cm at the hand's 0.06 m/s is a third of a second,
-#: and a hold that gives slowly would hold every walk for good (#668's class).
+#: ...and waited on this long at most, s, then ended where the hand is, come
+#: away only where it rose its distance (`_came_away`): 2 cm at the hand's
+#: 0.06 m/s is a third of a second, and a hold that gives slowly would hold
+#: every walk for good (#668's class).
 CARRY_LIFT_S = 3.0
 #: A depth frame this often, s -- the ground's map's too (`humanoid.scan`):
 #: at the part's 10 Hz, its ray-cast frames slowed one robot's real time
@@ -938,7 +939,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """Whether `side`'s lift (`_lift_routine`) went its distance: its pull
     read "distance" -- or, whatever word ended it, its own reading of the
     hand's rise (its report's `went`, off its senses) reached `CARRY_LIFT_M`
-    with its gripper still reading held (#764's call 4). ⚠ THE WORD IS NOT THE
+    with its gripper still reading held (#806). ⚠ THE WORD IS NOT THE
     DISTANCE: a pull whose arm's solve misses by more than `reach.BLOCKED_M`
     ends before it reads its distance, and one whose posture is still coming
     runs on to `CARRY_LIFT_S` -- read off the word, four cups on the pass's

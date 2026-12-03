@@ -8238,8 +8238,8 @@ walk that carries, on walk2 (the loop of 11-12/13, L4; rows and probes in
   drawer flown: the arm, let go mid-move against the drawer's pull, threw the
   trunk. With the lift, a drawer's handle (2 draws) and a door's lever read
   held fast and were let go, no fall (`probe/held_handle.py`).
-- **The lift's word is not its distance** (#764's call 4; the loop of
-  11-30's C12 and B15; `_came_away`). The hand-over kept a lift only where
+- **The lift's word is not its distance** (#806; the loop of 11-30's C12
+  and B15; `_came_away`). The hand-over kept a lift only where
   its pull's word read "distance", but the pull (`Reach._pulled`) ends a
   tick whose arm's solve misses by more than 3 cm before it reads its
   distance, and one whose posture is still coming runs on to the lift's 3 s

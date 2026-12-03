@@ -510,11 +510,14 @@ def test_a_lift_that_never_ends_is_ended_and_carries_nothing(monkeypatch):
 class _Lifting(hmis.HumanoidMission):
   """A hand-over's lift (`HumanoidMission._lift_routine`, its rule and all)
   on nothing but a stubbed pull: the left hand out holding, its pull ended at
-  its first step with `report`, its gripper reading held until then and
-  `held` after. No world is built."""
+  its first step with `report` -- or, `ends` False, never, until the
+  routine's bound stops it (`Reach.stop`, its report `report` with the word
+  "out of time", as `Reach._end` writes it) -- its gripper reading held
+  until then and `held` after. No world is built."""
 
-  def __init__(self, report: dict, held: bool):  # noqa: D107 -- the routine's members alone
+  def __init__(self, report: dict, held: bool, ends: bool = True):  # noqa: D107 -- the routine's members alone
     self.falls, self.data, self.ended, self.end = 0, types.SimpleNamespace(time=0.0), False, dict(report)
+    self.ends, self.stopped = ends, []
     mission = self
 
     class Gripper:
@@ -534,20 +537,24 @@ class _Lifting(hmis.HumanoidMission):
         self.phase[side], self.report[side] = "carry", None
         return True
 
+      def stop(self, side, why) -> None:
+        mission.stopped.append((side, why))
+        self.phase[side], self.report[side], mission.ended = "hold", dict(mission.end, why=why), True
+
     self.reach = Reach()
 
   def _booked_routine(self, command):
     self.data.time += 0.002
     for s, phase in self.reach.phase.items():
-      if phase == "carry":
+      if phase == "carry" and self.ends:
         self.reach.phase[s], self.reach.report[s], self.ended = "hold", dict(self.end), True
     yield command
 
 
-def _kept(report: dict, held: bool = True) -> bool:
+def _kept(report: dict, held: bool = True, mission: _Lifting | None = None) -> bool:
   """Whether a hand-over's lift keeps the left hand, its pull ended with
   `report` and its gripper reading `held` as the lift returns."""
-  lift = _Lifting(report, held)._lift_routine({"left": np.zeros(6)})
+  lift = (mission or _Lifting(report, held))._lift_routine({"left": np.zeros(6)})
   try:
     while True:
       next(lift)
@@ -575,7 +582,7 @@ def _kept(report: dict, held: bool = True) -> bool:
         "out of reach 1.5 cm, moved 3.1", "held fast 1.99 cm", "not held", "distance", "distance 1.9 cm",
         "distance, not held"])
 def test_a_lift_that_went_its_distance_is_kept_whatever_word_ended_it(report, held, kept):
-  """#764's call 4: a hand-over kept a lift only where its pull's WORD read
+  """#806: a hand-over kept a lift only where its pull's WORD read
   "distance", and a pull whose arm's solve misses by more than 3 cm, or whose
   posture is still coming, never reads it -- on the pass's bar four cups
   that rose 6.8-7.1 cm, still gripped, were let go at the lift's 3 s bound
@@ -587,9 +594,20 @@ def test_a_lift_that_went_its_distance_is_kept_whatever_word_ended_it(report, he
   assert _kept(report, held) is kept
 
 
+@pytest.mark.parametrize("went, kept", [(0.025, True), (0.015, False)], ids=["rose 2.5 cm", "rose 1.5 cm"])
+def test_a_lift_stopped_at_its_bound_is_kept_where_it_rose_its_distance(went, kept):
+  """...the pass's four cups' own path: a lift whose pull never ends is
+  stopped at `CARRY_LIFT_S`, its report written by that stop ("out of
+  time"), and the rule reads that report -- kept where the hand rose its
+  distance, let go where it did not."""
+  m = _Lifting({"went": went, "dz": went, "moved": went}, True, ends=False)
+  assert _kept({}, mission=m) is kept
+  assert m.stopped == [("left", "out of time")] and m.data.time >= hmis.CARRY_LIFT_S
+
+
 def test_a_walk_carries_a_hand_whose_lift_rose_its_distance_on_another_word(monkeypatch):
   """...and the walk carries it as one that read "distance": out along its
-  line to its carry pose, its gripper never opened (#764's call 4: the pass's four
+  line to its carry pose, its gripper never opened (#806: the pass's four
   cups were let go here)."""
   body = body_for(*_floor())
   m = body.mission

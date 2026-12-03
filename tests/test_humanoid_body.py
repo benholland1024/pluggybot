@@ -294,7 +294,7 @@ class _Out(_Homing):
   """...one whose `out` hands are out (holding), each sent home at once:
   for a walk's hand-over (`to_walk_routine`) -- and each lifted by a pull a
   step long, its end what `lifts` says (#682: "distance", else held fast; a
-  whole report where its rise matters, #764's call 4)."""
+  whole report where its rise matters, #806)."""
 
   def __init__(self, grippers: dict, out, log, at, lifts=None):
     super().__init__(0, grippers, log, at)

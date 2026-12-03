@@ -10,7 +10,7 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### A walk's hand-over carries a lift that rose its 2 cm, whatever word ended it (#764's call 4, B15, `loop-handover`) — opens when this PR is deployed
+### A walk's hand-over carries a lift that rose its 2 cm, whatever word ended it (#806, B15, `loop-handover`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
 for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
