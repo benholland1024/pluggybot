@@ -120,8 +120,8 @@ def main() -> None:
 def serve(watchdog: "vitals.Watchdog") -> str | None:
   """The served world, start to end; the signal that asked it to stop (a
   deploy's SIGTERM), if one did, so the exit line can say so -- and where
-  that stop stopped waiting for a body mid-move, after how long and what it
-  found (`Keeper.stopped_by`, #804)."""
+  that stop stopped waiting for a living body mid-move, after how long and
+  what it found (`Keeper.stopped_by`, #804)."""
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument("--endpoint", default="ws://localhost:8765",
                       help="WebSocket endpoint to publish to")
@@ -937,9 +937,9 @@ def keep_world(lives, path, snap=None, start_overs=None):
   SIGTERM (a deploy, `docker stop`) and SIGINT only ASK: the next step
   boundary ends the day, which then saves -- a handler that raised would
   land between any two bytecodes, a ledger write or a death half done. A
-  body mid-move is waited for `continuation.STOP_WAIT_S` at most, and then
-  saved as it stands, an activity part-way on to `STOP_LAST_S` and then
-  not saved (#804): Docker kills 10 s after its SIGTERM. A
+  living body mid-move is waited for `continuation.STOP_WAIT_S` at most, and
+  then saved as it stands, an activity part-way on to `STOP_LAST_S` and
+  then not saved (#804): Docker kills 10 s after its SIGTERM. A
   second signal stops at once, unsaved; the minute-old save stands. `snap`
   is the save this process carried on from, whose count an end that can
   save nothing gives back (`Keeper.finish`, #594) -- and `start_overs` the

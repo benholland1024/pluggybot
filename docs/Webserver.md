@@ -300,11 +300,16 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   it stands, as an end by the budget does. A robot lying dead is not waited
   for at all, as in a pause: its legs are the get-up's until its stand-up,
   and nothing comes of the wait. Flown from such saves: a hand out
-  mid-unplug came home as the next walk took the legs, and a get-up
-  part-way went on as it would have (the same `stuck` death at the same
-  instant). The end after the stop took 0.19 s on the dev box (0.46-0.50 s
-  with another flight running beside it) and 0.26 s on the deploy box, the
-  save included; the rest of the 10 s is margin.
+  mid-unplug came home as the next walk took the legs (from the bound's own
+  save, both arms at rest 3.6-3.8 s after the restore), a get-up part-way
+  went on as it would have (the same `stuck` death at the same instant),
+  and a step aside 4.3 s in, saved by the bound, came back a robot
+  standing where the save left it, the aside not kept and its walker asked
+  nothing, as after a periodic save taken mid-walk -- no fall, and it went
+  on to explore. The end after the stop took 0.19-0.50 s on the dev box (up to
+  0.25 s of it the publisher's close, its sender polling every 0.25 s) and
+  0.26 s on the deploy box, the save included; the rest of the 10 s is
+  margin.
   ⚠ While an activity is part-way through what only a robot's own routine
   finishes (`Activity.part_way`: a station's plug in a hand, off its pads),
   it waits on to `STOP_LAST_S` (8.5 s) and then stops UNSAVED, its count

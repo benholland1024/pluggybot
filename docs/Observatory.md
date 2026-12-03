@@ -56,8 +56,9 @@ periodic saves are as they were.
   restore from a save taken mid-move carries on: no fall in its first
   minute, no arm left out, no plug left out of its cup. Flown from such
   saves before the deploy: a hand out mid-unplug came home as the next walk
-  took the legs, and a get-up part-way went on to the same `stuck` death at
-  the same instant.
+  took the legs, a get-up part-way went on to the same `stuck` death at the
+  same instant, and a step aside part-way came back a robot standing where
+  it was, the aside not kept, and went on to explore.
 - **What would close it**: a restore from a mid-move save that the robots
   could not carry on from, or an end killed with a stop asked (one physics
   stretch past the margin, a refused reach's posture search; Webserver.md).
