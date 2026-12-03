@@ -517,21 +517,31 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_before_the
   assert value(back.args[0], 1) == pytest.approx(terms["back"] - aim[1])
 
 
-def test_the_checkout_reference_works_the_mat_from_where_its_middle_is_as_far_ahead_wherever_it_lies(monkeypatch):
-  """The mat at the checkout nearer the counter's face (#764's design change
-  M, measured for Ben's call): its near edge on the face. Our reference
-  works it from where the mat's middle is `SETDOWN_AHEAD` ahead of its
-  soles, wherever the layout puts the mat -- from `counter.CHECKOUT_GAP` off
-  the counter the middle 0.10 m in was 0.50 m ahead, out of the set-down's
-  reach (round 4's smokes) -- so a mat nearer the face is worked from
-  further off the counter, the set-down's reach as it was."""
+def test_the_checkout_reference_holds_each_code_to_the_window_from_the_carry_pose_s_reach():
+  """The scanner's window nearer the counter's face (#764's design change W,
+  measured for Ben's call): held 0.17 m off the window where it was, 0.21 m
+  in from the face, the hand went 0.36-0.43 m ahead and stopped short 14
+  times of 23 (round 7's timelines). Read off our reference's own source,
+  the scanner's tag where `near(89)` puts it: each product's grip at the
+  window no further ahead than 0.25 m -- the carry pose holds a hand
+  0.19-0.23 m ahead (`reach.CARRY_POSE`) -- and its code inside the part's
+  22.4 cm by 3 cm."""
+  import ast
   from pluggybot.challenge import solutions
-  from pluggybot.evaluation import counter as ct
-  assert checkout.MAT_AT[0] - checkout.MAT_HALF[0] == pytest.approx(0.0)
-  for a in (checkout.MAT_AT[0], 0.10, 0.05):
-    monkeypatch.setattr(checkout, "MAT_AT", (a, checkout.MAT_AT[1]))
-    terms = solutions._checkout_terms()
-    assert ct.CHECKOUT_GAP - terms["mat_in"] + a == pytest.approx(solutions.SETDOWN_AHEAD), a
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  module = ast.Module(body=ast.parse(item).body[0].body, type_ignores=[])
+  assigned = {n.targets[0].id: n.value for n in ast.walk(module)
+              if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
+  near_scanner = next(c for c in ast.walk(module) if isinstance(c, ast.Call)
+                      and getattr(c.func, "id", "") == "near" and isinstance(c.args[0], ast.Constant)
+                      and c.args[0].value == 89)
+  tag_x = ast.literal_eval(near_scanner.args[1])
+  for i, product in ((1, "candle"), (0, "frame")):
+    scope = {"i": i, "j": 1 - i, "read": lambda name: tag_x if name == "spot.x" else 0.0}
+    grip_x = eval(compile(ast.Expression(assigned["wx"]), "wx", "eval"), {}, scope)
+    assert grip_x <= 0.25, f"the {product}'s grip {grip_x:.3f} m ahead at the window"
+    code_x = grip_x + solutions.CODE_FROM_GRIP[product][0]
+    assert tag_x - code_x <= sc.FAR_M - 0.03, f"the {product}'s code {tag_x - code_x:.3f} m off the window"
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():

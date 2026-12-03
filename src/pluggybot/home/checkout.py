@@ -56,13 +56,13 @@ SERVED = False
 #: left end as one faces it, the scanner in its middle, the mat at its right,
 #: each near enough the edge to be worked from 0.40 m off it
 #: (`counter.CHECKOUT_GAP`, SimNotes "A checkout at the store").
-#: ⚠ THE MAT NEARER THE COUNTER'S FACE (#764's design change M, measured for
-#: Ben's call): its middle 0.07 m in, 0.14 m deep, its near edge on the face
-#: as before -- 0.10 m in and 0.20 deep, the set-down stood 0.32 m off the
-#: counter and the empty hand's way home passed near its edge; so the
-#: grader's room into it is 5 cm either way of its middle, not 8.
-SCANNER_AT = (0.25, 0.0)
-MAT_AT, MAT_HALF = (0.07, -0.45), (0.07, 0.15)
+#: ⚠ THE SCANNER NEARER THE COUNTER'S FACE (#764's design change W, measured
+#: for Ben's call): its box's middle 0.06 m in, its window's face 1.85 cm in
+#: from the counter's -- 0.25 m in, a code held 0.17 m off its window sent
+#: the hand 0.40 m out, where loaded reaches stopped short; here the hand
+#: holds it from the carry pose's reach.
+SCANNER_AT = (0.06, 0.0)
+MAT_AT, MAT_HALF = (0.10, -0.45), (0.10, 0.15)
 #: The mat's tag (106) on its back corner on the right as one faces it, its
 #: plate this far in from both edges, m.
 MAT_TAG_IN = 0.01
