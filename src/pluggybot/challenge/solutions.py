@@ -1321,7 +1321,11 @@ FAR_LIBRARY, FAR = _far_job()
 #: code passes within about 0.2 m of the window, round 6's timelines); a reach
 #: that stops short with a product in the hand tried once more (round 6: 8 of
 #: 41 reaches to the window stopped 2.6-27 cm from their goals, "out of reach
-#: from how you truly stand", and 7 of 29 over the mat in its timelines); a
+#: from how you truly stand", and 7 of 29 over the mat in its timelines),
+#: and where it stopped short again, the hand reached back to where it was
+#: carried before the sidestep to the mat (a walk lets go of what a stretched
+#: arm cannot lift: round 13, L's candle on the floor after 10 of its 15
+#: trips whose reach to the window read false); a
 #: sidestep right to the mat, set down
 #: there off the mat's tag straight down from over it (#736's pre-pose behind
 #: the point bows the head into the counter), lowered by the grip's own measure
@@ -1397,15 +1401,18 @@ CHECKOUT_ITEM = '''def item(t,i):
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(left)g,0)
   p=read("register.lines")<=l;k=0
   wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
+  ax=read("left.x");ay=read("left.y");az=read("left.z")
   if p:
     if not reach("left",wx,wy,wz,1,0,0,0,1,0):k=1
   if k*(read("register.lines")<=l):
-    if not reach("left",wx,wy,wz,1,0,0,0,1,0):pass
-  k=20*p
+    if reach("left",wx,wy,wz,1,0,0,0,1,0):k=0
+  o=k;k=20*p
   while k>0:
     k=k-1
     if read("register.lines")>l:k=0
     if k>0:wait(0.1)
+  if o:
+    if not reach("left",ax,ay,az,1,0,0,0,1,0):pass
   side(%(to_mat)g+f)
   near(106,%(mat_ahead)g,%(mat_tag_left)g-f,0)
   x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
