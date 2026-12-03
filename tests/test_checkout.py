@@ -558,6 +558,41 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
     assert grip + solutions.LET_UP - hp.GRIPPER.pad_half[1] >= top + 0.02, (i, grip, top)
 
 
+def test_the_checkout_reference_aims_the_frame_s_carry_in_off_a_look_after_its_reach():
+  """The frame's carry in is aimed off a look at its tag taken once the hand
+  is at its pre-grasp, where that look is within `REAIM_M` of the first: the
+  stance moves under the reach, and aimed off the look before it a jaw came
+  down on the panel's face and closed across its 2 cm edge (L's timelines:
+  the frame 1.0-3.3 cm across the approach between that look and the close
+  at each of its 7 narrow closes of 23). The candle's is aimed as before,
+  and nothing is looked at again after a reach that did not get there. Read
+  off our reference's own source: the statements between the pre-grasp's
+  reach and the carry in, run on a fresh look's readings."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
+
+  def calls(n):
+    return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+  pre = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
+  carry = next(k for k, n in enumerate(loop.body) if "move_hand" in calls(n))
+  between = ast.Module(body=loop.body[pre + 1:carry], type_ignores=[])
+  assert "spot" in calls(between), ast.unparse(between)
+
+  def aimed(i, m, look, normal=(1.0, 0.0)):
+    seen = {"spot.x": look[0], "spot.y": look[1], "spot.nx": normal[0], "spot.ny": normal[1]}
+    ns = {"i": i, "j": 1 - i, "m": m, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
+          "cos": math.cos, "sin": math.sin, "spot": lambda t: True, "read": seen.__getitem__}
+    exec(compile(between, "item", "exec"), ns)
+    return ns["mx"], ns["my"]
+  # ...the frame 1.2 cm across from where the first look put it (its tag 1 cm before the panel's middle)
+  assert aimed(0, 0, (0.43, 0.232)) == pytest.approx((0.44, 0.232))
+  assert aimed(1, 0, (0.43, 0.232)) == (0.44, 0.22)
+  assert aimed(0, 3, (0.43, 0.232)) == (0.44, 0.22)
+  assert aimed(0, 0, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
+
+
 def test_the_checkout_reference_brings_a_held_hand_in_before_a_walk_carries_it():
   """A walk's hand-over lifts a hand that holds something 2 cm and lets go of
   one whose lift does not end on its distance (`mission.CARRY_LIFT_M`): from

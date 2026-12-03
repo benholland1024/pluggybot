@@ -1378,6 +1378,10 @@ CHECKOUT_ITEM = '''def item(t,i):
     if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):
       e=1;s=0
       if not reach("left",mx-h-%(pre)g,my,gz,1,0,0,0,1,0):m=3
+    if m+i==0:
+      cx=0;cy=0
+      if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*cos(b)-mx;cy=read("spot.y")+0.01*sin(b)-my
+      if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
@@ -1570,6 +1574,17 @@ LET_UP = 0.08
 #: trips whose reach to the window read false, 8 of the 39 where none did). A
 #: first value, not measured as a distance.
 BACK_IN = 0.05
+#: How far a look at the frame's tag, taken once the hand is at its
+#: pre-grasp, may move the frame's carry in, m: the stance moves under that
+#: reach, and aimed off the look before it a jaw came down on the panel's
+#: face (the jaws' 9 cm opening leaves 0.75 cm either side of its 7.5 cm) and
+#: closed across its 2 cm edge -- L's timelines from the counter: the frame
+#: 1.0-3.3 cm across the approach in the stance between that look and the
+#: close at each of its 7 narrow closes of 23, 0.5-1.7 of it during the reach
+#: (at most 1.1 cm at the 16 wide ones), the grip then 0.7-2.6 cm off the
+#: panel's middle across (at most 0.7 cm at the 16). A look further off is
+#: taken as a misread.
+REAIM_M = 0.05
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
@@ -1615,7 +1630,7 @@ def _checkout_terms() -> dict:
   fx, fz = CODE_FROM_GRIP["frame"]
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
-          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N, "back_in": BACK_IN,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
