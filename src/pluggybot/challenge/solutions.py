@@ -1705,9 +1705,10 @@ TABLES_AT = CLEAR_AT.replace("def at(w, a0):", "def at(c, w, a0):").replace("spo
   "  spot(c)\n  e2 = ", "  if not spot(c):\n    back(c, 0.5)\n    spot(c)\n  e2 = ")
 #: The take squeezes a fork at 40 N, not #757's 25: at 25 table 1's fork
 #: turned in the jaws as the put's first reach rose from the carry pose (10
-#: deg or more in 54 of 136 short reaches over #758's rounds 3-4, table 0's
-#: in 1 of 119), and on the pass 40 N cut the carried forks' slips from 12
-#: to 2 (#682).
+#: deg or more in 48 of 141 short reaches over #758's rounds 3-4, table 0's
+#: in 1 of 140; on round 5's draws 16 of 30 at 25 N, 4 of 30 at 40), and on
+#: the pass 40 N cut the hand-over's slips from 12 to 2 (#682). Why table
+#: 1's fork turns where table 0's does not is not found (SimNotes).
 TABLES_TAKE = '''def take(c, t, g, x, y, a0):
   spot(c)
   d = atan2(read("spot.ey"), read("spot.ex")) - a0
