@@ -94,27 +94,13 @@ def window_frame(model, data, body: str) -> tuple[np.ndarray, np.ndarray, np.nda
   return middle, out, right, up
 
 
-def tag_face(on: str, size: float) -> tuple[float, float]:
-  """The middle of the scanner's tag (`size` m, `attach_scanner`'s) in its
-  body's frame, m: how far out of its middle along its window's way -- its
-  face's, as the window's middle is read (`window_frame`) -- and how far up
-  from what it stands on: a film under the window on its face ("front"), or
-  flat on its top ("top")."""
-  from pluggybot.activity import dishware as dw
-  from pluggybot.perception.tags import plate_half_extent
-  if on == "top":
-    return 0.0, BOX[2] + dw.FILM
-  return BOX[0] / 2, WINDOW_Z - WINDOW_HALF[1] - plate_half_extent(size) - 0.002
-
-
 def attach_scanner(spec, at, yaw: float, z: float, name: str = "checkout_scanner",
-                   tag: int | None = None, tag_size: float = 0.040, tag_on: str = "front") -> object:
+                   tag: int | None = None, tag_size: float = 0.040) -> object:
   """The scanner standing at `at` (x, y) on the surface `z` up, its window
   looking along `yaw` -- its body's +x -- a static box (the counter's
   scenery, put in at load), its window a dark film on its face and, where
-  given, its tag a film where `tag_on` puts it (`tag_face`), a static body's
-  inertial unturned at its middle (`perception.cull.static_inertials`, a
-  ray's cull)."""
+  given, its tag a film under the window, a static body's inertial unturned
+  at its middle (`perception.cull.static_inertials`, a ray's cull)."""
   import mujoco
   from pluggybot.activity import dishware as dw
   from pluggybot.perception.tags import plate_half_extent
@@ -127,12 +113,7 @@ def attach_scanner(spec, at, yaw: float, z: float, name: str = "checkout_scanner
                 size=[dw.FILM / 2, WINDOW_HALF[0], WINDOW_HALF[1]],
                 pos=[BOX[0] / 2 + dw.FILM / 2, 0.0, WINDOW_Z], contype=0, conaffinity=0,
                 rgba=[0.10, 0.25, 0.12, 1])
-  if tag is not None and tag_on == "top":
-    half = plate_half_extent(tag_size)
-    body.add_geom(name=f"{name}_tag", type=mujoco.mjtGeom.mjGEOM_BOX,
-                  size=[half, half, dw.FILM / 2], pos=[0.0, 0.0, BOX[2] + dw.FILM / 2],
-                  contype=0, conaffinity=0, material=dw._material(spec, tag))
-  elif tag is not None:
+  if tag is not None:
     half = plate_half_extent(tag_size)
     body.add_geom(name=f"{name}_tag", type=mujoco.mjtGeom.mjGEOM_BOX,
                   size=[dw.FILM / 2, half, half],
