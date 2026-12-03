@@ -40,10 +40,9 @@ something held your body back", and `step.dx`/`step.dy` the scans' move
 oblique step's two walks names its own way ("your legs counted 5 cm to your
 left, ..."), and two counts that would read alike in whole cm are printed to
 a tenth ("4 cm ..., only 3.5 cm on"); #718's own presses read as they did. A
-step reads false either way, and nothing moves the body: flown base against
-branch, six flights ended in the same state bit for bit, their calls the
-same, and only the stalls' verdicts moved. A procedure that reads `step.*`
-after such a step reads the scans' numbers.
+step reads false either way, and a procedure that reads `step.*` after such a
+step reads the scans' numbers and moves by them; no procedure flown base
+against branch has read `step.*` after one (below).
 
 **Why** (#766 (a); SimNotes, "A stall judged as a press"). A hand hanging at
 the robot's side pressed on the storeroom's counter held its body back while
@@ -53,14 +52,30 @@ their scans see 0.47-0.80 of the legs' count; untouched walks of a stall's
 length, 0.872 at the least (190), and all 748 untouched walks 0.773 (a 12 cm
 step back).
 
-**On 94836f01, beside #798 (b')** (C7, the loop of 11-30: `door_p7`'s 8 keys at
-their live draws, base against `loop-wordsall2`, one pod, osmesa). The figures
-above, and the flights base against branch, predate #798 (b') (84dfebdd), which
-draws in a hanging hand that reads a push in a procedure's step, line 39's
-case: it drew Rowan's right hand in at 20.4-20.8 N in 3 of the 8 keys. Line 39
-still stalled under way 11 times (9 on e0eaf6e2), its scans 0.45-0.78 of its
-legs' count, but its legs counted 2.2-4.1 cm (3.4-6.4 there), so one stall
-reached the 4 cm and read pressed (8 there).
+**On e0f21464, flown base against `loop-wordsall3`** (C11, the loop of 11-30:
+the dev box, an i5-9600KF, osmesa; the rule written before any flew). Flown:
+C7's 26 pairs (21 live tries at their live draws -- Rowan's `door_p7`, 8 keys,
+and Luca's `cube_seat6`, `cube_left2` and `cube_left3` -- and our 5 tour
+references), the shelf's and the cube's capability checks at set-outs 0-7,
+and our shelf's and cube's references from the tour at draws 0-7: 58 pairs.
+Every pair ended in the same state bit for bit, its grade, falls and calls the
+same, and only words moved: this branch's (two of line 39's stalls read
+pressed, and three presses gained their shorter forms) and #774 (b)'s (19
+carries held back said how far short). No step stalled but line 39's, and
+`door_p7` reads no `step.*`: no procedure read `step.*` after a stall that
+read pressed, so what one does then was not flown. The shelf's and the cube's
+references read `step.dx`/`step.dy` after a step whether or not it read ok.
+In the capability check's world a step's scans never parted from its legs
+(`mdx` = `dx`, `mdy` = `dy` to 1e-6 in all 96 steps of its 16 flights, each
+tree), so no step there can read pressed; from the tour, where they parted in
+132 of 148 steps, the 18 that read false were kept off what stood at the
+knees (17) or too short (1). The figures above, and C20's six flights base
+against branch, predate #798 (b') (84dfebdd), which draws in a hanging hand
+that reads a push in a procedure's step, line 39's case: it drew Rowan's
+right hand in at 20.4-20.8 N in 3 of the 8 keys. Line 39 still stalled under
+way 9 times, its scans 0.45-0.78 of its legs' count, but its legs counted
+2.2-4.5 cm (3.4-6.4 on e0eaf6e2, before #798 (b')), so two stalls reached the
+4 cm and read pressed (8 there).
 
 **History.** A press's shorter form is its two counts (97 characters, where a
 stall's head is 17), said where its full words would move anything else. On
