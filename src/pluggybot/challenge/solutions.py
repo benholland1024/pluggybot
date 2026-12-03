@@ -1610,7 +1610,7 @@ CLEAR_RUN = '''def clear_table():
   if not step(read("spot.x") - 0.50, 0):
     pass
   at(-0.13 - ny)
-  trash(0, nx, ny, nz + 0.026, bx, by, 0, f)
+  trash(0, nx, ny + 0.011, nz + 0.026, bx, by, 0, f)
   at(-0.32 - ay)
   trash(95, 0, 0, 0, bx, by, -0.12, f)
   at(0)
