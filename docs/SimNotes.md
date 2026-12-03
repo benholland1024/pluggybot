@@ -14791,7 +14791,8 @@ s, it was awake 8-11 s of the table's lay, 59-70 s of the pass's and 82-89 s
 of the kitchen shelf's (carried most of it) and 16-23 s of a table cleared, its
 contacts with a top, a board or the tray 58-717 contact-seconds a flight (in a
 table cleared 146-636 more on the other plate): at 0.8-1.0 ms each, under 1.4 s
-of wall. The cup, awake every second it is out, makes 970-2,660.
+of wall. The cup, awake every second it is out, makes 970-2,660
+contact-seconds a flight on what it rests on.
 
 **What is true now:** a plate at rest sleeps on every top a place lays it and
 in the tray, in 81-85 steps (0.16-0.17 s), and asleep makes no contact
