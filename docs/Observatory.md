@@ -161,8 +161,8 @@ and a `reach` with a carried hand after a walk, its piece still held.
 ### `spot`'s words say its normal points into the tag's face (#776's option 1, C11, `loop-words4`) — opens when this PR is deployed
 
 **What the robots read** moves by one sentence and six sensor lines, on
-purpose: on `loop-staging` 94836f01 the prompt `9a3e6779…` (74,150
-characters, 17 sections) becomes `d334c1f6…` (74,223, 17 sections), one
+purpose: on `loop-staging` e0f21464 the prompt `70c4a0dc…` (75,211
+characters, 17 sections) becomes `ada4c8d9…` (75,284, 17 sections), one
 section moved, PROCEDURES YOU MAY WRITE (+73); the session host's hello
 `53cee523` becomes `a752067d` (its body's `spot` text and the same six lines,
 in its vocabulary and its index). Built first on 503a9a6c (C11,
@@ -192,7 +192,7 @@ up on the floor, decoded by the standing robot's colour camera, reads `nz`
 **Why** (#776). A procedure that took the words at face value and turned the
 robot to where the face looks would turn it 180 deg the wrong way. Our
 references read the true sign (`challenge/solutions.py`: 13 reads on 8
-lines at 503a9a6c, 15 on 9 at 94836f01). Lines
+lines at 503a9a6c, 17 on 11 at e0f21464). Lines
 naming `spot.nx`, `spot.ny` or `spot.nz` in the wakes' procedure rows,
 sources and readouts alike (#776's count, not uses): 58 on 11-15, 17 on
 11-18, 15 on 11-22, 49 on 11-25.
