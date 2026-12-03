@@ -1311,7 +1311,9 @@ FAR_LIBRARY, FAR = _far_job()
 #: frame's middle, was knocked off or out of reach at the counter, S2), and
 #: picked again from a fresh look where its reach, its carry in or its close
 #: failed (the shop shelf's, `hands_check.SHELF`); carried a sidestep right to
-#: the scanner by the layout -- a look for its tag with the hand still out
+#: the scanner by the layout, the hand brought `BACK_IN` toward the body
+#: first (and again before the sidestep to the mat where its reach to the
+#: window read false) -- a look for its tag with the hand still out
 #: keeps the reach's bow, and from the frame's stance the tag stands outside
 #: the colour picture (round 2: 26 runs of 64 ended there) -- its
 #: code held `CODE_BEFORE` m before the window until the register's lines rise
@@ -1376,10 +1378,6 @@ CHECKOUT_ITEM = '''def item(t,i):
     if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):
       e=1;s=0
       if not reach("left",mx-h-%(pre)g,my,gz,1,0,0,0,1,0):m=3
-    if m+i==0:
-      cx=0;cy=0
-      if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*cos(b)-mx;cy=read("spot.y")+0.01*sin(b)-my
-      if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
@@ -1390,6 +1388,7 @@ CHECKOUT_ITEM = '''def item(t,i):
       withdraw("left")
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
   pull("left",0,0,1,20,0.04,give=0)
+  if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
   side(%(scan_c)g*i%(scan_f)+g*j)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(left)g,0)
   p=read("register.lines")<=l;k=0
@@ -1397,12 +1396,14 @@ CHECKOUT_ITEM = '''def item(t,i):
   if p:
     if not reach("left",wx,wy,wz,1,0,0,0,1,0):k=1
   if k*(read("register.lines")<=l):
-    if not reach("left",wx,wy,wz,1,0,0,0,1,0):pass
-  k=20*p
+    if reach("left",wx,wy,wz,1,0,0,0,1,0):k=0
+  o=k;k=20*p
   while k>0:
     k=k-1
     if read("register.lines")>l:k=0
     if k>0:wait(0.1)
+  if o:
+    if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
   side(%(to_mat)g+f)
   near(106,%(mat_ahead)g,%(mat_tag_left)g-f,0)
   x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
@@ -1555,17 +1556,20 @@ LET_OUT = 0.15
 #: floor, those out of reach 20 of 21 (a timeline's candle tipped onto its
 #: side as the waist turned 15 deg, and was carried off the counter's face).
 LET_UP = 0.08
-#: How far a look at the frame's tag, taken once the hand is at its
-#: pre-grasp, may move the frame's carry in, m: the stance moves under that
-#: reach, and aimed off the look before it a jaw came down on the panel's
-#: face (the jaws' 9 cm opening leaves 0.75 cm either side of its 7.5 cm) and
-#: closed across its 2 cm edge -- L's timelines from the counter: the frame
-#: 1.0-3.3 cm across the approach in the stance between that look and the
-#: close at each of its 7 narrow closes of 23, 0.5-1.7 of it during the reach
-#: (at most 1.1 cm at the 16 wide ones), the grip then 0.7-2.6 cm off the
-#: panel's middle across (at most 0.7 cm at the 16). A look further off is
-#: taken as a misread.
-REAIM_M = 0.05
+#: How far the hand that holds a product is brought back toward the body
+#: before a walk carries it, m -- after the pick's lift, and where a reach to
+#: the window read false: a walk's hand-over first lifts a hand that holds
+#: something 2 cm (`humanoid.mission.CARRY_LIFT_M`) and lets go of one whose
+#: lift does not end on its distance, and from a hand at the edge of its reach
+#: -- 0.44 m out at the pick's lift's top, or where a reach to the window
+#: stopped short -- the lift ended "out of reach" (on L's timelines from the
+#: counter, 25 draws, 7 products of the 43 held into a walk were let go so:
+#: 2 at the sidestep after the pick's lift, 5 at the one after the window, 4
+#: of those where the reach to the window stopped short; 5 of the 7 then on
+#: the floor. In round 12's rows, a product on the floor after 12 of L's 18
+#: trips whose reach to the window read false, 8 of the 39 where none did). A
+#: first value, not measured as a distance.
+BACK_IN = 0.05
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
@@ -1611,7 +1615,7 @@ def _checkout_terms() -> dict:
   fx, fz = CODE_FROM_GRIP["frame"]
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
-          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N, "reaim": REAIM_M ** 2,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N, "back_in": BACK_IN,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
