@@ -173,7 +173,7 @@ and money, the dressed world, measurement (A0:
 4 of 5 days dead flat, the agent never treating energy as a constraint) and
 an economy it can die in. M12, two robots, landed as #167, and M11, hands,
 became the arm (#378, #405). The issues, `git log` and the docs are the
-record; CLAUDE.md carries the constraints that still bind.
+record; the CLAUDE.md files carry the constraints that still bind.
 
 ## Hardware
 
@@ -197,8 +197,10 @@ and `protocol/parts.json` is the site's parts page.
 
 ## Where things are written down
 
-- `CLAUDE.md` — every constraint that still binds, per subsystem, with the
-  measurement behind it. The first thing an agent session reads.
+- `CLAUDE.md` — the constraints every agent session needs, with the
+  measurement behind each: the first thing a session reads. A `CLAUDE.md`
+  beside each area's code holds the constraints of that area alone, and the
+  root's table lists them.
 - `SimNotes.md` — simulation lessons, in the order they were paid for.
 - `Parts.md` — the real parts, and the sim parameters they feed.
 - `ActivityPattern.md`, `TaskPattern.md`, `Challenges.md` — the build

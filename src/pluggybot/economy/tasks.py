@@ -924,7 +924,7 @@ class TaskBoard:
     ⚠ TARGET FIRST. This is the answer to issue #21's defect: the estimate
     was per KIND, the far whiteboard cost the rover 0.14 Wh more than the
     near one, and a job claimed at 88 %% drew perfectly and then
-    died on the way back. CLAUDE.md says not to fix it by padding the
+    died on the way back. economy/CLAUDE.md says not to fix it by padding the
     table, and this is why -- padding deletes the near board from the demo
     cell, while a second measured row costs nothing and is true.
     """

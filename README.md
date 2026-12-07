@@ -97,7 +97,7 @@ Read these in this order, and read only the parts that you need.
 | [docs/Challenges.md](docs/Challenges.md) | It explains how a job is graded: by a test that was written before the robot saw the job. |
 | [docs/SimNotes.md](docs/SimNotes.md) | It records what the simulation taught us, one lesson at a time. It is very long, so search it. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | It shows how the repository is laid out, how a change is made, and where people can help. |
-| [CLAUDE.md](CLAUDE.md) | It holds the rules that the coding agents follow. It is written for them, not for a first read. |
+| [CLAUDE.md](CLAUDE.md) | It holds the rules that every coding agent follows. The rules for one area of the code are in a CLAUDE.md beside that code, and the root file's table lists them. They are written for the agents, not for a first read. |
 
 ## For developers
 
@@ -249,9 +249,9 @@ closes it (paid, once) or deletes it (not).
 
 ## Scripts
 
-Every script takes `--help`, and CLAUDE.md's table says what each is for.
-Headless (no window) runs want `MUJOCO_GL=egl` in front; `--view` runs want
-it left off.
+Every script takes `--help`, and the table in
+[scripts/CLAUDE.md](scripts/CLAUDE.md) says what each is for. Headless (no
+window) runs want `MUJOCO_GL=egl` in front; `--view` runs want it left off.
 
 The humanoid (#507), the body, built in simulation first; each stage adds
 its scene to the same script, each scene looping until the window closes:
