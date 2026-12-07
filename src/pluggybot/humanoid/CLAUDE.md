@@ -607,7 +607,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `lifecycle.world_config`, `tests/test_humanoid_served.py`; "The humanoid pair
   served"; its Observatory period): `home_humanoid` is the house with its own
   fixtures (`home/CLAUDE.md`), its jobs the hands' (`economy/CLAUDE.md`), the
-  pair colliding (`PAIR_BITS`, the root's two-robots rules).
+  pair colliding (`PAIR_BITS`, the root's two-robots rules). ⚠ It is built at
+  LOAD from the house's file (`world.py`): the humanoid(s), then the lab
+  plates' signs (#419), the boards' and the areas' tags and the park's sign,
+  its three stations and the storeroom's counter -- one house, no second XML;
+  its robots are attached AFTER the house, so read them by name. Its cameras'
+  near plane is 0.10 m, set on top of the house's pinned extent (`NEAR_M`:
+  MuJoCo's own, 0.37 m, cut a hand near the head).
 - ⚠ Its restart keeps parity (`HumanoidMission.kept_state`: the drivers' steps
   and targets, the gains they set in the model, the senses' noise, the reach,
   the reckoning's planted foot, the walls its layer is kept off), ⚠ its models

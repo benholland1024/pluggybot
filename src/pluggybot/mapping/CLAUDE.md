@@ -3,7 +3,8 @@
 The rules for the scan matcher, the occupancy grid's update, walking into the
 unknown and how a place merges (#807; the root `CLAUDE.md` says how this file
 loads, and holds the commissioned station's rule and what the rover paid for;
-the LIDAR's band is `perception/CLAUDE.md`'s).
+the LIDAR's band is `perception/CLAUDE.md`'s, and the served world's grid
+against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 ## The occupancy grid's update (`OccupancyGrid.update`; #581)
 

@@ -5,6 +5,11 @@ models and money, visitors and the two minds' acts (#807; the root `CLAUDE.md`
 says how this file loads, and holds the arms). A quoted heading is
 Overseer.md's unless another doc is named.
 
+- **What `mind/` never imports or reaches**: the hand jobs' references
+  (`challenge/solutions.py`, `challenge/CLAUDE.md`), the capability check's
+  procedures (`evaluation/CLAUDE.md`) and the parts list
+  (`humanoid/CLAUDE.md`).
+
 ## A call, its deadline and its fallback
 
 - **`CALL_TIMEOUT_S` is 600 s, STREAMED, and is a patience budget** (#117, #604

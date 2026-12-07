@@ -39,18 +39,15 @@ in the served house regenerates the protocol fixtures (`telemetry/CLAUDE.md`).
   plan's inflation transform and weights, the save, and the explore's frontier
   leg, still A* in pure Python (3.8 s across the 4x grid on the deploy box);
   the humanoid pays its walls and its arrival's replans oftener (SimNotes,
-  "The map's size limit"). ⚠ The one world, `home_humanoid`, is built at LOAD
-  from that file (`humanoid/world.py`): the humanoid(s), then the lab plates'
-  signs (#419), the boards' and the areas' tags and the park's sign, its three
-  stations and the storeroom's counter -- one house, no second XML; its robots
-  are attached AFTER the house, so read them by name. ⚠ THE CAMERAS' NEAR
-  PLANE: MuJoCo scales `visual.map.znear` by the extent it derives from the
-  bounding box, and the house's loop silently pushed it from 0.37 to 0.70 m,
-  so the extent is PINNED (`home.CAMERA_EXTENT_M`, 37.2 m, a `<statistic>` in
-  the generated XML), and the humanoid's own near plane is set on top of it,
-  0.10 m (`humanoid.world.NEAR_M`: at 0.37 it cut a hand near the head). ⚠ The
-  house's render settings are its own now (`offsamples="0"`, 1280×720
-  offscreen; the cameras' MSAA is `perception/CLAUDE.md`'s).
+  "The map's size limit"). The one world, `home_humanoid`, is built at load
+  from that file (`humanoid/CLAUDE.md`, "Served in the house"). ⚠ THE CAMERAS'
+  NEAR PLANE: MuJoCo scales `visual.map.znear` by the extent it derives from
+  the bounding box, and the house's loop silently pushed it from 0.37 to 0.70
+  m, so the extent is PINNED (`home.CAMERA_EXTENT_M`, 37.2 m, a `<statistic>`
+  in the generated XML); the humanoid's own near plane is set on top of it
+  (`humanoid/CLAUDE.md`). ⚠ The house's render settings are its own now
+  (`offsamples="0"`, 1280×720 offscreen; the cameras' MSAA is
+  `perception/CLAUDE.md`'s).
 - **The storeroom's counter** (#559 stage 3; `storeroom.py`; the jobs on it are
   `challenge/CLAUDE.md`'s): a counter against the research center's storeroom's
   east wall, put in at load (`storeroom.attach`), the chest, drawers, cupboard

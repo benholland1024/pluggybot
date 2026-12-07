@@ -60,8 +60,13 @@ root `CLAUDE.md`, only the nested ones its own reads load.
 | `training/CLAUDE.md` | training and exporting the policies, and renting pods |
 
 The top-level modules (`lifecycle.py`, `navigator.py`, `body.py`, `pair.py`,
-`tick.py`, `continuation.py` and the rest) are this file's, but where a row
-above names them.
+`tick.py`, `continuation.py` and the rest) are this file's, but a rule about
+their part in one area's work is kept with that area: `lifecycle.py`'s in
+`procedure/`, `mind/` and `economy/`, as the rows say, and a few in
+`challenge/`, `activity/`, `humanoid/` and `telemetry/`; `navigator.py`'s in
+`mapping/` and `humanoid/`. ⚠ **Changing a top-level module loads none of
+them**: before you do, run `grep -n NAME src/pluggybot/*/CLAUDE.md` for each
+name you change, and read the rules it finds.
 
 ## Working style
 
