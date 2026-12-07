@@ -123,9 +123,10 @@ def _free(spec, name: str, at, yaw: float, z: float):
 
 
 def attach_plate(spec, at, yaw: float, z: float, kg: float, friction: float,
-                 tags: bool = True, name: str = "plate") -> None:
+                 tags: bool = True, name: str = "plate", tag: int | None = None):
   """The plate at `at` (x, y) on the surface `z` up, turned `yaw`: its floor,
-  its wall in `PLATE_WALLS` boxes, its tag on the floor's middle."""
+  its wall in `PLATE_WALLS` boxes, its tag on the floor's middle -- the
+  plate's, or `tag` (a table cleared's second plate, `activity.clearing`)."""
   import mujoco
   body = _free(spec, name, at, yaw, z)
   fr = [float(friction), 0.005, 0.0001]
@@ -145,7 +146,9 @@ def attach_plate(spec, at, yaw: float, z: float, kg: float, friction: float,
                   pos=[r * math.cos(a), r * math.sin(a), PLATE_H / 2],
                   quat=[math.cos(a / 2), 0.0, 0.0, math.sin(a / 2)],
                   mass=float(kg) * wall / (area + wall) / PLATE_WALLS, friction=fr, rgba=rgba)
-  _film(body, f"{name}_tag", TAG_OF["plate"], TAG_SIZE["plate"], PLATE_FLOOR_T, spec, tags)
+  _film(body, f"{name}_tag", TAG_OF["plate"] if tag is None else tag, TAG_SIZE["plate"],
+        PLATE_FLOOR_T, spec, tags)
+  return body
 
 
 def attach_cup(spec, at, yaw: float, z: float, kg: float, friction: float,
@@ -227,14 +230,20 @@ def park_spec(spec, names, at: dict) -> None:
   AWAY: each `at[name]` (x, y) at `PARK_Z`, its geoms' contacts off and in
   the parked group, a piece's weight held (`gravcomp`). Its live masks are
   its kind's (`_film`), so nothing of them need be kept."""
-  from pluggybot.perception.cull import PARKED_GROUP
   for name in names:
-    body = spec.body(name)
-    body.pos = [float(at[name][0]), float(at[name][1]), PARK_Z]
-    if not body.mocap:
-      body.gravcomp = 1.0
-    for geom in body.geoms:
-      geom.contype, geom.conaffinity, geom.group = 0, 0, PARKED_GROUP
+    park_body(spec.body(name), at[name])
+
+
+def park_body(body, xy) -> None:
+  """One body of a spec compiled put away (`park_spec`'s), at `xy` (x, y) at
+  `PARK_Z` -- the body itself, as `add_body` returned it: a spec with a
+  robot attached finds no body added after it by its name (#736)."""
+  from pluggybot.perception.cull import PARKED_GROUP
+  body.pos = [float(xy[0]), float(xy[1]), PARK_Z]
+  if not body.mocap:
+    body.gravcomp = 1.0
+  for geom in body.geoms:
+    geom.contype, geom.conaffinity, geom.group = 0, 0, PARKED_GROUP
 
 
 def _switch(model, body: int, live: bool) -> None:
@@ -259,9 +268,14 @@ def set_const(model) -> None:
   held (`ngravcomp`, which Python cannot write), and MuJoCo holds none while
   the count is 0: counted with the pieces set out, a put-away after held
   nothing -- they fell at g and were put back every second (Observatory.md,
-  the period of `loop-k4`). So it is recomputed with every piece counted."""
+  the period of `loop-k4`). So it is recomputed with every piece counted,
+  and the store's products (`activity.stock`, #736) and what a table
+  cleared adds (`activity.clearing`, #757) with them."""
   import mujoco
-  held = [b for b in (mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, p) for p in PIECES)
+  from pluggybot.activity import clearing
+  from pluggybot.activity.stock import PRODUCTS
+  held = [b for b in (mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, p)
+                      for p in (*PIECES, *PRODUCTS, *clearing.PIECES))
           if b >= 0]
   was = model.body_gravcomp[held].copy()
   extent, center = float(model.stat.extent), model.stat.center.copy()
@@ -322,13 +336,15 @@ def park(model, data, at: dict) -> None:
     _pose(model, data, b, (x, y, PARK_Z))
 
 
-def parked(model, data, at: dict) -> bool:
+def parked(model, data, at: dict, placed: bool = False) -> bool:
   """Whether every body of `at` is put away where `park` puts it: its geoms
-  in the parked group and its place within a millimetre of its own."""
+  in the parked group and its place within a millimetre of its own -- or,
+  `placed`, its place alone (a save's put-away read back into a world whose
+  set-out switched its geoms live: `HubLifecycle.set_out_unseen`)."""
   from pluggybot.perception.cull import PARKED_GROUP
   for name, (x, y) in at.items():
     b = model.body(name).id
-    if model.geom_group[int(model.body_geomadr[b])] != PARKED_GROUP:
+    if not placed and model.geom_group[int(model.body_geomadr[b])] != PARKED_GROUP:
       return False
     if np.linalg.norm(_placed_at(model, data, b) - np.array([x, y, PARK_Z])) > 1e-3:
       return False

@@ -1,6 +1,7 @@
 """Where the humanoids' jobs are set out (#559, #560): the research center
-storeroom's counter (`home.storeroom`) and the restaurant's table
-(`home.restaurant`), each a module of the same members, so the lifecycle
+storeroom's counter (`home.storeroom`), the restaurant's table
+(`home.restaurant`) and the shop's shelf (`home.store`, #736), each a
+module of the same members, so the lifecycle
 offers, sets out, restores and puts away a job's things one way, whichever
 area its target is in. A target names its area's thing: a prop on the
 counter, the table a place is laid at.
@@ -12,9 +13,21 @@ counter, the table a place is laid at.
                                kind sets it out (the table's place laid
                                from beside it, from the pass or from the
                                kitchen's shelf)
+  sets_out(model, kind)        (the table's) whether the world has what
+                               that kind sets out: a table cleared's tray
+                               and bin are in no served house (#757)
   redraw(model, data, t, k)    draw k's hidden dynamics alone (a restart's)
   drawn(t, k)                  draw k's truth, its activity's
   touched_by(model, data, t, geoms)
+  in_the_way(model, data, t, geoms), placed_away(model, data, t)
+                               (where an area's things are put away under the
+                               floor: the table's, the shop's) whether a
+                               robot stands where an offer sets them down: no
+                               offer lands there, and a restart's set-out
+                               held back for it is set out once it moves;
+                               and whether they are placed where put away
+                               puts them, whatever their geoms (a save's
+                               put-away, read back by a restart)
   put_away(model, data, t), away(model, data, t)
                                what no job holds put away (the table's
                                dishware; the counter's props stay)
@@ -22,9 +35,9 @@ counter, the table a place is laid at.
 Each area's activity is named by its target (`HubLifecycle._target_activity`).
 """
 
-from pluggybot.home import restaurant, storeroom
+from pluggybot.home import restaurant, storeroom, store
 
-AREAS = (storeroom, restaurant)
+AREAS = (storeroom, restaurant, store)
 
 
 def area_of(target: str):
@@ -36,5 +49,17 @@ def area_of(target: str):
 
 
 def targets() -> dict[str, str]:
-  """Every area's targets, by their target kind."""
-  return {t: kind for area in AREAS for t, kind in area.TARGETS.items()}
+  """Every served area's targets, by their target kind: a world's `jobs`
+  (`world_config`), what its producer may offer -- never an area a served
+  house is built without (`SERVED` False), whose job only a flight that
+  puts it into its own house offers."""
+  return {t: kind for area in AREAS if getattr(area, "SERVED", True)
+          for t, kind in area.TARGETS.items()}
+
+
+def words(target: str, k: int) -> dict:
+  """What an offer at draw `k` of `target` names of what it sets out, the
+  words its sentence is filled with (`TaskProducer._build`): the shelf's
+  labels (`store.words`); none for any other area."""
+  area = area_of(target)
+  return dict(area.words(target, k)) if area is not None and hasattr(area, "words") else {}

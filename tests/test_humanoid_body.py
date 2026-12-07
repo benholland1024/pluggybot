@@ -254,6 +254,10 @@ class _Homing:
   def home_over(self, side) -> bool:
     return not (self.homing[side] and self.phase[side] == "rest")
 
+  def drawing(self, side) -> bool:
+    # ...nor an arm on its way to a rest it was drawn in to (#798)
+    return False
+
   def drop_carry(self, side) -> None:
     self.carry_q[side] = None
 
@@ -427,6 +431,106 @@ def test_a_walk_takes_the_legs_with_an_arm_held_as_it_is(monkeypatch):
   assert m.legs == "walk"
 
 
+def test_a_walks_hand_over_takes_home_the_waist_an_arm_left_held_kept_turned(monkeypatch):
+  """#785's option 1 keeps the waist where the posture has it in the stand an
+  arm left held asks (`Reach._stand_at_ease`); a walk's hand-over waits for the
+  waist to read home, which neither the walker nor the get-up knows -- sent
+  home again there and held again at once (another robot by), nothing asked
+  it home, and the hand-over waited for good (#693's leftover (a), review
+  round 2: a charge's walk never began). Every arm at ease, its way home over,
+  the hand-over asks the waist home itself."""
+  body = body_for(*_floor())
+  m = body.mission
+  log = []
+  m.reach = _Out(_opened(m.reach.grippers), (), log, lambda: float(body.data.time))
+  m.reach.phase["left"] = "held"
+  m.reach.posture = np.array([0.0, 0.0, 0.5])
+  asked = []
+
+  def hold_posture(height, pitch, waist=0.0):
+    asked.append((height, pitch, waist))
+    m.reach.posture = np.array([height, pitch, waist])
+  m.reach.hold_posture = hold_posture
+  m.reach.waist_home = lambda: not m.reach.posture[2:].any()
+
+  def held_again(side, approach=None, watch=False):
+    # ...its way home held at once, as with another robot by, and the stand it
+    # asks keeping the waist (`_stand_at_ease`, #785's option 1)
+    m.reach.phase[side] = "held"
+    hold_posture(0.0, 0.0, float(m.reach.posture[2]))
+  m.reach.retreat = held_again
+
+  def bounded(steps):
+    if steps > 5000:
+      raise AssertionError("the walk's hand-over waited on a waist an arm left held kept turned")
+  m.reach.on_step = bounded
+  body.run(m.to_walk_routine())
+  assert m.legs == "walk" and not m.reach.posture.any()
+  assert asked[-1] == (0.0, 0.0, 0.0), asked
+
+
+@pytest.mark.parametrize("stuck", ["waist", "settle"])
+def test_a_walks_hand_over_waits_on_the_waist_no_longer_than_on_its_posture(stuck, monkeypatch):
+  """...and that wait has a budget (#693's leftover (a), round 2, reviews
+  1 and 2: every terminal loop has one): a waist its driver never reads home
+  -- an arm held against something turning it back -- or a stand whose
+  settle never holds keeps the hand-over `STAND_BACK_S` at most once every
+  arm is at ease and its way home over, then the posture's own wait, and the
+  walker takes the legs with the waist commanded home; unbounded, a charge's
+  walk would never begin."""
+  from pluggybot.humanoid import mission as hmi
+  body = body_for(*_floor())
+  m = body.mission
+  if stuck == "settle":
+    monkeypatch.setattr(type(m.stand), "settled", property(lambda self: False))
+  m.reach = _Out(_opened(m.reach.grippers), (), [], lambda: float(body.data.time))
+  m.reach.phase["left"] = "held"
+  m.reach.posture = np.array([0.0, 0.0, 0.5])
+
+  def hold_posture(height, pitch, waist=0.0):
+    m.reach.posture = np.array([height, pitch, waist])
+  m.reach.hold_posture = hold_posture
+  m.reach.waist_home = (lambda: False) if stuck == "waist" else (lambda: not m.reach.posture[2:].any())
+  most = int(round((hmi.STAND_BACK_S + 1.0) / m.model.opt.timestep))
+
+  def bounded(steps):
+    if steps > most:
+      raise AssertionError(f"the walk's hand-over waited for good ({stuck})")
+  m.reach.on_step = bounded
+  t0 = float(body.data.time)
+  body.run(m.to_walk_routine())
+  assert m.legs == "walk" and not m.reach.posture.any()
+  assert float(body.data.time) - t0 >= hmi.STAND_BACK_S - 1e-9, "no wait for the waist at all"
+
+
+def test_a_get_up_in_the_hand_overs_wait_spends_none_of_its_budget(monkeypatch):
+  """...and that budget counts only while the get-up does not have the legs
+  (`loop-compose`'s review): a fall in the wait, its reach's phases unread
+  while the get-up stands it, spent the budget inside a get-up longer than
+  `STAND_BACK_S`; the wait ended there, and the walker took the legs the step
+  the get-up stood, the stand never waited on. Counted afresh from the
+  stand, the walker takes them only after the wait and the posture's own, as
+  before the budget."""
+  from pluggybot.humanoid import mission as hmi
+  body = body_for(*_floor())
+  m = body.mission
+  monkeypatch.setattr(type(m.stand), "settled", property(lambda self: False))
+  m.reach = _Out(_opened(m.reach.grippers), (), [], lambda: float(body.data.time))
+  m.getup = _Rising(int(round((hmi.STAND_BACK_S + 1.0) / m.model.opt.timestep)))
+  falls = iter([False] * 20 + [True])
+  m.fall.falling = lambda data, pitch=0.0: next(falls, False)
+  stood, real = [], m._stood_up
+
+  def stood_up():
+    stood.append(float(body.data.time))
+    real()
+  m._stood_up = stood_up
+  body.run(m.to_walk_routine())
+  assert m.falls == 1 and len(stood) == 1 and m.legs == "walk"
+  assert float(body.data.time) - stood[0] >= hmi.STAND_BACK_S - 1e-9, (
+    "the walker took the legs as the get-up stood")
+
+
 def test_a_walks_hand_over_has_its_ways_home_watched_for_a_shove_and_a_withdraw_never():
   """#693's live family: the 11-18 wake's falls in a `step` right after a pull
   toward the body came in the walk's hand-over, whose way home is held where
@@ -465,6 +569,30 @@ def test_a_walks_hand_over_watches_a_way_home_still_to_be_read_home_at_its_rest(
   m.reach.on_step = over
   body.run(m.to_walk_routine())
   assert m.legs == "walk" and m.reach.watched == {"right": True}
+
+
+def test_a_get_ups_stand_is_read_a_step_before_any_fall_after_it():
+  """The step a get-up stands the body counts no fall, whatever the fall
+  watch would read: its branch returns before the watch is asked, so the
+  lifecycle's hooks read every stand as "standing" before a second fall can
+  be counted -- the premise of a told fall's stand line (#793) and of #707's
+  rows, which `_fall_read` would otherwise close "stood" unseen."""
+  body = body_for(*_floor())
+  m = body.mission
+  # ...its stand-up in a step whose number the fall watch is read on, were it
+  m.reach, m.getup = _Homing(0, _opened(m.reach.grippers)), _Rising(m._fall_every + 1)
+  m.fall.falling = lambda data, pitch=0.0: True          # ...it would fall again at once
+  m._fell()
+  seen = []
+  body.step_hooks.append(lambda: seen.append((m.legs, m.falls)))
+  body.run(body.hold_routine(0.3))
+  first = {}
+  for i, (_, f) in enumerate(seen):
+    first.setdefault(f, i)
+  assert len(first) > 1, "the watch, read again in the stand, counts the next fall"
+  for f in sorted(first)[:-1]:
+    assert any(legs != "getup" for legs, _ in seen[first[f]:first[f + 1]]), (
+      f"fall {f}'s stand never read before fall {f + 1}")
 
 
 def test_a_release_begun_in_a_get_up_waits_it_out_then_comes_home(monkeypatch):

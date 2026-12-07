@@ -707,7 +707,8 @@ class Body(abc.ABC):
     holds something CARRIED at its side, as every walk carries one (#682,
     `carrying`) -- the body turns `turn`
     rad on the spot (left, +) and walks `ahead` m and `left` m in the frame
-    it then stands in (negative backs up, or goes right), and stands still
+    it then stands in (negative backs up, or goes right; the procedure's
+    bounds are `steps._STEP`'s, its line says them), and stands still
     -- as the body walks: the humanoid's least step is a stride, and a walk asked less may
     take none. Returns how it ended (`why`:
     "stepped", "too short" -- a walk its legs reckon went nowhere -- "turned short" -- a
@@ -723,6 +724,14 @@ class Body(abc.ABC):
     turned into -- and, where its scans of the room say otherwise, by them
     (`mdx`, `mdy`, #718); `feetDown` false where its legs went back to
     standing before both its soles read down (#740)."""
+
+  @abc.abstractmethod
+  def verb_step_routine(self, ahead: float, left: float = 0.0, turn: float = 0.0) -> Routine:
+    """A procedure's `step` (`steps._step`): the body's step (`step_routine`)
+    as a procedure asks it -- on the humanoid, the one walk a push a hanging
+    hand reads is read in (#798's (b'), `HumanoidMission.stepping`); the
+    loop's own steps call `step_routine`. Its patience is `step_routine`'s
+    own default, as the verb's step always was: a procedure gives none."""
 
   @abc.abstractmethod
   def gaze_routine(self, down: float) -> Routine:
@@ -955,6 +964,11 @@ class Body(abc.ABC):
   #: off the posture its legs hold and off upright both, by its IMU, or its
   #: pelvis sunk (`humanoid.getup`), each the moment its get-up takes over.
   falls: int
+  #: Every hand hanging at rest its arm drew in for a push it read, or did
+  #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each
+  #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
+  #: Evidence for the log alone (`HubLifecycle._draw_in_step`).
+  draw_ins: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1061,6 +1075,8 @@ class StubBody(Body):
   posture = "standing"
   rights_itself = False
   falls = 0
+  #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)
+  draw_ins = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None
@@ -1477,6 +1493,11 @@ class StubBody(Body):
     it bows."""
     return self.bow_held if down > 0.0 else None
     yield
+
+  def verb_step_routine(self, ahead, left=0.0, turn=0.0):
+    """The step as a procedure asks it: `step_routine`, which a test may
+    stand in for."""
+    return (yield from self.step_routine(ahead, left, turn))
 
   def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0):
     """The step at once, as asked -- its hands home, a hand that holds

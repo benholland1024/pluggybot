@@ -251,13 +251,17 @@ rest, and `src/pluggybot/continuation.py` keeps it:
 
 - **What is saved.** For the physics: every joint's position and velocity,
   the solver's warm start and every actuator's control, matched by NAME, plus
-  the mocap mouse, the sim clock and where the last step began
+  the mocap mouse, the sim clock, which islands sleep (#779: each tree by its
+  root body's name, `sleeping.kept`; a restore forwards with every tree awake
+  and puts the sleep back) and where the last step began
   (`continuation.LastStep`). Per robot: its pack, its believed pose
   (its legs' reckoning, with its planted foot), its posture and its
   clocks, its policies' drivers (their steps and targets, and the gains
-  they set in the model) and its reach, the places it has found, the
-  occupancy grid, the depth camera's layer and the walls it is kept off,
-  and the sensors' noise generators. Also whether it is
+  they set in the model) and its reach, the station as its dock last saw
+  it (#801: forgotten, a restored unplug looked afresh where the same
+  charge in one process did not, and parted from it), the places it has
+  found, the occupancy grid, the depth camera's layer and the walls it is
+  kept off, and the sensors' noise generators. Also whether it is
   dead and since when, its survival and unminded clocks, its explore state,
   the errand it was in, and what it had queued. For the world: its
   activities (the mouse, the plates, the station, the counter's props, the
@@ -287,8 +291,9 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   robot back from before its fall, alive.
 - **Put back.** `continuation.load` finds the save before the task board is
   built. Each lifecycle's `begin()` puts back the hand jobs' hidden draws --
-  the counter's props', and the table's dishware, set out again where its
-  newest offer is still open (it is compiled put away; #560) --
+  the counter's props', and the table's dishware and the shop's stock, set
+  out again where its newest offer is still open (compiled put away; #560,
+  #736) --
   (`restore_jobs`), then `continuation.restore` puts the bodies back, and
   last sets out a job's things whose newest offer the save never saw
   (below). The day routine opens without
@@ -355,7 +360,22 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   a job paid for nothing. The save keeps the board's count (`boardSeq`),
   and a prop whose newest offer is numbered past it is the one set out. By
   the count, never the stamp: an offer stamped on the clock before a
-  start-over reads as later than every save since.
+  start-over reads as later than every save since. Where a robot stands in
+  the way of what it sets down (the table's and the shop's, `in_the_way`)
+  it is put away instead, and set out once the robot moves
+  (`_set_out_held_back`); and so is an open offer's whose things the save
+  had put away so (`placed_away`): `restore_jobs` sets them out live before the
+  bodies come back, and left so they lay under the floor live, never put
+  away nor set out (the offering's review, round 3). While it waits, its
+  offer is shown to no robot and a take of it is refused, in History's
+  words "its things are not set out while a robot stands where they go,
+  and it cannot be taken until they are" (#802): left takeable, its
+  sentence said its things were set out, and a robot that took it and
+  walked to where they go held its own job's things away for as long as it
+  stood there. No robot is told an offer is held back, nor that it is the
+  one standing where its things go, as none is told the producer holds an
+  offer back for it (`busy`): the offer can lapse unseen. A job a robot
+  already held when the world stopped is left as it was.
 - **Another body in the same house** (#559: Luca and Rowan keep who they are
   in new bodies). A save of one body's world carries on in another body's
   world of the same house (`lifecycle.HOUSES`) as a changed world does,

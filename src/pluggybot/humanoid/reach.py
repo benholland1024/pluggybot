@@ -362,7 +362,10 @@ HELD_S = 0.5
 #: ...first lifted this far straight up, m, and sent home again from there,
 #: at most this many times a way home -- never with another robot by
 #: (`keep_out`): a way judged from the top would take the way that comes
-#: least near it rather than be refused, as a verb's must (#678) -- and a
+#: least near it rather than be refused, as a verb's must (#678) -- nor held
+#: with the trunk rolled past `TIP_ROLL_RAD` (#693's leftover (a), round 2:
+#: raised there, the next way home dragged the jaw over the same counter, and
+#: the robots' own door procedure fell where the base came home) -- and a
 #: raise its arm did not follow, `BLOCKED_M` short of it for `BLOCKED_S`
 #: after its command arrived, is left held (`_raise_short`). ⚠ TWICE, every
 #: way home held: held mid-way by a stall (`STALL_S`), a door's withdraw
@@ -420,6 +423,57 @@ STALL_RAD, STALL_S = 0.5, 0.3
 #: The tip is the whole body's: an arm held back past the line is held whichever
 #: hand's work tipped the trunk -- eased and raised, as any hold.
 TIP_BACK_RAD, TIP_BACK_LAG_RAD, TIP_BACK_S = math.radians(2.0), 0.2, 0.1
+#: ...and so is one whose trunk, as its IMU reads it, ROLLS past this either
+#: way off level, rad, its drivers held back past `TIP_BACK_LAG_RAD`, for
+#: `TIP_BACK_S` running (`trunk_roll`; #693's leftover (a); SimNotes, "A way
+#: home that rolls the body"): crouched with the stand kept, a withdraw's way
+#: home dragged its jaw over a door's edge and a counter's top, and the trunk
+#: rolled first, 2 -> 8.6 deg over a second with its pitch within 1.5 deg, then
+#: went over backward in 0.3 s -- the back line read it 0.2 s before the fall.
+#: ⚠ OFF LEVEL: no posture the legs hold rolls. ⚠ NOT LOWER: the door check's
+#: first way home begins with the trunk rolled 4-6 deg by its reach's push,
+#: and comes home on its own (a 4 deg line held 10 of Ben's bar's, 5 one). ⚠
+#: NOT HIGHER: at 6 deg a hold with another robot by came 0.13 s later, and
+#: the stand's rise it asks tipped the robot over backward. ⚠ A WAY HOME HELD
+#: WITH THE TRUNK ROLLED PAST IT, WHICHEVER RULE HELD IT, IS LEFT HELD AT ONCE,
+#: NEVER RAISED (`_held_home`): raised, it dragged the jaw again.
+TIP_ROLL_RAD = math.radians(5.0)
+#: A HAND HANGING AT REST THAT READS A PUSH IS DRAWN IN (#798's option (b);
+#: `_pushed_at_rest`, `_draw_in`; SimNotes, "A hanging hand drawn in"): its
+#: arm at its rest, its way home over, its arm's own reading (`arm_force`)
+#: past this, N, every command for this long running, s, once a run. ⚠ HELD,
+#: NEVER AT ONCE: touching nothing a hanging arm read up to 22 N in single
+#: commands. ⚠ NEVER A WAY HOME'S END (`HELD_S`'s): the right arm read
+#: 108-121 N there for 0.3-0.5 s. ⚠ NOR BEFORE ITS DRIVERS HAVE READ THE ARM
+#: AT ITS REST SINCE IT CAME THERE (`rested`): a stand-up's fresh reach drives
+#: the arms home, and the drive reads as a push. ⚠ Blind along a hanging arm:
+#: pressed at 20-50 N it read 4.5 N at the median.
+PRESS_REST_N, PRESS_REST_S = 20.0, 0.2
+#: ...and never while the trunk, by its IMU, is past this off the posture its
+#: legs hold, rad, either way (`trunk_back`, `trunk_roll`): a body toppling
+#: is no hand at rest (the map's own line, `HumanoidMission.MAP_TIP_RAD`).
+PRESS_TIP_RAD = math.radians(12.0)
+#: ...nor where its model of itself, posed off its senses (both arms as their
+#: drivers read them), puts that arm's parts (`model.ARM_GEOMS`) within this,
+#: m, of the robot's own that it meets (`_on_itself`, `_own_pairs`): its arm's
+#: reading cannot tell its own body from the world, and on Ben's bar 8 of (b)'s
+#: 12 draw-ins were a right forearm on its own thigh, standing (the cube's
+#: crouch; contact runs of 55-163 N), the world holding nothing.
+PRESS_OWN_M = 0.01
+#: ...drawn in so: its shoulder pitched this much back from its rest, rad
+#: (`rest_of`; at the stand the hand 10 cm back and 1.3 cm lower, behind the
+#: toes), held there while the arm stays at rest, walks and steps too, until it
+#: next goes out. ⚠ ONLY WHERE THAT WAY, FROM ITS COMMAND AND FROM ITS READING,
+#: KEEPS EVERY PART OF THE ARM THIS FAR, m, FROM THE ROBOT'S OWN PARTS IT MEETS
+#: (`_own_clear`), OR BEGUN NEARER NO NEARER -- a crouch turned 45 deg or more
+#: away from its side lays the hand at its own thigh, 1-2 cm deeper drawn in --
+#: and then off another robot ONE look sees (`_others_clear`, `others_look`;
+#: alone, no look); else nothing moves until the push is read again. ⚠ NEVER
+#: THE WORLD: watched by its drivers alone, `HELD_S` after its command arrived
+#: left where they read it (`_drawn_there`) -- its way is 0.2 rad, under what
+#: #693's stall and tip-back holds read -- and a hand moving until then
+#: (`drawing`). ⚠ The walker sees it, and walks as with its arms at rest.
+DRAWN_BACK, DRAWN_CLEAR_M = 0.2, 0.02
 #: The phases of an arm that keeps no hand at work: at its rest, carried at
 #: the side a walk carries it at (#682), or left where its way home was held
 #: (`HELD_S`) -- what the stand's return waits on (`_go_home`), and what a
@@ -518,7 +572,17 @@ def turned(at: np.ndarray, speed: np.ndarray, goal: np.ndarray, dt: float
            ) -> tuple[np.ndarray, np.ndarray]:
   """A command walked toward `goal` one step of `dt`: no faster than
   `WAIST_RATE`, its speed changed by no more than `WAIST_ACCEL` a second,
-  slowing in time to stop there. (command, speed)."""
+  slowing in time to stop there. (command, speed). A command on its goal
+  and still is there, as the walk below finds it, without walking it: the
+  waist's at rest, every tick (SimNotes, "The arm loop's cost, cut bit for
+  bit")."""
+  if (dt > 0.0 and 0.0 < WAIST_ACCEL * dt * dt < math.inf and at.shape == speed.shape == goal.shape
+      and np.logical_and.reduce(np.isfinite(at), axis=None)
+      and np.logical_and.reduce(at == goal, axis=None)
+      and not np.logical_or.reduce(speed != 0.0, axis=None)):
+    # ...a step's whole walk from rest on its goal, every term 0: dt neither 0, nor below it, nor so small its
+    # square vanishes (0/0 below), nor infinite, and the command finite (inf - inf below)
+    return np.array(goal, dtype=float), np.zeros(goal.shape)
   to_go = goal - at
   # the fastest that can still stop there, a step's travel counted in
   brake = WAIST_ACCEL * dt * (np.sqrt(0.25 + 2.0 * np.abs(to_go) / (WAIST_ACCEL * dt * dt)) - 0.5)
@@ -874,15 +938,36 @@ def _reaching(sm: SelfModel, side: str, pos, rot, start=None, seeded: bool = Tru
   return q if ep < REACH_POS_TOL and er < REACH_ROT_TOL else None
 
 
+def _solve_key(sm: SelfModel, side: str, goal: HandGoal, start, seeded: bool) -> tuple:
+  """The goal's own solve's whole input, bit for bit: the side, the model as
+  posed (its `qpos`: every other part of it is posed from that), the goal's
+  place and turn, the start and the seeding."""
+  return (side, sm.d.qpos.tobytes(), np.asarray(goal.pos, dtype=float).tobytes(),
+          None if goal.rot is None else np.asarray(goal.rot, dtype=float).tobytes(),
+          None if start is None else np.asarray(start, dtype=float).tobytes(), bool(seeded))
+
+
 def _goal_arm(sm: SelfModel, side: str, goal: HandGoal, slack: bool, start=None,
-              seeded: bool = True):
+              seeded: bool = True, memo: dict | None = None):
   """The arm that puts the grip at `goal` as `sm` is posed -- and, with
   `slack`, at `REACH_MARGIN_M` further from its shoulder too -- nearest
   `start`; or None. ⚠ EACH POINT IS ALSO SOLVED FROM THE OTHER'S ARM: from
   the seeds alone, the two missed by 0.4-0.5 rad of turn at points 5 mm
   from points that reached, none of seven seeds converging, and the plan
-  took a deeper bow there -- with no tag in view (#627, the table's cup)."""
-  q_goal = _reaching(sm, side, goal.pos, goal.rot, start, seeded)
+  took a deeper bow there -- with no tag in view (#627, the table's cup).
+  ⚠ `memo`, one `plan`'s own (#788): the goal's own solves that came back
+  None with `slack`, each by its whole input (`_solve_key`) with the arm it
+  left the model posed at. Made again, such a solve is the same call, and a
+  solve is a function of its input (#769), so it is not made again: None,
+  the model posed as that solve left it."""
+  key = None if memo is None else _solve_key(sm, side, goal, start, seeded)
+  if key is not None and key in memo:
+    sm._set_arm(side, memo[key])
+    q_goal = None
+  else:
+    q_goal = _reaching(sm, side, goal.pos, goal.rot, start, seeded)
+    if key is not None and slack and q_goal is None:
+      memo[key] = sm.q[sm.arm[side]].copy()
   if not slack:
     return q_goal
   shoulder = sm.d.xpos[sm.m.body(f"{side}_shoulder_roll_link").id]
@@ -897,23 +982,23 @@ def _goal_arm(sm: SelfModel, side: str, goal: HandGoal, slack: bool, start=None,
 
 def _reached_from(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
                   pre: HandGoal, slack: bool, lean: "Lean | None", arms: dict | None, start,
-                  seeded: bool = True):
+                  seeded: bool = True, memo: dict | None = None):
   """(the arm at the pre-grasp, the arm at the goal) where `posture` puts
   `goal` in `side`'s reach -- with its slack -- on the robot as it would
   stand there (`statue`): with this arm where `arms` puts it (else hanging),
   then balanced with it where that solve put it and solved again from
   there, as an arm held out moves the trunk; or None. The goal's first
   solve nearest `start` (`solve_seeded`), or -- not `seeded` -- from `start`
-  alone first."""
+  alone first; its goal solves through `memo` (`_goal_arm`)."""
   others = dict(arms or {})
   statue(sm, posture, q0, others, lean, fast=True)
   if out_of_reach(sm, side, goal.pos, REACH_MARGIN_M if slack else 0.0):
     return None
-  q = _goal_arm(sm, side, goal, slack, start, seeded)
+  q = _goal_arm(sm, side, goal, slack, start, seeded, memo=memo)
   if q is None:
     return None
   statue(sm, posture, q0, {**others, **_arm(side, q)}, lean, fast=True)
-  q = _goal_arm(sm, side, goal, slack, q, seeded=False)
+  q = _goal_arm(sm, side, goal, slack, q, seeded=False, memo=memo)
   if q is None:
     return None
   q_pre = _reaching(sm, side, pre.pos, pre.rot, q, seeded=False)
@@ -928,14 +1013,15 @@ SAME_ARM_RAD = 0.01
 
 def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
              pre: HandGoal, slack: bool, lean: "Lean | None", arms: dict | None, start,
-             clear: bool = False):
+             clear: bool = False, memo: dict | None = None):
   """`_reached_from`'s (the arm at the pre-grasp, the arm at the goal), or
   None. ⚠ `clear` (#726): A REACH'S PLAN KEEPS ITS ARM OFF THE ROBOT'S OWN
   TRUNK, at the pre-grasp and at the goal (`in_trunk`) -- today's, else the
   goal's other solves in turn as `solve_seeded` ranks them (`_solutions`),
   each planned on from there, the first that keeps off it: (q_pre, q,
-  None); with none, today's and how near it comes ((q_pre, q, {part, m}))."""
-  got = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, start)
+  None); with none, today's and how near it comes ((q_pre, q, {part, m})).
+  Every goal solve through `memo` (`_goal_arm`)."""
+  got = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, start, memo=memo)
   if not clear or got is None:
     return got
   near = in_trunk(side, *got)
@@ -952,7 +1038,8 @@ def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
     if any(float(np.abs(q - t).max()) <= SAME_ARM_RAD for t in tried):
       continue
     tried.append(q)
-    other = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, q, seeded=False)
+    other = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, q, seeded=False,
+                          memo=memo)
     if other is not None and in_trunk(side, *other) is None:
       return (*other, None)
   return (*got, near)
@@ -980,17 +1067,21 @@ def plan(side: str, goal: HandGoal, model: SelfModel | None = None,
   (`swing["judge"]`, a function of the plan: None where it keeps clear,
   else what it would meet) -- where every one would meet something, None,
   and `swing` says what the first would have met (`met`) and holds its plan
-  (`plan`), `own` then left as it was."""
+  (`plan`), `own` then left as it was. ⚠ A GOAL SOLVE THE SLACK PASS SAW
+  COME BACK NONE IS NOT MADE AGAIN WITHOUT SLACK (`_goal_arm`'s `memo`,
+  this plan's alone, #788; SimNotes, "A plan's no-slack pass,
+  remembered")."""
   sm = model or SelfModel()
   q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
   pre = pregrasp(goal, approach)
   first = None
+  memo: dict = {}
   for slack in (True, False):
     for posture in postures:
       if not stands(sm, posture, q0) or out_of_reach(sm, side, goal.pos, -LEAN_MOST_M):
         continue
       got = _reached(sm, side, posture, q0, goal, pre, slack, lean, arms, start,
-                     clear=own is not None)
+                     clear=own is not None, memo=memo)
       if got is None:
         continue
       found = (tuple(posture), got[0], got[1], slack)
@@ -1299,6 +1390,21 @@ def own_model() -> SelfModel:
   return _OWN
 
 
+#: The one model of itself a hanging arm's draw-in is judged on (`draw_model`).
+_DRAW: SelfModel | None = None
+
+
+def draw_model() -> SelfModel:
+  """The model of itself a hanging arm's draw-in is judged on
+  (`Reach._draw_clear`, #798): posed whole as the robot stands at each
+  judgment, apart from the planner's and `own_model`'s, whose poses their
+  callers go on reading -- one for every robot (`_DRAW`)."""
+  global _DRAW
+  if _DRAW is None:
+    _DRAW = SelfModel()
+  return _DRAW
+
+
 def in_trunk(side: str, *arms) -> dict | None:
   """Where some arm of `arms` (each its six joints) lies within the
   robot's own trunk on its model of itself (#726; `own_rooms`, each pair of
@@ -1589,6 +1695,18 @@ def trunk_model() -> SelfModel:
   return _TRUNK
 
 
+def _past_bound(posture, deepest: tuple | None) -> bool:
+  """Whether a posture search bounded at `deepest` (a pull's, #795: the pitch
+  and the turn of the posture asked, rad, as asked) passes over `posture`:
+  bowed deeper than that pitch AND turned other than toward square from that
+  turn -- further round, or past square to the other side -- each beyond its
+  own tolerance (`POSTURE_TOL`)."""
+  if deepest is None or float(posture[1]) <= float(deepest[0]) + POSTURE_TOL[1] + 1e-9:
+    return False
+  turn, asked, tol = float(posture[2]), float(deepest[1]), POSTURE_TOL[2] + 1e-9
+  return not min(0.0, asked) - tol <= turn <= max(0.0, asked) + tol
+
+
 class Reach:
   """The arms and grippers of one body beside its standing policy (module
   docstring). A hand's PHASE: `rest` (hanging), `move` (joint space to the
@@ -1682,6 +1800,14 @@ class Reach:
     #: owner says, every step (`HumanoidMission`); the whole body's reading
     #: assumes it, so until it is said the arm's alone is read.
     self.standing = False
+    #: ...and whether the walking policy has them for a procedure's `step`
+    #: (the body's owner says, every step: `HumanoidMission.stepping`), the
+    #: one walk a push at rest is read in (`_pushed_at_rest`, #798's (b')):
+    #: walked across a room a hanging hand brushes what it passes (the tours'
+    #: walk to the restaurant's table 0 brushed dining table 3 at 43-77 N, and
+    #: drawn in there 2 of 3 served lays were lost); a step at the work is
+    #: where #798's drag began (C2's three falls, each inside `step`).
+    self.stepping = False
     #: The force each hand pushes with, N, stance frame: the whole body's
     #: reading for a hand at work, standing, else its arm's (`FELT_PHASES`)
     #: -- and its arm's alone, whichever is read.
@@ -1771,6 +1897,26 @@ class Reach:
     self.homing = {s: False for s in hm.SIDES}
     self.held_for = {s: 0.0 for s in hm.SIDES}
     self.lifted = {s: 0 for s in hm.SIDES}
+    #: By side, the rest a hanging arm that read a push was drawn in to (#798,
+    #: `_draw_in`), else None: its rest while it stays there (`rest_of`), left
+    #: as the arm next goes out. And how long its reading has passed
+    #: `PRESS_REST_N` at rest, running, s; and how long its drivers have not
+    #: read it drawn in since its command arrived, s (`_drawn_there`), -1 once
+    #: they have or it was left where they read it.
+    self.drawn: dict[str, np.ndarray | None] = {s: None for s in hm.SIDES}
+    self._rest_push = {s: 0.0 for s in hm.SIDES}
+    self._draw_wait = {s: -1.0 for s in hm.SIDES}
+    #: ...and, by side, whether its drivers have read the arm at its rest
+    #: since it came to rest (`home`): a push is read only then -- a fresh
+    #: reach after a stand-up drives the arms home from where the get-up left
+    #: them, and that drive reads as a hand's force (`_pushed_at_rest`).
+    self.rested = {s: False for s in hm.SIDES}
+    #: What a draw-in's way keeps off (#678): a callable the body sets that
+    #: looks and places another robot as `keep_out` does, else None
+    #: (`HumanoidMission.keep_out`, `look_round`: alone, no look at all); and
+    #: who is told each draw-in (`_told`), else None.
+    self.others_look = None
+    self.on_draw = None
 
   # ---- what a caller asks ----
 
@@ -2348,7 +2494,8 @@ class Reach:
     return self._planner
 
   def posture_for(self, side: str, pos, rot=None, onward: bool = False,
-                  past=(), postures=None, judge: bool = False) -> tuple | None:
+                  past=(), postures=None, judge: bool = False,
+                  deepest: tuple | None = None) -> tuple | None:
     """The least-bent posture (`CARRY_POSTURES`: the legs' and the waist's)
     from which `side`'s grip reaches `pos` -- turned to `rot`, or at any
     turn -- on the robot's model of itself as it would stand in each, its
@@ -2360,7 +2507,10 @@ class Reach:
     BALANCED AT ITS SOLES' MIDDLE: a carry re-planned on one took the
     posture it held again, and ended out of reach (#626, #627). `judge`: a
     procedure's, each posture it would change to passed over where its trunk
-    would meet what it saw (#763, `_trunk`) -- the first such, `trunked`."""
+    would meet what it saw (#763, `_trunk`) -- the first such, `trunked`.
+    `deepest`: a posture asked's pitch and turn, rad: none bowed deeper than
+    it AND turned other than toward square from it, each beyond its own
+    tolerance (a pull's, `pull`, #795: `_past_bound`)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     lean, arms = self._lean(), self._arms()
@@ -2384,6 +2534,8 @@ class Reach:
     if judge:
       self.trunked[side] = None
     for posture in order:
+      if _past_bound(posture, deepest):
+        continue
       if not stands(sm, posture, q0) or out_of_reach(sm, side, pos, -LEAN_MOST_M):
         continue
       statue(sm, posture, q0, arms, lean, fast=True)
@@ -2403,7 +2555,7 @@ class Reach:
     return None
 
   def path_for(self, side: str, poses, rot=None, postures=None,
-               judge: bool = False) -> tuple | None:
+               judge: bool = False, deepest: tuple | None = None) -> tuple | None:
     """A posture (`CARRY_POSTURES`, the least bent first) from which `side`'s grip
     FOLLOWS `poses` (stance frame) in turn at the turn `rot` -- or at each
     pose its own, where `rot` is a list -- the first
@@ -2419,7 +2571,9 @@ class Reach:
     and jerked the lid shut at 3.3 rad/s (#493). `postures`: those alone
     (`keep`). `judge`: a procedure's, each posture it would change to passed
     over where its trunk would meet what it saw (#763, `_trunk`) -- the
-    first such, `trunked`."""
+    first such, `trunked`. `deepest`: a posture asked's pitch and turn, rad:
+    none bowed deeper than it AND turned other than toward square from it,
+    each beyond its own tolerance (a pull's, `pull`, #795: `_past_bound`)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     poses = [np.asarray(p, dtype=float) for p in poses]
@@ -2445,6 +2599,8 @@ class Reach:
     if judge:
       self.trunked[side] = None
     for posture in order:
+      if _past_bound(posture, deepest):
+        continue
       # ⚠ ...AND THE ROBOT AS IT STANDS, its model posed off its senses, in
       # the posture it holds: up a lid's arc it stood 4 cm behind the
       # statue of that posture, which could not reach where its hand WAS
@@ -2622,10 +2778,27 @@ class Reach:
     # where it is, it goes as far as its arm reaches from there
     if verb:
       self.trunked[side] = None
+    # ...and a `verb`'s whose hand holds nothing, none both bowed deeper and
+    # turned other than toward square from the posture the body was asked
+    # before it -- further round, or past square (#795), here or on its way:
+    # an empty hand left in a shelf as the body rose from a bow 0.8 rad turned
+    # 60 deg drew the pelvis 0.38 m past its statue, and the head rose into the
+    # board above at 822 N -- over backward; and a fork's pull asked turned 60
+    # deg one way took a deeper bow turned 30 the other. A deeper bow square it
+    # takes: bounded at the pitch alone, the table's cup's pull down turned the
+    # waist instead, and its open hand tipped the cup. ⚠ THE POSTURE ASKED -- or
+    # where a stop held the body as it read itself (`halt`, a back-off) --
+    # WITHIN ITS OWN TOLERANCES (`POSTURE_TOL`: under the 0.15 rad between two
+    # carry postures' pitches and the 15 deg between two turns), NEVER AS
+    # SENSED: off the IMU a settling stand read -0.002 rad and ruled out every
+    # posture level with it. (One kept, #719, takes no other posture.)
+    deepest = ((float(self.posture[1]), float(self.posture[2]))
+               if verb and not gripped and kept is None else None)
+    bound = {} if deepest is None else {"deepest": deepest}
     posture = (None if not gripped and self._pressed(self.force[side], force)
                else kept if kept is not None
                else self.path_for(side, [h, h + float(distance_m) * w], rot=r,
-                                  **({"judge": True} if verb else {})))
+                                  **({"judge": True} if verb else {}), **bound))
     moved = posture is not None and tuple(posture) != tuple(float(v) for v in self.posture)
     began = self._standing_in() if moved else None
     if moved:
@@ -2635,7 +2808,7 @@ class Reach:
     self.speed[side], self._off[side] = float(speed), 0.0
     self.pulls[side] = {"start": h.copy(), "t": 0.0, "ways": [], "fixed": True, "peak": 0.0,
                         **({"postured": 0.0, "began": began} if moved else {}),
-                        **({"verb": True} if verb else {}),
+                        **({"verb": True} if verb else {}), **bound,
                         **({"trunk": dict(self.trunked[side])}
                            if verb and posture is None and self.trunked[side] is not None else {}),
                         "pull": {"way": w, "force": float(force), "distance": float(distance_m),
@@ -3235,9 +3408,175 @@ class Reach:
 
   def home(self, side: str) -> bool:
     """Whether an arm is home: its rest commanded, and every joint of it
-    read there by its driver (`HOME_RAD`)."""
+    read there by its driver (`HOME_RAD`) -- drawn in, the rest it was drawn
+    in to (`rest_of`)."""
     return self.phase[side] == "rest" and bool(
-      np.abs(self.sensed[self.self_model.arm[side]] - self.rest[side]).max() <= HOME_RAD)
+      np.abs(self.sensed[self.self_model.arm[side]] - self.rest_of(side)).max() <= HOME_RAD)
+
+  def rest_of(self, side: str) -> np.ndarray:
+    """An arm's rest as it hangs now: the rest it was drawn in to (`drawn`,
+    #798), else its rest."""
+    q = self.drawn[side]
+    return (self.rest[side] if q is None else q).copy()
+
+  def _pushed_at_rest(self, side: str, dt: float) -> bool:
+    """Whether a hand hanging at rest -- its arm's phase `rest`, its way home
+    over (`homing`), and read at its rest by its drivers since it came to rest
+    (`rested`) -- has just read past `PRESS_REST_N` (its arm's own reading,
+    `arm_force`) every command for `PRESS_REST_S` running, the trunk within
+    `PRESS_TIP_RAD` of the posture its legs hold (no fall), the standing
+    policy's legs or a procedure step's (`stepping`) -- and, as the run
+    reaches the hold, its model of itself not putting that arm on the
+    robot's own parts (`_on_itself`; on them, the run begins again): True the
+    command its run first reaches the hold, once a run; `dt` its tick."""
+    over = (self.phase[side] == "rest" and not self.homing[side] and self.rested[side]
+            and (self.standing or self.stepping)
+            and float(np.linalg.norm(self.arm_force[side])) > PRESS_REST_N
+            and abs(self.trunk_back()) <= PRESS_TIP_RAD and abs(self.trunk_roll()) <= PRESS_TIP_RAD)
+    before = self._rest_push[side]
+    self._rest_push[side] = before + dt if over else 0.0
+    if not before < PRESS_REST_S - 1e-9 <= self._rest_push[side]:
+      return False
+    if self._on_itself(side):
+      # ...judged as the run reaches the hold, not every command of it: on
+      # its own body, the run begins again
+      self._rest_push[side] = 0.0
+      return False
+    return True
+
+  def _draw_in(self, side: str) -> None:
+    """A hanging arm that read a push (`_pushed_at_rest`) drawn in: its
+    command walked to its rest with its shoulder pitched `DRAWN_BACK` back and
+    held there (`drawn`) -- where that way, from its command and from where its
+    drivers read it, keeps off the robot's own parts, and then off another
+    robot its look sees (`_own_clear`, `others_look`, `_others_clear`: no
+    look for a way its own body refuses), else nothing moves until its push
+    has let up and been read again (`_pushed_at_rest`, once a run); and once:
+    an arm drawn in already is not moved again. Each is told (`on_draw`)."""
+    if self.drawn[side] is not None:
+      return
+    q1 = self.rest[side].copy()
+    q1[hm.ARM.index("shoulder_pitch")] += DRAWN_BACK
+    n = round(float(np.linalg.norm(self.arm_force[side])), 1)
+    if not self.way_clear(side, q1):
+      self._told(side, "refused", n)
+      return
+    self.drawn[side] = q1
+    self.q_to[side] = q1.copy()
+    self._draw_wait[side] = 0.0
+    self._told(side, "drawn", n)
+
+  def way_clear(self, side: str, q1) -> bool:
+    """Whether a hanging arm's way to `q1` in joint space -- a draw-in's, or
+    its walk back to its rest (`HumanoidBody.ramp_routine`) -- from its
+    command and from where its drivers read it, keeps off the robot's own
+    parts (`_own_clear`) and then off another robot ONE look sees
+    (`others_look`, `_others_clear`): a way its own body refuses takes no
+    look, and alone none is taken."""
+    read = self.sensed[self.self_model.arm[side]].copy()
+    starts = [self.q_cmd[side].copy()] + ([read] if np.isfinite(read).all() else [])
+    if not all(self._own_clear(side, q0, q1) for q0 in starts):
+      return False
+    keep = self.others_look() if self.others_look is not None else list(self.keep_out)
+    return all(self._others_clear(side, q0, q1, keep) for q0 in starts)
+
+  def _told(self, side: str, did: str, n: float) -> None:
+    """A draw-in's record handed to whoever listens (`on_draw`): the sim
+    time, the hand, what it did -- drawn in, refused, or left where its
+    drivers read it -- and the push it read, N."""
+    if self.on_draw is not None:
+      self.on_draw({"t": round(float(self.d.time), 3), "side": side, "did": did, "n": n})
+
+  def drawing(self, side: str) -> bool:
+    """Whether an arm is on its way to the rest it was drawn in to, its
+    drivers not yet reading it there (`_drawn_there`): a hand moving."""
+    return self._draw_wait[side] >= 0.0
+
+  def _draw_clear(self, side: str, q0, q1, keep=()) -> bool:
+    """Whether the arm's way from `q0` to `q1` keeps off the robot's own parts
+    (`_own_clear`) and off another robot by (`_others_clear`). Never the
+    world: the depth camera never looks beside or behind the hip, and the way
+    is watched by its drivers instead (`_drawn_there`)."""
+    return self._own_clear(side, q0, q1) and self._others_clear(side, q0, q1, keep)
+
+  def _posed_drawn(self) -> SelfModel:
+    """The draw-in's model of itself (`draw_model`), posed as the robot
+    stands."""
+    sm = draw_model()
+    sm.q = self.self_model.q.copy()
+    sm.d.qpos[:] = self.self_model.d.qpos
+    mujoco.mj_kinematics(sm.m, sm.d)
+    return sm
+
+  def _own_pairs(self, sm: SelfModel, side: str) -> list[tuple[int, int]]:
+    """Each of `side`'s arm parts (`model.ARM_GEOMS`) against each of the
+    robot's own parts it meets (`model._leg_pairs`: the trunk, both thighs and
+    shanks, the other arm), as geom ids on `sm`."""
+    m = sm.m
+    other = OTHER_SIDE[side]
+    theirs = (hm.TRUNK_GEOMS + tuple(f"{s}_{g}" for s in hm.SIDES for g in hm.LEG_GEOMS[:2])
+              + tuple(f"{other}_{g}" for g in hm.ARM_GEOMS))
+    return [(m.geom(f"{side}_{p}").id, m.geom(g).id) for p in hm.ARM_GEOMS for g in theirs]
+
+  def _on_itself(self, side: str) -> bool:
+    """Whether the robot's model of itself, posed as it stands with both arms
+    where their drivers read them (`sensed`; an arm not yet read, where it is
+    commanded), puts some part of `side`'s arm within `PRESS_OWN_M` of the
+    robot's own parts it meets (`_own_pairs`): a push there is its own
+    body's."""
+    sm = self._posed_drawn()
+    for s in hm.SIDES:
+      q = self.sensed[self.self_model.arm[s]]
+      sm._set_arm(s, q if np.isfinite(q).all() else self.q_cmd[s])
+    return any(apart(sm.m, sm.d, a, b) <= PRESS_OWN_M for a, b in self._own_pairs(sm, side))
+
+  def _own_clear(self, side: str, q0, q1) -> bool:
+    """Whether the arm's way from `q0` to `q1` in joint space, on the robot's
+    model of itself as it stands, keeps each of its parts `DRAWN_CLEAR_M` from
+    each of the robot's own parts it meets (`model._leg_pairs`: the trunk,
+    both thighs and shanks, the other arm) -- a pair begun nearer going no
+    nearer."""
+    sm = self._posed_drawn()
+    m, d = sm.m, sm.d
+    pairs = self._own_pairs(sm, side)
+    q0, q1 = np.asarray(q0, dtype=float), np.asarray(q1, dtype=float)
+    n = max(1, math.ceil(float(np.abs(q1 - q0).max()) / OWN_SAMPLE_RAD))
+    sm._set_arm(side, q0)
+    began = np.array([apart(m, d, a, b) for a, b in pairs])
+    need = np.minimum(DRAWN_CLEAR_M, began) - OWN_SLACK_M
+    for k in range(1, n + 1):
+      sm._set_arm(side, q0 + (q1 - q0) * (k / n))
+      if (np.array([apart(m, d, a, b) for a, b in pairs]) < need).any():
+        return False
+    return True
+
+  def _others_clear(self, side: str, q0, q1, keep) -> bool:
+    """Whether the arm's way from `q0` to `q1` keeps `OTHER_CLEAR_M` off each
+    other robot's body `keep` places (as `keep_out` places one: #678), or,
+    begun nearer, goes no nearer (`room`); True with none."""
+    if not len(keep):
+      return True
+    sm = self._posed_drawn()
+    q0, q1 = np.asarray(q0, dtype=float), np.asarray(q1, dtype=float)
+    start = room(sm, side, q0, [], keep)
+    return room(sm, side, q0, [q1], keep) >= min(OTHER_CLEAR_M, start) - OWN_SLACK_M
+
+  def _drawn_there(self, side: str, dt: float) -> None:
+    """An arm drawn in whose command has arrived (`_draw_in`): read there by
+    its drivers (`HOME_RAD`), it is in; not, `HELD_S` running -- held back on
+    its way -- its command and its drawn rest set where they read it,
+    pressing on nothing, as a way home something holds is (`_homed`)."""
+    arm = self.self_model.arm[side]
+    if np.abs(self.sensed[arm] - self.drawn[side]).max() <= HOME_RAD:
+      self._draw_wait[side] = -1.0
+      return
+    self._draw_wait[side] += dt
+    if self._draw_wait[side] >= HELD_S - 1e-9:
+      q = self.sensed[arm].copy()
+      self.drawn[side] = q.copy()
+      self.q_cmd[side], self.q_to[side] = q, q.copy()
+      self._draw_wait[side] = -1.0
+      self._told(side, "held", round(float(np.linalg.norm(self.arm_force[side])), 1))
 
   def held(self, side: str) -> bool:
     """Whether an arm's way home stopped where something holds it, its
@@ -3258,10 +3597,17 @@ class Reach:
     """The stand a way home kept from the robot (`stand_home`, #693), asked
     once every arm is at ease (`AT_EASE`) -- however the last came to it:
     home, carried, or left held (#693b's fourth review: left held, a raise held
-    too, the stand never came and the robot stayed bowed)."""
+    too, the stand never came and the robot stayed bowed). ⚠ WITH AN ARM LEFT
+    HELD, ITS HEIGHT AND PITCH ALONE, THE WAIST KEPT WHERE THE POSTURE HAS IT
+    (#785's option 1): the held arm is fixed to the torso, and rising with the
+    waist turning home, it swung into a cupboard's door at 36-134 N and the
+    robot went over backward. The waist goes home with the next posture asked,
+    the arm's next way home, or a walk's hand-over (`to_walk_routine` asks it
+    home once every arm is at ease)."""
     if self.stand_home and all(p in AT_EASE for p in self.phase.values()):
       self.stand_home = False
-      self.hold_posture(0.0, 0.0)
+      held = any(p == "held" for p in self.phase.values())
+      self.hold_posture(0.0, 0.0, float(self.posture[2]) if held else 0.0)
 
   def _raise_short(self, side: str) -> bool:
     """Whether a raise (`_held_home`'s: `_homed`, `_shoved`, `_stalled`,
@@ -3274,8 +3620,9 @@ class Reach:
   def home_over(self, side: str) -> bool:
     """Whether an arm's last way home is over by its drivers (`_homed`):
     read home or held -- False only for one whose command reached its rest
-    and whose drivers have not yet read it either way, `HELD_S` at most."""
-    return not (self.homing[side] and self.phase[side] == "rest")
+    and whose drivers have not yet read it either way, `HELD_S` at most, or
+    one on its way to the rest it was drawn in to (`drawing`, #798)."""
+    return not (self.homing[side] and self.phase[side] == "rest") and not self.drawing(side)
 
   def _homed(self, side: str, dt: float) -> None:
     """A way home's end as its drivers read it: home, or -- not home
@@ -3325,33 +3672,45 @@ class Reach:
     g = self.stand.trunk.gravity()
     return self.held_pitch() - math.atan2(float(g[0]), -float(g[2]))
 
+  def trunk_roll(self) -> float:
+    """How far the trunk has rolled off level, rad (+ to its left), as its
+    IMU reads it: the pelvis's sideways axis's tilt off the horizontal, off
+    the filter's gravity (`TrunkSense`), whatever its bow -- never the roll
+    after the pitch, which grows by 1/cos(pitch) (bowed 60 deg, a 2.5 deg lean
+    read 5). No posture the legs hold rolls."""
+    g = self.stand.trunk.gravity()
+    return math.asin(max(-1.0, min(1.0, float(g[1]))))
+
   def _leaning_back(self, side: str, dt: float) -> bool:
     """Whether an arm on its way to its rest -- in joint space, or its rest
     commanded and not yet read there (`homing`, `home`) -- and held back from
     it, its drivers more than `TIP_BACK_LAG_RAD` off its command, any joint,
     has had the trunk tipped back past `TIP_BACK_RAD` off the posture its legs
-    hold (`trunk_back`), as its IMU reads it, for `TIP_BACK_S` running; `dt`
-    its tick. A carry's way to its pose never has (#682)."""
+    hold (`trunk_back`), or rolled past `TIP_ROLL_RAD` either way off level
+    (`trunk_roll`), as its IMU reads it, for `TIP_BACK_S` running; `dt` its
+    tick. A carry's way to its pose never has (#682)."""
     arm = self.self_model.arm[side]
     homing = self.carry_q[side] is None and (
       self.phase[side] == "home"
       or (self.phase[side] == "rest" and self.homing[side] and not self.home(side)))
     over = (homing and float(np.abs(self.sensed[arm] - self.q_cmd[side]).max()) > TIP_BACK_LAG_RAD
-            and self.trunk_back() > TIP_BACK_RAD)
+            and (self.trunk_back() > TIP_BACK_RAD or abs(self.trunk_roll()) > TIP_ROLL_RAD))
     self._back[side] = self._back[side] + dt if over else 0.0
     return self._back[side] >= TIP_BACK_S - 1e-9
 
   def _held_home(self, side: str) -> None:
     """A way home held (`_homed`, `_shoved`, `_stalled`, `_leaning_back`):
     eased where its drivers read it, pressing on nothing, then raised `LIFT_M`
-    and sent home again `LIFTS` times a way home, else left there ("held").
+    and sent home again `LIFTS` times a way home, else left there ("held") --
+    at once with another robot by, or with the trunk, as its IMU reads it,
+    rolled past `TIP_ROLL_RAD` either way (`trunk_roll`).
     Its counts begun again: a raise's line never reads them, and the next way
     home has its whole hold; its way still to walk forgotten, and left there,
     watched no longer."""
     self._shove[side] = self._stall[side] = self._back[side] = 0.0
     self.homes[side] = []
     q = self._ease(side)
-    if self.lifted[side] >= LIFTS or len(self.keep_out):
+    if self.lifted[side] >= LIFTS or len(self.keep_out) or abs(self.trunk_roll()) > TIP_ROLL_RAD:
       self.watch_home[side] = False
       self._stand_at_ease()
       return
@@ -3454,7 +3813,8 @@ class Reach:
           "_off", "_tip", "steps", "posture", "trim", "tau", "qd", "standing", "force",
           "arm_force", "sensed_grip", "speed", "pulls", "report", "waist_cmd", "waist_speed",
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
-          "held_for", "lifted", "kept_by", "_shove", "watch_home", "_stall", "_back")
+          "held_for", "lifted", "kept_by", "_shove", "watch_home", "_stall", "_back",
+          "drawn", "_rest_push", "_draw_wait", "rested", "stepping")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -3886,7 +4246,8 @@ class Reach:
         # ...a `verb`'s, none its trunk would meet what it saw in (#763): held
         # where it is, it reaches no further
         posture = self.posture_for(side, c.pos, rot=c.rot, onward=True, past=left_,
-                                   **({"judge": True} if st.get("verb") else {}))
+                                   **({"judge": True} if st.get("verb") else {}),
+                                   **({"deepest": st["deepest"]} if "deepest" in st else {}))
         self._trunk_said(side, st, posture)
         if posture is not None and tuple(posture) != tuple(self.posture):
           left_.append(tuple(float(v) for v in self.posture))
@@ -3922,6 +4283,21 @@ class Reach:
       short = pv["beyond"] and along < FAST_SHARE * limit
       self._end(side, "out of reach" if short else "held fast", h, r)
     return c.stiffness
+
+  def _arm_at_cmd(self, side: str) -> None:
+    """The model of itself with `side`'s arm at its command
+    (`SelfModel._set_arm`), posed afresh only where that moves it: every tick
+    `_pose` poses it with every arm at its command, so at rest the command is
+    where it stands already, bit for bit, and every member that moves the
+    model poses it whole (`SelfModel.pose`, `_set_arm`, `restore_kept`), so
+    its frames are its joints'."""
+    sm = self.self_model
+    q = np.asarray(self.q_cmd[side], dtype=float)
+    arm = sm.arm[side]
+    if q.shape == arm.shape and sm.d.qpos[sm.qadr[arm]].tobytes() == q.tobytes():
+      sm.q[arm] = q
+      return
+    sm._set_arm(side, self.q_cmd[side])
 
   def _feel(self) -> None:
     """Each hand's force off the drivers' torques as just read, the model
@@ -3968,28 +4344,42 @@ class Reach:
     self._pose(self.q_cmd)
     for s in hm.SIDES:
       phase, stiffness = self.phase[s], 1.0
+      if phase != "rest":
+        # ...a hand that goes out is drawn in no longer (#798): its way home
+        # ends at its rest, and a push at rest is read afresh once its
+        # drivers have read it there
+        self.drawn[s], self._rest_push[s], self._draw_wait[s] = None, 0.0, -1.0
+        self.rested[s] = False
+      else:
+        self.rested[s] = self.rested[s] or (not self.homing[s] and self.home(s))
+        if self._pushed_at_rest(s, dt):
+          # ...a hand hanging at rest that reads a push is drawn in (#798)
+          self._draw_in(s)
       if phase == "carry":
         pulled = self.pulls[s] is not None and self.pulls[s].get("pull") is not None
         stiffness = (self._pulled if pulled else self._held)(s, dt, *have[s])
-        sm._set_arm(s, self.q_cmd[s])
+        self._arm_at_cmd(s)
       elif phase == "move" and self._tipped(s, dt):
         self._struck(s)
-        sm._set_arm(s, self.q_cmd[s])
+        self._arm_at_cmd(s)
         self.miss[s], stiffness = 0.0, self.cmd[s].stiffness
       elif phase in ("rest", "move", "joints", "home", "carried", "held"):
         if self._shoved(s, dt) or self._stalled(s, dt) or self._leaning_back(s, dt):
           # ...a way home that would tip the body away from its hand, whose
-          # arm stalls as its command walks on, or as the trunk tips back, is
-          # held where its drivers read it, as one its rest is held from
-          # (#693's live family, its withdraw case, its second path): eased,
-          # or raised, never on toward its rest
+          # arm stalls as its command walks on, or as the trunk tips back or
+          # rolls, is held where its drivers read it, as one its rest is held
+          # from (#693's live family, its withdraw case, its second path and
+          # its leftover (a)): eased, or raised, never on toward its rest
           self._held_home(s)
           phase = self.phase[s]
         elif phase == "rest" and self.homing[s]:
           # ...a way home is over once its drivers read it home, or held
           self._homed(s, dt)
         there = self._joints(s, dt)
-        sm._set_arm(s, self.q_cmd[s])
+        if phase == "rest" and there and self._draw_wait[s] >= 0.0:
+          # ...an arm drawn in, watched as a way home is (#798)
+          self._drawn_there(s, dt)
+        self._arm_at_cmd(s)
         self.miss[s] = 0.0
         if phase == "move" and there and self.outs[s]:
           self.q_to[s] = self.outs[s].pop(0)
@@ -4011,7 +4401,7 @@ class Reach:
             # (`_go_home`), its drivers not yet read
             self._stand_at_ease()
       elif phase == "blocked":
-        sm._set_arm(s, self.q_cmd[s])
+        self._arm_at_cmd(s)
         stiffness = self.cmd[s].stiffness
       else:
         # approach, pull, hold or retreat: a line (`_line`), solved again.
@@ -4068,7 +4458,7 @@ class Reach:
             if self.held_for[s] >= BLOCKED_S:
               self._ease(s)
               self._stand_at_ease()
-              sm._set_arm(s, self.q_cmd[s])
+              self._arm_at_cmd(s)
           else:
             self._go_home(s)
       self.arms[s].command(self.q_cmd[s], sm.gravity(s), stiffness)

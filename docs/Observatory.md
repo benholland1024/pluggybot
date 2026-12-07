@@ -10,6 +10,601 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The dock's sighting rides a restart (#801, A12, `loop-801`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` cfdca74c), and no line is new.
+
+**The change** (`HumanoidBody.kept_state`, `restore_kept`; SimNotes, "A plug
+through a restart"). The station as the robot's dock last saw it, in the
+believed world, rides a restart with the rest of its body's state, put back
+where the station the save chose is chosen back; an unplug that takes the
+plug out forgets it, and so does `forget_world`. A run that ends with the
+plug in (#654) is carried on by an unplug that places the station by that
+sighting, as the same charge in one process does, where it took a plain
+look of its own before -- or, the look seeing no pair, read the commissioned
+station through its belief. A re-plug and a carried-on charge's fix read it
+too. After a charge its clock says was long (300 s), the unplug's first try
+still steps straight back and looks afresh (#703's option 2).
+
+**How it is read**: nothing new is logged: an unplug's trace is the log's
+only where it failed (`UNPLUG_FAILED`, "my hand could not get the plug
+out"), and whether a carried-on unplug looked is in no line.
+
+**What the period is for.**
+- **The acceptance**: the unplugs that begin a run plugged in, their
+  failures and falls beside the period before (12-02's wake: one fall
+  inside such an unplug, live only -- no flown unplug, with the sighting or
+  without, came within 0.28 rad of its arm's commands).
+- **What would close it**: a carried-on unplug that failed or fell where its
+  dock's sighting, not a look, placed the station (a belief that walked off
+  the body while it was plugged in, which a fresh look would have caught).
+
+### An offer a restart holds back is shown to no robot and taken by none until its things are out (#802, A12, `loop-802`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` cfdca74c). One History line is new, said only
+where a robot takes such an offer: `could not take t_0042 (stock_shelf): its
+things are not set out while a robot stands where they go, and it cannot be
+taken until they are` (`HELD_BACK`; with its stamp, 150 characters for
+`stock_shelf` and 154 at most, for `set_table_shelf` or `stock_shelf_far`, a
+seven-digit clock and a four-digit job). Its words are a draft for Ben.
+
+**The change** (`HubLifecycle._held_back`, `shown_offers`, `_claim_task`;
+why, Webserver.md, "A restart is a continuation"). While a restart holds an
+open table or shop offer's set-out back for a robot standing where its
+things go (`set_out_unseen`, until the sweep sets them out,
+`_set_out_held_back`), no robot is shown the offer (`offeredTasks`, and a
+`nothing_to_do` row's `offers` / `none` with it), and a take of it is
+refused and said in History, as #648's takes are. Once its things are set
+out it is shown and taken as any other. Its deadline and its sentence are
+as they were. No robot is told it is held back, nor that it is the one
+standing in the way, as none is told the producer holds an offer back for
+it (`busy`). A job a robot already held when the world stopped is left as
+it was: the offering's open edge, half closed.
+
+**How it is read**: a restart that holds an offer back says so on the log
+(`TASK t_N: a robot stands where the shop_shelf's things go: put away until
+it moves`), and a take refused for it is `TASK t_N: not available -- its
+things are not set out ...` there and the line above in History. A clean
+run end saves the world whatever the bodies are doing, so the hourly
+restarts hold nothing back.
+
+**What the period is for.**
+- **The acceptance**: every hold-back, how long it held and how its offer
+  ended (taken once set out, lapsed while held back), and every take
+  refused for it.
+- **What it costs**: an offer that lapses unseen while a robot stands where
+  its things go, that robot never told.
+- **What would close it**: a take refused, or an offer hidden, while its
+  things were out (the world read wrong), or a held job left waiting on its
+  own holder (the half left open).
+
+### A hand hanging at rest that reads a push is drawn in (#798's option (b'), C5 and C5b, `loop-798b`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`99d9925f…`, 73,092 characters, 17 sections, and
+`53cee523`, at `loop-staging` 255992c0): no verb's text names the reflex, and
+no History line is new. A sentence for the `step`'s text is drafted for Ben
+in the PR, unbuilt.
+
+**The change** (`Reach._pushed_at_rest`, `_on_itself`, `_draw_in`,
+`_draw_clear`, `_drawn_there`, `rest_of`, `stepping`;
+`HumanoidBody.verb_step_routine`, `ramp_routine`; SimNotes, "A hanging hand drawn
+in"). A hand hanging at rest, its way home over and its drivers having read it
+at its rest, whose arm's own reading passes 20 N every command for 0.2 s
+running is drawn in -- read only where the robot's model of itself, both arms
+posed as read, does not put that arm within 1 cm of its own trunk, legs or
+other arm, and, while the walking policy has the legs, only inside a
+procedure's `step`:
+its shoulder pitched 0.2 rad back, the hand about 10 cm back and 1 cm lower,
+behind the toes -- where that way keeps the arm 2 cm off the robot's own parts
+(or begun nearer no nearer) and then off another robot one look sees, else
+nothing moves, said once a run of pushes -- and held there while the arm stays
+at rest, through walks and steps, until it next goes out (a reach, or a joint
+moved by `move`, which first walks it back to its rest at the move's own
+speed where that way is judged clear), whose way home ends at its rest as
+ever. Any hanging hand, standing (the loop's own too, a charge's) or in a
+procedure's step.
+
+**How it is read**: each draw-in, refusal and draw-in held short is one line
+of the sim's log alone, `t=...s [root]  ARM: <hand> hand at rest read a push
+of <N> N -- <what it did>`, never the status, the wire or History. The wake's
+export copies the box's log whole (`export.sh`'s `raw/sim.log`, kept
+private); its filtered `log_mind.txt` keeps the lines its grep names, which
+`ARM` is not yet among.
+
+**What the period is for.**
+- **The acceptance**: every `ARM:` line (when, which hand, what it read, and
+  the verb then, off the log's lines round it), and every fall or catch of a
+  hand's reach in the minute after one; a hanging hand at a table under its
+  top's edge as a step or the other arm's withdraw moves the body (#798's
+  chain) with no fall after.
+- **What it costs**: a draw-in with nothing truly pushing (on the measured
+  flights, none: every one of (b)'s 12 on Ben's bar had something on the arm),
+  a hand truly caught that it does not read (its arm within 1 cm of its own
+  body, or caught on a walk that is not a `step`), and a `move` of an arm
+  drawn in whose walk back to its rest meets what the draw-in left; the PR
+  says how often it acted on Ben's bar, the robots' own tries and the
+  station's checks.
+- **What would close it**: a fall in the minute after a draw-in that the
+  draw-in's own motion caused, or a job lost because a hand was drawn in.
+
+### A procedure's empty-hand pull takes no bow both deeper and turned further than the posture asked before it (#795's round 3, C2; B5, `loop-795-c2`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were: no verb's text names the rule, and no History line is
+new -- a pull the bound holds back reads as one that "can reach no further"
+did before (`pull.reach`). A clause for the `pull`'s text is drafted for Ben
+in the PR, unbuilt.
+
+**The change** (`Reach.pull`'s `deepest`, `posture_for` and `path_for`,
+`_past_bound`; SimNotes, "A pull's bow out of a shelf"). A procedure's pull
+of a hand that holds nothing takes no posture both bowed deeper than the
+posture the body was asked before it (or where a stop held it) and turned
+other than toward square from it -- further round, or past square to the
+other side -- within that posture's own tolerances, never as sensed, at its
+ask and in its onward replans. A deeper bow square, or turned back toward
+square, is taken (the table's cup's); a pull asked turned may bow deeper
+turned as far; a rise out of a bow the body is already in is not bounded,
+nor a procedure's carry of an empty hand (`move_hand`). A gripped pull and
+the loop's own pulls are as they were.
+
+**What the period is for.**
+- **The acceptance**: the shop shelf's (and every served job's) pulls of an
+  empty hand: how many the bound held back (a posture it would have bowed
+  into, passed over), what each then did (out of reach, a turned stand, the
+  withdraw after), and every head or trunk on a shelf's board over 20 N in a
+  procedure's verb.
+- **What it costs**: a procedure's empty-hand pull that needed a deeper bow
+  turned further round than the posture asked ends out of reach sooner;
+  Ben's bar and the robots' own tries on the final code say how often (the
+  PR): on one pod, none of Ben's bar's 736 flights changed its verdict.
+  Bounded at the pitch alone (#795's first build), the table's cup lost 7
+  passes of 192 on Ben's bar.
+- **What would close it**: a fall in a rise out of a bow the bound let a
+  pull take (square, or turned as far as the posture asked), or a job lost
+  because an empty-hand pull could not bow and turn at once.
+
+### Three jobs offered: the shop's shelf stocked (#736's stage 1, A1, `loop-offer`), the place laid from the pass (#682's stage C, B8, `loop-offer-pass`) and the place laid from the kitchen's shelf (#682's full task, A9, `loop-offer-kitchen`) — opens when the release that offers them is deployed
+
+**What the robots read moves**, every word a draft Ben approves at the release:
+- The prompt `87e52cc0…` (72,462 characters, 17 sections: `loop-staging`
+  at e0eaf6e2) becomes `99d9925f…` (73,092, 17) on `loop-offer`: WHAT TASKS
+  PAY gains one row, `stock_shelf` at 208 points, its row's detail as
+  written (shown till now to no mind), and nothing else moves. On
+  `loop-offer-pass` (its one commit on `loop-pass2`) it becomes `9a3e6779…`
+  (74,150, 17): WHAT TASKS PAY gains the pass's row too, `set_table_pass` at
+  146 points, its detail as written. On `loop-offer-kitchen` (its one commit on
+  `loop-kitchen2`) it becomes `70c4a0dc…` (75,211, 17): WHAT TASKS PAY gains
+  the kitchen shelf's row too, `set_table_shelf` at 163 points, its detail as
+  written. Other merges before the release move it again: the release's sha is
+  the period's. The session host's hello does not move by this (`53cee523`,
+  `loop-staging`'s).
+- Three more offers in the house's rotation, eight kinds where there were
+  five. Ben's word of 11-30 offered the place laid from the pass and from the
+  kitchen's shelf too. Read again on the release tree, each missed one half
+  of its bar (A3; Challenges.md §12); the pass's met it with B8's three levers
+  (27 and 25 of 32, no fall, on `loop-staging` 84dfebdd) and is offered, its
+  offer carrying its sentence in #723's form ("16 cm to your left", "24 cm
+  to your right", beginning "Lay the card's place from the restaurant's
+  pass:") and its own directions (`places.json`'s `byKind`), as kept for its
+  offering. The kitchen shelf's met it with two of them (A9: 25 and 25 of 32,
+  no fall, on `loop-staging` 94836f01) and is offered too, its offer carrying
+  its sentence in #723's form (beginning "Lay the card's place from the
+  kitchen's shelf:") and its own directions, as kept. `set_table`'s offer and
+  directions do not move.
+- The shop shelf's offer carries its area, `shop_shelf`: the mall's address
+  and the directions to the back shelf, its labels and the cart, as drafted
+  for #736's stage 1.
+- History names a shelf's label a robot finds ("found the back shelf's left
+  label on its second board (tag 79) at ..."), and `find` takes the labels:
+  a refused `find`'s list of places gains "79 to 84".
+
+**The world moves.**
+- The shop's stock (a cart, the labels, a candle and a frame) is compiled
+  into the served house, put away until an offer sets it out: the
+  geometry's fingerprint moves, so at the deploy both robots' maps, places
+  and bodies are dropped (Ben's call 6), the clock, packs, deaths, jobs and
+  memories kept. Put away, it moves nothing of the pair's scripted day.
+- The cadence's, the reward table's and the energy table's hashes move:
+  the shop's row, the pass's and the kitchen shelf's, offered (11.928, 20.593
+  and 25.164 Wh, each the dearer of its kind's measurements from its dearest
+  station). The kitchen shelf's is the dearest job, so it prices every errand
+  that has no row of its own (25.164 Wh), and with the 19.5 Wh reserve it is
+  44.7 Wh of the served 777.6 Wh pack, so the margin stays on. The pass's row
+  pays 146 points and the kitchen shelf's 163, each shown with its offer.
+- **When work turns up moves, `set_table`'s too**: no offer sets a thing
+  down where a robot's part stands in its way (`_unoffered_props`, an area's
+  `in_the_way`; the offering's review). A part whose bounding sphere comes
+  within 5 cm of where any table kind sets a piece or the card down -- a
+  hand left out over the pass's counter, the kitchen shelf's board or the
+  table beside the card -- holds set_table's offers until it moves, the
+  other kinds still coming; a robot standing at the table where a lay
+  begins, its arms hanging, holds none. The gate judges every table kind's
+  set-out, never the rotation's alone (keyed to the rotation, a rotation
+  changed by data would set its pieces into a hand: the release review), so
+  the table's offers wait on a hand over the pass's counter or the kitchen
+  shelf's board too. The shop's cart is not set
+  down where a robot's part stands in the box the cart and its stock stand
+  in, judged by each part's bounding sphere: standing facing the cart, its
+  arms hanging, a robot holds the shelf's offer with its toes within 9 cm of
+  the cart's front (its shank's sphere), and none at the 13 cm the shelf is
+  stocked from. Put away, these things touch nothing, so contacts alone saw
+  no one there.
+- **After a restart**, an open table or shop offer whose things a robot
+  stands in the way of -- one made in the minute between the last save and
+  a crash, or one held back so when the save was taken -- is put away, its
+  contacts off and its weight held, and set out once the robot moves
+  (`set_out_unseen`, `_set_out_held_back`); before, it was set out under the
+  robot. The board says so: "a robot stands where the shop_shelf's things
+  go: put away until it moves".
+- ⚠ **An open edge, left open (Ben's to close or not)**: the robot in the
+  way after such a restart may be the one holding the job, and stay so --
+  a hand left out over the place's spot or the cart, or its toes within 9
+  cm of the cart's front: its things are not set out while it does, and
+  its job runs out unworked, failed at its minutes -- no fall, nothing set
+  out into anyone. It takes a crash within a minute of a table or shop
+  offer with a robot standing in the way at the save (a clean stop saves
+  as it stops). Two ways to close it: (1) a restart that holds an offer
+  back withdraws it -- an unclaimed one expires, a claimed one fails as
+  one a restart interrupted -- and the producer offers the job afresh once
+  nothing stands there; (2) the holder is told, in its History, that its
+  job's things are put away until no robot stands where they go (words for
+  Ben).
+- The tests' pack grows to 50 Wh, which nothing served runs on.
+
+**To read.**
+- The new kind's tries: passes, falls and their causes; whether a robot
+  finds the shop's back shelf from its directions, and looks for the
+  products where they say. Its reference fell once in 128 flights on the
+  release tree (A3: a pull's postures put the head, the torso and the
+  pelvis into the shelf's boards).
+- What a think leaves of a claim: 37 minutes against the reference's
+  slowest pass of 724 s.
+- The pair's pace with the stock put away and set out (`vitals.txt`'s rate
+  a minute).
+- Whether a restart ever holds an offer back (the board's "put away until it
+  moves"), and how its job ended.
+- What a think leaves of the kitchen shelf's claim: 29 minutes against its
+  reference's slowest pass of 603 s on the release tree (three times it would
+  be 31: Ben's call).
+- ⚠ **Not to be pooled with the period before for the rotation**: eight kinds
+  share the board's four standing offers, so each of the five before is
+  offered less often.
+
+### `step`'s line says its bounds, and the language says a `read` with no reading ends a run (#794, C0, `loop-794`) — opens when this PR is deployed
+
+**What the robots read moves** (drafts for Ben's words): on the release
+tree it merged into (the four of `loop-compose`), the prompt `10f495fe…`
+(72,262 characters, 17 sections) becomes `87e52cc0…` (72,462), and the
+session host's hello `f8682daa` becomes `53cee523`, every sentence below in
+it; the site re-vendors the hello.
+- `step`'s line: "turn `turn` rad on the spot (left, +), then walk `ahead`
+  m and `left` m in the frame you then stand in" becomes "turn `turn` rad
+  on the spot (left, +; -3.2 to 3.2 rad), then walk `ahead` m and `left` m
+  (each -0.5 to 0.5 m) in the frame you then stand in", the bounds read off
+  its arguments' own (`steps._STEP`, `step_bounds`).
+- The language's list of what ends a run: "…a verb fails, you fall, its
+  budget runs out…" becomes "…a verb fails, you fall, you `read` a sensor
+  that has no reading (it says why), its budget runs out…", in the
+  practice's text, which the served pair's rule and the hello carry byte
+  for byte.
+- ...and where a verb may be an `if`'s test, the test: "true when it did
+  what it said, false when it did not, and its failing does not stop the
+  procedure" becomes "true when it did what it said, false when it did not
+  or an argument could not be computed (a `read` with no reading, say), and
+  its failing does not stop the procedure" (`lang.verb_step`: an argument
+  it cannot compute fails its verb, which a test reads);
+- ...and a call as a test: "false where it stopped short" becomes "false
+  where it stopped short (a `read` in it with no reading, say)" (`lang.call`).
+
+**What the period is for.**
+- **No define refused on `step`'s bounds**: the wakes of 11-15 to 11-29 had
+  six ("line N, step: left=0.7 is above 0.5"), one a step aside Luca had
+  promised Rowan.
+- **A `done` beside a run a `read` with no reading stopped**: count the
+  runs that stopped on "has no reading" and whether the same answer said
+  `done` (11-28's `cube_left4` did, and its job was graded on a cube it
+  never touched). The words say the stop, not how to avoid it: a robot
+  learns that from the stop, as before (#794's option 2, a reading that says
+  whether an end has one, is a design for Ben, not built).
+
+### The LIDAR's self-filter widened to 0.16 m, the depth camera's as before (#762's option (c); C15, C16, `loop-762`) — opens when this PR is deployed
+
+**What the robots read does not move** by this change: the prompt `3f8b2dc7…`
+(72,160 characters, 17 sections) and the session host's hello `9dcf6202` are
+byte for byte as they were on its own tree, and no verb's text, History line
+or reading names the self-filter or its radius. What moves is what a robot's
+LIDAR keeps while a gripper reads held -- its map, its front stop, what a
+`step`'s room reads -- and so its walks, its steps and its belief.
+
+**Four periods open at this one deploy** (`loop-compose`): this one and the
+three below it (#788's, #779's, #693's leftover (a)'s). The robots read the
+prompt `10f495fe…` (72,262 characters, 17 sections) and the hello
+`f8682daa`, moved by #693's clause alone (#790's and #793's periods, below
+them, open at the same release and move neither). A served job's passes and falls
+after it are the four's together -- sleeping re-rolls every path that reads
+or touches what slept -- so no one period owns them; each is told apart by
+its own rows: a walk or a `step` that met something with a hand holding
+(this one), a refused reach's frozen seconds (#788), the minutes' pace with
+the place set out and put away (#779), a way home left held as the trunk
+rolled (#693).
+
+**The change** (`HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `_held_drop`;
+SimNotes, "The self-filter sized by what a job carries"). #682's
+self-filter dropped every LIDAR return and every depth point within 0.12 m of
+a grip that reads held. This branch drops LIDAR returns within 0.16 m; the
+depth camera's radius stays 0.12. Every served hand job holds something at
+some point -- a drawer's handle, a door's lever, the chest's knob, the cube,
+the table's pieces -- so the wider radius acts on every served job while a
+gripper reads held: what the LIDAR saw of the world 0.12-0.16 m from the grip
+-- mostly a counter's top edge -- is no longer in its scan.
+
+**What it does** (one pod, an AMD EPYC 7B12, against 1e0bf6ab at 0.12).
+Ben's bar of 11-16: 617 of 736 passes and 4 falls against 618
+and 3, every held-out job unchanged -- one flight's verdict moved, the tour's
+table_25, whose plate put-down sits on a knife-edge the wider radius re-rolled
+at the last bit (nudged, the base's own lay falls there too). #736's candle
+(built, not offered) walks carried: 4 of 4 walks arrive, in 38-46 s, against
+0 of 4 at 0.12. The pass (#682's, built, not offered) lays 50 of 64 against
+51 over two noise draws and, held out, 26 of 32 against 27, no fall. The
+robots' own 200 tries at their live draws pass 1 against 2, a fall each: the
+pass lost is one any nudge of the base's own flight loses too.
+
+**To read.** Each served job's passes and falls against the period before
+(`grades.txt`), the robots' own procedures among them -- the table set's
+above all, whose put-downs sit on a knife-edge a re-rolled path can flip;
+and any walk or `step` that met a counter, a table or a cupboard's top with a
+hand holding something (the falls' rows, `drift_fall.jsonl`; the contacts
+where a flight is replayed).
+
+### A plan makes no goal solve without slack that its slack pass saw come back None (#788's slack memo, B2t, `loop-788`) — opens when this PR is deployed
+
+**What the robots read does not move** by this change (it deploys with
+#762's period, above, which says what the robots read then): the prompt
+`3f8b2dc7…` (72,160 characters, 17 sections) and the session host's hello
+`9dcf6202` are byte for byte as they were on its own tree, and so is
+everything a robot does: every plan
+answers as it did and leaves the robot's model of itself posed as it did,
+bit for bit (the kit's check made each skipped solve as well, over B2s's
+live replays, hands checks and standing state: 18,080 skips, none
+differing, every flight ending in the base's own state; and B2s's flights
+and the 142 of Ben's bar's flights whose plans reach a no-slack pass, of 264
+counted, ended alike on both trees). What would move,
+deployed, is the served world's pace while a reach is refused: the world
+would stand still for less of it.
+
+**The change** (`reach.plan`, `_goal_arm`'s `memo`; SimNotes, "A plan's
+no-slack pass, remembered"). A plan tries every posture with slack, then
+every one without; at each posture the no-slack pass's first solve is the
+slack pass's own, on the same model, so where it came back None it came
+back None again. The plan now remembers those, keyed on the solve's whole
+input, and does not make them again, the model posed as that solve left it.
+
+**What the period is for.**
+- **The acceptance**: on this branch's flights a refused reach that
+  searches every posture spends 0.62-0.78 of its time on the one physics
+  thread (0.70 at the median: 252 of them, on Ben's bar and B2s's live
+  replays and hands checks); deployed, the world should stand still that
+  much less of each refusal (before it, C22 counted 2 refused reaches on
+  11-18, 6 on 11-25 and 4 on 11-28, a median 20-27 s live each).
+- **To read**: a wake's refused reaches (`log_mind.txt`'s "no posture you
+  hold puts your ... hand there" lines) and the minutes round them in
+  `vitals.txt` (C22's method, #755): the change is a few seconds a refusal,
+  small beside the box's own drift.
+- **What it leaves**: the slack pass over every posture, which a refusal
+  still makes for each grip it plans (as asked and, turned, half a turn
+  round) and for each plan its words ask; and the look's own two passes
+  (`Reach._look`).
+
+### What rests sleeps, every robot never (#779, C13, `loop-sleep`) — opens when this PR is deployed
+
+**What the robots read does not move** by this change (it deploys with
+#762's period, above, which says what the robots read then): the prompt
+`3f8b2dc7…` and the session host's hello `9dcf6202` are byte for byte as
+they were on its own tree. What moves is
+the physics under them: every world the house's and the counter's builders
+make turns on MuJoCo 3.10's island sleeping at its own tolerance, every
+robot's tree `never` (`pluggybot.sleeping`; SimNotes, "Bodies at rest
+asleep"). A body still for ten steps sleeps with what it touches, its
+contacts and its dynamics skipped until a touch, a write or a force wakes it
+in that step: the place's dishware, set out or put away, the five loose props
+of the lab and the workshop, the counter's cube, its drawer and its cupboard
+door between their jobs. The cup set out does not (its flat end jitters
+above the tolerance), nor the chest's lid where its catch's torque is
+applied.
+
+**What it does.** Measured before it was built (C10, one EPYC 7642): the
+physics step x0.645 with the place set out and x0.825 with it away, the
+pair's pace +5.7-7.1 % and +2 % (about x1.05-1.06 at 11-25's hours, the place
+out 79 % of them). A robot reads a sleeping piece exactly still where an
+awake one drifted by the solver's rounding, so its run parts at its first
+reading or touch of what slept and goes on as another trajectory: on Ben's
+bar (one EPYC 7C13 pod, 736 flights a tree) the base passed 618 and
+this 616 on the bar's own draw (the held-out door 86 and 82: not met by
+its letter) and 615 and 618 on a second draw (met), the flips falling both
+ways (40 and 41 over both, the door's 14 and 10). A faster world changes no
+reading, but it changes what a think costs in the world's time, as #775's
+cull did: an answer's wall seconds are as many as before, so each costs that
+much more of a held job's minutes, of the battery standing still and of
+`UNMINDED_AFTER_S`'s 1800 s.
+
+**The restart.** A save carries the islands' sleep, and a restart puts it
+back (without it every island woke at a restore and the world parted). The
+first restart after this deploy carries on from a save of a world that never
+slept: it comes back in place with every tree awake, and what rests sleeps
+again within ten steps. The pair's committed recording moves in the
+cupboard lever's pose alone (114 frames), which the site re-vendors.
+
+**To read.** `vitals.txt`'s rate a minute, the minutes with the place set
+out against those with it put away (C7's kit, section 6), beside 11-25's
+7.15 % and the weekend's; and the passes and falls by job, the door's above
+all, against the weekend's.
+
+### A way home is held where the trunk rolls as something holds the arm, left held there at once, and the stand an arm left held asks keeps its waist (#693's leftover (a) and its round 2, #785's option 1; A13 and A14, `loop-693t`) — opens when this PR is deployed
+
+**What the robots read MOVES, by one clause -- a DRAFT for Ben**: the prompt
+`3f8b2dc7…` (72,160 characters, 17 sections) becomes `10f495fe…` (72,262
+characters, 17 sections), and the session host's hello `9dcf6202` becomes
+`f8682daa` (re-vendored in `protocol/`; the site's copy only if Ben takes
+the words). The sentence a held arm is told by (`steps.HELD_SAID`, in the
+`withdraw` verb's text and in YOUR BODY's paragraph on a held arm) says its
+new exception:
+- BEFORE: "An arm that something holds on its way home -- your hand come down
+  on a counter's top -- is raised 5 cm and sent home again, unless another
+  robot stands near you, and still held, it stays where it is held, pressing
+  on nothing, and it reads false saying so."
+- AFTER: "... is raised 5 cm and sent home again, unless another robot
+  stands near you or your body leans more than 5 degrees to one side, and
+  still held, it stays where it is held, ..."
+
+No History line, verb report or grade moves: a `withdraw` whose way home is
+held reads "your left arm did not get home: something holds it there", and a
+walk's report says `armHeld` where a hand-over's way home was held.
+
+**The change** (`Reach._leaning_back`, `trunk_roll`, `TIP_ROLL_RAD`,
+`_held_home`, `_stand_at_ease`, `HumanoidMission.to_walk_routine`; SimNotes,
+"A way home that rolls the body"). #693's second path holds a way home whose
+drivers read the arm more than 0.2 rad off its command while the trunk tips
+back past 2 deg off the posture its legs hold; it now reads the trunk ROLLED
+past 5 deg either way off level, as its IMU reads it, the same way and on the
+same count. A way home held with the trunk so rolled -- by that rule or any
+other -- is left held where it is at once, never raised, as one held with
+another robot by is; held otherwise it is eased, raised 5 cm and sent home
+again twice, then left held, as before. The stand an arm left held asks
+(`_stand_at_ease`) takes the stand's height and pitch alone, the waist kept
+where the posture has it (#785's option 1), home with the next posture
+asked, the arm's next way home, or a walk's hand-over, which asks it home
+once every arm is at ease and waits for it, with the stand's settle,
+`STAND_BACK_S` (4 s) at most from then, before its posture's own wait.
+Before, a crouched withdraw whose way home dragged the jaw over a door's edge
+and a counter's top rolled the trunk 2 -> 8.6 deg with its pitch level, and
+the hold came 0.13-0.21 s before the fall; and raised there, the next way
+home dragged the jaw over the same counter again.
+
+**What the period is for.**
+- **The acceptance**: falls inside a `withdraw` at the counter -- a `fall`
+  row whose `at` names one -- against the period before (the wake of 11-28:
+  Luca's `t_0999`, `door_final60` line 99; its other, `t_0920`'s, was #782's
+  pressed carry). Flown (SimNotes): from Luca's live stance the base's 13
+  falls in 25 flights all gone (22 passes where 7), and at its 12 fresh keys
+  its 2 (12 passes where 7); and at the robots' own door procedure's draw
+  `t_0818`, 24 keys, none fallen where the base fell once and the roll's hold
+  alone twice (17 passes where 16 and 15).
+- **What it costs**: `withdraw`s that read "held" where the base's came
+  home, and what the run did next. The next walk goes with the arm held, its
+  jaws on the counter as the walker takes the legs (#753's family): at
+  `t_0818`'s draw, 24 keys, 7 such walks on the base, 13 under the roll's
+  hold alone, 16 left held at once -- one in every key it acts in -- the
+  hardest touch 108-217 N, none turned, none fell. A door job's arm left on
+  the door at the call fails its grade (at the stance's fresh keys none,
+  where the roll's hold alone left 5). A robot stands with its waist turned
+  while an arm is held, until the next posture asked, the arm's next way
+  home, or a walk's hand-over.
+- **What it leaves**: a fall that begins in #693's raise, the next way home
+  free; a robot standing with an arm left held that tips back (W1's third
+  path); a carry pressing an open hand on a top (#782's); and a walk's
+  hand-over that turns the waist home with an arm held again on its way home
+  there, or a way home whose stand turns the waist with the other arm held
+  (never seen in the rows flown: the review's, open for Ben).
+
+### A refused call keeps its status and what it said (#790's option 2, H1, `loop-790`) — opens when this PR is deployed
+
+**What the robots read does not move**: the prompt and the session host's
+hello are byte for byte as they were, and so is every line a failed call
+leaves the robot: a refusal is still `fallback:offline`, its reason, its
+History line and the cooloff's count as a plain offline call's.
+
+**The change** (`llm.CallRefused`, `KEPT_HEADERS`, `ERROR_FIELDS`;
+`overseer._refused_record`, `CALL_OFF_WIRE`, `Usage.refusals`; Overseer.md
+§6, "A refusal is a call"). A refused call (an HTTP no) has a call record:
+its status, its `Retry-After`, its route, and whose no it was by the router's
+own headers and the error body's `metadata`. On the wire, the `call` event
+carries `status` and `retryAfter` for an `offline` decision a refusal
+answered (none came before); the console's DECIDE line says the rest
+(`refused 429 via openrouter: …`); a run's end prints every refused decision
+or interrupt by its status (an escalation's is not counted) and the names of
+the headers they carried (`overseer refused : 429
+x47`, `overseer refusal heads : …`).
+
+**What our own instruments read differently.**
+- The run-end error lines read `CallRefused: HF router 429: …` where they
+  read `RuntimeError: …`: a filter for them takes both,
+  `(RuntimeError|CallRefused): HF router [0-9]{3}:` (W2's `read_fellback.sh`
+  matched `RuntimeError` alone).
+- The new run-end lines begin `overseer refus`, which the wake export's
+  pattern for run-end lines (`overseer fell back on`) does not take: widen
+  it to `overseer (fell back on|refus)`.
+- The site's `call` consumer (rooftop `callFrom`) files six fields and
+  ignores the rest, and nothing of `status` lands until a column is added.
+- **What a decision row holds changes from the release that carries this.**
+  A refused call stamps its `fallback:offline` row in `pw_decisions` with
+  `wall_s` (the refusal's own seconds, about one) and `cut = false`, where
+  such a row had nulls. A reading that sums wall seconds over decisions, or
+  takes the share cut off over the rows with a `cut`, now meets refusals
+  too. Tell them apart by the row's class and its `provider`: a
+  `fallback:offline` row with `provider` null and `wall_s` set is a
+  refusal; one with `provider` set is a stream that closed or failed
+  mid-answer (it has carried its call since #604's follow-up); one with
+  every call field null is a dead endpoint -- or, before this release, a
+  refusal. An answer's seconds are the `llm` rows' (and a failure's with
+  its `provider` named).
+- Wednesday 12-02's wake runs b667f236, before this: it still reads
+  `RuntimeError`.
+
+**What the period is for.**
+- **Counting every failure by its status**, not the five a robot printed at
+  each run's end (11-29: 47 of 99), and reading whose limit a 429 was: the
+  DECIDE lines in the export (`log_mind.txt`) carry it.
+- **The first wake with it says which headers the router really sends on a
+  refusal** (the run's end, `overseer refusal heads`): widen `KEPT_HEADERS`
+  only on that evidence.
+- **Before it**: an `offline` decision has no `call`, and the router's words
+  survive only in the run-end lines of a container still running.
+
+### A get-up's stand after a fall another line told is a line of its own (#793, B1, `loop-793`) — opens when this PR is deployed
+
+**What moves for the robots is one History line** (the prompt `3f8b2dc7…`,
+72,160 characters, 17 sections, and the session host's hello `9dcf6202` are
+byte for byte as they were). A fall that a run's line, a hand job's line (or
+a `done`'s grade) or a step aside's line told the robot of was told only as a
+fall: #707's own line is written only where nothing else told the fall, and
+a `stood_up` follows a death or a person's reset alone, so nothing said the
+robot was up again. Luca, its door job's fall on 11-28 stood in 3.28 s,
+believed itself down for 1.9 sim-hours -- by #793's count, 34 of its 36
+thoughts after the fall say it was down or waiting for a stand-up -- changed
+its charge rule to
+ask, and ran flat 5.3 m from a station (#793). Now such a fall's stand is ONE
+line of History, narrated too (`FELL`, a private kind: the other robot is
+not shown it):
+
+- before: nothing;
+- after: "I got up again 3 s after the fall" (`lifecycle.GOT_UP_LINE`, its own
+  clock), as the get-up stands it, alive. Never beside #707's line (which
+  says both), never where a death, a reset, `Stuck` or a run's end ends the
+  get-up first; a struggle's stands each a line of their own; a get-up a
+  run's end carried over is told standing by the next run, as #707's is.
+
+**Nothing on the wire moves**: the `fall` row is as it was, its `told` still
+naming what told the FALL; the narrated line rides `status` as `FELL: I got
+up again 3 s after the fall`.
+
+**Not flown**: History's bookkeeping, pinned on the stub
+(`tests/test_fall_rows.py`): the job's, the run's and the step aside's
+tellers, a fall nothing told (one line, never two), a struggle, the four ways
+a get-up ends unstood, a run's end carried over, and the pair.
+
+**What the period is for.** #793's third box: after a fall in a job, the
+robot's next decisions are not a wait for a stand-up. The next live reading
+takes every `fall` row `told` `run`, `job` or `aside` and `ended` `stood`,
+finds its History line, and reads the robot's thoughts and decisions in the
+15 minutes after (C7's kit): any that says it is still down or waiting for a
+stand-up is a fault of this change's words. Such a row with no such line, its
+robot alive, is a fault of this change.
+
 ### A find's walk for its address whose stand-in is a detour goes to the floor it has seen nearest the address (#787, B2r, `loop-787`) — opens when this PR is deployed
 
 **What the robots read does not move**: the prompt `3f8b2dc7…` (72,160

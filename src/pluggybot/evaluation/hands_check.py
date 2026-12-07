@@ -363,7 +363,13 @@ PLACE = '''def place_cube():
 #: nearer the robot against what the carry's turn leaves; an open hand
 #: lifted straight up, its jaws opened first, 9 cm before the left arm's way
 #: home (at 6, a hand nearer the table struck its edge going home, and at 12
-#: the lift itself ran out of reach and moved the feet).
+#: the lift itself ran out of reach and moved the feet). ⚠ A left reach that
+#: took more than 3.1 s (its plan a square deep bow, then a crouch) is taken
+#: back and asked once more, the arm from home (#799; SimNotes, "A fork's
+#: reach planned deep"): carried from there, the fork's pull swung into a deep
+#: bow turned the other way, the jaw or the torso onto the table's top. ⚠ It
+#: sits at 2,983 of the language's 3,000 characters, the served lay
+#: (`solutions.TABLE`) at 2,988: its arithmetic is written tight.
 TABLE = '''def lay_place():
   budget(steps=190, seconds=290)
   spot(93)
@@ -373,8 +379,8 @@ TABLE = '''def lay_place():
   spot(90)
   px = read("spot.x")
   py = read("spot.y")
-  s = k - 0.077 - px
-  w = m - 0.243 - py
+  s = k-0.077-px
+  w = m-0.243-py
   t = 0
   if not spot(91):
     if not step(0, 0, -0.17):
@@ -392,35 +398,35 @@ TABLE = '''def lay_place():
   r = read("step.turn")
   c = cos(r)
   e = sin(r)
-  q = c * u + e * v
-  v = c * v - e * u
-  u = q - 0.03
-  c = cos(r + t)
-  e = sin(r + t)
-  q = c * s + e * w
-  w = c * w - e * s
-  s = q - 0.03
+  q = c*u+e*v
+  v = c*v-e*u
+  u = q-0.03
+  c = cos(r+t)
+  e = sin(r+t)
+  q = c*s+e*w
+  w = c*w-e*s
+  s = q-0.03
   move("right_shoulder_roll", -0.9)
   move("right_elbow", 1.4)
   open_hand("right")
   spot(90)
   x = read("spot.x") + u
   y = read("spot.y") + v
-  e = 0.7 * y - 0.72 * x
+  e = 0.7*y-0.72*x
   f = 0
   if e > -0.577:
-    f = e + 0.577
+    f = e+0.577
   if e < -0.597:
-    f = e + 0.597
+    f = e+0.597
   g = 0
-  if reach("right", x + 0.72 * f, y - 0.7 * f, cz + 0.10, 0.707, 0, -0.707, 0, 1, 0):
+  if reach("right", x+0.72*f, y-0.7*f, cz+0.10, 0.707, 0, -0.707, 0, 1, 0):
     if spot(90):
       x = read("spot.x") + u
       y = read("spot.y") + v
       g = 1
   if g == 0:
     withdraw("right")
-    reach("right", x + 0.72 * f + 0.005, y - 0.7 * f, cz + 0.115, 0.707, 0, -0.707, 0, 1, 0)
+    reach("right", x+0.72*f+0.005, y-0.7*f, cz+0.115, 0.707, 0, -0.707, 0, 1, 0)
     if spot(90):
       x = read("spot.x") + u
       y = read("spot.y") + v
@@ -435,8 +441,8 @@ TABLE = '''def lay_place():
     x = read("spot.x") + s
     y = read("spot.y") + w
   else:
-    x = x + s - u
-    y = y + w - v
+    x = x+s-u
+    y = y+w-v
   go("right", x - ox, y, read("right.z"), 20, 0)
   pull("right", 0, 0, -1, 6, 0.09, give=0)
   open_hand("right")
@@ -455,7 +461,11 @@ TABLE = '''def lay_place():
     py = read("spot.y")
     gy = py + 0.066 * (1 - i)
     gz = 0.7734 - 0.005 * i
+    n = read("time")
     reach("left", px, gy, gz, 0.5, 0, -0.866, 0, -1, 0)
+    if read("time") > n+3.1:
+      withdraw("left")
+      reach("left", px, gy, gz, 0.5, 0, -0.866, 0, -1, 0)
     if not close_hand("left", 40 - 15 * i):
       open_hand("left")
       close_hand("left", 30 - 15 * i)
@@ -465,7 +475,7 @@ TABLE = '''def lay_place():
     if spot(93):
       k = read("spot.x")
       m = read("spot.y")
-    go("left", k - 0.19 - 0.005 * i - ox, m + 0.16 * i - 0.01 * (1 - i) - oy, read("left.z"), 20, 0)
+    go("left", k-0.19-0.005*i-ox, m+0.16*i-0.01*(1-i)-oy, read("left.z"), 20, 0)
     pull("left", 0, 0, -1, 6, 0.09, give=0)
     open_hand("left")
     wait(0.4)
@@ -474,10 +484,10 @@ TABLE = '''def lay_place():
 
 
 def go(h, x, y, z, f, g):
-  dx = x - read(h + ".x")
-  dy = y - read(h + ".y")
-  dz = z - read(h + ".z")
-  d = sqrt(dx * dx + dy * dy + dz * dz)
+  dx = x-read(h+".x")
+  dy = y-read(h+".y")
+  dz = z-read(h+".z")
+  d = sqrt(dx*dx+dy*dy+dz*dz)
   if d > 0.01:
     pull(h, dx, dy, dz, f, d, give=g)
   elif d > 0.002:
@@ -534,8 +544,170 @@ TABLE_STANCES = '''def lay_place():
     withdraw("left")
 '''
 
+#: THE SHELF STOCKED (#736) from the cart beside its slots, the left hand,
+#: from where the check starts (`counter.stock_set_out`): the frame, then
+#: the candle (`one`), each read off its tag and taken level from 10 cm above
+#: it, carried by sidesteps to its label, set down 8 cm behind the board's
+#: edge from 17 cm in front of it, let go, backed out 15 cm and only then
+#: withdrawn (never from over an edge, #736's item 9). Written with the fewest
+#: spaces its words need (the 3,000-character cap). Each choice measured
+#: (SimNotes, "Stocking the shop's shelf"): ⚠ a sidestep's count reads 1-4
+#: cm short of the feet, so a trip in steps over-travels: the carried one is
+#: aimed to bring its label in 0.06 m left of the robot's middle (a carried
+#: product hides a label 0.25 m or more to its left, and a step left carrying
+#: often reads blocked), so `near` brings it to 0.23 mostly by steps right; ⚠ a
+#: look that misses steps the way its tag most likely went -- a frame or a
+#: candle at the cart to its left: uncarried, a step right to its mark there
+#: goes 0.1-1.3 times its ask (a candle's 10 cm, 15-17), and every candle its
+#: look missed stood 0.27-0.80 m left, where a search right lost it; ⚠ at a label
+#: `near` steps no step back, and ahead only past 5 cm, half of it (carried,
+#: back steps of 3-5 cm read 'too short' and fell; one ahead of 4 cm went 8);
+#: at the cart 0.6 of a step ahead (one went 1.4 times its ask and lost the
+#: candle under the picture); ⚠ squared off the label's face past 2 deg before
+#: each set-down and the trip back (a metre's sidestep 9 deg off square took
+#: the robot out of the labels' view); ⚠ the candle gripped 1.5 cm above its
+#: middle (held at its centre of mass it turned over in the swing to the carry
+#: pose); ⚠ a pick held back on a product's top tried again from a fresh look
+#: (the frame is 75 mm in the jaws' 90); ⚠ a set-down reach stopped short
+#: tried again from 0.25 m behind the set-down point (8 cm behind the pre-pose
+#: but for round 22b's clamp) and 3 cm higher; ⚠ a press that read under 3
+#: N never landed: the hand goes 5 cm lower before the let-go; ⚠ on the upper
+#: board the hand is aimed 2.5 cm left of its label, on the lower 1 cm right
+#: (where each board's placements landed); ⚠ a frame gripped never turned
+#: outward, and one read nearer than 0.20 m left 0.1 rad inward (round 5):
+#: turned to an outward face the arm's reach was refused, or its descent came
+#: down on the frame's top and the close knocked it over; ⚠ on the upper board
+#: the robot stands 3.5 cm further left of its label, the hand's aim off the
+#: label unchanged (round 6): aimed past about 0.26 m left there, the set-down's
+#: square grip planned only half a turn round, which turned the held product
+#: over; ⚠ a lower label is read off its twin above it, the set-down 0.40 m
+#: under it (round 6): from nearer than 0.48 m a lower label's tag is past the
+#: colour picture's bottom, and the carried trip's sidesteps creep 2-8 cm in; ⚠
+#: at the cart the candle's step is taken sideways alone while its sideways
+#: error is past near()'s tolerance (round 10): taken ahead and sideways at once
+#: after the trip back, the cart's front-right leg at the knees' height stopped
+#: it, and the pick was out of reach; ⚠ a frame whose label reads nearer than
+#: 0.45 m once the robot stands at it steps back 8 cm before its set-down (round
+#: 13): the carried trip's sidesteps bring the robot in, and from there the set-
+#: down's bow stopped short, its fallback was planned standing with the waist
+#: turned and the frame turned over, or the trip back was blocked by the cart's
+#: front-right leg (a carried step asked under about 6 cm moves nothing); ⚠ the
+#: lower candle is aimed 1 cm further right (round 13): the set-down's postures
+#: swivel the feet, and its placements landed a mean 1 cm left; ⚠ an upper
+#: candle whose label reads further than 0.50 m is set down 2 cm less deep
+#: (round 17): from there the press at full stretch ran out of reach with a jaw
+#: on the board and slid the hand back toward the board's edge, and the candle
+#: let go there fell; ⚠ an upper candle whose label reads nearer than 0.45 m
+#: steps back 8 cm before its set-down too (round 18): set down from nearer, the
+#: reach took its deepest posture and put the head on the board; ⚠ the frame is
+#: aimed 1 cm further right (round 20): its placements landed a mean 0.8-0.9 cm
+#: left of their labels, and every one off its label landed left of it; ⚠ on the
+#: upper board the set-down reach's pre-pose is at most 0.35 m ahead (round
+#: 22b): further out the stand reaches it, and the carry in and the press then
+#: each take another posture (reached at once in the deep bow, 295 of 299 ended
+#: on their label; standing, 41 of 85), its retry still 0.25 m behind the
+#: set-down point; ⚠ on the lower board a set-down is aimed no nearer the
+#: robot's middle than 0.19 m left (round 23): planned nearer, its first reach
+#: was refused, and in a tour its fallback too, the product still in the hand --
+#: never one of 3,578 planned at 0.19 or more (SimNotes, "Stocking the shop's
+#: shelf"). `%(candle)d` and `%(frame)d` are the job's labels (`source`).
+SHELF = '''def stock_shelf():
+  budget(steps=200,seconds=290)
+  one(%(frame)d,0)
+  one(%(candle)d,1)
+
+
+def one(lab,i):
+  t=77-i
+  k=lab-79-3*(lab>81);tl=lab+3*(lab<82)
+  g=0
+  for n in range(2):
+    if g==0:
+      open_hand("left")
+      near(t,0.34*i,0.21+0.015*i,0.05*(1-i)+0.08*i)
+      j=1-i;a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
+      mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
+      if j*(a+0.1*(my<0.2))>0:c=-0.1*(my<0.2);e=cos(c);s=sin(c)
+      gz=read("spot.z")-0.035*i;bz=read("spot.z")-0.0575-0.0425*i
+      h=0.02+0.01*j
+      if not reach("left",mx-h*e,my-h*s,gz+0.1,e,s,0,-s,e,0):e=1;s=0;reach("left",mx-h,my,gz+0.1,1,0,0,0,1,0)
+      m=0
+      if not move_hand("left",mx-h*e,my-h*s,gz):m=1
+      if m*n==1:pull("left",0,0,1,20,0.08,give=0);reach("left",mx-h*e,my-h*s,gz,e,s,0,-s,e,0);m=0
+      if not close_hand("left",40):m=2
+      if m==0:g=1
+      if g==0:open_hand("left");pull("left",-2,0,1,20,0.25,give=0);withdraw("left")
+  u=mx-read("left.x");v=my-read("left.y")
+  q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz
+  pull("left",0,0,1,20,0.03,give=0)
+  tz=0.035*(lab>81)
+  side(my-0.87+0.36*i-0.25*k+tz)
+  near(tl,0.5,0.23-tz,0.08)
+  if ((i<1)+i*(lab>81))*(read("spot.x")<0.45):
+    if not step(-0.08,0):pass
+    near(tl,0.5,0.23-tz,0.08)
+  a=atan2(read("spot.ny"),read("spot.nx"))
+  if a*a>0.0012:
+    if not step(0,0,a):pass
+    near(tl,0.5,0.23-tz,0.08)
+  x=read("spot.x");ly=read("spot.y");z=read("spot.z")-0.4*(lab<82)
+  for j in range(3):
+    if ly<0.19-tz or ly>0.27-tz:
+      if not step(0,ly-0.23+tz+0.03*(2*(ly>0.27-tz)-1)):pass
+      x=x-read("step.dx");ly=ly-read("step.dy")
+      if spot(tl):x=read("spot.x");ly=read("spot.y")
+  x=x+0.08-0.02*i*(lab>81)*(x>0.5)-q;z=z+0.075+oz;w=ly-r-0.01-0.01*(i*(lab<82)+1-i)+0.035*(lab>81);w=w+(0.19-w)*(w<0.19)*(lab<82)
+  if not reach("left",x-0.17-(x-0.52)*(x>0.52)*(lab>81),w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
+  if not move_hand("left",x,w,z):
+    if x-read("left.x")>0.01:pull("left",1,0,0,10,x-read("left.x"),give=0)
+  pull("left",0,0,-1,6,0.1,give=0)
+  if read("pull.force")<3:
+    if not move_hand("left",read("left.x"),read("left.y"),read("left.z")-0.05):pass
+  open_hand("left");wait(0.3)
+  if not move_hand("left",read("left.x")-0.15,read("left.y"),read("left.z")+0.01):pull("left",-1,0,0,10,0.15,give=0)
+  withdraw("left")
+  if i==0:
+    a=0
+    if spot(tl):a=atan2(read("spot.ny"),read("spot.nx"))
+    if a*a>0.0012:
+      if not step(0,0,a):pass
+    side(0.225+0.25*k+ly)
+
+
+def side(d):
+  for j in range(6):
+    if d*d>0.0036:
+      g=d
+      if d*d>0.2:g=0.45*d/sqrt(d*d)
+      if not step(0,g):pass
+      d=d-read("step.dy")
+
+
+def near(t,w,yt,o):
+  for j in range(3):
+    d=o;b=0;q=1
+    if spot(t):x=read("spot.x");d=read("spot.y")-yt;b=(x-w)*(w>0)*(1-(w>0.4)*(0.5+0.5*(x<w+0.05))-0.4*(w<0.4)*(x>w));q=0
+    if q+d*d+b*b<=0.0012:return
+    if d*d+b*b>0.0012:
+      if not step(b*(1-(w<0.4)*(d*d>0.0012)),d):pass
+  spot(t)
+'''
+
 #: The jobs, each its grader (`attempts.GRADERS`) and its procedure.
-JOBS = {"lid": LID, "drawer": DRAWER, "door": DOOR, "place": PLACE, "table": TABLE}
+JOBS = {"lid": LID, "drawer": DRAWER, "door": DOOR, "place": PLACE, "table": TABLE,
+        "shelf": SHELF}
+
+
+def source(job: str, k: int = 0) -> str:
+  """`job`'s procedure as flown at its set-out `k` -- a scene's
+  (`SCENES`) -- the shelf's with the labels its set-out names (the job's
+  word, as an offer states it)."""
+  if job in SCENES:
+    return SCENES[job][1]
+  if job == "shelf":
+    from pluggybot.evaluation import counter as ct
+    return SHELF % ct.stock_set_out(k).slots
+  return JOBS[job]
 #: A SCENE to watch, never a job the check grades (#554): the lid's
 #: procedure with its lift STOPPED ON ITS HAND'S HEIGHT 10 cm up -- the lid
 #: held part open for two seconds -- then lifted the rest of the way and set
@@ -596,10 +768,10 @@ def facts() -> st.WorldFacts:
   return st.hand_facts()
 
 
-def compiled(job: str) -> lang.Procedure:
-  """`job`'s procedure -- or a scene's (`SCENES`) -- compiled against
-  `facts()` (raises `Refused` with every reason)."""
-  return lang.compile_procedure(SCENES[job][1] if job in SCENES else JOBS[job], facts())
+def compiled(job: str, k: int = 0) -> lang.Procedure:
+  """`job`'s procedure at its set-out `k` -- or a scene's (`SCENES`) --
+  compiled against `facts()` (raises `Refused` with every reason)."""
+  return lang.compile_procedure(source(job, k), facts())
 
 
 def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) -> dict:
@@ -610,7 +782,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
   f = facts()
   out: dict = {}
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
-                   ep.procedure_skill(compiled(job), f, out), 1,
+                   ep.procedure_skill(compiled(job, k), f, out), 1,
                    info={"process": "hand-written", "skill": job, **(info or {})},
                    build=at.builder(noise))
   ran = out.get("ran") or {}

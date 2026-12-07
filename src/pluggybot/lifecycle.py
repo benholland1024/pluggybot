@@ -51,7 +51,7 @@ from pluggybot.mind.tickets import Desk, DeskRefused
 from pluggybot.mind.mode import ModeSwitch, open_switch
 from pluggybot.mind.spend import open_book
 from pluggybot.mind.overseer import (
-  CALLS_PER_HOUR, HEART_PRICE, HEART_RESERVE_HOURS, MAX_LOOK_RUN,
+  CALL_OFF_WIRE, CALLS_PER_HOUR, HEART_PRICE, HEART_RESERVE_HOURS, MAX_LOOK_RUN,
   MAX_RECALL_RUN, MAX_REPLY, PROCEDURE_NEW, PROCEDURE_PREFIX, RECALL_S,
   SAY_EVERY_S, THINK_SLICE_S, call_said, left_out_said, order_runnable,
   say_again_in,
@@ -254,6 +254,11 @@ MAP_GONE = "the map I had and the places I had found are gone"
 #: call of 11-16), in its History line's words (Observatory.md, its period).
 NEVER_BEGAN = ("the run I said it beside never began -- I still hold it, "
                "and its time runs on")
+#: Why a take of an offer whose set-out a restart holds back is refused
+#: (#802, `_held_back`), in its History line's words (Observatory.md, its
+#: period).
+HELD_BACK = ("its things are not set out while a robot stands where they go, "
+             "and it cannot be taken until they are")
 #: A grade waiting on a run no errand has been built for yet (#706).
 NO_RUN_YET = object()
 
@@ -269,6 +274,11 @@ NO_CHARGER = "there is nowhere for me to charge here"
 #: ...and what a hand that could not take its plug out says, its run's
 #: unplug and a charge's end alike (#703).
 UNPLUG_FAILED = "CHARGE: my hand could not get the plug out -- going on anyway"
+#: What a hanging hand's draw-in line says it did (#798, `_draw_in_step`):
+#: the log's alone.
+DRAW_SAID = {"drawn": "drawn in",
+             "refused": "not drawn in: that way meets its own body or another robot",
+             "held": "drawn in as far as its drivers read it, something holding it"}
 
 #: THE STATED LIST of what the other robot may read of this one's narration
 #: (`others[].doing`, issue #709; Overseer.md §2c has the rule and each
@@ -335,6 +345,10 @@ MAP_MATCHING = "My map matches my scans again"
 #: its get-up stands it again, alive: its own watch and its own clock, never
 #: the truth its `fall` row carries.
 FELL_LINE = "I fell over and got up again {seconds:.0f} s later"
+#: ...and of a fall another line told it of (a run's, a hand job's, a step
+#: aside's), once that get-up stands it, alive (issue #793): nothing else
+#: says it is up -- a `stood_up` follows only a death or a reset.
+GOT_UP_LINE = "I got up again {seconds:.0f} s after the fall"
 #: Sim seconds an overseer-chosen `explore` runs for before the arbitration
 #: loop gets to reconsider (issue #15). Bounded on purpose: without it one
 #: `explore` decision eats the whole mission, and the point of an overseer is
@@ -1125,6 +1139,10 @@ class HubLifecycle:
     self._struggle = 0
     self.fall_rows: list[dict] = []
     self.body.step_hooks.append(self._fall_row_step)
+    # ...and every hanging hand drawn in for a push it read (#798), a line of
+    # the log's alone: how many of the body's records it has said
+    self._draws_said = len(self.body.draw_ins)
+    self.body.step_hooks.append(self._draw_in_step)
     # ...and the robot's own clock (issue #36), on the same seam and for a
     # closer version of the same reason: an appetite ticked on the
     # arbitration loop would not charge the robot for the twenty minutes it
@@ -5132,7 +5150,10 @@ class HubLifecycle:
                          "limitS": task.limit_s,
                          "catchN": (storeroom.drawn(task.target, int(draw)).catch_n
                                     if HAND_JOBS[kind.task] == "lid" and draw is not None
-                                    else None)})
+                                    else None),
+                         # ...which label each product goes over: the shelf's
+                         # job's word, its activity's (#736)
+                         "slots": getattr(self._target_activity(task.target), "slots", None)})
 
   def _settle_graded(self, task, verdict, t0: float) -> None:
     """A grade's verdict settled, named by its job's id, as a run-out's is
@@ -5212,6 +5233,21 @@ class HubLifecycle:
     watch = self._job_watches.get(task_id)
     return task_id in self._fallen or (watch is not None and _fell_unheld(watch))
 
+  def _draw_in_step(self) -> None:
+    """Every hanging hand its body drew in for a push it read, or did not
+    (#798, `Body.draw_ins`), one line of the log's alone, `ARM:` -- what the
+    observatory's export keeps of the sim's log, never the status, the wire
+    or History: no robot reads it."""
+    draws = self.body.draw_ins
+    while self._draws_said < len(draws):
+      d = draws[self._draws_said]
+      self._draws_said += 1
+      who = f" {self.root}" if self.body.handle.prefix else ""
+      line = (f"t={d['t']:6.1f}s{who}  ARM: {d['side']} hand at rest read a push of {d['n']:.1f} N"
+              f" -- {DRAW_SAID.get(d['did'], d['did'])}")
+      self.log.append(line)
+      print(line, flush=True)
+
   def _fall_row_step(self) -> None:
     """Every fall the body's own watch counts (`Body.falls`) is ONE `fall`
     row (issue #707), sent as its get-up ends: stood again, or its robot
@@ -5261,21 +5297,23 @@ class HubLifecycle:
   def _close_fall(self, ended: str) -> None:
     """The open fall's `fall` row, its get-up ended as `ended` says
     (`protocol.FALL_ENDINGS`): how far the get-up moved the body and the
-    belief, and the belief's error as it ended (a `drift` row's) -- and,
-    where nothing else told it, a robot alive at the fall and stood again
-    by its get-up, `FELL_LINE` in History. One a run's end sent its row for
-    and the next run carried on (`rowed`) owes its line alone. Nothing where
-    none is open."""
+    belief, and the belief's error as it ended (a `drift` row's) -- and, a
+    robot alive at the fall and stood again by its get-up, ONE line in
+    History: `FELL_LINE` where nothing else told the fall, `GOT_UP_LINE`
+    where another line did (#793; the row's `told` stays that line's). One a
+    run's end sent its row for and the next run carried on (`rowed`) owes its
+    line alone. Nothing where none is open."""
     fall, self._fall_open = self._fall_open, None
     if fall is None:
       return
     t, truth, belief = float(self.data.time), self.body.true_pose(), self.body.pose
     told = fall["told"]
-    if told is None and ended == "stood" and not fall["dead"] and self.dead is None:
-      line = FELL_LINE.format(seconds=t - fall["fellT"])
+    if ended == "stood" and not fall["dead"] and self.dead is None:
+      said = GOT_UP_LINE if told is not None else FELL_LINE
+      line = said.format(seconds=t - fall["fellT"])
       self._say(f"FELL: {line}")
       self._remember(line)
-      told = "line"
+      told = told or "line"
     elif told is None and ended == "died" and self.dead["cause"] == "stuck":
       told = "death"                        # ..."fell and could not get up"
     if fall.get("rowed"):
@@ -5749,35 +5787,49 @@ class HubLifecycle:
       return
     self._set_out_job(self.tasks.get(str((msg.get("task") or {}).get("id", ""))))
 
-  def _set_out_job(self, task) -> None:
+  def _set_out_job(self, task) -> bool:
     """A hand job's offer sets its things out (#559, #560; `home.jobs`): a
     counter's prop back at rest, the table's dishware where the draw lays it
     out, their hidden dynamics drawn afresh -- the offer's secret draw -- and
     the activity begun again over that draw's truth (the door latched, the
-    lid caught). No offer lands on things a robot is touching
-    (`_worked_props`): set out from under a hand, a door was clamped shut
-    round it, and a drawer left out was a job paid for nothing. Silent for
-    any other kind; idempotent, as a pair hooks one board twice."""
+    lid caught). No offer lands on things a robot is touching, or where a
+    robot stands in the way of them (`_unoffered_props`): set out from under a
+    hand, a door was clamped shut round it, and a drawer left out was a job
+    paid for nothing. Silent for any other kind; idempotent, as a pair hooks
+    one board twice. Whether it set them out."""
     from pluggybot.economy.tasks import KINDS
     from pluggybot.home import jobs
     if task is None or task.kind not in KINDS or not KINDS[task.kind].draws:
-      return
+      return False
     target, k = task.target, task.secret.get("draw")
     area = jobs.area_of(target)
     if area is None or k is None or not area.present(self.model):
       self._say(f"TASK {task.id}: this world has no {target} to set out")
-      return
+      return False
+    if not self._sets_out(area, task.kind):
+      self._say(f"TASK {task.id}: this world has nothing at the {target} to set out for "
+                f"{task.kind}")
+      return False
     area.set_out(self.model, self.data, target, int(k), kind=task.kind)
     act = self._target_activity(target)
     if act is not None:
       act.renew(self.model, area.drawn(target, int(k)))
     self._say(f"TASK {task.id}: the {target} is set out")
+    return True
+
+  def _sets_out(self, area, kind: str) -> bool:
+    """Whether this world has what an offer of `kind` sets out in `area`
+    (`home.jobs`), where the area says (the table's: a table cleared's tray
+    and bin, which no served house has in #757's stage 1)."""
+    sets_out = getattr(area, "sets_out", None)
+    return sets_out is None or sets_out(self.model, kind)
 
   def _worked_props(self) -> set:
     """The job targets whose things a robot is touching now (#559, #560;
-    `home.jobs`): no target for an offer until it lets go, and nothing is
-    put away from under it. Asked only when an offer is due (`TaskProducer.
-    tick`'s `busy`) or something is to be put away."""
+    `home.jobs`): no target for an offer until it lets go (one of
+    `_unoffered_props`, the producer's `busy`), and nothing is put away from
+    under it -- the put-away's own check. Asked only when an offer is due or
+    something is to be put away or set out again."""
     from pluggybot.home import jobs
     if self._robot_geoms is None:
       self._robot_geoms = set()
@@ -5786,12 +5838,28 @@ class HubLifecycle:
     return {t for area in jobs.AREAS if area.present(self.model) for t in area.TARGETS
             if area.touched_by(self.model, self.data, t, self._robot_geoms)}
 
+  def _unoffered_props(self) -> set:
+    """The job targets no offer may land on now (the producer's `busy`,
+    `set_out_unseen`): those a robot touches (`_worked_props`), and those a
+    robot stands where an offer sets their things down (an area's
+    `in_the_way`: the shop's cart, which put away touches nothing and set
+    down there would come up inside it, #736). Never the put-away's, which
+    takes a thing off a robot, never onto one."""
+    from pluggybot.home import jobs
+    worked = self._worked_props()
+    return worked | {t for area in jobs.AREAS if hasattr(area, "in_the_way") and area.present(self.model)
+                     for t in area.TARGETS
+                     if area.in_the_way(self.model, self.data, t, self._robot_geoms)}
+
   def _put_away_step(self) -> None:
     """What no job holds put away (#560; `home.jobs`): the table's dishware
     parked once its offer lapsed or its job was settled -- a free body costs
     the physics and a geom every ray -- never from under a robot's hand,
-    which it waits for. The world's: a pair's robots share its activities,
-    and whichever looks first puts away (put away, it is left)."""
+    which it waits for -- and an open job's things a restart held back put
+    away where a robot stood in the way (`set_out_unseen`), set out once
+    nothing does (`_set_out_held_back`). The world's: a pair's robots share
+    its activities, and whichever looks first puts away (put away, it is
+    left)."""
     from pluggybot.home import jobs
     held = {t.target for t in self.tasks.open_tasks()}
     worked = None
@@ -5799,13 +5867,49 @@ class HubLifecycle:
       if not area.present(self.model):
         continue
       for target in area.TARGETS:
-        if target in held or area.away(self.model, self.data, target):
+        if target in held:
+          # ...an open job's things a restart held back where a robot stood
+          # in the way (`set_out_unseen`) set out once nothing does
+          if hasattr(area, "in_the_way") and area.away(self.model, self.data, target):
+            self._set_out_held_back(target)
+          continue
+        if area.away(self.model, self.data, target):
           continue
         worked = self._worked_props() if worked is None else worked
         if target in worked:
           continue
         area.put_away(self.model, self.data, target)
         self._say(f"the {target}'s things are put away: no job holds it")
+
+  def _set_out_held_back(self, target: str) -> None:
+    """An open job's things still put away -- set out for its newest offer,
+    as the offer did (`_set_out_job`), once nothing touches them or stands
+    where they go (`_unoffered_props`): a restart holds a set-out back where
+    a robot stood in the way, and nothing else sets it out again. Never one
+    whose things this world has not (`_sets_out`): said at its offer, never
+    again at every sweep while it stays open (#757's review)."""
+    from pluggybot.home import jobs
+    if target in self._unoffered_props():
+      return
+    t = self._newest_offers().get(target)
+    if t is not None and t.open and self._sets_out(jobs.area_of(target), t.kind):
+      self._set_out_job(t)
+
+  def _held_back(self, task) -> bool:
+    """Is an open job's set-out held back (#802): its things put away under
+    the floor, where a restart put them for a robot standing where they go
+    (`set_out_unseen`), until the sweep sets them out (`_set_out_held_back`)?
+    While it is, no robot is shown its offer (`shown_offers`) and a take of
+    it is refused (`_claim_task`): its sentence says its things were set
+    out. Only a job whose offer sets its things out (`TaskKind.draws`), in
+    an area that puts them away at all (`in_the_way`: the counter's props
+    stay out). A read of the world, nothing kept."""
+    from pluggybot.economy.tasks import KINDS
+    from pluggybot.home import jobs
+    area = jobs.area_of(task.target)
+    return (task.open and getattr(KINDS.get(task.kind), "draws", False)
+            and area is not None and hasattr(area, "in_the_way")
+            and area.present(self.model) and area.away(self.model, self.data, task.target))
 
   def restore_jobs(self) -> None:
     """After a restart (#559, #560): the world file carries each target's
@@ -5824,7 +5928,7 @@ class HubLifecycle:
     for target, t in self._newest_offers().items():
       k = int(t.secret["draw"])
       area = jobs.area_of(target)
-      if t.open:
+      if t.open and self._sets_out(area, t.kind):
         area.set_out(self.model, self.data, target, k, kind=t.kind)
       else:
         area.redraw(self.model, self.data, target, k)
@@ -5839,19 +5943,35 @@ class HubLifecycle:
     that save and a crash -- set out for it now, as the offer did
     (`_set_out_job`). Put back as saved, a drawer the last job left out
     stood out under the standing offer, a job paid for nothing. Never one a
-    robot is touching (the producer's `busy`); nothing for a save from
-    before it kept the count (`seen` None). Returns the targets set out."""
-    unseen = [(prop, t) for prop, t in self._newest_offers().items()
-              if seen is not None and t.number > seen]
-    if not unseen:
-      return []
-    worked, out = self._worked_props(), []
-    for prop, t in unseen:
-      if prop in worked:
-        self._say(f"TASK {t.id}: the {prop} is touched, left as the world was saved")
+    robot is touching, left as saved; nor where a robot stands in the way
+    (`_unoffered_props`): put away (`home.jobs`' `put_away`), set out once it
+    moves (`_put_away_step`). ⚠ AND AN OPEN OFFER WHOSE THINGS THE SAVE HAD
+    PUT AWAY SO (`placed_away`) LIKEWISE: `restore_jobs` set them out live
+    before the save's places came back, and left so, they lay under the floor
+    live, never put away nor set out (the offering's review, round 3). Nothing
+    unseen for a save from before it kept the count (`seen` None). Returns
+    the targets set out."""
+    from pluggybot.home import jobs
+    out, worked, blocked = [], None, None
+    for prop, t in self._newest_offers().items():
+      area = jobs.area_of(prop)
+      unseen = seen is not None and t.number > seen
+      kept_away = (not unseen and t.open and hasattr(area, "placed_away")
+                   and area.placed_away(self.model, self.data, prop))
+      if not (unseen or kept_away):
         continue
-      self._set_out_job(t)
-      out.append(prop)
+      if worked is None:
+        worked, blocked = self._worked_props(), self._unoffered_props()
+      if unseen and prop in worked:
+        self._say(f"TASK {t.id}: the {prop} is touched, left as the world was saved")
+      elif prop in blocked:
+        area.put_away(self.model, self.data, prop)
+        self._say(f"TASK {t.id}: a robot stands where the {prop}'s things go: "
+                  "put away until it moves")
+      # ...reported only where they were set out (a world without its
+      # things says so instead: `_set_out_job`, #757's review)
+      elif self._set_out_job(t):
+        out.append(prop)
     return out
 
   def _newest_offers(self) -> dict:
@@ -5904,7 +6024,7 @@ class HubLifecycle:
       self._unwatch_job(task_id)
     if self.producer is not None:
       for task in self.producer.tick(float(self.data.time), self.fundable_wh,
-                                     busy=self._worked_props):
+                                     busy=self._unoffered_props):
         self._say(f"TASK {task.id} offered: {task.description}")
     # ...and what no job holds now put away (#560), where the world's
     # activities are
@@ -6538,6 +6658,10 @@ class HubLifecycle:
     if task is None or not task.claimable(now, self.claim_budget_wh):
       return self._no_take(task_id, task,
                            self._not_mine(task, now, self.claim_budget_wh))
+    if self._held_back(task):
+      # ...nor while a restart holds its things back (#802): taken, its holder
+      # walked to where they go and held its own job's things away
+      return self._no_take(task.id, task, HELD_BACK)
     from pluggybot.economy.tasks import KINDS
     other = None
     if KINDS[task.kind].discharge == "act":
@@ -6810,8 +6934,11 @@ class HubLifecycle:
     # the wire just before its line and on the console beside it.
     call = getattr(decision, "call", None)
     if call:
+      # ...a refused one's status too, never what it said of whose limit
+      # (`CALL_OFF_WIRE`, #790's option 2: the console's and `decisions[]`'s)
       self._emit({"type": "call", "t": round(float(self.data.time), 3),
-                  "robot": self.root, "source": decision.source, **call})
+                  "robot": self.root, "source": decision.source,
+                  **{k: v for k, v in call.items() if k not in CALL_OFF_WIRE}})
     self._say(f"DECIDE {decision.summary()}", detail=call_said(call),
               doing=f"DECIDE {decision.shown()}" if decision.shown() else False)
     # THE CHAIN ENDS HERE (issue #221): any action but another recall clears
@@ -7920,9 +8047,11 @@ def home_activities(model, data):
   # stage 3): the chest's catch and the door's latch are physics they apply;
   # and the restaurant's place, its dishware put away until a job sets it
   # out (#560)
-  from pluggybot.home import restaurant, storeroom
+  from pluggybot.home import restaurant, storeroom, store
   acts += storeroom.activities(model, data)
   acts += restaurant.activities(model, data)
+  # ...and the shop's stock, where a world has it (#736)
+  acts += store.activities(model, data)
   return ActivitySet(acts)
 
 
@@ -8002,8 +8131,9 @@ def _hand_grader(check: str):
   """A hand job's check (`tasks.HAND_JOBS`'s value): its grader's module.
   The thing it grades is the job's target: a counter's prop, or the table a
   place is laid at."""
-  from pluggybot.challenge import door, drawer, lid, place, table
-  return {"drawer": drawer, "door": door, "place": place, "lid": lid, "table": table}[check]
+  from pluggybot.challenge import clear, door, drawer, lid, place, shelf, table
+  return {"drawer": drawer, "door": door, "place": place, "lid": lid, "table": table,
+          "shelf": shelf, "clear": clear}[check]
 
 
 def world_targets(world: str, book=None, procedures: bool = False,
@@ -8055,8 +8185,11 @@ def task_producer(board, world: str, book=None, cadence=None,
   it is called.
   """
   from pluggybot.economy.cadence import TaskProducer, default_cadence
+  from pluggybot.home import jobs
   cfg = world_config(world)
-  facts = {}
+  # ...what a job's draw sets out that its sentence names (#736: the
+  # shelf's labels; every other kind none)
+  facts = {"words": jobs.words}
   if cfg.get("places"):
     # WHERE A JOB IS (issue #419): each task area's address and directions,
     # what an offer naming it carries -- never a finer position
@@ -8265,7 +8398,9 @@ def shown_offers(life) -> list[dict]:
   what it pays, and whether it can be taken RIGHT NOW. The claimability
   flag is computed here rather than left to the model, because "can I
   afford this" is arithmetic with a right answer (issue #21). Never an
-  offer done TO this robot, nor one it declined (issue #228).
+  offer done TO this robot, nor one it declined (issue #228), nor one whose
+  things a restart holds back (#802, `HubLifecycle._held_back`): its
+  sentence says they were set out.
 
   ⚠ FILTERED ON `claim_budget_wh`, THE OFFER RAIL, NOT ON `spendable_wh`:
   where there is a mind the rail is off and the rules say an offer it
@@ -8274,9 +8409,10 @@ def shown_offers(life) -> list[dict]:
   """
   if life.tasks is None:
     return []
+  held = {t.id for t in life.tasks.offered() if life._held_back(t)}
   return life.tasks.context(float(life.data.time), life.claim_budget_wh,
                             limit=TASKS_SHOWN, reader=life.robot_name,
-                            hidden=life.declined)
+                            hidden=life.declined | held)
 
 
 def overseer_context(life) -> dict:
@@ -8485,11 +8621,11 @@ def world_config(world: str) -> dict:
     raise ValueError(f"unknown world {world!r} ({HUMANOID_HOME}; the quadruped's "
                      f"home_quad left with it in #559, the rover's in #376)")
   from pluggybot.home import world as home
-  from pluggybot.home import jobs
+  from pluggybot.home import jobs, store
   from pluggybot.home.areas import area_ids
   from pluggybot.humanoid import world as humanoid_world
-  from pluggybot.perception.tags import (BOARD_TAG_IDS, COUNTER_TAG_IDS, PLACE_TAG_IDS,
-                                         PLATE_TAG_IDS)
+  from pluggybot.perception.tags import (BOARD_TAG_IDS, COUNTER_TAG_IDS, LABEL_TAG_IDS,
+                                         PLACE_TAG_IDS, PLATE_TAG_IDS)
   return {
     "model": "models/home_world.xml", "model_name": HUMANOID_HOME,
     "body": "humanoid",
@@ -8515,11 +8651,16 @@ def world_config(world: str) -> dict:
     # ...the task areas' tags its robots find and remember (#419; the
     # humanoid's `find`, #559's stage 3): the house's -- the lab's plate
     # signs, the whiteboards' and the areas' -- the storeroom counter's row,
-    # over its four jobs (`home.storeroom`), and the restaurant's place card,
-    # out while its job is (#560, `home.restaurant`). No verb presses a
-    # plate, and its walks keep off none: one crossing a plate presses it.
+    # over its four jobs (`home.storeroom`), the restaurant's place card,
+    # out while its job is (#560, `home.restaurant`), and the shop shelf's
+    # labels, out while its job is (#736, `home.store`), as a look takes them
+    # (`humanoid.places.place_tags`) -- and the loading zone's pair where
+    # its job is (#761, `store.LOADING`). No verb presses a plate, and its
+    # walks keep off none: one crossing a plate presses it.
     "places": PLATE_TAG_IDS + tuple(t for ids in BOARD_TAG_IDS.values() for t in ids)
-              + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS,
+              + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS
+              + (LABEL_TAG_IDS if store.SERVED else ())
+              + (store.LOADING_TAGS if store.LOADING else ()),
     # ...and its hand jobs' targets by their kinds (`home.jobs`): the
     # storeroom counter's props (#559, stage 3), each the target of its job,
     # and the restaurant's table a place is laid at (#560)

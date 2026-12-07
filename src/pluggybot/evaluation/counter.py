@@ -486,6 +486,238 @@ def shelf_set_out(k: int) -> TableSetOut:
                      surface=SHELF_H)
 
 
+#: A TABLE CLEARED (#757, #560's bussing task, stage 1): table 0's place
+#: after a meal -- its plate, cup and fork used, a second plate and the trash
+#: (a drink can, a crumpled napkin) beside them -- and the tray on the table
+#: to the place's left the dishes go into, and the bin on the floor at the
+#: table's south-east corner the trash goes into (`activity.clearing`; Ben's
+#: calls 1-2, 11-30). Where each piece waits in T (x, y, m), how far either
+#: way it is drawn off it (m) and how far its turn is (rad) -- a piece ON
+#: another (`CLEAR_ON`) its offset from that one's drawn middle, resting on
+#: its floor. ⚠ #757's own layout does not fit: the tray stands in the band
+#: C2a measured (its middle 0.46 m ahead of the soles and 0.18-0.24 left,
+#: where the left hand set a plate taken 6 cm right of the line into it 12 of
+#: 12), and there the fork's laid spot (0.17, 0.16), its head to the card,
+#: reaches 0.295 m in under the tray's near wall; the plate taken by its left
+#: wall needs room for the jaw outside it (a plate 3 cm right of the line put
+#: the jaw on the tray's wall, 28 N, and it was never gripped) -- so the used
+#: plate lies 6 cm right of the line, as C2a's, and the rest on the right
+#: half, apart at a draw's worst: the second plate beside it, the crumpled
+#: napkin left on it, the fork beyond the plates, the cup beyond the second
+#: plate and the can at the table's right edge (a draft for Ben).
+CLEAR_SOURCES = {"plate": ((0.17, -0.06), (0.010, 0.006), math.pi),
+                 "fork": ((0.33, -0.10), (0.008, 0.005), math.radians(4.0)),
+                 "cup": ((0.34, -0.22), (0.008, 0.008), math.pi),
+                 "plate_2": ((0.17, -0.265), (0.008, 0.006), math.pi),
+                 "can": ((0.30, -0.34), (0.008, 0.008), math.pi),
+                 "napkin": ((0.02, -0.01), (0.015, 0.015), math.pi)}
+CLEAR_ON = {"napkin": "plate_2"}
+#: Where the tray's middle stands in T, its frame's x into the table, and how
+#: far either way it is drawn, m: 0.34 m deep and 0.28 across inside
+#: (`clearing.TRAY_IN`), its right wall 5.8 cm clear of the plate's rim at a
+#: draw's worst -- at 3.8 cm the outer pad of the plate's wall grip, landed
+#: 2-3 cm left of its aim, pinched the tray's wall at 113 N and the lift read
+#: held fast -- its left at the table's edge. And the bin's on the floor: its middle 0.55 m right of
+#: the place's line and 0.08 m out of the table's edge, where C2a's can and
+#: crumpled napkin, lifted 10 cm, went in 2 of 2 (#757's call 1).
+CLEAR_TRAY = ((0.33, 0.247), (0.010, 0.003))
+CLEAR_BIN = ((-0.08, -0.55), (0.020, 0.020))
+#: `clear_set_out(k)`'s stream is this and k: a stream of its own, never the
+#: table's set-out's nor the pieces' hidden draws (`dishware.draw`,
+#: `clearing.draw`).
+CLEAR_SEED = 7572
+
+
+@dataclass(frozen=True)
+class ClearSetOut:
+  """A table cleared k (#757): the dishware's hidden parameters
+  (`dishware.draw(k)`) and the rest's (`clearing.draw(k)`), where each piece
+  waits (world x, y, yaw) -- the dishware's three and what the meal left --
+  where the tray and the bin stand (x, y, yaw), the card's foot (x, y) and
+  facing, and the humanoid's start (x, y, heading)."""
+  k: int
+  load: object
+  clear_load: object
+  pieces: dict
+  containers: dict
+  card: tuple[float, float, float]
+  start: tuple[float, float, float]
+  #: What each piece rests on, its bottom's height, m: the table's top, or
+  #: a plate's floor (`CLEAR_ON`).
+  heights: dict
+  counter: None = None
+  surface: float = TABLE_H
+
+  def attach(self, spec) -> None:
+    """The card on the house's own table 0, each piece set out where it
+    rests, the tray on the table and the bin on the floor beside it: live, a
+    world of its own (the check's)."""
+    from pluggybot.activity import clearing as cl
+    from pluggybot.activity import dishware as dw
+    dw.attach_card(spec, self.card[:2], self.card[2], TABLE_H)
+    for name in dw.PIECES:
+      x, y, yaw = self.pieces[name]
+      dw.ATTACH[name](spec, (x, y), yaw, self.heights[name], getattr(self.load, f"{name}_kg"),
+                      self.load.friction)
+    for name in cl.PIECES:
+      x, y, yaw = self.pieces[name]
+      cl.attach_piece(spec, name, (x, y), yaw, self.heights[name], self.clear_load)
+    x, y, yaw = self.containers["tray"]
+    cl.attach_tray(spec, (x, y), yaw, TABLE_H)
+    x, y, yaw = self.containers["bin"]
+    cl.attach_bin(spec, (x, y), yaw)
+
+
+def clear_set_out(k: int) -> ClearSetOut:
+  """A table cleared `k` (seeded): each piece round `CLEAR_SOURCES`, the
+  tray round `CLEAR_TRAY` and the bin round `CLEAR_BIN`, each drawn off it
+  and turned, off a stream of its own; the card where the table set stands
+  it; the robot at the place facing in (north), as the table set's."""
+  from pluggybot.activity import clearing as cl
+  from pluggybot.activity import dishware as dw
+  if k < 0:
+    raise ValueError(f"a set-out is a whole number from 0, not {k}")
+  rng = np.random.default_rng((CLEAR_SEED, k))
+  north = math.pi / 2
+  pieces, at, heights = {}, {}, {}
+  for name in (*dw.PIECES, *cl.PIECES):
+    (x, y), (dx, dy), turn = CLEAR_SOURCES[name]
+    px, py = x + float(rng.uniform(-dx, dx)), y + float(rng.uniform(-dy, dy))
+    under = CLEAR_ON.get(name)
+    if under is not None:
+      px, py = px + at[under][0], py + at[under][1]
+    at[name] = (px, py)
+    heights[name] = TABLE_H + (dw.PLATE_FLOOR_T if under is not None else 0.0)
+    pieces[name] = (*place_to_world(px, py), north + float(rng.uniform(-turn, turn)))
+  containers = {}
+  for name, ((x, y), (dx, dy)) in (("tray", CLEAR_TRAY), ("bin", CLEAR_BIN)):
+    px, py = x + float(rng.uniform(-dx, dx)), y + float(rng.uniform(-dy, dy))
+    containers[name] = (*place_to_world(px, py), north)
+  base = table_set_out(k)
+  return ClearSetOut(k=k, load=dw.draw(k), clear_load=cl.draw(k), pieces=pieces,
+                     containers=containers, card=base.card, start=base.start, heights=heights)
+
+
+#: STOCKING THE SHOP'S SHELF (#736, #560's first store task, easy mode):
+#: the products on the cart at the shelf beside the slots (`home.store`),
+#: each over a label the draw names. Where each product waits on the cart,
+#: in the shelf's frame S (`home.store.to_world`: s along to the right as
+#: one faces it, d out of its front, from the cart's middle and its front
+#: edge), m -- the frame 19 cm in and the candle 21, each drawn 1.5 cm
+#: either way: 16 cm in, where the table's pieces lie, the colour camera
+#: looked down on the frame's face too steeply to read its tag, and 26 cm in
+#: no level grip of the frame planned; the frame 21 cm left of the robot's
+#: middle where it starts, in front of the left shoulder whose hand takes it
+#: (15 cm left, its grip planned nothing) -- how far its turn is, rad (the
+#: frame's face looking out of the shelf, the candle's any).
+STOCK_SOURCES = {"candle": ((0.15, -0.21), (0.015, 0.015), math.pi),
+                 "frame": ((-0.21, -0.19), (0.015, 0.015), math.radians(10.0))}
+#: Where an offline flight starts (`world`; the served job's begins wherever
+#: the robot is): its soles' middle this far out of the cart's front edge,
+#: in front of the cart's middle, facing the shelf, m.
+CART_GAP = 0.13
+#: `stock_set_out(k)`'s stream is this and k: a stream of its own, never the
+#: products' hidden draw's (`stock.draw`).
+STOCK_SEED = 7362
+
+
+@dataclass(frozen=True)
+class StockSetOut:
+  """Stocking k at the shop's shelf (#736): the products' hidden parameters
+  (`stock.draw(k)`), where each waits on the cart (world x, y, yaw), which
+  label each goes over ({product: label id}, the job's word), and the
+  humanoid's start (x, y, heading) -- and where the cart stands (x, y, yaw):
+  None at the shelf (`home.store.cart_place`), else in the loading zone
+  (`loading_set_out`, #761)."""
+  k: int
+  load: object
+  products: dict
+  slots: dict
+  start: tuple[float, float, float]
+  counter: None = None
+  cart: tuple[float, float, float] | None = None
+
+  def attach(self, spec) -> None:
+    """The cart, the labels and the products, set out (`home.store.attach`)
+    -- and where the cart stands in the loading zone, the rack's tags the far
+    reference's walks are placed by (`home.store.attach_loading`), which no
+    served house has (#761's review). A set-out's own world (`model_of`) has
+    none of the areas' tags: the far reference's walk to the cart finds the
+    shop's 70, so it flies in the house (`scripts/solve.py --feature far`)."""
+    from pluggybot.home import store
+    store.attach(spec, self, parked=False)
+    if self.cart is not None:
+      store.attach_loading(spec)
+
+
+def stock_set_out(k: int) -> StockSetOut:
+  """Stocking `k` (seeded): each product on the cart round `STOCK_SOURCES`,
+  drawn off it and turned, and each its own label -- the candle any of the
+  six, the frame any other -- off a stream of its own; the robot in front
+  of the cart, facing the shelf."""
+  from pluggybot.activity import stock as st
+  from pluggybot.home import store
+  if k < 0:
+    raise ValueError(f"a set-out is a whole number from 0, not {k}")
+  rng = np.random.default_rng((STOCK_SEED, k))
+  cart_front = store.CART_BACK_GAP + 2 * st.CART_HALF[0]
+  heading = store.facing_in()
+  products = {}
+  for name in st.PRODUCTS:
+    (s, d), (ds, dd), turn = STOCK_SOURCES[name]
+    s = store.CART_AT + s + float(rng.uniform(-ds, ds))
+    d = cart_front + d + float(rng.uniform(-dd, dd))
+    products[name] = (*store.to_world(s, d), heading + float(rng.uniform(-turn, turn)))
+  labels = list(st.LABEL_IDS)
+  slots = {}
+  for name in st.PRODUCTS:
+    slots[name] = int(labels.pop(int(rng.integers(len(labels)))))
+  sx, sy = store.to_world(store.CART_AT, cart_front + CART_GAP)
+  # the start is the pelvis's: the soles' middle stands `_stance_ahead()` before it
+  ahead = _stance_ahead()
+  start = (sx - ahead * math.cos(heading), sy - ahead * math.sin(heading), heading)
+  return StockSetOut(k=k, load=st.draw(k), products=products, slots=slots, start=start)
+
+
+#: STOCKING THE SHOP'S SHELF FROM THE LOADING ZONE (#761, #560's full store
+#: task, easy mode; Ben's defaults of 11-30): #736's cart standing in the
+#: loading zone in front of its rack (`home.store.loading_cart_place`), the
+#: products on it as on #736's cart -- round `STOCK_SOURCES`, off the cart's
+#: middle and its front edge, in the rack's frame -- each over the label
+#: #736's set-out k names (the job's word, `stock_set_out(k).slots`: one draw
+#: names one pair of labels whichever cart it sets out), and the robot at the
+#: cart as at #736's. The places and turns are a stream of their own, this
+#: and k: never #736's (whose draws chose its reference) nor the products'
+#: hidden draw's (`stock.draw`, which both kinds share).
+LOADING_SEED = 7611
+
+
+def loading_set_out(k: int) -> StockSetOut:
+  """Stocking `k` from the loading zone (seeded): each product on the cart
+  there round `STOCK_SOURCES`, drawn off it and turned as `stock_set_out`
+  draws it at the shelf, its label `stock_set_out(k)`'s; the robot in front
+  of the cart, facing the rack."""
+  from pluggybot.activity import stock as st
+  from pluggybot.home import store
+  if k < 0:
+    raise ValueError(f"a set-out is a whole number from 0, not {k}")
+  rng = np.random.default_rng((LOADING_SEED, k))
+  cart_front = store.LOADING_GAP + 2 * st.CART_HALF[0]
+  heading = store.facing_rack()
+  products = {}
+  for name in st.PRODUCTS:
+    (s, d), (ds, dd), turn = STOCK_SOURCES[name]
+    s = store.LOADING_AT + s + float(rng.uniform(-ds, ds))
+    d = cart_front + d + float(rng.uniform(-dd, dd))
+    products[name] = (*store.rack_to_world(s, d), heading + float(rng.uniform(-turn, turn)))
+  sx, sy = store.rack_to_world(store.LOADING_AT, cart_front + CART_GAP)
+  # the start is the pelvis's: the soles' middle stands `_stance_ahead()` before it
+  ahead = _stance_ahead()
+  start = (sx - ahead * math.cos(heading), sy - ahead * math.sin(heading), heading)
+  return StockSetOut(k=k, load=st.draw(k), products=products, slots=stock_set_out(k).slots,
+                     start=start, cart=store.loading_cart_place())
+
+
 def world(so, policy=None, noise: str | None = None):
   """A set-out's world: the house with the humanoid standing at its start,
   the counter and the prop on it -- the chest (`SetOut`), or a check's
@@ -523,6 +755,9 @@ def model_of(so):
   else:
     so.attach(spec)
   fix_static_inertials(spec)
+  from pluggybot import sleeping
+  from pluggybot.telemetry.protocol import ROBOT_ROOT
+  sleeping.enable(spec, (ROBOT_ROOT,))   # what rests asleep, the robot never (#779)
   spec.visual.map.znear = NEAR_M / spec.stat.extent
   return spec.compile()
 

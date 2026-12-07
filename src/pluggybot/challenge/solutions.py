@@ -397,18 +397,39 @@ PASS_PLATE_LEAST = 0.05
 #: 75 were (SimNotes, "The place laid from the pass").
 PASS_CUP_RIGHT, PASS_CUP_MID = 0.20, 0.15
 #: How far left of the stance's middle the fork's put-down may be aimed, m,
-#: past which it steps sideways first, and how far left that one step asks
-#: it to go (the step goes about half its way): past about 0.18 m its pull
-#: down crouched and swivelled the feet as the cup's did -- 25 of 37
-#: put-downs within 2.5 cm there, 54 of 57 at 0.11-0.17 m.
-PASS_FORK_LEFT, PASS_FORK_MID = 0.18, 0.14
+#: past which it steps sideways first (`PASS_FORK_STEP`), and how far left
+#: that step asks it to go (the step goes about half its way): past about
+#: 0.18 m its pull down crouched and swivelled the feet as the cup's did --
+#: 25 of 37 put-downs within 2.5 cm there, 54 of 57 at 0.11-0.17 m -- and
+#: aimed 0.17-0.18 m and unstepped, the pull down ended out of reach above
+#: the table 4 times in 40 and the fork was let go up to 8 cm over it (the
+#: kitchen shelf's 18 of 83 at its `SHELF_FORK_PUT`).
+PASS_FORK_LEFT, PASS_FORK_MID = 0.17, 0.14
 #: How far the cup set down may lie from where the card, looked at again with
-#: the cup down and still held, puts its place before it is lifted 1.5 cm,
-#: moved there and set down again, m: the reach and the pull down turned the
-#: stance under the hand 1-2.5 deg (a stance stepped sideways before them, 2.5
-#: deg), each degree 0.6 cm at the cup's place (SimNotes, "The place laid from
-#: the pass").
+#: the cup down and still held, puts its place before it is moved there
+#: (`PASS_CUP_SLIDE`), m: the reach and the pull down turned the stance under
+#: the hand 1-2.5 deg (a stance stepped sideways before them, 2.5 deg), each
+#: degree 0.6 cm at the cup's place (SimNotes, "The place laid from the pass").
 PASS_CUP_AGAIN = 0.01
+#: The cup's re-set (`PASS_CUP_AGAIN`) slid on the table, never lifted: the
+#: held cup moved where the card puts its place at the height its press left
+#: the hand, `PASS_CUP_SLIDE_UP` higher, and let go where the move ends, never
+#: taken back. Lifted 1.5 cm, the move went out of reach and swung the hand
+#: about 7 cm right, and the second press down drifted the cup 1-2.7 cm ahead;
+#: 2 mm up, the cup's friction on the table held the hand short inside the
+#: move's 1 cm arrival (`reach.ARRIVE_M`) and a cup came down 25.3 mm off
+#: where 5 mm up it came down 23.4; taken back by the kitchen shelf's undo of
+#: its round 9 (a `go`), a cup the jaws no longer held was dragged across the
+#: table at 0.56 m/s, a drop by the grade (SimNotes, "The place laid from the
+#: pass", round 14). The shelf's cup slides so too since its round 12.
+PASS_CUP_SLIDE_UP = 0.005
+PASS_CUP_SLIDE = ('''      pull("right", 0, 0, 1, 20, 0.015, give=0)
+      if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z")):
+        pass
+      pull("right", 0, 0, -1, 6, 0.05, give=0)
+''', '''      if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z") + %(cup_slide_up)g):
+        pass
+''')
 #: How far the plate's trip turns left after its walk to the pass, rad, before
 #: it walks up to the plate: the walk's `face` stops 5.6 deg short of square to
 #: the pass (median; sd 2.9), and turned right of square 8 deg or more, the
@@ -581,6 +602,86 @@ PASS_FORK = '''def lay_fork():
 '''
 
 
+#: THE PLATE READ AGAIN ONCE LAID (the loop of 11-30, B8): its hand home,
+#: the plate's own tag is read against the card's, standing still, and where
+#: it lies further than `PASS_CHECK` from its spot -- the grader's (`table.
+#: SPOTS`), off the card's face -- the hand takes it again at its wall's
+#: middle (at the pick's 6.6 cm the closing jaws shoved it 2.6 cm), lifts it
+#: 1.5 cm, moves it by what was read and sets it down again (`fix`): 3 of 3
+#: such re-takes came within 1.3 cm, and over 31 taken of every plate none
+#: ended past 2.5 cm. Never the cup's or the fork's: re-taken at the table,
+#: the cup's descent ran out of reach or its lift swung it (2 of 4 pushed
+#: out of the line), and the fork's reach or descent ran out of reach or its
+#: swing was refused (3 of 4 never moved it) (SimNotes, "The place laid from
+#: the pass", round 14). ⚠ Under the grader's 2.5 cm (`table.PLACE_M`) on
+#: purpose: over 676 reads the read erred a median 2.7 mm and up to 6.8, so
+#: a plate truly past 2.5 cm can read under it; the plates it takes that
+#: already lay within 2.5 cm risk a pass for that -- 30 of the 38 re-takes
+#: over rounds 2-4 and both bars, none put out, no drop, no fall, where 8
+#: past it came in.
+PASS_CHECK = 0.02
+#: The re-take's own moves; ⚠ a `move_hand` reading false lets the plate go
+#: where the hand is: of those 38, 5 read "held back", each having moved
+#: about its ask (1.9-2.9 cm), every plate ending within 1.7 cm, and none
+#: read out of reach.
+PASS_FIX = '''def fix(h, ex, ey, u, f):
+  if close_hand(h, f):
+    pull(h, 0, 0, 1, 20, 0.015, give=0)
+    if not move_hand(h, read(h + ".x") - ex, read(h + ".y") - ey, read(h + ".z")):
+      pass
+    pull(h, 0, 0, -1, 6, 0.05, give=0)
+    if not close_hand(h, 5):
+      pass
+    wait(0.5)
+  open_hand(h)
+  wait(0.4)
+  pull(h, 0, 0, 1, 20, u, give=0)
+'''
+PASS_PLATE_CHECK = '''  ex = 0
+  ey = 0
+  if spot(93):
+    a = atan2(read("spot.ny"), read("spot.nx"))
+    qx = read("spot.x") - %(plate_spot)s * cos(a)
+    qy = read("spot.y") - %(plate_spot)s * sin(a)
+    if spot(90):
+      px = read("spot.x")
+      py = read("spot.y")
+      gz = read("spot.z") + 0.0384
+      ex = px - qx
+      ey = py - qy
+  if ex * ex + ey * ey > %(check2)s:
+    move("left_shoulder_roll", 0.9)
+    move("left_elbow", 1.4)
+    open_hand("left")
+    if spot(90):
+      px = read("spot.x")
+      py = read("spot.y")
+    if reach("left", px, py + %(plate_wall)s, gz + 0.06, 0.5, 0, -0.866, 0, -1, 0):
+      pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0)
+      fix("left", ex, ey, 0.09, 80)
+    withdraw("left")
+'''
+#: The fork's put-down's step as the kitchen shelf's (`SHELF_FORK_STEP`):
+#: past `PASS_FORK_LEFT`, a step and a look, the card then held to the line
+#: again with one more of each (a step goes about half its way); each look
+#: after a step taken again once where it misses.
+PASS_FORK_STEP = ("""  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
+    if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+      pass
+    spot(93)
+""", """  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
+    if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+      pass
+    if not spot(93):
+      spot(93)
+    if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
+      if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
+        pass
+      if not spot(93):
+        spot(93)
+""")
+
+
 def _aim(v: float) -> str:
   """A put-down's aim as its source writes it: two decimals where they say
   it exactly, as the reference was first typed, else every digit."""
@@ -611,19 +712,45 @@ def _pass_terms() -> dict:
           "fork_at_a": _aim(PASS_FORK_AT[0]), "fork_at_b": _aim(PASS_FORK_AT[1])}
 
 
+def _check_terms() -> dict:
+  """Where the plate's spot lies off the card's tag as `spot` reads it, m:
+  the grader's spot (`table.SPOTS`, off the place frame's origin, the card
+  body's origin in the middle of its thickness: `table.place_frame`) less
+  the card's half its thickness and half its tag's film (the pass's
+  put-downs take the whole film, 0.2 mm further, as they were tuned: under
+  the read's noise either way); the plate's wall's middle off its own; and
+  `PASS_CHECK` squared. Its keys are its own: the shelf's terms name
+  `plate_s` otherwise."""
+  from pluggybot.activity import dishware as dw
+  from pluggybot.challenge import table as tb
+  face = dw.CARD[1] + dw.FILM / 2
+  return {"plate_spot": repr(round(tb.SPOTS["plate"][0] - face, 4)),
+          "plate_wall": repr(round(dw.PLATE_R - dw.PLATE_WALL_T / 2, 4)),
+          "check2": repr(round(PASS_CHECK * PASS_CHECK, 8))}
+
+
 def _pass_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the pass's reference: the procedures its runs call
-  (the walks to the pass and to the place, `near`, `go`) and its
-  three runs, a piece each, the address its offer gives in its finds."""
+  (the walks to the pass and to the place, `near`, `go`, `fix`) and its
+  three runs, a piece each, the address its offer gives in its finds, the
+  cup's re-set slid (`PASS_CUP_SLIDE`), the plate read again once laid
+  (`PASS_CHECK`) and the fork's put-down's step the shelf's
+  (`PASS_FORK_STEP`)."""
   place = TABLE_APPROACH
   for old, new in PASS_TO_PLACE:
     assert place.count(old) == 1, old
     place = place.replace(old, new)
-  terms = _pass_terms()
-  return ((PASS_TO % terms, place % terms, PASS_NEAR, PASS_GO),
-          (PASS_CUP % terms, PASS_PLATE % terms, PASS_FORK % terms))
+  terms = {**_pass_terms(), **_check_terms(), "cup_slide_up": PASS_CUP_SLIDE_UP}
+  assert PASS_FORK.count(PASS_FORK_STEP[0]) == 1 and PASS_CUP.count(PASS_CUP_SLIDE[0]) == 1
+  return ((PASS_TO % terms, place % terms, PASS_NEAR, PASS_GO, PASS_FIX),
+          (PASS_CUP.replace(*PASS_CUP_SLIDE) % terms, (PASS_PLATE + PASS_PLATE_CHECK) % terms,
+           PASS_FORK.replace(*PASS_FORK_STEP) % terms))
 
 
+#: ⚠ The pass's library and runs fill a library to its cap (`text.
+#: MAX_PROCEDURES`, 8: five procedures and three runs), as every flight and
+#: test that defines the whole kind in one `Library` does: another helper, or
+#: a run that keeps an extra def, is refused "library is full" there.
 PASS_LIBRARY, PASS = _pass_job()
 
 
@@ -656,6 +783,8 @@ PASS_LIBRARY, PASS = _pass_job()
 #:    `SHELF_STOW_Z` before the walk, the fork by a `pull` that holds its
 #:    line and turn, its hand at least `SHELF_FORK_LEFT` left of the middle;
 #:  - each piece put down only while its hand still holds it (`SHELF_HELD`);
+#:  - the pass's plate read again once laid (`PASS_PLATE_CHECK`, `fix`) and its
+#:    cup's re-set slid on the table (`PASS_CUP_SLIDE`), since round 12;
 #:  - the fork's put-down stepped toward the middle first past the shelf's own
 #:    line, `SHELF_FORK_PUT`, and held to it again after its step
 #:    (`SHELF_FORK_STEP`);
@@ -761,9 +890,10 @@ SHELF_FORK_LEFT = 0.25
 #: from the kitchen's shelf").
 SHELF_FORK_EDGE, SHELF_FORK_STOW_N = 0.425, 3
 #: How far left of the stance's middle the shelf's fork put-down may be
-#: aimed, m -- the shelf's own line, where the pass's is `PASS_FORK_LEFT`
-#: (0.18) -- past which it steps sideways first toward `PASS_FORK_MID`
-#: (0.14): on the shelf's trips the put-down aimed 0.17-0.18 m left failed 18
+#: aimed, m -- the pass's line too since the loop of 11-30
+#: (`PASS_FORK_LEFT`, one value) -- past which it steps sideways first
+#: toward `PASS_FORK_MID` (0.14): on the shelf's trips the put-down aimed
+#: 0.17-0.18 m left failed 18
 #: of 83, its pull down out of reach or the stance turning under it, where
 #: stepped from 0.18-0.19 1 of 42 did. A step goes
 #: about half its way, so the card looked at after it is held to the line
@@ -771,10 +901,13 @@ SHELF_FORK_EDGE, SHELF_FORK_STOW_N = 0.425, 3
 #: left 26 of 50 aimed past it, and 4 of those lost the fork at the put-down
 #: (SimNotes, "The place laid from the kitchen's shelf").
 SHELF_FORK_PUT = 0.17
-#: The pass's fork put-down's step (old) and the shelf's (new): past
-#: `SHELF_FORK_PUT`, a step and a look, the card then held to the line again
-#: with one more of each; each look after a step taken again once where it
-#: misses, as a bare look that misses ends the run with the fork in the hand.
+#: The fork put-down's step as `PASS_FORK` writes it (old: one step past
+#: `PASS_FORK_LEFT`) and as the shelf's runs take it (new); since the loop of
+#: 11-30 the pass's take the same form on their own line (`PASS_FORK_STEP`,
+#: `PASS_FORK_LEFT` one value with this): past `SHELF_FORK_PUT`, a step and a look, the card
+#: then held to the line again with one more of each; each look after a
+#: step taken again once where it misses, as a bare look that misses ends
+#: the run with the fork in the hand.
 SHELF_FORK_STEP = ('''  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
     if not step(0, read("spot.y") + %(fork_at_b)s - %(fork_mid)g):
       pass
@@ -796,28 +929,13 @@ SHELF_FORK_STEP = ('''  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
 SHELF_HELD = '''  if read("%s.held") < 0.5:
     return
 '''
-#: The cup's re-set (the pass's, `PASS_CUP_AGAIN`) taken back where its move
-#: reads false, the hand sent back to where that move began before the cup
-#: is set down: out of reach, the move swung the hand 5-8 cm to the right,
-#: and where it read false the cup came down 3-7 cm off in 7 of 8, each set
-#: down within 2.5 cm before (SimNotes, "The place laid from the kitchen's
-#: shelf"). Its `go` reads false only where the hand is no longer out or the
-#: robot fell (its distance is the swing's, under `pull`'s 0.6 m).
-SHELF_CUP_UNDO = ('''      if not move_hand("right", read("right.x") + dx, read("right.y") + dy, read("right.z")):
-        pass
-''', '''      rx = read("right.x")
-      ry = read("right.y")
-      rz = read("right.z")
-      if not move_hand("right", rx + dx, ry + dy, rz):
-        go("right", rx, ry, rz, 20, 0)
-''')
 #: What the shelf's runs change in the pass's, each (old, new) once: the
 #: trip's walk, the plate's turn, `near`'s distance, the left pre-pose, the
 #: cup's and the fork's looks (the fork's after `near` and after its
 #: pre-pose, and `near`'s own where all three miss), the cup's retries and
-#: its re-set's move taken back, each thin piece's stow before the walk, the
-#: fork's put-down held to its line after its step, and each put-down's
-#: check that its piece is still held.
+#: its re-set slid as the pass's is (`PASS_CUP_SLIDE`), each thin piece's
+#: stow before the walk, the fork's put-down held to its line after its step,
+#: and each put-down's check that its piece is still held.
 SHELF_FROM_PASS = {
   "cup": (("  to_pass(-0.10)\n", "  to_shelf(%(cup_s)g)\n"),
           ("  to_place(%(cup_facing)g)\n", "  to_place(%(cup_facing)g)\n" + SHELF_HELD % "right"),
@@ -882,7 +1000,7 @@ SHELF_FROM_PASS = {
       pass
     withdraw("right")
 '''),
-          SHELF_CUP_UNDO),
+          PASS_CUP_SLIDE),
   "plate": (("  to_pass(-0.18)\n  if not step(0, 0, %(plate_turn)g):\n    pass\n",
              "  to_shelf(%(plate_s)g)\n"),
             ("  near(90, 0.50, %(plate_aim)g)\n", "  near(90, %(plate_near)g, %(plate_aim)g)\n"),
@@ -945,51 +1063,658 @@ def _shelf_terms() -> dict:
                 "shelf_fork_left": SHELF_FORK_LEFT,
                 "fork_edge": SHELF_FORK_EDGE, "stow_n": SHELF_FORK_STOW_N,
                 "shelf_fork_put": SHELF_FORK_PUT,
-                "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4)})
+                "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4),
+                "cup_slide_up": PASS_CUP_SLIDE_UP})
   return terms
 
 
 def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the kitchen's shelf's reference: the walk to the
-  shelf, the pass's walk to the place, `near` and `go`, and the pass's three
-  runs changed where `SHELF_FROM_PASS` says, the address its offer gives in
-  its finds."""
+  shelf, the pass's walk to the place, `near`, `go` and `fix`, and the pass's
+  three runs changed where `SHELF_FROM_PASS` says, the address its offer
+  gives in its finds, the plate read again once laid as the pass's is
+  (`PASS_PLATE_CHECK`)."""
   from pluggybot.home import places as addresses
   from pluggybot.home import restaurant
   address = addresses.area(restaurant.TABLE)["address"]
   runs = []
-  for piece, source in (("cup", PASS_CUP), ("plate", PASS_PLATE), ("fork", PASS_FORK)):
+  for piece, source in (("cup", PASS_CUP), ("plate", PASS_PLATE + PASS_PLATE_CHECK), ("fork", PASS_FORK)):
     for old, new in SHELF_FROM_PASS[piece]:
       assert source.count(old) == 1, (piece, old)
       source = source.replace(old, new)
     runs.append(source)
-  # ...each run's terms the pass's, and the shelf's
-  terms = _shelf_terms()
-  _, place, near, go = PASS_LIBRARY
+  # ...each run's terms the pass's, the plate's read again once laid, and the shelf's
+  terms = {**_shelf_terms(), **_check_terms()}
+  _, place, near, go, fix = PASS_LIBRARY
   return ((SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
                        "last": round(SHELF_ACROSS - SHELF_FIRST, 4)},
-           place, near, go),
+           place, near, go, fix),
           tuple(source % terms for source in runs))
 
 
+#: ⚠ The shelf's library and runs fill a library to its cap (`text.
+#: MAX_PROCEDURES`, 8: five procedures, `fix` among them since round 12, and
+#: three runs), as the pass's do: another helper, or a run that keeps an extra
+#: def, is refused "library is full" in every flight and test that defines the
+#: whole kind in one `Library`.
 SHELF_LIBRARY, SHELF = _shelf_job()
+
+
+#: THE SHOP'S SHELF STOCKED (#736): the walk to the cart, then
+#: the shelf check's procedure from the check's start
+#: (`evaluation.hands_check.SHELF`, its labels filled from the job's,
+#: `job_routine`). The walk finds the shop's left wall tag (70) round the
+#: shop's address, walks to `STOCK_OUT` m
+#: out of the shelf in front of where the cart stands (off that tag by the
+#: store's layout, `home.store`), faces the shelf, steps to 0.62 m from the
+#: frame's tag, then in to leave the frame 0.35 m ahead and 0.19 m left
+#: (the check's start is 0.32 and 0.21: the looks that follow creep the
+#: stance in, nearer than 0.29 the frame's tag no longer reads, and every
+#: frame the walk's last look missed stood 0.25 m or more to the left, past
+#: the colour camera's side edge). ⚠ AT EACH OF THE TWO IT IS SQUARED OFF THE
+#: LINE FROM THE FRAME TO THE CANDLE (`square`), past 3 deg: square, the line
+#: lies 4.8 deg off the robot's side, to 2 either way over the set-outs'
+#: spread. Walked there and faced by its belief, the robot stood 10-12 deg off
+#: square in 5 of 9 flights, and the carried trips then took it out of the
+#: labels' view; squared once, the oblique step in turned it 2-4 deg again
+#: (SimNotes, "Stocking the shop's shelf"). ⚠ `square`'S LOOKS ARE TESTED: a
+#: walk whose look missed failed, and the job's runner stopped there, the
+#: check never begun.
+STOCK_APPROACH = '''def to_shelf():
+  budget(steps=30, seconds=900)
+  find(70, %(ax)g, %(ay)g, 600)
+  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)
+  face(%(facing)g)
+  spot(77)
+  if not step(read("spot.x") - 0.62, read("spot.y") - 0.21): pass
+  square()
+  spot(77)
+  if not step(read("spot.x") - 0.35, read("spot.y") - 0.19): pass
+  square()
+
+
+def square():
+  a = 0
+  if spot(77):
+    fx = read("spot.x"); fy = read("spot.y")
+    if spot(76): a = atan2(read("spot.x") - fx, fy - read("spot.y")) - 0.085
+  if a * a > 0.0027:
+    if not step(0, 0, a): pass
+'''
+#: How far out of the shelf's front the walk stops, m: half a metre further
+#: out than the check's start, in the aisle (1.68 m wide) clear of the cart.
+STOCK_OUT = 1.0
+
+
+def _stock_job() -> tuple[str, str]:
+  """The shelf job's reference: the walk to the cart (`STOCK_APPROACH`)
+  from the address its offer gives (its area's, the mall's), then the shelf
+  check's procedure (`hands_check.SHELF`, a template its job's labels fill)."""
+  from pluggybot.evaluation import hands_check
+  from pluggybot.home import areas, store
+  from pluggybot.home import places as addresses
+  address = addresses.area(store.SHELF)["address"]
+  _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
+  x, y = store.to_world(store.CART_AT, STOCK_OUT)
+  return (STOCK_APPROACH % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
+                            "dy": round(y - ty, 4), "facing": round(store.facing_in(), 4) + 0.0},
+          hands_check.SHELF)
+
+
+STOCK = _stock_job()
+
+
+#: THE SHOP'S SHELF STOCKED FROM THE LOADING ZONE (#761, stage 1; Ben's
+#: defaults of 11-30): #736's reference with a walk between its pick and its
+#: set-down. Two runs over the procedures they call (`FAR_LIBRARY`): the walk
+#: to the cart (`STOCK_APPROACH`, the shop's tag 70 found, the walk to where
+#: the store's layout puts the cart's standoff off it, then the rack's 85 found
+#: from there and the standoff taken off 85),
+#: then both trips -- each #736's own `one` (`hands_check.SHELF`), its
+#: sidestep carry a walk off tag 85 to `FAR_OUT` m out of the shelf in front
+#: of its label, its trip back cut: the walk back to the cart off 85 and a
+#: step in off the candle's tag take its place.
+FAR_RUN = '''def stock():
+  budget(steps=200, seconds=1500)
+  find(85, %(ax)g, %(ay)g, 120)
+  bx = read("find.x")
+  by = read("find.y")
+  one(%%(frame)d, 0, bx, by)
+  if not drive_to(bx + %(dx)g, by + %(dy)g, 300): pass
+  if not face(%(facing)g): pass
+  if spot(76):
+    side(read("spot.y") - 0.225)
+    if spot(76):
+      if not step(read("spot.x") - %(cin)g, read("spot.y") - 0.225): pass
+  one(%%(candle)d, 1, bx, by)
+'''
+#: How far out of the shelf's front the carried walk stops, m: its soles'
+#: middle, its label `FAR_LEFT` m to their left; #736's `near` steps it in to
+#: 0.5. From 0.9 (#761's stage 0's) an upper label's tag -- which a lower
+#: label is read off -- lies 19.3 deg below level, at the colour picture's top
+#: edge (19), and twice a label went unread there by every look (R1, round 2).
+FAR_OUT, FAR_LEFT = 0.75, 0.23
+#: How far ahead the walk back leaves the candle's tag before `one`'s `near`,
+#: m: within its three steps of the 0.34 it wants -- brought across first by
+#: #736's `side` (steps of at most 0.45 m): the walk back goes to where tag
+#: 85's found place puts the cart, which was off 0.25-0.5 m, past one step's
+#: 0.5 m, and the candle's pick never began (R1: 4 of 32, and a fall).
+FAR_CANDLE_IN = 0.45
+#: How far above its middle the frame is gripped for the long carry, m (Ben's
+#: call 3 on #761, its first lead): at its middle (#736's) the frame was lost
+#: at the walk's lift or past the staff door in 2 of 6 carries begun (round 1).
+FAR_FRAME_UP = 0.025
+#: How far back a pick steps where #736's `near` cannot read its product's tag,
+#: m (#736's steps sideways by its offset): the candle's aim, 0.34 m ahead and
+#: 0.225 m left, sits 33.5 deg off the head's facing, at the colour picture's 34
+#: deg edge -- a step that went long put it out, `near` stepped across, read it,
+#: stepped back and lost it again, and its closing `spot` ended the run (R5, and
+#: R1's frames). A label (`near`'s `w` 0.5) still steps sideways.
+FAR_UNREAD_BACK = 0.08
+#: How far left of #736's aim each product is set down, m (the frame, the
+#: candle): the drift along the board measured over R2-R5's set-downs, its
+#: right positive as one faces the shelf -- the frame +1.13 cm (sd 1.77, 184),
+#: the candle +0.60 (sd 1.50, 200) -- every set-down that missed its label's 4
+#: cm but one missed to the right.
+FAR_ALONG = (0.011, 0.006)
+#: Where the carried walk goes first, m west of the staff door's middle: past
+#: the door it turned into the aisle round the shelf's north-west corner, the
+#: carried hand on the inside of that turn -- the shelf's hardest touch on a
+#: carried frame was there in 5 of 22 (34-142 N), and 3 of R1's 6 frames let
+#: go on the walk fell at it or within 0.6 m past it; from here the walk goes
+#: down the aisle clear of it.
+FAR_PAST = 1.2
+
+
+def _far_terms() -> dict:
+  """The far reference's numbers off the store's layout: the mall's address
+  (its offer's), each walk's goal off the tag it is walked from -- the cart's
+  standoff off the shop's tag 70 (where tag 85 is looked for) and off 85
+  itself, and the first label's standoff off 85 (the others 0.25 m right)."""
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import areas, store
+  from pluggybot.home import places as addresses
+  address = addresses.area(store.SHELF)["address"]
+  _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
+  _, bx, by, _ = store.loading_tags()[0]
+  # the cart's standoff: as `STOCK_OUT` stands off #736's cart, its pelvis
+  cx, cy = store.rack_to_world(store.LOADING_AT, store.LOADING_GAP + STOCK_OUT
+                               - store.CART_BACK_GAP)
+  # the waypoint past the corner: FAR_PAST west of the staff door's middle
+  from pluggybot.home import world as home
+  px, py = home.BACK_X - FAR_PAST, sum(home.DOOR_LOADING_Y) / 2
+  # the first label's: its soles FAR_OUT out of the shelf, the label FAR_LEFT
+  # to their left, facing in; its pelvis `_stance_ahead()` behind them
+  import math
+  h, ahead = store.facing_in(), ct._stance_ahead()
+  right = store.axes()[2]
+  lx, ly = store.to_world(store.label_along(79), FAR_OUT)
+  lx, ly = lx + FAR_LEFT * float(right[0]), ly + FAR_LEFT * float(right[1])
+  lx, ly = lx - ahead * math.cos(h), ly - ahead * math.sin(h)
+  return {"ax": address["x"], "ay": address["y"], "gx": round(cx - tx, 4),
+          "gy": round(cy - ty, 4), "dx": round(cx - bx, 4), "dy": round(cy - by, 4),
+          "lx": round(lx - bx, 4), "ly": round(ly - by, 4),
+          "px": round(px - bx, 4), "py": round(py - by, 4),
+          "facing": round(store.facing_rack(), 4) + 0.0, "east": round(h, 4) + 0.0,
+          "cin": FAR_CANDLE_IN}
+
+
+def _rep(s: str, old: str, new: str) -> str:
+  assert s.count(old) == 1, old
+  return s.replace(old, new)
+
+
+def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
+  """The far reference: the procedures its runs call (`near` and `one`,
+  #736's own, `one`'s carry a walk; a callee defined before its caller) and
+  its two runs (the walk to the cart; both trips), its job's labels left for
+  the job to fill."""
+  from pluggybot.evaluation import hands_check
+  terms = _far_terms()
+  shelf = hands_check.SHELF
+  one = shelf[shelf.index("def one(lab,i):"):shelf.index("\n\ndef side(d):")] + "\n"
+  one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
+  one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
+  one = _rep(one, "+0.035*(lab>81);w=w+(0.19-w)",
+             f"+0.035*(lab>81)+{FAR_ALONG[0]:g}*(1-i)+{FAR_ALONG[1]:g}*i;w=w+(0.19-w)")
+  one = _rep(one, "  side(my-0.87+0.36*i-0.25*k+tz)\n",
+             "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
+             "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
+             "  if not face(%(east)g):pass\n")
+  one = one[:one.index("  if i==0:\n    a=0\n")]
+  near = shelf[shelf.index("def near(t,w,yt,o):"):]
+  # ...a pick's tag unread steps back, never across (a label's steps across)
+  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
+  walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
+  # ...its budget #736's and the second find's patience
+  walk = _rep(walk, "  budget(steps=30, seconds=900)\n", "  budget(steps=30, seconds=1200)\n")
+  # ...the cart's standoff by the layout off the shop's tag, the rack's tag
+  # found there round the job's address (in view at once, facing the rack: a
+  # find searches round the address its offer gives), the standoff off it
+  walk = _rep(walk, '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n'
+                    '  face(%(facing)g)\n',
+              '  drive_to(read("find.x") + %(gx)g, read("find.y") + %(gy)g, 180)\n'
+              '  face(%(facing)g)\n'
+              '  find(85, %(ax)g, %(ay)g, 300)\n'
+              '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n'
+              '  face(%(facing)g)\n')
+  return (near, side, one % terms), (walk % terms, FAR_RUN % terms)
+
+
+FAR_LIBRARY, FAR = _far_job()
+
+
+def _clear_approach() -> str:
+  """The table cleared's walk to its place: the table's (`TABLE[0]`), its last
+  step ahead taken in two where it is over 0.45 m, as the pass's walk to the
+  place takes it (`PASS_TO_PLACE`): a step goes 0.5 m at most, and asked
+  0.504-0.525 m (3 of 64 flights over the tour, #757's rounds 1 and 5) one was
+  refused, left no reading for the walk's next line, and ended the run before
+  the clear began. The served table reference's own walk is left as it is."""
+  from pluggybot.activity import dishware as dw
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import places as addresses
+  from pluggybot.home import restaurant
+  old = "  if not step(x - %(ahead)g + %(nearer)g, 0):\n    pass\n"
+  new = ("  x = x - %(ahead)g + %(nearer)g\n  if x > 0.45:\n    if not step(x / 2, 0):\n      pass\n"
+         "    h = h + read(\"step.turn\")\n    x = x / 2\n  if not step(x, 0):\n    pass\n")
+  assert TABLE_APPROACH.count(old) == 1
+  address = addresses.area(restaurant.TABLE)["address"]
+  ahead = ct.CARD_IN + ct.TABLE_GAP - dw.CARD[1] - dw.FILM
+  return TABLE_APPROACH.replace(old, new) % {
+    "ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4), "back": round(ahead + 0.3, 4),
+    "wider": WIDER, "nearer": NEARER, "facing": FACING}
+
+
+#: THE TABLE CLEARED (#757's stage 1): table 0's place after a meal cleared
+#: (`counter.clear_set_out`): the trash into the bin by the right hand, each
+#: dish into the tray by the left -- the fork, the plates, the second onto the
+#: first, and the cup last, which a plate's way to the stack knocked over --
+#: each from a stance stepped to it and carried to the tray by a step aside.
+#: Every tag read from 0.3 m back, the bin's turned to it; each hand placed
+#: at its hover off the piece's own tag where `spot` reads it there, else a
+#: dish off the card carried through the reach's reckoning of the stance's
+#: move and the trash off the card as read before the reach. ⚠ AN OFFSET
+#: READ AGAINST THE CARD IS TURNED BY THE CARD EDGE'S TURN SINCE THAT LOOK,
+#: AND EVERY STEP ASIDE FIRST TURNS THE STANCE BACK SQUARE TO THE RUN'S
+#: FIRST LOOK (`at`): the stance turns clockwise through the run; unturned,
+#: a plate's aim ran 0.3-0.4 cm a degree off, and every fork taken with the
+#: stance turned past 15 deg failed, 15 of 15, 4 falling. ⚠ The napkin is
+#: aimed 1.1 cm to the robot's left of where it reads: its grip's own bias
+#: is 1.6 cm right. ⚠ The reckoning's move reads the reach's bow as the feet
+#: moving (0.6 cm ahead at the median, #803), yet corrected by its turn alone
+#: 22 passed where 25 (A14's round 4). ⚠ BEFORE EACH
+#: DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
+#: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
+#: the arms' memory as a face for a minute, and plate 94's reach was refused
+#: for its swing against one 25 s old -- the job's minutes carry those 108 s.
+#: Stage 1's rounds are SimNotes, "Clearing a table"; not offered, never
+#: shown to a mind.
+CLEAR_AT = '''def at(w, a0):
+  spot(93)
+  e2 = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while e2 > 0.785:
+    e2 = e2 - 1.571
+  while e2 < -0.785:
+    e2 = e2 + 1.571
+  if e2 * e2 > 0.0009:
+    if not step(0, 0, e2):
+      pass
+    spot(93)
+  d = read("spot.y") - w
+  if d * d > 0.0009:
+    if not step(0, d):
+      pass
+'''
+CLEAR_CARRY = '''def carry(d):
+  if d * d > 0.0009:
+    if not step(0, d):
+      pass
+'''
+CLEAR_GO = '''def go(h, x, y, z, f, g):
+  dx = x - read(h + ".x")
+  dy = y - read(h + ".y")
+  dz = z - read(h + ".z")
+  d = sqrt(dx * dx + dy * dy + dz * dz)
+  if d > 0.01:
+    if not pull(h, dx, dy, dz, f, d, give=g):
+      pass
+  elif d > 0.002:
+    if not move_hand(h, x, y, z):
+      pass
+'''
+CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s, a0):
+  spot(93)
+  cx = read("spot.x")
+  cy = read("spot.y")
+  d = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while d > 0.785:
+    d = d - 1.571
+  while d < -0.785:
+    d = d + 1.571
+  r = x * cos(d) - y * sin(d)
+  y = cy + x * sin(d) + y * cos(d)
+  x = cx + r
+  r = bx * cos(d) - by * sin(d)
+  by = bx * sin(d) + by * cos(d)
+  bx = r
+  f = t > 0
+  if f > 0:
+    if spot(t):
+      x = read("spot.x")
+      y = read("spot.y")
+      z = read("spot.z") - 0.015
+  move("right_shoulder_roll", -0.9)
+  move("right_elbow", 1.4)
+  open_hand("right")
+  c = 0.707 * f
+  e = -1 + 0.293 * f
+  hz = z + 0.10 - 0.04 * f
+  ok = 0
+  if reach("right", x, y, hz, c, 0, e, 0, 1, 0):
+    ok = 1
+  gx = cx + bx
+  gy = cy + by
+  if ok * f > 0:
+    if spot(t):
+      x = read("spot.x")
+      y = read("spot.y")
+  if ok > 0:
+    go("right", x, y, hz, 20, 0)
+    if not move_hand("right", x, y, z):
+      pass
+    if not close_hand("right", 20 + 5 * f):
+      open_hand("right")
+      j = 0.025 * (f < 0.5)
+      if not move_hand("right", x + j, y, z + 0.03 * (f < 0.5)):
+        pass
+      if not move_hand("right", x + j, y, z):
+        pass
+      if not close_hand("right", 15 + 10 * f):
+        pass
+  if read("right.held") > 0.5:
+    ox = x - read("right.x")
+    oy = y - read("right.y")
+    gx = gx - ox
+    gy = gy - oy
+    if not pull("right", 0, 0, 1, 20, 0.10, give=0):
+      pass
+    wait(0.5)
+    h = read("right.z")
+    if s * s > 0.0009:
+      if not step(0, s):
+        pass
+      if spot(93):
+        gx = read("spot.x") + bx - ox
+        gy = read("spot.y") + by - oy
+      if not reach("right", gx, gy, h, c, 0, e, 0, 1, 0):
+        pass
+    else:
+      go("right", gx, gy, h, 20, 0)
+    open_hand("right")
+    wait(1)
+    if not pull("right", 0, 0, 1, 20, 0.06, give=0):
+      pass
+  withdraw("right")
+'''
+CLEAR_TAKE = '''def take(g, x, y, z, a0):
+  spot(93)
+  d = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while d > 0.785:
+    d = d - 1.571
+  while d < -0.785:
+    d = d + 1.571
+  r = x * cos(d) - y * sin(d)
+  y = read("spot.y") + x * sin(d) + y * cos(d)
+  x = read("spot.x") + r
+  gz = read("spot.z") - 0.0118
+  c = 1
+  e = 0
+  if g == 2:
+    gz = z
+    if spot(91):
+      x = read("spot.x")
+      y = read("spot.y")
+      gz = read("spot.z") - 0.015
+  if g == 1:
+    gz = gz + 0.0043
+    if spot(92):
+      x = read("spot.x")
+      y = read("spot.y")
+      gz = read("spot.z") + 0.0264
+      a = atan2(read("spot.ey"), read("spot.ex"))
+      while a > 0.79:
+        a = a - 1.571
+      while a < -0.79:
+        a = a + 1.571
+      c = cos(a)
+      e = sin(a)
+  move("left_shoulder_roll", 0.9)
+  move("left_elbow", 1.4)
+  open_hand("left")
+  k1 = 0.5 + 0.207 * (g == 2)
+  k2 = -0.866 + 0.159 * (g == 2)
+  y = y + 0.066 * (g == 0)
+  hz = gz + 0.06 + 0.04 * (g == 2) - 0.04 * (g == 0)
+  ok = 0
+  if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
+    ok = 1
+  w = ok
+  if ok * (g > 0) > 0:
+    if spot(93 - g):
+      x = read("spot.x")
+      y = read("spot.y")
+      w = 0
+  if w > 0:
+    t = read("reach.turn")
+    a = x - read("reach.dx")
+    b = y - read("reach.dy")
+    x = a * cos(t) + b * sin(t)
+    y = b * cos(t) - a * sin(t)
+  if ok > 0:
+    go("left", x, y, hz, 20, 0)
+    if g == 1:
+      if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
+        pass
+    elif not move_hand("left", x, y, gz):
+      pass
+  f = 80 - 55 * (g > 0)
+  r = 0
+  if ok > 0:
+    if not close_hand("left", f):
+      r = 1
+  if ok * r > 0:
+    open_hand("left")
+    if g == 0:
+      if not move_hand("left", x, y - 0.012, gz + 0.02):
+        pass
+      if not move_hand("left", x, y - 0.012, gz):
+        pass
+    if not close_hand("left", f):
+      pass
+  if ok > 0:
+    if not pull("left", 0, 0, 1, 20, 0.05, give=0):
+      pass
+    if g == 1:
+      go("left", 0.33, read("left.y"), read("left.z"), 20, 0)
+'''
+CLEAR_PUT = '''def put(g, u, v, tx, ty, a0):
+  spot(93)
+  d = atan2(read("spot.ey"), read("spot.ex")) - a0
+  while d > 0.785:
+    d = d - 1.571
+  while d < -0.785:
+    d = d + 1.571
+  x = read("spot.x") + tx * cos(d) - ty * sin(d) + u
+  y = read("spot.y") + tx * sin(d) + ty * cos(d) + v
+  z = read("spot.z") - 0.049
+  if g == 3:
+    if spot(90):
+      dx = read("spot.x") - x
+      dy = read("spot.y") - y
+      if dx * dx + dy * dy < 0.0036:
+        x = read("spot.x")
+        y = read("spot.y")
+        z = read("spot.z") + 0.0226
+  elif spot(98):
+    x = read("spot.x") + u
+    y = read("spot.y") + v
+    z = read("spot.z")
+  a = 0.5 + 0.207 * (g == 2)
+  b = -0.866 + 0.159 * (g == 2)
+  h = 0.10 + 0.075 * (g == 2)
+  ox = 0.01 * (g != 2)
+  oy = 0.084 * ((g == 0) + (g == 3))
+  if not reach("left", x - ox, y + oy, z + h, a, 0, b, 0, -1, 0):
+    pass
+  n = 0.11 + 0.04 * (g == 2)
+  d = 0
+  if pull("left", 0, 0, -1, 6, n, give=0):
+    d = read("pull.held")
+  if d < 0.5:
+    if read("left.held") > 0.5:
+      if pull("left", 0, 0, -1, 6, 0.05, give=0):
+        d = read("pull.held")
+  if d > 0.5:
+    if g != 2:
+      if not close_hand("left", 5):
+        pass
+      wait(0.5)
+    open_hand("left")
+    wait(0.4)
+    if not pull("left", 0, 0, 1, 20, 0.09, give=0):
+      pass
+    withdraw("left")
+'''
+CLEAR_RUN = '''def clear_table():
+  budget(steps=200, seconds=1500)
+  if not step(-0.30, 0):
+    pass
+  spot(93)
+  k = read("spot.x")
+  m = read("spot.y")
+  f = atan2(read("spot.ey"), read("spot.ex"))
+  spot(91)
+  ux = read("spot.x") - k
+  uy = read("spot.y") - m
+  uz = read("spot.z")
+  spot(95)
+  ay = read("spot.y") - m
+  spot(96)
+  nx = read("spot.x") - k
+  ny = read("spot.y") - m
+  nz = read("spot.z")
+  spot(92)
+  fx = read("spot.x") - k
+  fy = read("spot.y") - m
+  spot(90)
+  px = read("spot.x") - k
+  py = read("spot.y") - m
+  spot(98)
+  tx = read("spot.x") - k
+  ty = read("spot.y") - m
+  if not step(0, 0, -0.5):
+    pass
+  r = read("step.turn")
+  spot(99)
+  u = read("spot.x") + 0.15 * read("spot.nx")
+  v = read("spot.y") + 0.15 * read("spot.ny")
+  bx = u * cos(r) - v * sin(r) - k
+  by = u * sin(r) + v * cos(r) - m
+  if not step(0, 0, -r):
+    pass
+  spot(93)
+  if not step(read("spot.x") - 0.50, 0):
+    pass
+  at(-0.13 - ny, f)
+  trash(0, nx, ny + 0.011, nz + 0.026, bx, by, 0, f)
+  at(-0.32 - ay, f)
+  trash(95, 0, 0, 0, bx, by, -0.12, f)
+  at(0, f)
+  if not step(-0.30, 0):
+    pass
+  spot(93)
+  k = read("spot.x")
+  m = read("spot.y")
+  f2 = atan2(read("spot.ey"), read("spot.ex"))
+  q = 0
+  if spot(94):
+    qx = read("spot.x") - k
+    qy = read("spot.y") - m
+    q = 1
+  if not step(k - 0.50, 0):
+    pass
+  at(-fy, f)
+  take(1, fx, fy, 0, f)
+  if read("left.held") > 0.5:
+    carry(-fy - 0.08 + ty)
+    put(1, 0.0, 0.095, tx, ty, f)
+  else:
+    withdraw("left")
+  if read("left.held") < 0.5:
+    at(-0.05 - py, f)
+    wait(36)
+    take(0, px, py, 0, f)
+    if read("left.held") > 0.5:
+      carry(-0.05 - py - 0.08 + ty)
+      put(0, 0.03, -0.03, tx, ty, f)
+    else:
+      withdraw("left")
+  if q * (read("left.held") < 0.5) > 0:
+    at(-0.05 - qy, f)
+    wait(36)
+    take(0, qx, qy, 0, f2)
+    if read("left.held") > 0.5:
+      carry(-0.05 - qy - 0.08 + ty)
+      put(3, 0.03, -0.03, tx, ty, f)
+    else:
+      withdraw("left")
+  if read("left.held") < 0.5:
+    at(-uy, f)
+    wait(36)
+    take(2, ux, uy, uz - 0.015, f)
+    if read("left.held") > 0.5:
+      carry(-uy - 0.08 + ty)
+      put(2, -0.10, 0.075, tx, ty, f)
+    else:
+      withdraw("left")
+'''
+CLEAR_LIBRARY = (CLEAR_AT, CLEAR_CARRY, CLEAR_GO, CLEAR_TRASH, CLEAR_TAKE, CLEAR_PUT)
+CLEAR = (_clear_approach(), CLEAR_RUN)
+
 
 #: The procedures that discharge each job, by kind: each run in turn, a run
 #: that does not end ok the last.
 PROCEDURES = {"open_drawer": DRAWER, "open_door": DOOR, "place_cube": CUBE,
               "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS,
-              "set_table_shelf": SHELF}
+              "set_table_shelf": SHELF, "stock_shelf": STOCK, "stock_shelf_far": FAR,
+              "clear_table": CLEAR}
 #: ...and the procedures they call, by kind: put in the library first, run
 #: only by a call (#560's defs that call defs).
-LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY}
+LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY,
+                 "stock_shelf_far": FAR_LIBRARY, "clear_table": CLEAR_LIBRARY}
 
 
 #: The jobs by their place: the counter's props and the restaurant's table
 #: (`world_config`'s `jobs`) -- the place laid from the pass, and from the
-#: kitchen's shelf, is the table's.
+#: kitchen's shelf, and the place cleared, are the table's.
 TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
-           "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0"}
+           "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0",
+           "stock_shelf": "shop_shelf", "stock_shelf_far": "shop_shelf",
+           "clear_table": "dining_table_0"}
+
+
+def _words(kind: str, k: int) -> dict:
+  """What a job's offer at draw `k` names of what it sets out, the words its
+  sentence and our procedures for it are written with: the shelf's labels
+  (`{candle}`, `{frame}`, #736; stocked from the loading zone too, #761),
+  none for any other kind."""
+  if kind in ("stock_shelf", "stock_shelf_far"):
+    from pluggybot.home import store
+    return store.labels(k)
+  return {}
 
 
 def _def_name(source: str) -> str:
@@ -1015,6 +1740,9 @@ def job_routine(life, kind: str, world: str):
   from pluggybot.procedure import library as lib
   maker = task_producer(life.tasks, world, procedures=True)
   params, secret = maker._build(kind, TARGETS[kind])
+  # ...the words its draw's offer says (the shelf's labels, filled by the
+  # producer), which our procedures are written with too
+  words = _words(kind, int(secret.get("draw", 0)))
   task = life.tasks.offer(kind, TARGETS[kind], params=params, secret=secret, ttl=3000.0,
                           t=float(life.data.time))
   assert task is not None and life._claim_task(task.id), "the claim was refused"
@@ -1024,6 +1752,8 @@ def job_routine(life, kind: str, world: str):
   for source in LIBRARY.get(kind, ()):
     library.define(_def_name(source), source)
   sources = PROCEDURES[kind] if isinstance(PROCEDURES[kind], tuple) else (PROCEDURES[kind],)
+  if words:
+    sources = tuple(s % words if "%(" in s else s for s in sources)
   runs = []
   for source in sources:
     name = _def_name(source)
@@ -1041,6 +1771,10 @@ def job_routine(life, kind: str, world: str):
   return {"errand": result, "procedure": {k: run.get(k) for k in ("ok", "failedAt", "seconds")},
           "steps": [(st.get("verb"), st.get("ok"), st.get("why"), st.get("reason"))
                     for r in runs for st in r.get("steps", [])],
+          # ...and where each ran: the def its line is in ("" for the run's
+          # own), its line, the run it is in
+          "where": [(st.get("in", ""), st.get("line"), i) for i, r in enumerate(runs)
+                    for st in r.get("steps", [])],
           "locals": run.get("locals"), "secret": dict(secret),
           "grade": {"ok": bool(verdict.get("ok")), "reason": verdict.get("reason", ""),
-                    "points": verdict.get("points", 0)}}
+                    "points": verdict.get("points", 0), "metrics": verdict.get("metrics")}}
