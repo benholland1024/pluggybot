@@ -11,7 +11,10 @@ IN THE SERVED HOUSE SINCE ITS JOB IS OFFERED (#736's stage 1; Ben, 11-30):
 the served world's geometry fingerprint (`continuation.fingerprint`: both
 robots' maps and bodies were dropped at the deploy that brought it) and the
 scenes the site vendors (`telemetry.scene`). The offline check
-(`evaluation.counter.stock_set_out`) puts it into a world of its own.
+(`evaluation.counter.stock_set_out`) puts it into a world of its own. So
+are the loading zone's rack's tags (`LOADING`) since its job, the shelf
+stocked from the cart standing there, is offered (#761's stage 1; Ben,
+12-07): a second move of the fingerprint, at that deploy.
 
 The shelf's own frame here, S: from the middle of its boards' front edge on
 the floor, `s` along it to the right as one faces it and `d` out of its
@@ -21,7 +24,7 @@ their labels (79-84) and the products by theirs (76, 77).
 The store's members (`home.jobs`): a lifecycle sets it out for an
 offer, puts it back after a restart and keeps an offer off it while a
 robot touches it -- in a world that has it (`present`): `stock_shelf`'s
-(`economy.tasks`).
+and `stock_shelf_far`'s (`economy.tasks`), one at a time on its one shelf.
 """
 
 from __future__ import annotations
@@ -157,10 +160,11 @@ def loading_cart_place() -> tuple[float, float, float]:
 #: cart's middle).
 LOADING_TAGS = LOADING_TAG_IDS
 #: ...and whether a SERVED house has them, and so the loading zone's job:
-#: not yet (#761's stage 1 offers nothing). Put into a world here alone
-#: (`attach_loading`), they move its geometry's fingerprint, so a flight puts
-#: them into its own house (`scripts/solve.py --feature far`).
-LOADING = False
+#: since it is offered (the docstring). Put into a world here alone
+#: (`attach_loading`), they move its geometry's fingerprint. False takes
+#: them out of the served house, and the far kind's cadence row goes with
+#: them: its offer would still set the cart out there, by no tag.
+LOADING = True
 
 
 def loading_tags() -> list[tuple[int, float, float, float]]:
