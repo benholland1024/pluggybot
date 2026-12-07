@@ -554,6 +554,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
+    #: Whether both soles read planted over the odometry's last `PLANTED_S`
+    #: (#740's rule, a reading a tick), and how many of its readings did not
+    #: -- a tick the get-up held the legs among them: a verb over which the
+    #: count stood still stood on planted soles (`HumanoidBody.unplanted`,
+    #: #803).
+    self.planted = PlantedRun(int(round(PLANTED_S / (self._odo_every * model.opt.timestep))))
+    self.unplanted = 0
     #: Whose the legs are: "stand" (the standing policy's), "walk", or
     #: "getup" (the get-up policy's, and the arms with them).
     self.legs = "stand"
@@ -758,9 +765,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # 1.7-2.1 m in flights and Luca's 3.7 m live, past the wide search's 2.
     # Held, it is off by what the fall moved the body, a metre or so, which
     # the matcher's searches take back.
-    if self._steps % self._odo_every == 0 and self.legs != "getup":
-      q, _, _ = self.stand.joints.read(self.data)
-      self.odo.step(q, self.stand.trunk.gravity())
+    if self._steps % self._odo_every == 0:
+      if self.legs != "getup":
+        q, _, _ = self.stand.joints.read(self.data)
+        self.odo.step(q, self.stand.trunk.gravity())
+      self._read_planted()
     if self.head is not None:
       self.head.step()
     if self.sight is not None:
@@ -769,6 +778,21 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.sight.step(float(self.data.time), sees=self.legs != "getup")
     self._steps += 1
     self._on_step()
+
+  def _read_planted(self) -> None:
+    """One of the odometry's ticks, read by #740's rule (#803): whether both
+    soles read planted over its last `PLANTED_S`, counted where they did not
+    (`unplanted`) -- and a tick the get-up holds the legs, which the
+    odometry takes no reading of, empties the window and counts: a body
+    tumbling and rising reads nothing planted, nor its first 0.1 s back on
+    its feet."""
+    if self.legs == "getup":
+      self.planted.window.clear()
+      planted = False
+    else:
+      planted = self.planted.read(self.odo.apart, self.odo.spread)
+    if not planted:
+      self.unplanted += 1
 
   # ---- whose legs ------------------------------------------------------------
 
@@ -1234,6 +1258,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
              "moved": [self._moved_t, self._falls_seen],
              "went": self.went_t,
              "odometry": o.kept_state(),
+             # ...and whether its soles read planted, and how many readings
+             # did not (#803): a verb begun as the save came back reads its
+             # feet as it would have
+             "planted": {"window": [list(r) for r in self.planted.window],
+                         "unplanted": self.unplanted},
              # ...and its model of itself as the odometry last posed it,
              # which the LIDAR's band and a look are placed through
              "selfModel": o.sm.kept_state(),
@@ -1300,6 +1329,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...a save from before #675: it went at the restore, as far as anyone knows
     self.went_t = float(state.get("went", self.data.time))
     self.odo.restore_kept(state["odometry"])
+    # ...a save from before #803: its window begun afresh, its first 0.1 s
+    # reading nothing planted
+    planted = state.get("planted")
+    self.planted.window.clear()
+    if planted is not None:
+      self.planted.window.extend(tuple(r) for r in planted["window"])
+      self.unplanted = int(planted["unplanted"])
     # ...a save from before it: posed at the odometry's next tick
     if "selfModel" in state:
       self.odo.sm.restore_kept(state["selfModel"])

@@ -13904,8 +13904,9 @@ draws noise and moves the flight.
 less every correction from outside the legs' reckoning (a scan match, a
 station's look), summed, from a verb's start to its end, turned into the
 stance frame the robot stood in as it began: the reckoning a step measures
-its walk by. A posture carrying the pelvis over planted feet moves it not
-at all, however large the corrections summed since boot; a turn corrected
+its walk by. A posture carrying the pelvis over planted feet moves it only
+by the legs' own error (below), however large the corrections summed since
+boot; a turn corrected
 while the verb runs leaves the pelvis's place over the feet turned by it,
 at most that place times the turn (mm). The corrections come off the
 stance, never off the pelvis before its place is turned: the odometry moves
@@ -13919,6 +13920,62 @@ off the planted foot, so a sole that SLIDES is a move the reckoning never
 sees: past 15 deg of a reach's turn it read the soles' middle 1 cm short to
 5 cm long, and one withdraw that swivelled them 26.6 deg about a sliding sole
 read 0.3 cm of a true 11.4, as the belief did.
+
+**On planted soles, nowhere** (#803; `Body.unplanted`,
+`steps.PLANTED_TURN_RAD`). The legs' error is a bow's: B13 flew e0f21464
+with an observer reading the odometry's `apart` and `spread` at each of its
+ticks beside each sole's own place, heading and lowest corner -- the clear
+reference's two draws and 120 flights of the robots' own chest procedures
+of the weekend of 11-23 (A13's kit of their live tries), 484 reaches and
+withdraws -- and on 269 of the 346 that moved neither sole 1 cm or 2 deg
+the reckoning was 0.3 cm or more off the soles' middle, 0.60 cm at the
+median and 1.52 at most. So where #740's rule (`odometry.PlantedRun`, its
+0.1 s window read at every one of the odometry's ticks and carried across
+verbs; a tick the get-up takes the legs from empties it and counts) read
+both soles planted all the while the verb ran, and it turned under 5 deg,
+its `dx` and `dy` read 0; the turn reads as reckoned, within 0.45 deg of
+the soles' own on every verb flown. ⚠ THE SOLES' HEIGHTS NEVER SEE A FLAT
+SWIVEL: 31 verbs turned the stance 6.8-27.1 deg with both soles flat on the
+floor (no sole lifted 2 mm, `apart` within -4.4..6.4 mm, the spread 16.3 mm
+at most), their middle moving 1.2-4.7 cm, almost all sideways, 6-14 cm
+times the turn in radians, as if the robot pivoted on its heels; #740's
+rule read 19 of them planted throughout, where the issue's option 1,
+ungated, reads 0. Past 5 deg the move reads as reckoned, 0.7-5.8 cm off,
+short or long, as before.
+
+The gate was chosen on the first 62 chest flights and the two clear draws,
+308 verbs: none of their 174 phantoms reads through, and none of the 24
+verbs whose middle moved 1 cm or more reads 0, where ungated 16 of 1.2-4.6
+cm do. Of the gates tried (2, 3, 5, 8 and 12 deg), five is the widest at
+which none of those reads 0: the least planted swivel turned 6.8 deg, and
+at 8 deg four of 1.2-1.4 cm would read 0, at 12 six of up to 2.0. Of the 64
+verbs it reads 0 where a sole moved 1 cm or 2 deg, the middle moved 0.82 cm
+at most: in 43 a sole turned 2-4.7 deg about it (0.48 cm at most), in 16
+both soles slid apart alike (1.85 cm each at most, the middle 0.23), in 5
+it moved 0.46-0.82 cm as the stance turned 2.8-4.5 deg. Ungated, the
+error's tail is lower (p90 0.55 cm and 4.63 at most over the 308, against
+0.82 and 5.83: on some swivels the reckoning is further off than a 0), but
+a 0 claims "nowhere" for a true move. The other 58 chest flights, flown
+after the gate was chosen, are its held-out check: of their 176 verbs, 10
+moved the middle 1 cm or more, and the gate reads none of them 0 (ungated,
+3 swivels of 1.2-2.3 cm at 8.5-11.8 deg); one of their 95 phantoms reads
+through, a withdraw begun as `apart` moved 3.2 mm within 0.1 s; the error
+is 0.02 cm at the median, 0.62 at p90 and 5.40 at most, against today's
+0.59, 1.82 and 5.40, no verb 0.3 cm worse. Of their 8 flat swivels #740's
+rule read 3 planted throughout, and 3 more unplanted only by its stillness,
+`apart` moving at most 3.1, 3.8 and 5.0 mm within 0.1 s against `STILL_M`'s
+3: ungated, that margin alone keeps those three from reading 0. A step
+under 5 deg is #740's rule's to catch: a withdraw that lifted a sole and
+moved the middle 3.4 cm at 2.4 deg read unplanted. And a slide of both
+soles that turns them under 5 deg reads 0 where it read about 0 before: the
+reckoning takes the planted sole for a fixed point and never sees it slide
+(none of these verbs moved the middle 0.5 cm or more under 2 deg of turn
+without lifting a sole), so the rule sets no bound on the reckoned move: a
+bound of 2 cm would read through 7 bows that moved the middle under 0.07
+cm. Of the rule's other forms, a window as long as the verb let 12 of the
+first set's 174 phantoms through (a bow drifts `apart` past 3 mm over a
+long verb), and each tick's heights alone, without the window's stillness,
+read 22 of its 24 moves planted.
 
 **A reading moves what a procedure decides.** No decision of the body reads
 these, and our references fly as before, but a robot's own procedure that
