@@ -302,6 +302,87 @@ def test_a_reach_refused_before_it_ran_leaves_no_reading_of_the_feet():
   assert ran["steps"][-1]["reason"] == "withdraw.dx has no reading: `withdraw` has not run", ran
 
 
+class _Planted(_Swivels):
+  """A `_Swivels` whose legs say how many of their readings have not read
+  both soles planted (`Body.unplanted`, #803): a verb in `stepped` adds to
+  the count as its feet move, any other leaves it where it was."""
+
+  unplanted = 0
+  stepped = ()
+
+  def _swivel(self, verb):
+    super()._swivel(verb)
+    if verb in self.stepped:
+      self.unplanted += 3
+
+
+def _planted(reach=(0.0, 0.0, 0.0), withdraw=(0.0, 0.0, 0.0), stepped=()):
+  body = _Planted(*_bare())
+  body.moves = {"reach": reach, "withdraw": withdraw}
+  body.stepped = stepped
+  body.start_at(2.0, 1.0, math.pi / 2)
+  return body
+
+
+REACH_THEN_WITHDRAW = 'def a():\n    reach("left", 0.3, 0.2, 0.9)\n    withdraw("left")\n'
+
+
+def test_feet_whose_soles_read_planted_all_the_while_went_nowhere():
+  """#803: a bow carries the pelvis over planted feet, and the legs'
+  reckoning read up to 1.5 cm of it as the feet moving (SimNotes, "Where the
+  feet went"). Where both soles read planted at every reading while a reach
+  or a withdraw ran (`Body.unplanted` unchanged), its feet went nowhere; a
+  body that does not say (None) reads its feet as reckoned."""
+  moves = {"reach": (0.012, -0.008, 0.0), "withdraw": (-0.009, 0.004, 0.0)}
+  ran = _fly(REACH_THEN_WITHDRAW + READ_REACH + READ_WITHDRAW, _planted(**moves))
+  got = ran["locals"]
+  assert ran["ok"], ran
+  assert [got[k] for k in ("rdx", "rdy", "wdx", "wdy")] == [0.0, 0.0, 0.0, 0.0], got
+  assert (got["rturn"], got["wturn"]) == pytest.approx((0.0, 0.0), abs=1e-12)
+  # ...and the stub's own, which says nothing of its soles
+  ran = _fly(REACH_THEN_WITHDRAW + READ_REACH + READ_WITHDRAW, _swivelling(**moves))
+  got = ran["locals"]
+  assert (got["rdx"], got["rdy"], got["wdx"], got["wdy"]) == pytest.approx(
+    (0.012, -0.008, -0.009, 0.004), abs=1e-9)
+
+
+def test_feet_that_read_a_step_read_where_they_went_and_the_next_verb_is_its_own():
+  """A reading that was not planted while the verb ran -- a foot lifting or
+  landing, #740's rule -- leaves its feet's readings the reckoning's, as
+  before; and the next verb is judged on its own readings alone."""
+  body = _planted(reach=(0.03, -0.02, 0.02), withdraw=(0.01, 0.005, 0.0), stepped=("reach",))
+  ran = _fly(REACH_THEN_WITHDRAW + READ_REACH + READ_WITHDRAW, body)
+  got = ran["locals"]
+  assert (got["rdx"], got["rdy"], got["rturn"]) == pytest.approx((0.03, -0.02, 0.02), abs=1e-9)
+  assert (got["wdx"], got["wdy"]) == (0.0, 0.0), got
+
+
+def test_feet_on_planted_soles_keep_the_turn_they_read():
+  """Only the move is read as nowhere: the turn is the IMU's, true to under
+  0.5 deg on the chest's swivels (#803), and a bow's own small turn reads as
+  it went."""
+  ran = _fly('def a():\n    reach("left", 0.3, 0.2, 0.9)\n' + READ_REACH,
+             _planted(reach=(0.012, -0.008, 0.05)))
+  got = ran["locals"]
+  assert (got["rdx"], got["rdy"]) == (0.0, 0.0), got
+  assert got["rturn"] == pytest.approx(0.05, abs=1e-12)
+
+
+def test_feet_that_turned_flat_on_the_floor_read_where_they_went():
+  """The soles' heights never see a flat swivel: postures turned the stance
+  7-27 deg with both soles flat on the floor, their middle truly moving
+  1.2-4.7 cm, and #740's rule read 19 of 31 planted throughout (#803). A
+  verb that turned the feet `steps.PLANTED_TURN_RAD` or more reads where its
+  legs reckon they went, however the soles read; one that turned less,
+  nowhere."""
+  body = _planted(reach=(0.03, -0.02, 0.35), withdraw=(0.012, 0.004, -0.05))
+  ran = _fly(REACH_THEN_WITHDRAW + READ_REACH + READ_WITHDRAW, body)
+  got = ran["locals"]
+  assert (got["rdx"], got["rdy"], got["rturn"]) == pytest.approx((0.03, -0.02, 0.35), abs=1e-9)
+  assert (got["wdx"], got["wdy"]) == (0.0, 0.0), got
+  assert got["wturn"] == pytest.approx(-0.05, abs=1e-12)
+
+
 def _bow(body, dp):
   """The pelvis carried `dp` (stance frame, m) over planted feet, as a
   posture carries it and the odometry follows: its model of itself posed
@@ -343,6 +424,75 @@ def test_the_humanoids_feet_are_reckoned_by_its_legs_never_by_a_correction():
   r2 = body.reckoned
   assert r2[2] == pytest.approx(r0[2], abs=1e-12)
   assert math.hypot(r2[0] - r0[0], r2[1] - r0[1]) <= 0.17 * 0.05 + 1e-9
+
+
+def test_the_humanoid_counts_each_reading_its_soles_did_not_read_planted():
+  """`Body.unplanted` counts the odometry's ticks at which #740's rule did not
+  read both soles planted over its last 0.1 s (#803): standing still, none
+  once its window holds 0.1 s of planted readings; each tick a sole reads up
+  -- read after the tick that set it -- and the 0.1 s its window holds it;
+  and a tick the get-up holds the legs, which empties the window."""
+  body = _floor_body()
+  m = body.mission
+  body.run(body.settle_routine(0.5))
+  n, w = body.unplanted, m.planted.window.maxlen
+  assert w == 10 and n == w - 1, "...only while its window of 0.1 s filled"
+  body.run(body.settle_routine(0.2))
+  assert body.unplanted == n, "standing still, planted"
+  real = m.odo.step
+
+  def up(q, gravity):
+    real(q, gravity)
+    m.odo.apart = 0.01                             # ...a sole 1 cm up
+  m.odo.step = up
+  body.run(body.settle_routine(0.05))
+  assert body.unplanted == n + 5, "each tick a sole reads up"
+  m.odo.step = real
+  body.run(body.settle_routine(0.2))
+  assert body.unplanted == n + 5 + w - 1, "...and while the window holds it"
+  m.legs, taken = "getup", []
+  m.odo.step = lambda *a: taken.append(a)
+  for _ in range(m._odo_every):                    # ...one of its ticks
+    m._after_physics()
+  m.odo.step, m.legs = real, "stand"
+  assert not taken and body.unplanted == n + 5 + w and not m.planted.window, \
+      "a tick the get-up holds the legs reads nothing, empties the window, counts"
+
+
+def test_the_soles_planted_window_rides_a_restart():
+  """What the next verb's feet are read by rides a save (#345), so a verb
+  begun as the save comes back reads them as it would have; a save from
+  before #803 begins its window afresh, reading nothing planted for 0.1 s."""
+  body = _floor_body()
+  body.run(body.settle_routine(0.5))
+  state, arrays = body.mission.kept_state()
+  back = _floor_body()
+  back.mission.restore_kept(state, arrays)
+  assert list(back.mission.planted.window) == list(body.mission.planted.window)
+  assert back.unplanted == body.unplanted
+  del state["planted"]
+  old = _floor_body()
+  old.run(old.settle_routine(0.2))
+  assert old.mission.planted.window, "...a body that has run holds its readings"
+  old.mission.restore_kept(state, arrays)
+  assert not old.mission.planted.window, "...and a save from before #803 empties them"
+
+
+def test_the_soles_planted_window_holds_its_tenth_of_a_second_at_any_physics_step():
+  """#740's window is `PLANTED_S` of the odometry's readings however long
+  the physics step (#803's review): sized off `ODO_S` alone, a 3 ms step --
+  the odometry ticking every 9 ms -- held 90 ms of them."""
+  import mujoco
+  from pluggybot.body import body_for
+  from pluggybot.humanoid.mission import PLANTED_S
+  model = mujoco.MjModel.from_xml_string(hm.body_xml())
+  model.opt.timestep = 0.003
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  m = body_for(model, data).mission
+  tick = m._odo_every * model.opt.timestep
+  assert abs(m.planted.window.maxlen * tick - PLANTED_S) <= tick / 2, (m.planted.window.maxlen, tick)
 
 
 def test_the_robot_is_told_its_new_readings():
