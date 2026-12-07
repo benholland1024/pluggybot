@@ -109,6 +109,40 @@ step`). New lines:
   the periods before for anything a restore decides: before, a deploy's
   restore came from a save with no living body mid-move.
 
+### A walk's hand-over carries a lift that rose its 2 cm, whatever word ended it (#806, B15, `loop-handover`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` e0f21464), and no line is new. What a walk's
+report says moves only where the rule acts: a hand its hand-over let go of
+is now in its `carried` (and in `dropped` if its grip reads empty by the
+walk's end), where it was in neither.
+
+**The change** (`HumanoidMission._lift_routine`, `_came_away`; SimNotes,
+"Carrying, served"). Before a walk takes the legs, a hand out that holds is
+lifted 2 cm (#682). It was carried only where its pull's word read
+"distance": a pull whose arm's solve misses by more than 3 cm never reads
+it, and one whose posture is still coming runs on to the lift's 3 s bound,
+so a piece that rose its 2 cm was let go -- on the pass's bar, the cup of
+four tries in 64, risen 6.8-7.1 cm, thrown at 4.6 m/s. A lift is now carried
+where its word reads "distance" or its own reading of the hand's rise
+(`went`) reached 2 cm with its gripper still reading held, whatever the
+word.
+
+**How it is read**: nothing new is logged: a hand-over's lift and its word
+are in no line. What moves is a walk's `carried`, and the grades that name a
+piece that "came down ... with nothing holding it" just after a walk began.
+
+**What the period is for.**
+- **The acceptance**: no held piece let go at a walk's start with its lift
+  risen its 2 cm (the pass's four cups' mode; on the release tree it did not
+  recur in C12's 52 flights), and the carried drops (`dropped`) beside the
+  period before.
+- **What would close it**: a walk that carried a fixture whose lift rose 2
+  cm on another word -- a lever, a handle or a knob dragged, a step stalled
+  carrying it. (The chest's knob rises its 2 cm on the lid's hinge and reads
+  "distance": it was carried before this period too.)
+
 ### The dock's sighting rides a restart (#801, A12, `loop-801`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
