@@ -21,6 +21,9 @@ e2e/
 /*.pt
 /*.onnx
 /MUJOCO_LOG.TXT
+# The rules for agents working on the code sit beside it (#807), and COPY src/
+# would carry them into the image.
+**/CLAUDE.md
 __pycache__/
 *.pyc
 .venv/

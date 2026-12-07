@@ -21,7 +21,8 @@ Read alongside, not instead of:
   chain, with the criteria written before the robot sees the job.
 - `docs/Overseer.md` — the mind that will be choosing among these offers, and
   the hard limits on what it may be shown and what it may move.
-- `CLAUDE.md` — the short forms, including the measured energy figures.
+- `CLAUDE.md` — the short forms; the economy's, with the measured energy
+  figures, are in `src/pluggybot/economy/CLAUDE.md`.
 
 ---
 
@@ -643,13 +644,13 @@ as a checklist for the new kind:
 
 ### 8. Write it down, and re-emit the fixtures
 
-SimNotes for what was measured; a CLAUDE.md entry if a demo script came with
-it; **fold this doc's gaps back in** — that is what makes kind N+2 cheaper
-than yours was. Then regenerate the recording (protocol/README.md) in the
-deployed period's shape: offers and hunger are off by default, so a
-recording made without `--tasks` / `--metabolism` carries no `tasks` and no
-`metabolism` block for the website to build against — they go in once the
-deployed world runs them.
+SimNotes for what was measured; a `scripts/CLAUDE.md` entry if a demo
+script came with it; **fold this doc's gaps back in** — that is what makes
+kind N+2 cheaper than yours was. Then regenerate the recording
+(protocol/README.md) in the deployed period's shape: offers and hunger are
+off by default, so a recording made without `--tasks` / `--metabolism`
+carries no `tasks` and no `metabolism` block for the website to build
+against — they go in once the deployed world runs them.
 
 ---
 
@@ -722,7 +723,7 @@ deployed world runs them.
     acceptance-time vs battery clock, no-run == failure, no secret anywhere,
     visible expiry, what a restart keeps and what it fails
 [ ] every new assertion shown failing without its fix; one test run alone
-[ ] SimNotes; CLAUDE.md; fixtures regenerated in the period's shape
+[ ] SimNotes; scripts/CLAUDE.md; fixtures regenerated in the period's shape
 [ ] fold this doc's gaps back in, marked "found by building <kind>"
 [ ] MUJOCO_GL=egl uv run pytest -q; uv run ruff check src/ scripts/ tests/
 ```

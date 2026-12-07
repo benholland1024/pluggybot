@@ -5520,8 +5520,8 @@ a part of its own):
 - **The get-up stood** from every bare-floor fall (2.8-4.2 s), from all 48
   bowed falls as served, and in the house from 15 of 20. Falling forward
   off the landing's edge it stays down now, as on the post, where the
-  first head stood: CLAUDE.md's "off the landing ... still end stuck". The
-  other four are the first head's.
+  first head stood: humanoid/CLAUDE.md's "off the landing ... still end
+  stuck". The other four are the first head's.
 
 **The batches** (one pod; the first head's and the post's rows are stage
 3's, the sim deterministic: stage 3's staging run reproduced stage 2's
