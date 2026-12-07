@@ -8,7 +8,8 @@ back as a task the humanoids learn with their hands (#560).
 """
 
 #: Near-rigid contact for what is gripped and stacked: a block carries it,
-#: or what holds it is the solver's (CLAUDE.md, "A challenge is a task...").
+#: or what holds it is the solver's (challenge/CLAUDE.md, "A challenge is a
+#: task...").
 GRIP_SOLIMP = "0.99 0.999 0.0001"
 
 #: The blocks: a 26 mm cube, the size the rover's claw was measured against

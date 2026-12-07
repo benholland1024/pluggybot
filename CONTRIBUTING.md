@@ -11,10 +11,13 @@ in an issue before the code is. Issue #465 holds the current order of work
 and the decisions behind it.
 
 [CLAUDE.md](CLAUDE.md) is the file that every session reads before it
-starts. It is long because it holds every rule that an agent must not
-break. Each rule comes with the number behind it and the document where its
-story is told. Every session loads the whole file, so it keeps the rules
-short and leaves the stories to `docs/`. You do not need to read it first.
+starts. It holds the rules that every agent must not break. The rules for
+one area of the code are in a CLAUDE.md beside that code, such as
+`src/pluggybot/humanoid/CLAUDE.md`, and Claude Code loads one when a
+session first reads a file in that folder. The table in the root file lists
+them. Each rule comes with the number behind it and the document where its
+story is told. Sessions load these files whole, so they keep the rules
+short and leave the stories to `docs/`. You do not need to read them first.
 The docs that the README lists are a better start.
 
 ## How the repository is laid out
