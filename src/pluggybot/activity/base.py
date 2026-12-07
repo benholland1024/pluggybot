@@ -192,6 +192,17 @@ class Activity:
     the whole snapshot anyway."""
     self.flags = dict(state.get("flags") or {})
 
+  def part_way(self, data, living) -> str:
+    """What it is part-way through, for a LIVING robot, that only that
+    robot's own routine finishes, which a restore would leave to none, in a
+    few words -- or "": a stop asked by signal waits on past its bound for
+    it, then stops unsaved (`continuation.Keeper`, #804). `living`: the
+    roots of the robots alive -- a dead robot is never waited for, and what
+    it holds is saved in its hand (Webserver.md, "A restart is a
+    continuation"). Its own read of the world, as `sense` reads it; read
+    only once such a stop is asked. None by default."""
+    return ""
+
   # ---- plumbing ------------------------------------------------------------
 
   def set(self, **flags) -> None:

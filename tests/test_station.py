@@ -258,6 +258,32 @@ def test_charging_is_its_own_ports_catch():
     body.close()
 
 
+def test_a_plug_is_part_way_only_in_a_living_robots_hand():
+  """#804: a stop waits on past its bound for a plug in a hand only where
+  the hand is a LIVING robot's (`Station.part_way`): read in a dead one's,
+  a stop was held to its last bound, unsaved, and a death on the floor
+  holds off the periodic saves. A pair's pads are each their robot's, by
+  its root, four a robot -- and the catches read every pad, as they did."""
+  from types import SimpleNamespace
+
+  from pluggybot.robot import FIRST, SECOND
+  model, data, body, station = _house(pair=True)
+  try:
+    plug = int(station._plug_geoms[0])
+    for robot, other in ((FIRST, SECOND), (SECOND, FIRST)):
+      pads = station._pads[station._pad_roots == robot.root]
+      assert len(pads) == 4
+      assert all(model.geom(int(g)).name.startswith("r2_") == (robot is SECOND) for g in pads)
+      for pad in pads:
+        held = SimpleNamespace(ncon=1, contact=SimpleNamespace(geom=np.array([[plug, pad]])))
+        assert station._held(held)
+        assert station.part_way(held, {robot.root}) == "its plug in a hand"
+        assert station.part_way(held, {other.root}) == ""
+        assert station.part_way(held, set()) == ""
+  finally:
+    body.close()
+
+
 def test_a_humanoid_plugs_itself_in_from_its_seat():
   """The plug-in flown (`humanoid.charge`): off its own senses -- the
   station off its tags, its port off its model of itself -- it docks and

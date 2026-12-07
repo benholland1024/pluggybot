@@ -624,9 +624,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   placed through them until the next tick), ⚠ and the station as its dock last
   saw it, which its unplug places the station by where that station is chosen
   back (`HumanoidBody.kept_state`, #801; forgotten once an unplug takes the
-  plug out, and by `forget_world`). Never with a hand out (`Body.working`); a
-  test saving on a step every controller's period divides read a fresh reach as
-  kept.
+  plug out, and by `forget_world`). Its periodic save never with a hand out
+  (`Body.working`) -- a run's end and a stop past its bound save one (#804),
+  and the restore ends the routine that moves it; a test saving on a step every
+  controller's period divides read a fresh reach as kept.
 - ⚠ It rests standing (`way.py`: no motion command for `REST_S`, 8.6 s, no walk
   of its own, no hand out, on its feet) and is asked aside by #415's one rule
   and walk (`HumanoidWay`) beneath whatever routine holds it, its posture the
