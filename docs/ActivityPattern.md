@@ -350,7 +350,7 @@ deltas and each shipped a random half of the state changes. Guarded by
 [ ] pytest: rests-untriggered, latches, robot can trip it, toggle moved,
     flags reach a frame sparsely and survive a keyframe
 [ ] every new assertion shown failing without its fix
-[ ] SimNotes section; PluggyPlan status; CLAUDE.md entry
+[ ] SimNotes section; PluggyPlan status; activity/CLAUDE.md entry
 [ ] protocol/README.md + fixtures; bump protocolVersion if the SHAPE moved
 [ ] MUJOCO_GL=egl uv run pytest -q; uv run ruff check src/ scripts/ tests/
 ```

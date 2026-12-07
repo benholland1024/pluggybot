@@ -59,8 +59,8 @@ CHASSIS_RGBA = (0.2, 0.4, 0.8, 1.0)
 #: ...and the second robot's: purple, so two robots in one room are told
 #: apart at a glance -- on the site, which keeps the producer's colour per
 #: geom, and in the other robot's cameras, which render rgba. Paint, not a
-#: hint (CLAUDE.md: hints never ride as colours): a real second robot would
-#: be painted too.
+#: hint (telemetry/CLAUDE.md: hints never ride as colours): a real second
+#: robot would be painted too.
 SECOND_CHASSIS_RGBA = (0.55, 0.3, 0.8, 1.0)
 
 
