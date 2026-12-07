@@ -119,6 +119,13 @@ STUDY_TAG_IDS = (75,)
 DISH_TAG_IDS = (90, 91, 92)
 PLACE_TAG_IDS = (93,)
 DISH_TAG_SIZES = {90: 0.048, 91: 0.040, 92: 0.019, 93: 0.080}
+#: A table cleared (#757, `activity.clearing`): the second plate's, on its
+#: floor as the plate's; the trash's -- the drink can's on its top and the
+#: crumpled napkin's on its top (97 is kept for the folded napkin, a round of
+#: its own); the tray's on its floor and the bin's on its side facing the
+#: place -- each its black square, m. Clearing several tables starts at 100.
+CLEAR_TAG_IDS = (94, 95, 96, 98, 99)
+CLEAR_TAG_SIZES = {94: 0.048, 95: 0.040, 96: 0.019, 98: 0.080, 99: 0.080}
 #: The store's stock (#736, `activity.stock`): the candle's, on its top,
 #: and the desk frame's, on its face (78 is the lamp's, its own round's);
 #: and the shelf's slot labels, one on each slot's front edge, three on its
@@ -165,7 +172,8 @@ TAG_SIZES = {**{i: BLOCK_TAG_SIZE for i in BLOCK_TAG_IDS},
                                            *COUNTER_TAG_IDS, *RESTAURANT_TAG_IDS,
                                            *SHOP_TAG_IDS, *PARK_TAG_IDS, *ROOM_TAG_IDS,
                                            *STUDY_TAG_IDS, *LOADING_TAG_IDS)},
-             **DISH_TAG_SIZES, **STOCK_TAG_SIZES, **CHECKOUT_TAG_SIZES}
+             **DISH_TAG_SIZES, **STOCK_TAG_SIZES, **CLEAR_TAG_SIZES,
+             **CHECKOUT_TAG_SIZES}
 
 TAG_DIR = Path("models/tags")
 

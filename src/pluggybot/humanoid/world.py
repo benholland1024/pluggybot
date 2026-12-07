@@ -162,11 +162,14 @@ def home_spec(first_at=(1.5, 0.5), second_at=None, second_prefix: str = "r2_",
     attach_station(spec, pose, name=name, roots=roots, tags=tags)
   # ...and the storeroom's counter, its four jobs' props and its row of tags
   # (stage 3, `home.storeroom`), the restaurant's place's dishware, put
-  # away until a job sets it out (#560, `home.restaurant`), and the shop
-  # shelf's stock, put away so too (#736, `home.store`)
+  # away until a job sets it out (#560, `home.restaurant`) -- and a table
+  # cleared's things once its job is offered (#757) -- and the shop shelf's
+  # stock, put away so too (#736, `home.store`)
   from pluggybot.home import restaurant, store, storeroom
   storeroom.attach(spec)
   restaurant.attach(spec)
+  if restaurant.CLEAR_SERVED:
+    restaurant.attach_clearing(spec)
   if store.SERVED:
     from pluggybot.evaluation import counter as ct
     store.attach(spec, ct.stock_set_out(0))

@@ -123,9 +123,10 @@ def _free(spec, name: str, at, yaw: float, z: float):
 
 
 def attach_plate(spec, at, yaw: float, z: float, kg: float, friction: float,
-                 tags: bool = True, name: str = "plate") -> None:
+                 tags: bool = True, name: str = "plate", tag: int | None = None):
   """The plate at `at` (x, y) on the surface `z` up, turned `yaw`: its floor,
-  its wall in `PLATE_WALLS` boxes, its tag on the floor's middle."""
+  its wall in `PLATE_WALLS` boxes, its tag on the floor's middle -- the
+  plate's, or `tag` (a table cleared's second plate, `activity.clearing`)."""
   import mujoco
   body = _free(spec, name, at, yaw, z)
   fr = [float(friction), 0.005, 0.0001]
@@ -145,7 +146,9 @@ def attach_plate(spec, at, yaw: float, z: float, kg: float, friction: float,
                   pos=[r * math.cos(a), r * math.sin(a), PLATE_H / 2],
                   quat=[math.cos(a / 2), 0.0, 0.0, math.sin(a / 2)],
                   mass=float(kg) * wall / (area + wall) / PLATE_WALLS, friction=fr, rgba=rgba)
-  _film(body, f"{name}_tag", TAG_OF["plate"], TAG_SIZE["plate"], PLATE_FLOOR_T, spec, tags)
+  _film(body, f"{name}_tag", TAG_OF["plate"] if tag is None else tag, TAG_SIZE["plate"],
+        PLATE_FLOOR_T, spec, tags)
+  return body
 
 
 def attach_cup(spec, at, yaw: float, z: float, kg: float, friction: float,
@@ -266,12 +269,15 @@ def set_const(model) -> None:
   the count is 0: counted with the pieces set out, a put-away after held
   nothing -- they fell at g and were put back every second (Observatory.md,
   the period of `loop-k4`). So it is recomputed with every piece counted,
-  and the store's products (`activity.stock`, #736) with them -- the
-  checkout's pair too (#764)."""
+  and the store's products (`activity.stock`, #736) and what a table
+  cleared adds (`activity.clearing`, #757) with them -- the checkout's pair
+  too (#764)."""
   import mujoco
+  from pluggybot.activity import clearing
   from pluggybot.activity.stock import CHECKOUT_BODIES, PRODUCTS
   held = [b for b in (mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, p)
-                      for p in (*PIECES, *PRODUCTS, *CHECKOUT_BODIES))
+                      for p in (*PIECES, *PRODUCTS, *clearing.PIECES,
+                                *CHECKOUT_BODIES))
           if b >= 0]
   was = model.body_gravcomp[held].copy()
   extent, center = float(model.stat.extent), model.stat.center.copy()

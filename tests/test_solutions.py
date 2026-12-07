@@ -15,6 +15,8 @@ import ast
 import math
 from pathlib import Path
 
+import pytest
+
 SRC = Path(__file__).parent.parent / "src" / "pluggybot"
 
 
@@ -99,6 +101,248 @@ def test_the_pass_reference_is_a_library_the_served_language_takes():
   assert set(library.runnable()) == {"lay_cup", "lay_plate", "lay_fork"}
 
 
+def test_the_clear_reference_is_a_library_the_served_language_takes():
+  """The table cleared (#757's stage 1): the procedures its run calls, the
+  walk to the place and the clear compile against the served pair's
+  language in one library -- each source inside the language's cap, the
+  whole inside a library's -- and only the two runs are runnable alone."""
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import lang
+  from pluggybot.procedure import library as lib
+  library = lib.Library(world_facts(HUMANOID_HOME))
+  helpers = solutions.LIBRARY["clear_table"]
+  runs = solutions.PROCEDURES["clear_table"]
+  for source in (*helpers, *runs):
+    assert len(source) <= lang.MAX_SOURCE_CHARS
+    library.define(solutions._def_name(source), source)
+  assert [solutions._def_name(s) for s in runs] == ["to_table", "clear_table"]
+  assert all(e.valid for e in library.entries.values())
+  assert set(library.runnable()) == {"to_table", "clear_table"}
+
+
+def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
+  """The table cleared's walk to its place is the table's (`TABLE[0]`) but
+  its last step ahead, taken in two where it is over 0.45 m, as the pass's
+  walk takes it: a step goes 0.5 m at most, and asked 0.504-0.525 m (#757's
+  rounds 1 and 5, 3 flights of 64) the step was refused, its turn left
+  unread, and the walk's next line ended the run before the clear began.
+  The served table reference's own walk is left as it is."""
+  from pluggybot.challenge import solutions
+  walk, table = solutions.CLEAR[0], solutions.TABLE[0]
+  split = ("  if x > 0.45:\n    if not step(x / 2, 0):\n      pass\n"
+           "    h = h + read(\"step.turn\")\n    x = x / 2\n  if not step(x, 0):\n    pass\n")
+  assert walk.count(split) == 1
+  assert "x / 2" not in table
+  # ...and nothing else of the table's walk differs
+  head, tail = walk.split(split)
+  assert table.startswith(head.rsplit("\n", 2)[0]) and table.endswith(tail)
+
+
+def _clear_procedure(name: str):
+  """The table cleared's def `name` as the served world's language compiles it (`solutions.CLEAR`'s library
+  defined in full), with the facts it was compiled on."""
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in (*solutions.LIBRARY["clear_table"], *solutions.PROCEDURES["clear_table"]):
+    library.define(solutions._def_name(source), source)
+  return library.entries[name].procedure, facts
+
+
+def _clear_walk(monkeypatch, name: str, args: tuple, cards: list, until: str = "") -> list:
+  """The table cleared's def `name` handed `args`, run by the language's own evaluator to its end or through its
+  first `until`: every verb and call it makes, in order, each with its worked-out arguments. The card's tag (93)
+  reads `cards` in turn (its edge `ex`, `ey`), the last again thereafter. Every verb it tests does what it said;
+  no other tag is in the picture; a def it calls is not run."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import axes, lang
+  proc, facts = _clear_procedure(name)
+  seen, looks, made = {}, list(cards), []
+  for k in ("x", "y", "z", "nx", "ny", "ex", "ey"):
+    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
+  env = dict(zip(proc.params, args))
+
+  def value(expr):
+    return lang._eval(expr, env, SimpleNamespace(), facts)
+
+  def verb(st):
+    got = {k: v[1] if isinstance(v, tuple) and v[0] == "str" else value(v) for k, v in st[2].items()}
+    made.append((st[1], got))
+    if st[1] == until:
+      raise StopIteration
+    if st[1] == "spot":
+      if got["tag"] != 93:
+        return False
+      seen.clear()
+      seen.update(looks.pop(0) if len(looks) > 1 else looks[0])
+    return True
+
+  def walk(stmts):
+    for st in stmts:
+      if st[0] == "set":
+        env[st[1]] = value(st[2])
+      elif st[0] in ("verb", "call"):
+        verb(st)
+      elif st[0] == "while":
+        while lang._truth(value(st[1])):
+          walk(st[2])
+      elif st[0] == "if":
+        for cond, then in st[1]:
+          if cond[0] == "try":
+            ok = verb(cond[2])
+            held = (not ok) if cond[1] else ok
+          else:
+            held = lang._truth(value(cond))
+          if held:
+            walk(then)
+            break
+        else:
+          walk(st[2])
+  try:
+    walk(proc.body)
+  except StopIteration:
+    pass
+  return made
+
+
+def _clear_first_reach(monkeypatch, name: str, args: tuple, card: dict) -> dict:
+  """The table cleared's def `name` handed `args`, the card's tag (93) read at `card`, run through its first
+  `reach` (`_clear_walk`): that reach's worked-out arguments."""
+  made = _clear_walk(monkeypatch, name, args, [card], until="reach")
+  assert made and made[-1][0] == "reach", f"{name} reached nothing"
+  return made[-1][1]
+
+
+def _folded(a0: float, turn: float) -> float:
+  """The card's edge's change since a look at `a0`, the edge now at `a0 + turn`, as the reference folds it (to
+  within 45 deg, by 1.571)."""
+  d = math.atan2(math.sin(a0 + turn), math.cos(a0 + turn)) - a0
+  while d > 0.785:
+    d -= 1.571
+  while d < -0.785:
+    d += 1.571
+  return d
+
+
+def _turned(off: tuple, a0: float, turn: float) -> tuple:
+  """`off` turned by the card's edge's change `turn` as the reference folds it (`_folded`)."""
+  d = _folded(a0, turn)
+  return off[0] * math.cos(d) - off[1] * math.sin(d), off[0] * math.sin(d) + off[1] * math.cos(d)
+
+
+#: The card's edge at a look (`a0`) and its turn since, as the table cleared's pins try them: none, the stance
+#: turned clockwise as it drifts (by plate 90's take -0.4 to -24.4 deg over 96 flights), the edge read on the
+#: other sign, and the edge read half a turn round.
+CLEAR_TURNS = ((1.55, 0.0), (1.55, math.radians(-9.0)), (-1.58, math.radians(7.0)),
+               (1.55, math.radians(-9.0) + math.pi))
+
+
+def test_the_clear_takes_a_look_s_offset_turned_by_the_card_s_edge_since(monkeypatch):
+  """#757's stage 1 (the loop of 11-30's A14, round 2): the reference measures each piece against the card at a
+  look from 0.3 m back and adds that offset to the card as read at the take -- the stance turned in between,
+  and added unturned, plate 90's aim ran with the turn at 0.26-0.29 cm a degree across the reach (r -0.91 to
+  -0.95) and plate 94's at 0.42-0.51 along it. So the offset is turned by the card's horizontal edge's change
+  since the look (folded to within 45 deg: the edge's sign is the tag's), read off the same look that places
+  the card: turned, neither ran with the turn (r 0.03-0.43, medians 0.2 cm). Off the reference's own source,
+  run by the language."""
+  off = (-0.15, -0.06)
+  for a0, turn in CLEAR_TURNS:
+    a = a0 + turn
+    card = {"x": 0.50, "y": 0.02, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(a), "ey": math.sin(a)}
+    got = _clear_first_reach(monkeypatch, "take", (0, off[0], off[1], 0.0, a0), card)
+    dx, dy = _turned(off, a0, turn)
+    assert math.isclose(got["x"], card["x"] + dx, abs_tol=1e-9) and \
+      math.isclose(got["y"], card["y"] + dy + 0.066, abs_tol=1e-9), (a0, turn, got)
+
+
+def test_the_clear_trashes_at_a_look_s_offset_turned_by_the_card_s_edge_since(monkeypatch):
+  """The same for the napkin's (#757's stage 1, A14's round 2): its offset from the card, measured at the run's
+  first look, is turned by the card's edge's change since -- added unturned, its aim ran with the turn at 0.46
+  cm a degree along the reach (r +0.97); turned, -0.02 (r -0.16)."""
+  off = (0.03, -0.13)
+  for a0, turn in CLEAR_TURNS:
+    a = a0 + turn
+    card = {"x": 0.45, "y": 0.10, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(a), "ey": math.sin(a)}
+    got = _clear_first_reach(monkeypatch, "trash", (0, off[0], off[1], 0.80, 0.2, -0.4, 0, a0), card)
+    dx, dy = _turned(off, a0, turn)
+    assert math.isclose(got["x"], card["x"] + dx, abs_tol=1e-9) and \
+      math.isclose(got["y"], card["y"] + dy, abs_tol=1e-9) and math.isclose(got["z"], 0.90), (a0, turn, got)
+
+
+def test_the_clear_aims_the_napkin_at_its_look_1_1_cm_to_the_left():
+  """The run's napkin (#757's stage 1, A14's round 2): its first aim is its look's own offset from the card,
+  with nothing more along the reach -- the 2.5 cm further in that placed 28 of 32 on the older tree was making
+  up for the stance's turn, which the trash now takes off, and over-aimed where the stance had not turned (7 of
+  round 1's 8 misses) -- and 1.1 cm to the robot's left: where the stance had not turned, the aim stood 1.59 cm
+  to the right of the napkin's middle (round 1's 32 flights, residual sd 0.57), every napkin aimed 1.4 cm or
+  more right was missed, and the 1.1 cm (tuned on round 1's draws) left -0.12 cm on round 2's fresh ones. The
+  run's call of `trash` with the napkin's tag, its arguments worked out with every look's offset 0."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import lang
+  proc, facts = _clear_procedure("clear_table")
+  calls = [st for st in proc.body if st[0] == "call" and st[1] == "trash"]
+  env = {k: 0.0 for k in ("nx", "ny", "nz", "bx", "by", "f")}
+  got = [{k: lang._eval(v, env, SimpleNamespace(), facts) for k, v in st[2].items()} for st in calls]
+  napkin = [g for g in got if g["t"] == 0]
+  assert len(napkin) == 1, got
+  assert (napkin[0]["x"], napkin[0]["y"], napkin[0]["z"]) == (0.0, 0.011, 0.026), napkin
+
+
+def test_the_clear_turns_square_to_its_first_look_before_each_step_aside(monkeypatch):
+  """#757's stage 1 (the loop of 11-30's A14, round 3): the stance drifts clockwise 2-7 deg at nearly every step
+  and withdraw, and every flight whose fork take came with it turned past 15 deg since the run's first look
+  failed (15 of 15 over rounds 1-3 and the bar of f1f1bf06, 4 of them falling); and the cup's look from its
+  hover failed only past 5 deg (5.1-13.0), where its reach turned the waist 45 deg right, not 30, and the
+  head with it. So `at` reads the
+  card's edge against its angle at the run's first look (`a0`) and, where it has turned more than 0.03 rad
+  (1.7 deg; folded to within 45 deg), turns the stance back by that much and looks again before its step
+  across: by the fork's take the median turn went 4.78 -> 0.93 deg, the cup's look read 32 of 32 where 22 of
+  31, and 28 of 32 passed where 22, falls 1 -> 0 (draws 6116-6147). Off the reference's own source, run by the
+  language."""
+  w = -0.10
+  for a0, turn in CLEAR_TURNS + ((1.55, math.radians(1.5)), (1.55, math.radians(-2.0))):
+    a = a0 + turn
+    first = {"x": 0.50, "y": 0.02, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(a), "ey": math.sin(a)}
+    again = dict(first, y=0.06, ex=math.cos(a0), ey=math.sin(a0))
+    made = _clear_walk(monkeypatch, "at", (w, a0), [first, again])
+    e2 = _folded(a0, turn)
+    if abs(e2) > 0.03:
+      assert [v for v, _ in made] == ["spot", "step", "spot", "step"], (a0, turn, made)
+      back, across = made[1][1], made[3][1]
+      assert math.isclose(back["turn"], e2, abs_tol=1e-9) and back["ahead"] == 0 and back["left"] == 0, \
+        (a0, turn, back)
+      assert math.isclose(across["left"], again["y"] - w, abs_tol=1e-9), (a0, turn, across)
+    else:
+      assert [v for v, _ in made] == ["spot", "step"], (a0, turn, made)
+      assert "turn" not in made[1][1] and math.isclose(made[1][1]["left"], first["y"] - w, abs_tol=1e-9), \
+        (a0, turn, made)
+
+
+def test_the_clear_squares_every_step_aside_to_the_run_s_first_look():
+  """...and the run hands each of its seven `at` calls the card's edge as its first look read it (`f`), never the
+  second look's (`f2`, which turns only the second plate's offset): one heading the stance is held to all the
+  way through the run."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import lang
+  proc, facts = _clear_procedure("clear_table")
+  calls = []
+
+  def find(node):
+    if isinstance(node, tuple) and len(node) > 2 and node[:2] == ("call", "at"):
+      calls.append(node)
+    if isinstance(node, (tuple, list)):
+      for part in node:
+        find(part)
+  find(proc.body)
+  env = {k: 0.0 for k in ("ny", "ay", "fy", "py", "qy", "uy")}
+  env.update(f=0.37, f2=-0.29)
+  got = [{k: lang._eval(v, env, SimpleNamespace(), facts) for k, v in st[2].items()} for st in calls]
+  assert len(got) == 7 and all(g.get("a0") == 0.37 for g in got), got
+
+
 def _pass_cup_grip():
   """The pass reference's cup grip as its source says it: how far short of
   the cup's middle it is aimed along the fingers' way, how far under the
@@ -177,22 +421,68 @@ def test_solve_refuses_a_feature_whose_kind_has_no_reference(monkeypatch):
   assert "no reference is written for set_table_pass" in solve.refused("pass")
 
 
-def test_solve_names_every_start_one_flight_may_take(monkeypatch, capsys):
-  """`--view` and `--strip` fly one flight, so `--from tour` is refused -- and
-  the refusal names every start one flight may take, the pass's and the
-  kitchen shelf's among them (#682's stage C, the full task, its review: it
-  said "station or store", two of four)."""
+@pytest.mark.parametrize("one", [["--strip"], ["--record", "x.jsonl.gz"]],
+                         ids=["strip", "record"])
+def test_solve_names_every_start_one_flight_may_take(monkeypatch, capsys, one):
+  """`--view`, `--strip` and `--record` fly one flight, so `--from tour` is
+  refused -- and the refusal names every start one flight may take, the
+  pass's and the kitchen shelf's among them (#682's stage C, the full task,
+  its review: it said "station or store", two of four)."""
   import sys
   from pathlib import Path
-  import pytest
   monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
   import solve
-  monkeypatch.setattr(sys, "argv", ["solve.py", "--feature", "kitchen", "--from", "tour", "--strip"])
+  monkeypatch.setattr(sys, "argv", ["solve.py", "--feature", "kitchen", "--from", "tour", *one])
   with pytest.raises(SystemExit):
     solve.main()
   said = capsys.readouterr().err
   for start in ("station", "store", "pass", "shelf", "cart"):
     assert start in said.split("fly one:")[1], said
+
+
+def test_a_recorded_flight_is_the_house_the_site_draws(monkeypatch, tmp_path):
+  """`solve.py --record` (rooftop-media-2026 #525: the table laid, for a
+  video): a flight's stream names the house the site draws, `home_humanoid`
+  and its one robot -- a pair's name would draw a second robot standing
+  beside the first -- carries the job's moments and the robot's narration
+  between its frames, and has the house's scene beside it, the committed
+  fixture's, which the site replays it against."""
+  import gzip
+  import json
+  from pathlib import Path
+  from pluggybot.economy.scoring import evaluate
+  from pluggybot.home import restaurant
+  from pluggybot.lifecycle import HUMANOID_HOME, task_producer
+  monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+  import solve
+  life, _ = solve.hand_life(str(tmp_path), "station", noise="test")
+  out = tmp_path / "kept" / "telemetry.home_humanoid.jsonl.gz"
+  recorder = solve.record_flight(life, str(out))
+  try:
+    # ...the table's job as `challenge.solutions.job_routine` offers it
+    made, secret = task_producer(life.tasks, HUMANOID_HOME, procedures=True)._build(
+      "set_table", restaurant.TABLE)
+    task = life.tasks.offer("set_table", restaurant.TABLE, params=made, secret=secret,
+                            ttl=3000.0, t=float(life.data.time))
+    assert life._claim_task(task.id)
+    life.body.run(life.body.hold_routine(0.2))
+    life._say("laid")
+    life.tasks.resolve(task.id, evaluate("set_table", {}), t=float(life.data.time))
+  finally:
+    recorder.close()
+    life.body.close()
+  lines = [json.loads(line) for line in gzip.open(out, "rt")]
+  header = lines[0]
+  assert header["type"] == "header" and header["model"] == HUMANOID_HOME
+  assert list(header["robots"]) == ["pluggybot"] and header["accepts"] == []
+  said = [m.get("type") for m in lines]
+  for kind in ("task_offered", "task_claimed", "task_resolved", "event"):
+    assert kind in said, kind
+  assert any(m.get("key") for m in lines if "type" not in m), "no keyframe"
+  fixture = Path(__file__).resolve().parents[1] / "protocol" / "scene.home_humanoid.json"
+  assert (json.loads((out.parent / "scene.home_humanoid.json").read_text())
+          == json.loads(fixture.read_text()))
+  assert any((out.parent / "textures").glob("*.png"))
 
 
 def _calls(source: str) -> list[tuple[str, list]]:

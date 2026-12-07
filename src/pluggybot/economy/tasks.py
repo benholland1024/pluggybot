@@ -258,6 +258,11 @@ SHELF_MINUTES = 29
 #: its flight's clock (858 s from its claim to the shelf stocked), rounded up
 #: -- a claim leaves about 1,770 s. Its bar's flights were graded under 45.
 FAR_MINUTES = 44
+#: ...and the place cleared's (#757, stage 1; NOT OFFERED): the table's rule,
+#: three times its bar's slowest pass over the tour from the claim to the
+#: call, 599.7 s, rounded up (by its flight's clock, 611.0 s, 31) -- a claim
+#: leaves about 1,200 s. Its bar's flights were graded under 30.
+CLEAR_MINUTES = 30
 #: ...and the checkout's (#764, stage 1; NOT OFFERED): PROVISIONAL, the
 #: offline flights' limit until its reference's slowest pass is measured --
 #: at its offering the table's rule sets it, three times that pass.
@@ -427,6 +432,27 @@ KINDS: dict[str, TaskKind] = {
              "5 s later. The pieces were set out at t={offered}, when this job was offered. No "
              "errand does this: write the procedure.",
     estimate_wh=25.17, discharge="procedure", draws=True, minutes=SHELF_MINUTES),
+  # CLEARING THE TABLE (#757, #560's bussing task, stage 1; Ben's nine
+  # defaults of 11-30): the place after a meal -- two plates, the cup and the
+  # fork used, a drink can and a crumpled napkin among them -- cleared into
+  # the tray and the bin its offer sets out (`home.restaurant.SET_OUTS`),
+  # graded by the clear check's evaluator (`challenge/clear.py`). NOT OFFERED
+  # and in no world's cadence; its things are in no served house
+  # (`restaurant.CLEAR_SERVED`). Its sentence is a DRAFT for Ben (#757).
+  # MEASURED (`energy_spike.py` at d15fb0ba, its things compiled in for the
+  # flight, #757's review): from the research center's station, the dearest of
+  # the three, draw 0, the area remembered, 16.975 Wh over 469.6 s --
+  # rounded up; no `energy.json` row while no world offers it.
+  "clear_table": TaskKind(
+    "clear_table", task="clear_table", target_kind="table",
+    template="Clear the card's place at the restaurant's table: the trash into the bin; the plates "
+             "stacked flat in the tray, their middles within 3 cm; the cup, upright, and the fork "
+             "into the tray. Dishes set down, never coming down faster than 0.5 m/s "
+             "while nothing of yours holds them; all let go of, within {minutes} minutes of "
+             "taking this job, without falling; graded when you say you are done and 5 s later. "
+             "These were set out at t={offered}, when this job was offered. No errand does "
+             "this: write the procedure.",
+    estimate_wh=16.98, discharge="procedure", draws=True, minutes=CLEAR_MINUTES),
   # A CHECKOUT (#764, #560's checkout task, stage 1; Ben's ten defaults of
   # 11-30): the checkout's own candle and desk frame waiting on its counter's
   # near edge, each code held to its scanner's window until it reads, once,
@@ -453,7 +479,7 @@ KINDS: dict[str, TaskKind] = {
 HAND_JOBS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "place",
              "open_chest": "lid", "set_table": "table", "set_table_pass": "table",
              "set_table_shelf": "table", "stock_shelf": "shelf", "stock_shelf_far": "shelf",
-             "checkout": "checkout"}
+             "clear_table": "clear", "checkout": "checkout"}
 
 
 def kind_names() -> list[str]:
@@ -919,7 +945,7 @@ class TaskBoard:
     ⚠ TARGET FIRST. This is the answer to issue #21's defect: the estimate
     was per KIND, the far whiteboard cost the rover 0.14 Wh more than the
     near one, and a job claimed at 88 %% drew perfectly and then
-    died on the way back. CLAUDE.md says not to fix it by padding the
+    died on the way back. economy/CLAUDE.md says not to fix it by padding the
     table, and this is why -- padding deletes the near board from the demo
     cell, while a second measured row costs nothing and is true.
     """

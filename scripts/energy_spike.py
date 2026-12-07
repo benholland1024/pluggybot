@@ -517,12 +517,12 @@ def fold(out: dict, path: Path, world: str, measured_on: str) -> None:
   """`--write`: `out`'s rows into the energy table at `path`, and its
   `measuredOn` note where anything was written -- each job's row but one
   flown with its area forgotten (a first search of the map is never priced:
-  CLAUDE.md, "What an errand costs"), one whose pack ran dry (what it cost
-  is more than the pack), or one of a kind its world offers no robot (the
-  dearest row prices every errand that has none), and the explore's rate
-  and the charge's watts -- and nothing of a run in a house this script put
-  the shop's stock or the loading zone's tags into, which the served house
-  is not."""
+  economy/CLAUDE.md, "What an errand costs"), one whose pack ran dry (what
+  it cost is more than the pack), or one of a kind its world offers no
+  robot (the dearest row prices every errand that has none), and the
+  explore's rate and the charge's watts -- and nothing of a run in a house
+  this script put the shop's stock or the loading zone's tags into, which
+  the served house is not."""
   if out["stock"] or out.get("loading"):
     print("NOT written: flown in a house this script put the shop's stock or the loading "
           "zone's tags into, which the served one is not")

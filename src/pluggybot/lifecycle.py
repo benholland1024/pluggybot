@@ -5792,7 +5792,7 @@ class HubLifecycle:
       return
     self._set_out_job(self.tasks.get(str((msg.get("task") or {}).get("id", ""))))
 
-  def _set_out_job(self, task) -> None:
+  def _set_out_job(self, task) -> bool:
     """A hand job's offer sets its things out (#559, #560; `home.jobs`): a
     counter's prop back at rest, the table's dishware where the draw lays it
     out, their hidden dynamics drawn afresh -- the offer's secret draw -- and
@@ -5801,21 +5801,33 @@ class HubLifecycle:
     robot stands in the way of them (`_unoffered_props`): set out from under a
     hand, a door was clamped shut round it, and a drawer left out was a job
     paid for nothing. Silent for any other kind; idempotent, as a pair hooks
-    one board twice."""
+    one board twice. Whether it set them out."""
     from pluggybot.economy.tasks import KINDS
     from pluggybot.home import jobs
     if task is None or task.kind not in KINDS or not KINDS[task.kind].draws:
-      return
+      return False
     target, k = task.target, task.secret.get("draw")
     area = jobs.area_of(target)
     if area is None or k is None or not area.present(self.model):
       self._say(f"TASK {task.id}: this world has no {target} to set out")
-      return
+      return False
+    if not self._sets_out(area, task.kind):
+      self._say(f"TASK {task.id}: this world has nothing at the {target} to set out for "
+                f"{task.kind}")
+      return False
     area.set_out(self.model, self.data, target, int(k), kind=task.kind)
     act = self._target_activity(target)
     if act is not None:
       act.renew(self.model, area.drawn(target, int(k)))
     self._say(f"TASK {task.id}: the {target} is set out")
+    return True
+
+  def _sets_out(self, area, kind: str) -> bool:
+    """Whether this world has what an offer of `kind` sets out in `area`
+    (`home.jobs`), where the area says (the table's: a table cleared's tray
+    and bin, which no served house has in #757's stage 1)."""
+    sets_out = getattr(area, "sets_out", None)
+    return sets_out is None or sets_out(self.model, kind)
 
   def _worked_props(self) -> set:
     """The job targets whose things a robot is touching now (#559, #560;
@@ -5878,11 +5890,14 @@ class HubLifecycle:
     """An open job's things still put away -- set out for its newest offer,
     as the offer did (`_set_out_job`), once nothing touches them or stands
     where they go (`_unoffered_props`): a restart holds a set-out back where
-    a robot stood in the way, and nothing else sets it out again."""
+    a robot stood in the way, and nothing else sets it out again. Never one
+    whose things this world has not (`_sets_out`): said at its offer, never
+    again at every sweep while it stays open (#757's review)."""
+    from pluggybot.home import jobs
     if target in self._unoffered_props():
       return
     t = self._newest_offers().get(target)
-    if t is not None and t.open:
+    if t is not None and t.open and self._sets_out(jobs.area_of(target), t.kind):
       self._set_out_job(t)
 
   def _held_back(self, task) -> bool:
@@ -5918,7 +5933,7 @@ class HubLifecycle:
     for target, t in self._newest_offers().items():
       k = int(t.secret["draw"])
       area = jobs.area_of(target)
-      if t.open:
+      if t.open and self._sets_out(area, t.kind):
         area.set_out(self.model, self.data, target, k, kind=t.kind)
       else:
         area.redraw(self.model, self.data, target, k)
@@ -5958,8 +5973,9 @@ class HubLifecycle:
         area.put_away(self.model, self.data, prop)
         self._say(f"TASK {t.id}: a robot stands where the {prop}'s things go: "
                   "put away until it moves")
-      else:
-        self._set_out_job(t)
+      # ...reported only where they were set out (a world without its
+      # things says so instead: `_set_out_job`, #757's review)
+      elif self._set_out_job(t):
         out.append(prop)
     return out
 
@@ -6638,7 +6654,7 @@ class HubLifecycle:
     ⚠ The energy gate lives HERE and not in the errand: a task that cannot be
     afforded must not be claimable in the first place, because the reserve is
     only checked BETWEEN errands and a robot that starts a job it cannot
-    finish dies halfway through it (CLAUDE.md, "What an errand costs").
+    finish dies halfway through it (economy/CLAUDE.md, "What an errand costs").
     """
     if self.tasks is None:
       return False
@@ -8123,9 +8139,9 @@ def _hand_grader(check: str):
   """A hand job's check (`tasks.HAND_JOBS`'s value): its grader's module.
   The thing it grades is the job's target: a counter's prop, or the table a
   place is laid at."""
-  from pluggybot.challenge import checkout, door, drawer, lid, place, shelf, table
+  from pluggybot.challenge import checkout, clear, door, drawer, lid, place, shelf, table
   return {"drawer": drawer, "door": door, "place": place, "lid": lid, "table": table,
-          "shelf": shelf, "checkout": checkout}[check]
+          "shelf": shelf, "clear": clear, "checkout": checkout}[check]
 
 
 def world_targets(world: str, book=None, procedures: bool = False,

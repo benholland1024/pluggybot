@@ -1202,7 +1202,8 @@ def test_a_bare_offer_gives_its_kinds_minutes_and_is_graded_on_them(tmp_path):
     assert task.params["minutes"] == KINDS[kind].minutes
   assert {KINDS[k].minutes for k in HAND_JOBS
           if k not in ("set_table", "place_cube", "set_table_pass", "set_table_shelf",
-                       "stock_shelf", "stock_shelf_far", "checkout")} == {HAND_MINUTES}
+                       "stock_shelf", "stock_shelf_far", "clear_table",
+                       "checkout")} == {HAND_MINUTES}
   life = _life(tmp_path)
   task = life.tasks.offer("open_drawer", "drawer", ttl=3000.0, t=float(life.data.time))
   life.tasks.tasks[task.id] = replace(task, params={})
@@ -1311,9 +1312,10 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
 #: the release tree and is offered (Challenges.md §12).
 KEPT_FOR_OFFERING = ()
 #: ...and the kinds built and graded but never offered, paid nothing: the
-#: shelf stocked from the loading zone (#761's stage 1) and the checkout
+#: shelf stocked from the loading zone (#761's stage 1), a table cleared
+#: (#757's stage 1, its things in no served house) and the checkout
 #: (#764's stage 1)
-NEVER_OFFERED = ("stock_shelf_far", "checkout")
+NEVER_OFFERED = ("stock_shelf_far", "clear_table", "checkout")
 #: ...of which the checkout's area is in no served house (`checkout.SERVED`)
 UNHOUSED = ("checkout",)
 

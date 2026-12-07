@@ -3268,8 +3268,9 @@ lines, an act's claim and a take that did not happen are not.
 
 **Why** (#709). The rule told each robot that what the other "wants, what
 it is worried about and why it is doing what it does, you can only infer",
-and CLAUDE.md that `others` carries no battery, points, goals, thoughts or
-reasons, but every narrated line was `doing` until the next. On the 11-15
+and CLAUDE.md (now `src/pluggybot/mind/CLAUDE.md`) that `others` carries
+no battery, points, goals, thoughts or reasons, but every narrated line
+was `doing` until the next. On the 11-15
 wake (`~/pluggybot-training/live-1115/`, replayed under `loop-k4`'s rule as
 far as the export keeps the lines) the other's `doing` at the 380 answers a
 mind wrote itself was a row of its list of rules firing at 227 ("EVENT

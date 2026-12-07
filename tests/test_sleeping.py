@@ -422,3 +422,58 @@ def test_what_an_offer_sets_out_wakes_rests_where_it_goes_and_put_away_sleeps_st
     assert area.away(model, data, target), kind
   step(2 * mujoco.mjMINAWAKE)
   assert all(asleep(b) for b in free), "put away again, asleep again"
+
+
+def test_a_plate_at_rest_sleeps_on_every_top_a_place_lays_it_and_in_the_tray(monkeypatch):
+  """A plate at rest costs nothing (#758's call 9): its floor and its 16
+  wall boxes each rest on what it rests on, 69 contacts and 276 rows while
+  it is awake, but it sleeps, and a sleeping tree's contacts with what never
+  moves are not made. Set out on the table, the pass's top and the kitchen
+  shelf's board, and laid in a table cleared's tray -- alone, and two
+  stacked, the upper turned half a wall's pitch and shifted 3 mm, as a hand
+  leaves it -- it is asleep within 0.5 s (0.16-0.17 s measured), and the
+  step after, nothing touches it. ⚠ The tray is a mocap body, which MuJoCo
+  reads as always awake (`sleeping.update`): a plate in it sleeps all the
+  same."""
+  from pluggybot.activity import clearing as cl
+  from pluggybot.activity import dishware as dw
+  from pluggybot.home import restaurant
+  from pluggybot.humanoid.world import home_spec
+  monkeypatch.setattr(restaurant, "CLEAR_SERVED", True)
+  model = home_spec().compile()
+  data = mujoco.MjData(model)
+  mujoco.mj_forward(model, data)
+
+  def rests(names: tuple, what: str) -> None:
+    ids = [model.body(n).id for n in names]
+    trees = model.body_treeid[ids]
+    most = 0
+    for _ in range(250):
+      mujoco.mj_step(model, data)
+      bodies = model.geom_bodyid[data.contact.geom[:data.ncon]]
+      most = max(most, int(np.isin(bodies, ids).any(axis=1).sum()))
+      if (data.tree_asleep[trees] >= 0).all():
+        break
+    assert (data.tree_asleep[trees] >= 0).all(), (what, f"awake after 0.5 s at rest, {most} contacts")
+    assert most > 0, (what, "the premise: it settled on something")
+    mujoco.mj_step(model, data)
+    bodies = model.geom_bodyid[data.contact.geom[:data.ncon]]
+    assert not np.isin(bodies, ids).any(), (what, "asleep, and still touching")
+
+  for kind in ("set_table", "set_table_pass", "set_table_shelf"):
+    restaurant.set_out(model, data, restaurant.TABLE, 7, kind=kind)
+    rests(("plate",), kind)
+    restaurant.put_away(model, data, restaurant.TABLE)
+  restaurant.set_out(model, data, restaurant.TABLE, 7, kind="clear_table")
+  # the napkin the set-out lays on plate_2 is put away first, or it falls as
+  # plate_2 goes to the tray
+  dw.park(model, data, {"napkin": tuple(data.xpos[model.body("napkin").id][:2])})
+  tray = model.body("tray").mocapid[0]
+  x, y, z = data.mocap_pos[tray]
+  q = data.mocap_quat[tray]
+  yaw, floor = 2.0 * np.arctan2(q[3], q[0]), z + cl.TRAY_FLOOR
+  cl.place(model, data, {"plate_2": (x, y, yaw)}, {}, z, heights={"plate_2": floor})
+  rests(("plate_2",), "in the tray")
+  turned = yaw + np.pi / dw.PLATE_WALLS
+  cl.place(model, data, {"plate": (x + 0.003, y, turned)}, {}, z, heights={"plate": floor + dw.PLATE_H})
+  rests(("plate", "plate_2"), "two stacked in the tray")
