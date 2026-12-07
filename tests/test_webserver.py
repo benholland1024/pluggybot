@@ -789,6 +789,9 @@ class _FakeLife:
     self.dead = None
     self.resets: list = []
     self._standing_up = False
+    # ...and the world's activities, where serve.py hooks them: what a
+    # stop's wait for a body mid-move reads (#804)
+    self.activities = None
     self.run_args: tuple = ()
     self.run_kwargs: dict = {}
 
@@ -1281,6 +1284,52 @@ def test_a_deploys_signal_is_the_exit_lines_reason(monkeypatch, tmp_path, capsys
     for sig, h in before.items():
       signal.signal(sig, h)
   assert "vitals: exiting -- stopped by SIGTERM" in capsys.readouterr().out
+
+
+def test_a_stop_that_stopped_waiting_for_a_hand_says_so_after_the_exit_lines_words(
+    monkeypatch, tmp_path, capsys):
+  """#804: a deploy's SIGTERM with a hand out waits `STOP_WAIT_S` at most
+  (`continuation.Keeper`), and the exit line says how long and what it
+  waited for -- after `stopped by SIGTERM`, the words a reading of a run's
+  end keys on."""
+  import signal
+
+  from pluggybot import continuation
+  from pluggybot.tick import MissionAborted
+  serve = _load_serve()
+  before = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGINT)}
+
+  class _Held(_FakeLife):
+    def run(self, *a, **kw):
+      keeper = self.body.last_hooks[-1].__self__
+      now = [0.0]
+      keeper.clock = lambda: now[0]
+      self.body.working = True
+      signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+      keeper.step_hook()                           # waiting
+      self.data.time += continuation.PART_WAY_LEFT_S
+      now[0] = continuation.STOP_WAIT_S
+      with pytest.raises(MissionAborted):
+        keeper.step_hook()
+      return super().run(*a, **kw)
+
+  monkeypatch.setattr(serve, "HubLifecycle",
+                      lambda model, data, **kw: _Held(model, data, **kw))
+  monkeypatch.setattr(serve, "WsPublisher", _FakePublisher)
+  monkeypatch.setattr(sys, "argv", ["serve.py", "--free-run", "--world-state",
+                                    str(tmp_path / "w.npz")])
+  try:
+    serve.main()
+  finally:
+    for sig, h in before.items():
+      signal.signal(sig, h)
+  out = capsys.readouterr().out
+  assert ("world state: SIGTERM -- stopping at the next step with no living body "
+          "mid-move, after 0.1 s and within 5 s (8.5 s while a plug is in a hand, "
+          "then unsaved)\n") in out
+  assert "world state: SIGTERM -- stopping after 5.0 s mid-move (pluggybot: a hand out)\n" in out
+  assert ("vitals: exiting -- stopped by SIGTERM after 5.0 s mid-move "
+          "(pluggybot: a hand out); rss ") in out
 
 
 def test_flush_waits_for_the_queue_to_leave_and_gives_up_on_the_bound(mini_model):
@@ -1829,10 +1878,12 @@ def test_serve_pair_starts_in_the_images_environment_and_keeps_each_robots_docum
 def test_serve_keeps_the_world_and_a_signal_only_asks_it_to_stop(monkeypatch, tmp_path):
   """Issue #345. `--world-state` attaches a keeper to the seam and hands
   the run what there is to carry on from (nothing, the first time). A
-  SIGTERM -- a deploy, `docker stop` -- only ASKS: the next step boundary
-  ends the day, which then saves; a second signal stops at once."""
+  SIGTERM -- a deploy, `docker stop` -- only ASKS: a step boundary ends the
+  day once it has read what is part-way (#804), and the day then saves; a
+  second signal stops at once."""
   import signal
 
+  from pluggybot import continuation
   from pluggybot.tick import MissionAborted
   before = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGINT)}
   try:
@@ -1843,6 +1894,8 @@ def test_serve_keeps_the_world_and_a_signal_only_asks_it_to_stop(monkeypatch, tm
     handler = signal.getsignal(signal.SIGTERM)
     handler(signal.SIGTERM, None)
     assert keeper.stop_requested == "SIGTERM"
+    keeper.step_hook()                     # reading what is part-way
+    life.data.time += continuation.PART_WAY_LEFT_S
     with pytest.raises(MissionAborted):
       keeper.step_hook()
     with pytest.raises(KeyboardInterrupt):

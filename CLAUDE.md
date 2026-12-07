@@ -410,10 +410,29 @@ name you change, and read the rules it finds.
   past them and says so (`Flight`), and one in the stand-by holds a fresh 5
   s, so a branch a later pass takes (a charge) begins at another instant; a
   save at the loop's pass keeps its passes' times. ⚠ A signal only ASKS
-  (`Keeper.request_stop`); no save mid stand-up or mid-move (a humanoid
-  getting up is a policy part-way, one with a hand out is `Body.working`, one
-  stepping aside is a walk no routine holds: `Keeper.busy`), NEVER on a
-  crash. ⚠ A stop asked while paused ends the pause (#594,
+  (`Keeper.request_stop`); no periodic save mid stand-up or mid-move (a
+  humanoid getting up is a policy part-way, one with a hand out is
+  `Body.working`, one stepping aside is a walk no routine holds:
+  `Keeper.busy`), NEVER on a crash. ⚠ A stop waits for a LIVING body mid-move
+  `STOP_WAIT_S` (5 s, wall, `Keeper.clock`) at most, and for one lying dead
+  not at all (#804; Webserver.md): then it stops at the next step no death or
+  stand-up landed in and the run's end saves the world as it stands — Docker
+  kills 10 s after its SIGTERM, and waited out, an arm kept out was killed
+  unsaved; ⚠ while an activity is part-way for a living robot
+  (`Activity.part_way`, read whatever the arms are doing: a station's plug in
+  a living robot's hand — a dead one's would hold every stop to the last
+  bound, unsaved, and a death on the floor holds off the periodic saves: the
+  restore would undo it), on to `STOP_LAST_S` (8.5 s), then unsaved, its
+  count given back (a plug restored in its jaws is carried, its cup left
+  empty); ⚠ every stop reads what is part-way `PART_WAY_LEFT_S` (0.1 s) first
+  (a pad flickers off a plug in the jaws), but a stop asked while paused
+  stops at its step; with no stop asked, none of it runs (each a test). It
+  says so after `stopped by SIGTERM`, and every run's end that saves nothing
+  (`Keeper.finish`) says `world state: not saved`: a reading keys on both (a
+  crash and a second signal end as before, with their own exit lines). ⚠ One
+  physics stretch past the margin (a refused reach's posture search, 6-12 s)
+  still carries a stop past the kill; a `stop_grace_period` only adds room.
+  ⚠ A stop asked while paused ends the pause (#594,
   `HubLifecycle.stopping`): the world stops at that step and the run's end
   (`Keeper.finish`) saves it — unless a LIVING body was mid-move, when it
   gives back the restore `load` counted (paused, the keeper's hook never ran
