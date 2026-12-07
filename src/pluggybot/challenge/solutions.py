@@ -1346,6 +1346,7 @@ CHECKOUT_SIDE = '''def side(d):
       if not step(0,g):pass
       d=d-read("step.dy");e=e+read("step.dx")
   if e*e>0.0009:
+    if e*e<%(least2)g:e=%(least)g*e/sqrt(e*e)
     if not step(-e,0):pass
 '''
 CHECKOUT_SQUARE = '''def square(p,q,a):
@@ -1365,6 +1366,8 @@ CHECKOUT_NEAR = '''def near(t,xt,yt,o):
       d=read("spot.y")-yt;b=read("spot.x")-xt
       if d*d+b*b<=0.0009:return
     if read("register.lines")>r:return
+    s=sqrt(b*b+d*d)
+    if s*(s<%(least)g)>0:b=%(least)g*b/s;d=%(least)g*d/s
     if not step(b,d):pass
   spot(t)
 '''
@@ -1620,6 +1623,7 @@ def _checkout_terms() -> dict:
   from pluggybot.activity import scanner as sc
   from pluggybot.evaluation import counter as ct
   from pluggybot.home import checkout
+  from pluggybot.humanoid.body import STEP_SHORT_M
   from pluggybot.perception.tags import SCANNER_TAG_IDS, TAG_SIZES, plate_half_extent
   window = sc.WINDOW_HALF[1] + plate_half_extent(TAG_SIZES[SCANNER_TAG_IDS[0]]) + 0.002
   ta, tb = checkout.mat_tag()
@@ -1644,7 +1648,8 @@ def _checkout_terms() -> dict:
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1], 4),
           "scan_f": round(scan_b - frame_b, 4),
-          "mat_tag_left": round(tb - (mat_b - ct.ITEM_LEFT), 4)}
+          "mat_tag_left": round(tb - (mat_b - ct.ITEM_LEFT), 4),
+          "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6)}
 
 
 def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -1665,7 +1670,7 @@ def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
                               "pb": checkout.PAIR_B,
                               "stance_left": round(ct.CHECKOUT_SOURCES["checkout_candle"][0][1]
                                                    - ct.ITEM_LEFT, 4)}
-  return (CHECKOUT_SIDE, CHECKOUT_NEAR, CHECKOUT_SQUARE, CHECKOUT_ITEM % terms), (walk, CHECKOUT_RUN % terms)
+  return (CHECKOUT_SIDE % terms, CHECKOUT_NEAR % terms, CHECKOUT_SQUARE, CHECKOUT_ITEM % terms), (walk, CHECKOUT_RUN % terms)
 
 
 CHECKOUT_LIBRARY, CHECKOUT = _checkout_job()
