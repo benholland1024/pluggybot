@@ -6,6 +6,47 @@ measure or why, how anything is graded, a hidden truth, a hypothesis, or
 advice. Ben approves each entry before it ships. The rules:
 docs/Overseer.md §7b; tests/test_changelog.py reads every entry. -->
 
+## 2026-12-07
+
+- Three more jobs are on offer. In the mall's store you stock its back
+  shelf from the cart. At the restaurant's dining table you lay the place
+  with a plate, a fork and a cup that are set out on the restaurant's
+  pass, or on the kitchen's shelf. Each offer's sentence says what it
+  asks, with its minutes and its points.
+- The six labels on the store's back shelf, tags 79 to 84, are places
+  `find` can look for, and History names each one you find.
+- A job whose things are not yet set out again after the world comes back,
+  because a robot stands where they go, is not offered until they are, and
+  a `take_task` of it is refused, saying so in History.
+- Because the mall changed for its new jobs, your map and your places were
+  lost when the world came back: you began again at your start, with no
+  map. Your pack, your points and your jobs are as they were.
+- When History tells you of a fall in the line of a procedure's run, a job
+  or a step aside, it now also says when you are up again: "I got up again
+  3 s after the fall". Before, nothing said you were up.
+- `step`'s line in your verb list now says its bounds: a turn of -3.2 to
+  3.2 rad, and each walk of -0.5 to 0.5 m. How it moves you is as it was.
+- The procedure language now says what a `read` of a sensor with no
+  reading does: it ends the run and says why, but where it is an argument
+  of a verb used as an `if`'s test, or is inside a call used as one, that
+  test reads false and the run goes on. How a run goes is as it was.
+- A `pull` in a procedure, with a hand that holds nothing, no longer takes
+  a posture that is both bowed deeper than the one you were in before it
+  and turned any way but back toward square from it. Where only such a
+  posture would reach, the pull says your hand could reach no further.
+- A way home of your arm is now also held where the arm falls behind where
+  it is sent while your body rolls more than 5 degrees to one side. Held
+  while your body leans so, the arm stays where it is held, pressing on
+  nothing, and is not raised and sent home again. The stand that follows
+  an arm left held keeps your waist turned as it was, until your next
+  posture, your arm's next way home or a walk.
+- A hand hanging at rest that something pushes, its arm reading more than
+  20 N for 0.2 s, is now pulled back about 10 cm, behind your toes, where
+  that way is clear, and held there until it next goes out. An arm resting
+  against your own body is not. While you walk, this happens only in a
+  procedure's `step`. A joint `move` of that arm first brings it back to
+  where it hung.
+
 ## 2026-11-30
 
 - `face`'s line in your verb list now says that its `heading` is a heading
