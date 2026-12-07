@@ -1201,8 +1201,8 @@ def test_a_bare_offer_gives_its_kinds_minutes_and_is_graded_on_them(tmp_path):
     assert f"within {KINDS[kind].minutes} minutes" in task.description, kind
     assert task.params["minutes"] == KINDS[kind].minutes
   assert {KINDS[k].minutes for k in HAND_JOBS
-          if k not in ("set_table", "place_cube", "set_table_pass", "set_table_shelf")} \
-    == {HAND_MINUTES}
+          if k not in ("set_table", "place_cube", "set_table_pass", "set_table_shelf",
+                       "stock_shelf", "stock_shelf_far", "clear_table")} == {HAND_MINUTES}
   life = _life(tmp_path)
   task = life.tasks.offer("open_drawer", "drawer", ttl=3000.0, t=float(life.data.time))
   life.tasks.tasks[task.id] = replace(task, params={})
@@ -1294,18 +1294,34 @@ def test_a_restore_names_only_the_props_it_set_out(tmp_path):
 
 
 def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
-  """Each prop is a target of its own kind, on the challenges' gate."""
+  """Each prop is a target of its own kind, on the challenges' gate -- the
+  shop's shelf's too, since the served house has its stock (#736,
+  `store.SERVED`)."""
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in HAND_JOBS:
-    assert KINDS[kind].target_kind in here and KINDS[kind].discharge == "procedure"
+    assert KINDS[kind].discharge == "procedure"
+    assert KINDS[kind].target_kind in here, kind
   assert not set(storeroom.PROPS) & set(world_targets(HUMANOID_HOME))
+
+
+#: The table's kinds Ben's word of 11-30 offered and their readings on the
+#: release tree left out, their pay, minutes, energy and directions kept:
+#: none now -- the pass's and the kitchen shelf's each met its bar again on
+#: the release tree and is offered (Challenges.md §12).
+KEPT_FOR_OFFERING = ()
+#: ...and the kinds built and graded but never offered, paid nothing: the
+#: shelf stocked from the loading zone (#761's stage 1) and a table cleared
+#: (#757's stage 1, its things in no served house)
+NEVER_OFFERED = ("stock_shelf_far", "clear_table")
 
 
 def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
   """A served job's row is paid and the practice's beside it unpaid, each
   graded by the same evaluator; the humanoid's table shows its jobs' rows,
   and a table naming no world's kinds -- every `shown` row -- none of them,
-  nor the practice's."""
+  nor the practice's. A job no world offers is paid nothing (a kind left
+  out at a release would keep the pay its offering gave it, for its
+  offering, shown to no mind all the same: `KEPT_FOR_OFFERING`, none now)."""
   from pluggybot.economy import scoring
   from pluggybot.mind.overseer import world_kinds
   table = default_table()
@@ -1314,9 +1330,9 @@ def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
   for job, check in HAND_JOBS.items():
     assert scoring.EVALUATORS[job] is scoring.EVALUATORS[check]
     assert 0 == table[check].base
-    # ...paid where a world offers it, and nothing where none does (#682's
-    # stage C: the place laid from the pass, its reference read, never offered)
-    assert (table[job].base > 0) == (job in offered), job
+    # ...paid where a world offers it, and nothing where none does but a
+    # kind kept for its offering
+    assert (table[job].base > 0) == (job in offered or job in KEPT_FOR_OFFERING), job
   served = {r["task"] for r in table.as_context(challenges=True,
                                                 kinds=world_kinds(HUMANOID_HOME))}
   assert offered and offered <= set(HAND_JOBS)
@@ -1330,18 +1346,22 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   """Its address and directions (#419: every number in them a tag) and the
   minutes it gives from the claim; never a position."""
   from pluggybot.perception.tags import TAG_SIZES
-  board = TaskBoard()
-  maker = task_producer(board, HUMANOID_HOME, procedures=True)
-  offered = list(maker.cadence.kinds)
+  from pluggybot.economy.cadence import default_cadence
+  offered = list(default_cadence(HUMANOID_HOME).kinds)
+  # ...one of each standing at once: more than the board's cap
+  maker = task_producer(TaskBoard(max_offered=len(offered)), HUMANOID_HOME, procedures=True)
+  assert list(maker.cadence.kinds) == offered
   # ...each once its reference passed there (cadence.json's note): the table's
-  # 24 of 32 and the cube's 28 of 32 over the tour (#560) -- all but the place
-  # laid from the pass and from the kitchen's shelf, never offered (#682's
-  # stage C, Ben's call)
-  assert set(HAND_JOBS) - set(offered) == {"set_table_pass", "set_table_shelf"}
+  # 24 of 32 and the cube's 28 of 32 over the tour (#560), and since Ben's
+  # word of 11-30 the shop's shelf stocked (#736's stage 1) and the place laid
+  # from the pass and from the kitchen's shelf, each once its bar was met on
+  # the release tree (#682's stage C)
+  assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) - set(NEVER_OFFERED) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in offered:
     task = maker._offer(kind, here[KINDS[kind].target_kind][0], 0.0)
-    assert task.params["address"]["house"] == ("mall" if kind == "set_table" else "facility")
+    assert task.params["address"]["house"] == (
+      "facility" if KINDS[kind].target_kind in storeroom.PROPS else "mall"), kind
     assert f"within {KINDS[kind].minutes} minutes" in task.description
     assert set(task.secret) == {"draw"}
     for n in re.findall(r"\d+(?:\.\d+)?", task.params["directions"]):

@@ -776,10 +776,9 @@ FOLLOW_DIST, FOLLOW_ELEVATION_DEG = 7.0, -75.0
 FOLLOW_EVERY_S = 8.0
 
 
-#: `--anatomy`'s scene, #596's: the pair recording's world with the first
-#: robot sent to charge at once (`two_robots.py --world home_humanoid --fast
-#: --pack demo --near-field --errands none,none --battery 0.22,0.9`), for
-#: this long, s.
+#: `--anatomy`'s scene, #596's: the pair on the tests' pack (`--pack demo`),
+#: the first robot started under its reserve so that it goes to charge at
+#: once, the second too full to charge within the scene; for this long, s.
 ANATOMY_BATTERY, ANATOMY_S = (0.22, 0.9), 150.0
 
 

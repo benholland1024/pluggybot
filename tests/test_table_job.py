@@ -19,7 +19,7 @@ from pluggybot.body import STUB_WORLD, StubBody
 from pluggybot.challenge import table
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.scoring import default_table
-from pluggybot.economy.tasks import HAND_MINUTES, KINDS, TABLE_MINUTES, TaskBoard
+from pluggybot.economy.tasks import HAND_JOBS, HAND_MINUTES, KINDS, TABLE_MINUTES, TaskBoard
 from pluggybot.evaluation import counter as ct
 from pluggybot.home import restaurant
 from pluggybot.home import world as hw
@@ -43,9 +43,11 @@ class _Mind:
   reasoning_effort = None
 
 
-def _table_world(draw: int = 0):
+def _table_world(draw: int = 0, part=None):
   """The stub's floor with the house's own dining table 0 on it and the
-  place's dishware put away (`restaurant.attach`), compiled."""
+  place's dishware put away (`restaurant.attach`), compiled -- and, given
+  `part` ((x, y, z), half), a robot's part there: a box on a free joint,
+  named `part`."""
   spec = mujoco.MjSpec.from_string(STUB_WORLD)
   spec.texturedir = "models/"
   tx, ty = hw.DINING_TABLES[hw.SET_TABLE]
@@ -54,15 +56,21 @@ def _table_world(draw: int = 0):
   for suffix, c, h in hw.table_geoms(hx, hy, 2 * hz):
     body.add_geom(name=f"{restaurant.TABLE}_{suffix}", type=mujoco.mjtGeom.mjGEOM_BOX,
                   size=list(h), pos=list(c))
+  if part is not None:
+    at, half = part
+    leg = spec.worldbody.add_body(name="part", pos=list(at))
+    leg.add_freejoint()
+    leg.add_geom(name="part", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half] * 3)
   restaurant.attach(spec, draw)
   model = spec.compile()
   return model, mujoco.MjData(model)
 
 
-def _life(tmp_path, rebase: bool = True):
+def _life(tmp_path, rebase: bool = True, part=None):
   """A humanoid world's lifecycle on a stub at the table: its board, its
-  ledger, a mind, the place's activity on its seam."""
-  model, data = _table_world()
+  ledger, a mind, the place's activity on its seam (and `part`, a robot's
+  part, `_table_world`'s, read as a robot's)."""
+  model, data = _table_world(part=part)
   body = StubBody(model, data, grid_bounds=(15.0, -16.0, 26.0, -8.0))
   # ...on the served pack, which funds the table's job (`fundable_wh`)
   life = HubLifecycle(model, data, realtime=False, world=HUMANOID_HOME, body=body,
@@ -74,6 +82,9 @@ def _life(tmp_path, rebase: bool = True):
   life.activities = acts
   # ...its offers drawing past the world's compiled draw (0)
   life.tasks.seq = max(life.tasks.seq, 5)
+  if part is not None:
+    mujoco.mj_forward(model, data)
+    life._robot_geoms = {model.geom("part").id}
   return life
 
 
@@ -444,8 +455,11 @@ def test_the_sentence_says_the_graders_own_numbers_within_the_cap():
     assert len(words.format(minutes=999, offered=99_999_999)) <= MAX_DESCRIPTION, kind
 
 
-#: The kinds whose place is laid at the table, each by its set-out.
+#: The kinds whose job is at the table, each by its set-out -- and of them,
+#: those that lay its place, graded by the table's evaluator (a table cleared,
+#: #757's, is graded by its own).
 TABLE_KINDS = list(restaurant.SET_OUTS)
+LAID_KINDS = [k for k in TABLE_KINDS if HAND_JOBS[k] == "table"]
 
 
 def _offered() -> set:
@@ -484,7 +498,9 @@ def test_the_tables_words_say_which_left_the_graders_is():
   sides = {p: ("left" if b > 0 else "right", f"{100 * abs(b):g}")
            for p, (_, b) in table.SPOTS.items() if b}
   offered = _offered()
-  for kind in TABLE_KINDS:
+  # ...each that lays the place (a table cleared, #757, says its sides in
+  # `test_clear.py`)
+  for kind in LAID_KINDS:
     row = rewards[kind].detail
     assert "as you face the card" in row, kind
     for p, (side, cm) in sides.items():
@@ -499,30 +515,127 @@ def test_the_tables_words_say_which_left_the_graders_is():
 #: "Near the card", m: an offer here sets each piece out within this of the
 #: card's foot (0.33 at the farthest a set-out draws, `counter.TABLE_SOURCES`).
 NEAR_CARD_M = 0.35
+#: "Near its edge", m: the pass's and the kitchen shelf's set-outs lay each
+#: piece's middle within this of the counter's or the board's front edge
+#: (0.12 at the farthest they draw, `counter.PASS_SOURCES`, `SHELF_SOURCES`).
+NEAR_EDGE_M = 0.15
+#: Where each kind's directions say an offer sets its pieces out (#723's
+#: sentence, and the pass's and the kitchen shelf's own, `places.json`'s
+#: `byKind`): the words the test below holds to its set-out.
+SET_OUT_WORDS = {
+  "set_table": "When a job here is offered, the plate, the cup and the fork are set out on "
+               "the table near the card, none of them where it goes.",
+  "set_table_pass": "When a job here is offered, the plate, the cup and the fork are set out on "
+                    "the pass's counter, near its edge on the dining room's side: the fork on the "
+                    "left, the plate in the middle and the cup on the right as you face it from "
+                    "the dining room.",
+  "set_table_shelf": "The kitchen's door is beside the pass, on its right. When a job here is "
+                     "offered, the plate, the cup and the fork are set out in the kitchen, on the "
+                     "shelf against its east wall, across the kitchen from the pass: on the "
+                     "shelf's third board from the floor, near its front edge, the fork on the "
+                     "left, the plate in the middle and the cup on the right as you face the "
+                     "shelf.",
+  # ...a table cleared's (#757, a draft: its world and its tray and bin held to
+  # these words in `test_clear.py`)
+  "clear_table": "When a job to clear it is offered, the place is left as after a meal: two "
+                 "plates, the cup and the fork used at the place, with trash among them, a drink "
+                 "can and a crumpled napkin.",
+}
+
+
+def _zone(name: str) -> dict:
+  return next(z for z in hw.ZONES if z["name"] == name)
+
+
+def _in_a_row(at: dict, facing) -> bool:
+  """The fork on the left, the plate in the middle and the cup on the right
+  of one facing `facing` (x, y)."""
+  left = np.array([-facing[1], facing[0]])
+  return bool((at["fork"] - at["plate"]) @ left > 0 < (at["plate"] - at["cup"]) @ left)
+
+
+def _says_the_pass(model, data, at: dict) -> None:
+  """The pass's words, against the house it is in and the set-out: the pass
+  in the dining room's east wall, its pair of tags either side, 68 left and
+  69 right of one facing it from the dining room; each piece resting on its
+  counter's top, near the dining side's edge, the fork, the plate and the
+  cup left to right from there."""
+  from pluggybot.home import areas
+  hx, hy, hz = hw.EXPO_HALF
+  dining = _zone("dining_room")
+  assert dining["max"][0] == hw.BACK_X, "the pass is in the dining room's east wall"
+  tags = {t: (x, y) for t, x, y, _ in areas.area_tags()["restaurant"]}
+  assert tags[68][1] > hw.EXPO_Y[1] and tags[69][1] < hw.EXPO_Y[0], "68 left, 69 right, facing east"
+  edge = hw.BACK_X - hx
+  for p, (x, y, z) in at.items():
+    assert edge <= x <= hw.BACK_X + hx and hw.EXPO_Y[0] <= y <= hw.EXPO_Y[1], (p, "on the counter")
+    assert z == pytest.approx(2 * hz), (p, "resting on its top")
+    assert x - edge <= NEAR_EDGE_M, (p, "near its dining side's edge")
+  assert _in_a_row({p: np.array(v[:2]) for p, v in at.items()}, (1.0, 0.0))
+
+
+def _says_the_kitchen_shelf(model, data, at: dict) -> None:
+  """The kitchen shelf's words, against the house and the set-out: its door
+  in the pass's wall right of the pass for one facing it from the dining
+  room; the shelf against the kitchen's east wall, its front toward the pass
+  across the kitchen; each piece in the kitchen, on the shelf's third board
+  from the floor, near its front edge, the fork, the plate and the cup left
+  to right as one faces the shelf."""
+  name, cx, cy, length, depth, yaw, double = next(s for s in hw.SHELVES if s[0] == ct.SHELF)
+  kitchen = _zone("restaurant_kitchen")
+  assert kitchen["min"][0] == hw.BACK_X, "the kitchen is behind the pass's wall"
+  assert hw.DOOR_KITCHEN_2_Y[1] <= hw.EXPO_Y[0] and hw.EXPO_Y[0] - hw.DOOR_KITCHEN_2_Y[1] < 1.5, \
+    "its door beside the pass, on its right facing east"
+  front, inward = ct._shelf()
+  assert inward == pytest.approx([1.0, 0.0]), "its front faces west, toward the pass"
+  assert kitchen["max"][0] - (cx + depth / 2) < 0.05, "against the kitchen's east wall"
+  assert max(cy - length / 2, hw.EXPO_Y[0]) < min(cy + length / 2, hw.EXPO_Y[1]), "across from it"
+  assert sorted(hw.SHELF_BOARDS_Z) == list(hw.SHELF_BOARDS_Z) and ct.SHELF_BOARD == 2, "the third"
+  for p, (x, y, z) in at.items():
+    assert kitchen["min"][0] < x < kitchen["max"][0] and kitchen["min"][1] < y < kitchen["max"][1], \
+      (p, "in the kitchen")
+    assert abs(y - cy) <= length / 2 and 0.0 <= (np.array([x, y]) - front) @ inward <= depth, \
+      (p, "on the shelf")
+    assert z == pytest.approx(hw.SHELF_BOARDS_Z[ct.SHELF_BOARD] + hw.SHELF_T / 2), \
+      (p, "on its third board")
+    assert (np.array([x, y]) - front) @ inward <= NEAR_EDGE_M, (p, "near its front edge")
+  assert _in_a_row({p: np.array(v[:2]) for p, v in at.items()}, inward)
 
 
 def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
   """#723: the place's directions say where an offer there sets the pieces
-  out -- on the table near the card, as the practice's job says they wait
-  (`practice.TABLE_JOB`) -- and that none is where it goes: true of every
-  kind a world offers at the table, over 32 set-outs, by the grader's own
-  measure. The directions are the area's, so every kind's offer there
-  carries them: one that sets its pieces out elsewhere (the pass's and the
-  kitchen shelf's, #682's stage C, whose rows say where) is offered by no
-  world, and offering it moves these words (why: #723's period in
-  Observatory.md)."""
+  out, each kind's own (`places.json`'s `byKind`): on the table near the
+  card, none where it goes, as the practice's job says they wait
+  (`practice.TABLE_JOB`); on the pass's counter; or in the kitchen, on its
+  shelf -- true of every kind at the table, offered or kept for its
+  offering, over 32 set-outs, read off the world each sets out and the
+  house's own drawing (why: #723's period in Observatory.md, and the period
+  of the shop's shelf offered). set_table's words are the area's, the
+  others' their own."""
+  from pluggybot.home import places as addresses
   offered = _offered()
-  here = [k for k in TABLE_KINDS if k in offered]
-  assert "set_table" in here
+  assert [k for k in TABLE_KINDS if k in offered] == ["set_table", "set_table_pass", "set_table_shelf"], \
+    "the table's three kinds offered"
+  here = TABLE_KINDS
   model, data = _table_world()
+  area = addresses.load()["areas"][restaurant.TABLE]
   for kind in here:
     words = task_producer(TaskBoard(), HUMANOID_HOME, procedures=True)._offer(
       kind, restaurant.TABLE, 0.0).as_context(0.0)["directions"]
-    assert ("the plate, the cup and the fork are set out on the table near the card, "
-            "none of them where it goes") in words, kind
+    assert SET_OUT_WORDS[kind] in words, kind
+    assert words == (area["byKind"][kind] if kind in area.get("byKind", {}) else area)["directions"]
+    if kind == "clear_table":
+      continue
     for k in range(32):
       restaurant.set_out(model, data, restaurant.TABLE, k, kind=kind)
       mujoco.mj_forward(model, data)
+      at = {p: tuple(float(v) for v in data.xpos[model.body(p).id]) for p in dw.PIECES}
+      if kind == "set_table_pass":
+        _says_the_pass(model, data, at)
+        continue
+      if kind == "set_table_shelf":
+        _says_the_kitchen_shelf(model, data, at)
+        continue
       got = table.measure(model, data)
       origin, toward, left, _ = table.place_frame(model, data)
       for p in dw.PIECES:
@@ -531,14 +644,155 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
         assert math.hypot(rel @ toward, rel @ left) <= NEAR_CARD_M, \
           (kind, k, p, "set out further from the card than near it: the words move with it")
         assert got[p]["offM"] > table.PLACE_M, (kind, k, p, "where it goes")
+  assert area["directions"].count(SET_OUT_WORDS["set_table"]) == 1, "set_table's words, the area's"
+
+
+def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
+  """The table's three kinds share its one set of dishware, each setting the
+  pieces out where its own set-out lays them, and they share its ONE target
+  (`restaurant.TARGETS`): so the producer, which books a target any open
+  task names (`TaskProducer._offer_one`), never puts one up while another's
+  offer stands or its job is held, and never sets the pieces out from under
+  a job. The served cadence names the table's three kinds (Challenges.md
+  §12); with the table cleared joined to them (#757's stage 1, not offered),
+  as an offering of it would, ticked over two sim days on a board of its own
+  -- offers left to lapse, every other table offer taken, held its minutes
+  and failed -- it never stands two table tasks at once, and offers each
+  kind."""
+  from dataclasses import replace as _replace
+  from pluggybot.economy import scoring
+  from pluggybot.economy.cadence import CADENCE_PATH, Cadence, TaskProducer
+  from pluggybot.lifecycle import world_targets
+  served = Cadence.load(HUMANOID_HOME, CADENCE_PATH)
+  assert [k for k in served.kinds if k in TABLE_KINDS] == ["set_table", "set_table_pass", "set_table_shelf"], \
+    "the table's three served"
+  kinds = {}
+  for k, v in served.kinds.items():
+    if k == "stock_shelf":
+      # the table cleared (#757's stage 1, not offered) at its place before it
+      kinds.update({t: {} for t in TABLE_KINDS if t not in served.kinds})
+    kinds[k] = v
+  beat = _replace(served, kinds=kinds)
+  assert list(beat.kinds)[-4:] == ["set_table_pass", "set_table_shelf", "clear_table",
+                                   "stock_shelf"]
+  assert set(TABLE_KINDS) <= set(beat.kinds), "the rotation with the table's three"
+  board = TaskBoard(path=None)
+  maker = TaskProducer(board, beat, world_targets(HUMANOID_HOME, procedures=True))
+  made: dict = {}
+  held, taken, t = None, 0, 0.0
+  while t < 2 * 86400.0:
+    t += 60.0
+    board.expire_due(t)
+    if held is not None and t - held.claimed_t >= held.limit_s:
+      board.resolve(held.id, scoring.evaluate(held.task, {}, failed="ran out"), t=t)
+      held = None
+    for task in maker.tick(t):
+      made[task.kind] = made.get(task.kind, 0) + 1
+      if KINDS[task.kind].target_kind == "table":
+        taken += 1
+        if taken % 2 == 0:
+          held = board.claim(task.id, robot="r1", t=t)
+    standing = [x for x in board.open_tasks() if KINDS[x.kind].target_kind == "table"]
+    assert len(standing) <= 1, (t, [(x.id, x.kind, x.state) for x in standing])
+  assert {k: made.get(k, 0) > 0 for k in TABLE_KINDS} == {k: True for k in TABLE_KINDS}, made
+
+
+def test_a_robot_part_where_a_piece_goes_is_in_the_way():
+  """Put away, the dishware touches nothing (`touched_by` reads contacts
+  alone), so an offer would set a piece into a hand left on the pass's
+  counter or the kitchen shelf's board, and the card -- a mocap body -- into
+  whatever stood at the table (the offering's review, round 2): a part whose
+  bounding sphere comes within `CLEAR_M` of a piece's or the card's where
+  any of the table's kinds sets it down -- offered, or kept for its
+  offering, whatever the cadence names -- is in the way; across the room it
+  is not."""
+  spots = {"the pass's plate": (*ct.pass_to_world(*ct.PASS_SOURCES["plate"][0]), ct.PASS_H + 0.05),
+           "the kitchen shelf's cup": (*ct.shelf_to_world(*ct.SHELF_SOURCES["cup"][0]), ct.SHELF_H + 0.05),
+           "the table's fork": (*ct.place_to_world(*ct.TABLE_SOURCES["fork"][0]), ct.TABLE_H + 0.05),
+           "the card": (*ct.place_to_world(ct.CARD_IN, 0.0), ct.TABLE_H + 0.10)}
+  for name, at in spots.items():
+    model, data = _table_world(part=(at, 0.04))
+    mujoco.mj_forward(model, data)
+    part = {model.geom("part").id}
+    assert restaurant.away(model, data, restaurant.TABLE), "put away, as an offer finds it"
+    assert not restaurant.touched_by(model, data, restaurant.TABLE, part), name
+    assert restaurant.in_the_way(model, data, restaurant.TABLE, part), name
+  tx, ty = hw.DINING_TABLES[hw.SET_TABLE + 1]
+  model, data = _table_world(part=((tx, ty - 1.2, 0.3), 0.04))
+  mujoco.mj_forward(model, data)
+  assert not restaurant.in_the_way(model, data, restaurant.TABLE, {model.geom("part").id})
+  assert not restaurant.in_the_way(model, data, restaurant.TABLE, set()), "no robot, nothing"
+
+
+def test_a_robot_resting_where_a_piece_goes_holds_only_the_tables_offers(tmp_path):
+  """A change of WHEN work turns up (the offering's review, round 2): a
+  robot whose part rests where any of the table's kinds sets a piece down --
+  here a hand over the pass's counter -- holds every table offer, the three
+  offered, until it moves (`_unoffered_props`,
+  the producer's `busy`), and the other kinds still come; moved off, the table's are
+  offered again. The gate judges every kind's set-out, not the cadence's:
+  keyed to the rotation alone, a rotation changed by data would set pieces
+  into a hand (the release review)."""
+  from pluggybot.home import storeroom
+  at = (*ct.pass_to_world(*ct.PASS_SOURCES["fork"][0]), ct.PASS_H + 0.05)
+  life = _life(tmp_path, part=(at, 0.04))
+  life.producer = task_producer(life.tasks, HUMANOID_HOME, procedures=True)
+  table = {k for k in life.producer.kinds if KINDS[k].target_kind == "table"}
+  assert table == {"set_table", "set_table_pass", "set_table_shelf"}
+
+  def offered(hours: float) -> set:
+    t_end = float(life.data.time) + 3600.0 * hours
+    while float(life.data.time) < t_end:
+      life.data.time += 60.0
+      life._task_step()
+    return {t.kind for t in life.tasks.tasks.values()}
+  seen = offered(2.0)
+  assert not seen & table, "the table's offers held while a part rests at a spot"
+  assert seen & {k for k in KINDS if KINDS[k].target_kind in storeroom.PROPS}, \
+    "the counter's still come"
+  adr = life.model.jnt_qposadr[life.model.body("part").jntadr[0]]
+  life.data.qpos[adr:adr + 3] = (at[0] - 3.0, at[1], 0.3)     # ...moved off, into the room
+  mujoco.mj_forward(life.model, life.data)
+  assert offered(2.0) & table, "moved off, the table's are offered again"
+
+
+def test_a_restart_puts_the_place_away_where_a_robot_stands_and_sets_it_out_once_it_moves(
+    tmp_path, monkeypatch):
+  """The shop's rule at the table (`test_shelf_job`'s pin of it): in a
+  restart's order -- `restore_jobs` sets the open offer's place out, the
+  save's places come back, then `set_out_unseen` -- a place a robot stands
+  in the way of is put away, its contacts off, and set out by ITS kind once
+  nothing stands there; and so again for a save taken while it waits
+  (`restaurant.placed_away`: round 3)."""
+  from pluggybot import continuation
+  life = _life(tmp_path)
+  standing = {"on": True}
+  monkeypatch.setattr(restaurant, "in_the_way", lambda *a: standing["on"])
+  m, d = life.model, life.data
+
+  def restarted(seen) -> list:
+    life.restore_jobs()
+    continuation.put_physics(m, d, *saved)
+    return life.set_out_unseen(seen)
+
+  saved = continuation.physics(m, d)
+  task = _offer_pass(life)
+  assert restarted(task.number - 1) == [] and not _out(life)
+  saved = continuation.physics(m, d)
+  assert restarted(task.number) == [] and not _out(life)
+  standing["on"] = False
+  _sweep(life)
+  assert _out(life), "set out once it moved"
+  for p, (x, y, _) in ct.pass_set_out(task.secret["draw"]).pieces.items():
+    assert _at(life, p) == pytest.approx((x, y, ct.PASS_H)), p
 
 
 # ---- the place laid from the pass (#682's stage C, easy mode) ------------------------------
 
 
 def _offer_pass(life, **params):
-  """The place laid from the pass, offered as a cadence would offer it --
-  none does (`cadence.json`): it is never offered."""
+  """The place laid from the pass, offered as the house's cadence offers it
+  (`cadence.json`)."""
   maker = task_producer(life.tasks, HUMANOID_HOME, procedures=True)
   made, secret = maker._build("set_table_pass", restaurant.TABLE)
   return life.tasks.offer("set_table_pass", restaurant.TABLE, params={**made, **params},
@@ -605,29 +859,30 @@ def test_the_pass_set_out_lies_on_the_counter_in_a_row_each_draw_its_own():
   assert ct.pass_set_out(3) == ct.pass_set_out(3)
 
 
-def test_the_place_laid_from_the_pass_is_graded_as_the_tables_and_pays_nothing(tmp_path):
+def test_the_place_laid_from_the_pass_is_graded_as_the_tables_and_paid_for_its_time(tmp_path):
   """Its grade is the table's evaluator under a row of its own (`HAND_JOBS`),
-  paying nothing, shown to no mind -- and no world's cadence offers it."""
-  import json
-  from pathlib import Path
+  paid for its time as the table's is (Ben's call of 11-30: the counter's 90
+  for its 16 minutes, times its minutes over 16), shown only where a world
+  offers it -- and the house's cadence does, since its bar was met on the
+  release tree (Challenges.md §12)."""
   from pluggybot.economy import scoring
-  from pluggybot.economy.tasks import HAND_JOBS
+  from pluggybot.economy.cadence import default_cadence
+  from pluggybot.economy.tasks import HAND_JOBS, PASS_MINUTES
   assert HAND_JOBS["set_table_pass"] == "table"
   assert scoring.EVALUATORS["set_table_pass"] is table.eval_table
   assert scoring.SAMPLERS["set_table_pass"] is table.sample_table
+  assert KINDS["set_table_pass"].minutes == PASS_MINUTES == 26
   row = default_table()["set_table_pass"]
-  assert row.base == 0 and row.bonus == 0 and row.shown is False
-  from pluggybot.economy.cadence import CADENCE_PATH
-  cadence = json.loads(Path(CADENCE_PATH).read_text())
-  for world, spec in {"default": cadence["default"], **cadence["worlds"]}.items():
-    assert "set_table_pass" not in (spec.get("kinds") or {}), world
+  assert row.base == round(90 * PASS_MINUTES / HAND_MINUTES) == 146
+  assert row.bonus == 0 and row.shown is False
+  assert "set_table_pass" in default_cadence(HUMANOID_HOME).kinds
   life = _life(tmp_path)
   task = _offer_pass(life)
   assert life._claim_task(task.id) and task.id in life._job_watches
   _lay(life)
   verdict = _grade(life, task.id)
   assert verdict["ok"], verdict["reason"]
-  assert life.ledger.robots[life.root]["balance"] == 0
+  assert life.ledger.robots[life.root]["balance"] == row.base
 
 
 def test_a_piece_on_the_pass_reads_lifted_off_the_pass_never_the_table(tmp_path):
@@ -687,8 +942,8 @@ def test_a_place_set_out_in_the_hook_reads_where_it_was_set_out(tmp_path):
 
 
 def _offer_shelf(life, **params):
-  """The place laid from the kitchen's shelf, offered as a cadence would
-  offer it -- none does (`cadence.json`): it is never offered."""
+  """The place laid from the kitchen's shelf, offered as the house's cadence
+  offers it (`cadence.json`)."""
   maker = task_producer(life.tasks, HUMANOID_HOME, procedures=True)
   made, secret = maker._build("set_table_shelf", restaurant.TABLE)
   return life.tasks.offer("set_table_shelf", restaurant.TABLE, params={**made, **params},
@@ -758,25 +1013,23 @@ def test_the_shelf_set_out_lies_on_its_third_board_near_its_edge_each_draw_its_o
   assert so.start[1] == pytest.approx(cy)
 
 
-def test_the_place_laid_from_the_shelf_is_graded_as_the_tables_and_pays_nothing(tmp_path):
+def test_the_place_laid_from_the_shelf_is_graded_as_the_tables_and_paid_for_its_time(tmp_path):
   """Its grade is the table's evaluator under a row of its own (`HAND_JOBS`),
-  paying nothing, shown to no mind -- no world's cadence offers it -- and
-  its pieces read lifted off the shelf where they were set out, never off
-  the table's top."""
-  import json
-  from pathlib import Path
+  paid for its time as the table's is (Ben's call of 11-30), offered in the
+  house's cadence since its bar was met on the release tree (Challenges.md
+  §12) -- and its pieces read lifted off the shelf where they were set out,
+  never off the table's top."""
   from pluggybot.economy import scoring
-  from pluggybot.economy.cadence import CADENCE_PATH
+  from pluggybot.economy.cadence import default_cadence
   from pluggybot.economy.tasks import HAND_JOBS, SHELF_MINUTES
   assert HAND_JOBS["set_table_shelf"] == "table"
   assert scoring.EVALUATORS["set_table_shelf"] is table.eval_table
   assert scoring.SAMPLERS["set_table_shelf"] is table.sample_table
-  assert KINDS["set_table_shelf"].minutes == SHELF_MINUTES
+  assert KINDS["set_table_shelf"].minutes == SHELF_MINUTES == 29
   row = default_table()["set_table_shelf"]
-  assert row.base == 0 and row.bonus == 0 and row.shown is False
-  cadence = json.loads(Path(CADENCE_PATH).read_text())
-  for world, spec in {"default": cadence["default"], **cadence["worlds"]}.items():
-    assert "set_table_shelf" not in (spec.get("kinds") or {}), world
+  assert row.base == round(90 * SHELF_MINUTES / HAND_MINUTES) == 163
+  assert row.bonus == 0 and row.shown is False
+  assert "set_table_shelf" in default_cadence(HUMANOID_HOME).kinds
   life = _life(tmp_path)
   task = _offer_shelf(life)
   act = life._target_activity(restaurant.TABLE)
@@ -788,7 +1041,7 @@ def test_the_place_laid_from_the_shelf_is_graded_as_the_tables_and_pays_nothing(
   _lay(life)
   verdict = _grade(life, task.id)
   assert verdict["ok"], verdict["reason"]
-  assert life.ledger.robots[life.root]["balance"] == 0
+  assert life.ledger.robots[life.root]["balance"] == row.base
 
 
 # ---- put away, the pieces stay put away ------------------------------------
@@ -873,7 +1126,7 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
   of `loop-k4`). `status` is as it was, on the wire and under a portrait;
   the other robot is shown the last line that was the robot's OWN
   (`HubLifecycle.doing`; since #709 only a line its call marks so),
-  whichever of the board's eight lines came since."""
+  whichever of the board's nine lines came since."""
   from types import SimpleNamespace
 
   from pluggybot.lifecycle import others_context
@@ -913,7 +1166,13 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
   monkeypatch.setattr(life, "_worked_props", lambda: {restaurant.TABLE})
   the_board_says("left as the world was saved",
                  by=lambda: life.set_out_unseen(task.number - 1))
+  # ...or puts it away where a robot stands in the way, set out once it moves
+  monkeypatch.setattr(life, "_worked_props", lambda: set())
+  monkeypatch.setattr(life, "_unoffered_props", lambda: {restaurant.TABLE})
+  the_board_says("put away until it moves",
+                 by=lambda: life.set_out_unseen(task.number - 1))
   monkeypatch.undo()
+  the_board_says("is set out", by=lambda: _sweep(life))
   life.tasks.claim(task.id, robot="r9_gone", t=float(life.data.time))
   the_board_says("whoever held it is not", by=life._held_jobs)
   life.tasks.interrupted = [life.tasks.get(task.id)]
@@ -928,7 +1187,7 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
     _sweep(life)
   the_board_says(" expired: ", "things are put away", by=lapse)
   assert shown() == life.doing == "EXPLORE: heading for the kitchen"
-  # ...and none of the eight is marked the robot's doing where the lifecycle
+  # ...and none of the nine is marked the robot's doing where the lifecycle
   # says it (#709: a line is private unless its call marks it)
   import ast
   import inspect
@@ -949,8 +1208,9 @@ def test_the_other_robot_is_shown_a_robots_own_last_line_never_the_boards(tmp_pa
 
 #: The board's own lines, by a phrase of each as the lifecycle says it: an
 #: offer, an expiry, an offer's things set out (or not there to set out, or
-#: left where a hand is on them), things put away, a claim given back for a
-#: robot that is not in this world, a job a restart failed.
+#: left as saved where a hand is on them, or put away where a robot stands
+#: in their way), things put away, a claim given back for a robot that is not
+#: in this world, a job a restart failed.
 BOARD_LINES = (" offered: ", " expired: ", "is set out", "to set out",
-               "left as the world was saved", "things are put away",
-               "whoever held it is not", "interrupted by a restart")
+               "left as the world was saved", "put away until it moves",
+               "things are put away", "whoever held it is not", "interrupted by a restart")

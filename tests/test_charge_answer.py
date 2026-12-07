@@ -1013,16 +1013,19 @@ def test_a_true_death_resets_what_it_must():
   _charge(life)
   assert life.body.on_charger and life.battery.fraction < lc.CHARGED
   life._true_death(float(life.data.time))
-  life.body.run(life.body.hold_routine(400.0))
+  held_s = 400.0
+  life.body.run(life.body.hold_routine(held_s))
   assert not _charges(life) and life.charge_cycles == 0
   # ...and the new robot, its own list asking on a message, charges as one:
   # never for the old robot's visitor, never carrying the old charge on
+  # (which would count the hold above too)
   life.overseer.event_map = ev.EventMap([ASKS])
   life.battery.energy_wh = life.battery.capacity_wh * 0.4
   _charge(life)
   assert life.charge_cycles == 1 and not client.calls, "broken for the old robot's message"
   [row] = _charges(life)
-  assert row["metrics"]["seconds"] < 250.0, f"the old robot's charge carried on: {row}"
+  fresh_s = (lc.CHARGED - 0.4) * life.battery.capacity_wh / life.energy.charge_w * 3600.0
+  assert row["metrics"]["seconds"] < fresh_s + held_s / 2, f"the old robot's charge carried on: {row}"
 
 
 def test_a_stand_up_drops_a_charge_left_open_and_its_ask():

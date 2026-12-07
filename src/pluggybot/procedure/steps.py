@@ -65,7 +65,7 @@ from pluggybot.humanoid.body import (BOW_CLEAR_M, STEP_DY_LEFT_AFTER_M, STEP_DY_
                                      STEP_PRESSED_SHARE, STEP_SHORT_M, STEP_WALL_M, WALK_KEEP_M)
 from pluggybot.humanoid.mission import KNEE_Z
 from pluggybot.humanoid.reach import (CARRY_PRESSED_SHARE, LIFT_M as HELD_LIFT_M, LIFTS as HELD_LIFTS,
-                                      PRESSED_ASK_N)
+                                      PRESSED_ASK_N, TIP_ROLL_RAD as HELD_ROLL_RAD)
 from pluggybot.humanoid.model import (CHOSEN, COLOR_FOVY_DEG, color_camera_ahead, color_camera_z,
                                       stand_height)
 from pluggybot.perception.box import (DEPTH_MIN_Z as MEASURE_NEAREST_M, FLOOR_M as MEASURE_FLOOR_M,
@@ -1569,7 +1569,7 @@ def _step(life, args: dict) -> Routine:
     _reports(life)["step"] = {"dx": 0.0, "dy": 0.0, "turn": 0.0}
     return {**refused, "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0}
   ahead, left = float(args["ahead"]), float(args.get("left", 0.0))
-  rep = yield from life.body.step_routine(ahead, left, float(args.get("turn", 0.0)))
+  rep = yield from life.body.verb_step_routine(ahead, left, float(args.get("turn", 0.0)))
   rep = _pressed(rep, ahead, left)
   _reports(life)["step"] = {k: float(rep.get(k, 0.0)) for k in ("dx", "dy", "turn")}
   out = {"why": rep["why"], "seconds": rep.get("seconds"),
@@ -1635,9 +1635,12 @@ def _open_hand(life, args: dict) -> Routine:
 
 
 #: What a way home that something holds does (`humanoid.reach.HELD_S`, #693's
-#: family), as the verbs' texts and YOUR BODY say it.
+#: family), as the verbs' texts and YOUR BODY say it -- never raised with your
+#: body leaning to a side either (`reach.TIP_ROLL_RAD`, #693's leftover (a)).
 HELD_SAID = ((f"is raised {100 * HELD_LIFT_M:.0f} cm and sent home again, unless another "
-              "robot stands near you, and still held, it stays where it is held")
+              f"robot stands near you or your body leans more than "
+              f"{math.degrees(HELD_ROLL_RAD):.0f} degrees to one side, and still held, it stays "
+              "where it is held")
              if HELD_LIFTS else "stays where it is held")
 #: What a `withdraw` whose arm did not get home says, by the body's why.
 WITHDRAW_WHY = {"fell": "you fell on the way home",
@@ -1712,6 +1715,10 @@ _SPEED = Arg("float", lo=HAND_V[0], hi=HAND_V[2], default=HAND_V[1])
 _GIVE = Arg("float", lo=0.0, hi=1.0, default=1.0)
 #: How hard a gripper squeezes, N a pad (#525): the Dex1-1's adjustable 5-120.
 _GRIP = Arg("float", lo=5.0, hi=120.0, default=120.0)
+#: `step`'s arguments: its line says their bounds off these (`step_bounds`, #794)
+_STEP = {"ahead": Arg("float", lo=-0.5, hi=0.5),
+         "left": Arg("float", lo=-0.5, hi=0.5, default=0.0),
+         "turn": Arg("float", lo=-3.2, hi=3.2, default=0.0)}
 #: WHERE A WALK SENT TO A WALL OR A COUNTER'S EDGE ENDS, m from it (#700):
 #: FLOWN, never derived -- the served humanoid sent to the storeroom's
 #: counter's edge, before it and onto it, and to two plain walls' faces,
@@ -1730,6 +1737,20 @@ def drive_to_doc(keep_m: float, ends: tuple[float, float] = WALK_ENDS_M) -> str:
           "less round a corner: a walk sent to a wall or a counter's edge ends short, "
           f"where you can stand nearest it, {ends[0]:g}-{ends[1]:g} m from the wall or the "
           "edge")
+
+
+def step_bounds(args: dict) -> tuple[str, str]:
+  """`step`'s bounds as its line says them, off its `Arg`s (#794): the
+  turn's, and the walk's (one pair for `ahead` and `left` where they share
+  one). An argument with no bound is an error here, never "None to None"."""
+  def span(arg: Arg, unit: str) -> str:
+    if arg.lo is None or arg.hi is None:
+      raise ValueError(f"step's {unit} argument has no bounds for its line to say")
+    return f"{arg.lo:g} to {arg.hi:g} {unit}"
+  ahead, left = args["ahead"], args["left"]
+  walk = (f"each {span(ahead, 'm')}" if (ahead.lo, ahead.hi) == (left.lo, left.hi)
+          else f"`ahead` {span(ahead, 'm')}, `left` {span(left, 'm')}")
+  return span(args["turn"], "rad"), walk
 
 
 VERBS: dict[str, Verb] = {
@@ -1886,10 +1907,9 @@ HANDS_VERBS: dict[str, Verb] = {
                "an argument was refused, your hand was not out, (dx, dy, dz) are all 0 or you "
                "fell: whatever else stopped it, held fast against something too, it is still "
                "ok, and `pull.moved` says how far it went"),
-  "step": Verb("step", {"ahead": Arg("float", lo=-0.5, hi=0.5),
-                        "left": Arg("float", lo=-0.5, hi=0.5, default=0.0),
-                        "turn": Arg("float", lo=-3.2, hi=3.2, default=0.0)}, _step,
-               "turn `turn` rad on the spot (left, +), then walk `ahead` m and `left` m in "
+  "step": Verb("step", _STEP, _step,
+               f"turn `turn` rad on the spot (left, +; {step_bounds(_STEP)[0]}), then walk "
+               f"`ahead` m and `left` m ({step_bounds(_STEP)[1]}) in "
                "the frame you then stand in (negative: back, right), and stand still -- your "
                "hands home first, but a hand that holds something carried at your side, as "
                "every walk carries it (`carried` in its report). Your feet walk in strides, each "

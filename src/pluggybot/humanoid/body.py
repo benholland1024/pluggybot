@@ -492,6 +492,7 @@ class HumanoidBody(Body):
     self.collision_steps = 0
 
   falls = property(lambda self: self.mission.falls)
+  draw_ins = property(lambda self: self.mission.draw_ins)
 
   @property
   def _station(self) -> RackPose | None:
@@ -590,13 +591,26 @@ class HumanoidBody(Body):
 
   def kept_state(self):
     """What it believes and what its controllers hold, for a restart (#559:
-    `HumanoidMission.kept_state`), and whether it rests."""
-    return self.mission.kept_state()
+    `HumanoidMission.kept_state`), and whether it rests -- and the station
+    as its dock last saw it, in the believed world (#801), which its unplug,
+    a re-plug and the dock's fix place the station by: forgotten, a restored
+    unplug looked afresh where the charge flown straight through took none."""
+    state, arrays = self.mission.kept_state()
+    seen = self._station_seen
+    return {**state, "stationSeen": (None if seen is None else
+                                     [float(seen.x), float(seen.y), float(seen.yaw)])}, arrays
 
   def restore_kept(self, state, arrays) -> bool:
     if "legs" not in state:
       return False                      # saved before a humanoid kept any
-    return self.mission.restore_kept(state, arrays)
+    mapped = self.mission.restore_kept(state, arrays)
+    # ...only of the station it was saved choosing, chosen back (#801): a save
+    # from before it saw none
+    seen = state.get("stationSeen")
+    self._station_seen = (RackPose(*(float(v) for v in seen))
+                          if seen is not None and state.get("station") == self.mission.station
+                          else None)
+    return mapped
 
   def book_owed(self) -> bool:
     return self.mission.book_owed()
@@ -772,8 +786,10 @@ class HumanoidBody(Body):
 
   def ramp_routine(self, act: int, target: float, speed: float, settle: float = 0.0):
     """An arm joint walked to `target` at `speed` (its arm's other joints
-    held where they are, the arm's weight fed forward), or a gripper's
-    jaws to `target` m apart; then settled. ⚠ A fall lets go of the arm and
+    held where they are, the arm's weight fed forward) -- an arm drawn in
+    (#798) first walked back to its rest, but that joint, at `speed`, where
+    that way is clear (`Reach.way_clear`) -- or a
+    gripper's jaws to `target` m apart; then settled. ⚠ A fall lets go of the arm and
     ends the ramp (#520): ramped on, it drove the stand-up's fresh reach,
     whose hanging arms a walk's hand-over reads as home."""
     dt = self._m.opt.timestep
@@ -792,7 +808,24 @@ class HumanoidBody(Body):
       side, k = joint
       falls = self.mission.falls
       q = self.reach.q_cmd[side].copy()
+      # ...an arm drawn in for a push it read (#798) walked back to its rest
+      # first, at this move's speed, the joint asked left where it is: a joint
+      # moved alone moves from the arm a procedure posed (`Reach.drawn`) --
+      # where that way keeps off its own parts and another robot, as its
+      # draw-in's did (`Reach.way_clear`); refused, it moves from there
+      back = None
+      if self.reach.drawn[side] is not None:
+        back = self.reach.rest[side].copy()
+        back[k] = q[k]
+        if not self.reach.way_clear(side, back):
+          back = None
       self.reach.set_joints(side, q)
+      while back is not None and np.abs(back - q).max() > 1e-9:
+        if self.mission.falls != falls:
+          return
+        q += np.clip(back - q, -speed * dt, speed * dt)
+        self.reach.q_to[side] = q.copy()
+        yield STILL
       while abs(q[k] - target) > 1e-9:
         if self.mission.falls != falls:
           return
@@ -1341,6 +1374,17 @@ class HumanoidBody(Body):
     f = _rz(self.stance[2]) @ self.reach.sensed_force[side]
     return float(f[0]), float(f[1]), float(f[2])
 
+  def verb_step_routine(self, ahead, left=0.0, turn=0.0):
+    """A procedure's step: `step_routine`, `HumanoidMission.stepping` held
+    for all of it (#798's (b')) -- a step at the work, the one walk a push a
+    hanging hand reads is read in (`Reach.stepping`); never the loop's own
+    steps (a charge's to its seat, the lost search's)."""
+    self.mission.stepping = True
+    try:
+      return (yield from self.step_routine(ahead, left, turn))
+    finally:
+      self.mission.stepping = False
+
   def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S):
     """THE STEP (#525): its hands home -- or a hand whose gripper says it
     holds something carried at its side, the walk's hand-over's (#682,
@@ -1784,8 +1828,9 @@ class HumanoidBody(Body):
   def forget_world(self) -> None:
     """`Body.forget_world`: the map, its layer, the walls it is kept off,
     the plan it last made, the places it found, a search its interrupt
-    stopped, and a step aside under way to a spot on that map
-    (`HumanoidWay.drop_aside`), gone."""
+    stopped, a step aside under way to a spot on that map
+    (`HumanoidWay.drop_aside`), and the station as its dock last saw it,
+    in the frame the belief leaves (#801), gone."""
     m = self.mission
     m.drop_aside()
     m.forget_map()
@@ -1793,6 +1838,7 @@ class HumanoidBody(Body):
     m.low[:] = 0.0
     m._walls_t, m._walls_mask, m._plan_memo = None, None, None
     m._find_kept = None
+    self._station_seen = None
 
   def plan_frontier(self, blacklist):
     from pluggybot.behavior.navigation import plan
@@ -2036,7 +2082,7 @@ class HumanoidBody(Body):
     median, 0.7 without."""
     if (self._station_seen is not None and self._station is not None
         and self._fix_at(self._station_seen) is not None):
-      self._station_seen = None
+      self._station_seen = None           # ...as `_fix_at`'s `forget_world` did (#801)
       if self.mission.matcher is not None:
         self.mission.matcher.anchored()
 
@@ -2079,7 +2125,9 @@ class HumanoidBody(Body):
                                              back=charge.crept(self.plugged_s))
       self._charge_trace.append({"undock": why})
     if not self.charging():
-      self.mission.plugged_t = None
+      # ...and the station its dock saw, once this unplug has the plug out
+      # (#801): the next charge's dock sees it again before anything reads it
+      self.mission.plugged_t, self._station_seen = None, None
     yield from self.step_routine(0.0, 0.0, math.pi)
 
   def charge_trace(self) -> str:

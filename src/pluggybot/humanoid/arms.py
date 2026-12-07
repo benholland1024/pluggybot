@@ -24,6 +24,7 @@ ratio kept): a compliant pull is a low stiffness.
 """
 
 from dataclasses import dataclass
+import functools
 import hashlib
 import math
 
@@ -84,6 +85,8 @@ CLOSES = 50.0
 
 #: `SelfModel.statues`, by the drawing's own hash.
 _STATUES: dict[str, dict] = {}
+#: The vertical, which `SelfModel.pose` turns the model about.
+_UP = np.array([0.0, 0.0, 1.0])
 
 
 def frame(approach, closing) -> np.ndarray:
@@ -150,40 +153,71 @@ class SelfModel:
     #: the same answer.
     self.statues: dict = _STATUES.setdefault(hashlib.sha256(xml.encode()).hexdigest(), {})
 
+  # ...worked out on first use, so a model built otherwise (a candidate's
+  # drawing, `scripts/waist_spike.py`) has them too
+  @functools.cached_property
+  def _soles(self) -> np.ndarray:
+    """`soles` as an index (`pose`)."""
+    return np.array(self.soles)
+
+  @functools.cached_property
+  def _sole_half(self) -> list[float]:
+    """Each sole's half height, m (`pose`)."""
+    return [float(self.m.geom_size[g][2]) for g in self.soles]
+
+  @functools.cached_property
+  def _jac(self) -> np.ndarray:
+    """The grip's Jacobian over every dof, position over rotation
+    (`jacobian`'s buffer)."""
+    return np.zeros((6, self.m.nv))
+
   def pose(self, q: np.ndarray, gravity_b: np.ndarray) -> None:
     """The model as the senses say: joints `q` (`hm.JOINT_NAMES` order) and
     the trunk tilted so gravity reads `gravity_b` in its frame; placed in
     the stance frame."""
+    # ⚠ BIT FOR BIT THE ARITHMETIC IT ALWAYS DID, NONE OF NUMPY'S PYTHON
+    # AROUND IT (SimNotes, "The arm loop's cost, cut bit for bit";
+    # `tests/test_arm_loop_cost.py` keeps the old body as its oracle):
+    # `np.linalg.norm`'s own `sqrt(x.dot(x))` and the matmul, BLAS's sums,
+    # as they were; each sole's bottom and their mean in floats -- `np.mean`'s
+    # sum begins at +0.0, so two soles' -0.0 average to +0.0.
     g = np.asarray(gravity_b, dtype=float)
-    g = g / np.linalg.norm(g)
+    x = g.ravel(order="K")
     # g_b = (sin p, -cos p sin r, -cos p cos r) for a roll r then a pitch p.
-    pitch = math.asin(max(-1.0, min(1.0, g[0])))
-    roll = math.atan2(-g[1], -g[2])
+    g0, g1, g2 = (g / np.sqrt(x.dot(x))).ravel()[:3].tolist()
+    pitch = math.asin(max(-1.0, min(1.0, g0)))
+    roll = math.atan2(-g1, -g2)
     self.q = np.array(q, dtype=float)
-    d = self.d
-    d.qpos[:] = 0.0
-    d.qpos[self.qadr] = self.q
+    m, d = self.m, self.d
+    qpos = d.qpos
+    qpos[:] = 0.0
+    qpos[self.qadr] = self.q
     quat = np.zeros(4)
     mujoco.mju_euler2Quat(quat, np.array([roll, pitch, 0.0]), "XYZ")
-    d.qpos[3:7] = quat
-    mujoco.mj_kinematics(self.m, d)
+    qpos[3:7] = quat
+    mujoco.mj_kinematics(m, d)
     # The soles' mean heading and their middle on the floor: the frame the
     # model is moved into.
-    heads = [math.atan2(d.geom_xmat[g_][3], d.geom_xmat[g_][0]) for g_ in self.soles]
-    yaw = math.atan2(sum(math.sin(h) for h in heads), sum(math.cos(h) for h in heads))
-    bottoms = [d.geom_xpos[g_] - d.geom_xmat[g_].reshape(3, 3)[:, 2] * self.m.geom_size[g_][2]
-               for g_ in self.soles]
-    mid = np.mean(bottoms, axis=0)
+    mats, places = d.geom_xmat[self._soles].tolist(), d.geom_xpos[self._soles].tolist()
+    heads = [math.atan2(r[3], r[0]) for r in mats]
+    yaw = math.atan2(sum([math.sin(h) for h in heads]), sum([math.cos(h) for h in heads]))
+    if len(mats) == 2:
+      (ma, mb), (pa, pb), (sa, sb) = mats, places, self._sole_half
+      mid = np.array([(0.0 + (pa[i] - ma[2 + 3 * i] * sa) + (pb[i] - mb[2 + 3 * i] * sb)) / 2
+                      for i in range(3)])
+    else:
+      mid = np.mean(np.array([[p[i] - r[2 + 3 * i] * half for i in range(3)]
+                              for p, r, half in zip(places, mats, self._sole_half)]), axis=0)
     turn = np.zeros(4)
-    mujoco.mju_axisAngle2Quat(turn, np.array([0.0, 0.0, 1.0]), -yaw)
+    mujoco.mju_axisAngle2Quat(turn, _UP, -yaw)
     c, s = math.cos(-yaw), math.sin(-yaw)
     rz = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
-    d.qpos[0:3] = rz @ (-mid)
+    qpos[0:3] = rz @ (-mid)
     out = np.zeros(4)
     mujoco.mju_mulQuat(out, turn, quat)
-    d.qpos[3:7] = out
-    mujoco.mj_kinematics(self.m, d)
-    mujoco.mj_comPos(self.m, d)
+    qpos[3:7] = out
+    mujoco.mj_kinematics(m, d)
+    mujoco.mj_comPos(m, d)
 
   def kept_state(self) -> dict:
     """Its pose for a restart (#345): what a loop last posed it to, which
@@ -209,11 +243,11 @@ class SelfModel:
 
   def jacobian(self, side: str) -> np.ndarray:
     """The grip's 6 x 6 Jacobian over its arm's joints: position, then
-    rotation."""
-    jp, jr = np.zeros((3, self.m.nv)), np.zeros((3, self.m.nv))
-    mujoco.mj_jacSite(self.m, self.d, jp, jr, self.grip[side])
-    cols = self.vadr[self.arm[side]]
-    return np.vstack([jp[:, cols], jr[:, cols]])
+    rotation -- worked out into the model's own buffer, which `mj_jacSite`
+    clears, and returned as a copy."""
+    jac = self._jac
+    mujoco.mj_jacSite(self.m, self.d, jac[:3], jac[3:], self.grip[side])
+    return jac[:, self.vadr[self.arm[side]]]
 
   def solve(self, side: str, pos, rot=None, iters: int = 40) -> tuple[np.ndarray, float, float]:
     """The arm's joints that put its grip at `pos` (and `rot`, if given) in
@@ -227,7 +261,10 @@ class SelfModel:
     them. ⚠ NEVER ON A TOLERANCE: ended once no joint moved 1e-9 rad, no
     verdict changed but 26 of the 38 flights it was flown on parted from their
     paths (#769's option 2; SimNotes, "A solve ended where its joints come
-    back")."""
+    back"). ⚠ A FUNCTION OF ITS ARGUMENTS, ITS ARM'S START AND THE MODEL AS
+    POSED (`d.qpos`) ALONE, keeping nothing from one solve to the next: a
+    plan does not make again a goal solve that came back None on the same
+    ones (`reach._goal_arm`'s memo, #788)."""
     idx = self.arm[side]
     lo, hi = self.ranges[idx, 0] + RANGE_MARGIN, self.ranges[idx, 1] - RANGE_MARGIN
     q = np.clip(self.q[idx], lo, hi)
