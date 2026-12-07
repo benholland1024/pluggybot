@@ -13735,9 +13735,9 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
   noise, its area remembered -- 17.396 Wh over 372.7 s (168 W), both trips flown and the frame then dropped. The
   area took two rounds to remember: tag 70 found in 577.5 s (#796), the first dock's fix then moved the belief 40 cm
   and dropped the places (#681). The rack's tag 85 is searched round the cart's place, never round the shop's
-  address: it is 10.75 m from the address, and a search's viewpoints keep within 7.5 m of it. No `energy.json` row
-  while the kind is unoffered (`--write` takes nothing of a house with the rack's tags put in); below the table's
-  dearest, 25.164, as a row it would move no margin.
+  address: it is 10.75 m from the address, and a search's viewpoints keep within 7.5 m of it. Offered on Ben's word
+  of 12-07, its `energy.json` row is this one until it is priced again from each station at six draws; below the
+  table's dearest, 25.164, it moves no margin.
 
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 

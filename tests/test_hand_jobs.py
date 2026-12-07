@@ -1309,10 +1309,11 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
 #: none now -- the pass's and the kitchen shelf's each met its bar again on
 #: the release tree and is offered (Challenges.md §12).
 KEPT_FOR_OFFERING = ()
-#: ...and the kinds built and graded but never offered, paid nothing: the
-#: shelf stocked from the loading zone (#761's stage 1) and a table cleared
-#: (#757's stage 1, its things in no served house)
-NEVER_OFFERED = ("stock_shelf_far", "clear_table")
+#: ...and the kinds built and graded but never offered, paid nothing: none
+#: now -- the shelf stocked from the loading zone (#761's stage 1) and a
+#: table cleared (#757's stage 1) are offered on Ben's word of 12-07, their
+#: things served with them
+NEVER_OFFERED = ()
 
 
 def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
@@ -1355,7 +1356,8 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   # 24 of 32 and the cube's 28 of 32 over the tour (#560), and since Ben's
   # word of 11-30 the shop's shelf stocked (#736's stage 1) and the place laid
   # from the pass and from the kitchen's shelf, each once its bar was met on
-  # the release tree (#682's stage C)
+  # the release tree (#682's stage C), and since Ben's word of 12-07 the
+  # shelf stocked from the loading zone (#761) and the place cleared (#757)
   assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) - set(NEVER_OFFERED) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in offered:

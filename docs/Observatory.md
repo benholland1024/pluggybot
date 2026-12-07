@@ -10,6 +10,67 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### Two jobs offered: the place cleared after a meal (#757's stage 1) and the shop's shelf stocked from the loading zone (#761's stage 1) (C14, `loop-offer2`) — opens when the release that offers them is deployed
+
+**What the robots read moves**, every word a draft Ben approves at the release:
+- The prompt `70c4a0dc…` (75,211 characters, 17 sections: `loop-staging`
+  at c5e1e4df) becomes `fdd5d802…` (76,781, 17) on `loop-offer2`: WHAT TASKS
+  PAY gains two rows, `clear_table` at 169 points and `stock_shelf_far` at
+  248, each row's detail as written (shown till now to no mind), and nothing
+  else moves. Other merges before the release move it again: the release's
+  sha is the period's. The session host's hello does not move (`53cee523`).
+- Two more offers in the house's rotation, ten kinds where there were
+  eight, on Ben's word of 12-07 (before the practice arms the issues'
+  acceptance put first): the place cleared after `stock_shelf`, then the
+  shelf stocked from the loading zone, last. Each offer carries its area's
+  address and its own directions (`places.json`'s `byKind`, as drafted on
+  the issues): the cleared table's say what the meal left, the trash among
+  it, each piece's tag, and where the tray and the bin stand; the far
+  shelf's the rack through the staff door with tags 85 and 86 and the cart
+  in front of it. Its sentence
+  runs 493 characters at a 7-digit clock (the cleared table's) and 496 (the
+  far shelf's), of the 500 an offer's description is cut at.
+- History names the loading zone rack's tags a robot finds ("found the
+  loading zone rack's left tag (tag 85) at ..."), and `find` takes them: a
+  refused `find`'s list of places reads "79 to 86" where it read "79 to 84".
+
+**The world moves.**
+- A table cleared's things -- a second plate, a can, a napkin, a tray and a
+  bin -- are compiled into the served house, put away until an offer sets
+  them out, and the loading zone rack's pair of tags (85, 86) is on its
+  back: the geometry's fingerprint moves (90cfa4a7 to 987ea35b, the pair's
+  25b5af7e to 8c54979b), so at the deploy both robots' maps, places and
+  bodies are dropped (`MAP_EPOCH` stays 5), the clock, packs, deaths, jobs
+  and memories kept.
+- The cadence's, the reward table's and the energy table's hashes move: the
+  two rows offered, each its kind's price from its dearest station. The
+  kitchen shelf's 25.164 Wh stays the dearest job, so the margin and the
+  tests' 50 Wh pack do not move.
+- **When work turns up moves, `set_table`'s too**: the bin, a box on the
+  floor beyond table 0's south-east corner, is one more place no table
+  offer is set down into. A robot whose leg stands within 5 cm of the bin's
+  box -- 0.1-1.0 m to the right of where a lay begins and up to 0.3 m back,
+  facing any way -- holds every table kind's offer until it moves; before,
+  nothing there held one. The loading zone's cart holds both shelf kinds'
+  offers with a robot's toes within 9 cm of its front, as the shop's cart
+  does.
+- The table's four kinds share its one target and the shelf's two theirs:
+  one stands at a time on each.
+
+**To read.**
+- Each new kind's tries: passes, falls and their causes; whether a robot
+  finds the rack through the staff door off its directions, and the tray
+  and the bin off the table's.
+- What a think leaves of a claim: 30 minutes against the cleared table's
+  slowest pass of 600 s, 44 against the far shelf's 869 s.
+- Offers a sim day by kind against the producer's model (ten kinds: the
+  cleared table 15-16.5, `set_table` 23-32.5, the far shelf about 15).
+- The pair's pace with the things put away and set out (`vitals.txt`'s rate
+  a minute).
+- ⚠ **Not to be pooled with the period before for the rotation**: ten kinds
+  share the board's four standing offers, so each of the eight before is
+  offered less often.
+
 ### The planner's layer leaves out what a hand carries (#805, A18, `loop-805`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte

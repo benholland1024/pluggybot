@@ -693,13 +693,16 @@ standing in the loading zone 1.2 m in front of the rack on its south wall
 (`counter.loading_set_out`, `store.set_outs` by kind), each product carried
 about 11 m through the staff door. `stock_shelf_far` is graded by this
 section's grader, unchanged -- it reads the products and the labels off the
-world wherever the products began, pinned so (`test_loading.py`) -- NOT
-OFFERED and in no cadence. The rack's pair of tags (85 on the left, 86 on
-the right as one faces them, on its back between its two highest boards at
-the areas' 1.15 m) is in no served house yet (`store.LOADING`): a flight
-puts it into its own, so nothing served moves until it is offered. Its own
-directions (`places.json`'s `byKind`) and its sentence (#761's) are drafts
-for Ben, and it is paid nothing while no world offers it. Our reference
+world wherever the products began, pinned so (`test_loading.py`) -- and
+OFFERED on Ben's word of 2026-12-07 (before the practice arms #761's
+acceptance put first), last in the house's rotation. The rack's pair of
+tags (85 on the left, 86 on the right as one faces them, on its back
+between its two highest boards at the areas' 1.15 m) is in the served
+house with it (`store.LOADING`), which moved the geometry's fingerprint at
+that deploy. Its own directions (`places.json`'s `byKind`) and its
+sentence (#761's) are drafts for Ben; it pays 248 for its 44 minutes
+(`tasks.FAR_MINUTES`: three times its bar's slowest pass, 869 s), and the
+shop's one shelf takes one of its two kinds' jobs at a time. Our reference
 (`solutions.FAR`, `FAR_LIBRARY`): #736's walk to the cart, the rack's tag
 found there after the shop's (each find round the job's address), then
 #736's own trip but the frame gripped 2.5 cm above its middle, a pick's
@@ -790,16 +793,23 @@ fresh draws more (round 4). The rounds, and what each miss was traced to
 "Clearing a table".
 
 **The practice's row: none departs** -- `clear` is `shown: false`, paying 0,
-as the checks' rows are; the job's row, `clear_table`, pays nothing and is
-shown to no mind until its offering, when it is paid for its time as
-`set_table` is.
+as the checks' rows are; the job's row, `clear_table`, is paid for its time
+as `set_table` is -- 169 for its 30 minutes (`tasks.CLEAR_MINUTES`: three
+times its reference's slowest pass over the tour, 600 s) -- and shown where
+the house offers it.
 
-**Not served** (stage 1): `restaurant.CLEAR_SERVED` is False, so no served
-house has the second plate, the trash, the tray or the bin -- the world's
-geometry fingerprint, both robots' maps, the scenes and the fixtures are as
-they were -- and an offline flight puts them in (`scripts/solve.py --feature
-clear`). Serving them moves the fingerprint: both robots' maps are dropped at
-that deploy, an Observatory period of its own.
+**Served** since its offering (Ben's word of 2026-12-07, before the practice
+arms #757's acceptance put first): `restaurant.CLEAR_SERVED` is True, so the
+served house has the second plate, the trash, the tray and the bin, put away
+until its offer sets them out -- which moved the world's geometry
+fingerprint, both robots' maps dropped at that deploy (Observatory.md, "Two
+jobs offered"). The table's four kinds share its one target, so one stands
+at a time. ⚠ The bin's box, on the floor beyond the table's south-east
+corner, is one more place no table offer is set down into: a robot whose
+leg stands within 5 cm of it -- 0.1-1.0 m to the right of where a lay
+begins, up to 0.3 m back -- holds every table kind's offer, `set_table`'s
+too, until it moves (`restaurant.in_the_way`, asked before a kind is
+picked; a hold that asks only the kind it offers is Ben's call).
 
 **What it cannot grade**, beyond §6: the table's cleanliness beyond its
 pieces (no crumbs or spills are modelled), and how neatly the tray is packed

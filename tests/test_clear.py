@@ -15,8 +15,9 @@ on, each pinned without a flight (docs/Testing.md).
      after a redraw;
   4. the set-out is seeded, every piece on the table's south half apart
      from the rest, the tray on the table and the bin on the floor;
-  5. the kind is offered nowhere, in no served house, its rows paying
-     nothing and shown to no mind; its words state the grader's numbers.
+  5. the kind is offered in the house alone, its things served with it
+     (Ben's word of 12-07), its row paid for its time and the check's
+     nothing; its words state the grader's numbers.
 """
 
 import json
@@ -580,8 +581,9 @@ def test_the_napkins_spot_in_the_way_is_where_it_is_set_out_on_the_second_plate(
 def test_an_offer_of_a_table_cleared_in_a_world_without_its_things_is_said_and_sets_nothing(
     tmp_path):
   """A table cleared offered where the world has the dishware but not the
-  tray and the bin (every served house in stage 1) -- a cadence that names
-  it, a restart over a save that holds one -- is said, and nothing is set
+  tray and the bin (a world built without them, as `test_table_job`'s
+  stub is) -- a cadence that names it, a restart over a save that holds
+  one -- is said, and nothing is set
   out or drawn: never a KeyError on the physics seam (the code review of
   #757's stage 1)."""
   from test_table_job import _life  # noqa: I001 -- tests/ is on sys.path
@@ -699,13 +701,18 @@ def test_the_tray_holds_the_stack_and_the_cup_and_the_fork_on_its_floor():
   assert inside >= 2 * (dw.HANDLE[0] + dw.HEAD[0]) + 2 * dw.CUP_R
 
 
-def test_the_clear_job_is_offered_nowhere_and_its_rows_pay_nothing_shown_to_no_mind():
+def test_the_clear_job_is_offered_in_the_house_alone_paid_for_its_time_and_the_check_not():
+  """Ben's word of 12-07: the house's cadence names `clear_table` and the
+  default's does not, its row paid as the table's are for their time (90 a
+  16 minutes, rounded) and shown where it is offered, the check's row --
+  the practice's -- paying nothing."""
   from pluggybot.economy.cadence import CADENCE_PATH, Cadence
   from pluggybot.lifecycle import HUMANOID_HOME
   from pluggybot.mind.overseer import world_kinds
   rows = json.loads((SRC / "economy" / "challenges.json").read_text())["tasks"]
+  assert rows["clear"]["base"] == 0 and rows["clear"].get("bonus", 0) == 0
+  assert rows["clear_table"]["base"] == round(90 * KINDS["clear_table"].minutes / 16) == 169
   for row in ("clear", "clear_table"):
-    assert rows[row]["base"] == 0 and rows[row].get("bonus", 0) == 0, row
     assert rows[row]["shown"] is False, row
     assert row in scoring.EVALUATORS and row in scoring.SAMPLERS, row
     assert row not in scoring.default_table().offered, row
@@ -713,23 +720,31 @@ def test_the_clear_job_is_offered_nowhere_and_its_rows_pay_nothing_shown_to_no_m
   assert scoring.EVALUATORS["clear_table"] is scoring.EVALUATORS["clear"]
   assert KINDS["clear_table"].target_kind == "table" and KINDS["clear_table"].draws
   assert restaurant.SET_OUTS["clear_table"] is ct.clear_set_out
-  worlds = ["", *json.loads(CADENCE_PATH.read_text())["worlds"]]
-  assert not any("clear_table" in Cadence.load(w, CADENCE_PATH).kinds for w in worlds)
-  assert "clear_table" not in world_kinds(HUMANOID_HOME)
-  assert restaurant.CLEAR_SERVED is False
+  worlds = json.loads(CADENCE_PATH.read_text())["worlds"]
+  assert [w for w in ["", *worlds] if "clear_table" in Cadence.load(w, CADENCE_PATH).kinds] \
+    == [HUMANOID_HOME]
+  assert "clear_table" in world_kinds(HUMANOID_HOME)
+  assert restaurant.CLEAR_SERVED is True
 
 
-def test_no_served_house_has_a_table_cleareds_things():
-  """Stage 1: its things are put into a house for an offline flight alone
-  (`scripts/solve.py --feature clear`), so the served world -- its geometry's
-  fingerprint, both robots' maps -- is as it was."""
+def test_the_served_house_has_a_table_cleareds_things_and_they_moved_its_fingerprint(
+    monkeypatch):
+  """Offered, its things are compiled into the served house, put away
+  until its offer sets them out -- which moved the world's geometry
+  fingerprint (`continuation.fingerprint`: both robots' maps dropped at
+  that deploy). `CLEAR_SERVED` False is the house before it."""
   from pluggybot.continuation import fingerprint
   from pluggybot.humanoid import world as humanoid_world
-  spec = humanoid_world.home_spec()
-  served = spec.compile()
-  assert restaurant.present(served) and not restaurant.clearing_present(served)
-  restaurant.attach_clearing(spec)
-  assert fingerprint(spec.compile()) != fingerprint(served), "were they served, it would move"
+  served = humanoid_world.home_spec().compile()
+  assert restaurant.present(served) and restaurant.clearing_present(served)
+  assert restaurant.sets_out(served, "clear_table")
+  data = mujoco.MjData(served)
+  mujoco.mj_forward(served, data)
+  assert restaurant.away(served, data, restaurant.TABLE), "put away until an offer"
+  monkeypatch.setattr(restaurant, "CLEAR_SERVED", False)
+  before = humanoid_world.home_spec().compile()
+  assert restaurant.present(before) and not restaurant.clearing_present(before)
+  assert fingerprint(before) != fingerprint(served), "serving them moved it"
 
 
 def test_the_sentence_says_the_graders_own_numbers_within_the_cap():
