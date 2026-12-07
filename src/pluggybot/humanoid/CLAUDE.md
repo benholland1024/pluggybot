@@ -1,0 +1,754 @@
+# The humanoid (`src/pluggybot/humanoid/`)
+
+The rules for the body's code (#807; the root `CLAUDE.md` says how this file
+loads). Each rule names its constants and issue; a quoted heading is SimNotes'
+(its measurements and story) unless another doc is named.
+
+## The body and its parts
+
+- **Our own body from real parts, in simulation first** (#507; Parts.md, "The
+  humanoid body"): `models/humanoid.{xml,json}` are GENERATED (`uv run python
+  -m pluggybot.humanoid.model`). Every part's number sits at its constant in
+  `parts.py` with its sheet: the weaker torque and the heavier mass where a
+  maker's documents disagree, a number nobody publishes stated with its basis;
+  a fabricated part's mass is its drawing's volume (`model.structure`). ⚠ A
+  pose held is a stalled motor: judged against `Motor.stall_torque`, never the
+  turning rating. ⚠ Its proportions and the legs' ranges are Booster T2's
+  published model's, credited (BSD-3-Clause, `models/booster_assets.LICENSE`);
+  never its meshes. ⚠ Deployed as `home_humanoid` (#559 stage 4); otherwise a
+  `Body` in worlds of its own.
+- **The parts list is data, and the fixture is read off the sim** (#185;
+  `catalog.py`, `bill.py` → `protocol/parts.json`, vendored to the site's parts
+  page, and Parts.md's bill; `uv run python -m pluggybot.humanoid.bill` writes
+  both, a test fails if either differs): one shelf, `build`, the bill of
+  materials (#379, #507); `LINES` buy the parts, an undesigned one at an
+  ALLOWANCE with its basis, never a price, a printed one its filament's line. ⚠
+  Every `feeds` value is read off the robot's model (`WORLDS`: `humanoid.xml`)
+  or the live constant, never typed (`test_no_feed_is_typed`), so a moved
+  literal is a stale fixture; an `expect` pins the datasheet's number to the
+  sim's. ⚠ A number the doc does not know is `null` with a `why`, never a guess
+  (`NULLABLE`, `validate`), and a `why` beside a non-null field fails;
+  `partNumber` is what you order by, and a class of part stays null. Nothing in
+  `economy/` or `mind/` imports it.
+- ⚠ **The joint drivers are MuJoCo's position-mode `dcmotor`** (#385,
+  `drivers.py`): the PD and the envelope in C, commanded as the RobStrides' FOC
+  drivers are in MIT mode. Every command carries its gains: a policy's its own,
+  an arm's the default gains scaled by `ARM_GAIN_SCALE`, the waist's by
+  `WAIST_GAIN_SCALE`, `limp()` holding nothing; so the policies and the arms
+  share one body. The default gains are ONE definition,
+  `actuator.driver_gains`, which `training/` reads from `humanoid.json`. ⚠
+  Running a policy loads none of torch, jax, warp, onnx or mjlab: it is an
+  `.npz` run by `policy.py` in numpy (made by `training/`,
+  `training/CLAUDE.md`).
+- ⚠ **The head is built round the LIDAR** (the part is
+  `perception/CLAUDE.md`'s; #581 stage 3, `model._head`; Ben, 2026-11-01 and
+  11-02): one cylinder above and below its window, open all round but where a
+  fin carries the cap and where panels round the back half close it under -26
+  deg -- the rings the band's walls and fences come off, -24 and up, pass over
+  them, the steeper meet them (#572's probe). Every part collides, none is in a
+  camera's view, none in the part's whole field but the fin and the back, and
+  no plane meets the unit before the head (18 mm): each a test. Its rays leave
+  `lidar_z` over the hips (0.68, 1.41 m up), 4 mm over the lowest from which
+  its steepest ray clears the navigation camera's front.
+- **The sensors that feed an estimate are the parts'** (the root's rule;
+  `senses.py`, Parts.md's table): every joint off its driver's reply (the
+  RobStrides' CAN fields, `senses.JointSense`). ⚠ Every stream off one key a
+  body (`senses.Noise`: a served robot's its name's, an instrument's flight its
+  set-out's), and a part's own: the legs' and the arms' drivers draw one block
+  in their order, a part added since a stream of its own (`senses.SHARED`; "The
+  cube and the robot's noise": dealt over every joint, the waist re-drew every
+  other joint's noise and an unchanged body's cube read 9 of 32 for 22). ⚠ It
+  enters a world through `model.attachable()`: the include form has no
+  `<compiler>`, and parsed alone MuJoCo reads its joint ranges in DEGREES.
+
+## Standing and the arm's solve
+
+- **It stands and reaches off its own senses** (#507 stage 2; `policy.py`,
+  `arms.py`, `reach.py`; "The humanoid stands, reaches and grasps"): its legs a
+  standing policy (`models/humanoid_stand.npz`, `Pluggy-Humanoid-Stand`) asked
+  a POSTURE (the pelvis's height, the trunk's pitch, the waist's turn), its
+  arms an IK reach.
+- ⚠ What steers reads the parts: the IMU through its filter, every joint
+  through its driver's reply, the grip through the gripper's encoder and
+  current; a test spies on `MjData` and fails on the simulator's truth.
+- ⚠ A hand's target is in the stance frame (between the soles), solved on the
+  robot's model of itself (its own drawing compiled alone, `arms.SelfModel`),
+  never the world's model; so the feet stay planted, and training charges each
+  sole's distance from the episode's stance (`feet_anchor`).
+- ⚠ The arm's solve ends where its joints come back bit for bit to joints it
+  held, with those its cap would end on (#769, `SelfModel.solve`; "A solve
+  ended where its joints come back"). ⚠ Never on a tolerance (ended at 1e-9 rad
+  of motion, 26 of 38 flights parted from their paths).
+- ⚠ A plan makes no goal solve without slack that its slack pass saw come back
+  none (#788, `_goal_arm`'s `memo`, one plan's own; "A plan's no-slack pass,
+  remembered"): keyed on that solve's whole input bit for bit (the posed
+  model's `qpos`, never the posture), the model posed as it left it.
+- ⚠ The reach's model of itself is only ever posed whole (`SelfModel.pose`,
+  `_set_arm`, `restore_kept`): the arm loop poses an arm again only where its
+  command moved it (`Reach._arm_at_cmd`), and its per-tick code (a pose, a
+  grip's Jacobian, a count, the waist's command) runs no numpy round a few
+  numbers, the old arithmetic to the bit (`tests/test_arm_loop_cost.py` keeps
+  each old body as its oracle; "The arm loop's cost, cut bit for bit"): a
+  standing pair's thread 3.5-4 % shorter, every flight the same (Ben's bar's
+  736 and the robots' 200 tries, every end hash).
+- ⚠ The solve keeps the arm nearest how it is (`solve_seeded`, hanging where
+  none is given: in its seeds' order, the hanging seed's arm over the top was
+  planned); the goal and its slack point are each solved from the other's arm
+  too.
+- ⚠ MuJoCo 3.10 reads two boxes apart as 0.0 at some poses (`reach.apart` reads
+  them again).
+
+## A reach's plan
+
+- ⚠ It goes in once the trunk is still (`reach.TRUNK_STILL_RATE`, or after
+  `POSTURE_WAIT_S`; #520).
+- ⚠ It plans where it reads itself standing (#627, `reach.Lean`, `statue`,
+  `Reach._look`; "The reach planned where the live trunk stands"): each
+  posture's statue balanced where its model of itself puts its weight over its
+  soles, shifted, turned and rolled as its pelvis stands, the other arm where
+  it is; with its arm out at its pre-grasp it reads itself again and takes the
+  least bent posture that reaches, its hand waiting (`LOOKS`, never a posture
+  it left). `posture_for` and `path_for` stand on the same statue.
+- ⚠ The plan keeps the arm off the trunk at its pre-grasp and its goal (#726,
+  `plan`'s `own`, `_reached`'s `clear`, `reach.in_trunk`; "A reach's plan kept
+  off the robot's own trunk"): today's where both keep clear, else the goal's
+  other solves as `solve_seeded` ranks them, else the next posture's, else the
+  grip half a turn round; none, and a procedure's reach moves nothing ("own
+  body") while the loop's own takes today's. `hand_reaches` answers so, and a
+  look at the pre-grasp passes over a posture whose plan lies in it.
+- ⚠ A procedure's plan is judged as it swings, against what its depth camera
+  saw at a face where its arms swing (#747, `Reach._swing`, `swing_clock`,
+  `plan`'s `swing`, `mission.ArmsMemory`; "A reach's posture swung into the
+  counter"): the posture walked on the commands' clocks, the arm
+  `SWING_ARM_LAG_S` (0.2 s) behind, no part of either arm more than
+  `SWING_CLEAR_M` (5 mm) into a face (a column's top `ARMS_TOP_M` deep is none,
+  nor the work round its goal), or, begun further in, no further; a posture
+  that would is passed over, and with none left it moves nothing, "swing"
+  (`Body.hand_swung`). ⚠ One passed over for its swing, its look takes no
+  second posture. ⚠ It sees only what its camera saw, for a minute (`KNEE_S`):
+  up close a counter's face is unseen, and a flight standing on a bare `STILL`,
+  which steps no `_after_step`, judges nothing.
+- ⚠ A procedure's posture judges its trunk too: a reach's plan and look, a
+  carry's and a pull's at their ask and on their way (#763, `Reach._trunk`,
+  `posture_for`/`path_for`'s `judge`, `HumanoidMission.trunk_seen`; "A reach's
+  bow under a shelf's board"): the torso, the head's parts and the LIDAR walked
+  on the commands' clocks into the posture and back up to the stand, none
+  nearer than `TRUNK_CLEAR_M` (0) to what the depth camera saw since the feet
+  last moved, tops kept, or, begun nearer, no nearer. None clear: a reach moves
+  nothing ("head"), a carry is refused before it moves or held, a pull is held.
+  ⚠ Nothing seen since the feet moved judges nothing, nor anything over 1.35 m
+  (`ARMS_TOP_Z`). ⚠ Never the loop's own, a posture held or got to, the words'
+  own queries, nor a way home. ⚠ The live trunk goes deeper than its walk, ⚠
+  and its view drifts through a bow: a reach steps no scan.
+- ⚠ A refusal searches every posture: 6.2-6.6 s of the one physics thread,
+  11.5-12.3 s where the trunk's judgment sends it to full stretch, plus each
+  plan its words ask (#788's memo). ⚠ The loop's own reach is never judged.
+
+## A hand stopped, and its ways out and home
+
+- ⚠ A hand that cannot get there stops (`reach.BLOCKED_M`/`BLOCKED_N`, held
+  `BLOCKED_S`): its own solve out of reach, or a push read on its way in. ⚠ It
+  says which rule stopped it, judged on the run behind the stop (#743,
+  `Reach.stopped`, `_pushes`, `Body.hand_stopped`, `steps.REACH_STOPPED_BY`;
+  its Observatory period): the push where it held at least half the run, else
+  out of reach (judged on the stop's tick, a last dip or a lone spike named the
+  other).
+- ⚠ Stopped on a push, it is held where it is at its command's turn, pressing
+  on nothing, its goal at the reach's own turn (#750, `Reach._eased_stop`; "A
+  hand stopped on a push, held where it is"); a carry after keeps that turn. ⚠
+  Where the arm cannot hold its command's turn there (`REPLAN_M`, `REPLAN_ROT`)
+  it eases nothing, held at the command it drove on to (held as read, a jaw on
+  the cube's board stayed on it, the way home dragged it over the counter's
+  top, and the robot went over backward).
+- ⚠ On its way out, the tick what it reads would tip the body toward the hand
+  past `reach.OUT_TIP_NM` (20 N m: its pull toward the body at the hand's
+  height less its press down at its reach), or, while the body still takes the
+  posture it was asked (`POSTURE_TOL`), once it has for `OUT_TIP_S` (0.03 s)
+  running, it is held where its joints read (#708, `Reach._tipping`,
+  `_tipped`, `_struck`; "A hand on its way out that meets something"). ⚠ A
+  transient is no catch, ⚠ but in the posture the first tick stops it (held
+  0.02 s there, #708's fresh draws fell 3 of 16 for 1). Never on a push or a
+  press. ⚠ It reads a push on the robot's own body as the world's.
+- ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
+  read by its drivers), by the way `Reach.way_home` judges on the same model
+  (straight in joint space, an arm raised before its shoulder came down on the
+  counter's edge, #539); its side way's roll comes in pitched back
+  (`reach.HOME_BACK`: lowered in the hanging arm's line, it dragged a jaw over
+  a counter the robot stood turned to for 10 s, #560). ⚠ A reach's way out is
+  judged so too, from its other end (`Reach.way_out`, #560). ⚠ No `BLOCKED_N`
+  guard on either ("The way home"), but a walk's hand-over's is held for a
+  shove (below).
+- ⚠ A way out from a hand already out keeps off the robot's own trunk (#722,
+  `Reach._own_kept`, `reach.own_rooms`, `OWN_CLEAR_M`; "A way out from a hand
+  already out"): sampled on its model of itself, the upper arm, forearm and
+  gripper against the torso, the head and the LIDAR, its end included: straight
+  where it never goes through them (a pair begun in each other, no deeper),
+  else the side way or the way drawn in that keeps so and dips no deeper ahead,
+  else a procedure's reach moves nothing ("own body") and the loop's own (a
+  charge's: no wait frees it) takes the way that comes least near
+  (`Reach.reach(verb=)`): straight, the wake's door runs drove the gripper into
+  the torso at 36-165 N. ⚠ Never from a hand at rest.
+- ⚠ Judged as it stands, flown as it stands (#693, `Reach._go_home`, `_ahead`;
+  "The way home flown in the posture it was judged in"): off the stand, an arm
+  with none of it ahead of the front (judged straight, unchecked) has the stand
+  once its command is home, before its drivers read it; one with some ahead has
+  it as it sets off (held, the check lost 3 doors and 23 tables of 32). A
+  withdraw and a walk's hand-over wait for the trunk still in the stand
+  (`_posture_held`, `STAND_BACK_S` at most), a withdraw's word the arm's as it
+  came home.
+- ⚠ A way home is over by its drivers, never its command (#693, `Reach.HELD_S`,
+  `_homed`, `held`; "A way home something holds"): read off its rest `HELD_S`
+  (0.5 s) with its rest commanded, it is raised `LIFT_M` (5 cm) and sent home
+  again `LIFTS` (2) times (never with another robot by, nor with the trunk
+  rolled past `TIP_ROLL_RAD`, nor from a raise its arm did not follow), then
+  left where it is held, pressing on nothing: phase "held", out, saved through
+  as a carry is, never rested with. A withdraw ends there ("held"); a walk's
+  hand-over waits for it and goes with the arm left held, saying so
+  (`armHeld`).
+- ⚠ The stand it then asks keeps the waist where it is (#785 option 1,
+  `_stand_at_ease`): rising and turning home with the held arm fixed to the
+  torso, the held hand swung into a cupboard's door at 36-134 N and the robot
+  went over backward. The waist goes home with the next posture asked, the
+  arm's next way home, or a walk's hand-over, which asks it home once every arm
+  is at ease (an arm held there turns with it) and waits on it with the stand's
+  settle, `STAND_BACK_S` (4 s) at most from then: a terminal loop's budget,
+  none spent while a get-up has the legs (spent there, the walker took them the
+  step the get-up stood).
+- ⚠ A walk's hand-over's way home is held so at once where what its arm reads
+  tips the body away from the hand past `HOME_TIP_NM` (15 N m) for `HOME_TIP_S`
+  (0.2 s) running (#693, `Reach._shoved`, `retreat(watch=True)`; "A way home
+  that shoves the body back"); never a withdraw's.
+- ⚠ Any way home, a withdraw's too, is held so where its drivers read the arm
+  more than `STALL_RAD` (0.5 rad) off its command for `STALL_S` (0.3 s) running
+  (#693, `Reach._stalled`; "A way home whose arm stalls"): walked on, a jaw on
+  a top's edge wound the arm 0.7 rad behind, shoving the robot 13 cm back, then
+  slipped off and the arm snapped home, and the robot went over backward. ⚠
+  Held, never at once: the door check's first ways home catch a jaw on the
+  door's top up to 0.97 rad behind and slip free, past 0.5 rad 0.25 s at most.
+- ⚠ Any way home is held so where its drivers read the arm more than
+  `TIP_BACK_LAG_RAD` (0.2 rad) off its command while the trunk, as its IMU
+  reads it, tips back past `TIP_BACK_RAD` (2 deg) off the posture its legs
+  hold, for `TIP_BACK_S` (0.1 s) running (#693, #753, `Reach._leaning_back`,
+  `trunk_back`; "A way home that tips the body back"): a withdraw's, and a
+  hand-over sending an arm left held home again. ⚠ Never one nothing holds:
+  held for a lean an earlier drag left, a free way home after a raise was held
+  again and again, the arm left out, and the robot fell where the base's came
+  home. ⚠ A door that gives reads as a counter. ⚠ Off the pitch the standing
+  policy is shown, less its trim (`held_pitch`), never upright: out of a bow
+  the shown pitch walks down ahead of the trunk, which mostly reads forward of
+  it.
+- ⚠ And so, on the same count, where the trunk rolls past `TIP_ROLL_RAD` (5
+  deg) either way off level (#693 leftover (a), `Reach.trunk_roll`; "A way home
+  that rolls the body"): crouched with the stand kept, a withdraw's drag rolled
+  the trunk away from the hand 2 -> 8.6 deg in a second, its pitch within 1.5
+  deg, then it went over backward in 0.3 s, the back line reading it 0.2 s
+  before. ⚠ Not lower: the door check's first way home begins rolled 4-6 deg,
+  and comes home. ⚠ Not higher: held at 6 deg with another robot by, the
+  stand's rise it asks tipped the robot over. ⚠ Held with the trunk rolled past
+  it, by this rule or any, an arm is left held at once, never raised
+  (`_held_home`), and the robots read so (`steps.HELD_SAID`).
+- ⚠ Both ways keep off another robot the LIDAR sees in one look as the move
+  begins (#678, `Reach._kept_off`, `HumanoidMission.look_round`, `keep_out`;
+  "The arms keep off the other robot"): a cylinder 0.28 m round its middle,
+  1.55 m tall, kept 5 cm off, placed as `others` places one seen (#675) within
+  `ARMS_NEAR_M` (1.5 m), never at its reported pose; alone, no look (bit for
+  bit). A reach's way out and home; a withdraw's way home, judged before #669's
+  let-go from where it begins (its line out, 8 cm, first): the first way that
+  keeps clear and dips no deeper over the work, else the verb is refused
+  (`refuse`) saying where that robot stands. ⚠ The loop's own never is (a
+  charge's plug-in): it waits `ARM_WAIT_S` (60 s) at most, never asked aside,
+  then takes the way that comes least near. With a hand out that could not come
+  home the walk verbs refuse (`Body.arm_kept`) and the loop's walks wait, then
+  bring it home. ⚠ That wait counts against no walk's patience nor its
+  stagnation clock (`Navigator.held_s`).
+- ⚠ Then its legs go back to the standing policy, and its posture is waited on
+  `STAND_BACK_S` at most (#668; "Making way, standing"). ⚠ The posture's trim
+  runs on under the walker (`Reach._trim`), and the hand jobs are measured on
+  it: trimmed only while the standing policy steps, the table's tour laid 20 of
+  32, not 27.
+- ⚠ A hand hanging at rest that reads a push is drawn in (#798 (b),
+  `Reach._pushed_at_rest`, `_draw_in`, `PRESS_REST_N`/`_S`, `DRAWN_BACK`; "A
+  hanging hand drawn in"): its arm's own reading past 20 N every command for
+  0.2 s running, the shoulder pitched 0.2 rad back, held there while at rest,
+  through walks and steps, until it next goes out. ⚠ Never at a way home's end
+  (`HELD_S`'s), nor an arm its drivers have not read at its rest since it came
+  there (`rested`: a stand-up's fresh reach drives the arms home, and the drive
+  reads as a push). ⚠ Its way is judged first, from its command and its reading
+  (`_draw_clear`): 2 cm off its own trunk, legs and other arm (begun nearer, no
+  nearer), then off another robot one look sees (#678's form); else nothing
+  moves, said once, until the push lets up and is read again; never the world.
+  ⚠ Watched by its drivers alone (`_drawn_there`, `HELD_S`; its 0.2 rad is
+  under #693's stall and tip-back lines), the hand moving until read there
+  (`drawing`), though a step aside goes on. ⚠ No push read while the trunk
+  topples (`PRESS_TIP_RAD`, 12 deg off the posture its legs hold), ⚠ nor where
+  its model of itself, both arms posed as read, puts that arm within
+  `PRESS_OWN_M` (1 cm) of its own trunk, legs or other arm (`_on_itself`, #798
+  (b'): on Ben's bar 8 of (b)'s 12 draw-ins were a forearm on its own thigh),
+  judged as a run reaches the hold, never every command. ⚠ The walking policy
+  holding the legs, only in a procedure's `step` (`Reach.stepping`, off
+  `HumanoidMission.stepping`, held by `HumanoidBody.verb_step_routine`), never
+  the loop's own walks: walked across a room a hand brushes what it passes, and
+  drawn in there 2 of 3 served lays were lost (#798's drag is a step's).
+- ⚠ A joint `move` of an arm drawn in walks it back to its rest first, at the
+  move's speed, the joint asked left where it is, where that way is judged
+  clear as a draw-in's (`Reach.way_clear`, `HumanoidBody.ramp_routine`;
+  refused, it moves from where it was drawn in): left 0.2 rad back, a
+  procedure's joint-by-joint pre-pose began there unknowing. ⚠ No word the
+  robots read says a draw-in: each is a log line alone (`ARM:`,
+  `Body.draw_ins`, `HubLifecycle._draw_in_step`).
+
+## Pull and carry
+
+- ⚠ A hand held takes no posture (#547; "The force move against a held hand";
+  `humanoid_spike.py --bar`): out of the arm's reach, a pull's command stays
+  where the arm last reached (backing off toward the hand past its force), and,
+  going nowhere, the pull ends held fast, or out of reach pushing under
+  `FAST_SHARE` of its ask.
+- ⚠ A hand that holds nothing takes a posture only while it reads light (#699,
+  `reach.PRESSED_SHARE`, `PRESSED_ASK_N`; "A pull's posture and the hand it
+  rests on"): none while it reads past twice the pull's ask (20 N at least, so
+  40 N for every pull a procedure writes), and one coming is given up there:
+  the body backs off toward the posture the pull began in only until the hand
+  reads no more than the ask, is held there, and that pull takes no other. ⚠
+  Never none at all. ⚠ Back only as far as unloads it. ⚠ A hand that grips what
+  it pulls takes its postures as it did: two of our door's 72 held-out passes
+  opened only by the body leaning on the gripped lever, and a gripped fork or
+  knob still falls the same way (widening it is Ben's call).
+- ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
+  deeper than the posture asked before it and turned other than toward square
+  from it (further round, or past square), at its ask and in its onward replans
+  (#795, `Reach.pull`'s `deepest`, `_past_bound`; "A pull's bow out of a
+  shelf"). ⚠ A deeper bow square, or turned back toward square, it takes:
+  bounded at the pitch alone, the table's cup's pull down turned the waist
+  instead and its open hand tipped the cup. ⚠ The posture asked (or where a
+  stop held the body) within its own tolerances, never as sensed. ⚠ It keeps a
+  pull from bowing deeper, never a rise out of a bow the body is in; a pull
+  asked turned may bow deeper turned as far; a procedure's `move_hand` of an
+  empty hand is not bounded; a gripped pull and the loop's own are as they
+  were.
+- ⚠ A procedure's carry (`move_hand`) of a hand that holds nothing takes no
+  posture while it reads past 20 N, at its ask (held where the body is) and on
+  its way, one coming given up and backed off so too, but only for a load held
+  past `MEAN_S` (#699 on a carry, `reach.CARRY_PRESSED_SHARE`). ⚠ Its load is
+  read off the whole body's balance alone, where it closes (`Reach.closed`),
+  and its back-off goes on only while one that closes reads the load (on a mean
+  held through ones that did not, a body was walked back into a deep bow). ⚠ It
+  reads the robot's own forearm on its own thigh as the hand's load (20-29 N
+  closed, nothing on the hand: Ben's bar's door_31 gave a posture up so). ⚠ The
+  body held where it stood at a loaded ask is no posture given up
+  (`held_here`); a path's or a turned carry's posture withheld at its ask is
+  planned again once light (`recheck`, none on its way); one so ended out of
+  reach where another posture would reach says why (`steps.MOVE_LOADED`). Never
+  the loop's own (a charge's). ⚠ One whose arm's reading (on commands that
+  close, none while an asked posture still comes) tips the body away from the
+  hand past `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s) running ends there,
+  out of reach and loaded, its arm held where its drivers read it and its body
+  where it got to (#782, `Reach._carry_shoved`, `_carry_held`; "An open hand
+  pressed down onto a top").
+- ⚠ While one hand is out at its work and its gripper reads it holds something,
+  the other's reach, carry and pull (a procedure's, `verb`; never the loop's
+  own, a charge's or a walk's lift) take no posture but the one the body stands
+  in, read once as each is asked, and plan none on their way (#719 option 2,
+  `Reach.keep`, `kept_by`, `Body.posture_kept_by`; "A posture change out of a
+  deep bow"). A piece carried at the side holds the body in nothing. One that
+  does not reach from it, where another posture would, says so (`REACH_KEPT`,
+  `MOVE_KEPT`); a refusal's word of a turn or of the other hand is planned as
+  that reach would be (`Reach.keeps`, `Body.hand_reaches(verb=)`); the three
+  verbs' texts say the rule.
+
+## The grip, the carry and the step
+
+- **The verbs are `procedure/CLAUDE.md`'s; their mechanism is here** (#525;
+  docs/Hands.md). `pull`'s loop closes on what the hand feels inside the verb
+  (admittance along its way, below); ⚠ never on the arm's spring. Its turn
+  gives to what it holds, ⚠ never about the jaws' line; a grip it began with,
+  lost, ends it where the hand is; where the arm misses it goes on in ANOTHER
+  posture from the arm as it is, never one it has left (`posture_for(onward=,
+  past=)`).
+- ⚠ A procedure's `move_hand` ends where a grip it began with is lost too, read
+  false, "let go" (#742, `Reach._held`, its `verb`; never the loop's own, a
+  charge's plug: carried on, jaws slid off a board's edge and the empty hand
+  "arrived", 16 of 16).
+- ⚠ The arms' and the waist's friction is calibrated once and kept
+  (`friction.py`, `models/humanoid_friction.json`, `humanoid_spike.py
+  --friction --write`; a test fails on a table off the motors' sheets), taken
+  off the hand's force where a joint turns.
+- **`close_hand`'s `held`** is read against half of what its drive pushes at
+  the gap it reads (`arms.pushes`, #646). ⚠ The squeeze and the gap each on
+  its running mean (`arms.SQUEEZE_S`, sampled every physics step: one
+  reading's 5.1 N of noise misread a 15 N grip 7 % of the time, and at the gap
+  as it read that step a grip lost on 26-35 mm read held up to 40 ms longer).
+  ⚠ At 120 N a lever could not turn in the jaws. ⚠ A hand pressed on what it
+  met is eased to where it is before it shuts (`Reach.ease`, `EASE_N`:
+  pressed, a cube's jaws dragged across its board and the feet swivelled 4-6
+  deg, #560). ⚠ The jaws' inertia is stated against their drive's line
+  (`parts.Gripper.jaw_armature`, #628; a test): a jaw's mechanical time
+  constant at least a physics step.
+- ⚠ A `withdraw` opens its gripper `GRIP_S` before its hand moves, whatever
+  it says it holds (but one refused for another robot's body is judged
+  first, #678), and so does a walk's hand-over for a hand that is out
+  holding nothing (#669, `HumanoidMission.let_go_routine`; one already open,
+  `Gripper.opened`, is left alone).
+- ⚠ A hand out whose grip reads held is carried (#682; Ben, 2026-11-12: one
+  piece in one hand, `close`, the walk taking the pose itself and saying so;
+  `HumanoidMission.carries`, `Reach.CARRY_POSE`, `tests/test_carry.py`;
+  "Carrying, served"): ⚠ only a hand out at a pose of its own (`Reach.out`) or
+  carried already, ⚠ lifted first, 2 cm at 20 N (`CARRY_LIFT_M`, its bound
+  `CARRY_LIFT_S`, `_lift_routine`), carried only once what it holds came away;
+  held fast, a drawer's handle or a door's lever is let go as an empty hand is
+  (carried unasked, a drawer came out 19 cm with the arm; let go where the
+  arm's force passed 30 N, the robot fell). Then its gripper as it is, out
+  along its line, then its judged way (`way_home`'s) to the forearm folded up
+  and the hand at the hips, the wrist keeping the hand's turn.
+- ⚠ For jaws that hold something thin (`CARRY_THIN_M`, 3 cm: the plate's wall,
+  the fork's handle; never the cup) that way is judged by the hand's descent
+  while further out than both where the way began and the carry pose (#682
+  round 2, `carry_descent`, `CARRY_AHEAD_M`; "The place laid from the pass"),
+  the side way where straight comes down more there. ⚠ Past the carry pose
+  alone, a plate held level out in front went the side way, which rolls the arm
+  out, and dropped (7 of 32 round the house where 3); ⚠ past where it began
+  alone, the descent into a carry pose further out counted for every way alike.
+  ⚠ The hand's judge replaces the arm's for such a way, reads the hand alone,
+  never the piece past it, and with another robot by the keep-off weighs the
+  ways as before.
+- ⚠ The carry pose is solved on the stand's statue, where the walk carries it,
+  and held through every walk, a `step` too, until a reach or a let-go ends it
+  (`Reach.drop_carry`). ⚠ While it is, the walker is shown its arms at rest
+  (#751, `WalkDriver.observation(arms_at_rest=)`, `carry_blind`; "The walker
+  shown its arms at rest while a hand is carried"): every arm joint at its own
+  default and still, the drivers read as ever (seeing the folded elbow, walk2
+  stood still at the first carried step after a pick in 93 of 109 trips and
+  veered 9-12 deg a metre toward the carrying arm). ⚠ Never a walker trained to
+  carry (`CARRY_TASK`, carry2). ⚠ Never walked where the reach left it. A walk
+  verb's report says `carried` (and `dropped`), the body text beside the let-go
+  (`practice.WALK_LETS_GO`); with another robot by, the way judged is the way
+  to the carry pose, one carried there judged not at all, and a withdraw's
+  judged home before its carry ends (`Body.arm_kept`'s `carried`). ⚠ A carried
+  hand is no hand at work (`Body.working`, `way._hand_out`): the world saves
+  through a carry, and the robot rests and is asked aside carrying it.
+- **The feet's move is `step`** (`HumanoidBody.step_routine`,
+  `tests/test_step.py`): hands home or a hand that holds carried, a turn on the
+  spot and a walk on the walking policy, its report where the stance went in
+  the frame before (`step.*`; and while a `reach` or a `withdraw` ran,
+  `reach.*` and `withdraw.*` by its legs' reckoning, #746, `Body.reckoned`). ⚠
+  Its legs, and every walk's, go back to the standing policy only once both
+  soles have read planted `PLANTED_S` (0.1 s) running (#740,
+  `HumanoidMission.to_stand_routine`, `odometry.PlantedRun`; "The step's
+  hand-back once its soles are planted"): the other sole's lowest corner within
+  `DOWN_M` (4 mm) of the planted one's either way, every reading of the window
+  within `STILL_M` (3 mm) of the others, and neither sole's corners spread over
+  `SPREAD_M` (15 mm) of height (⚠ the heights alone miss #740's own fall); held
+  still `SETTLE_S` (0.8 s), else on, `SETTLE_MORE_S` (1.2 s) at most, then all
+  the same, saying so (`feetDown`: false). ⚠ Never a sole's tilt of a few
+  degrees.
+- ⚠ A walk its own legs reckon went under `STEP_LEAST_M` reads `too short`,
+  never `stepped` (#649: a walk's first 0.3 s are the pelvis leaning over
+  planted feet, so a short ask could end before a foot lifted and read
+  `stepped`). ⚠ A turn is closed on the stance's heading (`_turn_routine`,
+  `TURN_*`, #649: stopped on the pelvis's heading the feet did not follow its
+  last degrees, asked 3 the stance turned 0.3), measured from where the stance
+  stood when the step began: the walker's own turn first over 6 deg, then
+  pulses too short to lift a foot (⚠ under 0.2 s), read after a settle; one
+  still `TURN_MISS_RAD` off when its pulses run out reads `turned short`. ⚠
+  Measured only once the walker has the legs, ⚠ its first window `STEP_START_S`
+  (2 s: from the stand's stance after a reach a sidestep to the right slid up
+  to 1.1 s, unseen by its odometry, and read `blocked` in 1 s, #560); an
+  oblique step the walker would skew is walked as two, a turn's 2-6 cm of
+  shuffle uncounted.
+- ⚠ A step keeps off another robot as a walk does (#670, `_kept_off`; "Two
+  robots at the counter"): the walks' disc round its middle (`Body.others`,
+  0.65 m, 1.2 round one fallen) and the walks' front stop turned to its way,
+  each judged where the stride's carry would take it; a step any of whose walks
+  would head nearer from inside the disc neither turns nor moves. ⚠ The front
+  stop reads the LIDAR's returns off that robot alone, from the scans the step
+  takes (standing still, it takes none): `blocked`, `keptOff` saying how.
+- ⚠ And walls and what stands at its knees (#717, `_Room`, `KneeMemory`,
+  `Scan.over_*`; "A step into a wall, and the look's bow there"): its LIDAR
+  `STEP_WALL_M` (0.30 m) off what it reads at its head's height (`OVER_Z`, 1.05
+  m up), its pelvis `STEP_LOW_M` (0.20 m) off what its depth camera has seen at
+  its knees (`KNEE_Z`, 0.6 m down: a table's top on legs, which the lay stands
+  0.17 m from, is none of it), remembered where its matched belief placed it,
+  what a frame sees afresh replacing it, each ahead along its way; begun
+  nearer, along but no nearer. ⚠ The scans a step or a look takes for itself
+  draw noise of their own (`look_scan`).
+- ⚠ A humanoid with a hand out keeps its posture to look (a bow carried the
+  hand 43 cm up), ⚠ and a look's bow goes no deeper than leaves its head's
+  front `BOW_CLEAR_M` (5 cm) short of what its LIDAR reads at its head's height
+  (#717, `bow_room`, `head_front`, the statue's), and `spot` says so.
+
+## A hand's force
+
+- ⚠ A hand at work, standing, reads its force off the whole body (#547 stage 2,
+  `arms.SelfModel.felt`, `reach.FELT_PHASES`, `Reach.standing`; "A hand's force
+  off the whole body"; `--feel`): the robot's balance in least squares over the
+  trunk's six rows and the legs', the waist's and the working arm's joints,
+  each weighed by the friction it may hold still. ⚠ A joint on its stop is left
+  out (`STOP_RAD`: the elbow's stop read 11 of 20). ⚠ The hand's twist is an
+  unknown of about 1 N m (`TWIST_SD`; as none, the jobs read 1.3-3x worse). ⚠ A
+  balance whose rows will not agree reads nothing (`CLOSES`). ⚠ The arm's alone
+  for a hand not out and while walking (`Reach.standing` is off until the
+  mission says so, every step). All the world pushes on but the soles reads as
+  the hands'.
+- ⚠ What the robot reads of it takes the body's own motion in while the hand
+  goes its own way, as its senses have it (#631, `Reach.sensed_force`, which
+  `Body.hand_force` returns; `arms.Motion`; "A moving hand's force, its motion
+  taken in"): the trunk's off its IMU, the arms' and the waist's off their
+  drivers' speeds differenced over two physics steps (`MOTION_STEPS`), the
+  legs' left still; 9.9 N at most after a move's first 0.1 s (`axes.MOVING_N`,
+  12, which the robot is told); a hand that holds or is held
+  (`reach.HELD_PHASES`) is read as still.
+- ⚠ The body's own loops never read it (`Reach.force`: the stop on a push, the
+  ease, the force move's loop): as they are, every flight that reads no force
+  sensor is today's bit for bit. ⚠ Never fed to a standing policy: it is the
+  legs' torques, the policy's own commands.
+- ⚠ The force loop slows before its ask (#547 stage 3, `reach.AHEAD_S`,
+  `BACK_SPEED`; "The force loop"; `--bar --oracle`): closed on the hand's
+  reading over 0.03 s carried 0.1 s ahead at its rise, backing off at twice its
+  speed, a held hand backing off toward the hand (joints no faster than
+  `JOINT_RATE`, a setpoint ramped): the bar takes at most 1.2x its ask on the
+  truth (1.7x before), on the robot's reading every way but up (1.4-1.6x: the
+  reading lags a turning grip). ⚠ A hand going is only slowed by where its
+  force is going; `pull.force` and held fast stay on the 0.1 s mean (the cube's
+  "it pressed" reads it).
+
+## The waist
+
+- **A yaw at the pelvis's top, +-60 deg** (#560 (c3); `HumanoidSpec.waist_yaw`,
+  `arms.Waist`, `reach.with_waist`; "The waist built"; Parts.md, "The waist's
+  yaw"): an RS03 turning the torso, the head and its sensors, the port and the
+  arms, #620's `yaw` candidate exactly (a test), at its zero the body before it
+  to 1e-15 m; `waist_yaw=False` draws that body byte for byte, the one #620's
+  and #621's instruments measure from. The served stand is waist16, retrained
+  on it (`training/CLAUDE.md`).
+- ⚠ A posture is (height, pitch, waist), every square one first, then the
+  turned ones by #620's cost (`with_waist`: by that cost alone it turned before
+  it bowed deeper, and the served door and chest passed 23 and 14 of 32 draws
+  where square first 28 and 25); held in its posture through a carry, and no
+  `move` axis (Ben, 2026-11-05).
+- ⚠ WHAT RIDES IT IS POSED OFF ITS ENCODER every frame (`perception/mount.py`'s
+  `Mount.pose`, `HumanoidMission.waist_read`), the LIDAR's band levelled
+  through the IMU's tilt composed with its turn; a pose handed no reading is
+  refused, never laid at zero.
+- ⚠ The walker and the get-up never knew it: a walk takes the legs once it
+  reads home (`Reach.waist_home`), or, its hand-over's budget spent
+  (`STAND_BACK_S` once every arm is at ease), with it commanded home; the
+  get-up walks it home stiff (`Reach.hold_waist`).
+- ⚠ Its gains are its own (`WAIST_GAIN_SCALE`), and it is set going and stopped
+  at `WAIST_ACCEL` only because the stand's training turns it so (a test reads
+  training's source).
+
+## Body, walking and the map's height
+
+- ⚠ ITS TERRAIN IS BOXES ALONE.
+- **A `Body` that walks through the Navigator** (#507 stages 3-4; `body.py`,
+  `mission.py`, `walk.py`, `odometry.py`; "The humanoid behind Body", "The
+  humanoid walks"): `body_for` builds it by its joints. A hand's members are
+  `Body`'s (`reach_routine`, `release_routine`, `grip_routine`, `gripped`,
+  `hand_force`). Its legs are the walking policy's while it moves
+  (`models/humanoid_walk.npz`, walk2, `Pluggy-Humanoid-Walk`) and the standing
+  policy's while it reaches, handed over at a standstill with its arms home, or
+  a hand that holds carried at its side (#682, below).
+- ⚠ `reach_routine` is True only of a hand holding at its goal, never on
+  `Reach.done` (which a hand stopped short is) nor of any hand after a fall's
+  stand-up; a fall ends a ramp too, and the stand-up keeps the grippers (#520).
+- ⚠ A blind walker gives up what risks a fall (rough4, gone).
+- ⚠ Its map is laid from its LIDAR's points laid flat (#581 stage 2;
+  `perception/CLAUDE.md`), over the house's 2.4 m walls.
+- ⚠ A headlight lights the robot's cameras: a scene the robot sees by keeps the
+  house's light, and a filmstrip brightens its own tiles alone.
+- ⚠ Its limbs meet each other and its trunk only as the model names
+  (`model.LEG_GEOMS`' and `ARM_GEOMS`' pairs): its geoms touch nothing else of
+  its own.
+- ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`); sideways
+  it still reads up to a fifth short, and the Navigator never walks it
+  sideways.
+
+## Climbing, falling and getting up
+
+- **It climbs the house's flight on its own map, and gets up** (#507 stage 5;
+  `scan.py`, `odometry.py`, `getup.py`; "The humanoid climbs, falls and gets
+  up", "One walker that sees the ground"; `tests/test_humanoid_stairs.py`): the
+  walker that sees the ground (`models/humanoid_walk_seeing.npz`,
+  `-Walk-Seeing-Fine`) is NOT served (serving it is Ben's call); it is shown
+  the D435's map at its grid (`HeadScan`), laid at `mission.DEPTH_PERIOD` (5
+  Hz; at 10 Hz one robot's real time fell 2.7x -> 1.8x). Coming down a flight
+  is the open half.
+- ⚠ It is shown ground it could step on: a wall's cell (one frame's points
+  taller than `WALL_SPAN_M`) and what joins its ground only through a rise
+  taller than `STEP_UP_M` (a counter's top, the deck) read as the nearest
+  ground.
+- ⚠ Its height is never laid off the map: the planted foot on a flight is the
+  one nearer the mapped ground under it (the height under 30 % of its
+  footprint, never its highest point), the height moves only as the planted
+  sole does, and frames register it on flat cells; under a sole is ground, and
+  a sole tipped over a tread's edge is followed by its corner on the ground.
+- ⚠ A planted sole's footprint goes into the map at the legs' height, the
+  camera's cells included; a footprint a few cm off a flat floor is a step.
+- **A fall is the get-up policy's** (`models/humanoid_getup.npz`, getupwall14
+  of `-Getup-Wall3-Mirror` since #679, every joint): a tilt `FALL_TILT_RAD` off
+  the posture the legs hold and off upright both, or the pelvis under
+  `COLLAPSED_M` over the lower sole, handed back once stood still.
+- ⚠ A tip is read off the bow the legs hold and off upright, the nearer
+  (#520, #724; `getup.tipped_past`, `Reach.held_pitch`, exactly upright at
+  the stand; "A fall backward out of a bow"); a forward fall from a bow is
+  the collapse's to take.
+- ⚠ The mission waits out a get-up before a walk takes the legs or the standing
+  policy takes them back, and on standing forgets its ground map and starts its
+  height again.
+- ⚠ `stuck_after_s` is `GETUP_BUDGET_S` (20 s), timed from the get-up's start
+  whatever its tilt (#684); a stand under `STOOD_AGAIN_S` (5 s) between two
+  get-ups is one struggle on one clock; a fall off the landing, or one that
+  leaves it on its side front to a face within 0.1 m, still ends stuck (#679;
+  "The wall get-up's second and third rounds").
+
+## The pair in the house
+
+- **Served in the house, and deployed** (#559 stages 1 and 4; `world.py`,
+  `lifecycle.world_config`, `tests/test_humanoid_served.py`; "The humanoid pair
+  served"; its Observatory period): `home_humanoid` is the house with its own
+  fixtures (`home/CLAUDE.md`), its jobs the hands' (`economy/CLAUDE.md`), the
+  pair colliding (`PAIR_BITS`, the root's two-robots rules). ⚠ It is built at
+  LOAD from the house's file (`world.py`): the humanoid(s), then the lab
+  plates' signs (#419), the boards' and the areas' tags and the park's sign,
+  its three stations and the storeroom's counter -- one house, no second XML;
+  its robots are attached AFTER the house, so read them by name. Its cameras'
+  near plane is 0.10 m, set on top of the house's pinned extent (`NEAR_M`:
+  MuJoCo's own, 0.37 m, cut a hand near the head).
+- ⚠ Its restart keeps parity (`HumanoidMission.kept_state`: the drivers' steps
+  and targets, the gains they set in the model, the senses' noise, the reach,
+  the reckoning's planted foot, the walls its layer is kept off), ⚠ its models
+  of itself as last posed (`SelfModel.kept_state`: the band and a look are
+  placed through them until the next tick), ⚠ and the station as its dock last
+  saw it, which its unplug places the station by where that station is chosen
+  back (`HumanoidBody.kept_state`, #801; forgotten once an unplug takes the
+  plug out, and by `forget_world`). Never with a hand out (`Body.working`); a
+  test saving on a step every controller's period divides read a fresh reach as
+  kept.
+- ⚠ It rests standing (`way.py`: no motion command for `REST_S`, 8.6 s, no walk
+  of its own, no hand out, on its feet) and is asked aside by #415's one rule
+  and walk (`HumanoidWay`) beneath whatever routine holds it, its posture the
+  stand's before the walker takes its legs, ended by a routine that takes them,
+  a stand-up or a true death (`drop_aside`, #580); its front stop backs it off
+  within the step, never ends it.
+- ⚠ Never asked aside while its plug is in (`plugged_in`, the port's catch; its
+  refusal "charging"), read off the plug, never `Body.docked`.
+- ⚠ Its walks keep off no plate (its shock plate is off), ⚠ and no verb presses
+  one: a walk across one presses it (#559 stage 4).
+
+## Charging
+
+- **It charges by a cable it plugs into itself** (#559 stage 2; `charge.py`,
+  `activity/station.py`, `tests/test_station.py`; "The humanoid's charging
+  station"): a station in each building (the living room's wall, the research
+  center's lobby, the mall's concourse; tags 58-59, 64-65, 66-67;
+  `world.stations`), a plug on a tool balancer that draws it home into a cup, a
+  magnetic RoPD port on the torso's front (Ben, 2026-10-30: no trunk point is
+  in a head camera's view). The routine is ours, off its senses (the station
+  off its two tags, the port off its model of itself): the open jaws slid along
+  the plug's axis, never in from its side; pushed to the body and let go; a
+  miss fetched again from the cup a step aside; the seat never more than 3 cm
+  nearer the station. 339 W net; the reserve 19.5 Wh, to the nearest station
+  from the park's west sidewalk.
+- ⚠ Which station is the body's to choose, once a charge
+  (`Body.choose_station`, #560; "The grown world"): the one its plug is in,
+  else the nearest by a walk over its own map (`Navigator.nearest_by_walk`); a
+  lost robot fixes off whichever station it sees and charges there; kept across
+  a restart (restarted plugged in at the mall, an unplug reached for the
+  house's plug).
+- ⚠ The plug-in takes the seat as the walker leaves it (`charge.GRIPS`, #559
+  stage 3): the fingers swung 20 deg toward the plug's back and the grip 1 cm
+  further back, straight across where that hand's way in is barred; the port
+  read once the hand holds the plug.
+- ⚠ A squeeze on a plug a catch holds begins at 5 N. ⚠ It holds the plug only
+  at the jack's width (`PLUG_GAP_TOL_M`): wider is the station's boss, and the
+  hand draws back along the plug and grips again.
+- ⚠ A try's hand is placed off a look of its own, taken standing still, the
+  station carried as the feet carry it (#596, `charge._carried`,
+  `LOOK_SETTLE_S`; "A plug-in that missed every try"): moved as far as the
+  belief moves its stance, never turned with it; the port read at each move. ⚠
+  The plug is let go where the push stops, pressed on the body: put back on its
+  line after (the push slides the hand 6-11 mm), it was let go 9-12 mm off the
+  body and the port missed 20 let-goes in 140 seats. ⚠ A step to the seat walks
+  by its legs' reckoning (`step_routine`, #581 stage 2): the band's matcher at
+  the station, its corrections walked as steps, stopped one 3.6 cm inside the
+  seat, and the walker cannot back up so little.
+- ⚠ The unplug lets go at the cup's mouth (`CUP_SHORT_M`: carried to the seat,
+  the plug was driven into the boss and the robot fell). ⚠ It begins at its
+  seat too (#703, `charge.unplug_routine`'s back-off, `UNPLUG_IN_M`; "The
+  unplug after a long charge"): plugged in, the balancer's 2 N creeps the robot
+  in; further in than 6 cm it backs off to its seat first, never turned on the
+  spot first, by the station as it last saw it, and a failed try goes again off
+  a look of its own; a charge's end that left the plug in says so
+  (`UNPLUG_FAILED`). ⚠ After a charge its own clock says was long enough to
+  creep, the first try steps straight back first and looks (#703 option 2,
+  Ben's call of 11-23; `charge.crept`, `CREPT_AFTER_S` 300 s,
+  `HumanoidMission.plugged_t`, set by its dock and kept across a restart): the
+  creep its clock gives and `CREPT_PAST_M` (5 cm) more, whatever its belief
+  says (docked, the belief walked 0.13-0.21 m off the body with every fit
+  `ok`); a charge of unknown length steps back as far as a creep goes. ⚠ One
+  that fails twice leaves the plug in, and after the undock's turn the rope
+  pulls it into the port's face, which the catch holds: the walk stalls.
+
+## The station's fix, and a robot lost
+
+- ⚠ A look at a station's two tags past `FIX_TOL_*` (10 cm, 2 deg) moves the
+  belief and drops the map and its places, whatever it moved by (#476, #681;
+  `HumanoidBody._fix_at`, `forget_world`; "A station's fix that moves the
+  belief drops the map"), the dock's window laying the map afresh
+  (`mapping/CLAUDE.md`; never the lost search's). ⚠ A copy under `FIX_TOL`
+  fires none (Luca's house dock of 11-25 sat 8.4-9.4 cm west for 80 minutes).
+- ⚠ Lost, it looks by its head's camera and walks nearer by what it saw, never
+  by its belief (`HumanoidBody.lost_routine`, #572 stage 3; "The station found
+  from far off"): a look round where it stands, then viewpoints outward from
+  where it believes the station is, and, seen, to `charge.NEAR_M` out of the
+  station as the look placed it (`charge.rough`); a look that fits it near
+  (`near_fit`: the colour imager's, or within 1.6 m the head's) is a fix
+  (`_fix_at`, the anchor's too), ⚠ never a far one (past 2 m the pair's facing
+  reads up to 40 deg off). Searched too after walks that never got there
+  (unless the other robot stopped them), bounded by the pack; the walk itself
+  is given 6 s a metre of the straight line (`CHARGE_WALK_S_M`). ⚠ It finds the
+  station from within 5 m of the truth (109 of 109); begun further off, across
+  the street, 6 of 38 ran out of their 600 s outside the house's south fence.
+
+## Finding places
+
+- **`find` is a verb where `world_config` has `places`** (#419; `places.py`,
+  `home/places.json`; "Places, not coordinates"; the root's places rule): the
+  search looks where the fixture puts it, then from the address, then on a
+  lattice outward from the address. A place merges as `mapping/CLAUDE.md` says.
+- ⚠ The walking look is a render: once a metre or 45 deg of turn, never oftener
+  than 0.5 s (`LOOK_MOVED_M`, `LOOK_TURNED_RAD`, `LOOK_EVERY_S`).
+- ⚠ The walk to where it should be is given what a walk that long needs (#698,
+  `places.guess_patience`): 10 s (`GUESS_WALK_S_M`) a metre of the walk there
+  as the planner prices it over its own map (`Navigator.walk_m`), at least a
+  viewpoint's 90 s.
+- ⚠ A look from where it should be that the other robot stands across waits for
+  it (#783, `HumanoidPlaces._wait_across_routine`): a robot its LIDAR sees
+  (`seen_at`), standing or resting where `others` places it, between its head
+  and the place within a body's width of the line (`SEAT_HELD_M`), is waited
+  for, standing still, `HIDDEN_WAIT_S` (120 s) at most and never past the
+  find's patience; then it looks again from there (walking back to its standoff
+  first if it stands more than `LOOKED_M`, 1.25 m, off it, asked aside
+  meanwhile) and searches as before. ⚠ Never one placed only where it says it
+  is, nor one down, dead, beside or behind its head.
+- ⚠ A walk for the address whose stand-in is a detour goes to the floor it has
+  seen nearest the address, on its own side (#787,
+  `HumanoidPlaces.address_floor`): where its map holds that no body stands on
+  the address (its lattice cell no floor, the map's doing, never a disc), has
+  seen the address's own cell, and prices the walk to its stand-in more than
+  `ADDRESS_DETOUR_M` (15 m) longer than the walk to that floor; asked of the
+  walk's first plan and of its stand-ins as it walks, each again once
+  `ADDRESS_REJUDGE_S` (10 s) has passed, taken once (a sign's coordinates 5 cm
+  off the storeroom's east wall stood in outside it, and the walk went 53-89 m
+  round the building). Its side: of the seen floor within `ADDRESS_FLOOR_M`
+  (2.5 m), the stretch its walk comes to first. ⚠ An address whose own cell it
+  has not seen (a wall seen from its far side) walks as before. ⚠ The check's
+  plan leaves nothing in the memo (`_plan_near`, never `_plan_to`: left there,
+  a drive whose first step planned nothing took it later, and a try parted from
+  the base).
+- ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
+  last walk's words, never "not found" (#439: "looked from every place near
+  there" in 23 s beside a resting robot); its walks are the log's `trace`.
+- ⚠ The signs are put in at load (`world.py`), after the robots. ⚠ Places ride
+  a restart with the map (no map back, no places), and a true death, a stand-up
+  or a station's fix that moves the belief forgets both (`Body.forget_world`).

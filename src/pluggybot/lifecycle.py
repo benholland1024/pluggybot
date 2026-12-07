@@ -6649,7 +6649,7 @@ class HubLifecycle:
     ⚠ The energy gate lives HERE and not in the errand: a task that cannot be
     afforded must not be claimable in the first place, because the reserve is
     only checked BETWEEN errands and a robot that starts a job it cannot
-    finish dies halfway through it (CLAUDE.md, "What an errand costs").
+    finish dies halfway through it (economy/CLAUDE.md, "What an errand costs").
     """
     if self.tasks is None:
       return False
