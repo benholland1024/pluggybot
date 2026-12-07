@@ -1358,11 +1358,13 @@ CHECKOUT_SQUARE = '''def square(p,q,a):
     if not step(0,0,c):pass
 '''
 CHECKOUT_NEAR = '''def near(t,xt,yt,o):
+  r=read("register.lines")
   for j in range(3):
     d=o;b=0
     if spot(t):
       d=read("spot.y")-yt;b=read("spot.x")-xt
       if d*d+b*b<=0.0009:return
+    if read("register.lines")>r:return
     if not step(b,d):pass
   spot(t)
 '''
