@@ -54,6 +54,27 @@ replayer treats it like any other world -- one scene, one recording, keyed
 by that name (`pluggybot.robot.pair_model_name`). The served world is the
 pair, `home_humanoid_pair` (`home_quad_pair` until #559's stage 4).
 
+### 0.21.0, additive: two kinds offered, a table cleared's things and the loading zone's tags in the served house (pluggybot #757's and #761's stage 1)
+
+The served house's rotation offers two more kinds (Ben's word of
+2026-12-07), which `taskKinds` gains here: `clear_table`, table 0's place
+cleared after a meal into a tray and a bin (its target `dining_table_0`,
+its `targetKind` `table`), and `stock_shelf_far`, the shop's back shelf
+stocked from the cart in the loading zone (its target `shop_shelf`, its
+`targetKind` `shelf`). A page may draw either offer as it draws any hand
+job's.
+
+- **A table cleared's things are in the served house**, put away until an
+  offer sets them out, as the place's dishware is: five bodies, `plate_2`,
+  `can`, `napkin`, `tray` and `bin`, in both served scenes
+  (`scene.home_humanoid.json` 250 bodies, 444 visible geoms; the pair's 283
+  and 518), with five more tag textures (`tagtex94` to `96`, `98`, `99`).
+- **The loading zone rack's two tags are in the served house**: two static
+  bodies, `loading_tag85` and `loading_tag86`, and their textures
+  (`tagtex85`, `86`).
+
+No bump: kinds and bodies are additive.
+
 ### 0.21.0, additive: three kinds offered, and the shop's stock in the served house (pluggybot #682's stage C, #736's stage 1)
 
 The served house's rotation offers three more kinds (Ben's word of
