@@ -430,9 +430,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `tests/test_step.py`): hands home or a hand that holds carried, a turn on the
   spot and a walk on the walking policy, its report where the stance went in
   the frame before (`step.*`; and while a `reach` or a `withdraw` ran,
-  `reach.*` and `withdraw.*` by its legs' reckoning, #746, `Body.reckoned`). ⚠
-  Its legs, and every walk's, go back to the standing policy only once both
-  soles have read planted `PLANTED_S` (0.1 s) running (#740,
+  `reach.*` and `withdraw.*` by its legs' reckoning, #746, `Body.reckoned`; ⚠
+  their `dx` and `dy` 0 where #740's rule read both soles planted at every one
+  of the legs' readings as it ran and it turned under `steps.PLANTED_TURN_RAD`,
+  5 deg: `Body.unplanted`, #803). ⚠ Its legs, and every walk's, go back to the
+  standing policy only once both soles have read planted `PLANTED_S` (0.1 s)
+  running (#740,
   `HumanoidMission.to_stand_routine`, `odometry.PlantedRun`; "The step's
   hand-back once its soles are planted"): the other sole's lowest corner within
   `DOWN_M` (4 mm) of the planted one's either way, every reading of the window
