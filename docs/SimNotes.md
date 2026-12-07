@@ -15498,6 +15498,21 @@ the carry pose, and nothing cleared them once the robot had turned away.
   flight until a walk carrying a piece plans round the layer differently:
   tour 22 parts at 332.4 s, the sealed at 405.4 s (the same goal, its route a
   point longer).
+- **Measured** (A19, the loop of 12-07: this change at `loop-805` 64555283
+  against `loop-staging` c5e1e4df on one Vast EPYC 7742, osmesa, the rule
+  stamped before the pod). Ben's bar (the tour's five jobs and the hands
+  checks at set-outs 0-127, 736 flights a tree) and the robots' own 200 live
+  tries flew IDENTICAL on both trees, every end hash the same, the layer's
+  among them: the change moved none of them. The pass and the kitchen shelf
+  (each its bar's 32 draws and its 32 sealed, 128 flights a tree): 107 passes
+  and no fall with the change, 104 and one fall without; the flips 8 for it, 5
+  against (one-sided sign p 0.87), each failure one the jobs already had (a
+  fork 3 cm off its place or far from it, a piece dropped); walks that stood
+  at a #700 stand-in holding a piece, 25 against 27. 122 of the 128 parted,
+  each after the base had laid a cell of the shell. The station's three checks
+  came out byte for byte the same. What the layer now leaves out is the piece
+  in the hand: of the 261,473 cells only the base's shell raised (summed over
+  its frames, outside the LIDAR's walls), 1 held a point of the world.
 - **What it gives up.** At the carry pose the ball is 0.66-1.06 m up and reaches
   about 0.39 m ahead of the soles' middle: a table's top, a counter, the pass's
   edge; round any other held grip, the furniture there. (#762's round 1 flew

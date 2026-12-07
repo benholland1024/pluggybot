@@ -14,7 +14,7 @@ observatory is NOT a result: it reports into the issue it informs.
 
 **What the robots read**: the prompt and the session host's hello are byte
 for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
-`53cee523`, at `loop-staging` e0f21464), and no line is new.
+`53cee523`, at `loop-staging` c5e1e4df), and no line is new.
 
 **The change** (`HumanoidMission.HELD_LOW_M`, `_look_step`; SimNotes, "The
 planner's layer and what a hand carries"). While a grip reads held -- a
