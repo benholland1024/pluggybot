@@ -614,8 +614,8 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
   others' their own."""
   from pluggybot.home import places as addresses
   offered = _offered()
-  assert [k for k in TABLE_KINDS if k in offered] == ["set_table", "set_table_pass", "set_table_shelf",
-                                                     "clear_table"], "the table's four kinds offered"
+  assert [k for k in TABLE_KINDS if k in offered] == ["set_table", "set_table_pass", "set_table_shelf"], \
+    "the table's three kinds offered, the cleared place's served but in no rotation"
   here = TABLE_KINDS
   model, data = _table_world()
   area = addresses.load()["areas"][restaurant.TABLE]
@@ -656,14 +656,21 @@ def test_the_kinds_that_share_a_target_stand_one_at_a_time_on_the_served_cadence
   target any open task names (`TaskProducer._offer_one`), never puts one up
   while another's offer stands or its job is held, and never sets the
   things out from under a job. The served cadence (Challenges.md §12-§14),
-  ticked over two sim days on a board of its own -- offers left to lapse,
-  every other such offer taken, held its minutes and failed -- never stands
-  two table tasks or two shelf tasks at once, and offers each kind."""
+  the cleared place joined where it stood (its kind kept for its offering:
+  `test_hand_jobs.KEPT_FOR_OFFERING`), ticked over two sim days on a board of
+  its own -- offers left to lapse, every other such offer taken, held its
+  minutes and failed -- never stands two table tasks or two shelf tasks at
+  once, and offers each kind."""
   from pluggybot.economy import scoring
   from pluggybot.economy.cadence import CADENCE_PATH, Cadence, TaskProducer
   from pluggybot.home import store
   from pluggybot.lifecycle import world_targets
-  served = Cadence.load(HUMANOID_HOME, CADENCE_PATH)
+  from dataclasses import replace
+  kinds = dict(Cadence.load(HUMANOID_HOME, CADENCE_PATH).kinds)
+  assert "clear_table" not in kinds and list(kinds)[-2:] == ["stock_shelf", "stock_shelf_far"]
+  kinds = {k: v for k, v in kinds.items() if k != "stock_shelf_far"}
+  served = replace(Cadence.load(HUMANOID_HOME, CADENCE_PATH),
+                   kinds={**kinds, "clear_table": {}, "stock_shelf_far": {}})
   shared = {"table": TABLE_KINDS, "shelf": list(store.set_outs())}
   for kinds in shared.values():
     assert set(kinds) <= set(served.kinds), ("every one served", kinds)
@@ -720,7 +727,7 @@ def test_a_robot_part_where_a_piece_goes_is_in_the_way():
 def test_a_robot_resting_where_a_piece_goes_holds_only_the_tables_offers(tmp_path):
   """A change of WHEN work turns up (the offering's review, round 2): a
   robot whose part rests where any of the table's kinds sets a piece down --
-  here a hand over the pass's counter -- holds every table offer, the four
+  here a hand over the pass's counter -- holds every table offer, the three
   offered, until it moves (`_unoffered_props`,
   the producer's `busy`), and the other kinds still come; moved off, the table's are
   offered again. The gate judges every kind's set-out, not the cadence's:
@@ -731,7 +738,7 @@ def test_a_robot_resting_where_a_piece_goes_holds_only_the_tables_offers(tmp_pat
   life = _life(tmp_path, part=(at, 0.04))
   life.producer = task_producer(life.tasks, HUMANOID_HOME, procedures=True)
   table = {k for k in life.producer.kinds if KINDS[k].target_kind == "table"}
-  assert table == {"set_table", "set_table_pass", "set_table_shelf", "clear_table"}
+  assert table == {"set_table", "set_table_pass", "set_table_shelf"}
 
   def offered(hours: float) -> set:
     t_end = float(life.data.time) + 3600.0 * hours

@@ -10,42 +10,45 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### Two jobs offered: the place cleared after a meal (#757's stage 1) and the shop's shelf stocked from the loading zone (#761's stage 1) (C14, `loop-offer2`) — opens when the release that offers them is deployed
+### One job offered and one job's things served: the shop's shelf stocked from the loading zone (#761's stage 1) offered, the place cleared after a meal (#757's stage 1) served and kept for its offering (C14, `loop-offer2`; A20, `loop-offer2-far`) — opens when the release that offers it is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
 - The prompt `70c4a0dc…` (75,211 characters, 17 sections: `loop-staging`
-  at c5e1e4df) becomes `fdd5d802…` (76,781, 17) on `loop-offer2`: WHAT TASKS
-  PAY gains two rows, `clear_table` at 169 points and `stock_shelf_far` at
-  248, each row's detail as written (shown till now to no mind), and nothing
-  else moves. Other merges before the release move it again: the release's
+  at c5e1e4df) becomes `32ec56a9…` (75,882, 17) on `loop-offer2-far`: WHAT
+  TASKS PAY gains one row, `stock_shelf_far` at 248 points, its detail as
+  written (shown till now to no mind), and nothing else moves (`loop-offer2`,
+  which offered the cleared table too, read `fdd5d802…`, 76,781, with its
+  row at 169). Other merges before the release move it again: the release's
   sha is the period's. The session host's hello does not move (`53cee523`).
-- Two more offers in the house's rotation, ten kinds where there were
-  eight, on Ben's word of 12-07 (before the practice arms the issues'
-  acceptance put first): the place cleared after `stock_shelf`, then the
-  shelf stocked from the loading zone, last. Each offer carries its area's
-  address and its own directions (`places.json`'s `byKind`, as drafted on
-  the issues): the cleared table's say what the meal left, the trash among
-  it, each piece's tag, and where the tray and the bin stand; the far
-  shelf's the rack through the staff door with tags 85 and 86 and the cart
-  in front of it. Its sentence
-  runs 493 characters at a 7-digit clock (the cleared table's) and 496 (the
-  far shelf's), of the 500 an offer's description is cut at.
+- One more offer in the house's rotation, nine kinds where there were
+  eight, on Ben's word of 12-07 (before the practice arms the issue's
+  acceptance put first): the shelf stocked from the loading zone, last. Its
+  offer carries the area's address and its own directions (`places.json`'s
+  `byKind`, as drafted on the issue): the rack through the staff door with
+  tags 85 and 86 and the cart in front of it. Its sentence runs 496
+  characters at a 7-digit clock, of the 500 an offer's description is cut
+  at. The place cleared after a meal, offered by the same word, is kept for
+  its offering (Challenges.md §14: its bar's tour half was not met on the
+  release's code), so no robot reads its sentence, its directions or its
+  row.
 - History names the loading zone rack's tags a robot finds ("found the
   loading zone rack's left tag (tag 85) at ..."), and `find` takes them: a
   refused `find`'s list of places reads "79 to 86" where it read "79 to 84".
 
 **The world moves.**
 - A table cleared's things -- a second plate, a can, a napkin, a tray and a
-  bin -- are compiled into the served house, put away until an offer sets
-  them out, and the loading zone rack's pair of tags (85, 86) is on its
-  back: the geometry's fingerprint moves (90cfa4a7 to 987ea35b, the pair's
+  bin -- are compiled into the served house, put away (no offer sets them
+  out while its kind is kept), and the loading zone rack's pair of tags
+  (85, 86) is on its back: the geometry's fingerprint moves (90cfa4a7 to
+  987ea35b, the pair's
   25b5af7e to 8c54979b), so at the deploy both robots' maps, places and
   bodies are dropped (`MAP_EPOCH` stays 5), the clock, packs, deaths, jobs
   and memories kept.
-- The cadence's, the reward table's and the energy table's hashes move: the
-  two rows offered, each its kind's price from its dearest station. The
-  kitchen shelf's 25.164 Wh stays the dearest job, so the margin and the
-  tests' 50 Wh pack do not move.
+- The cadence's and the energy table's hashes move: the cadence's one row
+  offered, and the energy table's two rows, each its kind's price from its
+  dearest station (the cleared table's kept for its offering). The kitchen
+  shelf's 25.164 Wh stays the dearest job, so the margin and the tests' 50
+  Wh pack do not move.
 - **When work turns up moves, `set_table`'s too**: the bin, a box on the
   floor beyond table 0's south-east corner, is one more place no table
   offer is set down into. A robot whose leg stands within 5 cm of the bin's
@@ -54,29 +57,29 @@ observatory is NOT a result: it reports into the issue it informs.
   nothing there held one. The loading zone's cart holds both shelf kinds'
   offers with a robot's toes within 9 cm of its front, as the shop's cart
   does.
-- The table's four kinds share its one target and the shelf's two theirs:
-  one stands at a time on each.
-- **The pace drops while a robot works beside the set-out things**
-  (SimNotes, "Clearing a table"): on one pod the pair's walks ran 9.8 %
-  slower beside the cleared table's, 4.0 % beside the far cart's and 14.5 %
-  beside both; put away, the same. Projected onto the box's median 1.23x,
-  1.12x beside the table's, under Ben's 1.15x floor (his call, at the
-  release); at most 4.6 % over a day (its offers out 4-11 hours of it),
-  1.18x. A day read slower while they were out is read against this first.
+- The table's three offered kinds share its one target and the shelf's two
+  theirs: one stands at a time on each.
+- **The pace drops while a robot works beside the far cart's set-out
+  things** (SimNotes, "Clearing a table"): on one pod the pair's walks ran
+  4.0 % slower beside them (9.8 % beside the cleared table's, which no offer
+  sets out now); put away, the same. Projected onto the box's median 1.23x,
+  1.18x beside the cart's, over Ben's 1.15x floor. A day read slower while
+  they were out is read against this first.
 
 **To read.**
-- Each new kind's tries: passes, falls and their causes; whether a robot
-  finds the rack through the staff door off its directions, and the tray
-  and the bin off the table's.
-- What a think leaves of a claim: 30 minutes against the cleared table's
-  slowest pass of 600 s, 44 against the far shelf's 869 s.
-- Offers a sim day by kind against the producer's model (ten kinds: the
-  cleared table 15-16.5, `set_table` 23-32.5, the far shelf about 15).
+- The far shelf's tries: passes, falls and their causes; whether a robot
+  finds the rack through the staff door off its directions.
+- What a think leaves of a claim: 44 minutes against the far shelf's
+  slowest pass of 869 s.
+- Offers a sim day by kind against the producer's model (nine kinds:
+  `set_table` 32.5-39.5, the far shelf 13-16).
 - The pair's pace with the things put away and set out (`vitals.txt`'s rate
   a minute).
-- ⚠ **Not to be pooled with the period before for the rotation**: ten kinds
-  share the board's four standing offers, so each of the eight before is
-  offered less often.
+- ⚠ **Not to be pooled with the period before for the rotation**: nine
+  kinds share the board's four standing offers. In the producer's model the
+  counter's three come more often, the cube, the places laid from the pass
+  and from the kitchen's shelf and the shop's shelf less, and `set_table`
+  about as often (32.5-39.5 a sim day, against 35-40).
 
 ### The dock's sighting rides a restart (#801, A12, `loop-801`) — opens when this PR is deployed
 

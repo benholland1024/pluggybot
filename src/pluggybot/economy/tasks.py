@@ -433,12 +433,13 @@ KINDS: dict[str, TaskKind] = {
   # defaults of 11-30): the place after a meal -- two plates, the cup and the
   # fork used, a drink can and a crumpled napkin among them -- cleared into
   # the tray and the bin its offer sets out (`home.restaurant.SET_OUTS`),
-  # graded by the clear check's evaluator (`challenge/clear.py`). Offered on
-  # Ben's word of 12-07, its things put into the served house
-  # (`restaurant.CLEAR_SERVED`), paid for its time as the table's is, the one
-  # table its kinds share taking one job at a time (the producer's per-target
-  # rule). Its sentence is a DRAFT for Ben (#757). MEASURED from the dearest
-  # station, the research center's (`energy.json`); the fallback a touch above.
+  # graded by the clear check's evaluator (`challenge/clear.py`). Its things
+  # are in the served house (`restaurant.CLEAR_SERVED`, Ben's word of 12-07)
+  # but its kind is in no rotation (`cadence.json`): its bar did not hold on
+  # the release's code. Paid for its time as the table's is, the one table its
+  # kinds share taking one job at a time (the producer's per-target rule). Its
+  # sentence is a DRAFT for Ben (#757). MEASURED from the dearest station, the
+  # research center's (`energy.json`); the fallback a touch above.
   "clear_table": TaskKind(
     "clear_table", task="clear_table", target_kind="table",
     template="Clear the card's place at the restaurant's table: the trash into the bin; the plates "

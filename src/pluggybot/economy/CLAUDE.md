@@ -166,7 +166,8 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   `store.SERVED`, #736; ⚠ its full task, the stock on the same cart in the
   loading zone (`stock_shelf_far`, #761: `store.set_outs` by kind), served
   with the rack's tags 85-86, `store.LOADING`, and a table cleared's things
-  with its job, `restaurant.CLEAR_SERVED`, #757), and an offer made
+  served without its job, `restaurant.CLEAR_SERVED`, #757: its kind is in no
+  rotation, its bar unmet on the release's code), and an offer made
   between the world's last save and a crash has its prop set out again once the
   world is back (`set_out_unseen`, off the board's count the save keeps,
   `boardSeq`, never a stamp; #610); ⚠ NO OFFER LANDS ON A PROP A ROBOT IS
