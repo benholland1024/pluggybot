@@ -116,6 +116,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   grip half a turn round; none, and a procedure's reach moves nothing ("own
   body") while the loop's own takes today's. `hand_reaches` answers so, and a
   look at the pre-grasp passes over a posture whose plan lies in it.
+- ⚠ A procedure's reach of a hand whose gripper reads it holds something plans
+  the turn the hand holds it in alone: the grip asked or it half a turn round,
+  whichever its model of itself has nearer, never the other, and none that
+  plans moves nothing (`Reach._held_round`; #764's round 21, EVIDENCE FOR
+  #760's DESIGN, a scratch branch never kept without Ben's word: a frame
+  picked half round was turned over by the next reach planned as asked, and a
+  set-down's retry planned half round turned another over).
 - ⚠ A procedure's plan is judged as it swings, against what its depth camera
   saw at a face where its arms swing (#747, `Reach._swing`, `swing_clock`,
   `plan`'s `swing`, `mission.ArmsMemory`; "A reach's posture swung into the

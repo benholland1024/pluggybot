@@ -1930,8 +1930,11 @@ class Reach:
     reached a chest's knob with its jaws closing to its right in twice the
     places it did with them closing to its left, its wrist's roll at the
     end of its range. `postures` are the ones it may take, `flip` whether
-    it may take the other grip. Where another robot stands by (`keep_out`,
-    #678), its way out and its way home from there keep off it: none that
+    it may take the other grip. ⚠ NOT A `verb`'S HAND THAT HOLDS SOMETHING
+    (#764's round 21, evidence for #760): half a turn round, what it holds
+    turns over, so it plans the turn it holds it in alone. Where another
+    robot stands by (`keep_out`, #678), its way out and its way home from
+    there keep off it: none that
     does, and nothing moves (`kept` says how) -- or, not `refuse`, the way
     out that comes least near it is taken (`_kept_off`). From a hand already
     out, its way out keeps off its own trunk too (#722, `_own_kept`): none
@@ -2050,7 +2053,8 @@ class Reach:
     first would have met); or, where every plan that reaches puts it in the
     trunk, (None, the goal, `own`: how near the first came, its `plan` and its
     `goal`, None). `passed`: a list each posture a plan's swing or trunk
-    passed over is added to."""
+    passed over is added to. A procedure's (`swing`) hand that holds
+    something is planned in the turn it holds it in alone (`_held_round`)."""
     # ...on the robot as it reads itself standing, the other arm where it is
     # and this one's answer nearest it as it is (#627)
     sm = self._planner_model()
@@ -2078,6 +2082,16 @@ class Reach:
 
     def judge(g: HandGoal) -> dict | None:
       return {"judge": lambda found: judged_by(g, found)} if judged else None
+    if swing and flip and goal.rot is not None and self.grippers[side].held():
+      # ...a hand that holds something, a procedure's: the turn its hand holds
+      # it in alone -- half a turn round its fingers, what it holds is turned
+      # over (#764's round 21; EVIDENCE FOR #760's DESIGN, a scratch branch
+      # never kept without Ben's word)
+      if self._held_round(side, goal.rot):
+        goal = HandGoal(np.asarray(goal.pos, dtype=float),
+                        np.asarray(goal.rot, dtype=float) @ np.diag([-1.0, -1.0, 1.0]),
+                        goal.stiffness)
+      flip = False
     own: dict = {}
     swung = judge(goal)
     plan_ = plan(side, goal, sm, approach=approach, postures=postures, own=own, swing=swung, **kw)
@@ -2100,6 +2114,13 @@ class Reach:
     if swung and "met" in swung:
       return None, goal, None, dict(swung["met"])
     return None, goal, own or None, None
+
+  def _held_round(self, side: str, rot) -> bool:
+    """Whether `side`'s grip, on its model of itself as its loop last posed
+    it, is turned nearer `rot` half a turn round its fingers than `rot`
+    itself (#764's round 21): read, never posed."""
+    turn = self.self_model.grip_pose(side)[1].T @ np.asarray(rot, dtype=float)
+    return float(turn[0, 0] + turn[1, 1]) < 0.0
 
   def _swing(self, side: str, found, goal: HandGoal, lean: "Lean | None", seen=None,
              hold: HandGoal | None = None) -> dict | None:

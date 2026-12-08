@@ -1456,6 +1456,51 @@ def test_a_two_jaw_grip_is_planned_half_a_turn_round_where_asked_and_never_when_
                                  flip=False)
 
 
+def test_a_held_reach_plans_the_turn_its_hand_holds_it_in_and_never_the_other(monkeypatch):
+  """#764's round 21, EVIDENCE FOR #760's DESIGN (a scratch branch, never kept
+  without Ben's word): a frame picked with its grip half a turn round its
+  fingers (#493) was turned over by the next reach planned as asked, and a
+  set-down's retry planned half round turned another over. A procedure's
+  reach of a hand whose gripper reads it holds something plans the turn its
+  hand holds it in -- the asked grip or the same grip half a turn round,
+  whichever its model of itself has nearer -- and never the other; an empty
+  hand's and the loop's own are #493's as they were."""
+  from pluggybot.humanoid import reach as rc
+  from pluggybot.humanoid.arms import HandGoal
+  asked = _turned(10.0)
+  round_ = asked @ np.diag([-1.0, -1.0, 1.0])
+  tried, plans = [], {"asked": True, "round": True}
+
+  def plan(side, goal, model=None, postures=rc.REACH_POSTURES, approach=rc.APPROACH_M, **kw):
+    tried.append("asked" if np.allclose(goal.rot, asked) else "round")
+    return ((0.0, 0.0, 0.0), np.zeros(6), np.zeros(6), True) if plans[tried[-1]] else None
+  monkeypatch.setattr(rc, "plan", plan)
+  r = _bare_reach()
+  hand = {"rot": round_}
+  r.self_model.grip_pose = lambda side: (np.zeros(3), hand["rot"].copy())
+  goal = HandGoal(np.array([0.35, 0.2, 0.9]), asked, 1.0)
+
+  def chose(verb=True):
+    tried.clear()
+    got = r._planned("left", goal, rc.APPROACH_M, rc.REACH_POSTURES, True, swing=verb)
+    return tried[:], None if got[0] is None else (
+      "asked" if np.allclose(got[1].rot, asked) else "round")
+  r.grippers["left"].holding = True
+  # held half a turn round, as a pick planned so left it: that turn first and
+  # alone, though the asked plans too -- and none, where that one plans none
+  assert chose() == (["round"], "round")
+  plans["round"] = False
+  assert chose() == (["round"], None)
+  # held as asked, where the asked plans none: never the half turn
+  hand["rot"], plans["round"], plans["asked"] = asked, True, False
+  assert chose() == (["asked"], None)
+  # an empty hand's, and the loop's own reach holding something: #493's
+  r.grippers["left"].holding = False
+  assert chose() == (["asked", "round"], "round")
+  r.grippers["left"].holding = True
+  assert chose(verb=False) == (["asked", "round"], "round")
+
+
 def test_the_statue_stands_back_with_its_arm_held_out():
   """The planner's statue balanced with the arm where it is going: held out
   forward, its pelvis stands back of the one with arms hanging, as the
