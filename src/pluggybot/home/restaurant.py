@@ -20,9 +20,8 @@ parked again once no job holds the table.
 
 A table cleared (#757, stage 1) adds a second plate, the trash, a tray and
 a bin (`activity.clearing`), set out by its kind and put away with the
-dishware -- in a world that has them (`attach_clearing`): the served house
-(`CLEAR_SERVED`; Ben, 12-07), where they stay put away while its kind is out
-of the rotation (`cadence.json`).
+dishware -- in a world that has them (`attach_clearing`): the served house,
+since its job is offered (`CLEAR_SERVED`; Ben, 12-07).
 
 Clearing several tables (#758, stage 1) adds table 1's place -- its plate,
 fork and can and its card -- and the bus tray on table 1, takes table 1's
@@ -53,12 +52,12 @@ BODIES = (*dw.PIECES, "place_card")
 #: The pieces rest on the table's top, m.
 SURFACE_Z = ct.TABLE_H
 #: What a table cleared adds (#757, `activity.clearing`): a second plate, the
-#: trash, the tray and the bin -- in the served house (`humanoid.world.home_spec`;
-#: the docstring), its kind out of the rotation (`cadence.json`: its bar did not
-#: hold on the release's code), so they stay put away. Its bodies are in the
+#: trash, the tray and the bin -- in the served house since its job is
+#: offered (`humanoid.world.home_spec`; the docstring). Its bodies are in the
 #: world's geometry fingerprint (`continuation.fingerprint`): flipping this
-#: drops both robots' maps. False takes them out of the served house: an offer
-#: of its kind in a world without them is said and sets nothing (`sets_out`).
+#: drops both robots' maps. False takes them out of the served house, and its
+#: kind's cadence row goes with them: an offer of it in a world without them
+#: is said and sets nothing (`sets_out`).
 CLEAR_SERVED = True
 #: What clearing several tables adds (#758, `activity.clearing`): table 1's
 #: place, its card and the bus tray, its south chair taken away (#758's call

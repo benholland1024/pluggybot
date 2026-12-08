@@ -166,8 +166,7 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   `store.SERVED`, #736; ⚠ its full task, the stock on the same cart in the
   loading zone (`stock_shelf_far`, #761: `store.set_outs` by kind), served
   with the rack's tags 85-86, `store.LOADING`, a table cleared's things
-  served without its job, `restaurant.CLEAR_SERVED`, #757: its kind is in no
-  rotation, its bar unmet on the release's code, and two tables cleared's
+  with its job, `restaurant.CLEAR_SERVED`, #757, and two tables cleared's
   with theirs, table 1's south chair taken away, `restaurant.TABLES_SERVED`,
   #758), and an offer made
   between the world's last save and a crash has its prop set out again once the
