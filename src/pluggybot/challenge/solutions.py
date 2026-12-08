@@ -1540,11 +1540,13 @@ CODE_BEFORE = 0.17
 #: window reaches aimed 0.16-0.19 m left stopped short 43 times of 84, those
 #: aimed 0.20-0.21 never (25; #764's round 16).
 WIN_LEFT = 0.23
-#: ...and its stance at the mat the set-down, m, for the same reason:
-#: set-downs aimed 0.17 m left or less stopped short 24 times of 80 and
-#: tipped what they held past 30 deg 23, those aimed 0.18-0.23 m 7 and 6 of
-#: 91 (#764's rounds 16 and 17).
-MAT_LEFT = 0.23
+#: ...and its stance at the mat the set-down, m: 2 cm outward of the shoulder,
+#: between two bands that fail. Set-downs aimed 0.17 m left or less stopped
+#: short 24 times of 80 and tipped what they held past 30 deg 23 (#764's
+#: rounds 16 and 17); aimed 0.23 m or more, 4 and 7 of 21, where the reach
+#: may take the grip half a turn round its fingers and turn a held product
+#: over (#760); aimed 0.18-0.22 m, 2 and 3 of 47 (round 18).
+MAT_LEFT = 0.20
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top
 #: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's

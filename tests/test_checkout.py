@@ -474,11 +474,12 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
   where the frame ended there. Read off our reference's own source, with the
   mat's tag where `near(106)` puts it: the candle's aim and the frame's are
   `2 * MAT_SPREAD` apart across the mat, the candle's on its left, each
-  `MAT_LEFT` left of the robot's middle, outward of the left shoulder, whose
+  `MAT_LEFT` left of the robot's middle: outward of the left shoulder, whose
   arm cannot come inward (set-downs aimed at it or inward stopped short or
-  tipped what they held 3 times as often: #764's rounds 16 and 17) -- and
-  the sidestep to the mat and the one back to the frame carry the same
-  offset."""
+  tipped what they held 3 times as often: #764's rounds 16 and 17), and
+  short of 0.23 m, from which a third tipped what they held (round 18; the
+  reach's half turn round the fingers, #760) -- and the sidestep to the mat
+  and the one back to the frame carry the same offset."""
   import ast
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import counter as ct
@@ -516,7 +517,7 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
     # ...where the approach stands the tag, plus the tag's way to the aim
     tag_y = value(at_mat["yt"], i)
     assert tag_y + value(at_mat["w"], i) == pytest.approx(solutions.MAT_LEFT), i
-    assert tag_y + value(at_mat["w"], i) >= ct.ITEM_LEFT + 0.04, i
+    assert ct.ITEM_LEFT < tag_y + value(at_mat["w"], i) < 0.23, i
     # ...the sidestep from the scanner's stance to the aim's
     assert value(to_mat.args[0], i) == pytest.approx(terms["to_mat"] + aim[i]), i
   back = next(c for c in ast.walk(ast.parse(run)) if isinstance(c, ast.Call)
