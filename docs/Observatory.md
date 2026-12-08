@@ -56,6 +56,13 @@ observatory is NOT a result: it reports into the issue it informs.
   does.
 - The table's four kinds share its one target and the shelf's two theirs:
   one stands at a time on each.
+- **The pace drops while a robot works beside the set-out things**
+  (SimNotes, "Clearing a table"): on one pod the pair's walks ran 9.8 %
+  slower beside the cleared table's, 4.0 % beside the far cart's and 14.5 %
+  beside both; put away, the same. Projected onto the box's median 1.23x,
+  1.12x beside the table's, under Ben's 1.15x floor (his call, at the
+  release); at most 4.6 % over a day (its offers out 4-11 hours of it),
+  1.18x. A day read slower while they were out is read against this first.
 
 **To read.**
 - Each new kind's tries: passes, falls and their causes; whether a robot
