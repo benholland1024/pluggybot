@@ -289,6 +289,62 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   saves as it always did, whatever a body is doing: skipped for `busy`, an
   end inside a death -- mid get-up until the stand-up, 300 s -- brought the
   robot back from before its fall, alive.
+- **A stop waits for a living body mid-move 5 s at most** (#804). Docker
+  kills the process 10 s (wall) after its SIGTERM (the site's compose sets
+  no `stop_grace_period`), and a stop waited for a body mid-move however
+  long it took: an arm kept out beside the other robot (#678) held one
+  1,028 sim s, the process was killed unsaved, and the world came back from
+  a save 540 s old. Now it waits `STOP_WAIT_S` (5 s) at most on the wall
+  clock from the first ask (`Keeper.clock`), then stops at the next step no
+  death or stand-up landed in (#749), and the run's end saves the world as
+  it stands, as an end by the budget does. A robot lying dead is not waited
+  for at all, as in a pause: its legs are the get-up's until its stand-up,
+  and nothing comes of the wait. Flown from such saves: a hand out
+  mid-unplug came home as the next walk took the legs (from the bound's own
+  save, both arms at rest 3.6-3.8 s after the restore), a get-up part-way
+  went on as it would have (the same `stuck` death at the same instant),
+  and a step aside 4.3 s in, saved by the bound, came back a robot
+  standing where the save left it, the aside not kept and its walker asked
+  nothing, as after a periodic save taken mid-walk -- no fall, and it went
+  on to explore. The end after the stop took 0.19-0.50 s on the dev box (up to
+  0.25 s of it the publisher's close, its sender polling every 0.25 s) and
+  0.26 s on the deploy box, the save included; the rest of the 10 s is
+  margin.
+  ⚠ While an activity is part-way through what only a living robot's own
+  routine finishes (`Activity.part_way`: a station's plug in a living
+  robot's hand, off its pads), it waits on to `STOP_LAST_S` (8.5 s) and
+  then stops UNSAVED, its count given back, as a paused world's stop
+  mid-move does: restored with their plugs in their jaws, both robots
+  carried them as a held piece (#682) for 440 s, both stations' cups
+  empty. A plug is in a hand 6.3-6.7 s of an unplug or a plug-in. A dead
+  robot's hand is not read, as its body is not waited for: a death on the
+  floor holds off the periodic saves (its body mid get-up until its
+  stand-up), so a stop it held unsaved would bring the world back from
+  before the fall; saved, its plug comes back in its jaws, as a living
+  robot's would. It is read at every step once a stop is asked, whatever
+  the robots' arms are doing (a plug held by a hand the body read at ease
+  would else be saved in its jaws), counted until `PART_WAY_LEFT_S` (0.1 s)
+  after it last read so, for a pad flickers off the plug 2-18 ms at a time,
+  and no stop is decided before it has read them that long, whatever it
+  waits for: a first read in a flicker, at the ask or past the bound after
+  a long stretch of the physics thread, would else be a let-go. A stop
+  asked while paused reads none of it, and stops at its step. Said in the
+  log as the signal lands: `world state: SIGTERM -- stopping at the next
+  step with no living body mid-move, after 0.1 s and within 5 s (8.5 s
+  while a plug is in a hand, then unsaved)`; as it stops waiting: `world
+  state: SIGTERM -- stopping after 5.0 s mid-move (r2_pluggybot: a hand
+  out)` (`, unsaved` after it, and each such activity's words in it, where
+  it stopped unsaved), the exit line the same after `stopped by SIGTERM`,
+  and every run's end that saves nothing (`Keeper.finish`), a failed save's
+  too, `world state: not saved at the end -- <why>`; a crash and a second
+  signal end as before, with their own exit lines (`vitals: exiting --
+  KeyboardInterrupt` for a second signal). ⚠ The residual: a stop is read
+  between physics steps, so one stretch of the physics thread longer than
+  the margin -- a refused reach's search of every posture, 6-12 s -- still
+  carries it past the kill, the last minute's save standing. A
+  `stop_grace_period` in the site's compose would only add room (a longer
+  bound, or margin over such a stretch); alone it cures nothing, for a wait
+  held 1,028 s outlasts any grace period.
 - **Put back.** `continuation.load` finds the save before the task board is
   built. Each lifecycle's `begin()` puts back the hand jobs' hidden draws --
   the counter's props', and the table's dishware and the shop's stock, set
@@ -495,7 +551,10 @@ log carries:
 - **`Fatal Python error: ...`** and every thread's stack on a segfault or
   an abort.
 - **`vitals: exiting -- <why>`** when the process ends by any path Python
-  sees: the run ended, `stopped by SIGTERM` (a deploy), an exception
+  sees: the run ended, `stopped by SIGTERM` (a deploy) -- `stopped by
+  SIGTERM after 5.0 s mid-move (r2_pluggybot: a hand out)` where the stop
+  stopped waiting for a living body mid-move (#804, "A restart is a
+  continuation"), an exception
   (named, with its traceback after the line), a second signal. **A process
   with no such line was killed.** If its last `vitals: rss` lines were
   climbing, the kill was at the memory cap.

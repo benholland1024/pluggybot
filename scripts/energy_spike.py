@@ -29,7 +29,7 @@ with its area remembered -- found again where a station's fix dropped it
 with the map -- its reference's procedures flown; the shop's shelf's,
 #736, in a house its stock is put into where the served one has none, and
 the shelf stocked from the loading zone's cart, #761, in a house the
-rack's tags are put into, which no served one has). A
+rack's tags are put into where the served one has none). A
 job is taken from any of the world's stations (#560: one in each
 building), and the table carries the dearest: `--station` names the one
 every job is flown from -- the mall's, 43 m by route from the storeroom's
@@ -87,9 +87,10 @@ FOUND_FIRST = {"set_table_pass": (69, 68),   # tags.RESTAURANT_TAG_IDS, as `solu
 #: zone's rack's left tag, which the shelf stocked from there finds after the
 #: shop's (#761, `solutions.FAR`'s walk to the cart).
 FOUND_AFTER = {"stock_shelf_far": (85,)}
-#: The jobs flown from the loading zone's cart (#761, not offered), whose
-#: rack's tags no served house has (`home.store.LOADING`): priced in a house
-#: they are put into (`put_in_loading`), as `solve.py --feature far` flies.
+#: The jobs flown from the loading zone's cart (#761), whose rack's tags a
+#: house without them lacks (`home.store.LOADING` False): priced there in a
+#: house they are put into (`put_in_loading`), as `solve.py --feature far`
+#: flies.
 LOADING_JOBS = ("stock_shelf_far",)
 #: The shop's shelf's place: the store's left tag, which the shelf's walk
 #: finds round the shop's address (`solutions.STOCK_APPROACH`): its labels
@@ -494,12 +495,12 @@ def fold(out: dict, path: Path, world: str, measured_on: str) -> None:
   """`--write`: `out`'s rows into the energy table at `path`, and its
   `measuredOn` note where anything was written -- each job's row but one
   flown with its area forgotten (a first search of the map is never priced:
-  CLAUDE.md, "What an errand costs"), one whose pack ran dry (what it cost
-  is more than the pack), or one of a kind its world offers no robot (the
-  dearest row prices every errand that has none), and the explore's rate
-  and the charge's watts -- and nothing of a run in a house this script put
-  the shop's stock or the loading zone's tags into, which the served house
-  is not."""
+  economy/CLAUDE.md, "What an errand costs"), one whose pack ran dry (what
+  it cost is more than the pack), or one of a kind its world offers no
+  robot (the dearest row prices every errand that has none), and the
+  explore's rate and the charge's watts -- and nothing of a run in a house
+  this script put the shop's stock or the loading zone's tags into, which
+  the served house is not."""
   if out["stock"] or out.get("loading"):
     print("NOT written: flown in a house this script put the shop's stock or the loading "
           "zone's tags into, which the served one is not")

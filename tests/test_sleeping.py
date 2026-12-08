@@ -439,7 +439,7 @@ def test_a_plate_at_rest_sleeps_on_every_top_a_place_lays_it_and_in_the_tray(mon
   from pluggybot.activity import dishware as dw
   from pluggybot.home import restaurant
   from pluggybot.humanoid.world import home_spec
-  monkeypatch.setattr(restaurant, "CLEAR_SERVED", True)
+  monkeypatch.setattr(restaurant, "CLEAR_SERVED", True)    # the tray, served or not
   model = home_spec().compile()
   data = mujoco.MjData(model)
   mujoco.mj_forward(model, data)

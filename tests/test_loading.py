@@ -2,9 +2,10 @@
 defaults of 11-30): #736's cart standing in the loading zone in front of its
 rack, its products set out on it at a draw's places (`counter.
 loading_set_out`), each over the label #736's set-out of that draw names; the
-rack's pair of tags (85, 86) in no served house yet (`store.LOADING`); the
-kind `stock_shelf_far`, never offered, graded by #736's grader wherever its
-products began. Each rule pinned on a stub or a direct call, nothing flown.
+rack's pair of tags (85, 86) in the served house since its offering
+(`store.LOADING`; Ben's word of 12-07); the kind `stock_shelf_far`, offered
+in the house, graded by #736's grader wherever its products began. Each
+rule pinned on a stub or a direct call, nothing flown.
 Our reference flown as the job is `scripts/solve.py --feature far`'s.
 """
 
@@ -175,7 +176,7 @@ def test_an_offer_of_the_far_kind_sets_the_stock_out_on_the_cart_in_the_loading_
   its sentence naming #736's labels of that draw -- and they come to rest
   there, their weight on; a settled job puts the stock away, as #736's."""
   from pluggybot.lifecycle import CHECK_S
-  life = _life(tmp_path)
+  life = _life(tmp_path, loading=True)
   assert store.away(life.model, life.data, store.SHELF), "compiled put away"
   task = _offer(life)
   k = task.secret["draw"]
@@ -198,15 +199,34 @@ def test_an_offer_of_the_far_kind_sets_the_stock_out_on_the_cart_in_the_loading_
   assert store.away(life.model, life.data, store.SHELF), "settled, put away"
 
 
+def test_an_offer_of_the_far_kind_in_a_house_without_the_loading_zone_is_said_and_sets_nothing(
+    tmp_path):
+  """The far kind offered where the world has the stock but not the rack's
+  tags (`store.LOADING` False: a world built without them) is said, and
+  nothing is set out -- never the cart stood in the loading zone by no tag,
+  a paid job no `find` can begin (the code review of #761's offering) --
+  where #736's kind is set out as ever."""
+  life = _life(tmp_path)
+  assert store.present(life.model) and not store.loading_present(life.model)
+  said = []
+  life.say_hooks.append(lambda t, msg, *a: said.append(msg))
+  task = _offer(life)
+  life._set_out_job(task)
+  assert f"TASK {task.id}: this world has nothing at the {store.SHELF} to set out for {FAR}" \
+    in said, said
+  assert store.away(life.model, life.data, store.SHELF)
+  assert store.sets_out(life.model, "stock_shelf") and not store.sets_out(life.model, FAR)
+
+
 def test_the_far_kind_is_graded_as_the_shelf_wherever_its_products_began(tmp_path):
   """#736's grader, unchanged, with this one more pin: stocked over its
   draw's labels, a job whose products were set out in the loading zone is
   judged as one set out at the shelf -- the same verdict on the same
-  numbers -- paid nothing while no world offers it; left on the cart, it is
-  not stocked."""
+  numbers -- each paid its own row; left on the cart, it is not
+  stocked."""
   verdicts = {}
   for kind in ("stock_shelf", FAR):
-    life = _life(tmp_path / kind)
+    life = _life(tmp_path / kind, loading=True)
     task = _offer(life, kind)
     assert life._claim_task(task.id)
     _stock(life, ct.stock_set_out(task.secret["draw"]).slots)
@@ -217,8 +237,10 @@ def test_the_far_kind_is_graded_as_the_shelf_wherever_its_products_began(tmp_pat
   for kind, v in verdicts.items():
     assert v["metrics"].pop("limitS") == 60 * KINDS[kind].minutes, kind
   assert far["metrics"] == near["metrics"]
-  assert far["points"] == default_table()[FAR].base == 0 < near["points"]
-  life = _life(tmp_path / "left")
+  for kind, v in verdicts.items():
+    assert v["points"] == default_table()[kind].base > 0, kind
+  assert far["points"] > near["points"], "paid for its longer time"
+  life = _life(tmp_path / "left", loading=True)
   task = _offer(life)
   assert life._claim_task(task.id)
   verdict = _grade(life, task.id)
@@ -230,29 +252,31 @@ def test_the_far_kind_is_graded_as_the_shelf_wherever_its_products_began(tmp_pat
 # ---- the served house, and the rack's tags ------------------------------------------
 
 
-def test_the_loading_zones_tags_are_in_no_served_house_and_a_pair_where_a_house_has_them(
-    monkeypatch):
-  """Stage 1 offers nothing and moves nothing served (Ben's defaults of
-  11-30): no served house puts the rack's tags up (`store.LOADING`), so its
-  geometry, its places and what a `find` may name are as they were. A house
-  that has them (a flight's: `scripts/solve.py --feature far`) puts the pair
-  up on the rack's back between its two highest boards at the areas' height,
-  each in the place memory and in `find`'s list, one fixture -- one list and
-  not the other is a find that can never succeed."""
+def test_the_loading_zones_tags_are_in_the_served_house_a_pair_on_the_racks_back(monkeypatch):
+  """Offered (Ben's word of 12-07), the served house puts the rack's tags
+  up (`store.LOADING`): the pair on the rack's back between its two highest
+  boards at the areas' height, each in the place memory and in `find`'s
+  list, one fixture -- one list and not the other is a find that can never
+  succeed. `LOADING` False is the house before it: neither tag, in no
+  list, and no offer of the far kind set out (`store.sets_out`)."""
   from pluggybot.home.areas import NEW_TAG_Z
   from pluggybot.humanoid.places import place_tags
   from pluggybot.lifecycle import world_facts
   from pluggybot.perception.tags import LOADING_TAG_IDS, TAG_SIZES, AREA_TAG_SIZE
   from pluggybot.robot import world_spec
-  assert store.LOADING is False
-  served = world_spec(world_config(HUMANOID_HOME)["model"]).compile()
-  assert not store.loading_present(served)
-  assert not set(LOADING_TAG_IDS) & set(place_tags(served)[0])
-  assert not set(LOADING_TAG_IDS) & set(world_config(HUMANOID_HOME)["places"])
-  assert not any(b.startswith("loading_tag") for b in (served.body(i).name
-                                                       for i in range(served.nbody)))
-  monkeypatch.setattr(store, "LOADING", True)
+  assert store.LOADING is True
+  with monkeypatch.context() as before:
+    before.setattr(store, "LOADING", False)
+    unserved = world_spec(world_config(HUMANOID_HOME)["model"]).compile()
+    assert not store.loading_present(unserved)
+    assert not set(LOADING_TAG_IDS) & set(place_tags(unserved)[0])
+    assert not set(LOADING_TAG_IDS) & set(world_config(HUMANOID_HOME)["places"])
+    assert not any(b.startswith("loading_tag") for b in (unserved.body(i).name
+                                                         for i in range(unserved.nbody)))
+    assert store.sets_out(unserved, "stock_shelf") and not store.sets_out(unserved, FAR)
   model = world_spec(world_config(HUMANOID_HOME)["model"]).compile()
+  assert store.loading_present(model) and store.sets_out(model, FAR)
+  assert set(LOADING_TAG_IDS) <= set(world_config(HUMANOID_HOME)["places"])
   ids, fixtures = place_tags(model)
   assert set(LOADING_TAG_IDS) <= set(ids)
   assert set(LOADING_TAG_IDS) <= set(world_facts(HUMANOID_HOME).places)
@@ -288,8 +312,8 @@ def test_a_robot_standing_where_the_loading_zones_cart_goes_is_in_the_way_where_
   """The cart is a mocap box an offer sets down on the floor: a part of a
   robot within `CLEAR_M` of where it goes keeps the offer off -- the loading
   zone's cart too, in a house that has the loading zone (`loading_present`):
-  asked before a kind is picked, every kind's cart at once. A served house
-  without it is asked of #736's cart alone, as it was."""
+  asked before a kind is picked, every kind's cart at once. A house without
+  it is asked of #736's cart alone."""
   x, y, _ = store.loading_cart_place()
   for loading, expected in ((True, True), (False, False)):
     model, data = _world(loading, leg=(x, y, 0.4))
@@ -299,17 +323,20 @@ def test_a_robot_standing_where_the_loading_zones_cart_goes_is_in_the_way_where_
   assert not store.in_the_way(model, data, store.SHELF, {model.geom("leg_geom").id})
 
 
-def test_the_far_kind_is_never_offered_and_its_sentence_fits_every_draw():
-  """Stage 1 offers nothing: no cadence names the far kind, and its row is
-  shown to no mind; its sentence -- #761's draft, its labels filled -- fits
-  a description's cap at a 7-digit clock for any draw, names no position,
-  and is graded by #736's grader."""
+def test_the_far_kind_is_offered_in_the_house_alone_and_its_sentence_fits_every_draw():
+  """Ben's word of 12-07: the house's cadence names the far kind and the
+  default's does not, its row paid as the table's are for their time (90 a
+  16 minutes, rounded) and shown where it is offered; its sentence --
+  #761's draft, its labels filled -- fits a description's cap at a 7-digit
+  clock for any draw, names no position, and is graded by #736's
+  grader."""
   from pluggybot.economy.cadence import default_cadence
   from pluggybot.economy.scoring import EVALUATORS, SAMPLERS
   from pluggybot.economy.tasks import HAND_JOBS
   from pluggybot.challenge import shelf
-  for world in (HUMANOID_HOME, ""):
-    assert FAR not in default_cadence(world).kinds
+  assert FAR in default_cadence(HUMANOID_HOME).kinds and FAR in ov.world_kinds(HUMANOID_HOME)
+  assert FAR not in default_cadence("").kinds
+  assert default_table()[FAR].base == round(90 * KINDS[FAR].minutes / 16) == 248
   assert default_table()[FAR].shown is False
   assert HAND_JOBS[FAR] == "shelf" and KINDS[FAR].target_kind == "shelf"
   assert EVALUATORS[FAR] is shelf.eval_shelf and SAMPLERS[FAR] is shelf.sample_shelf

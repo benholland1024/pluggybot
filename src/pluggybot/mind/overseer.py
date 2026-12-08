@@ -352,8 +352,9 @@ HEART_RESERVE_HOURS = 1.0
 #: reaches the BUDGET, which is a real invoice.
 #:
 #: ⚠ THAT ASYMMETRY IS THE WHOLE FEATURE. `$PLUGGY_WEEKLY_USD` is tied to a
-#: wallet a person tops up, and CLAUDE.md's rule -- keep the hard cap outside
-#: the agent regardless of how full the tip jar is -- is not being relaxed.
+#: wallet a person tops up, and mind/CLAUDE.md's rule -- keep the hard cap
+#: outside the agent regardless of how full the tip jar is -- is not being
+#: relaxed.
 #: An in-game currency that could buy real money would be a reward table
 #: denominated in somebody's invoice, which is `metabolism.py`'s "two
 #: currencies, and they do not convert" from the one direction it was always
@@ -4050,7 +4051,7 @@ class Overseer:
     allowance has already said yes: the money check sits above both cadence
     checks in `why_not_escalate` and returns before this line is reached. No
     number of points buys a call the week cannot afford, which is
-    `$PLUGGY_WEEKLY_USD` staying outside the agent (CLAUDE.md, issue #37).
+    `$PLUGGY_WEEKLY_USD` staying outside the agent (mind/CLAUDE.md, issue #37).
     """
     if self.ledger is None or self.ledger.balance() < ESCALATION_POINTS:
       return False

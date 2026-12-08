@@ -67,8 +67,8 @@ PRIVATE = {
 }
 
 #: What no public form may interpolate: a battery level, points, a balance,
-#: hearts (CLAUDE.md, "Two minds": never battery, points, goals, thoughts,
-#: reasons or secrets).
+#: hearts (mind/CLAUDE.md, "Two minds": never battery, points, goals,
+#: thoughts, reasons or secrets).
 NEVER_SHOWN = ("battery", "fraction", "frac", "balance", "points", "hearts", "energy")
 
 
