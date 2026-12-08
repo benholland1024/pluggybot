@@ -1515,6 +1515,11 @@ CODE_BEFORE = 0.17
 #: window reaches aimed 0.16-0.19 m left stopped short 43 times of 84, those
 #: aimed 0.20-0.21 never (25; #764's round 16).
 WIN_LEFT = 0.23
+#: ...and its stance at the mat the set-down, m, for the same reason:
+#: set-downs aimed 0.17 m left or less stopped short 24 times of 80 and
+#: tipped what they held past 30 deg 23, those aimed 0.18-0.23 m 7 and 6 of
+#: 91 (#764's rounds 16 and 17).
+MAT_LEFT = 0.23
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top
 #: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's
@@ -1634,8 +1639,9 @@ MAT_SPREAD = 0.07
 def _checkout_terms() -> dict:
   """The checkout reference's numbers off the checkout's layout
   (`home.checkout`): the scanner's window over its tag, the mat's middle off
-  its tag, the sidesteps between the stances -- each product, the window and
-  the mat's middle in front of the left shoulder (`counter.ITEM_LEFT`)."""
+  its tag, the sidesteps between the stances -- each product in front of the
+  left shoulder (`counter.ITEM_LEFT`), the window and each set-down outward
+  of it (`WIN_LEFT`, `MAT_LEFT`)."""
   import math
   from pluggybot.activity import scanner as sc
   from pluggybot.evaluation import counter as ct
@@ -1651,16 +1657,18 @@ def _checkout_terms() -> dict:
   frame_b = ct.CHECKOUT_SOURCES["checkout_frame"][0][1]
   cx, cz = CODE_FROM_GRIP["candle"]
   fx, fz = CODE_FROM_GRIP["frame"]
-  # ...the stance at the scanner stands this much further right than one
-  # with the window before the left shoulder: the sidesteps to it and from it
+  # ...the stances at the scanner and at the mat stand this much further
+  # right than ones with the window or the set-down before the left
+  # shoulder: the sidesteps to them and from them
   out = WIN_LEFT - ct.ITEM_LEFT
+  out_mat = MAT_LEFT - ct.ITEM_LEFT
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
-          "to_mat": round(mat_b - scan_b + out, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
+          "to_mat": round(mat_b - scan_b + out - out_mat, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
           "ahead": CHECKOUT_AHEAD, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
@@ -1669,7 +1677,7 @@ def _checkout_terms() -> dict:
           "win_square": round(math.atan2(pair_b - scan_b, pair_a - (checkout.SCANNER_AT[0] - sc.BOX[0] / 2)), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1] - out, 4),
           "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT,
-          "mat_tag_left": round(tb - (mat_b - ct.ITEM_LEFT), 4),
+          "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
           "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6)}
 
 

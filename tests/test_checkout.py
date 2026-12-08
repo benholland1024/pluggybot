@@ -468,14 +468,17 @@ def test_the_checkout_reference_passes_every_verb_s_arguments_in_their_places():
           assert len(node.args) <= order.index("speed"), ast.unparse(node)
 
 
-def test_the_checkout_reference_sets_its_two_products_down_apart_each_before_the_left_shoulder():
+def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of_the_left_shoulder():
   """Both set-downs aimed at the mat's middle, and the frame came down on the
   candle: round 6's B had the candle off the mat or both tipped in 7 runs
   where the frame ended there. Read off our reference's own source, with the
   mat's tag where `near(106)` puts it: the candle's aim and the frame's are
-  `2 * MAT_SPREAD` apart across the mat, the candle's on its left, each in
-  front of the left shoulder as the middle was -- and the sidestep to the mat
-  and the one back to the frame carry the same offset."""
+  `2 * MAT_SPREAD` apart across the mat, the candle's on its left, each
+  `MAT_LEFT` left of the robot's middle, outward of the left shoulder, whose
+  arm cannot come inward (set-downs aimed at it or inward stopped short or
+  tipped what they held 3 times as often: #764's rounds 16 and 17) -- and
+  the sidestep to the mat and the one back to the frame carry the same
+  offset."""
   import ast
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import counter as ct
@@ -509,7 +512,8 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_before_the
   for i in (1, 0):
     # ...where near(106) stands the tag, plus the tag's way to the aim
     tag_y = value(near_mat.args[2], i)
-    assert tag_y + value(assigned["w"], i) == pytest.approx(ct.ITEM_LEFT), i
+    assert tag_y + value(assigned["w"], i) == pytest.approx(solutions.MAT_LEFT), i
+    assert tag_y + value(assigned["w"], i) >= ct.ITEM_LEFT + 0.04, i
     # ...the sidestep from the scanner's stance to the aim's
     assert value(to_mat.args[0], i) == pytest.approx(terms["to_mat"] + aim[i]), i
   back = next(c for c in ast.walk(ast.parse(run)) if isinstance(c, ast.Call)
