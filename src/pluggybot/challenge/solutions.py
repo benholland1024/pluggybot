@@ -1403,6 +1403,7 @@ CHECKOUT_ITEM = '''def item(t,i):
   if i==0:
     if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
   side(%(scan_c)g*i%(scan_f)+g*j)
+  if read("register.lines")<=l:square(89,88,%(win_square)g)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(left)g,0)
   p=read("register.lines")<=l;k=0
   wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
@@ -1419,6 +1420,7 @@ CHECKOUT_ITEM = '''def item(t,i):
   if o:
     if not reach("left",ax,ay,az,1,0,0,0,1,0):pass
   side(%(to_mat)g+f)
+  square(88,106,%(mat_square)g)
   near(106,%(mat_ahead)g,%(mat_tag_left)g-f,0)
   x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
   if not reach("left",x,w,z,1,0,0,0,1,0):
@@ -1646,6 +1648,7 @@ def _checkout_terms() -> dict:
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
           "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
+          "win_square": round(math.atan2(pair_b - scan_b, pair_a - (checkout.SCANNER_AT[0] - sc.BOX[0] / 2)), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1], 4),
           "scan_f": round(scan_b - frame_b, 4),
           "mat_tag_left": round(tb - (mat_b - ct.ITEM_LEFT), 4),
