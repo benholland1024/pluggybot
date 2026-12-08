@@ -1468,13 +1468,20 @@ CHECKOUT_APPROACH = '''def to_checkout():
   face(%(facing)g)
   k=0;n=0;fx=0;fy=0;gx=0;gy=0
   while k+(n>3)==0:
-    n=n+1;p=0;q=0
+    n=n+1;p=0;q=0;t=0
     if spot(87):p=1;fx=read("spot.x");fy=read("spot.y")
     if spot(88):q=1;gx=read("spot.x");gy=read("spot.y")
     k=p*q
-    if k==0:
-      h=p*fx+q*(1-p)*gx;v=p*(fy-%(pb)g)+q*(1-p)*(gy+%(pb)g)
-      if not step(0.2*(p+q==0)+0.15*(h>0.95),0,(p+q>0)*atan2(v,h)):pass
+    if p+q==1:
+      if step(0,0,atan2(p*(fy-%(pw)g)+q*(gy+%(pw)g),p*fx+q*gx)):t=1
+    if t==1:
+      a=read("step.turn");c=cos(a);s=sin(a);x=p*fx+q*gx-read("step.dx");y=p*fy+q*gy-read("step.dy");u=c*x+s*y;w=c*y-s*x
+    if t*p==1:
+      if spot(88):gx=read("spot.x");gy=read("spot.y");fx=u;fy=w;k=1
+    if t*q==1:
+      if spot(87):fx=read("spot.x");fy=read("spot.y");gx=u;gy=w;k=1
+    if p+q==0:
+      if not step(0.2,0,0):pass
   if k==0:
     spot(87);spot(88)
   a=atan2(gx-fx,fy-gy);c=cos(a);s=sin(a);mx=(fx+gx)/2;my=(fy+gy)/2
@@ -1503,11 +1510,16 @@ CHECKOUT_RUN = '''def check_out():
 #: (R1: from 1.2 m out they were not, nor the candle's tag, and the walks
 #: stopped; SimNotes, "A checkout at the store") --
 #: the robot squared off the line between them and stepped in by their middle
-#: to the candle's stance -- looking for them where one is missing: turned
-#: toward their middle as the one seen puts it, in where it reads further than
-#: 0.95 m, in where none is seen, the middle carried through the square-off's
-#: turn (round 2: 23 runs of 64 ended at the walk's look, some only after the
-#: turn swung a tag out); then each station's tag puts it where it works
+#: to the candle's stance -- looking for the one missing where the one seen
+#: puts it, `2 * PAIR_B` beyond it, turned to it, the one seen carried through
+#: the turn by the step's own report (#764's rounds 18 and 19: turned toward
+#: their middle and stepped in where 88 read further than 0.95 m, the walk
+#: ended at tag 87's look in 3 and 2 draws of 32, the same in both arms; a
+#: probe at one found 87 cut off at the picture's left edge, 88 read at its
+#: right: the pair wider than the picture from where `face` left it), in
+#: where none is seen, the middle carried through the square-off's turn
+#: (round 2: 23 runs of 64 ended at the walk's look, some only after the turn
+#: swung a tag out); then each station's tag puts it where it works
 #: (`near`): the product's, the scanner's (89) and the mat's (106). A single
 #: tag's facing is a coin flip square-on (`perception.tags`, #88).
 CHECKOUT_OUT = 1.0
@@ -1723,7 +1735,7 @@ def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   x, y = checkout.to_world(-CHECKOUT_OUT, 0.0)
   walk = CHECKOUT_APPROACH % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
                               "dy": round(y - ty, 4), "facing": 3.1415, "gap": ct.CHECKOUT_GAP,
-                              "pb": checkout.PAIR_B,
+                              "pw": round(2 * checkout.PAIR_B, 4),
                               "stance_left": round(ct.CHECKOUT_SOURCES["checkout_candle"][0][1]
                                                    - ct.ITEM_LEFT, 4)}
   return ((CHECKOUT_SIDE % terms, CHECKOUT_NEAR % terms, CHECKOUT_SQUARE, CHECKOUT_BAG % terms,

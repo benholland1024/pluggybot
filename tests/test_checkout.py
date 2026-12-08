@@ -604,6 +604,106 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   assert ("step", 0, 0) in based
 
 
+def _walk_to_the_counter(pair_y, finds=(True,), turn_goes=1.0, field_deg=34.0):
+  """Our reference's walk run on a stub: the counter's face 0.6 m ahead of
+  where `face` left it, its pair (87 left, 88 right) `PAIR_B` either side of
+  its middle at `pair_y`, a look reading a tag within `field_deg` of the
+  head's way and 1.16 m, a step going as asked but for its turn (`turn_goes`
+  of it), each saying what it did; a bare verb that fails ends the run."""
+  from pluggybot.challenge import solutions
+  walk = solutions.PROCEDURES["checkout"][0]
+  pose = [0.0, 0.0, 0.0]
+  tags = {87: (0.6, pair_y + checkout.PAIR_B), 88: (0.6, pair_y - checkout.PAIR_B)}
+  said, verbs, found = {}, [], iter(finds)
+
+  class Ended(Exception):
+    pass
+
+  def seen(t):
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    dx, dy = tags[t][0] - pose[0], tags[t][1] - pose[1]
+    x, y = c * dx + s * dy, c * dy - s * dx
+    return (x, y) if 0.0 < x <= 1.16 and abs(math.degrees(math.atan2(y, x))) <= field_deg else None
+
+  def spot(t):
+    at = seen(t)
+    verbs.append(("spot", t, at is not None))
+    if at is not None:
+      said.update({"spot.x": at[0], "spot.y": at[1]})
+    return at is not None
+
+  def step(ahead, left, turn=0.0):
+    verbs.append(("step", ahead, left, turn))
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    pose[0], pose[1] = pose[0] + c * ahead - s * left, pose[1] + s * ahead + c * left
+    pose[2] += turn * turn_goes
+    said.update({"step.dx": ahead, "step.dy": left, "step.turn": turn * turn_goes})
+    return True
+
+  def find(*args):
+    verbs.append(("find",) + args)
+    ok = next(found, False)
+    said.update({"find.x": 0.0, "find.y": 0.0})
+    return ok
+
+  def bare(verb):
+    # ...a verb called as a statement: its failing ends the run
+    def called(*args):
+      if not verb(*args):
+        raise Ended
+      return True
+    return called
+  import ast
+  tree = ast.parse(walk)
+  for node in ast.walk(tree):
+    if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and node.value.func.id in ("find", "spot"):
+      node.value.func.id = "bare_" + node.value.func.id
+  ns = {"spot": spot, "step": step, "find": find, "bare_spot": bare(spot), "bare_find": bare(find),
+        "drive_to": lambda *a: verbs.append(("drive_to",) + a) or True, "face": lambda a: True,
+        "budget": lambda **kw: None, "read": lambda name: said[name], "atan2": math.atan2, "cos": math.cos,
+        "sin": math.sin}
+  exec(compile(ast.fix_missing_locations(tree), "procedure", "exec"), ns)
+  try:
+    ns["to_checkout"]()
+  except Ended:
+    verbs.append(("ended",))
+  return verbs, pose
+
+
+def test_the_checkout_reference_s_walk_carries_one_of_the_pair_through_a_turn_to_the_other():
+  """From where `face` leaves the robot the counter's pair can be wider than
+  the colour camera's picture: at one draw of round 18's probed, tag 87 lay
+  cut off at its left edge and 88 read at its right, and the walk -- turned
+  toward the pair's middle, stepped in where 88 read further than 0.95 m --
+  ended at 87's look (#764's rounds 18 and 19: 3 and 2 draws of 32, the same
+  in both arms). So where one of the pair reads, the walk turns to where the
+  other stands, `2 * PAIR_B` beyond it, and carries the one read through the
+  turn by the step's own report: both are known though no picture holds
+  them, and the walk squares off the pair's line. Where both read at once it
+  asks nothing more than the two looks; where neither does, it steps in."""
+  # ...no heading holds both (the pair 73 deg wide, the picture 68): 87 out
+  # at the left, 88 in; the turn goes 90 % of what was asked
+  verbs, pose = _walk_to_the_counter(0.10, turn_goes=0.9)
+  assert ("ended",) not in verbs
+  loop = verbs[2:verbs.index(next(v for v in verbs if v[0] == "spot" and v[2]))]
+  assert loop == [("spot", 87, False)]
+  turn = next(v for v in verbs if v[0] == "step")
+  assert turn[1:3] == (0, 0) and turn[3] == pytest.approx(math.atan2(0.10 + checkout.PAIR_B, 0.6))
+  assert verbs[verbs.index(turn) + 1] == ("spot", 87, True)
+  # ...the square-off's turn brings the robot's heading back to the pair's
+  # line exactly: the one read carried by what the turn did, not by what it asked
+  square = verbs[verbs.index(turn) + 2]
+  assert square[0] == "step" and square[3] == pytest.approx(-0.9 * turn[3], abs=1e-9)
+  # ...both read at once: the two looks and nothing more
+  verbs, _ = _walk_to_the_counter(0.0, field_deg=40.0)
+  assert [v[0] for v in verbs[2:4]] == ["spot", "spot"] and all(v[2] for v in verbs[2:4])
+  assert verbs[4][0] == "step" and verbs[4][3] == 0.0
+  # ...neither reads: a step in, and the walk ends at its bare look once four are spent
+  verbs, _ = _walk_to_the_counter(5.0)
+  assert ("step", 0.2, 0, 0) in verbs and verbs[-1] == ("ended",)
+  assert sum(1 for v in verbs if v[0] == "step") == 4
+
+
 def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it_backs_out():
   """After a set-down's let-go the empty hand is raised `LET_UP` straight
   up, its pads' lower edge clear of the product's top, and only then backed
