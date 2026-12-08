@@ -774,16 +774,21 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
     assert grip + solutions.LET_UP - hp.GRIPPER.pad_half[1] >= top + 0.02, (i, grip, top)
 
 
-def test_the_checkout_reference_aims_the_frame_s_carry_in_off_a_look_after_its_reach():
-  """The frame's carry in is aimed off a look at its tag taken once the hand
-  is at its pre-grasp, where that look is within `REAIM_M` of the first: the
-  stance moves under the reach, and aimed off the look before it a jaw came
-  down on the panel's face and closed across its 2 cm edge (L's timelines:
-  the frame 1.0-3.3 cm across the approach between that look and the close
-  at each of its 7 narrow closes of 23). The candle's is aimed as before,
-  and nothing is looked at again after a reach that did not get there. Read
-  off our reference's own source: the statements between the pre-grasp's
-  reach and the carry in, run on a fresh look's readings."""
+def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_its_reach():
+  """Each product's carry in is aimed off a look at its tag taken once the
+  hand is at its pre-grasp, where that look is within `REAIM_M` of the
+  first: the stance moves under the reach, and aimed off the look before it
+  a jaw came down on the frame's panel's face and closed across its 2 cm
+  edge (L's timelines: the frame 1.0-3.3 cm across the approach between that
+  look and the close at each of its 7 narrow closes of 23), and a pad's tip
+  pushed the candle on ahead of the jaws, which held it at their tips (#764's
+  probe at 7832: the soles' heading swivelled 1.7 deg under the reach, the
+  candle 1.3 cm across; pushed 2.5 cm or more, it went out of the jaws in a
+  carried step 8 times of 23). The candle's tag is on its top, so its look
+  is taken as it reads, with no step back off a face; nothing is looked at
+  again after a reach that did not get there. Read off our reference's own
+  source: the statements between the pre-grasp's reach and the carry in, run
+  on a fresh look's readings."""
   import ast
   from pluggybot.challenge import solutions
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
@@ -804,9 +809,12 @@ def test_the_checkout_reference_aims_the_frame_s_carry_in_off_a_look_after_its_r
     return ns["mx"], ns["my"]
   # ...the frame 1.2 cm across from where the first look put it (its tag 1 cm before the panel's middle)
   assert aimed(0, 0, (0.43, 0.232)) == pytest.approx((0.44, 0.232))
-  assert aimed(1, 0, (0.43, 0.232)) == (0.44, 0.22)
-  assert aimed(0, 3, (0.43, 0.232)) == (0.44, 0.22)
-  assert aimed(0, 0, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
+  # ...the candle where the look reads its top, whatever face the look's normal names
+  assert aimed(1, 0, (0.43, 0.232)) == pytest.approx((0.43, 0.232))
+  assert aimed(1, 0, (0.45, 0.208), normal=(0.0, 1.0)) == pytest.approx((0.45, 0.208))
+  for i in (0, 1):
+    assert aimed(i, 3, (0.43, 0.232)) == (0.44, 0.22)
+    assert aimed(i, 0, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
 
 
 def test_the_checkout_reference_brings_the_frame_s_hand_in_before_a_walk_carries_it():

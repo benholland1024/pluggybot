@@ -1424,9 +1424,9 @@ CHECKOUT_ITEM = '''def item(t,i):
     if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):
       e=1;s=0
       if not reach("left",mx-h-%(pre)g,my,gz,1,0,0,0,1,0):m=3
-    if m+i==0:
+    if m==0:
       cx=0;cy=0
-      if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*cos(b)-mx;cy=read("spot.y")+0.01*sin(b)-my
+      if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
       if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
@@ -1647,16 +1647,22 @@ LET_UP = 0.08
 #: candle, and its trip's withdraw fell twice where L's did not. A first
 #: value, not measured as a distance.
 BACK_IN = 0.05
-#: How far a look at the frame's tag, taken once the hand is at its
-#: pre-grasp, may move the frame's carry in, m: the stance moves under that
-#: reach, and aimed off the look before it a jaw came down on the panel's
+#: How far a look at a product's tag, taken once the hand is at its
+#: pre-grasp, may move its carry in, m: the stance moves under that reach,
+#: and aimed off the look before it a jaw came down on the frame's panel's
 #: face (the jaws' 9 cm opening leaves 0.75 cm either side of its 7.5 cm) and
 #: closed across its 2 cm edge -- L's timelines from the counter: the frame
 #: 1.0-3.3 cm across the approach in the stance between that look and the
 #: close at each of its 7 narrow closes of 23, 0.5-1.7 of it during the reach
 #: (at most 1.1 cm at the 16 wide ones), the grip then 0.7-2.6 cm off the
-#: panel's middle across (at most 0.7 cm at the 16). A look further off is
-#: taken as a misread.
+#: panel's middle across (at most 0.7 cm at the 16) -- and a pad's tip came
+#: in on the candle's side (1 cm either side of its 7 cm) and pushed it on
+#: ahead of the jaws, which held it at their tips: pushed 2.5 cm or more, it
+#: went out of the jaws in a carried step 8 times of 23, else 1 of 52 (#764's
+#: rounds 19-20; the probe at 7832: the soles' heading swivelled 1.7 deg under
+#: the candle's reach, their middle still, the candle 0.45 m out 1.3 cm right
+#: of where the look before it put it). A look further off is taken as a
+#: misread.
 REAIM_M = 0.05
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
