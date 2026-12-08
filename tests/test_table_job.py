@@ -540,6 +540,10 @@ SET_OUT_WORDS = {
   "clear_table": "When a job to clear it is offered, the place is left as after a meal: two "
                  "plates, the cup and the fork used at the place, with trash among them, a drink "
                  "can and a crumpled napkin.",
+  # ...and two tables cleared's (#758, a draft: its world held to these words
+  # in `test_clear_tables.py`)
+  "clear_tables": "When it is offered, each place is left as after a meal, a plate, a fork and "
+                  "a drink can on it",
 }
 
 
@@ -624,7 +628,7 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
       kind, restaurant.TABLE, 0.0).as_context(0.0)["directions"]
     assert SET_OUT_WORDS[kind] in words, kind
     assert words == (area["byKind"][kind] if kind in area.get("byKind", {}) else area)["directions"]
-    if kind == "clear_table":
+    if kind in ("clear_table", "clear_tables"):
       continue
     for k in range(32):
       restaurant.set_out(model, data, restaurant.TABLE, k, kind=kind)
@@ -648,27 +652,40 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
 
 
 def test_the_kinds_that_share_a_target_stand_one_at_a_time_on_the_served_cadence():
-  """The table's four kinds share its one set of dishware -- a table cleared's
-  things with it -- each setting the pieces out where its own set-out lays
-  them, and the shop shelf's two kinds share its one cart and stock, set out
-  at the shelf or in the loading zone (#761); each pair shares ONE target
-  (`restaurant.TARGETS`, `store.TARGETS`): so the producer, which books a
-  target any open task names (`TaskProducer._offer_one`), never puts one up
-  while another's offer stands or its job is held, and never sets the
-  things out from under a job. The served cadence (Challenges.md §12-§14),
+  """The table's five kinds share its one set of dishware -- a table cleared's
+  things with it, and two tables cleared's -- each setting the pieces out
+  where its own set-out lays them, and the shop shelf's two kinds share its
+  one cart and stock, set out at the shelf or in the loading zone (#761);
+  each pair shares ONE target (`restaurant.TARGETS`, `store.TARGETS`): so
+  the producer, which books a target any open task names
+  (`TaskProducer._offer_one`), never puts one up while another's offer
+  stands or its job is held, and never sets the things out from under a
+  job. The served cadence (Challenges.md §12-§14), with two tables cleared
+  joined to it (#758's stage 1, not offered) as an offering of it would,
   ticked over two sim days on a board of its own -- offers left to lapse,
   every other such offer taken, held its minutes and failed -- never stands
   two table tasks or two shelf tasks at once, and offers each kind."""
+  from dataclasses import replace as _replace
   from pluggybot.economy import scoring
   from pluggybot.economy.cadence import CADENCE_PATH, Cadence, TaskProducer
   from pluggybot.home import store
   from pluggybot.lifecycle import world_targets
   served = Cadence.load(HUMANOID_HOME, CADENCE_PATH)
+  assert [k for k in TABLE_KINDS if k not in served.kinds] == ["clear_tables"], \
+    "the table's four served"
+  rotation = {}
+  for k, v in served.kinds.items():
+    rotation[k] = v
+    if k == "clear_table":
+      # two tables cleared (#758's stage 1, not offered) beside the table
+      # cleared
+      rotation["clear_tables"] = {}
+  beat = _replace(served, kinds=rotation)
   shared = {"table": TABLE_KINDS, "shelf": list(store.set_outs())}
   for kinds in shared.values():
-    assert set(kinds) <= set(served.kinds), ("every one served", kinds)
+    assert set(kinds) <= set(beat.kinds), ("every one in the rotation", kinds)
   board = TaskBoard(path=None)
-  maker = TaskProducer(board, served, world_targets(HUMANOID_HOME, procedures=True))
+  maker = TaskProducer(board, beat, world_targets(HUMANOID_HOME, procedures=True))
   made: dict = {}
   held, taken, t = None, 0, 0.0
   while t < 2 * 86400.0:

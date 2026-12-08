@@ -224,8 +224,9 @@ def place_tags(model) -> tuple[list[int], tuple]:
   """The place tags this world puts up, and their fixtures: the house's
   (`world_places`), the storeroom's counter's row (#559), the restaurant's
   place card, one tag and no fixture, out while its job is (#560), the
-  shop shelf's slot labels, out while its job is (#736), and the loading
-  zone's pair where a house has it (#761)."""
+  shop shelf's slot labels, out while its job is (#736), the loading
+  zone's pair where a house has it (#761), and the second place's card,
+  one tag and no fixture, where a house has it (#758)."""
   from pluggybot.home import restaurant, storeroom
   from pluggybot.perception.tags import PLACE_TAG_IDS
   ids, fixtures = world_places(model)
@@ -234,6 +235,8 @@ def place_tags(model) -> tuple[list[int], tuple]:
     ids, fixtures = [*ids, *storeroom.TAGS.values()], (*fixtures, storeroom.fixture())
   if restaurant.present(model):
     ids = [*ids, *PLACE_TAG_IDS]
+  if restaurant.tables_present(model):
+    ids = [*ids, *restaurant.TABLES_PLACE_TAGS]
   # ...and the shop shelf's slot labels, out while its job is (#736)
   from pluggybot.home import store
   if store.present(model):
