@@ -1346,12 +1346,14 @@ def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
 
 def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   """Its address and directions (#419: every number in them a tag) and the
-  minutes it gives from the claim; never a position."""
+  minutes it gives from the claim; never a position -- each kind offered's,
+  and each kept for its offering's, whose words wait for its day."""
   from pluggybot.perception.tags import TAG_SIZES
   from pluggybot.economy.cadence import default_cadence
   offered = list(default_cadence(HUMANOID_HOME).kinds)
+  said = [*offered, *KEPT_FOR_OFFERING]
   # ...one of each standing at once: more than the board's cap
-  maker = task_producer(TaskBoard(max_offered=len(offered)), HUMANOID_HOME, procedures=True)
+  maker = task_producer(TaskBoard(max_offered=len(said)), HUMANOID_HOME, procedures=True)
   assert list(maker.cadence.kinds) == offered
   # ...each once its reference passed there (cadence.json's note): the table's
   # 24 of 32 and the cube's 28 of 32 over the tour (#560), and since Ben's
@@ -1362,7 +1364,7 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   # for its offering
   assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) - set(NEVER_OFFERED) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
-  for kind in offered:
+  for kind in said:
     task = maker._offer(kind, here[KINDS[kind].target_kind][0], 0.0)
     assert task.params["address"]["house"] == (
       "facility" if KINDS[kind].target_kind in storeroom.PROPS else "mall"), kind

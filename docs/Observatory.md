@@ -50,11 +50,12 @@ observatory is NOT a result: it reports into the issue it informs.
   shelf's 25.164 Wh stays the dearest job, so the margin and the tests' 50
   Wh pack do not move.
 - **When work turns up moves, `set_table`'s too**: the bin, a box on the
-  floor beyond table 0's south-east corner, is one more place no table
-  offer is set down into. A robot whose leg stands within 5 cm of the bin's
-  box -- 0.1-1.0 m to the right of where a lay begins and up to 0.3 m back,
-  facing any way -- holds every table kind's offer until it moves; before,
-  nothing there held one. The loading zone's cart holds both shelf kinds'
+  floor beyond table 0's south-east corner, holds the table's offers though
+  no offered kind sets anything there (`restaurant.in_the_way` asks every
+  table kind's spots and boxes, the kept kind's too). A robot whose leg
+  stands within 5 cm of the bin's box -- 0.1-1.0 m to the right of where a
+  lay begins and up to 0.3 m back, facing any way -- holds every table
+  kind's offer until it moves; before, nothing there held one. The loading zone's cart holds both shelf kinds'
   offers with a robot's toes within 9 cm of its front, as the shop's cart
   does.
 - The table's three offered kinds share its one target and the shelf's two

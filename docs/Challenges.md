@@ -817,12 +817,12 @@ put away while no offer sets them out -- which moved the world's geometry
 fingerprint, both robots' maps dropped at that deploy (Observatory.md, "One
 job offered and one job's things served"). The table's kinds share its one
 target, so one stands at a time. ⚠ The bin's box, on the floor beyond the
-table's south-east corner, is one more place no table offer is set down
-into: a robot whose
-leg stands within 5 cm of it -- 0.1-1.0 m to the right of where a lay
-begins, up to 0.3 m back -- holds every table kind's offer, `set_table`'s
-too, until it moves (`restaurant.in_the_way`, asked before a kind is
-picked; a hold that asks only the kind it offers is Ben's call).
+table's south-east corner, holds the table's offers though no offered kind
+sets anything there: a robot whose leg stands within 5 cm of it -- 0.1-1.0 m
+to the right of where a lay begins, up to 0.3 m back -- holds every table
+kind's offer, `set_table`'s too, until it moves (`restaurant.in_the_way`
+asks every table kind's spots, the kept kind's too, before a kind is picked;
+a hold that asks only the kinds offered is Ben's call).
 
 **What it cannot grade**, beyond §6: the table's cleanliness beyond its
 pieces (no crumbs or spills are modelled), and how neatly the tray is packed
