@@ -1949,7 +1949,7 @@ def to_tray(g, u, v):
   d = atan2(read("spot.ny"), read("spot.nx"))
   s = 0
   if v > %(fork_v)g + 0.01:
-    s = v - %(fork_v)g
+    s = v - %(fork_v)g + %(fork_aside)g
   rx = (u - %(flag_x)g) * cos(d) - (v - s - %(flag_y)g) * sin(d)
   ry = (u - %(flag_x)g) * sin(d) + (v - s - %(flag_y)g) * cos(d)
   if g == 3:
@@ -2078,15 +2078,25 @@ TABLES_HOLDS = {"tray": (0.33, 0.20), "bin": (0.40, -0.15)}
 #: Where each dish goes in the bus tray's frame (x away from the robot, y to
 #: its left), m: the plates' stack in its right half, 4 cm off the wall at a
 #: draw's worst, the forks side by side in its left, the head away. ⚠ A
-#: place further left than table 0's fork's is put from table 0's fork's
-#: stance by its reach, the hand then pulled along the tray to the place at
-#: the reach's height (`to_tray`'s `s`): stood for its own place, the carry
-#: pose held table 1's fork's head over the corner of table 1's north chair
-#: (2-10 cm in from its south face), the steps and the reach pressed it
-#: there, and the stance turned 1.5 deg or more under the reach in 35 of 221
-#: puts over C15's rounds, table 0's fork's in 1 of 224 (#758; C18's replay
-#: with the chair untouchable turned it 0.4 deg and passed).
+#: place further left than table 0's fork's is put from `TABLES_FORK_ASIDE`
+#: right of table 0's fork's place, by the steps and the reach a fork's put
+#: takes there, the hand then pulled along the tray to the place at the
+#: reach's height (`to_tray`'s `s`): stood for its own place, the carry pose
+#: held table 1's fork's head over the corner of table 1's north chair (2-10
+#: cm in from its south face), the steps and the reach pressed it there, and
+#: the stance turned 1.5 deg or more under the reach in 35 of 221 puts over
+#: C15's rounds, table 0's fork's in 1 of 224 (#758; C18's replay with the
+#: chair untouchable turned it 0.4 deg and passed).
 TABLES_TARGETS = {"plate": (0.0, -0.06), "fork": (-0.035, 0.10), "fork_t1": (-0.035, 0.155)}
+#: How far right of table 0's fork's place, m, table 1's fork's put stands
+#: and reaches before its pull along the tray: from table 0's fork's own
+#: stance its head still grazed the chair's west face in a tray step (C18's
+#: smoke, 1.4 N). The tray steps land 6.6 cm off their asks at the 95th
+#: percentile (394 steps of table 0's fork puts over C15's rounds, true
+#: stance); moved 12 cm right, the head's path through those puts' steps and
+#: their reaches' starts keeps 9.4 cm off the chair at the median, 2.6 at the
+#: worst of 224 (C18's L2, #758).
+TABLES_FORK_ASIDE = 0.12
 #: The heading the tray's walk turns to first and then the one it asks, rad:
 #: `face` stops once within 4 deg (`HumanoidMission.FACING_TOLERANCE`) and
 #: settles on, so a turn from the left ended 4.2-6.7 deg short of 0 in stage
@@ -2115,6 +2125,7 @@ def _tables_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   ys = [tray[1] + v - ts for _, v in TABLES_TARGETS.values()]
   terms = {
     "back_fork": 0.33, "back_can": 0.20, "fork_in": 0.07, "fork_v": TABLES_TARGETS["fork"][1],
+    "fork_aside": TABLES_FORK_ASIDE,
     "tray_x": round(tray[0] - ta - 0.40 - tag[0], 3),
     "tray_y": round((min(ys) + max(ys)) / 2 - tag[1], 3),
     "face_from": TABLES_FACE[0], "face_to": TABLES_FACE[1],

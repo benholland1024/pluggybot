@@ -222,19 +222,23 @@ def _to_tray(monkeypatch, g: int, u: float, v: float, d0: float, turns: tuple) -
 
 
 @pytest.mark.parametrize("d0, turns", [(0.0, ()), (0.06, (0.05, -0.03))])
-def test_table_1_s_fork_is_put_from_table_0_s_fork_s_stance_and_slid_to_its_place(monkeypatch, d0, turns):
+def test_table_1_s_fork_is_put_from_aside_of_table_0_s_fork_s_place_and_slid_to_its_own(monkeypatch, d0, turns):
   """#758's table 1's fork, whose place lies by table 1's north chair's
   corner (`solutions.TABLES_TARGETS`): stood for its own place, the carry
   pose held its head over the chair's corner, the steps and the put's reach
-  pressed it there, and the stance turned under the reach. So it walks and
-  reaches exactly as table 0's fork does -- every verb, every argument --
-  and only then is its hand pulled along the tray, its line and turn held,
-  by the two places' distance, to over its own place where a reach would
-  have asked; no other piece's put moves its hand before it lowers it."""
+  pressed it there, and the stance turned under the reach; stood for table
+  0's fork's place, its head still grazed the chair in a step. So it walks
+  and reaches exactly as a fork's put `TABLES_FORK_ASIDE` right of table
+  0's fork's place does -- every verb, every argument -- and only then is
+  its hand pulled along the tray, its line and turn held, to over its own
+  place where a reach would have asked; no other piece's put moves its hand
+  before it lowers it."""
   from pluggybot.challenge import solutions
   fu, fv = solutions.TABLES_TARGETS["fork"]
   tu, tv = solutions.TABLES_TARGETS["fork_t1"]
-  t0 = _to_tray(monkeypatch, 1, fu, fv, d0, turns)
+  aside = solutions.TABLES_FORK_ASIDE
+  assert aside == 0.12
+  t0 = _to_tray(monkeypatch, 1, fu, fv - aside, d0, turns)
   t1 = _to_tray(monkeypatch, 1, tu, tv, d0, turns)
   r0 = next(i for i, (n, _) in enumerate(t0) if n == "reach")
   r1 = next(i for i, (n, _) in enumerate(t1) if n == "reach")
@@ -242,7 +246,7 @@ def test_table_1_s_fork_is_put_from_table_0_s_fork_s_stance_and_slid_to_its_plac
   for (_, a1), (_, a0) in zip(t1[:r1 + 1], t0[:r0 + 1]):
     assert a1 == pytest.approx(a0, abs=1e-12)
   name, slide = t1[r1 + 1]
-  assert name == "pull" and slide["dz"] == 0.0 and slide["distance"] == pytest.approx(tv - fv)
+  assert name == "pull" and slide["dz"] == 0.0 and slide["distance"] == pytest.approx(tv - fv + aside)
   assert (slide["force"], slide["give"]) == (20.0, 0.0)
   reach, place = t1[r1][1], t1[-1][1]
   assert reach["x"] + slide["distance"] * slide["dx"] == pytest.approx(place["x"] - 0.01, abs=1e-9)
