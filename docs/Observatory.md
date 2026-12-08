@@ -10,6 +10,42 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The planner's layer leaves out what a hand carries (#805, A18, `loop-805`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` c5e1e4df), and no line is new.
+
+**The change** (`HumanoidMission.HELD_LOW_M`, `_look_step`; SimNotes, "The
+planner's layer and what a hand carries"). While a grip reads held -- a
+carried piece, or a handle held fast or the plug, which the robot cannot
+tell apart until its lift -- the depth camera's points within 0.20 m of it go
+into no cell of the planner's low layer; its knees' and arms' memories still
+leave out 0.12 m alone, as before. At 0.12 a carried plate's far rim (about
+0.18 m from its grip) and a fork's head were laid in the layer as walls
+wherever the robot stood and turned with them, and stayed until a frame saw
+floor there: a walk planned beside them could give up "no route over the
+floor mapped so far", or end at a stand-in "N m from something the map holds
+solid" that was the robot's own plate. Now nothing within 0.20 m of a held
+grip goes into the layer -- a table's top or the pass's edge there either,
+which the LIDAR maps.
+
+**How it is read**: a walk's own words in History and the log, on a walk
+whose report says it carried a plate or a fork (`carried`): "no route over
+the floor mapped so far", and #700's stand-in. Before it, 18 of the 20
+"no route" give-ups in every pass and kitchen-shelf reference flight on disk
+came while carrying a fork or a plate, none the cup.
+
+**What the period is for.**
+- **The acceptance**: the carried walks of the pass's and the kitchen
+  shelf's offered jobs, and of any procedure that walks holding, give up
+  "no route" or stand in carrying a plate or a fork less often than in the
+  period before.
+- **What would close it**: a walk that went into something the layer no
+  longer took because it lay within 0.20 m of a held grip -- furniture the
+  LIDAR had not mapped, seen only beside a held hand (an open drawer or a
+  cupboard door while its handle is held) -- or a fall or a stall beside it.
+
 ### A walk's hand-over carries a lift that rose its 2 cm, whatever word ended it (#806, B15, `loop-handover`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte

@@ -166,11 +166,20 @@ def _bins(a: np.ndarray) -> np.ndarray:
 #: beside a carried fork or plate as its walk begins (at 0.25 it saw it on a
 #: third as many scans, and the walk turned into it).
 HELD_DROP_M = 0.16
-#: ...and its depth camera's (its low layer, its knees' and arms' memories),
-#: m, #682's: a cup or a candle whole, its noise a few mm; a plate's rim and a
-#: fork's head stay in its frame, as they did (#762: at 0.20 the pass laid
-#: no better).
+#: ...and its depth camera's for its knees' and arms' memories, m, #682's: a
+#: cup or a candle whole, its noise a few mm; a plate's rim and a fork's head
+#: stay in what a reach's swing, its trunk and a step's knee room are judged
+#: against (#762: at 0.20 the pass laid no better).
 HELD_DEPTH_M = 0.12
+#: ...and for the planner's low layer, m (#805): every piece a job carries
+#: whole, to the cm -- a plate's far rim, 0.198 with the grip's 3 cm and the
+#: noise. ⚠ AT `HELD_DEPTH_M` THE RIM AND A FORK'S HEAD WERE LAID AS WALLS
+#: wherever the robot stood and turned with them, and stayed until a frame saw
+#: floor there: beside a table they shut the planner's 0.5 m escape and the
+#: walk out gave up "no route" (#758's reference; flown at 0.20 and at 0.25,
+#: its two flights the same to the bit). ⚠ ANY GRIP THAT READS HELD, a handle
+#: held fast too: until its lift the robot cannot tell a piece from a handle.
+HELD_LOW_M = 0.20
 #: A CARRY BEGINS WITH A LIFT, AND WHAT DOES NOT COME AWAY IS LET GO (#682;
 #: `to_walk_routine`): a hand that holds is first pulled this far straight up,
 #: m, with at most this much, N -- the most the standing body holds at a hand
@@ -1574,9 +1583,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if frame is None or self._frame_t == self._frame_used_t or not self._frame_level:
       return
     self._frame_used_t = self._frame_t
-    # ...what a hand holds is no obstacle (#682's self-filter, its own radius)
-    points = _held_out(frame.points, self._held_drop(HELD_DEPTH_M))
-    self._fold_low(points)
+    # ...what a hand holds is no obstacle (#682's self-filter): the knees' and
+    # arms' memories at the depth camera's radius, the planner's layer at its
+    # own, round the grips placed once
+    drop = self._held_drop(HELD_DEPTH_M)
+    points = _held_out(frame.points, drop)
+    self._fold_low(points if drop is None else _held_out(points, (drop[0], HELD_LOW_M)))
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
@@ -1649,7 +1661,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def _fold_low(self, points: np.ndarray) -> None:
     """A levelled frame's points, what a hand holds already out of them
-    (`_held_out`), into the planner's layer."""
+    (`_held_out` at `HELD_LOW_M`), into the planner's layer."""
     if not len(points):
       return
     x, y, th = self.pose
