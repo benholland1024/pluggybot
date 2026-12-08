@@ -152,15 +152,17 @@ def _clear_procedure(name: str):
   return library.entries[name].procedure, facts
 
 
-def _clear_walk(monkeypatch, name: str, args: tuple, cards: list, until: str = "") -> list:
+def _clear_walk(monkeypatch, name: str, args: tuple, cards: list, until: str = "", tags: dict | None = None) -> list:
   """The table cleared's def `name` handed `args`, run by the language's own evaluator to its end or through its
   first `until`: every verb and call it makes, in order, each with its worked-out arguments. The card's tag (93)
-  reads `cards` in turn (its edge `ex`, `ey`), the last again thereafter. Every verb it tests does what it said;
-  no other tag is in the picture; a def it calls is not run."""
+  reads `cards` in turn (its edge `ex`, `ey`), the last again thereafter, and a tag in `tags` its own list the
+  same way, `None` out of the picture. Every verb it tests does what it said; no other tag is in the picture; a
+  def it calls is not run."""
   from types import SimpleNamespace
   from pluggybot.procedure import axes, lang
   proc, facts = _clear_procedure(name)
-  seen, looks, made = {}, list(cards), []
+  seen, made = {}, []
+  looks = {93: list(cards), **{t: list(r) for t, r in (tags or {}).items()}}
   for k in ("x", "y", "z", "nx", "ny", "ex", "ey"):
     monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
   env = dict(zip(proc.params, args))
@@ -174,10 +176,12 @@ def _clear_walk(monkeypatch, name: str, args: tuple, cards: list, until: str = "
     if st[1] == until:
       raise StopIteration
     if st[1] == "spot":
-      if got["tag"] != 93:
+      reads = looks.get(int(got["tag"]))
+      now = (reads.pop(0) if len(reads) > 1 else reads[0]) if reads else None
+      if now is None:
         return False
       seen.clear()
-      seen.update(looks.pop(0) if len(looks) > 1 else looks[0])
+      seen.update(now)
     return True
 
   def walk(stmts):
@@ -256,6 +260,37 @@ def test_the_clear_takes_a_look_s_offset_turned_by_the_card_s_edge_since(monkeyp
     dx, dy = _turned(off, a0, turn)
     assert math.isclose(got["x"], card["x"] + dx, abs_tol=1e-9) and \
       math.isclose(got["y"], card["y"] + dy + 0.066, abs_tol=1e-9), (a0, turn, got)
+
+
+def test_the_clear_takes_a_piece_it_does_not_see_again_from_2_cm_over_its_turned_aim(monkeypatch):
+  """The loop of 12-07's A20: where the fork or the cup reads nothing from its hover (the reach turns the waist
+  right and the head with it: the fork 24 of 64 over the release candidate's bar), the take aims at its
+  hover turned by the stance's reckoned turn alone (#803: a planted reach's move reads none) -- under 1 cm from
+  where the reach left the hand, where `go` is a `move_hand` that counts itself there within 1 cm (`ARRIVE_M`)
+  and never moved it (22 of those 24; the fork's landing 5.0-9.7 mm on five traced). So it goes to 2 cm over that
+  aim, a pull that arrives (2.7-7.9 mm on the five). A piece seen again goes to its look, and a plate (no look
+  there) to its turned aim, at the hover. Off the reference's own source, run by the language."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import axes
+  turn = math.radians(1.1)
+  for k, v in (("reach.turn", turn), ("reach.dx", 0.0), ("reach.dy", 0.0), ("left.z", 0.84)):
+    monkeypatch.setitem(axes.SENSORS, k, SimpleNamespace(read=lambda life, v=v: v))
+  card = {"x": 0.50, "y": 0.02, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(1.55), "ey": math.sin(1.55)}
+  piece = dict(card, x=0.48, y=-0.03, ex=math.cos(1.6), ey=math.sin(1.6))
+  again = dict(piece, x=0.475, y=-0.026)
+  for g, tag, reads, lift in ((1, 92, [piece, None], 0.02), (2, 91, [piece, None], 0.02),
+                              (1, 92, [piece, again], 0.0), (2, 91, [piece, again], 0.0), (0, 90, [None], 0.0)):
+    made = _clear_walk(monkeypatch, "take", (g, -0.02, -0.05, 0.78, 1.55), [card], until="close_hand",
+                       tags={tag: reads})
+    verbs = [v for v, _ in made]
+    reach, go = made[verbs.index("reach")][1], made[verbs.index("go")][1]
+    if reads[-1] is None:
+      x, y = (reach["x"] * math.cos(turn) + reach["y"] * math.sin(turn),
+              reach["y"] * math.cos(turn) - reach["x"] * math.sin(turn))
+    else:
+      x, y = again["x"], again["y"]
+    assert math.isclose(go["x"], x, abs_tol=1e-9) and math.isclose(go["y"], y, abs_tol=1e-9), (g, reads, go)
+    assert math.isclose(go["z"], reach["z"] + lift, abs_tol=1e-9), (g, reads, go["z"] - reach["z"])
 
 
 def test_the_clear_trashes_at_a_look_s_offset_turned_by_the_card_s_edge_since(monkeypatch):

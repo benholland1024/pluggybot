@@ -1342,9 +1342,12 @@ def _clear_approach() -> str:
 #: a plate's aim ran 0.3-0.4 cm a degree off, and every fork taken with the
 #: stance turned past 15 deg failed, 15 of 15, 4 falling. ⚠ The napkin is
 #: aimed 1.1 cm to the robot's left of where it reads: its grip's own bias
-#: is 1.6 cm right. ⚠ The reckoning's move reads the reach's bow as the feet
-#: moving (0.6 cm ahead at the median, #803), yet corrected by its turn alone
-#: 22 passed where 25 (A14's round 4). ⚠ BEFORE EACH
+#: is 1.6 cm right. ⚠ A fork or cup its hover's look reads nothing of (the
+#: reach turns the waist right, and the head: the fork 24 of 64) is aimed by
+#: the stance's turn alone (#803: a planted reach's move reads none), under
+#: 1 cm from where the reach left the hand -- where `go` is a `move_hand`
+#: that counts itself there within 1 cm and never moved it (22 of the 24) --
+#: so its hand goes to 2 cm OVER that aim, a pull that arrives. ⚠ BEFORE EACH
 #: DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
@@ -1513,7 +1516,7 @@ CLEAR_TAKE = '''def take(g, x, y, z, a0):
     x = a * cos(t) + b * sin(t)
     y = b * cos(t) - a * sin(t)
   if ok > 0:
-    go("left", x, y, hz, 20, 0)
+    go("left", x, y, hz + 0.02 * w * (g > 0), 20, 0)
     if g == 1:
       if not pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0):
         pass
