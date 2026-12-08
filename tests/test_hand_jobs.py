@@ -1310,9 +1310,9 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
 #: the release tree and is offered (Challenges.md §12).
 KEPT_FOR_OFFERING = ()
 #: ...and the kinds built and graded but never offered, paid nothing: none
-#: now -- the shelf stocked from the loading zone (#761's stage 1) and a
-#: table cleared (#757's stage 1) are offered on Ben's word of 12-07, their
-#: things served with them
+#: now, the last two offered on Ben's word of 12-07 -- kept, as the slot
+#: above is, for the next kind built before its offering, which the test
+#: below would otherwise read as offered
 NEVER_OFFERED = ()
 
 
