@@ -647,7 +647,8 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
   assert area["directions"].count(SET_OUT_WORDS["set_table"]) == 1, "set_table's words, the area's"
 
 
-def test_the_kinds_that_share_a_target_stand_one_at_a_time_on_the_served_cadence():
+@pytest.mark.parametrize("kept", [False, True], ids=["served", "with_the_kept_kind"])
+def test_the_kinds_that_share_a_target_stand_one_at_a_time_on_the_served_cadence(kept):
   """The table's four kinds share its one set of dishware -- a table cleared's
   things with it -- each setting the pieces out where its own set-out lays
   them, and the shop shelf's two kinds share its one cart and stock, set out
@@ -655,23 +656,30 @@ def test_the_kinds_that_share_a_target_stand_one_at_a_time_on_the_served_cadence
   (`restaurant.TARGETS`, `store.TARGETS`): so the producer, which books a
   target any open task names (`TaskProducer._offer_one`), never puts one up
   while another's offer stands or its job is held, and never sets the
-  things out from under a job. The served cadence (Challenges.md §12-§14),
-  the cleared place joined where it stood (its kind kept for its offering:
-  `test_hand_jobs.KEPT_FOR_OFFERING`), ticked over two sim days on a board of
-  its own -- offers left to lapse, every other such offer taken, held its
-  minutes and failed -- never stands two table tasks or two shelf tasks at
-  once, and offers each kind."""
+  things out from under a job. The served cadence (Challenges.md §12-§14) as
+  it is, and again with the cleared place joined where it stood (its kind
+  kept for its offering: `test_hand_jobs.KEPT_FOR_OFFERING`), each ticked
+  over two sim days on a board of its own -- offers left to lapse, every
+  other such offer taken, held its minutes and failed -- never stands two
+  table tasks or two shelf tasks at once, and offers each kind it names."""
   from pluggybot.economy import scoring
   from pluggybot.economy.cadence import CADENCE_PATH, Cadence, TaskProducer
   from pluggybot.home import store
   from pluggybot.lifecycle import world_targets
   from dataclasses import replace
-  kinds = dict(Cadence.load(HUMANOID_HOME, CADENCE_PATH).kinds)
-  assert "clear_table" not in kinds and list(kinds)[-2:] == ["stock_shelf", "stock_shelf_far"]
-  kinds = {k: v for k, v in kinds.items() if k != "stock_shelf_far"}
-  served = replace(Cadence.load(HUMANOID_HOME, CADENCE_PATH),
-                   kinds={**kinds, "clear_table": {}, "stock_shelf_far": {}})
-  shared = {"table": TABLE_KINDS, "shelf": list(store.set_outs())}
+  served = Cadence.load(HUMANOID_HOME, CADENCE_PATH)
+  assert "clear_table" not in served.kinds, "kept for its offering"
+  if kept:
+    # ...the cleared place where it stood, before the far shelf
+    rotation = {}
+    for k, v in served.kinds.items():
+      if k == "stock_shelf_far":
+        rotation["clear_table"] = {}
+      rotation[k] = v
+    assert "clear_table" in rotation, "put back before the far shelf"
+    served = replace(served, kinds=rotation)
+  shared = {"table": [k for k in TABLE_KINDS if k in served.kinds], "shelf": list(store.set_outs())}
+  assert ("clear_table" in shared["table"]) == kept
   for kinds in shared.values():
     assert set(kinds) <= set(served.kinds), ("every one served", kinds)
   board = TaskBoard(path=None)
