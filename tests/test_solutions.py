@@ -262,14 +262,16 @@ def test_the_clear_takes_a_look_s_offset_turned_by_the_card_s_edge_since(monkeyp
       math.isclose(got["y"], card["y"] + dy + 0.066, abs_tol=1e-9), (a0, turn, got)
 
 
-def test_the_clear_takes_a_piece_it_does_not_see_again_from_2_cm_over_its_turned_aim(monkeypatch):
-  """The loop of 12-07's A20: where the fork or the cup reads nothing from its hover (the reach turns the waist
-  right and the head with it: the fork 24 of 64 over the release candidate's bar), the take aims at its
-  hover turned by the stance's reckoned turn alone (#803: a planted reach's move reads none) -- under 1 cm from
-  where the reach left the hand, where `go` is a `move_hand` that counts itself there within 1 cm (`ARRIVE_M`)
-  and never moved it (22 of those 24; the fork's landing 5.0-9.7 mm on five traced). So it goes to 2 cm over that
-  aim, a pull that arrives (2.7-7.9 mm on the five). A piece seen again goes to its look, and a plate (no look
-  there) to its turned aim, at the hover. Off the reference's own source, run by the language."""
+def test_the_clear_takes_a_fork_it_does_not_see_again_over_its_turned_aim_and_down_to_its_hover(monkeypatch):
+  """The loop of 12-07's A20: where the fork reads nothing from its hover (the reach turns the waist right and the
+  head with it: 24 of 64 forks over the release candidate's bar), the take aims at its hover turned by the stance's
+  reckoned turn alone (#803: a planted reach's move reads none) -- under 1 cm from where the reach left the hand,
+  where `go` is a `move_hand` that counts itself there within 1 cm (`ARRIVE_M`) and never moved it (22 of those
+  24; the fork's landing 5.0-9.7 mm on five traced). So it goes to 2 cm over that aim, a pull that arrives, and
+  back down to the hover, where the descent begins as before: begun from the 2 cm over instead (the lever's first
+  round, draws 7400-7431), the fork's close found nothing in 3 of 11 where the hover's lost none, and 21 passed
+  where 22. The cup (its descent is a `move_hand` to its aim) goes as before, and so does a piece seen again or a
+  plate (no look there). Off the reference's own source, run by the language."""
   from types import SimpleNamespace
   from pluggybot.procedure import axes
   turn = math.radians(1.1)
@@ -278,19 +280,21 @@ def test_the_clear_takes_a_piece_it_does_not_see_again_from_2_cm_over_its_turned
   card = {"x": 0.50, "y": 0.02, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(1.55), "ey": math.sin(1.55)}
   piece = dict(card, x=0.48, y=-0.03, ex=math.cos(1.6), ey=math.sin(1.6))
   again = dict(piece, x=0.475, y=-0.026)
-  for g, tag, reads, lift in ((1, 92, [piece, None], 0.02), (2, 91, [piece, None], 0.02),
-                              (1, 92, [piece, again], 0.0), (2, 91, [piece, again], 0.0), (0, 90, [None], 0.0)):
-    made = _clear_walk(monkeypatch, "take", (g, -0.02, -0.05, 0.78, 1.55), [card], until="close_hand",
-                       tags={tag: reads})
+  for g, tags, lifts in ((1, {92: [piece, None]}, (0.02, 0.0)), (2, {91: [piece, None]}, (0.0,)),
+                         (1, {92: [piece, again]}, (0.0,)), (2, {91: [piece, again]}, (0.0,)), (0, {}, (0.0,))):
+    made = _clear_walk(monkeypatch, "take", (g, -0.02, -0.05, 0.78, 1.55), [card], until="close_hand", tags=tags)
     verbs = [v for v, _ in made]
-    reach, go = made[verbs.index("reach")][1], made[verbs.index("go")][1]
-    if reads[-1] is None:
+    reach = made[verbs.index("reach")][1]
+    gos = [a for v, a in made if v == "go"]
+    if g == 0 or tags[93 - g][-1] is None:
       x, y = (reach["x"] * math.cos(turn) + reach["y"] * math.sin(turn),
               reach["y"] * math.cos(turn) - reach["x"] * math.sin(turn))
     else:
       x, y = again["x"], again["y"]
-    assert math.isclose(go["x"], x, abs_tol=1e-9) and math.isclose(go["y"], y, abs_tol=1e-9), (g, reads, go)
-    assert math.isclose(go["z"], reach["z"] + lift, abs_tol=1e-9), (g, reads, go["z"] - reach["z"])
+    assert len(gos) == len(lifts), (g, tags, gos)
+    for go, lift in zip(gos, lifts):
+      assert math.isclose(go["x"], x, abs_tol=1e-9) and math.isclose(go["y"], y, abs_tol=1e-9), (g, tags, go)
+      assert math.isclose(go["z"], reach["z"] + lift, abs_tol=1e-9), (g, tags, go["z"] - reach["z"])
 
 
 def test_the_clear_trashes_at_a_look_s_offset_turned_by_the_card_s_edge_since(monkeypatch):
