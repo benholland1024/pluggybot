@@ -627,11 +627,14 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
   an arm stretched where a reach to the window stopped short the lift ended
   "out of reach" or "out of time" (round 13: L's candle on the floor after 10
   of its 15 trips whose reach to the window read false), and a `move_hand`
-  5 cm back read "out of reach" there 20 times of 23 (round 13's B). So where
-  the reach to the window read false -- the second reach's word deciding,
-  where one was made -- the hand is sent back by `reach` to where it was
-  carried before that reach, then the walk. Read off our reference's own
-  source: the window's statements run on scripted reaches and reads."""
+  5 cm back read "out of reach" there 20 times of 23 (round 13's B); and
+  from the window's own pose, 5 cm outward of the shoulder and the candle 3
+  cm higher, the lift fell short in 6 draws of round 17's 32, two candles
+  dropped in that step and one robot fell. So wherever the hand went to the
+  window -- reached it or not, the code read or not -- it is sent back by
+  `reach` to where it was carried before that reach, then the walk; one
+  read before the window never went. Read off our reference's own source:
+  the window's statements run on scripted reaches and reads."""
   import ast
   from pluggybot.challenge import solutions
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
@@ -664,9 +667,9 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
     return calls["back"]
   back = [("left",) + carried + (1, 0, 0, 0, 1, 0)]
   assert window(1, [False], read_on=1) == back           # stopped short, the code read on its way in
-  assert window(1, [False, True], read_on=9) == []       # tried again and got there
+  assert window(1, [False, True], read_on=9) == back     # tried again and got there
   assert window(1, [False, False], read_on=9) == back    # tried again and stopped short again
-  assert window(1, [True], read_on=1) == []              # got there
+  assert window(1, [True], read_on=1) == back            # got there
   assert window(0, [], read_on=0) == []                  # read before the window: no reach
 
 

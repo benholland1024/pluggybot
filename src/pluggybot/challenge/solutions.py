@@ -1322,10 +1322,12 @@ FAR_LIBRARY, FAR = _far_job()
 #: that stops short with a product in the hand tried once more (round 6: 8 of
 #: 41 reaches to the window stopped 2.6-27 cm from their goals, "out of reach
 #: from how you truly stand", and 7 of 29 over the mat in its timelines),
-#: and where it stopped short again, the hand reached back to where it was
+#: and wherever the hand went to the window, it reached back to where it was
 #: carried before the sidestep to the mat (a walk lets go of what a stretched
 #: arm cannot lift: round 13, L's candle on the floor after 10 of its 15
-#: trips whose reach to the window read false); a
+#: trips whose reach to the window read false; round 17, the walk's lift from
+#: the window itself fell short in 6 draws of 32, two candles dropped and one
+#: robot fell); a
 #: sidestep right to the mat, set down
 #: there off the mat's tag straight down from over it (#736's pre-pose behind
 #: the point bows the head into the counter), lowered by the grip's own measure
@@ -1412,12 +1414,12 @@ CHECKOUT_ITEM = '''def item(t,i):
     if not reach("left",wx,wy,wz,1,0,0,0,1,0):k=1
   if k*(read("register.lines")<=l):
     if reach("left",wx,wy,wz,1,0,0,0,1,0):k=0
-  o=k;k=20*p
+  k=20*p
   while k>0:
     k=k-1
     if read("register.lines")>l:k=0
     if k>0:wait(0.1)
-  if o:
+  if p:
     if not reach("left",ax,ay,az,1,0,0,0,1,0):pass
   side(%(to_mat)g+f)
   square(88,106,%(mat_square)g)
