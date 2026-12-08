@@ -1524,6 +1524,13 @@ WIN_LEFT = 0.23
 #: counter (C2d: at the window's height it dragged on it).
 CODE_FROM_GRIP = {"candle": (0.035, -0.015), "frame": (0.04, 0.0425)}
 CODE_FRAME_UP = 0.04
+#: How much higher the candle is held at the window than its code's own
+#: height puts it, m: held level with the window, its code came in 2.9-3.3 cm
+#: under the window's axis and stood 3.4-4.9 cm under it at the reach's goal,
+#: out under the field's lower edge, and the next sidestep's 2.5 cm lift
+#: brought it back in -- read again (#764's round 17 probes at 7664 and 7672;
+#: 6 of round 16's 10 codes read twice were candles).
+CANDLE_WINDOW_UP = 0.03
 #: How far over its panel's middle the frame is gripped, m: its weight sits
 #: 4.4 mm behind and 2.3 mm under the middle (15 % of it in the strut), so
 #: gripped at the middle it hangs 62 deg off upright, its top toward the
@@ -1648,7 +1655,7 @@ def _checkout_terms() -> dict:
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
-          "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz, 4),
+          "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
           "to_mat": round(mat_b - scan_b + out, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
