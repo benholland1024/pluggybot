@@ -54,6 +54,23 @@ replayer treats it like any other world -- one scene, one recording, keyed
 by that name (`pluggybot.robot.pair_model_name`). The served world is the
 pair, `home_humanoid_pair` (`home_quad_pair` until #559's stage 4).
 
+### 0.21.0, additive: one kind offered, two tables cleared, and its things in the served house (pluggybot #758's stage 1)
+
+The served house's rotation offers one more kind (on Ben's word):
+`clear_tables`, table 0's place and table 1's cleared after a meal into one
+bus tray and the bin (its target `dining_table_0`, its `targetKind`
+`table`), which `taskKinds` gains here. A page may draw its offer as it
+draws any hand job's.
+
+- **Table 1's place and the bus tray are in the served house**, put away as
+  the place's dishware is: five bodies, `place_card_t1`, `plate_t1`,
+  `fork_t1`, `can_t1` and `bus_tray`, in both served scenes
+  (`scene.home_humanoid.json` 254 bodies, 475 visible geoms; the pair's 287
+  and 549), with four more tag textures (`tagtex100`, `102`, `104`, `105`).
+  Table 1's south chair is gone from both.
+
+No bump: kinds and bodies are additive.
+
 ### 0.21.0, additive: one kind offered, a table cleared's things and the loading zone's tags in the served house (pluggybot #761's and #757's stage 1)
 
 The served house's rotation offers one more kind (Ben's word of

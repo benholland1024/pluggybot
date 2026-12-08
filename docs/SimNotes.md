@@ -15739,9 +15739,8 @@ trip. What flying it on dev draws taught, each true now:
   reading 49-114 N on the handle as it levers, nothing of the robot touching
   anything over 20 N. Both forks are carried from the same place and asked the
   same place (medians within 1 cm), gripped 2.1-2.2 cm behind their middles,
-  drawn from the same ranges, and the pads' friction is their own: why table
-  1's turns is not found (its reach takes 1.4 s where table 0's takes 1.2 and
-  swings 2-3 cm more toward the middle).
+  drawn from the same ranges, and the pads' friction is their own: table
+  1's turns against table 1's north chair (below).
 - **The stack is aimed true and pushed off at its lowering** (rounds 3-4): the
   lower plate's tag, read from the standoff, is within 1.5 cm in every put (0
   of 150 off); the hand at the reach's end is 2 cm or more off it in 1-4 an
@@ -15754,8 +15753,7 @@ trip. What flying it on dev draws taught, each true now:
   25 N turned 16, and none left the hand before the put's open where 4 did;
   table 0's turned in none at either. I passed 25 of 32 and HF 20, no fall --
   8 draws gained and 3 lost, within the noise (HF itself read 18 on round 4's
-  draws). Why table 1's fork turns at 25 N where table 0's does not is still
-  not found: the squeeze is a lever, not the explanation.
+  draws). The squeeze is a lever, not the explanation: the chair is (below).
 - **A look that misses cuts the run** (rounds 2-5): a look the run cannot do
   without -- the card's after a blocked sidestep (`back`), the tray's, the
   bin's, the run's first -- missed twice and ended the run, the pieces after
@@ -15773,6 +15771,32 @@ trip. What flying it on dev draws taught, each true now:
   after `back`'s walk gave up within 3 s, "no route over the floor mapped so
   far"), and a take each of table 0's fork, table 1's plate and table 1's can.
   Its slowest pass took 701.74 s from the claim to the call.
+- **A can whose descent is refused is taken once more from a step back**
+  (C15's round 2, on the release candidate): refused nearer than 0.45 m, the
+  hand withdraws, the robot steps back min(x - 0.45, -0.06) m (asked 3-4 cm,
+  a step never moved) and looks and takes once more (`TABLES_CAN`). Over its
+  96 flights the 192 first descents were asked 0.380-0.482 m ahead and 7 were
+  refused, all asked 0.399-0.426 m; none of the 62 asked at 0.43 m or further
+  was; 6 of the 7 second descents, asked 0.444-0.506 m, arrived. Frozen as
+  5c0b96f8 and read once, the bar is met: 26 of 32 over the tour and 27 of 32
+  sealed, no fall, five cans taken by the second descent; its 11 failed
+  flights are table 1's fork's 8 (dropped in 5, never lifted in 3), table 0's
+  fork never lifted, table 1's plate never lifted twice (one beside a fork
+  dropped) and the stack 4.1 cm off. Its slowest pass took 686.03 s.
+- **Table 1's fork turns because its head drags along table 1's north chair**
+  (C18, off C15's rows and a passive recording of garden_31): carried with
+  its head by the chair's south-west corner, the fork is dragged along the
+  chair's west face (4-22 N) by the tray's two steps and the put's reach; the
+  loaded arm turns the stance (+3.4 deg, the left sole +5.3) and the pads
+  spike (133-159 N); the hand lands 1.8-4.2 cm left of its aim in the tray's
+  frame, a jaw comes down on the tray's wall, and the fork falls as it is let
+  go: 8 of the 16 table 1 forks lost over C15's 160 flights, where table 0's
+  was lost once.
+  With the chair made untouchable the same flight passed, the put's turn
+  +0.37 deg against +3.41. A put moved off the chair (C18's L and L2) took the
+  press away and lost more than it saved: L2 passed 19 of 32 where the
+  reference passed 23 (7900-7931), losing table 1's fork in 7 draws and table
+  0's plate in 4 the reference kept.
 
 ## Debugging workflow that worked
 

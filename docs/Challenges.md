@@ -873,32 +873,43 @@ the piece, each put off a look at the tray's flag or the bin's tag. **Its
 bar**, written before any reference flight (#758's stage 1): 24 of 32 draws
 over the tour, a fall failing the try, each draw its own noise, masses,
 frictions and places, on one pod; then 32 draws sealed by the frozen commit,
-read once. **Not met** (A16's five rounds, the loop of 11-30): frozen as
-fbd2c412 and read once, 24 of 32 over the tour and 23 of 32 sealed by fbd2c41,
-no fall in the 64 -- the sealed half one short. On fresh dev draws it rose
-from 7 of 32 (round 1) to 25 (round 5) by the bin held 0.15 m to the side, a
-plate never drawn back, the can squeezed at 50 N, a fork's put standing
-further left (0.07 m) and reaching straight over its place, the can spotted
-again after the pre-pose and aimed through the reach's own turn, and a fork
-squeezed at 40 N -- the last 25 against its parent's 20, within the noise. Its
-17 misses at the bar: table 1's fork 6 (four takes, two lost in their put),
-the stack 3.04-3.8 cm off 4, a look that missed cutting the run 4, and one
-take each of table 0's fork, table 1's plate and table 1's can. The rounds,
-and what each miss was traced to, are SimNotes, "Clearing two tables".
+read once. **Met on the release's code** (C15, loop-1207): frozen on the
+release candidate (d8645991) as 5c0b96f8 and read once, 26 of 32 over the
+tour and 27 of 32 sealed by 5c0b96f, no fall in the 64 -- with one change
+from the reference first frozen (fbd2c412, A16's five rounds: 24 and 23, the
+sealed half one short; on the candidate's code 23 and 24): a can whose
+descent is refused nearer than 0.45 m is taken once more, the hand withdrawn,
+a step back to 0.45 m (6 cm at least) and a look again (`TABLES_CAN`; it took
+five of the 64's cans). Its 11 failed flights: table 1's fork in 8 (dropped
+in 5, never lifted in 3), table 0's fork never lifted 1, table 1's plate
+never lifted 2 (one beside a fork dropped), the stack 4.1 cm off 1. Table 1's
+fork turns where its head drags along table 1's north chair in the tray's
+steps and the put's reach (C18's break test); a put moved off the chair lost
+more than it saved. The rounds, and what each miss was traced to, are
+SimNotes, "Clearing two tables".
 
 **The practice's row: none departs** -- `clears` is `shown: false`, paying 0;
-the job's row, `clear_tables`, pays nothing and is shown to no mind until its
-offering, when it is paid for its time as `set_table` is: its 36 minutes
-(`TABLES_MINUTES`) would pay 202.5, Ben's to round, and its energy is 23.12
-Wh from the dearest station, the house's (`estimate_wh`, measured).
+the job's row, `clear_tables`, is paid for its time as `set_table` is -- 203
+for its 36 minutes (`tasks.TABLES_MINUTES`: three times its first bar's
+slowest pass, 701.74 s, rounded up; 686.03 s on the release's, 35 by that
+rule: Ben's to round) -- and shown where a house offers it; its energy is
+23.12 Wh from the dearest station, the house's (`estimate_wh`, measured on
+fbd2c412).
 
-**Not served** (stage 1): `restaurant.TABLES_SERVED` is False, so no served
-house has table 1's place or the bus tray, and table 1's south chair stands --
-the world's geometry fingerprint, both robots' maps, the scenes and the
-fixtures are as they were -- and an offline flight puts them in
-(`scripts/solve.py --feature tables`). The bin is #757's, served with its
-things (§14, `restaurant.CLEAR_SERVED`), put away while no offer sets it out. Serving them moves the fingerprint, an
-Observatory period of its own.
+**Served and offered** (on Ben's word, at the release that offers it):
+`restaurant.TABLES_SERVED` is True, so the served house has table 1's place
+-- its card, plate, fork and can -- and the bus tray, put away while no offer
+sets them out, and table 1's south chair is taken away, which moved the
+world's geometry fingerprint (987ea35b to ce20088c, the pair's 8c54979b to
+ac8154de), both robots' maps dropped at that deploy (Observatory.md, "Two
+tables cleared offered"). The bin and table 0's can are #757's, served with
+its things (§14, `restaurant.CLEAR_SERVED`). `clear_tables` stands before
+the far shelf in the house's rotation, and the table's kinds share its one
+target, so one stands at a time. ⚠ Its things hold the table's offers as
+§14's bin does (`restaurant.in_the_way`): a robot with a part within 5 cm of
+table 1's place, of the bus tray's box on table 1's north-west corner or of
+the bin's in the aisle -- about (23.1, -12.9), 0.34 m square, up to 0.45 m --
+holds every table kind's offer until it moves.
 
 **What it cannot grade**, beyond §6: the tables' cleanliness beyond their
 pieces, and how the tray is packed beyond the stack.

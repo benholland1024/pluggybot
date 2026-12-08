@@ -10,6 +10,65 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### Two tables cleared offered (#758's stage 1, C19, `loop-758-offer`) — opens when the release that offers it is deployed
+
+**What the robots read moves**, every word #758's draft, which Ben approves
+at the release:
+- The prompt `32ec56a9…` (75,882 characters, 17 sections: `loop-staging`
+  at e9f12018) becomes `fce3d128…` (76,770, 17): WHAT TASKS PAY gains one
+  row, `clear_tables` at 203 points, its detail as written (776 characters,
+  shown till now to no mind), and nothing else moves. Other merges before
+  the release move it again: the release's sha is the period's. The session
+  host's hello does not move (`53cee523`).
+- One more offer in the house's rotation, ten kinds where there were nine,
+  on Ben's word: two tables cleared, before the far shelf. Its offer carries
+  the table's address and its own directions (`places.json`'s `byKind`,
+  1,369 characters): table 0's place at card 93 and table 1's at card 100,
+  each place's plate, fork and can by their tags (90, 92, 95; 102, 104, 105),
+  the bus tray's flag (98) and the bin's tag (99). Its sentence runs 492
+  characters at a 7-digit clock (493 at 999 minutes), of the 500 an offer's
+  description is cut at.
+- History names table 1's card when a robot finds it ("found the second
+  place card (tag 100) at ..."), and `find` takes it: a refused `find`'s list
+  of places reads "..., 93, 100" where it read "..., 93".
+
+**The world moves.**
+- Table 1's place -- its card, a plate, a fork and a can -- and the bus tray
+  are compiled into the served house, put away (an offer of the kind sets
+  them out, with #757's can at table 0's place and #757's bin in the aisle
+  behind table 1's), and table 1's south chair is taken away: the geometry's
+  fingerprint moves (987ea35b to ce20088c, the pair's 8c54979b to ac8154de),
+  so at the deploy both robots' maps, places and bodies are dropped
+  (`MAP_EPOCH` stays 5), the clock, packs, deaths, jobs and memories kept.
+  Released with the far shelf's period (below), one deploy drops them once
+  (c5e1e4df's 90cfa4a7 to ce20088c).
+- The cadence's and the energy table's hashes move: the kind's row offered,
+  and its price, 23.12 Wh from its dearest station, the house's. The kitchen
+  shelf's 25.164 Wh stays the dearest job, so the margin and the tests' 50 Wh
+  pack do not move.
+- **When work turns up moves**: table 1's place, the bus tray's box on table
+  1's north-west corner and the bin's box in the aisle -- about (23.1,
+  -12.9), 0.34 m square, up to 0.45 m -- hold the table's offers as the bin's
+  box beyond table 0's corner does (`restaurant.in_the_way`): a robot with a
+  part within 5 cm of one holds every table kind's offer until it moves.
+  Before, nothing there held one.
+- The table's four offered kinds share its one target and the shelf's two
+  theirs: one stands at a time on each.
+
+**To read.**
+- The two tables' tries: passes, falls and their causes; whether a robot
+  finds table 1's card off its directions.
+- What a think leaves of a claim: 36 minutes against its bar's slowest pass
+  of 686.03 s on the release's code.
+- Offers a sim day by kind against the producer's model (ten kinds:
+  `set_table` 22.5-32.5, two tables cleared 15-16.5, the far shelf 15-16).
+- How often table 1's place, the bus tray and the aisle's bin hold the
+  table's offers (not measured: the fixture day never leaves the house).
+- ⚠ **Not to be pooled with the period before for the rotation**: ten kinds
+  share the board's four standing offers. In the producer's model `set_table`
+  comes less often (22.5-32.5 a sim day, against 32.5-39.5), and so does the
+  chest (32.5-53, against 49-67).
+
 ### One job offered and one job's things served: the shop's shelf stocked from the loading zone (#761's stage 1) offered, the place cleared after a meal (#757's stage 1) served and kept for its offering (C14, `loop-offer2`; A20, `loop-offer2-far`) — opens when the release that offers it is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
