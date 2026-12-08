@@ -1404,7 +1404,7 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
     spot(106)
     tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
   x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g;m=0
-  if not reach("left",read("left.x"),read("left.y"),read("left.z"),1,0,0,0,1,0):m=1
+  if not reach("left",read("left.x"),read("left.y"),read("left.z")+0.06,1,0,0,0,1,0):m=1
   if m==0:
     if not move_hand("left",read("left.x"),read("left.y"),z,fx=1,jy=1):m=1
   if m==0:
