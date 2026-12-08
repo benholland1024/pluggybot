@@ -978,8 +978,8 @@ def test_the_directions_say_what_the_world_holds():
                "handle) and 95 (the can, on its top); at the other, tags 102, 104 and 105 the "
                "same way",
                "The bus tray stands on the second table, at its corner nearer the first table and "
-               "further from its place, and carries tag 98 on a card standing just past its east "
-               "side, facing west",
+               "further from its place, and carries tag 98, the tray's tag, on a card standing just "
+               "past its east side, facing west",
                "the bin stands on the floor in the aisle behind the second place and carries tag "
                "99 on its west side"):
     assert said in words, said

@@ -67,8 +67,9 @@ CLEAR_SERVED = True
 #: `take_chair`, `attach_clearing`). Its bodies and the chair gone are in the
 #: world's geometry fingerprint (`continuation.fingerprint`): flipping this
 #: drops both robots' maps. False takes them out of the served house, and its
-#: kind's cadence row goes with them: an offer of it in a world without them
-#: is said and sets nothing (`sets_out`).
+#: kind's row must then leave `cadence.json` by hand (nothing takes it out):
+#: an offer of it in a world without them is said and sets nothing
+#: (`sets_out`).
 TABLES_SERVED = True
 #: Table 1's south chair, where the second place is cleared from (#758's
 #: call 1): the generator's `chairs`' second.

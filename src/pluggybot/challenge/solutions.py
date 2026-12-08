@@ -1715,9 +1715,10 @@ TABLES_AT = _tables_at()
 #: turned in the jaws as the put's first reach rose from the carry pose (10
 #: deg or more in 48 of 141 short reaches over #758's rounds 3-4, table 0's
 #: in 1 of 140; on round 5's draws 16 of 30 at 25 N, 4 of 30 at 40), and on
-#: the pass 40 N cut the hand-over's slips from 12 to 2 (#682). Why table
-#: 1's fork turns where table 0's does not is not found (SimNotes, "Clearing
-#: two tables"). Its aim after the reach is carried as #757's take carries
+#: the pass 40 N cut the hand-over's slips from 12 to 2 (#682). Table 1's
+#: fork turns where table 0's does not because its head drags along table
+#: 1's north chair (SimNotes, "Clearing two tables"). Its aim after the
+#: reach is carried as #757's take carries
 #: it, by `reach.dx`/`dy` as well as `reach.turn` (which alone turns the
 #: can's, `TABLES_CAN`), for a plate and for a fork whose look after the
 #: reach missed: over the bar's 151 such takes they read 0.3-0.8 cm each way

@@ -23,9 +23,10 @@ at the release:
 - One more offer in the house's rotation, ten kinds where there were nine,
   on Ben's word: two tables cleared, before the far shelf. Its offer carries
   the table's address and its own directions (`places.json`'s `byKind`,
-  1,369 characters): table 0's place at card 93 and table 1's at card 100,
+  1,386 characters): table 0's place at card 93 and table 1's at card 100,
   each place's plate, fork and can by their tags (90, 92, 95; 102, 104, 105),
-  the bus tray's flag (98) and the bin's tag (99). Its sentence runs 492
+  the bus tray's flag (98, "the tray's tag", as a sighting names it) and
+  the bin's tag (99). Its sentence runs 492
   characters at a 7-digit clock (493 at 999 minutes), of the 500 an offer's
   description is cut at.
 - History names table 1's card when a robot finds it ("found the second

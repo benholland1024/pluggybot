@@ -508,7 +508,8 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   "clear": clear.eval_clear,
   # Several tables cleared (issue #758, its second rung, stage 1): two
   # places' dishes into one bus tray, the plates one stack, their trash into
-  # one bin, practiced offline as the table's place is.
+  # one bin -- flown offline by `scripts/solve.py` alone (the attempt kit has
+  # no grader for it, `evaluation.attempts.GRADERS`).
   "clears": clears.eval_clears,
   # ...and set into the house (#559, stage 3): the humanoids' first jobs,
   # each its check's predicate under a row of its own -- paid, and shown
