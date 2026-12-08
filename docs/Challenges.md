@@ -893,10 +893,11 @@ offering, when it is paid for its time as `set_table` is: its 36 minutes
 Wh from the dearest station, the house's (`estimate_wh`, measured).
 
 **Not served** (stage 1): `restaurant.TABLES_SERVED` is False, so no served
-house has table 1's place, the bus tray or the bin, and table 1's south chair
-stands -- the world's geometry fingerprint, both robots' maps, the scenes and
-the fixtures are as they were -- and an offline flight puts them in
-(`scripts/solve.py --feature tables`). Serving them moves the fingerprint, an
+house has table 1's place or the bus tray, and table 1's south chair stands --
+the world's geometry fingerprint, both robots' maps, the scenes and the
+fixtures are as they were -- and an offline flight puts them in
+(`scripts/solve.py --feature tables`). The bin is #757's, served with its
+things (§14, `restaurant.CLEAR_SERVED`), put away while no offer sets it out. Serving them moves the fingerprint, an
 Observatory period of its own.
 
 **What it cannot grade**, beyond §6: the tables' cleanliness beyond their
