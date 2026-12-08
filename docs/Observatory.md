@@ -39,9 +39,11 @@ observatory is NOT a result: it reports into the issue it informs.
 - **When work turns up moves**: its offer sets its things out on table 0
   and the floor beyond its corner, put away again once no job holds the
   table. The table's four kinds share its one target, so one stands at a
-  time: in the producer's model of this rotation (C14's) the cleared table
-  comes 15-16.5 times a sim day, `set_table` 23-32.5 (32.5-39.5 in the
-  period below) and the far shelf about 15.
+  time: in the producer's model of this rotation (C14's, over 2 sim days,
+  from every offer taken to none; `cadence.json`'s note rounds it to about
+  16 and 23-32) the cleared table comes 15-16.5 times a sim day,
+  `set_table` 23-32.5 (32.5-39.5 in the period below) and the far shelf
+  15-16.
 - **The pace drops while a robot works beside its set-out things**
   (SimNotes, "Clearing a table"): on one pod the pair's walks ran 9.8 %
   slower beside them and 14.5 % beside them and the far cart's at once; put
