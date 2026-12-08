@@ -529,13 +529,15 @@ def _at_the_mat(source, seen, *args, carried=True):
   """A source of the checkout's run at the mat on stubs: a tag 0.105 m ahead
   of and 0.04 m left of where `near(106)` stands it, a look that reads it or
   not as `seen` says in turn, steps that go 60 % of the way asked and say how
-  far they went, and a carried hand that arrives or not (`carried`). Returns
+  far they went, and a hand the walk to the mat has taken over, so that
+  `move_hand` refuses it until a `reach` has it out again, as the body does
+  ("your left hand is not out"), and then arrives or not (`carried`). Returns
   its verbs up to the press (or ("ended",) where a reading follows a bare look
   that read nothing: in a run, that look has ended it) and the tag's place."""
   from pluggybot.challenge import solutions
   terms = solutions._checkout_terms()
   tag = [terms["mat_ahead"] + 0.105, terms["mat_tag_left"] + solutions.MAT_SPREAD + 0.04, 0.905]
-  said, verbs, looks = {}, [], iter(seen)
+  said, verbs, looks, out = {}, [], iter(seen), [False]
 
   def spot(t):
     ok = next(looks, False)
@@ -552,12 +554,13 @@ def _at_the_mat(source, seen, *args, carried=True):
     return True
 
   def reach(hand, x, y, z, *turn):
-    verbs.append(("reach", x, y, z))
+    verbs.append(("reach", x, y, z, turn))
+    out[0] = True
     return True
 
   def move_hand(hand, x, y, z, *a, **turn):
     verbs.append(("move_hand", x, y, z, turn))
-    return carried
+    return carried and out[0]
 
   class Pressed(Exception):
     pass
@@ -624,15 +627,18 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
 
 def test_the_checkout_reference_carries_its_product_over_the_mat_and_reaches_only_where_the_carry_stops():
   """The set-down's way to over the mat is the carried hand's (`move_hand`):
-  straight up at the shoulder to the set-down's height, then along a line to
-  over the mat, the grip level. A `reach` whose asked grip plans no posture
-  takes it half a turn round its fingers (#760: `Reach._planned`), and so
-  turned over what the hand held: in round 18, set-down reaches tipped the
-  frame 4 times of 18 aimed 0.18-0.23 m left and 3 of 5 further out, the
-  candle 5 of 14 at 0.23 m or more, and round 19's local checks turned 4 of
-  12 over; a carry keeps the turn it is asked (`Reach.carry`). A reach is
-  only the way on where the carry stops short. Read off our reference's own
-  source, run on stubs (`_at_the_mat`)."""
+  the hand taken where the walk left it (a reach to its own place, the grip
+  level: a walk takes the hand over, and `move_hand` refuses a hand not out,
+  as round 19's first local check of this found at all 6 set-downs), then
+  straight up to the set-down's height, then along a line to over the mat,
+  the grip level. A `reach` whose asked grip plans no posture takes it half a
+  turn round its fingers (#760: `Reach._planned`), and so turned over what
+  the hand held: in round 18, set-down reaches tipped the frame 4 times of 18
+  aimed 0.18-0.23 m left and 3 of 5 further out, the candle 5 of 14 at 0.23 m
+  or more, and round 19's local checks turned 4 of 12 over; a carry keeps the
+  turn it is asked (`Reach.carry`). A reach to the set-down is only the way on
+  where the carry stops short. Read off our reference's own source, run on
+  stubs (`_at_the_mat`)."""
   from pluggybot.challenge import solutions
   bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
   terms = solutions._checkout_terms()
@@ -642,13 +648,15 @@ def test_the_checkout_reference_carries_its_product_over_the_mat_and_reaches_onl
   way = [v for v in verbs if v[0] not in ("spot", "step")]
   z = 0.905 + oz + solutions.CHECKOUT_CLEAR
   aim = (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r, z)
-  assert [v[0] for v in way] == ["move_hand", "move_hand"], way
-  assert way[0][1:4] == pytest.approx((0.0, 0.0, z)) and way[1][1:4] == pytest.approx(aim)
-  assert way[0][4] == way[1][4] == level
+  # ...the stubs read the hand at (0, 0, 0)
+  assert [v[0] for v in way] == ["reach", "move_hand", "move_hand"], way
+  assert way[0][1:4] == pytest.approx((0.0, 0.0, 0.0)) and way[0][4] == (1, 0, 0, 0, 1, 0)
+  assert way[1][1:4] == pytest.approx((0.0, 0.0, z)) and way[2][1:4] == pytest.approx(aim)
+  assert way[1][4] == way[2][4] == level
   # ...where the carry stops short, the reaches as before
   verbs, _ = _at_the_mat(bag, [True] * 9, f, q, r, oz, carried=False)
   way = [v for v in verbs if v[0] not in ("spot", "step")]
-  assert [v[0] for v in way] == ["move_hand", "reach"] and way[1][1:4] == pytest.approx(aim)
+  assert [v[0] for v in way] == ["reach", "move_hand", "reach"] and way[2][1:4] == pytest.approx(aim)
 
 
 def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it_backs_out():

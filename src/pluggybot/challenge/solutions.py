@@ -1330,17 +1330,19 @@ FAR_LIBRARY, FAR = _far_job()
 #: robot fell); a
 #: sidestep right to the mat, set down
 #: there off the mat's tag straight down from over it (#736's pre-pose behind
-#: the point bows the head into the counter), carried there -- lifted at the
-#: shoulder, then along a line, the grip level -- and reached only where the
-#: carry stops short (a reach may take the grip half a turn round its fingers
-#: and turn what it holds over, #760: in round 18 set-down reaches tipped the
-#: frame 4 times of 18 aimed 0.18-0.23 m left) -- the tag looked at as `near`
-#: looks, but where a look after a step reads nothing, its place reckoned
-#: from the last look by the step's own report (`bag`: in round 18, 12 trips
-#: of 26 with the frame in the hand ended there, 9 of them on a step toward
-#: the tag, which at both draws probed put it under a corner of the frame's
-#: panel; the candle's 71 looks all read) -- lowered by the grip's own measure
-#: where the press left it high, let go, raised over it and backed out;
+#: the point bows the head into the counter), carried there -- the hand
+#: taken where the walk left it (a walk takes it over: `move_hand` refuses a
+#: hand not out), lifted, then along a line, the grip level -- and reached
+#: only where the carry stops short (a reach may take the grip half a turn
+#: round its fingers and turn what it holds over, #760: in round 18 set-down
+#: reaches tipped the frame 4 times of 18 aimed 0.18-0.23 m left) -- the tag
+#: looked at as `near` looks, but where a look after a step reads nothing,
+#: its place reckoned from the last look by the step's own report (`bag`: in
+#: round 18, 12 trips of 26 with the frame in the hand ended there, 9 of them
+#: on a step toward the tag, which at both draws probed put it under a corner
+#: of the frame's panel; the candle's 71 looks all read) -- lowered by the
+#: grip's own measure where the press left it high, let go, raised over it
+#: and backed out;
 #: squared off the counter's right tag and the mat's (its
 #: stance turned 14 deg by then in a flight, and the long sidestep back walked
 #: 0.26 m off the counter) and back to the next, each sidestep
@@ -1402,7 +1404,9 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
     spot(106)
     tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
   x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g;m=0
-  if not move_hand("left",read("left.x"),read("left.y"),z,fx=1,jy=1):m=1
+  if not reach("left",read("left.x"),read("left.y"),read("left.z"),1,0,0,0,1,0):m=1
+  if m==0:
+    if not move_hand("left",read("left.x"),read("left.y"),z,fx=1,jy=1):m=1
   if m==0:
     if not move_hand("left",x,w,z,fx=1,jy=1):m=1
   if m==1:
