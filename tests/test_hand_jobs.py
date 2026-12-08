@@ -1305,15 +1305,14 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
   assert not set(storeroom.PROPS) & set(world_targets(HUMANOID_HOME))
 
 
-#: The table's kinds Ben's word of 11-30 offered and their readings on the
-#: release tree left out, their pay, minutes, energy and directions kept:
-#: none now -- the pass's and the kitchen shelf's each met its bar again on
-#: the release tree and is offered (Challenges.md §12).
-KEPT_FOR_OFFERING = ()
+#: The kinds a word of Ben's offered and their readings on the release tree
+#: left out, their pay, minutes, energy and directions kept: the place
+#: cleared (#757; Ben's word of 12-07), its bar's tour half unmet on the
+#: release's code (Challenges.md §14), its things served all the same.
+KEPT_FOR_OFFERING = ("clear_table",)
 #: ...and the kinds built and graded but never offered, paid nothing: two
 #: tables cleared (#758's stage 1, its things in no served house) -- the
-#: shelf stocked from the loading zone and a table cleared offered on Ben's
-#: word of 12-07
+#: shelf stocked from the loading zone offered on Ben's word of 12-07
 NEVER_OFFERED = ("clear_tables",)
 
 
@@ -1323,7 +1322,8 @@ def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
   and a table naming no world's kinds -- every `shown` row -- none of them,
   nor the practice's. A job no world offers is paid nothing (a kind left
   out at a release would keep the pay its offering gave it, for its
-  offering, shown to no mind all the same: `KEPT_FOR_OFFERING`, none now)."""
+  offering, shown to no mind all the same: `KEPT_FOR_OFFERING`, the place
+  cleared now)."""
   from pluggybot.economy import scoring
   from pluggybot.mind.overseer import world_kinds
   table = default_table()
@@ -1358,7 +1358,8 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   # word of 11-30 the shop's shelf stocked (#736's stage 1) and the place laid
   # from the pass and from the kitchen's shelf, each once its bar was met on
   # the release tree (#682's stage C), and since Ben's word of 12-07 the
-  # shelf stocked from the loading zone (#761) and the place cleared (#757)
+  # shelf stocked from the loading zone (#761), the place cleared (#757) kept
+  # for its offering
   assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) - set(NEVER_OFFERED) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in offered:
