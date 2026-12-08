@@ -734,16 +734,18 @@ def test_the_checkout_reference_s_walk_looks_for_the_store_a_second_time_where_i
 
 def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it_backs_out():
   """After a set-down's let-go the empty hand is raised `LET_UP` straight
-  up, its pads' lower edge clear of the product's top, and only then backed
-  out `LET_OUT` along its fingers, at that height: backed out from where it
-  let go, the back-out's posture was taken with the open jaws still round
-  the product, the hand held still by its command while the body rose and
-  the waist turned, and the jaws swung into it (round 11: the let-outs that
-  arrived left 36 candles of 104 on the floor, those out of reach 20 of
-  21). Read off our reference's own source: the moves between the
-  set-down's `open_hand` and its `withdraw`, each product's grip where its
-  pick puts it under the product's top (the candle's tag on its top, the
-  frame's at its panel's middle)."""
+  up, its pads' lower edge clear of the product's top by more than twice
+  what the back-out's own posture brought it down, and only then backed out
+  `LET_OUT` along its fingers, at that height: backed out from where it let
+  go, the jaws swung into the product as the back-out's posture was taken
+  (round 11: the let-outs that arrived left 36 candles of 104 on the floor);
+  raised 8 cm, the back-out's new posture swung the open hand 2 cm down and
+  the arm's catch-up 0.7 cm more, pad b onto the candle's top, its lower
+  edge down the 2.8 cm it had over it (#764's probe at 7774; 4 candles of 9
+  knocked off where the back-out was out of reach, A25's round 1). Read off our reference's own source: the moves
+  between the set-down's `open_hand` and its `withdraw`, each product's grip
+  where its pick puts it under the product's top (the candle's tag on its
+  top, the frame's at its panel's middle)."""
   import ast
   from pluggybot.challenge import solutions
   from pluggybot.humanoid import parts as hp
@@ -771,7 +773,7 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
     grip = eval(compile(ast.Expression(gz), "gz", "eval"), {},
                 {"i": i, "j": 1 - i, "read": lambda name, t=tag: t if name == "spot.z" else 0.0})
     # ...the pads 30 mm across the fingers, upright in a grip whose jaws close across
-    assert grip + solutions.LET_UP - hp.GRIPPER.pad_half[1] >= top + 0.02, (i, grip, top)
+    assert grip + solutions.LET_UP - hp.GRIPPER.pad_half[1] >= top + 2 * 0.028, (i, grip, top)
 
 
 def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_its_reach():

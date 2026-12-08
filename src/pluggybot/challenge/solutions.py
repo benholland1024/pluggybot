@@ -1628,16 +1628,18 @@ PICK_LEFT = 0.21
 #: was sent again through the candle).
 LET_OUT = 0.15
 #: How far the empty hand is raised straight up after a set-down's let-go,
-#: before it is backed out, m: its pads' lower edge then clear of the
-#: product's top (5 cm under the candle's as it is gripped, 5.75 cm under the
-#: frame's). Backed out from where it let go, the back-out's posture -- out
-#: of reach from the set-down's bow -- was taken with the open jaws still
-#: round the product (1 cm either side of the candle), the hand held still by
-#: its command while the body rose and the waist turned, and the jaws swung
-#: into it: round 11's let-outs that arrived left 36 candles of 104 on the
-#: floor, those out of reach 20 of 21 (a timeline's candle tipped onto its
-#: side as the waist turned 15 deg, and was carried off the counter's face).
-LET_UP = 0.08
+#: before it is backed out, m: its pads' lower edge then 8 cm over the
+#: candle's top (5 cm under it as it is gripped) and 7.25 cm over the frame's
+#: (5.75). Backed out from where it let go, the open jaws swung into the
+#: product as the back-out's posture was taken (round 11: 36 candles of 104 on
+#: the floor). Raised 8 cm, the back-out's new posture still swung the open
+#: hand 6 cm sideways and 2 cm down, pad b over the candle's rim; the arm
+#: stalled there while its command went on back, then caught up at 1 m/s,
+#: 0.7 cm lower, and struck it (#764's probe at 7774) -- knocked off the
+#: counter 4 times of 9 where the back-out was out of reach, 0 of 48 where it
+#: arrived (A25's round 1). Raised 13 cm, the same swing came at the raise's
+#: top, the pads 8.6 cm over the candle, and the withdraw went up and away.
+LET_UP = 0.13
 #: How far the hand that holds the frame is brought back toward the body
 #: after the pick's lift, before a walk carries it, m: a walk's hand-over
 #: lifts a hand that holds something 2 cm (`humanoid.mission.CARRY_LIFT_M`)
