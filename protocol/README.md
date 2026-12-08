@@ -68,6 +68,9 @@ draws any hand job's.
   (`scene.home_humanoid.json` 254 bodies, 475 visible geoms; the pair's 287
   and 549), with four more tag textures (`tagtex100`, `102`, `104`, `105`).
   Table 1's south chair is gone from both.
+- **The pair's recording is flown again**: the same day, its robots never a
+  millimetre from where they were (its charges at 334 s and 710 s, its end
+  at 759 s), its world carrying the five bodies, put away.
 
 No bump: kinds and bodies are additive.
 
