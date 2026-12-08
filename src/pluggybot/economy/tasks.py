@@ -397,7 +397,8 @@ KINDS: dict[str, TaskKind] = {
   # (`home.store.LOADING`), paid for its time as the table's is
   # (`challenges.json`), the one shelf its kinds share taking one job at a
   # time (the producer's per-target rule); its sentence #761's draft. MEASURED
-  # from the dearest station (`energy.json`); the fallback a touch above.
+  # from the dearest station, the research center's (`energy.json`); the
+  # fallback a touch above.
   "stock_shelf_far": TaskKind(
     "stock_shelf_far", task="stock_shelf_far", target_kind="shelf",
     template="Stock the store's shelf from the loading zone's cart: the candle over label "
@@ -407,7 +408,7 @@ KINDS: dict[str, TaskKind] = {
              "minutes of taking this job, without falling; graded when you say you are done and "
              "5 s later. These were set out at t={offered}, when this job was offered. No "
              "errand does this: write the procedure.",
-    estimate_wh=17.40, discharge="procedure", draws=True, minutes=FAR_MINUTES),
+    estimate_wh=18.80, discharge="procedure", draws=True, minutes=FAR_MINUTES),
   # ...and its full task (#682's stage C; Ben, 11-26): the same place, its
   # pieces set out on the restaurant kitchen's shelf, on its third board
   # (`home.restaurant.SET_OUTS`), each carried 10-13 m through the staff door
@@ -437,7 +438,7 @@ KINDS: dict[str, TaskKind] = {
   # (`restaurant.CLEAR_SERVED`), paid for its time as the table's is, the one
   # table its kinds share taking one job at a time (the producer's per-target
   # rule). Its sentence is a DRAFT for Ben (#757). MEASURED from the dearest
-  # station (`energy.json`); the fallback a touch above.
+  # station, the research center's (`energy.json`); the fallback a touch above.
   "clear_table": TaskKind(
     "clear_table", task="clear_table", target_kind="table",
     template="Clear the card's place at the restaurant's table: the trash into the bin; the plates "

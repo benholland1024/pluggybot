@@ -12,9 +12,8 @@ the served world's geometry fingerprint (`continuation.fingerprint`: both
 robots' maps and bodies were dropped at the deploy that brought it) and the
 scenes the site vendors (`telemetry.scene`). The offline check
 (`evaluation.counter.stock_set_out`) puts it into a world of its own. So
-are the loading zone's rack's tags (`LOADING`) since its job, the shelf
-stocked from the cart standing there, is offered (#761's stage 1; Ben,
-12-07): a second move of the fingerprint, at that deploy.
+are the loading zone's rack's tags (`LOADING`), since the shelf stocked from
+the cart standing there is offered (#761's stage 1; Ben, 12-07).
 
 The shelf's own frame here, S: from the middle of its boards' front edge on
 the floor, `s` along it to the right as one faces it and `d` out of its
@@ -161,9 +160,10 @@ def loading_cart_place() -> tuple[float, float, float]:
 LOADING_TAGS = LOADING_TAG_IDS
 #: ...and whether a SERVED house has them, and so the loading zone's job:
 #: since it is offered (the docstring). Put into a world here alone
-#: (`attach_loading`), they move its geometry's fingerprint. False takes
-#: them out of the served house, and the far kind's cadence row goes with
-#: them: its offer would still set the cart out there, by no tag.
+#: (`attach_loading`), they are in its geometry's fingerprint: flipping this
+#: drops both robots' maps. False takes them out of the served house, and the
+#: far kind's cadence row goes with them: an offer of it in a world without
+#: them is said and sets nothing (`sets_out`).
 LOADING = True
 
 
@@ -288,6 +288,15 @@ def set_outs() -> dict:
   either way."""
   from pluggybot.evaluation import counter as ct
   return {"stock_shelf": ct.stock_set_out, "stock_shelf_far": ct.loading_set_out}
+
+
+def sets_out(model, kind: str) -> bool:
+  """Whether this world has what an offer of `kind` sets out: the stock, and
+  for the far kind the loading zone's tags its cart is found by
+  (`attach_loading`), which a world compiled without them lacks."""
+  from pluggybot.evaluation import counter as ct
+  return present(model) and (set_outs().get(kind) is not ct.loading_set_out
+                             or loading_present(model))
 
 
 def set_out(model, data, target: str, k: int, kind: str = "stock_shelf") -> None:
