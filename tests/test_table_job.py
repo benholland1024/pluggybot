@@ -615,7 +615,7 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
   from pluggybot.home import places as addresses
   offered = _offered()
   assert [k for k in TABLE_KINDS if k in offered] == ["set_table", "set_table_pass", "set_table_shelf"], \
-    "the table's three kinds offered"
+    "the table's three kinds offered, the cleared place's served but in no rotation"
   here = TABLE_KINDS
   model, data = _table_world()
   area = addresses.load()["areas"][restaurant.TABLE]
@@ -647,37 +647,43 @@ def test_the_places_directions_say_where_an_offer_sets_the_pieces_out():
   assert area["directions"].count(SET_OUT_WORDS["set_table"]) == 1, "set_table's words, the area's"
 
 
-def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
-  """The table's three kinds share its one set of dishware, each setting the
-  pieces out where its own set-out lays them, and they share its ONE target
-  (`restaurant.TARGETS`): so the producer, which books a target any open
-  task names (`TaskProducer._offer_one`), never puts one up while another's
-  offer stands or its job is held, and never sets the pieces out from under
-  a job. The served cadence names the table's three kinds (Challenges.md
-  §12); with the table cleared joined to them (#757's stage 1, not offered),
-  as an offering of it would, ticked over two sim days on a board of its own
-  -- offers left to lapse, every other table offer taken, held its minutes
-  and failed -- it never stands two table tasks at once, and offers each
-  kind."""
-  from dataclasses import replace as _replace
+@pytest.mark.parametrize("kept", [False, True], ids=["served", "with_the_kept_kind"])
+def test_the_kinds_that_share_a_target_stand_one_at_a_time_on_the_served_cadence(kept):
+  """The table's four kinds share its one set of dishware -- a table cleared's
+  things with it -- each setting the pieces out where its own set-out lays
+  them, and the shop shelf's two kinds share its one cart and stock, set out
+  at the shelf or in the loading zone (#761); each pair shares ONE target
+  (`restaurant.TARGETS`, `store.TARGETS`): so the producer, which books a
+  target any open task names (`TaskProducer._offer_one`), never puts one up
+  while another's offer stands or its job is held, and never sets the
+  things out from under a job. The served cadence (Challenges.md §12-§14) as
+  it is, and again with the cleared place joined where it stood (its kind
+  kept for its offering: `test_hand_jobs.KEPT_FOR_OFFERING`), each ticked
+  over two sim days on a board of its own -- offers left to lapse, every
+  other such offer taken, held its minutes and failed -- never stands two
+  table tasks or two shelf tasks at once, and offers each kind it names."""
   from pluggybot.economy import scoring
   from pluggybot.economy.cadence import CADENCE_PATH, Cadence, TaskProducer
+  from pluggybot.home import store
   from pluggybot.lifecycle import world_targets
+  from dataclasses import replace
   served = Cadence.load(HUMANOID_HOME, CADENCE_PATH)
-  assert [k for k in served.kinds if k in TABLE_KINDS] == ["set_table", "set_table_pass", "set_table_shelf"], \
-    "the table's three served"
-  kinds = {}
-  for k, v in served.kinds.items():
-    if k == "stock_shelf":
-      # the table cleared (#757's stage 1, not offered) at its place before it
-      kinds.update({t: {} for t in TABLE_KINDS if t not in served.kinds})
-    kinds[k] = v
-  beat = _replace(served, kinds=kinds)
-  assert list(beat.kinds)[-4:] == ["set_table_pass", "set_table_shelf", "clear_table",
-                                   "stock_shelf"]
-  assert set(TABLE_KINDS) <= set(beat.kinds), "the rotation with the table's three"
+  assert "clear_table" not in served.kinds, "kept for its offering"
+  if kept:
+    # ...the cleared place where it stood, before the far shelf
+    rotation = {}
+    for k, v in served.kinds.items():
+      if k == "stock_shelf_far":
+        rotation["clear_table"] = {}
+      rotation[k] = v
+    assert "clear_table" in rotation, "put back before the far shelf"
+    served = replace(served, kinds=rotation)
+  shared = {"table": [k for k in TABLE_KINDS if k in served.kinds], "shelf": list(store.set_outs())}
+  assert ("clear_table" in shared["table"]) == kept
+  for kinds in shared.values():
+    assert set(kinds) <= set(served.kinds), ("every one served", kinds)
   board = TaskBoard(path=None)
-  maker = TaskProducer(board, beat, world_targets(HUMANOID_HOME, procedures=True))
+  maker = TaskProducer(board, served, world_targets(HUMANOID_HOME, procedures=True))
   made: dict = {}
   held, taken, t = None, 0, 0.0
   while t < 2 * 86400.0:
@@ -688,13 +694,15 @@ def test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence():
       held = None
     for task in maker.tick(t):
       made[task.kind] = made.get(task.kind, 0) + 1
-      if KINDS[task.kind].target_kind == "table":
+      if KINDS[task.kind].target_kind in shared and held is None:
         taken += 1
         if taken % 2 == 0:
           held = board.claim(task.id, robot="r1", t=t)
-    standing = [x for x in board.open_tasks() if KINDS[x.kind].target_kind == "table"]
-    assert len(standing) <= 1, (t, [(x.id, x.kind, x.state) for x in standing])
-  assert {k: made.get(k, 0) > 0 for k in TABLE_KINDS} == {k: True for k in TABLE_KINDS}, made
+    for target_kind in shared:
+      standing = [x for x in board.open_tasks() if KINDS[x.kind].target_kind == target_kind]
+      assert len(standing) <= 1, (t, [(x.id, x.kind, x.state) for x in standing])
+  every = [k for kinds in shared.values() for k in kinds]
+  assert {k: made.get(k, 0) > 0 for k in every} == {k: True for k in every}, made
 
 
 def test_a_robot_part_where_a_piece_goes_is_in_the_way():

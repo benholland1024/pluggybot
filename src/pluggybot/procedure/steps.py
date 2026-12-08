@@ -1253,11 +1253,23 @@ def _arm_out(life, walk: str) -> dict | None:
           "reason": said.format(where=_where(kept), **kept)}
 
 
+#: A verb whose legs read both soles planted all the while it ran
+#: (`Body.unplanted`) and that turned the feet less than this, rad, moved them
+#: nowhere: its `dx` and `dy` read 0 (#803). ⚠ THE SOLES' HEIGHTS NEVER SEE A
+#: FLAT SWIVEL: postures turned the stance 7-27 deg with both soles flat on
+#: the floor, their middle truly moving 1.2-4.7 cm, and #740's rule read 19 of
+#: 31 planted throughout; the turn reads it within 0.45 deg. Under 5 deg,
+#: planted, the middle moved 0.82 cm at most; at 8 deg four true moves of
+#: 1.2-1.4 cm would read 0 (SimNotes, "Where the feet went").
+PLANTED_TURN_RAD = math.radians(5.0)
+
+
 def _feet(life) -> tuple:
   """Where the feet stand as a verb begins (#746): the stance's heading as
-  believed -- the frame a place it reads is said in -- and the stance as
-  its legs alone reckon it (`Body.reckoned`)."""
-  return life.body.stance[2], life.body.reckoned
+  believed -- the frame a place it reads is said in -- the stance as its
+  legs alone reckon it (`Body.reckoned`), and how many of their readings
+  have not read both soles planted (`Body.unplanted`, #803)."""
+  return life.body.stance[2], life.body.reckoned, life.body.unplanted
 
 
 def _feet_went(life, verb: str, began: tuple) -> None:
@@ -1265,13 +1277,19 @@ def _feet_went(life, verb: str, began: tuple) -> None:
   readings (`axes.STANCE_SENSORS`): by the legs' reckoning -- a scan's or a
   station's correction meanwhile is no move of the feet -- in the stance
   frame it stood in before it, as a `step` says its own
-  (`HumanoidBody.step_routine`)."""
-  yaw, (x0, y0, h0) = began
+  (`HumanoidBody.step_routine`); nowhere where both soles read planted at
+  every reading meanwhile and it turned under `PLANTED_TURN_RAD` (#803: a
+  bow carries the pelvis over planted feet, and the reckoning read about 1
+  cm of it as the feet moving), the turn as reckoned."""
+  yaw, (x0, y0, h0), unplanted = began
   x1, y1, h1 = life.body.reckoned
   c, s = math.cos(yaw), math.sin(yaw)
-  _reports(life)[verb] = {"dx": c * (x1 - x0) + s * (y1 - y0),
-                          "dy": c * (y1 - y0) - s * (x1 - x0),
-                          "turn": math.remainder(h1 - h0, 2 * math.pi)}
+  dx, dy = c * (x1 - x0) + s * (y1 - y0), c * (y1 - y0) - s * (x1 - x0)
+  turn = math.remainder(h1 - h0, 2 * math.pi)
+  if (unplanted is not None and life.body.unplanted == unplanted
+          and abs(turn) < PLANTED_TURN_RAD):
+    dx = dy = 0.0
+  _reports(life)[verb] = {"dx": dx, "dy": dy, "turn": turn}
 
 
 def _reach(life, args: dict) -> Routine:
