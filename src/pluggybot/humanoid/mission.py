@@ -166,11 +166,20 @@ def _bins(a: np.ndarray) -> np.ndarray:
 #: beside a carried fork or plate as its walk begins (at 0.25 it saw it on a
 #: third as many scans, and the walk turned into it).
 HELD_DROP_M = 0.16
-#: ...and its depth camera's (its low layer, its knees' and arms' memories),
-#: m, #682's: a cup or a candle whole, its noise a few mm; a plate's rim and a
-#: fork's head stay in its frame, as they did (#762: at 0.20 the pass laid
-#: no better).
+#: ...and its depth camera's for its knees' and arms' memories, m, #682's: a
+#: cup or a candle whole, its noise a few mm; a plate's rim and a fork's head
+#: stay in what a reach's swing, its trunk and a step's knee room are judged
+#: against (#762: at 0.20 the pass laid no better).
 HELD_DEPTH_M = 0.12
+#: ...and for the planner's low layer, m (#805): every piece a job carries
+#: whole, to the cm -- a plate's far rim, 0.198 with the grip's 3 cm and the
+#: noise. ⚠ AT `HELD_DEPTH_M` THE RIM AND A FORK'S HEAD WERE LAID AS WALLS
+#: wherever the robot stood and turned with them, and stayed until a frame saw
+#: floor there: beside a table they shut the planner's 0.5 m escape and the
+#: walk out gave up "no route" (#758's reference; flown at 0.20 and at 0.25,
+#: its two flights the same to the bit). ⚠ ANY GRIP THAT READS HELD, a handle
+#: held fast too: until its lift the robot cannot tell a piece from a handle.
+HELD_LOW_M = 0.20
 #: A CARRY BEGINS WITH A LIFT, AND WHAT DOES NOT COME AWAY IS LET GO (#682;
 #: `to_walk_routine`): a hand that holds is first pulled this far straight up,
 #: m, with at most this much, N -- the most the standing body holds at a hand
@@ -181,9 +190,10 @@ HELD_DEPTH_M = 0.12
 #: the arm; and an arm stopped on its way by the force it read and let go
 #: there fell with the drawer's spring.
 CARRY_LIFT_M, CARRY_LIFT_N = 0.02, 20.0
-#: ...and waited on this long at most, s, then ended where the hand is and
-#: read as not come away: 2 cm at the hand's 0.06 m/s is a third of a second,
-#: and a hold that gives slowly would hold every walk for good (#668's class).
+#: ...and waited on this long at most, s, then ended where the hand is, come
+#: away only where it rose its distance (`_came_away`): 2 cm at the hand's
+#: 0.06 m/s is a third of a second, and a hold that gives slowly would hold
+#: every walk for good (#668's class).
 CARRY_LIFT_S = 3.0
 #: A depth frame this often, s -- the ground's map's too (`humanoid.scan`):
 #: at the part's 10 Hz, its ray-cast frames slowed one robot's real time
@@ -554,6 +564,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
+    #: Whether both soles read planted over the odometry's last `PLANTED_S`
+    #: (#740's rule, a reading a tick), and how many of its readings did not
+    #: -- a tick the get-up held the legs among them: a verb over which the
+    #: count stood still stood on planted soles (`HumanoidBody.unplanted`,
+    #: #803).
+    self.planted = PlantedRun(int(round(PLANTED_S / (self._odo_every * model.opt.timestep))))
+    self.unplanted = 0
     #: Whose the legs are: "stand" (the standing policy's), "walk", or
     #: "getup" (the get-up policy's, and the arms with them).
     self.legs = "stand"
@@ -758,9 +775,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # 1.7-2.1 m in flights and Luca's 3.7 m live, past the wide search's 2.
     # Held, it is off by what the fall moved the body, a metre or so, which
     # the matcher's searches take back.
-    if self._steps % self._odo_every == 0 and self.legs != "getup":
-      q, _, _ = self.stand.joints.read(self.data)
-      self.odo.step(q, self.stand.trunk.gravity())
+    if self._steps % self._odo_every == 0:
+      if self.legs != "getup":
+        q, _, _ = self.stand.joints.read(self.data)
+        self.odo.step(q, self.stand.trunk.gravity())
+      self._read_planted()
     if self.head is not None:
       self.head.step()
     if self.sight is not None:
@@ -769,6 +788,21 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.sight.step(float(self.data.time), sees=self.legs != "getup")
     self._steps += 1
     self._on_step()
+
+  def _read_planted(self) -> None:
+    """One of the odometry's ticks, read by #740's rule (#803): whether both
+    soles read planted over its last `PLANTED_S`, counted where they did not
+    (`unplanted`) -- and a tick the get-up holds the legs, which the
+    odometry takes no reading of, empties the window and counts: a body
+    tumbling and rising reads nothing planted, nor its first 0.1 s back on
+    its feet."""
+    if self.legs == "getup":
+      self.planted.window.clear()
+      planted = False
+    else:
+      planted = self.planted.read(self.odo.apart, self.odo.spread)
+    if not planted:
+      self.unplanted += 1
 
   # ---- whose legs ------------------------------------------------------------
 
@@ -916,22 +950,39 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     is out at a pose of its own (`Reach.out`; one carried already came away
     before) pulled straight up, holding its line and turn, all at once, and
     waited on. Returns `carry` less every hand whose lift did not go its
-    distance -- held fast, its grip lost, or a fall -- which a walk lets go."""
+    distance (`_came_away`) -- held fast, its grip lost, or a fall -- which a
+    walk lets go."""
     lifting = [s for s in carry if self.reach.out(s)]
     for s in lifting:
       self.reach.pull(s, (0.0, 0.0, 1.0), CARRY_LIFT_N, CARRY_LIFT_M, give=False)
     falls, t0 = self.falls, float(self.data.time)
     while any(self.reach.phase[s] == "carry" for s in lifting) and self.falls == falls:
       if float(self.data.time) - t0 >= CARRY_LIFT_S:
-        # ...a lift that will not end, ended where the hand is: not come away
+        # ...a lift that will not end, ended where the hand is: come away only
+        # where it rose its distance (`_came_away`)
         for s in lifting:
           self.reach.stop(s, "out of time")
         break
       yield from self._booked_routine(STILL)
     if self.falls != falls:
       return {}
-    return {s: q for s, q in carry.items()
-            if s not in lifting or (self.reach.report[s] or {}).get("why") == "distance"}
+    return {s: q for s, q in carry.items() if s not in lifting or self._came_away(s)}
+
+  def _came_away(self, side: str) -> bool:
+    """Whether `side`'s lift (`_lift_routine`) went its distance: its pull
+    read "distance" -- or, whatever word ended it, its own reading of the
+    hand's rise (its report's `went`, off its senses) reached `CARRY_LIFT_M`
+    with its gripper still reading held (#806). ⚠ THE WORD IS NOT THE
+    DISTANCE: a pull whose arm's solve misses by more than `reach.BLOCKED_M`
+    ends before it reads its distance, and one whose posture is still coming
+    runs on to `CARRY_LIFT_S` -- read off the word, four cups on the pass's
+    bar that rose 6.8-7.1 cm were let go at that bound and fell. ⚠ THE RISE,
+    NEVER `moved`, which counts the hand's drift across its line: a door's
+    lever lifted with the door open moved 2.6 cm, rose 0.8 and ran to the
+    bound."""
+    rep = self.reach.report[side] or {}
+    return rep.get("why") == "distance" or (
+      float(rep.get("went") or 0.0) >= CARRY_LIFT_M and self.reach.grippers[side].held())
 
   def _arms_wait_routine(self, sides=hm.SIDES, nav: bool = True):
     """The loop's own move home for `sides`' arms that are out -- a walk's
@@ -1187,8 +1238,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     the gains they set in the model, its senses' noise, its reach (`Reach.
     kept_state`), the depth frame it last took, the plan it last made, its
     clocks, who its LIDAR saw (#675); the grid, the camera's layer and the
-    walls it is kept off as arrays. Never saved with a hand out or getting up (`HumanoidBody.
-    working`, `posture`): a hand's move is a routine's. ⚠ The walker that
+    walls it is kept off as arrays. A periodic save waits for a hand out, a
+    get-up and a step aside (`continuation.Keeper.busy`); a run's end and a
+    stop past its bound save them (#804): a get-up goes on from its
+    driver's state, but a hand's move is a routine's, which the restore
+    ends, and a step aside (`_aside`) is not kept. ⚠ The walker that
     sees the ground (not served) keeps no scan: it starts its ground anew,
     as after a fall. ⚠ Nor is the hands' depth cloud's noise kept
     (`HumanoidBody.depth_cloud`, `measure`): nothing served measures until
@@ -1234,6 +1288,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
              "moved": [self._moved_t, self._falls_seen],
              "went": self.went_t,
              "odometry": o.kept_state(),
+             # ...and whether its soles read planted, and how many readings
+             # did not (#803): a verb begun as the save came back reads its
+             # feet as it would have
+             "planted": {"window": [list(r) for r in self.planted.window],
+                         "unplanted": self.unplanted},
              # ...and its model of itself as the odometry last posed it,
              # which the LIDAR's band and a look are placed through
              "selfModel": o.sm.kept_state(),
@@ -1300,6 +1359,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...a save from before #675: it went at the restore, as far as anyone knows
     self.went_t = float(state.get("went", self.data.time))
     self.odo.restore_kept(state["odometry"])
+    # ...a save from before #803: its window begun afresh, its first 0.1 s
+    # reading nothing planted
+    planted = state.get("planted")
+    self.planted.window.clear()
+    if planted is not None:
+      self.planted.window.extend(tuple(r) for r in planted["window"])
+      self.unplanted = int(planted["unplanted"])
     # ...a save from before it: posed at the odometry's next tick
     if "selfModel" in state:
       self.odo.sm.restore_kept(state["selfModel"])
@@ -1517,9 +1583,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if frame is None or self._frame_t == self._frame_used_t or not self._frame_level:
       return
     self._frame_used_t = self._frame_t
-    # ...what a hand holds is no obstacle (#682's self-filter, its own radius)
-    points = _held_out(frame.points, self._held_drop(HELD_DEPTH_M))
-    self._fold_low(points)
+    # ...what a hand holds is no obstacle (#682's self-filter): the knees' and
+    # arms' memories at the depth camera's radius, the planner's layer at its
+    # own, round the grips placed once
+    drop = self._held_drop(HELD_DEPTH_M)
+    points = _held_out(frame.points, drop)
+    self._fold_low(points if drop is None else _held_out(points, (drop[0], HELD_LOW_M)))
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
@@ -1592,7 +1661,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def _fold_low(self, points: np.ndarray) -> None:
     """A levelled frame's points, what a hand holds already out of them
-    (`_held_out`), into the planner's layer."""
+    (`_held_out` at `HELD_LOW_M`), into the planner's layer."""
     if not len(points):
       return
     x, y, th = self.pose

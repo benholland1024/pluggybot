@@ -686,6 +686,13 @@ class HumanoidBody(Body):
     c = self.mission.odo.corrected
     return x - float(c[0]), y - float(c[1]), yaw - float(c[2])
 
+  @property
+  def unplanted(self) -> int:
+    """How many of its legs' readings have not read both soles planted
+    (#803: `HumanoidMission.unplanted`, counted at each of the odometry's
+    ticks): nothing read afresh."""
+    return self.mission.unplanted
+
   def to_stance(self, p) -> np.ndarray:
     """A believed world point in its stance frame."""
     x, y, yaw = self.stance

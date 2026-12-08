@@ -1,0 +1,201 @@
+# The map (`src/pluggybot/mapping/`)
+
+The rules for the scan matcher, the occupancy grid's update, walking into the
+unknown and how a place merges (#807; the root `CLAUDE.md` says how this file
+loads, and holds the commissioned station's rule and what the rover paid for;
+the LIDAR's band is `perception/CLAUDE.md`'s, and the served world's grid
+against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
+
+## The occupancy grid's update (`OccupancyGrid.update`; #581)
+
+- ⚠ NEARER THAN WHERE ITS STEEPEST RAY COMES DOWN THROUGH THE BAND'S FLOOR
+  (`Scan.free_from`, about 1 m) A BEARING CLEARS NO WALL
+  (`OccupancyGrid.update`): its rays pass over what is lower, and cleared a low
+  thing mapped from afar; it lays floor where no wall was seen, or a robot amid
+  cells it never saw from afar -- every boot, every stand-up -- found no
+  frontier to explore. ⚠ NOR BEHIND ANOTHER ROBOT NEARER THAN THE ROOM (the
+  rings over its head read the wall beyond), NOR ANY TILTED PAST
+  `CLEARS_TILT_RAD` (30 deg: bowed, the steepest rings turn past straight down
+  onto the bearings behind, and a low box 2 m behind was cleared on 8 bearings
+  of 9). ⚠ A RAY RUNNING ALONGSIDE THE SURFACE IT ENDS ON, WITHIN `GRAZE_M`
+  (0.15 m) TIMES cos(slant) OF IT, CLEARS A WALL ONLY AT `sin(slant) **
+  GRAZE_POWER` (4) OF A CLEAR (#712; `OccupancyGrid.update`'s `graze_m`;
+  SimNotes, "A thin wall met at a graze"): laid 7-10 cm off, the alley's
+  grazing rays erased the research center's 4 cm south wall, and the map's walk
+  from the mall read 26 m for 43. ⚠ NEVER A VETO: vetoed, every copy of a wall
+  that a belief a few cm off had laid was kept, and the belief held to it. ⚠
+  ITS SLANT IS READ OFF A NEIGHBOUR'S END AT LEAST `SLANT_CHORD_M` (0.15 m)
+  AWAY, THE LARGER SINE WHERE BOTH WAYS READ ONE (`_slant`): off the next end
+  the range noise read a near wall as a graze, and so did an edge's jump; and
+  the one way where only one reads (a graze's far ray has a miss beside it).
+
+## The scan matcher (`scan_match.py`, #386; SimNotes, "The map stays true under drift")
+
+- **Every scan the body maps is matched against the robot's own map before it
+  is fused, and the matched pose IS the belief** — what the map is laid
+  through, the planner plans from and the other robot is told (issue #386;
+  `mapping/scan_match.py`, `Navigator._match`; SimNotes, "The map stays true
+  under drift"). Gauss–Newton on the map's signed distance, and every piece's
+  measured failure is at its constant: odometry is a ROBUST prior (held
+  plainly, a wheel pump ran the pose 3.4 m); a direction the walls do not fix
+  keeps odometry's estimate; a fit the map disagrees with, or one that slid
+  past `MAX_STEP_M`, is searched round (±0.6 m, ±6°) and refused, NOT FUSED,
+  if nothing agrees; and a scan is fused only once the robot has moved
+  (docked, fusing every scan walked the map 0.15 m) -- ⚠ NEVER ON TIME ALONE
+  BUT IN AN ANCHOR'S WINDOW, laid there as they come (#741's option 4, #681;
+  `ScanMatcher.fuses`): laid every 5 s standing still, a kept map's docked
+  belief walked 13 cm to 43 cm in an hour and the counter's 0.8-8.8 cm in 28
+  minutes; laid only as it moves, 13.1 cm flat and 0.4-0.8. ⚠ A BOW'S VIEW IS
+  LAID ONLY ONCE THE FEET MOVE: laid where the sensor moved, the far check
+  lost 4 docks the base made, and every drift flight was redrawn for no gain.
+  ⚠ A FIT THE WALLS ONLY PARTLY AGREE WITH IS SEARCHED (#681; SimNotes, "The
+  storeroom keeps an error"): one that held a direction, or whose weakest
+  direction rests on under `DOUBT_WEAK_SHARE` (a tenth) of its points, with
+  under `DOUBT_HELD_SHARE` (95 %) of them on walls, is searched too, and a
+  pose found there is taken at `DOUBT_FOUND_SHARE` (90 %) with every
+  direction fixed, never one the rule would doubt again -- at the storeroom's
+  counter the side walls kept a fit 0.3-0.4 m off `ok`, and the copy it laid
+  kept the error for hours. ⚠ NEVER ON A FIT'S SHARE ALONE: a copy of the
+  room already in the map lowers a RIGHT belief's share as an error does, and
+  doubted under 80 %, the search took the copy (35 of 40 poses round the
+  counter on a live map of 11-09, the base none); a right belief by a copy
+  rests its weakest direction on 0.12-0.30 of its points, the counter's
+  errors on 0.05-0.19. ⚠ A SLID FIT'S SEARCH IS TAKEN ONLY WHERE IT SLID
+  (`DOUBT_SLID_*`, 8 cm and 1.5 deg: it slid toward one copy, the search
+  found another). ⚠ ONLY WHERE NO OTHER PLACE IN ITS WINDOW EXPLAINS THE SCAN
+  AS WELL (`DOUBT_RIVAL_SHARE`: a place `UNIQUE_M` off at 90 % of the best's
+  points on walls refuses it): along a sidewalk every place scores alike, and
+  taking the best walked a belief 5.95 m off; ⚠ AND THAT PUTS `DOUBT_GAIN`
+  (1.2) TIMES AS MANY POINTS ON WALLS AS THE FIT IT WOULD REPLACE (on open
+  ground the search's places gained 1.00-1.11, coin tosses that moved a
+  belief 10 cm; the counter's take-backs 1.21-2.1). ⚠ AT MOST ONCE IN
+  `DOUBT_EVERY` (10) SCANS, a search being ~25 ms (kept state, `doubtWait`;
+  afresh at a fix or a relocation, never at `fuse_next`, which runs at every
+  scan not mapped). ⚠ FOUND NOTHING, IT IS WHAT IT WAS, correction and all
+  (`doubted`, laid in as `ok`; `FIT_TAKEN` for an instrument counting
+  matches, the doubt's `found` among them, and `ok` counts neither): left out
+  of the map, doubted scans starved new ground, and from the mall's station
+  no walk found a route. Not doubted: an error toward a wall whose far side
+  was never seen (unseen cells are no information). ⚠ A ROBOT ITS MAP KEEPS
+  REFUSING SEARCHES WIDER (#422): `LOST_RUN` (10) refusals running -- any
+  other verdict breaks the run -- search 2 m and 15° round the belief
+  (`_relocate`), over PLACES (candidates `UNIQUE_M` apart at any heading),
+  and a pose is taken only where no second place explains the scan as well
+  (`RIVAL_SHARE`) AND the next wide search finds the same correction -- once,
+  on a sidewalk whose thin wall the map had eroded (#401), it jumped 1.8 m
+  along it. ⚠ UP FROM A FALL A TAKE STANDS ONLY WHERE A WIDER LOOK HOLDS NO
+  BETTER PLACE (#681's fourth round; `ScanMatcher.fell`, `_outdone`, `_look`,
+  `_put`, `fallen`; SimNotes, "A get-up moves the body past the search's
+  window"): a get-up moves the body with the odometry held (at the
+  storeroom's counter a median 0.87 m, past the search's 0.6 m in 72 falls of
+  84), and unchecked, the search's best inside its window -- or the fit
+  itself, left half a metre east, or the wide search's best in its reach, the
+  body 2.47 m off -- was the place where the counter's face lies on the wall
+  0.6 m behind it: 76 % on walls, every direction fixed, `ok` ever after (19
+  falls of 84 ended 0.4-1.1 m off; live on 11-14, four of five, kept 33-87
+  minutes). So until a take stands (or a fix, a warp, the belief
+  `FALLEN_NEAR_M`, 2 m, from where it stood up, or its `FALLEN_LOOKS`, 6,
+  spent, the last made only to find again), once in `LOST_RUN` scans a take
+  -- the fit's or its search's -- or a fit that slid is given a look: the
+  wide search's own places with the take one more of them. Outdone, the scan
+  is refused by a verdict of its own (`outdone`: not laid in, and breaking
+  the plain run of refusals as any other verdict does), and the best,
+  unrivalled, is taken once the NEXT LOOK finds it again -- never the plain
+  wide search, which looks at any heading at `FOUND_SHARE` and came two scans
+  on. ⚠ A PLACE, NEVER A POSE: a take under `UNIQUE_M` from the best, or from
+  a rival of the best, stands (a copy of the room a step away explains more
+  than the room does: refused for any better pose, a right belief was moved
+  onto it at 7 poses of 7) -- ⚠ but while a place waits, only as that place
+  itself (`_near`), between two looks and at the look that finds it again (a
+  find 0.43 m from the truth was taken and slid back onto the place refused;
+  one 0.30 m from it stood where the base was right). The price, measured and
+  kept: a wrong place under `UNIQUE_M` from the truth stands (the cube's end
+  of the counter has one 0.38-0.40 m east, 1 fall of 84) -- taken back by its
+  pose, 12-14 right finds of 40 on a live map moved onto a copy 0.25 m off. ⚠
+  ITS PLACES AT THE DOUBT'S BAR, AT THE TAKE'S HEADING, ON THE WIDE SEARCH'S
+  OWN LATTICE (`DOUBT_FOUND_SHARE`, `UNIQUE_RAD`; the heading is the IMU's,
+  right to 1.6 deg in 84 falls): by the hall's flight a scan from the truth
+  puts 0.61-0.75 of its points on walls and poses turned 14-16 deg 0.78-0.96
+  -- weighed at `FOUND_SHARE` at any heading, a right belief up from a fall
+  was refused at 11 places of 7,840 and moved at 3; with the lattice laid at
+  the take's heading alone (a third of the work), moved at 3: the wide search
+  keeps one candidate a place, at the heading the scan fits it best. ⚠ A FIT
+  THAT ONLY SLIDES IS LOOKED ROUND (no take, and no refusal of the wide
+  search's run: 563 scans in a minute, 0.86 m off). ⚠ TWO PLACES THE LOOK
+  CANNOT TELL APART REFUSE EVERY TAKE, neither taken -- and its looks spent,
+  such a take is the base's again (the bound's price; a fit that only slid
+  would else be looked round for good). ⚠ THE WIDE SEARCH'S OWN TAKE, AND THE
+  SEARCH AT EVERY HEADING'S, IS CHECKED BY THE NEXT LOOK (`_put`: the doubt
+  begins again where the belief was put, its looks and its 2 m). ⚠ UP FROM A
+  FALL AN ANCHOR'S WINDOW IS OVER (#741's review; `ScanMatcher.fell`): laid
+  unmatched at a belief the get-up moved, its scans lay the room again where
+  it is not (measured when the lost search's fix still opened one: shoved a
+  second after it, 17 scans laid and 1.30 m off). ⚠ ONLY UP FROM A FALL: a
+  robot that has not fallen is matched as it was, verdict for verdict (202
+  recorded falls replayed with the doubt off: the base's). ⚠ IT BELIEVES THE
+  MAP: a copy of the room `UNIQUE_M` or more away that explains more than the
+  room takes a fallen robot's belief, right or not (a test states it; no pose
+  of 160 on the live maps of 11-08/09), and where the truth explains under
+  0.9 of a scan the look holds no place and the take is the base's. A look is
+  ~40 ms, as the wide search is. ⚠ UP FROM A FALL, A WIDE SEARCH THAT FINDS
+  NOTHING LOOKS AT EVERY HEADING (#690's net; `ScanMatcher.fell`, armed by
+  `HumanoidMission._stood_up`; `TURNED_*`; SimNotes, "A heading lost in a
+  fall, searched for at every heading"): its next `TURNED_SEARCHES` (6, the
+  last only to confirm), ~0.11 s each, a pose taken as the wide search takes
+  one and found again carried by odometry, any scan that fits or a warp
+  ending it, a fall starting the run of refusals again -- ⚠ ONLY AFTER THE
+  SERVED SEARCH (run first, it refused 10 of its right relocations in the
+  lobby, whose scan turned half round fits as well as the truth), ⚠ ITS RIVAL
+  A FIND `TURNED_RIVAL_SHARE` (0.8) AS GOOD (at 0.9 the half turn, better
+  than the truth, was taken once, 3 m and 180 deg off), and ⚠ ONLY WITHIN
+  `TURNED_NEAR_M` (0.5 m) OF WHERE THE BELIEF STOOD UP (walked on, it took 5
+  of 118 onto that half turn). There it refuses about half the lobby's
+  knocked get-ups. ⚠ THE STATION LAYS THE MAP AFRESH: its dock's fix drops
+  the map (the root's commissioned station rule) and the next
+  `ANCHORED_SCANS` (30) scans are laid at the belief it put right, unmatched
+  (`ScanMatcher.anchored`, #422, #681) -- ⚠ NEVER THE LOST SEARCH'S, which
+  walks on at once: its window laid the legs' reckoning into the fresh map,
+  and the far check's docks ended 1.9-3.1 cm off at the median against 0.7 --
+  and `start_at` closes the window. ⚠ ONLY A FIX THAT DROPS THE MAP OPENS ONE
+  (a test reads the code): kept, the region round the station held the offset
+  of the belief that laid it and took the belief back as the window closed
+  (the lobby on the save of 11-22: 10-11 cm within 3 minutes), and #741's
+  relay, which laid again what the fix's next scan saw, left the storeroom's
+  error to come back at the counter (SimNotes, "A station's fix that moves
+  the belief drops the map"). ⚠ THE WINDOW'S SCANS ARE LAID AS THEY COME, ten
+  a second: held to one every 5 s, it lasted 146 s docked and the legs
+  carried a belief 3 cm through it, the region laid along it; a window of one
+  scan slid the fits 3 cm along the lobby on walls one scan thick. ⚠ A RETURN
+  NEARER THAN `MATCH_MIN_M` (1 m) IS NO POINT OF THE FIT (#581's stage 2):
+  what the hands work on, struck by a ring or two at the part's noisiest --
+  matched, the band's matcher moved a dock's belief 40-67 cm in 16-19 s; and
+  every return short of the LIDAR's 8 m reach is (`MATCH_RANGE_M`, #560: at
+  the C1's 6.5 m the park's middle, 8 m from any fence, went unpinned). ⚠ NOT
+  HELD AT THE STATION: after a step toward the seat the tags are out of view,
+  and the belief carries the station between looks -- held on odometry alone,
+  it drifted 4-7 cm over two steps and a seat came out 7 cm wrong. The run,
+  what it found and the window are kept state (a save from before #681's pair
+  restores its window closed: it was a kept map's). ⚠ A scan is still laid in
+  at half its points on walls: a stricter bar kept the living room from being
+  laid over, and refused the scans that re-lay an eroded wall. ⚠ No BLAS
+  product (einsum's own loop); the field is kept state. ⚠
+  `Navigator(match=False)` is a measurement's switch, never a deployment's.
+
+## Walking into the unknown, and places
+
+- **A robot walks into the unknown** (issue #381's walking stage;
+  `mapping/optimistic.py`, `Navigator.OPTIMISTIC`, on in `HumanoidMission`;
+  SimNotes, "Walking into the unknown"): it plans through floor it has not seen
+  at `UNKNOWN_COST` a metre, a known wall grown by the inflation (into the
+  unknown too) is not floor, and no route at all means the walls it saw enclose
+  the goal. The search is scipy's compiled Dijkstra on a 10 cm lattice
+  (`BLOCK`: a gap keeps a path while 3 map cells wide), BUILT ONCE PER GRID
+  SHAPE, a plan only writing its weights -- ⚠ pure-Python A* through the
+  unknown measured 0.5-10 s a far plan. A map still growing is progress
+  (`MAP_GROWTH_CELLS`). `go_to_routine(stop=)` asks a callable every
+  `STOP_EVERY_S` and ends as `DRIVE_STOPPED`, never one of `DRIVE_GAVE_UP`.
+- **A place is a tag merged by identity, never by distance, in the robot's own
+  map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
+  its fixture's drawing (two signs of the row), else its own rotation from a
+  look >= 35 deg off and <= 3 m (square-on PnP swings +-10 deg), else where it
+  was seen from.

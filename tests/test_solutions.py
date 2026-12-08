@@ -15,6 +15,8 @@ import ast
 import math
 from pathlib import Path
 
+import pytest
+
 SRC = Path(__file__).parent.parent / "src" / "pluggybot"
 
 
@@ -419,22 +421,68 @@ def test_solve_refuses_a_feature_whose_kind_has_no_reference(monkeypatch):
   assert "no reference is written for set_table_pass" in solve.refused("pass")
 
 
-def test_solve_names_every_start_one_flight_may_take(monkeypatch, capsys):
-  """`--view` and `--strip` fly one flight, so `--from tour` is refused -- and
-  the refusal names every start one flight may take, the pass's and the
-  kitchen shelf's among them (#682's stage C, the full task, its review: it
-  said "station or store", two of four)."""
+@pytest.mark.parametrize("one", [["--strip"], ["--record", "x.jsonl.gz"]],
+                         ids=["strip", "record"])
+def test_solve_names_every_start_one_flight_may_take(monkeypatch, capsys, one):
+  """`--view`, `--strip` and `--record` fly one flight, so `--from tour` is
+  refused -- and the refusal names every start one flight may take, the
+  pass's and the kitchen shelf's among them (#682's stage C, the full task,
+  its review: it said "station or store", two of four)."""
   import sys
   from pathlib import Path
-  import pytest
   monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
   import solve
-  monkeypatch.setattr(sys, "argv", ["solve.py", "--feature", "kitchen", "--from", "tour", "--strip"])
+  monkeypatch.setattr(sys, "argv", ["solve.py", "--feature", "kitchen", "--from", "tour", *one])
   with pytest.raises(SystemExit):
     solve.main()
   said = capsys.readouterr().err
   for start in ("station", "store", "pass", "shelf", "cart"):
     assert start in said.split("fly one:")[1], said
+
+
+def test_a_recorded_flight_is_the_house_the_site_draws(monkeypatch, tmp_path):
+  """`solve.py --record` (rooftop-media-2026 #525: the table laid, for a
+  video): a flight's stream names the house the site draws, `home_humanoid`
+  and its one robot -- a pair's name would draw a second robot standing
+  beside the first -- carries the job's moments and the robot's narration
+  between its frames, and has the house's scene beside it, the committed
+  fixture's, which the site replays it against."""
+  import gzip
+  import json
+  from pathlib import Path
+  from pluggybot.economy.scoring import evaluate
+  from pluggybot.home import restaurant
+  from pluggybot.lifecycle import HUMANOID_HOME, task_producer
+  monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+  import solve
+  life, _ = solve.hand_life(str(tmp_path), "station", noise="test")
+  out = tmp_path / "kept" / "telemetry.home_humanoid.jsonl.gz"
+  recorder = solve.record_flight(life, str(out))
+  try:
+    # ...the table's job as `challenge.solutions.job_routine` offers it
+    made, secret = task_producer(life.tasks, HUMANOID_HOME, procedures=True)._build(
+      "set_table", restaurant.TABLE)
+    task = life.tasks.offer("set_table", restaurant.TABLE, params=made, secret=secret,
+                            ttl=3000.0, t=float(life.data.time))
+    assert life._claim_task(task.id)
+    life.body.run(life.body.hold_routine(0.2))
+    life._say("laid")
+    life.tasks.resolve(task.id, evaluate("set_table", {}), t=float(life.data.time))
+  finally:
+    recorder.close()
+    life.body.close()
+  lines = [json.loads(line) for line in gzip.open(out, "rt")]
+  header = lines[0]
+  assert header["type"] == "header" and header["model"] == HUMANOID_HOME
+  assert list(header["robots"]) == ["pluggybot"] and header["accepts"] == []
+  said = [m.get("type") for m in lines]
+  for kind in ("task_offered", "task_claimed", "task_resolved", "event"):
+    assert kind in said, kind
+  assert any(m.get("key") for m in lines if "type" not in m), "no keyframe"
+  fixture = Path(__file__).resolve().parents[1] / "protocol" / "scene.home_humanoid.json"
+  assert (json.loads((out.parent / "scene.home_humanoid.json").read_text())
+          == json.loads(fixture.read_text()))
+  assert any((out.parent / "textures").glob("*.png"))
 
 
 def _calls(source: str) -> list[tuple[str, list]]:

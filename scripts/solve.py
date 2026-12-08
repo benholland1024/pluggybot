@@ -12,11 +12,12 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     stage C; a kind with no reference written yet is
                     refused), or `stock_shelf`, the shop's shelf stocked from
                     its cart (#736), or `stock_shelf_far`, from the cart in
-                    the loading zone (#761, not offered; its rack's tags put
-                    into this flight's house, `home.store.LOADING`), or
-                    `clear_table`, the place cleared after a meal into a tray
-                    and a bin (#757, never offered: its things put into the
-                    house for the flight) -- as the
+                    the loading zone (#761; its rack's tags put into this
+                    flight's house where the served one has none,
+                    `home.store.LOADING`), or `clear_table`, the place
+                    cleared after a meal into a tray and a bin (#757; its
+                    things put in so too, `home.restaurant.CLEAR_SERVED`)
+                    -- as the
                     cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
@@ -42,11 +43,22 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     frozen build's commit as the attempt kit seals a held-out
                     chest (`attempts.seed_of`, `held_out`; a dirty tree is
                     refused), each its own noise
+  --record PATH     one flight recorded as the site replays it
+                    (rooftop-media-2026 #525: the table laid, for a video):
+                    the house's stream, named `home_humanoid` and its one
+                    robot, from the first step to the grade -- the frames,
+                    the job's offer, claim and verdict, and the robot's
+                    narration -- and the house's scene and its textures
+                    beside it, as `scripts/attempts.py --record` writes the
+                    counter's. A reference's flight is scripted: no mind is
+                    on the stream (its `accepts` is empty)
 
 Usage:
   MUJOCO_GL=egl uv run python scripts/solve.py --feature drawer --n 8 --jobs 4 --into DIR
   uv run python scripts/solve.py --feature door --from store --view
   MUJOCO_GL=egl uv run python scripts/solve.py --feature chest --from store --strip
+  MUJOCO_GL=egl uv run python scripts/solve.py --feature table --draw 0 \\
+    --record DIR/telemetry.home_humanoid.jsonl.gz
 """
 
 import argparse
@@ -206,8 +218,8 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   `noise`'s noise (None: the robot's own). `stock`: the shop's stock put
   into the house as its job brings it, where the served house has none
   (`home.store.SERVED`), put away until the offer sets it out. `loading`:
-  the loading zone's tags put in too, its job's (#761), which no served
-  house has yet (`home.store.LOADING`): this process's house has them.
+  the loading zone's tags put in too, its job's (#761), where the served
+  house has none (`home.store.LOADING`): this process's house has them.
   `clearing`: a table cleared's things so (#757,
   `home.restaurant.CLEAR_SERVED`)."""
   from pluggybot.body import body_for
@@ -248,11 +260,49 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   return life, viewer
 
 
+def record_flight(life, path: str):
+  """`life`'s flight recorded at `path` as the site replays it (`--record`):
+  the stream the served house's recorder writes (`scripts/serve.py
+  --record`), named the house the site draws (`home_humanoid`), and every
+  event this life raises -- a stroke, an award, the job's offer, claim and
+  verdict, a death -- with the narration as the publisher sends it. The
+  house's scene and its textures are written beside it: the world this
+  flight flew in, which is the committed fixture's while the house is
+  unchanged. Close the recorder once the flight is over."""
+  import json
+  from pluggybot.telemetry import scene as ts
+  from pluggybot.telemetry.protocol import ROBOT_ROOT
+  from pluggybot.telemetry.recorder import TelemetryRecorder
+  cfg = world_config(HUMANOID_HOME)
+  where = Path(path).parent
+  # ...made first: the writer opens the file on its own thread, and a
+  # missing folder there loses the whole recording without a word
+  where.mkdir(parents=True, exist_ok=True)
+  meta = Path(cfg["meta"])
+  scene = ts.scene_dict(life.model, cfg["model_name"],
+                        meta=json.loads(meta.read_text()) if meta.exists() else None)
+  (where / f"scene.{cfg['model_name']}.json").write_text(json.dumps(scene, indent=1) + "\n")
+  ts.export_textures(life.model, where / "textures")
+  recorder = TelemetryRecorder(life.model, life.data, path, model_name=cfg["model_name"],
+                               status_fn=life.telemetry_status, activities=life.activities,
+                               boards=life.boards, ledger=life.ledger, tasks=life.tasks,
+                               grid=life.body.grid, heightmap=life.near_field)
+  life.body.step_hooks.append(recorder.step_hook)
+  for source in (life.boards, life.ledger, life.tasks, life):
+    if source is not None:
+      source.on_event.append(recorder.emit)
+  life.say_hooks.append(lambda t, line: recorder.emit(
+    {"type": "event", "t": round(t, 3), "robot": ROBOT_ROOT, "line": line}))
+  return recorder
+
+
 def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
-             strip: str | None = None, noise: str | None = None) -> dict:
+             strip: str | None = None, noise: str | None = None,
+             record: str | None = None) -> dict:
   """One hand job flown (the module docstring): its row -- the grade, the
   sim and wall seconds, the find, the falls, the belief against the truth,
-  the noise it drew and the procedures' verbs."""
+  the noise it drew and the procedures' verbs. `record`: the flight's
+  stream kept there too (`record_flight`)."""
   from pluggybot.challenge import solutions
   kind, prop = HAND_JOBS[feature]
   noise = noise_of(kind, start, draw) if noise is None else noise
@@ -261,6 +311,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
     life, viewer = hand_life(state_dir, start, "open" if view else None, noise,
                              stock=feature in ("shelf", "far"), loading=feature == "far",
                              clearing=feature == "clear")
+    recorder = record_flight(life, record) if record else None
     data, body = life.data, life.body
     if draw is not None:
       life.tasks.seq = int(draw)
@@ -294,6 +345,9 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
     finally:
       if shots is not None:
         shots.done(run["grade"] if run is not None else None, strip)
+      if recorder is not None:
+        recorder.close()
+        print(f"wrote {record}, and the house's scene and its textures beside it")
       body.close()
       if viewer is not None and not view:
         viewer.close()
@@ -443,9 +497,10 @@ def hands_main(args) -> None:
   `--draw` (0 where none is given), a process each, a row each."""
   import json
   import multiprocessing as mp
-  if args.view or args.strip:
+  if args.view or args.strip or args.record:
     row = hand_job(args.feature, args.start, args.draw, view=args.view,
-                   strip=args.out_strip if args.strip else None, noise=args.noise)
+                   strip=args.out_strip if args.strip else None, noise=args.noise,
+                   record=args.record)
     print(json.dumps({k: v for k, v in row.items() if k != "steps"}))
     return
   specs = [(args.feature, TOUR[i % len(TOUR)] if args.start == "tour" else args.start, k,
@@ -503,6 +558,9 @@ def main() -> None:
                       help="another walking policy's .npz (#682's stage B), walk2 unset")
   parser.add_argument("--strip-out", dest="out_strip", default="solve.png",
                       help="--strip's file")
+  parser.add_argument("--record", default=None, metavar="PATH",
+                      help="one flight's stream, as the site replays it (.jsonl.gz), the "
+                           "house's scene and its textures beside it")
   args = parser.parse_args()
   if args.held_out is not None:
     # ...as the attempt kit refuses them: a held-out draw is sealed with its
@@ -510,8 +568,8 @@ def main() -> None:
     if args.noise is not None:
       parser.error("a held-out draw's noise is sealed with it: --noise flies a draw again "
                    "at a named --draw")
-    if args.view or args.strip:
-      parser.error("--held-out flies a batch: --view and --strip fly one named --draw")
+    if args.view or args.strip or args.record:
+      parser.error("--held-out flies a batch: --view, --strip and --record fly one named --draw")
     if args.draw is not None or args.n != 1:
       parser.error("--held-out N names its own draws: no --draw, no --n")
   if args.walker:
@@ -521,9 +579,9 @@ def main() -> None:
     WALKER = os.environ["SOLVE_WALKER"]
     from pluggybot.humanoid import mission
     mission.WALK_NPZ = Path(WALKER)
-  if args.start == "tour" and (args.view or args.strip):
-    parser.error("--view and --strip fly one: name its start (station, store, pass, shelf or "
-                 "cart), not tour")
+  if args.start == "tour" and (args.view or args.strip or args.record):
+    parser.error("--view, --strip and --record fly one: name its start (station, store, pass, "
+                 "shelf or cart), not tour")
   why = refused(args.feature)
   if why:
     parser.error(why)

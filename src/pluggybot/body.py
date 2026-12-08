@@ -950,6 +950,17 @@ class Body(abc.ABC):
     (#746: `reach.*`, `withdraw.*`, as a `step` measures its own walk). It
     reads nothing afresh."""
 
+  #: How many of its legs' readings have NOT read both soles planted,
+  #: counted up (#803): #740's rule over each reading's last 0.1 s
+  #: (`odometry.PlantedRun`, off its model of itself), a reading its get-up
+  #: took the legs from among them. A verb over which it stood still stood on
+  #: planted soles, and a reach's and a withdraw's feet that turned under
+  #: `steps.PLANTED_TURN_RAD` went nowhere (`steps._feet_went`): a bow
+  #: carries the pelvis over planted feet, and the reckoning read about 1 cm
+  #: of it as the feet moving. None for a body that does not say -- the
+  #: stub's, unless a test sets a count -- its feet read as reckoned.
+  unplanted: int | None
+
   # ---- posture and rest ----------------------------------------------------
 
   #: Resting: the humanoid rests standing (`humanoid.way`).
@@ -1077,6 +1088,8 @@ class StubBody(Body):
   posture = "standing"
   rights_itself = False
   falls = 0
+  #: (no legs: its feet read as reckoned -- a test sets a count)
+  unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)
   draw_ins = ()
   stuck_after_s = 2.0

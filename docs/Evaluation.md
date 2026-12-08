@@ -48,7 +48,7 @@ than of the simulator.
 ⚠ **IT HAD TO BE MADE TRUE (issue #110):** with multisample antialiasing on,
 #110's GPU rendered one scene to different images, and five scripted days
 gave three trajectories. The cameras render without it
-(CLAUDE.md; SimNotes, "The world was not the same world twice").
+(perception/CLAUDE.md; SimNotes, "The world was not the same world twice").
 
 **...and it is what makes the mission stack affordable to refactor.** One
 trajectory per configuration means "behaviour parity" is a hash, not an
