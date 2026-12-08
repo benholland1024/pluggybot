@@ -483,25 +483,28 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import counter as ct
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
   run = next(s for s in solutions.PROCEDURES["checkout"] if s.startswith("def check_out("))
-  body = ast.parse(item).body[0].body
-  assigned = {n.targets[0].id: n.value for n in ast.walk(ast.Module(body=body, type_ignores=[]))
-              if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
-  calls = [n for n in ast.walk(ast.Module(body=body, type_ignores=[])) if isinstance(n, ast.Call)]
-  near_mat = next(c for c in calls if getattr(c.func, "id", "") == "near"
-                  and isinstance(c.args[0], ast.Constant) and c.args[0].value == 106)
+
+  def assignments(source):
+    body = ast.parse(source).body[0].body
+    return {n.targets[0].id: n.value for n in ast.walk(ast.Module(body=body, type_ignores=[]))
+            if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
+  assigned, at_mat = assignments(item), assignments(bag)
+  calls = [n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.Call)]
   to_mat = [c for c in calls if getattr(c.func, "id", "") == "side"][-1]
+  # ...the trip hands the set-down its spread, its grip's offsets and nothing else
+  assert [ast.unparse(c) for c in calls if getattr(c.func, "id", "") == "bag"] == ["bag(f, q, r, oz)"]
 
   def value(node, i, **names):
-    scope = {"i": i, "j": 1 - i, "r": 0.0, "read": lambda name: 0.0, **names}
-    if "f" in assigned:
-      scope["f"] = eval(compile(ast.Expression(assigned["f"]), "f", "eval"), {}, scope)
+    scope = {"i": i, "j": 1 - i, "r": 0.0, "ty": 0.0, "read": lambda name: 0.0, **names}
+    scope["f"] = eval(compile(ast.Expression(assigned["f"]), "f", "eval"), {}, scope)
     return eval(compile(ast.Expression(node), "expr", "eval"), {}, scope)
 
   terms = solutions._checkout_terms()
   # ...the aim across the mat, its tag's reading taken as 0: the mat's middle
   # is `mat_left` from its tag, so what is left over is the aim off the middle
-  aim = {i: value(assigned["w"], i) - terms["mat_left"] for i in (1, 0)}
+  aim = {i: value(at_mat["w"], i) - terms["mat_left"] for i in (1, 0)}
   # ...apart by both products' half-widths and the 2-6 cm a set-down lands
   # off its aim, each inside the grader's room by as much
   room = checkout.MAT_HALF[1] - gc.SPARE_M
@@ -510,15 +513,94 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
   assert room - 0.05 >= aim[1] > 0 > aim[0] >= -(room - 0.05), aim
   assert aim[1] - aim[0] == pytest.approx(2 * solutions.MAT_SPREAD), aim
   for i in (1, 0):
-    # ...where near(106) stands the tag, plus the tag's way to the aim
-    tag_y = value(near_mat.args[2], i)
-    assert tag_y + value(assigned["w"], i) == pytest.approx(solutions.MAT_LEFT), i
-    assert tag_y + value(assigned["w"], i) >= ct.ITEM_LEFT + 0.04, i
+    # ...where the approach stands the tag, plus the tag's way to the aim
+    tag_y = value(at_mat["yt"], i)
+    assert tag_y + value(at_mat["w"], i) == pytest.approx(solutions.MAT_LEFT), i
+    assert tag_y + value(at_mat["w"], i) >= ct.ITEM_LEFT + 0.04, i
     # ...the sidestep from the scanner's stance to the aim's
     assert value(to_mat.args[0], i) == pytest.approx(terms["to_mat"] + aim[i]), i
   back = next(c for c in ast.walk(ast.parse(run)) if isinstance(c, ast.Call)
               and getattr(c.func, "id", "") == "side")
   assert value(back.args[0], 1) == pytest.approx(terms["back"] - aim[1])
+
+
+def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_hides():
+  """At the mat the frame's panel, held up before the left shoulder, hides a
+  corner of the mat's tag once a step has brought it near (round 19's probes
+  at two draws: a ray from the camera to the tag's near corner met the
+  frame, its tag or its panel, 0.70-0.72 of the way there), and `near`
+  answered a look that read nothing with a step of nothing and a last look
+  that ended the run (round 18: 12 frame trips of 26 ended so; no candle's).
+  So the set-down's approach looks as `near` looks and steps as it steps --
+  the same verbs, the same arguments, wherever its looks read and wherever
+  none does -- but where a look after one that read reads nothing, the tag's
+  place is reckoned from that last look by each step's own report, and the
+  steps and the set-down are those the looks would have asked. Read off our
+  reference's own source, run on a tag that a scripted look sees or not and
+  steps that go 60 % of the way asked, each saying how far it went."""
+  from pluggybot.challenge import solutions
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  near = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def near("))
+  terms = solutions._checkout_terms()
+  f, q, r, oz = -solutions.MAT_SPREAD, 0.004, -0.006, 0.03
+  yt = terms["mat_tag_left"] - f
+
+  def fly(source, seen, *args):
+    tag = [terms["mat_ahead"] + 0.105, yt + 0.04, 0.905]
+    said, verbs, looks = {}, [], iter(seen)
+
+    def spot(t):
+      ok = next(looks, False)
+      verbs.append(("spot", t, ok))
+      if ok:
+        said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.z": tag[2]})
+      return ok
+
+    def step(b, d):
+      verbs.append(("step", b, d))
+      went = (0.6 * b, 0.6 * d)
+      tag[0], tag[1] = tag[0] - went[0], tag[1] - went[1]
+      said.update({"step.dx": went[0], "step.dy": went[1], "step.turn": 0.0})
+      return True
+
+    def reach(hand, x, y, z, *turn):
+      verbs.append(("reach", x, y, z))
+      return True
+    ns = {"spot": spot, "step": step, "reach": reach, "sqrt": math.sqrt, "cos": math.cos, "sin": math.sin,
+          "read": lambda name: 0 if name in ("register.lines",) or name.startswith("left.") else said[name],
+          "pull": lambda *a, **kw: True, "move_hand": lambda *a: True, "open_hand": lambda h: True,
+          "wait": lambda s: True, "withdraw": lambda h: True}
+    exec(compile(source, "procedure", "exec"), ns)
+    try:
+      ns[source.split("(")[0][4:]](*args)
+    except KeyError:
+      # ...a reading taken after a bare look that read nothing: in a run that
+      # look has ended it
+      verbs.append(("ended",))
+    return verbs, tag
+  # ...every look reads: the base's verbs, and the set-down aimed off the last look
+  verbs, tag = fly(bag, [True] * 9, f, q, r, oz)
+  based, _ = fly(near, [True] * 9, 106, terms["mat_ahead"], yt, 0)
+  assert [v for v in verbs if v[0] != "reach"] == based
+  assert verbs[-1][0] == "reach" and verbs[-1][1:3] == pytest.approx(
+    (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r))
+  # ...none reads: the base's verbs too, its last look the bare one that ends the run
+  verbs, _ = fly(bag, [False] * 9, f, q, r, oz)
+  based, _ = fly(near, [False] * 9, 106, terms["mat_ahead"], yt, 0)
+  assert verbs == based + [("ended",)]
+  # ...the first reads and the panel hides the rest: no step of nothing, the
+  # steps those the looks would have asked, and the set-down aimed where the
+  # tag truly lies, as the steps reckoned it
+  seen, _ = fly(bag, [True] * 9, f, q, r, oz)
+  verbs, tag = fly(bag, [True] + [False] * 8, f, q, r, oz)
+  assert ("step", 0, 0) not in verbs
+  moved, asked = ([v for v in vs if v[0] != "spot"] for vs in (verbs, seen))
+  assert [v[0] for v in moved] == [v[0] for v in asked] == ["step", "step", "reach"]
+  assert [x for v in moved for x in v[1:]] == pytest.approx([x for v in asked for x in v[1:]])
+  assert verbs[-1][0] == "reach" and verbs[-1][1:4] == pytest.approx(
+    (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r, 0.905 + oz + solutions.CHECKOUT_CLEAR))
+  based, _ = fly(near, [True] + [False] * 8, 106, terms["mat_ahead"], yt, 0)
+  assert ("step", 0, 0) in based
 
 
 def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it_backs_out():
@@ -537,7 +619,8 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
   from pluggybot.challenge import solutions
   from pluggybot.humanoid import parts as hp
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
-  body = ast.parse(item).body[0].body
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  body = ast.parse(bag).body[0].body
 
   def verb(n):
     call = n.value if isinstance(n, ast.Expr) else None
@@ -553,7 +636,7 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
         for m in moves]
   assert at[0] == pytest.approx([0.0, 0.0, solutions.LET_UP]), at
   assert at[1] == pytest.approx([-solutions.LET_OUT, 0.0, 0.0]), at
-  gz = next(n.value for n in ast.walk(ast.Module(body=body, type_ignores=[]))
+  gz = next(n.value for n in ast.walk(ast.parse(item))
             if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "gz")
   for i, top, tag in ((1, stock.CANDLE_H, stock.CANDLE_H), (0, 2 * stock.PANEL[2], stock.PANEL[2])):
     grip = eval(compile(ast.Expression(gz), "gz", "eval"), {},

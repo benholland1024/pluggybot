@@ -1330,15 +1330,20 @@ FAR_LIBRARY, FAR = _far_job()
 #: robot fell); a
 #: sidestep right to the mat, set down
 #: there off the mat's tag straight down from over it (#736's pre-pose behind
-#: the point bows the head into the counter), lowered by the grip's own measure
+#: the point bows the head into the counter) -- the tag looked at as `near`
+#: looks, but where a look after a step reads nothing, its place reckoned
+#: from the last look by the step's own report (`bag`: in round 18, 12 trips
+#: of 26 with the frame in the hand ended there, 9 of them on a step toward
+#: the tag, which at both draws probed put it under a corner of the frame's
+#: panel; the candle's 71 looks all read) -- lowered by the grip's own measure
 #: where the press left it high, let go, raised over it and backed out;
 #: squared off the counter's right tag and the mat's (its
 #: stance turned 14 deg by then in a flight, and the long sidestep back walked
 #: 0.26 m off the counter) and back to the next, each sidestep
 #: stepping back the drift toward the counter its legs counted (2-9 cm a 0.45
 #: m step right). What flying took is SimNotes', "A checkout at the store".
-#: Five sources: the steps (`side`, `near`, `square`), one product's trip
-#: (`item`), and the run.
+#: Six sources: the steps (`side`, `near`, `square`), the set-down at the mat
+#: (`bag`), one product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
   e=0
   for j in range(6):
@@ -1372,6 +1377,37 @@ CHECKOUT_NEAR = '''def near(t,xt,yt,o):
     if s*(s<%(least)g)>0:b=%(least)g*b/s;d=%(least)g*d/s
     if not step(b,d):pass
   spot(t)
+'''
+CHECKOUT_BAG = '''def bag(f,q,r,oz):
+  n=read("register.lines");c=0;k=0;tx=0;ty=0;tz=0;yt=%(mat_tag_left)g-f
+  for j in range(3):
+    if k==0:
+      b=0;d=0
+      if spot(106):c=1;tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
+      if c==1:b=tx-%(mat_ahead)g;d=ty-yt
+      if c*(b*b+d*d<=0.0009)+(read("register.lines")>n)>0:k=1
+    if k==0:
+      s=sqrt(b*b+d*d)
+      if s*(s<%(least)g)>0:b=%(least)g*b/s;d=%(least)g*d/s
+      if not step(b,d):pass
+      u=tx-read("step.dx");v=ty-read("step.dy");a=read("step.turn");tx=u*cos(a)+v*sin(a);ty=v*cos(a)-u*sin(a)
+  if k==0:
+    if c==1:
+      if spot(106):tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
+  if c==0:
+    spot(106)
+    tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
+  x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g
+  if not reach("left",x,w,z,1,0,0,0,1,0):
+    if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
+  pull("left",0,0,-1,6,%(press)g,give=0)
+  h=read("left.z")-z+%(clear)g
+  if h>%(high)g:
+    if not move_hand("left",read("left.x"),read("left.y"),read("left.z")-h+%(rest_over)g):pass
+  open_hand("left");wait(0.3)
+  if not move_hand("left",read("left.x"),read("left.y"),read("left.z")+%(let_up)g):pass
+  if not move_hand("left",read("left.x")-%(let_out)g,read("left.y"),read("left.z")):pass
+  withdraw("left")
 '''
 CHECKOUT_ITEM = '''def item(t,i):
   j=1-i;g=0;n=0;f=%(spread)g*(i-j)
@@ -1423,18 +1459,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     if not reach("left",ax,ay,az,1,0,0,0,1,0):pass
   side(%(to_mat)g+f)
   square(88,106,%(mat_square)g)
-  near(106,%(mat_ahead)g,%(mat_tag_left)g-f,0)
-  x=read("spot.x")-%(mat_back)g-q;w=read("spot.y")+%(mat_left)g+f-r;z=read("spot.z")+oz+%(clear)g
-  if not reach("left",x,w,z,1,0,0,0,1,0):
-    if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
-  pull("left",0,0,-1,6,%(press)g,give=0)
-  h=read("left.z")-z+%(clear)g
-  if h>%(high)g:
-    if not move_hand("left",read("left.x"),read("left.y"),read("left.z")-h+%(rest_over)g):pass
-  open_hand("left");wait(0.3)
-  if not move_hand("left",read("left.x"),read("left.y"),read("left.z")+%(let_up)g):pass
-  if not move_hand("left",read("left.x")-%(let_out)g,read("left.y"),read("left.z")):pass
-  withdraw("left")
+  bag(f,q,r,oz)
 '''
 CHECKOUT_APPROACH = '''def to_checkout():
   budget(steps=40,seconds=900)
@@ -1699,7 +1724,8 @@ def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
                               "pb": checkout.PAIR_B,
                               "stance_left": round(ct.CHECKOUT_SOURCES["checkout_candle"][0][1]
                                                    - ct.ITEM_LEFT, 4)}
-  return (CHECKOUT_SIDE % terms, CHECKOUT_NEAR % terms, CHECKOUT_SQUARE, CHECKOUT_ITEM % terms), (walk, CHECKOUT_RUN % terms)
+  return ((CHECKOUT_SIDE % terms, CHECKOUT_NEAR % terms, CHECKOUT_SQUARE, CHECKOUT_BAG % terms,
+           CHECKOUT_ITEM % terms), (walk, CHECKOUT_RUN % terms))
 
 
 CHECKOUT_LIBRARY, CHECKOUT = _checkout_job()
