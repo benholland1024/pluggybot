@@ -530,7 +530,7 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   "stock_shelf_far": shelf.eval_shelf,
   # ...and the place cleared (#757, stage 1)
   "clear_table": clear.eval_clear,
-  # ...and the places cleared at two tables (#758, stage 1: unoffered, unpaid)
+  # ...and the places cleared at two tables (#758, stage 1)
   "clear_tables": clears.eval_clears,
 }
 

@@ -165,9 +165,11 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   areas, one interface -- the shelf's stock served with its job,
   `store.SERVED`, #736; ⚠ its full task, the stock on the same cart in the
   loading zone (`stock_shelf_far`, #761: `store.set_outs` by kind), served
-  with the rack's tags 85-86, `store.LOADING`, and a table cleared's things
+  with the rack's tags 85-86, `store.LOADING`, a table cleared's things
   served without its job, `restaurant.CLEAR_SERVED`, #757: its kind is in no
-  rotation, its bar unmet on the release's code), and an offer made
+  rotation, its bar unmet on the release's code, and two tables cleared's
+  with theirs, table 1's south chair taken away, `restaurant.TABLES_SERVED`,
+  #758), and an offer made
   between the world's last save and a crash has its prop set out again once the
   world is back (`set_out_unseen`, off the board's count the save keeps,
   `boardSeq`, never a stamp; #610); ⚠ NO OFFER LANDS ON A PROP A ROBOT IS
@@ -178,7 +180,9 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   -- the loading zone's too where a house has it (#761) --, and the table's
   pieces and card -- a table cleared's spots, tray and bin too, where a house
   has them (#757: the bin's box on the floor past the table's corner holds
-  every table kind's offer while a robot's leg stands by it) --, every kind's
+  every table kind's offer while a robot's leg stands by it), and table 1's
+  place, the bus tray and the aisle's bin where a house has them (#758) --,
+  every kind's
   spots at once, offered or kept for its offering (keyed to the rotation
   alone, a rotation changed by data would set pieces into a hand: so
   set_table's offers also wait on a hand over the pass's

@@ -18,9 +18,9 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     cleared after a meal into a tray and a bin (#757; its
                     things put in so too, `home.restaurant.CLEAR_SERVED`),
                     or `clear_tables`, two places cleared into a bus tray
-                    and the bin (`--feature tables`, #758, never offered:
-                    table 1's chair taken away and its things put in for
-                    the flight) -- as the
+                    and the bin (`--feature tables`, #758; table 1's chair
+                    taken away and its things served with it,
+                    `home.restaurant.TABLES_SERVED`) -- as the
                     cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop

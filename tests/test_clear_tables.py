@@ -746,8 +746,8 @@ def test_the_second_places_card_is_a_place_where_the_world_has_it():
 def test_a_world_without_the_second_place_is_refused_its_set_out(tmp_path):
   """A table cleared's world (`attach_clearing` alone) has no second place
   or bus tray: an offer of the kind there is a KeyError, which the
-  lifecycle's set-out says and sets nothing -- as in every served house in
-  stage 1, which has neither (#757's rule)."""
+  lifecycle's set-out says and sets nothing -- as in a house built with
+  `TABLES_SERVED` False, which has neither (#757's rule)."""
   model, data = _world(tables=False)
   assert restaurant.clearing_present(model) and not restaurant.tables_present(model)
   assert not restaurant.sets_out(model, KIND) and restaurant.sets_out(model, "clear_table")
@@ -769,7 +769,7 @@ def test_a_world_without_the_second_place_is_refused_its_set_out(tmp_path):
 def test_an_offer_whose_things_the_world_has_not_is_never_held_back(tmp_path, kind, clearing):
   """An offer at the table of a kind whose things this world has not --
   this kind without the second place, #757's without its tray and bin, as
-  in every served house -- is never held back as #802 holds one a restart
+  in a house built without them -- is never held back as #802 holds one a restart
   put away for a robot standing where its things go (`_held_back`): its
   set-out is refused and said (above), its things stay away for want of
   them, and it is shown (`shown_offers`) and taken as any other, never
@@ -789,16 +789,18 @@ def test_an_offer_whose_things_the_world_has_not_is_never_held_back(tmp_path, ki
 # ---- the served house, the tags, the kind, its rows and its words -----------------------
 
 
-def test_no_served_house_has_the_second_place_and_its_chair_stands(monkeypatch):
-  """Stage 1: what the second place adds is put into a house for an offline
-  flight alone (`scripts/solve.py --feature tables`), so the served world --
-  its geometry's fingerprint, both robots' maps -- is as it was, table 1's
-  south chair in it; under the flag, the house has the second place and
-  #757's things, the chair taken away, and its card is a place."""
+def test_the_served_house_has_the_second_place_its_chair_taken_and_they_moved_its_fingerprint(
+    monkeypatch):
+  """Offered, what the second place adds is compiled into the served house,
+  put away until its offer sets it out, #757's things with it, table 1's
+  south chair taken away and its card a place -- which moved the world's
+  geometry fingerprint (`continuation.fingerprint`: both robots' maps
+  dropped at that deploy). `TABLES_SERVED` False is the house before it,
+  the chair standing."""
   from pluggybot.continuation import fingerprint
   from pluggybot.humanoid import world as humanoid_world
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
-  assert restaurant.TABLES_SERVED is False
+  assert restaurant.TABLES_SERVED is True
   tx, ty = hw.DINING_TABLES[ct.TABLES_I]
 
   def south_chairs(model) -> list[str]:
@@ -807,22 +809,23 @@ def test_no_served_house_has_the_second_place_and_its_chair_stands(monkeypatch):
     return [n for n in names if n.startswith(f"dining_table_{ct.TABLES_I}_chair")
             and model.body(n).pos[1] < ty - hw.DINING_TABLE_HALF[1]]
   spec = humanoid_world.home_spec()
-  assert spec.body(restaurant.TABLES_CHAIR) is not None
+  assert spec.body(restaurant.TABLES_CHAIR) is None
   served = spec.compile()
-  assert south_chairs(served) == [restaurant.TABLES_CHAIR]
-  assert not restaurant.tables_present(served)
-  assert 100 not in world_config(HUMANOID_HOME)["places"]
-  if not restaurant.CLEAR_SERVED:
-    restaurant.attach_clearing(spec)
-  restaurant.take_chair(spec)
-  restaurant.attach_tables(spec)
-  assert fingerprint(spec.compile()) != fingerprint(served), "were they served, it would move"
-  monkeypatch.setattr(restaurant, "TABLES_SERVED", True)
-  flown = humanoid_world.home_spec()
-  assert flown.body(restaurant.TABLES_CHAIR) is None
-  assert south_chairs(flown.compile()) == [], "no chair where the second place's robot stands"
-  assert flown.body(cl.BUS_TRAY) is not None and flown.body("tray") is not None
+  assert south_chairs(served) == [], "no chair where the second place's robot stands"
+  assert restaurant.tables_present(served) and restaurant.clearing_present(served)
+  assert restaurant.sets_out(served, KIND)
+  data = mujoco.MjData(served)
+  mujoco.mj_forward(served, data)
+  assert restaurant.away(served, data, restaurant.TABLE), "put away until an offer"
   assert 100 in world_config(HUMANOID_HOME)["places"]
+  monkeypatch.setattr(restaurant, "TABLES_SERVED", False)
+  before = humanoid_world.home_spec()
+  assert before.body(restaurant.TABLES_CHAIR) is not None
+  before = before.compile()
+  assert south_chairs(before) == [restaurant.TABLES_CHAIR]
+  assert not restaurant.tables_present(before) and restaurant.clearing_present(before)
+  assert 100 not in world_config(HUMANOID_HOME)["places"]
+  assert fingerprint(before) != fingerprint(served), "serving them moved it"
 
 
 def test_the_tags_are_the_registrys_each_its_own_drawn_at_the_first_places_sizes():
@@ -850,13 +853,20 @@ def test_the_tags_are_the_registrys_each_its_own_drawn_at_the_first_places_sizes
     assert tags.TAG_SIZES[ours] == tags.TAG_SIZES[theirs], ours
 
 
-def test_the_kind_is_offered_nowhere_and_its_rows_pay_nothing_shown_to_no_mind():
+def test_the_kind_is_offered_in_the_house_alone_paid_for_its_time_and_the_check_not():
+  """Ben's word on #758: the house's cadence names `clear_tables` and the
+  default's does not, its row paid as the table's are for their time (90 a
+  16 minutes: 202.5 for its 36, rounded half up, Ben's to round) and shown
+  where it is offered, the check's row -- the practice's -- paying
+  nothing."""
   from pluggybot.economy.cadence import CADENCE_PATH, Cadence
   from pluggybot.lifecycle import HUMANOID_HOME, _hand_grader
   from pluggybot.mind.overseer import world_kinds
   rows = json.loads((SRC / "economy" / "challenges.json").read_text())["tasks"]
+  assert rows["clears"]["base"] == 0 and rows["clears"].get("bonus", 0) == 0
+  assert rows[KIND]["base"] == math.floor(90 * KINDS[KIND].minutes / 16 + 0.5) == 203
+  assert rows[KIND].get("bonus", 0) == 0
   for row in ("clears", KIND):
-    assert rows[row]["base"] == 0 and rows[row].get("bonus", 0) == 0, row
     assert rows[row]["shown"] is False, row
     assert row in scoring.EVALUATORS and row in scoring.SAMPLERS, row
     assert row not in scoring.default_table().offered, row
@@ -865,9 +875,10 @@ def test_the_kind_is_offered_nowhere_and_its_rows_pay_nothing_shown_to_no_mind()
   assert scoring.SAMPLERS[KIND] is clears.sample_clears and clears.HOLD_S == lid.HOLD_S
   assert KINDS[KIND].target_kind == "table" and KINDS[KIND].draws
   assert restaurant.SET_OUTS[KIND] is ct.tables_set_out
-  worlds = ["", *json.loads(CADENCE_PATH.read_text())["worlds"]]
-  assert not any(KIND in Cadence.load(w, CADENCE_PATH).kinds for w in worlds)
-  assert KIND not in world_kinds(HUMANOID_HOME)
+  worlds = json.loads(CADENCE_PATH.read_text())["worlds"]
+  assert [w for w in ["", *worlds] if KIND in Cadence.load(w, CADENCE_PATH).kinds] == [HUMANOID_HOME]
+  assert KIND in world_kinds(HUMANOID_HOME)
+  assert restaurant.TABLES_SERVED is True
 
 
 def test_the_sentence_says_the_graders_own_numbers_within_the_cap():

@@ -27,11 +27,10 @@ of the rotation (`cadence.json`).
 Clearing several tables (#758, stage 1) adds table 1's place -- its plate,
 fork and can and its card -- and the bus tray on table 1, takes table 1's
 south chair away, and shares #757's can and bin (`attach_tables`,
-`take_chair`): in no served house until its job is offered
-(`TABLES_SERVED`). Its kind is offered at table 0, so the board holds one of
-the table's kinds at a time; each kind's set-out puts every other kind's
-things away -- the bus tray wears the tray's tag (98), and the two trays are
-never out together.
+`take_chair`): in the served house, its job offered (`TABLES_SERVED`). Its
+kind is offered at table 0, so the board holds one of the table's kinds at
+a time; each kind's set-out puts every other kind's things away -- the bus
+tray wears the tray's tag (98), and the two trays are never out together.
 """
 
 from __future__ import annotations
@@ -63,12 +62,14 @@ SURFACE_Z = ct.TABLE_H
 CLEAR_SERVED = True
 #: What clearing several tables adds (#758, `activity.clearing`): table 1's
 #: place, its card and the bus tray, its south chair taken away (#758's call
-#: 1, as table 0's is) -- in a served house only once its job is offered, as
-#: a table cleared's (`CLEAR_SERVED`): the bodies and the chair gone would
-#: move the world's geometry fingerprint. An offline flight puts them in, and
-#: #757's things with them, whose can and bin it shares (`attach_tables`,
-#: `take_chair`, `attach_clearing`; `scripts/solve.py --feature tables`).
-TABLES_SERVED = False
+#: 1, as table 0's is) -- in the served house, its job offered, beside a
+#: table cleared's things, whose can and bin it shares (`attach_tables`,
+#: `take_chair`, `attach_clearing`). Its bodies and the chair gone are in the
+#: world's geometry fingerprint (`continuation.fingerprint`): flipping this
+#: drops both robots' maps. False takes them out of the served house, and its
+#: kind's cadence row goes with them: an offer of it in a world without them
+#: is said and sets nothing (`sets_out`).
+TABLES_SERVED = True
 #: Table 1's south chair, where the second place is cleared from (#758's
 #: call 1): the generator's `chairs`' second.
 TABLES_CHAIR = f"dining_table_{ct.TABLES_I}_chair_1"
@@ -284,7 +285,7 @@ def sets_out(model, kind: str) -> bool:
   the dishware, and for a table cleared its tray, bin and pieces too
   (`attach_clearing`), which a world compiled without them lacks -- and
   for several tables table 1's place and the bus tray (`attach_tables`),
-  which no served house has in #758's stage 1."""
+  which a house built with `TABLES_SERVED` False lacks."""
   if not present(model):
     return False
   if SET_OUTS.get(kind) is ct.clear_set_out:

@@ -58,7 +58,8 @@
         "set_table_shelf": 25.164,
         "stock_shelf": 11.928,
         "stock_shelf_far": 18.798,
-        "clear_table": 16.975
+        "clear_table": 16.975,
+        "clear_tables": 23.12
       },
       "exploreWhPerS": 0.048213,
       "chargeW": 338.8,

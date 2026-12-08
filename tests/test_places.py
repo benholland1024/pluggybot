@@ -1168,9 +1168,10 @@ def test_find_is_a_verb_where_the_world_has_places_and_nothing_presses(monkeypat
   from pluggybot.perception.tags import COUNTER_TAG_IDS
   facts = world_facts(HUMANOID_HOME)
   boards = tuple(t for ids in BOARD_TAG_IDS.values() for t in ids)
+  from pluggybot.home.restaurant import TABLES_PLACE_TAGS
   from pluggybot.perception.tags import LABEL_TAG_IDS, LOADING_TAG_IDS, PLACE_TAG_IDS
   assert facts.places == (PLATE_TAG_IDS + boards + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS
-                          + LABEL_TAG_IDS + LOADING_TAG_IDS)
+                          + LABEL_TAG_IDS + LOADING_TAG_IDS + TABLES_PLACE_TAGS)
   assert "find" in facts.verbs and "press" not in st.VERBS, "no verb presses a plate"
   assert st.check_step(st.VERBS["find"], {"tag": FEED, "x": 25.2, "y": -2.4}, facts) == []
   assert "no place" in st.check_step(st.VERBS["find"], {"tag": 99, "x": 0, "y": 0}, facts)[0]

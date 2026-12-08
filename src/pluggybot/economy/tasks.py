@@ -263,11 +263,12 @@ FAR_MINUTES = 44
 #: call, 599.7 s, rounded up (by its flight's clock, 611.0 s, 31) -- a claim
 #: leaves about 1,200 s. Its bar's flights were graded under 30.
 CLEAR_MINUTES = 30
-#: ...and the places cleared at two tables' (#758, stage 1; NOT OFFERED): the
-#: table's rule, three times the slowest pass of its bar's flights from the
-#: claim to the call, 701.74 s (a sealed draw's; over the tour 680.99, 35),
-#: rounded up -- a claim leaves about 1,460 s. Its bar's flights were graded
-#: under 40; the bar was not met (Challenges.md §15).
+#: ...and the places cleared at two tables' (#758, stage 1; offered,
+#: Challenges.md §15): the table's rule, three times the slowest pass of its
+#: first bar's flights from the claim to the call, 701.74 s (a sealed draw's;
+#: over the tour 680.99, 35), rounded up -- a claim leaves about 1,460 s. Its
+#: bar on the release's code, met, read 686.03 s at most (35 by the rule):
+#: Ben's to round.
 TABLES_MINUTES = 36
 
 
@@ -461,16 +462,17 @@ KINDS: dict[str, TaskKind] = {
   # 0's (card 93) and table 1's (card 100), each a plate, a fork and a drink
   # can, cleared into the bus tray on table 1 and the bin in the aisle its
   # offer sets out (`home.restaurant.SET_OUTS`), graded by the clears check's
-  # evaluator (`challenge/clears.py`). NOT OFFERED and in no world's cadence;
-  # its things are in no served house (`restaurant.TABLES_SERVED`). Its
-  # sentence is #758's draft for Ben, the stack's 3 cm said and cut to the
-  # cap (`MAX_DESCRIPTION`). MEASURED (`energy_spike.py` at fbd2c412, its
-  # things compiled in for the flight): from the house's station, the dearest
-  # of the three, draw 0, the area remembered, 23.119 Wh over 540.6 s, a pass
-  # -- rounded up; from the research center's 21.019 Wh, its job FAILED
-  # (table 1's can's take missed, so that can's trip never flew and a pass
-  # costs more), from the mall's 20.041. No `energy.json` row while no world
-  # offers it.
+  # evaluator (`challenge/clears.py`). Offered on Ben's word, its things put
+  # into the served house (`restaurant.TABLES_SERVED`), paid for its time as
+  # the table's is, the one table its kinds share taking one job at a time
+  # (the producer's per-target rule). Its sentence is #758's draft for Ben,
+  # the stack's 3 cm said and cut to the cap (`MAX_DESCRIPTION`). MEASURED
+  # (`energy_spike.py` at fbd2c412, its things compiled in for the flight):
+  # from the house's station, the dearest of the three, draw 0, the area
+  # remembered, 23.119 Wh over 540.6 s, a pass -- rounded up; from the
+  # research center's 21.019 Wh, its job FAILED (table 1's can's take missed,
+  # so that can's trip never flew and a pass costs more), from the mall's
+  # 20.041 (`energy.json`).
   "clear_tables": TaskKind(
     "clear_tables", task="clear_tables", target_kind="table",
     template="Clear the places at the cards in the restaurant: every dish into the bus tray, the "

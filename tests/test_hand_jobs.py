@@ -1310,10 +1310,12 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
 #: cleared (#757; Ben's word of 12-07), its bar's tour half unmet on the
 #: release's code (Challenges.md §14), its things served all the same.
 KEPT_FOR_OFFERING = ("clear_table",)
-#: ...and the kinds built and graded but never offered, paid nothing: two
-#: tables cleared (#758's stage 1, its things in no served house) -- the
-#: shelf stocked from the loading zone offered on Ben's word of 12-07
-NEVER_OFFERED = ("clear_tables",)
+#: ...and the kinds built and graded but never offered, paid nothing: none
+#: now -- two tables cleared (#758's stage 1) is offered on Ben's word, its
+#: things served with it -- kept, as the slot above is, for the next kind
+#: built before its offering, which the test below would otherwise read as
+#: offered
+NEVER_OFFERED = ()
 
 
 def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
@@ -1361,7 +1363,7 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   # from the pass and from the kitchen's shelf, each once its bar was met on
   # the release tree (#682's stage C), and since Ben's word of 12-07 the
   # shelf stocked from the loading zone (#761), the place cleared (#757) kept
-  # for its offering
+  # for its offering, and since Ben's word on #758 two tables cleared
   assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) - set(NEVER_OFFERED) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in said:
