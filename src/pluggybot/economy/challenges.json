@@ -171,6 +171,20 @@
       "bonus": 0,
       "shown": false,
       "detail": "Clear the place at the card on the restaurant's table, within the minutes the job gives from when you take it, without falling: the trash, the can and the napkin, into the bin on the floor beyond the table's corner to your right as you face the card, each resting in it; the plates into the tray on the table to your left, one flat on its floor and the other flat on it, their middles within 3 cm; the cup, upright, and the fork into the tray, each dish resting under its rim. The dishes set down -- while nothing of yours holds one, it may not come down faster than 0.5 m/s -- and everything let go of. Graded on where the pieces rest when you say you are done and 5 s later, on what touches them in between and on whether you fell since you took the job; how you move them is up to you."
+    },
+    "clears": {
+      "tier": "auto",
+      "base": 0,
+      "bonus": 0,
+      "shown": false,
+      "detail": "Clear the places at the cards within the time your set-out allows -- the trash into the bin, each piece's middle inside its walls and its lowest point under its rim; the dishes into the bus tray, the plates one stack, the lowest flat on its floor and each other flat on the one under it, its middle within 3 cm of that one's, each dish's middle inside the tray's walls and its lowest point under its rim -- the dishes set down, never dropped, and everything let go of, without falling. Graded on where the pieces rest 5 s after you finish and on whether you fell; how you move them is up to you."
+    },
+    "clear_tables": {
+      "tier": "auto",
+      "base": 0,
+      "bonus": 0,
+      "shown": false,
+      "detail": "Clear the places at the cards on the restaurant's two tables, within the minutes the job gives from when you take it, without falling: each place's can into the bin on the floor in the aisle behind the second place, resting in it; each place's plate and fork into the bus tray on the second table, the plates one stack, the lowest flat on the tray's floor and the other flat on it, its middle within 3 cm of the lower one's, each dish resting under the tray's rim. The dishes set down -- while nothing of yours holds one, it may not come down faster than 0.5 m/s -- and everything let go of. Graded on where the pieces rest when you say you are done and 5 s later, on what touches them in between and on whether you fell since you took the job; how you move them is up to you."
     }
   }
 }

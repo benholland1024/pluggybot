@@ -263,6 +263,12 @@ FAR_MINUTES = 44
 #: call, 599.7 s, rounded up (by its flight's clock, 611.0 s, 31) -- a claim
 #: leaves about 1,200 s. Its bar's flights were graded under 30.
 CLEAR_MINUTES = 30
+#: ...and the places cleared at two tables' (#758, stage 1; NOT OFFERED): the
+#: table's rule, three times the slowest pass of its bar's flights from the
+#: claim to the call, 701.74 s (a sealed draw's; over the tour 680.99, 35),
+#: rounded up -- a claim leaves about 1,460 s. Its bar's flights were graded
+#: under 40; the bar was not met (Challenges.md §15).
+TABLES_MINUTES = 36
 
 
 KINDS: dict[str, TaskKind] = {
@@ -450,6 +456,31 @@ KINDS: dict[str, TaskKind] = {
              "These were set out at t={offered}, when this job was offered. No errand does "
              "this: write the procedure.",
     estimate_wh=16.98, discharge="procedure", draws=True, minutes=CLEAR_MINUTES),
+  # CLEARING SEVERAL TABLES (#758, #560's bussing task, its second rung,
+  # stage 1; Ben's nine defaults of 11-30): two places after a meal, table
+  # 0's (card 93) and table 1's (card 100), each a plate, a fork and a drink
+  # can, cleared into the bus tray on table 1 and the bin in the aisle its
+  # offer sets out (`home.restaurant.SET_OUTS`), graded by the clears check's
+  # evaluator (`challenge/clears.py`). NOT OFFERED and in no world's cadence;
+  # its things are in no served house (`restaurant.TABLES_SERVED`). Its
+  # sentence is #758's draft for Ben, the stack's 3 cm said and cut to the
+  # cap (`MAX_DESCRIPTION`). MEASURED (`energy_spike.py` at fbd2c412, its
+  # things compiled in for the flight): from the house's station, the dearest
+  # of the three, draw 0, the area remembered, 23.119 Wh over 540.6 s, a pass
+  # -- rounded up; from the research center's 21.019 Wh, its job FAILED
+  # (table 1's can's take missed, so that can's trip never flew and a pass
+  # costs more), from the mall's 20.041. No `energy.json` row while no world
+  # offers it.
+  "clear_tables": TaskKind(
+    "clear_tables", task="clear_tables", target_kind="table",
+    template="Clear the places at the cards in the restaurant: every dish into the bus tray, the "
+             "plates stacked flat, each one's middle within 3 cm of the one under it; the trash "
+             "into the bin. The dishes set down, never coming down faster than 0.5 m/s while "
+             "nothing of yours holds them; all let go of, within {minutes} minutes of taking this "
+             "job, without falling; graded when you say you are done and 5 s later. These were "
+             "set out at t={offered}, when this job was offered. No errand does this: write the "
+             "procedure.",
+    estimate_wh=23.12, discharge="procedure", draws=True, minutes=TABLES_MINUTES),
 }
 
 #: The hand jobs' graders (#559, #560): each served job's row is its own --
@@ -459,7 +490,7 @@ KINDS: dict[str, TaskKind] = {
 HAND_JOBS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "place",
              "open_chest": "lid", "set_table": "table", "set_table_pass": "table",
              "set_table_shelf": "table", "stock_shelf": "shelf", "stock_shelf_far": "shelf",
-             "clear_table": "clear"}
+             "clear_table": "clear", "clear_tables": "clears"}
 
 
 def kind_names() -> list[str]:

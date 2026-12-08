@@ -1202,7 +1202,8 @@ def test_a_bare_offer_gives_its_kinds_minutes_and_is_graded_on_them(tmp_path):
     assert task.params["minutes"] == KINDS[kind].minutes
   assert {KINDS[k].minutes for k in HAND_JOBS
           if k not in ("set_table", "place_cube", "set_table_pass", "set_table_shelf",
-                       "stock_shelf", "stock_shelf_far", "clear_table")} == {HAND_MINUTES}
+                       "stock_shelf", "stock_shelf_far", "clear_table",
+                       "clear_tables")} == {HAND_MINUTES}
   life = _life(tmp_path)
   task = life.tasks.offer("open_drawer", "drawer", ttl=3000.0, t=float(life.data.time))
   life.tasks.tasks[task.id] = replace(task, params={})
@@ -1309,11 +1310,10 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
 #: cleared (#757; Ben's word of 12-07), its bar's tour half unmet on the
 #: release's code (Challenges.md §14), its things served all the same.
 KEPT_FOR_OFFERING = ("clear_table",)
-#: ...and the kinds built and graded but never offered, paid nothing: none
-#: now, the last two offered on Ben's word of 12-07 -- kept, as the slot
-#: above is, for the next kind built before its offering, which the test
-#: below would otherwise read as offered
-NEVER_OFFERED = ()
+#: ...and the kinds built and graded but never offered, paid nothing: two
+#: tables cleared (#758's stage 1, its things in no served house) -- the
+#: shelf stocked from the loading zone offered on Ben's word of 12-07
+NEVER_OFFERED = ("clear_tables",)
 
 
 def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():

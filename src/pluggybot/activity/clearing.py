@@ -25,10 +25,21 @@ table of pieces, measured on 11-26):
 THE HIDDEN PARAMETERS (`Load`, drawn by `draw`): what each piece weighs and
 how it slides. ⚠ THE TRUTH IS KEPT AS `Task.secret` IS: never in the
 robot's context.
+
+CLEARING SEVERAL TABLES (#758, stage 1; Ben's nine defaults of 11-30) adds
+table 1's place -- its card (tag 100), and a plate, a fork and a drink can,
+table 0's drawings, each its own tag (102, 104, 105) -- and the BUS TRAY
+every dish of both places goes into, on table 1's corner nearer table 0:
+#757's tray widened to two places' dishes, its tag (98) on a flag past its
+far corner, where a stack never covers it and nothing put in leans on it.
+The trash goes into #757's bin, stood in the aisle behind table 1's place.
+⚠ THE BUS TRAY WEARS THE TRAY'S TAG: the two are never set out together
+(`home.restaurant.set_out`).
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -100,16 +111,79 @@ def draw(seed: int) -> Load:
   return Load(**{n: float(rng.uniform(*r)) for n, r in RANGES.items()})
 
 
+#: TABLE 1'S PLACE (#758): its pieces -- the plate, the fork and the can of
+#: table 0's drawings -- its card, and the bus tray (below).
+TABLES_PIECES = ("plate_t1", "fork_t1", "can_t1")
+TABLES_CARD = "place_card_t1"
+BUS_TRAY = "bus_tray"
+TABLES_BODIES = (*TABLES_PIECES, TABLES_CARD, BUS_TRAY)
+#: Each one's tag: table 1's own, and the tray's for the bus tray.
+TABLES_TAG_OF = {TABLES_CARD: 100, "plate_t1": 102, "fork_t1": 104, "can_t1": 105,
+                 BUS_TRAY: TAG_OF["tray"]}
+#: THE BUS TRAY: its inside's half-extents -- along its frame's x, away from
+#: a robot putting to it from the gap between the tables, and its y, across
+#: -- m, its walls, floor and rim the tray's: about 400 x 300 mm (#758: two
+#: places' plates stacked, 0.18 across, their cups standing and their forks,
+#: with the 4 cm a put lands off its aim).
+BUS_IN = (0.15, 0.20)
+#: ITS FLAG (#758's call 6, the default): a card standing on the table past
+#: the far wall at the tray's right corner as a robot putting faces it, its
+#: face toward that robot -- its half-extents (across, thick, tall), how far
+#: past the far wall it stands and its tag's middle over the table, m. ⚠ A
+#: corner, clear of the wall, its tag's foot 2.4 cm over the rim: at the
+#: wall's middle the rim hid a tag at the place card's height from the
+#: standoff, and one raised clear of it was leaned on by the fork put in. ⚠
+#: The RIGHT corner, past the plates' half: at the left it stood beside a
+#: plate's put's picture, 39-42 deg off its stance (SimNotes, "Clearing two
+#: tables").
+BUS_FLAG = (0.06, 0.003, 0.085)
+BUS_FLAG_GAP = 0.02
+BUS_TAG_Z = 0.11
+#: ...its middle in the tray's frame (x away from a robot putting, y to its
+#: left), m.
+BUS_FLAG_AT = (BUS_IN[0] + TRAY_WALL + BUS_FLAG_GAP + BUS_FLAG[1],
+               -(BUS_IN[1] + TRAY_WALL - BUS_FLAG[0]))
+
+
+@dataclass(frozen=True)
+class TablesLoad:
+  """Table 1's hidden parameters (#758): what its plate, fork and can weigh
+  (kg) and their sliding friction (table 0's are `dishware.draw`'s and
+  `draw`'s)."""
+
+  plate_t1_kg: float = 0.35
+  fork_t1_kg: float = 0.08
+  can_t1_kg: float = 0.08
+  friction: float = 0.7
+
+
+#: The ranges `draw_tables` draws from: table 0's pieces'.
+TABLES_RANGES = {"plate_t1_kg": dw.RANGES["plate_kg"], "fork_t1_kg": dw.RANGES["fork_kg"],
+                 "can_t1_kg": RANGES["can_kg"], "friction": RANGES["friction"]}
+#: `draw_tables(k)`'s stream is this and k: a stream of its own.
+TABLES_DRAW_SEED = 7581
+
+
+def draw_tables(seed: int) -> TablesLoad:
+  """Job `seed`'s hidden parameters at table 1 (seeded): drawn from
+  `TABLES_RANGES`."""
+  if seed < 0:
+    raise ValueError(f"a job's seed is a whole number from 0, not {seed}")
+  rng = np.random.default_rng((TABLES_DRAW_SEED, seed))
+  return TablesLoad(**{n: float(rng.uniform(*r)) for n, r in TABLES_RANGES.items()})
+
+
 def attach_can(spec, at, yaw: float, z: float, kg: float, friction: float,
-               tags: bool = True, name: str = "can"):
+               tags: bool = True, name: str = "can", tag: int | None = None):
   """The can standing at `at` (x, y) on the surface `z` up, its tag on its
-  top."""
+  top: the can's, or `tag` (table 1's, #758)."""
   import mujoco
   body = dw._free(spec, name, at, yaw, z)
   body.add_geom(name=f"{name}_body", type=mujoco.mjtGeom.mjGEOM_CYLINDER,
                 size=[CAN_R, CAN_H / 2, 0], pos=[0, 0, CAN_H / 2], mass=float(kg),
                 friction=[float(friction), 0.005, 0.0001], rgba=[0.75, 0.15, 0.15, 1])
-  dw._film(body, f"{name}_tag", TAG_OF["can"], TAG_SIZE["can"], CAN_H, spec, tags)
+  dw._film(body, f"{name}_tag", TAG_OF["can"] if tag is None else tag, TAG_SIZE["can"], CAN_H,
+           spec, tags)
   return body
 
 
@@ -183,6 +257,46 @@ def attach_bin(spec, at, yaw: float, tags: bool = True, name: str = "bin"):
   return body
 
 
+def attach_bus_tray(spec, at, yaw: float, z: float, tags: bool = True, name: str = BUS_TRAY):
+  """The bus tray standing at `at` (x, y) on the surface `z` up, its frame's
+  x toward `yaw` -- away from a robot putting to it -- and its flag past the
+  far wall at its right corner (+x, -y), the tag on the flag's face toward
+  the robot: a mocap body a job sets out and puts away (#758)."""
+  import mujoco
+  body = _box_body(spec, name, at, yaw, z, BUS_IN, TRAY_WALL, TRAY_FLOOR,
+                   TRAY_FLOOR + TRAY_RIM, [0.30, 0.42, 0.50, 1])
+  across, thick, tall = BUS_FLAG
+  fx, fy = BUS_FLAG_AT
+  # ...a card's drawing turned a quarter in the tray's frame: its face, its
+  # +y, toward the tray's -x, as the bin's tag faces off a turned body
+  face = dw._yaw_quat(math.pi / 2)
+  body.add_geom(name=f"{name}_flag", type=mujoco.mjtGeom.mjGEOM_BOX, size=[across, thick, tall],
+                pos=[fx, fy, tall], quat=face, rgba=[0.96, 0.95, 0.90, 1])
+  if tags:
+    half = plate_half_extent(TAG_SIZE["tray"])
+    body.add_geom(name=f"{name}_tag", type=mujoco.mjtGeom.mjGEOM_BOX,
+                  size=[half, FILM / 2, half], pos=[fx - thick - FILM / 2, fy, BUS_TAG_Z],
+                  quat=face, contype=0, conaffinity=0, mass=0.0,
+                  material=dw._material(spec, TAG_OF["tray"]))
+  # ...its inertial frame on the middle of its box, the flag's in it
+  # (`_box_body`): the tray's far x and its height are the flag's
+  near = -(BUS_IN[0] + TRAY_WALL)
+  body.ipos = [(near + fx + thick) / 2, 0.0, tall]
+  return body
+
+
+def attach_table_piece(spec, name: str, at, yaw: float, z: float, load: TablesLoad,
+                       tags: bool = True):
+  """One of `TABLES_PIECES` at `at` (x, y) on the surface `z` up, turned
+  `yaw`, at `load`'s weight and friction: table 0's drawing, its own tag."""
+  kg, tag = getattr(load, f"{name}_kg"), TABLES_TAG_OF[name]
+  if name == "plate_t1":
+    return dw.attach_plate(spec, at, yaw, z, kg, load.friction, tags=tags, name=name, tag=tag)
+  if name == "fork_t1":
+    return dw.attach_fork(spec, at, yaw, z, kg, load.friction, tags=tags, name=name, tag=tag)
+  return attach_can(spec, at, yaw, z, kg, load.friction, tags=tags, name=name, tag=tag)
+
+
 ATTACH = {"can": attach_can, "napkin": attach_napkin}
 
 
@@ -212,4 +326,4 @@ def place(model, data, pieces: dict, containers: dict, z: float,
   for name, (x, y, yaw) in containers.items():
     b = model.body(name).id
     dw._switch(model, b, True)
-    dw._pose(model, data, b, (x, y, z if name == "tray" else 0.0), dw._yaw_quat(yaw))
+    dw._pose(model, data, b, (x, y, 0.0 if name == "bin" else z), dw._yaw_quat(yaw))
