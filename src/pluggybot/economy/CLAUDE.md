@@ -164,9 +164,10 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   counter, the restaurant's table and the shop's shelf are `home.jobs`' three
   areas, one interface -- the shelf's stock served with its job,
   `store.SERVED`, #736; ⚠ its full task, the stock on the same cart in the
-  loading zone (`stock_shelf_far`, #761, NOT OFFERED: `store.set_outs` by
-  kind), puts the rack's tags 85-86 into no served house, `store.LOADING`, so a
-  flight puts them into its own and nothing served moves), and an offer made
+  loading zone (`stock_shelf_far`, #761: `store.set_outs` by kind), served
+  with the rack's tags 85-86, `store.LOADING`, and a table cleared's things
+  served without its job, `restaurant.CLEAR_SERVED`, #757: its kind is in no
+  rotation, its bar unmet on the release's code), and an offer made
   between the world's last save and a crash has its prop set out again once the
   world is back (`set_out_unseen`, off the board's count the save keeps,
   `boardSeq`, never a stamp; #610); ⚠ NO OFFER LANDS ON A PROP A ROBOT IS
@@ -175,9 +176,12 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   WHAT IT SETS DOWN (an area's `in_the_way`, `_unoffered_props`): the shop's
   cart, a mocap box on the aisle's floor, up to its stock's top (`STOCK_TOP`)
   -- the loading zone's too where a house has it (#761) --, and the table's
-  pieces and card, every kind's spots at once, offered or kept for its offering
-  (keyed to the rotation alone, a rotation changed by data would set pieces
-  into a hand: so set_table's offers also wait on a hand over the pass's
+  pieces and card -- a table cleared's spots, tray and bin too, where a house
+  has them (#757: the bin's box on the floor past the table's corner holds
+  every table kind's offer while a robot's leg stands by it) --, every kind's
+  spots at once, offered or kept for its offering (keyed to the rotation
+  alone, a rotation changed by data would set pieces into a hand: so
+  set_table's offers also wait on a hand over the pass's
   counter or the kitchen shelf's board) -- a part's bounding sphere within 5 cm
   (`CLEAR_M`); put away they touch nothing, so contacts saw no one there. It
   holds every table offer while a robot's part rests at a spot (a hand left out
@@ -191,8 +195,9 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   of the check, which sets the cart down inside it. ⚠ No robot is told it
   stands in the way, as the producer's `busy` tells none; a job held before
   such a restart is left as it was. ⚠ THE TABLE'S KINDS SHARE ITS ONE TARGET
-  AND ITS ONE SET OF DISHWARE, so one is offered or held at a time once more
-  than set_table's is offered (the producer books a target any open task names;
-  `test_the_tables_kinds_stand_one_at_a_time_on_the_served_cadence`): a target
-  of its own a kind, and an offer would set the pieces out from under another's
-  job.
+  AND ITS ONE SET OF DISHWARE, AND THE SHELF'S ITS ONE CART AND STOCK, so one
+  is offered or held at a time on each (the producer books a target any open
+  task names;
+  `test_the_kinds_that_share_a_target_stand_one_at_a_time_on_the_served_cadence`):
+  a target of its own a kind, and an offer would set the pieces out from under
+  another's job.

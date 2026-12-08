@@ -663,14 +663,17 @@ def test_energy_spike_flies_the_shelf_in_a_house_its_stock_is_put_into(monkeypat
 
 
 def test_energy_spike_prices_the_far_shelf_in_a_house_its_racks_tags_are_put_into(monkeypatch):
-  """No served house has the loading zone's rack's tags (`store.LOADING`,
-  #761), so the instrument puts them into its own where the shelf stocked
-  from there is priced, as `solve.py --feature far` does -- BEFORE the
-  world's places are listed and its model built, which both read the flag:
-  built first, its house had no 85 and the job's finds searched for nothing
-  (#761's review) -- and never where no such job is priced."""
+  """The served house has the loading zone's rack's tags (`store.LOADING`,
+  #761) since its job is offered, so the instrument flies the house as
+  served and puts none in; in a house served without them, it puts them
+  into its own where the shelf stocked from there is priced, as `solve.py
+  --feature far` does -- BEFORE the world's places are listed and its model
+  built, which both read the flag: built first, its house had no 85 and the
+  job's finds searched for nothing (#761's review) -- and never where no
+  such job is priced."""
   from pluggybot.home import store
   spike = _energy_spike(monkeypatch)
+  assert store.LOADING and not spike.put_in_loading(("stock_shelf_far",))
   monkeypatch.setattr(store, "LOADING", False)       # ...and restored after
   assert not spike.put_in_loading(("stock_shelf", "set_table")) and not store.LOADING
   loading, cfg, model = spike.house(HUMANOID_HOME, ("stock_shelf_far",))
