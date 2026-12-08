@@ -701,11 +701,12 @@ def test_the_tray_holds_the_stack_and_the_cup_and_the_fork_on_its_floor():
   assert inside >= 2 * (dw.HANDLE[0] + dw.HEAD[0]) + 2 * dw.CUP_R
 
 
-def test_the_clear_job_is_offered_in_the_house_alone_paid_for_its_time_and_the_check_not():
-  """Ben's word of 12-07: the house's cadence names `clear_table` and the
-  default's does not, its row paid as the table's are for their time (90 a
-  16 minutes, rounded) and shown where it is offered, the check's row --
-  the practice's -- paying nothing."""
+def test_the_clear_job_is_in_no_rotation_while_its_things_are_served_paid_for_its_time_and_the_check_not():
+  """Its things are in the served house (Ben's word of 12-07) but no
+  cadence names `clear_table`: its bar did not hold on the release's code
+  (loop-1207), so no offer sets them out and no mind is shown its row. Its
+  row is paid as the table's are for their time (90 a 16 minutes, rounded)
+  and the check's row -- the practice's -- pays nothing."""
   from pluggybot.economy.cadence import CADENCE_PATH, Cadence
   from pluggybot.lifecycle import HUMANOID_HOME
   from pluggybot.mind.overseer import world_kinds
@@ -721,9 +722,8 @@ def test_the_clear_job_is_offered_in_the_house_alone_paid_for_its_time_and_the_c
   assert KINDS["clear_table"].target_kind == "table" and KINDS["clear_table"].draws
   assert restaurant.SET_OUTS["clear_table"] is ct.clear_set_out
   worlds = json.loads(CADENCE_PATH.read_text())["worlds"]
-  assert [w for w in ["", *worlds] if "clear_table" in Cadence.load(w, CADENCE_PATH).kinds] \
-    == [HUMANOID_HOME]
-  assert "clear_table" in world_kinds(HUMANOID_HOME)
+  assert [w for w in ["", *worlds] if "clear_table" in Cadence.load(w, CADENCE_PATH).kinds] == []
+  assert "clear_table" not in world_kinds(HUMANOID_HOME)
   assert restaurant.CLEAR_SERVED is True
 
 
