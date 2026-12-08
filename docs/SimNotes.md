@@ -14464,7 +14464,11 @@ bin on the floor beyond the table's south-east corner, by our reference
   command, with no load and no touch of the can, and the move was refused at
   5.7 s. Drawn back, stepped 7 cm right and the can read again, the descent
   arrived on each of the 4 draws flown, the can went into the bin, nothing
-  else on the table moved and nothing fell.
+  else on the table moved and nothing fell. On 64 fresh draws it acted on 4
+  and passed 2 that the release's code failed (50 to 48); over its bar's 64
+  it acted on 6 and passed 3, and the bar was met (A24; Challenges.md §14).
+  Once in those 10 (lab_8035) the second descent was held back on the can,
+  the close took it 3 cm up, and it fell to the floor 49 cm past the bin.
 - **Never `spot` with a hand full in front of the camera**: the arm hides
   the card.
 - **What stands in the tray is in the way of what comes after**: the second
