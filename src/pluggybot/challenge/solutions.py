@@ -1404,7 +1404,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
   side(%(scan_c)g*i%(scan_f)+g*j)
   if read("register.lines")<=l:square(89,88,%(win_square)g)
-  if read("register.lines")<=l:near(89,%(win_ahead)g,%(left)g,0)
+  if read("register.lines")<=l:near(89,%(win_ahead)g,%(win_left)g,0)
   p=read("register.lines")<=l;k=0
   wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
   ax=read("left.x");ay=read("left.y");az=read("left.z")
@@ -1507,6 +1507,12 @@ CHECKOUT_PRE = 0.15
 #: out was blocked short, its arm strained, so the hand-over's lift crept the
 #: code back in or did not go and let the product go.
 CODE_BEFORE = 0.17
+#: How far left of the robot's middle its stance at the scanner holds the
+#: window, m: 5 cm outward of the left shoulder (`counter.ITEM_LEFT`), whose
+#: roll cannot bring the arm inward (`left_shoulder_roll`, 0 to 3.04 rad) --
+#: window reaches aimed 0.16-0.19 m left stopped short 43 times of 84, those
+#: aimed 0.20-0.21 never (25; #764's round 16).
+WIN_LEFT = 0.23
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top
 #: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's
@@ -1636,21 +1642,24 @@ def _checkout_terms() -> dict:
   frame_b = ct.CHECKOUT_SOURCES["checkout_frame"][0][1]
   cx, cz = CODE_FROM_GRIP["candle"]
   fx, fz = CODE_FROM_GRIP["frame"]
+  # ...the stance at the scanner stands this much further right than one
+  # with the window before the left shoulder: the sidesteps to it and from it
+  out = WIN_LEFT - ct.ITEM_LEFT
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
-          "to_mat": round(mat_b - scan_b, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
+          "to_mat": round(mat_b - scan_b + out, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
           "ahead": CHECKOUT_AHEAD, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
           "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
           "win_square": round(math.atan2(pair_b - scan_b, pair_a - (checkout.SCANNER_AT[0] - sc.BOX[0] / 2)), 4),
-          "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1], 4),
-          "scan_f": round(scan_b - frame_b, 4),
+          "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1] - out, 4),
+          "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT,
           "mat_tag_left": round(tb - (mat_b - ct.ITEM_LEFT), 4),
           "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6)}
 
