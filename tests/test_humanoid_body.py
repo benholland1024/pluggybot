@@ -293,7 +293,8 @@ class _Homing:
 class _Out(_Homing):
   """...one whose `out` hands are out (holding), each sent home at once:
   for a walk's hand-over (`to_walk_routine`) -- and each lifted by a pull a
-  step long, its end what `lifts` says (#682: "distance", else held fast)."""
+  step long, its end what `lifts` says (#682: "distance", else held fast; a
+  whole report where its rise matters, #806)."""
 
   def __init__(self, grippers: dict, out, log, at, lifts=None):
     super().__init__(0, grippers, log, at)
@@ -313,7 +314,8 @@ class _Out(_Homing):
     for s in hm.SIDES:
       if self.phase[s] == "carry":
         self.phase[s] = "hold"
-        self.report[s] = {"why": self.lifts.get(s, "distance")}
+        end = self.lifts.get(s, "distance")
+        self.report[s] = dict(end) if isinstance(end, dict) else {"why": end}
 
   def retreat(self, side, approach=None, watch=False) -> None:
     super().retreat(side, approach, watch)

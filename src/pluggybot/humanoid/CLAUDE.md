@@ -394,8 +394,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `HumanoidMission.carries`, `Reach.CARRY_POSE`, `tests/test_carry.py`;
   "Carrying, served"): ⚠ only a hand out at a pose of its own (`Reach.out`) or
   carried already, ⚠ lifted first, 2 cm at 20 N (`CARRY_LIFT_M`, its bound
-  `CARRY_LIFT_S`, `_lift_routine`), carried only once what it holds came away;
-  held fast, a drawer's handle or a door's lever is let go as an empty hand is
+  `CARRY_LIFT_S`, `_lift_routine`), carried only once what it holds came
+  away -- ⚠ its own reading of the hand's rise (`went`) at 2 cm, its gripper
+  still held, whatever word ended the lift (#806, `_came_away`: on the word
+  alone, four cups risen 6.8-7.1 cm were let go at the 3 s bound), never
+  `moved` (a door's lever moved 2.6 cm, rising 0.8); held fast, a drawer's
+  handle or a door's lever is let go as an empty hand is
   (carried unasked, a drawer came out 19 cm with the arm; let go where the
   arm's force passed 30 N, the robot fell). Then its gripper as it is, out
   along its line, then its judged way (`way_home`'s) to the forearm folded up
