@@ -51,7 +51,7 @@ SURFACE_Z = ct.TABLE_H
 #: world's geometry fingerprint (`continuation.fingerprint`): flipping this
 #: drops both robots' maps. False takes them out of the served house: an offer
 #: of its kind in a world without them is said and sets nothing (`sets_out`).
-CLEAR_SERVED = True
+CLEAR_SERVED = False
 
 
 def _middles() -> dict:
