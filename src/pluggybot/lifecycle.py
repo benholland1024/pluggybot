@@ -5820,7 +5820,8 @@ class HubLifecycle:
   def _sets_out(self, area, kind: str) -> bool:
     """Whether this world has what an offer of `kind` sets out in `area`
     (`home.jobs`), where the area says (the table's: a table cleared's tray
-    and bin, which no served house has in #757's stage 1)."""
+    and bin, which a world compiled without them -- a set-out's own -- lacks;
+    the shelf's: the loading zone's tags)."""
     sets_out = getattr(area, "sets_out", None)
     return sets_out is None or sets_out(self.model, kind)
 
@@ -6649,7 +6650,7 @@ class HubLifecycle:
     ⚠ The energy gate lives HERE and not in the errand: a task that cannot be
     afforded must not be claimable in the first place, because the reserve is
     only checked BETWEEN errands and a robot that starts a job it cannot
-    finish dies halfway through it (CLAUDE.md, "What an errand costs").
+    finish dies halfway through it (economy/CLAUDE.md, "What an errand costs").
     """
     if self.tasks is None:
       return False

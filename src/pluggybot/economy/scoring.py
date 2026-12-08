@@ -516,15 +516,15 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   "open_chest": lid.eval_lid,
   # ...and the restaurant's (#560): the place laid at its table, the table
   # check's predicate under a row of its own -- and laid from the pass and
-  # from the kitchen's shelf (#682's stage C, unoffered, unpaid)
+  # from the kitchen's shelf (#682's stage C)
   "set_table": table.eval_table,
   "set_table_pass": table.eval_table,
   "stock_shelf": shelf.eval_shelf,
   "set_table_shelf": table.eval_table,
-  # ...and the shelf stocked from the loading zone's cart (#761, unoffered):
-  # the shelf check's predicate, wherever its products began
+  # ...and the shelf stocked from the loading zone's cart (#761): the shelf
+  # check's predicate, wherever its products began
   "stock_shelf_far": shelf.eval_shelf,
-  # ...and the place cleared (#757, stage 1: unoffered, unpaid)
+  # ...and the place cleared (#757, stage 1)
   "clear_table": clear.eval_clear,
 }
 

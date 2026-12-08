@@ -43,6 +43,247 @@ asks a turn (an ast scan, `c19-turn/c/scan_live.py`), their runs, and each
 such move's end -- "arrived", or the new sentence -- off the run's steps and
 History.
 
+### One job offered and one job's things served: the shop's shelf stocked from the loading zone (#761's stage 1) offered, the place cleared after a meal (#757's stage 1) served and kept for its offering (C14, `loop-offer2`; A20, `loop-offer2-far`) — opens when the release that offers it is deployed
+
+**What the robots read moves**, every word a draft Ben approves at the release:
+- The prompt `70c4a0dc…` (75,211 characters, 17 sections: `loop-staging`
+  at c5e1e4df) becomes `32ec56a9…` (75,882, 17) on `loop-offer2-far`: WHAT
+  TASKS PAY gains one row, `stock_shelf_far` at 248 points, its detail as
+  written (shown till now to no mind), and nothing else moves (`loop-offer2`,
+  which offered the cleared table too, read `fdd5d802…`, 76,781, with its
+  row at 169). Other merges before the release move it again: the release's
+  sha is the period's. The session host's hello does not move (`53cee523`).
+- One more offer in the house's rotation, nine kinds where there were
+  eight, on Ben's word of 12-07 (before the practice arms the issue's
+  acceptance put first): the shelf stocked from the loading zone, last. Its
+  offer carries the area's address and its own directions (`places.json`'s
+  `byKind`, as drafted on the issue): the rack through the staff door with
+  tags 85 and 86 and the cart in front of it. Its sentence runs 496
+  characters at a 7-digit clock, of the 500 an offer's description is cut
+  at. The place cleared after a meal, offered by the same word, is kept for
+  its offering (Challenges.md §14: its bar's tour half was not met on the
+  release's code), so no robot reads its sentence, its directions or its
+  row.
+- History names the loading zone rack's tags a robot finds ("found the
+  loading zone rack's left tag (tag 85) at ..."), and `find` takes them: a
+  refused `find`'s list of places reads "79 to 86" where it read "79 to 84".
+
+**The world moves.**
+- A table cleared's things -- a second plate, a can, a napkin, a tray and a
+  bin -- are compiled into the served house, put away (no offer sets them
+  out while its kind is kept), and the loading zone rack's pair of tags
+  (85, 86) is on its back: the geometry's fingerprint moves (90cfa4a7 to
+  987ea35b, the pair's
+  25b5af7e to 8c54979b), so at the deploy both robots' maps, places and
+  bodies are dropped (`MAP_EPOCH` stays 5), the clock, packs, deaths, jobs
+  and memories kept.
+- The cadence's and the energy table's hashes move: the cadence's one row
+  offered, and the energy table's two rows, each its kind's price from its
+  dearest station (the cleared table's kept for its offering). The kitchen
+  shelf's 25.164 Wh stays the dearest job, so the margin and the tests' 50
+  Wh pack do not move.
+- **When work turns up moves, `set_table`'s too**: the bin, a box on the
+  floor beyond table 0's south-east corner, holds the table's offers though
+  no offered kind sets anything there (`restaurant.in_the_way` asks every
+  table kind's spots and boxes, the kept kind's too). A robot whose leg
+  stands within 5 cm of the bin's box -- 0.1-1.0 m to the right of where a
+  lay begins and up to 0.3 m back, facing any way -- holds every table
+  kind's offer until it moves; before, nothing there held one. The loading zone's cart holds both shelf kinds'
+  offers with a robot's toes within 9 cm of its front, as the shop's cart
+  does.
+- The table's three offered kinds share its one target and the shelf's two
+  theirs: one stands at a time on each.
+- **The pace drops while a robot works beside the far cart's set-out
+  things** (SimNotes, "Clearing a table"): on one pod the pair's walks ran
+  4.0 % slower beside them (9.8 % beside the cleared table's, which no offer
+  sets out now); put away, the same. Projected onto the box's median 1.23x,
+  1.18x beside the cart's, over Ben's 1.15x floor. A day read slower while
+  they were out is read against this first.
+
+**To read.**
+- The far shelf's tries: passes, falls and their causes; whether a robot
+  finds the rack through the staff door off its directions.
+- What a think leaves of a claim: 44 minutes against the far shelf's
+  slowest pass of 869 s.
+- Offers a sim day by kind against the producer's model (nine kinds:
+  `set_table` 32.5-39.5, the far shelf 13-16).
+- The pair's pace with the things put away and set out (`vitals.txt`'s rate
+  a minute).
+- ⚠ **Not to be pooled with the period before for the rotation**: nine
+  kinds share the board's four standing offers. In the producer's model the
+  counter's three come more often, the cube, the places laid from the pass
+  and from the kitchen's shelf and the shop's shelf less, and `set_table`
+  about as often (32.5-39.5 a sim day, against 35-40).
+
+### The planner's layer leaves out what a hand carries (#805, A18, `loop-805`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` c5e1e4df), and no line is new.
+
+**The change** (`HumanoidMission.HELD_LOW_M`, `_look_step`; SimNotes, "The
+planner's layer and what a hand carries"). While a grip reads held -- a
+carried piece, or a handle held fast or the plug, which the robot cannot
+tell apart until its lift -- the depth camera's points within 0.20 m of it go
+into no cell of the planner's low layer; its knees' and arms' memories still
+leave out 0.12 m alone, as before. At 0.12 a carried plate's far rim (about
+0.18 m from its grip) and a fork's head were laid in the layer as walls
+wherever the robot stood and turned with them, and stayed until a frame saw
+floor there: a walk planned beside them could give up "no route over the
+floor mapped so far", or end at a stand-in "N m from something the map holds
+solid" that was the robot's own plate. Now nothing within 0.20 m of a held
+grip goes into the layer -- a table's top or the pass's edge there either,
+which the LIDAR maps.
+
+**How it is read**: a walk's own words in History and the log, on a walk
+whose report says it carried a plate or a fork (`carried`): "no route over
+the floor mapped so far", and #700's stand-in. Before it, 18 of the 20
+"no route" give-ups in every pass and kitchen-shelf reference flight on disk
+came while carrying a fork or a plate, none the cup.
+
+**What the period is for.**
+- **The acceptance**: the carried walks of the pass's and the kitchen
+  shelf's offered jobs, and of any procedure that walks holding, give up
+  "no route" or stand in carrying a plate or a fork less often than in the
+  period before.
+- **What would close it**: a walk that went into something the layer no
+  longer took because it lay within 0.20 m of a held grip -- furniture the
+  LIDAR had not mapped, seen only beside a held hand (an open drawer or a
+  cupboard door while its handle is held) -- or a fall or a stall beside it.
+
+### A walk's hand-over carries a lift that rose its 2 cm, whatever word ended it (#806, B15, `loop-handover`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` e0f21464), and no line is new. What a walk's
+report says moves only where the rule acts: a hand its hand-over let go of
+is now in its `carried` (and in `dropped` if its grip reads empty by the
+walk's end), where it was in neither.
+
+**The change** (`HumanoidMission._lift_routine`, `_came_away`; SimNotes,
+"Carrying, served"). Before a walk takes the legs, a hand out that holds is
+lifted 2 cm (#682). It was carried only where its pull's word read
+"distance": a pull whose arm's solve misses by more than 3 cm never reads
+it, and one whose posture is still coming runs on to the lift's 3 s bound,
+so a piece that rose its 2 cm was let go -- on the pass's bar, the cup of
+four tries in 64, risen 6.8-7.1 cm, thrown at 4.6 m/s. A lift is now carried
+where its word reads "distance" or its own reading of the hand's rise
+(`went`) reached 2 cm with its gripper still reading held, whatever the
+word.
+
+**How it is read**: nothing new is logged: a hand-over's lift and its word
+are in no line. What moves is a walk's `carried`, and the grades that name a
+piece that "came down ... with nothing holding it" just after a walk began.
+
+**What the period is for.**
+- **The acceptance**: no held piece let go at a walk's start with its lift
+  risen its 2 cm (the pass's four cups' mode; on the release tree it did not
+  recur in C12's 52 flights), and the carried drops (`dropped`) beside the
+  period before.
+- **What would close it**: a walk that carried a fixture whose lift rose 2
+  cm on another word -- a lever, a handle or a knob dragged, a step stalled
+  carrying it. (The chest's knob rises its 2 cm on the lid's hinge and reads
+  "distance": it was carried before this period too.)
+
+### A stop asked by signal waits for a living body mid-move 5 s at most (#804, B12, `loop-804`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` e0f21464), and so are the world's
+fingerprints and the header's data hashes. No line of theirs is new.
+
+**The change** (`continuation.Keeper`, `STOP_WAIT_S`, `STOP_LAST_S`,
+`Activity.part_way`; Webserver.md, "A restart is a continuation"). A stop
+asked by signal -- a deploy's SIGTERM, `docker stop` -- waits for a
+living body mid-move 5 s at most on the wall clock (a robot lying dead not
+at all), then stops at the next step no death or stand-up landed in, and
+the run's end saves the world as it stands; while a station's plug is in a
+living robot's hand, whatever the arms are doing, on to 8.5 s, and then the
+world stops unsaved, its count given back. Every stop but a paused world's
+first reads 0.1 s (sim) of what is part-way, so one that waits for nothing
+stops that much later than it did. Before, the wait had no bound, a robot lying dead
+included, and Docker killed the process 10 s after its SIGTERM, unsaved.
+With no stop asked nothing runs that did not: the hourly ends (the
+budget's) and the periodic saves are as they were.
+
+**How it is read**: the container's log at a run's end. A changed line, its
+words kept first: as the signal lands, `world state: SIGTERM -- stopping at
+the next step with no living body mid-move, after 0.1 s and within 5 s (8.5
+s while a plug is in a hand, then unsaved)` (before, it ended at `next
+step`). New lines:
+- `world state: SIGTERM -- stopping after 5.0 s mid-move (r2_pluggybot: a
+  hand out)`: a stop that stopped waiting, saved. Each living robot that
+  was mid-move by its root, `; ` between, its kinds of `a hand out`,
+  `getting up`, `making way` and `standing up`.
+- `world state: SIGTERM -- stopping after 8.5 s mid-move (pluggybot: a hand
+  out; station: its plug in a hand), unsaved`: at the last bound with a
+  plug in a hand, each such station named (`station`, `station_facility`,
+  `station_mall`), a station alone where no body read mid-move, and at the
+  end `world state: not saved at the end -- the world was stopped after 8.5
+  s mid-move (pluggybot: a hand out; station: its plug in a hand)`.
+- `world state: not saved at the end -- the save failed`, after a failed
+  save's `world state: could not save (...)` at any end. The paused stop's
+  `world state: not saved at the end -- the world was stopped while paused
+  with a body mid-move` is as it was: every run's end that saves nothing
+  (`Keeper.finish`) now says `world state: not saved`; a crash and a second
+  signal end as before, with their own exit lines (`vitals: exiting --
+  KeyboardInterrupt` for a second signal).
+- The exit line `vitals: exiting -- stopped by SIGTERM after 5.0 s mid-move
+  (r2_pluggybot: a hand out); rss ...`, a stop that waited for nothing
+  `stopped by SIGTERM` as before.
+
+**What the period is for.**
+- **The acceptance**: every deploy's end has its exit line (none killed
+  with a stop asked), each that waited says how long and for what, and a
+  restore from a save taken mid-move carries on: no fall in its first
+  minute, no arm left out, no plug left out of its cup. Flown from such
+  saves before the deploy: a hand out mid-unplug came home as the next walk
+  took the legs, a get-up part-way went on to the same `stuck` death at the
+  same instant, and a step aside part-way came back a robot standing where
+  it was, the aside not kept, and went on to explore.
+- **What would close it**: a restore from a mid-move save that the robots
+  could not carry on from, or an end killed with a stop asked (one physics
+  stretch past the margin, a refused reach's posture search; Webserver.md).
+- ⚠ The first minutes after a deploy's restore are not to be pooled with
+  the periods before for anything a restore decides: before, a deploy's
+  restore came from a save with no living body mid-move.
+
+### A reach's and a withdraw's feet read nowhere on planted soles (#803's option 1 with a turn gate, B13, `loop-803`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`70c4a0dc…`, 75,211 characters, 17 sections, and
+`53cee523`, at `loop-staging` e0f21464), and no line is new. Four readings
+read otherwise: `reach.dx`, `reach.dy`, `withdraw.dx` and `withdraw.dy` read
+0 where both soles read planted at every one of the legs' readings while the
+verb ran and it turned under 5 deg, where they read a bow's pelvis carried
+over planted feet as the feet moving (0.3 cm or more on 269 of the 346 such
+verbs flown on e0f21464, 0.60 cm at the median, 1.52 at most);
+`reach.turn` and `withdraw.turn` read as they did, and so does a verb that
+turned 5 deg or more (a flat swivel: its move the reckoning's, 0.7-5.8 cm
+off, as before). A person's run in a world of its own reads them as the
+robots do.
+
+**What a deployed robot does.** Its body, nothing new: no decision of the
+body's reads these. A robot's own procedure that reads `dx` or `dy` reads 0
+where it read a bow's 0.3-1.5 cm. Of our references only the
+unoffered clear's (`CLEAR_TAKE`) reads them, re-aiming its grip where it
+does not spot again.
+
+**The change** (`Body.unplanted`; `HumanoidMission.planted`, `unplanted`,
+`_read_planted`, kept across a restart; `steps.PLANTED_TURN_RAD`, `_feet`,
+`_feet_went`; SimNotes, "Where the feet went").
+
+**How it is read**: nothing new is logged; the readings ride a procedure's
+readout where its locals keep them.
+
+**What the period is for.**
+- **The acceptance**: the robots' own procedures that read `reach.dx`,
+  `reach.dy`, `withdraw.dx` or `withdraw.dy`, and what they do with a 0
+  where they read up to 1.5 cm.
+- **What would close it**: a 0 where the feet truly moved (a swivel under
+  5 deg that moved them 1 cm or more), or the reckoning itself mended
+  (#803's option 2).
+
 ### The dock's sighting rides a restart (#801, A12, `loop-801`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
@@ -3301,8 +3542,9 @@ lines, an act's claim and a take that did not happen are not.
 
 **Why** (#709). The rule told each robot that what the other "wants, what
 it is worried about and why it is doing what it does, you can only infer",
-and CLAUDE.md that `others` carries no battery, points, goals, thoughts or
-reasons, but every narrated line was `doing` until the next. On the 11-15
+and CLAUDE.md (now `src/pluggybot/mind/CLAUDE.md`) that `others` carries
+no battery, points, goals, thoughts or reasons, but every narrated line
+was `doing` until the next. On the 11-15
 wake (`~/pluggybot-training/live-1115/`, replayed under `loop-k4`'s rule as
 far as the export keeps the lines) the other's `doing` at the 380 answers a
 mind wrote itself was a row of its list of rules firing at 227 ("EVENT
