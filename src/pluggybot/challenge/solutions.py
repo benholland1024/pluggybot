@@ -1947,8 +1947,11 @@ def to_tray(g, u, v):
   q = read("spot.y")
   z = read("spot.z") - %(flag_z)g
   d = atan2(read("spot.ny"), read("spot.nx"))
-  rx = (u - %(flag_x)g) * cos(d) - (v - %(flag_y)g) * sin(d)
-  ry = (u - %(flag_x)g) * sin(d) + (v - %(flag_y)g) * cos(d)
+  s = 0
+  if v > %(fork_v)g + 0.01:
+    s = v - %(fork_v)g
+  rx = (u - %(flag_x)g) * cos(d) - (v - s - %(flag_y)g) * sin(d)
+  ry = (u - %(flag_x)g) * sin(d) + (v - s - %(flag_y)g) * cos(d)
   if g == 3:
     if spot(%(lower)d):
       a = read("spot.x") - p - rx
@@ -1961,6 +1964,9 @@ def to_tray(g, u, v):
   y = q + ry
 %(tray_step)s  if not reach("left", x - 0.01, y + 0.084 * (g != 1), z + 0.10, 0.5, 0, -0.866, 0, -1, 0):
     pass
+  if s > 0:
+    if not pull("left", sin(w - d), cos(w - d), 0, 20, s, give=0):
+      pass
   if g == 3:
     if spot(%(upper)d):
       if not move_hand("left", read("left.x") + x - read("spot.x"), read("left.y") + y - read("spot.y"), read("left.z")):
@@ -2071,7 +2077,15 @@ TABLES_RUN = '''def clear_%(name)s():
 TABLES_HOLDS = {"tray": (0.33, 0.20), "bin": (0.40, -0.15)}
 #: Where each dish goes in the bus tray's frame (x away from the robot, y to
 #: its left), m: the plates' stack in its right half, 4 cm off the wall at a
-#: draw's worst, the forks side by side in its left, the head away.
+#: draw's worst, the forks side by side in its left, the head away. ⚠ A
+#: place further left than table 0's fork's is put from table 0's fork's
+#: stance by its reach, the hand then pulled along the tray to the place at
+#: the reach's height (`to_tray`'s `s`): stood for its own place, the carry
+#: pose held table 1's fork's head over the corner of table 1's north chair
+#: (2-10 cm in from its south face), the steps and the reach pressed it
+#: there, and the stance turned 1.5 deg or more under the reach in 35 of 221
+#: puts over C15's rounds, table 0's fork's in 1 of 224 (#758; C18's replay
+#: with the chair untouchable turned it 0.4 deg and passed).
 TABLES_TARGETS = {"plate": (0.0, -0.06), "fork": (-0.035, 0.10), "fork_t1": (-0.035, 0.155)}
 #: The heading the tray's walk turns to first and then the one it asks, rad:
 #: `face` stops once within 4 deg (`HumanoidMission.FACING_TOLERANCE`) and
@@ -2100,7 +2114,7 @@ def _tables_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   # look bows, and from 0.56 m it lay under the picture, dev smoke 7001)
   ys = [tray[1] + v - ts for _, v in TABLES_TARGETS.values()]
   terms = {
-    "back_fork": 0.33, "back_can": 0.20, "fork_in": 0.07,
+    "back_fork": 0.33, "back_can": 0.20, "fork_in": 0.07, "fork_v": TABLES_TARGETS["fork"][1],
     "tray_x": round(tray[0] - ta - 0.40 - tag[0], 3),
     "tray_y": round((min(ys) + max(ys)) / 2 - tag[1], 3),
     "face_from": TABLES_FACE[0], "face_to": TABLES_FACE[1],

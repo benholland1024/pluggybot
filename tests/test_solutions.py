@@ -143,6 +143,117 @@ def test_the_tables_reference_is_a_library_the_served_language_takes():
   assert set(library.runnable()) == {"to_table", "clear_table_0", "clear_table_1"}
 
 
+def _to_tray(monkeypatch, g: int, u: float, v: float, d0: float, turns: tuple) -> list:
+  """The tables' `to_tray(g, u, v)`, run by the language's own evaluator to its end: every verb it makes, in order,
+  with its worked-out arguments, and last ("place") where the tray's place (u, v) then stands in the stance's
+  frame. The bus tray's flag (tag 98) stands 0.90 m ahead and 0.25 m left of the stance, its normal read at
+  `d0`; each `step` walks what it asks and then turns the stance by the next of `turns` (read back as
+  `step.turn`), and every look reads the flag where it then is. Every verb does what it said."""
+  from types import SimpleNamespace
+  from pluggybot.activity import clearing as cl
+  from pluggybot.activity import dishware as dw
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in (*solutions.LIBRARY["clear_tables"], *solutions.PROCEDURES["clear_tables"]):
+    library.define(solutions._def_name(source), source)
+  proc = library.entries["put"].procedure.defs["to_tray"]
+  flag = {"x": 0.90, "y": 0.25, "z": 0.83, "d": d0}
+  seen, made, left = {}, [], list(turns)
+  reads = {"find.x": 0.0, "find.y": 0.0, "step.turn": 0.0, "step.dx": 0.0, "step.dy": 0.0,
+           "pull.held": 1.0, "left.held": 1.0}
+  for k in reads:
+    monkeypatch.setitem(axes.SENSORS, k, SimpleNamespace(read=lambda life, k=k: reads[k]))
+  for k in ("x", "y", "z", "nx", "ny"):
+    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
+  env = dict(zip(proc.params, (g, u, v)))
+
+  def value(expr):
+    return lang._eval(expr, env, SimpleNamespace(), facts)
+
+  def verb(st):
+    got = {k: a[1] if isinstance(a, tuple) and a[0] == "str" else value(a) for k, a in st[2].items()}
+    made.append((st[1], got))
+    if st[1] == "spot":
+      if got["tag"] != 98:
+        return False
+      seen.update(x=flag["x"], y=flag["y"], z=flag["z"], nx=math.cos(flag["d"]), ny=math.sin(flag["d"]))
+    elif st[1] == "step":
+      t = left.pop(0) if left else 0.0
+      x, y = flag["x"] - got["ahead"], flag["y"] - got["left"]
+      flag.update(x=math.cos(t) * x + math.sin(t) * y, y=math.cos(t) * y - math.sin(t) * x, d=flag["d"] - t)
+      reads.update({"step.turn": t, "step.dx": got["ahead"], "step.dy": got["left"]})
+    return True
+
+  def walk(stmts):
+    for st in stmts:
+      if st[0] == "set":
+        env[st[1]] = value(st[2])
+      elif st[0] == "verb":
+        verb(st)
+      elif st[0] == "repeat":
+        for i in range(st[2]):
+          env[st[1]] = float(i)
+          walk(st[3])
+      elif st[0] == "if":
+        for cond, then in st[1]:
+          if cond[0] == "try":
+            ok = verb(cond[2])
+            held = (not ok) if cond[1] else ok
+          else:
+            held = lang._truth(value(cond))
+          if held:
+            walk(then)
+            break
+        else:
+          walk(st[2])
+      else:
+        assert st[0] == "pass", f"to_tray holds a {st[0]} this walk does not follow"
+  walk(proc.body)
+  # ...the flag's tag off the tray's middle, as the reference's terms place it
+  du = u - round(cl.BUS_FLAG_AT[0] - cl.BUS_FLAG[1] - dw.FILM / 2, 4)
+  dv = v - round(cl.BUS_FLAG_AT[1], 4)
+  c, s = math.cos(flag["d"]), math.sin(flag["d"])
+  made.append(("place", {"x": flag["x"] + c * du - s * dv, "y": flag["y"] + s * du + c * dv}))
+  return made
+
+
+@pytest.mark.parametrize("d0, turns", [(0.0, ()), (0.06, (0.05, -0.03))])
+def test_table_1_s_fork_is_put_from_table_0_s_fork_s_stance_and_slid_to_its_place(monkeypatch, d0, turns):
+  """#758's table 1's fork, whose place lies by table 1's north chair's
+  corner (`solutions.TABLES_TARGETS`): stood for its own place, the carry
+  pose held its head over the chair's corner, the steps and the put's reach
+  pressed it there, and the stance turned under the reach. So it walks and
+  reaches exactly as table 0's fork does -- every verb, every argument --
+  and only then is its hand pulled along the tray, its line and turn held,
+  by the two places' distance, to over its own place where a reach would
+  have asked; no other piece's put moves its hand before it lowers it."""
+  from pluggybot.challenge import solutions
+  fu, fv = solutions.TABLES_TARGETS["fork"]
+  tu, tv = solutions.TABLES_TARGETS["fork_t1"]
+  t0 = _to_tray(monkeypatch, 1, fu, fv, d0, turns)
+  t1 = _to_tray(monkeypatch, 1, tu, tv, d0, turns)
+  r0 = next(i for i, (n, _) in enumerate(t0) if n == "reach")
+  r1 = next(i for i, (n, _) in enumerate(t1) if n == "reach")
+  assert [n for n, _ in t1[:r1 + 1]] == [n for n, _ in t0[:r0 + 1]]
+  for (_, a1), (_, a0) in zip(t1[:r1 + 1], t0[:r0 + 1]):
+    assert a1 == pytest.approx(a0, abs=1e-12)
+  name, slide = t1[r1 + 1]
+  assert name == "pull" and slide["dz"] == 0.0 and slide["distance"] == pytest.approx(tv - fv)
+  assert (slide["force"], slide["give"]) == (20.0, 0.0)
+  reach, place = t1[r1][1], t1[-1][1]
+  assert reach["x"] + slide["distance"] * slide["dx"] == pytest.approx(place["x"] - 0.01, abs=1e-9)
+  assert reach["y"] + slide["distance"] * slide["dy"] == pytest.approx(place["y"], abs=1e-9)
+  for g, u, v in ((1, fu, fv), (0, *solutions.TABLES_TARGETS["plate"]), (3, *solutions.TABLES_TARGETS["plate"])):
+    made = _to_tray(monkeypatch, g, u, v, d0, turns)
+    r = next(i for i, (n, _) in enumerate(made) if n == "reach")
+    pulls = [a for n, a in made[r:] if n == "pull"]
+    assert pulls and (pulls[0]["dx"], pulls[0]["dy"], pulls[0]["dz"]) == (0.0, 0.0, -1.0), (g, v)
+
+
 def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
   """The table cleared's walk to its place is the table's (`TABLE[0]`) but
   its last step ahead, taken in two where it is over 0.45 m, as the pass's
