@@ -253,13 +253,13 @@ STOCK_MINUTES = 37
 #: laid) the reference's slowest pass is 603 s, whose three times are 31
 #: minutes: 29 kept at its offering, Ben's call (Challenges.md §12).
 SHELF_MINUTES = 29
-#: ...and the shop's shelf stocked from the loading zone's (#761, stage 1; NOT
-#: OFFERED): the table's rule, three times its bar's slowest pass, 869.4 s by
+#: ...and the shop's shelf stocked from the loading zone's (#761, stage 1;
+#: offered, Challenges.md §13): the table's rule, three times its bar's slowest pass, 869.4 s by
 #: its flight's clock (858 s from its claim to the shelf stocked), rounded up
 #: -- a claim leaves about 1,770 s. Its bar's flights were graded under 45.
 FAR_MINUTES = 44
-#: ...and the place cleared's (#757, stage 1; NOT OFFERED): the table's rule,
-#: three times its bar's slowest pass over the tour from the claim to the
+#: ...and the place cleared's (#757, stage 1; offered, Challenges.md §14):
+#: the table's rule, three times its bar's slowest pass over the tour from the claim to the
 #: call, 599.7 s, rounded up (by its flight's clock, 611.0 s, 31) -- a claim
 #: leaves about 1,200 s. Its bar's flights were graded under 30.
 CLEAR_MINUTES = 30
@@ -396,12 +396,13 @@ KINDS: dict[str, TaskKind] = {
   # ...and its full task (#761, stage 1; Ben's defaults of 11-30): the same
   # products and labels, the cart standing in the loading zone in front of
   # its rack (`home.store.set_outs`), each product carried about 11 m through
-  # the staff door, graded by the shelf check's evaluator. NOT OFFERED, no
-  # cadence row; its sentence #761's draft. Its energy measured in one flight
-  # (`energy_spike.py` at f75a7aa3, #761's review): from the house's station,
-  # the dearest for the shop's shelf, draw 0, the area remembered, 17.396 Wh
-  # over 372.7 s, both trips flown -- rounded up; no `energy.json` row while
-  # no world offers it.
+  # the staff door, graded by the shelf check's evaluator. Offered on Ben's
+  # word of 12-07, the rack's tags put into the served house
+  # (`home.store.LOADING`), paid for its time as the table's is
+  # (`challenges.json`), the one shelf its kinds share taking one job at a
+  # time (the producer's per-target rule); its sentence #761's draft. MEASURED
+  # from the dearest station, the research center's (`energy.json`); the
+  # fallback a touch above.
   "stock_shelf_far": TaskKind(
     "stock_shelf_far", task="stock_shelf_far", target_kind="shelf",
     template="Stock the store's shelf from the loading zone's cart: the candle over label "
@@ -411,7 +412,7 @@ KINDS: dict[str, TaskKind] = {
              "minutes of taking this job, without falling; graded when you say you are done and "
              "5 s later. These were set out at t={offered}, when this job was offered. No "
              "errand does this: write the procedure.",
-    estimate_wh=17.40, discharge="procedure", draws=True, minutes=FAR_MINUTES),
+    estimate_wh=18.80, discharge="procedure", draws=True, minutes=FAR_MINUTES),
   # ...and its full task (#682's stage C; Ben, 11-26): the same place, its
   # pieces set out on the restaurant kitchen's shelf, on its third board
   # (`home.restaurant.SET_OUTS`), each carried 10-13 m through the staff door
@@ -436,13 +437,13 @@ KINDS: dict[str, TaskKind] = {
   # defaults of 11-30): the place after a meal -- two plates, the cup and the
   # fork used, a drink can and a crumpled napkin among them -- cleared into
   # the tray and the bin its offer sets out (`home.restaurant.SET_OUTS`),
-  # graded by the clear check's evaluator (`challenge/clear.py`). NOT OFFERED
-  # and in no world's cadence; its things are in no served house
-  # (`restaurant.CLEAR_SERVED`). Its sentence is a DRAFT for Ben (#757).
-  # MEASURED (`energy_spike.py` at d15fb0ba, its things compiled in for the
-  # flight, #757's review): from the research center's station, the dearest of
-  # the three, draw 0, the area remembered, 16.975 Wh over 469.6 s --
-  # rounded up; no `energy.json` row while no world offers it.
+  # graded by the clear check's evaluator (`challenge/clear.py`). Its things
+  # are in the served house (`restaurant.CLEAR_SERVED`, Ben's word of 12-07)
+  # but its kind is in no rotation (`cadence.json`): its bar did not hold on
+  # the release's code. Paid for its time as the table's is, the one table its
+  # kinds share taking one job at a time (the producer's per-target rule). Its
+  # sentence is a DRAFT for Ben (#757). MEASURED from the dearest station, the
+  # research center's (`energy.json`); the fallback a touch above.
   "clear_table": TaskKind(
     "clear_table", task="clear_table", target_kind="table",
     template="Clear the card's place at the restaurant's table: the trash into the bin; the plates "

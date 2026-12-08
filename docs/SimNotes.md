@@ -13730,14 +13730,14 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
   23 of 32 and 27 of 32 on fresh dev draws, 50 of 64, no fall, where 2edd214c read 19 of 32 and a fall beside the
   23 -- and its bar 25 of 32 over the tour and 27 of 32 sealed by 37c227d0, no fall (#796's misses 1
   and 3): the bar met.
-- **Its energy, measured in one flight** (`energy_spike.py --actions stock_shelf_far --battery-wh 100` at
-  f75a7aa3, on the dev box): from the house's station, the dearest for the shop's shelf, draw 0, the robot's own
-  noise, its area remembered -- 17.396 Wh over 372.7 s (168 W), both trips flown and the frame then dropped. The
-  area took two rounds to remember: tag 70 found in 577.5 s (#796), the first dock's fix then moved the belief 40 cm
-  and dropped the places (#681). The rack's tag 85 is searched round the cart's place, never round the shop's
-  address: it is 10.75 m from the address, and a search's viewpoints keep within 7.5 m of it. No `energy.json` row
-  while the kind is unoffered (`--write` takes nothing of a house with the rack's tags put in); below the table's
-  dearest, 25.164, as a row it would move no margin.
+- **Its energy** (`energy_spike.py --actions stock_shelf_far --station S --draw K` at 67a91a1d, on one pod, each
+  station at draws 0, 3, 5, 9, 15 and 31, its area remembered): the research center's 16.821-18.798 Wh, the house's
+  16.914-18.314, the mall's 10.693-13.618. Its `energy.json` row is the dearest, 18.798 Wh over 397.5 s (the research
+  center's draw 5, the frame dropped), over the 17.396 one flight from the house's read at f75a7aa3; below the
+  table's dearest, 25.164, it moves no margin. The area can take two rounds to remember: in that flight tag 70 took
+  577.5 s (#796), and the first dock's fix then moved the belief 40 cm and dropped the places (#681). The rack's
+  tag 85 is searched round the cart's place, never round the shop's address: it is 10.75 m from the address, and a
+  search's viewpoints keep within 7.5 m of it.
 
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 
@@ -14529,6 +14529,20 @@ bin on the floor beyond the table's south-east corner, by our reference
   11; round 10, 0 where 6).
 - **The served table reference's give-across descent** (`go(..., 12, 1)`)
   lost the cup and the napkin here: placed 1 and 5 of 32 where 17 and 23.
+- **Its things cost the pace while a robot works beside them** (C14,
+  `loop-offer2`: one pod, a Xeon E5-2697 v4, four rounds rotated, 60 sim s
+  each, one robot pacing the dining room south of table 0 and the other the
+  loading zone): wall per sim s against the base of the same round, the
+  place's things out +9.8 % (+4.2 to +11.4, slower in 4 of 4; the casts
+  +20.7 %, the steps +14.5 %), the far cart's +4.0 %, both +14.5 %; put away,
+  the walks unmoved, -1.2 %. Of all the pair's casts the place's things take
+  14 % (2.4 ms of 17.0, at 5400 and 8400 rays), the two plates 58 % of that:
+  each geom costs 35-46 us a cast, a plate's as the tray's and the bin's, so
+  the cost is the count -- 18 geoms a plate, 6 the tray and the bin -- each
+  tested by every ray in reach (put away when compiled, they have no
+  bounding-volume tree: "The cull for what moves"). Of the eight free things
+  out, the cup, the can and the candle never sleep, and every step pays their
+  contacts. Put away, they cost nothing measurable.
 
 ## A reach's bow under a shelf's board (issue #763)
 
@@ -15670,6 +15684,21 @@ the carry pose, and nothing cleared them once the robot had turned away.
   flight until a walk carrying a piece plans round the layer differently:
   tour 22 parts at 332.4 s, the sealed at 405.4 s (the same goal, its route a
   point longer).
+- **Measured** (A19, the loop of 12-07: this change at `loop-805` 64555283
+  against `loop-staging` c5e1e4df on one Vast EPYC 7742, osmesa, the rule
+  stamped before the pod). Ben's bar (the tour's five jobs and the hands
+  checks at set-outs 0-127, 736 flights a tree) and the robots' own 200 live
+  tries flew IDENTICAL on both trees, every end hash the same, the layer's
+  among them: the change moved none of them. The pass and the kitchen shelf
+  (each its bar's 32 draws and its 32 sealed, 128 flights a tree): 107 passes
+  and no fall with the change, 104 and one fall without; the flips 8 for it, 5
+  against (one-sided sign p 0.87), each failure one the jobs already had (a
+  fork 3 cm off its place or far from it, a piece dropped); walks that stood
+  at a #700 stand-in holding a piece, 25 against 27. 122 of the 128 parted,
+  each after the base had laid a cell of the shell. The station's three checks
+  came out byte for byte the same. What the layer now leaves out is the piece
+  in the hand: of the 261,473 cells only the base's shell raised (summed over
+  its frames, outside the LIDAR's walls), 1 held a point of the world.
 - **What it gives up.** At the carry pose the ball is 0.66-1.06 m up and reaches
   about 0.39 m ahead of the soles' middle: a table's top, a counter, the pass's
   edge; round any other held grip, the furniture there. (#762's round 1 flew

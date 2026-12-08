@@ -12,14 +12,14 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     stage C; a kind with no reference written yet is
                     refused), or `stock_shelf`, the shop's shelf stocked from
                     its cart (#736), or `stock_shelf_far`, from the cart in
-                    the loading zone (#761, not offered; its rack's tags put
-                    into this flight's house, `home.store.LOADING`), or
-                    `clear_table`, the place cleared after a meal into a tray
-                    and a bin (#757, never offered: its things put into the
-                    house for the flight), or `checkout`, a checkout at the
-                    shop's counter (#764, not offered; its scanner, tags, mat
-                    and products put into this flight's house,
-                    `home.checkout.SERVED`) -- as the
+                    the loading zone (#761; its rack's tags put into this
+                    flight's house where the served one has none,
+                    `home.store.LOADING`), or `clear_table`, the place
+                    cleared after a meal into a tray and a bin (#757; its
+                    things put in so too, `home.restaurant.CLEAR_SERVED`),
+                    or `checkout`, a checkout at the shop's counter (#764,
+                    not offered; its scanner, tags, mat and products put
+                    into this flight's house, `home.checkout.SERVED`) -- as the
                     cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
@@ -237,8 +237,8 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   `noise`'s noise (None: the robot's own). `stock`: the shop's stock put
   into the house as its job brings it, where the served house has none
   (`home.store.SERVED`), put away until the offer sets it out. `loading`:
-  the loading zone's tags put in too, its job's (#761), which no served
-  house has yet (`home.store.LOADING`): this process's house has them.
+  the loading zone's tags put in too, its job's (#761), where the served
+  house has none (`home.store.LOADING`): this process's house has them.
   `clearing`: a table cleared's things so (#757,
   `home.restaurant.CLEAR_SERVED`). `checkout`: the shop's checkout put in
   (#764), which no served house has yet (`home.checkout.SERVED`): this
