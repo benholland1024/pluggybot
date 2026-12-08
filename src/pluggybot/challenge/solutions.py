@@ -1802,29 +1802,45 @@ TABLES_TAKE = '''def take(c, t, g, x, y, a0):
 #: `reach.dx`/`dy`, which read the reach's bow as the feet moving): a grip
 #: aimed 1.5 cm or more ahead and left of the can as the stance turned under
 #: it failed at the descent, 18 of 18, and a look after the reach read the
-#: can's tag once (SimNotes, "Clearing two tables").
+#: can's tag once (SimNotes, "Clearing two tables"). A descent refused
+#: nearer than 0.45 m is taken once more from a step back, the can looked at
+#: again: 18 of 387 descents over four rounds were refused, every one asked
+#: 0.39-0.43 m ahead, none of 120 asked 0.43 m or further; the step asks 6
+#: cm at least (`STEP_SHORT_M`: asked 3-4 cm back, a step never moved).
 TABLES_CAN = '''def can(t, c, r):
-  ok = 0
-  if spot(t):
-    x = read("spot.x")
-    y = read("spot.y")
-    z = read("spot.z") - 0.015
-    move("right_shoulder_roll", -0.9)
-    move("right_elbow", 1.4)
-    open_hand("right")
+  k = 1
+  i = 0
+  while k > 0:
+    k = 0
+    ok = 0
     if spot(t):
       x = read("spot.x")
       y = read("spot.y")
-    if reach("right", x, y, z + 0.06, 0.707, 0, -0.707, 0, 1, 0):
-      ok = 1
+      z = read("spot.z") - 0.015
+      move("right_shoulder_roll", -0.9)
+      move("right_elbow", 1.4)
+      open_hand("right")
+      if spot(t):
+        x = read("spot.x")
+        y = read("spot.y")
+      if reach("right", x, y, z + 0.06, 0.707, 0, -0.707, 0, 1, 0):
+        ok = 1
+    if ok > 0:
+      a = read("reach.turn")
+      u = cos(a) * x + sin(a) * y
+      y = cos(a) * y - sin(a) * x
+      x = u
+      go("right", x, y, z + 0.06, 20, 0)
+      if not move_hand("right", x, y, z):
+        k = (1 - i) * (x < 0.45)
+    i = 1
+    if k > 0:
+      if not withdraw("right"):
+        pass
+      a = x - 0.45
+      if not step(a - (a + 0.06) * (a > -0.06), 0):
+        pass
   if ok > 0:
-    a = read("reach.turn")
-    u = cos(a) * x + sin(a) * y
-    y = cos(a) * y - sin(a) * x
-    x = u
-    go("right", x, y, z + 0.06, 20, 0)
-    if not move_hand("right", x, y, z):
-      pass
     if not close_hand("right", 50):
       open_hand("right")
       if not move_hand("right", x, y, z):
