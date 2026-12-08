@@ -20,8 +20,9 @@ parked again once no job holds the table.
 
 A table cleared (#757, stage 1) adds a second plate, the trash, a tray and
 a bin (`activity.clearing`), set out by its kind and put away with the
-dishware -- in a world that has them (`attach_clearing`), which no served
-house is until its job is offered (`CLEAR_SERVED`).
+dishware -- in a world that has them (`attach_clearing`): the served house
+(`CLEAR_SERVED`; Ben, 12-07), where they stay put away while its kind is out
+of the rotation (`cadence.json`).
 """
 
 from __future__ import annotations
@@ -44,11 +45,12 @@ BODIES = (*dw.PIECES, "place_card")
 #: The pieces rest on the table's top, m.
 SURFACE_Z = ct.TABLE_H
 #: What a table cleared adds (#757, `activity.clearing`): a second plate, the
-#: trash, the tray and the bin -- in a served house only once its job is
-#: offered (`humanoid.world.home_spec`): stage 1 offers nothing, and its
-#: bodies would move the world's geometry fingerprint (`continuation.
-#: fingerprint`: both robots' maps dropped at that deploy). An offline flight
-#: puts them in (`attach_clearing`; `scripts/solve.py --feature clear`).
+#: trash, the tray and the bin -- in the served house (`humanoid.world.home_spec`;
+#: the docstring), its kind out of the rotation (`cadence.json`: its bar did not
+#: hold on the release's code), so they stay put away. Its bodies are in the
+#: world's geometry fingerprint (`continuation.fingerprint`): flipping this
+#: drops both robots' maps. False takes them out of the served house: an offer
+#: of its kind in a world without them is said and sets nothing (`sets_out`).
 CLEAR_SERVED = False
 
 
@@ -196,7 +198,7 @@ SET_OUTS = {"set_table": ct.table_set_out, "set_table_pass": ct.pass_set_out,
 def sets_out(model, kind: str) -> bool:
   """Whether this world has what an offer of `kind` sets out at the table:
   the dishware, and for a table cleared its tray, bin and pieces too
-  (`attach_clearing`), which no served house has in #757's stage 1."""
+  (`attach_clearing`), which a world compiled without them lacks."""
   return present(model) and (SET_OUTS.get(kind) is not ct.clear_set_out
                              or clearing_present(model))
 

@@ -1349,8 +1349,8 @@ def _clear_approach() -> str:
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
 #: for its swing against one 25 s old -- the job's minutes carry those 108 s.
-#: Stage 1's rounds are SimNotes, "Clearing a table"; not offered, never
-#: shown to a mind.
+#: Stage 1's rounds are SimNotes, "Clearing a table"; never shown to a
+#: mind.
 CLEAR_AT = '''def at(w, a0):
   spot(93)
   e2 = atan2(read("spot.ey"), read("spot.ex")) - a0
