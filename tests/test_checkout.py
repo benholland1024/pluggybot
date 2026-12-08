@@ -704,6 +704,34 @@ def test_the_checkout_reference_s_walk_carries_one_of_the_pair_through_a_turn_to
   assert sum(1 for v in verbs if v[0] == "step") == 4
 
 
+def test_the_checkout_reference_s_walk_looks_for_the_store_a_second_time_where_its_first_runs_out():
+  """A find of the store's tag ran its 600 s out in 12 flights of 306 over
+  #764's rounds 16-19 (4 in round 19's, the same in both arms) while the
+  others found it at medians of 401-474 s by tour place, 42 past 500 s: the
+  tail ran past the verb's most patience. So the walk asks a second find
+  where its first runs out, each at that most, and its budget covers both
+  and the rest of the walk; a second that runs out ends the run."""
+  import ast
+  from pluggybot.challenge import solutions
+  from pluggybot.procedure import lang, steps
+  walk = solutions.PROCEDURES["checkout"][0]
+  finds = [n for n in ast.walk(ast.parse(walk)) if isinstance(n, ast.Call) and n.func.id == "find"]
+  assert len(finds) == 2
+  assert all(ast.literal_eval(n.args[3]) == steps.MAX_PATIENCE_S for n in finds)
+  budget = next(n for n in ast.walk(ast.parse(walk)) if isinstance(n, ast.Call) and n.func.id == "budget")
+  seconds = ast.literal_eval(next(k.value for k in budget.keywords if k.arg == "seconds"))
+  assert 2 * steps.MAX_PATIENCE_S + 150 <= seconds <= lang.MAX_BUDGET_S
+  # ...the first runs out: the second, then the walk goes on
+  verbs, _ = _walk_to_the_counter(0.0, finds=(False, True), field_deg=40.0)
+  assert [v[0] for v in verbs[:3]] == ["find", "find", "drive_to"] and verbs[0] == verbs[1]
+  # ...both run out: the run ends there
+  verbs, _ = _walk_to_the_counter(0.0, finds=(False, False))
+  assert [v[0] for v in verbs] == ["find", "find", "ended"]
+  # ...the first finds it: one find
+  verbs, _ = _walk_to_the_counter(0.0, field_deg=40.0)
+  assert [v[0] for v in verbs[:2]] == ["find", "drive_to"]
+
+
 def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it_backs_out():
   """After a set-down's let-go the empty hand is raised `LET_UP` straight
   up, its pads' lower edge clear of the product's top, and only then backed

@@ -1462,8 +1462,8 @@ CHECKOUT_ITEM = '''def item(t,i):
   bag(f,q,r,oz)
 '''
 CHECKOUT_APPROACH = '''def to_checkout():
-  budget(steps=40,seconds=900)
-  find(70,%(ax)g,%(ay)g,600)
+  budget(steps=40,seconds=%(walk_s)g)
+  if not find(70,%(ax)g,%(ay)g,%(find_s)g):find(70,%(ax)g,%(ay)g,%(find_s)g)
   if not drive_to(read("find.x")%(dx)+g,read("find.y")%(dy)+g,180):pass
   face(%(facing)g)
   k=0;n=0;fx=0;fy=0;gx=0;gy=0
@@ -1523,6 +1523,13 @@ CHECKOUT_RUN = '''def check_out():
 #: (`near`): the product's, the scanner's (89) and the mat's (106). A single
 #: tag's facing is a coin flip square-on (`perception.tags`, #88).
 CHECKOUT_OUT = 1.0
+#: How long the walk looks for the store's tag, s: a find's most patience
+#: (`steps.MAX_PATIENCE_S`), and a second where the first runs out (#764's
+#: rounds 16-19, 306 flights: found in 294 at medians of 401-474 s by tour
+#: place, 42 of them past 500 s, the latest at 589 s; 12 ran out at 600 s, 4
+#: in round 19, the same in both arms) -- and the walk's budget, s: both and
+#: the rest of the walk, some 150 s, under `lang.MAX_BUDGET_S`.
+CHECKOUT_FIND_S, CHECKOUT_WALK_S = 600.0, 1500.0
 #: How far in front of its grip a pick's reach first goes, m, before it is
 #: carried straight in (C2d's; R0, from 0.30 m off, a candle's pre-grasp 0.16 m
 #: ahead planned through the robot's own trunk, or swung into the counter's
@@ -1735,7 +1742,8 @@ def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   x, y = checkout.to_world(-CHECKOUT_OUT, 0.0)
   walk = CHECKOUT_APPROACH % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
                               "dy": round(y - ty, 4), "facing": 3.1415, "gap": ct.CHECKOUT_GAP,
-                              "pw": round(2 * checkout.PAIR_B, 4),
+                              "pw": round(2 * checkout.PAIR_B, 4), "find_s": CHECKOUT_FIND_S,
+                              "walk_s": CHECKOUT_WALK_S,
                               "stance_left": round(ct.CHECKOUT_SOURCES["checkout_candle"][0][1]
                                                    - ct.ITEM_LEFT, 4)}
   return ((CHECKOUT_SIDE % terms, CHECKOUT_NEAR % terms, CHECKOUT_SQUARE, CHECKOUT_BAG % terms,
