@@ -525,6 +525,58 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
   assert value(back.args[0], 1) == pytest.approx(terms["back"] - aim[1])
 
 
+def _at_the_mat(source, seen, *args, carried=True):
+  """A source of the checkout's run at the mat on stubs: a tag 0.105 m ahead
+  of and 0.04 m left of where `near(106)` stands it, a look that reads it or
+  not as `seen` says in turn, steps that go 60 % of the way asked and say how
+  far they went, and a carried hand that arrives or not (`carried`). Returns
+  its verbs up to the press (or ("ended",) where a reading follows a bare look
+  that read nothing: in a run, that look has ended it) and the tag's place."""
+  from pluggybot.challenge import solutions
+  terms = solutions._checkout_terms()
+  tag = [terms["mat_ahead"] + 0.105, terms["mat_tag_left"] + solutions.MAT_SPREAD + 0.04, 0.905]
+  said, verbs, looks = {}, [], iter(seen)
+
+  def spot(t):
+    ok = next(looks, False)
+    verbs.append(("spot", t, ok))
+    if ok:
+      said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.z": tag[2]})
+    return ok
+
+  def step(b, d):
+    verbs.append(("step", b, d))
+    went = (0.6 * b, 0.6 * d)
+    tag[0], tag[1] = tag[0] - went[0], tag[1] - went[1]
+    said.update({"step.dx": went[0], "step.dy": went[1], "step.turn": 0.0})
+    return True
+
+  def reach(hand, x, y, z, *turn):
+    verbs.append(("reach", x, y, z))
+    return True
+
+  def move_hand(hand, x, y, z, *a, **turn):
+    verbs.append(("move_hand", x, y, z, turn))
+    return carried
+
+  class Pressed(Exception):
+    pass
+
+  def pull(*a, **kw):
+    raise Pressed
+  ns = {"spot": spot, "step": step, "reach": reach, "move_hand": move_hand, "pull": pull, "sqrt": math.sqrt,
+        "cos": math.cos, "sin": math.sin,
+        "read": lambda name: 0 if name in ("register.lines",) or name.startswith("left.") else said[name]}
+  exec(compile(source, "procedure", "exec"), ns)
+  try:
+    ns[source.split("(")[0][4:]](*args)
+  except KeyError:
+    verbs.append(("ended",))
+  except Pressed:
+    pass
+  return verbs, tag
+
+
 def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_hides():
   """At the mat the frame's panel, held up before the left shoulder, hides a
   corner of the mat's tag once a step has brought it near (round 19's probes
@@ -545,63 +597,58 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   terms = solutions._checkout_terms()
   f, q, r, oz = -solutions.MAT_SPREAD, 0.004, -0.006, 0.03
   yt = terms["mat_tag_left"] - f
-
-  def fly(source, seen, *args):
-    tag = [terms["mat_ahead"] + 0.105, yt + 0.04, 0.905]
-    said, verbs, looks = {}, [], iter(seen)
-
-    def spot(t):
-      ok = next(looks, False)
-      verbs.append(("spot", t, ok))
-      if ok:
-        said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.z": tag[2]})
-      return ok
-
-    def step(b, d):
-      verbs.append(("step", b, d))
-      went = (0.6 * b, 0.6 * d)
-      tag[0], tag[1] = tag[0] - went[0], tag[1] - went[1]
-      said.update({"step.dx": went[0], "step.dy": went[1], "step.turn": 0.0})
-      return True
-
-    def reach(hand, x, y, z, *turn):
-      verbs.append(("reach", x, y, z))
-      return True
-    ns = {"spot": spot, "step": step, "reach": reach, "sqrt": math.sqrt, "cos": math.cos, "sin": math.sin,
-          "read": lambda name: 0 if name in ("register.lines",) or name.startswith("left.") else said[name],
-          "pull": lambda *a, **kw: True, "move_hand": lambda *a: True, "open_hand": lambda h: True,
-          "wait": lambda s: True, "withdraw": lambda h: True}
-    exec(compile(source, "procedure", "exec"), ns)
-    try:
-      ns[source.split("(")[0][4:]](*args)
-    except KeyError:
-      # ...a reading taken after a bare look that read nothing: in a run that
-      # look has ended it
-      verbs.append(("ended",))
-    return verbs, tag
+  looked = ("spot", "step")
   # ...every look reads: the base's verbs, and the set-down aimed off the last look
-  verbs, tag = fly(bag, [True] * 9, f, q, r, oz)
-  based, _ = fly(near, [True] * 9, 106, terms["mat_ahead"], yt, 0)
-  assert [v for v in verbs if v[0] != "reach"] == based
-  assert verbs[-1][0] == "reach" and verbs[-1][1:3] == pytest.approx(
-    (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r))
+  verbs, tag = _at_the_mat(bag, [True] * 9, f, q, r, oz)
+  based, _ = _at_the_mat(near, [True] * 9, 106, terms["mat_ahead"], yt, 0)
+  assert [v for v in verbs if v[0] in looked] == based
+  assert verbs[-1][1:3] == pytest.approx((tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r))
   # ...none reads: the base's verbs too, its last look the bare one that ends the run
-  verbs, _ = fly(bag, [False] * 9, f, q, r, oz)
-  based, _ = fly(near, [False] * 9, 106, terms["mat_ahead"], yt, 0)
+  verbs, _ = _at_the_mat(bag, [False] * 9, f, q, r, oz)
+  based, _ = _at_the_mat(near, [False] * 9, 106, terms["mat_ahead"], yt, 0)
   assert verbs == based + [("ended",)]
   # ...the first reads and the panel hides the rest: no step of nothing, the
   # steps those the looks would have asked, and the set-down aimed where the
   # tag truly lies, as the steps reckoned it
-  seen, _ = fly(bag, [True] * 9, f, q, r, oz)
-  verbs, tag = fly(bag, [True] + [False] * 8, f, q, r, oz)
+  seen, _ = _at_the_mat(bag, [True] * 9, f, q, r, oz)
+  verbs, tag = _at_the_mat(bag, [True] + [False] * 8, f, q, r, oz)
   assert ("step", 0, 0) not in verbs
-  moved, asked = ([v for v in vs if v[0] != "spot"] for vs in (verbs, seen))
-  assert [v[0] for v in moved] == [v[0] for v in asked] == ["step", "step", "reach"]
+  moved, asked = ([v[:4] for v in vs if v[0] != "spot"] for vs in (verbs, seen))
+  assert [v[0] for v in moved] == [v[0] for v in asked] and [v[0] for v in moved].count("step") == 2
   assert [x for v in moved for x in v[1:]] == pytest.approx([x for v in asked for x in v[1:]])
-  assert verbs[-1][0] == "reach" and verbs[-1][1:4] == pytest.approx(
+  assert verbs[-1][1:4] == pytest.approx(
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r, 0.905 + oz + solutions.CHECKOUT_CLEAR))
-  based, _ = fly(near, [True] + [False] * 8, 106, terms["mat_ahead"], yt, 0)
+  based, _ = _at_the_mat(near, [True] + [False] * 8, 106, terms["mat_ahead"], yt, 0)
   assert ("step", 0, 0) in based
+
+
+def test_the_checkout_reference_carries_its_product_over_the_mat_and_reaches_only_where_the_carry_stops():
+  """The set-down's way to over the mat is the carried hand's (`move_hand`):
+  straight up at the shoulder to the set-down's height, then along a line to
+  over the mat, the grip level. A `reach` whose asked grip plans no posture
+  takes it half a turn round its fingers (#760: `Reach._planned`), and so
+  turned over what the hand held: in round 18, set-down reaches tipped the
+  frame 4 times of 18 aimed 0.18-0.23 m left and 3 of 5 further out, the
+  candle 5 of 14 at 0.23 m or more, and round 19's local checks turned 4 of
+  12 over; a carry keeps the turn it is asked (`Reach.carry`). A reach is
+  only the way on where the carry stops short. Read off our reference's own
+  source, run on stubs (`_at_the_mat`)."""
+  from pluggybot.challenge import solutions
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  terms = solutions._checkout_terms()
+  f, q, r, oz = -solutions.MAT_SPREAD, 0.004, -0.006, 0.03
+  level = {"fx": 1, "jy": 1}
+  verbs, tag = _at_the_mat(bag, [True] * 9, f, q, r, oz)
+  way = [v for v in verbs if v[0] not in ("spot", "step")]
+  z = 0.905 + oz + solutions.CHECKOUT_CLEAR
+  aim = (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r, z)
+  assert [v[0] for v in way] == ["move_hand", "move_hand"], way
+  assert way[0][1:4] == pytest.approx((0.0, 0.0, z)) and way[1][1:4] == pytest.approx(aim)
+  assert way[0][4] == way[1][4] == level
+  # ...where the carry stops short, the reaches as before
+  verbs, _ = _at_the_mat(bag, [True] * 9, f, q, r, oz, carried=False)
+  way = [v for v in verbs if v[0] not in ("spot", "step")]
+  assert [v[0] for v in way] == ["move_hand", "reach"] and way[1][1:4] == pytest.approx(aim)
 
 
 def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it_backs_out():

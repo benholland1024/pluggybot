@@ -1330,7 +1330,11 @@ FAR_LIBRARY, FAR = _far_job()
 #: robot fell); a
 #: sidestep right to the mat, set down
 #: there off the mat's tag straight down from over it (#736's pre-pose behind
-#: the point bows the head into the counter) -- the tag looked at as `near`
+#: the point bows the head into the counter), carried there -- lifted at the
+#: shoulder, then along a line, the grip level -- and reached only where the
+#: carry stops short (a reach may take the grip half a turn round its fingers
+#: and turn what it holds over, #760: in round 18 set-down reaches tipped the
+#: frame 4 times of 18 aimed 0.18-0.23 m left) -- the tag looked at as `near`
 #: looks, but where a look after a step reads nothing, its place reckoned
 #: from the last look by the step's own report (`bag`: in round 18, 12 trips
 #: of 26 with the frame in the hand ended there, 9 of them on a step toward
@@ -1397,9 +1401,13 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   if c==0:
     spot(106)
     tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
-  x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g
-  if not reach("left",x,w,z,1,0,0,0,1,0):
-    if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
+  x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g;m=0
+  if not move_hand("left",read("left.x"),read("left.y"),z,fx=1,jy=1):m=1
+  if m==0:
+    if not move_hand("left",x,w,z,fx=1,jy=1):m=1
+  if m==1:
+    if not reach("left",x,w,z,1,0,0,0,1,0):
+      if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
   h=read("left.z")-z+%(clear)g
   if h>%(high)g:
