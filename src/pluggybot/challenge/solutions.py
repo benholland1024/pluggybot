@@ -1730,16 +1730,16 @@ BACK_IN = 0.05
 #: misread.
 REAIM_M = 0.05
 #: How far right, and left, that look may move the frame's carry in, m,
-#: before the hand is first brought across at its pre-grasp's depth, then
-#: carried in until it has gone `REALIGN_IN_M` (the waist's turn the carry in
-#: asks done by then) and the tag looked at once more: carried in 15 cm at
-#: once, the hand lands short across while that turn swings the body, a jaw's
-#: pad's tip meets the panel's front corner and turns the frame, the close
-#: wedges it 38-60 deg in the jaws and the lift slips it (B23's reading of
-#: B22's control, 4c4963d8, draws 9900-10299: 33 frame picks of 357, every one
-#: moved past these, none of the 256 within). A look from 7 cm nearer saw no
-#: tag past the hand.
+#: before the hand is first brought across at its pre-grasp's depth, carried
+#: in `REALIGN_IN_M` and the tag looked at once more: carried in 15 cm at once,
+#: the hand lands short across as the waist's turn swings the body, and a
+#: jaw's pad tip turns the frame on its corner -- 33 frame picks of 357 on
+#: B22's control, every one moved more than 0.7 cm right or 2.0 cm left, none
+#: of the 256 between; the left bound keeps a margin (SimNotes, "A checkout
+#: at the store").
 REALIGN_RIGHT_M, REALIGN_LEFT_M = 0.007, 0.0145
+#: How far that hand is carried in before the look, m: the carry in's waist
+#: turn is spent by then, and a look from 7 cm in saw no tag past the hand.
 REALIGN_IN_M = 0.02
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's

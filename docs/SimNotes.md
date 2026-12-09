@@ -15646,8 +15646,8 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   while the hand's goal is held in the stance, so a large move across lags the 15 cm in (at the first touch 77-89 % of
   the way deep, 38-64 % across). Still 0.7-1.3 cm across, a jaw pad's tip met the panel's front corner, the close
   wedged the frame 38-60 deg across the jaws and the lift slipped it: 33 frame picks of 357 on 4c4963d8's draws
-  9900-10299, every one moved more than 0.7 cm right or 2.0 cm left, none of the 256 between. Brought across at the
-  pre-grasp's depth, carried in 2 cm (the turn spent there) and looked at again, the frame on the 121 of draws
+  9900-10299, every one moved more than 0.7 cm right or 2.0 cm left, none of the 256 between (the lever acts from 1.45
+  cm left, a margin: the 22 picks between 1.45 and 2.0 held 21). Brought across at the pre-grasp's depth, carried in 2 cm (the turn spent there) and looked at again, the frame on the 121 of draws
   10700-11099 where it acts (one pod, d5418264) was held 100 times against 78, bagged 68 against 46, and the job passed
   51 against 33, with no fall in either. A look from 7 cm short of the carry in's end saw no tag past the hand.
 
