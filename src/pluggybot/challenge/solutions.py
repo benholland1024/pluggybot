@@ -1346,6 +1346,7 @@ FAR_LIBRARY, FAR = _far_job()
 #: Each sidestep past the scanner's window, to it and from it to the mat, is
 #: begun by a step back (`past`, `CHECKOUT_STAND_BACK`), the one to the mat
 #: ended by a step forward (`CHECKOUT_STAND_FORWARD`).
+#: The frame's pick turns right no further than 0.12 rad (`item`'s `a<-0.12`; #493's half-turn grip rolled it).
 #: Seven sources: the steps (`side`, `past`, `near`, `square`), the set-down
 #: at the mat (`bag`), one product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
@@ -1430,6 +1431,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
     mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
     if j*(a+0.1*(my<0.2))>0:c=-0.1*(my<0.2);e=cos(c);s=sin(c)
+    if j*(a<-0.12)>0:c=-0.12;e=cos(c);s=sin(c)
     gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.03*j
     m=0
     if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):

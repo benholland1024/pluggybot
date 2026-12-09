@@ -15628,6 +15628,18 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   window, a reach 0.36-0.43 m ahead stopped short 14 times of 23 (round 7's timelines) where 0.35-0.39 had stopped
   5 of 29 (round 6's); but stood 4 cm nearer, one 0.367 m ahead still stopped 19.9 cm from its goal, near where it
   set out (round 8's smoke).
+- **The frame's pick turns right no further than 0.12 rad** (`item`'s `a<-0.12`; the loop of 12-07's B22, rule
+  a5d0bbc4): where the frame's tag reads turned further right, the grip asked often plans no reach, and the reach takes
+  the same grip half a turn round its fingers (#493, `humanoid/reach.py`'s `_planned`), its jaws' line to the root's
+  right; the window's reach, asking the usual grip, then rolls the frame over -- every half-turn frame lost in the round
+  first tipped as the hand rolled (the control's 24, 22 of them in the window's reach; the clamp's 5). On one pod over
+  draws 9900-10299, the 39 draws whose frame pick asked further right on loop-764b's 4c4963d8, asked at 0.12 rad:
+  frames bagged 8 -> 17, jobs passed 4 -> 14, falls 0 -> 1, the usual grip carrying 23 of the 27 frames the half-turn
+  one had carried. The fall (10156) came after the usual grip's lift: the frame tipped in the jaws as it was lifted,
+  the hand's way back in was refused, and the robot fell in the step back that begins the sidestep to the scanner;
+  4c4963d8 falls there without the clamp too (9966, asked 5.7 deg right, fell bringing its frame's hand back in). The
+  half-turn grip remains on 5: the clamped ask still planned it on 10097, 10167, 10268 and 10286, and on 9974, carried
+  the usual way before, it planned it and the frame rolled in the window's reach.
 
 ## The planner's layer and what a hand carries (issue #805)
 
