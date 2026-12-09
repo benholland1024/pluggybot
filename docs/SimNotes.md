@@ -14451,6 +14451,25 @@ bin on the floor beyond the table's south-east corner, by our reference
   567 and 679 N and the robot fell. The can is carried a step right first;
   after a carried step the hand is carried, and a `pull` reads "not out"
   until a `reach` takes it out again.
+- **A can's descent refused out of reach is taken again from a step 7 cm
+  right** (the loop of 12-07's A23): from the hover over the can, 0.31-0.35
+  m right of the stance, the descent was refused out of reach on 8 of the
+  release candidate's 128 flights (its bar's 64 and A20's dev rounds' 64,
+  alike on the other tree of each batch; five of the draws also on A14's
+  older body), and the can was lost in every one: the retry at that place
+  failed alike in 7, and in the eighth the close held it high and it slipped
+  out in the step aside. Traced on station_0 (a recorder shown passive by
+  the flight's own Track and row): out of the hover's crouch the carry chose
+  a standing posture for the low point, judged to reach it, and bowed twice
+  more as the arm's solve fell short; the solve stayed 5.9 cm short of the
+  command, with no load and no touch of the can, and the move was refused at
+  5.7 s. Drawn back, stepped 7 cm right and the can read again, the descent
+  arrived on each of the 4 draws flown, the can went into the bin, nothing
+  else on the table moved and nothing fell. On 64 fresh draws it acted on 4
+  and passed 2 that the release's code failed (50 to 48); over its bar's 64
+  it acted on 6 and passed 3, and the bar was met (A24; Challenges.md §14).
+  Once in those 10 (lab_8035) the second descent was held back on the can,
+  the close took it 3 cm up, and it fell to the floor 49 cm past the bin.
 - **Never `spot` with a hand full in front of the camera**: the arm hides
   the card.
 - **What stands in the tray is in the way of what comes after**: the second

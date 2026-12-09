@@ -43,6 +43,64 @@ asks a turn (an ast scan, `c19-turn/c/scan_live.py`), their runs, and each
 such move's end -- "arrived", or the new sentence -- off the run's steps and
 History.
 
+### The place cleared after a meal offered, its can taken again where its descent is refused (#757's stage 1 and its round 3; A23 and A24, `loop-offer-clear`) — opens when the release that offers it is deployed
+
+**What the robots read moves**, every word a draft Ben approves at the release:
+- The prompt `32ec56a9…` (75,882 characters, 17 sections: `loop-staging`
+  at e9f12018) becomes `fdd5d802…` (76,781, 17) on `loop-offer-clear`:
+  WHAT TASKS PAY gains one row, `clear_table` at 169 points, its detail as
+  written (shown till now to no mind), and nothing else moves -- the prompt
+  `loop-offer2` and the release candidate read. Other merges before the
+  release move it again: the release's sha is the period's. The session
+  host's hello does not move (`53cee523`).
+- One more offer in the house's rotation, ten kinds where there were nine,
+  on Ben's word of 12-07: the place cleared after a meal, which the period
+  below keeps for its offering, after `stock_shelf` and before the far
+  shelf. Its offer carries its area's address and its own directions
+  (`places.json`'s `byKind`, as drafted on the issue): what the meal left,
+  the trash among it, each piece's tag, and where the tray and the bin
+  stand. Its sentence runs 493 characters at a 7-digit clock, of the 500 an
+  offer's description is cut at.
+
+**The world moves.**
+- The geometry does not: the cleared table's things are served already
+  (the period below), so the fingerprint stays (987ea35b, the pair's
+  8c54979b) and no map is dropped for this.
+- The cadence's hash moves (f52ad3e1 to 8a5173df): the one row offered.
+  The reward, energy and metabolism tables' hashes do not (its row, minutes
+  and energy row were kept for it).
+- **When work turns up moves**: its offer sets its things out on table 0
+  and the floor beyond its corner, put away again once no job holds the
+  table. The table's four kinds share its one target, so one stands at a
+  time: in the producer's model of this rotation (C14's, over 2 sim days,
+  from every offer taken to none; `cadence.json`'s note rounds it to about
+  16 and 23-32) the cleared table comes 15-16.5 times a sim day,
+  `set_table` 23-32.5 (32.5-39.5 in the period below) and the far shelf
+  15-16.
+- **The pace drops while a robot works beside its set-out things**
+  (SimNotes, "Clearing a table"): on one pod the pair's walks ran 9.8 %
+  slower beside them and 14.5 % beside them and the far cart's at once; put
+  away, the same. Projected onto the box's median 1.23x, 1.12x beside the
+  table's, under Ben's 1.15x floor (his call, at the release); at most
+  4.6 % over a day (its offers out 4-11 hours of it), 1.18x.
+
+**Its reference** meets its bar on the release's code with the can taken
+again (Challenges.md §14): 26 of 32 over the tour and 26 of 32 sealed by
+ee75d20c, no fall. This branch's `src/`, `models/` and `scripts/` are
+ee75d20c's.
+
+**To read.**
+- Its tries: passes, falls and their causes; whether a robot finds the tray
+  and the bin off the table's directions.
+- What a think leaves of a claim: 30 minutes against the reference's
+  slowest pass of 600 s.
+- Offers a sim day by kind against the producer's model (ten kinds).
+- The pair's pace with its things put away and set out (`vitals.txt`'s rate
+  a minute).
+- ⚠ **Not to be pooled with the period below for the rotation**: ten kinds
+  share the board's four standing offers, so each of the other nine is
+  offered less often.
+
 ### One job offered and one job's things served: the shop's shelf stocked from the loading zone (#761's stage 1) offered, the place cleared after a meal (#757's stage 1) served and kept for its offering (C14, `loop-offer2`; A20, `loop-offer2-far`) — opens when the release that offers it is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
