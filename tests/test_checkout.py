@@ -1061,12 +1061,12 @@ def test_the_checkout_reference_turns_the_frame_s_pick_right_no_further_than_0_1
   0.12 rad (6.9 deg), however far right its tag reads: asked further, the
   grip often plans no reach and the reach takes it half a turn round the
   fingers (#493, `humanoid.reach._planned`), and the window's reach, asking
-  the usual grip, rolls the frame over (B22's clamp round: on the 39 draws
-  of 400 it turns, 8 frames bagged before it and 17 with it; SimNotes, "A
-  checkout at the store"). A frame read turned less is asked as it reads, and
-  the candle's pick, straight in, is never turned. Read off our reference's
-  own source: the statements from the look's reading to the pick's reach,
-  run on a scripted look."""
+  the usual grip, rolls the frame over (SimNotes, "A checkout at the
+  store"). A frame read turned right less keeps what the rule before asks
+  (`my<0.2`'s: 0.1 rad right where its tag stands under 0.2 m left and reads
+  turned less), and the candle's pick, straight in, is never turned. Read off our
+  reference's own source: the statements from the look's reading to the
+  pick's reach, run on a scripted look."""
   import ast
   from pluggybot.challenge import solutions
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
@@ -1078,13 +1078,13 @@ def test_the_checkout_reference_turns_the_frame_s_pick_right_no_further_than_0_1
               and [getattr(t, "id", "") for t in n.targets] == ["a"])
   pick = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
 
-  def asked(i, turned):
+  def asked(i, turned, left=0.22):
     ways = []
 
     def reach(hand, x, y, z, fx, fy, *rest):
       ways.append(math.atan2(fy, fx))
       return True
-    seen = {"spot.x": 0.44, "spot.y": 0.22, "spot.z": 0.95, "spot.nx": math.cos(turned),
+    seen = {"spot.x": 0.44, "spot.y": left, "spot.z": 0.95, "spot.nx": math.cos(turned),
             "spot.ny": math.sin(turned)}
     ns = {"i": i, "j": 1 - i, "atan2": math.atan2, "cos": math.cos, "sin": math.sin, "reach": reach,
           "read": seen.__getitem__}
@@ -1092,7 +1092,10 @@ def test_the_checkout_reference_turns_the_frame_s_pick_right_no_further_than_0_1
     return ways
   assert asked(0, -0.13) == [pytest.approx(-0.12, abs=1e-12)]       # the frame, turned further right: 0.12
   assert asked(0, -0.5) == [pytest.approx(-0.12, abs=1e-12)]
-  assert asked(0, -0.11) == [pytest.approx(-0.11, abs=1e-12)]       # turned less: as it reads
+  assert asked(0, -0.5, 0.15) == [pytest.approx(-0.12, abs=1e-12)]
+  assert asked(0, -0.11) == [pytest.approx(-0.11, abs=1e-12)]       # turned less: the rule before's
+  assert asked(0, -0.11, 0.15) == [pytest.approx(-0.11, abs=1e-12)]
+  assert asked(0, -0.05, 0.15) == [pytest.approx(-0.1, abs=1e-12)]
   assert asked(1, -0.5) == [0.0]                                    # the candle: never turned
 
 
