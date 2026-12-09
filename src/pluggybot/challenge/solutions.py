@@ -1343,7 +1343,8 @@ FAR_LIBRARY, FAR = _far_job()
 #: stepping back the drift toward the counter its legs counted (2-9 cm a 0.45
 #: m step right). What flying took is SimNotes', "A checkout at the store".
 #: Each sidestep past the scanner's window, to it and from it to the mat, is
-#: begun by a step back (`past`, `CHECKOUT_STAND_BACK`).
+#: begun by a step back (`past`, `CHECKOUT_STAND_BACK`), the one to the mat
+#: ended by a step forward of the same.
 #: Seven sources: the steps (`side`, `past`, `near`, `square`), the set-down
 #: at the mat (`bag`), one product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
@@ -1358,9 +1359,11 @@ CHECKOUT_SIDE = '''def side(d):
     if e*e<%(least2)g:e=%(least)g*e/sqrt(e*e)
     if not step(-e,0):pass
 '''
-CHECKOUT_PAST = '''def past(d):
+CHECKOUT_PAST = '''def past(d,u=0):
   if not step(-%(stand_back)g,0):pass
   side(d)
+  if u>0:
+    if not step(u,0):pass
 '''
 CHECKOUT_SQUARE = '''def square(p,q,a):
   c=0;x=0;y=0
@@ -1464,7 +1467,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     if k>0:wait(0.1)
   if p:
     if not reach("left",ax,ay,az,1,0,0,0,1,0):pass
-  past(%(to_mat)g+f)
+  past(%(to_mat)g+f,%(stand_back)g)
   square(88,106,%(mat_square)g)
   bag(f,q,r,oz)
 '''
@@ -1616,10 +1619,12 @@ CHECKOUT_AHEAD = 0.44
 #: drift toward the counter and the stance's sway took it in and out of the
 #: field: out more than 0.5 s and back, read again (B21's reading of 246
 #: flights on cfe1d089: 20 of the 24 codes read twice were read so on those
-#: walks). `near` brings the scanner's stance back in, the set-down's
-#: approach the mat's. A step asked 8 cm back went 5.2-8.5 cm (10-90 %, 231
-#: steps), one asked 6 cm 2.2-8.0 (360): under `STEP_SHORT_M` an ask may
-#: take no stride at all.
+#: walks). `near` brings the scanner's stance back in; the walk to the mat
+#: steps forward the same after its sidestep (left to the set-down's
+#: approach, its first step asked a median 15 cm ahead for 6.5-8.4, and the
+#: frame's withdraws stood turned right). A step asked 8 cm back went
+#: 5.2-8.5 cm (10-90 %, 231 steps), one asked 6 cm 2.2-8.0 (360): under
+#: `STEP_SHORT_M` an ask may take no stride at all.
 CHECKOUT_STAND_BACK = 0.08
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
