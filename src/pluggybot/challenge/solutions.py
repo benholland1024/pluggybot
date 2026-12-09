@@ -1422,7 +1422,7 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   withdraw("left")
 '''
 CHECKOUT_ITEM = '''def item(t,i):
-  j=1-i;g=0;n=0;m=0;f=%(spread)g*(i-j)
+  j=1-i;g=0;n=0;m=0;z=0;f=%(spread)g*(i-j)
   while g+(n>1)==0:
     n=n+1
     if m<4:near(t,%(ahead)g,%(pick_left)g,0.1)
@@ -1460,8 +1460,11 @@ CHECKOUT_ITEM = '''def item(t,i):
     if m==4:
       if spot(t):u=read("spot.y")-my;v=u*(u*u<%(reaim)g);d=d+v;my=my+v
       if not step(0,0,(my+d-%(pick_left)g)/mx):pass
+      z=read("step.turn")
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
   pull("left",0,0,1,20,0.04,give=0)
+  if z*z>0:
+    if not step(0,0,-z):pass
   if i==0:
     if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
   past(%(scan_c)g*i%(scan_f)+g*j)
@@ -1749,16 +1752,19 @@ REALIGN_RIGHT_M, REALIGN_LEFT_M = 0.007, 0.0145
 #: How far that hand is carried in before the look, m: the carry in's waist
 #: turn is spent by then, and a look from 7 cm in saw no tag past the hand.
 REALIGN_IN_M = 0.02
-#: Where the look at the candle's tag taken once the hand is at its
-#: pre-grasp puts it nearer the robot's middle than this, m, its first pick
-#: is not carried in: the hand is withdrawn, the tag looked at again, and the
-#: robot turns on the spot until the candle stands `PICK_LEFT` left less the
-#: shift it made since the first look (the reach turns the stance under it,
-#: and the next reach turns it again), and picks it from there without `near`
-#: (whose 6 cm steps turned the stance back). Nearer the middle than about 0.177 m the carry in, fingers ahead,
-#: cannot reach it, stops on it and knocks it over (every one of 38 candles
-#: knocked in the carry in or the close on d5418264's 1100 control flights),
-#: and from 0.175-0.185 m the walk's 2 cm lift let 19 of 99 go (C25's reading).
+#: Where the look at the candle's tag taken once the hand is at its pre-grasp
+#: puts it nearer the robot's middle than this, m, its first pick is not
+#: carried in: the hand is withdrawn, the tag looked at again, and the robot
+#: turns on the spot until the candle stands `PICK_LEFT` left less the shift it
+#: made since the first look (the reach turns the stance under it, and the next
+#: reach turns it again), picks it from there without `near` (whose 6 cm steps
+#: turned the stance back), and turns back once it is lifted (still turned, its
+#: sidestep to the scanner ended up to 15 cm farther back, and 2 of 13 flights
+#: lost the scanner's tag). Nearer the middle than about 0.177 m the carry in,
+#: fingers ahead, cannot reach it, stops on it and knocks it over (every one of
+#: 38 candles knocked in the carry in or the close on d5418264's 1100 control
+#: flights), and from 0.175-0.185 m the walk's 2 cm lift let 19 of 99 go (C25's
+#: reading).
 CANDLE_IN_M = 0.185
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
