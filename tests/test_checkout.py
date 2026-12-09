@@ -817,6 +817,46 @@ def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_it
     assert aimed(i, 0, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
 
 
+def test_the_checkout_reference_never_grips_the_frame_square_on_to_a_face_turned_right():
+  """The frame's fingers go in 0.1 rad right of ahead where its grip is under
+  0.2 m left of the robot's middle and straight ahead further left, whichever
+  way its face is turned, as they did for a face turned left. Square on to a
+  face turned right, the left wrist's roll is at the end of its range (#764's
+  probe: 34 such grips of 173 over four arms, 1 passed). Planned there, a lift
+  that held the hand's turn ran out of roll ('out of reach' 19 times, all of
+  them such grips). Beyond it, the reach took the grip half a turn round its
+  fingers (#760), and the window reach turned the hand back with the frame in
+  its jaws: at 9164 the frame's tilt went from 3 to 177 deg in 3 s. The
+  candle's fingers go straight ahead. Read off our reference's own source:
+  the statements between the look and the pre-grasp's reach, run on a look's
+  readings."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
+
+  def calls(n):
+    return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+  look = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.Expr) and calls(n) == ["spot"])
+  pre = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
+  between = ast.Module(body=loop.body[look + 1:pre], type_ignores=[])
+  assert set(calls(between)) <= {"read", "atan2", "cos", "sin"}, ast.unparse(between)
+
+  def fingers(i, turn, left):
+    seen = {"spot.x": 0.43, "spot.y": left, "spot.z": 0.95,
+            "spot.nx": math.cos(turn), "spot.ny": math.sin(turn)}
+    ns = {"i": i, "j": 1 - i, "atan2": math.atan2, "cos": math.cos, "sin": math.sin,
+          "read": seen.__getitem__}
+    exec(compile(between, "item", "exec"), ns)
+    return ns["e"], ns["s"]
+  for turn in (-0.2, -0.12, -0.05, 0.0, 0.05, 0.2):
+    for left in (0.15, 0.19, 0.215, 0.25):
+      # ...the grip 1 cm behind the frame's tag along its face, where the look reads it
+      c = -0.1 if left + 0.01 * math.sin(turn) < 0.2 else 0.0
+      assert fingers(0, turn, left) == pytest.approx((math.cos(c), math.sin(c))), (turn, left)
+      assert fingers(1, turn, left) == pytest.approx((1.0, 0.0)), (turn, left)
+
+
 def test_the_checkout_reference_brings_the_frame_s_hand_in_before_a_walk_carries_it():
   """A walk's hand-over lifts a hand that holds something 2 cm and lets go of
   one whose lift does not end on its distance (`mission.CARRY_LIFT_M`): from
