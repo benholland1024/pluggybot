@@ -1442,6 +1442,7 @@ CHECKOUT_ITEM = '''def item(t,i):
       if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
       if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
       w=j*((cy<-%(realign_right)g)+(cy>%(realign_left)g))*(cx*cx+cy*cy<%(reaim)g)
+      if i*(n<2)*(my<%(candle_in)g)>0:m=4
     if w>0:
       if not move_hand("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz):pass
       if not move_hand("left",mx-h*e,my-h*s,gz,until="left.x",above=read("left.x")+%(realign_in)g*e):pass
@@ -1456,6 +1457,8 @@ CHECKOUT_ITEM = '''def item(t,i):
       open_hand("left")
       if m<3:pull("left",-2,0,1,20,0.25,give=0)
       withdraw("left")
+      if m==4:
+        if not step(0,0,(my-%(pick_left)g)/mx):pass
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
   pull("left",0,0,1,20,0.04,give=0)
   if i==0:
@@ -1745,6 +1748,15 @@ REALIGN_RIGHT_M, REALIGN_LEFT_M = 0.007, 0.0145
 #: How far that hand is carried in before the look, m: the carry in's waist
 #: turn is spent by then, and a look from 7 cm in saw no tag past the hand.
 REALIGN_IN_M = 0.02
+#: Where the look at the candle's tag taken once the hand is at its
+#: pre-grasp puts it nearer the robot's middle than this, m, its first pick
+#: is not carried in: the hand is withdrawn and the robot turns on the spot
+#: until the candle stands `PICK_LEFT` left, and picks it from there. Nearer
+#: the middle than about 0.177 m the carry in, fingers ahead, cannot reach
+#: it, stops on it and knocks it over (every one of 38 candles knocked in the
+#: carry in or the close on d5418264's 1100 control flights), and from
+#: 0.175-0.185 m the walk's 2 cm lift let 19 of 99 go (C25's reading).
+CANDLE_IN_M = 0.185
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
@@ -1799,6 +1811,7 @@ def _checkout_terms() -> dict:
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "realign_right": REALIGN_RIGHT_M, "realign_left": REALIGN_LEFT_M, "realign_in": REALIGN_IN_M,
+          "candle_in": CANDLE_IN_M,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
