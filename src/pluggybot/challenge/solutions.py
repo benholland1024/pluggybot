@@ -1432,10 +1432,10 @@ CHECKOUT_ITEM = '''def item(t,i):
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
-    if m==0:g=1
+    if m==0:g=1-(j>0 and n<2 and read("left.gap")<%(turned_gap)g);m=4*(1-g)
     if g==0:
       open_hand("left")
-      if m<3:pull("left",-2,0,1,20,0.25,give=0)
+      if m!=3:pull("left",-2,0,1,20,0.25,give=0)
       withdraw("left")
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
   pull("left",0,0,1,20,0.04,give=0)
@@ -1680,6 +1680,13 @@ REAIM_M = 0.05
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
 SQUEEZE_N = 80.0
+#: A frame whose close reads its jaws under this far apart, m, is opened,
+#: backed out and taken again from its approach, once: closed turned on its
+#: panel, not across its 7.5 cm width, it never checked out (none of the 29
+#: frames pushed 2 cm or more at their close in six arms' 304 draws). C20's
+#: probes: 7 closes that pushed the frame 2 cm or more, turning it 38-62 deg,
+#: read 1.72-2.80 cm; 17 that did not, 7.50-7.76 cm.
+TURNED_GAP_M = 0.05
 #: Where the press (a pull down at 6 N, `CHECKOUT_PRESS` at most) leaves the
 #: product's bottom more than `SETDOWN_HIGH` over the mat, m -- its height off
 #: the hand's and the grip's offset measured at the pick -- the hand is
@@ -1728,7 +1735,7 @@ def _checkout_terms() -> dict:
   out_mat = MAT_LEFT - ct.ITEM_LEFT
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
-          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "turned_gap": TURNED_GAP_M, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,

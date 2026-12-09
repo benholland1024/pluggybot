@@ -864,6 +864,49 @@ def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_it
     assert aimed(i, 0, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
 
 
+def test_the_checkout_reference_takes_a_frame_closed_turned_again_once():
+  """A frame whose close reads its jaws under `TURNED_GAP_M` apart is opened,
+  backed out and taken again from its approach, once: closed turned on its
+  panel rather than across its 7.5 cm width, it never checked out (none of
+  the 29 frames pushed 2 cm or more at their close in six arms' 304 draws;
+  C20's probes: 7 such closes read 1.72-2.80 cm, 17 that pushed it under
+  2 cm read 7.50-7.76). Its second grip is kept as it closes, and the
+  candle's gap is never read for it. Read off our reference's own source: the statements after the
+  close, run on a gap's reading."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
+
+  def calls(n):
+    return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+  close = next(k for k, n in enumerate(loop.body) if "close_hand" in calls(n))
+  after = ast.Module(body=loop.body[close + 1:], type_ignores=[])
+
+  def grip(i, n, m, gap):
+    did, seen = [], []
+
+    def read(name):
+      seen.append(name)
+      return {"left.gap": gap}[name]
+    ns = {"i": i, "j": 1 - i, "n": n, "m": m, "g": 0, "read": read}
+    for verb in ("open_hand", "pull", "withdraw"):
+      ns[verb] = (lambda v: lambda *a, **k: did.append(v) or True)(verb)
+    exec(compile(after, "item", "exec"), ns)
+    return ns["g"], did, seen
+  # ...the widest a turned close read, and a close across the panel
+  turned, across = 0.028, 0.075
+  # ...the frame closed turned at its first grip: opened, backed out, taken again
+  assert grip(0, 1, 0, turned) == (0, ["open_hand", "pull", "withdraw"], ["left.gap"])
+  assert grip(0, 1, 0, across) == (1, [], ["left.gap"])
+  # ...its second grip kept as it closes; the candle's never read for it
+  assert grip(0, 2, 0, turned) == (1, [], [])
+  assert grip(1, 1, 0, turned) == (1, [], [])
+  # ...a carry in or a close that did not get there backs out as before; a reach that did not, does not
+  assert grip(0, 1, 1, turned) == (0, ["open_hand", "pull", "withdraw"], [])
+  assert grip(0, 1, 3, turned) == (0, ["open_hand", "withdraw"], [])
+
+
 def test_the_checkout_reference_brings_the_frame_s_hand_in_before_a_walk_carries_it():
   """A walk's hand-over lifts a hand that holds something 2 cm and lets go of
   one whose lift does not end on its distance (`mission.CARRY_LIFT_M`): from
