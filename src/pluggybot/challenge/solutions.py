@@ -1457,7 +1457,7 @@ CHECKOUT_ITEM = '''def item(t,i):
   if read("register.lines")<=l:square(89,88,%(win_square)g)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(win_left)g,0)
   p=read("register.lines")<=l;k=0
-  wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
+  wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j;wx=wx+i*(wx<%(win_near)g)*(%(win_near)g-wx)
   ax=read("left.x");ay=read("left.y");az=read("left.z")
   if p:
     if not reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0):k=1
@@ -1608,6 +1608,14 @@ CANDLE_WINDOW_UP = 0.03
 #: 206d0fd8's and cfe1d089's 446 flights). The frame's goal, held 3.3 cm
 #: lower, where the near branch reaches 0.26, is never moved.
 CANDLE_WIN_GATE, CANDLE_WIN_AT = 0.2475, 0.24
+#: How near the robot's middle the candle's window goal may be asked, m: a
+#: stance `near` left short (its last step asked up to `STEP_SHORT_M`) asks
+#: it nearer, and the code is then held that much nearer the window. Nearer,
+#: `plan` (re-run offline from the walk's carry pose) turns the waist 0.26
+#: rad; asked under 0.385 m the reach ran 2.5 s or more in 32 of 101 (5-8 %
+#: from 0.39 to 0.42 m), and the candle's code read twice was the first loss
+#: of 10 of them (#764's checkout, C24: 1037 control flights).
+CANDLE_WIN_NEAR = 0.40
 #: How far over its panel's middle the frame is gripped, m: its weight sits
 #: 4.4 mm behind and 2.3 mm under the middle (15 % of it in the strut), so
 #: gripped at the middle it hangs 62 deg off upright, its top toward the
@@ -1788,7 +1796,7 @@ def _checkout_terms() -> dict:
           "win_square": round(math.atan2(pair_b - scan_b, pair_a - (checkout.SCANNER_AT[0] - sc.BOX[0] / 2)), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1] - out, 4),
           "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT,
-          "win_gate": CANDLE_WIN_GATE, "win_at": CANDLE_WIN_AT,
+          "win_gate": CANDLE_WIN_GATE, "win_at": CANDLE_WIN_AT, "win_near": CANDLE_WIN_NEAR,
           "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
           "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6)}
 
