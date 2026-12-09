@@ -15640,6 +15640,13 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   4c4963d8 falls there without the clamp too (9966, asked 5.7 deg right, fell bringing its frame's hand back in). The
   half-turn grip remains on 5: the clamped ask still planned it on 10097, 10167, 10268 and 10286, and on 9974, carried
   the usual way before, it planned it and the frame rolled in the window's reach.
+- **The frame's set-down stance stands 2 cm farther back than the candle's** (`bag`'s line 7, `CHECKOUT_FRAME_BACK`;
+  the loop of 12-07's A29, rule 02456ad3): a frame whose set-down began over the counter's top met it, and the retry
+  tipped it behind the face. On one pod over draws 11100-11399 against loop-764b's 9629e56e: those tips 24 -> 5 of
+  250, frames bagged 142 -> 172 and jobs passed 101 -> 129 of 300, falls 5 and 5. The control's fall in the
+  set-down's reach went (11396); a fall in the frame's withdraw came (11183, as round 1's 10579 on draws 10300-10699):
+  in both, the left jaw met the candle on the mat in the frame's bag, and the robot fell on the withdraw's way home.
+  That fall is the body's, left for Ben beside #693.
 
 ## The planner's layer and what a hand carries (issue #805)
 
