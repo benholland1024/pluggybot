@@ -446,14 +446,14 @@ def test_the_prompt_still_never_carries_a_hidden_answer():
 
 # ---- 3, the gate and the cap -------------------------------------------------
 
-#: About the SMALLEST pack in the margin regime here: the dearest job, the
-#: place laid from the kitchen's shelf at 25.164 Wh, plus the 19.5 Wh reserve
-#: must fit a charged pack -- capacity >= 44.664 / 0.9 = 49.63, so 49.7 -- and these
-#: cost one short charge. The regime is what is under test, not the capacity -- the hosting
+#: About the SMALLEST pack in the margin regime here: the dearest job, two
+#: tables cleared at 25.235 Wh, plus the 19.5 Wh reserve must fit a charged
+#: pack -- capacity >= 44.735 / 0.9 = 49.71, so 49.8 -- and these cost one
+#: short charge. The regime is what is under test, not the capacity -- the hosting
 #: pack is the same arithmetic with more room in it. A pack below the floor
 #: silently drops to zero margin (the all-or-nothing rule), which is exactly
 #: what the first assertion catches.
-MARGIN_PACK_WH = 49.7
+MARGIN_PACK_WH = 49.8
 
 
 # What regresses is a RULE -- an inequality in `_afford_next`, the loop bound

@@ -1881,7 +1881,7 @@ with them. Collapsing any pair is a real bug:
 capability a demo cell was built to run flat on. Nothing spins either way: an
 errand deferred `MAX_ERRAND_DEFERRALS` (2) times is dropped, because at that
 point charging is what is broken. The humanoid's demo cell overspends on
-nothing (its dearest row, 25.164 Wh, fits the 45.0 Wh it charges to), so the
+nothing (its dearest row, 25.235 Wh, fits the 45.0 Wh it charges to), so the
 fourth answer is guarded synthetically.
 
 ### ⚠ The margin is all-or-nothing, and that is the design
@@ -1900,10 +1900,10 @@ the errand gate are the same arithmetic. On the humanoid the served pack
 (`humanoid.world.PACK_WH`, 777.6 Wh) funds the dearest job plus the reserve
 many times over, so the full margin is kept and the mid-errand death is
 unreachable there. The tests' pack (`DEMO_WH`, 50 Wh, 45.0 charged) carries
-the dearest job, the kitchen shelf's place at 25.164 Wh, and the 19.5 Wh
-reserve both, so it keeps the margin too (grown from 33 when that job was
-offered, and from 30 by #560). At 20 Wh it kept none, a branch the served
-pack never takes (#580).
+the dearest job, two tables cleared at 25.235 Wh, and the 19.5 Wh reserve
+both, so it keeps the margin too (grown from 33 when the kitchen shelf's
+place, 25.164 Wh, was offered, and from 30 by #560). At 20 Wh it kept none, a
+branch the served pack never takes (#580).
 
 ### The reserve, and the hosting pack
 

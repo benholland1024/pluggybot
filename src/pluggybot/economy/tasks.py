@@ -423,9 +423,8 @@ KINDS: dict[str, TaskKind] = {
   # its reference met both halves of its bar on the release tree
   # (Challenges.md §12), paid for its time as the table's is, the one table
   # its kinds share taking one job at a time (the producer's per-target
-  # rule). MEASURED from the dearest station, the research
-  # center's (`energy.json`): the dearest job offered, which sizes the tests' pack
-  # (`humanoid.world.DEMO_WH`); the fallback a touch above.
+  # rule). MEASURED from the dearest station, the research center's
+  # (`energy.json`); the fallback a touch above.
   "set_table_shelf": TaskKind(
     "set_table_shelf", task="set_table_shelf", target_kind="table",
     template="Lay the card's place from the kitchen's shelf: "
@@ -467,12 +466,9 @@ KINDS: dict[str, TaskKind] = {
   # the table's is, the one table its kinds share taking one job at a time
   # (the producer's per-target rule). Its sentence is #758's draft for Ben,
   # the stack's 3 cm said and cut to the cap (`MAX_DESCRIPTION`). MEASURED
-  # (`energy_spike.py` at fbd2c412, its things compiled in for the flight):
-  # from the house's station, the dearest of the three, draw 0, the area
-  # remembered, 23.119 Wh over 540.6 s, a pass -- rounded up; from the
-  # research center's 21.019 Wh, its job FAILED (table 1's can's take missed,
-  # so that can's trip never flew and a pass costs more), from the mall's
-  # 20.041 (`energy.json`).
+  # from the dearest station, the house's (`energy.json`): the dearest job
+  # offered, which sizes the tests' pack (`humanoid.world.DEMO_WH`); the
+  # fallback a touch above.
   "clear_tables": TaskKind(
     "clear_tables", task="clear_tables", target_kind="table",
     template="Clear the places at the cards in the restaurant: every dish into the bus tray, the "
@@ -482,7 +478,7 @@ KINDS: dict[str, TaskKind] = {
              "job, without falling; graded when you say you are done and 5 s later. These were "
              "set out at t={offered}, when this job was offered. No errand does this: write the "
              "procedure.",
-    estimate_wh=23.12, discharge="procedure", draws=True, minutes=TABLES_MINUTES),
+    estimate_wh=25.24, discharge="procedure", draws=True, minutes=TABLES_MINUTES),
 }
 
 #: The hand jobs' graders (#559, #560): each served job's row is its own --

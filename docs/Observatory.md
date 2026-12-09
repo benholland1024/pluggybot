@@ -44,9 +44,10 @@ at the release:
   Released with the far shelf's period (below), one deploy drops them once
   (c5e1e4df's 90cfa4a7 to ce20088c).
 - The cadence's and the energy table's hashes move: the kind's row offered,
-  and its price, 23.12 Wh from its dearest station, the house's. The kitchen
-  shelf's 25.164 Wh stays the dearest job, so the margin and the tests' 50 Wh
-  pack do not move.
+  and its price, 25.235 Wh from its dearest station, the house's (each
+  station at six draws). It is the dearest job now, past the kitchen shelf's
+  25.164 Wh, but with the 19.5 Wh reserve it fits the tests' pack charged
+  (44.735 of 45.0 Wh), so the margin and the tests' 50 Wh pack do not move.
 - **When work turns up moves**: table 1's place, the bus tray's box on table
   1's north-west corner and the bin's box in the aisle -- about (23.1,
   -12.9), 0.34 m square, up to 0.45 m -- hold the table's offers as the bin's

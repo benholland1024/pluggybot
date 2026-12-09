@@ -26,11 +26,12 @@ HOME_XML = "models/home_world.xml"
 #: enough that a day's test charges -- about 32 minutes on its feet at the
 #: 93 W it draws standing -- and big enough that charged (`CHARGED`) it funds
 #: the dearest job and the reserve both, so the job gate keeps the reserve
-#: as on the served pack (`parts.PACK`): 45.0 of 44.66 Wh (the dearest job,
-#: the place laid from the kitchen's shelf, 25.16, and the reserve, 19.5;
-#: 33 Wh was 29.7 of 29.36 before that job was offered, the cube's 9.86
-#: the dearest, and 30 Wh 27 of 26.6 before #560). At 20 it kept none, a
-#: branch the served pack never takes (#580).
+#: as on the served pack (`parts.PACK`): 45.0 of 44.735 Wh, a margin of
+#: 0.265 (the dearest job, two tables cleared, 25.235, and the reserve,
+#: 19.5), so a job dearer than 25.5 Wh needs a bigger pack here; 33 Wh was
+#: 29.7 of 29.36 before the kitchen shelf's place, 25.16, was offered, the
+#: cube's 9.86 the dearest, and 30 Wh 27 of 26.6 before #560. At 20 it kept
+#: none, a branch the served pack never takes (#580).
 DEMO_WH = 50.0
 PACK_WH = hp.PACK.wh
 #: The return-trip reserve, Wh: the walk to the NEAREST of its stations

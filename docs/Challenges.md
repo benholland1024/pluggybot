@@ -601,8 +601,9 @@ cannot steer, and #771's wall takes away (SimNotes, "The place laid from the
 kitchen's shelf", round 12). Its offer: 29 minutes (three times its slowest
 sealed pass, 578 s, before its round 12; its slowest pass since, 603 s, would
 give 31 -- Ben's call), 163 points (90 for 16 minutes, pro rata), its row
-25.164 Wh from the dearest station -- the dearest job, which grew the tests'
-pack to 50 Wh -- and directions of its own, saying its pieces wait in the
+25.164 Wh from the dearest station -- the dearest job until two tables
+cleared (§15), and the one that grew the tests' pack to 50 Wh -- and
+directions of its own, saying its pieces wait in the
 kitchen on its shelf's third board (`places.json`'s `byKind`). The table's
 three kinds share its one target and its one set of dishware, so one stands or
 is held at a time.
@@ -893,8 +894,10 @@ the job's row, `clear_tables`, is paid for its time as `set_table` is -- 203
 for its 36 minutes (`tasks.TABLES_MINUTES`: three times its first bar's
 slowest pass, 701.74 s, rounded up; 686.03 s on the release's, 35 by that
 rule: Ben's to round) -- and shown where a house offers it; its energy is
-23.12 Wh from the dearest station, the house's (`estimate_wh`, measured on
-fbd2c412).
+25.235 Wh, the dearest of eighteen honest readings (each station at six
+draws, at 0c94a270): the house's, draw 15 (`estimate_wh` 25.24) -- the
+dearest job, past the kitchen shelf's 25.164, and still inside the tests' 50
+Wh pack with the reserve (44.735 of the 45.0 it charges to).
 
 **Served and offered** (on Ben's word, at the release that offers it):
 `restaurant.TABLES_SERVED` is True, so the served house has table 1's place

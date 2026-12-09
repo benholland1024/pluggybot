@@ -15797,6 +15797,17 @@ trip. What flying it on dev draws taught, each true now:
   press away and lost more than it saved: L2 passed 19 of 32 where the
   reference passed 23 (7900-7931), losing table 1's fork in 7 draws and table
   0's plate in 4 the reference kept.
+- **Its energy** (`energy_spike.py --actions clear_tables --station S --draw
+  K` at 0c94a270, on one pod, each station at draws 0, 3, 5, 9, 15 and 31,
+  its area remembered): the house's 22.659-25.235 Wh over 536.0-589.6 s, the
+  research center's 21.505-24.436, the mall's 19.428-20.970; 14 of the 18
+  cleared (a fork dropped twice, a fork 15 cm past the tray's wall, a stack
+  3.9 cm off). Its `energy.json` row is the dearest, 25.235 Wh over 589.6 s
+  (the house's draw 15, a fork dropped), over the 23.119 one flight from the
+  house's read at fbd2c412: the dearest job, past the kitchen shelf's
+  25.164, it still fits the tests' pack with the reserve (44.735 of the 45.0
+  Wh it charges to), and the smallest pack in the margin regime is 49.8 Wh
+  (`test_energy.MARGIN_PACK_WH`, 49.7 before).
 
 ## Debugging workflow that worked
 
