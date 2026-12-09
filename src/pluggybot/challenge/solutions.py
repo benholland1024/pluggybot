@@ -1439,8 +1439,8 @@ CHECKOUT_ITEM = '''def item(t,i):
       withdraw("left")
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
   pull("left",0,0,1,20,0.04,give=0)
-  if i==0:
-    if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
+  if j+g*(my>%(in_left)g)>0:
+    if not move_hand("left",read("left.x")-%(back_in)g*j,read("left.y")*j+%(pick_left)g*i,read("left.z")):pass
   side(%(scan_c)g*i%(scan_f)+g*j)
   if read("register.lines")<=l:square(89,88,%(win_square)g)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(win_left)g,0)
@@ -1659,6 +1659,16 @@ OUT_NEAR = 0.425
 #: candle, and its trip's withdraw fell twice where L's did not. A first
 #: value, not measured as a distance.
 BACK_IN = 0.05
+#: How far left of the robot's middle a held candle may have been gripped,
+#: m, for the walk's hand-over to lift it where the pick's lift left it;
+#: further left it is first brought to `PICK_LEFT` along the counter at that
+#: height. The straight grip's wrist roll rises about 2.5-3 deg a cm left
+#: (the robot's model of itself), and from 0.245 m the pick's own lift took
+#: it to its end: the hand-over, holding the turn, ended out of reach or out
+#: of time 12 times of 16 there, 6 of them let go, and none of 183 at
+#: 0.19-0.245 (cfe1d089's 246 flights; #764). At 0.24 the model's hand-over
+#: tops out at the roll's end.
+IN_LEFT = 0.24
 #: How far a look at a product's tag, taken once the hand is at its
 #: pre-grasp, may move its carry in, m: the stance moves under that reach,
 #: and aimed off the look before it a jaw came down on the frame's panel's
@@ -1742,7 +1752,7 @@ def _checkout_terms() -> dict:
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1] - out, 4),
           "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT,
           "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
-          "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6)}
+          "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6), "in_left": IN_LEFT}
 
 
 def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:

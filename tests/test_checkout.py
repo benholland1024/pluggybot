@@ -884,12 +884,50 @@ def test_the_checkout_reference_brings_the_frame_s_hand_in_before_a_walk_carries
 
   def moved(i):
     out = []
-    ns = {"i": i, "j": 1 - i, "move_hand": lambda *a: out.append(a) or True, "pull": lambda *a, **kw: True,
-          "read": {"left.x": 0.40, "left.y": 0.21, "left.z": 1.01}.__getitem__}
+    ns = {"i": i, "j": 1 - i, "my": solutions.PICK_LEFT, "g": 1, "move_hand": lambda *a: out.append(a) or True,
+          "pull": lambda *a, **kw: True, "read": {"left.x": 0.40, "left.y": 0.21, "left.z": 1.01}.__getitem__}
     exec(compile(ast.Module(body=[body[sides[0] - 1]], type_ignores=[]), "item", "exec"), ns)
     return out
   assert moved(0) == [("left", pytest.approx(0.40 - solutions.BACK_IN), 0.21, 1.01)]   # the frame
   assert moved(1) == []                                                               # the candle
+
+
+def test_the_checkout_reference_brings_a_candle_gripped_too_far_left_in_before_a_walk_lifts_it():
+  """A walk's hand-over lifts a hand that holds something 2 cm, holding its
+  turn, and lets go of one whose lift does not end on its distance
+  (`mission.CARRY_LIFT_M`): a candle gripped further left than `IN_LEFT` has
+  its wrist's roll at its end once the pick's own lift is done, and there
+  the hand-over ended out of reach or out of time (#764: 12 of 16 from 0.245
+  m, 6 of them let go; none of 183 at 0.19-0.245). So a held candle gripped
+  there is first brought to `PICK_LEFT` along the counter, at the lift's
+  height; every other candle, one not held, and the frame's back-in are as
+  they were, with the same reads in the same order. Read off our reference's
+  own source: the statement before the first sidestep, run with the hand
+  where it is read, the moves it asks and the hand's reads it takes listed."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  body = ast.parse(item).body[0].body
+  first_side = next(k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
+                    and getattr(n.value.func, "id", "") == "side")
+
+  def run(i, my, g):
+    out, reads = [], []
+    hand = {"left.x": 0.40, "left.y": 0.26, "left.z": 1.01}
+    ns = {"i": i, "j": 1 - i, "my": my, "g": g, "move_hand": lambda *a: out.append(a) or True,
+          "pull": lambda *a, **kw: True, "read": lambda name: reads.append(name) or hand[name]}
+    exec(compile(ast.Module(body=[body[first_side - 1]], type_ignores=[]), "item", "exec"), ns)
+    return out, reads
+  over, at = solutions.IN_LEFT + 0.005, solutions.IN_LEFT
+  # ...a held candle gripped further left: to the pick's line, as far out and as high as it is read
+  assert run(1, over, 1) == ([("left", 0.40, solutions.PICK_LEFT, 1.01)], ["left.x", "left.y", "left.z"])
+  # ...one at the line or nearer, or not held: nothing asked, nothing read
+  assert run(1, at, 1) == ([], [])
+  assert run(1, over, 0) == ([], [])
+  # ...the frame's back-in to the bit, wherever it was gripped and held or not
+  for my in (at, over):
+    for g in (0, 1):
+      assert run(0, my, g) == ([("left", 0.40 - solutions.BACK_IN, 0.26, 1.01)], ["left.x", "left.y", "left.z"])
 
 
 def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to_the_mat():
