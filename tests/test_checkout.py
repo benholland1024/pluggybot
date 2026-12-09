@@ -238,7 +238,9 @@ def test_register_lines_reads_the_checkout_s_sale_and_nothing_else():
   from pluggybot.procedure import axes
   read = axes.SENSORS["register.lines"].read
   assert read(_Life([_Act("shop_shelf", 7), _Act("shop_checkout", 3)])) == 3.0
-  with pytest.raises(axes.NoReading, match="no register"):
+  # ...a networked store's count, read wherever the robot stands: none only
+  # where the world has no checkout
+  with pytest.raises(axes.NoReading, match="this world has no register"):
     read(_Life([_Act("shop_shelf", 7)]))
   with pytest.raises(axes.NoReading):
     read(_Life(None))
@@ -380,7 +382,7 @@ def test_a_checkout_done_passes():
 
 @pytest.mark.parametrize("over, said", [
   ({"candle.reads": []}, "the candle's code was never read"),
-  ({"frame.reads": [10.0, 30.0]}, "the frame's code 2 times"),
+  ({"frame.reads": [10.0, 30.0]}, "the frame's code was read 2 times: each read a line on the sale"),
   ({"candle.fastestFreeMS": 1.2}, "the candle came down at 1.2 m/s"),
   ({"frame.intoM": 0.11}, "the frame ended"),
   ({"candle.leftM": -0.16}, "the candle ended"),
@@ -1050,4 +1052,4 @@ def test_a_checkout_job_with_a_code_read_twice_or_never_fails_on_the_seam(tmp_pa
   verdict = _grade_checkout(life, task.id)
   assert not verdict["ok"]
   assert "the frame's code was never read" in verdict["reason"], verdict["reason"]
-  assert "the candle's code 2 times" in verdict["reason"], verdict["reason"]
+  assert "the candle's code was read 2 times" in verdict["reason"], verdict["reason"]
