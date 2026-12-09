@@ -1406,7 +1406,8 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
     if not move_hand("left",read("left.x"),read("left.y"),read("left.z")-h+%(rest_over)g):pass
   open_hand("left");wait(0.3)
   if not move_hand("left",read("left.x"),read("left.y"),read("left.z")+%(let_up)g):pass
-  if not move_hand("left",read("left.x")-%(let_out)g,read("left.y"),read("left.z")):pass
+  if read("left.x")<%(out_near)g:
+    if not move_hand("left",read("left.x")-%(let_out)g,read("left.y"),read("left.z")):pass
   withdraw("left")
 '''
 CHECKOUT_ITEM = '''def item(t,i):
@@ -1637,7 +1638,18 @@ LET_OUT = 0.15
 #: into it: round 11's let-outs that arrived left 36 candles of 104 on the
 #: floor, those out of reach 20 of 21 (a timeline's candle tipped onto its
 #: side as the waist turned 15 deg, and was carried off the counter's face).
+#: Raised 13 cm instead, the raise was out of reach 14 times of 56, the hand
+#: swung 3.6-5.4 cm aside at its top, and where the back-out was then out of
+#: reach too the candle was knocked off 7 times of 8 (A25's round 2).
 LET_UP = 0.08
+#: How near ahead the raised hand must be for it to be backed out, m (where it
+#: let go, within 1.3 cm); farther out it goes from its raise straight to its
+#: withdraw. From farther out the back-out took another posture, out of reach,
+#: its open hand swung aside and down, and jaw b struck the candle 2.4-4.2 s
+#: into it (A25's round 2: out of reach 11 times of 17 there and 6 candles
+#: knocked off, against 2 of 39 and 1 nearer; rounds 1, 20 and 21: 13 of 26
+#: and 7, against 10 of 95 and 2).
+OUT_NEAR = 0.425
 #: How far the hand that holds the frame is brought back toward the body
 #: after the pick's lift, before a walk carries it, m: a walk's hand-over
 #: lifts a hand that holds something 2 cm (`humanoid.mission.CARRY_LIFT_M`)
@@ -1716,7 +1728,7 @@ def _checkout_terms() -> dict:
   out_mat = MAT_LEFT - ct.ITEM_LEFT
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
-          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,

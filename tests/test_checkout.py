@@ -757,9 +757,17 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
       call = n.test.operand
     return getattr(getattr(call, "func", None), "id", ""), call
 
+  def flat(stmts):
+    # ...a move under a test of where the hand let go is one of the let-out's moves too
+    for n in stmts:
+      if isinstance(n, ast.If) and isinstance(n.test, ast.Compare):
+        yield from flat(n.body)
+      else:
+        yield n
+
   let_go = max(k for k, n in enumerate(body) if verb(n)[0] == "open_hand")
   home = next(k for k in range(let_go, len(body)) if verb(body[k])[0] == "withdraw")
-  moves = [verb(n)[1] for n in body[let_go + 1:home] if verb(n)[0] == "move_hand"]
+  moves = [verb(n)[1] for n in flat(body[let_go + 1:home]) if verb(n)[0] == "move_hand"]
   assert len(moves) == 2, [ast.unparse(m) for m in moves]
   at = [[eval(compile(ast.Expression(a), "a", "eval"), {}, {"read": lambda name: 0.0}) for a in m.args[1:4]]
         for m in moves]
@@ -772,6 +780,45 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
                 {"i": i, "j": 1 - i, "read": lambda name, t=tag: t if name == "spot.z" else 0.0})
     # ...the pads 30 mm across the fingers, upright in a grip whose jaws close across
     assert grip + solutions.LET_UP - hp.GRIPPER.pad_half[1] >= top + 0.02, (i, grip, top)
+
+
+def test_the_checkout_reference_backs_out_only_a_hand_near_enough_ahead():
+  """The empty hand is backed out only where, raised, it is nearer than
+  `OUT_NEAR` ahead; farther out it goes from its raise straight to its
+  withdraw: from there the back-out took another posture, out of reach, and
+  jaw b struck the candle 2.4-4.2 s into it (A25's round 2: 6 candles
+  knocked off of 17 let go that far out). Read off our reference's own
+  source: the statements after the let-go run with the hand's x read as
+  given, and the arm's calls they make listed."""
+  import ast
+  from pluggybot.challenge import solutions
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  body = ast.parse(bag).body[0].body
+  let_go = max(k for k, n in enumerate(body)
+               if isinstance(n, ast.Expr) and getattr(n.value.func, "id", "") == "open_hand")
+
+  def arm_calls(x):
+    made = []
+
+    def run(stmts):
+      for n in stmts:
+        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call):
+          made.append(n.value.func.id)
+        elif isinstance(n, ast.If):
+          test = n.test.operand if isinstance(n.test, ast.UnaryOp) else n.test
+          if isinstance(test, ast.Call):
+            made.append(test.func.id)
+          elif eval(compile(ast.Expression(n.test), "test", "eval"), {},
+                    {"read": lambda name: x if name == "left.x" else 0.0}):
+            run(n.body)
+          else:
+            run(n.orelse)
+
+    run(body[let_go + 1:])
+    return [c for c in made if c in ("move_hand", "withdraw")]
+
+  assert arm_calls(solutions.OUT_NEAR - 0.01) == ["move_hand", "move_hand", "withdraw"]
+  assert arm_calls(solutions.OUT_NEAR + 0.01) == ["move_hand", "withdraw"]
 
 
 def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_its_reach():
