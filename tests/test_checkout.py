@@ -1140,6 +1140,59 @@ def test_the_checkout_reference_turns_the_frame_s_pick_right_no_further_than_0_1
   assert asked(1, -0.5) == [0.0]                                    # the candle: never turned
 
 
+def test_the_checkout_reference_brings_the_frame_s_hand_across_before_its_carry_in_where_its_look_moves_it_far():
+  """Where the look taken at the frame's pre-grasp moves its carry in's end
+  more than `REALIGN_RIGHT_M` right or `REALIGN_LEFT_M` left (within
+  `REAIM_M`), the hand is first brought across at the pre-grasp's depth, then
+  carried in until it has gone `REALIGN_IN_M`, and the tag looked at once more
+  before the carry in: carried in 15 cm at once, the hand landed short across
+  while the waist's turn swung the body, and a jaw's pad tip turned the frame
+  on its panel's corner (SimNotes, "A checkout at the store"). Never the
+  candle, nor a look within those bounds or past `REAIM_M`, nor after a pick
+  whose reach failed. Read off our reference's own source: the statements
+  from the pick's reach to the carry in, run on scripted looks."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
+
+  def calls(n):
+    return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+  pick = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
+  carry = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "close_hand" in calls(n))
+  between = ast.Module(body=loop.body[pick + 1:carry], type_ignores=[])
+  e, s, pre, gz, at = math.cos(-0.1), math.sin(-0.1), solutions.CHECKOUT_PRE, 0.97, 0.30
+
+  def run(i, *aims, m=0):
+    """each look reads the tag (dx, dy) off the aim it is taken on"""
+    moves, aims, ns = [], list(aims), {}
+
+    def spot(t):
+      dx, dy = aims.pop(0)
+      ns["seen"] = {"spot.x": ns["mx"] + dx - 0.01 * ns["j"], "spot.y": ns["my"] + dy, "spot.nx": 1.0, "spot.ny": 0.0}
+      return True
+    ns.update(i=i, j=1 - i, t=77 - i, m=m, w=0, mx=0.44, my=0.22, e=e, s=s, h=0.03 * (1 - i), gz=gz,
+              atan2=math.atan2, cos=math.cos, sin=math.sin, spot=spot,
+              read=lambda k: ns["seen"][k] if k.startswith("spot.") else at,
+              move_hand=lambda *a, **kw: moves.append((a, kw)) or True)
+    exec(compile(between, "item", "exec"), ns)
+    return moves, (ns["mx"], ns["my"]), aims
+  # ...the frame's aim moved 0.8 cm right by the look at its pre-grasp: across there, in 2 cm, the third look's aim
+  h, x, y = 0.03, 0.44, 0.22 - solutions.REALIGN_RIGHT_M - 0.001
+  moves, aim, left = run(0, (0.0, y - 0.22), (0.002, -0.001))
+  assert moves == [(("left", pytest.approx(x - (h + pre) * e), pytest.approx(y - (h + pre) * s), gz), {}),
+                   (("left", pytest.approx(x - h * e), pytest.approx(y - h * s), gz),
+                    {"until": "left.x", "above": pytest.approx(at + solutions.REALIGN_IN_M * e)})]
+  assert aim == pytest.approx((x + 0.002, y - 0.001)) and left == []
+  assert len(run(0, (0.0, solutions.REALIGN_LEFT_M + 0.001), (0.0, 0.0))[0]) == 2     # ...moved far left: the same
+  for dy in (-solutions.REALIGN_RIGHT_M + 0.001, solutions.REALIGN_LEFT_M - 0.001):    # ...within: carried in at once
+    moves, aim, left = run(0, (0.0, dy), (0.0, 0.0))
+    assert moves == [] and aim == pytest.approx((0.44, 0.22 + dy)) and left == [(0.0, 0.0)]
+  assert run(1, (0.0, -0.03), (0.0, 0.0))[0] == []                                     # the candle: never
+  assert run(0, (0.0, -solutions.REAIM_M - 0.005), (0.0, 0.0))[0] == []                # a look taken as a misread
+  assert run(0, (0.0, -0.03), (0.0, 0.0), m=3)[0] == []                                # no reach, no look
+
+
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
   """`dishware.set_const` counts afresh the bodies whose weight is held, and
   MuJoCo holds none while the count is 0: in a world whose only put-away
