@@ -54,22 +54,19 @@ replayer treats it like any other world -- one scene, one recording, keyed
 by that name (`pluggybot.robot.pair_model_name`). The served world is the
 pair, `home_humanoid_pair` (`home_quad_pair` until #559's stage 4).
 
-### 0.21.0, additive: one kind offered, a table cleared's things and the loading zone's tags in the served house (pluggybot #761's and #757's stage 1)
+### 0.21.0, additive: two kinds offered, a table cleared's things and the loading zone's tags in the served house (pluggybot #757's and #761's stage 1)
 
-The served house's rotation offers one more kind (Ben's word of
-2026-12-07): `stock_shelf_far`, the shop's back shelf stocked from the
-cart in the loading zone (its target `shop_shelf`, its `targetKind`
-`shelf`). A page may draw its offer as it draws any hand job's.
-`clear_table`, table 0's place cleared after a meal into a tray and a bin
-(its target `dining_table_0`, its `targetKind` `table`), offered by the
-same word, is kept for its offering: no world's rotation offers it, though
-its things are served. `taskKinds` does not move here: it is every kind
-the producer knows, and it has named both since pluggybot's release of
-2026-12-07.
+The served house's rotation offers two more kinds (Ben's word of
+2026-12-07): `clear_table`, table 0's place cleared after a meal into a
+tray and a bin (its target `dining_table_0`, its `targetKind` `table`),
+and `stock_shelf_far`, the shop's back shelf stocked from the cart in the
+loading zone (its target `shop_shelf`, its `targetKind` `shelf`). A page
+may draw either offer as it draws any hand job's. `taskKinds` does not
+move here: it is every kind the producer knows, and it has named both
+since pluggybot's release of 2026-12-07.
 
-- **A table cleared's things are in the served house**, put away as the
-  place's dishware is (no offer sets them out while their kind is kept):
-  five bodies, `plate_2`,
+- **A table cleared's things are in the served house**, put away until an
+  offer sets them out, as the place's dishware is: five bodies, `plate_2`,
   `can`, `napkin`, `tray` and `bin`, in both served scenes
   (`scene.home_humanoid.json` 250 bodies, 444 visible geoms; the pair's 283
   and 518), with five more tag textures (`tagtex94` to `96`, `98`, `99`).

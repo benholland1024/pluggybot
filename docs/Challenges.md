@@ -799,30 +799,36 @@ Every pair that parts parts at the take's correction after the hover's look
 reads nothing (#803: a planted reach's reckoned move is read as none, so the
 aim is turned by the stance's turn alone, under 1 cm, which `go` does not
 make). Two levers on that correction, each flown on 32 fresh draws against
-the release's code, were no better (21 to 22, then 30 to 30). So its kind is
-kept for its offering: in no rotation, its pay, minutes, energy row and
-directions kept.
+the release's code, were no better (21 to 22, then 30 to 30).
+
+**Met again with the can taken again** (the loop of 12-07's A23 and A24):
+the can's descent from its hover, refused out of reach on 8 of the release's
+code's 128 flights, lost the can in all 8; drawn back, stepped 7 cm right
+and taken again from a fresh look (`solutions.CLEAR`'s `trash`; SimNotes,
+"Clearing a table"), it passed 50 of 64 fresh draws where the release's
+code passed 48, acting on 4, and frozen as ee75d20c and read once on one
+pod: 26 of 32 over the tour and 26 of 32 sealed by ee75d20c, no fall, the
+can taken again on 6 of the 64 and 3 of those passing. So its kind is
+offered.
 
 **The practice's row: none departs** -- `clear` is `shown: false`, paying 0,
 as the checks' rows are; the job's row, `clear_table`, is paid for its time
 as `set_table` is -- 169 for its 30 minutes (`tasks.CLEAR_MINUTES`: three
 times its reference's slowest pass over the tour, 600 s) -- and shown where
-a house offers it, which none does now.
+the house offers it.
 
-**Served, its kind not offered** (Ben's word of 2026-12-07 offered it, before
-the practice arms #757's acceptance put first; its reading on the release's
-code, above, kept it out of the rotation): `restaurant.CLEAR_SERVED` is True,
-so the served house has the second plate, the trash, the tray and the bin,
-put away while no offer sets them out -- which moved the world's geometry
+**Served** since its offering (Ben's word of 2026-12-07, before the practice
+arms #757's acceptance put first): `restaurant.CLEAR_SERVED` is True, so the
+served house has the second plate, the trash, the tray and the bin, put away
+until its offer sets them out -- which moved the world's geometry
 fingerprint, both robots' maps dropped at that deploy (Observatory.md, "One
-job offered and one job's things served"). The table's kinds share its one
-target, so one stands at a time. ⚠ The bin's box, on the floor beyond the
-table's south-east corner, holds the table's offers though no offered kind
-sets anything there: a robot whose leg stands within 5 cm of it -- 0.1-1.0 m
-to the right of where a lay begins, up to 0.3 m back -- holds every table
-kind's offer, `set_table`'s too, until it moves (`restaurant.in_the_way`
-asks every table kind's spots, the kept kind's too, before a kind is picked;
-a hold that asks only the kinds offered is Ben's call).
+job offered and one job's things served"). The table's four kinds share its
+one target, so one stands at a time. ⚠ The bin's box, on the floor beyond
+the table's south-east corner, is one more place no table offer is set down
+into: a robot whose leg stands within 5 cm of it -- 0.1-1.0 m to the right
+of where a lay begins, up to 0.3 m back -- holds every table kind's offer,
+`set_table`'s too, until it moves (`restaurant.in_the_way`, asked before a
+kind is picked; a hold that asks only the kind it offers is Ben's call).
 
 **What it cannot grade**, beyond §6: the table's cleanliness beyond its
 pieces (no crumbs or spills are modelled), and how neatly the tray is packed
