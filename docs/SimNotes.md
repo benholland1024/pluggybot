@@ -15640,6 +15640,24 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   4c4963d8 falls there without the clamp too (9966, asked 5.7 deg right, fell bringing its frame's hand back in). The
   half-turn grip remains on 5: the clamped ask still planned it on 10097, 10167, 10268 and 10286, and on 9974, carried
   the usual way before, it planned it and the frame rolled in the window's reach.
+- **The frame's set-down stance stands 2 cm farther back than the candle's** (`bag`'s line 7, `CHECKOUT_FRAME_BACK`;
+  the loop of 12-07's A29, rule 02456ad3): a frame whose set-down began over the counter's top met it, and the retry
+  tipped it behind the face. On one pod over draws 11100-11399 against loop-764b's 9629e56e: those tips 24 -> 5 of
+  250, frames bagged 142 -> 172 and jobs passed 101 -> 129 of 300, falls 5 and 5. The control's fall in the
+  set-down's reach went (11396); a fall in the frame's withdraw came (11183, as round 1's 10579 on draws 10300-10699):
+  in both, the left jaw met the candle on the mat in the frame's bag, and the robot fell on the withdraw's way home.
+  That fall is the body's, left for Ben beside #693.
+- **The frame's hand is brought across before its carry in where the look at its pre-grasp moves the aim far** (`item`'s
+  `w`, `REALIGN_RIGHT_M`, `REALIGN_LEFT_M`, `REALIGN_IN_M`; the loop of 12-07's B23, rule cd5005db): the carry in
+  changes the waist's posture as it starts (30 deg to 0, `reach.path_for`), and the body's yaw swings with it while the
+  hand's goal is held in the stance, so a large move across lags the 15 cm in (at the first touch 77-89 % of the way
+  deep, 38-64 % across). Still 0.7-1.3 cm across, a jaw pad's tip met the panel's front corner, the close wedged the
+  frame 38-60 deg across the jaws and the lift slipped it: 33 frame picks of 357 on 4c4963d8's draws 9900-10299, every
+  one moved more than 0.7 cm right or 2.0 cm left, none of the 256 between (the lever acts from 1.45 cm left, a margin:
+  the 22 picks between 1.45 and 2.0 held 21). Brought across at the pre-grasp's depth, carried in 2 cm (the turn spent
+  there) and looked at again, the frame on the 121 of draws 10700-11099 where it acts (one pod, d5418264) was held 100
+  times against 78, bagged 68 against 46, and the job passed 51 against 33, with no fall in either. A look from 7 cm
+  short of the carry in's end saw no tag past the hand.
 
 ## The planner's layer and what a hand carries (issue #805)
 

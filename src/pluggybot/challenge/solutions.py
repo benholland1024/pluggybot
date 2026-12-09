@@ -1433,11 +1433,18 @@ CHECKOUT_ITEM = '''def item(t,i):
     if j*(a+0.1*(my<0.2))>0:c=-0.1*(my<0.2);e=cos(c);s=sin(c)
     if j*(a<-0.12)>0:c=-0.12;e=cos(c);s=sin(c)
     gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.03*j
-    m=0
+    m=0;w=0
     if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):
       e=1;s=0
       if not reach("left",mx-h-%(pre)g,my,gz,1,0,0,0,1,0):m=3
     if m==0:
+      cx=0;cy=0
+      if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
+      if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
+      w=j*((cy<-%(realign_right)g)+(cy>%(realign_left)g))*(cx*cx+cy*cy<%(reaim)g)
+    if w>0:
+      if not move_hand("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz):pass
+      if not move_hand("left",mx-h*e,my-h*s,gz,until="left.x",above=read("left.x")+%(realign_in)g*e):pass
       cx=0;cy=0
       if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
       if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
@@ -1648,6 +1655,10 @@ CHECKOUT_STAND_FORWARD = 0.065
 #: candle's, m: the walk's carry pose holds the frame's bottom only 0.4-1.2 cm
 #: over the counter's top, and a frame that began its set-down over the top
 #: met it -- the reach stopped short, and its identical retry tipped the frame.
+#: At 2 cm (A29's round 2: one pod, draws 11100-11399, against 9629e56e) those
+#: tips went 24 -> 5 of 250 draws, frames bagged 142 -> 172 of 300, falls 5 and
+#: 5; the hand ends past the let-out's 0.425 m more often (33 frame bags of 259
+#: skip it, against 4 of 253).
 CHECKOUT_FRAME_BACK = 0.02
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
@@ -1722,6 +1733,18 @@ BACK_IN = 0.05
 #: of where the look before it put it). A look further off is taken as a
 #: misread.
 REAIM_M = 0.05
+#: How far right, and left, that look may move the frame's carry in, m,
+#: before the hand is first brought across at its pre-grasp's depth, carried
+#: in `REALIGN_IN_M` and the tag looked at once more: carried in 15 cm at once,
+#: the hand lands short across as the waist's turn swings the body, and a
+#: jaw's pad tip turns the frame on its corner -- 33 frame picks of 357 on
+#: B22's control, every one moved more than 0.7 cm right or 2.0 cm left, none
+#: of the 256 between; the left bound keeps a margin (SimNotes, "A checkout
+#: at the store").
+REALIGN_RIGHT_M, REALIGN_LEFT_M = 0.007, 0.0145
+#: How far that hand is carried in before the look, m: the carry in's waist
+#: turn is spent by then, and a look from 7 cm in saw no tag past the hand.
+REALIGN_IN_M = 0.02
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
@@ -1775,6 +1798,7 @@ def _checkout_terms() -> dict:
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
+          "realign_right": REALIGN_RIGHT_M, "realign_left": REALIGN_LEFT_M, "realign_in": REALIGN_IN_M,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
