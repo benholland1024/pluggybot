@@ -1655,6 +1655,10 @@ CHECKOUT_STAND_FORWARD = 0.065
 #: candle's, m: the walk's carry pose holds the frame's bottom only 0.4-1.2 cm
 #: over the counter's top, and a frame that began its set-down over the top
 #: met it -- the reach stopped short, and its identical retry tipped the frame.
+#: At 2 cm (A29's round 2: one pod, draws 11100-11399, against 9629e56e) those
+#: tips went 24 -> 5 of 250 draws, frames bagged 142 -> 172 of 300, falls 5 and
+#: 5; the hand ends past the let-out's 0.425 m more often (33 frame bags of 259
+#: skip it, against 4 of 253).
 CHECKOUT_FRAME_BACK = 0.02
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
