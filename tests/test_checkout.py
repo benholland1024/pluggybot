@@ -956,14 +956,15 @@ def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_it
   def calls(n):
     return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
   pre = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
-  carry = next(k for k, n in enumerate(loop.body) if "move_hand" in calls(n))
+  carry = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "close_hand" in calls(n))
   between = ast.Module(body=loop.body[pre + 1:carry], type_ignores=[])
   assert "spot" in calls(between), ast.unparse(between)
 
   def aimed(i, m, look, normal=(1.0, 0.0)):
     seen = {"spot.x": look[0], "spot.y": look[1], "spot.nx": normal[0], "spot.ny": normal[1]}
-    ns = {"i": i, "j": 1 - i, "m": m, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
-          "cos": math.cos, "sin": math.sin, "spot": lambda t: True, "read": seen.__getitem__}
+    ns = {"i": i, "j": 1 - i, "m": m, "w": 0, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
+          "cos": math.cos, "sin": math.sin, "spot": lambda t: True, "read": seen.__getitem__,
+          "move_hand": lambda *a, **kw: True}
     exec(compile(between, "item", "exec"), ns)
     return ns["mx"], ns["my"]
   # ...the frame 1.2 cm across from where the first look put it (its tag 1 cm before the panel's middle)
@@ -1184,6 +1185,8 @@ def test_the_checkout_reference_brings_the_frame_s_hand_across_before_its_carry_
                    (("left", pytest.approx(x - h * e), pytest.approx(y - h * s), gz),
                     {"until": "left.x", "above": pytest.approx(at + solutions.REALIGN_IN_M * e)})]
   assert aim == pytest.approx((x + 0.002, y - 0.001)) and left == []
+  moves, aim, left = run(0, (0.0, y - 0.22), (0.0, -solutions.REAIM_M - 0.005))       # ...a third look taken as a misread
+  assert len(moves) == 2 and aim == pytest.approx((x, y)) and left == []
   assert len(run(0, (0.0, solutions.REALIGN_LEFT_M + 0.001), (0.0, 0.0))[0]) == 2     # ...moved far left: the same
   for dy in (-solutions.REALIGN_RIGHT_M + 0.001, solutions.REALIGN_LEFT_M - 0.001):    # ...within: carried in at once
     moves, aim, left = run(0, (0.0, dy), (0.0, 0.0))
