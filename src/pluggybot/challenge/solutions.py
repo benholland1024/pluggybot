@@ -1315,7 +1315,8 @@ FAR_LIBRARY, FAR = _far_job()
 #: body first -- a look for its tag with the hand still out
 #: keeps the reach's bow, and from the frame's stance the tag stands outside
 #: the colour picture (round 2: 26 runs of 64 ended there) -- its
-#: code held `CODE_BEFORE` m before the window until the register's lines rise
+#: code held `CODE_BEFORE` m before the window (the candle's no further left
+#: than `CANDLE_WIN_GATE`) until the register's lines rise
 #: (`register.lines`, at most 2 s) and taken out of the field once -- or not
 #: held there at all where the register counted it on the way in (the carried
 #: code passes within about 0.2 m of the window, round 6's timelines); a reach
@@ -1448,9 +1449,9 @@ CHECKOUT_ITEM = '''def item(t,i):
   wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
   ax=read("left.x");ay=read("left.y");az=read("left.z")
   if p:
-    if not reach("left",wx,wy,wz,1,0,0,0,1,0):k=1
+    if not reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0):k=1
   if k*(read("register.lines")<=l):
-    if reach("left",wx,wy,wz,1,0,0,0,1,0):k=0
+    if reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0):k=0
   k=20*p
   while k>0:
     k=k-1
@@ -1585,6 +1586,17 @@ CODE_FRAME_UP = 0.04
 #: brought it back in -- read again (#764's round 17 probes at 7664 and 7672;
 #: 6 of round 16's 10 codes read twice were candles).
 CANDLE_WINDOW_UP = 0.03
+#: How far left of the robot's middle the candle's window goal may be asked,
+#: m, and where it is asked instead: further left, a level grip at the
+#: candle's height is past the end of the near branch's wrist roll (+2.01
+#: rad), and `plan` (re-run offline from the walk's carry pose) bows deep --
+#: pelvis 20-25 cm down, pitched 0.55-1.10 rad -- to swing the far arm round,
+#: the grip turning about its fingers: held candles asked there tipped past
+#: 30 deg in 15 reaches of 37, stopped short in 12, and 4 went to the floor
+#: at the window; asked 0.235-0.2475, none of 74 (#764's checkout, A28:
+#: 206d0fd8's and cfe1d089's 446 flights). The frame's goal, held 3.3 cm
+#: lower, where the near branch reaches 0.26, is never moved.
+CANDLE_WIN_GATE, CANDLE_WIN_AT = 0.2475, 0.24
 #: How far over its panel's middle the frame is gripped, m: its weight sits
 #: 4.4 mm behind and 2.3 mm under the middle (15 % of it in the strut), so
 #: gripped at the middle it hangs 62 deg off upright, its top toward the
@@ -1741,6 +1753,7 @@ def _checkout_terms() -> dict:
           "win_square": round(math.atan2(pair_b - scan_b, pair_a - (checkout.SCANNER_AT[0] - sc.BOX[0] / 2)), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1] - out, 4),
           "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT,
+          "win_gate": CANDLE_WIN_GATE, "win_at": CANDLE_WIN_AT,
           "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
           "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6)}
 
