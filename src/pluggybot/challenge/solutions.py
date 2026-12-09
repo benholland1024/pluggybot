@@ -1428,7 +1428,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     if m==0:
       cx=0;cy=0
       if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
-      if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
+      if cx*cx+cy*cy<%(reaim)g:o=1+%(more)g*j*(cx*cx+cy*cy>%(far)g);mx=mx+o*cx;my=my+o*cy
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
@@ -1676,6 +1676,11 @@ BACK_IN = 0.05
 #: of where the look before it put it). A look further off is taken as a
 #: misread.
 REAIM_M = 0.05
+#: ...and where it moved a frame's aim more than `SWIVEL_M`, m, that move is
+#: taken `SWIVEL_MORE` more again: the stance swivelling under the reach was
+#: still turning after the look (C20's probe: the error left after it lay
+#: against the move, 24-56 % of it, at all 7 frames closed on the face; C20's T2).
+SWIVEL_M, SWIVEL_MORE = 0.02, 0.4
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
@@ -1728,7 +1733,7 @@ def _checkout_terms() -> dict:
   out_mat = MAT_LEFT - ct.ITEM_LEFT
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
-          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2, "far": round(SWIVEL_M ** 2, 6), "more": SWIVEL_MORE,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,

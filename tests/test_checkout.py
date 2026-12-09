@@ -864,6 +864,49 @@ def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_it
     assert aimed(i, 0, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
 
 
+def test_the_checkout_reference_takes_a_frame_s_far_re_aim_further_again():
+  """Where the look after the reach moved a frame's aim further than
+  `SWIVEL_M` (and less than `REAIM_M`), its carry in is aimed `SWIVEL_MORE`
+  further again along that move: the stance still swivels under the reach
+  after the look, and every frame its close pushed 2 cm or more in C20's F0
+  round (15 of 15, both arms) was aimed by a look that had moved it over
+  20 mm (none of 87 under), the error left after it lying against the move
+  (C20's probe: 24-56 % of it at the 7 frames closed on the face). Under that
+  gate, and for the candle, the move is taken once, to the bit, as before.
+  Read off our reference's own source: the statements between the
+  pre-grasp's reach and the carry in, run on a fresh look's readings."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
+
+  def calls(n):
+    return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+  pre = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
+  carry = next(k for k, n in enumerate(loop.body) if "move_hand" in calls(n))
+  between = ast.Module(body=loop.body[pre + 1:carry], type_ignores=[])
+
+  def aimed(i, look):
+    seen = {"spot.x": look[0], "spot.y": look[1], "spot.nx": 1.0, "spot.ny": 0.0}
+    ns = {"i": i, "j": 1 - i, "m": 0, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
+          "cos": math.cos, "sin": math.sin, "spot": lambda t: True, "read": seen.__getitem__}
+    exec(compile(between, "item", "exec"), ns)
+    return ns["mx"], ns["my"]
+
+  def once(i, look):
+    # ...the move as the look before this lever took it: the panel's middle 1 cm behind the frame's tag
+    return 0.44 + (look[0] + 0.01 * (1 - i) - 0.44), 0.22 + (look[1] - 0.22)
+  # ...the frame 3 cm across from where the first look put it: aimed 1 + SWIVEL_MORE times that move
+  more = 1 + solutions.SWIVEL_MORE
+  assert aimed(0, (0.43, 0.25)) == pytest.approx((0.44, 0.22 + more * 0.03))
+  # ...under `SWIVEL_M`, and the candle at 3 cm: taken once, to the bit
+  for i, look in ((0, (0.43, 0.235)), (0, (0.435, 0.205)), (1, (0.43, 0.25))):
+    assert aimed(i, look) == once(i, look)
+  # ...past `REAIM_M`: a misread, not taken at all
+  for i in (0, 1):
+    assert aimed(i, (0.43, 0.22 + solutions.REAIM_M + 0.005)) == (0.44, 0.22)
+
+
 def test_the_checkout_reference_brings_the_frame_s_hand_in_before_a_walk_carries_it():
   """A walk's hand-over lifts a hand that holds something 2 cm and lets go of
   one whose lift does not end on its distance (`mission.CARRY_LIFT_M`): from
