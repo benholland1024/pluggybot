@@ -15628,6 +15628,18 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   window, a reach 0.36-0.43 m ahead stopped short 14 times of 23 (round 7's timelines) where 0.35-0.39 had stopped
   5 of 29 (round 6's); but stood 4 cm nearer, one 0.367 m ahead still stopped 19.9 cm from its goal, near where it
   set out (round 8's smoke).
+- **A set-down planned on the left arm's far branch turns the grip a whole turn round its fingers on the way** (round
+  21's control, 32 draws): with the product's bottom 10 cm over the mat, the grip 1.06-1.08 m up, the arm reaches the
+  level grip on its near branch only 0.17-0.19 m left of the robot's middle 0.36-0.40 m ahead (to 0.23 further out),
+  its shoulder roll at its end of range inward and its wrist roll at its end outward; past that the least-bent posture
+  that reaches takes the far branch (shoulder roll 2.4-2.9 rad, wrist roll -1.8 to -2.0), and the straight joint walk
+  from the carry pose (wrist roll +1.82) turns the grip a whole turn round its fingers in about 3.8 s, past 30 deg in
+  0.3 s. 6 held set-downs of 50 tipped so at 0.33-0.40 s, 5 of them aimed 0.173-0.176 m left: 4 frames never came
+  back, 2 candles came back upright. The grip turned about the vertical does not widen the band: of 56 goals there,
+  level reached 36 on the near branch, 10 deg left 16, 10 deg right or 20 either way none. 2.5 cm over the mat
+  (0.99-1.01 m up) it reaches 0.20-0.24 m left 0.36-0.46 m ahead, standing or with the waist turned, under each lean
+  the planner was read at offline (the centre of mass -1.2 to +4 cm, the pelvis +-2 cm across, turned +-0.05 rad): the
+  reference keeps its aim there (`SETDOWN_LEFT`, `SETDOWN_AHEAD`; `test_checkout.py` plans its corners).
 
 ## The planner's layer and what a hand carries (issue #805)
 

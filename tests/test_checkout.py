@@ -475,11 +475,9 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
   mat's tag where `near(106)` puts it: the candle's aim and the frame's are
   `2 * MAT_SPREAD` apart across the mat, the candle's on its left, each
   `MAT_LEFT` left of the robot's middle: outward of the left shoulder, whose
-  arm cannot come inward (set-downs aimed at it or inward stopped short or
-  tipped what they held 3 times as often: #764's rounds 16 and 17), and
-  short of 0.23 m, from which a third tipped what they held (round 18; the
-  reach's half turn round the fingers, #760) -- and the sidestep to the mat
-  and the one back to the frame carry the same offset."""
+  arm cannot come inward, inside the band the set-down's grip is kept in
+  (`SETDOWN_LEFT`: the left arm's near branch, #764's round 22) -- and the
+  sidestep to the mat and the one back to the frame carry the same offset."""
   import ast
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import counter as ct
@@ -517,12 +515,61 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
     # ...where the approach stands the tag, plus the tag's way to the aim
     tag_y = value(at_mat["yt"], i)
     assert tag_y + value(at_mat["w"], i) == pytest.approx(solutions.MAT_LEFT), i
-    assert ct.ITEM_LEFT < tag_y + value(at_mat["w"], i) < 0.23, i
+    assert ct.ITEM_LEFT < solutions.SETDOWN_LEFT[0] <= tag_y + value(at_mat["w"], i) <= solutions.SETDOWN_LEFT[1], i
     # ...the sidestep from the scanner's stance to the aim's
     assert value(to_mat.args[0], i) == pytest.approx(terms["to_mat"] + aim[i]), i
   back = next(c for c in ast.walk(ast.parse(run)) if isinstance(c, ast.Call)
               and getattr(c.func, "id", "") == "side")
   assert value(back.args[0], 1) == pytest.approx(terms["back"] - aim[1])
+
+
+def test_the_checkout_reference_sets_down_where_the_left_arm_reaches_on_its_near_branch():
+  """A set-down's goal the left arm reaches only on its FAR branch (shoulder
+  roll 2.4-2.9 rad, wrist roll -1.8 to -2.0) is walked to straight from the
+  carry pose, and the grip turns a whole turn round its fingers on the way:
+  round 21's control tipped 6 held set-downs of 50 past 30 deg so, and lost
+  4 frames (#764's round 22). So the set-down's grip is kept where the near
+  branch reaches, at the height the clear puts it: each corner of the band
+  (`SETDOWN_LEFT` by `SETDOWN_AHEAD`), at each product's grip over the mat
+  as its pick took it, planned from the carry pose a walk leaves a level
+  grip at, the robot standing as its model balances it, and walked there
+  joint by joint as a reach walks it, keeps the grip's down within 30 deg of
+  the floor's."""
+  import ast
+  from types import SimpleNamespace
+  from pluggybot.challenge import solutions
+  from pluggybot.humanoid import model as hm
+  from pluggybot.humanoid import reach as rc
+  from pluggybot.humanoid.arms import HandGoal, SelfModel
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  named = {n.targets[0].id: n.value for n in ast.walk(ast.parse(item))
+           if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
+
+  def picked(name, i):
+    return eval(compile(ast.Expression(named[name]), name, "eval"), {}, {"i": i, "j": 1 - i, "read": lambda n: 0.0})
+  level = np.column_stack([[0.0, 1.0, 0.0], [0.0, 0.0, -1.0], [-1.0, 0.0, 0.0]])
+  rest = {f"right_{j}": float(hm.stand_qpos().get(f"right_{j}", 0.0)) for j in hm.ARM}
+  sm = SelfModel()
+  carry = rc.Reach.carry_pose(SimpleNamespace(cmd={"left": SimpleNamespace(rot=level)},
+                                              _planner_model=lambda: sm, _arms=lambda: dict(rest)), "left")
+  step = rc.JOINT_RATE * rc.EVERY_S
+  for i in (1, 0):
+    # ...the grip over the product's bottom as its pick took it (`item`'s `oz`), over the mat on the counter's top
+    z = checkout.TOP + picked("gz", i) - picked("bz", i) + solutions.CHECKOUT_CLEAR
+    for x in solutions.SETDOWN_AHEAD:
+      for y in solutions.SETDOWN_LEFT:
+        got = rc.plan("left", HandGoal(np.array([x, y, z]), level), sm, start=carry, arms=rest, own={})
+        assert got is not None, (i, x, y, z)
+        q, pre, most = np.array(carry, dtype=float), np.asarray(got[1], dtype=float), 0.0
+        while True:
+          gap = pre - q
+          worst = float(np.abs(gap).max())
+          q = pre.copy() if worst <= step else q + gap * (step / worst)
+          sm._set_arm("left", q)
+          most = max(most, math.degrees(math.acos(-float(sm.grip_pose("left")[1][2, 1]))))
+          if worst <= step:
+            break
+        assert most < 30.0, (i, x, y, round(z, 4), got[0], round(most))
 
 
 def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_hides():

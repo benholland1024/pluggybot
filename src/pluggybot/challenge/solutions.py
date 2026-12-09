@@ -1330,7 +1330,8 @@ FAR_LIBRARY, FAR = _far_job()
 #: robot fell); a
 #: sidestep right to the mat, set down
 #: there off the mat's tag straight down from over it (#736's pre-pose behind
-#: the point bows the head into the counter) -- the tag looked at as `near`
+#: the point bows the head into the counter), its grip kept where the left
+#: arm reaches on its near branch (`SETDOWN_LEFT`) -- the tag looked at as `near`
 #: looks, but where a look after a step reads nothing, its place reckoned
 #: from the last look by the step's own report (`bag`: in round 18, 12 trips
 #: of 26 with the frame in the hand ended there, 9 of them on a step toward
@@ -1398,8 +1399,10 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
     spot(106)
     tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
   x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g
-  if not reach("left",x,w,z,1,0,0,0,1,0):
-    if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
+  px=x+(%(set_near)g-x)*(x<%(set_near)g)-(x-%(set_far)g)*(x>%(set_far)g)
+  pw=w+(%(set_low)g-w)*(w<%(set_low)g)-(w-%(set_high)g)*(w>%(set_high)g)
+  if not reach("left",px,pw,z,1,0,0,0,1,0):
+    if not reach("left",px,pw,z,1,0,0,0,1,0):reach("left",px-0.25,pw,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
   h=read("left.z")-z+%(clear)g
   if h>%(high)g:
@@ -1559,13 +1562,9 @@ CODE_BEFORE = 0.17
 #: window reaches aimed 0.16-0.19 m left stopped short 43 times of 84, those
 #: aimed 0.20-0.21 never (25; #764's round 16).
 WIN_LEFT = 0.23
-#: ...and its stance at the mat the set-down, m: 2 cm outward of the shoulder,
-#: between two bands that fail. Set-downs aimed 0.17 m left or less stopped
-#: short 24 times of 80 and tipped what they held past 30 deg 23 (#764's
-#: rounds 16 and 17); aimed 0.23 m or more, 4 and 7 of 21, where the reach
-#: may take the grip half a turn round its fingers and turn a held product
-#: over (#760); aimed 0.18-0.22 m, 2 and 3 of 47 (round 18).
-MAT_LEFT = 0.20
+#: ...and its stance at the mat the set-down, m: 4 cm outward of the
+#: shoulder, the middle of the band its grip is kept in (`SETDOWN_LEFT`).
+MAT_LEFT = 0.22
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top
 #: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's
@@ -1592,9 +1591,21 @@ CANDLE_WINDOW_UP = 0.03
 #: top is 8.3 cm up its back, under the fingertips.
 FRAME_GRIP_UP = 0.015
 #: How far over the mat the product's bottom is carried before the press,
-#: m (S1: 5 cm and a pre-pose behind the point was refused for the head on
-#: the counter), and how far the press may go down, m.
-CHECKOUT_CLEAR, CHECKOUT_PRESS = 0.10, 0.15
+#: m, and how far the press may go down, m. Low, so the grip (0.99-1.01 m
+#: up) is where the left arm reaches the level grip on its near branch over
+#: `SETDOWN_LEFT` by `SETDOWN_AHEAD`, under every lean read offline: at 0.10
+#: (1.06-1.08 m) that branch reached 0.17-0.19 m left at 0.36-0.40 m ahead,
+#: and past it the plan took the far branch, whose way from the carry pose
+#: turns the grip a whole turn round its fingers -- 6 held set-downs of 50
+#: tipped past 30 deg (#764's round 21's control; SimNotes, "A checkout at
+#: the store").
+CHECKOUT_CLEAR, CHECKOUT_PRESS = 0.025, 0.15
+#: Where the set-down's grip is kept, m: left of the robot's middle (low,
+#: high) and ahead of it (near, far), in that window (`CHECKOUT_CLEAR`). A
+#: stance further off its tag than the window moves the product on the mat
+#: (the grader's room is 0.13 m across it, 0.08 along), never the arm onto
+#: its far branch.
+SETDOWN_LEFT, SETDOWN_AHEAD = (0.20, 0.24), (0.36, 0.46)
 #: How far ahead each product's tag is kept as its trip begins, m: as the
 #: set-out stands it from `counter.CHECKOUT_GAP` off the counter -- left to
 #: itself the stance crept in 4-9 cm over the steps (R0: the frame's
@@ -1730,6 +1741,8 @@ def _checkout_terms() -> dict:
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1] - out, 4),
           "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT,
           "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
+          "set_low": SETDOWN_LEFT[0], "set_high": SETDOWN_LEFT[1], "set_near": SETDOWN_AHEAD[0],
+          "set_far": SETDOWN_AHEAD[1],
           "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6)}
 
 
