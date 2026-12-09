@@ -545,6 +545,8 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   terms = solutions._checkout_terms()
   f, q, r, oz = -solutions.MAT_SPREAD, 0.004, -0.006, 0.03
   yt = terms["mat_tag_left"] - f
+  # ...the frame's stance, its tag `frame_back` farther ahead than the candle's
+  ahead = terms["mat_ahead"] + terms["frame_back"]
 
   def fly(source, seen, *args):
     tag = [terms["mat_ahead"] + 0.105, yt + 0.04, 0.905]
@@ -581,13 +583,13 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
     return verbs, tag
   # ...every look reads: the base's verbs, and the set-down aimed off the last look
   verbs, tag = fly(bag, [True] * 9, f, q, r, oz)
-  based, _ = fly(near, [True] * 9, 106, terms["mat_ahead"], yt, 0)
+  based, _ = fly(near, [True] * 9, 106, ahead, yt, 0)
   assert [v for v in verbs if v[0] != "reach"] == based
   assert verbs[-1][0] == "reach" and verbs[-1][1:3] == pytest.approx(
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r))
   # ...none reads: the base's verbs too, its last look the bare one that ends the run
   verbs, _ = fly(bag, [False] * 9, f, q, r, oz)
-  based, _ = fly(near, [False] * 9, 106, terms["mat_ahead"], yt, 0)
+  based, _ = fly(near, [False] * 9, 106, ahead, yt, 0)
   assert verbs == based + [("ended",)]
   # ...the first reads and the panel hides the rest: no step of nothing, the
   # steps those the looks would have asked, and the set-down aimed where the
@@ -600,8 +602,45 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   assert [x for v in moved for x in v[1:]] == pytest.approx([x for v in asked for x in v[1:]])
   assert verbs[-1][0] == "reach" and verbs[-1][1:4] == pytest.approx(
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r, 0.905 + oz + solutions.CHECKOUT_CLEAR))
-  based, _ = fly(near, [True] + [False] * 8, 106, terms["mat_ahead"], yt, 0)
+  based, _ = fly(near, [True] + [False] * 8, 106, ahead, yt, 0)
   assert ("step", 0, 0) in based
+
+
+def test_the_checkout_reference_stands_the_frame_s_set_down_farther_back_than_the_candle_s():
+  """The walk's carry pose holds the frame's bottom only 0.4-1.2 cm over the
+  counter's top, and a frame that began its set-down over the top met it:
+  the set-down's reach stopped short and its identical retry tipped the
+  frame. So the frame's approach aims to stand 2 cm farther back than the
+  candle's, and the candle's is where it was. Read off our reference's own
+  source, on a look at the mat's tag that asks a step longer than the least
+  and steps that go all the way asked."""
+  from pluggybot.challenge import solutions
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  terms = solutions._checkout_terms()
+
+  def approach(f):
+    tag, steps, said = [terms["mat_ahead"] + 0.20, terms["mat_tag_left"] - f, 0.905], [], {}
+
+    def spot(t):
+      said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.z": tag[2]})
+      return True
+
+    def step(b, d):
+      steps.append(b)
+      tag[0], tag[1] = tag[0] - b, tag[1] - d
+      said.update({"step.dx": b, "step.dy": d, "step.turn": 0.0})
+      return True
+    ns = {"spot": spot, "step": step, "sqrt": math.sqrt, "cos": math.cos, "sin": math.sin,
+          "read": lambda name: 0 if name in ("register.lines",) or name.startswith("left.") else said[name],
+          "reach": lambda *a: True, "pull": lambda *a, **kw: True, "move_hand": lambda *a: True,
+          "open_hand": lambda h: True, "wait": lambda s: True, "withdraw": lambda h: True}
+    exec(compile(bag, "procedure", "exec"), ns)
+    ns["bag"](f, 0.004, -0.006, 0.03)
+    return steps, tag[0]
+  # ...the candle's one step brings its tag to the mat's distance ahead
+  assert approach(solutions.MAT_SPREAD) == (pytest.approx([0.20]), pytest.approx(terms["mat_ahead"]))
+  # ...the frame's stops 2 cm short of that, its tag 2 cm farther ahead
+  assert approach(-solutions.MAT_SPREAD) == (pytest.approx([0.18]), pytest.approx(terms["mat_ahead"] + 0.02))
 
 
 def _walk_to_the_counter(pair_y, finds=(True,), turn_goes=1.0, field_deg=34.0):
