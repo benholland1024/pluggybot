@@ -1443,7 +1443,7 @@ CHECKOUT_ITEM = '''def item(t,i):
       if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
       w=j*((cy<-%(realign_right)g)+(cy>%(realign_left)g))*(cx*cx+cy*cy<%(reaim)g)
     if w>0:
-      if not move_hand("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz):pass
+      if not move_hand("left",mx-(h+%(standoff)g)*e,my-(h+%(standoff)g)*s,gz):pass
       cx=0;cy=0
       if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
       if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
@@ -1724,14 +1724,16 @@ BACK_IN = 0.05
 #: misread.
 REAIM_M = 0.05
 #: How far right, and left, that look may move the frame's carry in, m,
-#: before the hand is first brought across at its pre-grasp's depth and the
-#: tag looked at once more: carried in 15 cm from there, the hand lands about
-#: a third of a longer move short across, a jaw's pad's tip meets the panel's
-#: front corner and turns the frame, the close wedges it 38-60 deg in the
-#: jaws and the lift slips it (B23's reading of B22's control, 4c4963d8,
-#: draws 9900-10299: 33 frame picks of 356, every one moved past these, none
-#: of the 235 within).
+#: before the hand is first brought in to `REALIGN_STANDOFF_M` short of the
+#: carry in's end and the tag looked at once more: carried in 15 cm at once,
+#: the hand lands short across while the waist's turn swings the body, a jaw's
+#: pad's tip meets the panel's front corner and turns the frame, the close
+#: wedges it 38-60 deg in the jaws and the lift slips it (B23's reading of
+#: B22's control, 4c4963d8, draws 9900-10299: 33 frame picks of 357, every one
+#: moved past these, none of the 256 within).
 REALIGN_RIGHT_M, REALIGN_LEFT_M = 0.007, 0.0145
+#: ...and that stand-off, m: the pad tips 5 cm short of the panel's face.
+REALIGN_STANDOFF_M = 0.07
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
@@ -1785,7 +1787,7 @@ def _checkout_terms() -> dict:
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
-          "realign_right": REALIGN_RIGHT_M, "realign_left": REALIGN_LEFT_M,
+          "realign_right": REALIGN_RIGHT_M, "realign_left": REALIGN_LEFT_M, "standoff": REALIGN_STANDOFF_M,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
