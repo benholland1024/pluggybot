@@ -1395,7 +1395,7 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
     if k==0:
       b=0;d=0
       if spot(106):c=1;tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
-      if c==1:b=tx-(%(mat_ahead)g+%(frame_back)g*(f<0));d=ty-yt
+      if c==1:b=tx-(%(mat_ahead)g+%(set_back)g);d=ty-yt
       if c*(b*b+d*d<=0.0009)+(read("register.lines")>n)>0:k=1
     if k==0:
       s=sqrt(b*b+d*d)
@@ -1644,11 +1644,13 @@ CHECKOUT_STAND_BACK = 0.08
 #: straight step forward went a median +8.6 cm (n 54) against the step back's
 #: -7.7 to -8.3; asked 8 cm it went +10.2, and the set-down began nearer.
 CHECKOUT_STAND_FORWARD = 0.065
-#: How much farther back the frame's set-down stance is aimed than the
-#: candle's, m: the walk's carry pose holds the frame's bottom only 0.4-1.2 cm
-#: over the counter's top, and a frame that began its set-down over the top
-#: met it -- the reach stopped short, and its identical retry tipped the frame.
-CHECKOUT_FRAME_BACK = 0.02
+#: How much farther back than `mat_ahead` each set-down stance is aimed, m.
+#: The frame's: the walk's carry pose holds its bottom only 0.4-1.2 cm over the
+#: counter's top, and a frame that began its set-down over the top met it --
+#: the reach stopped short, and its identical retry tipped the frame. The
+#: candle's: from nearer the counter its set-down's reach planned the grip half
+#: a turn round its fingers, and the wrist's roll turned the candle over.
+CHECKOUT_SET_BACK = 0.02
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
 #: set-down's reach with a product's bottom 10 cm over it (round 4's smokes:
@@ -1781,7 +1783,7 @@ def _checkout_terms() -> dict:
           "to_mat": round(mat_b - scan_b + out - out_mat, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
           "ahead": CHECKOUT_AHEAD, "stand_back": CHECKOUT_STAND_BACK,
-          "stand_forward": CHECKOUT_STAND_FORWARD, "frame_back": CHECKOUT_FRAME_BACK, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
+          "stand_forward": CHECKOUT_STAND_FORWARD, "set_back": CHECKOUT_SET_BACK, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
           "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
