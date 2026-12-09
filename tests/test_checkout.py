@@ -493,7 +493,7 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
             if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
   assigned, at_mat = assignments(item), assignments(bag)
   calls = [n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.Call)]
-  to_mat = [c for c in calls if getattr(c.func, "id", "") == "side"][-1]
+  to_mat = [c for c in calls if getattr(c.func, "id", "") in ("side", "past")][-1]
   # ...the trip hands the set-down its spread, its grip's offsets and nothing else
   assert [ast.unparse(c) for c in calls if getattr(c.func, "id", "") == "bag"] == ["bag(f, q, r, oz)"]
 
@@ -821,6 +821,46 @@ def test_the_checkout_reference_backs_out_only_a_hand_near_enough_ahead():
   assert arm_calls(solutions.OUT_NEAR + 0.01) == ["move_hand", "withdraw"]
 
 
+def test_the_checkout_reference_steps_back_before_each_sidestep_past_the_scanner():
+  """A walk carries a product's code where the carry pose holds it (#682),
+  21-22.4 cm out of the scanner's window from the stances' distance, at the
+  edge of the part's `scanner.FAR_M`: the sidestep's drift toward the
+  counter and the stance's sway took it in and out of the field, and back
+  after more than 0.5 s it was read again (B21's reading of 246 flights on
+  cfe1d089: 20 of the 24 codes read twice were read so on the walk to the
+  scanner, at its stance or on the walk to the mat). So each sidestep past
+  the window -- to the scanner, and from it to the mat -- is begun by a step
+  straight back of `CHECKOUT_STAND_BACK`, no shorter than a step that surely
+  strides (`STEP_SHORT_M`), and the scanner's stance is still asked at the
+  window's own distance (`near` brings it back in). Read off our
+  reference's own source: the trip's two walks, and `past` run on stubs."""
+  import ast
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.humanoid.body import STEP_SHORT_M
+  lib = solutions.LIBRARY["checkout"]
+  item = next(s for s in lib if s.startswith("def item("))
+  terms = solutions._checkout_terms()
+  walks = [n.value for n in ast.parse(item).body[0].body if isinstance(n, ast.Expr)
+           and isinstance(n.value, ast.Call) and getattr(n.value.func, "id", "") in ("side", "past")]
+  assert [w.func.id for w in walks] == ["past", "past"], [ast.unparse(w) for w in walks]
+
+  def asked(walk, i):
+    scope = {"i": i, "j": 1 - i, "f": solutions.MAT_SPREAD * (2 * i - 1)}
+    return eval(compile(ast.Expression(walk.args[0]), "walk", "eval"), {}, scope)
+  # ...the walk to the scanner, and the walk from it to the mat
+  assert [asked(walks[0], i) for i in (1, 0)] == pytest.approx([terms["scan_c"], terms["scan_f"]])
+  assert [asked(walks[1], i) for i in (1, 0)] == pytest.approx(
+    [terms["to_mat"] + solutions.MAT_SPREAD, terms["to_mat"] - solutions.MAT_SPREAD])
+  made = []
+  ns = {"step": lambda *a: made.append(("step",) + a) or True, "side": lambda d: made.append(("side", d))}
+  exec(compile(next(s for s in lib if s.startswith("def past(")), "past", "exec"), ns)
+  ns["past"](-0.5)
+  assert made == [("step", pytest.approx(-solutions.CHECKOUT_STAND_BACK), 0), ("side", -0.5)]
+  assert solutions.CHECKOUT_STAND_BACK >= STEP_SHORT_M
+  assert terms["win_ahead"] == pytest.approx(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2)
+
+
 def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_its_reach():
   """Each product's carry in is aimed off a look at its tag taken once the
   hand is at its pre-grasp, where that look is within `REAIM_M` of the
@@ -879,7 +919,7 @@ def test_the_checkout_reference_brings_the_frame_s_hand_in_before_a_walk_carries
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
   body = ast.parse(item).body[0].body
   sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
-           and getattr(n.value.func, "id", "") == "side"]
+           and getattr(n.value.func, "id", "") in ("side", "past")]
   assert len(sides) == 2, ast.unparse(ast.Module(body=body, type_ignores=[]))
 
   def moved(i):
@@ -911,7 +951,7 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
   body = ast.parse(item).body[0].body
   sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
-           and getattr(n.value.func, "id", "") == "side"]
+           and getattr(n.value.func, "id", "") in ("side", "past")]
   assert len(sides) == 2, ast.unparse(ast.Module(body=body, type_ignores=[]))
   first = 1 + next(k for k, n in enumerate(body) if isinstance(n, ast.Assign)
                    and [getattr(t, "id", "") for t in n.targets] == ["wz"])
