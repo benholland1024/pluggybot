@@ -1344,7 +1344,7 @@ FAR_LIBRARY, FAR = _far_job()
 #: m step right). What flying took is SimNotes', "A checkout at the store".
 #: Each sidestep past the scanner's window, to it and from it to the mat, is
 #: begun by a step back (`past`, `CHECKOUT_STAND_BACK`), the one to the mat
-#: ended by a step forward of the same.
+#: ended by a step forward (`CHECKOUT_STAND_FORWARD`).
 #: Seven sources: the steps (`side`, `past`, `near`, `square`), the set-down
 #: at the mat (`bag`), one product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
@@ -1467,7 +1467,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     if k>0:wait(0.1)
   if p:
     if not reach("left",ax,ay,az,1,0,0,0,1,0):pass
-  past(%(to_mat)g+f,%(stand_back)g)
+  past(%(to_mat)g+f,%(stand_forward)g)
   square(88,106,%(mat_square)g)
   bag(f,q,r,oz)
 '''
@@ -1620,12 +1620,16 @@ CHECKOUT_AHEAD = 0.44
 #: field: out more than 0.5 s and back, read again (B21's reading of 246
 #: flights on cfe1d089: 20 of the 24 codes read twice were read so on those
 #: walks). `near` brings the scanner's stance back in; the walk to the mat
-#: steps forward the same after its sidestep (left to the set-down's
-#: approach, its first step asked a median 15 cm ahead for 6.5-8.4, and the
-#: frame's withdraws stood turned right). A step asked 8 cm back went
-#: 5.2-8.5 cm (10-90 %, 231 steps), one asked 6 cm 2.2-8.0 (360): under
-#: `STEP_SHORT_M` an ask may take no stride at all.
+#: steps forward again after its sidestep (`CHECKOUT_STAND_FORWARD`; left to
+#: the set-down's approach, its first step asked a median 15 cm ahead for
+#: 6.5-8.4, and the frame's withdraws stood turned right). A step asked 8 cm
+#: back went 5.2-8.5 cm (10-90 %, 231 steps), one asked 6 cm 2.2-8.0 (360):
+#: under `STEP_SHORT_M` an ask may take no stride at all.
 CHECKOUT_STAND_BACK = 0.08
+#: How far the walk to the mat steps forward again, m: asked 6.5-7.0 cm, a
+#: straight step forward went a median +8.6 cm (n 54) against the step back's
+#: -7.7 to -8.3; asked 8 cm it went +10.2, and the set-down began nearer.
+CHECKOUT_STAND_FORWARD = 0.065
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
 #: set-down's reach with a product's bottom 10 cm over it (round 4's smokes:
@@ -1757,7 +1761,8 @@ def _checkout_terms() -> dict:
           "frame_up": FRAME_GRIP_UP,
           "to_mat": round(mat_b - scan_b + out - out_mat, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
-          "ahead": CHECKOUT_AHEAD, "stand_back": CHECKOUT_STAND_BACK, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
+          "ahead": CHECKOUT_AHEAD, "stand_back": CHECKOUT_STAND_BACK,
+          "stand_forward": CHECKOUT_STAND_FORWARD, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
           "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),

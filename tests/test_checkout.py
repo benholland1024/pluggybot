@@ -862,28 +862,34 @@ def test_the_checkout_reference_steps_back_before_each_sidestep_past_the_scanner
 
 
 def test_the_checkout_reference_steps_forward_again_after_the_sidestep_to_the_mat():
-  """The walk to the mat ends with a step forward of the step back that began
-  it, so the set-down's approach starts where it did before `past`: left to
-  that approach, its first step asked a median 15 cm ahead for 6.5-8.4, and
-  the frame's withdraws at the mat stood turned right 6 deg or more in 23 %
-  of trips for 9 %, where every withdraw that fell (12 in 466 flights) stood
-  (B21's reading of 100 flights a side on 83f3b368). The walk to the scanner
-  keeps the step back alone (`near` brings its stance back in). Read off our
+  """The walk to the mat ends with a step forward that undoes the step back
+  that began it, so the set-down's approach starts where it did before
+  `past`: left to that approach, its first step asked a median 15 cm ahead
+  for 6.5-8.4, and the frame's withdraws at the mat stood turned right 6 deg
+  or more in 23 % of trips for 9 %, where all 9 withdraws seen to fall stood
+  (B21's reading: 6 in cfe1d089's 246 control flights, 3 in 83f3b368's
+  100). A step forward goes further than the same ask back: asked 8 cm
+  it went a median 10.2 cm against the step back's 7.7-8.3, asked 6.5-7.0 cm
+  it went 8.6, so it is asked `CHECKOUT_STAND_FORWARD`, no shorter than a step
+  that surely strides (`STEP_SHORT_M`). The walk to the scanner keeps the
+  step back alone (`near` brings its stance back in). Read off our
   reference's own source: the trip's two walks, and `past` run on stubs."""
   import ast
   from pluggybot.challenge import solutions
+  from pluggybot.humanoid.body import STEP_SHORT_M
   lib = solutions.LIBRARY["checkout"]
   item = next(s for s in lib if s.startswith("def item("))
   walks = [n.value for n in ast.parse(item).body[0].body if isinstance(n, ast.Expr)
            and isinstance(n.value, ast.Call) and getattr(n.value.func, "id", "") == "past"]
   assert [len(w.args) for w in walks] == [1, 2], [ast.unparse(w) for w in walks]
-  assert ast.literal_eval(walks[1].args[1]) == pytest.approx(solutions.CHECKOUT_STAND_BACK)
+  back, forward = solutions.CHECKOUT_STAND_BACK, solutions.CHECKOUT_STAND_FORWARD
+  assert ast.literal_eval(walks[1].args[1]) == pytest.approx(forward)
   made = []
   ns = {"step": lambda *a: made.append(("step",) + a) or True, "side": lambda d: made.append(("side", d))}
   exec(compile(next(s for s in lib if s.startswith("def past(")), "past", "exec"), ns)
-  ns["past"](-0.42, solutions.CHECKOUT_STAND_BACK)
-  back = solutions.CHECKOUT_STAND_BACK
-  assert made == [("step", pytest.approx(-back), 0), ("side", -0.42), ("step", pytest.approx(back), 0)]
+  ns["past"](-0.42, forward)
+  assert made == [("step", pytest.approx(-back), 0), ("side", -0.42), ("step", pytest.approx(forward), 0)]
+  assert STEP_SHORT_M <= forward < back
 
 
 def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_its_reach():
