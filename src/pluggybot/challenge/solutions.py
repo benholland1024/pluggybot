@@ -1331,7 +1331,9 @@ FAR_LIBRARY, FAR = _far_job()
 #: sidestep right to the mat, set down
 #: there off the mat's tag straight down from over it (#736's pre-pose behind
 #: the point bows the head into the counter), its grip kept where the left
-#: arm reaches on its near branch (`SETDOWN_LEFT`) -- the tag looked at as `near`
+#: arm reaches on its near branch (`SETDOWN_LEFT`), and only while the hand
+#: holds the product (an empty hand's set-down knocked over the product set
+#: there first in 4 trips of 32, #764's round 22) -- the tag looked at as `near`
 #: looks, but where a look after a step reads nothing, its place reckoned
 #: from the last look by the step's own report (`bag`: in round 18, 12 trips
 #: of 26 with the frame in the hand ended there, 9 of them on a step toward
@@ -1401,6 +1403,9 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g
   px=x+(%(set_near)g-x)*(x<%(set_near)g)-(x-%(set_far)g)*(x>%(set_far)g)
   pw=w+(%(set_low)g-w)*(w<%(set_low)g)-(w-%(set_high)g)*(w>%(set_high)g)
+  if read("left.held")<0.5:
+    withdraw("left")
+    return
   if not reach("left",px,pw,z,1,0,0,0,1,0):
     if not reach("left",px,pw,z,1,0,0,0,1,0):reach("left",px-0.25,pw,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)

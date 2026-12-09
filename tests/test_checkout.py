@@ -572,6 +572,43 @@ def test_the_checkout_reference_sets_down_where_the_left_arm_reaches_on_its_near
         assert most < 30.0, (i, x, y, round(z, 4), got[0], round(most))
 
 
+def test_the_checkout_reference_sets_down_only_while_its_hand_holds_the_product():
+  """A set-down from an empty hand -- its product lost on the way, dropped on
+  a step or tipped on a pull -- reached low over the mat with its jaws open
+  and knocked over the product set down there first: 4 trips of 32 in #764's
+  round 22, every such knock that round, and one of those robots then fell
+  on its way home. So, as the shelf's put-downs (`SHELF_HELD`), the
+  set-down, its press and its let-go run only while the hand says it holds
+  what it carries; an empty hand walks to the mat as a full one does and
+  goes home from there. Read off our reference's own source, run on verbs
+  that record what they were asked."""
+  from pluggybot.challenge import solutions
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  terms = solutions._checkout_terms()
+  f, q, r, oz = -solutions.MAT_SPREAD, 0.004, -0.006, 0.03
+
+  def fly(held):
+    verbs = []
+    said = {"spot.x": terms["mat_ahead"], "spot.y": terms["mat_tag_left"] - f, "spot.z": 0.905,
+            "register.lines": 0, "left.held": held, "left.x": 0.40, "left.y": 0.22, "left.z": 1.0}
+
+    def verb(name):
+      def asked(*args, **kw):
+        verbs.append(name)
+        return True
+      return asked
+    ns = {n: verb(n) for n in ("spot", "step", "reach", "pull", "move_hand", "open_hand", "wait", "withdraw")}
+    ns.update({"sqrt": math.sqrt, "cos": math.cos, "sin": math.sin, "read": lambda name: said[name]})
+    exec(compile(bag, "procedure", "exec"), ns)
+    ns["bag"](f, q, r, oz)
+    return verbs
+  full, empty = fly(1.0), fly(0.0)
+  # ...a full hand sets down, presses, lets go and goes home
+  assert {"reach", "pull", "open_hand", "withdraw"} <= set(full), full
+  # ...an empty one looks and walks as the full one did, and goes home from there
+  assert empty == full[:full.index("reach")] + ["withdraw"], empty
+
+
 def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_hides():
   """At the mat the frame's panel, held up before the left shoulder, hides a
   corner of the mat's tag once a step has brought it near (round 19's probes
@@ -615,7 +652,9 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
       verbs.append(("reach", x, y, z))
       return True
     ns = {"spot": spot, "step": step, "reach": reach, "sqrt": math.sqrt, "cos": math.cos, "sin": math.sin,
-          "read": lambda name: 0 if name in ("register.lines",) or name.startswith("left.") else said[name],
+          # ...the hand holding what it carries
+          "read": lambda name: 1 if name == "left.held" else 0 if name in ("register.lines",)
+          or name.startswith("left.") else said[name],
           "pull": lambda *a, **kw: True, "move_hand": lambda *a: True, "open_hand": lambda h: True,
           "wait": lambda s: True, "withdraw": lambda h: True}
     exec(compile(source, "procedure", "exec"), ns)
