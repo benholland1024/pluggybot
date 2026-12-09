@@ -1407,6 +1407,8 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
     spot(106)
     tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
   x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g
+  if f<0:
+    if not reach("left",read("left.x"),read("left.y"),read("left.z")+%(frame_raise)g,1,0,0,0,1,0):pass
   if not reach("left",x,w,z,1,0,0,0,1,0):
     if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
@@ -1605,6 +1607,9 @@ FRAME_GRIP_UP = 0.015
 #: m (S1: 5 cm and a pre-pose behind the point was refused for the head on
 #: the counter), and how far the press may go down, m.
 CHECKOUT_CLEAR, CHECKOUT_PRESS = 0.10, 0.15
+#: B22's probe R (#764, local): the frame's raise before its set-down reach, m. Its bottom
+#: starts 0.4-1.2 cm over the top, and its tips came at +1.1 to +1.9 cm.
+CHECKOUT_FRAME_RAISE = 0.05
 #: How far ahead each product's tag is kept as its trip begins, m: as the
 #: set-out stands it from `counter.CHECKOUT_GAP` off the counter -- left to
 #: itself the stance crept in 4-9 cm over the steps (R0: the frame's
@@ -1760,7 +1765,7 @@ def _checkout_terms() -> dict:
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
           "to_mat": round(mat_b - scan_b + out - out_mat, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
-          "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
+          "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS, "frame_raise": CHECKOUT_FRAME_RAISE,
           "ahead": CHECKOUT_AHEAD, "stand_back": CHECKOUT_STAND_BACK,
           "stand_forward": CHECKOUT_STAND_FORWARD, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
