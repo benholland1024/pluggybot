@@ -1457,8 +1457,8 @@ CHECKOUT_ITEM = '''def item(t,i):
       open_hand("left")
       if m<3:pull("left",-2,0,1,20,0.25,give=0)
       withdraw("left")
-      if m==4:
-        if not step(0,0,(my-%(pick_left)g)/mx):pass
+    if m==4:
+      if not step(0,0,(my-%(pick_left)g)/mx):pass
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
   pull("left",0,0,1,20,0.04,give=0)
   if i==0:

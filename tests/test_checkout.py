@@ -962,7 +962,7 @@ def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_it
 
   def aimed(i, m, look, normal=(1.0, 0.0)):
     seen = {"spot.x": look[0], "spot.y": look[1], "spot.nx": normal[0], "spot.ny": normal[1]}
-    ns = {"i": i, "j": 1 - i, "m": m, "w": 0, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
+    ns = {"i": i, "j": 1 - i, "m": m, "n": 1, "w": 0, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
           "cos": math.cos, "sin": math.sin, "spot": lambda t: True, "read": seen.__getitem__,
           "move_hand": lambda *a, **kw: True}
     exec(compile(between, "item", "exec"), ns)
@@ -1172,7 +1172,7 @@ def test_the_checkout_reference_brings_the_frame_s_hand_across_before_its_carry_
       dx, dy = aims.pop(0)
       ns["seen"] = {"spot.x": ns["mx"] + dx - 0.01 * ns["j"], "spot.y": ns["my"] + dy, "spot.nx": 1.0, "spot.ny": 0.0}
       return True
-    ns.update(i=i, j=1 - i, t=77 - i, m=m, w=0, mx=0.44, my=0.22, e=e, s=s, h=0.03 * (1 - i), gz=gz,
+    ns.update(i=i, j=1 - i, t=77 - i, m=m, n=1, w=0, mx=0.44, my=0.22, e=e, s=s, h=0.03 * (1 - i), gz=gz,
               atan2=math.atan2, cos=math.cos, sin=math.sin, spot=spot,
               read=lambda k: ns["seen"][k] if k.startswith("spot.") else at,
               move_hand=lambda *a, **kw: moves.append((a, kw)) or True)
