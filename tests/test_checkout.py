@@ -1003,7 +1003,7 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
       if name == "register.lines":
         return 1 if calls["window"] >= read_on else 0
       return dict(zip(("left.x", "left.y", "left.z"), stopped if calls["window"] else carried))[name]
-    ns = {"p": p, "k": 0, "l": 0, "wx": 0.5, "wy": 0.2, "wz": 1.0, "reach": reach, "read": read,
+    ns = {"i": 1, "p": p, "k": 0, "l": 0, "wx": 0.5, "wy": 0.2, "wz": 1.0, "reach": reach, "read": read,
           "wait": lambda s: True, "move_hand": lambda *a: True}
     exec(compile(ast.Module(body=body[first:sides[1]], type_ignores=[]), "item", "exec"), ns)
     return calls["back"]
@@ -1013,6 +1013,47 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
   assert window(1, [False, False], read_on=9) == back    # tried again and stopped short again
   assert window(1, [True], read_on=1) == back            # got there
   assert window(0, [], read_on=0) == []                  # read before the window: no reach
+
+
+def test_the_checkout_reference_asks_the_candle_s_window_goal_where_its_arm_keeps_its_branch():
+  """The candle's window goal is asked `CANDLE_WIN_AT` m left wherever the
+  scanner's tag reads further left than `CANDLE_WIN_GATE`, its first reach
+  and its retry alike: further left a level grip at the candle's height is
+  past the near branch's wrist roll, the plan bowed deep and swung the far
+  arm round, and held candles asked there tipped past 30 deg in 15 reaches
+  of 37 and 4 went to the floor at the window (#764's checkout, A28's rows;
+  none of 74 asked 0.235-0.2475). The frame's goal is never moved, and a
+  goal at the gate or nearer is asked as the tag reads it, to the last bit.
+  Read off our reference's own source: the window's statements run on
+  scripted reaches, the first one stopped short so the retry is asked."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  body = ast.parse(item).body[0].body
+  sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
+           and getattr(n.value.func, "id", "") == "past"]
+  first = 1 + next(k for k, n in enumerate(body) if isinstance(n, ast.Assign)
+                   and [getattr(t, "id", "") for t in n.targets] == ["wz"])
+
+  def asked(i, wy):
+    ys = []
+
+    def reach(hand, x, y, z, *turn):
+      if (x, z) == (0.5, 1.0):
+        ys.append(y)
+        return False
+      return True
+    ns = {"i": i, "p": 1, "k": 0, "l": 0, "wx": 0.5, "wy": wy, "wz": 1.0, "reach": reach,
+          "read": lambda name: 0.0, "wait": lambda s: True, "move_hand": lambda *a: True}
+    exec(compile(ast.Module(body=body[first:sides[1]], type_ignores=[]), "item", "exec"), ns)
+    return ys
+  gate, at = solutions.CANDLE_WIN_GATE, solutions.CANDLE_WIN_AT
+  assert at < gate
+  assert asked(1, 0.2741) == [pytest.approx(at, abs=1e-12)] * 2      # the candle, further left: moved in
+  assert asked(1, gate + 1e-4) == [pytest.approx(at, abs=1e-12)] * 2
+  assert asked(1, gate) == [gate, gate]                              # at the gate or nearer: as read
+  assert asked(1, 0.2149) == [0.2149, 0.2149]
+  assert asked(0, 0.2741) == [0.2741, 0.2741]                        # the frame: never moved
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
