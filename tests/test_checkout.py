@@ -611,9 +611,11 @@ def test_the_checkout_reference_stands_the_frame_s_set_down_farther_back_than_th
   counter's top, and a frame that began its set-down over the top met it:
   the set-down's reach stopped short and its identical retry tipped the
   frame. So the frame's approach aims to stand 2 cm farther back than the
-  candle's, and the candle's is where it was. Read off our reference's own
-  source, on a look at the mat's tag that asks a step longer than the least
-  and steps that go all the way asked."""
+  candle's, and the candle's is where it was. It pins the aim, not where the
+  robot ends: a step asked under the least is asked at the least, and the
+  approach stops within 3 cm of its aim. Read off our reference's own source,
+  on a look at the mat's tag that asks a step longer than the least and steps
+  that go all the way asked."""
   from pluggybot.challenge import solutions
   bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
   terms = solutions._checkout_terms()
