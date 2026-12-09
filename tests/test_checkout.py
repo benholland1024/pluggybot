@@ -1056,6 +1056,46 @@ def test_the_checkout_reference_asks_the_candle_s_window_goal_where_its_arm_keep
   assert asked(0, 0.2741) == [0.2741, 0.2741]                        # the frame: never moved
 
 
+def test_the_checkout_reference_turns_the_frame_s_pick_right_no_further_than_0_12_rad():
+  """The frame's pick is asked with its fingers turned right no further than
+  0.12 rad (6.9 deg), however far right its tag reads: asked further, the
+  grip often plans no reach and the reach takes it half a turn round the
+  fingers (#493, `humanoid.reach._planned`), and the window's reach, asking
+  the usual grip, rolls the frame over (B22's clamp round: on the 39 draws
+  of 400 it turns, 8 frames bagged before it and 17 with it; SimNotes, "A
+  checkout at the store"). A frame read turned less is asked as it reads, and
+  the candle's pick, straight in, is never turned. Read off our reference's
+  own source: the statements from the look's reading to the pick's reach,
+  run on a scripted look."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
+
+  def calls(n):
+    return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+  look = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.Assign)
+              and [getattr(t, "id", "") for t in n.targets] == ["a"])
+  pick = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
+
+  def asked(i, turned):
+    ways = []
+
+    def reach(hand, x, y, z, fx, fy, *rest):
+      ways.append(math.atan2(fy, fx))
+      return True
+    seen = {"spot.x": 0.44, "spot.y": 0.22, "spot.z": 0.95, "spot.nx": math.cos(turned),
+            "spot.ny": math.sin(turned)}
+    ns = {"i": i, "j": 1 - i, "atan2": math.atan2, "cos": math.cos, "sin": math.sin, "reach": reach,
+          "read": seen.__getitem__}
+    exec(compile(ast.Module(body=loop.body[look:pick + 1], type_ignores=[]), "item", "exec"), ns)
+    return ways
+  assert asked(0, -0.13) == [pytest.approx(-0.12, abs=1e-12)]       # the frame, turned further right: 0.12
+  assert asked(0, -0.5) == [pytest.approx(-0.12, abs=1e-12)]
+  assert asked(0, -0.11) == [pytest.approx(-0.11, abs=1e-12)]       # turned less: as it reads
+  assert asked(1, -0.5) == [0.0]                                    # the candle: never turned
+
+
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
   """`dishware.set_const` counts afresh the bodies whose weight is held, and
   MuJoCo holds none while the count is 0: in a world whose only put-away
