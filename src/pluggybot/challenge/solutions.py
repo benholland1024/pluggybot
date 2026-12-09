@@ -1458,6 +1458,7 @@ CHECKOUT_ITEM = '''def item(t,i):
       if m<3:pull("left",-2,0,1,20,0.25,give=0)
       withdraw("left")
     if m==4:
+      if spot(t):u=read("spot.y")-my;v=u*(u*u<%(reaim)g);d=d+v;my=my+v
       if not step(0,0,(my+d-%(pick_left)g)/mx):pass
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
   pull("left",0,0,1,20,0.04,give=0)
@@ -1750,11 +1751,11 @@ REALIGN_RIGHT_M, REALIGN_LEFT_M = 0.007, 0.0145
 REALIGN_IN_M = 0.02
 #: Where the look at the candle's tag taken once the hand is at its
 #: pre-grasp puts it nearer the robot's middle than this, m, its first pick
-#: is not carried in: the hand is withdrawn, the robot turns on the spot
-#: until the candle stands `PICK_LEFT` left less the shift that look found
-#: (the reach turns the stance under it, and the next reach turns it again),
-#: and picks it from there without `near` (whose 6 cm steps turned the stance
-#: back). Nearer the middle than about 0.177 m the carry in, fingers ahead,
+#: is not carried in: the hand is withdrawn, the tag looked at again, and the
+#: robot turns on the spot until the candle stands `PICK_LEFT` left less the
+#: shift it made since the first look (the reach turns the stance under it,
+#: and the next reach turns it again), and picks it from there without `near`
+#: (whose 6 cm steps turned the stance back). Nearer the middle than about 0.177 m the carry in, fingers ahead,
 #: cannot reach it, stops on it and knocks it over (every one of 38 candles
 #: knocked in the carry in or the close on d5418264's 1100 control flights),
 #: and from 0.175-0.185 m the walk's 2 cm lift let 19 of 99 go (C25's reading).
