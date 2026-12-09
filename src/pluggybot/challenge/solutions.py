@@ -1414,7 +1414,10 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   if h>%(high)g:
     if not move_hand("left",read("left.x"),read("left.y"),read("left.z")-h+%(rest_over)g):pass
   open_hand("left");wait(0.3)
-  if not move_hand("left",read("left.x"),read("left.y"),read("left.z")+%(let_up)g):pass
+  if read("left.y")<%(up_in)g:
+    via("left",read("left.x"),read("left.y"),read("left.z")+%(up_via)g)
+    if not move_hand("left",read("left.x"),%(up_y)g,read("left.z")+%(let_up)g):pass
+  elif not move_hand("left",read("left.x"),read("left.y"),read("left.z")+%(let_up)g):pass
   if read("left.x")<%(out_near)g:
     if not move_hand("left",read("left.x")-%(let_out)g,read("left.y"),read("left.z")):pass
   withdraw("left")
@@ -1677,6 +1680,12 @@ LET_UP = 0.08
 #: knocked off, against 2 of 39 and 1 nearer; rounds 1, 20 and 21: 13 of 26
 #: and 7, against 10 of 95 and 2).
 OUT_NEAR = 0.425
+#: Where the empty hand lets go nearer the body's middle than `UP_IN`, m (its
+#: own `read("left.y")`), it is raised `UP_VIA` straight up first and then out
+#: to `UP_Y` as it rises the rest of `LET_UP`, one motion: from there the
+#: straight raise was out of reach 58 times of 151 (B22, on 206d0fd8's rows),
+#: the hand swung 4 cm out to its left and its right pad tipped the product.
+UP_IN, UP_Y, UP_VIA = 0.195, 0.20, 0.06
 #: How far the hand that holds the frame is brought back toward the body
 #: after the pick's lift, before a walk carries it, m: a walk's hand-over
 #: lifts a hand that holds something 2 cm (`humanoid.mission.CARRY_LIFT_M`)
@@ -1755,7 +1764,7 @@ def _checkout_terms() -> dict:
   out_mat = MAT_LEFT - ct.ITEM_LEFT
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
           "before": CODE_BEFORE, "pick_left": PICK_LEFT,
-          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "up_in": UP_IN, "up_y": UP_Y, "up_via": UP_VIA, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,
