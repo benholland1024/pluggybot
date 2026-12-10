@@ -487,11 +487,14 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
   bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
   run = next(s for s in solutions.PROCEDURES["checkout"] if s.startswith("def check_out("))
 
-  def assignments(source):
+  def assignments(source, upto=None):
     body = ast.parse(source).body[0].body
+    body = body[:next((k for k, n in enumerate(body) if upto and upto in ast.unparse(n)), len(body))]
     return {n.targets[0].id: n.value for n in ast.walk(ast.Module(body=body, type_ignores=[]))
             if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
-  assigned, at_mat = assignments(item), assignments(bag)
+  # ...the set-down's aim, as the bag asks its first reach (a refused one asks
+  # the same place again from a step back)
+  assigned, at_mat = assignments(item), assignments(bag, upto="reach(")
   calls = [n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.Call)]
   to_mat = [c for c in calls if getattr(c.func, "id", "") in ("side", "past")][-1]
   # ...the trip hands the set-down its spread, its grip's offsets and nothing else
@@ -643,6 +646,71 @@ def test_the_checkout_reference_stands_the_frame_s_set_down_farther_back_than_th
   assert approach(solutions.MAT_SPREAD) == (pytest.approx([0.20]), pytest.approx(terms["mat_ahead"]))
   # ...the frame's stops 2 cm short of that, its tag 2 cm farther ahead
   assert approach(-solutions.MAT_SPREAD) == (pytest.approx([0.18]), pytest.approx(terms["mat_ahead"] + 0.02))
+
+
+def test_the_checkout_reference_steps_back_and_asks_a_refused_set_down_again():
+  """A set-down asked near the body is one the left arm's own branch cannot
+  reach: its planner takes the other branch, and the held hand rolls a full
+  turn on the way (A31's reading of #764's pods). Refused instead (#760's
+  option 1), the same reach asked again from where the robot stands is
+  refused again, and the one 25 cm nearer ends short of the mat. So a
+  set-down reach that reads false steps back `CHECKOUT_STAND_BACK` (a step
+  longer than the least a walk may take no stride at) and asks the same place
+  again, as the reach's `reach.*` and the step's `step.*` reckon where the
+  feet went; only a second false asks the nearer one, and an accepted reach
+  steps nowhere. Read off our reference's own source, on a look that finds
+  the mat's tag where the stance wants it (no approach step), a reach whose
+  posture moved the feet a little, and a step that goes three quarters of
+  what it asked and turns 0.02 rad."""
+  from pluggybot.challenge import solutions
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  terms = solutions._checkout_terms()
+  q, r, oz = 0.004, -0.006, 0.03
+
+  def set_down(f, refused):
+    tag = [terms["mat_ahead"] + terms["frame_back"] * (f < 0), terms["mat_tag_left"] - f, 0.905]
+    verbs, said = [], {}
+
+    def spot(t):
+      said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.z": tag[2]})
+      return True
+
+    def step(b, d):
+      verbs.append(("step", b, d))
+      said.update({"step.dx": 0.75 * b, "step.dy": 0.75 * d, "step.turn": 0.02})
+      return True
+
+    def reach(hand, x, y, z, *turn):
+      verbs.append(("reach", x, y, z))
+      said.update({"reach.dx": 0.01, "reach.dy": -0.005, "reach.turn": -0.01})
+      return sum(v[0] == "reach" for v in verbs) > refused
+    ns = {"spot": spot, "step": step, "reach": reach, "sqrt": math.sqrt, "cos": math.cos, "sin": math.sin,
+          "read": lambda name: 0 if name in ("register.lines",) or name.startswith("left.") else said[name],
+          "pull": lambda *a, **kw: True, "move_hand": lambda *a: True, "open_hand": lambda h: True,
+          "wait": lambda s: True, "withdraw": lambda h: True}
+    exec(compile(bag, "procedure", "exec"), ns)
+    ns["bag"](f, q, r, oz)
+    return verbs, tag
+  for f in (solutions.MAT_SPREAD, -solutions.MAT_SPREAD):
+    verbs, tag = set_down(f, 0)
+    first = (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r, 0.905 + oz + terms["clear"])
+    # ...accepted at once: the one reach, no step
+    assert [v[0] for v in verbs] == ["reach"] and verbs[0][1:] == pytest.approx(first)
+    # ...refused once: a step straight back, then the same place asked from where it stood
+    verbs, _ = set_down(f, 1)
+    assert [v[0] for v in verbs] == ["reach", "step", "reach"] and verbs[0][1:] == pytest.approx(first)
+    assert verbs[1][1:] == pytest.approx((-solutions.CHECKOUT_STAND_BACK, 0.0))
+    assert -verbs[1][1] > terms["least"]
+
+    def moved(p, dx, dy, a):
+      u, v = p[0] - dx, p[1] - dy
+      return (math.cos(a) * u + math.sin(a) * v, math.cos(a) * v - math.sin(a) * u, p[2])
+    again = moved(moved(first, 0.01, -0.005, -0.01), -0.75 * solutions.CHECKOUT_STAND_BACK, 0.0, 0.02)
+    assert verbs[2][1:] == pytest.approx(again)
+    # ...refused twice: the nearer, higher one last, from the stance it stepped back to
+    verbs, _ = set_down(f, 2)
+    assert [v[0] for v in verbs] == ["reach", "step", "reach", "reach"]
+    assert verbs[3][1:] == pytest.approx((again[0] - 0.25, again[1], again[2] + 0.03))
 
 
 def _walk_to_the_counter(pair_y, finds=(True,), turn_goes=1.0, field_deg=34.0):

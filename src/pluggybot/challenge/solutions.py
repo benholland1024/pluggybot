@@ -1411,6 +1411,9 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
     tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
   x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g
   if not reach("left",x,w,z,1,0,0,0,1,0):
+    u=x-read("reach.dx");v=w-read("reach.dy");a=read("reach.turn");x=u*cos(a)+v*sin(a);w=v*cos(a)-u*sin(a)
+    if not step(-%(stand_back)g,0):pass
+    u=x-read("step.dx");v=w-read("step.dy");a=read("step.turn");x=u*cos(a)+v*sin(a);w=v*cos(a)-u*sin(a)
     if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
   h=read("left.z")-z+%(clear)g
@@ -1654,7 +1657,8 @@ CHECKOUT_AHEAD = 0.44
 #: the set-down's approach, its first step asked a median 15 cm ahead for
 #: 6.5-8.4, and the frame's withdraws stood turned right). A step asked 8 cm
 #: back went 5.2-8.5 cm (10-90 %, 231 steps), one asked 6 cm 2.2-8.0 (360):
-#: under `STEP_SHORT_M` an ask may take no stride at all.
+#: under `STEP_SHORT_M` an ask may take no stride at all. A refused set-down
+#: (`bag`) steps back as far before it asks the same place again (#760).
 CHECKOUT_STAND_BACK = 0.08
 #: How far the walk to the mat steps forward again, m: asked 6.5-7.0 cm, a
 #: straight step forward went a median +8.6 cm (n 54) against the step back's
