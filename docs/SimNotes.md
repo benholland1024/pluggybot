@@ -15672,9 +15672,10 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   knocked it over in the carry in or the close, or the walk's 2 cm lift let it go. Withdrawn, looked at again, turned
   on the spot to stand `PICK_LEFT` left, picked again without `near` and turned back once lifted (left turned, `past`'s
   sidestep ended up to 15 cm farther back and lost the scanner's tag), on the 58 draws of 12200-12599 where it acts
-  (one pod, against loop-764b's 002b3108): the candle in hand at the bag 25 -> 52, bagged 26 -> 48, jobs passed
-  17 -> 37, frames bagged 36 -> 46, falls 1 and 1 (bag 31's withdraw). Twice the retry's first look, after a 0.23 rad
-  turn, saw no tag and cut the procedure short.
+  (one pod, against loop-764b's 002b3108): the candle in hand at the bag and never tipped past 30 deg before it 25 -> 52
+  (6 of the control's knocked candles were picked again and bagged), bagged 26 -> 48, jobs passed 17 -> 37, frames
+  bagged 36 -> 46, falls 1 and 1 (bag 31's withdraw). Twice the retry's first look, after a turn of about 0.23 rad,
+  saw no tag and cut the procedure short.
 
 ## The planner's layer and what a hand carries (issue #805)
 

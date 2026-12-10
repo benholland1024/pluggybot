@@ -1770,13 +1770,11 @@ TURN_FROM, TURN_STRAIGHT, TURN_SLOPE, TURN_SLACK = 0.2, 0.2333, 2.25, 0.02
 #: turns on the spot until the candle stands `PICK_LEFT` left less the shift it
 #: made since the first look (the reach turns the stance under it, and the next
 #: reach turns it again), picks it from there without `near` (whose 6 cm steps
-#: turned the stance back), and turns back once it is lifted (still turned, its
-#: sidestep to the scanner ended up to 15 cm farther back, and 2 of 13 flights
-#: lost the scanner's tag). Nearer the middle than about 0.177 m the carry in,
-#: fingers ahead, cannot reach it, stops on it and knocks it over (every one of
-#: 38 candles knocked in the carry in or the close on d5418264's 1100 control
-#: flights), and from 0.175-0.185 m the walk's 2 cm lift let 19 of 99 go (C25's
-#: reading).
+#: turned the stance back), and turns back once it is lifted. Nearer the middle
+#: than about 0.177 m the carry in, fingers ahead, cannot reach it, stops on it
+#: and knocks it over (all 38 candles knocked in the carry in or the close on
+#: d5418264's 1100 control flights), and from 0.175-0.185 m the walk's 2 cm
+#: lift let 19 of 99 go (SimNotes, "A checkout at the store").
 CANDLE_IN_M = 0.185
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's

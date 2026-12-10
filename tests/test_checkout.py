@@ -1232,11 +1232,9 @@ def test_the_checkout_reference_turns_to_the_candle_before_its_carry_in_where_it
   nearer the robot's middle than 0.185 m (`CANDLE_IN_M`), it is not carried
   in: the hand is opened and withdrawn, the tag looked at again, and the
   robot turns on the spot until the candle stands `PICK_LEFT` left less the
-  shift it made since the first look, then picks it again without `near`.
-  Carried in there, fingers ahead, the hand cannot get nearer the middle
-  than about 0.177 m: a jaw knocked the candle over (all 38 candles knocked
-  in the carry in or the close on 1100 control flights), and from 0.175 m to
-  0.185 m the walk's 2 cm lift let 19 of 99 go (SimNotes, "A checkout at the
+  shift it made since the first look, then picks it again without `near`:
+  carried in there, fingers ahead, a jaw knocked the candle over or the
+  walk's lift let it go (`CANDLE_IN_M`; SimNotes, "A checkout at the
   store"). Never the frame, nor a second try, nor a candle at 0.185 m or
   more. Read off our reference's own source: the loop's statements from the
   pick's reach to its end, run on scripted looks."""
@@ -1293,11 +1291,10 @@ def test_the_checkout_reference_turns_to_the_candle_before_its_carry_in_where_it
 def test_the_checkout_reference_turns_back_from_the_candle_once_it_is_lifted():
   """Where the candle's pick was turned to (the test before), the robot turns
   back by the turn it made (`read("step.turn")`) once the candle is lifted,
-  before `past`'s sidestep to the scanner: still turned, that sidestep ended
-  up to 15 cm farther back, and 2 of 13 flights lost the scanner's tag
-  (SimNotes, "A checkout at the store"). No turn where none was made. Read
-  off our reference's own source: the statements after the pick's loop up to
-  the first sidestep."""
+  before `past`'s sidestep to the scanner, which walks in the stance it is
+  left in (SimNotes, "A checkout at the store"). No turn where none was made.
+  Read off our reference's own source: the statements after the pick's loop
+  up to the first sidestep."""
   import ast
   from pluggybot.challenge import solutions
   item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
