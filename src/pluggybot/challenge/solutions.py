@@ -1409,7 +1409,7 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   if c==0:
     spot(106)
     tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
-  x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g
+  x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g;x=x+(%(sd_ahead)g-x)*(x<%(sd_ahead)g);w=w+(%(sd_left)g-w)*(w<%(sd_left)g)
   if not reach("left",x,w,z,1,0,0,0,1,0):
     if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
@@ -1588,6 +1588,13 @@ WIN_LEFT = 0.23
 #: may take the grip half a turn round its fingers and turn a held product
 #: over (#760); aimed 0.18-0.22 m, 2 and 3 of 47 (round 18).
 MAT_LEFT = 0.20
+#: The least the set-down's grip is asked ahead of the robot and left of it,
+#: m (A31, #764's checkout): nearer or further right, the reach's pre-grasp, 8
+#: cm back along the fingers, needs more wrist roll than the wrist has, its
+#: plan takes the arm's other branch and the held product rolls a full turn
+#: on the way (d5418264's pods: 85 of 773 frames; none of 49 asked 0.43 m
+#: ahead or more, none of 118 asked 0.41-0.43 ahead and 0.19-0.23 left).
+CHECKOUT_SETDOWN_AHEAD, CHECKOUT_SETDOWN_LEFT = 0.42, 0.19
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top
 #: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's
@@ -1827,7 +1834,8 @@ def _checkout_terms() -> dict:
           "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT,
           "win_gate": CANDLE_WIN_GATE, "win_at": CANDLE_WIN_AT,
           "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
-          "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6)}
+          "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6),
+          "sd_ahead": CHECKOUT_SETDOWN_AHEAD, "sd_left": CHECKOUT_SETDOWN_LEFT}
 
 
 def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
