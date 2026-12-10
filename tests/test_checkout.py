@@ -469,6 +469,22 @@ def test_the_checkout_reference_passes_every_verb_s_arguments_in_their_places():
           assert len(node.args) <= order.index("speed"), ast.unparse(node)
 
 
+def _set_down_goal(bag):
+  """The checkout reference's set-down goal as its line 20 asks it: that
+  line's statements (the line before the first `reach`) run in order, from
+  the names given; returns every name they leave."""
+  import ast
+  body = ast.parse(bag).body[0].body
+  first = next(n for n in body if isinstance(n, ast.If) and "reach(" in ast.unparse(n.test))
+  line = [n for n in body if isinstance(n, ast.Assign) and n.lineno == first.lineno - 1]
+  code = compile(ast.Module(body=line, type_ignores=[]), "line 20", "exec")
+
+  def goal(**names):
+    exec(code, {}, names)
+    return names
+  return goal
+
+
 def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of_the_left_shoulder():
   """Both set-downs aimed at the mat's middle, and the frame came down on the
   candle: round 6's B had the candle off the mat or both tipped in 7 runs
@@ -504,9 +520,18 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
     return eval(compile(ast.Expression(node), "expr", "eval"), {}, scope)
 
   terms = solutions._checkout_terms()
-  # ...the aim across the mat, its tag's reading taken as 0: the mat's middle
-  # is `mat_left` from its tag, so what is left over is the aim off the middle
-  aim = {i: value(at_mat["w"], i) - terms["mat_left"] for i in (1, 0)}
+  goal = _set_down_goal(bag)
+
+  def asked(i):
+    # ...line 20's goal, its statements run in order, the tag read where the
+    # approach stands it and the grip's offsets 0
+    f = value(assigned["f"], i)
+    tx = terms["mat_ahead"] + terms["frame_back"] * (f < 0)
+    return goal(f=f, q=0.0, r=0.0, oz=0.0, tx=tx, ty=value(at_mat["yt"], i), tz=0.0)
+
+  # ...the aim across the mat: the mat's middle is `mat_left` from its tag,
+  # so what is left over is the aim off the middle
+  aim = {i: asked(i)["w"] - value(at_mat["yt"], i) - terms["mat_left"] for i in (1, 0)}
   # ...apart by both products' half-widths and the 2-6 cm a set-down lands
   # off its aim, each inside the grader's room by as much
   room = checkout.MAT_HALF[1] - gc.SPARE_M
@@ -515,15 +540,50 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
   assert room - 0.05 >= aim[1] > 0 > aim[0] >= -(room - 0.05), aim
   assert aim[1] - aim[0] == pytest.approx(2 * solutions.MAT_SPREAD), aim
   for i in (1, 0):
-    # ...where the approach stands the tag, plus the tag's way to the aim
-    tag_y = value(at_mat["yt"], i)
-    assert tag_y + value(at_mat["w"], i) == pytest.approx(solutions.MAT_LEFT), i
-    assert ct.ITEM_LEFT < tag_y + value(at_mat["w"], i) < 0.23, i
+    # ...asked `MAT_LEFT` left of the robot's middle, which the set-down's
+    # least left (`CHECKOUT_SETDOWN_LEFT`) leaves as it is
+    w = asked(i)["w"]
+    assert w == pytest.approx(solutions.MAT_LEFT) and w > solutions.CHECKOUT_SETDOWN_LEFT, i
+    assert ct.ITEM_LEFT < w < 0.23, i
     # ...the sidestep from the scanner's stance to the aim's
     assert value(to_mat.args[0], i) == pytest.approx(terms["to_mat"] + aim[i]), i
   back = next(c for c in ast.walk(ast.parse(run)) if isinstance(c, ast.Call)
               and getattr(c.func, "id", "") == "side")
   assert value(back.args[0], 1) == pytest.approx(terms["back"] - aim[1])
+
+
+def test_the_checkout_reference_asks_each_set_down_no_nearer_and_no_further_right_than_its_least():
+  """The set-down's goal is asked at least `CHECKOUT_SETDOWN_AHEAD` ahead of
+  the robot and `CHECKOUT_SETDOWN_LEFT` left of it, wherever the mat's tag
+  is read, and both of line 21's reaches ask it: nearer or further right, the
+  reach's pre-grasp, 8 cm back along the fingers, needed more wrist roll
+  than the wrist has, its plan took the arm's other branch, and the held
+  product rolled a full turn on the way (d5418264's pods: 85 of 773 held
+  frames, every one asked less than 0.43 m ahead; none of the 49 asked
+  further). Asked so on the 366 draws of 13400-13799 where it acts (one pod,
+  against 002b3108): products bagged 562 -> 639, set-downs turned while held
+  75 -> 8, jobs passed 204 -> 265, falls 2 -> 5 (SimNotes). Read off our
+  reference's own source: line 20's statements run in order with the tag
+  read where the goal would otherwise be."""
+  import ast
+  from pluggybot.challenge import solutions
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  goal = _set_down_goal(bag)
+  terms = solutions._checkout_terms()
+  ahead, left = solutions.CHECKOUT_SETDOWN_AHEAD, solutions.CHECKOUT_SETDOWN_LEFT
+
+  def asked(x, w):
+    g = goal(f=0.0, q=0.0, r=0.0, oz=0.0, tx=x + terms["mat_back"], ty=w - terms["mat_left"], tz=0.0)
+    return g["x"], g["w"]
+
+  assert asked(ahead - 0.04, left - 0.03) == pytest.approx((ahead, left))
+  assert asked(ahead - 0.04, left + 0.03) == pytest.approx((ahead, left + 0.03))
+  assert asked(ahead + 0.03, left - 0.03) == pytest.approx((ahead + 0.03, left))
+  assert asked(ahead + 0.03, left + 0.03) == pytest.approx((ahead + 0.03, left + 0.03))
+  # ...the reach asked again asks it too; only the last, nearer one moves in
+  reaches = [ast.unparse(c) for c in ast.walk(ast.parse(bag)) if isinstance(c, ast.Call)
+             and getattr(c.func, "id", "") == "reach"]
+  assert reaches[:2] == ["reach('left', x, w, z, 1, 0, 0, 0, 1, 0)"] * 2, reaches
 
 
 def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_hides():
