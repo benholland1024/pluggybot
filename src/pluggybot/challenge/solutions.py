@@ -1714,8 +1714,10 @@ LET_UP = 0.08
 #: its open hand swung aside and down, and jaw b struck the candle 2.4-4.2 s
 #: into it (A25's round 2: out of reach 11 times of 17 there and 6 candles
 #: knocked off, against 2 of 39 and 1 nearer; rounds 1, 20 and 21: 13 of 26
-#: and 7, against 10 of 95 and 2).
-OUT_NEAR = 0.425
+#: and 7, against 10 of 95 and 2) -- and from 0.42-0.425 m too (C26's census,
+#: three pods' 1,900 flights: 20 candles of 135 knocked off there, against 7
+#: of 639 from 0.40-0.42).
+OUT_NEAR = 0.42
 #: How far the hand that holds the frame is brought back toward the body
 #: after the pick's lift, before a walk carries it, m: a walk's hand-over
 #: lifts a hand that holds something 2 cm (`humanoid.mission.CARRY_LIFT_M`)
