@@ -1423,10 +1423,10 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   withdraw("left")
 '''
 CHECKOUT_ITEM = '''def item(t,i):
-  j=1-i;g=0;n=0;f=%(spread)g*(i-j)
+  j=1-i;g=0;n=0;m=0;z=0;f=%(spread)g*(i-j)
   while g+(n>1)==0:
     n=n+1
-    near(t,%(ahead)g,%(pick_left)g,0.1)
+    if m<4:near(t,%(ahead)g,%(pick_left)g,0.1)
     open_hand("left")
     spot(t)
     a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
@@ -1444,6 +1444,7 @@ CHECKOUT_ITEM = '''def item(t,i):
       if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
       if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
       w=j*((cy<-%(realign_right)g)+(cy>%(realign_left)g))*(cx*cx+cy*cy<%(reaim)g)
+      if i*(n<2)*(my<%(candle_in)g)>0:m=4;d=cy*(cx*cx+cy*cy<%(reaim)g)
     if w>0:
       if not move_hand("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz):pass
       if not move_hand("left",mx-h*e,my-h*s,gz,until="left.x",above=read("left.x")+%(realign_in)g*e):pass
@@ -1458,8 +1459,14 @@ CHECKOUT_ITEM = '''def item(t,i):
       open_hand("left")
       if m<3:pull("left",-2,0,1,20,0.25,give=0)
       withdraw("left")
+    if m==4:
+      if spot(t):u=read("spot.y")-my;v=u*(u*u<%(reaim)g);d=d+v;my=my+v
+      if not step(0,0,(my+d-%(pick_left)g)/mx):pass
+      z=read("step.turn")
   u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
   pull("left",0,0,1,20,0.04,give=0)
+  if z*z>0:
+    if not step(0,0,-z):pass
   if i==0:
     if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
   past(%(scan_c)g*i%(scan_f)+g*j)
@@ -1757,6 +1764,18 @@ REALIGN_IN_M = 0.02
 #: 10700-11099, 10 of them passed. A turn asked within `TURN_SLACK` rad of the
 #: bound is left as asked (SimNotes, "A checkout at the store").
 TURN_FROM, TURN_STRAIGHT, TURN_SLOPE, TURN_SLACK = 0.2, 0.2333, 2.25, 0.02
+#: Where the look at the candle's tag taken once the hand is at its pre-grasp
+#: puts it nearer the robot's middle than this, m, its first pick is not
+#: carried in: the hand is withdrawn, the tag looked at again, and the robot
+#: turns on the spot until the candle stands `PICK_LEFT` left less the shift it
+#: made since the first look (the reach turns the stance under it, and the next
+#: reach turns it again), picks it from there without `near` (whose 6 cm steps
+#: turned the stance back), and turns back once it is lifted. Nearer the middle
+#: than about 0.177 m the carry in, fingers ahead, cannot reach it, stops on it
+#: and knocks it over (all 38 candles knocked in the carry in or the close on
+#: d5418264's 1100 control flights), and from 0.175-0.185 m the walk's 2 cm
+#: lift let 19 of 99 go (SimNotes, "A checkout at the store").
+CANDLE_IN_M = 0.185
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
 #: timelines).
@@ -1812,6 +1831,7 @@ def _checkout_terms() -> dict:
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "realign_right": REALIGN_RIGHT_M, "realign_left": REALIGN_LEFT_M, "realign_in": REALIGN_IN_M,
           "turn_from": TURN_FROM, "turn_at": TURN_STRAIGHT, "turn_k": TURN_SLOPE, "turn_slack": TURN_SLACK,
+          "candle_in": CANDLE_IN_M,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
           "frame_up": FRAME_GRIP_UP,

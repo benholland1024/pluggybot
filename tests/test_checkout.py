@@ -962,7 +962,7 @@ def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_it
 
   def aimed(i, m, look, normal=(1.0, 0.0)):
     seen = {"spot.x": look[0], "spot.y": look[1], "spot.nx": normal[0], "spot.ny": normal[1]}
-    ns = {"i": i, "j": 1 - i, "m": m, "w": 0, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
+    ns = {"i": i, "j": 1 - i, "m": m, "n": 1, "w": 0, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
           "cos": math.cos, "sin": math.sin, "spot": lambda t: True, "read": seen.__getitem__,
           "move_hand": lambda *a, **kw: True}
     exec(compile(between, "item", "exec"), ns)
@@ -1203,7 +1203,7 @@ def test_the_checkout_reference_brings_the_frame_s_hand_across_before_its_carry_
       dx, dy = aims.pop(0)
       ns["seen"] = {"spot.x": ns["mx"] + dx - 0.01 * ns["j"], "spot.y": ns["my"] + dy, "spot.nx": 1.0, "spot.ny": 0.0}
       return True
-    ns.update(i=i, j=1 - i, t=77 - i, m=m, w=0, mx=0.44, my=0.22, e=e, s=s, h=0.03 * (1 - i), gz=gz,
+    ns.update(i=i, j=1 - i, t=77 - i, m=m, n=1, w=0, mx=0.44, my=0.22, e=e, s=s, h=0.03 * (1 - i), gz=gz,
               atan2=math.atan2, cos=math.cos, sin=math.sin, spot=spot,
               read=lambda k: ns["seen"][k] if k.startswith("spot.") else at,
               move_hand=lambda *a, **kw: moves.append((a, kw)) or True)
@@ -1225,6 +1225,93 @@ def test_the_checkout_reference_brings_the_frame_s_hand_across_before_its_carry_
   assert run(1, (0.0, -0.03), (0.0, 0.0))[0] == []                                     # the candle: never
   assert run(0, (0.0, -solutions.REAIM_M - 0.005), (0.0, 0.0))[0] == []                # a look taken as a misread
   assert run(0, (0.0, -0.03), (0.0, 0.0), m=3)[0] == []                                # no reach, no look
+
+
+def test_the_checkout_reference_turns_to_the_candle_before_its_carry_in_where_it_stands_nearer_the_middle_than_0_185_m():
+  """Where the look taken at the candle's pre-grasp on its first try puts it
+  nearer the robot's middle than 0.185 m (`CANDLE_IN_M`), it is not carried
+  in: the hand is opened and withdrawn, the tag looked at again, and the
+  robot turns on the spot until the candle stands `PICK_LEFT` left less the
+  shift it made since the first look, then picks it again without `near`:
+  carried in there, fingers ahead, a jaw knocked the candle over or the
+  walk's lift let it go (`CANDLE_IN_M`; SimNotes, "A checkout at the
+  store"). Never the frame, nor a second try, nor a candle at 0.185 m or
+  more. Read off our reference's own source: the loop's statements from the
+  pick's reach to its end, run on scripted looks."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
+
+  def calls(n):
+    return [c.func.id for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)]
+  pick = next(k for k, n in enumerate(loop.body) if isinstance(n, ast.If) and "reach" in calls(n.test))
+  rest = ast.Module(body=loop.body[pick:], type_ignores=[])
+
+  def run(i, n, *looks, turned=-0.07):
+    """the first look read the tag 0.44 m ahead and 0.17 m left; each later
+    look reads it at (x, y); a step turns by `turned`, whatever it asked"""
+    did, looks, seen = [], list(looks), {}
+
+    def spot(t):
+      x, y = looks.pop(0)
+      seen.update({"spot.x": x, "spot.y": y, "spot.nx": 1.0, "spot.ny": 0.0})
+      return True
+
+    def step(ahead, left, turn):
+      seen["step.turn"] = turned
+      return did.append(("step", ahead, left, pytest.approx(turn, abs=1e-12))) or True
+    ns = {"i": i, "j": 1 - i, "t": 77 - i, "n": n, "m": 0, "w": 0, "g": 0, "z": 0, "mx": 0.44, "my": 0.17,
+          "e": 1.0, "s": 0.0, "h": 0.03 * (1 - i), "gz": 0.95, "atan2": math.atan2, "cos": math.cos,
+          "sin": math.sin, "spot": spot, "step": step, "read": lambda k: seen.get(k, 0.30),
+          "reach": lambda *a: did.append(("reach",)) or True,
+          "move_hand": lambda *a, **kw: did.append(("carry in", pytest.approx(a[2], abs=1e-12))) or True,
+          "close_hand": lambda *a: did.append(("close",)) or True, "open_hand": lambda *a: did.append(("open",)),
+          "pull": lambda *a, **kw: did.append(("pull back",)) or True,
+          "withdraw": lambda *a: did.append(("withdraw",)) or True}
+    exec(compile(rest, "item", "exec"), ns)
+    return did, ns
+  # ...re-aimed 0.5 cm left to 0.175 m, then looked at again 0.3 cm right: turned to stand 0.21 m less the 0.2 cm
+  did, ns = run(1, 1, (0.445, 0.175), (0.445, 0.172))
+  assert did == [("reach",), ("open",), ("withdraw",), ("step", 0, 0, (0.172 + 0.002 - 0.21) / 0.445)]
+  assert (ns["m"], ns["g"], ns["z"]) == (4, 0, -0.07)          # the turn it made, for the turn back (the next test)
+  did, ns = run(1, 1, (0.44, 0.184), (0.44, 0.184))
+  assert did[-1] == ("step", 0, 0, (0.184 + 0.014 - 0.21) / 0.44) and ns["m"] == 4
+  for i, n, y in ((1, 1, 0.186), (1, 2, 0.175), (0, 1, 0.175)):    # ...0.185 m or more, a second try, the frame
+    did, ns = run(i, n, (0.44 - 0.01 * (1 - i), y))
+    assert did == [("reach",), ("carry in", y), ("close",)] and (ns["m"], ns["g"], ns["z"]) == (0, 1, 0)
+  # ...and the second try walks to it no more: `near` stood it back where the turn had turned it from
+  walked = []
+  for m in (4, 0):
+    exec(compile(ast.Module(body=loop.body[:2], type_ignores=[]), "item", "exec"),
+         {"n": 1, "m": m, "t": 76, "near": lambda *a: walked.append(m)})
+  assert walked == [0]
+
+
+def test_the_checkout_reference_turns_back_from_the_candle_once_it_is_lifted():
+  """Where the candle's pick was turned to (the test before), the robot turns
+  back by the turn it made (`read("step.turn")`) once the candle is lifted,
+  before `past`'s sidestep to the scanner, which walks in the stance it is
+  left in (SimNotes, "A checkout at the store"). No turn where none was made.
+  Read off our reference's own source: the statements after the pick's loop
+  up to the first sidestep."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  body = ast.parse(item).body[0].body
+  loop = next(k for k, n in enumerate(body) if isinstance(n, ast.While))
+  side = next(k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
+              and getattr(n.value.func, "id", "") in ("side", "past"))
+
+  def run(z):
+    did = []
+    ns = {"i": 1, "j": 0, "z": z, "mx": 0.44, "my": 0.21, "e": 1.0, "s": 0.0, "bz": 0.9, "read": lambda k: 0.30,
+          "pull": lambda *a, **kw: did.append(("lift",) + a[1:6]) or True,
+          "step": lambda *a: did.append(("step",) + a) or True}
+    exec(compile(ast.Module(body=body[loop + 1:side], type_ignores=[]), "item", "exec"), ns)
+    return did
+  assert run(-0.07) == [("lift", 0, 0, 1, 20, 0.04), ("step", 0, 0, 0.07)]
+  assert run(0.0) == [("lift", 0, 0, 1, 20, 0.04)]
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():
