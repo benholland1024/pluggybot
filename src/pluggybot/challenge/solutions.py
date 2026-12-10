@@ -1384,7 +1384,7 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   for j in range(3):
     if k==0:
       b=0;d=0
-      if spot(106):c=1;tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
+      if spot(200):c=1;tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
       if c==1:b=tx-(%(mat_ahead)g+%(frame_back)g*(f<0));d=ty-yt
       if c*(b*b+d*d<=0.0009)+(read("register.lines")>n)>0:k=1
     if k==0:
@@ -1394,9 +1394,9 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
       u=tx-read("step.dx");v=ty-read("step.dy");a=read("step.turn");tx=u*cos(a)+v*sin(a);ty=v*cos(a)-u*sin(a)
   if k==0:
     if c==1:
-      if spot(106):tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
+      if spot(200):tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
   if c==0:
-    spot(106)
+    spot(200)
     tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
   x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g;x=x+(%(sd_ahead)g-x)*(x<%(sd_ahead)g);w=w+(%(sd_left)g-w)*(w<%(sd_left)g)
   if not reach("left",x,w,z,1,0,0,0,1,0):
@@ -1476,7 +1476,7 @@ CHECKOUT_ITEM = '''def item(t,i):
   if p:
     if not reach("left",ax,ay,az,1,0,0,0,1,0):pass
   past(%(to_mat)g+f,%(stand_forward)g)
-  square(88,106,%(mat_square)g)
+  square(88,200,%(mat_square)g)
   bag(f,q,r,oz)
 '''
 CHECKOUT_APPROACH = '''def to_checkout():
@@ -1517,7 +1517,7 @@ CHECKOUT_RUN = '''def check_out():
   budget(steps=200,seconds=900)
   item(76,1)
   if not step(-%(mat_in)g,0):pass
-  square(88,106,%(mat_square)g)
+  square(88,200,%(mat_square)g)
   side(%(back)g-%(spread)g)
   item(77,0)
 '''
@@ -1531,7 +1531,7 @@ CHECKOUT_RUN = '''def check_out():
 #: the turn by the step's own report (from where `face` leaves it the pair can
 #: be wider than the picture), in where none is seen, the middle carried
 #: through the square-off's turn; then each station's tag puts it where it
-#: works (`near`): the product's, the scanner's (89) and the mat's (106). A
+#: works (`near`): the product's, the scanner's (89) and the mat's (200). A
 #: single tag's facing is a coin flip square-on (`perception.tags`, #88).
 CHECKOUT_OUT = 1.0
 #: How long the walk looks for the store's tag, s: a find's most patience

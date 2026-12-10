@@ -245,7 +245,7 @@ reference is `evaluation/CLAUDE.md`'s.
   Challenges.md §15; SimNotes, "A checkout at the store"): the candle and the
   frame, the checkout's own bodies (`stock.CHECKOUT_BODIES`), each read at
   the scanner and set on the mat. ⚠ IN NO SERVED HOUSE (`checkout.SERVED`
-  False): put in, its scanner, tags (87-89, 106), mat and products move the
+  False): put in, its scanner, tags (87-89, 200), mat and products move the
   fingerprint; a flight puts them into its own. ⚠ THE SCANNER READS AS ITS
   PART READS, never the robot's word: a code's every point in the DS9308's
   field and reach and seen by one `mj_ray` from the window, the same SYMBOL

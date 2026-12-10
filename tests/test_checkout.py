@@ -15,6 +15,7 @@ from pluggybot.activity import scanner as sc
 from pluggybot.activity import stock
 from pluggybot.challenge import checkout as gc
 from pluggybot.home import checkout
+from pluggybot.perception.tags import BAG_TAG_IDS
 
 
 # ---- the scanner, on a bare world -------------------------------------------------
@@ -274,6 +275,23 @@ def test_the_checkout_is_in_no_served_house_and_would_move_its_geometry(monkeypa
   assert continuation.fingerprint(served) != continuation.fingerprint(housed)
 
 
+def test_the_bagging_mat_s_tag_is_in_no_block_another_job_names_or_keeps():
+  """The mat's tag is the first of the store's second block (#764's review,
+  nit 1; `perception.tags`): at 106 it stood in the block clearing several
+  tables keeps from 100 (#758's branches name 100, 102, 104 and 105 and keep
+  101 and 103), where in one world one id would be read as two things. Nor
+  is it an id a retired body wore (the rover's 0-19, the quadruped's 25-34
+  and 47-52), one kept for a round of its own (the lamp's 78, the folded
+  napkin's 97) or one another job names."""
+  from pluggybot.perception import tags
+  named = {i for name, ids in vars(tags).items() if name.endswith("_TAG_IDS") and name != "BAG_TAG_IDS"
+           for i in (ids if isinstance(ids, tuple) else [j for v in ids.values() for j in v])}
+  kept = {*range(0, 20), *range(25, 35), *range(47, 53), 78, 97, *range(100, 200)}
+  mat = set(BAG_TAG_IDS)
+  assert mat and not mat & (named | kept), sorted(mat & (named | kept))
+  assert {tags.TAG_SIZES[i] for i in mat} == {tags.MAT_TAG_SIZE}
+
+
 @pytest.fixture(scope="module")
 def house():
   """The house with the checkout put in, its activities."""
@@ -491,7 +509,7 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
   """Both set-downs aimed at the mat's middle, and the frame came down on the
   candle: round 6's B had the candle off the mat or both tipped in 7 runs
   where the frame ended there. Read off our reference's own source, with the
-  mat's tag where `near(106)` puts it: the candle's aim and the frame's are
+  mat's tag where `near` on it puts it: the candle's aim and the frame's are
   `2 * MAT_SPREAD` apart across the mat, the candle's on its left, each
   `MAT_LEFT` left of the robot's middle: outward of the left shoulder, whose
   arm cannot come inward (set-downs aimed at it or inward stopped short or
@@ -646,13 +664,13 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
     return verbs, tag
   # ...every look reads: the base's verbs, and the set-down aimed off the last look
   verbs, tag = fly(bag, [True] * 9, f, q, r, oz)
-  based, _ = fly(near, [True] * 9, 106, ahead, yt, 0)
+  based, _ = fly(near, [True] * 9, BAG_TAG_IDS[0], ahead, yt, 0)
   assert [v for v in verbs if v[0] != "reach"] == based
   assert verbs[-1][0] == "reach" and verbs[-1][1:3] == pytest.approx(
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r))
   # ...none reads: the base's verbs too, its last look the bare one that ends the run
   verbs, _ = fly(bag, [False] * 9, f, q, r, oz)
-  based, _ = fly(near, [False] * 9, 106, ahead, yt, 0)
+  based, _ = fly(near, [False] * 9, BAG_TAG_IDS[0], ahead, yt, 0)
   assert verbs == based + [("ended",)]
   # ...the first reads and the panel hides the rest: no step of nothing, the
   # steps those the looks would have asked, and the set-down aimed where the
@@ -665,7 +683,7 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   assert [x for v in moved for x in v[1:]] == pytest.approx([x for v in asked for x in v[1:]])
   assert verbs[-1][0] == "reach" and verbs[-1][1:4] == pytest.approx(
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r, 0.905 + oz + solutions.CHECKOUT_CLEAR))
-  based, _ = fly(near, [True] + [False] * 8, 106, ahead, yt, 0)
+  based, _ = fly(near, [True] + [False] * 8, BAG_TAG_IDS[0], ahead, yt, 0)
   assert ("step", 0, 0) in based
 
 

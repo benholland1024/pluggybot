@@ -839,7 +839,7 @@ scanner's window until the scanner reads it, and set upright on the bagging
 mat at the counter's right end (`challenge/checkout.py`; the scanner
 `activity/scanner.py`; the counter's things `home/checkout.py`; the set-out
 `counter.checkout_set_out`). Tags: 87 and 88 a pair on the counter's face,
-89 under the scanner's window, 106 on the mat's far right corner; the
+89 under the scanner's window, 200 on the mat's far right corner; the
 products keep #736's 76 and 77.
 
 **The scanner is a part, read as the part reads**: a Zebra DS9308-SR
