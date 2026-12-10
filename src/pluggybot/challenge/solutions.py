@@ -1377,10 +1377,10 @@ CHECKOUT_SQUARE = '''def square(p,q,a):
   if c*c>0.0012:
     if not step(0,0,c):pass
 '''
-CHECKOUT_NEAR = '''def near(t,xt,yt,o):
+CHECKOUT_NEAR = '''def near(t,xt,yt,o,u=0):
   r=read("register.lines")
   for j in range(3):
-    d=o;b=0
+    d=o;b=u*(j<1)
     if spot(t):
       d=read("spot.y")-yt;b=read("spot.x")-xt
       if d*d+b*b<=0.0009:return
@@ -1464,7 +1464,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
   past(%(scan_c)g*i%(scan_f)+g*j)
   if read("register.lines")<=l:square(89,88,%(win_square)g)
-  if read("register.lines")<=l:near(89,%(win_ahead)g,%(win_left)g,0)
+  if read("register.lines")<=l:near(89,%(win_ahead)g,%(win_left)g,0,%(win_in)g)
   p=read("register.lines")<=l;k=0
   wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
   ax=read("left.x");ay=read("left.y");az=read("left.z")
@@ -1581,6 +1581,13 @@ CODE_BEFORE = 0.17
 #: window reaches aimed 0.16-0.19 m left stopped short 43 times of 84, those
 #: aimed 0.20-0.21 never (25; #764's round 16).
 WIN_LEFT = 0.23
+#: ...and how far ahead `near` steps the first time it reads nothing of the
+#: scanner's tag, m: its top edge leaves the picture's top 0.89 m ahead of
+#: the soles, and a sidestep there with the stance turned off square walks
+#: it further off the counter -- 26 of the 56 runs that ended at a failed
+#: look on 7dee2a33's draws 11800-12199 and d5418264's 10700-11799 stood
+#: 0.91-1.02 m from it, where `near` stepped nowhere and looked again.
+WIN_IN = 0.2
 #: ...and its stance at the mat the set-down, m: 2 cm outward of the shoulder,
 #: between two bands that fail. Set-downs aimed 0.17 m left or less stopped
 #: short 24 times of 80 and tipped what they held past 30 deg 23 (#764's
@@ -1824,7 +1831,7 @@ def _checkout_terms() -> dict:
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
           "win_square": round(math.atan2(pair_b - scan_b, pair_a - (checkout.SCANNER_AT[0] - sc.BOX[0] / 2)), 4),
           "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1] - out, 4),
-          "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT,
+          "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT, "win_in": WIN_IN,
           "win_gate": CANDLE_WIN_GATE, "win_at": CANDLE_WIN_AT,
           "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
           "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6)}
