@@ -594,9 +594,9 @@ def test_energy_spike_writes_no_row_a_job_was_not_priced_for(monkeypatch, tmp_pa
   priced), nor one whose pack ran dry (the pack stops at 0 Wh, the job
   does not), nor a kind its world offers no robot (the dearest row prices
   every errand without one), nor anything of a run in a house the
-  instrument put the shop's stock (#736's review) or the loading zone's
-  tags (#761's) into, which the served house is not -- and its note only
-  where something was written."""
+  instrument put the shop's stock (#736's review), the loading zone's
+  tags (#761's) or the checkout (#764's) into, which the served house is
+  not -- and its note only where something was written."""
   spike = _energy_spike(monkeypatch)
   path = tmp_path / "energy.json"
   before = {"worlds": {HUMANOID_HOME: {"errandWh": {"set_table": 9.0}, "chargeW": 300.0,
@@ -609,6 +609,9 @@ def test_energy_spike_writes_no_row_a_job_was_not_priced_for(monkeypatch, tmp_pa
   spike.fold({"actions": {"set_table": dict(row)}, "stock": False, "loading": True,
               "chargeW": 330.0}, path, HUMANOID_HOME, "new")
   assert json.loads(path.read_text()) == before, "a run with the loading zone's tags put in written"
+  spike.fold({"actions": {"set_table": dict(row)}, "stock": False, "loading": False,
+              "checkout": True, "chargeW": 330.0}, path, HUMANOID_HOME, "new")
+  assert json.loads(path.read_text()) == before, "a run with the checkout put in written"
   spike.fold({"actions": {"take_points": dict(row), "open_door": dict(row, remembered=False),
                           "set_table": dict(row, dry=True)},
               "stock": False}, path, HUMANOID_HOME, "new")
@@ -676,7 +679,7 @@ def test_energy_spike_prices_the_far_shelf_in_a_house_its_racks_tags_are_put_int
   assert store.LOADING and not spike.put_in_loading(("stock_shelf_far",))
   monkeypatch.setattr(store, "LOADING", False)       # ...and restored after
   assert not spike.put_in_loading(("stock_shelf", "set_table")) and not store.LOADING
-  loading, cfg, model = spike.house(HUMANOID_HOME, ("stock_shelf_far",))
+  loading, _, cfg, model = spike.house(HUMANOID_HOME, ("stock_shelf_far",))
   assert loading and store.LOADING
   assert set(store.LOADING_TAGS) <= set(cfg["places"]), "listed without the rack's tags"
   assert store.loading_present(model), "built without the rack's tags"
@@ -688,12 +691,14 @@ def test_energy_spike_prices_the_checkout_in_a_house_it_is_put_into(monkeypatch)
   the instrument puts it into its own where the checkout is priced, as
   `solve.py --feature checkout` does -- its things, its tags and its
   register, which all read the flag, before the world is built -- and never
-  where it is not priced."""
+  where it is not priced; and it says it did, so `--write` folds nothing of
+  that run."""
   from pluggybot.home import checkout
   spike = _energy_spike(monkeypatch)
   monkeypatch.setattr(checkout, "SERVED", False)     # ...and restored after
   assert not spike.put_in_checkout(("stock_shelf", "set_table")) and not checkout.SERVED
-  _, cfg, model = spike.house(HUMANOID_HOME, ("checkout",))
+  _, put_in, cfg, model = spike.house(HUMANOID_HOME, ("checkout",))
+  assert put_in, "put in and not said"
   assert checkout.SERVED and checkout.present(model), "built without the checkout"
   assert set(checkout.TAGS) <= set(cfg["places"]) and cfg["register"]
   assert not spike.put_in_checkout(("checkout",)), "put in twice"
