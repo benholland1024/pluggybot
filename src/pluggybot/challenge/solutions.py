@@ -1584,9 +1584,10 @@ WIN_LEFT = 0.23
 #: ...and how far ahead `near` steps the first time it reads nothing of the
 #: scanner's tag, m: its top edge leaves the picture's top 0.89 m ahead of
 #: the soles, and a sidestep there with the stance turned off square walks
-#: it further off the counter -- 26 of the 56 runs that ended at a failed
-#: look on 7dee2a33's draws 11800-12199 and d5418264's 10700-11799 stood
-#: 0.91-1.02 m from it, where `near` stepped nowhere and looked again.
+#: it further off the counter -- of the 56 runs whose first loss was a
+#: failed look, in 1500 flights (002b3108's composed draws 11800-12199 and
+#: d5418264's 10700-11799), 26 stood 0.91-1.02 m from it, where `near`
+#: stepped nowhere and looked again.
 WIN_IN = 0.2
 #: ...and its stance at the mat the set-down, m: 2 cm outward of the shoulder,
 #: between two bands that fail. Set-downs aimed 0.17 m left or less stopped
