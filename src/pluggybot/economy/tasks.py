@@ -460,8 +460,10 @@ KINDS: dict[str, TaskKind] = {
   # and each set upright on the bagging mat (`home.checkout`), graded by the
   # checkout check's evaluator (`challenge/checkout.py`). NOT OFFERED and in
   # no world's cadence; its things are in no served house (`checkout.SERVED`).
-  # Its sentence is #764's draft for Ben; its minutes provisional;
-  # unmeasured, priced at the shop shelf's figure, a job of its kind.
+  # Its sentence is #764's draft for Ben; its minutes provisional. MEASURED
+  # from the dearest station, the house's (SimNotes, "A checkout at the
+  # store"), a touch above: with no `energy.json` row while no robot is
+  # offered it (`energy_spike.py --write` refuses one), this is its price.
   "checkout": TaskKind(
     "checkout", task="checkout", target_kind="checkout",
     template="Check out the items on the store's checkout counter: take each one, hold its "
@@ -470,7 +472,7 @@ KINDS: dict[str, TaskKind] = {
              "{minutes} minutes of taking this job, without falling; graded when you say you are "
              "done and 5 s later. These were set out at t={offered}, when this job was offered. No "
              "errand does this: write the procedure.",
-    estimate_wh=11.93, discharge="procedure", draws=True, minutes=CHECKOUT_MINUTES),
+    estimate_wh=12.56, discharge="procedure", draws=True, minutes=CHECKOUT_MINUTES),
 }
 
 #: The hand jobs' graders (#559, #560): each served job's row is its own --
