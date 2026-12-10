@@ -15666,6 +15666,15 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   acts: frames bagged 18 -> 55, held 39 -> 60, jobs passed 16 -> 45, the roll at its end 39 -> 6 and the half-turn
   grip 6 -> 0, falls 0 -> 1 (11916: asked at its bound, the roll still at its end, the robot fell bringing the frame's
   hand back in).
+- **The candle picked nearer the middle than 0.185 m is turned to before its carry in** (`item`'s `m==4` and `z`,
+  `CANDLE_IN_M`; the loop of 12-07's C25, rule b88c75f6): fingers ahead, the left hand gets no nearer the middle than
+  about 0.177 m, and the reach turns the stance 4.6-7.9 deg, moving the candle 2.5-3.6 cm right in it, so a jaw
+  knocked it over in the carry in or the close, or the walk's 2 cm lift let it go. Withdrawn, looked at again, turned
+  on the spot to stand `PICK_LEFT` left, picked again without `near` and turned back once lifted (left turned, `past`'s
+  sidestep ended up to 15 cm farther back and lost the scanner's tag), on the 58 draws of 12200-12599 where it acts
+  (one pod, against loop-764b's 002b3108): the candle in hand at the bag 25 -> 52, bagged 26 -> 48, jobs passed
+  17 -> 37, frames bagged 36 -> 46, falls 1 and 1 (bag 31's withdraw). Twice the retry's first look, after a 0.23 rad
+  turn, saw no tag and cut the procedure short.
 
 ## The planner's layer and what a hand carries (issue #805)
 
