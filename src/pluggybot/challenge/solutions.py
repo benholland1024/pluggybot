@@ -1666,8 +1666,8 @@ CHECKOUT_STAND_FORWARD = 0.065
 #: met it -- the reach stopped short, and its identical retry tipped the frame.
 #: At 2 cm (A29's round 2: one pod, draws 11100-11399, against 9629e56e) those
 #: tips went 24 -> 5 of 250 draws, frames bagged 142 -> 172 of 300, falls 5 and
-#: 5; the hand ends past the let-out's 0.425 m more often (33 frame bags of 259
-#: skip it, against 4 of 253).
+#: 5; the hand ends past the let-out's bound, `OUT_NEAR` (0.425 m then), more
+#: often (33 frame bags of 259 skip it, against 4 of 253).
 CHECKOUT_FRAME_BACK = 0.02
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
@@ -1716,7 +1716,10 @@ LET_UP = 0.08
 #: knocked off, against 2 of 39 and 1 nearer; rounds 1, 20 and 21: 13 of 26
 #: and 7, against 10 of 95 and 2) -- and from 0.42-0.425 m too (C26's census,
 #: three pods' 1,900 flights: 20 candles of 135 knocked off there, against 7
-#: of 639 from 0.40-0.42).
+#: of 639 from 0.40-0.42). Flown at 0.42 on the 48 draws of b5619cfb's
+#: composed 400 where it acts, the withdraw from the raise kept the 8 products
+#: the back-out lost and lost 2 it kept, one where the raise had failed and
+#: jaw b was already pushing the candle (C26's local flights, no fall).
 OUT_NEAR = 0.42
 #: How far the hand that holds the frame is brought back toward the body
 #: after the pick's lift, before a walk carries it, m: a walk's hand-over
