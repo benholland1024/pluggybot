@@ -15597,14 +15597,16 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
 - **The left arm holds a fingers-ahead pre-grasp only so near the middle**: in front of the left shoulder, 0.15 m
   before a product 0.44 m ahead, a pre-grasp 0.154-0.173 m left of the robot's middle was refused 7 times of 7, and
   0.173-0.203 m reached 9 of 9 (round 4's timelines) -- so the reference picks from 0.21 m left (`PICK_LEFT`).
-- **A round product gripped short of its axis squeezes out of the jaws**: the candle gripped 2 cm short of its
-  middle had the pads' tips 2 cm past its widest, and held still at the carry pose its gap closed from 6.3 to 4.9 cm
-  as the squeeze fell from 40 to 20 N, and it slid out; at 40 N, 5 products of 16 slid out of the jaws in a carry
-  (round 5's timelines), and at 80 N the candles on the floor fell from 16 runs of 32 to 8 (round 6).
+- **A round product gripped short of its axis squeezes out of the jaws**: the candle gripped 2 cm short of its middle
+  had the pads' tips 2 cm past its widest, and held still at the carry pose its gap closed from 6.3 to 4.9 cm as the
+  squeeze fell from 40 to 20 N, and it slid out (round 3's 16 runs through both trips, gripped so, left 16 candles on
+  the floor); at 40 N, 5 products of 16 slid out of the jaws in a carry (round 5's timelines), and at 80 N the candles
+  on the floor fell from 16 runs of 32 to 8 (round 6).
 - **A reach with a product in the hand stops short from how the robot stands**: of round 6's reaches from the carry
   pose, 9 of 51 to the scanner's window and 4 of 55 over the mat stopped 2.6-27 cm from their goals, "out of reach
-  from how you truly stand" (3 more over the mat refused by the camera's judges); in a smoke one pushed on the
-  counter at 258 N as it set out, and its try again stopped at once on its way out.
+  from how you truly stand" (3 more over the mat refused by the camera's judges; over round 6's timelines, 8 of 41 to
+  the window and 7 of 29 over the mat); in a smoke one pushed on the counter at 258 N as it set out, and its try again
+  stopped at once on its way out.
 - **A press of 6 N does not find the mat with a product in the hand**: the pull down at 6 N backed off upward or
   never went down in 5 of 15 set-downs (round 6's timelines), and those products were let go 5-11 cm up, past the
   grader's 0.5 m/s by the mat (a free fall of 1.27 cm reaches it).
@@ -15614,16 +15616,20 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
 - **A walk's hand-over lets go of what will not lift**: after a reach that stopped short at the edge of the arm's
   reach, the sidestep's 2 cm lift did not come away (in 0.44 s) and the hand-over let the candle go, as #682 says it
   does for what is held fast -- 3 candles of 16 in round 7's timelines, each after a window reach that stopped, and
-  round 7's one fall (7194) came in such a step.
+  round 7's one fall (7194) came in such a step. So wherever the hand went to the window, it reaches back to where it
+  was carried before the sidestep to the mat: in round 13, L's candle was on the floor after 10 of its 15 trips whose
+  reach to the window read false, and in round 17 the walk's lift from the window itself fell short in 6 draws of 32,
+  two candles dropped and one robot fell.
 - **The empty hand backs out of a set-down only so far**: from the mat's stance 0.32 m off the counter, a back-out
   of 0.22 m along the fingers was out of the arm's reach 13 times of 25 (0.15 m: 6 of 17), and a pull back after a
   failed one dragged 3 set-down candles of 13 off the counter; two runs of 32 fell in the withdraw after one, and
   one in a withdraw whose way home #693's raise sent again through the candle (round 5's 7274: let go at 95.20 s,
   raised at 102.02, the candle moved 101.73-102.23, the fall at 102.58).
 - **Two products set down on one aim meet**: our reference first aimed both at the mat's middle, and in round 6 the
-  candle was off the mat or both tipped in 7 runs of 32 where the frame ended there; set 0.07 m either side
-  (`MAT_SPREAD`), round 7's 20 candles on the mat ended 5.4-11.8 cm left of its middle and its 10 frames 2.4-7.6 cm
-  right, 11.7-16.5 cm apart where both were, and the reference passed 3 runs of 32 where the one before passed none.
+  candle was off the mat or both tipped in 7 runs of 32 where the frame ended there (its one pass had them 10 cm apart
+  by chance); set 0.07 m either side (`MAT_SPREAD`), round 7's 20 candles on the mat ended 5.4-11.8 cm left of its
+  middle and its 10 frames 2.4-7.6 cm right, 11.7-16.5 cm apart where both were, and the reference passed 3 runs of 32
+  where the one before passed none.
 - **A presentation reach from the carry pose stops short by its own start**: with the code held 0.17 m off the
   window, a reach 0.36-0.43 m ahead stopped short 14 times of 23 (round 7's timelines) where 0.35-0.39 had stopped
   5 of 29 (round 6's); but stood 4 cm nearer, one 0.367 m ahead still stopped 19.9 cm from its goal, near where it
@@ -15643,19 +15649,21 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
 - **The frame's set-down stance stands 2 cm farther back than the candle's** (`bag`'s line 7, `CHECKOUT_FRAME_BACK`;
   the loop of 12-07's A29, rule 02456ad3): a frame whose set-down began over the counter's top met it, and the retry
   tipped it behind the face. On one pod over draws 11100-11399 against loop-764b's 9629e56e: those tips 24 -> 5 of
-  250, frames bagged 142 -> 172 and jobs passed 101 -> 129 of 300, falls 5 and 5. The control's fall in the
-  set-down's reach went (11396); a fall in the frame's withdraw came (11183, as round 1's 10579 on draws 10300-10699):
-  in both, the left jaw met the candle on the mat in the frame's bag, and the robot fell on the withdraw's way home.
-  That fall is the body's, left for Ben beside #693.
+  250, frames bagged 142 -> 172 and jobs passed 101 -> 129 of 300, falls 5 and 5. The control's fall in the set-down's
+  reach went (11396); a fall in the frame's withdraw came (11183, as round 1's 10579 on draws 10300-10699): in both,
+  the left jaw met the candle on the mat in the frame's bag, and the robot fell on the withdraw's way home. That fall
+  is the body's, left for Ben beside #693. The hand then ends past the let-out's bound (`OUT_NEAR`, then 0.425 m) more
+  often: 33 frame bags of 259 skip it, against 4 of 253.
 - **Each set-down is asked no nearer than 0.42 m and no further right than 0.19 m** (`bag`'s line 20,
   `CHECKOUT_SETDOWN_AHEAD`, `CHECKOUT_SETDOWN_LEFT`; the loop of 12-07's A31, rule a0e372b0): nearer or further right,
   the reach's pre-grasp, 8 cm back along the fingers, is past the left arm's own branch, its plan takes the other, and
-  the held product rolls a full turn on the way. On one pod over draws 13400-13799 against loop-764b's 002b3108, on the
-  366 draws where it acts: products bagged 562 -> 639, set-downs turned while held 75 -> 8, jobs passed 204 -> 265,
-  falls 2 -> 5. The rise is the withdraw's way home (#693's hazard, as A29's above): 4 falls the lever's alone (13426,
-  13619, 13756, 13760), each set down at the 0.42 floor and let out to x 0.264-0.270, where the control set down at
-  0.392-0.414 and let out to 0.244-0.260; 13565 the reverse (the control fell from 0.417, the lever stood). Unflown: a
-  0.41 floor, or a let-out that ends where the control's did.
+  the held product rolls a full turn on the way (d5418264's pods: 85 frames of 773; none of 49 asked 0.43 m ahead or
+  more, none of 118 asked 0.41-0.43 ahead and 0.19-0.23 left). On one pod over draws 13400-13799 against loop-764b's
+  002b3108, on the 366 draws where it acts: products bagged 562 -> 639, set-downs turned while held 75 -> 8, jobs
+  passed 204 -> 265, falls 2 -> 5. The rise is the withdraw's way home (#693's hazard, as A29's above): 4 falls the
+  lever's alone (13426, 13619, 13756, 13760), each set down at the 0.42 floor and let out to x 0.264-0.270, where the
+  control set down at 0.392-0.414 and let out to 0.244-0.260; 13565 the reverse (the control fell from 0.417, the
+  lever stood). Unflown: a 0.41 floor, or a let-out that ends where the control's did.
 - **The frame's hand is brought across before its carry in where the look at its pre-grasp moves the aim far** (`item`'s
   `w`, `REALIGN_RIGHT_M`, `REALIGN_LEFT_M`, `REALIGN_IN_M`; the loop of 12-07's B23, rule cd5005db): the carry in
   changes the waist's posture as it starts (30 deg to 0, `reach.path_for`), and the body's yaw swings with it while the
@@ -15671,26 +15679,90 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   `TURN_SLOPE`, `TURN_SLACK`; the loop of 12-07's B24, rule 4df0b8c8): from 0.2 m left, the wrist's roll at the close
   is set by the turn asked and the stance the re-look leaves (the tag's facing adds nothing past those), and a turn
   the 0.12 rad bound allows still put it at its end (2.01 rad): the lift went out of reach, the frame rolled, or the
-  grip turned half round. On one pod over draws 11800-12199 against loop-764b's 7dee2a33, on the 62 draws where it
-  acts: frames bagged 18 -> 55, held 39 -> 60, jobs passed 16 -> 45, the roll at its end 39 -> 6 and the half-turn
-  grip 6 -> 0, falls 0 -> 1 (11916: asked at its bound, the roll still at its end, the robot fell bringing the frame's
-  hand back in).
+  grip turned half round (72 of 400 flights on 7dee2a33's draws 10700-11099, 10 of them passed). On one pod over draws
+  11800-12199 against loop-764b's 7dee2a33, on the 62 draws where it acts: frames bagged 18 -> 55, held 39 -> 60, jobs
+  passed 16 -> 45, the roll at its end 39 -> 6 and the half-turn grip 6 -> 0, falls 0 -> 1 (11916: asked at its bound,
+  the roll still at its end, the robot fell bringing the frame's hand back in).
 - **The candle picked nearer the middle than 0.185 m is turned to before its carry in** (`item`'s `m==4` and `z`,
   `CANDLE_IN_M`; the loop of 12-07's C25, rule b88c75f6): fingers ahead, the left hand gets no nearer the middle than
   about 0.177 m, and the reach turns the stance 4.6-7.9 deg, moving the candle 2.5-3.6 cm right in it, so a jaw
-  knocked it over in the carry in or the close, or the walk's 2 cm lift let it go. Withdrawn, looked at again, turned
-  on the spot to stand `PICK_LEFT` left, picked again without `near` and turned back once lifted (left turned, `past`'s
-  sidestep ended up to 15 cm farther back and lost the scanner's tag), on the 58 draws of 12200-12599 where it acts
-  (one pod, against loop-764b's 002b3108): the candle in hand at the bag and never tipped past 30 deg before it 25 -> 52
-  (6 of the control's knocked candles were picked again and bagged), bagged 26 -> 48, jobs passed 17 -> 37, frames
-  bagged 36 -> 46, falls 1 and 1 (bag 31's withdraw). Twice the retry's first look, after a turn of about 0.23 rad,
-  saw no tag and cut the procedure short.
-- **The scanner's look steps ahead once where its first try reads nothing** (`near`'s `u`, `WIN_IN`; the loop of 12-07's
-  B25, rule 511e4554): after the sidestep the robot stood 0.91-1.02 m from the scanner's tag, past the 0.89 m within
-  which its top edge is in the picture, and `near` stepped nowhere and looked again from where it stood (26 of the 56
-  runs in 1500 flights whose first loss was a failed look). On one pod over draws 13000-13399 against loop-764b's
-  002b3108, on the 9 draws where it acts: the acting trip's code read 0 -> 3, products bagged 4 -> 8, jobs passed 0 -> 1,
-  falls 0 and 0. All three reads came on the candle's trip; on the frame's 5 neither arm read the frame's code.
+  knocked it over in the carry in or the close (all 38 candles knocked there on d5418264's 1100 control flights), or
+  the walk's 2 cm lift let it go (from 0.175-0.185 m, 19 of 99). Withdrawn, looked at again, turned on the spot to
+  stand `PICK_LEFT` left, picked again without `near` and turned back once lifted (left turned, `past`'s sidestep
+  ended up to 15 cm farther back and lost the scanner's tag), on the 58 draws of 12200-12599 where it acts (one pod,
+  against loop-764b's 002b3108): the candle in hand at the bag and never tipped past 30 deg before it 25 -> 52 (6 of
+  the control's knocked candles were picked again and bagged), bagged 26 -> 48, jobs passed 17 -> 37, frames bagged 36
+  -> 46, falls 1 and 1 (bag 31's withdraw). Twice the retry's first look, after a turn of about 0.23 rad, saw no tag
+  and cut the procedure short.
+- **The scanner's look steps ahead once where its first try reads nothing** (`near`'s `u`, `WIN_IN`; the loop of
+  12-07's B25, rule 511e4554): after the sidestep the robot stood 0.91-1.02 m from the scanner's tag, past the 0.89 m
+  within which its top edge is in the picture, and `near` stepped nowhere and looked again from where it stood (26 of
+  the 56 runs in 1500 flights -- 002b3108's composed draws 11800-12199 and d5418264's 10700-11799 -- whose first loss
+  was a failed look). On one pod over draws 13000-13399 against loop-764b's 002b3108, on the 9 draws where it acts:
+  the acting trip's code read 0 -> 3, products bagged 4 -> 8, jobs passed 0 -> 1, falls 0 and 0. All three reads came
+  on the candle's trip; on the frame's 5 neither arm read the frame's code.
+- **The walk's look at the counter's pair** (`CHECKOUT_OUT`): turned toward their middle and stepped in where tag 88
+  read further than 0.95 m, the walk ended at tag 87's look in 3 and 2 draws of 32 (#764's rounds 18 and 19, the same
+  in both arms); a probe at one found 87 cut off at the picture's left edge and 88 read at its right -- the pair wider
+  than the picture from where `face` left it -- so the walk looks for the one missing where the one seen puts it, `2 *
+  PAIR_B` beyond it, turned to it, the one seen carried through the turn by the step's own report. Stepped in where
+  none is seen, the pair's middle is carried through the square-off's turn: in round 2, 23 runs of 64 ended at the
+  walk's look, some only after the turn swung a tag out.
+- **The store's tag is a long find** (`CHECKOUT_FIND_S`): over #764's rounds 16-19, 306 flights, tag 70 was found in
+  294 at medians of 401-474 s by tour place, 42 of them past 500 s, the latest at 589 s; 12 ran out at 600 s, a find's
+  most patience, 4 in round 19, the same in both arms. So the walk looks a second time where the first runs out.
+- **The frame's hand is brought back in before the walk to the scanner** (`BACK_IN`): a look for its tag with the hand
+  still out keeps the reach's bow, and from the frame's stance the tag stands outside the colour picture (round 2: 26
+  runs of 64 ended there); and a walk's hand-over lifts a hand that holds something 2 cm and lets go of one whose lift
+  does not end on its distance -- from the lift's top, 0.44 m out, it ended "out of reach" (round 13: L's frames'
+  lifts let go 4 times, RB's none). Not the candle's: there it bought no candle, and its trip's withdraw fell twice
+  where L's did not.
+- **A code leaves the scanner's field one way only** (`CODE_BEFORE`): held 0.21 m off the window, 8 candles of 26
+  lifted were never read -- 4 whose reach got there, 4 whose reach stopped 2.6-8 cm short -- where the base's 0 of 28
+  (round 6). Each way out of ours read codes again (a move of a hand near the scanner takes a posture and swings it):
+  back and up (round 3: 16 codes read more than once), back and down after a reach stopped at the read (round 5's
+  timelines: 5 candles of 16 read three times), the codes turned away (a smoke: read again as the hand came back); and
+  a reach aimed 0.12-0.16 m out was blocked short, its arm strained, so the hand-over's lift crept the code back in or
+  did not go and let the product go. Held 0.17 m off, the code is read as it comes in, and the next sidestep's
+  hand-over takes it out once: its lift (2 cm, still in view), back along its line (out of range), home.
+- **A candle held level with the window is read twice** (`CANDLE_WINDOW_UP`): its code came in 2.9-3.3 cm under the
+  window's axis and stood 3.4-4.9 cm under it at the reach's goal, out under the field's lower edge, and the next
+  sidestep's 2.5 cm lift brought it back in (#764's round 17 probes at 7664 and 7672; 6 of round 16's 10 codes read
+  twice were candles).
+- **A code at the field's edge on the sidesteps is read again** (`CHECKOUT_STAND_BACK`): B21's reading of 246 flights
+  on cfe1d089 found 20 of the 24 codes read twice read so on the walks past the window, the carry pose holding the
+  code 21-22.4 cm out of it. The walk to the mat steps forward again after its sidestep (`CHECKOUT_STAND_FORWARD`):
+  left to the set-down's approach, its first step asked a median 15 cm ahead for 6.5-8.4, and the frame's withdraws
+  stood turned right.
+- **The candle's window goal is held inside the near branch** (`CANDLE_WIN_GATE`, `CANDLE_WIN_AT`; A28, over
+  206d0fd8's and cfe1d089's 446 flights): further left, a level grip at the candle's height is past the end of the
+  near branch's wrist roll (+2.01 rad), and `plan`, re-run offline from the walk's carry pose, bows deep -- the pelvis
+  20-25 cm down, pitched 0.55-1.10 rad -- to swing the far arm round, the grip turning about its fingers: held candles
+  asked there tipped past 30 deg in 15 reaches of 37, stopped short in 12, and 4 went to the floor at the window;
+  asked 0.235-0.2475, none of 74.
+- **The empty hand is raised before it backs out of a set-down** (`LET_UP`, `OUT_NEAR`): backed out from where it let
+  go, the back-out's posture -- out of reach from the set-down's bow -- was taken with the open jaws still round the
+  product (1 cm either side of the candle), the hand held still by its command while the body rose and the waist
+  turned, and the jaws swung into it: round 11's let-outs that arrived left 36 candles of 104 on the floor, those out
+  of reach 20 of 21 (a timeline's candle tipped onto its side as the waist turned 15 deg, and was carried off the
+  counter's face). Raised 13 cm instead, the raise was out of reach 14 times of 56, the hand swung 3.6-5.4 cm aside at
+  its top, and where the back-out was then out of reach too the candle was knocked off 7 times of 8 (A25's round 2).
+  From farther out than `OUT_NEAR` the back-out took another posture, out of reach, its open hand swung aside and
+  down, and jaw b struck the candle 2.4-4.2 s into it (A25's round 2: out of reach 11 times of 17 there and 6 candles
+  knocked off, against 2 of 39 and 1 nearer; rounds 1, 20 and 21: 13 of 26 and 7, against 10 of 95 and 2).
+- **A look at the pre-grasp may move the carry in only so far** (`REAIM_M`): the stance moves under that reach, and
+  aimed off the look before it, a jaw came down on the frame's panel's face and closed across its 2 cm edge -- L's
+  timelines from the counter: the frame 1.0-3.3 cm across the approach in the stance between that look and the close
+  at each of its 7 narrow closes of 23, 0.5-1.7 of it during the reach (at most 1.1 cm at the 16 wide ones), the grip
+  then 0.7-2.6 cm off the panel's middle across (at most 0.7 cm at the 16) -- and a pad's tip came in on the candle's
+  side and pushed it on ahead of the jaws, which held it at their tips: pushed 2.5 cm or more, it went out of the jaws
+  in a carried step 8 times of 23, else 1 of 52 (#764's rounds 19-20). The probe at 7832: the soles' heading swivelled
+  1.7 deg under the candle's reach, their middle still, the candle 0.45 m out 1.3 cm right of where the look before it
+  put it.
+- **The mat's tag can hide under the held frame** (`bag`): in round 18, 12 trips of 26 with the frame in the hand
+  ended at a look after a step that read nothing, 9 of them on a step toward the tag, which at both draws probed put
+  it under a corner of the frame's panel; the candle's 71 looks all read. So where a look after a step reads nothing,
+  the tag's place is reckoned from the last look by the step's own report.
 
 ## The planner's layer and what a hand carries (issue #805)
 
