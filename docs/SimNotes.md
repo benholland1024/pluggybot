@@ -15658,6 +15658,14 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   there) and looked at again, the frame on the 121 of draws 10700-11099 where it acts (one pod, d5418264) was held 100
   times against 78, bagged 68 against 46, and the job passed 51 against 33, with no fall in either. A look from 7 cm
   short of the carry in's end saw no tag past the hand.
+- **The frame's pick turns right less the further left it stands** (`item`'s line 12, `TURN_FROM`, `TURN_STRAIGHT`,
+  `TURN_SLOPE`, `TURN_SLACK`; the loop of 12-07's B24, rule 4df0b8c8): from 0.2 m left, the wrist's roll at the close
+  is set by the turn asked and the stance the re-look leaves (the tag's facing adds nothing past those), and a turn
+  the 0.12 rad bound allows still put it at its end (2.01 rad): the lift went out of reach, the frame rolled, or the
+  grip turned half round. On one pod over draws 11800-12199 against loop-764b's 7dee2a33, on the 62 draws where it
+  acts: frames bagged 18 -> 55, held 39 -> 60, jobs passed 16 -> 45, the roll at its end 39 -> 6 and the half-turn
+  grip 6 -> 0, falls 0 -> 1 (11916: asked at its bound, the roll still at its end, the robot fell bringing the frame's
+  hand back in).
 
 ## The planner's layer and what a hand carries (issue #805)
 
