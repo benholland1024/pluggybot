@@ -585,6 +585,28 @@ def test_the_checkout_reference_asks_each_set_down_no_nearer_and_no_further_righ
   assert reaches[:2] == ["reach('left', x, w, z, 1, 0, 0, 0, 1, 0)"] * 2, reaches
 
 
+def test_the_checkout_reference_asks_each_set_down_no_further_left_than_its_most():
+  """The set-down's goal is asked at most `CHECKOUT_SETDOWN_LEFT_MOST` left of
+  the robot, wherever the mat's tag is read and after the least's floors:
+  further left, the reach may take the grip half a turn round its fingers
+  and turn a held product over (#760; on the bag unclamped, 14 frames of 15
+  and 7 candles of 20 asked 0.23-0.25 m left; under the floors, 5 of 11).
+  Read off our reference's own source, as the least is."""
+  from pluggybot.challenge import solutions
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  goal = _set_down_goal(bag)
+  terms = solutions._checkout_terms()
+  ahead, most = solutions.CHECKOUT_SETDOWN_AHEAD, solutions.CHECKOUT_SETDOWN_LEFT_MOST
+
+  def asked(x, w):
+    g = goal(f=0.0, q=0.0, r=0.0, oz=0.0, tx=x + terms["mat_back"], ty=w - terms["mat_left"], tz=0.0)
+    return g["x"], g["w"]
+
+  assert asked(ahead + 0.03, most + 0.02) == pytest.approx((ahead + 0.03, most))
+  assert asked(ahead - 0.04, most + 0.02) == pytest.approx((ahead, most))
+  assert asked(ahead + 0.03, most - 0.01) == pytest.approx((ahead + 0.03, most - 0.01))
+
+
 def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_hides():
   """At the mat the frame's panel, held up before the left shoulder, hides a
   corner of the mat's tag once a step has brought it near (round 19's probes

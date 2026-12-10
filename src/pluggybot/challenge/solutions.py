@@ -1409,7 +1409,7 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   if c==0:
     spot(106)
     tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
-  x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g;x=x+(%(sd_ahead)g-x)*(x<%(sd_ahead)g);w=w+(%(sd_left)g-w)*(w<%(sd_left)g)
+  x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g;x=x+(%(sd_ahead)g-x)*(x<%(sd_ahead)g);w=w+(%(sd_left)g-w)*(w<%(sd_left)g);w=w-(w-%(sd_most)g)*(w>%(sd_most)g)
   if not reach("left",x,w,z,1,0,0,0,1,0):
     if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   pull("left",0,0,-1,6,%(press)g,give=0)
@@ -1597,6 +1597,12 @@ MAT_LEFT = 0.20
 #: At the floor the withdraw's way home fell 4 times of 366 against the
 #: control's 1 of 400 (A31r2, on 002b3108; SimNotes).
 CHECKOUT_SETDOWN_AHEAD, CHECKOUT_SETDOWN_LEFT = 0.42, 0.19
+#: ...and the most left, m (A33): asked further left, the reach may take the
+#: grip half a turn round its fingers and turn a held product over (#760;
+#: `MAT_LEFT`): on the bag unclamped (1,443 flights on two trees), asked
+#: 0.23-0.25 m left, 14 frames of 15 turned and 7 candles of 20 tipped; under
+#: the least's floors, 5 of 11 (A31r2, on 002b3108).
+CHECKOUT_SETDOWN_LEFT_MOST = 0.23
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top
 #: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, a timeline's
@@ -1837,7 +1843,8 @@ def _checkout_terms() -> dict:
           "win_gate": CANDLE_WIN_GATE, "win_at": CANDLE_WIN_AT,
           "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
           "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6),
-          "sd_ahead": CHECKOUT_SETDOWN_AHEAD, "sd_left": CHECKOUT_SETDOWN_LEFT}
+          "sd_ahead": CHECKOUT_SETDOWN_AHEAD, "sd_left": CHECKOUT_SETDOWN_LEFT,
+          "sd_most": CHECKOUT_SETDOWN_LEFT_MOST}
 
 
 def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
