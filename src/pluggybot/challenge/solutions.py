@@ -1346,7 +1346,8 @@ FAR_LIBRARY, FAR = _far_job()
 #: Each sidestep past the scanner's window, to it and from it to the mat, is
 #: begun by a step back (`past`, `CHECKOUT_STAND_BACK`), the one to the mat
 #: ended by a step forward (`CHECKOUT_STAND_FORWARD`).
-#: The frame's pick turns right no further than 0.12 rad (`item`'s `a<-0.12`; #493's half-turn grip rolled it).
+#: The frame's pick turns right no further than 0.12 rad (`item`'s `a<-0.12`; #493's half-turn grip rolled it),
+#: and less from `TURN_FROM` m left (`TURN_SLOPE`).
 #: Seven sources: the steps (`side`, `past`, `near`, `square`), the set-down
 #: at the mat (`bag`), one product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
@@ -1430,7 +1431,7 @@ CHECKOUT_ITEM = '''def item(t,i):
     spot(t)
     a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
     mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
-    if j*(a+0.1*(my<0.2))>0:c=-0.1*(my<0.2);e=cos(c);s=sin(c)
+    if j*(a+0.1*(my<%(turn_from)g))>0:c=-0.1*(my<%(turn_from)g);e=cos(c);s=sin(c)
     if j*(a<-0.12)>0:c=-0.12;e=cos(c);s=sin(c)
     if j*(my>=%(turn_from)g)*(atan2(s,e)<%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)-%(turn_slack)g)>0:c=%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g);e=cos(c);s=sin(c)
     gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.03*j
@@ -1748,12 +1749,13 @@ REALIGN_RIGHT_M, REALIGN_LEFT_M = 0.007, 0.0145
 REALIGN_IN_M = 0.02
 #: Where the frame stands `TURN_FROM` m left or more, its pick turns right
 #: no further than `TURN_SLOPE` rad a metre short of `TURN_STRAIGHT` m left,
-#: and not at all from there: turned further where it stands, the wrist's
-#: roll is at its end (2.01 rad) at the close, and the lift goes out of
-#: reach, the frame rolls in the lift or the hand brought in, or the grip
-#: turns half round and the window's reach rolls it over -- 72 frames of 400
-#: on 7dee2a33's rows, 10 of them passed. A turn asked within `TURN_SLACK`
-#: rad of the bound is left as asked (SimNotes, "A checkout at the store").
+#: and not at all from there; nearer, `item`'s 0.1 rad floor and 0.12 rad
+#: bound hold. Turned further where it stands, the wrist's roll is at its end
+#: (2.01 rad) at the close, and the lift goes out of reach, the frame rolls in
+#: the lift or the hand brought in, or the grip turns half round and the
+#: window's reach rolls it over -- 72 of 400 flights on 7dee2a33's draws
+#: 10700-11099, 10 of them passed. A turn asked within `TURN_SLACK` rad of the
+#: bound is left as asked (SimNotes, "A checkout at the store").
 TURN_FROM, TURN_STRAIGHT, TURN_SLOPE, TURN_SLACK = 0.2, 0.2333, 2.25, 0.02
 #: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out
 #: of the jaws in a carry, the squeeze halved and the gap closing (round 5's
