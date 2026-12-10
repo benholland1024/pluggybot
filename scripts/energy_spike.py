@@ -47,9 +47,9 @@ instead (`humanoid.world.RESERVE_WH`). ⚠ `--write` OVERWRITES `energy.json`'s
 rows it measured -- the jobs', the explore's rate and the charge's watts --
 and its `measuredOn` note (never a kind no robot is offered, a job flown
 with its area forgotten or whose pack ran dry, or a run in a house this
-script put the shop's stock or the loading zone's tags into: `fold`): a
-re-price is folded in by hand, the dearer of two honest readings carried,
-each job's from its dearest station.
+script put the shop's stock, the loading zone's tags or the checkout into:
+`fold`): a re-price is folded in by hand, the dearer of two honest readings
+carried, each job's from its dearest station.
 """
 
 import argparse
@@ -217,14 +217,14 @@ def world_model(world: str, actions=()) -> mujoco.MjModel:
   return spec.compile()
 
 
-def house(world: str, actions=()) -> tuple[bool, dict, mujoco.MjModel]:
+def house(world: str, actions=()) -> tuple[bool, bool, dict, mujoco.MjModel]:
   """The world `actions` are priced in: whether the loading zone's tags were
   put into it (`put_in_loading`, first: its places and its model are both
-  read off `home.store.LOADING`; the checkout likewise, `put_in_checkout`),
-  its configuration and its model."""
+  read off `home.store.LOADING`), whether the checkout was, likewise
+  (`put_in_checkout`), its configuration and its model."""
   loading = put_in_loading(actions)
-  put_in_checkout(actions)
-  return loading, world_config(world), world_model(world, actions)
+  checkout = put_in_checkout(actions)
+  return loading, checkout, world_config(world), world_model(world, actions)
 
 
 def _from_the_station(life, prop: str, tag: int) -> bool:
@@ -282,7 +282,7 @@ def measure(world: str, actions, battery_wh: float, explore_s: float,
   (`humanoid.senses.Noise`; else the robot's own), the jobs drawn from
   `draw` on (else the board's first)."""
   # ...the world with its body in it
-  loading, cfg, model = house(world, actions)
+  loading, checkout, cfg, model = house(world, actions)
   data = mujoco.MjData(model)
   book = board_book(world)
   body = None
@@ -317,9 +317,9 @@ def measure(world: str, actions, battery_wh: float, explore_s: float,
   life.explore_deadline = 1e9
 
   out: dict = {"world": world, "batteryWh": battery_wh, "actions": {},
-               # ...in a house this script put the stock, or the loading
-               # zone's tags, into, which the served one is not
-               "stock": stocked(actions), "loading": loading}
+               # ...in a house this script put the stock, the loading zone's
+               # tags or the checkout into, which the served one is not
+               "stock": stocked(actions), "loading": loading, "checkout": checkout}
   try:
     life.body.start_at(*cfg["start"])
     life.body.start_discovery()
@@ -522,11 +522,11 @@ def fold(out: dict, path: Path, world: str, measured_on: str) -> None:
   it cost is more than the pack), or one of a kind its world offers no
   robot (the dearest row prices every errand that has none), and the
   explore's rate and the charge's watts -- and nothing of a run in a house
-  this script put the shop's stock or the loading zone's tags into, which
-  the served house is not."""
-  if out["stock"] or out.get("loading"):
-    print("NOT written: flown in a house this script put the shop's stock or the loading "
-          "zone's tags into, which the served one is not")
+  this script put the shop's stock, the loading zone's tags or the checkout
+  into, which the served house is not."""
+  if out["stock"] or out.get("loading") or out.get("checkout"):
+    print("NOT written: flown in a house this script put the shop's stock, the loading "
+          "zone's tags or the checkout into, which the served one is not")
     return
   from pluggybot.economy.cadence import default_cadence
   offered = default_cadence(world).kinds

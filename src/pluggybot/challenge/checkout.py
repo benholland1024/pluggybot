@@ -206,10 +206,8 @@ def _checked_out(raw: dict, metrics: dict) -> tuple[bool, str]:
     said.append(_listed([f"the {names[p]}'s code" for p in unread])
                 + (" was" if len(unread) == 1 else " were") + " never read")
   if twice:
-    said.append(_listed([f"the {names[p]}'s code {len(raw[p]['reads'])} times" for p in twice])
-                + ": the scanner read " + ("it" if len(twice) == 1 else "each")
-                + " more than once, each read a line on the sale -- each code must be read "
-                "exactly once")
+    said.append(_listed([f"the {names[p]}'s code was read {len(raw[p]['reads'])} times" for p in twice])
+                + ": each read a line on the sale -- each code must be read exactly once")
   dropped = [p for p in _products() if p not in unread + twice
              and float(raw[p]["fastestFreeMS"]) > DROP_M_S]
   if dropped:

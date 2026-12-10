@@ -452,10 +452,11 @@ def _register_lines(life) -> float:
   """The register's lines for this sale: the checkout's scanner's, among the
   world's activities (`HubLifecycle.activities`, a pair's both robots'), or
   why there are none."""
+  from pluggybot.home.checkout import COUNTER
   for act in (getattr(life, "activities", None) or ()):
-    if getattr(act, "name", None) == "shop_checkout" and hasattr(act, "lines"):
+    if getattr(act, "name", None) == COUNTER and hasattr(act, "lines"):
       return float(act.lines)
-  raise NoReading("register.lines has no reading: no register is near")
+  raise NoReading("register.lines has no reading: this world has no register")
 
 
 def _scanner_check_s() -> float:

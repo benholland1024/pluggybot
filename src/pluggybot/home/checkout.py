@@ -16,7 +16,7 @@ The counter's own frame here, C: from its face toward the store, `a` into
 the counter and `b` along it to the left of one facing it (south), from the
 counter's middle; heights over the floor. Nothing here is the robot's: it
 finds the counter by its pair (87, 88), the scanner's window by its tag (89),
-the mat by its own (106) and the products by theirs (76, 77).
+the mat by its own (200) and the products by theirs (76, 77).
 
 The area's members (`home.jobs`), as the store's: a lifecycle sets it out
 for an offer, puts it back after a restart and keeps an offer off it while a
@@ -58,7 +58,7 @@ SERVED = False
 #: (`counter.CHECKOUT_GAP`, SimNotes "A checkout at the store").
 SCANNER_AT = (0.25, 0.0)
 MAT_AT, MAT_HALF = (0.10, -0.45), (0.10, 0.15)
-#: The mat's tag (106) on its back corner on the right as one faces it, its
+#: The mat's tag (200) on its back corner on the right as one faces it, its
 #: plate this far in from both edges, m.
 MAT_TAG_IN = 0.01
 #: The pair on the counter's face, this far either side of its middle, its
