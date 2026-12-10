@@ -5,6 +5,7 @@ house (`home.checkout`), its set-out and its grader written first
 (`challenge.checkout`)."""
 
 import math
+import re
 
 import mujoco
 import numpy as np
@@ -604,6 +605,63 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r, 0.905 + oz + solutions.CHECKOUT_CLEAR))
   based, _ = fly(near, [True] + [False] * 8, 106, ahead, yt, 0)
   assert ("step", 0, 0) in based
+
+
+def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_reads_nothing():
+  """After the sidestep to the scanner the robot stood 0.91-1.02 m from the
+  scanner's tag, past the 0.89 m within which its top edge is in the
+  picture, and `near` answered a first look that read nothing with a step of
+  nothing and two more looks from the same place (SimNotes, "A checkout at
+  the store"). So the scanner's `near` steps `WIN_IN`, 0.2 m, ahead the
+  first time a look reads nothing, and only then: a look that reads is
+  answered as before, the later tries step nothing, and the products' own
+  `near` passes nothing and steps as it did. Read off our reference's own
+  source, run on a tag a scripted look sees or not."""
+  from pluggybot.challenge import solutions
+  lib = solutions.LIBRARY["checkout"]
+  near = next(s for s in lib if s.startswith("def near("))
+  asked = [m.group(1).split(",") for s in lib if not s.startswith("def near(")
+           for m in re.finditer(r"\bnear\(([^()]*)\)", s)]
+  # ...one call passes a fifth argument: the scanner's, 0.2 m
+  assert [a[0] for a in asked if len(a) == 5] == ["89"]
+  assert [a[4] for a in asked if len(a) == 5] == ["0.2"] and solutions.WIN_IN == 0.2
+  assert len(asked) == 2 and all(len(a) == 4 for a in asked if a[0] != "89")
+  xt, yt = (float(x) for x in next(a for a in asked if a[0] == "89")[1:3])
+
+  def fly(seen, *args, at=(0.0, 0.0)):
+    said, verbs, looks = {}, [], iter(seen)
+
+    def spot(t):
+      ok = next(looks, False)
+      verbs.append(("spot", t, ok))
+      if ok:
+        said.update({"spot.x": args[1] + at[0], "spot.y": args[2] + at[1]})
+      return ok
+
+    def step(b, d):
+      verbs.append(("step", round(b, 9), round(d, 9)))
+      return True
+    ns = {"spot": spot, "step": step, "sqrt": math.sqrt,
+          "read": lambda name: 0 if name == "register.lines" else said[name]}
+    exec(compile(near, "procedure", "exec"), ns)
+    ns["near"](*args)
+    return verbs
+
+  def steps(verbs):
+    return [v for v in verbs if v[0] == "step"]
+  # ...no look reads: 0.2 m ahead after the first, nothing after the others, the bare look last
+  verbs = fly([False] * 4, 89, xt, yt, 0, 0.2)
+  assert steps(verbs) == [("step", 0.2, 0.0), ("step", 0.0, 0.0), ("step", 0.0, 0.0)]
+  assert [v[0] for v in verbs] == ["spot", "step"] * 3 + ["spot"]
+  # ...the look after the step reads the tag where it is wanted: nothing more
+  assert steps(fly([False, True], 89, xt, yt, 0, 0.2, at=(0.01, -0.01))) == [("step", 0.2, 0.0)]
+  # ...the first look reads: answered as without the step ahead, toward the tag
+  assert steps(fly([True, False, False], 89, xt, yt, 0, 0.2, at=(0.12, 0.05)))[0] == ("step", 0.12, 0.05)
+  for at in ((0.12, 0.05), (-0.08, 0.0), (0.0, 0.25), (0.02, 0.01)):
+    for seen in ([True] * 4, [True, False, False, False]):
+      assert fly(seen, 89, xt, yt, 0, 0.2, at=at) == fly(seen, 89, xt, yt, 0, at=at)
+  # ...the products' own near: no step ahead, its sidestep as before
+  assert steps(fly([False] * 4, 76, 0.44, 0.21, 0.1)) == [("step", 0.0, 0.1)] * 3
 
 
 def test_the_checkout_reference_stands_the_frame_s_set_down_farther_back_than_the_candle_s():
