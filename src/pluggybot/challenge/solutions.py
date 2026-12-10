@@ -1594,6 +1594,8 @@ MAT_LEFT = 0.20
 #: plan takes the arm's other branch and the held product rolls a full turn
 #: on the way (d5418264's pods: 85 of 773 frames; none of 49 asked 0.43 m
 #: ahead or more, none of 118 asked 0.41-0.43 ahead and 0.19-0.23 left).
+#: At the floor the withdraw's way home fell 4 times of 366 against the
+#: control's 1 of 400 (A31r2, on 002b3108; SimNotes).
 CHECKOUT_SETDOWN_AHEAD, CHECKOUT_SETDOWN_LEFT = 0.42, 0.19
 #: Where the product's code is from the grip, level, m (ahead, up): the
 #: candle's far side's middle, gripped AT its axis 3.5 cm under its top

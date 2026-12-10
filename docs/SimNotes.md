@@ -15647,6 +15647,15 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   set-down's reach went (11396); a fall in the frame's withdraw came (11183, as round 1's 10579 on draws 10300-10699):
   in both, the left jaw met the candle on the mat in the frame's bag, and the robot fell on the withdraw's way home.
   That fall is the body's, left for Ben beside #693.
+- **Each set-down is asked no nearer than 0.42 m and no further right than 0.19 m** (`bag`'s line 20,
+  `CHECKOUT_SETDOWN_AHEAD`, `CHECKOUT_SETDOWN_LEFT`; the loop of 12-07's A31, rule a0e372b0): nearer or further right,
+  the reach's pre-grasp, 8 cm back along the fingers, is past the left arm's own branch, its plan takes the other, and
+  the held product rolls a full turn on the way. On one pod over draws 13400-13799 against loop-764b's 002b3108, on the
+  366 draws where it acts: products bagged 562 -> 639, set-downs turned while held 75 -> 8, jobs passed 204 -> 265,
+  falls 2 -> 5. The rise is the withdraw's way home (#693's hazard, as A29's above): 4 falls the lever's alone (13426,
+  13619, 13756, 13760), each set down at the 0.42 floor and let out to x 0.264-0.270, where the control set down at
+  0.392-0.414 and let out to 0.244-0.260; 13565 the reverse (the control fell from 0.417, the lever stood). Unflown: a
+  0.41 floor, or a let-out that ends where the control's did.
 - **The frame's hand is brought across before its carry in where the look at its pre-grasp moves the aim far** (`item`'s
   `w`, `REALIGN_RIGHT_M`, `REALIGN_LEFT_M`, `REALIGN_IN_M`; the loop of 12-07's B23, rule cd5005db): the carry in
   changes the waist's posture as it starts (30 deg to 0, `reach.path_for`), and the body's yaw swings with it while the
