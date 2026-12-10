@@ -15676,6 +15676,12 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   (6 of the control's knocked candles were picked again and bagged), bagged 26 -> 48, jobs passed 17 -> 37, frames
   bagged 36 -> 46, falls 1 and 1 (bag 31's withdraw). Twice the retry's first look, after a turn of about 0.23 rad,
   saw no tag and cut the procedure short.
+- **The scanner's look steps ahead once where its first try reads nothing** (`near`'s `u`, `WIN_IN`; the loop of 12-07's
+  B25, rule 511e4554): after the sidestep the robot stood 0.91-1.02 m from the scanner's tag, past the 0.89 m within
+  which its top edge is in the picture, and `near` stepped nowhere and looked again from where it stood (26 of the 56
+  runs in 1500 flights whose first loss was a failed look). On one pod over draws 13000-13399 against loop-764b's
+  002b3108, on the 9 draws where it acts: the acting trip's code read 0 -> 3, products bagged 4 -> 8, jobs passed 0 -> 1,
+  falls 0 and 0. All three reads came on the candle's trip; on the frame's 5 neither arm read the frame's code.
 
 ## The planner's layer and what a hand carries (issue #805)
 
