@@ -762,8 +762,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   LIDAR's 8 m, where at least 32 do, its smallest rectangle less `INSIDE_M`
   (0.15 m) -- and the lattice points inside it in space it has not mapped that
   a walk reaches come first, then its own floor inside, then those inside no
-  walk reaches (a door the walks' lattice holds shut leaves the room behind it
-  inf too: never behind the street), then outside as before. ⚠ Never the world's
+  walk reaches, then outside as before. ⚠ Never the world's
   rooms (#419), nor the places it has found: each hangs on a wall its map
   already holds. ⚠ A door wider than `DOOR_M` splits a building's walls: under
   32 rays on one piece there is no building, and the order is the old one. ⚠

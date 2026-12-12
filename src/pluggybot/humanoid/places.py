@@ -176,14 +176,15 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   the straight line where none is given). With none left, a lattice point
   in space it has not mapped, by the same walk. Never one within `LOOKED_M`
   of a look-around (`looked`) or of a viewpoint `tried`, nor on a
-  `wall(x, y)` it knows; one no walk reaches comes after every one a walk
-  does, by the straight line (a map drifted far enough can cut the walk's
-  field short, and the search must not end on it); of those as near
-  `near`, the nearest `here`. With `inside(x, y)` -- the address's building,
-  as its own map holds it (`building`) -- inside it first: the lattice
-  points in space it has not mapped that a walk reaches, then its own floor,
-  then those no walk reaches; then outside it, its own floor and then the
-  lattice it has not mapped, as above.
+  `wall(x, y)` it knows; in each of these two, one no walk reaches comes
+  after every one a walk does, by the straight line (a map drifted far
+  enough can cut the walk's field short, and the search must not end on
+  it); of those as near `near`, the nearest `here`. With `inside(x, y)` --
+  the address's building, as its own map holds it (`building`) -- inside it
+  first: the lattice points in space it has not mapped that a walk reaches,
+  then its own floor, then those no walk reaches, before every point
+  outside; then outside it, its own floor and then the lattice it has not
+  mapped, as above.
 
   ⚠ ROUND THE ADDRESS, NEVER ROUND THE ROBOT: nearest the robot first
   walked #419's first flight out of the house, round the building and into

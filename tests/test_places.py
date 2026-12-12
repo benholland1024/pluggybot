@@ -1344,9 +1344,9 @@ def test_inside_the_building_its_unmapped_lattice_comes_first_then_its_floor_the
   lattice in space its map has not seen that a walk reaches, then its own floor -- frontiers
   and lattice points on floor it knows --, each by the walk from the address, then the lattice
   inside that no walk reaches (`e`: a closet its map has walled, or a room behind a door the
-  walks' lattice holds shut) -- after every point inside a walk reaches, before every point
-  outside; then outside, its own floor and then the lattice in the unknown, as before. With no
-  building the order is the old one."""
+  walks' lattice holds shut -- both assumed: no find's map has held one yet, #796) -- after
+  every point inside a walk reaches, before every point outside; then outside, its own floor
+  and then the lattice in the unknown, as before. With no building the order is the old one."""
   near = (0.0, 0.0)
   a, b, c, d = (-2.5, 0.0), (2.5, 0.0), (5.0, 0.0), (5.0, -5.0)     # lattice points
   e = (0.0, -2.5)                                                    # ...no walk reaches it
