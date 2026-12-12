@@ -929,15 +929,18 @@ def test_the_checkout_reference_s_walk_carries_one_of_the_pair_through_a_turn_to
 
 
 def test_the_checkout_reference_s_walk_steps_in_off_the_pair_its_last_two_looks_read():
-  """Where four of the walk's looks read neither of the counter's pair, each
-  answered by a step in, its last two looks are bare: one that reads nothing
-  ends the run, and where both read, the square-off and the step to the
-  candle's stance are worked out from them -- read and dropped, they left the
-  walk working from the zeros it began with, and it stepped `CHECKOUT_GAP`
-  back from where it stood (#764's review: 2 flights of c84cb9c3's 800 came
+  """Where four of the walk's passes end without both of the counter's pair,
+  its last two looks are bare: one that reads nothing ends the run, and where
+  both read, the square-off and the step to the candle's stance are worked
+  out from them -- read and dropped, they left the walk working from whatever
+  the pair's places last held: the zeros it began with, from which it stepped
+  `CHECKOUT_GAP` back from where it stood, or one tag's look taken before a
+  turn and the steps since (#764's review: 2 flights of c84cb9c3's 800 came
   to those looks, and both ended at the first). Read off our reference's own
-  walk on a stub: the counter's face 1.9 m out, the pair past the picture's
-  1.16 m at the four looks and 1.1 m out after the fourth step in."""
+  walk on a stub, the zeros' case: the counter's face 1.9 m out, the pair
+  past the picture's 1.16 m at the four passes' looks, each answered by a
+  step in, and 1.1 m out after the fourth; the two looks set all four of the
+  pair's places, whatever they held."""
   from pluggybot.evaluation import counter as ct
   verbs, pose = _walk_to_the_counter(0.0, field_deg=40.0, face_at=1.9)
   assert ("ended",) not in verbs
