@@ -507,9 +507,8 @@ procedure's step.
 **How it is read**: each draw-in, refusal and draw-in held short is one line
 of the sim's log alone, `t=...s [root]  ARM: <hand> hand at rest read a push
 of <N> N -- <what it did>`, never the status, the wire or History. The wake's
-export copies the box's log whole (`export.sh`'s `raw/sim.log`, kept
-private); its filtered `log_mind.txt` keeps the lines its grep names, which
-`ARM` is not yet among.
+export (`export_widened.sh`) filters the box's log on the box, and no raw copy
+leaves it; its `log_mind.txt` keeps the lines its grep names, `ARM` among them.
 
 **What the period is for.**
 - **The acceptance**: every `ARM:` line (when, which hand, what it read, and
