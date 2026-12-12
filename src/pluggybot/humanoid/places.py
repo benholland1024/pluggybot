@@ -181,9 +181,9 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   field short, and the search must not end on it); of those as near
   `near`, the nearest `here`. With `inside(x, y)` -- the address's building,
   as its own map holds it (`building`) -- inside it first: the lattice
-  points in space it has not mapped that a walk reaches, then its own floor;
-  then outside it, its own floor and then the lattice it has not mapped, as
-  above, with those inside that no walk reaches.
+  points in space it has not mapped that a walk reaches, then its own floor,
+  then those no walk reaches; then outside it, its own floor and then the
+  lattice it has not mapped, as above.
 
   ⚠ ROUND THE ADDRESS, NEVER ROUND THE ROBOT: nearest the robot first
   walked #419's first flight out of the house, round the building and into
@@ -231,11 +231,14 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   tiers = [own, unmapped]
   if inside is not None:
     # ...a lattice point inside that no walk reaches (a closet its map has
-    # walled) comes after all floor a walk does, as before
-    first = [p for p in unmapped if inside(p[0], p[1])
-             and (walk is None or math.isfinite(walk(p[0], p[1])))]
-    tiers = [first, [p for p in own if inside(p[0], p[1])],
-             [p for p in own if not inside(p[0], p[1])], [p for p in unmapped if p not in first]]
+    # walled) after its own floor, but before anything outside: a door the
+    # walks' lattice holds shut leaves the room behind it inf too
+    reached = [p for p in unmapped if inside(p[0], p[1])
+               and (walk is None or math.isfinite(walk(p[0], p[1])))]
+    tiers = [reached, [p for p in own if inside(p[0], p[1])],
+             [p for p in unmapped if inside(p[0], p[1]) and p not in reached],
+             [p for p in own if not inside(p[0], p[1])],
+             [p for p in unmapped if not inside(p[0], p[1])]]
   for points in tiers:
     found = pick(points)
     if found is not None:

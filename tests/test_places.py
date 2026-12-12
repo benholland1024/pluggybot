@@ -1232,6 +1232,7 @@ class _Search:
 
   def inside(self, x, y, *rooms):
     """Inside the building's walls, or in one of `rooms` of it (the truth, the test's)."""
+    assert set(rooms) <= set(self.rooms), f"no room {set(rooms) - set(self.rooms)} in {self.HOUSE}"
     return any(z["min"][0] < x < z["max"][0] and z["min"][1] < y < z["max"][1]
                for name, z in self.rooms.items() if not rooms or name in rooms)
 
@@ -1302,13 +1303,10 @@ class _Lab(_Search):
 
 
 def test_a_find_from_the_malls_address_looks_inside_its_rooms_before_going_out(world):
-  """#796 (Ben's call of 12-12, its option 2): a find of tag 70, the shop's, from the mall's
-  address -- in the dining room, the tag on the far side of its south wall -- looked from the
-  dining room's corners, the kitchen, the concourse and the alley outside, every one floor
-  its map held, before the shop it had not seen: the shop came 7th (399, 405 s) or 11th, out
-  of its 600 s (draw 23 from the garden). On the robot's own map as it came in, the find
-  visits a viewpoint with tag 70 in view by the walls before its sixth minute, and none
-  outside the mall's walls before it. Shown to fail on the tree before it (6c48ff15)."""
+  """#796's test (Ben's call of 12-12, its option 2): from the mall's address, in the dining
+  room, on the robot's own map as it came in, a find of tag 70 -- the shop's, on the far side
+  of the dining room's south wall -- visits a viewpoint with it in view by the walls before
+  its sixth minute, and none outside the mall's walls before it. Fails on 6c48ff15."""
   s = _Mall(world)
   try:
     rec = s.find()
@@ -1323,14 +1321,11 @@ def test_a_find_from_the_malls_address_looks_inside_its_rooms_before_going_out(w
 
 
 def test_a_find_from_the_facilitys_address_looks_in_the_lab_before_the_storeroom_again(world):
-  """#419's case under #796's order (its review): from the facility's address, which is in its
-  storeroom, the lattice's first viewpoints were the storeroom's and its walls' (600 s, not
-  found, twice), and the map before the lattice in the unknown answered it. Inside the
-  building the lattice the map has not seen comes first now -- here the lab, a wall away, by
-  the lobby: the find visits a viewpoint with the bench's tag in view by the walls before its
-  sixth minute, and none in the storeroom its look round at the address looked over before
-  it. On the tree before #796 (6c48ff15) the lobby's floor, the study room's and the front
-  garden's came first, and the tag was in view at 438 s."""
+  """#419's case, guarding #796's order (its review): from the facility's address, which is in
+  its storeroom, a wall away from the lab, a find of the lab bench's tag 44 visits a viewpoint
+  with it in view by the walls before its sixth minute, and none in the storeroom its look
+  round at the address looked over before it. Fails on 6c48ff15; it does not pin which tier a
+  point no walk reaches is in (the order test does)."""
   s = _Lab(world)
   try:
     rec = s.find()
@@ -1346,11 +1341,12 @@ def test_a_find_from_the_facilitys_address_looks_in_the_lab_before_the_storeroom
 
 def test_inside_the_building_its_unmapped_lattice_comes_first_then_its_floor_then_outside():
   """#796's order (`next_viewpoint`'s `inside`): inside the address's building first the
-  lattice in space its map has not seen, then its own floor -- frontiers and lattice points on
-  floor it knows --, each by the walk from the address; then outside, its own floor and then
-  the lattice in the unknown, as before -- and a lattice point inside that no walk reaches (a
-  closet its map has walled) with them, after every one a walk does (the review of #796). With
-  no building the order is the old one."""
+  lattice in space its map has not seen that a walk reaches, then its own floor -- frontiers
+  and lattice points on floor it knows --, each by the walk from the address, then the lattice
+  inside that no walk reaches (`e`: a closet its map has walled, or a room behind a door the
+  walks' lattice holds shut) -- after every point inside a walk reaches, before every point
+  outside; then outside, its own floor and then the lattice in the unknown, as before. With no
+  building the order is the old one."""
   near = (0.0, 0.0)
   a, b, c, d = (-2.5, 0.0), (2.5, 0.0), (5.0, 0.0), (5.0, -5.0)     # lattice points
   e = (0.0, -2.5)                                                    # ...no walk reaches it
@@ -1371,7 +1367,7 @@ def test_inside_the_building_its_unmapped_lattice_comes_first_then_its_floor_the
                                    known, inside)) is not None:
       tried.append(vp)
     return tried
-  assert order(lambda x, y: x < 4.0) == [a, f_in, b, c, f_out, d, e]
+  assert order(lambda x, y: x < 4.0) == [a, f_in, b, e, c, f_out, d]
   assert order(None) == [f_in, b, c, f_out, a, d, e], "the order with no building"
 
 
