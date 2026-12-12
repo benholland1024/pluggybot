@@ -1349,8 +1349,11 @@ def _clear_approach() -> str:
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
 #: for its swing against one 25 s old -- the job's minutes carry those 108 s.
-#: Stage 1's rounds are SimNotes, "Clearing a table"; not offered, never
-#: shown to a mind.
+#: ⚠ A CAN'S DESCENT REFUSED IS TAKEN AGAIN FROM A STEP 7 CM RIGHT
+#: (`trash`): with the can 0.31-0.35 m right of the stance the arm reached
+#: no further down from any posture held, and a retry there failed alike.
+#: Stage 1's rounds are SimNotes, "Clearing a table"; never shown to a
+#: mind.
 CLEAR_AT = '''def at(w, a0):
   spot(93)
   e2 = atan2(read("spot.ey"), read("spot.ex")) - a0
@@ -1412,6 +1415,7 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s, a0):
   e = -1 + 0.293 * f
   hz = z + 0.10 - 0.04 * f
   ok = 0
+  w = 0
   if reach("right", x, y, hz, c, 0, e, 0, 1, 0):
     ok = 1
   gx = cx + bx
@@ -1423,7 +1427,28 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s, a0):
   if ok > 0:
     go("right", x, y, hz, 20, 0)
     if not move_hand("right", x, y, z):
-      pass
+      w = f
+  if w > 0:
+    withdraw("right")
+    if step(0, -0.07):
+      x = x - read("step.dx")
+      y = y - read("step.dy")
+      gx = gx - read("step.dx")
+      gy = gy - read("step.dy")
+    if spot(t):
+      x = read("spot.x")
+      y = read("spot.y")
+      z = read("spot.z") - 0.015
+      hz = z + 0.06
+    move("right_shoulder_roll", -0.9)
+    move("right_elbow", 1.4)
+    open_hand("right")
+    ok = 0
+    if reach("right", x, y, hz, c, 0, e, 0, 1, 0):
+      ok = 1
+      if not move_hand("right", x, y, z):
+        pass
+  if ok > 0:
     if not close_hand("right", 20 + 5 * f):
       open_hand("right")
       j = 0.025 * (f < 0.5)

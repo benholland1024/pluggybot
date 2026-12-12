@@ -15,6 +15,8 @@ import ast
 import math
 from pathlib import Path
 
+import pytest
+
 SRC = Path(__file__).parent.parent / "src" / "pluggybot"
 
 
@@ -150,15 +152,18 @@ def _clear_procedure(name: str):
   return library.entries[name].procedure, facts
 
 
-def _clear_walk(monkeypatch, name: str, args: tuple, cards: list, until: str = "") -> list:
+def _clear_walk(monkeypatch, name: str, args: tuple, cards: list, until: str = "", tags: dict | None = None,
+                refuse: dict | None = None) -> list:
   """The table cleared's def `name` handed `args`, run by the language's own evaluator to its end or through its
   first `until`: every verb and call it makes, in order, each with its worked-out arguments. The card's tag (93)
-  reads `cards` in turn (its edge `ex`, `ey`), the last again thereafter. Every verb it tests does what it said;
-  no other tag is in the picture; a def it calls is not run."""
+  reads `cards` in turn (its edge `ex`, `ey`), the last again thereafter, and a tag in `tags` its own looks so (a
+  look None reads nothing). Every verb it tests does what it said but the calls `refuse` names (a verb's name to
+  the indices of its calls refused); no other tag is in the picture; a def it calls is not run."""
   from types import SimpleNamespace
   from pluggybot.procedure import axes, lang
   proc, facts = _clear_procedure(name)
-  seen, looks, made = {}, list(cards), []
+  seen, made = {}, []
+  looks = {93: list(cards), **{t: list(v) for t, v in (tags or {}).items()}}
   for k in ("x", "y", "z", "nx", "ny", "ex", "ey"):
     monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
   env = dict(zip(proc.params, args))
@@ -168,14 +173,19 @@ def _clear_walk(monkeypatch, name: str, args: tuple, cards: list, until: str = "
 
   def verb(st):
     got = {k: v[1] if isinstance(v, tuple) and v[0] == "str" else value(v) for k, v in st[2].items()}
+    n = sum(v == st[1] for v, _ in made)
     made.append((st[1], got))
     if st[1] == until:
       raise StopIteration
+    if n in (refuse or {}).get(st[1], ()):
+      return False
     if st[1] == "spot":
-      if got["tag"] != 93:
+      views = looks.get(got["tag"])
+      look = (views.pop(0) if len(views) > 1 else views[0]) if views else None
+      if look is None:
         return False
       seen.clear()
-      seen.update(looks.pop(0) if len(looks) > 1 else looks[0])
+      seen.update(look)
     return True
 
   def walk(stmts):
@@ -287,6 +297,52 @@ def test_the_clear_aims_the_napkin_at_its_look_1_1_cm_to_the_left():
   napkin = [g for g in got if g["t"] == 0]
   assert len(napkin) == 1, got
   assert (napkin[0]["x"], napkin[0]["y"], napkin[0]["z"]) == (0.0, 0.011, 0.026), napkin
+
+
+def test_the_clear_takes_the_can_again_a_step_right_where_its_descent_is_refused(monkeypatch):
+  """#757's round 3 (the loop of 12-07's A23): from the hover over the can, 0.31-0.35 m to the stance's right,
+  the descent was refused out of reach on 8 of the release candidate's 128 flights (its bar and two dev rounds,
+  alike on the other tree of each) -- out of the hover's crouch the carry chose a posture that stood the body
+  up, and the arm reached no further from any posture it held -- and the can was lost in all 8, the retry there
+  failing alike in 7. So a
+  descent refused draws the hand back, steps 7 cm right, reads the can again and takes it from a hover 6 cm
+  over that look (where the look reads nothing, where the step's own reckoning puts it); a descent that arrives,
+  a hover refused, and the napkin's take (taken off the card, never off a look of its own) go as they went. Off
+  the reference's own source, run by the language."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import axes
+  went = {"step.dx": -0.004, "step.dy": -0.066, "right.held": 0.0}
+  for k, v in went.items():
+    monkeypatch.setitem(axes.SENSORS, k, SimpleNamespace(read=lambda life, v=v: v))
+  a0 = 1.55
+  card = {"x": 0.45, "y": 0.10, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(a0), "ey": math.sin(a0)}
+  first = {"x": 0.44, "y": -0.33, "z": 0.80}
+  hover = {"x": 0.441, "y": -0.335, "z": 0.83}
+  again = {"x": 0.443, "y": -0.262, "z": 0.801}
+  can = (95, 0, 0, 0, 0.1, -0.5, -0.12, a0)
+
+  def walk(args, looks, refuse=None):
+    made = _clear_walk(monkeypatch, "trash", args, [card], until="close_hand", tags={95: looks}, refuse=refuse)
+    return [v for v, _ in made], made
+
+  took = ["spot", "spot", "move", "move", "open_hand", "reach", "spot", "go", "move_hand"]
+  verbs, made = walk(can, [first, hover])
+  assert verbs == [*took, "close_hand"], verbs
+  for looks, at in (([first, hover, again], (again["x"], again["y"], again["z"] - 0.015)),
+                    ([first, hover, None], (hover["x"] + 0.004, hover["y"] + 0.066, first["z"] - 0.015)),
+                    ([first, None, None], (first["x"] + 0.004, first["y"] + 0.066, first["z"] - 0.015))):
+    verbs, made = walk(can, looks, refuse={"move_hand": {0}})
+    i = len(took) - 1
+    assert verbs == [*took, "withdraw", "step", "spot", "move", "move", "open_hand", "reach", "move_hand",
+                     "close_hand"], (looks, verbs)
+    step, look, reach, down = made[i + 2][1], made[i + 3][1], made[i + 7][1], made[i + 8][1]
+    assert (step["ahead"], step["left"], "turn" in step, look["tag"]) == (0, -0.07, False, 95), (step, look)
+    assert all(math.isclose(reach[k], v + (0.06 if k == "z" else 0), abs_tol=1e-9) and
+               math.isclose(down[k], v, abs_tol=1e-9) for k, v in zip("xyz", at)), (looks, reach, down)
+  verbs, _ = walk(can, [first, hover], refuse={"reach": {0}})
+  assert verbs == [*took[:6], "withdraw"], verbs
+  verbs, _ = walk((0, 0.03, -0.13, 0.80, 0.2, -0.4, 0, a0), [first], refuse={"move_hand": {0}})
+  assert verbs == ["spot", "move", "move", "open_hand", "reach", "go", "move_hand", "close_hand"], verbs
 
 
 def test_the_clear_turns_square_to_its_first_look_before_each_step_aside(monkeypatch):
@@ -419,22 +475,68 @@ def test_solve_refuses_a_feature_whose_kind_has_no_reference(monkeypatch):
   assert "no reference is written for set_table_pass" in solve.refused("pass")
 
 
-def test_solve_names_every_start_one_flight_may_take(monkeypatch, capsys):
-  """`--view` and `--strip` fly one flight, so `--from tour` is refused -- and
-  the refusal names every start one flight may take, the pass's and the
-  kitchen shelf's among them (#682's stage C, the full task, its review: it
-  said "station or store", two of four)."""
+@pytest.mark.parametrize("one", [["--strip"], ["--record", "x.jsonl.gz"]],
+                         ids=["strip", "record"])
+def test_solve_names_every_start_one_flight_may_take(monkeypatch, capsys, one):
+  """`--view`, `--strip` and `--record` fly one flight, so `--from tour` is
+  refused -- and the refusal names every start one flight may take, the
+  pass's and the kitchen shelf's among them (#682's stage C, the full task,
+  its review: it said "station or store", two of four)."""
   import sys
   from pathlib import Path
-  import pytest
   monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
   import solve
-  monkeypatch.setattr(sys, "argv", ["solve.py", "--feature", "kitchen", "--from", "tour", "--strip"])
+  monkeypatch.setattr(sys, "argv", ["solve.py", "--feature", "kitchen", "--from", "tour", *one])
   with pytest.raises(SystemExit):
     solve.main()
   said = capsys.readouterr().err
   for start in ("station", "store", "pass", "shelf", "cart"):
     assert start in said.split("fly one:")[1], said
+
+
+def test_a_recorded_flight_is_the_house_the_site_draws(monkeypatch, tmp_path):
+  """`solve.py --record` (rooftop-media-2026 #525: the table laid, for a
+  video): a flight's stream names the house the site draws, `home_humanoid`
+  and its one robot -- a pair's name would draw a second robot standing
+  beside the first -- carries the job's moments and the robot's narration
+  between its frames, and has the house's scene beside it, the committed
+  fixture's, which the site replays it against."""
+  import gzip
+  import json
+  from pathlib import Path
+  from pluggybot.economy.scoring import evaluate
+  from pluggybot.home import restaurant
+  from pluggybot.lifecycle import HUMANOID_HOME, task_producer
+  monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+  import solve
+  life, _ = solve.hand_life(str(tmp_path), "station", noise="test")
+  out = tmp_path / "kept" / "telemetry.home_humanoid.jsonl.gz"
+  recorder = solve.record_flight(life, str(out))
+  try:
+    # ...the table's job as `challenge.solutions.job_routine` offers it
+    made, secret = task_producer(life.tasks, HUMANOID_HOME, procedures=True)._build(
+      "set_table", restaurant.TABLE)
+    task = life.tasks.offer("set_table", restaurant.TABLE, params=made, secret=secret,
+                            ttl=3000.0, t=float(life.data.time))
+    assert life._claim_task(task.id)
+    life.body.run(life.body.hold_routine(0.2))
+    life._say("laid")
+    life.tasks.resolve(task.id, evaluate("set_table", {}), t=float(life.data.time))
+  finally:
+    recorder.close()
+    life.body.close()
+  lines = [json.loads(line) for line in gzip.open(out, "rt")]
+  header = lines[0]
+  assert header["type"] == "header" and header["model"] == HUMANOID_HOME
+  assert list(header["robots"]) == ["pluggybot"] and header["accepts"] == []
+  said = [m.get("type") for m in lines]
+  for kind in ("task_offered", "task_claimed", "task_resolved", "event"):
+    assert kind in said, kind
+  assert any(m.get("key") for m in lines if "type" not in m), "no keyframe"
+  fixture = Path(__file__).resolve().parents[1] / "protocol" / "scene.home_humanoid.json"
+  assert (json.loads((out.parent / "scene.home_humanoid.json").read_text())
+          == json.loads(fixture.read_text()))
+  assert any((out.parent / "textures").glob("*.png"))
 
 
 def _calls(source: str) -> list[tuple[str, list]]:

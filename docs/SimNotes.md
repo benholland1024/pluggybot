@@ -5520,8 +5520,8 @@ a part of its own):
 - **The get-up stood** from every bare-floor fall (2.8-4.2 s), from all 48
   bowed falls as served, and in the house from 15 of 20. Falling forward
   off the landing's edge it stays down now, as on the post, where the
-  first head stood: CLAUDE.md's "off the landing ... still end stuck". The
-  other four are the first head's.
+  first head stood: humanoid/CLAUDE.md's "off the landing ... still end
+  stuck". The other four are the first head's.
 
 **The batches** (one pod; the first head's and the post's rows are stage
 3's, the sim deterministic: stage 3's staging run reproduced stage 2's
@@ -8225,7 +8225,8 @@ walk that carries, on walk2 (the loop of 11-12/13, L4; rows and probes in
   `_lift_routine`, `to_walk_routine`; `Reach.CARRY_POSE`, `carry_pose`): a
   hand out at a pose of its own whose gripper reads held is lifted 2 cm
   straight up at 20 N, the most the standing body holds; only if the lift
-  went its distance is it carried -- out along its line, then its judged way
+  went its distance -- by its own reading, whatever word ended it (below) --
+  is it carried -- out along its line, then its judged way
   (the way home's, ending there) to the forearm folded up and the hand at the
   hips, its gripper as it was -- and held there in joint space through every
   walk, a `step` too, until a reach or a let-go ends it. Anything else that is
@@ -8237,6 +8238,34 @@ walk that carries, on walk2 (the loop of 11-12/13, L4; rows and probes in
   drawer flown: the arm, let go mid-move against the drawer's pull, threw the
   trunk. With the lift, a drawer's handle (2 draws) and a door's lever read
   held fast and were let go, no fall (`probe/held_handle.py`).
+- **The lift's word is not its distance** (#806; the loop of 11-30's C12
+  and B15; `_came_away`). The hand-over kept a lift only where
+  its pull's word read "distance", but the pull (`Reach._pulled`) ends a
+  tick whose arm's solve misses by more than 3 cm before it reads its
+  distance, and one whose posture is still coming runs on to the lift's 3 s
+  bound: on the pass's bar (B8's tree 90a6453e) the cup of four tries in 64,
+  risen 6.8-7.1 cm and still gripped, was let go 3.0 s into the walk and came
+  down at 4.6 m/s, each a failed try. A lift is now carried where its word
+  reads "distance" or where its own reading of the hand's rise -- its report's
+  `went`, off its senses (`dz` the same: the way is straight up) -- reached
+  `CARRY_LIFT_M` with its gripper still reading held, whatever the word. The
+  bar is the word's own, on the same reading: over C12's 139 lifts on the
+  release tree (e0f21464) `went` read within 3.5 mm of the grip's true rise.
+  Never `moved`, the hand's whole displacement: `held_handle.py`'s fixtures
+  flown again (B15), the 12 lifts of drawers' handles and doors' levers that
+  read held fast (10) or out of time (2) rose -0.02 to 1.15 cm and moved
+  0.8-2.6 cm (a door's lever lifted with its door open moved 2.6 cm, rising
+  0.8, and ran to the bound). On the release tree every one of C12's 139
+  lifts read "distance", and Ben's bar flew identical, 936 of 936 pairs on
+  one pod, none of its 1,872 flights lifting a hand at a walk's start (B15).
+  Flown again on B8's CPU type (a Threadripper PRO 7995WX; B15), the four
+  tries replayed B8's line for line, each lift ending "out of time" at the
+  bound, `went` 6.9-7.3 cm and the gripper held; with the rule each cup was
+  carried and each try passed (the place laid in 366-451 s, no fall). The
+  chest's knob comes away on the lid's hinge: it rose 2.35-2.64 cm, the lid
+  opening 4.5-5.5 deg, read "distance" and was carried, and the step after
+  it stalled, the lid dragged to 27-30 deg (4 of 4, no fall) -- as before the
+  rule.
 - **The wrist keeps the hand turned against the floor as it was, solved on
   the stand's statue.** Solved on the model as it stood -- bowed 0.3 rad for
   the table reference's plate grip -- the plate rode 15-17 deg tipped once the
@@ -8291,9 +8320,11 @@ walk that carries, on walk2 (the loop of 11-12/13, L4; rows and probes in
   lay walks nothing, so it squeezes at 40 N still; 80 N is a carried plate's,
   stage C's reference's.
 
-**What is true now:** a walk carries a hand that holds and has come away, at
-one pose, its wrist level as it was, its piece hidden from its own sensors
-within 0.12 m of the grip; everything else lets go as before. Seeing its
+**What is true now:** a walk carries a hand that holds and has come away --
+its lift's own reading of the hand's rise at 2 cm, its gripper still held,
+whatever word ended the lift -- at one pose, its wrist level as it was, its
+piece hidden from its own sensors within 0.12 m of the grip; everything else
+lets go as before. A hinged lid's knob comes away too, and is carried. Seeing its
 carried arm, walk2 veered toward it and stood still at the first carried
 step after a pick; it is shown its arms at rest while a hand is carried
 (below, "The walker shown its arms at rest while a hand is carried"). Two
@@ -8651,7 +8682,9 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
   stance (`atan2(spot.ny, spot.nx)`: square-on, a 3 deg error is 1.3 cm
   toward the robot), and moved by where dev draws set the cup down
   (`PASS_CUP_AT`).
-- **A carried plate or fork walls the robot in.** The robot's own body is left
+- **A carried plate or fork walls the robot in.** (Since #805 the planner's
+  layer leaves out 0.20 m: below, "The planner's layer and what a hand
+  carries".) The robot's own body is left
   out of its depth camera by its geoms, and a held piece only within 0.12 m of
   the grip (`HELD_DEPTH_M`; the LIDAR's then too, 0.16 since #762): the cup,
   gripped at its middle, lies inside it; the plate's rim reaches 0.18 m from
@@ -13697,14 +13730,14 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
   23 of 32 and 27 of 32 on fresh dev draws, 50 of 64, no fall, where 2edd214c read 19 of 32 and a fall beside the
   23 -- and its bar 25 of 32 over the tour and 27 of 32 sealed by 37c227d0, no fall (#796's misses 1
   and 3): the bar met.
-- **Its energy, measured in one flight** (`energy_spike.py --actions stock_shelf_far --battery-wh 100` at
-  f75a7aa3, on the dev box): from the house's station, the dearest for the shop's shelf, draw 0, the robot's own
-  noise, its area remembered -- 17.396 Wh over 372.7 s (168 W), both trips flown and the frame then dropped. The
-  area took two rounds to remember: tag 70 found in 577.5 s (#796), the first dock's fix then moved the belief 40 cm
-  and dropped the places (#681). The rack's tag 85 is searched round the cart's place, never round the shop's
-  address: it is 10.75 m from the address, and a search's viewpoints keep within 7.5 m of it. No `energy.json` row
-  while the kind is unoffered (`--write` takes nothing of a house with the rack's tags put in); below the table's
-  dearest, 25.164, as a row it would move no margin.
+- **Its energy** (`energy_spike.py --actions stock_shelf_far --station S --draw K` at 67a91a1d, on one pod, each
+  station at draws 0, 3, 5, 9, 15 and 31, its area remembered): the research center's 16.821-18.798 Wh, the house's
+  16.914-18.314, the mall's 10.693-13.618. Its `energy.json` row is the dearest, 18.798 Wh over 397.5 s (the research
+  center's draw 5, the frame dropped), over the 17.396 one flight from the house's read at f75a7aa3; below the
+  table's dearest, 25.164, it moves no margin. The area can take two rounds to remember: in that flight tag 70 took
+  577.5 s (#796), and the first dock's fix then moved the belief 40 cm and dropped the places (#681). The rack's
+  tag 85 is searched round the cart's place, never round the shop's address: it is 10.75 m from the address, and a
+  search's viewpoints keep within 7.5 m of it.
 
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 
@@ -13904,8 +13937,9 @@ draws noise and moves the flight.
 less every correction from outside the legs' reckoning (a scan match, a
 station's look), summed, from a verb's start to its end, turned into the
 stance frame the robot stood in as it began: the reckoning a step measures
-its walk by. A posture carrying the pelvis over planted feet moves it not
-at all, however large the corrections summed since boot; a turn corrected
+its walk by. A posture carrying the pelvis over planted feet moves it only
+by the legs' own error (below), however large the corrections summed since
+boot; a turn corrected
 while the verb runs leaves the pelvis's place over the feet turned by it,
 at most that place times the turn (mm). The corrections come off the
 stance, never off the pelvis before its place is turned: the odometry moves
@@ -13919,6 +13953,62 @@ off the planted foot, so a sole that SLIDES is a move the reckoning never
 sees: past 15 deg of a reach's turn it read the soles' middle 1 cm short to
 5 cm long, and one withdraw that swivelled them 26.6 deg about a sliding sole
 read 0.3 cm of a true 11.4, as the belief did.
+
+**On planted soles, nowhere** (#803; `Body.unplanted`,
+`steps.PLANTED_TURN_RAD`). The legs' error is a bow's: B13 flew e0f21464
+with an observer reading the odometry's `apart` and `spread` at each of its
+ticks beside each sole's own place, heading and lowest corner -- the clear
+reference's two draws and 120 flights of the robots' own chest procedures
+of the weekend of 11-23 (A13's kit of their live tries), 484 reaches and
+withdraws -- and on 269 of the 346 that moved neither sole 1 cm or 2 deg
+the reckoning was 0.3 cm or more off the soles' middle, 0.60 cm at the
+median and 1.52 at most. So where #740's rule (`odometry.PlantedRun`, its
+0.1 s window read at every one of the odometry's ticks and carried across
+verbs; a tick the get-up takes the legs from empties it and counts) read
+both soles planted all the while the verb ran, and it turned under 5 deg,
+its `dx` and `dy` read 0; the turn reads as reckoned, within 0.45 deg of
+the soles' own on every verb flown. ⚠ THE SOLES' HEIGHTS NEVER SEE A FLAT
+SWIVEL: 31 verbs turned the stance 6.8-27.1 deg with both soles flat on the
+floor (no sole lifted 2 mm, `apart` within -4.4..6.4 mm, the spread 16.3 mm
+at most), their middle moving 1.2-4.7 cm, almost all sideways, 6-14 cm
+times the turn in radians, as if the robot pivoted on its heels; #740's
+rule read 19 of them planted throughout, where the issue's option 1,
+ungated, reads 0. Past 5 deg the move reads as reckoned, 0.7-5.8 cm off,
+short or long, as before.
+
+The gate was chosen on the first 62 chest flights and the two clear draws,
+308 verbs: none of their 174 phantoms reads through, and none of the 24
+verbs whose middle moved 1 cm or more reads 0, where ungated 16 of 1.2-4.6
+cm do. Of the gates tried (2, 3, 5, 8 and 12 deg), five is the widest at
+which none of those reads 0: the least planted swivel turned 6.8 deg, and
+at 8 deg four of 1.2-1.4 cm would read 0, at 12 six of up to 2.0. Of the 64
+verbs it reads 0 where a sole moved 1 cm or 2 deg, the middle moved 0.82 cm
+at most: in 43 a sole turned 2-4.7 deg about it (0.48 cm at most), in 16
+both soles slid apart alike (1.85 cm each at most, the middle 0.23), in 5
+it moved 0.46-0.82 cm as the stance turned 2.8-4.5 deg. Ungated, the
+error's tail is lower (p90 0.55 cm and 4.63 at most over the 308, against
+0.82 and 5.83: on some swivels the reckoning is further off than a 0), but
+a 0 claims "nowhere" for a true move. The other 58 chest flights, flown
+after the gate was chosen, are its held-out check: of their 176 verbs, 10
+moved the middle 1 cm or more, and the gate reads none of them 0 (ungated,
+3 swivels of 1.2-2.3 cm at 8.5-11.8 deg); one of their 95 phantoms reads
+through, a withdraw begun as `apart` moved 3.2 mm within 0.1 s; the error
+is 0.02 cm at the median, 0.62 at p90 and 5.40 at most, against today's
+0.59, 1.82 and 5.40, no verb 0.3 cm worse. Of their 8 flat swivels #740's
+rule read 3 planted throughout, and 3 more unplanted only by its stillness,
+`apart` moving at most 3.1, 3.8 and 5.0 mm within 0.1 s against `STILL_M`'s
+3: ungated, that margin alone keeps those three from reading 0. A step
+under 5 deg is #740's rule's to catch: a withdraw that lifted a sole and
+moved the middle 3.4 cm at 2.4 deg read unplanted. And a slide of both
+soles that turns them under 5 deg reads 0 where it read about 0 before: the
+reckoning takes the planted sole for a fixed point and never sees it slide
+(none of these verbs moved the middle 0.5 cm or more under 2 deg of turn
+without lifting a sole), so the rule sets no bound on the reckoned move: a
+bound of 2 cm would read through 7 bows that moved the middle under 0.07
+cm. Of the rule's other forms, a window as long as the verb let 12 of the
+first set's 174 phantoms through (a bow drifts `apart` past 3 mm over a
+long verb), and each tick's heights alone, without the window's stillness,
+read 22 of its 24 moves planted.
 
 **A reading moves what a procedure decides.** No decision of the body reads
 these, and our references fly as before, but a robot's own procedure that
@@ -14360,6 +14450,25 @@ bin on the floor beyond the table's south-east corner, by our reference
   567 and 679 N and the robot fell. The can is carried a step right first;
   after a carried step the hand is carried, and a `pull` reads "not out"
   until a `reach` takes it out again.
+- **A can's descent refused out of reach is taken again from a step 7 cm
+  right** (the loop of 12-07's A23): from the hover over the can, 0.31-0.35
+  m right of the stance, the descent was refused out of reach on 8 of the
+  release candidate's 128 flights (its bar's 64 and A20's dev rounds' 64,
+  alike on the other tree of each batch; five of the draws also on A14's
+  older body), and the can was lost in every one: the retry at that place
+  failed alike in 7, and in the eighth the close held it high and it slipped
+  out in the step aside. Traced on station_0 (a recorder shown passive by
+  the flight's own Track and row): out of the hover's crouch the carry chose
+  a standing posture for the low point, judged to reach it, and bowed twice
+  more as the arm's solve fell short; the solve stayed 5.9 cm short of the
+  command, with no load and no touch of the can, and the move was refused at
+  5.7 s. Drawn back, stepped 7 cm right and the can read again, the descent
+  arrived on each of the 4 draws flown, the can went into the bin, nothing
+  else on the table moved and nothing fell. On 64 fresh draws it acted on 4
+  and passed 2 that the release's code failed (50 to 48); over its bar's 64
+  it acted on 6 and passed 3, and the bar was met (A24; Challenges.md §14).
+  Once in those 10 (lab_8035) the second descent was held back on the can,
+  the close took it 3 cm up, and it fell to the floor 49 cm past the bin.
 - **Never `spot` with a hand full in front of the camera**: the arm hides
   the card.
 - **What stands in the tray is in the way of what comes after**: the second
@@ -14439,6 +14548,20 @@ bin on the floor beyond the table's south-east corner, by our reference
   11; round 10, 0 where 6).
 - **The served table reference's give-across descent** (`go(..., 12, 1)`)
   lost the cup and the napkin here: placed 1 and 5 of 32 where 17 and 23.
+- **Its things cost the pace while a robot works beside them** (C14,
+  `loop-offer2`: one pod, a Xeon E5-2697 v4, four rounds rotated, 60 sim s
+  each, one robot pacing the dining room south of table 0 and the other the
+  loading zone): wall per sim s against the base of the same round, the
+  place's things out +9.8 % (+4.2 to +11.4, slower in 4 of 4; the casts
+  +20.7 %, the steps +14.5 %), the far cart's +4.0 %, both +14.5 %; put away,
+  the walks unmoved, -1.2 %. Of all the pair's casts the place's things take
+  14 % (2.4 ms of 17.0, at 5400 and 8400 rays), the two plates 58 % of that:
+  each geom costs 35-46 us a cast, a plate's as the tray's and the bin's, so
+  the cost is the count -- 18 geoms a plate, 6 the tray and the bin -- each
+  tested by every ray in reach (put away when compiled, they have no
+  bounding-volume tree: "The cull for what moves"). Of the eight free things
+  out, the cup, the can and the candle never sleep, and every step pays their
+  contacts. Put away, they cost nothing measurable.
 
 ## A reach's bow under a shelf's board (issue #763)
 
@@ -14950,7 +15073,9 @@ pass (below).
   knee room (#717) are judged against: what a radius hides near a held hand
   -- a counter's face beside a handle -- those judgments never see. At 0.20
   the pass laid no better (46 of 64 against 50), and #736's candle trips
-  flew the same to the millimetre at 0.20 and at 0.12 (below).
+  flew the same to the millimetre at 0.20 and at 0.12 (below). Since #805
+  it is the knees' and arms' memories' alone: the planner's layer leaves out
+  0.20 (below, "The planner's layer and what a hand carries").
 - **Flown** (C15 and C16, one Vast pod each, both machine 44170, an AMD
   EPYC 7B12; the base B at 0.12, 119c0a7e and 1e0bf6ab, one src; rows
   `~/pluggybot-training/batches/c15_part1/`, `c15_r2/`, `c15_d2/`,
@@ -15438,6 +15563,88 @@ built:
 
 The second pose, the SVD and each gripper's sample stay: each draws its own
 noise or reads what does.
+
+## The planner's layer and what a hand carries (issue #805)
+
+#682's self-filter left out of the depth camera's frame what lies within 0.12
+m of a grip that reads held, and that one frame fed three things: the
+planner's low layer (`_fold_low`), the knees' memory (#717) and the arms'
+(#747, #763). A carried plate's far rim lies about 0.18 m from its grip (0.198
+with the grip's 3 cm and two sigmas of the noise, #762's table) and a fork's
+head 0.135-0.146 m: both stayed in the frame. The layer raises a 5 cm cell by
+0.9 for each frame that sees something 0.08-1.35 m up in it, takes three
+frames as solid, and lowers a cell only by floor seen in it; the planner keeps
+the body 0.35 m off a solid cell as off a wall. So the layer laid the plate and
+the fork as walls wherever the robot stood, turned and stepped with them at
+the carry pose, and nothing cleared them once the robot had turned away.
+
+- **What it did** (A17, the loop of 11-30: #758's two-table reference at its
+  bar's tour draw 22 and sealed draw 982878399, on fbd2c412, flown again on the
+  dev box bit for bit with a passive observer). At the bus tray's standoff the
+  cells of table 0's plate (tour 22: 301 of 305 raisings) and of the forks
+  (sealed: 53 of 55), laid 20-24 s before and 0.2-0.5 m behind where the robot
+  then stood to put, with table 1's keep-off left the planner's 0.5 m escape no
+  passing floor, or an island of 1-2 lattice cells: four `back` walks gave up
+  "no route over the floor mapped so far" at once. Every LIDAR cell near those
+  starts had the world under it; the layer held 34 and 5 cells with nothing
+  under them, and without them each plan found its way (8-13 lattice cells).
+  Earlier in tour 22 the walk to the tray ended at a stand-in "0.12 m from
+  something the map holds solid": its own plate.
+- **The rule** (`HELD_LOW_M`, `_look_step`): the layer leaves out what lies
+  within 0.20 m of a held grip; the knees' and arms' memories keep #682's 0.12
+  (`HELD_DEPTH_M`), so what a reach's swing, its trunk and a step's knee room
+  are judged against near a held hand stays as it was. 0.20 covers every piece
+  a job carries whole and no more, to the cm, as the memories' radius is
+  sized (`test_self_filter.py`, section 6): the table check's plate needs
+  0.198, the pass's 0.195, the forks 0.167, the cups 0.101-0.115, a candle
+  0.117. Any grip that reads held, a handle held fast or the plug too: until
+  its lift the robot cannot tell a piece from a handle (the walk's hand-over
+  lets a handle go first, and the frames before its first plan lay again what
+  is in view). Nothing held, nothing changes.
+- **Why 0.20, not #805's 0.25.** A17's four plans, run again offline on the
+  kept grids with the cells a radius would have left out (by cell middles,
+  plus or minus 3.5 cm), found their way at 0.25 in 4 of 4 and at 0.20 in 3.
+  Flown, the two flights are the same to the bit at 0.20 and at 0.25 (their
+  end hashes, the layer's among them): no point 0.20-0.25 m from a held grip
+  changed a cell in either, and the offline count went by the cells' middles,
+  not by the points.
+- **A17's two flights with it** (fbd2c412 with this change, A17's observer, the
+  dev box, A18; at 0.20 and at 0.25 alike). Tour 22: its walk to the tray's
+  standoff arrived where the base's stood in, and its `back` walk arrived where
+  the base's gave up twice;
+  the job still failed as the base's did (the plate 49 cm from the tray's
+  middle), its `back`'s steps stalling after the walk. Sealed 982878399: its
+  `back` walk arrived where the base's gave up twice, and the job passed ("the
+  tables cleared in 619 s"), where the base's failed. Each is the base's
+  flight until a walk carrying a piece plans round the layer differently:
+  tour 22 parts at 332.4 s, the sealed at 405.4 s (the same goal, its route a
+  point longer).
+- **Measured** (A19, the loop of 12-07: this change at `loop-805` 64555283
+  against `loop-staging` c5e1e4df on one Vast EPYC 7742, osmesa, the rule
+  stamped before the pod). Ben's bar (the tour's five jobs and the hands
+  checks at set-outs 0-127, 736 flights a tree) and the robots' own 200 live
+  tries flew IDENTICAL on both trees, every end hash the same, the layer's
+  among them: the change moved none of them. The pass and the kitchen shelf
+  (each its bar's 32 draws and its 32 sealed, 128 flights a tree): 107 passes
+  and no fall with the change, 104 and one fall without; the flips 8 for it, 5
+  against (one-sided sign p 0.87), each failure one the jobs already had (a
+  fork 3 cm off its place or far from it, a piece dropped); walks that stood
+  at a #700 stand-in holding a piece, 25 against 27. 122 of the 128 parted,
+  each after the base had laid a cell of the shell. The station's three checks
+  came out byte for byte the same. What the layer now leaves out is the piece
+  in the hand: of the 261,473 cells only the base's shell raised (summed over
+  its frames, outside the LIDAR's walls), 1 held a point of the world.
+- **What it gives up.** At the carry pose the ball is 0.66-1.06 m up and reaches
+  about 0.39 m ahead of the soles' middle: a table's top, a counter, the pass's
+  edge; round any other held grip, the furniture there. (#762's round 1 flew
+  the whole depth frame at 0.20, the memories with the layer, beside the
+  LIDAR at 0.16: the pass laid 46 of 64, against 50 with the frame at 0.12;
+  here only the layer moves.) The layer is never laid
+  within 3 cells of what the LIDAR maps, which every piece of the served world's
+  furniture is from further off; what it can lose is something the LIDAR never
+  mapped that the camera saw only beside a held hand (an open drawer, or a
+  cupboard door while its handle is held; let go, the next three level frames
+  in view lay it again).
 
 ## Debugging workflow that worked
 
