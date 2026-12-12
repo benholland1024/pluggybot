@@ -43,6 +43,42 @@ asks a turn (an ast scan, `c19-turn/c/scan_live.py`), their runs, and each
 such move's end -- "arrived", or the new sentence -- off the run's steps and
 History.
 
+### A find looks inside its address's building first (#796's option 2, B29, `loop-796-rooms`) — opens when the release that carries it is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`fdd5d802…` and `53cee523`, at `loop-staging`
+6c48ff15), and no line is new. The geometry, the fingerprints (987ea35b, the
+pair's 8c54979b) and the header's dataHashes (edb95228) do not move.
+
+**The change** (`places.building`, `next_viewpoint`'s `inside`; SimNotes, "A
+find looks inside its address's building first"). A `find` reads the
+address's building off its own planning map -- the walls joined across every
+gap under 1.6 m, where they wall the address on at least half of 64 rays --
+and searches inside it first: the lattice points in space its map has not
+mapped that a walk reaches, then its own floor there, then those no walk
+reaches; then outside it, as before. With no building on its map round the
+address, the order is the old one. Every job that finds a place tag from its
+address takes it: the offered jobs' references (their finds of the
+storeroom's, the restaurant's, the table's, the shop's and the far shelf's
+tags) and any find a mind writes.
+
+**How it is read**: a find's record in the job's row and its History line --
+its seconds, its viewpoints, and whether it was found or ran out of time. On
+the pod (6c48ff15 beside de0ada53), the shelf's and the far shelf's finds of
+tag 70 from the mall's address, over 127 paired draws: faster in 127, out of
+time in 0 against the tree before's 5, found within 360 s in 127 against 0.
+
+**What the period is for.**
+- **The acceptance**: finds from a building's address run out of time less
+  often than in the period before, the shop's tag 70 above all, and no
+  offered job passes less often for it.
+- **What would close it**: a find that walked into a closet or at a shut door
+  before anything outside and ran out of time for it (the third tier, never
+  yet seen: it held a point at 0 of 449 calls on the pod), or a building read
+  wrong on a live map (a door wider than 1.6 m splitting a building's walls,
+  or the house's gardens taken in by its rectangle) sending a find the wrong
+  way.
+
 ### The place cleared after a meal offered, its can taken again where its descent is refused (#757's stage 1 and its round 3; A23 and A24, `loop-offer-clear`) — opens when the release that offers it is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
