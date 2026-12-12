@@ -22,11 +22,12 @@ that long needs (`guess_patience`). Else to `near` -- a job's address, in the ma
 has seen nearest it on its own side: #787's `address_floor`), and a search round
 it: a look-around (`LOOK_AROUND_DEG` turns, a
 look after each) from each viewpoint `next_viewpoint` picks, the frontiers
-of its own map nearest `near` and then a lattice round it, until the tag is
-in view or its patience runs out. Every walk stops the moment the tag is
-seen, on or off an errand. A search whose walks to its viewpoints took it
-nowhere new to look from gave up, in its last walk's words, and was never
-"not found".
+of its own map nearest `near` and then a lattice round it -- inside the
+address's building, as its own map holds it (`building`), its rooms it has
+not seen first (#796) -- until the tag is in view or its patience runs out.
+Every walk stops the moment the tag is seen, on or off an errand. A search
+whose walks to its viewpoints took it nowhere new to look from gave up, in
+its last walk's words, and was never "not found".
 
 ⚠ NO PRESS, AND NO PLATE KEPT OFF: no verb presses a plate, and its walks
 keep off none -- one crossing a plate presses it (#559, stage 4: a humanoid
@@ -49,6 +50,7 @@ from pluggybot.body import SEAT_HELD_M
 from pluggybot.control import wrap_angle
 from pluggybot.mapping.places import CLOSE_M, OBLIQUE_RAD, Places
 from pluggybot.navigator import DRIVE_STOPPED
+from pluggybot.perception.lidar import MAX_RANGE
 from pluggybot.perception.tags import STATION_TAG_IDS
 from pluggybot.tick import Routine
 
@@ -124,6 +126,25 @@ ADDRESS_DETOUR_M = 2.0 * SEARCH_RADIUS_M
 #: its map lays the walls on the way round and the walk there grows, and a
 #: judging is a plan's work (MEASURED, 57 ms on the dev box).
 ADDRESS_REJUDGE_S = 10.0
+#: ⚠ THE ADDRESS'S BUILDING'S ROOMS BEFORE THE LATTICE GOES FURTHER OUT (#796,
+#: `building`): its building is its own map's walls, the solid cells joined
+#: across every gap under this, m. This world's doors are 1.0-1.5 m and its
+#: streets and alleys 3 m or more; on three flights' maps of the mall (#796)
+#: 1.6 to 2.4 m joined it alike, and 1.0 m left 34-35 of 64 rays on it, its
+#: walls broken at its doors. ⚠ A door wider than this splits a building's
+#: walls: fewer than `BUILDING_RAYS_MIN` rays on one piece is no building,
+#: and the search goes as it did.
+DOOR_M = 1.6
+#: ...the piece most of this many rays from the address meet first within
+#: the LIDAR's reach, and only where at least `BUILDING_RAYS_MIN` do: a
+#: building walls its address on at least half its sides.
+BUILDING_RAYS = 64
+BUILDING_RAYS_MIN = 32
+BUILDING_REACH_M = MAX_RANGE
+#: ...its footprint the smallest rectangle round that piece's cells, a point
+#: inside it only this far in, m: a frontier cell 5 cm past an outer wall is
+#: outside.
+INSIDE_M = 0.15
 
 
 def off_line(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
@@ -140,7 +161,7 @@ def off_line(px: float, py: float, ax: float, ay: float, bx: float, by: float) -
 
 def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
                    looked, tried, wall, frontier=(), seen=None, walk=None,
-                   known=None) -> tuple[float, float] | None:
+                   known=None, inside=None) -> tuple[float, float] | None:
   """The next viewpoint of a search round `near`, within `SEARCH_RADIUS_M`
   of it. First the robot's OWN FLOOR: a FRONTIER of its map -- known floor
   meeting the unknown, the way into a room it has not seen -- or a point of
@@ -153,7 +174,10 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   `wall(x, y)` it knows; one no walk reaches comes after every one a walk
   does, by the straight line (a map drifted far enough can cut the walk's
   field short, and the search must not end on it); of those as near
-  `near`, the nearest `here`.
+  `near`, the nearest `here`. With `inside(x, y)` -- the address's building,
+  as its own map holds it (`building`) -- inside it first: the lattice
+  points in space it has not mapped, then its own floor; then outside it,
+  its own floor and then the lattice it has not mapped, as above.
 
   ⚠ ROUND THE ADDRESS, NEVER ROUND THE ROBOT: nearest the robot first
   walked #419's first flight out of the house, round the building and into
@@ -166,7 +190,11 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   near the address were outside the building -- metres off in a straight
   line, a long walk by the way in -- and the lab's floor, mapped through its
   door and never looked at, came after all of them: three finds of three
-  failed."""
+  failed. ⚠ AND THE BUILDING'S ROOMS IT HAS NOT SEEN BEFORE THE LATTICE GOES
+  FURTHER OUT (#796): from the mall's address, in its dining room, a find of
+  the shop's tag looked from the dining room's corners, the kitchen, the
+  concourse and the alley outside, all floor its map held, before the shop it
+  had not seen -- 7th at best, and out of its 600 s at the 11th."""
   def dist(x: float, y: float) -> float:
     straight = math.hypot(x - near[0], y - near[1])
     if walk is None:
@@ -193,11 +221,91 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   lattice = [(near[0] + i * SEARCH_STEP_M, near[1] + j * SEARCH_STEP_M)
              for i in range(-n, n + 1) for j in range(-n, n + 1)]
   mapped = [(x, y) for x, y in lattice if known is not None and known(x, y)]
-  found = pick([(float(x), float(y), False) for x, y in frontier]
-               + [(x, y, True) for x, y in mapped])
-  if found is not None:
-    return found
-  return pick((x, y, True) for x, y in lattice if (x, y) not in mapped)
+  own = ([(float(x), float(y), False) for x, y in frontier]
+         + [(x, y, True) for x, y in mapped])
+  unmapped = [(x, y, True) for x, y in lattice if (x, y) not in mapped]
+  tiers = [own, unmapped]
+  if inside is not None:
+    tiers = [[p for p in unmapped if inside(p[0], p[1])], [p for p in own if inside(p[0], p[1])],
+             [p for p in own if not inside(p[0], p[1])],
+             [p for p in unmapped if not inside(p[0], p[1])]]
+  for points in tiers:
+    found = pick(points)
+    if found is not None:
+      return found
+  return None
+
+
+def building(solid: np.ndarray, resolution: float, origin: tuple[float, float],
+             near: tuple[float, float]):
+  """The building `near` is in, off a map's solid cells (`solid`, [iy, ix],
+  `resolution` m a cell, cell (0, 0)'s corner at `origin`): its walls joined
+  across every gap under `DOOR_M`, the piece most of `BUILDING_RAYS` rays
+  from `near` meet first within `BUILDING_REACH_M` -- each first out of any
+  solid `near` itself is in (the mall's address is on a table's edge) --
+  where at least `BUILDING_RAYS_MIN` do, and the smallest rectangle round
+  that piece's cells its footprint. Returns `inside(x, y)`: is (x, y)
+  `INSIDE_M` or more within it? None for no building -- nothing on the map
+  round `near`, or no piece walling it on half its sides.
+
+  ⚠ ITS OWN MAP, NEVER THE WORLD'S ROOMS: a job gives its building's address
+  and no more (#419). ⚠ AND NOT THE PLACES IT HAS FOUND: each hangs on a
+  wall its map already holds, and adds nothing to the piece."""
+  from scipy import ndimage
+  rows, cols = solid.shape
+  if not solid.any():
+    return None
+  joined = ndimage.distance_transform_edt(~solid) <= 0.5 * DOOR_M / resolution
+  pieces, _ = ndimage.label(joined, structure=np.ones((3, 3), dtype=bool))
+  step = 0.5 * resolution
+  along = np.arange(int(BUILDING_REACH_M / step) + 1) * step
+  turn = np.arange(BUILDING_RAYS) * (2.0 * math.pi / BUILDING_RAYS)
+  ix = np.floor((near[0] + np.outer(np.cos(turn), along) - origin[0]) / resolution).astype(np.int64)
+  iy = np.floor((near[1] + np.outer(np.sin(turn), along) - origin[1]) / resolution).astype(np.int64)
+  # ...a ray ends where it leaves the map, and meets a wall only once out
+  on = np.logical_and.accumulate((ix >= 0) & (ix < cols) & (iy >= 0) & (iy < rows), axis=1)
+  hit = np.zeros(on.shape, dtype=bool)
+  hit[on] = solid[iy[on], ix[on]]
+  meets = hit & np.logical_or.accumulate(on & ~hit, axis=1)
+  rays = meets.any(axis=1)
+  first = meets.argmax(axis=1)[rays]
+  met = pieces[iy[rays, first], ix[rays, first]]
+  if not met.size:
+    return None
+  ids, counts = np.unique(met, return_counts=True)
+  if counts.max() < BUILDING_RAYS_MIN:
+    return None
+  cy, cx = np.nonzero(solid & (pieces == ids[counts.argmax()]))
+  rect = _rectangle(np.column_stack([origin[0] + (cx + 0.5) * resolution,
+                                     origin[1] + (cy + 0.5) * resolution]))
+  if rect is None:
+    return None
+  c, s, u0, u1, v0, v1 = rect
+
+  def inside(x: float, y: float) -> bool:
+    u, v = x * c + y * s, y * c - x * s
+    return u0 + INSIDE_M <= u <= u1 - INSIDE_M and v0 + INSIDE_M <= v <= v1 - INSIDE_M
+  return inside
+
+
+def _rectangle(points: np.ndarray) -> tuple[float, ...] | None:
+  """The smallest rectangle round `points` (n, 2): (c, s, u0, u1, v0, v1),
+  its sides along (c, s) and (-s, c) and its extents along them, u = x c + y
+  s and v = y c - x s; None for points on one line."""
+  from scipy.spatial import ConvexHull, QhullError
+  try:
+    hull = points[ConvexHull(points).vertices]
+  except QhullError:
+    return None
+  best = None
+  for dx, dy in np.diff(np.vstack([hull, hull[:1]]), axis=0):
+    a = math.atan2(dy, dx)
+    c, s = math.cos(a), math.sin(a)
+    u, v = hull @ np.array([c, s]), hull @ np.array([-s, c])
+    area = float((u.max() - u.min()) * (v.max() - v.min()))
+    if best is None or area < best[0]:
+      best = (area, c, s, float(u.min()), float(u.max()), float(v.min()), float(v.max()))
+  return best[1:]
 
 
 def world_places(model) -> tuple[list[int], tuple]:
@@ -418,6 +526,13 @@ class HumanoidPlaces:
     return bool(stop())
 
   # ---- finding --------------------------------------------------------------------
+
+  def _building(self, near: tuple[float, float]):
+    """The building `near` is in, off its own planning map (`building`): its
+    `inside(x, y)`, or None."""
+    from pluggybot.mapping.frontier import OCC_THRESH
+    g = self.grid
+    return building(self._planning_grid() > OCC_THRESH, g.resolution, (g.x_min, g.y_min), near)
 
   def _search_map(self, looked, near: tuple[float, float]):
     """What a search's next viewpoint is picked over, off the planning map:
@@ -822,7 +937,7 @@ class HumanoidPlaces:
       centre = near if near is not None else here
       wall, seen_over, frontier, walk, known = self._search_map(looked, centre)
       vp = next_viewpoint(centre, here, looked, tried, wall, frontier, seen_over,
-                          walk, known)
+                          walk, known, None if near is None else self._building(near))
       if vp is None:
         # ⚠ NOT FOUND MEANS LOOKED (#439): the other robot resting in front
         # of the dock with nowhere to step, every walk gave up where it

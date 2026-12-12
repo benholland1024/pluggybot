@@ -23,6 +23,7 @@ import math
 import re
 
 import mujoco
+import numpy as np
 import pytest
 
 from pluggybot import tick
@@ -35,6 +36,7 @@ from pluggybot.humanoid import world as hw
 from pluggybot.humanoid.body import HumanoidBody
 from pluggybot.lifecycle import (HUMANOID_HOME, overseer_context, places_context,
                                  world_config, world_facts)
+from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.mapping.places import Fixture, Places
 from pluggybot.mind import overseer as ov
 from pluggybot.procedure import steps as st
@@ -1159,6 +1161,230 @@ def test_a_walk_for_the_address_leaves_no_plan_for_the_drive(world):
     assert s.went[0] == s.near and seen[0] is memo, "the start check left its plan for the drive"
   finally:
     s.close()
+
+
+# ---- 4d. the address's building's rooms before the lattice goes further out (#796) ---------
+
+
+#: #796's scene's pace, the probes' (B29, loop-1212: `stock_shelf` from the garden, the start
+#: and the store on 6c48ff15, their 22 looks round and 20 walks to a viewpoint): a look round
+#: 16.8 s (sd 0.7) and a walk 4.63 s a metre of the straight line (residual 7.7 s) -- here a
+#: metre of the walk as its map prices it, the longer -- and the draw-23 probe's walk in for
+#: the address, 108.1 s.
+LOOK_ROUND_S, WALK_S_M, WALK_IN_S = 16.8, 4.63, 108.1
+#: ...a tag on a wall is in view of a look within this of it, m, and this far off its face.
+IN_VIEW_M, IN_VIEW_RAD = 5.0, math.radians(60.0)
+#: What a picture of the house draws: its own geoms (the robot's are groups 1 and 2).
+HOUSE_DRAWN = np.array([1, 0, 0, 0, 0, 0], dtype=np.uint8)
+
+
+class _Mall:
+  """#796's scene on the served house: the robot came in for the mall's address by the alley
+  door, as the draw-23 probe came, its map laid by its own LIDAR along the way in; then a find
+  of tag 70 -- the shop's, on the shop's face of the dining room's south wall -- from the
+  address, in the dining room. Its walks arrive at once and its looks round see nothing, each
+  on the probes' pace (`LOOK_ROUND_S`, `WALK_S_M`, `WALK_IN_S`); a look round lays a scan
+  into its map at each of its six turns; and the tag is seen at the end of a walk from which
+  it is in view by the house's own walls (`in_view`: the truth, the test's, never the
+  search's)."""
+
+  WAY_IN = ((17.5, -6.5, -math.pi / 2), (17.5, -10.5, -math.pi / 2), (17.5, -13.0, 0.0),
+            (20.5, -13.0, 0.0), (23.51, -14.35, -0.3))
+
+  def __init__(self, world):
+    self.world = world
+    self.body = _humanoid(world, *self.WAY_IN[0])
+    m = self.m = self.body.mission
+    a = addresses.address("mall")
+    self.near = (a["x"], a["y"])
+    rooms = [z for z in home.ZONES if z.get("building") == "mall"]
+    self.walls = (min(z["min"][0] for z in rooms), min(z["min"][1] for z in rooms),
+                  max(z["max"][0] for z in rooms), max(z["max"][1] for z in rooms))
+    self.tag = world.body("shop_tag70").id
+    self.tag_at = m.data.xpos[self.tag].copy()
+    self.facing = m.data.xmat[self.tag].reshape(3, 3)[:, 0].copy()
+    self.went, self.arounds, self.t0 = [], [], 0.0
+    for x, y, yaw in self.WAY_IN:
+      self.body.start_at(x, y, yaw)
+      self.scan()
+    m.drive_to_routine = self.drive
+    m.face_routine = lambda heading: tick.result(True)
+    m.look_for_places = lambda: []
+    m._look_around_routine = self.look_round
+
+  def scan(self):
+    """One scan of its LIDAR where its body stands, into its map."""
+    m = self.m
+    s = m._scan()
+    m.grid.update(m.pose, s.angles, s.ranges, m.lidar.max_range,
+                  origin=m.LIDAR_ORIGIN if s.origin is None else s.origin,
+                  free_from=s.free_from, graze_m=GRAZE_M)
+
+  def in_view(self, x, y):
+    """Is tag 70 in view from (x, y) by the house's walls: within `IN_VIEW_M` and
+    `IN_VIEW_RAD` of its face, and a ray at its height from it to there meets nothing the
+    house draws?"""
+    p, n = self.tag_at, self.facing
+    v = np.array([x - p[0], y - p[1], 0.0])
+    d = float(np.linalg.norm(v))
+    if d > IN_VIEW_M or float(v @ n) < d * math.cos(IN_VIEW_RAD):
+      return False
+    hit = np.zeros(1, dtype=np.int32)
+    got = mujoco.mj_ray(self.world, self.m.data, p + 0.01 * n, v / d, HOUSE_DRAWN, 1,
+                        self.tag, hit)
+    return got < 0 or got >= d - 0.05
+
+  def inside(self, x, y):
+    """Inside the mall's walls (the truth, the test's)."""
+    x0, y0, x1, y1 = self.walls
+    return x0 < x < x1 and y0 < y < y1
+
+  def drive(self, x, y, timeout=90.0, stop=None):
+    m = self.m
+    walk_in = not self.went
+    secs = WALK_IN_S if walk_in else WALK_S_M * m.walk_m(x, y)
+    arrived = secs <= timeout
+    m.data.time += min(secs, timeout)
+    if arrived and not walk_in:
+      hx, hy = m.pose_xy()
+      self.body.start_at(x, y, math.atan2(y - hy, x - hx))
+    here = m.pose_xy()
+    view = arrived and self.in_view(*here)
+    self.went.append((round(float(m.data.time) - self.t0, 1), (round(x, 2), round(y, 2)), view))
+    if view:
+      p, n = self.tag_at, self.facing
+      m.places.see(70, float(p[0]), float(p[1]), float(m.data.time),
+                   view=math.atan2(here[1] - p[1], here[0] - p[0]),
+                   tag_facing=math.atan2(n[1], n[0]))
+    m.last_drive = {"why": "" if arrived else "timeout", "goal": (x, y),
+                    "seconds": round(min(secs, timeout), 1),
+                    "shortM": round(math.hypot(x - here[0], y - here[1]), 3)}
+    return arrived
+    yield
+
+  def look_round(self, stop):
+    m = self.m
+    x, y, th = m.pose
+    self.arounds.append((round(float(m.data.time) - self.t0, 1), (round(x, 2), round(y, 2))))
+    for k in range(6):
+      self.body.start_at(x, y, th + k * math.pi / 3)
+      self.scan()
+    m.data.time += LOOK_ROUND_S
+    return tick.result(bool(stop()))
+
+  def find(self):
+    self.t0 = float(self.m.data.time)
+    return self.body.run(self.m.find_routine(70, near=self.near, patience=600.0))
+
+  def close(self):
+    self.body.close()
+
+
+def test_a_find_from_the_malls_address_looks_inside_its_rooms_before_going_out(world):
+  """#796 (Ben's call of 12-12, its option 2): a find of tag 70, the shop's, from the mall's
+  address -- in the dining room, the tag on the far side of its south wall -- looked from the
+  dining room's corners, the kitchen, the concourse and the alley outside, every one floor
+  its map held, before the shop it had not seen: the shop came 7th (399, 405 s) or 11th, out
+  of its 600 s (draw 23 from the garden). On the robot's own map as it came in, the find
+  visits a viewpoint with tag 70 in view by the walls before its sixth minute, and none
+  outside the mall's walls before it. Shown to fail on the tree before it (6c48ff15)."""
+  s = _Mall(world)
+  try:
+    rec = s.find()
+    first = next((w for w in s.went[1:] if w[2]), None)
+    assert first is not None and first[0] < 360.0, \
+      f"tag 70 not in view of a viewpoint before 360 s: {s.went}"
+    out = [w for w in s.went[1:] if w[0] <= first[0] and not s.inside(*w[1])]
+    assert not out, f"a viewpoint outside the mall's walls first: {out}"
+    assert rec["found"] and rec["why"] == "found"
+  finally:
+    s.close()
+
+
+def test_inside_the_building_its_unmapped_lattice_comes_first_then_its_floor_then_outside():
+  """#796's order (`next_viewpoint`'s `inside`): inside the address's building first the
+  lattice in space its map has not seen, then its own floor -- frontiers and lattice points on
+  floor it knows --, each by the walk from the address; then outside, its own floor and then
+  the lattice in the unknown, as before. With no building the order is the old one."""
+  near = (0.0, 0.0)
+  a, b, c, d = (-2.5, 0.0), (2.5, 0.0), (5.0, 0.0), (5.0, -5.0)     # lattice points
+  f_in, f_out = (1.0, -1.0), (6.0, 1.0)                              # frontiers
+
+  def walls(x, y):
+    return (round(x, 3), round(y, 3)) not in {a, b, c, d, f_in, f_out}
+
+  def known(x, y):
+    return (x, y) in {b, c}
+
+  def order(inside):
+    tried = []
+    while (vp := lp.next_viewpoint(near, near, [], tried, walls, [f_in, f_out], None, None,
+                                   known, inside)) is not None:
+      tried.append(vp)
+    return tried
+  assert order(lambda x, y: x < 4.0) == [a, f_in, b, c, f_out, d]
+  assert order(None) == [f_in, b, c, f_out, a, d], "the order with no building"
+
+
+def _solid(solid, ax, bx, ay, by, res=0.05):
+  """Solid on `solid` ([iy, ix], `res` m a cell, cell (0, 0)'s corner at the origin) from
+  (ax, ay) to (bx, by)."""
+  solid[round(ay / res):round(by / res), round(ax / res):round(bx / res)] = True
+
+
+def _walls(solid, x0, x1, y0, y1, doors=()):
+  """A building's four walls on `solid`, 0.1 m thick, its doors gaps in them: (side, from,
+  to) along the wall, side one of "s", "n", "w", "e"."""
+  for side, lo, hi in (("s", x0, x1), ("n", x0, x1), ("w", y0, y1), ("e", y0, y1)):
+    gaps = sorted((g0, g1) for s_, g0, g1 in doors if s_ == side)
+    cuts = [lo, *[v for g in gaps for v in g], hi]
+    for k in range(0, len(cuts), 2):
+      u0, u1 = cuts[k], cuts[k + 1]
+      if side == "s":
+        _solid(solid, u0, u1, y0, y0 + 0.1)
+      elif side == "n":
+        _solid(solid, u0, u1, y1 - 0.1, y1)
+      elif side == "w":
+        _solid(solid, x0, x0 + 0.1, u0, u1)
+      else:
+        _solid(solid, x1 - 0.1, x1, u0, u1)
+
+
+def test_the_building_is_its_own_maps_walls_joined_across_its_doors():
+  """#796's building (`places.building`), off a map's solid cells alone: the walls the
+  address's rays meet, joined across its doors (1.0 m) and never across a 3 m alley; a wall
+  the robot has seen on one side is no building; the address on a table's edge looks past
+  the table; and a point is inside only `INSIDE_M` within its walls."""
+  res = 0.05
+
+  def house(*more):
+    """Two rooms, a door between them and a door out of each, all in a line, which cut
+    its walls in two, north and south: one piece only joined across its doors."""
+    solid = np.zeros((int(20 / res), int(40 / res)), dtype=bool)
+    _walls(solid, 2.0, 14.0, 2.0, 12.0, doors=(("w", 6.5, 7.5), ("e", 6.5, 7.5)))
+    _solid(solid, 7.95, 8.05, 2.0, 6.5)
+    _solid(solid, 7.95, 8.05, 7.5, 12.0)
+    for x0, x1, y0, y1 in more:
+      _walls(solid, x0, x1, y0, y1)
+    return solid
+  inside = lp.building(house((17.0, 27.0, 2.0, 12.0)), res, (0.0, 0.0), (5.0, 7.0))
+  assert inside is not None and inside(5.0, 7.0)
+  assert inside(11.0, 4.0) and inside(11.0, 10.0), "the far room, north and south: joined"
+  assert not inside(15.5, 7.0) and not inside(20.0, 7.0), "the alley, and the building across it"
+  assert inside(2.2, 7.0) and not inside(2.15, 7.0) and not inside(1.95, 7.0), "the margin"
+  # ...joined across a gap under DOOR_M, never over it
+  for gap, joined in ((1.4, True), (1.8, False)):
+    shed = lp.building(house((4.0, 8.0, 12.0 + gap, 16.5)), res, (0.0, 0.0), (5.0, 7.0))
+    assert shed(6.0, 12.0 + gap + 1.0) is joined, gap
+  # ...no building where nothing walls the address on half its sides
+  assert lp.building(np.zeros((400, 800), dtype=bool), res, (0.0, 0.0), (5.0, 7.0)) is None
+  one = np.zeros((400, 800), dtype=bool)
+  _solid(one, 9.0, 9.3, 0.0, 20.0)
+  assert lp.building(one, res, (0.0, 0.0), (5.0, 7.0)) is None, "a wall on one side"
+  # ...the address on a table's edge looks out past the table
+  table = house()
+  _solid(table, 4.6, 5.4, 6.6, 7.4)
+  assert lp.building(table, res, (0.0, 0.0), (5.3, 7.0))(11.0, 7.0)
 
 
 # ---- 5. the verbs ----------------------------------------------------------------------
