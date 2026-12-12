@@ -62,7 +62,7 @@ HOLD_S, TIME_LIMIT_S = lid.HOLD_S, lid.TIME_LIMIT_S
 COUNTER = "shop_checkout"
 
 
-def _products():
+def _products() -> tuple[str, ...]:
   from pluggybot.home import checkout
   return tuple(checkout.PRODUCTS)
 
