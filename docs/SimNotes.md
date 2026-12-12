@@ -15661,12 +15661,14 @@ in full. With the place cleared set out beside the pacing pair they took
   conaffinity `dishware.PARKED_BIT` (1 << 30), a bit no geom's contype
   carries (`test_cull.py` reads every world), so nothing can meet it, and
   MuJoCo builds the body its tree. A film stays 0/0, in no tree. The tree is
-  the compiled one: `_switch` puts a body away 0/0 at run time, and it stays.
-  The store's stock is still compiled 0/0, with no tree.
+  the compiled one, and a body with one put away at run time (`_switch`)
+  carries the bit as compiled: one state however it was put away, the one a
+  restart compiles. The store's stock is still compiled 0/0, with no tree.
 - **The sphere.** MuJoCo centres a body's sphere on its inertial frame plus
   its box's offset UNTURNED (#657), so a tree must hold the whole body, films
   too, at any pose: the sphere's radius, less the farthest corner from the
-  box's middle, less twice the offset, at or above 0 (`test_clear.py`). The
+  box's middle, less twice the offset, at or above 0 (`test_cull.py` reads
+  every body put away with a tree, in every world, whatever its name). The
   fork's frame lies 21.9 mm off its parts' box (-43 mm; treed, 4 of 24 rays
   at its corners from below went through it), so it has no tree. The bin's
   frame was on the box of all its geoms, 0.2 mm off its walls' box by its

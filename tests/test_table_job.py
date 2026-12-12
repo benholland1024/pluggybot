@@ -351,9 +351,10 @@ def test_a_continuation_keeps_a_worked_place_where_the_world_left_it(tmp_path):
 def test_put_away_dishware_is_in_no_cast_and_meets_nothing():
   """Put away, a piece is in the parked group, which every cast leaves out
   (`perception.cull`) and no camera draws (MuJoCo's default groups), its
-  contacts off -- no contype, and a conaffinity no contype carries (its
-  tree's, `dishware.PARKED_BIT`) -- and its weight held: a ray straight at
-  it meets nothing, and the same ray cast at every group meets it."""
+  contacts off -- no contype, its solid geoms a conaffinity no contype
+  carries (its tree's, `dishware.PARKED_BIT`) and its film none -- and its
+  weight held: a ray straight at it meets nothing, and the same ray cast at
+  every group meets it."""
   model, data = _table_world()
   mujoco.mj_forward(model, data)
   plate = model.body("plate").id
@@ -368,8 +369,9 @@ def test_put_away_dishware_is_in_no_cast_and_meets_nothing():
     assert hit[0] < 0 or model.geom_bodyid[hit[0]] != plate, "it passes the plate"
   assert not mujoco.MjvOption().geomgroup[PARKED_GROUP], "no camera draws it"
   geoms = range(model.body_geomadr[plate], model.body_geomadr[plate] + model.body_geomnum[plate])
-  assert not any(model.geom_contype[g] for g in geoms)
-  assert all(model.geom_conaffinity[g] in (0, dw.PARKED_BIT) for g in geoms)
+  films = [g for g in geoms if dw._is_film(model, g)]
+  assert len(films) == 1 and not any(model.geom_contype[g] for g in geoms)
+  assert [model.geom_conaffinity[g] for g in geoms] == [0 if g in films else dw.PARKED_BIT for g in geoms]
   assert not np.any(model.geom_contype & dw.PARKED_BIT)
   assert model.body_gravcomp[plate] == 1.0 and at[2] < 0.0
 

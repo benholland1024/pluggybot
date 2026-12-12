@@ -256,8 +256,7 @@ def park_body(body, xy, tree: bool = False) -> None:
   `PARK_Z` -- the body itself, as `add_body` returned it: a spec with a
   robot attached finds no body added after it by its name (#736). `tree`:
   its solid geoms carry `PARKED_BIT`, so MuJoCo builds the body its tree
-  (none in `TREELESS`); a film never collides, so it is in no tree. The
-  tree is the compiled one: `_switch` puts a body away 0/0 and it stays."""
+  (none in `TREELESS`); a film never collides, so it is in no tree."""
   from pluggybot.perception.cull import PARKED_GROUP
   body.pos = [float(xy[0]), float(xy[1]), PARK_Z]
   if not body.mocap:
@@ -271,13 +270,18 @@ def park_body(body, xy, tree: bool = False) -> None:
 def _switch(model, body: int, live: bool) -> None:
   """A body's geoms and its broadphase masks live (a solid geom meets the
   world, a film nothing; group 0) or put away (nothing; the parked group),
-  and a free piece's weight its own or held."""
+  and a free piece's weight its own or held. ⚠ Put away, a body with a tree
+  carries `PARKED_BIT` on its solid geoms, as `park_body` compiles it: one
+  state however it was put away, the one a restart compiles (#810's review)."""
   from pluggybot.perception.cull import PARKED_GROUP
+  away = PARKED_BIT if model.body_bvhadr[body] >= 0 else 0
   for g in _geoms(model, body):
-    solid = live and not _is_film(model, g)
-    model.geom_contype[g] = model.geom_conaffinity[g] = 1 if solid else 0
+    solid = not _is_film(model, g)
+    model.geom_contype[g] = 1 if live and solid else 0
+    model.geom_conaffinity[g] = (1 if live else away) if solid else 0
     model.geom_group[g] = 0 if live else PARKED_GROUP
-  model.body_contype[body] = model.body_conaffinity[body] = 1 if live else 0
+  model.body_contype[body] = 1 if live else 0
+  model.body_conaffinity[body] = 1 if live else away
   if model.body_mocapid[body] < 0:
     model.body_gravcomp[body] = 0.0 if live else 1.0
 

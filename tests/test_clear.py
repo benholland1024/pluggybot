@@ -42,6 +42,8 @@ from pluggybot.home import world as hw
 from pluggybot.perception import tags
 from pluggybot.perception.cull import CAST_GROUPS, PARKED_GROUP, UNCULLED_GROUPS
 
+from test_cull import CORNERS
+
 SRC = Path(__file__).parent.parent / "src" / "pluggybot"
 
 
@@ -338,20 +340,37 @@ def test_the_watch_reads_a_dishs_free_fall_and_a_touch_of_the_tray_in_the_hold()
 # ---- put away, set out ---------------------------------------------------------------------
 
 
+def _geoms(model, b: int) -> range:
+  return range(model.body_geomadr[b], model.body_geomadr[b] + model.body_geomnum[b])
+
+
+def _masks(model, b: int) -> tuple:
+  """Body `b`'s geoms' (contype, conaffinity) and its own, as they stand."""
+  return ([(int(model.geom_contype[g]), int(model.geom_conaffinity[g])) for g in _geoms(model, b)],
+          (int(model.body_contype[b]), int(model.body_conaffinity[b])))
+
+
+def _put_away(model, b: int, treed: bool = True) -> tuple:
+  """...as a thing put away has them (`dishware.park_body`): no contype, a
+  film no conaffinity, and a solid geom its tree's `dishware.PARKED_BIT`
+  where it has a tree -- the body the same."""
+  bit = dw.PARKED_BIT if treed else 0
+  return ([(0, 0 if dw._is_film(model, g) else bit) for g in _geoms(model, b)], (0, bit))
+
+
 def test_put_away_what_a_table_cleared_adds_is_in_no_cast_meets_nothing_and_is_held():
   """As the dishware is (`test_table_job.py`): each body under the floor, in
-  the parked group no cast reads and no camera draws, its contacts off, a
-  free piece's weight held."""
+  the parked group no cast reads and no camera draws, its contacts off -- no
+  contype, and its tree's conaffinity on its solid geoms alone -- a free
+  piece's weight held."""
   model, data = _world()
   mujoco.mj_forward(model, data)
   assert restaurant.clearing_present(model) and restaurant.away(model, data, restaurant.TABLE)
   for name in cl.BODIES:
     b = model.body(name).id
     assert data.xpos[b][2] < 0.0, name
-    geoms = range(model.body_geomadr[b], model.body_geomadr[b] + model.body_geomnum[b])
-    assert all(model.geom_group[g] == PARKED_GROUP for g in geoms), name
-    assert not any(model.geom_contype[g] for g in geoms), name
-    assert all(model.geom_conaffinity[g] in (0, dw.PARKED_BIT) for g in geoms), name
+    assert all(model.geom_group[g] == PARKED_GROUP for g in _geoms(model, b)), name
+    assert _masks(model, b) == _put_away(model, b), name
     if name in cl.PIECES:
       assert model.body_gravcomp[b] == 1.0, name
   # ...and no geom's contype carries the bit its tree is built off (`test_cull.py`
@@ -361,48 +380,35 @@ def test_put_away_what_a_table_cleared_adds_is_in_no_cast_meets_nothing_and_is_h
   assert not CAST_GROUPS[PARKED_GROUP] and not UNCULLED_GROUPS[PARKED_GROUP]
 
 
-#: A box's corners, each half-size's sign.
-CORNERS = np.array([[x, y, z] for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0)])
-
-
-def _geoms(model, b: int) -> range:
-  return range(model.body_geomadr[b], model.body_geomadr[b] + model.body_geomnum[b])
-
-
-def _slack(model, b: int) -> float:
-  """How far inside MuJoCo 3.10's ray sphere for body `b` its farthest point
-  stays at its worst pose, m: the sphere's radius (its tree's box's
-  half-diagonal) less the farthest corner of any of its geoms, films too,
-  from the box's middle, less twice that middle's offset from the inertial
-  frame, which `mju_singleRay` adds unturned (`perception.cull`)."""
-  adr = model.body_bvhadr[b]
-  off, half = model.bvh_aabb[adr, :3], model.bvh_aabb[adr, 3:]
-  rot = np.empty(9)
-  mujoco.mju_quat2Mat(rot, model.body_iquat[b])
-  far = 0.0
-  for g in _geoms(model, b):
-    mat = np.empty(9)
-    mujoco.mju_quat2Mat(mat, model.geom_quat[g])
-    corners = model.geom_pos[g] + (model.geom_aabb[g, :3] + CORNERS * model.geom_aabb[g, 3:]) \
-        @ mat.reshape(3, 3).T
-    far = max(far, float(np.linalg.norm((corners - model.body_ipos[b]) @ rot.reshape(3, 3) - off,
-                                        axis=1).max()))
-  return float(np.linalg.norm(half)) - far - 2 * float(np.linalg.norm(off))
-
-
-def test_put_away_each_thing_has_its_tree_but_the_fork_and_holds_inside_its_sphere():
+def test_put_away_each_thing_has_its_tree_but_the_fork():
   """MuJoCo builds a body's tree only off geoms with a contact bit (#810):
-  put away with `dishware.PARKED_BIT`, each thing has one, and a cast
-  culls it by its sphere -- which holds the whole body, films too, at any
-  pose: no ray it meets is lost. The fork alone has none (its inertial frame
-  21.9 mm off its parts' box: #657's sphere), and the bin's frame is on its
-  walls' box, which a film's half-thickness put 0.2 mm off."""
+  put away, each thing's solid geoms carry `dishware.PARKED_BIT` and a film
+  nothing, so each has its tree -- but the fork, compiled with no bit, its
+  inertial frame 21.9 mm off its parts' box (#657's sphere: `test_cull.py`
+  reads every tree's)."""
   model, _ = _world()
   for name in (*restaurant.BODIES, *cl.BODIES):
     b = model.body(name).id
-    assert (model.body_bvhadr[b] < 0) == (name in dw.TREELESS), name
-    if name not in dw.TREELESS:
-      assert _slack(model, b) > -1e-9, name
+    treed = name not in dw.TREELESS
+    assert (model.body_bvhadr[b] >= 0) == treed, name
+    assert _masks(model, b) == _put_away(model, b, treed), name
+
+
+def test_put_away_at_run_time_is_put_away_as_compiled():
+  """A thing is put away in one state however it got there (#810's review):
+  set out and put away again, every geom's and body's contact masks and
+  groups are what the world compiles them with, its tree's bit with them --
+  so the world a restart compiles afresh carries on as the one it saved."""
+  model, data = _world()
+  def masks():
+    return [a.copy() for a in (model.geom_contype, model.geom_conaffinity, model.geom_group,
+                               model.body_contype, model.body_conaffinity)]
+  compiled = masks()
+  for kind in ("clear_table", "set_table"):
+    restaurant.set_out(model, data, restaurant.TABLE, 3, kind=kind)
+    assert not all(np.array_equal(a, b) for a, b in zip(masks(), compiled)), kind
+    restaurant.put_away(model, data, restaurant.TABLE)
+    assert all(np.array_equal(a, b) for a, b in zip(masks(), compiled)), kind
 
 
 def test_a_cast_meets_each_thing_put_away_where_one_ray_does():

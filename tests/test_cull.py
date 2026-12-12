@@ -19,12 +19,12 @@ import mujoco
 import numpy as np
 import pytest
 
-from pluggybot.activity.dishware import PARKED_BIT
+from pluggybot.activity import clearing, dishware
 from pluggybot.evaluation import counter as ct
 from pluggybot.home import restaurant, storeroom
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.world import home_spec
-from pluggybot.perception.cull import CULL_GROUP
+from pluggybot.perception.cull import CULL_GROUP, PARKED_GROUP
 from pluggybot.perception.depth import UNCULLED, DepthCamera
 from pluggybot.perception.lidar import Lidar, robot_geoms
 from pluggybot.robot import FIRST, SECOND
@@ -272,28 +272,74 @@ def _misplaced(model) -> dict:
   return out
 
 
-def test_no_body_welded_to_the_world_has_its_cull_sphere_misplaced():
-  worlds = {"the house's file": mujoco.MjModel.from_xml_path("models/home_world.xml"),
-            "the pair's": home_spec(second_at=(2.5, 0.5)).compile()}
+@pytest.fixture(scope="module")
+def worlds():
+  """The worlds the robots fly, compiled once for the checks that only read
+  them: the house's file, the pair's, and a check's of every kind."""
+  out = {"the house's file": mujoco.MjModel.from_xml_path("models/home_world.xml"),
+         "the pair's": home_spec(second_at=(2.5, 0.5)).compile()}
   for so in (ct.set_out(0), ct.drawer_set_out(0), ct.door_set_out(0), ct.cube_set_out(0),
-             ct.table_set_out(0)):
-    worlds[type(so).__name__] = ct.model_of(so)
+             ct.table_set_out(0), ct.stock_set_out(0), ct.clear_set_out(0)):
+    out[type(so).__name__] = ct.model_of(so)
+  return out
+
+
+def test_no_body_welded_to_the_world_has_its_cull_sphere_misplaced(worlds):
   assert {name: off for name, off in ((n, _misplaced(m)) for n, m in worlds.items()) if off} == {}
 
 
-def test_no_geom_in_any_world_meets_what_is_put_away_with_its_tree():
+def test_no_geom_in_any_world_meets_what_is_put_away_with_its_tree(worlds):
   """What is put away with its tree carries `dishware.PARKED_BIT` (#810):
   a geom whose contype carried it would meet it unseen, so none does, in
   the house's file, the pair's world and a check's of every kind."""
-  worlds = {"the house's file": mujoco.MjModel.from_xml_path("models/home_world.xml"),
-            "the pair's": home_spec(second_at=(2.5, 0.5)).compile()}
-  for so in (ct.set_out(0), ct.drawer_set_out(0), ct.door_set_out(0), ct.cube_set_out(0),
-             ct.table_set_out(0), ct.stock_set_out(0), ct.clear_set_out(0)):
-    worlds[type(so).__name__] = ct.model_of(so)
-  assert np.any(worlds["the pair's"].geom_conaffinity & PARKED_BIT), "the place is put away treed"
-  carry = {name: int(np.count_nonzero(m.geom_contype & PARKED_BIT))
-           + int(np.count_nonzero(m.flex_contype & PARKED_BIT)) for name, m in worlds.items()}
+  assert np.any(worlds["the pair's"].geom_conaffinity & dishware.PARKED_BIT), "put away treed"
+  carry = {name: int(np.count_nonzero(m.geom_contype & dishware.PARKED_BIT))
+           + int(np.count_nonzero(m.flex_contype & dishware.PARKED_BIT)) for name, m in worlds.items()}
   assert {name: n for name, n in carry.items() if n} == {}
+
+
+#: A box's corners, each half-size's sign.
+CORNERS = np.array([[x, y, z] for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0)])
+
+
+def _slack(model, b: int) -> float:
+  """How far inside MuJoCo 3.10's ray sphere for body `b` its farthest point
+  stays at its worst pose, m: the sphere's radius (its tree's box's
+  half-diagonal) less the farthest corner of any of its geoms, films too,
+  from the box's middle, less twice that middle's offset from the inertial
+  frame, which `mju_singleRay` adds unturned."""
+  adr = model.body_bvhadr[b]
+  off, half = model.bvh_aabb[adr, :3], model.bvh_aabb[adr, 3:]
+  rot = np.empty(9)
+  mujoco.mju_quat2Mat(rot, model.body_iquat[b])
+  far = 0.0
+  for g in range(model.body_geomadr[b], model.body_geomadr[b] + model.body_geomnum[b]):
+    mat = np.empty(9)
+    mujoco.mju_quat2Mat(mat, model.geom_quat[g])
+    corners = model.geom_pos[g] + (model.geom_aabb[g, :3] + CORNERS * model.geom_aabb[g, 3:]) \
+        @ mat.reshape(3, 3).T
+    far = max(far, float(np.linalg.norm((corners - model.body_ipos[b]) @ rot.reshape(3, 3) - off,
+                                        axis=1).max()))
+  return float(np.linalg.norm(half)) - far - 2 * float(np.linalg.norm(off))
+
+
+def test_every_thing_put_away_with_its_tree_holds_inside_its_sphere(worlds):
+  """A thing put away with its tree (#810) is culled by MuJoCo's sphere for
+  it, which must hold the whole body, films too, at any pose (#657: centred
+  on its inertial frame plus its box's offset unturned) -- read for every
+  body in the parked group with a tree, in every world, whatever its name: a
+  piece whose frame lies off its box goes in `dishware.TREELESS` (the
+  fork's, 21.9 mm), and the bin's frame is on its walls' box, which a film's
+  half-thickness put 0.2 mm off."""
+  slack = {}
+  for name, m in worlds.items():
+    for b in range(1, m.nbody):
+      geoms = range(m.body_geomadr[b], m.body_geomadr[b] + m.body_geomnum[b])
+      if m.body_bvhadr[b] >= 0 and len(geoms) and all(m.geom_group[g] == PARKED_GROUP for g in geoms):
+        slack[name, m.body(b).name] = _slack(m, b)
+  treed = set(restaurant.BODIES + clearing.BODIES) - set(dishware.TREELESS)
+  assert {b for w, b in slack if w == "the pair's"} >= treed, sorted(slack)
+  assert {k: round(v, 4) for k, v in slack.items() if v <= -1e-9} == {}
 
 
 def _both_casts(model, data, eye, dirs):

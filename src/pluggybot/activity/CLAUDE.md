@@ -35,7 +35,7 @@ root `CLAUDE.md` says how this file loads). The robot's own charging routine is
   COMPILED WITH ITS TREE: its solid geoms' conaffinity `dishware.PARKED_BIT`,
   WHICH NO CONTYPE MAY CARRY (#810; SimNotes, "A thing put away with its
   tree": MuJoCo 3.10 builds no tree off 0/0 geoms, and every ray tested each
-  geom); ⚠ a tree's sphere holds its body at any pose (#657, `test_clear.py`),
+  geom); ⚠ a tree's sphere holds its body at any pose (#657, `test_cull.py`),
   so the fork has none (`TREELESS`) and the bin's frame is on its walls' box
   -- ⚠ EVERY
   `mj_setConst` GOES THROUGH `dishware.set_const` (the two `redraw`s'; a test
