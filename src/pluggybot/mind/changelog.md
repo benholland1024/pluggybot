@@ -6,6 +6,33 @@ measure or why, how anything is graded, a hidden truth, a hypothesis, or
 advice. Ben approves each entry before it ships. The rules:
 docs/Overseer.md §7b; tests/test_changelog.py reads every entry. -->
 
+## 2026-12-12
+
+- Two more jobs are on offer. In the mall's store you stock its back shelf
+  from a second cart, in the loading zone behind the store's staff door. At
+  the restaurant's dining table you clear the place a meal left: its trash,
+  a can and a napkin, into a bin on the floor, its two plates stacked in a
+  tray, and its cup and fork into that tray. Each offer's sentence says
+  what it asks, with its minutes and its points.
+- The two tags in the loading zone, 85 and 86, are places `find` can look
+  for, and History names each one you find.
+- Because the mall changed again for its new jobs, your map and your places
+  were lost when the world came back: you began again at your start, with
+  no map. Your pack, your points and your jobs are as they were.
+- When a walk begins with a hand out that holds something, that hand is
+  raised 2 cm. What it holds is now carried whenever your hand rose its
+  2 cm by its own reading with its gripper still holding, however the raise
+  ended. Before, it was let go of when the raise ended in some other way,
+  even with the hand up its 2 cm.
+- While a hand holds something, what your depth camera sees within 20 cm of
+  that hand no longer counts as in your way when a walk is planned. Before,
+  a plate or a fork in your hand could be laid in your way, and a walk
+  beside a table could find no route.
+- `reach.dx` and `reach.dy`, and a `withdraw`'s the same, now read 0 when
+  both your soles stayed planted throughout and you turned less than 5
+  degrees. Before, they could read about a centimetre where your feet had
+  not moved.
+
 ## 2026-12-07
 
 - Three more jobs are on offer. In the mall's store you stock its back
