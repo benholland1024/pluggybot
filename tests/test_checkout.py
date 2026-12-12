@@ -1188,6 +1188,16 @@ def test_the_checkout_reference_brings_the_frame_s_hand_in_before_a_walk_carries
   assert moved(1) == []                                                               # the candle
 
 
+def _window_goal_at(body):
+  """Where in our reference's `item` (its def's statements, `body`) the
+  window's goal is set: the statement that gives `wz`, at the def's own
+  level or under the `if` that asks it only where the window is reached
+  for."""
+  import ast
+  return next(k for k, n in enumerate(body) if any(
+    isinstance(a, ast.Assign) and [getattr(t, "id", "") for t in a.targets] == ["wz"] for a in ast.walk(n)))
+
+
 def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to_the_mat():
   """A walk's hand-over lifts a hand that holds something 2 cm and lets go of
   one whose lift does not end on its distance (`mission.CARRY_LIFT_M`): from
@@ -1209,8 +1219,7 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
   sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
            and getattr(n.value.func, "id", "") in ("side", "past")]
   assert len(sides) == 2, ast.unparse(ast.Module(body=body, type_ignores=[]))
-  first = 1 + next(k for k, n in enumerate(body) if isinstance(n, ast.Assign)
-                   and [getattr(t, "id", "") for t in n.targets] == ["wz"])
+  first = 1 + _window_goal_at(body)
   carried, stopped = (0.30, 0.20, 1.02), (0.36, 0.17, 1.00)
 
   def window(p, reaches, read_on):
@@ -1257,8 +1266,7 @@ def test_the_checkout_reference_asks_the_candle_s_window_goal_where_its_arm_keep
   body = ast.parse(item).body[0].body
   sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
            and getattr(n.value.func, "id", "") == "past"]
-  first = 1 + next(k for k, n in enumerate(body) if isinstance(n, ast.Assign)
-                   and [getattr(t, "id", "") for t in n.targets] == ["wz"])
+  first = 1 + _window_goal_at(body)
 
   def asked(i, wy):
     ys = []
@@ -1279,6 +1287,55 @@ def test_the_checkout_reference_asks_the_candle_s_window_goal_where_its_arm_keep
   assert asked(1, gate) == [gate, gate]                              # at the gate or nearer: as read
   assert asked(1, 0.2149) == [0.2149, 0.2149]
   assert asked(0, 0.2741) == [0.2741, 0.2741]                        # the frame: never moved
+
+
+def test_the_checkout_reference_reads_the_window_s_goal_only_where_it_reaches_for_the_window():
+  """Where the register counts a product's code on the way in, the trip asks
+  no look at the scanner and no reach to its window, and goes on to the mat:
+  the last look before it may then be one that read nothing -- the pick's
+  look at its pre-grasp, or `near`'s last before the register returned it --
+  and such a look leaves no reading (`steps.forget_readings`), so the
+  window's goal read off the scanner's tag there would end the run with the
+  product read once and still in the hand (#764's review: 83 trips of 1,558
+  over c84cb9c3's 800 flights went on so, the look before each having
+  read). So the goal is read only where the window is reached for. Read off
+  our reference's own source: the window's statements run where the register
+  has counted the code and no look left a reading, and where it has not and
+  the scanner's tag reads."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  body = ast.parse(item).body[0].body
+  sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
+           and getattr(n.value.func, "id", "") == "past"]
+  assert len(sides) == 2, ast.unparse(ast.Module(body=body, type_ignores=[]))
+  given = next(k for k, n in enumerate(body) if isinstance(n, ast.Assign)
+               and [getattr(t, "id", "") for t in n.targets] == ["p"])
+  terms = solutions._checkout_terms()
+
+  def window(counted, seen=None):
+    made = []
+
+    def read(name):
+      if name == "register.lines":
+        return 1 if counted else 0
+      if name.startswith("spot."):
+        if seen is None:
+          # ...a look that read nothing left no reading: in a run, reading one ends it
+          raise LookupError(f"{name} has no reading")
+        return dict(zip(("spot.x", "spot.y", "spot.z"), seen))[name]
+      return {"left.x": 0.30, "left.y": 0.20, "left.z": 1.02}[name]
+    ns = {"i": 1, "j": 0, "l": 0, "read": read, "wait": lambda s: made.append(("wait", s)) or True,
+          "reach": lambda hand, x, y, z, *turn: made.append(("reach", x, y, z)) or True}
+    exec(compile(ast.Module(body=body[given:sides[1]], type_ignores=[]), "item", "exec"), ns)
+    return made
+  # ...counted on the way in: nothing read off the scanner's tag, nothing reached for
+  assert window(counted=True) == []
+  # ...not counted: the candle's window goal off the scanner's tag as ever, then the reach back
+  made = window(counted=False, seen=(0.62, 0.23, 0.95))
+  assert made[0] == ("reach", pytest.approx(0.62 - solutions.CODE_BEFORE - solutions.CODE_FROM_GRIP["candle"][0]),
+                     pytest.approx(0.23), pytest.approx(0.95 + terms["window"] + terms["candle_z"]))
+  assert made[-1] == ("reach", 0.30, 0.20, 1.02)
 
 
 def _pick_turns(i, turned, left):

@@ -1463,7 +1463,7 @@ CHECKOUT_ITEM = '''def item(t,i):
   if read("register.lines")<=l:square(89,88,%(win_square)g)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(win_left)g,0,%(win_in)g)
   p=read("register.lines")<=l;k=0
-  wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
+  if p:wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
   ax=read("left.x");ay=read("left.y");az=read("left.z")
   if p:
     if not reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0):k=1
