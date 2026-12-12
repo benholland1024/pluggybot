@@ -81,7 +81,8 @@ tag watched (`watch.py`) too.
 - ⚠ A GEOM PAST A SENSOR'S REACH IS LEFT OUT OF ITS CAST, WELDED TO THE WORLD
   OR NOT (`perception.cull.Cull`, #560, #775; the LIDAR's and the depth
   camera's): every geom costs every ray, reachable or not, a body with no
-  bounding-volume tree in full (the place's dishware) -- judged afresh each
+  bounding-volume tree in full (the store's stock put away; the restaurant's
+  things have theirs, `activity/CLAUDE.md`) -- judged afresh each
   cast where the cast meets it. ⚠ NEVER THE SENSOR'S OWN ROBOT, NOR A ROBOT THE
   DEPTH CAMERA FILTERS: it reads them past its range gate (`self_fraction`, and
   whether its peer stream draws), so a geom that moves leaves a depth frame

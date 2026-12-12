@@ -19,6 +19,7 @@ import mujoco
 import numpy as np
 import pytest
 
+from pluggybot.activity.dishware import PARKED_BIT
 from pluggybot.evaluation import counter as ct
 from pluggybot.home import restaurant, storeroom
 from pluggybot.humanoid import model as hm
@@ -278,6 +279,21 @@ def test_no_body_welded_to_the_world_has_its_cull_sphere_misplaced():
              ct.table_set_out(0)):
     worlds[type(so).__name__] = ct.model_of(so)
   assert {name: off for name, off in ((n, _misplaced(m)) for n, m in worlds.items()) if off} == {}
+
+
+def test_no_geom_in_any_world_meets_what_is_put_away_with_its_tree():
+  """What is put away with its tree carries `dishware.PARKED_BIT` (#810):
+  a geom whose contype carried it would meet it unseen, so none does, in
+  the house's file, the pair's world and a check's of every kind."""
+  worlds = {"the house's file": mujoco.MjModel.from_xml_path("models/home_world.xml"),
+            "the pair's": home_spec(second_at=(2.5, 0.5)).compile()}
+  for so in (ct.set_out(0), ct.drawer_set_out(0), ct.door_set_out(0), ct.cube_set_out(0),
+             ct.table_set_out(0), ct.stock_set_out(0), ct.clear_set_out(0)):
+    worlds[type(so).__name__] = ct.model_of(so)
+  assert np.any(worlds["the pair's"].geom_conaffinity & PARKED_BIT), "the place is put away treed"
+  carry = {name: int(np.count_nonzero(m.geom_contype & PARKED_BIT))
+           + int(np.count_nonzero(m.flex_contype & PARKED_BIT)) for name, m in worlds.items()}
+  assert {name: n for name, n in carry.items() if n} == {}
 
 
 def _both_casts(model, data, eye, dirs):

@@ -31,7 +31,13 @@ root `CLAUDE.md` says how this file loads). The robot's own charging routine is
   SERVED, ITS DISHWARE IS PUT AWAY BETWEEN JOBS (`restaurant.attach`,
   `dishware.park`/ `place`): a metre under the floor, contacts off -- ⚠ the
   BODY's broadphase masks with its geoms' (switched alone, the pieces fell 4 m
-  in a second) -- weight held (`gravcomp`), in `cull.PARKED_GROUP` -- ⚠ EVERY
+  in a second) -- weight held (`gravcomp`), in `cull.PARKED_GROUP` -- ⚠
+  COMPILED WITH ITS TREE: its solid geoms' conaffinity `dishware.PARKED_BIT`,
+  WHICH NO CONTYPE MAY CARRY (#810; SimNotes, "A thing put away with its
+  tree": MuJoCo 3.10 builds no tree off 0/0 geoms, and every ray tested each
+  geom); ⚠ a tree's sphere holds its body at any pose (#657, `test_clear.py`),
+  so the fork has none (`TREELESS`) and the bin's frame is on its walls' box
+  -- ⚠ EVERY
   `mj_setConst` GOES THROUGH `dishware.set_const` (the two `redraw`s'; a test
   fails on a bare one in `src/`): it counts afresh the bodies whose weight is
   held (`ngravcomp`), MuJoCo holds none while that is 0, and counted with the

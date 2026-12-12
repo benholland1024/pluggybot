@@ -7408,8 +7408,8 @@ bounding-volume tree, so `mj_multiRay` tested every ray against its 25 geoms
 in full wherever it stood. At the pair's walks in the house it cost 1.1 ms of
 a LIDAR frame's 11.6 and 1.6 of a depth frame's 15.4, a tenth of each, where
 the counter's 26 props, each body with its tree, cost nothing measurable.
-Compiled with a tree, the place set out costs a far cast nothing too, but
-the served table job's flights part (not built). On one pod the pair's walks
+Compiled with its tree since #810 ("A thing put away with its tree"), the
+place set out costs a far cast nothing too. On one pod the pair's walks
 ran 4.0 % faster with the place set out and both robots in the house, 3.5 %
 with one in the park, the casts 0.87-0.89 of their time; put away, within
 noise. ⚠ Against no cull at all, #560's welded cull already parts the pair's
@@ -14558,10 +14558,10 @@ bin on the floor beyond the table's south-east corner, by our reference
   14 % (2.4 ms of 17.0, at 5400 and 8400 rays), the two plates 58 % of that:
   each geom costs 35-46 us a cast, a plate's as the tray's and the bin's, so
   the cost is the count -- 18 geoms a plate, 6 the tray and the bin -- each
-  tested by every ray in reach (put away when compiled, they have no
-  bounding-volume tree: "The cull for what moves"). Of the eight free things
-  out, the cup, the can and the candle never sleep, and every step pays their
-  contacts. Put away, they cost nothing measurable.
+  tested by every ray in reach (compiled put away 0/0, they had no
+  bounding-volume tree until #810: "A thing put away with its tree"). Of the
+  eight free things out, the cup, the can and the candle never sleep, and
+  every step pays their contacts. Put away, they cost nothing measurable.
 
 ## A reach's bow under a shelf's board (issue #763)
 
@@ -15645,6 +15645,44 @@ the carry pose, and nothing cleared them once the robot had turned away.
   mapped that the camera saw only beside a held hand (an open drawer, or a
   cupboard door while its handle is held; let go, the next three level frames
   in view lay it again).
+
+## A thing put away with its tree (issue #810)
+
+MuJoCo 3.10's compiler builds a body's bounding-volume tree only off geoms
+with a contact bit ("drop visual-only elements", `user_objects.cc`); a body
+with none has no tree (`body_bvhadr` -1), and `mj_multiRay` gives a body its
+sphere test, and each geom its cull by angle, only where it has one. Compiled
+put away 0/0 (`dishware.park_body`), all nine of the restaurant's things had
+none: wherever they stood, every ray in reach tested each of their 50 geoms
+in full. With the place cleared set out beside the pacing pair they took
+16.5 % of its casts (C14 read 14 %).
+
+- **The bit.** Put away, each solid geom compiles with contype 0 and
+  conaffinity `dishware.PARKED_BIT` (1 << 30), a bit no geom's contype
+  carries (`test_cull.py` reads every world), so nothing can meet it, and
+  MuJoCo builds the body its tree. A film stays 0/0, in no tree. The tree is
+  the compiled one: `_switch` puts a body away 0/0 at run time, and it stays.
+  The store's stock is still compiled 0/0, with no tree.
+- **The sphere.** MuJoCo centres a body's sphere on its inertial frame plus
+  its box's offset UNTURNED (#657), so a tree must hold the whole body, films
+  too, at any pose: the sphere's radius, less the farthest corner from the
+  box's middle, less twice the offset, at or above 0 (`test_clear.py`). The
+  fork's frame lies 21.9 mm off its parts' box (-43 mm; treed, 4 of 24 rays
+  at its corners from below went through it), so it has no tree. The bin's
+  frame was on the box of all its geoms, 0.2 mm off its walls' box by its
+  film's half-thickness (-0.4 mm). It is on the walls' box now: the bin is a
+  mocap body, so no dynamics move (only `light_poscom0`, which no light
+  reads).
+- **What it moves.** Every ray reads as it did, bit for bit (291,600 rays with
+  the place cleared set out, 306,000 with it away), and with the things put
+  away every qpos is the same (15,631 steps of the pacing pair). Set out, the
+  same contacts come in another order from the first step: between two bodies
+  that each have a tree MuJoCo's midphase takes the pairs by tree
+  (`mj_collideTree`) and sorts them by their geom ids, type-swapped, where the
+  all-to-all loop gave them in its own order (the plate's floor against the
+  table's top came first, now its walls do). So a flight with the things set
+  out parts at the last bit from its first step. The fingerprints do not
+  move: they hash no contact mask and no inertial frame.
 
 ## Debugging workflow that worked
 

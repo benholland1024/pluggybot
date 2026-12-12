@@ -9,9 +9,10 @@ reach, cost the served pair a sixth of its speed. A geom whose every point
 lies past what a sensor can read could only come back as what that sensor
 already counts as nothing, so a cast without it is the same reading -- each
 sensor states why at its own call, and what it keeps whatever the distance.
-Welded to the world or not (#775): a body with no bounding-volume tree (the
-place's dishware, compiled put away) costs every ray in full wherever it
-stands, and set out it cost the casts a tenth.
+Welded to the world or not (#775): a body with no bounding-volume tree costs
+every ray in full wherever it stands -- MuJoCo builds one only off geoms
+with a contact bit, so what the restaurant puts away carries
+`dishware.PARKED_BIT` (#810; the store's stock has no tree yet).
 
 `static_inertials` is the other half: what keeps MuJoCo's own culling of a
 whole body from leaving out a body a ray does meet (SimNotes, "A ray through

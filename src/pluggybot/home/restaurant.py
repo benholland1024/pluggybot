@@ -83,16 +83,16 @@ CLEAR_PARK_AT = _clear_middles()
 
 
 def attach(spec, draw: int = 0) -> None:
-  """The dishware into a world's `spec`, put away (`dishware.park_spec`):
-  the pieces at draw `draw`'s weights and friction -- what an offer draws
-  afresh into the compiled world (`redraw`) -- the card a mocap body the
-  job moves."""
+  """The dishware into a world's `spec`, put away (`dishware.park_spec`)
+  with its trees: the pieces at draw `draw`'s weights and friction -- what
+  an offer draws afresh into the compiled world (`redraw`) -- the card a
+  mocap body the job moves."""
   so = ct.table_set_out(draw)
   dw.attach_card(spec, so.card[:2], so.card[2], SURFACE_Z, mocap=True)
   for name, (x, y, yaw) in so.pieces.items():
     dw.ATTACH[name](spec, (x, y), yaw, SURFACE_Z, getattr(so.load, f"{name}_kg"),
                     so.load.friction)
-  dw.park_spec(spec, BODIES, PARK_AT)
+  dw.park_spec(spec, BODIES, PARK_AT, tree=True)
 
 
 def attach_clearing(spec, draw: int = 0) -> None:
@@ -100,7 +100,8 @@ def attach_clearing(spec, draw: int = 0) -> None:
   (`dishware.park_body`, by the bodies themselves: a house with a robot in
   it finds none added after it by name until it is compiled): the second
   plate and the trash at draw `draw`'s weights and friction, the tray and
-  the bin -- each where a clear's set-out puts it, then parked."""
+  the bin -- each where a clear's set-out puts it, then parked with its
+  tree."""
   so = ct.clear_set_out(draw)
   bodies = {}
   for name in cl.PIECES:
@@ -111,7 +112,7 @@ def attach_clearing(spec, draw: int = 0) -> None:
   x, y, yaw = so.containers["bin"]
   bodies["bin"] = cl.attach_bin(spec, (x, y), yaw)
   for name, body in bodies.items():
-    dw.park_body(body, CLEAR_PARK_AT[name])
+    dw.park_body(body, CLEAR_PARK_AT[name], tree=True)
 
 
 def present(model) -> bool:

@@ -214,36 +214,58 @@ def attach_card(spec, at, yaw: float, z: float, tags: bool = True, name: str = "
 #: comes and a visitor's page never looks -- belt and braces with its geom
 #: group, which every cast leaves out.
 PARK_Z = -1.0
+#: What a put-away body's solid geoms compile with, given its tree
+#: (`park_body`): this conaffinity and no contype. MuJoCo 3.10 builds a
+#: body's bounding-volume tree only from geoms with a contact bit, and
+#: without one every ray tested each geom in full (the place's things, a
+#: sixth of the pair's casts beside them: #810). ⚠ NO GEOM'S CONTYPE MAY
+#: CARRY IT, or that geom meets what is put away (a test reads every world).
+PARKED_BIT = 1 << 30
+#: The put-away bodies compiled with no tree all the same: MuJoCo's ray cull
+#: centres a body's sphere off its inertial frame unturned (#657), and the
+#: fork's frame lies 21.9 mm off its parts' box -- treed, rays at its far end
+#: went through it (a test reads every other tree's slack).
+TREELESS = ("fork",)
 
 
 def _is_film(model, g: int) -> bool:
   """A tag printed on a piece or the card (`_film`'s): it never collides."""
-  return model.geom(g).name.endswith("_tag")
+  return _film_name(model.geom(g).name)
+
+
+def _film_name(name: str) -> bool:
+  return name.endswith("_tag")
 
 
 def _geoms(model, body: int) -> range:
   return range(int(model.body_geomadr[body]), int(model.body_geomadr[body] + model.body_geomnum[body]))
 
 
-def park_spec(spec, names, at: dict) -> None:
+def park_spec(spec, names, at: dict, tree: bool = False) -> None:
   """The bodies `names` (the pieces and the card, attached) compiled PUT
   AWAY: each `at[name]` (x, y) at `PARK_Z`, its geoms' contacts off and in
-  the parked group, a piece's weight held (`gravcomp`). Its live masks are
-  its kind's (`_film`), so nothing of them need be kept."""
+  the parked group, a piece's weight held (`gravcomp`) -- with its tree,
+  `tree` (`park_body`). Its live masks are its kind's (`_film`), so nothing
+  of them need be kept."""
   for name in names:
-    park_body(spec.body(name), at[name])
+    park_body(spec.body(name), at[name], tree)
 
 
-def park_body(body, xy) -> None:
+def park_body(body, xy, tree: bool = False) -> None:
   """One body of a spec compiled put away (`park_spec`'s), at `xy` (x, y) at
   `PARK_Z` -- the body itself, as `add_body` returned it: a spec with a
-  robot attached finds no body added after it by its name (#736)."""
+  robot attached finds no body added after it by its name (#736). `tree`:
+  its solid geoms carry `PARKED_BIT`, so MuJoCo builds the body its tree
+  (none in `TREELESS`); a film never collides, so it is in no tree. The
+  tree is the compiled one: `_switch` puts a body away 0/0 and it stays."""
   from pluggybot.perception.cull import PARKED_GROUP
   body.pos = [float(xy[0]), float(xy[1]), PARK_Z]
   if not body.mocap:
     body.gravcomp = 1.0
+  treed = tree and body.name not in TREELESS
   for geom in body.geoms:
-    geom.contype, geom.conaffinity, geom.group = 0, 0, PARKED_GROUP
+    bit = PARKED_BIT if treed and not _film_name(geom.name) else 0
+    geom.contype, geom.conaffinity, geom.group = 0, bit, PARKED_GROUP
 
 
 def _switch(model, body: int, live: bool) -> None:

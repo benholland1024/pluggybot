@@ -5,8 +5,8 @@ two things they are cleared into: a tray on the table for the dishes and a
 bin on the floor for the trash. Live only while a job sets them out, as the
 dishware is (whose put-away this uses): compiled PUT AWAY
 (`dishware.park_body`) -- under the floor, contacts off, a piece's weight
-held, in the geom group no sensor casts against and no camera draws -- and
-set out by an offer (`place`).
+held, in the geom group no sensor casts against and no camera draws, each
+with its tree -- and set out by an offer (`place`).
 
 Each is a few primitives the hands and the cameras already handle (#757's
 table of pieces, measured on 11-26):
@@ -131,7 +131,9 @@ def _box_body(spec, name: str, at, yaw: float, z: float, inside, wall: float, fl
   """An open box standing at `at` (x, y) on the surface `z` up, turned `yaw`:
   its floor and four walls `height` over the surface, a mocap body with its
   inertial frame unturned on its box's middle (a ray's cull: a body that
-  moves keeps MuJoCo's bug where that frame is turned, `perception.cull`)."""
+  moves keeps MuJoCo's bug where that frame is turned, `perception.cull`) --
+  the walls' and the floor's box, MuJoCo's tree's: a tag's film is in none
+  (`dishware.park_body`)."""
   import mujoco
   body = spec.worldbody.add_body(name=name, pos=[float(at[0]), float(at[1]), float(z)],
                                  quat=dw._yaw_quat(yaw), mocap=True)
@@ -177,9 +179,6 @@ def attach_bin(spec, at, yaw: float, tags: bool = True, name: str = "bin"):
                   size=[half, FILM / 2, half],
                   pos=[0.0, BIN_IN[1] + BIN_WALL + FILM / 2, BIN_TAG_Z],
                   contype=0, conaffinity=0, mass=0.0, material=dw._material(spec, TAG_OF["bin"]))
-    # ...the box's middle moved by the film's half-thickness: the inertial
-    # frame stays on it (`_box_body`)
-    body.ipos = [0.0, FILM / 2, BIN_H / 2]
   return body
 
 

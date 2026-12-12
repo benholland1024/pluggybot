@@ -350,11 +350,98 @@ def test_put_away_what_a_table_cleared_adds_is_in_no_cast_meets_nothing_and_is_h
     assert data.xpos[b][2] < 0.0, name
     geoms = range(model.body_geomadr[b], model.body_geomadr[b] + model.body_geomnum[b])
     assert all(model.geom_group[g] == PARKED_GROUP for g in geoms), name
-    assert not any(model.geom_contype[g] or model.geom_conaffinity[g] for g in geoms), name
+    assert not any(model.geom_contype[g] for g in geoms), name
+    assert all(model.geom_conaffinity[g] in (0, dw.PARKED_BIT) for g in geoms), name
     if name in cl.PIECES:
       assert model.body_gravcomp[b] == 1.0, name
+  # ...and no geom's contype carries the bit its tree is built off (`test_cull.py`
+  # reads every world): nothing can meet it
+  assert not np.any(model.geom_contype & dw.PARKED_BIT)
   assert not mujoco.MjvOption().geomgroup[PARKED_GROUP]
   assert not CAST_GROUPS[PARKED_GROUP] and not UNCULLED_GROUPS[PARKED_GROUP]
+
+
+#: A box's corners, each half-size's sign.
+CORNERS = np.array([[x, y, z] for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0)])
+
+
+def _geoms(model, b: int) -> range:
+  return range(model.body_geomadr[b], model.body_geomadr[b] + model.body_geomnum[b])
+
+
+def _slack(model, b: int) -> float:
+  """How far inside MuJoCo 3.10's ray sphere for body `b` its farthest point
+  stays at its worst pose, m: the sphere's radius (its tree's box's
+  half-diagonal) less the farthest corner of any of its geoms, films too,
+  from the box's middle, less twice that middle's offset from the inertial
+  frame, which `mju_singleRay` adds unturned (`perception.cull`)."""
+  adr = model.body_bvhadr[b]
+  off, half = model.bvh_aabb[adr, :3], model.bvh_aabb[adr, 3:]
+  rot = np.empty(9)
+  mujoco.mju_quat2Mat(rot, model.body_iquat[b])
+  far = 0.0
+  for g in _geoms(model, b):
+    mat = np.empty(9)
+    mujoco.mju_quat2Mat(mat, model.geom_quat[g])
+    corners = model.geom_pos[g] + (model.geom_aabb[g, :3] + CORNERS * model.geom_aabb[g, 3:]) \
+        @ mat.reshape(3, 3).T
+    far = max(far, float(np.linalg.norm((corners - model.body_ipos[b]) @ rot.reshape(3, 3) - off,
+                                        axis=1).max()))
+  return float(np.linalg.norm(half)) - far - 2 * float(np.linalg.norm(off))
+
+
+def test_put_away_each_thing_has_its_tree_but_the_fork_and_holds_inside_its_sphere():
+  """MuJoCo builds a body's tree only off geoms with a contact bit (#810):
+  put away with `dishware.PARKED_BIT`, each thing has one, and a cast
+  culls it by its sphere -- which holds the whole body, films too, at any
+  pose: no ray it meets is lost. The fork alone has none (its inertial frame
+  21.9 mm off its parts' box: #657's sphere), and the bin's frame is on its
+  walls' box, which a film's half-thickness put 0.2 mm off."""
+  model, _ = _world()
+  for name in (*restaurant.BODIES, *cl.BODIES):
+    b = model.body(name).id
+    assert (model.body_bvhadr[b] < 0) == (name in dw.TREELESS), name
+    if name not in dw.TREELESS:
+      assert _slack(model, b) > -1e-9, name
+
+
+def test_a_cast_meets_each_thing_put_away_where_one_ray_does():
+  """Rays at every corner of each put-away thing's geoms from six sides, the
+  thing turned eight ways: one `mj_multiRay` an eye (MuJoCo's cull by a body's
+  sphere and a geom's angles) meets what one `mj_ray` a ray does."""
+  model, data = _world()
+  mujoco.mj_kinematics(model, data)
+  parked = np.zeros(6, dtype=np.uint8)
+  parked[PARKED_GROUP] = 1
+  rng = np.random.default_rng(810)
+  turns = [[math.cos(a / 2), 0.0, 0.0, math.sin(a / 2)] for a in np.arange(4) * math.pi / 2]
+  turns += [q / np.linalg.norm(q) for q in rng.normal(size=(4, 4))]
+  one = np.zeros(1, dtype=np.int32)
+  for name in (*restaurant.BODIES, *cl.BODIES):
+    b = model.body(name).id
+    for quat in turns:
+      if model.body_mocapid[b] >= 0:
+        data.mocap_quat[model.body_mocapid[b]] = quat
+      else:
+        q = model.jnt_qposadr[model.body_jntadr[b]]
+        data.qpos[q + 3:q + 7] = quat
+      mujoco.mj_kinematics(model, data)
+      aims = np.concatenate([data.geom_xpos[g] + (model.geom_aabb[g, :3] + 0.9 * CORNERS * model.geom_aabb[g, 3:])
+                             @ data.geom_xmat[g].reshape(3, 3).T for g in _geoms(model, b)])
+      for side in np.vstack([np.eye(3), -np.eye(3)]):
+        eye = data.xpos[b] + 0.6 * side
+        dirs = aims - eye
+        dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
+        n = len(dirs)
+        multi, multi_at = np.zeros(n, dtype=np.int32), np.zeros(n)
+        mujoco.mj_multiRay(model, data, eye, dirs.ravel(), parked, 1, -1, multi, multi_at, None, n,
+                           mujoco.mjMAXVAL)
+        hit, at = np.zeros(n, dtype=np.int32), np.zeros(n)
+        for i, v in enumerate(dirs):
+          at[i] = mujoco.mj_ray(model, data, eye, v, parked, 1, -1, one)
+          hit[i] = one[0]
+        assert np.array_equal(multi, hit) and np.allclose(multi_at, at, rtol=0.0, atol=1e-12), \
+            f"{name} turned {np.round(quat, 3)}, from {side}: {int(np.count_nonzero(multi != hit))} of {n}"
 
 
 def test_set_out_each_piece_rests_where_it_is_laid_apart_from_the_rest():
