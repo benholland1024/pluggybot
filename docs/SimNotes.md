@@ -1261,7 +1261,9 @@ unknown -- or floor it has mapped and not yet looked over with no wall
 between; else a lattice point in the unknown. A fresh quadruped found the
 lab from 3 m errors in all eight directions (62-272 s, median 94), and from
 the facility's own address, which lands in its storeroom a wall from the
-lab, in 123-157 s.
+lab, in 123-157 s. Inside the address's building, the lattice in the unknown
+that a walk reaches now comes first (#796: "A find looks inside its
+address's building first", below).
 
 **The walk to where it should be is as long as the walk** (#698). A
 robot that remembers a job's area walks first to where the area's tag
@@ -1384,6 +1386,67 @@ box's render, 1.6 % of real time per walking robot.
 
 **Still open.** Loop closure (#381): a place's frame is the one the map was
 laid in. The address is a fixed offset, not a GPS sensor.
+
+## A find looks inside its address's building first (issue #796's option 2)
+
+A `find` searched round its job's address: its own floor first (a frontier
+of its map, or a lattice point 2.5 m apart on floor it knows and has not
+looked over), then the lattice in space its map has not mapped, each by the
+walk from the address. From the mall's address, which is in its dining room,
+the shop's tag 70 is behind the shop's door: the robot came in from the
+street and had mapped the dining room, the alley's floor and the street, and
+the shop it had not seen came after every floor its map held, the alley's
+too. On the tree before (6c48ff15), `stock_shelf` from the garden at draw 23
+ran out of its 600 s at its 11th viewpoint, the shop never looked into.
+
+- **The rule** (`places.building`, `next_viewpoint`'s `inside`). The address's
+  building is read off the robot's OWN planning map, never the world's rooms
+  (#419) nor the places it has found (each hangs on a wall the map already
+  holds): its solid cells joined across every gap under `DOOR_M` (1.6 m; the
+  served world's doors are 1.0-1.5 m, its streets and alleys 3 m or more), the
+  piece most of 64 rays from the address meet first within the LIDAR's 8 m,
+  where at least 32 do, and the smallest rectangle round it, less `INSIDE_M`
+  (0.15 m). Inside it: the lattice in space the map has not mapped that a walk
+  reaches, then its own floor, then the lattice no walk reaches; then outside
+  it, the old order. With no building, the old order throughout.
+- **Why the unmapped lattice first.** Option 2 read literally (the building's
+  floor first, then its unseen lattice) left the shop after the dining room's
+  floor it had not looked over, and reached the shop's tag within 360 s in 0 of
+  8 emulated cases, against 8 of 8 (`c/variants.py` in
+  `~/pluggybot-training/loop-1212/b29-rooms/`).
+- **The third tier is assumed.** A lattice point inside that no walk reaches is
+  a closet the map has walled, or a room behind a door the walks hold shut. No
+  map has held one: 0 of 25 real calls (replayed on three flights' own maps),
+  0 of 103 emulated cases, and on the pod 0 of 449 calls with a building in
+  head's 743 flights. It is kept on option 2's own words, inside the building
+  before the lattice goes further out.
+- **What it gave** (one pod, base 6c48ff15 beside head de0ada53, 1,506
+  flights). The shelf's and the far shelf's finds of tag 70 from the mall's
+  address, paired over 127 draws: head faster in 127, slower in 0, the paired
+  median 181 s shorter; out of time head 0, base 5; found within 360 s head
+  127, base 0. Ben's bar of 11-16 met: over the ten offered kinds, tour and
+  sealed (640 pairs), head 553 passes and 1 fall against base's 550 and 2, and
+  no kind held out worse by more than one pass or one fall; every pair the
+  rule never acted in walked the base's walks bit for bit (516 of 516). Every
+  place tag from its building's address from three or four starts, 103 cases
+  flown as real finds: made within 600 s head 103, base 99, no new time-out;
+  within 360 s head 91, base 76; head slower in 11, by 12 to 134 s, all in the
+  house (room_west's 73 from the garden 292 to 426 s), each still found.
+- **What it costs.** Where a room was seen through its door, the find looks
+  into the rooms it has not seen first: room_west's tag 73 from the house's
+  address, the robot starting at its station, took 307 s against 263 s (+44 s,
+  both within 360 s). `building` costs 45 ms a pick on the full served grid
+  (840 x 1020), about 0.1 % of a find's wall time.
+- **What it gives up.** A door wider than `DOOR_M` splits a building's walls:
+  under 32 rays on one piece there is no building and the order is the old
+  one. Anything solid within `DOOR_M` of the walls joins them: on a swept map
+  of the town the house's rectangle takes in its gardens, beyond its address's
+  7.5 m; the mall and the facility stay apart, and the park has no building.
+
+**What is true now:** a find from an address inside a building its own map
+walls on at least half its sides looks into that building's unseen rooms,
+nearest by the walk first, before its own floor there and before anything
+outside.
 
 ## Lost after a long explore, and found again (issue #422)
 
