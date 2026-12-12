@@ -879,7 +879,11 @@ scanner, the tags, the mat and the products move the geometry's
 fingerprint, so a flight puts them into its own (`scripts/solve.py --feature
 checkout`); the kind `checkout` is in no cadence, paid nothing, `shown:
 false`, its sentence and its directions (`places.json`'s `shop_checkout`)
-drafts for Ben.
+drafts for Ben. Its products keep the tags 76 and 77 the shelf's stock
+carries too (`activity/stock.py`; the shop's shelf is in every served house):
+in a house whose stocking job can be set out beside it, a look could not tell
+the two jobs' candles or frames apart, so a served checkout needs tags of its
+own or set-outs that never overlap (#764's review).
 
 **What it cannot grade**, beyond §6: whether a read came from the robot's
 presentation or from a product passed through the window's field (a read is
