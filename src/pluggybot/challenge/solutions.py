@@ -1650,12 +1650,10 @@ CHECKOUT_STAND_FORWARD = 0.065
 CHECKOUT_FRAME_BACK = 0.02
 #: How far the mat's approach (`bag`) steps back after a look that reads
 #: nothing where no look in it has read the mat's tag, m, before it looks
-#: again: on c84cb9c3's draws 13800-14199, 12 frame set-downs of 383 read
-#: nothing at all three looks, stood still between them, and ended the run at
-#: the bare look after -- none read the tag again from where it stood. They
-#: stood a median 8 cm nearer the mat than the rest: by the stance's distance
-#: from it, nearest first (the nearest band open, the rest 5 cm wide), the
-#: looks failed 3 times of 6, 5 of 34, 3 of 91, 1 of 138 and 0 of 114.
+#: again: standing still between its looks, 12 frame set-downs of 383 read
+#: nothing at all three, a median 8 cm nearer the mat than the rest, and
+#: ended the run at the bare look after; stepped back, the look after read it
+#: at all 16 set-downs it acted on (SimNotes, "A checkout at the store").
 CHECKOUT_SPOT_BACK = 0.1
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the

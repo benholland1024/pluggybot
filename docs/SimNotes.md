@@ -15763,6 +15763,17 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   ended at a look after a step that read nothing, 9 of them on a step toward the tag, which at both draws probed put
   it under a corner of the frame's panel; the candle's 71 looks all read. So where a look after a step reads nothing,
   the tag's place is reckoned from the last look by the step's own report.
+- **Where no look has read the mat's tag, the approach looks again a step back** (`CHECKOUT_SPOT_BACK`; the loop of
+  12-12's A34 and A35): on c84cb9c3's draws 13800-14199 (one pod, an EPYC 7B13), 12 frame set-downs of 383 read
+  nothing at all three looks, stood still between them, and ended the run at the bare look after -- none read the tag
+  again from where it stood. They stood a median 8 cm nearer the mat than the rest: by the stance's distance from it,
+  nearest first (the nearest band open, the rest 5 cm wide), the looks failed 3 times of 6, 5 of 34, 3 of 91, 1 of
+  138 and 0 of 114. So a look that reads nothing, where none before it in the approach has read the tag, is answered
+  by a step 0.1 m straight back: on fresh draws 14600-14999 (one pod, an EPYC 7742) the look after that step read the
+  tag at all 16 set-downs it acted on, and those draws' jobs passed went 1 -> 12, no fall (rule_a36: D +11 against
+  its bar of 3). No flight has stepped back twice: where four looks in a row read nothing, the approach has stepped
+  0.3 m back, and a last look that reads aims the set-down from there with no step toward it (#764's review; on the
+  tree before, such a run ended at the bare look).
 - **Its energy** (`energy_spike.py --actions checkout --station S --draw K` at 0c0feb11, on the dev box one flight at
   a time, each station at draws 0, 3, 5, 9, 15 and 31, its area remembered): the house's 11.432-12.552 Wh over
   272.9-296.0 s (2 checked out; a sixth fell at 173.0 s, 7.976 Wh), the research center's 10.620-11.228 over
