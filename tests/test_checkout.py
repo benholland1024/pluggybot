@@ -966,9 +966,12 @@ def test_the_checkout_reference_backs_out_only_a_hand_near_enough_ahead():
   `OUT_NEAR` ahead; farther out it goes from its raise straight to its
   withdraw: from there the back-out took another posture, out of reach, and
   jaw b struck the candle 2.4-4.2 s into it (A25's round 2: 6 candles
-  knocked off of 17 let go that far out). Read off our reference's own
-  source: the statements after the let-go run with the hand's x read as
-  given, and the arm's calls they make listed."""
+  knocked off of 17 let go that far out) -- and from 0.42 m on, not 0.425:
+  from 0.42-0.425 m it struck the candle 2.8-3.2 s in (C26's census: 20
+  candles of 135 backed out from there knocked off, against 7 of 639 from
+  0.40-0.42). Read off our reference's own source: the statements after the
+  let-go run with the hand's x read as given, and the arm's calls they make
+  listed."""
   import ast
   from pluggybot.challenge import solutions
   bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
@@ -998,6 +1001,8 @@ def test_the_checkout_reference_backs_out_only_a_hand_near_enough_ahead():
 
   assert arm_calls(solutions.OUT_NEAR - 0.01) == ["move_hand", "move_hand", "withdraw"]
   assert arm_calls(solutions.OUT_NEAR + 0.01) == ["move_hand", "withdraw"]
+  assert arm_calls(0.4225) == ["move_hand", "withdraw"]
+  assert arm_calls(0.4175) == ["move_hand", "move_hand", "withdraw"]
 
 
 def test_the_checkout_reference_steps_back_before_each_sidestep_past_the_scanner():

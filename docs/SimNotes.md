@@ -15749,7 +15749,14 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   its top, and where the back-out was then out of reach too the candle was knocked off 7 times of 8 (A25's round 2).
   From farther out than `OUT_NEAR` the back-out took another posture, out of reach, its open hand swung aside and
   down, and jaw b struck the candle 2.4-4.2 s into it (A25's round 2: out of reach 11 times of 17 there and 6 candles
-  knocked off, against 2 of 39 and 1 nearer; rounds 1, 20 and 21: 13 of 26 and 7, against 10 of 95 and 2).
+  knocked off, against 2 of 39 and 1 nearer; rounds 1, 20 and 21: 13 of 26 and 7, against 10 of 95 and 2). And from
+  0.42-0.425 m too (the loop of 12-07's C26): over three pods' 1,900 control flights, back-outs begun there knocked
+  off 20 candles of 135, against 7 of 639 from 0.40-0.42 m, and 5 frames of 104 against 3 of 613; in its census on
+  loop-764b's composed b5619cfb (draws 12200-12599), 7 of the 10 candles knocked off in the back-out had begun it
+  0.4187-0.4250 m ahead, jaw b touched them 2.75-3.21 s in, and each tipped within 0.33 s. Flown at 0.42 on the 48
+  draws of that 400 where it acts, the withdraw from the raise kept the 8 products the back-out lost and lost 2 it
+  kept, one where the raise had failed and jaw b was already pushing the candle (C26's local flights, no fall;
+  chosen on those draws, so not a verdict).
 - **A look at the pre-grasp may move the carry in only so far** (`REAIM_M`): the stance moves under that reach, and
   aimed off the look before it, a jaw came down on the frame's panel's face and closed across its 2 cm edge -- L's
   timelines from the counter: the frame 1.0-3.3 cm across the approach in the stance between that look and the close

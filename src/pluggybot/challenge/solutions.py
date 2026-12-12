@@ -1681,8 +1681,9 @@ LET_UP = 0.08
 #: let go, within 1.3 cm); farther out it goes from its raise straight to its
 #: withdraw. From farther out the back-out took another posture, out of reach,
 #: its open hand swung aside and down, and jaw b struck the candle 2.4-4.2 s
-#: into it (SimNotes).
-OUT_NEAR = 0.425
+#: into it, and from 0.42-0.425 m too: 20 candles of 135 backed out from
+#: there knocked off, against 7 of 639 from 0.40-0.42 (SimNotes).
+OUT_NEAR = 0.42
 #: How far the hand that holds the frame is brought back toward the body after
 #: the pick's lift, before a walk carries it, m: a walk's hand-over lifts a
 #: hand that holds something 2 cm (`humanoid.mission.CARRY_LIFT_M`) and lets go
