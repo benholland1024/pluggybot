@@ -760,12 +760,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (1.6 m; this world's doors are 1.0-1.5 m, its streets and alleys 3 m or
   more), the piece most of 64 rays from the address meet first within the
   LIDAR's 8 m, where at least 32 do, its smallest rectangle less `INSIDE_M`
-  (0.15 m) -- and the lattice points inside it in space it has not mapped come
-  first, then its own floor inside, then outside as before. ⚠ Never the
-  world's rooms (#419), nor the places it has found: each hangs on a wall its
-  map already holds. ⚠ A door wider than `DOOR_M` splits a building's walls:
-  under 32 rays on one piece there is no building, and the order is the old
-  one.
+  (0.15 m) -- and the lattice points inside it in space it has not mapped that
+  a walk reaches come first, then its own floor inside, then outside as before,
+  those inside no walk reaches with the lattice outside. ⚠ Never the world's
+  rooms (#419), nor the places it has found: each hangs on a wall its map
+  already holds. ⚠ A door wider than `DOOR_M` splits a building's walls: under
+  32 rays on one piece there is no building, and the order is the old one. ⚠
+  And anything solid within `DOOR_M` of its walls joins them: the house's
+  gardens are inside its building (beyond its address's search radius).
 - ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
   last walk's words, never "not found" (#439: "looked from every place near
   there" in 23 s beside a resting robot); its walks are the log's `trace`.

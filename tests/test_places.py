@@ -1166,41 +1166,37 @@ def test_a_walk_for_the_address_leaves_no_plan_for_the_drive(world):
 # ---- 4d. the address's building's rooms before the lattice goes further out (#796) ---------
 
 
-#: #796's scene's pace, the probes' (B29, loop-1212: `stock_shelf` from the garden, the start
+#: #796's scenes' pace, the probes' (B29, loop-1212: `stock_shelf` from the garden, the start
 #: and the store on 6c48ff15, their 22 looks round and 20 walks to a viewpoint): a look round
 #: 16.8 s (sd 0.7) and a walk 4.63 s a metre of the straight line (residual 7.7 s) -- here a
-#: metre of the walk as its map prices it, the longer -- and the draw-23 probe's walk in for
-#: the address, 108.1 s.
-LOOK_ROUND_S, WALK_S_M, WALK_IN_S = 16.8, 4.63, 108.1
+#: metre of the walk as its map prices it, the longer.
+LOOK_ROUND_S, WALK_S_M = 16.8, 4.63
 #: ...a tag on a wall is in view of a look within this of it, m, and this far off its face.
 IN_VIEW_M, IN_VIEW_RAD = 5.0, math.radians(60.0)
 #: What a picture of the house draws: its own geoms (the robot's are groups 1 and 2).
 HOUSE_DRAWN = np.array([1, 0, 0, 0, 0, 0], dtype=np.uint8)
 
 
-class _Mall:
-  """#796's scene on the served house: the robot came in for the mall's address by the alley
-  door, as the draw-23 probe came, its map laid by its own LIDAR along the way in; then a find
-  of tag 70 -- the shop's, on the shop's face of the dining room's south wall -- from the
-  address, in the dining room. Its walks arrive at once and its looks round see nothing, each
-  on the probes' pace (`LOOK_ROUND_S`, `WALK_S_M`, `WALK_IN_S`); a look round lays a scan
-  into its map at each of its six turns; and the tag is seen at the end of a walk from which
-  it is in view by the house's own walls (`in_view`: the truth, the test's, never the
-  search's)."""
+class _Search:
+  """A find on the served house (#796's scenes): the robot came in for a building's address
+  (`HOUSE`) by `WAY_IN`, its map laid by its own LIDAR along the way, then a find of the tag
+  on `TAG_BODY` from the address. Its walks arrive at once and its looks round see nothing,
+  each on the probes' pace (`LOOK_ROUND_S`, `WALK_S_M`; the walk in for the address
+  `WALK_IN_S`); a look round lays a scan into its map at each of its six turns; and the tag is
+  seen at the end of a walk from which it is in view by the house's own walls (`in_view`: the
+  truth, the test's, never the search's)."""
 
-  WAY_IN = ((17.5, -6.5, -math.pi / 2), (17.5, -10.5, -math.pi / 2), (17.5, -13.0, 0.0),
-            (20.5, -13.0, 0.0), (23.51, -14.35, -0.3))
+  HOUSE, TAG_BODY, WAY_IN, WALK_IN_S = "", "", (), 0.0
 
   def __init__(self, world):
     self.world = world
     self.body = _humanoid(world, *self.WAY_IN[0])
     m = self.m = self.body.mission
-    a = addresses.address("mall")
+    a = addresses.address(self.HOUSE)
     self.near = (a["x"], a["y"])
-    rooms = [z for z in home.ZONES if z.get("building") == "mall"]
-    self.walls = (min(z["min"][0] for z in rooms), min(z["min"][1] for z in rooms),
-                  max(z["max"][0] for z in rooms), max(z["max"][1] for z in rooms))
-    self.tag = world.body("shop_tag70").id
+    self.rooms = {z["name"]: z for z in home.ZONES if z.get("building") == self.HOUSE}
+    self.tag_id = int(self.TAG_BODY.rsplit("_tag", 1)[1])
+    self.tag = world.body(self.TAG_BODY).id
     self.tag_at = m.data.xpos[self.tag].copy()
     self.facing = m.data.xmat[self.tag].reshape(3, 3)[:, 0].copy()
     self.went, self.arounds, self.t0 = [], [], 0.0
@@ -1221,7 +1217,7 @@ class _Mall:
                   free_from=s.free_from, graze_m=GRAZE_M)
 
   def in_view(self, x, y):
-    """Is tag 70 in view from (x, y) by the house's walls: within `IN_VIEW_M` and
+    """Is the tag in view from (x, y) by the house's walls: within `IN_VIEW_M` and
     `IN_VIEW_RAD` of its face, and a ray at its height from it to there meets nothing the
     house draws?"""
     p, n = self.tag_at, self.facing
@@ -1234,15 +1230,15 @@ class _Mall:
                         self.tag, hit)
     return got < 0 or got >= d - 0.05
 
-  def inside(self, x, y):
-    """Inside the mall's walls (the truth, the test's)."""
-    x0, y0, x1, y1 = self.walls
-    return x0 < x < x1 and y0 < y < y1
+  def inside(self, x, y, *rooms):
+    """Inside the building's walls, or in one of `rooms` of it (the truth, the test's)."""
+    return any(z["min"][0] < x < z["max"][0] and z["min"][1] < y < z["max"][1]
+               for name, z in self.rooms.items() if not rooms or name in rooms)
 
   def drive(self, x, y, timeout=90.0, stop=None):
     m = self.m
     walk_in = not self.went
-    secs = WALK_IN_S if walk_in else WALK_S_M * m.walk_m(x, y)
+    secs = self.WALK_IN_S if walk_in else WALK_S_M * m.walk_m(x, y)
     arrived = secs <= timeout
     m.data.time += min(secs, timeout)
     if arrived and not walk_in:
@@ -1253,7 +1249,7 @@ class _Mall:
     self.went.append((round(float(m.data.time) - self.t0, 1), (round(x, 2), round(y, 2)), view))
     if view:
       p, n = self.tag_at, self.facing
-      m.places.see(70, float(p[0]), float(p[1]), float(m.data.time),
+      m.places.see(self.tag_id, float(p[0]), float(p[1]), float(m.data.time),
                    view=math.atan2(here[1] - p[1], here[0] - p[0]),
                    tag_facing=math.atan2(n[1], n[0]))
     m.last_drive = {"why": "" if arrived else "timeout", "goal": (x, y),
@@ -1274,10 +1270,35 @@ class _Mall:
 
   def find(self):
     self.t0 = float(self.m.data.time)
-    return self.body.run(self.m.find_routine(70, near=self.near, patience=600.0))
+    return self.body.run(self.m.find_routine(self.tag_id, near=self.near, patience=600.0))
 
   def close(self):
     self.body.close()
+
+  def first_in_view(self):
+    """The first walk after the address's from whose end the tag was in view, or None."""
+    return next((w for w in self.went[1:] if w[2]), None)
+
+
+class _Mall(_Search):
+  """#796's: in for the mall's address by the alley door, as the draw-23 probe came; tag 70
+  is the shop's, on the shop's face of the dining room's south wall; the address is in the
+  dining room; the probe's walk in, 108.1 s."""
+
+  HOUSE, TAG_BODY, WALK_IN_S = "mall", "shop_tag70", 108.1
+  WAY_IN = ((17.5, -6.5, -math.pi / 2), (17.5, -10.5, -math.pi / 2), (17.5, -13.0, 0.0),
+            (20.5, -13.0, 0.0), (23.51, -14.35, -0.3))
+
+
+class _Lab(_Search):
+  """#419's: in for the facility's address from the station, through its front garden and its
+  lobby, as a walk planned on a swept map goes (28.4 m, 130.5 s on the probes' pace); the
+  address is in the storeroom, a wall away from the lab; tag 44 is on the lab's bench, against
+  its east wall."""
+
+  HOUSE, TAG_BODY, WALK_IN_S = "facility", "bench_tag44", 130.5
+  WAY_IN = ((14.5, 3.0, 0.0), (18.0, 3.0, 0.0), (19.4, 0.5, -math.pi / 2),
+            (21.4, -2.8, 0.0), (25.0, -2.6, 0.0))
 
 
 def test_a_find_from_the_malls_address_looks_inside_its_rooms_before_going_out(world):
@@ -1291,7 +1312,7 @@ def test_a_find_from_the_malls_address_looks_inside_its_rooms_before_going_out(w
   s = _Mall(world)
   try:
     rec = s.find()
-    first = next((w for w in s.went[1:] if w[2]), None)
+    first = s.first_in_view()
     assert first is not None and first[0] < 360.0, \
       f"tag 70 not in view of a viewpoint before 360 s: {s.went}"
     out = [w for w in s.went[1:] if w[0] <= first[0] and not s.inside(*w[1])]
@@ -1301,29 +1322,57 @@ def test_a_find_from_the_malls_address_looks_inside_its_rooms_before_going_out(w
     s.close()
 
 
+def test_a_find_from_the_facilitys_address_looks_in_the_lab_before_the_storeroom_again(world):
+  """#419's case under #796's order (its review): from the facility's address, which is in its
+  storeroom, the lattice's first viewpoints were the storeroom's and its walls' (600 s, not
+  found, twice), and the map before the lattice in the unknown answered it. Inside the
+  building the lattice the map has not seen comes first now -- here the lab, a wall away, by
+  the lobby: the find visits a viewpoint with the bench's tag in view by the walls before its
+  sixth minute, and none in the storeroom its look round at the address looked over before
+  it. On the tree before #796 (6c48ff15) the lobby's floor, the study room's and the front
+  garden's came first, and the tag was in view at 438 s."""
+  s = _Lab(world)
+  try:
+    rec = s.find()
+    first = s.first_in_view()
+    assert first is not None and first[0] < 360.0, \
+      f"tag 44 not in view of a viewpoint before 360 s: {s.went}"
+    again = [w for w in s.went[1:] if w[0] <= first[0] and s.inside(*w[1], "store")]
+    assert not again, f"a viewpoint in the storeroom first: {again}"
+    assert rec["found"] and rec["why"] == "found"
+  finally:
+    s.close()
+
+
 def test_inside_the_building_its_unmapped_lattice_comes_first_then_its_floor_then_outside():
   """#796's order (`next_viewpoint`'s `inside`): inside the address's building first the
   lattice in space its map has not seen, then its own floor -- frontiers and lattice points on
   floor it knows --, each by the walk from the address; then outside, its own floor and then
-  the lattice in the unknown, as before. With no building the order is the old one."""
+  the lattice in the unknown, as before -- and a lattice point inside that no walk reaches (a
+  closet its map has walled) with them, after every one a walk does (the review of #796). With
+  no building the order is the old one."""
   near = (0.0, 0.0)
   a, b, c, d = (-2.5, 0.0), (2.5, 0.0), (5.0, 0.0), (5.0, -5.0)     # lattice points
+  e = (0.0, -2.5)                                                    # ...no walk reaches it
   f_in, f_out = (1.0, -1.0), (6.0, 1.0)                              # frontiers
 
   def walls(x, y):
-    return (round(x, 3), round(y, 3)) not in {a, b, c, d, f_in, f_out}
+    return (round(x, 3), round(y, 3)) not in {a, b, c, d, e, f_in, f_out}
 
   def known(x, y):
     return (x, y) in {b, c}
 
+  def walk(x, y):
+    return math.inf if (round(x, 3), round(y, 3)) == e else math.hypot(x, y)
+
   def order(inside):
     tried = []
-    while (vp := lp.next_viewpoint(near, near, [], tried, walls, [f_in, f_out], None, None,
+    while (vp := lp.next_viewpoint(near, near, [], tried, walls, [f_in, f_out], None, walk,
                                    known, inside)) is not None:
       tried.append(vp)
     return tried
-  assert order(lambda x, y: x < 4.0) == [a, f_in, b, c, f_out, d]
-  assert order(None) == [f_in, b, c, f_out, a, d], "the order with no building"
+  assert order(lambda x, y: x < 4.0) == [a, f_in, b, c, f_out, d, e]
+  assert order(None) == [f_in, b, c, f_out, a, d, e], "the order with no building"
 
 
 def _solid(solid, ax, bx, ay, by, res=0.05):

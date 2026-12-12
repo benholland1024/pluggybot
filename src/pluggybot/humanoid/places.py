@@ -41,6 +41,7 @@ room and from where a robot works at the counter.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 import mujoco
 import numpy as np
@@ -133,7 +134,10 @@ ADDRESS_REJUDGE_S = 10.0
 #: 1.6 to 2.4 m joined it alike, and 1.0 m left 34-35 of 64 rays on it, its
 #: walls broken at its doors. ⚠ A door wider than this splits a building's
 #: walls: fewer than `BUILDING_RAYS_MIN` rays on one piece is no building,
-#: and the search goes as it did.
+#: and the search goes as it did. ⚠ And anything solid within this of its
+#: walls joins them, its rectangle grown round it: on a swept map of the
+#: town the house's gardens are inside its building, beyond its address's
+#: `SEARCH_RADIUS_M`, and the mall and the facility are apart.
 DOOR_M = 1.6
 #: ...the piece most of this many rays from the address meet first within
 #: the LIDAR's reach, and only where at least `BUILDING_RAYS_MIN` do: a
@@ -161,7 +165,8 @@ def off_line(px: float, py: float, ax: float, ay: float, bx: float, by: float) -
 
 def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
                    looked, tried, wall, frontier=(), seen=None, walk=None,
-                   known=None, inside=None) -> tuple[float, float] | None:
+                   known=None, inside: Callable[[float, float], bool] | None = None,
+                   ) -> tuple[float, float] | None:
   """The next viewpoint of a search round `near`, within `SEARCH_RADIUS_M`
   of it. First the robot's OWN FLOOR: a FRONTIER of its map -- known floor
   meeting the unknown, the way into a room it has not seen -- or a point of
@@ -176,8 +181,9 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   field short, and the search must not end on it); of those as near
   `near`, the nearest `here`. With `inside(x, y)` -- the address's building,
   as its own map holds it (`building`) -- inside it first: the lattice
-  points in space it has not mapped, then its own floor; then outside it,
-  its own floor and then the lattice it has not mapped, as above.
+  points in space it has not mapped that a walk reaches, then its own floor;
+  then outside it, its own floor and then the lattice it has not mapped, as
+  above, with those inside that no walk reaches.
 
   ⚠ ROUND THE ADDRESS, NEVER ROUND THE ROBOT: nearest the robot first
   walked #419's first flight out of the house, round the building and into
@@ -191,10 +197,8 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   line, a long walk by the way in -- and the lab's floor, mapped through its
   door and never looked at, came after all of them: three finds of three
   failed. ⚠ AND THE BUILDING'S ROOMS IT HAS NOT SEEN BEFORE THE LATTICE GOES
-  FURTHER OUT (#796): from the mall's address, in its dining room, a find of
-  the shop's tag looked from the dining room's corners, the kitchen, the
-  concourse and the alley outside, all floor its map held, before the shop it
-  had not seen -- 7th at best, and out of its 600 s at the 11th."""
+  FURTHER OUT (#796): from the mall's address, the shop it had not seen came
+  after every floor its map held, the alley's too: out of its 600 s."""
   def dist(x: float, y: float) -> float:
     straight = math.hypot(x - near[0], y - near[1])
     if walk is None:
@@ -226,9 +230,12 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   unmapped = [(x, y, True) for x, y in lattice if (x, y) not in mapped]
   tiers = [own, unmapped]
   if inside is not None:
-    tiers = [[p for p in unmapped if inside(p[0], p[1])], [p for p in own if inside(p[0], p[1])],
-             [p for p in own if not inside(p[0], p[1])],
-             [p for p in unmapped if not inside(p[0], p[1])]]
+    # ...a lattice point inside that no walk reaches (a closet its map has
+    # walled) comes after all floor a walk does, as before
+    first = [p for p in unmapped if inside(p[0], p[1])
+             and (walk is None or math.isfinite(walk(p[0], p[1])))]
+    tiers = [first, [p for p in own if inside(p[0], p[1])],
+             [p for p in own if not inside(p[0], p[1])], [p for p in unmapped if p not in first]]
   for points in tiers:
     found = pick(points)
     if found is not None:
@@ -237,7 +244,7 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
 
 
 def building(solid: np.ndarray, resolution: float, origin: tuple[float, float],
-             near: tuple[float, float]):
+             near: tuple[float, float]) -> Callable[[float, float], bool] | None:
   """The building `near` is in, off a map's solid cells (`solid`, [iy, ix],
   `resolution` m a cell, cell (0, 0)'s corner at `origin`): its walls joined
   across every gap under `DOOR_M`, the piece most of `BUILDING_RAYS` rays
@@ -527,7 +534,7 @@ class HumanoidPlaces:
 
   # ---- finding --------------------------------------------------------------------
 
-  def _building(self, near: tuple[float, float]):
+  def _building(self, near: tuple[float, float]) -> Callable[[float, float], bool] | None:
     """The building `near` is in, off its own planning map (`building`): its
     `inside(x, y)`, or None."""
     from pluggybot.mapping.frontier import OCC_THRESH
