@@ -1326,17 +1326,18 @@ FAR_LIBRARY, FAR = _far_job()
 #: into the counter) -- the tag looked at as `near` looks, but where a look
 #: after a step reads nothing, its place reckoned from the last look by the
 #: step's own report (`bag`: a step toward it can put it under a corner of the
-#: held frame's panel) -- lowered by the grip's own measure where the press
-#: left it high, let go, raised over it and backed out; squared off the
-#: counter's right tag and the mat's (a long sidestep from a stance turned off
-#: square walks off the counter) and back to the next, each sidestep stepping
-#: back the drift toward the counter its legs counted. Each sidestep past the
-#: scanner's window, to it and from it to the mat, is begun by a step back
-#: (`past`, `CHECKOUT_STAND_BACK`), the one to the mat ended by a step forward
-#: (`CHECKOUT_STAND_FORWARD`). The frame's pick turns right no further than
-#: 0.12 rad (`item`'s `a<-0.12`; #493's half-turn grip rolled it), and less
-#: from `TURN_FROM` m left (`TURN_SLOPE`). What each number here took to find,
-#: round by round, is SimNotes', "A checkout at the store".
+#: held frame's panel), and where no look has read it yet, looked for again a
+#: step back (`CHECKOUT_SPOT_BACK`) -- lowered by the grip's own measure where
+#: the press left it high, let go, raised over it and backed out; squared off
+#: the counter's right tag and the mat's (a long sidestep from a stance turned
+#: off square walks off the counter) and back to the next, each sidestep
+#: stepping back the drift toward the counter its legs counted. Each sidestep
+#: past the scanner's window, to it and from it to the mat, is begun by a step
+#: back (`past`, `CHECKOUT_STAND_BACK`), the one to the mat ended by a step
+#: forward (`CHECKOUT_STAND_FORWARD`). The frame's pick turns right no further
+#: than 0.12 rad (`item`'s `a<-0.12`; #493's half-turn grip rolled it), and
+#: less from `TURN_FROM` m left (`TURN_SLOPE`). What each number here took to
+#: find, round by round, is SimNotes', "A checkout at the store".
 #: Seven sources: the steps (`side`, `past`, `near`, `square`), the set-down at
 #: the mat (`bag`), one product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
@@ -1383,7 +1384,7 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   n=read("register.lines");c=0;k=0;tx=0;ty=0;tz=0;yt=%(mat_tag_left)g-f
   for j in range(3):
     if k==0:
-      b=0;d=0
+      b=-%(spot_back)g;d=0
       if spot(200):c=1;tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
       if c==1:b=tx-(%(mat_ahead)g+%(frame_back)g*(f<0));d=ty-yt
       if c*(b*b+d*d<=0.0009)+(read("register.lines")>n)>0:k=1
@@ -1647,6 +1648,15 @@ CHECKOUT_STAND_FORWARD = 0.065
 #: 2 cm those tips went 24 -> 5 of 250 draws). The hand then ends past the
 #: let-out's bound, `OUT_NEAR`, more often (SimNotes).
 CHECKOUT_FRAME_BACK = 0.02
+#: How far the mat's approach (`bag`) steps back after a look that reads
+#: nothing where no look in it has read the mat's tag, m, before it looks
+#: again: on c84cb9c3's draws 13800-14199, 12 frame set-downs of 383 read
+#: nothing at all three looks, stood still between them, and ended the run at
+#: the bare look after -- none read the tag again from where it stood. They
+#: stood a median 8 cm nearer the mat than the rest: by the stance's distance
+#: from it, nearest first (the nearest band open, the rest 5 cm wide), the
+#: looks failed 3 times of 6, 5 of 34, 3 of 91, 1 of 138 and 0 of 114.
+CHECKOUT_SPOT_BACK = 0.1
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
 #: set-down's reach with a product's bottom 10 cm over it (blocked, and a
@@ -1790,7 +1800,7 @@ def _checkout_terms() -> dict:
           "to_mat": round(mat_b - scan_b + out - out_mat, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
           "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
           "ahead": CHECKOUT_AHEAD, "stand_back": CHECKOUT_STAND_BACK,
-          "stand_forward": CHECKOUT_STAND_FORWARD, "frame_back": CHECKOUT_FRAME_BACK, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
+          "stand_forward": CHECKOUT_STAND_FORWARD, "frame_back": CHECKOUT_FRAME_BACK, "spot_back": CHECKOUT_SPOT_BACK, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
           "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
           "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
           "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),

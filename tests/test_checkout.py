@@ -606,6 +606,45 @@ def test_the_checkout_reference_asks_each_set_down_no_nearer_and_no_further_righ
   assert reaches[:2] == ["reach('left', x, w, z, 1, 0, 0, 0, 1, 0)"] * 2, reaches
 
 
+def _mat_flight(source, seen, tag, *args):
+  """Our reference's `source` (the set-down at the mat, or `near`) run with
+  `args` on the mat's tag at `tag` (ahead, left, up of the robot), a scripted
+  look reading it or not (`seen`, in order; past its end, not), steps going
+  60 % of the way asked, each saying how far it went: the verbs in order, and
+  where the tag ends."""
+  tag, said, verbs, looks = list(tag), {}, [], iter(seen)
+
+  def spot(t):
+    ok = next(looks, False)
+    verbs.append(("spot", t, ok))
+    if ok:
+      said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.z": tag[2]})
+    return ok
+
+  def step(b, d):
+    verbs.append(("step", b, d))
+    went = (0.6 * b, 0.6 * d)
+    tag[0], tag[1] = tag[0] - went[0], tag[1] - went[1]
+    said.update({"step.dx": went[0], "step.dy": went[1], "step.turn": 0.0})
+    return True
+
+  def reach(hand, x, y, z, *turn):
+    verbs.append(("reach", x, y, z))
+    return True
+  ns = {"spot": spot, "step": step, "reach": reach, "sqrt": math.sqrt, "cos": math.cos, "sin": math.sin,
+        "read": lambda name: 0 if name in ("register.lines",) or name.startswith("left.") else said[name],
+        "pull": lambda *a, **kw: True, "move_hand": lambda *a: True, "open_hand": lambda h: True,
+        "wait": lambda s: True, "withdraw": lambda h: True}
+  exec(compile(source, "procedure", "exec"), ns)
+  try:
+    ns[source.split("(")[0][4:]](*args)
+  except KeyError:
+    # ...a reading taken after a bare look that read nothing: in a run that
+    # look has ended it
+    verbs.append(("ended",))
+  return verbs, tag
+
+
 def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_hides():
   """At the mat the frame's panel, held up before the left shoulder, hides a
   corner of the mat's tag once a step has brought it near (round 19's probes
@@ -614,12 +653,13 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   answered a look that read nothing with a step of nothing and a last look
   that ended the run (round 18: 12 frame trips of 26 ended so; no candle's).
   So the set-down's approach looks as `near` looks and steps as it steps --
-  the same verbs, the same arguments, wherever its looks read and wherever
-  none does -- but where a look after one that read reads nothing, the tag's
-  place is reckoned from that last look by each step's own report, and the
-  steps and the set-down are those the looks would have asked. Read off our
-  reference's own source, run on a tag that a scripted look sees or not and
-  steps that go 60 % of the way asked, each saying how far it went."""
+  the same verbs, the same arguments, wherever its looks read, and the same
+  looks wherever none does (its steps then the next test's) -- but where a
+  look after one that read reads nothing, the tag's place is reckoned from
+  that last look by each step's own report, and the steps and the set-down
+  are those the looks would have asked. Read off our reference's own source,
+  run on a tag that a scripted look sees or not and steps that go 60 % of the
+  way asked, each saying how far it went."""
   from pluggybot.challenge import solutions
   bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
   near = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def near("))
@@ -630,48 +670,17 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   ahead = terms["mat_ahead"] + terms["frame_back"]
 
   def fly(source, seen, *args):
-    tag = [terms["mat_ahead"] + 0.105, yt + 0.04, 0.905]
-    said, verbs, looks = {}, [], iter(seen)
-
-    def spot(t):
-      ok = next(looks, False)
-      verbs.append(("spot", t, ok))
-      if ok:
-        said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.z": tag[2]})
-      return ok
-
-    def step(b, d):
-      verbs.append(("step", b, d))
-      went = (0.6 * b, 0.6 * d)
-      tag[0], tag[1] = tag[0] - went[0], tag[1] - went[1]
-      said.update({"step.dx": went[0], "step.dy": went[1], "step.turn": 0.0})
-      return True
-
-    def reach(hand, x, y, z, *turn):
-      verbs.append(("reach", x, y, z))
-      return True
-    ns = {"spot": spot, "step": step, "reach": reach, "sqrt": math.sqrt, "cos": math.cos, "sin": math.sin,
-          "read": lambda name: 0 if name in ("register.lines",) or name.startswith("left.") else said[name],
-          "pull": lambda *a, **kw: True, "move_hand": lambda *a: True, "open_hand": lambda h: True,
-          "wait": lambda s: True, "withdraw": lambda h: True}
-    exec(compile(source, "procedure", "exec"), ns)
-    try:
-      ns[source.split("(")[0][4:]](*args)
-    except KeyError:
-      # ...a reading taken after a bare look that read nothing: in a run that
-      # look has ended it
-      verbs.append(("ended",))
-    return verbs, tag
+    return _mat_flight(source, seen, (terms["mat_ahead"] + 0.105, yt + 0.04, 0.905), *args)
   # ...every look reads: the base's verbs, and the set-down aimed off the last look
   verbs, tag = fly(bag, [True] * 9, f, q, r, oz)
   based, _ = fly(near, [True] * 9, BAG_TAG_IDS[0], ahead, yt, 0)
   assert [v for v in verbs if v[0] != "reach"] == based
   assert verbs[-1][0] == "reach" and verbs[-1][1:3] == pytest.approx(
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r))
-  # ...none reads: the base's verbs too, its last look the bare one that ends the run
+  # ...none reads: the base's looks too, its last look the bare one that ends the run
   verbs, _ = fly(bag, [False] * 9, f, q, r, oz)
   based, _ = fly(near, [False] * 9, BAG_TAG_IDS[0], ahead, yt, 0)
-  assert verbs == based + [("ended",)]
+  assert [v for v in verbs if v[0] != "step"] == [v for v in based if v[0] != "step"] + [("ended",)]
   # ...the first reads and the panel hides the rest: no step of nothing, the
   # steps those the looks would have asked, and the set-down aimed where the
   # tag truly lies, as the steps reckoned it
@@ -685,6 +694,42 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r, 0.905 + oz + solutions.CHECKOUT_CLEAR))
   based, _ = fly(near, [True] + [False] * 8, BAG_TAG_IDS[0], ahead, yt, 0)
   assert ("step", 0, 0) in based
+
+
+def test_the_checkout_reference_looks_again_a_step_back_for_a_mat_tag_none_of_its_looks_has_read():
+  """A set-down whose looks read the mat's tag none of the three times stood
+  still between them (a step of nothing) and ended the run at the bare look
+  after: 12 frame set-downs of 383 on c84cb9c3's draws 13800-14199, none of
+  them reading it again from where it stood, which was a median 8 cm nearer
+  the mat than the rest's (`CHECKOUT_SPOT_BACK`). So a look that reads
+  nothing, where no look before it in the approach has read the tag, is
+  answered by a step straight back of `CHECKOUT_SPOT_BACK` before the next
+  look, and a look that then reads is answered as before, toward the tag
+  where it reads it; a look that reads nothing after one that read is
+  answered as before (the test above). Read off our reference's own source,
+  run on a tag a scripted look sees or not and steps that go 60 % of the way
+  asked, each saying how far it went."""
+  from pluggybot.challenge import solutions
+  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  terms = solutions._checkout_terms()
+  q, r, oz = 0.004, -0.006, 0.03
+  assert solutions.CHECKOUT_SPOT_BACK == pytest.approx(0.1)
+  for f in (solutions.MAT_SPREAD, -solutions.MAT_SPREAD):
+    yt = terms["mat_tag_left"] - f
+    tag = (terms["mat_ahead"] + 0.105, yt + 0.04, 0.905)
+    # ...the first look reads nothing: a step straight back, then the look that reads
+    verbs, _ = _mat_flight(bag, [False] + [True] * 8, tag, f, q, r, oz)
+    assert [v[0] for v in verbs[:4]] == ["spot", "step", "spot", "step"]
+    assert [v[2] for v in verbs[:3:2]] == [False, True]
+    assert verbs[1][1:] == pytest.approx((-0.1, 0.0))
+    # ...and the step after the look that reads goes toward the tag as that
+    # look puts it: the step back's 60 % farther ahead
+    ahead = terms["mat_ahead"] + terms["frame_back"] * (f < 0)
+    assert verbs[3][1:] == pytest.approx((tag[0] + 0.06 - ahead, tag[1] - yt))
+    # ...no look reads: a step back after each, its last look the bare one that ends the run
+    verbs, _ = _mat_flight(bag, [False] * 9, tag, f, q, r, oz)
+    assert [v for v in verbs if v[0] == "step"] == [("step", pytest.approx(-0.1), 0)] * 3
+    assert [v[0] for v in verbs] == ["spot", "step"] * 3 + ["spot", "ended"]
 
 
 def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_reads_nothing():
