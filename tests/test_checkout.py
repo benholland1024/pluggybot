@@ -828,16 +828,16 @@ def test_the_checkout_reference_stands_the_frame_s_set_down_farther_back_than_th
   assert approach(-solutions.MAT_SPREAD) == (pytest.approx([0.18]), pytest.approx(terms["mat_ahead"] + 0.02))
 
 
-def _walk_to_the_counter(pair_y, finds=(True,), turn_goes=1.0, field_deg=34.0):
-  """Our reference's walk run on a stub: the counter's face 0.6 m ahead of
-  where `face` left it, its pair (87 left, 88 right) `PAIR_B` either side of
+def _walk_to_the_counter(pair_y, finds=(True,), turn_goes=1.0, field_deg=34.0, face_at=0.6):
+  """Our reference's walk run on a stub: the counter's face `face_at` m ahead
+  of where `face` left it, its pair (87 left, 88 right) `PAIR_B` either side of
   its middle at `pair_y`, a look reading a tag within `field_deg` of the
   head's way and 1.16 m, a step going as asked but for its turn (`turn_goes`
   of it), each saying what it did; a bare verb that fails ends the run."""
   from pluggybot.challenge import solutions
   walk = solutions.PROCEDURES["checkout"][0]
   pose = [0.0, 0.0, 0.0]
-  tags = {87: (0.6, pair_y + checkout.PAIR_B), 88: (0.6, pair_y - checkout.PAIR_B)}
+  tags = {87: (face_at, pair_y + checkout.PAIR_B), 88: (face_at, pair_y - checkout.PAIR_B)}
   said, verbs, found = {}, [], iter(finds)
 
   class Ended(Exception):
@@ -926,6 +926,26 @@ def test_the_checkout_reference_s_walk_carries_one_of_the_pair_through_a_turn_to
   verbs, _ = _walk_to_the_counter(5.0)
   assert ("step", 0.2, 0, 0) in verbs and verbs[-1] == ("ended",)
   assert sum(1 for v in verbs if v[0] == "step") == 4
+
+
+def test_the_checkout_reference_s_walk_steps_in_off_the_pair_its_last_two_looks_read():
+  """Where four of the walk's looks read neither of the counter's pair, each
+  answered by a step in, its last two looks are bare: one that reads nothing
+  ends the run, and where both read, the square-off and the step to the
+  candle's stance are worked out from them -- read and dropped, they left the
+  walk working from the zeros it began with, and it stepped `CHECKOUT_GAP`
+  back from where it stood (#764's review: 2 flights of c84cb9c3's 800 came
+  to those looks, and both ended at the first). Read off our reference's own
+  walk on a stub: the counter's face 1.9 m out, the pair past the picture's
+  1.16 m at the four looks and 1.1 m out after the fourth step in."""
+  from pluggybot.evaluation import counter as ct
+  verbs, pose = _walk_to_the_counter(0.0, field_deg=40.0, face_at=1.9)
+  assert ("ended",) not in verbs
+  assert [v for v in verbs if v[0] == "spot"][:8] == [("spot", t, False) for t in (87, 88)] * 4
+  assert [v for v in verbs if v[0] == "step"][:4] == [("step", 0.2, 0, 0)] * 4
+  # ...the stance: `CHECKOUT_GAP` off the counter's face, in front of the candle
+  left = ct.CHECKOUT_SOURCES["checkout_candle"][0][1] - ct.ITEM_LEFT
+  assert pose == pytest.approx([1.9 - ct.CHECKOUT_GAP, left, 0.0], abs=1e-4)
 
 
 def test_the_checkout_reference_s_walk_looks_for_the_store_a_second_time_where_its_first_runs_out():

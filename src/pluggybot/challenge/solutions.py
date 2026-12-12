@@ -1502,7 +1502,7 @@ CHECKOUT_APPROACH = '''def to_checkout():
     if p+q==0:
       if not step(0.2,0,0):pass
   if k==0:
-    spot(87);spot(88)
+    spot(87);fx=read("spot.x");fy=read("spot.y");spot(88);gx=read("spot.x");gy=read("spot.y")
   a=atan2(gx-fx,fy-gy);c=cos(a);s=sin(a);mx=(fx+gx)/2;my=(fy+gy)/2
   if a*a>0.0012:
     if not step(0,0,a):pass
