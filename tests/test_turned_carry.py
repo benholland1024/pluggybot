@@ -235,6 +235,31 @@ def test_a_turned_paths_points_go_on_their_place_and_its_end_waits_for_its_turn(
   assert np.array_equal(r.cmd["left"].rot, last)
 
 
+def test_a_path_ended_on_an_earlier_leg_says_how_short_of_its_end_it_ended():
+  """A path's carry that ends on a leg before its last -- `until` here; out
+  of reach, out of time, its feet moved or its grip lost end there alike --
+  says how far short of the move's END its hand ended (`shortM`, read as
+  `move_hand.short`: "how far short of where it was going", #774 (b)), and
+  a turned one how far off the end's turn (`turnRad`, #767): never the
+  point it was on its way to, nor that point's turn."""
+  r = _bare_reach()
+  h = np.array([0.35, 0.2, 0.9])
+  r.cmd["left"] = HandGoal(h.copy(), np.eye(3), 1.0)
+  r.goal["left"] = HandGoal(h.copy(), np.eye(3), 1.0)
+  r.phase["left"] = "hold"
+  r.grip_now = lambda side: (h.copy(), np.eye(3))
+  r.path_for = lambda side, poses, rot=None, **kw: (0.0, 0.0, 0.0)
+  r.self_model.solve = lambda side, pos, rot=None, iters=40: (np.zeros(len(hm.ARM)), 0.0, 0.0)
+  via, end = h + np.array([0.10, 0.0, 0.0]), h + np.array([0.30, 0.0, 0.0])
+  assert r.carry("left", end, path=[via], turns=[_turned(20.0), _turned(-10.0)], verb=True)
+  r._held("left", rc.EVERY_S, h, np.eye(3))
+  assert r.phase["left"] == "carry" and np.array_equal(r.goal["left"].pos, via), "the premise: its first leg"
+  assert r.halt("left", "until")
+  rep = r.report["left"]
+  assert rep["shortM"] == pytest.approx(0.30, abs=1e-4), rep
+  assert rep["turnRad"] == pytest.approx(math.radians(10.0), abs=1e-4), rep
+
+
 def test_a_turned_carry_stopped_on_its_way_stops_where_it_is_as_before():
   """A stop condition met mid-turn (`Reach.halt`) ends it at once, held at
   the turn its command had got to, as any carry's stop."""

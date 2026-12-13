@@ -3920,10 +3920,15 @@ class Reach:
       # the way back to where the carry began, as a pull's swung a low arm
       # into the counter (935 N)
       self.hold_posture(*self.posture_now())
-    short = float(np.linalg.norm(self.goal[side].pos - h))
+    # ...short of where the move was GOING: a path's end, never the point of
+    # it the carry was on its way to (`ways`, those left), where it ended on
+    # an earlier leg (loop-1212's review: out of reach 1 cm from a `via`
+    # point, 30 cm from its end, read 0.01)
+    end, end_rot = st["ways"][-1] if st.get("ways") else (self.goal[side].pos, self.goal[side].rot)
+    short = float(np.linalg.norm(end - h))
     # ...and, a procedure's asked a turn, how far its hand's turn is off the
-    # goal's (#767)
-    turn_short = self._turn_short(side, r) if st.get("turned") else None
+    # end's (#767)
+    turn_short = self._turn_short(side, r, end_rot) if st.get("turned") else None
     if not at_goal:
       # where the hand IS, at the turn it was ASKED (`carry`): held at the
       # turn it sagged to, a pull at a time crept the drop handle round
@@ -4105,10 +4110,10 @@ class Reach:
         self._end(side, "held back", h, r, at_goal=True)
     return c.stiffness
 
-  def _turn_short(self, side: str, r: np.ndarray) -> float:
+  def _turn_short(self, side: str, r: np.ndarray, rot: np.ndarray | None = None) -> float:
     """How far a carried hand's grip, turned `r` by its senses, is off its
-    goal's turn, rad."""
-    return float(np.linalg.norm(_rot_error(self.goal[side].rot, r)))
+    goal's turn (or `rot`), rad."""
+    return float(np.linalg.norm(_rot_error(self.goal[side].rot if rot is None else rot, r)))
 
   def _carry_shoved(self, side: str, st: dict, dt: float, loaded: bool,
                     moving: bool) -> bool:

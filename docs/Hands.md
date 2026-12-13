@@ -57,7 +57,7 @@ hand is out and the body stands -- the legs feel what a straight arm
 carries through its structure (#547: within a newton every way on a bench,
 SimNotes) -- else off its arm's; the
 grip's own word -- its jaws' gap and
-squeeze; the colour camera's tags (a face's middle, which way it looks, which
+squeeze; the colour camera's tags (a face's middle, the way into it, which
 way its edges run); the D435's depth (`measure`); a posture -- the
 pelvis's height and the trunk's pitch -- that the standing policy holds;
 and its feet, which the walking policy moves.
