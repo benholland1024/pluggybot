@@ -436,6 +436,22 @@ def test_the_checkout_job_is_offered_in_the_house_alone_paid_for_its_time_and_th
   assert "check_out" in world_kinds(HUMANOID_HOME) and "checkout" not in world_kinds(HUMANOID_HOME)
 
 
+def test_the_checkout_is_offered_behind_a_kind_whose_target_is_its_own():
+  """The producer keeps its head on a kind passed over for want of its target,
+  so the kind behind one waiting on a target other kinds share collects its
+  turns: behind the table's last kind the checkout was offered 57.5 times a
+  sim day in a model of the producer, 16.5 to 28 behind the chest
+  (cadence.json's note)."""
+  from collections import Counter
+  from pluggybot.economy import tasks
+  from pluggybot.economy.cadence import default_cadence
+  from pluggybot.lifecycle import HUMANOID_HOME
+  kinds = list(default_cadence(HUMANOID_HOME).kinds)
+  shares = Counter(tasks.KINDS[k].target_kind for k in kinds)
+  before = kinds[kinds.index("check_out") - 1]
+  assert shares[tasks.KINDS[before].target_kind] == 1, before
+
+
 # ---- the grader, written first -------------------------------------------------------
 
 def _good(**over):
