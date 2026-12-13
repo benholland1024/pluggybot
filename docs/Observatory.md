@@ -30,7 +30,12 @@ your legs count it; `step.*` then says what your scans do." (+33)
 *All six of `loop-wordsall3` together on `loop-staging` e0f21464 (#767,
 #766 (a), and `loop-words7`'s #776, #774 (a), #774 (b) and #766 (b), with
 #766 (a)'s clause saying it comes "in place of the stall") make the prompt
-`5d258c84…` (75,771 characters, 17 sections) and the hello `74896db2`.*
+`5d258c84…` (75,771 characters, 17 sections) and the hello `74896db2`.
+On tonight's candidate `loop-cand1213` 81bb9a9f (#758's two tables cleared
+and #764's checkout offered; A41's `loop-1213-words`, the loop of 12-12),
+the same six make its prompt `665e5a30…` (78,472 characters, 17 sections)
+`9f709665…` (79,032, 17): +560 again, the same sentences. Its hello `53cee523`
+becomes `74896db2`, and its fingerprints and data files do not move.*
 
 **What a step reports.** A walk that stalled once under way, its scans under
 0.8 of its legs' count (`STEP_STALL_PRESSED_SHARE`), these 4 cm or more, the
@@ -81,6 +86,20 @@ way 9 times, its scans 0.45-0.78 of its legs' count, but its legs counted
 2.2-4.5 cm, so two stalls reached the 4 cm and read pressed. On the earlier
 trees: on 94836f01 (C7, one pod) 11 stalls, 2.2-4.1 cm and one pressed; on
 e0eaf6e2, before #798 (b'), 9 stalls, 3.4-6.4 cm and 8 pressed.
+
+**On tonight's candidate 81bb9a9f, flown against `loop-1213-words` 9cf62231**
+(A41, the loop of 12-12: one Vast pod, an AMD EPYC 7763, osmesa; the rule
+written before any flew). Flown: every hand job the candidate's house offers,
+the twelve, from the tour at draws 0-7 (the checkout's 100-107), on both trees:
+96 pairs. Every pair ended in the same state, its grade, steps and falls the
+same: 82 of 96 passed on each tree and none fell. 74 pairs were the same to the
+byte, and 22 moved only #774 (b)'s words: 29 carries held back said how far
+short their hand ended (the far shelf's 8 pairs, the shop's shelf's 7, the
+checkout's 5, the kitchen's 2). No step stalled in a way its scans called held
+back, and no move asked a turn, so neither this branch's case nor #767's was
+flown. The pair's fixture day was the same on both trees but its two
+wall-clock stamps. The counter's recording differed only in
+`move_hand.short`, the key the words add.
 
 **History.** A press's shorter form is its two counts (97 characters, where a
 stall's head is 17), said where its full words would move anything else. On
@@ -236,7 +255,9 @@ rest -- the same on the base, so not this change's. Each a draft for Ben:
   -- after every `move_hand` that ran however it ended, arrived (under 1 cm)
   too; none after a hand not out or a fall, or a call refused before it ran,
   as every verb's reading (reading it then says "your last `move_hand`
-  failed").
+  failed"). On a `via` path it is measured to the path's end, however early
+  the move ended (`Reach._end`; `loop-1213-words`'s review: it had been
+  measured to the point the carry was on its way to).
 
 *This period's own numbers are its change's alone, on e0f21464; the four of
 `loop-words7` together: #766 (b)'s period, above.*
