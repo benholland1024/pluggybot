@@ -10,139 +10,105 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### Two tables cleared offered (#758's stage 1; C19, `loop-758-offer`, brought up to `loop-staging` by B31, `loop-758-offer2`) — opens when the release that offers it is deployed
+### Two tables cleared and the shop's checkout offered (#758's and #764's stage 1; C19's `loop-758-offer` brought up to `loop-staging` by B31, `loop-758-offer2`, and A40's `loop-764c`, offered together in B31's `loop-cand1213`) — opens when the release that offers them is deployed
 
-**What the robots read moves**, every word #758's draft, which Ben approves
-at the release:
+**What the robots read moves**, every word #758's and #764's drafts, which Ben
+approves at the release:
 - The prompt `fdd5d802…` (76,781 characters, 17 sections: `loop-staging`
-  at b29c6a94) becomes `398bbbbc…` (77,669, 17): WHAT TASKS PAY gains one
-  row, `clear_tables` at 203 points, its detail as written (776 characters,
-  shown till now to no mind), and nothing else moves. Other merges before
-  the release move it again: the release's sha is the period's. The session
-  host's hello does not move (`53cee523`).
-- One more offer in the house's rotation, eleven kinds where there were
-  ten, on Ben's word (2026-12-13): two tables cleared, just before the
-  shop's shelf (order C). Its offer carries the table's address
-  and its own directions (`places.json`'s `byKind`, 1,386 characters):
-  table 0's place at card 93 and table 1's at card 100, each place's plate,
-  fork and can by their tags (90, 92, 95; 102, 104, 105), the bus tray's
-  flag (98, "the tray's tag", as a sighting names it) and the bin's tag
-  (99). Its sentence runs 492 characters at a 7-digit clock (493 at 999
-  minutes), of the 500 an offer's description is cut at.
+  at b29c6a94) becomes `665e5a30…` (78,472, 17): WHAT TASKS PAY gains two
+  rows, `clear_tables` at 203 points and `check_out` at 225, each detail as
+  its issue drafted it (shown till now to no mind), and PROCEDURES YOU MAY
+  WRITE one reading, `register.lines`; nothing else moves, and neither
+  offer moves a word of the other's. Other merges before the release move
+  it again: the release's sha is the period's. The session host's hello
+  does not move (`53cee523`).
+- Two more offers in the house's rotation, twelve kinds where there were
+  ten, on Ben's word (2026-12-13): the checkout after `open_chest`, and two
+  tables cleared just before the shop's shelf (order C). Two tables
+  cleared's offer carries the table's address and its own directions
+  (`places.json`'s `byKind`, 1,386 characters): table 0's place at card 93
+  and table 1's at card 100, each place's plate, fork and can by their tags
+  (90, 92, 95; 102, 104, 105), the bus tray's flag (98, "the tray's tag",
+  as a sighting names it) and the bin's tag (99); its sentence runs 492
+  characters at a 7-digit clock (493 at 999 minutes). The checkout's
+  carries its area's address and its own directions (`places.json`'s
+  `shop_checkout`, 1,053 characters, the items' tags now 201 and 202):
+  where the counter, its scanner and the bagging mat stand, and each item's
+  tag; its sentence runs 444 characters. Each of the 500 an offer's
+  description is cut at.
 - History names table 1's card when a robot finds it ("found the second
-  place card (tag 100) at ..."), and `find` takes it: a refused `find`'s list
-  of places reads "..., 93, 100" where it read "..., 93".
+  place card (tag 100) at ..."), and `find` takes it and the checkout's:
+  a refused `find`'s list of places reads "..., 79 to 89, 93, 100, 200"
+  where it read "..., 79 to 86, 93" -- the counter's 87 and 88, the
+  scanner's 89, table 1's card and the mat's 200 join it.
 
 **The world moves.**
 - Table 1's place -- its card, a plate, a fork and a can -- and the bus tray
   are compiled into the served house, put away (an offer of the kind sets
   them out, with #757's can at table 0's place and #757's bin in the aisle
-  behind table 1's), and table 1's south chair is taken away: the geometry's
-  fingerprint moves (987ea35b to ce20088c, the pair's 8c54979b to ac8154de),
-  so at the deploy both robots' maps, places and bodies are dropped
-  (`MAP_EPOCH` stays 5), the clock, packs, deaths, jobs and memories kept.
-- The cadence's and the energy table's hashes move (8a5173df to 066efa69,
-  2f70812d to c14633bf): the kind's row offered, and its price, 25.235 Wh
-  from its dearest station, the house's (each station at six draws). It is
-  the dearest job now, past the kitchen shelf's 25.164 Wh, and with the
-  19.5 Wh reserve it still fits the tests' 50 Wh pack charged to 45.0 Wh:
-  44.735, 0.265 Wh to spare where the kitchen shelf left 0.336.
+  behind table 1's), and table 1's south chair is taken away; the
+  checkout's counter, its scanner, the mat and the two items are put in
+  (`checkout.SERVED`: 6 bodies, 12 geoms), the mat and the items put away
+  under the counter whenever no job holds it. The geometry's fingerprint
+  moves once for both (987ea35b to d83e07b1, the pair's 8c54979b to
+  807ded62), so at the deploy both robots' maps, places and bodies are
+  dropped (`MAP_EPOCH` stays 5), the clock, packs, deaths, jobs and
+  memories kept.
+- The cadence's and the energy table's hashes move (8a5173df to 15123c58,
+  2f70812d to 29555fad): the two kinds' rows offered and their prices, two
+  tables cleared's 25.235 Wh and the checkout's 12.552, each from its
+  dearest station, the house's (each station at six draws). Two tables
+  cleared is the dearest job now, past the kitchen shelf's 25.164 Wh, and
+  with the 19.5 Wh reserve it still fits the tests' 50 Wh pack charged to
+  45.0 Wh: 44.735, 0.265 Wh to spare where the kitchen shelf left 0.336.
+  The reward and metabolism tables' do not move.
 - **When work turns up moves**: table 1's place, the bus tray's box on table
   1's north-west corner and the bin's box in the aisle -- about (23.1,
   -12.9), 0.34 m square, up to 0.45 m -- hold the table's offers as the bin's
   box beyond table 0's corner does (`restaurant.in_the_way`): a robot with a
   part within 5 cm of one holds every table kind's offer until it moves.
-  Before, nothing there held one.
+  Before, nothing there held one. The checkout's counter is a target of its
+  own, so its offer stands beside the table's and the shelf's.
 - The table's five offered kinds share its one target and the shelf's two
   theirs: one stands at a time on each. In the producer's model of this
   rotation (C14's, over 2 sim days, from every offer taken to none;
-  `cadence.json`'s note) two tables cleared comes 13-13.5 times a sim day,
-  the place cleared 13-13.5 (15-16.5 before), `set_table` 26.5-28
-  (23-32.5), the shop's shelf 39-62.5 (38-57.5), the far shelf 13-13.5
-  (15-16) and the chest 28-59 (32.5-54). Put just before the far shelf
-  instead, two tables cleared nearly doubled the far shelf's offers
-  (27-30.5): waiting on the table it keeps the head, and the kind just
-  behind it is first to its own target.
+  `cadence.json`'s note) the checkout comes 22-27.5 times a sim day, two
+  tables cleared 10.5-14, the place cleared 10.5-14 (15-16.5 before),
+  `set_table` 21.5-24 (23-32.5), the shop's shelf 31.5-56.5 (38-57.5), the
+  far shelf 14-20.5 (15-16) and the chest 24-63.5 (32.5-54). Put just
+  before the far shelf instead, two tables cleared nearly doubled the far
+  shelf's offers (27-30.5): waiting on the table it keeps the head, and the
+  kind just behind it is first to its own target; put just before the
+  shop's shelf in the order before #758's, the checkout was offered 57.5
+  times a sim day, every offer left to lapse.
+
+**Their references** met their bars: two tables cleared's on loop-1207's
+candidate, before #796's find order (Challenges §15), the checkout's at
+d290c68e (the loop of 12-12's A36: 25 of 32 over the tour, 2 falls, and 25
+of 32 on 32 draws sealed by that head, 4 falls, each half needing 24),
+flown since with the items' new tags, twin flights before and after
+identical but for the ids.
 
 **To read.**
-- The two tables' tries: passes, falls and their causes; whether a robot
-  finds table 1's card off its directions.
-- What a think leaves of a claim: 36 minutes against its bar's slowest pass
-  of 686.03 s on loop-1207's candidate, before #796's find order.
-- Offers a sim day by kind against the producer's model (eleven kinds).
-- The pair's pace while a robot works beside two tables cleared's set-out
-  things, and beside them and the far cart's at once (behind two tables
-  cleared the far shelf is offered about twice as often), against Ben's
-  floor, 1.0x since 2026-12-13 (1.15x before).
+- Each job's tries: passes, falls and their causes -- 12 of the checkout
+  reference's 19 falls in 896 flights came in the withdraw after the
+  candle's set-down, the body's to read -- and whether a robot finds table
+  1's card and the counter off their directions.
+- What a think leaves of a claim: 36 minutes against two tables cleared's
+  slowest pass, 686.03 s on loop-1207's candidate, before #796's find
+  order; 40 minutes against the checkout reference's slowest pass over the
+  tour, 789.3 s.
+- A code read twice, which fails the checkout as a register would charge
+  it twice.
+- Offers a sim day by kind against the producer's model (twelve kinds).
+- The pair's pace while one robot works beside two tables cleared's set-out
+  things and the other beside the checkout's, against Ben's floor, 1.0x
+  since 2026-12-13 (1.15x before).
 - How often table 1's place, the bus tray and the aisle's bin hold the
   table's offers (not measured: the fixture day never leaves the house).
-- ⚠ **Not to be pooled with the periods before for the rotation**: eleven
+- ⚠ **Not to be pooled with the periods before for the rotation**: twelve
   kinds share the board's four standing offers, so most of the other ten
   are offered at other rates (above).
-
-### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`) — opens when the release that offers it is deployed
-
-**What the robots read moves**, every word a draft Ben approves at the release:
-- The prompt `fdd5d802…` (76,781 characters, 17 sections: `loop-staging`
-  at b29c6a94) becomes `9e92a2b5…` (77,584, 17) on `loop-764c`: WHAT TASKS
-  PAY gains one row, `check_out` at 225 points, its detail as #764 drafted
-  it (shown till now to no mind), and PROCEDURES YOU MAY WRITE one reading,
-  `register.lines`; nothing else moves. Other merges before the release
-  move it again: the release's sha is the period's. The session host's
-  hello does not move (`53cee523`).
-- One more offer in the house's rotation, eleven kinds where there were
-  ten, on Ben's word of 12-13: the checkout, after `open_chest` and before
-  `set_table`. Its offer carries its area's address and its own directions
-  (`places.json`'s `shop_checkout`, as drafted on the issue, the items' tags
-  now 201 and 202): where the counter, its scanner and the bagging mat
-  stand, and each item's tag. Its sentence runs 444 characters at a 7-digit
-  clock, of the 500 an offer's description is cut at.
-- A find refused for a tag that is no place lists the places: the
-  counter's 87 and 88, the scanner's 89 and the mat's 200 join them (`79 to
-  86, 93` becomes `79 to 89, 93, 200`).
-
-**The world moves.**
-- The geometry does: the counter, its scanner, the mat and the two items
-  are put into the served house (`checkout.SERVED`: 6 bodies, 12 geoms), so
-  the fingerprint moves (987ea35b to 94d2c25a, the pair's 8c54979b to
-  53b5e772) and the deploy drops both robots' maps and keeps the clock, the
-  packs, the deaths and the jobs, as a changed geometry does. `MAP_EPOCH`
-  stays 5.
-- The cadence's and the energy table's hashes move (8a5173df to 74b04702,
-  2f70812d to 602c034e): the one row offered and its energy, 12.552 Wh. The
-  reward and metabolism tables' do not.
-- **When work turns up moves**: the counter is a target of its own, so its
-  offer stands beside the table's and the shelf's. In the producer's model
-  of this rotation (B31's, over 2 sim days, from every offer left to lapse
-  to the table's and the shelf's taken and held) it comes 16.5-28 times a
-  sim day, mostly on its own turn, and no other kind moves by more than
-  13.5 (6.5 with every offer left to lapse); `cadence.json`'s note says why
-  it comes behind the chest.
-- **The pace beside its things is not measured**: the counter, its
-  scanner, the mat and the two items, 12 geoms, stand in the store, and
-  the items and the mat are put away under the counter whenever no job
-  holds it -- out 4.1-7 hours a sim day with no offer taken (16.5-28
-  offers of 15 minutes), up to 55 minutes for each one taken. No pace run
-  was flown beside them (no pod).
-
-**Its reference** met its bar at d290c68e (the loop of 12-12's A36): 25 of
-32 over the tour (2 falls) and 25 of 32 on 32 draws sealed by that head (4
-falls), each half needing 24. This branch flies it with the items' new
-tags, twin flights before and after identical but for the ids.
-
-**To read.**
-- Its tries: passes, falls and their causes -- 12 of the reference's 19
-  falls in 896 flights came in the withdraw after the candle's set-down,
-  the body's to read -- and whether a robot finds the counter off its
-  directions.
-- What a think leaves of a claim: 40 minutes against the reference's
-  slowest pass over the tour, 789.3 s.
-- A code read twice, which fails the job as a register would charge it
-  twice.
-- Offers a sim day by kind against the producer's model (eleven kinds).
-- ⚠ **Not to be pooled with the periods before it for the rotation**:
-  eleven kinds share the board's four standing offers, so each of the
-  other ten is offered less often.
 
 ### A find looks inside its address's building first (#796's option 2, B29, `loop-796-rooms`) — opens when the release that carries it is deployed
 
