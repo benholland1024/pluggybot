@@ -1717,13 +1717,22 @@ def test_the_checkout_reference_turns_to_the_candle_before_its_carry_in_where_it
     def step(ahead, left, turn):
       seen["step.turn"] = turned
       return did.append(("step", ahead, left, pytest.approx(turn, abs=1e-12))) or True
+
+    def close_hand(*a):
+      seen["left.held"] = 1.0
+      return did.append(("close",)) or True
+
+    def pull(hand, dx, dy, dz, force, distance, **kw):
+      if (dz, distance) == (1, 0.04):    # ...the pick's lift, which takes it up
+        seen["left.z"] = seen.get("left.z", 0.30) + distance
+        return did.append(("lift",)) or True
+      return did.append(("pull back",)) or True
     ns = {"i": i, "j": 1 - i, "t": 202 - i, "n": n, "m": 0, "w": 0, "g": 0, "z": 0, "mx": 0.44, "my": 0.17,
-          "e": 1.0, "s": 0.0, "h": 0.03 * (1 - i), "gz": 0.95, "atan2": math.atan2, "cos": math.cos,
+          "e": 1.0, "s": 0.0, "h": 0.03 * (1 - i), "gz": 0.95, "bz": 0.9, "atan2": math.atan2, "cos": math.cos,
           "sin": math.sin, "spot": spot, "step": step, "read": lambda k: seen.get(k, 0.30),
           "reach": lambda *a: did.append(("reach",)) or True,
           "move_hand": lambda *a, **kw: did.append(("carry in", pytest.approx(a[2], abs=1e-12))) or True,
-          "close_hand": lambda *a: did.append(("close",)) or True, "open_hand": lambda *a: did.append(("open",)),
-          "pull": lambda *a, **kw: did.append(("pull back",)) or True,
+          "close_hand": close_hand, "open_hand": lambda *a: did.append(("open",)), "pull": pull,
           "withdraw": lambda *a: did.append(("withdraw",)) or True}
     exec(compile(rest, "item", "exec"), ns)
     return did, ns
@@ -1735,7 +1744,7 @@ def test_the_checkout_reference_turns_to_the_candle_before_its_carry_in_where_it
   assert did[-1] == ("step", 0, 0, (0.184 + 0.014 - 0.21) / 0.44) and ns["m"] == 4
   for i, n, y in ((1, 1, 0.186), (1, 2, 0.175), (0, 1, 0.175)):    # ...0.185 m or more, a second try, the frame
     did, ns = run(i, n, (0.44 - 0.01 * (1 - i), y))
-    assert did == [("reach",), ("carry in", y), ("close",)] and (ns["m"], ns["g"], ns["z"]) == (0, 1, 0)
+    assert did == [("reach",), ("carry in", y), ("close",), ("lift",)] and (ns["m"], ns["g"], ns["z"]) == (0, 1, 0)
   # ...and the second try walks to it no more: `near` stood it back where the turn had turned it from
   walked = []
   for m in (4, 0):
@@ -1746,7 +1755,8 @@ def test_the_checkout_reference_turns_to_the_candle_before_its_carry_in_where_it
 
 def test_the_checkout_reference_turns_back_from_the_candle_once_it_is_lifted():
   """Where the candle's pick was turned to (the test before), the robot turns
-  back by the turn it made (`read("step.turn")`) once the candle is lifted,
+  back by the turn it made (`read("step.turn")`) once the candle is lifted --
+  the pick's loop ends on the lift that took it up (the test before) --
   before `past`'s sidestep to the scanner, which walks in the stance it is
   left in (SimNotes, "A checkout at the store"). No turn where none was made.
   Read off our reference's own source: the statements after the pick's loop
@@ -1766,8 +1776,8 @@ def test_the_checkout_reference_turns_back_from_the_candle_once_it_is_lifted():
           "step": lambda *a: did.append(("step",) + a) or True}
     exec(compile(ast.Module(body=body[loop + 1:side], type_ignores=[]), "item", "exec"), ns)
     return did
-  assert run(-0.07) == [("lift", 0, 0, 1, 20, 0.04), ("step", 0, 0, 0.07)]
-  assert run(0.0) == [("lift", 0, 0, 1, 20, 0.04)]
+  assert run(-0.07) == [("step", 0, 0, 0.07)]
+  assert run(0.0) == []
 
 
 def test_set_const_holds_the_checkout_s_products_where_nothing_else_is_put_away():

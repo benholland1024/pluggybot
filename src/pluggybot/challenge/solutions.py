@@ -1413,7 +1413,7 @@ CHECKOUT_BAG = '''def bag(f,q,r,oz):
   withdraw("left")
 '''
 CHECKOUT_ITEM = '''def item(t,i):
-  j=1-i;g=0;n=0;m=0;z=0;f=%(spread)g*(i-j)
+  j=1-i;g=0;n=0;m=0;z=0;l=0;q=0;r=0;oz=0;f=%(spread)g*(i-j)
   while g+(n>1)==0:
     n=n+1
     if m<4:near(t,%(ahead)g,%(pick_left)g,0.1)
@@ -1444,7 +1444,10 @@ CHECKOUT_ITEM = '''def item(t,i):
     if m==0:
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
-    if m==0:g=1
+    if m==0:
+      u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
+      pull("left",0,0,1,20,0.04,give=0)
+      g=(read("left.z")-oz-bz>%(rose)g)*(read("left.held")>0.5)
     if g==0:
       open_hand("left")
       if m<3:pull("left",-2,0,1,20,0.25,give=0)
@@ -1453,8 +1456,6 @@ CHECKOUT_ITEM = '''def item(t,i):
       if spot(t):u=read("spot.y")-my;v=u*(u*u<%(reaim)g);d=d+v;my=my+v
       if not step(0,0,(my+d-%(pick_left)g)/mx):pass
       z=read("step.turn")
-  u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
-  pull("left",0,0,1,20,0.04,give=0)
   if z*z>0:
     if not step(0,0,-z):pass
   if i==0:
@@ -1771,6 +1772,11 @@ def _checkout_terms() -> dict:
   from pluggybot.evaluation import counter as ct
   from pluggybot.home import checkout
   from pluggybot.humanoid.body import STEP_SHORT_M
+  # ...a pick whose lift did not take the hand up the walk's own lift, or
+  # left its jaws empty, is tried again (`item`): carried on, a frame whose
+  # lift went out of reach was dragged to the counter's edge and went to the
+  # floor (SimNotes, "A checkout at the store")
+  from pluggybot.humanoid.mission import CARRY_LIFT_M
   from pluggybot.perception.tags import SCANNER_TAG_IDS, TAG_SIZES, plate_half_extent
   window = sc.WINDOW_HALF[1] + plate_half_extent(TAG_SIZES[SCANNER_TAG_IDS[0]]) + 0.002
   ta, tb = checkout.mat_tag()
@@ -1808,7 +1814,7 @@ def _checkout_terms() -> dict:
           "win_gate": CANDLE_WIN_GATE, "win_at": CANDLE_WIN_AT,
           "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
           "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6),
-          "sd_ahead": CHECKOUT_SETDOWN_AHEAD, "sd_left": CHECKOUT_SETDOWN_LEFT}
+          "sd_ahead": CHECKOUT_SETDOWN_AHEAD, "sd_left": CHECKOUT_SETDOWN_LEFT, "rose": CARRY_LIFT_M}
 
 
 def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:

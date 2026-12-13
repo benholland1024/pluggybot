@@ -15941,6 +15941,21 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   its set-out, and a row flown before is replayed with its own `noise` (`--noise checkout:K:START`). Replayed so on its
   offering's head, A36's sealed draw 131087613 from the station fell where it had, 116.0 s in, during its find, its
   belief 0.337 m off, every line of its flight the same.
+- **Where H2 missed, and a carry that checks what it came for** (the loop of 12-12's A42). H2 (81bb9a9f: the checkout
+  and #758 offered together) read 21 of 32 over the tour and 20 sealed, where A36 had read 25 and 25. Not paired: the
+  rename re-drew every flight's noise, and #796's find reached the counter in a median 242 s, not 424. But under the
+  tree before's rate beyond chance (41 of 64 against c84cb9c3's 315 of 400, P 0.005), and its misses were the
+  reference's own, every one up, a hundred flights: a lift that never rose 4.8 -> 7.8, a code read twice inside one
+  window reach 1.5 -> 6.2, held at the window unread 1.8 -> 6.2; nothing before the hands moved (each tag's looks, the
+  approach's steps, the belief). Replayed: the window reach's own path took the frame's code into the field's edge
+  (21.8 cm, read), out past the part's 22.4 cm for 1.2 s, and back at its end (16.8 cm), read again; and a frame
+  whose lift went out of reach, the wrist's roll on its stop (2.02 of 2.06 rad, as at all 9 such lifts on the tree
+  before), stood in the jaws while `BACK_IN`'s move dragged it 4.5 cm to the counter's edge, and the walk's hand-over
+  let it go onto the floor. The window's goal is not the fault: at the reach's end the frame's code sits a median
+  18.0 cm out (17.1-18.9, 10-90 %), 4.4 cm inside the part's reach. So each window reach stops as the register counts
+  the code (`until="register.lines"`), and a pick whose lift did not take the hand up the walk's own 2 cm
+  (`mission.CARRY_LIFT_M`), or left its jaws empty, opens there and is tried again, once. The item's source is 2,955
+  of the language's 3,000 characters.
 
 ## The planner's layer and what a hand carries (issue #805)
 
