@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pluggybot.challenge import clear, door, drawer, lid, place, shelf, table
+from pluggybot.challenge import checkout, clear, door, drawer, lid, place, shelf, table
 
 #: The evaluation tiers, in the design doc's own order.
 TIERS = ("auto", "hidden", "visitor", "narrative")
@@ -526,6 +526,9 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   "stock_shelf_far": shelf.eval_shelf,
   # ...and the place cleared (#757, stage 1)
   "clear_table": clear.eval_clear,
+  # ...and a checkout (#764, stage 1: unoffered, unpaid): each code read
+  # once by the scanner, each product upright on the mat
+  "checkout": checkout.eval_checkout,
 }
 
 
@@ -661,6 +664,7 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "set_table_shelf": table.sample_table,
   "stock_shelf_far": shelf.sample_shelf,
   "clear_table": clear.sample_clear,
+  "checkout": checkout.sample_checkout,
 }
 
 
