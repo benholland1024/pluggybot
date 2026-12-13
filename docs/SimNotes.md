@@ -15714,7 +15714,7 @@ the carry pose, and nothing cleared them once the robot had turned away.
 #758's stage 1 (Challenges.md §15): table 0's place and table 1's cleared --
 the dishes into one bus tray on table 1, the plates stacked, and the trash into
 the bin in the aisle behind table 1's place -- by our reference
-(`solutions.TABLES`, not offered). Each piece is picked as #757's reference
+(`solutions.TABLES`). Each piece is picked as #757's reference
 picks it and carried by the walk to a standoff off card 93's find, one piece a
 trip. What flying it on dev draws taught, each true now:
 

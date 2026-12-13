@@ -823,8 +823,8 @@ arms #757's acceptance put first): `restaurant.CLEAR_SERVED` is True, so the
 served house has the second plate, the trash, the tray and the bin, put away
 until its offer sets them out -- which moved the world's geometry
 fingerprint, both robots' maps dropped at that deploy (Observatory.md, "One
-job offered and one job's things served"). The table's four kinds share its
-one target, so one stands at a time. ⚠ The bin's box, on the floor beyond
+job offered and one job's things served"). The table's offered kinds (five, §15's
+the fifth) share its one target, so one stands at a time. ⚠ The bin's box, on the floor beyond
 the table's south-east corner, is one more place no table offer is set down
 into: a robot whose leg stands within 5 cm of it -- 0.1-1.0 m to the right
 of where a lay begins, up to 0.3 m back -- holds every table kind's offer,
@@ -880,8 +880,8 @@ the piece, each put off a look at the tray's flag or the bin's tag. **Its
 bar**, written before any reference flight (#758's stage 1): 24 of 32 draws
 over the tour, a fall failing the try, each draw its own noise, masses,
 frictions and places, on one pod; then 32 draws sealed by the frozen commit,
-read once. **Met on the release's code** (C15, loop-1207): frozen on the
-release candidate (d8645991) as 5c0b96f8 and read once, 26 of 32 over the
+read once. **Met on loop-1207's candidate** (C15, before #796's find
+order): frozen on it (d8645991) as 5c0b96f8 and read once, 26 of 32 over the
 tour and 27 of 32 sealed by 5c0b96f, no fall in the 64 -- with one change
 from the reference first frozen (fbd2c412, A16's five rounds: 24 and 23, the
 sealed half one short; on the candidate's code 23 and 24): a can whose
@@ -898,8 +898,8 @@ SimNotes, "Clearing two tables".
 **The practice's row: none departs** -- `clears` is `shown: false`, paying 0;
 the job's row, `clear_tables`, is paid for its time as `set_table` is -- 203
 for its 36 minutes (`tasks.TABLES_MINUTES`: three times its first bar's
-slowest pass, 701.74 s, rounded up; 686.03 s on the release's, 35 by that
-rule: Ben's to round) -- and shown where a house offers it; its energy is
+slowest pass, 701.74 s, rounded up; 686.03 s on loop-1207's candidate, 35
+by that rule: Ben's to round) -- and shown where a house offers it; its energy is
 25.235 Wh, the dearest of eighteen honest readings (each station at six
 draws, at 0c94a270): the house's, draw 15 (`estimate_wh` 25.24) -- the
 dearest job, past the kitchen shelf's 25.164, and still inside the tests' 50

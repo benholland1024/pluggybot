@@ -728,7 +728,7 @@ def test_a_robot_part_where_a_piece_goes_is_in_the_way():
 def test_a_robot_resting_where_a_piece_goes_holds_only_the_tables_offers(tmp_path):
   """A change of WHEN work turns up (the offering's review, round 2): a
   robot whose part rests where any of the table's kinds sets a piece down --
-  here a hand over the pass's counter -- holds every table offer, the four
+  here a hand over the pass's counter -- holds every table offer, the five
   offered, until it moves (`_unoffered_props`,
   the producer's `busy`), and the other kinds still come; moved off, the table's are
   offered again. The gate judges every kind's set-out, not the cadence's:

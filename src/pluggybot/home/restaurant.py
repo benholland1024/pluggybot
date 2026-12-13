@@ -54,10 +54,12 @@ SURFACE_Z = ct.TABLE_H
 #: What a table cleared adds (#757, `activity.clearing`): a second plate, the
 #: trash, the tray and the bin -- in the served house since its job is
 #: offered (`humanoid.world.home_spec`; the docstring). Its bodies are in the
-#: world's geometry fingerprint (`continuation.fingerprint`): flipping this
-#: drops both robots' maps. False takes them out of the served house, and its
-#: kind's cadence row goes with them: an offer of it in a world without them
-#: is said and sets nothing (`sets_out`).
+#: world's geometry fingerprint (`continuation.fingerprint`). False takes them
+#: out of the served house -- moving the fingerprint, which drops both
+#: robots' maps -- only with `TABLES_SERVED` False too: two tables cleared
+#: shares their can and bin, and a house with its things has all of these.
+#: Its kind's cadence row goes with them: an offer of it in a world without
+#: them is said and sets nothing (`sets_out`).
 CLEAR_SERVED = True
 #: What clearing several tables adds (#758, `activity.clearing`): table 1's
 #: place, its card and the bus tray, its south chair taken away (#758's call

@@ -41,12 +41,12 @@ at the release:
   fingerprint moves (987ea35b to ce20088c, the pair's 8c54979b to ac8154de),
   so at the deploy both robots' maps, places and bodies are dropped
   (`MAP_EPOCH` stays 5), the clock, packs, deaths, jobs and memories kept.
-- The cadence's and the energy table's hashes move (8a5173df to 3c462e9b,
+- The cadence's and the energy table's hashes move (8a5173df to d17fa01c,
   2f70812d to c14633bf): the kind's row offered, and its price, 25.235 Wh
   from its dearest station, the house's (each station at six draws). It is
-  the dearest job now, past the kitchen shelf's 25.164 Wh, but with the
-  19.5 Wh reserve it fits the tests' pack charged (44.735 of 45.0 Wh), so
-  the margin and the tests' 50 Wh pack do not move.
+  the dearest job now, past the kitchen shelf's 25.164 Wh, and with the
+  19.5 Wh reserve it still fits the tests' 50 Wh pack charged to 45.0 Wh:
+  44.735, 0.265 Wh to spare where the kitchen shelf left 0.336.
 - **When work turns up moves**: table 1's place, the bus tray's box on table
   1's north-west corner and the bin's box in the aisle -- about (23.1,
   -12.9), 0.34 m square, up to 0.45 m -- hold the table's offers as the bin's
@@ -65,7 +65,7 @@ at the release:
 - The two tables' tries: passes, falls and their causes; whether a robot
   finds table 1's card off its directions.
 - What a think leaves of a claim: 36 minutes against its bar's slowest pass
-  of 686.03 s on the release's code.
+  of 686.03 s on loop-1207's candidate, before #796's find order.
 - Offers a sim day by kind against the producer's model (eleven kinds).
 - How often table 1's place, the bus tray and the aisle's bin hold the
   table's offers (not measured: the fixture day never leaves the house).

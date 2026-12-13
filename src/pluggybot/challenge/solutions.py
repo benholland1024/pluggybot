@@ -1733,8 +1733,8 @@ def _tables_at() -> str:
 #: each step (up close the first plate's tag is under the picture); the
 #: stacked plate's own tag read over the stack where it is seen, and the
 #: hand moved to set it there; then the walk back to the place as the
-#: table's walk squares to its card (`TABLE_APPROACH`). Not offered, never
-#: shown to a mind.
+#: table's walk squares to its card (`TABLE_APPROACH`). Never shown to a
+#: mind.
 TABLES_AT = _tables_at()
 #: The take squeezes a fork at 40 N, not #757's 25: at 25 table 1's fork
 #: turned in the jaws as the put's first reach rose from the carry pose (10
