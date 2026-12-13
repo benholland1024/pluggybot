@@ -639,7 +639,9 @@ class TablesSetOut:
   and table 1's (`clearing.draw_tables(k)`) -- where each piece waits
   (world x, y, yaw), where the bus tray and the bin stand (x, y, yaw), each
   card's foot (x, y) and facing, and the humanoid's start at table 0's
-  place (x, y, heading)."""
+  place (x, y, heading). It has no world of its own (no `attach` for `world`
+  to build one with): it is set out only in a house that has its things
+  (`restaurant.attach_tables`)."""
   k: int
   load: object
   clear_load: object
