@@ -1,8 +1,8 @@
 """A checkout at the store (#764, stage 1): the scanner read as the part reads
 (`activity.scanner`), the products' codes as data (`stock.codes`), the
-register's reading (`register.lines`), the checkout's area put into no served
-house (`home.checkout`), its set-out and its grader written first
-(`challenge.checkout`)."""
+register's reading (`register.lines`), the checkout's area in the served
+house since its job is offered (`home.checkout`), its set-out and its grader
+written first (`challenge.checkout`)."""
 
 import math
 import re
@@ -262,6 +262,18 @@ def test_only_a_world_with_a_checkout_reads_the_register(monkeypatch):
   assert not set(checkout.TAGS) & set(world_config(HUMANOID_HOME)["places"])
 
 
+def test_the_mat_s_face_up_tag_is_no_place_a_find_may_name():
+  """The mat's tag lies face-up on the counter and is put away between jobs:
+  the facing a look records off a face-up tag is noise (`see_places`), so a
+  `find` may not name it -- `spot` reads it where it lies (#764's review)."""
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import steps as st
+  facts = world_facts(HUMANOID_HOME)
+  assert BAG_TAG_IDS[0] not in facts.places and set(checkout.TAGS) <= set(facts.places)
+  [why] = st.check_step(st.VERBS["find"], {"tag": BAG_TAG_IDS[0], "x": 0.0, "y": 0.0}, facts)
+  assert why.startswith(f"tag {BAG_TAG_IDS[0]} names no place"), why
+
+
 # ---- the area: in the served house ----------------------------------------------------
 
 def test_the_served_house_has_the_checkout_and_it_moves_the_geometry(monkeypatch):
@@ -271,11 +283,15 @@ def test_the_served_house_has_the_checkout_and_it_moves_the_geometry(monkeypatch
   robots' maps."""
   from pluggybot import continuation
   from pluggybot.home import jobs
+  from pluggybot.humanoid.places import place_tags
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
   from pluggybot.robot import world_spec
   cfg = world_config(HUMANOID_HOME)
   served = world_spec(cfg["model"]).compile()
   assert checkout.present(served) and jobs.targets()["shop_checkout"] == "checkout"
+  # ...a look remembers the counter's and the scanner's tags, never the mat's
+  remembered = place_tags(served)[0]
+  assert set(checkout.TAGS) <= set(remembered) and BAG_TAG_IDS[0] not in remembered
   monkeypatch.setattr(checkout, "SERVED", False)
   bare = world_spec(cfg["model"]).compile()
   assert not checkout.present(bare) and "shop_checkout" not in jobs.targets()

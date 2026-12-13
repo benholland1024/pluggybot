@@ -934,11 +934,12 @@ scanner's window until the scanner reads it, and set upright on the bagging
 mat at the counter's right end (`challenge/checkout.py`; the scanner
 `activity/scanner.py`; the counter's things `home/checkout.py`; the set-out
 `counter.checkout_set_out`). Tags: 87 and 88 a pair on the counter's face,
-89 under the scanner's window, 200 on the mat's far right corner, and the
-products' own, 201 on the candle's top and 202 on the frame's face -- where
-and as large as the shelf's stock wears its 76 and 77, ids of their own so
-that a look beside a stocking job's set-out tells the two jobs' things apart
-(#764's review).
+89 under the scanner's window, 200 on the mat's far right corner (face-up
+and put away between jobs, so no place a `find` names: `spot` reads it),
+and the products' own, 201 on the candle's top and 202 on the frame's face
+-- where and as large as the shelf's stock wears its 76 and 77, ids of
+their own so that a look beside a stocking job's set-out tells the two
+jobs' things apart (#764's review).
 
 **The scanner is a part, read as the part reads**: a Zebra DS9308-SR
 presentation imager, its sheet's numbers (a 52 x 33 deg field, a 13 mil
@@ -970,7 +971,10 @@ reads, its drop, where it ended, how it stands -- as the shelf's does.
 it over the network, `register.lines` -- the lines this sale holds, one a
 read -- a reading its procedures read where a world has the checkout, never
 where anything is. Its words are a draft for Ben, in the served prompt since
-the job is offered.
+the job is offered. Its sale begins when an offer sets the items out, the
+grade's count at the claim, as every hand job's measure does: a code read
+between the two is on the register and not in the grade (#764's review,
+left for its next stage).
 
 **Offered** on Ben's word of 2026-12-13, once its reference met both
 halves of its bar at d290c68e (the loop of 12-12's A36): 25 of 32 over the

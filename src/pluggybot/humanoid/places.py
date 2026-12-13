@@ -372,7 +372,8 @@ def place_tags(model) -> tuple[list[int], tuple]:
     fixtures = (*fixtures, Fixture(layout={left: (half, 0.0), right: (-half, 0.0)},
                                    facing=math.pi / 2))
   # ...and the checkout's, where a house has it (#764): its counter's pair,
-  # an area's fixture, and the scanner's and the mat's tags alone
+  # an area's fixture, and the scanner's tag alone (never the mat's face-up
+  # one: `checkout.TAGS`)
   from pluggybot.home import checkout
   if checkout.present(model):
     from pluggybot.mapping.places import Fixture

@@ -37,10 +37,12 @@ approves at the release:
   tag; its sentence runs 444 characters. Each of the 500 an offer's
   description is cut at.
 - History names table 1's card when a robot finds it ("found the second
-  place card (tag 100) at ..."), and `find` takes it and the checkout's:
-  a refused `find`'s list of places reads "..., 79 to 89, 93, 100, 200"
-  where it read "..., 79 to 86, 93" -- the counter's 87 and 88, the
-  scanner's 89, table 1's card and the mat's 200 join it.
+  place card (tag 100) at ..."), and `find` takes it and the checkout's
+  counter and scanner: a refused `find`'s list of places reads "..., 79 to
+  89, 93, 100" where it read "..., 79 to 86, 93" -- the counter's 87 and
+  88, the scanner's 89 and table 1's card join it. The mat's 200 lies
+  face-up and is put away between jobs, so it is no place: `spot` reads
+  it.
 
 **The world moves.**
 - Table 1's place -- its card, a plate, a fork and a can -- and the bus tray
