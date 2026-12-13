@@ -54,6 +54,29 @@ replayer treats it like any other world -- one scene, one recording, keyed
 by that name (`pluggybot.robot.pair_model_name`). The served world is the
 pair, `home_humanoid_pair` (`home_quad_pair` until #559's stage 4).
 
+### 0.21.0, additive: a kind offered, and the shop's checkout in the served house (pluggybot #764's stage 1)
+
+The served house's rotation offers one more kind (Ben's word of
+2026-12-13): `check_out`, the shop's checkout -- a candle and a picture
+frame each read once at the scanner and set upright on the bagging mat
+(its target `shop_checkout`, its `targetKind` `checkout`, a target no other
+kind shares). A page may draw its offer as it draws any hand job's.
+`taskKinds` names `check_out` (every kind the producer knows); the
+practice's check, `checkout`, is a row of `challenges.json` and no kind.
+
+- **The checkout is in the served house**: its activity, `shop_checkout`,
+  in the header's `activities` and in every frame's, with one flag, `lines`
+  (the register's lines for the sale: every code its scanner read since an
+  offer set the items out); three static bodies, `checkout_scanner`,
+  `checkout_tag87` and `checkout_tag88`; and three put away until an offer
+  sets them out, as the place's dishware is, `checkout_mat`,
+  `checkout_candle` and `checkout_frame` -- in both served scenes
+  (`scene.home_humanoid.json` 256 bodies, 456 visible geoms; the pair's 289
+  and 530), with six more tag textures (`tagtex87` to `89`, `200` to
+  `202`).
+
+No bump: a kind, an activity and bodies are additive.
+
 ### 0.21.0, additive: two kinds offered, a table cleared's things and the loading zone's tags in the served house (pluggybot #757's and #761's stage 1)
 
 The served house's rotation offers two more kinds (Ben's word of
