@@ -16,7 +16,8 @@ The counter's own frame here, C: from its face toward the store, `a` into
 the counter and `b` along it to the left of one facing it (south), from the
 counter's middle; heights over the floor. Nothing here is the robot's: it
 finds the counter by its pair (87, 88), the scanner's window by its tag (89),
-the mat by its own (200) and the products by theirs (76, 77).
+the mat by its own (200) and the products by theirs (201, 202: the shelf's
+stock wears 76 and 77).
 
 The area's members (`home.jobs`), as the store's: a lifecycle sets it out
 for an offer, puts it back after a restart and keeps an offer off it while a
@@ -33,8 +34,8 @@ from pluggybot.activity import dishware as dw
 from pluggybot.activity import scanner as sc
 from pluggybot.activity import stock as st
 from pluggybot.home import world as home
-from pluggybot.perception.tags import (BAG_TAG_IDS, CHECKOUT_TAG_IDS, SCANNER_TAG_IDS, TAG_SIZES,
-                                       plate_half_extent)
+from pluggybot.perception.tags import (BAG_TAG_IDS, CHECKOUT_TAG_IDS, ITEM_TAG_IDS, SCANNER_TAG_IDS,
+                                       TAG_SIZES, plate_half_extent)
 
 #: The counter a job is worked at (`home.world.COUNTERS`): its middle, its
 #: half-extents (across it, along it, up) and its top, m.
@@ -70,6 +71,9 @@ PAIR_B, PAIR_UNDER = 0.45, 0.085
 MAT = "checkout_mat"
 PRODUCTS = dict(st.CHECKOUT_BODIES)
 BODIES = (*PRODUCTS, MAT)
+#: Each product's tag, by its body: the checkout's own (`ITEM_TAG_IDS`, in
+#: `stock.PRODUCTS`' order), never the shelf's stock's.
+TAG_OF = {name: ITEM_TAG_IDS[st.PRODUCTS.index(kind)] for name, kind in PRODUCTS.items()}
 #: The scanner's body, and its activity's name: the job's target.
 SCANNER = "checkout_scanner"
 #: The tags it puts up, what a `find` may name where a house has it: the
@@ -152,7 +156,7 @@ def attach(spec, so=None, parked: bool = True) -> None:
   for name, (x, y, yaw) in so.products.items():
     kind = PRODUCTS[name]
     bodies[name] = st.ATTACH[kind](spec, (x, y), yaw, TOP, getattr(so.load, f"{kind}_kg"),
-                                   so.load.friction, name=name)
+                                   so.load.friction, name=name, tag=TAG_OF[name])
   if parked:
     for name, body in bodies.items():
       dw.park_body(body, PARK_AT[name])

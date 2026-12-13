@@ -146,7 +146,12 @@ LOADING_TAG_IDS = (85, 86)
 CHECKOUT_TAG_IDS = (87, 88)
 SCANNER_TAG_IDS = (89,)
 BAG_TAG_IDS = (200,)
-CHECKOUT_TAG_SIZES = {87: AREA_TAG_SIZE, 88: AREA_TAG_SIZE, 89: 0.040, 200: MAT_TAG_SIZE}
+#: ...and its items', the candle's and the desk frame's, each where and as
+#: large as the shelf's stock wears it -- ids of their own, so beside a
+#: stocking job's set-out a look tells the two jobs' things apart.
+ITEM_TAG_IDS = (201, 202)
+CHECKOUT_TAG_SIZES = {87: AREA_TAG_SIZE, 88: AREA_TAG_SIZE, 89: 0.040, 200: MAT_TAG_SIZE,
+                      **{i: STOCK_TAG_SIZES[s] for i, s in zip(ITEM_TAG_IDS, STOCK_TAG_IDS)}}
 
 #: The picture a tag detector decodes, pixels (the colour imager's and the
 #: navigation camera's alike): what `spot`'s and `watch`'s texts count their

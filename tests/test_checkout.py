@@ -292,6 +292,34 @@ def test_the_bagging_mat_s_tag_is_in_no_block_another_job_names_or_keeps():
   assert {tags.TAG_SIZES[i] for i in mat} == {tags.MAT_TAG_SIZE}
 
 
+def test_the_checkout_s_items_wear_ids_no_other_job_or_area_names_or_keeps():
+  """The checkout's candle and frame wear ids of their own (#764's review,
+  F5; tags of their own first, the loop's default on #764): with the shelf's
+  stock's 76 and 77, a look beside a stocking job's set-out could not tell
+  the two jobs' candles or frames apart. Neither is another's id nor one kept
+  (the mat's test above), and each is as large as the stock's it stands in
+  for, worn on the same face."""
+  from pluggybot.perception import tags
+  named = {i for name, ids in vars(tags).items() if name.endswith("_TAG_IDS") and name != "ITEM_TAG_IDS"
+           for i in (ids if isinstance(ids, tuple) else [j for v in ids.values() for j in v])}
+  kept = {*range(0, 20), *range(25, 35), *range(47, 53), 78, 97, *range(100, 200)}
+  items = set(tags.ITEM_TAG_IDS)
+  assert len(items) == len(stock.PRODUCTS) and not items & (named | kept), sorted(items & (named | kept))
+  assert [tags.TAG_SIZES[i] for i in tags.ITEM_TAG_IDS] == [
+    tags.TAG_SIZES[stock.TAG_OF[p]] for p in stock.PRODUCTS]
+  assert checkout.TAG_OF == {f"checkout_{p}": i for p, i in zip(stock.PRODUCTS, tags.ITEM_TAG_IDS)}
+
+
+def test_the_checkout_reference_takes_each_item_by_its_own_tag():
+  """The run asks for the candle (`item`'s i=1) and then the frame (i=0) by
+  the ids they wear, never the shelf's stock's."""
+  from pluggybot.challenge import solutions
+  from pluggybot.perception import tags
+  run = solutions.CHECKOUT[1]
+  assert re.findall(r"item\((\d+),(\d)\)", run) == [
+    (str(tags.ITEM_TAG_IDS[stock.PRODUCTS.index(p)]), str(int(p == "candle"))) for p in ("candle", "frame")]
+
+
 @pytest.fixture(scope="module")
 def house():
   """The house with the checkout put in, its activities."""
@@ -307,6 +335,20 @@ def house():
   mujoco.mj_forward(m, d)
   acts = home_activities(m, d)
   return m, d, next(a for a in acts if a.name == checkout.COUNTER)
+
+
+def test_each_tag_the_checkout_s_items_or_the_shelf_s_stock_wear_is_worn_by_one_of_them(house):
+  """In the house with both put in, each item's film is its own id's and the
+  shelf's stock keeps 76 and 77: no id is worn by two of them."""
+  m, _, _ = house
+  worn = {}
+  for g in np.flatnonzero(m.geom_matid >= 0):
+    name = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_MATERIAL, int(m.geom_matid[g]))
+    if name.startswith("tagmat"):
+      worn.setdefault(int(name[len("tagmat"):]), set()).add(
+        mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, int(m.geom_bodyid[g])))
+  assert {i: worn.get(i) for i in (76, 77, 201, 202)} == {
+    76: {"candle"}, 77: {"frame"}, 201: {"checkout_candle"}, 202: {"checkout_frame"}}
 
 
 def test_no_set_out_reads_anything_where_its_products_wait_or_rest(house):
@@ -786,7 +828,7 @@ def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_
     for seen in ([True] * 4, [True, False, False, False]):
       assert fly(seen, 89, xt, yt, 0, 0.2, at=at) == fly(seen, 89, xt, yt, 0, at=at)
   # ...the products' own near: no step ahead, its sidestep as before
-  assert steps(fly([False] * 4, 76, 0.44, 0.21, 0.1)) == [("step", 0.0, 0.1)] * 3
+  assert steps(fly([False] * 4, 201, 0.44, 0.21, 0.1)) == [("step", 0.0, 0.1)] * 3
 
 
 def test_the_checkout_reference_stands_the_frame_s_set_down_farther_back_than_the_candle_s():
@@ -1168,7 +1210,7 @@ def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_it
 
   def aimed(i, m, look, normal=(1.0, 0.0)):
     seen = {"spot.x": look[0], "spot.y": look[1], "spot.nx": normal[0], "spot.ny": normal[1]}
-    ns = {"i": i, "j": 1 - i, "m": m, "n": 1, "w": 0, "t": 77 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
+    ns = {"i": i, "j": 1 - i, "m": m, "n": 1, "w": 0, "t": 202 - i, "mx": 0.44, "my": 0.22, "atan2": math.atan2,
           "cos": math.cos, "sin": math.sin, "spot": lambda t: True, "read": seen.__getitem__,
           "move_hand": lambda *a, **kw: True}
     exec(compile(between, "item", "exec"), ns)
@@ -1466,7 +1508,7 @@ def test_the_checkout_reference_brings_the_frame_s_hand_across_before_its_carry_
       dx, dy = aims.pop(0)
       ns["seen"] = {"spot.x": ns["mx"] + dx - 0.01 * ns["j"], "spot.y": ns["my"] + dy, "spot.nx": 1.0, "spot.ny": 0.0}
       return True
-    ns.update(i=i, j=1 - i, t=77 - i, m=m, n=1, w=0, mx=0.44, my=0.22, e=e, s=s, h=0.03 * (1 - i), gz=gz,
+    ns.update(i=i, j=1 - i, t=202 - i, m=m, n=1, w=0, mx=0.44, my=0.22, e=e, s=s, h=0.03 * (1 - i), gz=gz,
               atan2=math.atan2, cos=math.cos, sin=math.sin, spot=spot,
               read=lambda k: ns["seen"][k] if k.startswith("spot.") else at,
               move_hand=lambda *a, **kw: moves.append((a, kw)) or True)
@@ -1524,7 +1566,7 @@ def test_the_checkout_reference_turns_to_the_candle_before_its_carry_in_where_it
     def step(ahead, left, turn):
       seen["step.turn"] = turned
       return did.append(("step", ahead, left, pytest.approx(turn, abs=1e-12))) or True
-    ns = {"i": i, "j": 1 - i, "t": 77 - i, "n": n, "m": 0, "w": 0, "g": 0, "z": 0, "mx": 0.44, "my": 0.17,
+    ns = {"i": i, "j": 1 - i, "t": 202 - i, "n": n, "m": 0, "w": 0, "g": 0, "z": 0, "mx": 0.44, "my": 0.17,
           "e": 1.0, "s": 0.0, "h": 0.03 * (1 - i), "gz": 0.95, "atan2": math.atan2, "cos": math.cos,
           "sin": math.sin, "spot": spot, "step": step, "read": lambda k: seen.get(k, 0.30),
           "reach": lambda *a: did.append(("reach",)) or True,
@@ -1547,7 +1589,7 @@ def test_the_checkout_reference_turns_to_the_candle_before_its_carry_in_where_it
   walked = []
   for m in (4, 0):
     exec(compile(ast.Module(body=loop.body[:2], type_ignores=[]), "item", "exec"),
-         {"n": 1, "m": m, "t": 76, "near": lambda *a: walked.append(m)})
+         {"n": 1, "m": m, "t": 201, "near": lambda *a: walked.append(m)})
   assert walked == [0]
 
 

@@ -845,8 +845,11 @@ scanner's window until the scanner reads it, and set upright on the bagging
 mat at the counter's right end (`challenge/checkout.py`; the scanner
 `activity/scanner.py`; the counter's things `home/checkout.py`; the set-out
 `counter.checkout_set_out`). Tags: 87 and 88 a pair on the counter's face,
-89 under the scanner's window, 200 on the mat's far right corner; the
-products keep #736's 76 and 77.
+89 under the scanner's window, 200 on the mat's far right corner, and the
+products' own, 201 on the candle's top and 202 on the frame's face -- where
+and as large as the shelf's stock wears its 76 and 77, ids of their own so
+that a look beside a stocking job's set-out tells the two jobs' things apart
+(#764's review).
 
 **The scanner is a part, read as the part reads**: a Zebra DS9308-SR
 presentation imager, its sheet's numbers (a 52 x 33 deg field, a 13 mil
@@ -885,11 +888,7 @@ scanner, the tags, the mat and the products move the geometry's
 fingerprint, so a flight puts them into its own (`scripts/solve.py --feature
 checkout`); the kind `checkout` is in no cadence, paid nothing, `shown:
 false`, its sentence and its directions (`places.json`'s `shop_checkout`)
-drafts for Ben. Its products keep the tags 76 and 77 the shelf's stock
-carries too (`activity/stock.py`; the shop's shelf is in every served house):
-in a house whose stocking job can be set out beside it, a look could not tell
-the two jobs' candles or frames apart, so a served checkout needs tags of its
-own or set-outs that never overlap (#764's review).
+drafts for Ben.
 
 **What it cannot grade**, beyond §6: whether a read came from the robot's
 presentation or from a product passed through the window's field (a read is

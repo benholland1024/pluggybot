@@ -48,7 +48,7 @@ CART, LABELS = "stock_cart", "shelf_labels"
 BODIES = (*PRODUCTS, CART, LABELS)
 #: ...and the checkout's own pair of the products (#764, `home.checkout`),
 #: by their bodies' names: set out on its counter by its job, never the
-#: shelf's.
+#: shelf's, each wearing its own tag (`perception.tags.ITEM_TAG_IDS`).
 CHECKOUT_BODIES = {f"checkout_{p}": p for p in PRODUCTS}
 
 #: THE CANDLE: its radius and height, m: taken across its body, 70 mm of the
@@ -162,16 +162,16 @@ def _free(spec, name: str, at, yaw: float, z: float):
 
 
 def attach_candle(spec, at, yaw: float, z: float, kg: float, friction: float,
-                  tags: bool = True, name: str = "candle"):
+                  tags: bool = True, name: str = "candle", tag: int | None = None):
   """The candle standing at `at` (x, y) on the surface `z` up, its tag on its
-  top."""
+  top: the stock's own, or `tag` (the checkout's, `home.checkout`), as large."""
   import mujoco
   body = _free(spec, name, at, yaw, z)
   body.add_geom(name=f"{name}_body", type=mujoco.mjtGeom.mjGEOM_CYLINDER,
                 size=[CANDLE_R, CANDLE_H / 2, 0], pos=[0, 0, CANDLE_H / 2], mass=float(kg),
                 friction=[float(friction), 0.005, 0.0001], rgba=[0.95, 0.92, 0.80, 1])
-  dw._film(body, f"{name}_tag", TAG_OF["candle"], STOCK_TAG_SIZES[TAG_OF["candle"]], CANDLE_H,
-           spec, tags)
+  dw._film(body, f"{name}_tag", TAG_OF["candle"] if tag is None else tag,
+           STOCK_TAG_SIZES[TAG_OF["candle"]], CANDLE_H, spec, tags)
   return body
 
 
@@ -188,10 +188,10 @@ def strut_pose() -> tuple[list[float], list[float]]:
 
 
 def attach_frame(spec, at, yaw: float, z: float, kg: float, friction: float,
-                 tags: bool = True, name: str = "frame"):
+                 tags: bool = True, name: str = "frame", tag: int | None = None):
   """The desk frame standing at `at` (x, y) -- its panel's bottom middle --
   on the surface `z` up, its face toward `yaw` + pi (its body's -x), its tag
-  on its face."""
+  on its face: the stock's own, or `tag` (the checkout's), as large."""
   import mujoco
   body = _free(spec, name, at, yaw, z)
   fr = [float(friction), 0.005, 0.0001]
@@ -205,7 +205,8 @@ def attach_frame(spec, at, yaw: float, z: float, kg: float, friction: float,
     half = plate_half_extent(STOCK_TAG_SIZES[TAG_OF["frame"]])
     body.add_geom(name=f"{name}_tag", type=mujoco.mjtGeom.mjGEOM_BOX,
                   size=[FILM / 2, half, half], pos=[-PANEL[0] - FILM / 2, 0.0, PANEL[2]],
-                  contype=0, conaffinity=0, mass=0.0, material=_material(spec, TAG_OF["frame"]))
+                  contype=0, conaffinity=0, mass=0.0,
+                  material=_material(spec, TAG_OF["frame"] if tag is None else tag))
   return body
 
 

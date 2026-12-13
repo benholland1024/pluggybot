@@ -1516,11 +1516,11 @@ CHECKOUT_APPROACH = '''def to_checkout():
 '''
 CHECKOUT_RUN = '''def check_out():
   budget(steps=200,seconds=900)
-  item(76,1)
+  item(201,1)
   if not step(-%(mat_in)g,0):pass
   square(88,200,%(mat_square)g)
   side(%(back)g-%(spread)g)
-  item(77,0)
+  item(202,0)
 '''
 #: Where the walk to the counter stops, m out of its face, in front of its
 #: middle: the counter's pair (87, 88) in the colour camera's picture -- whose
