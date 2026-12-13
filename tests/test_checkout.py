@@ -1341,7 +1341,7 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
     tries = iter(reaches)
     calls = {"window": 0, "back": []}
 
-    def reach(hand, x, y, z, *turn):
+    def reach(hand, x, y, z, *turn, **guard):
       if (x, y, z) == (0.5, 0.2, 1.0):
         calls["window"] += 1
         return next(tries)
@@ -1362,6 +1362,107 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
   assert window(1, [False, False], read_on=9) == back    # tried again and stopped short again
   assert window(1, [True], read_on=1) == back            # got there
   assert window(0, [], read_on=0) == []                  # read before the window: no reach
+
+
+def test_the_checkout_reference_s_window_reaches_stop_on_the_register_s_next_line():
+  """The reach to the window and its retry each stop as the register counts
+  the code (`until="register.lines"`, past the lines read before the trip):
+  run to its end, the reach's own path took the frame's code into the
+  field's edge, read, out past the part's 22.4 cm for 1.2 s and back at the
+  reach's end, read again -- 4 of H2's 5 codes read twice (#764's checkout,
+  the loop of 12-12's A42; SimNotes, "A checkout at the store"). The reach
+  back to where the hand was carried is never stopped so. Read off our
+  reference's own source: the window's statements run on scripted reaches,
+  the first one stopped short so the retry is asked."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
+  body = ast.parse(item).body[0].body
+  sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
+           and getattr(n.value.func, "id", "") == "past"]
+  first = 1 + _window_goal_at(body)
+  asked = []
+
+  def reach(hand, x, y, z, *turn, **guard):
+    asked.append(((x, z) == (0.5, 1.0), guard))
+    return (x, z) != (0.5, 1.0)
+  ns = {"i": 0, "p": 1, "k": 0, "l": 2, "wx": 0.5, "wy": 0.2, "wz": 1.0, "reach": reach,
+        "read": lambda name: 2.0 if name == "register.lines" else 0.0, "wait": lambda s: True,
+        "move_hand": lambda *a: True}
+  exec(compile(ast.Module(body=body[first:sides[1]], type_ignores=[]), "item", "exec"), ns)
+  window = [g for w, g in asked if w]
+  assert window == [{"until": "register.lines", "above": 2.5}] * 2, asked
+  assert [g for w, g in asked if not w] == [{}], asked
+
+
+def test_the_checkout_reference_takes_a_product_again_whose_lift_did_not_take_it_up():
+  """A pick's lift that did not take the hand up `mission.CARRY_LIFT_M`, or
+  left its jaws empty, is no pick: the hand opens there, is raised back over
+  the product as after a grasp that missed, withdraws, and the pick is tried
+  again -- once, as a missed grasp is. Carried on, the frame whose lift went
+  "out of reach" (the wrist's roll on its stop) stood in the jaws, the move
+  back dragged it 4.5 cm to the counter's edge and the walk's hand-over let it
+  go onto the floor: 21 such lifts in 400 flights of the tree before, 7 in
+  H2's 64 (#764's checkout, the loop of 12-12's A42; SimNotes, "A checkout at
+  the store"). A lift that rose carries on with one close, its reads before
+  the lift as ever. Read off our reference's own source: the pick and the
+  lift run on scripted verbs, each lift rising as the case says."""
+  import ast
+  from pluggybot.challenge import solutions
+  from pluggybot.humanoid.mission import CARRY_LIFT_M
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
+  body = ast.parse(item).body[0].body
+  sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
+           and getattr(n.value.func, "id", "") == "past"]
+
+  def pick(rises, held):
+    rises, held = iter(rises), iter(held)
+    calls, hand = [], {"left.x": 0.45, "left.y": 0.21, "left.z": 1.0, "left.held": 0.0}
+    sights = {"spot.x": 0.44, "spot.y": 0.21, "spot.z": 0.95, "spot.nx": 1.0, "spot.ny": 0.0}
+
+    def verb(name):
+      def run(*a, **kw):
+        calls.append(name)
+        return True
+      return run
+
+    def close_hand(side, force):
+      calls.append("close")
+      hand["left.held"] = 1.0
+      return True
+
+    def pull(side, dx, dy, dz, force, distance, give=1):
+      calls.append("lift" if (dz, distance) == (1, 0.04) else "pull")
+      if calls[-1] == "lift":
+        hand["left.z"] += next(rises)
+        hand["left.held"] = next(held)
+      return True
+
+    def open_hand(side):
+      calls.append("open")
+      hand["left.held"] = 0.0
+      return True
+    ns = {"t": 202, "i": 0, "atan2": math.atan2, "cos": math.cos, "sin": math.sin, "sqrt": math.sqrt,
+          "near": verb("near"), "spot": verb("spot"), "reach": verb("reach"), "move_hand": verb("move"),
+          "withdraw": verb("withdraw"), "step": verb("step"), "wait": verb("wait"),
+          "open_hand": open_hand, "close_hand": close_hand, "pull": pull,
+          "read": lambda name: {**hand, **sights, "register.lines": 0.0}.get(name, 0.0)}
+    exec(compile(ast.Module(body=body[:sides[0]], type_ignores=[]), "item", "exec"), ns)
+    return calls, ns
+  low = 0.4 * CARRY_LIFT_M
+  calls, ns = pick([0.04], [1.0])                                # rose: one close, then the hand in
+  assert calls.count("close") == 1 and calls.count("lift") == 1, calls
+  assert calls[calls.index("lift") + 1:] == ["move"], calls
+  assert ns["oz"] + ns["bz"] == pytest.approx(1.0)               # read where the hand closed
+  for rises, held in (([low, 0.04], [1.0, 1.0]),                 # never rose, then rose
+                      ([0.04, 0.04], [0.0, 1.0])):               # rose with its jaws empty
+    calls, _ = pick(rises, held)
+    assert calls.count("close") == 2 and calls.count("lift") == 2, (rises, held, calls)
+    first = calls.index("lift")
+    assert calls[first + 1:first + 4] == ["open", "pull", "withdraw"], calls
+    assert calls[-1] == "move", calls
+  calls, _ = pick([low, low], [1.0, 1.0])                        # twice: tried once more, no more
+  assert calls.count("close") == 2 and calls.count("lift") == 2, calls
 
 
 def test_the_checkout_reference_asks_the_candle_s_window_goal_where_its_arm_keeps_its_branch():
@@ -1386,7 +1487,7 @@ def test_the_checkout_reference_asks_the_candle_s_window_goal_where_its_arm_keep
   def asked(i, wy):
     ys = []
 
-    def reach(hand, x, y, z, *turn):
+    def reach(hand, x, y, z, *turn, **guard):
       if (x, z) == (0.5, 1.0):
         ys.append(y)
         return False
@@ -1441,7 +1542,7 @@ def test_the_checkout_reference_reads_the_window_s_goal_only_where_it_reaches_fo
         return dict(zip(("spot.x", "spot.y", "spot.z"), seen))[name]
       return {"left.x": 0.30, "left.y": 0.20, "left.z": 1.02}[name]
     ns = {"i": 1, "j": 0, "l": 0, "read": read, "wait": lambda s: made.append(("wait", s)) or True,
-          "reach": lambda hand, x, y, z, *turn: made.append(("reach", x, y, z)) or True}
+          "reach": lambda hand, x, y, z, *turn, **guard: made.append(("reach", x, y, z)) or True}
     exec(compile(ast.Module(body=body[given:sides[1]], type_ignores=[]), "item", "exec"), ns)
     return made
   # ...counted on the way in: nothing read off the scanner's tag, nothing reached for

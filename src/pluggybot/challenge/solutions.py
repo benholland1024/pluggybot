@@ -1466,9 +1466,9 @@ CHECKOUT_ITEM = '''def item(t,i):
   if p:wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
   ax=read("left.x");ay=read("left.y");az=read("left.z")
   if p:
-    if not reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0):k=1
+    if not reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0,until="register.lines",above=l+0.5):k=1
   if k*(read("register.lines")<=l):
-    if reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0):k=0
+    if reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0,until="register.lines",above=l+0.5):k=0
   k=20*p
   while k>0:
     k=k-1
