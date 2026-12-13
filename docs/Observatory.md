@@ -67,6 +67,10 @@ at the release:
 - What a think leaves of a claim: 36 minutes against its bar's slowest pass
   of 686.03 s on loop-1207's candidate, before #796's find order.
 - Offers a sim day by kind against the producer's model (eleven kinds).
+- The pair's pace while a robot works beside two tables cleared's set-out
+  things, and beside them and the far cart's at once (behind two tables
+  cleared the far shelf is offered about twice as often), against Ben's
+  floor, 1.0x since 2026-12-13 (1.15x before).
 - How often table 1's place, the bus tray and the aisle's bin hold the
   table's offers (not measured: the fixture day never leaves the house).
 - ⚠ **Not to be pooled with the periods before for the rotation**: eleven
@@ -147,8 +151,9 @@ time in 0 against the tree before's 5, found within 360 s in 127 against 0.
   (SimNotes, "Clearing a table"): on one pod the pair's walks ran 9.8 %
   slower beside them and 14.5 % beside them and the far cart's at once; put
   away, the same. Projected onto the box's median 1.23x, 1.12x beside the
-  table's, under Ben's 1.15x floor (his call, at the release); at most
-  4.6 % over a day (its offers out 4-11 hours of it), 1.18x.
+  table's: over Ben's floor, 1.0x since 2026-12-13 (1.15x before, which it
+  was under: his call, at the release); at most 4.6 % over a day (its
+  offers out 4-11 hours of it), 1.18x.
 
 **Its reference** meets its bar on the release's code with the can taken
 again (Challenges.md §14): 26 of 32 over the tour and 26 of 32 sealed by
@@ -221,8 +226,9 @@ ee75d20c's.
   things** (SimNotes, "Clearing a table"): on one pod the pair's walks ran
   4.0 % slower beside them (9.8 % beside the cleared table's, which no offer
   sets out now); put away, the same. Projected onto the box's median 1.23x,
-  1.18x beside the cart's, over Ben's 1.15x floor. A day read slower while
-  they were out is read against this first.
+  1.18x beside the cart's, over Ben's floor, 1.0x since 2026-12-13 (1.15x
+  before). A day read slower while they were out is read against this
+  first.
 
 **To read.**
 - The far shelf's tries: passes, falls and their causes; whether a robot
