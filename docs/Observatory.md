@@ -21,8 +21,8 @@ at the release:
   the release move it again: the release's sha is the period's. The session
   host's hello does not move (`53cee523`).
 - One more offer in the house's rotation, eleven kinds where there were
-  ten, on Ben's word (2026-12-13): two tables cleared, just after the place
-  cleared and before the far shelf. Its offer carries the table's address
+  ten, on Ben's word (2026-12-13): two tables cleared, just before the
+  shop's shelf (order C). Its offer carries the table's address
   and its own directions (`places.json`'s `byKind`, 1,386 characters):
   table 0's place at card 93 and table 1's at card 100, each place's plate,
   fork and can by their tags (90, 92, 95; 102, 104, 105), the bus tray's
@@ -41,7 +41,7 @@ at the release:
   fingerprint moves (987ea35b to ce20088c, the pair's 8c54979b to ac8154de),
   so at the deploy both robots' maps, places and bodies are dropped
   (`MAP_EPOCH` stays 5), the clock, packs, deaths, jobs and memories kept.
-- The cadence's and the energy table's hashes move (8a5173df to d17fa01c,
+- The cadence's and the energy table's hashes move (8a5173df to 066efa69,
   2f70812d to c14633bf): the kind's row offered, and its price, 25.235 Wh
   from its dearest station, the house's (each station at six draws). It is
   the dearest job now, past the kitchen shelf's 25.164 Wh, and with the
@@ -56,10 +56,13 @@ at the release:
 - The table's five offered kinds share its one target and the shelf's two
   theirs: one stands at a time on each. In the producer's model of this
   rotation (C14's, over 2 sim days, from every offer taken to none;
-  `cadence.json`'s note) two tables cleared comes 10-13.5 times a sim day,
-  the place cleared 10.5-13.5 (15-16.5 before), `set_table`
-  28-30.5 (23-32.5), the far shelf 27-30.5 (15-16) and the chest 28-51.5
-  (32.5-54).
+  `cadence.json`'s note) two tables cleared comes 13-13.5 times a sim day,
+  the place cleared 13-13.5 (15-16.5 before), `set_table` 26.5-28
+  (23-32.5), the shop's shelf 39-62.5 (38-57.5), the far shelf 13-13.5
+  (15-16) and the chest 28-59 (32.5-54). Put just before the far shelf
+  instead, two tables cleared nearly doubled the far shelf's offers
+  (27-30.5): waiting on the table it keeps the head, and the kind just
+  behind it is first to its own target.
 
 **To read.**
 - The two tables' tries: passes, falls and their causes; whether a robot

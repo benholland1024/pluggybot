@@ -670,8 +670,8 @@ def test_the_kinds_that_share_a_target_stand_one_at_a_time_on_the_served_cadence
   from pluggybot.home import store
   from pluggybot.lifecycle import world_targets
   served = Cadence.load(HUMANOID_HOME, CADENCE_PATH)
-  assert list(served.kinds)[-3:] == ["clear_table", "clear_tables", "stock_shelf_far"], \
-    "both cleared tables offered, the place cleared first"
+  assert list(served.kinds)[-4:] == ["clear_tables", "stock_shelf", "clear_table", "stock_shelf_far"], \
+    "both cleared tables offered: two tables cleared before the shop's shelf, the place cleared before the far shelf"
   shared = {"table": TABLE_KINDS, "shelf": list(store.set_outs())}
   for kinds in shared.values():
     assert set(kinds) <= set(served.kinds), ("every one served", kinds)

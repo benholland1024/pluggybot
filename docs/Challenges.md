@@ -913,7 +913,7 @@ world's geometry fingerprint (987ea35b to ce20088c, the pair's 8c54979b to
 ac8154de), both robots' maps dropped at that deploy (Observatory.md, "Two
 tables cleared offered"). The bin and table 0's can are #757's, served with
 its things (§14, `restaurant.CLEAR_SERVED`). `clear_tables` stands before
-the far shelf in the house's rotation, and the table's kinds share its one
+the shop's shelf in the house's rotation, and the table's kinds share its one
 target, so one stands at a time. ⚠ Its things hold the table's offers as
 §14's bin does (`restaurant.in_the_way`): a robot with a part within 5 cm of
 table 1's place, of the bus tray's box on table 1's north-west corner or of
