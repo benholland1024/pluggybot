@@ -276,12 +276,13 @@ def set_const(model) -> None:
   the period of `loop-k4`). So it is recomputed with every piece counted,
   and the store's products (`activity.stock`, #736) and what a table
   cleared adds (`activity.clearing`, #757) -- and table 1's place (#758) --
-  with them."""
+  with them, the checkout's pair too (#764)."""
   import mujoco
   from pluggybot.activity import clearing
-  from pluggybot.activity.stock import PRODUCTS
+  from pluggybot.activity.stock import CHECKOUT_BODIES, PRODUCTS
   held = [b for b in (mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, p)
-                      for p in (*PIECES, *PRODUCTS, *clearing.PIECES, *clearing.TABLES_PIECES))
+                      for p in (*PIECES, *PRODUCTS, *clearing.PIECES,
+                                *clearing.TABLES_PIECES, *CHECKOUT_BODIES))
           if b >= 0]
   was = model.body_gravcomp[held].copy()
   extent, center = float(model.stat.extent), model.stat.center.copy()

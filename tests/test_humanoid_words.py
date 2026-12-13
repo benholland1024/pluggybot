@@ -244,9 +244,9 @@ def test_a_humanoids_procedure_rule_is_its_practices_language_and_body():
   compiles on the house as served (#434) and hands over no survival
   policy; every verb, sensor and axis it may name is listed, and none of the
   quadruped's."""
-  places = world_facts(HUMANOID_HOME).places
-  rule = ov.hands_procedure_rule(places)
-  sections = dict(practice.system_sections(st.served_hand_facts(places=places)))
+  places, register = world_facts(HUMANOID_HOME).places, ov.Menu.for_world(HUMANOID_HOME).register
+  rule = ov.hands_procedure_rule(places, register)
+  sections = dict(practice.system_sections(st.served_hand_facts(places=places, register=register)))
   assert sections["the language"] in rule
   assert sections["your body"].replace("Both grippers start shut. ", "") in rule
   example = rule[rule.index("  def wave"):rule.index("Statements:")]

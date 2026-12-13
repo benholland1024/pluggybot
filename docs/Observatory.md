@@ -80,6 +80,70 @@ at the release:
   kinds share the board's four standing offers, so most of the other ten
   are offered at other rates (above).
 
+### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`) — opens when the release that offers it is deployed
+
+**What the robots read moves**, every word a draft Ben approves at the release:
+- The prompt `fdd5d802…` (76,781 characters, 17 sections: `loop-staging`
+  at b29c6a94) becomes `9e92a2b5…` (77,584, 17) on `loop-764c`: WHAT TASKS
+  PAY gains one row, `check_out` at 225 points, its detail as #764 drafted
+  it (shown till now to no mind), and PROCEDURES YOU MAY WRITE one reading,
+  `register.lines`; nothing else moves. Other merges before the release
+  move it again: the release's sha is the period's. The session host's
+  hello does not move (`53cee523`).
+- One more offer in the house's rotation, eleven kinds where there were
+  ten, on Ben's word of 12-13: the checkout, after `open_chest` and before
+  `set_table`. Its offer carries its area's address and its own directions
+  (`places.json`'s `shop_checkout`, as drafted on the issue, the items' tags
+  now 201 and 202): where the counter, its scanner and the bagging mat
+  stand, and each item's tag. Its sentence runs 444 characters at a 7-digit
+  clock, of the 500 an offer's description is cut at.
+- A find refused for a tag that is no place lists the places: the
+  counter's 87 and 88, the scanner's 89 and the mat's 200 join them (`79 to
+  86, 93` becomes `79 to 89, 93, 200`).
+
+**The world moves.**
+- The geometry does: the counter, its scanner, the mat and the two items
+  are put into the served house (`checkout.SERVED`: 6 bodies, 12 geoms), so
+  the fingerprint moves (987ea35b to 94d2c25a, the pair's 8c54979b to
+  53b5e772) and the deploy drops both robots' maps and keeps the clock, the
+  packs, the deaths and the jobs, as a changed geometry does. `MAP_EPOCH`
+  stays 5.
+- The cadence's and the energy table's hashes move (8a5173df to 74b04702,
+  2f70812d to 602c034e): the one row offered and its energy, 12.552 Wh. The
+  reward and metabolism tables' do not.
+- **When work turns up moves**: the counter is a target of its own, so its
+  offer stands beside the table's and the shelf's. In the producer's model
+  of this rotation (B31's, over 2 sim days, from every offer left to lapse
+  to the table's and the shelf's taken and held) it comes 16.5-28 times a
+  sim day, mostly on its own turn, and no other kind moves by more than
+  13.5 (6.5 with every offer left to lapse); `cadence.json`'s note says why
+  it comes behind the chest.
+- **The pace beside its things is not measured**: the counter, its
+  scanner, the mat and the two items, 12 geoms, stand in the store, and
+  the items and the mat are put away under the counter whenever no job
+  holds it -- out 4.1-7 hours a sim day with no offer taken (16.5-28
+  offers of 15 minutes), up to 55 minutes for each one taken. No pace run
+  was flown beside them (no pod).
+
+**Its reference** met its bar at d290c68e (the loop of 12-12's A36): 25 of
+32 over the tour (2 falls) and 25 of 32 on 32 draws sealed by that head (4
+falls), each half needing 24. This branch flies it with the items' new
+tags, twin flights before and after identical but for the ids.
+
+**To read.**
+- Its tries: passes, falls and their causes -- 12 of the reference's 19
+  falls in 896 flights came in the withdraw after the candle's set-down,
+  the body's to read -- and whether a robot finds the counter off its
+  directions.
+- What a think leaves of a claim: 40 minutes against the reference's
+  slowest pass over the tour, 789.3 s.
+- A code read twice, which fails the job as a register would charge it
+  twice.
+- Offers a sim day by kind against the producer's model (eleven kinds).
+- ⚠ **Not to be pooled with the periods before it for the rotation**:
+  eleven kinds share the board's four standing offers, so each of the
+  other ten is offered less often.
+
 ### A find looks inside its address's building first (#796's option 2, B29, `loop-796-rooms`) — opens when the release that carries it is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte

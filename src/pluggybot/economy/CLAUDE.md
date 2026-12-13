@@ -161,14 +161,14 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   TaskPattern.md §2; a test reads it as offered, past `MAX_DESCRIPTION`'s
   silent cut), its activity renewed in place (`renew`), put back after a
   restart (`restore_jobs`, in `begin`, before the activities' kept state; the
-  counter, the restaurant's table and the shop's shelf are `home.jobs`' three
-  areas, one interface -- the shelf's stock served with its job,
-  `store.SERVED`, #736; ⚠ its full task, the stock on the same cart in the
+  counter, the restaurant's table, the shop's shelf and its checkout are
+  `home.jobs`' four areas, one interface -- the shelf's stock served with its
+  job, `store.SERVED`, #736; ⚠ its full task, the stock on the same cart in the
   loading zone (`stock_shelf_far`, #761: `store.set_outs` by kind), served
   with the rack's tags 85-86, `store.LOADING`, a table cleared's things
-  with its job, `restaurant.CLEAR_SERVED`, #757, and two tables cleared's
-  with theirs, table 1's south chair taken away, `restaurant.TABLES_SERVED`,
-  #758), and an offer made
+  with its job, `restaurant.CLEAR_SERVED`, #757, two tables cleared's with
+  theirs, table 1's south chair taken away, `restaurant.TABLES_SERVED`, #758,
+  and the checkout's with its, `checkout.SERVED`, #764), and an offer made
   between the world's last save and a crash has its prop set out again once the
   world is back (`set_out_unseen`, off the board's count the save keeps,
   `boardSeq`, never a stamp; #610); ⚠ NO OFFER LANDS ON A PROP A ROBOT IS

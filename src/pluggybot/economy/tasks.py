@@ -270,6 +270,12 @@ CLEAR_MINUTES = 30
 #: bar on the release's code, met, read 686.03 s at most (35 by the rule):
 #: Ben's to round.
 TABLES_MINUTES = 36
+#: ...and the checkout's (#764, stage 1; offered, Challenges.md §16): the
+#: table's rule, three times its bar's slowest pass over the tour from the
+#: claim to the call, 789.3 s, rounded up (by its flight's clock, 800.6 s,
+#: 41) -- a claim leaves about 1,600 s. Its bar's flights were graded under
+#: 40; its sealed half's slowest pass, 1,087.2 s, would give 55.
+CHECKOUT_MINUTES = 40
 
 
 KINDS: dict[str, TaskKind] = {
@@ -478,6 +484,24 @@ KINDS: dict[str, TaskKind] = {
              "set out at t={offered}, when this job was offered. No errand does this: write the "
              "procedure.",
     estimate_wh=25.24, discharge="procedure", draws=True, minutes=TABLES_MINUTES),
+  # A CHECKOUT (#764, #560's checkout task, stage 1; Ben's ten defaults of
+  # 11-30): the checkout's own candle and desk frame waiting on its counter's
+  # near edge, each code held to its scanner's window until it reads, once,
+  # and each set upright on the bagging mat (`home.checkout`), graded by the
+  # checkout check's evaluator (`challenge/checkout.py`). Offered on Ben's
+  # word of 12-13, its things put into the served house (`checkout.SERVED`),
+  # paid for its time as the table's is, its counter a target of its own.
+  # Its sentence is a DRAFT for Ben (#764). MEASURED from the dearest
+  # station, the house's (`energy.json`); the fallback a touch above.
+  "check_out": TaskKind(
+    "check_out", task="check_out", target_kind="checkout",
+    template="Check out the items on the store's checkout counter: take each one, hold its "
+             "barcode to the scanner's window until it reads it, and set it upright in the bagging "
+             "area. Every item read once and none twice, each set down there and let go of, within "
+             "{minutes} minutes of taking this job, without falling; graded when you say you are "
+             "done and 5 s later. These were set out at t={offered}, when this job was offered. No "
+             "errand does this: write the procedure.",
+    estimate_wh=12.56, discharge="procedure", draws=True, minutes=CHECKOUT_MINUTES),
 }
 
 #: The hand jobs' graders (#559, #560): each served job's row is its own --
@@ -487,7 +511,7 @@ KINDS: dict[str, TaskKind] = {
 HAND_JOBS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "place",
              "open_chest": "lid", "set_table": "table", "set_table_pass": "table",
              "set_table_shelf": "table", "stock_shelf": "shelf", "stock_shelf_far": "shelf",
-             "clear_table": "clear", "clear_tables": "clears"}
+             "clear_table": "clear", "clear_tables": "clears", "check_out": "checkout"}
 
 
 def kind_names() -> list[str]:

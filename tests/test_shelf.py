@@ -461,11 +461,13 @@ def test_the_stock_is_in_the_served_house_with_its_job(monkeypatch):
 def test_the_served_houses_hold_is_counted_with_the_stock(monkeypatch):
   """`dishware.set_const` counts the products' hold too: in the served house
   -- its stock put away in it, a table cleared's pieces (#757) and the
-  second place's (#758) -- an offer's redraw holds the dishware's pieces,
-  the stock's products and the clearing's pieces, all put away, at
-  `mj_setConst`, and sets the place's pieces out unheld, the clearing's
-  left held where they are put away."""
+  second place's (#758), and the checkout's products (#764) -- an offer's
+  redraw holds the dishware's pieces, the stock's products, the clearing's
+  pieces and the checkout's products, all put away, at `mj_setConst`, and
+  sets the place's pieces out unheld, the clearing's left held where they
+  are put away."""
   from pluggybot.activity import clearing as cl
+  from pluggybot.home import checkout
   from pluggybot.home import restaurant
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
   from pluggybot.robot import world_spec
@@ -480,8 +482,9 @@ def test_the_served_houses_hold_is_counted_with_the_stock(monkeypatch):
   monkeypatch.setattr(mujoco, "mj_setConst", spy)
   restaurant.set_out(model, data, restaurant.TABLE, 3)
   away = (*cl.PIECES, *cl.TABLES_PIECES)
-  assert seen == [set(dw.PIECES) | set(st.PRODUCTS) | set(away)]
-  assert model.ngravcomp == len(dw.PIECES) + len(st.PRODUCTS) + len(away)
+  assert seen == [set(dw.PIECES) | set(st.PRODUCTS) | set(away) | set(checkout.PRODUCTS)]
+  assert model.ngravcomp == (len(dw.PIECES) + len(st.PRODUCTS) + len(away)
+                             + len(checkout.PRODUCTS))
   assert all(model.body_gravcomp[model.body(p).id] == 0.0 for p in dw.PIECES)
   assert all(model.body_gravcomp[model.body(p).id] > 0.0 for p in away)
 

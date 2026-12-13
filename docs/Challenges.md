@@ -922,3 +922,72 @@ holds every table kind's offer until it moves.
 
 **What it cannot grade**, beyond §6: the tables' cleanliness beyond their
 pieces, and how the tray is packed beyond the stack.
+
+## 16. A checkout at the store (issue #764, #560's checkout task)
+
+Ben's task of 2026-11-26 ("a checkout, where a robot scans the items being
+bought"), easy mode, on his ten defaults of 2026-11-30: the store's candle
+and desk frame -- bodies of the checkout's own, #736's drawings
+(`stock.CHECKOUT_BODIES`) -- waiting on the shop's checkout counter's near
+edge at its left end as one faces it; each taken, its barcode held to the
+scanner's window until the scanner reads it, and set upright on the bagging
+mat at the counter's right end (`challenge/checkout.py`; the scanner
+`activity/scanner.py`; the counter's things `home/checkout.py`; the set-out
+`counter.checkout_set_out`). Tags: 87 and 88 a pair on the counter's face,
+89 under the scanner's window, 200 on the mat's far right corner, and the
+products' own, 201 on the candle's top and 202 on the frame's face -- where
+and as large as the shelf's stock wears its 76 and 77, ids of their own so
+that a look beside a stocking job's set-out tells the two jobs' things apart
+(#764's review).
+
+**The scanner is a part, read as the part reads**: a Zebra DS9308-SR
+presentation imager, its sheet's numbers (a 52 x 33 deg field, a 13 mil
+UPC-A read out to 22.4 cm, skew and pitch +-60 deg, the same symbol again
+only once out of view 0.5 s, a different one 0.1 s after the last decode)
+and two of ours (checked 30 times a second; the field's apex at the
+window's middle). A code -- a UPC-A label printed as DATA on the product's
+face (`stock.codes`: four times round the candle's side, once on the
+frame's back over its strut), no geom -- is read once every point of a copy
+is in the field and in reach, its face within 60 deg of the window, and
+every point seen by one `mj_ray` from the window, held two checks running.
+A product's copies are ONE symbol: turned in view it is read once.
+
+**The criteria**, written before any procedure flew them, in the mat's frame
+off its true pose: (1) READ ONCE -- from the attempt's start to the hold's
+end, the scanner read each product's code exactly once, a code never read
+failing and one read twice failing too (a real register charges twice);
+(2) BAGGED -- 5 s after the call each product rests on the mat, its middle
+at least 2 cm inside the mat's edges, its bottom within 4 mm of the mat's
+top, upright within 10 deg (the frame as its strut stands it); (3) set
+down, never dropped (the table's 0.5 m/s line and its watch); (4) let go;
+(5) in time; (6) no fall, the lid's. Said beside, gating nothing: each
+product's reads and their times, how far each was lifted, where it ended on
+the mat and its tilt, and the body's worst tilt. **Its reason names every
+product at fault**, once, by its first fault in the criteria's order -- its
+reads, its drop, where it ended, how it stands -- as the shelf's does.
+
+**How the robot knows a read** (#764's call 3a): the store's register tells
+it over the network, `register.lines` -- the lines this sale holds, one a
+read -- a reading its procedures read where a world has the checkout, never
+where anything is. Its words are a draft for Ben, in the served prompt since
+the job is offered.
+
+**Offered** on Ben's word of 2026-12-13, once its reference met both
+halves of its bar at d290c68e (the loop of 12-12's A36): 25 of 32 over the
+tour (2 falls) and 25 of 32 on 32 draws sealed by that head (4 falls), each
+half needing 24. Its things are in the served house (`checkout.SERVED`),
+which moved the geometry's fingerprint, and its counter is a target of its
+own. Its sentence and its directions (`places.json`'s `shop_checkout`) are
+drafts for Ben.
+
+**The practice's row: none departs** -- `checkout` is `shown: false`, paying
+0, as the checks' rows are; the job's row, `check_out`, is paid for its time
+as `set_table` is -- 225 for its 40 minutes (`tasks.CHECKOUT_MINUTES`: three
+times its reference's slowest pass over the tour, 789.3 s) -- and shown where
+the house offers it. A job never shares its check's row: one row cannot be
+paid and unpaid at once (`tests/test_hand_jobs.py`).
+
+**What it cannot grade**, beyond §6: whether a read came from the robot's
+presentation or from a product passed through the window's field (a read is
+a read, as at a real register) -- so no set-out reads anything where its
+products wait or where they go (a test) -- and whether a bag is packed well.

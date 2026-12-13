@@ -559,7 +559,9 @@ Three questions, answered in the kind's comment before anything is coded:
 
 One `TaskKind` entry: `task` names the evaluator/reward row (an evaluator
 may judge several rows — `open_drawer` and the practice's `drawer` are both
-judged by `drawer.eval_drawer`), `target_kind` says what the target names,
+judged by `drawer.eval_drawer` — but a job never names its check's row, which
+stays the practice's, unpaid: ⓘ *found by offering `check_out`*, #764, whose
+job had shared its check's `checkout`), `target_kind` says what the target names,
 and the `template` is the sentence a person reads — **with no price in it**
 (§2.2), **saying when a `draws` kind's things were put back** (`{offered}`,
 the offer's own second; §2), and **inside `MAX_DESCRIPTION`**, past which it

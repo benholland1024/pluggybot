@@ -20451,6 +20451,449 @@
      "texture": "tagtex86"
     }
    ]
+  },
+  {
+   "name": "checkout_scanner",
+   "parent": "world",
+   "dynamic": false,
+   "robot": null,
+   "visual": null,
+   "pos": [
+    20.45,
+    -19.0,
+    0.9
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "geoms": [
+    {
+     "name": "checkout_scanner_box",
+     "type": "box",
+     "size": [
+      0.083,
+      0.086,
+      0.145
+     ],
+     "pos": [
+      0.0,
+      0.0,
+      0.0725
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      0.12,
+      0.12,
+      0.13,
+      1.0
+     ],
+     "texture": null
+    },
+    {
+     "name": "checkout_scanner_window",
+     "type": "box",
+     "size": [
+      0.0004,
+      0.06,
+      0.05
+     ],
+     "pos": [
+      0.0417,
+      0.0,
+      0.1
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      0.1,
+      0.25,
+      0.12,
+      1.0
+     ],
+     "texture": null
+    },
+    {
+     "name": "checkout_scanner_tag",
+     "type": "box",
+     "size": [
+      0.0004,
+      0.05,
+      0.05
+     ],
+     "pos": [
+      0.0417,
+      0.0,
+      0.048
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "texture": "tagtex89"
+    }
+   ]
+  },
+  {
+   "name": "checkout_tag87",
+   "parent": "world",
+   "dynamic": false,
+   "robot": null,
+   "visual": null,
+   "pos": [
+    20.702,
+    -19.45,
+    0.815
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "geoms": [
+    {
+     "name": "checkout_tag87",
+     "type": "box",
+     "size": [
+      0.002,
+      0.15,
+      0.15
+     ],
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "texture": "tagtex87"
+    }
+   ]
+  },
+  {
+   "name": "checkout_tag88",
+   "parent": "world",
+   "dynamic": false,
+   "robot": null,
+   "visual": null,
+   "pos": [
+    20.702,
+    -18.55,
+    0.815
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "geoms": [
+    {
+     "name": "checkout_tag88",
+     "type": "box",
+     "size": [
+      0.002,
+      0.15,
+      0.15
+     ],
+     "pos": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "texture": "tagtex88"
+    }
+   ]
+  },
+  {
+   "name": "checkout_mat",
+   "parent": "world",
+   "dynamic": true,
+   "robot": null,
+   "visual": null,
+   "pos": [
+    20.4,
+    -19.0,
+    -1.0
+   ],
+   "quat": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "geoms": [
+    {
+     "name": "checkout_mat_film",
+     "type": "box",
+     "size": [
+      0.2,
+      0.3,
+      0.0004
+     ],
+     "pos": [
+      0.0,
+      0.0,
+      0.0002
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      0.3,
+      0.45,
+      0.32,
+      1.0
+     ],
+     "texture": null
+    },
+    {
+     "name": "checkout_mat_tag",
+     "type": "box",
+     "size": [
+      0.08,
+      0.08,
+      0.0004
+     ],
+     "pos": [
+      0.05,
+      -0.1,
+      0.0006
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "texture": "tagtex200"
+    }
+   ]
+  },
+  {
+   "name": "checkout_candle",
+   "parent": "world",
+   "dynamic": true,
+   "robot": null,
+   "visual": null,
+   "pos": [
+    20.4,
+    -19.0,
+    -1.0
+   ],
+   "quat": [
+    0.879419,
+    0.0,
+    0.0,
+    0.476049
+   ],
+   "geoms": [
+    {
+     "name": "checkout_candle_body",
+     "type": "cylinder",
+     "size": [
+      0.035,
+      0.1
+     ],
+     "pos": [
+      0.0,
+      0.0,
+      0.05
+     ],
+     "quat": [
+      0.707107,
+      0.707107,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      0.95,
+      0.92,
+      0.8,
+      1.0
+     ],
+     "texture": null
+    },
+    {
+     "name": "checkout_candle_tag",
+     "type": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.0004
+     ],
+     "pos": [
+      0.0,
+      0.0,
+      0.1002
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "texture": "tagtex201"
+    }
+   ]
+  },
+  {
+   "name": "checkout_frame",
+   "parent": "world",
+   "dynamic": true,
+   "robot": null,
+   "visual": null,
+   "pos": [
+    20.4,
+    -19.0,
+    -1.0
+   ],
+   "quat": [
+    -0.060765,
+    0.0,
+    0.0,
+    0.998152
+   ],
+   "geoms": [
+    {
+     "name": "checkout_frame_panel",
+     "type": "box",
+     "size": [
+      0.02,
+      0.075,
+      0.115
+     ],
+     "pos": [
+      0.0,
+      0.0,
+      0.0575
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      0.45,
+      0.3,
+      0.2,
+      1.0
+     ],
+     "texture": null
+    },
+    {
+     "name": "checkout_frame_strut",
+     "type": "box",
+     "size": [
+      0.006,
+      0.024,
+      0.09
+     ],
+     "pos": [
+      0.029018,
+      0.0,
+      0.042052
+     ],
+     "quat": [
+      0.976296,
+      0.0,
+      -0.21644,
+      0.0
+     ],
+     "rgba": [
+      0.45,
+      0.3,
+      0.2,
+      1.0
+     ],
+     "texture": null
+    },
+    {
+     "name": "checkout_frame_tag",
+     "type": "box",
+     "size": [
+      0.0004,
+      0.07,
+      0.07
+     ],
+     "pos": [
+      -0.0102,
+      0.0,
+      0.0575
+     ],
+     "quat": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rgba": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "texture": "tagtex202"
+    }
+   ]
   }
  ],
  "textures": [
@@ -20829,6 +21272,42 @@
   {
    "name": "tagtex86",
    "file": "tagtex86.png",
+   "width": 240,
+   "height": 240
+  },
+  {
+   "name": "tagtex89",
+   "file": "tagtex89.png",
+   "width": 240,
+   "height": 240
+  },
+  {
+   "name": "tagtex87",
+   "file": "tagtex87.png",
+   "width": 240,
+   "height": 240
+  },
+  {
+   "name": "tagtex88",
+   "file": "tagtex88.png",
+   "width": 240,
+   "height": 240
+  },
+  {
+   "name": "tagtex200",
+   "file": "tagtex200.png",
+   "width": 240,
+   "height": 240
+  },
+  {
+   "name": "tagtex201",
+   "file": "tagtex201.png",
+   "width": 240,
+   "height": 240
+  },
+  {
+   "name": "tagtex202",
+   "file": "tagtex202.png",
    "width": 240,
    "height": 240
   }

@@ -1304,6 +1304,538 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
 
 FAR_LIBRARY, FAR = _far_job()
 
+#: A CHECKOUT (#764, stage 1; Ben's ten defaults of 11-30): a sidestep each
+#: (#764's call 4) -- each product picked where it waits in front of the left
+#: shoulder, `CHECKOUT_AHEAD` m ahead, straight in at its middle, the frame
+#: `FRAME_GRIP_UP` over it (#761's grip, from above, was knocked off or out of
+#: reach at the counter), and picked again from a fresh look where its reach,
+#: its carry in or its close failed (the shop shelf's, `hands_check.SHELF`);
+#: carried a sidestep right to the scanner by the layout, the frame's hand
+#: brought `BACK_IN` toward the body first (a look for its tag with the hand
+#: still out keeps the reach's bow, and from the frame's stance the tag stands
+#: outside the colour picture) -- its code held `CODE_BEFORE` m before the
+#: window (the candle's no further left than `CANDLE_WIN_GATE`) until the
+#: register's lines rise (`register.lines`, at most 2 s) and taken out of the
+#: field once -- or not held there at all where the register counted it on the
+#: way in (the carried code passes within about 0.2 m of the window); a reach
+#: that stops short with a product in the hand tried once more, and wherever
+#: the hand went to the window, it reached back to where it was carried before
+#: the sidestep to the mat (a walk lets go of what a stretched arm cannot
+#: lift); a sidestep right to the mat, set down there off the mat's tag
+#: straight down from over it (#736's pre-pose behind the point bows the head
+#: into the counter) -- the tag looked at as `near` looks, but where a look
+#: after a step reads nothing, its place reckoned from the last look by the
+#: step's own report (`bag`: a step toward it can put it under a corner of the
+#: held frame's panel), and where no look has read it yet, looked for again a
+#: step back (`CHECKOUT_SPOT_BACK`) -- lowered by the grip's own measure where
+#: the press left it high, let go, raised over it and backed out; squared off
+#: the counter's right tag and the mat's (a long sidestep from a stance turned
+#: off square walks off the counter) and back to the next, each sidestep
+#: stepping back the drift toward the counter its legs counted. Each sidestep
+#: past the scanner's window, to it and from it to the mat, is begun by a step
+#: back (`past`, `CHECKOUT_STAND_BACK`), the one to the mat ended by a step
+#: forward (`CHECKOUT_STAND_FORWARD`). The frame's pick turns right no further
+#: than 0.12 rad (`item`'s `a<-0.12`; #493's half-turn grip rolled it), and
+#: less from `TURN_FROM` m left (`TURN_SLOPE`). What each number here took to
+#: find, round by round, is SimNotes', "A checkout at the store".
+#: Seven sources: the steps (`side`, `past`, `near`, `square`), the set-down at
+#: the mat (`bag`), one product's trip (`item`), and the run.
+CHECKOUT_SIDE = '''def side(d):
+  e=0
+  for j in range(6):
+    if d*d>0.0036:
+      g=d
+      if d*d>0.2:g=0.45*d/sqrt(d*d)
+      if not step(0,g):pass
+      d=d-read("step.dy");e=e+read("step.dx")
+  if e*e>0.0009:
+    if e*e<%(least2)g:e=%(least)g*e/sqrt(e*e)
+    if not step(-e,0):pass
+'''
+CHECKOUT_PAST = '''def past(d,u=0):
+  if not step(-%(stand_back)g,0):pass
+  side(d)
+  if u>0:
+    if not step(u,0):pass
+'''
+CHECKOUT_SQUARE = '''def square(p,q,a):
+  c=0;x=0;y=0
+  if spot(p):x=read("spot.x");y=read("spot.y");c=1
+  if c==1:
+    c=0
+    if spot(q):c=atan2(read("spot.y")-y,read("spot.x")-x)-a
+  if c*c>0.0012:
+    if not step(0,0,c):pass
+'''
+CHECKOUT_NEAR = '''def near(t,xt,yt,o,u=0):
+  r=read("register.lines")
+  for j in range(3):
+    d=o;b=u*(j<1)
+    if spot(t):
+      d=read("spot.y")-yt;b=read("spot.x")-xt
+      if d*d+b*b<=0.0009:return
+    if read("register.lines")>r:return
+    s=sqrt(b*b+d*d)
+    if s*(s<%(least)g)>0:b=%(least)g*b/s;d=%(least)g*d/s
+    if not step(b,d):pass
+  spot(t)
+'''
+CHECKOUT_BAG = '''def bag(f,q,r,oz):
+  n=read("register.lines");c=0;k=0;tx=0;ty=0;tz=0;yt=%(mat_tag_left)g-f
+  for j in range(3):
+    if k==0:
+      b=-%(spot_back)g;d=0
+      if spot(200):c=1;tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
+      if c==1:b=tx-(%(mat_ahead)g+%(frame_back)g*(f<0));d=ty-yt
+      if c*(b*b+d*d<=0.0009)+(read("register.lines")>n)>0:k=1
+    if k==0:
+      s=sqrt(b*b+d*d)
+      if s*(s<%(least)g)>0:b=%(least)g*b/s;d=%(least)g*d/s
+      if not step(b,d):pass
+      u=tx-read("step.dx");v=ty-read("step.dy");a=read("step.turn");tx=u*cos(a)+v*sin(a);ty=v*cos(a)-u*sin(a)
+  if k==0:
+    if c==1:
+      if spot(200):tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
+  if c==0:
+    spot(200)
+    tx=read("spot.x");ty=read("spot.y");tz=read("spot.z")
+  x=tx-%(mat_back)g-q;w=ty+%(mat_left)g+f-r;z=tz+oz+%(clear)g;x=x+(%(sd_ahead)g-x)*(x<%(sd_ahead)g);w=w+(%(sd_left)g-w)*(w<%(sd_left)g)
+  if not reach("left",x,w,z,1,0,0,0,1,0):
+    if not reach("left",x,w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
+  pull("left",0,0,-1,6,%(press)g,give=0)
+  h=read("left.z")-z+%(clear)g
+  if h>%(high)g:
+    if not move_hand("left",read("left.x"),read("left.y"),read("left.z")-h+%(rest_over)g):pass
+  open_hand("left");wait(0.3)
+  if not move_hand("left",read("left.x"),read("left.y"),read("left.z")+%(let_up)g):pass
+  if read("left.x")<%(out_near)g:
+    if not move_hand("left",read("left.x")-%(let_out)g,read("left.y"),read("left.z")):pass
+  withdraw("left")
+'''
+CHECKOUT_ITEM = '''def item(t,i):
+  j=1-i;g=0;n=0;m=0;z=0;f=%(spread)g*(i-j)
+  while g+(n>1)==0:
+    n=n+1
+    if m<4:near(t,%(ahead)g,%(pick_left)g,0.1)
+    open_hand("left")
+    spot(t)
+    a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
+    mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
+    if j*(a+0.1*(my<%(turn_from)g))>0:c=-0.1*(my<%(turn_from)g);e=cos(c);s=sin(c)
+    if j*(a<-0.12)>0:c=-0.12;e=cos(c);s=sin(c)
+    if j*(my>=%(turn_from)g)*(atan2(s,e)<%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)-%(turn_slack)g)>0:c=%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g);e=cos(c);s=sin(c)
+    gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.03*j
+    m=0;w=0
+    if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):
+      e=1;s=0
+      if not reach("left",mx-h-%(pre)g,my,gz,1,0,0,0,1,0):m=3
+    if m==0:
+      cx=0;cy=0
+      if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
+      if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
+      w=j*((cy<-%(realign_right)g)+(cy>%(realign_left)g))*(cx*cx+cy*cy<%(reaim)g)
+      if i*(n<2)*(my<%(candle_in)g)>0:m=4;d=cy*(cx*cx+cy*cy<%(reaim)g)
+    if w>0:
+      if not move_hand("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz):pass
+      if not move_hand("left",mx-h*e,my-h*s,gz,until="left.x",above=read("left.x")+%(realign_in)g*e):pass
+      cx=0;cy=0
+      if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
+      if cx*cx+cy*cy<%(reaim)g:mx=mx+cx;my=my+cy
+    if m==0:
+      if not move_hand("left",mx-h*e,my-h*s,gz):m=1
+      if not close_hand("left",%(squeeze)g):m=2
+    if m==0:g=1
+    if g==0:
+      open_hand("left")
+      if m<3:pull("left",-2,0,1,20,0.25,give=0)
+      withdraw("left")
+    if m==4:
+      if spot(t):u=read("spot.y")-my;v=u*(u*u<%(reaim)g);d=d+v;my=my+v
+      if not step(0,0,(my+d-%(pick_left)g)/mx):pass
+      z=read("step.turn")
+  u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
+  pull("left",0,0,1,20,0.04,give=0)
+  if z*z>0:
+    if not step(0,0,-z):pass
+  if i==0:
+    if not move_hand("left",read("left.x")-%(back_in)g,read("left.y"),read("left.z")):pass
+  past(%(scan_c)g*i%(scan_f)+g*j)
+  if read("register.lines")<=l:square(89,88,%(win_square)g)
+  if read("register.lines")<=l:near(89,%(win_ahead)g,%(win_left)g,0,%(win_in)g)
+  p=read("register.lines")<=l;k=0
+  if p:wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
+  ax=read("left.x");ay=read("left.y");az=read("left.z")
+  if p:
+    if not reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0):k=1
+  if k*(read("register.lines")<=l):
+    if reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0):k=0
+  k=20*p
+  while k>0:
+    k=k-1
+    if read("register.lines")>l:k=0
+    if k>0:wait(0.1)
+  if p:
+    if not reach("left",ax,ay,az,1,0,0,0,1,0):pass
+  past(%(to_mat)g+f,%(stand_forward)g)
+  square(88,200,%(mat_square)g)
+  bag(f,q,r,oz)
+'''
+CHECKOUT_APPROACH = '''def to_checkout():
+  budget(steps=40,seconds=%(walk_s)g)
+  if not find(70,%(ax)g,%(ay)g,%(find_s)g):find(70,%(ax)g,%(ay)g,%(find_s)g)
+  if not drive_to(read("find.x")%(dx)+g,read("find.y")%(dy)+g,180):pass
+  face(%(facing)g)
+  k=0;n=0;fx=0;fy=0;gx=0;gy=0
+  while k+(n>3)==0:
+    n=n+1;p=0;q=0;t=0
+    if spot(87):p=1;fx=read("spot.x");fy=read("spot.y")
+    if spot(88):q=1;gx=read("spot.x");gy=read("spot.y")
+    k=p*q
+    if p+q==1:
+      if step(0,0,atan2(p*(fy-%(pw)g)+q*(gy+%(pw)g),p*fx+q*gx)):t=1
+    if t==1:
+      a=read("step.turn");c=cos(a);s=sin(a);x=p*fx+q*gx-read("step.dx");y=p*fy+q*gy-read("step.dy");u=c*x+s*y;w=c*y-s*x
+    if t*p==1:
+      if spot(88):gx=read("spot.x");gy=read("spot.y");fx=u;fy=w;k=1
+    if t*q==1:
+      if spot(87):fx=read("spot.x");fy=read("spot.y");gx=u;gy=w;k=1
+    if p+q==0:
+      if not step(0.2,0,0):pass
+  if k==0:
+    spot(87);fx=read("spot.x");fy=read("spot.y");spot(88);gx=read("spot.x");gy=read("spot.y")
+  a=atan2(gx-fx,fy-gy);c=cos(a);s=sin(a);mx=(fx+gx)/2;my=(fy+gy)/2
+  if a*a>0.0012:
+    if not step(0,0,a):pass
+    u=mx*c+my*s;my=my*c-mx*s;mx=u
+    if spot(87):
+      fx=read("spot.x");fy=read("spot.y")
+      if spot(88):mx=(fx+read("spot.x"))/2;my=(fy+read("spot.y"))/2
+  x=mx-%(gap)g;y=my+%(stance_left)g
+  if not step(x/2,y/2):pass
+  if not step(x-read("step.dx"),y-read("step.dy")):pass
+'''
+CHECKOUT_RUN = '''def check_out():
+  budget(steps=200,seconds=900)
+  item(201,1)
+  if not step(-%(mat_in)g,0):pass
+  square(88,200,%(mat_square)g)
+  side(%(back)g-%(spread)g)
+  item(202,0)
+'''
+#: Where the walk to the counter stops, m out of its face, in front of its
+#: middle: the counter's pair (87, 88) in the colour camera's picture -- whose
+#: top edge is 19 deg below level, so the pair's 120 mm tags at 0.815 m are
+#: whole in it within 1.16 m ahead of the soles, and 34 deg to either side --
+#: the robot squared off the line between them and stepped in by their middle
+#: to the candle's stance -- looking for the one missing where the one seen
+#: puts it, `2 * PAIR_B` beyond it, turned to it, the one seen carried through
+#: the turn by the step's own report (from where `face` leaves it the pair can
+#: be wider than the picture), in where none is seen, the middle carried
+#: through the square-off's turn; then each station's tag puts it where it
+#: works (`near`): the product's, the scanner's (89) and the mat's (200). A
+#: single tag's facing is a coin flip square-on (`perception.tags`, #88).
+CHECKOUT_OUT = 1.0
+#: How long the walk looks for the store's tag, s: a find's most patience
+#: (`steps.MAX_PATIENCE_S`), and a second where the first runs out (12 finds of
+#: 306 ran out at 600 s; the rest were found at medians of 401-474 s by tour
+#: place, the latest at 589 s) -- and the walk's budget, s: both and the rest
+#: of the walk, some 150 s, under `lang.MAX_BUDGET_S`.
+CHECKOUT_FIND_S, CHECKOUT_WALK_S = 600.0, 1500.0
+#: How far in front of its grip a pick's reach first goes, m, before it is
+#: carried straight in: from the stance 0.40 m off the counter it is 0.26 m
+#: ahead (from 0.30 m off, 0.16 m ahead, a candle's pre-grasp planned through
+#: the robot's own trunk, or swung into the counter's face).
+CHECKOUT_PRE = 0.15
+#: How far before the scanner's window the code is held, m: the part reads a
+#: copy only with every corner of it inside its 22.4 cm, and the copies on the
+#: candle's round side were read turned 24-56 deg off the window, their far
+#: corners deeper than their middles (held 0.21 m off, 8 candles of 26 lifted
+#: were never read) -- and short enough of the arm's reach that the reach gets
+#: there and holds, the code read as it comes in and kept in view, so the next
+#: sidestep's hand-over takes the hand out of the field once: its lift (2 cm,
+#: still in view), back along its line (out of range), home. Every other way
+#: out tried read codes again, and a reach aimed 0.12-0.16 m out was blocked
+#: short (SimNotes, "A checkout at the store").
+CODE_BEFORE = 0.17
+#: How far left of the robot's middle its stance at the scanner holds the
+#: window, m: 5 cm outward of the left shoulder (`counter.ITEM_LEFT`), whose
+#: roll cannot bring the arm inward (`left_shoulder_roll`, 0 to 3.04 rad) --
+#: window reaches aimed 0.16-0.19 m left stopped short 43 times of 84, those
+#: aimed 0.20-0.21 none of 25.
+WIN_LEFT = 0.23
+#: ...and how far ahead `near` steps the first time it reads nothing of the
+#: scanner's tag, m: its top edge leaves the picture's top 0.89 m ahead of the
+#: soles, and a sidestep there with the stance turned off square walks it
+#: further off the counter -- 26 of the 56 runs whose first loss was a failed
+#: look stood 0.91-1.02 m from it, where `near` stepped nowhere and looked
+#: again.
+WIN_IN = 0.2
+#: ...and its stance at the mat the set-down, m: 2 cm outward of the shoulder,
+#: between two bands that fail. Set-downs aimed 0.17 m left or less stopped
+#: short 24 times of 80 and tipped what they held past 30 deg 23; aimed 0.23 m
+#: or more, 4 and 7 of 21, where the reach may take the grip half a turn round
+#: its fingers and turn a held product over (#760); aimed 0.18-0.22 m, 2 and 3
+#: of 47.
+MAT_LEFT = 0.20
+#: The least the set-down's grip is asked ahead of the robot and left of it, m:
+#: nearer or further right, the reach's pre-grasp, 8 cm back along the fingers,
+#: needs more wrist roll than the wrist has, its plan takes the arm's other
+#: branch and the held product rolls a full turn on the way (85 frames of 773).
+#: At the floor the withdraw's way home fell 4 times of 366 against the
+#: control's 1 of 400 (SimNotes).
+CHECKOUT_SETDOWN_AHEAD, CHECKOUT_SETDOWN_LEFT = 0.42, 0.19
+#: Where the product's code is from the grip, level, m (ahead, up): the
+#: candle's far side's middle, gripped AT its axis 3.5 cm under its top
+#: (gripped 2 cm short of it, the pads' tips 2 cm past its widest, it slid out
+#: of the jaws held still at the carry pose); the frame's back label, gripped 2
+#: cm before its face at its middle (gripped `FRAME_GRIP_UP` higher, as it is,
+#: the label is that much nearer) -- held `CODE_FRAME_UP` higher in the field,
+#: its bottom then clear of the counter (at the window's height it dragged on
+#: it).
+CODE_FROM_GRIP = {"candle": (0.035, -0.015), "frame": (0.04, 0.0425)}
+CODE_FRAME_UP = 0.04
+#: How much higher the candle is held at the window than its code's own height
+#: puts it, m: held level with the window, its code came in 2.9-3.3 cm under
+#: the window's axis and stood 3.4-4.9 cm under it at the reach's goal, out
+#: under the field's lower edge, and the next sidestep's 2.5 cm lift brought it
+#: back in -- read again.
+CANDLE_WINDOW_UP = 0.03
+#: How far left of the robot's middle the candle's window goal may be asked, m,
+#: and where it is asked instead: further left, a level grip at the candle's
+#: height is past the end of the near branch's wrist roll (+2.01 rad), and the
+#: plan bows deep to swing the far arm round, the grip turning about its
+#: fingers: held candles asked there tipped past 30 deg in 15 reaches of 37,
+#: stopped short in 12, and 4 went to the floor at the window; asked
+#: 0.235-0.2475, none of 74. The frame's goal, held 3.3 cm lower, where the
+#: near branch reaches 0.26, is never moved.
+CANDLE_WIN_GATE, CANDLE_WIN_AT = 0.2475, 0.24
+#: How far over its panel's middle the frame is gripped, m: its weight sits 4.4
+#: mm behind and 2.3 mm under the middle (15 % of it in the strut), so gripped
+#: at the middle it hangs 62 deg off upright, its top toward the robot, and
+#: turned over in the jaws as a reach left the carry pose; 1.5 cm over, 14 deg
+#: -- its strut's top is 8.3 cm up its back, under the fingertips.
+FRAME_GRIP_UP = 0.015
+#: How far over the mat the product's bottom is carried before the press, m (5
+#: cm, with a pre-pose behind the point, was refused for the head on the
+#: counter), and how far the press may go down, m.
+CHECKOUT_CLEAR, CHECKOUT_PRESS = 0.10, 0.15
+#: How far ahead each product's tag is kept as its trip begins, m: as the
+#: set-out stands it from `counter.CHECKOUT_GAP` off the counter -- left to
+#: itself the stance crept in 4-9 cm over the steps, and the frame's pre-grasp
+#: then swung an arm into the counter's face -- and the scanner's and the mat's
+#: tags as the layout puts them from there, each station in front of the left
+#: shoulder.
+CHECKOUT_AHEAD = 0.44
+#: How far the robot steps straight back before each sidestep past the
+#: scanner's window, m (`past`): a walk carries the code where #682's carry
+#: pose holds it, 21-22.4 cm out of the window from the stances' distance, at
+#: the edge of the part's 22.4 cm (`scanner.FAR_M`), and the sidestep's drift
+#: toward the counter and the stance's sway took it in and out of the field:
+#: out more than 0.5 s and back, read again (20 of the 24 codes read twice were
+#: read so). `near` brings the scanner's stance back in; the walk to the mat
+#: steps forward again after its sidestep (`CHECKOUT_STAND_FORWARD`). A step
+#: asked 8 cm back went 5.2-8.5 cm (10-90 %, 231 steps), one asked 6 cm 2.2-8.0
+#: (360): under `STEP_SHORT_M` an ask may take no stride at all.
+CHECKOUT_STAND_BACK = 0.08
+#: How far the walk to the mat steps forward again, m: asked 6.5-7.0 cm, a
+#: straight step forward went a median +8.6 cm (n 54) against the step back's
+#: -7.7 to -8.3; asked 8 cm it went +10.2, and the set-down began nearer.
+CHECKOUT_STAND_FORWARD = 0.065
+#: How much farther back the frame's set-down stance is aimed than the
+#: candle's, m: the walk's carry pose holds the frame's bottom only 0.4-1.2 cm
+#: over the counter's top, and a frame that began its set-down over the top met
+#: it -- the reach stopped short, and its identical retry tipped the frame (at
+#: 2 cm those tips went 24 -> 5 of 250 draws). The hand then ends past the
+#: let-out's bound, `OUT_NEAR`, more often (SimNotes).
+CHECKOUT_FRAME_BACK = 0.02
+#: How far the mat's approach (`bag`) steps back after a look that reads
+#: nothing where no look in it has read the mat's tag, m, before it looks
+#: again: standing still between its looks, 12 frame set-downs of 383 read
+#: nothing at all three, a median 8 cm nearer the mat than the rest, and
+#: ended the run at the bare look after; stepped back, the look after read it
+#: at all 16 set-downs it acted on (SimNotes, "A checkout at the store").
+CHECKOUT_SPOT_BACK = 0.1
+#: How much nearer the counter the mat's stance is than the others', m: from
+#: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
+#: set-down's reach with a product's bottom 10 cm over it (blocked, and a
+#: fallback 0.25 m behind let the frame go short of the mat). Stepped back out
+#: again before the square-off: from 0.32 m off the counter's right tag's low
+#: edge (0.755 m up) lies just under the colour picture's bottom edge, by the
+#: camera's geometry (looks there missed).
+MAT_IN = 0.08
+#: How far left of the robot's middle each product is picked from, m: its
+#: pre-grasp in front of it, fingers ahead, is out of the left arm's reach
+#: nearer the middle than about 0.175 m, and `near`'s 3 cm put the product
+#: either side of 0.18.
+PICK_LEFT = 0.21
+#: How far the empty hand is backed out after a set-down's let-go before it is
+#: withdrawn, m, along its fingers -- and where it gets no further, withdrawn
+#: from there, never pulled back: a pull back closes on what the open jaws
+#: still touch, and dragged 3 candles of 13 set down off the counter. At 0.22 m
+#: the back-out was out of the arm's reach with its fingers ahead 13 times of
+#: 25, at 0.15 6 of 17. The withdraw that follows is the served way home
+#: (#693's raise).
+LET_OUT = 0.15
+#: How far the empty hand is raised straight up after a set-down's let-go,
+#: before it is backed out, m: its pads' lower edge then clear of the product's
+#: top (5 cm under the candle's as it is gripped, 5.75 cm under the frame's).
+#: Backed out from where it let go, the back-out's posture -- out of reach from
+#: the set-down's bow -- was taken with the open jaws still round the product,
+#: and the jaws swung into it (36 candles of 104 on the floor); raised 13 cm,
+#: the raise was out of reach 14 times of 56, and where the back-out was then
+#: out of reach too it knocked the candle off (SimNotes).
+LET_UP = 0.08
+#: How near ahead the raised hand must be for it to be backed out, m (where it
+#: let go, within 1.3 cm); farther out it goes from its raise straight to its
+#: withdraw. From farther out the back-out took another posture, out of reach,
+#: its open hand swung aside and down, and jaw b struck the candle 2.4-4.2 s
+#: into it (SimNotes).
+OUT_NEAR = 0.425
+#: How far the hand that holds the frame is brought back toward the body after
+#: the pick's lift, before a walk carries it, m: a walk's hand-over lifts a
+#: hand that holds something 2 cm (`humanoid.mission.CARRY_LIFT_M`) and lets go
+#: of one whose lift does not end on its distance, and from the lift's top,
+#: 0.44 m out, it ended "out of reach". Not the candle's (SimNotes). A first
+#: value, not measured as a distance.
+BACK_IN = 0.05
+#: How far a look at a product's tag, taken once the hand is at its pre-grasp,
+#: may move its carry in, m: the stance moves under that reach, and aimed off
+#: the look before it a jaw came down on the frame's panel's face (the jaws' 9
+#: cm opening leaves 0.75 cm either side of its 7.5 cm) and closed across its 2
+#: cm edge, and a pad's tip came in on the candle's side (1 cm either side of
+#: its 7 cm) and pushed it on ahead of the jaws, which held it at their tips:
+#: pushed 2.5 cm or more, it went out of the jaws in a carried step 8 times of
+#: 23, else 1 of 52 (SimNotes). A look further off is taken as a misread.
+REAIM_M = 0.05
+#: How far right, and left, that look may move the frame's carry in, m, before
+#: the hand is first brought across at its pre-grasp's depth, carried in
+#: `REALIGN_IN_M` and the tag looked at once more: carried in 15 cm at once,
+#: the hand lands short across as the waist's turn swings the body, and a jaw's
+#: pad tip turns the frame on its corner -- every such pick moved more than 0.7
+#: cm right or 2.0 cm left; the left bound keeps a margin (SimNotes, "A
+#: checkout at the store").
+REALIGN_RIGHT_M, REALIGN_LEFT_M = 0.007, 0.0145
+#: How far that hand is carried in before the look, m: the carry in's waist
+#: turn is spent by then, and a look from 7 cm in saw no tag past the hand.
+REALIGN_IN_M = 0.02
+#: Where the frame stands `TURN_FROM` m left or more, its pick turns right no
+#: further than `TURN_SLOPE` rad a metre short of `TURN_STRAIGHT` m left, and
+#: not at all from there; nearer, `item`'s 0.1 rad floor and 0.12 rad bound
+#: hold. Turned further where it stands, the wrist's roll is at its end (2.01
+#: rad) at the close, and the lift goes out of reach, the frame rolls in the
+#: lift or the hand brought in, or the grip turns half round and the window's
+#: reach rolls it over. A turn asked within `TURN_SLACK` rad of the bound is
+#: left as asked (SimNotes, "A checkout at the store").
+TURN_FROM, TURN_STRAIGHT, TURN_SLOPE, TURN_SLACK = 0.2, 0.2333, 2.25, 0.02
+#: Where the look at the candle's tag taken once the hand is at its pre-grasp
+#: puts it nearer the robot's middle than this, m, its first pick is not
+#: carried in: the hand is withdrawn, the tag looked at again, and the robot
+#: turns on the spot until the candle stands `PICK_LEFT` left less the shift it
+#: made since the first look (the reach turns the stance under it, and the next
+#: reach turns it again), picks it from there without `near` (whose 6 cm steps
+#: turned the stance back), and turns back once it is lifted. Nearer the middle
+#: than about 0.177 m the carry in, fingers ahead, cannot reach it, stops on it
+#: and knocks it over, and from 0.175-0.185 m the walk's 2 cm lift let 19 of 99
+#: go (SimNotes, "A checkout at the store").
+CANDLE_IN_M = 0.185
+#: How hard each product is squeezed, N: at 40 N, 5 products of 16 slid out of
+#: the jaws in a carry, the squeeze halved and the gap closing.
+SQUEEZE_N = 80.0
+#: Where the press (a pull down at 6 N, `CHECKOUT_PRESS` at most) leaves the
+#: product's bottom more than `SETDOWN_HIGH` over the mat, m -- its height off
+#: the hand's and the grip's offset measured at the pick -- the hand is lowered
+#: to `SETDOWN_OVER` over it before the let-go: the 6 N press backed off or
+#: never went down in 5 of 15, and those products were let go 5-11 cm up,
+#: faster than the grader's 0.5 m/s by the time they met the mat (a fall of
+#: 1.27 cm reaches it).
+SETDOWN_HIGH, SETDOWN_OVER = 0.008, 0.004
+#: How far either side of the mat's middle the products are set down, m: the
+#: candle to its left, the frame to its right as one faces it (where its tag
+#: is, looked at for the last time before the frame goes down), each spot
+#: brought in front of the left shoulder as the middle was. Both set down at
+#: the middle, the frame came down on the candle. The grader's room is 0.13 m
+#: either side (`challenge.checkout.SPARE_M` in from the mat's edge); the
+#: candle's half-width is 3.5 cm and the frame's panel's 3.75
+#: (`activity.stock`).
+MAT_SPREAD = 0.07
+
+
+def _checkout_terms() -> dict:
+  """The checkout reference's numbers off the checkout's layout
+  (`home.checkout`): the scanner's window over its tag, the mat's middle off
+  its tag, the sidesteps between the stances -- each product in front of the
+  left shoulder (`counter.ITEM_LEFT`), the window and each set-down outward
+  of it (`WIN_LEFT`, `MAT_LEFT`)."""
+  import math
+  from pluggybot.activity import scanner as sc
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import checkout
+  from pluggybot.humanoid.body import STEP_SHORT_M
+  from pluggybot.perception.tags import SCANNER_TAG_IDS, TAG_SIZES, plate_half_extent
+  window = sc.WINDOW_HALF[1] + plate_half_extent(TAG_SIZES[SCANNER_TAG_IDS[0]]) + 0.002
+  ta, tb = checkout.mat_tag()
+  # ...the pair's right tag (88), on the counter's face, in C
+  pair_a, pair_b = -0.002, -checkout.PAIR_B
+  scan_b = checkout.SCANNER_AT[1]
+  mat_b = checkout.MAT_AT[1]
+  frame_b = ct.CHECKOUT_SOURCES["checkout_frame"][0][1]
+  cx, cz = CODE_FROM_GRIP["candle"]
+  fx, fz = CODE_FROM_GRIP["frame"]
+  # ...the stances at the scanner and at the mat stand this much further
+  # right than ones with the window or the set-down before the left
+  # shoulder: the sidesteps to them and from them
+  out = WIN_LEFT - ct.ITEM_LEFT
+  out_mat = MAT_LEFT - ct.ITEM_LEFT
+  return {"left": ct.ITEM_LEFT, "window": round(window, 4),
+          "before": CODE_BEFORE, "pick_left": PICK_LEFT,
+          "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
+          "realign_right": REALIGN_RIGHT_M, "realign_left": REALIGN_LEFT_M, "realign_in": REALIGN_IN_M,
+          "turn_from": TURN_FROM, "turn_at": TURN_STRAIGHT, "turn_k": TURN_SLOPE, "turn_slack": TURN_SLACK,
+          "candle_in": CANDLE_IN_M,
+          "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
+          "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),
+          "frame_up": FRAME_GRIP_UP,
+          "to_mat": round(mat_b - scan_b + out - out_mat, 4), "mat_back": round(ta - checkout.MAT_AT[0], 4),
+          "mat_left": round(mat_b - tb, 4), "clear": CHECKOUT_CLEAR, "press": CHECKOUT_PRESS,
+          "ahead": CHECKOUT_AHEAD, "stand_back": CHECKOUT_STAND_BACK,
+          "stand_forward": CHECKOUT_STAND_FORWARD, "frame_back": CHECKOUT_FRAME_BACK, "spot_back": CHECKOUT_SPOT_BACK, "back": round(frame_b - mat_b, 4), "pre": CHECKOUT_PRE,
+          "win_ahead": round(ct.CHECKOUT_GAP + checkout.SCANNER_AT[0] - sc.BOX[0] / 2, 4),
+          "mat_ahead": round(ct.CHECKOUT_GAP - MAT_IN + ta, 4),
+          "mat_square": round(math.atan2(tb - pair_b, ta - pair_a), 4),
+          "win_square": round(math.atan2(pair_b - scan_b, pair_a - (checkout.SCANNER_AT[0] - sc.BOX[0] / 2)), 4),
+          "scan_c": round(scan_b - ct.CHECKOUT_SOURCES["checkout_candle"][0][1] - out, 4),
+          "scan_f": round(scan_b - frame_b - out, 4), "win_left": WIN_LEFT, "win_in": WIN_IN,
+          "win_gate": CANDLE_WIN_GATE, "win_at": CANDLE_WIN_AT,
+          "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
+          "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6),
+          "sd_ahead": CHECKOUT_SETDOWN_AHEAD, "sd_left": CHECKOUT_SETDOWN_LEFT}
+
+
+def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
+  """The checkout reference: the procedures its run calls (the steps, then
+  one product's trip, a callee before its caller) and its two runs: the
+  walk to the counter (`CHECKOUT_APPROACH`) from the address its offer
+  gives -- the shop's tag 70 found there, as the shelf's walk finds it, the
+  counter's middle off it by the store's layout -- then the checkout."""
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import areas, checkout
+  from pluggybot.home import places as addresses
+  terms = _checkout_terms()
+  address = addresses.area(checkout.COUNTER)["address"]
+  _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
+  x, y = checkout.to_world(-CHECKOUT_OUT, 0.0)
+  walk = CHECKOUT_APPROACH % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
+                              "dy": round(y - ty, 4), "facing": 3.1415, "gap": ct.CHECKOUT_GAP,
+                              "pw": round(2 * checkout.PAIR_B, 4), "find_s": CHECKOUT_FIND_S,
+                              "walk_s": CHECKOUT_WALK_S,
+                              "stance_left": round(ct.CHECKOUT_SOURCES["checkout_candle"][0][1]
+                                                   - ct.ITEM_LEFT, 4)}
+  return ((CHECKOUT_SIDE % terms, CHECKOUT_PAST % terms, CHECKOUT_NEAR % terms, CHECKOUT_SQUARE, CHECKOUT_BAG % terms,
+           CHECKOUT_ITEM % terms), (walk, CHECKOUT_RUN % terms))
+
+
+CHECKOUT_LIBRARY, CHECKOUT = _checkout_job()
+
 
 def _clear_approach() -> str:
   """The table cleared's walk to its place: the table's (`TABLE[0]`), its last
@@ -2176,12 +2708,12 @@ TABLES_LIBRARY, TABLES = _tables_job()
 PROCEDURES = {"open_drawer": DRAWER, "open_door": DOOR, "place_cube": CUBE,
               "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS,
               "set_table_shelf": SHELF, "stock_shelf": STOCK, "stock_shelf_far": FAR,
-              "clear_table": CLEAR, "clear_tables": TABLES}
+              "clear_table": CLEAR, "clear_tables": TABLES, "check_out": CHECKOUT}
 #: ...and the procedures they call, by kind: put in the library first, run
 #: only by a call (#560's defs that call defs).
 LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY,
                  "stock_shelf_far": FAR_LIBRARY, "clear_table": CLEAR_LIBRARY,
-                 "clear_tables": TABLES_LIBRARY}
+                 "clear_tables": TABLES_LIBRARY, "check_out": CHECKOUT_LIBRARY}
 
 
 #: The jobs by their place: the counter's props and the restaurant's table
@@ -2191,7 +2723,8 @@ TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
            "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0",
            "stock_shelf": "shop_shelf", "stock_shelf_far": "shop_shelf",
-           "clear_table": "dining_table_0", "clear_tables": "dining_table_0"}
+           "clear_table": "dining_table_0", "clear_tables": "dining_table_0",
+           "check_out": "shop_checkout"}
 
 
 def _words(kind: str, k: int) -> dict:
