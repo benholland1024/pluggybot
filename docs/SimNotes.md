@@ -15865,6 +15865,14 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   the mat's edge) -- `check_out`'s `energy.json` row since its offering, the dearer of it and one flight more at
   b2ed889c (the house's draw 5: 12.507 Wh over 292.1 s, checked out) -- and its fallback a touch above, 12.56
   (`economy/tasks.py`). Below the table's dearest, 25.164, it moves no margin.
+- **Its offering** (Ben's word of 2026-12-13; the loop of 12-12's A40). The candle and the frame wear tags of their own,
+  201 and 202: with the stock's 76 and 77, a look beside a stocking job could not tell them apart. Twin flights before
+  and after (draws 13408 from the station and 13441 from the store, on the dev box) flew the same steps, their logs
+  identical but for the ids. The job is `check_out` and its check `checkout` (one row cannot be paid and unpaid), so
+  `solve.py`'s noise key, `{kind}:{draw}:{start}`, moved with the job's name: a draw flown again is a fresh sample of
+  its set-out, and a row flown before is replayed with its own `noise` (`--noise checkout:K:START`). Replayed so on its
+  offering's head, A36's sealed draw 131087613 from the station fell where it had, 116.0 s in, during its find, its
+  belief 0.337 m off, every line of its flight the same.
 
 ## The planner's layer and what a hand carries (issue #805)
 
