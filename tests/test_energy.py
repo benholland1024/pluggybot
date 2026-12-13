@@ -687,21 +687,23 @@ def test_energy_spike_prices_the_far_shelf_in_a_house_its_racks_tags_are_put_int
 
 
 def test_energy_spike_prices_the_checkout_in_a_house_it_is_put_into(monkeypatch):
-  """No served house has the shop's checkout (`checkout.SERVED`, #764), so
-  the instrument puts it into its own where the checkout is priced, as
-  `solve.py --feature checkout` does -- its things, its tags and its
-  register, which all read the flag, before the world is built -- and never
-  where it is not priced; and it says it did, so `--write` folds nothing of
-  that run."""
+  """The served house has the shop's checkout (`checkout.SERVED`, #764) since
+  its job is offered, so the instrument flies the house as served and puts
+  none in; in a house served without it, it puts it into its own where the
+  checkout is priced, as `solve.py --feature checkout` does -- its things,
+  its tags and its register, which all read the flag, before the world is
+  built -- and never where it is not priced; and it says it did, so
+  `--write` folds nothing of that run."""
   from pluggybot.home import checkout
   spike = _energy_spike(monkeypatch)
+  assert checkout.SERVED and not spike.put_in_checkout(("check_out",))
   monkeypatch.setattr(checkout, "SERVED", False)     # ...and restored after
   assert not spike.put_in_checkout(("stock_shelf", "set_table")) and not checkout.SERVED
-  _, put_in, cfg, model = spike.house(HUMANOID_HOME, ("checkout",))
+  _, put_in, cfg, model = spike.house(HUMANOID_HOME, ("check_out",))
   assert put_in, "put in and not said"
   assert checkout.SERVED and checkout.present(model), "built without the checkout"
   assert set(checkout.TAGS) <= set(cfg["places"]) and cfg["register"]
-  assert not spike.put_in_checkout(("checkout",)), "put in twice"
+  assert not spike.put_in_checkout(("check_out",)), "put in twice"
 
 
 class _SpikeBody:

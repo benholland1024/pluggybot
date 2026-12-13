@@ -880,15 +880,23 @@ reads, its drop, where it ended, how it stands -- as the shelf's does.
 **How the robot knows a read** (#764's call 3a): the store's register tells
 it over the network, `register.lines` -- the lines this sale holds, one a
 read -- a reading its procedures read where a world has the checkout, never
-where anything is. Its words are a draft for Ben: the served prompt carries
-none of it while no served house has the checkout.
+where anything is. Its words are a draft for Ben, in the served prompt since
+the job is offered.
 
-**In no served house yet** (`checkout.SERVED`): put into a house, the
-scanner, the tags, the mat and the products move the geometry's
-fingerprint, so a flight puts them into its own (`scripts/solve.py --feature
-checkout`); the kind `checkout` is in no cadence, paid nothing, `shown:
-false`, its sentence and its directions (`places.json`'s `shop_checkout`)
+**Offered** on Ben's word of 2026-12-13, once its reference met both
+halves of its bar at d290c68e (the loop of 12-12's A36): 25 of 32 over the
+tour (2 falls) and 25 of 32 on 32 draws sealed by that head (4 falls), each
+half needing 24. Its things are in the served house (`checkout.SERVED`),
+which moved the geometry's fingerprint, and its counter is a target of its
+own. Its sentence and its directions (`places.json`'s `shop_checkout`) are
 drafts for Ben.
+
+**The practice's row: none departs** -- `checkout` is `shown: false`, paying
+0, as the checks' rows are; the job's row, `check_out`, is paid for its time
+as `set_table` is -- 225 for its 40 minutes (`tasks.CHECKOUT_MINUTES`: three
+times its reference's slowest pass over the tour, 789.3 s) -- and shown where
+the house offers it. A job never shares its check's row: one row cannot be
+paid and unpaid at once (`tests/test_hand_jobs.py`).
 
 **What it cannot grade**, beyond §6: whether a read came from the robot's
 presentation or from a product passed through the window's field (a read is

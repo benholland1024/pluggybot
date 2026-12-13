@@ -1,7 +1,7 @@
 """Where the humanoids' jobs are set out (#559, #560): the research center
 storeroom's counter (`home.storeroom`), the restaurant's table
 (`home.restaurant`), the shop's shelf (`home.store`, #736) and its
-checkout (`home.checkout`, #764: in no served house yet), each a
+checkout (`home.checkout`, #764), each a
 module of the same members, so the lifecycle
 offers, sets out, restores and puts away a job's things one way, whichever
 area its target is in. A target names its area's thing: a prop on the

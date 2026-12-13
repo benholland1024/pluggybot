@@ -506,6 +506,9 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   # into a tray, the plates stacked, the trash into a bin, practiced offline
   # as the table's place is.
   "clear": clear.eval_clear,
+  # A checkout (issue #764, #560's checkout task, stage 1): each code read
+  # once by the scanner, each product upright on the bagging mat.
+  "checkout": checkout.eval_checkout,
   # ...and set into the house (#559, stage 3): the humanoids' first jobs,
   # each its check's predicate under a row of its own -- paid, and shown
   # where a world offers it -- the practice's rows unpaid beside them
@@ -526,9 +529,8 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   "stock_shelf_far": shelf.eval_shelf,
   # ...and the place cleared (#757, stage 1)
   "clear_table": clear.eval_clear,
-  # ...and a checkout (#764, stage 1: unoffered, unpaid): each code read
-  # once by the scanner, each product upright on the mat
-  "checkout": checkout.eval_checkout,
+  # ...and the checkout (#764, stage 1)
+  "check_out": checkout.eval_checkout,
 }
 
 
@@ -650,6 +652,8 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "shelf": shelf.sample_shelf,
   # ...and a table cleared's pieces (#757), off them, the tray and the bin.
   "clear": clear.sample_clear,
+  # ...and a checkout's products (#764), off them, the scanner and the mat.
+  "checkout": checkout.sample_checkout,
   # ...and the humanoids' served jobs (#559), off the same props on the
   # storeroom's counter -- called by the grade on the seam (`HubLifecycle.
   # _grade_hands_routine`), which hands each the watch it kept from the
@@ -664,7 +668,7 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "set_table_shelf": table.sample_table,
   "stock_shelf_far": shelf.sample_shelf,
   "clear_table": clear.sample_clear,
-  "checkout": checkout.sample_checkout,
+  "check_out": checkout.sample_checkout,
 }
 
 

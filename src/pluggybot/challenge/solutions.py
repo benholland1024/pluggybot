@@ -2246,12 +2246,12 @@ CLEAR = (_clear_approach(), CLEAR_RUN)
 PROCEDURES = {"open_drawer": DRAWER, "open_door": DOOR, "place_cube": CUBE,
               "open_chest": CHEST, "set_table": TABLE, "set_table_pass": PASS,
               "set_table_shelf": SHELF, "stock_shelf": STOCK, "stock_shelf_far": FAR,
-              "clear_table": CLEAR, "checkout": CHECKOUT}
+              "clear_table": CLEAR, "check_out": CHECKOUT}
 #: ...and the procedures they call, by kind: put in the library first, run
 #: only by a call (#560's defs that call defs).
 LIBRARY: dict = {"set_table_pass": PASS_LIBRARY, "set_table_shelf": SHELF_LIBRARY,
                  "stock_shelf_far": FAR_LIBRARY, "clear_table": CLEAR_LIBRARY,
-                 "checkout": CHECKOUT_LIBRARY}
+                 "check_out": CHECKOUT_LIBRARY}
 
 
 #: The jobs by their place: the counter's props and the restaurant's table
@@ -2261,7 +2261,7 @@ TARGETS = {"open_drawer": "drawer", "open_door": "door", "place_cube": "cube",
            "open_chest": "chest", "set_table": "dining_table_0",
            "set_table_pass": "dining_table_0", "set_table_shelf": "dining_table_0",
            "stock_shelf": "shop_shelf", "stock_shelf_far": "shop_shelf",
-           "clear_table": "dining_table_0", "checkout": "shop_checkout"}
+           "clear_table": "dining_table_0", "check_out": "shop_checkout"}
 
 
 def _words(kind: str, k: int) -> dict:

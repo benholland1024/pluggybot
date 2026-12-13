@@ -250,29 +250,36 @@ def test_register_lines_reads_the_checkout_s_sale_and_nothing_else():
 
 
 def test_only_a_world_with_a_checkout_reads_the_register(monkeypatch):
+  """The served house has the checkout since its job is offered (Ben's word
+  of 12-13): its robots read the register and find the checkout's tags;
+  a house built without it does neither."""
   from pluggybot.lifecycle import HUMANOID_HOME, world_config, world_facts
-  assert not checkout.SERVED
-  assert "register.lines" not in world_facts(HUMANOID_HOME).sensors
-  assert not set(checkout.TAGS) & set(world_config(HUMANOID_HOME)["places"])
-  monkeypatch.setattr(checkout, "SERVED", True)
+  assert checkout.SERVED
   facts = world_facts(HUMANOID_HOME)
   assert "register.lines" in facts.sensors and set(checkout.TAGS) <= set(facts.places)
+  monkeypatch.setattr(checkout, "SERVED", False)
+  assert "register.lines" not in world_facts(HUMANOID_HOME).sensors
+  assert not set(checkout.TAGS) & set(world_config(HUMANOID_HOME)["places"])
 
 
-# ---- the area: in no served house ----------------------------------------------------
+# ---- the area: in the served house ----------------------------------------------------
 
-def test_the_checkout_is_in_no_served_house_and_would_move_its_geometry(monkeypatch):
+def test_the_served_house_has_the_checkout_and_it_moves_the_geometry(monkeypatch):
+  """Offered (Ben's word of 12-13), the checkout is put into the served house
+  and its counter is a job's target there; built without it, the house's
+  geometry fingerprint differs, so the deploy that brings it drops both
+  robots' maps."""
   from pluggybot import continuation
   from pluggybot.home import jobs
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
   from pluggybot.robot import world_spec
   cfg = world_config(HUMANOID_HOME)
   served = world_spec(cfg["model"]).compile()
-  assert not checkout.present(served) and "shop_checkout" not in jobs.targets()
-  monkeypatch.setattr(checkout, "SERVED", True)
-  housed = world_spec(cfg["model"]).compile()
-  assert checkout.present(housed) and jobs.targets()["shop_checkout"] == "checkout"
-  assert continuation.fingerprint(served) != continuation.fingerprint(housed)
+  assert checkout.present(served) and jobs.targets()["shop_checkout"] == "checkout"
+  monkeypatch.setattr(checkout, "SERVED", False)
+  bare = world_spec(cfg["model"]).compile()
+  assert not checkout.present(bare) and "shop_checkout" not in jobs.targets()
+  assert continuation.fingerprint(served) != continuation.fingerprint(bare)
 
 
 def test_the_bagging_mat_s_tag_is_in_no_block_another_job_names_or_keeps():
@@ -322,15 +329,11 @@ def test_the_checkout_reference_takes_each_item_by_its_own_tag():
 
 @pytest.fixture(scope="module")
 def house():
-  """The house with the checkout put in, its activities."""
+  """The served house, the checkout in it, its activities."""
   from pluggybot.lifecycle import HUMANOID_HOME, home_activities, world_config
   from pluggybot.robot import world_spec
-  was = checkout.SERVED
-  checkout.SERVED = True
-  try:
-    m = world_spec(world_config(HUMANOID_HOME)["model"]).compile()
-  finally:
-    checkout.SERVED = was
+  assert checkout.SERVED
+  m = world_spec(world_config(HUMANOID_HOME)["model"]).compile()
   d = mujoco.MjData(m)
   mujoco.mj_forward(m, d)
   acts = home_activities(m, d)
@@ -407,16 +410,30 @@ def test_the_set_out_is_seeded_on_a_stream_of_its_own():
       assert abs((checkout.FACE_X - x) - ca) <= da + 1e-9 and abs((checkout.CY - y) - cb) <= db + 1e-9
 
 
-def test_the_checkout_kind_is_offered_by_no_world():
+def test_the_checkout_job_is_offered_in_the_house_alone_paid_for_its_time_and_the_check_not():
+  """Ben's word of 12-13: the house's cadence names `check_out` and the
+  default's does not, its row paid as the table's are for their time (90 a
+  16 minutes, rounded) and shown where it is offered, the check's row,
+  `checkout` -- the practice's -- paying nothing."""
   import json
   from pathlib import Path
-  from pluggybot.economy import tasks
-  cadence = json.loads(Path("src/pluggybot/economy/cadence.json").read_text())
-  assert "checkout" not in json.dumps(cadence.get("worlds", cadence))
-  row = json.loads(Path("src/pluggybot/economy/challenges.json").read_text())["tasks"]["checkout"]
-  assert row["shown"] is False and row["base"] == 0
-  assert tasks.KINDS["checkout"].target_kind == "checkout"
-  assert tasks.HAND_JOBS["checkout"] == "checkout"
+  from pluggybot.economy import scoring, tasks
+  from pluggybot.economy.cadence import CADENCE_PATH, Cadence
+  from pluggybot.lifecycle import HUMANOID_HOME
+  from pluggybot.mind.overseer import world_kinds
+  rows = json.loads(Path("src/pluggybot/economy/challenges.json").read_text())["tasks"]
+  assert rows["checkout"]["base"] == 0 and rows["checkout"].get("bonus", 0) == 0
+  assert rows["check_out"]["base"] == round(90 * tasks.KINDS["check_out"].minutes / 16) == 225
+  for row in ("checkout", "check_out"):
+    assert rows[row]["shown"] is False, row
+    assert row in scoring.EVALUATORS and row in scoring.SAMPLERS, row
+  assert tasks.HAND_JOBS["check_out"] == "checkout"
+  assert scoring.EVALUATORS["check_out"] is scoring.EVALUATORS["checkout"] is gc.eval_checkout
+  assert tasks.KINDS["check_out"].target_kind == "checkout" and tasks.KINDS["check_out"].draws
+  worlds = json.loads(CADENCE_PATH.read_text())["worlds"]
+  assert [w for w in ["", *worlds] if "check_out" in Cadence.load(w, CADENCE_PATH).kinds] \
+    == [HUMANOID_HOME]
+  assert "check_out" in world_kinds(HUMANOID_HOME) and "checkout" not in world_kinds(HUMANOID_HOME)
 
 
 # ---- the grader, written first -------------------------------------------------------
@@ -475,18 +492,19 @@ def test_a_product_inside_the_mat_by_less_than_its_spare_fails():
 
 def test_the_prompt_carries_the_register_only_where_a_world_has_a_checkout(monkeypatch):
   """What the robots read moves only on purpose (#764's call 3a: a draft
-  for Ben): the served prompt lists no `register.lines`; a world with the
-  checkout put in lists it, one sensor line."""
+  for Ben): the served prompt, its house having the checkout since its job
+  is offered, lists `register.lines`, one sensor line; a world built
+  without the checkout lists none."""
   from pluggybot.lifecycle import HUMANOID_HOME
   from pluggybot.mind import overseer as ov
   line = "  register.lines -- "
   served = ov.Menu.for_world(HUMANOID_HOME)
-  assert not served.register
-  assert line not in ov.hands_procedure_rule(served.place_tags, served.register)
-  monkeypatch.setattr(checkout, "SERVED", True)
-  housed = ov.Menu.for_world(HUMANOID_HOME)
-  rule = ov.hands_procedure_rule(housed.place_tags, housed.register)
-  assert housed.register and rule.count(line) == 1
+  rule = ov.hands_procedure_rule(served.place_tags, served.register)
+  assert served.register and rule.count(line) == 1
+  monkeypatch.setattr(checkout, "SERVED", False)
+  bare = ov.Menu.for_world(HUMANOID_HOME)
+  assert not bare.register
+  assert line not in ov.hands_procedure_rule(bare.place_tags, bare.register)
 
 
 def test_the_checkout_reference_is_a_library_the_served_language_takes(monkeypatch):
@@ -501,7 +519,7 @@ def test_the_checkout_reference_is_a_library_the_served_language_takes(monkeypat
   from pluggybot.procedure import library as lib
   monkeypatch.setattr(checkout, "SERVED", True)
   library = lib.Library(world_facts(HUMANOID_HOME))
-  helpers, runs = solutions.LIBRARY["checkout"], solutions.PROCEDURES["checkout"]
+  helpers, runs = solutions.LIBRARY["check_out"], solutions.PROCEDURES["check_out"]
   for source in (*helpers, *runs):
     assert len(source) <= lang.MAX_SOURCE_CHARS
     library.define(solutions._def_name(source), source)
@@ -521,7 +539,7 @@ def test_the_checkout_reference_passes_every_verb_s_arguments_in_their_places():
   from pluggybot.challenge import solutions
   from pluggybot.procedure import steps
   table = {**steps.VERBS, **steps.HANDS_VERBS}
-  for source in (*solutions.LIBRARY["checkout"], *solutions.PROCEDURES["checkout"]):
+  for source in (*solutions.LIBRARY["check_out"], *solutions.PROCEDURES["check_out"]):
     for node in ast.walk(ast.parse(source)):
       if isinstance(node, ast.Call) and getattr(node.func, "id", "") in table:
         verb = table[node.func.id]
@@ -562,9 +580,9 @@ def test_the_checkout_reference_sets_its_two_products_down_apart_each_outward_of
   import ast
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import counter as ct
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
-  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
-  run = next(s for s in solutions.PROCEDURES["checkout"] if s.startswith("def check_out("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
+  bag = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def bag("))
+  run = next(s for s in solutions.PROCEDURES["check_out"] if s.startswith("def check_out("))
 
   def assignments(source):
     body = ast.parse(source).body[0].body
@@ -629,7 +647,7 @@ def test_the_checkout_reference_asks_each_set_down_no_nearer_and_no_further_righ
   read where the goal would otherwise be."""
   import ast
   from pluggybot.challenge import solutions
-  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  bag = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def bag("))
   goal = _set_down_goal(bag)
   terms = solutions._checkout_terms()
   ahead, left = solutions.CHECKOUT_SETDOWN_AHEAD, solutions.CHECKOUT_SETDOWN_LEFT
@@ -703,8 +721,8 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   run on a tag that a scripted look sees or not and steps that go 60 % of the
   way asked, each saying how far it went."""
   from pluggybot.challenge import solutions
-  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
-  near = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def near("))
+  bag = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def bag("))
+  near = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def near("))
   terms = solutions._checkout_terms()
   f, q, r, oz = -solutions.MAT_SPREAD, 0.004, -0.006, 0.03
   yt = terms["mat_tag_left"] - f
@@ -752,7 +770,7 @@ def test_the_checkout_reference_looks_again_a_step_back_for_a_mat_tag_none_of_it
   run on a tag a scripted look sees or not and steps that go 60 % of the way
   asked, each saying how far it went."""
   from pluggybot.challenge import solutions
-  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  bag = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def bag("))
   terms = solutions._checkout_terms()
   q, r, oz = 0.004, -0.006, 0.03
   assert solutions.CHECKOUT_SPOT_BACK == pytest.approx(0.1)
@@ -785,7 +803,7 @@ def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_
   `near` passes nothing and steps as it did. Read off our reference's own
   source, run on a tag a scripted look sees or not."""
   from pluggybot.challenge import solutions
-  lib = solutions.LIBRARY["checkout"]
+  lib = solutions.LIBRARY["check_out"]
   near = next(s for s in lib if s.startswith("def near("))
   asked = [m.group(1).split(",") for s in lib if not s.startswith("def near(")
            for m in re.finditer(r"\bnear\(([^()]*)\)", s)]
@@ -842,7 +860,7 @@ def test_the_checkout_reference_stands_the_frame_s_set_down_farther_back_than_th
   on a look at the mat's tag that asks a step longer than the least and steps
   that go all the way asked."""
   from pluggybot.challenge import solutions
-  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  bag = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def bag("))
   terms = solutions._checkout_terms()
 
   def approach(f):
@@ -877,7 +895,7 @@ def _walk_to_the_counter(pair_y, finds=(True,), turn_goes=1.0, field_deg=34.0, f
   head's way and 1.16 m, a step going as asked but for its turn (`turn_goes`
   of it), each saying what it did; a bare verb that fails ends the run."""
   from pluggybot.challenge import solutions
-  walk = solutions.PROCEDURES["checkout"][0]
+  walk = solutions.PROCEDURES["check_out"][0]
   pose = [0.0, 0.0, 0.0]
   tags = {87: (face_at, pair_y + checkout.PAIR_B), 88: (face_at, pair_y - checkout.PAIR_B)}
   said, verbs, found = {}, [], iter(finds)
@@ -1003,7 +1021,7 @@ def test_the_checkout_reference_s_walk_looks_for_the_store_a_second_time_where_i
   import ast
   from pluggybot.challenge import solutions
   from pluggybot.procedure import lang, steps
-  walk = solutions.PROCEDURES["checkout"][0]
+  walk = solutions.PROCEDURES["check_out"][0]
   finds = [n for n in ast.walk(ast.parse(walk)) if isinstance(n, ast.Call) and n.func.id == "find"]
   assert len(finds) == 2
   assert all(ast.literal_eval(n.args[3]) == steps.MAX_PATIENCE_S for n in finds)
@@ -1036,8 +1054,8 @@ def test_the_checkout_reference_raises_its_empty_hand_over_the_product_before_it
   import ast
   from pluggybot.challenge import solutions
   from pluggybot.humanoid import parts as hp
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
-  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
+  bag = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def bag("))
   body = ast.parse(bag).body[0].body
 
   def verb(n):
@@ -1081,7 +1099,7 @@ def test_the_checkout_reference_backs_out_only_a_hand_near_enough_ahead():
   given, and the arm's calls they make listed."""
   import ast
   from pluggybot.challenge import solutions
-  bag = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def bag("))
+  bag = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def bag("))
   body = ast.parse(bag).body[0].body
   let_go = max(k for k, n in enumerate(body)
                if isinstance(n, ast.Expr) and getattr(n.value.func, "id", "") == "open_hand")
@@ -1127,7 +1145,7 @@ def test_the_checkout_reference_steps_back_before_each_sidestep_past_the_scanner
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import counter as ct
   from pluggybot.humanoid.body import STEP_SHORT_M
-  lib = solutions.LIBRARY["checkout"]
+  lib = solutions.LIBRARY["check_out"]
   item = next(s for s in lib if s.startswith("def item("))
   terms = solutions._checkout_terms()
   walks = [n.value for n in ast.parse(item).body[0].body if isinstance(n, ast.Expr)
@@ -1166,7 +1184,7 @@ def test_the_checkout_reference_steps_forward_again_after_the_sidestep_to_the_ma
   import ast
   from pluggybot.challenge import solutions
   from pluggybot.humanoid.body import STEP_SHORT_M
-  lib = solutions.LIBRARY["checkout"]
+  lib = solutions.LIBRARY["check_out"]
   item = next(s for s in lib if s.startswith("def item("))
   walks = [n.value for n in ast.parse(item).body[0].body if isinstance(n, ast.Expr)
            and isinstance(n.value, ast.Call) and getattr(n.value.func, "id", "") == "past"]
@@ -1198,7 +1216,7 @@ def test_the_checkout_reference_aims_each_product_s_carry_in_off_a_look_after_it
   on a fresh look's readings."""
   import ast
   from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
   loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
 
   def calls(n):
@@ -1237,7 +1255,7 @@ def test_the_checkout_reference_brings_the_frame_s_hand_in_before_a_walk_carries
   the first sidestep."""
   import ast
   from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
   body = ast.parse(item).body[0].body
   sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
            and getattr(n.value.func, "id", "") in ("side", "past")]
@@ -1279,7 +1297,7 @@ def test_the_checkout_reference_reaches_back_with_a_held_hand_before_the_walk_to
   the window's statements run on scripted reaches and reads."""
   import ast
   from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
   body = ast.parse(item).body[0].body
   sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
            and getattr(n.value.func, "id", "") in ("side", "past")]
@@ -1327,7 +1345,7 @@ def test_the_checkout_reference_asks_the_candle_s_window_goal_where_its_arm_keep
   scripted reaches, the first one stopped short so the retry is asked."""
   import ast
   from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
   body = ast.parse(item).body[0].body
   sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
            and getattr(n.value.func, "id", "") == "past"]
@@ -1369,7 +1387,7 @@ def test_the_checkout_reference_reads_the_window_s_goal_only_where_it_reaches_fo
   the scanner's tag reads."""
   import ast
   from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
   body = ast.parse(item).body[0].body
   sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
            and getattr(n.value.func, "id", "") == "past"]
@@ -1410,7 +1428,7 @@ def _pick_turns(i, turned, left):
   look."""
   import ast
   from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
   loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
 
   def calls(n):
@@ -1490,7 +1508,7 @@ def test_the_checkout_reference_brings_the_frame_s_hand_across_before_its_carry_
   from the pick's reach to the carry in, run on scripted looks."""
   import ast
   from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
   loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
 
   def calls(n):
@@ -1545,7 +1563,7 @@ def test_the_checkout_reference_turns_to_the_candle_before_its_carry_in_where_it
   pick's reach to its end, run on scripted looks."""
   import ast
   from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
   loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While))
 
   def calls(n):
@@ -1602,7 +1620,7 @@ def test_the_checkout_reference_turns_back_from_the_candle_once_it_is_lifted():
   up to the first sidestep."""
   import ast
   from pluggybot.challenge import solutions
-  item = next(s for s in solutions.LIBRARY["checkout"] if s.startswith("def item("))
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
   body = ast.parse(item).body[0].body
   loop = next(k for k, n in enumerate(body) if isinstance(n, ast.While))
   side = next(k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
@@ -1687,8 +1705,8 @@ def _checkout_life(tmp_path, monkeypatch):
 def _offer_checkout(life):
   from pluggybot.lifecycle import HUMANOID_HOME, task_producer
   maker = task_producer(life.tasks, HUMANOID_HOME, procedures=True)
-  made, secret = maker._build("checkout", checkout.COUNTER)
-  return life.tasks.offer("checkout", checkout.COUNTER, params=made, secret=secret, ttl=3000.0,
+  made, secret = maker._build("check_out", checkout.COUNTER)
+  return life.tasks.offer("check_out", checkout.COUNTER, params=made, secret=secret, ttl=3000.0,
                           t=float(life.data.time))
 
 

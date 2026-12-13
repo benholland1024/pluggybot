@@ -17,9 +17,10 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     `home.store.LOADING`), or `clear_table`, the place
                     cleared after a meal into a tray and a bin (#757; its
                     things put in so too, `home.restaurant.CLEAR_SERVED`),
-                    or `checkout`, a checkout at the shop's counter (#764,
-                    not offered; its scanner, tags, mat and products put
-                    into this flight's house, `home.checkout.SERVED`) -- as the
+                    or `check_out`, a checkout at the shop's counter (#764;
+                    its scanner, tags, mat and products put into this
+                    flight's house where the served one has none,
+                    `home.checkout.SERVED`) -- as the
                     cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
@@ -111,7 +112,7 @@ HAND_JOBS = {"drawer": ("open_drawer", "drawer"), "door": ("open_door", "door"),
              "kitchen": ("set_table_shelf", "dining_table_0"),
              "shelf": ("stock_shelf", "shop_shelf"), "far": ("stock_shelf_far", "shop_shelf"),
              "clear": ("clear_table", "dining_table_0"),
-             "checkout": ("checkout", "shop_checkout")}
+             "checkout": ("check_out", "shop_checkout")}
 
 
 def refused(feature: str) -> str | None:
@@ -241,7 +242,7 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   house has none (`home.store.LOADING`): this process's house has them.
   `clearing`: a table cleared's things so (#757,
   `home.restaurant.CLEAR_SERVED`). `checkout`: the shop's checkout put in
-  (#764), which no served house has yet (`home.checkout.SERVED`): this
+  (#764) where the served house has none (`home.checkout.SERVED`): this
   process's house has it, and its world its register's reading."""
   from pluggybot.body import body_for
   from pluggybot.home import restaurant, store

@@ -15857,13 +15857,14 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   back, and a fourth look that reads aims the set-down from there with no step toward it (#764's review; on the tree
   before, standing still, the fourth look read nothing and ended the run in all 26 such set-downs of c84cb9c3's 800
   flights).
-- **Its energy** (`energy_spike.py --actions checkout --station S --draw K` at 0c0feb11, on the dev box one flight at
-  a time, each station at draws 0, 3, 5, 9, 15 and 31, its area remembered): the house's 11.432-12.552 Wh over
-  272.9-296.0 s (2 checked out; a sixth fell at 173.0 s, 7.976 Wh), the research center's 10.620-11.228 over
-  253.7-266.1 s (4 checked out), the mall's 7.314-9.026 over 184.2-223.1 s (5 checked out). The kind's figure is the
-  dearest, 12.552 Wh over 296.0 s (the house's draw 5, the candle left 1.7 cm inside the mat's edge), a touch above:
-  12.56 (`economy/tasks.py`), with no `energy.json` row while no robot is offered it (`--write` refuses one). Below the
-  table's dearest, 25.164, it moves no margin.
+- **Its energy** (`energy_spike.py --actions checkout --station S --draw K` at 0c0feb11, the kind then named
+  `checkout`, on the dev box one flight at a time, each station at draws 0, 3, 5, 9, 15 and 31, its area remembered):
+  the house's 11.432-12.552 Wh over 272.9-296.0 s (2 checked out; a sixth fell at 173.0 s, 7.976 Wh), the research
+  center's 10.620-11.228 over 253.7-266.1 s (4 checked out), the mall's 7.314-9.026 over 184.2-223.1 s (5 checked
+  out). The kind's figure is the dearest, 12.552 Wh over 296.0 s (the house's draw 5, the candle left 1.7 cm inside
+  the mat's edge) -- `check_out`'s `energy.json` row since its offering, the dearer of it and one flight more at
+  b2ed889c (the house's draw 5: 12.507 Wh over 292.1 s, checked out) -- and its fallback a touch above, 12.56
+  (`economy/tasks.py`). Below the table's dearest, 25.164, it moves no margin.
 
 ## The planner's layer and what a hand carries (issue #805)
 

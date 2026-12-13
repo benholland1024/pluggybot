@@ -239,17 +239,21 @@ reference is `evaluation/CLAUDE.md`'s.
 
 ## The checkout (#764; Challenges.md §15)
 
-- **A checkout at the store is built and offered nowhere** (#764's stage 1;
+- **A checkout at the store, offered in the served house** (#764's stage 1;
   `home/checkout.py`, `activity/scanner.py`, `challenge/checkout.py`,
   `counter.checkout_set_out`, `solutions.CHECKOUT`; `tests/test_checkout.py`;
   Challenges.md §15; SimNotes, "A checkout at the store"): the candle and the
   frame, the checkout's own bodies (`stock.CHECKOUT_BODIES`), each read at
-  the scanner and set on the mat. ⚠ IN NO SERVED HOUSE (`checkout.SERVED`
-  False): put in, its scanner, tags (87-89, 200), mat and products move the
-  fingerprint; a flight puts them into its own. ⚠ THE SCANNER READS AS ITS
-  PART READS, never the robot's word: a code's every point in the DS9308's
-  field and reach and seen by one `mj_ray` from the window, the same SYMBOL
-  (a product, its copies one) again only after 0.5 s out of view. ⚠
+  the scanner and set on the mat; the job `check_out`, its check `checkout`
+  (`tasks.HAND_JOBS`). ⚠ SERVED since its offering (`checkout.SERVED`, Ben's
+  word of 12-13): its scanner, tags (87-89, 200), mat and products moved the
+  fingerprint. ⚠ Its products wear tags of their own, 201 and 202
+  (`tags.ITEM_TAG_IDS`), never the shelf stock's 76 and 77: a look beside a
+  stocking job's set-out tells the two jobs' things apart. ⚠ THE SCANNER
+  READS AS ITS PART READS, never the robot's word: a code's every point in the
+  DS9308's field and reach and seen by one `mj_ray` from the window, the same
+  SYMBOL (a product, its copies one) again only after 0.5 s out of view. ⚠
   `register.lines` is in a world's facts and its prompt only where it has a
-  checkout (`world_config`'s `register`): its words are a draft for Ben.
-  ⚠ Every `mj_setConst` counts its products' hold too (`dishware.set_const`).
+  checkout (`world_config`'s `register`), the served house's since its
+  offering: its words are a draft for Ben. ⚠ Every `mj_setConst` counts its
+  products' hold too (`dishware.set_const`).

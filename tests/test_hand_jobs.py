@@ -1203,7 +1203,7 @@ def test_a_bare_offer_gives_its_kinds_minutes_and_is_graded_on_them(tmp_path):
   assert {KINDS[k].minutes for k in HAND_JOBS
           if k not in ("set_table", "place_cube", "set_table_pass", "set_table_shelf",
                        "stock_shelf", "stock_shelf_far", "clear_table",
-                       "checkout")} == {HAND_MINUTES}
+                       "check_out")} == {HAND_MINUTES}
   life = _life(tmp_path)
   task = life.tasks.offer("open_drawer", "drawer", ttl=3000.0, t=float(life.data.time))
   life.tasks.tasks[task.id] = replace(task, params={})
@@ -1301,8 +1301,7 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in HAND_JOBS:
     assert KINDS[kind].discharge == "procedure"
-    # ...but the checkout's (#764), whose area no served house has
-    assert (KINDS[kind].target_kind in here) == (kind not in UNHOUSED), kind
+    assert KINDS[kind].target_kind in here, kind
   assert not set(storeroom.PROPS) & set(world_targets(HUMANOID_HOME))
 
 
@@ -1311,11 +1310,11 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
 #: place cleared (#757) met its bar on the release's code with its can taken
 #: again (Challenges.md §14) and is offered.
 KEPT_FOR_OFFERING = ()
-#: ...and the kinds built and graded but never offered, paid nothing: the
-#: checkout (#764's stage 1)
-NEVER_OFFERED = ("checkout",)
-#: ...whose area is in no served house (`checkout.SERVED`)
-UNHOUSED = ("checkout",)
+#: ...and the kinds built and graded but never offered, paid nothing: none
+#: now, the last offered on Ben's word of 12-13 (the checkout, #764) -- kept,
+#: as the slot above is, for the next kind built before its offering, which
+#: the test below would otherwise read as offered
+NEVER_OFFERED = ()
 
 
 def test_each_jobs_row_is_its_own_shown_only_where_it_is_offered():
@@ -1362,7 +1361,8 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   # from the pass and from the kitchen's shelf, each once its bar was met on
   # the release tree (#682's stage C), and since Ben's word of 12-07 the
   # shelf stocked from the loading zone (#761) and the place cleared (#757),
-  # the place cleared once its bar was met on the release's code
+  # the place cleared once its bar was met on the release's code, and since
+  # his word of 12-13 the checkout at the shop's counter (#764)
   assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) - set(NEVER_OFFERED) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in said:

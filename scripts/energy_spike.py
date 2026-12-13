@@ -92,11 +92,11 @@ FOUND_AFTER = {"stock_shelf_far": (85,)}
 #: house they are put into (`put_in_loading`), as `solve.py --feature far`
 #: flies.
 LOADING_JOBS = ("stock_shelf_far",)
-#: The jobs at the shop's checkout (#764, not offered), whose scanner, tags,
-#: mat and register no served house has (`home.checkout.SERVED`): priced in a
-#: house it is put into (`put_in_checkout`), as `solve.py --feature checkout`
-#: flies.
-CHECKOUT_JOBS = ("checkout",)
+#: The jobs at the shop's checkout (#764), whose scanner, tags, mat and
+#: register a house without them lacks (`home.checkout.SERVED` False): priced
+#: there in a house it is put into (`put_in_checkout`), as `solve.py
+#: --feature checkout` flies.
+CHECKOUT_JOBS = ("check_out",)
 #: The shop's shelf's place: the store's left tag, which the shelf's walk
 #: finds round the shop's address (`solutions.STOCK_APPROACH`): its labels
 #: and products are no places (`world_facts`).
@@ -191,8 +191,8 @@ def put_in_loading(actions) -> bool:
 
 def put_in_checkout(actions) -> bool:
   """Whether this script puts the shop's checkout into the house for
-  `actions` -- where it is priced and the served house has none
-  (`home.checkout.SERVED`, #764) -- and, if so, does it for the whole
+  `actions` -- where it is priced and the house has none
+  (`home.checkout.SERVED` False, #764) -- and, if so, does it for the whole
   process, as `solve.py --feature checkout` does: its things in the model,
   its tags among the places and its register among the world's sensors,
   which all read the flag, so before the world is built."""

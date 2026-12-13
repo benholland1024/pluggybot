@@ -6,11 +6,11 @@ frame, bodies of their own (`stock.CHECKOUT_BODIES`), their codes printed as
 data (`stock.codes`) -- put into a world's spec, the products and the mat PUT
 AWAY until a job sets them out, as the restaurant's dishware is.
 
-NOT IN THE SERVED HOUSE (`SERVED`): no job of its is offered (#764's stage
-1). Put into a house here alone, its scanner, tags, mat and products move the
-house's geometry fingerprint (`continuation.fingerprint`: both robots' maps
-dropped at the deploy that brings them) and the scenes the site vendors; so a
-flight puts them into its own house (`scripts/solve.py --feature checkout`).
+IN THE SERVED HOUSE SINCE ITS JOB IS OFFERED (#764's stage 1; Ben, 12-13):
+`humanoid.world.home_spec` calls `attach` where `SERVED`. Its scanner, tags,
+mat and products moved the served world's geometry fingerprint
+(`continuation.fingerprint`: both robots' maps and bodies are dropped at the
+deploy that brings them) and the scenes the site vendors (`telemetry.scene`).
 
 The counter's own frame here, C: from its face toward the store, `a` into
 the counter and `b` along it to the left of one facing it (south), from the
@@ -48,8 +48,9 @@ FACE_X = CX + HALF[0]
 #: The job's target: the counter's own body, and a `checkout`.
 TARGETS = {COUNTER: "checkout"}
 #: ...and whether a served house has it (`home.jobs.targets`, `home_spec`):
-#: not yet (this module's docstring).
-SERVED = False
+#: since its job is offered (this module's docstring). Its bodies are in the
+#: world's geometry fingerprint: flipping this drops both robots' maps.
+SERVED = True
 
 #: THE LAYOUT (#764's call 4, a sidestep each): the scanner's box's middle
 #: (a, b) -- its window toward the store -- and the bagging mat's middle and
@@ -215,7 +216,7 @@ def _show_mat(model, live: bool) -> None:
     model.geom_group[g] = 0 if live else PARKED_GROUP
 
 
-def set_out(model, data, target: str, k: int, kind: str = "checkout") -> None:
+def set_out(model, data, target: str, k: int, kind: str = "check_out") -> None:
   """The checkout set out for an offer drawing `k`: each product where
   set-out k puts it on the counter, and the mat at its place, live and
   still, the hidden parameters drawn (`redraw`)."""
