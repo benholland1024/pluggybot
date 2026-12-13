@@ -732,7 +732,8 @@ def test_the_served_house_has_a_table_cleareds_things_and_they_moved_its_fingerp
   """Offered, its things are compiled into the served house, put away
   until its offer sets them out -- which moved the world's geometry
   fingerprint (`continuation.fingerprint`: both robots' maps dropped at
-  that deploy). `CLEAR_SERVED` False is the house before it."""
+  that deploy). `CLEAR_SERVED` False is the house before it, with two
+  tables cleared's (`TABLES_SERVED`), which share its can and bin."""
   from pluggybot.continuation import fingerprint
   from pluggybot.humanoid import world as humanoid_world
   served = humanoid_world.home_spec().compile()
@@ -742,6 +743,7 @@ def test_the_served_house_has_a_table_cleareds_things_and_they_moved_its_fingerp
   mujoco.mj_forward(served, data)
   assert restaurant.away(served, data, restaurant.TABLE), "put away until an offer"
   monkeypatch.setattr(restaurant, "CLEAR_SERVED", False)
+  monkeypatch.setattr(restaurant, "TABLES_SERVED", False)
   before = humanoid_world.home_spec().compile()
   assert restaurant.present(before) and not restaurant.clearing_present(before)
   assert fingerprint(before) != fingerprint(served), "serving them moved it"
