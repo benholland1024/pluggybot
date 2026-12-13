@@ -28,8 +28,9 @@ observatory is NOT a result: it reports into the issue it informs.
   stand, and each item's tag. Its sentence runs 444 characters at a 7-digit
   clock, of the 500 an offer's description is cut at.
 - A find refused for a tag that is no place lists the places: the
-  counter's 87 and 88, the scanner's 89 and the mat's 200 join them (`79 to
-  86, 93` becomes `79 to 89, 93, 200`).
+  counter's 87 and 88 and the scanner's 89 join them (`79 to 86, 93`
+  becomes `79 to 89, 93`). The mat's 200 lies face-up and is put away
+  between jobs, so it is no place: `spot` reads it.
 
 **The world moves.**
 - The geometry does: the counter, its scanner, the mat and the two items
