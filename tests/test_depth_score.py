@@ -64,6 +64,45 @@ def test_the_floor_fit_finds_the_scale_the_cameras_height_and_pitch_imply(kind, 
   assert fitted == pytest.approx(zf, rel=1e-6)
 
 
+def _world(root, models):
+  """One place: the colour imager over a floor with a wall 1.5 m ahead, and
+  each model's depth the truth's at half scale with its own 1 % noise."""
+  import json
+  cam, K = _camera()
+  xu, yv = ds.rays(K, 320, 180)
+  r, up, f = (np.asarray(cam[k]) for k in ("right", "up", "forward"))
+  d = xu[..., None] * r + (-yv)[..., None] * up + f
+  with np.errstate(divide="ignore", invalid="ignore"):
+    floor = np.where(d[..., 2] < 0, 1.26 / -d[..., 2], np.inf)
+    wall = np.where(d[..., 0] > 0, 1.5 / d[..., 0], np.inf)
+  truth = np.minimum(floor, wall)
+  (root / "truth").mkdir(parents=True)
+  place = {"name": "p", "yaw": 0.0, "floorZ": 0.0, "pelvis": [0.0, 0.0, 1.0], "case": "plain_wall",
+           "dark": False, "views": {"color": cam, "nav": cam}, "d435": cam}
+  (root / "truth" / "poses.json").write_text(json.dumps({"places": [place]}))
+  (root / "camera.json").write_text(json.dumps({"color": K, "nav": K}))
+  offs = np.array([[x, y] for y in (-0.1, 0.0, 0.1) for x in (0.8, 0.9, 1.0)])
+  np.savez(root / "truth" / "p.npz", lidar_origin=np.zeros(2), lidar_ranges=np.array([1.5]),
+           lidar_angles=np.zeros(1), truth_color=truth, truth_nav=truth, scan_offsets=offs,
+           ideal_scan=np.full(len(offs), 1.0), d435_z=np.ones(1), d435_dirs=np.array([[0.0, 0.0, -1.0]]),
+           d435_axial=np.ones(1))
+  for name in models:
+    md = root / "pred" / name
+    md.mkdir(parents=True)
+    (md / "kind.json").write_text(json.dumps({"kind": "rel_depth"}))
+    noise = 1 + 0.01 * np.random.default_rng(list(name.encode())).standard_normal(truth.shape)
+    for view in ("color", "nav"):
+      np.savez(md / f"p__{view}.npz", depth=(0.5 * truth * noise).astype(np.float32))
+  return root / "pred"
+
+
+def test_a_models_floor_fit_is_the_same_whatever_else_the_run_scores(tmp_path):
+  alone = ds.score(tmp_path / "1", _world(tmp_path / "1", ["b"]))["models"]["b+floor"]
+  beside = ds.score(tmp_path / "2", _world(tmp_path / "2", ["a", "b"]))["models"]["b+floor"]
+  assert alone["color"]["p"]["have"] > 0
+  assert alone == beside
+
+
 def test_coverage_error_and_phantoms_are_counted_on_the_bearings_they_belong_to():
   truth, model = np.full(360, np.nan), np.full(360, np.nan)
   truth[[10, 11, 12]] = [1.0, 2.0, 3.5]   # the last past the 3 m the bars are read within
