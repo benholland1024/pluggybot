@@ -15684,6 +15684,17 @@ frame, 0-4 m](figures/depth_blank_wall.png)
   is MuJoCo's depth with the part's noise, shadow and 0.28-3 m range, so it
   passes wherever that model of the part holds; its projector is the texture
   every passive camera lacks.
+- **A view with nothing to judge depth by tests nothing** (Ben's rule,
+  applied after the run). Every view of the plain wall, and the colour views
+  of the inside wall, the station and the storeroom (a counter's plain front
+  over the floor), hold only flat colour, at most a wall's foot: at 0.5 m the
+  stereo pair's two pictures differ in 4 of 921,600 pixels. Re-pooled over
+  the views that hold an object of known size or a surface stereo can match
+  (`~/pluggybot-training/issue-816/runners/fair_pool.py`), DA3 Mono L scaled
+  from the floor reads 0.97 at 6.9 cm in the eye's colour view, and
+  FoundationStereo 0.91 at 1.0 cm and SGT 0.91 at 0.9 cm in MuJoCo's; nothing
+  passes in the navigation view. Which kind passes depends on how the world
+  is drawn.
 - **Two places' dressing is not the geometry.** The workshop's table and the
   lab's bench are solid boxes to the floor in MuJoCo, which the LIDAR sees,
   and tables on legs in the eye, which `look` sees. The scorer leaves them out
@@ -15704,8 +15715,12 @@ frame, 0-4 m](figures/depth_blank_wall.png)
   Fast-FoundationStereo's layers autocast. Run a model on the dev box's GPU in
   full precision.
 
-What is true now: no camera the robot carries lays the LIDAR's band through a
-learned model. The D435's own band does in its view, within 3 m, in the sim.
+What is true now: on the agreed test, no camera the robot carries lays the
+LIDAR's band through a learned model. On the views that hold a cue, one does
+in each renderer, a different kind in each, so the sim cannot say which would
+on a real camera. The D435's own band does in its view, within 3 m, in the
+sim. Before a perception test, check that every trial holds the cue success
+needs.
 
 ## Debugging workflow that worked
 
