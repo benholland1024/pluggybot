@@ -32,6 +32,7 @@ agrees with (RANSAC). The same fit on a metric model's output is its
 import json
 import math
 import pathlib
+import zlib
 
 import numpy as np
 
@@ -54,6 +55,10 @@ FLOOR_ITERS = 400
 #: ...and the share of the candidates' spread of floor distances its
 #: inliers must span (a constant fits one band of rows).
 FLOOR_SPAN = 0.3
+#: Each fit draws from a stream of its own, keyed by the model, view and place
+#: it fits: one stream shared by a run made a row depend on what was scored
+#: before it.
+SEED = 816
 #: The walker's grid cell, m, and the fewest points a cell's height stands on.
 CELL_M, CELL_MIN = 0.1, 3
 
@@ -89,6 +94,10 @@ def floor_depth(cam: dict, K: dict, w: int, h: int, floor_z: float) -> np.ndarra
   with np.errstate(divide="ignore", invalid="ignore"):
     z = np.where(dz < -1e-6, height / -dz, np.nan)
   return z
+
+
+def fit_rng(model: str, view: str, place: str) -> np.random.Generator:
+  return np.random.default_rng([SEED, zlib.crc32(f"{model}/{view}/{place}".encode())])
 
 
 def floor_fit(pred: np.ndarray, zf: np.ndarray, kind: str, rng: np.random.Generator):
@@ -267,7 +276,6 @@ def score(root: pathlib.Path, pred_root: pathlib.Path | None = None, out_name: s
   meta = json.loads((root / "truth" / "poses.json").read_text())
   camj = json.loads((root / "camera.json").read_text())
   pred_root = pred_root or root / "pred"
-  rng = np.random.default_rng(816)
   places = meta["places"]
   truth_band, lidar, seen_view, floor, d435_band = {}, {}, {}, {}, {}
   for p in places:
@@ -330,7 +338,7 @@ def score(root: pathlib.Path, pred_root: pathlib.Path | None = None, out_name: s
             zf = floor_depth(cam, K, pred.shape[1], pred.shape[0], p["floorZ"])
             fit_kind = {"metric": "depth", "rel_depth": "depth", "inv_depth": "inv_depth",
                         "affine_depth": "affine_depth"}[kind]
-            pred = floor_fit(pred, zf, fit_kind, rng)
+            pred = floor_fit(pred, zf, fit_kind, fit_rng(model, view, p["name"]))
             if pred is None:
               pred = np.full(zf.shape, np.nan)
           pts = world_points(pred, cam, K)

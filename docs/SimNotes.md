@@ -15688,6 +15688,11 @@ frame, 0-4 m](figures/depth_blank_wall.png)
   lab's bench are solid boxes to the floor in MuJoCo, which the LIDAR sees,
   and tables on legs in the eye, which `look` sees. The scorer leaves them out
   of every pool (`MISMATCHED`).
+- **A floor-scaled row is one draw of its fit.** Where little clear floor is
+  in view, a fit comes and goes between draws, and one place moved DA3
+  Metric's pooled colour row between 0.84 at 22 cm and 0.91 at 43 cm. Each
+  fit draws from a stream keyed to its model, view and place (`fit_rng`), so a
+  row does not depend on what else a run scores.
 - **Cost.** On an RTX 3090 FoundationStereo takes 2.2 s a pair,
   Fast-FoundationStereo 67 ms, and the monocular models 30 ms to 0.45 s a
   frame. FoundationStereo and SGT do not fit in the GTX 1660 SUPER's 6 GB. On
