@@ -4,6 +4,7 @@ register's reading (`register.lines`), the checkout's area in the served
 house since its job is offered (`home.checkout`), its set-out and its grader
 written first (`challenge.checkout`)."""
 
+import json
 import math
 import re
 
@@ -191,6 +192,19 @@ def test_a_new_sale_begins_at_a_set_out_and_a_sale_rides_a_restart():
   assert s2.lines == 1                                 # ...still the same read, in view
   s2.renew(m2)
   assert s2.lines == 0 and s2.flags == {"lines": 0}
+
+
+def test_a_sale_kept_before_its_first_check_is_json_and_checks_at_once_restored():
+  m, d, s = _bare()
+  text = json.dumps(s.kept_state(), allow_nan=False)  # a renew, no check yet: JSON-ready
+  m2, d2, s2 = _bare()
+  s2.next_t = 5.0
+  s2.restore_kept(json.loads(text))
+  assert s2.next_t == -math.inf
+  _put(m, d, "cc", _candle_at(s, 0.12))
+  _checks(m, d, s, 30)
+  s2.restore_kept(json.loads(json.dumps(s.kept_state(), allow_nan=False)))
+  assert s2.next_t == s.next_t > 0
 
 
 def test_the_reads_since_count_only_the_attempt():

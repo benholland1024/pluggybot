@@ -178,7 +178,9 @@ class Scanner(Activity):
   def kept_state(self) -> dict:
     return {**super().kept_state(), "log": [dict(r) for r in self.log],
             "run": dict(self.run), "locked": dict(self.locked),
-            "outSince": dict(self.out_since), "nextT": self.next_t,
+            "outSince": dict(self.out_since),
+            # JSON has no -inf: None is a sale not checked yet
+            "nextT": self.next_t if math.isfinite(self.next_t) else None,
             "lastRead": None if self.last_read is None else list(self.last_read)}
 
   def restore_kept(self, state: dict) -> None:
@@ -188,7 +190,8 @@ class Scanner(Activity):
       for p, v in (state.get(key) or {}).items():
         if p in into:
           into[p] = v
-    self.next_t = float(state.get("nextT", -math.inf))
+    nt = state.get("nextT")
+    self.next_t = -math.inf if nt is None else float(nt)
     last = state.get("lastRead")
     self.last_read = None if last is None else (float(last[0]), str(last[1]))
 
