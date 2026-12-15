@@ -1310,8 +1310,8 @@ FAR_LIBRARY, FAR = _far_job()
 #: `FRAME_GRIP_UP` over it (#761's grip, from above, was knocked off or out of
 #: reach at the counter), and picked again from a fresh look where its reach,
 #: its carry in, its close (the shop shelf's, `hands_check.SHELF`) or its lift
-#: failed -- one the hand still holds pressed down to stand first, and the open
-#: hand drawn straight back the way it came in (`CHECKOUT_PRE`); carried a
+#: failed -- one the hand still holds put back down first (`rose`, `under`),
+#: the open hand drawn back the way it came in (`CHECKOUT_PRE`); carried a
 #: sidestep right to the scanner by the layout, the frame's hand
 #: brought `BACK_IN` toward the body first (a look for its tag with the hand
 #: still out keeps the reach's bow, and from the frame's stance the tag stands
@@ -1428,9 +1428,9 @@ CHECKOUT_ITEM = '''def item(t,i):
     if j*(a<-0.12)>0:c=-0.12
     if j*(my>=%(turn_from)g)*(c<%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)-%(turn_slack)g)>0:c=%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)
     e=cos(c);s=sin(c)
-    gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.03*j
+    gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.03*j;o=h+%(pre)g
     m=0;w=0
-    if not reach("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz,e,s,0,-s,e,0):
+    if not reach("left",mx-o*e,my-o*s,gz,e,s,0,-s,e,0):
       e=1;s=0
       if not reach("left",mx-h-%(pre)g,my,gz,1,0,0,0,1,0):m=3
     if m==0:
@@ -1440,7 +1440,7 @@ CHECKOUT_ITEM = '''def item(t,i):
       w=j*((cy<-%(realign_right)g)+(cy>%(realign_left)g))*(cx*cx+cy*cy<%(reaim)g)
       if i*(n<2)*(my<%(candle_in)g)>0:m=4;d=cy*(cx*cx+cy*cy<%(reaim)g)
     if w>0:
-      if not move_hand("left",mx-(h+%(pre)g)*e,my-(h+%(pre)g)*s,gz):pass
+      if not move_hand("left",mx-o*e,my-o*s,gz):pass
       if not move_hand("left",mx-h*e,my-h*s,gz,until="left.x",above=read("left.x")+%(realign_in)g*e):pass
       cx=0;cy=0
       if spot(t):b=atan2(read("spot.ny"),read("spot.nx"));cx=read("spot.x")+0.01*j*cos(b)-mx;cy=read("spot.y")+0.01*j*sin(b)-my
@@ -1452,8 +1452,9 @@ CHECKOUT_ITEM = '''def item(t,i):
       u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
       pull("left",0,0,1,20,0.04,give=0)
       g=(read("left.z")-oz-bz>%(rose)g)*(read("left.held")>0.5)
+    if (g<1)*read("left.held")>0.5:
+      if not move_hand("left",read("left.x"),read("left.y"),gz-%(under)g):pass
     if g==0:
-      if read("left.held")>0.5:pull("left",0,0,-1,6,%(rose)g,give=0)
       open_hand("left")
       if m<3:pull("left",-e,-s,0,20,%(pre)g,give=0)
       withdraw("left")
@@ -1469,12 +1470,12 @@ CHECKOUT_ITEM = '''def item(t,i):
   if read("register.lines")<=l:square(89,88,%(win_square)g)
   if read("register.lines")<=l:near(89,%(win_ahead)g,%(win_left)g,0,%(win_in)g)
   p=read("register.lines")<=l;k=0
-  if p:wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
+  if p:wx=read("spot.x")-%(before)g-%(candle_x)g*i-%(frame_x)g*j;wy=read("spot.y");wy=wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g);wz=read("spot.z")+%(window)g%(candle_z)+g*i%(frame_z)+g*j
   ax=read("left.x");ay=read("left.y");az=read("left.z")
   if p:
-    if not reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0,until="register.lines",above=l+0.5):k=1
+    if not reach("left",wx,wy,wz,1,0,0,0,1,0,until="register.lines",above=l+0.5):k=1
   if k*(read("register.lines")<=l):
-    if reach("left",wx,wy-i*(wy>%(win_gate)g)*(wy-%(win_at)g),wz,1,0,0,0,1,0,until="register.lines",above=l+0.5):k=0
+    if reach("left",wx,wy,wz,1,0,0,0,1,0,until="register.lines",above=l+0.5):k=0
   k=20*p
   while k>0:
     k=k-1
@@ -1550,13 +1551,11 @@ CHECKOUT_FIND_S, CHECKOUT_WALK_S = 600.0, 1500.0
 #: How far in front of its grip a pick's reach first goes, m, before it is
 #: carried straight in: from the stance 0.40 m off the counter it is 0.26 m
 #: ahead (from 0.30 m off, 0.16 m ahead, a candle's pre-grasp planned through
-#: the robot's own trunk, or swung into the counter's face). As far the open
-#: hand is drawn back along its fingers after a pick that failed at the
-#: product: a pull first takes the posture its way's END is reached from, and
-#: back and up 25 cm, the shop shelf's, that was a trunk bowed 0.4-0.5 rad,
-#: the open jaws still round the product: they carried a candle off the
-#: counter, pushed another 5 cm and dragged a frame 2.4 (SimNotes, "A checkout
-#: at the store").
+#: the robot's own trunk, or swung into the counter's face). ⚠ As far, and
+#: level, the open hand is drawn back after a pick that failed at the product:
+#: a pull first takes the posture its way's END is reached from, and one back
+#: and up bowed the trunk with the jaws still round it (SimNotes, "A failed
+#: lift put back").
 CHECKOUT_PRE = 0.15
 #: How far before the scanner's window the code is held, m: the part reads a
 #: copy only with every corner of it inside its 22.4 cm, and the copies on the
@@ -1783,13 +1782,15 @@ def _checkout_terms() -> dict:
   from pluggybot.evaluation import counter as ct
   from pluggybot.home import checkout
   from pluggybot.humanoid.body import STEP_SHORT_M
-  # ...a pick whose lift did not take the hand up the walk's own lift, or
-  # left its jaws empty, is tried again (`item`): carried on, a frame whose
-  # lift went out of reach was dragged to the counter's edge and went to the
-  # floor -- and pressed down again by as much first where the hand still
-  # holds it: let go 1.5 cm up, a candle met the counter at 0.6 m/s, over the
-  # grader's 0.5 (SimNotes, "A checkout at the store")
+  # ...a pick whose lift did not take the hand up the walk's own lift
+  # (`rose`), or left its jaws empty, is tried again (`item`): carried on, a
+  # frame whose lift went out of reach was dragged to the counter's edge and
+  # went to the floor. One the hand still holds is carried back down first, to
+  # `under` the height the hand came in at: a carry has arrived within that of
+  # its goal, so the product stands when the hand opens (SimNotes, "A failed
+  # lift put back")
   from pluggybot.humanoid.mission import CARRY_LIFT_M
+  from pluggybot.humanoid.reach import ARRIVE_M
   from pluggybot.perception.tags import SCANNER_TAG_IDS, TAG_SIZES, plate_half_extent
   window = sc.WINDOW_HALF[1] + plate_half_extent(TAG_SIZES[SCANNER_TAG_IDS[0]]) + 0.002
   ta, tb = checkout.mat_tag()
@@ -1827,7 +1828,7 @@ def _checkout_terms() -> dict:
           "win_gate": CANDLE_WIN_GATE, "win_at": CANDLE_WIN_AT,
           "mat_tag_left": round(tb - (mat_b - MAT_LEFT), 4),
           "least": STEP_SHORT_M, "least2": round(STEP_SHORT_M ** 2, 6),
-          "sd_ahead": CHECKOUT_SETDOWN_AHEAD, "sd_left": CHECKOUT_SETDOWN_LEFT, "rose": CARRY_LIFT_M}
+          "sd_ahead": CHECKOUT_SETDOWN_AHEAD, "sd_left": CHECKOUT_SETDOWN_LEFT, "rose": CARRY_LIFT_M, "under": ARRIVE_M}
 
 
 def _checkout_job() -> tuple[tuple[str, ...], tuple[str, ...]]:

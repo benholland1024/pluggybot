@@ -15958,17 +15958,22 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
 - **A failed lift put back, and left the way the hand came in** (the loop of 12-15's A46). That check opened the hand
   where the lift had left it and backed it out up and back 25 cm, the shop shelf's way out. The sim's truth on the three
   of 36caf0ad's 64 flights whose lift failed: a frame let go 6 mm up and turned 8 deg by the way out; a frame dragged
-  2.4 cm by it; a candle the lift itself had let go of, already rolling off the counter. Forced on three more (each
-  product's first lift asked 1.5 cm, so that the check fails with it held): one candle let go 1.5 cm up met the counter
-  at 0.6 m/s, over the grader's 0.5, one was carried off the counter in the open jaws, one pushed 5 cm; none passed. The
-  way out is a pull, and a pull first takes the posture its way's END is reached from (`reach.Reach.pull`): back and up
-  25 cm that was a trunk bowed 0.4-0.5 rad within a second, the open jaws still round the product. So a product still
-  held is pressed down to stand first (6 N, the walk's 2 cm at most), and the open hand is drawn straight back along its
-  fingers as far as it was carried in (`CHECKOUT_PRE`), by postures it has just come through: on the same three, all six
-  first tries opened 0.2-2.6 mm up and the way out moved nothing. One passed: a failed lift has still spent one of a
-  product's two tries. The library is full at the language's 8 procedures, so the room came from `item` itself (the
-  frame's turn written once): 2,988 of 3,000 characters. Left as it is: a second pick's look for a candle that lies on
-  the floor ends the run (20 s, a job already failed).
+  2.4 cm by it; a candle the lift itself had let go of, already rolling off the counter. Forced on three more draws
+  (each product's first lift asked 1.5 cm, so that the check fails with it held), none passed: one candle let go 1.5 cm
+  up met the counter at 0.6 m/s, over the grader's 0.5, one was carried off the counter in the open jaws, one was pushed
+  5 cm. The way out was a pull, and a pull first takes the posture its way's END is reached from (`reach.Reach.pull`):
+  back and up 25 cm that is a trunk bowed 0.4-0.5 rad within a second, the open jaws still round the product. So a
+  product still held is first carried straight back down, aimed a carry's own arrival (`reach.ARRIVE_M`) under the
+  height the hand came in at, and the open hand is drawn back along its fingers, level, as far as it was carried in
+  (`CHECKOUT_PRE`): it has just come by there, so it goes its whole way, where the old way out ended out of reach 7
+  times of 8. On the same draws each hand opened with its product within 2 mm of its stand, and the way out moved none
+  of them by 1 mm. (A press of 6 N put it back too, 7 times of 7 in 0.3 s with the trunk still; but it goes by a force
+  the hand reads, the mat's had failed 5 times of 15, and it pushed on for up to 5.5 s while the jaws crept down the
+  frame.) Two of those three flights passed: a failed lift has still spent one of a product's two tries. What else sends
+  a hand out that way hardly happens: in 272 flights held of the checkout, a carry in that stopped never, a close on
+  nothing once. The library is full at the language's 8 procedures, so the room came from `item` itself: 2,996 of 3,000
+  characters. Left as it is: a second pick's look for a candle that lies on the floor ends the run (20 s, a job already
+  failed).
 
 ## The planner's layer and what a hand carries (issue #805)
 
