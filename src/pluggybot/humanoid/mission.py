@@ -708,7 +708,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       if any(command):
         raise RuntimeError("a walk was asked of the standing policy's legs: "
                            "`to_walk_routine` hands them over")
-      self.stand.step()
+      self.stand.step(self.reach.pace)
     # ...a hand's force off the whole body only on both soles (`Reach.standing`)
     self.reach.standing = self.legs == "stand"
     self.reach.stepping = self.stepping

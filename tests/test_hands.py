@@ -611,6 +611,8 @@ def _bare_reach():
                     posture=np.zeros(2)), None
   r.trim = np.zeros(2)
   r._back = {s: 0.0 for s in hm.SIDES}
+  # ...nor a hand tied to what a pull pulls (#763): its body's ramps whole
+  r.tied, r.pace, r._com_was = {s: False for s in hm.SIDES}, 1.0, []
   return r
 
 

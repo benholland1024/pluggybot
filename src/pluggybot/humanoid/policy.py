@@ -168,13 +168,14 @@ class StandDriver:
     return np.concatenate([np.asarray(terms[name](), dtype=float)
                            for name in self.policy.observation_names])
 
-  def step(self) -> None:
+  def step(self, pace: float = 1.0) -> None:
     """Before each physics step: the trunk's senses stepped and, on a policy
-    step, the posture moved on and new targets sent to the legs with the
-    gains the policy was trained on."""
+    step, the posture moved on -- at `pace`, a share of its ramps' rates
+    (`Reach.pace`) -- and new targets sent to the legs with the gains the
+    policy was trained on."""
     self.trunk.step()
     if self.steps % self.every == 0:
-      rate = np.array([HEIGHT_RATE, PITCH_RATE]) * self.policy.period
+      rate = np.array([HEIGHT_RATE, PITCH_RATE]) * self.policy.period * pace
       self.posture = self.posture + np.clip(self.goal - self.posture, -rate, rate)
       action = self.policy.act(self.observation())
       self.last_action = action
