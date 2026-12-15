@@ -1409,74 +1409,127 @@ def test_the_checkout_reference_s_window_reaches_stop_on_the_register_s_next_lin
   assert [g for w, g in asked if not w] == [{}], asked
 
 
+def _picked(rises, held, i=0, facing=0.0):
+  """Our checkout reference's pick, off its own source: `item`'s statements
+  before its first walk, run on scripted verbs. The product stands 1.0 m up
+  where the hand closes on it, its tag turned `facing` rad; each lift raises
+  the hand by the next of `rises` and leaves the next of `held` in its jaws;
+  a pull straight down takes it down no further than the product's bottom on
+  the counter. Returns the calls; the names left; how far up the hand was
+  each time it opened round a product still in it, m; and each back-out's
+  (way, distance) beside the fingers of the reach before it."""
+  import ast
+  from types import SimpleNamespace
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
+  body = ast.parse(item).body[0].body
+  first_walk = next(k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
+                    and getattr(n.value.func, "id", "") == "past")
+  rises, held, stands = iter(rises), iter(held), 1.0
+  got = SimpleNamespace(calls=[], opened=[], backs=[], fingers=None)
+  hand = {"left.x": 0.45, "left.y": 0.21, "left.z": stands, "left.held": 0.0}
+  sights = {"spot.x": 0.44, "spot.y": 0.21, "spot.z": 0.95, "spot.nx": math.cos(facing), "spot.ny": math.sin(facing)}
+
+  def verb(name):
+    def run(*a, **kw):
+      got.calls.append(name)
+      return True
+    return run
+
+  def reach(side, x, y, z, fx, fy, *rest, **kw):
+    got.fingers = (fx, fy)
+    return verb("reach")()
+
+  def close_hand(side, force):
+    hand["left.held"] = 1.0
+    return verb("close")()
+
+  def pull(side, dx, dy, dz, force, distance, give=1):
+    if (dx, dy, dz, distance) == (0, 0, 1, 0.04):
+      hand["left.z"] += next(rises)
+      hand["left.held"] = next(held)
+      return verb("lift")()
+    if (dx, dy, dz) == (0, 0, -1):
+      hand["left.z"] = max(stands, hand["left.z"] - distance)
+      return verb("down")()
+    got.backs.append(((dx, dy, dz), distance, got.fingers))
+    return verb("back")()
+
+  def open_hand(side):
+    if hand["left.held"]:
+      got.opened.append(hand["left.z"] - stands)
+    hand["left.held"], hand["left.z"] = 0.0, stands         # ...and at the product's height for the next try
+    return verb("open")()
+  ns = {"t": 202 - i, "i": i, "atan2": math.atan2, "cos": math.cos, "sin": math.sin, "sqrt": math.sqrt,
+        "near": verb("near"), "spot": verb("spot"), "reach": reach, "move_hand": verb("move"),
+        "withdraw": verb("withdraw"), "step": verb("step"), "wait": verb("wait"),
+        "open_hand": open_hand, "close_hand": close_hand, "pull": pull,
+        "read": lambda name: {**hand, **sights, "register.lines": 0.0}.get(name, 0.0)}
+  exec(compile(ast.Module(body=body[:first_walk], type_ignores=[]), "item", "exec"), ns)
+  got.ns = ns
+  return got
+
+
 def test_the_checkout_reference_takes_a_product_again_whose_lift_did_not_take_it_up():
   """A pick's lift that did not take the hand up `mission.CARRY_LIFT_M`, or
-  left its jaws empty, is no pick: the hand opens there, is raised back over
-  the product as after a grasp that missed, withdraws, and the pick is tried
+  left its jaws empty, is no pick: the hand opens, is drawn back from the
+  product as after a grasp that missed, withdraws, and the pick is tried
   again -- once, as a missed grasp is. Carried on, the frame whose lift went
   "out of reach" (the wrist's roll on its stop) stood in the jaws, the move
   back dragged it 4.5 cm to the counter's edge and the walk's hand-over let it
   go onto the floor: 21 such lifts in 400 flights of the tree before, 7 in
   H2's 64 (#764's checkout, the loop of 12-12's A42; SimNotes, "A checkout at
   the store"). A lift that rose carries on with one close, its reads before
-  the lift as ever. Read off our reference's own source: the pick and the
-  lift run on scripted verbs, each lift rising as the case says."""
-  import ast
-  from pluggybot.challenge import solutions
+  the lift as ever."""
   from pluggybot.humanoid.mission import CARRY_LIFT_M
-  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
-  body = ast.parse(item).body[0].body
-  sides = [k for k, n in enumerate(body) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
-           and getattr(n.value.func, "id", "") == "past"]
-
-  def pick(rises, held):
-    rises, held = iter(rises), iter(held)
-    calls, hand = [], {"left.x": 0.45, "left.y": 0.21, "left.z": 1.0, "left.held": 0.0}
-    sights = {"spot.x": 0.44, "spot.y": 0.21, "spot.z": 0.95, "spot.nx": 1.0, "spot.ny": 0.0}
-
-    def verb(name):
-      def run(*a, **kw):
-        calls.append(name)
-        return True
-      return run
-
-    def close_hand(side, force):
-      calls.append("close")
-      hand["left.held"] = 1.0
-      return True
-
-    def pull(side, dx, dy, dz, force, distance, give=1):
-      calls.append("lift" if (dz, distance) == (1, 0.04) else "pull")
-      if calls[-1] == "lift":
-        hand["left.z"] += next(rises)
-        hand["left.held"] = next(held)
-      return True
-
-    def open_hand(side):
-      calls.append("open")
-      hand["left.held"] = 0.0
-      return True
-    ns = {"t": 202, "i": 0, "atan2": math.atan2, "cos": math.cos, "sin": math.sin, "sqrt": math.sqrt,
-          "near": verb("near"), "spot": verb("spot"), "reach": verb("reach"), "move_hand": verb("move"),
-          "withdraw": verb("withdraw"), "step": verb("step"), "wait": verb("wait"),
-          "open_hand": open_hand, "close_hand": close_hand, "pull": pull,
-          "read": lambda name: {**hand, **sights, "register.lines": 0.0}.get(name, 0.0)}
-    exec(compile(ast.Module(body=body[:sides[0]], type_ignores=[]), "item", "exec"), ns)
-    return calls, ns
   low = 0.4 * CARRY_LIFT_M
-  calls, ns = pick([0.04], [1.0])                                # rose: one close, then the hand in
-  assert calls.count("close") == 1 and calls.count("lift") == 1, calls
-  assert calls[calls.index("lift") + 1:] == ["move"], calls
-  assert ns["oz"] + ns["bz"] == pytest.approx(1.0)               # read where the hand closed
+  got = _picked([0.04], [1.0])                                   # rose: one close, then the hand in
+  assert got.calls.count("close") == 1 and got.calls.count("lift") == 1, got.calls
+  assert got.calls[got.calls.index("lift") + 1:] == ["move"], got.calls
+  assert got.ns["oz"] + got.ns["bz"] == pytest.approx(1.0)       # read where the hand closed
   for rises, held in (([low, 0.04], [1.0, 1.0]),                 # never rose, then rose
                       ([0.04, 0.04], [0.0, 1.0])):               # rose with its jaws empty
-    calls, _ = pick(rises, held)
+    calls = _picked(rises, held).calls
     assert calls.count("close") == 2 and calls.count("lift") == 2, (rises, held, calls)
-    first = calls.index("lift")
-    assert calls[first + 1:first + 4] == ["open", "pull", "withdraw"], calls
+    clear = [c for c in calls[calls.index("lift") + 1:] if c != "down"]      # ...put down first: the next test
+    assert clear[:3] == ["open", "back", "withdraw"], calls
     assert calls[-1] == "move", calls
-  calls, _ = pick([low, low], [1.0, 1.0])                        # twice: tried once more, no more
+  calls = _picked([low, low], [1.0, 1.0]).calls                  # twice: tried once more, no more
   assert calls.count("close") == 2 and calls.count("lift") == 2, calls
+
+
+def test_the_checkout_reference_puts_a_product_it_still_holds_back_down_before_its_hand_opens():
+  """Where a pick's lift did not take the hand up the walk's lift with the
+  product still in its jaws, the hand is pressed down until the product
+  stands again, and opens there: opened where the lift left it, a frame came
+  down 6 mm, and from 1.27 cm up a product meets the counter at the grader's
+  0.5 m/s, a drop that fails the job (#764's checkout, loop-1215's A46;
+  SimNotes, "A checkout at the store"). A hand its lift left empty is not
+  pressed down: it would press on what it let go."""
+  from pluggybot.humanoid.mission import CARRY_LIFT_M
+  for rise in (0.0, 0.2 * CARRY_LIFT_M, 0.0127, 0.99 * CARRY_LIFT_M):
+    got = _picked([rise, 0.04], [1.0, 1.0])
+    assert got.opened == [pytest.approx(0.0, abs=1e-9)], (rise, got.opened, got.calls)
+  got = _picked([0.04, 0.04], [0.0, 1.0])
+  assert got.opened == [] and "down" not in got.calls, got.calls
+
+
+@pytest.mark.parametrize("i, facing", [(1, 0.0), (0, 0.0), (0, -0.1)])
+def test_the_checkout_reference_draws_its_open_hand_back_from_a_failed_pick_the_way_it_came_in(i, facing):
+  """After a pick that failed with the hand at the product, the open hand is
+  drawn straight back along its fingers as far as it was carried in
+  (`CHECKOUT_PRE`), and no higher: a pull takes the posture its way's END is
+  reached from first, and back and up 25 cm that was a trunk bowed 0.43 rad,
+  which took the open jaws 6 cm down into the frame and dragged it 2.4 cm,
+  turned 11 deg further (#764's checkout, loop-1215's A46; SimNotes, "A
+  checkout at the store"). The way in needs no other posture: the hand has
+  just come by it."""
+  from pluggybot.challenge import solutions
+  got = _picked([0.005, 0.04], [1.0, 1.0], i=i, facing=facing)
+  (way, distance, fingers), = got.backs
+  assert way == (pytest.approx(-fingers[0]), pytest.approx(-fingers[1]), 0), got.backs
+  assert distance == solutions.CHECKOUT_PRE
+  assert (fingers[1] < 0) == (facing < 0), fingers              # ...a frame turned right, its fingers with it
 
 
 def test_the_checkout_reference_asks_the_candle_s_window_goal_where_its_arm_keeps_its_branch():
