@@ -15956,24 +15956,26 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   the code (`until="register.lines"`), and a pick whose lift did not take the hand up the walk's own 2 cm
   (`mission.CARRY_LIFT_M`), or left its jaws empty, is tried again, once.
 - **A failed lift put back, and left the way the hand came in** (the loop of 12-15's A46). That check opened the hand
-  where the lift had left it and backed it out up and back 25 cm, the shop shelf's way out. The sim's truth on the three
-  of 36caf0ad's 64 flights whose lift failed: a frame let go 6 mm up and turned 8 deg by the way out; a frame dragged
-  2.4 cm by it; a candle the lift itself had let go of, already rolling off the counter. Forced on three more draws
-  (each product's first lift asked 1.5 cm, so that the check fails with it held), none passed: one candle let go 1.5 cm
-  up met the counter at 0.6 m/s, over the grader's 0.5, one was carried off the counter in the open jaws, one was pushed
-  5 cm. The way out was a pull, and a pull first takes the posture its way's END is reached from (`reach.Reach.pull`):
-  back and up 25 cm that is a trunk bowed 0.4-0.5 rad within a second, the open jaws still round the product. So a
-  product still held is first carried straight back down, aimed a carry's own arrival (`reach.ARRIVE_M`) under the
-  height the hand closed at, and the open hand is drawn back along its fingers, level, as far as it was carried in
-  (`CHECKOUT_PRE`): it has just come by there, so it goes its whole way, where the old way out ended out of reach 7
-  times of 8. On the same draws each hand opened with its product within 2 mm of its stand, after the two lifts that
-  had themselves gone out of reach too, and the way out moved none of them by 1 mm. (A press of 6 N put it back too, 7
-  times of 7 in 0.3 s with the trunk still; but it goes by a force the hand reads, the mat's had failed 5 times of 15,
-  and it pushed on for up to 5.5 s while the jaws crept down the frame.) Two of those three flights passed: a failed
-  lift has still spent one of a product's two tries. What else sends a hand out that way hardly happens: in 272 flights
-  held of the checkout, a carry in that stopped never, a close on nothing once. The library is full at the language's 8
-  procedures, so the room came from `item` itself: 2,999 of 3,000 characters. Left as it is: a second pick's look for a
-  candle that lies on the floor ends the run (20 s, a job already failed).
+  where the lift had left it and backed it out up and back 25 cm, the shop shelf's way out. The sim's truth on the
+  three of 36caf0ad's 64 flights whose lift failed: a frame let go 6 mm up and turned 8 deg by the way out; a frame
+  dragged 2.4 cm by it; a candle the lift itself had let go of, already rolling off the counter. The way out was a
+  pull, and a pull first takes the posture its way's END is reached from (`reach.Reach.pull`): back and up 25 cm that
+  is a trunk bowed 0.4-0.5 rad within a second, the open jaws still round the product. So a product still held is
+  first carried straight back down, aimed a carry's own arrival (`reach.ARRIVE_M`) under the height the hand closed
+  at, and the open hand is drawn back along its fingers, level, as far as it was carried in (`CHECKOUT_PRE`): it has
+  just come by there, so it went its whole way 47 times of 48. Forced on 28 draws of the tour (each product's first
+  lift asked 1.5 cm, so that the check fails with it held), the old way passed 4 and this one 22 (+19 -1, p 0.00004).
+  As the hand opened the product stood a median 12.4 mm over its stand, and now 0.1; the way out moved it a median 42
+  mm, and now 0.0. An opening failed (over 5 mm up, or the product moved over 10 mm, laid down or off the counter) 36
+  times of 36, and now 1 of 43: a candle the carry in had itself pushed up 1 cm before the hand closed on it, and it
+  came down upright. The head's bar: 29 of 32 over the tour, 24 sealed, no fall; the tour's 30 flights without a
+  failed lift end as the tree before's do, to the hash. (A press of 6 N put it back too, 7 times of 7 in 0.3 s with
+  the trunk still; but it goes by a force the hand reads, the mat's had failed 5 times of 15, and it pushed on for up
+  to 5.5 s while the jaws crept down the frame.) A lift fails by itself in about 1 flight of 20, and has still spent
+  one of a product's two tries: after both the run goes on with an empty hand. What else sends a hand out that way
+  hardly happens: in 392 flights held of the checkout, a carry in that stopped never, a close on nothing three times.
+  The library is full at the language's 8 procedures, so the room came from `item` itself: 2,999 of 3,000 characters.
+  Left as it is: a second pick's look for a candle that lies on the floor ends the run (20 s, a job already failed).
 
 ## The planner's layer and what a hand carries (issue #805)
 

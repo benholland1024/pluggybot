@@ -1786,7 +1786,7 @@ def _checkout_terms() -> dict:
   # (`rose`), or left its jaws empty, is tried again (`item`): carried on, a
   # frame whose lift went out of reach was dragged to the counter's edge and
   # went to the floor. One the hand still holds is carried back down first, to
-  # `under` the height the hand came in at: a carry has arrived within that of
+  # `under` the height the hand closed at: a carry has arrived within that of
   # its goal, so the product stands when the hand opens (SimNotes, "A failed
   # lift put back")
   from pluggybot.humanoid.mission import CARRY_LIFT_M
