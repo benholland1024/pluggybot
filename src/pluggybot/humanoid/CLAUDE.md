@@ -333,7 +333,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   its edge than 4 cm goes at a quarter, never at none: held, one bowed and
   turned at 2-3 cm was not let back in. ⚠ Not an open hand's pull, a carry, a
   withdraw (#818's falls go over the heels with the hand empty), nor the loop's
-  own pulls (a charge's, a walk's lift).
+  own pulls (a charge's, a walk's lift). Flown on 12-13's lid, 768 pairs: falls
+  30 to 3, and 152 stands of 4 s or more with the hand closed (20 without).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans

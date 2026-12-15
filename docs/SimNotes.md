@@ -15968,6 +15968,27 @@ and all. Forked on the 12 and on the release's three falls (two of them of the
   coming, and none dragged a lid.
 - Those runs chose the rule and prove nothing of it.
 
+**Flown** (`pod/b32_first`, an EPYC 7742; the rule of the reading written
+first): the same job at the same chest, 768 pairs on noise nobody had flown.
+Falls 30 to 3, a heel 20 mm up 60 to 16, the job passed 512 times and 535 (no
+test shows a difference); the five hands checks at 0-31 and the door's at
+32-127, +6 -5, falls 1 and 0. A flight the rule never slowed is the base's bit
+for bit. Of the 30, 24 went over the toes as the twelve did, 5 over the heels as
+K82 did and one sideways; 27 had the hand still closed as the centre of mass
+left. The three left: one already tipping as its ramps stopped, one in the
+withdraw with the hand empty (not this rule's), and one asked a turn it does
+not stand in: the turn came in, the heels rose on, and it went ten seconds
+later.
+- What it costs: a posture is in after 0.89 s at the middle (0.80 without the
+  rule), 1.99 at the 90th percentile (1.67), 3.12 at the 99th (2.11); and the
+  robot stands with its hand closed and its posture not in for 4 s or
+  more 152 times in those 768 flights (20 without the rule), 25 of them over 8
+  s, 18.5 at most; 144 end with the posture in. The flights with one passed less
+  often than their twins (38 of 110, 62 of 110): a stand marks a flight already
+  in trouble, and it is where the rule could cost the job.
+- ⚠ One chest place and one program (`chest_v6`, 12-13's); the checks are the
+  only other places, and 1 fall in their 256 pairs shows nothing of falls.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

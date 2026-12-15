@@ -14,16 +14,17 @@ observatory is NOT a result: it reports into the issue it informs.
 
 **What moves.** Nothing the robots read. A body asked a posture while a
 procedure's pull has its hand closed takes it as fast as its balance allows:
-0.02 s later at the middle posture, 0.4 s at the 90th percentile, about 1.6 s
-over a flight of the chest (read off the release's own standing flights, not
-flown), and in a near fall as long as it needs (SimNotes, "A posture taken
-with the hand closed on a lid"). A pull whose posture comes in later than its
-4 s wait may end out of reach where it went its distance, and one its arm alone
-finished leaves the body where it had got to, its next pull asking the posture
-again.
+in after 0.89 s at the middle (0.80 without), 3.12 at the 99th percentile
+(2.11), and in a near fall as long as it needs, so the robot is seen to stop
+with its hand closed for 4 s or more about once in five of 12-13's lid jobs,
+18.5 s at most (SimNotes, "A posture taken with the hand closed on a lid"). A
+pull whose posture comes in later than its 4 s wait may end out of reach where
+it went its distance, and one its arm alone finished leaves the body where it
+had got to, its next pull asking the posture again.
 
-**What to read.** `fall` rows whose `at` is a `pull` with the hand closed (the
-release: 3 of 192 flights of 12-13's lid at its live draw); the lids, doors
+**What to read.** `fall` rows whose `at` is a `pull` with the hand closed, or
+the `open_hand` and the `withdraw` just after one (12-13's lid flown at its live
+draw: 30 falls in 768 flights without the rule, 3 with it); the lids, doors
 and drawers opened and shut again, and the pulls that end out of reach, beside
 the seconds a run takes.
 
