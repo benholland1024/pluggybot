@@ -16,17 +16,17 @@ observatory is NOT a result: it reports into the issue it informs.
 procedure's pull has its hand closed takes it as fast as its balance allows:
 in after 0.89 s at the middle (0.80 without), 3.12 at the 99th percentile
 (2.11), and in a near fall as long as it needs, so the robot is seen to stand
-with its hand closed for 4 s or more in one of seven of 12-13's lid jobs, 18.5 s
-at most (SimNotes, "A posture taken with the hand closed on a lid"). A
-pull whose posture comes in later than its 4 s wait may end out of reach where
-it went its distance, and one its arm alone finished leaves the body where it
-had got to, its next pull asking the posture again.
+with its hand closed for 4 s or more in one of six or seven lid jobs, 49 s at
+most (SimNotes, "A posture taken with the hand closed on a lid"). A pull whose
+posture comes in later than its 4 s wait may end out of reach where it went
+its distance, and one its arm alone finished leaves the body where it had got
+to, its next pull asking the posture again.
 
 **What to read.** `fall` rows whose `at` is a `pull` with the hand closed, or
-the `open_hand` and the `withdraw` just after one (12-13's lid flown at its live
-draw: 30 falls in 768 flights without the rule, 3 with it); the lids, doors
-and drawers opened and shut again, and the pulls that end out of reach, beside
-the seconds a run takes.
+the `open_hand` and the `withdraw` just after one (12-13's program on its live
+lid: 30 falls in 768 flights without the rule, 3 with it; on 384 other lids 42
+and 6); the lids, doors and drawers opened and shut again, and the pulls that
+end out of reach, beside the seconds a run takes.
 
 ### A stall its scans say was held back reads pressed (#766 (a)'s option 2, C20, `loop-766a`) — opens when this PR is deployed
 

@@ -15998,10 +15998,29 @@ later.
   and goes on with the body part-way, 72 postures of 7,283 (none of 6,896
   without the rule); and its replans on the way give up a posture still coming
   for another, 2,143 (1,915).
-- ⚠ One lid and one program (`chest_v6`, 12-13's). The house's chest stands at
-  one place; a draw is another lid's weights, spring, friction and catch, and
-  only the live one's (1898) was flown. The checks fly other lids and jobs, and
-  1 fall in their 256 pairs shows nothing of falls.
+
+**Flown again on other lids** (`pod/b32_lids`, its rule written first too; the
+house's chest stands at one place, and a draw is another lid's weights, spring,
+friction and catch: the flights above are the live one's, 1898): 384 lids
+nobody had flown, 768 pairs. Falls 42 to 6, the job passed 488 times and 528.
+Our own `lid`, `drawer` and `door` at 256 set-outs each nobody had flown: passed
+617 and 622, +13 -8, +0.7 points (95 % -0.5 to +1.8), falls 4 and 3, the three
+the same drawers on both, before the hand had closed on anything. Of the 42, 34
+went over the toes, 7 over the heels and one sideways; in 38 the hand was still
+closed as the centre of mass left, and the trunk met the counter in 34, in every
+one after it had left. Of the six, five went with the hand closed on a pull, one
+in the withdraw with it empty.
+- ⚠ Nothing bounds a stand but each pull's own 30 s (`HAND_PATIENCE_S`) and the
+  program's lines: a pull may ask a new posture each second, and each puts its
+  `held fast` and its `out of reach` off by up to 4 s. The longest, 49.3 s: the
+  knob held and the lid shut, the body 6.6 cm inside its soles at the middle and
+  the hand's own force taking 5 of them, over 30 postures asked in two pulls,
+  the first ended `out of time`, the second `out of reach`. Of the rule's 1,536
+  lid jobs 26 had a stand over 10 s (none fell; 6 passed, 16 of their twins), 7
+  over 15, 1 over 20.
+- ⚠ One program (`chest_v6`, 12-13's), one hand, one place. Whether the rule
+  saves a fall at a drawer or a door is not known: none fell there with its hand
+  closed, with the rule or without.
 
 ## Debugging workflow that worked
 
