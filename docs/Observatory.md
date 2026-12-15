@@ -10,14 +10,14 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### A gripped pull's posture waits for the balance (#763, B32, `loop-763e`) — opens when this PR is deployed
+### A gripped pull's posture waits for the balance (#763, B32, `loop-763e`) — opens when this PR is deployed (it waits on Ben's word)
 
 **What moves.** Nothing the robots read. A body asked a posture while a
 procedure's pull has its hand closed takes it as fast as its balance allows:
 in after 0.89 s at the middle (0.80 without), 3.12 at the 99th percentile
-(2.11), and in a near fall as long as it needs, so the robot is seen to stop
-with its hand closed for 4 s or more about once in five of 12-13's lid jobs,
-18.5 s at most (SimNotes, "A posture taken with the hand closed on a lid"). A
+(2.11), and in a near fall as long as it needs, so the robot is seen to stand
+with its hand closed for 4 s or more in one of seven of 12-13's lid jobs, 18.5 s
+at most (SimNotes, "A posture taken with the hand closed on a lid"). A
 pull whose posture comes in later than its 4 s wait may end out of reach where
 it went its distance, and one its arm alone finished leaves the body where it
 had got to, its next pull asking the posture again.

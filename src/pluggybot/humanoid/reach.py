@@ -3880,6 +3880,12 @@ class Reach:
 
   _posture_wait = 0.0
 
+  def _ramps_done(self) -> bool:
+    """Whether a hand at its pre-grasp waits for the body's ramps no more:
+    they are in, or held back by what the OTHER hand is closed on (`pace`) --
+    for as long as that hand pulls, a reach's whole 20 s if it does."""
+    return self.stand.settled or self.pace < 1.0
+
   def _posture_held(self) -> bool:
     """Whether the body stands still in the posture it holds (`POSTURE_TOL`,
     `TRUNK_STILL_RATE`)."""
@@ -4531,7 +4537,7 @@ class Reach:
         self.miss[s] = 0.0
         if phase == "move" and there and self.outs[s]:
           self.q_to[s] = self.outs[s].pop(0)
-        elif phase == "move" and there and self.stand.settled and self._posture_there(dt):
+        elif phase == "move" and there and self._ramps_done() and self._posture_there(dt):
           pos, rot = sm.grip_pose(s)
           self.cmd[s] = HandGoal(pos, rot, self.goal[s].stiffness)
           self.phase[s] = "approach"
@@ -4559,7 +4565,7 @@ class Reach:
           # ...but a hand waiting at its pre-grasp holds there while its body
           # takes the posture its look chose (`_look`), and looks again there
           there = False
-          if self.stand.settled and self._posture_there(dt):
+          if self._ramps_done() and self._posture_there(dt):
             self.looking[s] = not self._look(s)
         else:
           there = self._line(s, dt)

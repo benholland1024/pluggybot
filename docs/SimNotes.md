@@ -15966,10 +15966,18 @@ and all. Forked on the 12 and on the release's three falls (two of them of the
   With no rule it is rare: of the 188 pulls of the release's 192 flights that
   left the hand closed with no other at once, 5 ended with the posture still
   coming, and none dragged a lid.
-- Those runs chose the rule and prove nothing of it.
+- ⚠ Nothing waits for the ramps alone while a hand is closed on a pull: they
+  may be held for as long as that hand pulls. The other hand, at its pre-grasp,
+  goes in once the body is still in its posture or the 4 s are up, as it does
+  where the ramps are in (`Reach._ramps_done`); waiting for them, it would stand
+  there until its reach's 20 s ran out. Built, not flown: no procedure flown here
+  reaches with one hand while the other is closed on a pull.
+- Those runs chose the rule and prove nothing of it, and nor does S87's key
+  flown again. ⚠ It widens #699's rule to a hand that grips, which is Ben's
+  call: it waits on his word.
 
 **Flown** (`pod/b32_first`, an EPYC 7742; the rule of the reading written
-first): the same job at the same chest, 768 pairs on noise nobody had flown.
+first): the same job on the same lid, 768 pairs on noise nobody had flown.
 Falls 30 to 3, a heel 20 mm up 60 to 16, the job passed 512 times and 535 (no
 test shows a difference); the five hands checks at 0-31 and the door's at
 32-127, +6 -5, falls 1 and 0. A flight the rule never slowed is the base's bit
@@ -15986,8 +15994,14 @@ later.
   s, 18.5 at most; 144 end with the posture in. The flights with one passed less
   often than their twins (38 of 110, 62 of 110): a stand marks a flight already
   in trouble, and it is where the rule could cost the job.
-- ⚠ One chest place and one program (`chest_v6`, 12-13's); the checks are the
-  only other places, and 1 fall in their 256 pairs shows nothing of falls.
+- Not stretched for it: a pull waits 4 s for its posture (`POSTURE_WAIT_S`)
+  and goes on with the body part-way, 72 postures of 7,283 (none of 6,896
+  without the rule); and its replans on the way give up a posture still coming
+  for another, 2,143 (1,915).
+- ⚠ One lid and one program (`chest_v6`, 12-13's). The house's chest stands at
+  one place; a draw is another lid's weights, spring, friction and catch, and
+  only the live one's (1898) was flown. The checks fly other lids and jobs, and
+  1 fall in their 256 pairs shows nothing of falls.
 
 ## Debugging workflow that worked
 

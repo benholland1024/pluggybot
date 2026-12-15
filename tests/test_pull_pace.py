@@ -224,6 +224,51 @@ def test_the_pace_holds_all_three_ramps_and_a_get_ups_waist_goes_home_whole(floo
     floor.pace, floor.waist_cmd, floor.waist_speed = 1.0, np.zeros(1), np.zeros(1)
 
 
+def test_the_other_hand_waits_for_a_posture_its_balance_holds_back_no_longer_than_for_any(floor, hand, monkeypatch):
+  """A hand at its pre-grasp goes in once its body is still in the posture
+  asked, or `POSTURE_WAIT_S` after -- its ramps in, or held from it by what
+  the other hand is closed on: waiting for them alone it stands there until
+  its reach's 20 s run out, as long as a lid's pull leaves the body no room
+  (the change's own review). With no hand tied it waits for its ramps, as it
+  did."""
+  monkeypatch.setattr(rc, "POSTURE_WAIT_S", 5 * rc.EVERY_S)
+  monkeypatch.setattr(floor, "_room", lambda held, dt: (0.10, 0.0))
+  monkeypatch.setattr(floor, "_look", lambda side: looked.append(side) or True)
+  monkeypatch.setattr(floor, "_line", lambda side, dt: False)
+  grip = {s: floor.self_model.grip_pose(s) for s in hm.SIDES}
+  kept = {k: dict(getattr(floor, k)) for k in ("goal", "cmd", "q_to", "q_cmd", "outs", "looking")}
+  floor.goal.update({s: rc.HandGoal(*grip[s], 1.0) for s in hm.SIDES})
+  floor.cmd.update({s: rc.HandGoal(*grip[s], 1.0) for s in hm.SIDES})
+
+  def ticks(tied, height, looking=False) -> int | None:
+    """How many ticks the right hand waits before it goes in (None: ten are not enough)."""
+    looked.clear()
+    floor._posture_wait = 0.0
+    floor.hold_posture(height, 0.0)                  # ...its ramps never move: no step is taken
+    floor.q_to["right"], floor.outs["right"] = floor.q_cmd["right"].copy(), []
+    floor.tied["left"], floor.looking["right"] = tied, looking
+    hand("hold" if tied else "rest")
+    floor.phase["right"] = "approach" if looking else "move"
+    for k in range(1, 11):
+      floor._update(rc.EVERY_S)
+      if looked:
+        assert floor.phase["right"] == "approach" and not floor.looking["right"]
+        return k
+    return None
+  looked: list[str] = []
+  try:
+    for looking in (False, True):
+      assert ticks(True, 0.0, looking) == 1          # its ramps in
+      assert ticks(True, -0.02, looking) == 1        # ...not, its body near enough, and still
+      assert ticks(True, -0.10, looking) == 5        # ...nor that: it has been given its time
+      assert ticks(False, -0.02, looking) is None and ticks(False, -0.10, looking) is None
+  finally:
+    floor.hold_posture(0.0, 0.0)
+    floor._posture_wait = 0.0
+    for k, v in kept.items():
+      getattr(floor, k).update(v)
+
+
 def test_the_loop_takes_the_pace_off_its_senses_and_hands_it_to_the_body(floor, hand, monkeypatch):
   """The wiring: a tick of the arms' loop with a hand closed on a pull reads
   its room off the model as its senses pose it, its arm where it is and not

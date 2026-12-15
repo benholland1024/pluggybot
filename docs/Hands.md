@@ -254,8 +254,11 @@ and 100,000 statements a run.
   DEEPER THAN THE POSTURE ASKED BEFORE IT AND TURNED OTHER THAN TOWARD
   SQUARE FROM IT (#795; SimNotes, "A pull's bow out of a shelf"): rising out
   of the bow turned 60 deg such a pull took, a robot went over backward. A
-  hand that grips what it pulls takes its postures as it did: our door's
-  lever press leans on its lever.
+  hand that grips what it pulls refuses no posture and gives none up (our
+  door's lever press leans on its lever), but from that pull until the hand
+  lets go its body takes one no faster than its balance allows, so the robot
+  may be seen to stand with its hand closed while one comes in (#763; SimNotes,
+  "A posture taken with the hand closed on a lid"; it waits on Ben's word).
 - **It stops** at `distance` along its way ("distance"); held fast -- the
   hand moved under `FAST_M` in `FAST_S` pushing at least `FAST_SHARE` of
   its force over `MEAN_S`, or went nowhere along its way that long with its

@@ -317,24 +317,18 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ A body takes a posture with its hand closed on what a procedure's pull
   pulls no faster than its balance allows (#763, `reach.ROOM_LOW_M`,
   `ROOM_SPAN_M`, `ROOM_REST_M`, `Reach._take_pace`; "A posture taken with the
-  hand closed on a lid"; IT WIDENS #699 ABOVE AND WAITS ON BEN'S WORD): its
-  height's, its pitch's and its waist's ramps at (room - 3 cm) / 4 cm of their
-  rates, the room how far inside its soles' edge its own centre of mass, its
-  speed and its hand's own force leave its balance (joints, IMU, masses,
-  drivers: never a contact), until that hand lets go or is moved otherwise, its
-  arm out of reach or not. ⚠ A pull it slowed, over with its hand closed and
-  its posture not in, leaves the body held where it has got to (`_end`): left
-  coming, the body rose on and dragged the lid its hand had just shut 52 deg
-  open. ⚠ Its pelvis on the counter came after its centre of mass had left its
-  soles, never before: a rule on that touch comes too late. ⚠ The waist among
-  them, or it turns on with the closed hand and drags the body over. ⚠ It
-  refuses no posture, turns none back and never lets the hand give: a body its
-  hand on the lid held up went over as the hand gave. ⚠ A body at rest nearer
-  its edge than 4 cm goes at a quarter, never at none: held, one bowed and
-  turned at 2-3 cm was not let back in. ⚠ Not an open hand's pull, a carry, a
-  withdraw (#818's falls go over the heels with the hand empty), nor the loop's
-  own pulls (a charge's, a walk's lift). Flown on 12-13's lid, 768 pairs: falls
-  30 to 3, and 152 stands of 4 s or more with the hand closed (20 without).
+  hand closed on a lid"; IT WIDENS #699 ABOVE AND WAITS ON BEN'S WORD): all
+  three ramps, height, pitch and waist, at (room - 3 cm) / 4 cm of their rates,
+  the room how far inside its soles' edge its own centre of mass, its speed and
+  its hand's own force leave its balance (never a contact), until that hand lets
+  go or is moved otherwise, its arm out of reach or not. ⚠ It slows: it refuses
+  no posture, turns none back and never lets the hand give. ⚠ A body at rest
+  nearer its edge than 4 cm goes at a quarter, never at none. ⚠ A pull it
+  slowed, over with its hand closed and its posture not in, leaves the body held
+  where it has got to (`_end`). ⚠ Nothing waits for the ramps alone while a hand
+  is tied (`_ramps_done`): they may be held for as long as it pulls. ⚠ Not an
+  open hand's pull, a carry, a withdraw (#818's falls, the hand empty), nor the
+  loop's own pulls (a charge's, a walk's lift).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans
