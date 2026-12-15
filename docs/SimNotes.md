@@ -15964,16 +15964,16 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   5 cm. The way out was a pull, and a pull first takes the posture its way's END is reached from (`reach.Reach.pull`):
   back and up 25 cm that is a trunk bowed 0.4-0.5 rad within a second, the open jaws still round the product. So a
   product still held is first carried straight back down, aimed a carry's own arrival (`reach.ARRIVE_M`) under the
-  height the hand came in at, and the open hand is drawn back along its fingers, level, as far as it was carried in
+  height the hand closed at, and the open hand is drawn back along its fingers, level, as far as it was carried in
   (`CHECKOUT_PRE`): it has just come by there, so it goes its whole way, where the old way out ended out of reach 7
-  times of 8. On the same draws each hand opened with its product within 2 mm of its stand, and the way out moved none
-  of them by 1 mm. (A press of 6 N put it back too, 7 times of 7 in 0.3 s with the trunk still; but it goes by a force
-  the hand reads, the mat's had failed 5 times of 15, and it pushed on for up to 5.5 s while the jaws crept down the
-  frame.) Two of those three flights passed: a failed lift has still spent one of a product's two tries. What else sends
-  a hand out that way hardly happens: in 272 flights held of the checkout, a carry in that stopped never, a close on
-  nothing once. The library is full at the language's 8 procedures, so the room came from `item` itself: 2,996 of 3,000
-  characters. Left as it is: a second pick's look for a candle that lies on the floor ends the run (20 s, a job already
-  failed).
+  times of 8. On the same draws each hand opened with its product within 2 mm of its stand, after the two lifts that
+  had themselves gone out of reach too, and the way out moved none of them by 1 mm. (A press of 6 N put it back too, 7
+  times of 7 in 0.3 s with the trunk still; but it goes by a force the hand reads, the mat's had failed 5 times of 15,
+  and it pushed on for up to 5.5 s while the jaws crept down the frame.) Two of those three flights passed: a failed
+  lift has still spent one of a product's two tries. What else sends a hand out that way hardly happens: in 272 flights
+  held of the checkout, a carry in that stopped never, a close on nothing once. The library is full at the language's 8
+  procedures, so the room came from `item` itself: 2,999 of 3,000 characters. Left as it is: a second pick's look for a
+  candle that lies on the floor ends the run (20 s, a job already failed).
 
 ## The planner's layer and what a hand carries (issue #805)
 

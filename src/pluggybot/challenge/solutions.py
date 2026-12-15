@@ -1449,9 +1449,9 @@ CHECKOUT_ITEM = '''def item(t,i):
       if not move_hand("left",mx-h*e,my-h*s,gz):m=1
       if not close_hand("left",%(squeeze)g):m=2
     if m==0:
-      u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;oz=read("left.z")-bz;l=read("register.lines")
+      u=mx-read("left.x");v=my-read("left.y");q=u*e+v*s;r=v*e-u*s;gz=read("left.z");oz=gz-bz;l=read("register.lines")
       pull("left",0,0,1,20,0.04,give=0)
-      g=(read("left.z")-oz-bz>%(rose)g)*(read("left.held")>0.5)
+      g=(read("left.z")-gz>%(rose)g)*(read("left.held")>0.5)
     if (g<1)*read("left.held")>0.5:
       if not move_hand("left",read("left.x"),read("left.y"),gz-%(under)g):pass
     if g==0:

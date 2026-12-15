@@ -1409,18 +1409,18 @@ def test_the_checkout_reference_s_window_reaches_stop_on_the_register_s_next_lin
   assert [g for w, g in asked if not w] == [{}], asked
 
 
-def _picked(rises, held, i=0, facing=0.0, carried=(), closed=()):
+def _picked(rises, held, i=0, facing=0.0, carried=(), closed=(), low=0.0):
   """Our checkout reference's pick, off its own source: `item`'s statements
   before its first walk, run on scripted verbs. The hand goes where it is
-  sent, and closes on a product that stands; `carried` and `closed` say how
-  the first carries in and closes end (True past their end). Each lift raises
-  the hand by the next of `rises` and leaves the next of `held` in its jaws;
-  a hand that holds is carried down to the most a carry may end short of its
-  goal (`reach.ARRIVE_M`), the product no lower than it stood. Returns the
-  calls; the names left; how far up the hand was each time it opened round a
-  product still in it, m; how far level each carry down took it; and each
-  back-out's (way, distance) beside the fingers of the reach before it. The
-  product's tag is turned `facing` rad."""
+  sent -- its carry in `low` m under its goal -- and closes on a product that
+  stands; `carried` and `closed` say how the first carries in and closes end
+  (True past their end). Each lift raises the hand by the next of `rises` and
+  leaves the next of `held` in its jaws; a hand that holds is carried down to
+  the most a carry may end short of its goal (`reach.ARRIVE_M`), the product no
+  lower than it stood. Returns the calls; the names left; how far up the hand
+  was each time it opened round a product still in it, m; how far level each
+  carry down took it; and each back-out's (way, distance) beside the fingers of
+  the reach before it. The product's tag is turned `facing` rad."""
   import ast
   from types import SimpleNamespace
   from pluggybot.challenge import solutions
@@ -1452,7 +1452,7 @@ def _picked(rises, held, i=0, facing=0.0, carried=(), closed=()):
       return verb("down")()
     ok = bool(hand["left.held"]) or next(carried, True)
     if ok:
-      hand.update({"left.x": x, "left.y": y, "left.z": z})
+      hand.update({"left.x": x, "left.y": y, "left.z": z - low})
     return verb("move", ok)()
 
   def close_hand(side, force):
@@ -1514,16 +1514,19 @@ def test_the_checkout_reference_takes_a_product_again_whose_lift_did_not_take_it
 def test_the_checkout_reference_puts_a_product_it_still_holds_back_down_before_its_hand_opens():
   """A pick that failed with the product still in the jaws opens the hand only
   once the product stands again: the hand is carried straight down to a
-  carry's own arrival under the height it closed at, so that one ending as
-  short as a carry may (`ARRIVE_M`) still has it on the counter. Opened where
+  carry's own arrival under the height it closed at -- never the height it was
+  asked to close at, which a carry in may miss by as much -- so that one ending
+  as short as a carry may (`ARRIVE_M`) still has it on the counter. Opened where
   the lift left it, a product comes down on the grader's clock: from 1.27 cm
   up it meets the counter at 0.5 m/s, a drop (#764's checkout, loop-1215's
   A46; SimNotes, "A failed lift put back"). A hand left empty goes nowhere:
   it would press on what it let go."""
   from pluggybot.humanoid.mission import CARRY_LIFT_M
-  for rise in (0.2 * CARRY_LIFT_M, 0.0127, 0.99 * CARRY_LIFT_M):
-    got = _picked([rise, 0.04], [1.0, 1.0])
-    assert got.opened == [pytest.approx(0.0, abs=1e-9)], (rise, got.opened, got.calls)
+  from pluggybot.humanoid.reach import ARRIVE_M
+  for rise, low in ((0.2 * CARRY_LIFT_M, 0.0), (0.0127, 0.0), (0.99 * CARRY_LIFT_M, 0.0),
+                    (0.0127, 0.8 * ARRIVE_M), (0.0127, -0.8 * ARRIVE_M)):
+    got = _picked([rise, 0.04], [1.0, 1.0], low=low)
+    assert got.opened == [pytest.approx(0.0, abs=1e-9)], (rise, low, got.opened, got.calls)
     assert got.downs == [pytest.approx(0.0, abs=1e-9)], got.downs            # straight down
   got = _picked([0.04, 0.04], [0.0, 1.0])
   assert got.opened == [] and "down" not in got.calls, got.calls
