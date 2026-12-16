@@ -1107,12 +1107,14 @@ def test_a_raise_lets_its_turn_go_where_its_arm_cannot_keep_both():
   jaw knocked the plate 3 cm by its rim, and the arm, short of its raise, was
   left held. Its turn let go, it goes straight up -- from the tick keeping it
   first costs the place more than the solver's own tolerance, for the rest of
-  the raise -- and is sent home."""
+  the raise -- and is sent home. Whose raise it is rides a restart
+  (`Reach.KEPT`)."""
   from pluggybot.humanoid import reach as rc
   r, beside, step = _raised_off_the_plate(1.0)
   assert np.linalg.norm(beside, axis=1).max() <= rc.RAISE_OFF_M, "the hand was told beside its line"
   assert step < 0.02, "a joint's command jumped as the turn was let go"
   assert r.lifted["left"] == 1 and r.phase["left"] == "home"
+  assert "off_a_push" in rc.Reach.KEPT
 
 
 #: ...and where a door held one (the hands' check, door 50184): pressed past
