@@ -388,13 +388,16 @@ HELD_S = 0.5
 #: hand-over's shove hold raised again pushed its door 55 -> 49 deg (SimNotes,
 #: "A way home whose arm stalls").
 LIFT_M, LIFTS = 0.05, 2
-#: ...and a walk's hand-over's is held so at once, on its way, where what its
-#: arm reads tips the body away from the hand (minus `_tipping`) past this, N
-#: m, this long running, s (`_shoved`, `watch_home`; SimNotes, "A way home
-#: that shoves the body back"): the 11-18 family's shoves held 17-34 N m for
-#: 0.2 s 1.0-1.7 s before their falls. ⚠ NEVER A WITHDRAW'S: its word is the
-#: arm's. ⚠ HELD, NEVER AT ONCE: a push on a prop that gives passes 20 N m for
-#: under 0.2 s; held 0.2 s, a way home that touches nothing read 9 at most.
+#: ...and any way home, a withdraw's too (#818), is held so at once, on its
+#: way, where what its arm reads tips the body away from the hand (minus
+#: `_tipping`) or back over its heels past this, N m, this long running, s
+#: (`_shoved`, `_tipping_off`; SimNotes, "A way home that shoves the body
+#: back"): the falls' pushes held 15-34 N m for 0.2 s 0.6-1.7 s before the
+#: balance went. ⚠ BOTH WAYS READ: ten falls of #818's read only the one, one
+#: only the other. ⚠ NEVER A TIP FORWARD: a jaw dragged off a door pulls the
+#: body ahead 14-34 N m on ways home that pass. ⚠ HELD, NEVER AT ONCE: a push
+#: on a prop that gives passes 20 N m for under 0.2 s; held 0.2 s, a way home
+#: that touches nothing read 9 at most.
 #: ...and A PROCEDURE'S CARRY OF A HAND THAT HOLDS NOTHING, READING A LOAD
 #: (`CARRY_PRESSED_SHARE`), IS ENDED SO -- out of reach, its arm held where
 #: its drivers read it -- where that reading, on commands whose balance
@@ -1781,10 +1784,8 @@ class Reach:
     #: line, running (`OUT_TIP_S`).
     self._tip = {s: 0.0 for s in hm.SIDES}
     #: ...and how long its way home's reading has tipped the body away from
-    #: the hand past its line, running (`HOME_TIP_S`) -- a way home a walk's
-    #: hand-over sent, watched so (`watch_home`, `retreat(watch=)`).
+    #: the hand, or back, past its line, running (`HOME_TIP_S`).
     self._shove = {s: 0.0 for s in hm.SIDES}
-    self.watch_home = {s: False for s in hm.SIDES}
     #: ...and how long its way home's drivers have read the arm past
     #: `STALL_RAD` behind its command, running (`STALL_S`).
     self._stall = {s: 0.0 for s in hm.SIDES}
@@ -2422,6 +2423,17 @@ class Reach:
     pull = -(float(f[0]) * float(at[0]) + float(f[1]) * float(at[1])) / reach_m
     return float(at[2]) * pull + reach_m * float(f[2])
 
+  def _tipping_off(self, side: str) -> float:
+    """How hard what a hand's arm reads would tip the body off its feet as a
+    way home does (`HOME_TIP_NM`), N m: away from the hand (minus `_tipping`)
+    or back over its heels, the harder -- back: its push ahead at the hand's
+    height, less its press down ahead of the stance's middle, which a hand by
+    the body's side reads and `_tipping`, along the hand's bearing, does not
+    (#818)."""
+    at, f = self.sensed_grip[side], self.force[side]
+    back = 0.0 if at is None else float(at[2]) * float(f[0]) - float(at[0]) * float(f[2])
+    return max(back, -self._tipping(side))
+
   def _tipped(self, side: str, dt: float) -> bool:
     """Whether what a hand's arm reads has tipped the body toward the hand
     past `OUT_TIP_NM` (#708): the tick it does with the body in the posture
@@ -3042,14 +3054,10 @@ class Reach:
     self.speed[side] = HAND_SPEED
     self.phase[side] = "pull"
 
-  def retreat(self, side: str, approach: float = APPROACH_M, watch: bool = False) -> None:
+  def retreat(self, side: str, approach: float = APPROACH_M) -> None:
     """Out along the line it came in on, then home its own way
     (`way_home`); the posture back to the stand. An arm on its way home
-    already goes on. `watch`, a walk's hand-over's: the way home is held
-    where it would tip the body away from the hand (`_shoved`); a
-    withdraw's never, its word the arm's -- whichever began a way home
-    under way, the caller now waiting on it says which."""
-    self.watch_home[side] = watch
+    already goes on."""
     if self.phase[side] in ("rest", "home", "retreat"):
       return
     self.lifted[side], self._shove[side] = 0, 0.0
@@ -3652,7 +3660,6 @@ class Reach:
     then left there ("held")."""
     if self.home(side):
       self.homing[side], self.held_for[side] = False, 0.0
-      self.watch_home[side] = False
       return
     self.held_for[side] += dt
     if self.held_for[side] < HELD_S:
@@ -3660,15 +3667,16 @@ class Reach:
     self._held_home(side)
 
   def _shoved(self, side: str, dt: float) -> bool:
-    """Whether an arm on a walk's hand-over's way to its rest (`watch_home`)
-    -- in joint space, or its rest commanded and not yet read home
-    (`homing`, `home`) -- reads a tip of the body away from its hand past
-    `HOME_TIP_NM` for `HOME_TIP_S` running (minus `_tipping`, off the force
-    its arm reads it push with); `dt` its tick."""
-    homing = self.watch_home[side] and self.carry_q[side] is None and (
+    """Whether an arm on its way to its rest -- in joint space, or its rest
+    commanded and not yet read home (`homing`, `home`) -- reads a tip of the
+    body away from its hand, or back over its heels, past `HOME_TIP_NM` for
+    `HOME_TIP_S` running (`_tipping_off`, off the force its arm reads it push
+    with); `dt` its tick. A carry's way to its pose never does (#682), nor a
+    hand still backing out (`retreat`), whose jaw drags off what it held."""
+    homing = self.carry_q[side] is None and (
       self.phase[side] == "home"
       or (self.phase[side] == "rest" and self.homing[side] and not self.home(side)))
-    over = homing and -self._tipping(side) > HOME_TIP_NM
+    over = homing and self._tipping_off(side) > HOME_TIP_NM
     self._shove[side] = self._shove[side] + dt if over else 0.0
     return self._shove[side] >= HOME_TIP_S - 1e-9
 
@@ -3725,13 +3733,11 @@ class Reach:
     at once with another robot by, or with the trunk, as its IMU reads it,
     rolled past `TIP_ROLL_RAD` either way (`trunk_roll`).
     Its counts begun again: a raise's line never reads them, and the next way
-    home has its whole hold; its way still to walk forgotten, and left there,
-    watched no longer."""
+    home has its whole hold; its way still to walk forgotten."""
     self._shove[side] = self._stall[side] = self._back[side] = 0.0
     self.homes[side] = []
     q = self._ease(side)
     if self.lifted[side] >= LIFTS or len(self.keep_out) or abs(self.trunk_roll()) > TIP_ROLL_RAD:
-      self.watch_home[side] = False
       self._stand_at_ease()
       return
     self.lifted[side] += 1
@@ -3833,7 +3839,7 @@ class Reach:
           "_off", "_tip", "steps", "posture", "trim", "tau", "qd", "standing", "force",
           "arm_force", "sensed_grip", "speed", "pulls", "report", "waist_cmd", "waist_speed",
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
-          "held_for", "lifted", "kept_by", "_shove", "watch_home", "_stall", "_back",
+          "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping")
 
   def kept_state(self) -> dict:
@@ -4411,8 +4417,8 @@ class Reach:
         self.miss[s], stiffness = 0.0, self.cmd[s].stiffness
       elif phase in ("rest", "move", "joints", "home", "carried", "held"):
         if self._shoved(s, dt) or self._stalled(s, dt) or self._leaning_back(s, dt):
-          # ...a way home that would tip the body away from its hand, whose
-          # arm stalls as its command walks on, or as the trunk tips back or
+          # ...a way home that would tip the body away from its hand or
+          # back over its heels, whose arm stalls as its command walks on, or as the trunk tips back or
           # rolls, is held where its drivers read it, as one its rest is held
           # from (#693's live family, its withdraw case, its second path and
           # its leftover (a)): eased, or raised, never on toward its rest

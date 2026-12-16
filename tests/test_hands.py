@@ -553,7 +553,6 @@ def _bare_reach():
   r.trunk_view, r.trunked = None, {s: None for s in hm.SIDES}
   r._tip = {s: 0.0 for s in hm.SIDES}
   r._shove = {s: 0.0 for s in hm.SIDES}
-  r.watch_home = {s: False for s in hm.SIDES}
   r._stall = {s: 0.0 for s in hm.SIDES}
   r.slack = {s: True for s in hm.SIDES}
   r.speed = {s: rc.HAND_SPEED for s in hm.SIDES}
@@ -2037,14 +2036,12 @@ def _angle_of(rot) -> float:
   return math.acos(max(-1.0, min(1.0, (float(np.trace(rot)) - 1.0) / 2.0)))
 
 
-def _walking_home(phase="home", watch=True):
+def _walking_home(phase="home"):
   """`_walking_out`'s left arm on its way HOME instead, in joint space, its
   command ahead of where its drivers read it, the hand out to the robot's
   left front by its senses (0.4, 0.3, 0.9) -- or its rest commanded and not
-  yet read there (`phase` "rest", `homing`) -- sent so by a walk's
-  hand-over (`watch`, `Reach.retreat(watch=)`), or not."""
+  yet read there (`phase` "rest", `homing`)."""
   r, rc = _walking_out(phase)
-  r.watch_home["left"] = watch
   r.q_to["left"] = r.rest["left"].copy()
   # ...its command far enough off its rest that no hold a test waits on
   # (`HOME_TIP_S`, three times over) walks it home
@@ -2105,55 +2102,100 @@ def test_a_way_home_whose_reading_tips_the_body_away_from_the_hand_is_held_where
   assert r.held("left") and np.allclose(r.q_cmd["left"], read), "it moved on its own"
 
 
-def test_a_withdraws_way_home_is_never_held_for_its_reading(monkeypatch):
-  """...only a walk's hand-over's (`watch_home`, set by `retreat(watch=True)`):
-  a withdraw's way home walks on whatever its arm reads, its word the arm's as
-  it comes home -- held so, the bar's door reference read "held" of a way home
-  dragging its jaw across the door's panel, which gave, and its run ended there
-  (door 112: 28 deg open where the base's went on to 94)."""
+def test_a_withdraws_way_home_is_held_for_its_reading_as_a_walks_hand_overs_is(monkeypatch):
+  """#818: on a `withdraw`'s way home the empty hand's jaw came down on a
+  counter's edge, its arm walked on, and the robot went over backward (twelve
+  falls: ten after a checkout's far set-down, two in the robots' own
+  procedures; held at the line from outside, the same flights stood). Whoever
+  sends an arm home, its way home is held for what it reads."""
   from pluggybot.humanoid import reach as rc
   monkeypatch.setattr(rc, "LIFTS", 0)
-  r, _ = _walking_home(watch=False)
-  ahead = r.q_cmd["left"].copy()
-  for _ in range(3 * round(rc.HOME_TIP_S / 0.01)):
-    r.feel(3.0 * rc.HOME_TIP_NM / 0.9 * AWAY)
-    r._update(0.01)
-  assert r.phase["left"] == "home" and np.abs(r.q_cmd["left"] - ahead).max() > 0.0
-  # ...and `retreat` says which: the hand-over's watched, a withdraw's not
-  for watch in (True, False):
-    r = _standing_reach()
-    _sent_home(r, "left", RAISED)
-    r.set_joints("left", RAISED)
-    r.q_cmd["left"] = RAISED.copy()
-    r.retreat("left", watch=watch)
-    assert r.phase["left"] == "home" and r.watch_home["left"] is watch
-
-
-def test_the_caller_waiting_on_a_way_home_under_way_says_whether_it_is_watched(monkeypatch):
-  """Review 2: `retreat` leaves a way home under way to go on, and kept the
-  flag of whoever began it -- a walk's hand-over waiting on a withdraw's way
-  home went unwatched, and a withdraw on a hand-over's read "held". The
-  caller now waiting on it says which, and a way home it begins has its
-  whole hold."""
-  from pluggybot.humanoid import reach as rc
-  monkeypatch.setattr(rc, "LIFTS", 0)
-  r, _ = _walking_home(watch=False)
-  r.retreat("left", watch=True)
-  assert r.phase["left"] == "home" and r.watch_home["left"], "the way home goes on, watched"
-  for _ in range(round(rc.HOME_TIP_S / 0.01)):
+  r, _ = _walking_home()
+  r.phase["left"] = "joints"
+  r.retreat("left")                                 # as `release_routine` sends it
+  for k in range(round(rc.HOME_TIP_S / 0.01)):
+    assert r.phase["left"] == "home", k
     r.feel(1.05 * rc.HOME_TIP_NM / 0.9 * AWAY)
     r._update(0.01)
   assert r.held("left")
-  r, _ = _walking_home(watch=True)
-  r.retreat("left")
-  assert r.phase["left"] == "home" and not r.watch_home["left"], "a withdraw's: never watched"
-  # ...a way home begun anew counts its hold from nothing
-  r, _ = _walking_home(watch=True)
+
+
+#: Where a hand on its way home is by the robot's side: none of it ahead.
+SIDE = np.array([0.0, 0.35, 0.7])
+
+
+def _at_its_side():
+  """`_walking_home`'s arm, its hand by the robot's left side (`SIDE`)."""
+  r, rc = _walking_home()
+  r.self_model.grip_pose = lambda side: (SIDE * [1.0, 1.0 if side == "left" else -1.0, 1.0],
+                                         np.eye(3))
+  return r, rc
+
+
+def test_a_way_home_whose_reading_tips_the_body_back_over_its_heels_is_held_too(monkeypatch):
+  """#818: a hand by the robot's side pushed a counter AHEAD as it went home,
+  30-37 N at 0.7 m, and the body went over backward with the reading along the
+  hand's own bearing (`_tipping`) at -4 to -16 N m, as of a pull toward it:
+  what the arm reads is taken about the heels too, and the greater of the two
+  holds it -- one count for both, as a push that turns from the one to the
+  other is one push."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "LIFTS", 0)
+  ticks = round(rc.HOME_TIP_S / 0.01)
+  ahead = np.array([1.05 * rc.HOME_TIP_NM / SIDE[2], -9.0, -8.0])
+  aside = np.array([0.0, 1.05 * rc.HOME_TIP_NM / SIDE[2], 0.0])
+  for pushes in ([ahead] * ticks, [aside] * (ticks // 2) + [ahead] * (ticks - ticks // 2)):
+    r, _ = _at_its_side()
+    for k, push in enumerate(pushes):
+      assert r.phase["left"] == "home", k
+      r.feel(push)
+      r._update(0.01)
+    assert r._tipping("left") > 0.0, "the premise: toward the hand, along its bearing"
+    assert r.held("left")
+
+
+def test_a_jaw_dragged_off_a_door_never_holds_its_way_home(monkeypatch):
+  """...and what tips the body FORWARD never does, however hard: a jaw dragged
+  off a door's edge on its way home pulls the robot ahead 14-34 N m, on ways
+  home that pass (13 of 22 recorded, #818)."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "LIFTS", 0)
+  line = rc.HOME_TIP_NM / SIDE[2]
+  for push in (-10.0 * line * np.array([1.0, 0.0, 0.0]), -10.0 * line * np.array([0.0, 1.0, 0.0]),
+               -10.0 * line * DOWN):
+    r, _ = _at_its_side()
+    for _ in range(3 * round(rc.HOME_TIP_S / 0.01)):
+      r.feel(push)
+      r._update(0.01)
+    assert r.phase["left"] == "home", push
+
+
+def test_a_hand_backing_out_is_never_held_for_its_reading():
+  """...nor does anything a hand reads on its line OUT of what it held
+  (`retreat`): a jaw drags off a door or a lid there past the line for up to
+  0.4 s, and lets go (24 of the base's 1,024 checks, #818)."""
+  from pluggybot.humanoid import reach as rc
+  r, _ = _walking_home()
+  r.feel(3.0 * rc.HOME_TIP_NM / 0.9 * AWAY)
+  r._update(0.01)                                    # ...its grip sensed, one tick counted
+  for phase in ("home", "retreat"):
+    r.phase["left"] = phase
+    told = [r._shoved("left", 0.01) for _ in range(3 * round(rc.HOME_TIP_S / 0.01))]
+    assert any(told) == (phase == "home"), phase
+  assert r._shove["left"] == 0.0, "its count runs on into the way home"
+
+
+def test_a_way_home_begun_anew_has_its_whole_hold(monkeypatch):
+  """Review 2 of #693's: a way home counts its hold from nothing, whatever an
+  earlier one, cut short where the count is not read, left of it."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "LIFTS", 0)
+  r, _ = _walking_home()
   for _ in range(round(rc.HOME_TIP_S / 0.01) - 1):
     r.feel(1.05 * rc.HOME_TIP_NM / 0.9 * AWAY)
     r._update(0.01)
   r.phase["left"] = "joints"           # ...cut short where the count is not read
-  r.retreat("left", watch=True)
+  r.retreat("left")
   assert r.phase["left"] == "home"
   for k in range(round(rc.HOME_TIP_S / 0.01) - 1):
     r.feel(1.05 * rc.HOME_TIP_NM / 0.9 * AWAY)
@@ -2161,22 +2203,17 @@ def test_the_caller_waiting_on_a_way_home_under_way_says_whether_it_is_watched(m
     assert r.phase["left"] == "home", k
 
 
-def test_a_way_home_over_is_watched_no_longer_and_a_shove_leaves_no_way_to_walk(monkeypatch):
-  """Review 3: the watch is a way home's own -- read home, or left held, it
-  is over -- and an arm held for a shove partway along its way keeps none of
-  the way it had left to walk (`homes`)."""
+def test_an_arm_held_for_a_shove_keeps_none_of_the_way_it_had_left(monkeypatch):
+  """Review 3 of #693's: an arm held for a shove partway along its way home
+  keeps none of the way it had left to walk (`homes`)."""
   from pluggybot.humanoid import reach as rc
   monkeypatch.setattr(rc, "LIFTS", 0)
-  r, _ = _walking_home(phase="rest")
-  r.sensed[r.self_model.arm["left"]] = r.rest["left"] + 0.5 * rc.HOME_RAD
-  r._update(0.01)
-  assert r.home("left") and not r.watch_home["left"], "home: watched no longer"
   r, _ = _walking_home()
   r.homes["left"] = [r.rest["left"] + 0.2, r.rest["left"].copy()]
   for _ in range(round(rc.HOME_TIP_S / 0.01)):
     r.feel(1.05 * rc.HOME_TIP_NM / 0.9 * AWAY)
     r._update(0.01)
-  assert r.held("left") and r.homes["left"] == [] and not r.watch_home["left"]
+  assert r.held("left") and r.homes["left"] == []
 
 
 def test_a_way_home_pressing_down_at_the_hands_reach_is_held_too(monkeypatch):
@@ -2321,11 +2358,10 @@ def test_a_way_home_held_for_tipping_the_body_away_is_raised_and_sent_home_again
 
 
 def _stalling_home(lag, carry=None):
-  """`_walking_home`'s left arm, a withdraw's way home (never watched), its
-  drivers reading it `lag` rad further from its rest than its command on its
-  first joint -- something holds it there as its command walks on -- its way
-  ending at `carry` where given (#682)."""
-  r, rc = _walking_home(watch=False)
+  """`_walking_home`'s left arm, its drivers reading it `lag` rad further from
+  its rest than its command on its first joint -- something holds it there as
+  its command walks on -- its way ending at `carry` where given (#682)."""
+  r, rc = _walking_home()
   r.carry_q["left"] = carry
   arm = r.self_model.arm["left"]
   r.sensed[arm] = r.q_cmd["left"]
@@ -2346,7 +2382,7 @@ def test_a_way_home_its_arm_stalls_on_is_held_where_its_drivers_read_it(monkeypa
   drivers read the arm more than `STALL_RAD` behind its command for `STALL_S`
   running is held where they read it, as one held at its rest is (`HELD_S`):
   pressing on nothing, then raised and sent home again, its lifts spent left
-  there -- a withdraw's too, unwatched for its reading."""
+  there -- whoever sent it home."""
   from pluggybot.humanoid import reach as rc
   monkeypatch.setattr(rc, "LIFTS", 0)
   r, _, read = _stalling_home(1.05 * rc.STALL_RAD)
@@ -2435,10 +2471,9 @@ def _held_back(r, lag):
   return r.sensed[arm].copy()
 
 
-@pytest.mark.parametrize("watch", [False, True])
 @pytest.mark.parametrize("phase", ["home", "rest"])
 def test_a_way_home_held_back_as_the_trunk_tips_back_is_held_where_its_drivers_read_it(
-    phase, watch, monkeypatch):
+    phase, monkeypatch):
   """#693's second path (C1's flights of the robots' own procedures at their
   live draws, the loop of 11-25; D1's of the walk's hand-over, #753): a way
   home that drags a jaw over a counter's top neither stalls past `STALL_RAD`
@@ -2457,7 +2492,7 @@ def test_a_way_home_held_back_as_the_trunk_tips_back_is_held_where_its_drivers_r
   monkeypatch.setattr(rc, "LIFTS", 0)
   lag = 1.05 * rc.TIP_BACK_LAG_RAD
   assert lag < rc.STALL_RAD, "the premise: no stall in it"
-  r, _ = _walking_home(phase=phase, watch=watch)
+  r, _ = _walking_home(phase=phase)
   read = _held_back(r, lag)
   _leaning(r, 1.05 * rc.TIP_BACK_RAD)
   ticks = round(rc.TIP_BACK_S / 0.01)
@@ -2473,7 +2508,7 @@ def test_a_way_home_held_back_as_the_trunk_tips_back_is_held_where_its_drivers_r
     "still pressed on toward its rest"
   # ...and raised and sent home again, its lifts not spent (as `HELD_S`'s)
   monkeypatch.setattr(rc, "LIFTS", 1)
-  r, _ = _walking_home(phase=phase, watch=watch)
+  r, _ = _walking_home(phase=phase)
   read = _held_back(r, lag)
   _leaning(r, 1.05 * rc.TIP_BACK_RAD)
   for _ in range(ticks):
@@ -2504,7 +2539,7 @@ def test_a_way_home_nothing_holds_or_whose_trunk_tips_under_the_line_briefly_or_
   assert n * 0.01 * rc.JOINT_RATE < 1.0, "the premise: its command not yet at the rest"
   for held, back in ((0.95 * rc.TIP_BACK_LAG_RAD, 3.0 * rc.TIP_BACK_RAD), (lag, 0.95 * rc.TIP_BACK_RAD),
                      (lag, -0.5)):
-    r, _ = _walking_home(watch=False)
+    r, _ = _walking_home()
     _leaning(r, back)
     for k in range(n):
       # ...its drivers following its command at that lag, as an arm does
@@ -2512,14 +2547,14 @@ def test_a_way_home_nothing_holds_or_whose_trunk_tips_under_the_line_briefly_or_
       r.feel(np.zeros(3))
       r._update(0.01)
       assert r.phase["left"] == "home", (held, back, k)
-  r, _ = _walking_home(watch=False)
+  r, _ = _walking_home()
   _held_back(r, lag)
   for k in range(n):
     _leaning(r, 0.0 if k % ticks == ticks - 1 else 1.05 * rc.TIP_BACK_RAD)
     r.feel(np.zeros(3))
     r._update(0.01)
     assert r.phase["left"] == "home", k
-  r, _ = _walking_home(watch=False)
+  r, _ = _walking_home()
   r.carry_q["left"] = np.array([0.15, 0.25, 0.0, 2.0, 0.0, 0.0])
   _held_back(r, lag)
   _leaning(r, 3.0 * rc.TIP_BACK_RAD)
@@ -2540,7 +2575,7 @@ def test_the_tip_back_is_read_off_the_bow_the_legs_hold(monkeypatch):
   assert rc.PITCH_RANGE[0] <= bow <= rc.PITCH_RANGE[1], "the premise: a bow the policy holds"
   ticks = round(rc.TIP_BACK_S / 0.01)
   for back, held in ((0.0, False), (1.05 * rc.TIP_BACK_RAD, True)):
-    r, _ = _walking_home(watch=False)
+    r, _ = _walking_home()
     r.posture = np.array([0.0, bow, 0.0])
     r.stand.goal = np.array([0.0, bow])
     _held_back(r, 1.05 * rc.TIP_BACK_LAG_RAD)
@@ -2578,7 +2613,7 @@ def test_a_way_home_held_back_as_the_trunk_rolls_is_held_where_its_drivers_read_
   monkeypatch.setattr(rc, "LIFTS", 0)
   lag = 1.05 * rc.TIP_BACK_LAG_RAD
   assert lag < rc.STALL_RAD, "the premise: no stall in it"
-  r, _ = _walking_home(phase=phase, watch=False)
+  r, _ = _walking_home(phase=phase)
   read = _held_back(r, lag)
   _rolled(r, way * 1.05 * rc.TIP_ROLL_RAD)
   assert abs(r.trunk_back()) < 1e-9 and abs(abs(r.trunk_roll()) - 1.05 * rc.TIP_ROLL_RAD) < 1e-9
@@ -2610,21 +2645,21 @@ def test_a_way_home_whose_trunk_rolls_under_the_line_or_nothing_holds_walks_on(m
   assert n * 0.01 * rc.JOINT_RATE < 1.0, "the premise: its command not yet at the rest"
   for held, roll in ((lag, 0.95 * rc.TIP_ROLL_RAD), (lag, -0.95 * rc.TIP_ROLL_RAD),
                      (0.95 * rc.TIP_BACK_LAG_RAD, 3.0 * rc.TIP_ROLL_RAD)):
-    r, _ = _walking_home(watch=False)
+    r, _ = _walking_home()
     _rolled(r, roll)
     for k in range(n):
       _held_back(r, held)
       r.feel(np.zeros(3))
       r._update(0.01)
       assert r.phase["left"] == "home", (held, roll, k)
-  r, _ = _walking_home(watch=False)
+  r, _ = _walking_home()
   _held_back(r, lag)
   for k in range(n):
     _rolled(r, 0.0 if k % ticks == ticks - 1 else 1.05 * rc.TIP_ROLL_RAD)
     r.feel(np.zeros(3))
     r._update(0.01)
     assert r.phase["left"] == "home", k
-  r, _ = _walking_home(watch=False)
+  r, _ = _walking_home()
   r.carry_q["left"] = np.array([0.15, 0.25, 0.0, 2.0, 0.0, 0.0])
   _held_back(r, lag)
   _rolled(r, 3.0 * rc.TIP_ROLL_RAD)
@@ -2650,7 +2685,7 @@ def test_the_roll_is_read_off_level_whatever_the_bow(monkeypatch):
     "the premise: read after the pitch, this lean is past the line"
   ticks = round(rc.TIP_BACK_S / 0.01)
   for lean, held in ((under, False), (-under, False), (1.05 * rc.TIP_ROLL_RAD, True)):
-    r, _ = _walking_home(watch=False)
+    r, _ = _walking_home()
     r.posture = np.array([0.0, bow, 0.0])
     r.stand.goal = np.array([0.0, bow])
     _held_back(r, 1.05 * rc.TIP_BACK_LAG_RAD)
@@ -2676,7 +2711,7 @@ def test_a_way_home_the_roll_holds_is_left_held_there_never_raised(way, monkeypa
   the stand it kept asked."""
   from pluggybot.humanoid import reach as rc
   assert rc.LIFTS >= 1, "the premise: a held way home is raised"
-  r, _ = _walking_home(watch=False)
+  r, _ = _walking_home()
   read = _held_back(r, 1.05 * rc.TIP_BACK_LAG_RAD)
   _rolled(r, way * 1.05 * rc.TIP_ROLL_RAD)
   r.stand_home, r.postures = True, []
