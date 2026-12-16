@@ -12382,8 +12382,9 @@ legs over, and a reach planned its way out from the rest.
   held at once -- a way judged from the top of a raise would take the way
   that comes least near that robot rather than be refused, as a verb's must
   (#678) -- and so is a raise its arm did not follow (`_raise_short`: its
-  grip more than `BLOCKED_M` short of it `BLOCKED_S` after its command
-  arrived, held from above or under an edge).
+  grip more than `BLOCKED_M` from where its joints were told to put it
+  `BLOCKED_S` after its command arrived, held from above or under an edge;
+  #818, below).
 - The stand's return waits on every arm at ease (`reach.AT_EASE`: rest,
   carried or held), however the last came to it (`_stand_at_ease`): kept
   out of it, or asked only at a way home's end at the rest, an arm left held

@@ -204,7 +204,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   left where it is held, pressing on nothing: phase "held", out, saved through
   as a carry is, never rested with. A withdraw ends there ("held"); a walk's
   hand-over waits for it and goes with the arm left held, saying so
-  (`armHeld`).
+  (`armHeld`). ⚠ A raise its arm did not follow is one whose hand stands
+  `BLOCKED_M` from where its JOINTS were told to put it, never from the
+  raise's own point (#818, `_raise_short`): 5 cm straight up can be out of the
+  arm's reach, and an arm that went as near as its joints go was left held.
 - ⚠ The stand it then asks keeps the waist where it is (#785 option 1,
   `_stand_at_ease`): rising and turning home with the held arm fixed to the
   torso, the held hand swung into a cupboard's door at 36-134 N and the robot
