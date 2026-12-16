@@ -13004,6 +13004,38 @@ first MET on the way home is held though the robot would have stood: over the
 from the hand is passed so on 9 ways home. None tipped the robot over (one
 came as it was already going over its toes), and two were in lids that passed.
 
+**Raised straight up, whatever its turn.** The rule's first bar lost two
+passes of 547 (640 flights), both in the place laid. The hand that has just
+laid the plate comes home open, its jaw down in the plate at 46-49 N m; the
+arm as it was swept on through it, and the rule holds it there and raises it
+out. But that arm's shoulder stood at its inner stop, and the trunk swayed
+0.8 deg further for 0.3 s. Asked for the raise's place and its turn both, the
+solver gave up some of each: the hand went 4.5-10 cm aside for 4 up, and the
+jaw knocked the plate by its rim. Three of those flights, each flown on from
+one state just before the hold (cm the plate moved;
+`~/pluggybot-training/loop-1215/b34-raise/vary/`; it may end 2.5 from its
+place):
+
+| | no rule | turn kept | turn let go | back along its way |
+|---|---|---|---|---|
+| store 558070279 | 0.1, laid | 3.0, not laid | 0.0, laid | 0.0, laid |
+| lobby 26 | 0.2, laid | 1.8, laid | 0.0, laid | 0.0, laid |
+| hall 184534573 (held twice; its plate dropped earlier, so never laid) | 1.3 | 4.2 | 0.1 | 0.2, then left held: dragged 26 |
+
+So a raise keeps its line. From the tick the solver's own miss passes
+`RAISE_OFF_M` its turn is let go for the rest of it, and a raise that can keep
+both is the one it was, bit for bit. Raised back along the arm's own last
+stretch home instead, the hand keeps off the plate too, but that stretch need
+not climb: a door's came home the side way, up, and back along it the hand
+went down 22 cm.
+
+**And it is judged by its joints.** `_raise_short` asked how far the hand stood
+from the raise's own point, so an arm that had followed its joints to where
+the solver's miss put them, pressing on nothing, was left held (the two lost
+passes). It asks how far the hand stands from where its joints were told to
+put it. Both hold for any raise, a stall's or a lean's of today's too: the
+hands' check on door 50090, left held at 20 deg until then, opens it.
+
 **What it leaves.** With another robot by, a held arm is never raised, so its
 hand lies where it was held until the next way home starts from there.
 
