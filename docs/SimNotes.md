@@ -12925,7 +12925,7 @@ holds it" says it, and a step reads "stepped".
 - Ben's bar, the hands checks at 0-31 and 32-127 and the tour's five jobs:
   609 of 736 with 5 falls, the base's, every flight the base's to the step:
   none of their ways home is a walk's hand-over that shoves. On the rule as
-  first built, watching a withdraw's too, the door lost a pass (above). The
+  first built, watching a withdraw's too, the door lost a pass (112). The
   hands checks at 32 set-outs a job held out by its commit's seed: 125 of
   160 with 4 falls, the base's, every flight.
 - The loop's charge after a job that left the hand at the knob or the lever
@@ -12941,9 +12941,8 @@ holds it" says it, and a step reads "stepped".
   built moved one seat's unplug, 0.3 s sooner).
 - The pair's recorded day: the committed fixture's, line for line but its
   charge rows' wall-clock stamps, on both trees.
-- The reviews' three changes since (the caller now waiting on a way home
-  says whether it is watched, a way home begun counts from nothing, one
-  still to be read home at its rest watched too) moved none of it: the bar's
+- The reviews' changes since (a way home begun counts from nothing, one still
+  to be read home at its rest is watched too) moved none of it: the bar's
   736 flights, the 171's 35 with a hold or drawn, the charge set's 48, the
   withdraw set's 24 and the station's 199 rows are the rule's as first
   flown, end state for end state.
@@ -12974,8 +12973,9 @@ and the robot falls backward 1.2-2.1 s after the arm has read it for 0.2 s.
 The stall's and the tilt's holds come too late: at the tilt's, the two of the
 robots' own had 4-5 cm of balance left, and fell.
 
-**What the arm reads.** In all twelve flown again, 15 N m away from the hand
-for 0.2 s with the centre of mass still 7.5-9.5 cm inside the soles. But
+**What the arm reads.** Ten of those twelve checkouts and both of the robots'
+own were flown again. In all twelve flights the arm read 15 N m away from the
+hand for 0.2 s with the centre of mass still 7.5-9.5 cm inside the soles. But
 `_tipping` is taken along the line from the stance to the hand. A hand by the
 robot's side that pushes a counter AHEAD, 30-37 N at 0.7 m, tips the body
 back 20-25 N m and read -4 to -16, as of a pull toward it. So the push is
@@ -12997,7 +12997,11 @@ hands' checks' 1,024 flights, and comes back past it in joint space for 0.13 s
 at most but once (0.21 s): the line counts in joint space alone. And a tip
 FORWARD, however hard: 13 of 22 recorded doors' jaws pull the body ahead
 14-34 N m on the way home. So a hand caught UNDER a cart's deck on its way
-home still pulls the robot over forward (one flight of the shelf job).
+home still pulls the robot over forward (one flight of the shelf job). A push
+first MET on the way home is held though the robot would have stood: over the
+2,752 flights of our checks and of the chest kept on 49bb3fd6, the line away
+from the hand is passed so on 9 ways home, none of them falls, two of them in
+lids that passed.
 
 **What it leaves.** With another robot by, a held arm is never raised, so its
 hand lies where it was held until the next way home starts from there.

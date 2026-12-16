@@ -397,7 +397,7 @@ LIFT_M, LIFTS = 0.05, 2
 #: second. ⚠ NEVER A TIP FORWARD: a jaw dragged off a door pulls the body
 #: ahead 14-34 N m on ways home that pass. ⚠ HELD, NEVER AT ONCE: a push on a
 #: prop that gives passes 20 N m for under 0.2 s; held 0.2 s, a way home that
-#: touches nothing read 9 at most.
+#: touches nothing read 9 at most away from the hand (#693).
 #: ...and A PROCEDURE'S CARRY OF A HAND THAT HOLDS NOTHING, READING A LOAD
 #: (`CARRY_PRESSED_SHARE`), IS ENDED SO -- out of reach, its arm held where
 #: its drivers read it -- where that reading, on commands whose balance
@@ -2425,11 +2425,11 @@ class Reach:
 
   def _tipping_off(self, side: str) -> float:
     """How hard what a hand's arm reads would tip the body off its feet as a
-    way home does (`HOME_TIP_NM`), N m: away from the hand (minus `_tipping`)
-    or back over its heels, the harder -- back: its push ahead at the hand's
-    height, less its press down ahead of the stance's middle, which a hand by
-    the body's side reads and `_tipping`, along the hand's bearing, does not
-    (#818)."""
+    way home does (`HOME_TIP_NM`), N m: away from the hand (minus `_tipping`,
+    along the hand's bearing) or back over its heels, the harder -- back: its
+    push ahead at the hand's height, and its press down ahead of the stance's
+    middle. A hand by the body's side that pushes ahead reads the second and
+    not the first (#818)."""
     at, f = self.sensed_grip[side], self.force[side]
     back = 0.0 if at is None else float(at[2]) * float(f[0]) - float(at[0]) * float(f[2])
     return max(back, -self._tipping(side))
@@ -4417,11 +4417,12 @@ class Reach:
         self.miss[s], stiffness = 0.0, self.cmd[s].stiffness
       elif phase in ("rest", "move", "joints", "home", "carried", "held"):
         if self._shoved(s, dt) or self._stalled(s, dt) or self._leaning_back(s, dt):
-          # ...a way home that would tip the body away from its hand or
-          # back over its heels, whose arm stalls as its command walks on, or as the trunk tips back or
-          # rolls, is held where its drivers read it, as one its rest is held
-          # from (#693's live family, its withdraw case, its second path and
-          # its leftover (a)): eased, or raised, never on toward its rest
+          # ...a way home that would tip the body away from its hand or back
+          # over its heels, whose arm stalls as its command walks on, or as
+          # the trunk tips back or rolls, is held where its drivers read it,
+          # as one its rest is held from (#693's live family, its withdraw
+          # case, its second path and its leftover (a); #818): eased, or
+          # raised, never on toward its rest
           self._held_home(s)
           phase = self.phase[s]
         elif phase == "rest" and self.homing[s]:

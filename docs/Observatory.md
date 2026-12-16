@@ -33,7 +33,8 @@ walk or `withdraw` sends it home again from there.
 the counter's edge on its way home; the arm's command walked on, and the top
 pushed the robot over backward: 12 of 896 of our checkout's flights, and 2 of
 36 flights of the robots' own door and chest procedures (C30, the loop of
-12-12). Held at the line, those flights stood.
+12-12). Ten of the 12 and both of the 2, flown again and held at the line,
+stood.
 
 **What the period is for.**
 - **The acceptance**: no `fall` row in a `withdraw` after a set-down or a
@@ -42,7 +43,8 @@ pushed the robot over backward: 12 of 896 of our checkout's flights, and 2 of
 - **What a held `withdraw` costs**: each "your ... arm did not get home" in a
   run's lines, and what the run did next. One whose program does not test the
   verb ends there, where before its arm pushed on and got home, or the robot
-  fell.
+  fell. Our own checks hold a way home that did no harm before in about 1
+  flight of 300.
 - **The hand left held**: with the other robot by, how long a hand lies where
   it was held (in C30's flights up to 348 s), what the next way home from
   there does, and whether the robot falls on it. A robot whose arm is held is
