@@ -17,7 +17,7 @@ for byte as they were (`aff39167…`, 77,341 characters, 17 sections, and
 `74896db2`, at `loop-staging` 49bb3fd6), and no line is new.
 
 **The change**, two parts deployed together (`SelfModel.solve`,
-`arms._past_stop`; `reach.SEEDS`' last; SimNotes, "A joint on its stop, left
+`arms._past_stop`; `reach.PLAN_SEEDS`' last; SimNotes, "A joint on its stop, left
 out of the step"). Where the solve's step would turn a joint past the end of
 its range it stands on, the step is worked out again without that joint: only
 held there after, the others still made the share that had counted on it, the

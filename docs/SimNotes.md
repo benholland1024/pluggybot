@@ -15921,9 +15921,9 @@ OVER, its shoulder rolled 113-171 degrees, and in places by no other; a plan
 had found that arm by being thrown across to it. With the new step alone one
 plan in eight found none, and took the grip half a turn round (#493): the same
 grip for an empty hand, but what a hand holds is then set down on its head
-(flown: a candle, in one of the first nine tries). So `SEEDS` has an eighth,
-turned over. A46's loaded set-downs at the upper board, the first 120, each
-planned from a straight stand:
+(flown: a candle, in one of the first nine tries). So a reach's plan has an
+eighth start, turned over (`PLAN_SEEDS`). A46's loaded set-downs at the upper
+board, the first 120, each planned from a straight stand:
 
 | | half-turned | asked grip: turned over / natural | no bow | bowed 46 deg or more | less bow than the old / more | wall s a plan (longest) |
 |---|---|---|---|---|---|---|
@@ -15938,7 +15938,12 @@ board (60 set-downs) the three plan alike. Over the 20 tries' 1,238 searches
 the old step found an arm in 309, the new one in 451 but none in 20 of those
 309, and with the eighth start in 538, the 20 among them. ⚠ A loaded hand is
 still given the half turn where no arm holds the grip asked: the old step did
-it too, 11 of 1,584 tries with a product on its head.
+it too, 11 of 1,584 tries with a product on its head. ⚠ Only a plan's: a hand
+that is OUT goes on from the arm it has (`posture_for`, `path_for`, `_look`).
+Given the eighth start too (the review's probe), 14 of 150 random carries of
+an arm at the side took another posture, often a bow of 32-54 degrees, and the
+arm followed its line into none of them; of the seven's own answers it
+followed two, and for six of the 14 they had found none.
 
 **Flown on both parts**, the 25 tries that held the 28 calls: in none did the
 jaws move 20 cm in 0.1 s, 22 passed where 10 had, 47 of their 50 products

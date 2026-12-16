@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from pluggybot.humanoid import arms
+from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach
 from test_reach_swing import _floor
 
@@ -134,7 +135,7 @@ def test_a_loaded_set_down_is_planned_in_the_grip_it_was_asked(carrying, place):
   its fold. The clip used to throw one across to an arm turned over, and that
   was how a plan found the one these places need: with none, it took the
   grip half a turn round, and a can in the hand was set down on its head.
-  `SEEDS` has a start turned over."""
+  A plan has a start turned over (`PLAN_SEEDS`)."""
   found, goal, *_ = carrying._planned("left", place, reach.APPROACH_M, reach.REACH_POSTURES, True)
   assert found is not None
   assert np.array_equal(goal.rot, SQUARE), "the grip half a turn round: what it holds goes upside down"
@@ -148,5 +149,22 @@ def test_a_natural_arm_wins_over_one_turned_over_in_the_same_posture(carrying, m
     monkeypatch.setitem(carrying.q_cmd, "left", start)
     found, *_ = carrying._planned("left", EITHER, reach.APPROACH_M, ((-0.16, 0.0, 0.0),), False)
     return float(np.degrees(found[2][1]))
-  assert rolled(reach.seed("left", reach.SEEDS[-1])) > 100.0, "only one fold reaches: the place tests nothing"
+  assert rolled(reach.seed("left", reach.PLAN_SEEDS[-1])) > 100.0, "only one fold reaches: the place tests nothing"
   assert abs(rolled(CARRYING)) < 45.0
+
+
+def test_a_hand_that_is_out_is_given_no_posture_only_an_arm_turned_over_reaches(carrying, monkeypatch):
+  """The start turned over is a plan's, never a hand's that is out: that one
+  goes on from the arm it has. With it among `posture_for`'s starts this
+  carry was given a bow of 32 degrees that only an arm turned over reaches,
+  the hand 6.7 cm short of its place there: of 150 random carries the start
+  moved 14, and the arm as it was could follow none of them."""
+  sm = carrying._planner_model()
+  reach.statue(sm, (0.0, 0.0, 0.0), np.zeros(len(hm.JOINT_NAMES)), carrying._arms(), carrying._lean(), fast=True)
+  held, *_ = reach.solve_seeded(sm, "left", np.array([0.28, 0.252, 0.968]), SQUARE, CARRYING)
+  monkeypatch.setitem(carrying.q_cmd, "left", held)
+  to = np.array([0.332, 0.262, 1.091])
+  assert carrying.posture_for("left", to, SQUARE) is not None
+  # ...the planner's model stands as it left it, in that posture
+  sm._set_arm("left", held)
+  assert sm.solve("left", to, SQUARE, iters=80)[1] < reach.REACH_POS_TOL

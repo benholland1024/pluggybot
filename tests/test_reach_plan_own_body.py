@@ -120,7 +120,7 @@ def test_the_other_solves_are_taken_in_turn_as_solve_seeded_ranks_them(monkeypat
   planned = []
 
   def reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, start, seeded=True,
-                   memo=None):
+                   **kw):
     planned.append(float(start[0]) if start is not None else None)
     return (start, start) if start is not None else (today, today)
   monkeypatch.setattr(rc, "_reached_from", reached_from)

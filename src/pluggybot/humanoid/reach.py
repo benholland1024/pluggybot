@@ -524,18 +524,22 @@ CARRY_GRID, CARRY_FINE = (33, 41), 0.1
 #: (`policy.HEIGHT_RANGE`, `PITCH_RANGE`).
 POSTURES = ((0.0, 0.0), (-0.08, 0.0), (-0.16, 0.0), (-0.16, 0.3), (-0.2, 0.55),
             (-0.22, 0.8), (-0.25, 0.95), (-0.25, 1.1))
-#: The arms a plan's solve starts from, the LEFT side's (shoulder pitch,
-#: roll, yaw, elbow, wrist pitch, wrist roll; the right mirrors roll and
-#: yaw): hanging, held out level, out and down, up, down to the floor,
-#: hanging plumb from a trunk bowed forward, and turned over, its shoulder
-#: rolled past its side. ⚠ From the others a solve seldom finds an arm
-#: turned over (#820: a joint on its stop is asked nothing past it): without
-#: the last, one set-down in eight over the shop shelf's upper board was
-#: planned half a turn round, the can in the hand set down on its head.
+#: The arms a solve starts from beside the arm as it is, the LEFT side's
+#: (shoulder pitch, roll, yaw, elbow, wrist pitch, wrist roll; the right
+#: mirrors roll and yaw): hanging, held out level, out and down, up, down to
+#: the floor, and hanging plumb from a trunk bowed forward.
 SEEDS = ((0.0, 0.1, 0.0, 0.3, 0.0, 0.0), (-1.4, 0.1, 0.0, 0.3, 0.0, 0.0),
          (-0.9, 0.1, 0.0, 0.6, 0.6, 0.0), (-2.4, 0.1, 0.0, 0.3, 0.0, 0.0),
          (-0.5, 0.1, 0.0, 0.2, -0.3, 0.0), (0.8, 0.1, 0.0, 0.3, 0.3, 0.0),
-         (1.1, 0.1, 0.0, 0.1, 0.0, 0.0), (0.0, 2.7, 0.1, 1.6, 0.0, 0.0))
+         (1.1, 0.1, 0.0, 0.1, 0.0, 0.0))
+#: ...and a reach's plan (`plan`) one more: turned over, its shoulder rolled
+#: past its side. ⚠ From the others a solve seldom finds an arm turned over
+#: (#820: a joint on its stop is asked nothing past it): without it one
+#: set-down in eight over the shop shelf's upper board was planned half a
+#: turn round, the can in the hand set down on its head. ⚠ Never for a hand
+#: that is OUT (`posture_for`, `path_for`, `_look`): it goes on from the arm
+#: it has, and stops short in a posture only an arm turned over reaches.
+PLAN_SEEDS = (*SEEDS, (0.0, 2.7, 0.1, 1.6, 0.0, 0.0))
 _MIRRORED = (1, 2, 5)
 #: ...and the postures a hand that is out may take while it is carried
 #: (`carry`, `path_for`): a reach's, with a bow at full
@@ -903,13 +907,13 @@ def _arm(side: str, q_arm) -> dict:
   return {f"{side}_{j}": float(v) for j, v in zip(hm.ARM, q_arm)}
 
 
-def _ranked(sm: SelfModel, side: str, pos, rot, start: np.ndarray | None = None
+def _ranked(sm: SelfModel, side: str, pos, rot, start: np.ndarray | None = None, seeds=SEEDS
             ) -> list[tuple[bool, np.ndarray, float, float]]:
-  """`SelfModel.solve` from `start` and each of `SEEDS`, every one, ranked:
+  """`SelfModel.solve` from `start` and each of `seeds`, every one, ranked:
   within tolerance and nearest `start` -- or, with none, nearest the arm
   hanging -- first, then the rest by how far off, ties in their seeds' order;
   (within tolerance, q, ep, er) each."""
-  tries = [seed(side, s) for s in SEEDS]
+  tries = [seed(side, s) for s in seeds]
   if start is not None:
     tries.insert(0, np.asarray(start, dtype=float))
   near = tries[0]
@@ -922,9 +926,9 @@ def _ranked(sm: SelfModel, side: str, pos, rot, start: np.ndarray | None = None
   return [g[2] for g in sorted(got, key=lambda g: g[:2])]
 
 
-def solve_seeded(sm: SelfModel, side: str, pos, rot, start: np.ndarray | None = None
+def solve_seeded(sm: SelfModel, side: str, pos, rot, start: np.ndarray | None = None, seeds=SEEDS
                  ) -> tuple[np.ndarray, float, float]:
-  """`SelfModel.solve` from each of `SEEDS` (and `start`), the best kept:
+  """`SelfModel.solve` from each of `seeds` (and `start`), the best kept:
   within tolerance and nearest `start` -- or, with none, nearest the arm
   hanging -- else the least off (`_ranked`'s first). ⚠ NEAREST, NEVER THE
   FIRST TO REACH: kept in its seeds' order, the hanging arm's own solve took
@@ -932,18 +936,18 @@ def solve_seeded(sm: SelfModel, side: str, pos, rot, start: np.ndarray | None = 
   reached the same point with the arm in front -- and an arm so bent leant
   the standing policy 4.4 cm forward where the other leant it 0.8 back
   (#627)."""
-  return _ranked(sm, side, pos, rot, start)[0][1:]
+  return _ranked(sm, side, pos, rot, start, seeds)[0][1:]
 
 
-def _solutions(sm: SelfModel, side: str, pos, rot, start: np.ndarray | None = None
+def _solutions(sm: SelfModel, side: str, pos, rot, start: np.ndarray | None = None, seeds=SEEDS
                ) -> list[np.ndarray]:
   """Every arm `solve_seeded` solves that puts the grip at `pos` (turned to
   `rot`) within the reach's tolerance as `sm` is posed, in the order it
   ranks them: its own pick first (#726)."""
-  return [q for ok, q, _, _ in _ranked(sm, side, pos, rot, start) if ok]
+  return [q for ok, q, _, _ in _ranked(sm, side, pos, rot, start, seeds) if ok]
 
 
-def _reaching(sm: SelfModel, side: str, pos, rot, start=None, seeded: bool = True):
+def _reaching(sm: SelfModel, side: str, pos, rot, start=None, seeded: bool = True, seeds=SEEDS):
   """The arm that puts the grip at `pos` (turned to `rot`) as `sm` is
   posed, within the reach's tolerance, nearest `start` (`solve_seeded`) --
   from `start` alone first where `seeded` is False -- or None."""
@@ -952,7 +956,7 @@ def _reaching(sm: SelfModel, side: str, pos, rot, start=None, seeded: bool = Tru
     q, ep, er = sm.solve(side, pos, rot, iters=80)
     if ep < REACH_POS_TOL and er < REACH_ROT_TOL:
       return q
-  q, ep, er = solve_seeded(sm, side, pos, rot, start)
+  q, ep, er = solve_seeded(sm, side, pos, rot, start, seeds)
   return q if ep < REACH_POS_TOL and er < REACH_ROT_TOL else None
 
 
@@ -966,7 +970,7 @@ def _solve_key(sm: SelfModel, side: str, goal: HandGoal, start, seeded: bool) ->
 
 
 def _goal_arm(sm: SelfModel, side: str, goal: HandGoal, slack: bool, start=None,
-              seeded: bool = True, memo: dict | None = None):
+              seeded: bool = True, memo: dict | None = None, seeds=SEEDS):
   """The arm that puts the grip at `goal` as `sm` is posed -- and, with
   `slack`, at `REACH_MARGIN_M` further from its shoulder too -- nearest
   `start`; or None. ⚠ EACH POINT IS ALSO SOLVED FROM THE OTHER'S ARM: from
@@ -983,7 +987,7 @@ def _goal_arm(sm: SelfModel, side: str, goal: HandGoal, slack: bool, start=None,
     sm._set_arm(side, memo[key])
     q_goal = None
   else:
-    q_goal = _reaching(sm, side, goal.pos, goal.rot, start, seeded)
+    q_goal = _reaching(sm, side, goal.pos, goal.rot, start, seeded, seeds)
     if key is not None and slack and q_goal is None:
       memo[key] = sm.q[sm.arm[side]].copy()
   if not slack:
@@ -992,15 +996,15 @@ def _goal_arm(sm: SelfModel, side: str, goal: HandGoal, slack: bool, start=None,
   out = np.asarray(goal.pos, dtype=float) - shoulder
   far = np.asarray(goal.pos, dtype=float) + REACH_MARGIN_M * out / np.linalg.norm(out)
   q_far = _reaching(sm, side, far, goal.rot, start if q_goal is None else q_goal,
-                    seeded and q_goal is None)
+                    seeded and q_goal is None, seeds)
   if q_far is not None and q_goal is None:
-    q_goal = _reaching(sm, side, goal.pos, goal.rot, q_far, seeded=False)
+    q_goal = _reaching(sm, side, goal.pos, goal.rot, q_far, seeded=False, seeds=seeds)
   return q_goal if q_far is not None else None
 
 
 def _reached_from(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
                   pre: HandGoal, slack: bool, lean: "Lean | None", arms: dict | None, start,
-                  seeded: bool = True, memo: dict | None = None):
+                  seeded: bool = True, memo: dict | None = None, seeds=SEEDS):
   """(the arm at the pre-grasp, the arm at the goal) where `posture` puts
   `goal` in `side`'s reach -- with its slack -- on the robot as it would
   stand there (`statue`): with this arm where `arms` puts it (else hanging),
@@ -1012,14 +1016,14 @@ def _reached_from(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandG
   statue(sm, posture, q0, others, lean, fast=True)
   if out_of_reach(sm, side, goal.pos, REACH_MARGIN_M if slack else 0.0):
     return None
-  q = _goal_arm(sm, side, goal, slack, start, seeded, memo=memo)
+  q = _goal_arm(sm, side, goal, slack, start, seeded, memo=memo, seeds=seeds)
   if q is None:
     return None
   statue(sm, posture, q0, {**others, **_arm(side, q)}, lean, fast=True)
-  q = _goal_arm(sm, side, goal, slack, q, seeded=False, memo=memo)
+  q = _goal_arm(sm, side, goal, slack, q, seeded=False, memo=memo, seeds=seeds)
   if q is None:
     return None
-  q_pre = _reaching(sm, side, pre.pos, pre.rot, q, seeded=False)
+  q_pre = _reaching(sm, side, pre.pos, pre.rot, q, seeded=False, seeds=seeds)
   return None if q_pre is None else (q_pre, q)
 
 
@@ -1031,7 +1035,7 @@ SAME_ARM_RAD = 0.01
 
 def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
              pre: HandGoal, slack: bool, lean: "Lean | None", arms: dict | None, start,
-             clear: bool = False, memo: dict | None = None):
+             clear: bool = False, memo: dict | None = None, seeds=SEEDS):
   """`_reached_from`'s (the arm at the pre-grasp, the arm at the goal), or
   None. ⚠ `clear` (#726): A REACH'S PLAN KEEPS ITS ARM OFF THE ROBOT'S OWN
   TRUNK, at the pre-grasp and at the goal (`in_trunk`) -- today's, else the
@@ -1039,7 +1043,8 @@ def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
   each planned on from there, the first that keeps off it: (q_pre, q,
   None); with none, today's and how near it comes ((q_pre, q, {part, m})).
   Every goal solve through `memo` (`_goal_arm`)."""
-  got = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, start, memo=memo)
+  got = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, start, memo=memo,
+                      seeds=seeds)
   if not clear or got is None:
     return got
   near = in_trunk(side, *got)
@@ -1048,7 +1053,7 @@ def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
   # ...the goal's other solves, as the first was solved: on the statue with
   # this arm hanging
   statue(sm, posture, q0, dict(arms or {}), lean, fast=True)
-  solves = _solutions(sm, side, goal.pos, goal.rot, start)
+  solves = _solutions(sm, side, goal.pos, goal.rot, start, seeds)
   # ...the first is `solve_seeded`'s pick, today's plan's own start: planned
   # on from there it is today's again
   tried = solves[:1]
@@ -1057,7 +1062,7 @@ def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
       continue
     tried.append(q)
     other = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, q, seeded=False,
-                          memo=memo)
+                          memo=memo, seeds=seeds)
     if other is not None and in_trunk(side, *other) is None:
       return (*other, None)
   return (*got, near)
@@ -1099,7 +1104,7 @@ def plan(side: str, goal: HandGoal, model: SelfModel | None = None,
       if not stands(sm, posture, q0) or out_of_reach(sm, side, goal.pos, -LEAN_MOST_M):
         continue
       got = _reached(sm, side, posture, q0, goal, pre, slack, lean, arms, start,
-                     clear=own is not None, memo=memo)
+                     clear=own is not None, memo=memo, seeds=PLAN_SEEDS)
       if got is None:
         continue
       found = (tuple(posture), got[0], got[1], slack)
