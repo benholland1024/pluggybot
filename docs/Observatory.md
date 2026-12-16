@@ -10,6 +10,51 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The arm's solve leaves out a joint on its stop, and a plan has a start for the arm turned over (#820, C46, `loop-820`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`aff39167…`, 77,341 characters, 17 sections, and
+`74896db2`, at `loop-staging` 49bb3fd6), and no line is new.
+
+**The change**, two parts deployed together (`SelfModel.solve`,
+`arms._past_stop`; `reach.SEEDS`' last; SimNotes, "A joint on its stop, left
+out of the step"). Where the solve's step would turn a joint past the end of
+its range it stands on, the step is worked out again without that joint: only
+held there after, the others still made the share that had counted on it, the
+answers walked away from a place the arm stood near, and one 10 ms tick could
+send a joint 32-167 degrees and the hand 20 cm or more. And a plan may start
+from an arm turned over, its shoulder rolled past its side, which about half
+the set-downs over the shop shelf's upper board take: with the first part
+alone a solve from the other starts seldom found one, and one plan in eight
+there took the grip half a turn round, with what the hand held upside down.
+
+**Why** (#820). On the shop shelf's two jobs a try in 23 had such a jump (52
+of 1,200 flown on 49bb3fd6), and 12 of those 52 passed against 957 of the
+other 1,148: a product knocked off its place, or the one in the hand. Nothing
+told the robot of it: its grade did, or its next verb's words.
+
+**Flown** before it was offered, the 25 tries of 384 that had held a jump: none
+jumped again, 22 passed where 10 had, and none fell.
+
+**What it does not mend.** A reach to a place no arm holds still stands at the
+nearest. A hand the body carries down into a bow of 46 degrees or more
+(#627's look, a set-down low over a shelf) can still stop "out of reach": the
+bow was planned for an arm folded another way than the one that is out.
+
+**How it is read**: nothing new is logged. Off `procedures.jsonl` and the
+tasks' rows: a `reach`, a `withdraw` or a `move_hand` whose word is "out of
+reach"; a grade that says a product "tipped" or "knocked" beside the period
+before; a fall inside a run.
+
+**What the period is for.**
+- **The acceptance**: the shop shelf's jobs, and a procedure that reaches over
+  an upper board, pass at least as often as in the period before, and no
+  product set down stands on its head but where no arm holds the grip asked
+  (#760).
+- **What would close it**: a fall, or something swept off its place, in a
+  reach or a set-down whose arm was turned over; the served pair under its
+  1.0x while a hand's plan is worked out.
+
 ### A stall its scans say was held back reads pressed (#766 (a)'s option 2, C20, `loop-766a`) — opens when this PR is deployed
 
 **What the robots read** moves by one clause and one reading, on purpose: on

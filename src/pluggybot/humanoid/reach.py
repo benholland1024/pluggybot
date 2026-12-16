@@ -526,12 +526,16 @@ POSTURES = ((0.0, 0.0), (-0.08, 0.0), (-0.16, 0.0), (-0.16, 0.3), (-0.2, 0.55),
             (-0.22, 0.8), (-0.25, 0.95), (-0.25, 1.1))
 #: The arms a plan's solve starts from, the LEFT side's (shoulder pitch,
 #: roll, yaw, elbow, wrist pitch, wrist roll; the right mirrors roll and
-#: yaw): hanging, held out level, out and down, up, down to the floor, and
-#: hanging plumb from a trunk bowed forward.
+#: yaw): hanging, held out level, out and down, up, down to the floor,
+#: hanging plumb from a trunk bowed forward, and turned over, its shoulder
+#: rolled past its side. ⚠ From the others a solve seldom finds an arm
+#: turned over (#820: a joint on its stop is asked nothing past it): without
+#: the last, one set-down in eight over the shop shelf's upper board was
+#: planned half a turn round, the can in the hand set down on its head.
 SEEDS = ((0.0, 0.1, 0.0, 0.3, 0.0, 0.0), (-1.4, 0.1, 0.0, 0.3, 0.0, 0.0),
          (-0.9, 0.1, 0.0, 0.6, 0.6, 0.0), (-2.4, 0.1, 0.0, 0.3, 0.0, 0.0),
          (-0.5, 0.1, 0.0, 0.2, -0.3, 0.0), (0.8, 0.1, 0.0, 0.3, 0.3, 0.0),
-         (1.1, 0.1, 0.0, 0.1, 0.0, 0.0))
+         (1.1, 0.1, 0.0, 0.1, 0.0, 0.0), (0.0, 2.7, 0.1, 1.6, 0.0, 0.0))
 _MIRRORED = (1, 2, 5)
 #: ...and the postures a hand that is out may take while it is carried
 #: (`carry`, `path_for`): a reach's, with a bow at full

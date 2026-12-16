@@ -12,6 +12,7 @@ import pytest
 
 from pluggybot.humanoid import arms
 from pluggybot.humanoid import reach
+from test_reach_swing import _floor
 
 #: A withdraw's first tick as it was recorded (49bb3fd6, `stock_shelf`, the
 #: base's `start_4`): the body, the waist, the left arm (`hm.ARM`'s order),
@@ -24,6 +25,14 @@ TURN = np.array([[0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
 #: ...and an arm inside its ranges that nearly holds the place of its 37th
 #: tick: 6.5 cm and 4.4 deg off.
 NEAR = np.array([-0.2124, 0.2131, 0.0292, 2.0531, -0.3174, 1.7715])
+#: An arm as it carries a can, and two places `stock_shelf` asked for it
+#: before the shop shelf's upper board (A46's draws), the jaws closing to the
+#: left: one an arm of either fold reaches from the same crouch, one only an
+#: arm turned over, its shoulder rolled past its side.
+CARRYING = np.radians([9.0, 14.0, 0.0, 115.0, -16.0, 104.0])
+SQUARE = arms.frame((1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+EITHER = arms.HandGoal(np.array([0.32797, 0.20553, 1.12362]), SQUARE, 1.0)
+OVER = arms.HandGoal(np.array([0.35, 0.23856, 1.09221]), SQUARE, 1.0)
 
 
 @pytest.fixture(scope="module")
@@ -109,3 +118,35 @@ def test_a_solve_that_turns_no_joint_past_its_stop_is_the_one_it_was_to_the_bit(
         kept += 1
         assert now.tobytes() == was.tobytes(), f"{pos}: parted with no joint cut off"
   assert kept >= 12, f"only {kept} of 18 solves met no stop: pick the places again"
+
+
+@pytest.fixture(scope="module")
+def carrying():
+  """A robot standing on a bare floor, its left arm as it carries a can."""
+  fl = _floor()
+  fl.q_cmd["left"] = CARRYING
+  return fl
+
+
+@pytest.mark.parametrize("place", (EITHER, OVER), ids=("either fold", "turned over"))
+def test_a_loaded_set_down_is_planned_in_the_grip_it_was_asked(carrying, place):
+  """Held at their stops, the solves from an arm at the robot's side stay in
+  its fold. The clip used to throw one across to an arm turned over, and that
+  was how a plan found the one these places need: with none, it took the
+  grip half a turn round, and a can in the hand was set down on its head.
+  `SEEDS` has a start turned over."""
+  found, goal, *_ = carrying._planned("left", place, reach.APPROACH_M, reach.REACH_POSTURES, True)
+  assert found is not None
+  assert np.array_equal(goal.rot, SQUARE), "the grip half a turn round: what it holds goes upside down"
+
+
+def test_a_natural_arm_wins_over_one_turned_over_in_the_same_posture(carrying, monkeypatch):
+  """The start turned over finds an arm where the others find none. Where one
+  at the side reaches too, from the same posture, that one is the plan's: the
+  nearest the arm as it is."""
+  def rolled(start) -> float:
+    monkeypatch.setitem(carrying.q_cmd, "left", start)
+    found, *_ = carrying._planned("left", EITHER, reach.APPROACH_M, ((-0.16, 0.0, 0.0),), False)
+    return float(np.degrees(found[2][1]))
+  assert rolled(reach.seed("left", reach.SEEDS[-1])) > 100.0, "only one fold reaches: the place tests nothing"
+  assert abs(rolled(CARRYING)) < 45.0

@@ -14698,9 +14698,10 @@ bin on the floor beyond the table's south-east corner, by our reference
 
 A procedure's reach takes the least bent posture its hand gets there from
 (`plan`). At the shop shelf's upper board (0.96 m) a set-down's pre-point
-0.24-0.33 m ahead at 1.07 m is reached only from the deepest bows -- 63 deg
-with the waist turned 60 -- and there the head comes under the board above
-the hands' work, or onto its front edge. Nothing judged the head: #747's
+0.24-0.33 m ahead at 1.07 m was reached only from the deepest bows -- 63 deg
+with the waist turned 60 (since #820's solve 46-54, the waist at most 30) --
+and there the head comes under the board above the hands' work, or onto its
+front edge. Nothing judged the head: #747's
 swing walks the arms alone, #717's bow room bounds a look's bow. The next
 change of posture -- the move in, the press's search, the back-out, the
 withdraw's stand -- rises into the board, the trunk cannot come up while the
@@ -15911,6 +15912,54 @@ turns no joint past its stop is the one it was to the bit (1,513 of 1,513 of
 the plans' solves that met none in those 20 tries), and every iteration is
 still a function of the joints alone, so #769's end and #788's memo hold as
 they did (`tests/test_solve_stop.py`, its oracle given the new step).
+
+**And a start for the arm turned over.** Held at their stops, the answers stay
+in the fold of the arm they begin in, and each of a plan's starts -- the arm
+as it is and seven `SEEDS` -- had the arm at the robot's side. Over the shop
+shelf's upper board the grip a set-down asks is often held by an arm TURNED
+OVER, its shoulder rolled 113-171 degrees, and in places by no other; a plan
+had found that arm by being thrown across to it. With the new step alone one
+plan in eight found none, and took the grip half a turn round (#493): the same
+grip for an empty hand, but what a hand holds is then set down on its head
+(flown: a candle, in one of the first nine tries). So `SEEDS` has an eighth,
+turned over. A46's loaded set-downs at the upper board, the first 120, each
+planned from a straight stand:
+
+| | half-turned | asked grip: turned over / natural | no bow | bowed 46 deg or more | less bow than the old / more | wall s a plan (longest) |
+|---|---|---|---|---|---|---|
+| the old step | 0 | 113 / 7 | 82 | 35 | | 2.2 (14.4) |
+| the new step alone | 16 | 18 / 86 | 100 | 18 | 20 / 19 | 4.5 (23.4) |
+| both | 0 | 63 / 57 | 109 | 7 | 31 / 1 | 0.8 (8.6) |
+
+A search that finds an arm early is a short one, so the pair's plans cost less
+than the old step's. Where an arm at the side reaches from the same posture it
+is still the plan's (`_ranked`: the nearest the arm as it is). At the lower
+board (60 set-downs) the three plan alike. Over the 20 tries' 1,238 searches
+the old step found an arm in 309, the new one in 451 but none in 20 of those
+309, and with the eighth start in 538, the 20 among them. ⚠ A loaded hand is
+still given the half turn where no arm holds the grip asked: the old step did
+it too, 11 of 1,584 tries with a product on its head.
+
+**Flown on both parts**, the 25 tries that held the 28 calls: in none did the
+jaws move 20 cm in 0.1 s, 22 passed where 10 had, 47 of their 50 products
+stood placed where 32 had, none fell, and no call ended "out of reach" where
+nine had. (They were picked for their jumps: of the 1,200 one in five fails.)
+A joint's command still moved more than 20 degrees in one tick 11 times, in 8
+of the 25. In nine the hand was told 6 cm or less: an arm held nearly straight
+bent again, or a wrist swung round against its shoulder. The other two were
+one empty hand's: asked 15 cm straight back with its elbow already on its
+stop, a pull sent the shoulder 45 degrees and the jaws 17 cm, said "out of
+reach", and the withdraw after it came back. Nine of the 25 flew on the step
+alone: one throw of 22 cm was left, and a candle was set down on its head.
+
+**What it does not mend.** (1) A place no arm of that fold holds still has the
+solve look for another, as in that pull: nothing bounds what one tick may
+answer. (2) A hand out that the body then bows with. #627's look and a carry's
+posture are taken where the arm of ANY start reaches (`_look`, `posture_for`),
+and the arm that is out may be folded another way: at 15 of the 31 places a
+hand had stopped out of reach in 384 tries the body was bowed 46-57 degrees,
+and the new step's arm too stood 8-11 cm short. (3) The half turn of a loaded
+hand where no arm holds the grip asked (#760).
 
 ## Debugging workflow that worked
 
