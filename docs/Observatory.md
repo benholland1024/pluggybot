@@ -43,8 +43,8 @@ stood.
 - **What a held `withdraw` costs**: each "your ... arm did not get home" in a
   run's lines, and what the run did next. One whose program does not test the
   verb ends there, where before its arm pushed on and got home, or the robot
-  fell. Our own checks hold a way home that did no harm before in about 1
-  flight of 300.
+  fell. Our own checks and the chest pass the line on a way home that tipped
+  nothing over in about 1 flight of 300.
 - **The hand left held**: with the other robot by, how long a hand lies where
   it was held (in C30's flights up to 348 s), what the next way home from
   there does, and whether the robot falls on it. A robot whose arm is held is

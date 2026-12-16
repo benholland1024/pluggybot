@@ -13000,8 +13000,8 @@ FORWARD, however hard: 13 of 22 recorded doors' jaws pull the body ahead
 home still pulls the robot over forward (one flight of the shelf job). A push
 first MET on the way home is held though the robot would have stood: over the
 2,752 flights of our checks and of the chest kept on 49bb3fd6, the line away
-from the hand is passed so on 9 ways home, none of them falls, two of them in
-lids that passed.
+from the hand is passed so on 9 ways home. None tipped the robot over (one
+came as it was already going over its toes), and two were in lids that passed.
 
 **What it leaves.** With another robot by, a held arm is never raised, so its
 hand lies where it was held until the next way home starts from there.
