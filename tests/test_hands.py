@@ -1028,20 +1028,20 @@ def test_a_raise_its_arm_did_not_follow_is_left_held_there(monkeypatch):
   blocks, and arrives by its command -- held from above, or under an edge, its
   arm pressed up at full stiffness and its way home would be judged from a
   command the arm never reached. One whose grip, by its senses, stays more
-  than `BLOCKED_M` from where the raise went for `BLOCKED_S` after its
-  command arrived is left held there (the third review: judged at the very
-  tick, an arm only lagging its command would read held)."""
+  than `BLOCKED_M` from where its joints were told to put it for `BLOCKED_S`
+  after its command arrived is left held there (the third review: judged at
+  the very tick, an arm only lagging its command would read held)."""
   from pluggybot.humanoid import reach as rc
   r = _stepped(_standing_reach())
   held_at = _held_at_rest(r, "left", monkeypatch, lifts=1)
   for _ in range(int(round(rc.HELD_S / 0.01))):
     r._update(0.01)
   assert r.phase["left"] == "retreat" and r.lifted["left"] == 1
-  top = r.goal["left"].pos.copy()
-  r.cmd["left"].pos = top.copy()
-  r.sensed_grip["left"] = top - np.array([0.0, 0.0, rc.BLOCKED_M + 0.01])
+  r.cmd["left"].pos = r.goal["left"].pos.copy()
+  told = r.self_model.grip_pose("left")[0]                  # its arm at its command, as the loop leaves it
+  r.sensed_grip["left"] = told - np.array([0.0, 0.0, rc.BLOCKED_M + 0.01])
   assert r._raise_short("left")
-  r.sensed_grip["left"] = top - np.array([0.0, 0.0, rc.BLOCKED_M - 0.01])
+  r.sensed_grip["left"] = told - np.array([0.0, 0.0, rc.BLOCKED_M - 0.01])
   assert not r._raise_short("left")
   # ...and the line's end takes the word, `BLOCKED_S` on: a raise held is left there
   monkeypatch.setattr(r, "_raise_short", lambda side: True)
@@ -1051,6 +1051,47 @@ def test_a_raise_its_arm_did_not_follow_is_left_held_there(monkeypatch):
   assert r.phase["left"] == "retreat", "left held before its arm had `BLOCKED_S` to follow"
   r._update(0.01)
   assert r.held("left") and not r.homing["left"] and np.allclose(r.q_cmd["left"], held_at)
+
+
+#: The left arm as its drivers read it where the table job's `withdraw` was
+#: held (lobby 26, #818's first bar): the open jaw on the plate it had laid,
+#: the shoulder's sideways joint at its inner stop.
+ON_THE_PLATE = np.array([-0.312, 0.063, -0.414, 1.111, -0.681, 0.017])
+
+
+@pytest.mark.parametrize("follows", [True, False])
+def test_a_raise_is_judged_by_where_its_joints_were_told_to_put_the_hand(follows):
+  """#818's first bar (547 -> 545 of 640): a table's hand held for its shove
+  was raised along a line its arm cannot reach -- the shoulder at its inner
+  stop, the trunk rolled a degree as the hand came up -- so the solver itself
+  left the grip 5 cm beside it. The arm followed its joints there and pressed
+  on nothing, yet the raise, judged off the line's own point, was one its arm
+  did not follow, and the arm was left held. Judged off where its joints were
+  told to put it, it is sent home again; one still where it was held, under an
+  edge, is left held there as before."""
+  r = _stepped(_standing_reach())
+  sm, drivers = r.self_model, r._pose
+  r.sensed = sm.q.copy()
+  r.sensed[sm.arm["left"]], r.q_cmd["left"] = ON_THE_PLATE, ON_THE_PLATE.copy()
+  sm._set_arm("left", ON_THE_PLATE)
+  r.phase["left"], r.homing["left"] = "home", True
+  r._held_home("left")
+  sm.pose(sm.q, np.array([0.0, -math.sin(math.radians(1.0)), -math.cos(math.radians(1.0))]))
+
+  def caught(arms=None):
+    # ...its drivers reading the arm where it was held, whatever it is told
+    sm._set_arm("left", ON_THE_PLATE if arms is None else arms["left"])
+    drivers(arms)
+  if not follows:
+    r._pose = caught
+  for _ in range(200):
+    r._update(0.01)
+    if r.phase["left"] != "retreat":
+      break
+    beside = sm.grip_pose("left")[0] - r.cmd["left"].pos
+  assert r.lifted["left"] == 1 and np.allclose(beside, [0.0, 0.054, 0.0], atol=0.002), \
+    "the premise: its joints told 5 cm beside its line, as high as it was asked"
+  assert r.phase["left"] == ("home" if follows else "held")
 
 
 def test_the_stand_a_way_home_kept_comes_when_the_last_arm_is_left_held(monkeypatch):

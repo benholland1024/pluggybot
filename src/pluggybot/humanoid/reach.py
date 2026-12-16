@@ -380,13 +380,13 @@ HELD_S = 0.5
 #: with the trunk rolled past `TIP_ROLL_RAD` (#693's leftover (a), round 2:
 #: raised there, the next way home dragged the jaw over the same counter, and
 #: the robots' own door procedure fell where the base came home) -- and a
-#: raise its arm did not follow, `BLOCKED_M` short of it for `BLOCKED_S`
-#: after its command arrived, is left held (`_raise_short`). ⚠ TWICE, every
-#: way home held: held mid-way by a stall (`STALL_S`), a door's withdraw
-#: raised once stalled on the door's top again and was left by it, the
-#: door's grade lost 5 times in 32; raised twice, 4 of those passed -- but a
-#: hand-over's shove hold raised again pushed its door 55 -> 49 deg (SimNotes,
-#: "A way home whose arm stalls").
+#: raise its arm did not follow, its hand `BLOCKED_M` from where its joints
+#: were told to put it for `BLOCKED_S` after its command arrived, is left
+#: held (`_raise_short`). ⚠ TWICE, every way home held: held mid-way by a
+#: stall (`STALL_S`), a door's withdraw raised once stalled on the door's top
+#: again and was left by it, the door's grade lost 5 times in 32; raised
+#: twice, 4 of those passed -- but a hand-over's shove hold raised again
+#: pushed its door 55 -> 49 deg (SimNotes, "A way home whose arm stalls").
 LIFT_M, LIFTS = 0.05, 2
 #: ...and any way home, a withdraw's too (#818), is held so at once, on its
 #: way, where what its arm reads tips the body away from the hand (minus
@@ -3640,10 +3640,14 @@ class Reach:
   def _raise_short(self, side: str) -> bool:
     """Whether a raise (`_held_home`'s: `_homed`, `_shoved`, `_stalled`,
     `_leaning_back`) whose command has arrived has its arm short of it: its
-    grip, by its senses, more than `BLOCKED_M` from it."""
-    c, at = self.cmd[side], self.sensed_grip[side]
-    return (self.lifted[side] > 0 and not self.homing[side] and c is not None
-            and at is not None and float(np.linalg.norm(at - c.pos)) > BLOCKED_M)
+    grip, by its senses, more than `BLOCKED_M` from where its joints are told
+    to put it -- the model of itself, its arm at this tick's command as
+    `_update`'s solve leaves it. ⚠ NEVER OFF THE LINE'S OWN POINT (#818): out
+    of the arm's reach, the solver itself ends 4-12 cm off it, and an arm
+    that followed, pressing on nothing, was left held."""
+    told, at = self.self_model.grip_pose(side)[0], self.sensed_grip[side]
+    return (self.lifted[side] > 0 and not self.homing[side]
+            and at is not None and float(np.linalg.norm(at - told)) > BLOCKED_M)
 
   def home_over(self, side: str) -> bool:
     """Whether an arm's last way home is over by its drivers (`_homed`):
