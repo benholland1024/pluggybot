@@ -10,7 +10,7 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### A `withdraw`'s way home is held where what its arm reads tips the body over, as a walk's hand-over's is (#818, B33, `loop-818`) — opens when this PR is deployed
+### A `withdraw`'s way home is held where what its arm reads tips the body over, as a walk's hand-over's is (#818, B33 and B34, `loop-818b`) — opens when this PR is deployed
 
 **What the robots read** is unmoved: the prompt `aff39167…` (77,341
 characters, 17 sections) and the session host's hello `74896db2`. No word is
@@ -39,6 +39,14 @@ pushed the robot over backward: 12 of 896 of our checkout's flights, and 2 of
 12-12). Ten of the 12 and both of the 2, flown again and held at the line,
 stood.
 
+**Measured** (B34's pod, 2,444 flights; SimNotes): Ben's bar is a tie, 557
+passes and 1 fall of 640 on both trees. The robots' own door and chest
+procedures, Luca's live start of 12-09 flown at 256 fresh noise keys on
+883be7c9 (the code they were written for), fell 10 times without this branch's
+change to `src/` and once with it (Fisher's exact test, one-sided, p = 0.0054)
+and passed 246 and 255. The station (192 of 192) and the table job's 256 fresh
+draws (215 and 216 passes, no fall) lost nothing.
+
 **What the period is for.**
 - **The acceptance**: no `fall` row in a `withdraw` after a set-down or a
   let-go at a counter, against the period before. They were rare before (1 in
@@ -54,11 +62,18 @@ stood.
   no robot resting, so the other cannot ask it aside until then.
 - **The charge**: charges that fail, against the period before. A way home
   held after a plug went in or out is said nowhere: the charge goes on, and
-  the robot's next walk sends the arm home again.
+  the robot's next walk sends the arm home again. On this branch the pair's
+  recording (`protocol/telemetry.home_humanoid_pair.jsonl.gz`) parts from the
+  committed one at t 346.262 s, because the rule holds the first robot's way
+  home after it parks the plug (raised, and home at once); both robots DONE,
+  no fall. The committed fixture is kept.
 
 **What it leaves**: a hand caught UNDER something on its way home, which pulls
 the robot over forward; and a hand a stopped `reach` left pressing on a
-drawer's top, whose push comes as the hand leaves, not on its way home.
+drawer's top, whose push comes as the hand leaves, not on its way home; and a
+carry pushed back over its heels, which its watch does not read
+(`_carry_shoved`, #782, reads the push away from the hand alone): no flight we
+kept shows a carry that fell.
 
 ### A stall its scans say was held back reads pressed (#766 (a)'s option 2, C20, `loop-766a`) — opens when this PR is deployed
 

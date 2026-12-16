@@ -13039,14 +13039,37 @@ them only the older holds began it: a stall (163), an arm held at its rest, a
 lean of the trunk. Those raises keep their turn and are what they were: they
 bring their arms home, and let go there too a flight would go another way from
 there on for no reason of this rule's. Let go on a lean's raise as well, the
-hands' check on door 50090, left held at 20 deg, opened to 82 (one flight).
+hands' check on door 50090, left held at 20 deg, opened to 82 (one flight). On
+the bar's pod (below) the older holds began 216 raises in 211 flights, and with
+the turn kept 8 of them, in 8 flights, left the hand more than 3 mm off its
+line: 5 after a lean, 3 after a stall, door 50090's the worst at 83 mm.
 
 **Its check stays the line's.** An arm `BLOCKED_M` from its raise's point is
 left held (`_raise_short`). Judged by where its joints were told to put the
 hand, as this round had it first, a raise reads the same once its turn is let
 go (the solver's miss 4 mm at most), but one out of its arm's reach, a hand
 stretched up to 1.6 m, counts as followed and is sent home over the very thing
-that held it.
+that held it. Judged so, 3 of the pod's 253 raises would read otherwise, each
+one that kept its turn.
+
+**What the bar read** (B34: 2,444 flights on one pod, a67c41f7 against
+49bb3fd6; `~/pluggybot-training/loop-1215/b34-raise/pod/`). Ben's bar is a
+tie: 557 passes and 1 fall of 640 on both trees, every job the same on both
+halves, the one fall the same sealed drawer's on both. Lobby 26, one of the
+three flights the raise was shaped on, is among the bar's draws: it passes on
+both trees, and failed on `loop-818`. The station passed 192 of 192 on both,
+and the table job's 256 fresh draws passed 215 and 216, with no fall on
+either. The robots' own door and chest procedures (Luca's live start of 12-09, as C30 made
+it again), flown at 256 fresh noise keys on 883be7c9, the code they were
+written for, fell 10 times without this branch's change to `src/` and once
+with it (Fisher's exact test, one-sided, p = 0.0054; 9 falls gone, none new),
+and passed 246 and 255; the door's own job passed 100 in both. The rule held a
+way home in 63 flights. Of the 253 raises flown, whatever held the arm, 248
+went home and 5 were left held. A turn was let go 27 times in 23 flights:
+kept, it would have left the hand 3.5-18 mm off its line; let go, the hand
+stayed within 2.0 mm, and no joint was told more than 0.031 rad in a tick. Of
+the 764 flights also flown on `loop-818`, 758 end the same to the last bit,
+and each of the 6 that moved let a turn go.
 
 **What it leaves.** With another robot by, a held arm is never raised, so its
 hand lies where it was held until the next way home starts from there.
