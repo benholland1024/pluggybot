@@ -1028,20 +1028,20 @@ def test_a_raise_its_arm_did_not_follow_is_left_held_there(monkeypatch):
   blocks, and arrives by its command -- held from above, or under an edge, its
   arm pressed up at full stiffness and its way home would be judged from a
   command the arm never reached. One whose grip, by its senses, stays more
-  than `BLOCKED_M` from where its joints were told to put it for `BLOCKED_S`
-  after its command arrived is left held there (the third review: judged at
-  the very tick, an arm only lagging its command would read held)."""
+  than `BLOCKED_M` from where the raise went for `BLOCKED_S` after its
+  command arrived is left held there (the third review: judged at the very
+  tick, an arm only lagging its command would read held)."""
   from pluggybot.humanoid import reach as rc
   r = _stepped(_standing_reach())
   held_at = _held_at_rest(r, "left", monkeypatch, lifts=1)
   for _ in range(int(round(rc.HELD_S / 0.01))):
     r._update(0.01)
   assert r.phase["left"] == "retreat" and r.lifted["left"] == 1
-  r.cmd["left"].pos = r.goal["left"].pos.copy()
-  told = r.self_model.grip_pose("left")[0]                  # its arm at its command, as the loop leaves it
-  r.sensed_grip["left"] = told - np.array([0.0, 0.0, rc.BLOCKED_M + 0.01])
+  top = r.goal["left"].pos.copy()
+  r.cmd["left"].pos = top.copy()
+  r.sensed_grip["left"] = top - np.array([0.0, 0.0, rc.BLOCKED_M + 0.01])
   assert r._raise_short("left")
-  r.sensed_grip["left"] = told - np.array([0.0, 0.0, rc.BLOCKED_M - 0.01])
+  r.sensed_grip["left"] = top - np.array([0.0, 0.0, rc.BLOCKED_M - 0.01])
   assert not r._raise_short("left")
   # ...and the line's end takes the word, `BLOCKED_S` on: a raise held is left there
   monkeypatch.setattr(r, "_raise_short", lambda side: True)
@@ -1099,10 +1099,11 @@ def test_a_raise_lets_its_turn_go_where_its_arm_cannot_keep_both():
   """#818's first bar, the place laid (store 558070279): a hand held with its
   open jaw standing in the plate it had laid was raised 5 cm, its shoulder at
   its inner stop as the trunk swayed back: asked for the place and the turn,
-  the solver gave up some of both, the hand went 5 cm aside on its way up, and
-  the jaw knocked the plate 3 cm by its rim. Its turn let go, it goes straight
-  up -- from the tick keeping it first costs the place more than the solver's
-  own tolerance, for the rest of the raise."""
+  the solver gave up some of both, the hand went 5 cm aside on its way up, the
+  jaw knocked the plate 3 cm by its rim, and the arm, short of its raise, was
+  left held. Its turn let go, it goes straight up -- from the tick keeping it
+  first costs the place more than the solver's own tolerance, for the rest of
+  the raise -- and is sent home."""
   from pluggybot.humanoid import reach as rc
   r, beside, step = _raised_off_the_plate(1.0)
   assert np.linalg.norm(beside, axis=1).max() <= rc.RAISE_OFF_M, "the hand was told beside its line"
@@ -1143,21 +1144,22 @@ def test_a_raise_its_arm_can_make_keeps_its_turn(monkeypatch):
   assert r.phase["left"] == "home" and len(asked) >= 25 and all(asked)
 
 
-@pytest.mark.parametrize("follows", [True, False])
-def test_a_raise_is_judged_by_where_its_joints_were_told_to_put_the_hand(follows, monkeypatch):
-  """#818's first bar (547 -> 545 of 640): a table's hand held for its shove
-  was raised along a line its arm cannot reach -- here its turn kept, as it was
-  -- so the solver itself left the grip 5 cm beside it. The arm followed its
-  joints there and pressed on nothing, yet the raise, judged off the line's own
-  point, was one its arm did not follow, and the arm was left held. Judged off
-  where its joints were told to put it, it is sent home again; one still where
-  it was held, under an edge, is left held there as before."""
+#: ...and one stretched up, its hand at 1.59 m: 5 cm higher is 4.4 out of its
+#: reach, its turn free.
+STRETCHED_UP = np.array([-2.5, 0.24, 0.06, 0.06, -0.32, -1.77])
+
+
+@pytest.mark.parametrize("arm, follows", [(ON_THE_PLATE, False), (STRETCHED_UP, True)])
+def test_a_raise_that_cleared_nothing_is_left_held(arm, follows):
+  """A raise whose arm stayed where it was held, caught under an edge, or
+  whose place is out of its arm's reach with its turn let go, is no start for
+  a way home over the same thing: left held, as before. Judged by where its
+  joints were told to put the hand, as #818's second round had it, the second
+  was sent home again."""
   from pluggybot.humanoid import reach as rc
-  monkeypatch.setattr(rc, "RAISE_OFF_M", math.inf)
-  r, beside, _ = _raised_off_the_plate(1.0, follows)
-  assert r.lifted["left"] == 1 and np.allclose(beside[-1], [0.0, 0.054, 0.0], atol=0.002), \
-    "the premise: its joints told 5 cm beside its line, as high as it was asked"
-  assert r.phase["left"] == ("home" if follows else "held")
+  r, beside, _ = _raised_off_the_plate(1.0, follows, arm)
+  assert r.lifted["left"] == 1 and (np.linalg.norm(beside[-1]) < rc.BLOCKED_M) == (not follows), "the premise"
+  assert r.phase["left"] == "held"
 
 
 def test_the_stand_a_way_home_kept_comes_when_the_last_arm_is_left_held(monkeypatch):

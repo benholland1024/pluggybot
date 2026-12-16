@@ -380,28 +380,29 @@ HELD_S = 0.5
 #: with the trunk rolled past `TIP_ROLL_RAD` (#693's leftover (a), round 2:
 #: raised there, the next way home dragged the jaw over the same counter, and
 #: the robots' own door procedure fell where the base came home) -- and a
-#: raise its arm did not follow, its hand `BLOCKED_M` from where its joints
-#: were told to put it for `BLOCKED_S` after its command arrived, is left
-#: held (`_raise_short`). ⚠ TWICE, every way home held: held mid-way by a
-#: stall (`STALL_S`), a door's withdraw raised once stalled on the door's top
-#: again and was left by it, the door's grade lost 5 times in 32; raised
-#: twice, 4 of those passed -- but a hand-over's shove hold raised again
-#: pushed its door 55 -> 49 deg (SimNotes, "A way home whose arm stalls").
+#: raise its arm did not follow, `BLOCKED_M` short of it for `BLOCKED_S`
+#: after its command arrived, is left held (`_raise_short`). ⚠ TWICE, every
+#: way home held: held mid-way by a stall (`STALL_S`), a door's withdraw
+#: raised once stalled on the door's top again and was left by it, the
+#: door's grade lost 5 times in 32; raised twice, 4 of those passed -- but a
+#: hand-over's shove hold raised again pushed its door 55 -> 49 deg (SimNotes,
+#: "A way home whose arm stalls").
 LIFT_M, LIFTS = 0.05, 2
 #: ...straight up whatever its turn (`_straight_up`): past this far off the
 #: raise's line by the solver's own miss, m, its turn is let go for the rest of
 #: that raise (#818; SimNotes, "A withdraw's way home that shoves the body
 #: over"). Kept, the shoulder or the wrist at its stop and the trunk still
-#: swaying, the solver gave up some of both: a hand went 4.5-7 cm aside for 4
-#: up, and the jaw standing in the plate it had laid knocked it 1.8-4.1 cm by
-#: its rim (let go, 0.0). Just over the 2 mm the solver calls there
-#: (`arms.IK_POS_TOL`): of 22 raises read tick by tick 12 missed by 2.0 at
-#: most, 10 by 22-130, none between.
+#: swaying, the solver gave up some of both: a hand went 4-7 cm aside for 4
+#: up, the jaw standing in the plate it had laid knocked it 1.8-4.1 cm by its
+#: rim (let go, 0.0-0.1), and the arm, short of its raise, was left held. Just
+#: over the 2 mm the solver calls there (`arms.IK_POS_TOL`): of 22 raises read
+#: tick by tick 12 missed by 2.0 at most, 10 by 22-130, none between.
 RAISE_OFF_M = 0.003
-#: ...no joint of it told to turn faster than this, rad/s. Let go on the way
-#: up it needs 2.3 at most (five raises, three flights' plates and a lid); an
-#: arm a door held past its stops would be told its wrist 0.31 rad round in one
-#: tick.
+#: ...no joint of it told to turn faster than this from there, rad/s. Let go
+#: on the way up it needs 2.3 at most (five raises, three flights' plates and a
+#: lid); an arm a door held past its stops would be told its wrist 0.31 rad
+#: round in one tick. ⚠ A raise that keeps its turn is told as it always was:
+#: from past its stops, 0.13 rad in its first tick.
 RAISE_RATE = 5.0
 #: ...and any way home, a withdraw's too (#818), is held so at once, on its
 #: way, where what its arm reads tips the body away from the hand (minus
@@ -412,7 +413,8 @@ RAISE_RATE = 5.0
 #: second. ⚠ NEVER A TIP FORWARD: a jaw dragged off a door pulls the body
 #: ahead 14-34 N m on ways home that pass. ⚠ HELD, NEVER AT ONCE: a push on a
 #: prop that gives passes 20 N m for under 0.2 s; held 0.2 s, a way home that
-#: touches nothing read 9 at most away from the hand (#693).
+#: touches nothing read 9 at most away from the hand (#693). Over 5,827 ways
+#: home (3,584 flights) the heels' reading stood past the line so long in 12.
 #: ...and A PROCEDURE'S CARRY OF A HAND THAT HOLDS NOTHING, READING A LOAD
 #: (`CARRY_PRESSED_SHARE`), IS ENDED SO -- out of reach, its arm held where
 #: its drivers read it -- where that reading, on commands whose balance
@@ -3671,14 +3673,10 @@ class Reach:
   def _raise_short(self, side: str) -> bool:
     """Whether a raise (`_held_home`'s: `_homed`, `_shoved`, `_stalled`,
     `_leaning_back`) whose command has arrived has its arm short of it: its
-    grip, by its senses, more than `BLOCKED_M` from where its joints are told
-    to put it -- the model of itself, its arm at this tick's command as
-    `_update`'s solve leaves it. ⚠ NEVER OFF THE LINE'S OWN POINT (#818): out
-    of the arm's reach, the solver itself ends 4-12 cm off it, and an arm
-    that followed, pressing on nothing, was left held."""
-    told, at = self.self_model.grip_pose(side)[0], self.sensed_grip[side]
-    return (self.lifted[side] > 0 and not self.homing[side]
-            and at is not None and float(np.linalg.norm(at - told)) > BLOCKED_M)
+    grip, by its senses, more than `BLOCKED_M` from it."""
+    c, at = self.cmd[side], self.sensed_grip[side]
+    return (self.lifted[side] > 0 and not self.homing[side] and c is not None
+            and at is not None and float(np.linalg.norm(at - c.pos)) > BLOCKED_M)
 
   def home_over(self, side: str) -> bool:
     """Whether an arm's last way home is over by its drivers (`_homed`):

@@ -26,8 +26,8 @@ push that tips the body away from the hand, or back over its heels, past 15 N
 m for 0.2 s is held where its drivers read it, pressing on nothing, raised 5
 cm and sent home again, twice at most. And a raise, whatever held its arm (a
 stall's and a lean's of today's too), goes straight up, its hand's turn let go
-where the arm cannot keep both (B34), and is left held only where its arm did
-not follow its joints. ⚠ With the other robot by it is not
+where the arm cannot keep both (B34): some raises of today's that ended beside
+their line and were left held are sent home. ⚠ With the other robot by it is not
 raised (as before, for every hold of a way home): the hand is left where it
 is held, on the counter's top if that is where it lay, until the robot's next
 walk or `withdraw` sends it home again from there.

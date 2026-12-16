@@ -13010,17 +13010,18 @@ laid the plate comes home open, its jaw down in the plate at 46-49 N m; the
 arm as it was swept on through it, and the rule holds it there and raises it
 out. But that arm's shoulder stood at its inner stop, and the trunk swayed
 0.8 deg further for 0.3 s. Asked for the raise's place and its turn both, the
-solver gave up some of each: the hand went 4.5-10 cm aside for 4 up, and the
-jaw knocked the plate by its rim. Three of those flights, each flown on from
+solver gave up some of each: the hand went 4-7 cm aside for 4 up, the jaw
+knocked the plate by its rim, and the arm, `BLOCKED_M` short of its raise, was
+left held, where the program stops. Three of those flights, each flown on from
 one state just before the hold (cm the plate moved;
 `~/pluggybot-training/loop-1215/b34-raise/vary/`; it may end 2.5 from its
 place):
 
 | | no rule | turn kept | turn let go | back along its way |
 |---|---|---|---|---|
-| store 558070279 | 0.1, laid | 3.0, not laid | 0.0, laid | 0.0, laid |
-| lobby 26 | 0.2, laid | 1.8, laid | 0.0, laid | 0.0, laid |
-| hall 184534573 (held twice; its plate dropped earlier, so never laid) | 1.3 | 4.2 | 0.1 | 0.2, then left held: dragged 26 |
+| store 558070279 | 0.1, laid | 3.0, left held | 0.0, laid | 0.0, laid |
+| lobby 26 | 0.2, laid | 1.8, left held | 0.0, laid | 0.0, laid |
+| hall 184534573 (held twice; its plate dropped earlier, so never laid) | 1.3 | 4.1, left held | 0.1 | 0.2, then left held: dragged 26 |
 
 So a raise keeps its line. From the tick the solver's own miss passes
 `RAISE_OFF_M` its turn is let go for the rest of it, and a raise that can keep
@@ -13028,17 +13029,18 @@ both is the one it was, bit for bit. Let go, it is solved on from where its
 joints were last told (0.003-0.022 rad a tick at the tables and a lid), and
 none is told to turn faster than `RAISE_RATE`: a door had held an arm past its
 own stops, where the place alone asked its wrist 0.31 rad round in one tick
-(0.13 with the turn kept). Raised back along the arm's own last
-stretch home instead, the hand keeps off the plate too, but that stretch need
-not climb: a door's came home the side way, up, and back along it the hand
-went down 22 cm.
+(0.13 with the turn kept). Raised back along the arm's own last stretch home
+instead, the hand keeps off the plate too, but that stretch need not climb: a
+door's came home the side way, up, and back along it the hand went down 22 cm.
+All of it holds for any raise, a stall's or a lean's of today's too: the hands'
+check on door 50090, left held at 20 deg until then, opens it.
 
-**And it is judged by its joints.** `_raise_short` asked how far the hand stood
-from the raise's own point, so an arm that had followed its joints to where
-the solver's miss put them, pressing on nothing, was left held (the two lost
-passes). It asks how far the hand stands from where its joints were told to
-put it. Both hold for any raise, a stall's or a lean's of today's too: the
-hands' check on door 50090, left held at 20 deg until then, opens it.
+**Its check stays the line's.** An arm `BLOCKED_M` from its raise's point is
+left held (`_raise_short`). Judged by where its joints were told to put the
+hand, as this round had it first, a raise reads the same once its turn is let
+go (the solver's miss 4 mm at most), but one out of its arm's reach, a hand
+stretched up to 1.6 m, counts as followed and is sent home over the very thing
+that held it.
 
 **What it leaves.** With another robot by, a held arm is never raised, so its
 hand lies where it was held until the next way home starts from there.
