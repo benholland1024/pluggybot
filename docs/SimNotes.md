@@ -15957,6 +15957,28 @@ stop, a pull sent the shoulder 45 degrees and the jaws 17 cm, said "out of
 reach", and the withdraw after it came back. Nine of the 25 flew on the step
 alone: one throw of 22 cm was left, and a candle was set down on its head.
 
+**What it costs.** An iteration that leaves a joint out works its step out
+again: 107 us of the quiet dev box against 75. A plan that finds an arm finds
+it sooner, so whole flights run as they did: five shop tries on each tree, one
+at a time, 1.638 times real time against 1.646, their plans 14.4 s of wall
+against 24.0, the longest 0.9 s against 6.4. ⚠ A search that finds nothing
+runs every start in every posture, as asked and then half a turn round, and
+stands the world still 1.5-1.9 times as long: 23.1 s against 15.4 for the cube
+of 11-28, 22.2 against 11.6 for a place by the hip, 7.7 against 4.7 for one
+too far ahead with the fingers down. With the plans its words ask, two refused
+reaches went 22 -> 34-36 s, and a third, a drawer's of 12-12 (19 s), is no
+longer refused on the drawing: the new step plans it, in 8. Live, the nine
+reaches refused at their plan in the wakes of 12-12 and 12-13 stood the world
+still 60 s in 17.7 hours of it, three of them 12-16 s each.
+
+**What would take that back**, measured and not built: a solve that has left a
+joint out comes to rest on its stops and seldom comes back bit for bit, so it
+runs to its cap. Ended where no joint moves 1e-6 rad in a step, and the
+damping's matrix made once, the three searches take 13.0, 3.5 and 10.3 s, no
+verdict in them changed. But it ends on a tolerance, which #769 forbids (its
+oracle is what the cap would return), and it parts every flight again: for the
+next change of the solve.
+
 **What it does not mend.** (1) A place no arm of that fold holds still has the
 solve look for another, as in that pull: nothing bounds what one tick may
 answer. (2) A hand out that the body then bows with. #627's look and a carry's

@@ -36,6 +36,17 @@ told the robot of it: its grade did, or its next verb's words.
 **Flown** before it was offered, the 25 tries of 384 that had held a jump: none
 jumped again, 22 passed where 10 had, and none fell.
 
+**What it costs.** The pair's day runs as fast as it did (SimNotes), but a
+reach no posture makes searches longer before it says so: 8-23 s of the dev
+box's physics thread where it took 5-15, both robots standing still. Nine
+reaches were refused at their plan in the wakes of 12-12 and 12-13, 60 s of
+standing still in 17.7 hours of the world.
+
+**The counter's recording** (`protocol/telemetry.home_humanoid_counter.jsonl.gz`)
+is made again with this change, on osmesa: the reference opens chest 0 to 62
+degrees and passes as it did. The base's re-flight is the committed file but
+for the sign of a zero in 6 of its 671 lines. The site re-vendors it.
+
 **What it does not mend.** A reach to a place no arm holds still stands at the
 nearest. A hand the body carries down into a bow of 46 degrees or more
 (#627's look, a set-down low over a shelf) can still stop "out of reach": the

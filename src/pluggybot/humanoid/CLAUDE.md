@@ -151,9 +151,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`ARMS_TOP_Z`). ⚠ Never the loop's own, a posture held or got to, the words'
   own queries, nor a way home. ⚠ The live trunk goes deeper than its walk, ⚠
   and its view drifts through a bow: a reach steps no scan.
-- ⚠ A refusal searches every posture: 6.2-6.6 s of the one physics thread,
-  11.5-12.3 s where the trunk's judgment sends it to full stretch, plus each
-  plan its words ask (#788's memo). ⚠ The loop's own reach is never judged.
+- ⚠ A refusal searches every posture from every start: 8-23 s of the one
+  physics thread on the dev box, by where it asks (5-15 s before #820; SimNotes
+  has what would take it back), plus each plan its words ask (#788's memo). ⚠
+  The loop's own reach is never judged.
 
 ## A hand stopped, and its ways out and home
 
