@@ -24,13 +24,13 @@ was held for a shove (#693's live family, below). Now every way home is, the
 charge's own after the plug goes in or out included: one whose arm reads a
 push that tips the body away from the hand, or back over its heels, past 15 N
 m for 0.2 s is held where its drivers read it, pressing on nothing, raised 5
-cm and sent home again, twice at most. And a raise, whatever held its arm (a
-stall's and a lean's of today's too), goes straight up, its hand's turn let go
-where the arm cannot keep both (B34): some raises of today's that ended beside
-their line and were left held are sent home. ⚠ With the other robot by it is not
-raised (as before, for every hold of a way home): the hand is left where it
-is held, on the counter's top if that is where it lay, until the robot's next
-walk or `withdraw` sends it home again from there.
+cm, straight up, the hand's turn let go where the arm cannot keep both (B34),
+and sent home again, twice at most. Today's other holds of a way home (an arm
+that stalls, a trunk that leans, an arm held at its rest) and their raises are
+as they were. ⚠ With the other robot by it is not raised (as before, for every
+hold of a way home): the hand is left where it is held, on the counter's top if
+that is where it lay, until the robot's next walk or `withdraw` sends it home
+again from there.
 
 **Why.** After a far set-down the open, empty hand's lower jaw came down on
 the counter's edge on its way home; the arm's command walked on, and the top

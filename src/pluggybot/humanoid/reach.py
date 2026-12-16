@@ -388,15 +388,18 @@ HELD_S = 0.5
 #: hand-over's shove hold raised again pushed its door 55 -> 49 deg (SimNotes,
 #: "A way home whose arm stalls").
 LIFT_M, LIFTS = 0.05, 2
-#: ...straight up whatever its turn (`_straight_up`): past this far off the
-#: raise's line by the solver's own miss, m, its turn is let go for the rest of
-#: that raise (#818; SimNotes, "A withdraw's way home that shoves the body
-#: over"). Kept, the shoulder or the wrist at its stop and the trunk still
-#: swaying, the solver gave up some of both: a hand went 4-7 cm aside for 4
-#: up, the jaw standing in the plate it had laid knocked it 1.8-4.1 cm by its
-#: rim (let go, 0.0-0.1), and the arm, short of its raise, was left held. Just
-#: over the 2 mm the solver calls there (`arms.IK_POS_TOL`): of 22 raises read
-#: tick by tick 12 missed by 2.0 at most, 10 by 22-130, none between.
+#: ...and one a push began (`off_a_push`) straight up whatever its turn
+#: (`_straight_up`): past this far off the raise's line by the solver's own
+#: miss, m, its turn is let go for the rest of that raise (#818; SimNotes, "A
+#: withdraw's way home that shoves the body over"). Kept, the shoulder or the
+#: wrist at its stop and the trunk still swaying, the solver gave up some of
+#: both: a hand went 4-7 cm aside for 4 up, the jaw standing in the plate it
+#: had laid knocked it 1.8-4.1 cm by its rim (let go, 0.0-0.1), and the arm,
+#: short of its raise, was left held. Just over the 2 mm the solver calls there
+#: (`arms.IK_POS_TOL`): of 22 raises read tick by tick 12 missed by 2.0 at
+#: most, 10 by 22-130, none between. ⚠ NEVER A STALL'S RAISE, A LEAN'S OR A
+#: REST'S: those bring their arms home as they are, and only they began the
+#: raises of 204 of the 220 flights that had one.
 RAISE_OFF_M = 0.003
 #: ...no joint of it told to turn faster than this from there, rad/s. Let go
 #: on the way up it needs 2.3 at most (five raises, three flights' plates and a
@@ -1929,6 +1932,9 @@ class Reach:
     self.homing = {s: False for s in hm.SIDES}
     self.held_for = {s: 0.0 for s in hm.SIDES}
     self.lifted = {s: 0 for s in hm.SIDES}
+    #: ...and whether a push's hold began the raise it is on (`_shoved`),
+    #: which goes straight up (`_straight_up`, #818).
+    self.off_a_push = {s: False for s in hm.SIDES}
     #: By side, the rest a hanging arm that read a push was drawn in to (#798,
     #: `_draw_in`), else None: its rest while it stays there (`rest_of`), left
     #: as the arm next goes out. And how long its reading has passed
@@ -3767,6 +3773,7 @@ class Reach:
     rolled past `TIP_ROLL_RAD` either way (`trunk_roll`).
     Its counts begun again: a raise's line never reads them, and the next way
     home has its whole hold; its way still to walk forgotten."""
+    self.off_a_push[side] = self._shove[side] >= HOME_TIP_S - 1e-9
     self._shove[side] = self._stall[side] = self._back[side] = 0.0
     self.homes[side] = []
     q = self._ease(side)
@@ -4503,8 +4510,10 @@ class Reach:
           there = self._line(s, dt)
         c = self.cmd[s]
         q, ep, _ = sm.solve(s, c.pos, c.rot)
-        if phase == "retreat" and self.lifted[s] and (c.rot is None or ep > RAISE_OFF_M):
-          # ...a raise whose arm cannot keep its place and its turn both
+        if (phase == "retreat" and self.lifted[s] and self.off_a_push[s]
+            and (c.rot is None or ep > RAISE_OFF_M)):
+          # ...a raise off a push whose arm cannot keep its place and its
+          # turn both
           q, ep = self._straight_up(s, dt)
         # Out of reach on its way or while it holds; pushing only on its
         # way in (a hold may carry a weight, and a pull pushes on purpose) --

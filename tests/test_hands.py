@@ -583,6 +583,7 @@ def _bare_reach():
   # ...nor a way home still to be read home by its drivers (#693's family)
   r.homing = {s: False for s in hm.SIDES}
   r.held_for, r.lifted = {s: 0.0 for s in hm.SIDES}, {s: 0 for s in hm.SIDES}
+  r.off_a_push = {s: False for s in hm.SIDES}
   # ...nor an arm drawn in for a push it read hanging at rest (#798): its
   # arms read at their rest, nobody else about, and nobody told
   r.drawn = {s: None for s in hm.SIDES}
@@ -1059,12 +1060,14 @@ def test_a_raise_its_arm_did_not_follow_is_left_held_there(monkeypatch):
 ON_THE_PLATE = np.array([-0.312, 0.063, -0.414, 1.111, -0.681, 0.017])
 
 
-def _raised_off_the_plate(roll: float, follows: bool = True, arm=ON_THE_PLATE):
-  """The arm held there (or at `arm`) and raised to its raise's end, the
-  trunk rolling `roll` degrees on the way as it sways back, its drivers reading
-  what they are told -- or, not `follows`, the arm where it was held: the
-  reach, how far beside its line each tick's joints were told to put the hand,
-  m, and the most a joint was told to turn in one, rad."""
+def _raised_off_the_plate(roll: float, follows: bool = True, arm=ON_THE_PLATE, pushed=True):
+  """The arm held there (or at `arm`) for the push it reads -- or, not
+  `pushed`, for another's reason -- and raised to its raise's end, the trunk
+  rolling `roll` degrees on the way as it sways back, its drivers reading what
+  they are told -- or, not `follows`, the arm where it was held: the reach, how
+  far beside its line each tick's joints were told to put the hand, m, and the
+  most a joint was told to turn in one, rad."""
+  from pluggybot.humanoid import reach as rc
   r = _stepped(_standing_reach())
   sm, drivers = r.self_model, r._pose
 
@@ -1077,6 +1080,7 @@ def _raised_off_the_plate(roll: float, follows: bool = True, arm=ON_THE_PLATE):
   r.sensed[sm.arm["left"]], r.q_cmd["left"] = arm, arm.copy()
   sm._set_arm("left", arm)
   r.phase["left"], r.homing["left"] = "home", True
+  r._shove["left"] = rc.HOME_TIP_S if pushed else 0.0
   r._held_home("left")
   return r, *_raise_walked(r, roll)
 
@@ -1142,6 +1146,15 @@ def test_a_raise_its_arm_can_make_keeps_its_turn(monkeypatch):
   monkeypatch.setattr(arms.SelfModel, "solve", solve)
   r, _, _ = _raised_off_the_plate(-1.0)
   assert r.phase["left"] == "home" and len(asked) >= 25 and all(asked)
+
+
+def test_a_raise_no_push_began_is_the_one_it_was():
+  """...and a raise a stall, a lean or an arm held at its rest began is left
+  as it was, its turn kept whatever it costs the place: they bring their arms
+  home (27 of the bar's 64 tables cleared have one), and each is a flight's
+  whole path from there on (#818)."""
+  r, beside, _ = _raised_off_the_plate(1.0, pushed=False)
+  assert r.lifted["left"] == 1 and np.allclose(beside[-1], [0.0, 0.054, 0.0], atol=0.002), "its turn let go"
 
 
 #: ...and one stretched up, its hand at 1.59 m: 5 cm higher is 4.4 out of its

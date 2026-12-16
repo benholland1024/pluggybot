@@ -13023,17 +13023,23 @@ place):
 | lobby 26 | 0.2, laid | 1.8, left held | 0.0, laid | 0.0, laid |
 | hall 184534573 (held twice; its plate dropped earlier, so never laid) | 1.3 | 4.1, left held | 0.1 | 0.2, then left held: dragged 26 |
 
-So a raise keeps its line. From the tick the solver's own miss passes
-`RAISE_OFF_M` its turn is let go for the rest of it, and a raise that can keep
-both is the one it was, bit for bit. Let go, it is solved on from where its
-joints were last told (0.003-0.022 rad a tick at the tables and a lid), and
-none is told to turn faster than `RAISE_RATE`: a door had held an arm past its
-own stops, where the place alone asked its wrist 0.31 rad round in one tick
-(0.13 with the turn kept). Raised back along the arm's own last stretch home
-instead, the hand keeps off the plate too, but that stretch need not climb: a
-door's came home the side way, up, and back along it the hand went down 22 cm.
-All of it holds for any raise, a stall's or a lean's of today's too: the hands'
-check on door 50090, left held at 20 deg until then, opens it.
+So a raise a push began keeps its line. From the tick the solver's own miss
+passes `RAISE_OFF_M` its turn is let go for the rest of it, and a raise that
+can keep both is the one it was, bit for bit. Let go, it is solved on from
+where its joints were last told (0.003-0.022 rad a tick at the tables and a
+lid), and none is told to turn faster than `RAISE_RATE`: a door had held an arm
+past its own stops, where the place alone asked its wrist 0.31 rad round in one
+tick (0.13 with the turn kept). Raised back along the arm's own last stretch
+home instead, the hand keeps off the plate too, but that stretch need not
+climb: a door's came home the side way, up, and back along it the hand went
+down 22 cm.
+
+**Only a raise a push began.** In 3,620 flights 220 had a raise, and in 204 of
+them only the older holds began it: a stall (163), an arm held at its rest, a
+lean of the trunk. Those raises keep their turn and are what they were: they
+bring their arms home, and let go there too a flight would go another way from
+there on for no reason of this rule's. Let go on a lean's raise as well, the
+hands' check on door 50090, left held at 20 deg, opened to 82 (one flight).
 
 **Its check stays the line's.** An arm `BLOCKED_M` from its raise's point is
 left held (`_raise_short`). Judged by where its joints were told to put the
