@@ -60,7 +60,8 @@ def _counted(monkeypatch):
     # ...a goal solve made, never one the memo answers: on a hit with slack
     # the next solve is the far point's
     memo = kw.get("memo")
-    at["goal"] = memo is None or rc._solve_key(sm, side, goal, start, seeded) not in memo
+    at["goal"] = (memo is None or rc._solve_key(sm, side, goal, start, seeded,
+                                              kw.get("seeds", rc.SEEDS)) not in memo)
     try:
       return f_ga(sm, side, goal, slack, start, seeded, **kw)
     finally:

@@ -16018,8 +16018,25 @@ A plan's arms at its pre-grasp and its goal turn no joint more than 90 degrees
 (`one_arm`, `FOLD_RAD`). A hand that is out takes a posture only where its own
 arm, from no seed, holds it where it is all the way there (`Reach._kept`), and
 goes on from that arm: a carry's and a pull's (`posture_for`, `path_for`) and
-#627's look (`_look`). Where none does, the plan tries its next posture, and
-the hand that is out is refused "out of reach", its body where it stands.
+#627's look (`_look`). Where none does, the hand is refused "out of reach", its
+body where it stands.
+
+**Which of a posture's arms, and which posture.** A plan tries every solve of a
+posture before the next posture (`_reached`). Left at the first solve's two
+folds, it bowed for an arm the posture had: over 120 loaded set-downs at the
+shop shelf's upper board the mean bow was 11.8 degrees and 35 went past 30;
+with the goal's other solves first 3.3 and 10, and where the pair had planned
+two folds (24) the base's own posture and arm each time. (The base bows 14.2,
+38 past 30.) And an arm turned over AS FAR AS IT GOES, its shoulder's roll on
+its stop, is a plan's last choice (`_over_on_its_stop`): after one, only a
+posture without a bow is tried for another. At the table's fork it was the
+least bent, where the base turns its waist 30 degrees and reaches by the side;
+from it the hand draws the fork 16 of its 23 cm home. Of 49 recorded table
+reaches the plan took the base's posture and fold in 40 so, in 23 without. The
+plainer line, ANY joint on its stop, did no better and searched 3.6 times as
+long: an arm by the side stands on its lower stop more often than not. The
+start turned over stays: without it 16 of the 120 took the grip half a turn
+round.
 
 **Why one is an angle and the other a walk.** Between a plan's two arms the
 most-turned joint has a gap: 20-48 degrees in one fold and 166-177 in two, as

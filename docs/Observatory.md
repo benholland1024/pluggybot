@@ -31,7 +31,8 @@ there took the grip half a turn round, with what the hand held upside down.
 
 And an arm found counts only where it is the arm it came from, moved. A solve
 that goes on past a stop can end folded the other way: a plan's hand now waits
-before its goal in the arm it goes in with, and a hand that is out takes its
+before its goal in the arm it goes in with, an arm turned over as far as it
+goes is taken last, and a hand that is out takes its
 body into another posture only where its own arm holds it all the way. Else the
 move is refused "out of reach", as before where no arm reached, and the body
 stays. With the first two parts alone the shop shelf's 1,200 tries fell 20

@@ -186,7 +186,7 @@ def test_a_procedures_carry_and_pull_hand_their_judge_on_and_the_loops_own_do_no
          "t": 0.3}
 
   def posture_for(side, pos, rot=None, onward=False, past=(), postures=None, judge=False,
-                  deepest=None):
+                  deepest=None, at=None):
     asked.append(("posture_for", judge))
     reach.trunked[side] = met if judge else None
     return None
@@ -413,12 +413,13 @@ def test_a_procedures_carry_judges_its_trunk_on_its_way_and_the_loops_own_does_n
     asked = []
     real = reach.posture_for
 
-    def spy(side, pos, rot=None, onward=False, past=(), postures=None, judge=False):
+    def spy(side, pos, rot=None, onward=False, past=(), postures=None, judge=False, at=None):
       if not asked:
         asked.append(("ask", judge))
         return tuple(float(v) for v in reach.posture)
       asked.append(("on its way", judge))
-      return real(side, pos, rot=rot, onward=onward, past=past, postures=postures, judge=judge)
+      return real(side, pos, rot=rot, onward=onward, past=past, postures=postures, judge=judge,
+                  at=at)
     monkeypatch.setattr(reach, "posture_for", spy)
     assert reach.carry("left", np.array([0.62, 0.10, 0.80]), verb=verb)
     _stepped(reach, lambda: len(asked) > 1 or reach.phase["left"] != "carry", 2.0)

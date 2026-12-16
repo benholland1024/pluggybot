@@ -43,6 +43,8 @@ FORK = arms.HandGoal(np.array([0.4296, 0.195, 0.7684]),
                      np.array([[0.0, 0.866, -0.5], [-1.0, 0.0, 0.0], [0.0, 0.5, 0.866]]), 1.0)
 FORK_FROM = np.array([0.0, 0.9, 0.0, 1.4, 0.0, 0.0])
 FORK_LEAN = reach.Lean(com=-0.0131, dy=-0.006, turn=-0.0123, roll=0.0034)
+#: ...and the least bent posture that reaches it.
+FORK_BOW = (-0.16, 0.3, 0.0)
 #: The shop shelf's can pushed on from its set-down (loop-1215's
 #: garden_148713647, which fell): the body in its bow as the robot read it,
 #: the left arm out over the top, and the place 15 cm back it is drawn to.
@@ -183,10 +185,34 @@ def test_a_planned_hand_waits_before_its_goal_in_the_arm_it_goes_in_with(carryin
   in the table's 32, and 2 falls)."""
   monkeypatch.setitem(carrying.q_cmd, "left", FORK_FROM)
   monkeypatch.setattr(carrying, "_lean", lambda: FORK_LEAN)
-  bowed, turned = (-0.16, 0.3, 0.0), (0.0, 0.0, -float(np.radians(30)))
-  found, *_ = carrying._planned("left", FORK, reach.APPROACH_M, (bowed, turned), True)
-  assert found is not None and tuple(found[0]) == turned, "the bow's two arms are two folds"
-  assert _apart(found[1], found[2]) < 45.0
+  found, *_ = carrying._planned("left", FORK, reach.APPROACH_M, (FORK_BOW,), False)
+  assert found is not None and _apart(found[1], found[2]) < 45.0
+
+
+def test_a_posture_is_left_only_once_none_of_its_arms_is_one_arm(carrying):
+  """At the first solve's two folds the posture's other arms come before
+  another posture: the crouch reaches this set-down by an arm over the top at
+  both ends. Left at the first, the plan took a bow of 32 degrees; 24 of 120
+  set-downs did so."""
+  crouch, bow = (-0.16, 0.0, 0.0), (-0.2, 0.55, 0.0)
+  found, *_ = carrying._planned("left", CROSSED, reach.APPROACH_M, (crouch, bow), True)
+  assert tuple(found[0]) == crouch, "the body bows for an arm the crouch has"
+  assert min(found[1][1], found[2][1]) > reach.FOLD_RAD and _apart(found[1], found[2]) < 45.0
+
+
+def test_an_arm_turned_over_as_far_as_it_goes_is_the_last_choice(carrying, monkeypatch):
+  """The fork's bow has one arm for both ends, its shoulder's roll on its
+  stop over the top, from which the hand cannot be drawn home. Beside a
+  turned waist it is not the plan's; with nothing else, it is."""
+  monkeypatch.setitem(carrying.q_cmd, "left", FORK_FROM)
+  monkeypatch.setattr(carrying, "_lean", lambda: FORK_LEAN)
+  turned = (0.0, 0.0, -float(np.radians(30)))
+
+  def planned(*postures):
+    return carrying._planned("left", FORK, reach.APPROACH_M, postures, False)[0]
+  alone, beside = planned(FORK_BOW), planned(FORK_BOW, turned)
+  assert np.degrees(alone[2][1]) > 170.0, "the bow has no such arm: the line tests nothing"
+  assert tuple(beside[0]) == turned and np.degrees(beside[2][1]) < 45.0
 
 
 STAND_Q = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
@@ -241,11 +267,16 @@ def test_where_no_posture_keeps_its_arm_the_move_is_refused_and_the_body_stays(c
   for d, v in ((carrying.phase, "hold"), (carrying.goal, at), (carrying.cmd, at), (carrying.report, None)):
     monkeypatch.setitem(d, "left", v)
   # ...the simulated robot under this drawing stands: its joints are not read
-  monkeypatch.setattr(carrying, "grip_now", lambda side: (at.pos.copy(), at.rot.copy()))
+  # -- its hand a load's sag under its command, and held there from now on
+  read, held, kept = at.pos - [0.0, 0.0, 0.015], [], carrying._kept
+  monkeypatch.setattr(carrying, "grip_now", lambda side: (read.copy(), at.rot.copy()))
+  monkeypatch.setattr(carrying, "_kept", lambda sm, side, posture, pos, rot:
+                      held.append(pos) or kept(sm, side, posture, pos, rot))
   asked = []
   monkeypatch.setattr(carrying, "hold_posture", lambda *a, **kw: asked.append(a))
   monkeypatch.setattr(reach, "CARRY_POSTURES", ((0.0, 0.0, 0.0),))
   assert carrying.out("left") and not carrying.carry("left", BACK.pos, verb=True)
   assert carrying.report["left"]["why"] == "out of reach" and carrying.report["left"]["moved"] == 0.0
   assert not asked and tuple(carrying.posture) == BOW
+  assert held and np.allclose(held, read), "followed from where it was told to be, not from where it is"
   assert carrying.phase["left"] == "hold" and carrying.cmd["left"] is at

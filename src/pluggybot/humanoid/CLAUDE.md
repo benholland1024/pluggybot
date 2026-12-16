@@ -91,8 +91,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ An arm found counts only where it is one arm, MOVED (#820, `one_arm`,
   `FOLD_RAD`; "One arm all the way"): a solve may now end in the arm's other
   fold, its shoulder by the side or over the top. A plan's arms at its
-  pre-grasp and its goal are one; and a hand that is OUT takes a posture only
-  where its own arm, from no seed, holds it there (`_kept`: `posture_for`,
+  pre-grasp and its goal are one, every solve of a posture tried before the
+  next posture (else it bows for an arm the posture had); one over the top with
+  its roll on its stop is the last choice (`_over_on_its_stop`: from there the
+  table's fork cannot be drawn home). And a hand that is OUT takes a posture
+  only where its own arm, from no seed, holds it there (`_kept`: `posture_for`,
   `path_for`, `_look`), else it is refused "out of reach" and the body stays.
   Given the stand by an arm folded the other way, the body rose out of its
   bow, its hand still in the shelf, and fell forward 1.2 s later.
