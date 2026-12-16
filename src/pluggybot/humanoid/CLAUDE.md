@@ -87,9 +87,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   reach's plan has a start turned over, the shoulder rolled past its side
   (`PLAN_SEEDS`' last): a solve from `SEEDS` seldom finds such an arm now, and
   without it one loaded set-down in eight over the shop shelf's upper board
-  was planned half a turn round, what the hand held upside down. ⚠ Never for a
-  hand that is OUT (`posture_for`, `path_for`, `_look`): it goes on from the
-  arm it has, and stops short in a posture only an arm turned over reaches.
+  was planned half a turn round, what the hand held upside down.
+- ⚠ An arm found counts only where it is one arm, MOVED (#820, `one_arm`,
+  `FOLD_RAD`; "One arm all the way"): a solve may now end in the arm's other
+  fold, its shoulder by the side or over the top. A plan's arms at its
+  pre-grasp and its goal are one; and a hand that is OUT takes a posture only
+  where its own arm, from no seed, holds it there (`_kept`: `posture_for`,
+  `path_for`, `_look`), else it is refused "out of reach" and the body stays.
+  Given the stand by an arm folded the other way, the body rose out of its
+  bow, its hand still in the shelf, and fell forward 1.2 s later.
 - ⚠ A plan makes no goal solve without slack that its slack pass saw come back
   none (#788, `_goal_arm`'s `memo`, one plan's own; "A plan's no-slack pass,
   remembered"): keyed on that solve's whole input bit for bit (the posed

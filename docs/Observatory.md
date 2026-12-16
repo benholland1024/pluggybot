@@ -10,15 +10,16 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### The arm's solve leaves out a joint on its stop, and a plan has a start for the arm turned over (#820, C46, `loop-820`) — opens when this PR is deployed
+### The arm's solve leaves out a joint on its stop, a plan has a start for the arm turned over, and a body moves only where the arm that is out follows (#820, C46, `loop-820b`) — opens when this PR is deployed
 
 **What the robots read**: the prompt and the session host's hello are byte
 for byte as they were (`aff39167…`, 77,341 characters, 17 sections, and
 `74896db2`, at `loop-staging` 49bb3fd6), and no line is new.
 
-**The change**, two parts deployed together (`SelfModel.solve`,
-`arms._past_stop`; `reach.PLAN_SEEDS`' last; SimNotes, "A joint on its stop, left
-out of the step"). Where the solve's step would turn a joint past the end of
+**The change**, three parts deployed together (`SelfModel.solve`,
+`arms._past_stop`; `reach.PLAN_SEEDS`' last; `reach.one_arm`, `Reach._kept`;
+SimNotes, "A joint on its stop, left out of the step" and "One arm all the
+way"). Where the solve's step would turn a joint past the end of
 its range it stands on, the step is worked out again without that joint: only
 held there after, the others still made the share that had counted on it, the
 answers walked away from a place the arm stood near, and one 10 ms tick could
@@ -27,6 +28,15 @@ from an arm turned over, its shoulder rolled past its side, which about half
 the set-downs over the shop shelf's upper board take: with the first part
 alone a solve from the other starts seldom found one, and one plan in eight
 there took the grip half a turn round, with what the hand held upside down.
+
+And an arm found counts only where it is the arm it came from, moved. A solve
+that goes on past a stop can end folded the other way: a plan's hand now waits
+before its goal in the arm it goes in with, and a hand that is out takes its
+body into another posture only where its own arm holds it all the way. Else the
+move is refused "out of reach", as before where no arm reached, and the body
+stays. With the first two parts alone the shop shelf's 1,200 tries fell 20
+times where 49bb3fd6's fell twice, and `set_table`'s check passed 21 of 32
+where it had passed 29.
 
 **Why** (#820). On the shop shelf's two jobs a try in 23 had such a jump (52
 of 1,200 flown on 49bb3fd6), and 12 of those 52 passed against 957 of the
@@ -48,9 +58,7 @@ degrees and passes as it did. The base's re-flight is the committed file but
 for the sign of a zero in 6 of its 671 lines. The site re-vendors it.
 
 **What it does not mend.** A reach to a place no arm holds still stands at the
-nearest. A hand the body carries down into a bow of 46 degrees or more
-(#627's look, a set-down low over a shelf) can still stop "out of reach": the
-bow was planned for an arm folded another way than the one that is out.
+nearest.
 
 **How it is read**: nothing new is logged. Off `procedures.jsonl` and the
 tasks' rows: a `reach`, a `withdraw` or a `move_hand` whose word is "out of

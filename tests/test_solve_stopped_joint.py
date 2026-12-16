@@ -26,14 +26,32 @@ TURN = np.array([[0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
 #: ...and an arm inside its ranges that nearly holds the place of its 37th
 #: tick: 6.5 cm and 4.4 deg off.
 NEAR = np.array([-0.2124, 0.2131, 0.0292, 2.0531, -0.3174, 1.7715])
-#: An arm as it carries a can, and two places `stock_shelf` asked for it
-#: before the shop shelf's upper board (A46's draws), the jaws closing to the
-#: left: one an arm of either fold reaches from the same crouch, one only an
-#: arm turned over, its shoulder rolled past its side.
+#: An arm as it carries a can, and places `stock_shelf` asked for it before
+#: the shop shelf's upper board (A46's draws), the jaws closing to the left:
+#: two that only an arm turned over goes in at, its shoulder rolled past its
+#: side -- at the first an arm at the side ends too, but waits 8 cm before it
+#: turned over -- and one that an arm of either fold reaches from one crouch.
 CARRYING = np.radians([9.0, 14.0, 0.0, 115.0, -16.0, 104.0])
 SQUARE = arms.frame((1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
-EITHER = arms.HandGoal(np.array([0.32797, 0.20553, 1.12362]), SQUARE, 1.0)
+CROSSED = arms.HandGoal(np.array([0.32797, 0.20553, 1.12362]), SQUARE, 1.0)
 OVER = arms.HandGoal(np.array([0.35, 0.23856, 1.09221]), SQUARE, 1.0)
+EITHER = arms.HandGoal(np.array([0.39, 0.185, 1.05]), SQUARE, 1.0)
+#: `set_table`'s fork on its counter, the hand 30 deg below level, the arm
+#: that asks for it and how the robot read itself standing (loop-1215's
+#: table_3).
+FORK = arms.HandGoal(np.array([0.4296, 0.195, 0.7684]),
+                     np.array([[0.0, 0.866, -0.5], [-1.0, 0.0, 0.0], [0.0, 0.5, 0.866]]), 1.0)
+FORK_FROM = np.array([0.0, 0.9, 0.0, 1.4, 0.0, 0.0])
+FORK_LEAN = reach.Lean(com=-0.0131, dy=-0.006, turn=-0.0123, roll=0.0034)
+#: The shop shelf's can pushed on from its set-down (loop-1215's
+#: garden_148713647, which fell): the body in its bow as the robot read it,
+#: the left arm out over the top, and the place 15 cm back it is drawn to.
+BOW = (-0.2, 0.55, 0.0)
+BOWED = reach.Lean(com=0.0245, dx=0.0004, dy=-0.0062, turn=-0.0366, roll=0.0227, at=BOW,
+                   held=(-0.1998, 0.5542, -0.0012))
+SET_DOWN = np.array([-0.05, 2.5574, 0.262, 1.4759, -0.3415, 0.9572])
+BACK = arms.HandGoal(np.array([0.3983, 0.2265, 1.0091]),
+                     np.array([[0.0, 0.0, -1.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), 1.0)
 
 
 @pytest.fixture(scope="module")
@@ -129,7 +147,7 @@ def carrying():
   return fl
 
 
-@pytest.mark.parametrize("place", (EITHER, OVER), ids=("either fold", "turned over"))
+@pytest.mark.parametrize("place", (CROSSED, OVER), ids=("crossed", "turned over"))
 def test_a_loaded_set_down_is_planned_in_the_grip_it_was_asked(carrying, place):
   """Held at their stops, the solves from an arm at the robot's side stay in
   its fold. The clip used to throw one across to an arm turned over, and that
@@ -153,18 +171,81 @@ def test_a_natural_arm_wins_over_one_turned_over_in_the_same_posture(carrying, m
   assert abs(rolled(CARRYING)) < 45.0
 
 
-def test_a_hand_that_is_out_is_given_no_posture_only_an_arm_turned_over_reaches(carrying, monkeypatch):
-  """The start turned over is a plan's, never a hand's that is out: that one
-  goes on from the arm it has. With it among `posture_for`'s starts this
-  carry was given a bow of 32 degrees that only an arm turned over reaches,
-  the hand 6.7 cm short of its place there: of 150 random carries the start
-  moved 14, and the arm as it was could follow none of them."""
+def _apart(a, b) -> float:
+  return float(np.degrees(np.abs(np.asarray(a) - np.asarray(b)).max()))
+
+
+def test_a_planned_hand_waits_before_its_goal_in_the_arm_it_goes_in_with(carrying, monkeypatch):
+  """A plan's two arms, 8 cm before its goal and at it, are one arm moved.
+  Planned apart, the fork's was at the robot's side on the fork and over the
+  top before it, 176 degrees off: the hand went in over the top, and the pull
+  home stood the body up by an arm it did not have (the fork dropped 9 times
+  in the table's 32, and 2 falls)."""
+  monkeypatch.setitem(carrying.q_cmd, "left", FORK_FROM)
+  monkeypatch.setattr(carrying, "_lean", lambda: FORK_LEAN)
+  bowed, turned = (-0.16, 0.3, 0.0), (0.0, 0.0, -float(np.radians(30)))
+  found, *_ = carrying._planned("left", FORK, reach.APPROACH_M, (bowed, turned), True)
+  assert found is not None and tuple(found[0]) == turned, "the bow's two arms are two folds"
+  assert _apart(found[1], found[2]) < 45.0
+
+
+STAND_Q = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
+
+
+def _bowed(carrying, monkeypatch):
+  """The set-down's hand out, its body in the bow; where its hand is."""
+  monkeypatch.setitem(carrying.q_cmd, "left", SET_DOWN)
+  monkeypatch.setattr(carrying, "posture", np.array(BOW))
+  monkeypatch.setattr(carrying.stand, "posture", np.array(BOW[:2]) + carrying.trim)
+  monkeypatch.setattr(carrying, "_lean", lambda: BOWED)
+  reach.statue(carrying.self_model, BOW, STAND_Q, carrying._arms(), BOWED, fast=True)
+  pos, rot = carrying.self_model.grip_pose("left")
+  assert pos == pytest.approx([0.547, 0.226, 0.998], abs=0.005), "the bow is not the one flown"
+  return pos, rot
+
+
+def test_a_hand_that_is_out_takes_its_body_only_where_its_own_arm_follows(carrying, monkeypatch):
+  """The hand holds still while its body takes a posture, so the arm that
+  holds it there is the one that is out. Searched from every start, this
+  carry was given the stand, by an arm whose shoulder's roll was 120 degrees
+  off: the body rose out of its bow with the hand still inside the shelf, and
+  fell forward 1.2 s later (19 of the shop shelf's 1,200)."""
+  at = _bowed(carrying, monkeypatch)
+  got = carrying.posture_for("left", BACK.pos, rot=BACK.rot)
+  assert got is not None and got not in (BOW, (0.0, 0.0, 0.0)), got
+  # ...followed there in steps ten times as fine as the rule's: never lost
+  monkeypatch.setattr(reach, "KEPT_DT", reach.KEPT_DT / 10.0)
   sm = carrying._planner_model()
-  reach.statue(sm, (0.0, 0.0, 0.0), np.zeros(len(hm.JOINT_NAMES)), carrying._arms(), carrying._lean(), fast=True)
-  held, *_ = reach.solve_seeded(sm, "left", np.array([0.28, 0.252, 0.968]), SQUARE, CARRYING)
-  monkeypatch.setitem(carrying.q_cmd, "left", held)
-  to = np.array([0.332, 0.262, 1.091])
-  assert carrying.posture_for("left", to, SQUARE) is not None
-  # ...the planner's model stands as it left it, in that posture
-  sm._set_arm("left", held)
-  assert sm.solve("left", to, SQUARE, iters=80)[1] < reach.REACH_POS_TOL
+  reach.statue(sm, got, STAND_Q, carrying._arms(), BOWED, fast=True)
+  assert carrying._kept(sm, "left", got, *at) is not None
+
+
+def test_an_arm_is_followed_into_a_posture_never_judged_by_its_end_alone(carrying, monkeypatch):
+  """In the stand this arm, solved there once, holds its hand's place to a
+  millimetre; on the body's way up it loses it. (Judged at its end and by how
+  far its joints turn, one posture in five it was given lost the hand.)"""
+  at = _bowed(carrying, monkeypatch)
+  sm, stand = carrying._planner_model(), (0.0, 0.0, 0.0)
+  reach.statue(sm, stand, STAND_Q, carrying._arms(), BOWED, fast=True)
+  sm._set_arm("left", SET_DOWN)
+  _, ep, er = sm.solve("left", *at, iters=80)
+  assert ep < reach.PATH_POS_TOL and er < reach.HOLD_ROT_TOL, "the premise: its end alone says yes"
+  reach.statue(sm, stand, STAND_Q, carrying._arms(), BOWED, fast=True)
+  assert carrying._kept(sm, "left", stand, *at) is None
+
+
+def test_where_no_posture_keeps_its_arm_the_move_is_refused_and_the_body_stays(carrying, monkeypatch):
+  """No posture the hand's own arm follows into: the carry is refused as one
+  out of reach is, in those words, and neither the hand nor the body moves."""
+  at = arms.HandGoal(*_bowed(carrying, monkeypatch), 1.0)
+  for d, v in ((carrying.phase, "hold"), (carrying.goal, at), (carrying.cmd, at), (carrying.report, None)):
+    monkeypatch.setitem(d, "left", v)
+  # ...the simulated robot under this drawing stands: its joints are not read
+  monkeypatch.setattr(carrying, "grip_now", lambda side: (at.pos.copy(), at.rot.copy()))
+  asked = []
+  monkeypatch.setattr(carrying, "hold_posture", lambda *a, **kw: asked.append(a))
+  monkeypatch.setattr(reach, "CARRY_POSTURES", ((0.0, 0.0, 0.0),))
+  assert carrying.out("left") and not carrying.carry("left", BACK.pos, verb=True)
+  assert carrying.report["left"]["why"] == "out of reach" and carrying.report["left"]["moved"] == 0.0
+  assert not asked and tuple(carrying.posture) == BOW
+  assert carrying.phase["left"] == "hold" and carrying.cmd["left"] is at

@@ -537,8 +537,8 @@ SEEDS = ((0.0, 0.1, 0.0, 0.3, 0.0, 0.0), (-1.4, 0.1, 0.0, 0.3, 0.0, 0.0),
 #: (#820: a joint on its stop is asked nothing past it): without it one
 #: set-down in eight over the shop shelf's upper board was planned half a
 #: turn round, the can in the hand set down on its head. ⚠ Never for a hand
-#: that is OUT (`posture_for`, `path_for`, `_look`): it goes on from the arm
-#: it has, and stops short in a posture only an arm turned over reaches.
+#: that is OUT (`posture_for`, `path_for`, `_look`): it goes on by the arm it
+#: has, alone (`Reach._kept`).
 PLAN_SEEDS = (*SEEDS, (0.0, 2.7, 0.1, 1.6, 0.0, 0.0))
 _MIRRORED = (1, 2, 5)
 #: ...and the postures a hand that is out may take while it is carried
@@ -1002,6 +1002,27 @@ def _goal_arm(sm: SelfModel, side: str, goal: HandGoal, slack: bool, start=None,
   return q_goal if q_far is not None else None
 
 
+#: One arm, moved, or another FOLD of it (#820): the most any joint turns
+#: between a plan's arms at its goal and 8 cm before it, rad. As flown 20-48
+#: deg in one fold and 166-177 in two; of 1,500 random reaches the widest pair
+#: of one fold 120, the narrowest of two 57, and 90 wrong for ten (five of
+#: each). ⚠ Never for a hand held still while its body moves, where there is
+#: no such gap (`Reach._kept`).
+FOLD_RAD = math.radians(90.0)
+#: How far apart a hand held still is asked for as its body takes a posture,
+#: s of the posture's ramp (`Reach._kept`): of 1,504 postures one every 0.1 s
+#: says what one every 0.02 s does but for 2, one every 0.4 s but for 23.
+KEPT_DT = 0.1
+
+
+def one_arm(q: np.ndarray, was: np.ndarray) -> bool:
+  """Whether the arm `q` is the arm `was`, moved: no joint further than
+  `FOLD_RAD` off it. Else it is another FOLD of the arm -- the shoulder's roll
+  on its stop by the side, or over the top -- which no hand that holds still
+  turns into."""
+  return float(np.abs(np.asarray(q) - was).max()) <= FOLD_RAD
+
+
 def _reached_from(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
                   pre: HandGoal, slack: bool, lean: "Lean | None", arms: dict | None, start,
                   seeded: bool = True, memo: dict | None = None, seeds=SEEDS):
@@ -1011,7 +1032,9 @@ def _reached_from(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandG
   then balanced with it where that solve put it and solved again from
   there, as an arm held out moves the trunk; or None. The goal's first
   solve nearest `start` (`solve_seeded`), or -- not `seeded` -- from `start`
-  alone first; its goal solves through `memo` (`_goal_arm`)."""
+  alone first; its goal solves through `memo` (`_goal_arm`). ⚠ BOTH ARE ONE
+  ARM (`one_arm`): planned by the side at a fork and over the top 8 cm
+  before it, the hand went in over the top and could not bring it home."""
   others = dict(arms or {})
   statue(sm, posture, q0, others, lean, fast=True)
   if out_of_reach(sm, side, goal.pos, REACH_MARGIN_M if slack else 0.0):
@@ -1024,7 +1047,7 @@ def _reached_from(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandG
   if q is None:
     return None
   q_pre = _reaching(sm, side, pre.pos, pre.rot, q, seeded=False, seeds=seeds)
-  return None if q_pre is None else (q_pre, q)
+  return None if q_pre is None or not one_arm(q_pre, q) else (q_pre, q)
 
 
 #: Two of the goal's solves are one arm within this of each other, rad,
@@ -1590,6 +1613,20 @@ def _slerp(a: np.ndarray, b: np.ndarray, f: float) -> np.ndarray:
     return q / np.linalg.norm(q)
   th = math.acos(dot)
   return (math.sin((1.0 - f) * th) * a + math.sin(f * th) * b) / math.sin(th)
+
+
+def _on_its_way(d, a: np.ndarray, b: np.ndarray, shown, posture, w0: float, at) -> None:
+  """A drawing's joints (`d.qpos`) with the body between `a`, as it read itself
+  with its commands at `shown` (height, pitch) and `w0`, and `b`, its statue in
+  `posture`, as they read `at` (height, pitch): each its own part of the way,
+  the rest as `b` has it. The waist and the arms are the caller's."""
+  fh, fp = _progress(at[0], shown[0], posture[0]), _progress(at[1], shown[1], posture[1])
+  fw = _progress(at[2], w0, posture[2])
+  f = fp if fp is not None else fh if fh is not None else fw if fw is not None else 1.0
+  d.qpos[:] = b
+  d.qpos[0:2] = a[0:2] + (b[0:2] - a[0:2]) * f
+  d.qpos[2] = a[2] + (b[2] - a[2]) * (fh if fh is not None else f)
+  d.qpos[3:7] = _slerp(a[3:7], b[3:7], f)
 
 
 def _progress(x: float, x0: float, x1: float) -> float | None:
@@ -2173,14 +2210,8 @@ class Reach:
     arm = {s: sm.qadr[sm.arm[s]] for s in hm.SIDES}
     parts, held = [], None
     for t, h, p, w, q in clock:
-      fh, fp = _progress(h, shown[0], posture[0]), _progress(p, shown[1], posture[1])
-      fw = _progress(w, w0, posture[2])
-      f = fp if fp is not None else fh if fh is not None else fw if fw is not None else 1.0
       d = sm.d
-      d.qpos[:] = b
-      d.qpos[0:2] = a[0:2] + (b[0:2] - a[0:2]) * f
-      d.qpos[2] = a[2] + (b[2] - a[2]) * (fh if fh is not None else f)
-      d.qpos[3:7] = _slerp(a[3:7], b[3:7], f)
+      _on_its_way(d, a, b, shown, posture, w0, (h, p, w))
       d.qpos[waist] = w
       d.qpos[arm[side]] = q
       d.qpos[arm[other]] = self.q_cmd[other]
@@ -2403,12 +2434,7 @@ class Reach:
     if phase != "move":
       return False
     self.hold_posture(*self.posture_now())
-    # the grip its commanded joints put it at, the body as last posed
-    sm = self._planner_model()
-    sm.q = self.self_model.q.copy()
-    sm.d.qpos[:] = self.self_model.d.qpos
-    sm._set_arm(side, self.q_cmd[side])
-    pos, rot = sm.grip_pose(side)
+    pos, rot = self._put(side)
     k = self.goal[side].stiffness
     self.goal[side], self.cmd[side] = HandGoal(pos.copy(), rot.copy(), k), HandGoal(pos, rot, k)
     self.q_to[side] = self.q_cmd[side].copy()
@@ -2516,17 +2542,59 @@ class Reach:
       self._planner = SelfModel()
     return self._planner
 
+  def _put(self, side: str) -> tuple[np.ndarray, np.ndarray]:
+    """Where a hand's commanded joints put its grip, stance frame, and its
+    turn, the body as last posed: off no sensor, whose read would draw on its
+    noise."""
+    sm = self._planner_model()
+    sm.q = self.self_model.q.copy()
+    sm.d.qpos[:] = self.self_model.d.qpos
+    sm._set_arm(side, self.q_cmd[side])
+    return sm.grip_pose(side)
+
+  def _kept(self, sm: SelfModel, side: str, posture, pos, rot) -> np.ndarray | None:
+    """The arm that is out, followed as its body goes into `posture` -- `sm`
+    posed as its statue there, and left so, with this arm -- its grip held at
+    `pos` and `rot`: solved on from itself, sample by sample on the commands'
+    clocks (`swing_clock`, `KEPT_DT` apart), as a look's swing is (`_swing`).
+    None where it loses that place on its way (a path's tolerances). ⚠ NO
+    OTHER START'S ARM STANDS IN FOR IT (#820): the hand holds still while its
+    body takes a posture, so the arm that has to get there is the one that is
+    out. Given the stand by an arm 109-224 deg off it, the body rose out of
+    its bow, its hand still 0.67 m ahead inside the shop shelf, and fell
+    forward. ⚠ FOLLOWED, NEVER JUDGED BY HOW FAR ITS JOINTS TURN, as a plan's
+    two arms are (`FOLD_RAD`): of 1,504 postures at asks as they were flown
+    the hand is held into 286, a joint turned up to 203 deg, and a bound of 90
+    refuses 49 of those and takes 65 that lose it on the way."""
+    d, waist = sm.d, sm.qadr[sm.waist]
+    a, b = self.self_model.d.qpos.copy(), d.qpos.copy()
+    shown, w0 = self.stand.posture - self.trim, float(self.waist_cmd[0])
+    q = self.q_cmd[side]
+    clock = swing_clock(shown, posture, w0, float(self.waist_speed[0]), q, [],
+                        self.every * self.m.opt.timestep, every=KEPT_DT)
+    for _, h, p, w, _ in clock[1:]:
+      _on_its_way(d, a, b, shown, posture, w0, (h, p, w))
+      sm.q[sm.waist] = d.qpos[waist] = w
+      sm._set_arm(side, q)
+      q, ep, er = sm.solve(side, pos, rot)
+      if ep >= PATH_POS_TOL or er >= HOLD_ROT_TOL:
+        return None
+    d.qpos[:], sm.q[sm.waist] = b, b[waist]
+    sm._set_arm(side, q)
+    return q
+
   def posture_for(self, side: str, pos, rot=None, onward: bool = False,
                   past=(), postures=None, judge: bool = False,
                   deepest: tuple | None = None) -> tuple | None:
     """The least-bent posture (`CARRY_POSTURES`: the legs' and the waist's)
     from which `side`'s grip reaches `pos` -- turned to `rot`, or at any
     turn -- on the robot's model of itself as it would stand in each, its
-    arms where they are (`statue`, as it reads itself standing: `Lean`), the
-    arm starting where it is and from `SEEDS`; or None if none reaches it.
+    arms where they are (`statue`, as it reads itself standing: `Lean`), by
+    the arm that is out alone: it holds its hand where it is in that posture
+    (`_kept`) and goes on to `pos` from there; or None if none reaches it.
     `onward`: a held hand going on, whose arm missed `pos` in the posture it
-    holds -- another posture, from the arm as it is alone, and none of
-    `past`; `postures`, those alone (`keep`). ⚠ AS IT STANDS, NEVER A STATUE
+    holds -- another posture, and none of `past`; `postures`, those alone
+    (`keep`). ⚠ AS IT STANDS, NEVER A STATUE
     BALANCED AT ITS SOLES' MIDDLE: a carry re-planned on one took the
     posture it held again, and ended out of reach (#626, #627). `judge`: a
     procedure's, each posture it would change to passed over where its trunk
@@ -2536,14 +2604,11 @@ class Reach:
     tolerance (a pull's, `pull`, #795: `_past_bound`)."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
-    lean, arms = self._lean(), self._arms()
-    starts = [self.q_cmd[side]] + ([] if onward else [seed(side, s_) for s_ in SEEDS])
+    lean, arms, at = self._lean(), self._arms(), self._put(side)
     here = tuple(float(v) for v in self.posture)
-    # the posture it holds first, where it still reaches: a change of
-    # posture mid-move is a change of the arm's whole branch -- ⚠ and going
-    # on, never the posture it holds, from a fresh seed: up a lid's arc the
-    # arm stood at its elbow's stop 2 cm short of its way for 9 s, while
-    # another branch of the same posture "reached" (#525)
+    # the posture it holds first, where it still reaches: a change of posture
+    # moves the whole body under a hand that is out -- ⚠ and going on, never
+    # the posture it holds: its arm has just missed there
     if postures is not None:
       order = list(postures)
     else:
@@ -2562,19 +2627,17 @@ class Reach:
       if not stands(sm, posture, q0) or out_of_reach(sm, side, pos, -LEAN_MOST_M):
         continue
       statue(sm, posture, q0, arms, lean, fast=True)
-      if out_of_reach(sm, side, pos):
+      if out_of_reach(sm, side, pos) or self._kept(sm, side, posture, *at) is None:
         continue
-      for start in starts:
-        sm._set_arm(side, start)
-        q, ep, er = sm.solve(side, pos, rot, iters=80)
-        if ep < REACH_POS_TOL and er < REACH_ROT_TOL:
-          # ...and a procedure's, its trunk walked into it and back up (#763)
-          met = (None if view[0] is None or tuple(float(v) for v in posture) in held
-                 else self._trunk(posture, {**arms, **_arm(side, q)}, lean, view))
-          if met is None:
-            return tuple(posture)
-          self.trunked[side] = self.trunked[side] or met
-          break
+      q, ep, er = sm.solve(side, pos, rot, iters=80)
+      if ep >= REACH_POS_TOL or er >= REACH_ROT_TOL:
+        continue
+      # ...and a procedure's, its trunk walked into it and back up (#763)
+      met = (None if view[0] is None or tuple(float(v) for v in posture) in held
+             else self._trunk(posture, {**arms, **_arm(side, q)}, lean, view))
+      if met is None:
+        return tuple(posture)
+      self.trunked[side] = self.trunked[side] or met
     return None
 
   def path_for(self, side: str, poses, rot=None, postures=None,
@@ -2582,7 +2645,8 @@ class Reach:
     """A posture (`CARRY_POSTURES`, the least bent first) from which `side`'s grip
     FOLLOWS `poses` (stance frame) in turn at the turn `rot` -- or at each
     pose its own, where `rot` is a list -- the first
-    solved from the seeds, each next ON from the last, as a moving arm must
+    solved from the seeds, or, the hand out there, from its own arm alone
+    (`_kept`), each next ON from the last, as a moving arm must
     -- or None: on the robot as it stands in the posture it holds (below),
     else as it would stand in another (`statue`, as it reads itself
     standing: `Lean`), its arms where they are and this one, point by point,
@@ -2635,19 +2699,22 @@ class Reach:
         sm.q = self.self_model.q.copy()
         sm.d.qpos[:] = self.self_model.d.qpos
         mujoco.mj_kinematics(sm.m, sm.d)
-        q, ep, er = sm.q[sm.arm[side]].copy(), 0.0, 0.0
+        q = sm.q[sm.arm[side]].copy()
       else:
-        # another posture than the one it holds: where it is held there,
-        # from the arm as it is or any other way (the live solve carries the
-        # arm there as the body moves)
+        # another posture than the one it holds: where it is held there, by
+        # the arm that is out alone (`_kept`); a path planned before its
+        # reach, by any start's
         if not stands(sm, posture, q0) or out_of_reach(sm, side, poses[0], -LEAN_MOST_M):
           continue
         statue(sm, posture, q0, arms, lean, fast=True)
         if out_of_reach(sm, side, poses[0]):
           continue
-        q, ep, er = solve_seeded(sm, side, poses[0], rots[0],
-                                 self.q_cmd[side] if out else None)
-      if ep >= PATH_POS_TOL or er >= HOLD_ROT_TOL:
+        if out:
+          q = self._kept(sm, side, posture, poses[0], rots[0])
+        else:
+          q, ep, er = solve_seeded(sm, side, poses[0], rots[0])
+          q = q if ep < PATH_POS_TOL and er < HOLD_ROT_TOL else None
+      if q is None:
         continue
       reach0 = float(np.linalg.norm(poses[0] - sm.d.xpos[shoulder_id]))
       for p, r_ in zip(poses[1:], rots[1:]):
@@ -2935,14 +3002,23 @@ class Reach:
     # ...a procedure's look judges its trunk too (#763): what it saw since its
     # feet moved
     view = self._trunk_view() if seen is not None else (None, None)
+    hand, own = self.cmd[side], {here: self.q_cmd[side]}
     chosen = first = None
     for slack in (True, False):
       for posture in (tuple(float(v) for v in p_) for p_ in self.allowed[side]):
         if (posture in gone or not stands(sm, posture, q0)
             or out_of_reach(sm, side, goal.pos, -LEAN_MOST_M)):
           continue
-        got = _reached(sm, side, posture, q0, goal, pre, slack, lean, arms, self.q_cmd[side])
-        if got is None:
+        # ...by the arm that is out alone, as it holds its grip while the body
+        # goes there (`_kept`), and in from that one: no other start's
+        if posture not in own:
+          statue(sm, posture, q0, arms, lean, fast=True)
+          own[posture] = self._kept(sm, side, posture, hand.pos, hand.rot)
+        if own[posture] is None:
+          continue
+        got = _reached(sm, side, posture, q0, goal, pre, slack, lean, arms, own[posture],
+                       seeds=())
+        if got is None or not one_arm(got[0], own[posture]):
           continue
         q_pre, q = got[:2]
         if (seen is not None and posture != here

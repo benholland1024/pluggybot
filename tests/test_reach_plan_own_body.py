@@ -203,6 +203,7 @@ def _looking(monkeypatch, inside, here=SQUARE[0]):
   r.stand = NS(settled=True)
   r._posture_there = lambda dt: True
   r._lean = lambda: rc.Lean()
+  r._kept = lambda sm, side, *a: r.q_cmd[side]
 
   def hold(height, pitch, waist=0.0):
     r.posture = np.array([height, pitch, waist], dtype=float)
@@ -210,14 +211,15 @@ def _looking(monkeypatch, inside, here=SQUARE[0]):
   r.hold_posture = hold
   monkeypatch.setattr(rc, "stands", lambda sm, posture, q0: True)
   monkeypatch.setattr(rc, "out_of_reach", lambda *a, **kw: False)
-  marks = {(p, w): np.full(len(hm.ARM), 10.0 * k + j) for k, p in enumerate(SQUARE)
+  # ...arms of the fold the hand is out in, each told from the others
+  q = r.self_model.solve("left", np.array([0.32, 0.2, 0.9]), None)[0]
+  marks = {(p, w): q + 0.1 * k + 0.01 * j for k, p in enumerate(SQUARE)
            for j, w in enumerate(("pre", "goal"))}
   monkeypatch.setattr(rc, "_reached", lambda sm, side, posture, *a, **kw: (
     marks[(tuple(posture), "pre")], marks[(tuple(posture), "goal")]))
   monkeypatch.setattr(rc, "in_trunk", lambda side, *arms: (
     {"part": "torso", "m": -0.01} if any(np.array_equal(q, marks[key]) for q in arms for key in inside)
     else None), raising=False)
-  q = r.self_model.solve("left", np.array([0.32, 0.2, 0.9]), None)[0]
   r.q_cmd["left"], r.q_to["left"] = q.copy(), q.copy()
   r.self_model._set_arm("left", q)
   r.goal["left"] = HandGoal(np.array([0.40, 0.2, 0.9]), None, 1.0)

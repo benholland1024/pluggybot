@@ -33,6 +33,11 @@ from test_reach_swing import _floor
 #: there from that bow since #820.)
 LOW = HandGoal(np.array([0.418, 0.374, 0.757]), None, 1.0)
 DEEP = (-0.25, 1.1, math.radians(60))
+#: The left arm OUT near it from the stand, whose own fold reaches it from the
+#: deepest bow too (a hand that is out goes on by its own arm, #820): held
+#: 17 cm short of it, and at its pre-grasp.
+OUT = np.radians([2.0, 28.0, 4.0, 50.0, 26.0, 0.0])
+AT_PRE = np.radians([-31.0, 20.0, 1.0, 18.0, 0.0, 0.0])
 #: ...and three postures, the search kept short: the stand, the deepest bow
 #: -- the one today's plan takes there -- and past it the stand turned 45 deg
 #: the other way, which reaches it too.
@@ -136,6 +141,7 @@ def test_a_look_passes_over_a_posture_whose_trunk_meets_what_it_saw():
   pre = rc.pregrasp(LOW)
   for seen, takes in ((None, True), (_board(0.42), False)):
     reach.trunk_view = None if seen is None else (lambda s=seen: s)
+    reach.q_cmd["left"] = AT_PRE
     reach.goal["left"] = LOW
     reach.cmd["left"] = HandGoal(pre.pos.copy(), LOW.rot, 1.0)
     reach.allowed["left"], reach.left["left"], reach.looks["left"] = [DEEP], [], 0
@@ -146,7 +152,7 @@ def test_a_look_passes_over_a_posture_whose_trunk_meets_what_it_saw():
   reach.trunk_view = None
 
 
-def test_a_procedures_carry_and_pull_pass_over_a_posture_whose_trunk_meets_what_it_saw(floor):
+def test_a_procedures_carry_and_pull_pass_over_a_posture_whose_trunk_meets_what_it_saw(floor, monkeypatch):
   """`posture_for` and `path_for` judging (a procedure's carry or pull, at
   its ask and on its way): the low place from the stand plans the deepest bow
   turned 60 deg; judged with the board seen 0.42 m ahead it is passed over,
@@ -154,6 +160,7 @@ def test_a_procedures_carry_and_pull_pass_over_a_posture_whose_trunk_meets_what_
   today's."""
   board = _board(0.42)
   short = ((0.0, 0.0, 0.0), DEEP)
+  monkeypatch.setitem(floor.q_cmd, "left", OUT)
   floor.trunk_view = lambda: board
   try:
     assert floor.posture_for("left", LOW.pos, rot=LOW.rot, postures=short) == DEEP, "the premise"

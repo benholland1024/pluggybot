@@ -1345,7 +1345,8 @@ def test_a_procedures_carry_that_loses_its_grip_ends_where_the_hand_is():
 
 def test_a_held_hand_going_on_takes_another_posture_from_its_arm_as_it_is(monkeypatch):
   """Up a lid's arc an arm stood at its elbow's stop 2 cm short of its way
-  for 9 s, while a fresh seed "reached" in the posture it held (#525)."""
+  for 9 s, while a fresh seed "reached" in the posture it held (#525). Nor a
+  hand told on from where it holds (#820)."""
   r = _bare_reach()
   posed, starts = [], []
   # each posture (the legs' and the waist's) posed as its statue, in reach
@@ -1361,18 +1362,21 @@ def test_a_held_hand_going_on_takes_another_posture_from_its_arm_as_it_is(monkey
       return None, (0.0 if posed[-1] == (0.0, 0.15, 0.0) else 1.0), 0.0
   r._planner = Planner()
   r.q_cmd["left"] = np.full(len(hm.ARM), 0.3)
+  # ...its arm follows into each
+  r._put = lambda side: (H, None)
+  r._kept = lambda sm, side, *a: sm._set_arm(side, r.q_cmd[side]) or r.q_cmd[side]
   assert r.posture_for("left", H, onward=True) == (0.0, 0.15, 0.0)
   assert (0.0, 0.0, 0.0) not in posed
   posed.clear()
   starts.clear()
   assert r.posture_for("left", H) == (0.0, 0.15, 0.0)
-  assert posed[0] == (0.0, 0.0, 0.0) and len(starts) > len(posed)
+  assert posed[0] == (0.0, 0.0, 0.0) and len(starts) == len(posed)
   # ...from the arm as it is alone, never a seed: where a seed alone
-  # reaches, going on finds nothing
+  # reaches, nothing is found
   Planner.solve = lambda self, side, pos, rot, iters=80: (
     None, 1.0 if np.allclose(starts[-1], 0.3) else 0.0, 0.0)
   assert r.posture_for("left", H, onward=True) is None
-  assert r.posture_for("left", H) is not None
+  assert r.posture_for("left", H) is None
 
 
 def test_a_pull_whose_arm_misses_goes_on_and_never_back_to_a_posture_it_left():

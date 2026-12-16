@@ -149,12 +149,13 @@ def _at_pre_grasp(monkeypatch, reaching, first, allowed):
   """A bare reach's left hand at its pre-grasp, in `first`, its body there
   and still; a posture puts its goal in reach where `reaching` says so, as
   the robot reads itself standing (`_reached` stubbed; the lean whatever it
-  reads)."""
+  reads), and its arm holds it there as the body goes into any."""
   r = _stepped(_standing_reach())
   r.stand = NS(settled=True)
   there = {"now": True}
   r._posture_there = lambda dt: there["now"]
   r._lean = lambda: rc.Lean(com=-0.02)
+  r._kept = lambda sm, side, *a: r.q_cmd[side]
 
   def hold(height, pitch, waist=0.0):
     r.posture = np.array([height, pitch, waist], dtype=float)
@@ -164,7 +165,7 @@ def _at_pre_grasp(monkeypatch, reaching, first, allowed):
   monkeypatch.setattr(rc, "stands", lambda sm, posture, q0: True)
   monkeypatch.setattr(rc, "out_of_reach", lambda *a, **kw: False)
 
-  def reached(sm, side, posture, q0, goal, pre, slack, lean, arms, start):
+  def reached(sm, side, posture, q0, goal, pre, slack, lean, arms, start, **kw):
     asked.append((tuple(posture), slack, lean))
     return (start, start) if reaching(tuple(posture), slack) else None
   monkeypatch.setattr(rc, "_reached", reached)

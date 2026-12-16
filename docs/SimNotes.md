@@ -15981,12 +15981,61 @@ next change of the solve.
 
 **What it does not mend.** (1) A place no arm of that fold holds still has the
 solve look for another, as in that pull: nothing bounds what one tick may
-answer. (2) A hand out that the body then bows with. #627's look and a carry's
-posture are taken where the arm of ANY start reaches (`_look`, `posture_for`),
-and the arm that is out may be folded another way: at 15 of the 31 places a
-hand had stopped out of reach in 384 tries the body was bowed 46-57 degrees,
-and the new step's arm too stood 8-11 cm short. (3) The half turn of a loaded
-hand where no arm holds the grip asked (#760).
+answer. (2) The half turn of a loaded hand where no arm holds the grip asked
+(#760). And alone the two parts are not enough: the next section.
+
+## One arm all the way (issue #820)
+
+Flown on the shop shelf's 1,200 tries, the chest's 768 and 160 checks, the new
+step and the start above did what they were for -- 52 of the shelf's tries with
+a jump became 7, the chest's falls 30 of 768 became 10 and its passes 512
+became 619 -- and lost two things nobody had looked for: the shelf's falls went
+from 2 to 20, and `set_table`'s check from 29 of 32 to 21. Flown again on each
+part alone (osmesa, the pod's AVX2), the table's nine and the falls are the
+step's, none the start's.
+
+**One cause at two places.** A solve whose joint meets its stop goes on for the
+others now, and can end with the arm folded the other way -- its shoulder's
+roll 3 degrees, by the side, or 171, over the top -- where the old one gave up
+and found nothing. Two places took "an arm reaches there" for "this arm gets
+there":
+
+- **A plan's pre-grasp.** The goal is solved first and its pre-grasp, 8 cm
+  before it, on from that arm. The table's fork was planned by the side at the
+  fork and over the top before it, its most-turned joint 166-177 degrees apart
+  (20-48 in ordinary plans). The hand went in over the top, no posture let
+  that arm follow the pull home, and the fork was dropped.
+- **A hand that is out, its body taking another posture.** A carry was given
+  the least bent posture from which the arm of ANY start reached its end. Over
+  the shop shelf's upper board the arm was out over the top, the body in its
+  bow; the stand reached too, by an arm 109-224 degrees off. The body rose and
+  the hand could not follow: the middle of its weight, 9 cm inside its soles
+  until then, was past its toes 1.0-1.2 s later. Until then nothing of the
+  robot had touched more than 8 N; the hand met the shelf after.
+
+**The rule**: an arm found counts only where it is the arm it came from, MOVED.
+A plan's arms at its pre-grasp and its goal turn no joint more than 90 degrees
+(`one_arm`, `FOLD_RAD`). A hand that is out takes a posture only where its own
+arm, from no seed, holds it where it is all the way there (`Reach._kept`), and
+goes on from that arm: a carry's and a pull's (`posture_for`, `path_for`) and
+#627's look (`_look`). Where none does, the plan tries its next posture, and
+the hand that is out is refused "out of reach", its body where it stands.
+
+**Why one is an angle and the other a walk.** Between a plan's two arms the
+most-turned joint has a gap: 20-48 degrees in one fold and 166-177 in two, as
+flown. Of 1,500 random reaches 1,400 lay within 88 degrees and walked (the hand
+drawn back 5 mm at a time, its arm solved on), 90 lay past 113 in two folds, and
+90 degrees was wrong for the other ten: five pairs of one fold at 92-120, five
+of two at 57-68. For a hand held still under a moving body there is no gap. At 1,504 postures of 15 asks as they
+were flown, the arm solved on from itself every 0.02 s of the body's ramp holds
+its hand, to 2 cm and 0.2 rad, into 286, a joint turned up to 203 degrees in
+the end; judged by its end alone, no joint 90 degrees on, 49 of those are
+refused and 65 taken that lose the hand on the way. Followed every 0.1 s
+(`KEPT_DT`) two are taken wrongly, every 0.2 s three, every 0.4 s 23. How far a
+joint is sent between two samples has no gap either (811 walks that held: 606
+under 20 degrees, 43 past 50): a wrist swings round its singular place with
+the hand still.
+
 
 ## Debugging workflow that worked
 

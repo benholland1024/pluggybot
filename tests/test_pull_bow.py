@@ -17,7 +17,7 @@ from pluggybot.humanoid import reach as rc
 from pluggybot.humanoid.arms import HandGoal
 
 from test_reach_swing import _floor
-from test_reach_trunk import DEEP, LOW, _stepped
+from test_reach_trunk import DEEP, LOW, OUT, _stepped
 
 
 @pytest.fixture(scope="module")
@@ -25,7 +25,7 @@ def floor():
   return _floor()
 
 
-def test_a_bounded_search_takes_no_posture_bowed_deeper_and_turned_further(floor):
+def test_a_bounded_search_takes_no_posture_bowed_deeper_and_turned_further(floor, monkeypatch):
   """`deepest` (a posture asked's pitch and turn): a low place from the
   stand plans only the deepest bow turned 60 deg; bound at the stand -- or a
   hundredth of a radian past its tolerance short of the bow's pitch, and its
@@ -33,6 +33,7 @@ def test_a_bounded_search_takes_no_posture_bowed_deeper_and_turned_further(floor
   the bow's own pitch, or asked its own turn, that bow -- for `posture_for`
   and `path_for` alike."""
   short = ((0.0, 0.0, 0.0), DEEP)
+  monkeypatch.setitem(floor.q_cmd, "left", OUT)
   assert floor.posture_for("left", LOW.pos, rot=LOW.rot, postures=short) == DEEP, "the premise"
   for bound, want in (((0.0, 0.0), None), ((DEEP[1] - rc.POSTURE_TOL[1] - 0.01, DEEP[2] - 0.03), None), ((0.0, -DEEP[2]), None),
                       ((DEEP[1], 0.0), DEEP), ((0.0, DEEP[2]), DEEP)):
