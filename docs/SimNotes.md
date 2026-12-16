@@ -13024,7 +13024,11 @@ place):
 
 So a raise keeps its line. From the tick the solver's own miss passes
 `RAISE_OFF_M` its turn is let go for the rest of it, and a raise that can keep
-both is the one it was, bit for bit. Raised back along the arm's own last
+both is the one it was, bit for bit. Let go, it is solved on from where its
+joints were last told (0.003-0.022 rad a tick at the tables and a lid), and
+none is told to turn faster than `RAISE_RATE`: a door had held an arm past its
+own stops, where the place alone asked its wrist 0.31 rad round in one tick
+(0.13 with the turn kept). Raised back along the arm's own last
 stretch home instead, the hand keeps off the plate too, but that stretch need
 not climb: a door's came home the side way, up, and back along it the hand
 went down 22 cm.

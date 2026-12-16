@@ -1059,23 +1059,23 @@ def test_a_raise_its_arm_did_not_follow_is_left_held_there(monkeypatch):
 ON_THE_PLATE = np.array([-0.312, 0.063, -0.414, 1.111, -0.681, 0.017])
 
 
-def _raised_off_the_plate(roll: float, follows: bool = True):
-  """The arm held there and raised to its raise's end, the trunk rolling
-  `roll` degrees on the way as it sways back, its drivers reading what they
-  are told -- or, not `follows`, the arm where it was held: the reach, how far
-  beside its line each tick's joints were told to put the hand, m, and the most
-  a joint was told to turn in one, rad."""
+def _raised_off_the_plate(roll: float, follows: bool = True, arm=ON_THE_PLATE):
+  """The arm held there (or at `arm`) and raised to its raise's end, the
+  trunk rolling `roll` degrees on the way as it sways back, its drivers reading
+  what they are told -- or, not `follows`, the arm where it was held: the
+  reach, how far beside its line each tick's joints were told to put the hand,
+  m, and the most a joint was told to turn in one, rad."""
   r = _stepped(_standing_reach())
   sm, drivers = r.self_model, r._pose
 
   def caught(arms=None):
-    sm._set_arm("left", ON_THE_PLATE if arms is None else arms["left"])
+    sm._set_arm("left", arm if arms is None else arms["left"])
     drivers(arms)
   if not follows:
     r._pose = caught
   r.sensed = sm.q.copy()
-  r.sensed[sm.arm["left"]], r.q_cmd["left"] = ON_THE_PLATE, ON_THE_PLATE.copy()
-  sm._set_arm("left", ON_THE_PLATE)
+  r.sensed[sm.arm["left"]], r.q_cmd["left"] = arm, arm.copy()
+  sm._set_arm("left", arm)
   r.phase["left"], r.homing["left"] = "home", True
   r._held_home("left")
   return r, *_raise_walked(r, roll)
@@ -1099,15 +1099,34 @@ def test_a_raise_lets_its_turn_go_where_its_arm_cannot_keep_both():
   """#818's first bar, the place laid (store 558070279): a hand held with its
   open jaw standing in the plate it had laid was raised 5 cm, its shoulder at
   its inner stop as the trunk swayed back: asked for the place and the turn,
-  the solver gave up both, the hand went 3.5 cm aside on its way up, and the
-  jaw knocked the plate 3 cm by its rim. Its turn let go, it goes straight up
-  -- from the tick keeping it first costs the place more than the solver's own
-  tolerance, for the rest of the raise."""
+  the solver gave up some of both, the hand went 5 cm aside on its way up, and
+  the jaw knocked the plate 3 cm by its rim. Its turn let go, it goes straight
+  up -- from the tick keeping it first costs the place more than the solver's
+  own tolerance, for the rest of the raise."""
   from pluggybot.humanoid import reach as rc
   r, beside, step = _raised_off_the_plate(1.0)
   assert np.linalg.norm(beside, axis=1).max() <= rc.RAISE_OFF_M, "the hand was told beside its line"
-  assert step < 0.1, "a joint's command jumped as the turn was let go"
+  assert step < 0.02, "a joint's command jumped as the turn was let go"
   assert r.lifted["left"] == 1 and r.phase["left"] == "home"
+
+
+#: ...and where a door held one (the hands' check, door 50184): pressed past
+#: its stops, its upper arm's turn and its elbow 0.05-0.09 rad outside them.
+PAST_ITS_STOPS = np.array([-2.820, 1.069, -2.145, 2.145, -0.748, 2.004])
+
+
+def test_a_raise_never_tells_a_joint_to_jump(monkeypatch):
+  """Brought back inside its stops, an arm held past them keeps its place only
+  with its wrist 0.34 rad round: told so in one tick, a stiff servo kicks into
+  what holds it. It is told no faster than `RAISE_RATE`, its hand 5 mm off its
+  line at most meanwhile."""
+  from pluggybot.humanoid import reach as rc
+  _, beside, step = _raised_off_the_plate(0.0, arm=PAST_ITS_STOPS)
+  off = np.linalg.norm(beside, axis=1)
+  assert step <= rc.RAISE_RATE * 0.01 + 1e-9
+  assert off.max() < 0.005 and off[-1] <= rc.RAISE_OFF_M
+  monkeypatch.setattr(rc, "RAISE_RATE", math.inf)
+  assert _raised_off_the_plate(0.0, arm=PAST_ITS_STOPS)[2] > 0.3, "the premise: one tick would jump it"
 
 
 def test_a_raise_its_arm_can_make_keeps_its_turn(monkeypatch):
