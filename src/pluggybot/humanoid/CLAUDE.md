@@ -79,6 +79,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   held, with those its cap would end on (#769, `SelfModel.solve`; "A solve
   ended where its joints come back"). ⚠ Never on a tolerance (ended at 1e-9 rad
   of motion, 26 of 38 flights parted from their paths).
+- ⚠ A joint on its stop is asked nothing past it (#820, `arms._past_stop`; "A
+  joint on its stop, left out of the step"): where the solve's step would turn
+  one there, it is worked out again without it. Only clipped after, the others
+  still made the share that had counted on it: the answers walked away from a
+  place the arm stood near, and one tick sent a joint 32-167 deg. ⚠ `SEEDS`
+  all begin with the arm at the robot's side: one turned over (its shoulder
+  rolled past 100 deg) is found from few of them or none, where the clip
+  used to throw an arm across to it.
 - ⚠ A plan makes no goal solve without slack that its slack pass saw come back
   none (#788, `_goal_arm`'s `memo`, one plan's own; "A plan's no-slack pass,
   remembered"): keyed on that solve's whole input bit for bit (the posed

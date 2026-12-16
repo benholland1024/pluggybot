@@ -26,18 +26,17 @@ from pluggybot.procedure import steps as st
 
 from test_reach_swing import _floor
 
-#: A square grip: the fingers straight ahead, the jaws closing across them
-#: (`steps._grip_turn` of (1, 0, 0) and (0, 1, 0)).
-SQUARE = np.array([[0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
-#: The shop shelf's upper set-down pre-point in U35's k253 (#763): 0.256 m
-#: ahead, 0.225 left, at the chest, its plan the deepest bow turned 60 deg.
-K253 = HandGoal(np.array([0.256, 0.225, 1.066]), SQUARE, 1.0)
+#: A place 0.42 m ahead and 0.37 left, 0.2 m under the board's top, held at
+#: any turn: out of the stand's reach, in the deepest bow's turned 60 deg
+#: with its slack -- the posture U35's k253 took to its set-down on the shop
+#: shelf (#763). (Not k253's own point: no seed's solve takes a square grip
+#: there from that bow since #820.)
+LOW = HandGoal(np.array([0.418, 0.374, 0.757]), None, 1.0)
 DEEP = (-0.25, 1.1, math.radians(60))
-#: ...and three postures in the search's own order (`with_waist`): the
-#: stand, the stand turned 45 deg, the deepest bow turned 60 -- the one
-#: today's plan takes there with its slack, the turned stand the one it takes
-#: at full stretch past it: the search kept short.
-SHORT = ((0.0, 0.0, 0.0), (0.0, 0.0, math.radians(45)), DEEP)
+#: ...and three postures, the search kept short: the stand, the deepest bow
+#: -- the one today's plan takes there -- and past it the stand turned 45 deg
+#: the other way, which reaches it too.
+SHORT = ((0.0, 0.0, 0.0), DEEP, (0.0, 0.0, math.radians(-45)))
 
 
 def _board(front, depth=0.40, y0=-0.4, y1=0.8, top=0.96):
@@ -71,13 +70,13 @@ def _plan(reach, goal, seen, postures=SHORT):
 # ---- the judgment ---------------------------------------------------------------------------
 
 
-def test_k253s_set_down_bow_brings_the_head_into_the_upper_board_and_is_passed_over(floor):
-  """#763's case on the robot's model of itself: k253's pre-point plans the
-  deepest bow turned 60 deg, and with the upper board seen 0.42 m ahead its
+def test_a_bow_that_brings_the_head_into_the_upper_board_is_passed_over(floor):
+  """#763's case on the robot's model of itself: the plan is the deepest bow
+  turned 60 deg, and with the upper board seen 0.42 m ahead its
   head comes up into it on the way back to the stand (0.36 m: on the way
   in) -- passed over, the plan takes a posture whose trunk keeps clear;
   with nothing seen, today's plan bit for bit."""
-  today = floor._planned("left", K253, rc.APPROACH_M, SHORT, True)[0]
+  today = floor._planned("left", LOW, rc.APPROACH_M, SHORT, True)[0]
   assert today[0] == DEEP, "the premise: today's plan is the deepest bow"
   lean = floor._lean()
   arms = {**floor._arms(but="left"), **rc._arm("left", today[2])}
@@ -85,16 +84,16 @@ def test_k253s_set_down_bow_brings_the_head_into_the_upper_board_and_is_passed_o
     met = floor._trunk(today[0], arms, lean, _view(_board(front)))
     assert met is not None and met["m"] < rc.TRUNK_CLEAR_M and met["way"] == way, met
     assert met["part"] in rc.UPPER_GEOMS
-    judged = _plan(floor, K253, _board(front))
+    judged = _plan(floor, LOW, _board(front))
     assert judged[0] is not None and judged[0][0] != DEEP and judged[3] is None
     assert floor._trunk(judged[0][0], {**floor._arms(but="left"), **rc._arm("left", judged[0][2])},
                         lean, _view(_board(front))) is None
   for seen in (None, np.zeros((0, 3))):
-    same = _plan(floor, K253, seen)
+    same = _plan(floor, LOW, seen)
     assert same[3] is None and same[0][0] == today[0] and same[0][3] == today[3]
     assert np.array_equal(same[0][1], today[1]) and np.array_equal(same[0][2], today[2])
   # ...and a board further off, which the deep bow's trunk keeps clear of: today's
-  far = _plan(floor, K253, _board(0.50))
+  far = _plan(floor, LOW, _board(0.50))
   assert far[0][0] == DEEP and np.array_equal(far[0][2], today[2])
 
 
@@ -108,12 +107,12 @@ def test_where_no_posture_keeps_the_trunk_clear_a_procedures_reach_moves_nothing
   # ...as its body hands a procedure's reach what it saw (`_reached`)
   reach.seen = np.zeros((0, 3))
   posture, phase = reach.posture.copy(), dict(reach.phase)
-  assert not reach.reach("left", K253, postures=(DEEP,), verb=True)
+  assert not reach.reach("left", LOW, postures=(DEEP,), verb=True)
   assert reach.phase == phase and np.array_equal(reach.posture, posture)
   said = reach.swung["left"]
   assert said["trunk"] and said["part"] in rc.UPPER_GEOMS and said["way"] in ("in", "up")
   assert any(np.allclose(said["at"], p, atol=1e-3) for p in board)
-  assert reach.reach("left", K253, postures=(DEEP,), verb=False)
+  assert reach.reach("left", LOW, postures=(DEEP,), verb=False)
   assert reach.swung["left"] is None and tuple(reach.posture) == DEEP
 
 
@@ -124,7 +123,7 @@ def test_a_plan_that_passed_over_a_posture_for_its_trunk_takes_no_look():
   board = _board(0.42)
   reach.trunk_view = lambda: board
   reach.seen = np.zeros((0, 3))
-  assert reach.reach("left", K253, postures=SHORT, verb=True)
+  assert reach.reach("left", LOW, postures=SHORT, verb=True)
   assert reach.looks["left"] == rc.LOOKS and tuple(reach.posture) != DEEP
 
 
@@ -134,11 +133,11 @@ def test_a_look_passes_over_a_posture_whose_trunk_meets_what_it_saw():
   keeps the one it holds; unseen, it takes it."""
   reach = _floor()
   here = reach.posture.copy()
-  pre = rc.pregrasp(K253)
+  pre = rc.pregrasp(LOW)
   for seen, takes in ((None, True), (_board(0.42), False)):
     reach.trunk_view = None if seen is None else (lambda s=seen: s)
-    reach.goal["left"] = K253
-    reach.cmd["left"] = HandGoal(pre.pos.copy(), SQUARE, 1.0)
+    reach.goal["left"] = LOW
+    reach.cmd["left"] = HandGoal(pre.pos.copy(), LOW.rot, 1.0)
     reach.allowed["left"], reach.left["left"], reach.looks["left"] = [DEEP], [], 0
     reach.seen_at["left"] = np.zeros((0, 3))
     stays = reach._look("left")
@@ -149,7 +148,7 @@ def test_a_look_passes_over_a_posture_whose_trunk_meets_what_it_saw():
 
 def test_a_procedures_carry_and_pull_pass_over_a_posture_whose_trunk_meets_what_it_saw(floor):
   """`posture_for` and `path_for` judging (a procedure's carry or pull, at
-  its ask and on its way): k253's point from the stand plans the deepest bow
+  its ask and on its way): the low place from the stand plans the deepest bow
   turned 60 deg; judged with the board seen 0.42 m ahead it is passed over,
   `trunked` saying what its trunk would meet; unjudged, or nothing seen,
   today's."""
@@ -157,16 +156,16 @@ def test_a_procedures_carry_and_pull_pass_over_a_posture_whose_trunk_meets_what_
   short = ((0.0, 0.0, 0.0), DEEP)
   floor.trunk_view = lambda: board
   try:
-    assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short) == DEEP, "the premise"
-    assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short, judge=True) is None
+    assert floor.posture_for("left", LOW.pos, rot=LOW.rot, postures=short) == DEEP, "the premise"
+    assert floor.posture_for("left", LOW.pos, rot=LOW.rot, postures=short, judge=True) is None
     assert floor.trunked["left"] is not None and floor.trunked["left"]["part"] in rc.UPPER_GEOMS
-    path = [K253.pos, K253.pos + [0.0, 0.0, -0.05]]
-    assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,)) == DEEP
-    assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,), judge=True) is None
+    path = [LOW.pos, LOW.pos + [0.0, 0.0, -0.05]]
+    assert floor.path_for("left", path, rot=LOW.rot, postures=(DEEP,)) == DEEP
+    assert floor.path_for("left", path, rot=LOW.rot, postures=(DEEP,), judge=True) is None
     assert floor.trunked["left"] is not None
   finally:
     floor.trunk_view = None
-  assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short, judge=True) == DEEP
+  assert floor.posture_for("left", LOW.pos, rot=LOW.rot, postures=short, judge=True) == DEEP
 
 
 def test_a_procedures_carry_and_pull_hand_their_judge_on_and_the_loops_own_do_not(monkeypatch):
@@ -194,11 +193,11 @@ def test_a_procedures_carry_and_pull_hand_their_judge_on_and_the_loops_own_do_no
   monkeypatch.setattr(reach, "out", lambda side: True)
   for verb in (True, False):
     asked.clear()
-    assert not reach.carry("left", K253.pos, verb=verb)
+    assert not reach.carry("left", LOW.pos, verb=verb)
     assert asked == [("posture_for", verb)]
     assert (reach.report["left"].get("trunk") == met) is verb
     asked.clear()
-    assert not reach.carry("left", K253.pos, path=[K253.pos], verb=verb)
+    assert not reach.carry("left", LOW.pos, path=[LOW.pos], verb=verb)
     assert asked == [("path_for", verb)]
     asked.clear()
     reach.pull("left", (0.0, 0.0, -1.0), 6.0, 0.1, verb=verb)
@@ -237,11 +236,11 @@ def test_the_view_is_what_it_saw_since_its_feet_last_moved_tops_kept_and_a_pure_
 def test_an_empty_view_judges_nothing_todays_plan_bit_for_bit(floor):
   """Just after a step, before the camera has seen again, nothing is
   judged (#763's call: today's behaviour)."""
-  today = floor._planned("left", K253, rc.APPROACH_M, SHORT, True)[0]
+  today = floor._planned("left", LOW, rc.APPROACH_M, SHORT, True)[0]
   floor.trunk_view = lambda: np.zeros((0, 3))
   try:
     assert floor._trunk_view() == (None, None)
-    got = floor._planned("left", K253, rc.APPROACH_M, SHORT, True, swing=True, passed=[])[0]
+    got = floor._planned("left", LOW, rc.APPROACH_M, SHORT, True, swing=True, passed=[])[0]
   finally:
     floor.trunk_view = None
   assert got[0] == today[0] and np.array_equal(got[2], today[2])
@@ -282,7 +281,7 @@ def test_the_trunk_is_judged_on_the_robots_model_of_itself_never_the_simulators_
   reach.trunk_view = lambda: board
   reach.seen = np.zeros((0, 3))
   spy.read.clear()
-  assert not reach.reach("left", K253, postures=(DEEP,), verb=True)
+  assert not reach.reach("left", LOW, postures=(DEEP,), verb=True)
   assert reach.swung["left"] is not None and reach.swung["left"]["trunk"], "the premise"
   assert reach.d is spy, "the premise: the reach meets the world through the spy"
   assert not spy.read & TRUTH, spy.read & TRUTH
@@ -296,7 +295,7 @@ def test_the_trunk_is_posed_on_a_model_of_its_own_never_the_planners():
   states = []
   for seen in (None, _board(0.60)):
     reach = _floor()
-    _plan(reach, K253, seen)
+    _plan(reach, LOW, seen)
     sm = reach._planner_model()
     states.append((sm.d.qpos.copy(), sm.q.copy(), sorted(map(str, sm.statues))))
   assert np.array_equal(states[0][0], states[1][0]) and np.array_equal(states[0][1], states[1][1])
@@ -601,10 +600,10 @@ def test_the_words_own_queries_never_judge_the_trunk(monkeypatch):
   calls = []
   monkeypatch.setattr(reach, "_trunk", lambda *a: calls.append(a) or None)
   reach.seen = None
-  assert reach.plans("left", K253, postures=SHORT)
+  assert reach.plans("left", LOW, postures=SHORT)
   assert calls == []
   reach.seen = np.zeros((0, 3))
-  reach.plans("left", K253, postures=SHORT)
+  reach.plans("left", LOW, postures=SHORT)
   assert calls, "the premise: a procedure's query judges it"
   reach.trunk_view, reach.seen = None, None
 

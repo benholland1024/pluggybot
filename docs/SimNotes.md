@@ -15880,6 +15880,38 @@ carry passively (end states equal with it and without), `c/turn_c19.py` and
 `c/back_c19.py` fly #767's flight, `c/run_a2.sh` A2's probe, and
 `c/chain_fix.sh` the sample on both trees (`c/compare.py` reads it).
 
+## A joint on its stop, left out of the step (issue #820)
+
+`SelfModel.solve` worked out one step for an arm's six joints together, and
+only then held each at the end of its range. A joint already on its stop that
+the step turned further stayed where it was, and the others still made the
+share that had counted on it: the hand went where the step never meant it to,
+the next iteration began further off, and tick by tick the answers walked away
+from a place the arm stood near, until one fell into another way of folding
+the arm. #820's recorded case is the first 8 cm of a withdraw: the elbow folds
+to its stop as the hand is drawn back 2 mm a tick, the answers lag 6, 10 and 22
+cm, and the 37th sends the shoulder's pitch 77 degrees and the hand 41 cm off,
+where an arm inside its ranges holds that place to 6.5 cm.
+
+**What it did** (49bb3fd6; osmesa). On the shop shelf's two jobs, 384 tries,
+the jaws moved 20 cm or more in 0.1 s in 28 calls of 25 tries (12 withdraws,
+11 reaches, 4 `move_hand`s, a pull): 27 of them were one 10 ms tick's answer,
+which sent a joint 32-167 degrees, and the last a hand that came loose of what
+it had caught on. In 1,200 more tries 61 calls of 52 did; 12 of those 52
+passed, against 957 of the other 1,148. A joint stands on its stop often: in
+20 tries without a jump, at 11 % of the arm loop's solves and 88 % of a plan's.
+
+**The step now.** Where the step would turn a joint past the end of its range
+it stands on (`_past_stop`), that joint is left out -- its column of the
+Jacobian zeroed -- and the step is worked out again for the others, until it
+turns none past: once more in 86 % of such iterations, twice in 13 %, three
+times in 0.3 %, never more (1,626 of those plans' solves). What is left is the
+least squares' own answer to what the other joints can do. ⚠ An iteration that
+turns no joint past its stop is the one it was to the bit (1,513 of 1,513 of
+the plans' solves that met none in those 20 tries), and every iteration is
+still a function of the joints alone, so #769's end and #788's memo hold as
+they did (`tests/test_solve_stop.py`, its oracle given the new step).
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

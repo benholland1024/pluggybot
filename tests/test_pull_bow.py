@@ -17,7 +17,7 @@ from pluggybot.humanoid import reach as rc
 from pluggybot.humanoid.arms import HandGoal
 
 from test_reach_swing import _floor
-from test_reach_trunk import DEEP, K253, SQUARE, _stepped
+from test_reach_trunk import DEEP, LOW, _stepped
 
 
 @pytest.fixture(scope="module")
@@ -26,21 +26,21 @@ def floor():
 
 
 def test_a_bounded_search_takes_no_posture_bowed_deeper_and_turned_further(floor):
-  """`deepest` (a posture asked's pitch and turn): k253's point from the
+  """`deepest` (a posture asked's pitch and turn): a low place from the
   stand plans only the deepest bow turned 60 deg; bound at the stand -- or a
   hundredth of a radian past its tolerance short of the bow's pitch, and its
   turn short -- or asked turned 60 deg the other way, no posture is found; at
   the bow's own pitch, or asked its own turn, that bow -- for `posture_for`
   and `path_for` alike."""
   short = ((0.0, 0.0, 0.0), DEEP)
-  assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short) == DEEP, "the premise"
+  assert floor.posture_for("left", LOW.pos, rot=LOW.rot, postures=short) == DEEP, "the premise"
   for bound, want in (((0.0, 0.0), None), ((DEEP[1] - rc.POSTURE_TOL[1] - 0.01, DEEP[2] - 0.03), None), ((0.0, -DEEP[2]), None),
                       ((DEEP[1], 0.0), DEEP), ((0.0, DEEP[2]), DEEP)):
-    assert floor.posture_for("left", K253.pos, rot=SQUARE, postures=short, deepest=bound) == want, bound
-  path = [K253.pos, K253.pos + [0.0, 0.0, -0.05]]
-  assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,)) == DEEP, "the premise"
-  assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,), deepest=(0.0, 0.0)) is None
-  assert floor.path_for("left", path, rot=SQUARE, postures=(DEEP,), deepest=(0.0, DEEP[2])) == DEEP
+    assert floor.posture_for("left", LOW.pos, rot=LOW.rot, postures=short, deepest=bound) == want, bound
+  path = [LOW.pos, LOW.pos + [0.0, 0.0, -0.05]]
+  assert floor.path_for("left", path, rot=LOW.rot, postures=(DEEP,)) == DEEP, "the premise"
+  assert floor.path_for("left", path, rot=LOW.rot, postures=(DEEP,), deepest=(0.0, 0.0)) is None
+  assert floor.path_for("left", path, rot=LOW.rot, postures=(DEEP,), deepest=(0.0, DEEP[2])) == DEEP
 
 
 def test_the_bound_passes_a_deeper_bow_only_toward_square():

@@ -167,12 +167,12 @@ def test_with_nothing_seen_a_procedures_plan_is_todays_bit_for_bit(floor):
 
 
 def test_a_posture_whose_swing_meets_a_face_it_saw_is_passed_over(floor):
-  """The premise: 7 cm across the body from the stand the plan crouches, and
+  """The premise: 10 cm across the body from the stand the plan crouches, and
   with a counter's face 0.15 m ahead, the stance turned 20 deg to its right
   of square as the robots stood at the cube (#747), the crouch carries the
   hanging hand into it; that posture is passed over, and the next that
   keeps clear is taken. Behind the goal, 0.40 m ahead, nothing changes."""
-  goal = HandGoal(np.array([0.30, -0.07, 0.80]), None, 0.5)
+  goal = HandGoal(np.array([0.30, -0.10, 0.80]), None, 0.5)
   postures = rc.REACH_POSTURES[:12]
   today = floor._planned("left", goal, rc.APPROACH_M, postures, True)[0]
   far = _plan(floor, "left", goal, _face(0.40, 20), postures)
@@ -201,7 +201,7 @@ def test_a_reach_whose_plan_passed_over_a_posture_takes_no_look():
   met the counter (#747's census). Where nothing was passed over the look
   is as it was; the loop's own reach passes over nothing."""
   reach = _floor()
-  goal = HandGoal(np.array([0.30, -0.07, 0.80]), None, 0.5)
+  goal = HandGoal(np.array([0.30, -0.10, 0.80]), None, 0.5)
   postures = rc.REACH_POSTURES[:12]
   reach.seen = _face(0.15, 20)
   assert reach.reach("left", goal, postures=postures, verb=True)

@@ -463,7 +463,7 @@ def test_a_reach_solved_in_one_jump_from_a_hanging_arm_misses_and_the_plan_finds
   sm = SelfModel()
   sm.pose(np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES]),
           np.array([0.0, 0.0, -1.0]))
-  goal = HandGoal(np.array([0.45, 0.2, 0.94]), FORWARD)
+  goal = HandGoal(np.array([0.45, 0.3, 0.94]), FORWARD)
   _, miss, _ = sm.solve("left", goal.pos, goal.rot)
   assert miss > 0.05, miss
   found = plan("left", goal)
