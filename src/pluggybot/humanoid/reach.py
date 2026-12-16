@@ -388,6 +388,17 @@ HELD_S = 0.5
 #: twice, 4 of those passed -- but a hand-over's shove hold raised again
 #: pushed its door 55 -> 49 deg (SimNotes, "A way home whose arm stalls").
 LIFT_M, LIFTS = 0.05, 2
+#: ...straight up whatever its turn: past this far off the raise's line by
+#: the solver's own miss, m, its turn is let go for the rest of that raise
+#: (#818; SimNotes, "A withdraw's way home that shoves the body over"). Kept,
+#: the shoulder or the wrist at its stop and the trunk still swaying, the
+#: solver gave up some of both: a hand went 4.5-7 cm aside for 4 up, and the
+#: jaw standing in the plate it had laid knocked it 1.8-4.1 cm by its rim (let
+#: go, 0.0). Just over the 2 mm the solver calls there (`arms.IK_POS_TOL`): of
+#: 22 raises read tick by tick 12 missed by 2.0 at most, 10 by 22-130, none
+#: between. ⚠ FOR THE REST OF THE RAISE: taken up again as the trunk sways
+#: back, the turn's joints would jump.
+RAISE_OFF_M = 0.003
 #: ...and any way home, a withdraw's too (#818), is held so at once, on its
 #: way, where what its arm reads tips the body away from the hand (minus
 #: `_tipping`) or back over its heels past this, N m, this long running, s
@@ -4474,6 +4485,11 @@ class Reach:
           there = self._line(s, dt)
         c = self.cmd[s]
         q, ep, _ = sm.solve(s, c.pos, c.rot)
+        if phase == "retreat" and self.lifted[s] and c.rot is not None and ep > RAISE_OFF_M:
+          # ...a raise whose arm cannot keep its place and its turn both lets
+          # its turn go, for the rest of it (#818)
+          self.goal[s].rot = c.rot = None
+          q, ep, _ = sm.solve(s, c.pos)
         # Out of reach on its way or while it holds; pushing only on its
         # way in (a hold may carry a weight, and a pull pushes on purpose) --
         # never while its body takes a posture with the hand waiting: the

@@ -1059,37 +1059,84 @@ def test_a_raise_its_arm_did_not_follow_is_left_held_there(monkeypatch):
 ON_THE_PLATE = np.array([-0.312, 0.063, -0.414, 1.111, -0.681, 0.017])
 
 
-@pytest.mark.parametrize("follows", [True, False])
-def test_a_raise_is_judged_by_where_its_joints_were_told_to_put_the_hand(follows):
-  """#818's first bar (547 -> 545 of 640): a table's hand held for its shove
-  was raised along a line its arm cannot reach -- the shoulder at its inner
-  stop, the trunk rolled a degree as the hand came up -- so the solver itself
-  left the grip 5 cm beside it. The arm followed its joints there and pressed
-  on nothing, yet the raise, judged off the line's own point, was one its arm
-  did not follow, and the arm was left held. Judged off where its joints were
-  told to put it, it is sent home again; one still where it was held, under an
-  edge, is left held there as before."""
+def _raised_off_the_plate(roll: float, follows: bool = True):
+  """The arm held there and raised to its raise's end, the trunk rolling
+  `roll` degrees on the way as it sways back, its drivers reading what they
+  are told -- or, not `follows`, the arm where it was held: the reach, how far
+  beside its line each tick's joints were told to put the hand, m, and the most
+  a joint was told to turn in one, rad."""
   r = _stepped(_standing_reach())
   sm, drivers = r.self_model, r._pose
+
+  def caught(arms=None):
+    sm._set_arm("left", ON_THE_PLATE if arms is None else arms["left"])
+    drivers(arms)
+  if not follows:
+    r._pose = caught
   r.sensed = sm.q.copy()
   r.sensed[sm.arm["left"]], r.q_cmd["left"] = ON_THE_PLATE, ON_THE_PLATE.copy()
   sm._set_arm("left", ON_THE_PLATE)
   r.phase["left"], r.homing["left"] = "home", True
   r._held_home("left")
-  sm.pose(sm.q, np.array([0.0, -math.sin(math.radians(1.0)), -math.cos(math.radians(1.0))]))
+  return r, *_raise_walked(r, roll)
 
-  def caught(arms=None):
-    # ...its drivers reading the arm where it was held, whatever it is told
-    sm._set_arm("left", ON_THE_PLATE if arms is None else arms["left"])
-    drivers(arms)
-  if not follows:
-    r._pose = caught
-  for _ in range(200):
+
+def _raise_walked(r, roll: float):
+  sm, beside, steps = r.self_model, [], []
+  for k in range(200):
+    a = math.radians(roll * min(1.0, (k + 1) / 25))
+    sm.pose(sm.q, np.array([0.0, -math.sin(a), -math.cos(a)]))
+    was = r.q_cmd["left"].copy()
     r._update(0.01)
     if r.phase["left"] != "retreat":
-      break
-    beside = sm.grip_pose("left")[0] - r.cmd["left"].pos
-  assert r.lifted["left"] == 1 and np.allclose(beside, [0.0, 0.054, 0.0], atol=0.002), \
+      return np.array(beside), max(steps)
+    beside.append(sm.grip_pose("left")[0] - r.cmd["left"].pos)
+    steps.append(float(np.abs(r.q_cmd["left"] - was).max()))
+  raise AssertionError("the raise never ended")
+
+
+def test_a_raise_lets_its_turn_go_where_its_arm_cannot_keep_both():
+  """#818's first bar, the place laid (store 558070279): a hand held with its
+  open jaw standing in the plate it had laid was raised 5 cm, its shoulder at
+  its inner stop as the trunk swayed back: asked for the place and the turn,
+  the solver gave up both, the hand went 3.5 cm aside on its way up, and the
+  jaw knocked the plate 3 cm by its rim. Its turn let go, it goes straight up
+  -- from the tick keeping it first costs the place more than the solver's own
+  tolerance, for the rest of the raise."""
+  from pluggybot.humanoid import reach as rc
+  r, beside, step = _raised_off_the_plate(1.0)
+  assert np.linalg.norm(beside, axis=1).max() <= rc.RAISE_OFF_M, "the hand was told beside its line"
+  assert step < 0.1, "a joint's command jumped as the turn was let go"
+  assert r.lifted["left"] == 1 and r.phase["left"] == "home"
+
+
+def test_a_raise_its_arm_can_make_keeps_its_turn(monkeypatch):
+  """...and a raise whose arm can keep both keeps its turn, every tick solved
+  as before."""
+  from pluggybot.humanoid import arms
+  asked, real = [], arms.SelfModel.solve
+
+  def solve(self, side, pos, rot=None, iters=40):
+    asked.append(rot is not None)
+    return real(self, side, pos, rot, iters)
+  monkeypatch.setattr(arms.SelfModel, "solve", solve)
+  r, _, _ = _raised_off_the_plate(-1.0)
+  assert r.phase["left"] == "home" and len(asked) >= 25 and all(asked)
+
+
+@pytest.mark.parametrize("follows", [True, False])
+def test_a_raise_is_judged_by_where_its_joints_were_told_to_put_the_hand(follows, monkeypatch):
+  """#818's first bar (547 -> 545 of 640): a table's hand held for its shove
+  was raised along a line its arm cannot reach -- here its turn kept, as it was
+  -- so the solver itself left the grip 5 cm beside it. The arm followed its
+  joints there and pressed on nothing, yet the raise, judged off the line's own
+  point, was one its arm did not follow, and the arm was left held. Judged off
+  where its joints were told to put it, it is sent home again; one still where
+  it was held, under an edge, is left held there as before."""
+  from pluggybot.humanoid import reach as rc
+  monkeypatch.setattr(rc, "RAISE_OFF_M", math.inf)
+  r, beside, _ = _raised_off_the_plate(1.0, follows)
+  assert r.lifted["left"] == 1 and np.allclose(beside[-1], [0.0, 0.054, 0.0], atol=0.002), \
     "the premise: its joints told 5 cm beside its line, as high as it was asked"
   assert r.phase["left"] == ("home" if follows else "held")
 
