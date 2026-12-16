@@ -15976,6 +15976,19 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   hardly happens: in 392 flights held of the checkout, a carry in that stopped never, a close on nothing three times.
   The library is full at the language's 8 procedures, so the room came from `item` itself: 2,999 of 3,000 characters.
   Left as it is: a second pick's look for a candle that lies on the floor ends the run (20 s, a job already failed).
+- **The checkout re-draws the shop's two shelf jobs, and costs them nothing that 1,200 pairs can see** (the loop of
+  12-15's A46). Over the two rounds before, the far shelf and the shop's shelf had read 42 pairs gained and 65 lost
+  with the checkout in the house, every pair parting on the walk into the shop. Flown on 600 fresh draws of each job,
+  each draw on both trees (49bb3fd6 without it, 1bd7726b with it), under a rule frozen first: 965 passes of 1,200 with
+  it and 969 without, +176 -180, -0.33 points [95 % -3.42, +2.75]; the far shelf alone -2.2, the shop's shelf +1.5,
+  neither beyond chance; 7 falls and 2 (two-sided p 0.18), which that many flights do not settle. Nor does it turn a
+  stance: the 768 flights before, flown again with the sim's truth recorded and every one ending as it had, part by
+  -0.12 deg at the set-down [95 % -0.35, +0.11]. It gets in through the LIDAR alone, its returns moving the scan match
+  by 0.28 mm or less in 99 scans of 100, and that is enough: on the tree without it, a belief moved once by 0.01 mm
+  took two flights of two off their own paths for good, by half a metre and by a metre and a half within 40 s. So a
+  thing stood anywhere a walk passes makes each flight after it a new draw: the two flights of a pair are two tries,
+  not one compared, and two trees of one pass rate read "fewer passes" about every other time. Such a change is read
+  by an interval over enough draws, 1,200 pairs for 3 points either way.
 
 ## The planner's layer and what a hand carries (issue #805)
 
