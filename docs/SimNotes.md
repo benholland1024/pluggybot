@@ -12897,26 +12897,20 @@ press"); held 0.2 s at 15 N m, 6, each pressing on the world at 140-500 N,
 and a way home that touches nothing reads 9 N m at most (read off the
 recorder's samples every 0.05 s, so near, not exact).
 
-**What is true now** (`Reach._shoved`, `_held_home`, `watch_home`,
-`retreat(watch=)`, `HOME_TIP_NM`, `HOME_TIP_S`; `tests/test_hands.py`,
-`tests/test_humanoid_body.py`): an arm a walk's hand-over sends home
-(`HumanoidMission.to_walk_routine`) -- on its way to its rest in joint space,
-or its rest commanded and not yet read there -- whose own reading tips the
-body away from its hand past `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s)
-running is held where its drivers read it, as a way home held at its rest
-is: pressing on nothing, raised `LIFT_M` and sent home again `LIFTS` times a
-way home (never with another robot by), then left where it is held; the walk goes
-with it held, its report saying so (`armHeld`), and the next withdraw or walk
-sends it home again, judged afresh from where it is held. Never a
-`withdraw`'s way home, whose word is the arm's: held so, the bar's door
-reference read "held" of a way home that dragged its jaw across the door's
-panel while the door gave, and a `withdraw` that reads false ends a run that
-does not test it -- the door 28 deg open where the base's run went on to 94
-(hcbig door 112: 608 of 736 against 609, the one pass the bar lost, on the
-rule as first built). So a `withdraw` right after a pull toward the body
-falls as it did. Never a way out (#708's, a tip toward the hand), a carry's
-way to its pose (#682), nor the line out along the fingers. No word moved:
-"something holds it" says it, and a step reads "stepped".
+**What is true now** (`Reach._shoved`, `_tipping_off`, `_held_home`,
+`HOME_TIP_NM`, `HOME_TIP_S`; `tests/test_hands.py`): an arm on its way home,
+whoever sent it -- a walk's hand-over (`HumanoidMission.to_walk_routine`), a
+`withdraw` (#818, the next section) -- on its way to its rest in joint space,
+or its rest commanded and not yet read there, whose own reading tips the body
+away from its hand, or back over its heels, past `HOME_TIP_NM` (15 N m) for
+`HOME_TIP_S` (0.2 s) running is held where its drivers read it, as a way home
+held at its rest is: pressing on nothing, raised `LIFT_M` and sent home again
+`LIFTS` times a way home (never with another robot by), then left where it is
+held; a walk goes with it held, its report saying so (`armHeld`), and the
+next withdraw or walk sends it home again, judged afresh from where it is
+held. Never a way out (#708's, a tip toward the hand), a carry's way to its
+pose (#682), nor the line out along the fingers. No word moved: "something
+holds it" says it, and a step reads "stepped".
 
 **Flown** (one Vast pod, an AMD EPYC 7B13, Python 3.12.3, osmesa, beside
 0fb85dc2; the dev box replays its flights):
@@ -12943,8 +12937,8 @@ way to its pose (#682), nor the line out along the fingers. No word moved:
   flight for flight -- 5 fall in the withdraw (the rule's cost).
 - The station's checks (36 starts round the standoff, 140 seats, 16 lost
   near): the base's, every row -- the plug-in's and the unplug's ways home
-  are a withdraw's, unwatched (watching them, the rule as first built moved
-  one seat's unplug, 0.3 s sooner).
+  are a withdraw's, unwatched until #818 (watching them, the rule as first
+  built moved one seat's unplug, 0.3 s sooner).
 - The pair's recorded day: the committed fixture's, line for line but its
   charge rows' wall-clock stamps, on both trees.
 - The reviews' three changes since (the caller now waiting on a way home
@@ -12961,6 +12955,52 @@ raise, which the rule does not watch; and the line out into the torso
 (133-188 N in 9 of the drawer's 44 flights), a press of the robot on itself
 that pushes nothing over but is no way to treat a gripper: a line out judged
 against the trunk, as #722 judges a way out, is not built.
+
+## A withdraw's way home that shoves the body over (issue #818)
+
+Until #818 a `withdraw`'s way home was not watched for a shove: its word is
+the arm's, and on #693's rule as first built one bar pass of 736 was lost to
+it (door 112, whose jaw dragged across a panel that gave). After a far
+set-down the checkout's robot then fell backward on it, 12 of 896 flights on
+c84cb9c3, and so did the robots' own door and chest procedures, 2 of 36
+flights from Luca's live start of 12-09
+(`~/pluggybot-training/loop-1212/c30-r6/`; what follows,
+`~/pluggybot-training/loop-1215/b33-818/`).
+
+**Why.** The hand is open and empty. Backed out 8 cm it swings home in joint
+space, and its lower jaw comes down on the counter's edge 0.5-1.7 s into the
+withdraw. The arm's command walks on, the top pushes the hand up and back,
+and the robot falls backward 1.2-2.1 s after the arm has read it for 0.2 s.
+The stall's and the tilt's holds come too late: at the tilt's, the two of the
+robots' own had 4-5 cm of balance left, and fell.
+
+**What the arm reads.** In all twelve flown again, 15 N m away from the hand
+for 0.2 s with the centre of mass still 7.5-9.5 cm inside the soles. But
+`_tipping` is taken along the line from the stance to the hand. A hand by the
+robot's side that pushes a counter AHEAD, 30-37 N at 0.7 m, tips the body
+back 20-25 N m and read -4 to -16, as of a pull toward it. So the push is
+taken about the heels too (z f_x - x f_z in the stance frame), and the
+greater of the two is held to the line, one count for both.
+
+**Held at the line, the same flights stood** (armed from outside at the
+falling withdraw, nothing else changed): no fall in any of the twelve, the
+centre of mass at least 4.2 cm inside in the 7 s after. Eight arms came home
+by the raise, and three of the ten checkouts then passed. One flight of the
+robots' own fell 365 s later, its hand left held on the counter's top
+(another robot by, so never raised) and sent home again from there by the
+chest's first `withdraw`: that push is read over the heels alone. With both
+readings it stood, and passed its door and its chest.
+
+**What it must not take.** A drag the way home begins with: a jaw dragged off
+a door or a lid on its line out passes 15 N m for up to 0.4 s in 24 of the
+hands' checks' 1,024 flights, and comes back past it in joint space for 0.13 s
+at most but once (0.21 s): the line counts in joint space alone. And a tip
+FORWARD, however hard: 13 of 22 recorded doors' jaws pull the body ahead
+14-34 N m on the way home. So a hand caught UNDER a cart's deck on its way
+home still pulls the robot over forward (one flight of the shelf job).
+
+**What it leaves.** With another robot by, a held arm is never raised, so its
+hand lies where it was held until the next way home starts from there.
 
 ## A way home whose arm stalls (issue #693's withdraw case)
 
@@ -12997,7 +13037,7 @@ rest, its drivers not yet read -- what the code has always done, where the
 words said "once it is home". Flown with the stand never asked, V2's four
 fell at nearly the same instants; asked only once the drivers read the arm
 home, all four; with `HELD_S` cut to 0.2 or 0.1 s, all four. U2's tip guard
-moved onto the `withdraw` (the hand-over's, `watch_home`) took two of them.
+moved onto the `withdraw` (the hand-over's then) took two of them.
 
 **What tells a stall from a catch.** Over Ben's bar on 9ee9298b (736
 flights, 1,234 ways home, the lag at 0.05 s samples) the door check's first
@@ -13104,8 +13144,8 @@ the top's push up shove the body back. Four shapes:
   fell.
 
 **What the robot reads.** The arm's own reading of a shove (`_shoved`, a
-walk's hand-over's) reads the drag as a tip TOWARD the hand, -1 to +6 N m
-(the top pushes the hand up): blind. The stall's count is reset or cut off.
+walk's hand-over's then, along the hand's bearing alone) reads the drag as a
+tip TOWARD the hand, -1 to +6 N m (the top pushes the hand up): blind. The stall's count is reset or cut off.
 What tells is the trunk tipping back off the posture its legs hold, as its
 IMU reads it, the arm held back as it does: past 2 deg 0.42-1.34 s before
 every fall of the first two shapes, the drivers 0.42-0.95 rad behind the

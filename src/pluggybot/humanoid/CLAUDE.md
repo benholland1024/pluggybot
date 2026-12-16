@@ -176,8 +176,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`reach.HOME_BACK`: lowered in the hanging arm's line, it dragged a jaw over
   a counter the robot stood turned to for 10 s, #560). ⚠ A reach's way out is
   judged so too, from its other end (`Reach.way_out`, #560). ⚠ No `BLOCKED_N`
-  guard on either ("The way home"), but a walk's hand-over's is held for a
-  shove (below).
+  guard on either ("The way home"), but a way home is held for a shove
+  (below).
 - ⚠ A way out from a hand already out keeps off the robot's own trunk (#722,
   `Reach._own_kept`, `reach.own_rooms`, `OWN_CLEAR_M`; "A way out from a hand
   already out"): sampled on its model of itself, the upper arm, forearm and
@@ -214,10 +214,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   settle, `STAND_BACK_S` (4 s) at most from then: a terminal loop's budget,
   none spent while a get-up has the legs (spent there, the walker took them the
   step the get-up stood).
-- ⚠ A walk's hand-over's way home is held so at once where what its arm reads
-  tips the body away from the hand past `HOME_TIP_NM` (15 N m) for `HOME_TIP_S`
-  (0.2 s) running (#693, `Reach._shoved`, `retreat(watch=True)`; "A way home
-  that shoves the body back"); never a withdraw's.
+- ⚠ Any way home, a withdraw's too, is held so at once where what its arm
+  reads tips the body away from the hand, or back over its heels, past
+  `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s) running (#693, #818,
+  `Reach._shoved`, `_tipping_off`; "A way home that shoves the body back", "A
+  withdraw's way home that shoves the body over"). ⚠ Both readings, one count:
+  along the hand's bearing alone, a hand by the robot's side pushing a counter
+  ahead read as a pull toward it, and the robot fell. ⚠ Never a tip forward,
+  nor a hand still backing out: a jaw drags off a door so, on ways home that
+  pass.
 - ⚠ Any way home, a withdraw's too, is held so where its drivers read the arm
   more than `STALL_RAD` (0.5 rad) off its command for `STALL_S` (0.3 s) running
   (#693, `Reach._stalled`; "A way home whose arm stalls"): walked on, a jaw on

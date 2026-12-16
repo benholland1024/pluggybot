@@ -10,6 +10,51 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A `withdraw`'s way home is held where what its arm reads tips the body over, as a walk's hand-over's is (#818, B33, `loop-818`) — opens when this PR is deployed
+
+**What the robots read** is unmoved: the prompt `aff39167…` (77,341
+characters, 17 sections) and the session host's hello `74896db2`. No word is
+new, but two will come more often: a `withdraw` reads false with "your left
+arm did not get home: something holds it there", and a walk that goes with an
+arm held says so (`armHeld`).
+
+**The change** (`Reach._shoved`, `_tipping_off`; SimNotes, "A withdraw's way
+home that shoves the body over"). Until now only a walk's hand-over's way home
+was held for a shove (#693's live family, below). Now every way home is, the
+charge's own after the plug goes in or out included: one whose arm reads a
+push that tips the body away from the hand, or back over its heels, past 15 N
+m for 0.2 s is held where its drivers read it, pressing on nothing, raised 5
+cm and sent home again, twice at most. ⚠ With the other robot by it is not
+raised (as before, for every hold of a way home): the hand is left where it
+is held, on the counter's top if that is where it lay, until the robot's next
+walk or `withdraw` sends it home again from there.
+
+**Why.** After a far set-down the open, empty hand's lower jaw came down on
+the counter's edge on its way home; the arm's command walked on, and the top
+pushed the robot over backward: 12 of 896 of our checkout's flights, and 2 of
+36 flights of the robots' own door and chest procedures (C30, the loop of
+12-12). Held at the line, those flights stood.
+
+**What the period is for.**
+- **The acceptance**: no `fall` row in a `withdraw` after a set-down or a
+  let-go at a counter, against the period before. They were rare before (1 in
+  75 of our checkout's flights, 1 in 18 of the robots' own), so count days.
+- **What a held `withdraw` costs**: each "your ... arm did not get home" in a
+  run's lines, and what the run did next. One whose program does not test the
+  verb ends there, where before its arm pushed on and got home, or the robot
+  fell.
+- **The hand left held**: with the other robot by, how long a hand lies where
+  it was held (in C30's flights up to 348 s), what the next way home from
+  there does, and whether the robot falls on it. A robot whose arm is held is
+  no robot resting, so the other cannot ask it aside until then.
+- **The charge**: charges that fail, against the period before. A way home
+  held after a plug went in or out is said nowhere: the charge goes on, and
+  the robot's next walk sends the arm home again.
+
+**What it leaves**: a hand caught UNDER something on its way home, which pulls
+the robot over forward; and a hand a stopped `reach` left pressing on a
+drawer's top, whose push comes as the hand leaves, not on its way home.
+
 ### A stall its scans say was held back reads pressed (#766 (a)'s option 2, C20, `loop-766a`) — opens when this PR is deployed
 
 **What the robots read** moves by one clause and one reading, on purpose: on

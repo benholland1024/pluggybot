@@ -392,12 +392,12 @@ LIFT_M, LIFTS = 0.05, 2
 #: way, where what its arm reads tips the body away from the hand (minus
 #: `_tipping`) or back over its heels past this, N m, this long running, s
 #: (`_shoved`, `_tipping_off`; SimNotes, "A way home that shoves the body
-#: back"): the falls' pushes held 15-34 N m for 0.2 s 0.6-1.7 s before the
-#: balance went. ⚠ BOTH WAYS READ: ten falls of #818's read only the one, one
-#: only the other. ⚠ NEVER A TIP FORWARD: a jaw dragged off a door pulls the
-#: body ahead 14-34 N m on ways home that pass. ⚠ HELD, NEVER AT ONCE: a push
-#: on a prop that gives passes 20 N m for under 0.2 s; held 0.2 s, a way home
-#: that touches nothing read 9 at most.
+#: back"): the falls' shoves held 15-34 N m for 0.2 s 1.0-2.1 s before the
+#: fall. ⚠ BOTH READ: ten of #818's falls pass on the first alone, one on the
+#: second. ⚠ NEVER A TIP FORWARD: a jaw dragged off a door pulls the body
+#: ahead 14-34 N m on ways home that pass. ⚠ HELD, NEVER AT ONCE: a push on a
+#: prop that gives passes 20 N m for under 0.2 s; held 0.2 s, a way home that
+#: touches nothing read 9 at most.
 #: ...and A PROCEDURE'S CARRY OF A HAND THAT HOLDS NOTHING, READING A LOAD
 #: (`CARRY_PRESSED_SHARE`), IS ENDED SO -- out of reach, its arm held where
 #: its drivers read it -- where that reading, on commands whose balance
