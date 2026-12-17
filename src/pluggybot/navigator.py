@@ -650,32 +650,37 @@ class Navigator:
     # rely on data the hardware cannot deliver.
     if self.data.time >= self._next_scan:
       self._next_scan = self.data.time + LIDAR_PERIOD
-      # ⚠ ONE SCAN, TWO CONSUMERS WITH OPPOSITE NEEDS (issue #316). The MAP
-      # must not contain another robot -- painted in and inflated, a robot
-      # driving past walls in the robot it passed (issue #167) -- and the
-      # REFLEX must, because the other robot is the only thing in the world
-      # that moves. Excluding it from the scan silenced both, and the 0.25 m
-      # stop that holds this robot off a wall, a doorpost and a bed was
-      # blind to its pair: 9 `stuck` deaths in the seven days that found it.
-      scan = self._scan()
-      angles, ranges, peer_angles, peer_ranges, free_from, origin = scan[:6]
-      self._sighted(scan, float(self.data.time))
-      origin = self.LIDAR_ORIGIN if origin is None else origin
-      if self.maps():
-        m = self._match(angles, ranges, origin)
-        if m is None or self.matcher.fuses(m):
-          self.grid.update(self.pose, angles, ranges, self.lidar.max_range,
-                           origin=origin, free_from=free_from, graze_m=GRAZE_M)
-          if m is not None:
-            self.matcher.fused(self.pose)
-      elif self.matcher is not None:
-        self.matcher.fuse_next()
-        self._refused(None)
-      if self.data.time >= self.backoff_until:
-        all_angles = np.concatenate((angles, peer_angles))
-        all_ranges = np.concatenate((ranges, peer_ranges))
-        if self._front_blocked(all_angles, all_ranges):
-          self.backoff_until = self.data.time + BACKOFF_TIME
+      self._lay(self._scan())
+
+  def _lay(self, scan: Scan) -> None:
+    """One scan taken now, into what reads it: whom it saw (`_sighted`),
+    the map while it `maps`, matched, and the front stop."""
+    # ⚠ ONE SCAN, TWO CONSUMERS WITH OPPOSITE NEEDS (issue #316). The MAP
+    # must not contain another robot -- painted in and inflated, a robot
+    # driving past walls in the robot it passed (issue #167) -- and the
+    # REFLEX must, because the other robot is the only thing in the world
+    # that moves. Excluding it from the scan silenced both, and the 0.25 m
+    # stop that holds this robot off a wall, a doorpost and a bed was
+    # blind to its pair: 9 `stuck` deaths in the seven days that found it.
+    angles, ranges, peer_angles, peer_ranges, free_from, origin = scan[:6]
+    self._sighted(scan, float(self.data.time))
+    origin = self.LIDAR_ORIGIN if origin is None else origin
+    if self.maps():
+      m = self._match(angles, ranges, origin)
+      if m is None or self.matcher.fuses(m):
+        self.grid.update(self.pose, angles, ranges, self.lidar.max_range,
+                         origin=origin, free_from=free_from, graze_m=GRAZE_M,
+                         free_to=scan.free_to)
+        if m is not None:
+          self.matcher.fused(self.pose)
+    elif self.matcher is not None:
+      self.matcher.fuse_next()
+      self._refused(None)
+    if self.data.time >= self.backoff_until:
+      all_angles = np.concatenate((angles, peer_angles))
+      all_ranges = np.concatenate((ranges, peer_ranges))
+      if self._front_blocked(all_angles, all_ranges):
+        self.backoff_until = self.data.time + BACKOFF_TIME
 
   def _sighted(self, scan: Scan, t: float) -> None:
     """What a scan saw of the other robots, kept: its returns off them, for

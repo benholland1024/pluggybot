@@ -460,16 +460,17 @@ class HumanoidBody(Body):
   def __init__(self, model, data, handle: RobotHandle = FIRST,
                policy: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
-               noise: str | None = None):
+               noise: str | None = None, band: str = "lidar"):
     self.handle = handle
     self._m, self._d = model, data
     self._policies = (policy, walk)
     self.root = model.body(handle.root).id
     # `noise`: whose noise it draws, the robot's own unless an instrument
-    # keys a flight (`senses.Noise`)
+    # keys a flight (`senses.Noise`); `band`, where its scan comes from, the
+    # LIDAR unless an instrument says the depth camera (`mission.BAND_SOURCES`)
     self.mission = HumanoidMission(model, data, handle, stand=policy, walk=walk,
                                    grid_bounds=grid_bounds, viewer=viewer,
-                                   realtime=realtime, noise=noise)
+                                   realtime=realtime, noise=noise, band=band)
     self._tags = None
     #: The tag its colour imager keeps reading while it moves (`watch`).
     self.mission.sight = TagWatch(model.opt.timestep, self._sighted)

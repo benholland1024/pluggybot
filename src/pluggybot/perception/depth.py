@@ -70,7 +70,8 @@ import numpy as np
 
 from pluggybot.power import DEPTH_CAMERA_W
 from pluggybot.perception.cull import Cull
-from pluggybot.perception.lidar import robot_geoms
+from pluggybot.perception.lidar import (BAND_M, BAND_RISE, BEARINGS, CLEARS_TILT_RAD, MAX_RANGE,
+                                        OVER_Z, Scan, bearing_bins, in_grip, robot_geoms)
 from pluggybot.perception.mount import camera_mount
 from pluggybot.robot import FIRST, RobotHandle
 
@@ -107,6 +108,9 @@ DROPOUT = 0.01            # returns lost to dark or specular surfaces; the activ
 #: One empty cloud, shared: a frame with no peer in it allocates nothing.
 _NO_POINTS = np.zeros((0, 3))
 _NO_GEOMS = np.zeros(0, dtype=np.int32)
+#: The band's bearings (`DepthCamera.band`), the LIDAR's: a free bearing is
+#: laid along its bin's middle, as the LIDAR's is.
+_BEARING_ANGLES = np.linspace(-math.pi, math.pi, BEARINGS, endpoint=False)
 
 
 @dataclass
@@ -256,8 +260,13 @@ class DepthCamera:
     if self._carried is not None:
       self._self_geoms |= robot_geoms(model, self._carried)
     self._other_geoms: set = set()
+    #: ...and each one's by its root: whom a band's returns came off (`band`,
+    #: `Scan.peer_roots`, #675's rule)
+    self._root_ids: dict[str, np.ndarray] = {}
     for root in self._other_roots:
-      self._other_geoms |= robot_geoms(model, root)
+      geoms = robot_geoms(model, root)
+      self._other_geoms |= geoms
+      self._root_ids[root] = np.fromiter(sorted(geoms), dtype=np.int32)
     self._filtered = np.fromiter(self._self_geoms | self._other_geoms,
                                  dtype=np.int32)
     #: ...and the two halves of it apart, because the frame now answers
@@ -336,6 +345,91 @@ class DepthCamera:
                       self_fraction=float(robot.mean()), peers=peers,
                       peer_geoms=peer_geoms)
 
+  def band(self, frame: DepthFrame, level: np.ndarray, height: float,
+           joints: dict | None = None, drop: tuple[np.ndarray, float] | None = None,
+           band_m: tuple[float, float] = BAND_M, rise: float = BAND_RISE,
+           max_range: float = MAX_RANGE) -> Scan:
+    """A frame laid level -- its points through `level`, the robot's tilt
+    as its IMU reads it, and set `height` over the floor, as
+    `HumanoidMission._levelled` lays them -- laid flat into a 2D scan by
+    `Lidar.band`'s rules (#816's stage 2; their stories are there): per
+    bearing from where the camera is, levelled (`Scan.origin`), the nearest
+    surface within `band_m` over the floor, its floor `rise` higher a metre
+    out, read as the median of its returns within 3 sigma of that nearest
+    (sigma bounded by `noise_k` times the range squared); another robot's
+    apart, and whom they came off; the room's at the head's height
+    (`over_*`); what a hand holds (`drop`) no reading. `level` and `height`
+    are the frame's own, and `joints` the waist as it was read for it.
+
+    ⚠ A BEARING NO PIXEL READ IS ABSENT: every bearing outside its view,
+    and one whose pixels all read nothing -- no return is not a reading (the
+    module docstring). ⚠ ONE WITH NOTHING IN THE BAND IS FREE ONLY AS FAR
+    AS A RAY ALONG IT STAYED IN THE BAND ON ITS WAY TO WHAT IT MET UNDER IT
+    (`Scan.free_to`): past where it came down through the band's floor it
+    passed under whatever stands over the floor there, a table's top. Its
+    range says `max_range` only so that the map takes it for no wall and
+    the matcher for no point. ⚠ IT CLEARS A WALL ONLY FROM WHERE ITS
+    STEEPEST RAY THAT READ ANYTHING COMES DOWN THROUGH THE BAND'S FLOOR
+    (`free_from`): a pixel that read nothing saw nothing of the floor."""
+    origin, _ = self._mounted(joints)
+    level = np.asarray(level, dtype=float)
+    eye = level @ origin
+    eye[2] += height
+    lo, hi = band_m
+    points, peers = frame.points, frame.peers
+    r, a, b, d, s = _rays(points, eye, self.noise_k)
+    z = points[:, 2]
+    held = in_grip(points[:, 0], points[:, 1], z, drop)
+    banded = (z >= lo + rise * r) & (z <= hi) & (r < max_range) & ~held
+    have, angles, ranges = _nearest(b, r, a, s, banded)
+    pr, pa, pb, pd, ps = _rays(peers, eye, self.noise_k)
+    pz = peers[:, 2]
+    p_banded = (pz >= lo + rise * pr) & (pz <= hi) & (pr < max_range)
+    p_have, peer_angles, peer_ranges = _nearest(pb, pr, pa, ps, p_banded)
+    # ...the room's at the head's height (#717), and whom those of another
+    # robot's in the band came off (#675)
+    _, over_angles, over_ranges = _nearest(b, r, a, s, (z >= OVER_Z) & (z <= hi)
+                                           & (r < max_range) & ~held)
+    struck = frame.peer_geoms[p_banded]
+    roots = tuple(root for root, ids in self._root_ids.items()
+                  if struck.size and np.isin(struck, ids).any())
+    # every ray that read something but what a hand holds, the room's and the
+    # peers': where each leaves the band from the eye, down through its
+    # floor, which rises to meet it, or up through its top
+    rd = np.concatenate((d[~held], pd))
+    rb = np.concatenate((b[~held], pb))
+    rr = np.concatenate((r[~held], pr))
+    quiet = np.concatenate((~banded[~held], ~p_banded))
+    flat_d = np.hypot(rd[:, 0], rd[:, 1])
+    falls = rise * flat_d - rd[:, 2]
+    t_floor, t_top = np.full(len(rd), np.inf), np.full(len(rd), np.inf)
+    down, up = falls > 1e-9, rd[:, 2] > 1e-9
+    t_floor[down] = max(eye[2] - lo, 0.0) / falls[down]
+    t_top[up] = max(hi - eye[2], 0.0) / rd[up, 2]
+    # ...a ray that met nothing in the band vouches for it as far as it left
+    # it, and no farther than what it met
+    left = np.minimum(np.minimum(t_floor, t_top) * flat_d, rr)
+    free_to = np.zeros(BEARINGS)
+    np.maximum.at(free_to, rb[quiet], left[quiet])
+    seen = np.zeros(BEARINGS, dtype=bool)
+    seen[rb[quiet]] = True
+    free_from = np.full(BEARINGS, np.inf)
+    floor = t_floor < t_top
+    if level[2, 2] >= math.cos(CLEARS_TILT_RAD):
+      np.minimum.at(free_from, rb[floor], (t_floor * flat_d)[floor])
+    room_at, peer_at = np.full(BEARINGS, np.inf), np.full(BEARINGS, np.inf)
+    room_at[have], peer_at[p_have] = ranges, peer_ranges
+    free_from[peer_at < room_at] = np.inf
+    free = seen & ~have & ~p_have
+    idx = np.concatenate((np.flatnonzero(have), np.flatnonzero(free)))
+    order = np.argsort(idx, kind="stable")
+    n_free = int(free.sum())
+    return Scan(np.concatenate((angles, _BEARING_ANGLES[free]))[order],
+                np.concatenate((ranges, np.full(n_free, max_range)))[order],
+                peer_angles, peer_ranges, free_from[idx][order],
+                (float(eye[0]), float(eye[1])), roots, over_angles, over_ranges,
+                np.concatenate((np.full(len(angles), np.inf), free_to[free]))[order])
+
   def _cloud(self, z: np.ndarray, rng, origin: np.ndarray, dirs: np.ndarray
              ) -> tuple[np.ndarray, np.ndarray]:
     """Range gate, noise, dropout and the pinhole reconstruction through
@@ -366,3 +460,35 @@ class DepthCamera:
     right_min = np.full_like(u_right, np.inf)
     right_min[:, :-1] = rev[:, 1:]
     return ((right_min <= u_right) & ~nan.reshape(u_right.shape)).reshape(-1)
+
+
+def _rays(points: np.ndarray, eye: np.ndarray, noise_k: float):
+  """Each levelled point's ray from the camera's place levelled, `eye`
+  (`DepthCamera.band`): its distance over the floor, its bearing and that
+  bearing's bin, its direction, and its range's 1 sigma bound -- the part's
+  is `noise_k` z^2 along the axis, and z is no more than the range."""
+  v = points - eye
+  r3 = np.linalg.norm(v, axis=1)
+  a = np.arctan2(v[:, 1], v[:, 0])
+  return (np.hypot(v[:, 0], v[:, 1]), a, bearing_bins(a),
+          v / np.maximum(r3, 1e-12)[:, None], noise_k * np.square(r3))
+
+
+def _nearest(b: np.ndarray, r: np.ndarray, a: np.ndarray, s: np.ndarray,
+             keep: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+  """Per bearing bin (`b`), the kept returns' median within 3 sigma (`s`) of
+  the nearest (`Lidar.band`'s rule: the least of many noisy ranges reads a
+  surface short): which bins have one, and each one's angle (the median
+  point's own) and range."""
+  b, r, a, s = b[keep], r[keep], a[keep], s[keep]
+  order = np.lexsort((r, b))
+  b, r, a, s = b[order], r[order], a[order], s[order]
+  count = np.bincount(b, minlength=BEARINGS)
+  have = count > 0
+  first = np.cumsum(count) - count
+  reach = np.full(BEARINGS, -np.inf)
+  reach[have] = r[first[have]] + 3.0 * s[first[have]]
+  # ...those within are the first of each bin's run, nearest first
+  within = np.bincount(b[r <= reach[b]], minlength=BEARINGS)
+  m0, m1 = (first + (within - 1) // 2)[have], (first + within // 2)[have]
+  return have, a[m0], (r[m0] + r[m1]) / 2

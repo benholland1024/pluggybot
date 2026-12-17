@@ -153,8 +153,9 @@ class Scan(NamedTuple):
   the scan's origin (`free_from`; None, from the sensor itself), that
   origin, (forward, left) of the pose (`origin`; None, the body's
   `LIDAR_ORIGIN`), and which other robots, by root, its returns in the band
-  came off (`peer_roots`, #675: the band's; the level ring names none), and
-  the room's returns at the head's height (`over_*`, #717)."""
+  came off (`peer_roots`, #675: the band's; the level ring names none), the
+  room's returns at the head's height (`over_*`, #717), and how far each
+  free bearing is free (`free_to`, the depth camera's band)."""
   angles: np.ndarray
   ranges: np.ndarray
   peer_angles: np.ndarray
@@ -166,6 +167,14 @@ class Scan(NamedTuple):
   #: bearing as the band's, from the same origin; None from the level ring.
   over_angles: np.ndarray | None = None
   over_ranges: np.ndarray | None = None
+  #: How far out each of the room's bearings is free, m from the origin: a
+  #: free bearing's range says max range, so that the map takes it for no
+  #: wall and the matcher for no point, and the map frees it this far alone
+  #: (`OccupancyGrid.update`'s `free_to`; inf where a bearing struck
+  #: something). None: as far as its range, the LIDAR's, whose free bearing
+  #: stayed in the band to max range -- the depth camera's never does
+  #: (#816's stage 2, `DepthCamera.band`).
+  free_to: np.ndarray | None = None
 
 
 class Cloud(NamedTuple):
@@ -446,11 +455,11 @@ class Lidar:
       z = height + q[:, 2]
       v = q[:, :2] - base[:2]
       r = np.hypot(v[:, 0], v[:, 1])
-      mine = _held(q[:, 0], q[:, 1], z, held)
+      mine = in_grip(q[:, 0], q[:, 1], z, held)
       keep = (z >= lo + rise * r) & (z <= hi) & (r < self.max_range) & ~mine
       banded = keep
       a, r = np.arctan2(v[keep, 1], v[keep, 0]), r[keep]
-      b = _bin(a)
+      b = bearing_bins(a)
       near = np.full(BEARINGS, np.inf)
       np.minimum.at(near, b, r)
       within = r <= near[b] + 3.0 * _sigma(near[b])
@@ -485,7 +494,7 @@ class Lidar:
     quiet[c.rays[~banded & ~held]] = True
     quiet[c.peer_rays[~p_banded & ~p_held]] = True
     d = self._dirs[c.looked] @ rot.T
-    bins = _bin(np.arctan2(d[:, 1], d[:, 0]))
+    bins = bearing_bins(np.arctan2(d[:, 1], d[:, 0]))
     # where each ray that looked leaves the band, from the scan's origin:
     # down through its floor, which RISES to meet it (a ray a little under
     # level comes down on it too), or up through its top
@@ -532,7 +541,7 @@ class Lidar:
     return float(self.hidden(data).mean())
 
 
-def _held(x: np.ndarray, y: np.ndarray, z: np.ndarray,
+def in_grip(x: np.ndarray, y: np.ndarray, z: np.ndarray,
           drop: tuple[np.ndarray, float] | None) -> np.ndarray:
   """Which points (x, y, z, levelled) lie within a held grip's volume
   (`Lidar.band`'s `drop`: its centres and its radius)."""
@@ -544,7 +553,7 @@ def _held(x: np.ndarray, y: np.ndarray, z: np.ndarray,
   return (d2 <= radius * radius).any(axis=1)
 
 
-def _bin(a: np.ndarray) -> np.ndarray:
+def bearing_bins(a: np.ndarray) -> np.ndarray:
   """Bearings, rad, to the nearest of `Lidar.ray_angles`' indices."""
   return np.round((np.asarray(a) + math.pi) / (2 * math.pi / BEARINGS)).astype(np.int64) % BEARINGS
 

@@ -28,6 +28,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   AWAY, THE LARGER SINE WHERE BOTH WAYS READ ONE (`_slant`): off the next end
   the range noise read a near wall as a graze, and so did an edge's jump; and
   the one way where only one reads (a graze's far ray has a miss beside it).
+- ⚠ A RAY THAT MET NOTHING FREES ONLY TO ITS `free_to` WHERE A SCAN SAYS ONE
+  (#816's stage 2; `OccupancyGrid.update`, `Scan.free_to`): the depth camera's
+  band vouches for a free bearing only as far as its rays stayed in the band,
+  and codes its range as max range for the matcher's sake; None, the LIDAR's,
+  frees to its range, bit for bit as before.
 
 ## The scan matcher (`scan_match.py`, #386; SimNotes, "The map stays true under drift")
 

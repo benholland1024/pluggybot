@@ -199,6 +199,12 @@ CARRY_LIFT_S = 3.0
 #: at the part's 10 Hz, its ray-cast frames slowed one robot's real time
 #: from 2.7x to 1.8x, and at 1 m/s two frames 0.2 m apart still overlap.
 DEPTH_PERIOD = 0.2
+#: Where the scan the map is laid from comes from (#816's stage 2): "lidar",
+#: the head's band, as served, or "d435", the depth camera's forward frame
+#: laid flat by the same rules (`DepthCamera.band`), one scan a frame -- for
+#: every reader of the band, as taking the LIDAR away would: the map and its
+#: matcher, the front stop, whom it saw and a step's look.
+BAND_SOURCES = ("lidar", "d435")
 
 
 #: What each policy's driver carries between its policy steps, beside its
@@ -536,7 +542,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def __init__(self, model, data, handle: RobotHandle = FIRST,
                stand: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
-               getup: StandPolicy | None = None, noise: str | None = None) -> None:
+               getup: StandPolicy | None = None, noise: str | None = None,
+               band: str = "lidar") -> None:
+    if band not in BAND_SOURCES:
+      raise ValueError(f"no band source {band!r}: one of {BAND_SOURCES}")
+    #: Where its scan comes from (`BAND_SOURCES`).
+    self.band_source = band
     self._getup_policy = getup if getup is not None else (
       StandPolicy(GETUP_NPZ) if GETUP_NPZ.exists() else None)
     self.stepper = HumanoidStepper(self)
@@ -562,6 +573,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
     self.stepping = False
     self._build_drivers(stand, walk)
+    if band == "d435" and self.head is not None:
+      # ...its frames are the ground scan's own (`latest_depth`), on its rate
+      raise ValueError("a walker that sees the ground lays no band from the depth camera")
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
     #: Whether both soles read planted over the odometry's last `PLANTED_S`
@@ -1040,7 +1054,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def look_round(self) -> frozenset[str]:
     """ONE SCAN AT A HAND'S MOVE'S START (#678; Ben, 2026-11-12): its
-    LIDAR's band now, its sighting recorded as every scan's is
+    band now (`_scan`), its sighting recorded as every scan's is
     (`Navigator._scan_step`: the returns off another robot, `peer_returns`,
     and whom they came off, `seen_t`) -- never into the map nor the front
     stop. Standing still, its LIDAR takes none of its own (#670), and a
@@ -1065,14 +1079,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     into the map, the matcher, the front stop nor whom it saw -- ⚠ ITS NOISE
     A STREAM OF ITS OWN (`_look_rngs`): drawn from the LIDAR's, every scan
     after it drew otherwise, and a flight the rules never stopped flew
-    another flight."""
-    lidar = self.lidar
-    rngs = lidar.rng, lidar.peer_rng
-    lidar.rng, lidar.peer_rng = self._look_rngs
+    another flight. From the depth camera (`band_source`), a frame of its
+    own on that stream, never the one `latest_depth` keeps."""
+    sensor = self.lidar if self.band_source == "lidar" else self.depth
+    rngs = sensor.rng, sensor.peer_rng
+    sensor.rng, sensor.peer_rng = self._look_rngs
     try:
-      scan = self._scan()
+      scan = self._scan() if sensor is self.lidar else self._d435_band(self._new_frame())
     finally:
-      lidar.rng, lidar.peer_rng = rngs
+      sensor.rng, sensor.peer_rng = rngs
     t = float(self.data.time)
     self.over_returns = (t, scan.over_angles, scan.over_ranges, scan.origin)
     self.look_peers = (t, scan.peer_angles, scan.peer_ranges)
@@ -1486,10 +1501,51 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """Its LIDAR's points laid flat (`Lidar.band`): through its IMU's tilt
     and its waist's turn and set over the floor at its pelvis's height off
     its legs' encoders (its model of itself), as its depth frames are
-    (`_levelled`)."""
-    return self.lidar.band(self.data, self.stand.trunk.attitude.level(),
+    (`_levelled`). From the depth camera (`band_source`), its frame taken
+    now laid flat (`_d435_band`): the newest, where it was taken this step,
+    else one of its own."""
+    if self.band_source == "lidar":
+      return self.lidar.band(self.data, self.stand.trunk.attitude.level(),
+                             float(self.odo.sm.d.qpos[2]), joints=self.waist_read(),
+                             drop=self._held_drop())
+    frame = self.latest_depth()
+    if frame is None or self._frame_t != float(self.data.time):
+      frame = self._new_frame()
+    return self._d435_band(frame)
+
+  def _scan_step(self) -> None:
+    """The LIDAR's scan at its rate (`Navigator._scan_step`) -- or, from the
+    depth camera (`band_source`), each new frame laid flat as it is taken,
+    at `DEPTH_PERIOD`: one render feeds the planner's layer, the near field
+    and the band (`latest_depth`), and each is laid once (`_next_scan`, which
+    a restart keeps and `_walls` is recomputed by). ⚠ ONLY A FRAME TAKEN
+    THIS STEP: laid where the body has gone on since, a frame would be laid
+    off where it was seen, and its levelling (`_d435_band`) is this step's."""
+    if self.band_source == "lidar":
+      super()._scan_step()
+      return
+    t = float(self.data.time)
+    if t < self._next_scan - 1e-9:
+      return
+    frame = self.latest_depth()
+    if frame is None or self._frame_t != t:
+      return
+    self._next_scan = t + DEPTH_PERIOD
+    self._lay(self._d435_band(frame))
+
+  def _d435_band(self, frame: DepthFrame) -> Scan:
+    """A levelled frame (`_levelled`) laid flat (`DepthCamera.band`), its
+    eye placed by the levelling and the waist's reading of this step -- the
+    frame's own, where it was taken this step -- a free bearing's range
+    coded as the LIDAR's max range, which the map and the matcher read."""
+    return self.depth.band(frame, self.stand.trunk.attitude.level(),
                            float(self.odo.sm.d.qpos[2]), joints=self.waist_read(),
-                           drop=self._held_drop())
+                           drop=self._held_drop(), max_range=self.lidar.max_range)
+
+  def _new_frame(self) -> DepthFrame:
+    """A depth frame taken now and levelled, never kept (`latest_depth`
+    keeps its own): a look's."""
+    return self._levelled(self.depth.frame(self.data, self.waist_read()))
 
   def _held_drop(self, radius: float | None = None) -> tuple[np.ndarray, float] | None:
     """The self-filter (#682): each grip whose gripper says it holds

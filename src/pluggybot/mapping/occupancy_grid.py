@@ -90,7 +90,7 @@ class OccupancyGrid:
     return (world_x, world_y)
     
   def update(self, pose, angles, ranges, max_range, origin=(0.03, 0.03), free_from=None,
-             graze_m=None):
+             graze_m=None, free_to=None):
     """Update the occupancy map. pose = (x, y, theta) at the AXLE midpoint.
 
     `origin` is where the sensor sits relative to that axle, in robot-frame
@@ -110,6 +110,11 @@ class OccupancyGrid:
     `sin(slant) ** GRAZE_POWER` of `L_FREE` (`GRAZE_M`): square on, nothing
     more than the one cell short of its end -- the slant read off the
     scan's own endpoints either side (`_slant`).
+
+    `free_to` (None: each ray's range), m a ray, is how far a ray that met
+    nothing frees (`perception.lidar.Scan.free_to`): the depth camera's
+    band vouches for a free bearing only as far as its rays stayed in the
+    band (#816's stage 2).
     """
     px, py, theta = pose
     fwd, left = origin
@@ -129,7 +134,8 @@ class OccupancyGrid:
     # -- free space: sample along every ray at once, each stopping one cell
     # short of its endpoint. Rays differ in length, so the (ray, sample) grid
     # is sized for the longest and shorter rays mask off their tail.
-    free_len = np.where(hit, ranges - self.resolution, ranges)
+    free_len = np.where(hit, ranges - self.resolution,
+                        ranges if free_to is None else np.minimum(ranges, free_to))
     n = np.maximum(2, (free_len / (self.resolution / 2)).astype(np.int32))
     sample = np.arange(n.max(), dtype=np.int32)
     ts = sample[None, :] * (free_len / (n - 1))[:, None]

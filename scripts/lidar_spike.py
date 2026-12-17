@@ -389,7 +389,7 @@ def dots(model, data, lidar: ld.Lidar) -> list[tuple[np.ndarray, np.ndarray]]:
   if len(pts):
     dx, dy = pts[:, 0] - pos[0], pts[:, 1] - pos[1]
     r = np.hypot(dx, dy)
-    b = ld._bin(np.arctan2(dy, dx))
+    b = ld.bearing_bins(np.arctan2(dy, dx))
     best = np.full(ld.BEARINGS, np.inf)
     np.minimum.at(best, b, r)
     keep = r == best[b]

@@ -34,6 +34,12 @@ the house, its station on the living room's wall.
     ... --out rows.json         # the rows
     ... --noise KEY             # every trial draws KEY's noise, not its own
                                 # (a row's `noise`; `robot` the robot's own)
+    ... --views [--out rows.json]   # what each trial's start gives the LIDAR's and
+                                # the depth camera's bands to see, turned round,
+                                # and the camera's pictures (#816's stage 2)
+    ... --band d435             # every trial's scan the depth camera's band,
+                                # never the LIDAR's (#816's stage 2; a row's
+                                # `band`)
 
 Every trial is its own process and flies the served body off its own senses
 (the station off its tags, its port off its model of itself); the truth
@@ -87,6 +93,14 @@ def side(station) -> float:
 STATION_ENV = "STATION_SPIKE_AT"
 #: ...and the noise every trial draws (`--noise`), for its children too.
 NOISE_ENV = "STATION_SPIKE_NOISE"
+#: ...and where every trial's scan comes from (`--band`), for its children too.
+BAND_ENV = "STATION_SPIKE_BAND"
+
+
+def band_source() -> str:
+  """Where a trial's scan comes from (`--band`; `humanoid.mission.
+  BAND_SOURCES`): the LIDAR's band unless told."""
+  return os.environ.get(BAND_ENV) or "lidar"
 
 
 def trial_noise(kind: str, spec) -> str:
@@ -100,8 +114,8 @@ def trial_noise(kind: str, spec) -> str:
 def world(off=(0.0, 0.0, 0.0), at_seat: bool = False, noise: str | None = None):
   """The house, one humanoid at the station's standoff -- or seat -- off by
   `off` (m along and across, deg) in the station's frame, its activities
-  hooked, drawing `noise`'s noise (`--noise`'s, else the robot's own);
-  (model, data, body, station activity)."""
+  hooked, drawing `noise`'s noise (`--noise`'s, else the robot's own), its
+  scan off `--band`'s source; (model, data, body, station activity)."""
   from pluggybot.activity import station as st
   from pluggybot.body import body_for
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
@@ -109,7 +123,7 @@ def world(off=(0.0, 0.0, 0.0), at_seat: bool = False, noise: str | None = None):
   cfg = world_config(HUMANOID_HOME)
   model = world_spec(cfg["model"]).compile()
   data = mujoco.MjData(model)
-  body = body_for(model, data, noise=noise or os.environ.get(NOISE_ENV))
+  body = body_for(model, data, noise=noise or os.environ.get(NOISE_ENV), band=band_source())
   # ...at the house's station, or another's (`--station`, #560): the
   # children of a batch read it from the environment
   name = os.environ.get(STATION_ENV, "station")
@@ -176,7 +190,7 @@ def trial(off) -> dict:
   let_go = let_goes(body)
   t0 = float(data.time)
   why = body.run(body.dock_routine())
-  out = {"off": list(off), "noise": noise, "dock": why, "dockS": round(float(data.time) - t0, 1),
+  out = {"off": list(off), "noise": noise, "band": band_source(), "dock": why, "dockS": round(float(data.time) - t0, 1),
          "charging": body.charging(), "falls": body.falls, "letGo": let_go}
   trace = list(body._charge_trace)
   out["seatSteps"] = sum(1 for t in trace if "seat" in t) - 1
@@ -246,7 +260,8 @@ def seat_trial(off) -> dict:
   body.start_at(x, y, s.yaw + math.radians(off[2]))
   body.run(body.hold_routine(1.0))
   seen = charge.look(body) or first
-  out = {"off": list(off), "noise": noise, "lookedAtSeat": charge.look(body) is not None}
+  out = {"off": list(off), "noise": noise, "band": band_source(),
+         "lookedAtSeat": charge.look(body) is not None}
   if seen is None:
     return {**out, "why": "no look"}
   trace = []
@@ -317,7 +332,7 @@ def walk_in(place: str, explore_s: float) -> dict:
     turn = abs((bh - th + math.pi) % (2 * math.pi) - math.pi)
     return [round(math.hypot(bx - tx, by - ty), 3), round(math.degrees(turn), 1)]
 
-  out = {"place": place, "exploreS": explore_s, "noise": noise}
+  out = {"place": place, "exploreS": explore_s, "noise": noise, "band": band_source()}
   try:
     body.start_at(*cfg["start"])
     body.start_discovery()
@@ -372,7 +387,8 @@ def walk_ins(explores: tuple, parallel: int) -> list[dict]:
 def _life(noise: str | None = None):
   """The humanoid's house and a lifecycle on it, as the loop runs one: the
   station's activity hooked, no deadline, its body drawing `noise`'s noise
-  (`--noise`'s, else the robot's own). (life, body, station)."""
+  (`--noise`'s, else the robot's own) and its scan off `--band`'s source.
+  (life, body, station)."""
   from pluggybot.body import body_for
   from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, points_ledger, world_config
   from pluggybot.robot import world_spec
@@ -380,7 +396,7 @@ def _life(noise: str | None = None):
   model = world_spec(cfg["model"]).compile()
   data = mujoco.MjData(model)
   body = body_for(model, data, realtime=False, grid_bounds=cfg["grid_bounds"],
-                  noise=noise or os.environ.get(NOISE_ENV))
+                  noise=noise or os.environ.get(NOISE_ENV), band=band_source())
   life = HubLifecycle(model, data, body=body, battery_wh=cfg["hosting_battery_wh"],
                       grid_bounds=cfg["grid_bounds"],
                       low_battery_wh=cfg["low_battery_wh"], ledger=points_ledger(None),
@@ -473,7 +489,8 @@ def lost_trial(off, place: str = "station", explore_s: float = 0.0) -> dict:
 
   try:
     lost_start(body, off, place)
-    out = {"off": list(off), "from": place, "noise": noise, "offStart": err()}
+    out = {"off": list(off), "from": place, "noise": noise, "band": band_source(),
+           "offStart": err()}
     if explore_s:
       life.blacklist, life.floor_explored = set(), False
       body.start_discovery()
@@ -576,6 +593,86 @@ def _fly_losts(trials: list, parallel: int) -> list[dict]:
 
   with ThreadPoolExecutor(parallel) as pool:
     return list(pool.map(run, trials))
+
+
+#: `--views`' turns at each start, deg left of facing the station.
+VIEW_TURNS = tuple(range(0, 360, 45))
+
+
+def views(out_png: str = "station_spike_views.png") -> list[dict]:
+  """What each trial's start gives the two bands to see (#816's stage 2, the
+  fair-trial count): the standoff (`--approach`), 2 m out (`--lost`), and
+  each of `LOST_FROM`'s places (`--lost --far`, `--walk-in`), facing the
+  station and turned `VIEW_TURNS` round from it, laid level by the truth:
+  per band the bearings it struck and how many the matcher could take (1 m
+  out to short of 8, `ScanMatcher.points`), and the depth camera's free
+  bearings. Its depth picture facing the station each place, `out_png`."""
+  from PIL import Image, ImageDraw
+  from pluggybot.activity import station as st
+  from pluggybot.mapping.scan_match import MATCH_MIN_M, MATCH_RANGE_M, MIN_INLIERS
+  from pluggybot.perception.depth import DepthFrame
+  model, data, body, _ = world()
+  mi, s = body.mission, body._station
+  root = mi.root
+  places = {"standoff": (s.to_world(st.STANDOFF_X, st.SEAT_Y), s.yaw),
+            "2 m out": (s.to_world(LOST_FROM_X, st.SEAT_Y), s.yaw)}
+  cx, cy = s.to_world(0.0, 0.0)
+  for name, at in LOST_FROM.items():
+    if at is not None:
+      places[name] = (at, math.atan2(cy - at[1], cx - at[0]))
+  top = min(mi.lidar.max_range - 1e-6, MATCH_RANGE_M)
+
+  def counts(ranges):
+    hit = ranges < mi.lidar.max_range - 1e-6
+    return int(hit.sum()), int((hit & (ranges >= MATCH_MIN_M) & (ranges < top)).sum())
+
+  rows, tiles = [], []
+  for name, ((x, y), yaw) in places.items():
+    for turn in VIEW_TURNS:
+      body.start_at(x, y, yaw + math.radians(turn))
+      body.run(body.hold_routine(0.2))
+      rot = data.xmat[root].reshape(3, 3)
+      th = math.atan2(rot[1, 0], rot[0, 0])
+      c, s_ = math.cos(th), math.sin(th)
+      lv = np.array([[c, s_, 0.0], [-s_, c, 0.0], [0.0, 0.0, 1.0]]) @ rot
+      h, joints = float(data.xpos[root][2]), mi.waist_read()
+      raw = mi.depth.frame(data, joints)
+      pts = raw.points @ lv.T
+      pts[:, 2] += h
+      d = mi.depth.band(DepthFrame(z=raw.z, points=pts, self_fraction=raw.self_fraction),
+                        lv, h, joints=joints, max_range=mi.lidar.max_range)
+      ld = mi.lidar.band(data, lv, h, joints=joints)
+      (dh, dm), (lh, lm) = counts(d.ranges), counts(ld.ranges)
+      tx, ty, _ = body.true_pose()
+      rows.append({"place": name, "turnDeg": turn, "zone": zone_of(tx, ty), "d435": dh,
+                   "d435Match": dm, "d435Free": int(len(d.ranges) - dh), "lidar": lh,
+                   "lidarMatch": lm})
+      if turn == 0:
+        z = raw.z
+        img = np.where(np.isnan(z), 0, 255 * (1 - np.clip(z / mi.depth.max_z, 0, 1))).astype(np.uint8)
+        tile = Image.fromarray(img).convert("RGB").resize((360, 210), Image.NEAREST)
+        ImageDraw.Draw(tile).text((6, 4), f"{name} ({zone_of(tx, ty)}): struck {dh}, "
+                                  f"matcher {dm}", fill=(255, 60, 60))
+        tiles.append(tile)
+  body.close()
+  print(f"{'place':14s} {'zone':14s} | D435 matcher points facing the station, and turned "
+        f"{', '.join(str(t) for t in VIEW_TURNS[1:])} | enough | LIDAR's")
+  for name in places:
+    rs = [r for r in rows if r["place"] == name]
+    turned = " ".join(f"{r['d435Match']:4d}" for r in rs[1:])
+    enough = sum(r["d435Match"] >= MIN_INLIERS for r in rs)
+    lidar = [r["lidarMatch"] for r in rs]
+    print(f"{name:14s} {rs[0]['zone']:14s} | {rs[0]['d435Match']:4d}  {turned} | "
+          f"{enough}/{len(rs)} | {min(lidar)}-{max(lidar)}")
+  cols = 4
+  sheet = Image.new("RGB", (cols * 360, math.ceil(len(tiles) / cols) * 210), (0, 0, 0))
+  for k, tile in enumerate(tiles):
+    sheet.paste(tile, ((k % cols) * 360, (k // cols) * 210))
+  sheet.save(out_png)
+  print(f"wrote {out_png}: its depth picture facing the station, each place "
+        f"(near bright, {mi.depth.max_z:.0f} m dark, no reading black); 'enough' = the "
+        f"matcher's {MIN_INLIERS} points")
+  return rows
 
 
 def _set_off(r: dict) -> tuple[float, float]:
@@ -1105,6 +1202,7 @@ def view(scene: str, lost=("station", LOST_SCENE_OFF)) -> None:
 
 def main(argv=None) -> int:
   from pluggybot.batch import watched
+  from pluggybot.humanoid.mission import BAND_SOURCES
   watched()
   ap = argparse.ArgumentParser(description=__doc__,
                                formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1148,6 +1246,12 @@ def main(argv=None) -> int:
   ap.add_argument("--noise", default=None, metavar="KEY",
                   help="every trial and scene draws KEY's noise, not its own (#560: a row's "
                        "`noise`, a draw flown again; `robot` the robot's own)")
+  ap.add_argument("--views", action="store_true",
+                  help="what each trial's start gives the LIDAR's and the depth camera's bands "
+                       "to see, turned round, and the camera's pictures (#816's stage 2)")
+  ap.add_argument("--band", default=None, choices=BAND_SOURCES,
+                  help="where every trial's scan comes from: the LIDAR's band (the default, "
+                       "as served) or the depth camera's (#816's stage 2; a row's `band`)")
   ap.add_argument("--one", default=None, help=argparse.SUPPRESS)
   ap.add_argument("--one-walk-in", default=None, help=argparse.SUPPRESS)
   ap.add_argument("--one-seat", default=None, help=argparse.SUPPRESS)
@@ -1157,6 +1261,8 @@ def main(argv=None) -> int:
     os.environ[STATION_ENV] = args.station
   if args.noise:
     os.environ[NOISE_ENV] = args.noise
+  if args.band:
+    os.environ[BAND_ENV] = args.band
   if args.one:
     print(json.dumps(trial(tuple(json.loads(args.one)))))
     return 0
@@ -1188,6 +1294,8 @@ def main(argv=None) -> int:
     rows = (approach(args.n, args.parallel) if args.approach else
             anatomy() if args.anatomy else
             reach() if args.reach else
+            views(str(Path(args.out).with_suffix(".png")) if args.out
+                  else "station_spike_views.png") if args.views else
             seats(args.parallel) if args.seats else
             losts(args.n, args.parallel) if args.lost else
             walk_ins(tuple(float(e) for e in (args.explore or "120,240").split(",")),

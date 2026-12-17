@@ -144,6 +144,20 @@ tag watched (`watch.py`) too.
   the tops of the bed and the couch, which the band outlines from where it
   stands, and what lies under the band's floor (the flight's first riser);
   nothing it laid was first seen nearer than 0.8 m.
+- **An instrument may lay the depth camera's frame as the band instead**
+  (#816's stage 2; `HumanoidMission(band="d435")`, `BAND_SOURCES`,
+  `DepthCamera.band`, `tests/test_d435_band.py`; never served): each new frame
+  (5 Hz), laid flat by the LIDAR's rules from where the camera is, levelled, is
+  every reader's scan -- the map and its matcher, the front stop, whom it saw,
+  a step's look (on the look's own stream) -- and the LIDAR is never cast. ⚠ A
+  BEARING NO PIXEL READ IS ABSENT, outside its 87 deg or all its pixels invalid:
+  no return is not a reading. ⚠ ONE WITH NOTHING IN THE BAND IS FREE ONLY AS
+  FAR AS A RAY ALONG IT STAYED IN THE BAND on its way to what it met under it
+  (`Scan.free_to`, about 2.2 m on open floor standing), never to the floor it
+  saw: past where it came down it passed under a table's top. ⚠ It clears a
+  wall only from where its steepest ray THAT READ ANYTHING comes down through
+  the band's floor (0.43 m standing). ⚠ Only a frame taken this step is laid,
+  once (`_scan_step`, keyed on `_next_scan`): its levelling is the step's.
 - **The robot's cameras render without MSAA** (`offsamples="0"`, issue #110):
   with it on, #110's GPU (a GTX 1660 SUPER) renders one static scene to
   different images, and five identical scripted days gave three trajectories. ⚠

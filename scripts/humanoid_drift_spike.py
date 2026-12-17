@@ -30,6 +30,13 @@ and the legs alone, through the true heading.
     ... --idle-at 12,0 --idle 180     # first stood idle in the street
     ... --learned                     # its gyro's offset taken off its heading
     ... --table run*.json             # runs side by side, and by zone
+    ... --band d435                   # its scan the depth camera's band, never
+                                      # the LIDAR's (#816's stage 2; a run's `band`)
+    ... --strip run.png               # a tile as each phase ends, its band drawn,
+                                      # and the map it laid
+    ... --count                       # the depth camera's band laid beside the
+                                      # flight, never read: by zone, how often it
+                                      # reads anything (#816's stage 2)
     ... --falls [--fall-explore S]    # shoved over six ways after an explore:
                                       # the belief as it stands, and after (#572)
     ... --falls --fall-at lobby [--walking] [--shove-ns N]  # in the lobby, walking
@@ -64,6 +71,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -72,7 +80,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from station_spike import _life, zone_of  # noqa: E402  (the house as the station's trials fly it)
+from station_spike import BAND_ENV, _life, band_source, zone_of  # noqa: E402  (the house as the station's trials fly it)
 
 from pluggybot.lifecycle import Stuck  # noqa: E402
 from pluggybot.mapping.scan_match import FIT_TAKEN  # noqa: E402
@@ -317,6 +325,224 @@ def _patch(tr: Tracker) -> None:
   HumanoidMission._match, HumanoidBody._fix_at = matched, fixed
 
 
+#: `--count`'s camera draws noise of its own (#816's stage 2): drawn off the
+#: robot's streams, counting would move the flight it counts.
+COUNT_SEED = 816
+#: ...and the LIDAR's return on a bearing the camera laid, within its range
+#: gate, is one it read too where its own return on that bearing lies this
+#: near, m: a few times either part's noise at 3 m.
+AGREE_M = 0.10
+
+
+class Beside:
+  """The depth camera's band laid beside a flight that never reads it
+  (#816's stage 2, the fair-trial count; `--count`): at the flight's LIDAR
+  scans, a depth frame's period apart, a frame from a camera of its own laid
+  flat (`DepthCamera.band`) through the levelling the flight's scan is laid
+  with, set beside that scan. A sample a row (`KEYS`): when, the zone the
+  robot truly stood in, whether the scan went into the map, the bearings
+  each band struck and how many of them the matcher could take (1 m out to
+  short of 8: `ScanMatcher.points`), the camera's free bearings, and of the
+  LIDAR's returns on bearings the camera laid, within its gate, how many it
+  struck within `AGREE_M` of the LIDAR's."""
+
+  KEYS = ("t", "zone", "maps", "d435", "d435Match", "d435Free", "lidar", "lidarMatch",
+          "both", "agree")
+
+  def __init__(self, body) -> None:
+    from pluggybot.humanoid.mission import DEPTH_PERIOD
+    from pluggybot.perception.depth import UNCULLED, DepthCamera
+    mi = self.mi = body.mission
+    self.period = DEPTH_PERIOD
+    self.cam = DepthCamera(mi.model, mi.handle, mount="body", reach=UNCULLED, seed=COUNT_SEED)
+    self.due = -math.inf
+    self.rows: list[list] = []
+    lay = mi._lay
+
+    def counted(scan):
+      self.count(scan)
+      return lay(scan)
+    mi._lay = counted
+
+  def count(self, scan) -> None:
+    from pluggybot.mapping.scan_match import MATCH_MIN_M, MATCH_RANGE_M
+    from pluggybot.perception.depth import DepthFrame
+    from pluggybot.perception.lidar import BEARINGS, bearing_bins
+    mi = self.mi
+    t = float(mi.data.time)
+    if t < self.due - 1e-9:
+      return
+    self.due = t + self.period
+    lv, h, joints = mi.stand.trunk.attitude.level(), float(mi.odo.sm.d.qpos[2]), mi.waist_read()
+    raw = self.cam.frame(mi.data, joints)
+    pts = raw.points @ lv.T
+    pts[:, 2] += h
+    reach = mi.lidar.max_range
+    d = self.cam.band(DepthFrame(z=raw.z, points=pts, self_fraction=raw.self_fraction),
+                      lv, h, joints=joints, drop=mi._held_drop(), max_range=reach)
+    top = min(reach - 1e-6, MATCH_RANGE_M)
+    d_hit, l_hit = d.ranges < reach - 1e-6, scan.ranges < reach - 1e-6
+    # ...the LIDAR's returns as the camera would read them: from its place
+    lo = (0.0, 0.0) if scan.origin is None else scan.origin
+    lx = lo[0] + scan.ranges[l_hit] * np.cos(scan.angles[l_hit]) - d.origin[0]
+    ly = lo[1] + scan.ranges[l_hit] * np.sin(scan.angles[l_hit]) - d.origin[1]
+    lr, lb = np.hypot(lx, ly), bearing_bins(np.arctan2(ly, lx))
+    laid = np.zeros(BEARINGS, dtype=bool)
+    laid[bearing_bins(d.angles)] = True
+    struck = np.full(BEARINGS, np.inf)
+    struck[bearing_bins(d.angles[d_hit])] = d.ranges[d_hit]
+    both = laid[lb] & (lr <= self.cam.max_z)
+    x, y, _ = mi.true_pose()
+    self.rows.append([round(t, 2), zone_of(x, y), bool(mi.maps()), int(d_hit.sum()),
+                      int((d_hit & (d.ranges >= MATCH_MIN_M) & (d.ranges < top)).sum()),
+                      int((~d_hit).sum()), int(l_hit.sum()),
+                      int((l_hit & (scan.ranges >= MATCH_MIN_M) & (scan.ranges < top)).sum()),
+                      int(both.sum()), int((both & (np.abs(struck[lb] - lr) <= AGREE_M)).sum())])
+
+
+#: `--strip`'s tile, px; its band's returns drawn as cubes this big, m, this
+#: high, red where it struck and green where a free bearing's free ends.
+STRIP_W, STRIP_H, STRIP_DOT_M, STRIP_DOT_Z = 480, 360, 0.06, 0.45
+STRUCK_RGBA = np.array([0.95, 0.15, 0.1, 1.0], dtype=np.float32)
+FREE_RGBA = np.array([0.2, 0.85, 0.3, 1.0], dtype=np.float32)
+
+
+class Strip:
+  """`--strip`'s filmstrip: a tile as each phase of the flight ends -- the
+  robot from behind and above, the scan it last laid drawn where its returns
+  truly are -- and under them the map it laid as the explore ended, as the
+  last walk ended and at the end (a station's fix drops the map), its belief
+  (blue) and the truth (green) marked. Rendering reads the world and steps
+  nothing."""
+
+  def __init__(self, body, tracker) -> None:
+    import mujoco
+    self.body, self.tr, self.mi = body, tracker, body.mission
+    self.r = mujoco.Renderer(self.mi.model, STRIP_H, STRIP_W)
+    self.shots: list = []
+    self.maps: list = []
+    self.phase, self.scan = tracker.phase, None
+    lay = self.mi._lay
+
+    def kept(scan):
+      self.scan = scan
+      return lay(scan)
+    self.mi._lay = kept
+    body.step_hooks.append(self.step)
+
+  def step(self) -> None:
+    if self.tr.phase != self.phase:
+      self.shot(self.phase)
+      self.phase = self.tr.phase
+
+  def shot(self, label: str) -> None:
+    import mujoco
+    from PIL import Image, ImageDraw
+    mi, scene = self.mi, self.r.scene
+    x, y, yaw = mi.true_pose()
+    cam = mujoco.MjvCamera()
+    cam.lookat[:] = mi.data.xpos[mi.root] + [0.0, 0.0, 0.2]
+    cam.distance, cam.azimuth, cam.elevation = 6.0, math.degrees(yaw), -40.0
+    self.r.update_scene(mi.data, cam)
+    s = self.scan
+    if s is not None:
+      ox, oy = (0.0, 0.0) if s.origin is None else s.origin
+      free = s.ranges >= mi.lidar.max_range - 1e-6
+      far = np.where(free, np.nan if s.free_to is None else s.free_to, s.ranges)
+      for k in np.flatnonzero(np.isfinite(far)):
+        if scene.ngeom >= scene.maxgeom:
+          break
+        px, py = ox + far[k] * math.cos(s.angles[k]), oy + far[k] * math.sin(s.angles[k])
+        at = [x + math.cos(yaw) * px - math.sin(yaw) * py,
+              y + math.sin(yaw) * px + math.cos(yaw) * py, STRIP_DOT_Z]
+        mujoco.mjv_initGeom(scene.geoms[scene.ngeom], mujoco.mjtGeom.mjGEOM_BOX,
+                            np.array([STRIP_DOT_M / 2] * 3), np.asarray(at, dtype=float),
+                            np.eye(3).reshape(-1), FREE_RGBA if free[k] else STRUCK_RGBA)
+        scene.ngeom += 1
+    img = Image.fromarray(self.r.render())
+    off = self.tr.off()
+    ImageDraw.Draw(img).text(
+      (8, 8), f"{label}, t={float(mi.data.time):.0f} s, in the {zone_of(x, y)}; "
+      f"belief {off[0]:.2f} m / {off[1]:+.1f} deg off", fill=(255, 255, 255))
+    self.shots.append(img)
+    g = mi.grid
+    self.maps.append((label, g.to_image()[::-1].copy(), (g.x_min, g.y_min, g.resolution),
+                      tuple(mi.pose), tuple(mi.true_pose())))
+
+  def save(self, path: str, band: str) -> None:
+    from PIL import Image
+    self.shot(self.tr.phase)
+    self.r.close()
+    labels = [m[0] for m in self.maps]
+    picks = [labels.index("explore")] if "explore" in labels else []
+    walked = [k for k, label in enumerate(labels) if label != "charge"]
+    for k in (walked[-1:] + [len(labels) - 1]):
+      if k not in picks:
+        picks.append(k)
+    cols = 3
+    crops = [self._crop(self.maps[k], band) for k in picks]
+    under = max(c.height for c in crops)
+    rows = math.ceil(len(self.shots) / cols)
+    sheet = Image.new("RGB", (cols * STRIP_W, rows * STRIP_H + under), (0, 0, 0))
+    for k, im in enumerate(self.shots):
+      sheet.paste(im, ((k % cols) * STRIP_W, (k // cols) * STRIP_H))
+    for j, crop in enumerate(crops):
+      sheet.paste(crop, (j * STRIP_W, rows * STRIP_H))
+    sheet.save(path)
+    print(f"wrote {path}: {len(self.shots)} tiles and the map at {', '.join(labels[k] for k in picks)}")
+
+  @staticmethod
+  def _crop(kept, band: str):
+    """One kept map, cropped to what it knows, a tile wide."""
+    from PIL import Image, ImageDraw
+    label, img, (x_min, y_min, res), pose, truth = kept
+    known = np.argwhere(img != 127)
+    if not len(known):
+      return Image.new("RGB", (STRIP_W, 40), (60, 60, 60))
+    (r0, c0), (r1, c1) = known.min(axis=0), known.max(axis=0) + 1
+    crop = Image.fromarray(img[r0:r1, c0:c1]).convert("RGB")
+    scale = STRIP_W / crop.width
+    crop = crop.resize((STRIP_W, max(1, int(crop.height * scale))), Image.NEAREST)
+    draw = ImageDraw.Draw(crop)
+    for (px, py, _), rgb in ((pose, (40, 90, 255)), (truth, (30, 170, 60))):
+      cx = ((px - x_min) / res - c0) * scale
+      cy = ((img.shape[0] - (py - y_min) / res) - r0) * scale
+      draw.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=rgb, width=3)
+    draw.text((8, 8), f"{label}'s end, the map ({band}): belief blue, truth green",
+              fill=(200, 30, 30))
+    return crop
+
+
+def count_report(runs: list[dict]) -> None:
+  """`--count`'s samples by zone (`Beside`): how often the camera's band
+  read anything, and gave the matcher its `MIN_INLIERS`; the LIDAR's alike;
+  and of the LIDAR's returns on bearings both laid, the share the camera
+  read within `AGREE_M`. Samples taken while the scan went into the map."""
+  from pluggybot.mapping.scan_match import MIN_INLIERS
+  by: dict[str, list] = {}
+  for run in runs:
+    keys = run["countKeys"]
+    for row in run.get("count", []):
+      r = dict(zip(keys, row))
+      if r["maps"]:
+        by.setdefault(r["zone"], []).append(r)
+  print(f"== the depth camera's band beside the LIDAR's ({len(runs)} runs; samples while "
+        f"mapping, a frame's period apart; 'enough' = the matcher's {MIN_INLIERS} points)")
+  print(f"  {'zone':16s} {'n':>5s} | {'reads':>5s} {'enough':>6s} {'med':>4s} | "
+        f"{'enough':>6s} {'med':>4s} LIDAR | {'agree':>5s} of {'both':>6s}")
+  order = sorted(by, key=lambda n: (n not in INSIDE, n in FACILITY, n))
+  for name in order:
+    rs = by[name]
+    n = len(rs)
+    both = sum(r["both"] for r in rs)
+    print(f"  {name:16s} {n:5d} | {100 * sum(r['d435'] > 0 for r in rs) / n:4.0f}% "
+          f"{100 * sum(r['d435Match'] >= MIN_INLIERS for r in rs) / n:5.0f}% "
+          f"{np.median([r['d435Match'] for r in rs]):4.0f} | "
+          f"{100 * sum(r['lidarMatch'] >= MIN_INLIERS for r in rs) / n:5.0f}% "
+          f"{np.median([r['lidarMatch'] for r in rs]):4.0f}       | "
+          f"{100 * sum(r['agree'] for r in rs) / max(both, 1):4.0f}% of {both:6d}")
+
+
 def stuck_row(stuck: Stuck) -> dict:
   """A get-up that never stood, as a flight's row says it: when it fell
   and ended, why, where it lies and in which zone (`Stuck.record`)."""
@@ -325,7 +551,7 @@ def stuck_row(stuck: Stuck) -> dict:
 
 def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trips: int = 2,
         rest_s: float = 0.0, charge: bool = True, idle_at=None, idle_s: float = 0.0,
-        offset_learned: bool = False) -> dict:
+        offset_learned: bool = False, count: bool = False, strip: str | None = None) -> dict:
   """One humanoid from `start` (`start` Luca's, `hall` Rowan's), its draws
   `seed`'s -- its gyro's offset taken off its heading if `offset_learned`
   (`learned`) -- a look round, the loop's explore for `explore_s`, a walk
@@ -334,14 +560,16 @@ def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trip
   at the storeroom, as a job would -- and, if `charge`, the loop's charge
   path and the station's fix as it charges. The rows, each walk's end, the
   shares over the flight and over each zone -- and `stuck`, where a fall
-  it never got up from ended it (`Stuck`), the rows until then."""
+  it never got up from ended it (`Stuck`), the rows until then. `count`:
+  the depth camera's band laid beside it, never read (`Beside`); `strip`,
+  its filmstrip's path (`Strip`)."""
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
   cfg = world_config(HUMANOID_HOME)
   starts = {"start": cfg["start"], "hall": cfg["start2"]}
   life, body, _ = _life()
   data, wall = life.data, time.time()
   out = {"seed": seed, "start": start, "exploreS": explore_s, "trips": trips, "restS": rest_s,
-         "idleAt": idle_at, "idleS": idle_s, "learned": offset_learned}
+         "idleAt": idle_at, "idleS": idle_s, "learned": offset_learned, "band": band_source()}
   try:
     life.blacklist, life.floor_explored = set(), False
     body.start_at(*starts[start])
@@ -349,6 +577,8 @@ def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trip
     if offset_learned:
       learned(body)
     tr = Tracker(body)
+    beside = Beside(body) if count else None
+    film = Strip(body, tr) if strip else None
     out["walks"] = walks = []
     try:
       body.start_discovery()
@@ -403,6 +633,10 @@ def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trip
                events=[{k: e[k] for k in ("t", "why", "before", "after", "truth") if k in e}
                        for e in body.belief_events],
                simS=round(float(data.time), 1), wallS=round(time.time() - wall, 1))
+    if beside is not None:
+      out.update(countKeys=list(Beside.KEYS), count=beside.rows)
+    if film is not None:
+      film.save(strip, band_source())
   finally:
     body.close()
   return out
@@ -1084,6 +1318,7 @@ def table(runs: list[dict]) -> None:
 
 def main(argv=None) -> int:
   from pluggybot.batch import watched
+  from pluggybot.humanoid.mission import BAND_SOURCES
   watched()
   ap = argparse.ArgumentParser(description=__doc__,
                                formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1134,8 +1369,20 @@ def main(argv=None) -> int:
                   help="--done: no heading hold at a standstill, as before #593")
   ap.add_argument("--seconds", type=float, default=None,
                   help="--still: how long it stands (180); --done: the run's budget (300)")
+  ap.add_argument("--strip", default=None, metavar="PNG",
+                  help="a filmstrip: a tile as each phase ends, its band drawn, and the map it "
+                       "laid (#816's stage 2's dry runs)")
+  ap.add_argument("--count", action="store_true",
+                  help="the depth camera's band laid beside the flight, never read (#816's "
+                       "stage 2's fair-trial count): by zone, how often it reads anything")
+  ap.add_argument("--band", default=None, choices=BAND_SOURCES,
+                  help="where its scan comes from: the LIDAR's band (the default, as served) "
+                       "or the depth camera's (#816's stage 2; a run's `band`)")
   ap.add_argument("--one-fall", default=None, help=argparse.SUPPRESS)
   args = ap.parse_args(argv)
+  if args.band:
+    # ...for every flight and its children (`station_spike._life`)
+    os.environ[BAND_ENV] = args.band
   if args.one_fall:
     t = json.loads(args.one_fall)
     print(json.dumps(fall(t["seed"], t["start"], t["explore"], t["deg"], at=t.get("at"),
@@ -1171,14 +1418,19 @@ def main(argv=None) -> int:
       report(run)
     table(runs)
     zone_report(runs)
+    if any("count" in run for run in runs):
+      count_report([run for run in runs if "count" in run])
     return 0
   idle_at = None if args.idle_at is None else tuple(float(v) for v in args.idle_at.split(","))
   run = fly(args.seed, args.start, args.explore, args.trips, args.rest, not args.no_charge,
-            idle_at, args.idle if idle_at is not None else 0.0, args.learned)
+            idle_at, args.idle if idle_at is not None else 0.0, args.learned, args.count,
+            args.strip)
   if args.out:
     Path(args.out).write_text(json.dumps(run))
   report(run)
   zone_report([run])
+  if args.count:
+    count_report([run])
   return 0
 
 
