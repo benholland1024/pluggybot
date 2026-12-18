@@ -15992,6 +15992,103 @@ carry passively (end states equal with it and without), `c/turn_c19.py` and
 `c/back_c19.py` fly #767's flight, `c/run_a2.sh` A2's probe, and
 `c/chain_fix.sh` the sample on both trees (`c/compare.py` reads it).
 
+## The D435's band alone (issue #816's stage 2)
+
+Can the humanoid keep its belief with its depth camera's band as its only
+scan (`HumanoidMission(band="d435")`, an instrument's, never served)? The band
+is the D435's frame laid flat by the LIDAR's rules: per whole degree of
+bearing, the nearest return within the band over the floor, read as the
+median of its returns within 3 sigma of that nearest -- at most 88 bearings
+across its 87 deg, out to its 3 m.
+
+**Flown as the LIDAR's band is**, the belief ended a 240 s explore 0.98 m and
+6.5 deg off where the LIDAR's was 3 cm, and the robot never left the house.
+Half its views could not be placed: the matcher needs 40 returns past 1 m, and
+one return a bearing across 87 deg seldom gives it them. Nearly every view it
+did place left a direction to odometry. Every view went into the map all the
+same, laid where the legs' reckoning put it, so the map took the drift in: its
+walls laid twice shut its doors, and matched against that map the belief went
+further off than the legs' reckoning alone in the same flight (0.93 m against
+0.60 m at 245 s).
+
+**The map rule** (`placed`; `ScanMatcher.placed`, `UNPLACED`, `KNOWN_SCANS`):
+a view the matcher could not place stays out of the map, but for the first 40
+laid after the pose was put where the world says it is (a start, a fix that
+drops the map). Indoors it holds -- the explore ended 2 cm and 4.6 deg off,
+its walls single -- but it cannot grow the map: a view of new ground has
+nothing laid to be placed against, so not one of a flight's 3025 outdoor
+views was laid, and no walk across the street arrived.
+
+**The sweep** (`sweep`; `HumanoidMission._look_again_routine`): a walk whose
+belief has gone 4 m by its legs since a scan last pinned it stands, turns its
+waist 60 deg each way and home, and walks on. Matched frame by frame, a sweep
+pinned almost nothing: 72 sweeps and 646 s standing gave one pin, and gated on
+walls within the camera's reach, 18 sweeps still gave one. Two thirds of a
+sweep's frames were too sparse to place alone, and nearly every one placed
+held a direction. Its frames are now gathered and matched as ONE view
+(`_look_whole`: up to 221 bearings at the full turn, each degree the median of
+its frames' returns); in a 4 x 3 m room a 15 deg turn still left the weakest
+direction (sideways and turning together) under the matcher's `DEGENERATE`,
+and 30 deg fixed all three.
+
+**The tilt** (`tilt`; `DepthCamera.tilt`): the depth stream alone tilted up
+level while a sweep stands, massless -- an upper bound on what a neck gives.
+
+**The range** (`reach=M`; `DepthCamera.band_reach`, `ScanMatcher.trust_m`):
+the band reads past 3 m off the same frame's pixels, and the matcher trusts a
+point past 3 m as its noise. The noise law is Intel's: the tuning guide's RMS
+= z^2 x subpixel / (focal x baseline), 0.08 px at 848 x 480, is our `NOISE_K`
+(0.0036 /m: 14 mm at 2 m, 13 cm at 6 m, 36 cm at 10 m). Intel calls 0.3-3 m
+the ideal range, and ours has no bias at range, so past 3 m it is optimistic.
+A far point's inlier band, its Cauchy weight and its share of the directions'
+information scale with its range squared: 5 cm long past 3 m pull a fit a
+quarter as far, and a direction only a far wall fixes is held (a 2 m hall
+whose end wall is 5 m off). ⚠ Pitched 40 deg down, the image's top row leaves
+the band 4.85 m out: untilted, the far pixels add walls at 3-4.8 m only.
+
+**What a view sees** (`station_spike.py --views`, 11 places round the house
+facing 8 ways each): the views that give the matcher its 40 points, of 88,
+
+| range | as mounted (40 deg down) | tilted up 40 deg |
+|---|---|---|
+| 3 m | 72 | 58 |
+| 6 m | 81 | 85 |
+
+At 3 m the tilt costs (pitched down the camera sees walls to about 3.4 m,
+level to 3.0); with the reach it pays.
+
+**One flight each** (Luca's noise from the start: a 240 s explore, two trips
+across the street and back, a charge; one flight is an anecdote, and the batch
+is the measure):
+
+| arm | walks arrived | docked | median error, rooms | outdoors |
+|---|---|---|---|---|
+| LIDAR | 4 of 4 | in 32 s | 1 cm | 1 cm |
+| D435, as the LIDAR | 0 | in 123 s | 49 cm | never got out |
+| placed | 0 | in 84 s | 20 cm | 1.43 m |
+| placed, sweep | 2 | in 361 s | 10 cm | 1.34 m |
+| placed, reach 6 m | 1 | no (never saw the station) | 9 cm | 2.85 m |
+| placed, sweep, reach 6 m | 1 | no (its walk there gave up) | 14 cm | 1.42 m |
+| all four | 3 | in 34 s | 12 cm | 23 cm |
+
+⚠ "Placed" counts a partial fit: outdoors nearly every view placed held a
+direction, and with the reckoned heading 11 deg off a few of them laid a patch
+of map rotated about 10 deg (placed, sweep). With all four the outdoor views
+pinned and the maps stayed single and straight; without the tilt the same
+sweeps pinned the belief 4 times in 36 (13 in 33 with it), and the map never
+grew across the street.
+
+**What is true now.** The four levers are an instrument's (`mission.Levers`,
+`--levers placed,sweep,tilt,reach=6`), each off by default; the served world
+and the LIDAR arm are as they were. The batch that measures them is not
+yet flown.
+
+Measured on the dev box (an Intel i5-9600KF, EGL),
+`~/pluggybot-training/issue-816/stage2/`: `dry2/` holds the dry runs and the
+views (`.json`, `.out`, `.png`), `verdicts.py` reads a run's matcher verdicts
+in the rooms and outdoors apart, `pod_runner2.sh` flies the arms and
+`bars.py` reads each against the LIDAR's.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
