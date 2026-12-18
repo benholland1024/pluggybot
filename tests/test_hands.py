@@ -583,7 +583,6 @@ def _bare_reach():
   # ...nor a way home still to be read home by its drivers (#693's family)
   r.homing = {s: False for s in hm.SIDES}
   r.held_for, r.lifted = {s: 0.0 for s in hm.SIDES}, {s: 0 for s in hm.SIDES}
-  r.off_a_push = {s: False for s in hm.SIDES}
   # ...nor an arm drawn in for a push it read hanging at rest (#798): its
   # arms read at their rest, nobody else about, and nobody told
   r.drawn = {s: None for s in hm.SIDES}
@@ -1099,7 +1098,8 @@ def _raise_walked(r, roll: float):
   raise AssertionError("the raise never ended")
 
 
-def test_a_raise_lets_its_turn_go_where_its_arm_cannot_keep_both():
+@pytest.mark.parametrize("pushed", [True, False])
+def test_a_raise_lets_its_turn_go_where_its_arm_cannot_keep_both(pushed):
   """#818's first bar, the place laid (store 558070279): a hand held with its
   open jaw standing in the plate it had laid was raised 5 cm, its shoulder at
   its inner stop as the trunk swayed back: asked for the place and the turn,
@@ -1107,14 +1107,15 @@ def test_a_raise_lets_its_turn_go_where_its_arm_cannot_keep_both():
   jaw knocked the plate 3 cm by its rim, and the arm, short of its raise, was
   left held. Its turn let go, it goes straight up -- from the tick keeping it
   first costs the place more than the solver's own tolerance, for the rest of
-  the raise -- and is sent home. Whose raise it is rides a restart
-  (`Reach.KEPT`)."""
+  the raise -- and is sent home. Whatever held it (#825): kept, a stall's, a
+  lean's or a rest's raise went as far aside, and the hands' check on door
+  50090, its hand 8 cm off its line, was left held with the door at 20 deg
+  (let go, the door opened to 87)."""
   from pluggybot.humanoid import reach as rc
-  r, beside, step = _raised_off_the_plate(1.0)
+  r, beside, step = _raised_off_the_plate(1.0, pushed=pushed)
   assert np.linalg.norm(beside, axis=1).max() <= rc.RAISE_OFF_M, "the hand was told beside its line"
   assert step < 0.02, "a joint's command jumped as the turn was let go"
   assert r.lifted["left"] == 1 and r.phase["left"] == "home"
-  assert "off_a_push" in rc.Reach.KEPT
 
 
 #: ...and where a door held one (the hands' check, door 50184): pressed past
@@ -1122,23 +1123,28 @@ def test_a_raise_lets_its_turn_go_where_its_arm_cannot_keep_both():
 PAST_ITS_STOPS = np.array([-2.820, 1.069, -2.145, 2.145, -0.748, 2.004])
 
 
-def test_a_raise_never_tells_a_joint_to_jump(monkeypatch):
+@pytest.mark.parametrize("pushed", [True, False])
+def test_a_raise_never_tells_a_joint_to_jump(pushed, monkeypatch):
   """Brought back inside its stops, an arm held past them keeps its place only
   with its wrist 0.34 rad round: told so in one tick, a stiff servo kicks into
   what holds it. It is told no faster than `RAISE_RATE`, its hand 5 mm off its
-  line at most meanwhile."""
+  line at most meanwhile -- whatever held it: door 50184's was a stall's
+  (#825), its hand 35 mm off its line with the turn kept."""
   from pluggybot.humanoid import reach as rc
-  _, beside, step = _raised_off_the_plate(0.0, arm=PAST_ITS_STOPS)
+  _, beside, step = _raised_off_the_plate(0.0, arm=PAST_ITS_STOPS, pushed=pushed)
   off = np.linalg.norm(beside, axis=1)
   assert step <= rc.RAISE_RATE * 0.01 + 1e-9
   assert off.max() < 0.005 and off[-1] <= rc.RAISE_OFF_M
   monkeypatch.setattr(rc, "RAISE_RATE", math.inf)
-  assert _raised_off_the_plate(0.0, arm=PAST_ITS_STOPS)[2] > 0.3, "the premise: one tick would jump it"
+  assert _raised_off_the_plate(0.0, arm=PAST_ITS_STOPS, pushed=pushed)[2] > 0.3, "the premise: one tick would jump it"
 
 
-def test_a_raise_its_arm_can_make_keeps_its_turn(monkeypatch):
+@pytest.mark.parametrize("pushed", [True, False])
+def test_a_raise_its_arm_can_make_keeps_its_turn(pushed, monkeypatch):
   """...and a raise whose arm can keep both keeps its turn, every tick solved
-  as before."""
+  as before, whatever held it: of 216 raises a stall, a lean or a rest began,
+  208 kept both within 2.0 mm and each is a flight's whole path from there on
+  (#825)."""
   from pluggybot.humanoid import arms
   asked, real = [], arms.SelfModel.solve
 
@@ -1146,17 +1152,8 @@ def test_a_raise_its_arm_can_make_keeps_its_turn(monkeypatch):
     asked.append(rot is not None)
     return real(self, side, pos, rot, iters)
   monkeypatch.setattr(arms.SelfModel, "solve", solve)
-  r, _, _ = _raised_off_the_plate(-1.0)
+  r, _, _ = _raised_off_the_plate(-1.0, pushed=pushed)
   assert r.phase["left"] == "home" and len(asked) >= 25 and all(asked)
-
-
-def test_a_raise_no_push_began_is_the_one_it_was():
-  """...and a raise a stall, a lean or an arm held at its rest began is left
-  as it was, its turn kept whatever it costs the place: they bring their arms
-  home (27 of the bar's 64 tables cleared have one), and each is a flight's
-  whole path from there on (#818)."""
-  r, beside, _ = _raised_off_the_plate(1.0, pushed=False)
-  assert r.lifted["left"] == 1 and np.allclose(beside[-1], [0.0, 0.054, 0.0], atol=0.002), "its turn let go"
 
 
 #: ...and one stretched up, its hand at 1.59 m: 5 cm higher is 4.4 out of its

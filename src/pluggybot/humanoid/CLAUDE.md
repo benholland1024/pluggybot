@@ -204,14 +204,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   left where it is held, pressing on nothing: phase "held", out, saved through
   as a carry is, never rested with. A withdraw ends there ("held"); a walk's
   hand-over waits for it and goes with the arm left held, saying so
-  (`armHeld`). ⚠ A raise a push began (`off_a_push`; `_shoved`, below) goes
-  STRAIGHT UP, its turn let go for the rest of it where the solver cannot keep
-  both (`RAISE_OFF_M`, #818; any other raise keeps its turn): kept, the hand
+  (`armHeld`). ⚠ A raise goes STRAIGHT UP, whatever held it, its turn let go
+  for the rest of it where the solver cannot keep both (`RAISE_OFF_M`, 3 mm;
+  #818, #825; one inside it keeps its turn, to the last bit): kept, the hand
   went 4-7 cm aside for 4 up, its jaw knocked a plate just laid 1.8-4.1 cm, and
-  the arm, short of its raise, was left held. Let go, it is solved from its
-  joints' last command, none told to turn faster than `RAISE_RATE` (5 rad/s):
-  an arm a door held past its stops was told its wrist 0.31 rad round in one
-  tick.
+  the arm, short of its raise, was left held (a door's check so stopped at 20
+  deg). Let go, it is solved from its joints' last command, none told to turn
+  faster than `RAISE_RATE` (5 rad/s): an arm a door held past its stops was
+  told its wrist 0.31 rad round in one tick.
 - ⚠ The stand it then asks keeps the waist where it is (#785 option 1,
   `_stand_at_ease`): rising and turning home with the held arm fixed to the
   torso, the held hand swung into a cupboard's door at 36-134 N and the robot
