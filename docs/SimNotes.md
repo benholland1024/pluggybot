@@ -13023,7 +13023,7 @@ place):
 | lobby 26 | 0.2, laid | 1.8, left held | 0.0, laid | 0.0, laid |
 | hall 184534573 (held twice; its plate dropped earlier, so never laid) | 1.3 | 4.1, left held | 0.1 | 0.2, then left held: dragged 26 |
 
-So a raise a push began keeps its line. From the tick the solver's own miss
+So a raise keeps its line. From the tick the solver's own miss
 passes `RAISE_OFF_M` its turn is let go for the rest of it, and a raise that
 can keep both is the one it was, bit for bit. Let go, it is solved on from
 where its joints were last told (0.003-0.022 rad a tick at the tables and a
@@ -13034,15 +13034,21 @@ home instead, the hand keeps off the plate too, but that stretch need not
 climb: a door's came home the side way, up, and back along it the hand went
 down 22 cm.
 
-**Only a raise a push began.** In 3,620 flights 220 had a raise, and in 204 of
-them only the older holds began it: a stall (163), an arm held at its rest, a
-lean of the trunk. Those raises keep their turn and are what they were: they
-bring their arms home, and let go there too a flight would go another way from
-there on for no reason of this rule's. Let go on a lean's raise as well, the
-hands' check on door 50090, left held at 20 deg, opened to 82 (one flight). On
-the bar's pod (below) the older holds began 216 raises in 211 flights, and with
-the turn kept 8 of them, in 8 flights, left the hand more than 3 mm off its
-line: 5 after a lean, 3 after a stall, door 50090's the worst at 83 mm.
+**Whatever held it (issue #825).** #818 let the turn go on a push's raise
+alone and kept every other raise as it was. On the bar's pod (below) the older
+holds (a stall, an arm held at its rest, a lean of the trunk) began 216 raises
+in 211 flights: 208 kept place and turn within 2.0 mm, and 8, in the hands'
+checks and the chest, missed by 9-83 mm (5 after a lean, 3 after a stall).
+Since #825 those let their turn go from the same 3 mm. Each of the 8 was flown
+on the base with and without it (`~/pluggybot-training/loop-1218/b37-oldraise/`).
+Door 50090's hand had stopped short against the door and was held on its way
+home as the trunk leaned back; kept, the arm was left held, the withdraw read
+false and the door stood at 20 deg; let go, it went home and the next try
+opened the door to 87. In the other seven the grade was settled before the
+raise (a lid dropped, or a door never opened: two of those arms, a stall's
+with the trunk 8-9 deg forward, were left held either way), the job passed
+either way, or the robot was already falling, and no fall was added. The 208
+fly as they did, to the last bit.
 
 **Its check stays the line's.** An arm `BLOCKED_M` from its raise's point is
 left held (`_raise_short`). Judged by where its joints were told to put the

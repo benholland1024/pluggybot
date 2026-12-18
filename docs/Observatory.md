@@ -10,6 +10,21 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### Every raise of a held way home goes straight up, whatever held it (#825, B37, `loop-oldraise`) — DRAFT, opens when this PR is deployed
+
+**What the robots read** is unmoved: the prompt `aff39167…` (77,341
+characters, 17 sections) and the session host's hello `74896db2`, byte for
+byte the same on `loop-staging` 21efb8c9 and on this branch. **The change**
+(`Reach._straight_up`; SimNotes, "A withdraw's way home that shoves the body
+over"): until now only a raise a push began let the hand's turn go where its
+arm could not keep both (#818's period, below: the older holds' raises "are as
+they were"); from here a raise that a stall, a lean of the trunk or an arm
+held at its rest began does too, from the same 3 mm, and every raise inside it
+is as it was, to the last bit. A `withdraw`'s "your left arm did not get home:
+something holds it there" comes a little less often: in 1,340 of our flights
+of today's code 8 raises moved, and one door's check that had stopped at 20
+deg passed.
+
 ### A `withdraw`'s way home is held where what its arm reads tips the body over, as a walk's hand-over's is (#818, B33 and B34, `loop-818b`) — opens when this PR is deployed
 
 **What the robots read** is unmoved: the prompt `aff39167…` (77,341
