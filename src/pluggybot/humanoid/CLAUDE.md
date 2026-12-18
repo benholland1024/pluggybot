@@ -588,8 +588,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `SWEEP_AFTER_M` (4 m) by its legs since a scan last pinned it (`Unpinned`: a
   full fit, a relocation, an anchor or the pose known; never a correction's
   jump nor a warp past `WARP_M`) stands, turns its waist `SWEEP_RAD` each way
-  and home, its frames laid as the facing turns (`ScanMatcher.fuse_next`), and
-  walks on, its time the walk's `held_s`. ⚠ ONLY WHERE ITS MAP HOLDS WALLS
+  and home, and walks on, its time the walk's `held_s`. ⚠ ITS FRAMES ARE
+  MATCHED AS ONE VIEW, home (`_look_whole`: each carried into the body's frame
+  by the pose it was taken at, a median a degree; laid each at its own pose
+  moved by the fit, and only if that view is placed): matched one by one, two
+  thirds read `sparse` and nearly every one held a direction, and no sweep
+  pinned anything. ⚠ ONLY WHERE ITS MAP HOLDS WALLS
   WITHIN THE CAMERA'S REACH (`_walls_near`): swept wherever, a flight stood
   646 s in 72 sweeps, 69 outdoors, and one pinned, inside the start's window.
   ⚠ Only on its feet, both hands at rest holding nothing, never inside a step

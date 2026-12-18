@@ -1992,19 +1992,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """A frame from the trunk's own axes into the robot's level frame: its
     IMU's roll and pitch taken out, z over the floor under its feet (the
     pelvis's height off its legs' encoders, its model of itself)."""
-    att = self.stand.trunk.attitude
-    lv = att.level()
-    h = float(self.odo.sm.d.qpos[2])
-    pts = frame.points @ lv.T
-    pts[:, 2] += h
-    peers = frame.peers @ lv.T if len(frame.peers) else frame.peers
-    if len(peers):
-      peers[:, 2] += h
-    far = frame.far @ lv.T if len(frame.far) else frame.far
-    if len(far):
-      far[:, 2] += h
-    return DepthFrame(z=frame.z, points=pts, self_fraction=frame.self_fraction,
-                      peers=peers, peer_geoms=frame.peer_geoms, far=far)
+    return frame.levelled(self.stand.trunk.attitude.level(), float(self.odo.sm.d.qpos[2]))
 
   def _fold_low(self, points: np.ndarray) -> None:
     """A levelled frame's points, what a hand holds already out of them

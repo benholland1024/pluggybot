@@ -235,8 +235,11 @@ def test_a_walk_sweeps_only_with_the_lever_its_belief_unpinned_on_its_feet_hands
   off = body_for(model, data, realtime=False, grid_bounds=(-3, -3, 5, 3), band="d435",
                  levers=Levers(placed=True))
   try:
+    # ...walls in reach, as above: only the lever says no
     off.mission.unpinned.m = SWEEP_AFTER_M
-    assert not off.mission._look_again_due()
+    cx, cy = off.mission.grid.world_to_cell(2.0, 0.0)
+    off.mission.grid.grid[cy - 30:cy + 30, cx] = 5.0
+    assert off.mission._walls_near() and not off.mission._look_again_due()
   finally:
     off.close()
   with pytest.raises(ValueError):

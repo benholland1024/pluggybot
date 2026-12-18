@@ -623,7 +623,6 @@ def views(out_png: str = "station_spike_views.png", tilt_deg: float = 0.0) -> li
   from PIL import Image, ImageDraw
   from pluggybot.activity import station as st
   from pluggybot.mapping.scan_match import MATCH_MIN_M, MATCH_RANGE_M, MIN_INLIERS
-  from pluggybot.perception.depth import DepthFrame
   model, data, body, _ = world()
   mi, s = body.mission, body._station
   root = mi.root
@@ -652,10 +651,7 @@ def views(out_png: str = "station_spike_views.png", tilt_deg: float = 0.0) -> li
       h, joints = float(data.xpos[root][2]), mi.waist_read()
       assert mi.depth.tilt == math.radians(tilt_deg)
       raw = mi.depth.frame(data, joints)
-      pts = raw.points @ lv.T
-      pts[:, 2] += h
-      d = mi.depth.band(DepthFrame(z=raw.z, points=pts, self_fraction=raw.self_fraction),
-                        lv, h, joints=joints, max_range=mi.lidar.max_range)
+      d = mi.depth.band(raw.levelled(lv, h), lv, h, joints=joints, max_range=mi.lidar.max_range)
       ld = mi.lidar.band(data, lv, h, joints=joints)
       (dh, dm), (lh, lm) = counts(d.ranges), counts(ld.ranges)
       tx, ty, _ = body.true_pose()

@@ -367,7 +367,6 @@ class Beside:
 
   def count(self, scan) -> None:
     from pluggybot.mapping.scan_match import MATCH_MIN_M, MATCH_RANGE_M
-    from pluggybot.perception.depth import DepthFrame
     from pluggybot.perception.lidar import BEARINGS, bearing_bins
     mi = self.mi
     t = float(mi.data.time)
@@ -376,11 +375,9 @@ class Beside:
     self.due = t + self.period
     lv, h, joints = mi.stand.trunk.attitude.level(), float(mi.odo.sm.d.qpos[2]), mi.waist_read()
     raw = self.cam.frame(mi.data, joints)
-    pts = raw.points @ lv.T
-    pts[:, 2] += h
     reach = mi.lidar.max_range
-    d = self.cam.band(DepthFrame(z=raw.z, points=pts, self_fraction=raw.self_fraction),
-                      lv, h, joints=joints, drop=mi._held_drop(), max_range=reach)
+    d = self.cam.band(raw.levelled(lv, h), lv, h, joints=joints, drop=mi._held_drop(),
+                      max_range=reach)
     top = min(reach - 1e-6, MATCH_RANGE_M)
     d_hit, l_hit = d.ranges < reach - 1e-6, scan.ranges < reach - 1e-6
     # ...the LIDAR's returns as the camera would read them: from its place

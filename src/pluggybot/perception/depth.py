@@ -149,6 +149,20 @@ class DepthFrame:
   #: the room's returns past `max_z` out to that reach, as `points` are.
   far: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
 
+  def levelled(self, level: np.ndarray, height: float) -> "DepthFrame":
+    """The frame laid level: every cloud it carries -- the room's, the
+    peers', the far -- turned through `level` and raised `height`. ⚠ The
+    one leveller: a frame rebuilt by hand dropped the far cloud (#816's
+    views probe read the band past 3 m as not there)."""
+    def laid(cloud: np.ndarray) -> np.ndarray:
+      if not len(cloud):
+        return cloud
+      out = cloud @ level.T
+      out[:, 2] += height
+      return out
+    return DepthFrame(z=self.z, points=laid(self.points), self_fraction=self.self_fraction,
+                      peers=laid(self.peers), peer_geoms=self.peer_geoms, far=laid(self.far))
+
 
 @dataclass
 class DepthPicture:
