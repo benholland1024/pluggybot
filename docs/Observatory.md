@@ -20,10 +20,11 @@ over"): until now only a raise a push began let the hand's turn go where its
 arm could not keep both (#818's period, below: the older holds' raises "are as
 they were"); from here a raise that a stall, a lean of the trunk or an arm
 held at its rest began does too, from the same 3 mm, and every raise inside it
-is as it was, to the last bit. A `withdraw`'s "your left arm did not get home:
-something holds it there" comes a little less often: in 1,340 of our flights
-of today's code 8 raises moved, and one door's check that had stopped at 20
-deg passed.
+is as it was, to the last bit. On its pod it acted only in the 8 flights it
+was found on, so Ben's bar is a tie by construction; across the pod's 1,290
+flights of each tree a `withdraw`'s "your left arm did not get home: something
+holds it there" read 10 times before and 8 after, the two it saved both in
+those 8, where one door's check that had stopped at 20 deg passed.
 
 ### A `withdraw`'s way home is held where what its arm reads tips the body over, as a walk's hand-over's is (#818, B33 and B34, `loop-818b`) — opens when this PR is deployed
 

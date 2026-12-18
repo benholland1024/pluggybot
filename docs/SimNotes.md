@@ -13048,7 +13048,13 @@ opened the door to 87. In the other seven the grade was settled before the
 raise (a lid dropped, or a door never opened: two of those arms, a stall's
 with the trunk 8-9 deg forward, were left held either way), the job passed
 either way, or the robot was already falling, and no fall was added. The 208
-fly as they did, to the last bit.
+fly as they did, to the last bit. On #825's own pod (2026-12-18, 1,290
+flights on each tree: Ben's bar's 1,216 set-outs, the 8, two of #824's, and
+64 whose older raises kept within 3 mm) it acted in those 8 and nowhere else,
+and every other flight ended on the base's state to the last bit. So the bar's
+tie (1,034 passes and 2 falls either way) holds by construction: the change
+acted in none of its flights. Its one gain, door 50090, was found on the 8 and
+is counted apart from the bar.
 
 **Its check stays the line's.** An arm `BLOCKED_M` from its raise's point is
 left held (`_raise_short`). Judged by where its joints were told to put the
