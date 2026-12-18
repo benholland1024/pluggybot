@@ -12378,10 +12378,11 @@ legs over, and a reach planned its way out from the rest.
   below, "A way home whose arm stalls") times a way home, and held again it
   is left where it is held (phase "held": out, its command kept across a
   restart, saved through as a carried hand is, never rested with: an aside
-  takes no arm home first). With another robot by (`keep_out`) it is left
-  held at once -- a way judged from the top of a raise would take the way
-  that comes least near that robot rather than be refused, as a verb's must
-  (#678) -- and so is a raise its arm did not follow (`_raise_short`: its
+  takes no arm home first). With another robot by (`keep_out`) it is raised
+  only where the raise and a way home from its top keep off that robot, the
+  way judged and refused as a verb's is, never the way that comes least near
+  it (#678; "A held way home with another robot by", below); a raise its arm
+  did not follow is left held (`_raise_short`: its
   grip more than `BLOCKED_M` from where its joints were told to put it
   `BLOCKED_S` after its command arrived, held from above or under an edge;
   #818, below).
@@ -12906,8 +12907,8 @@ or its rest commanded and not yet read there, whose own reading tips the body
 away from its hand, or back over its heels, past `HOME_TIP_NM` (15 N m) for
 `HOME_TIP_S` (0.2 s) running is held where its drivers read it, as a way home
 held at its rest is: pressing on nothing, raised `LIFT_M` and sent home again
-`LIFTS` times a way home (never with another robot by), then left where it is
-held; a walk goes with it held, its report saying so (`armHeld`), and the
+`LIFTS` times a way home (with another robot by, only where both keep off
+it), then left where it is held; a walk goes with it held, its report saying so (`armHeld`), and the
 next withdraw or walk sends it home again, judged afresh from where it is
 held. Never a way out (#708's, a tip toward the hand), a carry's way to its
 pose (#682), nor the line out along the fingers. No word moved: "something
@@ -13071,8 +13072,63 @@ stayed within 2.0 mm, and no joint was told more than 0.031 rad in a tick. Of
 the 764 flights also flown on `loop-818`, 758 end the same to the last bit,
 and each of the 6 that moved let a turn go.
 
-**What it leaves.** With another robot by, a held arm is never raised, so its
-hand lies where it was held until the next way home starts from there.
+**What it leaves.** With another robot by, a held arm was never raised, so its
+hand lay where it was held until the next way home started from there: "A held
+way home with another robot by", next.
+
+## A held way home with another robot by (the loop of 12-18's B36)
+
+Since #693's review (64015577, 11-17), a held way home with another robot by
+(`keep_out`) was left held at once, never raised: judged from the top of a
+raise, a way home would have taken the way that comes least near that robot
+rather than be refused, as a verb's must (#678). A caution from the review;
+nothing had been flown.
+
+In the robots' own door and chest procedures (Luca's live start of 12-09,
+Rowan standing by) every way home has Rowan within `ARMS_NEAR_M`, so every
+hold there was left held: 91 holds in C30's and B34's flights, none raised,
+the hand 0.63-1.04 m from Rowan's body by the simulator's truth. A hand lay
+held up to 348 s on the counter's top, until the chest's first `withdraw`
+sent it home from there.
+
+Flown with the raise allowed where it and a way home from its top keep off
+Rowan (16 flights forked at the first such hold, B34's noise keys), every
+raise was held again on its way home from the top by the same counter or
+door, twice, and left held at `LIFTS`: no hand came home, and no arm of a
+robot standing came within 0.57 m of Rowan's body. The held time did not move
+(797.4 s against 794.9 s over 14 pairs), a door job was lost, and one robot
+fell. Flown whole
+on this branch's own code, that key falls at the same instant, where today's
+code leaves the hand held at once and passes the chest job: the way home from
+the first raise's top wedged the left jaw between the store counter and the
+door panel (1,439 N and 1,278 N for a tenth of a second); the trunk leaned
+back 3.0 deg as its IMU read it (3.5 by the truth) and the soles lifted; held
+for that lean, the arm was raised again, the tip guard reading the roll alone
+(-2.2 deg); left held at `LIFTS`, the robot fell backward 1.1 s later with
+nothing touching it, toward Rowan 1.25 m off, and getting up struck Rowan's
+pelvis with its other hand (109 N).
+
+**What is true now** (`Reach._held_home`, `_raise_kept`, `_top_kept`,
+`RAISE_POINTS`; `tests/test_hands.py`): with another robot by, a held way
+home is raised `LIFT_M` only where the raise's line -- solved at
+`RAISE_POINTS` points as `_straight_up` flies it, its turn let go off a push
+-- keeps `OTHER_CLEAR_M` off that robot (begun nearer, going no nearer) and
+some way home from its top does too, judged as a verb's is and refused,
+never the least near (`_judged`, `refuse`); that way is walked where the arm
+begins it within `HOME_RAD` of the top it was judged from, else one is
+judged afresh from where the arm got to, and none keeping off, the arm is
+left held there, its judged way dropped. Alone nothing changes: neither is
+called. The robots read so (`steps.HELD_SAID`: "... unless the raise, or
+every way home from its top, would meet the body of another robot standing
+near you, or your body leans more than 5 degrees to one side ...").
+
+**What it leaves.** A raise of 5 cm does not clear what held the hand at the
+counter's edge (the older holds' raises, #822). The tip guard reads the roll
+alone: with nobody by, the deployed code raised 16 ways home held for leaning
+back that then got home, at 2.0-2.5 deg as the IMU read it, and the arm did
+not follow two more, at 2.6 and 3.8 (B34's rows). And a raise whose top comes
+after its `withdraw`'s 15 s wait is sent home unjudged, as any way home after
+its verb is (`keep_out` lives as long as the verb).
 
 ## A way home whose arm stalls (issue #693's withdraw case)
 
@@ -13437,15 +13493,17 @@ the same count
 command, for 0.1 s running -- and holds it where its drivers read it, as
 #693's holds do; a way home held with the trunk rolled past 5 deg, by this
 rule or any other (`_held_home`), is left held there at once, never raised,
-as one held with another robot by is, and one held otherwise is raised 5 cm
-and sent home again twice, then left held; and the stand an arm left held
+and one held otherwise is raised 5 cm and sent home again twice (with
+another robot by, only where the raise and a way home from its top keep off
+it), then left held; and the stand an arm left held
 asks takes the stand's height and pitch alone, the waist kept where the
 posture has it, home with the next posture asked, the arm's next way home or
 a walk's hand-over (`HumanoidMission.to_walk_routine`, which asks it home
 once every arm is at ease and waits on it, with the stand's settle,
 `STAND_BACK_S` at most from then). The
-robots read so (`steps.HELD_SAID`: "... unless another robot stands near you
-or your body leans more than 5 degrees to one side ..."), a draft for Ben.
+robots read so (`steps.HELD_SAID`: "... unless the raise, or every way home
+from its top, would meet the body of another robot standing near you, or your
+body leans more than 5 degrees to one side ..."), a draft for Ben.
 
 ## A station the other robot is plugged into (issue #731)
 

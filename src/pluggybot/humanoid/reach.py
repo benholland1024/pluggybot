@@ -378,8 +378,10 @@ HELD_S = 0.5
 #: only where its line and a way home from its top keep off that robot, the
 #: way home judged as a verb's is, refused and never the way that comes least
 #: near it (#678; `_raise_kept`, `_top_kept`): left held at once whatever
-#: the room, a hand lay on a counter's top 348 s with the other robot over
-#: 0.6 m from its arm in every hold of the robots' own flights -- nor held
+#: the room, a hand lay on a counter's top 348 s, the other robot's body
+#: 0.62 m or more from it in every hold of the robots' own flights; ⚠ raised
+#: there, every raise was held again by the counter or the door and one robot
+#: fell backward (SimNotes, "A held way home with another robot by") -- nor held
 #: with the trunk rolled past `TIP_ROLL_RAD` (#693's leftover (a), round 2:
 #: raised there, the next way home dragged the jaw over the same counter, and
 #: the robots' own door procedure fell where the base came home) -- and a

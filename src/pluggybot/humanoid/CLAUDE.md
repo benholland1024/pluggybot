@@ -199,8 +199,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ A way home is over by its drivers, never its command (#693, `Reach.HELD_S`,
   `_homed`, `held`; "A way home something holds"): read off its rest `HELD_S`
   (0.5 s) with its rest commanded, it is raised `LIFT_M` (5 cm) and sent home
-  again `LIFTS` (2) times (never with another robot by, nor with the trunk
-  rolled past `TIP_ROLL_RAD`, nor from a raise its arm did not follow), then
+  again `LIFTS` (2) times (with another robot by, only where the raise and a
+  way home from its top keep off it, refused as a verb's way home is:
+  `_raise_kept`, `_top_kept`, "A held way home with another robot by"; never
+  with the trunk rolled past `TIP_ROLL_RAD`, nor from a raise its arm did not
+  follow), then
   left where it is held, pressing on nothing: phase "held", out, saved through
   as a carry is, never rested with. A withdraw ends there ("held"); a walk's
   hand-over waits for it and goes with the arm left held, saying so
