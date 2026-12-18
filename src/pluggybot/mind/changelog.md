@@ -6,6 +6,43 @@ measure or why, how anything is graded, a hidden truth, a hypothesis, or
 advice. Ben approves each entry before it ships. The rules:
 docs/Overseer.md §7b; tests/test_changelog.py reads every entry. -->
 
+## 2026-12-18
+
+- When `find` looks for a tag whose address is inside a building on your
+  map, it now looks inside that building first, beginning with the parts of
+  it your map has not seen, and only then outside. Before, it looked from
+  the places nearest the address first, and those could lie outside the
+  building.
+- A hand that a walk sends home or to your side is no longer out. Before, a
+  hand a walk had carried stayed out until you withdrew it.
+- When a `move_hand` is held back short of its place, its words now say how
+  far short your hand stopped, by its own reading, and `move_hand.short`
+  reads that distance after any `move_hand`. Before, the words said only
+  that what the hand held or pushed on had stopped it.
+- A `move_hand` that asks a turn of your hand now arrives only once the
+  turn is done too, within about 6 degrees. Before, it arrived once the
+  hand reached its place, still turning, and the next move kept the
+  half-made turn. When the hand reaches its place but not its turn, the
+  words say how many degrees off the turn it ended.
+- When a walk stalls and your LIDAR's scans of the room say it went under
+  0.8 of what your legs count, it now reads pressed on something, in place
+  of the stall.
+- `step`'s text now says when a walk reads false because your step got
+  nowhere or stalled: under 1 cm along its way, as your legs count it, in
+  its first 2 s or in any 1 s after that. It also says that a step not done
+  15 s after it began, or 20.8 s with a turn, reads false because it ran
+  out of time. Both were already so.
+- `spot.nx`..`nz` and `watch.nx`..`nz` are the way into a tag's face, from
+  the face into the thing it is printed on: the opposite of the way the
+  face looks. The readings are as they were. Their words used to say they
+  were the way the face looks.
+- When your arm, on its way home, reads a push that would tip your body
+  away from that hand or back over your heels, the hand is now held where
+  it is, raised 5 cm straight up and sent home again, twice at most. Every
+  way home of your arm does this now, a `withdraw`'s included. Before, only
+  a walk's hand-over did. A `withdraw` held this way reads false: your arm
+  did not get home, because something holds it there.
+
 ## 2026-12-12
 
 - Two more jobs are on offer. In the mall's store you stock its back shelf
