@@ -1709,9 +1709,12 @@ def _open_hand(life, args: dict) -> Routine:
 
 #: What a way home that something holds does (`humanoid.reach.HELD_S`, #693's
 #: family), as the verbs' texts and YOUR BODY say it -- never raised with your
-#: body leaning to a side either (`reach.TIP_ROLL_RAD`, #693's leftover (a)).
-HELD_SAID = ((f"is raised {100 * HELD_LIFT_M:.0f} cm and sent home again, unless another "
-              f"robot stands near you or your body leans more than "
+#: body leaning to a side either (`reach.TIP_ROLL_RAD`, #693's leftover (a)),
+#: nor with another robot by where the raise or every way home from its top
+#: would meet that robot's body (`Reach._raise_kept`, #678).
+HELD_SAID = ((f"is raised {100 * HELD_LIFT_M:.0f} cm and sent home again, unless the raise, or "
+              f"every way home from its top, would meet the body of another robot standing "
+              f"near you, or your body leans more than "
               f"{math.degrees(HELD_ROLL_RAD):.0f} degrees to one side, and still held, it stays "
               "where it is held")
              if HELD_LIFTS else "stays where it is held")

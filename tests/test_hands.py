@@ -997,18 +997,129 @@ def test_a_way_home_held_is_raised_twice_before_it_is_left_held(monkeypatch):
   assert r.held("left") and r.lifted["left"] == 2 and np.allclose(r.q_cmd["left"], held_at)
 
 
-def test_a_way_home_held_with_another_robot_by_is_never_raised(monkeypatch):
-  """#678: a verb's way home is refused where every way would meet another
-  robot's body; one judged from the top of a raise would take the way that
-  comes least near it. With a robot by (`keep_out`), a held way home is left
-  where it is held at once."""
+def _held_with_a_robot_by(monkeypatch, where):
+  """`_held_at_rest`'s left arm (raises left: 1) with another robot's soles'
+  middle at `where` in the stance frame (`keep_out`), its hold read
+  (`HELD_S`). Returns the reach and where its drivers held the arm."""
   from pluggybot.humanoid import reach as rc
   r = _stepped(_standing_reach())
   held_at = _held_at_rest(r, "left", monkeypatch, lifts=1)
-  r.keep_out = [(0.1, -0.61)]
+  r.keep_out = [where]
   for _ in range(int(round(rc.HELD_S / 0.01))):
     r._update(0.01)
+  return r, held_at
+
+
+def test_a_way_home_held_with_another_robot_by_is_raised_where_both_ways_keep_off_it(monkeypatch):
+  """A held way home with another robot by (`keep_out`) was left held at
+  once, whatever the room (#678's caution: a way judged from a raise's top
+  would take the way that comes least near that robot): in the robots' own
+  door and chest flights every hold had the other robot by, its body 0.6 m
+  or more from the arm, and none was raised -- a hand lay on a counter's top
+  348 s. Raised where its line and a way home from its top keep
+  `OTHER_CLEAR_M` off that robot's body (`_raise_kept`), that way home the
+  one judged from its top (`judged_home`), refused as a verb's is."""
+  from pluggybot.humanoid import reach as rc
+  r, held_at = _held_with_a_robot_by(monkeypatch, (0.1, -0.61))
+  assert r.phase["left"] == "retreat" and r.lifted["left"] == 1, r.phase["left"]
+  top, way = r.judged_home["left"]
+  sm = r._planner_model()
+  r._pose_planner(sm, None)
+  sm._set_arm("left", top)
+  assert np.linalg.norm(sm.grip_pose("left")[0] - r.goal["left"].pos) < 0.002, "judged from elsewhere than the top"
+  assert rc.room(sm, "left", top, way, r.keep_out) >= rc.OTHER_CLEAR_M
+
+
+def test_a_held_arm_whose_raise_would_come_near_another_robot_is_left_held(monkeypatch):
+  """...but a raise whose line takes the arm nearer than `OTHER_CLEAR_M`
+  to that robot's body (begun further off), its elbow going back as its
+  hand rises, is left held where it is, nothing raised."""
+  from pluggybot.humanoid import reach as rc
+  r, held_at = _held_with_a_robot_by(monkeypatch, (-0.45, 0.4))
+  sm = r._planner_model()
+  r._pose_planner(sm, None)
+  assert rc.room(sm, "left", held_at, [], r.keep_out) > rc.OTHER_CLEAR_M, "the premise: begun clear"
   assert r.held("left") and r.lifted["left"] == 0 and np.allclose(r.q_cmd["left"], held_at)
+
+
+def test_a_held_arm_with_no_way_home_off_another_robot_from_its_top_is_left_held(monkeypatch):
+  """...and so is one whose raise keeps off that robot but every way home
+  from its top would not: left held at once, `kept` saying how near."""
+  r, held_at = _held_with_a_robot_by(monkeypatch, (0.35, 0.15))
+  assert r.held("left") and r.lifted["left"] == 0 and np.allclose(r.q_cmd["left"], held_at)
+  assert r.kept["left"]["home"] and r.kept["left"]["short"] > 0.0
+
+
+def test_a_raise_top_with_another_robot_by_is_judged_where_the_arm_got_to(monkeypatch):
+  """A raise's top is rarely just where it was judged (a turn let go takes
+  the arm elsewhere): where the arm begins its way home more than `HOME_RAD`
+  off the top `_raise_kept` judged, its way is judged afresh from where it
+  got to, as a verb's is -- none keeping off the robot, the arm is left held
+  there (`_top_kept`); one keeping off, that one is walked."""
+  from pluggybot.humanoid import reach as rc
+  r, _ = _held_with_a_robot_by(monkeypatch, (0.1, -0.61))
+  assert r.phase["left"] == "retreat"
+  top = r.judged_home["left"][0]
+  # ...its top judged where the arm is not: afresh, from where it is
+  r.judged_home["left"] = (top + 2 * rc.HOME_RAD, r.judged_home["left"][1])
+  assert r._top_kept("left") and np.allclose(r.judged_home["left"][0], r.q_cmd["left"])
+  r.judged_home["left"] = (top + 2 * rc.HOME_RAD, r.judged_home["left"][1])
+  r.keep_out = [(0.35, 0.15)]
+  assert not r._top_kept("left")
+  # ...and the line's end takes the word: left held at the top
+  monkeypatch.setattr(r, "_raise_short", lambda side: False)
+  r.cmd["left"].pos = r.goal["left"].pos.copy()
+  r.judged_home["left"] = (top + 2 * rc.HOME_RAD, r.judged_home["left"][1])
+  for _ in range(50):
+    r._update(0.01)
+    if r.phase["left"] != "retreat":
+      break
+  assert r.held("left") and r.judged_home["left"] is None, r.phase["left"]
+  # ...and alone, always
+  r.keep_out = []
+  assert r._top_kept("left")
+  # ...and a raise its arm did not follow, left held, drops its top's way too
+  r, _ = _held_with_a_robot_by(monkeypatch, (0.1, -0.61))
+  assert r.phase["left"] == "retreat" and r.judged_home["left"] is not None
+  monkeypatch.setattr(r, "_raise_short", lambda side: True)
+  r.cmd["left"].pos = r.goal["left"].pos.copy()
+  for _ in range(int(rc.BLOCKED_S / 0.01) + 50):
+    r._update(0.01)
+    if r.phase["left"] != "retreat":
+      break
+  assert r.held("left") and r.judged_home["left"] is None, r.phase["left"]
+
+
+def test_a_raise_off_a_push_is_judged_with_its_turn_let_go_as_it_flies(monkeypatch):
+  """`_raise_kept` judges the line the raise flies: off a push
+  (`off_a_push`), a point its solver reaches with its turn kept no nearer
+  than `RAISE_OFF_M` is solved again without it, as `_straight_up` flies it;
+  any other raise keeps its turn at every point."""
+  from pluggybot.humanoid import arms
+  from pluggybot.humanoid import reach as rc
+  real = arms.SelfModel.solve
+  for push in (True, False):
+    r = _stepped(_standing_reach())
+    q = _held_at_rest(r, "left", monkeypatch, lifts=1)
+    r.keep_out = [(0.1, -0.61)]
+    r.off_a_push["left"] = push
+    sm = r._planner_model()
+    r._pose_planner(sm, None)
+    sm._set_arm("left", q)
+    grip = sm.grip_pose("left")[0].copy()
+    calls = []
+
+    def solve(self, side, pos, rot=None, *a, **k):
+      got, ep, x = real(self, side, pos, rot, *a, **k)
+      on = np.allclose(np.asarray(pos)[:2], grip[:2]) and grip[2] < pos[2] <= grip[2] + rc.LIFT_M + 1e-9
+      if on:
+        calls.append(rot is not None)
+      # ...a solver that cannot keep the turn anywhere on the line
+      return got, (2 * rc.RAISE_OFF_M if on and rot is not None else ep), x
+    monkeypatch.setattr(arms.SelfModel, "solve", solve)
+    assert r._raise_kept("left", q)
+    monkeypatch.setattr(arms.SelfModel, "solve", real)
+    assert calls == ([True, False] if push else [True]) * rc.RAISE_POINTS, (push, calls)
 
 
 def test_an_arm_left_held_keeps_the_stand_from_no_other_arm():
@@ -1195,8 +1306,8 @@ def test_the_stand_a_way_home_kept_comes_when_the_last_arm_is_left_held(monkeypa
 def test_the_stand_an_arm_left_held_asks_keeps_the_waist_where_it_is(by, monkeypatch):
   """#785's option 1 (C21's flights of Luca's live stance of 11-28, and
   #693's leftover (a)'s fresh key 14): an arm left held -- its raises spent,
-  or another robot by -- asked the stand at once, and the torso rose out of
-  its crouch and turned its waist home with the held arm fixed to it: the
+  or another robot by that no way home from its raise's top keeps off --
+  asked the stand at once, and the torso rose out of its crouch and turned its waist home with the held arm fixed to it: the
   held hand swung into the cupboard's door at 36-134 N and the robot went
   over backward. The stand it asks takes the stand's height and pitch alone,
   the waist kept where the posture has it; an arm that comes home takes the
@@ -1206,7 +1317,7 @@ def test_the_stand_an_arm_left_held_asks_keeps_the_waist_where_it_is(by, monkeyp
   r = _stepped(_standing_reach())
   _held_at_rest(r, "left", monkeypatch, lifts=0 if not by else 1)
   if by:
-    r.keep_out = [(0.1, -0.61)]
+    r.keep_out = [(0.35, 0.15)]
   r.posture = np.array([-0.16, 0.0, waist])
   r.stand_home, r.postures = True, []
   for _ in range(int(round(rc.HELD_S / 0.01))):
@@ -2457,7 +2568,8 @@ def test_only_a_way_to_the_rest_is_held_for_tipping_the_body_away(phase, monkeyp
 def test_a_way_home_held_for_tipping_the_body_away_is_raised_and_sent_home_again(monkeypatch):
   """...as a way home held at its rest is (`_homed`): raised `LIFT_M`
   straight up from where its drivers put it and sent home again from there,
-  judged afresh, `LIFTS` times a way home; with another robot by, left held
+  judged afresh, `LIFTS` times a way home; with another robot by, only where
+  its raise and a way home from its top keep off that robot, else left held
   at once (#678)."""
   from pluggybot.humanoid import reach as rc
   r, _ = _walking_home()
@@ -2472,13 +2584,16 @@ def test_a_way_home_held_for_tipping_the_body_away_is_raised_and_sent_home_again
   sm._set_arm("left", read)
   at, _ = sm.grip_pose("left")
   assert np.allclose(r.cmd["left"].pos, at) and np.allclose(r.goal["left"].pos, at + [0, 0, rc.LIFT_M])
-  # ...and with another robot by: left held where it is, never raised
-  r, _ = _walking_home()
-  r.keep_out = [(0.1, -0.61)]
-  for _ in range(round(rc.HOME_TIP_S / 0.01)):
-    r.feel(1.05 * rc.HOME_TIP_NM / 0.9 * AWAY)
-    r._update(0.01)
-  assert r.held("left") and r.lifted["left"] == 0
+  # ...and with another robot by: raised where both ways keep off it, else
+  # left held where it is
+  for where, raised in (((0.1, -0.61), True), ((0.15, 0.9), False)):
+    r, _ = _walking_home()
+    r.keep_out = [where]
+    for _ in range(round(rc.HOME_TIP_S / 0.01)):
+      r.feel(1.05 * rc.HOME_TIP_NM / 0.9 * AWAY)
+      r._update(0.01)
+    assert (r.phase["left"] == "retreat" and r.lifted["left"] == 1) if raised else (
+      r.held("left") and r.lifted["left"] == 0), (where, r.phase["left"])
 
 
 def _stalling_home(lag, carry=None):
@@ -2873,6 +2988,20 @@ def test_the_words_of_a_held_arm_say_it_is_never_raised_with_the_body_leaning():
   from pluggybot.mind import practice
   from pluggybot.procedure import steps
   said = f"or your body leans more than {math.degrees(rc.TIP_ROLL_RAD):.0f} degrees to one side"
+  assert said in steps.HELD_SAID
+  assert steps.HELD_SAID in steps.HANDS_VERBS["withdraw"].doc
+  assert said in " ".join(practice.WALK_LETS_GO.split())
+
+
+def test_the_words_of_a_held_arm_say_another_robot_keeps_it_from_its_raise_only_where_it_would_meet_it():
+  """...and that another robot near keeps a held arm from its raise only
+  where the raise, or every way home from its top, would meet its body
+  (`Reach._raise_kept`): told that any robot near keeps it there, they would
+  read a hand left held that comes home."""
+  from pluggybot.mind import practice
+  from pluggybot.procedure import steps
+  said = ("unless the raise, or every way home from its top, would meet the body of another "
+          "robot standing near you")
   assert said in steps.HELD_SAID
   assert steps.HELD_SAID in steps.HANDS_VERBS["withdraw"].doc
   assert said in " ".join(practice.WALK_LETS_GO.split())

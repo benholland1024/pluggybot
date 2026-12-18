@@ -374,9 +374,12 @@ HOME_RAD = 0.05
 #: over backward, and a walk's hand-over walked it with the jaw on the top.
 HELD_S = 0.5
 #: ...first lifted this far straight up, m, and sent home again from there,
-#: at most this many times a way home -- never with another robot by
-#: (`keep_out`): a way judged from the top would take the way that comes
-#: least near it rather than be refused, as a verb's must (#678) -- nor held
+#: at most this many times a way home -- with another robot by (`keep_out`)
+#: only where its line and a way home from its top keep off that robot, the
+#: way home judged as a verb's is, refused and never the way that comes least
+#: near it (#678; `_raise_kept`, `_top_kept`): left held at once whatever
+#: the room, a hand lay on a counter's top 348 s with the other robot over
+#: 0.6 m from its arm in every hold of the robots' own flights -- nor held
 #: with the trunk rolled past `TIP_ROLL_RAD` (#693's leftover (a), round 2:
 #: raised there, the next way home dragged the jaw over the same counter, and
 #: the robots' own door procedure fell where the base came home) -- and a
@@ -407,6 +410,9 @@ RAISE_OFF_M = 0.003
 #: round in one tick. ⚠ A raise that keeps its turn is told as it always was:
 #: from past its stops, 0.13 rad in its first tick.
 RAISE_RATE = 5.0
+#: ...and judged off another robot by at this many points of its line, each
+#: solved from the last as its ticks solve it (`_raise_kept`).
+RAISE_POINTS = 5
 #: ...and any way home, a withdraw's too (#818), is held so at once, on its
 #: way, where what its arm reads tips the body away from the hand (minus
 #: `_tipping`) or back over its heels past this, N m, this long running, s
@@ -3769,15 +3775,17 @@ class Reach:
     """A way home held (`_homed`, `_shoved`, `_stalled`, `_leaning_back`):
     eased where its drivers read it, pressing on nothing, then raised `LIFT_M`
     and sent home again `LIFTS` times a way home, else left there ("held") --
-    at once with another robot by, or with the trunk, as its IMU reads it,
-    rolled past `TIP_ROLL_RAD` either way (`trunk_roll`).
+    at once with the trunk, as its IMU reads it, rolled past `TIP_ROLL_RAD`
+    either way (`trunk_roll`), or with another robot by where the raise or
+    every way home from its top would not keep off it (`_raise_kept`).
     Its counts begun again: a raise's line never reads them, and the next way
     home has its whole hold; its way still to walk forgotten."""
     self.off_a_push[side] = self._shove[side] >= HOME_TIP_S - 1e-9
     self._shove[side] = self._stall[side] = self._back[side] = 0.0
     self.homes[side] = []
     q = self._ease(side)
-    if self.lifted[side] >= LIFTS or len(self.keep_out) or abs(self.trunk_roll()) > TIP_ROLL_RAD:
+    if (self.lifted[side] >= LIFTS or abs(self.trunk_roll()) > TIP_ROLL_RAD
+            or (len(self.keep_out) and not self._raise_kept(side, q))):
       self._stand_at_ease()
       return
     self.lifted[side] += 1
@@ -3791,6 +3799,58 @@ class Reach:
     self.goal[side] = HandGoal(pos + np.array([0.0, 0.0, LIFT_M]), rot.copy(), 1.0)
     self.speed[side], self.looking[side] = HAND_SPEED, False
     self.phase[side] = "retreat"
+
+  def _raise_kept(self, side: str, q) -> bool:
+    """WITH ANOTHER ROBOT BY, A HELD ARM IS RAISED ONLY WHERE THE RAISE AND A
+    WAY HOME FROM ITS TOP KEEP OFF IT (#678's room; SimNotes, "A held way
+    home with another robot by"): its grip's line from `q`, `LIFT_M` straight
+    up, solved at `RAISE_POINTS` points each from the last -- off a push
+    (`off_a_push`), its turn let go where the solver cannot keep both, as
+    `_straight_up` flies it -- keeps `OTHER_CLEAR_M` off every robot of
+    `keep_out` (`room`; begun nearer, going no nearer), and some way home
+    from its top does, judged as a verb's is (`_judged`, `refuse`; `kept`
+    saying how near where none does): that way kept for the top
+    (`judged_home`, `_top_kept`)."""
+    sm = self._planner_model()
+    self._pose_planner(sm, None)
+    sm._set_arm(side, q)
+    pos, rot = sm.grip_pose(side)
+    line, last = [], np.asarray(q, dtype=float)
+    for k in range(1, RAISE_POINTS + 1):
+      at = pos + np.array([0.0, 0.0, LIFT_M * k / RAISE_POINTS])
+      sm._set_arm(side, last)
+      got, ep, _ = sm.solve(side, at, rot)
+      if self.off_a_push[side] and ep > RAISE_OFF_M:
+        sm._set_arm(side, last)
+        got, ep, _ = sm.solve(side, at)
+      last = np.asarray(got, dtype=float).copy()
+      line.append(last)
+    self._pose_planner(sm, None)
+    start = room(sm, side, q, [], self.keep_out)
+    if room(sm, side, q, line, self.keep_out) < min(OTHER_CLEAR_M, start) - OWN_SLACK_M:
+      return False
+    way = self._judged(side, last.copy(), self.home_to(side), out=False,
+                       poses=(None, (0.0, 0.0, 0.0)), refuse=True)
+    if way is None:
+      return False
+    self.judged_home[side] = (last.copy(), [np.asarray(w, dtype=float).copy() for w in way])
+    return True
+
+  def _top_kept(self, side: str) -> bool:
+    """Whether a raise's top with another robot by has a way home that keeps
+    off it (#678): the one `_raise_kept` judged, where the arm begins it
+    within `HOME_RAD` of where it was judged (`_go_home`), else one judged
+    afresh from where it got to, as a verb's is (`way_home`, `refuse`; kept
+    for `_go_home`). Alone, always."""
+    judged = self.judged_home[side]
+    if not len(self.keep_out) or (
+            judged is not None and np.abs(self.q_cmd[side] - judged[0]).max() <= HOME_RAD):
+      return True
+    way = self.way_home(side, refuse=True)
+    if way is None:
+      return False
+    self.judged_home[side] = (self.q_cmd[side].copy(), [np.asarray(w, dtype=float).copy() for w in way])
+    return True
 
   def done(self, side: str) -> bool:
     """Whether a hand has arrived where it was sent (or hangs), or stopped
@@ -4557,6 +4617,16 @@ class Reach:
               self._ease(s)
               self._stand_at_ease()
               self._arm_at_cmd(s)
+              self.judged_home[s] = None
+          elif not self._top_kept(s):
+            # ...a raise's top with another robot by from which no way home
+            # keeps off it, judged where the arm got to: left held there, as
+            # a verb's way home is refused (#678), the way judged for the top
+            # dropped
+            self._ease(s)
+            self._stand_at_ease()
+            self._arm_at_cmd(s)
+            self.judged_home[s] = None
           else:
             self._go_home(s)
       self.arms[s].command(self.q_cmd[s], sm.gravity(s), stiffness)
