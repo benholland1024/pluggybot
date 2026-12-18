@@ -58,7 +58,8 @@ from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
 from pluggybot.mapping.frontier import OCC_THRESH
-from pluggybot.mapping.scan_match import FUSE_RAD, MIN_INLIERS
+from pluggybot.mapping.occupancy_grid import GRAZE_M
+from pluggybot.mapping.scan_match import MIN_INLIERS
 from pluggybot.navigator import Navigator
 from pluggybot.perception.depth import MAX_Z as DEPTH_MAX_Z
 from pluggybot.perception.depth import TILT_RATE, UNCULLED, DepthCamera, DepthFrame, walk_tilt
@@ -211,10 +212,11 @@ BAND_SOURCES = ("lidar", "d435")
 #: THE WAIST SWEEP (#816's stage 2, `Levers.sweep`, an instrument's): a walk
 #: whose belief has gone this far by its legs since its scan matcher last
 #: pinned it, m (`Unpinned`), stops, turns its waist to `SWEEP_RAD` each side
-#: and home, its depth camera's frames matched as it turns, and goes on --
+#: and home, its depth camera's frames on the way matched as ONE view
+#: (`HumanoidMission._look_whole`), and goes on --
 #: ⚠ ONLY WHERE ITS MAP HOLDS WALLS WITHIN THE CAMERA'S REACH (`_walls_near`):
-#: swept wherever, a flight stood 646 s in 72 sweeps, 71 of them outdoors
-#: with nothing in 3 m to see, and pinned nothing.
+#: swept wherever, a flight stood 646 s in 72 sweeps, 69 of them outdoors,
+#: and one pinned, inside the start's window.
 SWEEP_AFTER_M = 4.0
 #: ...each side, rad: the standing policy's trained range (waist16's), where
 #: the D435's 87 deg cover 207.
@@ -677,12 +679,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.matcher.trust_m = None if levers.reach_m is None else DEPTH_MAX_Z
     #: How far the belief has walked unpinned (`Unpinned`, the sweep's); its
     #: sweeps, an instrument's record (when, how long, the pins in it, how it
-    #: ended); whether one turns the waist now, and the waist's reading at
-    #: the frame before (`_scan_step`).
+    #: ended, what its one view matched as); whether one turns the waist now,
+    #: and the frames it has gathered, each with the belief it was taken at
+    #: (`_look_whole`).
     self.unpinned = Unpinned()
     self.sweeps: list[dict] = []
     self._sweeping = False
-    self._swept_at: tuple[float, float] | None = None
+    self._looked: list[tuple[tuple[float, float, float], Scan]] = []
     self._near: tuple[float | None, bool] = (None, False)
     #: The depth stream's tilt asked for, rad (`Levers.tilt`), walked to in
     #: `_after_physics`.
@@ -1664,14 +1667,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return
     self._next_scan = t + DEPTH_PERIOD
     if self._sweeping and self.matcher is not None:
-      # ...a frame taken as the sweep turns the waist, or tilts the camera,
-      # goes into the map as one taken as the body turns: once its facing has
-      # turned `FUSE_RAD` since the frame before (the matcher's rule reads the
-      # pose's turn alone)
-      facing = (float(self.odo.sm.q[self.odo.sm.waist][0]), float(self.depth.tilt))
-      if self._swept_at is None or max(abs(a - b) for a, b in zip(facing, self._swept_at)) >= FUSE_RAD:
-        self.matcher.fuse_next()
-      self._swept_at = facing
+      # ...a frame taken as the sweep turns the waist, or tilts the camera, is
+      # a part of one look: whom it saw kept, and the rest gathered with the
+      # belief it was taken at, matched and laid whole as the sweep ends
+      # (`_look_whole`) -- matched alone, two thirds of a sweep's frames were
+      # too sparse to place and nearly every one placed left a direction to
+      # odometry, so no sweep pinned
+      scan = self._d435_band(frame)
+      self._sighted(scan, t)
+      self._looked.append((tuple(float(v) for v in self.pose), scan))
+      return
     self._lay(self._d435_band(frame))
 
   def _match(self, angles, ranges, origin=None):
@@ -1711,18 +1716,19 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _look_again_routine(self) -> tick.Routine:
     """THE WAIST SWEEP (`Levers.sweep`): stopped -- its legs to the standing
     policy -- its waist turned to `SWEEP_RAD` each side and home at its own
-    rate, every frame on the way matched and laid as one taken turning
-    (`_scan_step`), then its legs back to the walker. None of it counts
-    against the walk (`Navigator.held_s`), and the belief's walk unpinned is
-    counted afresh, pinned or not. A fall ends it, the get-up's."""
+    rate, every frame on the way gathered (`_scan_step`) and matched as one
+    view once it is home (`_look_whole`), then its legs back to the walker.
+    None of it counts against the walk (`Navigator.held_s`), and the
+    belief's walk unpinned is counted afresh, pinned or not. A fall ends it,
+    the get-up's, and what it gathered with it."""
     t0, falls, pins = float(self.data.time), self.falls, self.unpinned.pins
-    why, late = "ended", False
+    why, late, seen = "ended", False, None
     try:
       yield from self.to_stand_routine(getup=False)
       if self.legs != "stand" or self.falls != falls:
         why = "fell"
         return
-      self._sweeping, self._swept_at = True, None
+      self._sweeping, self._looked = True, []
       if self.levers.tilt and not (yield from self._tilt_routine(TILT_UP_RAD, falls)):
         why = "fell"
         return
@@ -1741,11 +1747,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       if self.levers.tilt and not (yield from self._tilt_routine(0.0, falls)):
         why = "fell"
         return
+      seen = self._look_whole()
       self._sweeping = False
       yield from self.to_walk_routine()
       why = "out of time" if late else "swept"
     finally:
-      self._sweeping = False
+      self._sweeping, self._looked = False, []
       self.reach.turn_waist(0.0)
       # ...and a tilt the sweep did not put back, put back at once (massless)
       self.tilt_goal = self.depth.tilt = 0.0
@@ -1753,7 +1760,55 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       took = float(self.data.time) - t0
       self.held_s += took
       self.sweeps.append({"t": round(t0, 2), "s": round(took, 2), "why": why,
-                          "pins": self.unpinned.pins - pins})
+                          "pins": self.unpinned.pins - pins,
+                          **({"seen": seen} if seen is not None else {})})
+
+  def _look_whole(self) -> dict | None:
+    """The sweep's frames (`_looked`) matched as ONE view: each frame's wall
+    returns through the belief it was taken at, into the pelvis's frame
+    now, binned by whole degree round it, each degree the median of its
+    ranges -- and, the verdict allowing (`ScanMatcher.fuses`), each frame
+    laid through the belief that match puts it at, with its own free space.
+    What it matched as (None: nothing gathered, or the body not mapping)."""
+    looked, self._looked = self._looked, []
+    if not looked or self.matcher is None or not self.maps():
+      return None
+    x, y, th = self.pose
+    c, s = math.cos(th), math.sin(th)
+    xs, ys = [], []
+    for (fx, fy, fth), scan in looked:
+      a, r = np.asarray(scan.angles), np.asarray(scan.ranges)
+      wall = r < self.lidar.max_range - 1e-6
+      ox, oy = self.LIDAR_ORIGIN if scan.origin is None else scan.origin
+      bx, by = ox + r[wall] * np.cos(a[wall]), oy + r[wall] * np.sin(a[wall])
+      fc, fs = math.cos(fth), math.sin(fth)
+      dx, dy = fx + fc * bx - fs * by - x, fy + fs * bx + fc * by - y
+      xs.append(c * dx + s * dy)
+      ys.append(-s * dx + c * dy)
+    px, py = np.concatenate(xs), np.concatenate(ys)
+    deg = np.round(np.degrees(np.arctan2(py, px))).astype(np.int64) % 360
+    order = np.argsort(deg, kind="stable")
+    deg, rng = deg[order], np.hypot(px, py)[order]
+    keys, starts = np.unique(deg, return_index=True)
+    ranges = np.array([np.median(part) for part in np.split(rng, starts[1:])] if len(keys) else [])
+    angles = np.radians(np.where(keys > 180, keys - 360, keys).astype(float))
+    before = self.pose
+    self.matcher.fuse_next()
+    m = self._match(angles, ranges, (0.0, 0.0))
+    if self.matcher.fuses(m):
+      ax, ay, ath = self.pose
+      bx0, by0, bth0 = before
+      turn = ath - bth0
+      tc, ts = math.cos(turn), math.sin(turn)
+      for (fx, fy, fth), scan in looked:
+        ex, ey = fx - bx0, fy - by0
+        self.grid.update((ax + tc * ex - ts * ey, ay + ts * ex + tc * ey, fth + turn),
+                         scan.angles, scan.ranges, self.lidar.max_range,
+                         origin=self.LIDAR_ORIGIN if scan.origin is None else scan.origin,
+                         free_from=scan.free_from, graze_m=GRAZE_M, free_to=scan.free_to)
+      self.matcher.fused(self.pose)
+    return {"why": m.why, "held": m.held, "inliers": m.inliers, "bearings": int(len(keys)),
+            "frames": len(looked)}
 
   def _tilt_routine(self, goal: float, falls: int) -> tick.Routine:
     """The depth stream tilted to `goal`, rad (`Levers.tilt`), waited on

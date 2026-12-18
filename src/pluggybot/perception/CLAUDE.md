@@ -158,6 +158,20 @@ tag watched (`watch.py`) too.
   wall only from where its steepest ray THAT READ ANYTHING comes down through
   the band's floor (0.43 m standing). ⚠ Only a frame taken this step is laid,
   once (`_scan_step`, keyed on `_next_scan`): its levelling is the step's.
+- **An instrument may tilt the depth stream, or read the band past 3 m**
+  (#816's stage 2; `humanoid.mission.Levers`' `tilt` and `reach=M`,
+  `tests/test_d435_levers.py`; never served): `DepthCamera.tilt` turns the
+  cast, the cull's axis and the reconstruction about the camera's own level
+  axis -- massless, at `TILT_RATE`; 0 is the path before, bit for bit; the
+  colour camera that reads the tags keeps its pitch. `band_reach` sends the
+  pixels past `max_z` to the band alone (`DepthFrame.far`) on the near
+  pixels' own noise and dropout draws: ⚠ the near frames the same bit for bit,
+  this one and the next (one draw more moves every reading after). ⚠ It widens
+  the cull's gate and the default cast to the reach: at the 3 m gate the cull
+  leaves out every geom past ~4.4 m. ⚠ Pitched 40 deg down, the top row leaves
+  the band ~4.85 m out: untilted, the far pixels add walls at 3-4.8 m only. ⚠
+  `NOISE_K` is Intel's z-squared law (the tuning guide's 0.08 px sub-pixel),
+  but no bias: optimistic past 3 m.
 - **The robot's cameras render without MSAA** (`offsamples="0"`, issue #110):
   with it on, #110's GPU (a GTX 1660 SUPER) renders one static scene to
   different images, and five identical scripted days gave three trajectories. ⚠

@@ -36,6 +36,20 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 ## The scan matcher (`scan_match.py`, #386; SimNotes, "The map stays true under drift")
 
+- **An instrument's matcher may lay only what it placed, and trust far points
+  less** (#816's stage 2; `humanoid.mission.Levers`' `placed` and `reach=M`,
+  `tests/test_d435_levers.py`; SimNotes, "The D435's band alone"; never
+  served): with `placed` a scan it could not place (`UNPLACED`: no map,
+  sparse, unconstrained) stays out of the map but for the `KNOWN_SCANS` (40)
+  laid after `pose_known` -- a start, any fix that drops the map, the lost
+  search's too (else nothing it saw after could ever be placed) -- and a fall
+  ends that window, the map's loss does not. `trust_m` scales a point past it
+  as its noise, the range squared (`_scales`): its inlier band, its Cauchy
+  weight with a `(ROBUST_M/s)^2` say, and its share of the directions'
+  information -- ⚠ so a direction only far walls fix is HELD (a 2 m hall whose
+  end wall is 5 m off), and every point within it fits bit for bit. ⚠ Their
+  state rides a save only where they are on (`knownLeft`).
+
 - **Every scan the body maps is matched against the robot's own map before it
   is fused, and the matched pose IS the belief** — what the map is laid
   through, the planner plans from and the other robot is told (issue #386;

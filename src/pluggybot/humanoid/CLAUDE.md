@@ -581,6 +581,23 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`); sideways
   it still reads up to a fifth short, and the Navigator never walks it
   sideways.
+- **An instrument's walk may stop to look again** (#816's stage 2;
+  `mission.Levers`' `sweep` and `tilt`, the D435's band alone;
+  `HumanoidMission._look_again_routine`, `Navigator.drive_to_routine`;
+  `tests/test_d435_levers.py`; never served): a walk whose belief has gone
+  `SWEEP_AFTER_M` (4 m) by its legs since a scan last pinned it (`Unpinned`: a
+  full fit, a relocation, an anchor or the pose known; never a correction's
+  jump nor a warp past `WARP_M`) stands, turns its waist `SWEEP_RAD` each way
+  and home, its frames laid as the facing turns (`ScanMatcher.fuse_next`), and
+  walks on, its time the walk's `held_s`. ⚠ ONLY WHERE ITS MAP HOLDS WALLS
+  WITHIN THE CAMERA'S REACH (`_walls_near`): swept wherever, a flight stood
+  646 s in 72 sweeps, 69 outdoors, and one pinned, inside the start's window.
+  ⚠ Only on its feet, both hands at rest holding nothing, never inside a step
+  aside. ⚠ With `tilt` the depth stream tilts up `TILT_UP_RAD` before it turns
+  and back before it walks; cut short, it snaps home (`finally`), and a tilted
+  frame never folds into the knees', the arms' or the low layer
+  (`_frame_level`). ⚠ Their state rides a save only where they are on
+  (`unpinned`, `tilt`).
 
 ## Climbing, falling and getting up
 

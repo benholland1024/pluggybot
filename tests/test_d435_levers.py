@@ -21,6 +21,7 @@ from pluggybot.humanoid.mission import (DEPTH_PERIOD, SWEEP_AFTER_M, TILT_UP_RAD
 from pluggybot.mapping.occupancy_grid import OccupancyGrid
 from pluggybot.mapping.scan_match import KNOWN_SCANS, UNPLACED, Match, ScanMatcher
 from pluggybot.perception.depth import MAX_Z, NOISE_K, TILT_RATE, DepthCamera
+from pluggybot.perception.lidar import Scan
 
 #: A 4 x 3 m box room round the robot, which stands at the origin facing +x
 #: (`test_d435_band.ROOM`).
@@ -243,14 +244,17 @@ def test_a_walk_sweeps_only_with_the_lever_its_belief_unpinned_on_its_feet_hands
 
 
 def test_a_walk_unpinned_stops_sweeps_its_waist_lays_what_it_sees_and_goes_on(monkeypatch):
-  """THE SWEEP (`Levers.sweep`), shortened to 15 deg each side: a walk whose
+  """THE SWEEP (`Levers.sweep`), shortened to 30 deg each side: a walk whose
   belief has gone `SWEEP_AFTER_M` unpinned stops -- its legs to the standing
   policy -- turns its waist to each side and home, every frame on the way
-  that faced `FUSE_RAD` further round laid in the map though the body stood
-  still, and goes on to arrive; the walk counts none of the sweep against
-  its patience (`held_s`), and the belief's walk unpinned starts again."""
+  gathered and none laid alone, matched as one view once it is home (the
+  room's walls fix all three directions) and each frame laid, and goes on
+  to arrive; the walk counts none of the sweep against its patience
+  (`held_s`), and the belief's walk unpinned starts again."""
   model, data = _room()
-  monkeypatch.setattr(mission, "SWEEP_RAD", math.radians(15.0))
+  # ...30 deg, as 15 left the room's weakest direction (sideways and turning
+  # together) under the matcher's DEGENERATE: held, no pin
+  monkeypatch.setattr(mission, "SWEEP_RAD", math.radians(30.0))
   body = body_for(model, data, realtime=False, grid_bounds=(-3, -3, 5, 3), band="d435",
                   levers=Levers(placed=True, sweep=True))
   mi = body.mission
@@ -260,16 +264,23 @@ def test_a_walk_unpinned_stops_sweeps_its_waist_lays_what_it_sees_and_goes_on(mo
     # ...every scan pinned while the pose is known (`start_at`'s window)
     assert mi.legs == "walk" and mi.held_s == 0.0 and mi.unpinned.m == 0.0
     assert mi._walls_near()                       # ...the room, laid at the start
-    turned, frames, after = [], [], []
-    turn, lay, look = mi.reach.turn_waist, mi._lay, mi._look_again_routine
-    laid = mi.matcher.counts.get
+    turned, alone, looks, laid, after = [], [], [], [], []
+    turn, lay, look, whole = mi.reach.turn_waist, mi._lay, mi._look_again_routine, mi._look_whole
+    update = mi.grid.update
     monkeypatch.setattr(mi.reach, "turn_waist", lambda w: (turned.append(w), turn(w))[1])
 
     def counted(scan):
-      fused = mi.matcher.fused_pose
-      lay(scan)
       if mi._sweeping:
-        frames.append(mi.matcher.fused_pose is not fused)
+        alone.append(scan)
+      lay(scan)
+
+    def one_view():
+      gathered, laid[:] = len(mi._looked), []
+      seen = whole()
+      looks.append((gathered, seen, len(laid), float(data.time) - mi.scanned_t))
+      return seen
+    monkeypatch.setattr(mi.grid, "update", lambda *a, **kw: (laid.append(a[0]), update(*a, **kw))[1])
+    monkeypatch.setattr(mi, "_look_whole", one_view)
 
     def looked():
       yield from look()
@@ -284,13 +295,83 @@ def test_a_walk_unpinned_stops_sweeps_its_waist_lays_what_it_sees_and_goes_on(mo
     assert mi.run(mi.drive_to_routine(0.9, 0.0, timeout=20.0))
     sweep, = mi.sweeps
     assert sweep["why"] == "swept" and after == [0.0], (sweep, after)
-    assert [round(math.degrees(w), 6) for w in turned[:3]] == [15.0, -15.0, 0.0]
-    # ...every frame laid but where the waist turns back (it faced no further)
-    assert len(frames) >= 8 and sum(frames) >= len(frames) - 2, frames
-    assert laid("unlaid", 0) == 0
+    assert [round(math.degrees(w), 6) for w in turned[:3]] == [30.0, -30.0, 0.0]
+    (gathered, seen, n_laid, since), = looks
+    assert not alone and gathered >= 8 and sweep["seen"] == seen, (len(alone), gathered, sweep)
+    assert since < 0.25, since                    # ...whom each frame saw, kept as it came
+    assert seen["frames"] == n_laid == gathered and seen["bearings"] > 100, seen
+    assert seen["why"] == "ok" and seen["held"] == 0, seen
     assert mi.held_s == pytest.approx(sweep["s"], abs=0.01)
     assert mi.last_drive["seconds"] <= float(data.time) - t0 - sweep["s"] + 0.1
     assert mi.legs == "walk"
+  finally:
+    body.close()
+
+
+def test_a_sweeps_frames_are_matched_as_one_view_and_laid_where_its_match_puts_them(room,
+                                                                                   monkeypatch):
+  """`_look_whole`: the sweep's frames, each through the belief it was taken
+  at, binned by whole degree round the pelvis -- each degree its returns'
+  median -- and matched once, from the pelvis; placed, each frame laid with
+  its own free space through the belief that match puts it at; and, under
+  `placed`, a view it could not place laid nowhere."""
+  model, data = room
+  body = body_for(model, data, realtime=False, grid_bounds=(-3, -3, 5, 3), band="d435",
+                  levers=Levers(placed=True, sweep=True))
+  mi = body.mission
+  try:
+    now, then = (1.0, 0.5, 0.3), (1.02, 0.47, 0.33)
+    walls = np.array([[3.0, 1.0], [2.0, 2.5], [-0.5, 1.5]])
+    frames = []
+    # ...each degree's median the frame taken where `then` stood, exact only
+    # through its own belief: the others read 5 cm long and 1 cm short
+    for pose, eye, noise in ((now, (0.1, 0.0), 0.05), (then, (0.08, 0.03), 0.0),
+                             (now, (0.09, -0.02), -0.01)):
+      x, y, th = pose
+      dx, dy = walls[:, 0] - x, walls[:, 1] - y
+      fx = math.cos(th) * dx + math.sin(th) * dy - eye[0]
+      fy = -math.sin(th) * dx + math.cos(th) * dy - eye[1]
+      a = np.append(np.arctan2(fy, fx), 0.7)             # ...and a bearing free to max range
+      r = np.append(np.hypot(fx, fy) + noise, mi.lidar.max_range)
+      frames.append((pose, Scan(a, r, np.zeros(0), np.zeros(0), np.zeros(len(a)), eye,
+                                free_to=np.full(len(a), np.inf))))
+    # ...the match moving it less than a scan must move to be laid (FUSE_*):
+    # the sweep's view is laid as one new look
+    asked, laid, moved = [], [], (0.004, -0.003, 0.002)
+    mi._set_pose(*now)
+    mi.matcher.fused_pose = now
+
+    def match(angles, ranges, origin):
+      asked.append((np.asarray(angles), np.asarray(ranges), origin))
+      x, y, th = mi.pose
+      mi._set_pose(x + moved[0], y + moved[1], th + moved[2])
+      return _match(why[0], mi.pose)
+    monkeypatch.setattr(mi, "_match", match)
+    monkeypatch.setattr(mi.grid, "update", lambda pose, *a, **kw: laid.append((pose, kw)))
+    why = ["ok"]
+    mi._looked = list(frames)
+    seen = mi._look_whole()
+    assert seen == {"why": "ok", "held": 0, "inliers": 0, "bearings": 3, "frames": 3}, seen
+    (angles, ranges, origin), = asked
+    dx, dy = walls[:, 0] - now[0], walls[:, 1] - now[1]
+    want_a = np.arctan2(-math.sin(now[2]) * dx + math.cos(now[2]) * dy,
+                        math.cos(now[2]) * dx + math.sin(now[2]) * dy)
+    assert origin == (0.0, 0.0) and mi._looked == []
+    k = np.argsort(want_a)
+    assert np.allclose(np.sort(angles), np.radians(np.round(np.degrees(want_a[k]))))
+    assert np.allclose(ranges[np.argsort(angles)], np.hypot(dx, dy)[k], atol=1e-9)
+    assert len(laid) == 3 and all(kw["free_to"] is not None for _, kw in laid)
+    for (pose, _), (fpose, scan) in zip(laid, frames):
+      ex, ey = fpose[0] - now[0], fpose[1] - now[1]
+      c, s_ = math.cos(moved[2]), math.sin(moved[2])
+      want = (now[0] + moved[0] + c * ex - s_ * ey, now[1] + moved[1] + s_ * ex + c * ey,
+              fpose[2] + moved[2])
+      assert np.allclose(pose, want, atol=1e-12), (pose, want)
+    # ...and one it could not place, the pose not known, laid nowhere
+    why[0], laid[:] = "sparse", []
+    mi.matcher.known = 0
+    mi._looked = list(frames)
+    assert mi._look_whole()["why"] == "sparse" and not laid
   finally:
     body.close()
 
@@ -339,19 +420,15 @@ def test_a_sweep_with_the_tilt_looks_up_before_it_turns_and_back_before_it_walks
   mi = body.mission
   try:
     body.start_at(0.0, 0.0, 0.0)
-    turns, frames, walked, laid = [], [], [], []
-    turn, levelled, to_walk, lay = mi.reach.turn_waist, mi._levelled, mi.to_walk_routine, mi._lay
+    turns, frames, walked, gathered = [], [], [], []
+    turn, levelled, to_walk, band = (mi.reach.turn_waist, mi._levelled, mi.to_walk_routine,
+                                     mi._d435_band)
     monkeypatch.setattr(mi.reach, "turn_waist", lambda w: (
       turns.append((float(data.time), mi.depth.tilt)), turn(w))[1])
     monkeypatch.setattr(mi, "_levelled", lambda f: (
       frames.append((mi.depth.tilt, mi._frame_level)), levelled(f))[1])
-
-    def counted(scan):
-      fused = mi.matcher.fused_pose
-      lay(scan)
-      if mi._sweeping and 0.0 < mi.depth.tilt < TILT_UP_RAD:
-        laid.append(mi.matcher.fused_pose is not fused)
-    monkeypatch.setattr(mi, "_lay", counted)
+    monkeypatch.setattr(mi, "_d435_band", lambda f: (
+      mi._sweeping and gathered.append(mi.depth.tilt), band(f))[1])
 
     def walk():
       walked.append(mi.depth.tilt)
@@ -366,8 +443,9 @@ def test_a_sweep_with_the_tilt_looks_up_before_it_turns_and_back_before_it_walks
     assert walked == [0.0] and mi.depth.tilt == mi.tilt_goal == 0.0 and mi.legs == "walk"
     tilted = [level for tilt, level in frames if tilt]
     assert len(tilted) >= 3 and not any(tilted), frames
-    # ...each frame taken as the tilt moves a facing of its own, laid
-    assert len(laid) >= 4 and all(laid[1:]), laid
+    # ...and the frames taken as the tilt moves gathered into its one view
+    assert sum(0.0 < tilt < TILT_UP_RAD for tilt in gathered) >= 4, gathered
+    assert mi.sweeps[0]["seen"]["frames"] == len(gathered), (mi.sweeps, len(gathered))
     body.run(body.hold_routine(0.5))
     assert frames[-1] == (0.0, True), frames
     # ...and one closed part-way (a stand-up lands in it) puts it back at once
