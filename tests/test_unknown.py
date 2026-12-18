@@ -243,6 +243,7 @@ class _Walk:
   peer_on_the_goal = nav.Navigator.peer_on_the_goal
   _cells = nav.Navigator._cells
   _left = nav.Navigator._left
+  _look_again_due = nav.Navigator._look_again_due
   PROGRESS_ALONG_ROUTE = True
   BACKOFF_V, PEER_CLEARANCE_M = HumanoidMission.BACKOFF_V, HumanoidMission.PEER_CLEARANCE_M
   OTHER_ROBOT_CELLS = HumanoidMission.OTHER_ROBOT_CELLS

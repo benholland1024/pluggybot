@@ -281,11 +281,11 @@ class Unpinned:
   left to the one the next was asked about -- never a correction's jump, nor
   a warp's (`WARP_M`). Pinned: a fit of every direction taken (`held` 0), a
   relocation, an anchor's scan, or one while the pose is known
-  (`ScanMatcher.known`); `pins` counts them."""
+  (`ScanMatcher.known`); `pinned` counts them."""
 
   def __init__(self) -> None:
     self.m = 0.0
-    self.pins = 0
+    self.pinned = 0
     self.after: tuple[float, float] | None = None
 
   def seen(self, before, after, match, known: bool) -> None:
@@ -299,15 +299,15 @@ class Unpinned:
     if (known or match.why in ("anchored", "relocated")
         or (match.accepted and match.held == 0)):
       self.m = 0.0
-      self.pins += 1
+      self.pinned += 1
 
   def kept_state(self) -> dict:
-    return {"m": self.m, "pins": self.pins,
+    return {"m": self.m, "pinned": self.pinned,
             "after": None if self.after is None else list(self.after)}
 
   def restore_kept(self, state: dict | None) -> None:
     state = state or {}
-    self.m, self.pins = float(state.get("m", 0.0)), int(state.get("pins", 0))
+    self.m, self.pinned = float(state.get("m", 0.0)), int(state.get("pinned", 0))
     after = state.get("after")
     self.after = None if after is None else (float(after[0]), float(after[1]))
 
@@ -1721,7 +1721,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     None of it counts against the walk (`Navigator.held_s`), and the
     belief's walk unpinned is counted afresh, pinned or not. A fall ends it,
     the get-up's, and what it gathered with it."""
-    t0, falls, pins = float(self.data.time), self.falls, self.unpinned.pins
+    t0, falls, pinned = float(self.data.time), self.falls, self.unpinned.pinned
     why, late, seen = "ended", False, None
     try:
       yield from self.to_stand_routine(getup=False)
@@ -1760,7 +1760,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       took = float(self.data.time) - t0
       self.held_s += took
       self.sweeps.append({"t": round(t0, 2), "s": round(took, 2), "why": why,
-                          "pins": self.unpinned.pins - pins,
+                          "pinned": self.unpinned.pinned - pinned,
                           **({"seen": seen} if seen is not None else {})})
 
   def _look_whole(self) -> dict | None:

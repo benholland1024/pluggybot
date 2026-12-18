@@ -159,7 +159,7 @@ def test_the_map_rule_reaches_the_robots_map_and_a_start_and_a_fix_open_its_wind
 def test_a_belief_walked_unpinned_counts_its_legs_never_a_correction_nor_a_warp():
   """The sweep's trigger (`Unpinned`): the belief's walk between two matched
   scans, from where the last match left it -- never the match's own jump,
-  nor a warp's (`WARP_M`). A fit of every direction pins it again, as do a
+  nor a warp's (`WARP_M`). A fit of every direction pinned it again, as do a
   relocation, an anchor's scan and any scan while the pose is known; a fit
   that held a direction does not. It rides a restart."""
   u = Unpinned()
@@ -168,19 +168,19 @@ def test_a_belief_walked_unpinned_counts_its_legs_never_a_correction_nor_a_warp(
   assert u.m == pytest.approx(0.3)
   # ...walked 0.1 from where the last left it; the fit's 0.15 back is no walk
   u.seen((0.5, 0.0, 0.0), (0.35, 0.0, 0.0), _match("ok", held=1), known=False)
-  assert u.m == pytest.approx(0.4) and u.pins == 0
+  assert u.m == pytest.approx(0.4) and u.pinned == 0
   u.seen((0.35 + WARP_M + 0.1, 0.0, 0.0), (1.0, 0.0, 0.0), _match("sparse"), known=False)
   assert u.m == pytest.approx(0.4)
   u.seen((1.1, 0.0, 0.0), (1.1, 0.0, 0.0), _match("ok"), known=False)
-  assert u.m == 0.0 and u.pins == 1
+  assert u.m == 0.0 and u.pinned == 1
   for k, (why, known) in enumerate([("anchored", False), ("relocated", False), ("sparse", True)]):
     u.m = 1.0
     u.seen((1.1, 0.0, 0.0), (1.1, 0.0, 0.0), _match(why), known=known)
-    assert u.m == 0.0 and u.pins == 2 + k, why
+    assert u.m == 0.0 and u.pinned == 2 + k, why
   u.seen((1.6, 0.0, 0.0), (1.6, 0.0, 0.0), _match("sparse"), known=False)
   back = Unpinned()
   back.restore_kept(u.kept_state())
-  assert (back.m, back.pins, back.after) == (pytest.approx(0.5), 4, (1.6, 0.0))
+  assert (back.m, back.pinned, back.after) == (pytest.approx(0.5), 4, (1.6, 0.0))
 
 
 def test_a_walk_sweeps_only_with_the_lever_its_belief_unpinned_on_its_feet_hands_at_rest(
@@ -475,7 +475,7 @@ def test_the_levers_state_rides_a_restart_and_a_body_without_them_saves_none(roo
   body = body_for(model, data, realtime=False, grid_bounds=(-3, -3, 5, 3), band="d435", levers=lv)
   mi = body.mission
   try:
-    mi.unpinned.m, mi.unpinned.pins, mi.unpinned.after = 1.25, 7, (0.5, -0.25)
+    mi.unpinned.m, mi.unpinned.pinned, mi.unpinned.after = 1.25, 7, (0.5, -0.25)
     mi.depth.tilt, mi.tilt_goal = 0.25, TILT_UP_RAD
     state, arrays = mi.kept_state()
     mi.depth.tilt = 0.0
@@ -485,7 +485,7 @@ def test_the_levers_state_rides_a_restart_and_a_body_without_them_saves_none(roo
   try:
     back.mission.restore_kept(state, arrays)
     u = back.mission.unpinned
-    assert (u.m, u.pins, u.after) == (1.25, 7, (0.5, -0.25))
+    assert (u.m, u.pinned, u.after) == (1.25, 7, (0.5, -0.25))
     assert (back.mission.depth.tilt, back.mission.tilt_goal) == (0.25, TILT_UP_RAD)
   finally:
     back.mission.depth.tilt = 0.0

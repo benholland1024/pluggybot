@@ -637,7 +637,8 @@ def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trip
     # a station fix that moves the belief: `ScanMatcher.forget`), as each
     # row's `counts` are
     out.update(rows=tr.rows, zones=tr.zone_table(), residual=tr.residual,
-               counts=body.match_counts, falls=body.falls, sweeps=list(body.mission.sweeps),
+               counts=body.match_counts, falls=body.falls,
+               sweeps=list(body.mission.sweeps) if levers().sweep else [],
                events=[{k: e[k] for k in ("t", "why", "before", "after", "truth") if k in e}
                        for e in body.belief_events],
                simS=round(float(data.time), 1), wallS=round(time.time() - wall, 1))
@@ -1235,7 +1236,7 @@ def report(run: dict) -> None:
   if sweeps:
     ended = collections.Counter(w["why"] for w in sweeps)
     print(f"  sweeps  {len(sweeps)}, {sum(w['s'] for w in sweeps):.0f} s in all; "
-          f"{sum(w['pins'] > 0 for w in sweeps)} pinned the belief again as they turned ("
+          f"{sum(w['pinned'] > 0 for w in sweeps)} pinned the belief again as they turned ("
           + ", ".join(f"{n} {why}" for why, n in sorted(ended.items())) + ")")
   if "docked" in run:
     print(f"  charge: {'docked' if run['docked'] else 'NOT docked: ' + run['why']} in "

@@ -53,6 +53,7 @@ class _Drive:
   robot_at = nav.Navigator.robot_at
   _cells = nav.Navigator._cells
   _left = nav.Navigator._left
+  _look_again_due = nav.Navigator._look_again_due
   ask_off = nav.Navigator.ask_off
   PROGRESS_ALONG_ROUTE = PROGRESS_MAP_GROWTH = False
   NEW_ROUTE_M = nav.Navigator.NEW_ROUTE_M

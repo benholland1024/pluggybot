@@ -20,7 +20,7 @@ from pluggybot import tick
 from pluggybot.activity import cage
 from pluggybot.body import NOT_SEEN, KeepClear, StubBody
 from pluggybot.economy import scoring
-from pluggybot.humanoid.mission import HumanoidMission
+from pluggybot.humanoid.mission import HumanoidMission, Levers
 from pluggybot.lifecycle import (NEAR_STANDOFF_M, HUMANOID_HOME, HubLifecycle, board_book,
                                  world_config)
 from pluggybot.navigator import DRIVE_GAVE_UP, gave_up
@@ -72,6 +72,8 @@ class _Drive:
   _cells = HumanoidMission._cells
   _left = HumanoidMission._left
   _known_cells = HumanoidMission._known_cells
+  _look_again_due = HumanoidMission._look_again_due
+  levers = Levers()                     # ...the served body's: none on
   PROGRESS_ALONG_ROUTE = HumanoidMission.PROGRESS_ALONG_ROUTE
   PROGRESS_MAP_GROWTH = HumanoidMission.PROGRESS_MAP_GROWTH
   NEW_ROUTE_M = HumanoidMission.NEW_ROUTE_M
