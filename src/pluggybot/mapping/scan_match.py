@@ -310,6 +310,20 @@ FIT_TAKEN = frozenset({"ok", "doubted", "found"})
 #: run a robot is told of once it lasts a minute (`navigator.Refusals`,
 #: issue #697), `outdone` among them.
 REFUSED = frozenset({"inconsistent", "slid", "outdone"})
+#: ⚠ A MATCHER THAT LAYS ONLY WHAT IT PLACED (`ScanMatcher.placed`; #816's
+#: stage 2, an instrument's lever, never served) keeps these out of the map
+#: -- a scan it had too little map under to place, too few points on walls,
+#: or no direction fixed -- but while the pose is known (`pose_known`): laid
+#: at the legs' reckoning, the depth camera's narrow view drifted its belief
+#: 0.98 m in a 240 s explore, 60 % of its scans too sparse to match, and the
+#: walls it laid twice shut its doors (SimNotes, "The D435's band alone").
+UNPLACED = frozenset({"no map", "sparse", "unconstrained"})
+#: ...and the pose is known for this many scans laid after the belief was put
+#: where the world says it is -- a start, a stand-up's warp, a station's fix
+#: that dropped the map -- the start's look round being ~32 of the depth
+#: camera's frames at 5 Hz, and a fix's anchor's window (ANCHORED_SCANS) its
+#: first 30; a fall ends it, as it ends an anchor's.
+KNOWN_SCANS = 40
 
 
 class Match(NamedTuple):
@@ -433,10 +447,23 @@ class ScanMatcher:
   `OccupancyGrid.update` takes it."""
 
   def __init__(self, grid, origin: tuple[float, float] = (0.0, 0.0),
-               max_range: float = 8.0) -> None:
+               max_range: float = 8.0, placed: bool = False) -> None:
     self.grid = grid
     self.origin = origin
     self.max_range = max_range
+    #: Whether a scan it could not place stays out of the map but while the
+    #: pose is known (UNPLACED, `pose_known`), and the scans still to be laid
+    #: so (KNOWN_SCANS).
+    self.placed = placed
+    self.known = 0
+    #: How far out, m, a point is trusted as a near one; past it its say in
+    #: the fit, its share of the walls' information and the distance it may
+    #: lie off a wall as an inlier scale with its noise, as its range squared
+    #: (`_scales`, `Levers.reach_m`'s: a depth camera read past its range).
+    #: None, as served: every point alike. And the scales of the scan being
+    #: matched, m (None: alike).
+    self.trust_m: float | None = None
+    self._scale: np.ndarray | None = None
     #: The signed distance over the window last computed, m (NaN unseen),
     #: its lower corner in grid cells (ix, iy), and the walls' normals.
     self.field: np.ndarray | None = None
@@ -525,9 +552,14 @@ class ScanMatcher:
 
   def fuses(self, match: Match) -> bool:
     """Whether the scan just matched goes into the map: its verdict allows
-    it, and the robot has moved since the last one fused (FUSE_*) -- never
-    on time alone -- or it is an anchor's (`anchored`), laid as it comes."""
+    it -- one it could not place, with `placed`, only while the pose is
+    known (UNPLACED) -- and the robot has moved since the last one fused
+    (FUSE_*) -- never on time alone -- or it is an anchor's (`anchored`),
+    laid as it comes."""
     if not match.fuse:
+      return False
+    if self.placed and match.why in UNPLACED and not self.known:
+      self.counts["unlaid"] = self.counts.get("unlaid", 0) + 1
       return False
     if self.fused_pose is None or self.anchoring:
       return True
@@ -552,6 +584,15 @@ class ScanMatcher:
     if on:
       self.lost_run, self.pending, self.fused_pose = 0, None, None
 
+  def pose_known(self) -> None:
+    """The belief was just put where the world says it is -- a start, a
+    stand-up's warp, a station's fix that dropped the map: with `placed`,
+    the next KNOWN_SCANS scans laid may be ones it could not place, at the
+    legs' reckoning (UNPLACED). ⚠ A FIX'S TOO, NOT ONLY THE DOCK'S: the lost
+    search's drops the map and walks on, and nothing it saw after could be
+    placed against a map that held nothing."""
+    self.known = KNOWN_SCANS if self.placed else 0
+
   def fell(self) -> None:
     """The robot is up from a fall (issue #690): until a scan fits, its next
     TURNED_SEARCHES wide searches that find nothing look at every heading
@@ -565,8 +606,9 @@ class ScanMatcher:
     self._settled()
     self.looks_left = FALLEN_LOOKS
     # ...and an anchor's window is over: laid unmatched at a belief the
-    # get-up moved, it lays the room again where it is not (#741's review)
-    self.anchoring = 0
+    # get-up moved, it lays the room again where it is not (#741's review);
+    # and so is the pose's being known (`pose_known`)
+    self.anchoring = self.known = 0
 
   @property
   def fallen(self) -> bool:
@@ -602,6 +644,8 @@ class ScanMatcher:
     self.fused_pose = tuple(float(v) for v in pose)
     if self.anchoring:
       self.anchoring -= 1
+    if self.known:
+      self.known -= 1
 
   # ---- the fit ----------------------------------------------------------------
 
@@ -615,6 +659,23 @@ class ScanMatcher:
     a, r = angles[hit], ranges[hit]
     fwd, left = self.origin if origin is None else origin
     return np.stack([fwd + r * np.cos(a), left + r * np.sin(a)], axis=1)
+
+  def _scales(self, pts: np.ndarray, origin=None) -> np.ndarray | None:
+    """Each point's scale, m (`trust_m`): `ROBUST_M` out to `trust_m` from
+    the sensor, and past it growing as its range squared, as a stereo
+    camera's noise does; None without `trust_m`."""
+    if self.trust_m is None:
+      return None
+    fwd, left = self.origin if origin is None else origin
+    r = np.hypot(pts[:, 0] - fwd, pts[:, 1] - left)
+    return ROBUST_M * np.maximum(1.0, (r / self.trust_m) ** 2)
+
+  def _inliers(self, d: np.ndarray) -> np.ndarray:
+    """Which distances lie within `INLIER_M` of a wall -- each point's
+    scaled with it (`_scales`)."""
+    if self._scale is None:
+      return np.abs(d) < INLIER_M
+    return np.abs(d) < INLIER_M * self._scale / ROBUST_M
 
   def _world(self, pose, pts: np.ndarray):
     x, y, th = pose
@@ -673,6 +734,7 @@ class ScanMatcher:
     if self.field is None or self._stale(x0, y0):
       self.refresh(x0, y0)
     pts = self.points(angles, ranges, origin)
+    self._scale = self._scales(pts, origin)
     if self.field is None or len(pts) < MIN_INLIERS:
       return self._done(pose, "no map" if self.field is None else "sparse")
     asked = (x0, y0, th0)
@@ -780,7 +842,7 @@ class ScanMatcher:
     total = np.array([x - x0, y - y0, (th - th0) * LEVER_M])
     kept = vec[:, keep] @ (vec[:, keep].T @ total)
     dx, dy, dth = float(kept[0]), float(kept[1]), float(kept[2]) / LEVER_M
-    inl = live & (np.abs(d) < INLIER_M)
+    inl = live & self._inliers(d)
     n, n_live = int(inl.sum()), int(live.sum())
     kw = dict(inliers=n, rms_m=float(np.sqrt(np.mean(d[inl] ** 2))) if n else math.inf,
               weakest=float(info[0]), weak_dir=tuple(float(v) for v in vec[:, 0]),
@@ -1082,7 +1144,12 @@ class ScanMatcher:
     """The fit's normal matrix and gradient at `pose` (rotation scaled by
     LEVER_M, Cauchy-weighted), and the points' distances and liveness."""
     d, gx, gy, gth, live = self.distance(pose, pts)
-    w = np.where(live, 1.0 / (1.0 + (d / ROBUST_M) ** 2), 0.0)
+    if self._scale is None:
+      w = np.where(live, 1.0 / (1.0 + (d / ROBUST_M) ** 2), 0.0)
+    else:
+      # ...each point Cauchy-weighted at its own scale, its say as its noise
+      s = self._scale
+      w = np.where(live, (ROBUST_M / s) ** 2 / (1.0 + (d / s) ** 2), 0.0)
     jac = np.stack((gx, gy, gth / LEVER_M))
     hess = np.einsum("in,jn->ij", jac * w, jac)
     grad = np.einsum("in,n->i", jac, w * d)
@@ -1098,12 +1165,14 @@ class ScanMatcher:
     j = np.floor((wy - g.y_min) / g.resolution).astype(np.int64) - self.corner[1]
     nx_map, ny_map = self.normals
     h, w = nx_map.shape
-    use = live & (np.abs(d) < INLIER_M) & (i >= 0) & (i < w) & (j >= 0) & (j < h)
+    use = live & self._inliers(d) & (i >= 0) & (i < w) & (j >= 0) & (j < h)
     i, j = np.where(use, i, 0), np.where(use, j, 0)
     nx = np.where(use, nx_map[j, i], 0.0)
     ny = np.where(use, ny_map[j, i], 0.0)
     jac = np.stack((nx, ny, (nx * -(wy - y) + ny * (wx - x)) / LEVER_M))
-    return np.linalg.eigh(np.einsum("in,jn->ij", jac, jac))
+    if self._scale is None:
+      return np.linalg.eigh(np.einsum("in,jn->ij", jac, jac))
+    return np.linalg.eigh(np.einsum("in,jn->ij", jac * (ROBUST_M / self._scale) ** 2, jac))
 
   def _done(self, pose, why: str, inliers: int = 0, rms_m: float = math.inf,
             weakest: float = 0.0, weak_dir=(0.0, 0.0, 0.0), held: int = 3,
@@ -1127,7 +1196,9 @@ class ScanMatcher:
 
   def forget(self) -> None:
     """The map it matched against is gone (issue #419, a true death): no
-    field, nothing fused, and a new life's verdicts counted from zero."""
+    field, nothing fused, and a new life's verdicts counted from zero. ⚠ The
+    pose's being known stays (`pose_known`): a stand-up warps the body there
+    first and drops the map after."""
     self.field = self.normals = None
     self.corner, self.at, self.fused_since = (0, 0), None, 0
     self.fused_pose = None
@@ -1152,7 +1223,10 @@ class ScanMatcher:
              "turnedFrom": None if self.turned_from is None else list(self.turned_from),
              "looksLeft": self.looks_left, "widerWait": self.wider_wait,
              "better": None if self.better is None else list(self.better),
-             "rivals": self.rivals}
+             "rivals": self.rivals,
+             # ...and a lever's (`placed`), only where it is on: the served
+             # save is the same
+             **({"knownLeft": self.known} if self.placed else {})}
     return state, ({} if self.field is None else {"matchField": self.field})
 
   def restore_kept(self, state: dict, arrays: dict) -> None:
@@ -1180,5 +1254,6 @@ class ScanMatcher:
     better = state.get("better")
     self.better = None if better is None else tuple(float(v) for v in better)
     self.rivals = bool(state.get("rivals", False))
+    self.known = int(state.get("knownLeft", 0))
     self.field = arrays.get("matchField")
     self.normals = None if self.field is None else _normals(self.field)

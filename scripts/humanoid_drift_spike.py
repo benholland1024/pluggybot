@@ -69,6 +69,7 @@ with no heading hold, both as the loop was before #593.
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import math
 import os
@@ -80,7 +81,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from station_spike import BAND_ENV, _life, band_source, zone_of  # noqa: E402  (the house as the station's trials fly it)
+from station_spike import BAND_ENV, LEVERS_ENV, _life, band_source, levers, zone_of  # noqa: E402  (the house as the station's trials fly it)
 
 from pluggybot.lifecycle import Stuck  # noqa: E402
 from pluggybot.mapping.scan_match import FIT_TAKEN  # noqa: E402
@@ -410,8 +411,9 @@ FREE_RGBA = np.array([0.2, 0.85, 0.3, 1.0], dtype=np.float32)
 class Strip:
   """`--strip`'s filmstrip: a tile as each phase of the flight ends -- the
   robot from behind and above, the scan it last laid drawn where its returns
-  truly are -- and under them the map it laid as the explore ended, as the
-  last walk ended and at the end (a station's fix drops the map), its belief
+  truly are -- and one as its first waist sweep turns furthest (`--levers
+  sweep`), and under them the map it laid as the explore ended, as the last
+  walk ended and at the end (a station's fix drops the map), its belief
   (blue) and the truth (green) marked. Rendering reads the world and steps
   nothing."""
 
@@ -422,6 +424,7 @@ class Strip:
     self.shots: list = []
     self.maps: list = []
     self.phase, self.scan = tracker.phase, None
+    self.swept = False
     lay = self.mi._lay
 
     def kept(scan):
@@ -431,11 +434,16 @@ class Strip:
     body.step_hooks.append(self.step)
 
   def step(self) -> None:
+    from pluggybot.humanoid.mission import SWEEP_RAD
     if self.tr.phase != self.phase:
       self.shot(self.phase)
       self.phase = self.tr.phase
+    elif (not self.swept and self.mi._sweeping
+          and abs(float(self.mi.reach.waist_cmd[0])) >= SWEEP_RAD - 1e-6):
+      self.swept = True
+      self.shot(f"{self.phase}, its first sweep", mapped=False)
 
-  def shot(self, label: str) -> None:
+  def shot(self, label: str, mapped: bool = True) -> None:
     import mujoco
     from PIL import Image, ImageDraw
     mi, scene = self.mi, self.r.scene
@@ -465,6 +473,8 @@ class Strip:
       (8, 8), f"{label}, t={float(mi.data.time):.0f} s, in the {zone_of(x, y)}; "
       f"belief {off[0]:.2f} m / {off[1]:+.1f} deg off", fill=(255, 255, 255))
     self.shots.append(img)
+    if not mapped:
+      return
     g = mi.grid
     self.maps.append((label, g.to_image()[::-1].copy(), (g.x_min, g.y_min, g.resolution),
                       tuple(mi.pose), tuple(mi.true_pose())))
@@ -569,7 +579,8 @@ def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trip
   life, body, _ = _life()
   data, wall = life.data, time.time()
   out = {"seed": seed, "start": start, "exploreS": explore_s, "trips": trips, "restS": rest_s,
-         "idleAt": idle_at, "idleS": idle_s, "learned": offset_learned, "band": band_source()}
+         "idleAt": idle_at, "idleS": idle_s, "learned": offset_learned, "band": band_source(),
+         "levers": str(levers())}
   try:
     life.blacklist, life.floor_explored = set(), False
     body.start_at(*starts[start])
@@ -629,7 +640,7 @@ def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trip
     # a station fix that moves the belief: `ScanMatcher.forget`), as each
     # row's `counts` are
     out.update(rows=tr.rows, zones=tr.zone_table(), residual=tr.residual,
-               counts=body.match_counts, falls=body.falls,
+               counts=body.match_counts, falls=body.falls, sweeps=list(body.mission.sweeps),
                events=[{k: e[k] for k in ("t", "why", "before", "after", "truth") if k in e}
                        for e in body.belief_events],
                simS=round(float(data.time), 1), wallS=round(time.time() - wall, 1))
@@ -1223,6 +1234,12 @@ def report(run: dict) -> None:
                                   f"in the {w['zone']}" if "there" in w else "stood")
           + f", {w['off'][0]:.2f} m {w['off'][1]:+.1f} deg off"
           + (f" -- {w['why']}" if w.get("why") else ""))
+  sweeps = run.get("sweeps") or []
+  if sweeps:
+    ended = collections.Counter(w["why"] for w in sweeps)
+    print(f"  sweeps  {len(sweeps)}, {sum(w['s'] for w in sweeps):.0f} s in all; "
+          f"{sum(w['pins'] > 0 for w in sweeps)} pinned the belief again as they turned ("
+          + ", ".join(f"{n} {why}" for why, n in sorted(ended.items())) + ")")
   if "docked" in run:
     print(f"  charge: {'docked' if run['docked'] else 'NOT docked: ' + run['why']} in "
           f"{run['chargeS']:.0f} s, {run['atDock']} off" +
@@ -1378,11 +1395,18 @@ def main(argv=None) -> int:
   ap.add_argument("--band", default=None, choices=BAND_SOURCES,
                   help="where its scan comes from: the LIDAR's band (the default, as served) "
                        "or the depth camera's (#816's stage 2; a run's `band`)")
+  ap.add_argument("--levers", default=None, metavar="LIST",
+                  help="what it switches on beside its band, a comma list of placed, sweep, "
+                       "tilt and reach=M (`humanoid.mission.Levers`; #816's stage 2; a run's "
+                       "`levers`)")
   ap.add_argument("--one-fall", default=None, help=argparse.SUPPRESS)
   args = ap.parse_args(argv)
   if args.band:
     # ...for every flight and its children (`station_spike._life`)
     os.environ[BAND_ENV] = args.band
+  if args.levers:
+    os.environ[LEVERS_ENV] = args.levers
+  levers()                              # ...an unknown lever refused before anything flies
   if args.one_fall:
     t = json.loads(args.one_fall)
     print(json.dumps(fall(t["seed"], t["start"], t["explore"], t["deg"], at=t.get("at"),

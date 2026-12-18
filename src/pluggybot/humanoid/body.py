@@ -25,7 +25,7 @@ from pluggybot.humanoid import parts as hp
 from pluggybot.humanoid.arms import GRIP_S, HELD_GAP_M, HandGoal
 from pluggybot.humanoid.policy import PITCH_RANGE, StandPolicy
 from pluggybot.humanoid.mission import (DEPTH_PERIOD, MOTION_EPS, STAND_BACK_S, V_MIN,
-                                        HumanoidMission)
+                                        HumanoidMission, Levers)
 from pluggybot.humanoid import reach as reach_
 from pluggybot.humanoid.reach import AT_EASE, HOLD_SPEED
 from pluggybot.navigator import GRID_M
@@ -460,17 +460,19 @@ class HumanoidBody(Body):
   def __init__(self, model, data, handle: RobotHandle = FIRST,
                policy: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
-               noise: str | None = None, band: str = "lidar"):
+               noise: str | None = None, band: str = "lidar", levers: Levers = Levers()):
     self.handle = handle
     self._m, self._d = model, data
     self._policies = (policy, walk)
     self.root = model.body(handle.root).id
     # `noise`: whose noise it draws, the robot's own unless an instrument
     # keys a flight (`senses.Noise`); `band`, where its scan comes from, the
-    # LIDAR unless an instrument says the depth camera (`mission.BAND_SOURCES`)
+    # LIDAR unless an instrument says the depth camera (`mission.BAND_SOURCES`),
+    # and the `levers` an instrument switched on beside it (`mission.Levers`)
     self.mission = HumanoidMission(model, data, handle, stand=policy, walk=walk,
                                    grid_bounds=grid_bounds, viewer=viewer,
-                                   realtime=realtime, noise=noise, band=band)
+                                   realtime=realtime, noise=noise, band=band,
+                                   levers=levers)
     self._tags = None
     #: The tag its colour imager keeps reading while it moves (`watch`).
     self.mission.sight = TagWatch(model.opt.timestep, self._sighted)
@@ -730,6 +732,8 @@ class HumanoidBody(Body):
     self.mission.over_returns = self.mission.peer_returns = self.mission.look_peers = None
     if self.mission.matcher is not None:
       self.mission.matcher.anchored(on=False)
+      # ...and its pose is known (`ScanMatcher.pose_known`: a lever's)
+      self.mission.matcher.pose_known()
 
   @property
   def pose(self):
@@ -2021,6 +2025,9 @@ class HumanoidBody(Body):
       return None
     self.mission._set_pose(tx, ty, tyaw)
     self.forget_world()
+    if self.mission.matcher is not None:
+      # ...and its pose is known (`ScanMatcher.pose_known`: a lever's)
+      self.mission.matcher.pose_known()
     return self.mission.belief_event("fixed", (x, y, yaw), fixture="station", tags=2,
                                      atM=round(math.hypot(seen.x - x, seen.y - y), 2),
                                      moved=True, dropped=True, station=self.mission.station)

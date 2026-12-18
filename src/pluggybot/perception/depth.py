@@ -104,6 +104,14 @@ NOISE_K = 0.0036          # 1/m: σ_z = NOISE_K · z². (0.08 px sub-pixel error
                           # the real 447 px focal length and 50 mm baseline.)
 DROPOUT = 0.01            # returns lost to dark or specular surfaces; the active
                           # projector makes this small, not zero
+#: A MASSLESS TILT (#816's stage 2, `humanoid.mission.Levers.tilt`, an
+#: instrument's): the depth stream turned up about the camera's own level
+#: axis through its optical centre, in the cast and the reconstruction alike
+#: (`DepthCamera.tilt`) -- a neck's tilt with none of a neck's mass. ⚠ The
+#: depth stream alone: the colour camera that reads the tags keeps its pitch.
+#: Walked to its goal at this, rad/s at most (`walk_tilt`): a quarter of an
+#: XL430-class servo's no-load 57 rpm; the sweep waits for it either way.
+TILT_RATE = 1.5
 
 #: One empty cloud, shared: a frame with no peer in it allocates nothing.
 _NO_POINTS = np.zeros((0, 3))
@@ -137,6 +145,9 @@ class DepthFrame:
   peers: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
   peer_geoms: np.ndarray = field(
     default_factory=lambda: np.zeros(0, dtype=np.int32))
+  #: ...and, for the band alone (`DepthCamera.band_reach`, #816's stage 2),
+  #: the room's returns past `max_z` out to that reach, as `points` are.
+  far: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
 
 
 @dataclass
@@ -191,26 +202,47 @@ class DepthPicture:
                             self.focal * cam[:, 0] / depth + width / 2 - 0.5])
 
 
+def walk_tilt(at: float, goal: float, dt: float) -> float:
+  """A tilt `dt` s further toward `goal`, at `TILT_RATE` at most."""
+  step = TILT_RATE * dt
+  return goal if abs(goal - at) <= step else at + math.copysign(step, goal - at)
+
+
+def _tilted(tilt: float) -> np.ndarray:
+  """The rotation from a frame tilted up `tilt`, rad, about the camera's x
+  (MuJoCo's camera looks along -z, y up) into the camera's own."""
+  c, s = math.cos(tilt), math.sin(tilt)
+  return np.array([[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]])
+
+
 class DepthCamera:
   """D435-class depth camera over MuJoCo ray casts, from a camera element."""
 
   #: What it draws while it streams, W (the loop adds it to the pack's load
   #: whenever the camera is on).
   draw_w = DEPTH_CAMERA_W
+  #: Its depth stream's tilt up off its mount, rad (`TILT_RATE`): 0 as built,
+  #: set by its owner and read by the next frame.
+  tilt = 0.0
 
   def __init__(self, model, handle: RobotHandle = FIRST,
                camera_name: str = CAMERA, width: int = WIDTH,
                height: int = HEIGHT, min_z: float = MIN_Z,
                max_z: float = MAX_Z, noise_k: float = NOISE_K,
                dropout: float = DROPOUT, baseline: float = BASELINE,
-               seed: int = 0, mount: str = "body", reach: float | None = None) -> None:
+               seed: int = 0, mount: str = "body", reach: float | None = None,
+               band_reach: float | None = None) -> None:
     self.handle = handle
     self.camera_name = handle.el(camera_name)
     self.width, self.height = width, height
     self.min_z, self.max_z = min_z, max_z
-    #: How far the rays are cast, m: `max_z` unless told (`UNCULLED`); the
-    #: range gate is `max_z` either way.
-    self.reach = max_z if reach is None else reach
+    #: How far past `max_z` the band alone reads, m (`DepthFrame.far`; None,
+    #: as built: not at all) -- `humanoid.mission.Levers.reach_m`'s, an
+    #: instrument's: the part ranges to 10 m, Intel's ideal range is 0.3-3.
+    self.band_reach = band_reach
+    #: How far the rays are cast, m: `max_z` (or `band_reach`) unless told
+    #: (`UNCULLED`); the range gate is `max_z` either way.
+    self.reach = max(max_z, band_reach or 0.0) if reach is None else reach
     self.noise_k, self.dropout, self.baseline = noise_k, dropout, baseline
     self.rng = np.random.default_rng(seed)
     #: ...and the stream the PEER channel draws on (issue #328, the lesson
@@ -294,9 +326,11 @@ class DepthCamera:
   def _mounted(self, joints: dict | None) -> tuple[np.ndarray, np.ndarray]:
     """The camera's place and each pixel's direction in the root body's
     frame, its mount's joints at `joints` (`perception.mount.Mount.pose`)."""
-    if not self.mount.joints:
+    if not self.mount.joints and not self.tilt:
       return self.origin_robot, self._dirs_robot
     origin, mat = self.mount.pose(joints)
+    if self.tilt:
+      mat = mat @ _tilted(self.tilt)
     return origin, self._dirs_cam @ mat.T
 
   def frame(self, data, joints: dict | None = None) -> DepthFrame:
@@ -306,6 +340,8 @@ class DepthCamera:
     n = self.width * self.height
     pos = np.array(data.cam_xpos[self.cam_id], dtype=np.float64)
     mat = np.array(data.cam_xmat[self.cam_id], dtype=np.float64).reshape(3, 3)
+    if self.tilt:
+      mat = mat @ _tilted(self.tilt)
     world_dirs = np.ascontiguousarray((self._dirs_cam @ mat.T).reshape(-1))
     # ...every geom left out that lies past what the range gate can pass at
     # the image's widest angle (#560): its pixel would read beyond `max_z`,
@@ -320,8 +356,9 @@ class DepthCamera:
     # two from an unculled frame where a far wall hides a robot past range
     # (SimNotes, "The cull for what moves").
     seen = self._cull.farthest(data, pos, -mat[:, 2], math.acos(self._widest))
+    gate = self.max_z if self.band_reach is None else max(self.max_z, self.band_reach)
     self._cull.multi_ray(data, pos, world_dirs, -1, self._geomid, self._dist, n, self.reach,
-                         self.max_z / self._widest, max(self.max_z, seen) / self._widest)
+                         gate / self._widest, max(gate, seen) / self._widest)
     hit = self._dist >= 0.0
     z = np.where(hit, self._dist * self._axial, np.nan)
     robot = hit & np.isin(self._geomid, self._filtered)
@@ -337,13 +374,14 @@ class DepthCamera:
     if self._theirs.size:
       theirs = hit & np.isin(self._geomid, self._theirs) & ~shadow
       if theirs.any():
-        pz, peers = self._cloud(np.where(theirs, z, np.nan), self.peer_rng, origin, dirs)
+        pz, peers, _ = self._cloud(np.where(theirs, z, np.nan), self.peer_rng, origin, dirs)
         # `peers`' rows, in order; a mask index copies the reused ray buffer
         peer_geoms = self._geomid[~np.isnan(pz)]
-    z, points = self._cloud(np.where(robot | shadow, np.nan, z), self.rng, origin, dirs)
+    z, points, far = self._cloud(np.where(robot | shadow, np.nan, z), self.rng, origin, dirs,
+                                 far=True)
     return DepthFrame(z=z.reshape(self.height, self.width), points=points,
                       self_fraction=float(robot.mean()), peers=peers,
-                      peer_geoms=peer_geoms)
+                      peer_geoms=peer_geoms, far=far)
 
   def band(self, frame: DepthFrame, level: np.ndarray, height: float,
            joints: dict | None = None, drop: tuple[np.ndarray, float] | None = None,
@@ -377,6 +415,8 @@ class DepthCamera:
     eye[2] += height
     lo, hi = band_m
     points, peers = frame.points, frame.peers
+    if len(frame.far):
+      points = np.concatenate((points, frame.far))
     r, a, b, d, s = _rays(points, eye, self.noise_k)
     z = points[:, 2]
     held = in_grip(points[:, 0], points[:, 1], z, drop)
@@ -430,10 +470,13 @@ class DepthCamera:
                 (float(eye[0]), float(eye[1])), roots, over_angles, over_ranges,
                 np.concatenate((np.full(len(angles), np.inf), free_to[free]))[order])
 
-  def _cloud(self, z: np.ndarray, rng, origin: np.ndarray, dirs: np.ndarray
-             ) -> tuple[np.ndarray, np.ndarray]:
+  def _cloud(self, z: np.ndarray, rng, origin: np.ndarray, dirs: np.ndarray,
+             far: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Range gate, noise, dropout and the pinhole reconstruction through
-    the mount (`origin`, `dirs`, `_mounted`): `(z, points)`.
+    the mount (`origin`, `dirs`, `_mounted`): `(z, points, far)` -- `far`,
+    with `far` asked and a `band_reach`, the pixels past `max_z` out to it,
+    noised and dropped by the same draws (no draw more: `points` as without
+    it, bit for bit), else empty.
 
     ⚠ ONE SENSOR MODEL, TWO CHANNELS. The room and the peers go through
     this same function on their own streams, because a peer return that
@@ -441,13 +484,21 @@ class DepthCamera:
     reporting on the same casts -- and the difference would be invisible
     until something decided off it.
     """
+    true = z
     z = np.where((z < self.min_z) | (z > self.max_z), np.nan, z)
-    z = z + rng.normal(0.0, 1.0, z.size) * self.noise_k * np.square(
-      np.nan_to_num(z))
-    z = np.where(rng.random(z.size) < self.dropout, np.nan, z)
+    noise = rng.normal(0.0, 1.0, z.size)
+    z = z + noise * self.noise_k * np.square(np.nan_to_num(z))
+    lost = rng.random(z.size) < self.dropout
+    z = np.where(lost, np.nan, z)
     valid = ~np.isnan(z)
     depth = z[valid] / self._axial[valid]
-    return z, origin + dirs[valid] * depth[:, None]
+    points = origin + dirs[valid] * depth[:, None]
+    if not far or self.band_reach is None:
+      return z, points, _NO_POINTS
+    fz = np.where((true > self.max_z) & (true <= self.band_reach), true, np.nan)
+    fz = np.where(lost, np.nan, fz + noise * self.noise_k * np.square(np.nan_to_num(fz)))
+    fv = ~np.isnan(fz)
+    return z, points, origin + dirs[fv] * (fz[fv] / self._axial[fv])[:, None]
 
   def _shadow(self, z: np.ndarray) -> np.ndarray:
     """Pixels the RIGHT imager cannot see (the module docstring). A NaN

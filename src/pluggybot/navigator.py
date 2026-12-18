@@ -359,9 +359,10 @@ class Navigator:
   #: command, waiting on something no drive is about -- the humanoid's
   #: hand-over, an arm's way home kept off another robot (#678,
   #: `HumanoidMission._arms_wait_routine`), held through the other robot's
-  #: blocking run (#690, `HumanoidStepper.held`) -- which a drive counts
-  #: against neither its patience nor its stagnation clock, as a stop's
-  #: question; 0 for a body that never waits.
+  #: blocking run (#690, `HumanoidStepper.held`), a look again
+  #: (`_look_again_routine`) -- which a drive counts against neither its
+  #: patience nor its stagnation clock, as a stop's question; 0 for a body
+  #: that never waits.
   held_s = 0.0
   #: How a drive's progress is read (`STAGNATION_S`): in a straight line to
   #: the goal, the rover's, or ALONG THE ROUTE it plans (issue #387): from
@@ -1080,6 +1081,11 @@ class Navigator:
         if stop():
           return self._drove(wx, wy, t0, DRIVE_STOPPED)
         next_stop = self.data.time + STOP_EVERY_S
+      if self._look_again_due():
+        # ...a belief gone unpinned looks again where it stands (a lever's,
+        # `HumanoidMission._look_again_routine`), counted in `held_s`
+        yield from self._look_again_routine()
+        continue
       left = self._left(dist, waypoints, wx, wy)
       if self.PROGRESS_MAP_GROWTH and self.data.time >= next_look:
         next_look = self.data.time + MAP_LOOK_S
@@ -1217,6 +1223,16 @@ class Navigator:
     """One step of the reflex's retreat, after the front stop
     (`backoff_until`): straight back."""
     yield from self._nav_routine(-self.BACKOFF_V, 0.0)
+
+  def _look_again_due(self) -> bool:
+    """Whether a walk stops where it is to look again before it goes on
+    (`_look_again_routine`): never here."""
+    return False
+
+  def _look_again_routine(self) -> Routine:
+    """The look a walk stops for (`_look_again_due`), its time added to
+    `held_s`: nothing here."""
+    yield from ()
 
   def _known_cells(self) -> int:
     """How much of the map is known -- free or wall -- in cells: what

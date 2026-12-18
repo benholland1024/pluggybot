@@ -1020,14 +1020,15 @@ def body_for(model, data, handle: RobotHandle = FIRST, **kw) -> Body:
   robot of ours under them is refused. `kw` is its navigation: the map
   bounds, its policies, the viewer and pacing -- `noise`, whose noise it
   draws (`humanoid.senses.Noise`: the robot's own unless an instrument keys
-  a flight), and `band`, where its scan comes from (the LIDAR unless an
-  instrument says the depth camera, `humanoid.mission.BAND_SOURCES`)."""
+  a flight), `band`, where its scan comes from (the LIDAR unless an
+  instrument says the depth camera, `humanoid.mission.BAND_SOURCES`), and
+  `levers`, what an instrument switched on beside it (`mission.Levers`)."""
   if is_humanoid(model, handle):
     from pluggybot.humanoid.body import HumanoidBody
     return HumanoidBody(model, data, handle=handle,
                         **{k: v for k, v in kw.items()
                            if k in ("grid_bounds", "policy", "walk", "viewer", "realtime",
-                                    "noise", "band")})
+                                    "noise", "band", "levers")})
   raise ValueError(f"no body under {handle.root!r} in this world: the humanoid "
                    "is the body (the rover left in #376, the quadruped in #559; "
                    "`rover-final` and `quadruped-final` have them)")

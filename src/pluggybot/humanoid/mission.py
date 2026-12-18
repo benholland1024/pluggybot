@@ -37,6 +37,7 @@ the odometry keeps its height and finds its planted foot on the map
 """
 
 from collections import deque
+from dataclasses import dataclass
 import math
 from typing import Iterable
 
@@ -51,14 +52,16 @@ from pluggybot.humanoid.odometry import PlantedRun, StanceOdometry
 from pluggybot.humanoid.places import HumanoidPlaces
 from pluggybot.humanoid.policy import (HEIGHT_RANGE, HEIGHT_RATE, PITCH_RANGE, PITCH_RATE,
                                        StandDriver, StandPolicy)
-from pluggybot.humanoid.reach import AT_EASE, NOT_OUT, Reach
+from pluggybot.humanoid.reach import AT_EASE, NOT_OUT, WAIST_RATE, Reach
 from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
 from pluggybot.mapping.frontier import OCC_THRESH
+from pluggybot.mapping.scan_match import FUSE_RAD, MIN_INLIERS
 from pluggybot.navigator import Navigator
-from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame
+from pluggybot.perception.depth import MAX_Z as DEPTH_MAX_Z
+from pluggybot.perception.depth import TILT_RATE, UNCULLED, DepthCamera, DepthFrame, walk_tilt
 from pluggybot.perception.lidar import Scan
 from pluggybot.perception.mount import site_mount
 from pluggybot.robot import FIRST, RobotHandle
@@ -205,6 +208,106 @@ DEPTH_PERIOD = 0.2
 #: every reader of the band, as taking the LIDAR away would: the map and its
 #: matcher, the front stop, whom it saw and a step's look.
 BAND_SOURCES = ("lidar", "d435")
+#: THE WAIST SWEEP (#816's stage 2, `Levers.sweep`, an instrument's): a walk
+#: whose belief has gone this far by its legs since its scan matcher last
+#: pinned it, m (`Unpinned`), stops, turns its waist to `SWEEP_RAD` each side
+#: and home, its depth camera's frames matched as it turns, and goes on --
+#: ⚠ ONLY WHERE ITS MAP HOLDS WALLS WITHIN THE CAMERA'S REACH (`_walls_near`):
+#: swept wherever, a flight stood 646 s in 72 sweeps, 71 of them outdoors
+#: with nothing in 3 m to see, and pinned nothing.
+SWEEP_AFTER_M = 4.0
+#: ...each side, rad: the standing policy's trained range (waist16's), where
+#: the D435's 87 deg cover 207.
+SWEEP_RAD = math.radians(60.0)
+#: ...each turn waited on its time at `reach.WAIST_RATE` and this, s, at most.
+SWEEP_SLACK_S = 1.0
+#: ...and its depth stream tilted up this much first, rad (`Levers.tilt`,
+#: `DepthCamera.tilt`): its optical axis level, its mount's 40 deg down undone.
+TILT_UP_RAD = math.radians(40.0)
+#: A step of the belief between two matched scans longer than this, m, is a
+#: warp (a start, a stand-up, a fix), never a walk: `Unpinned` counts none.
+WARP_M = 0.5
+
+
+@dataclass(frozen=True)
+class Levers:
+  """What an instrument may switch on beside the depth camera's band (#816's
+  stage 2, its second round), each off by default: an arm is a set of them,
+  and none is served. `parse` reads them off a comma list, as the
+  instruments take them (`placed,sweep,tilt,reach=6`), and `str` writes
+  that list back."""
+  #: A scan the matcher could not place stays out of the map, but while the
+  #: pose is known: after a start, a stand-up's warp or a station's fix
+  #: (`ScanMatcher.placed`, `pose_known`).
+  placed: bool = False
+  #: Unpinned for a while, a walk stops and sweeps its waist, matching as
+  #: it turns (`HumanoidMission._look_again_routine`, `SWEEP_AFTER_M`).
+  sweep: bool = False
+  #: The depth stream tilted up on a massless mount while the sweep looks,
+  #: put back before the walk (`perception.depth.TILT_RATE`, `TILT_UP_RAD`).
+  tilt: bool = False
+  #: The band's own range gate past the camera's, m (None: the camera's).
+  reach_m: float | None = None
+
+  @classmethod
+  def parse(cls, text: str | None) -> "Levers":
+    """`placed,sweep,tilt,reach=M` (any of them, any order; empty or None:
+    none). An unknown lever is refused."""
+    kw: dict = {}
+    for word in (w.strip() for w in (text or "").split(",")):
+      if not word:
+        continue
+      name, _, value = word.partition("=")
+      if name in ("placed", "sweep", "tilt") and not value:
+        kw[name] = True
+      elif name == "reach" and value:
+        kw["reach_m"] = float(value)
+      else:
+        raise ValueError(f"no lever {word!r}: placed, sweep, tilt or reach=M")
+    return cls(**kw)
+
+  def __str__(self) -> str:
+    on = [name for name in ("placed", "sweep", "tilt") if getattr(self, name)]
+    if self.reach_m is not None:
+      on.append(f"reach={self.reach_m:g}")
+    return ",".join(on)
+
+
+class Unpinned:
+  """How far the belief has walked by its legs since the scan matcher last
+  pinned it (the sweep's, `SWEEP_AFTER_M`): from the belief one matched scan
+  left to the one the next was asked about -- never a correction's jump, nor
+  a warp's (`WARP_M`). Pinned: a fit of every direction taken (`held` 0), a
+  relocation, an anchor's scan, or one while the pose is known
+  (`ScanMatcher.known`); `pins` counts them."""
+
+  def __init__(self) -> None:
+    self.m = 0.0
+    self.pins = 0
+    self.after: tuple[float, float] | None = None
+
+  def seen(self, before, after, match, known: bool) -> None:
+    """One matched scan: the belief it was asked about (`before`), the one
+    it left (`after`), its `Match`, and whether the pose was known."""
+    if self.after is not None:
+      step = math.hypot(before[0] - self.after[0], before[1] - self.after[1])
+      if step <= WARP_M:
+        self.m += step
+    self.after = (float(after[0]), float(after[1]))
+    if (known or match.why in ("anchored", "relocated")
+        or (match.accepted and match.held == 0)):
+      self.m = 0.0
+      self.pins += 1
+
+  def kept_state(self) -> dict:
+    return {"m": self.m, "pins": self.pins,
+            "after": None if self.after is None else list(self.after)}
+
+  def restore_kept(self, state: dict | None) -> None:
+    state = state or {}
+    self.m, self.pins = float(state.get("m", 0.0)), int(state.get("pins", 0))
+    after = state.get("after")
+    self.after = None if after is None else (float(after[0]), float(after[1]))
 
 
 #: What each policy's driver carries between its policy steps, beside its
@@ -543,11 +646,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                stand: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
                getup: StandPolicy | None = None, noise: str | None = None,
-               band: str = "lidar") -> None:
+               band: str = "lidar", levers: Levers = Levers()) -> None:
     if band not in BAND_SOURCES:
       raise ValueError(f"no band source {band!r}: one of {BAND_SOURCES}")
-    #: Where its scan comes from (`BAND_SOURCES`).
+    if band != "d435" and (levers.sweep or levers.tilt or levers.reach_m is not None):
+      raise ValueError(f"{levers} is the depth camera's band's: band={band!r}")
+    #: Where its scan comes from (`BAND_SOURCES`), and what an instrument
+    #: switched on beside it (`Levers`).
     self.band_source = band
+    self.levers = levers
     self._getup_policy = getup if getup is not None else (
       StandPolicy(GETUP_NPZ) if GETUP_NPZ.exists() else None)
     self.stepper = HumanoidStepper(self)
@@ -564,6 +671,22 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     super().__init__(model, data, handle=handle, grid_bounds=grid_bounds,
                      viewer=viewer, realtime=realtime, match=True,
                      lidar_seed=self.noise.seed("lidar"))
+    self.matcher.placed = levers.placed
+    # ...and, the band reaching past the camera's range, its far points
+    # trusted less (`ScanMatcher.trust_m`)
+    self.matcher.trust_m = None if levers.reach_m is None else DEPTH_MAX_Z
+    #: How far the belief has walked unpinned (`Unpinned`, the sweep's); its
+    #: sweeps, an instrument's record (when, how long, the pins in it, how it
+    #: ended); whether one turns the waist now, and the waist's reading at
+    #: the frame before (`_scan_step`).
+    self.unpinned = Unpinned()
+    self.sweeps: list[dict] = []
+    self._sweeping = False
+    self._swept_at: tuple[float, float] | None = None
+    self._near: tuple[float | None, bool] = (None, False)
+    #: The depth stream's tilt asked for, rad (`Levers.tilt`), walked to in
+    #: `_after_physics`.
+    self.tilt_goal = 0.0
     self.root = root
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
@@ -614,7 +737,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: body's `watch`), stepped after every physics step; None for none.
     self.sight = None
     self.depth = DepthCamera(model, handle, mount="body", reach=UNCULLED,
-                             seed=self.noise.seed("near"))
+                             seed=self.noise.seed("near"), band_reach=levers.reach_m)
     self._frame: DepthFrame | None = None
     self._frame_t = -math.inf
     self._frame_used_t = -math.inf
@@ -800,6 +923,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...nothing seen while the get-up policy has every joint: no arm's
       # loop poses its model of itself, so no picture can be placed
       self.sight.step(float(self.data.time), sees=self.legs != "getup")
+    if self.depth.tilt != self.tilt_goal:
+      self.depth.tilt = walk_tilt(self.depth.tilt, self.tilt_goal, self.model.opt.timestep)
     self._steps += 1
     self._on_step()
 
@@ -1349,7 +1474,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
              "station": self.station,
              # ...and when its plug went in, its unplug's clock (#703;
              # SimNotes, "The unplug after a long charge")
-             "pluggedT": self.plugged_t},
+             "pluggedT": self.plugged_t,
+             # ...and, a lever's, how far its belief has walked unpinned
+             **({"unpinned": self.unpinned.kept_state()} if self.levers.sweep else {}),
+             **({"tilt": [self.depth.tilt, self.tilt_goal]} if self.levers.tilt else {})},
             arrays)
 
   def restore_kept(self, state: dict, arrays: dict) -> bool:
@@ -1451,6 +1579,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...a save from before the clock: how long it has been plugged in unknown
     plugged = state.get("pluggedT")
     self.plugged_t = None if plugged is None else float(plugged)
+    if self.levers.sweep:
+      self.unpinned.restore_kept(state.get("unpinned"))
+    if self.levers.tilt:
+      self.depth.tilt, self.tilt_goal = (float(v) for v in state.get("tilt", (0.0, 0.0)))
     if self.head is not None:
       self.head.forget()
     grid = arrays.get("grid")
@@ -1531,7 +1663,109 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if frame is None or self._frame_t != t:
       return
     self._next_scan = t + DEPTH_PERIOD
+    if self._sweeping and self.matcher is not None:
+      # ...a frame taken as the sweep turns the waist, or tilts the camera,
+      # goes into the map as one taken as the body turns: once its facing has
+      # turned `FUSE_RAD` since the frame before (the matcher's rule reads the
+      # pose's turn alone)
+      facing = (float(self.odo.sm.q[self.odo.sm.waist][0]), float(self.depth.tilt))
+      if self._swept_at is None or max(abs(a - b) for a, b in zip(facing, self._swept_at)) >= FUSE_RAD:
+        self.matcher.fuse_next()
+      self._swept_at = facing
     self._lay(self._d435_band(frame))
+
+  def _match(self, angles, ranges, origin=None):
+    """`Navigator._match`, and how far the belief has walked unpinned since
+    the matcher last pinned it (`Unpinned`), the sweep's."""
+    before = self.pose
+    m = super()._match(angles, ranges, origin)
+    if m is not None and self.levers.sweep:
+      self.unpinned.seen(before, self.pose, m, bool(self.matcher.known))
+    return m
+
+  def _look_again_due(self) -> bool:
+    """Whether a walk stops here to sweep its waist first (`Levers.sweep`):
+    its belief has walked `SWEEP_AFTER_M` unpinned (`Unpinned`), and it is on
+    its feet, no step aside under way, both arms at rest holding nothing."""
+    return (self.levers.sweep and self.unpinned.m >= SWEEP_AFTER_M
+            and self.legs in ("walk", "stand") and self._aside is None
+            and all(self.reach.phase[s] == "rest" and not self.reach.grippers[s].held()
+                    for s in hm.SIDES)
+            and self._walls_near())
+
+  def _walls_near(self) -> bool:
+    """Whether its map holds walls its depth camera could see from where its
+    belief stands: `MIN_INLIERS` cells over `OCC_THRESH` within the band's
+    reach each way -- read once a frame."""
+    if self._near[0] == self._frame_t:
+      return self._near[1]
+    g = self.grid
+    n = int(math.ceil((self.depth.band_reach or self.depth.max_z) / g.resolution))
+    cx, cy = g.world_to_cell(self.pose[0], self.pose[1])
+    rows, cols = g.grid.shape
+    window = g.grid[max(cy - n, 0):max(min(cy + n + 1, rows), 0),
+                    max(cx - n, 0):max(min(cx + n + 1, cols), 0)]
+    self._near = (self._frame_t, int(np.count_nonzero(window > OCC_THRESH)) >= MIN_INLIERS)
+    return self._near[1]
+
+  def _look_again_routine(self) -> tick.Routine:
+    """THE WAIST SWEEP (`Levers.sweep`): stopped -- its legs to the standing
+    policy -- its waist turned to `SWEEP_RAD` each side and home at its own
+    rate, every frame on the way matched and laid as one taken turning
+    (`_scan_step`), then its legs back to the walker. None of it counts
+    against the walk (`Navigator.held_s`), and the belief's walk unpinned is
+    counted afresh, pinned or not. A fall ends it, the get-up's."""
+    t0, falls, pins = float(self.data.time), self.falls, self.unpinned.pins
+    why, late = "ended", False
+    try:
+      yield from self.to_stand_routine(getup=False)
+      if self.legs != "stand" or self.falls != falls:
+        why = "fell"
+        return
+      self._sweeping, self._swept_at = True, None
+      if self.levers.tilt and not (yield from self._tilt_routine(TILT_UP_RAD, falls)):
+        why = "fell"
+        return
+      for to in (SWEEP_RAD, -SWEEP_RAD, 0.0):
+        bound = (float(self.data.time) + SWEEP_SLACK_S
+                 + abs(to - float(self.reach.waist_cmd[0])) / WAIST_RATE)
+        self.reach.turn_waist(to)
+        while abs(float(self.reach.waist_cmd[0]) - to) > 1e-9:
+          if self.legs != "stand" or self.falls != falls:
+            why = "fell"
+            return
+          if float(self.data.time) >= bound:
+            late = True
+            break
+          yield from self._booked_routine(STILL)
+      if self.levers.tilt and not (yield from self._tilt_routine(0.0, falls)):
+        why = "fell"
+        return
+      self._sweeping = False
+      yield from self.to_walk_routine()
+      why = "out of time" if late else "swept"
+    finally:
+      self._sweeping = False
+      self.reach.turn_waist(0.0)
+      # ...and a tilt the sweep did not put back, put back at once (massless)
+      self.tilt_goal = self.depth.tilt = 0.0
+      self.unpinned.m = 0.0
+      took = float(self.data.time) - t0
+      self.held_s += took
+      self.sweeps.append({"t": round(t0, 2), "s": round(took, 2), "why": why,
+                          "pins": self.unpinned.pins - pins})
+
+  def _tilt_routine(self, goal: float, falls: int) -> tick.Routine:
+    """The depth stream tilted to `goal`, rad (`Levers.tilt`), waited on
+    standing its time at `TILT_RATE` and `SWEEP_SLACK_S` at most: False at a
+    fall."""
+    self.tilt_goal = goal
+    bound = float(self.data.time) + SWEEP_SLACK_S + abs(goal - self.depth.tilt) / TILT_RATE
+    while self.depth.tilt != goal and float(self.data.time) < bound:
+      if self.legs != "stand" or self.falls != falls:
+        return False
+      yield from self._booked_routine(STILL)
+    return True
 
   def _d435_band(self, frame: DepthFrame) -> Scan:
     """A levelled frame (`_levelled`) laid flat (`DepthCamera.band`), its
@@ -1691,7 +1925,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     t = float(self.data.time)
     if t - self._frame_t >= DEPTH_PERIOD - 1e-9:
       self._frame_t = t
-      self._frame_level = self.legs != "getup" and self.level()
+      # ...and never one tilted (`Levers.tilt`): the knees' memory forgets by
+      # what a frame at its own pitch saw past
+      self._frame_level = self.legs != "getup" and self.level() and not self.depth.tilt
       raw = (self.depth.frame(self.data, self.waist_read()) if self.head is None
              else self.head.frame)
       self._frame = None if raw is None else self._levelled(raw)
@@ -1709,8 +1945,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     peers = frame.peers @ lv.T if len(frame.peers) else frame.peers
     if len(peers):
       peers[:, 2] += h
+    far = frame.far @ lv.T if len(frame.far) else frame.far
+    if len(far):
+      far[:, 2] += h
     return DepthFrame(z=frame.z, points=pts, self_fraction=frame.self_fraction,
-                      peers=peers, peer_geoms=frame.peer_geoms)
+                      peers=peers, peer_geoms=frame.peer_geoms, far=far)
 
   def _fold_low(self, points: np.ndarray) -> None:
     """A levelled frame's points, what a hand holds already out of them

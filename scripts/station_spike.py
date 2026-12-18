@@ -95,12 +95,21 @@ STATION_ENV = "STATION_SPIKE_AT"
 NOISE_ENV = "STATION_SPIKE_NOISE"
 #: ...and where every trial's scan comes from (`--band`), for its children too.
 BAND_ENV = "STATION_SPIKE_BAND"
+#: ...and the levers switched on beside it (`--levers`), for its children too.
+LEVERS_ENV = "STATION_SPIKE_LEVERS"
 
 
 def band_source() -> str:
   """Where a trial's scan comes from (`--band`; `humanoid.mission.
   BAND_SOURCES`): the LIDAR's band unless told."""
   return os.environ.get(BAND_ENV) or "lidar"
+
+
+def levers():
+  """The levers switched on beside the band (`--levers`; `humanoid.mission.
+  Levers`): none unless told."""
+  from pluggybot.humanoid.mission import Levers
+  return Levers.parse(os.environ.get(LEVERS_ENV))
 
 
 def trial_noise(kind: str, spec) -> str:
@@ -123,7 +132,8 @@ def world(off=(0.0, 0.0, 0.0), at_seat: bool = False, noise: str | None = None):
   cfg = world_config(HUMANOID_HOME)
   model = world_spec(cfg["model"]).compile()
   data = mujoco.MjData(model)
-  body = body_for(model, data, noise=noise or os.environ.get(NOISE_ENV), band=band_source())
+  body = body_for(model, data, noise=noise or os.environ.get(NOISE_ENV), band=band_source(),
+                  levers=levers())
   # ...at the house's station, or another's (`--station`, #560): the
   # children of a batch read it from the environment
   name = os.environ.get(STATION_ENV, "station")
@@ -190,7 +200,7 @@ def trial(off) -> dict:
   let_go = let_goes(body)
   t0 = float(data.time)
   why = body.run(body.dock_routine())
-  out = {"off": list(off), "noise": noise, "band": band_source(), "dock": why, "dockS": round(float(data.time) - t0, 1),
+  out = {"off": list(off), "noise": noise, "band": band_source(), "levers": str(levers()), "dock": why, "dockS": round(float(data.time) - t0, 1),
          "charging": body.charging(), "falls": body.falls, "letGo": let_go}
   trace = list(body._charge_trace)
   out["seatSteps"] = sum(1 for t in trace if "seat" in t) - 1
@@ -260,7 +270,7 @@ def seat_trial(off) -> dict:
   body.start_at(x, y, s.yaw + math.radians(off[2]))
   body.run(body.hold_routine(1.0))
   seen = charge.look(body) or first
-  out = {"off": list(off), "noise": noise, "band": band_source(),
+  out = {"off": list(off), "noise": noise, "band": band_source(), "levers": str(levers()),
          "lookedAtSeat": charge.look(body) is not None}
   if seen is None:
     return {**out, "why": "no look"}
@@ -332,7 +342,7 @@ def walk_in(place: str, explore_s: float) -> dict:
     turn = abs((bh - th + math.pi) % (2 * math.pi) - math.pi)
     return [round(math.hypot(bx - tx, by - ty), 3), round(math.degrees(turn), 1)]
 
-  out = {"place": place, "exploreS": explore_s, "noise": noise, "band": band_source()}
+  out = {"place": place, "exploreS": explore_s, "noise": noise, "band": band_source(), "levers": str(levers())}
   try:
     body.start_at(*cfg["start"])
     body.start_discovery()
@@ -396,7 +406,8 @@ def _life(noise: str | None = None):
   model = world_spec(cfg["model"]).compile()
   data = mujoco.MjData(model)
   body = body_for(model, data, realtime=False, grid_bounds=cfg["grid_bounds"],
-                  noise=noise or os.environ.get(NOISE_ENV), band=band_source())
+                  noise=noise or os.environ.get(NOISE_ENV), band=band_source(),
+                  levers=levers())
   life = HubLifecycle(model, data, body=body, battery_wh=cfg["hosting_battery_wh"],
                       grid_bounds=cfg["grid_bounds"],
                       low_battery_wh=cfg["low_battery_wh"], ledger=points_ledger(None),
@@ -489,7 +500,7 @@ def lost_trial(off, place: str = "station", explore_s: float = 0.0) -> dict:
 
   try:
     lost_start(body, off, place)
-    out = {"off": list(off), "from": place, "noise": noise, "band": band_source(),
+    out = {"off": list(off), "from": place, "noise": noise, "band": band_source(), "levers": str(levers()),
            "offStart": err()}
     if explore_s:
       life.blacklist, life.floor_explored = set(), False
@@ -599,14 +610,16 @@ def _fly_losts(trials: list, parallel: int) -> list[dict]:
 VIEW_TURNS = tuple(range(0, 360, 45))
 
 
-def views(out_png: str = "station_spike_views.png") -> list[dict]:
+def views(out_png: str = "station_spike_views.png", tilt_deg: float = 0.0) -> list[dict]:
   """What each trial's start gives the two bands to see (#816's stage 2, the
   fair-trial count): the standoff (`--approach`), 2 m out (`--lost`), and
   each of `LOST_FROM`'s places (`--lost --far`, `--walk-in`), facing the
   station and turned `VIEW_TURNS` round from it, laid level by the truth:
   per band the bearings it struck and how many the matcher could take (1 m
   out to short of 8, `ScanMatcher.points`), and the depth camera's free
-  bearings. Its depth picture facing the station each place, `out_png`."""
+  bearings -- its depth stream tilted up `tilt_deg` (`DepthCamera.tilt`,
+  `--levers tilt`'s). Its depth picture facing the station each place,
+  `out_png`."""
   from PIL import Image, ImageDraw
   from pluggybot.activity import station as st
   from pluggybot.mapping.scan_match import MATCH_MIN_M, MATCH_RANGE_M, MIN_INLIERS
@@ -614,6 +627,7 @@ def views(out_png: str = "station_spike_views.png") -> list[dict]:
   model, data, body, _ = world()
   mi, s = body.mission, body._station
   root = mi.root
+  mi.depth.tilt = mi.tilt_goal = math.radians(tilt_deg)  # ...held there (`_after_physics`)
   places = {"standoff": (s.to_world(st.STANDOFF_X, st.SEAT_Y), s.yaw),
             "2 m out": (s.to_world(LOST_FROM_X, st.SEAT_Y), s.yaw)}
   cx, cy = s.to_world(0.0, 0.0)
@@ -636,6 +650,7 @@ def views(out_png: str = "station_spike_views.png") -> list[dict]:
       c, s_ = math.cos(th), math.sin(th)
       lv = np.array([[c, s_, 0.0], [-s_, c, 0.0], [0.0, 0.0, 1.0]]) @ rot
       h, joints = float(data.xpos[root][2]), mi.waist_read()
+      assert mi.depth.tilt == math.radians(tilt_deg)
       raw = mi.depth.frame(data, joints)
       pts = raw.points @ lv.T
       pts[:, 2] += h
@@ -644,7 +659,7 @@ def views(out_png: str = "station_spike_views.png") -> list[dict]:
       ld = mi.lidar.band(data, lv, h, joints=joints)
       (dh, dm), (lh, lm) = counts(d.ranges), counts(ld.ranges)
       tx, ty, _ = body.true_pose()
-      rows.append({"place": name, "turnDeg": turn, "zone": zone_of(tx, ty), "d435": dh,
+      rows.append({"place": name, "turnDeg": turn, "tiltDeg": tilt_deg, "zone": zone_of(tx, ty), "d435": dh,
                    "d435Match": dm, "d435Free": int(len(d.ranges) - dh), "lidar": lh,
                    "lidarMatch": lm})
       if turn == 0:
@@ -1252,6 +1267,12 @@ def main(argv=None) -> int:
   ap.add_argument("--band", default=None, choices=BAND_SOURCES,
                   help="where every trial's scan comes from: the LIDAR's band (the default, "
                        "as served) or the depth camera's (#816's stage 2; a row's `band`)")
+  ap.add_argument("--levers", default=None, metavar="LIST",
+                  help="what every trial switches on beside its band, a comma list of "
+                       "placed, sweep, tilt and reach=M (`humanoid.mission.Levers`; #816's "
+                       "stage 2; a row's `levers`)")
+  ap.add_argument("--tilt", type=float, default=0.0, metavar="DEG",
+                  help="--views: the depth stream tilted up this much (`DepthCamera.tilt`)")
   ap.add_argument("--one", default=None, help=argparse.SUPPRESS)
   ap.add_argument("--one-walk-in", default=None, help=argparse.SUPPRESS)
   ap.add_argument("--one-seat", default=None, help=argparse.SUPPRESS)
@@ -1263,6 +1284,9 @@ def main(argv=None) -> int:
     os.environ[NOISE_ENV] = args.noise
   if args.band:
     os.environ[BAND_ENV] = args.band
+  if args.levers:
+    os.environ[LEVERS_ENV] = args.levers
+  levers()                              # ...an unknown lever refused before anything flies
   if args.one:
     print(json.dumps(trial(tuple(json.loads(args.one)))))
     return 0
@@ -1295,7 +1319,7 @@ def main(argv=None) -> int:
             anatomy() if args.anatomy else
             reach() if args.reach else
             views(str(Path(args.out).with_suffix(".png")) if args.out
-                  else "station_spike_views.png") if args.views else
+                  else "station_spike_views.png", tilt_deg=args.tilt) if args.views else
             seats(args.parallel) if args.seats else
             losts(args.n, args.parallel) if args.lost else
             walk_ins(tuple(float(e) for e in (args.explore or "120,240").split(",")),
