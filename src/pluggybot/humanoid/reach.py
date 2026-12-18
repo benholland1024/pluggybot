@@ -200,6 +200,20 @@ JOINT_END_RAD = 0.005
 #: command arrived and which is still short of it this long after, s, is
 #: held back by something (`carry`'s report says how far short).
 ARRIVE_M, HELD_BACK_S = 0.01, 1.0
+#: ...and a procedure's carry asked a turn once its command's turn is there
+#: too (within the second, rad, of the goal's: `_line` copies it there) and
+#: the hand's within the first of it, rad, the solve's own, as `ARRIVE_M` is
+#: its place's -- beyond the turn its solve misses it by and the hand's own
+#: off the turn it kept as the carry began (#767). ⚠ Judged on the place
+#: alone, a turn on the spot of 7.5 deg read "arrived" in 0.03-0.11 s, its
+#: fingers 0.1-4.8 deg into it and its command still turning, and the next
+#: move kept that command's. ⚠ No tighter: holding the table's plate the
+#: hand sat 0.03-0.04 rad off its turn at rest, and the solve stops refining
+#: a turn under `arms.IK_ROT_TOL`. ⚠ And never against the goal's turn
+#: alone: a carry goes on with its solve up to `HOLD_ROT_TOL` off (#493's
+#: lid arc at the wrist's end), and a move that restates its turn under a
+#: load sags as it did, neither of which a hand still turning is.
+ARRIVE_ROT, TURN_THERE_RAD = REACH_ROT_TOL, 1e-9
 #: A carried hand's solve that misses its command by this, m, has
 #: diverged and is never commanded; and a move is given this long, s, to
 #: begin before a miss can end it.
@@ -374,13 +388,36 @@ HELD_S = 0.5
 #: hand-over's shove hold raised again pushed its door 55 -> 49 deg (SimNotes,
 #: "A way home whose arm stalls").
 LIFT_M, LIFTS = 0.05, 2
-#: ...and a walk's hand-over's is held so at once, on its way, where what its
-#: arm reads tips the body away from the hand (minus `_tipping`) past this, N
-#: m, this long running, s (`_shoved`, `watch_home`; SimNotes, "A way home
-#: that shoves the body back"): the 11-18 family's shoves held 17-34 N m for
-#: 0.2 s 1.0-1.7 s before their falls. ⚠ NEVER A WITHDRAW'S: its word is the
-#: arm's. ⚠ HELD, NEVER AT ONCE: a push on a prop that gives passes 20 N m for
-#: under 0.2 s; held 0.2 s, a way home that touches nothing read 9 at most.
+#: ...and one a push began (`off_a_push`) straight up whatever its turn
+#: (`_straight_up`): past this far off the raise's line by the solver's own
+#: miss, m, its turn is let go for the rest of that raise (#818; SimNotes, "A
+#: withdraw's way home that shoves the body over"). Kept, the shoulder or the
+#: wrist at its stop and the trunk still swaying, the solver gave up some of
+#: both: a hand went 4-7 cm aside for 4 up, the jaw standing in the plate it
+#: had laid knocked it 1.8-4.1 cm by its rim (let go, 0.0-0.1), and the arm,
+#: short of its raise, was left held. Just over the 2 mm the solver calls there
+#: (`arms.IK_POS_TOL`): of 22 raises read tick by tick 12 missed by 2.0 at
+#: most, 10 by 22-130, none between. ⚠ NEVER A STALL'S RAISE, A LEAN'S OR A
+#: REST'S: those bring their arms home as they are, and only they began the
+#: raises of 204 of the 220 flights that had one.
+RAISE_OFF_M = 0.003
+#: ...no joint of it told to turn faster than this from there, rad/s. Let go
+#: on the way up it needs 2.3 at most (five raises, three flights' plates and a
+#: lid); an arm a door held past its stops would be told its wrist 0.31 rad
+#: round in one tick. ⚠ A raise that keeps its turn is told as it always was:
+#: from past its stops, 0.13 rad in its first tick.
+RAISE_RATE = 5.0
+#: ...and any way home, a withdraw's too (#818), is held so at once, on its
+#: way, where what its arm reads tips the body away from the hand (minus
+#: `_tipping`) or back over its heels past this, N m, this long running, s
+#: (`_shoved`, `_tipping_off`; SimNotes, "A way home that shoves the body
+#: back"): the falls' shoves held 15-34 N m for 0.2 s 1.0-2.1 s before the
+#: fall. ⚠ BOTH READ: ten of #818's falls pass on the first alone, one on the
+#: second. ⚠ NEVER A TIP FORWARD: a jaw dragged off a door pulls the body
+#: ahead 14-34 N m on ways home that pass. ⚠ HELD, NEVER AT ONCE: a push on a
+#: prop that gives passes 20 N m for under 0.2 s; held 0.2 s, a way home that
+#: touches nothing read 9 at most away from the hand (#693). Over 5,827 ways
+#: home (3,584 flights) the heels' reading stood past the line so long in 12.
 #: ...and A PROCEDURE'S CARRY OF A HAND THAT HOLDS NOTHING, READING A LOAD
 #: (`CARRY_PRESSED_SHARE`), IS ENDED SO -- out of reach, its arm held where
 #: its drivers read it -- where that reading, on commands whose balance
@@ -1767,10 +1804,8 @@ class Reach:
     #: line, running (`OUT_TIP_S`).
     self._tip = {s: 0.0 for s in hm.SIDES}
     #: ...and how long its way home's reading has tipped the body away from
-    #: the hand past its line, running (`HOME_TIP_S`) -- a way home a walk's
-    #: hand-over sent, watched so (`watch_home`, `retreat(watch=)`).
+    #: the hand, or back, past its line, running (`HOME_TIP_S`).
     self._shove = {s: 0.0 for s in hm.SIDES}
-    self.watch_home = {s: False for s in hm.SIDES}
     #: ...and how long its way home's drivers have read the arm past
     #: `STALL_RAD` behind its command, running (`STALL_S`).
     self._stall = {s: 0.0 for s in hm.SIDES}
@@ -1897,6 +1932,9 @@ class Reach:
     self.homing = {s: False for s in hm.SIDES}
     self.held_for = {s: 0.0 for s in hm.SIDES}
     self.lifted = {s: 0 for s in hm.SIDES}
+    #: ...and whether a push's hold began the raise it is on (`_shoved`),
+    #: which goes straight up (`_straight_up`, #818).
+    self.off_a_push = {s: False for s in hm.SIDES}
     #: By side, the rest a hanging arm that read a push was drawn in to (#798,
     #: `_draw_in`), else None: its rest while it stays there (`rest_of`), left
     #: as the arm next goes out. And how long its reading has passed
@@ -2408,6 +2446,17 @@ class Reach:
     pull = -(float(f[0]) * float(at[0]) + float(f[1]) * float(at[1])) / reach_m
     return float(at[2]) * pull + reach_m * float(f[2])
 
+  def _tipping_off(self, side: str) -> float:
+    """How hard what a hand's arm reads would tip the body off its feet as a
+    way home does (`HOME_TIP_NM`), N m: away from the hand (minus `_tipping`,
+    along the hand's bearing) or back over its heels, the harder -- back: its
+    push ahead at the hand's height, and its press down ahead of the stance's
+    middle. A hand by the body's side that pushes ahead reads the second and
+    not the first (#818)."""
+    at, f = self.sensed_grip[side], self.force[side]
+    back = 0.0 if at is None else float(at[2]) * float(f[0]) - float(at[0]) * float(f[2])
+    return max(back, -self._tipping(side))
+
   def _tipped(self, side: str, dt: float) -> bool:
     """Whether what a hand's arm reads has tipped the body toward the hand
     past `OUT_TIP_NM` (#708): the tick it does with the body in the posture
@@ -2663,11 +2712,13 @@ class Reach:
     body away from the hand ends out of reach, its arm held where its
     drivers read it (`_carry_shoved`, #782). How it ends is its `report` -- a
     `verb`'s that began on a held grip ends "let go" where that grip is lost
-    (`_held`)."""
+    (`_held`), and a `verb`'s given `turns` arrives only once its hand is
+    turned too (`ARRIVE_ROT`)."""
     kept = self.keep(side, verb)
     if not self.out(side):
       return False
     h, r = self.grip_now(side)
+    seen = r
     # ⚠ THE TURN IT WAS ASKED TO KEEP, never the one it sagged to: planned
     # from a hand stretched up a lid's arc, the wrist's 0.1-0.15 rad of give
     # put the path back down out of every posture's reach (#493)
@@ -2724,6 +2775,10 @@ class Reach:
                         **({"recheck": True} if loaded and fixed else {}),
                         # ...a `verb`'s, a grip it began with: lost, it ends there (`_held`)
                         **({"gripped": True} if verb and not open_ else {}),
+                        # ...a `verb`'s asked a turn: it arrives once turned too (`_held`, #767),
+                        # the hand's turn off the one it keeps as it begins carried in
+                        **({"turned": True, "sag": float(np.linalg.norm(_rot_error(r, seen)))}
+                           if verb and turns is not None else {}),
                         # ...a `verb`'s, its replans on its way judge its trunk (#763)
                         **({"verb": True} if verb else {})}
     if moved_posture:
@@ -3022,14 +3077,10 @@ class Reach:
     self.speed[side] = HAND_SPEED
     self.phase[side] = "pull"
 
-  def retreat(self, side: str, approach: float = APPROACH_M, watch: bool = False) -> None:
+  def retreat(self, side: str, approach: float = APPROACH_M) -> None:
     """Out along the line it came in on, then home its own way
     (`way_home`); the posture back to the stand. An arm on its way home
-    already goes on. `watch`, a walk's hand-over's: the way home is held
-    where it would tip the body away from the hand (`_shoved`); a
-    withdraw's never, its word the arm's -- whichever began a way home
-    under way, the caller now waiting on it says which."""
-    self.watch_home[side] = watch
+    already goes on."""
     if self.phase[side] in ("rest", "home", "retreat"):
       return
     self.lifted[side], self._shove[side] = 0, 0.0
@@ -3609,6 +3660,22 @@ class Reach:
       held = any(p == "held" for p in self.phase.values())
       self.hold_posture(0.0, 0.0, float(self.posture[2]) if held else 0.0)
 
+  def _straight_up(self, side: str, dt: float) -> tuple[np.ndarray, float]:
+    """A raise's joints this tick, its arm out of reach of its place and its
+    turn both (`RAISE_OFF_M`), and how far off its line the solver leaves them,
+    m: its turn let go -- for good, or its joints would jump back as the trunk
+    sways -- and its place solved alone, from where its joints were last told,
+    none told to turn faster than `RAISE_RATE`."""
+    sm, c, was = self.self_model, self.cmd[side], self.q_cmd[side]
+    self.goal[side].rot = c.rot = None
+    sm._set_arm(side, was)
+    q, ep, _ = sm.solve(side, c.pos)
+    most = float(np.abs(q - was).max())
+    if most > RAISE_RATE * dt:
+      q = was + (q - was) * (RAISE_RATE * dt / most)
+      sm._set_arm(side, q)
+    return q, ep
+
   def _raise_short(self, side: str) -> bool:
     """Whether a raise (`_held_home`'s: `_homed`, `_shoved`, `_stalled`,
     `_leaning_back`) whose command has arrived has its arm short of it: its
@@ -3632,7 +3699,6 @@ class Reach:
     then left there ("held")."""
     if self.home(side):
       self.homing[side], self.held_for[side] = False, 0.0
-      self.watch_home[side] = False
       return
     self.held_for[side] += dt
     if self.held_for[side] < HELD_S:
@@ -3640,15 +3706,16 @@ class Reach:
     self._held_home(side)
 
   def _shoved(self, side: str, dt: float) -> bool:
-    """Whether an arm on a walk's hand-over's way to its rest (`watch_home`)
-    -- in joint space, or its rest commanded and not yet read home
-    (`homing`, `home`) -- reads a tip of the body away from its hand past
-    `HOME_TIP_NM` for `HOME_TIP_S` running (minus `_tipping`, off the force
-    its arm reads it push with); `dt` its tick."""
-    homing = self.watch_home[side] and self.carry_q[side] is None and (
+    """Whether an arm on its way to its rest -- in joint space, or its rest
+    commanded and not yet read home (`homing`, `home`) -- reads a tip of the
+    body away from its hand, or back over its heels, past `HOME_TIP_NM` for
+    `HOME_TIP_S` running (`_tipping_off`, off the force its arm reads it push
+    with); `dt` its tick. A carry's way to its pose never does (#682), nor a
+    hand still backing out (`retreat`), whose jaw drags off what it held."""
+    homing = self.carry_q[side] is None and (
       self.phase[side] == "home"
       or (self.phase[side] == "rest" and self.homing[side] and not self.home(side)))
-    over = homing and -self._tipping(side) > HOME_TIP_NM
+    over = homing and self._tipping_off(side) > HOME_TIP_NM
     self._shove[side] = self._shove[side] + dt if over else 0.0
     return self._shove[side] >= HOME_TIP_S - 1e-9
 
@@ -3705,13 +3772,12 @@ class Reach:
     at once with another robot by, or with the trunk, as its IMU reads it,
     rolled past `TIP_ROLL_RAD` either way (`trunk_roll`).
     Its counts begun again: a raise's line never reads them, and the next way
-    home has its whole hold; its way still to walk forgotten, and left there,
-    watched no longer."""
+    home has its whole hold; its way still to walk forgotten."""
+    self.off_a_push[side] = self._shove[side] >= HOME_TIP_S - 1e-9
     self._shove[side] = self._stall[side] = self._back[side] = 0.0
     self.homes[side] = []
     q = self._ease(side)
     if self.lifted[side] >= LIFTS or len(self.keep_out) or abs(self.trunk_roll()) > TIP_ROLL_RAD:
-      self.watch_home[side] = False
       self._stand_at_ease()
       return
     self.lifted[side] += 1
@@ -3813,7 +3879,7 @@ class Reach:
           "_off", "_tip", "steps", "posture", "trim", "tau", "qd", "standing", "force",
           "arm_force", "sensed_grip", "speed", "pulls", "report", "waist_cmd", "waist_speed",
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
-          "held_for", "lifted", "kept_by", "_shove", "watch_home", "_stall", "_back",
+          "held_for", "lifted", "off_a_push", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping")
 
   def kept_state(self) -> dict:
@@ -3900,7 +3966,15 @@ class Reach:
       # the way back to where the carry began, as a pull's swung a low arm
       # into the counter (935 N)
       self.hold_posture(*self.posture_now())
-    short = float(np.linalg.norm(self.goal[side].pos - h))
+    # ...short of where the move was GOING: a path's end, never the point of
+    # it the carry was on its way to (`ways`, those left), where it ended on
+    # an earlier leg (loop-1212's review: out of reach 1 cm from a `via`
+    # point, 30 cm from its end, read 0.01)
+    end, end_rot = st["ways"][-1] if st.get("ways") else (self.goal[side].pos, self.goal[side].rot)
+    short = float(np.linalg.norm(end - h))
+    # ...and, a procedure's asked a turn, how far its hand's turn is off the
+    # end's (#767)
+    turn_short = self._turn_short(side, r, end_rot) if st.get("turned") else None
     if not at_goal:
       # where the hand IS, at the turn it was ASKED (`carry`): held at the
       # turn it sagged to, a pull at a time crept the drop handle round
@@ -3911,6 +3985,11 @@ class Reach:
     rep = {"why": why, "seconds": round(st["t"], 3), "moved": round(float(np.linalg.norm(disp)), 4),
            "shortM": round(short, 4), "dx": round(float(disp[0]), 4),
            "dy": round(float(disp[1]), 4), "dz": round(float(disp[2]), 4)}
+    if turn_short is not None:
+      rep["turnRad"] = round(turn_short, 4)
+      if why == "held back":
+        # ...and which held it back: its place, or its place there and its turn not
+        rep["heldBy"] = "place" if short > ARRIVE_M else "turn"
     if st.get("loaded"):
       # ...a procedure's carry whose hand, holding nothing, read a load (#699)
       rep["loaded"] = True
@@ -4059,15 +4138,28 @@ class Reach:
       self.goal[side].pos, self.goal[side].rot = st["ways"].pop(0)
       return c.stiffness
     if there and self.phase[side] == "carry":
+      # ...a procedure's asked a turn: its command there once its turn is too
+      # (`_line` sets it to the goal's within a step of it), the hand turned
+      # within `ARRIVE_ROT` of it -- beyond the turn its solve misses it by
+      # and the sag the hand carried in (#767)
+      turned = st.get("turned", False)
+      if turned and float(np.linalg.norm(_rot_error(self.goal[side].rot, c.rot))) > TURN_THERE_RAD:
+        return c.stiffness
       # arrived once the HAND is there, never its command alone: on a soft
       # arm a lid held the hand 5 cm back while every command arrived (#493)
       short = float(np.linalg.norm(self.goal[side].pos - h))
       st["there"] = st.get("there", 0.0) + dt
-      if short <= ARRIVE_M:
+      if short <= ARRIVE_M and (not turned or self._turn_short(side, r)
+                                <= ARRIVE_ROT + er + st.get("sag", 0.0)):
         self._end(side, "arrived", h, r, at_goal=True)
       elif st["there"] >= HELD_BACK_S:
         self._end(side, "held back", h, r, at_goal=True)
     return c.stiffness
+
+  def _turn_short(self, side: str, r: np.ndarray, rot: np.ndarray | None = None) -> float:
+    """How far a carried hand's grip, turned `r` by its senses, is off its
+    goal's turn (or `rot`), rad."""
+    return float(np.linalg.norm(_rot_error(self.goal[side].rot if rot is None else rot, r)))
 
   def _carry_shoved(self, side: str, st: dict, dt: float, loaded: bool,
                     moving: bool) -> bool:
@@ -4365,11 +4457,12 @@ class Reach:
         self.miss[s], stiffness = 0.0, self.cmd[s].stiffness
       elif phase in ("rest", "move", "joints", "home", "carried", "held"):
         if self._shoved(s, dt) or self._stalled(s, dt) or self._leaning_back(s, dt):
-          # ...a way home that would tip the body away from its hand, whose
-          # arm stalls as its command walks on, or as the trunk tips back or
-          # rolls, is held where its drivers read it, as one its rest is held
-          # from (#693's live family, its withdraw case, its second path and
-          # its leftover (a)): eased, or raised, never on toward its rest
+          # ...a way home that would tip the body away from its hand or back
+          # over its heels, whose arm stalls as its command walks on, or as
+          # the trunk tips back or rolls, is held where its drivers read it,
+          # as one its rest is held from (#693's live family, its withdraw
+          # case, its second path and its leftover (a); #818): eased, or
+          # raised, never on toward its rest
           self._held_home(s)
           phase = self.phase[s]
         elif phase == "rest" and self.homing[s]:
@@ -4417,6 +4510,11 @@ class Reach:
           there = self._line(s, dt)
         c = self.cmd[s]
         q, ep, _ = sm.solve(s, c.pos, c.rot)
+        if (phase == "retreat" and self.lifted[s] and self.off_a_push[s]
+            and (c.rot is None or ep > RAISE_OFF_M)):
+          # ...a raise off a push whose arm cannot keep its place and its
+          # turn both
+          q, ep = self._straight_up(s, dt)
         # Out of reach on its way or while it holds; pushing only on its
         # way in (a hold may carry a weight, and a pull pushes on purpose) --
         # never while its body takes a posture with the hand waiting: the

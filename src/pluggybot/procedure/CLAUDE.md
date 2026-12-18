@@ -134,7 +134,20 @@ quoted heading is SimNotes' unless another doc is named.
   reads (its arm's currents are ~20 N off); a wrist force sensor is the part to
   add for more (Parts.md).
 - ⚠ A carried hand may turn: `move_hand` takes `fx..jz` as `reach` does (the
-  hand turning with a lid had no verb). ⚠ A hand's path is one motion (`via`
+  hand turning with a lid had no verb). ⚠ AND A PROCEDURE'S CARRY ASKED A TURN
+  ARRIVES ONLY ONCE TURNED (#767; `Reach._held`, `reach.ARRIVE_ROT`; SimNotes,
+  "A turned carry arrives once turned"): its command there once its place AND
+  its turn are -- the held-back clock starts then -- and the hand within the
+  solve's own 0.1 rad (`arms.REACH_ROT_TOL`) of that turn beyond the turn its
+  solve misses it by and the hand's own off its kept turn as the carry began,
+  else "held back", its report saying which (`heldBy`) and its words how far off
+  (`steps.MOVE_TURN_SHORT`). ⚠ No tighter: a held plate sat 0.03-0.04 rad off
+  its turn at rest. ⚠ Never against the goal's turn alone: a carry goes on to
+  `HOLD_ROT_TOL` off, and a restated turn under a load sags. ⚠ ITS LIMITS: a
+  turn under that allowance (about 6 deg, more with a sag or a solve's miss) can
+  read "arrived" unturned, and so can a retry of a turn just held back (its
+  offset carried in as sag). The loop's own carries and every carry that keeps
+  its turn are as they were, bit for bit. ⚠ A hand's path is one motion (`via`
   then `move_hand`): separate moves each took a posture of their own.
 - ⚠ A `move_hand` whose stop condition is its own grip (`until="right.held",
   below=...`) ends as that condition's stop, ok (`steps._on_its_grip`): the
@@ -148,7 +161,15 @@ quoted heading is SimNotes' unless another doc is named.
   in; judged at rest, the cube check placed 12 of 32 for 20).
 - ⚠ A step its scans say went under half of what its legs count (4 cm or more)
   reads `pressed` (#718, `steps._pressed`: pressed on a counter, the legs
-  counted 7-9 cm a stride where the pelvis went 1-3).
+  counted 7-9 cm a stride where the pelvis went 1-3) -- ⚠ AND ONE WHOSE WALK
+  STALLED ONCE UNDER WAY, THAT WALK ALONE, UNDER 0.8 OF IT
+  (`STEP_STALL_PRESSED_SHARE`, the record's `walk`, #766; SimNotes, "A stall
+  judged as a press"): a hand at its side pressed on a counter held the body
+  back, the scans 0.47-0.80 of the legs' count, free walks of a stall's length
+  0.872 at the least; never a walk that stepped, 58 of 224 of which read under
+  it with a hand on the counter, nor one that got nowhere in its walk's first
+  window; its two counts printed against each other (`lid.against`), and before
+  the colon its shorter form (#728's).
 - ⚠ `pull` reads false only where its text says (#650; `tests/test_hands.py`):
   an argument refused, a hand not out, a way all 0, a fall; held fast it is ok,
   and `pull.held` says so (a served robot is shown no step's `why`); `spot` and

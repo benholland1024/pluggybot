@@ -176,8 +176,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`reach.HOME_BACK`: lowered in the hanging arm's line, it dragged a jaw over
   a counter the robot stood turned to for 10 s, #560). ⚠ A reach's way out is
   judged so too, from its other end (`Reach.way_out`, #560). ⚠ No `BLOCKED_N`
-  guard on either ("The way home"), but a walk's hand-over's is held for a
-  shove (below).
+  guard on either ("The way home"), but a way home is held for a shove
+  (below).
 - ⚠ A way out from a hand already out keeps off the robot's own trunk (#722,
   `Reach._own_kept`, `reach.own_rooms`, `OWN_CLEAR_M`; "A way out from a hand
   already out"): sampled on its model of itself, the upper arm, forearm and
@@ -204,7 +204,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   left where it is held, pressing on nothing: phase "held", out, saved through
   as a carry is, never rested with. A withdraw ends there ("held"); a walk's
   hand-over waits for it and goes with the arm left held, saying so
-  (`armHeld`).
+  (`armHeld`). ⚠ A raise a push began (`off_a_push`; `_shoved`, below) goes
+  STRAIGHT UP, its turn let go for the rest of it where the solver cannot keep
+  both (`RAISE_OFF_M`, #818; any other raise keeps its turn): kept, the hand
+  went 4-7 cm aside for 4 up, its jaw knocked a plate just laid 1.8-4.1 cm, and
+  the arm, short of its raise, was left held. Let go, it is solved from its
+  joints' last command, none told to turn faster than `RAISE_RATE` (5 rad/s):
+  an arm a door held past its stops was told its wrist 0.31 rad round in one
+  tick.
 - ⚠ The stand it then asks keeps the waist where it is (#785 option 1,
   `_stand_at_ease`): rising and turning home with the held arm fixed to the
   torso, the held hand swung into a cupboard's door at 36-134 N and the robot
@@ -214,10 +221,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   settle, `STAND_BACK_S` (4 s) at most from then: a terminal loop's budget,
   none spent while a get-up has the legs (spent there, the walker took them the
   step the get-up stood).
-- ⚠ A walk's hand-over's way home is held so at once where what its arm reads
-  tips the body away from the hand past `HOME_TIP_NM` (15 N m) for `HOME_TIP_S`
-  (0.2 s) running (#693, `Reach._shoved`, `retreat(watch=True)`; "A way home
-  that shoves the body back"); never a withdraw's.
+- ⚠ Any way home, a withdraw's too, is held so at once where what its arm
+  reads tips the body away from the hand, or back over its heels, past
+  `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s) running (#693, #818,
+  `Reach._shoved`, `_tipping_off`; "A way home that shoves the body back", "A
+  withdraw's way home that shoves the body over"). ⚠ Both readings, one count:
+  along the hand's bearing alone, a hand by the robot's side pushing a counter
+  ahead read as a pull toward it, and the robot fell. ⚠ Never a tip forward,
+  nor a hand still backing out: a jaw drags off a door so, on ways home that
+  pass.
 - ⚠ Any way home, a withdraw's too, is held so where its drivers read the arm
   more than `STALL_RAD` (0.5 rad) off its command for `STALL_S` (0.3 s) running
   (#693, `Reach._stalled`; "A way home whose arm stalls"): walked on, a jaw on
@@ -754,6 +766,20 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   plan leaves nothing in the memo (`_plan_near`, never `_plan_to`: left there,
   a drive whose first step planned nothing took it later, and a try parted from
   the base).
+- ⚠ Inside the address's building, its rooms it has not seen come first (#796,
+  `places.building`, `next_viewpoint`'s `inside`; "A find looks inside its
+  address's building first"): the building is its OWN planning map's walls --
+  the solid cells joined across gaps under `DOOR_M` (1.6 m; this world's doors
+  are 1.0-1.5 m, its streets and alleys 3 m or more), the piece most of 64 rays
+  from the address meet first within the LIDAR's 8 m, where at least 32 do, its
+  smallest rectangle less `INSIDE_M` (0.15 m) -- and the lattice points inside
+  it in space it has not mapped that a walk reaches come first, then its own
+  floor inside, then those inside no walk reaches, then outside as before. ⚠
+  Never the world's rooms (#419), nor the places it has found: each hangs on a
+  wall its map already holds. ⚠ A door wider than `DOOR_M` splits a building's
+  walls: under 32 rays on one piece there is no building, and the order is the
+  old one. ⚠ And anything solid within `DOOR_M` of its walls joins them: the
+  house's gardens are inside its building (beyond its address's search radius).
 - ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
   last walk's words, never "not found" (#439: "looked from every place near
   there" in 23 s beside a resting robot); its walks are the log's `trace`.

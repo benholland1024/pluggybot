@@ -1261,7 +1261,9 @@ unknown -- or floor it has mapped and not yet looked over with no wall
 between; else a lattice point in the unknown. A fresh quadruped found the
 lab from 3 m errors in all eight directions (62-272 s, median 94), and from
 the facility's own address, which lands in its storeroom a wall from the
-lab, in 123-157 s.
+lab, in 123-157 s. Inside the address's building, the lattice in the unknown
+that a walk reaches now comes first (#796: "A find looks inside its
+address's building first", below).
 
 **The walk to where it should be is as long as the walk** (#698). A
 robot that remembers a job's area walks first to where the area's tag
@@ -1384,6 +1386,67 @@ box's render, 1.6 % of real time per walking robot.
 
 **Still open.** Loop closure (#381): a place's frame is the one the map was
 laid in. The address is a fixed offset, not a GPS sensor.
+
+## A find looks inside its address's building first (issue #796's option 2)
+
+A `find` searched round its job's address: its own floor first (a frontier
+of its map, or a lattice point 2.5 m apart on floor it knows and has not
+looked over), then the lattice in space its map has not mapped, each by the
+walk from the address. From the mall's address, which is in its dining room,
+the shop's tag 70 is behind the shop's door: the robot came in from the
+street and had mapped the dining room, the alley's floor and the street, and
+the shop it had not seen came after every floor its map held, the alley's
+too. On the tree before (6c48ff15), `stock_shelf` from the garden at draw 23
+ran out of its 600 s at its 11th viewpoint, the shop never looked into.
+
+- **The rule** (`places.building`, `next_viewpoint`'s `inside`). The address's
+  building is read off the robot's OWN planning map, never the world's rooms
+  (#419) nor the places it has found (each hangs on a wall the map already
+  holds): its solid cells joined across every gap under `DOOR_M` (1.6 m; the
+  served world's doors are 1.0-1.5 m, its streets and alleys 3 m or more), the
+  piece most of 64 rays from the address meet first within the LIDAR's 8 m,
+  where at least 32 do, and the smallest rectangle round it, less `INSIDE_M`
+  (0.15 m). Inside it: the lattice in space the map has not mapped that a walk
+  reaches, then its own floor, then the lattice no walk reaches; then outside
+  it, the old order. With no building, the old order throughout.
+- **Why the unmapped lattice first.** Option 2 read literally (the building's
+  floor first, then its unseen lattice) left the shop after the dining room's
+  floor it had not looked over, and reached the shop's tag within 360 s in 0 of
+  8 emulated cases, against 8 of 8 (`c/variants.py` in
+  `~/pluggybot-training/loop-1212/b29-rooms/`).
+- **The third tier is assumed.** A lattice point inside that no walk reaches is
+  a closet the map has walled, or a room behind a door the walks hold shut. No
+  map has held one: 0 of 25 real calls (replayed on three flights' own maps),
+  0 of 103 emulated cases, and on the pod 0 of 449 calls with a building in
+  head's 743 flights. It is kept on option 2's own words, inside the building
+  before the lattice goes further out.
+- **What it gave** (one pod, base 6c48ff15 beside head de0ada53, 1,506
+  flights). The shelf's and the far shelf's finds of tag 70 from the mall's
+  address, paired over 127 draws: head faster in 127, slower in 0, the paired
+  median 181 s shorter; out of time head 0, base 5; found within 360 s head
+  127, base 0. Ben's bar of 11-16 met: over the ten offered kinds, tour and
+  sealed (640 pairs), head 553 passes and 1 fall against base's 550 and 2, and
+  no kind held out worse by more than one pass or one fall; every pair the
+  rule never acted in walked the base's walks bit for bit (516 of 516). Every
+  place tag from its building's address from three or four starts, 103 cases
+  flown as real finds: made within 600 s head 103, base 99, no new time-out;
+  within 360 s head 91, base 76; head slower in 11, by 12 to 134 s, all in the
+  house (room_west's 73 from the garden 292 to 426 s), each still found.
+- **What it costs.** Where a room was seen through its door, the find looks
+  into the rooms it has not seen first: room_west's tag 73 from the house's
+  address, the robot starting at its station, took 307 s against 263 s (+44 s,
+  both within 360 s). `building` costs 45 ms a pick on the full served grid
+  (840 x 1020), about 0.1 % of a find's wall time.
+- **What it gives up.** A door wider than `DOOR_M` splits a building's walls:
+  under 32 rays on one piece there is no building and the order is the old
+  one. Anything solid within `DOOR_M` of the walls joins them: on a swept map
+  of the town the house's rectangle takes in its gardens, beyond its address's
+  7.5 m; the mall and the facility stay apart, and the park has no building.
+
+**What is true now:** a find from an address inside a building its own map
+walls on at least half its sides looks into that building's unseen rooms,
+nearest by the walk first, before its own floor there and before anything
+outside.
 
 ## Lost after a long explore, and found again (issue #422)
 
@@ -9718,8 +9781,9 @@ lowering counter-turned against the carry's tilt -- which cut that tilt to
 about 3 deg -- 16 times (34 against 40): the drops are the pinch giving, not
 the tilt. Twice a fork's lift after its let-go took the waist to 60 deg, went
 out of reach, and the withdraw after it fell (the pass's lay; once in 16
-single-fork trips, once in 61 places). A `move_hand` that only turns the
-hand reads "arrived" before its turn is done (#767).
+single-fork trips, once in 61 places). A `move_hand` that only turned the
+hand read "arrived" before its turn was done; since #767 it arrives once
+turned ("A turned carry arrives once turned").
 
 **Rounds 2-5** (the loop of 11-26b's A3,
 `~/pluggybot-training/loop-1126b/a3-plate/`, each round's rule sent before it
@@ -12204,6 +12268,73 @@ reckoning by both soles or by the reading ahead closing:
   seats and its lost search the base's, none slower; the pair's recorded
   day unmoved. The period of `loop-step` (Observatory.md) has the rest.
 
+## A stall judged as a press (issue #766)
+
+On 11-25 Rowan's `door_p7` stepped 0.11 m at a time into the storeroom's
+counter (its line 39), turned 17-39 deg left of square, its right gripper
+hanging at its side on the counter at 21-41 N. Of its 36 steps there over two
+runs, 8 read that the step got nowhere and 1 read pressed. C1's 8 replays of
+the second run at its live draw (the loop of 11-25b, ff2896af) held 159 such
+steps, the gripper on the counter in every one, 17 of them stalls. #718's
+rule judged only a walk that stepped, and its bar, half the legs' count,
+caught 1 of the 16 stalls whose legs counted 4 cm or more.
+
+**Measured** (C20, the loop of 11-26b), along the way `steps._pressed` judges
+a step, after the record's turn: the issue's figures were along the ask, and
+these walks turned 10-18 deg as they went. The scans are the believed
+stance's move, which on C20's replays of the run is the code's `mdx`/`mdy`
+to 0.1 cm in every step:
+- the 16 stalls, every one under way and the step's one walk: scans 0.47-0.80
+  of the legs' count, the soles 0.41-0.79; the legs counted 1.5-3.4 cm past
+  where the soles went;
+- untouched walks that stepped, legs 4 cm or more (C1's 88 replays, X5's 200
+  tries): of all 748, 0.773 at the least (a 12 cm step back) and 1 under
+  0.8; of the 190 whose legs counted 4-8 cm, a stall's length, 0.872 at the
+  least. Backward walks read lowest (135, least 0.773; ahead 445, 0.872), but
+  not at a stall's length (12 of 4-8 cm, least 0.999; 25 of 4-12 cm, 0.982):
+  the two lowest went 12 and 20 cm;
+- walks that stepped with a hand on the counter: 58 of 224 under 0.8.
+
+**What is true now** (#766 (a), its option 2, and its review's first round):
+a walk that stalled once under way (`stuck`) whose scans went under 0.8 of
+what its legs count (`STEP_STALL_PRESSED_SHARE`), these 4 cm or more, reads
+pressed in #718's words, `step.*` the scans'. It is judged on the walk that
+stalled alone (the record's `walk`, its own way and its travel from where it
+set off): judged over both walks, an oblique step whose walk ahead was held
+back read pressed for a sidestep that stalled 0.5 cm on, at the stall's bar
+a walk that stepped. Its words name that walk's way as a stall's do ("to your
+left"), and its two counts are printed against each other (`lid.against`,
+#737's rule): at this bar two whole cm can read alike, "4 cm, but only 4 cm".
+A walk that got nowhere in its first window by its own windows (none such
+was measured; an oblique step's sidestep too, by its own windows, though the
+step reads under way where its walk ahead walked), a step kept off something
+and one its belief jumped across are never judged so, and a walk that
+stepped keeps #718's half. The step's text says both bars. A step reads
+false either way, and `step.*` then says the scans' move; no procedure flown
+base against branch has read it after a stall read pressed. Flown so on
+e0f21464 (the loop of 11-30's C11,
+against `loop-wordsall3`, the dev box: C7's 26 pairs, the shelf's and the cube's
+capability checks at set-outs 0-7 and their references from the tour at
+draws 0-7), every pair ended in the same state bit for bit, its steps and its
+calls the same, and only words moved; no step stalled but `door_p7`'s line
+39, and `door_p7` reads no `step.*`. In the check's world a step's scans
+never parted from its legs (all 96 steps of its 16 flights, each tree), so
+nothing there could read pressed; from the tour the 18 steps that read false
+were kept off what stood at the knees or too short. A press's shorter form is
+its two counts,
+the words before its colon (the second review: a stall read pressed lost
+#751's head): History says it where the full words would move anything
+else. At 97 characters against a stall's head's 17, a pressed stall that is
+the first false read of its line can still push a later line's reason into
+"(+N more)" on a tight line (a 190-230 character reason after it), where the
+stall's head left room. On every real run line measured (both live runs, 288
+replays laid again in today's words) line 39 was never said. ⚠ The bar is
+read off one counter, one procedure and one run, and the 16th stall stands
+at 0.799. ⚠ On e0f21464, #798 (b')'s draw-in since (the loop of 11-30's C11,
+the 8 keys again, the dev box): line 39 stalled under way 9 times, its scans
+0.45-0.78 of its legs' 2.2-4.5 cm, and two reached the 4 cm and read pressed
+(on the earlier tree, 94836f01, C7's pod: 11 times, 2.2-4.1 cm, and one).
+
 ## A way home something holds (issue #693's live family)
 
 On 11-15 three of Rowan's falls at the storeroom's counter came after a
@@ -12251,8 +12382,9 @@ legs over, and a reach planned its way out from the rest.
   held at once -- a way judged from the top of a raise would take the way
   that comes least near that robot rather than be refused, as a verb's must
   (#678) -- and so is a raise its arm did not follow (`_raise_short`: its
-  grip more than `BLOCKED_M` short of it `BLOCKED_S` after its command
-  arrived, held from above or under an edge).
+  grip more than `BLOCKED_M` from where its joints were told to put it
+  `BLOCKED_S` after its command arrived, held from above or under an edge;
+  #818, below).
 - The stand's return waits on every arm at ease (`reach.AT_EASE`: rest,
   carried or held), however the last came to it (`_stand_at_ease`): kept
   out of it, or asked only at a way home's end at the rest, an arm left held
@@ -12766,26 +12898,20 @@ press"); held 0.2 s at 15 N m, 6, each pressing on the world at 140-500 N,
 and a way home that touches nothing reads 9 N m at most (read off the
 recorder's samples every 0.05 s, so near, not exact).
 
-**What is true now** (`Reach._shoved`, `_held_home`, `watch_home`,
-`retreat(watch=)`, `HOME_TIP_NM`, `HOME_TIP_S`; `tests/test_hands.py`,
-`tests/test_humanoid_body.py`): an arm a walk's hand-over sends home
-(`HumanoidMission.to_walk_routine`) -- on its way to its rest in joint space,
-or its rest commanded and not yet read there -- whose own reading tips the
-body away from its hand past `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s)
-running is held where its drivers read it, as a way home held at its rest
-is: pressing on nothing, raised `LIFT_M` and sent home again `LIFTS` times a
-way home (never with another robot by), then left where it is held; the walk goes
-with it held, its report saying so (`armHeld`), and the next withdraw or walk
-sends it home again, judged afresh from where it is held. Never a
-`withdraw`'s way home, whose word is the arm's: held so, the bar's door
-reference read "held" of a way home that dragged its jaw across the door's
-panel while the door gave, and a `withdraw` that reads false ends a run that
-does not test it -- the door 28 deg open where the base's run went on to 94
-(hcbig door 112: 608 of 736 against 609, the one pass the bar lost, on the
-rule as first built). So a `withdraw` right after a pull toward the body
-falls as it did. Never a way out (#708's, a tip toward the hand), a carry's
-way to its pose (#682), nor the line out along the fingers. No word moved:
-"something holds it" says it, and a step reads "stepped".
+**What is true now** (`Reach._shoved`, `_tipping_off`, `_held_home`,
+`HOME_TIP_NM`, `HOME_TIP_S`; `tests/test_hands.py`): an arm on its way home,
+whoever sent it -- a walk's hand-over (`HumanoidMission.to_walk_routine`), a
+`withdraw` (#818, the next section) -- on its way to its rest in joint space,
+or its rest commanded and not yet read there, whose own reading tips the body
+away from its hand, or back over its heels, past `HOME_TIP_NM` (15 N m) for
+`HOME_TIP_S` (0.2 s) running is held where its drivers read it, as a way home
+held at its rest is: pressing on nothing, raised `LIFT_M` and sent home again
+`LIFTS` times a way home (never with another robot by), then left where it is
+held; a walk goes with it held, its report saying so (`armHeld`), and the
+next withdraw or walk sends it home again, judged afresh from where it is
+held. Never a way out (#708's, a tip toward the hand), a carry's way to its
+pose (#682), nor the line out along the fingers. No word moved: "something
+holds it" says it, and a step reads "stepped".
 
 **Flown** (one Vast pod, an AMD EPYC 7B13, Python 3.12.3, osmesa, beside
 0fb85dc2; the dev box replays its flights):
@@ -12800,7 +12926,7 @@ way to its pose (#682), nor the line out along the fingers. No word moved:
 - Ben's bar, the hands checks at 0-31 and 32-127 and the tour's five jobs:
   609 of 736 with 5 falls, the base's, every flight the base's to the step:
   none of their ways home is a walk's hand-over that shoves. On the rule as
-  first built, watching a withdraw's too, the door lost a pass (above). The
+  first built, watching a withdraw's too, the door lost a pass (112). The
   hands checks at 32 set-outs a job held out by its commit's seed: 125 of
   160 with 4 falls, the base's, every flight.
 - The loop's charge after a job that left the hand at the knob or the lever
@@ -12812,13 +12938,12 @@ way to its pose (#682), nor the line out along the fingers. No word moved:
   flight for flight -- 5 fall in the withdraw (the rule's cost).
 - The station's checks (36 starts round the standoff, 140 seats, 16 lost
   near): the base's, every row -- the plug-in's and the unplug's ways home
-  are a withdraw's, unwatched (watching them, the rule as first built moved
-  one seat's unplug, 0.3 s sooner).
+  are a withdraw's, unwatched until #818 (watching them, the rule as first
+  built moved one seat's unplug, 0.3 s sooner).
 - The pair's recorded day: the committed fixture's, line for line but its
   charge rows' wall-clock stamps, on both trees.
-- The reviews' three changes since (the caller now waiting on a way home
-  says whether it is watched, a way home begun counts from nothing, one
-  still to be read home at its rest watched too) moved none of it: the bar's
+- The reviews' changes since (a way home begun counts from nothing, one still
+  to be read home at its rest is watched too) moved none of it: the bar's
   736 flights, the 171's 35 with a hold or drawn, the charge set's 48, the
   withdraw set's 24 and the station's 199 rows are the rule's as first
   flown, end state for end state.
@@ -12830,6 +12955,124 @@ raise, which the rule does not watch; and the line out into the torso
 (133-188 N in 9 of the drawer's 44 flights), a press of the robot on itself
 that pushes nothing over but is no way to treat a gripper: a line out judged
 against the trunk, as #722 judges a way out, is not built.
+
+## A withdraw's way home that shoves the body over (issue #818)
+
+Until #818 a `withdraw`'s way home was not watched for a shove: its word is
+the arm's, and on #693's rule as first built one bar pass of 736 was lost to
+it (door 112, whose jaw dragged across a panel that gave). After a far
+set-down the checkout's robot then fell backward on it, 12 of 896 flights on
+c84cb9c3, and so did the robots' own door and chest procedures, 2 of 36
+flights from Luca's live start of 12-09
+(`~/pluggybot-training/loop-1212/c30-r6/`; what follows,
+`~/pluggybot-training/loop-1215/b33-818/`).
+
+**Why.** The hand is open and empty. Backed out 8 cm it swings home in joint
+space, and its lower jaw comes down on the counter's edge 0.5-1.7 s into the
+withdraw. The arm's command walks on, the top pushes the hand up and back,
+and the robot falls backward 1.2-2.1 s after the arm has read it for 0.2 s.
+The stall's and the tilt's holds come too late: at the tilt's, the two of the
+robots' own had 4-5 cm of balance left, and fell.
+
+**What the arm reads.** Ten of those twelve checkouts and both of the robots'
+own were flown again. In all twelve flights the arm read 15 N m away from the
+hand for 0.2 s with the centre of mass still 7.5-9.5 cm inside the soles. But
+`_tipping` is taken along the line from the stance to the hand. A hand by the
+robot's side that pushes a counter AHEAD, 30-37 N at 0.7 m, tips the body
+back 20-25 N m and read -4 to -16, as of a pull toward it. So the push is
+taken about the heels too (z f_x - x f_z in the stance frame), and the
+greater of the two is held to the line, one count for both.
+
+**Held at the line, the same flights stood** (armed from outside at the
+falling withdraw, nothing else changed): no fall in any of the twelve, the
+centre of mass at least 4.2 cm inside in the 7 s after. Eight arms came home
+by the raise, and three of the ten checkouts then passed. One flight of the
+robots' own fell 365 s later, its hand left held on the counter's top
+(another robot by, so never raised) and sent home again from there by the
+chest's first `withdraw`: that push is read over the heels alone. With both
+readings it stood, and passed its door and its chest.
+
+**What it must not take.** A drag the way home begins with: a jaw dragged off
+a door or a lid on its line out passes 15 N m for up to 0.4 s in 24 of the
+hands' checks' 1,024 flights, and comes back past it in joint space for 0.13 s
+at most but once (0.21 s): the line counts in joint space alone. And a tip
+FORWARD, however hard: 13 of 22 recorded doors' jaws pull the body ahead
+14-34 N m on the way home. So a hand caught UNDER a cart's deck on its way
+home still pulls the robot over forward (one flight of the shelf job). A push
+first MET on the way home is held though the robot would have stood: over the
+2,752 flights of our checks and of the chest kept on 49bb3fd6, the line away
+from the hand is passed so on 9 ways home. None tipped the robot over (one
+came as it was already going over its toes), and two were in lids that passed.
+
+**Raised straight up, whatever its turn.** The rule's first bar lost two
+passes of 547 (640 flights), both in the place laid. The hand that has just
+laid the plate comes home open, its jaw down in the plate at 46-49 N m; the
+arm as it was swept on through it, and the rule holds it there and raises it
+out. But that arm's shoulder stood at its inner stop, and the trunk swayed
+0.8 deg further for 0.3 s. Asked for the raise's place and its turn both, the
+solver gave up some of each: the hand went 4-7 cm aside for 4 up, the jaw
+knocked the plate by its rim, and the arm, `BLOCKED_M` short of its raise, was
+left held, where the program stops. Three of those flights, each flown on from
+one state just before the hold (cm the plate moved;
+`~/pluggybot-training/loop-1215/b34-raise/vary/`; it may end 2.5 from its
+place):
+
+| | no rule | turn kept | turn let go | back along its way |
+|---|---|---|---|---|
+| store 558070279 | 0.1, laid | 3.0, left held | 0.0, laid | 0.0, laid |
+| lobby 26 | 0.2, laid | 1.8, left held | 0.0, laid | 0.0, laid |
+| hall 184534573 (held twice; its plate dropped earlier, so never laid) | 1.3 | 4.1, left held | 0.1 | 0.2, then left held: dragged 26 |
+
+So a raise a push began keeps its line. From the tick the solver's own miss
+passes `RAISE_OFF_M` its turn is let go for the rest of it, and a raise that
+can keep both is the one it was, bit for bit. Let go, it is solved on from
+where its joints were last told (0.003-0.022 rad a tick at the tables and a
+lid), and none is told to turn faster than `RAISE_RATE`: a door had held an arm
+past its own stops, where the place alone asked its wrist 0.31 rad round in one
+tick (0.13 with the turn kept). Raised back along the arm's own last stretch
+home instead, the hand keeps off the plate too, but that stretch need not
+climb: a door's came home the side way, up, and back along it the hand went
+down 22 cm.
+
+**Only a raise a push began.** In 3,620 flights 220 had a raise, and in 204 of
+them only the older holds began it: a stall (163), an arm held at its rest, a
+lean of the trunk. Those raises keep their turn and are what they were: they
+bring their arms home, and let go there too a flight would go another way from
+there on for no reason of this rule's. Let go on a lean's raise as well, the
+hands' check on door 50090, left held at 20 deg, opened to 82 (one flight). On
+the bar's pod (below) the older holds began 216 raises in 211 flights, and with
+the turn kept 8 of them, in 8 flights, left the hand more than 3 mm off its
+line: 5 after a lean, 3 after a stall, door 50090's the worst at 83 mm.
+
+**Its check stays the line's.** An arm `BLOCKED_M` from its raise's point is
+left held (`_raise_short`). Judged by where its joints were told to put the
+hand, as this round had it first, a raise reads the same once its turn is let
+go (the solver's miss 4 mm at most), but one out of its arm's reach, a hand
+stretched up to 1.6 m, counts as followed and is sent home over the very thing
+that held it. Judged so, 3 of the pod's 253 raises would read otherwise, each
+one that kept its turn.
+
+**What the bar read** (B34: 2,444 flights on one pod, a67c41f7 against
+49bb3fd6; `~/pluggybot-training/loop-1215/b34-raise/pod/`). Ben's bar is a
+tie: 557 passes and 1 fall of 640 on both trees, every job the same on both
+halves, the one fall the same sealed drawer's on both. Lobby 26, one of the
+three flights the raise was shaped on, is among the bar's draws: it passes on
+both trees, and failed on `loop-818`. The station passed 192 of 192 on both,
+and the table job's 256 fresh draws passed 215 and 216, with no fall on
+either. The robots' own door and chest procedures (Luca's live start of 12-09, as C30 made
+it again), flown at 256 fresh noise keys on 883be7c9, the code they were
+written for, fell 10 times without this branch's change to `src/` and once
+with it (Fisher's exact test, one-sided, p = 0.0054; 9 falls gone, none new),
+and passed 246 and 255; the door's own job passed 100 in both. The rule held a
+way home in 63 flights. Of the 253 raises flown, whatever held the arm, 248
+went home and 5 were left held. A turn was let go 27 times in 23 flights:
+kept, it would have left the hand 3.5-18 mm off its line; let go, the hand
+stayed within 2.0 mm, and no joint was told more than 0.031 rad in a tick. Of
+the 764 flights also flown on `loop-818`, 758 end the same to the last bit,
+and each of the 6 that moved let a turn go.
+
+**What it leaves.** With another robot by, a held arm is never raised, so its
+hand lies where it was held until the next way home starts from there.
 
 ## A way home whose arm stalls (issue #693's withdraw case)
 
@@ -12866,7 +13109,7 @@ rest, its drivers not yet read -- what the code has always done, where the
 words said "once it is home". Flown with the stand never asked, V2's four
 fell at nearly the same instants; asked only once the drivers read the arm
 home, all four; with `HELD_S` cut to 0.2 or 0.1 s, all four. U2's tip guard
-moved onto the `withdraw` (the hand-over's, `watch_home`) took two of them.
+moved onto the `withdraw` (the hand-over's then) took two of them.
 
 **What tells a stall from a catch.** Over Ben's bar on 9ee9298b (736
 flights, 1,234 ways home, the lag at 0.05 s samples) the door check's first
@@ -12973,8 +13216,8 @@ the top's push up shove the body back. Four shapes:
   fell.
 
 **What the robot reads.** The arm's own reading of a shove (`_shoved`, a
-walk's hand-over's) reads the drag as a tip TOWARD the hand, -1 to +6 N m
-(the top pushes the hand up): blind. The stall's count is reset or cut off.
+walk's hand-over's then, along the hand's bearing alone) reads the drag as a
+tip TOWARD the hand, -1 to +6 N m (the top pushes the hand up): blind. The stall's count is reset or cut off.
 What tells is the trunk tipping back off the posture its legs hold, as its
 IMU reads it, the arm held back as it does: past 2 deg 0.42-1.34 s before
 every fall of the first two shapes, the drivers 0.42-0.95 rad behind the
@@ -15645,6 +15888,109 @@ the carry pose, and nothing cleared them once the robot had turned away.
   mapped that the camera saw only beside a held hand (an open drawer, or a
   cupboard door while its handle is held; let go, the next three level frames
   in view lay it again).
+
+## A turned carry arrives once turned (issue #767)
+
+A procedure's `move_hand` given a new turn (`fx..jz`) with little or no move
+of its place read "arrived" once its place was within `ARRIVE_M`, while its
+hand was still turning -- and its COMMAND too: `_line` walks a command's turn
+at `HAND_TURN` (1 rad/s), and the held-back clock and the arrival read the
+command's place alone. #767's flight on the bare floor (the robot at its
+keyframe, `tests/test_turned_carry.py`'s): a turn on the spot of 7.5 deg read
+"arrived" 0.11 s in, its command 1.2 deg short of the turn asked and its
+fingers 4.8 deg into the 7.3 their way turns; the next move, keeping its turn
+(a carry keeps the turn its command was asked, never the hand's: #493), kept
+that command's and ended 1.21 deg off the way asked. Holding the table's plate
+at the kitchen's shelf (A2's probe, the plate's trip from the pass at draw
+4160 with its pre-tilt), the turn read "arrived" 0.03 s in, its command 0.101
+rad short and the fingers turned 0.13 deg, and the walk's hand-over carried
+the command's turn: the pre-tilt never applied.
+
+**The rule** (`Reach._held`). Only a procedure's carry asked a turn (a
+`verb`'s given `turns`) changes. Its command is there once its place AND its
+turn are, and the held-back clock starts then: from its place's, a turn longer
+than `HELD_BACK_S` takes at `HAND_TURN` (57 deg) would be held back while its
+command still turned. It reads "arrived" once the hand is within `ARRIVE_M`
+and within `ARRIVE_ROT` of its goal's turn beyond two allowances, else "held
+back" `HELD_BACK_S` on, its report saying which held it (`heldBy`) and how
+far its turn was off (`turnRad`); held back by its turn, the verb says how far
+off ("your left hand got there, but ended 7 deg off the turn asked",
+`steps.MOVE_TURN_SHORT`), any way and never why. The allowances, each a turn
+no hand still turning is (the review of #767's first form): the turn its solve
+misses it by this tick -- a carry goes on with its solve up to `HOLD_ROT_TOL`
+off (0.2 rad: #493's lid arc at the wrist's end missed 7-14 deg), and judged
+against the goal's turn alone such a carry, its hand where its arm turns it,
+could never arrive -- and the hand's own turn off the one its carry keeps as
+the carry began, the sag it carried in: a move that writes out the turn it
+already keeps, as Rowan's door procedures did, is judged as one asked a turn,
+and a load holding its wrist past 0.1 rad would read held back where a move
+given no turn arrives.
+
+**The tolerance is the solve's own**, `arms.REACH_ROT_TOL` (0.1 rad), as
+`ARRIVE_M` is its place's (1 cm, `REACH_POS_TOL`), and the evidence keeps it
+no tighter: holding the cube, the plate, the cup or the fork, the hand sat
+0.001-0.048 rad off its kept turn as 23 plain carries of our references
+arrived, the plate's steady at 0.03-0.04 over their last seconds -- its sag,
+which a tolerance under about 0.05 would read as held back -- and the solve
+stops refining a turn once within `IK_ROT_TOL` (0.02).
+In free air the hand follows a turning command 0.01-0.03 rad behind and
+settles within 0.01 rad 0.1-0.2 s after its command stops.
+
+**Its limits** (the review of the rule's second form; none flown live, each
+stated as what the rule cannot tell, never as what causes it):
+- a turn asked smaller than its allowance -- about 6 deg, more by the sag
+  carried in and the solve's miss -- can read "arrived" with the hand not
+  turned at all, as long as its place is there;
+- a retry of a turn just held back by it carries that offset in as its sag
+  (the carry before left its command at the turn asked), so it reads
+  "arrived" with the hand still where it was held. The next step, unbuilt:
+  no sag allowance where the carry before ended held back by its turn, or a
+  cap on it near the held plate's 0.05 rad;
+- a load that grows along a turned path -- a lid gripped light and heavy at
+  its arc's top, where #493's wrist gave 0.1-0.15 rad -- was never carried in
+  as sag, and can read "held back" by its turn where it arrived before;
+- a path's points are still left on their place (`ways`), their turns still
+  coming, as before: only its end waits for its turn.
+
+A slow, soft hand is not held back by its own lag, flown (`c/soft_c19.py`, the
+bare floor, from #767's reach): turns on the spot of 40, 80 and -50 deg at a
+stiffness of 1.0, 0.3, 0.2 and 0.1 all arrived, 1.5-4.3 s in, the true
+fingers 2.4-5.2 deg off the way asked -- where today's code read "arrived"
+0.3-1.0 s in with them 0.4-12 deg into the turn, 37.8-81.3 deg off it: #767
+at full size.
+
+**What it does.** #767's flight: the turn arrives at 0.14 s, the tick its
+command's turn gets there, its fingers 1.79 deg off the way asked (the arm's
+own lag behind a command that no longer has one), and the next move, keeping
+its turn, ends 0.30 deg off it (1.21 before). A2's probe at draws 4160-4162:
+the pre-tilt arrived 0.15-0.21 s in, its command whole, the hand 0.028-0.042
+rad off it, the fingers turned 6.0-7.4 deg (0.11-0.17 before, 0.03-0.05 s in);
+the plate was laid on all three, 0.7-1.9 cm off, where before it was laid on
+two and dropped on the third -- one draw, no measured gain.
+What it lets through: a hand within 0.1 rad of its turn and still closing on
+it reads "arrived" -- the arm's lag, 1.8 deg there -- and the next move
+finishes it, keeping the whole turn.
+
+**Bit for bit, by construction and flown:** the loop's own carries (a
+charge's plug carried to the port turns; `evaluation.opener`'s lid arc), and
+every carry that keeps its turn. None of our references asks a turn (an ast
+scan of `solutions.PROCEDURES`, its `LIBRARY` and `hands_check`'s procedures),
+and a sample of them ended in the same state on both trees, end hashes equal:
+the hands checks of the lid, the table, the drawer, the door and the cube at
+set-outs 0-2, the pass and the kitchen's shelf from the tour at draws 0-1, and
+two of the station's approaches, whose plug-in is the loop's own turned carry
+(21 flights a tree). The robots' own: none of X5's 200 live tries asks one;
+of 592 distinct sources in five live exports (11-14 to 11-25), two did,
+Rowan's door procedures of 11-15 (it ran once, and fell at its 38th step) and
+11-25 (refused, nested too deep), each restating its reach's turn. The first,
+flown as the door's job from the store at draws 0-1, ended the same on both
+trees: its reaches never got its hand out, so its turned move read "not out".
+
+Measured on the dev box (an Intel i5-9600KF, osmesa),
+`~/pluggybot-training/loop-1126b/c19-turn/`: `c/turnrec.py` records every
+carry passively (end states equal with it and without), `c/turn_c19.py` and
+`c/back_c19.py` fly #767's flight, `c/run_a2.sh` A2's probe, and
+`c/chain_fix.sh` the sample on both trees (`c/compare.py` reads it).
 
 ## Debugging workflow that worked
 

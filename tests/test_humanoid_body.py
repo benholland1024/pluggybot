@@ -264,11 +264,8 @@ class _Homing:
   def carry_pose(self, side):
     return np.array([0.15, 0.25, 0.0, 2.0, -1.0, -1.0])
 
-  def retreat(self, side, approach=None, watch=False) -> None:
+  def retreat(self, side, approach=None) -> None:
     self.sent, self.steps = True, 0
-    #: ...and whether each way home was a walk's hand-over's, watched for a
-    #: shove (#693's live family, `Reach.retreat(watch=)`)
-    self.watched = dict(getattr(self, "watched", {}), **{side: watch})
     if self.log is not None:
       self.log.append(("retreat", side, self.at()))
 
@@ -317,8 +314,8 @@ class _Out(_Homing):
         end = self.lifts.get(s, "distance")
         self.report[s] = dict(end) if isinstance(end, dict) else {"why": end}
 
-  def retreat(self, side, approach=None, watch=False) -> None:
-    super().retreat(side, approach, watch)
+  def retreat(self, side, approach=None) -> None:
+    super().retreat(side, approach)
     self.phase[side] = "rest" if self.carry_q[side] is None else "carried"
 
   def hold_posture(self, height, pitch) -> None:
@@ -384,8 +381,8 @@ class _HomingOut(_Out):
     super().__init__(grippers, out, log, at)
     self.n_home, self.since = n, {}
 
-  def retreat(self, side, approach=None, watch=False) -> None:
-    super().retreat(side, approach, watch)
+  def retreat(self, side, approach=None) -> None:
+    super().retreat(side, approach)
     self.homing[side], self.since[side] = True, self.steps
 
   def step(self) -> None:
@@ -428,7 +425,7 @@ def test_a_walk_takes_the_legs_with_an_arm_held_as_it_is(monkeypatch):
     if steps > 5000:
       raise AssertionError("the walk's hand-over waited on an arm left held")
   m.reach.on_step = bounded
-  m.reach.retreat = lambda side, approach=None, watch=False: None
+  m.reach.retreat = lambda side, approach=None: None
   body.run(m.to_walk_routine())
   assert m.legs == "walk"
 
@@ -455,7 +452,7 @@ def test_a_walks_hand_over_takes_home_the_waist_an_arm_left_held_kept_turned(mon
   m.reach.hold_posture = hold_posture
   m.reach.waist_home = lambda: not m.reach.posture[2:].any()
 
-  def held_again(side, approach=None, watch=False):
+  def held_again(side, approach=None):
     # ...its way home held at once, as with another robot by, and the stand it
     # asks keeping the waist (`_stand_at_ease`, #785's option 1)
     m.reach.phase[side] = "held"
@@ -531,46 +528,6 @@ def test_a_get_up_in_the_hand_overs_wait_spends_none_of_its_budget(monkeypatch):
   assert m.falls == 1 and len(stood) == 1 and m.legs == "walk"
   assert float(body.data.time) - stood[0] >= hmi.STAND_BACK_S - 1e-9, (
     "the walker took the legs as the get-up stood")
-
-
-def test_a_walks_hand_over_has_its_ways_home_watched_for_a_shove_and_a_withdraw_never():
-  """#693's live family: the 11-18 wake's falls in a `step` right after a pull
-  toward the body came in the walk's hand-over, whose way home is held where
-  what its arm reads would tip the body away from the hand (`Reach._shoved`)
-  -- sent home watched (`retreat(watch=True)`) -- and a withdraw's never,
-  its word the arm's: held there, a reference's withdraw read "held" and its
-  run ended with the door 28 deg open, where it went on to 94 (the bar's
-  door 112)."""
-  body = body_for(*_floor())
-  m = body.mission
-  log = []
-  m.reach = _Out(_opened(m.reach.grippers), ("left",), log, lambda: float(body.data.time))
-  body.run(m.to_walk_routine())
-  assert m.legs == "walk" and m.reach.watched == {"left": True}
-  body = body_for(*_floor())
-  m = body.mission
-  m.reach = _Homing(30, _opened(m.reach.grippers))
-  m.reach.phase["left"] = "hold"
-  assert body.run(body.release_routine("left")) == "home"
-  assert m.reach.watched == {"left": False}
-
-
-def test_a_walks_hand_over_watches_a_way_home_still_to_be_read_home_at_its_rest():
-  """Review 3: the hand-over sent home only the arms not at their rest, so one
-  whose rest was commanded and not yet read home (`homing`) -- a way home
-  under way that the rule covers -- kept the watch of whoever began it."""
-  body = body_for(*_floor())
-  m = body.mission
-  log = []
-  m.reach = _Out(_opened(m.reach.grippers), (), log, lambda: float(body.data.time))
-  m.reach.homing["right"] = True
-
-  def over(steps):
-    if steps >= 5:
-      m.reach.homing["right"] = False
-  m.reach.on_step = over
-  body.run(m.to_walk_routine())
-  assert m.legs == "walk" and m.reach.watched == {"right": True}
 
 
 def test_a_get_ups_stand_is_read_a_step_before_any_fall_after_it():
@@ -732,8 +689,8 @@ class _Homeward(_Out):
     self.posture = np.array(posture, dtype=float)
     self.waiting = False
 
-  def retreat(self, side, approach=None, watch=False) -> None:
-    _Homing.retreat(self, side, approach, watch)
+  def retreat(self, side, approach=None) -> None:
+    _Homing.retreat(self, side, approach)
     self.phase[side] = "home"
     if self.posture.any() and not self.ahead:
       self.waiting = True
