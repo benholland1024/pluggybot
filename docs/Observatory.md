@@ -20,12 +20,20 @@ the same on `loop-staging` 8a52a815 and on this branch. One sentence is new: a
   and the robot fell, and the `reach` read "you fell on the way there, and let
   go".
 - After: "your left hand stopped on its way out: it pressed on something and
-  would have tipped you away from it; as it stopped, its grip was … cm from
+  would have tipped you away from it; as it stopped, its grip was 12.0 cm from
   where you asked".
 A `withdraw` whose back-out this change holds then goes as any held way home:
 home, read ok as before, or left held, read false with today's "your left arm
-did not get home: something holds it there". How often each sentence came on
-each tree of the pod: (the pod's reading goes here).
+did not get home: something holds it there". On the pod (1,540 flights on each
+tree, every verb's ending counted), the base read the new sentence 0 times and
+the branch 5: once each at the drawers at 50118, 78 and 60078, twice at 50121.
+"Something holds it there" came 8 times on the base and 9 on the branch; "you
+fell on the way there, and let go" 2 and 1; "you fell on the way home" 2 and 0;
+#708's "it caught on something, which would have tipped you toward it" 108 and
+106; the push stop's own "it pushed on something before it got there" 144 and
+146; and "your left gripper closed on nothing it holds" 89 and 66, because five
+of the doors the branch opened had closed on nothing five or six times each on
+the base.
 
 **The change** (`Reach.push_stopped`, `from_push`, `_sent`, `_dragged`;
 SimNotes, "A hand a push stopped, dragged on its next move"). Until now nothing
@@ -41,16 +49,34 @@ arm is also more than 0.2 rad behind its command, stopped where its drivers
 read it, with the new words; the back-out as a way home is, raised 5 cm and
 sent home again. ⚠ The lag clause was chosen after seeing one flight (the
 drawer at set-out 22, whose way out slid its jaw off the top and passed), so
-Ben's bar cannot test it; the pod's unseen set can. The back-out has no such
-clause: the prototype lost the door's pass at set-out 84 on a back-out that
-read as the five doors it won did.
+Ben's bar cannot test it; the pod's unseen set did (below). The back-out has no
+such clause: the prototype lost the door's pass at set-out 84 on a back-out
+that read as the five doors it won did, and so does the branch.
 
 **Why.** Three falls at drawer set-outs nobody had flown before (B33, the loop
 of 12-18): a reach stopped on a push, and the next move of that arm dragged
 the jaw over the drawer cabinet's top until the robot went over, twice on a
 reach's way out and once on a `withdraw`'s back-out.
 
-**Measured**: (the pod's reading goes here).
+**Measured** on one pod, with both trees flown on it: `loop-staging` 8a52a815
+and this branch's 38cbd8c2, 1,540 flights each, in 70 minutes, for $0.78
+(`~/pluggybot-training/loop-1218/a48-pressed/read48.txt`). Ben's bar is met:
+1,019 passes and 4 falls of 1,216 on the base, 1,023 passes and 3 falls on the
+branch, and no held-out job or offered kind is worse. The change acted in 10
+of the bar's flights, the ten named before the pod flew. On a held back-out,
+five doors that failed on the base passed (the hands check's 0 and 26, the big
+check's 68, 96 and 112), one door that passed failed (the big check's 84), and
+three doors kept their grade. On a held way out, the drawer at 78 failed
+instead of falling. The four known falls (the drawers at 50082, 50118 and
+50121, and the door draw 969350635) no longer fell, and 50118 passed. Beside
+the bar, on drawer and door checks nobody had flown (set-outs 60000-60127, 128
+of each): the drawers kept 80 passes and lost their one fall, at 60078, a way
+out the lag clause held (41.3 N m, its arm 0.36 rad behind). That is the first
+test of that clause on flights nobody had seen. The doors kept 103 passes: one
+door won (60014) and one lost (60125), both on a held back-out. Their one fall
+(60039) is the same on both trees, in a `move_hand` long after its back-out
+got home. The 64 flights where the change cannot act ended on the base's state
+to the last bit. No faults and no missing rows.
 
 **What the period is for.**
 - **The acceptance**: no `fall` row in a `reach` or a `withdraw` that comes

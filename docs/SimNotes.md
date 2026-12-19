@@ -16053,7 +16053,7 @@ behind its command (`TIP_BACK_LAG_RAD`): a hand that slides lets its arm keep
 up, and one that drags holds it back. P2 keeps drawer 22's pass and still
 holds 50118, 50121 and the drawer at 78. ⚠ That clause was chosen after
 seeing drawer 22, so the bar's draws cannot test it; the pod's unseen set
-(drawer and door checks at set-outs nobody had flown) is where it is tested.
+(drawer and door checks at set-outs nobody had flown) tested it (below).
 P2 still loses the door at 84: its back-out read as the five doors it won
 did (the arm 0.79 rad behind its command against 0.80-0.82, 40.7 N m against
 39.9-46.8), so no clause of the arm's lag tells them apart, and the bar
@@ -16067,6 +16067,27 @@ of the 65 moves began from a hand a shut had eased, after the prototype's
 three way-out stops the next reach read under the line, and no reach in the
 bar ran out of its patience (`REACH_PATIENCE_S`, 20 s) with its arm still on
 its way.
+
+**Measured on the pod.** One pod flew both trees, `loop-staging` 8a52a815 and
+the branch's 38cbd8c2, 1,540 flights each
+(`~/pluggybot-training/loop-1218/a48-pressed/read48.txt`). Ben's bar is met:
+1,019 -> 1,023 passes and 4 -> 3 falls of 1,216, and no job is worse. The rule
+acted in the ten flights of the bar it could act in, each first at the tick
+the base's record said it would. On the back-out it acted at nine doors: five
+failed doors passed, the door at 84 lost its pass, and three kept their grade.
+On the way out it acted at the drawer at 78, whose fall became a fail. The
+four known falls (the drawers at 50082, 50118 and 50121, and the door draw
+969350635) fell no more, and 50118 passed. On the unseen drawer and door
+checks (set-outs 60000-60127, 128 of each, read beside the bar), four ways out
+began from a marked hand. The rule held one, the drawer at 60078 (41.3 N m,
+its arm 0.36 rad behind), and its fall became a fail. It left the other three
+alone, and none of them fell. That is the lag clause's first test on flights
+nobody had seen: it lost no drawer's pass, and no way out from a marked hand
+fell. The back-out was
+held at five unseen doors and one drawer. One door was won (60014) and one
+lost (60125), so a held back-out wins and loses doors both ways: in the bar
+it won 5 and lost 1, and on the unseen doors it won 1 and lost 1. The 64
+flights the rule cannot act in ended on the base's state to the last bit.
 
 **What is true now** (`Reach.push_stopped`, `from_push`, `_sent`, `_dragged`;
 `tests/test_hands.py`): a hand held where a reach's push stopped it is marked
