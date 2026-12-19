@@ -2428,11 +2428,13 @@ def test_a_shut_that_eases_a_hand_a_push_stopped_leaves_it_marked(then):
 
 
 @pytest.mark.parametrize("stop", ["caught", "halt"])
-def test_a_reach_from_a_marked_hand_takes_its_mark_however_soon_it_stops(stop):
-  """#821's review: the reach that sends a hand a push stopped takes its mark
-  as it is accepted -- stopped before the loop has ticked on it, caught
-  (#708) or by a stop condition (`halt`), it is `blocked` again, and a
-  withdraw from there begins from no push."""
+def test_a_way_out_from_a_marked_hand_stopped_on_its_way_leaves_it_marked(stop):
+  """#821's review 2: the reach that sends a hand a push stopped takes its
+  mark as it is accepted, and a way out stopped on its way -- caught (#708),
+  pressed, or by a stop condition (`halt`) -- gives it back as it began: a
+  stop condition already true halted it where the push had left the hand,
+  and unmarked, the withdraw after it backed out unwatched. A way out from a
+  hand never marked, and a way in, leave it unmarked."""
   r, rc = _stopped_on_a_push()
   assert r.reach("left", _accepting(r)) and r.from_push["left"]
   assert not r.push_stopped["left"]
@@ -2440,10 +2442,24 @@ def test_a_reach_from_a_marked_hand_takes_its_mark_however_soon_it_stops(stop):
     r._struck("left")
   else:
     assert r.halt("left", "until")
-  assert r.phase["left"] == "blocked", "the premise"
+  assert r.phase["left"] == "blocked" and r.push_stopped["left"]
   r._update(0.01)
   r.retreat("left")
-  assert r.phase["left"] == "retreat" and not r.from_push["left"]
+  assert r.phase["left"] == "retreat" and r.from_push["left"]
+  # ...never one from a hand stopped out of its reach
+  r, rc = _stopped_on_a_push("reach")
+  assert r.reach("left", _accepting(r)) and not r.from_push["left"]
+  if stop == "caught":
+    r._struck("left")
+  else:
+    assert r.halt("left", "until")
+  assert r.phase["left"] == "blocked" and not r.push_stopped["left"]
+  # ...nor a way in halted: its way out is over, and the hand where it went
+  r, rc = _stopped_on_a_push()
+  assert r.reach("left", _accepting(r)) and r.from_push["left"]
+  r.phase["left"] = "approach"
+  assert r.halt("left", "until") and r.phase["left"] == "blocked"
+  assert not r.push_stopped["left"]
 
 
 @pytest.mark.parametrize("move", ["carry", "pull", "set_joints", "move_goal"])
@@ -2485,7 +2501,8 @@ def _out_from_a_push(lag):
   return r, rc, follow
 
 
-def test_a_way_out_from_a_hand_stopped_on_a_push_stops_where_its_arm_is_once_it_drags_on_it():
+@pytest.mark.parametrize("posture", ["in the posture it was asked", "still taking it"])
+def test_a_way_out_from_a_hand_stopped_on_a_push_stops_where_its_arm_is_once_it_drags_on_it(posture):
   """#821 (drawer set-outs 50118 and 50121): a reach stopped on a push, the
   hand eased onto the cabinet's top (#750), and the next reach's way out
   dragged it there, its arm's reading tipping the body away from the hand
@@ -2496,9 +2513,14 @@ def test_a_way_out_from_a_hand_stopped_on_a_push_stops_where_its_arm_is_once_it_
   than `TIP_BACK_LAG_RAD` behind its command, for `HOME_TIP_S` running,
   stops as #708's catch stops one (`_struck`): `blocked`, held where its
   drivers read its arm, the body in the posture it has got to -- and says
-  it pressed."""
+  it pressed. ⚠ Whether or not the body has its posture yet (#821's review
+  2): the three falls dragged with the body 0.21-0.30 rad off the posture it
+  was asked, and #708's own posture clause holds a catch at most 0.03 s
+  (`OUT_TIP_S`), under this hold."""
   from pluggybot.humanoid import reach as rc
   r, _, follow = _out_from_a_push(lag=1.5 * rc.TIP_BACK_LAG_RAD)
+  if posture == "still taking it":
+    r.posture = r.posture_now() + np.array([0.0, 0.25, 0.0])
   past = 1.05 * rc.HOME_TIP_NM / 0.9 * AWAY          # past the line at the hand's height, 0.9 m
   ticks = round(rc.HOME_TIP_S / 0.01)
   for k in range(ticks - 1):

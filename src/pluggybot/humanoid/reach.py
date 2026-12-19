@@ -1794,12 +1794,13 @@ class Reach:
     #: `_struck`) or "pressed" (on its way out, `_dragged`); None where none
     #: stopped it so. Words alone read it.
     self.stopped: dict[str, dict | None] = {s: None for s in hm.SIDES}
-    #: ...and whether each hand is held where a push (`stopped` "pushed") or
-    #: a press ("pressed") stopped it, its arm sent nowhere since -- a refused
-    #: call and a shut's `ease` leave it so, every call that sends the arm
-    #: takes it (`_sent`) -- and whether the way out or back-out under way
-    #: began from one (#821, `_dragged`); and how long that move has dragged
-    #: on what the hand pushed, running (`HOME_TIP_S`).
+    #: ...and whether each hand is held where a push stopped it (`stopped`
+    #: "pushed") -- a refused call and a shut's `ease` leave it so, every call
+    #: that sends the arm takes it (`_sent`), and a way out from such a hand
+    #: stopped on its way (`halt`: caught, "pressed", a stop condition) gives
+    #: it back -- and whether the way out or back-out under way began from one
+    #: (#821, `_dragged`); and how long that move has dragged on what the
+    #: hand pushed, running (`HOME_TIP_S`).
     self.push_stopped = {s: False for s in hm.SIDES}
     self.from_push = {s: False for s in hm.SIDES}
     self._drag = {s: 0.0 for s in hm.SIDES}
@@ -2435,6 +2436,11 @@ class Reach:
     self.goal[side], self.cmd[side] = HandGoal(pos.copy(), rot.copy(), k), HandGoal(pos, rot, k)
     self.q_to[side] = self.q_cmd[side].copy()
     self.outs[side] = []
+    # ...a way out from a hand a push stopped, stopped on its way -- caught,
+    # pressed, or by a stop condition -- leaves the hand marked as it began
+    # (#821's review 2: halted at once, the hand was left where it pressed,
+    # and the withdraw after backed out unwatched)
+    self.push_stopped[side] = self.from_push[side]
     self.phase[side] = "blocked"
     return True
 
@@ -2485,27 +2491,24 @@ class Reach:
     self.q_cmd[side] = self.sensed[self.self_model.arm[side]].copy()
     self.halt(side, "blocked")
     self.stopped[side] = {"by": by}
-    # ...a hand that pressed is held where it pressed, as one a push stopped
-    # (#821's review: unmarked, the withdraw after it backed out unwatched)
-    self.push_stopped[side] = by == "pressed"
 
   def _sent(self, side: str, watched: bool = False) -> None:
-    """A hand's arm sent somewhere (#821): held no longer where a push or a
-    press stopped it (`push_stopped`) -- and the move `watched` for dragging
-    on it (`_dragged`: a way out, a back-out) begun from such a hand, or
-    not (`from_push`), its count from nothing."""
+    """A hand's arm sent somewhere (#821): held no longer where a push
+    stopped it (`push_stopped`) -- and the move `watched` for dragging on it
+    (`_dragged`: a way out, a back-out) begun from such a hand, or not
+    (`from_push`), its count from nothing."""
     self.from_push[side] = watched and self.push_stopped[side]
     self.push_stopped[side], self._drag[side] = False, 0.0
 
   def _dragged(self, side: str, dt: float) -> bool:
     """Whether an arm on its way out (`move`), or backing out along its line
-    before any raise (`retreat`), from a hand held where a push or a press
-    stopped it (`from_push`), drags on what it pushed (#821; SimNotes, "A
-    hand a push stopped, dragged on its next move"): its reading tips the
-    body away from the hand, or back over its heels, past `HOME_TIP_NM`
-    (`_tipping_off`) -- on its way out, with its drivers more than
-    `TIP_BACK_LAG_RAD` behind its command, any joint -- for `HOME_TIP_S`
-    running; `dt` its tick."""
+    before any raise (`retreat`), from a hand held where a push stopped it
+    (`from_push`), drags on what it pushed (#821; SimNotes, "A hand a push
+    stopped, dragged on its next move"): its reading tips the body away from
+    the hand, or back over its heels, past `HOME_TIP_NM` (`_tipping_off`) --
+    on its way out, with its drivers more than `TIP_BACK_LAG_RAD` behind its
+    command, any joint, whether or not the body has its posture yet -- for
+    `HOME_TIP_S` running; `dt` its tick."""
     phase = self.phase[side]
     over = self.from_push[side] and self._tipping_off(side) > HOME_TIP_NM and (
       (phase == "retreat" and not self.lifted[side])

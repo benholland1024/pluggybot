@@ -16054,18 +16054,24 @@ up, and one that drags holds it back. P2 keeps drawer 22's pass and still
 holds 50118, 50121 and the drawer at 78. ⚠ That clause was chosen after
 seeing drawer 22, so the bar's draws cannot test it; the pod's unseen set
 (drawer and door checks at set-outs nobody had flown) is where it is tested.
-The build's review then kept the mark through a shut's ease and set it at the
-rule's own stop on a way out; on the base's records neither moves another
-flight of the bar: none of the 65 moves began from a hand a shut had eased,
-and after the prototype's three way-out stops the next reach read under the
-line.
+P2 still loses the door at 84: its back-out read as the five doors it won
+did (the arm 0.79 rad behind its command against 0.80-0.82, 40.7 N m against
+39.9-46.8), so no clause of the arm's lag tells them apart, and the bar
+counts it. The way out is never gated on the posture: in all three falls the
+body was still 0.21-0.30 rad off the posture it was asked as the hand
+dragged. The build's reviews then kept the mark through a shut's ease and
+gave it back where a way out from the hand stops on its way; on the base's
+records neither moves another flight of the bar: none of the 65 moves began
+from a hand a shut had eased, and after the prototype's three way-out stops
+the next reach read under the line.
 
 **What is true now** (`Reach.push_stopped`, `from_push`, `_sent`, `_dragged`;
-`tests/test_hands.py`): a hand held where a reach's push stopped it, or where
-this rule stopped its way out, is marked so until a call sends its arm
-anywhere (a reach, a withdraw, a carry, a pull, a joint move); a refused call
-and a shut's ease leave it so (#821's review: unmarked there, the hand still
-pressed and the withdraw after backed out unwatched). A way out from such a hand whose
+`tests/test_hands.py`): a hand held where a reach's push stopped it is marked
+so until a call sends its arm anywhere (a reach, a withdraw, a carry, a pull,
+a joint move); a refused call and a shut's ease leave it so, and a way out
+from it that stops on its way (caught, pressed, or by a stop condition) gives
+the mark back (#821's reviews: unmarked there, the hand still pressed and the
+withdraw after backed out unwatched). A way out from such a hand whose
 arm reads a tip of the body away from the hand, or back over its heels, past
 `HOME_TIP_NM` (15 N m), with its drivers more than `TIP_BACK_LAG_RAD` (0.2
 rad) behind its command, for `HOME_TIP_S` (0.2 s) running, stops as #708's
