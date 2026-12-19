@@ -2462,6 +2462,39 @@ def test_a_way_out_from_a_marked_hand_stopped_on_its_way_leaves_it_marked(stop):
   assert not r.push_stopped["left"]
 
 
+@pytest.mark.parametrize("over", ["way out", "back-out"])
+def test_a_move_sent_over_one_from_a_marked_hand_begins_from_it_too(over):
+  """#821's review 3: a reach sent while the way out or the back-out from a
+  hand a push stopped is still under way -- its routine's patience out
+  (`REACH_PATIENCE_S`), the arm still going -- begins from that hand as the
+  move it cut off did: the hand may not be off what it pushed yet. Taken
+  from the hand's mark alone, its way out went unwatched. One sent over the
+  way in after such a way out, or over a way out from a hand never marked,
+  does not."""
+  r, rc = _stopped_on_a_push()
+  if over == "way out":
+    assert r.reach("left", _accepting(r)) and r.from_push["left"]
+    r._update(0.01)
+    assert r.phase["left"] == "move", "the premise: still on its way out"
+  else:
+    r.retreat("left")
+    r._update(0.01)
+    assert r.phase["left"] == "retreat" and not r.lifted["left"], "the premise: backing out"
+  r._drag["left"] = 0.5 * rc.HOME_TIP_S
+  assert r.reach("left", _accepting(r)) and r.phase["left"] == "move"
+  assert r.from_push["left"] and not r.push_stopped["left"]
+  assert r._drag["left"] == 0.0, "its way out has its whole hold"
+  # ...never one sent over the way in that a way out from it went on to
+  r, rc = _stopped_on_a_push()
+  assert r.reach("left", _accepting(r)) and r.from_push["left"]
+  r.phase["left"] = "approach"
+  assert r.reach("left", _accepting(r)) and not r.from_push["left"]
+  # ...nor over a way out from a hand stopped out of its reach
+  r, rc = _stopped_on_a_push("reach")
+  assert r.reach("left", _accepting(r)) and not r.from_push["left"]
+  assert r.reach("left", _accepting(r)) and not r.from_push["left"]
+
+
 @pytest.mark.parametrize("move", ["carry", "pull", "set_joints", "move_goal"])
 def test_a_hand_a_push_stopped_sent_any_other_way_is_marked_no_longer(move):
   """#821's review: every call that sends a hand a push stopped somewhere

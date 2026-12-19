@@ -173,11 +173,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   reach's push stop, left by a refused call and a shut's `ease`, taken by every
   call that sends the arm, `_sent` -- ⚠ a new such call calls it -- and given
   back where a way out from it stops on its way, `halt`: caught, "pressed", a
-  stop condition), a way out or a back-out that reads a tip of the body away
-  from the hand, or back, past `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s)
-  running is held (#821, `from_push`, `_dragged`; "A hand a push stopped,
-  dragged on its next move"): the way out only with its drivers past
-  `TIP_BACK_LAG_RAD` (0.2 rad) behind its command, stopped as #708's catch,
+  stop condition; a reach or withdraw sent over a way out or back-out from it
+  still under way begins from it too), a way out or a back-out that reads a tip
+  of the body away from the hand, or back, past `HOME_TIP_NM` (15 N m) for
+  `HOME_TIP_S` (0.2 s) running is held (#821, `from_push`, `_dragged`; "A hand a
+  push stopped, dragged on its next move"): the way out only with its drivers
+  past `TIP_BACK_LAG_RAD` (0.2 rad) behind its command, stopped as #708's catch,
   "pressed"; the back-out as a way home, raised, never its raise. Dragged on, a
   jaw on a drawer cabinet's top tipped the robot over (3 falls). ⚠ The lag
   clause was chosen after seeing it: without it, a jaw that slid off the top

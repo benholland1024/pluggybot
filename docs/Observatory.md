@@ -33,7 +33,8 @@ watched an arm's next move after a `reach` stopped because its hand pushed on
 something: #708's watch on a way out reads only a pull toward the hand, and a
 back-out along the line in is never watched. Now a way out or a back-out from
 such a hand -- held where the push stopped it, its arm sent nowhere since (a
-shut leaves it so) or a way out from it stopped on its way -- whose arm reads a
+shut leaves it so) or a way out from it stopped on its way, and a reach sent
+over a way out or a back-out from it still under way -- whose arm reads a
 tip of the body away from the hand or back over its heels past 15 N m for 0.2 s
 is held: the way out only while its
 arm is also more than 0.2 rad behind its command, stopped where its drivers

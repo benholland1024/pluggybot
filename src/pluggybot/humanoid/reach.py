@@ -2495,9 +2495,12 @@ class Reach:
   def _sent(self, side: str, watched: bool = False) -> None:
     """A hand's arm sent somewhere (#821): held no longer where a push
     stopped it (`push_stopped`) -- and the move `watched` for dragging on it
-    (`_dragged`: a way out, a back-out) begun from such a hand, or not
-    (`from_push`), its count from nothing."""
-    self.from_push[side] = watched and self.push_stopped[side]
+    (`_dragged`: a way out, a back-out) begun from such a hand, or over a
+    way out or a back-out from one still under way (#821's review 3: its
+    routine's patience out, the arm still going, the hand maybe not off what
+    it pushed), or not (`from_push`), its count from nothing."""
+    going = self.from_push[side] and self.phase[side] in ("move", "retreat")
+    self.from_push[side] = watched and (self.push_stopped[side] or going)
     self.push_stopped[side], self._drag[side] = False, 0.0
 
   def _dragged(self, side: str, dt: float) -> bool:
