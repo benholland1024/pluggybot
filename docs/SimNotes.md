@@ -269,7 +269,8 @@ row. OpenCV's SGBM on the rover's actually rendered stereo pair, in the best
 case stereo gets, found disparity on 49.7 % of the scan row at 593 mm median
 error against a 50 mm cell: flat painted walls are the classic no-disparity
 case. So the robots carry a 2D LIDAR (`perception/lidar.py`) and cameras,
-and stereo went (Parts.md). **A sensor that never fails cannot teach you
+and stereo went (Parts.md). Learned depth models fail the same blank walls
+("Depth from the cameras alone, scored"). **A sensor that never fails cannot teach you
 which behaviours depend on it**: this gap survived seven milestones because
 ground-truth depth always works. Every sensor that feeds an estimate is now
 the part's ("The map stays true under drift").
@@ -15991,6 +15992,84 @@ Measured on the dev box (an Intel i5-9600KF, osmesa),
 carry passively (end states equal with it and without), `c/turn_c19.py` and
 `c/back_c19.py` fly #767's flight, `c/run_a2.sh` A2's probe, and
 `c/chain_fix.sh` the sample on both trees (`c/compare.py` reads it).
+
+## Depth from the cameras alone, scored (issue #816)
+
+Stage 1 asked whether a learned depth model reading the cameras the robot
+carries could lay the head LIDAR's band (`scripts/depth_spike.py`,
+`scripts/depth_score.py`). There were 30 fixed places, pictured by the site's
+eye page (the agreed test) and by MuJoCo (a cross-check), with MuJoCo's depth
+at the same pose as the truth. Every band was read by the LIDAR's rule: per
+bearing, the nearest surface 0.15-2.2 m over the floor, a camera's thousands
+of points a bearing read robustly (the 2nd percentile, then the median within
+10 cm, from at least 5 points). It was scored on the bearings where the truth
+sees a surface within 3 m, against Ben's bars: 90 % of them read, a median
+error of 10 cm, and the plain wall passing on its own.
+
+![The couch and the plain wall at 2 m: the eye page's picture, the truth,
+FoundationStereo, MoGe-2 scaled from the floor and the D435's simulated
+frame, 0-4 m](figures/depth_blank_wall.png)
+
+(The pictures, every model's predictions, their runners and the report:
+`~/pluggybot-training/issue-816/`.)
+
+- **Nothing passed on the eye's renders** (17 models: SGBM and five learned
+  stereo models on a 50 mm pair at the D435, and eleven monocular ones, raw
+  and scaled from the floor). The eye draws a blank wall as one flat colour.
+  Stereo reads nothing there, or something arbitrary: FoundationStereo read
+  0.63 of the bearings at 3.4 cm pooled, and 0.37 of the plain wall's, 1.9 m
+  off. A monocular model guesses a wall's distance: MoGe-2 scaled from the
+  floor read 0.81 at 5.7 cm pooled, and was 82 cm off on the plain wall.
+- **MuJoCo's renders flatter stereo.** Their lights leave a gradient across a
+  wall, which FoundationStereo and its fast variant match (0.94 at 2.3 cm and
+  0.92 at 5.4 cm pooled). They still miss the inside wall at 1 m by 86 cm and
+  MuJoCo's plain-box fence by 1.9 m: read the per-place rows, never only the
+  pooled one.
+- **The D435's simulated frame passes** by the same rule on the colour view's
+  bearings (0.96 at 0.2 cm, the plain wall and the dark rooms included). It
+  is MuJoCo's depth with the part's noise, shadow and 0.28-3 m range, so it
+  passes wherever that model of the part holds; its projector is the texture
+  every passive camera lacks.
+- **A view with nothing to judge depth by tests nothing** (Ben's rule,
+  applied after the run). Every view of the plain wall, and the colour views
+  of the inside wall, the station and the storeroom (a counter's plain front
+  over the floor), hold only flat colour, at most a wall's foot: at 0.5 m the
+  stereo pair's two pictures differ in 4 of 921,600 pixels. Re-pooled over
+  the views that hold an object of known size or a surface stereo can match
+  (`~/pluggybot-training/issue-816/runners/fair_pool.py`), DA3 Mono L scaled
+  from the floor reads 0.97 at 6.9 cm in the eye's colour view, and
+  FoundationStereo 0.91 at 1.0 cm and SGT 0.91 at 0.9 cm in MuJoCo's; nothing
+  passes in the navigation view. Which kind passes depends on how the world
+  is drawn.
+- **Two places' dressing is not the geometry.** The workshop's table and the
+  lab's bench are solid boxes to the floor in MuJoCo, which the LIDAR sees,
+  and tables on legs in the eye, which `look` sees. The scorer leaves them out
+  of every pool (`MISMATCHED`).
+- **A floor-scaled row is one draw of its fit.** Where little clear floor is
+  in view, a fit comes and goes between draws, and one place moved DA3
+  Metric's pooled colour row between 0.84 at 22 cm and 0.91 at 43 cm. Each
+  fit draws from a stream keyed to its model, view and place (`fit_rng`), so a
+  row does not depend on what else a run scores.
+- **Cost.** On an RTX 3090 FoundationStereo takes 2.2 s a pair,
+  Fast-FoundationStereo 67 ms, and the monocular models 30 ms to 0.45 s a
+  frame. FoundationStereo and SGT do not fit in the GTX 1660 SUPER's 6 GB. On
+  four threads of an i7-8700 the monocular models take 1.1 s (DA2 Small) to
+  62 s (Depth Pro) a frame. ⚠ On the 1660 half precision runs about 4 times
+  SLOWER than full (no tensor cores), and a model whose own code picks it ran
+  14-72 times slower there than on the 3090: Depth Pro's checkpoint is stored
+  fp16, which transformers 5 loads as stored, and UniK3D's `infer` and
+  Fast-FoundationStereo's layers autocast. Run a model on the dev box's GPU in
+  full precision.
+
+What is true now: on the agreed test, no camera the robot carries lays the
+LIDAR's band through a learned model. On the views that hold a cue, one does
+in each renderer, a different kind in each, so the sim cannot say which would
+on a real camera. The D435's own band does in its view, within 3 m, in the
+sim, but flown in place of the LIDAR it did not keep the robot's position as
+the LIDAR's ring does: one forward view covers too little of the world
+(#816's stage 2, closed unmerged; its notes are on the branch
+`issue-816-stage-2`). Before a perception test, check that every trial holds
+the cue success needs.
 
 ## Debugging workflow that worked
 
