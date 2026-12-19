@@ -14389,7 +14389,9 @@ the base's slid off it; the withdraw's way home dragged the jaw over the
 counter's top at 27-79 N, the stand came as its command read home with the
 jaw still caught, and the robot went over backward. After an eased stop, a
 next reach's way out, a shut or a carry begins from where the hand is; after
-one whose solve missed, from its command, as before. A
+one whose solve missed, from its command, as before; a way out or a back-out
+from either is watched for what it drags on ("A hand a push stopped, dragged
+on its next move", #821). A
 stop out of reach holds its command as before. The stop's report reads the
 hand a tick after the stop, so its numbers can move by about 0.1 cm and 1-2 N
 where it is eased.
@@ -16003,6 +16005,109 @@ Measured on the dev box (an Intel i5-9600KF, osmesa),
 carry passively (end states equal with it and without), `c/turn_c19.py` and
 `c/back_c19.py` fly #767's flight, `c/run_a2.sh` A2's probe, and
 `c/chain_fix.sh` the sample on both trees (`c/compare.py` reads it).
+
+## A hand a push stopped, dragged on its next move (issue #821)
+
+**What happened.** B33's flights for #818 (the loop of 12-18) found three
+falls at drawer set-outs nobody had flown before, 50082, 50118 and 50121, and
+`loop-staging` 8a52a815 falls the same way at each, to the last bit. In each,
+a reach stopped on its way in because its hand pushed on something, and the
+next move of that arm dragged the hand over the drawer cabinet's top until
+the robot went over. Read off the robot's own arm and IMU, every arm tick
+(`~/pluggybot-training/loop-1218/a48-pressed/kit48/rec48.py`, passive):
+- *50118 and 50121: the next reach's way out.* The stop eased the hand onto
+  the top (#750), pressing at about 14 N, and the procedure reached again from
+  there, its new posture asked at once. As the arm walked out the hand dragged
+  on the top: at 50118, what the arm read tipped the body away from the hand
+  12 N m as the way out began, 34 N m 0.2 s later and 47 N m by 0.5 s, while
+  the arm fell 0.10 -> 0.25 -> 0.47 rad behind its command and the trunk
+  rolled 2.7 -> 5.2 deg. It went over 1.2 s after the way out began. #708's
+  watch on a way out reads only a pull toward the hand.
+- *50082: the withdraw's back-out.* The stop could not ease the hand (its
+  solve missed past `REPLAN_M`), so the jaw pressed on the top at 49-61 N
+  through three refused reaches, 2.4 s. The withdraw then backed the hand out
+  along its line, dragging the jaw: 13-58 N m away from the hand, the trunk
+  rolling 2.9 -> 4.6 deg, the arm reading up to 137 N. Its way home then asked
+  the stand's rise and the robot went over. No rule watches a back-out (#818:
+  a jaw drags off a door or a lid there and lets go).
+
+**How often a hand moves on from a push stop.** Over B37's base bar (1,216
+flights of 21efb8c9, whose body is 8a52a815's), a hand a reach stopped on a
+push moved again 65 times in 59 flights: 8 ways out (one fell: the drawer at
+78, #750's own fall, below) and 57 back-outs. In the robots' own History on
+the live box (12-12 to 12-16), 43 reaches stopped on a push, all Rowan's: 42
+were followed by a withdraw, each of which got home, and one by a reach that
+#708 caught. None fell.
+
+**The rule, chosen on the base's rows.** Prototypes patched into the base for
+these flights alone (`c/cf48.py`) were flown on the three falls and on every
+flight of the bar where they acted. P1 held a way out or a back-out from a
+hand a push stopped, not moved since, once what its arm read tipped the body
+away from the hand or back past 15 N m for 0.2 s (#818's line and hold). It
+acted in 11 flights of the bar and the three falls, saved all three falls
+(one passed) and the drawer at 78, and turned five failed doors into passes;
+but it lost two passes: a door at 84, and the drawer at 22, whose second
+reach slid its jaw off the top at 16 N m, its arm 0.08 rad behind its
+command. P2 asks the way out for one thing more, its arm more than 0.2 rad
+behind its command (`TIP_BACK_LAG_RAD`): a hand that slides lets its arm keep
+up, and one that drags holds it back. P2 keeps drawer 22's pass and still
+holds 50118, 50121 and the drawer at 78. ⚠ That clause was chosen after
+seeing drawer 22, so the bar's draws cannot test it; the pod's unseen set
+(drawer and door checks at set-outs nobody had flown) tested it (below).
+P2 still loses the door at 84: its back-out read as the five doors it won
+did (the arm 0.79 rad behind its command against 0.80-0.82, 40.7 N m against
+39.9-46.8), so no clause of the arm's lag tells them apart, and the bar
+counts it. The way out is never gated on the posture: in all three falls the
+body was still 0.21-0.30 rad off the posture it was asked as the hand
+dragged. The build's reviews then kept the mark through a shut's ease, gave
+it back where a way out from the hand stops on its way, and let a reach sent
+over a way out or a back-out from it still under way begin from it too; on
+the base's records none of the three moves another flight of the bar: none
+of the 65 moves began from a hand a shut had eased, after the prototype's
+three way-out stops the next reach read under the line, and no reach in the
+bar ran out of its patience (`REACH_PATIENCE_S`, 20 s) with its arm still on
+its way.
+
+**Measured on the pod.** One pod flew both trees, `loop-staging` 8a52a815 and
+the branch's 38cbd8c2, 1,540 flights each
+(`~/pluggybot-training/loop-1218/a48-pressed/read48.txt`). Ben's bar is met:
+1,019 -> 1,023 passes and 4 -> 3 falls of 1,216, and no job is worse. The rule
+acted in the ten flights of the bar it could act in, each first at the tick
+the base's record said it would. On the back-out it acted at nine doors: five
+failed doors passed, the door at 84 lost its pass, and three kept their grade.
+On the way out it acted at the drawer at 78, whose fall became a fail. The
+four known falls (the drawers at 50082, 50118 and 50121, and the door draw
+969350635) fell no more, and 50118 passed. On the unseen drawer and door
+checks (set-outs 60000-60127, 128 of each, read beside the bar), four ways out
+began from a marked hand. The rule held one, the drawer at 60078 (41.3 N m,
+its arm 0.36 rad behind), and its fall became a fail. It left the other three
+alone, and none of them fell. That is the lag clause's first test on flights
+nobody had seen: it lost no drawer's pass, and no way out from a marked hand
+fell. The back-out was
+held at five unseen doors and one drawer. One door was won (60014) and one
+lost (60125), so a held back-out wins and loses doors both ways: in the bar
+it won 5 and lost 1, and on the unseen doors it won 1 and lost 1. The 64
+flights the rule cannot act in ended on the base's state to the last bit.
+
+**What is true now** (`Reach.push_stopped`, `from_push`, `_sent`, `_dragged`;
+`tests/test_hands.py`): a hand held where a reach's push stopped it is marked
+so until a call sends its arm anywhere (a reach, a withdraw, a carry, a pull,
+a joint move); a refused call and a shut's ease leave it so, and a way out
+from it that stops on its way (caught, pressed, or by a stop condition) gives
+the mark back (#821's reviews: unmarked there, the hand still pressed and the
+withdraw after backed out unwatched); a reach sent over a way out or a
+back-out from such a hand, still under way, begins from it as that move did.
+A way out from such a hand whose
+arm reads a tip of the body away from the hand, or back over its heels, past
+`HOME_TIP_NM` (15 N m), with its drivers more than `TIP_BACK_LAG_RAD` (0.2
+rad) behind its command, for `HOME_TIP_S` (0.2 s) running, stops as #708's
+catch stops one: held where its drivers read the arm, the body in the
+posture it has got to, saying "it pressed on something and would have tipped
+you away from it". A back-out from such a hand that reads the same tip for
+the same time, whatever its lag, is held as a way home is: eased, raised 5 cm
+and sent home again, its raise never held so. Every other way out and
+back-out is as it was. The build reads each tick's own readings, a tick
+(0.01 s) ahead of the prototypes, which read the tick before.
 
 ## Debugging workflow that worked
 
