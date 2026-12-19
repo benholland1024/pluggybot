@@ -16054,10 +16054,18 @@ up, and one that drags holds it back. P2 keeps drawer 22's pass and still
 holds 50118, 50121 and the drawer at 78. ⚠ That clause was chosen after
 seeing drawer 22, so the bar's draws cannot test it; the pod's unseen set
 (drawer and door checks at set-outs nobody had flown) is where it is tested.
+The build's review then kept the mark through a shut's ease and set it at the
+rule's own stop on a way out; on the base's records neither moves another
+flight of the bar: none of the 65 moves began from a hand a shut had eased,
+and after the prototype's three way-out stops the next reach read under the
+line.
 
-**What is true now** (`Reach.push_stopped`, `from_push`, `_dragged`;
-`tests/test_hands.py`): a hand a reach stopped on a push is marked so until
-its arm moves; refused reaches leave it so. A way out from such a hand whose
+**What is true now** (`Reach.push_stopped`, `from_push`, `_sent`, `_dragged`;
+`tests/test_hands.py`): a hand held where a reach's push stopped it, or where
+this rule stopped its way out, is marked so until a call sends its arm
+anywhere (a reach, a withdraw, a carry, a pull, a joint move); a refused call
+and a shut's ease leave it so (#821's review: unmarked there, the hand still
+pressed and the withdraw after backed out unwatched). A way out from such a hand whose
 arm reads a tip of the body away from the hand, or back over its heels, past
 `HOME_TIP_NM` (15 N m), with its drivers more than `TIP_BACK_LAG_RAD` (0.2
 rad) behind its command, for `HOME_TIP_S` (0.2 s) running, stops as #708's

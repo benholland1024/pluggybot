@@ -1794,11 +1794,12 @@ class Reach:
     #: `_struck`) or "pressed" (on its way out, `_dragged`); None where none
     #: stopped it so. Words alone read it.
     self.stopped: dict[str, dict | None] = {s: None for s in hm.SIDES}
-    #: ...and whether each hand's last stop was a push (`stopped` "pushed")
-    #: and its arm has not moved since -- refused reaches leave it so -- and
-    #: whether the way out or back-out under way began from one (#821,
-    #: `_dragged`); and how long that move has dragged on what the hand
-    #: pushed, running (`HOME_TIP_S`).
+    #: ...and whether each hand is held where a push (`stopped` "pushed") or
+    #: a press ("pressed") stopped it, its arm sent nowhere since -- a refused
+    #: call and a shut's `ease` leave it so, every call that sends the arm
+    #: takes it (`_sent`) -- and whether the way out or back-out under way
+    #: began from one (#821, `_dragged`); and how long that move has dragged
+    #: on what the hand pushed, running (`HOME_TIP_S`).
     self.push_stopped = {s: False for s in hm.SIDES}
     self.from_push = {s: False for s in hm.SIDES}
     self._drag = {s: 0.0 for s in hm.SIDES}
@@ -2033,9 +2034,8 @@ class Reach:
     self.carry_q[side] = None
     self.slack[side], self.outs[side] = slack, outs
     self.hold_posture(*posture)
-    self._off[side] = self._tip[side] = self._drag[side] = 0.0
-    # ...a way out from a hand a push stopped, not moved since (#821)
-    self.from_push[side] = self.phase[side] == "blocked" and self.push_stopped[side]
+    self._off[side] = self._tip[side] = 0.0
+    self._sent(side, watched=True)
     self.speed[side] = HAND_SPEED
     self.goal[side] = goal
     self.q_to[side] = self.outs[side].pop(0)
@@ -2485,15 +2485,26 @@ class Reach:
     self.q_cmd[side] = self.sensed[self.self_model.arm[side]].copy()
     self.halt(side, "blocked")
     self.stopped[side] = {"by": by}
+    # ...a hand that pressed is held where it pressed, as one a push stopped
+    # (#821's review: unmarked, the withdraw after it backed out unwatched)
+    self.push_stopped[side] = by == "pressed"
+
+  def _sent(self, side: str, watched: bool = False) -> None:
+    """A hand's arm sent somewhere (#821): held no longer where a push or a
+    press stopped it (`push_stopped`) -- and the move `watched` for dragging
+    on it (`_dragged`: a way out, a back-out) begun from such a hand, or
+    not (`from_push`), its count from nothing."""
+    self.from_push[side] = watched and self.push_stopped[side]
+    self.push_stopped[side], self._drag[side] = False, 0.0
 
   def _dragged(self, side: str, dt: float) -> bool:
     """Whether an arm on its way out (`move`), or backing out along its line
-    before any raise (`retreat`), from a hand a reach stopped on a push and
-    that has not moved since (`from_push`), drags on what it pushed (#821;
-    SimNotes, "A hand a push stopped, dragged on its next move"): its reading
-    tips the body away from the hand, or back over its heels, past
-    `HOME_TIP_NM` (`_tipping_off`) -- on its way out, with its drivers more
-    than `TIP_BACK_LAG_RAD` behind its command, any joint -- for `HOME_TIP_S`
+    before any raise (`retreat`), from a hand held where a push or a press
+    stopped it (`from_push`), drags on what it pushed (#821; SimNotes, "A
+    hand a push stopped, dragged on its next move"): its reading tips the
+    body away from the hand, or back over its heels, past `HOME_TIP_NM`
+    (`_tipping_off`) -- on its way out, with its drivers more than
+    `TIP_BACK_LAG_RAD` behind its command, any joint -- for `HOME_TIP_S`
     running; `dt` its tick."""
     phase = self.phase[side]
     over = self.from_push[side] and self._tipping_off(side) > HOME_TIP_NM and (
@@ -2818,6 +2829,7 @@ class Reach:
       # ...its reading the mean it holds: read light on a command whose
       # balance did not close, a replan took the posture withheld (`_held`)
       self.pulls[side]["fm"] = np.asarray(self.force[side], dtype=float).copy()
+    self._sent(side)
     self.report[side] = None
     self.phase[side] = "carry"
     return True
@@ -2896,6 +2908,7 @@ class Reach:
                                  "last": h.copy(), "went": 0.0, "trail": [h.copy()],
                                  "still": 0.0, "anchor": h.copy(), "pinned": 0.0,
                                  "past": [(0.0, 0.0)]}}
+    self._sent(side)
     self.report[side] = None
     self.phase[side] = "carry"
     return True
@@ -3085,6 +3098,7 @@ class Reach:
     self.carry_q[side] = None
     self.q_to[side] = np.asarray(q, dtype=float).copy()
     self.looking[side] = False
+    self._sent(side)
     self.phase[side] = "joints"
     self.homing[side] = False
 
@@ -3100,6 +3114,7 @@ class Reach:
     `pull`, which pushes on what it holds and so never stops for it."""
     self.goal[side].pos = np.asarray(pos, dtype=float)
     self.speed[side] = HAND_SPEED
+    self._sent(side)
     self.phase[side] = "pull"
 
   def retreat(self, side: str, approach: float = APPROACH_M) -> None:
@@ -3108,9 +3123,8 @@ class Reach:
     already goes on."""
     if self.phase[side] in ("rest", "home", "retreat"):
       return
-    self.lifted[side], self._shove[side], self._drag[side] = 0, 0.0, 0.0
-    # ...a back-out from a hand a push stopped, not moved since (#821)
-    self.from_push[side] = self.phase[side] == "blocked" and self.push_stopped[side]
+    self.lifted[side], self._shove[side] = 0, 0.0
+    self._sent(side, watched=True)
     if self.phase[side] in ("joints", "move", "held") or self.cmd[side] is None:
       # an arm moved joint by joint (`set_joints`), still walking out to its
       # pre-grasp, or held where its way home stopped (`HELD_S`), has no
@@ -4572,7 +4586,8 @@ class Reach:
           n_push, n_all, hardest = self._pushes[s]
           self.stopped[s] = ({"by": "pushed", "n": hardest} if 2 * n_push >= n_all
                              else {"by": "reach"})
-          self.push_stopped[s] = self.stopped[s]["by"] == "pushed"
+          # ...marked (#821), and a hand held so already stays so
+          self.push_stopped[s] = self.push_stopped[s] or self.stopped[s]["by"] == "pushed"
           self.cmd[s] = held
           if self.stopped[s]["by"] == "pushed":
             q, ep = self._eased_stop(s, seen[s][0], held)
@@ -4595,8 +4610,6 @@ class Reach:
           else:
             self._go_home(s)
       self.arms[s].command(self.q_cmd[s], sm.gravity(s), stiffness)
-      # ...a hand a push stopped is so until its arm moves (#821)
-      self.push_stopped[s] = self.push_stopped[s] and self.phase[s] == "blocked"
     # ...and the waist to the posture's angle, the trunk above it held as
     # the arms are commanded
     self._turn_waist(dt, sm.waist_gravity())

@@ -27,13 +27,15 @@ home, read ok as before, or left held, read false with today's "your left arm
 did not get home: something holds it there". How often each sentence came on
 each tree of the pod: (the pod's reading goes here).
 
-**The change** (`Reach.push_stopped`, `from_push`, `_dragged`; SimNotes, "A
-hand a push stopped, dragged on its next move"). Until now nothing watched an
-arm's next move after a `reach` stopped because its hand pushed on something:
-#708's watch on a way out reads only a pull toward the hand, and a back-out
-along the line in is never watched. Now a way out or a back-out from such a
-hand, not moved since, whose arm reads a tip of the body away from the hand or
-back over its heels past 15 N m for 0.2 s is held: the way out only while its
+**The change** (`Reach.push_stopped`, `from_push`, `_sent`, `_dragged`;
+SimNotes, "A hand a push stopped, dragged on its next move"). Until now nothing
+watched an arm's next move after a `reach` stopped because its hand pushed on
+something: #708's watch on a way out reads only a pull toward the hand, and a
+back-out along the line in is never watched. Now a way out or a back-out from
+such a hand -- held where the push stopped it, or where this change stopped its
+way out, its arm sent nowhere since (a shut leaves it so) -- whose arm reads a
+tip of the body away from the hand or back over its heels past 15 N m for 0.2 s
+is held: the way out only while its
 arm is also more than 0.2 rad behind its command, stopped where its drivers
 read it, with the new words; the back-out as a way home is, raised 5 cm and
 sent home again. ⚠ The lag clause was chosen after seeing one flight (the
