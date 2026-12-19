@@ -16065,8 +16065,11 @@ What is true now: on the agreed test, no camera the robot carries lays the
 LIDAR's band through a learned model. On the views that hold a cue, one does
 in each renderer, a different kind in each, so the sim cannot say which would
 on a real camera. The D435's own band does in its view, within 3 m, in the
-sim. Before a perception test, check that every trial holds the cue success
-needs.
+sim, but flown in place of the LIDAR it did not keep the robot's position as
+the LIDAR's ring does: one forward view covers too little of the world
+(#816's stage 2, closed unmerged; its notes are on the branch
+`issue-816-stage-2`). Before a perception test, check that every trial holds
+the cue success needs.
 
 ## Debugging workflow that worked
 
