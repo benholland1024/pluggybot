@@ -169,6 +169,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   transient is no catch, ⚠ but in the posture the first tick stops it (held
   0.02 s there, #708's fresh draws fell 3 of 16 for 1). Never on a push or a
   press. ⚠ It reads a push on the robot's own body as the world's.
+- ⚠ From a hand a reach stopped on a push and that has not moved since
+  (`Reach.push_stopped`; refused reaches leave it so), a way out or a back-out
+  that reads a tip of the body away from the hand, or back, past `HOME_TIP_NM`
+  (15 N m) for `HOME_TIP_S` (0.2 s) running is held (#821, `from_push`,
+  `_dragged`; "A hand a push stopped, dragged on its next move"): the way out
+  only with its drivers past `TIP_BACK_LAG_RAD` (0.2 rad) behind its command,
+  stopped as #708's catch, "pressed"; the back-out as a way home, raised, never
+  its raise. Dragged on, a jaw on a drawer cabinet's top tipped the robot over
+  (3 falls). ⚠ The lag clause was chosen after seeing it: without it, a jaw
+  that slid off the top (16 N m, 0.08 rad behind) was held and its pass lost.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the
@@ -229,7 +239,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   along the hand's bearing alone, a hand by the robot's side pushing a counter
   ahead read as a pull toward it, and the robot fell. ⚠ Never a tip forward,
   nor a hand still backing out: a jaw drags off a door so, on ways home that
-  pass.
+  pass (but one from a hand a push stopped, above).
 - ⚠ Any way home, a withdraw's too, is held so where its drivers read the arm
   more than `STALL_RAD` (0.5 rad) off its command for `STALL_S` (0.3 s) running
   (#693, `Reach._stalled`; "A way home whose arm stalls"): walked on, a jaw on

@@ -204,6 +204,8 @@ def test_a_reach_that_does_not_hold_says_the_bodys_own_why():
                     "stand"),
   ({"by": "caught"}, "your right hand stopped on its way out: it caught on something, which would "
                      "have tipped you toward it"),
+  ({"by": "pressed"}, "your right hand stopped on its way out: it pressed on something and would "
+                      "have tipped you away from it"),
   (None, "your right hand stopped short on its way: out of reach from how you truly stand, or "
          "pushing on something")])
 def test_a_reach_that_stopped_short_says_the_cause_its_body_knows(by, said):
@@ -212,9 +214,10 @@ def test_a_reach_that_stopped_short_says_the_cause_its_body_knows(by, said):
   it -- and at the cube Luca read a push on its board (129 of its 140 stops
   the force) as a stance too close, and stepped back. It says the rule its
   body says stopped it (`Body.hand_stopped`): a push on its way in and the
-  force it read, out of reach on its way in, or caught on its way out --
-  each no longer than the words before -- then how far its grip was; both,
-  as before, where the body does not say."""
+  force it read, out of reach on its way in, or caught on its way out, or
+  pressed on what a push stopped it on there (#821) -- each no longer than
+  the words before -- then how far its grip was; both, as before, where the
+  body does not say."""
   class Short(StubBody):
     def reach_routine(self, side, pos, rot=None, stiffness=1.0, patience=20.0, refuse=False):
       return False
@@ -301,12 +304,14 @@ def test_a_hand_caught_on_its_way_out_says_how_far_and_nothing_of_its_fingers():
   """#743's review: a hand caught on its way out never began its line in,
   so asked a turn, it says how far its grip was from where it was asked and
   nothing along or across fingers that had not begun their way -- where one
-  stopped on its line in says both (#711)."""
-  body = _held(0.054, 45.0, holds=False)
-  body.cause = "caught"
-  assert _fly(ABOVE, body)["steps"][-1]["reason"] == (
-    st.REACH_STOPPED_BY["caught"].format(hand="right")
-    + "; as it stopped, its grip was 5.4 cm from where you asked")
+  stopped on its line in says both (#711) -- nor one that pressed on its way
+  out on what a push stopped it on (#821)."""
+  for cause in ("caught", "pressed"):
+    body = _held(0.054, 45.0, holds=False)
+    body.cause = cause
+    assert _fly(ABOVE, body)["steps"][-1]["reason"] == (
+      st.REACH_STOPPED_BY[cause].format(hand="right")
+      + "; as it stopped, its grip was 5.4 cm from where you asked"), cause
   body = _held(0.054, 45.0, holds=False)
   body.cause = "reach"
   assert _fly(ABOVE, body)["steps"][-1]["reason"] == (
@@ -554,6 +559,9 @@ def _bare_reach():
   r._tip = {s: 0.0 for s in hm.SIDES}
   r._shove = {s: 0.0 for s in hm.SIDES}
   r._stall = {s: 0.0 for s in hm.SIDES}
+  # ...nor a hand a push stopped, nor a move begun from one (#821)
+  r.push_stopped, r.from_push = {s: False for s in hm.SIDES}, {s: False for s in hm.SIDES}
+  r._drag = {s: 0.0 for s in hm.SIDES}
   r.slack = {s: True for s in hm.SIDES}
   r.speed = {s: rc.HAND_SPEED for s in hm.SIDES}
   r.pulls = {s: None for s in hm.SIDES}
@@ -2294,7 +2302,8 @@ def test_a_jaw_dragged_off_a_door_never_holds_its_way_home(monkeypatch):
 def test_a_hand_backing_out_is_never_held_for_its_reading():
   """...nor does anything a hand reads on its line OUT of what it held
   (`retreat`): a jaw drags off a door or a lid there past the line for up to
-  0.4 s, and lets go (24 of the base's 1,024 checks, #818)."""
+  0.4 s, and lets go (24 of the base's 1,024 checks, #818) -- but one backing
+  out from a hand a reach stopped on a push (#821, `_dragged`)."""
   from pluggybot.humanoid import reach as rc
   r, _ = _walking_home()
   r.feel(3.0 * rc.HOME_TIP_NM / 0.9 * AWAY)
@@ -2304,6 +2313,179 @@ def test_a_hand_backing_out_is_never_held_for_its_reading():
     told = [r._shoved("left", 0.01) for _ in range(3 * round(rc.HOME_TIP_S / 0.01))]
     assert any(told) == (phase == "home"), phase
   assert r._shove["left"] == 0.0, "its count runs on into the way home"
+
+
+def _stopped_on_a_push(cause="pushed"):
+  """`_coming_in`'s left hand stopped on its line in (`blocked`): by its
+  push (`BLOCKED_N`), eased where it is (#750) -- or, `cause` "reach", out of
+  its reach (`BLOCKED_M`)."""
+  r, rc = _coming_in(0.002, 52.0) if cause == "pushed" else _coming_in(0.05, 10.0)
+  for _ in range(round(rc.BLOCKED_S / 0.01)):
+    r._update(0.01)
+  assert r.phase["left"] == "blocked" and r.stopped["left"]["by"] == cause, "the premise"
+  return r, rc
+
+
+def test_a_hand_a_reach_stopped_on_a_push_is_marked_until_its_arm_moves():
+  """#821: what a way out or a back-out from a hand a reach stopped on a push
+  drags on is watched (`_dragged`) while that hand has not moved since: marked
+  at the stop (`push_stopped`) -- refused reaches, which forget why the last
+  one stopped (#743), leave it so -- taken by the reach or the withdraw that
+  moves it (`from_push`), and gone once it has moved. A hand stopped out of
+  its reach is never marked."""
+  from pluggybot.humanoid.arms import HandGoal
+  goal = HandGoal(np.array([0.45, 0.30, 0.90]), None, 1.0)
+  r, rc = _stopped_on_a_push()
+  assert r.push_stopped["left"] and not r.from_push["left"]
+  # ...a refused reach forgets why the last one stopped, never that a push did
+  r._planned = lambda side, goal, approach, postures, flip, **kw: (None, goal, None, None)
+  assert not r.reach("left", goal) and r.stopped["left"] is None
+  r._update(0.01)
+  assert r.push_stopped["left"] and r.phase["left"] == "blocked"
+  # ...the reach that moves it takes it, and it is gone once the arm moves
+  q = r.q_cmd["left"] + 0.3
+  r._planned = lambda side, goal, approach, postures, flip, **kw: (((0.0, 0.0, 0.0), q, q, True),
+                                                                    goal, None, None)
+  r.way_out = lambda side, q_pre, posture, **kw: [q_pre.copy()]
+  r._returns = lambda side, q_pre, posture: True
+  r._drag["left"] = rc.HOME_TIP_S                    # ...a count an earlier move left
+  assert r.reach("left", goal) and r.phase["left"] == "move" and r.from_push["left"]
+  assert r._drag["left"] == 0.0, "its way out has its whole hold"
+  r._update(0.01)
+  assert not r.push_stopped["left"] and r.from_push["left"]
+  # ...nor once it has moved another way, though the loop has not ticked since
+  r.phase["left"], r.push_stopped["left"] = "blocked", True
+  r.set_joints("left", r.q_cmd["left"] + 0.1)
+  assert r.reach("left", goal) and not r.from_push["left"]
+  # ...and the withdraw's back-out likewise
+  r, rc = _stopped_on_a_push()
+  r.retreat("left")
+  assert r.phase["left"] == "retreat" and r.from_push["left"]
+  r._update(0.01)
+  assert not r.push_stopped["left"]
+  # ...never one stopped out of its reach
+  r, rc = _stopped_on_a_push("reach")
+  assert not r.push_stopped["left"]
+  r.retreat("left")
+  assert r.phase["left"] == "retreat" and not r.from_push["left"]
+
+
+def _out_from_a_push(lag):
+  """`_walking_out`'s arm on its way out from a hand a reach stopped on a
+  push (`from_push`, as `reach` takes it), in the posture it was asked, its
+  way out long enough that no hold a test waits on ends it; and `follow`,
+  which puts its drivers `lag` rad behind its command, every joint."""
+  r, rc = _walking_out()
+  r.posture = r.posture_now()
+  r.from_push["left"] = True
+  r.q_to["left"] = r.q_cmd["left"] + max(1.0, 3.5 * rc.HOME_TIP_S * rc.JOINT_RATE)
+  arm = r.self_model.arm["left"]
+
+  def follow():
+    r.sensed[arm] = r.q_cmd["left"] - lag
+  return r, rc, follow
+
+
+def test_a_way_out_from_a_hand_stopped_on_a_push_stops_where_its_arm_is_once_it_drags_on_it():
+  """#821 (drawer set-outs 50118 and 50121): a reach stopped on a push, the
+  hand eased onto the cabinet's top (#750), and the next reach's way out
+  dragged it there, its arm's reading tipping the body away from the hand
+  20 -> 49 N m in half a second as the arm fell 0.10 -> 0.35 rad behind its
+  command, and the robot went over 1.2 s in. A way out from a hand a reach
+  stopped on a push, not moved since, whose reading tips the body away from
+  the hand or back past `HOME_TIP_NM` (`_tipping_off`) with its drivers more
+  than `TIP_BACK_LAG_RAD` behind its command, for `HOME_TIP_S` running,
+  stops as #708's catch stops one (`_struck`): `blocked`, held where its
+  drivers read its arm, the body in the posture it has got to -- and says
+  it pressed."""
+  from pluggybot.humanoid import reach as rc
+  r, _, follow = _out_from_a_push(lag=1.5 * rc.TIP_BACK_LAG_RAD)
+  past = 1.05 * rc.HOME_TIP_NM / 0.9 * AWAY          # past the line at the hand's height, 0.9 m
+  ticks = round(rc.HOME_TIP_S / 0.01)
+  for k in range(ticks - 1):
+    follow()
+    r.feel(past)
+    r._update(0.01)
+    assert r.phase["left"] == "move", k
+  follow()
+  read = r.sensed[r.self_model.arm["left"]].copy()
+  r.feel(past)
+  r._update(0.01)
+  assert r.phase["left"] == "blocked" and r.stopped["left"] == {"by": "pressed"}
+  assert np.allclose(r.q_cmd["left"], read) and np.allclose(r.q_to["left"], read)
+  left = [q for s, q, k in r.sent if s == "left"]
+  assert np.allclose(left[-1], read), "commanded on past where its drivers read it"
+  assert r.postures[-1] == (-0.16, 0.0, 0.5), "the body held in the posture it has got to"
+
+
+@pytest.mark.parametrize("case", ["follows", "not from a push", "under the line"])
+def test_a_way_out_that_slides_or_is_not_from_a_push_walks_on(case):
+  """#821's ⚠: a way out whose arm follows its command walks on, whatever it
+  reads -- drawer set-out 22's second reach slid its jaw off the top at
+  16 N m, its arm 0.08 rad behind, and passed (held there, it failed) -- and
+  so does one from a hand stopped otherwise, and one under the line."""
+  from pluggybot.humanoid import reach as rc
+  lag = (0.25 if case == "follows" else 1.5) * rc.TIP_BACK_LAG_RAD
+  r, _, follow = _out_from_a_push(lag)
+  r.from_push["left"] = case != "not from a push"
+  line = rc.HOME_TIP_NM / 0.9
+  for k in range(3 * round(rc.HOME_TIP_S / 0.01)):
+    follow()
+    r.feel((0.95 if case == "under the line" else 3.0) * line * AWAY)
+    r._update(0.01)
+    assert r.phase["left"] == "move" and r.stopped["left"] is None, k
+
+
+def test_a_back_out_from_a_hand_stopped_on_a_push_is_held_once_it_drags_on_it(monkeypatch):
+  """#821 (drawer set-out 50082): a reach stopped on a push whose eased stop
+  could not ease (#750's `REPLAN_M`) left the jaw pressing on the cabinet's
+  top at 52-58 N through three refused reaches, and the withdraw's back-out
+  dragged it there, 13-53 N m away from the hand as the trunk rolled 2.8 ->
+  4.8 deg; its way home then asked the stand's rise, and the robot went
+  over. A back-out from a hand a reach stopped on a push, not moved since,
+  whose reading tips the body away from the hand or back past `HOME_TIP_NM`
+  for `HOME_TIP_S` running -- counted from nothing, whatever an earlier move
+  left -- is held as a way home is (`_held_home`): eased, raised and sent
+  home again; its raise is never held so. ⚠ Never one from a hand stopped
+  otherwise: a jaw drags off a door or a lid on its line out past the line
+  for up to 0.4 s, and lets go (`test_a_hand_backing_out_is_never_held_for_its_reading`)."""
+  from pluggybot.humanoid import reach as rc
+  past = 1.05 * rc.HOME_TIP_NM / 0.9 * AWAY
+  ticks = round(rc.HOME_TIP_S / 0.01)
+  r, _ = _stopped_on_a_push()
+  # ...its raise followed (the test's senses put the grip where they did)
+  monkeypatch.setattr(r, "_raise_short", lambda side: False)
+  r._drag["left"] = rc.HOME_TIP_S - 0.01           # ...left by an earlier move
+  r.retreat("left", 0.3)
+  for k in range(ticks - 1):
+    r.feel(past)
+    r._update(0.01)
+    assert r.phase["left"] == "retreat" and r.lifted["left"] == 0, k
+  r.feel(past)
+  r._update(0.01)
+  assert r.phase["left"] == "retreat" and r.lifted["left"] == 1, "held, then raised"
+  raised = 0
+  while r.phase["left"] == "retreat" and raised < 10 * ticks:
+    r.feel(past)
+    r._update(0.01)
+    raised += 1
+  assert raised > ticks and r.phase["left"] == "home", "the premise: a raise longer than the hold"
+  assert r.lifted["left"] == 1, "its raise held for what it read"
+  # ...and one from a hand stopped out of its reach, never
+  r, _ = _stopped_on_a_push("reach")
+  r.retreat("left", 0.3)
+  for k in range(3 * ticks):
+    r.feel(past)
+    r._update(0.01)
+    assert r.phase["left"] == "retreat" and r.lifted["left"] == 0, k
+
+
+def test_a_restart_keeps_a_hand_stopped_on_a_push():
+  """#821: whether a hand a push stopped has moved since, whether the move
+  under way began from one, and its count decide what holds it: a restart
+  keeps them (`Reach.KEPT`)."""
+  from pluggybot.humanoid import reach as rc
+  assert {"push_stopped", "from_push", "_drag"} <= set(rc.Reach.KEPT)
 
 
 def test_a_way_home_begun_anew_has_its_whole_hold(monkeypatch):

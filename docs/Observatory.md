@@ -10,6 +10,51 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — DRAFT, opens when this PR is deployed
+
+**What the robots read.** The prompt `aff39167…` (77,341 characters, 17
+sections) and the session host's hello `74896db2` are unmoved, byte for byte
+the same on `loop-staging` 8a52a815 and on this branch. One sentence is new: a
+`reach` whose way out this change stops reads false with it.
+- Before (the base, the drawer's check at set-out 50118): the way out went on
+  and the robot fell, and the `reach` read "you fell on the way there, and let
+  go".
+- After: "your left hand stopped on its way out: it pressed on something and
+  would have tipped you away from it; as it stopped, its grip was … cm from
+  where you asked".
+A `withdraw` whose back-out this change holds then goes as any held way home:
+home, read ok as before, or left held, read false with today's "your left arm
+did not get home: something holds it there". How often each sentence came on
+each tree of the pod: (the pod's reading goes here).
+
+**The change** (`Reach.push_stopped`, `from_push`, `_dragged`; SimNotes, "A
+hand a push stopped, dragged on its next move"). Until now nothing watched an
+arm's next move after a `reach` stopped because its hand pushed on something:
+#708's watch on a way out reads only a pull toward the hand, and a back-out
+along the line in is never watched. Now a way out or a back-out from such a
+hand, not moved since, whose arm reads a tip of the body away from the hand or
+back over its heels past 15 N m for 0.2 s is held: the way out only while its
+arm is also more than 0.2 rad behind its command, stopped where its drivers
+read it, with the new words; the back-out as a way home is, raised 5 cm and
+sent home again. ⚠ The lag clause was chosen after seeing one flight (the
+drawer at set-out 22, whose way out slid its jaw off the top and passed), so
+Ben's bar cannot test it; the pod's unseen set can.
+
+**Why.** Three falls at drawer set-outs nobody had flown before (B33, the loop
+of 12-18): a reach stopped on a push, and the next move of that arm dragged
+the jaw over the drawer cabinet's top until the robot went over, twice on a
+reach's way out and once on a `withdraw`'s back-out.
+
+**Measured**: (the pod's reading goes here).
+
+**What the period is for.**
+- **The acceptance**: no `fall` row in a `reach` or a `withdraw` that comes
+  right after "it pushed on something before it got there", against the period
+  before. The robots' own push stops were 43 in five days of History (12-12 to
+  12-16), all Rowan's, and none of the moves after them fell: count weeks.
+- **What the new stop costs**: each "it pressed on something" in a run's
+  lines, and what the run did next.
+
 ### Every raise of a held way home goes straight up, whatever held it (#825, B37, `loop-oldraise`) — DRAFT, opens when this PR is deployed
 
 **What the robots read** is unmoved: the prompt `aff39167…` (77,341
