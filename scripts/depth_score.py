@@ -161,10 +161,11 @@ def floor_fit(pred: np.ndarray, zf: np.ndarray, kind: str, rng: np.random.Genera
   return np.where(np.isfinite(out) & (out > 0), out, np.nan)
 
 
-def band(points: np.ndarray, origin: np.ndarray, yaw: float, floor_z: float):
+def band(points: np.ndarray, origin: np.ndarray, yaw: float, floor_z: float,
+         max_range: float = MAX_RANGE):
   """Points (n, 3), world, to the band: per bearing (robot frame) the
-  robust nearest surface's range from `origin`, NaN where none; and which
-  bearings any point was seen on."""
+  robust nearest surface's range from `origin` short of `max_range`, NaN
+  where none; and which bearings any point was seen on."""
   p = points.reshape(-1, 3)
   p = p[np.all(np.isfinite(p), axis=1)]
   v = p[:, :2] - origin[:2]
@@ -173,7 +174,7 @@ def band(points: np.ndarray, origin: np.ndarray, yaw: float, floor_z: float):
   seen = np.zeros(BEARINGS, dtype=bool)
   seen[bins_of(a)] = True
   z = p[:, 2] - floor_z
-  keep = (z >= BAND_M[0] + BAND_RISE * r) & (z <= BAND_M[1]) & (r < MAX_RANGE)
+  keep = (z >= BAND_M[0] + BAND_RISE * r) & (z <= BAND_M[1]) & (r < max_range)
   b, r = bins_of(a[keep]), r[keep]
   out = np.full(BEARINGS, np.nan)
   if not len(b):
