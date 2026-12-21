@@ -3,10 +3,10 @@ held (#769): an iteration is a function of the joints alone, so from there it
 cycles and its cap's joints are known -- returned, and the model posed, as
 the cap would leave them (SimNotes, "A solve ended where its joints come
 back"). Each rule pinned on the robot's model of itself, against the solve
-before #769 copied line for line (`_to_the_cap`), as cheaply as it fails --
-and the cycle's phase on iterations whose cycles are known (`_Walked`): the
-model's grid meets a cycle whose cap falls off its first member only as the
-machine's last bits fall.
+before #769 copied line for line but for #820's step (`_to_the_cap`), as
+cheaply as it fails -- and the cycle's phase on iterations whose cycles are
+known (`_Walked`): the model's grid meets a cycle whose cap falls off its
+first member only as the machine's last bits fall.
 """
 
 import math
@@ -23,20 +23,20 @@ TURNS = {"fwd": arms.FORWARD, "down": arms.DOWN, "none": None}
 
 #: Targets on the model of itself posed at the stand afresh, each solved from
 #: the arm hanging (40 iterations, a tick's) and from each of `reach.SEEDS`
-#: (80, a seeded solve's): among them, as the solve before #769 ran them,
-#: fixed points, cycles whose cap falls on their first member and on another,
+#: (80, a seeded solve's): among them, as `_to_the_cap` runs them, fixed
+#: points, cycles whose cap falls on their first member and on another,
 #: solves that converge and solves capped with no return (picked off a grid
 #: round the arm's reach, 0.15-0.95 m ahead and 0.25-1.65 m up, the robot
 #: posed afresh before each solve). ⚠ The rest of the model is part of the
 #: iteration: the other arm posed elsewhere, its last bits part (a Jacobian is
 #: read through the body's centre of mass).
 TARGETS = [
-  ("left", (0.15, -0.45, 1.65), "fwd"),
-  ("left", (0.15, -0.15, 1.65), "fwd"),
+  ("left", (0.15, -0.45, 1.65), "down"),
+  ("left", (0.15, -0.15, 1.65), "down"),
   ("left", (0.15, -0.45, 0.25), "down"),
   ("left", (0.15, -0.45, 0.25), "fwd"),
   ("left", (0.55, -0.15, 0.25), "down"),
-  ("left", (0.15, -0.45, 1.3), "down"),
+  ("left", (0.15, 0.15, 1.3), "fwd"),
   ("left", (0.15, -0.45, 1.65), "none"),
   ("left", (0.15, -0.15, 0.95), "none"),
   ("right", (0.15, -0.15, 0.95), "fwd"),
@@ -45,10 +45,25 @@ STAND = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
 UPRIGHT = np.array([0.0, 0.0, -1.0])
 
 
+def _step(q, j, e, lo, hi):
+  """#820's step, written apart from the solve's: damped least squares over
+  every joint but those on an end of `lo`..`hi` that the step over the rest
+  would turn past it."""
+  free = np.ones(len(q), dtype=bool)
+  while True:
+    of = j * free
+    dq = of.T @ np.linalg.solve(of @ of.T + arms.IK_DAMPING ** 2 * np.eye(len(e)), e)
+    past = ((q >= hi) & (dq > 0.0)) | ((q <= lo) & (dq < 0.0))
+    if not past.any():
+      return dq
+    free &= ~past
+
+
 def _to_the_cap(sm, side, pos, rot, iters):
-  """The solve before #769, line for line, to its tolerance or its cap; and
-  the iteration its joints first came back to joints it held, with the
-  iteration they came back to (None if never), read beside it."""
+  """The solve before #769, line for line but for its step (#820's,
+  `_step`), to its tolerance or its cap; and the iteration its joints first
+  came back to joints it held, with the iteration they came back to (None if
+  never), read beside it."""
   idx = sm.arm[side]
   lo, hi = sm.ranges[idx, 0] + arms.RANGE_MARGIN, sm.ranges[idx, 1] - arms.RANGE_MARGIN
   q = np.clip(sm.q[idx], lo, hi)
@@ -69,8 +84,7 @@ def _to_the_cap(sm, side, pos, rot, iters):
       j[3:] *= arms.IK_ROT_WEIGHT
     if ep < arms.IK_POS_TOL and er < arms.IK_ROT_TOL:
       break
-    dq = j.T @ np.linalg.solve(j @ j.T + arms.IK_DAMPING ** 2 * np.eye(len(e)), e)
-    dq = np.clip(dq, -arms.IK_STEP, arms.IK_STEP)
+    dq = np.clip(_step(q, j, e, lo, hi), -arms.IK_STEP, arms.IK_STEP)
     q = np.clip(q + dq, lo, hi)
     if back is None:
       at = seen.setdefault(q.tobytes(), k)

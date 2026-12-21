@@ -121,6 +121,18 @@ def _rot_error(want: np.ndarray, have: np.ndarray) -> np.ndarray:
   return v
 
 
+def _ik_step(j: np.ndarray, e: np.ndarray) -> np.ndarray:
+  """The damped least-squares step of the joints that takes `e` off."""
+  return j.T @ np.linalg.solve(j @ j.T + IK_DAMPING ** 2 * np.eye(len(e)), e)
+
+
+def _past_stop(q: np.ndarray, dq: np.ndarray, lo: list, hi: list) -> list[int]:
+  """The joints of `q` on an end of their range, `lo` or `hi`, that `dq`
+  would turn past it. (In floats: numpy round six numbers cost more.)"""
+  return [i for i, (v, d, a, b) in enumerate(zip(q.tolist(), dq.tolist(), lo, hi))
+          if (d > 0.0 and v >= b) or (d < 0.0 and v <= a)]
+
+
 class SelfModel:
   """The robot's model of itself, posed from its senses (module
   docstring): kinematics, Jacobians and the arm's weight off its own
@@ -264,13 +276,19 @@ class SelfModel:
     back"). ⚠ A FUNCTION OF ITS ARGUMENTS, ITS ARM'S START AND THE MODEL AS
     POSED (`d.qpos`) ALONE, keeping nothing from one solve to the next: a
     plan does not make again a goal solve that came back None on the same
-    ones (`reach._goal_arm`'s memo, #788)."""
+    ones (`reach._goal_arm`'s memo, #788). ⚠ A JOINT ON ITS STOP IS ASKED
+    NOTHING PAST IT (#820): where the step would turn one there (`_past_stop`)
+    it is worked out again without that joint, until it turns none. Only cut
+    off at its stop (the clip below), the turn was one the other joints'
+    share had counted on: the answers walked off a place the arm stood near,
+    and one tick then sent a joint 32-167 degrees (SimNotes, "A joint on its
+    stop, left out of the step")."""
     idx = self.arm[side]
     lo, hi = self.ranges[idx, 0] + RANGE_MARGIN, self.ranges[idx, 1] - RANGE_MARGIN
     q = np.clip(self.q[idx], lo, hi)
     self._set_arm(side, q)
     ep, er = np.inf, np.inf
-    held, seen = [q], {q.tobytes(): 0}
+    held, seen, ends = [q], {q.tobytes(): 0}, (lo.tolist(), hi.tolist())
     for k in range(1, iters + 1):
       have_p, have_r = self.grip_pose(side)
       e_p = np.asarray(pos, dtype=float) - have_p
@@ -285,7 +303,10 @@ class SelfModel:
         j[3:] *= IK_ROT_WEIGHT
       if ep < IK_POS_TOL and er < IK_ROT_TOL:
         break
-      dq = j.T @ np.linalg.solve(j @ j.T + IK_DAMPING ** 2 * np.eye(len(e)), e)
+      dq = _ik_step(j, e)
+      while over := _past_stop(q, dq, *ends):
+        j[:, over] = 0.0
+        dq = _ik_step(j, e)
       dq = np.clip(dq, -IK_STEP, IK_STEP)
       q = np.clip(q + dq, lo, hi)
       at = seen.setdefault(q.tobytes(), k)

@@ -72,10 +72,10 @@ def test_the_slab_is_620s_table_where_the_stance_stands_square():
 
 def test_one_posture_is_620s_carry_and_a_turn_comes_first_on_a_line():
   # the plate from our procedure's step, where #620's carry finds the deep bow
-  # that dips into the table, and from 0.30, where it carries clear; the cup
-  # 5 cm to the right, carried only at the served carry's looser tolerance
+  # that dips into the table, and from 0.10, where it carries clear; the cup
+  # 18.8 cm to the right, carried only at the served carry's looser tolerance
   sm, table, reach_m = ws._models("none")
-  for piece, dy in (("plate", -0.26), ("plate", -0.30), ("cup", -0.05)):
+  for piece, dy in (("plate", -0.26), ("plate", -0.10), ("cup", -0.188)):
     side, pick, put, _ = ws.PIECES[piece]
     a, b = np.array(pick) - (0.0, dy, 0.0), np.array(put) - (0.0, dy, 0.0)
     got = ws.plan(sm, side, ha.HandGoal(a, ws.GRIPS["t45"]), table, reach_m)
@@ -91,6 +91,9 @@ def test_one_posture_is_620s_carry_and_a_turn_comes_first_on_a_line():
     if old is not None:
       assert old[0].label() == new[0].label() and np.array_equal(old[1], new[1])
       assert (old[3], old[4]) == (new[2], new[3])
+    else:
+      assert ws.carry_plan(sm, side, order, ws.carry_points(a, b), rot, reach_m, edge=ws.TABLE_GAP,
+                           tol=ws.LOOSE) is not None, "the premise: no posture carries it at either"
   # a carried command turns at `HAND_TURN` while it walks at `HOLD_SPEED`
   r1 = ws.GRIPS["down"]
   pts = ps.line((0.3, 0.2, 0.8), (0.5, 0.2, 0.8), ws.GRIPS["t45"], r1)

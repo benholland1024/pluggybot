@@ -430,7 +430,7 @@ name you change, and read the rules it finds.
   says so after `stopped by SIGTERM`, and every run's end that saves nothing
   (`Keeper.finish`) says `world state: not saved`: a reading keys on both (a
   crash and a second signal end as before, with their own exit lines). ⚠ One
-  physics stretch past the margin (a refused reach's posture search, 6-12 s)
+  physics stretch past the margin (a refused reach's posture search, 8-23 s)
   still carries a stop past the kill; a `stop_grace_period` only adds room.
   ⚠ A stop asked while paused ends the pause (#594,
   `HubLifecycle.stopping`): the world stops at that step and the run's end

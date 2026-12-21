@@ -612,7 +612,8 @@ def posture_for(sm, side, hold, here_label, q_cmd, pos, rot, reach_m):
   """`Reach.posture_for` on the statue: the posture held first, then the
   least bent of `hold`, from which the grip reaches `pos` at `rot` within
   the reach's own tolerance, from the arm as commanded or from the seeds;
-  or None."""
+  or None. ⚠ As it was served before #820: a hand that is out goes on by its
+  own arm alone now (`Reach._kept`), never by a seed's."""
   for p in _hold_first(hold, here_label):
     if not p.ok or np.linalg.norm(pos - p.shoulder[side]) > reach_m + 0.005:
       continue

@@ -28,12 +28,10 @@ from test_hands import _standing_reach
 CUBE = HandGoal(np.array([0.2579879027759353, 0.1503567238605503, 0.7904458145677711]),
                 frame((0.9722479544135956, 0.23393366758275702, -0.0029923752871678293),
                       (-0.23393366758275702, 0.9722479544135956, 0.0)), 1.0)
-#: Rowan's left hand to the cupboard's lever on 11-25 (door_p7) half a turn
-#: round, moved 8 mm out from the stand's shoulder: the stand puts it in
-#: reach at full stretch alone, and the deeper crouch's goal solve finds no
-#: arm at all.
-LEVER = HandGoal(np.array([0.2662, 0.1773, 0.8908]),
-                 frame((1.0, 0.0, 0.0), (0.0, 0.0, -1.0)) @ np.diag([-1.0, -1.0, 1.0]), 1.0)
+#: A lever's grip (Rowan's on the cupboard's on 11-25, door_p7) at the arm's
+#: end, 0.51 m ahead: the stand puts it in reach at full stretch alone, and
+#: the deeper crouch's goal solve finds no arm at all.
+LEVER = HandGoal(np.array([0.51, 0.18, 1.07]), frame((1.0, 0.0, 0.0), (0.0, 0.0, -1.0)), 1.0)
 STAND, CROUCH = rc.REACH_POSTURES[0], (-0.16, 0.0, 0.0)
 
 
@@ -62,7 +60,8 @@ def _counted(monkeypatch):
     # ...a goal solve made, never one the memo answers: on a hit with slack
     # the next solve is the far point's
     memo = kw.get("memo")
-    at["goal"] = memo is None or rc._solve_key(sm, side, goal, start, seeded) not in memo
+    at["goal"] = (memo is None or rc._solve_key(sm, side, goal, start, seeded,
+                                              kw.get("seeds", rc.SEEDS)) not in memo)
     try:
       return f_ga(sm, side, goal, slack, start, seeded, **kw)
     finally:

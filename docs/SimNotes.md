@@ -14825,9 +14825,10 @@ bin on the floor beyond the table's south-east corner, by our reference
 
 A procedure's reach takes the least bent posture its hand gets there from
 (`plan`). At the shop shelf's upper board (0.96 m) a set-down's pre-point
-0.24-0.33 m ahead at 1.07 m is reached only from the deepest bows -- 63 deg
-with the waist turned 60 -- and there the head comes under the board above
-the hands' work, or onto its front edge. Nothing judged the head: #747's
+0.24-0.33 m ahead at 1.07 m was reached only from the deepest bows -- 63 deg
+with the waist turned 60 (since #820's solve 46-54, the waist at most 30) --
+and there the head comes under the board above the hands' work, or onto its
+front edge. Nothing judged the head: #747's
 swing walks the arms alone, #717's bow room bounds a look's bow. The next
 change of posture -- the move in, the press's search, the back-out, the
 withdraw's stand -- rises into the board, the trunk cannot come up while the
@@ -16255,6 +16256,178 @@ robot's position as the LIDAR's ring does: one forward view covers too little
 of the world (#816's stage 2, closed unmerged; its notes are on the branch
 `issue-816-stage-2`). Before a perception test, check that every trial holds
 the cue success needs.
+
+## A joint on its stop, left out of the step (issue #820)
+
+`SelfModel.solve` worked out one step for an arm's six joints together, and
+only then held each at the end of its range. A joint already on its stop that
+the step turned further stayed where it was, and the others still made the
+share that had counted on it: the hand went where the step never meant it to,
+the next iteration began further off, and tick by tick the answers walked away
+from a place the arm stood near, until one fell into another way of folding
+the arm. #820's recorded case is the first 8 cm of a withdraw: the elbow folds
+to its stop as the hand is drawn back 2 mm a tick, the answers lag 6, 10 and 22
+cm, and the 37th sends the shoulder's pitch 77 degrees and the hand 41 cm off,
+where an arm inside its ranges holds that place to 6.5 cm.
+
+**What it did** (49bb3fd6; osmesa). On the shop shelf's two jobs, 384 tries,
+the jaws moved 20 cm or more in 0.1 s in 28 calls of 25 tries (12 withdraws,
+11 reaches, 4 `move_hand`s, a pull): 27 of them were one 10 ms tick's answer,
+which sent a joint 32-167 degrees, and the last a hand that came loose of what
+it had caught on. In 1,200 more tries 61 calls of 52 did; 12 of those 52
+passed, against 957 of the other 1,148. A joint stands on its stop often: in
+20 tries without a jump, at 11 % of the arm loop's solves and 88 % of a plan's.
+
+**The step now.** Where the step would turn a joint past the end of its range
+it stands on (`_past_stop`), that joint is left out -- its column of the
+Jacobian zeroed -- and the step is worked out again for the others, until it
+turns none past: once more in 86 % of such iterations, twice in 13 %, three
+times in 0.3 %, never more (1,626 of those plans' solves). What is left is the
+least squares' own answer to what the other joints can do. ⚠ An iteration that
+turns no joint past its stop is the one it was to the bit (1,513 of 1,513 of
+the plans' solves that met none in those 20 tries), and every iteration is
+still a function of the joints alone, so #769's end and #788's memo hold as
+they did (`tests/test_solve_stop.py`, its oracle given the new step).
+
+**And a start for the arm turned over.** Held at their stops, the answers stay
+in the fold of the arm they begin in, and each of a plan's starts -- the arm
+as it is and seven `SEEDS` -- had the arm at the robot's side. Over the shop
+shelf's upper board the grip a set-down asks is often held by an arm TURNED
+OVER, its shoulder rolled 113-171 degrees, and in places by no other; a plan
+had found that arm by being thrown across to it. With the new step alone one
+plan in eight found none, and took the grip half a turn round (#493): the same
+grip for an empty hand, but what a hand holds is then set down on its head
+(flown: a candle, in one of the first nine tries). So a reach's plan has an
+eighth start, turned over (`PLAN_SEEDS`). A46's loaded set-downs at the upper
+board, the first 120, each planned from a straight stand:
+
+| | half-turned | asked grip: turned over / natural | no bow | bowed 46 deg or more | less bow than the old / more | wall s a plan (longest) |
+|---|---|---|---|---|---|---|
+| the old step | 0 | 113 / 7 | 82 | 35 | | 2.2 (14.4) |
+| the new step alone | 16 | 18 / 86 | 100 | 18 | 20 / 19 | 4.5 (23.4) |
+| both | 0 | 63 / 57 | 109 | 7 | 31 / 1 | 0.8 (8.6) |
+
+A search that finds an arm early is a short one, so the pair's plans cost less
+than the old step's. Where an arm at the side reaches from the same posture it
+is still the plan's (`_ranked`: the nearest the arm as it is). At the lower
+board (60 set-downs) the three plan alike. Over the 20 tries' 1,238 searches
+the old step found an arm in 309, the new one in 451 but none in 20 of those
+309, and with the eighth start in 538, the 20 among them. ⚠ A loaded hand is
+still given the half turn where no arm holds the grip asked: the old step did
+it too, 11 of 1,584 tries with a product on its head. ⚠ Only a plan's: a hand
+that is OUT goes on from the arm it has (`posture_for`, `path_for`, `_look`).
+Given the eighth start too (the review's probe), 14 of 150 random carries of
+an arm at the side took another posture, often a bow of 32-54 degrees, and the
+arm followed its line into none of them; of the seven's own answers it
+followed two, and for six of the 14 they had found none.
+
+**Flown on both parts**, the 25 tries that held the 28 calls: in none did the
+jaws move 20 cm in 0.1 s, 22 passed where 10 had, 47 of their 50 products
+stood placed where 32 had, none fell, and no call ended "out of reach" where
+nine had. (They were picked for their jumps: of the 1,200 one in five fails.)
+A joint's command still moved more than 20 degrees in one tick 11 times, in 8
+of the 25. In nine the hand was told 6 cm or less: an arm held nearly straight
+bent again, or a wrist swung round against its shoulder. The other two were
+one empty hand's: asked 15 cm straight back with its elbow already on its
+stop, a pull sent the shoulder 45 degrees and the jaws 17 cm, said "out of
+reach", and the withdraw after it came back. Nine of the 25 flew on the step
+alone: one throw of 22 cm was left, and a candle was set down on its head.
+
+**What it costs.** An iteration that leaves a joint out works its step out
+again: 107 us of the quiet dev box against 75. A plan that finds an arm finds
+it sooner, so whole flights run as they did: five shop tries on each tree, one
+at a time, 1.638 times real time against 1.646, their plans 14.4 s of wall
+against 24.0, the longest 0.9 s against 6.4. ⚠ A search that finds nothing
+runs every start in every posture, as asked and then half a turn round, and
+stands the world still 1.5-1.9 times as long: 23.1 s against 15.4 for the cube
+of 11-28, 22.2 against 11.6 for a place by the hip, 7.7 against 4.7 for one
+too far ahead with the fingers down. With the plans its words ask, two refused
+reaches went 22 -> 34-36 s, and a third, a drawer's of 12-12 (19 s), is no
+longer refused on the drawing: the new step plans it, in 8. Live, the nine
+reaches refused at their plan in the wakes of 12-12 and 12-13 stood the world
+still 60 s in 17.7 hours of it, three of them 12-16 s each.
+
+**What would take that back**, measured and not built: a solve that has left a
+joint out comes to rest on its stops and seldom comes back bit for bit, so it
+runs to its cap. Ended where no joint moves 1e-6 rad in a step, and the
+damping's matrix made once, the three searches take 13.0, 3.5 and 10.3 s, no
+verdict in them changed. But it ends on a tolerance, which #769 forbids (its
+oracle is what the cap would return), and it parts every flight again: for the
+next change of the solve.
+
+**What it does not mend.** (1) A place no arm of that fold holds still has the
+solve look for another, as in that pull: nothing bounds what one tick may
+answer. (2) The half turn of a loaded hand where no arm holds the grip asked
+(#760). And alone the two parts are not enough: the next section.
+
+## One arm all the way (issue #820)
+
+Flown on the shop shelf's 1,200 tries, the chest's 768 and 160 checks, the new
+step and the start above did what they were for -- 52 of the shelf's tries with
+a jump became 7, the chest's falls 30 of 768 became 10 and its passes 512
+became 619 -- and lost two things nobody had looked for: the shelf's falls went
+from 2 to 20, and `set_table`'s check from 29 of 32 to 21. Flown again on each
+part alone (osmesa, the pod's AVX2), the table's nine and the falls are the
+step's, none the start's.
+
+**One cause at two places.** A solve whose joint meets its stop goes on for the
+others now, and can end with the arm folded the other way -- its shoulder's
+roll 3 degrees, by the side, or 171, over the top -- where the old one gave up
+and found nothing. Two places took "an arm reaches there" for "this arm gets
+there":
+
+- **A plan's pre-grasp.** The goal is solved first and its pre-grasp, 8 cm
+  before it, on from that arm. The table's fork was planned by the side at the
+  fork and over the top before it, its most-turned joint 166-177 degrees apart
+  (20-48 in ordinary plans). The hand went in over the top, no posture let
+  that arm follow the pull home, and the fork was dropped.
+- **A hand that is out, its body taking another posture.** A carry was given
+  the least bent posture from which the arm of ANY start reached its end. Over
+  the shop shelf's upper board the arm was out over the top, the body in its
+  bow; the stand reached too, by an arm 109-224 degrees off. The body rose and
+  the hand could not follow: the middle of its weight, 9 cm inside its soles
+  until then, was past its toes 1.0-1.2 s later. Until then nothing of the
+  robot had touched more than 8 N; the hand met the shelf after.
+
+**The rule**: an arm found counts only where it is the arm it came from, MOVED.
+A plan's arms at its pre-grasp and its goal turn no joint more than 90 degrees
+(`one_arm`, `FOLD_RAD`). A hand that is out takes a posture only where its own
+arm, from no seed, holds it where it is all the way there (`Reach._kept`), and
+goes on from that arm: a carry's and a pull's (`posture_for`, `path_for`) and
+#627's look (`_look`). Where none does, the hand is refused "out of reach", its
+body where it stands.
+
+**Which of a posture's arms, and which posture.** A plan tries every solve of a
+posture before the next posture (`_reached`). Left at the first solve's two
+folds, it bowed for an arm the posture had: over 120 loaded set-downs at the
+shop shelf's upper board the mean bow was 11.8 degrees and 35 went past 30;
+with the goal's other solves first 3.3 and 10, and where the pair had planned
+two folds (24) the base's own posture and arm each time. (The base bows 14.2,
+38 past 30.) And an arm turned over AS FAR AS IT GOES, its shoulder's roll on
+its stop, is a plan's last choice (`_over_on_its_stop`): after one, only a
+posture without a bow is tried for another. At the table's fork it was the
+least bent, where the base turns its waist 30 degrees and reaches by the side;
+from it the hand draws the fork 16 of its 23 cm home. Of 49 recorded table
+reaches the plan took the base's posture and fold in 40 so, in 23 without. The
+plainer line, ANY joint on its stop, did no better and searched 3.6 times as
+long: an arm by the side stands on its lower stop more often than not. The
+start turned over stays: without it 16 of the 120 took the grip half a turn
+round.
+
+**Why one is an angle and the other a walk.** Between a plan's two arms the
+most-turned joint has a gap: 20-48 degrees in one fold and 166-177 in two, as
+flown. Of 1,500 random reaches 1,400 lay within 88 degrees and walked (the hand
+drawn back 5 mm at a time, its arm solved on), 90 lay past 113 in two folds, and
+90 degrees was wrong for the other ten: five pairs of one fold at 92-120, five
+of two at 57-68. For a hand held still under a moving body there is no gap. At 1,504 postures of 15 asks as they
+were flown, the arm solved on from itself every 0.02 s of the body's ramp holds
+its hand, to 2 cm and 0.2 rad, into 286, a joint turned up to 203 degrees in
+the end; judged by its end alone, no joint 90 degrees on, 49 of those are
+refused and 65 taken that lose the hand on the way. Followed every 0.1 s
+(`KEPT_DT`) two are taken wrongly, every 0.2 s three, every 0.4 s 23. How far a
+joint is sent between two samples has no gap either (811 walks that held: 606
+under 20 degrees, 43 past 50): a wrist swings round its singular place with
+the hand still.
 
 ## Debugging workflow that worked
 

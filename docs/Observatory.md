@@ -10,6 +10,71 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The arm's solve leaves out a joint on its stop, a plan has a start for the arm turned over, and a body moves only where the arm that is out follows (#820, C46, `loop-820b`) — opens when this PR is deployed
+
+**What the robots read**: the prompt and the session host's hello are byte
+for byte as they were (`aff39167…`, 77,341 characters, 17 sections, and
+`74896db2`, at `loop-staging` 49bb3fd6), and no line is new.
+
+**The change**, three parts deployed together (`SelfModel.solve`,
+`arms._past_stop`; `reach.PLAN_SEEDS`' last; `reach.one_arm`, `Reach._kept`;
+SimNotes, "A joint on its stop, left out of the step" and "One arm all the
+way"). Where the solve's step would turn a joint past the end of
+its range it stands on, the step is worked out again without that joint: only
+held there after, the others still made the share that had counted on it, the
+answers walked away from a place the arm stood near, and one 10 ms tick could
+send a joint 32-167 degrees and the hand 20 cm or more. And a plan may start
+from an arm turned over, its shoulder rolled past its side, which about half
+the set-downs over the shop shelf's upper board take: with the first part
+alone a solve from the other starts seldom found one, and one plan in eight
+there took the grip half a turn round, with what the hand held upside down.
+
+And an arm found counts only where it is the arm it came from, moved. A solve
+that goes on past a stop can end folded the other way: a plan's hand now waits
+before its goal in the arm it goes in with, an arm turned over as far as it
+goes is taken last, and a hand that is out takes its
+body into another posture only where its own arm holds it all the way. Else the
+move is refused "out of reach", as before where no arm reached, and the body
+stays. With the first two parts alone the shop shelf's 1,200 tries fell 20
+times where 49bb3fd6's fell twice, and `set_table`'s check passed 21 of 32
+where it had passed 29.
+
+**Why** (#820). On the shop shelf's two jobs a try in 23 had such a jump (52
+of 1,200 flown on 49bb3fd6), and 12 of those 52 passed against 957 of the
+other 1,148: a product knocked off its place, or the one in the hand. Nothing
+told the robot of it: its grade did, or its next verb's words.
+
+**Flown** before it was offered, the 25 tries of 384 that had held a jump: none
+jumped again, 22 passed where 10 had, and none fell.
+
+**What it costs.** The pair's day runs as fast as it did (SimNotes), but a
+reach no posture makes searches longer before it says so: 8-23 s of the dev
+box's physics thread where it took 5-15, both robots standing still. Nine
+reaches were refused at their plan in the wakes of 12-12 and 12-13, 60 s of
+standing still in 17.7 hours of the world.
+
+**The counter's recording** (`protocol/telemetry.home_humanoid_counter.jsonl.gz`)
+is made again with this change, on osmesa: the reference opens chest 0 to 62
+degrees and passes as it did. The base's re-flight is the committed file but
+for the sign of a zero in 6 of its 671 lines. The site re-vendors it.
+
+**What it does not mend.** A reach to a place no arm holds still stands at the
+nearest.
+
+**How it is read**: nothing new is logged. Off `procedures.jsonl` and the
+tasks' rows: a `reach`, a `withdraw` or a `move_hand` whose word is "out of
+reach"; a grade that says a product "tipped" or "knocked" beside the period
+before; a fall inside a run.
+
+**What the period is for.**
+- **The acceptance**: the shop shelf's jobs, and a procedure that reaches over
+  an upper board, pass at least as often as in the period before, and no
+  product set down stands on its head but where no arm holds the grip asked
+  (#760).
+- **What would close it**: a fall, or something swept off its place, in a
+  reach or a set-down whose arm was turned over; the served pair under its
+  1.0x while a hand's plan is worked out.
+
 ### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — opens when this PR is deployed
 
 **What the robots read.** The prompt `aff39167…` (77,341 characters, 17

@@ -79,6 +79,26 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   held, with those its cap would end on (#769, `SelfModel.solve`; "A solve
   ended where its joints come back"). ⚠ Never on a tolerance (ended at 1e-9 rad
   of motion, 26 of 38 flights parted from their paths).
+- ⚠ A joint on its stop is asked nothing past it (#820, `arms._past_stop`; "A
+  joint on its stop, left out of the step"): where the solve's step would turn
+  one there, it is worked out again without it. Only clipped after, the others
+  still made the share that had counted on it: the answers walked away from a
+  place the arm stood near, and one tick sent a joint 32-167 deg. ⚠ So a
+  reach's plan has a start turned over, the shoulder rolled past its side
+  (`PLAN_SEEDS`' last): a solve from `SEEDS` seldom finds such an arm now, and
+  without it one loaded set-down in eight over the shop shelf's upper board
+  was planned half a turn round, what the hand held upside down.
+- ⚠ An arm found counts only where it is one arm, MOVED (#820, `one_arm`,
+  `FOLD_RAD`; "One arm all the way"): a solve may now end in the arm's other
+  fold, its shoulder by the side or over the top. A plan's arms at its
+  pre-grasp and its goal are one, every solve of a posture tried before the
+  next posture (else it bows for an arm the posture had); one over the top with
+  its roll on its stop is the last choice (`_over_on_its_stop`: from there the
+  table's fork cannot be drawn home). And a hand that is OUT takes a posture
+  only where its own arm, from no seed, holds it there (`_kept`: `posture_for`,
+  `path_for`, `_look`), else it is refused "out of reach" and the body stays.
+  Given the stand by an arm folded the other way, the body rose out of its
+  bow, its hand still in the shelf, and fell forward 1.2 s later.
 - ⚠ A plan makes no goal solve without slack that its slack pass saw come back
   none (#788, `_goal_arm`'s `memo`, one plan's own; "A plan's no-slack pass,
   remembered"): keyed on that solve's whole input bit for bit (the posed
@@ -140,9 +160,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`ARMS_TOP_Z`). ⚠ Never the loop's own, a posture held or got to, the words'
   own queries, nor a way home. ⚠ The live trunk goes deeper than its walk, ⚠
   and its view drifts through a bow: a reach steps no scan.
-- ⚠ A refusal searches every posture: 6.2-6.6 s of the one physics thread,
-  11.5-12.3 s where the trunk's judgment sends it to full stretch, plus each
-  plan its words ask (#788's memo). ⚠ The loop's own reach is never judged.
+- ⚠ A refusal searches every posture from every start: 8-23 s of the one
+  physics thread on the dev box, by where it asks (5-15 s before #820; SimNotes
+  has what would take it back), plus each plan its words ask (#788's memo). ⚠
+  The loop's own reach is never judged.
 
 ## A hand stopped, and its ways out and home
 

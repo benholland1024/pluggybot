@@ -1556,7 +1556,7 @@ def test_a_carry_keeps_the_turn_it_was_asked_and_a_path_of_turns_keeps_its_postu
   r.phase["left"] = "hold"
   r.grip_now = lambda side: (h.copy(), sagged)
   planned = []
-  r.posture_for = lambda side, pos, rot=None: planned.append(rot) or (0.0, 0.0, 0.0)
+  r.posture_for = lambda side, pos, rot=None, **kw: planned.append(rot) or (0.0, 0.0, 0.0)
   r.path_for = lambda side, poses, rot=None: planned.append(rot) or (0.0, 0.0, 0.0)
   assert r.carry("left", h + [0.0, 0.0, 0.05])
   assert np.allclose(planned[-1], asked) and np.allclose(r.cmd["left"].rot, asked)

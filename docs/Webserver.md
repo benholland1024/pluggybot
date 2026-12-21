@@ -340,7 +340,7 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   signal end as before, with their own exit lines (`vitals: exiting --
   KeyboardInterrupt` for a second signal). ⚠ The residual: a stop is read
   between physics steps, so one stretch of the physics thread longer than
-  the margin -- a refused reach's search of every posture, 6-12 s -- still
+  the margin -- a refused reach's search of every posture, 8-23 s -- still
   carries it past the kill, the last minute's save standing. A
   `stop_grace_period` in the site's compose would only add room (a longer
   bound, or margin over such a stretch); alone it cures nothing, for a wait
