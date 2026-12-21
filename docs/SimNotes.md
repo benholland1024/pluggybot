@@ -269,7 +269,8 @@ row. OpenCV's SGBM on the rover's actually rendered stereo pair, in the best
 case stereo gets, found disparity on 49.7 % of the scan row at 593 mm median
 error against a 50 mm cell: flat painted walls are the classic no-disparity
 case. So the robots carry a 2D LIDAR (`perception/lidar.py`) and cameras,
-and stereo went (Parts.md). **A sensor that never fails cannot teach you
+and stereo went (Parts.md). Learned depth models fail the same blank walls
+("Depth from the cameras alone, scored"). **A sensor that never fails cannot teach you
 which behaviours depend on it**: this gap survived seven milestones because
 ground-truth depth always works. Every sensor that feeds an estimate is now
 the part's ("The map stays true under drift").
@@ -16108,6 +16109,152 @@ the same time, whatever its lag, is held as a way home is: eased, raised 5 cm
 and sent home again, its raise never held so. Every other way out and
 back-out is as it was. The build reads each tick's own readings, a tick
 (0.01 s) ahead of the prototypes, which read the tick before.
+
+## Depth from the cameras alone, scored (issue #816)
+
+Stage 1 asked whether a learned depth model reading the cameras the robot
+carries could lay the head LIDAR's band (`scripts/depth_spike.py`,
+`scripts/depth_score.py`). There were 30 fixed places, pictured by the site's
+eye page (the agreed test) and by MuJoCo (a cross-check), with MuJoCo's depth
+at the same pose as the truth. Every band was read by the LIDAR's rule: per
+bearing, the nearest surface 0.15-2.2 m over the floor, a camera's thousands
+of points a bearing read robustly (the 2nd percentile, then the median within
+10 cm, from at least 5 points). It was scored on the bearings where the truth
+sees a surface within 3 m, against Ben's bars: 90 % of them read, a median
+error of 10 cm, and the plain wall passing on its own.
+
+![The couch and the plain wall at 2 m: the eye page's picture, the truth,
+FoundationStereo, MoGe-2 scaled from the floor and the D435's simulated
+frame, 0-4 m](figures/depth_blank_wall.png)
+
+(The pictures, every model's predictions, their runners and the report:
+`~/pluggybot-training/issue-816/`.)
+
+- **Nothing passed on the eye's renders** (17 models: SGBM and five learned
+  stereo models on a 50 mm pair at the D435, and eleven monocular ones, raw
+  and scaled from the floor). The eye draws a blank wall as one flat colour.
+  Stereo reads nothing there, or something arbitrary: FoundationStereo read
+  0.63 of the bearings at 3.4 cm pooled, and 0.37 of the plain wall's, 1.9 m
+  off. A monocular model guesses a wall's distance: MoGe-2 scaled from the
+  floor read 0.81 at 5.7 cm pooled, and was 82 cm off on the plain wall.
+- **MuJoCo's renders flatter stereo.** Their lights leave a gradient across a
+  wall, which FoundationStereo and its fast variant match (0.94 at 2.3 cm and
+  0.92 at 5.4 cm pooled). They still miss the inside wall at 1 m by 86 cm and
+  MuJoCo's plain-box fence by 1.9 m: read the per-place rows, never only the
+  pooled one.
+- **The D435's simulated frame passes** by the same rule on the colour view's
+  bearings (0.96 at 0.2 cm, the plain wall and the dark rooms included). It
+  is MuJoCo's depth with the part's noise, shadow and 0.28-3 m range, so it
+  passes wherever that model of the part holds; its projector is the texture
+  every passive camera lacks.
+- **A view with nothing to judge depth by tests nothing** (Ben's rule,
+  applied after the run). Every view of the plain wall, and the colour views
+  of the inside wall, the station and the storeroom (a counter's plain front
+  over the floor), hold only flat colour, at most a wall's foot: at 0.5 m the
+  stereo pair's two pictures differ in 4 of 921,600 pixels. Re-pooled over
+  the views that hold an object of known size or a surface stereo can match
+  (`~/pluggybot-training/issue-816/runners/fair_pool.py`), DA3 Mono L scaled
+  from the floor reads 0.97 at 6.9 cm in the eye's colour view, and
+  FoundationStereo 0.91 at 1.0 cm and SGT 0.91 at 0.9 cm in MuJoCo's; nothing
+  passes in the navigation view. Which kind passes depends on how the world
+  is drawn.
+- **Two places' dressing is not the geometry.** The workshop's table and the
+  lab's bench are solid boxes to the floor in MuJoCo, which the LIDAR sees,
+  and tables on legs in the eye, which `look` sees. The scorer leaves them out
+  of every pool (`MISMATCHED`).
+- **A floor-scaled row is one draw of its fit.** Where little clear floor is
+  in view, a fit comes and goes between draws, and one place moved DA3
+  Metric's pooled colour row between 0.84 at 22 cm and 0.91 at 43 cm. Each
+  fit draws from a stream keyed to its model, view and place (`fit_rng`), so a
+  row does not depend on what else a run scores.
+- **Cost.** On an RTX 3090 FoundationStereo takes 2.2 s a pair,
+  Fast-FoundationStereo 67 ms, and the monocular models 30 ms to 0.45 s a
+  frame. FoundationStereo and SGT do not fit in the GTX 1660 SUPER's 6 GB. On
+  four threads of an i7-8700 the monocular models take 1.1 s (DA2 Small) to
+  62 s (Depth Pro) a frame. ⚠ On the 1660 half precision runs about 4 times
+  SLOWER than full (no tensor cores), and a model whose own code picks it ran
+  14-72 times slower there than on the 3090: Depth Pro's checkpoint is stored
+  fp16, which transformers 5 loads as stored, and UniK3D's `infer` and
+  Fast-FoundationStereo's layers autocast. Run a model on the dev box's GPU in
+  full precision.
+
+### The three.js batch: monocular depth along the robots' paths
+
+The batch asked whether a monocular model's depth could PLACE the robot, on
+the pictures the robots live in, along the paths they walk
+(`depth_spike.py --path`, `depth_path.py`; the data, the runners and the
+eye page's throwaway patch: `~/pluggybot-training/issue-816/threejs/`). Two
+LIDAR flights (Luca from the start, Rowan from the hall) gave 222 poses,
+kept every 0.5 m or 20 deg, through the rooms, the gardens, the street and
+the shop. At each pose the eye page drew both ordinary cameras (the
+navigation camera 20 deg down, the D435's colour camera 40 deg down) ahead
+and with the waist turned 60 deg each way: 1,332 pictures, each with a depth
+pass (the truth) and a pass naming every pixel's mesh, MuJoCo's depth beside
+them as the check. Placing: at each pose a camera's fair facings are joined
+into one wide view, and the scan matcher starts 20 cm and 3 deg off, on a
+map the LIDAR laid along the same paths; it places the robot when it ends
+within 5 cm and 1 deg.
+
+- **The eye's drawing is placed right, and not everywhere the physics.**
+  Where both renderers see one wall they agree within 1 cm on 99.999 % of
+  the pixels. 82 views are set apart where they differ: the site draws the
+  fences as posts and rails over MuJoCo's solid 0.9 m panel, the couch, the
+  bed and the workshop's table as shaped furniture over one solid box, and
+  hangs big pictures 9-12 cm off the wall.
+- **A view is fair when the agreed kinds cover 1 % of it** (Ben's rule,
+  fixed on a contact sheet before any model ran): furniture, a frame, a door
+  or doorway, a step, the fence, the station, a tag. ⚠ A doorway counts by
+  what stands 15 cm or more over the floor through it (`doorway_counted`):
+  counted by every pixel seen through its opening, the colour camera counted
+  the floor past a threshold, 201 of its 396 fair views. Fair and not set
+  apart: 582 of 666 navigation views, 230 of the colour camera's.
+- **Two models lay the band within 3 m, in the colour view only.** DA3 Mono
+  L scaled and shifted from the floor reads 0.947 of the bearings at 7.4 cm,
+  Metric3D v2 scaled from the floor 0.931 at 8.8 cm. In the navigation view
+  the floor fit gives up in 4-14 % of the fair views, mostly facing a wall or
+  furniture about a metre off, with almost no floor in the lower picture
+  (Depth Pro 2's also where floor shows); where it stands the best read
+  0.93-0.995 at 5.5-8.6 cm. ⚠ The bar does not count PHANTOMS: within 3 m in
+  the colour view Metric3D reads a surface on a third of the bearings that
+  have none, DA3 Mono L on one in eight, the MoGe models one in thirteen.
+- **No model's depth places the robot.** The best, MoGe-2 scaled from the
+  floor, places it in 5 % of the navigation camera's trials, where that
+  camera's true depth does in 48 % and the LIDAR in 90 %. The matcher takes
+  a fit only with half the scan's readings within 10 cm of a mapped wall
+  (`INLIER_M`, `LOST_SHARE`), and a pose its search finds only with three in
+  four (`FOUND_SHARE`); from 20 cm off, the search is what places the robot.
+  A median error of 10 cm leaves half the readings further off: the best
+  model has 0.73 of its readings within 10 cm at 0-3 m, 0.60 at 3-6 m and
+  0.15 beyond. Its accepted trials end 15-20 cm and 1-3 deg off, where they
+  began. A looser matcher is no way round: at an `INLIER_M` of 20 cm every
+  source places it less often, the true depth in 21 %.
+- **The colour camera cannot place the robot even with its true depth** (3
+  % of the trials): 40 deg down, it sees the floor and what is near, and the
+  matcher drops readings nearer than 1 m (`MATCH_MIN_M`). With one fair
+  facing nothing places it.
+- **A metric model's own scale is not these pictures'.** MoGe-2 and MoGe-3
+  read surfaces 20-70 % too far; at twice the distance the colour camera's
+  points fall below the floor and its band is empty. The floor fit removes
+  it.
+- **Cost.** On one RTX 3090 the seven models took 0.15 s (DA2 Small) to 1.2
+  s (MoGe-3, sharing the card) a picture with their I/O. ⚠ torch 2.16 has no
+  `torch.jit.script` (DA3's geometry) and its Triton 3.9 refuses FlexGEMM's
+  pointer cast (MoGe-3's refiner): both ran on torch 2.15 and 2.14. ⚠ Lay the
+  bands where the depth is (`depth_path.py --bands`, 11 MB): the pod's 2.5 GB
+  of depth crawled home at 0.3 MB/s for an hour.
+
+What is true now: no camera the robot carries keeps its position through a
+learned model. Along the robots' paths in the three.js house, the best
+monocular depth places the robot a tenth as often as the navigation camera's
+true depth, because the matcher needs three in four readings within 10 cm
+and the best model gives just under that within 3 m and fewer beyond; the
+colour camera's true depth almost never places it. Within 3 m two models lay
+the colour view's band, with phantoms. The D435's own band does in its view,
+within 3 m, in the sim, but flown in place of the LIDAR it did not keep the
+robot's position as the LIDAR's ring does: one forward view covers too little
+of the world (#816's stage 2, closed unmerged; its notes are on the branch
+`issue-816-stage-2`). Before a perception test, check that every trial holds
+the cue success needs.
 
 ## Debugging workflow that worked
 
