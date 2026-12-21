@@ -16429,6 +16429,148 @@ joint is sent between two samples has no gap either (811 walks that held: 606
 under 20 degrees, 43 past 50): a wrist swings round its singular place with
 the hand still.
 
+## A posture taken with the hand closed on a lid (issue #763)
+
+`chest_v6`'s fall of 12-13 in the served house: the robot lowering a chest's
+lid by a closed hand, its pelvis pressed on the counter's face, then over
+backward. Flown at the live draw on 192 keys the release falls in 3 (the
+loop of 12-12's C37), and under C37's four ways to hold the lid the pelvis
+came to the counter in 12 runs, every one a fall. The loop of 12-15's B32
+replayed those 12 bit for bit with a passive record of the balance
+(`~/pluggybot-training/loop-1215/b32-pelvis/`) and forked them in flight,
+0.02 s before the last posture the body was asked; whether a fork stood was
+read 7 s after it.
+
+**The pelvis is a witness.** In all 12 the order is one: a posture asked with
+the hand closed, the heels up 10 mm 0.48-1.17 s after, the centre of mass past
+the toes 0.26-0.94 s after that, and only then the pelvis on the counter
+(0.14-1.72 s later), which holds the body up leaning until it slides down and
+goes over backward. Of the 36 cm the pelvis closes, 31 are the whole body
+turning over its toes. With the pelvis let through the counter the centre of
+mass leaves at the same instant in all 12.
+
+**It takes the posture AND the held hand.** The same posture with the hand
+closed on nothing: 12 of 12 stand. The posture refused: 11. The lid's hinge
+made free: 1, so it is not the lid's weight but its arc that holds the hand.
+In 8 of the 12 the pitch comes in ahead of the waist (0.5 s against 0.7-2 s),
+the arm's solve meanwhile misses the closed hand's place by 36-60 mm, and the
+arm drives it there at 61-102 N; in the other 4 the hand carries 23-43 N and
+the body starts the posture with its centre of mass 3-5 cm ahead, or still
+moving from the last one.
+
+**What the robot can see of it** (`Reach._room`): how far inside its soles'
+edge its own balance stands -- its centre of mass over its soles off its
+joints, its IMU and its parts' masses (4 mm sd of the truth), where that
+point's speed carries it, and what its hand's own force tips it by. As an
+alarm it is no better than the odometry's `spread` (a sole that has lifted) at
+the same false alarms, but it shrinks from the posture's first moment, where
+`spread` reads nothing until a heel is up, so a ramp can slow on it.
+
+**The rule** (`reach.ROOM_LOW_M`, `ROOM_SPAN_M`, `ROOM_REST_M`;
+`Reach._take_pace`): from a procedure's pull with the hand closed until that
+hand lets go or is moved otherwise, the height's, the pitch's and the waist's
+ramps go at (the room left - 3 cm) / 4 cm of their rates, between none of them
+and all. Forked on the 12 and on the release's three falls (two of them of the
+12; the third, K82, a bow with a turn, went over the heels), how many stood:
+
+| the rule | of 12 | of the release's 3 |
+|---|---|---|
+| none | 0 | 0 |
+| every ramp at a quarter, nothing sensed | 12 | 2 |
+| by the room, the height and the pitch alone | 10 | 3 |
+| ...and the hand giving as the room goes | 11 | 3 |
+| ...and the waist giving and turning by it too | 11 | 3 |
+| by the room, all three ramps, the hand giving nothing | 12 | 3 |
+| the same as built | 12 | 3 |
+
+- ⚠ The waist too: left at its own rate it turned on with the closed hand
+  short of its solve and dragged the body over (2 of 12).
+- ⚠ Never the hand let give: in one run its hand on the lid was what held the
+  body up, and given up, the lid went from 40 to 91 deg and the body went.
+- ⚠ Not a slower ramp: a quarter of every rate costs a flight 24 s where this
+  costs 1.6 (read off the standing flights' own room, not flown), leaves 538
+  of their 1,759 postures short of the pull's 4 s wait where this leaves 10,
+  and still lost K82.
+- ⚠ Never held at none for a body that STANDS near its edge. With the line at
+  3 cm alone, a robot bowed 12 deg and turned 45 (its own centre of mass 2-3
+  cm inside, its hand bearing under 6 N) and asked upright and square was held
+  there: its pull ended, the next pull's posture was held too, and what it was
+  asked was in only 13.4 s after the first ask (6.2 s with no rule). With the
+  line 1 cm under its own room it goes at a quarter: 5.4 s after the first ask
+  its bow had come in and its waist was within 3 deg of square. One built case,
+  forked in flight (S87); its price is that a posture which takes such a body
+  nearer its edge creeps on where the line would have stopped it.
+- ⚠ Until the hand lets go, not until the pull ends, its arm gone out of reach
+  (`blocked`) or not: a pull that ends with its posture part-way leaves the
+  hand as fast to what it holds.
+- ⚠ And the posture is not left coming behind a pull the rule slowed. In one
+  fork the body was held (5.5 cm of its own room, the lid's weight in its hand
+  taking that to 2-3) while its arm alone shut the lid; the pull ended there,
+  39 deg of waist and 18 of bow still to come, and its program, cut there, asked
+  nothing more: the load went, and the body rose on and dragged the lid open
+  again, 0 to 52 deg. (Flown whole, its next pull begins in the same tick and
+  the lid stays shut; what this guards is a program that waits there, or ends.)
+  So such a pull, over with its hand closed, leaves the body held where it has
+  got to (`Reach._end`, `_stay`), and the next pull asks its posture afresh.
+  With no rule it is rare: of the 188 pulls of the release's 192 flights that
+  left the hand closed with no other at once, 5 ended with the posture still
+  coming, and none dragged a lid.
+- ⚠ Nothing waits for the ramps alone while a hand is closed on a pull: they
+  may be held for as long as that hand pulls. The other hand, at its pre-grasp,
+  goes in once the body is still in its posture or the 4 s are up, as it does
+  where the ramps are in (`Reach._ramps_done`); waiting for them, it would stand
+  there until its reach's 20 s ran out. Built, not flown: no procedure flown here
+  reaches with one hand while the other is closed on a pull.
+- Those runs chose the rule and prove nothing of it, and nor does S87's key
+  flown again. ⚠ It widens #699's rule to a hand that grips, which is Ben's
+  call: it waits on his word.
+
+**Flown** (`pod/b32_first`, an EPYC 7742; the rule of the reading written
+first): the same job on the same lid, 768 pairs on noise nobody had flown.
+Falls 30 to 3, a heel 20 mm up 60 to 16, the job passed 512 times and 535 (no
+test shows a difference); the five hands checks at 0-31 and the door's at
+32-127, +6 -5, falls 1 and 0. A flight the rule never slowed is the base's bit
+for bit. Of the 30, 24 went over the toes as the twelve did, 5 over the heels as
+K82 did and one sideways; 27 had the hand still closed as the centre of mass
+left. The three left: one already tipping as its ramps stopped, one in the
+withdraw with the hand empty (not this rule's), and one asked a turn it does
+not stand in: the turn came in, the heels rose on, and it went ten seconds
+later.
+- What it costs: a posture is in after 0.89 s at the middle (0.80 without the
+  rule), 1.99 at the 90th percentile (1.67), 3.12 at the 99th (2.11); and the
+  robot stands with its hand closed and its posture not in for 4 s or
+  more 152 times in those 768 flights (20 without the rule), 25 of them over 8
+  s, 18.5 at most; 144 end with the posture in. The flights with one passed less
+  often than their twins (38 of 110, 62 of 110): a stand marks a flight already
+  in trouble, and it is where the rule could cost the job.
+- Not stretched for it: a pull waits 4 s for its posture (`POSTURE_WAIT_S`)
+  and goes on with the body part-way, 72 postures of 7,283 (none of 6,896
+  without the rule); and its replans on the way give up a posture still coming
+  for another, 2,143 (1,915).
+
+**Flown again on other lids** (`pod/b32_lids`, its rule written first too; the
+house's chest stands at one place, and a draw is another lid's weights, spring,
+friction and catch: the flights above are the live one's, 1898): 384 lids
+nobody had flown, 768 pairs. Falls 42 to 6, the job passed 488 times and 528.
+Our own `lid`, `drawer` and `door` at 256 set-outs each nobody had flown: passed
+617 and 622, +13 -8, +0.7 points (95 % -0.5 to +1.8), falls 4 and 3, the three
+the same drawers on both, before the hand had closed on anything. Of the 42, 34
+went over the toes, 7 over the heels and one sideways; in 38 the hand was still
+closed as the centre of mass left, and the trunk met the counter in 34, in every
+one after it had left. Of the six, five went with the hand closed on a pull, one
+in the withdraw with it empty.
+- ⚠ Nothing bounds a stand but each pull's own 30 s (`HAND_PATIENCE_S`) and the
+  program's lines: a pull may ask a new posture each second, and each puts its
+  `held fast` and its `out of reach` off by up to 4 s. The longest, 49.3 s: the
+  knob held and the lid shut, the body 6.6 cm inside its soles at the middle and
+  the hand's own force taking 5 of them, over 30 postures asked in two pulls,
+  the first ended `out of time`, the second `out of reach`. Of the rule's 1,536
+  lid jobs 26 had a stand over 10 s (none fell; 6 passed, 16 of their twins), 7
+  over 15, 1 over 20.
+- ⚠ One program (`chest_v6`, 12-13's), one hand, one place. Whether the rule
+  saves a fall at a drawer or a door is not known: none fell there with its hand
+  closed, with the rule or without.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

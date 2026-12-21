@@ -133,6 +133,10 @@ def _past_stop(q: np.ndarray, dq: np.ndarray, lo: list, hi: list) -> list[int]:
           if (d > 0.0 and v >= b) or (d < 0.0 and v <= a)]
 
 
+#: A sole's lower corners, of its half sizes (`SelfModel.balance`).
+_LOWER = np.array([[x, y, -1.0] for x in (-1.0, 1.0) for y in (-1.0, 1.0)])
+
+
 class SelfModel:
   """The robot's model of itself, posed from its senses (module
   docstring): kinematics, Jacobians and the arm's weight off its own
@@ -247,6 +251,19 @@ class SelfModel:
     self.d.qpos[self.qadr[self.arm[side]]] = q_arm
     mujoco.mj_kinematics(self.m, self.d)
     mujoco.mj_comPos(self.m, self.d)
+
+  def balance(self) -> tuple[np.ndarray, np.ndarray]:
+    """Its centre of mass and its soles' lower corners (8 x 3), m, as posed,
+    in the stance frame."""
+    m, d = self.m, self.d
+    soles = [d.geom_xpos[g] + (_LOWER * m.geom_size[g]) @ d.geom_xmat[g].reshape(3, 3).T
+             for g in self.soles]
+    return d.subtree_com[self.root].copy(), np.concatenate(soles)
+
+  @functools.cached_property
+  def weight(self) -> float:
+    """What it weighs, N."""
+    return 9.81 * float(self.m.body_subtreemass[self.root])
 
   def grip_pose(self, side: str) -> tuple[np.ndarray, np.ndarray]:
     """Where the grip is in the stance frame, and its orientation."""
