@@ -346,6 +346,38 @@ def test_a_withdraw_is_ok_only_once_its_arm_is_home(why):
   assert _fly(source)["ok"]
 
 
+@pytest.mark.parametrize("verb", ["move_hand", "pull"])
+def test_a_hand_a_withdraw_left_held_is_told_why_it_is_not_out(verb):
+  """#827 (Luca's tk_0075): a withdraw whose way home something holds leaves
+  the arm held where it is (`Reach._ease`, phase "held"), no hand out
+  (`Reach.out`), so a `move_hand` or a `pull` with it is refused "not out" --
+  told only to `reach` with it first, beside "a hand that is OUT is one you
+  have reached with, until you withdraw it", which a withdraw that did not
+  get home reads as not over. It says the hand stopped short on its way home
+  (`Body.arm_held`) -- never what holds it, nor where: held for the body's
+  balance, or raised with the trunk by the stand asked after, neither is
+  true on every way into it; a hand never out is told as before."""
+  class Held(StubBody):
+    def release_routine(self, side, refuse=False):
+      # ...as the body leaves it: no hand out, its way home held
+      self.hands.pop(side, None)
+      self.held_arms.add(side)
+      return "held"
+      yield
+  call = {"move_hand": 'move_hand("left", 0.3, 0.1, 0.9)',
+          "pull": 'pull("left", 0, 0, 1, 10, 0.05)'}[verb]
+  ran = _fly(f'def a():\n    reach("left", 0.3, 0.2, 0.9)\n    if not withdraw("left"):\n'
+             f'        {call}\n', Held(*_bare()))
+  withdrew, step = ran["steps"][-2:]
+  assert withdrew["reason"] == st.WITHDRAW_WHY["held"].format(hand="left"), withdrew
+  assert (step["verb"], step["ok"]) == (verb, False) and not ran["ok"], ran
+  assert step["reason"] == ("your left hand is not out: it stopped short on its way home; "
+                            "`reach` with it first"), step
+  # ...and one never out, as before
+  step = _fly(f'def a():\n    {call}\n')["steps"][-1]
+  assert step["reason"] == "your left hand is not out: `reach` with it first", step
+
+
 def test_a_verbs_report_is_read_as_sensors_and_none_before_it_runs():
   """`pull.*` is the last pull's report; read before any pull, the step
   fails and says so, never a 0."""
