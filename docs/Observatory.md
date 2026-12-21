@@ -54,16 +54,19 @@ no clock. Two battery or points rules meet as before: the second is dropped.
   line, into an empty slot, because inside a burst the rules above it in the
   map win the ticks.
 
-**And a battery rule left waiting by a charge's end is dropped**
-(`HubLifecycle._charge_complete`, as a stand-up drops one, #348). With the
-change above alone, a battery rule that took the slot as a decided charge set
-out would run when the charge ended, on the pack the charge had refilled: a
+**And a battery rule the pack has climbed back over is dropped**
+(`HubLifecycle._events_step`, as a stand-up drops one, #348). With the change
+above alone, a battery rule that took the slot as a decided charge set out
+would run when the charge ended, on the pack the charge had refilled: a
 second charge at 90 %, or a low pack asked about at 90 %. Five of the 12 rows
 above would have done so (four asks, one charge). Now a `battery_below` rule
-still waiting when a charge ends over its line is dropped there, counted
-nothing, and the log reads `EVENT battery below 12% -> charge -- dropped
-before it ran: this charge ended at 90%`. One whose line is over the pack
-still stays. Nothing the robots read says it.
+still waiting when the pack has climbed back over its line is dropped at the
+map's next look, however the charge ended, with its interrupt if it has not
+been asked yet; it is counted nothing, and the log reads `EVENT battery below
+12% -> charge -- dropped before it ran: the pack is back at 12%`. One whose
+line is over the pack still stays. Nothing the robots read says it. The rule
+it put out is not put back: like one put out before an interrupt answered
+"carry on", it stays lost, as the robots are told.
 
 ### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — opens when this PR is deployed
 

@@ -1529,13 +1529,21 @@ counted `busy` as a dropped row is and narrated `EVENT <row> -- in place of
 The row put out never runs and moves no clock (an `ask` row stamped the
 unminded clock as it fired, #426). Two hazard rows meet as any two rows do: the
 second is dropped `busy`. The robots are told it in `EVENT_MAP_RULE`'s
-failures paragraph. ⚠ A `battery_below` row still waiting when a charge ends
-over its line is dropped there (`_charge_complete`, narrated `EVENT <row> --
-dropped before it ran: this charge ended at 90%`, counted nothing), as a
-stand-up drops one (#348): a row that took the slot as a decided charge set
-out ran at the charge's end, a second charge or a low pack asked about at
-90 % (5 of the 12 rows the change would have queued in those exports), and
-held the slot from the charge's own `task_complete charge` row.
+failures paragraph. ⚠ The row put out stays lost where the hazard row then
+does not run (an interrupt answered "carry on", or the drop below): an
+`every` row comes round again, a person's message is still owed and shown at
+the next ask (#730), and a `task_complete` or `task_failed` ask is gone, as
+one dropped `busy` is. Put back, it would run after it was counted and said
+dropped. ⚠ A `battery_below` row still waiting when the pack has climbed back
+over its line is dropped at the map's next look, and its interrupt with it if
+not yet asked (`_events_step`, narrated `EVENT <row> -- dropped before it ran:
+the pack is back at 12%`, counted nothing), as a stand-up drops one (#348).
+Only a charge or a write fills a pack, and a row that took the slot as a
+decided charge set out ran when the charge ended, however it ended: a second
+charge or a low pack asked about at 90 % (5 of the 12 rows the change would
+have queued in those exports), and it held the slot from the charge's own
+`task_complete charge` row. Read at the charge's end alone, it missed a charge
+a message broke and a move unplugged short of full (#826's review).
 
 What happens is what the row says:
 

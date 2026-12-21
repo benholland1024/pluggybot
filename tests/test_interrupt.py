@@ -415,16 +415,37 @@ def test_a_pairs_put_out_is_its_own_robots_alone():
   assert b.overseer.rows_failed == {}
 
 
-def test_a_charge_that_ends_over_a_queued_battery_rows_line_drops_it():
-  """#826's G2: a `battery_below` row that fired as a decided charge set
-  out -- taking the slot, now, from the row it found -- waited through the
-  charge and ran at its end, on the pack the charge refilled: a second
-  charge at 90 %, or a low pack asked about at 90 % (5 of the 12 rows
-  option 1 queues in the observatory's exports). A charge's end drops one
-  whose line the pack is now over, as a stand-up does (#348), and the slot
-  is free for the charge's own `task_complete charge` row; one whose line
-  is over the pack still stays, and so does any other row (here a
-  `battery_above` whose line the pack is over)."""
+def test_a_queued_battery_row_goes_when_the_pack_climbs_back_over_its_line():
+  """#826's G2, at the seam: a `battery_below` row still waiting when the
+  pack has climbed back over its line goes at the map's next look, and so
+  does its interrupt if it has not been asked yet -- however the pack was
+  filled (#826's review: a charge a message broke, unplugged short of full
+  for a move, never reached its end). Under its line still, it stays."""
+  life = _waiting()
+  said: list[str] = []
+  life.say_hooks.append(lambda t, msg: said.append(msg))
+  _seam(life, MID_ERRAND - 0.05)
+  assert life.queued_row is HAZARD
+  _seam(life, MID_ERRAND - 0.01)
+  assert life.queued_row is HAZARD, "under its line still"
+  life._interrupt_pending = HAZARD          # ...as the seam flags it in a job
+  _seam(life, MID_ERRAND + 0.01)
+  assert life.queued_row is None and life._interrupt_pending is None
+  assert said[-1] == "EVENT battery below 70% -> charge -- dropped before it ran: " \
+                     "the pack is back at 71%", said[-3:]
+  assert life.overseer.rows_failed == {"busy": 1}, "the put-out alone is counted"
+
+
+def test_a_charge_drops_a_queued_battery_row_and_frees_the_slot_for_its_own():
+  """#826's G2 on a charge: a `battery_below` row that fired as a decided
+  charge set out -- taking the slot, now, from the row it found -- waited
+  through the charge and ran at its end, on the pack the charge refilled: a
+  second charge at 90 %, or a low pack asked about at 90 % (5 of the 12 rows
+  option 1 queues in the observatory's exports). It goes as the pack climbs
+  back over its line, as a stand-up drops one (#348), and the slot is free
+  for the charge's own `task_complete charge` row; one whose line is over
+  the pack still stays, and so does any other row (here a `battery_above`
+  whose line the pack is over)."""
   from test_charge_answer import _charge
   from test_run_end import _minded
   done = ev.Row(event="task_complete", kind="charge", action=ev.ASK)
@@ -433,17 +454,20 @@ def test_a_charge_that_ends_over_a_queued_battery_rows_line_drops_it():
   above = ev.Row(event="battery_above", action=ev.ASK, value=0.5)
   for queued, after in ((low, done), (high, high), (above, above)):
     life = _minded(done, queued)
+    _seam(life, 0.10)                         # ...a battery row fires, latched
+    if queued is above:
+      life.queued_row = above                 # (one the pack is under, by hand)
+    assert life.queued_row is queued
     said: list[str] = []
     life.say_hooks.append(lambda t, msg: said.append(msg))
-    life.queued_row = queued
     _charge(life)
     assert life.charge_cycles == 1 and life.battery.fraction >= CHARGED
     _seam(life)
     assert life.queued_row is after, (queued, said[-4:])
     if queued is low:
       assert life.overseer.rows_failed == {}, "nothing counted, nothing dropped busy"
-      assert "EVENT battery below 12% -> charge -- dropped before it ran: " \
-             "this charge ended at 90%" in said, said[-4:]
+      assert any(line.startswith("EVENT battery below 12% -> charge -- dropped before it "
+                                 "ran: the pack is back at 1") for line in said), said
 
 
 def test_an_aborted_procedure_stops_at_a_safe_point_with_the_endpoint_down():

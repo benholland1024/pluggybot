@@ -3464,16 +3464,6 @@ class HubLifecycle:
     """A charge's end, full or timed out: its cycle, `task_complete charge`,
     its line and its row -- ⚠ NONE FOR ONE THAT HELD NO MOMENT (#654):
     plugged in already and full, 0 Wh in 0 s reads as a charge that failed."""
-    # ⚠ A `battery_below` row waiting in the slot whose line the pack is now
-    # over goes, as at a stand-up (#348; #826): run, it charged again at 90 %
-    # or asked about a low pack, and it held the slot from this charge's own
-    # `task_complete charge` row.
-    row = self.queued_row
-    if (row is not None and row.event == "battery_below" and row.value is not None
-        and self.battery.fraction >= row.value):
-      self.queued_row = None
-      self._say(f"EVENT {row.describe()} -- dropped before it ran: "
-                f"this charge ended at {self.battery.fraction:.0%}")
     self.charge_cycles += 1
     self._occur("task_complete", "charge")
     self._say(f"CHARGE complete ({self.battery.fraction:.0%}){said}",
@@ -6159,6 +6149,20 @@ class HubLifecycle:
                            else None),
                    occurred=tuple(self._occurred))
     self._occurred.clear()
+    # ⚠ A QUEUED `battery_below` THE PACK HAS CLIMBED BACK OVER GOES (#826's
+    # G2, as at a stand-up, #348), and so does its interrupt if not yet
+    # asked: only a charge or a write fills a pack, and run, it charged again
+    # at 90 % or asked about a low pack, however that charge ended (a move
+    # after a message's break unplugs short of full), and held the slot
+    # meanwhile. Its clock re-arms it below.
+    stale = self.queued_row
+    if (stale is not None and stale.event == "battery_below"
+        and stale.value is not None and live.battery >= stale.value):
+      self.queued_row = None
+      if self._interrupt_pending is stale:
+        self._interrupt_pending = None
+      self._say(f"EVENT {stale.describe()} -- dropped before it ran: "
+                f"the pack is back at {live.battery:.0%}")
     row = self.event_clock.fire(self.event_map, live, float(self.data.time))
     if row is None:
       return
