@@ -10,7 +10,7 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — DRAFT, opens when this PR is deployed
+### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — opens when this PR is deployed
 
 **What the robots read.** The prompt `aff39167…` (77,341 characters, 17
 sections) and the session host's hello `74896db2` are unmoved, byte for byte
@@ -86,7 +86,7 @@ to the last bit. No faults and no missing rows.
 - **What the new stop costs**: each "it pressed on something" in a run's
   lines, and what the run did next.
 
-### Every raise of a held way home goes straight up, whatever held it (#825, B37, `loop-oldraise`) — DRAFT, opens when this PR is deployed
+### Every raise of a held way home goes straight up, whatever held it (#825, B37, `loop-oldraise`) — opens when this PR is deployed
 
 **What the robots read** is unmoved: the prompt `aff39167…` (77,341
 characters, 17 sections) and the session host's hello `74896db2`, byte for
