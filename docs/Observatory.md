@@ -10,6 +10,60 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A run's list of ends names a variable read before it is set, and a hand whose way home stopped short is told so (#827's option 1, B40, `loop-827`) — DRAFT, opens when this PR is deployed
+
+**What the robots read.** The prompt moves, from `13de1729…` (77,512
+characters, 17 sections) on `loop-staging` e1b896b6 to `eb759a80…` (77,551
+characters, 17 sections). The session host's hello moves from sha1
+`74896db2` to `771ce946` (59,875 to 59,914 bytes; only the language's
+two lines move), and the site re-vendors it.
+- The language's list of what ends a run, in the practice's text, which
+  the served pair's rule and the hello carry byte for byte: "...you `read`
+  a sensor that has no reading (it says why), its budget runs out..."
+  becomes "...you `read` a sensor that has no reading (it says why), you
+  read a variable before you set it, its budget runs out...".
+- A `move_hand` or `pull` refused because the hand is not out, where that
+  hand's way home (a `withdraw`'s, or a walk's hand-over) stopped short and
+  left it held (`Body.arm_held`): "your left hand is not out: `reach` with
+  it first" becomes "your left hand is not out: it stopped short on its way
+  home; `reach` with it first" (`steps.NOT_OUT_HELD`). Any other hand that
+  is not out is told as before. These words are in no prompt and no hello.
+  The robots meet them in a run's History line, the `procedure` event's
+  `failedReason` and a session run's result.
+
+**Why** (#827, Luca's tk_0073 and tk_0075). A run that reads a variable
+before setting it stops there, and the step fails ("'rad' was read before
+it was set"), but the list of what ends a run left it out. On 12-02 Luca
+defined `chest_salvage1`, which reads `rad` without setting it, removed it
+before it ran, and answered its own ticket wrongly: "refused before
+anything moved". A `withdraw` whose way home stops short leaves the arm
+held (phase "held"), and such an arm is no hand out. So a `move_hand` or
+`pull` with that hand was refused "not out", with nothing about why, beside
+"A hand that is OUT is one you have reached with, until you withdraw it".
+The new words name no cause and no place. A way home is held for the
+body's balance too (`Reach._shoved`, `_dragged`, `_leaning_back`), so
+"something holds it" is not always true. And the stand asked after a hold
+raises the trunk with the held arm fixed to it, so the hand does not stay
+where it stopped.
+
+**What a reading would see.**
+- History lines that end "...move_hand: your left hand is not out: it
+  stopped short on its way home; `reach` with it first", or "...pull: ...",
+  where "...not out: `reach` with it first" stood. In the 13 exports read
+  from 11-15 to 12-20 "is not out" was in no row, so expect few: after a
+  `withdraw` that read "something holds it there" (7 rows in those
+  exports), or after a walk whose report says `armHeld`.
+- What the robot does after such a refusal: a `reach` with that hand
+  (which takes a held hand, its way out from where the hand stopped) or a
+  `withdraw` again, against a retry of the same verb.
+- Runs that stopped on "was read before it was set": 2 in those exports
+  (Luca's `cube_take13` on 11-15 and `cube_left1` on 11-28). The words say
+  the stop, not how to avoid it. Whether such runs become fewer is this
+  period's reading, and a wake may show none.
+- A run line 34 characters longer where the second sentence stands (177 to
+  203 characters before its readout, of History's 384). A readout of about
+  a dozen names still fits beside it, except with a long procedure name.
+
 ### A battery or points rule takes the one slot from a rule that is not one, and interrupts the job (#826's option 1, B39, `loop-826`) — DRAFT, opens when this PR is deployed
 
 **What the robots read.** The prompt moves, from `aff39167…` (77,341

@@ -1405,6 +1405,13 @@ MOVE_WHY = {"out of reach": "your {hand} hand could reach no further that way fr
             "not out": "your {hand} hand is not out: `reach` with it first",
             "fell": "you fell on the way, and let go",
             "out of time": "your {hand} hand did not get there in time"}
+#: ...and one not out because its way home -- a `withdraw`'s or a walk's --
+#: stopped short and left it held (`Body.arm_held`, #827), which `pull` says
+#: too. ⚠ Never what holds it nor where it is: a way home is held for the
+#: body's balance too, on what the arm reads (`Reach._shoved`, `_dragged`,
+#: `_leaning_back`), and the stand asked after it raises the trunk with the
+#: held arm fixed to it (`Reach._stand_at_ease`).
+NOT_OUT_HELD = "your {hand} hand is not out: it stopped short on its way home; `reach` with it first"
 #: ...and one out of reach with the other hand holding something (#719's
 #: option 2).
 MOVE_KEPT = ("your {hand} hand could reach no further that way from the posture you are in: "
@@ -1501,6 +1508,9 @@ def _move_hand(life, args: dict) -> Routine:
     # ...or it got to its place, never to the turn asked (#767)
     return {"ok": False, **out, **said, "reason": MOVE_TURN_SHORT.format(
       hand=hand, deg=math.degrees(float(rep["turnRad"])))}
+  if rep.get("why") == "not out" and life.body.arm_held(hand):
+    # ...or its way home stopped short and left it held (#827)
+    return {"ok": False, **out, **said, "reason": NOT_OUT_HELD.format(hand=hand)}
   return {"ok": False, **out, **said,
           "reason": MOVE_WHY.get(rep.get("why"), "your {hand} hand did not get there").format(
             hand=hand, short=100 * float(rep.get("shortM") or 0.0))}
@@ -1542,8 +1552,10 @@ def _pull(life, args: dict) -> Routine:
   if rep.get("why") in ("not out", "fell"):
     # ...and no reading: the last pull's would read as this one's
     forget_readings(life, "pull")
+    held = rep["why"] == "not out" and life.body.arm_held(hand)
     return {"ok": False, **out,
-            "reason": MOVE_WHY.get(rep["why"], "the pull did not begin").format(hand=hand)}
+            "reason": (NOT_OUT_HELD if held else MOVE_WHY.get(rep["why"], "the pull did not begin")
+                       ).format(hand=hand)}
   way = axes.in_stance(life, rep.get("direction") or (0.0, 0.0, 0.0), point=False)
   # ...held fast by what it pulls, never at its own arm's stop (#744: a lid
   # held at the robot's own wrist's end read as at its open stop)
