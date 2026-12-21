@@ -947,8 +947,10 @@ def test_a_message_the_map_did_not_fire_for_ends_no_charge():
   """The map fires one row a tick, and where another row wins the tick a
   message came in, its `message_received` row does not fire -- nothing
   asked, nothing stamped the unminded clock -- and no charge is broken for
-  it: the map is the whole of when the agent is asked."""
-  first = ev.Row(event="battery_below", value=0.9, action="look")
+  it: the map is the whole of when the agent is asked. (Its line is over
+  the pack the charge ends at, 90 %: one at or under it is dropped there,
+  #826.)"""
+  first = ev.Row(event="battery_below", value=0.95, action="look")
   life, client = _life_asked(first, ASKS)
   _say(life)
   _charge(life)

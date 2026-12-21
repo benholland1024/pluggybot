@@ -33,7 +33,7 @@ import pytest
 from pluggybot import tick
 from pluggybot.navigator import DRIVE_STOPPED
 from pluggybot.evaluation.arms import arm_flags
-from pluggybot.lifecycle import HUMANOID_HOME, THINK_SLICE_S, board_book, world_config, world_facts
+from pluggybot.lifecycle import CHARGED, HUMANOID_HOME, THINK_SLICE_S, board_book, world_config, world_facts
 from pluggybot.mind import events as ev
 from pluggybot.mind.overseer import Menu, Overseer
 from pluggybot.mission.errand import programmed_errand
@@ -413,6 +413,37 @@ def test_a_pairs_put_out_is_its_own_robots_alone():
   assert out["procedure"]["stopped"] == "interrupted" and a.queued_row is HAZARD
   assert b.queued_row is WAITING and not b.interrupts
   assert b.overseer.rows_failed == {}
+
+
+def test_a_charge_that_ends_over_a_queued_battery_rows_line_drops_it():
+  """#826's G2: a `battery_below` row that fired as a decided charge set
+  out -- taking the slot, now, from the row it found -- waited through the
+  charge and ran at its end, on the pack the charge refilled: a second
+  charge at 90 %, or a low pack asked about at 90 % (5 of the 12 rows
+  option 1 queues in the observatory's exports). A charge's end drops one
+  whose line the pack is now over, as a stand-up does (#348), and the slot
+  is free for the charge's own `task_complete charge` row; one whose line
+  is over the pack still stays, and so does any other row (here a
+  `battery_above` whose line the pack is over)."""
+  from test_charge_answer import _charge
+  from test_run_end import _minded
+  done = ev.Row(event="task_complete", kind="charge", action=ev.ASK)
+  low = ev.Row(event="battery_below", action="charge", value=0.12)
+  high = ev.Row(event="battery_below", action=ev.ASK, value=0.95)
+  above = ev.Row(event="battery_above", action=ev.ASK, value=0.5)
+  for queued, after in ((low, done), (high, high), (above, above)):
+    life = _minded(done, queued)
+    said: list[str] = []
+    life.say_hooks.append(lambda t, msg: said.append(msg))
+    life.queued_row = queued
+    _charge(life)
+    assert life.charge_cycles == 1 and life.battery.fraction >= CHARGED
+    _seam(life)
+    assert life.queued_row is after, (queued, said[-4:])
+    if queued is low:
+      assert life.overseer.rows_failed == {}, "nothing counted, nothing dropped busy"
+      assert "EVENT battery below 12% -> charge -- dropped before it ran: " \
+             "this charge ended at 90%" in said, said[-4:]
 
 
 def test_an_aborted_procedure_stops_at_a_safe_point_with_the_endpoint_down():

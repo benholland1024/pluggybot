@@ -1529,7 +1529,13 @@ counted `busy` as a dropped row is and narrated `EVENT <row> -- in place of
 The row put out never runs and moves no clock (an `ask` row stamped the
 unminded clock as it fired, #426). Two hazard rows meet as any two rows do: the
 second is dropped `busy`. The robots are told it in `EVENT_MAP_RULE`'s
-failures paragraph.
+failures paragraph. ⚠ A `battery_below` row still waiting when a charge ends
+over its line is dropped there (`_charge_complete`, narrated `EVENT <row> --
+dropped before it ran: this charge ended at 90%`, counted nothing), as a
+stand-up drops one (#348): a row that took the slot as a decided charge set
+out ran at the charge's end, a second charge or a low pack asked about at
+90 % (5 of the 12 rows the change would have queued in those exports), and
+held the slot from the charge's own `task_complete charge` row.
 
 What happens is what the row says:
 

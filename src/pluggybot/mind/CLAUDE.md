@@ -252,7 +252,9 @@ Overseer.md's unless another doc is named.
   slot from a row that is not one (#826, `_events_step`): the row put out is
   counted `busy`, said (`-- in place of`), never run, its clocks unmoved; two
   hazard rows meet as any two do. Dropped, a hazard row never interrupted and
-  its latch left it spent (14 of 17 live, 11-18 to 12-19).
+  its latch left it spent (14 of 17 live, 11-18 to 12-19). ⚠ A queued
+  `battery_below` a charge's end leaves the pack over is dropped there, as at
+  a stand-up (`_charge_complete`, #826): run, it charged again at 90 %.
 - ⚠ A procedure's walk is a safe point every second (#381), its `stop` only
   READING one due (`interrupt_due`): the walk, or a `find`, ends where it
   stands and its verb asks (`steps._asking`, #692); carried on, a walk goes on

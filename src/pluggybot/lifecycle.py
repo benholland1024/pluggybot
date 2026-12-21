@@ -3464,6 +3464,16 @@ class HubLifecycle:
     """A charge's end, full or timed out: its cycle, `task_complete charge`,
     its line and its row -- ⚠ NONE FOR ONE THAT HELD NO MOMENT (#654):
     plugged in already and full, 0 Wh in 0 s reads as a charge that failed."""
+    # ⚠ A `battery_below` row waiting in the slot whose line the pack is now
+    # over goes, as at a stand-up (#348; #826): run, it charged again at 90 %
+    # or asked about a low pack, and it held the slot from this charge's own
+    # `task_complete charge` row.
+    row = self.queued_row
+    if (row is not None and row.event == "battery_below" and row.value is not None
+        and self.battery.fraction >= row.value):
+      self.queued_row = None
+      self._say(f"EVENT {row.describe()} -- dropped before it ran: "
+                f"this charge ended at {self.battery.fraction:.0%}")
     self.charge_cycles += 1
     self._occur("task_complete", "charge")
     self._say(f"CHARGE complete ({self.battery.fraction:.0%}){said}",
