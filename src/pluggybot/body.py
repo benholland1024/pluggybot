@@ -824,8 +824,8 @@ class Body(abc.ABC):
     """Why a hand's last `reach_routine` ended short of holding there: "out
     of reach" (no posture it holds puts the pose in reach), "stopped short"
     (it stopped on its way: in, pushing on something or out of reach as the
-    body truly stood; out, caught on something -- `hand_stopped` says
-    which), "until" (`stop_hand` stopped it), "kept off" (#678:
+    body truly stood; out, caught or pressing on something -- `hand_stopped`
+    says which), "until" (`stop_hand` stopped it), "kept off" (#678:
     every way out, or home from there, would meet another robot's body;
     `hand_kept`), "own body" (#722: every way out would pass through its
     own trunk, so nothing moved), "swing" (#747: every posture that puts it
@@ -840,8 +840,11 @@ class Body(abc.ABC):
     `hand_why` says "stopped short", by the rule that did (#743): `by`
     "pushed" (on its way in, the force it read at the hand past its line;
     `n`, N, that reading), "reach" (on its way in, out of reach from how
-    the body truly stood) or "caught" (on its way out, what its arm read
-    would have tipped the body toward the hand) -- else None."""
+    the body truly stood), "caught" (on its way out, what its arm read
+    would have tipped the body toward the hand) or "pressed" (on its way out
+    from a hand a push stopped, what its arm read as it dragged on what it
+    pushed would have tipped the body away from the hand, #821) -- else
+    None."""
 
   @abc.abstractmethod
   def hand_swung(self, side: str) -> dict | None:

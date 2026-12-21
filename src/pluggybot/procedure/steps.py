@@ -1108,7 +1108,10 @@ REACH_STOPPED_BY = {
             "got there, {n:.0f} N",
   "reach": "your {hand} hand stopped short on its way in: out of reach from how you truly stand",
   "caught": "your {hand} hand stopped on its way out: it caught on something, which would have "
-            "tipped you toward it"}
+            "tipped you toward it",
+  # ...its way out from a hand a push stopped, dragging on what it pushed (#821)
+  "pressed": "your {hand} hand stopped on its way out: it pressed on something and would have "
+             "tipped you away from it"}
 #: ...and one whose every posture would swing an arm into what its depth
 #: camera saw (#747, `Body.hand_swung`): the first posture's arm and part,
 #: and where that was in the stance frame it stood in, as a reach is asked
@@ -1336,9 +1339,10 @@ def _reach(life, args: dict) -> Routine:
     cause = life.body.hand_stopped(hand) or {}
     if cause.get("by") in REACH_STOPPED_BY:
       reason = REACH_STOPPED_BY[cause["by"]].format(hand=hand, n=float(cause.get("n") or 0.0))
-    # ...caught on its way out, never on its line in: how far alone, nothing
-    # along or across fingers that had not begun their way in
-    reason += _short_of(life, place, None if cause.get("by") == "caught" else rot, felt)
+    # ...caught or pressed on its way out, never on its line in: how far
+    # alone, nothing along or across fingers that had not begun their way in
+    reason += _short_of(life, place, None if cause.get("by") in ("caught", "pressed") else rot,
+                        felt)
   other = {"left": "right", "right": "left"}.get(hand)
   swung = life.body.hand_swung(hand) if why == "swing" else None
   if swung is not None:

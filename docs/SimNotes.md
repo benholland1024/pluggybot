@@ -269,7 +269,8 @@ row. OpenCV's SGBM on the rover's actually rendered stereo pair, in the best
 case stereo gets, found disparity on 49.7 % of the scan row at 593 mm median
 error against a 50 mm cell: flat painted walls are the classic no-disparity
 case. So the robots carry a 2D LIDAR (`perception/lidar.py`) and cameras,
-and stereo went (Parts.md). **A sensor that never fails cannot teach you
+and stereo went (Parts.md). Learned depth models fail the same blank walls
+("Depth from the cameras alone, scored"). **A sensor that never fails cannot teach you
 which behaviours depend on it**: this gap survived seven milestones because
 ground-truth depth always works. Every sensor that feeds an estimate is now
 the part's ("The map stays true under drift").
@@ -13023,7 +13024,7 @@ place):
 | lobby 26 | 0.2, laid | 1.8, left held | 0.0, laid | 0.0, laid |
 | hall 184534573 (held twice; its plate dropped earlier, so never laid) | 1.3 | 4.1, left held | 0.1 | 0.2, then left held: dragged 26 |
 
-So a raise a push began keeps its line. From the tick the solver's own miss
+So a raise keeps its line. From the tick the solver's own miss
 passes `RAISE_OFF_M` its turn is let go for the rest of it, and a raise that
 can keep both is the one it was, bit for bit. Let go, it is solved on from
 where its joints were last told (0.003-0.022 rad a tick at the tables and a
@@ -13034,15 +13035,27 @@ home instead, the hand keeps off the plate too, but that stretch need not
 climb: a door's came home the side way, up, and back along it the hand went
 down 22 cm.
 
-**Only a raise a push began.** In 3,620 flights 220 had a raise, and in 204 of
-them only the older holds began it: a stall (163), an arm held at its rest, a
-lean of the trunk. Those raises keep their turn and are what they were: they
-bring their arms home, and let go there too a flight would go another way from
-there on for no reason of this rule's. Let go on a lean's raise as well, the
-hands' check on door 50090, left held at 20 deg, opened to 82 (one flight). On
-the bar's pod (below) the older holds began 216 raises in 211 flights, and with
-the turn kept 8 of them, in 8 flights, left the hand more than 3 mm off its
-line: 5 after a lean, 3 after a stall, door 50090's the worst at 83 mm.
+**Whatever held it (issue #825).** #818 let the turn go on a push's raise
+alone and kept every other raise as it was. On the bar's pod (below) the older
+holds (a stall, an arm held at its rest, a lean of the trunk) began 216 raises
+in 211 flights: 208 kept place and turn within 2.0 mm, and 8, in the hands'
+checks and the chest, missed by 9-83 mm (5 after a lean, 3 after a stall).
+Since #825 those let their turn go from the same 3 mm. Each of the 8 was flown
+on the base with and without it (`~/pluggybot-training/loop-1218/b37-oldraise/`).
+Door 50090's hand had stopped short against the door and was held on its way
+home as the trunk leaned back; kept, the arm was left held, the withdraw read
+false and the door stood at 20 deg; let go, it went home and the next try
+opened the door to 87. In the other seven the grade was settled before the
+raise (a lid dropped, or a door never opened: two of those arms, a stall's
+with the trunk 8-9 deg forward, were left held either way), the job passed
+either way, or the robot was already falling, and no fall was added. The 208
+fly as they did, to the last bit. On #825's own pod (2026-12-18, 1,290
+flights on each tree: Ben's bar's 1,216 set-outs, the 8, two of #824's, and
+64 whose older raises kept within 3 mm) it acted in those 8 and nowhere else,
+and every other flight ended on the base's state to the last bit. So the bar's
+tie (1,034 passes and 2 falls either way) holds by construction: the change
+acted in none of its flights. Its one gain, door 50090, was found on the 8 and
+is counted apart from the bar.
 
 **Its check stays the line's.** An arm `BLOCKED_M` from its raise's point is
 left held (`_raise_short`). Judged by where its joints were told to put the
@@ -14377,7 +14390,9 @@ the base's slid off it; the withdraw's way home dragged the jaw over the
 counter's top at 27-79 N, the stand came as its command read home with the
 jaw still caught, and the robot went over backward. After an eased stop, a
 next reach's way out, a shut or a carry begins from where the hand is; after
-one whose solve missed, from its command, as before. A
+one whose solve missed, from its command, as before; a way out or a back-out
+from either is watched for what it drags on ("A hand a push stopped, dragged
+on its next move", #821). A
 stop out of reach holds its command as before. The stop's report reads the
 hand a tick after the stop, so its numbers can move by about 0.1 cm and 1-2 N
 where it is eased.
@@ -15991,6 +16006,255 @@ Measured on the dev box (an Intel i5-9600KF, osmesa),
 carry passively (end states equal with it and without), `c/turn_c19.py` and
 `c/back_c19.py` fly #767's flight, `c/run_a2.sh` A2's probe, and
 `c/chain_fix.sh` the sample on both trees (`c/compare.py` reads it).
+
+## A hand a push stopped, dragged on its next move (issue #821)
+
+**What happened.** B33's flights for #818 (the loop of 12-18) found three
+falls at drawer set-outs nobody had flown before, 50082, 50118 and 50121, and
+`loop-staging` 8a52a815 falls the same way at each, to the last bit. In each,
+a reach stopped on its way in because its hand pushed on something, and the
+next move of that arm dragged the hand over the drawer cabinet's top until
+the robot went over. Read off the robot's own arm and IMU, every arm tick
+(`~/pluggybot-training/loop-1218/a48-pressed/kit48/rec48.py`, passive):
+- *50118 and 50121: the next reach's way out.* The stop eased the hand onto
+  the top (#750), pressing at about 14 N, and the procedure reached again from
+  there, its new posture asked at once. As the arm walked out the hand dragged
+  on the top: at 50118, what the arm read tipped the body away from the hand
+  12 N m as the way out began, 34 N m 0.2 s later and 47 N m by 0.5 s, while
+  the arm fell 0.10 -> 0.25 -> 0.47 rad behind its command and the trunk
+  rolled 2.7 -> 5.2 deg. It went over 1.2 s after the way out began. #708's
+  watch on a way out reads only a pull toward the hand.
+- *50082: the withdraw's back-out.* The stop could not ease the hand (its
+  solve missed past `REPLAN_M`), so the jaw pressed on the top at 49-61 N
+  through three refused reaches, 2.4 s. The withdraw then backed the hand out
+  along its line, dragging the jaw: 13-58 N m away from the hand, the trunk
+  rolling 2.9 -> 4.6 deg, the arm reading up to 137 N. Its way home then asked
+  the stand's rise and the robot went over. No rule watches a back-out (#818:
+  a jaw drags off a door or a lid there and lets go).
+
+**How often a hand moves on from a push stop.** Over B37's base bar (1,216
+flights of 21efb8c9, whose body is 8a52a815's), a hand a reach stopped on a
+push moved again 65 times in 59 flights: 8 ways out (one fell: the drawer at
+78, #750's own fall, below) and 57 back-outs. In the robots' own History on
+the live box (12-12 to 12-16), 43 reaches stopped on a push, all Rowan's: 42
+were followed by a withdraw, each of which got home, and one by a reach that
+#708 caught. None fell.
+
+**The rule, chosen on the base's rows.** Prototypes patched into the base for
+these flights alone (`c/cf48.py`) were flown on the three falls and on every
+flight of the bar where they acted. P1 held a way out or a back-out from a
+hand a push stopped, not moved since, once what its arm read tipped the body
+away from the hand or back past 15 N m for 0.2 s (#818's line and hold). It
+acted in 11 flights of the bar and the three falls, saved all three falls
+(one passed) and the drawer at 78, and turned five failed doors into passes;
+but it lost two passes: a door at 84, and the drawer at 22, whose second
+reach slid its jaw off the top at 16 N m, its arm 0.08 rad behind its
+command. P2 asks the way out for one thing more, its arm more than 0.2 rad
+behind its command (`TIP_BACK_LAG_RAD`): a hand that slides lets its arm keep
+up, and one that drags holds it back. P2 keeps drawer 22's pass and still
+holds 50118, 50121 and the drawer at 78. ⚠ That clause was chosen after
+seeing drawer 22, so the bar's draws cannot test it; the pod's unseen set
+(drawer and door checks at set-outs nobody had flown) tested it (below).
+P2 still loses the door at 84: its back-out read as the five doors it won
+did (the arm 0.79 rad behind its command against 0.80-0.82, 40.7 N m against
+39.9-46.8), so no clause of the arm's lag tells them apart, and the bar
+counts it. The way out is never gated on the posture: in all three falls the
+body was still 0.21-0.30 rad off the posture it was asked as the hand
+dragged. The build's reviews then kept the mark through a shut's ease, gave
+it back where a way out from the hand stops on its way, and let a reach sent
+over a way out or a back-out from it still under way begin from it too; on
+the base's records none of the three moves another flight of the bar: none
+of the 65 moves began from a hand a shut had eased, after the prototype's
+three way-out stops the next reach read under the line, and no reach in the
+bar ran out of its patience (`REACH_PATIENCE_S`, 20 s) with its arm still on
+its way.
+
+**Measured on the pod.** One pod flew both trees, `loop-staging` 8a52a815 and
+the branch's 38cbd8c2, 1,540 flights each
+(`~/pluggybot-training/loop-1218/a48-pressed/read48.txt`). Ben's bar is met:
+1,019 -> 1,023 passes and 4 -> 3 falls of 1,216, and no job is worse. The rule
+acted in the ten flights of the bar it could act in, each first at the tick
+the base's record said it would. On the back-out it acted at nine doors: five
+failed doors passed, the door at 84 lost its pass, and three kept their grade.
+On the way out it acted at the drawer at 78, whose fall became a fail. The
+four known falls (the drawers at 50082, 50118 and 50121, and the door draw
+969350635) fell no more, and 50118 passed. On the unseen drawer and door
+checks (set-outs 60000-60127, 128 of each, read beside the bar), four ways out
+began from a marked hand. The rule held one, the drawer at 60078 (41.3 N m,
+its arm 0.36 rad behind), and its fall became a fail. It left the other three
+alone, and none of them fell. That is the lag clause's first test on flights
+nobody had seen: it lost no drawer's pass, and no way out from a marked hand
+fell. The back-out was
+held at five unseen doors and one drawer. One door was won (60014) and one
+lost (60125), so a held back-out wins and loses doors both ways: in the bar
+it won 5 and lost 1, and on the unseen doors it won 1 and lost 1. The 64
+flights the rule cannot act in ended on the base's state to the last bit.
+
+**What is true now** (`Reach.push_stopped`, `from_push`, `_sent`, `_dragged`;
+`tests/test_hands.py`): a hand held where a reach's push stopped it is marked
+so until a call sends its arm anywhere (a reach, a withdraw, a carry, a pull,
+a joint move); a refused call and a shut's ease leave it so, and a way out
+from it that stops on its way (caught, pressed, or by a stop condition) gives
+the mark back (#821's reviews: unmarked there, the hand still pressed and the
+withdraw after backed out unwatched); a reach sent over a way out or a
+back-out from such a hand, still under way, begins from it as that move did.
+A way out from such a hand whose
+arm reads a tip of the body away from the hand, or back over its heels, past
+`HOME_TIP_NM` (15 N m), with its drivers more than `TIP_BACK_LAG_RAD` (0.2
+rad) behind its command, for `HOME_TIP_S` (0.2 s) running, stops as #708's
+catch stops one: held where its drivers read the arm, the body in the
+posture it has got to, saying "it pressed on something and would have tipped
+you away from it". A back-out from such a hand that reads the same tip for
+the same time, whatever its lag, is held as a way home is: eased, raised 5 cm
+and sent home again, its raise never held so. Every other way out and
+back-out is as it was. The build reads each tick's own readings, a tick
+(0.01 s) ahead of the prototypes, which read the tick before.
+
+## Depth from the cameras alone, scored (issue #816)
+
+Stage 1 asked whether a learned depth model reading the cameras the robot
+carries could lay the head LIDAR's band (`scripts/depth_spike.py`,
+`scripts/depth_score.py`). There were 30 fixed places, pictured by the site's
+eye page (the agreed test) and by MuJoCo (a cross-check), with MuJoCo's depth
+at the same pose as the truth. Every band was read by the LIDAR's rule: per
+bearing, the nearest surface 0.15-2.2 m over the floor, a camera's thousands
+of points a bearing read robustly (the 2nd percentile, then the median within
+10 cm, from at least 5 points). It was scored on the bearings where the truth
+sees a surface within 3 m, against Ben's bars: 90 % of them read, a median
+error of 10 cm, and the plain wall passing on its own.
+
+![The couch and the plain wall at 2 m: the eye page's picture, the truth,
+FoundationStereo, MoGe-2 scaled from the floor and the D435's simulated
+frame, 0-4 m](figures/depth_blank_wall.png)
+
+(The pictures, every model's predictions, their runners and the report:
+`~/pluggybot-training/issue-816/`.)
+
+- **Nothing passed on the eye's renders** (17 models: SGBM and five learned
+  stereo models on a 50 mm pair at the D435, and eleven monocular ones, raw
+  and scaled from the floor). The eye draws a blank wall as one flat colour.
+  Stereo reads nothing there, or something arbitrary: FoundationStereo read
+  0.63 of the bearings at 3.4 cm pooled, and 0.37 of the plain wall's, 1.9 m
+  off. A monocular model guesses a wall's distance: MoGe-2 scaled from the
+  floor read 0.81 at 5.7 cm pooled, and was 82 cm off on the plain wall.
+- **MuJoCo's renders flatter stereo.** Their lights leave a gradient across a
+  wall, which FoundationStereo and its fast variant match (0.94 at 2.3 cm and
+  0.92 at 5.4 cm pooled). They still miss the inside wall at 1 m by 86 cm and
+  MuJoCo's plain-box fence by 1.9 m: read the per-place rows, never only the
+  pooled one.
+- **The D435's simulated frame passes** by the same rule on the colour view's
+  bearings (0.96 at 0.2 cm, the plain wall and the dark rooms included). It
+  is MuJoCo's depth with the part's noise, shadow and 0.28-3 m range, so it
+  passes wherever that model of the part holds; its projector is the texture
+  every passive camera lacks.
+- **A view with nothing to judge depth by tests nothing** (Ben's rule,
+  applied after the run). Every view of the plain wall, and the colour views
+  of the inside wall, the station and the storeroom (a counter's plain front
+  over the floor), hold only flat colour, at most a wall's foot: at 0.5 m the
+  stereo pair's two pictures differ in 4 of 921,600 pixels. Re-pooled over
+  the views that hold an object of known size or a surface stereo can match
+  (`~/pluggybot-training/issue-816/runners/fair_pool.py`), DA3 Mono L scaled
+  from the floor reads 0.97 at 6.9 cm in the eye's colour view, and
+  FoundationStereo 0.91 at 1.0 cm and SGT 0.91 at 0.9 cm in MuJoCo's; nothing
+  passes in the navigation view. Which kind passes depends on how the world
+  is drawn.
+- **Two places' dressing is not the geometry.** The workshop's table and the
+  lab's bench are solid boxes to the floor in MuJoCo, which the LIDAR sees,
+  and tables on legs in the eye, which `look` sees. The scorer leaves them out
+  of every pool (`MISMATCHED`).
+- **A floor-scaled row is one draw of its fit.** Where little clear floor is
+  in view, a fit comes and goes between draws, and one place moved DA3
+  Metric's pooled colour row between 0.84 at 22 cm and 0.91 at 43 cm. Each
+  fit draws from a stream keyed to its model, view and place (`fit_rng`), so a
+  row does not depend on what else a run scores.
+- **Cost.** On an RTX 3090 FoundationStereo takes 2.2 s a pair,
+  Fast-FoundationStereo 67 ms, and the monocular models 30 ms to 0.45 s a
+  frame. FoundationStereo and SGT do not fit in the GTX 1660 SUPER's 6 GB. On
+  four threads of an i7-8700 the monocular models take 1.1 s (DA2 Small) to
+  62 s (Depth Pro) a frame. ⚠ On the 1660 half precision runs about 4 times
+  SLOWER than full (no tensor cores), and a model whose own code picks it ran
+  14-72 times slower there than on the 3090: Depth Pro's checkpoint is stored
+  fp16, which transformers 5 loads as stored, and UniK3D's `infer` and
+  Fast-FoundationStereo's layers autocast. Run a model on the dev box's GPU in
+  full precision.
+
+### The three.js batch: monocular depth along the robots' paths
+
+The batch asked whether a monocular model's depth could PLACE the robot, on
+the pictures the robots live in, along the paths they walk
+(`depth_spike.py --path`, `depth_path.py`; the data, the runners and the
+eye page's throwaway patch: `~/pluggybot-training/issue-816/threejs/`). Two
+LIDAR flights (Luca from the start, Rowan from the hall) gave 222 poses,
+kept every 0.5 m or 20 deg, through the rooms, the gardens, the street and
+the shop. At each pose the eye page drew both ordinary cameras (the
+navigation camera 20 deg down, the D435's colour camera 40 deg down) ahead
+and with the waist turned 60 deg each way: 1,332 pictures, each with a depth
+pass (the truth) and a pass naming every pixel's mesh, MuJoCo's depth beside
+them as the check. Placing: at each pose a camera's fair facings are joined
+into one wide view, and the scan matcher starts 20 cm and 3 deg off, on a
+map the LIDAR laid along the same paths; it places the robot when it ends
+within 5 cm and 1 deg.
+
+- **The eye's drawing is placed right, and not everywhere the physics.**
+  Where both renderers see one wall they agree within 1 cm on 99.999 % of
+  the pixels. 82 views are set apart where they differ: the site draws the
+  fences as posts and rails over MuJoCo's solid 0.9 m panel, the couch, the
+  bed and the workshop's table as shaped furniture over one solid box, and
+  hangs big pictures 9-12 cm off the wall.
+- **A view is fair when the agreed kinds cover 1 % of it** (Ben's rule,
+  fixed on a contact sheet before any model ran): furniture, a frame, a door
+  or doorway, a step, the fence, the station, a tag. ⚠ A doorway counts by
+  what stands 15 cm or more over the floor through it (`doorway_counted`):
+  counted by every pixel seen through its opening, the colour camera counted
+  the floor past a threshold, 201 of its 396 fair views. Fair and not set
+  apart: 582 of 666 navigation views, 230 of the colour camera's.
+- **Two models lay the band within 3 m, in the colour view only.** DA3 Mono
+  L scaled and shifted from the floor reads 0.947 of the bearings at 7.4 cm,
+  Metric3D v2 scaled from the floor 0.931 at 8.8 cm. In the navigation view
+  the floor fit gives up in 4-14 % of the fair views, mostly facing a wall or
+  furniture about a metre off, with almost no floor in the lower picture
+  (Depth Pro 2's also where floor shows); where it stands the best read
+  0.93-0.995 at 5.5-8.6 cm. ⚠ The bar does not count PHANTOMS: within 3 m in
+  the colour view Metric3D reads a surface on a third of the bearings that
+  have none, DA3 Mono L on one in eight, the MoGe models one in thirteen.
+- **No model's depth places the robot.** The best, MoGe-2 scaled from the
+  floor, places it in 5 % of the navigation camera's trials, where that
+  camera's true depth does in 48 % and the LIDAR in 90 %. The matcher takes
+  a fit only with half the scan's readings within 10 cm of a mapped wall
+  (`INLIER_M`, `LOST_SHARE`), and a pose its search finds only with three in
+  four (`FOUND_SHARE`); from 20 cm off, the search is what places the robot.
+  A median error of 10 cm leaves half the readings further off: the best
+  model has 0.73 of its readings within 10 cm at 0-3 m, 0.60 at 3-6 m and
+  0.15 beyond. Its accepted trials end 15-20 cm and 1-3 deg off, where they
+  began. A looser matcher is no way round: at an `INLIER_M` of 20 cm every
+  source places it less often, the true depth in 21 %.
+- **The colour camera cannot place the robot even with its true depth** (3
+  % of the trials): 40 deg down, it sees the floor and what is near, and the
+  matcher drops readings nearer than 1 m (`MATCH_MIN_M`). With one fair
+  facing nothing places it.
+- **A metric model's own scale is not these pictures'.** MoGe-2 and MoGe-3
+  read surfaces 20-70 % too far; at twice the distance the colour camera's
+  points fall below the floor and its band is empty. The floor fit removes
+  it.
+- **Cost.** On one RTX 3090 the seven models took 0.15 s (DA2 Small) to 1.2
+  s (MoGe-3, sharing the card) a picture with their I/O. ⚠ torch 2.16 has no
+  `torch.jit.script` (DA3's geometry) and its Triton 3.9 refuses FlexGEMM's
+  pointer cast (MoGe-3's refiner): both ran on torch 2.15 and 2.14. ⚠ Lay the
+  bands where the depth is (`depth_path.py --bands`, 11 MB): the pod's 2.5 GB
+  of depth crawled home at 0.3 MB/s for an hour.
+
+What is true now: no camera the robot carries keeps its position through a
+learned model. Along the robots' paths in the three.js house, the best
+monocular depth places the robot a tenth as often as the navigation camera's
+true depth, because the matcher needs three in four readings within 10 cm
+and the best model gives just under that within 3 m and fewer beyond; the
+colour camera's true depth almost never places it. Within 3 m two models lay
+the colour view's band, with phantoms. The D435's own band does in its view,
+within 3 m, in the sim, but flown in place of the LIDAR it did not keep the
+robot's position as the LIDAR's ring does: one forward view covers too little
+of the world (#816's stage 2, closed unmerged; its notes are on the branch
+`issue-816-stage-2`). Before a perception test, check that every trial holds
+the cue success needs.
 
 ## Debugging workflow that worked
 
