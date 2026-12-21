@@ -213,25 +213,206 @@ def _job():
                            task="program", name="procedure")
 
 
-def _hazard(row, client=None, errands=()):
-  """A stub robot whose map is `row`, and whose pack drops under
-  `MID_ERRAND` during its first walk -- held a think slice, so the seam that
-  reads the map sees the crossing mid-errand (a stub walk takes no time)."""
+def _hazard(row, client=None, errands=(), below=(), drop=None, **kw):
+  """A stub robot whose map is `row` (then `below`), and whose pack drops
+  under `MID_ERRAND` during its first walk -- or what `drop` does to it there
+  -- held a think slice, so the seam that reads the map sees the crossing
+  mid-errand (a stub walk takes no time)."""
   boss = make(Menu.for_world(HUMANOID_HOME, None),
               **({"client": client} if client is not None else {}))
-  life = stub_life(overseer=boss, errands=list(errands))
-  boss.event_map = ev.EventMap((row,))
+  life = stub_life(overseer=boss, errands=list(errands), **kw)
+  boss.event_map = ev.EventMap((row, *below))
   real, dropped = life.body.go_to_routine, []
 
   def walk(*a, **kw):
     got = yield from real(*a, **kw)
     if not dropped:
-      life.battery.energy_wh = life.battery.capacity_wh * (MID_ERRAND - 0.05)
+      if drop is None:
+        life.battery.energy_wh = life.battery.capacity_wh * (MID_ERRAND - 0.05)
+      else:
+        drop(life)
       dropped.append(float(life.data.time))
       yield from life.body.hold_routine(THINK_SLICE_S)
     return got
   life.body.go_to_routine = walk
   return life
+
+
+#: ...and the row the map fired before the line was crossed (#826): an
+#: `every` row's ask, in the one slot, waiting for the job's end -- as both
+#: deployed robots' maps keep one queued through most of a long run
+WAITING = ev.Row(event="every", action=ev.ASK, value=90.0)
+
+#: A balance the job's upkeep takes under a `points_below` row's line
+POINTS_LINE, POINTS_FROM = 100.0, 500
+
+
+def _points(life):
+  life.ledger.consume(POINTS_FROM - int(POINTS_LINE) + 50)
+
+
+@pytest.mark.parametrize("hazard, drop", [
+  (ev.Row(event="battery_below", action="charge", value=MID_ERRAND), None),
+  (ev.Row(event="points_below", action="charge", value=POINTS_LINE), _points),
+], ids=["battery", "points"])
+def test_a_hazard_row_puts_out_the_row_waiting_in_the_slot_and_interrupts(hazard, drop):
+  """#826, Ben's option 1 (12-21): a `battery_below` or `points_below` row
+  that finds the one slot holding another row puts that row out, takes the
+  slot and interrupts the job -- what the robots are told it does. It was
+  dropped `busy` and left spent (its latch kept until the line was crossed
+  back), so the job ran to its end and nothing went to charge: 13 of the 16
+  battery firings in the wakes of 11-18 to 12-16. With a client that is down,
+  so the row's own action carries it."""
+  from pluggybot.economy.ledger import Ledger
+  life = _hazard(hazard, client=FakeClient(RuntimeError("down")), below=(WAITING,),
+                 drop=drop, ledger=Ledger() if drop is _points else None)
+  if life.ledger is not None:
+    life.ledger.intervene(POINTS_FROM)
+  life.queued_row = WAITING
+  said: list[str] = []
+  life.say_hooks.append(lambda t, msg: said.append(msg))
+  out = life.body.run(life.run_errand_routine(_job()))
+  assert [i["outcome"] for i in life.interrupts] == ["aborted"], said
+  assert life.interrupts[0]["source"] == f"event:{hazard.event}"
+  assert out["procedure"]["stopped"] == "interrupted"
+  assert out["procedure"]["completed"] == 1, "the walk, and nothing after it"
+  assert life.queued_row is hazard, "the row it put out is gone, and the hazard holds the slot"
+  # ...the one it put out said and counted as dropped, as a `busy` row is
+  assert life.overseer.rows_failed == {"busy": 1}
+  # ...and the loop's next pass carries the hazard row's action out
+  charged = []
+  life.go_charge_routine = lambda free=False: (charged.append(free), tick.result(True))[1]
+  life.body.run(life._arbitrate_routine())
+  assert charged == [False] and life.queued_row is None
+
+
+# ---- #826's other paths, each on the stub, the seam ticked by hand ------------
+
+HAZARD = ev.Row(event="battery_below", action="charge", value=MID_ERRAND)
+
+
+def _seam(life, fraction=None):
+  """One tick of the map's seam (`_events_step`), the pack set first."""
+  if fraction is not None:
+    life.battery.energy_wh = life.battery.capacity_wh * fraction
+  life._next_events_check = 0.0
+  life._events_step()
+
+
+def _waiting(hazard=HAZARD, ready=None, **kw):
+  """A stub robot NOT in a job, its map `hazard` above `WAITING`, whose
+  ask fired a moment ago -- stamping the unminded clock -- and waits in the
+  slot, as one fired during a call waits for its end."""
+  boss = make(Menu.for_world(HUMANOID_HOME, None), client=FakeClient(RuntimeError("down")))
+  life = stub_life(overseer=boss, **kw)
+  boss.event_map = ev.EventMap((hazard, WAITING))
+  if ready is not None:
+    ready(life)
+  life.body.run(life.body.hold_routine(1.0))
+  life.event_clock._last[WAITING] = float(life.data.time) - WAITING.value
+  _seam(life, MID_ERRAND + 0.1)
+  assert life.queued_row is WAITING, "the waiting row fired"
+  life.body.run(life.body.hold_routine(2.0))
+  return life
+
+
+def _spy_charge(life) -> list:
+  charged = []
+  life.go_charge_routine = lambda free=False: (charged.append(free), tick.result(True))[1]
+  return charged
+
+
+def test_out_of_a_job_a_hazard_row_takes_the_slot_and_the_next_pass_runs_it():
+  """#826, the live path: 13 of the 14 hazard rows dropped `busy` in the
+  wakes of 11-18 to 12-20 fired while the robot was NOT in a job -- a call
+  in flight with another row queued meanwhile, a charge trip, an idle hold.
+  The row takes the slot all the same and interrupts nothing (nothing
+  outside an errand is): the loop's next pass runs it. Dropped, that pass
+  asked the row it found, and the battery row was spent."""
+  life = _waiting()
+  _seam(life, MID_ERRAND - 0.05)
+  assert life.queued_row is HAZARD and life._interrupt_pending is None
+  charged = _spy_charge(life)
+  life.body.run(life._arbitrate_routine())
+  assert charged == [False]
+
+
+def test_a_row_put_out_moves_no_clock_and_a_hazard_ask_stamps_its_own():
+  """#426's clock through a put-out: the `ask` put out stamped the unminded
+  clock as it fired, before the slot was read, and nothing un-stamps it; a
+  hazard row naming an action stamps nothing, and one saying `ask` stamps
+  as it fires, whatever it puts out."""
+  life = _waiting()
+  stamped = (life._last_ask_t, life._asked_t)
+  _seam(life, MID_ERRAND - 0.05)
+  assert life.queued_row is HAZARD
+  assert (life._last_ask_t, life._asked_t) == stamped, "no clock moves at a put-out"
+  asks = ev.Row(event="battery_below", action=ev.ASK, value=MID_ERRAND)
+  life = _waiting(asks)
+  _seam(life, MID_ERRAND - 0.05)
+  assert life.queued_row is asks
+  assert life._last_ask_t == life._asked_t == float(life.data.time)
+
+
+def test_a_restart_keeps_the_hazard_row_and_never_the_row_it_put_out():
+  """The slot is kept across a restart (#426): after a put-out it is the
+  hazard row that comes back, and the next run's first pass runs it."""
+  import json
+  life = _waiting()
+  _seam(life, MID_ERRAND - 0.05)
+  state, arrays = life.kept_state()
+  back = stub_life(overseer=make(Menu.for_world(HUMANOID_HOME, None),
+                                 event_map=ev.EventMap((HAZARD, WAITING))))
+  back.restore_kept(json.loads(json.dumps(state)), arrays, in_place=False)
+  assert back.queued_row == HAZARD
+
+
+def test_a_stand_up_after_a_put_out_drops_a_battery_row_and_keeps_a_points_row():
+  """A stand-up drops a queued `battery_below` (#348) and keeps anything
+  else: after a put-out the slot comes back empty -- the row put out does
+  not come back with it -- and a `points_below` row stays to run."""
+  from pluggybot.economy.ledger import Ledger
+  start = tuple(world_config(HUMANOID_HOME)["start"])
+  life = _waiting()
+  _seam(life, MID_ERRAND - 0.05)
+  life.home_pose = start
+  life.stand_up("a test", auto=False)
+  assert life.queued_row is None
+  points = ev.Row(event="points_below", action="charge", value=POINTS_LINE)
+  life = _waiting(points, ready=lambda lf: lf.ledger.intervene(POINTS_FROM), ledger=Ledger())
+  _points(life)
+  _seam(life)
+  assert life.queued_row is points
+  life.home_pose = start
+  life.stand_up("a test", auto=False)
+  assert life.queued_row is points
+
+
+def test_a_pairs_put_out_is_its_own_robots_alone():
+  """Each robot has its own slot, map and clock (`_events_step` on its own
+  body's hooks): in a pair, one robot's hazard row puts out its own waiting
+  row, interrupts its own job, and leaves the other robot's slot alone."""
+  from test_two_minds import stub_pair
+  a, b = stub_pair(errands=((_job(),), ()))
+  for life in (a, b):
+    life.overseer.event_map = ev.EventMap((HAZARD, WAITING))
+    life.queued_row = WAITING
+    life.battery.energy_wh = life.battery.capacity_wh * (MID_ERRAND + 0.1)
+  real, dropped = a.body.go_to_routine, []
+
+  def walk(*args, **kw):
+    got = yield from real(*args, **kw)
+    if not dropped:
+      a.battery.energy_wh = a.battery.capacity_wh * (MID_ERRAND - 0.05)
+      dropped.append(float(a.data.time))
+      yield from a.body.hold_routine(THINK_SLICE_S)
+    return got
+  a.body.go_to_routine = walk
+  out = a.body.run(a.run_errand_routine(a.errands.pop(0)))
+  assert [i["outcome"] for i in a.interrupts] == ["aborted"]
+  assert out["procedure"]["stopped"] == "interrupted" and a.queued_row is HAZARD
+  assert b.queued_row is WAITING and not b.interrupts
+  assert b.overseer.rows_failed == {}
 
 
 def test_an_aborted_procedure_stops_at_a_safe_point_with_the_endpoint_down():

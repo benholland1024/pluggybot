@@ -2684,9 +2684,11 @@ happen does not happen. It fails when something the map fired earlier has \
 not run yet (a rule that fires every few seconds spends most of its firings \
 this way), when there is nothing to act on -- no job on the board for \
 `take_task` -- when this house cannot build the errand, or when it costs \
-more than any charge here can pay for. Every failure is written down against \
-the rule that caused it. Writing a list whose rules mostly fail is a way of \
-having no rules at all.
+more than any charge here can pay for. A `battery_below` or a \
+`points_below` fails that way only behind one of those two; behind any other \
+rule, it takes that rule's place, and that rule fails without running. Every \
+failure is written down against the rule that caused it. Writing a list \
+whose rules mostly fail is a way of having no rules at all.
 
 ⚠ YOU MAY REMOVE `ask` ENTIRELY, AND IT WILL KILL YOU. Nothing prevents a \
 list with no `ask` in it anywhere, and it is a real option: everything you \

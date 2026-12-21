@@ -139,7 +139,8 @@ Overseer.md's unless another doc is named.
   (`_events_step` queues, `_arbitrate` runs, and IS `_decide` where there is no
   map); actions may fail with `events.ACTION_FAILURES`
   (`busy`/`unrunnable`/`unclaimable`/`unbuildable`/`beyond`), stated in
-  `EVENT_MAP_RULE` and counted by cause; `busy` is the whole rate limit.
+  `EVENT_MAP_RULE` and counted by cause; `busy` is the whole rate limit, but
+  for a hazard row, which puts out a row that is not one (#826, below).
 - ⚠ A decision acted on at the sim instant of the last one waits
   `DECIDED_IDLE_S` first (#400, `_new_moment_routine`): an action that steps no
   physics otherwise sends the loop round with the world standing still (one
@@ -152,20 +153,20 @@ Overseer.md's unless another doc is named.
   list is read once a second. `UNMINDED_AFTER_S` = 1800 sim s, against the
   worst healthy gaps (#317: a 1.31x margin, read and left alone). The clock is
   reset by the ASK, not the answer, and ⚠ an `ask` row stamps it as it fires on
-  the seam (#426, `_events_step`), a row dropped `busy` and a mid-errand
-  interrupt included, never again when it runs (a restart, a full slot or a
-  charge between the two lost the period: 4 of 19 deaths on legs); but a
-  charge's break's ask resets the death clock alone, never the silence shown
-  (#730). The queued row is KEPT across a restart, and so is what happened that
-  the map has not read yet (#730: a charge's end said at the run's last step
-  reached no map). Armed ONLY where there is a map; NOT prevented in code (a
-  map that cannot remove its own `ask` row is a rail). ⚠ The bootstrap asks
-  until the mind has answered for itself (`HubLifecycle._minded`, #303): a
-  fallback is the box answering; a stand-up does not re-arm it, nor a restart
-  over a KEPT list, and a TRUE DEATH does. ⚠ A heart lost to `unminded` is
-  followed by ONE consult (`HubLifecycle._consult`, `UNMINDED_NOTE`), ahead of
-  the list's rows, owed across a restart, paid only by an answer of the mind's
-  own.
+  the seam (#426, `_events_step`), a row dropped `busy` or later put out (#826)
+  and a mid-errand interrupt included, never again when it runs (a restart, a
+  full slot or a charge between the two lost the period: 4 of 19 deaths on
+  legs); but a charge's break's ask resets the death clock alone, never the
+  silence shown (#730). The queued row is KEPT across a restart, and so is what
+  happened that the map has not read yet (#730: a charge's end said at the
+  run's last step reached no map). Armed ONLY where there is a map; NOT
+  prevented in code (a map that cannot remove its own `ask` row is a rail). ⚠
+  The bootstrap asks until the mind has answered for itself
+  (`HubLifecycle._minded`, #303): a fallback is the box answering; a stand-up
+  does not re-arm it, nor a restart over a KEPT list, and a TRUE DEATH does. ⚠
+  A heart lost to `unminded` is followed by ONE consult
+  (`HubLifecycle._consult`, `UNMINDED_NOTE`), ahead of the list's rows, owed
+  across a restart, paid only by an answer of the mind's own.
 - **The list is KEPT until a true death** (#337): `events.MAP_FILE` in the
   thought root, the LIFECYCLE's to keep (`HubLifecycle._keep_map` on every
   edit, never on a reset; `Overseer.restore_map` when the next process builds
@@ -247,7 +248,11 @@ Overseer.md's unless another doc is named.
   `DECIDE` while it flies and given back after; ONE question per errand, the
   abort LATCHES. ⚠ Abort means STOP at a safe point, and an abort is NOT an
   `error`: what it did is SCORED AS IT STANDS. ⚠ `needs_charge` and
-  `interrupted_routine()` are not the same check.
+  `interrupted_routine()` are not the same check. ⚠ A hazard row takes the ONE
+  slot from a row that is not one (#826, `_events_step`): the row put out is
+  counted `busy`, said (`-- in place of`), never run, its clocks unmoved; two
+  hazard rows meet as any two do. Dropped, a hazard row never interrupted and
+  its latch left it spent (14 of 17 live, 11-18 to 12-19).
 - ⚠ A procedure's walk is a safe point every second (#381), its `stop` only
   READING one due (`interrupt_due`): the walk, or a `find`, ends where it
   stands and its verb asks (`steps._asking`, #692); carried on, a walk goes on

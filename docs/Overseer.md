@@ -1379,7 +1379,8 @@ otherwise).
 - **Actions may fail, and the agent is told the rules — inform, do not rail**
   (`events.ACTION_FAILURES`: `busy` / `unrunnable` / `unclaimable` /
   `unbuildable` / `beyond`, counted by cause in `stats()`). `busy` is the
-  whole rate limit and deliberately not per-row.
+  whole rate limit and deliberately not per-row, but for a hazard row, which
+  puts out a row that is not one (#826, below).
 - **A decision acted on at the instant of the last one waits a moment
   first** (issue #400; `HubLifecycle._new_moment_routine`). An action that
   steps no physics — a procedure whose first verb raises, a verb that ends
@@ -1514,6 +1515,21 @@ decision taken at 15 % was irrevocable. Two of the map's rows now reach the
 robot *while it is out on an errand*: `battery_below` and `points_below`, which
 are the two hazards that get worse while the errand finishes and that
 finishing the errand makes worse. Everything else queues, as it always did.
+
+⚠ **A HAZARD ROW TAKES THE ONE SLOT FROM A ROW THAT IS NOT ONE** (#826, Ben's
+option 1; `_events_step`). The slot holds one row fired and not yet run, and a
+row that fires into it full is dropped `busy`. Dropped so, a `battery_below`
+never interrupted the job the robots are told it does, and its latch left it
+spent until the pack climbed back over its line: of the 17 hazard rows the
+observatory's exports show firing on the served pair (11-18 to 12-19), 14 were
+dropped, one of them inside a job.
+Now a hazard row that finds another kind of row waiting puts that row out,
+counted `busy` as a dropped row is and narrated `EVENT <row> -- in place of
+<row>, dropped before it ran`, takes the slot and, out on a job, interrupts it.
+The row put out never runs and moves no clock (an `ask` row stamped the
+unminded clock as it fired, #426). Two hazard rows meet as any two rows do: the
+second is dropped `busy`. The robots are told it in `EVENT_MAP_RULE`'s
+failures paragraph.
 
 What happens is what the row says:
 

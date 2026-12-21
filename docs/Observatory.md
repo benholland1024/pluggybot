@@ -10,6 +10,50 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A battery or points rule takes the one slot from a rule that is not one, and interrupts the job (#826's option 1, B39, `loop-826`) — DRAFT, opens when this PR is deployed
+
+**What the robots read.** The prompt moves, from `aff39167…` (77,341
+characters, 17 sections) on `loop-staging` e04f0f38 to `13de1729…` (77,512
+characters, 17 sections); the session host's hello (sha1 `74896db2`) is
+unmoved, byte for byte. One sentence is new, in `EVENT_MAP_RULE`'s paragraph
+on rules that fail, after "It fails when something the map fired earlier has
+not run yet ...": "A `battery_below` or a `points_below` fails that way only
+behind one of those two; behind any other rule, it takes that rule's place,
+and that rule fails without running." The interrupt's own sentence ("A
+`battery_below` or a `points_below` while you are out on a job does not wait
+for you to finish -- it interrupts you at the next safe moment") is unchanged,
+and is now true where the slot held another kind of rule.
+
+**The change** (`HubLifecycle._events_step`; Overseer.md, "The mid-errand
+interrupt"). The event map keeps one slot for a rule that has fired and not
+yet run. Until now a battery or points rule that fired while the slot held
+another rule was dropped (`busy`). So it never interrupted the job the robots
+are told it interrupts, and its latch (a level rule fires once, then waits for
+its condition to go false) left it spent. From here such a rule puts out the
+rule waiting, takes the slot and, if the robot is out on a job, interrupts it.
+The rule put out never runs, is counted `busy` as a dropped rule is, and moves
+no clock. Two battery or points rules meet as before: the second is dropped.
+
+**What a reading would see.**
+- The narration line. Where a hazard rule finds another kind of rule waiting,
+  the log reads `EVENT battery below 12% -> charge -- in place of every 120 s
+  -> ask, dropped before it ran`, where today it reads `EVENT battery below
+  12% -> charge -- but something is already queued`. A wake reading's count
+  of `already queued` for a battery or points rule now counts only two such
+  rules meeting; the put-outs are counted by `in place of`. The run summary's
+  `eventMap.failed` `busy` count does not move: one per meeting either way.
+- In a job, an `INTERRUPT` line where today the job ran on. In the 13 exports
+  read from 11-15 to 12-20 that came once: Luca on 11-25 at 08:13:23, inside
+  a procedure, which ran on and charged 11 minutes later.
+- Out of a job, the rule's own action at the loop's next pass. Of the 14
+  hazard firings those exports show dropped, 12 would have been queued so; one
+  would still be dropped (Rowan on 12-13 at 06:59:31, which would have met the
+  12 % rule queued at 06:57:02).
+- Not #813's storm: on the stub a storm of its shape runs the same on both
+  trees, the battery rule first winning a tick 13 s after the pack crossed its
+  line, into an empty slot, because inside a burst the rules above it in the
+  map win the ticks.
+
 ### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — opens when this PR is deployed
 
 **What the robots read.** The prompt `aff39167…` (77,341 characters, 17
