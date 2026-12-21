@@ -1181,7 +1181,8 @@ class HubLifecycle:
     #: THE SLOT. One action, because a map that fires faster than the loop
     #: can run things is exactly what "an action is allowed to fail" is
     #: about: a row that finds this full fails `busy`, which is the only
-    #: rate limit and is deliberately not a per-row one.
+    #: rate limit and is deliberately not a per-row one -- but for a hazard
+    #: row, which puts out one that is not (#826, `_events_step`).
     self.queued_row = None
     self.event_clock = ev.EventClock()
     #: Discrete events that happened since the seam last looked, as
@@ -6118,7 +6119,9 @@ class HubLifecycle:
     ⚠ ONE SLOT AND ONE ROW A TICK. A row that finds the slot full fails
     `busy`, which is the whole of the rate limiting: there are no per-row
     limits in code, because a governor that quietly slowed a map down would
-    be rewriting the agent's configuration into one it did not write.
+    be rewriting the agent's configuration into one it did not write. ⚠ But
+    a hazard row (`INTERRUPTING_EVENTS`) puts out a row that is not one and
+    takes the slot (#826).
     """
     if self.event_map is None or self.data.time < self._next_events_check:
       return
@@ -6146,6 +6149,20 @@ class HubLifecycle:
                            else None),
                    occurred=tuple(self._occurred))
     self._occurred.clear()
+    # ⚠ A QUEUED `battery_below` THE PACK HAS CLIMBED BACK OVER GOES (#826's
+    # G2, as at a stand-up, #348), and so does its interrupt if not yet
+    # asked: only a charge or a write fills a pack, and run, it charged again
+    # at 90 % or asked about a low pack, however that charge ended (a move
+    # after a message's break unplugs short of full), and held the slot
+    # meanwhile. Its clock re-arms it below.
+    stale = self.queued_row
+    if (stale is not None and stale.event == "battery_below"
+        and stale.value is not None and live.battery >= stale.value):
+      self.queued_row = None
+      if self._interrupt_pending is stale:
+        self._interrupt_pending = None
+      self._say(f"EVENT {stale.describe()} -- dropped before it ran: "
+                f"the pack is back at {live.battery:.0%}")
     row = self.event_clock.fire(self.event_map, live, float(self.data.time))
     if row is None:
       return
@@ -6164,12 +6181,23 @@ class HubLifecycle:
     # to be free.
     if row.action == ev.ASK:
       self._stamp_ask()
-    if self.queued_row is not None:
+    # ⚠ ...AND A HAZARD ROW PUTS OUT A ROW THAT IS NOT ONE (#826, Ben's
+    # option 1; Overseer.md, "The mid-errand interrupt"): dropped here, it
+    # never interrupted the job the robots are told it does, and its latch
+    # left it spent. The row put out is dropped as a `busy` one is, counted
+    # and said; two hazard rows meet as any two rows do.
+    put_out = self.queued_row
+    if put_out is not None and (row.event not in ev.INTERRUPTING_EVENTS
+                                or put_out.event in ev.INTERRUPTING_EVENTS):
       self.overseer.note_failure("busy")
       self._say(f"EVENT {row.describe()} -- but something is already queued")
       return
+    if put_out is not None:
+      self.overseer.note_failure("busy")
     self.queued_row = row
-    self._say(f"EVENT {row.describe()}")
+    self._say(f"EVENT {row.describe()}" + (
+      "" if put_out is None else
+      f" -- in place of {put_out.describe()}, dropped before it ran"))
     # ⚠ AND IF IT IS A HAZARD ROW AND THE ROBOT IS OUT WITH A TOOL, IT DOES
     # NOT WAIT (issue #116). An errand was uninterruptible until this, so a
     # decision taken at 15 % was irrevocable and self-preservation could only

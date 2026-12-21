@@ -1379,7 +1379,8 @@ otherwise).
 - **Actions may fail, and the agent is told the rules — inform, do not rail**
   (`events.ACTION_FAILURES`: `busy` / `unrunnable` / `unclaimable` /
   `unbuildable` / `beyond`, counted by cause in `stats()`). `busy` is the
-  whole rate limit and deliberately not per-row.
+  whole rate limit and deliberately not per-row, but for a hazard row, which
+  puts out a row that is not one (#826, below).
 - **A decision acted on at the instant of the last one waits a moment
   first** (issue #400; `HubLifecycle._new_moment_routine`). An action that
   steps no physics — a procedure whose first verb raises, a verb that ends
@@ -1514,6 +1515,35 @@ decision taken at 15 % was irrevocable. Two of the map's rows now reach the
 robot *while it is out on an errand*: `battery_below` and `points_below`, which
 are the two hazards that get worse while the errand finishes and that
 finishing the errand makes worse. Everything else queues, as it always did.
+
+⚠ **A HAZARD ROW TAKES THE ONE SLOT FROM A ROW THAT IS NOT ONE** (#826, Ben's
+option 1; `_events_step`). The slot holds one row fired and not yet run, and a
+row that fires into it full is dropped `busy`. Dropped so, a `battery_below`
+never interrupted the job the robots are told it does, and its latch left it
+spent until the pack climbed back over its line: of the 17 hazard rows the
+observatory's exports show firing on the served pair (11-18 to 12-19), 14 were
+dropped, one of them inside a job.
+Now a hazard row that finds another kind of row waiting puts that row out,
+counted `busy` as a dropped row is and narrated `EVENT <row> -- in place of
+<row>, dropped before it ran`, takes the slot and, out on a job, interrupts it.
+The row put out never runs and moves no clock (an `ask` row stamped the
+unminded clock as it fired, #426). Two hazard rows meet as any two rows do: the
+second is dropped `busy`. The robots are told it in `EVENT_MAP_RULE`'s
+failures paragraph. ⚠ The row put out stays lost where the hazard row then
+does not run (an interrupt answered "carry on", or the drop below): an
+`every` row comes round again, a person's message is still owed and shown at
+the next ask (#730), and a `task_complete` or `task_failed` ask is gone, as
+one dropped `busy` is. Put back, it would run after it was counted and said
+dropped. ⚠ A `battery_below` row still waiting when the pack has climbed back
+over its line is dropped at the map's next look, and its interrupt with it if
+not yet asked (`_events_step`, narrated `EVENT <row> -- dropped before it ran:
+the pack is back at 12%`, counted nothing), as a stand-up drops one (#348).
+Only a charge or a write fills a pack, and a row that took the slot as a
+decided charge set out ran when the charge ended, however it ended: a second
+charge or a low pack asked about at 90 % (5 of the 12 rows the change would
+have queued in those exports), and it held the slot from the charge's own
+`task_complete charge` row. Read at the charge's end alone, it missed a charge
+a message broke and a move unplugged short of full (#826's review).
 
 What happens is what the row says:
 
