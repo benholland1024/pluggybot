@@ -10,6 +10,77 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`; on `loop-staging` 7789aaa4 by loop-1221's A53, `loop-764f`) — opens when the release that offers it is deployed
+
+**What the robots read moves**, every word a draft Ben approves at the release:
+- The prompt `eb759a80…` (77,551 characters, 17 sections: `loop-staging`
+  at 7789aaa4) becomes `09cdc758…` (78,354, 17) on `loop-764f`: WHAT TASKS
+  PAY gains one row, `check_out` at 225 points, its detail as #764 drafted
+  it (shown till now to no mind), and PROCEDURES YOU MAY WRITE one reading,
+  `register.lines`; nothing else moves. Other merges before the release
+  move it again: the release's sha is the period's. The session host's
+  hello does not move (`771ce946`).
+- One more offer in the house's rotation, eleven kinds where there were
+  ten, on Ben's word of 12-13: the checkout, after `open_chest` and before
+  `set_table`. Its offer carries its area's address and its own directions
+  (`places.json`'s `shop_checkout`, as drafted on the issue, the items' tags
+  now 201 and 202): where the counter, its scanner and the bagging mat
+  stand, and each item's tag. Its sentence runs 442 characters at a 7-digit
+  clock (440 at 999 minutes), of the 500 an offer's description is cut at.
+- A find refused for a tag that is no place lists the places: the
+  counter's 87 and 88 and the scanner's 89 join them (`79 to 86, 93`
+  becomes `79 to 89, 93`). The mat's 200 lies face-up and is put away
+  between jobs, so it is no place: `spot` reads it.
+
+**The world moves.**
+- The geometry does: the counter, its scanner, the mat and the two items
+  are put into the served house (`checkout.SERVED`: 6 bodies, 12 geoms), so
+  the fingerprint moves (987ea35b to 94d2c25a, the pair's 8c54979b to
+  53b5e772) and the deploy drops both robots' maps and keeps the clock, the
+  packs, the deaths and the jobs, as a changed geometry does. `MAP_EPOCH`
+  stays 5.
+- The cadence's and the energy table's hashes move (8a5173df to 74b04702,
+  2f70812d to 602c034e): the one row offered and its energy, 12.552 Wh. The
+  reward and metabolism tables' do not.
+- **When work turns up moves**: the counter is a target of its own, so its
+  offer stands beside the table's and the shelf's. In the producer's model
+  of this rotation (B31's, over 2 sim days, from every offer left to lapse
+  to the table's and the shelf's taken and held) it comes 16.5-28 times a
+  sim day, mostly on its own turn, and no other kind moves by more than
+  13.5 (6.5 with every offer left to lapse); `cadence.json`'s note says why
+  it comes behind the chest.
+- **The pace beside its things**: the counter, its scanner, the mat and the
+  two items, 12 geoms, stand in the store, and the items and the mat are
+  put away under the counter whenever no job holds it -- out 4.1-7 hours a
+  sim day with no offer taken (16.5-28 offers of 15 minutes), up to 55
+  minutes for each one taken. Flown one at a time on one pod (an EPYC 7C13,
+  60 sim s, four rounds), the pair takes 0.935 wall seconds a sim second
+  beside them out, against 0.918 on `loop-staging` and 0.903 on this branch
+  with them put away: out, they cost 1.9 %. On the box's reading of the
+  release of 12-18 (0.972x on 12-19, 0.995x on 12-20) that is 0.954x and
+  0.976x while they are out, under Ben's floor of 1.0x, as the box itself
+  already is.
+
+**Its bar** was met on this branch's own tree (`loop-764f` a6203ee7,
+loop-1221's A53): 28 of 32 over the tour and 28 of 32 on 32 draws sealed by
+39b8a54, no flight with a fall, each half needing 24. Ben's bar against
+`loop-staging` held beside it: 1,031 passes against 1,029 over its 1,216
+pairs, no flight with a fall against one, every held-out kind, the station's
+192 and Luca's own 256.
+
+**To read.**
+- Its tries: passes, falls and their causes -- none of this tree's 64
+  flights fell, and 4 of its 8 misses never read a code -- and whether a
+  robot finds the counter off its directions.
+- What a think leaves of a claim: 40 minutes against the slowest pass over
+  the tour here, 449.5 s (470.1 s on the sealed draws).
+- A code read twice, which fails the job as a register would charge it
+  twice.
+- Offers a sim day by kind against the producer's model (eleven kinds).
+- ⚠ **Not to be pooled with the periods before it for the rotation**:
+  eleven kinds share the board's four standing offers, so each of the
+  other ten is offered less often.
+
 ### A gripped pull's posture waits for the balance (#763, B32, A51, `loop-763f`) — DRAFT, opens when this PR is deployed
 
 **What moves.** Nothing the robots read. A body asked a posture while a
