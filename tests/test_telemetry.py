@@ -192,25 +192,27 @@ def test_the_served_house_transpiles_whole():
   assert len(referenced) == model.ntex        # every tag in use
   assert {t["name"] for t in scene["textures"]} == referenced
   robot, world = body_census(model)
-  # 62 = the humanoid's 33 links (its waist's since #560's stage (c3)) + 29
+  # 67 = the humanoid's 33 links (its waist's since #560's stage (c3)) + 34
   # of the world's: the blocks and the
   # masses the house still sets out, the storeroom counter's props (the
   # chest's lid, handle and knob, the drawer, the door and its lever, the
   # cube), the lab's mouse, the three stations' plugs (#560: one in each
   # building), the restaurant's place -- its plate, cup and fork and its
-  # card -- a table cleared's second plate, can, napkin, tray and bin (#757)
-  # -- and the shop shelf's stock -- its cart, labels, candle and frame
+  # card -- a table cleared's second plate, can, napkin, tray and bin (#757),
+  # two tables cleared's second place -- its plate, fork, can and card -- and
+  # bus tray (#758) -- and the shop shelf's stock -- its cart, labels, candle and frame
   # (#736) -- each put away until a job sets it out (the loading zone's
   # tags, #761, are static); every pressure plate is
   # flush and still since #684. A census, so it fails whenever the
   # world gains or loses a dynamic body -- which is the point: every one of
   # them costs a pose in every keyframe. The grown world's furniture is
   # scenery, none of it dynamic.
-  assert sum(dynamic_flags(model)) == len(robot) + len(world) == 62
+  assert sum(dynamic_flags(model)) == len(robot) + len(world) == 67
   assert len(robot) == 33
   assert {"block_0", "lab_mouse", "station_plug", "station_facility_plug",
           "station_mall_plug", "drawer_drawer", "chest_lid_body", "cube",
           "plate", "cup", "fork", "place_card", "plate_2", "can", "napkin", "tray", "bin",
+          "plate_t1", "fork_t1", "can_t1", "place_card_t1", "bus_tray",
           "stock_cart", "shelf_labels", "candle", "frame"} <= set(world)
 
 

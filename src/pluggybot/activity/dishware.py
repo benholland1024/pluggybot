@@ -163,9 +163,10 @@ def attach_cup(spec, at, yaw: float, z: float, kg: float, friction: float,
 
 
 def attach_fork(spec, at, yaw: float, z: float, kg: float, friction: float,
-                tags: bool = True, name: str = "fork") -> None:
+                tags: bool = True, name: str = "fork", tag: int | None = None):
   """The fork lying at `at` (x, y) -- its handle's middle -- on the surface
-  `z` up, its head toward `yaw`, its tag on the handle's top."""
+  `z` up, its head toward `yaw`, its tag on the handle's top: the fork's, or
+  `tag` (table 1's fork, #758)."""
   import mujoco
   body = _free(spec, name, at, yaw, z)
   fr = [float(friction), 0.005, 0.0001]
@@ -177,7 +178,9 @@ def attach_fork(spec, at, yaw: float, z: float, kg: float, friction: float,
   body.add_geom(name=f"{name}_head", type=mujoco.mjtGeom.mjGEOM_BOX, size=list(HEAD),
                 pos=[HANDLE[0] + HEAD[0], 0, HEAD[2]], mass=float(kg) * dv / (hv + dv),
                 friction=fr, rgba=rgba)
-  _film(body, f"{name}_tag", TAG_OF["fork"], TAG_SIZE["fork"], 2 * HANDLE[2], spec, tags)
+  _film(body, f"{name}_tag", TAG_OF["fork"] if tag is None else tag, TAG_SIZE["fork"],
+        2 * HANDLE[2], spec, tags)
+  return body
 
 
 ATTACH = {"plate": attach_plate, "cup": attach_cup, "fork": attach_fork}
@@ -190,10 +193,11 @@ def card_quat(yaw: float) -> list[float]:
 
 
 def attach_card(spec, at, yaw: float, z: float, tags: bool = True, name: str = "place_card",
-                mocap: bool = False):
+                mocap: bool = False, tag: int | None = None):
   """The place card standing at `at` (x, y) on the surface `z` up, its face
-  -- and its tag -- toward `yaw` (the diner): fixed scenery, or, `mocap`, a
-  body a job sets out and puts away (`place`, `park`)."""
+  -- and its tag, the card's or `tag` (table 1's, #758) -- toward `yaw` (the
+  diner): fixed scenery, or, `mocap`, a body a job sets out and puts away
+  (`place`, `park`)."""
   import mujoco
   body = spec.worldbody.add_body(name=name, pos=[float(at[0]), float(at[1]), float(z)],
                                  quat=card_quat(yaw), mocap=mocap)
@@ -203,7 +207,8 @@ def attach_card(spec, at, yaw: float, z: float, tags: bool = True, name: str = "
     half = plate_half_extent(TAG_SIZE["card"])
     body.add_geom(name=f"{name}_tag", type=mujoco.mjtGeom.mjGEOM_BOX,
                   size=[half, FILM / 2, half], pos=[0, CARD[1] + FILM / 2, CARD[2]],
-                  contype=0, conaffinity=0, mass=0.0, material=_material(spec, CARD_TAG_ID))
+                  contype=0, conaffinity=0, mass=0.0,
+                  material=_material(spec, CARD_TAG_ID if tag is None else tag))
   return body
 
 
@@ -270,12 +275,13 @@ def set_const(model) -> None:
   nothing -- they fell at g and were put back every second (Observatory.md,
   the period of `loop-k4`). So it is recomputed with every piece counted,
   and the store's products (`activity.stock`, #736) and what a table
-  cleared adds (`activity.clearing`, #757) with them."""
+  cleared adds (`activity.clearing`, #757) -- and table 1's place (#758) --
+  with them."""
   import mujoco
   from pluggybot.activity import clearing
   from pluggybot.activity.stock import PRODUCTS
   held = [b for b in (mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, p)
-                      for p in (*PIECES, *PRODUCTS, *clearing.PIECES))
+                      for p in (*PIECES, *PRODUCTS, *clearing.PIECES, *clearing.TABLES_PIECES))
           if b >= 0]
   was = model.body_gravcomp[held].copy()
   extent, center = float(model.stat.extent), model.stat.center.copy()

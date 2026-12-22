@@ -230,8 +230,7 @@ reference is `evaluation/CLAUDE.md`'s.
   IT MEETS ITS BAR AGAIN: 25 and 25 of 32 sealed by 11240b13, no fall
   (SimNotes, "Round 12"; its slowest pass 603 s, past three times its minutes'
   580 s: Ben's call): 29 minutes, 163 points, 25.164 Wh from the dearest
-  station, offered (Ben's word of 11-30) -- the dearest job, which sizes the
-  tests' pack (`humanoid.world.DEMO_WH`, 50 Wh); the plate's wall is #771 -- ⚠
+  station, offered (Ben's word of 11-30); the plate's wall is #771 -- ⚠
   on the served plate the reference cannot steer the pinch that lets a heavy
   plate go (SimNotes, "Round 12"). ⚠ The dev draws 4000-4063 flatter it (it was
   chosen on them; on fresh draws it laid 65 of 128 on the served plate): read a
