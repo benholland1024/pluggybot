@@ -98,8 +98,10 @@ class _Sent:
     self.end = end
     self.phase = {s: "rest" for s in hm.SIDES}
     self.grippers = {}
-    # ...and no hand's grip keeping the body in its posture (#719)
+    # ...and no hand's grip keeping the body in its posture (#719), nor a
+    # hand closed on what a pull pulls (#763)
     self.kept_by = {s: None for s in hm.SIDES}
+    self.pace = 1.0
 
   def reach(self, side, goal, approach=None, postures=None, flip=True, refuse=True,
             verb=False) -> bool:
@@ -244,6 +246,8 @@ class _Homing:
     self.posture = np.zeros(3)
     #: ...and no way home its drivers read held (#693's family): home or not
     self.homing = {s: False for s in hm.SIDES}
+    #: ...nor a hand closed on what a pull pulls (#763)
+    self.pace = 1.0
 
   def carried(self, side) -> bool:
     return self.phase[side] == "carried" and self.carry_q[side] is not None

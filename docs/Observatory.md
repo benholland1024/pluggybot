@@ -10,6 +10,24 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A gripped pull's posture waits for the balance (#763, B32, A51, `loop-763f`) — DRAFT, opens when this PR is deployed
+
+**What moves.** Nothing the robots read. A body asked a posture while a
+procedure's pull has its hand closed takes it as fast as its balance allows:
+in after 0.89 s at the middle (0.80 without), 3.12 at the 99th percentile
+(2.11), and in a near fall as long as it needs, so the robot is seen to stand
+with its hand closed for 4 s or more in one of six or seven lid jobs, 49 s at
+most (SimNotes, "A posture taken with the hand closed on a lid"). A pull whose
+posture comes in later than its 4 s wait may end out of reach where it went
+its distance, and one its arm alone finished leaves the body where it had got
+to, its next pull asking the posture again.
+
+**What to read.** `fall` rows whose `at` is a `pull` with the hand closed, or
+the `open_hand` and the `withdraw` just after one (12-13's program on its live
+lid: 30 falls in 768 flights without the rule, 3 with it; on 384 other lids 42
+and 6); the lids, doors and drawers opened and shut again, and the pulls that
+end out of reach, beside the seconds a run takes.
+
 ### A job taken before a restart that holds its things back tells its holder so, and when they are out (#802's held half, C61, `loop-802h`) — DRAFT, opens when this PR is deployed
 
 **What the robots read.** The prompt and the session host's hello are byte

@@ -153,6 +153,7 @@ def test_the_humanoids_pull_reports_the_stops_its_reach_read_as_it_ended():
       self.report = {s: None for s in hm.SIDES}
       self.grippers = {s: Grip() for s in hm.SIDES}
       self.kept_by = {s: None for s in hm.SIDES}
+      self.pace = 1.0
 
     def out(self, side):
       return True
