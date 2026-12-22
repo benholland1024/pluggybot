@@ -497,6 +497,9 @@ class _Arms:
   def waist_home(self) -> bool:
     return True
 
+  def stand_held_back(self) -> bool:
+    return False
+
   def hold_waist(self) -> None:
     pass
 

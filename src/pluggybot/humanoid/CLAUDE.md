@@ -238,25 +238,35 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   none spent while a get-up has the legs (spent there, the walker took them the
   step the get-up stood).
 - ⚠ While a hand on its way home, or held there, reads a push past
-  `HOME_PRESSED_N` (40 N), THE STAND IS TOLD NO HIGHER, NOR LESS BOWED, THAN
-  WHERE IT STANDS (#818's round 2, `Reach._pressed_home`, `_held_back`; "A
-  rise around a caught hand"): a rise under way each tick, a posture asked
-  (as an arm sets off, at ease, a hand-over's) on every ask, one lower or
-  more bowed told as asked; the waist's command held where it is, the trim
-  not taken up. ⚠ THE POSTURE ASKED IS KEPT (`posture`), and the trim's own
-  ask goes on to it once the push is gone, the trim as it is (`_trim`,
-  `_short_of`): overwritten with the stand held, another verb's posture was
-  lost and a robot stood on in its bow. Off the whole body's reading while
-  the standing policy holds the legs, never a carry's way to its pose. ⚠ The
-  holds above stop only the arm: risen on around a hand caught under or
-  against a cart's top, the robot went over backward 2.0-2.5 s into its
-  withdraw, five of five. ⚠ On every ask, not each tick alone: a hand-over
-  asks every physics step. ⚠ A held arm reading past the line caps every
-  posture asked while it does, each verb waiting out its own posture's bound
-  (a known limit). ⚠ `_short_of` is true of a stand held back alone (every
-  other ask is the posture and trim as they stand): a flight the push never
-  held is the base's to the last bit. ⚠ Never named `_pressed`: that is the
-  pull's load check, and the class kept the later of the two.
+  `HOME_PRESSED_N` (40 N) -- and once past it, until THAT hand reads under
+  `HOME_FREED_N` (15 N; `pressing`, by arm, kept: let go at the line, a
+  hold's reading dipped to 20 N and the stand rose 12.8 cm inside it) --
+  THE STAND IS TOLD NO HIGHER, NOR LESS BOWED, THAN WHERE IT STANDS (#818's
+  round 2, `Reach._pressed_home`, `_held_back`; "A rise around a caught
+  hand"): a rise under way each tick, a posture asked (as an arm sets off,
+  at ease, a hand-over's) on every ask, one lower or more bowed told as
+  asked; the waist's command held where it is, the trim not taken up. ⚠
+  THE POSTURE ASKED IS KEPT (`posture`), and the trim's own ask goes on to
+  it once the push is gone, the trim as it is (`_trim`, `_short_of`):
+  overwritten with the stand held, another verb's posture was lost and a
+  robot stood on in its bow. ⚠ A STAND HELD BACK READS SETTLED: an arm
+  setting off home keeps no stand for it (`stand_held_back`), and the legs
+  go to the walker, at a hand-over or a step aside, only from the posture
+  asked (`HumanoidMission._walks_from_stand`; a hand-over waits
+  `STAND_BACK_S` at most). Off the arm's reading as `_tipping_off` reads it
+  (the whole body's while the hand backs out, the arm's own on its way home
+  or held) while the standing policy holds the legs, never a carry's way to
+  its pose. ⚠ The holds above stop only the arm: risen on around a hand
+  caught under or against a cart's top, the robot went over backward
+  2.0-2.5 s into its withdraw, five of five. ⚠ On every ask, not each tick
+  alone: a hand-over asks every physics step. ⚠ A held arm reading past the
+  line caps every posture asked while it does -- once past 40 N, while over
+  15 N: a load of 1.5 kg or more gripped in a held hand, after a jolt --
+  each verb waiting out its own posture's bound (a known limit). ⚠
+  `_short_of` is true of a stand held back alone (every other ask is the
+  posture and trim as they stand): a flight the push never held is the
+  base's to the last bit. ⚠ Never named `_pressed`: that is the pull's load
+  check, and the class kept the later of the two.
 - ⚠ Any way home, a withdraw's too, is held so at once where what its arm
   reads tips the body away from the hand, or back over its heels, past
   `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s) running (#693, #818,

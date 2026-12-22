@@ -681,7 +681,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       if any(command) and self.legs == "stand":
         if self.reach.posture.any():
           self.reach.hold_posture(0.0, 0.0)
-        if not self.stand.settled or not self.reach.waist_home():
+        if not self._walks_from_stand():
           command = STILL
         else:
           self.walker.last_action[:] = 0.0
@@ -857,6 +857,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         out[s] = self.reach.carry_pose(s)
     return out
 
+  def _walks_from_stand(self) -> bool:
+    """Whether the legs may go to the walker: the stand settled at the
+    posture asked -- ⚠ never held back short of it while a hand going home
+    reads a push (`Reach.stand_held_back`, #818's round 2: settled there, a
+    step aside was handed the legs at the bow) -- and the waist home."""
+    return self.stand.settled and not self.reach.stand_held_back() and self.reach.waist_home()
+
   def to_walk_routine(self):
     """The legs to the walking policy: the arms home and the posture back to
     the stand first, the waist home (the walking policy knows no waist),
@@ -907,7 +914,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       waist_waited = 0.0
       while (any(p not in AT_EASE for p in self.reach.phase.values())
              or not all(self.reach.home_over(s) for s in hm.SIDES)
-             or not self.stand.settled or not self.reach.waist_home()):
+             or not self._walks_from_stand()):
         at_ease = (all(p in AT_EASE for p in self.reach.phase.values())
                    and all(self.reach.home_over(s) for s in hm.SIDES))
         # ...and the waist an arm left held kept turned (#785's option 1)

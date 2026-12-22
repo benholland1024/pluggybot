@@ -15,16 +15,21 @@ observatory is NOT a result: it reports into the issue it informs.
 **What the robots read** is unmoved: no word is new or comes more often.
 
 **The change** (`Reach._pressed_home`, `_held_back`, `_short_of`,
-`HOME_PRESSED_N`; SimNotes, "A rise around a caught hand"). While the standing
-policy holds the legs and a hand on its way home, or held there, reads a push
-past 40 N (never a carry's way to its pose), the stand is told no higher, nor
+`stand_held_back`, `HOME_PRESSED_N`, `HOME_FREED_N`,
+`HumanoidMission._walks_from_stand`; SimNotes, "A rise around a caught
+hand"). While the standing policy holds the legs and a hand on its way home,
+or held there, reads a push past 40 N, and from then until that hand reads
+under 15 N (never a carry's way to its pose), the stand is told no higher, nor
 less bowed, than where it stands: a rise under way, and a posture asked then
 (as an arm sets off, at ease, by a walk's hand-over). The waist's command is
 held where it is and the trim is not taken up. The posture asked is kept, and
-the stand goes on to it once no hand going home reads the push. A verb that
-waits on its posture waits out its own bound meanwhile, so a held arm that
-reads past 40 N caps every posture asked while it does. A walk's hand-over
-held so hands the legs to the walker where the stand stands.
+the stand goes on to it once no hand going home reads the push. An arm that
+sets off home meanwhile keeps no stand for itself. A walk's hand-over waits
+for the posture asked, `STAND_BACK_S` at most, and then hands the legs to the
+walker where the stand stands; a step aside holds still until the stand is
+there. A verb that waits on its posture waits out its own bound meanwhile, so
+a held arm caps every posture asked while it reads past 40 N, and once past
+it while it reads over 15 N.
 
 **Why.** Five shelf starts at the stock cart, one of them Luca's live fall of
 t_2076, fell backward 2.0-2.5 s into a `withdraw`. The stand, asked as the arm
@@ -42,8 +47,9 @@ never fired. Held as the hand read the push, four of the five stood.
   from there (a held arm reading past the line caps the postures asked while
   it does). Three of six recorded ways home that came home were held so until
   the push was gone, each with the arm truly on the cart.
-- **A hand-over held so**: a walk begun crouched, its waist turned, and whether
-  it falls in its first strides.
+- **A hand-over held so**: a walk begun crouched, its waist turned, after
+  `STAND_BACK_S`, and whether it falls in its first strides; and a step aside
+  that holds still while a held hand reads over 15 N.
 
 **What it leaves**: `stock_carry84`'s wedge (the live start's own): the line
 out pushes the open hand up under the top with no rise asked. The robot stays

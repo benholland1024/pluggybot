@@ -620,6 +620,8 @@ def _bare_reach():
   # ...and no carry (#682): home is the rest; nor a stand waiting on one (#693)
   r.carry_q = {s: None for s in hm.SIDES}
   r.stand_home = False
+  # ...nor a hand going home that read a push (#818's round 2)
+  r.pressing = {s: False for s in hm.SIDES}
   # ...nor a way home still to be read home by its drivers (#693's family)
   r.homing = {s: False for s in hm.SIDES}
   r.held_for, r.lifted = {s: 0.0 for s in hm.SIDES}, {s: 0 for s in hm.SIDES}
@@ -2285,9 +2287,11 @@ def test_a_withdraws_way_home_is_held_for_its_reading_as_a_walks_hand_overs_is(m
 #: policy was last shown it (height, pitch), its trim, and the waist's command
 #: then -- k22's, 0.19 s into the rise (B41's stock-cart start, re-flown by
 #: B42 on c6bda639); and what its hand read then, under the cart's top (57 N),
-#: and a hand that brushes something, under the line.
+#: a hand that brushes something, under the line (20 N), and a push gone,
+#: under `HOME_FREED_N` (10 N).
 RISING, TRIM, TURNED = np.array([-0.203, 0.725]), np.array([0.01, 0.02]), -0.3
 CAUGHT, BRUSHED = np.array([-18.9, 11.1, 52.6]), np.array([-8.0, 4.0, 18.0])
+FREED = np.array([-4.0, 2.0, 9.0])
 
 
 def _rising(r, phase="home"):
@@ -2385,7 +2389,7 @@ def test_a_posture_asked_while_a_hand_going_home_reads_a_push_rises_no_further()
 
 
 @pytest.mark.parametrize("phase, push", [
-  ("home", BRUSHED), ("rest", BRUSHED), ("held", BRUSHED), ("home-read", CAUGHT)],
+  ("home", FREED), ("rest", FREED), ("held", FREED), ("home-read", CAUGHT)],
   ids=["on its way", "its rest commanded", "held there", "its drivers read it home"])
 def test_a_stand_held_for_a_pressed_hand_goes_on_once_no_hand_going_home_reads_the_push(
     phase, push):
@@ -2394,11 +2398,12 @@ def test_a_stand_held_for_a_pressed_hand_goes_on_once_no_hand_going_home_reads_t
   45 deg bow through its withdraw: #693b's failure); asked again then as at
   ease, it took the waist home under an arm left held (#785), and another
   verb's posture was lost. Held back short of the posture asked, the stand
-  goes on to it once no hand going home reads the push -- the trim's own ask
-  (`_trim`, `_short_of`), the trim as it is: taken up there, the gap to the
-  posture wound it a tick's worth each time a reading near the line dipped
-  under it -- and the waist turns on; never while the push is read; and,
-  there, the trim is taken up as ever."""
+  goes on to it once no hand going home reads the push (under
+  `HOME_FREED_N`, or read home) -- the trim's own ask (`_trim`, `_short_of`),
+  the trim as it is: taken up there, the gap to the posture wound it a
+  tick's worth each time a reading near the line dipped under it -- and the
+  waist turns on; never while the push is read; and, there, the trim is
+  taken up as ever."""
   r, _ = _walking_home(phase="rest" if phase == "rest" else "home")
   _rising(r, "held" if phase == "held" else "home")
   for _ in range(2):
@@ -2418,6 +2423,123 @@ def test_a_stand_held_for_a_pressed_hand_goes_on_once_no_hand_going_home_reads_t
   r.feel(push)
   r._update(0.01)
   assert r.trim[1] < TRIM[1] and len(r.asked) == 3, "the trim not taken up at the posture asked"
+
+
+def test_a_push_read_past_the_line_holds_the_stand_until_that_hand_reads_it_gone():
+  """#818's round 2's review, round 3: let go at `HOME_PRESSED_N` itself, k9's
+  hold read under it 66 ticks of its 153 (down to 20 N) and the stand rose
+  12.8 cm and 19 deg inside the hold. Once a hand going home reads a push
+  past it, the stand is held until that hand reads under `HOME_FREED_N`, or
+  is no longer going home (`pressing`, by arm) -- never for a reading between
+  the two lines that went past neither, nor for the other hand's."""
+  r = _rising(_walking_home()[0])
+  r.feel(CAUGHT)
+  r._update(0.01)
+  for _ in range(3):
+    r.feel(BRUSHED)
+    r._update(0.01)
+    assert r.asked == [STANDS] and r.waist_cmd[0] == TURNED, "a dip under the line let the stand go on"
+  # ...this hand's push gone, the other hand left held reading the dip
+  r._ease("right")
+  r.feel(FREED)
+  r.force["right"] = BRUSHED.copy()
+  r._update(0.01)
+  assert r.asked == [STANDS, ASKED] and r.waist_cmd[0] > TURNED, "held for the other hand's reading"
+
+
+def test_a_restart_keeps_which_hand_holds_the_stand():
+  """Round 3's hold is state that decides (`pressing`): a restart keeps it
+  (`Reach.KEPT`), and a reading between `HOME_FREED_N` and `HOME_PRESSED_N`
+  holds the stand after one as it did before."""
+  from pluggybot.humanoid import reach as rc
+  a, b = (_rising(_walking_home()[0]) for _ in range(2))
+  for r in (a, b):
+    # ...what a restart keeps that a bare reach has none of
+    r.steps, r.tau, r.qd = 0, np.zeros(len(hm.JOINT_NAMES)), np.zeros(len(hm.JOINT_NAMES))
+    r.grippers = {s: NS(shut_asked=False, force=0.0, gap=0.0, gap_mean=0.0, squeeze=0.0,
+                        sense=NS(rng=np.random.default_rng(0))) for s in hm.SIDES}
+    r.motion = NS(kept_state=dict, restore_kept=lambda state: None,
+                  read=lambda sm, qd, stand: None, sample=lambda *a: None)
+  a.feel(CAUGHT)
+  a._update(0.01)
+  rc.Reach.restore_kept(b, json.loads(json.dumps(rc.Reach.kept_state(a))))
+  assert b.pressing == {"left": True, "right": False}, "the hand holding the stand was lost in the restart"
+  b.feel(BRUSHED)
+  b._update(0.01)
+  assert b.asked == [STANDS] and b.waist_cmd[0] == TURNED, "the stand rose on after the restart"
+
+
+def test_a_way_home_set_off_from_a_stand_held_back_for_a_push_keeps_no_stand_for_it():
+  """#818's round 2's review, round 3: a stand held back short of the posture
+  asked while a hand going home read a push reads settled, and goes on to the
+  posture asked once the push is gone -- not the posture an arm's way home
+  set off then was judged in: kept for that arm's home (`stand_home`), it
+  would walk on under the arm. Held back (`stand_held_back`), the stand is
+  asked as the arm sets off, as with a posture still walking."""
+  r = _bowed_reach((0.0, 0.3, 0.0))
+  assert _set_off(r, "left", AT_THE_LEVER) == [] and r.stand_home, "the premise: kept for the arm's home"
+  r = _bowed_reach((0.0, 0.3, 0.0))
+  r.stand.goal, r.stand.posture = np.array([-0.1, 0.6]), np.array([-0.1, 0.6])
+  assert _set_off(r, "left", AT_THE_LEVER) == [(0.0, 0.0, 0.0)] and not r.stand_home, \
+    "a stand held back was kept for the arm's home"
+
+
+def _handing_over(walks_after):
+  """A walk's hand-over (`to_walk_routine`) on a mission of stubs -- every arm
+  home, nothing carried, the stand settled, the waist home and the posture
+  held -- the stand read fit to walk from (`_walks_from_stand`) only after
+  `walks_after` looks: the mission, and how many steps it held."""
+  from pluggybot import tick
+  from pluggybot.humanoid import mission as hmis
+  looks = []
+
+  def booked(command):
+    yield command
+  m = NS(legs="stand", carries=dict, _getup_routine=lambda: tick.result(None),
+         _arms_wait_routine=lambda: tick.result(None), let_go_routine=lambda sides: tick.result(True),
+         _booked_routine=booked, model=NS(opt=NS(timestep=0.002)), walker=NS(last_action=np.ones(3)),
+         stand=NS(settled=True),
+         reach=NS(phase={s: "rest" for s in hm.SIDES}, carry_q={s: None for s in hm.SIDES},
+                  carried=lambda s: False, hold_posture=lambda *a: None, home_over=lambda s: True,
+                  waist_home=lambda: True, posture=np.zeros(3), _posture_held=lambda: True, keep_out=[]),
+         _walks_from_stand=lambda: looks.append(1) or len(looks) > walks_after)
+  held = sum(1 for _ in hmis.HumanoidMission.to_walk_routine(m))
+  return m, held
+
+
+def _stepping_aside(walks):
+  """A step aside asking a walk of the standing policy's legs
+  (`_before_step`), on a mission of stubs -- the stand settled and the waist
+  home -- the stand read fit to walk from as `walks` says: who has the legs."""
+  from pluggybot.humanoid import mission as hmis
+  m = NS(_aside=object(), _aside_command=lambda command, t: (0.3, 0.0, 0.0), legs="stand",
+         data=NS(time=1.0), last_motion_t=0.0, went_t=0.0, stepping=False, getup=None,
+         stand=NS(settled=True, step=lambda: None),
+         walker=NS(last_action=np.ones(3), ask=lambda *c: None, step=lambda carrying: None),
+         reach=NS(posture=np.zeros(3), waist_home=lambda: True, carried=lambda s: False, step=lambda: None),
+         _walks_from_stand=lambda: walks)
+  hmis.HumanoidMission._before_step(m, hmis.STILL)
+  return m.legs
+
+
+def test_the_legs_go_to_the_walker_only_from_a_stand_at_the_posture_asked():
+  """#818's round 2's review, round 3: a stand held back short of the posture
+  asked reads settled, and a walk's hand-over or a step aside handed the legs
+  to the walker in the bow. The legs go to the walker only from a stand
+  settled and not held back (`Reach.stand_held_back`), the waist home
+  (`_walks_from_stand`): the hand-over waits for it, `STAND_BACK_S` at most,
+  and a step aside holds still."""
+  from pluggybot.humanoid import mission as hmis
+  m, held = _handing_over(3)
+  assert held == 3 and m.legs == "walk", "the hand-over gave the legs to the walker from the bow"
+  assert _stepping_aside(False) == "stand" and _stepping_aside(True) == "walk", \
+    "a step aside walked from the bow"
+  fit = hmis.HumanoidMission._walks_from_stand
+  for settled, back, waist, walks in ((True, False, True, True), (True, True, True, False),
+                                      (False, False, True, False), (True, False, False, False)):
+    reach = NS(stand_held_back=(lambda: True) if back else (lambda: False),
+               waist_home=(lambda: True) if waist else (lambda: False))
+    assert fit(NS(stand=NS(settled=settled), reach=reach)) is walks, (settled, back, waist)
 
 
 @pytest.mark.parametrize("why", ["carry", "walking", "nothing out"])

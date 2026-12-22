@@ -13512,25 +13512,43 @@ in its bow into its next verb (k21 kept its 45 deg bow); asked again as at
 ease once the push was gone, it took the waist home under an arm left held
 (#785's pin failed) and lost any posture another verb had asked meanwhile.
 Now the posture asked is kept, and only what the stand is told is held back.
+The third review found three more. A stand held back reads settled, so a
+walk's hand-over or a step aside could hand the legs to the walker in the bow,
+and an arm setting off home could keep for itself a stand that then went on
+under it. And let go at the line itself, k9's hold read under it 66 ticks of
+its 153, down to 20 N, and the stand rose 12.8 cm and 19 deg inside the hold;
+past each of eight holds' last reading over 40 N, the push fell under 15 N
+within 0.01-0.10 s, so a hand's hold now lasts until that hand reads under
+15 N.
 
-**What is true now** (`Reach._pressed_home`, `_held_back`, `_short_of`,
-`_rising`, `HOME_PRESSED_N`; `tests/test_hands.py`): while the standing policy
-holds the legs and a hand on its way home (home, retreat, or its rest
-commanded and not yet read) or held there reads a push past 40 N on the whole
-body's reading (never a carry's way to its pose), the stand is told no higher,
-nor less bowed, than where it stands: a rise under way at each arm tick, any
-posture asked on every ask. One asked lower or more bowed is told as asked.
+**What is true now** (`Reach._pressed_home`, `_pressing_side`, `_held_back`,
+`_short_of`, `stand_held_back`, `_rising`, `HOME_PRESSED_N`, `HOME_FREED_N`,
+`HumanoidMission._walks_from_stand`; `tests/test_hands.py`): while the standing
+policy holds the legs and a hand on its way home (home, retreat, or its rest
+commanded and not yet read) or held there reads a push past 40 N -- and, once
+past it, until that hand reads under 15 N (`pressing`, by arm, kept across a
+restart) -- on the arm's reading as `_tipping_off` takes it (the whole body's
+while the hand backs out, the arm's own on its way home or held; never a
+carry's way to its pose), the stand is told no higher, nor less bowed, than
+where it stands: a rise under way at each arm tick, any posture asked on every
+ask. One asked lower or more bowed is told as asked.
 The waist's command is held where it is, and the trim is not taken up. The
 posture asked is kept: once no hand going home reads the push, the trim's own
 ask (`_trim`) tells the stand that posture again, the trim as it was (taken
 up there, the gap to the posture wound it a tick's worth each time a reading
 near the line dipped under it), and the waist turns on. A rise that meets the
-hand again is held at the next tick. A verb that waits on its posture (the
-withdraw's stand back, a walk's hand-over) waits out its own bound while the
-push is read and goes on with the stand where it is held, so a held arm that
-reads past 40 N caps every posture asked while it does: a known limit. No
-other ask tells the stand anything but its posture and trim, so a flight in
-which the push never held a rise is the base's to the last bit. Of six
+hand again is held at the next tick. A stand held back reads settled, so an
+arm setting off home then keeps no stand for itself (`stand_held_back`): the
+stand is asked as it sets off. The legs go to the walker, at a walk's
+hand-over or a step aside, only from the posture asked: the hand-over waits
+for it, `STAND_BACK_S` at most, and a step aside holds still. A verb that
+waits on its posture (the withdraw's stand back, a walk's hand-over) waits out
+its own bound while the push is read and goes on with the stand where it is
+held, so a held arm caps every posture asked while it reads past 40 N, and
+once past it while it reads over 15 N (a load of 1.5 kg or more gripped in a
+held hand would, after a jolt): a known limit. No other ask tells the stand
+anything but its posture and trim, so a flight in which the push never held a
+rise is the base's to the last bit. Of six
 recorded ways home that came home, three read 50-82 N during their rise, each
 with the arm truly on the cart (the forearm, the hand, the jaw): those rises
 are held until the push is gone. The robots read nothing new.

@@ -324,6 +324,9 @@ class _Out(_Homing):
   def waist_home(self) -> bool:
     return True
 
+  def stand_held_back(self) -> bool:
+    return False
+
 
 def test_a_release_waits_until_its_drivers_read_the_arm_home(monkeypatch):
   """#539: it returned the moment the walk home began -- the phase already

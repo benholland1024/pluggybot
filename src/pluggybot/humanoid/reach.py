@@ -480,10 +480,11 @@ TIP_ROLL_RAD = math.radians(5.0)
 #: less bowed, than where it stands -- a rise under way held each tick, a
 #: posture asked on every ask -- the waist's command held where it is and the
 #: trim not taken up, the posture kept as asked (`posture`), for the trim's
-#: own ask to go on to once the push is gone (`_short_of`) -- off the whole
-#: body's reading
-#: (`force`, as `_tipping_off` reads it) while the standing policy holds the
-#: legs, never a carry's way to its pose (its load reads as a push). ⚠ THE
+#: own ask to go on to once the push is gone (`_short_of`) -- off the arm's
+#: reading as `_tipping_off` reads it (`force`: the whole body's while the
+#: hand backs out, the arm's own on its way home or held) while the standing
+#: policy holds the legs, never a carry's way to its pose (its load reads as
+#: a push). ⚠ THE
 #: POSTURE ASKED NEVER OVERWRITTEN: held there, another verb's posture was
 #: lost and the stand never went on, and a stand kept for the next ask left
 #: the robot in its bow (#693b's failure). ⚠ THE WAY HOME'S HOLDS
@@ -499,6 +500,12 @@ TIP_ROLL_RAD = math.radians(5.0)
 #: asks every physics step, five to an arm's tick, and held each tick alone
 #: the stand rose at nearly its full rate around a held, pressed arm.
 HOME_PRESSED_N = 40.0
+#: ...AND ONCE PAST IT, UNTIL THAT HAND READS UNDER THIS, N (`pressing`, by
+#: arm): let go at the line itself, k9's hold read under it 66 ticks of its
+#: 153 (down to 20 N) and the stand rose 12.8 cm and 19 deg inside the hold;
+#: past each of eight holds' last reading over 40 N, the push was under this
+#: within 0.01-0.10 s.
+HOME_FREED_N = 15.0
 #: A HAND HANGING AT REST THAT READS A PUSH IS DRAWN IN (#798's option (b);
 #: `_pushed_at_rest`, `_draw_in`; SimNotes, "A hanging hand drawn in"): its
 #: arm at its rest, its way home over, its arm's own reading (`arm_force`)
@@ -1961,6 +1968,9 @@ class Reach:
     #: Whether the stand waits for an arm on its way home (`_go_home`, #693):
     #: asked once every arm is home or carried (`_update`).
     self.stand_home = False
+    #: By side, whether its hand going home read a push past `HOME_PRESSED_N`
+    #: at the last arm tick and none under `HOME_FREED_N` since (`_update`).
+    self.pressing = {s: False for s in hm.SIDES}
     #: By side, whether its way home is still to be read home by its drivers
     #: (`_go_home`), how long they have read it held at its rest, s, and how
     #: often it has been lifted since its way home began (`HELD_S`, `LIFTS`).
@@ -3096,14 +3106,24 @@ class Reach:
 
   def _pressed_home(self) -> bool:
     """Whether the standing policy holds the legs and a hand on its way home,
-    or held there, reads a push past `HOME_PRESSED_N` -- never a carry's way
-    to its pose (`carry_q`). ⚠ Never named `_pressed`, the pull's own load
-    check: the class kept the later of the two, and every carry and pull
-    raised."""
-    return self.standing and any(
-      (self.phase[s] in ("home", "retreat", "held") or (self.phase[s] == "rest" and self.homing[s]))
-      and self.carry_q[s] is None and float(np.linalg.norm(self.force[s])) > HOME_PRESSED_N
-      for s in hm.SIDES)
+    or held there, reads a push (`_pressing_side`). ⚠ Never named
+    `_pressed`, the pull's own load check: the class kept the later of the
+    two, and every carry and pull raised."""
+    return self.standing and any(self._pressing_side(s) for s in hm.SIDES)
+
+  def _pressing_side(self, side: str) -> bool:
+    """Whether `side`'s hand on its way home, or held there, reads a push
+    past `HOME_PRESSED_N` -- past `HOME_FREED_N` once it has (`pressing`) --
+    never a carry's way to its pose (`carry_q`)."""
+    going = self.phase[side] in ("home", "retreat", "held") or (self.phase[side] == "rest" and self.homing[side])
+    line = HOME_FREED_N if self.pressing[side] else HOME_PRESSED_N
+    return bool(going and self.carry_q[side] is None and float(np.linalg.norm(self.force[side])) > line)
+
+  def stand_held_back(self) -> bool:
+    """Whether the stand is held back short of the posture asked while a
+    hand going home read a push (`_held_back`, `_short_of`): settled there,
+    and not at the posture asked."""
+    return self._short_of(self.posture[:2] + self.trim)
 
   def _rising(self) -> bool:
     """Whether the stand walks toward a posture higher, or less bowed, than
@@ -3557,11 +3577,13 @@ class Reach:
     # jaws into a cupboard's opened door, and a turn held to the end swung
     # the hanging arm into a table's leg (the check lost 3 doors and 23
     # tables of 32). ⚠ NOR WITH THE OTHER ARM GOING HOME TOO, judged apart,
-    # NOR A POSTURE STILL WALKING to a plan a retreat cut short (`settled`):
-    # neither is the posture the way was judged in
+    # NOR A POSTURE STILL WALKING to a plan a retreat cut short (`settled`),
+    # NOR ONE HELD BACK SHORT OF IT (`stand_held_back`, #818's round 2: it
+    # goes on once the push is gone): none is the posture the way was judged in
     if all(p in (*AT_EASE, "home") for p in self.phase.values()):
       alone = [s for s in hm.SIDES if self.phase[s] == "home"] == [side]
-      if self.posture.any() and alone and self.stand.settled and not self._ahead(side):
+      if (self.posture.any() and alone and self.stand.settled and not self.stand_held_back()
+              and not self._ahead(side)):
         self.stand_home = True
       else:
         self.hold_posture(0.0, 0.0)
@@ -3989,7 +4011,7 @@ class Reach:
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
           "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
-          "push_stopped", "from_push", "_drag")
+          "push_stopped", "from_push", "_drag", "pressing")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -4688,8 +4710,11 @@ class Reach:
             self._go_home(s)
       self.arms[s].command(self.q_cmd[s], sm.gravity(s), stiffness)
     # ...a rise under way held where the stand stands while a hand going home
-    # reads a push (`HOME_PRESSED_N`), the posture asked kept for after
-    pressed = self._pressed_home()
+    # reads a push (`HOME_PRESSED_N`, then `HOME_FREED_N`), the posture asked
+    # kept for after
+    for s in hm.SIDES:
+      self.pressing[s] = bool(self.standing and self._pressing_side(s))
+    pressed = any(self.pressing.values())
     if pressed and self._rising():
       self.stand.ask(*self._held_back(self.stand.goal))
     # ...and the waist to the posture's angle -- held where its command is
