@@ -230,19 +230,18 @@ reference is `evaluation/CLAUDE.md`'s.
   IT MEETS ITS BAR AGAIN: 25 and 25 of 32 sealed by 11240b13, no fall
   (SimNotes, "Round 12"; its slowest pass 603 s, past three times its minutes'
   580 s: Ben's call): 29 minutes, 163 points, 25.164 Wh from the dearest
-  station, offered (Ben's word of 11-30) -- the dearest job, which sizes the
-  tests' pack (`humanoid.world.DEMO_WH`, 50 Wh); the plate's wall is #771 -- ⚠
+  station, offered (Ben's word of 11-30); the plate's wall is #771 -- ⚠
   on the served plate the reference cannot steer the pinch that lets a heavy
   plate go (SimNotes, "Round 12"). ⚠ The dev draws 4000-4063 flatter it (it was
   chosen on them; on fresh draws it laid 65 of 128 on the served plate): read a
   lever that flies the fork's trip afresh on fresh draws.
 
-## The checkout (#764; Challenges.md §15)
+## The checkout (#764; Challenges.md §16)
 
 - **A checkout at the store, offered in the served house** (#764's stage 1;
   `home/checkout.py`, `activity/scanner.py`, `challenge/checkout.py`,
   `counter.checkout_set_out`, `solutions.CHECKOUT`; `tests/test_checkout.py`;
-  Challenges.md §15; SimNotes, "A checkout at the store"): the candle and the
+  Challenges.md §16; SimNotes, "A checkout at the store"): the candle and the
   frame, the checkout's own bodies (`stock.CHECKOUT_BODIES`), each read at
   the scanner and set on the mat; the job `check_out`, its check `checkout`
   (`tasks.HAND_JOBS`). ⚠ SERVED since its offering (`checkout.SERVED`, Ben's

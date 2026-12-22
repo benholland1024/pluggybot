@@ -697,12 +697,13 @@ name you change, and read the rules it finds.
   volume.
 - ⚠ The served humanoid pair's walks run at ~1.2× real time on the deploy box
   in the grown world (#560, 3 Nov: 1.09-1.29x over six runs, median 1.23x,
-  against Ben's 1.15x floor; staging's the same rounds 1.24-1.35x, median
-  1.30x; 1.04x before the cast's cull, `perception.cull`; SimNotes, "The grown
-  world") -- 1.40x and 1.41x on #581's stage 2: ONE physics thread, so more
-  cores do not move it. ⚠ A robot working beside a table cleared's set-out
-  things costs the pair ~10 % (projected 1.12x), and beside the far cart's
-  ~4 % (1.18x; SimNotes, "Clearing a table").
+  against Ben's floor, 1.0x since 2026-12-13 (1.15x before); staging's the
+  same rounds 1.24-1.35x, median 1.30x; 1.04x before the cast's cull,
+  `perception.cull`; SimNotes, "The grown world") -- 1.40x and 1.41x on
+  #581's stage 2: ONE physics thread, so more cores do not move it. ⚠ A
+  robot working beside a table cleared's set-out things costs the pair ~10 %
+  (projected 1.12x), and beside the far cart's ~4 % (1.18x; SimNotes,
+  "Clearing a table").
 - **What the site reads is a two-repo contract** (`telemetry/CLAUDE.md`,
   `protocol/README.md`): a `protocolVersion` bump is a deliberate two-repo
   event, a name added to a shared vocabulary is additive and a renamed one

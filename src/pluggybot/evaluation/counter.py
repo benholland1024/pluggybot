@@ -598,6 +598,92 @@ def clear_set_out(k: int) -> ClearSetOut:
                      containers=containers, card=base.card, start=base.start, heights=heights)
 
 
+#: CLEARING SEVERAL TABLES (#758, #560's bussing task, its second rung,
+#: stage 1; Ben's nine defaults of 11-30): table 0's place and table 1's,
+#: each after a meal -- a plate, a fork and a drink can, lying where #757's
+#: place has them, where its hands work -- cleared into the bus tray on table
+#: 1's corner nearer table 0, put to from the gap between the two tables,
+#: and #757's bin, standing in the aisle behind table 1's place, as #758's
+#: stage 0 flew them (`activity.clearing`). Table 1's place is table 0's in
+#: its own frame (`place1_to_world`): its south chair is taken away where the
+#: job's things are put in (`home.restaurant.TABLES_SERVED`). The cups are a
+#: round of their own. The table, and each place's pieces by their table-0
+#: names, drawn round `CLEAR_SOURCES`.
+TABLES_I = 1
+TABLES_EACH = ("plate", "fork", "can")
+#: Where the bus tray's middle stands in table 1's place frame, and how far
+#: either way it is drawn, m: 0.20 m in from table 1's west edge, where
+#: #758's stage 0 put to it (0.33 m ahead of a stance 0.13 m out of that
+#: edge, 0.20 m to the left hand's side), its north wall at the table's north
+#: edge at a draw's worst; its frame's x is east, away from a robot putting.
+TABLES_TRAY = ((0.585, 0.20), (0.005, 0.010))
+#: ...and the bin's, on the floor in the aisle behind table 1's place: 1.30 m
+#: out of its south edge and 0.10 m right of its line, where stage 0's cans
+#: went in 3 of 3, its tag's side facing west.
+TABLES_BIN = ((-1.30, -0.10), (0.020, 0.020))
+#: `tables_set_out(k)`'s stream is this and k: a stream of its own.
+TABLES_SEED = 7582
+
+
+def place1_to_world(px: float, py: float) -> tuple[float, float]:
+  """A point of table 1's place frame in the world, as `place_to_world`'s
+  is table 0's: its south edge's middle, x north into the table, y west."""
+  tx, ty = _home.DINING_TABLES[TABLES_I]
+  return tx - py, ty - _table_half() + px
+
+
+@dataclass(frozen=True)
+class TablesSetOut:
+  """Two tables cleared k (#758): the pieces' hidden parameters -- table 0's
+  plate's and fork's (`dishware.draw(k)`), its can's (`clearing.draw(k)`)
+  and table 1's (`clearing.draw_tables(k)`) -- where each piece waits
+  (world x, y, yaw), where the bus tray and the bin stand (x, y, yaw), each
+  card's foot (x, y) and facing, and the humanoid's start at table 0's
+  place (x, y, heading)."""
+  k: int
+  load: object
+  clear_load: object
+  tables_load: object
+  pieces: dict
+  containers: dict
+  card: tuple[float, float, float]
+  card_1: tuple[float, float, float]
+  start: tuple[float, float, float]
+  counter: None = None
+  surface: float = TABLE_H
+
+
+def tables_set_out(k: int) -> TablesSetOut:
+  """Two tables cleared `k` (seeded): each place's pieces round
+  `CLEAR_SOURCES` in its table's frame, the bus tray round `TABLES_TRAY` and
+  the bin round `TABLES_BIN`, each drawn off it and turned, off a stream of
+  its own; table 0's card where the table set stands it and table 1's where
+  it stands in its own frame; the robot at table 0's place, as the table
+  set's."""
+  from pluggybot.activity import clearing as cl
+  from pluggybot.activity import dishware as dw
+  if k < 0:
+    raise ValueError(f"a set-out is a whole number from 0, not {k}")
+  rng = np.random.default_rng((TABLES_SEED, k))
+  north = math.pi / 2
+  pieces = {}
+  for to_world, names in ((place_to_world, TABLES_EACH), (place1_to_world, cl.TABLES_PIECES)):
+    for name, each in zip(names, TABLES_EACH):
+      (x, y), (dx, dy), turn = CLEAR_SOURCES[each]
+      px, py = x + float(rng.uniform(-dx, dx)), y + float(rng.uniform(-dy, dy))
+      pieces[name] = (*to_world(px, py), north + float(rng.uniform(-turn, turn)))
+  containers = {}
+  for name, ((x, y), (dx, dy)), facing in ((cl.BUS_TRAY, TABLES_TRAY, 0.0),
+                                           ("bin", TABLES_BIN, north)):
+    px, py = x + float(rng.uniform(-dx, dx)), y + float(rng.uniform(-dy, dy))
+    containers[name] = (*place1_to_world(px, py), facing)
+  base = table_set_out(k)
+  return TablesSetOut(k=k, load=dw.draw(k), clear_load=cl.draw(k),
+                      tables_load=cl.draw_tables(k), pieces=pieces, containers=containers,
+                      card=base.card, card_1=(*place1_to_world(CARD_IN, 0.0), -north),
+                      start=base.start)
+
+
 #: STOCKING THE SHOP'S SHELF (#736, #560's first store task, easy mode):
 #: the products on the cart at the shelf beside the slots (`home.store`),
 #: each over a label the draw names. Where each product waits on the cart,

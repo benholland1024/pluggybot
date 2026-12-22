@@ -1439,11 +1439,12 @@ def test_find_is_a_verb_where_the_world_has_places_and_nothing_presses(monkeypat
   from pluggybot.perception.tags import COUNTER_TAG_IDS
   facts = world_facts(HUMANOID_HOME)
   boards = tuple(t for ids in BOARD_TAG_IDS.values() for t in ids)
+  from pluggybot.home.restaurant import TABLES_PLACE_TAGS
   from pluggybot.perception.tags import (CHECKOUT_TAG_IDS, LABEL_TAG_IDS,
                                          LOADING_TAG_IDS, PLACE_TAG_IDS, SCANNER_TAG_IDS)
   # ...the checkout's counter pair and scanner, never its mat's face-up tag
   assert facts.places == (PLATE_TAG_IDS + boards + area_ids() + COUNTER_TAG_IDS + PLACE_TAG_IDS
-                          + LABEL_TAG_IDS + LOADING_TAG_IDS
+                          + LABEL_TAG_IDS + LOADING_TAG_IDS + TABLES_PLACE_TAGS
                           + CHECKOUT_TAG_IDS + SCANNER_TAG_IDS)
   assert "find" in facts.verbs and "press" not in st.VERBS, "no verb presses a plate"
   assert st.check_step(st.VERBS["find"], {"tag": FEED, "x": 25.2, "y": -2.4}, facts) == []
@@ -1529,7 +1530,8 @@ def test_the_directions_pass_the_dispatcher_test():
   # storeroom counter's row and the handles under it (#559), the
   # restaurant's place card and its dishware (#560), the shop shelf's
   # labels and its products (#736), the loading zone's rack's pair (#761),
-  # and the checkout's pair, its scanner's, its mat's and its items' (#764)
+  # the second place's card and pieces (#758), and the checkout's pair, its
+  # scanner's, its mat's and its items' (#764)
   from pluggybot.perception import tags
   assert set(addresses.tag_names()) == {*PLATE_TAG_IDS, *area_ids(), *BLOCK_TAG_IDS,
                                         *MASS_TAG_IDS,
@@ -1540,6 +1542,7 @@ def test_the_directions_pass_the_dispatcher_test():
                                         *tags.PLACE_TAG_IDS, *tags.DISH_TAG_IDS,
                                         *tags.LABEL_TAG_IDS, *tags.STOCK_TAG_IDS,
                                         *tags.LOADING_TAG_IDS, *tags.CLEAR_TAG_IDS,
+                                        *tags.TABLES_TAG_IDS,
                                         *tags.CHECKOUT_TAG_IDS, *tags.SCANNER_TAG_IDS,
                                         *tags.BAG_TAG_IDS, *tags.ITEM_TAG_IDS}
 

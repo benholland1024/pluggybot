@@ -3,7 +3,7 @@ offered job flown the way the robot's own attempt runs and graded by the
 job's own grader -- so a passing verdict here is the verdict a robot would
 be paid for, and a robot that never earns it is a finding about the robot.
 
-  --feature drawer | door | cube | chest | table | pass | kitchen | shelf | far | clear | checkout
+  --feature drawer | door | cube | chest | table | pass | kitchen | shelf | far | clear | tables | checkout
                     a hand job: `open_drawer`, `open_door`, `place_cube` or
                     `open_chest` offered on the storeroom's counter, or
                     `set_table` at the restaurant's table (#560) -- or
@@ -17,10 +17,13 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     `home.store.LOADING`), or `clear_table`, the place
                     cleared after a meal into a tray and a bin (#757; its
                     things put in so too, `home.restaurant.CLEAR_SERVED`),
-                    or `check_out`, a checkout at the shop's counter (#764;
-                    its scanner, tags, mat and products put into this
-                    flight's house where the served one has none,
-                    `home.checkout.SERVED`) -- as the
+                    or `clear_tables`, two places cleared into a bus tray
+                    and the bin (`--feature tables`, #758; table 1's chair
+                    taken away and its things served with it,
+                    `home.restaurant.TABLES_SERVED`), or `check_out`, a
+                    checkout at the shop's counter (#764; its scanner, tags,
+                    mat and products put into this flight's house where the
+                    served one has none, `home.checkout.SERVED`) -- as the
                     cadence offers it -- the area's address and directions,
                     the prop's hidden dynamics drawn afresh (`--draw K`, the
                     board's own sequence where none is given) and the prop
@@ -112,6 +115,7 @@ HAND_JOBS = {"drawer": ("open_drawer", "drawer"), "door": ("open_door", "door"),
              "kitchen": ("set_table_shelf", "dining_table_0"),
              "shelf": ("stock_shelf", "shop_shelf"), "far": ("stock_shelf_far", "shop_shelf"),
              "clear": ("clear_table", "dining_table_0"),
+             "tables": ("clear_tables", "dining_table_0"),
              "checkout": ("check_out", "shop_checkout")}
 
 
@@ -231,7 +235,7 @@ def noise_of(kind: str, start: str, draw: int | None) -> str:
 
 def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
               stock: bool = False, loading: bool = False, clearing: bool = False,
-              checkout: bool = False):
+              tables: bool = False, checkout: bool = False):
   """One humanoid in its house, as a served robot is built -- the hosting
   pack, near-field on, the world's activities on its seam, a board and a
   ledger, a mind with a library -- at `start`, a fresh map begun, drawing
@@ -241,13 +245,19 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   the loading zone's tags put in too, its job's (#761), where the served
   house has none (`home.store.LOADING`): this process's house has them.
   `clearing`: a table cleared's things so (#757,
-  `home.restaurant.CLEAR_SERVED`). `checkout`: the shop's checkout put in
-  (#764) where the served house has none (`home.checkout.SERVED`): this
-  process's house has it, and its world its register's reading."""
+  `home.restaurant.CLEAR_SERVED`). `tables`: two tables cleared's things,
+  table 1's place, its bus tray and #757's, its south chair taken away, and
+  its card a place (#758, `home.restaurant.TABLES_SERVED`): this process's
+  house has them, as `loading`'s has its tags. `checkout`: the shop's
+  checkout put in (#764) where the served house has none
+  (`home.checkout.SERVED`): this process's house has it, and its world its
+  register's reading."""
   from pluggybot.body import body_for
   from pluggybot.home import restaurant, store
   if loading:
     store.LOADING = True
+  if tables:
+    restaurant.TABLES_SERVED = True
   if checkout:
     from pluggybot.home import checkout as checkout_area
     checkout_area.SERVED = True
@@ -256,7 +266,7 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   if stock and not store.SERVED:
     from pluggybot.evaluation import counter as ct
     store.attach(spec, ct.stock_set_out(0))
-  if clearing and not restaurant.CLEAR_SERVED:
+  if clearing and not restaurant.CLEAR_SERVED and not restaurant.TABLES_SERVED:
     restaurant.attach_clearing(spec)
   model = spec.compile()
   data = mujoco.MjData(model)
@@ -336,7 +346,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
   with tempfile.TemporaryDirectory() as state_dir:
     life, viewer = hand_life(state_dir, start, "open" if view else None, noise,
                              stock=feature in ("shelf", "far"), loading=feature == "far",
-                             clearing=feature == "clear", checkout=feature == "checkout")
+                             clearing=feature == "clear", tables=feature == "tables",
+                             checkout=feature == "checkout")
     recorder = record_flight(life, record) if record else None
     data, body = life.data, life.body
     if draw is not None:

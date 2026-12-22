@@ -601,8 +601,9 @@ cannot steer, and #771's wall takes away (SimNotes, "The place laid from the
 kitchen's shelf", round 12). Its offer: 29 minutes (three times its slowest
 sealed pass, 578 s, before its round 12; its slowest pass since, 603 s, would
 give 31 -- Ben's call), 163 points (90 for 16 minutes, pro rata), its row
-25.164 Wh from the dearest station -- the dearest job, which grew the tests'
-pack to 50 Wh -- and directions of its own, saying its pieces wait in the
+25.164 Wh from the dearest station -- the dearest job until two tables
+cleared (§15), and the one that grew the tests' pack to 50 Wh -- and
+directions of its own, saying its pieces wait in the
 kitchen on its shelf's third board (`places.json`'s `byKind`). The table's
 three kinds share its one target and its one set of dishware, so one stands or
 is held at a time.
@@ -822,8 +823,8 @@ arms #757's acceptance put first): `restaurant.CLEAR_SERVED` is True, so the
 served house has the second plate, the trash, the tray and the bin, put away
 until its offer sets them out -- which moved the world's geometry
 fingerprint, both robots' maps dropped at that deploy (Observatory.md, "One
-job offered and one job's things served"). The table's four kinds share its
-one target, so one stands at a time. ⚠ The bin's box, on the floor beyond
+job offered and one job's things served"). The table's offered kinds (five, §15's
+the fifth) share its one target, so one stands at a time. ⚠ The bin's box, on the floor beyond
 the table's south-east corner, is one more place no table offer is set down
 into: a robot whose leg stands within 5 cm of it -- 0.1-1.0 m to the right
 of where a lay begins, up to 0.3 m back -- holds every table kind's offer,
@@ -834,7 +835,95 @@ kind is picked; a hold that asks only the kind it offers is Ben's call).
 pieces (no crumbs or spills are modelled), and how neatly the tray is packed
 beyond the stack.
 
-## 15. A checkout at the store (issue #764, #560's checkout task)
+## 15. Clear two tables (issue #758, #560's bussing task, its second rung)
+
+#758's stage 1 (Ben's defaults of 2026-11-30, "all nine"): two places after a
+meal -- table 0's at card 93 and table 1's at card 100, each a plate, a fork
+and a drink can -- cleared into one bus tray on table 1 (the dishes) and one
+bin on the floor in the aisle behind table 1's place (the trash)
+(`challenge/clears.py`; table 1's place, the bus tray and the bin
+`activity/clearing.py`, put away and set out by `home/restaurant.py`; the
+set-out `counter.tables_set_out`, table 0's place #757's own draw and table 1's
+a stream of its own). Tags first: table 1's card wears 100 and its plate,
+fork and can 102, 104 and 105; the bus tray 98 on a flag past its far side
+(on its floor, a plate stacked over it would hide it) and the bin 99, #757's
+tray and bin numbers, never set out with #757's. The cups are a round of
+their own (Ben's call 7): 103 is kept for table 1's, and 101 for a third
+table's card.
+
+**The criteria**, written before any procedure flew them, in the BUS TRAY's
+frame and the BIN's, off their true poses, as §14's: (1) 5 s after the call
+every can rests in the bin and every dish in the bus tray, its middle inside
+the walls and its lowest point under the rim; (2) the plates one stack, the
+lowest flat on the tray's floor (4 mm, 10 deg) and the other flat on its
+rim, their middles within 3 cm; (3) no dish nothing of the robot touched
+ever came down faster than 0.5 m/s, while a can may be let fall into the
+bin; (4) nothing of the robot touches a piece, the tray or the bin during the
+hold; (5) in time; (6) no fall. The reason names every piece at fault once,
+by its place's card and its own tag ("the plate at card 100 (tag 102)"), as
+§14's does.
+
+**The layout is a draft for Ben** (#758's stage 1): table 1's south chair
+goes at load (a robot clearing table 1's place stands where it was), the bus
+tray stands on table 1's corner nearer table 0, put to from the 1.40 m
+between the two tables, and the bin in the aisle behind table 1's place,
+about (23.1, -12.9), where a walk from either place reaches it without
+passing the other robot's way to the pass.
+
+**Our reference** (`solutions.TABLES`: #757's walk to card 93's place, then
+`clear_table_0` and `clear_table_1`, which call `go`, `take`, `can`, `put` and
+`back` from its library -- eight entries in all, each under the
+3,000-character cap) clears the places one piece a trip, table 0's then table
+1's -- the can into the bin, then the fork and the plate into the bus tray,
+the second plate onto the first -- each take aimed off looks at the card and
+the piece, each put off a look at the tray's flag or the bin's tag. **Its
+bar**, written before any reference flight (#758's stage 1): 24 of 32 draws
+over the tour, a fall failing the try, each draw its own noise, masses,
+frictions and places, on one pod; then 32 draws sealed by the frozen commit,
+read once. **Met on loop-1207's candidate** (C15, before #796's find
+order): frozen on it (d8645991) as 5c0b96f8 and read once, 26 of 32 over the
+tour and 27 of 32 sealed by 5c0b96f, no fall in the 64 -- with one change
+from the reference first frozen (fbd2c412, A16's five rounds: 24 and 23, the
+sealed half one short; on the candidate's code 23 and 24): a can whose
+descent is refused nearer than 0.45 m is taken once more, the hand withdrawn,
+a step back to 0.45 m (6 cm at least) and a look again (`TABLES_CAN`; it took
+five of the 64's cans). Its 11 failed flights: table 1's fork in 8 (dropped
+in 5, never lifted in 3), table 0's fork never lifted 1, table 1's plate
+never lifted 2 (one beside a fork dropped), the stack 4.1 cm off 1. Table 1's
+fork turns where its head drags along table 1's north chair in the tray's
+steps and the put's reach (C18's break test); a put moved off the chair lost
+more than it saved. The rounds, and what each miss was traced to, are
+SimNotes, "Clearing two tables".
+
+**The practice's row: none departs** -- `clears` is `shown: false`, paying 0;
+the job's row, `clear_tables`, is paid for its time as `set_table` is -- 203
+for its 36 minutes (`tasks.TABLES_MINUTES`: three times its first bar's
+slowest pass, 701.74 s, rounded up; 686.03 s on loop-1207's candidate, 35
+by that rule: Ben's to round) -- and shown where a house offers it; its energy is
+25.235 Wh, the dearest of eighteen honest readings (each station at six
+draws, at 0c94a270): the house's, draw 15 (`estimate_wh` 25.24) -- the
+dearest job, past the kitchen shelf's 25.164, and still inside the tests' 50
+Wh pack with the reserve (44.735 of the 45.0 it charges to).
+
+**Served and offered** (on Ben's word, at the release that offers it):
+`restaurant.TABLES_SERVED` is True, so the served house has table 1's place
+-- its card, plate, fork and can -- and the bus tray, put away while no offer
+sets them out, and table 1's south chair is taken away, which moved the
+world's geometry fingerprint (987ea35b to ce20088c, the pair's 8c54979b to
+ac8154de), both robots' maps dropped at that deploy (Observatory.md, "Two
+tables cleared offered"). The bin and table 0's can are #757's, served with
+its things (§14, `restaurant.CLEAR_SERVED`). `clear_tables` stands before
+the shop's shelf in the house's rotation, and the table's kinds share its one
+target, so one stands at a time. ⚠ Its things hold the table's offers as
+§14's bin does (`restaurant.in_the_way`): a robot with a part within 5 cm of
+table 1's place, of the bus tray's box on table 1's north-west corner or of
+the bin's in the aisle -- about (23.1, -12.9), 0.34 m square, up to 0.45 m --
+holds every table kind's offer until it moves.
+
+**What it cannot grade**, beyond §6: the tables' cleanliness beyond their
+pieces, and how the tray is packed beyond the stack.
+
+## 16. A checkout at the store (issue #764, #560's checkout task)
 
 Ben's task of 2026-11-26 ("a checkout, where a robot scans the items being
 bought"), easy mode, on his ten defaults of 2026-11-30: the store's candle

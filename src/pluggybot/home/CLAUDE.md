@@ -21,8 +21,11 @@ in the served house regenerates the protocol fixtures (`telemetry/CLAUDE.md`).
   the stock with its job, `home.store`, #736). ⚠ THE DINING ROOM'S TABLES ARE
   A TOP ON LEGS (#560; `table_geoms`, the `dining_table` hint, a RESKIN of
   five boxes): crouching to reach, a robot met a one-box table with its thighs
-  at about 200 N; table 0's south chair is away, the place a job lays. The
-  house's, the study room's and the lab's bench stay one-box `table`s. ⚠ The
+  at about 200 N; table 0's south chair is away, the place a job lays, and
+  table 1's is taken away at load where two tables cleared is served
+  (`restaurant.take_chair`, `TABLES_SERVED`): `models/home_world.xml` still
+  holds it. The house's, the study room's and the lab's bench stay one-box
+  `table`s. ⚠ The
   park's trees are REAL obstacles, mapped and routed round
   (`test_dressing.py`'s tollbooth): never decor. ⚠ THE WALLS ARE A ROOM'S 2.4
   m AND THE STAIRS ARE STEPS (#507 stage 5; `stairs_geoms`): five 0.18 m

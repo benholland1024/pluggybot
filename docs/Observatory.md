@@ -10,6 +10,76 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### Two tables cleared offered (#758's stage 1; C19, `loop-758-offer`, brought up to `loop-staging` by B31, `loop-758-offer2`) — opens when the release that offers it is deployed
+
+**What the robots read moves**, every word #758's draft, which Ben approves
+at the release:
+- The prompt `fdd5d802…` (76,781 characters, 17 sections: `loop-staging`
+  at b29c6a94) becomes `398bbbbc…` (77,669, 17): WHAT TASKS PAY gains one
+  row, `clear_tables` at 203 points, its detail as written (776 characters,
+  shown till now to no mind), and nothing else moves. Other merges before
+  the release move it again: the release's sha is the period's. The session
+  host's hello does not move (`53cee523`).
+- One more offer in the house's rotation, eleven kinds where there were
+  ten, on Ben's word (2026-12-13): two tables cleared, just before the
+  shop's shelf (order C). Its offer carries the table's address
+  and its own directions (`places.json`'s `byKind`, 1,386 characters):
+  table 0's place at card 93 and table 1's at card 100, each place's plate,
+  fork and can by their tags (90, 92, 95; 102, 104, 105), the bus tray's
+  flag (98, "the tray's tag", as a sighting names it) and the bin's tag
+  (99). Its sentence runs 492 characters at a 7-digit clock (493 at 999
+  minutes), of the 500 an offer's description is cut at.
+- History names table 1's card when a robot finds it ("found the second
+  place card (tag 100) at ..."), and `find` takes it: a refused `find`'s list
+  of places reads "..., 93, 100" where it read "..., 93".
+
+**The world moves.**
+- Table 1's place -- its card, a plate, a fork and a can -- and the bus tray
+  are compiled into the served house, put away (an offer of the kind sets
+  them out, with #757's can at table 0's place and #757's bin in the aisle
+  behind table 1's), and table 1's south chair is taken away: the geometry's
+  fingerprint moves (987ea35b to ce20088c, the pair's 8c54979b to ac8154de),
+  so at the deploy both robots' maps, places and bodies are dropped
+  (`MAP_EPOCH` stays 5), the clock, packs, deaths, jobs and memories kept.
+- The cadence's and the energy table's hashes move (8a5173df to 066efa69,
+  2f70812d to c14633bf): the kind's row offered, and its price, 25.235 Wh
+  from its dearest station, the house's (each station at six draws). It is
+  the dearest job now, past the kitchen shelf's 25.164 Wh, and with the
+  19.5 Wh reserve it still fits the tests' 50 Wh pack charged to 45.0 Wh:
+  44.735, 0.265 Wh to spare where the kitchen shelf left 0.336.
+- **When work turns up moves**: table 1's place, the bus tray's box on table
+  1's north-west corner and the bin's box in the aisle -- about (23.1,
+  -12.9), 0.34 m square, up to 0.45 m -- hold the table's offers as the bin's
+  box beyond table 0's corner does (`restaurant.in_the_way`): a robot with a
+  part within 5 cm of one holds every table kind's offer until it moves.
+  Before, nothing there held one.
+- The table's five offered kinds share its one target and the shelf's two
+  theirs: one stands at a time on each. In the producer's model of this
+  rotation (C14's, over 2 sim days, from every offer taken to none;
+  `cadence.json`'s note) two tables cleared comes 13-13.5 times a sim day,
+  the place cleared 13-13.5 (15-16.5 before), `set_table` 26.5-28
+  (23-32.5), the shop's shelf 39-62.5 (38-57.5), the far shelf 13-13.5
+  (15-16) and the chest 28-59 (32.5-54). Put just before the far shelf
+  instead, two tables cleared nearly doubled the far shelf's offers
+  (27-30.5): waiting on the table it keeps the head, and the kind just
+  behind it is first to its own target.
+
+**To read.**
+- The two tables' tries: passes, falls and their causes; whether a robot
+  finds table 1's card off its directions.
+- What a think leaves of a claim: 36 minutes against its bar's slowest pass
+  of 686.03 s on loop-1207's candidate, before #796's find order.
+- Offers a sim day by kind against the producer's model (eleven kinds).
+- The pair's pace while a robot works beside two tables cleared's set-out
+  things, and beside them and the far cart's at once (behind two tables
+  cleared the far shelf is offered about twice as often), against Ben's
+  floor, 1.0x since 2026-12-13 (1.15x before).
+- How often table 1's place, the bus tray and the aisle's bin hold the
+  table's offers (not measured: the fixture day never leaves the house).
+- ⚠ **Not to be pooled with the periods before for the rotation**: eleven
+  kinds share the board's four standing offers, so most of the other ten
+  are offered at other rates (above).
+
 ### A gripped pull's posture waits for the balance (#763, B32, A51, `loop-763f`) — DRAFT, opens when this PR is deployed
 
 **What moves.** Nothing the robots read. A body asked a posture while a
@@ -861,8 +931,9 @@ time in 0 against the tree before's 5, found within 360 s in 127 against 0.
   (SimNotes, "Clearing a table"): on one pod the pair's walks ran 9.8 %
   slower beside them and 14.5 % beside them and the far cart's at once; put
   away, the same. Projected onto the box's median 1.23x, 1.12x beside the
-  table's, under Ben's 1.15x floor (his call, at the release); at most
-  4.6 % over a day (its offers out 4-11 hours of it), 1.18x.
+  table's: over Ben's floor, 1.0x since 2026-12-13 (1.15x before, which it
+  was under: his call, at the release); at most 4.6 % over a day (its
+  offers out 4-11 hours of it), 1.18x.
 
 **Its reference** meets its bar on the release's code with the can taken
 again (Challenges.md §14): 26 of 32 over the tour and 26 of 32 sealed by
@@ -935,8 +1006,9 @@ ee75d20c's.
   things** (SimNotes, "Clearing a table"): on one pod the pair's walks ran
   4.0 % slower beside them (9.8 % beside the cleared table's, which no offer
   sets out now); put away, the same. Projected onto the box's median 1.23x,
-  1.18x beside the cart's, over Ben's 1.15x floor. A day read slower while
-  they were out is read against this first.
+  1.18x beside the cart's, over Ben's floor, 1.0x since 2026-12-13 (1.15x
+  before). A day read slower while they were out is read against this
+  first.
 
 **To read.**
 - The far shelf's tries: passes, falls and their causes; whether a robot

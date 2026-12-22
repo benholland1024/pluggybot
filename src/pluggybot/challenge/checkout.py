@@ -2,7 +2,7 @@
 candle and desk frame taken off the checkout counter's near edge, each
 code held to the scanner's window until it reads, and each set upright on
 the bagging mat -- a predicate written before any procedure flies it
-(docs/Challenges.md §15, #764's criteria as drafted; Ben took them 11-30).
+(docs/Challenges.md §16, #764's criteria as drafted; Ben took them 11-30).
 
 The products, the mat and the scanner are `home.checkout`'s, each product's
 weight and its sliding friction hidden and drawn; what the scanner read is

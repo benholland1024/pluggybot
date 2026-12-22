@@ -1203,7 +1203,7 @@ def test_a_bare_offer_gives_its_kinds_minutes_and_is_graded_on_them(tmp_path):
   assert {KINDS[k].minutes for k in HAND_JOBS
           if k not in ("set_table", "place_cube", "set_table_pass", "set_table_shelf",
                        "stock_shelf", "stock_shelf_far", "clear_table",
-                       "check_out")} == {HAND_MINUTES}
+                       "clear_tables", "check_out")} == {HAND_MINUTES}
   life = _life(tmp_path)
   task = life.tasks.offer("open_drawer", "drawer", ttl=3000.0, t=float(life.data.time))
   life.tasks.tasks[task.id] = replace(task, params={})
@@ -1311,9 +1311,10 @@ def test_the_hand_jobs_are_offered_only_where_a_mind_writes_procedures():
 #: again (Challenges.md §14) and is offered.
 KEPT_FOR_OFFERING = ()
 #: ...and the kinds built and graded but never offered, paid nothing: none
-#: now, the last offered on Ben's word of 12-13 (the checkout, #764) -- kept,
-#: as the slot above is, for the next kind built before its offering, which
-#: the test below would otherwise read as offered
+#: now -- two tables cleared (#758's stage 1) is offered on Ben's word, its
+#: things served with it, and the checkout (#764) on his word of 12-13 --
+#: kept, as the slot above is, for the next kind built before its offering,
+#: which the test below would otherwise read as offered
 NEVER_OFFERED = ()
 
 
@@ -1362,7 +1363,8 @@ def test_an_offer_says_where_by_the_areas_terms_and_how_long_it_gives():
   # the release tree (#682's stage C), and since Ben's word of 12-07 the
   # shelf stocked from the loading zone (#761) and the place cleared (#757),
   # the place cleared once its bar was met on the release's code, and since
-  # his word of 12-13 the checkout at the shop's counter (#764)
+  # Ben's word on #758 two tables cleared, and since his word of 12-13 the
+  # checkout at the shop's counter (#764)
   assert set(HAND_JOBS) - set(KEPT_FOR_OFFERING) - set(NEVER_OFFERED) == set(offered)
   here = world_targets(HUMANOID_HOME, procedures=True)
   for kind in said:

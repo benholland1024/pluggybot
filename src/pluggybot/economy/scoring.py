@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pluggybot.challenge import checkout, clear, door, drawer, lid, place, shelf, table
+from pluggybot.challenge import checkout, clear, clears, door, drawer, lid, place, shelf, table
 
 #: The evaluation tiers, in the design doc's own order.
 TIERS = ("auto", "hidden", "visitor", "narrative")
@@ -506,6 +506,11 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   # into a tray, the plates stacked, the trash into a bin, practiced offline
   # as the table's place is.
   "clear": clear.eval_clear,
+  # Several tables cleared (issue #758, its second rung, stage 1): two
+  # places' dishes into one bus tray, the plates one stack, their trash into
+  # one bin -- flown offline by `scripts/solve.py` alone (the attempt kit has
+  # no grader for it, `evaluation.attempts.GRADERS`).
+  "clears": clears.eval_clears,
   # A checkout (issue #764, #560's checkout task, stage 1): each code read
   # once by the scanner, each product upright on the bagging mat.
   "checkout": checkout.eval_checkout,
@@ -529,6 +534,8 @@ EVALUATORS: dict[str, Callable[[dict], tuple[bool, dict, str]]] = {
   "stock_shelf_far": shelf.eval_shelf,
   # ...and the place cleared (#757, stage 1)
   "clear_table": clear.eval_clear,
+  # ...and the places cleared at two tables (#758, stage 1)
+  "clear_tables": clears.eval_clears,
   # ...and the checkout (#764, stage 1)
   "check_out": checkout.eval_checkout,
 }
@@ -652,6 +659,8 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "shelf": shelf.sample_shelf,
   # ...and a table cleared's pieces (#757), off them, the tray and the bin.
   "clear": clear.sample_clear,
+  # ...and several tables' (#758), off them, the bus tray and the bin.
+  "clears": clears.sample_clears,
   # ...and a checkout's products (#764), off them, the scanner and the mat.
   "checkout": checkout.sample_checkout,
   # ...and the humanoids' served jobs (#559), off the same props on the
@@ -668,6 +677,7 @@ SAMPLERS: dict[str, Callable[..., dict]] = {
   "set_table_shelf": table.sample_table,
   "stock_shelf_far": shelf.sample_shelf,
   "clear_table": clear.sample_clear,
+  "clear_tables": clears.sample_clears,
   "check_out": checkout.sample_checkout,
 }
 
