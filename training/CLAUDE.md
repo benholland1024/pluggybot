@@ -54,3 +54,10 @@ for batches of flights).
   refused, and `destroy` says nothing under `--raw`: read the JSON and the
   instance, never the exit code. ⚠ On Runpod a POST to `/v1/pods` with an EMPTY
   body CREATES a pod: every field has a default.
+- ⚠ **A pod's CPU share is a quota, and the libraries size themselves to the
+  host** (#816 round 2): on a Vast pod `nproc` said 128 where the container
+  had 35 CPUs, so torch started 64 threads a process, the cgroup throttled
+  half its periods (`nr_throttled` in `/sys/fs/cgroup/cpu.stat`) and the GPUs
+  idled at 0-17 %. Capped (`OMP_NUM_THREADS`, `MKL_NUM_THREADS`,
+  `OPENBLAS_NUM_THREADS`, a process pool sized to the share), one model ran
+  four times faster and another twice.

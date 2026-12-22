@@ -16256,6 +16256,84 @@ of the world (#816's stage 2, closed unmerged; its notes are on the branch
 `issue-816-stage-2`). Before a perception test, check that every trial holds
 the cue success needs.
 
+### Round 2: the near field, frames combined, real photographs and light
+
+Round 2 asked four questions the batch left open (the scripts:
+`depth_near.py`, `depth_frames.py`, `depth_real.py`, `depth_lit.py`; the data,
+the pod's runners and the report: `~/pluggybot-training/issue-816/round2/`):
+whether the colour camera's near field can stand in for the D435 (Part A),
+whether frames read as the robot walks place it where one picture cannot
+(Part B), whether the batch's results hold on real photographs (Part C), and
+in light with shadows (Part D).
+
+- **A view is fair by what has a size a model could know** (Ben, 2026-12-21:
+  `AGREED_SIZED`, furniture, doors, doorways, steps and the fence; the plan's
+  `AGREED` beside it). A picture comes in any size, and the station and its
+  tags are ours alone, so neither tells a model how far away it is. In a
+  photograph a view that one flat surface fills counts only what stands off
+  it (`counted_off_flat`).
+- **Placing is scored strict and loose.** Strict is bar 2: the matcher starts
+  20 cm and 3 deg off and must end within 5 cm and 1 deg, its acceptance bar
+  included. Loose starts 40 cm and 5 deg off, takes the matcher's search and
+  fit without that bar, and counts the robot BROUGHT IN within 15 cm and 3
+  deg (enough to walk a 1.0 m door with a 0.54 m body) and MOVED OFF when it
+  ends further away than it began (`place_loose`, `loose_summary`); a source
+  passes at 90 % of the true depth's rate brought in, moved off no more often.
+- **No model's near field stands in for the D435** (Part A: the colour camera
+  within 3 m on Rowan's 102 fair views; no rule against inventing passed the
+  criterion fixed on Luca's beforehand). The best read 94-97 % of the bearings
+  at 6.8-8.4 cm, and every model reports a surface on 8-32 % of the bearings
+  that have none, where the D435's simulated frame does on 0.1 %. In the
+  walking corridor (0.27 m each side, out to 1 m, 8 cm-1.35 m up) over the
+  colour camera's 3,687 forward walking frames, the best model saw 73 % of the
+  320 things in the way and invented in 5 % of the empty corridors; the bar is
+  99 % and 1 %.
+- **Frames read together with their poses place the robot loosely, through a
+  large model only** (Part B: at each of the 222 poses the last 2 m of
+  walking, a frame every 10 cm, from both cameras). Pi3X given the true poses
+  (CC BY-NC weights, a reference) has 92 % of its navigation-camera readings
+  at 3-6 m within 10 cm and passes the loose measure (brought in 91 %, moved
+  off 2 of 1,720; the true depth 96 % and 7), the same on a second draw of the
+  floor fit; DA3 Giant 1.1 (CC BY-NC) brings it in 89-90 % with the true poses
+  or the legs' reckoning but moves it off 27-28 times. Pi3X passes with the
+  legs' reckoning too (brought in 91 %, moved off 3). Nothing passes the
+  strict bar (Pi3X 23 %, the true depth 38 %). The open models stop at 64 %
+  (MapAnything V1.1, LingBot-Map): beyond 3 m half their readings stay further
+  than 10 cm off however many frames they see. Single-picture bands joined
+  bearing by bearing (`rebin`, `dp.join`) keep their model's mistakes, which
+  neighbouring frames share; the frames' TRUE depth joined the same way
+  places the robot as often as the pose's own (`--score-b truth`), so the
+  joining is sound.
+- **Real photographs agree with the lit house** (Part C: LILocBench's static
+  drive, 71 poses, three cameras 0.7 m up looking almost level, the map laid
+  from its lasers). Even the measured depth places the robot strict in 17 of
+  568 trials there, so the loose measure carries it: the measured depth brings
+  it in 87 % of the time; the best open models (Depth Pro 2 scaled from the
+  floor, DA3 Base on its own scale) reach 84-86 % of that rate and the
+  references 89-92 %, each moving it off more often. A method that reads each
+  camera's frames apart is placed from its three cameras' bands joined
+  (`depth_real.placed_bands`). DIODE's views, from a scanner 1.3-2.3 m up,
+  cannot score the band within 3 m: nothing is drawn from them.
+- **Light was the biggest lever for the best open models** (Part D: the
+  batch's views lit, the depth and labels unchanged). On the same poses and
+  starts the best single pictures brought the robot in loose in 70-76 % of
+  the trials lit against 53-58 % unlit, and in the colour view light cut the
+  best models' invented share by a third to three quarters (Depth Pro 2: 11 %
+  to 2.9 %, against the third bar's 2 %). Not every model gained: several
+  weaker ones did slightly worse lit (DA2 Small and DA3 Mono scaled from the
+  floor brought the robot in less often). ⚠ The unlit three.js house
+  understated the best camera models: draw a camera test lit.
+- **Cost.** One pod with two RTX 4090s ran every model in 6.7 hours, $6.09.
+  ⚠ A pod's CPU share is a quota, and the libraries size their thread pools
+  to the host's CPUs (`training/CLAUDE.md`).
+
+What is true now: the robot's cameras place it on its map by the loose
+measure only through a large multi-view model reading the walk's frames with
+their poses (Pi3X: non-commercial weights and a GPU), and nothing passes the
+strict bar; no model we could serve gets there, though none was tried on lit
+frames. The near field stays the D435's: every camera model invents surfaces
+near the robot and misses what stands in its way.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

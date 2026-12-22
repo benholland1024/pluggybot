@@ -49,6 +49,10 @@ BINS_M = ((0.0, 3.0), (3.0, 6.0), (6.0, 10.0))
 #: of these kinds cover at least `FAIR_SHARE` of it.
 AGREED = ("furniture", "frame", "door", "doorway", "step", "fence", "station", "tag")
 FAIR_SHARE = 0.01
+#: Ben's correction (2026-12-21), round 2's headline count: only kinds whose
+#: size a model could know count. A framed picture comes in any size, and the
+#: station and its tags are ours alone; `AGREED`'s count is reported beside it.
+AGREED_SIZED = ("furniture", "door", "doorway", "step", "fence")
 #: A bearing disagrees when one band has a surface within `MAX_RANGE_M` and
 #: the other none, or both one more than `DISAGREE_M` apart (the bars' 10
 #: cm); a view is mismatched when more than `MISMATCH_SHARE` of the bearings
@@ -158,6 +162,16 @@ def doorway_counted(cam: dict, K: dict, depth: np.ndarray, doorways: list[dict],
   return doorway_mask(cam, K, depth, doorways, floor_z) & stands
 
 
+def counted_masks(kind: np.ndarray, door: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+  """The pixels each fairness count stands on, (`AGREED`'s, `AGREED_SIZED`'s):
+  a pixel of the count's kinds, or a doorway seen through (`doorway_counted`)
+  whatever it shows there -- each pixel once, so a picture seen through a
+  doorway counts as the doorway."""
+  plan = np.isin(kind, [KINDS.index(k) for k in AGREED if k != "doorway"])
+  sized = np.isin(kind, [KINDS.index(k) for k in AGREED_SIZED if k != "doorway"])
+  return plan | door, sized | door
+
+
 def band_disagree(a: np.ndarray, b: np.ndarray) -> tuple[int, int]:
   """Two bands (NaN no surface): the bearings either reads within
   `MAX_RANGE_M`, and how many of those disagree."""
@@ -177,6 +191,67 @@ def origin_of(p: dict, npz) -> np.ndarray:
   return np.array([px + math.cos(yaw) * ox - math.sin(yaw) * oy, py + math.sin(yaw) * ox + math.cos(yaw) * oy])
 
 
+#: Round 2's proposed refinement of the fairness count (for Ben, 2026-12-21):
+#: when one flat surface -- within `FLAT_TOL_M` of a plane -- holds
+#: `FLAT_SHARE` of the pixels a view's depth measured, only the counted
+#: pixels measured OFF that surface count: a counted thing that IS the
+#: surface filling the view shows no edge to judge its size by. Found on
+#: LILocBench, whose side cameras pass corridor walls at 0.3-1 m and whose
+#: labeller calls such a wall a door (80-100 % of the picture). Counting a
+#: view out whenever one surface fills it would also have set apart 55 of the
+#: batch's fair views, a floor with a chair's corner on it.
+FLAT_TOL_M, FLAT_SHARE, FLAT_TRIES, FLAT_SAMPLE = 0.03, 0.95, 200, 20000
+
+
+def _camera_points(depth: np.ndarray, K: dict):
+  h, w = depth.shape
+  xu, yv = ds.rays(K, w, h)
+  ok = np.isfinite(depth) & (depth > 0)
+  return np.stack([xu * depth, yv * depth, depth], axis=-1), ok
+
+
+def flat_plane(depth: np.ndarray, K: dict, rng: np.random.Generator):
+  """A picture's largest flat surface by RANSAC over the camera's own points:
+  (the share of its measured pixels on it, a point on it, its unit normal),
+  or (0, None, None) with too few measured."""
+  P, ok = _camera_points(depth, K)
+  pts = P[ok]
+  if len(pts) < 100:
+    return 0.0, None, None
+  if len(pts) > FLAT_SAMPLE:
+    pts = pts[rng.choice(len(pts), size=FLAT_SAMPLE, replace=False)]
+  best, best_a, best_n = 0, None, None
+  for _ in range(FLAT_TRIES):
+    a, b, c = pts[rng.choice(len(pts), 3, replace=False)]
+    n = np.cross(b - a, c - a)
+    nn = np.linalg.norm(n)
+    if nn < 1e-9:
+      continue
+    k = int((np.abs((pts - a) @ (n / nn)) < FLAT_TOL_M).sum())
+    if k > best:
+      best, best_a, best_n = k, a, n / nn
+  return best / len(pts), best_a, best_n
+
+
+def flat_share(depth: np.ndarray, K: dict, rng: np.random.Generator) -> float:
+  """The share of a picture's measured pixels on its largest flat surface."""
+  return flat_plane(depth, K, rng)[0]
+
+
+def counted_off_flat(depth: np.ndarray, K: dict, counted: np.ndarray, rng: np.random.Generator) -> tuple[float, float]:
+  """(the largest flat surface's share of the measured pixels, the share of
+  the picture the count stands on once a surface filling the view takes its
+  own pixels back): with one surface holding `FLAT_SHARE`, only counted
+  pixels measured off it count; else the count as it was."""
+  share, a, n = flat_plane(depth, K, rng)
+  if share < FLAT_SHARE:
+    return share, float(counted.mean())
+  P, ok = _camera_points(depth, K)
+  with np.errstate(invalid="ignore"):
+    off = ok & (np.abs((P - a) @ n) >= FLAT_TOL_M)
+  return share, float((counted & off).mean())
+
+
 def check_pose(args) -> dict:
   """One pose's views: the check, the counts, and the bands (written)."""
   root, p, camj, kinds, bodies, doorways = args
@@ -184,7 +259,6 @@ def check_pose(args) -> dict:
   npz = np.load(root / "truth" / f"{p['name']}.npz")
   origin = origin_of(p, npz)
   wall_k = KINDS.index("wall")
-  agreed_k = np.array([KINDS.index(k) for k in AGREED if k != "doorway"])
   rows, bands = {}, {}
   for view, cam in p["views"].items():
     name = f"{p['name']}__{view}"
@@ -199,7 +273,7 @@ def check_pose(args) -> dict:
     door = doorway_counted(cam, K, zt, doorways, p["floorZ"])
     share = {k: float(np.mean(kind == i)) for i, k in enumerate(KINDS)}
     share["doorway"] = float(door.mean())
-    counted = np.isin(kind, agreed_k) | door
+    counted, sized = counted_masks(kind, door)
     # (1) the same body in both: a wall's face within a centimetre
     lab_body = bodies["label_body"][np.minimum(lab, len(bodies["label_body"]) - 1)]
     same = (lab_body >= 0) & (lab_body == seg.astype(np.int64) - 1) & np.isfinite(zt) & np.isfinite(zm)
@@ -220,6 +294,7 @@ def check_pose(args) -> dict:
     rows[name] = {
       "pose": p["name"], "view": view, "cam": view.split("_")[0], "facing": view.split("_")[1],
       "share": share, "counted": float(counted.mean()), "fair": bool(counted.mean() >= FAIR_SHARE),
+      "countedSized": float(sized.mean()), "fairSized": bool(sized.mean() >= FAIR_SHARE),
       "same": int(same.sum()), "wall": int(wall.sum()), "wall_within": int((wall & (dz <= WALL_AGREE_M)).sum()),
       "wall_p99_m": float(np.percentile(dz[wall], 99)) if wall.any() else None,
       "differ": float(differ.mean()), "blame": {k: v / max(int(differ.sum()), 1) for k, v in blame.items()},
@@ -255,9 +330,49 @@ def check(root: pathlib.Path, jobs: int = 3, only: list[str] | None = None) -> d
       rows.update(r)
       if i % 20 == 0:
         print(f"{i + 1}/{len(work)} poses", flush=True)
-  out = {"rule": {"agreed": AGREED, "fairShare": FAIR_SHARE, "disagreeM": DISAGREE_M,
+  out = {"rule": {"agreed": AGREED, "agreedSized": AGREED_SIZED, "fairShare": FAIR_SHARE, "disagreeM": DISAGREE_M,
                   "mismatchShare": MISMATCH_SHARE, "wallAgreeM": WALL_AGREE_M, "maxRangeM": MAX_RANGE_M},
          "unclassified": other, "views": rows}
+  (root / "check.json").write_text(json.dumps(out))
+  summarize_check(out)
+  return out
+
+
+def recount_pose(args) -> dict:
+  """One pose's views counted by both counts (`counted_masks`), off the
+  eye's labels and depth alone: {view: (the plan's, the sized count's)}."""
+  root, p, camj, kinds, doorways = args
+  root = pathlib.Path(root)
+  out = {}
+  for view, cam in p["views"].items():
+    name = f"{p['name']}__{view}"
+    zt = from_mm(load_u16(root / "eye" / "depth" / f"{name}.u16.gz"))
+    lab = load_u16(root / "eye" / "label" / f"{name}.u16.gz")
+    kind = kinds[np.minimum(lab, len(kinds) - 1)]
+    kind[lab >= len(kinds)] = KINDS.index("other")
+    plan, sized = counted_masks(kind, doorway_counted(cam, camj[view], zt, doorways, p["floorZ"]))
+    out[name] = (float(plan.mean()), float(sized.mean()))
+  return out
+
+
+def recount(root: pathlib.Path, jobs: int = 3) -> dict:
+  """ROOT/check.json's views counted again by both counts, its bands left
+  as they are: each gains `countedSized` and `fairSized`, and the plan's
+  count must come back as it was."""
+  from multiprocessing import Pool
+  meta = json.loads((root / "truth" / "poses.json").read_text())
+  camj = json.loads((root / "camera.json").read_text())
+  kinds, _ = kind_table(json.loads((root / "eye" / "labels.json").read_text()))
+  out = json.loads((root / "check.json").read_text())
+  work = [(str(root), p, camj, kinds, meta["doorways"]) for p in meta["poses"]]
+  with Pool(jobs, maxtasksperchild=20) as pool:
+    for r in pool.imap_unordered(recount_pose, work):
+      for name, (plan, sized) in r.items():
+        row = out["views"][name]
+        if abs(plan - row["counted"]) > 1e-12:
+          raise SystemExit(f"{name}: the plan's count came back {plan}, not {row['counted']}")
+        row["countedSized"], row["fairSized"] = sized, bool(sized >= FAIR_SHARE)
+  out["rule"]["agreedSized"] = AGREED_SIZED
   (root / "check.json").write_text(json.dumps(out))
   summarize_check(out)
   return out
@@ -272,11 +387,12 @@ def summarize_check(out: dict) -> None:
         f"({within / max(wall, 1):.4f})")
   for cam in ("nav", "color"):
     vs = [r for r in rows.values() if r["cam"] == cam]
-    fair = [r for r in vs if r["fair"]]
     mis = [r for r in vs if r["mismatched"]]
-    pool = [r for r in vs if r["fair"] and not r["mismatched"]]
-    print(f"{cam:5s}: {len(vs)} views, fair {len(fair)}, mismatched {len(mis)}, "
-          f"fair and not mismatched {len(pool)}")
+    print(f"{cam:5s}: {len(vs)} views, mismatched {len(mis)}")
+    for key, what in (("fair", "the plan's count"), ("fairSized", "the sized count")):
+      if all(key in r for r in vs):
+        print(f"  {what:17s}: fair {sum(r[key] for r in vs)}, fair and not mismatched "
+              f"{sum(r[key] and not r['mismatched'] for r in vs)}")
 
 
 # ---- the contact sheets ----------------------------------------------------
@@ -350,10 +466,11 @@ def _body(name: str) -> str:
   return name.removeprefix("furniture_").replace("_ground", " ground")
 
 
-def sheet(items: list[tuple], path: pathlib.Path, cols: int, tw: int, title: str) -> None:
-  """A grid of thumbnails: items are (PIL image, caption, border RGB)."""
+def sheet(items: list[tuple], path: pathlib.Path, cols: int, tw: int, title: str, aspect: float = 9 / 16) -> None:
+  """A grid of thumbnails: items are (PIL image, caption, border RGB), each
+  `aspect` as tall as it is wide."""
   from PIL import Image, ImageDraw
-  th = tw * 9 // 16
+  th = int(round(tw * aspect))
   cap = max(12, tw // 14)
   cell_w, cell_h = tw + 6, th + 6 + 2 * cap + 4
   rows = max(1, math.ceil(len(items) / cols))
@@ -452,13 +569,13 @@ START_M, START_DEG, STARTS = 0.20, 3.0, 8
 PLACED_M, PLACED_DEG = 0.05, 1.0
 
 
-def start_offsets(yaw: float) -> list[tuple[float, float, float]]:
+def start_offsets(yaw: float, start_m: float = START_M, start_deg: float = START_DEG) -> list[tuple[float, float, float]]:
   """The starts' offsets from the true pose (world dx, dy, dtheta): one
   every 360/`STARTS` deg round it, from the robot's own heading."""
   out = []
   for k in range(STARTS):
     a = yaw + 2 * math.pi * k / STARTS
-    out.append((START_M * math.cos(a), START_M * math.sin(a), (1 if k % 2 == 0 else -1) * math.radians(START_DEG)))
+    out.append((start_m * math.cos(a), start_m * math.sin(a), (1 if k % 2 == 0 else -1) * math.radians(start_deg)))
   return out
 
 
@@ -497,6 +614,62 @@ def place(grid, truth: tuple[float, float, float], angles, ranges, origin) -> li
     out.append({"why": r.why, "accepted": bool(r.accepted), "offM": off_m, "offDeg": off_deg,
                 "placed": bool(r.accepted and off_m <= PLACED_M and off_deg <= PLACED_DEG)})
   return out
+
+
+#: Round 2's practical placing measure (#816's plan, Ben's OK 2026-12-21):
+#: each trial starts `LOOSE_START_M` and `LOOSE_START_DEG` off, takes the
+#: matcher's own search (within `SEARCH_M` and `SEARCH_RAD` of the start,
+#: the place with the most of the band on mapped walls) refined by its fit,
+#: WITHOUT its acceptance bar (`FOUND_SHARE` of the readings within
+#: `INLIER_M`, a LIDAR's bar), and is BROUGHT IN within `BROUGHT_M` and
+#: `BROUGHT_DEG`: close enough to walk a 1.0 m door with a 0.54 m body. It
+#: MOVED OFF when it ends further from the truth than it began, in distance
+#: or in heading. Started inside its tolerance, it would count a matcher that
+#: never moved (the batch's accepted trials ended where they began).
+LOOSE_START_M, LOOSE_START_DEG = 0.40, 5.0
+BROUGHT_M, BROUGHT_DEG = 0.15, 3.0
+
+
+def place_loose(grid, truth: tuple[float, float, float], angles, ranges, origin) -> list[dict]:
+  """One scan brought in from every loose start, a fresh matcher each:
+  where it ended, whether it was brought in or moved off, and whether the
+  matcher as served would have taken it (`accepted`)."""
+  from pluggybot.mapping.scan_match import MIN_INLIERS, ScanMatcher
+  from pluggybot.perception.lidar import MAX_RANGE
+  x, y, th = truth
+  out = []
+  for dx, dy, dth in start_offsets(th, LOOSE_START_M, LOOSE_START_DEG):
+    m = ScanMatcher(grid, origin=tuple(origin), max_range=MAX_RANGE)
+    start = (x + dx, y + dy, th + dth)
+    m.refresh(start[0], start[1])
+    pts = m.points(np.asarray(angles, dtype=float), np.asarray(ranges, dtype=float), tuple(origin))
+    end, accepted = start, False
+    if m.field is not None and len(pts) >= MIN_INLIERS:
+      found = m._search(start, pts)
+      fit = m._fit(start if found is None else found, pts)
+      end = fit[0]
+      accepted = m._judge(start, pts, fit, found=True)[1] == "found"
+    off_m = math.hypot(end[0] - x, end[1] - y)
+    off_deg = abs(math.degrees((end[2] - th + math.pi) % (2 * math.pi) - math.pi))
+    out.append({"points": int(len(pts)), "offM": off_m, "offDeg": off_deg, "accepted": bool(accepted),
+                "broughtIn": bool(off_m <= BROUGHT_M and off_deg <= BROUGHT_DEG),
+                "movedOff": bool(off_m > LOOSE_START_M + 1e-9 or off_deg > LOOSE_START_DEG + 1e-9)})
+  return out
+
+
+def loose_summary(trials: list[dict], truth: list[dict]) -> dict:
+  """The loose measure over `trials` beside the true depth's own trials on the
+  same poses: brought in, moved off and accepted, and the plan's pass --
+  brought in at 90 % of the true depth's rate or more, and moved off no more
+  often than it."""
+  n, tn = len(trials), len(truth)
+  inn, off = sum(t["broughtIn"] for t in trials), sum(t["movedOff"] for t in trials)
+  t_in, t_off = sum(t["broughtIn"] for t in truth), sum(t["movedOff"] for t in truth)
+  rate = inn / n if n else float("nan")
+  t_rate = t_in / tn if tn else float("nan")
+  ok = bool(n and t_in and rate >= 0.9 * t_rate and off / n <= t_off / tn)
+  return {"broughtIn": inn, "trials": n, "movedOff": off, "accepted": sum(t["accepted"] for t in trials),
+          "rate": rate, "ofTruth": rate / t_rate if t_in else float("nan"), "pass": ok}
 
 
 def bin_angles() -> np.ndarray:
@@ -575,10 +748,11 @@ def join(bands: list[np.ndarray]) -> np.ndarray:
       return np.nanmedian(stack, axis=0)
 
 
-def eligible(chk: dict, pose: str, cam: str) -> list[str]:
-  """A pose's facings of one camera that are fair and not mismatched."""
+def eligible(chk: dict, pose: str, cam: str, fair_key: str = "fair") -> list[str]:
+  """A pose's facings of one camera that are fair (by `fair_key`: the plan's
+  count, or `fairSized`) and not mismatched."""
   return [f for f in ("left", "ahead", "right")
-          if chk[f"{pose}__{cam}_{f}"]["fair"] and not chk[f"{pose}__{cam}_{f}"]["mismatched"]]
+          if chk[f"{pose}__{cam}_{f}"][fair_key] and not chk[f"{pose}__{cam}_{f}"]["mismatched"]]
 
 
 def model_bands(root: pathlib.Path, p: dict, camj: dict, models: dict, cached=None) -> dict:
@@ -649,7 +823,7 @@ def bands(root: pathlib.Path, pred_root: pathlib.Path, jobs: int = 3, only: list
 def score_pose(args) -> dict:
   """One pose: every model variant's band a view (`model_bands`), compared
   by bin, and each camera's joined view placed."""
-  root, p, camj, chk, models, grid_ref = args
+  root, p, camj, chk, models, fair_key = args
   root = pathlib.Path(root)
   npz = np.load(root / "truth" / f"{p['name']}.npz")
   tb = np.load(root / "bands" / f"{p['name']}.npz")
@@ -665,7 +839,7 @@ def score_pose(args) -> dict:
   # placing the robot: each camera's eligible facings joined, every source
   ang = bin_angles()
   for cam in CAMERAS_:
-    facings = eligible(chk, p["name"], cam)
+    facings = eligible(chk, p["name"], cam, fair_key)
     views = [f"{cam}_{f}" for f in facings]
     if not views:
       continue
@@ -677,16 +851,19 @@ def score_pose(args) -> dict:
     for key in sorted({k for k, _ in bands}):
       if all((key, v) in bands for v in views):
         sources[key] = join([bands[key, v] for v in views])
-    res = {}
+    res, loose = {}, {}
+    off = tuple(origin_offset(p, origin))
     for src, b in sources.items():
       ok = np.isfinite(b)
-      res[src] = place(grid, truth_pose, ang[ok], b[ok], tuple(origin_offset(p, origin)))
+      res[src] = place(grid, truth_pose, ang[ok], b[ok], off)
+      loose[src] = place_loose(grid, truth_pose, ang[ok], b[ok], off)
     # the LIDAR, all round and on the joined view's bearings alone
     la, lr = np.asarray(npz["lidar_angles"], dtype=float), np.asarray(npz["lidar_ranges"], dtype=float)
-    res["lidar"] = place(grid, truth_pose, la, lr, lidar_origin)
     on = seen[ds.bins_of(la)]
-    res["lidar_in_view"] = place(grid, truth_pose, la[on], lr[on], lidar_origin)
-    out["place"][cam] = {"facings": facings, "trials": res}
+    for src, (a, r) in {"lidar": (la, lr), "lidar_in_view": (la[on], lr[on])}.items():
+      res[src] = place(grid, truth_pose, a, r, lidar_origin)
+      loose[src] = place_loose(grid, truth_pose, a, r, lidar_origin)
+    out["place"][cam] = {"facings": facings, "trials": res, "loose": loose}
   return {p["name"]: out}
 
 
@@ -705,23 +882,24 @@ def _init_grid(root: str) -> None:
   _GRID[0] = load_map(pathlib.Path(root))
 
 
-def score(root: pathlib.Path, pred_root: pathlib.Path, jobs: int = 3, only: list[str] | None = None) -> dict:
+def score(root: pathlib.Path, pred_root: pathlib.Path, jobs: int = 3, only: list[str] | None = None,
+          fair_key: str = "fair", out_name: str = "scores.json") -> dict:
   from multiprocessing import Pool
   meta = json.loads((root / "truth" / "poses.json").read_text())
   camj = json.loads((root / "camera.json").read_text())
   chk = json.loads((root / "check.json").read_text())["views"]
   models = read_models(pred_root)
   poses = [p for p in meta["poses"] if not only or p["name"] in only]
-  work = [(str(root), p, camj, chk, models, None) for p in poses]
+  work = [(str(root), p, camj, chk, models, fair_key) for p in poses]
   rows = {}
   with Pool(jobs, initializer=_init_grid, initargs=(str(root),), maxtasksperchild=20) as pool:
     for i, r in enumerate(pool.imap(score_pose, work)):
       rows.update(r)
       if i % 20 == 0:
         print(f"{i + 1}/{len(work)} poses", flush=True)
-  out = {"models": {k: v[1] for k, v in models.items()}, "poses": rows}
-  (root / "scores.json").write_text(json.dumps(out))
-  tables(out, chk)
+  out = {"models": {k: v[1] for k, v in models.items()}, "fairKey": fair_key, "poses": rows}
+  (root / out_name).write_text(json.dumps(out))
+  tables(out, chk, fair_key)
   return out
 
 
@@ -736,14 +914,14 @@ def pooled(rows: list[dict]) -> dict:
           "phantom": sum(r["phantom"] for r in rows) / quiet if quiet else float("nan")}
 
 
-def tables(out: dict, chk: dict) -> dict:
+def tables(out: dict, chk: dict, fair_key: str = "fair") -> dict:
   """The band by distance over each camera's fair views (the first bin is
   bar 1), and how often each source places the robot (bar 2: a model at 90 %
   of the camera's true depth or more)."""
-  summary = {"band": {}, "place": {}}
+  summary = {"band": {}, "place": {}, "loose": {}}
   keys = sorted({k.split("|")[0] for r in out["poses"].values() for k in r["bins"]})
   for cam in CAMERAS_:
-    pool = {n for n, r in chk.items() if r["cam"] == cam and r["fair"] and not r["mismatched"]}
+    pool = {n for n, r in chk.items() if r["cam"] == cam and r[fair_key] and not r["mismatched"]}
     scored = {k.split("|")[1] for r in out["poses"].values() for k in r["bins"]} & pool
     print(f"\n== {cam}: the band over {len(scored)} of its {len(pool)} fair views: coverage / median error "
           f"(cm), by distance ==")
@@ -779,6 +957,19 @@ def tables(out: dict, chk: dict) -> dict:
       summary["place"].setdefault(cam, {})[src] = {"placed": a, "trials": b, "rate": rate, "ofTruth": rel}
       tag = "" if src in ("truth", "mujoco", "lidar", "lidar_in_view") else ("  PASS" if rel >= 0.9 else "  fail")
       print(f"{src:24s} {a:5d}/{b:5d} {rate:.3f}  ({rel:.2f} of the true depth's){tag}")
+    lo: dict = {}
+    for r in out["poses"].values():
+      for src, trials in (r["place"].get(cam) or {}).get("loose", {}).items():
+        lo.setdefault(src, []).extend(trials)
+    if lo:
+      print(f"-- {cam}, loose: started {LOOSE_START_M * 100:.0f} cm and {LOOSE_START_DEG:.0f} deg off, brought within "
+            f"{BROUGHT_M * 100:.0f} cm and {BROUGHT_DEG:.0f} deg / moved off / the matcher as served took it")
+      for src in sorted(lo, key=lambda k: -sum(t["broughtIn"] for t in lo[k]) / len(lo[k])):
+        s = loose_summary(lo[src], lo.get("truth", []))
+        summary["loose"].setdefault(cam, {})[src] = s
+        tag = "" if src in ("truth", "mujoco", "lidar", "lidar_in_view") else ("  PASS" if s["pass"] else "  fail")
+        print(f"{src:24s} {s['broughtIn']:5d}/{s['trials']:5d} {s['rate']:.3f}  off {s['movedOff']:4d}  "
+              f"taken {s['accepted']:5d}{tag}")
   return summary
 
 
@@ -798,9 +989,17 @@ if __name__ == "__main__":
                        "which --score reads")
   ap.add_argument("--lidar-check", metavar="ROOT", type=pathlib.Path,
                   help="place the robot with the LIDAR's own band: the setup's sanity")
+  ap.add_argument("--recount", metavar="ROOT", type=pathlib.Path,
+                  help="ROOT/check.json's views counted again by both counts (adds countedSized, fairSized)")
+  ap.add_argument("--count", choices=("plan", "sized"), default="plan",
+                  help="--score's fair views: the plan's count (AGREED) or the sized one (AGREED_SIZED)")
+  ap.add_argument("--out-name", default=None, help="--score's output file in ROOT (default scores.json, "
+                  "scores_sized.json with --count sized)")
   a = ap.parse_args()
   if a.check:
     check(a.check, a.jobs, a.only.split(",") if a.only else None)
+  if a.recount:
+    recount(a.recount, a.jobs)
   if a.lidar_check:
     lidar_check(a.lidar_check)
   if a.sheets:
@@ -808,4 +1007,6 @@ if __name__ == "__main__":
   if a.bands:
     bands(a.bands, a.pred or a.bands / "pred", a.jobs, a.only.split(",") if a.only else None)
   if a.score:
-    score(a.score, a.pred or a.score / "pred", a.jobs, a.only.split(",") if a.only else None)
+    key = "fair" if a.count == "plan" else "fairSized"
+    score(a.score, a.pred or a.score / "pred", a.jobs, a.only.split(",") if a.only else None, key,
+          a.out_name or ("scores.json" if a.count == "plan" else "scores_sized.json"))
