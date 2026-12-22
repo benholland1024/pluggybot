@@ -431,7 +431,16 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   stood there. No robot is told an offer is held back, nor that it is the
   one standing where its things go, as none is told the producer holds an
   offer back for it (`busy`): the offer can lapse unseen. A job a robot
-  already held when the world stopped is left as it was.
+  already held when the world stopped (taken between the last save and an
+  end that saved nothing) stays its holder's, and its holder is told (#802's
+  held half): as its day takes the job up again, History says "the things of
+  the job t_N (kind) are not set out while a robot stands where they go";
+  while they wait, its `heldTasks` entry says so (`heldBack`), its sentence
+  saying they were set out at its offer; once they are set out, by the sweep
+  or by a later restore, History says they "are set out now". Its own
+  History, whichever robot's sweep set them out; never for a job its fall
+  ended. Its time runs on meanwhile, and it is not told whether the robot
+  standing there is itself.
 - **Another body in the same house** (#559: Luca and Rowan keep who they are
   in new bodies). A save of one body's world carries on in another body's
   world of the same house (`lifecycle.HOUSES`) as a changed world does,

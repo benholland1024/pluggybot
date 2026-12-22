@@ -192,8 +192,13 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   (#802; `HubLifecycle._held_back`, `shown_offers`, `_claim_task`, `HELD_BACK`;
   Webserver.md, "A restart is a continuation"), never by leaving the holder out
   of the check, which sets the cart down inside it. ⚠ No robot is told it
-  stands in the way, as the producer's `busy` tells none; a job held before
-  such a restart is left as it was. ⚠ THE TABLE'S KINDS SHARE ITS ONE TARGET
+  stands in the way, as the producer's `busy` tells none. ⚠ A JOB TAKEN
+  BEFORE SUCH A RESTART STAYS ITS HOLDER'S, AND ITS HOLDER IS TOLD (#802's
+  held half; `_resume_jobs`, `held_shown`'s `heldBack`, `_tell_set_out`,
+  `NOT_SET_OUT`): in History as its day takes the job up and once its things
+  are set out -- its own, whichever robot's sweep sets them out, never for a
+  job its fall ended -- and in its `heldTasks` entry while they wait. ⚠ THE
+  TABLE'S KINDS SHARE ITS ONE TARGET
   AND ITS ONE SET OF DISHWARE, AND THE SHELF'S ITS ONE CART AND STOCK, so one
   is offered or held at a time on each (the producer books a target any open
   task names;

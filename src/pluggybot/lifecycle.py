@@ -254,11 +254,13 @@ MAP_GONE = "the map I had and the places I had found are gone"
 #: call of 11-16), in its History line's words (Observatory.md, its period).
 NEVER_BEGAN = ("the run I said it beside never began -- I still hold it, "
                "and its time runs on")
+#: Where a restart holds a job's things back (#802, `_held_back`), in the
+#: words a take of its offer and its holder are told (Observatory.md, their
+#: periods).
+NOT_SET_OUT = "not set out while a robot stands where they go"
 #: Why a take of an offer whose set-out a restart holds back is refused
-#: (#802, `_held_back`), in its History line's words (Observatory.md, its
-#: period).
-HELD_BACK = ("its things are not set out while a robot stands where they go, "
-             "and it cannot be taken until they are")
+#: (#802, `_held_back`), in its History line's words.
+HELD_BACK = f"its things are {NOT_SET_OUT}, and it cannot be taken until they are"
 #: A grade waiting on a run no errand has been built for yet (#706).
 NO_RUN_YET = object()
 
@@ -5889,13 +5891,25 @@ class HubLifecycle:
     where they go (`_unoffered_props`): a restart holds a set-out back where
     a robot stood in the way, and nothing else sets it out again. Never one
     whose things this world has not (`_sets_out`): said at its offer, never
-    again at every sweep while it stays open (#757's review)."""
+    again at every sweep while it stays open (#757's review). A held job's
+    holder is told (`_tell_set_out`)."""
     from pluggybot.home import jobs
     if target in self._unoffered_props():
       return
     t = self._newest_offers().get(target)
-    if t is not None and t.open and self._sets_out(jobs.area_of(target), t.kind):
-      self._set_out_job(t)
+    if (t is not None and t.open and self._sets_out(jobs.area_of(target), t.kind)
+        and self._set_out_job(t)):
+      self._tell_set_out(t)
+
+  def _tell_set_out(self, task) -> None:
+    """An open job's things set out where a restart had held them back
+    (#802's held half): its holder told, in its own History -- the world's
+    sweep is the first robot's, the job either robot's (an offer has none)
+    -- unless its fall has ended the job (#701: out of its `heldTasks`).
+    Told nothing, it last heard they were not set out (`_resume_jobs`)."""
+    for life in (self, *self.peers):
+      if life.root == task.claimed_by and not life._fell_holding(task.id):
+        life._remember(f"the things of the job {_job_named(task.id, task)} are set out now")
 
   def _held_back(self, task) -> bool:
     """Is an open job's set-out held back (#802): its things put away under
@@ -5903,7 +5917,9 @@ class HubLifecycle:
     (`set_out_unseen`), until the sweep sets them out (`_set_out_held_back`)?
     While it is, no robot is shown its offer (`shown_offers`) and a take of
     it is refused (`_claim_task`): its sentence says its things were set
-    out. Only a job whose offer sets its things out (`TaskKind.draws`), in
+    out; a job taken before the restart stays its holder's, told so
+    (`_resume_jobs`, `held_shown`'s `heldBack`, `_tell_set_out`). Only a job
+    whose offer sets its things out (`TaskKind.draws`), in
     an area that puts them away at all (`in_the_way`: the counter's props
     stay out). A read of the world, nothing kept."""
     from pluggybot.economy.tasks import KINDS
@@ -5974,6 +5990,8 @@ class HubLifecycle:
       # things says so instead: `_set_out_job`, #757's review)
       elif self._set_out_job(t):
         out.append(prop)
+        if kept_away:
+          self._tell_set_out(t)               # ...held back when the save was taken
     return out
 
   def _newest_offers(self) -> dict:
@@ -7439,6 +7457,10 @@ class HubLifecycle:
         self._say(f"TASK {task.id}: still mine after the restart", doing=True)
         self._remember(f"{prefix}the job {task.id} ({task.kind}) is still "
                        "mine -- the procedure is mine to run, and to say done")
+        if self._held_back(task):
+          # ...and its things, which the restart holds back (#802's held
+          # half, `set_out_unseen`): its sentence says they were set out
+          self._remember(f"the things of the job {_job_named(task.id, task)} are {NOT_SET_OUT}")
         continue
       self.tasks.release(task.id)
       self._say(f"TASK {task.id}: offered again -- nothing here builds it")
@@ -8444,6 +8466,25 @@ def shown_offers(life) -> list[dict]:
                             hidden=life.declined | held)
 
 
+def held_shown(life) -> list[dict] | None:
+  """The jobs this robot holds as it is SHOWN them, its context's
+  `heldTasks` (#602; `TaskBoard.held_context`): what each is, where, and
+  the time it has left -- never one a fall has ended, asked in its hold
+  (#701) -- and while a restart holds a job's things back (#802's held
+  half, `HubLifecycle._held_back`), `heldBack`, saying so: its sentence says
+  they were set out, at its offer. None with no board."""
+  if life.tasks is None:
+    return None
+  shown = []
+  for h in life.tasks.held_context(life.root, float(life.data.time)):
+    if life._fell_holding(h["id"]):
+      continue
+    task = life.tasks.get(h["id"])
+    held_back = task is not None and life._held_back(task)
+    shown.append({**h, "heldBack": f"its things are {NOT_SET_OUT}"} if held_back else h)
+  return shown
+
+
 def overseer_context(life) -> dict:
   """The volatile half of the overseer's prompt, plus the decision counter
   the scripted fallback rotates on.
@@ -8460,12 +8501,8 @@ def overseer_context(life) -> dict:
   offers = shown_offers(life)
   state = ov.context_for(life, visitors=visitors, tasks=offers,
                          # ...and what it has taken, with each job's time
-                         # left (#602) -- never one a fall has ended, asked in
-                         # its hold (#701)
-                         held=([h for h in life.tasks.held_context(life.root,
-                                                                   float(life.data.time))
-                                if not life._fell_holding(h["id"])]
-                               if life.tasks is not None else None),
+                         # left (#602; `held_shown`)
+                         held=held_shown(life),
                          # The two thought files that change during a run
                          # (issue #38). The other two are already in the
                          # cached prefix, and putting these there instead is

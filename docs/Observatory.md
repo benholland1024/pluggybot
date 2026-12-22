@@ -10,6 +10,61 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A job taken before a restart that holds its things back tells its holder so, and when they are out (#802's held half, C61, `loop-802h`) — DRAFT, opens when this PR is deployed
+
+**What the robots read.** The prompt and the session host's hello are byte
+for byte as they were (`eb759a80…`, 77,551 characters, 17 sections, and
+`771ce946`, at `loop-staging` c6bda639). Two History lines and one key of a
+`heldTasks` entry are new, read only by the holder of a job whose things a
+restart holds back. Their words are drafts for Ben:
+- as its day takes the job up after the restart, after its "still mine"
+  line: `the things of the job t_0042 (stock_shelf) are not set out while a
+  robot stands where they go` (with its stamp, 106 characters for
+  `stock_shelf`, 111 at most, for `set_table_shelf` or `stock_shelf_far`, a
+  seven-digit clock and a five-digit job);
+- in the job's `heldTasks` entry while they are not set out: `"heldBack":
+  "its things are not set out while a robot stands where they go"`; the
+  job's sentence, which says they were set out at its offer, is as written;
+- once they are set out: `the things of the job t_0042 (stock_shelf) are
+  set out now` (71 characters, 76 at most).
+
+**The change** (`HubLifecycle._resume_jobs`, `held_shown`, `_tell_set_out`;
+why, Webserver.md, "A restart is a continuation"). A job taken between the
+world's last save and an end that saved nothing (a crash, a kill, or a stop
+asked while paused with a body mid-move), with a robot standing where its
+things go at that save, comes back with its claim standing and its things
+put away. Until now its holder was told nothing: its sentence said its
+things were set out, and it could stand where they go and keep its own job's
+things away until its minutes ran out. Now it is told as above, in its own
+History whichever robot's sweep sets them out, and never for a job its fall
+or its minutes have ended. It is not told whether the robot standing there is
+itself, as no robot is told the producer holds an offer back for it, and its
+time runs on meanwhile. A later restart that still finds a robot there says
+the first line again after its "still mine".
+
+**How rare.** It needs an end that saved nothing within the minute after a
+table or shop job was offered and taken, and a robot standing where its
+things go at the save before. A clean run end saves the world whatever the
+bodies are doing, so the hourly restarts never do it. In the 13 wakes
+exported from 11-15 to 12-20, 89 jobs were held across a restart ("still mine
+after the restart") and no restart held a set-out back (no "put away until it
+moves" line).
+
+**How it is read**: the log's `TASK t_N: a robot stands where the
+shop_shelf's things go: put away until it moves` at the restore and `TASK
+t_N: still mine after the restart`, then the holder's History lines above (on
+the wire as its thoughts), and `TASK t_N: the shop_shelf is set out` when the
+sweep sets them out.
+
+**What the period is for.**
+- **The acceptance**: every job held across such a restart, its holder told
+  at the restart and at the set-out, and what it did in between.
+- **What it costs**: the holder's time runs on while its things are held
+  back, and a holder that is itself the robot standing there is not told so.
+- **What would close it**: a holder told its things are not set out while
+  they are, or that they are out while they are not; a holder of a held-back
+  job told nothing.
+
 ### A run's list of ends names a variable read before it is set, and a hand whose way home stopped short is told so (#827's option 1, B40, `loop-827`) — DRAFT, opens when this PR is deployed
 
 **What the robots read.** The prompt moves, from `13de1729…` (77,512

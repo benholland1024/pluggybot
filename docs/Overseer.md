@@ -424,7 +424,9 @@ lists it -- never one a fall ended -- with that time's remainder
 ask -- the rule says the clock runs on while it thinks (#689: asked with 193
 s of t_0202 left, Rowan answered 160 s later, its own think uncounted). `CHALLENGE_RULE` says all of this to
 the mind and, like every rule on this arm, demonstrates nothing about
-charging.
+charging. While a restart holds a held job's things back, its entry also
+carries `heldBack`, a plain clause saying they are not set out, which no rule
+explains (#802's held half; Webserver.md, "A restart is a continuation").
 
 **A procedure's variables are its readout** (issue #227). Nothing a
 procedure `read` reached the mind before: the run's verdicts said which
