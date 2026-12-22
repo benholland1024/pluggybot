@@ -555,7 +555,9 @@ def test_things_this_world_cannot_set_out_are_never_held_back(tmp_path, monkeypa
   """...and things this world has not to set out (`_sets_out`: a set-out's
   own world, compiled without them) are never set out, so no robot holds
   them back: `_held_back` reads False, and the holder is told nothing of a
-  robot standing where they go, in History or in its `heldTasks`."""
+  robot standing where they go, in History or in its `heldTasks`; and a
+  holder told they were not set out is never told they are out by a
+  restart into such a world, which leaves them away (review round 2)."""
   from pluggybot.lifecycle import overseer_context
   life = _life(tmp_path)
   _minded(life)
@@ -565,6 +567,17 @@ def test_things_this_world_cannot_set_out_are_never_held_back(tmp_path, monkeypa
   life._resume_jobs(None)
   assert _told(life, task) == []
   assert "heldBack" not in overseer_context(life)["heldTasks"][0]
+
+  (tmp_path / "b").mkdir()
+  life = _life(tmp_path / "b")
+  _minded(life)
+  task, way = _taken_then_held_back(life, monkeypatch)
+  life._resume_jobs(None)
+  monkeypatch.setattr(life, "_sets_out", lambda area, kind: False)
+  way["on"] = False
+  life._resume_jobs(None)                         # ...the next restart's, its world without them
+  assert store.away(life.model, life.data, store.SHELF)
+  assert _told(life, task) == [f"the things of the job {task.id} (stock_shelf) are {NOT_SET_OUT}"]
 
 
 def test_a_held_back_job_its_holder_no_longer_works_is_told_nothing_more(tmp_path, monkeypatch):

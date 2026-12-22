@@ -5952,6 +5952,15 @@ class HubLifecycle:
             and area.present(self.model) and self._sets_out(area, task.kind)
             and area.away(self.model, self.data, task.target))
 
+  def _things_out(self, task) -> bool:
+    """Whether a job's things are out in this world, its area here and
+    nothing of it put away (#802's held half): what a holder is told they
+    are, read off the world -- `_held_back` False is no such reading."""
+    from pluggybot.home import jobs
+    area = jobs.area_of(task.target)
+    return (area is not None and hasattr(area, "in_the_way") and area.present(self.model)
+            and not area.away(self.model, self.data, task.target))
+
   def restore_jobs(self) -> None:
     """After a restart (#559, #560): the world file carries each target's
     compiled draw, and the newest offer on it still means the one it drew --
@@ -7482,9 +7491,11 @@ class HubLifecycle:
           # ...and its things, which the restart holds back (#802's held
           # half, `set_out_unseen`): its sentence says they were set out
           self._remember(_things_line(task, NOT_SET_OUT))
-        elif self._told_held_back(task):
+        elif self._told_held_back(task) and self._things_out(task):
           # ...or set out since it was told they were not: by this restore,
-          # a start-over's `restore_jobs`, or a changed world's
+          # a start-over's `restore_jobs`, or a changed world's -- read off
+          # the world (a world with nothing to set them out holds them back
+          # from no robot, and leaves them away)
           self._remember(_things_line(task, SET_OUT_NOW))
         continue
       self.tasks.release(task.id)

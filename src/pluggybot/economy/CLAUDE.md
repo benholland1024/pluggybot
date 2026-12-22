@@ -200,7 +200,8 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   a start-over -- where its History last said they were not
   (`_told_held_back`, off the store: a start-over keeps it and drops the
   save's kept state; both lines by `_things_line`, so the read follows their
-  words): its own, whichever robot's sweep, never for a job its fall or its
+  words) and the world reads them out (`_things_out`, never `_held_back`
+  False): its own, whichever robot's sweep, never for a job its fall or its
   minutes ended. ⚠ THE
   TABLE'S KINDS SHARE ITS ONE TARGET
   AND ITS ONE SET OF DISHWARE, AND THE SHELF'S ITS ONE CART AND STOCK, so one
