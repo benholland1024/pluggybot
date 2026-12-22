@@ -10,7 +10,7 @@ from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
 
 #: Backward pitch impulses at the pelvis, N m s, each over `KICK_S`: the
-#: mission takes them 38-40 deg back, the pelvis at the stand's height and
+#: mission takes them 36-38 deg back, the pelvis at the stand's height and
 #: hardly moving, as it takes the house's backward falls (#786).
 KICKS_NMS = (14.0, 18.0, 24.0)
 KICK_S = 0.1
