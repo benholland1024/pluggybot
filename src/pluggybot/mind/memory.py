@@ -254,6 +254,19 @@ class RecordStore:
                            (*args, int(n))).fetchall()
     return [_row(r) for r in reversed(rows)]
 
+  def holding(self, robot: str, kind: str, texts: tuple[str, ...]) -> list[Record]:
+    """The active rows of a kind in the living generation whose text holds
+    any of `texts` as written, newest first (#802's held half). `instr`:
+    LIKE reads `_` and `%` as wildcards. ⚠ A scan of every row of the kind,
+    33 ms at 50 000 History rows and 129 ms at 200 000 (measured): a read
+    taken at a restart or a rare set-out, never per step."""
+    held = " OR ".join("instr(text, ?) > 0" for _ in texts)
+    rows = self.db.execute(
+      "SELECT * FROM records WHERE robot = ? AND generation = ? AND kind = ? "
+      f"AND status = ? AND ({held}) ORDER BY id DESC",
+      (robot, self.generation(robot), kind, ACTIVE, *texts)).fetchall()
+    return [_row(r) for r in rows]
+
   def topics(self, robot: str, kind: str = "note") -> dict[str, list[Record]]:
     """The index: every topic of the living generation with its active rows."""
     out: dict[str, list[Record]] = {}

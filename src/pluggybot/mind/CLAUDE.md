@@ -285,7 +285,11 @@ Overseer.md's unless another doc is named.
   `_2`, rendered every run; a hand edit is set aside as `Main.1.md`; name +
   sha256 ride `build.constitutions`; a swap is a `constitution_changed` event
   and a new period), core (`Goals.md`, `Top_of_mind.md`), notes (`Notes.md`,
-  `Findings.md` as `findings/<task>`) and History.
+  `Findings.md` as `findings/<task>`) and History. ⚠ Code reads History
+  back twice, off the store (a restart keeps it, a true death forgets it):
+  `ThoughtFiles.last_said` (#485) and `last_told` (#802's held half: a line
+  whole past `remember`'s stamp, so a changed stamp or a retired History row
+  changes what a job's holder is told).
 - ⚠ `default.md` is what the served humanoids read, byte for byte (their
   fixture recording carries it, `tests/test_telemetry.py`), and every file
   opens with the one body paragraph, the humanoid's;
