@@ -6,6 +6,30 @@ measure or why, how anything is graded, a hidden truth, a hypothesis, or
 advice. Ben approves each entry before it ships. The rules:
 docs/Overseer.md §7b; tests/test_changelog.py reads every entry. -->
 
+## 2026-12-21
+
+- When your arm's way home is held and then raised, your hand now goes
+  straight up whatever held it, giving up its turn where your arm cannot
+  keep both. Before, only a raise that a push began went straight up like
+  this: after a stall, a lean of your trunk or an arm held at its rest, the
+  hand kept its turn and could rise to one side of its line.
+- After a `reach` stops short because your hand pushed on something, the
+  next `reach` or `withdraw` of that hand is now watched as it moves off,
+  unless a call has sent that arm somewhere first; closing or opening the
+  hand, or a call that is refused, does not end it.
+- If a `reach` moving off from that hand drags on what it pushed, so that
+  your arm reads a push tipping you away from the hand or back over your
+  heels while the arm lags behind where it is sent, the hand now stops
+  where it is and the `reach` reads false: your hand stopped on its way
+  out, because it pressed on something and would have tipped you away from
+  it.
+- If a `withdraw`'s way back from that hand, along the line it came in on,
+  reads the same push, your arm is now held as any way home is held: raised
+  5 cm straight up and sent home again, and the `withdraw` reads false if
+  the arm still does not get home.
+- Before, a move off from that hand stopped only for a pull toward the
+  hand, and a `withdraw`'s way back along its line was not watched at all.
+
 ## 2026-12-18
 
 - When `find` looks for a tag whose address is inside a building on your
