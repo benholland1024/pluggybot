@@ -13503,29 +13503,37 @@ runs while a hand backs out) wedges the hand harder, at 324 N with the trunk
 rolled 17.6 deg, and the trunk tips slowly back until the robot falls, 2.3 s
 later than before. No rise is asked there.
 
-**The review's two catches.** The check was first named `_pressed`, which is
+**The reviews' catches.** The check was first named `_pressed`, which is
 the pull's own load check: the class kept the later definition, so every
 carry and pull raised, and no pin of the rule reached those paths (the suite's
-carry and pull tests did). And the kept stand waited for the next posture
-asked, so a robot whose push had ended stood on in its bow into its next
-verb (k21 kept its 45 deg bow): it is now asked as at ease once the push is
-gone.
+carry and pull tests did). Then the held stand was written over the posture
+asked. Kept for the next posture asked, a robot whose push had ended stood on
+in its bow into its next verb (k21 kept its 45 deg bow); asked again as at
+ease once the push was gone, it took the waist home under an arm left held
+(#785's pin failed) and lost any posture another verb had asked meanwhile.
+Now the posture asked is kept, and only what the stand is told is held back.
 
-**What is true now** (`Reach._pressed_home`, `_rising`, `hold_posture`,
-`HOME_PRESSED_N`; `tests/test_hands.py`): while the standing policy holds the
-legs and a hand on its way home (home, retreat, or its rest commanded and not
-yet read) or held there reads a push past 40 N on the whole body's reading
-(never a carry's way to its pose), a rise under way is held each arm tick
-where the stand has walked, and any posture asked rises no further than that,
-the waist where its command is. The stand is kept (`stand_home`), and asked
-as at ease (`_stand_at_ease`) once no hand going home reads the push: every
-arm at ease, at once; an arm still on its way, at its way's end. A rise that
-meets the hand again is held at the next tick. Every other way to ease asks
-the stand there and then, so a flight in which the push never held a rise is
-the base's to the last bit. One asked lower or more bowed is taken as asked.
-Of six recorded ways home that came home, three read 50-82 N during their
-rise, each with the arm truly on the cart (the forearm, the hand, the jaw):
-those rises are held until the push is gone. The robots read nothing new.
+**What is true now** (`Reach._pressed_home`, `_held_back`, `_short_of`,
+`_rising`, `HOME_PRESSED_N`; `tests/test_hands.py`): while the standing policy
+holds the legs and a hand on its way home (home, retreat, or its rest
+commanded and not yet read) or held there reads a push past 40 N on the whole
+body's reading (never a carry's way to its pose), the stand is told no higher,
+nor less bowed, than where it stands: a rise under way at each arm tick, any
+posture asked on every ask. One asked lower or more bowed is told as asked.
+The waist's command is held where it is, and the trim is not taken up. The
+posture asked is kept: once no hand going home reads the push, the trim's own
+ask (`_trim`) tells the stand that posture again, the trim as it was (taken
+up there, the gap to the posture wound it a tick's worth each time a reading
+near the line dipped under it), and the waist turns on. A rise that meets the
+hand again is held at the next tick. A verb that waits on its posture (the
+withdraw's stand back, a walk's hand-over) waits out its own bound while the
+push is read and goes on with the stand where it is held, so a held arm that
+reads past 40 N caps every posture asked while it does: a known limit. No
+other ask tells the stand anything but its posture and trim, so a flight in
+which the push never held a rise is the base's to the last bit. Of six
+recorded ways home that came home, three read 50-82 N during their rise, each
+with the arm truly on the cart (the forearm, the hand, the jaw): those rises
+are held until the push is gone. The robots read nothing new.
 
 ## A station the other robot is plugged into (issue #731)
 

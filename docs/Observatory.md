@@ -14,15 +14,17 @@ observatory is NOT a result: it reports into the issue it informs.
 
 **What the robots read** is unmoved: no word is new or comes more often.
 
-**The change** (`Reach._pressed_home`, `hold_posture`, `HOME_PRESSED_N`;
-SimNotes, "A rise around a caught hand"). While the standing policy holds the
-legs and a hand on its way home, or held there, reads a push past 40 N (never
-a carry's way to its pose), the stand rises no further. A rise under way is
-held where it has walked, and a posture asked then (as an arm sets off, at
-ease, by a walk's hand-over) rises no further than where it stands, the waist
-where its command is. Once no hand going home reads the push, the stand is
-asked as at ease. A walk's hand-over held so hands the legs to the walker
-where the stand stands, its waist as it is.
+**The change** (`Reach._pressed_home`, `_held_back`, `_short_of`,
+`HOME_PRESSED_N`; SimNotes, "A rise around a caught hand"). While the standing
+policy holds the legs and a hand on its way home, or held there, reads a push
+past 40 N (never a carry's way to its pose), the stand is told no higher, nor
+less bowed, than where it stands: a rise under way, and a posture asked then
+(as an arm sets off, at ease, by a walk's hand-over). The waist's command is
+held where it is and the trim is not taken up. The posture asked is kept, and
+the stand goes on to it once no hand going home reads the push. A verb that
+waits on its posture waits out its own bound meanwhile, so a held arm that
+reads past 40 N caps every posture asked while it does. A walk's hand-over
+held so hands the legs to the walker where the stand stands.
 
 **Why.** Five shelf starts at the stock cart, one of them Luca's live fall of
 t_2076, fell backward 2.0-2.5 s into a `withdraw`. The stand, asked as the arm
@@ -37,8 +39,9 @@ never fired. Held as the hand read the push, four of the five stood.
   in the period before. Such falls were rare even then, so count days.
 - **What a held rise costs**: a withdraw that ends with the robot still
   crouched or bowed while a hand reads the push, and what its next verb does
-  from there. Three of six recorded ways home that came home were held so
-  until the push was gone, each with the arm truly on the cart.
+  from there (a held arm reading past the line caps the postures asked while
+  it does). Three of six recorded ways home that came home were held so until
+  the push was gone, each with the arm truly on the cart.
 - **A hand-over held so**: a walk begun crouched, its waist turned, and whether
   it falls in its first strides.
 

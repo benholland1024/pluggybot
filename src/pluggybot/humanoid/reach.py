@@ -475,15 +475,18 @@ TIP_BACK_RAD, TIP_BACK_LAG_RAD, TIP_BACK_S = math.radians(2.0), 0.2, 0.1
 #: NEVER RAISED (`_held_home`): raised, it dragged the jaw again.
 TIP_ROLL_RAD = math.radians(5.0)
 #: WHILE A HAND ON ITS WAY HOME, OR HELD THERE, READS A PUSH PAST THIS, N, THE
-#: STAND RISES NO FURTHER (#818's round 2; `_pressed_home`, `hold_posture`;
-#: SimNotes, "A rise around a caught hand"): a rise under way held where the
-#: stand has walked, a posture asked rising no further than it stands, the
-#: waist where its command is, the stand kept (`stand_home`) and asked as at
-#: ease (`_stand_at_ease`) once no hand going home reads the push -- off the
-#: whole body's reading (`force`, as `_tipping_off` reads it) while the
-#: standing policy holds the legs, never a carry's way to its pose (its load
-#: reads as a push). ⚠ KEPT FOR THE NEXT POSTURE ASKED ALONE, the robot stood
-#: on in its bow into its next verb (#693b's failure). ⚠ THE WAY HOME'S HOLDS
+#: STAND RISES NO FURTHER (#818's round 2; `_pressed_home`, `_held_back`;
+#: SimNotes, "A rise around a caught hand"): the stand told no higher, nor
+#: less bowed, than where it stands -- a rise under way held each tick, a
+#: posture asked on every ask -- the waist's command held where it is and the
+#: trim not taken up, the posture kept as asked (`posture`), for the trim's
+#: own ask to go on to once the push is gone (`_short_of`) -- off the whole
+#: body's reading
+#: (`force`, as `_tipping_off` reads it) while the standing policy holds the
+#: legs, never a carry's way to its pose (its load reads as a push). ⚠ THE
+#: POSTURE ASKED NEVER OVERWRITTEN: held there, another verb's posture was
+#: lost and the stand never went on, and a stand kept for the next ask left
+#: the robot in its bow (#693b's failure). ⚠ THE WAY HOME'S HOLDS
 #: STOP ONLY THE ARM: the stand rose on around a hand caught under or against
 #: a cart's top, the trunk was hauled 10-22 deg forward of its posture over
 #: it, and the robot went over backward 2.0-2.5 s into its withdraw, five of
@@ -491,8 +494,8 @@ TIP_ROLL_RAD = math.radians(5.0)
 #: peaked at 179-393 N). ⚠ NOT OFF THE ARM'S HOLD: held only there, the rise
 #: had gone too far, or the next posture asked undid it. ⚠ NOT HIGHER: at 85 N
 #: two of the five rises were held only at their arms' holds. ⚠ Not lower: of
-#: six ways home that came home, at 40 N it held three rises (50-82 N) until
-#: the arm was home. ⚠ ON EVERY ASK, NOT ONLY EACH TICK: a walk's hand-over
+#: six ways home that came home, 40 N held three of their rises (50-82 N). ⚠
+#: ON EVERY ASK, NOT ONLY EACH TICK: a walk's hand-over
 #: asks every physics step, five to an arm's tick, and held each tick alone
 #: the stand rose at nearly its full rate around a held, pressed arm.
 HOME_PRESSED_N = 40.0
@@ -3067,20 +3070,29 @@ class Reach:
     """The posture to stand in, its legs' held by their own loop
     (`TRIM_RATE`), the waist turned to `waist`, rad, to the left positive --
     in place of a stand an arm's way home was keeping (`stand_home`). ⚠
-    WHILE A HAND GOING HOME READS A PUSH (`_pressed_home`), RISING NO
-    FURTHER THAN WHERE THE STAND STANDS: held there, the waist where its
-    command is, the stand kept until the push is gone (`_update`); lower or
-    more bowed, as asked."""
-    held = False
-    if self._pressed_home():
-      at = self.stand.posture - self.trim
-      held = bool(height > at[0] or pitch < at[1])
-      if held:
-        height, pitch = min(float(height), float(at[0])), max(float(pitch), float(at[1]))
-        waist = float(self.waist_cmd[0]) if len(self.waist_cmd) else waist
-    self.stand_home = held
+    WHILE A HAND GOING HOME READS A PUSH (`_pressed_home`), THE STAND TOLD
+    NO HIGHER, NOR LESS BOWED, THAN WHERE IT STANDS (`_held_back`): the
+    posture kept as asked, for the arm's loop to go on to once the push is
+    gone; lower or more bowed, as asked."""
+    self.stand_home = False
     self.posture = np.array([height, pitch, waist], dtype=float)
-    self.stand.ask(*(self.posture[:2] + self.trim))
+    told = self.posture[:2] + self.trim
+    self.stand.ask(*(self._held_back(told) if self._pressed_home() else told))
+
+  def _held_back(self, told: np.ndarray) -> np.ndarray:
+    """The stand's ask `told` (height, pitch) no higher, nor less bowed, than
+    where the stand stands."""
+    shown = self.stand.posture
+    return np.array([min(float(told[0]), float(shown[0])), max(float(told[1]), float(shown[1]))])
+
+  def _short_of(self, told: np.ndarray) -> bool:
+    """Whether the stand's goal is lower, or more bowed, than `told` as the
+    stand takes it (`StandDriver.ask` clips it to the policy's ranges): held
+    back short of it (`_held_back`) -- never otherwise, every other ask
+    being its posture and trim as they stand."""
+    to = np.clip(told, (HEIGHT_RANGE[0], PITCH_RANGE[0]), (HEIGHT_RANGE[1], PITCH_RANGE[1]))
+    goal = self.stand.goal
+    return bool(goal[0] < to[0] - 1e-9 or goal[1] > to[1] + 1e-9)
 
   def _pressed_home(self) -> bool:
     """Whether the standing policy holds the legs and a hand on its way home,
@@ -3123,11 +3135,11 @@ class Reach:
       self._turn_waist(self.every * self.m.opt.timestep, np.zeros(len(hm.WAIST)))
     self.steps += 1
 
-  def _turn_waist(self, dt: float, feed: np.ndarray) -> None:
+  def _turn_waist(self, dt: float, feed: np.ndarray, hold: bool = False) -> None:
     """The waist's command one step toward the posture's angle (`turned`),
-    sent."""
-    self.waist_cmd, self.waist_speed = turned(self.waist_cmd, self.waist_speed,
-                                              self.posture[2:], dt)
+    sent -- or, `hold`ing it, toward where it is: slowed to a stop there."""
+    goal = self.waist_cmd.copy() if hold else self.posture[2:]
+    self.waist_cmd, self.waist_speed = turned(self.waist_cmd, self.waist_speed, goal, dt)
     self.waist.command(self.waist_cmd, feed)
 
   def held_pitch(self) -> float:
@@ -4025,7 +4037,16 @@ class Reach:
     laid 20 of 32 from the tour where it lays 27 (#668): every hand job is
     measured on it as it is."""
     have = self.posture_now()[:2]
-    if self.stand.settled:
+    # ...never while a hand going home reads a push (`HOME_PRESSED_N`): the
+    # stand held back short of the posture asked, it would wind up and undo
+    # the hold
+    if self.stand.settled and not self._pressed_home():
+      # ...and a stand the push held back asked on to the posture, the trim
+      # as it is: taken up there, the gap to the posture asked wound it a
+      # tick's worth each time a reading near the line dipped under it
+      if self._short_of(self.posture[:2] + self.trim):
+        self.stand.ask(*(self.posture[:2] + self.trim))
+        return
       trim = np.clip(self.trim + TRIM_RATE * (self.posture[:2] - have) * dt,
                      -np.array(TRIM_MAX), TRIM_MAX)
       asked = self.posture[:2] + trim
@@ -4667,14 +4688,11 @@ class Reach:
             self._go_home(s)
       self.arms[s].command(self.q_cmd[s], sm.gravity(s), stiffness)
     # ...a rise under way held where the stand stands while a hand going home
-    # reads a push (`HOME_PRESSED_N`), and the stand it kept asked as at ease
-    # once none does: every way to ease asks it there and then, so only a
-    # stand that push kept is still kept here
+    # reads a push (`HOME_PRESSED_N`), the posture asked kept for after
     pressed = self._pressed_home()
     if pressed and self._rising():
-      self.hold_posture(*self.posture)
-    elif self.stand_home and not pressed:
-      self._stand_at_ease()
-    # ...and the waist to the posture's angle, the trunk above it held as
-    # the arms are commanded
-    self._turn_waist(dt, sm.waist_gravity())
+      self.stand.ask(*self._held_back(self.stand.goal))
+    # ...and the waist to the posture's angle -- held where its command is
+    # while the push is read -- the trunk above it held as the arms are
+    # commanded
+    self._turn_waist(dt, sm.waist_gravity(), hold=pressed)

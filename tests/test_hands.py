@@ -2293,25 +2293,41 @@ CAUGHT, BRUSHED = np.array([-18.9, 11.1, 52.6]), np.array([-8.0, 4.0, 18.0])
 def _rising(r, phase="home"):
   """`_walking_home`'s arm -- on its way (`home`), its rest commanded and not
   yet read (`rest`), or held where its drivers read it (`held`) -- while the
-  stand asked as it set off is on its way up (`RISING` so far, `TRIM` added),
-  the standing policy holding the legs and the waist's command at `TURNED`:
-  the stand's asks recorded through the reach's own `hold_posture`."""
+  stand asked as it set off, the stand and its trim, is on its way up
+  (`RISING` so far, `TRIM` added), the standing policy holding the legs, the
+  waist's command still at `TURNED`, and the body where the stand has it
+  (`posture_now`): the stand's asks recorded, and taken, through the reach's
+  own `hold_posture` and `_trim`, the stand settled as the policy's driver
+  reads it (`StandDriver.settled`)."""
   from pluggybot.humanoid import reach as rc
+  from pluggybot.humanoid.policy import StandDriver
+
+  class Stand(NS):
+    settled = StandDriver.settled
   if phase == "held":
     r._ease("left")
   r.standing = True
   r.trim = TRIM.copy()
   r.posture = np.zeros(3)
-  r.stand.goal, r.stand.posture = TRIM.copy(), RISING + TRIM
-  r.waist_cmd = np.array([TURNED])
+  r.stand = Stand(**{k: v for k, v in vars(r.stand).items() if k != "settled"})
+  StandDriver.ask(r.stand, *TRIM)
+  r.stand.posture = RISING + TRIM
+  r.waist_cmd, r.waist_speed = np.array([TURNED]), np.zeros(1)
+  r.posture_now = lambda: np.array([*RISING, TURNED])
   r.asked = []
-  r.stand.ask = lambda height, pitch: r.asked.append((round(height, 6), round(pitch, 6)))
+
+  def ask(height, pitch):
+    r.asked.append((round(height, 6), round(pitch, 6)))
+    StandDriver.ask(r.stand, height, pitch)
+  r.stand.ask = ask
   r.hold_posture = functools.partial(rc.Reach.hold_posture, r)
+  r._trim = functools.partial(rc.Reach._trim, r)
   return r
 
 
-#: Where the stand stands, asked: `RISING` and its trim.
+#: Where the stand stands, asked: `RISING` and its trim; and the stand asked.
 STANDS = tuple(round(float(v), 6) for v in RISING + TRIM)
+ASKED = tuple(round(float(v), 6) for v in TRIM)
 
 
 @pytest.mark.parametrize("phase, push, held", [
@@ -2328,17 +2344,19 @@ def test_a_rise_is_held_where_the_stand_stands_while_a_hand_going_home_reads_a_p
   over the hand, the body pressed the cart 250-1970 N, and it went over
   backward 2.0-2.5 s into the withdraw, five of five. While a hand on its way
   home, or held there, reads a push past `HOME_PRESSED_N`, a rise under way is
-  held where the stand stands -- the waist where its command is -- and the
-  stand kept (`stand_home`); under it, the stand rises on."""
+  told no further than where the stand stands, the waist's command held where
+  it is, the trim as it is and the posture asked kept; under it, the stand
+  rises on and the waist turns on."""
   r, _ = _walking_home(phase="rest" if phase == "rest" else "home")
   _rising(r, phase)
   r.feel(push)
   r._update(0.01)
+  assert np.allclose(r.posture, 0.0) and np.allclose(r.trim, TRIM), "the posture asked, or the trim, moved"
   if not held:
-    assert r.asked == [] and not r.stand_home, "a brush held the rise"
+    assert r.asked == [] and r.waist_cmd[0] > TURNED, "a brush held the rise"
     return
-  assert r.asked == [STANDS] and r.stand_home, "the stand rose on into the hand"
-  assert np.allclose(r.posture, (*RISING, TURNED))
+  assert r.asked == [STANDS], "the stand rose on into the hand"
+  assert r.waist_cmd[0] == TURNED, "the waist turned on with the hand pressed"
 
 
 def test_a_posture_asked_while_a_hand_going_home_reads_a_push_rises_no_further():
@@ -2347,50 +2365,59 @@ def test_a_posture_asked_while_a_hand_going_home_reads_a_push_rises_no_further()
   once, and the stand that hold asked rose 7.5 cm with the hand pressed up
   into the top: over backward 1.5 s later. A posture asked while a hand on its
   way home, or held there, reads a push past `HOME_PRESSED_N` -- at once as an
-  arm sets off, at ease, by a walk's hand-over -- rises no further than where
-  the stand stands, the waist where its command is, the stand kept; one asked
-  lower or more bowed is taken as asked."""
+  arm sets off, at ease, by a walk's hand-over -- is told the stand no higher,
+  nor less bowed, than where it stands, the posture kept as asked; one lower
+  or more bowed is told as asked. ⚠ Its waist held where its command is while
+  the push is read (the round's review: a lower ask turned the waist under
+  the pressed hand)."""
   r = _rising(_walking_home()[0], "held")
   r.feel(CAUGHT)
   r.hold_posture(0.0, 0.0)
-  assert r.asked == [STANDS] and r.stand_home, "the stand asked rises into the hand"
-  assert np.allclose(r.posture, (*RISING, TURNED))
+  assert r.asked == [STANDS], "the stand asked rises into the hand"
+  assert np.allclose(r.posture, 0.0), "the posture asked was not kept"
   r.asked = []
   r.hold_posture(-0.25, 0.9, 0.2)
   assert r.asked == [(round(-0.25 + TRIM[0], 6), round(0.9 + TRIM[1], 6))]
-  assert np.allclose(r.posture, (-0.25, 0.9, 0.2)) and not r.stand_home
-
-
-@pytest.mark.parametrize("phase, then, homing, back", [
-  ("rest", BRUSHED, True, True), ("rest", CAUGHT, False, True), ("held", BRUSHED, False, True),
-  ("home", BRUSHED, True, False), ("held", CAUGHT, False, False)],
-  ids=["the push gone", "its drivers read it home", "held, the push gone", "still on its way",
-       "held, still pressed"])
-def test_a_stand_kept_for_a_pressed_hand_is_asked_again_once_no_hand_going_home_reads_the_push(
-    phase, then, homing, back):
-  """#818's round 2's review: the stand a push kept (`stand_home`) waited for
-  the next posture asked, and nothing asked one once the push was gone -- the
-  arm read home by its drivers, a held arm's push let go -- so the robot stood
-  on crouched or bowed into its next verb (C kept k21's 45 deg bow through its
-  withdraw: #693b's failure). Once no hand going home reads the push, the stand
-  kept is asked as at ease (`_stand_at_ease`) -- every arm at ease, at once;
-  an arm still on its way, at its way's end; and never while the push is
-  read."""
-  r, _ = _walking_home(phase="rest" if phase == "rest" else "home")
-  _rising(r, phase)
+  assert np.allclose(r.posture, (-0.25, 0.9, 0.2))
   r.feel(CAUGHT)
   r._update(0.01)
-  assert r.asked == [STANDS] and r.stand_home
-  r.stand.goal = r.stand.posture.copy()             # where the hold left it
-  r.homing["left"] = homing
-  r.feel(then)
+  assert len(r.asked) == 1 and r.waist_cmd[0] == TURNED, "the waist turned under the pressed hand"
+
+
+@pytest.mark.parametrize("phase, push", [
+  ("home", BRUSHED), ("rest", BRUSHED), ("held", BRUSHED), ("home-read", CAUGHT)],
+  ids=["on its way", "its rest commanded", "held there", "its drivers read it home"])
+def test_a_stand_held_for_a_pressed_hand_goes_on_once_no_hand_going_home_reads_the_push(
+    phase, push):
+  """#818's round 2's review: a stand kept for a push waited for the next
+  posture asked, and nothing asked one once the push was gone (C kept k21's
+  45 deg bow through its withdraw: #693b's failure); asked again then as at
+  ease, it took the waist home under an arm left held (#785), and another
+  verb's posture was lost. Held back short of the posture asked, the stand
+  goes on to it once no hand going home reads the push -- the trim's own ask
+  (`_trim`, `_short_of`), the trim as it is: taken up there, the gap to the
+  posture wound it a tick's worth each time a reading near the line dipped
+  under it -- and the waist turns on; never while the push is read; and,
+  there, the trim is taken up as ever."""
+  r, _ = _walking_home(phase="rest" if phase == "rest" else "home")
+  _rising(r, "held" if phase == "held" else "home")
+  for _ in range(2):
+    r.feel(CAUGHT)
+    r._update(0.01)
+    assert r.asked == [STANDS] and r.stand.settled and r.waist_cmd[0] == TURNED, \
+      "the stand went on with the hand pressed"
+  if phase == "home-read":
+    r.phase["left"], r.homing["left"] = "rest", False
+  r.feel(push)
   r._update(0.01)
-  if not back:
-    assert r.asked == [STANDS] and r.stand_home, "the stand came while it was pressed or on its way"
-    return
-  assert r.asked == [STANDS, (round(TRIM[0], 6), round(TRIM[1], 6))] and not r.stand_home, \
-    "the stand the push kept never came back"
-  assert np.allclose(r.posture, (0.0, 0.0, TURNED if phase == "held" else 0.0))
+  assert r.asked == [STANDS, ASKED], "the stand held for the push never went on"
+  assert np.allclose(r.trim, TRIM), "the trim was wound by the gap to the posture held"
+  assert r.waist_cmd[0] > TURNED, "the waist held for the push never turned on"
+  r.stand.posture = r.stand.goal.copy()
+  r.posture_now = lambda: np.array([0.0, 0.05, 0.0])
+  r.feel(push)
+  r._update(0.01)
+  assert r.trim[1] < TRIM[1] and len(r.asked) == 3, "the trim not taken up at the posture asked"
 
 
 @pytest.mark.parametrize("why", ["carry", "walking", "nothing out"])
@@ -2409,8 +2436,9 @@ def test_nothing_holds_the_stand_for_a_carry_a_walk_or_a_hand_at_rest(why):
     r.q_cmd["left"] = r.rest["left"].copy()
   r.feel(CAUGHT)
   r._update(0.01)
+  assert r.asked == [] and r.waist_cmd[0] > TURNED, "the waist held"
   r.hold_posture(0.0, 0.0)
-  assert r.asked == [(round(TRIM[0], 6), round(TRIM[1], 6))] and not r.stand_home
+  assert r.asked == [ASKED], "the stand held"
 
 
 #: Where a hand on its way home is by the robot's side: none of it ahead.
