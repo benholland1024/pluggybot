@@ -3577,13 +3577,16 @@ class Reach:
     # jaws into a cupboard's opened door, and a turn held to the end swung
     # the hanging arm into a table's leg (the check lost 3 doors and 23
     # tables of 32). ⚠ NOR WITH THE OTHER ARM GOING HOME TOO, judged apart,
-    # NOR A POSTURE STILL WALKING to a plan a retreat cut short (`settled`),
-    # NOR ONE HELD BACK SHORT OF IT (`stand_held_back`, #818's round 2: it
-    # goes on once the push is gone): none is the posture the way was judged in
+    # NOR A POSTURE STILL WALKING to a plan a retreat cut short (`settled`):
+    # neither is the posture the way was judged in. ⚠ A STAND HELD BACK FOR A
+    # PUSH (`stand_held_back`) IS KEPT AS ANY, and goes on to the posture asked
+    # once the push is gone, mid-way home (a known limit; none of the gate's 25
+    # ways home met it): asked here instead, the stand would rise to the stand
+    # and its waist turn home under an arm left held (#785; #818's round 2's
+    # fourth review)
     if all(p in (*AT_EASE, "home") for p in self.phase.values()):
       alone = [s for s in hm.SIDES if self.phase[s] == "home"] == [side]
-      if (self.posture.any() and alone and self.stand.settled and not self.stand_held_back()
-              and not self._ahead(side)):
+      if self.posture.any() and alone and self.stand.settled and not self._ahead(side):
         self.stand_home = True
       else:
         self.hold_posture(0.0, 0.0)

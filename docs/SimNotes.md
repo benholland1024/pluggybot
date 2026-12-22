@@ -13513,13 +13513,17 @@ ease once the push was gone, it took the waist home under an arm left held
 (#785's pin failed) and lost any posture another verb had asked meanwhile.
 Now the posture asked is kept, and only what the stand is told is held back.
 The third review found three more. A stand held back reads settled, so a
-walk's hand-over or a step aside could hand the legs to the walker in the bow,
-and an arm setting off home could keep for itself a stand that then went on
-under it. And let go at the line itself, k9's hold read under it 66 ticks of
-its 153, down to 20 N, and the stand rose 12.8 cm and 19 deg inside the hold;
-past each of eight holds' last reading over 40 N, the push fell under 15 N
-within 0.01-0.10 s, so a hand's hold now lasts until that hand reads under
-15 N.
+walk's hand-over or a step aside could hand the legs to the walker in the bow.
+An arm setting off home alone could keep for its home a stand held back that
+then went on under it once the push was gone. And let go at the line itself,
+k9's hold read under it 66 ticks of its 153, down to 20 N, and the stand rose
+12.8 cm and 19 deg inside the hold; past each of eight holds' last reading
+over 40 N, the push fell under 15 N within 0.01-0.10 s, so a hand's hold now
+lasts until that hand reads under 15 N. The second was first answered by
+asking the stand as such an arm set off; the fourth review found that worse
+(the stand rose all the way to the stand mid-way home, and its waist turned
+home under an arm left held, #785), so the stand is kept as before: a known
+limit, counted in the bar.
 
 **What is true now** (`Reach._pressed_home`, `_pressing_side`, `_held_back`,
 `_short_of`, `stand_held_back`, `_rising`, `HOME_PRESSED_N`, `HOME_FREED_N`,
@@ -13537,11 +13541,16 @@ posture asked is kept: once no hand going home reads the push, the trim's own
 ask (`_trim`) tells the stand that posture again, the trim as it was (taken
 up there, the gap to the posture wound it a tick's worth each time a reading
 near the line dipped under it), and the waist turns on. A rise that meets the
-hand again is held at the next tick. A stand held back reads settled, so an
-arm setting off home then keeps no stand for itself (`stand_held_back`): the
-stand is asked as it sets off. The legs go to the walker, at a walk's
-hand-over or a step aside, only from the posture asked: the hand-over waits
-for it, `STAND_BACK_S` at most, and a step aside holds still. A verb that
+hand again is held at the next tick. A stand held back reads settled
+(`stand_held_back`): the legs go to the walker, at a walk's hand-over or a
+step aside, only from the posture asked; the hand-over waits for it,
+`STAND_BACK_S` at most, and a step aside holds still. An arm that sets off
+home alone, none of it ahead, keeps a stand held back for its home as it
+keeps any, and the stand goes on to the posture asked once the push is gone,
+mid-way home, not in the posture the way was judged in: a known limit. None
+of the gate's 25 set-offs home met a stand held back (the only two that kept
+the stand for their home were t_2076's wedge, with the stand at the posture
+asked). A verb that
 waits on its posture (the withdraw's stand back, a walk's hand-over) waits out
 its own bound while the push is read and goes on with the stand where it is
 held, so a held arm caps every posture asked while it reads past 40 N, and

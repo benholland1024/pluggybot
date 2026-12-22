@@ -2411,6 +2411,7 @@ def test_a_stand_held_for_a_pressed_hand_goes_on_once_no_hand_going_home_reads_t
     r._update(0.01)
     assert r.asked == [STANDS] and r.stand.settled and r.waist_cmd[0] == TURNED, \
       "the stand went on with the hand pressed"
+  assert r.stand_held_back(), "a stand held back read as at the posture asked"
   if phase == "home-read":
     r.phase["left"], r.homing["left"] = "rest", False
   r.feel(push)
@@ -2418,6 +2419,7 @@ def test_a_stand_held_for_a_pressed_hand_goes_on_once_no_hand_going_home_reads_t
   assert r.asked == [STANDS, ASKED], "the stand held for the push never went on"
   assert np.allclose(r.trim, TRIM), "the trim was wound by the gap to the posture held"
   assert r.waist_cmd[0] > TURNED, "the waist held for the push never turned on"
+  assert not r.stand_held_back(), "a stand gone on read as held back"
   r.stand.posture = r.stand.goal.copy()
   r.posture_now = lambda: np.array([0.0, 0.05, 0.0])
   r.feel(push)
@@ -2469,19 +2471,19 @@ def test_a_restart_keeps_which_hand_holds_the_stand():
   assert b.asked == [STANDS] and b.waist_cmd[0] == TURNED, "the stand rose on after the restart"
 
 
-def test_a_way_home_set_off_from_a_stand_held_back_for_a_push_keeps_no_stand_for_it():
-  """#818's round 2's review, round 3: a stand held back short of the posture
-  asked while a hand going home read a push reads settled, and goes on to the
-  posture asked once the push is gone -- not the posture an arm's way home
-  set off then was judged in: kept for that arm's home (`stand_home`), it
-  would walk on under the arm. Held back (`stand_held_back`), the stand is
-  asked as the arm sets off, as with a posture still walking."""
+def test_a_way_home_set_off_from_a_stand_held_back_for_a_push_keeps_the_stand_as_any():
+  """#818's round 2's fourth review: a stand held back short of the posture
+  asked reads settled (`stand_held_back`), and an arm setting off home alone,
+  none of it ahead, keeps it for its home (`stand_home`) as it keeps any --
+  it goes on to the posture asked once the push is gone, mid-way home: a
+  known limit. ⚠ NEVER ASKED AS THE ARM SETS OFF: asked (0, 0) there, the
+  stand would rise to the stand mid-way home, and its waist turn home under
+  an arm left held (#785)."""
   r = _bowed_reach((0.0, 0.3, 0.0))
-  assert _set_off(r, "left", AT_THE_LEVER) == [] and r.stand_home, "the premise: kept for the arm's home"
-  r = _bowed_reach((0.0, 0.3, 0.0))
+  r.phase["right"] = "held"
   r.stand.goal, r.stand.posture = np.array([-0.1, 0.6]), np.array([-0.1, 0.6])
-  assert _set_off(r, "left", AT_THE_LEVER) == [(0.0, 0.0, 0.0)] and not r.stand_home, \
-    "a stand held back was kept for the arm's home"
+  assert r.stand_held_back(), "the premise: the stand held back short of the posture asked"
+  assert _set_off(r, "left", AT_THE_LEVER) == [] and r.stand_home, "a stand held back was asked as the arm set off"
 
 
 def _handing_over(walks_after):

@@ -249,11 +249,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   THE POSTURE ASKED IS KEPT (`posture`), and the trim's own ask goes on to
   it once the push is gone, the trim as it is (`_trim`, `_short_of`):
   overwritten with the stand held, another verb's posture was lost and a
-  robot stood on in its bow. ⚠ A STAND HELD BACK READS SETTLED: an arm
-  setting off home keeps no stand for it (`stand_held_back`), and the legs
+  robot stood on in its bow. ⚠ A STAND HELD BACK READS SETTLED: the legs
   go to the walker, at a hand-over or a step aside, only from the posture
-  asked (`HumanoidMission._walks_from_stand`; a hand-over waits
-  `STAND_BACK_S` at most). Off the arm's reading as `_tipping_off` reads it
+  asked (`stand_held_back`, `HumanoidMission._walks_from_stand`; a
+  hand-over waits `STAND_BACK_S` at most). ⚠ An arm setting off home alone,
+  none of it ahead, keeps a stand held back for its home as it keeps any,
+  and the stand goes on to the posture asked once the push is gone, mid-way
+  home -- not the posture the way was judged in (a known limit; none of the
+  gate's 25 set-offs home met a stand held back, and the only two that kept
+  the stand were t_2076's wedge, at the posture asked): never asked there,
+  or the stand rises to the stand and the waist turns home under an arm left
+  held (#785). Off the arm's reading as `_tipping_off` reads it
   (the whole body's while the hand backs out, the arm's own on its way home
   or held) while the standing policy holds the legs, never a carry's way to
   its pose. ⚠ The holds above stop only the arm: risen on around a hand
@@ -262,7 +268,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   alone: a hand-over asks every physics step. ⚠ A held arm reading past the
   line caps every posture asked while it does -- once past 40 N, while over
   15 N: a load of 1.5 kg or more gripped in a held hand, after a jolt --
-  each verb waiting out its own posture's bound (a known limit). ⚠
+  each verb waiting out its own posture's bound (a known limit too). ⚠
   `_short_of` is true of a stand held back alone (every other ask is the
   posture and trim as they stand): a flight the push never held is the
   base's to the last bit. ⚠ Never named `_pressed`: that is the pull's load
