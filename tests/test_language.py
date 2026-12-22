@@ -837,11 +837,21 @@ def test_the_language_modules_write_no_control_register():
 
 
 def test_the_arms_axes_ramp_at_its_slew_and_the_world_names_them_all():
+  """The arms' axes ramp at their slew, and the served world names every axis
+  and every sensor registered: the humanoid is the one body (#559), so every
+  one is its body's -- ⚠ but the store's register's (`axes.REGISTER_SENSORS`,
+  #764), the one sensor that is a WORLD's: read off its checkout's scanner
+  (`activity.scanner`), named only where a world has a checkout
+  (`world_config`'s `register`). It is registered with the rest because the
+  registry is the language's one table of what a procedure may read anywhere
+  (`lang` and `steps` read it); registered only in a world that has a
+  checkout, the table would change with a flag a process flips after import
+  (`solve.py --feature checkout`). The served house has the checkout since
+  its job is offered (`checkout.SERVED`, Ben's word of 12-13), so it names
+  every sensor registered, and nothing is excused."""
   from pluggybot.humanoid.reach import JOINT_RATE
   assert {axes.AXES[n].speed for n in axes.HUMANOID_JOINTS} == {JOINT_RATE}
   assert all(a.lo < a.hi and a.speed > 0 for a in axes.AXES.values())
-  # the served world names every axis and every sensor its body has, and
-  # every one registered is its body's: the humanoid is the one body (#559)
   assert set(HOME.axes) == set(axes.BODY_AXES["humanoid"]) == set(axes.AXES)
   assert set(HOME.sensors) == set(axes.SENSORS)
   assert len(HOME.sensors) == len(set(HOME.sensors)), "a sensor named twice"
@@ -1020,7 +1030,7 @@ def test_the_rules_worked_example_hands_over_no_survival_policy():
   """EVENT_MAP_RULE's rule, for the same reason: the example must show a
   capability, not the charging policy the arm is measured on."""
   menu = Menu.for_world(WORLD)
-  text = ov.hands_procedure_rule(menu.place_tags)
+  text = ov.hands_procedure_rule(menu.place_tags, menu.register)
   example = text[text.index("  def wave"):text.index("Statements:")]
   for word in ("charge", "battery", "rack"):
     assert word not in example, word
