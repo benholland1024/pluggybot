@@ -10,6 +10,41 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### While a hand on its way home reads a push, the stand rises no further (#818's round 2, B42, `loop-818c`) — DRAFT, opens when this PR is deployed
+
+**What the robots read** is unmoved: no word is new or comes more often.
+
+**The change** (`Reach._pressed`, `hold_posture`, `PRESSED_N`; SimNotes, "A
+rise around a caught hand"). While the standing policy holds the legs and a
+hand on its way home, or held there, reads a push past 40 N (never a carry's
+way to its pose), the stand rises no further. A rise under way is held where it
+has walked, and a posture asked then (as an arm sets off, at ease, by a walk's
+hand-over) rises no further than where it stands, the waist where its command
+is. The stand waits for the next posture asked. A walk's hand-over held so
+hands the legs to the walker where the stand stands.
+
+**Why.** Five shelf starts at the stock cart, one of them Luca's live fall of
+t_2076, fell backward 2.0-2.5 s into a `withdraw`. The stand, asked as the arm
+set off or as it was left held, rose on around a hand caught under or against
+the cart's top. The way home's holds stopped only the arm, and #818's shove
+never fired. Held as the hand read the push, four of the five stood.
+
+**Measured**: not yet; the bar (B42's rule, main's stamp) is to be read into this paragraph before merge.
+
+**What the period is for.**
+- **The acceptance**: fewer `fall` rows in a `withdraw` after a let-go than
+  in the period before. Such falls were rare even then, so count days.
+- **What a held rise costs**: a withdraw that ends with the robot still
+  crouched or bowed, and what its next verb does from there. Three of six
+  recorded ways home that came home were held so until the arm was home.
+- **A hand-over held so**: a walk begun crouched, its waist turned, and whether
+  it falls in its first strides.
+
+**What it leaves**: `stock_carry84`'s wedge (the live start's own): the line
+out pushes the open hand up under the top with no rise asked. The robot stays
+wedged, and the procedure's next withdraw tips it over 2.3 s later than before.
+A follow-up issue.
+
 ### A job taken before a restart that holds its things back tells its holder so, and when they are out (#802's held half, C61, `loop-802h`) — DRAFT, opens when this PR is deployed
 
 **What the robots read.** The prompt and the session host's hello are byte

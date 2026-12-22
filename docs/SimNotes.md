@@ -13460,6 +13460,60 @@ once every arm is at ease and waits on it, with the stand's settle,
 robots read so (`steps.HELD_SAID`: "... unless another robot stands near you
 or your body leans more than 5 degrees to one side ..."), a draft for Ben.
 
+## A rise around a caught hand (issue #818's round 2)
+
+On the code that carries #818's rule, five shelf starts at the stock cart
+(B41's round 2: four noise keys of `stock_two`, one of `stock_carry84`, which
+replays Luca's live fall) fell backward 2.0-2.5 s into a `withdraw` after a
+let-go, and fell the same at home, row for row
+(`~/pluggybot-training/loop-1221/b42-818/`).
+
+**Why.** Four of them backed the open hand out 8 cm with some of the arm still
+ahead of the front, so the stand was asked as the arm set off (#693). The body
+rose at the policy's full rates, its waist turning home, and the hand or
+forearm, still under or against the cart's top, met it 0.13-0.43 s into the
+rise at 53-75 N. The way home's holds came 0.3-1.2 s later (the stall three
+times, the roll once) and held the ARM alone. The stand rose on with the arm
+fixed to the torso. The trunk was hauled 10-22 deg forward of its posture over
+the hand, the centre of mass 8-30 cm ahead of the soles' middle, and the body
+pressed the cart at 250-1,970 N while the soles slid back. Then it sprang back
+over its heels. In the fifth (`stock_carry84`) the stand had been kept, and the
+arm's own line out pushed the open hand up under the top at 168-335 N. The
+roll held the arm and left it held, and the stand that hold asked (#693b's,
+the waist kept by #785) rose 7.5 cm into the pressing hand. #818's shove never
+fired: two tipped the body toward the hand, one tipped it back under 15 N m,
+one tipped it while the hand still backed out, and in the fifth the tip came
+after the arm was held.
+
+**What was tried** (each forked at the withdraw from one state, flown 20 s on):
+- A hold of the stand at the arm's hold: too late in two (the rise had gone
+  too far), and undone in two by the next posture asked.
+- Holding where the stand was SHOWN once the arm was held: that posture had
+  risen past the trunk the caught hand held, and the robot fell.
+- Holding the rise as the hand reads a push past 40 N: four of five stood.
+  Held each arm tick alone, it failed in a walk's hand-over, which asks the
+  stand every physics step, five to an arm tick, and the robot fell. Held on
+  every ask too, the hand-over handed the legs to the walker crouched 8 cm,
+  its waist still turned 0.66 rad, and the robot walked off.
+
+**What it leaves.** `stock_carry84`'s wedge: with its rise held, the robot
+stays wedged, rolled 10 deg, its hand pressing up 130-170 N. The procedure's
+next try reaches, is blocked at once, and withdraws. That line out (no watch
+runs while a hand backs out) wedges the hand harder, at 324 N with the trunk
+rolled 17.6 deg, and the trunk tips slowly back until the robot falls, 2.3 s
+later than before. No rise is asked there.
+
+**What is true now** (`Reach._pressed`, `_rising`, `hold_posture`,
+`PRESSED_N`; `tests/test_hands.py`): while the standing policy holds the legs
+and a hand on its way home (home, retreat, or its rest commanded and not yet
+read) or held there reads a push past 40 N on the whole body's reading (never
+a carry's way to its pose), a rise under way is held each arm tick where the
+stand has walked, and any posture asked rises no further than that, the waist
+where its command is. The stand is kept and waits for the next posture asked.
+One asked lower or more bowed is taken as asked. Of six recorded ways home
+that came home, three read 50-82 N during their rise and are held until the
+arm is home. The robots read nothing new.
+
 ## A station the other robot is plugged into (issue #731)
 
 From 14:52 to 16:39 UTC on 11-18 Rowan was plugged in at the research center

@@ -2281,6 +2281,106 @@ def test_a_withdraws_way_home_is_held_for_its_reading_as_a_walks_hand_overs_is(m
   assert r.held("left")
 
 
+#: The stand on its way up as a hand going home first read a push, as the
+#: policy was last shown it (height, pitch), its trim, and the waist's command
+#: then -- k22's, 0.19 s into the rise (B41's stock-cart start, re-flown by
+#: B42 on c6bda639); and what its hand read then, under the cart's top (57 N),
+#: and a hand that brushes something, under the line.
+RISING, TRIM, TURNED = np.array([-0.203, 0.725]), np.array([0.01, 0.02]), -0.3
+CAUGHT, BRUSHED = np.array([-18.9, 11.1, 52.6]), np.array([-8.0, 4.0, 18.0])
+
+
+def _rising(r, phase="home"):
+  """`_walking_home`'s arm -- on its way (`home`), its rest commanded and not
+  yet read (`rest`), or held where its drivers read it (`held`) -- while the
+  stand asked as it set off is on its way up (`RISING` so far, `TRIM` added),
+  the standing policy holding the legs and the waist's command at `TURNED`:
+  the stand's asks recorded through the reach's own `hold_posture`."""
+  from pluggybot.humanoid import reach as rc
+  if phase == "held":
+    r._ease("left")
+  r.standing = True
+  r.trim = TRIM.copy()
+  r.posture = np.zeros(3)
+  r.stand.goal, r.stand.posture = TRIM.copy(), RISING + TRIM
+  r.waist_cmd = np.array([TURNED])
+  r.asked = []
+  r.stand.ask = lambda height, pitch: r.asked.append((round(height, 6), round(pitch, 6)))
+  r.hold_posture = functools.partial(rc.Reach.hold_posture, r)
+  return r
+
+
+#: Where the stand stands, asked: `RISING` and its trim.
+STANDS = tuple(round(float(v), 6) for v in RISING + TRIM)
+
+
+@pytest.mark.parametrize("phase, push, held", [
+  ("home", CAUGHT, True), ("rest", CAUGHT, True), ("held", CAUGHT, True),
+  ("home", BRUSHED, False)], ids=["on its way", "its rest commanded", "held there", "a brush"])
+def test_a_rise_is_held_where_the_stand_stands_while_a_hand_going_home_reads_a_push(
+    phase, push, held):
+  """#818's round 2 (B41's five stock-cart starts, re-flown on c6bda639): a
+  withdraw beside the cart asked the stand as its arm set off home -- some of
+  it ahead (#693), or as it was left held (#693b, #785) -- and the body rose
+  with the hand or forearm caught under or against the cart's top, 53-75 N
+  within 0.13-0.43 s of the rise. The arm's holds came 0.3-1.2 s later and
+  held only the arm: the trunk was hauled 10-22 deg forward of its posture
+  over the hand, the body pressed the cart 250-1970 N, and it went over
+  backward 2.0-2.5 s into the withdraw, five of five. While a hand on its way
+  home, or held there, reads a push past `PRESSED_N`, a rise under way is held
+  where the stand stands -- the waist where its command is -- and the stand
+  kept for the way home's end (`stand_home`); under it, the stand rises on."""
+  r, _ = _walking_home(phase="rest" if phase == "rest" else "home")
+  _rising(r, phase)
+  r.feel(push)
+  r._update(0.01)
+  if not held:
+    assert r.asked == [] and not r.stand_home, "a brush held the rise"
+    return
+  assert r.asked == [STANDS] and r.stand_home, "the stand rose on into the hand"
+  assert np.allclose(r.posture, (*RISING, TURNED))
+
+
+def test_a_posture_asked_while_a_hand_going_home_reads_a_push_rises_no_further():
+  """#818's round 2, t_2076's first fall: the way home wedged the open hand
+  under the cart's top (165-335 N up), the roll held it and left it held at
+  once, and the stand that hold asked rose 7.5 cm with the hand pressed up
+  into the top: over backward 1.5 s later. A posture asked while a hand on its
+  way home, or held there, reads a push past `PRESSED_N` -- at once as an arm
+  sets off, at ease, by a walk's hand-over -- rises no further than where the
+  stand stands, the waist where its command is, the stand kept; one asked
+  lower or more bowed is taken as asked."""
+  r = _rising(_walking_home()[0], "held")
+  r.feel(CAUGHT)
+  r.hold_posture(0.0, 0.0)
+  assert r.asked == [STANDS] and r.stand_home, "the stand asked rises into the hand"
+  assert np.allclose(r.posture, (*RISING, TURNED))
+  r.asked = []
+  r.hold_posture(-0.25, 0.9, 0.2)
+  assert r.asked == [(round(-0.25 + TRIM[0], 6), round(0.9 + TRIM[1], 6))]
+  assert np.allclose(r.posture, (-0.25, 0.9, 0.2)) and not r.stand_home
+
+
+@pytest.mark.parametrize("why", ["carry", "walking", "nothing out"])
+def test_nothing_holds_the_stand_for_a_carry_a_walk_or_a_hand_at_rest(why):
+  """⚠ NEVER A CARRY'S WAY TO ITS POSE (#682): what it carries reads as a
+  push. ⚠ NOR WHILE THE WALKER HOLDS THE LEGS: the stand's goal held under
+  it is a bow after the walk. ⚠ NOR A HAND AT ITS REST, ITS WAY OVER: a hand
+  hanging against something is drawn in (#798), never the stand's to hold."""
+  r = _rising(_walking_home()[0])
+  if why == "carry":
+    r.carry_q["left"] = r.rest["left"].copy()
+  elif why == "walking":
+    r.standing = False
+  else:
+    r.phase["left"], r.homing["left"] = "rest", False
+    r.q_cmd["left"] = r.rest["left"].copy()
+  r.feel(CAUGHT)
+  r._update(0.01)
+  r.hold_posture(0.0, 0.0)
+  assert r.asked == [(round(TRIM[0], 6), round(TRIM[1], 6))] and not r.stand_home
+
+
 #: Where a hand on its way home is by the robot's side: none of it ahead.
 SIDE = np.array([0.0, 0.35, 0.7])
 
