@@ -16397,6 +16397,14 @@ in the withdraw with it empty.
 - ⚠ One program (`chest_v6`, 12-13's), one hand, one place. Whether the rule
   saves a fall at a drawer or a door is not known: none fell there with its hand
   closed, with the rule or without.
+- ⚠ A hand left in `hold` or `blocked` stays tied only while every tick reads
+  it held (`Gripper.held`): one tick read otherwise lets it go untied until
+  its next gripped pull, and a posture asked meanwhile by anything but its own
+  next verb (the other hand's move) goes whole. Never seen: the chest's flights
+  use the left hand alone and the checks one hand at a time. Left by #763's
+  review on the loop's head (12-22), as is a posture that would bring the body
+  back in being held with the rest while the hand's force eats the room (the
+  49.3 s stand above).
 
 ## Debugging workflow that worked
 
