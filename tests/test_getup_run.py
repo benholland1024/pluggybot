@@ -1,5 +1,6 @@
 """A body thrown backward at the stand is not run backward on its feet by its
-get-up (#786)."""
+get-up (#786). ⚠ It fails on today's get-up, by design: it is the fix's spec,
+never merged without #786's fix, and never marked xfail, skipped or gated."""
 
 import math
 
