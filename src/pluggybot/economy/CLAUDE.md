@@ -194,10 +194,14 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   of the check, which sets the cart down inside it. ⚠ No robot is told it
   stands in the way, as the producer's `busy` tells none. ⚠ A JOB TAKEN
   BEFORE SUCH A RESTART STAYS ITS HOLDER'S, AND ITS HOLDER IS TOLD (#802's
-  held half; `_resume_jobs`, `held_shown`'s `heldBack`, `_tell_set_out`,
-  `NOT_SET_OUT`): in History as its day takes the job up and once its things
-  are set out -- its own, whichever robot's sweep sets them out, never for a
-  job its fall ended -- and in its `heldTasks` entry while they wait. ⚠ THE
+  held half; `_resume_jobs`, `held_shown`'s `heldBack`, `_tell_set_out`): in
+  History as its day takes the job up, in its `heldTasks` entry while its
+  things wait, and once they are set out -- by the sweep, a later restore or
+  a start-over -- where its History last said they were not
+  (`_told_held_back`, off the store: a start-over keeps it and drops the
+  save's kept state; both lines by `_things_line`, so the read follows their
+  words): its own, whichever robot's sweep, never for a job its fall or its
+  minutes ended. ⚠ THE
   TABLE'S KINDS SHARE ITS ONE TARGET
   AND ITS ONE SET OF DISHWARE, AND THE SHELF'S ITS ONE CART AND STOCK, so one
   is offered or held at a time on each (the producer books a target any open

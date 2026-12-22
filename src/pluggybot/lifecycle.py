@@ -261,6 +261,9 @@ NOT_SET_OUT = "not set out while a robot stands where they go"
 #: Why a take of an offer whose set-out a restart holds back is refused
 #: (#802, `_held_back`), in its History line's words.
 HELD_BACK = f"its things are {NOT_SET_OUT}, and it cannot be taken until they are"
+#: ...and what a job's holder is told once they are out (#802's held half,
+#: `_things_line`).
+SET_OUT_NOW = "set out now"
 #: A grade waiting on a run no errand has been built for yet (#706).
 NO_RUN_YET = object()
 
@@ -686,6 +689,13 @@ def _job_named(task_id: str, task) -> str:
   """A job as History names it (#629): by id and kind, a kind alone having
   been read as another job's; by id alone where the board has no such job."""
   return task_id if task is None else f"{task_id} ({task.kind})"
+
+
+def _things_line(task, state: str) -> str:
+  """What a job's holder is told of its things (#802's held half), `state`
+  being `NOT_SET_OUT` or `SET_OUT_NOW`: written, and read back
+  (`HubLifecycle._told_held_back`), from these words alone."""
+  return f"the things of the job {_job_named(task.id, task)} are {state}"
 
 
 #: How a run's line says its variables go on into the next line (#658).
@@ -5902,14 +5912,25 @@ class HubLifecycle:
       self._tell_set_out(t)
 
   def _tell_set_out(self, task) -> None:
-    """An open job's things set out where a restart had held them back
-    (#802's held half): its holder told, in its own History -- the world's
-    sweep is the first robot's, the job either robot's (an offer has none)
-    -- unless its fall has ended the job (#701: out of its `heldTasks`).
-    Told nothing, it last heard they were not set out (`_resume_jobs`)."""
+    """An open job's things set out by the sweep where a restart had held
+    them back (#802's held half): its holder told, in its own History -- the
+    world's sweep is the first robot's, the job either robot's (an offer has
+    none) -- where that History last said they were not set out
+    (`_told_held_back`), and unless its fall has ended the job (#701: out of
+    its `heldTasks`)."""
     for life in (self, *self.peers):
-      if life.root == task.claimed_by and not life._fell_holding(task.id):
-        life._remember(f"the things of the job {_job_named(task.id, task)} are set out now")
+      if (life.root == task.claimed_by and not life._fell_holding(task.id)
+          and life._told_held_back(task)):
+        life._remember(_things_line(task, SET_OUT_NOW))
+
+  def _told_held_back(self, task) -> bool:
+    """Whether this robot's History last told it that `task`'s things are
+    not set out, rather than set out now (#802's held half): both lines as
+    `_things_line` writes them, so the read follows their words. History,
+    not a `kept_state` pair: a start-over drops the save's kept state and
+    keeps the memory store (Webserver.md, "A restart is a continuation")."""
+    held = _things_line(task, NOT_SET_OUT)
+    return self.thoughts.last_told((held, _things_line(task, SET_OUT_NOW))) == held
 
   def _held_back(self, task) -> bool:
     """Is an open job's set-out held back (#802): its things put away under
@@ -5919,15 +5940,17 @@ class HubLifecycle:
     it is refused (`_claim_task`): its sentence says its things were set
     out; a job taken before the restart stays its holder's, told so
     (`_resume_jobs`, `held_shown`'s `heldBack`, `_tell_set_out`). Only a job
-    whose offer sets its things out (`TaskKind.draws`), in
-    an area that puts them away at all (`in_the_way`: the counter's props
-    stay out). A read of the world, nothing kept."""
+    whose offer sets its things out (`TaskKind.draws`), in an area that puts
+    them away at all (`in_the_way`: the counter's props stay out), where
+    this world has them to set out (`_sets_out`: else they are never set out,
+    and no robot holds them back). A read of the world, nothing kept."""
     from pluggybot.economy.tasks import KINDS
     from pluggybot.home import jobs
     area = jobs.area_of(task.target)
     return (task.open and getattr(KINDS.get(task.kind), "draws", False)
             and area is not None and hasattr(area, "in_the_way")
-            and area.present(self.model) and area.away(self.model, self.data, task.target))
+            and area.present(self.model) and self._sets_out(area, task.kind)
+            and area.away(self.model, self.data, task.target))
 
   def restore_jobs(self) -> None:
     """After a restart (#559, #560): the world file carries each target's
@@ -5990,8 +6013,6 @@ class HubLifecycle:
       # things says so instead: `_set_out_job`, #757's review)
       elif self._set_out_job(t):
         out.append(prop)
-        if kept_away:
-          self._tell_set_out(t)               # ...held back when the save was taken
     return out
 
   def _newest_offers(self) -> dict:
@@ -7460,7 +7481,11 @@ class HubLifecycle:
         if self._held_back(task):
           # ...and its things, which the restart holds back (#802's held
           # half, `set_out_unseen`): its sentence says they were set out
-          self._remember(f"the things of the job {_job_named(task.id, task)} are {NOT_SET_OUT}")
+          self._remember(_things_line(task, NOT_SET_OUT))
+        elif self._told_held_back(task):
+          # ...or set out since it was told they were not: by this restore,
+          # a start-over's `restore_jobs`, or a changed world's
+          self._remember(_things_line(task, SET_OUT_NOW))
         continue
       self.tasks.release(task.id)
       self._say(f"TASK {task.id}: offered again -- nothing here builds it")

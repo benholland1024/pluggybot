@@ -492,6 +492,81 @@ def test_a_job_whose_things_a_restart_sets_out_tells_its_holder_nothing_new(tmp_
   assert "heldBack" not in overseer_context(life)["heldTasks"][0]
 
 
+def test_a_holder_is_told_its_things_are_out_only_where_its_history_last_said_they_were_not(
+    tmp_path, monkeypatch):
+  """...what a holder was told is its History (`_told_held_back`), which
+  outlives a restart and a start-over: things set out since it was told they
+  were not -- here by a start-over's `restore_jobs`, nobody standing there --
+  are told as its day takes the job up, after its "still mine", and once; a
+  holder never told they were held back (the sweep came first) is told
+  nothing when they come out. A new generation (a true death, which also
+  fails its jobs) reads none of the old one's rows: the known limit."""
+  life = _life(tmp_path)
+  _minded(life)
+  task, way = _taken_then_held_back(life, monkeypatch)
+  way["on"] = False
+  _swept(life)                                    # ...before its day took the job up
+  assert not store.away(life.model, life.data, store.SHELF) and _told(life, task) == []
+
+  (tmp_path / "b").mkdir()
+  life = _life(tmp_path / "b")
+  _minded(life)
+  task, way = _taken_then_held_back(life, monkeypatch)
+  life._resume_jobs(None)
+  job = f"the things of the job {task.id} (stock_shelf) are "
+  way["on"] = False
+  life.restore_jobs()                             # ...a start-over: its world from XML, set out
+  assert not store.away(life.model, life.data, store.SHELF)
+  life._resume_jobs(None)
+  lines = life.thoughts.texts[HISTORY].splitlines()
+  assert job + "set out now" in lines[-1] and "is still mine" in lines[-2], lines[-2:]
+  assert _told(life, task) == [job + NOT_SET_OUT, job + "set out now"]
+  life._resume_jobs(None)
+  assert len(_told(life, task)) == 2, "told once"
+  life._remember("I told Rowan: " + job + NOT_SET_OUT)
+  assert not life._told_held_back(task), "a line quoting it is no telling"
+  life._remember(job + NOT_SET_OUT)
+  life._remember("I told Rowan: " + job + "set out now")
+  life._remember("Rowan told me: " + job + NOT_SET_OUT)
+  assert life._told_held_back(task), "...nor does a quote hide one"
+  life.thoughts.records.archive(life.thoughts.robot)
+  assert not life._told_held_back(task), "a new generation reads none of the old one's rows"
+
+
+def test_a_holders_lines_are_read_back_in_the_words_they_are_written_in(tmp_path, monkeypatch):
+  """...the words `NOT_SET_OUT` and `SET_OUT_NOW` hold when they are written
+  (`_things_line`): a word changed at a release is written and read back
+  alike, and never looked for in the old words."""
+  import pluggybot.lifecycle as lifecycle
+  monkeypatch.setattr(lifecycle, "NOT_SET_OUT", "still away, a robot standing in their place")
+  monkeypatch.setattr(lifecycle, "SET_OUT_NOW", "out again")
+  life = _life(tmp_path)
+  _minded(life)
+  task, way = _taken_then_held_back(life, monkeypatch)
+  life._resume_jobs(None)
+  job = f"the things of the job {task.id} (stock_shelf) are "
+  assert _told(life, task) == [job + "still away, a robot standing in their place"]
+  way["on"] = False
+  _swept(life)
+  assert _told(life, task) == [job + "still away, a robot standing in their place", job + "out again"]
+
+
+def test_things_this_world_cannot_set_out_are_never_held_back(tmp_path, monkeypatch):
+  """...and things this world has not to set out (`_sets_out`: a set-out's
+  own world, compiled without them) are never set out, so no robot holds
+  them back: `_held_back` reads False, and the holder is told nothing of a
+  robot standing where they go, in History or in its `heldTasks`."""
+  from pluggybot.lifecycle import overseer_context
+  life = _life(tmp_path)
+  _minded(life)
+  task, _ = _taken_then_held_back(life, monkeypatch)
+  monkeypatch.setattr(life, "_sets_out", lambda area, kind: False)
+  assert not life._held_back(task)
+  life._resume_jobs(None)
+  assert _told(life, task) == []
+  assert "heldBack" not in overseer_context(life)["heldTasks"][0]
+
+
 def test_a_held_back_job_its_holder_no_longer_works_is_told_nothing_more(tmp_path, monkeypatch):
   """...and the paths that end a job while its things are held back, or put
   it out of its holder's `heldTasks`: out of time as its day takes it up at
@@ -535,6 +610,25 @@ def test_a_held_back_job_its_holder_no_longer_works_is_told_nothing_more(tmp_pat
   way["on"] = False
   _swept(life)
   assert _told(life, task) == [f"the things of the job {task.id} (stock_shelf) are {NOT_SET_OUT}"]
+
+  from pluggybot import continuation
+  for path in ("d", "e"):         # ...set out as the world came back from a save taken while held
+    (tmp_path / path).mkdir()     # back, its minutes up (d) or its fall kept (e): never told so
+    life = _life(tmp_path / path)
+    _minded(life)
+    task, way = _taken_then_held_back(life, monkeypatch)
+    life._resume_jobs(None)
+    saved = continuation.physics(life.model, life.data)
+    way["on"] = False
+    life.restore_jobs()
+    continuation.put_physics(life.model, life.data, *saved)
+    if path == "d":
+      life.data.time += task.limit_s + 1.0
+    else:
+      monkeypatch.setattr(life, "_fell_holding", lambda task_id, t=task: task_id == t.id)
+    assert life.set_out_unseen(task.number) == [store.SHELF]
+    life._resume_jobs(None)
+    assert _told(life, task) == [f"the things of the job {task.id} (stock_shelf) are {NOT_SET_OUT}"]
 
 
 def test_the_shelf_stocked_over_its_draws_labels_passes_and_is_paid_for_its_time(tmp_path):

@@ -40,7 +40,11 @@ History whichever robot's sweep sets them out, and never for a job its fall
 or its minutes have ended. It is not told whether the robot standing there is
 itself, as no robot is told the producer holds an offer back for it, and its
 time runs on meanwhile. A later restart that still finds a robot there says
-the first line again after its "still mine".
+the first line again after its "still mine"; one that finds them set out (by
+its own restore or a start-over's) says the second. What the holder was told
+is read back off its History, which a start-over keeps (Webserver.md): a
+word of either line changed at a release while its things wait, and that
+holder is not told they are out.
 
 **How rare.** It needs an end that saved nothing within the minute after a
 table or shop job was offered and taken, and a robot standing where its
