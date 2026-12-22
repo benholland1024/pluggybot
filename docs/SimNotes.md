@@ -16314,13 +16314,15 @@ in light with shadows (Part D).
   camera's frames apart is placed from its three cameras' bands joined
   (`depth_real.placed_bands`). DIODE's views, from a scanner 1.3-2.3 m up,
   cannot score the band within 3 m: nothing is drawn from them.
-- **Light was the biggest lever for the open models** (Part D: the batch's
-  views lit, the depth and labels unchanged). On the same poses and starts
-  the best single pictures brought the robot in loose in 70-76 % of the
-  trials lit against 53-58 % unlit, and in the colour view light cut the
-  invented share by half or more (Depth Pro 2: 11 % to 2.9 %, against the
-  third bar's 2 %). ⚠ The unlit three.js house understates a camera model:
-  draw a camera test lit.
+- **Light was the biggest lever for the best open models** (Part D: the
+  batch's views lit, the depth and labels unchanged). On the same poses and
+  starts the best single pictures brought the robot in loose in 70-76 % of
+  the trials lit against 53-58 % unlit, and in the colour view light cut the
+  best models' invented share by a third to three quarters (Depth Pro 2: 11 %
+  to 2.9 %, against the third bar's 2 %). Not every model gained: several
+  weaker ones did slightly worse lit (DA2 Small and DA3 Mono scaled from the
+  floor brought the robot in less often). ⚠ The unlit three.js house
+  understated the best camera models: draw a camera test lit.
 - **Cost.** One pod with two RTX 4090s ran every model in 6.7 hours, $6.09.
   ⚠ A pod's CPU share is a quota, and the libraries size their thread pools
   to the host's CPUs (`training/CLAUDE.md`).
