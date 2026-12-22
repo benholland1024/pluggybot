@@ -79,6 +79,10 @@ from pluggybot.mapping.scan_match import FIT_TAKEN  # noqa: E402
 
 #: A row of the belief against the truth this often, sim s.
 EVERY_S = 5.0
+#: `--dense`'s columns: time, the truth, the legs and the IMU's heading alone (no LIDAR),
+#: the legs on the true heading, and the belief (m, rad).
+DENSE_COLUMNS = ("t", "x", "y", "th", "odoX", "odoY", "odoTh", "legsX", "legsY",
+                 "beliefX", "beliefY", "beliefTh")
 #: `--falls`' wait after its shove for the fall and the get-up's stand, s:
 #: what a shove that fells nothing waits out, a get-up that has not stood in
 #: the death's budget (`HumanoidBody.GETUP_BUDGET_S`, 20) ending the flight
@@ -136,8 +140,12 @@ class Tracker:
   outside it, by whose it was, summed over the flight and over each zone
   the robot truly stood in."""
 
-  def __init__(self, body, every_s: float = EVERY_S) -> None:
+  def __init__(self, body, every_s: float = EVERY_S, dense: bool = False) -> None:
     self.m, self.d, self.every_s = body.mission, body.data, every_s
+    #: `--dense`: every tick's truth, the reckoning alone's and the belief
+    #: (`DENSE_COLUMNS`), read and never written (#816's frames).
+    self.dense: list | None = [] if dense else None
+    self.dense_phase: list[str] = []
     self.phase, self.source = "start", "set"
     self.rows: list[dict] = []
     self.zones: dict[str, dict] = {}
@@ -200,6 +208,10 @@ class Tracker:
     z["legs"] += legs
     z["heading"] += heading
     self.truth, self.t = (tx, ty, th), t
+    if self.dense is not None:
+      bx, by, bh = self.m.pose
+      self.dense.append((t, tx, ty, th, *self.odo_only, g, *self.legs_only, bx, by, bh))
+      self.dense_phase.append(self.phase)
     if t >= self.due:
       self.row()
 
@@ -325,7 +337,7 @@ def stuck_row(stuck: Stuck) -> dict:
 
 def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trips: int = 2,
         rest_s: float = 0.0, charge: bool = True, idle_at=None, idle_s: float = 0.0,
-        offset_learned: bool = False) -> dict:
+        offset_learned: bool = False, dense: str | None = None) -> dict:
   """One humanoid from `start` (`start` Luca's, `hall` Rowan's), its draws
   `seed`'s -- its gyro's offset taken off its heading if `offset_learned`
   (`learned`) -- a look round, the loop's explore for `explore_s`, a walk
@@ -348,7 +360,7 @@ def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trip
     out.update(draws(body, seed))
     if offset_learned:
       learned(body)
-    tr = Tracker(body)
+    tr = Tracker(body, dense=dense is not None)
     out["walks"] = walks = []
     try:
       body.start_discovery()
@@ -403,6 +415,9 @@ def fly(seed: str = "luca", start: str = "start", explore_s: float = 240.0, trip
                events=[{k: e[k] for k in ("t", "why", "before", "after", "truth") if k in e}
                        for e in body.belief_events],
                simS=round(float(data.time), 1), wallS=round(time.time() - wall, 1))
+    if dense is not None:
+      np.savez_compressed(dense, columns=np.array(DENSE_COLUMNS), rows=np.array(tr.dense, dtype=float),
+                          phase=np.array(tr.dense_phase))
   finally:
     body.close()
   return out
@@ -1117,6 +1132,8 @@ def main(argv=None) -> int:
                        "asked for --ask-s")
   ap.add_argument("--ask-s", type=float, default=5.8)
   ap.add_argument("--out", default=None, help="the run, as JSON")
+  ap.add_argument("--dense", default=None, metavar="NPZ",
+                  help="the flight's every reckoning tick: truth, legs + IMU alone, belief (DENSE_COLUMNS)")
   ap.add_argument("--table", nargs="+", default=None, metavar="JSON",
                   help="runs written by --out, side by side and by zone")
   ap.add_argument("--still", default=None, choices=("boot", "walk", "turn", "standup"),
@@ -1174,7 +1191,7 @@ def main(argv=None) -> int:
     return 0
   idle_at = None if args.idle_at is None else tuple(float(v) for v in args.idle_at.split(","))
   run = fly(args.seed, args.start, args.explore, args.trips, args.rest, not args.no_charge,
-            idle_at, args.idle if idle_at is not None else 0.0, args.learned)
+            idle_at, args.idle if idle_at is not None else 0.0, args.learned, args.dense)
   if args.out:
     Path(args.out).write_text(json.dumps(run))
   report(run)
