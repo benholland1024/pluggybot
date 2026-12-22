@@ -238,18 +238,22 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   none spent while a get-up has the legs (spent there, the walker took them the
   step the get-up stood).
 - ⚠ While a hand on its way home, or held there, reads a push past
-  `PRESSED_N` (40 N), THE STAND RISES NO FURTHER (#818's round 2,
-  `Reach._pressed`, `hold_posture`; "A rise around a caught hand"): a rise
-  under way is held where the stand has walked, and a posture asked (as an arm
-  sets off, at ease, a hand-over's) rises no further than it stands, the waist
-  where its command is; the stand, kept, waits for the next posture asked, and
-  one asked lower or more bowed is taken as asked. Off the whole body's
-  reading while the standing policy holds the legs, never a carry's way to its
-  pose. ⚠ The holds above stop only the arm: risen on around a hand caught
-  under or against a cart's top, the robot went over backward 2.0-2.5 s into
-  its withdraw, five of five. ⚠ On every ask, not each tick alone: a
-  hand-over asks every physics step, and a hand-over held so hands the legs to
-  the walker where the stand stands.
+  `HOME_PRESSED_N` (40 N), THE STAND RISES NO FURTHER (#818's round 2,
+  `Reach._pressed_home`, `hold_posture`; "A rise around a caught hand"): a
+  rise under way is held where the stand has walked, and a posture asked (as
+  an arm sets off, at ease, a hand-over's) rises no further than it stands,
+  the waist where its command is; one asked lower or more bowed is taken as
+  asked. The stand it kept (`stand_home`) is asked as at ease
+  (`_stand_at_ease`) once no hand going home reads the push: kept for the
+  next posture asked alone, the robot stood on bowed into its next verb. Off
+  the whole body's reading while the standing policy holds the legs, never a
+  carry's way to its pose. ⚠ The holds above stop only the arm: risen on
+  around a hand caught under or against a cart's top, the robot went over
+  backward 2.0-2.5 s into its withdraw, five of five. ⚠ On every ask, not
+  each tick alone: a hand-over asks every physics step, and a hand-over held
+  so hands the legs to the walker where the stand stands, its waist as it is.
+  ⚠ Never named `_pressed`: that is the pull's load check, and the class kept
+  the later of the two.
 - ⚠ Any way home, a withdraw's too, is held so at once where what its arm
   reads tips the body away from the hand, or back over its heels, past
   `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s) running (#693, #818,

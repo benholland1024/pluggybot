@@ -475,12 +475,15 @@ TIP_BACK_RAD, TIP_BACK_LAG_RAD, TIP_BACK_S = math.radians(2.0), 0.2, 0.1
 #: NEVER RAISED (`_held_home`): raised, it dragged the jaw again.
 TIP_ROLL_RAD = math.radians(5.0)
 #: WHILE A HAND ON ITS WAY HOME, OR HELD THERE, READS A PUSH PAST THIS, N, THE
-#: STAND RISES NO FURTHER (#818's round 2; `_pressed`, `hold_posture`;
+#: STAND RISES NO FURTHER (#818's round 2; `_pressed_home`, `hold_posture`;
 #: SimNotes, "A rise around a caught hand"): a rise under way held where the
 #: stand has walked, a posture asked rising no further than it stands, the
-#: waist where its command is, the stand kept (`stand_home`) -- off the whole
-#: body's reading (`force`) while the standing policy holds the legs, never a
-#: carry's way to its pose (its load reads as a push). ⚠ THE WAY HOME'S HOLDS
+#: waist where its command is, the stand kept (`stand_home`) and asked as at
+#: ease (`_stand_at_ease`) once no hand going home reads the push -- off the
+#: whole body's reading (`force`, as `_tipping_off` reads it) while the
+#: standing policy holds the legs, never a carry's way to its pose (its load
+#: reads as a push). ⚠ KEPT FOR THE NEXT POSTURE ASKED ALONE, the robot stood
+#: on in its bow into its next verb (#693b's failure). ⚠ THE WAY HOME'S HOLDS
 #: STOP ONLY THE ARM: the stand rose on around a hand caught under or against
 #: a cart's top, the trunk was hauled 10-22 deg forward of its posture over
 #: it, and the robot went over backward 2.0-2.5 s into its withdraw, five of
@@ -492,7 +495,7 @@ TIP_ROLL_RAD = math.radians(5.0)
 #: the arm was home. ⚠ ON EVERY ASK, NOT ONLY EACH TICK: a walk's hand-over
 #: asks every physics step, five to an arm's tick, and held each tick alone
 #: the stand rose at nearly its full rate around a held, pressed arm.
-PRESSED_N = 40.0
+HOME_PRESSED_N = 40.0
 #: A HAND HANGING AT REST THAT READS A PUSH IS DRAWN IN (#798's option (b);
 #: `_pushed_at_rest`, `_draw_in`; SimNotes, "A hanging hand drawn in"): its
 #: arm at its rest, its way home over, its arm's own reading (`arm_force`)
@@ -3064,12 +3067,12 @@ class Reach:
     """The posture to stand in, its legs' held by their own loop
     (`TRIM_RATE`), the waist turned to `waist`, rad, to the left positive --
     in place of a stand an arm's way home was keeping (`stand_home`). ⚠
-    WHILE A HAND GOING HOME READS A PUSH (`_pressed`), RISING NO FURTHER
-    THAN WHERE THE STAND STANDS: held there, the waist where its command is,
-    the stand kept for the next posture asked; lower or more bowed, as
-    asked."""
+    WHILE A HAND GOING HOME READS A PUSH (`_pressed_home`), RISING NO
+    FURTHER THAN WHERE THE STAND STANDS: held there, the waist where its
+    command is, the stand kept until the push is gone (`_update`); lower or
+    more bowed, as asked."""
     held = False
-    if self._pressed():
+    if self._pressed_home():
       at = self.stand.posture - self.trim
       held = bool(height > at[0] or pitch < at[1])
       if held:
@@ -3079,13 +3082,15 @@ class Reach:
     self.posture = np.array([height, pitch, waist], dtype=float)
     self.stand.ask(*(self.posture[:2] + self.trim))
 
-  def _pressed(self) -> bool:
+  def _pressed_home(self) -> bool:
     """Whether the standing policy holds the legs and a hand on its way home,
-    or held there, reads a push past `PRESSED_N` -- never a carry's way to
-    its pose (`carry_q`)."""
+    or held there, reads a push past `HOME_PRESSED_N` -- never a carry's way
+    to its pose (`carry_q`). ⚠ Never named `_pressed`, the pull's own load
+    check: the class kept the later of the two, and every carry and pull
+    raised."""
     return self.standing and any(
       (self.phase[s] in ("home", "retreat", "held") or (self.phase[s] == "rest" and self.homing[s]))
-      and self.carry_q[s] is None and float(np.linalg.norm(self.force[s])) > PRESSED_N
+      and self.carry_q[s] is None and float(np.linalg.norm(self.force[s])) > HOME_PRESSED_N
       for s in hm.SIDES)
 
   def _rising(self) -> bool:
@@ -4662,9 +4667,14 @@ class Reach:
             self._go_home(s)
       self.arms[s].command(self.q_cmd[s], sm.gravity(s), stiffness)
     # ...a rise under way held where the stand stands while a hand going home
-    # reads a push (`PRESSED_N`)
-    if self._rising() and self._pressed():
+    # reads a push (`HOME_PRESSED_N`), and the stand it kept asked as at ease
+    # once none does: every way to ease asks it there and then, so only a
+    # stand that push kept is still kept here
+    pressed = self._pressed_home()
+    if pressed and self._rising():
       self.hold_posture(*self.posture)
+    elif self.stand_home and not pressed:
+      self._stand_at_ease()
     # ...and the waist to the posture's angle, the trunk above it held as
     # the arms are commanded
     self._turn_waist(dt, sm.waist_gravity())
