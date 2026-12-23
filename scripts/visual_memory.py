@@ -65,8 +65,10 @@ WINDOW = 4
 #: the memory's walk (0 to 4 m at NODE_M); a query keeps MIN_GOALS fair ones.
 GOALS, MIN_GOALS = 9, 5
 #: Direction: the target is TARGET_AHEAD views on (1 m), the truth's way to
-#: it is read LOOK_M out along the shortest way, and a step is right within
-#: STEP_DEG of it.
+#: it is read LOOK_M out along the shortest way pulled taut, and a step is
+#: right within STEP_DEG of it. A target nearer than LOOK_M along the way
+#: has none: where a walk turned on the spot, 1 m along it ended 0.14 m from
+#: the robot, and a way to it pointed anywhere.
 TARGET_AHEAD, LOOK_M, STEP_DEG = 2, 0.5, 30.0
 #: The floor's grid: CELL_M cells, in the way where anything stands higher
 #: than BLOCK_Z_M (a curb is walked over, a couch is not), widened by the
@@ -204,28 +206,62 @@ class Ways:
       out.append(p)
     return out[::-1]
 
+  def clear(self, a, b) -> bool:
+    """Whether the straight line from `a` to `b` crosses free cells only."""
+    n = int(math.ceil(math.dist(a, b) / (CELL_M / 4))) + 2
+    ix = np.round((np.linspace(a[0], b[0], n) - self.x0) / CELL_M).astype(int)
+    iy = np.round((np.linspace(a[1], b[1], n) - self.y0) / CELL_M).astype(int)
+    return not self.blocked[iy, ix].any()
+
+  def taut(self, cells: list[int]) -> np.ndarray:
+    """The way through `cells` pulled taut, its corners as (x, y): from each
+    corner a straight line to the farthest later cell it clears. The cells
+    move in 8 directions, and of the equal-length staircases the search
+    returns one may run straight first: read off them, a heading LOOK_M out
+    was up to 30 deg off the straight line to a target in plain view."""
+    pts = np.array([self.xy(c) for c in cells])
+    out, i = [pts[0]], 0
+    while i < len(pts) - 1:
+      j = len(pts) - 1
+      while j > i + 1 and not self.clear(pts[i], pts[j]):
+        j -= 1
+      out.append(pts[j])
+      i = j
+    return np.array(out)
+
+  def length(self, src: int, pred: np.ndarray, dst: int) -> float:
+    """The length of the shortest way from `src` to `dst`, pulled taut, m."""
+    cells = self.way(src, pred, dst)
+    if len(cells) < 2:
+      return 0.0
+    return float(np.hypot(*np.diff(self.taut(cells), axis=0).T).sum())
+
   def heading_out(self, src: int, pred: np.ndarray, dst: int, look_m: float = LOOK_M) -> float | None:
     """The world heading, rad, from `src` to the point `look_m` along the
-    shortest way to `dst` (or to `dst` itself if it is nearer)."""
+    shortest way to `dst` pulled taut; None where `dst` is nearer than that."""
     cells = self.way(src, pred, dst)
     if len(cells) < 2:
       return None
-    pts = np.array([self.xy(c) for c in cells])
-    s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 1])))])
-    k = int(min(np.searchsorted(s, look_m), len(pts) - 1))
-    return math.atan2(pts[k, 1] - pts[0, 1], pts[k, 0] - pts[0, 0])
+    pts = self.taut(cells)
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+    if s[-1] < look_m:
+      return None
+    k = int(np.searchsorted(s, look_m))
+    p = pts[k - 1] + (look_m - s[k - 1]) / (s[k] - s[k - 1]) * (pts[k] - pts[k - 1])
+    return math.atan2(p[1] - pts[0, 1], p[0] - pts[0, 0])
 
 
 def way_truth(ways: Ways, pose, goals_xy, target_xy) -> tuple[list[float | None], float | None]:
-  """From `pose`: the true length of the shortest way to each goal (None
-  where there is none) and the world heading, rad, of the way to the target
-  (None where there is none, or where the pose stands further than
+  """From `pose`: the true length of the shortest way to each goal, pulled
+  taut (None where there is none), and the world heading, rad, of the way to
+  the target (`Ways.heading_out`: None where there is none, where the target
+  is nearer than `LOOK_M` along it, or where the pose stands further than
   `SNAP_HEADING_M` from its free cell)."""
   src, dist, pred = ways.from_(pose[0], pose[1])
   goal_m = []
   for gx, gy in goals_xy:
     c = None if src is None else ways.cell(gx, gy)
-    goal_m.append(None if c is None or not np.isfinite(dist[c]) else float(dist[c]))
+    goal_m.append(None if c is None or not np.isfinite(dist[c]) else ways.length(src, pred, c))
   heading = None
   if src is not None and target_xy is not None and math.dist(ways.xy(src), pose[:2]) <= SNAP_HEADING_M:
     c = ways.cell(target_xy[0], target_xy[1])

@@ -178,6 +178,35 @@ def test_the_ways_heading_is_read_only_from_a_pose_on_the_free_floor():
   assert lengths == [pytest.approx(1.0)] and heading is None
 
 
+def test_the_way_to_a_target_in_plain_view_is_the_straight_line_to_it():
+  # read off the grid's staircase, a target 24 deg off read 0 or 45, 6.6 % far
+  ways = vm.Ways(np.zeros((60, 60), bool), 0.0, 0.0)
+  bearing = math.radians(24.0)
+  target = (1.0 + math.cos(bearing), 1.0 + math.sin(bearing))
+  lengths, heading = vm.way_truth(ways, (1.0, 1.0, 0.0), [target], target)
+  assert math.degrees(heading) == pytest.approx(24.0, abs=3.0)
+  assert lengths == [pytest.approx(1.0, abs=0.03)]
+
+
+def test_a_target_nearer_than_the_look_has_no_way():
+  # a walk that turned on the spot: 1 m along it ended 0.14 m from the robot
+  ways = vm.Ways(np.zeros((60, 60), bool), 0.0, 0.0)
+  lengths, heading = vm.way_truth(ways, (1.0, 1.0, 0.0), [(1.1, 1.1)], (1.1, 1.1))
+  assert heading is None and lengths == [pytest.approx(math.hypot(0.1, 0.1), abs=0.01)]
+
+
+def test_the_taut_way_rounds_a_wall_and_never_crosses_it():
+  blocked = np.zeros((60, 60), bool)
+  blocked[:33, 28:33] = True                                # a wall at x = 1.4-1.6 from y = 0 to 1.6
+  ways = vm.Ways(blocked, 0.0, 0.0)
+  src, dist, pred = ways.from_(1.0, 1.0)
+  pts = ways.taut(ways.way(src, pred, ways.cell(2.0, 1.0)))
+  assert all(ways.clear(a, b) for a, b in zip(pts[:-1], pts[1:]))
+  assert len(pts) >= 3                                      # a corner at the wall's end
+  _, heading = vm.way_truth(ways, (1.0, 1.0, 0.0), [], (2.0, 1.0))
+  assert math.degrees(heading) > 45.0                       # toward the wall's end, not through it
+
+
 @pytest.fixture(scope="module")
 def pair():
   return vm.pair_world()
