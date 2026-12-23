@@ -1376,10 +1376,15 @@ def step_bearing_deg(ways: np.ndarray, k: int) -> float:
   return math.degrees(math.atan2(y, x))
 
 
-def score_one(d: np.ndarray | None, ways: np.ndarray | None, tg: dict, f: dict, k: int | None) -> dict:
+def score_one(d: np.ndarray | None, ways: np.ndarray | None, tg: dict, f: dict, k: int | None,
+              line_deg: float | None = None) -> dict:
   """One query's scores (None where it does not count): recognition near and
   anywhere, its distance's rank correlation over the fair goals, and its
-  step's error and rightness; `f` its fairness (`fair_of`)."""
+  step's error and rightness; `f` its fairness (`fair_of`). Beside the bars,
+  chosen after their results: where the path ends (its last waypoint, of the
+  first sample) against `line_deg`, the straight line to the target's pose
+  (a path that eases into a turn steers by a waypoint that shows a part of
+  it)."""
   out: dict = {}
   if d is not None:
     out["near"], out["anywhere"] = pick_right(d, tg, True), pick_right(d, tg, False)
@@ -1393,6 +1398,23 @@ def score_one(d: np.ndarray | None, ways: np.ndarray | None, tg: dict, f: dict, 
     err = abs(wrap_deg(step_bearing_deg(ways, k) - tg["targetBearingDeg"]))
     out["stepErrDeg"], out["step"] = err, err <= STEP_DEG
     out["turning"] = abs(tg["targetBearingDeg"]) > STEP_DEG
+    if line_deg is not None:
+      end = abs(wrap_deg(step_bearing_deg(ways, ways.shape[1] - 1) - line_deg))
+      out["endErrDeg"], out["end"] = end, end <= STEP_DEG
+  return out
+
+
+def target_lines(index: dict, rows: dict) -> dict[str, float]:
+  """Each query's straight line to its target's remembered pose, deg off its
+  heading (left positive)."""
+  mem = {k: np.array([e["pose"] for e in v]) for k, v in index["memories"].items()}
+  out = {}
+  for q in index["queries"]:
+    tg = rows.get(q["name"])
+    if tg is not None and tg.get("target") is not None:
+      px, py = mem[q["memory"]][tg["target"]][:2]
+      x, y, th = q["pose"]
+      out[q["name"]] = wrap_deg(math.degrees(math.atan2(py - y, px - x) - th))
   return out
 
 
@@ -1405,10 +1427,13 @@ def summarise(rows: list[dict]) -> dict:
   anywhere, _ = share("anywhere")
   step, n_step = share("step")
   turn, n_turn = share("step", lambda r: r.get("turning"))
+  end, _ = share("end")
+  end_turn, _ = share("end", lambda r: r.get("turning"))
   rhos = [r["rho"] for r in rows if "rho" in r]
   return {"near": near, "anywhere": anywhere, "recognitionN": n_near,
           "rhoMedian": float(np.median(rhos)) if rhos else None, "distanceN": len(rhos),
-          "step": step, "directionN": n_step, "turning": turn, "turningN": n_turn}
+          "step": step, "directionN": n_step, "turning": turn, "turningN": n_turn,
+          "end": end, "endTurning": end_turn}
 
 
 def score(out: pathlib.Path, preds: pathlib.Path, models: list[str]) -> dict:
@@ -1417,6 +1442,7 @@ def score(out: pathlib.Path, preds: pathlib.Path, models: list[str]) -> dict:
   PREDS/scores.json and PREDS/scores.md."""
   rows = json.loads((out / "truth.json").read_text())["queries"]
   fair = json.loads((out / "fair.json").read_text())["queries"]
+  to_target = target_lines(json.loads((out / "index.json").read_text()), rows)
   result = {}
   for model in models:
     z = np.load(preds / f"{model}.npz")
@@ -1428,7 +1454,7 @@ def score(out: pathlib.Path, preds: pathlib.Path, models: list[str]) -> dict:
         continue
       d = z[f"d__{name}"] if f"d__{name}" in z.files else None
       w = z[f"w__{name}"] if f"w__{name}" in z.files else None
-      s = score_one(d, w, tg, f, STEERS_BY.get(model)) | {"place": f["place"], "name": name}
+      s = score_one(d, w, tg, f, STEERS_BY.get(model), to_target.get(name)) | {"place": f["place"], "name": name}
       per_all.append(s)
       fs = {"place": f["place"], "name": name}
       if f["recognition"] and "near" in s:
@@ -1437,6 +1463,8 @@ def score(out: pathlib.Path, preds: pathlib.Path, models: list[str]) -> dict:
         fs["rho"] = s["rhoFair"]
       if f["direction"] and "step" in s:
         fs["step"], fs["turning"], fs["stepErrDeg"] = s["step"], s["turning"], s["stepErrDeg"]
+        if "end" in s:
+          fs["end"], fs["endErrDeg"] = s["end"], s["endErrDeg"]
       per_fair.append(fs)
     result[model] = {
       "fair": {p: summarise([r for r in per_fair if p in ("all", r["place"])]) for p in ("all",) + PLACES},
@@ -1445,14 +1473,14 @@ def score(out: pathlib.Path, preds: pathlib.Path, models: list[str]) -> dict:
   (preds / "scores.json").write_text(json.dumps(result))
   pct = lambda v: "" if v is None else f"{100 * v:.0f} %"  # noqa: E731
   num = lambda v: "" if v is None else f"{v:.2f}"  # noqa: E731
-  lines = ["| model | set | recognition near | anywhere | distance: median rho | direction | at turns |",
-           "|---|---|---|---|---|---|---|"]
+  lines = ["| model | set | recognition near | anywhere | distance: median rho | direction | at turns "
+           "| beside: path's end | at turns |", "|---|---|---|---|---|---|---|---|---|"]
   for model, r in result.items():
     for which in ("fair", "every"):
       a = r[which]["all"]
       lines.append(f"| {model} | {which} | {pct(a['near'])} ({a['recognitionN']}) | {pct(a['anywhere'])} | "
                    f"{num(a['rhoMedian'])} ({a['distanceN']}) | {pct(a['step'])} ({a['directionN']}) | "
-                   f"{pct(a['turning'])} ({a['turningN']}) |")
+                   f"{pct(a['turning'])} ({a['turningN']}) | {pct(a['end'])} | {pct(a['endTurning'])} |")
   lines += ["", "By type of place, over the fair queries: recognition near (queries) / median rho (queries) / "
             "direction (queries)", "", "| model | " + " | ".join(PLACES) + " |", "|---|" + "---|" * len(PLACES)]
   for model, r in result.items():
@@ -1487,11 +1515,11 @@ def compare(preds: pathlib.Path, against: pathlib.Path) -> dict:
   direction paired query by query (`paired`), distance as each side's
   median rho over the queries fair for it on both."""
   base, changed = (json.loads((p / "scores.json").read_text()) for p in (against, preds))
-  out, lines = {}, ["| model | near: before → after (lost, gained) | anywhere | median rho | direction |",
-                    "|---|---|---|---|---|"]
+  out, lines = {}, ["| model | near: before → after (lost, gained) | anywhere | median rho | direction "
+                    "| beside: path's end |", "|---|---|---|---|---|---|"]
   for model in [m for m in changed if m in base]:
     b, c = base[model]["queries"], changed[model]["queries"]
-    r = {k: paired(b, c, k) for k in ("near", "anywhere", "step")}
+    r = {k: paired(b, c, k) for k in ("near", "anywhere", "step", "end")}
     was = {q["name"]: q["rho"] for q in b if "rho" in q}
     now = {q["name"]: q["rho"] for q in c if "rho" in q}
     both = sorted(set(was) & set(now))
@@ -1505,7 +1533,8 @@ def compare(preds: pathlib.Path, against: pathlib.Path) -> dict:
       return f"{100 * p['before']:.0f} → {100 * p['after']:.0f} % ({p['lost']}, {p['gained']}; {p['n']})"
     rho = r["rho"]
     rho_cell = f"{rho['before']:.2f} → {rho['after']:.2f} ({rho['n']})" if rho["n"] else ""
-    lines.append(f"| {model} | {cell(r['near'])} | {cell(r['anywhere'])} | {rho_cell} | {cell(r['step'])} |")
+    lines.append(f"| {model} | {cell(r['near'])} | {cell(r['anywhere'])} | {rho_cell} | {cell(r['step'])} "
+                 f"| {cell(r['end'])} |")
   (preds / "compare.json").write_text(json.dumps(out, indent=1))
   (preds / "compare.md").write_text("\n".join(lines) + "\n")
   print("\n".join(lines))
@@ -1522,7 +1551,7 @@ def main() -> int:
   ap.add_argument("--eye", type=pathlib.Path, help="the eye's pictures of the queries and the memories")
   ap.add_argument("--sheet", type=pathlib.Path, help="where --fair draws its contact sheet")
   ap.add_argument("--score", type=pathlib.Path, help="the models' predictions (MODEL.npz), scored into it")
-  ap.add_argument("--models", default="gnm,vint,nomad,strnet,omnivla_edge,megaloc,eigenplaces")
+  ap.add_argument("--models", default="gnm,vint,nomad,strnet,omnivla_edge,omnivla,megaloc,eigenplaces")
   ap.add_argument("--reference", action="store_true", help="today's matcher and planner at the fair queries")
   ap.add_argument("--only", type=int, default=0, help="--reference on the first so many queries a memory (a check)")
   ap.add_argument("--robot-set", action="store_true", help="the other robot in sight: OUT/set_robot, views_robot.json")

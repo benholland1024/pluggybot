@@ -90,6 +90,19 @@ def test_a_step_is_right_within_thirty_degrees_of_the_way_and_a_way_over_thirty_
   # the step is the waypoint the model's own code steers by, never another
   ways[0, 4] = (1.0, -1.0)
   assert vm.score_one(None, ways, tg, f, 4)["stepErrDeg"] == pytest.approx(85.0)
+  # beside: where the path ends, its last waypoint, against the straight line to the target
+  ways[0, 7] = (1.0, math.tan(math.radians(5.0)))
+  s = vm.score_one(None, ways, tg, f, 2, line_deg=-20.0)
+  assert s["endErrDeg"] == pytest.approx(25.0) and s["end"]
+  assert "end" not in vm.score_one(None, ways, tg, f, 2)
+
+
+def test_the_line_to_a_target_is_measured_off_the_querys_heading():
+  index = {"memories": {"A": [{"pose": [0.0, 0.0, 0.0]}, {"pose": [1.0, 1.0, 0.0]}]},
+           "queries": [{"name": "q", "memory": "A", "pose": [0.0, 1.0, math.pi / 2]},
+                       {"name": "far", "memory": "A", "pose": [0.0, 0.0, 0.0]}]}
+  rows = {"q": {"target": 1}, "far": None}
+  assert vm.target_lines(index, rows) == {"q": pytest.approx(-90.0)}   # east of a robot facing north: its right
 
 
 def test_a_change_is_counted_on_the_queries_both_sides_scored_and_each_flip_counted():

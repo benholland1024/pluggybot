@@ -16334,6 +16334,99 @@ strict bar; no model we could serve gets there, though none was tried on lit
 frames. The near field stays the D435's: every camera model invents surfaces
 near the robot and misses what stands in its way.
 
+## Remembered views, scored (issue #817)
+
+Stage 1 asked whether an off-the-shelf model could find the way from
+remembered views instead of the hand-built map (`scripts/visual_memory.py`;
+the plan, its bars and the report are on #817). Each robot's first walks
+through the served house are its memory, a view every 0.5 m at the true
+poses of #816 round 2's dense logs; the other walks are the queries, each
+with the frames a model reads before it. The site's eye page draws every
+picture as `look` does, standing still at the pose. A query counts for a
+score only where the view it is scored against shares a thing with it (a
+piece of furniture, a framed picture, a door, a tag) on 1 % of both
+pictures. Today's LIDAR matcher and planner, on maps laid at the true poses,
+are scored at the same poses as the reference.
+
+![The other robot 2 m ahead: the query, the right remembered view, and GNM's
+pick from the whole memory, 15.5, 8.2 and 19.0 m away](figures/visual_memory_robot.png)
+
+(The pictures, every model's predictions, their runners and the report:
+`~/pluggybot-training/issue-817/`.)
+
+- **Recognition near where the robot is passes; steering does not.** Every
+  model (GNM, ViNT, NoMaD, STRNet, OmniVLA-edge, and the place-recognition
+  models MegaLoc and EigenPlaces) picks a right view among the 9 round the
+  true one in 91-94 % of the fair queries (chance is 38 %), and all but
+  OmniVLA-edge rank distance as the walk does (median rank correlation
+  0.89-0.94). None steers: a step straight ahead is right in 89 % of the
+  fair queries, and the models, OmniVLA's 7.5 billion parameters included,
+  are at 76-89 %, and at 2-5 of the 15 turns.
+- **A path that eases into a turn steers by a point that shows a part of
+  it.** The bar's step is the waypoint each model's code steers by, against
+  the shortest way 0.5 m out, which turns at once: at a turn of 43 deg that
+  point turns 5-14 deg, but GNM's last waypoint turns 27 deg and NoMaD's
+  33 deg. Read where the path ends, against the straight line to the target
+  (`score_one`'s `end`, beside the bars, chosen after their results), GNM and
+  ViNT are right in 91-92 % and at 9-10 of the 15 turns. OmniVLA and
+  OmniVLA-edge barely turn anywhere along their paths (6 deg at most).
+- **The headline is carried by the second building.** Its lobby and
+  storeroom hold a third of the fair queries, walked straight and walked
+  often, and there GNM, ViNT and NoMaD are right every time. In the rooms
+  recognition near is 75-88 % and in the doorways a step is right in
+  60-70 %, where the matcher and planner are right every time. Read the rows
+  by place (`scores.md`).
+- **The other robot in sight breaks recognition anywhere** (2 m ahead,
+  covering 9-19 % of the picture; the pictures match the headline's pixel
+  for pixel outside it). On the same queries recognition near holds within
+  6 points, but anywhere falls from 92 % to 57 % for GNM and NoMaD, their
+  wrong picks scattered over the house a median 8 m off. The
+  place-recognition models hold better (MegaLoc 93 to 88 %). The served
+  LIDAR drops the other robot's returns from its scan
+  (`Lidar.exclude_robot`), so the matcher meets it only as the walls it
+  hides: its strict placement went from 95.8 to 94.6 % (92.6 % with the
+  returns kept).
+- **Moving the furniture changes the models' answers on a few queries**
+  (the couch, bed, counter, table and plants moved 0.3-0.6 m and turned up
+  to 30 deg, the counter's cupboard door open): 44 of the 50 fair queries'
+  pictures changed on 1 % or more, and each model's answers changed on at
+  most four. The matcher still brings the robot in from 40 cm off every
+  time, but its strict placement falls from 96.5 to 85.8 %.
+- **A wide lens helps every model** (83 deg across against the navigation
+  camera's 53, on Luca's memory and its queries, scored as the headline
+  judged them fair): recognition anywhere rises (OmniVLA-edge 84 to 95 %),
+  GNM's and ViNT's steps from 88 to 94 %, and their paths' ends point the
+  way in 99 % and at 7 of the 8 turns.
+- **Light and shadow change little** (#816's lamps and shadowed sun, on
+  Luca's memory and its queries again): the pictures darken (the shared
+  things' median brightness 40 against 67), recognition moves 4 points at
+  most either way, no model's steps get worse by more than one query of
+  68, and STRNet's go from 76 to 91 %; much the same on the 102 queries
+  whose things stay visible in the shadows by #816's rule.
+- **The small models need little.** One decision (the window's 9
+  comparisons in one batch and the step, the pictures already decoded)
+  took GNM 9 ms and ViNT 23 ms on the dev box's GTX 1660 SUPER, NoMaD,
+  STRNet and OmniVLA-edge 73-77 ms; on its processor alone (6 cores)
+  0.04 s, 0.29 s and 0.49-0.79 s. OmniVLA took 0.22 s on an RTX 3090 and
+  15 GB of its memory. ⚠ Time on a quiet box: under a load of 10-15, GNM on
+  the processor read 2.5 s.
+- **Traps the stage found.** Every framed picture's meshes have the same
+  names, so a thing is keyed by its body and a picture by its wall's picture
+  group (`thing_of`): keyed by mesh, every picture in the house was one
+  thing, and the count of fair queries that turn nearly doubled. A floor
+  read by a ray straight down where the last query's robot stood reads its
+  head (`floor_for_other`). In a world that sleeps (`sleeping.enable`), a
+  static body's pose written to the model moves nothing until the data is
+  reset (`changed_world`). A site checkout copied with hard links (`cp -al`)
+  under a running dev server reloads the eye page and kills its shoot.
+
+What is true now: off the shelf, no model steers by remembered views where
+the house turns, at any size from 9 million to 7.5 billion parameters; the
+small ones know which remembered view they stand at about as well as the
+place-recognition models, until another robot stands in the picture. The
+LIDAR's matcher and planner stay. Whether a path that eases into a turn
+clears a doorway in a closed loop is not yet measured.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
