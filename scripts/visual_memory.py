@@ -73,6 +73,11 @@ TARGET_AHEAD, LOOK_M, STEP_DEG = 2, 0.5, 30.0
 #: robot's half-width (0.54 m across the shoulders), and searched SNAP_M at
 #: most for a free cell where a pose stands in the widening.
 CELL_M, BLOCK_Z_M, HALF_WIDTH_M, SNAP_M = 0.05, 0.25, 0.27, 0.4
+#: The true way's heading is read only from a pose within SNAP_HEADING_M of
+#: its free cell's middle (a cell's own rounding is 3.5 cm at most, 5.5 deg
+#: of heading at LOOK_M): from a pose snapped out of the widening, a look
+#: LOOK_M on points elsewhere than from where the robot stood.
+SNAP_HEADING_M = 0.05
 #: The grid covers every pose drawn and MARGIN_M round them, m; the cast
 #: starts CAST_Z_M up, over every wall (MuJoCo's house has no ceilings).
 MARGIN_M, CAST_Z_M = 3.0, 3.0
@@ -209,6 +214,24 @@ class Ways:
     s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 1])))])
     k = int(min(np.searchsorted(s, look_m), len(pts) - 1))
     return math.atan2(pts[k, 1] - pts[0, 1], pts[k, 0] - pts[0, 0])
+
+
+def way_truth(ways: Ways, pose, goals_xy, target_xy) -> tuple[list[float | None], float | None]:
+  """From `pose`: the true length of the shortest way to each goal (None
+  where there is none) and the world heading, rad, of the way to the target
+  (None where there is none, or where the pose stands further than
+  `SNAP_HEADING_M` from its free cell)."""
+  src, dist, pred = ways.from_(pose[0], pose[1])
+  goal_m = []
+  for gx, gy in goals_xy:
+    c = None if src is None else ways.cell(gx, gy)
+    goal_m.append(None if c is None or not np.isfinite(dist[c]) else float(dist[c]))
+  heading = None
+  if src is not None and target_xy is not None and math.dist(ways.xy(src), pose[:2]) <= SNAP_HEADING_M:
+    c = ways.cell(target_xy[0], target_xy[1])
+    if c is not None and np.isfinite(dist[c]):
+      heading = ways.heading_out(src, pred, c)
+  return goal_m, heading
 
 
 def thing_of(e: dict) -> str | None:
@@ -428,17 +451,9 @@ def truth(out: pathlib.Path) -> None:
     if tg is None:
       rows[q["name"]] = None
       continue
-    src, dist, pred = ways.from_(q["pose"][0], q["pose"][1])
-    goal_m = []
-    for g in tg["goals"]:
-      c = None if src is None else ways.cell(P[g, 0], P[g, 1])
-      goal_m.append(None if c is None or not np.isfinite(dist[c]) else float(dist[c]))
-    heading = None
-    if src is not None and tg["target"] is not None:
-      c = ways.cell(P[tg["target"], 0], P[tg["target"], 1])
-      if c is not None and np.isfinite(dist[c]):
-        heading = ways.heading_out(src, pred, c)
-    if src is None or heading is None:
+    goal_m, heading = way_truth(ways, q["pose"], [P[g, :2] for g in tg["goals"]],
+                                None if tg["target"] is None else P[tg["target"], :2])
+    if heading is None:
       unreachable += 1
     tg["goalM"] = goal_m
     tg["targetBearingDeg"] = None if heading is None else wrap_deg(math.degrees(heading - q["pose"][2]))
@@ -446,9 +461,10 @@ def truth(out: pathlib.Path) -> None:
   (out / "truth.json").write_text(json.dumps({"queries": rows, "constants": {
     "RIGHT_M": RIGHT_M, "RIGHT_DEG": RIGHT_DEG, "WINDOW": WINDOW, "GOALS": GOALS, "MIN_GOALS": MIN_GOALS,
     "TARGET_AHEAD": TARGET_AHEAD, "LOOK_M": LOOK_M, "STEP_DEG": STEP_DEG, "CELL_M": CELL_M,
-    "BLOCK_Z_M": BLOCK_Z_M, "HALF_WIDTH_M": HALF_WIDTH_M, "SNAP_M": SNAP_M}}))
+    "BLOCK_Z_M": BLOCK_Z_M, "HALF_WIDTH_M": HALF_WIDTH_M, "SNAP_M": SNAP_M,
+    "SNAP_HEADING_M": SNAP_HEADING_M}}))
   n_right = sum(r is not None for r in rows.values())
-  print(f"{len(rows)} queries: {n_right} with a right view, {unreachable} of them with no way to a target; "
+  print(f"{len(rows)} queries: {n_right} with a right view, {unreachable} of them with no way to a target read; "
         f"grid {blocked.shape[1]} x {blocked.shape[0]} cells, {blocked.mean():.2f} in the way -> {out}")
 
 
@@ -1112,13 +1128,21 @@ def move_furniture(m, d, avoid: np.ndarray, names=MOVED_BODIES, skip=()) -> list
   """Move the bodies `names` by `MOVE_SEED` (the model's poses are written;
   `changed_world` puts them in the world): each draw is kept if its
   footprint meets no geom drawn standing in its way (`IN_WAY_M`), but those
-  of the bodies `skip` (the robots, away), no body moved already, and no
-  robot at a pose of `avoid` (x, y rows, each a disc of `HALF_WIDTH_M`).
-  Returns each body's move."""
+  of the bodies `skip` (the robots, away), no geom of another moved body,
+  and no robot at a pose of `avoid` (x, y rows, each a disc of
+  `HALF_WIDTH_M`). A body is checked by its own geoms, so one with a child
+  body (moved with it, unchecked) or with no geom is refused. Returns each
+  body's move."""
   import mujoco
   rng = np.random.default_rng(MOVE_SEED)
   robots = set(skip)
   moving = {m.body(n).id for n in names}
+  for b in moving:
+    kids = [m.body(c).name for c in range(m.nbody) if c != b and int(m.body_parentid[c]) == b]
+    if kids or not m.body_geomnum[b]:
+      raise ValueError(f"{m.body(b).name}: a moved body is checked by its own geoms "
+                       f"({int(m.body_geomnum[b])}), and it has child bodies {kids}")
+  own = lambda b: range(int(m.body_geomadr[b]), int(m.body_geomadr[b] + m.body_geomnum[b]))  # noqa: E731
   mujoco.mj_forward(m, d)
   # everything that may stand in the way, as it stands (a body not yet
   # moved where it is; one moved, where it went)
@@ -1130,10 +1154,8 @@ def move_furniture(m, d, avoid: np.ndarray, names=MOVED_BODIES, skip=()) -> list
     if m.geom_group[g] > 2 or m.geom_rgba[g][3] == 0:
       continue
     others[g] = geom_extent(m, g, d.geom_xpos[g], d.geom_xmat[g].reshape(3, 3))
-  placed = {}
-  for b in moving:
-    g = int(m.body_geomadr[b])
-    placed[b] = geom_extent(m, g, d.geom_xpos[g], d.geom_xmat[g].reshape(3, 3))
+  placed = {b: [geom_extent(m, g, d.geom_xpos[g], d.geom_xmat[g].reshape(3, 3)) for g in own(b)]
+            for b in moving}
   moves = []
   for name in names:
     b = m.body(name).id
@@ -1145,20 +1167,20 @@ def move_furniture(m, d, avoid: np.ndarray, names=MOVED_BODIES, skip=()) -> list
       pos = pos0 + [dist * math.cos(angle), dist * math.sin(angle), 0.0]
       quat = quat_mul(yaw_quat(math.radians(turn)), quat0)
       mat = quat_mat(quat)
-      ext = [geom_extent(m, g, pos + mat @ m.geom_pos[g], mat @ quat_mat(m.geom_quat[g]))
-             for g in range(int(m.body_geomadr[b]), int(m.body_geomadr[b] + m.body_geomnum[b]))]
+      ext = [geom_extent(m, g, pos + mat @ m.geom_pos[g], mat @ quat_mat(m.geom_quat[g])) for g in own(b)]
       lo = min(e[1] for e in ext)
       hits = [m.geom(g).name or m.body(int(m.geom_bodyid[g])).name for g, (poly, zlo, zhi) in others.items()
               if zhi > lo + IN_WAY_M and any(zlo < e[2] and polygons_meet(poly, e[0]) for e in ext)]
-      hits += [m.body(o).name for o, (poly, zlo, zhi) in placed.items() if o != b and zhi > lo + IN_WAY_M
-               and any(zlo < e[2] and polygons_meet(poly, e[0]) for e in ext)]
+      hits += [m.body(o).name for o, exts in placed.items() if o != b
+               and any(zhi > lo + IN_WAY_M and zlo < e[2] and polygons_meet(poly, e[0])
+                       for poly, zlo, zhi in exts for e in ext)]
       robot = any(distance_to(e[0], p) <= HALF_WIDTH_M for e in ext for p in avoid)
       if not hits and not robot:
         kept = {"body": name, "tries": k + 1, "moveM": float(dist), "towardDeg": math.degrees(angle),
                 "turnDeg": float(turn), "pos": [float(v) for v in pos], "quat": [float(v) for v in quat],
                 "was": {"pos": [float(v) for v in pos0], "quat": [float(v) for v in quat0]}}
         m.body_pos[b], m.body_quat[b] = pos, quat
-        placed[b] = ext[0]
+        placed[b] = ext
         break
       for h in hits or ["a robot's pose"]:
         why[h] = why.get(h, 0) + 1

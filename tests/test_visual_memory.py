@@ -166,6 +166,18 @@ def test_the_planner_prices_the_walk_around_a_wall_and_steps_toward_the_way_roun
   assert planner.step_world_deg((1.0, 3.0), (4.0, 3.0)) > 30.0  # toward the gap, north
 
 
+def test_the_ways_heading_is_read_only_from_a_pose_on_the_free_floor():
+  blocked = np.zeros((40, 40), bool)
+  blocked[:, :10] = True                                    # a wall's widening west of x = 0.5
+  ways = vm.Ways(blocked, 0.0, 0.0)
+  lengths, heading = vm.way_truth(ways, (1.0, 1.0, 0.0), [(1.5, 1.0)], (1.5, 1.0))
+  assert lengths == [pytest.approx(0.5)] and heading == pytest.approx(0.0)
+  # 0.3 m into the widening: the way is measured from the free cell it snaps
+  # to, but its heading there (north) is not what the robot saw (59 deg)
+  lengths, heading = vm.way_truth(ways, (0.2, 1.0, 0.0), [(1.5, 1.0)], (0.5, 1.5))
+  assert lengths == [pytest.approx(1.0)] and heading is None
+
+
 @pytest.fixture(scope="module")
 def pair():
   return vm.pair_world()
@@ -180,9 +192,9 @@ def test_the_floor_under_the_other_robots_spot_is_read_with_it_away(pair):
   assert vm.floor_for_other(m, d, x, y) == pytest.approx(0.0, abs=0.02)
 
 
-def _room(walls=()):
-  """A couch on a rug, walls (x, y, half-length along x, along y), and a
-  cupboard's door on its hinge."""
+def _room(walls=(), extra=""):
+  """A couch on a rug, walls (x, y, half-length along x, along y), a
+  cupboard's door on its hinge, and the bodies `extra` (MJCF)."""
   import mujoco
   from pluggybot import sleeping
   slabs = "".join(f'<body name="wall_{i}" pos="{x} {y} 1.2"><geom type="box" size="{hx} {hy} 1.2"/></body>'
@@ -190,7 +202,7 @@ def _room(walls=()):
   xml = f"""<mujoco><worldbody>
     <body name="furniture_couch" pos="0 0 0.25"><geom type="box" size="0.5 0.35 0.25"/></body>
     <body name="rug" pos="0 0 0.005"><geom type="box" size="3 3 0.005"/></body>
-    {slabs}
+    {slabs}{extra}
     <body name="cupboard" pos="3 3 0.5"><geom type="box" size="0.1 0.1 0.1"/>
       <body name="door_door" pos="0.1 0 0"><joint name="door_hinge" type="hinge" axis="0 0 -1" range="0 1.75"/>
         <geom type="box" size="0.01 0.1 0.1" pos="0 0.1 0"/></body></body>
@@ -234,6 +246,31 @@ def test_furniture_moved_is_drawn_again_until_clear_of_every_pose_the_set_draws_
   (mv,) = vm.move_furniture(m, d, avoid, names=("furniture_couch",))
   assert mv["tries"] > 1 and set(mv["metBefore"]) == {"a robot's pose"}
   assert min(vm.distance_to(_couch_where(m, mv), p) for p in avoid) > vm.HALF_WIDTH_M
+
+
+#: 0.1 m off the couch's east, west and north sides, the side walls stopping
+#: 0.05 m short of its south, and a wall 0.42 m south of it: the table's
+#: second geom fills the gap between, its first far off, and can slide only
+#: east or west under the side walls' ends, closing the couch's south
+#: wherever it goes
+SHORT = ((0.62, 0.8, 0.02, 1.2), (-0.62, 0.8, 0.02, 1.2), (0.0, 0.47, 2.0, 0.02), (0.0, -0.79, 3.0, 0.02))
+TABLE_UNDER = ('<body name="furniture_table" pos="3 -3 0.25"><geom type="box" size="0.05 0.05 0.25"/>'
+               '<geom type="box" size="0.58 0.15 0.25" pos="-3 2.4 0"/></body>')
+
+
+def test_furniture_moved_is_kept_clear_of_every_geom_of_another_moved_body_before_and_after_its_move(monkeypatch):
+  monkeypatch.setattr(vm, "MOVE_M", (0.3, 0.3))   # every draw 0.3 m, unturned
+  monkeypatch.setattr(vm, "TURN_DEG", 0.0)
+  for names in (("furniture_couch", "furniture_table"), ("furniture_table", "furniture_couch")):
+    m, d = _room(SHORT, TABLE_UNDER)
+    with pytest.raises(RuntimeError, match="furniture_couch: no move clear"):
+      vm.move_furniture(m, d, np.zeros((0, 2)), names=names)
+
+
+def test_a_body_with_a_child_body_is_not_moved():
+  m, d = _room()   # the cupboard's door is a body of its own, the check would leave it out
+  with pytest.raises(ValueError, match="cupboard"):
+    vm.move_furniture(m, d, np.zeros((0, 2)), names=("cupboard",))
 
 
 def test_the_changed_world_puts_the_furniture_where_it_went_and_opens_the_door_and_puts_both_back():
