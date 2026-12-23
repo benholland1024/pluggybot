@@ -16442,11 +16442,10 @@ What is true now: off the shelf, no model steers by remembered views where
 the house turns, at any size from 9 million to 7.5 billion parameters; the
 small ones pick the remembered view they stand at, among those nearby, as
 well as the place-recognition models; searching the whole memory, GNM and
-STRNet fall about 6 points behind EigenPlaces (ViNT and NoMaD level with it
-within noise), and GNM and NoMaD far behind with another robot in the
-picture.
-The LIDAR's matcher and planner stay. Whether a path that eases into a turn
-clears a doorway in a closed loop is not yet measured.
+STRNet fall about 6 points behind EigenPlaces (ViNT and NoMaD about 3, which
+could be chance), and GNM and NoMaD far behind with another robot in the
+picture. The LIDAR's matcher and planner stay. Whether a path that eases
+into a turn clears a doorway in a closed loop is not yet measured.
 
 ## Debugging workflow that worked
 
