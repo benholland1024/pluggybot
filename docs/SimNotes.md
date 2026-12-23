@@ -16364,7 +16364,8 @@ pick from the whole memory, 15.5, 8.2 and 19.0 m away](figures/visual_memory_rob
   None steers: a step straight ahead is right in 89 % of the fair queries,
   and the models, OmniVLA's 7.5 billion parameters included, are at 76-89 %
   and at 2-5 of the 15 turns; over every query, straight ahead is right in
-  78 %, the models in 71-82 % and at 14-30 % of the 176 turns.
+  78 %, the models in 71-82 % and at 14-30 % of the 176 turns (only GNM's
+  and ViNT's gains over straight ahead beyond chance, query by query).
 - **A path that eases into a turn steers by a point that shows a part of
   it.** The bar's step is the waypoint each model's code steers by, against
   the shortest way 0.5 m out, which turns at once: at a turn of 43 deg that
@@ -16381,10 +16382,11 @@ pick from the whole memory, 15.5, 8.2 and 19.0 m away](figures/visual_memory_rob
 - **The headline is carried by the second building.** Its lobby and
   storeroom, walked straight and walked often, hold a third of the fair
   recognition queries and half of the distance and direction ones, and
-  there GNM, ViNT and NoMaD are right every time. In the rooms recognition
-  near is 75-88 % and in the doorways a step is right in 60-70 %, where the
-  matcher and planner, on maps laid at the true poses, are right every
-  time. Read the rows by place (`scores.md`).
+  there GNM, ViNT and NoMaD are right every time, as is straight ahead: none
+  of its direction queries turns. In the rooms recognition near is 75-88 %
+  and in the doorways a step is right in 60-70 % (straight ahead 60 %),
+  where the matcher and planner, on maps laid at the true poses, are right
+  every time. Read the rows by place (`scores.md`).
 - **The other robot in sight breaks recognition anywhere** (2 m ahead in 88
   of 100, else as near as the floor allowed, 1.55-2.15 m; covering 9-19 % of
   the picture; 40 pictures match the headline's pixel for pixel outside a
@@ -16404,14 +16406,15 @@ pick from the whole memory, 15.5, 8.2 and 19.0 m away](figures/visual_memory_rob
   four per score (of 50 for recognition, 22 for direction) and six over
   every score. The matcher still brings the robot in from 40 cm off every
   time, but its strict placement falls from 96.5 to 85.8 %.
-- **A wide lens helps search and the step** (83 deg across against the
+- **A wide lens may help search and the step** (83 deg across against the
   navigation camera's 53, on Luca's memory and its queries, scored as the
-  headline judged them fair): recognition anywhere rises for every model
-  that searches (OmniVLA-edge 84 to 95 %), and the step for every model
-  (GNM's and ViNT's 88 to 94 %, against straight ahead's 88 %); recognition
-  near moves within 2 points and distance both ways. GNM's and ViNT's paths'
-  ends pass the end test in 99 % and at 7 of the 8 turns (straight ahead
-  87 % and none).
+  headline judged them fair): every model's search and step rise, all the
+  same way but by few queries, beyond chance only for OmniVLA-edge's search
+  (84 to 95 %) and ViNT's (89 to 96 %); GNM's and ViNT's steps go from 88
+  to 94 % (straight ahead 88 %), and NoMaD's rises one query but is right
+  at fewer turns. Recognition near moves within 2 points and distance both
+  ways. GNM's and ViNT's paths' ends pass the end test in 99 % and at 7 of
+  the 8 turns (straight ahead 87 % and none).
 - **Light and shadow change little** (#816's lamps and shadowed sun, on
   Luca's memory and its queries again): the pictures darken (the shared
   things' median brightness 40 against 67), recognition moves 5 points at
@@ -16438,8 +16441,10 @@ pick from the whole memory, 15.5, 8.2 and 19.0 m away](figures/visual_memory_rob
 What is true now: off the shelf, no model steers by remembered views where
 the house turns, at any size from 9 million to 7.5 billion parameters; the
 small ones pick the remembered view they stand at, among those nearby, as
-well as the place-recognition models, but searching the whole memory they
-fall a few points behind, and far behind with another robot in the picture.
+well as the place-recognition models; searching the whole memory, GNM and
+STRNet fall about 6 points behind EigenPlaces (ViNT and NoMaD level with it
+within noise), and GNM and NoMaD far behind with another robot in the
+picture.
 The LIDAR's matcher and planner stay. Whether a path that eases into a turn
 clears a doorway in a closed loop is not yet measured.
 
