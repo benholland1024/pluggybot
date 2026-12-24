@@ -16501,8 +16501,22 @@ step aside keep `WAYPOINT_REACHED_M`. On the 11 walks each walk was faster
 (272.6 s to 238.4 s in all), no full turn flipped mid-walk, nothing touched,
 front-stopped or fell, and doorways were crossed up to 8.3 cm off their middle
 against 6.1. The terminal approach still turned back and forth for under a
-second at two goals, 8-10 cm out. `tests/test_navigation.py` pins the law
-through `command_for` and the drive's two reaches.
+second at two goals, 8-10 cm out: standing 8 cm from both the goal's lattice
+cell and the goal, the drive steers at each by turns (once on the base walks
+too). `tests/test_navigation.py` pins the law through `command_for` and the
+drive's two reaches.
+
+Passing sooner cuts a bend, but a bend is not where a walk comes nearest a
+wall's end: the lattice rounds an end in two 45 deg bends and passes it on the
+straight between them, 0.39 m from its face. Over 384 walks of a point under
+the same law round a wall's end and through a door and on (the wall shifted
+against the lattice, 0.1 and 0.2 m thick, with and without a 0.25 s lag for the
+walker), the nearest the pose came to a face fell 0.5 cm at the median, 4.7 cm
+at most in one walk, and rose in the worst walk from 0.295 to 0.315 m (the body's
+half-width is 0.27); the front stop's box met a wall 37 times at 8 cm and never
+at 0.20. On the 11 walks the nearest to a wall cell was 0.354 m against 0.361. A
+plan's stand-in is its last waypoint, as a goal's cell is: over 120 point walks
+to one each reached it, none slower, turning half as much.
 
 ## Debugging workflow that worked
 
