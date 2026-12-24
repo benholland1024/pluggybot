@@ -243,6 +243,31 @@ def test_the_eye_is_checked_against_mujoco_over_the_pictures_middle_and_near():
   assert vr.agreement(far_eye, far_mj) == 1.0                               # the far is not compared
 
 
+def test_a_rolled_camera_is_checked_against_the_level_picture_turned_by_its_roll():
+  # MuJoCo's free camera cannot roll, and the walk's sway rolls the robot's
+  h, w = 120, 160
+  f_px = (h / 2) / math.tan(math.radians(41.0) / 2)
+  fwd = np.array([math.cos(math.radians(-20)), 0.0, math.sin(math.radians(-20))])
+  level_right = np.cross(fwd, [0.0, 0.0, 1.0])
+  level_right /= np.linalg.norm(level_right)
+  level_up = np.cross(level_right, fwd)
+  phi = math.radians(5.0)                                               # its right side 5 deg up
+  right = math.cos(phi) * level_right + math.sin(phi) * level_up
+  up = np.cross(right, fwd)
+  assert vr.roll_of({"forward": fwd.tolist(), "up": up.tolist()}) == pytest.approx(phi)
+
+  def pixel(p, r, u):
+    x, y, z = p @ r, p @ u, p @ fwd
+    return int(round(h / 2 - 0.5 - f_px * y / z)), int(round(f_px * x / z + w / 2 - 0.5))
+
+  p = 3.0 * fwd + 0.8 * level_right + 0.5 * level_up                    # 50 px off the middle
+  level = np.full((h, w), 5.0)
+  row, col = pixel(p, level_right, level_up)
+  level[row - 1:row + 2, col - 1:col + 2] = 2.0
+  assert vr.unroll(level, phi)[pixel(p, right, up)] == 2.0              # 4 px from where it is level
+  assert np.isinf(vr.unroll(level, math.radians(30))[0, 0])             # a corner the level picture lacks
+
+
 # ---- the bars ------------------------------------------------------------
 
 SIX = [f"route{i}" for i in range(6)]

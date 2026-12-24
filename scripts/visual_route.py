@@ -877,6 +877,34 @@ def house_far(m):
   return m, d
 
 
+def roll_of(cam: dict) -> float:
+  """How far the camera is turned about its axis from level, rad (positive:
+  its right side up)."""
+  f, u = np.asarray(cam["forward"], dtype=float), np.asarray(cam["up"], dtype=float)
+  r = np.cross(f, u)
+  r0 = np.cross(f, [0.0, 0.0, 1.0])
+  r0 /= np.linalg.norm(r0)
+  return math.atan2(float(r @ np.cross(r0, f)), float(r @ r0))
+
+
+def unroll(depth: np.ndarray, roll: float) -> np.ndarray:
+  """The depth a camera turned `roll` about its axis sees, from what it sees
+  level: the picture turned about its middle, the depth along the axis
+  unchanged (MuJoCo's free camera cannot roll; the walk's sway rolls the
+  robot's by a degree, enough to put up to 24 % of a view's middle more than
+  `CHECK_M` off). Pixels the level picture does not hold are infinitely far."""
+  h, w = depth.shape
+  rows, cols = np.mgrid[0:h, 0:w]
+  x, y = cols + 0.5 - w / 2, h / 2 - 0.5 - rows
+  c, s = math.cos(roll), math.sin(roll)
+  c0 = np.rint(x * c - y * s + w / 2 - 0.5).astype(int)
+  r0 = np.rint(h / 2 - 0.5 - (x * s + y * c)).astype(int)
+  inside = (c0 >= 0) & (c0 < w) & (r0 >= 0) & (r0 < h)
+  out = np.full(depth.shape, np.inf)
+  out[inside] = depth[r0[inside], c0[inside]]
+  return out
+
+
 def agreement(eye_depth: np.ndarray, mj_depth: np.ndarray) -> float:
   """The share of the picture's middle (`CHECK_MIDDLE` of each side), both
   depths nearer than `CHECK_FAR_M`, that agree within `CHECK_M`."""
@@ -923,7 +951,8 @@ def draw(out: pathlib.Path, route: str, eye: Eye) -> dict:
         (rdir / "eye" / lens / f"{i:03d}.png").write_bytes(shot["png"])
         np.savez_compressed(rdir / "eye" / lens / f"{i:03d}.npz", depth=shot["depth"], label=shot["label"])
         shots[(lens, i)] = shot
-        checks[lens].append(round(agreement(shot["depth"], _render_depth(renderer, m, d, cam)), 4))
+        level = _render_depth(renderer, m, d, cam)
+        checks[lens].append(round(agreement(shot["depth"], unroll(level, roll_of(cam))), 4))
   finally:
     renderer.close()
   things = eye.things()                 # after the pictures: every label they hold is in it
