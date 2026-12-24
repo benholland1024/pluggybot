@@ -31,6 +31,10 @@ The steps, in order (DIR is --out; R a route, or `all`):
                     DIR/R/paths.png)
   --view R ARM K    a trial in MuJoCo's viewer as recorded (`--strip`: a
                     filmstrip, DIR/R/trials/ARM_K.png)
+
+A run folder may hold DIR/settings.json, read by --fair and --batch: the
+fairness rule (`RULES`) and the lenses a route and its starts must be fair
+through, the plan's (`PLAN_SETTINGS`) when it is absent.
 """
 import argparse
 import base64
@@ -129,6 +133,13 @@ NOISE = "817probe"
 #: `FAIR_DEG` of ahead, no doorway's middle within `DOORWAY_M` of the walk
 #: between, or by a cue they share.
 ARRIVE_M, FAIR_AHEAD_M, FAIR_DEG = 1.0, 1.0, 30.0
+#: A run's fairness (DIR/settings.json, the plan's when absent): its rule,
+#: "plan", or "next" -- a view the plan's check fails passes by a cue it
+#: shares with the very next view, the one the loop steers toward -- and
+#: the lenses a route and its starts are judged fair through. A model arm
+#: flies only through those lenses.
+RULES = ("plan", "next")
+PLAN_SETTINGS = {"rule": "plan", "lenses": list(LENSES)}
 #: Progress: the furthest point of the walk the track came within this, m.
 PROGRESS_M = 0.5
 #: A crossing counts inside an opening this far past its ends, m (sampled).
@@ -246,13 +257,14 @@ def cues_of(label: np.ndarray, thing_by_id: list, door_masks: dict) -> dict[str,
 
 
 def view_verdicts(xy: np.ndarray, heading: np.ndarray, rows: list[int], walk_xy: np.ndarray,
-                  middles: np.ndarray, cues: list[dict], end) -> list[dict]:
-  """Each remembered view's fairness through one lens (the plan's rule).
+                  middles: np.ndarray, cues: list[dict], end, rule: str = "plan") -> list[dict]:
+  """Each remembered view's fairness through one lens (`rule`, `RULES`).
   Within `ARRIVE_M` of the end it needs nothing. Else take the first later
   view `FAIR_AHEAD_M` or more away (the last if none is): the view needs
   nothing if the straight line there runs within `FAIR_DEG` of ahead and
   the walk between (`walk_xy`, rows `rows[i]` to `rows[j]`) comes within
-  `DOORWAY_M` of no doorway's middle; otherwise it shares a cue with it."""
+  `DOORWAY_M` of no doorway's middle; otherwise it shares a cue with it,
+  or by the rule "next" with the very next view."""
   out = []
   for i in range(len(xy)):
     if math.dist(xy[i], end) <= ARRIVE_M:
@@ -272,6 +284,9 @@ def view_verdicts(xy: np.ndarray, heading: np.ndarray, rows: list[int], walk_xy:
       out.append(row | {"fair": True, "why": "straight"})
       continue
     common = shared(cues[i], cues[j])
+    if not common and rule == "next" and (nxt := shared(cues[i], cues[i + 1])):
+      out.append(row | {"fair": True, "shared": nxt, "why": "next view's cue"})
+      continue
     out.append(row | {"fair": bool(common), "shared": common,
                       "why": "cue" if common else "doorway, no cue" if near_door else "turn, no cue"})
   return out
@@ -280,6 +295,56 @@ def view_verdicts(xy: np.ndarray, heading: np.ndarray, rows: list[int], walk_xy:
 def start_fair(start_cues: dict, view_cues: list[dict], first: int = START_VIEWS) -> bool:
   """A start's first picture shares a cue with one of the first views."""
   return any(shared(start_cues, c) for c in view_cues[:first])
+
+
+def settings(out: pathlib.Path) -> dict:
+  """The run's fairness: DIR/settings.json over `PLAN_SETTINGS`; an unknown
+  key, rule or lens, or no lens, is refused."""
+  f = out / "settings.json"
+  s = PLAN_SETTINGS | (json.loads(f.read_text()) if f.exists() else {})
+  if set(s) != set(PLAN_SETTINGS) or s["rule"] not in RULES or not s["lenses"] or not set(s["lenses"]) <= set(LENSES):
+    raise SystemExit(f"{f}: {s} (rules {RULES}, lenses {LENSES})")
+  return s
+
+
+def judged(memory: dict, cues: dict, walk_xy: np.ndarray, s: dict) -> tuple[dict, bool]:
+  """Each lens's verdicts (`view_verdicts`) by the settings' rule, and
+  whether the route is fair: walked (`walk_ok`), and every view fair
+  through each of the settings' lenses."""
+  views = memory["views"]
+  xy = np.array([v["pose"][:2] for v in views])
+  heading = np.array([v["pose"][2] for v in views])
+  rows = [v["row"] for v in views]
+  middles = np.array(memory["allDoorways"])
+  verdicts = {lens: view_verdicts(xy, heading, rows, walk_xy, middles, cues[lens], memory["end"], s["rule"])
+              for lens in LENSES}
+  return verdicts, walk_ok(memory) and all(v["fair"] for lens in s["lenses"] for v in verdicts[lens])
+
+
+def start_ok(fair_by_lens: dict, lenses) -> bool:
+  """A start is fair through each of `lenses` (`start_fair`, lens by lens)."""
+  return all(fair_by_lens[lens]["fair"] for lens in lenses)
+
+
+def arms_for(arms, s: dict) -> list[str]:
+  """`arms` (None: every arm the settings allow) in `ARMS`' order; a model
+  arm whose lens the run's routes were not judged fair through is refused."""
+  if arms is None:
+    arms = [a for a, v in ARMS.items() if v is None or v[1] in s["lenses"]]
+  off = [a for a in arms if ARMS[a] is not None and ARMS[a][1] not in s["lenses"]]
+  if off:
+    raise SystemExit(f"{off}: no route was judged fair through {sorted({ARMS[a][1] for a in off})} ({s})")
+  return [a for a in ARMS if a in arms]
+
+
+def flown_arms(out: pathlib.Path, flown: list[str]) -> tuple[list[str], list[str]]:
+  """The arms flown, in `ARMS`' order -- the Navigator, the replay and each
+  model arm with any trial recorded -- and the trials they miss: an arm
+  flown flies every start of every route flown."""
+  def has(arm, r, k):
+    return (out / r / "trials" / f"{arm}_{k}.npz").exists()
+  arms = [a for a, v in ARMS.items() if v is None or any(has(a, r, k) for r in flown for k in range(STARTS))]
+  return arms, [f"{r}/{a}_{k}" for a in arms for r in flown for k in range(STARTS) if not has(a, r, k)]
 
 
 def start_rng(route: str) -> np.random.Generator:
@@ -970,25 +1035,20 @@ def draw(out: pathlib.Path, route: str, eye: Eye) -> dict:
 
 
 def fair(out: pathlib.Path, route: str, eye: Eye) -> dict:
-  """The route's fairness through both lenses (`view_verdicts`) -- a route
-  whose memory walk did not arrive, or fell, is not -- and its starts:
-  drawn (`draw_start`) until `STARTS` are on free floor and fair
-  (`start_fair`), `MAX_DRAWS` at most, their first pictures kept."""
+  """The route's fairness by the run's settings (`settings`, `judged`) --
+  a route whose memory walk did not arrive, or fell, is not -- and its
+  starts: drawn (`draw_start`) until `STARTS` are on free floor and fair
+  through the settings' lenses (`start_ok`), `MAX_DRAWS` at most, their
+  first pictures kept."""
   from depth_spike import _floor_under
   from depth_spike import doorways as world_doorways
   rdir = out / route
   memory = json.loads((rdir / "memory.json").read_text())
   cues = json.loads((rdir / "cues.json").read_text())["cues"]
   walk = np.load(rdir / "walk.npz")
-  views = memory["views"]
-  xy = np.array([v["pose"][:2] for v in views])
-  heading = np.array([v["pose"][2] for v in views])
-  rows = [v["row"] for v in views]
-  middles = np.array(memory["allDoorways"])
-  verdicts = {lens: view_verdicts(xy, heading, rows, walk["rows"][:, 1:3], middles, cues[lens], memory["end"])
-              for lens in LENSES}
+  cfg = settings(out)
+  verdicts, route_fair = judged(memory, cues, walk["rows"][:, 1:3], cfg)
   walked = walk_ok(memory)
-  route_fair = walked and all(v["fair"] for lens in LENSES for v in verdicts[lens])
   starts, draws = [], []
   if route_fair:
     lf, body = life(f"{NOISE}/{route}/starts")
@@ -1013,12 +1073,12 @@ def fair(out: pathlib.Path, route: str, eye: Eye) -> dict:
           shot = picture_cues(eye, through(cam0, lens), fz, doors, things)
           (sdir / f"{len(draws):02d}_{lens}.png").write_bytes(shot["png"])
           row["fair"][lens] = {"fair": start_fair(shot["cues"], cues[lens]), "cues": shot["cues"]}
-        if all(row["fair"][lens]["fair"] for lens in LENSES):
+        if start_ok(row["fair"], cfg["lenses"]):
           starts.append(row["start"])
       draws.append(row)
     body.close()
   result = {"route": route, "fair": route_fair and len(starts) == STARTS, "walked": walked,
-            "routeFair": route_fair, "verdicts": verdicts, "starts": starts, "draws": draws}
+            "routeFair": route_fair, "settings": cfg, "verdicts": verdicts, "starts": starts, "draws": draws}
   (rdir / "fair.json").write_text(json.dumps(result))
   sheet(out, route)
   return result
@@ -1164,6 +1224,7 @@ def batch(out: pathlib.Path, jobs: int, arms: list[str], eye_url: str, models_ur
 
   from pluggybot.batch import watched
   watched()
+  arms = arms_for(arms, settings(out))
   flown = json.loads((out / "flown.json").read_text())["flown"]
   todo = [(r, a, k) for a in arms for r in flown for k in range(STARTS)
           if not (out / r / "trials" / f"{a}_{k}.npz").exists()]
@@ -1214,21 +1275,17 @@ def score(out: pathlib.Path) -> dict:
   """Every trial measured, the arms against the bars (`judge`), a table,
   and each route's paths drawn."""
   flown = json.loads((out / "flown.json").read_text())["flown"]
-  results: dict = {arm: {} for arm in ARMS}
-  missing = []
-  for r in flown:
-    memory = json.loads((out / r / "memory.json").read_text())
-    walk_xy = np.load(out / r / "walk.npz")["rows"][:, 1:3]
-    for arm in ARMS:
-      for k in range(STARTS):
-        f = out / r / "trials" / f"{arm}_{k}.npz"
-        if f.exists():
-          results[arm][(r, k)] = measure(memory, walk_xy, np.load(f))
-        else:
-          missing.append(f"{r}/{arm}_{k}")
+  arms, missing = flown_arms(out, flown)
   if missing:
     print(f"{len(missing)} trials missing: {missing[:8]}")
     return {"missing": missing}
+  results: dict = {arm: {} for arm in arms}
+  for r in flown:
+    memory = json.loads((out / r / "memory.json").read_text())
+    walk_xy = np.load(out / r / "walk.npz")["rows"][:, 1:3]
+    for arm in arms:
+      for k in range(STARTS):
+        results[arm][(r, k)] = measure(memory, walk_xy, np.load(out / r / "trials" / f"{arm}_{k}.npz"))
   verdict = judge(results, flown)
   rows = {arm: {f"{r}/{k}": v for (r, k), v in res.items()} for arm, res in results.items()}
   (out / "score.json").write_text(json.dumps({"verdict": verdict, "trials": rows}, indent=1, default=str))
@@ -1378,7 +1435,7 @@ def main(argv=None) -> int:
   ap.add_argument("--eye", default="http://127.0.0.1:5195", help="the eye page's server")
   ap.add_argument("--models", default="http://127.0.0.1:5196", help="the models' server")
   ap.add_argument("--jobs", type=int, default=2)
-  ap.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
+  ap.add_argument("--arms", nargs="+", choices=list(ARMS), help="--batch: these (default: all the settings allow)")
   ap.add_argument("--strip", action="store_true", help="--view: a filmstrip, no window")
   a = ap.parse_args(argv)
   out = a.out.expanduser()

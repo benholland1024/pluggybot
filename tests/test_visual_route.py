@@ -151,6 +151,70 @@ def test_a_start_is_fair_by_a_cue_it_shares_with_one_of_the_first_three_views():
   assert not vr.start_fair({"furniture_couch": 0.1}, views)        # the fourth is too far on
 
 
+def _turn():
+  """Views every 0.5 m along x to (2, 0), then up +y to (2, 4): views 3 and 4
+  need a cue shared with view 6, the first a metre on; the rest are straight
+  or at the end."""
+  xy = np.array([(0.5 * i, 0.0) for i in range(5)] + [(2.0, 0.5 * i) for i in range(1, 9)])
+  heading = np.array([0.0] * 5 + [math.pi / 2] * 8)
+  walk = np.concatenate([np.array([(0.01 * i, 0.0) for i in range(201)]),
+                         np.array([(2.0, 0.01 * i) for i in range(1, 401)])])
+  rows = [50 * i for i in range(5)] + [200 + 50 * i for i in range(1, 9)]
+  return xy, heading, rows, walk
+
+
+def test_by_the_next_rule_a_view_the_plans_check_fails_passes_by_a_cue_shared_with_the_very_next_view():
+  xy, heading, rows, walk = _turn()
+  cues = [{} for _ in range(13)]
+  cues[3], cues[4] = {"furniture_couch": 0.1}, {"furniture_couch": 0.05}   # the next view, not the view ahead (6)
+
+  def verdict(rule):
+    return vr.view_verdicts(xy, heading, rows, walk, np.zeros((0, 2)), cues, end=(2.0, 4.0), rule=rule)[3]
+  assert (verdict("plan")["fair"], verdict("plan")["why"]) == (False, "turn, no cue")
+  v = verdict("next")
+  assert (v["fair"], v["why"], v["shared"], v["ahead"]) == (True, "next view's cue", ["furniture_couch"], 6)
+  cues[4] = {"furniture_bed": 0.2}                                   # nothing in common with the next either
+  assert (verdict("next")["fair"], verdict("next")["why"]) == (False, "turn, no cue")
+
+
+def test_a_runs_settings_are_the_plans_unless_its_folder_says_otherwise_and_nothing_unknown_passes(tmp_path):
+  assert vr.settings(tmp_path) == {"rule": "plan", "lenses": ["nav", "wide"]}
+  (tmp_path / "settings.json").write_text(json.dumps({"rule": "next", "lenses": ["wide"]}))
+  assert vr.settings(tmp_path) == {"rule": "next", "lenses": ["wide"]}
+  for bad in ({"rule": "chain"}, {"lenses": ["fisheye"]}, {"lenses": []}, {"rule": "next", "arms": ["gnm_nav"]}):
+    (tmp_path / "settings.json").write_text(json.dumps(bad))
+    with pytest.raises(SystemExit):
+      vr.settings(tmp_path)
+
+
+def test_a_route_and_its_starts_are_fair_by_the_settings_rule_and_lenses_alone_and_only_on_the_routes_walk():
+  xy, heading, rows, walk = _turn()
+  memory = {"views": [{"pose": [x, y, h], "row": r} for (x, y), h, r in zip(xy, heading, rows)],
+            "allDoorways": [], "end": (2.0, 4.0), "arrived": True, "fellT": None, "doorways": [], "way": {"turns": []}}
+  wide = [{} for _ in range(13)]
+  wide[3] = wide[4] = {"furniture_couch": 0.1}
+  wide[6] = {"furniture_couch": 0.05}
+  nav = [{} for _ in range(13)]
+  nav[3] = nav[4] = nav[5] = {"furniture_bed": 0.1}                  # the robot's camera: each next view, never view 6
+  cues = {"nav": nav, "wide": wide}
+  verdicts, ok = vr.judged(memory, cues, walk, vr.PLAN_SETTINGS)
+  assert not ok and not verdicts["nav"][3]["fair"] and verdicts["wide"][3]["fair"]
+  assert vr.judged(memory, cues, walk, {"rule": "plan", "lenses": ["wide"]})[1]
+  assert vr.judged(memory, cues, walk, {"rule": "next", "lenses": ["nav", "wide"]})[1]
+  assert not vr.judged(memory | {"fellT": 3.0}, cues, walk, {"rule": "plan", "lenses": ["wide"]})[1]
+  start = {"nav": {"fair": False}, "wide": {"fair": True}}
+  assert vr.start_ok(start, ["wide"]) and not vr.start_ok(start, ["nav", "wide"])
+
+
+def test_a_model_arm_flies_only_through_a_lens_its_routes_were_judged_fair_through():
+  wide = {"rule": "next", "lenses": ["wide"]}
+  assert vr.arms_for(None, wide) == ["navigator", "replay", "gnm_wide", "vint_wide", "gnm_wide_end"]
+  assert vr.arms_for(["vint_wide", "navigator"], wide) == ["navigator", "vint_wide"]     # in the table's order
+  with pytest.raises(SystemExit):
+    vr.arms_for(["navigator", "gnm_nav"], wide)
+  assert vr.arms_for(None, vr.PLAN_SETTINGS) == list(vr.ARMS)
+
+
 def test_the_first_six_fair_routes_fly_in_the_tables_order(tmp_path):
   names = list(vr.ROUTES)
 
@@ -168,6 +232,23 @@ def test_the_first_six_fair_routes_fly_in_the_tables_order(tmp_path):
                                  "complete": True}
   judged({r: i in (0, 2, 9, 10) for i, r in enumerate(names)})       # four: they fly
   assert vr.choose(tmp_path)["flown"] == [names[i] for i in (0, 2, 9, 10)]
+
+
+def test_the_score_takes_the_arms_flown_and_refuses_one_flown_in_part(tmp_path):
+  flown = ["a", "b"]
+
+  def fly(arm, routes=flown):
+    for r in routes:
+      (tmp_path / r / "trials").mkdir(parents=True, exist_ok=True)
+      for k in range(vr.STARTS):
+        (tmp_path / r / "trials" / f"{arm}_{k}.npz").write_bytes(b"")
+  every = lambda arm, routes=flown: [f"{r}/{arm}_{k}" for r in routes for k in range(vr.STARTS)]  # noqa: E731
+  assert vr.flown_arms(tmp_path, flown) == (["navigator", "replay"], every("navigator") + every("replay"))
+  for arm in ("navigator", "replay", "gnm_wide"):
+    fly(arm)
+  assert vr.flown_arms(tmp_path, flown) == (["navigator", "replay", "gnm_wide"], [])
+  fly("vint_wide", ["a"])                                            # flown on one route of two
+  assert vr.flown_arms(tmp_path, flown) == (["navigator", "replay", "gnm_wide", "vint_wide"], every("vint_wide", ["b"]))
 
 
 # ---- a trial, measured ---------------------------------------------------
