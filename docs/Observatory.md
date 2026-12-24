@@ -10,6 +10,30 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A waypoint before a walk's last is passed at the humanoid's turning radius, 0.20 m (#835) — opens when this PR is deployed
+
+**What the robots read** is unmoved: the change is in the drive
+(`navigator.py`, `humanoid/mission.py`) and writes no line, prompt or hello.
+
+**The change** (`HumanoidMission.WAYPOINT_PASSED_M`; SimNotes, "A replan's
+waypoint beside the robot"). A walk steered at the waypoint a replan put
+0.2-0.36 m off and 40-90 deg to one side until it was within 8 cm, and
+overshot it by 60-110 deg; the next waypoint lay on the other side, and the
+heading swung back and forth where a route bent. Now a waypoint before a
+walk's last is passed within 0.20 m, and the last keeps 8 cm. Every walk
+either robot takes changes: on #817's 11 probe walks each was faster (272.6 s
+to 238.4 s in all), and doorways were crossed up to 8.3 cm off their middle
+against 6.1.
+
+**How it is read**: a walk's time (a procedure run's `seconds` where it walks,
+and a `drive_to` step's own result), and the swing itself from the live
+stream's poses (the reader saved with #835).
+
+**What the period is for.**
+- **The acceptance**: no swing mid-walk on the live stream, and walks no slower.
+- **What would close it**: a walk that cuts a bend into something: a touch, a
+  front stop or a fall at a bend that the period before did not have.
+
 ### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — DRAFT, opens when this PR is deployed
 
 **What the robots read.** The prompt `aff39167…` (77,341 characters, 17
