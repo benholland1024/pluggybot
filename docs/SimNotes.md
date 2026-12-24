@@ -16492,25 +16492,34 @@ shares a cue (stage 1's count) with the view 1 m on, through both lenses.
 - **A free camera cannot roll.** The eye's pictures are checked against
   MuJoCo's depth from the same pose, through `depth_spike._free_cam`
   (azimuth and elevation, no roll). The walk's sway rolls the robot's camera
-  about a degree, and the two then disagreed by more than 5 cm on up to a
-  quarter of a picture's middle, in rings round its centre that tracked the
-  roll. Turned by the roll (`visual_route.unroll`), they disagree only where
-  the site draws a thing other than MuJoCo models it: furniture on legs or
-  with a mattress where MuJoCo has blocks, framed pictures off the walls,
-  the garden's fence as open rails.
+  by up to 1.4 deg (a median of 0.4), and the two then disagreed by more
+  than 5 cm on up to a quarter of a picture's middle, in rings round its
+  centre that tracked the roll. Turned by the roll (`visual_route.unroll`),
+  they disagree only where the site draws a thing MuJoCo models otherwise or
+  not at all: furniture on legs or with a mattress where MuJoCo has blocks,
+  framed pictures, the garden's fence as open rails.
 - **No candidate route was fair.** All eleven memory walks arrived through
-  the planned doorways, touching nothing, but every route has views at a
-  turn with no cue in both it and the view 1 m on. At most doorways the
-  robot turns on the spot, so the view 1 m on faces 60-120 deg away, and the
-  walls at the turns are mostly bare (the rule counts no rug). A looser rule,
-  a chain of cues from each view to the next, passes one route through both
-  lenses and four through the wide lens alone; the robot's own camera fails
-  it on ten.
+  the planned doorways, touching nothing, but every route had views with no
+  cue in both them and the view 1 m on: 58 of the 100 views asked through
+  the robot's camera, 49 through the wide lens. The Navigator walks through
+  a doorway's turn on a tight curve, so the views of one turn lie within a
+  metre and the view 1 m on faces another wall (a median of 53 deg away):
+  most failing views show a cue, a framed picture or the doorway, but not
+  the same one. Walking straight through a doorway, the doorway is often the
+  only cue, and the view 1 m on stands past it. And on most walks the
+  Navigator's heading swings back and forth (between 98 and 188 deg over 5 s
+  before the workshop's doorway, moving under a metre), which leaves views
+  facing where nothing is shared. Neighbouring views at a turn face 30 deg
+  apart, so the robot's camera (53 deg across) shares 23 deg of them and the
+  wide lens (83 deg) 53. Counted after the plan's rule failed, looser rules
+  (a view also passes if it shares a cue with the next view, or by a chain
+  to the view 1 m on) pass one route through both lenses and four through
+  the wide lens alone; the robot's own camera fails them on ten of eleven.
 
-What is true now: in the served house as the site draws it, most doorway
-turns leave a model steering by remembered views no cue in sight across the
-turn, and nothing has been flown. A check of a walking robot's picture
-against MuJoCo turns the free camera's picture by the camera's roll.
+What is true now: in the served house, at most doorway turns no cue is in
+both a remembered view and the view a metre on, and nothing has been flown.
+A check of a walking robot's picture against MuJoCo turns the free camera's
+picture by the camera's roll.
 
 ## Debugging workflow that worked
 
