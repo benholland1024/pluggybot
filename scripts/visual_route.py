@@ -33,8 +33,10 @@ The steps, in order (DIR is --out; R a route, or `all`):
                     filmstrip, DIR/R/trials/ARM_K.png)
 
 A run folder may hold DIR/settings.json, read by --fair and --batch: the
-fairness rule (`RULES`) and the lenses a route and its starts must be fair
-through, the plan's (`PLAN_SETTINGS`) when it is absent.
+fairness rule (`RULES`), the lenses every route and its starts must be fair
+through, and lenses a model arm also flies through on the routes fair
+through them (`route_lenses`), the plan's (`PLAN_SETTINGS`) when it is
+absent.
 """
 import argparse
 import base64
@@ -135,11 +137,12 @@ NOISE = "817probe"
 ARRIVE_M, FAIR_AHEAD_M, FAIR_DEG = 1.0, 1.0, 30.0
 #: A run's fairness (DIR/settings.json, the plan's when absent): its rule,
 #: "plan", or "next" -- a view the plan's check fails passes by a cue it
-#: shares with the very next view, the one the loop steers toward -- and
-#: the lenses a route and its starts are judged fair through. A model arm
-#: flies only through those lenses.
+#: shares with the very next view, the one the loop steers toward -- the
+#: lenses every route and its starts are judged fair through, and `also`,
+#: lenses a model arm flies through only on the routes whose views and
+#: starts are fair through them too (`route_lenses`).
 RULES = ("plan", "next")
-PLAN_SETTINGS = {"rule": "plan", "lenses": list(LENSES)}
+PLAN_SETTINGS = {"rule": "plan", "lenses": list(LENSES), "also": []}
 #: Progress: the furthest point of the walk the track came within this, m.
 PROGRESS_M = 0.5
 #: A crossing counts inside an opening this far past its ends, m (sampled).
@@ -299,10 +302,11 @@ def start_fair(start_cues: dict, view_cues: list[dict], first: int = START_VIEWS
 
 def settings(out: pathlib.Path) -> dict:
   """The run's fairness: DIR/settings.json over `PLAN_SETTINGS`; an unknown
-  key, rule or lens, or no lens, is refused."""
+  key, rule or lens, no lens, or a lens both needed and `also`, is refused."""
   f = out / "settings.json"
   s = PLAN_SETTINGS | (json.loads(f.read_text()) if f.exists() else {})
-  if set(s) != set(PLAN_SETTINGS) or s["rule"] not in RULES or not s["lenses"] or not set(s["lenses"]) <= set(LENSES):
+  if (set(s) != set(PLAN_SETTINGS) or s["rule"] not in RULES or not s["lenses"]
+      or not set(s["lenses"]) | set(s["also"]) <= set(LENSES) or set(s["lenses"]) & set(s["also"])):
     raise SystemExit(f"{f}: {s} (rules {RULES}, lenses {LENSES})")
   return s
 
@@ -326,25 +330,74 @@ def start_ok(fair_by_lens: dict, lenses) -> bool:
   return all(fair_by_lens[lens]["fair"] for lens in lenses)
 
 
+def chosen_starts(draws: list[dict], lenses) -> list[dict]:
+  """The draws chosen as starts: the first `STARTS` on free floor and fair
+  through each of `lenses` (`start_ok`)."""
+  return [row for row in draws if row["free"] and start_ok(row["fair"], lenses)][:STARTS]
+
+
+def route_lenses(verdicts: dict, chosen: list[dict], s: dict) -> list[str]:
+  """The lenses a fair route flies through: the settings' own, and each of
+  their `also` lenses that every one of its views (`verdicts`) and every
+  start chosen (`chosen`, each `fair` by lens) is fair through as well."""
+  return list(s["lenses"]) + [lens for lens in s["also"] if all(v["fair"] for v in verdicts[lens])
+                              and all(row["fair"][lens]["fair"] for row in chosen)]
+
+
+def lenses_of(out: pathlib.Path, flown: list[str]) -> dict[str, list[str]]:
+  """Each route flown's lenses, as `fair` judged them (`route_lenses`)."""
+  return {r: json.loads((out / r / "fair.json").read_text())["lenses"] for r in flown}
+
+
 def arms_for(arms, s: dict) -> list[str]:
   """`arms` (None: every arm the settings allow) in `ARMS`' order; a model
   arm whose lens the run's routes were not judged fair through is refused."""
+  allowed = set(s["lenses"]) | set(s["also"])
   if arms is None:
-    arms = [a for a, v in ARMS.items() if v is None or v[1] in s["lenses"]]
-  off = [a for a in arms if ARMS[a] is not None and ARMS[a][1] not in s["lenses"]]
+    arms = [a for a, v in ARMS.items() if v is None or v[1] in allowed]
+  off = [a for a in arms if ARMS[a] is not None and ARMS[a][1] not in allowed]
   if off:
     raise SystemExit(f"{off}: no route was judged fair through {sorted({ARMS[a][1] for a in off})} ({s})")
   return [a for a in ARMS if a in arms]
 
 
-def flown_arms(out: pathlib.Path, flown: list[str]) -> tuple[list[str], list[str]]:
+def arm_routes(arm: str, flown: list[str], lenses: dict) -> list[str]:
+  """The routes flown that `arm` flies: every one for the Navigator and the
+  replay, and for a model arm each one flown through its lens (`lenses`,
+  `route_lenses` by route)."""
+  return [r for r in flown if ARMS[arm] is None or ARMS[arm][1] in lenses[r]]
+
+
+def trials_to_fly(out: pathlib.Path, arms: list[str], flown: list[str], lenses: dict) -> list[tuple[str, str, int]]:
+  """Each trial of `arms` not yet recorded, arm by arm, on the routes it
+  flies (`arm_routes`): (route, arm, start)."""
+  return [(r, a, k) for a in arms for r in arm_routes(a, flown, lenses) for k in range(STARTS)
+          if not (out / r / "trials" / f"{a}_{k}.npz").exists()]
+
+
+def flown_arms(out: pathlib.Path, flown: list[str], lenses: dict) -> tuple[list[str], list[str]]:
   """The arms flown, in `ARMS`' order -- the Navigator, the replay and each
   model arm with any trial recorded -- and the trials they miss: an arm
-  flown flies every start of every route flown."""
+  flown flies every start of every route it flies (`arm_routes`)."""
   def has(arm, r, k):
     return (out / r / "trials" / f"{arm}_{k}.npz").exists()
   arms = [a for a, v in ARMS.items() if v is None or any(has(a, r, k) for r in flown for k in range(STARTS))]
-  return arms, [f"{r}/{a}_{k}" for a in arms for r in flown for k in range(STARTS) if not has(a, r, k)]
+  return arms, [f"{r}/{a}_{k}" for a in arms for r in arm_routes(a, flown, lenses) for k in range(STARTS)
+                if not has(a, r, k)]
+
+
+def verdict_groups(arms: list[str], flown: list[str], lenses: dict) -> list[tuple[list[str], list[str], list[str]]]:
+  """The arms judged together: for each set of routes an arm flies
+  (`arm_routes`; every route flown first), those routes, every arm flown on
+  all of them (counted beside, from the same starts), and the model arms
+  that fly exactly those routes (judged there, and only there)."""
+  out: list = []
+  for a in arms:
+    rs = arm_routes(a, flown, lenses)
+    if rs and all(rs != g[0] for g in out):
+      out.append((rs, [b for b in arms if set(rs) <= set(arm_routes(b, flown, lenses))],
+                  [b for b in arms if ARMS[b] is not None and arm_routes(b, flown, lenses) == rs]))
+  return out
 
 
 def start_rng(route: str) -> np.random.Generator:
@@ -453,10 +506,10 @@ def sign_test(wins: int, losses: int) -> float:
   return sum(math.comb(n, k) for k in range(wins, n + 1)) / 2 ** n
 
 
-def judge(results: dict, routes: list[str]) -> dict:
-  """The bars, for each model arm: `results[arm][(route, start)]` ->
-  {"arrived", "time", "fell", "touched"}, the Navigator's and the replay's
-  among them."""
+def judge(results: dict, routes: list[str], arms=MODEL_ARMS) -> dict:
+  """The bars, for each model arm of `arms` in `results`:
+  `results[arm][(route, start)]` -> {"arrived", "time", "fell", "touched"},
+  the Navigator's and the replay's among them."""
   trials = [(r, k) for r in routes for k in range(STARTS)]
   need = BAR_ARRIVE if len(routes) == FLOWN else math.ceil(BAR_SHARE_FEWER * len(trials))
 
@@ -483,7 +536,7 @@ def judge(results: dict, routes: list[str]) -> dict:
   out = {"routes": list(routes), "trials": len(trials), "need": need, "navigatorVsReplay": nav_vs,
          "navigatorVsReplayByStart": by_start("navigator", "replay"), "replayTestable": testable,
          "counts": {arm: {k: count(arm, k) for k in ("arrived", "fell", "touched")} for arm in results}}
-  for arm in MODEL_ARMS:
+  for arm in arms:
     if arm not in results:
       continue
     arrivals = count(arm, "arrived")
@@ -1036,10 +1089,10 @@ def draw(out: pathlib.Path, route: str, eye: Eye) -> dict:
 
 def fair(out: pathlib.Path, route: str, eye: Eye) -> dict:
   """The route's fairness by the run's settings (`settings`, `judged`) --
-  a route whose memory walk did not arrive, or fell, is not -- and its
-  starts: drawn (`draw_start`) until `STARTS` are on free floor and fair
-  through the settings' lenses (`start_ok`), `MAX_DRAWS` at most, their
-  first pictures kept."""
+  a route whose memory walk did not arrive, or fell, is not -- its starts:
+  drawn (`draw_start`) until `STARTS` are on free floor and fair through
+  the settings' lenses (`chosen_starts`), `MAX_DRAWS` at most, their first
+  pictures kept -- and the lenses it flies through (`route_lenses`)."""
   from depth_spike import _floor_under
   from depth_spike import doorways as world_doorways
   rdir = out / route
@@ -1049,7 +1102,7 @@ def fair(out: pathlib.Path, route: str, eye: Eye) -> dict:
   cfg = settings(out)
   verdicts, route_fair = judged(memory, cues, walk["rows"][:, 1:3], cfg)
   walked = walk_ok(memory)
-  starts, draws = [], []
+  draws = []
   if route_fair:
     lf, body = life(f"{NOISE}/{route}/starts")
     mission = body.mission
@@ -1061,7 +1114,7 @@ def fair(out: pathlib.Path, route: str, eye: Eye) -> dict:
     things = eye.things()
     rng = start_rng(route)
     (sdir := rdir / "starts").mkdir(exist_ok=True)
-    while len(starts) < STARTS and len(draws) < MAX_DRAWS:
+    while len(chosen_starts(draws, cfg["lenses"])) < STARTS and len(draws) < MAX_DRAWS:
       s = draw_start(rng, ALL_ROUTES[route][0])
       row = {"start": [round(v, 4) for v in s], "free": way["free"](s[0], s[1])}
       if row["free"]:
@@ -1073,12 +1126,14 @@ def fair(out: pathlib.Path, route: str, eye: Eye) -> dict:
           shot = picture_cues(eye, through(cam0, lens), fz, doors, things)
           (sdir / f"{len(draws):02d}_{lens}.png").write_bytes(shot["png"])
           row["fair"][lens] = {"fair": start_fair(shot["cues"], cues[lens]), "cues": shot["cues"]}
-        if start_ok(row["fair"], cfg["lenses"]):
-          starts.append(row["start"])
       draws.append(row)
     body.close()
-  result = {"route": route, "fair": route_fair and len(starts) == STARTS, "walked": walked,
-            "routeFair": route_fair, "settings": cfg, "verdicts": verdicts, "starts": starts, "draws": draws}
+  chosen = chosen_starts(draws, cfg["lenses"])
+  starts = [row["start"] for row in chosen]
+  ok = route_fair and len(starts) == STARTS
+  result = {"route": route, "fair": ok, "walked": walked, "routeFair": route_fair, "settings": cfg,
+            "lenses": route_lenses(verdicts, chosen, cfg) if ok else [], "verdicts": verdicts,
+            "starts": starts, "draws": draws}
   (rdir / "fair.json").write_text(json.dumps(result))
   sheet(out, route)
   return result
@@ -1226,8 +1281,7 @@ def batch(out: pathlib.Path, jobs: int, arms: list[str], eye_url: str, models_ur
   watched()
   arms = arms_for(arms, settings(out))
   flown = json.loads((out / "flown.json").read_text())["flown"]
-  todo = [(r, a, k) for a in arms for r in flown for k in range(STARTS)
-          if not (out / r / "trials" / f"{a}_{k}.npz").exists()]
+  todo = trials_to_fly(out, arms, flown, lenses_of(out, flown))
   print(f"{len(todo)} trials to fly, {jobs} at a time", flush=True)
 
   def run(job):
@@ -1272,10 +1326,12 @@ def measure(memory: dict, walk_xy: np.ndarray, z) -> dict:
 
 
 def score(out: pathlib.Path) -> dict:
-  """Every trial measured, the arms against the bars (`judge`), a table,
-  and each route's paths drawn."""
+  """Every trial measured, each group of arms against the bars on its own
+  routes (`verdict_groups`, `judge`), a table, and each route's paths
+  drawn."""
   flown = json.loads((out / "flown.json").read_text())["flown"]
-  arms, missing = flown_arms(out, flown)
+  lenses = lenses_of(out, flown)
+  arms, missing = flown_arms(out, flown, lenses)
   if missing:
     print(f"{len(missing)} trials missing: {missing[:8]}")
     return {"missing": missing}
@@ -1284,15 +1340,18 @@ def score(out: pathlib.Path) -> dict:
     memory = json.loads((out / r / "memory.json").read_text())
     walk_xy = np.load(out / r / "walk.npz")["rows"][:, 1:3]
     for arm in arms:
-      for k in range(STARTS):
-        results[arm][(r, k)] = measure(memory, walk_xy, np.load(out / r / "trials" / f"{arm}_{k}.npz"))
-  verdict = judge(results, flown)
+      if r in arm_routes(arm, flown, lenses):
+        for k in range(STARTS):
+          results[arm][(r, k)] = measure(memory, walk_xy, np.load(out / r / "trials" / f"{arm}_{k}.npz"))
+  verdict = [judge({a: {t: v for t, v in results[a].items() if t[0] in rs} for a in counted}, rs, judged_arms)
+             | {"enoughRoutes": len(rs) >= MIN_ROUTES}
+             for rs, counted, judged_arms in verdict_groups(arms, flown, lenses)]
   rows = {arm: {f"{r}/{k}": v for (r, k), v in res.items()} for arm, res in results.items()}
   (out / "score.json").write_text(json.dumps({"verdict": verdict, "trials": rows}, indent=1, default=str))
   lines = ["| arm | arrived | per route | falls | touched | front stops | median time, s |", "|---|---|---|---|---|---|---|"]
   for arm, res in results.items():
     times = [v["time"] for v in res.values() if v["time"] is not None]
-    per = " ".join(str(sum(res[(r, k)]["arrived"] for k in range(STARTS))) for r in flown)
+    per = " ".join(str(sum(res[(r, k)]["arrived"] for k in range(STARTS))) if (r, 0) in res else "-" for r in flown)
     lines.append(f"| {arm} | {sum(v['arrived'] for v in res.values())} | {per} | {sum(v['fell'] for v in res.values())} | "
                  f"{sum(v['touched'] for v in res.values())} | {sum(v['frontStops'] for v in res.values())} | "
                  f"{statistics.median(times) if times else '-'} |")

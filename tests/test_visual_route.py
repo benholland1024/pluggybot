@@ -178,10 +178,13 @@ def test_by_the_next_rule_a_view_the_plans_check_fails_passes_by_a_cue_shared_wi
 
 
 def test_a_runs_settings_are_the_plans_unless_its_folder_says_otherwise_and_nothing_unknown_passes(tmp_path):
-  assert vr.settings(tmp_path) == {"rule": "plan", "lenses": ["nav", "wide"]}
+  assert vr.settings(tmp_path) == {"rule": "plan", "lenses": ["nav", "wide"], "also": []}
   (tmp_path / "settings.json").write_text(json.dumps({"rule": "next", "lenses": ["wide"]}))
-  assert vr.settings(tmp_path) == {"rule": "next", "lenses": ["wide"]}
-  for bad in ({"rule": "chain"}, {"lenses": ["fisheye"]}, {"lenses": []}, {"rule": "next", "arms": ["gnm_nav"]}):
+  assert vr.settings(tmp_path) == {"rule": "next", "lenses": ["wide"], "also": []}
+  (tmp_path / "settings.json").write_text(json.dumps({"rule": "next", "lenses": ["wide"], "also": ["nav"]}))
+  assert vr.settings(tmp_path)["also"] == ["nav"]
+  for bad in ({"rule": "chain"}, {"lenses": ["fisheye"]}, {"lenses": []}, {"rule": "next", "arms": ["gnm_nav"]},
+              {"lenses": ["wide"], "also": ["fisheye"]}, {"lenses": ["wide"], "also": ["wide"]}, {"also": ["nav"]}):
     (tmp_path / "settings.json").write_text(json.dumps(bad))
     with pytest.raises(SystemExit):
       vr.settings(tmp_path)
@@ -206,13 +209,46 @@ def test_a_route_and_its_starts_are_fair_by_the_settings_rule_and_lenses_alone_a
   assert vr.start_ok(start, ["wide"]) and not vr.start_ok(start, ["nav", "wide"])
 
 
+def test_the_starts_are_the_first_five_draws_on_free_floor_and_fair_through_the_lenses_needed():
+  fair, unfair = {"fair": True}, {"fair": False}
+  draws = ([{"free": False}, {"free": True, "fair": {"wide": unfair, "nav": fair}}]
+           + [{"free": True, "fair": {"wide": fair, "nav": fair if i % 2 else unfair}, "i": i} for i in range(8)])
+  assert [row["i"] for row in vr.chosen_starts(draws, ["wide"])] == [0, 1, 2, 3, 4]
+  assert [row["i"] for row in vr.chosen_starts(draws, ["wide", "nav"])] == [1, 3, 5, 7]   # too few
+
+
+def test_a_route_flies_an_also_lens_only_if_its_every_view_and_every_start_chosen_is_fair_through_it():
+  s = {"rule": "next", "lenses": ["wide"], "also": ["nav"]}
+  fair, unfair = {"fair": True}, {"fair": False}
+  verdicts = {"wide": [fair] * 3, "nav": [fair] * 3}
+  chosen = [{"fair": {"wide": fair, "nav": fair}}] * vr.STARTS
+  assert vr.route_lenses(verdicts, chosen, s) == ["wide", "nav"]
+  assert vr.route_lenses(verdicts | {"nav": [fair, unfair, fair]}, chosen, s) == ["wide"]             # a view
+  assert vr.route_lenses(verdicts, chosen[1:] + [{"fair": {"wide": fair, "nav": unfair}}], s) == ["wide"]  # a start
+  assert vr.route_lenses(verdicts, chosen, vr.PLAN_SETTINGS) == ["nav", "wide"]
+
+
 def test_a_model_arm_flies_only_through_a_lens_its_routes_were_judged_fair_through():
-  wide = {"rule": "next", "lenses": ["wide"]}
+  wide = {"rule": "next", "lenses": ["wide"], "also": []}
   assert vr.arms_for(None, wide) == ["navigator", "replay", "gnm_wide", "vint_wide", "gnm_wide_end"]
   assert vr.arms_for(["vint_wide", "navigator"], wide) == ["navigator", "vint_wide"]     # in the table's order
   with pytest.raises(SystemExit):
     vr.arms_for(["navigator", "gnm_nav"], wide)
   assert vr.arms_for(None, vr.PLAN_SETTINGS) == list(vr.ARMS)
+  also = wide | {"also": ["nav"]}
+  assert vr.arms_for(None, also) == list(vr.ARMS) and vr.arms_for(["gnm_nav"], also) == ["gnm_nav"]
+
+
+def test_a_model_arm_flies_the_routes_flown_through_its_lens_and_only_trials_not_yet_recorded(tmp_path):
+  flown = ["a", "b", "c"]
+  lenses = {"a": ["wide", "nav"], "b": ["wide"], "c": ["wide", "nav"]}
+  assert vr.arm_routes("navigator", flown, lenses) == flown and vr.arm_routes("gnm_wide", flown, lenses) == flown
+  assert vr.arm_routes("gnm_nav", flown, lenses) == ["a", "c"]
+  (tmp_path / "a" / "trials").mkdir(parents=True)
+  (tmp_path / "a" / "trials" / "gnm_nav_0.npz").write_bytes(b"")
+  assert vr.trials_to_fly(tmp_path, ["replay", "gnm_nav"], flown, lenses) == (
+    [(r, "replay", k) for r in flown for k in range(vr.STARTS)]
+    + [(r, "gnm_nav", k) for r in ("a", "c") for k in range(vr.STARTS) if (r, k) != ("a", 0)])
 
 
 def test_the_first_six_fair_routes_fly_in_the_tables_order(tmp_path):
@@ -243,12 +279,28 @@ def test_the_score_takes_the_arms_flown_and_refuses_one_flown_in_part(tmp_path):
       for k in range(vr.STARTS):
         (tmp_path / r / "trials" / f"{arm}_{k}.npz").write_bytes(b"")
   every = lambda arm, routes=flown: [f"{r}/{arm}_{k}" for r in routes for k in range(vr.STARTS)]  # noqa: E731
-  assert vr.flown_arms(tmp_path, flown) == (["navigator", "replay"], every("navigator") + every("replay"))
+  lenses = {"a": ["wide", "nav"], "b": ["wide"]}
+  assert vr.flown_arms(tmp_path, flown, lenses) == (["navigator", "replay"], every("navigator") + every("replay"))
   for arm in ("navigator", "replay", "gnm_wide"):
     fly(arm)
-  assert vr.flown_arms(tmp_path, flown) == (["navigator", "replay", "gnm_wide"], [])
+  assert vr.flown_arms(tmp_path, flown, lenses) == (["navigator", "replay", "gnm_wide"], [])
   fly("vint_wide", ["a"])                                            # flown on one route of two
-  assert vr.flown_arms(tmp_path, flown) == (["navigator", "replay", "gnm_wide", "vint_wide"], every("vint_wide", ["b"]))
+  assert vr.flown_arms(tmp_path, flown, lenses) == (["navigator", "replay", "gnm_wide", "vint_wide"],
+                                                    every("vint_wide", ["b"]))
+  fly("vint_wide", ["b"])
+  fly("gnm_nav", ["a"])                                              # every route flown through its lens
+  assert vr.flown_arms(tmp_path, flown, lenses) == (["navigator", "replay", "gnm_wide", "vint_wide", "gnm_nav"], [])
+  assert vr.flown_arms(tmp_path, flown, {r: ["wide", "nav"] for r in flown})[1] == every("gnm_nav", ["b"])
+
+
+def test_each_group_of_arms_is_judged_on_its_own_routes_with_every_arm_flown_there_counted_beside():
+  arms, flown = ["navigator", "replay", "gnm_wide", "vint_wide", "gnm_nav"], ["a", "b", "c"]
+  lenses = {"a": ["wide", "nav"], "b": ["wide"], "c": ["wide", "nav"]}
+  assert vr.verdict_groups(arms, flown, lenses) == [
+    (flown, ["navigator", "replay", "gnm_wide", "vint_wide"], ["gnm_wide", "vint_wide"]),
+    (["a", "c"], arms, ["gnm_nav"])]
+  both = {r: ["wide", "nav"] for r in flown}                         # every route through both lenses: one group
+  assert vr.verdict_groups(arms, flown, both) == [(flown, arms, ["gnm_wide", "vint_wide", "gnm_nav"])]
 
 
 # ---- a trial, measured ---------------------------------------------------
@@ -417,6 +469,13 @@ def test_a_replay_the_navigator_cannot_beat_either_leaves_the_verdict_to_the_oth
   res = vr.judge({"navigator": _arm([5] * 3, routes=three), "replay": _arm([0] * 3, routes=three),
                   "gnm_wide": _arm([5] * 3, routes=three)}, three)
   assert res["need"] == 12 and not res["replayTestable"] and res["gnm_wide"]["passesPractical"]
+
+
+def test_only_the_arms_named_are_judged_and_every_arm_given_is_counted():
+  res = vr.judge({"navigator": _arm([5] * 6), "replay": _arm([0] * 6), "gnm_wide": _arm([4] * 6),
+                  "gnm_nav": _arm([2] * 6)}, SIX, ["gnm_nav"])
+  assert "gnm_wide" not in res and not res["gnm_nav"]["passesPractical"]
+  assert res["counts"]["gnm_wide"]["arrived"] == 24
 
 
 def test_the_strict_bars_round_95_percent_up_and_take_the_median_of_each_starts_ratio():
