@@ -1,7 +1,8 @@
 """#817's closed-loop probe, a reduced stage 2: GNM and ViNT steer the
 humanoid along remembered routes through doorways, against today's
-Navigator, measured and never served (docs/SimNotes.md, "Remembered routes,
-flown"; the plan and its bars are on #817, posted before any flight).
+Navigator, measured and never served (docs/SimNotes.md, "Remembered routes
+in a closed loop"; the plan and its bars are on #817, posted before any
+flight).
 
 A route (`ROUTES`) is remembered once: its map laid from LIDAR scans along
 its shortest way at true poses, today's Navigator's walk on that map from
