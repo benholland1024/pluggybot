@@ -435,7 +435,7 @@ def test_a_fall_or_the_time_limit_ends_a_model_trial():
   result, steps, _, _, _ = _model(_Mission(), on_step=fall, rec=rec)
   assert result == "fell" and steps[-1][0] == pytest.approx(0.59)
   result, steps, _, _, _ = _model(_Mission(), t_end=0.6)
-  assert result == "limit" and steps[-1][0] < 0.75
+  assert result == "limit" and steps[-1][0] == pytest.approx(0.59)   # at the limit, not the next decision
 
 
 def test_until_closes_its_routine_the_step_it_is_done():

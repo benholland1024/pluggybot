@@ -533,6 +533,8 @@ def model_routine(mission, see, decide, n_views: int, steer: int, rec, t_end: fl
     while d.time < t + DECIDE_S - 1e-9:
       if rec.fell_t is not None:
         return "fell"
+      if d.time >= t_end:
+        return "limit"
       if d.time < mission.backoff_until:
         yield from mission._backoff_routine()
       else:
