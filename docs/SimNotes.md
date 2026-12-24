@@ -16486,8 +16486,9 @@ remembered routes through doorways, against the Navigator and a blind replay
 of the remembered walk, measured and never served. A route's memory is the
 Navigator's walk on a map laid at true poses, a view kept every 0.5 m or 30
 deg turned, each drawn by the site's eye page at the camera's pose as it
-walked. A route is flown only if every view at a turn or near a doorway
-shares a cue (stage 1's count) with the view 1 m on, through both lenses.
+walked. A route is flown only if every view near a doorway, or whose view
+1 m on stands more than 30 deg to one side of the way it faces, shares a cue
+(stage 1's count) with that view, through both lenses.
 
 - **A free camera cannot roll.** The eye's pictures are checked against
   MuJoCo's depth from the same pose, through `depth_spike._free_cam`
@@ -16501,20 +16502,26 @@ shares a cue (stage 1's count) with the view 1 m on, through both lenses.
 - **No candidate route was fair.** All eleven memory walks arrived through
   the planned doorways, touching nothing, but every route had views with no
   cue in both them and the view 1 m on: 58 of the 100 views asked through
-  the robot's camera, 49 through the wide lens. The Navigator walks through
-  a doorway's turn on a tight curve, so the views of one turn lie within a
-  metre and the view 1 m on faces another wall (a median of 53 deg away):
-  most failing views show a cue, a framed picture or the doorway, but not
-  the same one. Walking straight through a doorway, the doorway is often the
-  only cue, and the view 1 m on stands past it. And on most walks the
-  Navigator's heading swings back and forth (between 98 and 188 deg over 5 s
-  before the workshop's doorway, moving under a metre), which leaves views
-  facing where nothing is shared. Neighbouring views at a turn face 30 deg
-  apart, so the robot's camera (53 deg across) shares 23 deg of them and the
-  wide lens (83 deg) 53. Counted after the plan's rule failed, looser rules
-  (a view also passes if it shares a cue with the next view, or by a chain
-  to the view 1 m on) pass one route through both lenses and four through
-  the wide lens alone; the robot's own camera fails them on ten of eleven.
+  the robot's camera, 49 through the wide lens. 51 of the 58 are at turns:
+  the Navigator walks nearly every doorway's turn on a tight curve, so the
+  views of one turn usually lie within a metre, and the view 1 m on faces
+  another wall (a median of 60 deg away; views 60 deg apart share no
+  direction through the robot's camera, 53 deg across, and about 20 deg
+  through the wide lens, 83). Most failing views show a cue of their own, a
+  framed picture or the doorway, but not the same one. The other 7 are on
+  straight walks through a doorway, where the doorway is often the only cue
+  and the view 1 m on stands in it or past it. And on ten of the eleven
+  walks the Navigator's turn command flips from full one way to full the
+  other within 1.5 s (before the workshop's doorway its heading swung
+  between 82 and 196 deg and back over 5 s, ending under 80 cm on); 8 of the
+  58 failing views lie at the far end of such a swing. Counted after the
+  plan's rule failed, looser rules (a view also passes if it shares a cue
+  with the next view, or by a chain to the view 1 m on) pass four routes
+  through the wide lens and one through the robot's camera: neighbours in a
+  turn face 30 deg apart, and share 53 deg through the wide lens but 23
+  through the robot's camera. Even counted loosely, the robot's camera keeps
+  a cue across only 2 to 4 of the 13 doorway turns of 45 deg or more, the
+  wide lens 5 or 6.
 
 What is true now: in the served house, at most doorway turns no cue is in
 both a remembered view and the view a metre on, and nothing has been flown.
