@@ -1528,7 +1528,7 @@ def main(argv=None) -> int:
       res = fair(out, r, eye)
       bad = {lens: [i for i, v in enumerate(res["verdicts"][lens]) if not v["fair"]] for lens in LENSES}
       print(f"{r}: fair {res['fair']} (walked {res['walked']}, unfair views {bad}); "
-            f"{len(res['starts'])} starts in {len(res['draws'])} draws", flush=True)
+            f"{len(res['starts'])} starts in {len(res['draws'])} draws; lenses {res['lenses']}", flush=True)
     return 0
   if a.choose:
     res = choose(out)
