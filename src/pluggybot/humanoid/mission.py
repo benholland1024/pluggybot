@@ -514,6 +514,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   FRONT_STOP_RANGE = 0.40
   FRONT_HALF_M = 0.27
   BACKOFF_V = 0.3
+  #: A waypoint before a walk's last is passed this near, m: its turning
+  #: radius at its slowest walk (1 rad/s at 0.2 m/s, `command_for`). At the
+  #: rover's 8 cm a replan's waypoint 0.2-0.36 m off at 40-90 deg was
+  #: overshot 60-110 deg and the next lay on the other side: the heading swung
+  #: where a route bent (#835; SimNotes, "A replan's waypoint beside the
+  #: robot"). ⚠ Larger cuts bends more: #817's walks crossed doorways up to
+  #: 8.3 cm off their middle at 0.20, 6.1 at 8 cm.
+  WAYPOINT_PASSED_M = 0.20
   PEER_STOP_AHEAD_M, PEER_STOP_HALF_M, PEER_CLEARANCE_M = 0.75, 0.27, 0.34
   FACING_TOLERANCE = math.radians(4.0)
   PROGRESS_ALONG_ROUTE = True
