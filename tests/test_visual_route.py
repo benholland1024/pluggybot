@@ -205,6 +205,8 @@ def test_arrival_needs_the_doorways_first_and_no_fall_before_it_and_walking_on_k
   assert vr.arrived_at(t, xy, end, [], 1, None) is None              # no doorway: the wrong side of a wall
   assert vr.arrived_at(t, xy, end, counts, 1, fell_t=5.0) is None    # fell first
   assert vr.arrived_at(t, xy, end, counts, 1, fell_t=8.0) == arrived
+  assert vr.arrived_at(t, xy, end, counts, 1, None, limit_s=5.0) is None     # past the trial's limit
+  assert vr.arrived_at(t, xy, end, counts, 1, None, limit_s=6.0) == arrived
 
 
 def test_a_walk_back_through_a_doorway_is_no_doorway_walked():
@@ -228,7 +230,9 @@ def test_a_trial_is_measured_off_its_track():
   assert m["arrived"] and m["time"] == pytest.approx(6.01, abs=0.02) and not m["fell"]   # y = 2.005
   assert m["touched"] and m["frontStops"] == 1 and m["passes"] == {vr.door_name(DOOR): pytest.approx(0.1)}
   assert m["progress"] == pytest.approx(1.0) and m["placedRight"] == 0.5   # at 6 s it was by view 3
-  z["info"] = json.dumps(json.loads(z["info"]) | {"fellT": 3.0})
+  z["info"] = json.dumps(json.loads(z["info"]) | {"limitS": 5.0})          # an arm that ran past its limit
+  assert not vr.measure(memory, walk, z)["arrived"]
+  z["info"] = json.dumps(json.loads(z["info"]) | {"limitS": 8.0, "fellT": 3.0})
   assert not vr.measure(memory, walk, z)["arrived"]
 
 

@@ -328,15 +328,19 @@ def passed(events: list[tuple[float, int, int]], route_doors: list[tuple[int, in
 
 
 def arrived_at(t: np.ndarray, xy: np.ndarray, end, counts: list[tuple[float, int]], n_doors: int,
-               fell_t: float | None) -> float | None:
+               fell_t: float | None, limit_s: float | None = None) -> float | None:
   """When the robot arrived: the first moment within `ARRIVE_M` of `end`
-  with all `n_doors` passed (`counts`, from `passed`), before any fall."""
+  with all `n_doors` passed (`counts`, from `passed`), before any fall and
+  by the trial's limit (the Navigator's walk adds a hand-over's wait to its
+  own deadline)."""
   k_at = np.zeros(len(t), dtype=int)
   for tc, k in counts:
     k_at[t >= tc] = k
   ok = (np.hypot(xy[:, 0] - end[0], xy[:, 1] - end[1]) <= ARRIVE_M) & (k_at == n_doors)
   if fell_t is not None:
     ok &= t < fell_t
+  if limit_s is not None:
+    ok &= t <= limit_s + 1e-9
   idx = np.nonzero(ok)[0]
   return float(t[idx[0]]) if len(idx) else None
 
@@ -1115,7 +1119,8 @@ def fly(out: pathlib.Path, route: str, arm: str, k: int, eye: Eye, models: Model
   decisions, pictures, last_drive = [], [], None
   try:
     if arm == "navigator":
-      result = body.run(until(body.go_to_routine(ex, ey, timeout=t_end - t0), lambda: rec.fell_t is not None))
+      result = body.run(until(body.go_to_routine(ex, ey, timeout=t_end - t0),
+                              lambda: rec.fell_t is not None or float(d.time) >= t_end))
       last_drive = body.last_drive
     elif arm == "replay":
       result = body.run(replay_routine(mission, walk["steps"], rec, t_end))
@@ -1192,7 +1197,7 @@ def measure(memory: dict, walk_xy: np.ndarray, z) -> dict:
     fwd = [c for c in cs if c[1] == dw["way"]]
     passes[dw["name"]] = round(fwd[0][2], 3) if fwd else None
   counts = passed(events, [(i, dw["way"]) for i, dw in enumerate(doors)])
-  arrived = arrived_at(t, xy, memory["end"], counts, len(doors), info["fellT"])
+  arrived = arrived_at(t, xy, memory["end"], counts, len(doors), info["fellT"], info.get("limitS"))
   decisions = json.loads(str(z["decisions"]))
   for r in decisions:
     r["t"] -= info["t0"]
