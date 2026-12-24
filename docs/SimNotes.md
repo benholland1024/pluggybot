@@ -303,7 +303,8 @@ of its properties: a hard `TERMINAL_CONE` outside which `v` is exactly zero,
 and a linear distance taper inside it. `tests/test_navigation.py` integrates
 a kinematic unicycle, because the cycle is a property of the control law, not
 of MuJoCo, and pins the defect in the default law so the fix's premise cannot
-rot.
+rot. Waypoints before a walk's last met the same root on the humanoid, short of
+the orbit ("A replan's waypoint beside the robot", #835).
 
 ## The activity layer (issue #8)
 
@@ -16477,6 +16478,31 @@ OmniVLA-edge stays beyond chance once per place, and only just), and GNM
 and NoMaD fall far behind with another robot in the picture. The LIDAR's
 matcher and planner stay. Whether a path that eases into a turn clears a
 doorway in a closed loop is not yet measured.
+
+## A replan's waypoint beside the robot (issue #835)
+
+A walk plans again every 2 s, and the new plan's first waypoint (every other
+cell of the planner's 10 cm lattice from the robot's own) lies 0.2-0.36 m away.
+Where the plan bent at the robot, it lay 40-90 deg to one side: inside the
+humanoid's turning circle, which `command_for` makes about 0.2 m (at most 1
+rad/s, at least 0.2 m/s, a pivot only past 60 deg). The plain law spiralled in
+and turned 60-110 deg before it came within the rover's 8 cm, and the next
+waypoint lay on the other side: the heading swung back and forth where a route
+bent, 18 overshoots on 8 of #817's 11 probe walks (11 % of their walking) and 11
+mid-walk in a served flight of the deployed build (7 %). A point under the same
+law reached every one; the body ran a few centimetres wider (told to pivot, it
+walked on at about 0.15 m/s), passed 7 of the 18 at 8-12 cm and turned on to the
+next replan. It is the orbit's root ("Pure pursuit orbits a nearby target"),
+short of the orbit: the pivot past 60 deg stops a full loop.
+
+What is true now: a waypoint before a walk's last is passed at the body's
+`WAYPOINT_PASSED_M`, the humanoid's 0.20 m; the last, the final approach and a
+step aside keep `WAYPOINT_REACHED_M`. On the 11 walks each walk was faster
+(272.6 s to 238.4 s in all), no full turn flipped mid-walk, nothing touched,
+front-stopped or fell, and doorways were crossed up to 8.3 cm off their middle
+against 6.1. The terminal approach still turned back and forth for under a
+second at two goals, 8-10 cm out. `tests/test_navigation.py` pins the law
+through `command_for` and the drive's two reaches.
 
 ## Debugging workflow that worked
 
