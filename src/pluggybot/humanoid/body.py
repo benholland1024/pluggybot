@@ -2021,17 +2021,22 @@ class HumanoidBody(Body):
     w = self.mission.walls
     return {f"walls_{k}": n for k, n in w.counts.items()} if w is not None else {}
 
-  def forget_world(self, new_robot: bool = False, axes: bool = True) -> None:
-    """`Body.forget_world`: the map, its layer, the walls it is kept off,
-    the plan it last made, the places it found, a search its interrupt
-    stopped, a step aside under way to a spot on that map
-    (`HumanoidWay.drop_aside`), and the station as its dock last saw it,
-    in the frame the belief leaves (#801), gone; and with no LIDAR the
-    building's axes its walls taught (#837) -- but for a station's fix
-    (`axes` False: `_fix_at` weighs them itself)."""
+  def forget_world(self, new_robot: bool = False) -> None:
+    """`Body.forget_world`: the map and all `_forget_map` drops, and with no
+    LIDAR the building's axes its walls taught (#837), and at a true death
+    (`new_robot`) the gyro's offset and scale they learnt too."""
+    if self.mission.walls is not None:
+      self.mission.walls.forget(parts=new_robot)
+    self._forget_map()
+
+  def _forget_map(self) -> None:
+    """The map, its layer, the walls it is kept off, the plan it last made,
+    the places it found, a search its interrupt stopped, a step aside under
+    way to a spot on that map (`HumanoidWay.drop_aside`), and the station as
+    its dock last saw it, in the frame the belief leaves (#801), gone: all
+    `forget_world` drops but the walls' axes, which a station's fix weighs
+    itself (`_fix_at`)."""
     m = self.mission
-    if m.walls is not None and axes:
-      m.walls.forget(parts=new_robot)
     m.drop_aside()
     m.forget_map()
     m.places.forget()
@@ -2200,7 +2205,7 @@ class HumanoidBody(Body):
     if self.mission.walls is not None:
       kept = self.mission.walls.fixed(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)
       told = {"wallAxes": "kept" if kept else "forgotten"}
-    self.forget_world(axes=False)
+    self._forget_map()
     return self.mission.belief_event("fixed", (x, y, yaw), fixture="station", tags=2,
                                      atM=round(math.hypot(seen.x - x, seen.y - y), 2),
                                      moved=True, dropped=True, station=self.mission.station, **told)
