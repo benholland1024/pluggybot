@@ -587,6 +587,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: as served, or an instrument's key for a flight.
     self.noise = Noise(handle, noise)
     root = model.body(handle.root).id
+    #: Which head it was built with (#837; `model.HumanoidSpec.head`), read
+    #: off its model, never told: a head with no LIDAR flies on its cameras,
+    #: with neither the judge nor its net (both are a LIDAR's).
+    self.head_kind = hm.head_of(model, handle.prefix)
+    if self.head_kind != "lidar" and (sensors == "lidar" or judge or net):
+      raise ValueError(f"a head with no LIDAR flies on its cameras, with no judge or net "
+                       f"(sensors {sensors!r}, judge {judge}, net {net})")
     if eye is not None and sensors == "lidar":
       raise ValueError("the colour cameras' eye draws for the cameras, never beside the LIDAR")
     if (judge or net) and sensors == "lidar":
@@ -1399,7 +1406,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     x, y, yaw = self.true_pose()
     # It boots standing on the floor it maps from: its pelvis at the stand's
     # height (the walker's scan reads it before the odometry's first tick).
-    self.odo = StanceOdometry(SelfModel(), att, x, y, z=hm.stand_height(),
+    self.odo = StanceOdometry(SelfModel(hm.spec_for(self.head_kind)), att, x, y,
+                              z=hm.stand_height(),
                               terrain=None if self.head is None else self.head.under,
                               felt=None if self.head is None else self.head.feel,
                               ground_at=None if self.head is None else self.head.ground_at,

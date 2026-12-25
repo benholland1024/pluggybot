@@ -406,8 +406,10 @@ class HumanoidPlaces:
 
   def _place_detector(self):
     if self._nav_tags is None:
-      from pluggybot.perception.tags import TagDetector
-      self._nav_tags = TagDetector(self.model, self.handle.el(NAV_CAMERA))
+      from pluggybot.perception.tags import PAIR_PICTURE, TagDetector
+      # ...the camera head's whole picture (#837), every row its sensor has
+      size = PAIR_PICTURE if self.head_kind == "cameras" else {}
+      self._nav_tags = TagDetector(self.model, self.handle.el(NAV_CAMERA), **size)
     return self._nav_tags
 
   def close_places(self) -> None:

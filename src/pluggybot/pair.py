@@ -68,7 +68,8 @@ def build_pair(world: str = HUMANOID_HOME, pack: str = "demo",
                overseer_kw: dict | None = None, battery_wh: float | None = None,
                reserve_wh: float | None = None,
                constitutions_named: tuple | None = None,
-               resume=None, start_over_t: float | None = None, **life_kw) -> list:
+               resume=None, start_over_t: float | None = None, head: str = "lidar",
+               **life_kw) -> list:
   """One world, two lifecycles -- and, with `overseer`, TWO MINDS.
 
   Two of everything a robot owns, one of everything the world does:
@@ -117,7 +118,7 @@ def build_pair(world: str = HUMANOID_HOME, pack: str = "demo",
   from pluggybot.telemetry.protocol import robot_display_name
   cfg = world_config(world)
   starts = (cfg["start"], cfg["start2"])
-  model = world_spec(cfg["model"], starts[1][:2], prefix=handles[1].prefix).compile()
+  model = world_spec(cfg["model"], starts[1][:2], prefix=handles[1].prefix, head=head).compile()
   data = mujoco.MjData(model)
   if resume is None and start_over_t is not None:
     # ...on a start-over's clock from the first (#594): everything built

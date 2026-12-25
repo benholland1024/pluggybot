@@ -927,7 +927,7 @@ def trunk_clear(sm: SelfModel) -> float:
   posed, m (negative: through them; `mj_geomDistance`, as #620 measured)."""
   m, d = sm.m, sm.d
   return min(float(mujoco.mj_geomDistance(m, d, m.geom(a).id, m.geom(b).id, 0.1, None))
-             for a in UPPER_GEOMS for b in LEG_PARTS)
+             for a in sm.upper for b in LEG_PARTS)
 
 
 def arm_reach(sm: SelfModel, side: str) -> float:
@@ -1099,7 +1099,7 @@ def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
   got = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, start, memo=memo)
   if not clear or got is None:
     return got
-  near = in_trunk(side, *got)
+  near = in_trunk(side, *got, head=sm.spec.head)
   if near is None:
     return (*got, None)
   # ...the goal's other solves, as the first was solved: on the statue with
@@ -1115,7 +1115,7 @@ def _reached(sm: SelfModel, side: str, posture, q0: np.ndarray, goal: HandGoal,
     tried.append(q)
     other = _reached_from(sm, side, posture, q0, goal, pre, slack, lean, arms, q, seeded=False,
                           memo=memo)
-    if other is not None and in_trunk(side, *other) is None:
+    if other is not None and in_trunk(side, *other, head=sm.spec.head) is None:
       return (*other, None)
   return (*got, near)
 
@@ -1430,7 +1430,7 @@ def own_rooms(sm: SelfModel, side: str, q0, ways) -> np.ndarray:
   joint arriving together (`Reach._joints`), its start included; negative
   through it."""
   m, d = sm.m, sm.d
-  pairs = [(m.geom(f"{side}_{p}").id, m.geom(g).id) for p in hm.ARM_GEOMS for g in UPPER_GEOMS]
+  pairs = [(m.geom(f"{side}_{p}").id, m.geom(g).id) for p in hm.ARM_GEOMS for g in sm.upper]
   worst, prev = np.full(len(pairs), math.inf), np.asarray(q0, dtype=float)
   for w in [prev] + list(ways):
     w = np.asarray(w, dtype=float)
@@ -1446,54 +1446,53 @@ def own_room(sm: SelfModel, side: str, q0, ways) -> tuple[float, str]:
   """The least of `own_rooms`, m, and the trunk's part it comes nearest."""
   rooms = own_rooms(sm, side, q0, ways)
   i = int(np.argmin(rooms))
-  return float(rooms[i]), UPPER_GEOMS[i % len(UPPER_GEOMS)]
+  return float(rooms[i]), sm.upper[i % len(sm.upper)]
 
 
 #: The one model of itself a way is judged against its own trunk on
-#: (`own_model`): posed by an arm's joints alone, so shared.
-_OWN: SelfModel | None = None
+#: (`own_model`), a head's: posed by an arm's joints alone, so shared.
+_OWN: dict[str, SelfModel] = {}
 
 
-def own_model() -> SelfModel:
+def own_model(head: str = "lidar") -> SelfModel:
   """The model of itself an arm is judged against its own trunk on
   (`own_rooms`): posed by that arm's joints alone, apart from the
   planner's, whose pose a judgment's callers go on reading -- one for every
-  robot (`_OWN`)."""
-  global _OWN
-  if _OWN is None:
-    _OWN = SelfModel()
-  return _OWN
+  robot with `head` (`_OWN`)."""
+  if head not in _OWN:
+    _OWN[head] = SelfModel(hm.spec_for(head))
+  return _OWN[head]
 
 
-#: The one model of itself a hanging arm's draw-in is judged on (`draw_model`).
-_DRAW: SelfModel | None = None
+#: The one model of itself a hanging arm's draw-in is judged on (`draw_model`),
+#: a head's.
+_DRAW: dict[str, SelfModel] = {}
 
 
-def draw_model() -> SelfModel:
+def draw_model(head: str = "lidar") -> SelfModel:
   """The model of itself a hanging arm's draw-in is judged on
   (`Reach._draw_clear`, #798): posed whole as the robot stands at each
   judgment, apart from the planner's and `own_model`'s, whose poses their
-  callers go on reading -- one for every robot (`_DRAW`)."""
-  global _DRAW
-  if _DRAW is None:
-    _DRAW = SelfModel()
-  return _DRAW
+  callers go on reading -- one for every robot with `head` (`_DRAW`)."""
+  if head not in _DRAW:
+    _DRAW[head] = SelfModel(hm.spec_for(head))
+  return _DRAW[head]
 
 
-def in_trunk(side: str, *arms) -> dict | None:
+def in_trunk(side: str, *arms, head: str = "lidar") -> dict | None:
   """Where some arm of `arms` (each its six joints) lies within the
   robot's own trunk on its model of itself (#726; `own_rooms`, each pair of
   parts closer than `OWN_CLEAR_M`, less the `OWN_SLACK_M` two readings may
   part by): the deepest's part of the trunk ("torso", or "head" for the
   head and the LIDAR in it) and its room, m, negative through it, as #722's
   `own` says them; else None."""
-  sm = own_model()
+  sm = own_model(head)
   worst = None
   for q in arms:
     rooms = own_rooms(sm, side, np.asarray(q, dtype=float), [])
     i = int(np.argmin(rooms))
     if rooms[i] < OWN_CLEAR_M - OWN_SLACK_M and (worst is None or rooms[i] < worst[1]):
-      worst = (UPPER_GEOMS[i % len(UPPER_GEOMS)], float(rooms[i]))
+      worst = (sm.upper[i % len(sm.upper)], float(rooms[i]))
   return None if worst is None else {"part": "torso" if worst[0] == "torso" else "head",
                                      "m": round(worst[1], 3)}
 
@@ -1619,18 +1618,17 @@ def _turned1(at: float, speed: float, goal: float, dt: float) -> tuple[float, fl
   return (goal, 0.0) if there else (at + step, speed)
 
 
-#: The one model of itself a swing is posed on (`swing_model`).
-_SWING: SelfModel | None = None
+#: The one model of itself a swing is posed on (`swing_model`), a head's.
+_SWING: dict[str, SelfModel] = {}
 
 
-def swing_model() -> SelfModel:
+def swing_model(head: str = "lidar") -> SelfModel:
   """The model of itself a reach's swing is posed on, sample by sample
   (`Reach._swing`): apart from the planner's, whose statues a plan goes on
-  reading -- one for every robot (`_SWING`)."""
-  global _SWING
-  if _SWING is None:
-    _SWING = SelfModel()
-  return _SWING
+  reading -- one for every robot with `head` (`_SWING`)."""
+  if head not in _SWING:
+    _SWING[head] = SelfModel(hm.spec_for(head))
+  return _SWING[head]
 
 
 def _slerp(a: np.ndarray, b: np.ndarray, f: float) -> np.ndarray:
@@ -1717,7 +1715,7 @@ def trunk_parts(sm: SelfModel) -> list[tuple]:
   m, d = sm.m, sm.d
   ids = getattr(sm, "trunk_ids", None)
   if ids is None:
-    ids = sm.trunk_ids = [(n, m.geom(n).id) for n in UPPER_GEOMS]
+    ids = sm.trunk_ids = [(n, m.geom(n).id) for n in sm.upper]
   return [(n, _KINDS[int(m.geom_type[g])], d.geom_xpos[g].copy(),
            d.geom_xmat[g].reshape(3, 3).copy(), m.geom_size[g].copy()) for n, g in ids]
 
@@ -1755,19 +1753,18 @@ def trunk_gap(points: np.ndarray, part: tuple) -> np.ndarray:
   return np.hypot(np.maximum(side, 0.0), np.maximum(end, 0.0)) + np.minimum(np.maximum(side, end), 0.0)
 
 
-#: The one model of itself a trunk's walk is posed on (`trunk_model`).
-_TRUNK: SelfModel | None = None
+#: The one model of itself a trunk's walk is posed on (`trunk_model`), a head's.
+_TRUNK: dict[str, SelfModel] = {}
 
 
-def trunk_model() -> SelfModel:
+def trunk_model(head: str = "lidar") -> SelfModel:
   """The model of itself a posture's trunk is walked on (`Reach._trunk`):
   its own, with statues of its own -- never the planner's, whose kept
   statues and pose a later plan reads, nor `swing_model`'s -- one for every
-  robot (`_TRUNK`)."""
-  global _TRUNK
-  if _TRUNK is None:
-    _TRUNK = SelfModel()
-  return _TRUNK
+  robot with `head` (`_TRUNK`)."""
+  if head not in _TRUNK:
+    _TRUNK[head] = SelfModel(hm.spec_for(head))
+  return _TRUNK[head]
 
 
 def _past_bound(posture, deepest: tuple | None) -> bool:
@@ -1793,10 +1790,15 @@ class Reach:
   or, a hand a walk carries (`carry_q`), to its carry pose -- and `carried`
   (held there, #682)."""
 
+  #: Which head it was built with (#837; `model.head_of`), its models of
+  #: itself that head's: the LIDAR head's unless its world says otherwise.
+  head_kind = "lidar"
+
   def __init__(self, model, data, stand: StandDriver, prefix: str = "",
                key: str = "humanoid"):
     self.m, self.d, self.stand = model, data, stand
-    self.self_model = SelfModel()
+    self.head_kind = hm.head_of(model, prefix)
+    self.self_model = SelfModel(hm.spec_for(self.head_kind))
     self.arms = {s: Arm(model, data, s, prefix) for s in hm.SIDES}
     self.grippers = {s: Gripper(model, data, s, prefix, key) for s in hm.SIDES}
     #: The waist, turned to the posture's angle (`posture`'s last), its
@@ -2217,7 +2219,7 @@ class Reach:
       return None
     posture, q_pre = found[0], np.asarray(found[1], dtype=float)
     other = OTHER_SIDE[side]
-    sm = swing_model()
+    sm = swing_model(self.head_kind)
     # ...its statues the planner's: one robot's drawing, balanced alike
     sm.statues = self._planner_model().statues
 
@@ -2361,7 +2363,7 @@ class Reach:
     if tree is None:
       return None
     posture = tuple(float(v) for v in posture)
-    sm = trunk_model()
+    sm = trunk_model(self.head_kind)
     sm.statues = self._trunk_statues
     sm.q = self.self_model.q.copy()
     sm.d.qpos[:] = self.self_model.d.qpos
@@ -2672,7 +2674,7 @@ class Reach:
 
   def _planner_model(self) -> SelfModel:
     if self._planner is None:
-      self._planner = SelfModel()
+      self._planner = SelfModel(hm.spec_for(self.head_kind))
     return self._planner
 
   def posture_for(self, side: str, pos, rot=None, onward: bool = False,
@@ -3121,7 +3123,8 @@ class Reach:
             and self._trunk(posture, {**arms, **_arm(side, q_pre)}, lean, view) is not None):
           continue
         first = first or posture
-        if (in_trunk(side, q) if posture == here else in_trunk(side, q_pre, q)) is None:
+        if (in_trunk(side, q, head=self.head_kind) if posture == here
+            else in_trunk(side, q_pre, q, head=self.head_kind)) is None:
           chosen = posture
           break
       if chosen is not None:
@@ -3420,7 +3423,7 @@ class Reach:
     AT REST: there the plan's pre-grasp itself could lie in the trunk, and
     refused, our cube's set-out 7 lost its pass; since #726 a procedure's
     plan keeps it off (`plan`'s `own`), so it could be judged -- not yet."""
-    own = own_model()
+    own = own_model(self.head_kind)
     rooms: dict = {}
 
     def rooms_of(w) -> np.ndarray:
@@ -3698,7 +3701,7 @@ class Reach:
   def _posed_drawn(self) -> SelfModel:
     """The draw-in's model of itself (`draw_model`), posed as the robot
     stands."""
-    sm = draw_model()
+    sm = draw_model(self.head_kind)
     sm.q = self.self_model.q.copy()
     sm.d.qpos[:] = self.self_model.d.qpos
     mujoco.mj_kinematics(sm.m, sm.d)
@@ -3710,7 +3713,7 @@ class Reach:
     shanks, the other arm), as geom ids on `sm`."""
     m = sm.m
     other = OTHER_SIDE[side]
-    theirs = (hm.TRUNK_GEOMS + tuple(f"{s}_{g}" for s in hm.SIDES for g in hm.LEG_GEOMS[:2])
+    theirs = (hm.trunk_geoms(sm.spec) + tuple(f"{s}_{g}" for s in hm.SIDES for g in hm.LEG_GEOMS[:2])
               + tuple(f"{other}_{g}" for g in hm.ARM_GEOMS))
     return [(m.geom(f"{side}_{p}").id, m.geom(g).id) for p in hm.ARM_GEOMS for g in theirs]
 

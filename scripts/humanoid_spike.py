@@ -649,10 +649,11 @@ def leg_pose(q: dict, s: str, bend: float, lean: float = 0.0, side_lean: float =
   q[f"{s}_ankle_roll"] = side_lean
 
 
-def floor_world(scenery: str = "", payload: dict | None = None):
+def floor_world(scenery: str = "", payload: dict | None = None, head: str = "lidar"):
   """The bare robot on a floor (and any scenery), with `payload` kg held at
-  each named hand's grip point: the model and its data."""
-  spec = mujoco.MjSpec.from_string(hm.body_xml(scenery=scenery))
+  each named hand's grip point, wearing `head` (`model.HEADS`): the model
+  and its data."""
+  spec = mujoco.MjSpec.from_string(hm.body_xml(hm.spec_for(head), scenery=scenery))
   for s, kg in (payload or {}).items():
     hand = spec.body(f"{s}_hand")
     grip = next(x for x in hand.sites if x.name == f"{s}_grip")
@@ -2059,11 +2060,11 @@ def filmstrip_stage2(scene: str, out: str, every_s: float | None = None) -> None
 
 # ---- stage 2's measurements: on a bare floor, a fresh robot a trial ----------------
 
-def floor_humanoid(scenery=None, policy=None) -> Humanoid:
+def floor_humanoid(scenery=None, policy=None, head: str = "lidar") -> Humanoid:
   """The robot standing on a bare floor at the world's origin, facing +x,
-  with `scenery(spec)` round it: a measurement's world (no house to
-  compile)."""
-  spec = mujoco.MjSpec.from_string(hm.body_xml())
+  with `scenery(spec)` round it, wearing `head` (`model.HEADS`): a
+  measurement's world (no house to compile)."""
+  spec = mujoco.MjSpec.from_string(hm.body_xml(hm.spec_for(head)))
   if scenery is not None:
     scenery(spec)
   model = spec.compile()
@@ -3341,10 +3342,11 @@ TRACK_COMMANDS = ((0.5, 0.0, 0.0), (1.0, 0.0, 0.0), (1.3, 0.0, 0.0), (-0.3, 0.0,
 TRACK_SETTLE_S, TRACK_S, TRACK_TRIALS, TRACK_WAIT_S = 3.0, 6.0, 3, 1.0
 
 
-def track_row(npz: str | None, cmd, trial: int = 0) -> tuple[float, float, float]:
+def track_row(npz: str | None, cmd, trial: int = 0,
+              head: str = "lidar") -> tuple[float, float, float]:
   """The velocity walked asked `cmd`: forward and sideways in the heading it
   had when measuring began, m/s, and its turn, rad/s (the truth: ours)."""
-  m, d = floor_world()
+  m, d = floor_world(head=head)
   mujoco.mj_resetDataKeyframe(m, d, 0)
   mujoco.mj_forward(m, d)
   w = _walker(m, d, npz)
@@ -3377,13 +3379,13 @@ def _track_row(job):
   return track_row(*job)
 
 
-def track_table(npzs: list[str | None], jobs: int = 4) -> None:
+def track_table(npzs: list[str | None], jobs: int = 4, head: str = "lidar") -> None:
   """--track: each command flown by each policy on a bare floor, the mean
   of `TRACK_TRIALS`, and the asked part's spread."""
   import multiprocessing as mp
   work = [(npz, cmd, k) for npz in npzs for cmd in TRACK_COMMANDS for k in range(TRACK_TRIALS)]
   with mp.get_context("spawn").Pool(jobs, maxtasksperchild=1) as pool:
-    got = dict(zip(work, pool.map(_track_row, work)))
+    got = dict(zip(work, pool.map(_track_row, [w + (head,) for w in work])))
   print(f"TRACKING on a bare floor, each command flown from standing {TRACK_TRIALS} times, "
         f"measured over {TRACK_S:g} s after {TRACK_SETTLE_S:g} s: forward and sideways m/s, "
         f"turn rad/s, the mean, and the asked part's lowest and highest")
@@ -4091,6 +4093,9 @@ FALL_PARTS = {
   "hands": tuple(f"{s}_{g}" for s in hm.SIDES for g in ("gripper", "jaw_a_pad", "jaw_b_pad")),
   "legs": tuple(f"{s}_{g}" for s in hm.SIDES for g in ("thigh", "shank")),
 }
+#: ...and the camera head's (#837, `model._camera_head`): its face, visor,
+#: crown and the pair's window, with no cap and no unit.
+CAMERA_HEAD_PARTS = {"head": hm.CAMERA_HEAD_GEOMS, "cap": (), "unit": ()}
 _CORNERS = np.array([[a, b, c] for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)], dtype=float)
 
 
@@ -4106,7 +4111,7 @@ def floor_reach(m, d, gids, at) -> float:
 
 
 def fall_trial(way: str, mode: str, npz: str | None = None, ns: float = FALL_NS,
-               watch_s: float | None = None) -> dict:
+               watch_s: float | None = None, head: str = "lidar") -> dict:
   """The robot shoved `way` at `ns` N*s, falling as `mode` has it ("stand",
   "limp" or "getup"): what hit first, the parts' peak forces (N), each
   joint's peak torque (N*m, its motor's and its hard stop's) and speed
@@ -4114,9 +4119,10 @@ def fall_trial(way: str, mode: str, npz: str | None = None, ns: float = FALL_NS,
   reached on the floor from the middle of what it covered while it lay
   past the death seam's topple (`footprint_middle`: where the other
   robot's disc round it is, `DOWN_ROBOT_CELLS`)."""
-  h = floor_humanoid()
+  h = floor_humanoid(head=head)
   m, d = h.m, h.d
-  ids = {part: [m.geom(g).id for g in gs] for part, gs in FALL_PARTS.items()}
+  parts = FALL_PARTS if head == "lidar" else {**FALL_PARTS, **CAMERA_HEAD_PARTS}
+  ids = {part: [m.geom(g).id for g in gs] for part, gs in parts.items()}
   gids = np.array(sorted(robot_geoms(m, ROBOT_ROOT)), dtype=int)
   # ...read once a policy period: every step, it was a third of a step's cost
   lying, every, stepped = None, max(1, round(h.stand.policy.period / m.opt.timestep)), 0
@@ -4212,12 +4218,14 @@ def _fall_trial(job):
   return fall_trial(*job)
 
 
-def fall_table(npz: str | None = None, jobs: int = 4, watch_s: float | None = None) -> list[dict]:
+def fall_table(npz: str | None = None, jobs: int = 4, watch_s: float | None = None,
+               head: str = "lidar") -> list[dict]:
   """--fall: each way shoved over, falling each of three ways (`watch_s`: the
   get-up's falls watched this long from the shove, s)."""
   import multiprocessing as mp
   modes = ("stand", "limp", "getup")
-  work = [(w, md, npz, FALL_NS, watch_s) for w in FALL_WAYS for md in modes]
+  work = [(w, md, npz, FALL_NS, watch_s) + ((head,) if head != "lidar" else ())
+          for w in FALL_WAYS for md in modes]
   with mp.get_context("spawn").Pool(jobs, maxtasksperchild=1) as pool:
     rows = pool.map(_fall_trial, work)
   peak_tau = np.array([hm.CHOSEN.motor(j).peak_torque for j in hm.JOINT_NAMES])
@@ -5756,6 +5764,9 @@ def main(argv=None) -> None:
                        "and speed, how far it reaches lying, falling on the standing policy, "
                        "limp, or the get-up's; in the house; at the storeroom's counter; and "
                        "from each bow a reach takes, what the watch says")
+  ap.add_argument("--head", choices=hm.HEADS, default="lidar",
+                  help="with --track or --fall: the robot wears this head (#837; under 'cameras' "
+                       "--fall shoves it on the bare floor alone)")
   ap.add_argument("--fall-watch", type=float, default=None, metavar="S",
                   help="with --fall: a fall watched S s from the shove while the get-up has not "
                        "taken it (by default the tables' own: 8 bare, 15 in the house and at the "
@@ -5844,7 +5855,8 @@ def main(argv=None) -> None:
   elif args.odometry:
     odometry_table()
   elif args.track is not None:
-    track_table([p or None for p in args.track.split(",")] if args.track else [None, str(SEEING_NPZ)])
+    track_table([p or None for p in args.track.split(",")] if args.track else [None, str(SEEING_NPZ)],
+                head=args.head)
   elif args.climb is not None:
     climb_table(args.climb or None, jobs=args.jobs)
     house_climb_table(args.climb or None, jobs=args.jobs)
@@ -5856,11 +5868,14 @@ def main(argv=None) -> None:
                                    / "humanoid_train" / "getup_poses.json"), jobs=args.jobs)
   elif args.fall is not None:
     npz, watch = args.fall or None, args.fall_watch
-    rows = {"bare": fall_table(npz, jobs=args.jobs, watch_s=watch),
-            "house": house_fall_table(npz, jobs=args.jobs, watch_s=watch),
-            "counter": counter_fall_table(npz, jobs=args.jobs, watch_s=watch),
-            "lying": lying_table(npz, jobs=args.jobs),
-            "bow": bow_fall_table(npz, jobs=args.jobs, watch_s=watch)}
+    if args.head != "lidar":
+      rows = {"bare": fall_table(npz, jobs=args.jobs, watch_s=watch, head=args.head)}
+    else:
+      rows = {"bare": fall_table(npz, jobs=args.jobs, watch_s=watch),
+              "house": house_fall_table(npz, jobs=args.jobs, watch_s=watch),
+              "counter": counter_fall_table(npz, jobs=args.jobs, watch_s=watch),
+              "lying": lying_table(npz, jobs=args.jobs),
+              "bow": bow_fall_table(npz, jobs=args.jobs, watch_s=watch)}
     if args.fall_out:
       Path(args.fall_out).write_text(json.dumps({"npz": npz, "watch": watch, **rows},
                                                 default=float))

@@ -245,16 +245,17 @@ def life_start(life) -> tuple[float, float, float]:
   return x, y, math.radians(deg)
 
 
-def build(arm: str, noise: str):
+def build(arm: str, noise: str, head: str = "lidar"):
   """The served pair (`build_pair` as `serve.py` calls it, `SERVED_DIFFERENCES`
-  aside), each body on `arm`'s stack and keyed `noise`."""
+  aside), each body on `arm`'s stack and keyed `noise`, wearing `head`
+  (`--head`, #837)."""
   from pluggybot.pair import build_pair
   sensors, extra = (arm.split("+") + [""])[:2]
   kw = {"sensors": sensors, "noise": noise}
   if extra:
     kw.update(judge=True, net=extra == "net")
   return build_pair(WORLD, pack="hosting", errands=("none", "none"), mortal=True,
-                    near_field=True, overseer=False, body_kw=kw)
+                    near_field=True, overseer=False, body_kw=kw, head=head)
 
 
 class Trace:
@@ -433,7 +434,7 @@ def trace_path(out: pathlib.Path, name: str, arm: str, k: int) -> pathlib.Path:
   return out / f"{name}.{arm}.{k}.trace.jsonl.gz"
 
 
-def fly(name: str, arm: str, k: int, out: pathlib.Path) -> pathlib.Path:
+def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar") -> pathlib.Path:
   """One flight, one trace (the module's doc)."""
   from pluggybot import tick
   route = ROUTES[name]
@@ -446,10 +447,11 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path) -> pathlib.Path:
                     "end": route.end, "tolM": route.tol_m, "budgetS": budget,
                     "boundPastS": BOUND_PAST_S, "standS": STAND_S, "budgetRule": [BUDGET_S, BUDGET_S_M],
                     "sampleS": SAMPLE_S, "routesSha1": ROUTES_SHA1,
-                    "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"]})
+                    "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
+                    **({} if head == "lidar" else {"head": head})})
   wall0 = time.time()
   try:
-    lives = build(arm, noise)
+    lives = build(arm, noise, head)
     me, other = (lives[0], lives[1]) if route.robot == 1 else (lives[1], lives[0])
     sx, sy, sdeg = route.start
     me.body.start_at(sx, sy, math.radians(sdeg))
@@ -813,8 +815,8 @@ def _until(routine, stop):
 
 
 def _job(args) -> None:
-  name, arm, k, out = args
-  path = fly(name, arm, k, pathlib.Path(out))
+  name, arm, k, out, *head = args
+  path = fly(name, arm, k, pathlib.Path(out), *head)
   row = score_trace(path)
   print(json.dumps({k_: row.get(k_) for k_ in ("route", "arm", "k", "arrived", "docked", "result",
                                                 "simS", "wallPerSim", "crashed")}), flush=True)
@@ -831,6 +833,8 @@ def main() -> None:
   ap.add_argument("--out", default=None, help="DIR: one trace a flight")
   ap.add_argument("--list", action="store_true", help="the set, measured over the floor")
   ap.add_argument("--score", metavar="DIR", help="score DIR's traces (and nothing else)")
+  ap.add_argument("--head", default="lidar", choices=("lidar", "cameras"),
+                  help="every robot wears this head (#837): with no LIDAR, a cameras arm")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
@@ -848,7 +852,8 @@ def main() -> None:
   check_stamp()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(n, a, k, str(out)) for n in dict.fromkeys(names) for k in args.k for a in args.arm]
+  jobs = [(n, a, k, str(out), *(() if args.head == "lidar" else (args.head,)))
+          for n in dict.fromkeys(names) for k in args.k for a in args.arm]
   if args.jobs <= 1:
     for j in jobs:
       _job(j)

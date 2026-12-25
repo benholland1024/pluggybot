@@ -541,3 +541,40 @@ ELECTRONICS_W = {
   # The BMS running: "<= 10 mA" (JBD's sheet).
   "bms": 0.010 * BUS_V_NOMINAL,
 }
+
+#: The camera head (#837, PROVISIONAL; `model.HumanoidSpec.head`): what its
+#: parts weigh and draw, the one table its values live in. The LIDAR head's
+#: are the constants above, and the bill, `protocol/parts.json` and
+#: Parts.md stay theirs until a head is chosen. Each pair camera is an
+#: Arducam B0445 (IMX296 colour, global shutter) behind a 3.6 mm M12 lens.
+CAMERA_HEAD = {
+  # ESTIMATE (a scale settles it): one camera's board, holder and lens. The
+  # B0445's weight is unpublished; Raspberry Pi's IMX296 board weighs 34 g
+  # with its C-mount, the LN012 lens 4 g.
+  "eye_kg": 0.020,
+  # ESTIMATE (a USB meter at 60 fps settles it): both cameras streaming, over
+  # the Pi's own figure; an IMX296 camera's maker sheets give ~300 mA at
+  # 3.3 V each.
+  "eyes_w": 2.0,
+  # What the LIDAR head carries that this one does not: the LIDAR's 12 V
+  # converter, and the LIDAR's draw through it.
+  "without_kg": ("meanwell_ddr_30l_12 (the LIDAR's)",),
+  "without_w": ("lidar",),
+}
+
+
+def electronics_kg(head: str = "lidar") -> float:
+  """The electronics box's mass, kg, under `head`: `ELECTRONICS_KG` under
+  the LIDAR's."""
+  if head == "lidar":
+    return ELECTRONICS_KG
+  return sum(v for k, v in ELECTRONICS.items() if k not in CAMERA_HEAD["without_kg"])
+
+
+def electronics_w(head: str = "lidar") -> float:
+  """What is powered whatever the joints do, W, under `head`: the sum of
+  `ELECTRONICS_W` under the LIDAR's."""
+  if head == "lidar":
+    return sum(ELECTRONICS_W.values())
+  return (sum(v for k, v in ELECTRONICS_W.items() if k not in CAMERA_HEAD["without_w"])
+          + CAMERA_HEAD["eyes_w"])
