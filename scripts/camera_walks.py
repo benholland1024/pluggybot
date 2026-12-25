@@ -18,6 +18,8 @@ true pose draws the pictures and judges, and nothing else reads it.
   --out DIR            DIR/NAME_dense.npz (the drift spike's columns and
                        phases) and DIR/NAME_head.npz (`HEAD_COLUMNS`, the
                        same ticks), DIR/NAME.json (the run)
+  --bodies N           and DIR/NAME_bodies.npz: every body's true pose every
+                       N-th tick (the robot's arms, the props as they were)
 """
 from __future__ import annotations
 
@@ -69,12 +71,16 @@ class CamTracker(hds.Tracker):
 
   last: "CamTracker | None" = None
 
+  #: `--bodies N`: every N-th tick, every body's true pose too (0: none).
+  bodies_every = 0
+
   def __init__(self, body, dense: bool = False) -> None:
     super().__init__(body, dense=dense)
     model = self.m.model
     self.head = model.body(self.m.handle.el(HEAD_BODY)).id
     self.waist_adr = model.jnt_qposadr[model.joint(self.m.handle.el("waist_yaw")).id]
     self.head_rows: list[tuple] = []
+    self.body_rows: list[tuple[int, np.ndarray, np.ndarray]] = []
     CamTracker.last = self
 
   def tick(self, odo, before) -> None:
@@ -83,6 +89,9 @@ class CamTracker(hds.Tracker):
     accel = trunk.accel if trunk.accel is not None else np.zeros(3)
     self.head_rows.append((float(d.time), *d.xpos[self.head], *d.xquat[self.head],
                            float(d.qpos[self.waist_adr]), *trunk.attitude.q, *trunk.rate, *accel))
+    k = len(self.head_rows) - 1
+    if self.bodies_every and k % self.bodies_every == 0:
+      self.body_rows.append((k, d.xpos.astype(np.float32), d.xquat.astype(np.float32)))
 
   def rebase(self) -> None:
     """After a warp: the reckoning alone starts again from the truth, as at
@@ -102,6 +111,25 @@ def save(out: Path, name: str, tr: CamTracker, run: dict) -> None:
   np.savez_compressed(out / f"{name}_head.npz", columns=np.array(HEAD_COLUMNS),
                       rows=np.array(tr.head_rows, dtype=float))
   (out / f"{name}.json").write_text(json.dumps(run, default=float))
+  if tr.body_rows:
+    model = tr.m.model
+    np.savez_compressed(out / f"{name}_bodies.npz", names=np.array([model.body(i).name for i in range(model.nbody)]),
+                        robot=np.array(robot_bodies(model, tr.head)),
+                        ticks=np.array([r[0] for r in tr.body_rows]), xpos=np.stack([r[1] for r in tr.body_rows]),
+                        xquat=np.stack([r[2] for r in tr.body_rows]))
+
+
+def robot_bodies(model, inside: int) -> list[int]:
+  """The ids of the robot's bodies: the whole subtree of the world's child that body `inside` is in."""
+  parent = model.body_parentid
+  root = inside
+  while parent[root] != 0:
+    root = parent[root]
+  def under(i: int) -> bool:
+    while i != 0 and i != root:
+      i = parent[i]
+    return i == root
+  return [i for i in range(model.nbody) if under(i)]
 
 
 def walk(seed: str, out: Path) -> None:
@@ -156,9 +184,12 @@ def main(argv=None) -> int:
   ap.add_argument("--routes", default=None, help="comma-separated names of ROUTES")
   ap.add_argument("--seed", default="luca", help="--routes: the IMU's and joints' draws")
   ap.add_argument("--name", default="routes", help="--routes: the files' name")
+  ap.add_argument("--bodies", type=int, default=0,
+                  help="every N-th tick, every body's true pose too (DIR/NAME_bodies.npz: the sim's state to draw)")
   ap.add_argument("--out", required=True)
   args = ap.parse_args(argv)
   out = Path(args.out)
+  CamTracker.bodies_every = args.bodies
   if args.walk:
     walk(args.walk, out)
   elif args.routes:
