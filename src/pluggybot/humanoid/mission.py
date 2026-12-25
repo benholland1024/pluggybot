@@ -2068,7 +2068,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self.place_sd is not None:
       self.place_sd[...] = np.nan
 
-  def move_map(self, dx: float, dy: float, sd: np.ndarray, axis: float) -> None:
+  def move_map(self, dx: float, dy: float, sd: np.ndarray, axis: float) -> dict:
     """With no LIDAR (#837), a station's fix that moved the belief by (`dx`,
     `dy`) m moves the map with it, never dropping it: each cell along each
     of the building's axes (`axis`) by its share of the shift
@@ -2078,14 +2078,20 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     cell turns: with the walls holding the heading to a tenth of a degree,
     a fix's turn is mostly its tags' own 1 deg. A moved cell's stamp
     becomes what is left of its doubt (`walls.residual`); what moved in
-    from off the grid is unknown, never hit, unstamped."""
+    from off the grid is unknown, never hit, unstamped. Returns how far its
+    wall cells moved (`mapMovedM`, m: the median and the most; none: [0,
+    0]) and how many moved a cell or more (`mapCells`)."""
     g, st = self.grid, self.place_sd
     share = walls.shares(st, sd)
     ca, sa = math.cos(axis), math.sin(axis)
     du, dv = dx * ca + dy * sa, -dx * sa + dy * ca
     mx = share[0] * du * ca - share[1] * dv * sa
     my = share[0] * du * sa + share[1] * dv * ca
+    wall = g.grid > OCC_THRESH
+    far = np.hypot(mx[wall], my[wall])
     res = g.resolution
+    moved = {"mapMovedM": [round(float(np.median(far)), 3), round(float(far.max()), 3)] if far.size else [0.0, 0.0],
+             "mapCells": int(np.count_nonzero(np.rint(mx[wall] / res).astype(int) | np.rint(my[wall] / res).astype(int)))}
     rows, cols = g.grid.shape
 
     def by(x: float, y: float) -> tuple[float, float]:
@@ -2101,6 +2107,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.low[...] = np.where(valid, low, 0.0)
     self.wall_walk[...] = np.where(valid, walk, -np.inf)
     st[0][...], st[1][...] = np.where(valid, s0, np.nan), np.where(valid, s1, np.nan)
+    return moved
 
   def _fold_low(self, points: np.ndarray) -> None:
     """A levelled frame's points, what a hand holds already out of them

@@ -679,6 +679,10 @@ def test_a_fix_the_walls_agree_with_moves_the_map_each_cell_by_its_stamps_share(
     dx = rec["after"]["x"] - rec["before"]["x"]
     dy = rec["after"]["y"] - rec["before"]["y"]
     assert math.hypot(dx, dy) > 0.2
+    # ...its walls half and the whole way: the median between, the most the whole
+    assert rec["mapMovedM"][1] == pytest.approx(math.hypot(dx, dy), abs=2e-3), rec["mapMovedM"]
+    assert rec["mapMovedM"][0] == pytest.approx(0.75 * math.hypot(dx, dy), abs=2e-3)
+    assert rec["mapCells"] == 40, "both walls a cell or more"
     res = g.resolution
     for name, share in (("whole", 1.0), ("half", 0.5)):
       cx, cy = laid[name]

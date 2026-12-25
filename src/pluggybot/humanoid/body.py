@@ -2203,7 +2203,9 @@ class HumanoidBody(Body):
     (`HumanoidMission.move_map`), and drops what is not the map
     (`_forget_but_map`); one that forgets the axes drops it, as before.
     Its `fixed` record (`dropped`, and with no LIDAR `map`: "moved" or
-    "dropped"), or None where the look agreed with the belief."""
+    "dropped", and how far a moved map's walls went and how many,
+    `mapMovedM` and `mapCells`), or None where the look agreed with the
+    belief."""
     prior = self._station
     x, y, yaw = self.pose
     c, s_ = math.cos(seen.yaw), math.sin(seen.yaw)
@@ -2225,7 +2227,7 @@ class HumanoidBody(Body):
       kept = heading.fixed(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)
       told = {"wallAxes": "kept" if kept else "forgotten"}
       if kept and axis is not None and self.move_map_at_fix:
-        self.mission.move_map(tx - x, ty - y, sd, axis)
+        told.update(self.mission.move_map(tx - x, ty - y, sd, axis))
         self._forget_but_map()
         told["map"], dropped = "moved", False
       else:

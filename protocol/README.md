@@ -1086,7 +1086,9 @@ only record of it was the box's log. One event type is new:
     next scan saw); with no LIDAR, `wallAxes` (`kept` / `forgotten`: whether
     the fix agreed with the building's axes its walls had taught) and `map`
     (`moved`, `dropped` false: the map moved with the belief, where the axes
-    were kept; `dropped`, where they were not; #837);
+    were kept, with `mapMovedM`, how far its wall cells went, m: the median
+    and the most, and `mapCells`, how many moved a cell or more; `dropped`,
+    where they were not; #837);
   - `lost`: `fixture`;
   - `searched`: `found`, `ended`, `seconds`, `viewpoints`, `arounds`, and
     where one was found its `fixture`, whether it `dropped` the map, and
