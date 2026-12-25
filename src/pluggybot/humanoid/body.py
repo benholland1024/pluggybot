@@ -216,6 +216,10 @@ STEP_SEEN_HALF_M, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.07, 0.025, 0.05
 #: 0.15 m; 20 and 30 deg off, the near edge only from 0.175, so such a step
 #: is refused.
 STEP_OWN_M = 0.15
+#: ...so with no LIDAR a step to the seat more than this off the heading it
+#: would walk in, rad, turns to face its way first (`_seat_step_routine`):
+#: under the 10 deg measured above.
+STEP_FACE_RAD = 0.15
 _HEADS: dict = {}
 
 
@@ -2232,10 +2236,10 @@ class HumanoidBody(Body):
       ahead, left = (sx - x) * c + (sy - y) * s_, -(sx - x) * s_ + (sy - y) * c
       turn = math.remainder(seen.yaw - yaw, 2 * math.pi)
       self._charge_trace.append({"seat": [round(ahead, 3), round(left, 3), round(turn, 3)]})
-      if (-charge.SEAT_IN_M <= ahead <= charge.SEAT_TOL_M and abs(left) <= charge.SEAT_TOL_M
-          and abs(turn) <= charge.SEAT_TOL_RAD):
+      placed = -charge.SEAT_IN_M <= ahead <= charge.SEAT_TOL_M and abs(left) <= charge.SEAT_TOL_M
+      if placed and abs(turn) <= charge.SEAT_TOL_RAD:
         break
-      yield from self.step_routine(ahead, left, turn)
+      yield from self._seat_step_routine(ahead, left, turn, placed)
       seen = (yield from charge.look_low_routine(self)) or seen
     else:
       return "not lined up"
@@ -2246,6 +2250,26 @@ class HumanoidBody(Body):
       # seat a plug just after it (#703; SimNotes, "The unplug after a long charge")
       self.mission.plugged_t = float(self._d.time)
     return "docked" if why == "plugged in" else why
+
+  def _seat_step_routine(self, ahead, left, turn, placed):
+    """A step to the seat (`dock_routine`), as asked -- but with no LIDAR and
+    no net (#837) one whose way lies more than `STEP_FACE_RAD` off the
+    heading it would walk in, and less than square, turns to face its way and
+    walks straight where its D435 looks, then turns back; and one `placed`
+    turns alone (a few cm sideways is a way no look of its sees)."""
+    mi = self.mission
+    if mi.sensors == "lidar" or mi.net:
+      return (yield from self.step_routine(ahead, left, turn))
+    if placed:
+      return (yield from self.step_routine(0.0, 0.0, turn))
+    b = math.atan2(left, ahead)
+    if not STEP_FACE_RAD < abs(b) <= math.pi / 2:
+      return (yield from self.step_routine(ahead, left, turn))
+    r = yield from self.step_routine(math.hypot(ahead, left), 0.0,
+                                    math.remainder(turn + b, 2 * math.pi))
+    if r["why"] != "stepped":
+      return r
+    return (yield from self.step_routine(0.0, 0.0, -b))
 
   def charging(self) -> bool:
     """Its pack takes the charger's current: a station's port catch holds
