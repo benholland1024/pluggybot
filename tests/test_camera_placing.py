@@ -363,3 +363,127 @@ def test_a_routes_walk_draws_its_seed_again_after_every_warp():
     assert drawn["gyroOffsetDegS"] == [round(math.degrees(v), 4) for v in imu.gyro_bias]
   finally:
     body.close()
+
+
+def test_a_walk_makes_its_folder_before_the_flight_writes_into_it(tmp_path, monkeypatch):
+  """`hds.fly` writes the dense log itself, before `save` makes the folder: a whole flight was lost."""
+  class Flown(Exception):
+    pass
+  seen = {}
+
+  def fly(seed, start, **kw):
+    seen["folder"] = Path(kw["dense"]).parent.is_dir()
+    raise Flown
+  monkeypatch.setattr(cw.hds, "Tracker", cw.hds.Tracker)      # walk() sets it; put back after
+  monkeypatch.setattr(cw.hds, "fly", fly)
+  with pytest.raises(Flown):
+    cw.walk("luca", tmp_path / "new" / "folder")
+  assert seen["folder"]
+
+
+def test_a_routes_flight_saves_what_it_flew_when_a_get_up_never_stands(tmp_path, monkeypatch):
+  """A route whose get-up never stood (`Stuck`) ends the flight, and the routes before it are saved."""
+  from pluggybot.lifecycle import Stuck
+
+  class Body:
+    falls, walks = 0, 0
+
+    def start_at(self, *pose): pass
+    def start_discovery(self): pass
+    def look_around_routine(self): return "look"
+    def go_to_routine(self, *goal, timeout): return "walk"
+    def true_pose(self): return (0.0, 0.0, 0.0)
+    def close(self): pass
+
+    def run(self, routine):
+      if routine == "walk":
+        self.walks += 1
+        if self.walks == 2:
+          raise Stuck({"why": "stuck", "at": [0.0, 0.0], "fellT": 1.0, "t": 21.0})
+      return True
+
+  class Tracker:
+    def __init__(self, body, dense): self.phase, self.head_rows = None, []
+    def rebase(self): pass
+  saved = []
+  monkeypatch.setattr(cw.hds, "_life", lambda: (SimpleNamespace(data=SimpleNamespace(time=0.0)), Body(), None))
+  monkeypatch.setattr(cw.hds, "draws", lambda body, seed: {})
+  monkeypatch.setattr(cw, "CamTracker", Tracker)
+  monkeypatch.setattr(cw, "ROUTES", {r: ((0.0, 0.0, 0.0), (1.0, 0.0)) for r in ("a", "b", "c")})
+  monkeypatch.setattr(cw, "save", lambda out, name, tr, run: saved.append(run))
+  cw.routes(["a", "b", "c"], "h1", tmp_path, "routes")
+  assert len(saved) == 1
+  assert [x["route"] for x in saved[0]["routes"]] == ["a"]
+  assert saved[0]["stuck"]["route"] == "b"
+
+
+def test_a_head_log_with_a_gap_is_refused_wherever_it_is_read(tmp_path, monkeypatch):
+  """The head log's rows are the odometry's ticks, which a get-up skips: integrated as one 10 ms tick,
+  the turn of a fall never entered the gyro's chain, and frames were picked as if 0.1 s apart."""
+  cols = ["t", "hx", "hy", "hz", "hqw", "hqx", "hqy", "hqz", "waist", "aqw", "aqx", "aqy", "aqz", "gx", "gy", "gz"]
+  t = np.arange(0.0, 2.0, 0.01)
+  t[100:] += 3.0                                               # a get-up's 3 s, no rows
+  rows = np.zeros((len(t), len(cols)))
+  rows[:, 0], rows[:, cols.index("hqw")], rows[:, cols.index("aqw")] = t, 1.0, 1.0
+  cv.even_rows(np.arange(0.0, 2.0, 0.01))
+  with pytest.raises(ValueError, match="get-up"):
+    cv.even_rows(t)
+  seen = []                                                    # every reader asks the guard before reading on
+  def guard(x):
+    seen.append(np.asarray(x, float).copy())
+    raise ValueError("refused")
+  monkeypatch.setattr(cv, "even_rows", guard)
+  np.savez(tmp_path / "w_head.npz", columns=np.array(cols), rows=rows)
+  (tmp_path / "pair.json").write_text("{}")
+  (tmp_path / "f").mkdir()
+  (tmp_path / "f" / "frames.json").write_text('{"pair": {}, "frames": [{}]}')
+  readers = {"gyro_check": lambda: cv.gyro_check(rows, cols),
+             "camera_draw": lambda: cd.main([str(tmp_path / "w_head.npz"), str(tmp_path / "out"),
+                                             "--pair", str(tmp_path / "pair.json")]),
+             "camera_vo.run": lambda: cv.run(tmp_path / "f", str(tmp_path / "w"), "f2.8")}
+  for name, read in readers.items():
+    n = len(seen)
+    try:
+      read()
+    except Exception:
+      pass
+    assert len(seen) == n + 1 and np.array_equal(seen[-1], t), f"{name} read the head log without the guard"
+
+
+def test_a_memory_laid_at_the_estimate_of_a_routes_walk_is_fused_route_by_route():
+  """A memory laid where the robot believed it stood, on a routes walk: one fusion across a warp laid
+  the next route's views pulled toward VO's heading from before it (C69's review)."""
+  t, true = _walk(601)
+  m = 300
+  true[m:, 2] = math.radians(90.0)
+  gyro = true[:, 2].copy()
+  vo = true.copy()
+  vo[m:, 2] = 0.0
+  acc = np.ones(len(t), bool)
+  phase = np.array(["look:a"] * 20 + ["a"] * (m - 20) + ["look:b"] * 20 + ["b"] * (len(t) - m - 20))
+  out = cr.memory_estimate(vo, true, gyro, acc, t, phase)
+  assert math.degrees(cv.wrap(out[-1, 2] - out[m, 2])) == pytest.approx(0.0, abs=1e-6)
+  one = cr.memory_estimate(vo, true, gyro, acc, t, np.array(["walk"] * len(t)))
+  assert abs(math.degrees(cv.wrap(one[-1, 2] - one[m, 2]))) > 30.0
+
+
+def test_the_blend_lays_a_refused_step_along_the_pelvis_and_turns_with_the_waist():
+  """The blend's track is the head's (VO measures the head) and the legs and the gyro are the pelvis's:
+  with every frame refused and the waist turned against the pelvis, the believed camera must stay on the
+  true camera (C69's review: the step was laid along the head's heading, and the heading never turned
+  with the waist)."""
+  n = 201
+  t = np.arange(n) * 0.1
+  x = np.linspace(0.0, 1.0, n)                                  # the pelvis walks 1 m straight, heading 0
+  waist = np.linspace(0.3, 0.8, n)                              # the waist turns 0.3 -> 0.8 rad against it
+  legs = np.column_stack([x, np.zeros(n), np.zeros(n)])
+  head = np.column_stack([x, np.zeros(n), waist])               # the head's body on the pelvis's vertical
+  out = cv.fuse(head.copy(), legs, np.zeros(n), np.zeros(n, bool), t, waist=waist)
+  o = (0.071, 0.035)                                            # a camera ahead of and left of the head's axis
+  def camera(p):
+    c, s = np.cos(p[:, 2]), np.sin(p[:, 2])
+    return np.column_stack([p[:, 0] + c * o[0] - s * o[1], p[:, 1] + s * o[0] + c * o[1]])
+  assert np.abs(camera(out) - camera(head)).max() < 1e-3
+  segs = [list(range(100)), list(range(100, n))]
+  out = cv.fuse_routes(head.copy(), legs, np.zeros(n), np.zeros(n, bool), t, segs, waist=waist)
+  assert np.abs(camera(out) - camera(head)).max() < 1e-3

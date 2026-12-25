@@ -42,7 +42,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from camera_vo import (Stereo, add_noise, cam_R, cells, cv2, fuse, fuse_routes, intrinsics, lens_image,  # noqa: E402
-                       planar_from_cam, rot_deg, wrap, yaw_of)
+                       planar_from_cam, rot_deg, waist_at, wrap, yaw_of)
 
 #: Every number re-placing decides by (frozen on the walk "luca", loop-1225). The last six judge.
 R = dict(NODE_M=0.5, NODE_DEG=20.0, QUERY_M=1.0, LOCAL_M=2.5, LOCAL_DEG=60.0, BELIEF_M=0.5, BELIEF_DEG=5.0,
@@ -379,9 +379,16 @@ def belief_camera(b, M, o):
   return (b[0] + c * o[0] - s * o[1], b[1] + s * o[0] + c * o[1], wrap(b[2] + math.atan2(M[1, 0], M[0, 0])))
 
 
-def waist_at(walk_prefix, ticks):
-  h = np.load(f"{walk_prefix}_head.npz")
-  return h["rows"][ticks, list(h["columns"]).index("waist")]
+def memory_estimate(vo, legs, gyro_yaw, acc, t, phase, by="est", waist=None):
+  """Where the robot believed it stood as it walked a memory: `legs` the legs' and the IMU's reckoning
+  carried to the head (`legs_track`); `est` the fused estimate, fused afresh on each route of a routes
+  walk (one with a look round named `look:R`: `camera_vo.fuse_routes`), whose warps set the legs' heading
+  and not VO's (C69's review)."""
+  if by == "legs":
+    return legs_track(legs, waist)
+  if any(str(p).startswith("look:") for p in phase):
+    return fuse_routes(vo, legs, gyro_yaw, acc, t, segments(phase, split=True), waist=waist)
+  return fuse(vo, legs, gyro_yaw, acc, t, waist=waist)
 
 
 def laid_at_estimate(memory, vo_res, walk_prefix, by="est"):
@@ -396,10 +403,8 @@ def laid_at_estimate(memory, vo_res, walk_prefix, by="est"):
   mlegs = np.stack([mdr[mtk, mdc.index(c)] for c in ("odoX", "odoY", "odoTh")], 1)
   mvo = planar_from_cam(mr["est_R"], mr["est_t"], mr["M"], mr["o"])
   mtruth = planar_from_cam(mr["true_R"], mr["true_t"], mr["M"], mr["o"])
-  if by == "legs":
-    mf = legs_track(mlegs, waist_at(walk_prefix, mtk))
-  else:
-    mf = fuse(mvo, mlegs, mdr[mtk, mdc.index("odoTh")], mr["acc"], mr["t"])
+  mf = memory_estimate(mvo, mlegs, mdr[mtk, mdc.index("odoTh")], mr["acc"], mr["t"], mr["phase"], by,
+                       waist_at(walk_prefix, mtk))
   at = {int(x): i for i, x in enumerate(mtk)}
   for v in memory:
     j = at[int(v.tick)]                  # a VO run on every frame: each view's frame is one of its own
@@ -427,12 +432,13 @@ def combine(a):
   truth = planar_from_cam(r["true_R"], r["true_t"], r["M"], r["o"])
   phase = r["phase"]
   segs = segments(phase, set(a.phases.split(",")) if a.phases else None, a.split)
+  waist = waist_at(a.walk, tk)
   if a.carry == "legs":
-    carried = legs_track(legs, waist_at(a.walk, tk))
+    carried = legs_track(legs, waist)
   elif a.split:                        # a routes walk: the robot put at each route's start (camera_vo.fuse_routes)
-    carried = fuse_routes(vo, legs, drows[tk, dcols.index("odoTh")], r["acc"], t, segs)
+    carried = fuse_routes(vo, legs, drows[tk, dcols.index("odoTh")], r["acc"], t, segs, waist=waist)
   else:
-    carried = fuse(vo, legs, drows[tk, dcols.index("odoTh")], r["acc"], t)
+    carried = fuse(vo, legs, drows[tk, dcols.index("odoTh")], r["acc"], t, waist=waist)
   inc = increments(carried)
   t0 = time.time()
   memory = load_memory(a.memory, a.lens, rng)

@@ -136,6 +136,8 @@ def main(argv=None) -> int:
   pair = json.loads(pathlib.Path(a.pair).read_text())
   z = np.load(a.head)
   rows, cols = z["rows"], list(z["columns"])
+  from camera_vo import even_rows                  # frames are picked by row: a get-up's gap is refused
+  even_rows(rows[:, cols.index("t")])
   phase = np.load(a.dense)["phase"] if a.dense else None
   W, H, fovy = render_size(pair, a.lens)
   out = pathlib.Path(a.out)

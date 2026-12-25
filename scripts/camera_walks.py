@@ -136,6 +136,7 @@ def walk(seed: str, out: Path) -> None:
   """#816's flight `seed`, as its fly.sh flew it, with the head logged."""
   start = {"luca": "start", "rowan": "hall"}[seed]
   hds.Tracker = CamTracker
+  out.mkdir(parents=True, exist_ok=True)           # `fly` writes the dense log before `save` runs
   run = hds.fly(seed, start, explore_s=240.0, trips=2, rest_s=60.0, dense=str(out / f"{seed}_dense.npz"))
   tr = CamTracker.last
   save(out, seed, tr, {k: v for k, v in run.items() if k not in ("rows", "zones")})
@@ -152,7 +153,8 @@ def start(body, pose, seed: str) -> dict:
 
 def routes(names: list[str], seed: str, out: Path, name: str) -> None:
   """#817's probe routes `names`, one after another: put at each start, a
-  look round, the walk to its end; phases named by route."""
+  look round, the walk to its end; phases named by route. A get-up that
+  never stood (`Stuck`) ends the flight there, and what was flown is saved."""
   life, body, _ = hds._life()
   wall = time.time()
   run: dict = {"seed": seed, "routes": []}
@@ -166,10 +168,15 @@ def routes(names: list[str], seed: str, out: Path, name: str) -> None:
       run.update(start(body, pose, seed))
       tr.rebase()
       tr.phase = f"look:{r}"
-      body.run(body.look_around_routine())
-      tr.phase = r
-      t0 = float(life.data.time)
-      there = bool(body.run(body.go_to_routine(*goal, timeout=ROUTE_TIMEOUT_S)))
+      try:
+        body.run(body.look_around_routine())
+        tr.phase = r
+        t0 = float(life.data.time)
+        there = bool(body.run(body.go_to_routine(*goal, timeout=ROUTE_TIMEOUT_S)))
+      except hds.Stuck as stuck:
+        run["stuck"] = {"route": r, **hds.stuck_row(stuck)}
+        print(json.dumps(run["stuck"]))
+        break
       tx, ty, _ = body.true_pose()
       run["routes"].append({"route": r, "there": there, "s": round(float(life.data.time) - t0, 1),
                             "endOffM": round(math.hypot(tx - goal[0], ty - goal[1]), 2)})

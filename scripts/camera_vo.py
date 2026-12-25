@@ -117,6 +117,20 @@ def yaw_of(R):
   return math.atan2(R[1, 0], R[0, 0])
 
 
+#: the head log's rows are the odometry's ticks, 10 ms apart; a get-up skips them (the odometry waits while the
+#: legs are the get-up's), and the gyro over such a gap is not in the log
+HEAD_DT_S = 0.01
+
+
+def even_rows(t, dt=HEAD_DT_S, tol=1e-3):
+  """Refuse a head log whose rows are not `dt` apart: a gap (a get-up) would be integrated as one tick."""
+  gaps = np.where(np.abs(np.diff(np.asarray(t, float)) - dt) > tol)[0]
+  if len(gaps):
+    i = int(gaps[0])
+    raise ValueError(f"the head log's rows {i} and {i + 1} are {t[i + 1] - t[i]:.3f} s apart, not {dt} s "
+                     f"({len(gaps)} such gaps): a get-up's gap, whose gyro was never logged; not read")
+
+
 def refused_step(R_prev, t_prev, Ap, ahead, left, waist, M, o):
   """A refused step's pose (world <- left camera): turned by the gyro (`Ap`, camera frame), its head moved
   by the legs' step (`ahead`, `left`, in the pelvis's heading; the head is on the pelvis's vertical) laid
@@ -228,6 +242,7 @@ def run(frames_dir, walk_prefix, lens, every=1, limit=0, seed=0):
     fr = fr[:limit]
   head = np.load(f"{walk_prefix}_head.npz")
   hrows, hcols = head["rows"], list(head["columns"])
+  even_rows(hrows[:, hcols.index("t")])
   dense = np.load(f"{walk_prefix}_dense.npz")
   drows, dcols = dense["rows"], list(dense["columns"])
   f, fy = intrinsics(lens, meta)
@@ -250,7 +265,7 @@ def run(frames_dir, walk_prefix, lens, every=1, limit=0, seed=0):
   # the gyro's readings integrated, tick by tick (100 Hz samples of the part's own readings): the
   # pelvis's rotation since the first tick. The attitude filter's orientation is no use here: its
   # tilt is pulled by the accelerometer and moved 0.5 deg in 0.1 s walking (tools/gyro_check.py)
-  G = gyro_chain(hrows[:, hcols.index("gx"):hcols.index("gx") + 3], 0.01)
+  G = gyro_chain(hrows[:, hcols.index("gx"):hcols.index("gx") + 3], HEAD_DT_S)
 
   def imu_R(i):                                     # the pelvis's rotation since the first tick, by the gyro
     return G[i]
@@ -390,6 +405,12 @@ def planar_from_cam(est_R, est_t, M, o):
   return out
 
 
+def waist_at(walk_prefix, ticks):
+  """The waist's encoder (rad) at `ticks`, off the walk's head log."""
+  h = np.load(f"{walk_prefix}_head.npz")
+  return h["rows"][ticks, list(h["columns"]).index("waist")]
+
+
 def windows(est, true, t, window, step=5.0, min_walk=2.0):
   """Per window: heading error (deg a minute), position error per metre walked."""
   hd, pm, idx = [], [], []
@@ -420,11 +441,17 @@ def from_start(est, true):
           "endPosM": round(float(e_p[-1]), 3), "worstPosM": round(float(e_p.max()), 3), "walkedM": round(walked, 1)}
 
 
-def fuse(vo, legs, gyro_yaw, acc, t, wn=0.05):
+def fuse(vo, legs, gyro_yaw, acc, t, wn=0.05, waist=None):
   """Heading: the gyro's, pulled toward vo's by a second-order complementary filter (natural
   frequency `wn` rad/s, damping 1; its integral term learns the gyro's offset), vo's correction
   applied only on accepted steps. Position: vo's step where accepted, the legs' step (laid along the
-  fused heading) where refused."""
+  fused heading) where refused. `vo` is the head's; `legs` and `gyro_yaw` are the pelvis's, carried to
+  the head by `waist` (its encoder, rad, per frame): left out, a refused step was laid off the pelvis's
+  heading by the waist's angle and the heading never turned with the waist."""
+  if waist is not None:
+    w = np.asarray(waist, float)
+    legs = np.column_stack([legs[:, 0], legs[:, 1], legs[:, 2] + w])
+    gyro_yaw = np.asarray(gyro_yaw, float) + w
   n = len(t)
   out = np.zeros((n, 3))
   out[0] = vo[0]
@@ -449,15 +476,16 @@ def fuse(vo, legs, gyro_yaw, acc, t, wn=0.05):
   return out
 
 
-def fuse_routes(vo, legs, gyro_yaw, acc, t, segs):
+def fuse_routes(vo, legs, gyro_yaw, acc, t, segs, waist=None):
   """`fuse` afresh on each of `segs` (index runs): a routes walk puts the robot at each route's start
   (a warp), where the legs' and the IMU's heading is set to the truth and VO's is not; carried across
   the warp, the filter pulled the heading back toward VO's for the next ~30 s (hb walks: end headings
   of 43 and 122 deg, median over routes, where afresh they were under 1 deg)."""
-  out = fuse(vo, legs, gyro_yaw, acc, t)
+  w = None if waist is None else np.asarray(waist, float)
+  out = fuse(vo, legs, gyro_yaw, acc, t, waist=w)
   for s in segs:
     s = np.asarray(s)
-    out[s] = fuse(vo[s], legs[s], gyro_yaw[s], acc[s], t[s])
+    out[s] = fuse(vo[s], legs[s], gyro_yaw[s], acc[s], t[s], waist=None if w is None else w[s])
   return out
 
 
@@ -472,7 +500,7 @@ def evaluate(res_path, walk, window=60.0, phases=None):
   legs_true = np.stack([col("x"), col("y"), col("th")], axis=1)
   vo = planar_from_cam(r["est_R"], r["est_t"], r["M"], r["o"])
   vo_true = planar_from_cam(r["true_R"], r["true_t"], r["M"], r["o"])
-  fused = fuse(vo, legs, col("odoTh"), r["acc"], t)
+  fused = fuse(vo, legs, col("odoTh"), r["acc"], t, waist=waist_at(walk, ticks))
   sel = np.ones(len(t), bool)
   out = {"frames": int(len(t)), "accepted": round(float(r["acc"].mean()), 4),
          "why": {w: int((r["why"] == w).sum()) for w in sorted(set(r["why"].tolist())) if w},
@@ -538,7 +566,7 @@ def evaluate_routes(res_path, walk):
   vo = planar_from_cam(r["est_R"], r["est_t"], r["M"], r["o"])
   vo_true = planar_from_cam(r["true_R"], r["true_t"], r["M"], r["o"])
   segs = route_segments([str(p) for p in r["phase"]])
-  fused = fuse_routes(vo, legs, col("odoTh"), r["acc"], t, [seg for _, seg in segs])
+  fused = fuse_routes(vo, legs, col("odoTh"), r["acc"], t, [seg for _, seg in segs], waist=waist_at(walk, ticks))
   out = {"routes": []}
   for name, seg in segs:
     a, b = seg[0] + 1, seg[-1] + 1               # from the first frame after the warp's own
@@ -615,7 +643,8 @@ def gyro_check(rows, cols, gap=10):
   def Rz(a):
     c, s = math.cos(a), math.sin(a)
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
-  G = gyro_chain(rows[:, g:g + 3], 0.01)
+  even_rows(rows[:, cols.index("t")])
+  G = gyro_chain(rows[:, g:g + 3], HEAD_DT_S)
   out = {"attitude3d": [], "gyro3d": [], "attitudeYaw": [], "gyroYaw": []}
   for i in range(0, len(rows) - gap, gap):
     j = i + gap
