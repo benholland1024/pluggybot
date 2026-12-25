@@ -13,6 +13,8 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
+from pluggybot.humanoid.mission import FRESH_M, TURN_M
+from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.perception.depth import DepthFrame
 
@@ -32,13 +34,16 @@ def cams():
 
 @pytest.fixture
 def mi(cams):
-  """Its mission on a blank map and layer, put back after."""
+  """Its mission on a blank map and layer, every wall's walk unknown and
+  none gone, put back after."""
   m = cams.mission
-  saved = m.grid.grid.copy(), m.low.copy()
+  saved = m.grid.grid.copy(), m.low.copy(), m.wall_walk.copy(), m.walk_m, m._walk_pose
   m.grid.grid[...] = 0.0
   m.low[...] = 0.0
+  m.wall_walk[...] = -np.inf
+  m.walk_m, m._walk_pose = 0.0, None
   yield m
-  m.grid.grid[...], m.low[...] = saved
+  m.grid.grid[...], m.low[...], m.wall_walk[...], m.walk_m, m._walk_pose = saved
 
 
 def _fan(lo: float, hi: float, z: float = 0.0, deg: float = 10.0, step: float = 0.02,
@@ -134,3 +139,113 @@ def test_a_level_frame_maps_the_floor_out_to_the_parts_range_and_the_explore_sta
   assert g[_cell(m, 3.2)] == 0.0
   path, status = b.plan_frontier(set())
   assert status == "ok" and path
+
+
+# ---- a wall is law while the belief that laid it is good (`FRESH_M`) -------
+
+DOOR = (1.0, 2.0)                       # a 1.0 m door in a wall along x = 2.0
+
+
+def _paint(m, y0: float, y1: float, walk: float, x: float = 2.0) -> None:
+  """A wall along `x` from `y0` to `y1`, as if a frame last hit it at `walk`."""
+  for y in np.arange(y0, y1, 0.02):
+    cx, cy = m.grid.world_to_cell(x, y)
+    m.grid.grid[cy, cx] = 4.0
+    m.wall_walk[cy, cx] = walk
+
+
+def _pinched(m) -> None:
+  """The wall across the whole map: an OLD copy of it laid 0.25 m off along
+  itself, which pinches the door shut, and a FRESH one where it stands
+  beside the door -- the far wall seen only long ago."""
+  m.walk_m = 10.0
+  _paint(m, -3.0, DOOR[0] + 0.25, 0.0)
+  _paint(m, DOOR[1] + 0.25, 7.0, 0.0)
+  _paint(m, 0.0, DOOR[0], 10.0)
+  _paint(m, DOOR[1], 3.0, 10.0)
+
+
+def _crossing(way) -> float:
+  """Where a way of waypoints crosses x = 2.0, its y."""
+  for (x0, y0), (x1, y1) in zip([(0.0, 0.0)] + way, way):
+    if x0 < 2.0 <= x1:
+      return y0 + (y1 - y0) * (2.0 - x0) / (x1 - x0)
+  raise AssertionError(f"never crosses: {way}")
+
+
+def test_a_door_an_old_copy_of_its_jamb_shuts_is_opened_by_a_doubting_plan_and_no_wall_beside_it(mi):
+  """THE RULE (#837): the walls as law find no way -- the old copy narrows
+  the door to 0.75 m, under the inflation's 0.70 and the lattice's three
+  cells -- and the doubting plan takes the way that crosses the least old
+  wall: through the door, never through the old wall on the straight line,
+  which costs its whole thickness. The walk's record says it leaned."""
+  m = mi
+  _pinched(m)
+  law = optimistic.map_costs(m._planning_grid(), m.INFLATION_CELLS, m.UNKNOWN_COST)
+  assert m._lattice_route(law, np.isfinite(law), 4.0, -1.0, None)[1] is None
+  m._old_way = None
+  way = m._plan_optimistic(4.0, -1.0)
+  assert way is not None
+  assert DOOR[0] < _crossing(way) < DOOR[1]
+  assert m._old_way and m._old_way > 0
+  m._drove(4.0, -1.0, float(m.data.time), "")
+  assert m.last_drive["oldWall"] == m._old_way
+
+
+def test_a_goal_behind_a_fresh_wall_with_no_way_round_has_no_route(mi):
+  """Fresh walls stay law in the doubting plan: a goal boxed in by walls
+  seen within `FRESH_M` has no route, old walls elsewhere or not."""
+  m = mi
+  m.walk_m = 10.0
+  for x in (3.0, 5.0):
+    _paint(m, -1.0, 1.0, 9.5, x=x)
+  for y in (-1.0, 1.0):
+    for x in np.arange(3.0, 5.0, 0.02):
+      cx, cy = m.grid.world_to_cell(x, y)
+      m.grid.grid[cy, cx], m.wall_walk[cy, cx] = 4.0, 9.5
+  _paint(m, -3.0, -2.0, 0.0, x=0.5)                     # an old wall elsewhere
+  assert m._old_walls().any()
+  m._old_way = None
+  assert m._plan_optimistic(4.0, 0.0) is None
+  assert m._old_way is None
+
+
+def test_a_wall_seen_again_is_fresh_and_a_turn_counts_as_walk(mi):
+  """A frame that hits a wall stamps it with the walk gone: past `FRESH_M`
+  more it is old, and a frame hitting it again makes it fresh. A turn on
+  the spot counts `TURN_M` a radian: the belief's error grows at the turns."""
+  m = mi
+  seen = np.concatenate([_fan(0.6, 1.4), _wall(1.5)])
+  m._fold_map(seen)
+  wall = _cell(m, 0.082 + 1.505)
+  assert not m._old_walls()[wall]
+  m.walk_m += FRESH_M + 0.1
+  assert m._old_walls()[wall]
+  m._fold_map(seen)
+  assert not m._old_walls()[wall] and m.wall_walk[wall] == np.float32(m.walk_m)
+  x, y, th = m.pose
+  m._walk_pose, walked = (x, y, th - 1.0), m.walk_m
+  m._fold_map(np.zeros((0, 3)))
+  assert m.walk_m == pytest.approx(walked + TURN_M)
+
+
+def test_with_the_lidar_no_plan_doubts_a_wall(mi, monkeypatch):
+  """The LIDAR's map is matched scan by scan: under `lidar` the rule is
+  never reached, and the pinched door is no route."""
+  m = mi
+  _pinched(m)
+  monkeypatch.setattr(m, "sensors", "lidar")
+  m._old_way = None
+  assert m._plan_optimistic(4.0, -1.0) is None
+  assert m._old_way is None
+
+
+def test_the_walls_walks_ride_a_save():
+  """What decides a doubting plan comes back with the map (`kept_state`)."""
+  a, b = _body(), _body()
+  a.mission.walk_m, a.mission._walk_pose = 7.5, (0.1, 0.2, 0.3)
+  a.mission.wall_walk[10, 12] = 3.25
+  state, arrays = a.mission.kept_state()
+  assert b.mission.restore_kept(state, arrays)
+  assert b.mission.walk_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3)
+  assert b.mission.wall_walk[10, 12] == 3.25 and np.isneginf(b.mission.wall_walk[0, 0])

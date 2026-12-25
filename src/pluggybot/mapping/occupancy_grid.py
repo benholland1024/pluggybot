@@ -114,6 +114,9 @@ class OccupancyGrid:
     `hits` (None: a ray short of `max_range`), per ray, whether it ended on
     something: a depth camera's ray with no return past its farthest floor
     ends on nothing short of its range (#837, `HumanoidMission._fold_map`).
+
+    Returns the flat indices of the cells its hits landed in (none for an
+    empty scan).
     """
     px, py, theta = pose
     fwd, left = origin
@@ -124,7 +127,7 @@ class OccupancyGrid:
     angles = np.asarray(angles, dtype=float)
     ranges = np.asarray(ranges, dtype=float)
     if angles.size == 0:
-      return
+      return np.zeros(0, dtype=np.int64)
 
     a = theta + angles                         # ray directions in world frame
     cos_a, sin_a = np.cos(a), np.sin(a)
@@ -197,6 +200,7 @@ class OccupancyGrid:
     self.grid += evidence.reshape(rows, cols)
 
     np.clip(self.grid, -5.0, 5.0, out=self.grid)
+    return hit_cells
 
 
   def to_image(self) -> np.ndarray:             # uint8: 0 wall / 255 free / 127 unknown

@@ -57,6 +57,7 @@ from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
+from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
@@ -128,6 +129,18 @@ LOW_BURN = OCC_THRESH + 2.0
 #: `points` (`DepthCamera.exclude_robot`, the sim's word until a camera can
 #: tell a robot), so no ray ends on it, nor clears a wall behind it.
 MAP_BIN_RAD = math.radians(1.0)
+#: A WALL ITS D435 LAID IS LAW WHILE THE BELIEF THAT LAID IT IS GOOD, AND
+#: EVIDENCE AFTER (#837; `_old_walls`, `optimistic.doubted_costs`): each wall
+#: cell keeps the walk at which a frame last hit it -- the belief's path plus
+#: `TURN_M` a radian turned, m -- and one last hit more than `FRESH_M` of walk
+#: back is OLD, which a plan the walls shut off doubts once. MEASURED over
+#: the 42 development traces at ec882a23 (SimNotes, "The switch"): the error
+#: grows at the turns, 0.026 m a metre walked and 0.017 a radian turned, and
+#: within 2 m of such walk 9 pairs of sightings in 10 lie under 0.15 m apart
+#: -- what a 1.0 m door has to spare under the inflation's 0.35 m a side and
+#: the lattice's three free cells. Counted by distance alone, a turn on the
+#: spot left a wall it shifted fresh.
+FRESH_M, TURN_M = 2.0, 0.7
 #: WHAT STANDS AT ITS KNEES, REMEMBERED (#717; `KneeMemory`, what a step
 #: keeps off low down, `HumanoidBody._Room`): its depth camera's points from
 #: `LOW_MIN_Z` up to this, m -- a counter's face, a chair; never a table's
@@ -663,6 +676,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._frame_level = False
     self.low = np.zeros_like(self.grid.grid, dtype=np.float32)
     self._walls_t, self._walls_mask = None, None
+    #: ...and with no LIDAR, the walk it has gone (`FRESH_M`), where it last
+    #: read it, and the walk at which a frame last hit each cell
+    self.walk_m, self._walk_pose = 0.0, None
+    self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
     #: (`look_scan`): a stream of their own
@@ -1500,6 +1517,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       kept["cameraSeen"] = kept.pop("lidarSeen")
       kept["cameraUsed"] = self._camera_used_t
       kept["sensors"] = self.sensors
+      # ...and the walk at which its D435 last hit each wall, which decides a
+      # doubting plan (`FRESH_M`)
+      kept["walk"] = [self.walk_m, None if self._walk_pose is None else list(self._walk_pose)]
+      state[1]["wallWalk"] = self.wall_walk
     return state
 
   def restore_kept(self, state: dict, arrays: dict) -> bool:
@@ -1595,6 +1616,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.lidar.peer_rng.bit_generator.state = state["lidarRng"][1]
     else:
       self._camera_used_t = float(state.get("cameraUsed", -math.inf))
+      walk, pose = state.get("walk", [0.0, None])
+      self.walk_m = float(walk)
+      self._walk_pose = None if pose is None else tuple(float(v) for v in pose)
     # ...a save from before #717 took no look's scan: its stream from its seed
     for r, kept in zip(self._look_rngs, state.get("lookRng", ())):
       r.bit_generator.state = kept
@@ -1612,6 +1636,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if mapped:
       self.grid.grid[...] = grid
       self.low[...] = arrays["low"]
+      if "wallWalk" in arrays:                # ...a save from before it: every wall old
+        self.wall_walk[...] = arrays["wallWalk"]
       if "walls" in arrays:
         self._walls_mask, self._walls_t = np.array(arrays["walls"], dtype=bool), clocks["walls"]
       if self.matcher is not None and state.get("match"):
@@ -1953,7 +1979,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _fold_map(self, points: np.ndarray) -> None:
     """With no LIDAR (#837), a levelled frame's points, what a hand holds
     already out of them, into the map where it maps (`maps`): a scan from
-    its eye, `MAP_BIN_RAD`'s rule."""
+    its eye, `MAP_BIN_RAD`'s rule -- each cell a hit lands in stamped with
+    the walk it has gone (`FRESH_M`)."""
+    x, y, th = self.pose
+    if self._walk_pose is not None:
+      px, py, pth = self._walk_pose
+      self.walk_m += math.hypot(x - px, y - py) + TURN_M * abs(math.remainder(th - pth, math.tau))
+    self._walk_pose = (x, y, th)
     if not len(points) or not self.maps():
       return
     ex, ey = self.eye_xy()
@@ -1973,8 +2005,26 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     key = np.where(band, r, np.where(walled[inv], np.inf, -r))
     order = np.lexsort((key, inv))
     pick = order[np.unique(inv[order], return_index=True)[1]]
-    self.grid.update(self.pose, a[pick], r[pick], math.inf, origin=(ex, ey),
-                     free_from=near[inv[pick]], graze_m=GRAZE_M, hits=band[pick])
+    hit = self.grid.update(self.pose, a[pick], r[pick], math.inf, origin=(ex, ey),
+                           free_from=near[inv[pick]], graze_m=GRAZE_M, hits=band[pick])
+    self.wall_walk.flat[hit] = self.walk_m
+
+  def _old_walls(self) -> np.ndarray:
+    """The walls its D435 laid that a frame last hit more than `FRESH_M` of
+    walk back: OLD, evidence to a doubting plan; the layer's never."""
+    return ((self.grid.grid > OCC_THRESH) & (self.wall_walk < self.walk_m - FRESH_M)
+            & ~(self.low > LOW_OCC))
+
+  def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
+    """`Navigator._doubted_costs`: with no LIDAR, its old walls
+    (`_old_walls`) as evidence, the fresh ones, the layer and every other
+    robot law."""
+    if self.sensors == "lidar":
+      return None
+    old = self._old_walls()
+    if not old.any():
+      return None
+    return optimistic.doubted_costs(planning, old, self.INFLATION_CELLS, self.UNKNOWN_COST)
 
   def eye_xy(self) -> tuple[float, float]:
     """Where its D435 stands in its level frame, (forward, left) m off its

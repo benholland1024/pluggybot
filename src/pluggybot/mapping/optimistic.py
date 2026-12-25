@@ -49,6 +49,11 @@ ESCAPE_CELLS = HALO_CELLS // BLOCK
 LIMIT_SLACK_M = 2.0
 #: The lattice's eight steps, (dx, dy).
 STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
+#: What a doubting plan (`doubted_costs`) adds to a metre through an OLD
+#: wall's own cell, and through its keep-off: crossing one 10 cm lattice
+#: cell of old wall costs 20 m of floor, a door an old copy of its jamb
+#: pinches a few, so the way goes through the door. CHOSEN, not fitted.
+OLD_WALL_COST, OLD_NEAR_COST = 200.0, 4.0
 
 
 def map_costs(logodds: np.ndarray, inflation_cells: int,
@@ -61,6 +66,17 @@ def map_costs(logodds: np.ndarray, inflation_cells: int,
   cost = np.where(logodds < FREE_THRESH, 1.0, float(unknown_cost))
   if occupied.any():
     cost[distance_transform_cdt(~occupied, metric="taxicab") <= inflation_cells] = np.inf
+  return cost
+
+
+def doubted_costs(logodds: np.ndarray, old: np.ndarray, inflation_cells: int,
+                  unknown_cost: float = UNKNOWN_COST) -> np.ndarray:
+  """`map_costs` with the walls `old` marks taken as evidence, not law: each
+  is ground nobody has seen at `OLD_WALL_COST` more, and its keep-off floor
+  at `OLD_NEAR_COST` more; every other wall stays law."""
+  cost = map_costs(np.where(old, 0.0, logodds), inflation_cells, unknown_cost)
+  cost[distance_transform_cdt(~old, metric="taxicab") <= inflation_cells] += OLD_NEAR_COST
+  cost[old] += OLD_WALL_COST
   return cost
 
 
