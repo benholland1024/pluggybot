@@ -111,6 +111,17 @@ def test_the_judge_changes_nothing_of_the_run_it_judges():
   assert any(near is not None for _, near, _ in mi.judge_log), "its box never met the wall"
 
 
+def test_a_judge_on_the_robots_own_noise_draws_a_stream_of_its_own():
+  """Unkeyed, as a served body is, the judge's stream is seeded off the
+  robot's root as the LIDAR's is -- never looked up among the served
+  streams, where it has none -- and is neither the LIDAR's nor the other
+  robot's."""
+  from pluggybot.humanoid.senses import Noise
+  from pluggybot.robot import SECOND
+  first, second = Noise(), Noise(SECOND)
+  assert len({first.seed("lidar-judge"), first.seed("lidar"), second.seed("lidar-judge")}) == 3
+
+
 def test_a_save_with_the_judge_and_one_without_are_the_same_robot():
   """The judge is no part of the robot: a save made with it on keeps what
   one made with it off keeps, key for key and array for array, and each
