@@ -251,3 +251,55 @@ def test_the_saving_arm_asks_before_it_writes():
   assert [ast.unparse(v) for v in test.values][0] == "in_step"
   assert isinstance(test.values[1], ast.UnaryOp) and isinstance(test.values[1].op, ast.Not)
   assert isinstance(gate.body[0], ast.Return)
+
+
+def test_a_picture_is_hashed_where_it_is_handed_over_and_a_restores_against_the_straight_days(monkeypatch):
+  # stamped with its capture, a picture taken before the save and handed over
+  # after it fell out of both days' compared rows; the newest pictures a
+  # restore asks the eye for again were never hashed at all (#837)
+  import json
+
+  import mujoco
+  from test_eye_frames import MODEL, SMALL, FakeEye
+
+  from pluggybot.perception import eye_frames
+  from pluggybot.robot import FIRST
+  for name in ("_unpack", "restore_kept"):
+    monkeypatch.setattr(eye_frames.FrameExchange, name, getattr(eye_frames.FrameExchange, name))
+  rows = []
+  ds.instrument_eye(lambda **row: rows.append(row))
+  m = mujoco.MjModel.from_xml_path(str(MODEL))
+  d = mujoco.MjData(m)
+  mujoco.mj_forward(m, d)
+  dt = m.opt.timestep
+  k_save, k_end = int(round(0.3 / dt)), int(round(0.4 / dt))   # the 0.25 s capture's 0.35 s delivery between
+  eye = FakeEye(fill=lambda request: int(round(request["t"] * 1000)))   # the same picture for the same capture
+  try:
+    straight = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=SMALL)
+    straight.join(FIRST)
+    for k in range(k_end + 1):
+      d.time = k * dt
+      straight.step(d.time)
+      if k == k_save:
+        kept = json.loads(json.dumps(straight.kept_state()))
+    a, rows[:] = list(rows), []
+    d.time = k_save * dt
+    resumed = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=SMALL)
+    resumed.join(FIRST)
+    resumed.restore_kept(kept)
+    for k in range(k_save + 1, k_end + 1):
+      d.time = k * dt
+      resumed.step(d.time)
+    b = list(rows)
+  finally:
+    eye.close()
+  saved = k_save * dt
+
+  def after(rows):
+    return [(r["t"], r["cap"], r["h"]) for r in rows if r["k"] == "frames" and r["t"] > saved]
+  assert len(after(a)) == 1 and after(a)[0][:2] == pytest.approx((0.35, 0.25), abs=dt)
+  assert after(b) == after(a)
+  assert ds.kept_pictures(a, b) == ("the pictures the restore asked the eye for again: 1 of 1 the straight day's", 0)
+  other = [dict(r, h="0" * 16) if r["k"] == "framesKept" else r for r in b]
+  assert ds.kept_pictures(a, other)[1] == 1
+  assert ds.kept_pictures(a, a) is None
