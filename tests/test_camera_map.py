@@ -37,13 +37,13 @@ def mi(cams):
   """Its mission on a blank map and layer, every wall's walk unknown and
   none gone, put back after."""
   m = cams.mission
-  saved = m.grid.grid.copy(), m.low.copy(), m.wall_walk.copy(), m.walk_m, m._walk_pose
+  saved = m.grid.grid.copy(), m.low.copy(), m.wall_walk.copy(), m.walked_m, m._walk_pose
   m.grid.grid[...] = 0.0
   m.low[...] = 0.0
   m.wall_walk[...] = -np.inf
-  m.walk_m, m._walk_pose = 0.0, None
+  m.walked_m, m._walk_pose = 0.0, None
   yield m
-  m.grid.grid[...], m.low[...], m.wall_walk[...], m.walk_m, m._walk_pose = saved
+  m.grid.grid[...], m.low[...], m.wall_walk[...], m.walked_m, m._walk_pose = saved
 
 
 def _fan(lo: float, hi: float, z: float = 0.0, deg: float = 10.0, step: float = 0.02,
@@ -158,7 +158,7 @@ def _pinched(m) -> None:
   """The wall across the whole map: an OLD copy of it laid 0.25 m off along
   itself, which pinches the door shut, and a FRESH one where it stands
   beside the door -- the far wall seen only long ago."""
-  m.walk_m = 10.0
+  m.walked_m = 10.0
   _paint(m, -3.0, DOOR[0] + 0.25, 0.0)
   _paint(m, DOOR[1] + 0.25, 7.0, 0.0)
   _paint(m, 0.0, DOOR[0], 10.0)
@@ -196,7 +196,7 @@ def test_a_goal_behind_a_fresh_wall_with_no_way_round_has_no_route(mi):
   """Fresh walls stay law in the doubting plan: a goal boxed in by walls
   seen within `FRESH_M` has no route, old walls elsewhere or not."""
   m = mi
-  m.walk_m = 10.0
+  m.walked_m = 10.0
   for x in (3.0, 5.0):
     _paint(m, -1.0, 1.0, 9.5, x=x)
   for y in (-1.0, 1.0):
@@ -219,14 +219,14 @@ def test_a_wall_seen_again_is_fresh_and_a_turn_counts_as_walk(mi):
   m._fold_map(seen)
   wall = _cell(m, 0.082 + 1.505)
   assert not m._old_walls()[wall]
-  m.walk_m += FRESH_M + 0.1
+  m.walked_m += FRESH_M + 0.1
   assert m._old_walls()[wall]
   m._fold_map(seen)
-  assert not m._old_walls()[wall] and m.wall_walk[wall] == np.float32(m.walk_m)
+  assert not m._old_walls()[wall] and m.wall_walk[wall] == np.float32(m.walked_m)
   x, y, th = m.pose
-  m._walk_pose, walked = (x, y, th - 1.0), m.walk_m
+  m._walk_pose, walked = (x, y, th - 1.0), m.walked_m
   m._fold_map(np.zeros((0, 3)))
-  assert m.walk_m == pytest.approx(walked + TURN_M)
+  assert m.walked_m == pytest.approx(walked + TURN_M)
 
 
 def test_with_the_lidar_no_plan_doubts_a_wall(mi, monkeypatch):
@@ -276,6 +276,31 @@ def test_a_plan_with_every_wall_as_law_resets_the_doubting_run(mi):
   assert m._plan_optimistic(4.0, -1.0) is None
 
 
+def test_a_doubting_run_coming_half_a_metre_nearer_counts_afresh(mi, monkeypatch):
+  """Five doubting plans RUNNING WITHOUT COMING NEARER end the walk: where
+  the belief stands `DOUBT_NEARER_M` nearer the goal than where the count
+  began, the count begins again there, so a walk coming nearer through ground
+  it doubts walks on."""
+  m = mi
+  _pinched(m)
+  m._doubt_run, m._doubt_bound, m._doubt_from = 0, None, None
+  x, y, th = m.pose
+  ux, uy = 4.0 - x, -1.0 - y
+  n = math.hypot(ux, uy)
+
+  def nearer(k):  # the belief `k` m nearer the goal, straight line
+    monkeypatch.setattr(type(m), "pose", property(lambda self: (x + k * ux / n, y + k * uy / n, th)))
+  assert all(w is not None for w in _doubts(m, 4))
+  nearer(0.4)
+  assert m._plan_optimistic(4.0, -1.0) is None and m._doubt_bound == 5, "0.4 m is not 0.5"
+  m._doubt_run, m._doubt_bound, m._doubt_from = 0, None, None
+  nearer(0.0)
+  assert all(w is not None for w in _doubts(m, 4))
+  nearer(0.6)
+  assert all(w is not None for w in _doubts(m, 4)) and m._doubt_run == 4
+  assert m._plan_optimistic(4.0, -1.0) is None and m._doubt_bound == 5
+
+
 def test_with_the_lidar_no_doubting_run_is_counted(mi, monkeypatch):
   """Under `lidar` a plan the walls shut off is no route at once, and no
   run is counted: the bound is never reached."""
@@ -290,11 +315,11 @@ def test_with_the_lidar_no_doubting_run_is_counted(mi, monkeypatch):
 def test_the_walls_walks_ride_a_save():
   """What decides a doubting plan comes back with the map (`kept_state`)."""
   a, b = _body(), _body()
-  a.mission.walk_m, a.mission._walk_pose = 7.5, (0.1, 0.2, 0.3)
+  a.mission.walked_m, a.mission._walk_pose = 7.5, (0.1, 0.2, 0.3)
   a.mission.wall_walk[10, 12] = 3.25
   state, arrays = a.mission.kept_state()
   assert b.mission.restore_kept(state, arrays)
-  assert b.mission.walk_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3)
+  assert b.mission.walked_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3)
   assert b.mission.wall_walk[10, 12] == 3.25 and np.isneginf(b.mission.wall_walk[0, 0])
 
 
@@ -309,7 +334,7 @@ def test_with_no_lidar_the_front_stop_reads_the_maps_fresh_walls_in_its_box(mi):
   the left hand into a door's jamb and a table's edge. An old wall stops
   nothing (a doubting plan may cross it); nor does a fresh one past the box."""
   m = mi
-  m.walk_m = 10.0
+  m.walked_m = 10.0
   frame = DepthFrame(z=np.zeros((1, 1)), points=np.zeros((0, 3)), self_fraction=0.0,
                      peers=np.zeros((0, 3)), peer_geoms=np.zeros(0, dtype=np.int32))
   _stamp(m, 0.2, 0.15, 10.0 - FRESH_M - 0.5)
@@ -325,7 +350,7 @@ def test_with_the_lidar_the_cameras_front_stop_never_runs(mi, monkeypatch):
   """Under `lidar` the front stop is the LIDAR's scan alone: a fresh map wall
   in the box sets no back-off through the camera."""
   m = mi
-  m.walk_m = 10.0
+  m.walked_m = 10.0
   _stamp(m, 0.2, 0.0, 10.0)
   frame = DepthFrame(z=np.zeros((1, 1)), points=np.zeros((0, 3)), self_fraction=0.0,
                      peers=np.zeros((0, 3)), peer_geoms=np.zeros(0, dtype=np.int32))

@@ -181,17 +181,54 @@ def test_a_step_with_no_lidar_looks_first_goes_where_it_saw_and_keeps_off_the_wa
   rep = b.run(b.step_routine(0.2, 0.0, 0.0))
   assert rep["why"] == "stepped" and b.mission.look_picture is not None
   assert b.mission.look_t >= float(b._d.time) - rep["seconds"]
-  for way in ((0.0, 0.2), (-0.1, 0.0)):
+  # ...and one 15 deg off, past `STEP_VIEW_RAD`: inside the camera's 43.5 deg,
+  # but its near edge no look sees, so it moved before it was refused
+  for way in ((0.0, 0.2), (-0.1, 0.0), (0.3, 0.3 * math.tan(math.radians(15.0)))):
     t0, q0 = float(b._d.time), b._d.qpos.copy()
     rep = b.run(b.step_routine(*way, 0.0))
     assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}
     assert float(b._d.time) == t0 and np.array_equal(b._d.qpos, q0)
+  assert STEP_KEPT_OFF["unseen"].format(**rep["keptOff"]).startswith("your step did not go")
   b.start_at(0.6, 0.0, 0.0)
   b.run(b.hold_routine(0.5))
   rep = b.run(b.step_routine(0.8, 0.0, 0.0))
   assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "head"
   assert 1.45 - b.true_pose()[0] > 0.2
   assert STEP_KEPT_OFF["head"].format(**rep["keptOff"]).startswith("your step stopped short")
+
+
+def test_a_look_its_memories_did_not_keep_sees_no_way_for_a_step(walled, monkeypatch):
+  """A step's walk stops only on what its knees' and arms' memories hold
+  (`_Room`), so a look they did not keep -- taken off level -- sees no way
+  for it: the step stops before walking on, said as what is true where it
+  stands ("unseenWalk"), never "did not go"."""
+  b = walled
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  mi = b.mission
+  monkeypatch.setattr(mi, "level", lambda: False)
+  rep = b.run(b.step_routine(0.2, 0.0, 0.0))
+  assert mi.look_picture is not None and not mi.look_folded
+  assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk"
+  assert STEP_KEPT_OFF["unseenWalk"].format(**rep["keptOff"]).startswith("your step stopped before walking on")
+
+
+def test_what_a_hand_holds_is_no_point_of_a_steps_look(walled, monkeypatch):
+  """The look's picture holds no return within a held grip's reach
+  (`_held_drop`, perception's rule): its points ended the corridor's check
+  short of what lies past them."""
+  b = walled
+  b.start_at(0.6, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  mi = b.mission
+  # ...its points are levelled from the pelvis: the wall's face 0.85 m ahead
+  at = np.array([0.85, 0.0, 0.6])
+  near = lambda: np.linalg.norm(mi.look_picture.points - at, axis=1) < 0.3  # noqa: E731
+  mi._camera_look()
+  assert near().any(), "premise: the look sees the wall there"
+  monkeypatch.setattr(mi, "_held_drop", lambda radius=None: (at[None, :], 0.3))
+  mi._camera_look()
+  assert not near().any()
 
 
 def test_a_bow_with_no_lidar_looks_first_and_reads_what_its_d435_saw(walled, monkeypatch):
@@ -251,6 +288,20 @@ def test_with_no_lidar_a_step_to_the_seat_faces_its_way_first(monkeypatch):
   near = 0.9 * STEP_FACE_RAD
   assert seat(aim + 0.3 * math.cos(near), 0.3 * math.sin(near), t) == [
     (round(0.3 * math.cos(near), 4), round(0.3 * math.sin(near), 4), t)]
+  # ...and back to the station's heading whatever stopped the walk but a fall
+  outcomes = []
+
+  def stopped(ahead, left=0.0, turn=0.0):
+    calls.append((round(ahead, 4), round(left, 4), round(turn, 4)))
+    return outcomes.pop(0) if outcomes else {"why": "stepped"}
+    yield
+  monkeypatch.setattr(b, "step_routine", stopped)
+  bearing = math.atan2(l_, a - aim)
+  outcomes[:] = [{"why": "blocked", "turn": t + bearing - 0.1}]
+  assert seat(a, l_, t)[1] == (0.0, 0.0, round(0.1 - bearing, 4))
+  outcomes[:] = [{"why": "fell", "turn": 0.3}]
+  assert len(seat(a, l_, t)) == 1
+  monkeypatch.setattr(b, "step_routine", step)
   mi.net = True
   assert seat(a, l_, t) == [(a, l_, t)]
   mi.net, mi.sensors = False, "lidar"

@@ -220,6 +220,12 @@ STEP_OWN_M = 0.15
 #: would walk in, rad, turns to face its way first (`_seat_step_routine`):
 #: under the 10 deg measured above.
 STEP_FACE_RAD = 0.15
+#: ...and with no LIDAR a step whose walk lies further off the way it then
+#: faces than this, rad, is refused before it turns or its legs move
+#: (`step_routine`): the 10 deg measured above is the most whose near edge a
+#: look sees; one 20 deg off was refused only after its turn and its legs'
+#: hand-over had moved it (#837's review).
+STEP_VIEW_RAD = math.radians(10.0)
 _HEADS: dict = {}
 
 
@@ -1551,11 +1557,10 @@ class HumanoidBody(Body):
     net = None
     if walks and mi.sensors != "lidar":
       if not mi.net:
-        # ...nor, with no LIDAR (#837), a walk whose way lies past what its
-        # D435 faces once it has turned: no look of its can see it (`_unseen`),
+        # ...nor, with no LIDAR (#837), a walk whose way lies past what a look
+        # of its D435 sees once it has turned (`STEP_VIEW_RAD`, `_unseen`),
         # refused before it turns or its legs move, as above, said ("unseen")
-        field = math.atan(0.5 * mi.depth.width / mi.depth.focal_px)
-        if any(abs(math.atan2(l_, a_)) > field for a_, l_ in walks):
+        if any(abs(math.atan2(l_, a_)) > STEP_VIEW_RAD for a_, l_ in walks):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                   "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
       else:
@@ -1767,9 +1772,12 @@ class HumanoidBody(Body):
       # only a way it saw (`_unseen`): standing still, its frames are the
       # layer's, taken a period apart, and one before its turn faced elsewhere
       mi.look_scan()
-      unseen = self._unseen(ux, uy, length + STEP_V * STEP_STOP_S + STEP_WALL_M)
+      unseen = (self._unseen(ux, uy, length + STEP_V * STEP_STOP_S + STEP_WALL_M) if mi.look_folded
+                else {"by": "unseen", "m": 0.0})
       if unseen is not None:
-        return "blocked", unseen, None
+        # ...said as what is true here: its turn, or an oblique step's first
+        # walk, may already have moved it ("unseenWalk", never "did not go")
+        return "blocked", {**unseen, "by": "unseenWalk"}, None
     # ...and walls and furniture (#717), off every scan the step has taken
     # as a walk's front stop reads the other robot's
     room = _Room(mi, ux, uy, since, float(self._d.time))
@@ -2270,9 +2278,13 @@ class HumanoidBody(Body):
       return (yield from self.step_routine(ahead, left, turn))
     r = yield from self.step_routine(math.hypot(ahead, left), 0.0,
                                     math.remainder(turn + b, 2 * math.pi))
-    if r["why"] != "stepped":
-      return r
-    return (yield from self.step_routine(0.0, 0.0, -b))
+    if r["why"] == "stepped":
+      return (yield from self.step_routine(0.0, 0.0, -b))
+    if r["why"] != "fell":
+      # ...and back to the station's heading whatever stopped it but a fall:
+      # left facing its way, the next look saw no tags (#837's review)
+      yield from self.step_routine(0.0, 0.0, math.remainder(turn - float(r.get("turn", 0.0)), 2 * math.pi))
+    return r
 
   def charging(self) -> bool:
     """Its pack takes the charger's current: a station's port catch holds

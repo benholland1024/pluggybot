@@ -1606,8 +1606,10 @@ STEP_KEPT_OFF = {
   "head": "your step stopped short of something your depth camera saw at your head's "
           "height: a step keeps it {keepM:.2f} m from your head in the way you step "
           "({m:.2f} m now)",
-  "unseen": "your step did not go: your depth camera had not seen all of the way you would "
-            "step, and it sees only ahead of you, about 40 degrees either side"}
+  "unseen": "your step did not go: a step goes only where your depth camera can look first, "
+            "within about 10 degrees of the way you face once turned, and this way was further off",
+  "unseenWalk": "your step stopped before walking on: the look your depth camera took where you "
+                "stood had not seen all of the way you would walk"}
 #: ...and one whose walk got nowhere (`stuck`, #751; Observatory.md, the period
 #: of #751's words): what its legs counted, the way they counted it, and in
 #: which window -- its walk's first, or one once it was under way -- never what
