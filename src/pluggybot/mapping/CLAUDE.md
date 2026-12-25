@@ -205,6 +205,17 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   unknown measured 0.5-10 s a far plan. A map still growing is progress
   (`MAP_GROWTH_CELLS`). `go_to_routine(stop=)` asks a callable every
   `STOP_EVERY_S` and ends as `DRIVE_STOPPED`, never one of `DRIVE_GAVE_UP`.
+- ⚠ **With no LIDAR a wall the D435 laid is law while FRESH, and evidence
+  after** (#837; `HumanoidMission._old_walls`, `FRESH_M`, `TURN_M`,
+  `optimistic.doubted_costs`; SimNotes, "The switch"): each wall cell keeps
+  the walk at which a frame last hit it (the belief's path plus `TURN_M` a
+  radian turned: the error grows at the turns), and a plan the walls shut off
+  runs ONCE more with those last hit over `FRESH_M` of walk back as costly
+  ground: a door an old copy of its jamb pinched costs a few metres, a wall
+  its thickness. Fresh walls, the layer and other robots stay law; the walk's
+  record counts what it leaned on (`oldWall`); the stamps ride a save. ⚠
+  Under the LIDAR it is never reached (`Navigator._doubted_costs` is None):
+  that map is matched scan by scan.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a
