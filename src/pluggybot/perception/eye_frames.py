@@ -57,17 +57,34 @@ WAIT_S = 60.0
 PAIR = {"body": "waist_yaw_link", "x_m": 0.071, "z_m": 0.6, "baseline_m": 0.07,
         "pitch_down_deg": 15.0, "width": 728, "height": 544,
         "fovy_deg": math.degrees(2 * math.atan(272 / 405.67)),
-        "hide": ("waist_yaw_link", "nav_cam_body")}
+        "hide": ("waist_yaw_link", "nav_cam_body"), "cameras": ("L", "R")}
+#: ONE forward camera a robot, at the pair's middle (`F`): lane B's far walls
+#: for planning (#837), the stream's lens; pair.json's widest is fovy 83.6.
+FORWARD = dict(PAIR, cameras=("F",))
+#: Where each named camera sits across the pair: left, right, middle.
+_SIDE = {"L": 1.0, "R": -1.0, "F": 0.0}
 
 
 @dataclasses.dataclass(frozen=True)
 class EyeSpec:
   """Which eye draws a flight's cameras: its address (`http://127.0.0.1:PORT`,
   `eye.js --frames`), the world's name as the site carries it (a scene it
-  vendors: `home_humanoid`, `home_humanoid_pair`), and the `PROFILES` key."""
+  vendors: `home_humanoid`, `home_humanoid_pair`), the `PROFILES` key, which
+  cameras (`pair`, or `forward`: `FORWARD`) and their lens's vertical field
+  (None: the stream's)."""
   url: str
   world: str
   profile: str = "bench"
+  cameras: str = "pair"
+  fovy_deg: float | None = None
+
+  def layout(self) -> dict:
+    if self.cameras not in ("pair", "forward"):
+      raise ValueError(f"cameras {self.cameras!r}: pair or forward")
+    p = dict(FORWARD if self.cameras == "forward" else PAIR)
+    if self.fovy_deg is not None:
+      p["fovy_deg"] = float(self.fovy_deg)
+    return p
 
 
 class EyeRefused(RuntimeError):
@@ -160,6 +177,9 @@ class FrameExchange:
     self.sent = self.delivered = self.lost = 0
     self.replayable = True
     self.why_lost = ""
+    #: the request whose pictures are `latest` (a restart asks for them again)
+    self._latest_request: dict | None = None
+    self._restored: dict | None = None
 
   def join(self, handle: RobotHandle = FIRST) -> None:
     """A robot's cameras are drawn with every capture from now on."""
@@ -181,8 +201,8 @@ class FrameExchange:
       mid = o + R @ np.array([p["x_m"], 0.0, p["z_m"]])
       hide = [handle.el(n) for n in p["hide"]
               if mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, handle.el(n)) >= 0]
-      for name, side in (("L", 1.0), ("R", -1.0)):
-        pos = o + R @ np.array([p["x_m"], side * p["baseline_m"] / 2, p["z_m"]])
+      for name in p.get("cameras", ("L", "R")):
+        pos = o + R @ np.array([p["x_m"], _SIDE[name] * p["baseline_m"] / 2, p["z_m"]])
         out.append({"robot": prefix, "name": name, "pos": [float(v) for v in pos],
                     "forward": [float(v) for v in fwd], "up": [float(v) for v in up],
                     "fovy": float(p["fovy_deg"]), "width": int(p["width"]), "height": int(p["height"]),
@@ -198,7 +218,7 @@ class FrameExchange:
   # ---- the step ---------------------------------------------------------
 
   def step(self, t: float) -> None:
-    """At every booked step of every robot: deliver what is due, then take
+    """At every physics step of every robot: deliver what is due, then take
     what is due to be taken. Idempotent within a step."""
     if self.pending is not None and t >= self.pending.due - 1e-9:
       self._collect()
@@ -218,16 +238,27 @@ class FrameExchange:
     p = self.pending
     self.pending = None
     p.thread.join(self.wait_s)
-    if p.thread.is_alive() or "error" in p.reply:
-      if p.reply.get("refused"):
-        raise EyeRefused(f"the eye refused the capture at {p.t:.3f} s: {p.reply['error']}")
-      self.lost += 1
-      self.replayable = False
-      self.why_lost = p.reply.get("error", f"no reply in {self.wait_s:.0f} s")
+    if self._failed(p.t, p.thread, p.reply):
       return
+    self._latest_request = p.request
     self._deliver(p.t, p.reply["header"], p.reply["pixels"])
 
+  def _failed(self, t: float, thread: threading.Thread, reply: dict) -> bool:
+    """A reply that never came or came wrong: refused (raised) or lost."""
+    if not thread.is_alive() and "error" not in reply:
+      return False
+    if reply.get("refused"):
+      raise EyeRefused(f"the eye refused the capture at {t:.3f} s: {reply['error']}")
+    self.lost += 1
+    self.replayable = False
+    self.why_lost = reply.get("error", f"no reply in {self.wait_s:.0f} s")
+    return True
+
   def _deliver(self, t: float, header: dict, pixels: bytes) -> None:
+    self._unpack(t, header, pixels)
+    self.delivered += 1
+
+  def _unpack(self, t: float, header: dict, pixels: bytes) -> None:
     images: dict[str, dict] = {}
     for c in header["cameras"]:
       n = c["width"] * c["height"] * 3
@@ -235,11 +266,52 @@ class FrameExchange:
       images.setdefault(c["robot"], {})[c["name"]] = img
     for prefix, imgs in images.items():
       self.latest[prefix] = Frames(t=t, images=imgs, renderer=header.get("renderer", ""))
-    self.delivered += 1
 
   def frames(self, prefix: str = "") -> Frames | None:
     """The newest pictures delivered to this robot, or None yet."""
     return self.latest.get(prefix)
+
+  # ---- a restart (#345) -------------------------------------------------
+
+  def kept_state(self) -> dict:
+    """What a restart carries: the next capture's time, the capture in flight
+    and the newest delivered one -- each as its whole request, since the poses
+    it was taken at are gone from the world -- and the counts."""
+    p = self.pending
+    return {"next": self._next if math.isfinite(self._next) else None,
+            "pending": None if p is None else {"t": p.t, "due": p.due, "request": p.request},
+            "latest": self._latest_request,
+            "counts": [self.sent, self.delivered, self.lost],
+            "replayable": self.replayable, "whyLost": self.why_lost}
+
+  def restore_kept(self, state: dict | None) -> None:
+    """`kept_state` put back: the eye asked AGAIN for the newest pictures (at
+    once, so a robot restored holds what it held) and for the capture in
+    flight (due when it was), so a flight carried on from a save is handed the
+    straight flight's pictures at the same steps. Once per save: a pair's two
+    robots carry the same."""
+    if state is None or state == self._restored:
+      return
+    self._restored = state
+    self._next = -math.inf if state["next"] is None else float(state["next"])
+    self.sent, self.delivered, self.lost = (int(v) for v in state["counts"])
+    self.replayable, self.why_lost = bool(state["replayable"]), str(state["whyLost"])
+    self.latest, self._latest_request, self.pending = {}, None, None
+    if state["latest"] is not None:
+      reply: dict = {}
+      thread = threading.Thread(target=_post, args=(self.url, state["latest"], reply, self.wait_s), daemon=True)
+      thread.start()
+      thread.join(self.wait_s)
+      if not self._failed(state["latest"]["t"], thread, reply):
+        self._latest_request = state["latest"]
+        self._unpack(float(state["latest"]["t"]), reply["header"], reply["pixels"])
+    p = state["pending"]
+    if p is not None:
+      reply = {}
+      thread = threading.Thread(target=_post, args=(self.url, p["request"], reply, self.wait_s), daemon=True)
+      thread.start()
+      self.pending = _Pending(t=float(p["t"]), due=float(p["due"]), request=p["request"],
+                              thread=thread, reply=reply)
 
 
 #: Held by the robots' missions (`HumanoidMission.eye`), so a world's
@@ -254,6 +326,6 @@ def exchange_for(model, data, spec: EyeSpec) -> FrameExchange:
   handed on to the next object once one is freed)."""
   ex = _EXCHANGES.get(id(data))
   if ex is None or ex.data is not data:
-    ex = FrameExchange(model, data, spec.url, spec.world, spec.profile)
+    ex = FrameExchange(model, data, spec.url, spec.world, spec.profile, pair=spec.layout())
     _EXCHANGES[id(data)] = ex
   return ex

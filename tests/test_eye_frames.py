@@ -166,6 +166,37 @@ def test_a_reply_past_the_wait_is_lost_counted_and_the_flight_no_longer_replays(
   assert ex.why_lost
 
 
+def test_a_restart_carries_the_captures_on_as_the_straight_flight_took_them(world):
+  # saved with a capture in flight and one delivered: the restored exchange
+  # holds the newest pictures at once and is handed the rest at the same steps
+  m, d = world
+  dt = m.opt.timestep
+  eye = FakeEye()
+  try:
+    straight = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=SMALL)
+    straight.join(FIRST)
+    k_save = int(round(0.3 / dt))            # past the 0.25 s capture, before its 0.35 s delivery
+    for k in range(k_save + 1):
+      straight.step(k * dt)
+    assert straight.pending is not None and straight.frames("").t == 0.0
+    kept = json.loads(json.dumps(straight.kept_state()))
+    restored = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=SMALL)
+    restored.join(FIRST)
+    restored.restore_kept(kept)
+    assert restored.frames("").t == 0.0 and restored.frames("").images["L"].shape == (3, 4, 3)
+    seen = {id(ex): [] for ex in (straight, restored)}
+    for k in range(k_save + 1, int(round(0.9 / dt)) + 1):
+      for ex in (straight, restored):
+        before = ex.frames("")
+        ex.step(k * dt)
+        if ex.frames("") is not before:
+          seen[id(ex)].append((k, ex.frames("").t))
+  finally:
+    eye.close()
+  assert seen[id(straight)] == seen[id(restored)] and len(seen[id(straight)]) == 3
+  assert (restored.sent, restored.delivered, restored.lost) == (straight.sent, straight.delivered, straight.lost)
+
+
 def test_a_world_the_eye_does_not_draw_stops_the_flight(world):
   m, d = world
   eye = FakeEye(status=409)

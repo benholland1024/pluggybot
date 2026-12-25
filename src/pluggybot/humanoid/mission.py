@@ -1558,6 +1558,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
       kept["wallHeading"] = self.walls.kept_state()
+      # ...and its colour cameras' exchange (#837): the captures to come and
+      # in flight, and the newest delivered, asked for again at the restore
+      if self.eye is not None:
+        kept["eye"] = self.eye.kept_state()
     return state
 
   def restore_kept(self, state: dict, arrays: dict) -> bool:
@@ -1659,6 +1663,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
+      # ...a save with no eye, or from before it: the first capture at once
+      if self.eye is not None:
+        self.eye.restore_kept(state.get("eye"))
     # ...a save from before #717 took no look's scan: its stream from its seed
     for r, kept in zip(self._look_rngs, state.get("lookRng", ())):
       r.bit_generator.state = kept

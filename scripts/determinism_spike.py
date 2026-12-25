@@ -11,6 +11,7 @@ mission N times in separate processes and, in each, hashes:
   lidar   each Lidar.scan_split and Lidar.band: the bearings and ranges,
           room and peers
   say     every narration line
+  frames  (--eye) each delivery of the colour cameras' pictures: their bytes
 
 then aligns the traces and reports the first step whose state differs and
 which perception input changed FIRST in the window before it -- a camera
@@ -238,7 +239,15 @@ def child(cfg: dict, trace_path: Path) -> None:
     import functools
 
     from pluggybot import lifecycle
-    lifecycle.body_for = functools.partial(lifecycle.body_for, sensors=cfg["sensors"])
+    kw = {"sensors": cfg["sensors"]}
+    if cfg.get("eye"):
+      # ...and its colour cameras drawn by the site's eye at that address
+      # (`perception.eye_frames`), every delivery hashed below
+      from pluggybot.perception import eye_frames
+      kw["eye"] = eye_frames.EyeSpec(cfg["eye"], "home_humanoid_pair" if cfg.get("pair") else "home_humanoid",
+                                     cfg.get("eyeProfile", "bench"), cfg.get("eyeCameras", "pair"),
+                                     cfg.get("eyeFovy"))
+    lifecycle.body_for = functools.partial(lifecycle.body_for, **kw)
   out = open(trace_path, "w")
 
   def log(**row):
@@ -285,6 +294,17 @@ def child(cfg: dict, trace_path: Path) -> None:
     return s
 
   lidar_mod.Lidar.band = band
+
+  if cfg.get("eye"):
+    from pluggybot.perception import eye_frames
+    real_deliver = eye_frames.FrameExchange._deliver
+
+    def deliver(self, t, header, pixels):
+      real_deliver(self, t, header, pixels)
+      log(k="frames", t=round(float(t), 4), h=hashlib.sha256(pixels).hexdigest()[:16],
+          n=len(header["cameras"]), lost=self.lost, ms=header.get("ms"))
+
+    eye_frames.FrameExchange._deliver = deliver
 
   state = {"next": 0.0}
 
@@ -453,7 +473,7 @@ def first_divergence(a: list[dict], b: list[dict]) -> dict:
   report = {"diverged": True, "lastSameT": t_ok, "firstDiffT": t_bad,
             "stateA": sa[div]["s"], "stateB": sb[div]["s"],
             "ctrlDiffers": sa[div]["c"] != sb[div]["c"], "window": {}}
-  for kind in ("tag", "lidar"):
+  for kind in ("tag", "lidar", "frames"):
     wa, wb = window(a, kind), window(b, kind)
     diffs = []
     for i, (x, y) in enumerate(zip(wa, wb)):
@@ -472,9 +492,9 @@ def first_divergence(a: list[dict], b: list[dict]) -> dict:
 
 
 def first_perception_difference(a: list[dict], b: list[dict]) -> dict | None:
-  """The very first tag/lidar event that differs, anywhere -- earlier than
+  """The very first tag/lidar/frames event that differs, anywhere -- earlier than
   the state divergence when perception drifts before it changes a command."""
-  for kind in ("tag", "lidar"):
+  for kind in ("tag", "lidar", "frames"):
     ea = [r for r in a if r["k"] == kind]
     eb = [r for r in b if r["k"] == kind]
     for x, y in zip(ea, eb):
@@ -589,6 +609,13 @@ def main() -> int:
                   help="--pair: sim s from a death to the stand-up")
   ap.add_argument("--sensors", choices=("lidar", "cameras"), default="lidar",
                   help="#837: the stack every robot flies on (`navigator.SENSORS`)")
+  ap.add_argument("--eye", default=None, metavar="URL",
+                  help="#837, with --sensors cameras: the colour cameras drawn by the site's eye "
+                       "(`eye.js --frames`) at URL, every delivery's pixels hashed")
+  ap.add_argument("--eye-profile", default="bench", help="`eye_frames.PROFILES`' key")
+  ap.add_argument("--eye-cameras", choices=("pair", "forward"), default="pair",
+                  help="the pair, or one forward camera a robot (`eye_frames.FORWARD`)")
+  ap.add_argument("--eye-fovy", type=float, default=None, help="the lens's vertical field, deg")
   ap.add_argument("--out", default=None)
   ap.add_argument("--compare", default=None, metavar="DIR")
   ap.add_argument("--resume-at", type=float, default=None, metavar="T",
@@ -625,6 +652,11 @@ def main() -> int:
          "batteryFraction": args.battery_fraction}
   if args.sensors != "lidar":
     cfg["sensors"] = args.sensors
+  if args.eye:
+    if args.sensors == "lidar":
+      ap.error("--eye draws for --sensors cameras")
+    cfg.update(eye=args.eye, eyeProfile=args.eye_profile, eyeCameras=args.eye_cameras,
+               eyeFovy=args.eye_fovy)
   if args.pair:
     cfg.update(pair=True, fallAt=args.fall_at,
                drainAt=args.drain_at, restartAfterS=args.restart_after,
