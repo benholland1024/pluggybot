@@ -294,6 +294,67 @@ def test_a_lone_face_askew_inside_the_gate_turns_the_belief_and_the_walls_doubt_
   assert abs(math.degrees(belief - truth)) < 0.3
 
 
+def _doubting(wh, t0, n, drift=math.radians(3.0)):
+  """`n` frames of the room from `t0`, 0.2 s apart, the belief `drift` off:
+  each refused `off_axis` (the gate narrow after a wall) and doubted."""
+  for i in range(n):
+    assert _drifted(wh, 0.0, drift, t0 + 0.2 * i).why == "off_axis"
+
+
+def test_a_doubt_runs_or_it_is_two():
+  # ...frames a minute apart never agreed DOUBT_S running
+  wh = _taught(0.0)
+  _doubting(wh, 0.4, W.DOUBT_FRAMES // 2)
+  _doubting(wh, 61.2, W.DOUBT_FRAMES // 2)
+  assert "doubted" not in wh.counts and len(wh.doubts) == W.DOUBT_FRAMES // 2
+
+
+def test_a_doubt_ends_with_the_prediction_it_doubted():
+  for end in (lambda wh: wh.known(2.0, 0.0), lambda wh: wh.forget(),
+              lambda wh: wh.fixed(2.0, math.radians(3.0), 0.0)):
+    wh = _taught(0.0)
+    _doubting(wh, 0.4, 5)
+    assert wh.doubts
+    end(wh)
+    assert wh.doubts == []
+
+
+def test_a_doubt_the_gate_cannot_open_to_is_ended_not_kept():
+  # ...a slanted face stood before for minutes, past the widest gate: the
+  # frames it is refused in are never kept growing
+  wh = _gap()
+  wh._predict(2e-3, 6000.0)
+  for i in range(300):
+    assert wh.see(_cells(segments=[_face(12.0)], seed=i), 2e-3, 6000.2 + 0.2 * i).why == "off_axis"
+  assert "doubted" not in wh.counts
+  assert len(wh.doubts) <= W.DOUBT_FRAMES + int(W.DOUBT_S / 0.2), len(wh.doubts)
+
+
+def test_what_the_hold_learns_at_a_rest_comes_off_the_walls_offset():
+  # ...the walls had taught the gyro's offset; a rest's hold learns it too,
+  # and the next walls, a minute's turning later, are where the belief is
+  rate = math.radians(0.04)
+  wh = _taught(0.0)
+  wh.x[2], wh.P[2, 2] = rate, math.radians(0.002) ** 2
+  wh.held(0.0)
+  wh.held(rate)
+  assert wh.x[2] == pytest.approx(0.0, abs=1e-12)
+  turn = math.radians(30.0)
+  seen = wh.see(_cells(segments=ROOM, heading=turn, seed=7), turn, 60.2)
+  assert seen.why == "turned" and abs(math.degrees(seen.error)) < 0.3, seen
+  # ...and a new robot's model is the hold's from its next frame
+  wh.forget(parts=True)
+  wh.held(2 * rate)
+  assert wh.x[2] == 0.0 and wh.hold_bias == 2 * rate
+
+
+def test_a_fix_that_forgets_the_axes_doubts_the_offset_they_taught():
+  wh = _taught(0.0)
+  wh.x[2], wh.P[2, 2] = math.radians(0.03), math.radians(0.002) ** 2
+  assert not wh.fixed(0.4, math.radians(8.0), 0.0)
+  assert wh.P[2, 2] >= W.PRIOR_BIAS ** 2 and not wh.P[2, [0, 1, 3]].any()
+
+
 def test_a_stand_up_forgets_the_axes_and_a_true_death_the_gyros_offset_too():
   wh = _taught(0.0)
   wh.x[2], wh.P[2, 2] = math.radians(0.03), math.radians(0.002) ** 2
@@ -345,6 +406,7 @@ def test_with_no_lidar_a_frames_walls_turn_the_heading_before_its_points_are_lai
   monkeypatch.setattr(mi, "latest_depth", lambda: frame)
   monkeypatch.setattr(mi, "_frame_t", t, raising=False)
   monkeypatch.setattr(mi, "_frame_level", True, raising=False)
+  monkeypatch.setattr(mi.odo.hold, "bias", 1e-4)
   laid = []
   monkeypatch.setattr(mi, "_fold_low", lambda pts: laid.append(("low", mi.pose[2])))
   monkeypatch.setattr(mi, "_fold_map", lambda pts: laid.append(("map", mi.pose[2])))
@@ -359,6 +421,7 @@ def test_with_no_lidar_a_frames_walls_turn_the_heading_before_its_points_are_lai
   rec = mi.belief_events[-1]
   assert rec["why"] == "walls" and rec["turnDeg"] == pytest.approx(-2.0, abs=0.3), rec
   assert cams.match_counts.get("walls_turned", 0) >= 1
+  assert mi.walls.hold_bias == 1e-4, "what the hold has learnt read each frame"
 
 
 def test_a_start_is_a_known_heading_and_the_walls_ride_the_bodys_save(cams):
@@ -433,3 +496,25 @@ def test_a_stations_fix_weighs_the_walls_axes(cams, monkeypatch):
   assert rec is not None and rec["wallAxes"] == "kept" and cams.mission.walls.axis is not None, rec
   rec = _fix(cams, monkeypatch, 15.0)
   assert rec is not None and rec["wallAxes"] == "forgotten" and cams.mission.walls.axis is None, rec
+
+
+def test_a_fix_counts_the_samples_walls_from_where_they_stood():
+  # The walls' verdicts run on through a fix that drops the map (the
+  # matcher's start again): a sample after it counts the walls' since,
+  # never their whole life's.
+  from pluggybot.body import StubBody
+  from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
+  life = stub_life(body=StubBody())
+  rows = []
+  life.on_event.append(rows.append)
+  life.body.match_counts = {"walls_turned": 100}
+  life._belief_step()                       # ...the first sample's period begun
+  at = {"x": 0.0, "y": 0.0, "yawDeg": 0.0}
+  life.body.belief_events = [{"seq": 1, "t": 1.0, "why": "fixed", "fixture": "station",
+                              "dropped": True, "truth": at, "after": at, "before": at}]
+  life._belief_step()
+  life.body.match_counts = {"walls_turned": 103}
+  life.data.time = life._drift_due
+  life._belief_step()
+  sample = [r for r in rows if r.get("why") == "sample"]
+  assert sample and sample[-1]["matched"] == {"walls_turned": 3}, sample

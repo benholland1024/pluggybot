@@ -79,7 +79,10 @@ DISAGREE_MIN_RAD = math.radians(1.0)
 #: their median, say the belief is wrong: the model's error is opened to
 #: take them (`WallHeading.see`). MEASURED in a made scene: a 3 deg face
 #: alone after a 30 s gap turned the belief 3 deg, and the room's true walls
-#: were refused for the next 60 s without it.
+#: were refused for the next 60 s without it. Running: two of them further
+#: apart than `DOUBT_S` are two doubts; and a doubt that has run its length
+#: further off than the widest gate can open to is ended, never kept
+#: growing (a slanted wall stood before for an hour).
 DOUBT_S = 3.0
 DOUBT_FRAMES = 10
 DOUBT_SPREAD_RAD = math.radians(1.0)
@@ -368,6 +371,9 @@ class WallHeading:
     #: The frames refused `off_axis` since a wall was last taken, each with
     #: what its walls said against the prediction, (t, rad): `DOUBT_S`.
     self.doubts: list[tuple[float, float]] = []
+    #: The heading hold's offset (`imu.HeadingHold.bias`, rad/s) as the last
+    #: frame found it (None: not yet): the model's offset is what it leaves.
+    self.hold_bias: float | None = None
 
   @property
   def axis(self) -> float | None:
@@ -382,6 +388,7 @@ class WallHeading:
     self.P[1, 1] = sd * sd
     self.known_t = float(t)
     self.last = (float(heading), float(t))
+    self.doubts = []                      # ...doubted against what it no longer predicts
 
   def fixed(self, t: float, before: float, after: float, sd: float = FIX_SD_RAD) -> bool:
     """A station's fix moved the belief's heading from `before` to `after`
@@ -400,8 +407,15 @@ class WallHeading:
     innov = z - float(self.x[1])
     kept = not self.taught or abs(innov) <= 3.0 * math.sqrt(S)
     if not kept:
+      # ...and what the walls taught of the gyro's offset doubted with them,
+      # as `_doubt` doubts it: a heading off by more than the model allowed
+      # is mostly a wrong offset
+      pb = max(float(self.P[2, 2]), PRIOR_BIAS ** 2)
       self.forget()
       self.known(t, after, sd)
+      self.P[2, :] = 0.0
+      self.P[:, 2] = 0.0
+      self.P[2, 2] = pb
       return False
     k = self.P[:, 1] / S
     self.x = self.x + k * innov
@@ -411,6 +425,7 @@ class WallHeading:
     self.x[0] = wrap_quarter(self.x[0])
     self.known_t = float(t)
     self.last = (float(after), float(t))
+    self.doubts = []
     return True
 
   def forget(self, parts: bool = False) -> None:
@@ -418,6 +433,7 @@ class WallHeading:
     the world, gone with the map), and with `parts` (a true death: a new
     robot) the gyro's offset and scale too, back to the datasheet's."""
     self.taught = False
+    self.doubts = []
     self.x[0] = 0.0
     self.P[0, :] = 0.0
     self.P[:, 0] = 0.0
@@ -427,6 +443,17 @@ class WallHeading:
       self.P[2:, :] = 0.0
       self.P[:, 2:] = 0.0
       self.P[2, 2], self.P[3, 3] = PRIOR_BIAS ** 2, PRIOR_SCALE ** 2
+      self.hold_bias = None               # ...what the hold leaves, from the next frame
+
+  def held(self, bias: float) -> None:
+    """The heading hold's offset as this frame finds it (`imu.HeadingHold.
+    bias`, rad/s): what it learnt since the last frame -- at a rest, settled
+    -- comes off the model's offset, which is what the hold leaves. Kept,
+    the walls' offset counted the hold's again, and the next walls after a
+    gap were refused by the turn it predicted."""
+    if self.hold_bias is not None:
+      self.x[2] -= bias - self.hold_bias
+    self.hold_bias = float(bias)
 
   def _predict(self, heading: float, t: float) -> None:
     """The model carried from the last frame: the gyro turned the belief
@@ -530,22 +557,27 @@ class WallHeading:
     if max(abs(wrap_quarter(v - y)) for v in ys) > DOUBT_SPREAD_RAD:
       self.doubts = []
       return
+    if self.doubts and t - self.doubts[-1][0] > DOUBT_S:
+      self.doubts = []                    # ...a doubt, never two
     self.doubts.append((float(t), y))
     med = float(np.median([d[1] for d in self.doubts]))
     if any(abs(wrap_quarter(d[1] - med)) > DOUBT_SPREAD_RAD for d in self.doubts):
       self.doubts = [d for d in self.doubts if abs(wrap_quarter(d[1] - y)) <= DOUBT_SPREAD_RAD]
       return
-    if (len(self.doubts) >= DOUBT_FRAMES and self.doubts[-1][0] - self.doubts[0][0] >= DOUBT_S
-        and abs(med) + GATE_MIN_RAD <= GATE_MAX_RAD):
-      # ...and what the walls it took last taught of the gyro's offset with
-      # it: a wrong take over a long gap is mostly a wrong offset, and held
-      # sure, the walls taken after it could not pull it back
-      pe, pb = max(float(self.P[1, 1]), ((abs(med) + GATE_MIN_RAD) / 3.0) ** 2), max(float(self.P[2, 2]), PRIOR_BIAS ** 2)
-      self.P[1:3, :] = 0.0
-      self.P[:, 1:3] = 0.0
-      self.P[1, 1], self.P[2, 2] = pe, pb
-      self.doubts = []
-      self.counts["doubted"] = self.counts.get("doubted", 0) + 1
+    if len(self.doubts) < DOUBT_FRAMES or self.doubts[-1][0] - self.doubts[0][0] < DOUBT_S:
+      return
+    if abs(med) + GATE_MIN_RAD > GATE_MAX_RAD:
+      self.doubts = []                    # ...further off than the gate may open: ended
+      return
+    # ...and what the walls it took last taught of the gyro's offset with
+    # it: a wrong take over a long gap is mostly a wrong offset, and held
+    # sure, the walls taken after it could not pull it back
+    pe, pb = max(float(self.P[1, 1]), ((abs(med) + GATE_MIN_RAD) / 3.0) ** 2), max(float(self.P[2, 2]), PRIOR_BIAS ** 2)
+    self.P[1:3, :] = 0.0
+    self.P[:, 1:3] = 0.0
+    self.P[1, 1], self.P[2, 2] = pe, pb
+    self.doubts = []
+    self.counts["doubted"] = self.counts.get("doubted", 0) + 1
 
   def _said(self, seen: Seen) -> Seen:
     self.counts[seen.why] = self.counts.get(seen.why, 0) + 1
@@ -554,7 +586,8 @@ class WallHeading:
   def kept_state(self) -> dict:
     return {"x": self.x.tolist(), "P": self.P.tolist(), "knownT": self.known_t,
             "last": None if self.last is None else list(self.last), "taught": self.taught,
-            "counts": dict(self.counts), "doubts": [list(d) for d in self.doubts]}
+            "counts": dict(self.counts), "doubts": [list(d) for d in self.doubts],
+            "holdBias": self.hold_bias}
 
   def restore_kept(self, state: dict) -> None:
     fresh = WallHeading()
@@ -566,3 +599,5 @@ class WallHeading:
     self.taught = bool(state.get("taught", False))
     self.counts = dict(state.get("counts", {}))
     self.doubts = [(float(d[0]), float(d[1])) for d in state.get("doubts", [])]
+    hold = state.get("holdBias")
+    self.hold_bias = None if hold is None else float(hold)

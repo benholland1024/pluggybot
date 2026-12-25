@@ -1987,6 +1987,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     cam = self.depth
     pos, _ = cam.mount.pose(self.waist_read() if cam.mount.joints else None)
     ez = float((self.stand.trunk.attitude.level() @ pos)[2]) + float(self.odo.sm.d.qpos[2])
+    self.walls.held(self.odo.hold.bias)
     seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k), th, float(self._frame_t))
     if seen.turn:
       self.odo.correct(x, y, th + seen.turn)

@@ -1830,10 +1830,11 @@ class HubLifecycle:
       for rec in events:
         if rec["seq"] > self._belief_seen:
           if rec["why"] == "fixed" and rec.get("dropped"):
-            # ...and the matcher's verdicts count afresh: a sample's are since
-            # this, never the new map's less the old's
+            # ...and a sample's verdicts are since this, never the new map's
+            # less the old's: the matcher's start again at the fix, the walls'
+            # (#837) run on through it
             self.floor_explored, self.blacklist = False, set()
-            self._drift_counts = {}
+            self._drift_counts = dict(self.body.match_counts)
           self._emit(self._drift_row(rec))
           self._tell_belief(rec)
       self._belief_seen = events[-1]["seq"]
