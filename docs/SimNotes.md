@@ -16525,10 +16525,42 @@ through both lenses.
   to 4 of the 13 doorway turns of 45 deg or more pass through the robot's
   camera, and 5 or 6 through the wide lens.
 
+- **The flights: no model passes** (115 trials, on the four routes the
+  looser rule passes through the wide lens, their memories laid again with
+  #835's fix; GNM through the robot's camera on the three fair through it
+  too; the report on #817). The Navigator arrived from all 20 starts; GNM
+  through the wide lens steering by its path's end from 11, by the point its
+  own code steers by from 5, ViNT from 3, GNM through the robot's camera
+  from 1 of 15, and the blind replay from 4 (the bar: 16, and 3 of 5 on
+  every route). The models mostly placed the robot right along the route;
+  the line, the sharp turn and the stop failed. Their steering point follows
+  the bearing of the line 1 m ahead at a fifth of it or less (two fifths for
+  the path's end), so small leftward pushes are barely taken back: their own
+  lean (0.5-2 deg with the line dead ahead), the walker's sideways walk (~1
+  deg left of where it faces, under the Navigator too, whose map corrects
+  it) and starts left of the line. Stage 1's still pictures, flipped left to
+  right with each step flipped back, swing the lean right for both models
+  through both cameras (by place, beyond chance through the wide lens and
+  weaker through the robot's camera): it is mostly the models' own, and a
+  step averaged with its mirror's keeps under 1 deg of it (not flown). Where
+  a route turns left at its doorway, 28 trials came in left and cut the
+  corner; the front stop held them at the doorway's inside edge (its 24 cm
+  back-off made about 10) and the model steered the same line again. 7
+  missed bedroom → hall's sharp right turn, were placed back on the stretch
+  before it (which faced their way) and steered for the stairs, where the
+  front stop held them at the raised landing's corner and three slipped past
+  it onto the first step (18 cm) and fell. 13 judged themselves at the last
+  view 1.6-4.5 m short. Steering by the path's end turns harder and doubled
+  GNM's arrivals.
+
 What is true now: in the served house, at most doorway turns no cue is in
-both a remembered view and the view a metre on, and nothing has been flown.
-A check of a walking robot's picture against MuJoCo turns the free camera's
-picture by the camera's roll.
+both a remembered view and the view a metre on. On the four routes whose
+views share cues through the wide lens, no published model steered the
+humanoid through as often as the bar asks: knowing mostly where they were,
+they barely steered back to the line, so they drifted left into the
+doorways' edges, missed a sharp turn and stopped early. A check of a
+walking robot's picture against MuJoCo turns the free camera's picture by
+the camera's roll.
 
 ## Debugging workflow that worked
 
