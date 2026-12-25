@@ -31,6 +31,12 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 ## The scan matcher (`scan_match.py`, #386; SimNotes, "The map stays true under drift")
 
+- ⚠ **Under `sensors="cameras"` there is no matcher and no scan** (#837;
+  SimNotes, "The switch"): the belief is the legs' and the IMU's, corrected
+  only by a station's fix; the grid holds only floor the D435's layer MEASURED
+  (`HumanoidMission._fold_low`), never a wall; `plan_frontier` reads the
+  planning grid (`only-near` before any floor is measured); and `_walls()` is
+  keyed on the frame folded, never `_next_scan`, which no scan moves.
 - **Every scan the body maps is matched against the robot's own map before it
   is fused, and the matched pose IS the belief** — what the map is laid
   through, the planner plans from and the other robot is told (issue #386;

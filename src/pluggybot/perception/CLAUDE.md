@@ -21,6 +21,17 @@ tag watched (`watch.py`) too.
   sheet's range and angle noise and its 0.1 m blind zone (no reading, as a
   self-hit is none); its robot's own returns dropped, another robot's split out
   (#316), its noise its robot's own (`imu.seed_for`).
+- ⚠ **A ROBOT MAY HAVE NO LIDAR FEEDING IT** (#837; `navigator.SENSORS`,
+  `body.body_for(sensors=)`, `tests/test_sensors.py`; SimNotes, "The switch"):
+  under `sensors="cameras"` `Navigator.lidar` is a `NoSensor`, every read of
+  which raises `SensorAbsent`, so a new reader of the LIDAR says what it does
+  under "cameras" too (a camera answer, a stand-in claiming nothing unmeasured,
+  or a refusal in true words), with its row in SimNotes' table, and is never
+  wrapped in `getattr` or `hasattr`. ⚠ The passive judge (`judge=True`,
+  "cameras" only) draws on its own stream (`lidar-judge`) and writes
+  `judge_log` alone, which nothing under `src/` reads (a test reads every use);
+  its safety net (`net=True`, an instrument's, never served) answers only the
+  front stop's box and a step's and a bow's room, each said in `net_log`.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,
   `Lidar.band`'s `drop`): every return within 0.16 m of a grip that reads held

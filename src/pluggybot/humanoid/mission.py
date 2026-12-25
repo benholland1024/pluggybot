@@ -44,6 +44,7 @@ import mujoco
 import numpy as np
 
 from pluggybot import tick
+from pluggybot.behavior.navigation import BACKOFF_TIME
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.arms import GRIP_S, SelfModel, kept_value, value_back
 from pluggybot.humanoid.getup import GETUP_NPZ, FallWatch, GetupDriver, tipped
@@ -59,7 +60,7 @@ from pluggybot.humanoid.way import HumanoidWay
 from pluggybot.mapping.frontier import OCC_THRESH
 from pluggybot.navigator import Navigator
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame
-from pluggybot.perception.lidar import Scan
+from pluggybot.perception.lidar import LIDAR_PERIOD, Lidar, Scan
 from pluggybot.perception.mount import site_mount
 from pluggybot.robot import FIRST, RobotHandle
 
@@ -199,6 +200,9 @@ CARRY_LIFT_S = 3.0
 #: at the part's 10 Hz, its ray-cast frames slowed one robot's real time
 #: from 2.7x to 1.8x, and at 1 m/s two frames 0.2 m apart still overlap.
 DEPTH_PERIOD = 0.2
+#: The judge's casts kept for an instrument to read (`HumanoidMission.
+#: judge_log`): an hour of them at the LIDAR's 10 Hz.
+JUDGE_KEPT = 36_000
 
 
 #: What each policy's driver carries between its policy steps, beside its
@@ -519,6 +523,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   PROGRESS_ALONG_ROUTE = True
   OPTIMISTIC = True
   PROGRESS_MAP_GROWTH = True
+  CAMERA_SIGHT_M = LOW_RANGE_M
   #: Its IMU's tilt under which a depth frame goes into the planner's layer
   #: and a look finds places (`level`): a walking trunk rocks a degree or so.
   LEVEL_TILT = math.radians(2.0)
@@ -536,7 +541,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def __init__(self, model, data, handle: RobotHandle = FIRST,
                stand: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
-               getup: StandPolicy | None = None, noise: str | None = None) -> None:
+               getup: StandPolicy | None = None, noise: str | None = None,
+               sensors: str = "lidar", judge: bool = False, net: bool = False) -> None:
     self._getup_policy = getup if getup is not None else (
       StandPolicy(GETUP_NPZ) if GETUP_NPZ.exists() else None)
     self.stepper = HumanoidStepper(self)
@@ -544,15 +550,44 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: as served, or an instrument's key for a flight.
     self.noise = Noise(handle, noise)
     root = model.body(handle.root).id
-    lidar = site_mount(model, model.site(handle.el("lidar")).id, handle.root)
-    #: The LIDAR's place on the trunk: the scan's origin for the map. It
-    #: rides the waist's axis, so the waist turns it where it is: each scan
-    #: is laid from where its mount puts it (`Scan.origin`, `_scan`).
-    at = lidar.pose({j: 0.0 for j in lidar.joints})[0]
-    self.LIDAR_ORIGIN = (float(at[0]), float(at[1]))
+    if (judge or net) and sensors == "lidar":
+      raise ValueError("the judge and its net run beside the cameras, never beside the LIDAR")
+    judge = judge or net
+    if sensors == "lidar":
+      lidar = site_mount(model, model.site(handle.el("lidar")).id, handle.root)
+      #: The LIDAR's place on the trunk: the scan's origin for the map. It
+      #: rides the waist's axis, so the waist turns it where it is: each scan
+      #: is laid from where its mount puts it (`Scan.origin`, `_scan`).
+      at = lidar.pose({j: 0.0 for j in lidar.joints})[0]
+      self.LIDAR_ORIGIN = (float(at[0]), float(at[1]))
+    # ...and with no LIDAR, the head's site is read only by a judge: a head
+    # built without one builds this body (#837's lane A)
     super().__init__(model, data, handle=handle, grid_bounds=grid_bounds,
                      viewer=viewer, realtime=realtime, match=True,
-                     lidar_seed=self.noise.seed("lidar"))
+                     lidar_seed=self.noise.seed("lidar") if sensors == "lidar" else None,
+                     sensors=sensors)
+    #: THE JUDGE (#837; under "cameras" alone): today's LIDAR cast beside the
+    #: cameras on a noise stream of its own, every `LIDAR_PERIOD` of its own
+    #: clock, into `judge_log` and nothing else -- read by instruments,
+    #: never by anything that steers; None without one.
+    self.judge = (Lidar(model, site_name=handle.el("lidar"), robot_body=handle.root,
+                        seed=self.noise.seed("lidar-judge")) if judge else None)
+    #: ...each cast's (t, how far ahead the nearest return in the front
+    #: stop's box stood or None, the roots of the robots it saw)
+    self.judge_log: deque = deque(maxlen=JUDGE_KEPT)
+    self._next_judge = 0.0
+    #: THE SAFETY NET (#837; an instrument's, off unless asked, under
+    #: "cameras" alone): the judge's casts answer the three things the
+    #: skeleton cannot -- the front stop's box, a step's room and a bow's at
+    #: the head's height (`over_returns`, `look_scan`) -- and nothing else:
+    #: never the belief, the map, the plan nor whom it saw. Each time it stops
+    #: a walk the cameras let go on, or answers what the skeleton refuses, a
+    #: row in `net_log`.
+    self.net = bool(net)
+    self.net_log: deque = deque(maxlen=JUDGE_KEPT)
+    #: Each other robot's geoms, by id, to its root (`HumanoidBody.know_peer`):
+    #: whom a D435 frame's peer points came off, with no LIDAR to say.
+    self.peer_root_of: dict[int, str] = {}
     self.root = root
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
@@ -604,6 +639,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._frame: DepthFrame | None = None
     self._frame_t = -math.inf
     self._frame_used_t = -math.inf
+    #: ...and the frame whom it saw and its front stop last read, with no
+    #: LIDAR (`_camera_step`)
+    self._camera_used_t = -math.inf
     self._frame_level = False
     self.low = np.zeros_like(self.grid.grid, dtype=np.float32)
     self._walls_t, self._walls_mask = None, None
@@ -1053,10 +1091,36 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self._looked is not None and self._looked[0] == t:
       # ...once an instant: a walk verb's look and its hand-over's are one
       return self._looked[1]
+    if self.sensors != "lidar":
+      # ...with no LIDAR, its D435's newest frame, one taken now where the
+      # last is a period old: whom its cone saw (`_camera_sighted`)
+      frame = self.latest_depth()
+      roots = (frozenset() if frame is None else
+               self._camera_sighted(frame, float(self._frame_t)))
+      self._looked = (t, roots)
+      return roots
     scan = self._scan()
     self._sighted(scan, t)
     self._looked = (t, frozenset(scan.peer_roots))
     return self._looked[1]
+
+  def _camera_sighted(self, frame: DepthFrame, t: float) -> frozenset[str]:
+    """With no LIDAR (#837), whom one D435 frame saw and where, kept as a
+    scan's sighting is (`Navigator._sighted`): each other robot with points
+    in it by its root (`seen_t`), the frame's time (`scanned_t`) and those
+    points flattened from its pelvis (`peer_returns`) -- ⚠ ON THE SIM'S WORD
+    FOR WHOSE BODY A RAY MET (the geom, as the LIDAR's split is), inside the
+    camera's own cone, range and dropout; never a head-height reading
+    (`over_returns`). Returns the roots seen."""
+    peers = frame.peers
+    roots = frozenset(self.peer_root_of[int(g)] for g in np.unique(frame.peer_geoms)
+                      if int(g) in self.peer_root_of) if len(peers) else frozenset()
+    self.peer_returns = (t, np.arctan2(peers[:, 1], peers[:, 0]) if len(peers) else np.zeros(0),
+                         np.hypot(peers[:, 0], peers[:, 1]) if len(peers) else np.zeros(0))
+    self.scanned_t = t
+    for root in roots:
+      self.seen_t[root] = t
+    return roots
 
   def look_scan(self) -> None:
     """A scan where it stands, for a step's walk or a look's bow to read
@@ -1065,14 +1129,18 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     into the map, the matcher, the front stop nor whom it saw -- ⚠ ITS NOISE
     A STREAM OF ITS OWN (`_look_rngs`): drawn from the LIDAR's, every scan
     after it drew otherwise, and a flight the rules never stopped flew
-    another flight."""
-    lidar = self.lidar
-    rngs = lidar.rng, lidar.peer_rng
-    lidar.rng, lidar.peer_rng = self._look_rngs
-    try:
-      scan = self._scan()
-    finally:
-      lidar.rng, lidar.peer_rng = rngs
+    another flight. With no LIDAR, the safety net's cast (`net`), where one
+    runs."""
+    if self.net:
+      scan = self._judge_scan()
+    else:
+      lidar = self.lidar
+      rngs = lidar.rng, lidar.peer_rng
+      lidar.rng, lidar.peer_rng = self._look_rngs
+      try:
+        scan = self._scan()
+      finally:
+        lidar.rng, lidar.peer_rng = rngs
     t = float(self.data.time)
     self.over_returns = (t, scan.over_angles, scan.over_ranges, scan.origin)
     self.look_peers = (t, scan.peer_angles, scan.peer_ranges)
@@ -1280,7 +1348,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       drivers[name] = {"steps": drv.steps, **{k: kept_value(getattr(drv, k)) for k in _DRIVER[name]}}
     torqued = {name: d.torqued for name, d in self._all_drivers().items()}
     memo = self._plan_memo
-    return ({"legs": self.legs, "falls": self.falls, "steps": self._steps,
+    state = ({"legs": self.legs, "falls": self.falls, "steps": self._steps,
              "lastMotion": self.last_motion_t,
              "moved": [self._moved_t, self._falls_seen],
              "went": self.went_t,
@@ -1316,8 +1384,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
              "peerSeen": [self.peer_seen_m, self.peer_seen_t],
              # ...and who its LIDAR saw, and when (#675)
              "lidarSeen": [self.scanned_t, dict(self.seen_t)],
-             "lidarRng": [self.lidar.rng.bit_generator.state,
-                          self.lidar.peer_rng.bit_generator.state],
+             "lidarRng": ([self.lidar.rng.bit_generator.state,
+                           self.lidar.peer_rng.bit_generator.state]
+                          if self.sensors == "lidar" else None),
              "lookRng": [r.bit_generator.state for r in self._look_rngs],
              "depthRng": [self.depth.rng.bit_generator.state,
                           self.depth.peer_rng.bit_generator.state],
@@ -1335,7 +1404,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
              # ...and when its plug went in, its unplug's clock (#703;
              # SimNotes, "The unplug after a long charge")
              "pluggedT": self.plugged_t},
-            arrays)
+             arrays)
+    if self.sensors != "lidar":
+      # ...with no LIDAR (#837): which senses, whom its D435 saw, and no
+      # stream of a part it has not -- nor the judge's, which is no part of
+      # the robot (a save with it restores without it, and the reverse)
+      kept = state[0]
+      del kept["lidarRng"]
+      kept["cameraSeen"] = kept.pop("lidarSeen")
+      kept["cameraUsed"] = self._camera_used_t
+      kept["sensors"] = self.sensors
+    return state
 
   def restore_kept(self, state: dict, arrays: dict) -> bool:
     """`kept_state` put back into a fresh body built where the save stood;
@@ -1421,11 +1500,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._owed = bool(state.get("owed", False))
     self.peer_seen_m, self.peer_seen_t = state["peerSeen"]
     # ...a save from before #675 saw nobody: its next scan sees afresh
-    scanned, seen = state.get("lidarSeen", [None, {}])
+    scanned, seen = state.get("lidarSeen" if self.sensors == "lidar" else "cameraSeen",
+                              [None, {}])
     self.scanned_t = None if scanned is None else float(scanned)
     self.seen_t = {str(k): float(v) for k, v in seen.items()}
-    self.lidar.rng.bit_generator.state = state["lidarRng"][0]
-    self.lidar.peer_rng.bit_generator.state = state["lidarRng"][1]
+    if self.sensors == "lidar":
+      self.lidar.rng.bit_generator.state = state["lidarRng"][0]
+      self.lidar.peer_rng.bit_generator.state = state["lidarRng"][1]
+    else:
+      self._camera_used_t = float(state.get("cameraUsed", -math.inf))
     # ...a save from before #717 took no look's scan: its stream from its seed
     for r, kept in zip(self._look_rngs, state.get("lookRng", ())):
       r.bit_generator.state = kept
@@ -1488,6 +1571,42 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     its legs' encoders (its model of itself), as its depth frames are
     (`_levelled`)."""
     return self.lidar.band(self.data, self.stand.trunk.attitude.level(),
+                           float(self.odo.sm.d.qpos[2]), joints=self.waist_read(),
+                           drop=self._held_drop())
+
+  def _scan_step(self) -> None:
+    """Today's LIDAR (`Navigator._scan_step`): with none, no scan -- and the
+    judge's cast where one runs beside the cameras (`_judge_step`)."""
+    super()._scan_step()
+    if self.judge is not None:
+      self._judge_step()
+
+  def _judge_step(self) -> None:
+    """THE JUDGE'S CAST (#837), on its own clock at the LIDAR's rate: today's
+    band as `_scan` lays it -- through the IMU's tilt and the model of
+    itself the step already read, drawing on no stream but its own -- into
+    `judge_log` alone: how far ahead the nearest return in the front stop's
+    box stood (would today's stop have fired?), and whom it saw. Nothing
+    that steers reads it -- but the safety net (`net`): the head's height,
+    and the front stop where the cameras let the walk go on, said."""
+    t = float(self.data.time)
+    if t < self._next_judge:
+      return
+    self._next_judge = t + LIDAR_PERIOD
+    scan = self._judge_scan()
+    ahead = self.in_front(np.concatenate((scan.angles, scan.peer_angles)),
+                          np.concatenate((scan.ranges, scan.peer_ranges)))
+    self.judge_log.append((t, float(ahead.min()) if len(ahead) else None,
+                           tuple(scan.peer_roots)))
+    if self.net:
+      self.over_returns = (t, scan.over_angles, scan.over_ranges, scan.origin)
+      if t >= self.backoff_until and len(ahead):
+        self.backoff_until = t + BACKOFF_TIME
+        self.net_log.append({"t": round(t, 3), "net": "front", "m": round(float(ahead.min()), 3)})
+
+  def _judge_scan(self) -> Scan:
+    """The judge's band, laid as `_scan` lays the LIDAR's, on its own stream."""
+    return self.judge.band(self.data, self.stand.trunk.attitude.level(),
                            float(self.odo.sm.d.qpos[2]), joints=self.waist_read(),
                            drop=self._held_drop())
 
@@ -1572,7 +1691,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     goes into the planner's layer, off a frame taken level and on its feet
     -- and none is taken otherwise but for the loop's near field
     (`latest_depth`): bowed for a reach, it renders nothing. And the walking
-    look for places (`HumanoidPlaces._place_step`, #559)."""
+    look for places (`HumanoidPlaces._place_step`, #559). With no LIDAR,
+    every new frame also says whom it saw and stops its walk
+    (`_camera_step`)."""
+    self._layer_step()
+    if self.sensors != "lidar":
+      self._camera_step()
+
+  def _layer_step(self) -> None:
+    """`_look_step`'s layer, off a frame taken level and on its feet."""
     if self.legs == "getup" or not self.level():
       return
     self._place_step()
@@ -1589,6 +1716,48 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
+
+  def _camera_step(self) -> None:
+    """With no LIDAR (#837), every new D435 frame is whom it saw and its
+    front stop's, whatever its tilt or its legs, as each of the LIDAR's
+    scans was (`Navigator._scan_step`, which takes none here): only the
+    layer waits for a level frame (`_layer_step`, folded first)."""
+    frame = self.latest_depth()
+    if frame is None or self._frame_t == self._camera_used_t:
+      return
+    self._camera_used_t = t = float(self._frame_t)
+    self._camera_sighted(frame, t)
+    if t >= self.backoff_until and self._camera_blocked(frame):
+      self.backoff_until = t + BACKOFF_TIME
+
+  def _camera_blocked(self, frame: DepthFrame) -> bool:
+    """The front stop with no LIDAR (#837): anything the D435's layer holds
+    (`low` over `LOW_OCC`: three frames' evidence, laid through the belief)
+    or another robot's points in this frame, inside the LIDAR's box
+    (`in_front`: `FRONT_STOP_RANGE` ahead of the pelvis, `FRONT_HALF_M`
+    either side) -- the camera's cone and its 0.28 m near limit, never more.
+    ⚠ Ahead alone, as the LIDAR's: the back-off walks backwards unlooked."""
+    g = self.grid
+    x, y, th = self.pose
+    r = int(math.ceil(math.hypot(self.FRONT_STOP_RANGE, self.FRONT_HALF_M) / g.resolution)) + 1
+    cx, cy = g.world_to_cell(x, y)
+    rows, cols = self.low.shape
+    x0, x1, y0, y1 = max(cx - r, 0), min(cx + r + 1, cols), max(cy - r, 0), min(cy + r + 1, rows)
+    if x0 < x1 and y0 < y1:
+      iy, ix = np.nonzero(self.low[y0:y1, x0:x1] > LOW_OCC)
+      if len(ix):
+        wx = g.x_min + (ix + x0 + 0.5) * g.resolution - x
+        wy = g.y_min + (iy + y0 + 0.5) * g.resolution - y
+        c, s = math.cos(th), math.sin(th)
+        ahead, side = c * wx + s * wy, c * wy - s * wx
+        if np.any((ahead > 0.0) & (ahead < self.FRONT_STOP_RANGE)
+                  & (np.abs(side) <= self.FRONT_HALF_M)):
+          return True
+    peers = frame.peers
+    if not len(peers):
+      return False
+    return bool(len(self.in_front(np.arctan2(peers[:, 1], peers[:, 0]),
+                                  np.hypot(peers[:, 0], peers[:, 1]))))
 
   def arms_seen(self) -> np.ndarray:
     """What its depth camera has seen where its arms swing (`ArmsMemory`) at a
@@ -1685,6 +1854,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       fl = iy[floor] * cols + ix[floor]
       fl = fl[~np.isin(fl, cells)]
       np.subtract.at(self.low.reshape(-1), fl, LOW_MISS)
+      if self.sensors != "lidar":
+        # ...and with no LIDAR (#837), floor it MEASURED is the map's free
+        # floor, as sure as the layer is of it: never floor unmeasured, and
+        # never a wall, which stays the layer's (`_walls` keeps none off)
+        fl = np.unique(fl)
+        fl = fl[self.low.flat[fl] < -LOW_OCC]
+        self.grid.grid.flat[fl] = np.minimum(self.grid.grid.flat[fl], self.low.flat[fl])
     if len(cells):
       cells = cells[~self._walls().flat[cells]]
       self.low.flat[cells] += LOW_HIT
@@ -1696,7 +1872,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     quadruped's: the camera's layer stays out of it. Recomputed at most once
     a scan. ⚠ Over the whole grid it was 3.6 s of a pair's 155 in 100 sim s
     (#558, #559), and it grows with the map."""
-    if self._walls_t != self._next_scan:
+    # ...with no LIDAR, once a frame folded: no scan moves `_next_scan`
+    key = self._next_scan if self.sensors == "lidar" else self._frame_used_t
+    if self._walls_t != key:
       from scipy import ndimage
       g = self.grid
       rows, cols = g.grid.shape
@@ -1709,5 +1887,5 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         occ = g.grid[y0:y1, x0:x1] > OCC_THRESH
         if occ.any():
           mask[y0:y1, x0:x1] = ndimage.binary_dilation(occ, iterations=LOW_WALL_CELLS)
-      self._walls_mask, self._walls_t = mask, self._next_scan
+      self._walls_mask, self._walls_t = mask, key
     return self._walls_mask

@@ -698,9 +698,19 @@ def _spot(life, args: dict) -> Routine:
   return {"ok": True, "tag": int(tag), "at": [round(v, 4) for v in (x, y, z)]}
 
 
+#: A bow held with no LIDAR to read the room in front of the head (#837;
+#: `HumanoidBody.gaze_routine`'s `unseen`): a DRAFT for Ben, reachable only
+#: under "cameras", which nothing served flies.
+BOW_UNSEEN = ("you cannot see what stands in front of your head near enough to bow safely, "
+              "so you bowed no deeper than you stood")
+
+
 def _bow_said(held: dict) -> str:
   """How a look's bow was held (`Body.gaze_routine`, #717), as the robot
   reads it."""
+  if held.get("unseen"):
+    # ...with no LIDAR (#837): a DRAFT for Ben, said only under "cameras"
+    return BOW_UNSEEN
   m = max(0.0, float(held["m"]))
   if held["bow"] <= 0.0:
     return (f"your LIDAR reads something {m:.2f} m in front of your head, too near for you to "
@@ -1587,7 +1597,11 @@ STEP_KEPT_OFF = {
           "step keeps it {keepM:.2f} m from your LIDAR in the way you step ({m:.2f} m now)",
   "low": "your step stopped short of something your depth camera saw in front of you at your "
          "knees' height: a step keeps it {keepM:.2f} m from your middle in the way you step "
-         "({m:.2f} m now)"}
+         "({m:.2f} m now)",
+  # ...and with no LIDAR, a way nothing reads at the head's height (#837;
+  # `HumanoidBody._Room`'s `unseen`): a DRAFT for Ben, only under "cameras"
+  "unseen": "your step did not go: nothing you sense tells what stands at your head's height "
+            "in the way you would step"}
 #: ...and one whose walk got nowhere (`stuck`, #751; Observatory.md, the period
 #: of #751's words): what its legs counted, the way they counted it, and in
 #: which window -- its walk's first, or one once it was under way -- never what

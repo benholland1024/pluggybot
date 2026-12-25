@@ -898,7 +898,8 @@ class HubLifecycle:
                handle: RobotHandle = FIRST,
                robot_name: str | None = None,
                near_field: bool = False,
-               body: Body | None = None) -> None:
+               body: Body | None = None,
+               body_kw: dict | None = None) -> None:
     self.model, self.data = model, data
     #: A RESTART IS A CONTINUATION (issue #345): the world as compiled,
     #: hashed -- a saved world is put back body for body only into the
@@ -1102,9 +1103,11 @@ class HubLifecycle:
     # for one room silently truncates every scan beyond its edge
     if body is None and grid_bounds is None:
       grid_bounds = world_config(world)["grid_bounds"]
+    # ...and with what an instrument names (`body_kw`, `body_for`'s: which
+    # senses feed it, whose noise it draws; #837's `scripts/stack_routes.py`)
     self.body = body if body is not None else body_for(
       model, data, handle=handle, viewer=viewer, realtime=realtime,
-      grid_bounds=grid_bounds)
+      grid_bounds=grid_bounds, **(body_kw or {}))
     handle = self.body.handle
     self.battery = self.body.pack(
       battery_wh, (charge_scale if charge_scale is not None

@@ -69,8 +69,9 @@ class Noise:
     as served for the robot's own key, else off the key."""
     if self.key is not None:
       return seed_for(f"{stream}:{self.name}")
-    if stream in ("lidar", "lookscan"):
-      # ...the LIDAR's, and the scans a step or a look takes for itself (#717)
+    if stream in ("lidar", "lookscan", "lidar-judge"):
+      # ...the LIDAR's, the scans a step or a look takes for itself (#717),
+      # and a passive judge's beside the cameras (#837)
       return seed_for(f"{stream}:{self.handle.root}")
     return SERVED_SEEDS[stream]
 

@@ -108,6 +108,10 @@ MAPS_DROPPED = ("the map I had could hold a room laid a second time, half a metr
 #: body in it (#559, `lifecycle.HOUSES`): the robot carries on in a new one,
 #: the clock, its pack, its deaths and its jobs with it.
 BODY_CHANGED = "I have a new body since then"
+#: ...and why where a robot's senses are not the ones it was saved with
+#: (`Body.sensors`, #837): a DRAFT for Ben, met only where a save of one
+#: stack is carried on by the other, which nothing served does.
+SENSES_CHANGED = "my senses are not the ones I had then"
 #: The quadrupeds' served pack, Wh (12S1P Molicel P45B; `quadruped-final`):
 #: the one other body's world in the house (`home_quad`), so the pack its
 #: saves made before they carried `capacityWh` were on.
@@ -397,6 +401,9 @@ def capture(lives, fingerprint_: str, resumes: int = 0,
            "boardSeq": first.tasks.seq if first.tasks is not None else None}
   meta = {"format": FORMAT, "world": first.world, "fingerprint": fingerprint_,
           "mapEpoch": MAP_EPOCH,
+          # ...and which senses fed each robot (#837): a map and a belief
+          # are of the stack that laid them
+          "sensors": {life.root: life.body.sensors for life in lives},
           "savedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
           "resumes": int(resumes), "physics": index, "robots": robots,
           "state": world}
@@ -579,7 +586,12 @@ def restore(lives, snap: Snapshot) -> dict:
   first = lives[0]
   # ...another body's world (#559) is never the one a body is put back into
   body = snap.meta.get("world") != first.world
-  same_world = not body and snap.meta.get("fingerprint") == first.world_fingerprint
+  # ...nor a robot fed by other senses (#837; a save from before says none:
+  # the LIDAR's): as a changed world, the bodies and maps left behind
+  saved = snap.meta.get("sensors") or {}
+  senses = all(saved.get(life.root, "lidar") == life.body.sensors for life in lives)
+  geometry = not body and snap.meta.get("fingerprint") == first.world_fingerprint
+  same_world = geometry and senses
   same = same_world and snap.meta.get("mapEpoch", 0) == MAP_EPOCH
   if same:
     matched = put_physics(first.model, first.data, snap.meta["physics"], snap.arrays)
@@ -592,7 +604,8 @@ def restore(lives, snap: Snapshot) -> dict:
     # robot the save never had starts fresh on this clock too
     life.max_sim_time += snap.t
   why = ("" if same else MAPS_DROPPED if same_world
-         else BODY_CHANGED if body else "the world itself changed since then")
+         else BODY_CHANGED if body else SENSES_CHANGED if geometry
+         else "the world itself changed since then")
   state = snap.meta.get("state", {})
   if first.activities is not None:
     kept = state.get("activities", {})
