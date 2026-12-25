@@ -7,7 +7,10 @@ chain, how true its map is, and what moved its belief.
 
 It is not the comparison (`stack_routes.py`): no stamped route is flown, and
 nothing here is a held-out route's. Its legs (`LEGS`) are `stack_routes`'s
-development ends, each walked from where the last leg left the robot.
+development ends, each walked from where the last leg left the robot. A walk
+leg's budget is the longer of the one planned from the last walk's goal and
+the one from where the robot truly stands as the leg begins: the truth is the
+instrument's clock, never the belief under test.
 Per flight (`--arm`, `--k`, `--held`: the cameras' planted corner, by the
 ankles' torques or the lowest as before; the noise keyed `long/K`, never the
 arm or the corner):
@@ -15,12 +18,14 @@ arm or the corner):
   OUT/long.ARM.HELD.K.trace.jsonl.gz  the stack_routes trace (the truth beside the
                                  belief every 0.1 s; touch, fall, front stop,
                                  plan, dock events), plus a `leg` and a
-                                 `legEnd` row each leg, a `belief` row each
+                                 `legEnd` row each leg (result "budget" where
+                                 the flight's bound closed it), a `belief` row each
                                  belief event (a fix, a relocation, a walls
                                  turn...) with the truth at it, and `counts`
                                  (the matcher's or the walls' verdicts)
   OUT/long.ARM.HELD.K.maps.npz        the robot's map as each leg ended
-                                 (`grid_<i>`, log-odds), and under cameras its
+                                 (`grid_<i>`, log-odds) and the grid its planner
+                                 plans on (`plan_<i>`), and under cameras its
                                  wall cells' walk stamps at the end
 
 `--score DIR` (the truth built once a world, `DIR/truth.npz`: what stands on
@@ -71,8 +76,8 @@ LEGS = (
 #: A charge leg holds the plug this long before the day's unplug, sim s.
 CHARGE_HOLD_S = 120.0
 #: A walk leg's budget: stack_routes' rule (`BUDGET_S` + `BUDGET_S_M` a metre)
-#: on the straight line from the last leg's end times this, the way over the
-#: floor being longer than the line.
+#: on the straight line (`_chain` says from where) times this, the way over
+#: the floor being longer than the line.
 WAY_OVER_LINE = 1.6
 #: A charge leg's budget, sim s: the dock's trip, its hold and the unplug.
 CHARGE_BUDGET_S = 300.0 + CHARGE_HOLD_S
@@ -93,41 +98,90 @@ def _budget(prev: tuple[float, float], end: tuple[float, float]) -> float:
   return sr.BUDGET_S + sr.BUDGET_S_M * WAY_OVER_LINE * math.dist(prev, end)
 
 
-def _chain(me, rec, maps: dict, legs: tuple):
-  """The legs, one after the other, whatever each ended in."""
-  prev = sr.STARTS[1][:2]
-  seen = 0
+def _planned(legs: tuple) -> list[float]:
+  """Each leg's budget as planned, a walk's from the last walk's goal (the
+  start for the first)."""
+  out, prev = [], sr.STARTS[1][:2]
+  for kind, name in legs:
+    if kind == "walk":
+      out.append(_budget(prev, _end_of(name)))
+      prev = _end_of(name)
+    else:
+      out.append(sr.ROUTES[name].budget_s if kind == "explore" else CHARGE_BUDGET_S)
+  return out
+
+
+def _chain(me, rec, maps: dict, legs: tuple, given: list):
+  """The legs, one after the other, whatever each ended in. A walk's budget
+  is the longer of its planned one and the one from where the robot truly
+  stands as it begins (the instrument's own clock, never the belief under
+  test): planned alone, a walk after the explore was timed off the start,
+  and from the robot alone, the park's walk from the mall's station cut two
+  of judge2's arrivals. Each leg's goes into `given` as it begins, the
+  flight's bound their sum; a leg the bound closes still writes its end,
+  result "budget" (`_leg_end`)."""
+  planned = _planned(legs)
   for i, (kind, name) in enumerate(legs):
     t0 = float(me.data.time)
-    rec.trace.write(e="leg", i=i, kind=kind, name=name, t=rec.now())
-    words = ""
-    if kind == "explore":
-      result = yield from me.explore_routine(budget=sr.ROUTES[name].budget_s, mark_done=False)
-    elif kind == "walk":
+    budget = planned[i]
+    if kind == "walk":
       end = _end_of(name)
-      result = yield from me.body.go_to_routine(*end, timeout=_budget(prev, end))
-      drive = me.body.last_drive
-      words = "" if drive is None or not drive.get("why") else me.body.gave_up(drive)
-      prev = end
-    else:
-      result = yield from me.go_charge_routine()
-      if me.body.charging():
-        # ...plugged in, the station fixes the belief as the served day's
-        # charge does first (`HubLifecycle.charge_routine`)
-        me.body.anchor_at_dock()
-        yield from me.body.hold_routine(CHARGE_HOLD_S)
-        yield from me.unplug_routine("leaving, for the instrument")
-        result = "unplugged" if not me.body.charging() else "still plugged in"
+      tx, ty, _ = me.body.true_pose()
+      budget = max(budget, _budget((tx, ty), end))
+    given.append(budget)
+    rec.trace.write(e="leg", i=i, kind=kind, name=name, t=rec.now(), budgetS=round(budget, 1))
+    words, result = "", "budget"
+    try:
+      if kind == "explore":
+        result = yield from me.explore_routine(budget=budget, mark_done=False)
+      elif kind == "walk":
+        result = yield from me.body.go_to_routine(*end, timeout=budget)
+        drive = me.body.last_drive
+        words = "" if drive is None or not drive.get("why") else me.body.gave_up(drive)
       else:
-        words = me.charge_failure
-    tx, ty, _ = me.body.true_pose()
-    rec.trace.write(e="legEnd", i=i, t=rec.now(), simS=round(float(me.data.time) - t0, 2),
-                    result=result if isinstance(result, (bool, str, type(None))) else str(result),
-                    words=words, trueAt=[round(tx, 3), round(ty, 3)])
-    maps[f"grid_{i}"] = me.body.grid.grid.astype(np.float32).copy()
-    seen = _events(me, rec, seen)
-    rec.trace.write(e="counts", i=i, counts=dict(me.body.match_counts))
+        result = yield from me.go_charge_routine()
+        if me.body.charging():
+          # ...plugged in, the station fixes the belief as the served day's
+          # charge does first (`HubLifecycle.charge_routine`)
+          me.body.anchor_at_dock()
+          yield from me.body.hold_routine(CHARGE_HOLD_S)
+          yield from me.unplug_routine("leaving, for the instrument")
+          result = "unplugged" if not me.body.charging() else "still plugged in"
+        else:
+          words = me.charge_failure
+    except BaseException as e:
+      if not isinstance(e, GeneratorExit):
+        result = f"raised {type(e).__name__}"
+      raise
+    finally:
+      _leg_end(me, rec, maps, i, t0, result, words)
   return "chained"
+
+
+def _leg_end(me, rec, maps: dict, i: int, t0: float, result, words: str) -> None:
+  """A leg's end, its map (`grid_<i>`) and the grid the planner plans on
+  (`plan_<i>`: the depth camera's low layer burned in), and the verdicts."""
+  tx, ty, _ = me.body.true_pose()
+  rec.trace.write(e="legEnd", i=i, t=rec.now(), simS=round(float(me.data.time) - t0, 2),
+                  result=result if isinstance(result, (bool, str, type(None))) else str(result),
+                  words=words, trueAt=[round(tx, 3), round(ty, 3)])
+  maps[f"grid_{i}"] = me.body.grid.grid.astype(np.float32).copy()
+  maps[f"plan_{i}"] = np.asarray(me.body.mission._planning_grid(), dtype=np.float32).copy()
+  rec.trace.write(e="counts", i=i, counts=dict(me.body.match_counts))
+
+
+class Events:
+  """Every belief event into the trace as it is raised, read each physics
+  step as the loop drains them: `Navigator.belief_events` keeps only the
+  last `BELIEF_EVENTS_KEPT`, so a leg's end read the rest gone."""
+
+  def __init__(self, me, rec):
+    self.me, self.rec, self.seen = me, rec, 0
+
+  def __call__(self) -> None:
+    events = self.me.body.belief_events
+    if events and events[-1]["seq"] > self.seen:
+      self.seen = _events(self.me, self.rec, self.seen)
 
 
 def _events(me, rec, seen: int) -> int:
@@ -151,14 +205,9 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   path = out / f"long.{arm}.{held}.{k}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
-  legs_s = []
-  prev = start[:2]
-  for kind, name in legs:
-    if kind == "walk":
-      legs_s.append(_budget(prev, _end_of(name)))
-      prev = _end_of(name)
-    else:
-      legs_s.append(sr.ROUTES[name].budget_s if kind == "explore" else CHARGE_BUDGET_S)
+  # ...the head's budgets are as planned (the run's `max_sim_time`); each
+  # leg's own, given as it begins, rides its `leg` row (`_chain`)
+  legs_s = _planned(legs)
   budget = float(sum(legs_s))
   trace.write(head={"route": "long", "kind": "chain", "robot": 1, "arm": arm, "held": held, "k": k, "noise": noise,
                     "commit": sr.commit(), "world": sr.WORLD, "start": start, "end": None, "tolM": 0.5,
@@ -176,10 +225,13 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                    (other.body.stepper, other.body.hold_routine(sr.STAND_S))], name="stand:long")
     rec = sr.Recorder(me, trace)
     me.body.step_hooks.append(rec)
+    me.body.step_hooks.append(Events(me, rec))
     sr._watch_plans(me.body.mission, rec)
     sr._watch_dock(me.body, rec)
     t0 = float(me.data.time)
-    routine = sr._until(_chain(me, rec, maps, legs), lambda: float(me.data.time) - t0 >= budget + sr.BOUND_PAST_S)
+    given: list = []
+    routine = sr._until(_chain(me, rec, maps, legs, given),
+                        lambda: float(me.data.time) - t0 >= sum(given) + sr.BOUND_PAST_S)
     w0 = time.time()
     result, _ = tick.run_many([(me.body.stepper, routine), (other.body.stepper, tick.result(None))],
                               name="long", waits=[None, lambda: other.body.hold_routine(1.0)])
@@ -192,7 +244,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
     maps.update(res=np.float64(g.resolution), x_min=np.float64(g.x_min), y_min=np.float64(g.y_min))
     trace.write(end={"result": result if isinstance(result, (bool, str, type(None))) else str(result),
                      "simS": round(float(me.data.time) - t0, 3), "wallS": round(time.time() - w0, 2),
-                     "buildS": round(time.time() - wall0, 2), "charging": bool(me.body.charging())})
+                     "buildS": round(time.time() - wall0, 2), "charging": bool(me.body.charging()),
+                     "givenS": round(sum(given), 1)})
   except Exception as e:                          # a flight's crash is its end
     import traceback
     trace.write(end={"crashed": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-3000:]})
@@ -282,8 +335,11 @@ def _boxes(me, lives, shape, x0: float, y0: float, res: float) -> np.ndarray:
   return out
 
 
-def _map_row(grid: np.ndarray, t: dict, res: float, xm: float, ym: float) -> dict:
-  """A map's wall cells against the true obstacles, and the doorways."""
+def _map_row(grid: np.ndarray, t: dict, res: float, xm: float, ym: float,
+             plan: np.ndarray | None = None) -> dict:
+  """A map's wall cells against the true obstacles, and the doorways: shut
+  as the planner grows them off `plan`, the grid it plans on (the map
+  itself where a trace kept none)."""
   from scipy import ndimage
   from pluggybot.mapping.frontier import OCC_THRESH
   from pluggybot.navigator import Navigator
@@ -300,7 +356,8 @@ def _map_row(grid: np.ndarray, t: dict, res: float, xm: float, ym: float) -> dic
                copies=int(np.sum((d > OFF_M) & (d <= COPY_M))), phantoms=int(np.sum(d > COPY_M)))
   # ...the doorways: seen (any cell of its gap known), shut raw (every gap cell
   # a wall) and shut as the planner grows the walls (every gap cell inside one)
-  grown = ndimage.binary_dilation(occ, structure=_disc(Navigator.INFLATION_CELLS))
+  solid = occ if plan is None else plan > OCC_THRESH
+  grown = ndimage.binary_dilation(solid, structure=_disc(Navigator.INFLATION_CELLS))
   seen = shut = shut_grown = 0
   for axis, c, lo, hi in t["doors"]:
     n = max(2, int(round((hi - lo) / res)))
@@ -340,7 +397,10 @@ def score(out: pathlib.Path) -> None:
         elif "end" in o:
           end = o["end"]
     name = path.name[:-len(".trace.jsonl.gz")]
-    print(f"\n== {name} at {head['commit']}: {end}")
+    print(f"\n== {name} at {(head or {}).get('commit')}: {end}")
+    if not S:                                    # ...crashed before its first sample
+      print("  no samples")
+      continue
     S = np.array(S, dtype=float)
     err = np.hypot(S[:, 4] - S[:, 1], S[:, 5] - S[:, 2])
     hd = np.abs(np.degrees(np.remainder(S[:, 6] - S[:, 3] + math.pi, 2 * math.pi) - math.pi))
@@ -353,10 +413,15 @@ def score(out: pathlib.Path) -> None:
       inn = (S[:, 0] >= a) & (S[:, 0] <= b)
       e_ = ends.get(lg["i"], {})
       line = (f"  leg {lg['i']} {lg['kind']:7s} {lg['name']:16s} {e_.get('simS', float('nan')):6.1f} s "
-              f"{str(e_.get('result'))[:14]:14s} belief off: median {np.median(err[inn]):.2f} m, p90 "
-              f"{np.percentile(err[inn], 90):.2f}, worst {err[inn].max():.2f}; heading worst {hd[inn].max():.1f} deg")
+              f"{str(e_.get('result'))[:14]:14s} ")
+      if inn.any():
+        line += (f"belief off: median {np.median(err[inn]):.2f} m, p90 {np.percentile(err[inn], 90):.2f}, "
+                 f"worst {err[inn].max():.2f}; heading worst {hd[inn].max():.1f} deg")
+      else:                                      # ...ended inside one sample's interval
+        line += "belief off: no sample in the leg"
       if z is not None and f"grid_{lg['i']}" in z.files:
-        m = _map_row(z[f"grid_{lg['i']}"], t, float(z["res"]), float(z["x_min"]), float(z["y_min"]))
+        plan = z[f"plan_{lg['i']}"] if f"plan_{lg['i']}" in z.files else None
+        m = _map_row(z[f"grid_{lg['i']}"], t, float(z["res"]), float(z["x_min"]), float(z["y_min"]), plan)
         line += (f" | map: {m['wallCells']} wall cells, within 5/10 cm {m.get('within5')}/{m.get('within10')},"
                  f" p90 {m.get('p90')} m, copies {m.get('copies')}, phantoms {m.get('phantoms')};"
                  f" doorways seen {m['doorsSeen']}, shut {m['doorsShut']} (grown {m['doorsShutGrown']})")
