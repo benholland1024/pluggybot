@@ -1,0 +1,399 @@
+"""The switch (#837): one option, `sensors`, builds the humanoid with no
+LIDAR feeding it ("cameras") or as it is ("lidar", the default), and a
+passive LIDAR may judge beside the cameras. Each rule pinned as cheaply as
+it fails for the right reason: direct calls and made-up frames, a body on
+a bare floor with one wall, one short walk where a claim is about a run.
+docs/SimNotes.md, "The switch: a robot with no LIDAR feeding it", has the
+table of what answers each thing the LIDAR did."""
+
+import math
+import re
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import pytest
+
+from pluggybot import continuation
+from pluggybot.body import StubBody, body_for
+from pluggybot.humanoid import model as hm
+from pluggybot.humanoid.mission import LOW_OCC
+from pluggybot.lifecycle import world_config
+from pluggybot.navigator import SENSORS, SensorAbsent
+from pluggybot.perception.depth import DepthFrame
+from pluggybot.perception.lidar import Lidar
+from pluggybot.procedure.steps import _bow_said, _pressed, BOW_UNSEEN, STEP_KEPT_OFF
+
+from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
+
+SRC = Path(__file__).resolve().parents[1] / "src" / "pluggybot"
+#: A wall 1.5 m ahead of the start, across its way: something for the D435's
+#: layer, the front stop and the judge to see.
+WALL = '<geom name="wall" type="box" pos="1.5 0 0.6" size="0.05 1.5 0.6"/>'
+
+
+def _body(scenery: str = WALL, **kw):
+  model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.CHOSEN, scenery=scenery))
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  return body_for(model, data, noise="switch", **kw)
+
+
+def _frame(points=(), peers=(), peer_geoms=()) -> DepthFrame:
+  """A levelled D435 frame, made up: points and another robot's points in
+  the robot's level frame (x ahead of the pelvis, z over the floor)."""
+  return DepthFrame(z=np.zeros((1, 1)), points=np.asarray(points, dtype=float).reshape(-1, 3),
+                    self_fraction=0.0, peers=np.asarray(peers, dtype=float).reshape(-1, 3),
+                    peer_geoms=np.asarray(peer_geoms, dtype=np.int32))
+
+
+def _same(a, b) -> bool:
+  """Two kept arrays alike, a depth frame's no-returns (NaN) included."""
+  a, b = np.asarray(a), np.asarray(b)
+  return np.array_equal(a, b, equal_nan=a.dtype.kind == "f" and b.dtype.kind == "f")
+
+
+@pytest.fixture(scope="module")
+def cams():
+  return _body(sensors="cameras")
+
+
+def test_the_stack_is_the_lidar_unless_named_and_another_name_is_refused():
+  """`body_for` with no `sensors` builds today's robot: its LIDAR, its
+  matcher. An unknown stack, and a judge beside the LIDAR it is, refused."""
+  assert SENSORS == ("lidar", "cameras")
+  b = _body()
+  assert b.sensors == "lidar" and isinstance(b.mission.lidar, Lidar)
+  assert b.mission.matcher is not None and b.mission.judge is None
+  with pytest.raises(ValueError, match="sensors"):
+    _body(sensors="radar")
+  with pytest.raises(ValueError, match="judge"):
+    _body(judge=True)
+  assert StubBody().sensors == "lidar"
+
+
+def test_with_no_lidar_no_lidar_exists_and_a_reader_forgotten_fails_loudly(cams):
+  """Under "cameras" no feeding LIDAR object exists: any reading asked of it
+  raises, and neither `getattr` with a default nor `hasattr` turns that
+  into a quiet answer; no matcher is built; the scan and the look's scan
+  are such readers."""
+  mi = cams.mission
+  assert cams.sensors == "cameras" and mi.matcher is None and mi.judge is None
+  with pytest.raises(SensorAbsent):
+    mi.lidar.band
+  with pytest.raises(SensorAbsent):
+    getattr(mi.lidar, "max_range", 8.0)
+  with pytest.raises(SensorAbsent):
+    hasattr(mi.lidar, "rng")
+  with pytest.raises(SensorAbsent):
+    mi.lidar.rng = None
+  with pytest.raises(SensorAbsent):
+    mi._scan()
+  with pytest.raises(SensorAbsent):
+    mi.look_scan()
+
+
+def test_the_judge_changes_nothing_of_the_run_it_judges():
+  """The same walk at the wall with the judge on and off: every joint, the
+  belief, the D435's layer and the map bit for bit -- and the judge cast,
+  and saw the wall its front stop's box would have stopped for."""
+  runs = []
+  for judge in (False, True):
+    b = _body(sensors="cameras", judge=judge)
+    b.run(b.go_to_routine(1.2, 0.0, timeout=4.0))
+    mi = b.mission
+    runs.append((b._d.qpos.copy(), b.pose, mi.low.copy(), mi.grid.grid.copy(), mi))
+  (q0, p0, low0, g0, _), (q1, p1, low1, g1, mi) = runs
+  assert np.array_equal(q0, q1) and p0 == p1
+  assert np.array_equal(low0, low1) and np.array_equal(g0, g1)
+  assert len(mi.judge_log) >= 30
+  assert any(near is not None for _, near, _ in mi.judge_log), "its box never met the wall"
+
+
+def test_a_judge_on_the_robots_own_noise_draws_a_stream_of_its_own():
+  """Unkeyed, as a served body is, the judge's stream is seeded off the
+  robot's root as the LIDAR's is -- never looked up among the served
+  streams, where it has none -- and is neither the LIDAR's nor the other
+  robot's."""
+  from pluggybot.humanoid.senses import Noise
+  from pluggybot.robot import SECOND
+  first, second = Noise(), Noise(SECOND)
+  assert len({first.seed("lidar-judge"), first.seed("lidar"), second.seed("lidar-judge")}) == 3
+
+
+def test_a_save_with_the_judge_and_one_without_are_the_same_robot():
+  """The judge is no part of the robot: a save made with it on keeps what
+  one made with it off keeps, key for key and array for array, and each
+  restores into a body built the other way."""
+  bodies = []
+  for judge in (True, False):
+    b = _body(sensors="cameras", judge=judge)
+    b.run(b.hold_routine(0.5))
+    bodies.append(b)
+  (s_on, a_on), (s_off, a_off) = (b.mission.kept_state() for b in bodies)
+  assert s_on == s_off and a_on.keys() == a_off.keys()
+  assert all(_same(a_on[k], a_off[k]) for k in a_on)
+  assert s_on["sensors"] == "cameras" and "lidarRng" not in s_on and "cameraSeen" in s_on
+  for kept, arrays, judge in ((s_on, a_on, False), (s_off, a_off, True)):
+    back = _body(sensors="cameras", judge=judge)
+    back.run(back.hold_routine(0.5))
+    assert back.mission.restore_kept(kept, arrays)
+    again, again_arrays = back.mission.kept_state()
+    assert again == kept and all(_same(again_arrays[k], arrays[k]) for k in arrays)
+
+
+def test_a_save_of_one_stack_met_by_the_other_comes_back_as_a_changed_world(tmp_path):
+  """A map and a belief are of the senses that laid them: a save of one
+  stack restored into the other keeps the clock and the pack and puts back
+  no body or map, saying why; the same stack is put back in place, and a
+  save from before the switch is the LIDAR's."""
+  def snap_of(sensors):
+    body = StubBody(grid_bounds=world_config("home_humanoid")["grid_bounds"])
+    body.sensors = sensors
+    life = stub_life(body=body)
+    life.begin(world_config(life.world)["start"], max_sim_time=60.0)
+    life.battery.energy_wh = 0.42
+    path = tmp_path / f"{sensors}.npz"
+    continuation.write(continuation.capture([life], life.world_fingerprint), path)
+    return continuation.read(path)
+
+  for saved, now, in_place in (("lidar", "cameras", False), ("cameras", "lidar", False),
+                               ("cameras", "cameras", True), (None, "lidar", True)):
+    snap = snap_of(saved or "lidar")
+    assert snap.meta["sensors"] == {"pluggybot": saved or "lidar"}
+    if saved is None:
+      del snap.meta["sensors"]
+    body = StubBody(grid_bounds=world_config("home_humanoid")["grid_bounds"])
+    body.sensors = now
+    back = stub_life(body=body)
+    back.begin(world_config(back.world)["start"], max_sim_time=60.0)
+    continuation.restore([back], snap)
+    assert back.battery.energy_wh == 0.42
+    assert back.resumed["inPlace"] is in_place, (saved, now)
+    assert back.resumed["why"] == ("" if in_place else continuation.SENSES_CHANGED)
+
+
+def test_the_walls_mask_follows_the_map_once_a_frame_with_no_scans(cams):
+  """With no LIDAR no scan moves `_next_scan`: the mask that keeps the
+  camera's layer off the map's walls is recomputed once a frame folded, so
+  a wall in the map since the last frame is in it at the next."""
+  mi = cams.mission
+  x, y, _ = mi.pose
+  first = mi._walls().copy()
+  cx, cy = mi.grid.world_to_cell(x + 0.6, y)
+  mi.grid.grid[cy, cx] = 4.0
+  used = mi._frame_used_t
+  try:
+    mi._frame_used_t = float(cams._d.time) + 0.2     # a frame folded since
+    assert mi._walls()[cy, cx] and not first[cy, cx]
+  finally:
+    mi.grid.grid[cy, cx] = 0.0
+    mi._frame_used_t = used
+
+
+def test_floor_the_d435_measured_is_the_maps_free_floor_and_nothing_else_is(cams):
+  """With no LIDAR the map's free floor is what the D435's layer measured
+  floor, as sure as the layer is of it -- never floor unmeasured and never
+  a wall (the wall stays the layer's); with the LIDAR the layer writes no
+  map."""
+  mi = cams.mission
+  saved = mi.grid.grid.copy(), mi.low.copy()
+  try:
+    mi.grid.grid[...] = 0.0
+    mi.low[...] = 0.0
+    x, y, th = mi.pose
+    floor = [(0.8, 0.0, 0.0)] * 12                     # one cell, many floor points
+    thin = [(0.8, 0.5, 0.0)]                          # one point: not yet sure
+    wall = [(1.0, -0.5, 0.6)]
+    mi._fold_low(np.array(floor + thin + wall))
+    cell = mi.grid.world_to_cell(x + 0.8 * math.cos(th), y + 0.8 * math.sin(th))
+    assert mi.grid.grid[cell[1], cell[0]] < -LOW_OCC
+    assert int((mi.grid.grid < 0).sum()) == 1, "only the cell it measured sure"
+    assert int((mi.grid.grid > 0).sum()) == 0, "a wall is the layer's, never the map's"
+  finally:
+    mi.grid.grid[...], mi.low[...] = saved
+  lidar = _body(scenery="")
+  lidar.mission._fold_low(np.array(floor))
+  assert not lidar.mission.grid.grid.any()
+
+
+def test_the_front_stop_with_no_lidar_reads_the_layer_and_another_robot_in_its_box(cams):
+  """The front stop reads what the D435's layer holds, and another robot's
+  points in this frame, inside the LIDAR's box ahead -- and nothing beside,
+  behind or past it."""
+  mi = cams.mission
+  saved = mi.low.copy()
+  x, y, th = mi.pose
+
+  def at(ahead, left):
+    return mi.grid.world_to_cell(x + ahead * math.cos(th) - left * math.sin(th),
+                                 y + ahead * math.sin(th) + left * math.cos(th))
+  try:
+    for (ahead, left), stops in (((0.3, 0.0), True), ((0.3, 0.45), False),
+                                 ((-0.3, 0.0), False), ((0.6, 0.0), False)):
+      mi.low[...] = 0.0
+      cx, cy = at(ahead, left)
+      mi.low[cy, cx] = LOW_OCC + 0.5
+      assert mi._camera_blocked(_frame()) is stops, (ahead, left)
+    mi.low[...] = 0.0
+    mi.low[at(0.3, 0.0)[1], at(0.3, 0.0)[0]] = LOW_OCC - 0.5   # two frames' evidence: none
+    assert not mi._camera_blocked(_frame())
+    assert mi._camera_blocked(_frame(peers=[(0.3, 0.1, 1.0)], peer_geoms=[0]))
+    assert not mi._camera_blocked(_frame(peers=[(0.3, 0.6, 1.0)], peer_geoms=[0]))
+  finally:
+    mi.low[...] = saved
+
+
+def test_every_new_frame_with_no_lidar_stops_the_walk_and_sees_whatever_the_tilt(cams, monkeypatch):
+  """Off level, or getting up, a frame goes into no layer -- but with no
+  LIDAR it is still whom the robot saw and its front stop's, as every one of
+  the LIDAR's scans was, whatever the tilt; once a frame, never again off
+  the same one."""
+  mi = cams.mission
+  t = float(cams._d.time) + 5.0
+  frame = _frame(peers=[(0.3, 0.0, 1.0)], peer_geoms=[901])
+  monkeypatch.setattr(mi, "latest_depth", lambda: frame)
+  monkeypatch.setattr(mi, "level", lambda: False)
+  monkeypatch.setattr(mi, "_frame_t", t)
+  monkeypatch.setattr(mi, "peer_root_of", {901: "r2_pluggybot"})
+  monkeypatch.setattr(mi, "seen_t", {})
+  monkeypatch.setattr(mi, "backoff_until", 0.0)
+  monkeypatch.setattr(mi, "_camera_used_t", -math.inf)
+  used = mi._frame_used_t
+  mi._look_step()
+  assert mi.seen_t == {"r2_pluggybot": t} and mi.backoff_until > t
+  assert mi._frame_used_t == used, "a frame off level went into the layer"
+  monkeypatch.setattr(mi, "backoff_until", 0.0)
+  mi._look_step()
+  assert mi.backoff_until == 0.0
+
+
+def test_whom_a_d435_frame_saw_is_whom_the_robot_saw_with_no_lidar(cams):
+  """With no LIDAR the other robot is seen inside the D435's cone, by the
+  sim's word for whose geom its points came off: `seen_at` answers it, the
+  frame's time is the newest look, and its points are what a step's stop
+  reads. A geom of no robot it knows sees nobody."""
+  mi = cams.mission
+  kept = dict(mi.peer_root_of), dict(mi.seen_t), mi.scanned_t, mi.peer_returns
+  try:
+    mi.peer_root_of.update({901: "r2_pluggybot", 902: "r2_pluggybot"})
+    t = float(cams._d.time)
+    seen = mi._camera_sighted(_frame(peers=[(1.0, 0.2, 1.0), (1.1, 0.2, 0.5)],
+                                     peer_geoms=[901, 902]), t)
+    assert seen == {"r2_pluggybot"} and mi.seen_at("r2_pluggybot") == t
+    assert mi.scanned_t == t and len(mi.peer_returns[1]) == 2
+    assert mi._camera_sighted(_frame(peers=[(1.0, 0.0, 1.0)], peer_geoms=[7]), t) == frozenset()
+  finally:
+    mi.peer_root_of.clear(), mi.peer_root_of.update(kept[0])
+    mi.seen_t.clear(), mi.seen_t.update(kept[1])
+    mi.scanned_t, mi.peer_returns = kept[2], kept[3]
+
+
+def test_a_hands_look_with_no_lidar_is_its_d435s_and_alone_it_takes_none(cams, monkeypatch):
+  """A hand's move looks for the other robot by its D435's newest frame (one
+  taken now where the last is a period old); with no other robot about it
+  takes nothing, bit for bit."""
+  mi = cams.mission
+  frames = []
+
+  def latest():
+    frames.append(1)
+    return _frame(peers=[(0.8, 0.0, 1.0)], peer_geoms=[901])
+  monkeypatch.setattr(mi, "latest_depth", latest)
+  monkeypatch.setattr(mi, "others", [])
+  monkeypatch.setattr(mi, "_looked", None)
+  assert mi.look_round() == frozenset() and not frames
+  monkeypatch.setattr(mi, "others", [lambda: (0.8, 0.0)])
+  monkeypatch.setattr(mi, "peer_root_of", {901: "r2_pluggybot"})
+  monkeypatch.setattr(mi, "seen_t", {})
+  assert mi.look_round() == {"r2_pluggybot"} and frames == [1]
+
+
+def test_a_step_with_no_lidar_is_refused_saying_so_and_judges_no_press():
+  """A step cannot read the room at its head's height with no LIDAR: it
+  does not go -- refused before its turn or its legs move, as a step kept
+  off another robot is (#670) -- `keptOff` "unseen" in true words, and no
+  scan says where the body went, so its record carries none and says the
+  press was judged by nothing. A turn on the spot is no walk, and goes."""
+  b = _body(sensors="cameras")
+  t0, q0 = float(b._d.time), b._d.qpos.copy()
+  rep = b.run(b.step_routine(0.2, 0.1, 0.5))
+  assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}
+  assert rep["seconds"] == 0.0 and float(b._d.time) == t0 and np.array_equal(b._d.qpos, q0)
+  assert "mdx" not in rep and rep["pressed"] == "unjudged"
+  turned = b.run(b.step_routine(0.0, 0.0, 0.5))
+  assert turned["why"] != "blocked" and abs(turned["turn"]) > 0.25
+  assert STEP_KEPT_OFF["unseen"].format(**rep["keptOff"]).startswith("your step did not go")
+  assert _pressed({**rep, "why": "stepped", "dx": 0.2, "dy": 0.0}, 0.2, 0.0)["why"] == "stepped"
+
+
+def test_a_bow_with_no_lidar_goes_no_deeper_than_it_stands_saying_so(cams):
+  """A look's bow cannot read the room in front of the head with no LIDAR:
+  no deeper than it stands, said."""
+  held = cams.run(cams.gaze_routine(0.5))
+  assert held is not None and held["unseen"] and held["bow"] < held["asked"]
+  assert _bow_said(held) == BOW_UNSEEN
+  cams.run(cams.gaze_routine(0.0))
+
+
+def test_explore_with_no_lidar_plans_to_the_edge_of_the_measured_floor(cams):
+  """With no LIDAR the frontier is the edge of the floor the D435 measured,
+  on the planning grid; with none measured yet the answer is a look round,
+  never "nothing left unseen"."""
+  mi = cams.mission
+  saved = mi.grid.grid.copy(), mi.low.copy()
+  try:
+    mi.grid.grid[...] = 0.0
+    mi.low[...] = 0.0
+    assert cams.plan_frontier(set()) == (None, "only-near")
+    cx, cy = mi.grid.world_to_cell(*mi.pose[:2])
+    mi.grid.grid[cy - 20:cy + 21, cx - 20:cx + 21] = -3.0
+    path, status = cams.plan_frontier(set())
+    assert status == "ok" and path
+    # ...and floor the layer's walls close all round is no frontier: their
+    # far side unknown in the map, they are walls on the planning grid
+    mi.low[cy - 21:cy + 22, cx - 21:cx + 22] = LOW_OCC + 1.0
+    mi.low[cy - 20:cy + 21, cx - 20:cx + 21] = 0.0
+    assert cams.plan_frontier(set()) == (None, "no-frontiers")
+  finally:
+    mi.grid.grid[...], mi.low[...] = saved
+
+
+def test_in_sight_with_no_lidar_is_the_cameras_reach_over_floor_they_measured(cams):
+  mi = cams.mission
+  saved, low = mi.grid.grid.copy(), mi.low.copy()
+  try:
+    x, y, _ = mi.pose
+    mi.grid.grid[...] = 0.0
+    assert not mi.in_sight(x + 1.0, y)
+    cx, cy = mi.grid.world_to_cell(x + 1.0, y)
+    mi.grid.grid[cy, cx] = -3.0
+    assert mi.in_sight(x + 1.0, y)
+    far = mi.grid.world_to_cell(x + 2.5, y)
+    mi.grid.grid[far[1], far[0]] = -3.0
+    assert not mi.in_sight(x + 2.5, y)
+    # ...and an obstacle the layer measured is seen, though the map holds
+    # only floor (`_fold_low`)
+    ox, oy = mi.grid.world_to_cell(x, y + 1.0)
+    assert not mi.in_sight(x, y + 1.0)
+    mi.low[oy, ox] = LOW_OCC + 0.5
+    assert mi.in_sight(x, y + 1.0)
+  finally:
+    mi.grid.grid[...] = saved
+    mi.low[...] = low
+
+
+def test_nothing_that_steers_reads_the_judge():
+  """The judge's casts go to `judge_log` and are read by instruments alone:
+  no module under src/ but the mission that writes it names it, and the
+  body names the judge only to tell it whose body the other robot is."""
+  def naming(pattern):
+    return sorted(p.relative_to(SRC).as_posix() for p in SRC.rglob("*.py")
+                  if re.search(pattern, p.read_text()))
+  assert naming(r"\bjudge_log\b") == ["humanoid/mission.py"]
+  assert naming(r"(mi|mission|self)\.judge\b(?!_|\()") == ["humanoid/body.py",
+                                                             "humanoid/mission.py"]
+  body = (SRC / "humanoid" / "body.py").read_text()
+  assert re.findall(r"\.judge\b(?!_)[^\n]*", body) == [".judge is not None:",
+                                                     ".judge.exclude_robot(root)"]

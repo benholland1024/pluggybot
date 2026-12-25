@@ -41,6 +41,36 @@ from pluggybot.perception.lidar import LIDAR_ORIGIN, LIDAR_PERIOD, Lidar, Scan, 
 from pluggybot.robot import FIRST, RobotHandle
 from pluggybot.tick import MissionAborted, Routine
 
+#: WHICH SENSES FEED THE ROBOT (#837; docs/SimNotes.md, "The switch: a
+#: robot with no LIDAR feeding it"): "lidar", today's stack and the default
+#: everywhere, or "cameras", where no LIDAR reading reaches anything the
+#: robot believes or does. One definition, set through `body.body_for`.
+SENSORS = ("lidar", "cameras")
+
+
+class SensorAbsent(RuntimeError):
+  """A reading asked of a sensor that feeds nothing in this robot: never an
+  `AttributeError`, so neither `getattr(x, name, default)` nor `hasattr`
+  can turn a reader somebody forgot into a quiet default."""
+
+
+class NoSensor:
+  """Where a part that feeds nothing would be (`Navigator.lidar` under
+  "cameras"): every attribute asked of it raises `SensorAbsent`."""
+
+  def __init__(self, part: str, why: str) -> None:
+    object.__setattr__(self, "_said", f"no {part} feeds this robot ({why})")
+
+  def __getattr__(self, name: str):
+    if name.startswith("__"):
+      # ...Python's own protocols (copy, pickle) ask as they always do
+      raise AttributeError(name)
+    raise SensorAbsent(f"{object.__getattribute__(self, '_said')}: `{name}` read")
+
+  def __setattr__(self, name: str, value) -> None:
+    raise SensorAbsent(f"{object.__getattribute__(self, '_said')}: `{name}` set")
+
+
 def gave_up(rec: dict, peer: str = "the other robot") -> str:
   """Why a drive gave up (`Navigator.last_drive`), as the clause every
   failure line that follows one ends with (issue #350). `peer` names the
@@ -379,11 +409,22 @@ class Navigator:
   UNKNOWN_COST = optimistic.UNKNOWN_COST
   #: ...and counts the map still growing as progress (`MAP_GROWTH_CELLS`).
   PROGRESS_MAP_GROWTH = False
+  #: How far its cameras measure the floor it maps, m, with no LIDAR
+  #: (`in_sight`): none here; the humanoid's D435 layer's reach.
+  CAMERA_SIGHT_M = 0.0
+  #: Which stack feeds it (`SENSORS`, #837), set by `__init__`; a navigator
+  #: built round it (a test's `object.__new__`) senses with the LIDAR.
+  sensors = "lidar"
 
   def __init__(self, model, data, handle: RobotHandle = FIRST,
                grid_bounds: tuple[float, float, float, float] = (-3, -3, 7, 7),
                viewer=None, realtime: bool = True, match: bool = True,
-               lidar_seed: int | None = None) -> None:
+               lidar_seed: int | None = None, sensors: str = "lidar") -> None:
+    if sensors not in SENSORS:
+      raise ValueError(f"sensors {sensors!r}: one of {SENSORS}")
+    #: Which senses feed it (`SENSORS`): under "cameras" no LIDAR exists to
+    #: read (`NoSensor`), no matcher, and `_scan_step` takes no scan.
+    self.sensors = sensors
     self.model, self.data = model, data
     #: WHICH ROBOT (issue #167): every element resolves through it.
     self.handle = handle
@@ -399,8 +440,9 @@ class Navigator:
     #: the world is saved (`continuation.Keeper`)
     self.last_hooks: list = []
     # ...its noise its robot's own unless the body is keyed (`senses.Noise`)
-    self.lidar = Lidar(model, site_name=handle.el("lidar"),
-                       robot_body=handle.root, seed=lidar_seed)
+    self.lidar = (Lidar(model, site_name=handle.el("lidar"),
+                        robot_body=handle.root, seed=lidar_seed)
+                  if sensors == "lidar" else NoSensor("LIDAR", f"sensors={sensors!r}"))
     self._next_scan = 0.0
     # Bounds are per-WORLD (issue #6), from the generator's meta: a grid
     # sized for one room silently truncates every scan beyond its edge.
@@ -411,7 +453,7 @@ class Navigator:
     #: None flies on odometry alone, as every day did before it.
     self.matcher = (ScanMatcher(self.grid, origin=self.LIDAR_ORIGIN,
                                 max_range=self.lidar.max_range)
-                    if match else None)
+                    if match and sensors == "lidar" else None)
     #: WHAT MOVED THE BELIEF OUTSIDE A MATCH, OR LOST IT (issue #476): the
     #: newest `belief_event` records, for the lifecycle to drain.
     self.belief_events: collections.deque = collections.deque(maxlen=BELIEF_EVENTS_KEPT)
@@ -648,6 +690,10 @@ class Navigator:
     # every 20 physics steps (50 Hz) because a depth render is free in sim; a
     # spinning mirror is not, and pretending otherwise would let the mapper
     # rely on data the hardware cannot deliver.
+    if self.sensors != "lidar":
+      # ...and with no LIDAR, none: the cameras' own slot is the body's
+      # (`HumanoidMission._look_step`)
+      return
     if self.data.time >= self._next_scan:
       self._next_scan = self.data.time + LIDAR_PERIOD
       # ⚠ ONE SCAN, TWO CONSUMERS WITH OPPOSITE NEEDS (issue #316). The MAP
@@ -987,15 +1033,27 @@ class Navigator:
     """Can one drive plan to (wx, wy): is it within the LIDAR's reach and
     on the map, its cell seen (free or not)? Beyond either, `_plan_to`
     aims at a stand-in, and the procedure verb goes by the house's route
-    instead (issue #353, `steps._drive_to`)."""
-    if math.hypot(wx - self.pose[0], wy - self.pose[1]) > self.lidar.max_range:
+    instead (issue #353, `steps._drive_to`). With no LIDAR its reach is
+    the cameras' (`CAMERA_SIGHT_M`), and seen is what they measured: the
+    floor in the map, an obstacle in the planner's (`_planning_at`)."""
+    reach = self.lidar.max_range if self.sensors == "lidar" else self.CAMERA_SIGHT_M
+    if math.hypot(wx - self.pose[0], wy - self.pose[1]) > reach:
       return False
-    cx, cy = self.grid.world_to_cell(wx, wy)
+    seen = self._planning_at(wx, wy) if self.sensors != "lidar" else self._grid_at(wx, wy)
+    return seen is not None and bool(seen < FREE_THRESH or seen > OCC_THRESH)
+
+  def _grid_at(self, x: float, y: float) -> float | None:
+    """The map's log-odds at the cell (x, y) lies in; None off the grid."""
+    cx, cy = self.grid.world_to_cell(x, y)
     rows, cols = self.grid.grid.shape
     if not (0 <= cx < cols and 0 <= cy < rows):
-      return False
-    seen = self.grid.grid[cy, cx]
-    return bool(seen < FREE_THRESH or seen > OCC_THRESH)
+      return None
+    return float(self.grid.grid[cy, cx])
+
+  def _planning_at(self, x: float, y: float) -> float | None:
+    """`_planning_grid` at the cell (x, y) lies in: the map's here; None
+    off the grid."""
+    return self._grid_at(x, y)
 
   def _route_cut_by_others(self, wx: float, wy: float) -> bool:
     """Would `_plan_to` have found a plan on the floor it last planned

@@ -525,6 +525,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   hand 43 cm up), ⚠ and a look's bow goes no deeper than leaves its head's
   front `BOW_CLEAR_M` (5 cm) short of what its LIDAR reads at its head's height
   (#717, `bow_room`, `head_front`, the statue's), and `spot` says so.
+- ⚠ With no LIDAR (`sensors="cameras"`, #837) nothing reads the head's
+  height: a step with a walk in it is refused before it turns or its legs
+  move (`keptOff` `unseen`, as #670's), a bow goes no
+  deeper than the body stands (`unseen`, `steps.BOW_UNSEEN`), a step's record
+  says `pressed: "unjudged"` and carries no `mdx`/`mdy`, and a hand's first
+  look and the step's stop for the other robot read the D435's newest frame
+  (`_camera_sighted`). ⚠ The charge's seat step and the unplug's back-off are
+  steps, refused with the rest (a turn on the spot is not refused).
 
 ## A hand's force
 
