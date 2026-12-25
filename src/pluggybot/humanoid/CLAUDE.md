@@ -767,6 +767,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   belief drops the map"), the dock's window laying the map afresh
   (`mapping/CLAUDE.md`; never the lost search's). ⚠ A copy under `FIX_TOL`
   fires none (Luca's house dock of 11-25 sat 8.4-9.4 cm west for 80 minutes).
+- ⚠ With no LIDAR the unplug's look is a fix too (`HumanoidBody.unplug_look`,
+  #837; "The switch"): plugged in, the balancer's creep turns the body 2-10
+  deg that no sense but a look sees, and the unplug goes on by the station
+  the fix hands back. Its undock goes by the station its port names
+  (`plugged_at`), so its looks fit that one's tags. Under the LIDAR its
+  matcher follows the creep, and the look moves nothing.
 - ⚠ Lost, it looks by its head's camera and walks nearer by what it saw, never
   by its belief (`HumanoidBody.lost_routine`, #572 stage 3; "The station found
   from far off"): a look round where it stands, then viewpoints outward from

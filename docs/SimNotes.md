@@ -16962,7 +16962,7 @@ plan's lane and task that builds the real answer.
 | a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds at the head's height (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees: `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's back-off, a step back, stays refused, and the hand takes the plug out from where the robot stands: flown as the instrument's `leave` (held 330 s, past the creep), 3 of 3 development charges unplugged at the first try and turned on the spot touching nothing, as the LIDAR's did after its 8 cm step back; in one (l_house_1) the station's box was met during the unplug (32 onsets, 3 episodes), which the LIDAR's never was | lane B round 2 |
 | a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
-| the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the fix drops the map as before | lane C, task 3 |
+| the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the fix drops the map as before; and the unplug's look is a fix too, the heading's hold learning nothing with the plug in (lane B, round 3, below) | lane C, task 3 |
 | what a save keeps | `sensors`, the camera's sightings (`cameraSeen`), no LIDAR stream; a save of one stack met by the other comes back as a changed world does (the clock, the packs, the deaths, the jobs; never the bodies or the maps), History saying `SENSES_CHANGED`; no `MAP_EPOCH` bump | lane C, task 2 |
 | the website's map picture, the drift rows' verdicts | the measured floor; drift samples still go out (truth against belief), with no verdicts | the backlog's item 2 |
 | the part's power and the parts list (`power.ELECTRONICS_W`, Parts.md) | unchanged: the part stays on the head | lane A, task 3; the deploy |
@@ -17049,6 +17049,29 @@ touch, and that walk arrived 8.7 s sooner. The workshop's tower blocks (26 mm
 cubes) are under the floor band (3 cm), the layer's (8 cm) and the LIDAR's
 (15 cm): neither stack sees them.
 
+**The unplug after a long charge, with no LIDAR (lane B, round 3).** Plugged
+in, the creep ("The unplug after a long charge", above) turned the body
+2.1-9.6 deg over the instrument's 345 s charge, 0.01-0.03 deg/s: under the
+heading hold's gate, so the hold held the heading still and learned the turn
+as the gyro's offset. The walk home began 5-10 deg off and turned on by that
+offset, and 4 of the 9 development leaves came back (6a0bc202; every miss
+the drift). The LIDAR's matcher followed the creep within 0.2 deg. With no
+LIDAR the hold now learns nothing while the plug is in
+(`HumanoidMission._learning`), the look the unplug takes with its plug in is
+a station's fix (`HumanoidBody.unplug_look`, `_fix_at`: the map dropped,
+`{fixed, turned}` in the charge's trace), and the undock goes by the station
+its port names (`plugged_at`). Flown at 2e623178, the seven leaves whose look
+saw the station were fixed by 7.8-27.6 cm and 5.5-9.9 deg to within 0.3 deg
+and 4 mm of the truth, from up to 4.7 cm inside the seat. Their walks home
+began on no map, met no front stop and touched nothing: the mall's took 24.5-25.0
+s, where on the map the drifted belief laid they took 31.1-48.5 s with 1-16
+front stops. 8 of 9 came back. The two crept furthest in see no station from
+where the creep leaves them (the step back is refused: the eye cannot see
+behind), so they are not fixed. They are also the two whose jaw meets the
+station's box as they leave. ⚠ The instrument's leave never runs the served
+charge's plug-in fix (`anchor_at_dock`), so an unfixed leave starts home from
+a belief no fix has anchored.
+
 **What is true now:** "lidar" is today's stack line for line (every change sits
 behind `sensors == "cameras"`; the determinism spike's trajectory hash is
 unchanged, `--resume-at` identical). "cameras" is a skeleton: it walks, plans
@@ -17056,7 +17079,8 @@ round what the D435 saw within 1.8 m, stops for it, and refuses what it cannot
 check. Since lane B's round 2 a step and a bow look first, the dock docks, and
 the D435 maps walls and floor to its 3.0 m; the belief is still the legs'
 alone, so a long walk lays walls where a drifted belief saw them (lane C's),
-and a plan those walls shut off doubts the old ones once (above).
+and a plan those walls shut off doubts the old ones once (above). An
+unplug's look puts the belief right after the creep (round 3).
 
 ## Debugging workflow that worked
 

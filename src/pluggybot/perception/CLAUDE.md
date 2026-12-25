@@ -129,7 +129,11 @@ tag watched (`watch.py`) too.
   rest's 8.6 s it was off by up to 3.6 deg, from 30 s 1.5-2.6; unheld, no
   scan matched, its offset turned it 3 deg a minute. ⚠ Off the motion
   command alone, a stand-up's warp began the hold at once: 2.36 deg off
-  where a boot's was 1.60.
+  where a boot's was 1.60. ⚠ With its plug in and no LIDAR it holds but
+  learns nothing (`HumanoidMission._learning`, #837): the balancer's creep,
+  0.01-0.03 deg/s, is under the gate, and learned as the offset it turned
+  every walk after; the unplug's look puts the heading right
+  (`humanoid/CLAUDE.md`, the station's fix).
 
 ## The depth camera, the near field and the cameras
 
