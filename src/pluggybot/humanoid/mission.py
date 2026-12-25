@@ -62,6 +62,7 @@ from pluggybot.mapping.far import FarLayer
 from pluggybot.mapping.frontier import OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
+from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
@@ -580,7 +581,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                stand: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
                getup: StandPolicy | None = None, noise: str | None = None,
-               sensors: str = "lidar", judge: bool = False, net: bool = False) -> None:
+               sensors: str = "lidar", judge: bool = False, net: bool = False,
+               eye: "eye_frames.EyeSpec | None" = None) -> None:
     self._getup_policy = getup if getup is not None else (
       StandPolicy(GETUP_NPZ) if GETUP_NPZ.exists() else None)
     self.stepper = HumanoidStepper(self)
@@ -588,6 +590,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: as served, or an instrument's key for a flight.
     self.noise = Noise(handle, noise)
     root = model.body(handle.root).id
+    if eye is not None and sensors == "lidar":
+      raise ValueError("the colour cameras' eye draws for the cameras, never beside the LIDAR")
     if (judge or net) and sensors == "lidar":
       raise ValueError("the judge and its net run beside the cameras, never beside the LIDAR")
     judge = judge or net
@@ -604,6 +608,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                      viewer=viewer, realtime=realtime, match=True,
                      lidar_seed=self.noise.seed("lidar") if sensors == "lidar" else None,
                      sensors=sensors)
+    #: THE COLOUR CAMERAS' EYE (#837; under "cameras" alone, where a flight
+    #: names one): the world's one exchange, every robot's pair drawn at one
+    #: step (`perception/eye_frames.py`); None draws none.
+    self.eye = None
+    if eye is not None:
+      self.eye = eye_frames.exchange_for(model, data, eye)
+      self.eye.join(handle)
     #: THE JUDGE (#837; under "cameras" alone): today's LIDAR cast beside the
     #: cameras on a noise stream of its own, every `LIDAR_PERIOD` of its own
     #: clock, into `judge_log` and nothing else -- read by instruments,
@@ -881,6 +892,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...nothing seen while the get-up policy has every joint: no arm's
       # loop poses its model of itself, so no picture can be placed
       self.sight.step(float(self.data.time), sees=self.legs != "getup")
+    if self.eye is not None:
+      # ...the colour cameras at EVERY physics step of every robot, booked or
+      # not (a capture or a delivery waits for no routine; the second robot's
+      # call in a step does nothing), before the hooks a save is taken in
+      self.eye.step(float(self.data.time))
     self._steps += 1
     self._on_step()
 
@@ -1556,6 +1572,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       state[1]["farWall"], state[1]["farNear"] = self.far.wall, self.far.near
       kept["far"] = [None if self._far_next == -math.inf else self._far_next,
                      self._far_rng.bit_generator.state]
+      # ...and its colour cameras' exchange (#837): the captures to come and
+      # in flight, and the newest delivered, asked for again at the restore
+      if self.eye is not None:
+        kept["eye"] = self.eye.kept_state()
     return state
 
   def restore_kept(self, state: dict, arrays: dict) -> bool:
@@ -1662,6 +1682,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._far_next = -math.inf if far_next is None else float(far_next)
       if far_rng is not None:
         self._far_rng.bit_generator.state = far_rng
+      # ...a save with no eye, or from before it: the first capture at once
+      if self.eye is not None:
+        self.eye.restore_kept(state.get("eye"))
     # ...a save from before #717 took no look's scan: its stream from its seed
     for r, kept in zip(self._look_rngs, state.get("lookRng", ())):
       r.bit_generator.state = kept

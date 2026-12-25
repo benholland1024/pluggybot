@@ -11,6 +11,8 @@ mission N times in separate processes and, in each, hashes:
   lidar   each Lidar.scan_split and Lidar.band: the bearings and ranges,
           room and peers
   say     every narration line
+  frames  (--eye) each delivery of the colour cameras' pictures: their bytes,
+          at the step they are handed over, with their capture's time
 
 then aligns the traces and reports the first step whose state differs and
 which perception input changed FIRST in the window before it -- a camera
@@ -225,6 +227,35 @@ def verdict(rep: dict, sensed: dict | None, in_step: bool,
 # ---- the child ---------------------------------------------------------------
 
 
+def instrument_eye(log) -> None:
+  """Every picture the colour cameras are handed, hashed: `frames` at the
+  step it is handed over (`t`), with its capture's time (`cap`) -- so one
+  taken before a save and handed over after it is on the save's far side,
+  where the resume check compares -- and `framesKept` for the newest
+  pictures a restore asks the eye for again (`kept_pictures`)."""
+  from pluggybot.perception import eye_frames
+  real_unpack = eye_frames.FrameExchange._unpack
+  real_restore = eye_frames.FrameExchange.restore_kept
+  restoring = []
+
+  def unpack(self, t, header, pixels):
+    real_unpack(self, t, header, pixels)
+    log(k="framesKept" if restoring else "frames", t=round(float(self.data.time), 4),
+        cap=round(float(t), 4), h=hashlib.sha256(pixels).hexdigest()[:16],
+        n=len(header["cameras"]), lost=self.lost, ms=header.get("ms"))
+
+  def restore_kept(self, state):
+    restoring.append(True)
+    try:
+      real_restore(self, state)
+    finally:
+      restoring.pop()
+
+  eye_frames.FrameExchange._unpack = unpack
+  eye_frames.FrameExchange.restore_kept = restore_kept
+
+
+
 def child(cfg: dict, trace_path: Path) -> None:
   import numpy as np
 
@@ -238,7 +269,15 @@ def child(cfg: dict, trace_path: Path) -> None:
     import functools
 
     from pluggybot import lifecycle
-    lifecycle.body_for = functools.partial(lifecycle.body_for, sensors=cfg["sensors"])
+    kw = {"sensors": cfg["sensors"]}
+    if cfg.get("eye"):
+      # ...and its colour cameras drawn by the site's eye at that address
+      # (`perception.eye_frames`), every delivery hashed below
+      from pluggybot.perception import eye_frames
+      kw["eye"] = eye_frames.EyeSpec(cfg["eye"], "home_humanoid_pair" if cfg.get("pair") else "home_humanoid",
+                                     cfg.get("eyeProfile", "bench"), cfg.get("eyeCameras", "pair"),
+                                     cfg.get("eyeFovy"))
+    lifecycle.body_for = functools.partial(lifecycle.body_for, **kw)
   out = open(trace_path, "w")
 
   def log(**row):
@@ -285,6 +324,9 @@ def child(cfg: dict, trace_path: Path) -> None:
     return s
 
   lidar_mod.Lidar.band = band
+
+  if cfg.get("eye"):
+    instrument_eye(log)
 
   state = {"next": 0.0}
 
@@ -453,7 +495,7 @@ def first_divergence(a: list[dict], b: list[dict]) -> dict:
   report = {"diverged": True, "lastSameT": t_ok, "firstDiffT": t_bad,
             "stateA": sa[div]["s"], "stateB": sb[div]["s"],
             "ctrlDiffers": sa[div]["c"] != sb[div]["c"], "window": {}}
-  for kind in ("tag", "lidar"):
+  for kind in ("tag", "lidar", "frames"):
     wa, wb = window(a, kind), window(b, kind)
     diffs = []
     for i, (x, y) in enumerate(zip(wa, wb)):
@@ -472,9 +514,9 @@ def first_divergence(a: list[dict], b: list[dict]) -> dict:
 
 
 def first_perception_difference(a: list[dict], b: list[dict]) -> dict | None:
-  """The very first tag/lidar event that differs, anywhere -- earlier than
+  """The very first tag/lidar/frames event that differs, anywhere -- earlier than
   the state divergence when perception drifts before it changes a command."""
-  for kind in ("tag", "lidar"):
+  for kind in ("tag", "lidar", "frames"):
     ea = [r for r in a if r["k"] == kind]
     eb = [r for r in b if r["k"] == kind]
     for x, y in zip(ea, eb):
@@ -517,6 +559,21 @@ def compare(traces: list[Path]) -> None:
 # ---- the parent --------------------------------------------------------------
 
 
+def kept_pictures(a: list[dict], b: list[dict]) -> tuple[str, int] | None:
+  """The newest pictures a restore asked the eye for again (`framesKept` in
+  the resumed day `b`) against the straight day's (`a`) of the same capture:
+  the line and its exit code, or None where nothing was kept."""
+  kept = [r for r in b if r["k"] == "framesKept"]
+  if not kept:
+    return None
+  took = {r.get("cap"): r["h"] for r in a if r["k"] == "frames"}
+  same = sum(took.get(r["cap"]) == r["h"] for r in kept)
+  if same == len(kept):
+    return f"the pictures the restore asked the eye for again: {same} of {len(kept)} the straight day's", 0
+  return (f"KEPT OTHERWISE: the pictures the restore asked the eye for again: {same} of {len(kept)} "
+          "the straight day's"), 1
+
+
 def resume_check(out: Path, cfg: dict, at: float, env: dict, in_step: bool = False) -> int:
   """Issue #345's parity check: straight through, against saved at `at` and
   carried on from the save. Three processes, one after another -- the
@@ -554,6 +611,10 @@ def resume_check(out: Path, cfg: dict, at: float, env: dict, in_step: bool = Fal
   # joint, and every restore took one until the last look was kept
   line, code = verdict(rep, first_perception_difference(a, b), in_step, a, b)
   print(line)
+  kept = kept_pictures(load(out / "straight.trace.jsonl"), load(out / "resumed.trace.jsonl"))
+  if kept is not None:
+    print(kept[0])
+    code = code or kept[1]
   return code
 
 
@@ -589,6 +650,13 @@ def main() -> int:
                   help="--pair: sim s from a death to the stand-up")
   ap.add_argument("--sensors", choices=("lidar", "cameras"), default="lidar",
                   help="#837: the stack every robot flies on (`navigator.SENSORS`)")
+  ap.add_argument("--eye", default=None, metavar="URL",
+                  help="#837, with --sensors cameras: the colour cameras drawn by the site's eye "
+                       "(`eye.js --frames`) at URL, every delivery's pixels hashed")
+  ap.add_argument("--eye-profile", default="bench", help="`eye_frames.PROFILES`' key")
+  ap.add_argument("--eye-cameras", choices=("pair", "forward"), default="pair",
+                  help="the pair, or one forward camera a robot (`eye_frames.FORWARD`)")
+  ap.add_argument("--eye-fovy", type=float, default=None, help="the lens's vertical field, deg")
   ap.add_argument("--out", default=None)
   ap.add_argument("--compare", default=None, metavar="DIR")
   ap.add_argument("--resume-at", type=float, default=None, metavar="T",
@@ -625,6 +693,11 @@ def main() -> int:
          "batteryFraction": args.battery_fraction}
   if args.sensors != "lidar":
     cfg["sensors"] = args.sensors
+  if args.eye:
+    if args.sensors == "lidar":
+      ap.error("--eye draws for --sensors cameras")
+    cfg.update(eye=args.eye, eyeProfile=args.eye_profile, eyeCameras=args.eye_cameras,
+               eyeFovy=args.eye_fovy)
   if args.pair:
     cfg.update(pair=True, fallAt=args.fall_at,
                drainAt=args.drain_at, restartAfterS=args.restart_after,
