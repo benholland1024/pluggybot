@@ -57,7 +57,7 @@ from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
-from pluggybot.mapping import optimistic
+from pluggybot.mapping import optimistic, walls
 from pluggybot.mapping.frontier import OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
@@ -627,6 +627,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
     self.stepping = False
+    #: With no LIDAR (#837), the building's axes and the heading its D435's
+    #: walls hold (`walls.WallHeading`, `_walls_turn`); None under the LIDAR,
+    #: whose matcher holds it.
+    self.walls = walls.WallHeading() if sensors != "lidar" else None
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
@@ -1377,6 +1381,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                               clock=lambda: float(data.time), settled=self._settled)
     self.odo.correct(x, y, yaw)
     self.legs = "stand"
+    # ...its heading known where it boots or is stood up: the walls' gate
+    # narrow again, and the axes learnt here if none are
+    if self.walls is not None:
+      self.walls.known(float(data.time))
 
   def _height_drifted(self, dz: float) -> None:
     self.odo.z += dz
@@ -1521,6 +1529,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # doubting plan (`FRESH_M`)
       kept["walk"] = [self.walk_m, None if self._walk_pose is None else list(self._walk_pose)]
       state[1]["wallWalk"] = self.wall_walk
+      # ...and the building's axes and when its heading was last known or
+      # taken from a wall, which decide every turn its walls give
+      kept["wallHeading"] = self.walls.kept_state()
     return state
 
   def restore_kept(self, state: dict, arrays: dict) -> bool:
@@ -1619,6 +1630,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       walk, pose = state.get("walk", [0.0, None])
       self.walk_m = float(walk)
       self._walk_pose = None if pose is None else tuple(float(v) for v in pose)
+      # ...a save from before the walls' heading: its axes learnt afresh at
+      # the next known heading
+      self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
     # ...a save from before #717 took no look's scan: its stream from its seed
     for r, kept in zip(self._look_rngs, state.get("lookRng", ())):
       r.bit_generator.state = kept
@@ -1825,6 +1839,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     drop = self._held_drop(HELD_DEPTH_M)
     points = _held_out(frame.points, drop)
     low = points if drop is None else _held_out(points, (drop[0], HELD_LOW_M))
+    if self.walls is not None:
+      self._walls_turn(low)
     self._fold_low(low)
     if self.sensors != "lidar":
       self._fold_map(low)
@@ -1947,6 +1963,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       peers[:, 2] += h
     return DepthFrame(z=frame.z, points=pts, self_fraction=frame.self_fraction,
                       peers=peers, peer_geoms=frame.peer_geoms)
+
+  def _walls_turn(self, points: np.ndarray) -> walls.Seen:
+    """With no LIDAR (#837), a level frame's walls turn the belief's
+    heading (`walls.WallHeading`) BEFORE its points are laid: the heading
+    only, the place left where the legs put it."""
+    x, y, th = self.pose
+    seen = self.walls.see(walls.faces(points, self.eye_xy()), th, float(self._frame_t))
+    if seen.turn:
+      self.odo.correct(x, y, th + seen.turn)
+    return seen
 
   def _fold_low(self, points: np.ndarray) -> None:
     """A levelled frame's points, what a hand holds already out of them

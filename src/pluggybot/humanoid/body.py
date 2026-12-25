@@ -2177,6 +2177,9 @@ class HumanoidBody(Body):
     if moved < FIX_TOL_M and turned < FIX_TOL_RAD:
       return None
     self.mission._set_pose(tx, ty, tyaw)
+    # ...a heading known from outside: the walls' gate narrow again (#837)
+    if self.mission.walls is not None:
+      self.mission.walls.known(float(self._d.time))
     self.forget_world()
     return self.mission.belief_event("fixed", (x, y, yaw), fixture="station", tags=2,
                                      atM=round(math.hypot(seen.x - x, seen.y - y), 2),
