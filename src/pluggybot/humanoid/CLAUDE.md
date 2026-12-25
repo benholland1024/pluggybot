@@ -529,9 +529,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   WHERE A D435 FRAME TAKEN WHERE IT STANDS SAW (`HumanoidMission._camera_look`,
   `HumanoidBody._unseen`, `body.unseen_along`; `STEP_SEEN_HALF_M`): every cell
   of the way out to where it would stop plus `STEP_WALL_M`, a ray met or
-  passed at some height, nearer than `STEP_OWN_M` none asked; a walk past
-  what the camera faces once it has turned (its 43.5 deg) is refused before
-  it turns or its legs move (`keptOff` `unseen`, as #670's); what stands at
+  passed at some height, nearer than `STEP_OWN_M` none asked; a walk more
+  than `STEP_VIEW_RAD` (10 deg) off the way it faces once turned is refused
+  before it turns or its legs move (`keptOff` `unseen`, as #670's: past it no
+  look sees the way's near edge, and one refused at the look had moved); one
+  refused at its look says `unseenWalk`, and a look its memories did not keep
+  (off level) sees no way, since its walk stops only on what they hold
+  (`look_folded`); the look holds no point of what a hand holds; what stands at
   its head's height is what the camera remembers there (`_camera_over`,
   `keptOff` `head`) -- ⚠ the house's word that it stands on what the camera
   sees below (`tests/test_step_look.py` counts what does not). A step's
