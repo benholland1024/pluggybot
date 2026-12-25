@@ -245,6 +245,30 @@ def test_the_front_stop_with_no_lidar_reads_the_layer_and_another_robot_in_its_b
     mi.low[...] = saved
 
 
+def test_every_new_frame_with_no_lidar_stops_the_walk_and_sees_whatever_the_tilt(cams, monkeypatch):
+  """Off level, or getting up, a frame goes into no layer -- but with no
+  LIDAR it is still whom the robot saw and its front stop's, as every one of
+  the LIDAR's scans was, whatever the tilt; once a frame, never again off
+  the same one."""
+  mi = cams.mission
+  t = float(cams._d.time) + 5.0
+  frame = _frame(peers=[(0.3, 0.0, 1.0)], peer_geoms=[901])
+  monkeypatch.setattr(mi, "latest_depth", lambda: frame)
+  monkeypatch.setattr(mi, "level", lambda: False)
+  monkeypatch.setattr(mi, "_frame_t", t)
+  monkeypatch.setattr(mi, "peer_root_of", {901: "r2_pluggybot"})
+  monkeypatch.setattr(mi, "seen_t", {})
+  monkeypatch.setattr(mi, "backoff_until", 0.0)
+  monkeypatch.setattr(mi, "_camera_used_t", -math.inf)
+  used = mi._frame_used_t
+  mi._look_step()
+  assert mi.seen_t == {"r2_pluggybot": t} and mi.backoff_until > t
+  assert mi._frame_used_t == used, "a frame off level went into the layer"
+  monkeypatch.setattr(mi, "backoff_until", 0.0)
+  mi._look_step()
+  assert mi.backoff_until == 0.0
+
+
 def test_whom_a_d435_frame_saw_is_whom_the_robot_saw_with_no_lidar(cams):
   """With no LIDAR the other robot is seen inside the D435's cone, by the
   sim's word for whose geom its points came off: `seen_at` answers it, the
@@ -288,13 +312,18 @@ def test_a_hands_look_with_no_lidar_is_its_d435s_and_alone_it_takes_none(cams, m
 
 def test_a_step_with_no_lidar_is_refused_saying_so_and_judges_no_press():
   """A step cannot read the room at its head's height with no LIDAR: it
-  does not go, `keptOff` "unseen" in true words -- and no scan says where
-  the body went, so its record carries none and says the press was judged
-  by nothing."""
+  does not go -- refused before its turn or its legs move, as a step kept
+  off another robot is (#670) -- `keptOff` "unseen" in true words, and no
+  scan says where the body went, so its record carries none and says the
+  press was judged by nothing. A turn on the spot is no walk, and goes."""
   b = _body(sensors="cameras")
-  rep = b.run(b.step_routine(0.2, 0.0, 0.0))
+  t0, q0 = float(b._d.time), b._d.qpos.copy()
+  rep = b.run(b.step_routine(0.2, 0.1, 0.5))
   assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}
+  assert rep["seconds"] == 0.0 and float(b._d.time) == t0 and np.array_equal(b._d.qpos, q0)
   assert "mdx" not in rep and rep["pressed"] == "unjudged"
+  turned = b.run(b.step_routine(0.0, 0.0, 0.5))
+  assert turned["why"] != "blocked" and abs(turned["turn"]) > 0.25
   assert STEP_KEPT_OFF["unseen"].format(**rep["keptOff"]).startswith("your step did not go")
   assert _pressed({**rep, "why": "stepped", "dx": 0.2, "dy": 0.0}, 0.2, 0.0)["why"] == "stepped"
 
@@ -333,7 +362,7 @@ def test_explore_with_no_lidar_plans_to_the_edge_of_the_measured_floor(cams):
 
 def test_in_sight_with_no_lidar_is_the_cameras_reach_over_floor_they_measured(cams):
   mi = cams.mission
-  saved = mi.grid.grid.copy()
+  saved, low = mi.grid.grid.copy(), mi.low.copy()
   try:
     x, y, _ = mi.pose
     mi.grid.grid[...] = 0.0
@@ -344,8 +373,15 @@ def test_in_sight_with_no_lidar_is_the_cameras_reach_over_floor_they_measured(ca
     far = mi.grid.world_to_cell(x + 2.5, y)
     mi.grid.grid[far[1], far[0]] = -3.0
     assert not mi.in_sight(x + 2.5, y)
+    # ...and an obstacle the layer measured is seen, though the map holds
+    # only floor (`_fold_low`)
+    ox, oy = mi.grid.world_to_cell(x, y + 1.0)
+    assert not mi.in_sight(x, y + 1.0)
+    mi.low[oy, ox] = LOW_OCC + 0.5
+    assert mi.in_sight(x, y + 1.0)
   finally:
     mi.grid.grid[...] = saved
+    mi.low[...] = low
 
 
 def test_nothing_that_steers_reads_the_judge():

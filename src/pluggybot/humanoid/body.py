@@ -282,11 +282,6 @@ class _Room:
     #: laid out once a scan
     self.scan_t, self.went_at = None, 0.0
     self._wall_t, self._wall_pts = None, None
-    #: With no LIDAR nothing reads its head's height (#837): refused, said
-    #: (`kept`'s "unseen"), never a way read as clear
-    self.unseen = mission.sensors != "lidar"
-    if self.unseen:
-      return
     # ...and a scan where it stands as it sets off, where the step has taken
     # none: standing still, the LIDAR takes none of its own, and a walk's
     # first comes a tenth of a second and 3 cm in
@@ -309,9 +304,7 @@ class _Room:
     both, else how it keeps off: `by` "wall" (what its LIDAR reads at its
     head's height) or "low" (what its depth camera saw at its knees), `m`
     how near it is now -- from its LIDAR, or from its middle -- and `keepM`
-    how near a step lets it; with no LIDAR, "unseen" at once."""
-    if self.unseen:
-      return {"by": "unseen", "room": self}
+    how near a step lets it."""
     pts = self._wall()
     if pts is not None:
       t = self.mi.over_returns[0]
@@ -330,8 +323,6 @@ class _Room:
     """How near what it kept off by `by` stands now, m, ahead along its
     way: its stride's carry and its settle walked (off the scans its settle
     took, and the knees' memory as its legs carried it)."""
-    if by == "unseen":
-      return math.inf
     pts = (self._wall() if by == "wall"
            else self.mi.knee.near(self.mi.pose, self.mi.odo.corrected))
     return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
@@ -1473,6 +1464,12 @@ class HumanoidBody(Body):
         return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                 "keptOff": self._kept_said(kept)}
       at = (at[0] + wa, at[1] + wl)
+    if walks and mi.sensors != "lidar":
+      # ...nor, with no LIDAR (#837), any walk: nothing reads the head's
+      # height in its way (`_Room`'s wall), refused before it turns or its
+      # legs move, as above, said ("unseen"), never a way read as clear
+      return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
+              "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
     if abs(turn) > TURN_STOP_RAD:
       patience += TURN_CLOSE_S
 

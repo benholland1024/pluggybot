@@ -629,6 +629,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._frame: DepthFrame | None = None
     self._frame_t = -math.inf
     self._frame_used_t = -math.inf
+    #: ...and the frame whom it saw and its front stop last read, with no
+    #: LIDAR (`_camera_step`)
+    self._camera_used_t = -math.inf
     self._frame_level = False
     self.low = np.zeros_like(self.grid.grid, dtype=np.float32)
     self._walls_t, self._walls_mask = None, None
@@ -1395,6 +1398,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       kept = state[0]
       del kept["lidarRng"]
       kept["cameraSeen"] = kept.pop("lidarSeen")
+      kept["cameraUsed"] = self._camera_used_t
       kept["sensors"] = self.sensors
     return state
 
@@ -1489,6 +1493,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self.sensors == "lidar":
       self.lidar.rng.bit_generator.state = state["lidarRng"][0]
       self.lidar.peer_rng.bit_generator.state = state["lidarRng"][1]
+    else:
+      self._camera_used_t = float(state.get("cameraUsed", -math.inf))
     # ...a save from before #717 took no look's scan: its stream from its seed
     for r, kept in zip(self._look_rngs, state.get("lookRng", ())):
       r.bit_generator.state = kept
@@ -1661,7 +1667,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     goes into the planner's layer, off a frame taken level and on its feet
     -- and none is taken otherwise but for the loop's near field
     (`latest_depth`): bowed for a reach, it renders nothing. And the walking
-    look for places (`HumanoidPlaces._place_step`, #559)."""
+    look for places (`HumanoidPlaces._place_step`, #559). With no LIDAR,
+    every new frame also says whom it saw and stops its walk
+    (`_camera_step`)."""
+    self._layer_step()
+    if self.sensors != "lidar":
+      self._camera_step()
+
+  def _layer_step(self) -> None:
+    """`_look_step`'s layer, off a frame taken level and on its feet."""
     if self.legs == "getup" or not self.level():
       return
     self._place_step()
@@ -1678,13 +1692,19 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
-    if self.sensors != "lidar":
-      # ...and with no LIDAR (#837), the frame is also whom it saw and its
-      # front stop's (the LIDAR's slot takes no scan: `Navigator._scan_step`)
-      t = float(self._frame_t)
-      self._camera_sighted(frame, t)
-      if t >= self.backoff_until and self._camera_blocked(frame):
-        self.backoff_until = t + BACKOFF_TIME
+
+  def _camera_step(self) -> None:
+    """With no LIDAR (#837), every new D435 frame is whom it saw and its
+    front stop's, whatever its tilt or its legs, as each of the LIDAR's
+    scans was (`Navigator._scan_step`, which takes none here): only the
+    layer waits for a level frame (`_layer_step`, folded first)."""
+    frame = self.latest_depth()
+    if frame is None or self._frame_t == self._camera_used_t:
+      return
+    self._camera_used_t = t = float(self._frame_t)
+    self._camera_sighted(frame, t)
+    if t >= self.backoff_until and self._camera_blocked(frame):
+      self.backoff_until = t + BACKOFF_TIME
 
   def _camera_blocked(self, frame: DepthFrame) -> bool:
     """The front stop with no LIDAR (#837): anything the D435's layer holds

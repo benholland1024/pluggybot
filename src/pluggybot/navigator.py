@@ -1034,16 +1034,26 @@ class Navigator:
     on the map, its cell seen (free or not)? Beyond either, `_plan_to`
     aims at a stand-in, and the procedure verb goes by the house's route
     instead (issue #353, `steps._drive_to`). With no LIDAR its reach is
-    the cameras' (`CAMERA_SIGHT_M`), and seen is what they measured."""
+    the cameras' (`CAMERA_SIGHT_M`), and seen is what they measured: the
+    floor in the map, an obstacle in the planner's (`_planning_at`)."""
     reach = self.lidar.max_range if self.sensors == "lidar" else self.CAMERA_SIGHT_M
     if math.hypot(wx - self.pose[0], wy - self.pose[1]) > reach:
       return False
-    cx, cy = self.grid.world_to_cell(wx, wy)
+    seen = self._planning_at(wx, wy) if self.sensors != "lidar" else self._grid_at(wx, wy)
+    return seen is not None and bool(seen < FREE_THRESH or seen > OCC_THRESH)
+
+  def _grid_at(self, x: float, y: float) -> float | None:
+    """The map's log-odds at the cell (x, y) lies in; None off the grid."""
+    cx, cy = self.grid.world_to_cell(x, y)
     rows, cols = self.grid.grid.shape
     if not (0 <= cx < cols and 0 <= cy < rows):
-      return False
-    seen = self.grid.grid[cy, cx]
-    return bool(seen < FREE_THRESH or seen > OCC_THRESH)
+      return None
+    return float(self.grid.grid[cy, cx])
+
+  def _planning_at(self, x: float, y: float) -> float | None:
+    """`_planning_grid` at the cell (x, y) lies in: the map's here; None
+    off the grid."""
+    return self._grid_at(x, y)
 
   def _route_cut_by_others(self, wx: float, wy: float) -> bool:
     """Would `_plan_to` have found a plan on the floor it last planned
