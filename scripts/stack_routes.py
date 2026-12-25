@@ -109,6 +109,12 @@ ROUTES: dict[str, Route] = {
   "d_garden": _walk(1, (3.5, 0.0, 0.0), (7.0, 1.0), "out to the garden, straight", ("doorway", "dev")),
   "d_lab": _walk(1, (20.5, 1.0, 45.0), (24.0, 3.5), "lobby to lab", ("doorway", "held")),
   "d_shop": _walk(2, (17.5, -20.0, -30.0), (21.5, -21.5), "concourse to shop", ("doorway", "dev")),
+  # a sharp turn just past a doorway, where #817's image navigators failed:
+  # the way over the floor turns 50-65 deg within 1 m of the door
+  "t_hall_left": _walk(1, (0.3, -0.5, 180.0), (-2.5, -1.6), "living room to hall, then left", ("turn", "dev")),
+  "t_facility_right": _walk(1, (17.5, 3.1, 0.0), (20.4, 1.4), "into the facility's west door, then right", ("turn", "dev")),
+  "t_kitchen_left": _walk(2, (-3.5, 4.0, 180.0), (-6.0, 2.4), "hall to kitchen, then left", ("turn", "held")),
+  "t_room_east_left": _walk(1, (2.15, 0.0, -90.0), (3.8, -2.8), "living room to the east room, then left", ("turn", "held")),
   # charge trips: to the station nearest, the plug in
   "c_house_1": Route("charge", 1, STARTS[1], None, 240.0, "house station from robot 1's start", sets=("charge", "dev")),
   "c_house_2": Route("charge", 2, STARTS[2], None, 300.0, "house station from the hall, a doorway", sets=("charge", "held")),
@@ -132,7 +138,8 @@ LENGTH_M = {"s_kitchen": 12.9, "s_workshop": 7.4, "s_store": 28.9, "s_shop": 45.
             "p_bedroom_from_living": 4.2, "p_lab_from_lobby": 8.4, "p_garden_from_living": 6.2,
             "p_study_from_lobby": 8.1, "p_kitchen_from_hall": 8.9, "p_hall_from_bedroom": 10.0,
             "p_east_room_from_living": 4.3, "p_west_room_from_living": 5.2, "d_bedroom": 4.1,
-            "d_kitchen": 4.1, "d_room_east": 4.3, "d_garden": 3.9, "d_lab": 4.8, "d_shop": 4.6}
+            "d_kitchen": 4.1, "d_room_east": 4.3, "d_garden": 3.9, "d_lab": 4.8, "d_shop": 4.6,
+            "t_hall_left": 3.5, "t_facility_right": 3.7, "t_kitchen_left": 3.5, "t_room_east_left": 3.9}
 
 
 def budget_of(name: str) -> float:
@@ -418,6 +425,7 @@ MEASURES = {
                                             "one past 'not lined up'; the end's pack charging",
   "freeM2 / wrongM2": "explore: the grid's free cells over the floor's truth beside it (.grid.npz)",
   "wallPerSim": "the end's wallS over its simS",
+  "sign test": "each arm against lidar over paired flights (route, draw) whose outcomes (arrived, docked) differ",
   "net": "net events by what they answered (front, step, bow)",
 }
 
@@ -514,7 +522,42 @@ def score(out: pathlib.Path) -> list[dict]:
           f"falls {sum(r['falls'] for r in ok)}; front stops {sum(r['frontStops'] for r in ok)}; "
           f"drift worst median {np.median([r['driftWorstM'] for r in ok]) if ok else float('nan'):.3f} m; "
           f"pace {wall / sim if sim else float('nan'):.3f} wall s a sim s")
+  for line in sign_test(rows):
+    print(line)
   return rows
+
+
+def _outcome(row: dict) -> bool | None:
+  """A flight's outcome for the sign test: a walk arrived, a charge docked;
+  an explore or a crash has none."""
+  if "crashed" in row or row["kind"] not in ("walk", "charge"):
+    return None
+  return bool(row["arrived"] if row["kind"] == "walk" else row["docked"])
+
+
+def sign_test(rows: list[dict], ref: str = "lidar") -> list[str]:
+  """Each arm against `ref` over the paired flights (same route, same draw)
+  whose outcomes differ (#837's reading): how many it won and lost, and the
+  one-sided sign test's p each way (the chance of so many wins, or losses,
+  of a fair coin)."""
+  by = {(r["route"], r["k"], r["arm"]): _outcome(r) for r in rows}
+  out = []
+  for arm in dict.fromkeys(a for _, _, a in by):
+    if arm == ref:
+      continue
+    won = lost = alike = 0
+    for (route, k, a), o in by.items():
+      o_ref = by.get((route, k, ref))
+      if a != arm or o is None or o_ref is None:
+        continue
+      won += o and not o_ref
+      lost += o_ref and not o
+      alike += o == o_ref
+    n = won + lost
+    tail = lambda x: sum(math.comb(n, i) for i in range(x, n + 1)) / 2 ** n  # noqa: E731
+    out.append(f"{arm} against {ref}: {n} paired flights differ, {alike} alike; won {won}, lost {lost}; "
+               f"one-sided sign test p = {tail(won):.3g} (better), {tail(lost):.3g} (worse)")
+  return out
 
 
 def measure() -> dict:
@@ -569,7 +612,7 @@ def main() -> None:
   ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
   ap.add_argument("--route", action="append", default=[], help="a route by name (repeat)")
   ap.add_argument("--set", action="append", default=[], help="every route of a set: served, "
-                  "probe, doorway, charge, explore; dev or held (the halves); all")
+                  "probe, doorway, turn, charge, explore; dev or held (the halves); all")
   ap.add_argument("--arm", nargs="+", default=["lidar"], choices=ARMS, help="the arms (`ARMS`)")
   ap.add_argument("--k", nargs="+", type=int, default=[0], help="the draws: each its own noise")
   ap.add_argument("--jobs", type=int, default=1, help="flights at once, each its own process")
