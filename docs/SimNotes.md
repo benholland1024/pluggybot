@@ -16949,7 +16949,7 @@ plan's lane and task that builds the real answer.
 | placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry alone (the heading hold kept), corrected only by the stations' tag fixes (`_fix_at`); no verdicts, no refusals (#697), no relocations | lane C, task 1 |
 | the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (a) the D435 maps (lane B, round 2): each level frame is a scan from its eye into the grid's own update (`_fold_map`, `MAP_BIN_RAD`), per 1-degree bearing a wall at its nearest return in the layer's band, else a ray ending on nothing past its farthest floor, out to the part's 3.0 m along its axis (floor about 2.9 m ahead); a wall stays until a ray passes through its cell. ⚠ Nearer than a bearing's first return (the blind strip, about 0.57 m ahead of the pelvis) cells are freed by rays passing over them, never measured, as the LIDAR's near rule freed them: nothing measures that floor until it bows. ⚠ Another robot is no wall: its pixels never reach a frame's points (the sim's word). ⚠ With no placing, walls laid by a drifting belief stand where it laid them (below) | lane B round 2; placing, lane C |
 | the mask keeping the D435's layer off the LIDAR's walls (`_walls`, keyed on `_next_scan`) | (b) keyed on each frame folded instead: no scan moves `_next_scan`, so it would go stale; with no LIDAR walls it is empty, and follows the map if a camera map writes walls there | lane C, task 2 |
-| the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back (lane B round 2, below) | lane C, tasks 2 and 3 |
+| the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below) | lane C, tasks 2 and 3 |
 | progress by the map's growth (`PROGRESS_MAP_GROWTH`) | (b) only measured floor counts as growth | lane C, task 2 |
 | explore's frontiers (`plan_frontier`) | (b) the edge of the freed floor, on the planning grid; with none freed yet `only-near`, a look round, never "nothing left unseen". The explore that ended `no-reachable` at 9 m2 stood in the blind strip: its own cell unknown, its nearest free cell 0.52 m off, past the halo escape's 0.50 (`astar.nearest_traversable`); with the strip freed, `e_start_1` mapped 257 m2 in its 240 s, 0.19 m2 of it wrong (ec882a23, draw 0) | lane C, task 2 |
 | `in_sight` (the LIDAR's 8 m and a seen cell) | (b) the map's reach (`CAMERA_SIGHT_M`, 2.8 m: one level frame frees floor 2.9 m ahead) and a cell it holds, or an obstacle in the layer | lane C, task 2 |
@@ -17024,7 +17024,10 @@ first now run out of time instead of ending `no_route`. Those walks did not
 swing between the door and the long way; they ran doubting plans back to
 back (40 in a row over 78 s), and in the true frame their ways led into walls
 that stand: gaps between old copies of a real wall, seen again and made
-fresh one gap at a time.
+fresh one gap at a time. So the fifth doubting plan in a row ends the walk
+`no_route`, its record saying `doubtRun` (`Navigator.DOUBT_RUN_MAX`; a plan
+with every wall as law resets the count). No walk that arrived had run more
+than two, and the four that ran five or more all failed.
 
 The front stop read only the layer, and `_walls()` keeps the layer off the
 map's walls, so a jamb or a table the map held stopped nothing: two hands met

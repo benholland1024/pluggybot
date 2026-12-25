@@ -219,7 +219,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   the map's walls, so a jamb only the map held stopped nothing and a hand met
   it; an old copy would stop a walk at a wall a drifted belief laid. ⚠ Under
   the LIDAR none of it is reached (`Navigator._doubted_costs` is None, the
-  camera's front stop never runs): that map is matched scan by scan.
+  camera's front stop never runs): that map is matched scan by scan. ⚠ The
+  FIFTH doubting plan in a row ends the walk `no_route` (`DOUBT_RUN_MAX`,
+  `doubtRun` in the record; a plan with every wall as law resets the count):
+  40 in a row once walked a robot at a real wall, one gap between its old
+  copies at a time, bounded by nothing but the walk's budget.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a
