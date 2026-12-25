@@ -52,6 +52,10 @@ MAX_RUNS = 4
 RUN_MIN_M = 0.8
 #: ...nor one of fewer cells...
 RUN_MIN_CELLS = 15
+#: The axes are taught by no run shorter than this, m: a 0.84 m run read
+#: 3.3 deg off them (round 1's first form, p_lab_from_store k0, the store's
+#: dividing wall's end), and every wall after was refused against it.
+TEACH_MIN_M = 1.5
 #: ...nor one whose points lie further off its line than the part's noise
 #: explains (`Run.excess`, RMS, m: the share of their scatter the noise
 #: model leaves over)...
@@ -481,6 +485,13 @@ class WallHeading:
           break
       if not cand:
         break
+    if not self.taught:
+      # ...the axes taught by a long wall alone: the others wait for them,
+      # too short to teach
+      for c in cand:
+        if found[c[0]].length < TEACH_MIN_M:
+          verdicts[c[0]] = "short"
+      cand = sorted((c for c in cand if found[c[0]].length >= TEACH_MIN_M), key=lambda c: -found[c[0]].length)
     took = 0.0
     for n, o, _, R in cand:
       if not self.taught:

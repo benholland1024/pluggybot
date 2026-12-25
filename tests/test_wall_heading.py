@@ -144,6 +144,14 @@ def test_the_axes_are_taught_only_once_the_heading_is_known():
   assert abs(math.degrees(W.wrap_quarter(wh.axis))) < 0.3, "the room's axes, never told"
 
 
+def test_the_axes_are_taught_by_a_long_wall_alone():
+  wh = W.WallHeading()
+  wh.known(0.0, 0.0)
+  seen = wh.see(_cells(segments=[((1.5, 0.6), (1.5, -0.6))]), 0.0, 0.2)
+  assert seen.why == "short" and wh.axis is None, seen
+  assert wh.see(_cells(segments=ROOM), 0.0, 0.4).why == "turned" and wh.axis is not None
+
+
 def _drifted(wh, heading, drift, t):
   """A frame of the room at `t`, the belief `drift` off a robot facing `heading`."""
   return wh.see(_cells(segments=ROOM, heading=heading, seed=int(t)), heading + drift, t)
