@@ -38,6 +38,7 @@ from collections import deque
 import mujoco
 import numpy as np
 
+from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.arms import SelfModel, kept_value, value_back
 from pluggybot.perception.imu import HeadingHold
 
@@ -80,6 +81,20 @@ FLAT_COS = math.cos(math.radians(3.0))
 #: its middle travels 2-3 cm a step as it rolls heel to toe: read off the
 #: middle, a walk read 20 % short where the planted foot changed late.
 CORNERS = np.array([[a, b, -1.0] for a in (-1.0, 1.0) for b in (-1.0, 1.0)])
+#: ...but under `exact` by the corner nearest its CENTRE OF PRESSURE, where
+#: its ankle's two drivers' torques place the floor's push (`_centre`): a flat
+#: sole's corners lie within 0.15 mm of each other and the model of itself
+#: reads them 0.8 mm off, so the lowest was another corner on 60 % of ticks,
+#: and the sole turns on the floor about the loaded one -- read as the pelvis
+#: moving, 0.6 % of the way across, to the right (SimNotes, "The sole turns
+#: about its loaded corner").
+ANKLES = ("ankle_pitch", "ankle_roll")
+#: ...under the body's weight with the other sole up past `SWAP_M`; with both
+#: down, the load each bears unknown, the corner nearest the line the centre
+#: moves along as its load goes from the whole weight down to this share of it:
+#: taken as half the weight, a fast turn in place read 3x the lowest corner's
+#: error (one sole bore a tenth); 0.02-0.1 read alike.
+LIGHT = 0.05
 
 
 class PlantedRun:
@@ -113,6 +128,10 @@ class StanceOdometry:
   """The pelvis's (x, y) and heading, believed, from the IMU and the
   planted foot (module docstring)."""
 
+  #: The instrument's switch (`scripts/long_flight.py --held`): False holds a
+  #: planted sole's lowest corner under `exact` too, as before (`ANKLES`).
+  held_by_torques = True
+
   def __init__(self, self_model: SelfModel, attitude, x: float = 0.0, y: float = 0.0,
                z: float | None = None, terrain=None, felt=None, ground_at=None,
                clock=None, settled=None, exact: bool = False):
@@ -129,6 +148,12 @@ class StanceOdometry:
     self.exact = exact
     #: ...and the heading the held corner was last laid through (`exact`).
     self._laid: float | None = None
+    #: ...and the corner of the planted sole its centre of pressure was
+    #: nearest at its last tick (`exact`, `_centre`): None with no torques read.
+    self._loaded: int | None = None
+    #: Each sole's ankle drivers' places in `hm.JOINT_NAMES`, their joints in
+    #: the model of itself, and the body's weight, N: read at the first torques.
+    self._ankles: tuple | None = None
     self.att = attitude
     self.x, self.y = float(x), float(y)
     #: The pelvis's height, m, over the floor it booted on: None until the
@@ -224,9 +249,10 @@ class StanceOdometry:
       out.append(g)
     return np.array(out)
 
-  def step(self, q: np.ndarray, gravity_b: np.ndarray) -> None:
+  def step(self, q: np.ndarray, gravity_b: np.ndarray, tau: np.ndarray | None = None) -> None:
     """One tick: the joints as their drivers report them (`hm.JOINT_NAMES`
-    order) and gravity in the trunk's frame (the IMU's filter)."""
+    order) and gravity in the trunk's frame (the IMU's filter); and the
+    torques the drivers report, the same order, N*m (`exact`: `_centre`)."""
     self._turn()
     soles = self._soles(q, gravity_b)
     if self.z is None:
@@ -263,6 +289,8 @@ class StanceOdometry:
     #: of the soles' corners' spreads of height, m, its tilt (`PlantedRun`)
     self.apart = float(lows[1 - self.foot] - lows[self.foot])
     self.spread = float(np.ptp(self.corners[:, :, 2], axis=1).max())
+    if self.exact:
+      self._loaded = self._centre(tau)
     if self.felt is not None and self.flat[self.foot]:
       sole = soles[self.foot]
       self.felt(self.x + c * sole[0] - s * sole[1], self.y + s * sole[0] + c * sole[1],
@@ -288,14 +316,46 @@ class StanceOdometry:
     self.last = self.corners[self.foot].copy()
     self._laid = math.atan2(s, c)
 
+  def _centre(self, tau: np.ndarray | None) -> int | None:
+    """The planted sole's corner nearest its centre of pressure, as this tick
+    posed the model of itself: the point on the floor whose push straight up
+    balances each ankle axis's torque, a.((p - o) x F) = -tau -- under the
+    body's weight with the other sole up past `SWAP_M`; with both down, nearest
+    the line it lies on for any load from the weight down to `LIGHT` of it.
+    None with no torques."""
+    if tau is None or not self.held_by_torques:
+      return None
+    m, d, f = self.sm.m, self.sm.d, self.foot
+    if self._ankles is None:
+      self._ankles = ([np.array([hm.JOINT_NAMES.index(f"{s}_{j}") for j in ANKLES]) for s in hm.SIDES],
+                      [np.array([m.joint(f"{s}_{j}").id for j in ANKLES]) for s in hm.SIDES],
+                      float(m.body_subtreemass[self.sm.root] * -m.opt.gravity[2]))
+    at_q, at_j, weight = self._ankles
+    ax, o = d.xaxis[at_j[f]], d.xanchor[at_j[f]]
+    a = np.column_stack((-ax[:, 1], ax[:, 0]))
+    # ...the centre lies at under + push / load: `under` where no torque puts
+    # it, `push` the floor's moment about the ankle, N*m
+    under = np.linalg.solve(a, ax[:, 0] * o[:, 1] - ax[:, 1] * o[:, 0])
+    push = np.linalg.solve(a, -np.asarray(tau, dtype=float)[at_q[f]])
+    near = under + push / weight
+    way = push / (weight * LIGHT) - push / weight if self.apart <= SWAP_M else np.zeros(2)
+    g = self.soles[f]
+    pts = (d.geom_xpos[g] + (CORNERS * m.geom_size[g]) @ d.geom_xmat[g].reshape(3, 3).T)[:, :2]
+    run = float(way @ way)
+    t = np.clip((pts - near) @ way / run, 0.0, 1.0) if run > 0.0 else np.zeros(4)
+    return int(np.argmin(np.hypot(*(pts - near - t[:, None] * way).T)))
+
   def _contact(self, corners: np.ndarray) -> int:
     """Which of a planted sole's corners is on the ground: its lowest --
     unless the ground mapped under them differs by a riser, a sole tipped
-    over a tread's edge, and then the one nearest the ground under it. ⚠
+    over a tread's edge, and then the one nearest the ground under it --
+    and under `exact` the one nearest its centre of pressure (`_centre`). ⚠
     Stepping down off the landing, the planted sole tipped over its edge,
     its toe 10 cm below the landing its heel was on, and followed by the
     lowest corner, the height rose 9 cm as the body stepped down 10."""
     k = int(np.argmin(corners[:, 2]))
+    if self.exact and self._loaded is not None:
+      k = self._loaded
     if self.ground_at is None or self.z is None:
       return k
     c, s = math.cos(self.yaw), math.sin(self.yaw)
@@ -331,8 +391,9 @@ class StanceOdometry:
             # ...and what corrections have moved it by: what its knees' memory
             # is carried by the legs alone off (#717, `KneeMemory`)
             "corrected": [float(v) for v in self.corrected]} | (
-              # ...and under `exact` the heading its held corner was laid through
-              {"laid": self._laid} if self.exact else {})
+              # ...and under `exact` the heading its held corner was laid through,
+              # and the corner its centre of pressure was nearest
+              {"laid": self._laid, "loaded": self._loaded} if self.exact else {})
 
   def restore_kept(self, state: dict) -> None:
     self.x, self.y, self.offset = state["x"], state["y"], state["offset"]
@@ -347,6 +408,7 @@ class StanceOdometry:
     self.corrected = np.array(state.get("corrected", (0.0, 0.0, 0.0)), dtype=float)
     if self.exact:
       # ...a save without it (another arithmetic's) counts its next tick anew
-      laid = state.get("laid")
+      laid, loaded = state.get("laid"), state.get("loaded")
       self._laid = None if laid is None else float(laid)
+      self._loaded = None if loaded is None else int(loaded)
 

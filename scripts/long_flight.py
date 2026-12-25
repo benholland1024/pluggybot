@@ -8,16 +8,18 @@ chain, how true its map is, and what moved its belief.
 It is not the comparison (`stack_routes.py`): no stamped route is flown, and
 nothing here is a held-out route's. Its legs (`LEGS`) are `stack_routes`'s
 development ends, each walked from where the last leg left the robot.
-Per flight (`--arm`, `--k`; the noise keyed `long/K`, never the arm):
+Per flight (`--arm`, `--k`, `--held`: the cameras' planted corner, by the
+ankles' torques or the lowest as before; the noise keyed `long/K`, never the
+arm or the corner):
 
-  OUT/long.ARM.K.trace.jsonl.gz  the stack_routes trace (the truth beside the
+  OUT/long.ARM.HELD.K.trace.jsonl.gz  the stack_routes trace (the truth beside the
                                  belief every 0.1 s; touch, fall, front stop,
                                  plan, dock events), plus a `leg` and a
                                  `legEnd` row each leg, a `belief` row each
                                  belief event (a fix, a relocation, a walls
                                  turn...) with the truth at it, and `counts`
                                  (the matcher's or the walls' verdicts)
-  OUT/long.ARM.K.maps.npz        the robot's map as each leg ended
+  OUT/long.ARM.HELD.K.maps.npz        the robot's map as each leg ended
                                  (`grid_<i>`, log-odds), and under cameras its
                                  wall cells' walk stamps at the end
 
@@ -137,12 +139,16 @@ def _events(me, rec, seen: int) -> int:
   return max([seen] + [r["seq"] for r in events])
 
 
-def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS) -> pathlib.Path:
+def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques") -> pathlib.Path:
   """One flight: the trace and its maps (the module's doc); `legs` the
-  first of `LEGS` (all of them, but to try the instrument)."""
+  first of `LEGS` (all of them, but to try the instrument); `held` the
+  planted sole's corner the cameras' odometry holds: `torques`, nearest its
+  centre of pressure, or `lowest`, as before (`odometry.ANKLES`)."""
   from pluggybot import tick
+  from pluggybot.humanoid.odometry import StanceOdometry
+  StanceOdometry.held_by_torques = held == "torques"
   noise = f"long/{k}"
-  path = out / f"long.{arm}.{k}.trace.jsonl.gz"
+  path = out / f"long.{arm}.{held}.{k}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
   legs_s = []
@@ -154,7 +160,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS) -> pathlib.Path
     else:
       legs_s.append(sr.ROUTES[name].budget_s if kind == "explore" else CHARGE_BUDGET_S)
   budget = float(sum(legs_s))
-  trace.write(head={"route": "long", "kind": "chain", "robot": 1, "arm": arm, "k": k, "noise": noise,
+  trace.write(head={"route": "long", "kind": "chain", "robot": 1, "arm": arm, "held": held, "k": k, "noise": noise,
                     "commit": sr.commit(), "world": sr.WORLD, "start": start, "end": None, "tolM": 0.5,
                     "budgetS": budget, "legs": [list(x) for x in legs], "legBudgetsS": [round(b, 1) for b in legs_s],
                     "chargeHoldS": CHARGE_HOLD_S, "standS": sr.STAND_S, "sampleS": sr.SAMPLE_S,
@@ -193,20 +199,20 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS) -> pathlib.Path
   finally:
     trace.close()
     if maps:
-      np.savez_compressed(out / f"long.{arm}.{k}.maps.npz", **maps)
+      np.savez_compressed(out / f"long.{arm}.{held}.{k}.maps.npz", **maps)
   return path
 
 
 def _job(args) -> None:
-  arm, k, out, n = args
-  path = fly(arm, k, pathlib.Path(out), LEGS[:n])
+  arm, k, out, n, held = args
+  path = fly(arm, k, pathlib.Path(out), LEGS[:n], held)
   end = None
   with gzip.open(path, "rt") as f:
     for line in f:
       o = json.loads(line)
       if "end" in o:
         end = o["end"]
-  print(json.dumps({"arm": arm, "k": k, **({} if end is None else {k_: end.get(k_) for k_ in
+  print(json.dumps({"arm": arm, "held": held, "k": k, **({} if end is None else {k_: end.get(k_) for k_ in
                                                                      ("result", "simS", "wallS", "crashed")})}),
         flush=True)
 
@@ -384,6 +390,9 @@ def main() -> None:
   ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
   ap.add_argument("--arm", nargs="+", default=["lidar"], choices=sr.ARMS, help="the arms")
   ap.add_argument("--k", nargs="+", type=int, default=[0], help="the draws: each its own noise")
+  ap.add_argument("--held", nargs="+", default=["torques"], choices=("torques", "lowest"),
+                  help="the planted sole's corner the cameras' odometry holds: nearest its centre of pressure, "
+                       "or its lowest as before")
   ap.add_argument("--jobs", type=int, default=1, help="flights at once, each its own process")
   ap.add_argument("--out", default=None, help="DIR: a trace and its maps a flight")
   ap.add_argument("--legs", type=int, default=len(LEGS), help="fly only the first N legs (to try it)")
@@ -398,7 +407,7 @@ def main() -> None:
     ap.error("--out DIR")
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(a, k, str(out), args.legs) for k in args.k for a in args.arm]
+  jobs = [(a, k, str(out), args.legs, h) for k in args.k for a in args.arm for h in args.held]
   if args.jobs <= 1:
     for j in jobs:
       _job(j)

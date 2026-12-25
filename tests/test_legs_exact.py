@@ -106,3 +106,108 @@ def test_the_heading_its_corner_was_laid_through_rides_a_restart():
   back.restore_kept(half.kept_state())
   turn(back, th, range(46, 91))
   assert (back.x, back.y) == pytest.approx((whole.x, whole.y), abs=1e-9)
+
+
+# the left sole of `LEFT` flat, but the corner behind the first read half a
+# millimetre lower by the model of itself: its lowest is not its loaded one
+FLAT = LEFT * [1, 1, 0] + [[0, 0, 0.0], [0, 0, 0.0], [0, 0, -0.0005], [0, 0, 0.0]]
+
+
+def _turning(odo, psi):
+  """`odo._soles` answering a still pelvis over the left sole as it turns on
+  the floor by `psi[0]` about its first corner, the right sole up 5 cm."""
+  def soles(q, g):
+    c, s = math.cos(psi[0]), math.sin(psi[0])
+    rot = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+    left = FLAT[0] + (FLAT - FLAT[0]) @ rot.T
+    odo.corners = np.array([left - [0, 0, HIGH], RIGHT + [0, 0, 0.05 - HIGH]])
+    odo.flat = np.array([True, True])
+    odo.low = odo.corners[:, :, 2].min(axis=1)
+    return odo.corners.mean(axis=1)
+  odo._soles = soles
+
+
+def _turned(odo, psi, ticks):
+  for i in ticks:
+    psi[0] = math.radians(5) * i / 50
+    odo.step(None, None)
+
+
+def test_a_sole_turning_about_its_loaded_corner_is_no_move_under_cameras():
+  """The planted sole turns 5 deg on the floor about the corner that bears
+  it, and the pelvis stands still. Held at its lowest corner -- the model of
+  itself reads the one behind half a millimetre lower -- the turn reads as a
+  move of 2 cm; held at the corner its centre of pressure is nearest
+  (`_centre`, answered straight here), none."""
+  for loaded, want in ((None, 0.22 * math.radians(5)), (0, 0.0)):
+    psi = [0.0]
+    odo = od.StanceOdometry(NS(soles=(0, 1)), NS(yaw=lambda: 0.0), exact=True)
+    _turning(odo, psi)
+    odo._centre = lambda tau: loaded
+    _turned(odo, psi, range(51))
+    assert math.hypot(odo.x, odo.y) == pytest.approx(want, abs=2e-4), loaded
+
+
+def test_the_corner_its_centre_of_pressure_was_nearest_rides_a_restart():
+  """A restart is a continuation: the sole turning about its loaded corner,
+  broken by a save and its restore, reads as the unbroken one -- the corner
+  is kept with the place it was held at."""
+  psi = [0.0]
+  whole = od.StanceOdometry(NS(soles=(0, 1)), NS(yaw=lambda: 0.0), exact=True)
+  _turning(whole, psi)
+  whole._centre = lambda tau: 0
+  _turned(whole, psi, range(51))
+  psi = [0.0]
+  half = od.StanceOdometry(NS(soles=(0, 1)), NS(yaw=lambda: 0.0), exact=True)
+  _turning(half, psi)
+  half._centre = lambda tau: 0
+  _turned(half, psi, range(26))
+  back = od.StanceOdometry(NS(soles=(0, 1)), NS(yaw=lambda: 0.0), exact=True)
+  back.restore_kept(half.kept_state())
+  _turning(back, psi)
+  back._centre = lambda tau: 0
+  _turned(back, psi, range(26, 51))
+  assert (back.x, back.y) == pytest.approx((whole.x, whole.y), abs=1e-9)
+
+
+def test_the_ankles_torques_name_the_corner_the_sole_bears_its_load_on():
+  """Where the ankle's two drivers' torques place the floor's push
+  (`_centre`, through the model of itself standing): torques balancing a load
+  pushing up just inside any of a sole's four corners name that corner, on
+  either sole -- the whole weight with the other sole up, and with both down
+  half of it or a tenth (a load it cannot know there: taken as half, a sole
+  bearing a tenth was read at its ankle); with the torques off, none."""
+  from pluggybot.humanoid import model as hm
+  from pluggybot.humanoid.arms import SelfModel
+  sm = SelfModel()
+  odo = od.StanceOdometry(sm, NS(yaw=lambda: 0.0), exact=True)
+  stand = hm.stand_qpos()
+  odo.step(np.array([stand.get(n, 0.0) for n in hm.JOINT_NAMES]), np.array([0.0, 0.0, -1.0]))
+  weight = sm.m.body_subtreemass[sm.root] * -sm.m.opt.gravity[2]
+  d = sm.d
+  for apart, share in ((0.01, 1.0), (0.0, 0.5), (0.0, 0.1)):
+    odo.apart = apart
+    for f, side in enumerate(hm.SIDES):
+      odo.foot = f
+      g = sm.soles[f]
+      pts = d.geom_xpos[g] + (od.CORNERS * sm.m.geom_size[g]) @ d.geom_xmat[g].reshape(3, 3).T
+      for k in range(4):
+        p = pts[k] + 0.2 * (pts.mean(axis=0) - pts[k])
+        tau = np.zeros(len(hm.JOINT_NAMES))
+        for j in od.ANKLES:
+          jid = sm.m.joint(f"{side}_{j}").id
+          tau[hm.JOINT_NAMES.index(f"{side}_{j}")] = -d.xaxis[jid] @ np.cross(p - d.xanchor[jid], [0, 0, share * weight])
+        assert odo._centre(tau) == k, (apart, share, side, k)
+  assert odo._centre(None) is None
+
+
+def test_the_mission_hands_its_odometry_the_torques_the_drivers_reply():
+  """The one line of wiring: each odometry tick is handed the torques the
+  drivers report beside their places (`_centre` reads the ankles')."""
+  from pluggybot.humanoid.mission import HumanoidMission
+  seen = []
+  me = NS(_steps=0, _odo_every=1, legs="walk", data=None, head=None, sight=None,
+          stand=NS(joints=NS(read=lambda data: ("q", "v", "tau")), trunk=NS(gravity=lambda: "g")),
+          odo=NS(step=lambda *a: seen.append(a)), _read_planted=lambda: None, _on_step=lambda: None)
+  HumanoidMission._after_physics(me)
+  assert seen == [("q", "g", "tau")]
