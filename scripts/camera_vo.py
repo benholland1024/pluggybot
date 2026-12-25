@@ -117,6 +117,20 @@ def yaw_of(R):
   return math.atan2(R[1, 0], R[0, 0])
 
 
+def refused_step(R_prev, t_prev, Ap, ahead, left, waist, M, o):
+  """A refused step's pose (world <- left camera): turned by the gyro (`Ap`, camera frame), its head moved
+  by the legs' step (`ahead`, `left`, in the pelvis's heading; the head is on the pelvis's vertical) laid
+  along the pelvis's heading (the head's less the waist's angle), and the camera put back on its lever arm
+  (`o`, head frame) -- turned on the spot, the camera swings round the head (C69's review)."""
+  R_link = R_prev @ M.T
+  head = t_prev - R_link @ o
+  yaw = yaw_of(R_link) - waist
+  c, s = math.cos(yaw), math.sin(yaw)
+  head = head + np.array([c * ahead - s * left, s * ahead + c * left, 0.0])
+  Rk = R_prev @ Ap
+  return Rk, head + (Rk @ M.T) @ o
+
+
 def gyro_chain(rates, dt):
   """Cumulative rotations G[i] = exp(w_1 dt) ... exp(w_i dt), G[0] = I."""
   w = rates * dt
@@ -338,15 +352,12 @@ def run(frames_dir, walk_prefix, lens, every=1, limit=0, seed=0):
       reason = "lost"
     if not accepted:
       # the legs' and the gyro's step: rotation by the gyro since the last frame, translation by the legs
-      Rk = est_R[k - 1] @ Ap
       i, j = ptick, tick
       ox, oy, oth = (drows[:, dcols.index(c)] for c in ("odoX", "odoY", "odoTh"))
       dxw, dyw = ox[j] - ox[i], oy[j] - oy[i]
       c, s = math.cos(oth[i]), math.sin(oth[i])
       ahead, left = c * dxw + s * dyw, -s * dxw + c * dyw     # the legs' step in their own heading
-      yaw_prev = yaw_of(est_R[k - 1] @ M.T)
-      c2, s2 = math.cos(yaw_prev), math.sin(yaw_prev)
-      tk = est_t[k - 1] + np.array([c2 * ahead - s2 * left, s2 * ahead + c2 * left, 0.0])
+      Rk, tk = refused_step(est_R[k - 1], est_t[k - 1], Ap, ahead, left, waist(i), M, o)
     est_R[k], est_t[k] = Rk, tk
     acc[k], why[k] = accepted, reason
     # a new keyframe?

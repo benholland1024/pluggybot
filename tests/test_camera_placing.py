@@ -308,3 +308,36 @@ def test_a_routes_walk_fuses_each_route_afresh_from_its_warp():
   assert math.degrees(cv.wrap(out[-1, 2] - out[m, 2])) == pytest.approx(0.0, abs=1e-6)
   whole = cv.fuse(vo, true, gyro, acc, t)
   assert abs(math.degrees(cv.wrap(whole[-1, 2] - whole[m, 2]))) > 30.0
+
+
+def _refused_walk(pelvis, waist):
+  """Every frame refused and no noise: the estimate carried by `camera_vo.refused_step` from the
+  truth's first pose, against the true left camera of a made-up body (the pelvis's x, y and heading a
+  frame, the waist's angle a frame; the head on the pelvis's vertical). The worst gap, m."""
+  M, o = _mount()
+
+  def cam(k):
+    x, y, yaw = pelvis[k]
+    pos, fwd, up = cd.cameras(_head(x, y, 0.8, yaw=yaw + waist[k]), COLS, MOUNT)["L"]
+    return cv.cam_R(fwd, up), np.asarray(pos)
+
+  R, t = cam(0)
+  worst = 0.0
+  for k in range(1, len(pelvis)):
+    (Rp, _), (Rt, tt) = cam(k - 1), cam(k)
+    dx, dy = pelvis[k][0] - pelvis[k - 1][0], pelvis[k][1] - pelvis[k - 1][1]
+    c, s = math.cos(pelvis[k - 1][2]), math.sin(pelvis[k - 1][2])
+    R, t = cv.refused_step(R, t, Rp.T @ Rt, c * dx + s * dy, -s * dx + c * dy, waist[k - 1], M, o)
+    worst = max(worst, float(np.linalg.norm(t - tt)))
+  return worst
+
+
+def test_a_refused_step_keeps_the_camera_on_its_lever_arm_and_the_legs_on_the_pelvis():
+  """A refused frame's pose is the gyro's turn and the legs' step (C69's review): turned on the spot
+  the camera swings round the head on its 8 cm arm, and a step is laid along the PELVIS's heading,
+  never the head's, which the waist turns away from it."""
+  n = 30
+  turn = [(0.0, 0.0, math.radians(90.0) * k / (n - 1)) for k in range(n)]
+  assert _refused_walk(turn, [0.0] * n) < 1e-3
+  ahead = [(1.0 * k / (n - 1), 0.0, 0.0) for k in range(n)]
+  assert _refused_walk(ahead, [0.5 * k / (n - 1) for k in range(n)]) < 1e-3
