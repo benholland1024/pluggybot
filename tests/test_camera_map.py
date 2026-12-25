@@ -249,3 +249,45 @@ def test_the_walls_walks_ride_a_save():
   assert b.mission.restore_kept(state, arrays)
   assert b.mission.walk_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3)
   assert b.mission.wall_walk[10, 12] == 3.25 and np.isneginf(b.mission.wall_walk[0, 0])
+
+
+def _stamp(m, ahead: float, left: float, walk: float) -> None:
+  cy, cx = _cell(m, ahead, left)
+  m.grid.grid[cy, cx], m.wall_walk[cy, cx] = 4.0, walk
+
+
+def test_with_no_lidar_the_front_stop_reads_the_maps_fresh_walls_in_its_box(mi):
+  """The layer is kept off the map's walls (`_walls`), so the camera's front
+  stop reads the map's FRESH walls in its box too: read alone, the layer let
+  the left hand into a door's jamb and a table's edge. An old wall stops
+  nothing (a doubting plan may cross it); nor does a fresh one past the box."""
+  m = mi
+  m.walk_m = 10.0
+  frame = DepthFrame(z=np.zeros((1, 1)), points=np.zeros((0, 3)), self_fraction=0.0,
+                     peers=np.zeros((0, 3)), peer_geoms=np.zeros(0, dtype=np.int32))
+  _stamp(m, 0.2, 0.15, 10.0 - FRESH_M - 0.5)
+  assert not m._camera_blocked(frame)
+  _stamp(m, 0.6, 0.0, 10.0)
+  _stamp(m, 0.2, 0.45, 10.0)
+  assert not m._camera_blocked(frame)
+  _stamp(m, 0.2, 0.15, 10.0 - FRESH_M + 0.5)
+  assert m._camera_blocked(frame)
+
+
+def test_with_the_lidar_the_cameras_front_stop_never_runs(mi, monkeypatch):
+  """Under `lidar` the front stop is the LIDAR's scan alone: a fresh map wall
+  in the box sets no back-off through the camera."""
+  m = mi
+  m.walk_m = 10.0
+  _stamp(m, 0.2, 0.0, 10.0)
+  frame = DepthFrame(z=np.zeros((1, 1)), points=np.zeros((0, 3)), self_fraction=0.0,
+                     peers=np.zeros((0, 3)), peer_geoms=np.zeros(0, dtype=np.int32))
+  monkeypatch.setattr(m, "latest_depth", lambda: frame)
+  monkeypatch.setattr(m, "_place_step", lambda: None)
+  t = float(m.data.time)
+  for sensors, stops in (("lidar", False), ("cameras", True)):
+    monkeypatch.setattr(m, "sensors", sensors)
+    monkeypatch.setattr(m, "backoff_until", -1.0)
+    m._frame_t, m._frame_used_t, m._camera_used_t, m._frame_level = t, t - 1.0, t - 1.0, True
+    m._look_step()
+    assert (m.backoff_until > t) is stops, sensors

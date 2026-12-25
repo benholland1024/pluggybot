@@ -1849,10 +1849,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def _camera_blocked(self, frame: DepthFrame) -> bool:
     """The front stop with no LIDAR (#837): anything the D435's layer holds
-    (`low` over `LOW_OCC`: three frames' evidence, laid through the belief)
-    or another robot's points in this frame, inside the LIDAR's box
-    (`in_front`: `FRONT_STOP_RANGE` ahead of the pelvis, `FRONT_HALF_M`
-    either side) -- the camera's cone and its 0.28 m near limit, never more.
+    (`low` over `LOW_OCC`: three frames' evidence, laid through the belief),
+    a FRESH wall of its map (`FRESH_M`), or another robot's points in this
+    frame, inside the LIDAR's box (`in_front`: `FRONT_STOP_RANGE` ahead of
+    the pelvis, `FRONT_HALF_M` either side). ⚠ The map's walls too: the
+    layer is kept off them (`_walls`), and read alone it let the left hand
+    into a door's jamb and a table's edge, the box holding the map's wall
+    0.4-0.8 s before. ⚠ Never an old wall, which a doubting plan crosses.
     ⚠ Ahead alone, as the LIDAR's: the back-off walks backwards unlooked."""
     g = self.grid
     x, y, th = self.pose
@@ -1861,7 +1864,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     rows, cols = self.low.shape
     x0, x1, y0, y1 = max(cx - r, 0), min(cx + r + 1, cols), max(cy - r, 0), min(cy + r + 1, rows)
     if x0 < x1 and y0 < y1:
-      iy, ix = np.nonzero(self.low[y0:y1, x0:x1] > LOW_OCC)
+      held = ((self.low[y0:y1, x0:x1] > LOW_OCC)
+              | ((g.grid[y0:y1, x0:x1] > OCC_THRESH)
+                 & (self.wall_walk[y0:y1, x0:x1] >= self.walk_m - FRESH_M)))
+      iy, ix = np.nonzero(held)
       if len(ix):
         wx = g.x_min + (ix + x0 + 0.5) * g.resolution - x
         wy = g.y_min + (iy + y0 + 0.5) * g.resolution - y
