@@ -101,6 +101,116 @@ def test_a_crashed_flight_is_a_failed_one_and_a_killed_one_has_no_outcome():
   assert "3 paired flights, won 0, lost 3" in by_flight
 
 
+def _leave(out, k, charging, back_at, touches=()):
+  """A leave trace: samples at 0, 1, 2 s charging as `charging` says, the
+  last true pose at `back_at`, a `held` event at 1.5 s."""
+  r = sr.ROUTES["l_house_1"]
+  with gzip.open(sr.trace_path(out, "l_house_1", "cameras", k), "wt") as f:
+    f.write(json.dumps({"head": {"route": "l_house_1", "kind": "leave", "robot": 1, "arm": "cameras", "k": k,
+                                 "commit": "x", "start": list(r.start), "end": None, "tolM": r.tol_m}}) + "\n")
+    for i, (c, (x, y)) in enumerate(zip(charging, [r.start[:2], (3.5, -1.5), back_at])):
+      f.write(json.dumps({"s": [float(i), x, y, 0.0, x, y, 0.0, 0, c]}) + "\n")
+    if charging[1]:
+      f.write(json.dumps({"e": "held", "t": 1.5, "charging": True}) + "\n")
+    for t, what in touches:
+      f.write(json.dumps({"e": "touch", "t": t, "what": what, "designed": False}) + "\n")
+    f.write(json.dumps({"end": {"result": True, "simS": 2.0, "wallS": 2.0, "charging": bool(charging[2])}}) + "\n")
+  return sr.score_trace(sr.trace_path(out, "l_house_1", "cameras", k))
+
+
+def test_a_leave_gets_away_only_docked_unplugged_and_back_and_has_no_outcome_undocked(tmp_path):
+  """A leave that docked, unplugged and stood within 0.5 m of its start by
+  the truth got away; one still plugged in at the end, or 0.6 m short, did
+  not; one that never docked has no outcome (the charge route counts docks).
+  The seconds and the touches count from the unplug's start."""
+  away = _leave(tmp_path, 0, (0, 1, 0), (1.5, 0.9), touches=[(1.0, "station_post"), (1.8, "wall_7")])
+  assert away["left"] is True and away["docked"] and away["unplugged"] and sr._outcome(away) is True
+  assert away["leaveS"] == 0.5 and away["leaveTouches"] == 1 and away["leaveTouched"] == ["wall_7"]
+  assert away["touches"] == 2
+  plugged = _leave(tmp_path, 1, (0, 1, 1), (1.5, 0.5))
+  assert plugged["left"] is False and not plugged["unplugged"] and sr._outcome(plugged) is False
+  short = _leave(tmp_path, 2, (0, 1, 0), (1.5, 1.1))
+  assert short["left"] is False and short["backM"] == 0.6
+  undocked = _leave(tmp_path, 3, (0, 0, 0), (1.5, 0.5))
+  assert undocked["left"] is None and sr._outcome(undocked) is None and undocked["leaveS"] is None
+
+
+class _Life:
+  """A lifecycle as `_leave_routine` drives it: each call logged, the plug
+  in after the charge where `docks`, out after the unplug where `unplugs`."""
+
+  def __init__(self, docks=True, unplugs=True):
+    self.calls, self.plugged, self.docks, self.unplugs = [], False, docks, unplugs
+    life = self
+
+    class Body:
+      def charging(self):
+        return life.plugged
+
+      def charge_trace(self):
+        return ""
+
+      def hold_routine(self, s):
+        life.calls.append(("hold", s))
+        yield "still"
+
+      def go_to_routine(self, x, y, timeout):
+        life.calls.append(("walk", x, y, timeout))
+        yield "walk"
+        return True
+
+    self.body = Body()
+
+  def go_charge_routine(self):
+    self.calls.append(("charge",))
+    yield "walk"
+    self.plugged = self.docks
+    return self.docks
+
+  def unplug_routine(self, why):
+    self.calls.append(("unplug",))
+    yield "hand"
+    self.plugged = not self.unplugs
+
+
+class _Rec:
+  def __init__(self):
+    self.events = []
+    self.trace = self
+
+  def write(self, **o):
+    self.events.append(o)
+
+  def now(self):
+    return 0.0
+
+
+def _drive(routine):
+  try:
+    while True:
+      next(routine)
+  except StopIteration as e:
+    return e.value
+
+
+def test_a_leave_holds_past_the_creep_before_it_unplugs_and_walks_back_only_unplugged():
+  """Docked, the plug is held `LEAVE_HOLD_S` (past the creep's 300 s) before
+  the day's unplug, and the walk back to the start follows only with the
+  plug out; never docked, nothing is held."""
+  from pluggybot.humanoid.charge import CREPT_AFTER_S
+  assert sr.LEAVE_HOLD_S > CREPT_AFTER_S
+  life, rec = _Life(), _Rec()
+  assert _drive(sr._leave_routine(life, rec, (1.5, 0.5, 90.0))) is True
+  assert life.calls == [("charge",), ("hold", sr.LEAVE_HOLD_S), ("unplug",), ("walk", 1.5, 0.5, sr.LEAVE_WALK_S)]
+  assert [e["e"] for e in rec.events] == ["held", "unplug"] and rec.events[1]["unplugged"]
+  stuck = _Life(unplugs=False)
+  assert _drive(sr._leave_routine(stuck, _Rec(), (1.5, 0.5, 90.0))) == "still plugged in"
+  assert ("walk", 1.5, 0.5, sr.LEAVE_WALK_S) not in stuck.calls
+  never = _Life(docks=False)
+  assert _drive(sr._leave_routine(never, _Rec(), (1.5, 0.5, 90.0))) == "never docked"
+  assert never.calls == [("charge",)]
+
+
 def test_the_floors_truth_is_cast_with_the_robots_away_and_puts_them_back():
   """Standing in the world, a robot's head reads as an obstacle 1.5 m up
   under it; the truth an explore is scored on moves both robots away for
