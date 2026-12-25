@@ -686,7 +686,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._walls_t, self._walls_mask = None, None
     #: ...and with no LIDAR, the walk it has gone (`FRESH_M`), where it last
     #: read it, and the walk at which a frame last hit each cell
-    self.walk_m, self._walk_pose = 0.0, None
+    self.walked_m, self._walk_pose = 0.0, None
     self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
@@ -703,6 +703,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: (`_camera_look`), None before one
     self.look_picture: DepthPicture | None = None
     self.look_t = -math.inf
+    self.look_folded = False
     self._init_way()
     # THE PLACES IT FINDS (`humanoid.places`): the quadruped's search, its
     # looks through the head's navigation camera
@@ -1218,13 +1219,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     level = self.stand.trunk.attitude.level()
     eye = level @ pos
     eye[2] += float(self.odo.sm.d.qpos[2])
-    self.look_picture = DepthPicture(z=frame.z, points=frame.points, eye=eye, turn=level @ mat,
+    # ...what a hand holds no point of it, as in every frame (#682): its own
+    # points ended the corridor's check short of what lies past it (#837's review)
+    points = _held_out(frame.points, self._held_drop(HELD_DEPTH_M))
+    self.look_picture = DepthPicture(z=frame.z, points=points, eye=eye, turn=level @ mat,
                                      focal=cam.focal_px, near=cam.min_z, reach=cam.max_z,
                                      noise_k=cam.noise_k)
     self.look_t = t
-    if self.legs != "getup" and self.level():
-      drop = self._held_drop(HELD_DEPTH_M)
-      points = _held_out(frame.points, drop)
+    # ...and whether its memories kept it: a step's walk stops only on what
+    # they hold (`_Room`), so a look they did not keep sees no way for it
+    self.look_folded = self.legs != "getup" and self.level()
+    if self.look_folded:
       facing = float(self.odo.sm.q[self.odo.sm.waist][0])
       self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing)
       self.swing.fold(points, t, self.pose, self.odo.corrected, facing=facing)
@@ -1531,7 +1536,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       kept["sensors"] = self.sensors
       # ...and the walk at which its D435 last hit each wall, which decides a
       # doubting plan (`FRESH_M`)
-      kept["walk"] = [self.walk_m, None if self._walk_pose is None else list(self._walk_pose)]
+      kept["walk"] = [self.walked_m, None if self._walk_pose is None else list(self._walk_pose)]
       state[1]["wallWalk"] = self.wall_walk
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
@@ -1632,7 +1637,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     else:
       self._camera_used_t = float(state.get("cameraUsed", -math.inf))
       walk, pose = state.get("walk", [0.0, None])
-      self.walk_m = float(walk)
+      self.walked_m = float(walk)
       self._walk_pose = None if pose is None else tuple(float(v) for v in pose)
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
@@ -1886,7 +1891,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if x0 < x1 and y0 < y1:
       held = ((self.low[y0:y1, x0:x1] > LOW_OCC)
               | ((g.grid[y0:y1, x0:x1] > OCC_THRESH)
-                 & (self.wall_walk[y0:y1, x0:x1] >= self.walk_m - FRESH_M)))
+                 & (self.wall_walk[y0:y1, x0:x1] >= self.walked_m - FRESH_M)))
       iy, ix = np.nonzero(held)
       if len(ix):
         wx = g.x_min + (ix + x0 + 0.5) * g.resolution - x
@@ -2031,7 +2036,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     x, y, th = self.pose
     if self._walk_pose is not None:
       px, py, pth = self._walk_pose
-      self.walk_m += math.hypot(x - px, y - py) + TURN_M * abs(math.remainder(th - pth, math.tau))
+      self.walked_m += math.hypot(x - px, y - py) + TURN_M * abs(math.remainder(th - pth, math.tau))
     self._walk_pose = (x, y, th)
     if not len(points) or not self.maps():
       return
@@ -2054,12 +2059,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     pick = order[np.unique(inv[order], return_index=True)[1]]
     hit = self.grid.update(self.pose, a[pick], r[pick], math.inf, origin=(ex, ey),
                            free_from=near[inv[pick]], graze_m=GRAZE_M, hits=band[pick])
-    self.wall_walk.flat[hit] = self.walk_m
+    self.wall_walk.flat[hit] = self.walked_m
 
   def _old_walls(self) -> np.ndarray:
     """The walls its D435 laid that a frame last hit more than `FRESH_M` of
     walk back: OLD, evidence to a doubting plan; the layer's never."""
-    return ((self.grid.grid > OCC_THRESH) & (self.wall_walk < self.walk_m - FRESH_M)
+    return ((self.grid.grid > OCC_THRESH) & (self.wall_walk < self.walked_m - FRESH_M)
             & ~(self.low > LOW_OCC))
 
   def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
