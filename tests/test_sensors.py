@@ -78,8 +78,8 @@ def test_the_stack_is_the_lidar_unless_named_and_another_name_is_refused():
 def test_with_no_lidar_no_lidar_exists_and_a_reader_forgotten_fails_loudly(cams):
   """Under "cameras" no feeding LIDAR object exists: any reading asked of it
   raises, and neither `getattr` with a default nor `hasattr` turns that
-  into a quiet answer; no matcher is built; the scan and the look's scan
-  are such readers."""
+  into a quiet answer; no matcher is built; the scan is such a reader (the
+  look's scan is its D435's, `test_step_look.py`)."""
   mi = cams.mission
   assert cams.sensors == "cameras" and mi.matcher is None and mi.judge is None
   with pytest.raises(SensorAbsent):
@@ -92,8 +92,6 @@ def test_with_no_lidar_no_lidar_exists_and_a_reader_forgotten_fails_loudly(cams)
     mi.lidar.rng = None
   with pytest.raises(SensorAbsent):
     mi._scan()
-  with pytest.raises(SensorAbsent):
-    mi.look_scan()
 
 
 def test_the_judge_changes_nothing_of_the_run_it_judges():

@@ -59,8 +59,8 @@ from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
 from pluggybot.mapping.frontier import OCC_THRESH
 from pluggybot.navigator import Navigator
-from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame
-from pluggybot.perception.lidar import LIDAR_PERIOD, Lidar, Scan
+from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
+from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
 from pluggybot.robot import FIRST, RobotHandle
 
@@ -656,6 +656,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                        np.random.default_rng(self.noise.seed("lookscan") + 1))
     #: ...and what such a scan read of another robot (`look_scan`)
     self.look_peers: tuple | None = None
+    #: ...and with no LIDAR, the D435's look where it stood and when
+    #: (`_camera_look`), None before one
+    self.look_picture: DepthPicture | None = None
+    self.look_t = -math.inf
     self._init_way()
     # THE PLACES IT FINDS (`humanoid.places`): the quadruped's search, its
     # looks through the head's navigation camera
@@ -1130,7 +1134,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     A STREAM OF ITS OWN (`_look_rngs`): drawn from the LIDAR's, every scan
     after it drew otherwise, and a flight the rules never stopped flew
     another flight. With no LIDAR, the safety net's cast (`net`), where one
-    runs."""
+    runs; else its D435's look (`_camera_look`)."""
+    if self.sensors != "lidar" and not self.net:
+      self._camera_look()
+      return
     if self.net:
       scan = self._judge_scan()
     else:
@@ -1144,6 +1151,67 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     t = float(self.data.time)
     self.over_returns = (t, scan.over_angles, scan.over_ranges, scan.origin)
     self.look_peers = (t, scan.peer_angles, scan.peer_ranges)
+
+  def _camera_look(self) -> None:
+    """WITH NO LIDAR A STEP AND A BOW LOOK FIRST (#837; `HumanoidBody._unseen`):
+    one D435 frame taken where it stands, now -- ⚠ ON THE LOOK'S OWN NOISE
+    (`_look_rngs`, as the LIDAR's look scan), so a look draws nothing another
+    frame reads -- kept as a picture with where the camera stood and how it
+    faced in its level frame (`look_picture`, the step's corridor reads it);
+    into its knees' and arms' memories where it stands level on its feet (the
+    planner's layer keeps its own frames); its head's height from what the
+    memory then holds (`_camera_over`), and another robot's points from this
+    frame (`look_peers`), laid from its head as the LIDAR's were."""
+    t = float(self.data.time)
+    joints = self.waist_read()
+    cam = self.depth
+    rngs = cam.rng, cam.peer_rng
+    cam.rng, cam.peer_rng = self._look_rngs
+    try:
+      frame = self._levelled(cam.frame(self.data, joints))
+    finally:
+      cam.rng, cam.peer_rng = rngs
+    pos, mat = cam.mount.pose(joints if cam.mount.joints else None)
+    level = self.stand.trunk.attitude.level()
+    eye = level @ pos
+    eye[2] += float(self.odo.sm.d.qpos[2])
+    self.look_picture = DepthPicture(z=frame.z, points=frame.points, eye=eye, turn=level @ mat,
+                                     focal=cam.focal_px, near=cam.min_z, reach=cam.max_z,
+                                     noise_k=cam.noise_k)
+    self.look_t = t
+    if self.legs != "getup" and self.level():
+      drop = self._held_drop(HELD_DEPTH_M)
+      points = _held_out(frame.points, drop)
+      facing = float(self.odo.sm.q[self.odo.sm.waist][0])
+      self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing)
+      self.swing.fold(points, t, self.pose, self.odo.corrected, facing=facing)
+    self._camera_over(t)
+    ox, oy = self.head_origin()
+    q = frame.peers[:, :2] - (ox, oy) if len(frame.peers) else np.zeros((0, 2))
+    self.look_peers = (t, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]))
+
+  def _camera_over(self, t: float) -> None:
+    """WITH NO LIDAR, WHAT STANDS AT ITS HEAD'S HEIGHT IS WHAT ITS D435 HAS SEEN
+    THERE (#837; `HumanoidBody._Room`, `bow_room`): its arms' memory's voxels
+    at `OVER_Z` and up (`ArmsMemory`: 60 s, within 1.5 m, placed by its
+    belief, what a frame sees afresh replacing it) -- ⚠ REMEMBERED: it sees
+    `OVER_Z` and up only from 0.19 m to about 1.1 m ahead of its camera and
+    never above its own 1.26 m, so up close what it saw walking in is all it
+    has, as its knees' rule says -- laid from its head (`head_origin`), as
+    `over_returns`, at time `t`."""
+    pts = self.swing.near(self.pose, self.odo.corrected)
+    pts = pts[pts[:, 2] >= OVER_Z] if len(pts) else np.zeros((0, 3))
+    ox, oy = self.head_origin()
+    q = pts[:, :2] - (ox, oy)
+    self.over_returns = (t, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]), (ox, oy))
+
+  def head_origin(self) -> tuple[float, float]:
+    """Where its head stands on the floor plan, m from its pelvis along its
+    heading: `lidar_z` up its trunk through its IMU's tilt, where its LIDAR's
+    rays began (the waist turns it where it is) -- what a step keeps
+    `STEP_WALL_M` off and a look's bow is judged from."""
+    p = self.stand.trunk.attitude.level() @ np.array([0.0, 0.0, hm.CHOSEN.lidar_z])
+    return float(p[0]), float(p[1])
 
   def keep_out(self, seen) -> list[tuple[float, float]]:
     """What a hand's way keeps off (#678): each other robot its LIDAR saw
@@ -1716,6 +1784,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
+    if self.sensors != "lidar" and not self.net:
+      self._camera_over(self._frame_t)
 
   def _camera_step(self) -> None:
     """With no LIDAR (#837), every new D435 frame is whom it saw and its
