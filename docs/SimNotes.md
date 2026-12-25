@@ -16478,6 +16478,90 @@ and NoMaD fall far behind with another robot in the picture. The LIDAR's
 matcher and planner stay. Whether a path that eases into a turn clears a
 doorway in a closed loop is not yet measured.
 
+## Remembered routes in a closed loop (issue #817)
+
+The probe stage 1 suggested (`scripts/visual_route.py`; a reduced stage 2,
+its plan and counts on #817): GNM and ViNT steer the humanoid along
+remembered routes through doorways, against the Navigator and a blind replay
+of the remembered walk, measured and never served. A route's memory is the
+Navigator's walk on a map laid at true poses, a view kept every 0.5 m or 30
+deg turned, each drawn by the site's eye page at the camera's pose as it
+walked. A route is flown only if every view whose walk to the view 1 m on
+passes through a doorway, or whose view 1 m on stands more than 30 deg to
+one side of the way it faces, shares a cue (stage 1's count) with that view,
+through both lenses.
+
+- **A free camera cannot roll.** The eye's pictures are checked against
+  MuJoCo's depth from the same pose, through `depth_spike._free_cam`
+  (azimuth and elevation, no roll). The walk's sway rolls the robot's camera
+  by up to 1.4 deg (a median of 0.4), and the two then disagreed by more
+  than 5 cm on up to a quarter of a picture's middle, in rings round its
+  centre that tracked the roll. Turned by the roll (`visual_route.unroll`),
+  they disagree only where the site draws a thing MuJoCo models otherwise or
+  not at all: furniture on legs or with a mattress where MuJoCo has blocks,
+  framed pictures, the garden's fence as open rails.
+- **No candidate route was fair.** All eleven memory walks arrived through
+  the planned doorways, touching nothing, but every route had views with no
+  cue in both them and the view 1 m on: 58 of the 100 views asked through
+  the robot's camera, 49 through the wide lens. 54 of the 58 are at turns
+  (the robot turned 30 deg or more on its way to the view 1 m on): the
+  Navigator walks nearly every doorway's turn on a tight curve, so the views
+  of one turn usually lie within a metre, and the view 1 m on faces another
+  wall (a median of 57 deg away; views 57 deg apart share no direction
+  through the robot's camera, 53 deg across, and about 25 deg through the
+  wide lens, 83). Most failing views show a cue of their own, a framed
+  picture or the doorway, but not the same one. The other 4 are on
+  straight walks through a doorway, where the doorway is often the only cue
+  and the view 1 m on stands in it or past it. And on ten of the eleven
+  walks the Navigator's turn command flips from full one way to full the
+  other within 1.5 s (before the workshop's doorway its heading swung
+  between 82 and 196 deg and back over 5 s, ending under 80 cm on); 8 of the
+  58 failing views, all at turns, lie at the far end of such a swing.
+  Counted after the plan's rule failed, looser rules (a view also passes if
+  it shares a cue with the next view, or by a chain to the view 1 m on) pass
+  four routes through the wide lens and one through the robot's camera:
+  neighbours in a turn face 30 deg apart, and share 53 deg through the wide
+  lens but 23 through the robot's camera. Even by the looser rules, only 2
+  to 4 of the 13 doorway turns of 45 deg or more pass through the robot's
+  camera, and 5 or 6 through the wide lens.
+
+- **The flights: no model passes** (115 trials, on the four routes the
+  looser rule passes through the wide lens, their memories laid again with
+  #835's fix; GNM through the robot's camera on the three fair through it
+  too; the report on #817). The Navigator arrived from all 20 starts; GNM
+  through the wide lens steering by its path's end from 11, by the point its
+  own code steers by from 5, ViNT from 3, GNM through the robot's camera
+  from 1 of 15, and the blind replay from 4 (the bar: 16, and 3 of 5 on
+  every route). The models mostly placed the robot right along the route;
+  the line, the sharp turn and the stop failed. Their steering point follows
+  the bearing of the line 1 m ahead at a fifth of it or less (two fifths for
+  the path's end), so small leftward pushes are barely taken back: their own
+  lean (0.5-2 deg with the line dead ahead), the walker's sideways walk (~1
+  deg left of where it faces, under the Navigator too, whose map corrects
+  it) and starts left of the line. Stage 1's still pictures, flipped left to
+  right with each step flipped back, swing the lean right for both models
+  through both cameras (by place, beyond chance through the wide lens and
+  weaker through the robot's camera): it is mostly the models' own, and a
+  step averaged with its mirror's keeps under 1 deg of it (not flown). Where
+  a route turns left at its doorway, 28 trials came in left and cut the
+  corner; the front stop held them at the doorway's inside edge (its 24 cm
+  back-off made about 10) and the model steered the same line again. 7
+  missed bedroom → hall's sharp right turn, were placed back on the stretch
+  before it (which faced their way) and steered for the stairs, where the
+  front stop held them at the raised landing's corner and three slipped past
+  it onto the first step (18 cm) and fell. 13 judged themselves at the last
+  view 1.6-4.5 m short. Steering by the path's end turns harder and doubled
+  GNM's arrivals.
+
+What is true now: in the served house, at most doorway turns no cue is in
+both a remembered view and the view a metre on. On the four routes whose
+views share cues through the wide lens, no published model steered the
+humanoid through as often as the bar asks: knowing mostly where they were,
+they barely steered back to the line, so they drifted left into the
+doorways' edges, missed a sharp turn and stopped early. A check of a
+walking robot's picture against MuJoCo turns the free camera's picture by
+the camera's roll.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

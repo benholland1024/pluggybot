@@ -178,7 +178,9 @@ STAGNATION_S = 10.0
 AIMED_RAD = math.radians(45.0)
 #: A waypoint this near is reached and the next one steered for, m: a route
 #: along a wall turns this far short of it (a body's front stop is bounded
-#: by it, its `FRONT_STOP_RANGE`).
+#: by it, its `FRONT_STOP_RANGE`). It is a walk's last waypoint's, and each
+#: of a step aside's; one before a walk's last is passed sooner, at its
+#: body's `Navigator.WAYPOINT_PASSED_M` (#835), which only widens that bound.
 WAYPOINT_REACHED_M = 0.08
 #: WHY A DRIVE GAVE UP (issue #350), `Navigator.last_drive["why"]`, one of
 #: four: the planner could not route to the goal over the floor mapped so
@@ -346,6 +348,12 @@ class Navigator:
   FRONT_STOP_RANGE = FRONT_STOP_RANGE
   #: ...at this speed, m/s, for `BACKOFF_TIME`.
   BACKOFF_V = 0.15
+  #: A waypoint before a walk's last is passed this near, m, and the next one
+  #: steered for (the last is reached at `WAYPOINT_REACHED_M`): no nearer than
+  #: the body's turning radius, inside which the plain law overshoots a
+  #: waypoint and swings the heading (#835). This is the rover's, which
+  #: turned on the spot.
+  WAYPOINT_PASSED_M = WAYPOINT_REACHED_M
   #: The map's obstacles grow by this many cells before the planner treats
   #: the body as a point (`traversable_mask`): its outermost geometry.
   INFLATION_CELLS = 7
@@ -1186,8 +1194,10 @@ class Navigator:
           route = self._left(dist, waypoints, wx, wy)
           if route > best_dist + self.NEW_ROUTE_M:
             best_dist, last_improve = route, self.data.time
-      while waypoints and math.hypot(waypoints[0][0] - self.pose[0],
-                                     waypoints[0][1] - self.pose[1]) < WAYPOINT_REACHED_M:
+      while waypoints:
+        near = self.WAYPOINT_PASSED_M if len(waypoints) > 1 else WAYPOINT_REACHED_M
+        if math.hypot(waypoints[0][0] - self.pose[0], waypoints[0][1] - self.pose[1]) >= near:
+          break
         waypoints.pop(0)
       if not aimed and self.data.time - t0 <= STAGNATION_S:
         tx, ty = waypoints[0] if waypoints else (wx, wy)

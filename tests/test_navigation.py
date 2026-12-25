@@ -17,6 +17,7 @@ from pluggybot.behavior.navigation import (
   TERMINAL_CONE, V_MAX, W_MAX, drive_toward, plan,
 )
 from pluggybot.control import wrap_angle
+from pluggybot.humanoid.mission import HumanoidMission, command_for
 from pluggybot.mapping.occupancy_grid import OccupancyGrid
 
 
@@ -216,3 +217,67 @@ def test_the_explore_drops_frontiers_off_its_own_floor():
   assert (path, status) == (None, "no-reachable") and not bl
   path, status = plan(g, (1.0, 1.5, 0.0), bl)
   assert status == "no-reachable" and bl, "without it, the explorer tries and blacklists"
+
+
+# ---- a waypoint before a walk's last, passed at the body's turning radius (#835) ----
+
+
+def roll_out_walking(target, reach, dt=0.01, horizon=10.0):
+  """`roll_out` as the humanoid walks it (`command_for`: at most 1 rad/s,
+  and at least 0.2 m/s or a turn on the spot), from the origin facing +x,
+  steering at `target` as at a waypoint before a walk's last (no
+  `slow_radius`) until it is within `reach`. Returns (seconds, |turning| in
+  degrees); seconds is None if it never came within reach."""
+  x = y = th = t = turned = 0.0
+  while t < horizon:
+    if math.hypot(target[0] - x, target[1] - y) < reach:
+      return t, math.degrees(turned)
+    v, w = drive_toward((x, y, th), target)
+    v, _, w = command_for(v, 0.0, w)
+    x += v * math.cos(th) * dt
+    y += v * math.sin(th) * dt
+    th_new = th + w * dt
+    turned += abs(wrap_angle(th_new - th))
+    th = th_new
+    t += dt
+  return None, math.degrees(turned)
+
+
+def test_a_waypoint_beside_the_humanoid_is_passed_before_it_turns_past_it():
+  """A replan put its first waypoint 0.2-0.36 m off and 40-90 deg to one
+  side (#817's probe walks): inside the humanoid's turning circle, which
+  `command_for` makes about 0.2 m (1 rad/s at 0.2 m/s at the least). Reached
+  at the rover's 8 cm, the plain law spiralled in and turned up to 52 deg
+  past such a waypoint first, so the next one lay on the other side and the
+  heading swung back and forth (#835). Passed at the body's
+  `WAYPOINT_PASSED_M`, none is turned 20 deg past."""
+  reach = HumanoidMission.WAYPOINT_PASSED_M
+  for off in (0.20, 0.25, 0.30, 0.36):
+    for deg in (40, 50, 60, 70, 80, 90, -40, -70, -90):
+      at = (off * math.cos(math.radians(deg)), off * math.sin(math.radians(deg)))
+      t, turned = roll_out_walking(at, reach)
+      assert t is not None and turned <= abs(deg) + 20, (off, deg, t, round(turned))
+
+
+def test_a_walk_passes_a_waypoint_before_its_last_and_reaches_its_last(monkeypatch):
+  """`drive_to_routine` drops a waypoint before the last within the body's
+  `WAYPOINT_PASSED_M` and steers at the next (#835), and keeps the last
+  until `WAYPOINT_REACHED_M`: the final approach, and how short of its goal
+  a walk arrives (`test_solutions.py`), stand on it."""
+  from test_failure_words import _Drive
+  steered = []
+  real = nav.drive_toward
+
+  def drive_toward_seen(pose, waypoint, slow_radius=None):
+    steered.append((tuple(waypoint), slow_radius))
+    return real(pose, waypoint, slow_radius=slow_radius)
+
+  monkeypatch.setattr(nav, "drive_toward", drive_toward_seen)
+  ahead = (0.15, 0.0)                    # within the humanoid's 0.20, past 0.08
+  for plan_, goal, want in (
+      ([ahead, (0.35, 0.0), (0.55, 0.0)], (0.55, 0.0), ((0.35, 0.0), None)),
+      ([ahead], (0.20, 0.0), (ahead, nav.ARRIVAL_SLOW_RADIUS))):
+    walk = _Drive(lambda d, p=plan_: list(p)).drive_to_routine(*goal, 1.0)
+    next(walk)
+    walk.close()
+    assert steered[-1] == want, (plan_, steered)
