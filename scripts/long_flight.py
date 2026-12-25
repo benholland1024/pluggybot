@@ -116,6 +116,9 @@ def _chain(me, rec, maps: dict, legs: tuple):
     else:
       result = yield from me.go_charge_routine()
       if me.body.charging():
+        # ...plugged in, the station fixes the belief as the served day's
+        # charge does first (`HubLifecycle.charge_routine`)
+        me.body.anchor_at_dock()
         yield from me.body.hold_routine(CHARGE_HOLD_S)
         yield from me.unplug_routine("leaving, for the instrument")
         result = "unplugged" if not me.body.charging() else "still plugged in"
