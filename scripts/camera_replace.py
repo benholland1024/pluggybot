@@ -4,7 +4,10 @@ scripts/camera_replace.py ...`; the rules that need none are pinned in tests/tes
 
   replace --memory DIR[:PHASES] [--memory ...] --queries DIR[:PHASES] [...] [--global] --out RES.json
   combine --vo RES.npz --walk PREFIX --frames DIR [--phases a,b] [--split] --memory DIR[:PHASES] [...]
-          [--memory-poses true|est:VO.npz] [--every-m 1.0] [--no-replace] --out OUT.json
+          [--memory-poses true|est:VO.npz|legs:VO.npz] [--every-m 1.0] [--no-replace] [--carry fused|legs]
+          --out OUT.json
+  bar --walk PREFIX --frames DIR [--phases a,b] [--split] --out OUT.json   today's stack (the scan matcher's
+          belief as flown) on the same frames
 
 The memory: a view every `NODE_M` walked or `NODE_DEG` turned along a walk (camera_draw.py's
 frames, in the phases named), each its left picture's ORB corners with the pair's own depth
@@ -21,7 +24,11 @@ rival view somewhere else explaining the picture nearly as well. The truth judge
 `BELIEF_DEG` (a drifted belief, drawn per query). `combine` carries the belief as the robot would:
 from the truth at a segment's first frame, by the fused increments (camera_vo.fuse: VO where
 accepted, the gyro's heading pulled toward VO's, the legs where refused), and re-placed by a local
-query every `--every-m` the belief walked, the belief reset where it is accepted.
+query every `--every-m` the belief walked, the belief reset where it is accepted. `--carry legs`
+carries it by the legs and the IMU alone (no VO: the only pictures are the re-placings' queries);
+a VO run on every n-th frame (`camera_vo.py run --every n`) is read at its own frames. Each run
+counts the pictures it read, a query being one left picture and a VO step the left picture (the
+right too at a keyframe).
 """
 import argparse
 import json
@@ -69,13 +76,79 @@ def walked_marks(poses, every_m, every_deg=None, first=0.0):
   return out
 
 
+def lamp_set(fr):
+  """The lit eye's lamps lit for a frame (camera_draw.py's `lamps`), or None where it was drawn unlit."""
+  lamps = fr.get("lamps")
+  return frozenset(lamps["L"]) if lamps else None
+
+
+def frame_index(frames, ticks):
+  """Each of a VO run's frames (its `ticks`; `--every n` keeps every n-th) as its index in the drawn
+  `frames` (frames.json's)."""
+  at = {int(f["tick"]): i for i, f in enumerate(frames)}
+  return [at[int(x)] for x in ticks]
+
+
+def legs_track(odo, waist):
+  """The legs' and the IMU's reckoning of the pelvis (x, y, heading) carried to the head's body: the
+  waist's encoder turns it (the head's body stands on the pelvis's vertical, measured under 2 mm)."""
+  out = np.array(odo, float).copy()
+  out[:, 2] = out[:, 2] + np.asarray(waist, float)
+  return out
+
+
+def spread(x, nd=3):
+  x = np.asarray(x, float)
+  if not len(x):
+    return None
+  return {"median": round(float(np.median(x)), nd), "p95": round(float(np.percentile(x, 95)), nd),
+          "max": round(float(x.max()), nd), "n": int(len(x))}
+
+
+def pictures(t, truth, kf, vo, queries, walk_mps=0.1):
+  """The pictures a run read over frames `t` (s) with the head's true track `truth` (x, y, ...):
+  with `vo`, the left picture at every frame and the right at each keyframe `kf`; one left picture
+  for each of `queries` (frame indices). Per metre walked, and per second while walking (a frame
+  whose step from the one before is at `walk_mps` or faster; the frames' pictures in those steps).
+  `pairsIfBoth`: the pairs drawn if both cameras were drawn every time a picture was read."""
+  t = np.asarray(t, float)
+  step = np.hypot(np.diff(truth[:, 0]), np.diff(truth[:, 1]))
+  dt = np.diff(t)
+  walking = np.concatenate([[False], step >= walk_mps * np.maximum(dt, 1e-9)])
+  walked = float(step.sum())
+  walking_s = float(dt[walking[1:]].sum())
+  n = len(t)
+  left = np.zeros(n, int)
+  right = np.zeros(n, int)
+  if vo:
+    left += 1
+    right += np.asarray(kf, bool).astype(int)
+  for k in queries:
+    left[k] += 1
+  both = (left > 0).astype(int)
+  def rate(x):
+    return {"total": int(x.sum()), "perM": round(float(x.sum() / walked), 2) if walked > 0 else None,
+            "perWalkingS": round(float(x[walking].sum() / walking_s), 2) if walking_s > 0 else None}
+  return {"walkedM": round(walked, 1), "walkingS": round(walking_s, 1), "left": rate(left), "right": rate(right),
+          "read": rate(left + right), "pairsIfBoth": rate(both)}
+
+
+def bar_errors(belief, truth):
+  """Today's stack against the truth (both the pelvis's (x, y, heading)): position (m) and heading
+  (deg) error per frame."""
+  ep = np.hypot(belief[:, 0] - truth[:, 0], belief[:, 1] - truth[:, 1])
+  eh = np.abs(np.degrees([wrap(a - b) for a, b in zip(belief[:, 2], truth[:, 2])]))
+  return ep, eh
+
+
 class View:
   """One left picture's ORB corners (strongest first) and, with `stereo`, their depth from the pair."""
 
   def __init__(self, frames_dir, meta, k, lens, rng, stereo=True):
     pair = meta["pair"]
     fr = meta["frames"][k]
-    self.k, self.t, self.phase = k, fr["t"], fr["phase"]
+    self.k, self.t, self.phase, self.tick = k, fr["t"], fr["phase"], fr["tick"]
+    self.lamps = lamp_set(fr)
     self.walk = pathlib.Path(frames_dir).name
     self.mount = pair["mount"]
     pos, fwd, up = fr["cams"]["L"]
@@ -100,6 +173,18 @@ class View:
       resp = np.array([kp.response for kp in kps]) if kps else np.zeros(0)
       self.des_short = self.des[np.argsort(-resp)[:R["short_n"]]] if len(resp) else self.des
     self.planar = (self.p[0], self.p[1], yaw_of(self.R))
+    #: where the view was laid against where it was (`laid_at_estimate`): the head's true (x, y),
+    #: its laid (x, y) and the heading laid minus true; the truth's own (no move) when laid true
+    self.lay = (np.zeros(2), np.zeros(2), 0.0)
+
+
+def in_memory(pose, lay):
+  """A true head pose (x, y, heading) where a memory laid by `lay` (a View's) puts it: a re-placing
+  against that view is right IN ITS MEMORY when it lands there, wherever the world has it."""
+  (tx, ty), (ex, ey), dh = lay
+  c, s = math.cos(dh), math.sin(dh)
+  dx, dy = pose[0] - tx, pose[1] - ty
+  return np.array([ex + c * dx - s * dy, ey + s * dx + c * dy, wrap(pose[2] + dh)])
 
 
 def try_view(q, v, K, bf):
@@ -242,6 +327,8 @@ def replace(a):
                    headErrDeg=round(float(abs(math.degrees(wrap(yaw_of(Rw) - th)))), 2),
                    heightErrM=round(float(pw[2] - q.p[2]), 3))
         row["class"] = judged(row["posErrM"], row["headErrDeg"])
+        if q.lamps is not None and best[0].lamps is not None:
+          row["lampsMatch"] = q.lamps == best[0].lamps
       rows.append(row)
     print(f"{qdir.name}: {sum(1 for r in rows if r['walk'] == qdir.name)} queries", flush=True)
   out = {"R": R, "lens": a.lens, "global": a.glob, "memory": {"specs": a.memory, "views": len(memory)}, "rows": rows}
@@ -292,10 +379,16 @@ def belief_camera(b, M, o):
   return (b[0] + c * o[0] - s * o[1], b[1] + s * o[0] + c * o[1], wrap(b[2] + math.atan2(M[1, 0], M[0, 0])))
 
 
-def laid_at_estimate(memory, vo_res, walk_prefix):
-  """Each view moved to where the robot believed it stood as it walked the memory (its own fused
-  estimate in the plane, `vo_res` camera_vo.py's on the memory's walk; its height and tilt the
-  truth's, which its legs and IMU know to a centimetre and a degree)."""
+def waist_at(walk_prefix, ticks):
+  h = np.load(f"{walk_prefix}_head.npz")
+  return h["rows"][ticks, list(h["columns"]).index("waist")]
+
+
+def laid_at_estimate(memory, vo_res, walk_prefix, by="est"):
+  """Each view moved to where the robot believed it stood as it walked the memory (`by` "est": its
+  own fused estimate in the plane, `vo_res` camera_vo.py's on the memory's walk, run on every frame;
+  "legs": the legs' and the IMU's reckoning alone; its height and tilt the truth's, which its legs
+  and IMU know to a centimetre and a degree)."""
   mr = np.load(vo_res, allow_pickle=True)
   md = np.load(f"{walk_prefix}_dense.npz")
   mdr, mdc = md["rows"], list(md["columns"])
@@ -303,18 +396,24 @@ def laid_at_estimate(memory, vo_res, walk_prefix):
   mlegs = np.stack([mdr[mtk, mdc.index(c)] for c in ("odoX", "odoY", "odoTh")], 1)
   mvo = planar_from_cam(mr["est_R"], mr["est_t"], mr["M"], mr["o"])
   mtruth = planar_from_cam(mr["true_R"], mr["true_t"], mr["M"], mr["o"])
-  mf = fuse(mvo, mlegs, mdr[mtk, mdc.index("odoTh")], mr["acc"], mr["t"])
+  if by == "legs":
+    mf = legs_track(mlegs, waist_at(walk_prefix, mtk))
+  else:
+    mf = fuse(mvo, mlegs, mdr[mtk, mdc.index("odoTh")], mr["acc"], mr["t"])
+  at = {int(x): i for i, x in enumerate(mtk)}
   for v in memory:
-    ex, ey, eh = mf[v.k]
-    tx, ty, th = mtruth[v.k]
+    j = at[int(v.tick)]                  # a VO run on every frame: each view's frame is one of its own
+    ex, ey, eh = mf[j]
+    tx, ty, th = mtruth[j]
     # the true camera pose turned about the vertical by the heading error, moved by the position error
     dh = wrap(eh - th)
     c, s = math.cos(dh), math.sin(dh)
     Rz = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
     v.R = Rz @ v.R
     v.p = np.array([ex, ey, 0.0]) + Rz @ (v.p - np.array([tx, ty, 0.0]))
-    v.p[2] = mr["true_t"][v.k][2]
+    v.p[2] = mr["true_t"][j][2]
     v.planar = (v.p[0], v.p[1], yaw_of(v.R))
+    v.lay = (np.array([tx, ty]), np.array([ex, ey]), dh)
 
 
 def combine(a):
@@ -326,21 +425,27 @@ def combine(a):
   legs = np.stack([drows[tk, dcols.index(c)] for c in ("odoX", "odoY", "odoTh")], 1)
   vo = planar_from_cam(r["est_R"], r["est_t"], r["M"], r["o"])
   truth = planar_from_cam(r["true_R"], r["true_t"], r["M"], r["o"])
-  fused = fuse(vo, legs, drows[tk, dcols.index("odoTh")], r["acc"], t)
-  inc = increments(fused)
+  if a.carry == "legs":
+    carried = legs_track(legs, waist_at(a.walk, tk))
+  else:
+    carried = fuse(vo, legs, drows[tk, dcols.index("odoTh")], r["acc"], t)
+  inc = increments(carried)
   phase = r["phase"]
   t0 = time.time()
   memory = load_memory(a.memory, a.lens, rng)
   laid = "true"
-  if a.memory_poses.startswith("est:"):
+  by, _, mres = a.memory_poses.partition(":")
+  if by in ("est", "legs"):
     assert len(a.memory) == 1 and a.memory_walk, "a memory laid at the robot's own estimate: one walk, --memory-walk"
     laid = a.memory_poses
-    laid_at_estimate(memory, a.memory_poses[4:], a.memory_walk)
+    laid_at_estimate(memory, mres, a.memory_walk, by)
   print(f"memory {len(memory)} views ({laid}) in {time.time() - t0:.0f} s", flush=True)
   bf = cv2.BFMatcher(cv2.NORM_HAMMING)
   K = memory[0].K
   qdir = pathlib.Path(a.frames)
   qmeta = json.loads((qdir / "frames.json").read_text())
+  fidx = frame_index(qmeta["frames"], tk)
+  qlamps = [lamp_set(qmeta["frames"][i]) for i in fidx]
   segs = segments(phase, set(a.phases.split(",")) if a.phases else None, a.split)
   out_segs, attempts, rows_k, rows_b, rows_seg = [], [], [], [], []
   for si, seg in enumerate(segs):
@@ -355,7 +460,7 @@ def combine(a):
         since += math.hypot(ah, lf)
       if not a.no_replace and since >= a.every_m:
         since = 0.0
-        q = View(qdir, qmeta, k, a.lens, rng, stereo=False)
+        q = View(qdir, qmeta, fidx[k], a.lens, rng, stereo=False)
         bc = belief_camera(b, r["M"], r["o"])
         cand = [v for v in memory if math.hypot(v.planar[0] - bc[0], v.planar[1] - bc[1]) <= R["LOCAL_M"]
                 and abs(math.degrees(wrap(v.planar[2] - bc[2]))) <= R["LOCAL_DEG"]]
@@ -370,7 +475,15 @@ def combine(a):
           row.update(inliers=int(n), errM=round(float(math.hypot(new[0] - truth[k, 0], new[1] - truth[k, 1])), 3),
                      errDeg=round(float(abs(math.degrees(wrap(new[2] - truth[k, 2])))), 2))
           row["class"] = judged(row["errM"], row["errDeg"])
+          mem = in_memory(truth[k], best[0].lay)
+          row.update(memErrM=round(float(math.hypot(new[0] - mem[0], new[1] - mem[1])), 3),
+                     memErrDeg=round(float(abs(math.degrees(wrap(new[2] - mem[2])))), 2),
+                     layOffM=round(float(np.linalg.norm(best[0].lay[1] - best[0].lay[0])), 3),
+                     layOffDeg=round(float(abs(math.degrees(best[0].lay[2]))), 2))
+          row["memClass"] = judged(row["memErrM"], row["memErrDeg"])
           b = new
+        if best is not None and qlamps[k] is not None and best[0].lamps is not None:
+          row["lampsMatch"] = qlamps[k] == best[0].lamps
         attempts.append(row)
       rows_k.append(k)
       rows_b.append(b.copy())
@@ -388,6 +501,32 @@ def combine(a):
   summary = {"attempts": len(attempts), "accepted": len(acc), "right": sum(x.get("class") == "right" for x in acc),
              "loose": sum(x.get("class") == "loose" for x in acc), "wrong": sum(x.get("class") == "wrong" for x in acc),
              "verdicts": {w: sum(x["verdict"] == w for x in attempts) for w in sorted({x["verdict"] for x in attempts})}}
+  summary["inMemory"] = {c: sum(x.get("memClass") == c for x in acc) for c in ("right", "loose", "wrong")}
+  summary["beliefErrBefore"] = {"m": spread([x["beliefErrM"] for x in attempts]),
+                                "deg": spread([x["beliefErrDeg"] for x in attempts], 2)}
+  # the pictures read, segment by segment (a segment's first frame starts at the truth)
+  kf = r["kf"]
+  counts = []
+  ks = {x["k"] for x in attempts}
+  for seg in segs:
+    s = np.asarray(seg)
+    counts.append(pictures(t[s], truth[s], kf[s], a.carry == "fused", [i for i, k in enumerate(seg) if k in ks]))
+  def total(key):
+    n = sum(c[key]["total"] for c in counts)
+    return {"total": n, "perM": round(n / walked_all, 2) if walked_all > 0 else None,
+            "perWalkingS": round(sum(c[key]["perWalkingS"] * c["walkingS"] for c in counts if c[key]["perWalkingS"])
+                                 / walking_all, 2) if walking_all > 0 else None}
+  walked_all = sum(c["walkedM"] for c in counts)
+  walking_all = sum(c["walkingS"] for c in counts)
+  summary["pictures"] = {"walkedM": round(walked_all, 1), "walkingS": round(walking_all, 1),
+                         **{key: total(key) for key in ("left", "right", "read", "pairsIfBoth")},
+                         "memoryViews": len(memory), "carry": a.carry, "voEvery": int(round(float(np.median(np.diff(tk))) / 10))}
+  if any("lampsMatch" in x for x in attempts):
+    summary["byLamps"] = {nm: {"attempts": len(xs), "accepted": sum(x["verdict"] == "ok" for x in xs),
+                               "right": sum(x.get("class") == "right" for x in xs if x["verdict"] == "ok"),
+                               "wrong": sum(x.get("class") == "wrong" for x in xs if x["verdict"] == "ok")}
+                          for nm, xs in (("same", [x for x in attempts if x.get("lampsMatch") is True]),
+                                         ("other", [x for x in attempts if x.get("lampsMatch") is False]))}
   print(json.dumps(summary))
   pathlib.Path(a.out).write_text(json.dumps({"args": vars(a), "R": R, "laid": laid, "segments": out_segs,
                                              "attempts": attempts, "summary": summary}))
@@ -395,6 +534,32 @@ def combine(a):
   rk = np.array(rows_k, int)
   np.savez_compressed(pathlib.Path(a.out).with_suffix(".npz"), k=rk, belief=np.array(rows_b).reshape(-1, 3),
                       truth=truth[rk], seg=np.array(rows_seg, int), t=t[rk])
+
+
+def bar(a):
+  """Today's stack on the same frames: the belief the robot flew by (the scan matcher on) against the
+  truth, segment by segment as `combine` reads them (`--phases`, `--split`), and the whole walk."""
+  meta = json.loads((pathlib.Path(a.frames) / "frames.json").read_text())
+  fr = meta["frames"]
+  tk = np.array([f["tick"] for f in fr])
+  phase = [f["phase"] or "" for f in fr]
+  d = np.load(f"{a.walk}_dense.npz")
+  dr, dc = d["rows"], list(d["columns"])
+  belief = np.stack([dr[tk, dc.index(c)] for c in ("beliefX", "beliefY", "beliefTh")], 1)
+  truth = np.stack([dr[tk, dc.index(c)] for c in ("x", "y", "th")], 1)
+  ep, eh = bar_errors(belief, truth)
+  def read(s, name):
+    s = np.asarray(s)
+    walked = float(np.sum(np.hypot(np.diff(truth[s, 0]), np.diff(truth[s, 1]))))
+    return {"phase": name, "frames": int(len(s)), "walkedM": round(walked, 1),
+            "posErrM": {**spread(ep[s]), "end": round(float(ep[s][-1]), 3)},
+            "headErrDeg": {**spread(eh[s], 2), "end": round(float(eh[s][-1]), 2)}}
+  segs = segments(phase, set(a.phases.split(",")) if a.phases else None, a.split)
+  out = {"walk": a.walk, "frames": a.frames, "what": "the flown belief (beliefX, beliefY, beliefTh: the scan matcher on) "
+         "against the truth (x, y, th), the pelvis's, at the drawn frames' ticks",
+         "segments": [read(s, route_of(phase[s[0]])) for s in segs], "whole": read(range(len(fr)), "whole")}
+  print(json.dumps(out, indent=1))
+  pathlib.Path(a.out).write_text(json.dumps(out, indent=1))
 
 
 def main(argv=None) -> int:
@@ -415,15 +580,28 @@ def main(argv=None) -> int:
   p.add_argument("--phases", default=None)
   p.add_argument("--split", action="store_true", help="a segment per route (a routes walk: its look round and its walk)")
   p.add_argument("--memory", action="append", required=True)
-  p.add_argument("--memory-poses", default="true", help="true, or est:VO.npz (camera_vo.py run on the memory's walk)")
-  p.add_argument("--memory-walk", default=None, help="est: the memory's walk PREFIX")
+  p.add_argument("--memory-poses", default="true",
+                 help="true, est:VO.npz (the fused estimate; camera_vo.py run on every frame of the memory's walk) "
+                      "or legs:VO.npz (the legs' and the IMU's reckoning)")
+  p.add_argument("--memory-walk", default=None, help="est:, legs: the memory's walk PREFIX")
   p.add_argument("--lens", default="f2.8")
   p.add_argument("--every-m", type=float, default=1.0)
   p.add_argument("--no-replace", action="store_true")
+  p.add_argument("--carry", choices=("fused", "legs"), default="fused",
+                 help="the belief between re-placings: VO with the gyro and legs (fused), or the legs and IMU alone")
   p.add_argument("--set", action="append", default=[], help="R key=value")
   p.add_argument("--seed", type=int, default=5)
   p.add_argument("--out", required=True)
+  p = sub.add_parser("bar")
+  p.add_argument("--walk", required=True)
+  p.add_argument("--frames", required=True)
+  p.add_argument("--phases", default=None)
+  p.add_argument("--split", action="store_true")
+  p.add_argument("--out", required=True)
   a = ap.parse_args(argv)
+  if a.cmd == "bar":
+    bar(a)
+    return 0
   if cv2 is None:
     ap.error("OpenCV: uv run --with opencv-python-headless python scripts/camera_replace.py ...")
   for kv in a.set:

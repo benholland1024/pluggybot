@@ -242,3 +242,53 @@ def test_the_other_robot_drawn_is_this_ones_bodies_later_and_never_on_top_of_the
   assert state["pos"][4][0] == 3.0
   state, drawn = cd.state_at(bodies, 0, [1, 2], ghost_j=1, ghost_root="pluggybot", cam=[0.0, 0.0])
   assert not drawn and len(state["names"]) == 4      # 0.5 m off the cameras: not drawn
+
+
+def test_a_vo_run_on_every_nth_frame_is_read_at_its_own_frames():
+  """`combine` drew each query at the VO run's index: on a run of every 2nd frame, a query 1 m along
+  was drawn from 0.5 m along."""
+  frames = [{"tick": 10 * i} for i in range(9)]
+  assert cr.frame_index(frames, [0, 20, 40, 60, 80]) == [0, 2, 4, 6, 8]
+  assert cr.frame_index(frames, [10 * i for i in range(9)]) == list(range(9))
+
+
+def test_the_legs_reckoning_is_carried_to_the_head_by_the_waist():
+  odo = np.array([[1.0, 2.0, 0.3], [1.5, 2.0, 0.4]])
+  got = cr.legs_track(odo, [0.0, -0.2])
+  assert got[:, :2] == pytest.approx(odo[:, :2]) and got[:, 2] == pytest.approx([0.3, 0.2])
+  assert odo[1, 2] == 0.4                                      # the legs' own left as they were
+
+
+def test_the_pictures_read_count_the_left_every_step_the_right_at_keyframes_and_each_query():
+  t, true = _walk(11, speed=1.0)                               # 0.1 m a frame
+  true[6:, 0] = true[5, 0]                                     # still from the 6th frame on
+  kf = np.zeros(11, bool)
+  kf[[0, 4]] = True
+  vo = cr.pictures(t, true, kf, vo=True, queries=[3])
+  assert vo["walkedM"] == pytest.approx(0.5) and vo["walkingS"] == pytest.approx(0.5)
+  assert vo["left"]["total"] == 12 and vo["right"]["total"] == 2 and vo["read"]["total"] == 14
+  assert vo["pairsIfBoth"]["total"] == 11
+  assert vo["left"]["perWalkingS"] == pytest.approx(6 / 0.5)   # frames 1-5 walking, the query in frame 3
+  legs = cr.pictures(t, true, kf, vo=False, queries=[3, 5])
+  assert legs["read"]["total"] == 2 and legs["right"]["total"] == 0
+  assert legs["read"]["perM"] == pytest.approx(2 / 0.5)
+
+
+def test_the_bar_is_the_flown_belief_against_the_truth():
+  truth = np.array([[0.0, 0.0, 3.1], [1.0, 0.0, 0.0]])
+  belief = np.array([[0.3, 0.4, -3.1], [1.0, 0.0, 0.0]])
+  ep, eh = cr.bar_errors(belief, truth)
+  assert ep == pytest.approx([0.5, 0.0]) and eh == pytest.approx([math.degrees(2 * math.pi - 6.2), 0.0])
+  assert cr.spread([0.1, 0.2, 0.9]) == {"median": 0.2, "p95": 0.83, "max": 0.9, "n": 3}
+
+
+def test_a_re_placing_against_a_memory_laid_off_is_judged_where_that_memory_puts_the_robot():
+  """A memory laid at the robot's own estimate is off the world by that estimate's error, and every
+  re-placing against it is too: judged against the world alone, all 13 of dev's were WRONG."""
+  pose = np.array([2.0, 1.0, 0.3])
+  assert cr.in_memory(pose, (np.zeros(2), np.zeros(2), 0.0)) == pytest.approx(pose)
+  lay = (np.array([1.0, 1.0]), np.array([2.5, 1.0]), math.radians(10.0))   # laid 1.5 m on, turned 10 deg
+  got = cr.in_memory(pose, lay)
+  c, s = math.cos(math.radians(10.0)), math.sin(math.radians(10.0))
+  assert got == pytest.approx([2.5 + c, 1.0 + s, 0.3 + math.radians(10.0)])
+  assert cr.in_memory(np.array([1.0, 1.0, 0.0]), lay)[:2] == pytest.approx([2.5, 1.0])
