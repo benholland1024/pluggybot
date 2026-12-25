@@ -270,6 +270,13 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   afresh): 40 in a row once walked a robot at a real wall, one gap between
   its old copies at a time; a walk nearing its goal through doubted walls is
   ended by its own budget.
+- ⚠ **With no LIDAR the D435's far returns are a plan's evidence alone**
+  (#837 lane B; `mapping/far.py`, `DepthCamera.far`, `Navigator._far_costs`;
+  SimNotes, "Seeing past 3 m"): a band at `far.PRICE` over cells the map has
+  not seen, read by `_plan_optimistic` only, never the map, the front stop,
+  the heading or a doubting plan. Laid as walls out to 5 m (`SOLID_Z`) they
+  left plans with no way on in the replay. The LIDAR builds none; the layer
+  rides a save and goes with the map (`forget_world`).
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

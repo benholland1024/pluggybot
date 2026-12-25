@@ -58,6 +58,7 @@ from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
 from pluggybot.mapping import optimistic, walls
+from pluggybot.mapping.far import FarLayer
 from pluggybot.mapping.frontier import OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
@@ -229,6 +230,8 @@ CARRY_LIFT_S = 3.0
 #: at the part's 10 Hz, its ray-cast frames slowed one robot's real time
 #: from 2.7x to 1.8x, and at 1 m/s two frames 0.2 m apart still overlap.
 DEPTH_PERIOD = 0.2
+#: How often a robot with no LIDAR takes its far pass (`_far_step`), s.
+FAR_S = 0.5
 #: The judge's casts kept for an instrument to read (`HumanoidMission.
 #: judge_log`): an hour of them at the LIDAR's 10 Hz.
 JUDGE_KEPT = 36_000
@@ -688,6 +691,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: read it, and the walk at which a frame last hit each cell
     self.walked_m, self._walk_pose = 0.0, None
     self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
+    #: ...and with no LIDAR, the D435's far returns for its plans alone
+    #: (`_far_step`, `mapping.far`; #837 lane B), on a stream of their own
+    #: off the frame's seed
+    self.far = FarLayer(self.grid.grid.shape) if self.sensors != "lidar" else None
+    self._far_rng = np.random.default_rng([self.noise.seed("near"), 7])
+    self._far_next = -math.inf
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
     #: (`look_scan`): a stream of their own
@@ -1542,6 +1551,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
       kept["wallHeading"] = self.walls.kept_state()
+      # ...and the far layer's walls, which decide its plans, its next pass
+      # and its stream (`_far_step`)
+      state[1]["farWall"], state[1]["farNear"] = self.far.wall, self.far.near
+      kept["far"] = [None if self._far_next == -math.inf else self._far_next,
+                     self._far_rng.bit_generator.state]
     return state
 
   def restore_kept(self, state: dict, arrays: dict) -> bool:
@@ -1643,6 +1657,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
+      # ...a save from before the far layer: its next pass at the next frame
+      far_next, far_rng = state.get("far", [None, None])
+      self._far_next = -math.inf if far_next is None else float(far_next)
+      if far_rng is not None:
+        self._far_rng.bit_generator.state = far_rng
     # ...a save from before #717 took no look's scan: its stream from its seed
     for r, kept in zip(self._look_rngs, state.get("lookRng", ())):
       r.bit_generator.state = kept
@@ -1662,6 +1681,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.low[...] = arrays["low"]
       if "wallWalk" in arrays:                # ...a save from before it: every wall old
         self.wall_walk[...] = arrays["wallWalk"]
+      if self.far is not None and "farWall" in arrays:   # ...from before it: none seen
+        self.far.wall[...] = arrays["farWall"]
+        self.far.near[...] = arrays["farNear"]
       if "walls" in arrays:
         self._walls_mask, self._walls_t = np.array(arrays["walls"], dtype=bool), clocks["walls"]
       if self.matcher is not None and state.get("match"):
@@ -1859,6 +1881,29 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     if self.sensors != "lidar" and not self.net:
       self._camera_over(self._frame_t)
+    if self.far is not None and self._frame_t >= self._far_next:
+      self._far_step()
+
+  def _far_step(self) -> None:
+    """With no LIDAR, every `FAR_S` of level frames on its feet, the D435's
+    far pass (`DepthCamera.far`) levelled as a frame is (`_levelled`) and
+    laid through the belief into the plan's far layer (`mapping.far`)."""
+    self._far_next = float(self._frame_t) + FAR_S
+    pts, z = self.depth.far(self.data, self._far_rng, self.waist_read())
+    if not len(z):
+      return
+    pts = pts @ self.stand.trunk.attitude.level().T
+    pts[:, 2] += float(self.odo.sm.d.qpos[2])
+    x, y, th = self.pose
+    c, s = math.cos(th), math.sin(th)
+    self.far.lay(self.grid, x + c * pts[:, 0] - s * pts[:, 1], y + s * pts[:, 0] + c * pts[:, 1],
+                 pts[:, 2], z)
+
+  def _far_costs(self, planning: np.ndarray) -> np.ndarray | None:
+    """`Navigator._far_costs`: with no LIDAR, the far layer's (`mapping.far`)."""
+    if self.far is None:
+      return None
+    return self.far.costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
 
   def _camera_step(self) -> None:
     """With no LIDAR (#837), every new D435 frame is whom it saw and its

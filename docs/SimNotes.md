@@ -17211,6 +17211,57 @@ legs, the held corner lifting more on one side.
 hides both faults between scans, and fixing them there would change the
 deployed design (Ben's call).
 
+## Seeing past 3 m (issue #837, lane B round 4)
+
+With no LIDAR the map holds only what the D435 saw within its 3 m gate, so
+a plan crosses floor nobody has seen at `UNKNOWN_COST` a metre and meets
+the walls there. On lane B's development walks at 4914404d, 130 of 138
+plans so scored ran into a true wall (each plan made again offline over its
+own map and scored in the truth's frame: the way walked to its first true
+wall plus the true shortest way on, less the true shortest way from where it
+stood).
+Pricing the unseen dearer (3, 4, 6) moved nothing, and over seen floor alone
+no plan reached its goal.
+
+**What the part can see past 3 m.** Intel's projector white paper for the
+D4xx (Rev 1.0) sets range by the share of a flat wall's pixels filled,
+falling with distance, and names a textureless white wall indoors past 5 m
+as the limit. The draft rule (`perception.depth`, `FAR_*`; Parts.md owns
+the part) fills 0.9 to 5 m, falling to 0.2 at 8 m, with sigma 0.0036 z^2 to
+5 m and 0.0050 z^2 past it. The mount bounds it as much: pitched 40 deg, the
+top ray lies 11 deg under the horizon (8.5 deg at the picture's corners), so
+from 1.26 m up it meets the floor about 6.5 m out, and at 5 m it sees only a
+wall's bottom 0.3 m. Of the wall-high returns (over 0.30 m) on the
+storeroom's walk, 11253 lay at 3-4 m, 5581 at 4-5 m, 2036 at 5-6 m, 749 at
+6-7 m and 8 at 7-8 m.
+
+**What it costs.** 600 rays over the top 40 % of the picture, every 0.5 s
+(`DepthCamera.far`): 1.8 ms a pass against the frame's 18.9 ms, about 3.7 %
+of the camera's cost at its 5 Hz.
+
+**What it does.** Its wall returns lay a band over unseen cells, priced 6 a
+metre within the walls' inflation, for a plan alone (`mapping/far.py`): never
+the map's, the front stop's or the heading's. On the same 138 plans it
+helped 17 of the 100 that today's way overpays by more than 2 m. Laid as
+walls out to 5 m, it helped 33 but left plans with no way on. The replay
+undersells it: a plan turned early walks a different way, so it builds a
+different map. Flown on five development walks, three draws, against
+0b9fd00c:
+- the path walked beyond the LIDAR robot's fell from 235 to 132 m (summed
+  in 1 s steps);
+- arrivals rose from 12 to 13 of 15;
+- the mean time fell from 123 to 103 s;
+- front stops fell from 13 to 5.
+The storeroom's draws 0 and 1 arrive (they never did), and the hall's walks
+take the LIDAR's path within 0.2 m.
+
+**What it cannot see.** On the park's walk, of the 71 first walls its plans
+ran into, 36 lay within the camera's half-field (43.5 deg) of the heading,
+43 within 60 deg, 56 within 90, and 15 behind it (plans that turn back),
+at 4914404d. Of the 22 in its field that no far return had met, 12 were
+hidden behind something nearer. A far return cannot lay a wall beside the
+robot, behind it, or behind another wall.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

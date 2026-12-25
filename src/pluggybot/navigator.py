@@ -937,7 +937,9 @@ class Navigator:
     finds one (`_doubted_costs`). `_floor` is the map's floor before the
     discs, as `_plan_round` keeps it."""
     planning = self._planning_grid()
-    cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
+    cost = self._far_costs(planning)
+    if cost is None:
+      cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
     self._floor = np.isfinite(cost)
     self._stand_in = self._kept_by = None
     law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies)
@@ -1002,6 +1004,11 @@ class Navigator:
     body's walls it doubts as evidence and not law
     (`optimistic.doubted_costs`); None where it doubts none -- the LIDAR's
     map, matched scan by scan, never."""
+    return None
+
+  def _far_costs(self, planning: np.ndarray) -> np.ndarray | None:
+    """A plan's costs with what a body sees past its map's reach in
+    (`mapping.far`), or None for the map's alone -- the LIDAR's, always."""
     return None
 
   def _lean_on(self, cells: list[tuple[int, int]], law: np.ndarray) -> None:

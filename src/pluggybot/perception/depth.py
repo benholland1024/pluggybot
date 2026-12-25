@@ -103,6 +103,17 @@ NOISE_K = 0.0036          # 1/m: σ_z = NOISE_K · z². (0.08 px sub-pixel error
                           # the real 447 px focal length and 50 mm baseline.)
 DROPOUT = 0.01            # returns lost to dark or specular surfaces; the active
                           # projector makes this small, not zero
+#: The far pass (`DepthCamera.far`; #837 lane B): `FAR_W` x
+#: `FAR_H` rays over the top `FAR_FRAC` of the picture -- the rows that can
+#: meet anything past `MAX_Z` from its 40 deg pitch -- read past `MAX_Z` to
+#: `FAR_Z` under a DRAFT rule for the part past its ideal range (Intel's D4xx
+#: projector white paper: a textureless wall indoors past 5 m is its limit
+#: case; Parts.md owns the part): a flat wall's pixels filled `FAR_FILL` to
+#: `FAR_FULL_Z`, falling linearly to `FAR_FILL_END` at `FAR_Z`; sigma_z
+#: `noise_k` z^2 to `FAR_FULL_Z`, `FAR_NOISE_K` z^2 past it. 600 rays: 1.8 ms
+#: a pass against the frame's 18.6 ms (busy box).
+FAR_W, FAR_H, FAR_FRAC, FAR_Z = 60, 10, 0.4, 8.0
+FAR_FILL, FAR_FULL_Z, FAR_FILL_END, FAR_NOISE_K = 0.9, 5.0, 0.2, 0.0050
 
 #: One empty cloud, shared: a frame with no peer in it allocates nothing.
 _NO_POINTS = np.zeros((0, 3))
@@ -335,6 +346,41 @@ class DepthCamera:
     return DepthFrame(z=z.reshape(self.height, self.width), points=points,
                       self_fraction=float(robot.mean()), peers=peers,
                       peer_geoms=peer_geoms)
+
+  def far(self, data, rng, joints: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """The far pass (`FAR_W`...): its returns past `max_z` to `FAR_Z`, robots
+    out, each kept at its fill and noised along its ray, both drawn for every
+    ray (`rng`, a stream of its own: the frame's is never touched) --
+    `(points, z)`, points (n, 3) in the root body's frame through the mount
+    (`joints` as `frame`'s), z each one's axial depth, m."""
+    if getattr(self, "_far_rays", None) is None:
+      u = np.linspace(-self.width / 2 + 0.5, self.width / 2 - 0.5, FAR_W)
+      v = np.linspace(-self.height / 2 + 0.5, -self.height / 2 + FAR_FRAC * self.height, FAR_H)
+      uu, vv = np.meshgrid(u, v)
+      dirs = np.stack([uu / self.focal_px, -vv / self.focal_px, -np.ones_like(uu)],
+                      axis=-1).reshape(-1, 3)
+      axial = 1.0 / np.linalg.norm(dirs, axis=1)
+      self._far_rays = (dirs * axial[:, None], axial, float(axial.min()),
+                        np.zeros(len(axial), np.int32), np.zeros(len(axial)))
+    dirs_cam, axial, widest, geomid, dist = self._far_rays
+    n = len(axial)
+    pos = np.array(data.cam_xpos[self.cam_id], dtype=np.float64)
+    mat = np.array(data.cam_xmat[self.cam_id], dtype=np.float64).reshape(3, 3)
+    world = np.ascontiguousarray((dirs_cam @ mat.T).reshape(-1))
+    self._cull.multi_ray(data, pos, world, -1, geomid, dist, n, self.reach,
+                         FAR_Z / widest, FAR_Z / widest)
+    hit = dist >= 0.0
+    z = np.where(hit, dist * axial, np.nan)
+    keep = hit & ~np.isin(geomid, self._filtered) & (z > self.max_z) & (z <= FAR_Z)
+    zz = np.nan_to_num(z)
+    fill = np.where(zz <= FAR_FULL_Z, FAR_FILL,
+                    FAR_FILL - (FAR_FILL - FAR_FILL_END) * (zz - FAR_FULL_Z) / (FAR_Z - FAR_FULL_Z))
+    keep &= rng.random(n) < fill
+    k = np.where(zz <= FAR_FULL_Z, self.noise_k, FAR_NOISE_K)
+    zz = zz + rng.normal(0.0, 1.0, n) * k * np.square(zz)
+    origin, mmat = self.mount.pose(joints if self.mount.joints else None)
+    depth = zz[keep] / axial[keep]
+    return origin + (dirs_cam[keep] @ mmat.T) * depth[:, None], zz[keep]
 
   def _cloud(self, z: np.ndarray, rng, origin: np.ndarray, dirs: np.ndarray
              ) -> tuple[np.ndarray, np.ndarray]:

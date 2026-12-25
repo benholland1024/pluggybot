@@ -2037,6 +2037,8 @@ class HumanoidBody(Body):
     m.forget_map()
     m.places.forget()
     m.low[:] = 0.0
+    if m.far is not None:
+      m.far.forget()
     m._walls_t, m._walls_mask, m._plan_memo = None, None, None
     m._find_kept = None
     self._station_seen = None
