@@ -29,7 +29,9 @@ tag watched (`watch.py`) too.
   or a refusal in true words), with its row in SimNotes' table, and is never
   wrapped in `getattr` or `hasattr`. ⚠ The passive judge (`judge=True`,
   "cameras" only) draws on its own stream (`lidar-judge`) and writes
-  `judge_log` alone, which nothing under `src/` reads (a test reads every use).
+  `judge_log` alone, which nothing under `src/` reads (a test reads every use);
+  its safety net (`net=True`, an instrument's, never served) answers only the
+  front stop's box and a step's and a bow's room, each said in `net_log`.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,
   `Lidar.band`'s `drop`): every return within 0.16 m of a grip that reads held

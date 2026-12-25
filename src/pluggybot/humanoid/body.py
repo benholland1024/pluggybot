@@ -463,7 +463,8 @@ class HumanoidBody(Body):
   def __init__(self, model, data, handle: RobotHandle = FIRST,
                policy: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
-               noise: str | None = None, sensors: str = "lidar", judge: bool = False):
+               noise: str | None = None, sensors: str = "lidar", judge: bool = False,
+               net: bool = False):
     self.handle = handle
     self._m, self._d = model, data
     self._policies = (policy, walk)
@@ -473,7 +474,7 @@ class HumanoidBody(Body):
     self.mission = HumanoidMission(model, data, handle, stand=policy, walk=walk,
                                    grid_bounds=grid_bounds, viewer=viewer,
                                    realtime=realtime, noise=noise, sensors=sensors,
-                                   judge=judge)
+                                   judge=judge, net=net)
     self._tags = None
     #: The tag its colour imager keeps reading while it moves (`watch`).
     self.mission.sight = TagWatch(model.opt.timestep, self._sighted)
@@ -1211,7 +1212,8 @@ class HumanoidBody(Body):
     lo, hi = PITCH_RANGE
     height, want = float(self.reach.posture[0]), min(max(float(down), lo), hi)
     bow, held = want, None
-    if want > float(self.reach.posture[1]) + 1e-9 and self.mission.sensors != "lidar":
+    if (want > float(self.reach.posture[1]) + 1e-9 and self.mission.sensors != "lidar"
+        and not self.mission.net):
       # ...with no LIDAR nothing reads the room in front of its head (#837):
       # no deeper than it stands, `unseen` said, never a room read as clear
       bow = float(self.reach.posture[1])
@@ -1221,6 +1223,10 @@ class HumanoidBody(Body):
       if bow < want - 1e-9:
         held = {"asked": round(want, 4), "bow": round(bow, 4),
                 "m": round(near - head_front(height, 0.0), 3)}
+      if self.mission.sensors != "lidar":
+        # ...a bow the skeleton refuses, the safety net's (#837), said
+        self.mission.net_log.append({"t": round(float(self._d.time), 3), "net": "bow",
+                                     "asked": round(want, 4), "bow": round(bow, 4)})
     self.reach.hold_posture(height, bow)
     waited = 0.0
     while not self.reach._posture_held() and waited < GAZE_WAIT_S:
@@ -1464,12 +1470,17 @@ class HumanoidBody(Body):
         return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                 "keptOff": self._kept_said(kept)}
       at = (at[0] + wa, at[1] + wl)
+    net = None
     if walks and mi.sensors != "lidar":
-      # ...nor, with no LIDAR (#837), any walk: nothing reads the head's
-      # height in its way (`_Room`'s wall), refused before it turns or its
-      # legs move, as above, said ("unseen"), never a way read as clear
-      return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
-              "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
+      if not mi.net:
+        # ...nor, with no LIDAR (#837), any walk: nothing reads the head's
+        # height in its way (`_Room`'s wall), refused before it turns or its
+        # legs move, as above, said ("unseen"), never a way read as clear
+        return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
+                "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
+      # ...but an instrument's safety net reads it, said (`net_log`)
+      net = {"t": round(t0, 3), "net": "step"}
+      mi.net_log.append(net)
     if abs(turn) > TURN_STOP_RAD:
       patience += TURN_CLOSE_S
 
@@ -1581,6 +1592,8 @@ class HumanoidBody(Body):
       for r in (rep, rep.get("walk") or {}):
         r.pop("mdx", None), r.pop("mdy", None)
       rep["pressed"] = "unjudged"
+    if net is not None:
+      net.update(why=why, **({"by": rep["keptOff"]["by"]} if "keptOff" in rep else {}))
     return rep
 
   def _by_legs(self):

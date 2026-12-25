@@ -542,7 +542,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                stand: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
                getup: StandPolicy | None = None, noise: str | None = None,
-               sensors: str = "lidar", judge: bool = False) -> None:
+               sensors: str = "lidar", judge: bool = False, net: bool = False) -> None:
     self._getup_policy = getup if getup is not None else (
       StandPolicy(GETUP_NPZ) if GETUP_NPZ.exists() else None)
     self.stepper = HumanoidStepper(self)
@@ -550,8 +550,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: as served, or an instrument's key for a flight.
     self.noise = Noise(handle, noise)
     root = model.body(handle.root).id
-    if judge and sensors == "lidar":
-      raise ValueError("the judge runs beside the cameras, never beside the LIDAR it is")
+    if (judge or net) and sensors == "lidar":
+      raise ValueError("the judge and its net run beside the cameras, never beside the LIDAR")
+    judge = judge or net
     if sensors == "lidar":
       lidar = site_mount(model, model.site(handle.el("lidar")).id, handle.root)
       #: The LIDAR's place on the trunk: the scan's origin for the map. It
@@ -575,6 +576,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: stop's box stood or None, the roots of the robots it saw)
     self.judge_log: deque = deque(maxlen=JUDGE_KEPT)
     self._next_judge = 0.0
+    #: THE SAFETY NET (#837; an instrument's, off unless asked, under
+    #: "cameras" alone): the judge's casts answer the three things the
+    #: skeleton cannot -- the front stop's box, a step's room and a bow's at
+    #: the head's height (`over_returns`, `look_scan`) -- and nothing else:
+    #: never the belief, the map, the plan nor whom it saw. Each time it stops
+    #: a walk the cameras let go on, or answers what the skeleton refuses, a
+    #: row in `net_log`.
+    self.net = bool(net)
+    self.net_log: deque = deque(maxlen=JUDGE_KEPT)
     #: Each other robot's geoms, by id, to its root (`HumanoidBody.know_peer`):
     #: whom a D435 frame's peer points came off, with no LIDAR to say.
     self.peer_root_of: dict[int, str] = {}
@@ -1119,14 +1129,18 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     into the map, the matcher, the front stop nor whom it saw -- ⚠ ITS NOISE
     A STREAM OF ITS OWN (`_look_rngs`): drawn from the LIDAR's, every scan
     after it drew otherwise, and a flight the rules never stopped flew
-    another flight."""
-    lidar = self.lidar
-    rngs = lidar.rng, lidar.peer_rng
-    lidar.rng, lidar.peer_rng = self._look_rngs
-    try:
-      scan = self._scan()
-    finally:
-      lidar.rng, lidar.peer_rng = rngs
+    another flight. With no LIDAR, the safety net's cast (`net`), where one
+    runs."""
+    if self.net:
+      scan = self._judge_scan()
+    else:
+      lidar = self.lidar
+      rngs = lidar.rng, lidar.peer_rng
+      lidar.rng, lidar.peer_rng = self._look_rngs
+      try:
+        scan = self._scan()
+      finally:
+        lidar.rng, lidar.peer_rng = rngs
     t = float(self.data.time)
     self.over_returns = (t, scan.over_angles, scan.over_ranges, scan.origin)
     self.look_peers = (t, scan.peer_angles, scan.peer_ranges)
@@ -1573,18 +1587,28 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     itself the step already read, drawing on no stream but its own -- into
     `judge_log` alone: how far ahead the nearest return in the front stop's
     box stood (would today's stop have fired?), and whom it saw. Nothing
-    that steers reads it."""
+    that steers reads it -- but the safety net (`net`): the head's height,
+    and the front stop where the cameras let the walk go on, said."""
     t = float(self.data.time)
     if t < self._next_judge:
       return
     self._next_judge = t + LIDAR_PERIOD
-    scan = self.judge.band(self.data, self.stand.trunk.attitude.level(),
-                           float(self.odo.sm.d.qpos[2]), joints=self.waist_read(),
-                           drop=self._held_drop())
+    scan = self._judge_scan()
     ahead = self.in_front(np.concatenate((scan.angles, scan.peer_angles)),
                           np.concatenate((scan.ranges, scan.peer_ranges)))
     self.judge_log.append((t, float(ahead.min()) if len(ahead) else None,
                            tuple(scan.peer_roots)))
+    if self.net:
+      self.over_returns = (t, scan.over_angles, scan.over_ranges, scan.origin)
+      if t >= self.backoff_until and len(ahead):
+        self.backoff_until = t + BACKOFF_TIME
+        self.net_log.append({"t": round(t, 3), "net": "front", "m": round(float(ahead.min()), 3)})
+
+  def _judge_scan(self) -> Scan:
+    """The judge's band, laid as `_scan` lays the LIDAR's, on its own stream."""
+    return self.judge.band(self.data, self.stand.trunk.attitude.level(),
+                           float(self.odo.sm.d.qpos[2]), joints=self.waist_read(),
+                           drop=self._held_drop())
 
   def _held_drop(self, radius: float | None = None) -> tuple[np.ndarray, float] | None:
     """The self-filter (#682): each grip whose gripper says it holds

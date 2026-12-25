@@ -16978,6 +16978,19 @@ the belief, the layer and the map equal to the bit, and a save with it is a
 save without it, key for key. A judge-on run's wall time is not the stack's
 pace.
 
+**The safety net, an instrument's.** `net=True` (off unless asked, under
+"cameras" alone, and named by nothing that builds a served robot) lets the
+judge's casts answer the three things the skeleton cannot: the front stop's
+box where the cameras let a walk go on, and a step's and a bow's room at the
+head's height (`over_returns`, `look_scan`). It answers nothing else: a cast
+leaves the robot's kept state as it was but for the head's height and the
+front stop's clock (the belief, the map, the plan and whom it saw untouched).
+Each answer is a row in `HumanoidMission.net_log`: `front` (it stopped a walk
+the cameras let go on), `step` and `bow` (it answered what the skeleton
+refuses). `scripts/stack_routes.py` flies the arms (`lidar`, `cameras`,
+`cameras+judge`, `cameras+net`) paired, on the served pair as `serve.py`
+builds it, one trace a flight, and scores them from the traces alone.
+
 **When the head loses the LIDAR (lane A, task 3).** The fingerprint changes by itself,
 so every save from before comes back as a changed world. Under "cameras"
 nothing reads the site once the judge is off. The kept state names no LIDAR.

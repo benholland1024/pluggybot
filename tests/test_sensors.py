@@ -6,6 +6,8 @@ a bare floor with one wall, one short walk where a claim is about a run.
 docs/SimNotes.md, "The switch: a robot with no LIDAR feeding it", has the
 table of what answers each thing the LIDAR did."""
 
+import copy
+import json
 import math
 import re
 from pathlib import Path
@@ -120,6 +122,16 @@ def test_a_judge_on_the_robots_own_noise_draws_a_stream_of_its_own():
   from pluggybot.robot import SECOND
   first, second = Noise(), Noise(SECOND)
   assert len({first.seed("lidar-judge"), first.seed("lidar"), second.seed("lidar-judge")}) == 3
+
+
+def test_the_judge_never_replays_the_lidar_arms_noise():
+  """Keyed alike, as the instrument's paired arms are, the judge beside the
+  cameras draws its own stream ("lidar-judge"), never the one today's LIDAR
+  draws ("lidar"): the net arm's front stops agree with the lidar arm's by
+  the stack alone, never by the same noise."""
+  lidar, judged = _body().mission.lidar, _body(sensors="cameras", judge=True).mission.judge
+  assert lidar.rng.bit_generator.state != judged.rng.bit_generator.state
+  assert lidar.peer_rng.bit_generator.state != judged.peer_rng.bit_generator.state
 
 
 def test_a_save_with_the_judge_and_one_without_are_the_same_robot():
@@ -397,3 +409,56 @@ def test_nothing_that_steers_reads_the_judge():
   body = (SRC / "humanoid" / "body.py").read_text()
   assert re.findall(r"\.judge\b(?!_)[^\n]*", body) == [".judge is not None:",
                                                      ".judge.exclude_robot(root)"]
+
+
+def test_a_lifecycle_hands_the_body_it_builds_what_an_instrument_names(monkeypatch):
+  """`HubLifecycle(body_kw=)` reaches the body it builds (`body_for`): how an
+  instrument flies the served pair on "cameras" (`scripts/stack_routes.py`).
+  None named, none passed: a lifecycle built with no body is "lidar"."""
+  from pluggybot import lifecycle
+  stub = StubBody(grid_bounds=world_config("home_humanoid")["grid_bounds"])
+  asked = []
+  monkeypatch.setattr(lifecycle, "body_for", lambda model, data, **kw: asked.append(kw) or stub)
+  for named in ({"sensors": "cameras", "noise": "k"}, None):
+    lifecycle.HubLifecycle(stub.model, stub.data, realtime=False, body_kw=named)
+  assert (asked[0]["sensors"], asked[0]["noise"]) == ("cameras", "k")
+  assert "sensors" not in asked[1] and "noise" not in asked[1]
+
+
+def test_the_safety_net_answers_its_three_and_nothing_else():
+  """An instrument's safety net (#837): under "cameras" the judge's cast
+  stops a walk the cameras let go on (the front stop's box), and gives a
+  step's and a bow's room at the head's height -- each said in `net_log` --
+  and nothing else: a cast leaves the robot's kept state as it was but for
+  the head's height and the front stop's clock."""
+  with pytest.raises(ValueError):
+    _body(net=True)
+  b = _body(sensors="cameras", net=True)
+  mi = b.mission
+  b.start_at(1.15, 0.0, 0.0)                     # the wall's face 0.30 m ahead
+  mi.backoff_until, mi._next_judge = 0.0, 0.0
+  # ...read as a save writes it (a kept state holds live lists and arrays)
+  before, arrays = mi.kept_state()
+  before, arrays = json.loads(json.dumps(before, default=str)), copy.deepcopy(arrays)
+  mi._judge_step()
+  after, arrays_after = mi.kept_state()
+  after = json.loads(json.dumps(after, default=str))
+  t = float(b._d.time)
+  assert mi.net_log[-1]["net"] == "front" and mi.backoff_until > t
+  assert {k for k in before if before[k] != after[k]} == {"over", "clocks"}
+  assert {k for k in before["clocks"] if before["clocks"][k] != after["clocks"][k]} == {"backoff"}
+  assert all(_same(arrays[k], arrays_after[k]) for k in arrays if k not in ("overA", "overR"))
+  assert mi.over_returns[0] == t and len(mi.over_returns[1])
+  # ...a step it lets go, and a bow it lets go as deep as the room in front allows
+  b.start_at(0.0, 0.0, 0.0)
+  rep = b.run(b.step_routine(0.1, 0.0, 0.0))
+  assert rep["why"] != "blocked" and mi.net_log[-1]["net"] == "step"
+  held = b.run(b.gaze_routine(0.5))
+  assert mi.net_log[-1]["net"] == "bow" and (held is None or not held.get("unseen"))
+
+
+def test_nothing_served_can_ask_for_the_safety_net():
+  """The net is an instrument's: nothing that builds a served robot names it."""
+  root = SRC.parents[1]
+  for path in (root / "scripts" / "serve.py", SRC / "pair.py", SRC / "lifecycle.py"):
+    assert not re.search(r"[\"']net[\"']|\bnet\s*=", path.read_text()), path
