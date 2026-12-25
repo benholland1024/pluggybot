@@ -206,7 +206,7 @@ def test_the_mission_hands_its_odometry_the_torques_the_drivers_reply():
   drivers report beside their places (`_centre` reads the ankles')."""
   from pluggybot.humanoid.mission import HumanoidMission
   seen = []
-  me = NS(_steps=0, _odo_every=1, legs="walk", data=None, head=None, sight=None,
+  me = NS(_steps=0, _odo_every=1, legs="walk", data=None, head=None, sight=None, eye=None,
           stand=NS(joints=NS(read=lambda data: ("q", "v", "tau")), trunk=NS(gravity=lambda: "g")),
           odo=NS(step=lambda *a: seen.append(a)), _read_planted=lambda: None, _on_step=lambda: None)
   HumanoidMission._after_physics(me)
