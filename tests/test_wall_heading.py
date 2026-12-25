@@ -15,18 +15,16 @@ import pytest
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
 from pluggybot.mapping import walls as W
-from pluggybot.perception.depth import DepthFrame
+from pluggybot.perception.depth import NOISE_K as PART_NOISE_K, DepthFrame
 
 EYE = (0.08, 0.0, 1.26)
 
 
-#: The made frames' range noise, sigma = NOISE_K z^2: under the part's 0.0036,
-#: as their cells RMS 1.2-1.3 cm off a wall 2 m ahead where the flown frames'
-#: cells read 0.2-0.6 cm (s_store k1); at this they read like the flown.
-NOISE_K = 0.002
+#: The made frames' range noise, sigma = NOISE_K z^2: the part's.
+NOISE_K = PART_NOISE_K
 
 
-def _frame(segments=(), arcs=(), table=None, noise=NOISE_K, seed=0, heading=0.0):
+def _frame(segments=(), arcs=(), table=None, noise=NOISE_K, seed=0, heading=0.0, lin=0.0):
   """A levelled D435 frame as its 120 x 70 rays see a room: from its eye,
   pitched 40 deg down over 87 x 58 deg, to 3 m along its axis, the range's
   noise `noise` z^2 along each ray. `segments` are walls ((x0, y0), (x1,
@@ -76,7 +74,7 @@ def _frame(segments=(), arcs=(), table=None, noise=NOISE_K, seed=0, heading=0.0)
   zc = t * (d @ axis)
   keep = np.isfinite(t) & (zc >= 0.28) & (zc <= 3.0)
   rng = np.random.default_rng(seed)
-  t = t[keep] + rng.standard_normal(int(keep.sum())) * noise * zc[keep] ** 2 / (d[keep] @ axis)
+  t = t[keep] + rng.standard_normal(int(keep.sum())) * (noise * zc[keep] ** 2 / (d[keep] @ axis) + lin * t[keep])
   p = o + t[:, None] * d[keep]
   # ...into the body's level frame
   return np.stack([c * p[:, 0] + s * p[:, 1], -s * p[:, 0] + c * p[:, 1], p[:, 2]], axis=1)
@@ -88,13 +86,13 @@ ROOM = (((0.4, 1.2), (2.4, 1.2)), ((2.2, -1.2), (2.2, 1.4)))
 
 
 def _cells(**kw):
-  return W.faces(_frame(**kw), EYE[:2])
+  return W.faces(_frame(**kw), EYE)
 
 
 def test_a_wall_stands_up_and_a_tables_top_and_the_floor_do_not():
   cells = _cells(segments=[((0.5, 1.2), (2.5, 1.2))], table=((1.0, -0.8, 2.0, 0.3), 0.75))
   assert len(cells) > 20
-  assert np.all(np.abs(cells[:, 1] - 1.2) < 0.06), "only the wall's cells are faces"
+  assert np.all(np.abs(cells.cells[:, 1] - 1.2) < 0.06), "only the wall's cells are faces"
   assert not len(_cells(table=((1.0, -0.8, 2.0, 0.3), 0.75))), "a top and the floor stand up nowhere"
 
 
@@ -209,6 +207,104 @@ def test_the_axes_and_the_model_ride_a_save():
   assert back.kept_state() == wh.kept_state()
   cells = _cells(segments=ROOM, heading=0.2, seed=4)
   assert back.see(cells, 0.21, 31.0) == wh.see(cells, 0.21, 31.0)
+
+
+def test_the_straightness_gate_is_the_parts_noise_not_a_number():
+  # ...a straight wall 2.5 m off at the datasheet's 2 % of range: its points
+  # lie 4-5 cm off its line. Told that noise it is a wall, read to half a
+  # degree; judged by the sim's model it is crooked
+  wall = ((2.5, -1.4), (2.5, 1.4))
+  pts = _frame(segments=[wall], noise=0.0, lin=0.02, seed=3)
+  told = W.runs(W.faces(pts, EYE, noise_k=0.0, noise_frac=0.02))
+  assert told and W.judge(told[0], 0.0) == "wall", told[:1]
+  assert abs(math.degrees(W.wrap_quarter(told[0].angle - math.pi / 2))) < 0.5
+  untold = W.runs(W.faces(pts, EYE))
+  assert untold and W.judge(untold[0], 0.0) == "crooked", untold[:1]
+
+
+def test_a_stepped_face_is_crooked_at_the_parts_noise():
+  # ...boxes stood in a row, every other one 2.5 cm back
+  steps = [((1.6 + 0.025 * (i % 2), -1.2 + 0.2 * i), (1.6 + 0.025 * (i % 2), -1.0 + 0.2 * i)) for i in range(12)]
+  found = W.runs(_cells(segments=steps))
+  assert found and W.judge(found[0], 0.0) == "crooked", found[:1]
+
+
+def _face(deg):
+  """A straight face 2 m long, 1.6 m ahead, `deg` off the room's axes."""
+  a = math.radians(deg) + math.pi / 2
+  return ((1.6 - math.cos(a), -0.3 - math.sin(a)), (1.6 + math.cos(a), -0.3 + math.sin(a)))
+
+
+def _gap(heading=0.0):
+  """A room taught at the start, then a minute with no wall: the gate wide."""
+  wh = _taught(heading)
+  wh._predict(heading + 1e-3, 60.0)
+  assert wh.gate() > math.radians(5.0)
+  return wh
+
+
+def test_walls_that_disagree_in_one_frame_turn_nothing():
+  wh = _gap()
+  seen = wh.see(_cells(segments=[ROOM[0], _face(4.0)]), 1e-3, 60.2)
+  assert seen.why == "disagree" and seen.turn == 0.0, seen
+
+
+def test_a_face_askew_past_the_widest_gate_is_never_taken():
+  wh = _gap()
+  wh._predict(2e-3, 6000.0)
+  assert wh.gate() == pytest.approx(W.GATE_MAX_RAD)
+  assert wh.see(_cells(segments=[_face(20.0)]), 2e-3, 6000.2).why == "off_axis"
+
+
+def test_a_lone_face_askew_inside_the_gate_turns_the_belief_and_the_walls_doubt_it_back():
+  # THE LIMIT: nothing in one frame tells a face askew from the building's
+  # own, so seen alone inside an open gate it turns the belief by its angle;
+  # the room's walls, all agreeing against it for DOUBT_S, turn it back
+  wh = _gap()
+  seen = wh.see(_cells(segments=[_face(3.0)]), 1e-3, 60.2)
+  assert seen.why == "turned" and math.degrees(seen.turn) == pytest.approx(-3.0, abs=0.5)
+  belief, t, back = 1e-3 + seen.turn, 60.2, None
+  while t < 60.2 + W.DOUBT_S + 2.0:
+    t += 0.2
+    seen = wh.see(_cells(segments=ROOM, seed=int(t * 5)), belief, t)
+    belief += seen.turn
+    if seen.why == "turned":
+      back = t - 60.2
+      break
+    assert seen.why == "off_axis", seen
+  assert back is not None and W.DOUBT_S <= back <= W.DOUBT_S + 0.5, back
+  assert abs(math.degrees(belief)) < 0.3, "turned back onto the room's axes"
+  assert wh.counts["doubted"] == 1
+  # ...and kept there as the robot turns on: what the wrong take taught of
+  # the gyro's offset is doubted with it, or the walls taken after it lag
+  truth = 0.0
+  for i in range(150):
+    t += 0.2
+    turn = math.radians(8.0) * math.sin(t / 3.0) * 0.2
+    truth, belief = truth + turn, belief + turn
+    belief += wh.see(_cells(segments=ROOM, heading=truth, seed=i), belief, t).turn
+  assert abs(math.degrees(belief - truth)) < 0.3
+
+
+def test_a_stand_up_forgets_the_axes_and_a_true_death_the_gyros_offset_too():
+  wh = _taught(0.0)
+  wh.x[2], wh.P[2, 2] = math.radians(0.03), math.radians(0.002) ** 2
+  wh.forget()
+  assert wh.axis is None and wh.P[0, 0] == pytest.approx(W.AXES_SD_RAD ** 2)
+  assert wh.x[2] == math.radians(0.03), "the robot's own part, kept across a stand-up"
+  wh.forget(parts=True)
+  assert wh.x[2] == 0.0 and wh.P[2, 2] == pytest.approx(W.PRIOR_BIAS ** 2), "a new robot: the datasheet's"
+
+
+def test_a_fix_that_agrees_keeps_the_axes_and_one_that_does_not_forgets_them():
+  wh = _gap()
+  # ...a minute's gyro has turned the belief 1.5 deg: the station says so
+  assert wh.fixed(60.0, math.radians(1.5), 0.0)
+  assert wh.axis is not None and abs(math.degrees(wh.x[1])) < 0.5
+  wh = _taught(0.0)
+  # ...0.2 s after a wall, the station says 8 deg: the axes were wrong
+  assert not wh.fixed(0.4, math.radians(8.0), 0.0)
+  assert wh.axis is None and wh.known_t == 0.4
 
 
 # ---- the wiring, on a body on a bare floor ----------------------------------

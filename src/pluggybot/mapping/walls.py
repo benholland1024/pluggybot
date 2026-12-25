@@ -8,8 +8,9 @@ buildings, true of most and not of all (docs/SimNotes.md, "The heading
 from the walls").
 
 `faces` keeps what stands up in a frame, `runs` finds its straight runs,
-`judge` gates each against the axes and `WallHeading` holds the axes and
-says, frame by frame, the turn to believe and why it took or refused it.
+`judge` gates each against the part's own noise and the axes, and
+`WallHeading` holds the axes and says, frame by frame, the turn to believe
+and why it took or refused it.
 
 Deterministic: no threads, no random draws, and no BLAS product (every sum
 is numpy's own loop in a fixed order), as `scan_match`.
@@ -22,6 +23,8 @@ from typing import NamedTuple
 
 import numpy as np
 
+from pluggybot.perception.depth import NOISE_K
+
 #: The band a face is read in, m over the floor: over skirting and what
 #: lies on the floor, under the top of the D435's view a metre out.
 FACE_MIN_Z, FACE_MAX_Z = 0.25, 1.30
@@ -32,8 +35,10 @@ FACE_CELL_M = 0.04
 FACE_RISE_M = 0.12
 #: How far a face lies from the camera at most, m: the D435's range.
 FACE_RANGE_M = 3.0
-#: A line holds the face cells within this of it, m.
+#: A line holds the face cells within this of it, m, or within
+#: `INLIER_SDS` of the part's noise across it where that is wider.
 INLIER_M = 0.03
+INLIER_SDS = 2.5
 #: Collinear cells further apart than this along a line are two runs, m: a
 #: door between two stretches of one wall.
 RUN_GAP_M = 0.25
@@ -47,16 +52,33 @@ MAX_RUNS = 4
 RUN_MIN_M = 0.8
 #: ...nor one of fewer cells...
 RUN_MIN_CELLS = 15
-#: ...nor one whose cells lie further than this off its line, RMS, m...
-RUN_RMS_M = 0.010
+#: ...nor one whose points lie further off its line than the part's noise
+#: explains (`Run.excess`, RMS, m: the share of their scatter the noise
+#: model leaves over)...
+RUN_RMS_M = 0.008
 #: ...nor one bowed more than this over its length (the sagitta of the
-#: parabola fitted along it), m: a round room's wall.
+#: parabola fitted along it, m) past three of the bow's own standard error:
+#: a round room's wall...
 RUN_SAG_M = 0.012
 #: ...nor one further off what the axes and the heading's model predict
 #: than three of its standard deviations, at least GATE_MIN_RAD and at most
-#: GATE_MAX_RAD (`WallHeading`).
+#: GATE_MAX_RAD (`WallHeading`)...
 GATE_MIN_RAD = math.radians(1.0)
 GATE_MAX_RAD = math.radians(10.0)
+#: ...and a frame whose runs disagree with each other, on the quarter turn,
+#: by more than three of their joint standard deviations, at least this,
+#: is refused whole (`disagree`): one of them is no wall of the building.
+DISAGREE_MIN_RAD = math.radians(1.0)
+#: THE DOUBT. Frames whose walls all agree with each other and none with
+#: what the axes and the model predict, refused (`off_axis`) for this long
+#: running, at least `DOUBT_FRAMES` of them within `DOUBT_SPREAD_RAD` of
+#: their median, say the belief is wrong: the model's error is opened to
+#: take them (`WallHeading.see`). MEASURED in a made scene: a 3 deg face
+#: alone after a 30 s gap turned the belief 3 deg, and the room's true walls
+#: were refused for the next 60 s without it.
+DOUBT_S = 3.0
+DOUBT_FRAMES = 10
+DOUBT_SPREAD_RAD = math.radians(1.0)
 
 # THE HEADING'S MODEL (`WallHeading`): the error is the gyro's offset times
 # the time it turned unheld plus its scale error times its turn (MEASURED,
@@ -72,8 +94,9 @@ PRIOR_SCALE = 0.005
 WALK_BIAS = math.radians(0.01) / math.sqrt(600.0)
 WALK_SCALE = 1e-5
 #: One run's direction, 1 sigma, rad, for a run a metre long (a longer one
-#: weighs as its length): MEASURED on s_store k1's frames against the truth,
-#: runs 1.5 m and longer read 0.09 deg at the median, 0.22 at p90.
+#: weighs as its length), over its fit's own: MEASURED on s_store k1's
+#: frames against the truth, runs 1.5 m and longer read 0.09 deg at the
+#: median, 0.22 at p90.
 RUN_SD_RAD = math.radians(0.15)
 #: The heading as known from outside, 1 sigma, rad: the commissioned start
 #: (a body put where it boots), a station's fix (its tags' look).
@@ -84,6 +107,8 @@ FIX_SD_RAD = math.radians(1.0)
 HELD_RAD = 1e-9
 #: The axes before any wall: unknown on the quarter turn, 1 sigma, rad.
 AXES_SD_RAD = math.radians(45.0)
+#: Where the eye stands over the floor when its caller does not say, m.
+EYE_Z_M = 1.26
 
 
 def wrap_quarter(a):
@@ -92,30 +117,57 @@ def wrap_quarter(a):
   return a - q * np.round(a / q) if isinstance(a, np.ndarray) else a - q * round(a / q)
 
 
+class Faces(NamedTuple):
+  """A frame's vertical faces (`faces`): the middles of its face cells
+  (m, 2), each cell's noise across the floor (m, 2: the part's sigma along
+  its rays, horizontal, as a vector along them), and the points the cells
+  hold (k, 2), which cell each is in, and each one's noise likewise."""
+  cells: np.ndarray
+  cray: np.ndarray
+  pts: np.ndarray
+  of: np.ndarray
+  ray: np.ndarray
+
+  def __len__(self) -> int:
+    return len(self.cells)
+
+
 class Run(NamedTuple):
   """A straight run of face in a frame: its direction (rad, in the frame,
-  in (-90, 90] deg: a line has no sign), its length, how far its cells lie
-  off its line (RMS) and how far it bows (the sagitta), m, its cells and
-  its middle in the frame."""
+  in (-90, 90] deg: a line has no sign), its length, how far its points lie
+  off its line (RMS) and how much of that the part's noise leaves over
+  (`excess`), how far it bows (the sagitta) and that bow's standard error,
+  m, its cells, its middle in the frame, and its direction's standard
+  deviation from its own fit, rad."""
   angle: float
   length: float
   rms: float
   sag: float
   cells: int
   mid: tuple[float, float]
+  excess: float = 0.0
+  sag_se: float = 0.0
+  sd: float = 0.0
 
 
-def faces(points: np.ndarray, eye=(0.0, 0.0)) -> np.ndarray:
-  """The middles (m, 2) of the floor cells a levelled frame's points (n, 3:
-  forward, left, up over the floor) stand up in by `FACE_RISE_M` or more,
-  within `FACE_RANGE_M` of the eye: the frame's vertical faces."""
+def faces(points: np.ndarray, eye=(0.0, 0.0, EYE_Z_M), noise_k: float = NOISE_K,
+          noise_frac: float = 0.0) -> Faces:
+  """The floor cells a levelled frame's points (n, 3: forward, left, up
+  over the floor) stand up in by `FACE_RISE_M` or more, within
+  `FACE_RANGE_M` of the eye (`eye`: forward, left, up): the frame's vertical
+  faces, with the part's noise along each ray (`noise_k` t^2 + `noise_frac`
+  t at t m, `perception.depth`'s model -- its bound: off the axis a ray's
+  is less)."""
+  none = Faces(np.zeros((0, 2)), np.zeros((0, 2)), np.zeros((0, 2)), np.zeros(0, np.int64), np.zeros((0, 2)))
   if not len(points):
-    return np.zeros((0, 2))
+    return none
+  ex, ey = float(eye[0]), float(eye[1])
+  ez = float(eye[2]) if len(eye) > 2 else EYE_Z_M
   z = points[:, 2]
-  far = np.hypot(points[:, 0] - eye[0], points[:, 1] - eye[1])
+  far = np.hypot(points[:, 0] - ex, points[:, 1] - ey)
   p = points[(z >= FACE_MIN_Z) & (z <= FACE_MAX_Z) & (far <= FACE_RANGE_M)]
   if not len(p):
-    return np.zeros((0, 2))
+    return none
   ij = np.floor(p[:, :2] / FACE_CELL_M).astype(np.int64)
   key = ij[:, 0] * 1_000_003 + ij[:, 1]
   uniq, inv = np.unique(key, return_inverse=True)
@@ -123,16 +175,32 @@ def faces(points: np.ndarray, eye=(0.0, 0.0)) -> np.ndarray:
   hi = np.full(len(uniq), -np.inf)
   np.minimum.at(lo, inv, p[:, 2])
   np.maximum.at(hi, inv, p[:, 2])
-  n = np.bincount(inv, minlength=len(uniq)).astype(float)
-  sx = np.bincount(inv, weights=p[:, 0], minlength=len(uniq))
-  sy = np.bincount(inv, weights=p[:, 1], minlength=len(uniq))
   up = (hi - lo) >= FACE_RISE_M
-  return np.stack([sx[up] / n[up], sy[up] / n[up]], axis=1)
+  if not up.any():
+    return none
+  dx, dy, dz = p[:, 0] - ex, p[:, 1] - ey, p[:, 2] - ez
+  t = np.sqrt(dx * dx + dy * dy + dz * dz)
+  sig = noise_k * t * t + noise_frac * t                      # sigma along the ray, m
+  ray = np.stack([sig * dx / np.maximum(t, 1e-6), sig * dy / np.maximum(t, 1e-6)], axis=1)
+  n = np.bincount(inv, minlength=len(uniq)).astype(float)
+  cx = np.bincount(inv, weights=p[:, 0], minlength=len(uniq)) / n
+  cy = np.bincount(inv, weights=p[:, 1], minlength=len(uniq)) / n
+  rx = np.bincount(inv, weights=ray[:, 0], minlength=len(uniq)) / n
+  ry = np.bincount(inv, weights=ray[:, 1], minlength=len(uniq)) / n
+  idx = np.full(len(uniq), -1, np.int64)
+  idx[up] = np.arange(int(up.sum()))
+  keep = up[inv]
+  return Faces(np.stack([cx[up], cy[up]], axis=1), np.stack([rx[up], ry[up]], axis=1),
+               p[keep, :2].copy(), idx[inv[keep]], ray[keep])
 
 
 def _fit(xy: np.ndarray):
-  """The total-least-squares line through cells: (direction, RMS off it,
-  sagitta, length, middle)."""
+  """The total-least-squares line through points: (direction, RMS off it,
+  sagitta, length, middle, the sagitta's standard error, the direction's
+  standard deviation, the residuals). ⚠ Bare: with the part's noise along
+  the rays taken out of the scatter first, the heading locked out at the
+  datasheet's 2 % (s_store k1's frames: 7 % of frames taken, against 56 %
+  bare; SimNotes, "The heading from the walls")."""
   m = xy.mean(axis=0)
   d = xy - m
   sxx, syy, sxy = float(np.sum(d[:, 0] * d[:, 0])), float(np.sum(d[:, 1] * d[:, 1])), float(np.sum(d[:, 0] * d[:, 1]))
@@ -141,8 +209,11 @@ def _fit(xy: np.ndarray):
   u = d[:, 0] * c + d[:, 1] * s
   v = -d[:, 0] * s + d[:, 1] * c
   length = float(u.max() - u.min())
-  rms = float(math.sqrt(np.sum(v * v) / len(v)))
-  sag = 0.0
+  ss = float(np.sum(v * v))
+  rms = float(math.sqrt(ss / len(v)))
+  spread = float(np.sum(u * u))
+  sd = math.sqrt(ss / max(len(v) - 2, 1) / spread) if spread > 0 else math.inf
+  sag, sag_se = 0.0, 0.0
   if len(u) >= 5 and length > 0:
     # v = a + b u + k u^2: the bow is k (L/2)^2 over the run's own middle
     uc = u - 0.5 * (u.max() + u.min())
@@ -150,8 +221,11 @@ def _fit(xy: np.ndarray):
     ata = np.einsum("ni,nj->ij", A, A)
     atv = np.einsum("ni,n->i", A, v)
     try:
-      k = float(np.linalg.solve(ata, atv)[2])
-      sag = abs(k) * (length / 2) ** 2
+      coef = np.linalg.solve(ata, atv)
+      r = v - np.einsum("ni,i->n", A, coef)
+      var_k = float(np.sum(r * r)) / max(len(v) - 3, 1) * float(np.linalg.inv(ata)[2, 2])
+      sag = abs(float(coef[2])) * (length / 2) ** 2
+      sag_se = math.sqrt(max(var_k, 0.0)) * (length / 2) ** 2
     except np.linalg.LinAlgError:
       sag = math.inf
   if ang <= -math.pi / 2:
@@ -159,22 +233,32 @@ def _fit(xy: np.ndarray):
   elif ang > math.pi / 2:
     ang -= math.pi
   mid = (float(m[0] + c * 0.5 * (u.max() + u.min())), float(m[1] + s * 0.5 * (u.max() + u.min())))
-  return ang, rms, sag, length, mid
+  return ang, rms, sag, length, mid, sag_se, sd, v
 
 
-def runs(cells: np.ndarray) -> list[Run]:
+def _band(f: Faces, idx: np.ndarray, a: float) -> np.ndarray:
+  """How far off a line at `a` each of the cells `idx` may lie: `INLIER_M`,
+  or `INLIER_SDS` of the part's noise across the line where that is wider."""
+  across = np.abs(-f.cray[idx, 0] * math.sin(a) + f.cray[idx, 1] * math.cos(a))
+  return np.maximum(INLIER_M, INLIER_SDS * across)
+
+
+def runs(f: Faces) -> list[Run]:
   """A frame's straight runs of face, longest line first: each direction
   over half a turn (`SEARCH_STEP_RAD`) bins the cells' offsets along its
   normal (`OFFSET_BIN_M`), the fullest pair of bins is a line, its cells
-  within `INLIER_M` split where they part by `RUN_GAP_M`, its longest
-  stretch fitted afresh; that line's cells are taken out and the next
-  sought, `MAX_RUNS` at most."""
+  within `_band` split where they part by `RUN_GAP_M`, and its longest
+  stretch's POINTS fitted afresh and judged against the part's noise
+  across it; that line's cells are taken out and the next sought,
+  `MAX_RUNS` at most."""
   out: list[Run] = []
-  left = cells
+  left = np.arange(len(f.cells))
   angs = np.arange(0.0, math.pi, SEARCH_STEP_RAD)
   nx, ny = -np.sin(angs), np.cos(angs)
+  owner = np.zeros(len(f.cells), bool)
   while len(out) < MAX_RUNS and len(left) >= RUN_MIN_CELLS:
-    off = left[:, 0][None, :] * nx[:, None] + left[:, 1][None, :] * ny[:, None]
+    xy = f.cells[left]
+    off = xy[:, 0][None, :] * nx[:, None] + xy[:, 1][None, :] * ny[:, None]
     lo = float(off.min())
     b = np.floor((off - lo) / OFFSET_BIN_M).astype(np.int64)
     nb = int(b.max()) + 2
@@ -185,34 +269,41 @@ def runs(cells: np.ndarray) -> list[Run]:
     if pair[i, j] < RUN_MIN_CELLS:
       break
     d0 = lo + (j + 1) * OFFSET_BIN_M
-    on = np.abs(off[i] - d0) <= INLIER_M
-    a = angs[i]
+    a = float(angs[i])
+    on = np.abs(off[i] - d0) <= _band(f, left, a)
     if int(on.sum()) >= 3:
       # ...the line fitted afresh to its cells and its cells taken again: the
       # search's step is coarser than a long run's own direction
-      a, _, _, _, (mx, my) = _fit(left[on])
-      on = np.abs(-(left[:, 0] - mx) * math.sin(a) + (left[:, 1] - my) * math.cos(a)) <= INLIER_M
-    u = left[on, 0] * math.cos(a) + left[on, 1] * math.sin(a)
+      a, _, _, _, (mx, my), _, _, _ = _fit(xy[on])
+      on = np.abs(-(xy[:, 0] - mx) * math.sin(a) + (xy[:, 1] - my) * math.cos(a)) <= _band(f, left, a)
+    u = xy[on, 0] * math.cos(a) + xy[on, 1] * math.sin(a)
     order = np.argsort(u, kind="stable")
-    us = u[order]
-    cuts = np.flatnonzero(np.diff(us) > RUN_GAP_M) + 1
+    cuts = np.flatnonzero(np.diff(u[order]) > RUN_GAP_M) + 1
     pieces = np.split(order, cuts)
     best = max(pieces, key=lambda p: (float(u[p].max() - u[p].min()), len(p)))
-    pts = left[on][best]
-    if len(pts) >= 3:
-      ang, rms, sag, length, mid = _fit(pts)
-      out.append(Run(ang, length, rms, sag, len(pts), mid))
+    cells = left[on][best]
+    if len(cells) >= 3:
+      owner[:] = False
+      owner[cells] = True
+      mine = owner[f.of]
+      pts = f.pts[mine]
+      ang, rms, sag, length, mid, sag_se, sd, v = _fit(pts)
+      # ...and what the part's noise explains of the points' scatter across it
+      across = -f.ray[mine, 0] * math.sin(ang) + f.ray[mine, 1] * math.cos(ang)
+      excess = math.sqrt(max(0.0, float(np.mean(v * v)) - float(np.mean(across * across))))
+      out.append(Run(ang, length, rms, sag, len(cells), mid, excess, sag_se, sd))
     left = left[~on]
   return out
 
 
 def judge(run: Run, axis: float | None, gate: float = GATE_MAX_RAD) -> str:
-  """A run's verdict: `short`, `crooked` (off its line, or bowed), `off_axis`
-  (further than `gate` from the nearest of the axes, `axis` their direction
-  in the frame), else `wall`."""
+  """A run's verdict: `short`, `crooked` (off its line past the part's
+  noise, or bowed past its own error), `off_axis` (further than `gate` from
+  the nearest of the axes, `axis` their direction in the frame), else
+  `wall`."""
   if run.length < RUN_MIN_M or run.cells < RUN_MIN_CELLS:
     return "short"
-  if run.rms > RUN_RMS_M or run.sag > RUN_SAG_M:
+  if run.excess > RUN_RMS_M or run.sag > RUN_SAG_M + 3.0 * run.sag_se:
     return "crooked"
   if axis is not None and abs(wrap_quarter(run.angle - axis)) > gate:
     return "off_axis"
@@ -222,19 +313,21 @@ def judge(run: Run, axis: float | None, gate: float = GATE_MAX_RAD) -> str:
 class Seen(NamedTuple):
   """One frame's verdict (`WallHeading.see`): `why` -- `turned` (the belief
   turned by `turn`, rad, its walls taken), `no_axes` (no heading known yet:
-  nothing can teach the axes), `no_face`, `short`, `crooked` or
-  `off_axis` (the best refusal of its runs) -- the turn, the heading's
+  nothing can teach the axes), `no_face`, `short`, `crooked`, `off_axis` or
+  `disagree` (the best refusal of its runs) -- the turn, the heading's
   error its walls and model read (the belief less the truth, rad, or None),
-  the gate it was judged at, and its runs' verdicts."""
+  the gate it was judged at, its runs' verdicts, and the longest wall it
+  took, m."""
   why: str
   turn: float
   error: float | None
   gate: float
   verdicts: tuple[str, ...]
+  length: float = 0.0
 
 
 #: The refusals, best first: the one a frame is said to have met.
-REFUSALS = ("off_axis", "crooked", "short", "no_face")
+REFUSALS = ("disagree", "off_axis", "crooked", "short", "no_face")
 
 
 def _mul(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -248,11 +341,12 @@ class WallHeading:
   quarter turn), the belief's heading error (`e`, the belief less the
   truth), and the gyro's offset and scale error left in it (`b`, `s`). The
   axes are never told: a heading known from outside (`known`: the
-  commissioned start, a station's fix) sets `e` near zero, and the walls
+  commissioned start; `fixed`: a station's fix) sets `e`, and the walls
   seen after it teach `alpha` as well as the heading allows -- and later
   walls, seen after more time and more turning, the gyro's own offset and
   scale, so the gyro carries the heading the better between walls. Each
-  frame's error is turned out of the belief (and `e` with it)."""
+  frame's error is turned out of the belief (and `e` with it). What a
+  stand-up and a true death forget is `forget`'s."""
 
   def __init__(self) -> None:
     #: (alpha, e, b, s) and their covariance.
@@ -267,6 +361,9 @@ class WallHeading:
     self.taught = False
     #: Every verdict, counted.
     self.counts: dict[str, int] = {}
+    #: The frames refused `off_axis` since a wall was last taken, each with
+    #: what its walls said against the prediction, (t, rad): `DOUBT_S`.
+    self.doubts: list[tuple[float, float]] = []
 
   @property
   def axis(self) -> float | None:
@@ -281,6 +378,51 @@ class WallHeading:
     self.P[1, 1] = sd * sd
     self.known_t = float(t)
     self.last = (float(heading), float(t))
+
+  def fixed(self, t: float, before: float, after: float, sd: float = FIX_SD_RAD) -> bool:
+    """A station's fix moved the belief's heading from `before` to `after`
+    (the station's, within `sd`): what the walls held is weighed against
+    it, and the belief left at `after`. A fix further from what the axes
+    and the model held than three of their joint standard deviations says
+    the axes were wrong -- the commissioned station outranks them -- and
+    they are forgotten, to be taught again from the next wall. Returns
+    whether the axes were kept."""
+    if self.known_t is None:
+      self.known(t, after, sd)
+      return True
+    self._predict(before, t)
+    z = math.remainder(before - after, math.tau)  # the error the station says the belief had
+    S = float(self.P[1, 1]) + sd * sd
+    innov = z - float(self.x[1])
+    kept = not self.taught or abs(innov) <= 3.0 * math.sqrt(S)
+    if not kept:
+      self.forget()
+      self.known(t, after, sd)
+      return False
+    k = self.P[:, 1] / S
+    self.x = self.x + k * innov
+    self.P = self.P - np.outer(k, self.P[1, :])
+    # ...and the belief moved to `after`: its error moves with it
+    self.x[1] -= z
+    self.x[0] = wrap_quarter(self.x[0])
+    self.known_t = float(t)
+    self.last = (float(after), float(t))
+    return True
+
+  def forget(self, parts: bool = False) -> None:
+    """The building's axes forgotten (a stand-up, a true death: knowledge of
+    the world, gone with the map), and with `parts` (a true death: a new
+    robot) the gyro's offset and scale too, back to the datasheet's."""
+    self.taught = False
+    self.x[0] = 0.0
+    self.P[0, :] = 0.0
+    self.P[:, 0] = 0.0
+    self.P[0, 0] = AXES_SD_RAD ** 2
+    if parts:
+      self.x[2:] = 0.0
+      self.P[2:, :] = 0.0
+      self.P[:, 2:] = 0.0
+      self.P[2, 2], self.P[3, 3] = PRIOR_BIAS ** 2, PRIOR_SCALE ** 2
 
   def _predict(self, heading: float, t: float) -> None:
     """The model carried from the last frame: the gyro turned the belief
@@ -306,48 +448,93 @@ class WallHeading:
     sd = math.sqrt(self.P[0, 0] + 2 * self.P[0, 1] + self.P[1, 1] + RUN_SD_RAD ** 2)
     return min(max(3.0 * sd, GATE_MIN_RAD), GATE_MAX_RAD)
 
-  def see(self, cells: np.ndarray, heading: float, t: float) -> Seen:
-    """One levelled frame's face cells (`faces`), the believed heading and
-    the time: the turn to believe and why."""
-    found = runs(cells)
+  def see(self, f: Faces, heading: float, t: float) -> Seen:
+    """One levelled frame's faces (`faces`), the believed heading and the
+    time: the turn to believe and why."""
+    found = runs(f)
     if self.known_t is None:
       return self._said(Seen("no_axes", 0.0, None, GATE_MAX_RAD, tuple(judge(r, None) for r in found)))
     self._predict(heading, t)
-    verdicts = []
-    took = 0
-    for r in found:
-      v = judge(r, None)
-      if v == "wall":
-        o = heading + r.angle
-        gate = self.gate() if self.taught else GATE_MAX_RAD
-        y = wrap_quarter(o - self.x[0] - self.x[1])
-        if self.taught and abs(y) > gate:
-          v = "off_axis"
-        else:
-          if not self.taught:
-            # ...the first wall says where the axes lie, as well as the
-            # heading is known: on the quarter turn nearest the belief's
-            self.x[0] = wrap_quarter(o - self.x[1])
-            self.taught = True
-            y = 0.0
-          h = np.array([1.0, 1.0, 0.0, 0.0])
-          ph = np.einsum("ij,j->i", self.P, h)
-          S = float(h @ ph) + RUN_SD_RAD ** 2 / max(r.length, 0.1)
-          k = ph / S
-          self.x = self.x + k * y
-          self.P = self.P - np.outer(k, ph)
-          self.x[0] = wrap_quarter(self.x[0])
-          took += 1
-      verdicts.append(v)
+    gate = self.gate() if self.taught else GATE_MAX_RAD
+    verdicts = [judge(r, None) for r in found]
+    # ...each wall's direction against the axes as predicted, and its weight
+    base = float(self.x[0] + self.x[1]) if self.taught else None
+    cand, wide = [], []
+    for n, (r, v) in enumerate(zip(found, verdicts)):
+      if v != "wall":
+        continue
+      o = heading + r.angle
+      ref = base if base is not None else heading + found[next(i for i, w in enumerate(verdicts) if w == "wall")].angle
+      y = wrap_quarter(o - ref)
+      if self.taught and abs(y) > gate:
+        verdicts[n] = "off_axis"
+        wide.append(y)
+        continue
+      cand.append((n, o, y, RUN_SD_RAD ** 2 / max(r.length, 0.1) + r.sd ** 2))
+    # ...and walls that disagree with each other: one of them is none
+    for a in range(len(cand)):
+      for b in range(a + 1, len(cand)):
+        if abs(wrap_quarter(cand[a][2] - cand[b][2])) > max(DISAGREE_MIN_RAD, 3.0 * math.sqrt(cand[a][3] + cand[b][3])):
+          for n, *_ in cand:
+            verdicts[n] = "disagree"
+          cand = []
+          break
+      if not cand:
+        break
+    took = 0.0
+    for n, o, _, R in cand:
+      if not self.taught:
+        # ...the first wall says where the axes lie, as well as the heading
+        # is known: on the quarter turn nearest the belief's
+        self.x[0] = wrap_quarter(o - self.x[1])
+        self.taught = True
+      y = wrap_quarter(o - self.x[0] - self.x[1])
+      h = np.array([1.0, 1.0, 0.0, 0.0])
+      ph = np.einsum("ij,j->i", self.P, h)
+      k = ph / (float(h @ ph) + R)
+      self.x = self.x + k * y
+      self.P = self.P - np.outer(k, ph)
+      self.x[0] = wrap_quarter(self.x[0])
+      took = max(took, found[n].length)
     verdicts = tuple(verdicts)
     if not took:
       why = next((w for w in REFUSALS if w in verdicts), "no_face")
-      return self._said(Seen(why, 0.0, None, self.gate(), verdicts))
+      if why == "off_axis" and not cand:
+        self._doubt(t, wide)
+      elif why == "disagree":
+        self.doubts = []
+      return self._said(Seen(why, 0.0, None, gate, verdicts))
+    self.doubts = []
     err = float(self.x[1])
     # ...the error turned out of the belief, and out of the model with it
     self.x[1] = 0.0
     self.last = (heading - err, t)
-    return self._said(Seen("turned", -err, err, self.gate(), verdicts))
+    return self._said(Seen("turned", -err, err, gate, verdicts, took))
+
+  def _doubt(self, t: float, ys: list[float]) -> None:
+    """A frame's walls all refused off the prediction (`ys`, rad): kept
+    while they agree, and once they have agreed `DOUBT_S` running, the
+    model's error opened to take them -- the next such frame is taken."""
+    y = float(np.median(ys))
+    if max(abs(wrap_quarter(v - y)) for v in ys) > DOUBT_SPREAD_RAD:
+      self.doubts = []
+      return
+    self.doubts.append((float(t), y))
+    med = float(np.median([d[1] for d in self.doubts]))
+    if any(abs(wrap_quarter(d[1] - med)) > DOUBT_SPREAD_RAD for d in self.doubts):
+      self.doubts = [d for d in self.doubts if abs(wrap_quarter(d[1] - y)) <= DOUBT_SPREAD_RAD]
+      return
+    if (len(self.doubts) >= DOUBT_FRAMES and self.doubts[-1][0] - self.doubts[0][0] >= DOUBT_S
+        and abs(med) + GATE_MIN_RAD <= GATE_MAX_RAD):
+      # ...and what the walls it took last taught of the gyro's offset with
+      # it: a wrong take over a long gap is mostly a wrong offset, and held
+      # sure, the walls taken after it could not pull it back
+      pe, pb = max(float(self.P[1, 1]), ((abs(med) + GATE_MIN_RAD) / 3.0) ** 2), max(float(self.P[2, 2]), PRIOR_BIAS ** 2)
+      self.P[1:3, :] = 0.0
+      self.P[:, 1:3] = 0.0
+      self.P[1, 1], self.P[2, 2] = pe, pb
+      self.doubts = []
+      self.counts["doubted"] = self.counts.get("doubted", 0) + 1
 
   def _said(self, seen: Seen) -> Seen:
     self.counts[seen.why] = self.counts.get(seen.why, 0) + 1
@@ -356,7 +543,7 @@ class WallHeading:
   def kept_state(self) -> dict:
     return {"x": self.x.tolist(), "P": self.P.tolist(), "knownT": self.known_t,
             "last": None if self.last is None else list(self.last), "taught": self.taught,
-            "counts": dict(self.counts)}
+            "counts": dict(self.counts), "doubts": [list(d) for d in self.doubts]}
 
   def restore_kept(self, state: dict) -> None:
     fresh = WallHeading()
@@ -367,3 +554,4 @@ class WallHeading:
     self.last = None if last is None else (float(last[0]), float(last[1]))
     self.taught = bool(state.get("taught", False))
     self.counts = dict(state.get("counts", {}))
+    self.doubts = [(float(d[0]), float(d[1])) for d in state.get("doubts", [])]
