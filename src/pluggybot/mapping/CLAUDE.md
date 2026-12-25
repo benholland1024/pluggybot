@@ -33,8 +33,9 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 - ⚠ **Under `sensors="cameras"` there is no matcher and no scan** (#837;
   SimNotes, "The switch"): the belief is the legs' and the IMU's, corrected
-  only by a station's fix; the D435 maps, each level frame a scan from its
-  eye into this update (`HumanoidMission._fold_map`, `MAP_BIN_RAD`): a wall
+  by a station's fix and, in heading alone, by the walls (below); the D435
+  maps, each level frame a scan from its eye into this update
+  (`HumanoidMission._fold_map`, `MAP_BIN_RAD`): a wall
   stays until a ray passes through its cell, ⚠ nearer than a bearing's first
   return (the blind strip: about 0.57 m ahead of the pelvis) a cell is freed
   by rays passing over it, never measured, and a wall there never cleared,
@@ -191,6 +192,48 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   laid over, and refused the scans that re-lay an eroded wall. ⚠ No BLAS
   product (einsum's own loop); the field is kept state. ⚠
   `Navigator(match=False)` is a measurement's switch, never a deployment's.
+
+## The heading from the walls (`walls.py`, #837 lane C; SimNotes, "The heading from the walls")
+
+- ⚠ **Under `sensors="cameras"` alone, once a level frame, BEFORE its points
+  reach the layer or the map** (`HumanoidMission._walls_turn`, in
+  `_layer_step` ahead of `_fold_low` and `_fold_map`): it turns the belief's
+  heading and never its place. Under the LIDAR `HumanoidMission.walls` is
+  None and nothing of it runs.
+- ⚠ **It rests on an ASSUMPTION: a building's walls are square to each
+  other** (every wall of the served house is, `home/world.py` `_wall_run`, so
+  this world cannot refute it). A face off the axes is refused (`off_axis`,
+  `disagree`), never turned to.
+- ⚠ **Its gates are the part's noise, never a number tuned on a flight**:
+  each face is judged against the camera's own `noise_k` at its range from
+  the eye's 3-D place (`faces(eye=, noise_k=)`); the fit is BARE total least
+  squares (with the noise taken out of the scatter the heading locked out at
+  the datasheet's 2 %: `_fit`).
+- ⚠ **The axes are never told, and are taught by no run under
+  `TEACH_MIN_M`** (1.5 m: a 0.84 m run 3.3 deg off taught them wrong, and
+  every true wall after was refused). The heading is told only by the
+  commissioned start (`known`, at `_build_drivers`) and a station's fix
+  (`fixed`).
+- ⚠ **What forgets what** (a default for Ben): a stand-up and a true death
+  forget the axes (`Body.forget_world`, `WallHeading.forget`), a true death
+  the gyro's offset and scale too (`new_robot=True`); a station's fix keeps
+  both when it agrees with them and forgets the axes when it does not
+  (`wallAxes` on its `fixed` row).
+- ⚠ **The doubt reopens the heading and the gyro's offset, never the axes**
+  (`_doubt`, `DOUBT_S` 3 s of `DOUBT_FRAMES` agreeing `off_axis` frames):
+  without the offset reopened, a wrong take was pulled back and the error
+  drifted on to 1.1 deg, the offset held sure. ⚠ It RUNS: a gap over
+  `DOUBT_S` starts a new one, a known heading, a fix or a forgetting ends
+  it, and one run its length past the widest gate is ended, never kept (a
+  slanted wall stood before grew it every frame, into the save). A fix that
+  forgets the axes reopens the offset too.
+- ⚠ **What the heading hold learns at a rest comes off the walls' offset**
+  (`WallHeading.held`, every frame, off `odo.hold.bias`): the walls' offset
+  is what the hold leaves, or it counts the hold's again after every rest.
+- Every frame's verdict is counted (`WallHeading.counts`, the drift samples'
+  `matched` as `walls_<why>`); a turn of `WALLS_TOLD_RAD` (1 deg) or more is a
+  `walls` belief event, a `drift` row. Its state rides `kept_state`
+  (`wallHeading`).
 
 ## Walking into the unknown, and places
 

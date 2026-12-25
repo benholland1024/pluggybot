@@ -232,6 +232,13 @@ def child(cfg: dict, trace_path: Path) -> None:
   from pluggybot.perception import lidar as lidar_mod
   from pluggybot.perception import tags
 
+  if cfg.get("sensors", "lidar") != "lidar":
+    # ...every robot of the day on the named stack (#837: the camera stack's
+    # rules ride a save too), as an instrument's `body_kw` names it
+    import functools
+
+    from pluggybot import lifecycle
+    lifecycle.body_for = functools.partial(lifecycle.body_for, sensors=cfg["sensors"])
   out = open(trace_path, "w")
 
   def log(**row):
@@ -580,6 +587,8 @@ def main() -> int:
   ap.add_argument("--drain-at", type=float, default=120.0)
   ap.add_argument("--restart-after", type=float, default=30.0,
                   help="--pair: sim s from a death to the stand-up")
+  ap.add_argument("--sensors", choices=("lidar", "cameras"), default="lidar",
+                  help="#837: the stack every robot flies on (`navigator.SENSORS`)")
   ap.add_argument("--out", default=None)
   ap.add_argument("--compare", default=None, metavar="DIR")
   ap.add_argument("--resume-at", type=float, default=None, metavar="T",
@@ -614,6 +623,8 @@ def main() -> int:
   cfg = {"world": world, "pack": args.pack, "simS": args.sim_s,
          "errand": args.errand, "nthreads": args.nthreads, "economy": args.economy,
          "batteryFraction": args.battery_fraction}
+  if args.sensors != "lidar":
+    cfg["sensors"] = args.sensors
   if args.pair:
     cfg.update(pair=True, fallAt=args.fall_at,
                drainAt=args.drain_at, restartAfterS=args.restart_after,

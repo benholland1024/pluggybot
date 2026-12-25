@@ -1830,10 +1830,12 @@ class HubLifecycle:
       for rec in events:
         if rec["seq"] > self._belief_seen:
           if rec["why"] == "fixed" and rec.get("dropped"):
-            # ...and the matcher's verdicts count afresh: a sample's are since
-            # this, never the new map's less the old's
+            # ...and a sample's verdicts are since this, never the new map's
+            # less the old's: the matcher's start again at the fix (any it
+            # took since, the period's), the walls' (#837) run on through it
             self.floor_explored, self.blacklist = False, set()
-            self._drift_counts = {}
+            self._drift_counts = {k: n for k, n in self.body.match_counts.items()
+                                  if k.startswith("walls_")}
           self._emit(self._drift_row(rec))
           self._tell_belief(rec)
       self._belief_seen = events[-1]["seq"]
@@ -2075,7 +2077,7 @@ class HubLifecycle:
     self._owed.clear()
     self._open_charge, self._break_owed = None, False
     archived = self.ledger.archive(start=self.start_points)
-    self._forget_world()
+    self._forget_world(new_robot=True)
     if self.thoughts is not None:
       archived["thoughts"] = self.thoughts.archive()
     if self.metabolism is not None:
@@ -2125,11 +2127,11 @@ class HubLifecycle:
                 # where nothing was, as every true death before it
                 **({"granted": self.start_points} if self.start_points else {})})
 
-  def _forget_world(self) -> None:
+  def _forget_world(self, new_robot: bool = False) -> None:
     """Its map and the places it found gone (`Body.forget_world`), and the
-    explore that laid them with them: a true death (#419) and a stand-up
-    (#572)."""
-    self.body.forget_world()
+    explore that laid them with them: a true death (`new_robot`, #419) and
+    a stand-up (#572)."""
+    self.body.forget_world(new_robot=new_robot)
     self.floor_explored = False
     self.blacklist = set()
 

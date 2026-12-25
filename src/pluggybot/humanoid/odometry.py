@@ -46,7 +46,8 @@ from pluggybot.perception.imu import HeadingHold
 #: but a SHUFFLE lifts it under a centimetre: at 1 cm the first stride of a
 #: short step was read as the planted foot moving, 4.3 cm of 13.6 lost, and
 #: a sideways walk 21 % short (7 % at 3 mm, forward and turning unchanged;
-#: #525). Swapped between two feet both down, nothing is lost.
+#: #525). Swapped between two feet both down, nothing more is lost than the
+#: tick it swaps on, which only `StanceOdometry.exact` counts.
 SWAP_M = 0.003
 #: ...or, where the ground under the soles differs by more than `STEP_M`
 #: (a stair's riser, not a floor's unevenness), once the other is this much
@@ -114,8 +115,20 @@ class StanceOdometry:
 
   def __init__(self, self_model: SelfModel, attitude, x: float = 0.0, y: float = 0.0,
                z: float | None = None, terrain=None, felt=None, ground_at=None,
-               clock=None, settled=None):
+               clock=None, settled=None, exact: bool = False):
     self.sm = self_model
+    #: Its step's exact arithmetic (#837, under `sensors="cameras"` only:
+    #: the LIDAR's matcher hides both faults, and fixing them there changes
+    #: the deployed design): the planted corner's two places each laid
+    #: through its own tick's heading -- laid through the later one, a pelvis
+    #: turning over a planted sole read a move of its corner's offset per
+    #: radian, a quarter turn in place 0.33 m -- and the tick the planted
+    #: foot changes counted off the foot it leaves -- counted as nothing,
+    #: every step lost a tick's move: 3.0-3.9 % of the way at every speed
+    #: and arc on the bare floor (SimNotes, "The legs' two faults").
+    self.exact = exact
+    #: ...and the heading the held corner was last laid through (`exact`).
+    self._laid: float | None = None
     self.att = attitude
     self.x, self.y = float(x), float(y)
     #: The pelvis's height, m, over the floor it booted on: None until the
@@ -165,6 +178,11 @@ class StanceOdometry:
     self.corrected += (float(x) - self.x, float(y) - self.y, turn)
     self.x, self.y = float(x), float(y)
     self.offset += turn
+    if self._laid is not None:
+      # ...a word on the heading turns the frame the held corner was laid
+      # in, never the body: laid through the old heading, a correction read
+      # as a move
+      self._laid += turn
 
   def _soles(self, q: np.ndarray, gravity_b: np.ndarray) -> np.ndarray:
     """Each sole's bottom middle relative to the pelvis, in the pelvis's
@@ -227,7 +245,9 @@ class StanceOdometry:
                                    and soles[self.foot, 2] - soles[near, 2] > SWAP_M)
       lows = self.low
     c, s = math.cos(self.yaw), math.sin(self.yaw)
-    if swap:
+    if self.exact:
+      self._exact_step(swap, near, c, s)
+    elif swap:
       self.foot, self.last = near, self.corners[near].copy()
     else:
       # The planted foot's corner on the ground moved back relative to the
@@ -247,6 +267,26 @@ class StanceOdometry:
       sole = soles[self.foot]
       self.felt(self.x + c * sole[0] - s * sole[1], self.y + s * sole[0] + c * sole[1],
                 self.z + self.low[self.foot], self.yaw)
+
+  def _exact_step(self, swap: bool, near: int, c: float, s: float) -> None:
+    """`step`'s move under `exact`: the held corner's place now, laid through
+    the heading now, less its place at the last tick, laid through that
+    tick's -- the foot it held then giving the move even on the tick it is
+    left (it was planted the tick before) -- and then the foot changed."""
+    if self.foot is not None and self.last is not None and self._laid is not None:
+      k = self._contact(self.last)
+      now, was = self.corners[self.foot, k], self.last[k]
+      c0, s0 = math.cos(self._laid), math.sin(self._laid)
+      self.x -= (c * now[0] - s * now[1]) - (c0 * was[0] - s0 * was[1])
+      self.y -= (s * now[0] + c * now[1]) - (s0 * was[0] + c0 * was[1])
+      if not swap:
+        # ...the height as before: on a flight the foot left is the one
+        # lifting off its tread
+        self.z -= now[2] - was[2]
+    if swap:
+      self.foot = near
+    self.last = self.corners[self.foot].copy()
+    self._laid = math.atan2(s, c)
 
   def _contact(self, corners: np.ndarray) -> int:
     """Which of a planted sole's corners is on the ground: its lowest --
@@ -290,7 +330,9 @@ class StanceOdometry:
             "headingAt": None if self._heading_at is None else list(self._heading_at),
             # ...and what corrections have moved it by: what its knees' memory
             # is carried by the legs alone off (#717, `KneeMemory`)
-            "corrected": [float(v) for v in self.corrected]}
+            "corrected": [float(v) for v in self.corrected]} | (
+              # ...and under `exact` the heading its held corner was laid through
+              {"laid": self._laid} if self.exact else {})
 
   def restore_kept(self, state: dict) -> None:
     self.x, self.y, self.offset = state["x"], state["y"], state["offset"]
@@ -303,4 +345,8 @@ class StanceOdometry:
     self._heading_at = None if at is None else (float(at[0]), float(at[1]))
     # ...a save from before #717 kept no knees' memory either
     self.corrected = np.array(state.get("corrected", (0.0, 0.0, 0.0)), dtype=float)
+    if self.exact:
+      # ...a save without it (another arithmetic's) counts its next tick anew
+      laid = state.get("laid")
+      self._laid = None if laid is None else float(laid)
 
