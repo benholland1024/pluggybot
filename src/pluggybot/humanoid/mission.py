@@ -1384,7 +1384,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...its heading known where it boots or is stood up: the walls' gate
     # narrow again, and the axes learnt here if none are
     if self.walls is not None:
-      self.walls.known(float(data.time))
+      self.walls.known(float(data.time), yaw)
 
   def _height_drifted(self, dz: float) -> None:
     self.odo.z += dz

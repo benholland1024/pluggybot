@@ -29,6 +29,7 @@ from pluggybot.humanoid.mission import (DEPTH_PERIOD, KNEE_Z, LOW_MIN_Z, MOTION_
                                         STAND_BACK_S, V_MIN, HumanoidMission)
 from pluggybot.humanoid import reach as reach_
 from pluggybot.humanoid.reach import AT_EASE, HOLD_SPEED
+from pluggybot.mapping import walls
 from pluggybot.mapping.frontier import FREE_THRESH
 from pluggybot.navigator import GRID_M
 from pluggybot.perception.depth import DepthFrame
@@ -2179,7 +2180,7 @@ class HumanoidBody(Body):
     self.mission._set_pose(tx, ty, tyaw)
     # ...a heading known from outside: the walls' gate narrow again (#837)
     if self.mission.walls is not None:
-      self.mission.walls.known(float(self._d.time))
+      self.mission.walls.known(float(self._d.time), tyaw, walls.FIX_SD_RAD)
     self.forget_world()
     return self.mission.belief_event("fixed", (x, y, yaw), fixture="station", tags=2,
                                      atM=round(math.hypot(seen.x - x, seen.y - y), 2),

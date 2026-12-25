@@ -48,26 +48,42 @@ RUN_MIN_M = 0.8
 #: ...nor one of fewer cells...
 RUN_MIN_CELLS = 15
 #: ...nor one whose cells lie further than this off its line, RMS, m...
-RUN_RMS_M = 0.012
+RUN_RMS_M = 0.010
 #: ...nor one bowed more than this over its length (the sagitta of the
 #: parabola fitted along it), m: a round room's wall.
 RUN_SAG_M = 0.012
-#: ...nor one further than this off the nearest axis, rad, once the gyro
-#: has carried the heading `GATE_GROW_S`... (it grows by the part's worst
-#: offset, `imu.GYRO_BIAS`, a second, to `GATE_MAX_RAD`).
-GATE_RAD = math.radians(3.0)
+#: ...nor one further off what the axes and the heading's model predict
+#: than three of its standard deviations, at least GATE_MIN_RAD and at most
+#: GATE_MAX_RAD (`WallHeading`).
+GATE_MIN_RAD = math.radians(1.0)
 GATE_MAX_RAD = math.radians(10.0)
-GATE_RATE = math.radians(0.05)
-#: A frame's runs, accepted, turn the belief by this share of what they say:
-#: five frames a second, about a second's smoothing.
-GAIN = 0.3
-#: The axes are learnt from the runs seen within this of a heading known
-#: from outside (the commissioned start, a station's fix), s: the gyro's
-#: worst offset turns it 0.5 deg in that time...
-LEARN_S = 10.0
-#: ...from at least this many frames' runs, agreeing within LEARN_SPREAD_RAD.
-LEARN_FRAMES = 5
-LEARN_SPREAD_RAD = math.radians(1.0)
+
+# THE HEADING'S MODEL (`WallHeading`): the error is the gyro's offset times
+# the time it turned unheld plus its scale error times its turn (MEASURED,
+# round 0 of #837's lane C: fitted so, 42 walks gave back each flight's own
+# drawn offset and scale at corr 0.999 and 0.997). Its prior is the part's
+# datasheet (`perception/imu.py`)...
+#: ...the offset left after calibration, rad/s (1 sigma: its stated bound)...
+PRIOR_BIAS = math.radians(0.05)
+#: ...the scale's tolerance...
+PRIOR_SCALE = 0.005
+#: ...and each drifts as a random walk this fast, per root second: the
+#: offset with temperature (0.01 deg/s in 10 min), the scale hardly.
+WALK_BIAS = math.radians(0.01) / math.sqrt(600.0)
+WALK_SCALE = 1e-5
+#: One run's direction, 1 sigma, rad, for a run a metre long (a longer one
+#: weighs as its length): MEASURED on s_store k1's frames against the truth,
+#: runs 1.5 m and longer read 0.09 deg at the median, 0.22 at p90.
+RUN_SD_RAD = math.radians(0.15)
+#: The heading as known from outside, 1 sigma, rad: the commissioned start
+#: (a body put where it boots), a station's fix (its tags' look).
+KNOWN_SD_RAD = math.radians(0.1)
+FIX_SD_RAD = math.radians(1.0)
+#: A belief's turn between two frames under this is the hold's, rad: still
+#: at rest it turns by its rounding alone (`imu.HeadingHold`, ~1e-16).
+HELD_RAD = 1e-9
+#: The axes before any wall: unknown on the quarter turn, 1 sigma, rad.
+AXES_SD_RAD = math.radians(45.0)
 
 
 def wrap_quarter(a):
@@ -190,7 +206,7 @@ def runs(cells: np.ndarray) -> list[Run]:
   return out
 
 
-def judge(run: Run, axis: float | None, gate: float = GATE_RAD) -> str:
+def judge(run: Run, axis: float | None, gate: float = GATE_MAX_RAD) -> str:
   """A run's verdict: `short`, `crooked` (off its line, or bowed), `off_axis`
   (further than `gate` from the nearest of the axes, `axis` their direction
   in the frame), else `wall`."""
@@ -205,12 +221,11 @@ def judge(run: Run, axis: float | None, gate: float = GATE_RAD) -> str:
 
 class Seen(NamedTuple):
   """One frame's verdict (`WallHeading.see`): `why` -- `turned` (the belief
-  turned by `turn`, rad), `learnt` (the axes learnt this frame), `learning`
-  (a wall seen while the heading is known, the axes not yet agreed),
-  `no_axes` (none learnt, the heading not known), `no_face`, `short`,
-  `crooked` or `off_axis` (the best refusal of its runs) -- the heading's
-  error its walls read (the belief less the truth, rad, or None), the gate
-  it was judged at, and its runs' verdicts."""
+  turned by `turn`, rad, its walls taken), `no_axes` (no heading known yet:
+  nothing can teach the axes), `no_face`, `short`, `crooked` or
+  `off_axis` (the best refusal of its runs) -- the turn, the heading's
+  error its walls and model read (the belief less the truth, rad, or None),
+  the gate it was judged at, and its runs' verdicts."""
   why: str
   turn: float
   error: float | None
@@ -222,85 +237,133 @@ class Seen(NamedTuple):
 REFUSALS = ("off_axis", "crooked", "short", "no_face")
 
 
+def _mul(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+  """A small matrix product in numpy's own loop (never a BLAS product)."""
+  return np.einsum("ij,jk->ik", a, b)
+
+
 class WallHeading:
-  """The building's axes and the heading they hold (#837). The axes are
-  never told: they are learnt from the walls seen within `LEARN_S` of a
-  heading known from outside (`known`: the commissioned start, a station's
-  fix), and then each frame's walls, judged against them, turn the belief
-  by `GAIN` of what they read. The gate round an axis grows while the gyro
-  alone carries the heading (`GATE_RATE`), from `GATE_RAD` after a frame
-  it took to `GATE_MAX_RAD`."""
+  """The building's axes and the heading they hold (#837), a Kalman filter
+  on four numbers: the axes' direction in the world (`alpha`, on the
+  quarter turn), the belief's heading error (`e`, the belief less the
+  truth), and the gyro's offset and scale error left in it (`b`, `s`). The
+  axes are never told: a heading known from outside (`known`: the
+  commissioned start, a station's fix) sets `e` near zero, and the walls
+  seen after it teach `alpha` as well as the heading allows -- and later
+  walls, seen after more time and more turning, the gyro's own offset and
+  scale, so the gyro carries the heading the better between walls. Each
+  frame's error is turned out of the belief (and `e` with it)."""
 
   def __init__(self) -> None:
-    #: The axes' direction in the world, rad, wrapped to a quarter turn:
-    #: None until learnt.
-    self.axis: float | None = None
+    #: (alpha, e, b, s) and their covariance.
+    self.x = np.zeros(4)
+    self.P = np.diag([AXES_SD_RAD ** 2, 0.0, PRIOR_BIAS ** 2, PRIOR_SCALE ** 2])
     #: When the heading was last known from outside, s (None: never).
     self.known_t: float | None = None
-    #: The learning frames' directions, rad (each frame's runs' mean).
-    self.learn: list[float] = []
-    #: When a frame last turned the belief (or the axes were learnt), s.
-    self.took_t: float | None = None
+    #: The heading after the last frame's turn, and when, (rad, s): the
+    #: gyro's turn and time since are what the model carries.
+    self.last: tuple[float, float] | None = None
+    #: Whether a wall has taught the axes yet.
+    self.taught = False
     #: Every verdict, counted.
     self.counts: dict[str, int] = {}
 
-  def known(self, t: float) -> None:
-    """The heading was just set from outside (the commissioned start, a
-    station's fix): the gate is the narrow one again, and walls seen within
-    `LEARN_S` may teach the axes if none are learnt."""
-    self.known_t = float(t)
-    self.took_t = float(t)
-    self.learn = []
+  @property
+  def axis(self) -> float | None:
+    """The axes' direction in the world, rad, or None before a wall."""
+    return float(self.x[0]) if self.taught else None
 
-  def gate(self, t: float) -> float:
-    if self.took_t is None:
-      return GATE_MAX_RAD
-    return min(GATE_RAD + GATE_RATE * max(0.0, t - self.took_t), GATE_MAX_RAD)
+  def known(self, t: float, heading: float, sd: float = KNOWN_SD_RAD) -> None:
+    """The heading was just set from outside to `heading`, within `sd`."""
+    self.x[1] = 0.0
+    self.P[1, :] = 0.0
+    self.P[:, 1] = 0.0
+    self.P[1, 1] = sd * sd
+    self.known_t = float(t)
+    self.last = (float(heading), float(t))
+
+  def _predict(self, heading: float, t: float) -> None:
+    """The model carried from the last frame: the gyro turned the belief
+    `dth` and walked `dtau` of time unheld (a heading held still at rest,
+    `imu.HeadingHold`, turns by nothing and gathers no offset)."""
+    if self.last is None:
+      self.last = (heading, t)
+      return
+    dth = math.remainder(heading - self.last[0], math.tau)
+    dt = max(0.0, t - self.last[1])
+    # ...a heading the hold kept still turned by nothing but its rounding
+    dtau = dt if abs(dth) > HELD_RAD else 0.0
+    F = np.eye(4)
+    F[1, 2], F[1, 3] = dtau, dth
+    self.x = np.einsum("ij,j->i", F, self.x)
+    self.P = _mul(_mul(F, self.P), F.T)
+    self.P[2, 2] += WALK_BIAS ** 2 * dt
+    self.P[3, 3] += WALK_SCALE ** 2 * dt
+    self.last = (heading, t)
+
+  def gate(self) -> float:
+    """How far a run may lie off what the axes and the model predict, rad."""
+    sd = math.sqrt(self.P[0, 0] + 2 * self.P[0, 1] + self.P[1, 1] + RUN_SD_RAD ** 2)
+    return min(max(3.0 * sd, GATE_MIN_RAD), GATE_MAX_RAD)
 
   def see(self, cells: np.ndarray, heading: float, t: float) -> Seen:
     """One levelled frame's face cells (`faces`), the believed heading and
     the time: the turn to believe and why."""
     found = runs(cells)
-    gate = self.gate(t)
-    axis = None if self.axis is None else wrap_quarter(self.axis - heading)
-    verdicts = tuple(judge(r, axis, gate) for r in found)
-    good = [r for r, v in zip(found, verdicts) if v == "wall"]
-    if not good:
+    if self.known_t is None:
+      return self._said(Seen("no_axes", 0.0, None, GATE_MAX_RAD, tuple(judge(r, None) for r in found)))
+    self._predict(heading, t)
+    verdicts = []
+    took = 0
+    for r in found:
+      v = judge(r, None)
+      if v == "wall":
+        o = heading + r.angle
+        gate = self.gate() if self.taught else GATE_MAX_RAD
+        y = wrap_quarter(o - self.x[0] - self.x[1])
+        if self.taught and abs(y) > gate:
+          v = "off_axis"
+        else:
+          if not self.taught:
+            # ...the first wall says where the axes lie, as well as the
+            # heading is known: on the quarter turn nearest the belief's
+            self.x[0] = wrap_quarter(o - self.x[1])
+            self.taught = True
+            y = 0.0
+          h = np.array([1.0, 1.0, 0.0, 0.0])
+          ph = np.einsum("ij,j->i", self.P, h)
+          S = float(h @ ph) + RUN_SD_RAD ** 2 / max(r.length, 0.1)
+          k = ph / S
+          self.x = self.x + k * y
+          self.P = self.P - np.outer(k, ph)
+          self.x[0] = wrap_quarter(self.x[0])
+          took += 1
+      verdicts.append(v)
+    verdicts = tuple(verdicts)
+    if not took:
       why = next((w for w in REFUSALS if w in verdicts), "no_face")
-      return self._said(Seen(why, 0.0, None, gate, verdicts))
-    w = np.array([r.length for r in good])
-    if self.axis is None:
-      if self.known_t is None or t - self.known_t > LEARN_S:
-        return self._said(Seen("no_axes", 0.0, None, gate, verdicts))
-      # ...each run's world direction on the quarter, averaged as 4x angles
-      dirs = np.array([heading + r.angle for r in good])
-      self.learn.append(math.atan2(float(np.sum(w * np.sin(4 * dirs))), float(np.sum(w * np.cos(4 * dirs)))) / 4)
-      a = np.array(self.learn)
-      mean = math.atan2(float(np.sum(np.sin(4 * a))), float(np.sum(np.cos(4 * a)))) / 4
-      spread = float(np.max(np.abs(wrap_quarter(a - mean))))
-      if len(a) >= LEARN_FRAMES and spread <= LEARN_SPREAD_RAD:
-        self.axis = wrap_quarter(mean)
-        self.took_t = float(t)
-        return self._said(Seen("learnt", 0.0, 0.0, gate, verdicts))
-      return self._said(Seen("learning", 0.0, None, gate, verdicts))
-    # ...a run at `axis + err` in the frame is a wall at the axes' direction
-    # seen from a heading `err` more than the belief's: the belief is `err`
-    # ahead of the truth
-    err = float(np.sum(w * wrap_quarter(np.array([r.angle for r in good]) - axis)) / np.sum(w))
-    self.took_t = float(t)
-    return self._said(Seen("turned", -GAIN * err, err, gate, verdicts))
+      return self._said(Seen(why, 0.0, None, self.gate(), verdicts))
+    err = float(self.x[1])
+    # ...the error turned out of the belief, and out of the model with it
+    self.x[1] = 0.0
+    self.last = (heading - err, t)
+    return self._said(Seen("turned", -err, err, self.gate(), verdicts))
 
   def _said(self, seen: Seen) -> Seen:
     self.counts[seen.why] = self.counts.get(seen.why, 0) + 1
     return seen
 
   def kept_state(self) -> dict:
-    return {"axis": self.axis, "knownT": self.known_t, "learn": list(self.learn),
-            "tookT": self.took_t, "counts": dict(self.counts)}
+    return {"x": self.x.tolist(), "P": self.P.tolist(), "knownT": self.known_t,
+            "last": None if self.last is None else list(self.last), "taught": self.taught,
+            "counts": dict(self.counts)}
 
   def restore_kept(self, state: dict) -> None:
-    self.axis = state.get("axis")
+    fresh = WallHeading()
+    self.x = np.array(state.get("x", fresh.x), dtype=float)
+    self.P = np.array(state.get("P", fresh.P), dtype=float)
     self.known_t = state.get("knownT")
-    self.learn = list(state.get("learn", []))
-    self.took_t = state.get("tookT")
+    last = state.get("last")
+    self.last = None if last is None else (float(last[0]), float(last[1]))
+    self.taught = bool(state.get("taught", False))
     self.counts = dict(state.get("counts", {}))

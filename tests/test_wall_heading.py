@@ -20,7 +20,13 @@ from pluggybot.perception.depth import DepthFrame
 EYE = (0.08, 0.0, 1.26)
 
 
-def _frame(segments=(), arcs=(), table=None, noise=0.0036, seed=0, heading=0.0):
+#: The made frames' range noise, sigma = NOISE_K z^2: under the part's 0.0036,
+#: as their cells RMS 1.2-1.3 cm off a wall 2 m ahead where the flown frames'
+#: cells read 0.2-0.6 cm (s_store k1); at this they read like the flown.
+NOISE_K = 0.002
+
+
+def _frame(segments=(), arcs=(), table=None, noise=NOISE_K, seed=0, heading=0.0):
   """A levelled D435 frame as its 120 x 70 rays see a room: from its eye,
   pitched 40 deg down over 87 x 58 deg, to 3 m along its axis, the range's
   noise `noise` z^2 along each ray. `segments` are walls ((x0, y0), (x1,
@@ -76,7 +82,9 @@ def _frame(segments=(), arcs=(), table=None, noise=0.0036, seed=0, heading=0.0):
   return np.stack([c * p[:, 0] + s * p[:, 1], -s * p[:, 0] + c * p[:, 1], p[:, 2]], axis=1)
 
 
-ROOM = (((0.5, 1.4), (3.2, 1.4)), ((3.0, -1.5), (3.0, 1.5)))
+#: A room's corner 1.2 m to the left and 2.2 m ahead: where the flown frames'
+#: walls mostly stood (1.5-2 m off the eye).
+ROOM = (((0.4, 1.2), (2.4, 1.2)), ((2.2, -1.2), (2.2, 1.4)))
 
 
 def _cells(**kw):
@@ -94,7 +102,7 @@ def test_a_straight_wall_reads_its_direction_to_a_fraction_of_a_degree():
   for deg in (0.0, 25.0, -40.0):
     a = math.radians(deg)
     c, s = math.cos(a), math.sin(a)
-    wall = ((1.6 - 1.5 * c, -0.2 - 1.5 * s), (1.6 + 1.5 * c, -0.2 + 1.5 * s))
+    wall = ((1.5 - 1.2 * c, -0.2 - 1.2 * s), (1.5 + 1.2 * c, -0.2 + 1.2 * s))
     found = W.runs(_cells(segments=[wall], seed=int(deg) + 50))
     assert found, deg
     best = found[0]
@@ -111,76 +119,91 @@ def test_a_short_wall_a_round_wall_and_one_off_the_axes_are_no_evidence():
   assert any(W.judge(r, 0.0, W.GATE_MAX_RAD) == "crooked" for r in bowed)
   a = math.radians(8.0)
   slant = W.runs(_cells(segments=[((1.0, 1.2 - math.tan(a)), (3.0, 1.2 + math.tan(a)))]))
-  assert slant and W.judge(slant[0], 0.0, W.GATE_RAD) == "off_axis"
+  assert slant and W.judge(slant[0], 0.0, math.radians(3.0)) == "off_axis"
   assert W.judge(slant[0], 0.0, math.radians(9.0)) == "wall"
 
 
 def test_a_frame_with_no_wall_says_so_and_turns_nothing():
   wh = W.WallHeading()
-  wh.known(0.0)
+  wh.known(0.0, 0.0)
   seen = wh.see(_cells(), 0.0, 0.2)
   assert seen.why == "no_face" and seen.turn == 0.0 and seen.error is None
 
 
-def _learnt(heading=0.3):
+def _taught(heading=0.3):
   wh = W.WallHeading()
-  wh.known(0.0)
-  cells = _cells(segments=ROOM, heading=heading)
-  for i in range(W.LEARN_FRAMES):
-    seen = wh.see(cells, heading, 0.2 * i)
-  assert seen.why == "learnt", seen
+  wh.known(0.0, heading)
+  seen = wh.see(_cells(segments=ROOM, heading=heading), heading, 0.2)
+  assert seen.why == "turned" and wh.axis is not None, seen
   return wh
 
 
-def test_the_axes_are_learnt_from_frames_seen_where_the_heading_is_known_and_only_there():
-  wh = _learnt()
-  assert abs(math.degrees(W.wrap_quarter(wh.axis))) < 0.3
-  late = W.WallHeading()
-  late.known(0.0)
+def test_the_axes_are_taught_only_once_the_heading_is_known():
   cells = _cells(segments=ROOM, heading=0.3)
-  for i in range(W.LEARN_FRAMES + 2):
-    seen = late.see(cells, 0.3, W.LEARN_S + 0.1 + 0.2 * i)
-  assert seen.why == "no_axes" and late.axis is None
   never = W.WallHeading()
-  assert never.see(cells, 0.3, 0.2).why == "no_axes"
+  assert never.see(cells, 0.3, 0.2).why == "no_axes" and never.axis is None
+  wh = _taught(0.3)
+  assert abs(math.degrees(W.wrap_quarter(wh.axis))) < 0.3, "the room's axes, never told"
 
 
-def test_frames_that_disagree_teach_no_axes():
-  wh = W.WallHeading()
-  wh.known(0.0)
-  a = _cells(segments=ROOM)
-  b = _cells(segments=ROOM, heading=math.radians(2.0))
-  whys = [wh.see(a if i % 2 else b, 0.0, 0.2 * i).why for i in range(2 * W.LEARN_FRAMES)]
-  assert set(whys) == {"learning"} and wh.axis is None
+def _drifted(wh, heading, drift, t):
+  """A frame of the room at `t`, the belief `drift` off a robot facing `heading`."""
+  return wh.see(_cells(segments=ROOM, heading=heading, seed=int(t)), heading + drift, t)
 
 
-def test_a_wall_turns_a_drifted_heading_back_by_its_gain():
-  wh = _learnt(heading=0.3)
-  cells = _cells(segments=ROOM, heading=0.3, seed=9)
-  seen = wh.see(cells, 0.3 + math.radians(2.0), 1.2)
+def test_a_wall_turns_back_what_the_gyro_turned_the_belief_by():
+  wh = _taught(0.3)
+  seen = _drifted(wh, 0.3, math.radians(2.0), 60.0)
   assert seen.why == "turned"
   assert abs(math.degrees(seen.error) - 2.0) < 0.3
-  assert seen.turn == pytest.approx(-W.GAIN * seen.error)
+  assert seen.turn == pytest.approx(-seen.error)
+
+
+def test_a_wall_further_off_than_the_gyro_could_have_turned_is_refused_and_teaches_nothing():
+  wh = _taught(0.3)
+  kept = wh.kept_state()
+  # ...0.2 s on, 5 deg is no gyro's: furniture askew, a door leaf
+  seen = _drifted(wh, 0.3, math.radians(5.0), 0.4)
+  assert seen.why == "off_axis" and seen.turn == 0.0
+  assert wh.x[0] == kept["x"][0], "the axes untaught by it"
 
 
 def test_the_gate_widens_while_the_gyro_alone_carries_the_heading():
-  wh = _learnt(heading=0.0)
-  t0 = wh.took_t
-  assert wh.gate(t0) == pytest.approx(W.GATE_RAD)
-  assert wh.gate(t0 + 60.0) == pytest.approx(W.GATE_RAD + 60.0 * W.GATE_RATE)
-  assert wh.gate(t0 + 1e4) == pytest.approx(W.GATE_MAX_RAD)
-  off = math.radians(5.0)
-  cells = _cells(segments=ROOM)
-  assert wh.see(cells, off, t0 + 0.2).why == "off_axis"
-  seen = wh.see(cells, off, t0 + 60.0)
-  assert seen.why == "turned" and seen.turn < 0
-  # ...and a frame it took narrows it again
-  assert wh.gate(t0 + 60.0) == pytest.approx(W.GATE_RAD)
+  wh = _taught(0.0)
+  narrow = wh.gate()
+  assert narrow == pytest.approx(W.GATE_MIN_RAD)
+  wh._predict(math.radians(1.0), 60.2)       # ...a minute walked, no wall
+  assert wh.gate() > math.radians(5.0)
+  wh._predict(math.radians(2.0), 6000.0)
+  assert wh.gate() == pytest.approx(W.GATE_MAX_RAD)
 
 
-def test_the_axes_and_the_gate_ride_a_save():
-  wh = _learnt(heading=0.2)
-  wh.see(_cells(segments=ROOM, heading=0.2), 0.2, 30.0)
+def test_held_still_at_rest_the_gyro_gathers_no_offset():
+  wh = _taught(0.0)
+  P = wh.P.copy()
+  wh._predict(0.0, 3600.2)                    # ...an hour on the charger, the hold still
+  assert wh.P[1, 1] == pytest.approx(P[1, 1]), "no time of drift where the belief never turned"
+
+
+def test_walls_teach_the_gyros_offset_and_it_carries_the_heading_between_walls():
+  wh = W.WallHeading()
+  wh.known(0.0, 0.0)
+  rate = math.radians(0.04)                   # the belief turning off the truth, rad/s
+  for i in range(1, 61):
+    # ...a robot facing the room square, its belief as the last wall left it
+    # and turned off since by the gyro's offset
+    seen = wh.see(_cells(segments=ROOM, seed=i), wh.last[0] + rate * 2.0, 2.0 * i)
+    assert seen.why == "turned", (i, seen)
+  assert math.degrees(wh.x[2]) == pytest.approx(0.04, rel=0.2), "the gyro's offset, from walls alone"
+  # ...then a minute with no wall: the next wall finds the belief where the model carried it
+  far = wh.last[0] + rate * 60.0
+  wh._predict(far, 180.0)
+  assert abs(math.degrees(wh.x[1]) - 0.04 * 60.0) < 0.5
+
+
+def test_the_axes_and_the_model_ride_a_save():
+  wh = _taught(0.2)
+  _drifted(wh, 0.2, math.radians(0.5), 30.0)
   back = W.WallHeading()
   back.restore_kept(wh.kept_state())
   assert back.kept_state() == wh.kept_state()
@@ -207,20 +230,23 @@ def cams():
 def test_with_no_lidar_a_frames_walls_turn_the_heading_before_its_points_are_laid(cams, monkeypatch):
   mi = cams.mission
   x, y, th = mi.pose
+  t = float(mi.data.time)
+  # ...the room's axes taught a minute ago, the gyro since turning the belief 2 deg
   mi.walls.restore_kept(W.WallHeading().kept_state())
-  mi.walls.axis, mi.walls.took_t = W.wrap_quarter(th), float(mi.data.time)
+  mi.walls.known(t - 60.0, th)
+  mi.walls.x[0], mi.walls.P[0, 0], mi.walls.taught = W.wrap_quarter(th), 1e-8, True
   drift = math.radians(2.0)
   mi.odo.correct(x, y, th + drift)
   frame = DepthFrame(z=np.zeros((1, 1)), points=_frame(segments=ROOM), self_fraction=0.0)
   monkeypatch.setattr(mi, "latest_depth", lambda: frame)
-  monkeypatch.setattr(mi, "_frame_t", float(mi.data.time) + 1.0, raising=False)
+  monkeypatch.setattr(mi, "_frame_t", t, raising=False)
   monkeypatch.setattr(mi, "_frame_level", True, raising=False)
   laid = []
   monkeypatch.setattr(mi, "_fold_low", lambda pts: laid.append(("low", mi.pose[2])))
   monkeypatch.setattr(mi, "_fold_map", lambda pts: laid.append(("map", mi.pose[2])))
   mi._layer_step()
   turned = math.remainder(mi.pose[2] - (th + drift), math.tau)
-  assert turned == pytest.approx(-W.GAIN * drift, abs=math.radians(0.15))
+  assert turned == pytest.approx(-drift, abs=math.radians(0.3))
   assert [k for k, _ in laid] == ["low", "map"]
   assert all(h == pytest.approx(mi.pose[2]) for _, h in laid), "laid through the turned heading"
   assert mi.pose[:2] == (x, y), "the heading only"
@@ -230,10 +256,10 @@ def test_a_start_is_a_known_heading_and_the_walls_ride_the_bodys_save(cams):
   mi = cams.mission
   cams.start_at(0.0, 0.0, 0.5)
   assert mi.walls.known_t == pytest.approx(float(mi.data.time))
-  mi.walls.axis = 0.1
+  mi.walls.x[0], mi.walls.taught = 0.1, True
   state, arrays = mi.kept_state()
-  assert state["wallHeading"]["axis"] == 0.1
-  mi.walls.axis = None
+  assert state["wallHeading"]["x"][0] == 0.1
+  mi.walls.restore_kept(W.WallHeading().kept_state())
   mi.restore_kept(state, arrays)
   assert mi.walls.axis == 0.1
 
