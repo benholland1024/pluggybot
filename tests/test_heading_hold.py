@@ -125,6 +125,44 @@ def test_the_body_settles_past_its_settle_resting_and_tells_its_odometry():
     body.close()
 
 
+def test_plugged_in_with_no_lidar_the_hold_holds_and_learns_no_offset():
+  """#837: plugged in, the balancer's 2 N creeps the body round, 2-10 deg in
+  a 345 s charge (`b47-v1`'s development leaves, by the truth) -- 0.01-0.03
+  deg/s, under the hold's gate -- and the hold learned that turn as the
+  gyro's offset, turning every walk after by it: 1.1-1.3 deg more by the
+  walk home's end. Its body says when it may learn (`learning`): held, it
+  holds either way; it learns only when told it may."""
+  creep = math.radians(0.02)
+  for learns in (True, False):
+    odo, clock, truth = _standing(0.0, offset=creep)
+    odo.learning = lambda: learns
+    _stand(odo, clock, truth, 300.0)
+    if learns:
+      assert odo.hold.bias == pytest.approx(creep, rel=0.05), "the premise: the creep learned"
+    else:
+      assert odo.hold.bias == 0.0, "learned nothing it held"
+    assert odo.hold.still, "held either way"
+
+
+def test_the_body_learns_no_offset_while_its_plug_is_in_with_no_lidar(monkeypatch):
+  """The wiring: the odometry asks the mission (`_learning`), which says no
+  only with its port's catch holding a plug and no LIDAR -- under the LIDAR
+  its matcher follows the creep, and the hold learns as it did."""
+  body = body_for(*_floor())
+  try:
+    m = body.mission
+    assert m.odo.learning == m._learning
+    plugged = [False]
+    monkeypatch.setattr(type(m), "plugged_in", lambda self: plugged[0])
+    for sensors, plug, learns in (("lidar", False, True), ("lidar", True, True),
+                                  ("cameras", False, True), ("cameras", True, False)):
+      monkeypatch.setattr(m, "sensors", sensors)
+      plugged[0] = plug
+      assert m._learning() is learns, (sensors, plug)
+  finally:
+    body.close()
+
+
 def test_the_holds_clock_restarts_at_whatever_moved_the_body():
   """A stand-up's warp, a fall's get-up and a hand's work move the body
   with no walk command, and it settles after each. Read off the walk

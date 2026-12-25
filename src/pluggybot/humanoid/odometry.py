@@ -114,7 +114,7 @@ class StanceOdometry:
 
   def __init__(self, self_model: SelfModel, attitude, x: float = 0.0, y: float = 0.0,
                z: float | None = None, terrain=None, felt=None, ground_at=None,
-               clock=None, settled=None):
+               clock=None, settled=None, learning=None):
     self.sm = self_model
     self.att = attitude
     self.x, self.y = float(x), float(y)
@@ -136,8 +136,10 @@ class StanceOdometry:
     self.offset = 0.0
     #: The sim's clock, s, and the body's word that it has settled at rest
     #: (`clock()`, `settled()`): its heading held there (`imu.HeadingHold`,
-    #: #593). With no clock the heading is the IMU's alone.
-    self.clock, self.settled = clock, settled
+    #: #593). With no clock the heading is the IMU's alone. ...and whether
+    #: what it holds may be learned as the gyro's offset (`learning()`; None:
+    #: always).
+    self.clock, self.settled, self.learning = clock, settled, learning
     self.hold = HeadingHold()
     #: When the heading last ticked, and what the IMU's read then.
     self._heading_at: tuple[float, float] | None = None
@@ -277,7 +279,8 @@ class StanceOdometry:
     if self._heading_at is not None and t > self._heading_at[0]:
       dyaw = math.remainder(yaw - self._heading_at[1], 2 * math.pi)
       held = self.settled is not None and self.settled()
-      self.offset += self.hold.turn(dyaw, t - self._heading_at[0], held) - dyaw
+      learn = not held or self.learning is None or self.learning()
+      self.offset += self.hold.turn(dyaw, t - self._heading_at[0], held, learn) - dyaw
     self._heading_at = (t, yaw)
 
   def kept_state(self) -> dict:

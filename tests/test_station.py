@@ -397,6 +397,13 @@ class _Says:
   def charging(self):
     return self.plugged
 
+  def unplug_look(self, seen, trace):
+    """The unplug's look, its belief kept (`HumanoidBody.unplug_look`
+    under the LIDAR); a test's `fixes` stands in for a fix."""
+    self.said.append("placed")
+    fixes = getattr(self, "fixes", None)
+    return seen if fixes is None or seen is None else fixes(seen)
+
 
 def _drive(routine):
   try:
@@ -806,7 +813,7 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
 
     def __init__(self):
       self._d = types.SimpleNamespace(time=100.0)
-      self.mission = types.SimpleNamespace(plugged_t=None)
+      self.mission = types.SimpleNamespace(plugged_t=None, sensors="lidar")
       self._station_seen, self._charge_trace, self.plugged = None, [], False
 
     def charging(self):
@@ -1066,6 +1073,93 @@ def _sighting(s, eye_x, tags=STATION_TAG_IDS, facing=None):
   layout = st.tag_layout()
   return {"t": 0.0, "eye": s.to_world(-eye_x, 0.0),
           "tags": {t: ((*s.to_world(0.0, layout[t][1]), layout[t][2]), out) for t in tags}}
+
+
+def test_the_unplugs_look_goes_through_the_bodys_fix_and_the_unplug_goes_on_by_it(monkeypatch):
+  """#837: the look its unplug takes plugged in (`_step_back_routine`, a
+  later try's, the first's hand kept from the plug) is handed to the body
+  (`HumanoidBody.unplug_look`), which with no LIDAR puts its belief right
+  off it; the unplug goes on by the station it hands back -- here one the
+  fix moved 5 cm across, its plug let go at that station's cup."""
+  from pluggybot.body import RackPose
+  monkeypatch.setattr(charge, "port", _port)
+  for crept, back, first in ((0.18, charge.crept(3000.0), True), (0.0, None, False)):
+    body, believed, true = _crept_body(crept)
+    moved = RackPose(true.x, true.y + 0.05, true.yaw)
+    tries = iter((first,))
+    body.fixes = lambda seen, moved=moved: moved
+    body.reaches = lambda rot, tries=tries: next(tries, True)
+    assert _drive(charge.unplug_routine(body, believed, [], back=back)) == "unplugged"
+    said = body.said
+    last = len(said) - 1 - said[::-1].index("reach")
+    assert said.count("placed") == 1 and said.index("spot") < said.index("placed") < last, said
+    if not first:
+      assert said.index("reach") < said.index("placed"), "the later try's look"
+    into = np.array([math.cos(moved.yaw), math.sin(moved.yaw), 0.0])
+    cup = charge.parked_grip(moved) - into * charge.CUP_SHORT_M
+    assert any(np.allclose(pos, cup) for pos, _, _ in body.moves), "let go at the station handed back"
+
+
+def test_with_no_lidar_the_unplugs_look_puts_the_belief_right_and_under_the_lidar_not(monkeypatch):
+  """#837: plugged in, the balancer's creep turned the body 2.1-9.6 deg
+  (by the truth, `b47-v1`'s development leaves) while its belief stood
+  still under the heading's hold, and the walk home was aimed wrong by it:
+  0.3-2.1 m off, every miss the drift. The unplug's look sees the creep
+  (the station is commissioned, a look is relative): with no LIDAR it fixes
+  the belief as every station's fix does (`_fix_at`: past `FIX_TOL_*`, the
+  map dropped), says so in the charge's trace, and hands back the station
+  where the fix put it; under the LIDAR, whose matcher followed the creep
+  within 0.2 deg, it moves nothing."""
+  from pluggybot.body import RackPose
+  from pluggybot.humanoid.body import FIX_TOL_RAD
+  model, data, body, station = _house(at_seat=True)
+  try:
+    s, m = body._station, body.mission
+    turn = 3.0 * FIX_TOL_RAD
+    crept = RackPose(s.x, s.y, s.yaw + turn)
+    for sensors in ("lidar", "cameras"):
+      monkeypatch.setattr(m, "sensors", sensors)
+      m.grid.grid[10, 10] = 5.0
+      before, trace = body.pose, []
+      got = body.unplug_look(crept, trace)
+      if sensors == "lidar":
+        assert got is crept and body.pose == before and trace == [], "the LIDAR's is as it was"
+        assert m.grid.grid[10, 10] == 5.0
+        continue
+      assert got == body._station, "the station where the fix put it"
+      turned = math.remainder(body.pose[2] - before[2], 2 * math.pi)
+      assert turned == pytest.approx(-turn, abs=1e-6)
+      assert trace == [{"fixed": pytest.approx(trace[0]["fixed"]),
+                        "turned": round(math.degrees(-turn), 2)}], trace
+      assert not m.grid.grid.any(), "the map laid on the old belief dropped"
+    assert body.unplug_look(None, []) is None, "no look, nothing"
+  finally:
+    body.close()
+
+
+def test_with_no_lidar_the_undock_goes_by_the_station_its_port_names(monkeypatch):
+  """#837: plugged in where its belief did not expect -- its port's catch
+  holding another station's plug than the one it chose -- its unplug's
+  looks fit that station's tags and its fix is by that station's frame:
+  with no LIDAR the undock chooses the station its port names, the dock's
+  look of the other forgotten. Under the LIDAR as it was."""
+  from pluggybot.humanoid import charge as ch
+  model, data, body, station = _house(at_seat=True)
+  try:
+    m = body.mission
+    chose = m.station
+    other = next(n for n in m.stations if n != chose)
+    monkeypatch.setattr(type(m), "plugged_at", lambda self: other)
+    monkeypatch.setattr(ch, "look", lambda b: None)
+    monkeypatch.setattr(body, "charging", lambda: False)
+    monkeypatch.setattr(body, "step_routine", lambda *a, **kw: body.hold_routine(0.0))
+    for sensors, then in (("lidar", chose), ("cameras", other)):
+      monkeypatch.setattr(m, "sensors", sensors)
+      m.station, body._station_seen = chose, None
+      body.run(body.undock_routine())
+      assert m.station == then, sensors
+  finally:
+    body.close()
 
 
 def test_a_far_look_says_where_to_walk_nearer_to_and_only_a_near_one_fixes():

@@ -744,6 +744,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return False
     return t - max(self.last_motion_t, self._moved_t) >= HOLD_AFTER_S
 
+  def _learning(self) -> bool:
+    """Whether its heading's hold may learn what it holds as the gyro's
+    offset (`imu.HeadingHold`): never with its plug in and no LIDAR (#837).
+    Plugged in, the balancer's 2 N creeps the body round, 2-10 deg in a 345 s
+    charge, too slowly for the hold's gate, and learned as offset it turned
+    every walk after; a look at the unplug puts the heading right
+    (`HumanoidBody.unplug_look`). Under the LIDAR its matcher follows the
+    creep, and the hold learns as it did."""
+    return self.sensors == "lidar" or not self.plugged_in()
+
   def run(self, routine, name: str = ""):
     return tick.run(self.stepper, routine, name)
 
@@ -1379,7 +1389,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                               terrain=None if self.head is None else self.head.under,
                               felt=None if self.head is None else self.head.feel,
                               ground_at=None if self.head is None else self.head.ground_at,
-                              clock=lambda: float(data.time), settled=self._settled)
+                              clock=lambda: float(data.time), settled=self._settled,
+                              learning=self._learning)
     self.odo.correct(x, y, yaw)
     self.legs = "stand"
 

@@ -162,13 +162,17 @@ class HeadingHold:
     self.smooth = 0.0
     self.still = False
 
-  def turn(self, dyaw: float, dt: float, settled: bool) -> float:
+  def turn(self, dyaw: float, dt: float, settled: bool, learn: bool = True) -> float:
+    """The class's turn; not `learn`, it holds but learns nothing: a turn
+    too slow for its gate (a charge's creep, #837) is no offset to take off
+    every turn after."""
     r = dyaw / dt - self.bias
     self.smooth += (r - self.smooth) * min(1.0, dt / STILL_TAU_S)
     self.still = settled and abs(self.smooth) < STILL_RATE
     if not self.still:
       return dyaw - self.bias * dt
-    self.bias = min(max(self.bias + self.smooth * dt / BIAS_TAU_S, -BIAS_MAX), BIAS_MAX)
+    if learn:
+      self.bias = min(max(self.bias + self.smooth * dt / BIAS_TAU_S, -BIAS_MAX), BIAS_MAX)
     return 0.0
 
   def kept_state(self) -> dict:

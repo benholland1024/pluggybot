@@ -2349,6 +2349,11 @@ class HumanoidBody(Body):
     from pluggybot.humanoid import charge
     # ...its trace the unplug's alone, for a failed one's log
     self._charge_trace = []
+    port = self.mission.sensors != "lidar" and self.mission.plugged_at()
+    if port and port in self.mission.stations and port != self.mission.station:
+      # ...with no LIDAR, by the station its port says it is plugged into
+      # (#837): its looks fit that one's tags, and its fix is by that frame
+      self.mission.station, self._station_seen = port, None
     seen = self._station_seen or charge.look(self) or self._station
     if self.charging():
       why = yield from charge.unplug_routine(self, seen, self._charge_trace,
@@ -2359,6 +2364,24 @@ class HumanoidBody(Body):
       # (#801): the next charge's dock sees it again before anything reads it
       self.mission.plugged_t, self._station_seen = None, None
     yield from self.step_routine(0.0, 0.0, math.pi)
+
+  def unplug_look(self, seen, trace: list):
+    """What a look its unplug took placed (`charge.look`, its plug in), and
+    with no LIDAR (#837) the belief put right off it first (`_fix_at`, by the
+    chosen station: its port's, `undock_routine`): plugged in, the balancer's
+    creep turns the body 2-10 deg in a charge, too slowly for the heading's
+    hold, and nothing but a look sees it (SimNotes, "The unplug after a long
+    charge"). Moved, the station where the fix put it, else the look's; None
+    for no look."""
+    if seen is None or self.mission.sensors == "lidar":
+      return seen
+    x, y, yaw = self.pose
+    if self._fix_at(seen) is None:
+      return seen
+    nx, ny, nyaw = self.pose
+    trace.append({"fixed": round(math.hypot(nx - x, ny - y), 3),
+                  "turned": round(math.degrees(math.remainder(nyaw - yaw, 2 * math.pi)), 2)})
+    return self._station
 
   def charge_trace(self) -> str:
     return "; ".join(str(t) for t in self._charge_trace)

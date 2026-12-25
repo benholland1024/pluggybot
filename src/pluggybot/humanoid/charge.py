@@ -325,7 +325,9 @@ def _step_back_routine(body, station: RackPose, back: float, trace: list):
   yield from body.hold_routine(LOOK_SETTLE_S)
   seen = look(body)
   trace.append({"looked": seen is not None})
-  return seen or station, said
+  # ...and with no LIDAR the belief put right off it (#837): the creep turned
+  # the body where no sense but a look sees it (`HumanoidBody.unplug_look`)
+  return body.unplug_look(seen, trace) or station, said
 
 
 def unplug_seat(ahead: float) -> bool:
@@ -543,7 +545,7 @@ def unplug_routine(body, station: RackPose, trace: list, back: float | None = No
     stepped = ""
     if k:
       yield from body.hold_routine(LOOK_SETTLE_S)
-      station = look(body) or station
+      station = body.unplug_look(look(body), trace) or station
     elif back is not None and abs(to_seat(body, station)[2]) <= CREPT_FACING_RAD:
       station, stepped = yield from _step_back_routine(body, station, back, trace)
     how = "stepped straight back" if stepped else "stepped back to its seat"
