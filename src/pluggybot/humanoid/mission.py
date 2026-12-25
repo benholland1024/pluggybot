@@ -61,6 +61,7 @@ from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
+from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
@@ -573,7 +574,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                stand: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
                getup: StandPolicy | None = None, noise: str | None = None,
-               sensors: str = "lidar", judge: bool = False, net: bool = False) -> None:
+               sensors: str = "lidar", judge: bool = False, net: bool = False,
+               eye: "eye_frames.EyeSpec | None" = None) -> None:
     self._getup_policy = getup if getup is not None else (
       StandPolicy(GETUP_NPZ) if GETUP_NPZ.exists() else None)
     self.stepper = HumanoidStepper(self)
@@ -581,6 +583,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: as served, or an instrument's key for a flight.
     self.noise = Noise(handle, noise)
     root = model.body(handle.root).id
+    if eye is not None and sensors == "lidar":
+      raise ValueError("the colour cameras' eye draws for the cameras, never beside the LIDAR")
     if (judge or net) and sensors == "lidar":
       raise ValueError("the judge and its net run beside the cameras, never beside the LIDAR")
     judge = judge or net
@@ -597,6 +601,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                      viewer=viewer, realtime=realtime, match=True,
                      lidar_seed=self.noise.seed("lidar") if sensors == "lidar" else None,
                      sensors=sensors)
+    #: THE COLOUR CAMERAS' EYE (#837; under "cameras" alone, where a flight
+    #: names one): the world's one exchange, every robot's pair drawn at one
+    #: step (`perception/eye_frames.py`); None draws none.
+    self.eye = None
+    if eye is not None:
+      self.eye = eye_frames.exchange_for(model, data, eye)
+      self.eye.join(handle)
     #: THE JUDGE (#837; under "cameras" alone): today's LIDAR cast beside the
     #: cameras on a noise stream of its own, every `LIDAR_PERIOD` of its own
     #: clock, into `judge_log` and nothing else -- read by instruments,
@@ -864,6 +875,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...nothing seen while the get-up policy has every joint: no arm's
       # loop poses its model of itself, so no picture can be placed
       self.sight.step(float(self.data.time), sees=self.legs != "getup")
+    if self.eye is not None:
+      # ...the colour cameras at EVERY physics step of every robot, booked or
+      # not (a capture or a delivery waits for no routine; the second robot's
+      # call in a step does nothing), before the hooks a save is taken in
+      self.eye.step(float(self.data.time))
     self._steps += 1
     self._on_step()
 

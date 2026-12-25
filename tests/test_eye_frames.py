@@ -1,0 +1,205 @@
+"""The colour cameras' frames off the website's eye (#837): the due rule, the
+lost rule and the refusal, on a FAKE eye (a thread answering canned bytes),
+never a browser."""
+import http.server
+import json
+import math
+import threading
+import time
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import pytest
+
+from pluggybot.body import StubBody
+from pluggybot.perception import eye_frames
+from pluggybot.robot import FIRST
+
+MODEL = Path(__file__).resolve().parents[1] / "models/humanoid.xml"
+#: The site's `frames.spec.ts` hashes the same scene to the same literal.
+TWIN = {
+  "bodies": [
+    {"name": "a", "dynamic": True, "pos": [0, 0, 0], "quat": [1, 0, 0, 0],
+     "geoms": [{"type": "box", "size": [0.1, 0.2, 5e-7], "pos": [-1e-7, 0, 1.5],
+                "quat": [1, 0, 0, 0], "rgba": [0.5, 0.25, 1, 1], "texture": None}]},
+    {"name": "w", "dynamic": False, "pos": [1.25, -2.0000025, 0], "quat": [0.7071068, 0, 0, -0.7071068],
+     "geoms": [{"type": "plane", "size": [3, 3, 0.1], "pos": [0, 0, 0], "quat": [1, 0, 0, 0],
+                "rgba": [1, 1, 1, 1], "texture": "tagtex87"}]},
+  ],
+  "textures": [{"name": "tagtex87", "file": "tagtex87.png", "width": 240, "height": 240}],
+}
+#: The provisional pair, drawn tiny: the rules are the same at 4 x 3.
+SMALL = dict(eye_frames.PAIR, width=4, height=3)
+
+
+class FakeEye:
+  """`eye.js --frames` as a sim sees it: POST /frames answered after `delay`
+  wall seconds with `status`, or with one JSON line and every camera's
+  pixels (each byte the request's count)."""
+
+  def __init__(self, delay=0.0, status=200):
+    self.delay, self.status, self.requests = delay, status, []
+    eye = self
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+      def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        eye.requests.append(request)
+        time.sleep(eye.delay)
+        if eye.status != 200:
+          body = json.dumps({"error": "frames: wrong world"}).encode()
+          self.send_response(eye.status)
+        else:
+          cams, pixels, off = [], b"", 0
+          for c in request["cameras"]:
+            n = c["width"] * c["height"] * 3
+            cams.append({"robot": c["robot"], "name": c["name"], "width": c["width"],
+                         "height": c["height"], "offset": off})
+            pixels += bytes([len(eye.requests) % 256]) * n
+            off += n
+          head = {"t": request["t"], "renderer": "fake", "world": request["world"], "cameras": cams,
+                  "ms": {"pose": 0, "render": 0, "read": 0, "encode": 0}}
+          body = json.dumps(head).encode() + b"\n" + pixels
+          self.send_response(200)
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+      def log_message(self, *a):
+        pass
+
+    self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+    threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+
+  def close(self):
+    self.server.shutdown()
+    self.server.server_close()
+
+
+@pytest.fixture
+def world():
+  m = mujoco.MjModel.from_xml_path(str(MODEL))
+  d = mujoco.MjData(m)
+  mujoco.mj_forward(m, d)
+  return m, d
+
+
+def fly(ex, until, dt):
+  """Step the exchange alone over sim time (no physics): each delivery's
+  (step time, capture time)."""
+  seen, last = [], None
+  for k in range(int(round(until / dt)) + 1):
+    t = k * dt
+    ex.step(t)
+    f = ex.frames("")
+    if f is not None and f is not last:
+      seen.append((round(t, 6), round(f.t, 6)))
+      last = f
+  return seen
+
+
+def test_the_census_is_the_sites_line_for_line():
+  # half a micrometre rounds UP, as JavaScript's does (Python's round: 0)
+  assert eye_frames.census_lines(TWIN).split("\n")[1].split()[2] == "100000,200000,1"
+  assert eye_frames.census(TWIN) == "26b81b465b5b7334"
+
+
+def test_a_picture_arrives_latency_after_its_capture_however_slow_the_eye(world):
+  m, d = world
+  dt = m.opt.timestep
+  runs = []
+  for delay in (0.0, 0.05):
+    eye = FakeEye(delay=delay)
+    try:
+      ex = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=SMALL)
+      ex.join(FIRST)
+      runs.append(fly(ex, 0.6, dt))
+      assert (ex.sent, ex.delivered, ex.lost, ex.replayable) == (3, 3, 0, True)
+    finally:
+      eye.close()
+  period, latency = eye_frames.PROFILES["bench"]
+  # captured every period from the first step, each delivered at the first
+  # step at or past capture + latency: the same steps for a fast and a slow eye
+  assert runs[0] == runs[1]
+  assert [c for _, c in runs[0]] == pytest.approx([0.0, period, 2 * period])
+  for arrived, captured in runs[0]:
+    assert captured + latency - 1e-9 <= arrived < captured + latency + dt
+
+
+def test_one_request_is_the_whole_world_and_both_cameras_where_the_head_is(world):
+  m, d = world
+  eye = FakeEye()
+  try:
+    ex = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=SMALL)
+    ex.join(FIRST)
+    fly(ex, 0.12, m.opt.timestep)
+    request = eye.requests[0]
+    f = ex.frames("")
+  finally:
+    eye.close()
+  dyn = [m.body(b).name for b in range(m.nbody) if eye_frames.dynamic_flags(m)[b]]
+  assert sorted(request["poses"]) == sorted(dyn)
+  L, R = request["cameras"]
+  assert (L["name"], R["name"]) == ("L", "R")
+  assert math.dist(L["pos"], R["pos"]) == pytest.approx(0.07)
+  head = m.body("waist_yaw_link").id
+  ahead = d.xmat[head].reshape(3, 3)[:, 0]
+  # pitched 15 deg down off the head's forward
+  assert float(np.dot(L["forward"], ahead)) == pytest.approx(math.cos(math.radians(15)))
+  assert L["forward"][2] < 0
+  assert set(f.images) == {"L", "R"} and f.images["L"].shape == (3, 4, 3)
+
+
+def test_a_reply_past_the_wait_is_lost_counted_and_the_flight_no_longer_replays(world):
+  m, d = world
+  eye = FakeEye(delay=1.0)
+  try:
+    ex = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=SMALL, wait_s=0.2)
+    ex.join(FIRST)
+    seen = fly(ex, 0.12, m.opt.timestep)
+  finally:
+    eye.close()
+  assert seen == []
+  assert (ex.sent, ex.delivered, ex.lost, ex.replayable) == (1, 0, 1, False)
+  assert ex.why_lost
+
+
+def test_a_world_the_eye_does_not_draw_stops_the_flight(world):
+  m, d = world
+  eye = FakeEye(status=409)
+  try:
+    ex = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=SMALL)
+    ex.join(FIRST)
+    with pytest.raises(eye_frames.EyeRefused, match="wrong world"):
+      fly(ex, 0.12, m.opt.timestep)
+  finally:
+    eye.close()
+
+
+def test_the_eye_draws_for_the_cameras_never_beside_the_lidar(world):
+  from pluggybot.humanoid.mission import HumanoidMission
+  m, d = world
+  with pytest.raises(ValueError, match="colour cameras"):
+    HumanoidMission(m, d, sensors="lidar", eye=eye_frames.EyeSpec("http://127.0.0.1:9", "humanoid"))
+
+
+def test_every_physics_step_of_a_robot_steps_its_eye_booked_or_not(world):
+  # a capture or a delivery waits for no routine: the mission's own seam
+  from pluggybot.humanoid.mission import HumanoidMission
+  m, d = world
+  mission = HumanoidMission(m, d, sensors="cameras", eye=eye_frames.EyeSpec("http://127.0.0.1:9", "humanoid"))
+  times = []
+  mission.eye = type("Rec", (), {"step": lambda self, t: times.append(t)})()
+  for _ in range(5):
+    mission.stepper.step((0.0, 0.0, 0.0))
+  assert times == pytest.approx([m.opt.timestep * k for k in range(1, 6)])
+
+
+def test_a_stub_answers_the_frames_the_test_set():
+  body = StubBody.__new__(StubBody)
+  body.frames = None
+  assert body.camera_frames() is None
+  body.frames = eye_frames.Frames(t=1.0, images={}, renderer="fake")
+  assert body.camera_frames().t == 1.0

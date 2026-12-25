@@ -543,7 +543,7 @@ class HumanoidBody(Body):
                policy: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
                noise: str | None = None, sensors: str = "lidar", judge: bool = False,
-               net: bool = False):
+               net: bool = False, eye=None):
     self.handle = handle
     self._m, self._d = model, data
     self._policies = (policy, walk)
@@ -553,7 +553,7 @@ class HumanoidBody(Body):
     self.mission = HumanoidMission(model, data, handle, stand=policy, walk=walk,
                                    grid_bounds=grid_bounds, viewer=viewer,
                                    realtime=realtime, noise=noise, sensors=sensors,
-                                   judge=judge, net=net)
+                                   judge=judge, net=net, eye=eye)
     self._tags = None
     #: The tag its colour imager keeps reading while it moves (`watch`).
     self.mission.sight = TagWatch(model.opt.timestep, self._sighted)
@@ -1878,6 +1878,10 @@ class HumanoidBody(Body):
     """Its D435 as the loop's near-field reads it (#559): the frames its
     walk lays its low layer from (`HumanoidMission.latest_depth`)."""
     return _SharedDepth(self.mission)
+
+  def camera_frames(self):
+    eye = self.mission.eye
+    return None if eye is None else eye.frames(self.handle.prefix)
 
   def know_peer(self, root: str) -> None:
     """The other robot's body out of its LIDAR's scan and its depth

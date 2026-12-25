@@ -495,6 +495,13 @@ class Body(abc.ABC):
     or None where it has none (issue #34)."""
 
   @abc.abstractmethod
+  def camera_frames(self):
+    """The newest pictures its colour cameras delivered (#837,
+    `perception.eye_frames.Frames`: each camera's RGB array and the sim time
+    they were TAKEN at -- a consumer places them at the pose of that time,
+    never of their arrival), or None: no eye draws them, or none yet."""
+
+  @abc.abstractmethod
   def know_peer(self, root: str) -> None:
     """Another robot is in the world: its body goes to the sensors' PEER
     channel -- in the drive, never in the map (issue #316)."""
@@ -1030,13 +1037,15 @@ def body_for(model, data, handle: RobotHandle = FIRST, **kw) -> Body:
   it draws (`humanoid.senses.Noise`: the robot's own unless an instrument
   keys a flight), `sensors`, which senses feed it (`navigator.SENSORS`,
   "lidar" unless named), and `judge`, a passive LIDAR beside the cameras
-  (`net`, an instrument's safety net of it: `HumanoidMission.net`)."""
+  (`net`, an instrument's safety net of it: `HumanoidMission.net`), and
+  `eye`, what draws its colour cameras under "cameras"
+  (`perception.eye_frames.EyeSpec`; none draws none)."""
   if is_humanoid(model, handle):
     from pluggybot.humanoid.body import HumanoidBody
     return HumanoidBody(model, data, handle=handle,
                         **{k: v for k, v in kw.items()
                            if k in ("grid_bounds", "policy", "walk", "viewer", "realtime",
-                                    "noise", "sensors", "judge", "net")})
+                                    "noise", "sensors", "judge", "net", "eye")})
   raise ValueError(f"no body under {handle.root!r} in this world: the humanoid "
                    "is the body (the rover left in #376, the quadruped in #559; "
                    "`rover-final` and `quadruped-final` have them)")
@@ -1145,6 +1154,8 @@ class StubBody(Body):
     #: what the test set: the charger's contact, the root's attitude
     self.on_charger = False
     self.attitude = (1.0, 0.0, 0.0, 0.0)
+    #: ...and its colour cameras' newest pictures (`camera_frames`): none
+    self.frames = None
     #: every place it was sent, in order
     self.went: list[tuple[float, float]] = []
     #: ...its world's stations by name, where a test gives it several (#560;
@@ -1416,6 +1427,9 @@ class StubBody(Body):
 
   def depth_camera(self):
     return None
+
+  def camera_frames(self):
+    return self.frames
 
   def know_peer(self, root) -> None:
     pass
