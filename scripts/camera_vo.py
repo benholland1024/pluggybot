@@ -438,6 +438,18 @@ def fuse(vo, legs, gyro_yaw, acc, t, wn=0.05):
   return out
 
 
+def fuse_routes(vo, legs, gyro_yaw, acc, t, segs):
+  """`fuse` afresh on each of `segs` (index runs): a routes walk puts the robot at each route's start
+  (a warp), where the legs' and the IMU's heading is set to the truth and VO's is not; carried across
+  the warp, the filter pulled the heading back toward VO's for the next ~30 s (hb walks: end headings
+  of 43 and 122 deg, median over routes, where afresh they were under 1 deg)."""
+  out = fuse(vo, legs, gyro_yaw, acc, t)
+  for s in segs:
+    s = np.asarray(s)
+    out[s] = fuse(vo[s], legs[s], gyro_yaw[s], acc[s], t[s])
+  return out
+
+
 def evaluate(res_path, walk, window=60.0, phases=None):
   r = np.load(res_path, allow_pickle=True)
   d = np.load(f"{walk}_dense.npz")
@@ -502,7 +514,8 @@ def route_segments(phase):
 
 def evaluate_routes(res_path, walk):
   """Per route of a routes walk: each estimate re-anchored to the truth at the route's first frame
-  (after the warp), its error at the route's end and its worst, and the end error per metre walked."""
+  (after the warp), the fusion begun afresh there (`fuse_routes`), its error at the route's end and
+  its worst, and the end error per metre walked."""
   r = np.load(res_path, allow_pickle=True)
   d = np.load(f"{walk}_dense.npz")
   drows, dcols = d["rows"], list(d["columns"])
@@ -513,9 +526,10 @@ def evaluate_routes(res_path, walk):
   legs_true = np.stack([col("x"), col("y"), col("th")], axis=1)
   vo = planar_from_cam(r["est_R"], r["est_t"], r["M"], r["o"])
   vo_true = planar_from_cam(r["true_R"], r["true_t"], r["M"], r["o"])
-  fused = fuse(vo, legs, col("odoTh"), r["acc"], t)
+  segs = route_segments([str(p) for p in r["phase"]])
+  fused = fuse_routes(vo, legs, col("odoTh"), r["acc"], t, [seg for _, seg in segs])
   out = {"routes": []}
-  for name, seg in route_segments([str(p) for p in r["phase"]]):
+  for name, seg in segs:
     a, b = seg[0] + 1, seg[-1] + 1               # from the first frame after the warp's own
     row = {"route": name, "frames": len(seg), "accepted": round(float(r["acc"][a:b].mean()), 3)}
     for nm, est, tru in (("legs+imu", legs, legs_true), ("vo", vo, vo_true), ("vo+gyro", fused, vo_true)):

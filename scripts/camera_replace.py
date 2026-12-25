@@ -41,7 +41,7 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from camera_vo import (Stereo, add_noise, cam_R, cells, cv2, fuse, intrinsics, lens_image,  # noqa: E402
+from camera_vo import (Stereo, add_noise, cam_R, cells, cv2, fuse, fuse_routes, intrinsics, lens_image,  # noqa: E402
                        planar_from_cam, rot_deg, wrap, yaw_of)
 
 #: Every number re-placing decides by (frozen on the walk "luca", loop-1225). The last six judge.
@@ -425,12 +425,15 @@ def combine(a):
   legs = np.stack([drows[tk, dcols.index(c)] for c in ("odoX", "odoY", "odoTh")], 1)
   vo = planar_from_cam(r["est_R"], r["est_t"], r["M"], r["o"])
   truth = planar_from_cam(r["true_R"], r["true_t"], r["M"], r["o"])
+  phase = r["phase"]
+  segs = segments(phase, set(a.phases.split(",")) if a.phases else None, a.split)
   if a.carry == "legs":
     carried = legs_track(legs, waist_at(a.walk, tk))
+  elif a.split:                        # a routes walk: the robot put at each route's start (camera_vo.fuse_routes)
+    carried = fuse_routes(vo, legs, drows[tk, dcols.index("odoTh")], r["acc"], t, segs)
   else:
     carried = fuse(vo, legs, drows[tk, dcols.index("odoTh")], r["acc"], t)
   inc = increments(carried)
-  phase = r["phase"]
   t0 = time.time()
   memory = load_memory(a.memory, a.lens, rng)
   laid = "true"
@@ -446,7 +449,6 @@ def combine(a):
   qmeta = json.loads((qdir / "frames.json").read_text())
   fidx = frame_index(qmeta["frames"], tk)
   qlamps = [lamp_set(qmeta["frames"][i]) for i in fidx]
-  segs = segments(phase, set(a.phases.split(",")) if a.phases else None, a.split)
   out_segs, attempts, rows_k, rows_b, rows_seg = [], [], [], [], []
   for si, seg in enumerate(segs):
     b = truth[seg[0]].copy()

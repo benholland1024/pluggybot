@@ -292,3 +292,19 @@ def test_a_re_placing_against_a_memory_laid_off_is_judged_where_that_memory_puts
   c, s = math.cos(math.radians(10.0)), math.sin(math.radians(10.0))
   assert got == pytest.approx([2.5 + c, 1.0 + s, 0.3 + math.radians(10.0)])
   assert cr.in_memory(np.array([1.0, 1.0, 0.0]), lay)[:2] == pytest.approx([2.5, 1.0])
+
+
+def test_a_routes_walk_fuses_each_route_afresh_from_its_warp():
+  """At a warp the legs' and IMU's heading is set to the truth's and VO's is not: one fusion across
+  the warp pulled the heading back toward VO's pre-warp heading through the next route."""
+  t, true = _walk(601)
+  m = 300                                                      # the warp: the truth turns 90 deg at once
+  true[m:, 2] = math.radians(90.0)
+  gyro = true[:, 2].copy()                                     # the legs' and IMU's heading, set at the warp
+  vo = true.copy()
+  vo[m:, 2] = 0.0                                              # VO's carried on from before the warp
+  acc = np.ones(len(t), bool)
+  out = cv.fuse_routes(vo, true, gyro, acc, t, [list(range(m)), list(range(m, len(t)))])
+  assert math.degrees(cv.wrap(out[-1, 2] - out[m, 2])) == pytest.approx(0.0, abs=1e-6)
+  whole = cv.fuse(vo, true, gyro, acc, t)
+  assert abs(math.degrees(cv.wrap(whole[-1, 2] - whole[m, 2]))) > 30.0
