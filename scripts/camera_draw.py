@@ -83,17 +83,17 @@ def state_at(bodies, j, own, ghost_j=None, ghost_root=None, cam=None):
   bodies at row `ghost_j` drawn again as the second robot (unless its root is under GHOST_MIN_M
   from `cam`). Returns (state, ghost drawn)."""
   names = [str(n) for n in bodies["names"]]
-  pos, quat = bodies["xpos"][j], bodies["xquat"][j]
-  out_n, out_p, out_q = list(names), pos.tolist(), quat.tolist()
+  xpos, xquat = bodies["xpos"], bodies["xquat"]           # each read once: an npz's are decompressed whole
+  out_n, out_p, out_q = list(names), xpos[j].tolist(), xquat[j].tolist()
   drawn = False
   if ghost_j is not None:
-    gp = bodies["xpos"][ghost_j]
+    gp, gq = xpos[ghost_j], xquat[ghost_j]
     r = names.index(ghost_root)
     if np.hypot(gp[r, 0] - cam[0], gp[r, 1] - cam[1]) >= GHOST_MIN_M:
       for i in own:
         out_n.append(SECOND_PREFIX + names[i])
         out_p.append(gp[i].tolist())
-        out_q.append(bodies["xquat"][ghost_j][i].tolist())
+        out_q.append(gq[i].tolist())
       drawn = True
   return {"names": out_n, "pos": out_p, "quat": out_q}, drawn
 
@@ -148,7 +148,7 @@ def main(argv=None) -> int:
     idx = idx[:a.limit]
   bodies = own = None
   if a.bodies:
-    bodies = np.load(a.bodies)
+    bodies = dict(np.load(a.bodies))   # loaded once: an npz decompresses an array whole at every read (1.5 s a frame)
     tick_row = {int(t): j for j, t in enumerate(bodies["ticks"])}
     bn = [str(n) for n in bodies["names"]]
     # the robot's own bodies: its root's subtree, as the world compiled it (camera_walks.py's `robot`)

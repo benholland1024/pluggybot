@@ -487,3 +487,19 @@ def test_the_blend_lays_a_refused_step_along_the_pelvis_and_turns_with_the_waist
   segs = [list(range(100)), list(range(100, n))]
   out = cv.fuse_routes(head.copy(), legs, np.zeros(n), np.zeros(n, bool), t, segs, waist=waist)
   assert np.abs(camera(out) - camera(head)).max() < 1e-3
+
+
+def test_the_draw_reads_each_recorded_array_once_a_frame():
+  """An npz decompresses an array whole at every read: drawing the second robot's bodies read the
+  quaternions once a body, 1.5 s of a frame whose eye took 0.17 s (C69's eye timing)."""
+  n, own = 50, [3, 4, 5]
+  arrays = {"names": np.array([f"b{i}" for i in range(8)]), "xpos": np.zeros((n, 8, 3)), "xquat": np.zeros((n, 8, 4))}
+  arrays["xpos"][40, :, 0] = 5.0                               # the robot 30 s on stands 5 m off: drawn
+  reads = {}
+  class Archive(dict):
+    def __getitem__(self, k):
+      reads[k] = reads.get(k, 0) + 1
+      return dict.__getitem__(self, k)
+  state, drawn = cd.state_at(Archive(arrays), 10, own, 40, "b3", [0.0, 0.0])
+  assert drawn and len(state["names"]) == 8 + len(own)
+  assert max(reads.values()) == 1, reads
