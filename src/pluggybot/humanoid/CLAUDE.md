@@ -769,7 +769,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   fires none (Luca's house dock of 11-25 sat 8.4-9.4 cm west for 80 minutes).
   ⚠ Under `sensors="cameras"` it keeps the walls' axes where its heading
   agrees with them and forgets them where it does not (`WallHeading.fixed`,
-  `_forget_map`, `wallAxes` on its row; `mapping/CLAUDE.md`).
+  put back after `forget_world`, `wallAxes` on its row; `mapping/CLAUDE.md`).
 - ⚠ Lost, it looks by its head's camera and walks nearer by what it saw, never
   by its belief (`HumanoidBody.lost_routine`, #572 stage 3; "The station found
   from far off"): a look round where it stands, then viewpoints outward from
