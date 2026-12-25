@@ -33,10 +33,15 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 - ⚠ **Under `sensors="cameras"` there is no matcher and no scan** (#837;
   SimNotes, "The switch"): the belief is the legs' and the IMU's, corrected
-  only by a station's fix; the grid holds only floor the D435's layer MEASURED
-  (`HumanoidMission._fold_low`), never a wall; `plan_frontier` reads the
-  planning grid (`only-near` before any floor is measured); and `_walls()` is
-  keyed on the frame folded, never `_next_scan`, which no scan moves.
+  only by a station's fix; the D435 maps, each level frame a scan from its
+  eye into this update (`HumanoidMission._fold_map`, `MAP_BIN_RAD`): a wall
+  stays until a ray passes through its cell, ⚠ nearer than a bearing's first
+  return (the blind strip: about 0.57 m ahead of the pelvis) a cell is freed
+  by rays passing over it, never measured, and a wall there never cleared,
+  and ⚠ another robot's pixels never reach it (the sim's word); `plan_frontier`
+  reads the planning grid (`only-near` before any floor is freed); and
+  `_walls()` is keyed on the frame folded, never `_next_scan`, which no scan
+  moves.
 - **Every scan the body maps is matched against the robot's own map before it
   is fused, and the matched pose IS the belief** — what the map is laid
   through, the planner plans from and the other robot is told (issue #386;

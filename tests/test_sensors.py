@@ -24,7 +24,7 @@ from pluggybot.lifecycle import world_config
 from pluggybot.navigator import SENSORS, SensorAbsent
 from pluggybot.perception.depth import DepthFrame
 from pluggybot.perception.lidar import Lidar
-from pluggybot.procedure.steps import _bow_said, _pressed, BOW_UNSEEN, STEP_KEPT_OFF
+from pluggybot.procedure.steps import _pressed, STEP_KEPT_OFF
 
 from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
 
@@ -202,30 +202,19 @@ def test_the_walls_mask_follows_the_map_once_a_frame_with_no_scans(cams):
     mi._frame_used_t = used
 
 
-def test_floor_the_d435_measured_is_the_maps_free_floor_and_nothing_else_is(cams):
-  """With no LIDAR the map's free floor is what the D435's layer measured
-  floor, as sure as the layer is of it -- never floor unmeasured and never
-  a wall (the wall stays the layer's); with the LIDAR the layer writes no
-  map."""
-  mi = cams.mission
-  saved = mi.grid.grid.copy(), mi.low.copy()
-  try:
-    mi.grid.grid[...] = 0.0
-    mi.low[...] = 0.0
-    x, y, th = mi.pose
-    floor = [(0.8, 0.0, 0.0)] * 12                     # one cell, many floor points
-    thin = [(0.8, 0.5, 0.0)]                          # one point: not yet sure
-    wall = [(1.0, -0.5, 0.6)]
-    mi._fold_low(np.array(floor + thin + wall))
-    cell = mi.grid.world_to_cell(x + 0.8 * math.cos(th), y + 0.8 * math.sin(th))
-    assert mi.grid.grid[cell[1], cell[0]] < -LOW_OCC
-    assert int((mi.grid.grid < 0).sum()) == 1, "only the cell it measured sure"
-    assert int((mi.grid.grid > 0).sum()) == 0, "a wall is the layer's, never the map's"
-  finally:
-    mi.grid.grid[...], mi.low[...] = saved
+def test_with_the_lidar_no_depth_frame_writes_the_map(monkeypatch):
+  """The D435 maps only with no LIDAR (`test_camera_map.py`): with the LIDAR
+  neither its layer nor its frames write the map."""
   lidar = _body(scenery="")
-  lidar.mission._fold_low(np.array(floor))
-  assert not lidar.mission.grid.grid.any()
+  m = lidar.mission
+  floor, wall = [(0.8, 0.0, 0.0)] * 12, [(1.0, -0.5, 0.6)]
+  frame = _frame(points=floor + wall)
+  monkeypatch.setattr(m, "latest_depth", lambda: frame)
+  monkeypatch.setattr(m, "_place_step", lambda: None)
+  m._frame_t, m._frame_used_t, m._frame_level = 1.0, 0.0, True
+  m._layer_step()
+  assert m._frame_used_t == 1.0 and m.low.any()
+  assert not m.grid.grid.any()
 
 
 def test_the_front_stop_with_no_lidar_reads_the_layer_and_another_robot_in_its_box(cams):
@@ -320,15 +309,16 @@ def test_a_hands_look_with_no_lidar_is_its_d435s_and_alone_it_takes_none(cams, m
   assert mi.look_round() == {"r2_pluggybot"} and frames == [1]
 
 
-def test_a_step_with_no_lidar_is_refused_saying_so_and_judges_no_press():
-  """A step cannot read the room at its head's height with no LIDAR: it
-  does not go -- refused before its turn or its legs move, as a step kept
-  off another robot is (#670) -- `keptOff` "unseen" in true words, and no
-  scan says where the body went, so its record carries none and says the
-  press was judged by nothing. A turn on the spot is no walk, and goes."""
+def test_a_step_with_no_lidar_past_what_its_camera_faces_is_refused_and_judges_no_press():
+  """A step whose walk lies past what its D435 faces once it has turned has
+  no look that could see its way (`test_step_look.py`): it does not go --
+  refused before its turn or its legs move, as a step kept off another robot
+  is (#670) -- `keptOff` "unseen" in true words, and no scan says where the
+  body went, so its record carries none and says the press was judged by
+  nothing. A turn on the spot is no walk, and goes."""
   b = _body(sensors="cameras")
   t0, q0 = float(b._d.time), b._d.qpos.copy()
-  rep = b.run(b.step_routine(0.2, 0.1, 0.5))
+  rep = b.run(b.step_routine(0.0, 0.2, 0.5))
   assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}
   assert rep["seconds"] == 0.0 and float(b._d.time) == t0 and np.array_equal(b._d.qpos, q0)
   assert "mdx" not in rep and rep["pressed"] == "unjudged"
@@ -336,15 +326,6 @@ def test_a_step_with_no_lidar_is_refused_saying_so_and_judges_no_press():
   assert turned["why"] != "blocked" and abs(turned["turn"]) > 0.25
   assert STEP_KEPT_OFF["unseen"].format(**rep["keptOff"]).startswith("your step did not go")
   assert _pressed({**rep, "why": "stepped", "dx": 0.2, "dy": 0.0}, 0.2, 0.0)["why"] == "stepped"
-
-
-def test_a_bow_with_no_lidar_goes_no_deeper_than_it_stands_saying_so(cams):
-  """A look's bow cannot read the room in front of the head with no LIDAR:
-  no deeper than it stands, said."""
-  held = cams.run(cams.gaze_routine(0.5))
-  assert held is not None and held["unseen"] and held["bow"] < held["asked"]
-  assert _bow_said(held) == BOW_UNSEEN
-  cams.run(cams.gaze_routine(0.0))
 
 
 def test_explore_with_no_lidar_plans_to_the_edge_of_the_measured_floor(cams):
@@ -380,11 +361,11 @@ def test_in_sight_with_no_lidar_is_the_cameras_reach_over_floor_they_measured(ca
     cx, cy = mi.grid.world_to_cell(x + 1.0, y)
     mi.grid.grid[cy, cx] = -3.0
     assert mi.in_sight(x + 1.0, y)
-    far = mi.grid.world_to_cell(x + 2.5, y)
-    mi.grid.grid[far[1], far[0]] = -3.0
-    assert not mi.in_sight(x + 2.5, y)
+    mid, far = mi.grid.world_to_cell(x + 2.5, y), mi.grid.world_to_cell(x + 3.0, y)
+    mi.grid.grid[mid[1], mid[0]] = mi.grid.grid[far[1], far[0]] = -3.0
+    assert mi.in_sight(x + 2.5, y) and not mi.in_sight(x + 3.0, y)
     # ...and an obstacle the layer measured is seen, though the map holds
-    # only floor (`_fold_low`)
+    # none there
     ox, oy = mi.grid.world_to_cell(x, y + 1.0)
     assert not mi.in_sight(x, y + 1.0)
     mi.low[oy, ox] = LOW_OCC + 0.5

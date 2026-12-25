@@ -58,6 +58,7 @@ from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
 from pluggybot.mapping.frontier import OCC_THRESH
+from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
@@ -112,6 +113,21 @@ LOW_MIN_Z, LOW_MAX_Z, FLOOR_Z = 0.08, 1.35, 0.03
 LOW_RANGE_M, LOW_WALL_CELLS = 1.8, 3
 LOW_HIT, LOW_MISS, LOW_CLAMP, LOW_OCC = 0.9, 0.4, 4.0, 2.5
 LOW_BURN = OCC_THRESH + 2.0
+#: WITH NO LIDAR ITS D435 MAPS (#837; `_fold_map`; SimNotes, "The switch"):
+#: each level frame is a scan from its eye into the grid's own update, one
+#: ray a bearing this wide, rad (5 cm across at 3 m, a cell), ending on its
+#: nearest return in the layer's band (`LOW_MIN_Z` to `LOW_MAX_Z`: a wall)
+#: or, with none, on nothing past its farthest floor; out to the part's
+#: `MAX_Z` (3.0 m along its axis: floor to about 2.8 m ahead, walls to 3.4).
+#: A wall stays until a ray passes through its cell. ⚠ THE BLIND STRIP:
+#: nearer than a bearing's first return (its lowest ray meets the floor
+#: about 0.57 m ahead of the pelvis) cells are freed by rays passing over
+#: them, never measured, as the LIDAR's near rule freed them
+#: (`OccupancyGrid.update`'s `free_from`): nothing measures that floor until
+#: it bows. ⚠ ANOTHER ROBOT IS NO WALL: its pixels never reach a frame's
+#: `points` (`DepthCamera.exclude_robot`, the sim's word until a camera can
+#: tell a robot), so no ray ends on it, nor clears a wall behind it.
+MAP_BIN_RAD = math.radians(1.0)
 #: WHAT STANDS AT ITS KNEES, REMEMBERED (#717; `KneeMemory`, what a step
 #: keeps off low down, `HumanoidBody._Room`): its depth camera's points from
 #: `LOW_MIN_Z` up to this, m -- a counter's face, a chair; never a table's
@@ -523,7 +539,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   PROGRESS_ALONG_ROUTE = True
   OPTIMISTIC = True
   PROGRESS_MAP_GROWTH = True
-  CAMERA_SIGHT_M = LOW_RANGE_M
+  #: ...its D435's map's reach (`_fold_map`): MEASURED, one level frame on a
+  #: bare floor frees it 2.9 m ahead of the pelvis on its axis.
+  CAMERA_SIGHT_M = 2.8
   #: Its IMU's tilt under which a depth frame goes into the planner's layer
   #: and a look finds places (`level`): a walking trunk rocks a degree or so.
   LEVEL_TILT = math.radians(2.0)
@@ -1780,7 +1798,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # own, round the grips placed once
     drop = self._held_drop(HELD_DEPTH_M)
     points = _held_out(frame.points, drop)
-    self._fold_low(points if drop is None else _held_out(points, (drop[0], HELD_LOW_M)))
+    low = points if drop is None else _held_out(points, (drop[0], HELD_LOW_M))
+    self._fold_low(low)
+    if self.sensors != "lidar":
+      self._fold_map(low)
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
@@ -1924,17 +1945,44 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       fl = iy[floor] * cols + ix[floor]
       fl = fl[~np.isin(fl, cells)]
       np.subtract.at(self.low.reshape(-1), fl, LOW_MISS)
-      if self.sensors != "lidar":
-        # ...and with no LIDAR (#837), floor it MEASURED is the map's free
-        # floor, as sure as the layer is of it: never floor unmeasured, and
-        # never a wall, which stays the layer's (`_walls` keeps none off)
-        fl = np.unique(fl)
-        fl = fl[self.low.flat[fl] < -LOW_OCC]
-        self.grid.grid.flat[fl] = np.minimum(self.grid.grid.flat[fl], self.low.flat[fl])
     if len(cells):
       cells = cells[~self._walls().flat[cells]]
       self.low.flat[cells] += LOW_HIT
     np.clip(self.low, -LOW_CLAMP, LOW_CLAMP, out=self.low)
+
+  def _fold_map(self, points: np.ndarray) -> None:
+    """With no LIDAR (#837), a levelled frame's points, what a hand holds
+    already out of them, into the map where it maps (`maps`): a scan from
+    its eye, `MAP_BIN_RAD`'s rule."""
+    if not len(points) or not self.maps():
+      return
+    ex, ey = self.eye_xy()
+    z = points[:, 2]
+    band = (z >= LOW_MIN_Z) & (z <= LOW_MAX_Z)
+    use = band | (z < FLOOR_Z)
+    if not use.any():
+      return
+    q = points[use, :2] - (ex, ey)
+    r, a, band = np.hypot(q[:, 0], q[:, 1]), np.arctan2(q[:, 1], q[:, 0]), band[use]
+    _, inv = np.unique(np.floor(a / MAP_BIN_RAD).astype(np.int64), return_inverse=True)
+    near = np.full(int(inv.max()) + 1, np.inf)
+    np.minimum.at(near, inv, r)
+    walled = np.zeros(len(near), dtype=bool)
+    walled[inv[band]] = True
+    # ...each bearing's nearest return in the band, else its farthest floor
+    key = np.where(band, r, np.where(walled[inv], np.inf, -r))
+    order = np.lexsort((key, inv))
+    pick = order[np.unique(inv[order], return_index=True)[1]]
+    self.grid.update(self.pose, a[pick], r[pick], math.inf, origin=(ex, ey),
+                     free_from=near[inv[pick]], graze_m=GRAZE_M, hits=band[pick])
+
+  def eye_xy(self) -> tuple[float, float]:
+    """Where its D435 stands in its level frame, (forward, left) m off its
+    pelvis, its waist as its driver reads it."""
+    cam = self.depth
+    pos, _ = cam.mount.pose(self.waist_read() if cam.mount.joints else None)
+    e = self.stand.trunk.attitude.level() @ pos
+    return float(e[0]), float(e[1])
 
   def _walls(self) -> np.ndarray:
     """What the LIDAR maps, grown by `LOW_WALL_CELLS`, over the window the
