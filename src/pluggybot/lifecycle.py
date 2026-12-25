@@ -250,6 +250,9 @@ class Stuck(MissionAborted):
 DEATH_ENDED = "interrupted by a death"
 #: What a stand-up's History line says it cost (#572).
 MAP_GONE = "the map I had and the places I had found are gone"
+#: What a fix that moved the map says instead, with no LIDAR (#837): a DRAFT
+#: for Ben's words.
+MAP_MOVED = "I have moved my map and the places I had found to match"
 #: Why a `done` beside a run that never began is not graded (#706, Ben's
 #: call of 11-16), in its History line's words (Observatory.md, its period).
 NEVER_BEGAN = ("the run I said it beside never began -- I still hold it, "
@@ -1875,9 +1878,10 @@ class HubLifecycle:
     """A belief event said, and the ones the robot should know of written
     to History: lost at a fixture, a map dropped, how the search after a
     loss ended, a map that has refused every scan for a minute and its
-    taking scans again (#697). A relocation, and a fix that kept the map (a
-    body's whose fix keeps it: the humanoid's drops it at every move), are
-    narrated only: the robot was put right where it would have been anyway."""
+    taking scans again (#697), and with no LIDAR a fix that moved the map
+    with the belief (#837). A relocation, and a fix that kept the map as it
+    lay (none of the humanoid's), are narrated only: the robot was put
+    right where it would have been anyway."""
     why, what = rec["why"], FIXTURE_WORDS.get(rec.get("fixture", ""), "")
     b, a = rec["before"], rec["after"]
     off = math.hypot(a["x"] - b["x"], a["y"] - b["y"])
@@ -1889,20 +1893,22 @@ class HubLifecycle:
     if why == "lost":
       line = (f"I did not find {what} where I believed it was, so I may not be where I "
               "thought, and I am looking round for it")
-    elif why == "fixed" and rec.get("dropped"):
+    elif why == "fixed" and (rec.get("dropped") or rec.get("map") == "moved"):
       # ...in cm under a metre and tenths of a degree under ten: at "0.1 m" or
       # "0 deg" a fix past its 10 cm or 2 deg read as one under it (the unit
       # chosen as rounded: 0.997 m is "1.0 m", never "100 cm")
       far = f"{off * 100:.0f} cm" if round(off * 100) < 100 else f"{off:.1f} m"
       turn = f"{turned:.1f} deg" if round(turned, 1) < 10.0 else f"{turned:.0f} deg"
-      line = f"{what} put me {far} and {turn} from where I believed I was: {MAP_GONE}"
+      line = (f"{what} put me {far} and {turn} from where I believed I was: "
+              f"{MAP_GONE if rec.get('dropped') else MAP_MOVED}")
     elif why == "searched" and rec.get("ended") == "seen, never near":
       line = (f"I looked for {what} for {rec.get('seconds', 0):.0f} s and saw it, but never "
               "got near enough to it to know where I am")
     elif why == "searched" and not rec.get("found"):
       line = f"I looked for {what} for {rec.get('seconds', 0):.0f} s and did not see it"
-    elif why == "searched" and not rec.get("dropped"):
-      # ...found, and near where it believed: no line said so yet
+    elif why == "searched" and not rec.get("dropped") and rec.get("map") != "moved":
+      # ...found, and near where it believed: no line said so yet (a fix that
+      # moved the map said how far, #837)
       line = (f"I looked round for {rec.get('seconds', 0):.0f} s and found {what}, near "
               "where I believed I was")
     elif why == "refusing":

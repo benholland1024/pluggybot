@@ -376,12 +376,13 @@ class Pin(NamedTuple):
   """A wall's word on the place (`WallPlace.pin`): `why` -- `pinned` (the
   belief moves `shift` m along the wall's normal, away from it where
   positive), `ambiguous` (two walls of the map inside their gates), `new`
-  (none) -- what the wall seen lay off the map's (m, or None), and that
-  wall's gate, m."""
+  (none) -- what the wall seen lay off the map's (m, or None), that wall's
+  gate, m, and its stamp (its doubt as laid, m)."""
   why: str
   shift: float = 0.0
   off: float | None = None
   gate: float = 0.0
+  stamp: float | None = None
 
 
 def candidates(offs: np.ndarray, along: np.ndarray, stamps: np.ndarray,
@@ -413,7 +414,8 @@ class WallPlace:
     #: The belief's place at the last frame (None: none since it was known).
     self.last: tuple[float, float] | None = None
     #: The last `PINS_KEPT` pins, each (seq, t, axis, shift, belief before x,
-    #: y): read by an instrument, never by what decides.
+    #: y, the wall's stamp, the doubt before, the gap: the wall seen less the
+    #: map's): read by an instrument, never by what decides.
     self.pins: list[tuple] = []
     self.seq = 0
 
@@ -442,20 +444,22 @@ class WallPlace:
       var = sd * sd + stamp * stamp + PIN_SD_M * PIN_SD_M
       gate = min(3.0 * math.sqrt(var), PIN_REACH_M)
       if covered >= PIN_SUPPORT * length and abs(seen - off) <= gate:
-        inside.append((off, var, gate))
+        inside.append((off, var, gate, stamp))
     if not inside:
       return Pin("new")
     if len(inside) > 1:
-      return Pin("ambiguous", 0.0, None, max(g for _, _, g in inside))
-    off, var, gate = inside[0]
+      return Pin("ambiguous", 0.0, None, max(g for _, _, g, _ in inside))
+    off, var, gate, stamp = inside[0]
     k = sd * sd / var
     self.sd[axis] = math.sqrt(sd * sd * (var - sd * sd) / var)
-    return Pin("pinned", k * (seen - off), seen - off, gate)
+    return Pin("pinned", k * (seen - off), seen - off, gate, stamp)
 
-  def told(self, t: float, axis: int, shift: float, x: float, y: float) -> None:
-    """A pin taken, kept for an instrument (`pins`)."""
+  def told(self, t: float, axis: int, pin: Pin, x: float, y: float, sd: float) -> None:
+    """A pin taken at the belief's place (`x`, `y`) with the place's doubt
+    across it `sd` before it, kept for an instrument (`pins`)."""
     self.seq += 1
-    self.pins.append((self.seq, float(t), int(axis), float(shift), float(x), float(y)))
+    self.pins.append((self.seq, float(t), int(axis), float(pin.shift), float(x), float(y),
+                      float(pin.stamp), float(sd), float(pin.off)))
     del self.pins[:-PINS_KEPT]
 
   def kept_state(self) -> dict:
@@ -733,3 +737,68 @@ class WallHeading:
     hold = state.get("holdBias")
     self.hold_bias = None if hold is None else float(hold)
     self.place.restore_kept(state.get("place", {}))
+
+
+# ---- a map moved at a fix (#837 lane C round 3, Part 1) ---------------------
+
+
+def shares(stamps: np.ndarray, sd: np.ndarray) -> np.ndarray:
+  """Each cell's share of a fix's shift along each of the building's axes
+  (2, rows, cols): its stamp (`WallPlace.sd` as a frame laid it) over the
+  place's doubt at the fix, within 0 and 1. A cell with no stamp (floor a
+  frame cleared, never a hit; unknown floor) takes its nearest stamped
+  cell's: the floor beside a wall was seen in the frames that laid it. None
+  stamped at all: no cell moves."""
+  from scipy import ndimage
+  have = np.isfinite(stamps[0])
+  out = np.zeros(stamps.shape, dtype=np.float64)
+  if not have.any():
+    return out
+  _, (iy, ix) = ndimage.distance_transform_edt(~have, return_indices=True)
+  for a in range(2):
+    out[a] = np.clip(stamps[a][iy, ix] / max(float(sd[a]), 1e-9), 0.0, 1.0)
+  return out
+
+
+def residual(stamps: np.ndarray, share: np.ndarray) -> np.ndarray:
+  """A moved cell's doubt after a fix, along each axis: its stamp shrunk by
+  the share it was moved by (`stamp * sqrt(1 - share)`, a Brownian bridge's
+  shape: the share is a straight line between two known places and the
+  drift between is not, so the middle's guess is the least sure), and never
+  under `PLACE_SD_M`, the fix's own. ⚠ An ASSUMPTION of the drift's shape."""
+  return np.where(np.isfinite(stamps), np.maximum(PLACE_SD_M, stamps * np.sqrt(np.clip(1.0 - share, 0.0, 1.0))),
+                  stamps)
+
+
+def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
+               key: np.ndarray) -> tuple[list[np.ndarray], np.ndarray]:
+  """Every layer (rows, cols) moved by (`sx`, `sy`) cells, read by LOOKING
+  BACK: a cell takes the value at its own place less its shift, rounded to
+  a cell, so none is left empty inside what moved. Where a neighbour's
+  shift rounds otherwise (a step in the shift), the largest `key` (the
+  map's log-odds) of those reads wins: a wall one cell thick stays one wall,
+  thickened by a cell at the step, never broken. Every layer is read from
+  the source that won. Returns them, and where that source lay on the
+  grid: off it, `key` reads 0 (unknown) and the caller says what the rest
+  read."""
+  rows, cols = key.shape
+  iy, ix = np.mgrid[0:rows, 0:cols]
+  rx, ry = np.rint(sx).astype(np.int64), np.rint(sy).astype(np.int64)
+  best = np.full(key.shape, -np.inf)
+  src_y, src_x, valid = iy.copy(), ix.copy(), np.zeros(key.shape, bool)
+  for dy, dx in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+    ny, nx = np.clip(iy + dy, 0, rows - 1), np.clip(ix + dx, 0, cols - 1)
+    yy, xx = iy - ry[ny, nx], ix - rx[ny, nx]
+    ok = (yy >= 0) & (yy < rows) & (xx >= 0) & (xx < cols)
+    v = np.where(ok, key[np.clip(yy, 0, rows - 1), np.clip(xx, 0, cols - 1)], 0.0)
+    win = v > best
+    best = np.where(win, v, best)
+    src_y, src_x, valid = np.where(win, yy, src_y), np.where(win, xx, src_x), np.where(win, ok, valid)
+  sy_, sx_ = np.clip(src_y, 0, rows - 1), np.clip(src_x, 0, cols - 1)
+  out = []
+  for layer in layers:
+    moved = layer[sy_, sx_]
+    if layer is key:
+      moved = np.where(valid, moved, 0.0)
+    out.append(moved.astype(layer.dtype, copy=False))
+  return out, valid

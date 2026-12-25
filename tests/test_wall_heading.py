@@ -472,9 +472,10 @@ def test_a_true_death_tells_the_body_a_new_robot_and_a_stand_up_does_not():
   assert body.forgot == 2 and body.new_robots == 1
 
 
-def _fix(cams, monkeypatch, off_deg):
+def _fix(cams, monkeypatch, off_deg, ready=None):
   """A station's fix of a belief `off_deg` off, 0.3 m off, the walls having
-  taught the axes a minute ago and the gyro carried the heading since."""
+  taught the axes a minute ago and the gyro carried the heading since;
+  `ready` called just before it."""
   from types import SimpleNamespace
   from pluggybot.body import RackPose
   mi, w = cams.mission, cams.mission.walls
@@ -487,6 +488,8 @@ def _fix(cams, monkeypatch, off_deg):
   w.x[0], w.P[0, 0], w.taught = W.wrap_quarter(th), 1e-8, True
   w._predict(th + 1e-3, t - 0.2)
   prior = cams._station
+  if ready is not None:
+    ready()
   # ...the station seen 0.3 m off and turned off_deg where the belief puts it
   return cams._fix_at(SimpleNamespace(x=prior.x + 0.3, y=prior.y, yaw=prior.yaw + math.radians(off_deg)))
 
@@ -582,6 +585,9 @@ def test_with_no_lidar_a_wall_seen_again_pins_the_place_before_its_points_are_la
   assert rec["why"] == "walls" and rec["pinM"] == pytest.approx(0.15, abs=0.035), rec
   assert mi.walls.counts["pinned"] == 1 and cams.match_counts["walls_pinned"] == 1
   assert mi.walls.place.pins[-1][2] == 0 and mi.walls.place.sd[0] < 0.06, "the place across it as true as the wall"
+  *_, stamp, sd, gap = mi.walls.place.pins[-1]
+  assert stamp == pytest.approx(0.05) and sd == pytest.approx(0.3), "the wall's stamp, the doubt before"
+  assert abs(gap) == pytest.approx(0.15, abs=0.035), "the wall seen off the map's: the robot against its own map"
 
 
 def test_a_wall_still_laid_never_stamped_or_with_a_copy_inside_the_gate_pins_nothing(cams, monkeypatch):
@@ -627,3 +633,93 @@ def test_the_stamps_ride_the_bodys_save(cams):
     assert np.isnan(mi.place_sd[0, 3, 5])
   finally:
     mi.place_sd[...] = np.nan
+
+
+# ---- a station's fix moves the map (Part 1) ---------------------------------
+
+
+def _map_to_fix(cams, monkeypatch):
+  """Two walls a column of cells each, 1.5 m either side of the belief: one
+  laid at the place's whole doubt at the fix (0.2 m: it moves by the whole
+  shift), one at half of it (by half); a low thing and a place beside the
+  first. Returns a function laying them, and where it laid them."""
+  from pluggybot.mapping.places import Places
+  mi, g = cams.mission, cams.mission.grid
+  x, y, _ = mi.pose
+  tag = 7
+  monkeypatch.setattr(mi, "places", Places(ids=(tag,)))
+  laid = {}
+
+  def lay():
+    mi.forget_map()
+    mi.places.forget()
+    mi.low[...] = 0.0
+    mi.wall_walk[...] = -np.inf
+    mi.walls.place.sd[:] = 0.2
+    for name, dx, stamp in (("whole", 1.5, 0.2), ("half", -1.5, 0.1)):
+      cx, cy = g.world_to_cell(x + dx, y)
+      g.grid[cy - 10:cy + 10, cx] = 3.0
+      mi.wall_walk[cy - 10:cy + 10, cx] = 7.0
+      mi.place_sd[:, cy - 10:cy + 10, cx] = stamp
+      laid[name] = (cx, cy)
+    cx, cy = laid["whole"]
+    mi.low[cy, cx - 1] = 5.0
+    mi.places.see(tag, x + 1.4, y, 0.0, 0.0)
+    laid["place"] = (x + 1.4, y)
+  return lay, laid, tag
+
+
+def test_a_fix_the_walls_agree_with_moves_the_map_each_cell_by_its_stamps_share(cams, monkeypatch):
+  mi, g = cams.mission, cams.mission.grid
+  lay, laid, tag = _map_to_fix(cams, monkeypatch)
+  monkeypatch.setattr(mi.walls, "fixed", lambda *a: True)   # ...the axes agree (`_fix`'s 1.5 deg)
+  try:
+    rec = _fix(cams, monkeypatch, 1.5, ready=lay)
+    assert rec["map"] == "moved" and not rec["dropped"] and rec["wallAxes"] == "kept", rec
+    dx = rec["after"]["x"] - rec["before"]["x"]
+    dy = rec["after"]["y"] - rec["before"]["y"]
+    assert math.hypot(dx, dy) > 0.2
+    res = g.resolution
+    for name, share in (("whole", 1.0), ("half", 0.5)):
+      cx, cy = laid[name]
+      mx, my = int(np.rint(share * dx / res)), int(np.rint(share * dy / res))
+      assert np.all(g.grid[cy - 10 + my:cy + 10 + my, cx + mx] == 3.0), name
+      assert np.all(mi.wall_walk[cy - 10 + my:cy + 10 + my, cx + mx] == 7.0), "its walk with it"
+      assert (g.grid > 0).sum() == 40, "no wall lost or grown"
+      left = W.residual(np.float32(0.2 if name == "whole" else 0.1), share)
+      assert mi.place_sd[0, cy + my, cx + mx] == pytest.approx(left), "what is left of its doubt"
+    cx, cy = laid["whole"]
+    mx, my = int(np.rint(dx / res)), int(np.rint(dy / res))
+    assert mi.low[cy + my, cx - 1 + mx] == 5.0, "the planner's layer with it"
+    p = mi.places.get(tag)
+    assert (p.x, p.y) == pytest.approx((laid["place"][0] + dx, laid["place"][1] + dy), abs=1.5e-3), "the record rounds"
+  finally:
+    mi.forget_map()
+    mi.low[...] = 0.0
+    mi.wall_walk[...] = -np.inf
+    mi.places.forget()
+
+
+@pytest.mark.parametrize("why", ["the axes forgotten", "the instrument's switch"])
+def test_a_fix_drops_the_map_where_the_axes_are_forgotten(cams, monkeypatch, why):
+  mi, g = cams.mission, cams.mission.grid
+  lay, laid, tag = _map_to_fix(cams, monkeypatch)
+  if why == "the axes forgotten":
+    monkeypatch.setattr(mi.walls, "fixed", lambda *a: False)
+  else:
+    monkeypatch.setattr(mi.walls, "fixed", lambda *a: True)
+    monkeypatch.setattr(cams, "move_map_at_fix", False)
+  try:
+    rec = _fix(cams, monkeypatch, 1.5, ready=lay)
+    assert rec["map"] == "dropped" and rec["dropped"], rec
+    assert not (g.grid > 0).any() and not np.isfinite(mi.place_sd).any() and mi.places.get(tag) is None
+    assert not mi.low.any()
+  finally:
+    mi.forget_map()
+    mi.places.forget()
+
+
+def test_the_instruments_switch_pins_nothing(cams, monkeypatch):
+  monkeypatch.setattr(cams.mission, "pin_walls", False)
+  before, _, after, _ = _seen_again(cams, monkeypatch)
+  assert after[:2] == before[:2] and cams.mission.walls.counts.get("pinned", 0) == 0, "moved by a turn alone"

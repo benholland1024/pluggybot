@@ -9,7 +9,7 @@ and search at its station are `test_station.py`'s; what they measure is
 import math
 
 from pluggybot.body import NOT_SEEN, StubBody
-from pluggybot.lifecycle import DRIFT_EVERY_S, MAP_GONE
+from pluggybot.lifecycle import DRIFT_EVERY_S, MAP_GONE, MAP_MOVED
 from pluggybot.mind.thoughts import HISTORY
 from pluggybot.navigator import wire_pose
 from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
@@ -425,3 +425,25 @@ def test_a_charge_left_to_wait_waits_for_its_station():
   assert body.went[-1] == body.stations["station"].to_world(0.5, 0.0), body.went
   assert any("WAIT:" in line for line in a.log) and \
       not any("nearest free" in line for line in a.log), a.log
+
+
+def test_a_fix_that_moved_the_map_says_so_and_its_search_never_says_near():
+  # #837: with no LIDAR a fix the walls agree with moves the map; History
+  # says how far as a drop's line does, with what it did instead of what
+  # went, and the search it ended never says the station was near
+  body = StubBody()
+  life = stub_life(body=body)
+  life._drift_due = math.inf
+  body.belief_events.append(_event(1, "fixed", (1.0, 2.0, 0.0), (1.12, 2.0, math.radians(0.4)),
+                                   (1.12, 2.0, math.radians(0.4)), fixture="station", moved=True,
+                                   dropped=False, map="moved", wallAxes="kept"))
+  life._belief_step()
+  said = _history(life)
+  assert said[-1].endswith(f"my charging station put me 12 cm and 0.4 deg from where I believed I "
+                           f"was: {MAP_MOVED}"), said
+  assert MAP_GONE not in said[-1]
+  body.belief_events.append(_event(2, "searched", (1.12, 2.0, 0.0), (1.12, 2.0, 0.0), (1.12, 2.0, 0.0),
+                                   found=True, fixture="station", dropped=False, map="moved",
+                                   seconds=40.0))
+  life._belief_step()
+  assert _history(life) == said, "a search whose fix moved the map was never near"

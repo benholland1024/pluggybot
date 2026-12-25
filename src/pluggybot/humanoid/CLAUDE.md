@@ -776,8 +776,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`mapping/CLAUDE.md`; never the lost search's). ⚠ A copy under `FIX_TOL`
   fires none (Luca's house dock of 11-25 sat 8.4-9.4 cm west for 80 minutes).
   ⚠ Under `sensors="cameras"` it keeps the walls' axes where its heading
-  agrees with them and forgets them where it does not (`WallHeading.fixed`,
-  put back after `forget_world`, `wallAxes` on its row; `mapping/CLAUDE.md`).
+  agrees with them, and MOVES the map and its places instead of dropping
+  them (`HumanoidMission.move_map`, `_forget_but_map`: the rest of
+  `forget_world`; `map: "moved"`), and where it does not forgets the axes
+  and drops the map (`WallHeading.fixed`, put back after `forget_world`,
+  `wallAxes` and `map` on its row; `mapping/CLAUDE.md`).
 - ⚠ Lost, it looks by its head's camera and walks nearer by what it saw, never
   by its belief (`HumanoidBody.lost_routine`, #572 stage 3; "The station found
   from far off"): a look round where it stands, then viewpoints outward from

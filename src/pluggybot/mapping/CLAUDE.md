@@ -197,9 +197,9 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 - ⚠ **Under `sensors="cameras"` alone, once a level frame, BEFORE its points
   reach the layer or the map** (`HumanoidMission._walls_turn`, in
-  `_layer_step` ahead of `_fold_low` and `_fold_map`): it turns the belief's
-  heading and never its place. Under the LIDAR `HumanoidMission.walls` is
-  None and nothing of it runs.
+  `_layer_step` ahead of `_fold_low` and `_fold_map`): the turn moves the
+  belief's heading and never its place (the place is the pins', below).
+  Under the LIDAR `HumanoidMission.walls` is None and nothing of it runs.
 - ⚠ **It rests on an ASSUMPTION: a building's walls are square to each
   other** (every wall of the served house is, `home/world.py` `_wall_run`, so
   this world cannot refute it). A face off the axes is refused (`off_axis`,
@@ -217,8 +217,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ **What forgets what** (a default for Ben): a stand-up and a true death
   forget the axes (`Body.forget_world`, `WallHeading.forget`), a true death
   the gyro's offset and scale too (`new_robot=True`); a station's fix keeps
-  both when it agrees with them and forgets the axes when it does not
-  (`wallAxes` on its `fixed` row).
+  both when it agrees with them (and moves the map, below) and forgets the
+  axes when it does not (`wallAxes` on its `fixed` row).
 - ⚠ **The doubt reopens the heading and the gyro's offset, never the axes**
   (`_doubt`, `DOUBT_S` 3 s of `DOUBT_FRAMES` agreeing `off_axis` frames):
   without the offset reopened, a wrong take was pulled back and the error
@@ -234,6 +234,34 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `matched` as `walls_<why>`); a turn of `WALLS_TOLD_RAD` (1 deg) or more is a
   `walls` belief event, a `drift` row. Its state rides `kept_state`
   (`wallHeading`).
+- ⚠ **A wall seen again holds the place across it** (`WallPlace`,
+  `HumanoidMission._walls_pin`, after the frame's turn and BEFORE its fold;
+  SimNotes, "The place from walls seen again"): each wall taken against the
+  map's own along it, last hit over `FRESH_M` of walk back and stamped; one
+  inside its gate moves the place across that wall alone, two refuse
+  (`ambiguous`), a fresh or unstamped one is no landmark. ⚠ Each cell carries
+  the place's doubt along both axes as a frame laid it (`place_sd`, NaN
+  unstamped, a save's `placeSd`), the one stamp a pin weighs and a fix's
+  share will read; a pin moves no stamp. The doubt starts again wherever the
+  heading is known (`known`, `fixed`). A move of `PIN_TOLD_M` (5 cm) or more
+  is a `walls` belief event with `pinM`; the frame's verdict is counted
+  beside the heading's (`pinned`, `ambiguous`, `fresh`, `new`).
+- ⚠ **A station's fix the axes agree with MOVES the map, never drops it**
+  (`HumanoidMission.move_map`, `HumanoidBody._fix_at`; `map: "moved"` on its
+  row, `lifecycle.MAP_MOVED` a draft): each cell along each axis by its
+  share of the shift, its stamp over the place's doubt at the fix
+  (`walls.shares`; an unstamped cell its nearest stamped one's), never
+  turned (the walls hold the heading to a tenth of a degree, the tags' own
+  is 1 deg). The grid, the planner's layer, lane B's `wall_walk` and the
+  stamps move together, read by looking back with each neighbour's
+  rounded shift and the largest log-odds winning (`walls.move_cells`: a
+  one-cell wall stays one wall, a cell thicker at a step in the shift; a
+  seen doorway stays open), the places with their cells (`Places.moved`);
+  a moved cell's stamp becomes what is left of its doubt (`walls.residual`,
+  an ASSUMPTION of the drift's shape), and the stamps go with a forgotten
+  map (`forget_map`). Where the fix forgets the axes the map drops, as
+  under the LIDAR. `move_map_at_fix` and `pin_walls` are an instrument's
+  switches (`scripts/long_flight.py --variant`), on everywhere else.
 
 ## Walking into the unknown, and places
 

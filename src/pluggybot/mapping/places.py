@@ -206,6 +206,14 @@ class Places:
     h = (p - p.mean(axis=0)).T @ (q - q.mean(axis=0))
     return math.atan2(h[0, 1] - h[1, 0], h[0, 0] + h[1, 1])
 
+  def moved(self, by) -> None:
+    """A station's fix moved the map under them (#837, cameras only): each
+    place moved as its cell was, `by(x, y)` its (dx, dy), m; never turned."""
+    for p in self._places.values():
+      dx, dy = by(p.x, p.y)
+      p.x, p.y = p.x + float(dx), p.y + float(dy)
+    self.version += 1
+
   def forget(self) -> None:
     """A true death (#419): the new robot has found nothing."""
     self._places.clear()

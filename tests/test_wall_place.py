@@ -83,3 +83,64 @@ def test_the_place_rides_the_walls_save_and_a_fix_or_a_start_knows_it():
   fresh.place.sd[:], fresh.place.last = (0.2, 0.3), (1.0, 2.0)
   assert fresh.fixed(10.0, 0.0, 0.0)
   assert list(fresh.place.sd) == [W.PLACE_SD_M] * 2 and fresh.place.last is None
+
+
+# ---- a map moved at a fix (Part 1) ------------------------------------------
+
+
+def test_a_cells_share_of_a_fix_is_its_stamp_over_the_doubt_and_the_floor_takes_its_walls():
+  st = np.full((2, 4, 5), np.nan)
+  st[:, 1, 1] = (0.1, 0.4)
+  st[:, 2, 4] = (0.3, 0.05)
+  got = W.shares(st, np.array([0.2, 0.2]))
+  assert got[:, 1, 1] == pytest.approx((0.5, 1.0)), "clipped at the whole shift"
+  assert got[:, 2, 4] == pytest.approx((1.0, 0.25))
+  assert got[:, 1, 0] == pytest.approx((0.5, 1.0)) and got[:, 2, 3] == pytest.approx((1.0, 0.25)), "nearest's"
+  assert not W.shares(np.full((2, 3, 3), np.nan), np.array([0.2, 0.2])).any()
+
+
+def test_a_moved_cells_doubt_is_least_sure_in_the_middle():
+  left = W.residual(np.array([0.05, 0.2, 0.4, np.nan]), np.array([0.1, 0.5, 1.0, 0.5]))
+  assert left[0] == W.PLACE_SD_M and left[1] == pytest.approx(0.2 * math.sqrt(0.5))
+  assert left[2] == W.PLACE_SD_M and np.isnan(left[3])
+
+
+def _room(rows=40, cols=60):
+  g = np.full((rows, cols), -1.0)                  # ...seen floor
+  g[20, 5:55] = 3.0                                # a wall one cell thick along x
+  return g
+
+
+def test_a_uniform_shift_moves_every_cell_by_it_rounded():
+  g = _room()
+  walk = np.where(g > 0, 7.0, -np.inf)
+  (moved, mwalk), valid = W.move_cells([g, walk], np.full(g.shape, 2.4), np.full(g.shape, -1.4), key=g)
+  assert np.array_equal(np.argwhere(moved > 0), np.argwhere(g > 0) + (-1, 2))
+  assert np.all(mwalk[moved > 0] == 7.0), "the walk each wall was hit at moves with it"
+  assert not valid[:, :2].any() and moved[0, 0] == 0.0, "what nothing moved into is unknown"
+
+
+def test_a_wall_one_cell_thick_stays_one_wall_where_the_shift_steps():
+  from scipy import ndimage
+  g = _room()
+  cols = g.shape[1]
+  # ...the share growing along the wall: 0 to 3 cells across it
+  sy = np.tile(np.linspace(0.0, 3.0, cols), (g.shape[0], 1))
+  (moved,), _ = W.move_cells([g], np.zeros(g.shape), sy, key=g)
+  wall = moved > 0
+  _, n = ndimage.label(wall)                       # ...4-connected
+  assert n == 1, "one wall, never broken"
+  assert all(wall[:, c].any() for c in range(5, 55)), "every stretch of it kept"
+  assert wall.sum() <= (g > 0).sum() + 2 * 3, "thickened a cell each side of each of the 3 steps, no more"
+
+
+def test_a_seen_doorway_stays_open():
+  g = _room()
+  g[20, 22:38] = -2.0                              # ...a doorway 0.8 m wide in the wall
+  cols = g.shape[1]
+  sx = np.tile(np.linspace(1.4, 0.6, cols), (g.shape[0], 1))   # its jambs pushed together
+  sy = np.tile(np.linspace(0.3, 0.7, cols), (g.shape[0], 1))
+  (moved,), _ = W.move_cells([g], sx, sy, key=g)
+  row = moved[np.argmax((moved > 0).sum(axis=1))]
+  gap = np.flatnonzero(row[10:50] < 0)
+  assert len(gap) >= 14 and np.all(np.diff(gap) == 1), "open, at most a cell narrower each side"

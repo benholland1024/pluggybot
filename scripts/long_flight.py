@@ -10,7 +10,8 @@ nothing here is a held-out route's. Its legs (`LEGS`) are `stack_routes`'s
 development ends, each walked from where the last leg left the robot.
 Per flight (`--arm`, `--k`; the noise keyed `long/K`, never the arm):
 
-  OUT/long.ARM.K.trace.jsonl.gz  the stack_routes trace (the truth beside the
+  OUT/long.ARM.K.trace.jsonl.gz  (`long.ARM.VARIANT.K` but `--variant moved`)
+                                 the stack_routes trace (the truth beside the
                                  belief every 0.1 s; touch, fall, front stop,
                                  plan, dock events), plus a `leg` and a
                                  `legEnd` row each leg, a `belief` row each
@@ -143,8 +144,10 @@ def _events(me, rec, seen: int) -> int:
 
 class _Pins:
   """Every pin the walls seen again make of the place (`walls.WallPlace.
-  pins`, cameras only), each a `pin` row: the belief before and after it
-  and the truth as the step it came in ended."""
+  pins`, cameras only), each a `pin` row: the belief before and after it,
+  the truth as the step it came in ended, the matched wall's stamp, the
+  place's doubt across it before the pin, and the gap: how far the wall seen
+  lay from the map's (the robot against its own map, no truth in it)."""
 
   def __init__(self, me, rec, place) -> None:
     self.me, self.rec, self.place, self.seen = me, rec, place, place.seq
@@ -155,20 +158,30 @@ class _Pins:
     new = [p for p in self.place.pins if p[0] > self.seen]
     bx, by, _ = self.me.body.pose
     tx, ty, _ = self.me.body.true_pose()
-    for n, (seq, t, axis, shift, x, y) in enumerate(new):
+    for n, (seq, t, axis, shift, x, y, stamp, sd, gap) in enumerate(new):
       after = (new[n + 1][4], new[n + 1][5]) if n + 1 < len(new) else (bx, by)
       self.rec.trace.write(e="pin", t=self.rec.now(), seq=seq, axis=axis, shift=round(shift, 4),
                            before=[round(x, 4), round(y, 4)], after=[round(after[0], 4), round(after[1], 4)],
-                           truth=[round(tx, 4), round(ty, 4)])
+                           truth=[round(tx, 4), round(ty, 4)], stampM=round(stamp, 3), doubtM=round(sd, 3),
+                           gapM=round(gap, 4))
     self.seen = self.place.seq
 
 
-def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS) -> pathlib.Path:
+#: What a camera robot's walls do to its place (`--variant`): `off`, nothing
+#: (the heading alone, the map dropped at a fix); `pins`, a wall seen again
+#: pins it; `moved`, as served -- pins, and a fix the walls agree with moves
+#: the map. Its name goes in the flight's (`long.ARM.VARIANT.K`) where not
+#: `moved`.
+VARIANTS = ("off", "pins", "moved")
+
+
+def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, variant: str = "moved") -> pathlib.Path:
   """One flight: the trace and its maps (the module's doc); `legs` the
   first of `LEGS` (all of them, but to try the instrument)."""
   from pluggybot import tick
   noise = f"long/{k}"
-  path = out / f"long.{arm}.{k}.trace.jsonl.gz"
+  label = arm if variant == "moved" else f"{arm}.{variant}"
+  path = out / f"long.{label}.{k}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
   legs_s = []
@@ -181,6 +194,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS) -> pathlib.Path
       legs_s.append(sr.ROUTES[name].budget_s if kind == "explore" else CHARGE_BUDGET_S)
   budget = float(sum(legs_s))
   trace.write(head={"route": "long", "kind": "chain", "robot": 1, "arm": arm, "k": k, "noise": noise,
+                    "variant": variant,
                     "commit": sr.commit(), "world": sr.WORLD, "start": start, "end": None, "tolM": 0.5,
                     "budgetS": budget, "legs": [list(x) for x in legs], "legBudgetsS": [round(b, 1) for b in legs_s],
                     "chargeHoldS": CHARGE_HOLD_S, "standS": sr.STAND_S, "sampleS": sr.SAMPLE_S,
@@ -189,6 +203,9 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS) -> pathlib.Path
   wall0 = time.time()
   try:
     me, other = sr.build(arm, noise)
+    for life in (me, other):
+      life.body.mission.pin_walls = variant != "off"
+      life.body.move_map_at_fix = variant == "moved"
     me.body.start_at(start[0], start[1], math.radians(start[2]))
     for life, at in ((me, (start[0], start[1], math.radians(start[2]))), (other, sr.life_start(other))):
       life.begin(at, max_sim_time=sr.STAND_S + budget + 2 * sr.BOUND_PAST_S).close()
@@ -222,20 +239,20 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS) -> pathlib.Path
   finally:
     trace.close()
     if maps:
-      np.savez_compressed(out / f"long.{arm}.{k}.maps.npz", **maps)
+      np.savez_compressed(out / f"long.{label}.{k}.maps.npz", **maps)
   return path
 
 
 def _job(args) -> None:
-  arm, k, out, n = args
-  path = fly(arm, k, pathlib.Path(out), LEGS[:n])
+  arm, k, out, n, variant = args
+  path = fly(arm, k, pathlib.Path(out), LEGS[:n], variant)
   end = None
   with gzip.open(path, "rt") as f:
     for line in f:
       o = json.loads(line)
       if "end" in o:
         end = o["end"]
-  print(json.dumps({"arm": arm, "k": k, **({} if end is None else {k_: end.get(k_) for k_ in
+  print(json.dumps({"arm": arm, "variant": variant, "k": k, **({} if end is None else {k_: end.get(k_) for k_ in
                                                                      ("result", "simS", "wallS", "crashed")})}),
         flush=True)
 
@@ -418,19 +435,26 @@ def score(out: pathlib.Path) -> None:
                  f" p90 {m.get('p90')} m, laid twice (15-60 cm off) {m.get('copies')}, phantoms {m.get('phantoms')};"
                  f" doorways seen {m['doorsSeen']}, shut {m['doorsShut']} (grown {m['doorsShutGrown']})")
         if lg["kind"] == "walk":
+          gx, gy = _end_of(lg["name"])
+          line += f" | the truth {math.hypot(S[idx[-1], 1] - gx, S[idx[-1], 2] - gy):.2f} m from the goal"
           q = _at_goal(g, t, res, xm, ym, _end_of(lg["name"]))
           line += (f" | at the goal ({GOAL_R_M:.0f} m round): {q['walls']} wall cells, within 10 cm {q['within10']},"
                    f" past 15 cm {q['off']}; true obstacles held {q['held']} of {q['trueCells']} cells")
       if e_.get("words"):
         line += f" [{e_['words'][:80]}]"
       print(line)
-      table.append({"arm": head["arm"], "k": head["k"], "leg": lg["i"], "name": lg["name"],
+      table.append({"arm": head["arm"] + ("" if head.get("variant", "moved") == "moved" else "." + head["variant"]),
+                    "k": head["k"], "leg": lg["i"], "name": lg["name"],
                     "e0": e0, "e1": e1, "walked": walked})
       pins = [e for e in ev if e["e"] == "pin" and a <= e["t"] <= b]
       if pins:
         moved = [_across(e) for e in pins]
+        gaps = np.abs([e["gapM"] for e in pins if "gapM" in e])
+        own = (f"; the walls seen off its own map's (the gap) median {np.median(gaps):.3f} m, p90 "
+               f"{np.percentile(gaps, 90):.3f}" if len(gaps) else "")
         print(f"      pins {len(pins)}: across the wall, off the truth {sum(m[0] for m in moved):.2f} -> "
-              f"{sum(m[1] for m in moved):.2f} m summed; moved away from the truth {sum(m[1] > m[0] + 0.005 for m in moved)}")
+              f"{sum(m[1] for m in moved):.2f} m summed; moved away from the truth {sum(m[1] > m[0] + 0.005 for m in moved)}"
+              + own)
       for e in beliefs:
         if a <= _rel(e, head) <= b and (e["why"] != "walls" or "pinM" in e):
           tr, af = e["truth"], e["after"]
@@ -511,6 +535,8 @@ def main() -> None:
   ap.add_argument("--jobs", type=int, default=1, help="flights at once, each its own process")
   ap.add_argument("--out", default=None, help="DIR: a trace and its maps a flight")
   ap.add_argument("--legs", type=int, default=len(LEGS), help="fly only the first N legs (to try it)")
+  ap.add_argument("--variant", nargs="+", default=["moved"], choices=VARIANTS,
+                  help="what a camera robot's walls do to its place (VARIANTS); LIDAR flies `moved` alone")
   ap.add_argument("--score", metavar="DIR", help="score DIR's flights against the truth")
   args = ap.parse_args()
   if args.score:
@@ -522,7 +548,8 @@ def main() -> None:
     ap.error("--out DIR")
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(a, k, str(out), args.legs) for k in args.k for a in args.arm]
+  jobs = [(a, k, str(out), args.legs, v) for k in args.k for a in args.arm
+          for v in (args.variant if a != "lidar" else ["moved"])]
   if args.jobs <= 1:
     for j in jobs:
       _job(j)

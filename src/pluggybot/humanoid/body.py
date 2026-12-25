@@ -529,6 +529,10 @@ class HumanoidBody(Body):
 
   STILL = STILL
   level_tilt_rad = LEVEL_TILT_RAD
+  #: With no LIDAR, whether a station's fix the walls agree with moves the
+  #: map (`_fix_at`): off, it drops it, only for an instrument's comparison
+  #: (`scripts/long_flight.py --variant`).
+  move_map_at_fix = True
   #: How long its get-up may hold its legs before it is the `stuck` death,
   #: s, timed from the get-up's start (#684); without its get-up policy,
   #: the topple's hold. MEASURED (`humanoid_spike.py --fall`): it stood from
@@ -2041,6 +2045,17 @@ class HumanoidBody(Body):
     m._find_kept = None
     self._station_seen = None
 
+  def _forget_but_map(self) -> None:
+    """`forget_world` but the map, its layer, its stamps and its places,
+    which a fix moved (`_fix_at`, #837): the walls it is kept off, the plan
+    last made, a search its interrupt stopped, a step aside under way, and
+    the station as its dock last saw it."""
+    m = self.mission
+    m.drop_aside()
+    m._walls_t, m._walls_mask, m._plan_memo = None, None, None
+    m._find_kept = None
+    self._station_seen = None
+
   def plan_frontier(self, blacklist):
     from pluggybot.behavior.navigation import plan
     grid = self.grid
@@ -2137,7 +2152,7 @@ class HumanoidBody(Body):
     m.belief_event("searched", found=found, ended=ended, fixture="station",
                    seconds=round(float(self._d.time) - t0, 1), viewpoints=len(tried),
                    arounds=len(looked), dropped=bool(fix is not None and fix["dropped"]),
-                   station=m.station)
+                   station=m.station, **({"map": fix["map"]} if fix is not None and "map" in fix else {}))
     return found
 
   def _near_station_routine(self, over):
@@ -2183,8 +2198,12 @@ class HumanoidBody(Body):
     commissioned (`_station`), as the dock is (#476). Past `FIX_TOL_*` the
     belief moves, and the map laid on the old belief goes, its places with
     it (`forget_world`, #681); the dock's fix lays it afresh round the seat
-    (`anchor_at_dock`). Its `fixed` record, `dropped` at every move, or None
-    where the look agreed with the belief."""
+    (`anchor_at_dock`). ⚠ With no LIDAR (#837), a fix the walls' axes agree
+    with MOVES the map instead, each cell by its share of the shift
+    (`HumanoidMission.move_map`), and drops what is not the map
+    (`_forget_but_map`); one that forgets the axes drops it, as before.
+    Its `fixed` record (`dropped`, and with no LIDAR `map`: "moved" or
+    "dropped"), or None where the look agreed with the belief."""
     prior = self._station
     x, y, yaw = self.pose
     c, s_ = math.cos(seen.yaw), math.sin(seen.yaw)
@@ -2195,20 +2214,30 @@ class HumanoidBody(Body):
     if moved < FIX_TOL_M and turned < FIX_TOL_RAD:
       return None
     self.mission._set_pose(tx, ty, tyaw)
-    told = {}
+    told, dropped = {}, True
     heading = self.mission.walls
-    held = None if heading is None else heading.kept_state()
-    self.forget_world()
     if heading is not None:
-      # ...the axes and the gyro's parts are no map's: put back, and the
-      # station's heading weighed against them -- one they disagree with
-      # forgets the axes they taught (#837)
-      heading.restore_kept(held)
+      # ...the axes and the gyro's parts are no map's: the station's heading
+      # weighed against them -- one they disagree with forgets the axes
+      # they taught (#837) -- and the place's doubt at the fix kept for the
+      # share each cell moves by
+      sd, axis = heading.place.sd.copy(), heading.axis
       kept = heading.fixed(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)
       told = {"wallAxes": "kept" if kept else "forgotten"}
+      if kept and axis is not None and self.move_map_at_fix:
+        self.mission.move_map(tx - x, ty - y, sd, axis)
+        self._forget_but_map()
+        told["map"], dropped = "moved", False
+      else:
+        held = heading.kept_state()
+        self.forget_world()
+        heading.restore_kept(held)
+        told["map"] = "dropped"
+    else:
+      self.forget_world()
     return self.mission.belief_event("fixed", (x, y, yaw), fixture="station", tags=2,
                                      atM=round(math.hypot(seen.x - x, seen.y - y), 2),
-                                     moved=True, dropped=True, station=self.mission.station, **told)
+                                     moved=True, dropped=dropped, station=self.mission.station, **told)
 
   places = property(lambda self: self.mission.places)
 

@@ -536,6 +536,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   other robot as it rests (`humanoid.way`, #559), and finding the places a
   job sends it to (`humanoid.places`, #559's stage 3)."""
 
+  #: With no LIDAR, whether a wall seen again pins the place (`_walls_pin`):
+  #: off only for an instrument's comparison (`scripts/long_flight.py
+  #: --variant`).
+  pin_walls = True
   #: Its sizes. Half its width with its hands hanging is 0.27 m: the map's
   #: inflation is that and 8 cm, as the quadruped's covers its half-width.
   INFLATION_CELLS = 7
@@ -2005,7 +2009,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       if abs(seen.turn) >= WALLS_TOLD_RAD:
         self.belief_event("walls", (x, y, th), turnDeg=round(math.degrees(seen.turn), 2),
                           gateDeg=round(math.degrees(seen.gate), 2), runM=round(seen.length, 2))
-    if seen.taken and self.walls.axis is not None:
+    if seen.taken and self.walls.axis is not None and self.pin_walls:
       self._walls_pin(seen)
     return seen
 
@@ -2042,11 +2046,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       inside = (np.abs(along) <= half) & (np.abs(offs - seen_off) <= reach)
       stamp = self.place_sd[1 - k, j0:j1, i0:i1][jj, ii]
       old = inside & (self.wall_walk[j0:j1, i0:i1][jj, ii] < self.walked_m - FRESH_M) & np.isfinite(stamp)
+      before = float(place.sd[1 - k])
       pin = place.pin(1 - k, seen_off, walls.candidates(offs[old], along[old], stamp[old], res), length)
       found.append("fresh" if pin.why == "new" and (inside & ~old).any() else pin.why)
       if pin.why == "pinned":
         self.odo.correct(x - pin.shift * nx, y - pin.shift * ny, th)
-        place.told(self._frame_t, 1 - k, pin.shift, x, y)
+        place.told(self._frame_t, 1 - k, pin, x, y, before)
         place.last = (x - pin.shift * nx, y - pin.shift * ny)
     why = next((w for w in ("pinned", "ambiguous", "fresh", "new") if w in found), "new")
     self.walls.counts[why] = self.walls.counts.get(why, 0) + 1
@@ -2055,6 +2060,47 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.belief_event("walls", (x0, y0, th), pinM=round(math.hypot(x - x0, y - y0), 3),
                         doubtM=[round(float(v), 3) for v in place.sd])
     return why
+
+  def forget_map(self) -> None:
+    """`Navigator.forget_map`, and with no LIDAR the stamps with the cells
+    they were laid on (a later fix's share reads them, `move_map`)."""
+    super().forget_map()
+    if self.place_sd is not None:
+      self.place_sd[...] = np.nan
+
+  def move_map(self, dx: float, dy: float, sd: np.ndarray, axis: float) -> None:
+    """With no LIDAR (#837), a station's fix that moved the belief by (`dx`,
+    `dy`) m moves the map with it, never dropping it: each cell along each
+    of the building's axes (`axis`) by its share of the shift
+    (`walls.shares`: its stamp over the place's doubt at the fix, `sd`), the
+    grid, the planner's layer, the walk each wall was last hit at and the
+    stamps together (`walls.move_cells`), its places with their cells. No
+    cell turns: with the walls holding the heading to a tenth of a degree,
+    a fix's turn is mostly its tags' own 1 deg. A moved cell's stamp
+    becomes what is left of its doubt (`walls.residual`); what moved in
+    from off the grid is unknown, never hit, unstamped."""
+    g, st = self.grid, self.place_sd
+    share = walls.shares(st, sd)
+    ca, sa = math.cos(axis), math.sin(axis)
+    du, dv = dx * ca + dy * sa, -dx * sa + dy * ca
+    mx = share[0] * du * ca - share[1] * dv * sa
+    my = share[0] * du * sa + share[1] * dv * ca
+    res = g.resolution
+    rows, cols = g.grid.shape
+
+    def by(x: float, y: float) -> tuple[float, float]:
+      cx, cy = g.world_to_cell(x, y)
+      cx, cy = min(max(cx, 0), cols - 1), min(max(cy, 0), rows - 1)
+      return float(mx[cy, cx]), float(my[cy, cx])
+
+    self.places.moved(by)
+    left = np.stack([walls.residual(st[a], share[a]) for a in range(2)]).astype(np.float32)
+    (grid, low, walk, s0, s1), valid = walls.move_cells([g.grid, self.low, self.wall_walk, left[0], left[1]],
+                                                        mx / res, my / res, key=g.grid)
+    g.grid[...] = grid
+    self.low[...] = np.where(valid, low, 0.0)
+    self.wall_walk[...] = np.where(valid, walk, -np.inf)
+    st[0][...], st[1][...] = np.where(valid, s0, np.nan), np.where(valid, s1, np.nan)
 
   def _fold_low(self, points: np.ndarray) -> None:
     """A levelled frame's points, what a hand holds already out of them

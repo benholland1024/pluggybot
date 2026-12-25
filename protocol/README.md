@@ -1080,20 +1080,26 @@ only record of it was the box's log. One event type is new:
     `disagree`, `no_axes`, and `doubted`), `posture`, `state`;
   - `fixed`: `fixture` (`dock` / `rack` / `station`, a humanoid's), `moved`, `dropped` (the map went
     too), and a look's `tags` and `atM` or the dock's own `anchor` (`board`
-    / `seat`); a humanoid's station fix drops the map at every move,
-    `dropped` always true (pluggybot #681; from #741 until then, one short of
-    its matcher's search kept the map and laid again what its next scan
-    saw); with no LIDAR, `wallAxes` (`kept` / `forgotten`: whether the fix
-    agreed with the building's axes its walls had taught);
+    / `seat`); a humanoid's station fix drops the map at every move under
+    the LIDAR, `dropped` always true (pluggybot #681; from #741 until then,
+    one short of its matcher's search kept the map and laid again what its
+    next scan saw); with no LIDAR, `wallAxes` (`kept` / `forgotten`: whether
+    the fix agreed with the building's axes its walls had taught) and `map`
+    (`moved`, `dropped` false: the map moved with the belief, where the axes
+    were kept; `dropped`, where they were not; #837);
   - `lost`: `fixture`;
   - `searched`: `found`, `ended`, `seconds`, `viewpoints`, `arounds`, and
-    where one was found its `fixture` and whether it `dropped` the map;
+    where one was found its `fixture`, whether it `dropped` the map, and
+    with no LIDAR, where its fix moved the belief, the fix's `map`;
   - `relocated`: `inliers`;
   - `refusing`: `seconds` (the run so far) and `verdict` (the refusal that
     reached it: `inconsistent`, `slid` or `outdone`); `matching`: `verdict`
     (the one that fit);
   - `walls`: `turnDeg` (the turn), `gateDeg` (how far off the prediction a
-    wall could have been taken) and `runM` (the longest wall taken).
+    wall could have been taken) and `runM` (the longest wall taken); or, a
+    frame whose walls seen again moved the place 5 cm or more (#837),
+    `pinM` (how far) and `doubtM` (the place's doubt along the building's
+    two axes after it, m).
 
   Nothing the robot is shown carries the truth.
 
