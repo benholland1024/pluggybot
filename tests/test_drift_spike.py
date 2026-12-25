@@ -34,7 +34,7 @@ def _spike():
 class Tracker:
   """`humanoid_drift_spike.Tracker`'s face, with nothing patched."""
 
-  def __init__(self, body):
+  def __init__(self, body, dense=False):
     self.phase, self.rows, self.residual, self.due = "start", [], [0.0, 0.0], 0.0
 
   def off(self):
