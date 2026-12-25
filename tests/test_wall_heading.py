@@ -374,7 +374,16 @@ def test_a_start_is_a_known_heading_and_the_walls_ride_the_bodys_save(cams):
 
 
 def test_with_the_lidar_no_wall_turns_anything():
-  assert _body("lidar").mission.walls is None
+  body = _body("lidar")
+  assert body.mission.walls is None
+  # ...and its legs' step is as it stood (`StanceOdometry.exact`)
+  assert not body.mission.odo.exact
+
+
+def test_with_no_lidar_the_legs_step_is_exact(cams):
+  """The legs' two faults are fixed with no LIDAR only (`StanceOdometry.exact`,
+  tests/test_legs_exact.py)."""
+  assert cams.mission.odo.exact
 
 
 def test_a_stand_up_forgets_the_bodys_axes_and_keeps_its_gyro_a_true_death_neither(cams):

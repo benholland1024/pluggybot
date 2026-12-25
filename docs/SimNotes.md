@@ -17154,10 +17154,62 @@ deg at the median (0.84-1.47 at worst); told the sim's noise and fed 2 %, it
 took 3-11 % and learnt axes 1.0-1.5 deg off, so the noise model must be the
 part's own.
 
+The comparison's version 2 at 4914404d (`batches/c70-v1`, all three arms,
+both halves, draws 0-2), against lane B's at 6a0bc202 as the rule off: by
+the truth, development walks 37 of 42 (34 off), charges 9 of 9 (9), leaves 9
+of 9 (4); held-out walks 31 of 36 (28), charges 6 of 6 (6), leaves 5 of 6
+(2); flight by flight on the development half the rule won 8 and lost none.
+A leave missed because the BODY turns 2-12 deg standing plugged in (#703)
+while the belief's heading stood still; the walls follow it, and the
+heading at the unplug was within 0.1 deg in all nine development leaves.
+The LIDAR's arm was the same as lane B's on all 114 flights, row for row.
+Of the five development walks still missed, four arrived by their own word
+with the heading right and the place 0.5-0.9 m off, the legs' error (next
+section); s_park k0 ran out of time 11 m short.
+
 **What is true now:** under "cameras" a level frame's walls hold the
-heading within about a degree wherever one was in view in the last seconds;
-the place is still the legs', so a long walk's error is the legs' 2-4 %.
-Under the LIDAR nothing is built.
+heading within about a degree wherever one was in view in the last seconds,
+and through a charge's stand; the place is the legs' (next section). Under
+the LIDAR nothing is built.
+
+## The legs' two faults (issue #837, lane C round 2)
+
+With the heading held by the walls, what was left on the long walks was the
+legs' step: over lane B's and lane C's development walks, laid through the
+true heading, they read about 2 % short on a straight and over-read while
+turning, about 3.5 cm a radian. Both are the step's arithmetic, found on the
+bare floor with the truth as the instrument only (`c70-walls/tools/
+legsstance.py`: a course of straights at 0.2-0.4 m/s, arcs of 0.5, 1 and 2 m
+each way and turns on the spot, a second odometry riding the same joints):
+
+- **A turn read as a move.** `StanceOdometry.step` took the planted
+  corner's move relative to the pelvis in the pelvis's level frame and laid
+  it through the heading NOW; the pelvis had turned between the ticks, so a
+  turn over a planted sole read a move of the corner's offset per radian (a
+  quarter turn in place 0.33 m, `tests/test_legs_exact.py`).
+- **A tick lost at every step.** On the tick the planted foot changes the
+  step counted nothing. Laid apart by the truth (the exact step's move is
+  the true move less the held corner's), the lost ticks were 3.0-3.9 % of
+  the way on every walking leg of the course; the held corner slipping on the floor
+  -0.7 to +0.3 %, the held corner already lifting at most -0.75 %, the rest
+  (the model of itself, the joints' noise) within 0.8 %. The held corner
+  stood 0.1-0.2 mm over the floor at the median: it does not roll off.
+
+The first fault over-read every turn and hid part of the second: fixed
+alone, the legs read 3.4-5 % short on a straight. Fixed together (`exact`:
+each corner's place laid through its own tick's heading, the tick the foot
+changes counted off the foot it leaves, a correction turning the frame the
+corner was laid in), the course's walking legs read -0.8 to +0.8 % along
+the way, and the end error over the course's thirteen legs summed 1.10 m
+as the step stood and 0.44 m exact (one 1 m arc was better as it stood, two
+errors cancelling there). No fitted number is needed. The two directions of
+an arc still differ by up to 0.06 m with the true heading laid in: the
+legs, the held corner lifting more on one side.
+
+**What is true now:** under "cameras" the legs' step is exact
+(`StanceOdometry.exact`). Under the LIDAR it is as it stood: the matcher
+hides both faults between scans, and fixing them there would change the
+deployed design (Ben's call).
 
 ## Debugging workflow that worked
 

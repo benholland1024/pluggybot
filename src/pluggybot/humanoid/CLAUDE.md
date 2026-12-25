@@ -631,6 +631,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`); sideways
   it still reads up to a fifth short, and the Navigator never walks it
   sideways.
+- ⚠ Under `sensors="cameras"` its odometry's step is EXACT
+  (`StanceOdometry.exact`, #837; SimNotes, "The legs' two faults"): each
+  corner's place laid through its own tick's heading, the tick the planted
+  foot changes counted off the foot it leaves, a correction turning the frame
+  the held corner was laid in, and that heading kept across a restart
+  (`laid`). Under the LIDAR the step is as it stood -- a turn over a planted
+  sole read as a move, a tick lost every step (3-4 % of the way) -- because
+  the matcher hides both there and fixing them changes the deployed design.
 
 ## Climbing, falling and getting up
 

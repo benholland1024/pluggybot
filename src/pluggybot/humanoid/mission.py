@@ -1387,7 +1387,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                               terrain=None if self.head is None else self.head.under,
                               felt=None if self.head is None else self.head.feel,
                               ground_at=None if self.head is None else self.head.ground_at,
-                              clock=lambda: float(data.time), settled=self._settled)
+                              clock=lambda: float(data.time), settled=self._settled,
+                              exact=self.sensors != "lidar")
     self.odo.correct(x, y, yaw)
     self.legs = "stand"
     # ...its heading known where it boots or is stood up: the walls' gate
