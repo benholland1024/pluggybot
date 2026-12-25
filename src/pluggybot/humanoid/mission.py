@@ -236,6 +236,9 @@ JUDGE_KEPT = 36_000
 #: belief event (#837, cameras only): every frame's would be five rows a
 #: second, and the gyro's offset alone turns it a degree in 20-60 s.
 WALLS_TOLD_RAD = math.radians(1.0)
+#: ...and so is a move the walls seen again make of its place this large or
+#: larger, m (`_walls_pin`).
+PIN_TOLD_M = 0.05
 
 
 #: What each policy's driver carries between its policy steps, beside its
@@ -688,6 +691,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: read it, and the walk at which a frame last hit each cell
     self.walked_m, self._walk_pose = 0.0, None
     self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
+    #: ...and the place's doubt along the building's axes as a frame laid
+    #: each cell (`walls.WallPlace.sd`, m; NaN: never stamped, no landmark)
+    self.place_sd = (np.full((2,) + self.grid.grid.shape, np.nan, dtype=np.float32)
+                     if sensors != "lidar" else None)
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
     #: (`look_scan`): a stream of their own
@@ -1539,6 +1546,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # doubting plan (`FRESH_M`)
       kept["walk"] = [self.walked_m, None if self._walk_pose is None else list(self._walk_pose)]
       state[1]["wallWalk"] = self.wall_walk
+      state[1]["placeSd"] = self.place_sd
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
       kept["wallHeading"] = self.walls.kept_state()
@@ -1662,6 +1670,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.low[...] = arrays["low"]
       if "wallWalk" in arrays:                # ...a save from before it: every wall old
         self.wall_walk[...] = arrays["wallWalk"]
+      if "placeSd" in arrays and self.place_sd is not None:
+        self.place_sd[...] = arrays["placeSd"]  # ...and before it, no wall a landmark
       if "walls" in arrays:
         self._walls_mask, self._walls_t = np.array(arrays["walls"], dtype=bool), clocks["walls"]
       if self.matcher is not None and state.get("match"):
@@ -1988,13 +1998,63 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     pos, _ = cam.mount.pose(self.waist_read() if cam.mount.joints else None)
     ez = float((self.stand.trunk.attitude.level() @ pos)[2]) + float(self.odo.sm.d.qpos[2])
     self.walls.held(self.odo.hold.bias)
+    self.walls.place.grow(x, y)
     seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k), th, float(self._frame_t))
     if seen.turn:
       self.odo.correct(x, y, th + seen.turn)
       if abs(seen.turn) >= WALLS_TOLD_RAD:
         self.belief_event("walls", (x, y, th), turnDeg=round(math.degrees(seen.turn), 2),
                           gateDeg=round(math.degrees(seen.gate), 2), runM=round(seen.length, 2))
+    if seen.taken and self.walls.axis is not None:
+      self._walls_pin(seen)
     return seen
+
+  def _walls_pin(self, seen: walls.Seen) -> str:
+    """With no LIDAR (#837), each wall a level frame took against the map's
+    own along it, laid more than `FRESH_M` of walk back
+    (`walls.WallPlace.pin`): the place moved across a wall seen again,
+    BEFORE the frame's points are laid (`_fold_map`), its walls the
+    building's axes the heading holds. A move of `PIN_TOLD_M` or more is a
+    belief event. Returns the frame's verdict, best first: `pinned`,
+    `ambiguous`, `fresh` (only walls its camera still lays), `new`."""
+    place, g = self.walls.place, self.grid
+    res, (rows, cols) = g.resolution, g.grid.shape
+    x0, y0, th = self.pose
+    c, s = math.cos(th), math.sin(th)
+    found = []
+    for angle, (mx, my), length in seen.taken:
+      x, y, _ = self.pose
+      k = int(round((th + angle - self.walls.axis) / (math.pi / 2))) % 2
+      ua = self.walls.axis + k * math.pi / 2   # ...along the wall: across it, axis 1 - k
+      tx, ty = math.cos(ua), math.sin(ua)
+      nx, ny = -ty, tx
+      wx, wy = x + c * mx - s * my, y + s * mx + c * my
+      seen_off, half, reach = nx * wx + ny * wy, 0.5 * length, walls.PIN_REACH_M
+      ex, ey = abs(tx) * half + abs(nx) * reach, abs(ty) * half + abs(ny) * reach
+      i0, i1 = max(int((wx - ex - g.x_min) / res), 0), min(int((wx + ex - g.x_min) / res) + 1, cols)
+      j0, j1 = max(int((wy - ey - g.y_min) / res), 0), min(int((wy + ey - g.y_min) / res) + 1, rows)
+      if i0 >= i1 or j0 >= j1:
+        found.append("new")
+        continue
+      jj, ii = np.nonzero(g.grid[j0:j1, i0:i1] > OCC_THRESH)
+      px, py = g.x_min + (ii + i0 + 0.5) * res, g.y_min + (jj + j0 + 0.5) * res
+      along, offs = tx * (px - wx) + ty * (py - wy), nx * px + ny * py
+      inside = (np.abs(along) <= half) & (np.abs(offs - seen_off) <= reach)
+      stamp = self.place_sd[1 - k, j0:j1, i0:i1][jj, ii]
+      old = inside & (self.wall_walk[j0:j1, i0:i1][jj, ii] < self.walked_m - FRESH_M) & np.isfinite(stamp)
+      pin = place.pin(1 - k, seen_off, walls.candidates(offs[old], along[old], stamp[old], res), length)
+      found.append("fresh" if pin.why == "new" and (inside & ~old).any() else pin.why)
+      if pin.why == "pinned":
+        self.odo.correct(x - pin.shift * nx, y - pin.shift * ny, th)
+        place.told(self._frame_t, 1 - k, pin.shift, x, y)
+        place.last = (x - pin.shift * nx, y - pin.shift * ny)
+    why = next((w for w in ("pinned", "ambiguous", "fresh", "new") if w in found), "new")
+    self.walls.counts[why] = self.walls.counts.get(why, 0) + 1
+    x, y, _ = self.pose
+    if math.hypot(x - x0, y - y0) >= PIN_TOLD_M:
+      self.belief_event("walls", (x0, y0, th), pinM=round(math.hypot(x - x0, y - y0), 3),
+                        doubtM=[round(float(v), 3) for v in place.sd])
+    return why
 
   def _fold_low(self, points: np.ndarray) -> None:
     """A levelled frame's points, what a hand holds already out of them
@@ -2062,6 +2122,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     hit = self.grid.update(self.pose, a[pick], r[pick], math.inf, origin=(ex, ey),
                            free_from=near[inv[pick]], graze_m=GRAZE_M, hits=band[pick])
     self.wall_walk.flat[hit] = self.walked_m
+    if self.walls is not None:
+      self.place_sd.reshape(2, -1)[:, hit] = self.walls.place.sd[:, None]
 
   def _old_walls(self) -> np.ndarray:
     """The walls its D435 laid that a frame last hit more than `FRESH_M` of

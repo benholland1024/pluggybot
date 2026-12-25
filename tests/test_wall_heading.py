@@ -518,3 +518,112 @@ def test_a_fix_counts_the_samples_walls_from_where_they_stood():
   life._belief_step()
   sample = [r for r in rows if r.get("why") == "sample"]
   assert sample and sample[-1]["matched"] == {"walls_turned": 3}, sample
+
+
+# ---- the place from walls seen again (#837, round 3's Part 2) ---------------
+
+
+def _seen_again(cams, monkeypatch, walk_back=10.0, stamp=0.05, copy_m=None, off_m=0.15):
+  """The room's wall ahead (`ROOM`'s, 2.2 m off, across the robot's way)
+  laid in its map `walk_back` m of walk ago at a place doubted `stamp`, and
+  with `copy_m` a copy of it that far beyond; the belief then carried
+  `off_m` forward of the truth, the place doubted 0.3 m, and one frame of
+  the room fed through the layer. Returns the place before and as the map
+  laid the frame, and the true place."""
+  mi = cams.mission
+  x, y, th = mi.pose
+  t = float(mi.data.time)
+  mi.walls.restore_kept(W.WallHeading().kept_state())
+  mi.walls.known(t - 1.0, th)
+  mi.walls.x[0], mi.walls.P[0, 0], mi.walls.taught = W.wrap_quarter(th), 1e-8, True
+  g, c, s = mi.grid, math.cos(th), math.sin(th)
+  laid = []
+  for ahead in (2.2,) + (() if copy_m is None else (2.2 + copy_m,)):
+    for v in np.arange(-1.2, 1.4, 0.02):
+      cx, cy = g.world_to_cell(x + c * ahead - s * v, y + s * ahead + c * v)
+      laid.append((cy, cx))
+  for cy, cx in laid:
+    g.grid[cy, cx] = 2.0
+    mi.wall_walk[cy, cx] = mi.walked_m - walk_back
+    mi.place_sd[:, cy, cx] = stamp
+  mi.odo.correct(x + off_m * c, y + off_m * s, th)
+  mi.walls.place.sd[:], mi.walls.place.last = 0.3, None
+  frame = DepthFrame(z=np.zeros((1, 1)), points=_frame(segments=ROOM), self_fraction=0.0)
+  monkeypatch.setattr(mi, "latest_depth", lambda: frame)
+  monkeypatch.setattr(mi, "_frame_t", t, raising=False)
+  monkeypatch.setattr(mi, "_frame_level", True, raising=False)
+  monkeypatch.setattr(mi, "_frame_used_t", -math.inf, raising=False)
+  at = []
+  monkeypatch.setattr(mi, "_fold_low", lambda pts: None)
+  monkeypatch.setattr(mi, "_fold_map", lambda pts: at.append(mi.pose))
+  before = mi.pose
+  try:
+    mi._layer_step()
+  finally:
+    for cy, cx in laid:
+      g.grid[cy, cx], mi.wall_walk[cy, cx] = 0.0, -np.inf
+      mi.place_sd[:, cy, cx] = np.nan
+  after = mi.pose
+  mi.odo.correct(x, y, th)
+  return before, at[0], after, (x, y, th)
+
+
+def test_with_no_lidar_a_wall_seen_again_pins_the_place_before_its_points_are_laid(cams, monkeypatch):
+  mi = cams.mission
+  before, laid, after, true = _seen_again(cams, monkeypatch)
+  c, s = math.cos(true[2]), math.sin(true[2])
+  off = lambda p: c * (p[0] - true[0]) + s * (p[1] - true[1])   # noqa: E731 -- forward of the truth
+  side = lambda p: -s * (p[0] - true[0]) + c * (p[1] - true[1])  # noqa: E731
+  assert off(before) == pytest.approx(0.15)
+  # ...back to within the map's cell of the wall as laid, across it alone
+  assert abs(off(after)) <= 0.035 and side(after) == pytest.approx(0.0, abs=1e-6), (off(after), side(after))
+  assert laid == after, "pinned BEFORE the frame was laid"
+  rec = mi.belief_events[-1]
+  assert rec["why"] == "walls" and rec["pinM"] == pytest.approx(0.15, abs=0.035), rec
+  assert mi.walls.counts["pinned"] == 1 and cams.match_counts["walls_pinned"] == 1
+  assert mi.walls.place.pins[-1][2] == 0 and mi.walls.place.sd[0] < 0.06, "the place across it as true as the wall"
+
+
+def test_a_wall_still_laid_never_stamped_or_with_a_copy_inside_the_gate_pins_nothing(cams, monkeypatch):
+  for kw, why in (({"walk_back": 0.5}, "fresh"), ({"stamp": np.nan}, "fresh"), ({"copy_m": 0.3}, "ambiguous")):
+    before, _, after, _ = _seen_again(cams, monkeypatch, **kw)
+    assert after[:2] == before[:2], kw
+    assert cams.mission.walls.counts.get(why) == 1, (kw, cams.mission.walls.counts)
+
+
+def test_a_cell_is_stamped_with_the_places_doubt_as_it_is_laid_and_a_pin_moves_no_stamp(cams):
+  """Part 1's share and Part 2's weight read one stamp: the place's doubt as
+  a frame laid the cell. A pin lowers the doubt, so the cells laid after it
+  carry the lower one, and those laid before keep theirs."""
+  mi = cams.mission
+  place = mi.walls.place
+  try:
+    place.sd[:] = (0.2, 0.3)
+    mi._fold_map(_frame(segments=ROOM))
+    first = np.isfinite(mi.place_sd[0])
+    assert first.any() and np.all(mi.place_sd[:, first] == np.array([[0.2], [0.3]], np.float32))
+    place.sd[0] = 0.05                      # ...as a pin across the axes' u leaves it
+    mi.wall_walk[first] = mi.walked_m - 1.0  # ...marked: a cell the next frame hits loses it
+    mi._fold_map(_frame(segments=(((1.5, -1.0), (1.5, 1.0)),)))
+    later = np.isfinite(mi.place_sd[0]) & ~first
+    assert later.any() and np.all(mi.place_sd[0, later] == np.float32(0.05))
+    kept = first & (mi.wall_walk == np.float32(mi.walked_m - 1.0))
+    assert kept.any() and np.all(mi.place_sd[0, kept] == np.float32(0.2)), "laid before: kept"
+  finally:
+    mi.grid.grid[...] = 0.0
+    mi.wall_walk[...] = -np.inf
+    mi.place_sd[...] = np.nan
+
+
+def test_the_stamps_ride_the_bodys_save(cams):
+  mi = cams.mission
+  try:
+    mi.place_sd[:, 3, 4] = (0.07, 0.09)
+    state, arrays = mi.kept_state()
+    arrays = {k: v.copy() if isinstance(v, np.ndarray) else v for k, v in arrays.items()}
+    mi.place_sd[...] = np.nan
+    mi.restore_kept(state, arrays)
+    assert tuple(mi.place_sd[:, 3, 4]) == (np.float32(0.07), np.float32(0.09))
+    assert np.isnan(mi.place_sd[0, 3, 5])
+  finally:
+    mi.place_sd[...] = np.nan

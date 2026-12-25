@@ -117,6 +117,35 @@ AXES_SD_RAD = math.radians(45.0)
 #: Where the eye stands over the floor when its caller does not say, m.
 EYE_Z_M = 1.26
 
+# THE PLACE FROM WALLS SEEN AGAIN (`WallPlace`): with the heading held, a
+# wall taken is a line along one of the building's axes, and a wall of the
+# map's own along it, laid more than `FRESH_M` of walk back, says across it
+# how far the belief has moved since (docs/SimNotes.md, "The place from
+# walls seen again").
+#: The place's doubt where it is known (the commissioned start, a station's
+#: fix), 1 sigma along each axis, m...
+PLACE_SD_M = 0.05
+#: ...and how much it grows a metre walked: the exact legs' count (within
+#: 0.2 % on the course, round 2) and the held heading's 0.1-0.2 deg across
+#: (0.2-0.35 %). MEASURED c70-v2: dev camera walks ended 0.06 m off at the
+#: median, s_store's 80 m 0.17-0.35 m (0.2-0.45 %).
+PLACE_FRAC = 0.004
+#: A map wall's offset across, read off its 5 cm cells, 1 sigma, m: a face
+#: lies anywhere in its cell (1.4 cm), and a thin wall seen from both sides
+#: is two faces 4 cm apart in one or two cells.
+PIN_SD_M = 0.02
+#: A map wall is a candidate where its cells cover this share of the run
+#: seen, at least: a corner of an old wall is no wall seen again.
+PIN_SUPPORT = 0.4
+#: Two offsets across further apart than this are two walls, m.
+PIN_SPLIT_M = 0.075
+#: How far across a wall seen the map is looked in, m, whatever the doubt:
+#: past it another wall is likelier than drift (round 1's offline rows: the
+#: candidates outside the gate were other walls 5-9 m off; a room is 3-4 m).
+PIN_REACH_M = 1.0
+#: The most pins kept for whoever reads them (`WallPlace.pins`).
+PINS_KEPT = 64
+
 
 def wrap_quarter(a):
   """An angle wrapped to (-45, 45] deg: a direction against square axes."""
@@ -323,14 +352,15 @@ class Seen(NamedTuple):
   nothing can teach the axes), `no_face`, `short`, `crooked`, `off_axis` or
   `disagree` (the best refusal of its runs) -- the turn, the heading's
   error its walls and model read (the belief less the truth, rad, or None),
-  the gate it was judged at, its runs' verdicts, and the longest wall it
-  took, m."""
+  the gate it was judged at, its runs' verdicts, the longest wall it took,
+  m, and the walls it took, each (direction, middle, length) in the frame."""
   why: str
   turn: float
   error: float | None
   gate: float
   verdicts: tuple[str, ...]
   length: float = 0.0
+  taken: tuple = ()
 
 
 #: The refusals, best first: the one a frame is said to have met.
@@ -340,6 +370,101 @@ REFUSALS = ("disagree", "off_axis", "crooked", "short", "no_face")
 def _mul(a: np.ndarray, b: np.ndarray) -> np.ndarray:
   """A small matrix product in numpy's own loop (never a BLAS product)."""
   return np.einsum("ij,jk->ik", a, b)
+
+
+class Pin(NamedTuple):
+  """A wall's word on the place (`WallPlace.pin`): `why` -- `pinned` (the
+  belief moves `shift` m along the wall's normal, away from it where
+  positive), `ambiguous` (two walls of the map inside their gates), `new`
+  (none) -- what the wall seen lay off the map's (m, or None), and that
+  wall's gate, m."""
+  why: str
+  shift: float = 0.0
+  off: float | None = None
+  gate: float = 0.0
+
+
+def candidates(offs: np.ndarray, along: np.ndarray, stamps: np.ndarray,
+               cell: float) -> list[tuple[float, float, float]]:
+  """The map's walls in a strip across a wall seen: its old wall cells'
+  offsets across (`offs`, m), places along (m) and doubts as laid
+  (`stamps`, m) split where the offsets part by `PIN_SPLIT_M`; each wall
+  (its offset, the length along it its cells cover, their median doubt)."""
+  if not len(offs):
+    return []
+  order = np.argsort(offs, kind="stable")
+  o = offs[order]
+  out = []
+  for part in np.split(order, np.flatnonzero(np.diff(o) > PIN_SPLIT_M) + 1):
+    covered = len(np.unique(np.floor(along[part] / cell).astype(np.int64))) * cell
+    out.append((float(np.mean(offs[part])), float(covered), float(np.median(stamps[part]))))
+  return out
+
+
+class WallPlace:
+  """The place's doubt along the building's two axes (`u`, the axes'
+  direction, and `v`, a quarter turn on), 1 sigma, m, as the legs carry it
+  from where it was last known, and the walls seen again that bring it in
+  (`pin`): a wall pins the place across it alone. A map's cells are stamped
+  with `sd` as they are laid, the doubt a pin weighs them by."""
+
+  def __init__(self) -> None:
+    self.sd = np.full(2, PLACE_SD_M)
+    #: The belief's place at the last frame (None: none since it was known).
+    self.last: tuple[float, float] | None = None
+    #: The last `PINS_KEPT` pins, each (seq, t, axis, shift, belief before x,
+    #: y): read by an instrument, never by what decides.
+    self.pins: list[tuple] = []
+    self.seq = 0
+
+  def known(self) -> None:
+    """The place was just set from outside (a start, a stand-up, a fix)."""
+    self.sd[:] = PLACE_SD_M
+    self.last = None
+
+  def grow(self, x: float, y: float) -> None:
+    """The belief's place at this frame: the walk since the last, doubted."""
+    if self.last is not None:
+      self.sd += PLACE_FRAC * math.hypot(x - self.last[0], y - self.last[1])
+    self.last = (float(x), float(y))
+
+  def pin(self, axis: int, seen: float, walls: list[tuple[float, float, float]], length: float) -> Pin:
+    """A wall seen at offset `seen` across it (m, along its normal, the
+    building's axis `axis`: 0 `u`, 1 `v`), `length` long, against the map's
+    walls along it (`candidates`). One inside its gate -- three of the
+    joint doubt of the place now, the wall as laid and its offset's reading
+    -- moves the place by its weight: the two doubts taken as independent,
+    which weighs the map less than drift they share would (a wall laid
+    after a pin is as true as the pin made the place). Two: refused."""
+    sd = float(self.sd[axis])
+    inside = []
+    for off, covered, stamp in walls:
+      var = sd * sd + stamp * stamp + PIN_SD_M * PIN_SD_M
+      gate = min(3.0 * math.sqrt(var), PIN_REACH_M)
+      if covered >= PIN_SUPPORT * length and abs(seen - off) <= gate:
+        inside.append((off, var, gate))
+    if not inside:
+      return Pin("new")
+    if len(inside) > 1:
+      return Pin("ambiguous", 0.0, None, max(g for _, _, g in inside))
+    off, var, gate = inside[0]
+    k = sd * sd / var
+    self.sd[axis] = math.sqrt(sd * sd * (var - sd * sd) / var)
+    return Pin("pinned", k * (seen - off), seen - off, gate)
+
+  def told(self, t: float, axis: int, shift: float, x: float, y: float) -> None:
+    """A pin taken, kept for an instrument (`pins`)."""
+    self.seq += 1
+    self.pins.append((self.seq, float(t), int(axis), float(shift), float(x), float(y)))
+    del self.pins[:-PINS_KEPT]
+
+  def kept_state(self) -> dict:
+    return {"sd": self.sd.tolist(), "last": None if self.last is None else list(self.last)}
+
+  def restore_kept(self, state: dict) -> None:
+    self.sd = np.array(state.get("sd", [PLACE_SD_M, PLACE_SD_M]), dtype=float)
+    last = state.get("last")
+    self.last = None if last is None else (float(last[0]), float(last[1]))
 
 
 class WallHeading:
@@ -374,6 +499,9 @@ class WallHeading:
     #: The heading hold's offset (`imu.HeadingHold.bias`, rad/s) as the last
     #: frame found it (None: not yet): the model's offset is what it leaves.
     self.hold_bias: float | None = None
+    #: The place the walls seen again hold (`WallPlace`), known where the
+    #: heading is.
+    self.place = WallPlace()
 
   @property
   def axis(self) -> float | None:
@@ -389,6 +517,7 @@ class WallHeading:
     self.known_t = float(t)
     self.last = (float(heading), float(t))
     self.doubts = []                      # ...doubted against what it no longer predicts
+    self.place.known()
 
   def fixed(self, t: float, before: float, after: float, sd: float = FIX_SD_RAD) -> bool:
     """A station's fix moved the belief's heading from `before` to `after`
@@ -426,6 +555,7 @@ class WallHeading:
     self.known_t = float(t)
     self.last = (float(after), float(t))
     self.doubts = []
+    self.place.known()                    # ...the station's place too
     return True
 
   def forget(self, parts: bool = False) -> None:
@@ -519,7 +649,7 @@ class WallHeading:
         if found[c[0]].length < TEACH_MIN_M:
           verdicts[c[0]] = "short"
       cand = sorted((c for c in cand if found[c[0]].length >= TEACH_MIN_M), key=lambda c: -found[c[0]].length)
-    took = 0.0
+    took, taken = 0.0, []
     for n, o, _, R in cand:
       if not self.taught:
         # ...the first wall says where the axes lie, as well as the heading
@@ -534,6 +664,7 @@ class WallHeading:
       self.P = self.P - np.outer(k, ph)
       self.x[0] = wrap_quarter(self.x[0])
       took = max(took, found[n].length)
+      taken.append((found[n].angle, found[n].mid, found[n].length))
     verdicts = tuple(verdicts)
     if not took:
       why = next((w for w in REFUSALS if w in verdicts), "no_face")
@@ -547,7 +678,7 @@ class WallHeading:
     # ...the error turned out of the belief, and out of the model with it
     self.x[1] = 0.0
     self.last = (heading - err, t)
-    return self._said(Seen("turned", -err, err, gate, verdicts, took))
+    return self._said(Seen("turned", -err, err, gate, verdicts, took, tuple(taken)))
 
   def _doubt(self, t: float, ys: list[float]) -> None:
     """A frame's walls all refused off the prediction (`ys`, rad): kept
@@ -587,7 +718,7 @@ class WallHeading:
     return {"x": self.x.tolist(), "P": self.P.tolist(), "knownT": self.known_t,
             "last": None if self.last is None else list(self.last), "taught": self.taught,
             "counts": dict(self.counts), "doubts": [list(d) for d in self.doubts],
-            "holdBias": self.hold_bias}
+            "holdBias": self.hold_bias, "place": self.place.kept_state()}
 
   def restore_kept(self, state: dict) -> None:
     fresh = WallHeading()
@@ -601,3 +732,4 @@ class WallHeading:
     self.doubts = [(float(d[0]), float(d[1])) for d in state.get("doubts", [])]
     hold = state.get("holdBias")
     self.hold_bias = None if hold is None else float(hold)
+    self.place.restore_kept(state.get("place", {}))

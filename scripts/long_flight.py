@@ -79,6 +79,11 @@ TRUE_TOP_M = 0.05
 #: A wall cell this far from every true obstacle and within `COPY_M` of one is
 #: a copy laid beside it; past `COPY_M`, a phantom, m.
 OFF_M, COPY_M = 0.15, 0.60
+#: What the map holds at a goal is read this far round it, m.
+GOAL_R_M = 3.0
+#: A leg's way walked is read off the truth this often, s (every 0.1 s
+#: sample adds the body's sway to it).
+WAY_EVERY_S = 2.0
 
 
 def _end_of(name: str) -> tuple[float, float]:
@@ -126,12 +131,36 @@ def _chain(me, rec, maps: dict, legs: tuple):
 
 
 def _events(me, rec, seen: int) -> int:
-  """Every belief event since the last read, with the truth it carries."""
+  """Every belief event since the last read, with the truth it carries (its
+  `t` the sim's, `tRel` the trace's)."""
   events = me.body.belief_events
   for r in events:
     if r["seq"] > seen:
-      rec.trace.write(e="belief", **{k: v for k, v in r.items() if k != "seq"}, seq=r["seq"])
+      rec.trace.write(e="belief", **{k: v for k, v in r.items() if k != "seq"}, seq=r["seq"],
+                      tRel=round(r["t"] - rec.t0, 3))
   return max([seen] + [r["seq"] for r in events])
+
+
+class _Pins:
+  """Every pin the walls seen again make of the place (`walls.WallPlace.
+  pins`, cameras only), each a `pin` row: the belief before and after it
+  and the truth as the step it came in ended."""
+
+  def __init__(self, me, rec, place) -> None:
+    self.me, self.rec, self.place, self.seen = me, rec, place, place.seq
+
+  def __call__(self) -> None:
+    if self.place.seq <= self.seen:
+      return
+    new = [p for p in self.place.pins if p[0] > self.seen]
+    bx, by, _ = self.me.body.pose
+    tx, ty, _ = self.me.body.true_pose()
+    for n, (seq, t, axis, shift, x, y) in enumerate(new):
+      after = (new[n + 1][4], new[n + 1][5]) if n + 1 < len(new) else (bx, by)
+      self.rec.trace.write(e="pin", t=self.rec.now(), seq=seq, axis=axis, shift=round(shift, 4),
+                           before=[round(x, 4), round(y, 4)], after=[round(after[0], 4), round(after[1], 4)],
+                           truth=[round(tx, 4), round(ty, 4)])
+    self.seen = self.place.seq
 
 
 def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS) -> pathlib.Path:
@@ -167,6 +196,9 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS) -> pathlib.Path
                    (other.body.stepper, other.body.hold_routine(sr.STAND_S))], name="stand:long")
     rec = sr.Recorder(me, trace)
     me.body.step_hooks.append(rec)
+    place = getattr(getattr(me.body.mission, "walls", None), "place", None)
+    if place is not None:
+      me.body.step_hooks.append(_Pins(me, rec, place))
     sr._watch_plans(me.body.mission, rec)
     sr._watch_dock(me.body, rec)
     t0 = float(me.data.time)
@@ -309,6 +341,28 @@ def _map_row(grid: np.ndarray, t: dict, res: float, xm: float, ym: float) -> dic
   return row
 
 
+def _at_goal(grid: np.ndarray, t: dict, res: float, xm: float, ym: float,
+             goal: tuple[float, float]) -> dict:
+  """What the map holds within `GOAL_R_M` of a goal as the robot got there:
+  its wall cells against the truth (the share within 10 cm, the copies and
+  phantoms past `OFF_M`), and the true obstacles there it holds (a wall cell
+  of its own within 10 cm: a wall never in view is never held, so this is
+  read between arms, never as a share of what was seeable)."""
+  from scipy import ndimage
+  from pluggybot.mapping.frontier import OCC_THRESH
+  occ = grid > OCC_THRESH
+  true = (t["top"] >= TRUE_TOP_M) | t["boxes"]
+  ys, xs = np.mgrid[0:grid.shape[0], 0:grid.shape[1]]
+  near = np.hypot(xm + (xs + 0.5) * res - goal[0], ym + (ys + 0.5) * res - goal[1]) <= GOAL_R_M
+  to_true = ndimage.distance_transform_edt(~true) * res
+  to_mine = ndimage.distance_transform_edt(~occ) * res
+  d = to_true[occ & near]
+  held = to_mine[true & near] <= 0.10 + 1e-9
+  return {"walls": int(len(d)), "within10": round(float(np.mean(d <= 0.10 + 1e-9)), 2) if len(d) else None,
+          "off": int(np.sum(d > OFF_M)), "trueCells": int(held.size),
+          "held": round(float(held.mean()), 2) if held.size else None}
+
+
 def _disc(r: int) -> np.ndarray:
   y, x = np.ogrid[-r:r + 1, -r:r + 1]
   return x * x + y * y <= r * r
@@ -317,6 +371,7 @@ def _disc(r: int) -> np.ndarray:
 def score(out: pathlib.Path) -> None:
   t = truth(out)
   print(f"truth: {t['top'].shape} cells of {float(t['cell']):.2f} m, {len(t['doors'])} doorways")
+  table: list[dict] = []
   for path in sorted(out.glob("long.*.trace.jsonl.gz")):
     head, end, S, ev = None, None, [], []
     with gzip.open(path, "rt") as f:
@@ -338,22 +393,50 @@ def score(out: pathlib.Path) -> None:
     legs = [e for e in ev if e["e"] == "leg"]
     ends = {e["i"]: e for e in ev if e["e"] == "legEnd"}
     z = np.load(path.with_name(name + ".maps.npz")) if path.with_name(name + ".maps.npz").exists() else None
+    beliefs = [e for e in ev if e["e"] == "belief" and "truth" in e]
+    every = max(1, int(round(WAY_EVERY_S / float(head.get("sampleS", 0.1)))))
     for n, lg in enumerate(legs):
       a = lg["t"]
       b = ends[lg["i"]]["t"] if lg["i"] in ends else S[-1, 0]
       inn = (S[:, 0] >= a) & (S[:, 0] <= b)
       e_ = ends.get(lg["i"], {})
+      if not inn.any():
+        print(f"  leg {lg['i']} {lg['kind']:7s} {lg['name']:16s} no samples")
+        continue
+      idx = np.flatnonzero(inn)
+      way = np.r_[idx[::every], idx[-1]]
+      walked = float(np.sum(np.hypot(np.diff(S[way, 1]), np.diff(S[way, 2]))))
+      e0, e1 = float(err[idx[0]]), float(err[idx[-1]])
       line = (f"  leg {lg['i']} {lg['kind']:7s} {lg['name']:16s} {e_.get('simS', float('nan')):6.1f} s "
-              f"{str(e_.get('result'))[:14]:14s} belief off: median {np.median(err[inn]):.2f} m, p90 "
-              f"{np.percentile(err[inn], 90):.2f}, worst {err[inn].max():.2f}; heading worst {hd[inn].max():.1f} deg")
+              f"{str(e_.get('result'))[:14]:14s} belief off {e0:.2f} -> {e1:.2f} m at its end "
+              f"({e1 - e0:+.2f} over {walked:.1f} m walked), worst {err[inn].max():.2f}; heading at its end "
+              f"{hd[idx[-1]]:.1f} deg, worst {hd[inn].max():.1f}")
       if z is not None and f"grid_{lg['i']}" in z.files:
-        m = _map_row(z[f"grid_{lg['i']}"], t, float(z["res"]), float(z["x_min"]), float(z["y_min"]))
+        g, res, xm, ym = z[f"grid_{lg['i']}"], float(z["res"]), float(z["x_min"]), float(z["y_min"])
+        m = _map_row(g, t, res, xm, ym)
         line += (f" | map: {m['wallCells']} wall cells, within 5/10 cm {m.get('within5')}/{m.get('within10')},"
-                 f" p90 {m.get('p90')} m, copies {m.get('copies')}, phantoms {m.get('phantoms')};"
+                 f" p90 {m.get('p90')} m, laid twice (15-60 cm off) {m.get('copies')}, phantoms {m.get('phantoms')};"
                  f" doorways seen {m['doorsSeen']}, shut {m['doorsShut']} (grown {m['doorsShutGrown']})")
+        if lg["kind"] == "walk":
+          q = _at_goal(g, t, res, xm, ym, _end_of(lg["name"]))
+          line += (f" | at the goal ({GOAL_R_M:.0f} m round): {q['walls']} wall cells, within 10 cm {q['within10']},"
+                   f" past 15 cm {q['off']}; true obstacles held {q['held']} of {q['trueCells']} cells")
       if e_.get("words"):
         line += f" [{e_['words'][:80]}]"
       print(line)
+      table.append({"arm": head["arm"], "k": head["k"], "leg": lg["i"], "name": lg["name"],
+                    "e0": e0, "e1": e1, "walked": walked})
+      pins = [e for e in ev if e["e"] == "pin" and a <= e["t"] <= b]
+      if pins:
+        moved = [_across(e) for e in pins]
+        print(f"      pins {len(pins)}: across the wall, off the truth {sum(m[0] for m in moved):.2f} -> "
+              f"{sum(m[1] for m in moved):.2f} m summed; moved away from the truth {sum(m[1] > m[0] + 0.005 for m in moved)}")
+      for e in beliefs:
+        if a <= _rel(e, head) <= b and (e["why"] != "walls" or "pinM" in e):
+          tr, af = e["truth"], e["after"]
+          bf = e.get("before", af)
+          print(f"      {e['why'] if 'pinM' not in e else 'pin'} at {_rel(e, head):.1f} s: belief off {math.hypot(bf['x'] - tr['x'], bf['y'] - tr['y']):.2f}"
+                f" -> {math.hypot(af['x'] - tr['x'], af['y'] - tr['y']):.2f} m")
     print(f"  whole chain: belief off median {np.median(err):.2f} m, p90 {np.percentile(err, 90):.2f}, worst "
           f"{err.max():.2f} at {S[int(err.argmax()), 0]:.0f} s; heading worst {hd.max():.1f} deg; "
           f"front stops {sum(e['e'] == 'front' for e in ev)}, falls {sum(e['e'] == 'fall' for e in ev)}, "
@@ -369,12 +452,56 @@ def score(out: pathlib.Path) -> None:
       kinds[e["why"]] = kinds.get(e["why"], 0) + 1
       away = off1 > off0 + 0.02
       wrong += away
-      if e["why"] != "walls" or away:
-        print(f"    {e['why']:10s} at {e['t']:7.1f}: belief off {off0:.2f} -> {off1:.2f} m"
-              + ("  WRONG TAKE" if away else ""))
+      if away:
+        print(f"    WRONG TAKE: {e['why']} at {_rel(e, head):.1f} s: belief off {off0:.2f} -> {off1:.2f} m")
     counts = [e for e in ev if e["e"] == "counts"]
+    last = counts[-1]["counts"] if counts else {}
+    pins = [_across(e) for e in ev if e["e"] == "pin"]
+    if pins or "walls_pinned" in last:
+      print(f"  pins {len(pins)} (moved away from the truth across their wall: "
+            f"{sum(m[1] > m[0] + 0.005 for m in pins)}; by 2 cm or more: {sum(m[1] > m[0] + 0.02 for m in pins)});"
+            f" frames ambiguous {last.get('walls_ambiguous', 0)}, fresh {last.get('walls_fresh', 0)},"
+            f" new {last.get('walls_new', 0)}")
     print(f"  belief events {kinds}; moved away from the truth (wrong takes): {wrong};"
-          f" verdicts at the end {counts[-1]['counts'] if counts else {}}")
+          f" verdicts at the end {last}")
+  _growth(table)
+
+
+def _rel(e: dict, head: dict) -> float:
+  """A belief event's time on the trace's clock (`tRel`; before it was
+  written, the sim's less the stand)."""
+  return e["tRel"] if "tRel" in e else e["t"] - float(head.get("standS", 0.0))
+
+
+def _across(e: dict) -> tuple[float, float]:
+  """A pin's error across its wall (along the move it made), before and
+  after it, m."""
+  bx, by = e["before"]
+  ax, ay = e["after"]
+  tx, ty = e["truth"]
+  mx, my = ax - bx, ay - by
+  n = math.hypot(mx, my)
+  if n < 1e-12:
+    return 0.0, 0.0
+  return abs(((bx - tx) * mx + (by - ty) * my) / n), abs(((ax - tx) * mx + (ay - ty) * my) / n)
+
+
+def _growth(table: list[dict]) -> None:
+  """Each leg's belief error at its end, per arm and draw, and how much it
+  grew over the leg a 10 m walked: where along the chain it grows fastest."""
+  if not table:
+    return
+  print("\n== the belief's error at each leg's end (m; its growth over the leg in brackets, m a 10 m walked)")
+  arms = list(dict.fromkeys(r["arm"] for r in table))
+  for i in sorted({r["leg"] for r in table}):
+    rows = [r for r in table if r["leg"] == i]
+    cells = []
+    for arm in arms:
+      mine = sorted((r for r in rows if r["arm"] == arm), key=lambda r: r["k"])
+      cells.append(f"{arm}: " + " ".join(
+        f"{r['e1']:.2f}({10 * (r['e1'] - r['e0']) / r['walked']:+.2f})" if r["walked"] > 0.5 else f"{r['e1']:.2f}(-)"
+        for r in mine))
+    print(f"  leg {i} {rows[0]['name']:16s} " + " | ".join(cells))
 
 
 def main() -> None:
