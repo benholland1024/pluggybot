@@ -142,6 +142,14 @@ def walk(seed: str, out: Path) -> None:
   print(f"{seed}: {len(tr.head_rows)} ticks, {run['simS']} sim s, {run['wallS']} wall s")
 
 
+def start(body, pose, seed: str) -> dict:
+  """Put at `pose` with the IMU's and joints' draws of `seed`: `start_at` builds the drivers afresh with
+  the mission's own draws (`fresh_drivers`), so the seed's are drawn again after every warp (C69's review:
+  hb1 and hb2 flew on the first robot's, `luca`'s, while their json named their own)."""
+  body.start_at(*pose)
+  return hds.draws(body, seed)
+
+
 def routes(names: list[str], seed: str, out: Path, name: str) -> None:
   """#817's probe routes `names`, one after another: put at each start, a
   look round, the walk to its end; phases named by route."""
@@ -150,14 +158,12 @@ def routes(names: list[str], seed: str, out: Path, name: str) -> None:
   run: dict = {"seed": seed, "routes": []}
   try:
     life.blacklist, life.floor_explored = set(), False
-    (x, y, th), _ = ROUTES[names[0]]
-    body.start_at(x, y, th)
-    run.update(hds.draws(body, seed))
+    run.update(start(body, ROUTES[names[0]][0], seed))
     tr = CamTracker(body, dense=True)
     body.start_discovery()
     for r in names:
-      (x, y, th), goal = ROUTES[r]
-      body.start_at(x, y, th)
+      pose, goal = ROUTES[r]
+      run.update(start(body, pose, seed))
       tr.rebase()
       tr.phase = f"look:{r}"
       body.run(body.look_around_routine())

@@ -341,3 +341,25 @@ def test_a_refused_step_keeps_the_camera_on_its_lever_arm_and_the_legs_on_the_pe
   assert _refused_walk(turn, [0.0] * n) < 1e-3
   ahead = [(1.0 * k / (n - 1), 0.0, 0.0) for k in range(n)]
   assert _refused_walk(ahead, [0.5 * k / (n - 1) for k in range(n)]) < 1e-3
+
+
+def test_a_routes_walk_draws_its_seed_again_after_every_warp():
+  """`start_at` builds the drivers afresh with the mission's own draws, so a routes flight's seed is
+  drawn after the warp, never before it (C69's review: hb1 and hb2 flew the first robot's draws while
+  their json named their own)."""
+  import mujoco
+  from pluggybot.body import body_for
+  from pluggybot.humanoid import model as hm
+  from pluggybot.perception.imu import Imu
+  model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.CHOSEN, scenery=""))
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  body = body_for(model, data, noise="camera-walks")
+  try:
+    drawn = cw.start(body, (0.5, 0.0, 0.3), "h1")
+    imu = body.mission.stand.trunk.imu
+    assert np.allclose(imu.gyro_bias, Imu("drift:h1:pelvis").gyro_bias)
+    assert drawn["gyroOffsetDegS"] == [round(math.degrees(v), 4) for v in imu.gyro_bias]
+  finally:
+    body.close()
