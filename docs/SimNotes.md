@@ -16954,7 +16954,7 @@ plan's lane and task that builds the real answer.
 | explore's frontiers (`plan_frontier`) | (b) the edge of the freed floor, on the planning grid; with none freed yet `only-near`, a look round, never "nothing left unseen". The explore that ended `no-reachable` at 9 m2 stood in the blind strip: its own cell unknown, its nearest free cell 0.52 m off, past the halo escape's 0.50 (`astar.nearest_traversable`); with the strip freed, `e_start_1` mapped 257 m2 in its 240 s, 0.19 m2 of it wrong (ec882a23, draw 0) | lane C, task 2 |
 | `in_sight` (the LIDAR's 8 m and a seen cell) | (b) the map's reach (`CAMERA_SIGHT_M`, 2.8 m: one level frame frees floor 2.9 m ahead) and a cell it holds, or an obstacle in the layer | lane C, task 2 |
 | a place's line of sight (`_search_map`'s walls) | (b) no walls block a look, but "looked over" still needs measured floor; the walking look itself is the navigation camera's (a) | lane C, task 2 |
-| the front stop: a return 0.40 m ahead, ±0.27 m (`_front_blocked`, `in_front`) | (a) the D435's layer in the same box (three frames' evidence, laid through the belief) and another robot's points in the newest frame, checked on every new frame whatever the tilt, as every scan was (5 Hz, against the LIDAR's 10; the layer itself takes only level frames); the back-off walks backwards unlooked, as it does under the LIDAR | lane B, task 1 |
+| the front stop: a return 0.40 m ahead, ±0.27 m (`_front_blocked`, `in_front`) | (a) the D435's layer in the same box (three frames' evidence, laid through the belief), the map's FRESH walls there (lane B, round 2, below), and another robot's points in the newest frame, checked on every new frame whatever the tilt, as every scan was (5 Hz, against the LIDAR's 10; the layer itself takes only level frames); the back-off walks backwards unlooked, as it does under the LIDAR | lane B, task 1; the map's walls, round 2 |
 | who the other robot is and where: `seen_t`/`seen_at` → `keep_clear`, the wait across a place's look (`_sighted`) | exists today, on the sim's word for whose body it is: each D435 frame's points off another robot, whatever the tilt, told apart by the geom its ray met, as the LIDAR's split is; inside the camera's own cone, range and dropout | lane B, task 2, replaces it with a detector that reads pictures |
 | a step's stop for another robot's body (`peer_returns`) | the same, the frame's points laid flat from the pelvis | lane B, task 2 |
 | a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame, one taken now if the last is a period old; alone, none | lane B, tasks 2 and 3 |
@@ -17020,7 +17020,24 @@ keep-off) and fresh walls, the layer and other robots as law. Flown at
 LIDAR 42), and none of the six walks that leaned on the rule crossed an old
 wall's own cell: each took the pinched gap. A pinched door with another way
 round is a detour the rule does not catch: s_park's three walks and s_store's
-first now run out of time instead of ending `no_route`.
+first now run out of time instead of ending `no_route`. Those walks did not
+swing between the door and the long way; they ran doubting plans back to
+back (40 in a row over 78 s), and in the true frame their ways led into walls
+that stand: gaps between old copies of a real wall, seen again and made
+fresh one gap at a time.
+
+The front stop read only the layer, and `_walls()` keeps the layer off the
+map's walls, so a jamb or a table the map held stopped nothing: two hands met
+one (the left gripper, 62-68 degrees left and 0.30 m out, at the box's 0.27 m
+half-width), with 1-7 map walls in the box for the 0.4-0.8 s before. It now
+reads the map's fresh walls in its box too, never the old ones
+(`_camera_blocked`). Flown at 6183394c (42 walks and 9 charges): no touch (25
+onsets in 2 episodes before), 34 of 42 arrived as before, 9 of 9 docked at
+the first dock with the station fresh in the box, and the walks stopped 55
+times where they had stopped none; the jamb's stop came 0.76 s before the old
+touch, and that walk arrived 8.7 s sooner. The workshop's tower blocks (26 mm
+cubes) are under the floor band (3 cm), the layer's (8 cm) and the LIDAR's
+(15 cm): neither stack sees them.
 
 **What is true now:** "lidar" is today's stack line for line (every change sits
 behind `sensors == "cameras"`; the determinism spike's trajectory hash is

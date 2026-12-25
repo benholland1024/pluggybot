@@ -214,8 +214,12 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   ground: a door an old copy of its jamb pinched costs a few metres, a wall
   its thickness. Fresh walls, the layer and other robots stay law; the walk's
   record counts what it leaned on (`oldWall`); the stamps ride a save. ⚠
-  Under the LIDAR it is never reached (`Navigator._doubted_costs` is None):
-  that map is matched scan by scan.
+  The front stop reads the FRESH walls in its box beside the layer, never the
+  old ones (`HumanoidMission._camera_blocked`): `_walls()` keeps the layer off
+  the map's walls, so a jamb only the map held stopped nothing and a hand met
+  it; an old copy would stop a walk at a wall a drifted belief laid. ⚠ Under
+  the LIDAR none of it is reached (`Navigator._doubted_costs` is None, the
+  camera's front stop never runs): that map is matched scan by scan.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a
