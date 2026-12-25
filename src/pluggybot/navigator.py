@@ -831,6 +831,15 @@ class Navigator:
   #: The most old-wall cells a doubting plan's way of this drive crossed
   #: (`_lean_on`), or None where none found one.
   _old_way: int | None = None
+  #: A drive's doubting plans in a row (`_plan_optimistic`; a plan that
+  #: finds a way with every wall as law resets it): the `DOUBT_RUN_MAX`th is
+  #: refused, and the drive ends `no_route` with `doubtRun` in its record
+  #: (`_doubt_bound`). Measured (#837, lane B, 84 development walks): the
+  #: longest run in a walk that arrived was 2, and s_park's 40 in a row led
+  #: into a real wall one gap between its old copies at a time.
+  DOUBT_RUN_MAX = 5
+  _doubt_run = 0
+  _doubt_bound: int | None = None
 
   def _plan_to(self, wx: float, wy: float) -> list[tuple[float, float]] | None:
     """A plan to the goal round every other robot -- or, where only the
@@ -929,14 +938,21 @@ class Navigator:
     law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies)
     if cells is None:
       # ...and once more, where the walls shut it off, doubting those its
-      # body says a stale belief laid (`_doubted_costs`): ONE such plan
+      # body says a stale belief laid (`_doubted_costs`): ONE such plan, and
+      # no more than `DOUBT_RUN_MAX` in a row
       doubted = self._doubted_costs(planning)
       if doubted is None:
         return None
       _, cells, stand_in = self._lattice_route(doubted, np.isfinite(doubted), wx, wy, bodies)
       if cells is None:
         return None
+      self._doubt_run += 1
+      if self._doubt_run >= self.DOUBT_RUN_MAX:
+        self._doubt_bound = self._doubt_run
+        return None
       self._lean_on(cells, law)
+    else:
+      self._doubt_run, self._doubt_bound = 0, None
     b = optimistic.BLOCK
     g, side = self.grid, self.grid.resolution * b
     pts = [(g.x_min + (cx + 0.5) * side, g.y_min + (cy + 0.5) * side)
@@ -1140,7 +1156,8 @@ class Navigator:
     holding = False                    # is this drive standing for a peer
     waiting = False                    # ...or waiting on one it stagnated by
     downs, next_downs = (), 0.0        # who lies down, `DOWN_CHECK_S`
-    self._stand_in = self._kept_by = self._old_way = None
+    self._stand_in = self._kept_by = self._old_way = self._doubt_bound = None
+    self._doubt_run = 0
     t0 = self.data.time
     best_dist = math.hypot(wx - self.pose[0], wy - self.pose[1])
     last_improve = t0
@@ -1359,6 +1376,8 @@ class Navigator:
       rec["standIn"] = self._stood_off(wx, wy)
     if self._old_way is not None:
       rec["oldWall"] = self._old_way
+    if why == "no_route" and self._doubt_bound is not None:
+      rec["doubtRun"] = self._doubt_bound
     self.last_drive = rec
     return not why
 
@@ -1509,13 +1528,15 @@ class Navigator:
     NEVER THE HELD PLAN (`_plan_to`'s memo, #559): asked just after a plan
     to the same goal from the same spot, it answered that plan -- made WITH
     the robot in the way -- and nobody was ever asked to make way."""
-    others, kept = self.others, (self._stand_in, self._kept_by, self._floor)
+    others = self.others
+    kept = (self._stand_in, self._kept_by, self._floor, self._old_way, self._doubt_run, self._doubt_bound)
     self.others = [where for where in others if KeepClear(*where()).root != root]
     try:
       return Navigator._plan_near(self, wx, wy)
     finally:
       self.others = others
-      self._stand_in, self._kept_by, self._floor = kept
+      (self._stand_in, self._kept_by, self._floor, self._old_way, self._doubt_run,
+       self._doubt_bound) = kept
 
   def peer_ahead(self, points) -> float | None:
     """The nearest point of ANOTHER ROBOT's body in the corridor this one

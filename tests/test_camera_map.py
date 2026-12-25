@@ -240,6 +240,53 @@ def test_with_the_lidar_no_plan_doubts_a_wall(mi, monkeypatch):
   assert m._old_way is None
 
 
+def _doubts(m, n) -> list:
+  """`n` plans to the pinched door's far side, each made afresh."""
+  return [m._plan_optimistic(4.0, -1.0) for _ in range(n)]
+
+
+def test_five_doubting_plans_in_a_row_end_the_walk_and_four_do_not(mi):
+  """A doubting plan is bounded (`DOUBT_RUN_MAX`): four in a row each give
+  a way, the fifth gives none, and the walk's record says the bound ended it
+  and how long the run was (`doubtRun`), its `oldWall` kept."""
+  m = mi
+  _pinched(m)
+  m._doubt_run, m._doubt_bound, m._old_way = 0, None, None
+  assert m.DOUBT_RUN_MAX == 5
+  assert all(w is not None for w in _doubts(m, 4))
+  assert m._plan_optimistic(4.0, -1.0) is None
+  m._drove(4.0, -1.0, float(m.data.time), "no_route")
+  assert m.last_drive["doubtRun"] == 5 and m.last_drive["oldWall"] > 0
+  m._drove(4.0, -1.0, float(m.data.time), "timeout")
+  assert "doubtRun" not in m.last_drive, "the bound ended no walk that timed out"
+
+
+def test_a_plan_with_every_wall_as_law_resets_the_doubting_run(mi):
+  """Four doubting plans, then one the door open as law finds a way with no
+  doubt: four more doubting plans each give a way again."""
+  m = mi
+  _pinched(m)
+  m._doubt_run, m._doubt_bound = 0, None
+  assert all(w is not None for w in _doubts(m, 4))
+  kept = m.grid.grid.copy()
+  m.grid.grid[m.wall_walk == 0.0] = 0.0                 # the old copies gone: the door open
+  assert m._plan_optimistic(4.0, -1.0) is not None and m._doubt_run == 0
+  m.grid.grid[...] = kept
+  assert all(w is not None for w in _doubts(m, 4))
+  assert m._plan_optimistic(4.0, -1.0) is None
+
+
+def test_with_the_lidar_no_doubting_run_is_counted(mi, monkeypatch):
+  """Under `lidar` a plan the walls shut off is no route at once, and no
+  run is counted: the bound is never reached."""
+  m = mi
+  _pinched(m)
+  monkeypatch.setattr(m, "sensors", "lidar")
+  m._doubt_run, m._doubt_bound = 0, None
+  assert _doubts(m, 6) == [None] * 6
+  assert m._doubt_run == 0 and m._doubt_bound is None
+
+
 def test_the_walls_walks_ride_a_save():
   """What decides a doubting plan comes back with the map (`kept_state`)."""
   a, b = _body(), _body()
