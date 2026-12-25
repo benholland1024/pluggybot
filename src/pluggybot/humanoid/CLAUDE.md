@@ -525,14 +525,25 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   hand 43 cm up), ⚠ and a look's bow goes no deeper than leaves its head's
   front `BOW_CLEAR_M` (5 cm) short of what its LIDAR reads at its head's height
   (#717, `bow_room`, `head_front`, the statue's), and `spot` says so.
-- ⚠ With no LIDAR (`sensors="cameras"`, #837) nothing reads the head's
-  height: a step with a walk in it is refused before it turns or its legs
-  move (`keptOff` `unseen`, as #670's), a bow goes no
-  deeper than the body stands (`unseen`, `steps.BOW_UNSEEN`), a step's record
-  says `pressed: "unjudged"` and carries no `mdx`/`mdy`, and a hand's first
+- ⚠ With no LIDAR (`sensors="cameras"`, #837) A STEP'S WALK AND A BOW GO ONLY
+  WHERE A D435 FRAME TAKEN WHERE IT STANDS SAW (`HumanoidMission._camera_look`,
+  `HumanoidBody._unseen`, `body.unseen_along`; `STEP_SEEN_HALF_M`): every cell
+  of the way out to where it would stop plus `STEP_WALL_M`, a ray met or
+  passed at some height, nearer than `STEP_OWN_M` none asked; a walk more
+  than `STEP_VIEW_RAD` (10 deg) off the way it faces once turned is refused
+  before it turns or its legs move (`keptOff` `unseen`, as #670's: past it no
+  look sees the way's near edge, and one refused at the look had moved); one
+  refused at its look says `unseenWalk`, and a look its memories did not keep
+  (off level) sees no way, since its walk stops only on what they hold
+  (`look_folded`); the look holds no point of what a hand holds; what stands at
+  its head's height is what the camera remembers there (`_camera_over`,
+  `keptOff` `head`) -- ⚠ the house's word that it stands on what the camera
+  sees below (`tests/test_step_look.py` counts what does not). A step's
+  record says `pressed: "unjudged"` and carries no `mdx`/`mdy`; a hand's first
   look and the step's stop for the other robot read the D435's newest frame
-  (`_camera_sighted`). ⚠ The charge's seat step and the unplug's back-off are
-  steps, refused with the rest (a turn on the spot is not refused).
+  (`_camera_sighted`). ⚠ The charge's seat step aims at the seat window's
+  middle and faces a way off its heading first (`_seat_step_routine`); the
+  unplug's back-off is a step back, refused (a turn on the spot never is).
 
 ## A hand's force
 

@@ -712,10 +712,12 @@ def _bow_said(held: dict) -> str:
     # ...with no LIDAR (#837): a DRAFT for Ben, said only under "cameras"
     return BOW_UNSEEN
   m = max(0.0, float(held["m"]))
+  # ...with no LIDAR, what its depth camera saw there (#837): a DRAFT for Ben
+  sees = "your depth camera saw" if held.get("by") == "camera" else "your LIDAR reads"
   if held["bow"] <= 0.0:
-    return (f"your LIDAR reads something {m:.2f} m in front of your head, too near for you to "
+    return (f"{sees} something {m:.2f} m in front of your head, too near for you to "
             "bow at all")
-  return (f"your LIDAR reads something {m:.2f} m in front of your head, so you bowed only "
+  return (f"{sees} something {m:.2f} m in front of your head, so you bowed only "
           f"{math.degrees(held['bow']):.0f} degrees of the {math.degrees(held['asked']):.0f} "
           "you would have")
 
@@ -1598,10 +1600,16 @@ STEP_KEPT_OFF = {
   "low": "your step stopped short of something your depth camera saw in front of you at your "
          "knees' height: a step keeps it {keepM:.2f} m from your middle in the way you step "
          "({m:.2f} m now)",
-  # ...and with no LIDAR, a way nothing reads at the head's height (#837;
-  # `HumanoidBody._Room`'s `unseen`): a DRAFT for Ben, only under "cameras"
-  "unseen": "your step did not go: nothing you sense tells what stands at your head's height "
-            "in the way you would step"}
+  # ...and with no LIDAR (#837), what its D435 saw at the head's height
+  # (`HumanoidBody._Room`), and a way it did not see (`HumanoidBody._unseen`):
+  # DRAFTS for Ben, only under "cameras"
+  "head": "your step stopped short of something your depth camera saw at your head's "
+          "height: a step keeps it {keepM:.2f} m from your head in the way you step "
+          "({m:.2f} m now)",
+  "unseen": "your step did not go: a step goes only where your depth camera can look first, "
+            "within about 10 degrees of the way you face once turned, and this way was further off",
+  "unseenWalk": "your step stopped before walking on: the look your depth camera took where you "
+                "stood had not seen all of the way you would walk"}
 #: ...and one whose walk got nowhere (`stuck`, #751; Observatory.md, the period
 #: of #751's words): what its legs counted, the way they counted it, and in
 #: which window -- its walk's first, or one once it was under way -- never what

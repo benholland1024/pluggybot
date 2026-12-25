@@ -466,8 +466,9 @@ class Navigator:
     #: it stopped, and for a peer which body -- beside the robot (`here`)
     #: or at the goal, how far, where, and whether it lies down; for a
     #: `no_route` or a `timeout` at its stand-in by something the map holds,
-    #: what kept it off (`standIn`, `_stood_off`, #700). `gave_up` is its
-    #: sentence.
+    #: what kept it off (`standIn`, `_stood_off`, #700); for one whose way a
+    #: doubting plan found, how far it leaned on old walls (`oldWall`,
+    #: `_lean_on`). `gave_up` is its sentence.
     self.last_drive: dict | None = None
     #: Where the last plan aimed INSTEAD of the goal -- the nearest cell of
     #: this robot's own component, when the goal was off it -- or None.
@@ -827,6 +828,23 @@ class Navigator:
   #: (`drive_to_routine` drops the held one), never answered by the last.
   REPLAN_HOLD_S, REPLAN_MOVED_M = 0.5, 0.05
   _plan_memo = None
+  #: The most old-wall cells a doubting plan's way of this drive crossed
+  #: (`_lean_on`), or None where none found one.
+  _old_way: int | None = None
+  #: A drive's doubting plans running without coming nearer
+  #: (`_plan_optimistic`): the count resets on a plan that finds a way with
+  #: every wall as law, and where the belief stands `DOUBT_NEARER_M` nearer
+  #: the goal, straight, than where the count last began (`_doubt_from`); the
+  #: `DOUBT_RUN_MAX`th is refused, and the drive ends `no_route` with
+  #: `doubtRun` in its record (`_doubt_bound`). Measured (#837, lane B, 84
+  #: development walks): the longest run in a walk that arrived was 2, and
+  #: s_park's 40 in a row led into a real wall one gap between its old copies
+  #: at a time; counted by plans alone, a walk coming nearer through ground it
+  #: doubts would have ended 10 s in (the review).
+  DOUBT_RUN_MAX, DOUBT_NEARER_M = 5, 0.5
+  _doubt_run = 0
+  _doubt_from: float | None = None
+  _doubt_bound: int | None = None
 
   def _plan_to(self, wx: float, wy: float) -> list[tuple[float, float]] | None:
     """A plan to the goal round every other robot -- or, where only the
@@ -915,29 +933,35 @@ class Navigator:
     it has (issue #381): the lattice route of `mapping/optimistic.py`, the
     other robots' discs taken out of it as they are out of A*'s, the
     stand-in for a goal inside a wall's inflation, and no plan at all for
-    a goal the walls it has seen shut it off from. `_floor` is the map's
-    floor before the discs, as `_plan_round` keeps it."""
+    a goal the walls it has seen shut it off from -- unless a doubting plan
+    finds one (`_doubted_costs`). `_floor` is the map's floor before the
+    discs, as `_plan_round` keeps it."""
     planning = self._planning_grid()
     cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
     self._floor = np.isfinite(cost)
-    floor = self._floor.copy()
-    self._mask_others(floor, bodies)
-    cost[~floor] = np.inf
-    b = optimistic.BLOCK
-    lattice = optimistic.coarsen(cost, b)
-    graph = optimistic.lattice_for(lattice.shape, self.grid.resolution * b)
-    sx, sy = self.grid.world_to_cell(self.pose[0], self.pose[1])
-    gx, gy = self.grid.world_to_cell(wx, wy)
     self._stand_in = self._kept_by = None
-    start, reach = (sx // b, sy // b), self._escape_cells(bodies)
-    if reach:
-      start = self._escape_from(np.isfinite(lattice), self._lattice_floor(), start,
-                                -(-reach // b), optimistic.ESCAPE_CELLS)
-      if start is None:
-        return None
-    cells, stand_in = optimistic.route(graph, lattice, start, (gx // b, gy // b))
+    law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies)
     if cells is None:
-      return None
+      # ...and once more, where the walls shut it off, doubting those its
+      # body says a stale belief laid (`_doubted_costs`): ONE such plan, and
+      # no more than `DOUBT_RUN_MAX` in a row
+      doubted = self._doubted_costs(planning)
+      if doubted is None:
+        return None
+      _, cells, stand_in = self._lattice_route(doubted, np.isfinite(doubted), wx, wy, bodies)
+      if cells is None:
+        return None
+      near = math.hypot(wx - self.pose[0], wy - self.pose[1])
+      if not self._doubt_run or near <= self._doubt_from - self.DOUBT_NEARER_M:
+        self._doubt_run, self._doubt_from = 0, near
+      self._doubt_run += 1
+      if self._doubt_run >= self.DOUBT_RUN_MAX:
+        self._doubt_bound = self._doubt_run
+        return None
+      self._lean_on(cells, law)
+    else:
+      self._doubt_run, self._doubt_from, self._doubt_bound = 0, None, None
+    b = optimistic.BLOCK
     g, side = self.grid, self.grid.resolution * b
     pts = [(g.x_min + (cx + 0.5) * side, g.y_min + (cy + 0.5) * side)
            for cx, cy in cells]
@@ -949,6 +973,43 @@ class Navigator:
     if not out or out[-1] != pts[-1]:
       out.append(pts[-1])
     return out
+
+  def _lattice_route(self, cost: np.ndarray, floor: np.ndarray, wx: float, wy: float,
+                     bodies: list[KeepClear] | None):
+    """`_plan_optimistic`'s route over one map of costs, `floor` its cells
+    a body passes before the discs: (the lattice, its cells from the start,
+    whether the last is a stand-in), the cells None where there is none."""
+    masked = floor.copy()
+    self._mask_others(masked, bodies)
+    cost[~masked] = np.inf
+    b = optimistic.BLOCK
+    lattice = optimistic.coarsen(cost, b)
+    graph = optimistic.lattice_for(lattice.shape, self.grid.resolution * b)
+    sx, sy = self.grid.world_to_cell(self.pose[0], self.pose[1])
+    gx, gy = self.grid.world_to_cell(wx, wy)
+    start, reach = (sx // b, sy // b), self._escape_cells(bodies)
+    if reach:
+      over = np.isfinite(optimistic.coarsen(np.where(floor, 1.0, np.inf), b))
+      start = self._escape_from(np.isfinite(lattice), over, start,
+                                -(-reach // b), optimistic.ESCAPE_CELLS)
+      if start is None:
+        return lattice, None, False
+    cells, stand_in = optimistic.route(graph, lattice, start, (gx // b, gy // b))
+    return lattice, cells, stand_in
+
+  def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
+    """The costs a plan the walls shut off is made over once more, its
+    body's walls it doubts as evidence and not law
+    (`optimistic.doubted_costs`); None where it doubts none -- the LIDAR's
+    map, matched scan by scan, never."""
+    return None
+
+  def _lean_on(self, cells: list[tuple[int, int]], law: np.ndarray) -> None:
+    """A doubting plan's way, counted for the walk's record (`oldWall`):
+    its 10 cm lattice cells only old walls closed (`law` holds them shut),
+    the most of any such way the drive took."""
+    shut = sum(1 for cx, cy in cells if not np.isfinite(law[cy, cx]))
+    self._old_way = max(self._old_way or 0, shut)
 
   def seen_floor_lattice(self, mask_others: bool = False) -> np.ndarray:
     """The planner's lattice (`mapping/optimistic.py`) over floor this robot
@@ -1103,7 +1164,8 @@ class Navigator:
     holding = False                    # is this drive standing for a peer
     waiting = False                    # ...or waiting on one it stagnated by
     downs, next_downs = (), 0.0        # who lies down, `DOWN_CHECK_S`
-    self._stand_in = self._kept_by = None
+    self._stand_in = self._kept_by = self._old_way = self._doubt_bound = self._doubt_from = None
+    self._doubt_run = 0
     t0 = self.data.time
     best_dist = math.hypot(wx - self.pose[0], wy - self.pose[1])
     last_improve = t0
@@ -1320,6 +1382,10 @@ class Navigator:
       rec["askedWay"] = sorted(asked)
     if why in ("no_route", "timeout") and self._kept_by is not None and self._at_stand_in():
       rec["standIn"] = self._stood_off(wx, wy)
+    if self._old_way is not None:
+      rec["oldWall"] = self._old_way
+    if why == "no_route" and self._doubt_bound is not None:
+      rec["doubtRun"] = self._doubt_bound
     self.last_drive = rec
     return not why
 
@@ -1470,13 +1536,16 @@ class Navigator:
     NEVER THE HELD PLAN (`_plan_to`'s memo, #559): asked just after a plan
     to the same goal from the same spot, it answered that plan -- made WITH
     the robot in the way -- and nobody was ever asked to make way."""
-    others, kept = self.others, (self._stand_in, self._kept_by, self._floor)
+    others = self.others
+    kept = (self._stand_in, self._kept_by, self._floor, self._old_way, self._doubt_run, self._doubt_from,
+            self._doubt_bound)
     self.others = [where for where in others if KeepClear(*where()).root != root]
     try:
       return Navigator._plan_near(self, wx, wy)
     finally:
       self.others = others
-      self._stand_in, self._kept_by, self._floor = kept
+      (self._stand_in, self._kept_by, self._floor, self._old_way, self._doubt_run, self._doubt_from,
+       self._doubt_bound) = kept
 
   def peer_ahead(self, points) -> float | None:
     """The nearest point of ANOTHER ROBOT's body in the corridor this one
