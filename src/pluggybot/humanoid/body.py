@@ -2253,17 +2253,20 @@ class HumanoidBody(Body):
 
   def _seat_step_routine(self, ahead, left, turn, placed):
     """A step to the seat (`dock_routine`), as asked -- but with no LIDAR and
-    no net (#837) one whose way lies more than `STEP_FACE_RAD` off the
-    heading it would walk in, and less than square, turns to face its way and
-    walks straight where its D435 looks, then turns back; and one `placed`
-    turns alone (a few cm sideways is a way no look of its sees)."""
+    no net (#837) aimed at the middle of the seat's window (no look of its
+    sees a way back past it), and one whose way then lies more than
+    `STEP_FACE_RAD` off the heading it would walk in turns to face its way,
+    walks straight where its D435 looks and turns back; one `placed` turns
+    alone (a few cm sideways is a way no look of its sees)."""
+    from pluggybot.humanoid import charge
     mi = self.mission
     if mi.sensors == "lidar" or mi.net:
       return (yield from self.step_routine(ahead, left, turn))
     if placed:
       return (yield from self.step_routine(0.0, 0.0, turn))
+    ahead -= 0.5 * (charge.SEAT_TOL_M - charge.SEAT_IN_M)
     b = math.atan2(left, ahead)
-    if not STEP_FACE_RAD < abs(b) <= math.pi / 2:
+    if abs(b) <= STEP_FACE_RAD:
       return (yield from self.step_routine(ahead, left, turn))
     r = yield from self.step_routine(math.hypot(ahead, left), 0.0,
                                     math.remainder(turn + b, 2 * math.pi))
