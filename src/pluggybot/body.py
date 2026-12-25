@@ -161,6 +161,11 @@ class Body(abc.ABC):
   #: The tilt from upright (rad) under which this body counts as level --
   #: its map gate; a lean below it has no direction worth reporting.
   level_tilt_rad: float
+  #: Which senses feed it (`navigator.SENSORS`, #837): "lidar", today's, or
+  #: "cameras", no LIDAR reading reaching anything it believes or does. A
+  #: save of one met by the other comes back as a changed world does
+  #: (`continuation.restore`).
+  sensors: str
 
   @property
   @abc.abstractmethod
@@ -1023,13 +1028,14 @@ def body_for(model, data, handle: RobotHandle = FIRST, **kw) -> Body:
   robot of ours under them is refused. `kw` is its navigation: the map
   bounds, its policies, the viewer and pacing -- and `noise`, whose noise
   it draws (`humanoid.senses.Noise`: the robot's own unless an instrument
-  keys a flight)."""
+  keys a flight), `sensors`, which senses feed it (`navigator.SENSORS`,
+  "lidar" unless named), and `judge`, a passive LIDAR beside the cameras."""
   if is_humanoid(model, handle):
     from pluggybot.humanoid.body import HumanoidBody
     return HumanoidBody(model, data, handle=handle,
                         **{k: v for k, v in kw.items()
                            if k in ("grid_bounds", "policy", "walk", "viewer", "realtime",
-                                    "noise")})
+                                    "noise", "sensors", "judge")})
   raise ValueError(f"no body under {handle.root!r} in this world: the humanoid "
                    "is the body (the rover left in #376, the quadruped in #559; "
                    "`rover-final` and `quadruped-final` have them)")
@@ -1095,6 +1101,8 @@ class StubBody(Body):
 
   STILL = ()
   level_tilt_rad = math.radians(1.5)
+  #: (a test sets the stack whose save it reads)
+  sensors = "lidar"
   posture = "standing"
   rights_itself = False
   falls = 0

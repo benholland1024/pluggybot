@@ -16923,6 +16923,75 @@ in the withdraw with it empty.
   back in being held with the rest while the hand's force eats the room (the
   49.3 s stand above).
 
+## The switch: a robot with no LIDAR feeding it (issue #837)
+
+One option, `sensors` (`navigator.SENSORS`), builds the humanoid as it is
+("lidar", the default everywhere, `serve.py` included) or with no LIDAR
+reading reaching anything it believes or does ("cameras"). It travels from
+`body.body_for(sensors=, judge=)` to `HumanoidBody`, `HumanoidMission` and
+`Navigator`, and `Body.sensors` says which. A lifecycle built with no body
+gets "lidar". Under "cameras" no feeding `Lidar` exists: `Navigator.lidar` is
+a `NoSensor`, and any reading asked of it raises `SensorAbsent`, a
+`RuntimeError`, so neither `getattr` with a default nor `hasattr` can turn a
+reader somebody forgot into a quiet "clear". No `ScanMatcher` is built,
+`_scan_step` takes no scan, and the head's "lidar" site is read only by a
+judge (below), so a head without the LIDAR builds the same body.
+`tests/test_sensors.py` pins each rule; each was shown failing without its
+code (19 mutants, 19 killed).
+
+**What answers each thing the LIDAR did, under "cameras".** (a) a camera answer
+that exists today; (b) an honest stand-in that claims nothing it has not
+measured; (c) refused, in words that are true. The owner is the loop-1225
+plan's lane and task that builds the real answer.
+
+| what the LIDAR did (code) | under "cameras" | owner |
+|---|---|---|
+| placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry alone (the heading hold kept), corrected only by the stations' tag fixes (`_fix_at`); no verdicts, no refusals (#697), no relocations | lane C, task 1 |
+| the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (b) the map holds only floor the D435's layer MEASURED, as sure as the layer is of it (`low` under `-LOW_OCC`, written at each fold, `_fold_low`); never floor unmeasured, and never a wall: the layer's walls stay the layer's | lane C, task 2 |
+| the mask keeping the D435's layer off the LIDAR's walls (`_walls`, keyed on `_next_scan`) | (b) keyed on each frame folded instead: no scan moves `_next_scan`, so it would go stale; with no LIDAR walls it is empty, and follows the map if a camera map writes walls there | lane C, task 2 |
+| the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST` | lane C, tasks 2 and 3 |
+| progress by the map's growth (`PROGRESS_MAP_GROWTH`) | (b) only measured floor counts as growth | lane C, task 2 |
+| explore's frontiers (`plan_frontier`) | (b) the edge of the measured floor, on the planning grid, so the foot of a wall whose far side is unknown is none; with no floor measured yet (a boot, a stand-up's forgotten map) `only-near`, a look round, never "nothing left unseen" | lane C, task 2; lane B, task 3 |
+| `in_sight` (the LIDAR's 8 m and a seen cell) | (b) the layer's reach (`CAMERA_SIGHT_M`, 1.8 m) and a cell it measured | lane C, task 2 |
+| a place's line of sight (`_search_map`'s walls) | (b) no walls block a look, but "looked over" still needs measured floor; the walking look itself is the navigation camera's (a) | lane C, task 2 |
+| the front stop: a return 0.40 m ahead, ±0.27 m (`_front_blocked`, `in_front`) | (a) the D435's layer in the same box (three frames' evidence, laid through the belief) and another robot's points in the newest frame, checked at each fold (5 Hz, against the LIDAR's 10); the back-off walks backwards unlooked, as it does under the LIDAR | lane B, task 1 |
+| who the other robot is and where: `seen_t`/`seen_at` → `keep_clear`, the wait across a place's look (`_sighted`) | exists today, on the sim's word for whose body it is: each level D435 frame's points off another robot, told apart by the geom its ray met, as the LIDAR's split is; inside the camera's own cone, range and dropout | lane B, task 2, replaces it with a detector that reads pictures |
+| a step's stop for another robot's body (`peer_returns`) | the same, the frame's points laid flat from the pelvis | lane B, task 2 |
+| a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame, one taken now if the last is a period old; alone, none | lane B, tasks 2 and 3 |
+| a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | ⚠ unchanged and not a LIDAR reading: placed by the TRUTH, with no field of view, under both stacks | lane B, task 2 |
+| a step's room at the head's height (`_Room`, `look_scan`) | (c) refused at the walk's start, "unseen" (`steps.STEP_KEPT_OFF`), the knee check (the D435's) unchanged; a turn on the spot is no walk and goes. ⚠ The charge's seat step and the unplug's back-off are steps, refused with the rest | lane B, task 1 |
+| a bow's room (`bow_room`) | (c) no deeper than it stands, `unseen`, said (`steps.BOW_UNSEEN`) | lane B, task 1 |
+| the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
+| the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the fix drops the map as before | lane C, task 3 |
+| what a save keeps | `sensors`, the camera's sightings (`cameraSeen`), no LIDAR stream; a save of one stack met by the other comes back as a changed world does (the clock, the packs, the deaths, the jobs; never the bodies or the maps), History saying `SENSES_CHANGED`; no `MAP_EPOCH` bump | lane C, task 2 |
+| the website's map picture, the drift rows' verdicts | the measured floor; drift samples still go out (truth against belief), with no verdicts | the backlog's item 2 |
+| the part's power and the parts list (`power.ELECTRONICS_W`, Parts.md) | unchanged: the part stays on the head | lane A, task 3; the deploy |
+
+**The judge.** `judge=True`, under "cameras" alone, casts today's levelled
+band beside the cameras on a noise stream of its own (`lidar-judge`), every
+`LIDAR_PERIOD` of its own clock, reading the IMU and the model of itself the
+step already read and drawing nothing from the robot's streams. Each cast goes
+into `HumanoidMission.judge_log` alone (the time, how far ahead the nearest
+return in the front stop's box stood, whom it saw), which no module under
+`src/` reads. The same walk with the judge on and off ends with every joint,
+the belief, the layer and the map equal to the bit, and a save with it is a
+save without it, key for key. A judge-on run's wall time is not the stack's
+pace.
+
+**When the head loses the LIDAR (lane A, task 3).** The fingerprint changes by itself,
+so every save from before comes back as a changed world. Under "cameras"
+nothing reads the site once the judge is off. The kept state names no LIDAR.
+What must move with it: the walking, standing and get-up policies (trained
+with the LIDAR head's mass: a check, perhaps a retrain), `HumanoidSpec.lidar_z`
+and `model._head`, the own-body checks (`reach.own_rooms`), `parts.py`,
+`bill.py` and Parts.md, `power.ELECTRONICS_W`, and the D435's own-body filter.
+
+**What is true now:** "lidar" is today's stack line for line (every change sits
+behind `sensors == "cameras"`; the determinism spike's trajectory hash is
+unchanged, `--resume-at` identical). "cameras" is a skeleton: it walks, plans
+round what the D435 saw within 1.8 m, stops for it, and refuses what it cannot
+check.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

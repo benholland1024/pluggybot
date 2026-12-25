@@ -13,6 +13,7 @@ point it senses or is sent to goes between the world's frame and its own:
 a tag its colour imager decodes, a hand's goal.
 """
 
+import copy
 import math
 
 import mujoco
@@ -28,8 +29,10 @@ from pluggybot.humanoid.mission import (DEPTH_PERIOD, MOTION_EPS, STAND_BACK_S, 
                                         HumanoidMission)
 from pluggybot.humanoid import reach as reach_
 from pluggybot.humanoid.reach import AT_EASE, HOLD_SPEED
+from pluggybot.mapping.frontier import FREE_THRESH
 from pluggybot.navigator import GRID_M
 from pluggybot.perception.depth import DepthFrame
+from pluggybot.perception.lidar import robot_geoms
 from pluggybot.perception.watch import TagWatch
 from pluggybot.power import Pack
 from pluggybot.robot import FIRST, RobotHandle
@@ -279,6 +282,11 @@ class _Room:
     #: laid out once a scan
     self.scan_t, self.went_at = None, 0.0
     self._wall_t, self._wall_pts = None, None
+    #: With no LIDAR nothing reads its head's height (#837): refused, said
+    #: (`kept`'s "unseen"), never a way read as clear
+    self.unseen = mission.sensors != "lidar"
+    if self.unseen:
+      return
     # ...and a scan where it stands as it sets off, where the step has taken
     # none: standing still, the LIDAR takes none of its own, and a walk's
     # first comes a tenth of a second and 3 cm in
@@ -301,7 +309,9 @@ class _Room:
     both, else how it keeps off: `by` "wall" (what its LIDAR reads at its
     head's height) or "low" (what its depth camera saw at its knees), `m`
     how near it is now -- from its LIDAR, or from its middle -- and `keepM`
-    how near a step lets it."""
+    how near a step lets it; with no LIDAR, "unseen" at once."""
+    if self.unseen:
+      return {"by": "unseen", "room": self}
     pts = self._wall()
     if pts is not None:
       t = self.mi.over_returns[0]
@@ -320,6 +330,8 @@ class _Room:
     """How near what it kept off by `by` stands now, m, ahead along its
     way: its stride's carry and its settle walked (off the scans its settle
     took, and the knees' memory as its legs carried it)."""
+    if by == "unseen":
+      return math.inf
     pts = (self._wall() if by == "wall"
            else self.mi.knee.near(self.mi.pose, self.mi.odo.corrected))
     return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
@@ -460,7 +472,7 @@ class HumanoidBody(Body):
   def __init__(self, model, data, handle: RobotHandle = FIRST,
                policy: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
-               noise: str | None = None):
+               noise: str | None = None, sensors: str = "lidar", judge: bool = False):
     self.handle = handle
     self._m, self._d = model, data
     self._policies = (policy, walk)
@@ -469,7 +481,8 @@ class HumanoidBody(Body):
     # keys a flight (`senses.Noise`)
     self.mission = HumanoidMission(model, data, handle, stand=policy, walk=walk,
                                    grid_bounds=grid_bounds, viewer=viewer,
-                                   realtime=realtime, noise=noise)
+                                   realtime=realtime, noise=noise, sensors=sensors,
+                                   judge=judge)
     self._tags = None
     #: The tag its colour imager keeps reading while it moves (`watch`).
     self.mission.sight = TagWatch(model.opt.timestep, self._sighted)
@@ -504,6 +517,7 @@ class HumanoidBody(Body):
 
   falls = property(lambda self: self.mission.falls)
   draw_ins = property(lambda self: self.mission.draw_ins)
+  sensors = property(lambda self: self.mission.sensors)
 
   @property
   def _station(self) -> RackPose | None:
@@ -1206,7 +1220,12 @@ class HumanoidBody(Body):
     lo, hi = PITCH_RANGE
     height, want = float(self.reach.posture[0]), min(max(float(down), lo), hi)
     bow, held = want, None
-    if want > float(self.reach.posture[1]) + 1e-9:
+    if want > float(self.reach.posture[1]) + 1e-9 and self.mission.sensors != "lidar":
+      # ...with no LIDAR nothing reads the room in front of its head (#837):
+      # no deeper than it stands, `unseen` said, never a room read as clear
+      bow = float(self.reach.posture[1])
+      held = {"asked": round(want, 4), "bow": round(bow, 4), "unseen": True}
+    elif want > float(self.reach.posture[1]) + 1e-9:
       bow, near = self.bow_room(want)
       if bow < want - 1e-9:
         held = {"asked": round(want, 4), "bow": round(bow, 4),
@@ -1547,7 +1566,7 @@ class HumanoidBody(Body):
     if why == "stepped" and length >= STEP_LEAST_M:
       if _along((x1, y1), s_mid, ahead, left) < STEP_LEAST_M:
         why = "too short"
-    return {"why": why, "seconds": round(float(self._d.time) - t0, 3), "dx": float(d[0]),
+    rep = {"why": why, "seconds": round(float(self._d.time) - t0, 3), "dx": float(d[0]),
             "dy": float(d[1]), "turn": math.remainder(yaw1 - s0[2], 2 * math.pi),
             "mdx": float(matched[0]), "mdy": float(matched[1]), "jump": round(self._jump, 4),
             **({"keptOff": self._kept_said(kept)} if why == "blocked" and kept else {}),
@@ -1558,6 +1577,14 @@ class HumanoidBody(Body):
             # ...and its legs gone back to standing before both its soles had
             # read down, its settle's bound out (#740)
             **({"feetDown": False} if settled is False else {})}
+    if mi.sensors != "lidar":
+      # ...with no LIDAR no scan of the room says where it went (#837): the
+      # belief's move is the legs' own, and a pressed step is judged by
+      # nothing (`steps._pressed`), said, never read as one that went
+      for r in (rep, rep.get("walk") or {}):
+        r.pop("mdx", None), r.pop("mdy", None)
+      rep["pressed"] = "unjudged"
+    return rep
 
   def _by_legs(self):
     """A pose of the belief's, (x, y, heading), as the legs' reckoning alone
@@ -1736,8 +1763,15 @@ class HumanoidBody(Body):
     """The other robot's body out of its LIDAR's scan and its depth
     camera's points (#559), as the quadruped's: painted into the map, a
     robot walked past walls in the one that passed it."""
-    self.mission.lidar.exclude_robot(root)
-    self.mission.depth.exclude_robot(root)
+    mi = self.mission
+    if mi.sensors == "lidar":
+      mi.lidar.exclude_robot(root)
+    mi.depth.exclude_robot(root)
+    # ...and whose geoms its points come off, by the sim's word: with no
+    # LIDAR, whom a frame saw (`HumanoidMission._camera_sighted`)
+    mi.peer_root_of.update((int(g), root) for g in robot_geoms(self._m, root))
+    if mi.judge is not None:
+      mi.judge.exclude_robot(root)
 
   def _detector(self):
     if self._tags is None:
@@ -1879,7 +1913,19 @@ class HumanoidBody(Body):
 
   def plan_frontier(self, blacklist):
     from pluggybot.behavior.navigation import plan
-    return plan(self.grid, self.pose, blacklist, self.mission.INFLATION_CELLS,
+    grid = self.grid
+    if self.mission.sensors != "lidar":
+      # ...with no LIDAR (#837) its map holds only the floor its D435
+      # measured, and the walls the layer laid are the planner's own: the
+      # frontier is the edge of that floor on the planning grid, never the
+      # foot of a wall whose far side is unknown
+      grid = copy.copy(grid)
+      grid.grid = self.mission._planning_grid()
+      if not (grid.grid < FREE_THRESH).any():
+        # ...and with none measured yet (a boot, a stand-up's forgotten map),
+        # never "nothing left unseen": a look round where it stands
+        return None, "only-near"
+    return plan(grid, self.pose, blacklist, self.mission.INFLATION_CELLS,
                 own_component=True)
 
   def reachable(self, points):
