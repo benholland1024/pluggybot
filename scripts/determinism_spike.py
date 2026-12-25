@@ -11,7 +11,8 @@ mission N times in separate processes and, in each, hashes:
   lidar   each Lidar.scan_split and Lidar.band: the bearings and ranges,
           room and peers
   say     every narration line
-  frames  (--eye) each delivery of the colour cameras' pictures: their bytes
+  frames  (--eye) each delivery of the colour cameras' pictures: their bytes,
+          at the step they are handed over, with their capture's time
 
 then aligns the traces and reports the first step whose state differs and
 which perception input changed FIRST in the window before it -- a camera
@@ -226,6 +227,35 @@ def verdict(rep: dict, sensed: dict | None, in_step: bool,
 # ---- the child ---------------------------------------------------------------
 
 
+def instrument_eye(log) -> None:
+  """Every picture the colour cameras are handed, hashed: `frames` at the
+  step it is handed over (`t`), with its capture's time (`cap`) -- so one
+  taken before a save and handed over after it is on the save's far side,
+  where the resume check compares -- and `framesKept` for the newest
+  pictures a restore asks the eye for again (`kept_pictures`)."""
+  from pluggybot.perception import eye_frames
+  real_unpack = eye_frames.FrameExchange._unpack
+  real_restore = eye_frames.FrameExchange.restore_kept
+  restoring = []
+
+  def unpack(self, t, header, pixels):
+    real_unpack(self, t, header, pixels)
+    log(k="framesKept" if restoring else "frames", t=round(float(self.data.time), 4),
+        cap=round(float(t), 4), h=hashlib.sha256(pixels).hexdigest()[:16],
+        n=len(header["cameras"]), lost=self.lost, ms=header.get("ms"))
+
+  def restore_kept(self, state):
+    restoring.append(True)
+    try:
+      real_restore(self, state)
+    finally:
+      restoring.pop()
+
+  eye_frames.FrameExchange._unpack = unpack
+  eye_frames.FrameExchange.restore_kept = restore_kept
+
+
+
 def child(cfg: dict, trace_path: Path) -> None:
   import numpy as np
 
@@ -296,15 +326,7 @@ def child(cfg: dict, trace_path: Path) -> None:
   lidar_mod.Lidar.band = band
 
   if cfg.get("eye"):
-    from pluggybot.perception import eye_frames
-    real_deliver = eye_frames.FrameExchange._deliver
-
-    def deliver(self, t, header, pixels):
-      real_deliver(self, t, header, pixels)
-      log(k="frames", t=round(float(t), 4), h=hashlib.sha256(pixels).hexdigest()[:16],
-          n=len(header["cameras"]), lost=self.lost, ms=header.get("ms"))
-
-    eye_frames.FrameExchange._deliver = deliver
+    instrument_eye(log)
 
   state = {"next": 0.0}
 
@@ -537,6 +559,21 @@ def compare(traces: list[Path]) -> None:
 # ---- the parent --------------------------------------------------------------
 
 
+def kept_pictures(a: list[dict], b: list[dict]) -> tuple[str, int] | None:
+  """The newest pictures a restore asked the eye for again (`framesKept` in
+  the resumed day `b`) against the straight day's (`a`) of the same capture:
+  the line and its exit code, or None where nothing was kept."""
+  kept = [r for r in b if r["k"] == "framesKept"]
+  if not kept:
+    return None
+  took = {r.get("cap"): r["h"] for r in a if r["k"] == "frames"}
+  same = sum(took.get(r["cap"]) == r["h"] for r in kept)
+  if same == len(kept):
+    return f"the pictures the restore asked the eye for again: {same} of {len(kept)} the straight day's", 0
+  return (f"KEPT OTHERWISE: the pictures the restore asked the eye for again: {same} of {len(kept)} "
+          "the straight day's"), 1
+
+
 def resume_check(out: Path, cfg: dict, at: float, env: dict, in_step: bool = False) -> int:
   """Issue #345's parity check: straight through, against saved at `at` and
   carried on from the save. Three processes, one after another -- the
@@ -574,6 +611,10 @@ def resume_check(out: Path, cfg: dict, at: float, env: dict, in_step: bool = Fal
   # joint, and every restore took one until the last look was kept
   line, code = verdict(rep, first_perception_difference(a, b), in_step, a, b)
   print(line)
+  kept = kept_pictures(load(out / "straight.trace.jsonl"), load(out / "resumed.trace.jsonl"))
+  if kept is not None:
+    print(kept[0])
+    code = code or kept[1]
   return code
 
 

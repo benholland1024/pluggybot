@@ -157,6 +157,25 @@ def _post(url: str, request: dict, out: dict, wait_s: float) -> None:
     out["error"] = f"{type(e).__name__}: {e}"
 
 
+def _unanswered(request: dict, reply: dict) -> str:
+  """What in a reply does not answer its request, or '': every camera asked
+  for and no other, each at its size, its pixels inside the reply's bytes."""
+  try:
+    want = {(c["robot"], c["name"]): (c["width"], c["height"]) for c in request["cameras"]}
+    got = {(c["robot"], c["name"]): c for c in reply["header"]["cameras"]}
+    if set(got) != set(want):
+      return f"cameras {sorted(got)} for {sorted(want)}"
+    for key, c in got.items():
+      w, h = want[key]
+      if (c["width"], c["height"]) != (w, h):
+        return f"camera {key} {c['width']} x {c['height']} for {w} x {h}"
+      if not isinstance(c["offset"], int) or c["offset"] < 0 or c["offset"] + w * h * 3 > len(reply["pixels"]):
+        return f"camera {key}'s pixels outside the reply's {len(reply['pixels'])} bytes"
+  except (KeyError, TypeError) as e:
+    return f"no {e} in it"
+  return ""
+
+
 class FrameExchange:
   """One world's cameras and the eye that draws them, shared by its robots
   (`exchange_for`). `step(t)` from every robot's `_look_step`; `frames(prefix)`
@@ -173,7 +192,9 @@ class FrameExchange:
     self.wait_s = wait_s
     self.world = {"model": model_name, "census": census(scene_dict(model, model_name))}
     dyn = dynamic_flags(model)
-    self._bodies = [(model.body(b).name, b) for b in range(model.nbody) if dyn[b]]
+    # named as `scene_dict` names them, which the census and the site's scene
+    # are built from: an unnamed body is `body_<id>` there
+    self._bodies = [(model.body(b).name or f"body_{b}", b) for b in range(model.nbody) if dyn[b]]
     self.robots: dict[str, RobotHandle] = {}
     self._next = -math.inf
     self.pending: _Pending | None = None
@@ -242,15 +263,19 @@ class FrameExchange:
     p = self.pending
     self.pending = None
     p.thread.join(self.wait_s)
-    if self._failed(p.t, p.thread, p.reply):
+    if self._failed(p.t, p.thread, p.reply, p.request):
       return
     self._latest_request = p.request
     self._deliver(p.t, p.reply["header"], p.reply["pixels"])
 
-  def _failed(self, t: float, thread: threading.Thread, reply: dict) -> bool:
-    """A reply that never came or came wrong: refused (raised) or lost."""
+  def _failed(self, t: float, thread: threading.Thread, reply: dict, request: dict) -> bool:
+    """A reply that never came or came wrong: refused (raised) or lost. One
+    that does not answer its request (`_unanswered`) is lost."""
     if not thread.is_alive() and "error" not in reply:
-      return False
+      wrong = _unanswered(request, reply)
+      if not wrong:
+        return False
+      reply = {"error": f"the reply does not answer the request: {wrong}"}
     if reply.get("refused"):
       raise EyeRefused(f"the eye refused the capture at {t:.3f} s: {reply['error']}")
     self.lost += 1
@@ -306,7 +331,7 @@ class FrameExchange:
       thread = threading.Thread(target=_post, args=(self.url, state["latest"], reply, self.wait_s), daemon=True)
       thread.start()
       thread.join(self.wait_s)
-      if not self._failed(state["latest"]["t"], thread, reply):
+      if not self._failed(state["latest"]["t"], thread, reply, state["latest"]):
         self._latest_request = state["latest"]
         self._unpack(float(state["latest"]["t"]), reply["header"], reply["pixels"])
     p = state["pending"]

@@ -36,10 +36,12 @@ SMALL = dict(eye_frames.PAIR, width=4, height=3)
 class FakeEye:
   """`eye.js --frames` as a sim sees it: POST /frames answered after `delay`
   wall seconds with `status`, or with one JSON line and every camera's
-  pixels (each byte the request's count)."""
+  pixels (each byte the request's count, or `fill(request)`), passed through
+  `mangle(header, pixels)` where given."""
 
-  def __init__(self, delay=0.0, status=200):
+  def __init__(self, delay=0.0, status=200, fill=None, mangle=None):
     self.delay, self.status, self.requests = delay, status, []
+    self.fill, self.mangle = fill, mangle
     eye = self
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -56,10 +58,12 @@ class FakeEye:
             n = c["width"] * c["height"] * 3
             cams.append({"robot": c["robot"], "name": c["name"], "width": c["width"],
                          "height": c["height"], "offset": off})
-            pixels += bytes([len(eye.requests) % 256]) * n
+            pixels += bytes([(eye.fill(request) if eye.fill else len(eye.requests)) % 256]) * n
             off += n
           head = {"t": request["t"], "renderer": "fake", "world": request["world"], "cameras": cams,
                   "ms": {"pose": 0, "render": 0, "read": 0, "encode": 0}}
+          if eye.mangle:
+            head, pixels = eye.mangle(head, pixels)
           body = json.dumps(head).encode() + b"\n" + pixels
           self.send_response(200)
         self.send_header("content-length", str(len(body)))
@@ -150,6 +154,48 @@ def test_one_request_is_the_whole_world_and_both_cameras_where_the_head_is(world
   assert float(np.dot(L["forward"], ahead)) == pytest.approx(math.cos(math.radians(15)))
   assert L["forward"][2] < 0
   assert set(f.images) == {"L", "R"} and f.images["L"].shape == (3, 4, 3)
+
+
+def test_a_body_with_no_name_is_posed_by_the_name_the_scene_gives_it():
+  # the census and the site's scene name an unnamed body `body_<id>`: posed
+  # by "", two such bodies were one key and neither was ever moved
+  from pluggybot.telemetry.scene import scene_dict
+  m = mujoco.MjModel.from_xml_string(
+    '<mujoco><worldbody><geom type="plane" size="5 5 0.1"/>'
+    '<body pos="0 0 1"><freejoint/><geom type="box" size="0.1 0.1 0.1"/></body>'
+    '<body pos="1 0 1"><freejoint/><geom type="box" size="0.1 0.1 0.1"/></body>'
+    '</worldbody></mujoco>')
+  d = mujoco.MjData(m)
+  mujoco.mj_forward(m, d)
+  ex = eye_frames.FrameExchange(m, d, "http://unused", "toy", "bench")
+  scene = [b["name"] for b in scene_dict(m, "toy")["bodies"] if b["dynamic"]]
+  assert sorted(ex.request(0.0)["poses"]) == sorted(scene) == ["body_1", "body_2"]
+
+
+def _one_camera_short(head, pixels):
+  head["cameras"] = head["cameras"][:1]
+  return head, pixels
+
+
+def _bytes_short(head, pixels):
+  return head, pixels[:-5]
+
+
+@pytest.mark.parametrize("mangle", [_one_camera_short, _bytes_short])
+def test_a_reply_that_does_not_answer_its_request_is_lost_never_a_picture_nor_a_crash(world, mangle):
+  # a camera left out kept the robot's last pictures as its newest, uncounted;
+  # pixels short raised from numpy on the physics seam
+  m, d = world
+  eye = FakeEye(mangle=mangle)
+  try:
+    ex = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=SMALL)
+    ex.join(FIRST)
+    seen = fly(ex, 0.12, m.opt.timestep)
+  finally:
+    eye.close()
+  assert seen == [] and ex.frames("") is None
+  assert (ex.sent, ex.delivered, ex.lost, ex.replayable) == (1, 0, 1, False)
+  assert "does not answer the request" in ex.why_lost
 
 
 def test_the_forward_camera_is_one_a_robot_at_the_pairs_middle_with_its_lens(world):
