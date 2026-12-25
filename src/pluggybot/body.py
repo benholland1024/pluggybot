@@ -302,10 +302,12 @@ class Body(abc.ABC):
     `seconds`, and `at` once found."""
 
   @abc.abstractmethod
-  def forget_world(self) -> None:
+  def forget_world(self, new_robot: bool = False) -> None:
     """Its map and its places cleared -- it knows where its dock is and
     nothing else: a true death (issue #419), a stand-up (#572), a fixture's
-    fix that moves the belief (#476, #681)."""
+    fix that moves the belief (#476, #681). With no LIDAR the building's
+    axes its walls taught go too, and at a true death (`new_robot`) what
+    they taught of its own gyro (#837): a new robot's is the datasheet's."""
 
   @abc.abstractmethod
   def plan_frontier(self, blacklist: set) -> tuple[list | None, str]:
@@ -1211,6 +1213,9 @@ class StubBody(Body):
     #: `hand_swung`'s shape)
     self.swung: dict[str, dict] = {}
     self.forgot = 0
+    #: ...and how many of those were a true death's (`forget_world`'s
+    #: `new_robot`)
+    self.new_robots = 0
     #: ...what moved its belief (a test puts records in), the fixtures it
     #: was lost at, and whether a search finds one (a test sets it)
     self.belief_events: list[dict] = []
@@ -1305,10 +1310,11 @@ class StubBody(Body):
             **({"at": [p.x, p.y]} if p is not None else {})}
     yield
 
-  def forget_world(self) -> None:
+  def forget_world(self, new_robot: bool = False) -> None:
     self.grid.grid[...] = 0.0
     self.places.forget()
     self.forgot += 1
+    self.new_robots += bool(new_robot)
 
   def lost_routine(self, fixture, stop=None):
     """Lost at once, its map forgotten, and found or not as the test set:

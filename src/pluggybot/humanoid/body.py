@@ -29,6 +29,7 @@ from pluggybot.humanoid.mission import (DEPTH_PERIOD, KNEE_Z, LOW_MIN_Z, MOTION_
                                         STAND_BACK_S, V_MIN, HumanoidMission)
 from pluggybot.humanoid import reach as reach_
 from pluggybot.humanoid.reach import AT_EASE, HOLD_SPEED
+from pluggybot.mapping import walls
 from pluggybot.mapping.frontier import FREE_THRESH
 from pluggybot.navigator import GRID_M
 from pluggybot.perception.depth import DepthFrame
@@ -2018,15 +2019,24 @@ class HumanoidBody(Body):
   @property
   def match_counts(self) -> dict:
     m = self.mission.matcher
-    return dict(m.counts) if m is not None else {}
+    if m is not None:
+      return dict(m.counts)
+    # ...with no LIDAR, what the walls said of each frame (#837)
+    w = self.mission.walls
+    return {f"walls_{k}": n for k, n in w.counts.items()} if w is not None else {}
 
-  def forget_world(self) -> None:
+  def forget_world(self, new_robot: bool = False) -> None:
     """`Body.forget_world`: the map, its layer, the walls it is kept off,
     the plan it last made, the places it found, a search its interrupt
     stopped, a step aside under way to a spot on that map
     (`HumanoidWay.drop_aside`), and the station as its dock last saw it,
-    in the frame the belief leaves (#801), gone."""
+    in the frame the belief leaves (#801), gone; and with no LIDAR the
+    building's axes its walls taught (#837), and at a true death
+    (`new_robot`) the gyro's offset and scale they learnt too (a station's
+    fix keeps both: `_fix_at`)."""
     m = self.mission
+    if m.walls is not None:
+      m.walls.forget(parts=new_robot)
     m.drop_aside()
     m.forget_map()
     m.places.forget()
@@ -2189,10 +2199,20 @@ class HumanoidBody(Body):
     if moved < FIX_TOL_M and turned < FIX_TOL_RAD:
       return None
     self.mission._set_pose(tx, ty, tyaw)
+    told = {}
+    heading = self.mission.walls
+    held = None if heading is None else heading.kept_state()
     self.forget_world()
+    if heading is not None:
+      # ...the axes and the gyro's parts are no map's: put back, and the
+      # station's heading weighed against them -- one they disagree with
+      # forgets the axes they taught (#837)
+      heading.restore_kept(held)
+      kept = heading.fixed(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)
+      told = {"wallAxes": "kept" if kept else "forgotten"}
     return self.mission.belief_event("fixed", (x, y, yaw), fixture="station", tags=2,
                                      atM=round(math.hypot(seen.x - x, seen.y - y), 2),
-                                     moved=True, dropped=True, station=self.mission.station)
+                                     moved=True, dropped=True, station=self.mission.station, **told)
 
   places = property(lambda self: self.mission.places)
 

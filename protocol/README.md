@@ -1066,26 +1066,34 @@ only record of it was the box's log. One event type is new:
   followed); `refusing` (the scan matcher has refused every scan for
   `navigator.REFUSED_TELL_S`, 60 sim s, running, and the robot is told so in
   History, pluggybot #697) and `matching` (its map taking every scan
-  again for `navigator.MATCHED_TELL_S`, 5 sim s, told too).
+  again for `navigator.MATCHED_TELL_S`, 5 sim s, told too); `walls` (a
+  robot with no LIDAR, pluggybot #837: the walls its depth camera sees
+  turned its heading by `WALLS_TOLD_RAD`, 1 degree, or more; never
+  deployed so far).
   Every row: `pose` (where the robot IS -- the sim's own check, as a
   death's `at.pose`), `believed` (after the event), `errorM` and
   `headingDeg` (the belief less the truth); an event's `before`. Beside
   them, by `why`:
-  - `sample`: `matched` (the matcher's verdicts since the last sample),
-    `posture`, `state`;
+  - `sample`: `matched` (the matcher's verdicts since the last sample; with
+    no LIDAR, the walls' verdicts on its frames, each `walls_` and the
+    verdict: `turned`, `no_face`, `short`, `crooked`, `off_axis`,
+    `disagree`, `no_axes`, and `doubted`), `posture`, `state`;
   - `fixed`: `fixture` (`dock` / `rack` / `station`, a humanoid's), `moved`, `dropped` (the map went
     too), and a look's `tags` and `atM` or the dock's own `anchor` (`board`
     / `seat`); a humanoid's station fix drops the map at every move,
     `dropped` always true (pluggybot #681; from #741 until then, one short of
     its matcher's search kept the map and laid again what its next scan
-    saw);
+    saw); with no LIDAR, `wallAxes` (`kept` / `forgotten`: whether the fix
+    agreed with the building's axes its walls had taught);
   - `lost`: `fixture`;
   - `searched`: `found`, `ended`, `seconds`, `viewpoints`, `arounds`, and
     where one was found its `fixture` and whether it `dropped` the map;
   - `relocated`: `inliers`;
   - `refusing`: `seconds` (the run so far) and `verdict` (the refusal that
     reached it: `inconsistent`, `slid` or `outdone`); `matching`: `verdict`
-    (the one that fit).
+    (the one that fit);
+  - `walls`: `turnDeg` (the turn), `gateDeg` (how far off the prediction a
+    wall could have been taken) and `runM` (the longest wall taken).
 
   Nothing the robot is shown carries the truth.
 
