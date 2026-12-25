@@ -16946,7 +16946,7 @@ plan's lane and task that builds the real answer.
 
 | what the LIDAR did (code) | under "cameras" | owner |
 |---|---|---|
-| placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry alone (the heading hold kept), corrected only by the stations' tag fixes (`_fix_at`); no verdicts, no refusals (#697), no relocations | lane C, task 1 |
+| placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry, corrected by the stations' tag fixes (`_fix_at`) and, in heading alone, by the walls each level D435 frame sees (lane C round 2, "The heading from the walls" below: its verdicts the samples' `matched`); no refusals (#697), no relocations | lane C, task 1 |
 | the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (a) the D435 maps (lane B, round 2): each level frame is a scan from its eye into the grid's own update (`_fold_map`, `MAP_BIN_RAD`), per 1-degree bearing a wall at its nearest return in the layer's band, else a ray ending on nothing past its farthest floor, out to the part's 3.0 m along its axis (floor about 2.9 m ahead); a wall stays until a ray passes through its cell. ⚠ Nearer than a bearing's first return (the blind strip, about 0.57 m ahead of the pelvis) cells are freed by rays passing over them, never measured, as the LIDAR's near rule freed them: nothing measures that floor until it bows. ⚠ Another robot is no wall: its pixels never reach a frame's points (the sim's word). ⚠ With no placing, walls laid by a drifting belief stand where it laid them (below) | lane B round 2; placing, lane C |
 | the mask keeping the D435's layer off the LIDAR's walls (`_walls`, keyed on `_next_scan`) | (b) keyed on each frame folded instead: no scan moves `_next_scan`, so it would go stale; with no LIDAR walls it is empty, and follows the map if a camera map writes walls there | lane C, task 2 |
 | the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below) | lane C, tasks 2 and 3 |
@@ -17054,9 +17054,110 @@ behind `sensors == "cameras"`; the determinism spike's trajectory hash is
 unchanged, `--resume-at` identical). "cameras" is a skeleton: it walks, plans
 round what the D435 saw within 1.8 m, stops for it, and refuses what it cannot
 check. Since lane B's round 2 a step and a bow look first, the dock docks, and
-the D435 maps walls and floor to its 3.0 m; the belief is still the legs'
-alone, so a long walk lays walls where a drifted belief saw them (lane C's),
-and a plan those walls shut off doubts the old ones once (above).
+the D435 maps walls and floor to its 3.0 m; since lane C's round 2 the walls
+hold the belief's heading, but its place is still the legs', so a long walk
+lays walls where a drifted belief saw them, and a plan those walls shut off
+doubts the old ones once (above).
+
+## The heading from the walls (issue #837, lane C)
+
+With no LIDAR the belief is the legs' and the gyro's. Over lane B's 42
+development walks at 6183394c the heading's error was the gyro's offset
+times the time it turned unheld plus its scale error times its net turn:
+fitted so, each flight gave back its own drawn offset (correlation 0.999)
+and scale (0.997), and the end error within 0.07 deg at the median, 81 % of
+it the offset's. The heading hold (`imu.HeadingHold`) learns the offset only
+standing still, and a comparison walk stands 2 s before it starts, so the
+comparison is the worst case for it. On the long walks the heading ran to
+12.9 deg after 280 s and moved the belief 0.4-2.8 m.
+
+**The assumption.** Every wall of the served house runs along x or y
+(`home/world.py`, `_wall_run`), so this world cannot refute "a building's
+walls are square to each other". The rule rests on it: it is true of most
+buildings and not of all. A straight vertical face in one level D435 frame
+then says the heading against the building's axes, on the quarter turn,
+with no map and no matching.
+
+**How a frame is read** (`mapping/walls.py`, called once per level frame
+from `HumanoidMission._walls_turn`, before the frame's points reach the
+layer or the map). Points 0.25-1.30 m over the floor and within 3.0 m of the
+eye go into 4 cm floor cells; a cell whose points rise 12 cm is a face (a
+table's top and a bed's are not). A search over directions 1 deg apart finds
+lines among the faces, each cell held within 3 cm or 2.5 of the part's noise
+across the line where that is wider (the D435's sigma along a ray, `NOISE_K`
+t^2 at its range t, the camera's own); collinear cells 0.25 m apart are two
+runs. The longest piece is fitted afresh by total least squares on its
+points. A run is `short` under 0.8 m or 15 cells, and `crooked` when its
+points lie off its line by more than the part's noise explains (0.8 cm RMS
+left over) or it bows by more than 1.2 cm plus three of its own standard
+errors. A fit that took the part's noise out of the scatter first locked the
+heading out at the datasheet's 2 % of range (7 % of s_store k1's frames
+taken, against 56 % bare): the fit is bare, the gate is the part's.
+
+**The filter.** Four numbers in a Kalman filter: the axes' direction in the
+world, the belief's heading error, and the gyro's offset and scale error.
+The axes are never told: the commissioned start (`known`, 0.1 deg) and a
+station's fix (`fixed`, 1 deg) set the heading, and the first wall of 1.5 m
+or more after it teaches the axes (`TEACH_MIN_M`: a 0.84 m run 3.3 deg off
+them taught them wrong in round 1's first form, and every true wall after was
+refused). Between frames the model carries the gyro's offset times the time
+turned unheld and its scale times the turn. Each wall is a measurement of the
+axes plus the error, weighed by its length; one further from the prediction
+than three of their joint standard deviations, at least 1 deg and at most
+10, is `off_axis`. A frame whose walls disagree with each other by more than
+three of their joint deviations (at least 1 deg) is refused whole,
+`disagree`: one of them is no wall of the building. The error each frame
+reads is turned out of the belief at once, the place left where the legs put
+it.
+
+**The doubt.** A wrong take inside a wide gate (after a long gap with no
+wall) turned the belief by the face's own angle, and the room's true walls
+were then refused for a minute or more. So ten frames over 3 s or more,
+every wall refused `off_axis` and agreeing with each other within 1 deg,
+reopen the heading's error and the gyro's offset (`_doubt`, `doubted`): in a
+made scene a lone face 3 or 5 deg off after a 60 s gap turned the belief 3
+or 5 deg, and its room's walls were taken again 3.2 s later, the error back
+within 0.2 deg at 5, 30 and 60 s. The doubt reopens the heading, never the axes:
+axes taught wrong are put right only by a station's fix that disagrees with
+them or a stand-up.
+
+**What forgets what** (a default for Ben). A stand-up and a true death
+forget the axes with the map (`Body.forget_world`); a true death also puts
+the gyro's offset and scale back to the datasheet's, a new robot's; a
+station's fix that drops the map keeps both when it agrees with them within
+three of its and their deviations, and forgets the axes when it does not
+(`wallAxes` on its row).
+
+**What it refuses, and what it cannot.** A round room's wall bows past its
+gate (`crooked`); a face of stepped boxes too. A slanted wall alone after a
+long gap is taken inside the gate (the widest is 10 deg) and corrected by
+the doubt 3 s later; with a square wall in view the frame is `disagree`. A
+straight face of furniture 20 deg off is never taken. The served house has
+no box 0.4 m wide or more standing 0.25-1.3 m high off the axes by more than
+0.2 deg at load and no hinged leaf; free props a touch turns are not
+checked.
+
+**Flown.** Round 1 at d2f5df14, the four development routes that failed
+(s_park, s_store, s_workshop, p_lab_from_store), draws 0-2, each flown with
+the rule and without it at that one commit (`c70-walls/r1`): 5 of 12 walks
+arrived by the truth with it and 4 of 12 without; the heading at a walk's
+end was 0.24 deg off at the median with it (1.16 at worst) and 2.88 without
+(12.94); the place at the end 0.44 m against 0.49, the legs' error either
+way. The widest gate a wall was taken at was 1.00 deg, the gate's floor. Two
+faults of that commit are fixed since: it read real walls `crooked` against
+a number tuned on one flight (now the part's noise) and taught the axes from
+a 0.84 m run (now `TEACH_MIN_M`); p_lab_from_store k0's 4.45 deg on the way
+(its 2.33 deg correction the largest) and s_park k2's 1.4 deg came from
+them. Read offline at the datasheet's 2 % of range along each ray, the rule
+told that noise took 56-62 % of the frames and held the heading 0.11-0.12
+deg at the median (0.84-1.47 at worst); told the sim's noise and fed 2 %, it
+took 3-11 % and learnt axes 1.0-1.5 deg off, so the noise model must be the
+part's own.
+
+**What is true now:** under "cameras" a level frame's walls hold the
+heading within about a degree wherever one was in view in the last seconds;
+the place is still the legs', so a long walk's error is the legs' 2-4 %.
+Under the LIDAR nothing is built.
 
 ## Debugging workflow that worked
 

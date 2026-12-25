@@ -767,6 +767,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   belief drops the map"), the dock's window laying the map afresh
   (`mapping/CLAUDE.md`; never the lost search's). ⚠ A copy under `FIX_TOL`
   fires none (Luca's house dock of 11-25 sat 8.4-9.4 cm west for 80 minutes).
+  ⚠ Under `sensors="cameras"` it keeps the walls' axes where its heading
+  agrees with them and forgets them where it does not (`WallHeading.fixed`,
+  `forget_world(axes=False)`, `wallAxes` on its row; `mapping/CLAUDE.md`).
 - ⚠ Lost, it looks by its head's camera and walks nearer by what it saw, never
   by its belief (`HumanoidBody.lost_routine`, #572 stage 3; "The station found
   from far off"): a look round where it stands, then viewpoints outward from
