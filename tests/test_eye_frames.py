@@ -152,6 +152,38 @@ def test_one_request_is_the_whole_world_and_both_cameras_where_the_head_is(world
   assert set(f.images) == {"L", "R"} and f.images["L"].shape == (3, 4, 3)
 
 
+def test_the_forward_camera_is_one_a_robot_at_the_pairs_middle_with_its_lens(world):
+  m, d = world
+  eye = FakeEye()
+  try:
+    lay = eye_frames.EyeSpec(eye.url, "humanoid", cameras="forward", fovy_deg=83.6).layout()
+    ex = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "bench", pair=dict(lay, width=4, height=3))
+    ex.join(FIRST)
+    fly(ex, 0.12, m.opt.timestep)
+    (F,) = eye.requests[0]["cameras"]
+  finally:
+    eye.close()
+  pair = eye_frames.FrameExchange(m, d, "http://unused", "humanoid", "bench", pair=SMALL)
+  pair.join(FIRST)
+  L, R = pair.cameras()
+  assert (F["name"], F["fovy"]) == ("F", 83.6)
+  assert F["pos"] == pytest.approx([(a + b) / 2 for a, b in zip(L["pos"], R["pos"])])
+  assert F["forward"] == pytest.approx(L["forward"]) and F["anchor"] == pytest.approx(L["anchor"])
+  with pytest.raises(ValueError):
+    eye_frames.EyeSpec(eye.url, "humanoid", cameras="three").layout()
+
+
+def test_a_profile_never_has_two_captures_in_flight(world, monkeypatch):
+  # due latency after its capture, the next taken a period after: a latency
+  # past the period would need a second capture in flight, which the exchange
+  # does not keep (`pending` is one)
+  for name, (period, latency) in eye_frames.PROFILES.items():
+    assert 0 < latency <= period, name
+  monkeypatch.setitem(eye_frames.PROFILES, "late", (0.1, 0.2))
+  with pytest.raises(ValueError):
+    eye_frames.FrameExchange(*world, "http://unused", "humanoid", "late")
+
+
 def test_a_reply_past_the_wait_is_lost_counted_and_the_flight_no_longer_replays(world):
   m, d = world
   eye = FakeEye(delay=1.0)

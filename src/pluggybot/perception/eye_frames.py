@@ -42,9 +42,13 @@ from pluggybot.telemetry.protocol import dynamic_flags
 from pluggybot.telemetry.scene import scene_dict
 
 #: (period, latency), sim seconds. `bench`: what this desk's GPU eye can keep
-#: up with. `box`: what the deployed box could deliver on its eye's one CPU,
-#: off A56's software timings of a lit pair for both robots (#837, loop-1225).
-PROFILES = {"bench": (0.25, 0.1), "box": (0.25, 0.1)}
+#: up with. `box`: what the deployed box's eye could deliver on its one CPU,
+#: the served world paced to real time (wall seconds = sim seconds): both
+#: robots' pairs at 728 x 544, 9.8 s on one core at full clock (A56's window 2,
+#: 12-25). `boxForward`: ONE forward camera a robot for both robots
+#: (`FORWARD`), 5.0 s (f2.8; 4.5 f2.1). A `look` the mind asks for waits in the
+#: same queue on the box.
+PROFILES = {"bench": (0.25, 0.1), "box": (10.0, 10.0), "boxForward": (5.0, 5.0)}
 #: The longest the world waits at a due step for a reply, wall seconds; past it
 #: the capture is lost (a flight's eye that has died, not one that is slow).
 WAIT_S = 60.0
