@@ -39,6 +39,7 @@ import pathlib
 import subprocess
 import sys
 import time
+import zlib
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -238,13 +239,21 @@ def build(arm: str, noise: str):
 
 
 class Trace:
-  """A flight's trace file: one JSON object a line, gzipped."""
+  """A flight's trace file: one JSON object a line, gzipped, flushed after
+  its head and every `FLUSH_EVERY` lines, so a flight killed part-way
+  leaves a trace that reads to its last flush (`score_trace`)."""
+
+  FLUSH_EVERY = 200
 
   def __init__(self, path: pathlib.Path):
     self.f = gzip.open(path, "wt")
+    self.lines = 0
 
   def write(self, **obj) -> None:
     self.f.write(json.dumps(obj, default=str, separators=(",", ":")) + "\n")
+    self.lines += 1
+    if self.lines == 1 or self.lines % self.FLUSH_EVERY == 0:
+      self.f.flush()
 
   def close(self) -> None:
     self.f.close()
@@ -346,11 +355,30 @@ def _watch_plans(mission, rec: Recorder) -> None:
   mission._plan_near = _plan_near
 
 
-def _save_grid(life, path: pathlib.Path) -> None:
-  """An explore's map, and the floor's truth under what it holds free
-  (`visual_memory.floor_grid`'s heights, never widened by the body)."""
+def floor_truth(m, d, prefixes, x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
+  """What stands on the floor over [x0, x1] x [y0, y1]
+  (`visual_memory.floor_grid`'s heights, never widened by the body) with the
+  robots of `prefixes` away -- standing there, each one's head read as an
+  obstacle 1.5 m up -- and every one put back as it stood."""
+  import mujoco
+  from depth_spike import AWAY_M
+  from visual_memory import floor_grid, stand_as
+  kept = d.qpos.copy(), d.qvel.copy(), d.act.copy()
+  for i, prefix in enumerate(prefixes):
+    stand_as(m, d, prefix, AWAY_M + 5.0 * i, AWAY_M, 0.0)
+  try:
+    top, _ = floor_grid(m, d, x0, y0, x1, y1)
+  finally:
+    d.qpos[:], d.qvel[:], d.act[:] = kept
+    mujoco.mj_forward(m, d)
+  return top
+
+
+def _save_grid(life, prefixes, path: pathlib.Path) -> None:
+  """An explore's map, and the floor's truth under what it holds free, the
+  robots away (`floor_truth`)."""
   from pluggybot.mapping.frontier import FREE_THRESH
-  from visual_memory import CELL_M, floor_grid
+  from visual_memory import CELL_M
   g = life.body.grid
   iy, ix = np.nonzero(g.grid < FREE_THRESH)
   res = g.resolution
@@ -358,7 +386,7 @@ def _save_grid(life, path: pathlib.Path) -> None:
   if len(ix):
     xs, ys = g.x_min + (ix + 0.5) * res, g.y_min + (iy + 0.5) * res
     x0, y0 = float(xs.min()), float(ys.min())
-    top, _ = floor_grid(life.model, life.data, x0, y0, float(xs.max()), float(ys.max()))
+    top = floor_truth(life.model, life.data, prefixes, x0, y0, float(xs.max()), float(ys.max()))
   np.savez_compressed(path, grid=g.grid.astype(np.float32), res=res, x_min=g.x_min, y_min=g.y_min,
                       free_thresh=FREE_THRESH, top=top.astype(np.float32), top_x0=x0, top_y0=y0,
                       top_cell=CELL_M)
@@ -430,7 +458,7 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path) -> pathlib.Path:
       end["words"] = me.charge_failure
     else:
       grid = path.with_name(path.name.replace(".trace.jsonl.gz", ".grid.npz"))
-      _save_grid(me, grid)
+      _save_grid(me, [life.body.handle.prefix for life in (me, other)], grid)
       end["grid"] = grid.name
     mi = me.body.mission
     if mi.judge is not None:
@@ -470,6 +498,8 @@ MEASURES = {
   "sign test": "each arm against lidar, one-sided, by ROUTE (quoted: a route won where more of the arm's draws "
                "succeeded than lidar's, lost where fewer) and by flight (route and draw; never quoted alone)",
   "net": "net events by what they answered (front, step, bow)",
+  "crashed / unfinished": "a crash (the flight's own exception, its end says so) is a walk or charge that failed; "
+                          "a trace that ends before its flight did (killed) has no outcome, and is counted",
 }
 
 
@@ -478,23 +508,31 @@ def score_trace(path: pathlib.Path) -> dict:
   grid) and nothing else."""
   from pluggybot.body import NOT_SEEN
   head, end, samples, ev = None, None, [], []
-  with gzip.open(path, "rt") as f:
-    for line in f:
-      try:
+  try:
+    with gzip.open(path, "rt") as f:
+      for line in f:
         o = json.loads(line)
-      except json.JSONDecodeError:                # a flight killed mid-line
-        break
-      if "s" in o:
-        samples.append(o["s"])
-      elif "e" in o:
-        ev.append(o)
-      elif "head" in o:
-        head = o["head"]
-      elif "end" in o:
-        end = o["end"]
+        if "s" in o:
+          samples.append(o["s"])
+        elif "e" in o:
+          ev.append(o)
+        elif "head" in o:
+          head = o["head"]
+        elif "end" in o:
+          end = o["end"]
+  except (EOFError, OSError, zlib.error, json.JSONDecodeError):
+    pass                                            # a flight killed part-way: read to its cut
+  if head is None:
+    name, arm, k = path.name.split(".")[:3]
+    head = {"route": name, "kind": ROUTES[name].kind, "robot": ROUTES[name].robot, "arm": arm,
+            "k": int(k), "commit": None}
   row = {k: head[k] for k in ("route", "kind", "robot", "arm", "k", "commit")}
-  if end is None or "crashed" in end:
-    row["crashed"] = "trace ends unfinished" if end is None else end["crashed"]
+  if end is None:
+    # ...killed, never ended: no outcome (`_outcome`)
+    row["unfinished"] = "the trace ends before its flight did"
+    return row
+  if "crashed" in end:
+    row["crashed"] = end["crashed"]
     return row
   S = np.array(samples, float)
   row["samplesSha1"] = hashlib.sha1(json.dumps(samples).encode()).hexdigest()
@@ -548,6 +586,11 @@ def score_trace(path: pathlib.Path) -> dict:
   return row
 
 
+#: Printed above every score: how a flight's start differs from a day's.
+READING = ("A served day starts with a full turn on the spot, the instrument with a 2 s stand, as a robot "
+           "has after a stand-up: under cameras a flight starts with the forward view only.")
+
+
 def half_of(route: str) -> str:
   """The stamped half a route is in: `dev` or `held`."""
   return "held" if "held" in ROUTES[route].sets else "dev"
@@ -562,6 +605,7 @@ def score(out: pathlib.Path) -> list[dict]:
   against lidar (`sign_tests`), and whether the judge's check flights flew
   as the cameras' did."""
   rows = [score_trace(p) for p in sorted(out.glob("*.trace.jsonl.gz"))]
+  print(READING)
   for half in ("dev", "held"):
     mine = [r for r in rows if half_of(r["route"]) == half]
     (out / f"score_{half}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in mine))
@@ -576,14 +620,16 @@ def totals(rows: list[dict]) -> list[str]:
   out = []
   for arm in dict.fromkeys(r["arm"] for r in rows):
     mine = [r for r in rows if r["arm"] == arm]
-    ok = [r for r in mine if "crashed" not in r]
-    walks = [r for r in ok if r["kind"] == "walk"]
-    charges = [r for r in ok if r["kind"] == "charge"]
+    ok = [r for r in mine if "crashed" not in r and "unfinished" not in r]
+    # ...a crashed walk or charge is one that failed (`_outcome`)
+    walks = [_outcome(r) for r in mine if r["kind"] == "walk" and _outcome(r) is not None]
+    charges = [_outcome(r) for r in mine if r["kind"] == "charge" and _outcome(r) is not None]
     sim = sum(r["simS"] for r in ok)
     wall = sum(r["wallPerSim"] * r["simS"] for r in ok if r["wallPerSim"])
-    out.append(f"{arm}: {len(mine)} flights ({len(mine) - len(ok)} crashed); walks arrived "
-               f"{sum(r['arrived'] for r in walks)}/{len(walks)}; charges docked "
-               f"{sum(r['docked'] for r in charges)}/{len(charges)}; touches {sum(r['touches'] for r in ok)} "
+    out.append(f"{arm}: {len(mine)} flights ({sum('crashed' in r for r in mine)} crashed, "
+               f"{sum('unfinished' in r for r in mine)} unfinished); walks arrived "
+               f"{sum(walks)}/{len(walks)}; charges docked "
+               f"{sum(charges)}/{len(charges)}; touches {sum(r['touches'] for r in ok)} "
                f"(and {sum(r['designedTouches'] for r in ok)} designed); falls {sum(r['falls'] for r in ok)}; "
                f"front stops {sum(r['frontStops'] for r in ok)}; drift worst median "
                f"{np.median([r['driftWorstM'] for r in ok]) if ok else float('nan'):.3f} m; "
@@ -593,9 +639,13 @@ def totals(rows: list[dict]) -> list[str]:
 
 def _outcome(row: dict) -> bool | None:
   """A flight's outcome for the sign test: a walk arrived, a charge docked;
-  an explore or a crash has none."""
-  if "crashed" in row or row["kind"] not in ("walk", "charge"):
+  a crash did neither (under "cameras" a reader somebody forgot raises, and
+  that is the arm's failure); a flight killed before it ended, or an
+  explore, has none."""
+  if "unfinished" in row or row["kind"] not in ("walk", "charge"):
     return None
+  if "crashed" in row:
+    return False
   return bool(row["arrived"] if row["kind"] == "walk" else row["docked"])
 
 
