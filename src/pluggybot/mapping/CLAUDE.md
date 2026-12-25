@@ -222,7 +222,14 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ **The doubt reopens the heading and the gyro's offset, never the axes**
   (`_doubt`, `DOUBT_S` 3 s of `DOUBT_FRAMES` agreeing `off_axis` frames):
   without the offset reopened, a wrong take was pulled back and the error
-  drifted on to 1.1 deg, the offset held sure.
+  drifted on to 1.1 deg, the offset held sure. ⚠ It RUNS: a gap over
+  `DOUBT_S` starts a new one, a known heading, a fix or a forgetting ends
+  it, and one run its length past the widest gate is ended, never kept (a
+  slanted wall stood before grew it every frame, into the save). A fix that
+  forgets the axes reopens the offset too.
+- ⚠ **What the heading hold learns at a rest comes off the walls' offset**
+  (`WallHeading.held`, every frame, off `odo.hold.bias`): the walls' offset
+  is what the hold leaves, or it counts the hold's again after every rest.
 - Every frame's verdict is counted (`WallHeading.counts`, the drift samples'
   `matched` as `walls_<why>`); a turn of `WALLS_TOLD_RAD` (1 deg) or more is a
   `walls` belief event, a `drift` row. Its state rides `kept_state`
