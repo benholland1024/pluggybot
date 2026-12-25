@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import math
 import multiprocessing as mp
@@ -125,9 +126,19 @@ ROUTES: dict[str, Route] = {
   "e_start_1": Route("explore", 1, STARTS[1], None, 240.0, "explore from nothing, robot 1", sets=("explore", "dev")),
   "e_start_2": Route("explore", 2, STARTS[2], None, 240.0, "explore from nothing, robot 2", sets=("explore", "held")),
 }
+#: THE STAMP (version 1 of #837's comparison set, 12-25): the sha1 of
+#: `canonical_routes()`. A route is never edited or dropped, only added under
+#: a new version and a new stamp; nothing flies while the two differ.
+ROUTES_SHA1 = "44c028d7fb593677a4004406cddc47786763c692"
 #: A walk's budget: `BUDGET_S` and `BUDGET_S_M` a metre of its way over the
-#: floor (the humanoid walks about 0.4 m/s), measured by `--list`.
-BUDGET_S, BUDGET_S_M = 30.0, 3.0
+#: floor, measured by `--list` (version 1: lidar's d_garden took 4.0 s a
+#: metre, and the reference must never lose a route to the clock).
+BUDGET_S, BUDGET_S_M = 60.0, 6.0
+#: Both robots stand this long, through their bodies' own holds, before the
+#: route's routine: no served routine starts on a robot that has sensed
+#: nothing (an explore begun on a map no scan had reached found no frontier
+#: and ended at its first look round).
+STAND_S = 2.0
 #: ...and past it, whatever the routine's own bounds, the flight ends (a
 #: charge trip's waits and searches have their own).
 BOUND_PAST_S = 60.0
@@ -148,6 +159,21 @@ def budget_of(name: str) -> float:
   return BUDGET_S + BUDGET_S_M * LENGTH_M[name] if r.kind == "walk" else r.budget_s
 
 
+def canonical_routes() -> str:
+  """The routes as the stamp reads them: each name's kind, robot, start,
+  end, tolerance, budget and sorted sets, as compact sorted JSON."""
+  return json.dumps({n: [r.kind, r.robot, list(r.start), None if r.end is None else list(r.end),
+                         r.tol_m, r.budget_s, sorted(r.sets)] for n, r in ROUTES.items()},
+                    sort_keys=True, separators=(",", ":"))
+
+
+def check_stamp() -> None:
+  """Refuse to fly routes that are not the stamped ones."""
+  sha = hashlib.sha1(canonical_routes().encode()).hexdigest()
+  if sha != ROUTES_SHA1:
+    raise SystemExit(f"the routes are not the stamped set: sha1 {sha}, stamp {ROUTES_SHA1}")
+
+
 def noise_of(route: str, k: int) -> str:
   """The flight's noise key: its route and draw, never its arm."""
   return f"stack/{route}/{k}"
@@ -166,6 +192,8 @@ SERVED_DIFFERENCES = {
   "the other robot": "held at its start through its body's own hold (`run_many`'s waits), as a robot whose day ended first",
   "telemetry": "no stream, no recorder",
   "the day": "set up where each robot stands (`begin`) and never run: the route's routine is the flier's only one",
+  "the day's first look round": "a 2 s stand by both robots in its place (`STAND_S`): a served day spins on the spot "
+                                "(`look_around_routine`, about 6 s) before it decides anything",
 }
 
 #: The arms: today's stack; the camera skeleton; the skeleton with a passive
@@ -237,6 +265,12 @@ class Recorder:
     self.floorish = np.array([m.geom_type[g] == mujoco.mjtGeom.mjGEOM_PLANE
                               or any(h in self.names[g].lower() for h in FLOOR_HINTS)
                               for g in range(m.ngeom)])
+    #: ...and a charge's designed contacts: a station's plug (`{station}_plug`
+    #: and its geoms), met by a hand that takes it or the port that seats it
+    bodies = {m.body(b).name for b in range(m.nbody)}
+    self.designed = np.array([m.body(int(m.geom_bodyid[g])).name.endswith("_plug")
+                              and m.body(int(m.geom_bodyid[g])).name[:-len("_plug")] in bodies
+                              for g in range(m.ngeom)])
     self.t0 = float(self.d.time)
     self.falls0 = self.falls = self.body.falls
     self.touching: set[int] = set()
@@ -271,7 +305,8 @@ class Recorder:
       other = np.where(mine[:, 0], pairs[:, 1], pairs[:, 0])[one]
       now = {int(g) for g in other[~self.floorish[other]]}
     for g in sorted(now - self.touching):
-      self.trace.write(e="touch", t=self.now(), what=self.names[g])
+      # ...an ONSET: a geom met after a step without it
+      self.trace.write(e="touch", t=self.now(), what=self.names[g], designed=bool(self.designed[g]))
     self.touching = now
     if float(self.d.time) + 1e-9 >= self.next_sample:
       self.next_sample += SAMPLE_S
@@ -344,7 +379,8 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path) -> pathlib.Path:
   trace.write(head={"route": name, "kind": route.kind, "robot": route.robot, "arm": arm, "k": k,
                     "noise": noise, "commit": commit(), "world": WORLD, "start": route.start,
                     "end": route.end, "tolM": route.tol_m, "budgetS": budget,
-                    "boundPastS": BOUND_PAST_S, "sampleS": SAMPLE_S,
+                    "boundPastS": BOUND_PAST_S, "standS": STAND_S, "budgetRule": [BUDGET_S, BUDGET_S_M],
+                    "sampleS": SAMPLE_S, "routesSha1": ROUTES_SHA1,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"]})
   wall0 = time.time()
   try:
@@ -355,11 +391,15 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path) -> pathlib.Path:
     # ...each lifecycle's day set up where its robot stands (`begin`: its home,
     # its blacklist, its clocks), and its day routine never driven
     for life, at in ((me, (sx, sy, math.radians(sdeg))), (other, life_start(other))):
-      life.begin(at, max_sim_time=budget + 2 * BOUND_PAST_S).close()
+      life.begin(at, max_sim_time=STAND_S + budget + 2 * BOUND_PAST_S).close()
+    built_s = time.time() - wall0
+    # ...both standing `STAND_S` first, sensing, through their bodies' own holds
+    tick.run_many([(me.body.stepper, me.body.hold_routine(STAND_S)),
+                   (other.body.stepper, other.body.hold_routine(STAND_S))], name=f"stand:{name}")
     rec = Recorder(me, trace)
     me.body.step_hooks.append(rec)
     _watch_plans(me.body.mission, rec)
-    t0, built_s = float(me.data.time), time.time() - wall0
+    t0 = float(me.data.time)
     if route.kind == "walk":
       routine = me.body.go_to_routine(*route.end, timeout=budget)
     elif route.kind == "charge":
@@ -415,7 +455,9 @@ MEASURES = {
   "endM": "walk: that distance, m",
   "tookS": "walk, arrived: the end's simS; charge, docked: the first sample charging",
   "result / words": "the end's routine result and failure words, verbatim",
-  "touches / touched": "touch events (contact_pairs, floor left out): how many, and what",
+  "touches / touched": "touch events (contact_pairs, floor left out), each an ONSET (a geom met after a step "
+                       "without it, never a step in contact), a charge's designed contacts left out: how many, and what",
+  "designedTouches": "touch onsets of a station's plug (a hand taking it, the port seating it), counted apart",
   "falls": "fall events",
   "driftEndM / driftEndDeg": "the last sample's belief off its truth",
   "driftWorstM / driftWorstDeg": "the worst sample's",
@@ -425,7 +467,8 @@ MEASURES = {
                                             "one past 'not lined up'; the end's pack charging",
   "freeM2 / wrongM2": "explore: the grid's free cells over the floor's truth beside it (.grid.npz)",
   "wallPerSim": "the end's wallS over its simS",
-  "sign test": "each arm against lidar over paired flights (route, draw) whose outcomes (arrived, docked) differ",
+  "sign test": "each arm against lidar, one-sided, by ROUTE (quoted: a route won where more of the arm's draws "
+               "succeeded than lidar's, lost where fewer) and by flight (route and draw; never quoted alone)",
   "net": "net events by what they answered (front, step, bow)",
 }
 
@@ -454,14 +497,16 @@ def score_trace(path: pathlib.Path) -> dict:
     row["crashed"] = "trace ends unfinished" if end is None else end["crashed"]
     return row
   S = np.array(samples, float)
+  row["samplesSha1"] = hashlib.sha1(json.dumps(samples).encode()).hexdigest()
   t, tx, ty, tth, bx, by, bth = (S[:, i] for i in range(7))
   dm = np.hypot(bx - tx, by - ty)
   dd = np.abs(np.degrees(np.remainder(bth - tth + math.pi, 2 * math.pi) - math.pi))
   of = lambda e: [x for x in ev if x["e"] == e]   # noqa: E731
-  touched = [x["what"] for x in of("touch")]
+  touched = [x["what"] for x in of("touch") if not x.get("designed")]
   row.update(result=end["result"], words=end.get("words"), simS=end["simS"],
              wallPerSim=round(end["wallS"] / end["simS"], 3) if end["simS"] > 0 else None,
-             touches=len(touched), touched=sorted(set(touched)), falls=len(of("fall")),
+             touches=len(touched), touched=sorted(set(touched)),
+             designedTouches=sum(1 for x in of("touch") if x.get("designed")), falls=len(of("fall")),
              driftEndM=round(float(dm[-1]), 3), driftEndDeg=round(float(dd[-1]), 2),
              driftWorstM=round(float(dm.max()), 3), driftWorstDeg=round(float(dd.max()), 2),
              frontStops=len(of("front")), plans=len(of("plan")),
@@ -503,12 +548,32 @@ def score_trace(path: pathlib.Path) -> dict:
   return row
 
 
+def half_of(route: str) -> str:
+  """The stamped half a route is in: `dev` or `held`."""
+  return "held" if "held" in ROUTES[route].sets else "dev"
+
+
 def score(out: pathlib.Path) -> list[dict]:
-  """Every trace in `out` scored, into `out/score.jsonl`, and each arm's
-  totals printed: walks arrived, charges docked, touches, falls, drift, front
-  stops, and the pace (wall seconds a sim second, all its flights)."""
+  """Every trace in `out` scored, each half's rows into its own file
+  (`score_dev.jsonl`, `score_held.jsonl`: the held-out half's are never
+  opened by whoever flew it), and for each half apart printed: each arm's
+  totals (walks arrived, charges docked, touches, falls, drift, front stops,
+  the pace: wall seconds a sim second on that machine), the sign tests
+  against lidar (`sign_tests`), and whether the judge's check flights flew
+  as the cameras' did."""
   rows = [score_trace(p) for p in sorted(out.glob("*.trace.jsonl.gz"))]
-  (out / "score.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+  for half in ("dev", "held"):
+    mine = [r for r in rows if half_of(r["route"]) == half]
+    (out / f"score_{half}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in mine))
+    print(f"== {half}: {len(mine)} flights")
+    for line in totals(mine) + sign_tests(mine) + judge_check(mine):
+      print(line)
+  return rows
+
+
+def totals(rows: list[dict]) -> list[str]:
+  """Each arm's totals over `rows`."""
+  out = []
   for arm in dict.fromkeys(r["arm"] for r in rows):
     mine = [r for r in rows if r["arm"] == arm]
     ok = [r for r in mine if "crashed" not in r]
@@ -516,15 +581,14 @@ def score(out: pathlib.Path) -> list[dict]:
     charges = [r for r in ok if r["kind"] == "charge"]
     sim = sum(r["simS"] for r in ok)
     wall = sum(r["wallPerSim"] * r["simS"] for r in ok if r["wallPerSim"])
-    print(f"{arm}: {len(mine)} flights ({len(mine) - len(ok)} crashed); walks arrived "
-          f"{sum(r['arrived'] for r in walks)}/{len(walks)}; charges docked "
-          f"{sum(r['docked'] for r in charges)}/{len(charges)}; touches {sum(r['touches'] for r in ok)}; "
-          f"falls {sum(r['falls'] for r in ok)}; front stops {sum(r['frontStops'] for r in ok)}; "
-          f"drift worst median {np.median([r['driftWorstM'] for r in ok]) if ok else float('nan'):.3f} m; "
-          f"pace {wall / sim if sim else float('nan'):.3f} wall s a sim s")
-  for line in sign_test(rows):
-    print(line)
-  return rows
+    out.append(f"{arm}: {len(mine)} flights ({len(mine) - len(ok)} crashed); walks arrived "
+               f"{sum(r['arrived'] for r in walks)}/{len(walks)}; charges docked "
+               f"{sum(r['docked'] for r in charges)}/{len(charges)}; touches {sum(r['touches'] for r in ok)} "
+               f"(and {sum(r['designedTouches'] for r in ok)} designed); falls {sum(r['falls'] for r in ok)}; "
+               f"front stops {sum(r['frontStops'] for r in ok)}; drift worst median "
+               f"{np.median([r['driftWorstM'] for r in ok]) if ok else float('nan'):.3f} m; "
+               f"pace {wall / sim if sim else float('nan'):.3f} wall s a sim s")
+  return out
 
 
 def _outcome(row: dict) -> bool | None:
@@ -535,29 +599,54 @@ def _outcome(row: dict) -> bool | None:
   return bool(row["arrived"] if row["kind"] == "walk" else row["docked"])
 
 
-def sign_test(rows: list[dict], ref: str = "lidar") -> list[str]:
-  """Each arm against `ref` over the paired flights (same route, same draw)
-  whose outcomes differ (#837's reading): how many it won and lost, and the
-  one-sided sign test's p each way (the chance of so many wins, or losses,
-  of a fair coin)."""
+def _sign_p(won: int, lost: int) -> tuple[float, float]:
+  """The one-sided sign test's p each way: the chance a fair coin gives at
+  least `won` (better), or at least `lost` (worse), of `won + lost`."""
+  n = won + lost
+  tail = lambda x: sum(math.comb(n, i) for i in range(x, n + 1)) / 2 ** n  # noqa: E731
+  return tail(won), tail(lost)
+
+
+def sign_tests(rows: list[dict], ref: str = "lidar") -> list[str]:
+  """Each arm against `ref`, one-sided, two ways (#837's reading; the stamp's
+  section 4). BY ROUTE, the one quoted: over the draws both flew to an
+  outcome, a route is won where more of the arm's succeeded than `ref`'s,
+  lost where fewer, a tie otherwise -- three draws of one route are one
+  place. BY FLIGHT (route and draw), printed beside it, never quoted alone."""
   by = {(r["route"], r["k"], r["arm"]): _outcome(r) for r in rows}
   out = []
   for arm in dict.fromkeys(a for _, _, a in by):
-    if arm == ref:
+    if arm == ref or arm.endswith("+judge"):
       continue
-    won = lost = alike = 0
+    pairs: dict[str, list[tuple[bool, bool]]] = {}
     for (route, k, a), o in by.items():
       o_ref = by.get((route, k, ref))
-      if a != arm or o is None or o_ref is None:
-        continue
-      won += o and not o_ref
-      lost += o_ref and not o
-      alike += o == o_ref
-    n = won + lost
-    tail = lambda x: sum(math.comb(n, i) for i in range(x, n + 1)) / 2 ** n  # noqa: E731
-    out.append(f"{arm} against {ref}: {n} paired flights differ, {alike} alike; won {won}, lost {lost}; "
-               f"one-sided sign test p = {tail(won):.3g} (better), {tail(lost):.3g} (worse)")
+      if a == arm and o is not None and o_ref is not None:
+        pairs.setdefault(route, []).append((o, o_ref))
+    rw = sum(1 for ps in pairs.values() if sum(o for o, _ in ps) > sum(o for _, o in ps))
+    rl = sum(1 for ps in pairs.values() if sum(o for o, _ in ps) < sum(o for _, o in ps))
+    fw = sum(1 for ps in pairs.values() for o, oref in ps if o and not oref)
+    fl = sum(1 for ps in pairs.values() for o, oref in ps if oref and not o)
+    nf = sum(len(ps) for ps in pairs.values())
+    (rb, rwo), (fb, fwo) = _sign_p(rw, rl), _sign_p(fw, fl)
+    out.append(f"{arm} against {ref}, BY ROUTE: {len(pairs)} routes, won {rw}, lost {rl}, tied "
+               f"{len(pairs) - rw - rl}; one-sided sign test p = {rb:.3g} (better), {rwo:.3g} (worse)")
+    out.append(f"  by flight (never quoted alone): {nf} paired flights, won {fw}, lost {fl}, alike "
+               f"{nf - fw - fl}; p = {fb:.3g} (better), {fwo:.3g} (worse)")
   return out
+
+
+def judge_check(rows: list[dict]) -> list[str]:
+  """The passive LIDAR steers nothing: each `cameras+judge` flight's samples
+  are the `cameras` flight's of its route and draw, byte for byte."""
+  bare = {(r["route"], r["k"]): r.get("samplesSha1") for r in rows if r["arm"] == "cameras"}
+  checks = [(r["route"], r["k"], r.get("samplesSha1")) for r in rows if r["arm"] == "cameras+judge"]
+  if not checks:
+    return []
+  same = [c for c in checks if c[2] is not None and bare.get(c[:2]) == c[2]]
+  differ = [f"{route}/{k}" for route, k, sha in checks if (route, k, sha) not in same]
+  return [f"judge check: {len(same)} of {len(checks)} cameras+judge flights flew as cameras did"
+          + (f"; NOT: {', '.join(differ)}" if differ else "")]
 
 
 def measure() -> dict:
@@ -633,6 +722,7 @@ def main() -> None:
     names += [n for n, r in ROUTES.items() if s == "all" or s in r.sets]
   if not names or args.out is None:
     ap.error("name a --route or a --set, and --out")
+  check_stamp()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
   jobs = [(n, a, k, str(out)) for n in dict.fromkeys(names) for k in args.k for a in args.arm]
