@@ -346,6 +346,11 @@ def test_with_no_lidar_a_frames_walls_turn_the_heading_before_its_points_are_lai
   assert [k for k, _ in laid] == ["low", "map"]
   assert all(h == pytest.approx(mi.pose[2]) for _, h in laid), "laid through the turned heading"
   assert mi.pose[:2] == (x, y), "the heading only"
+  # ...its record: a turn of a degree or more a belief event, and every
+  # frame's verdict the samples' count
+  rec = mi.belief_events[-1]
+  assert rec["why"] == "walls" and rec["turnDeg"] == pytest.approx(-2.0, abs=0.3), rec
+  assert cams.match_counts.get("walls_turned", 0) >= 1
 
 
 def test_a_start_is_a_known_heading_and_the_walls_ride_the_bodys_save(cams):
@@ -362,3 +367,52 @@ def test_a_start_is_a_known_heading_and_the_walls_ride_the_bodys_save(cams):
 
 def test_with_the_lidar_no_wall_turns_anything():
   assert _body("lidar").mission.walls is None
+
+
+def test_a_stand_up_forgets_the_bodys_axes_and_keeps_its_gyro_a_true_death_neither(cams):
+  w = cams.mission.walls
+  w.x[0], w.taught, w.x[2] = 0.1, True, math.radians(0.03)
+  cams.forget_world()
+  assert w.axis is None and w.x[2] == math.radians(0.03)
+  w.x[0], w.taught = 0.1, True
+  cams.forget_world(new_robot=True)
+  assert w.axis is None and w.x[2] == 0.0
+
+
+def test_a_true_death_tells_the_body_a_new_robot_and_a_stand_up_does_not():
+  from pluggybot.body import StubBody
+  from pluggybot.economy.ledger import Ledger
+  from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
+  body = StubBody()
+  life = stub_life(body=body)
+  life.ledger = Ledger()
+  life._forget_world()                      # ...a stand-up's
+  assert body.forgot == 1 and body.new_robots == 0
+  life._true_death(float(life.data.time))
+  assert body.forgot == 2 and body.new_robots == 1
+
+
+def _fix(cams, monkeypatch, off_deg):
+  """A station's fix of a belief `off_deg` off, 0.3 m off, the walls having
+  taught the axes a minute ago and the gyro carried the heading since."""
+  from types import SimpleNamespace
+  from pluggybot.body import RackPose
+  mi, w = cams.mission, cams.mission.walls
+  monkeypatch.setitem(mi.stations, "made", (RackPose(2.0, 0.0, math.pi), (0, 1)))
+  monkeypatch.setattr(mi, "station", "made")
+  t = float(mi.data.time)
+  x, y, th = mi.pose
+  w.restore_kept(W.WallHeading().kept_state())
+  w.known(t - 60.0, th)
+  w.x[0], w.P[0, 0], w.taught = W.wrap_quarter(th), 1e-8, True
+  w._predict(th + 1e-3, t - 0.2)
+  prior = cams._station
+  # ...the station seen 0.3 m off and turned off_deg where the belief puts it
+  return cams._fix_at(SimpleNamespace(x=prior.x + 0.3, y=prior.y, yaw=prior.yaw + math.radians(off_deg)))
+
+
+def test_a_stations_fix_weighs_the_walls_axes(cams, monkeypatch):
+  rec = _fix(cams, monkeypatch, 1.5)
+  assert rec is not None and rec["wallAxes"] == "kept" and cams.mission.walls.axis is not None, rec
+  rec = _fix(cams, monkeypatch, 15.0)
+  assert rec is not None and rec["wallAxes"] == "forgotten" and cams.mission.walls.axis is None, rec

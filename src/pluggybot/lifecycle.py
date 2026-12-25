@@ -2075,7 +2075,7 @@ class HubLifecycle:
     self._owed.clear()
     self._open_charge, self._break_owed = None, False
     archived = self.ledger.archive(start=self.start_points)
-    self._forget_world()
+    self._forget_world(new_robot=True)
     if self.thoughts is not None:
       archived["thoughts"] = self.thoughts.archive()
     if self.metabolism is not None:
@@ -2125,11 +2125,11 @@ class HubLifecycle:
                 # where nothing was, as every true death before it
                 **({"granted": self.start_points} if self.start_points else {})})
 
-  def _forget_world(self) -> None:
+  def _forget_world(self, new_robot: bool = False) -> None:
     """Its map and the places it found gone (`Body.forget_world`), and the
-    explore that laid them with them: a true death (#419) and a stand-up
-    (#572)."""
-    self.body.forget_world()
+    explore that laid them with them: a true death (`new_robot`, #419) and
+    a stand-up (#572)."""
+    self.body.forget_world(new_robot=new_robot)
     self.floor_explored = False
     self.blacklist = set()
 

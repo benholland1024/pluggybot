@@ -649,9 +649,11 @@ DRIFT_EVENT_TYPES = ("drift",)
 #: commissioned fixture (a bay's look, a lost robot's,
 #: or the dock's anchor); `lost` at a fixture; `searched`, the search for one
 #: that followed; `refusing`, the map having refused every scan for a
-#: minute, and `matching`, its map taking scans again (#697). Additive, like
-#: every vocabulary here: the humanoid's charging station is one (#559).
-DRIFT_WHYS = ("sample", "relocated", "fixed", "lost", "searched", "refusing", "matching")
+#: minute, and `matching`, its map taking scans again (#697); `walls`, a
+#: robot with no LIDAR's walls turning its heading a degree or more (#837).
+#: Additive, like every vocabulary here: the humanoid's charging station is
+#: one (#559).
+DRIFT_WHYS = ("sample", "relocated", "fixed", "lost", "searched", "refusing", "matching", "walls")
 DRIFT_FIXTURES = ("dock", "rack", "station")
 
 #: EVERY FALL A ROW (issue #707), additive on the wire, no bump: one `fall`

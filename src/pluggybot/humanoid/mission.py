@@ -232,6 +232,10 @@ DEPTH_PERIOD = 0.2
 #: The judge's casts kept for an instrument to read (`HumanoidMission.
 #: judge_log`): an hour of them at the LIDAR's 10 Hz.
 JUDGE_KEPT = 36_000
+#: A turn the walls make of the belief's heading this large or larger is a
+#: belief event (#837, cameras only): every frame's would be five rows a
+#: second, and the gyro's offset alone turns it a degree in 20-60 s.
+WALLS_TOLD_RAD = math.radians(1.0)
 
 
 #: What each policy's driver carries between its policy steps, beside its
@@ -1967,11 +1971,22 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _walls_turn(self, points: np.ndarray) -> walls.Seen:
     """With no LIDAR (#837), a level frame's walls turn the belief's
     heading (`walls.WallHeading`) BEFORE its points are laid: the heading
-    only, the place left where the legs put it."""
+    only, the place left where the legs put it. Judged against its
+    camera's own noise, seen from its eye over the floor (its pelvis's
+    height off its legs, as `_levelled`); a turn of `WALLS_TOLD_RAD` or
+    more is a belief event (a `drift` row), its verdicts the samples'
+    `matched` (`HumanoidBody.match_counts`)."""
     x, y, th = self.pose
-    seen = self.walls.see(walls.faces(points, self.eye_xy()), th, float(self._frame_t))
+    ex, ey = self.eye_xy()
+    cam = self.depth
+    pos, _ = cam.mount.pose(self.waist_read() if cam.mount.joints else None)
+    ez = float((self.stand.trunk.attitude.level() @ pos)[2]) + float(self.odo.sm.d.qpos[2])
+    seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k), th, float(self._frame_t))
     if seen.turn:
       self.odo.correct(x, y, th + seen.turn)
+      if abs(seen.turn) >= WALLS_TOLD_RAD:
+        self.belief_event("walls", (x, y, th), turnDeg=round(math.degrees(seen.turn), 2),
+                          gateDeg=round(math.degrees(seen.gate), 2), runM=round(seen.length, 2))
     return seen
 
   def _fold_low(self, points: np.ndarray) -> None:
