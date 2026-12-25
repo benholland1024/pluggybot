@@ -25,14 +25,14 @@ from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import parts as hp
 from pluggybot.humanoid.arms import GRIP_S, HELD_GAP_M, HandGoal
 from pluggybot.humanoid.policy import PITCH_RANGE, StandPolicy
-from pluggybot.humanoid.mission import (DEPTH_PERIOD, MOTION_EPS, STAND_BACK_S, V_MIN,
-                                        HumanoidMission)
+from pluggybot.humanoid.mission import (DEPTH_PERIOD, KNEE_Z, LOW_MIN_Z, MOTION_EPS,
+                                        STAND_BACK_S, V_MIN, HumanoidMission)
 from pluggybot.humanoid import reach as reach_
 from pluggybot.humanoid.reach import AT_EASE, HOLD_SPEED
 from pluggybot.mapping.frontier import FREE_THRESH
 from pluggybot.navigator import GRID_M
 from pluggybot.perception.depth import DepthFrame
-from pluggybot.perception.lidar import robot_geoms
+from pluggybot.perception.lidar import OVER_Z, robot_geoms
 from pluggybot.perception.watch import TagWatch
 from pluggybot.power import Pack
 from pluggybot.robot import FIRST, RobotHandle
@@ -191,6 +191,35 @@ BOW_CLEAR_M, BOW_HALF_M, BOW_STEP_RAD = 0.05, 0.15, 0.05
 #: ...off its newest scan where that is no older than this, s; else off one
 #: taken where it stands.
 BOW_SCAN_S = 1.0
+#: WITH NO LIDAR A STEP'S WALK AND A BOW GO ONLY WHERE ITS D435 LOOKED (#837;
+#: `_unseen`; SimNotes, "The switch"): off a frame taken where it stands
+#: (`HumanoidMission._camera_look`), each cell of its way -- `STEP_SEEN_HALF_M`
+#: (its head's half-width) either side, from its head out to where it would
+#: stop plus what it keeps off there -- seen at some height it reads, from
+#: `LOW_MIN_Z` up to the camera: a ray met it there or passed it to meet
+#: something beyond, within `STEP_SEEN_TOL_M` (and three sigmas of the noise).
+#: A pixel with no reading says nothing (`depth.py`). ⚠ A FOOT SEEN IS A WALL
+#: SEEN: it sees its head's height only 0.19-1.1 m ahead of the camera and
+#: never above its own 1.26 m, so a cell whose floor or lower face it saw is
+#: clear on the house's word that whatever stands at head height there stands
+#: on the floor (`tests/test_step_look.py` counts what does not: four shelves'
+#: top boards, flush over boards it sees). AN OVERHANG BETWEEN 1.26 AND 1.48 M
+#: WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD; the pair of
+#: colour cameras, pitched 15 deg down, would see it. Cells past the nearest
+#: thing it saw there at a height a step keeps off (its head's or its knees')
+#: are none of it: its walk stops short of that.
+STEP_SEEN_HALF_M, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.07, 0.025, 0.05
+#: ...but nearer its head than this, m, no ray of the D435 passes across its
+#: head's width (mounted 0.08 m ahead of the head, 40 deg down, 87 deg wide):
+#: what stands there is what its memory kept walking in (`_Room`). MEASURED on
+#: a bare floor: every cell of a way straight ahead or 10 deg off seen from
+#: 0.15 m; 20 and 30 deg off, the near edge only from 0.175, so such a step
+#: is refused.
+STEP_OWN_M = 0.15
+#: ...so with no LIDAR a step to the seat more than this off the heading it
+#: would walk in, rad, turns to face its way first (`_seat_step_routine`):
+#: under the 10 deg measured above.
+STEP_FACE_RAD = 0.15
 _HEADS: dict = {}
 
 
@@ -264,6 +293,48 @@ def _ahead_of(pts: np.ndarray, ux: float, uy: float, at: float, carry: float) ->
   return float(now), float(then)
 
 
+def unseen_along(pic, origin, ux: float, uy: float, reach: float,
+                 half: float = STEP_SEEN_HALF_M, own: float = STEP_OWN_M) -> float | None:
+  """How far along its way (`ux`, `uy`, its level frame) from `origin` (its
+  head, m from its pelvis) the first cell its look `pic` (a `DepthPicture` in
+  its level frame) did not see lies, m -- None where it saw every cell out to
+  `reach` (`STEP_SEEN_HALF_M`'s rule; nearer `own` none is asked)."""
+  ox, oy = origin
+  nx, ny = -uy, ux
+  along = np.arange(0.0, reach + 1e-9, STEP_SEEN_CELL_M)
+  across = np.arange(-half, half + 1e-9, STEP_SEEN_CELL_M)
+  S, L = (a.ravel() for a in np.meshgrid(along, across, indexing="ij"))
+  cx, cy = ox + S * ux + L * nx, oy + S * uy + L * ny
+  ask = np.hypot(cx - ox, cy - oy) > own
+  # ...short of the nearest thing it saw in the way at a height a step keeps off
+  p = pic.points
+  if len(p):
+    kept = (p[:, 2] >= OVER_Z) | ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= KNEE_Z))
+    ps = (p[:, 0] - ox) * ux + (p[:, 1] - oy) * uy
+    pl = (p[:, 0] - ox) * nx + (p[:, 1] - oy) * ny
+    there = kept & (ps >= 0.0) & (ps <= reach) & (np.abs(pl) <= half + STEP_SEEN_CELL_M)
+    if there.any():
+      ask &= S <= float(ps[there].min()) + STEP_SEEN_CELL_M
+  if not ask.any():
+    return None
+  cx, cy, S = cx[ask], cy[ask], S[ask]
+  zs = np.arange(LOW_MIN_Z, float(pic.eye[2]) + 1e-9, STEP_SEEN_CELL_M)
+  pts = np.stack([np.repeat(cx, len(zs)), np.repeat(cy, len(zs)), np.tile(zs, len(cx))], axis=1)
+  cam = (pts - pic.eye) @ pic.turn
+  axial = -cam[:, 2]
+  rows, cols = pic.z.shape
+  ahead = axial > 1e-6
+  rc = np.full((len(pts), 2), -1, dtype=np.int64)
+  rc[ahead] = np.rint(pic.project(pts[ahead])).astype(np.int64)
+  inside = ahead & (rc[:, 0] >= 0) & (rc[:, 0] < rows) & (rc[:, 1] >= 0) & (rc[:, 1] < cols)
+  read = np.full(len(pts), np.nan)
+  read[inside] = pic.z[rc[inside, 0], rc[inside, 1]]
+  with np.errstate(invalid="ignore"):
+    met = read >= axial - STEP_SEEN_TOL_M - 3.0 * pic.noise_k * axial * axial
+  seen = met.reshape(len(cx), len(zs)).any(axis=1)
+  return None if seen.all() else round(float(S[~seen].min()), 3)
+
+
 class _Room:
   """WHAT A STEP'S WALK KEEPS OFF BESIDES ANOTHER ROBOT (#717; `STEP_WALL_M`):
   walls and what stands at its head's height, off its LIDAR's newest scan
@@ -312,7 +383,9 @@ class _Room:
         self.scan_t, self.went_at = t, (went if t >= self.walk_t else 0.0)
       now, then = _ahead_of(pts, self.ux, self.uy, went - self.went_at, carry)
       if self._nearer("wall", now, then, STEP_WALL_M):
-        return {"by": "wall", "m": round(now, 3), "keepM": STEP_WALL_M, "room": self}
+        # ...with no LIDAR what its D435 saw at its head's height (#837)
+        by = "wall" if self.mi.sensors == "lidar" or self.mi.net else "head"
+        return {"by": by, "m": round(now, 3), "keepM": STEP_WALL_M, "room": self}
     pts = self.mi.knee.near(self.mi.pose, self.mi.odo.corrected)
     now, then = _ahead_of(pts, self.ux, self.uy, 0.0, carry)
     if self._nearer("low", now, then, STEP_LOW_M):
@@ -323,7 +396,7 @@ class _Room:
     """How near what it kept off by `by` stands now, m, ahead along its
     way: its stride's carry and its settle walked (off the scans its settle
     took, and the knees' memory as its legs carried it)."""
-    pts = (self._wall() if by == "wall"
+    pts = (self._wall() if by in ("wall", "head")
            else self.mi.knee.near(self.mi.pose, self.mi.odo.corrected))
     return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
 
@@ -1212,18 +1285,23 @@ class HumanoidBody(Body):
     lo, hi = PITCH_RANGE
     height, want = float(self.reach.posture[0]), min(max(float(down), lo), hi)
     bow, held = want, None
-    if (want > float(self.reach.posture[1]) + 1e-9 and self.mission.sensors != "lidar"
-        and not self.mission.net):
-      # ...with no LIDAR nothing reads the room in front of its head (#837):
-      # no deeper than it stands, `unseen` said, never a room read as clear
-      bow = float(self.reach.posture[1])
-      held = {"asked": round(want, 4), "bow": round(bow, 4), "unseen": True}
-    elif want > float(self.reach.posture[1]) + 1e-9:
+    seeing = self.mission.sensors != "lidar" and not self.mission.net
+    if seeing and want > float(self.reach.posture[1]) + 1e-9:
+      # ...with no LIDAR (#837), its D435's look where it stands first: a room
+      # in front of its head it did not see, no deeper than it stands,
+      # `unseen` said, never a room read as clear (`_unseen`)
+      self.mission.look_scan()
+      if self._unseen(1.0, 0.0, head_front(height, want) + BOW_CLEAR_M) is not None:
+        bow = float(self.reach.posture[1])
+        held = {"asked": round(want, 4), "bow": round(bow, 4), "unseen": True}
+    if held is None and want > float(self.reach.posture[1]) + 1e-9:
       bow, near = self.bow_room(want)
       if bow < want - 1e-9:
         held = {"asked": round(want, 4), "bow": round(bow, 4),
-                "m": round(near - head_front(height, 0.0), 3)}
-      if self.mission.sensors != "lidar":
+                "m": round(near - head_front(height, 0.0), 3),
+                # ...what its D435 saw there, with no LIDAR (#837)
+                **({"by": "camera"} if seeing else {})}
+      if self.mission.sensors != "lidar" and not seeing:
         # ...a bow the skeleton refuses, the safety net's (#837), said
         self.mission.net_log.append({"t": round(float(self._d.time), 3), "net": "bow",
                                      "asked": round(want, 4), "bow": round(bow, 4)})
@@ -1473,14 +1551,17 @@ class HumanoidBody(Body):
     net = None
     if walks and mi.sensors != "lidar":
       if not mi.net:
-        # ...nor, with no LIDAR (#837), any walk: nothing reads the head's
-        # height in its way (`_Room`'s wall), refused before it turns or its
-        # legs move, as above, said ("unseen"), never a way read as clear
-        return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
-                "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
-      # ...but an instrument's safety net reads it, said (`net_log`)
-      net = {"t": round(t0, 3), "net": "step"}
-      mi.net_log.append(net)
+        # ...nor, with no LIDAR (#837), a walk whose way lies past what its
+        # D435 faces once it has turned: no look of its can see it (`_unseen`),
+        # refused before it turns or its legs move, as above, said ("unseen")
+        field = math.atan(0.5 * mi.depth.width / mi.depth.focal_px)
+        if any(abs(math.atan2(l_, a_)) > field for a_, l_ in walks):
+          return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
+                  "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
+      else:
+        # ...but an instrument's safety net reads it, said (`net_log`)
+        net = {"t": round(t0, 3), "net": "step"}
+        mi.net_log.append(net)
     if abs(turn) > TURN_STOP_RAD:
       patience += TURN_CLOSE_S
 
@@ -1681,6 +1762,14 @@ class HumanoidBody(Body):
     under_way = False
     held = mi.held_s
     seen = mi.odo.corrected.copy()
+    if mi.sensors != "lidar" and not mi.net:
+      # ...with no LIDAR (#837), its D435's look where it stands first, and
+      # only a way it saw (`_unseen`): standing still, its frames are the
+      # layer's, taken a period apart, and one before its turn faced elsewhere
+      mi.look_scan()
+      unseen = self._unseen(ux, uy, length + STEP_V * STEP_STOP_S + STEP_WALL_M)
+      if unseen is not None:
+        return "blocked", unseen, None
     # ...and walls and furniture (#717), off every scan the step has taken
     # as a walk's front stop reads the other robot's
     room = _Room(mi, ux, uy, since, float(self._d.time))
@@ -1712,6 +1801,19 @@ class HumanoidBody(Body):
       if why is not None:
         return why, None, None
       yield from mi._twist_routine(pace * ux, pace * uy, 0.0)
+
+  def _unseen(self, ux, uy, reach, half=STEP_SEEN_HALF_M):
+    """With no LIDAR (#837): None where its D435's look where it stands
+    (`HumanoidMission.look_picture`) saw its way (`ux`, `uy`, its stance's
+    frame) out to `reach` m from its head (`unseen_along`), else how it was
+    kept: `by` "unseen", `m` how far along the first cell it did not see
+    lies. No look at all is a way unseen."""
+    mi = self.mission
+    pic = mi.look_picture
+    if pic is None or mi.look_t < mi.last_motion_t:
+      return {"by": "unseen", "m": 0.0}
+    m = unseen_along(pic, mi.head_origin(), ux, uy, reach, half)
+    return None if m is None else {"by": "unseen", "m": m}
 
   def _kept_off(self, ux, uy, carry, since, at=(0.0, 0.0)):
     """A STEP KEEPS OFF ANOTHER ROBOT AS A WALK DOES (#670; SimNotes,
@@ -2134,10 +2236,10 @@ class HumanoidBody(Body):
       ahead, left = (sx - x) * c + (sy - y) * s_, -(sx - x) * s_ + (sy - y) * c
       turn = math.remainder(seen.yaw - yaw, 2 * math.pi)
       self._charge_trace.append({"seat": [round(ahead, 3), round(left, 3), round(turn, 3)]})
-      if (-charge.SEAT_IN_M <= ahead <= charge.SEAT_TOL_M and abs(left) <= charge.SEAT_TOL_M
-          and abs(turn) <= charge.SEAT_TOL_RAD):
+      placed = -charge.SEAT_IN_M <= ahead <= charge.SEAT_TOL_M and abs(left) <= charge.SEAT_TOL_M
+      if placed and abs(turn) <= charge.SEAT_TOL_RAD:
         break
-      yield from self.step_routine(ahead, left, turn)
+      yield from self._seat_step_routine(ahead, left, turn, placed)
       seen = (yield from charge.look_low_routine(self)) or seen
     else:
       return "not lined up"
@@ -2148,6 +2250,29 @@ class HumanoidBody(Body):
       # seat a plug just after it (#703; SimNotes, "The unplug after a long charge")
       self.mission.plugged_t = float(self._d.time)
     return "docked" if why == "plugged in" else why
+
+  def _seat_step_routine(self, ahead, left, turn, placed):
+    """A step to the seat (`dock_routine`), as asked -- but with no LIDAR and
+    no net (#837) aimed at the middle of the seat's window (no look of its
+    sees a way back past it), and one whose way then lies more than
+    `STEP_FACE_RAD` off the heading it would walk in turns to face its way,
+    walks straight where its D435 looks and turns back; one `placed` turns
+    alone (a few cm sideways is a way no look of its sees)."""
+    from pluggybot.humanoid import charge
+    mi = self.mission
+    if mi.sensors == "lidar" or mi.net:
+      return (yield from self.step_routine(ahead, left, turn))
+    if placed:
+      return (yield from self.step_routine(0.0, 0.0, turn))
+    ahead -= 0.5 * (charge.SEAT_TOL_M - charge.SEAT_IN_M)
+    b = math.atan2(left, ahead)
+    if abs(b) <= STEP_FACE_RAD:
+      return (yield from self.step_routine(ahead, left, turn))
+    r = yield from self.step_routine(math.hypot(ahead, left), 0.0,
+                                    math.remainder(turn + b, 2 * math.pi))
+    if r["why"] != "stepped":
+      return r
+    return (yield from self.step_routine(0.0, 0.0, -b))
 
   def charging(self) -> bool:
     """Its pack takes the charger's current: a station's port catch holds

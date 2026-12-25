@@ -16947,20 +16947,20 @@ plan's lane and task that builds the real answer.
 | what the LIDAR did (code) | under "cameras" | owner |
 |---|---|---|
 | placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry alone (the heading hold kept), corrected only by the stations' tag fixes (`_fix_at`); no verdicts, no refusals (#697), no relocations | lane C, task 1 |
-| the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (b) the map holds only floor the D435's layer MEASURED, as sure as the layer is of it (`low` under `-LOW_OCC`, written at each fold, `_fold_low`); never floor unmeasured, and never a wall: the layer's walls stay the layer's | lane C, task 2 |
+| the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (a) the D435 maps (lane B, round 2): each level frame is a scan from its eye into the grid's own update (`_fold_map`, `MAP_BIN_RAD`), per 1-degree bearing a wall at its nearest return in the layer's band, else a ray ending on nothing past its farthest floor, out to the part's 3.0 m along its axis (floor about 2.9 m ahead); a wall stays until a ray passes through its cell. ⚠ Nearer than a bearing's first return (the blind strip, about 0.57 m ahead of the pelvis) cells are freed by rays passing over them, never measured, as the LIDAR's near rule freed them: nothing measures that floor until it bows. ⚠ Another robot is no wall: its pixels never reach a frame's points (the sim's word). ⚠ With no placing, walls laid by a drifting belief stand where it laid them (below) | lane B round 2; placing, lane C |
 | the mask keeping the D435's layer off the LIDAR's walls (`_walls`, keyed on `_next_scan`) | (b) keyed on each frame folded instead: no scan moves `_next_scan`, so it would go stale; with no LIDAR walls it is empty, and follows the map if a camera map writes walls there | lane C, task 2 |
-| the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST` | lane C, tasks 2 and 3 |
+| the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below) | lane C, tasks 2 and 3 |
 | progress by the map's growth (`PROGRESS_MAP_GROWTH`) | (b) only measured floor counts as growth | lane C, task 2 |
-| explore's frontiers (`plan_frontier`) | (b) the edge of the measured floor, on the planning grid, so the foot of a wall whose far side is unknown is none; with no floor measured yet (a boot, a stand-up's forgotten map) `only-near`, a look round, never "nothing left unseen" | lane C, task 2; lane B, task 3 |
-| `in_sight` (the LIDAR's 8 m and a seen cell) | (b) the layer's reach (`CAMERA_SIGHT_M`, 1.8 m) and a cell it measured, floor in the map or an obstacle in the layer | lane C, task 2 |
+| explore's frontiers (`plan_frontier`) | (b) the edge of the freed floor, on the planning grid; with none freed yet `only-near`, a look round, never "nothing left unseen". The explore that ended `no-reachable` at 9 m2 stood in the blind strip: its own cell unknown, its nearest free cell 0.52 m off, past the halo escape's 0.50 (`astar.nearest_traversable`); with the strip freed, `e_start_1` mapped 257 m2 in its 240 s, 0.19 m2 of it wrong (ec882a23, draw 0) | lane C, task 2 |
+| `in_sight` (the LIDAR's 8 m and a seen cell) | (b) the map's reach (`CAMERA_SIGHT_M`, 2.8 m: one level frame frees floor 2.9 m ahead) and a cell it holds, or an obstacle in the layer | lane C, task 2 |
 | a place's line of sight (`_search_map`'s walls) | (b) no walls block a look, but "looked over" still needs measured floor; the walking look itself is the navigation camera's (a) | lane C, task 2 |
-| the front stop: a return 0.40 m ahead, ±0.27 m (`_front_blocked`, `in_front`) | (a) the D435's layer in the same box (three frames' evidence, laid through the belief) and another robot's points in the newest frame, checked on every new frame whatever the tilt, as every scan was (5 Hz, against the LIDAR's 10; the layer itself takes only level frames); the back-off walks backwards unlooked, as it does under the LIDAR | lane B, task 1 |
+| the front stop: a return 0.40 m ahead, ±0.27 m (`_front_blocked`, `in_front`) | (a) the D435's layer in the same box (three frames' evidence, laid through the belief), the map's FRESH walls there (lane B, round 2, below), and another robot's points in the newest frame, checked on every new frame whatever the tilt, as every scan was (5 Hz, against the LIDAR's 10; the layer itself takes only level frames); the back-off walks backwards unlooked, as it does under the LIDAR | lane B, task 1; the map's walls, round 2 |
 | who the other robot is and where: `seen_t`/`seen_at` → `keep_clear`, the wait across a place's look (`_sighted`) | exists today, on the sim's word for whose body it is: each D435 frame's points off another robot, whatever the tilt, told apart by the geom its ray met, as the LIDAR's split is; inside the camera's own cone, range and dropout | lane B, task 2, replaces it with a detector that reads pictures |
 | a step's stop for another robot's body (`peer_returns`) | the same, the frame's points laid flat from the pelvis | lane B, task 2 |
 | a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame, one taken now if the last is a period old; alone, none | lane B, tasks 2 and 3 |
 | a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | ⚠ unchanged and not a LIDAR reading: placed by the TRUTH, with no field of view, under both stacks | lane B, task 2 |
-| a step's room at the head's height (`_Room`, `look_scan`) | (c) a step with a walk in it refused before it turns or its legs move (as one kept off another robot, #670), "unseen" (`steps.STEP_KEPT_OFF`); a turn on the spot is no walk and goes. ⚠ The charge's seat step and the unplug's back-off are steps, refused with the rest | lane B, task 1 |
-| a bow's room (`bow_room`) | (c) no deeper than it stands, `unseen`, said (`steps.BOW_UNSEEN`) | lane B, task 1 |
+| a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds at the head's height (`_camera_over`, `keptOff` `head`); a walk past what the camera faces once turned (43.5 deg) is refused before it moves, `unseen`. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees: `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's back-off, a step back, stays refused, and the hand takes the plug out from where the robot stands: flown as the instrument's `leave` (held 330 s, past the creep), 3 of 3 development charges unplugged at the first try and turned on the spot touching nothing, as the LIDAR's did after its 8 cm step back; in one (l_house_1) the station's box was met during the unplug (32 onsets, 3 episodes), which the LIDAR's never was | lane B round 2 |
+| a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
 | the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the fix drops the map as before | lane C, task 3 |
 | what a save keeps | `sensors`, the camera's sightings (`cameraSeen`), no LIDAR stream; a save of one stack met by the other comes back as a changed world does (the clock, the packs, the deaths, the jobs; never the bodies or the maps), History saying `SENSES_CHANGED`; no `MAP_EPOCH` bump | lane C, task 2 |
@@ -16999,11 +16999,57 @@ with the LIDAR head's mass: a check, perhaps a retrain), `HumanoidSpec.lidar_z`
 and `model._head`, the own-body checks (`reach.own_rooms`), `parts.py`,
 `bill.py` and Parts.md, `power.ELECTRONICS_W`, and the D435's own-body filter.
 
+**Walls a drifting belief laid twice (lane B, round 2).** With no placing the
+belief is the legs' and the IMU's alone, and it drifts most at the turns. Over
+the 42 development traces at ec882a23, a wall seen at two moments is laid
+0.026 m further apart for every metre walked between them, and 0.017 m for
+every radian turned (least squares over pairs within 3 m of walk). A 1.0 m
+door has 0.30 m to spare under the 0.35 m inflation a side, and the lattice
+needs three free cells, so a copy laid 0.15 m into the door shuts it. The
+three draws had six walks that ended `no_route` (s_park at every draw,
+p_lab_from_store at two, s_store at one), and every one planned again once
+the walls more than 0.15 m off the truth were taken out. So a wall is law only
+while fresh: last hit within `FRESH_M` (2.0 m) of walk, counting the belief's
+path plus `TURN_M` (0.7 m) per radian turned. Within that much walk, nine
+pairs of sightings in ten lie under 0.15 m apart; counted by distance alone,
+the same bar is 1.0 m and a turn on the spot leaves a shifted wall fresh. A
+plan the walls shut off runs once more, with old walls as costly ground
+(`optimistic.doubted_costs`: 200 a metre on an old wall's cell, 4 in its
+keep-off) and fresh walls, the layer and other robots as law. Flown at
+558cf5c0, no walk ended `no_route`, 34 of 42 arrived (33 before; B46 34;
+LIDAR 42), and none of the six walks that leaned on the rule crossed an old
+wall's own cell: each took the pinched gap. A pinched door with another way
+round is a detour the rule does not catch: s_park's three walks and s_store's
+first now run out of time instead of ending `no_route`. Those walks did not
+swing between the door and the long way; they ran doubting plans back to
+back (40 in a row over 78 s), and in the true frame their ways led into walls
+that stand: gaps between old copies of a real wall, seen again and made
+fresh one gap at a time. So the fifth doubting plan in a row ends the walk
+`no_route`, its record saying `doubtRun` (`Navigator.DOUBT_RUN_MAX`; a plan
+with every wall as law resets the count). No walk that arrived had run more
+than two, and the four that ran five or more all failed.
+
+The front stop read only the layer, and `_walls()` keeps the layer off the
+map's walls, so a jamb or a table the map held stopped nothing: two hands met
+one (the left gripper, 62-68 degrees left and 0.30 m out, at the box's 0.27 m
+half-width), with 1-7 map walls in the box for the 0.4-0.8 s before. It now
+reads the map's fresh walls in its box too, never the old ones
+(`_camera_blocked`). Flown at 6183394c (42 walks and 9 charges): no touch (25
+onsets in 2 episodes before), 34 of 42 arrived as before, 9 of 9 docked at
+the first dock with the station fresh in the box, and the walks stopped 55
+times where they had stopped none; the jamb's stop came 0.76 s before the old
+touch, and that walk arrived 8.7 s sooner. The workshop's tower blocks (26 mm
+cubes) are under the floor band (3 cm), the layer's (8 cm) and the LIDAR's
+(15 cm): neither stack sees them.
+
 **What is true now:** "lidar" is today's stack line for line (every change sits
 behind `sensors == "cameras"`; the determinism spike's trajectory hash is
 unchanged, `--resume-at` identical). "cameras" is a skeleton: it walks, plans
 round what the D435 saw within 1.8 m, stops for it, and refuses what it cannot
-check.
+check. Since lane B's round 2 a step and a bow look first, the dock docks, and
+the D435 maps walls and floor to its 3.0 m; the belief is still the legs'
+alone, so a long walk lays walls where a drifted belief saw them (lane C's),
+and a plan those walls shut off doubts the old ones once (above).
 
 ## Debugging workflow that worked
 

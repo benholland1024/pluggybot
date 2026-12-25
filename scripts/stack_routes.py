@@ -6,8 +6,9 @@ A flight is the served pair as `serve.py` builds it (`build_pair`, every
 setting where it differs said in `SERVED_DIFFERENCES`), the flying robot put
 at its route's start and the other at its own, standing; then ONE routine
 of the flier's, bounded by the route's budget: a walk to the route's end
-(`walk`), a charge at the station nearest (`charge`), or an explore from
-nothing (`explore`). Paired: under each arm the same start and the same
+(`walk`), a charge at the station nearest (`charge`), that charge held past
+the creep and left by the day's own unplug and a walk back to the start
+(`leave`), or an explore from nothing (`explore`). Paired: under each arm the same start and the same
 noise key (`noise_of`: the route and the draw `k`, never the arm), so two
 flights differ by the stack and by what it draws.
 
@@ -123,14 +124,26 @@ ROUTES: dict[str, Route] = {
   "c_house_garden": Route("charge", 1, (7.5, 2.0, 180.0), None, 300.0, "house station from the garden, a door", sets=("charge", "dev")),
   "c_facility": Route("charge", 1, (20.5, 2.0, -90.0), None, 240.0, "facility station from the lobby", sets=("charge", "held")),
   "c_mall": Route("charge", 2, (17.5, -15.0, -90.0), None, 300.0, "mall station from the concourse", sets=("charge", "dev")),
+  # version 2: each charge trip held past the creep, then left -- the day's
+  # unplug and a walk back to its start (`_leave_routine`); its budget the
+  # charge's and `LEAVE_S`, its half the charge's
+  "l_house_1": Route("leave", 1, STARTS[1], None, 720.0, "house station, then back to robot 1's start", sets=("leave", "dev")),
+  "l_house_2": Route("leave", 2, STARTS[2], None, 780.0, "house station, then back into the hall", sets=("leave", "held")),
+  "l_house_garden": Route("leave", 1, (7.5, 2.0, 180.0), None, 780.0, "house station, then back out to the garden",
+                          sets=("leave", "dev")),
+  "l_facility": Route("leave", 1, (20.5, 2.0, -90.0), None, 720.0, "facility station, then back to the lobby",
+                      sets=("leave", "held")),
+  "l_mall": Route("leave", 2, (17.5, -15.0, -90.0), None, 780.0, "mall station, then back to the concourse",
+                  sets=("leave", "dev")),
   # an explore from nothing, the served explore's budget
   "e_start_1": Route("explore", 1, STARTS[1], None, 240.0, "explore from nothing, robot 1", sets=("explore", "dev")),
   "e_start_2": Route("explore", 2, STARTS[2], None, 240.0, "explore from nothing, robot 2", sets=("explore", "held")),
 }
-#: THE STAMP (version 1 of #837's comparison set, 12-25): the sha1 of
+#: THE STAMP (version 2 of #837's comparison set, 12-25: version 1's 33
+#: routes, 44c028d7, and the five `leave` rows): the sha1 of
 #: `canonical_routes()`. A route is never edited or dropped, only added under
 #: a new version and a new stamp; nothing flies while the two differ.
-ROUTES_SHA1 = "44c028d7fb593677a4004406cddc47786763c692"
+ROUTES_SHA1 = "d96c8f2d1117e6ad923d4dce232d3687087570b3"
 #: A walk's budget: `BUDGET_S` and `BUDGET_S_M` a metre of its way over the
 #: floor, measured by `--list` (version 1: lidar's d_garden took 4.0 s a
 #: metre, and the reference must never lose a route to the clock).
@@ -143,6 +156,12 @@ STAND_S = 2.0
 #: ...and past it, whatever the routine's own bounds, the flight ends (a
 #: charge trip's waits and searches have their own).
 BOUND_PAST_S = 60.0
+#: A leave holds the plug `LEAVE_HOLD_S` before it unplugs: past the creep's
+#: 300 s (`humanoid.charge.CREPT_AFTER_S`), as a served charge from low does,
+#: where the hand's way behind the plug may be gone. Its walk back is bounded
+#: `LEAVE_WALK_S`; its route's budget is the charge's and `LEAVE_S` (the hold,
+#: the unplug's tries -- 25 s at home -- and the walk).
+LEAVE_HOLD_S, LEAVE_WALK_S, LEAVE_S = 330.0, 90.0, 480.0
 #: Each walk's way over the floor, m, by the truth (`--list`, 12-25): its
 #: budget's measure.
 LENGTH_M = {"s_kitchen": 12.9, "s_workshop": 7.4, "s_store": 28.9, "s_shop": 45.7, "s_park": 37.2,
@@ -355,6 +374,24 @@ def _watch_plans(mission, rec: Recorder) -> None:
   mission._plan_near = _plan_near
 
 
+def _leave_routine(life, rec: Recorder, start: tuple):
+  """A leave: the charge trip; docked, the plug held `LEAVE_HOLD_S`, then the
+  day's own unplug (`HubLifecycle.unplug_routine`) and a walk back to
+  `start`. A `held` event as the unplug begins, an `unplug` as it ends;
+  "never docked", "still plugged in", or the walk's result."""
+  yield from life.go_charge_routine()
+  if not life.body.charging():
+    return "never docked"
+  yield from life.body.hold_routine(LEAVE_HOLD_S)
+  rec.trace.write(e="held", t=rec.now(), charging=bool(life.body.charging()))
+  yield from life.unplug_routine("leaving, for the instrument")
+  rec.trace.write(e="unplug", t=rec.now(), unplugged=not life.body.charging(),
+                  trace=life.body.charge_trace())
+  if life.body.charging():
+    return "still plugged in"
+  return (yield from life.body.go_to_routine(start[0], start[1], timeout=LEAVE_WALK_S))
+
+
 def floor_truth(m, d, prefixes, x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
   """What stands on the floor over [x0, x1] x [y0, y1]
   (`visual_memory.floor_grid`'s heights, never widened by the body) with the
@@ -433,6 +470,9 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path) -> pathlib.Path:
     elif route.kind == "charge":
       _watch_dock(me.body, rec)
       routine = me.go_charge_routine()
+    elif route.kind == "leave":
+      _watch_dock(me.body, rec)
+      routine = _leave_routine(me, rec, route.start)
     elif route.kind == "explore":
       routine = me.explore_routine(budget=route.budget_s, mark_done=False)
     else:
@@ -450,11 +490,13 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path) -> pathlib.Path:
            "simS": round(float(me.data.time) - t0, 3), "wallS": round(wall, 2), "buildS": round(built_s, 2),
            "charging": bool(me.body.charging())}
     drive = me.body.last_drive
-    if route.kind == "walk":
+    walked = route.kind == "walk" or (route.kind == "leave"
+                                      and result not in ("never docked", "still plugged in", "budget"))
+    if walked:
       end["drive"] = None if drive is None else {k_: v for k_, v in drive.items()
                                                  if isinstance(v, (int, float, str, bool, type(None)))}
       end["words"] = "" if drive is None or not drive.get("why") else me.body.gave_up(drive)
-    elif route.kind == "charge":
+    elif route.kind in ("charge", "leave"):
       end["words"] = me.charge_failure
     else:
       grid = path.with_name(path.name.replace(".trace.jsonl.gz", ".grid.npz"))
@@ -481,7 +523,7 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path) -> pathlib.Path:
 MEASURES = {
   "arrived": "walk: the last sample's TRUE pose within the head's tolM of its end",
   "endM": "walk: that distance, m",
-  "tookS": "walk, arrived: the end's simS; charge, docked: the first sample charging",
+  "tookS": "walk, arrived: the end's simS; charge or leave, docked: the first sample charging",
   "result / words": "the end's routine result and failure words, verbatim",
   "touches / touched": "touch events (contact_pairs, floor left out), each an ONSET (a geom met after a step "
                        "without it, never a step in contact), a charge's designed contacts left out: how many, and what",
@@ -492,7 +534,14 @@ MEASURES = {
   "frontStops": "front events (backoff_until moved later)",
   "plans / noPlan": "plan events (a real plan, never the held one's memo), and those that found none",
   "standoff / tagsFixed / seated / docked": "charge: a dock event begun; a dockEnd not 'station not seen'; "
-                                            "one past 'not lined up'; the end's pack charging",
+                                            "one past 'not lined up'; the end's pack charging. leave: docked is "
+                                            "any sample charging",
+  "left / unplugged / backM / leaveS / leaveTouches": "leave: docked, unplugged (charging seen, then not at the "
+                                                      "end) and the last TRUE pose within the head's tolM of its "
+                                                      "start (backM), None where it never docked (the charge "
+                                                      "route counts docks); the seconds from the unplug's start "
+                                                      "(`held`) to the end; the touches from then, apart from "
+                                                      "the dock's (also in touches)",
   "freeM2 / wrongM2": "explore: the grid's free cells over the floor's truth beside it (.grid.npz)",
   "wallPerSim": "the end's wallS over its simS",
   "sign test": "each arm against lidar, one-sided, by ROUTE (quoted: a route won where more of the arm's draws "
@@ -564,6 +613,20 @@ def score_trace(path: pathlib.Path) -> dict:
                docked=bool(end["charging"]), docks=ends)
     on = np.nonzero(S[:, 8] > 0)[0]
     row["tookS"] = round(float(t[on[0]]), 2) if len(on) else None
+  elif head["kind"] == "leave":
+    on = np.nonzero(S[:, 8] > 0)[0]
+    sx, sy = head["start"][:2]
+    back = float(np.hypot(tx[-1] - sx, ty[-1] - sy))
+    docked = bool(len(on))
+    unplugged = docked and not S[-1, 8] > 0
+    held = of("held")
+    since = held[-1]["t"] if held else None
+    leaving = [x["what"] for x in of("touch") if not x.get("designed") and since is not None and x["t"] >= since]
+    row.update(docks=[x["why"] for x in of("dockEnd")], docked=docked, unplugged=unplugged, backM=round(back, 3),
+               left=None if not docked else bool(unplugged and back <= head["tolM"]),
+               tookS=round(float(t[on[0]]), 2) if docked else None,
+               leaveS=round(end["simS"] - since, 2) if since is not None else None,
+               leaveTouches=len(leaving), leaveTouched=sorted(set(leaving)), drive=end.get("drive"))
   else:
     g = np.load(path.with_name(end["grid"]))
     iy, ix = np.nonzero(g["grid"] < g["free_thresh"])
@@ -624,12 +687,19 @@ def totals(rows: list[dict]) -> list[str]:
     # ...a crashed walk or charge is one that failed (`_outcome`)
     walks = [_outcome(r) for r in mine if r["kind"] == "walk" and _outcome(r) is not None]
     charges = [_outcome(r) for r in mine if r["kind"] == "charge" and _outcome(r) is not None]
+    leaves = [r for r in mine if r["kind"] == "leave"]
+    left = [_outcome(r) for r in leaves if _outcome(r) is not None]
     sim = sum(r["simS"] for r in ok)
     wall = sum(r["wallPerSim"] * r["simS"] for r in ok if r["wallPerSim"])
     out.append(f"{arm}: {len(mine)} flights ({sum('crashed' in r for r in mine)} crashed, "
                f"{sum('unfinished' in r for r in mine)} unfinished); walks arrived "
                f"{sum(walks)}/{len(walks)}; charges docked "
-               f"{sum(charges)}/{len(charges)}; touches {sum(r['touches'] for r in ok)} "
+               f"{sum(charges)}/{len(charges)}; "
+               + (f"leaves left {sum(left)}/{len(left)} (of {len(leaves)}: docked "
+                  f"{sum(bool(r.get('docked')) for r in leaves)}, unplugged "
+                  f"{sum(bool(r.get('unplugged')) for r in leaves)}, touches leaving "
+                  f"{sum(r.get('leaveTouches', 0) for r in leaves)}); " if leaves else "")
+               + f"touches {sum(r['touches'] for r in ok)} "
                f"(and {sum(r['designedTouches'] for r in ok)} designed); falls {sum(r['falls'] for r in ok)}; "
                f"front stops {sum(r['frontStops'] for r in ok)}; drift worst median "
                f"{np.median([r['driftWorstM'] for r in ok]) if ok else float('nan'):.3f} m; "
@@ -638,14 +708,17 @@ def totals(rows: list[dict]) -> list[str]:
 
 
 def _outcome(row: dict) -> bool | None:
-  """A flight's outcome for the sign test: a walk arrived, a charge docked;
-  a crash did neither (under "cameras" a reader somebody forgot raises, and
-  that is the arm's failure); a flight killed before it ended, or an
-  explore, has none."""
-  if "unfinished" in row or row["kind"] not in ("walk", "charge"):
+  """A flight's outcome for the sign test: a walk arrived, a charge docked,
+  a leave got away (`left`); a crash did neither (under "cameras" a reader
+  somebody forgot raises, and that is the arm's failure); a flight killed
+  before it ended, an explore, or a leave that never docked (a dock is the
+  charge route's to count) has none."""
+  if "unfinished" in row or row["kind"] not in ("walk", "charge", "leave"):
     return None
   if "crashed" in row:
     return False
+  if row["kind"] == "leave":
+    return row["left"]
   return bool(row["arrived"] if row["kind"] == "walk" else row["docked"])
 
 
@@ -751,7 +824,7 @@ def main() -> None:
   ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
   ap.add_argument("--route", action="append", default=[], help="a route by name (repeat)")
   ap.add_argument("--set", action="append", default=[], help="every route of a set: served, "
-                  "probe, doorway, turn, charge, explore; dev or held (the halves); all")
+                  "probe, doorway, turn, charge, leave, explore; dev or held (the halves); all")
   ap.add_argument("--arm", nargs="+", default=["lidar"], choices=ARMS, help="the arms (`ARMS`)")
   ap.add_argument("--k", nargs="+", type=int, default=[0], help="the draws: each its own noise")
   ap.add_argument("--jobs", type=int, default=1, help="flights at once, each its own process")

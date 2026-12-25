@@ -33,10 +33,15 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 - ⚠ **Under `sensors="cameras"` there is no matcher and no scan** (#837;
   SimNotes, "The switch"): the belief is the legs' and the IMU's, corrected
-  only by a station's fix; the grid holds only floor the D435's layer MEASURED
-  (`HumanoidMission._fold_low`), never a wall; `plan_frontier` reads the
-  planning grid (`only-near` before any floor is measured); and `_walls()` is
-  keyed on the frame folded, never `_next_scan`, which no scan moves.
+  only by a station's fix; the D435 maps, each level frame a scan from its
+  eye into this update (`HumanoidMission._fold_map`, `MAP_BIN_RAD`): a wall
+  stays until a ray passes through its cell, ⚠ nearer than a bearing's first
+  return (the blind strip: about 0.57 m ahead of the pelvis) a cell is freed
+  by rays passing over it, never measured, and a wall there never cleared,
+  and ⚠ another robot's pixels never reach it (the sim's word); `plan_frontier`
+  reads the planning grid (`only-near` before any floor is freed); and
+  `_walls()` is keyed on the frame folded, never `_next_scan`, which no scan
+  moves.
 - **Every scan the body maps is matched against the robot's own map before it
   is fused, and the matched pose IS the belief** — what the map is laid
   through, the planner plans from and the other robot is told (issue #386;
@@ -200,6 +205,25 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   unknown measured 0.5-10 s a far plan. A map still growing is progress
   (`MAP_GROWTH_CELLS`). `go_to_routine(stop=)` asks a callable every
   `STOP_EVERY_S` and ends as `DRIVE_STOPPED`, never one of `DRIVE_GAVE_UP`.
+- ⚠ **With no LIDAR a wall the D435 laid is law while FRESH, and evidence
+  after** (#837; `HumanoidMission._old_walls`, `FRESH_M`, `TURN_M`,
+  `optimistic.doubted_costs`; SimNotes, "The switch"): each wall cell keeps
+  the walk at which a frame last hit it (the belief's path plus `TURN_M` a
+  radian turned: the error grows at the turns), and a plan the walls shut off
+  runs ONCE more with those last hit over `FRESH_M` of walk back as costly
+  ground: a door an old copy of its jamb pinched costs a few metres, a wall
+  its thickness. Fresh walls, the layer and other robots stay law; the walk's
+  record counts what it leaned on (`oldWall`); the stamps ride a save. ⚠
+  The front stop reads the FRESH walls in its box beside the layer, never the
+  old ones (`HumanoidMission._camera_blocked`): `_walls()` keeps the layer off
+  the map's walls, so a jamb only the map held stopped nothing and a hand met
+  it; an old copy would stop a walk at a wall a drifted belief laid. ⚠ Under
+  the LIDAR none of it is reached (`Navigator._doubted_costs` is None, the
+  camera's front stop never runs): that map is matched scan by scan. ⚠ The
+  FIFTH doubting plan in a row ends the walk `no_route` (`DOUBT_RUN_MAX`,
+  `doubtRun` in the record; a plan with every wall as law resets the count):
+  40 in a row once walked a robot at a real wall, one gap between its old
+  copies at a time, bounded by nothing but the walk's budget.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

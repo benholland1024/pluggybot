@@ -57,10 +57,12 @@ from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
+from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import OCC_THRESH
+from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
-from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame
-from pluggybot.perception.lidar import LIDAR_PERIOD, Lidar, Scan
+from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
+from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
 from pluggybot.robot import FIRST, RobotHandle
 
@@ -112,6 +114,33 @@ LOW_MIN_Z, LOW_MAX_Z, FLOOR_Z = 0.08, 1.35, 0.03
 LOW_RANGE_M, LOW_WALL_CELLS = 1.8, 3
 LOW_HIT, LOW_MISS, LOW_CLAMP, LOW_OCC = 0.9, 0.4, 4.0, 2.5
 LOW_BURN = OCC_THRESH + 2.0
+#: WITH NO LIDAR ITS D435 MAPS (#837; `_fold_map`; SimNotes, "The switch"):
+#: each level frame is a scan from its eye into the grid's own update, one
+#: ray a bearing this wide, rad (5 cm across at 3 m, a cell), ending on its
+#: nearest return in the layer's band (`LOW_MIN_Z` to `LOW_MAX_Z`: a wall)
+#: or, with none, on nothing past its farthest floor; out to the part's
+#: `MAX_Z` (3.0 m along its axis: floor to about 2.8 m ahead, walls to 3.4).
+#: A wall stays until a ray passes through its cell. ⚠ THE BLIND STRIP:
+#: nearer than a bearing's first return (its lowest ray meets the floor
+#: about 0.57 m ahead of the pelvis) cells are freed by rays passing over
+#: them, never measured, as the LIDAR's near rule freed them
+#: (`OccupancyGrid.update`'s `free_from`): nothing measures that floor until
+#: it bows. ⚠ ANOTHER ROBOT IS NO WALL: its pixels never reach a frame's
+#: `points` (`DepthCamera.exclude_robot`, the sim's word until a camera can
+#: tell a robot), so no ray ends on it, nor clears a wall behind it.
+MAP_BIN_RAD = math.radians(1.0)
+#: A WALL ITS D435 LAID IS LAW WHILE THE BELIEF THAT LAID IT IS GOOD, AND
+#: EVIDENCE AFTER (#837; `_old_walls`, `optimistic.doubted_costs`): each wall
+#: cell keeps the walk at which a frame last hit it -- the belief's path plus
+#: `TURN_M` a radian turned, m -- and one last hit more than `FRESH_M` of walk
+#: back is OLD, which a plan the walls shut off doubts once. MEASURED over
+#: the 42 development traces at ec882a23 (SimNotes, "The switch"): the error
+#: grows at the turns, 0.026 m a metre walked and 0.017 a radian turned, and
+#: within 2 m of such walk 9 pairs of sightings in 10 lie under 0.15 m apart
+#: -- what a 1.0 m door has to spare under the inflation's 0.35 m a side and
+#: the lattice's three free cells. Counted by distance alone, a turn on the
+#: spot left a wall it shifted fresh.
+FRESH_M, TURN_M = 2.0, 0.7
 #: WHAT STANDS AT ITS KNEES, REMEMBERED (#717; `KneeMemory`, what a step
 #: keeps off low down, `HumanoidBody._Room`): its depth camera's points from
 #: `LOW_MIN_Z` up to this, m -- a counter's face, a chair; never a table's
@@ -523,7 +552,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   PROGRESS_ALONG_ROUTE = True
   OPTIMISTIC = True
   PROGRESS_MAP_GROWTH = True
-  CAMERA_SIGHT_M = LOW_RANGE_M
+  #: ...its D435's map's reach (`_fold_map`): MEASURED, one level frame on a
+  #: bare floor frees it 2.9 m ahead of the pelvis on its axis.
+  CAMERA_SIGHT_M = 2.8
   #: Its IMU's tilt under which a depth frame goes into the planner's layer
   #: and a look finds places (`level`): a walking trunk rocks a degree or so.
   LEVEL_TILT = math.radians(2.0)
@@ -645,6 +676,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._frame_level = False
     self.low = np.zeros_like(self.grid.grid, dtype=np.float32)
     self._walls_t, self._walls_mask = None, None
+    #: ...and with no LIDAR, the walk it has gone (`FRESH_M`), where it last
+    #: read it, and the walk at which a frame last hit each cell
+    self.walk_m, self._walk_pose = 0.0, None
+    self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
     #: (`look_scan`): a stream of their own
@@ -656,6 +691,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                        np.random.default_rng(self.noise.seed("lookscan") + 1))
     #: ...and what such a scan read of another robot (`look_scan`)
     self.look_peers: tuple | None = None
+    #: ...and with no LIDAR, the D435's look where it stood and when
+    #: (`_camera_look`), None before one
+    self.look_picture: DepthPicture | None = None
+    self.look_t = -math.inf
     self._init_way()
     # THE PLACES IT FINDS (`humanoid.places`): the quadruped's search, its
     # looks through the head's navigation camera
@@ -1130,7 +1169,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     A STREAM OF ITS OWN (`_look_rngs`): drawn from the LIDAR's, every scan
     after it drew otherwise, and a flight the rules never stopped flew
     another flight. With no LIDAR, the safety net's cast (`net`), where one
-    runs."""
+    runs; else its D435's look (`_camera_look`)."""
+    if self.sensors != "lidar" and not self.net:
+      self._camera_look()
+      return
     if self.net:
       scan = self._judge_scan()
     else:
@@ -1144,6 +1186,67 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     t = float(self.data.time)
     self.over_returns = (t, scan.over_angles, scan.over_ranges, scan.origin)
     self.look_peers = (t, scan.peer_angles, scan.peer_ranges)
+
+  def _camera_look(self) -> None:
+    """WITH NO LIDAR A STEP AND A BOW LOOK FIRST (#837; `HumanoidBody._unseen`):
+    one D435 frame taken where it stands, now -- ⚠ ON THE LOOK'S OWN NOISE
+    (`_look_rngs`, as the LIDAR's look scan), so a look draws nothing another
+    frame reads -- kept as a picture with where the camera stood and how it
+    faced in its level frame (`look_picture`, the step's corridor reads it);
+    into its knees' and arms' memories where it stands level on its feet (the
+    planner's layer keeps its own frames); its head's height from what the
+    memory then holds (`_camera_over`), and another robot's points from this
+    frame (`look_peers`), laid from its head as the LIDAR's were."""
+    t = float(self.data.time)
+    joints = self.waist_read()
+    cam = self.depth
+    rngs = cam.rng, cam.peer_rng
+    cam.rng, cam.peer_rng = self._look_rngs
+    try:
+      frame = self._levelled(cam.frame(self.data, joints))
+    finally:
+      cam.rng, cam.peer_rng = rngs
+    pos, mat = cam.mount.pose(joints if cam.mount.joints else None)
+    level = self.stand.trunk.attitude.level()
+    eye = level @ pos
+    eye[2] += float(self.odo.sm.d.qpos[2])
+    self.look_picture = DepthPicture(z=frame.z, points=frame.points, eye=eye, turn=level @ mat,
+                                     focal=cam.focal_px, near=cam.min_z, reach=cam.max_z,
+                                     noise_k=cam.noise_k)
+    self.look_t = t
+    if self.legs != "getup" and self.level():
+      drop = self._held_drop(HELD_DEPTH_M)
+      points = _held_out(frame.points, drop)
+      facing = float(self.odo.sm.q[self.odo.sm.waist][0])
+      self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing)
+      self.swing.fold(points, t, self.pose, self.odo.corrected, facing=facing)
+    self._camera_over(t)
+    ox, oy = self.head_origin()
+    q = frame.peers[:, :2] - (ox, oy) if len(frame.peers) else np.zeros((0, 2))
+    self.look_peers = (t, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]))
+
+  def _camera_over(self, t: float) -> None:
+    """WITH NO LIDAR, WHAT STANDS AT ITS HEAD'S HEIGHT IS WHAT ITS D435 HAS SEEN
+    THERE (#837; `HumanoidBody._Room`, `bow_room`): its arms' memory's voxels
+    at `OVER_Z` and up (`ArmsMemory`: 60 s, within 1.5 m, placed by its
+    belief, what a frame sees afresh replacing it) -- ⚠ REMEMBERED: it sees
+    `OVER_Z` and up only from 0.19 m to about 1.1 m ahead of its camera and
+    never above its own 1.26 m, so up close what it saw walking in is all it
+    has, as its knees' rule says -- laid from its head (`head_origin`), as
+    `over_returns`, at time `t`."""
+    pts = self.swing.near(self.pose, self.odo.corrected)
+    pts = pts[pts[:, 2] >= OVER_Z] if len(pts) else np.zeros((0, 3))
+    ox, oy = self.head_origin()
+    q = pts[:, :2] - (ox, oy)
+    self.over_returns = (t, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]), (ox, oy))
+
+  def head_origin(self) -> tuple[float, float]:
+    """Where its head stands on the floor plan, m from its pelvis along its
+    heading: `lidar_z` up its trunk through its IMU's tilt, where its LIDAR's
+    rays began (the waist turns it where it is) -- what a step keeps
+    `STEP_WALL_M` off and a look's bow is judged from."""
+    p = self.stand.trunk.attitude.level() @ np.array([0.0, 0.0, hm.CHOSEN.lidar_z])
+    return float(p[0]), float(p[1])
 
   def keep_out(self, seen) -> list[tuple[float, float]]:
     """What a hand's way keeps off (#678): each other robot its LIDAR saw
@@ -1414,6 +1517,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       kept["cameraSeen"] = kept.pop("lidarSeen")
       kept["cameraUsed"] = self._camera_used_t
       kept["sensors"] = self.sensors
+      # ...and the walk at which its D435 last hit each wall, which decides a
+      # doubting plan (`FRESH_M`)
+      kept["walk"] = [self.walk_m, None if self._walk_pose is None else list(self._walk_pose)]
+      state[1]["wallWalk"] = self.wall_walk
     return state
 
   def restore_kept(self, state: dict, arrays: dict) -> bool:
@@ -1509,6 +1616,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.lidar.peer_rng.bit_generator.state = state["lidarRng"][1]
     else:
       self._camera_used_t = float(state.get("cameraUsed", -math.inf))
+      walk, pose = state.get("walk", [0.0, None])
+      self.walk_m = float(walk)
+      self._walk_pose = None if pose is None else tuple(float(v) for v in pose)
     # ...a save from before #717 took no look's scan: its stream from its seed
     for r, kept in zip(self._look_rngs, state.get("lookRng", ())):
       r.bit_generator.state = kept
@@ -1526,6 +1636,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if mapped:
       self.grid.grid[...] = grid
       self.low[...] = arrays["low"]
+      if "wallWalk" in arrays:                # ...a save from before it: every wall old
+        self.wall_walk[...] = arrays["wallWalk"]
       if "walls" in arrays:
         self._walls_mask, self._walls_t = np.array(arrays["walls"], dtype=bool), clocks["walls"]
       if self.matcher is not None and state.get("match"):
@@ -1712,10 +1824,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # own, round the grips placed once
     drop = self._held_drop(HELD_DEPTH_M)
     points = _held_out(frame.points, drop)
-    self._fold_low(points if drop is None else _held_out(points, (drop[0], HELD_LOW_M)))
+    low = points if drop is None else _held_out(points, (drop[0], HELD_LOW_M))
+    self._fold_low(low)
+    if self.sensors != "lidar":
+      self._fold_map(low)
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
+    if self.sensors != "lidar" and not self.net:
+      self._camera_over(self._frame_t)
 
   def _camera_step(self) -> None:
     """With no LIDAR (#837), every new D435 frame is whom it saw and its
@@ -1732,10 +1849,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def _camera_blocked(self, frame: DepthFrame) -> bool:
     """The front stop with no LIDAR (#837): anything the D435's layer holds
-    (`low` over `LOW_OCC`: three frames' evidence, laid through the belief)
-    or another robot's points in this frame, inside the LIDAR's box
-    (`in_front`: `FRONT_STOP_RANGE` ahead of the pelvis, `FRONT_HALF_M`
-    either side) -- the camera's cone and its 0.28 m near limit, never more.
+    (`low` over `LOW_OCC`: three frames' evidence, laid through the belief),
+    a FRESH wall of its map (`FRESH_M`), or another robot's points in this
+    frame, inside the LIDAR's box (`in_front`: `FRONT_STOP_RANGE` ahead of
+    the pelvis, `FRONT_HALF_M` either side). ⚠ The map's walls too: the
+    layer is kept off them (`_walls`), and read alone it let the left hand
+    into a door's jamb and a table's edge, the box holding the map's wall
+    0.4-0.8 s before. ⚠ Never an old wall, which a doubting plan crosses.
     ⚠ Ahead alone, as the LIDAR's: the back-off walks backwards unlooked."""
     g = self.grid
     x, y, th = self.pose
@@ -1744,7 +1864,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     rows, cols = self.low.shape
     x0, x1, y0, y1 = max(cx - r, 0), min(cx + r + 1, cols), max(cy - r, 0), min(cy + r + 1, rows)
     if x0 < x1 and y0 < y1:
-      iy, ix = np.nonzero(self.low[y0:y1, x0:x1] > LOW_OCC)
+      held = ((self.low[y0:y1, x0:x1] > LOW_OCC)
+              | ((g.grid[y0:y1, x0:x1] > OCC_THRESH)
+                 & (self.wall_walk[y0:y1, x0:x1] >= self.walk_m - FRESH_M)))
+      iy, ix = np.nonzero(held)
       if len(ix):
         wx = g.x_min + (ix + x0 + 0.5) * g.resolution - x
         wy = g.y_min + (iy + y0 + 0.5) * g.resolution - y
@@ -1854,17 +1977,68 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       fl = iy[floor] * cols + ix[floor]
       fl = fl[~np.isin(fl, cells)]
       np.subtract.at(self.low.reshape(-1), fl, LOW_MISS)
-      if self.sensors != "lidar":
-        # ...and with no LIDAR (#837), floor it MEASURED is the map's free
-        # floor, as sure as the layer is of it: never floor unmeasured, and
-        # never a wall, which stays the layer's (`_walls` keeps none off)
-        fl = np.unique(fl)
-        fl = fl[self.low.flat[fl] < -LOW_OCC]
-        self.grid.grid.flat[fl] = np.minimum(self.grid.grid.flat[fl], self.low.flat[fl])
     if len(cells):
       cells = cells[~self._walls().flat[cells]]
       self.low.flat[cells] += LOW_HIT
     np.clip(self.low, -LOW_CLAMP, LOW_CLAMP, out=self.low)
+
+  def _fold_map(self, points: np.ndarray) -> None:
+    """With no LIDAR (#837), a levelled frame's points, what a hand holds
+    already out of them, into the map where it maps (`maps`): a scan from
+    its eye, `MAP_BIN_RAD`'s rule -- each cell a hit lands in stamped with
+    the walk it has gone (`FRESH_M`)."""
+    x, y, th = self.pose
+    if self._walk_pose is not None:
+      px, py, pth = self._walk_pose
+      self.walk_m += math.hypot(x - px, y - py) + TURN_M * abs(math.remainder(th - pth, math.tau))
+    self._walk_pose = (x, y, th)
+    if not len(points) or not self.maps():
+      return
+    ex, ey = self.eye_xy()
+    z = points[:, 2]
+    band = (z >= LOW_MIN_Z) & (z <= LOW_MAX_Z)
+    use = band | (z < FLOOR_Z)
+    if not use.any():
+      return
+    q = points[use, :2] - (ex, ey)
+    r, a, band = np.hypot(q[:, 0], q[:, 1]), np.arctan2(q[:, 1], q[:, 0]), band[use]
+    _, inv = np.unique(np.floor(a / MAP_BIN_RAD).astype(np.int64), return_inverse=True)
+    near = np.full(int(inv.max()) + 1, np.inf)
+    np.minimum.at(near, inv, r)
+    walled = np.zeros(len(near), dtype=bool)
+    walled[inv[band]] = True
+    # ...each bearing's nearest return in the band, else its farthest floor
+    key = np.where(band, r, np.where(walled[inv], np.inf, -r))
+    order = np.lexsort((key, inv))
+    pick = order[np.unique(inv[order], return_index=True)[1]]
+    hit = self.grid.update(self.pose, a[pick], r[pick], math.inf, origin=(ex, ey),
+                           free_from=near[inv[pick]], graze_m=GRAZE_M, hits=band[pick])
+    self.wall_walk.flat[hit] = self.walk_m
+
+  def _old_walls(self) -> np.ndarray:
+    """The walls its D435 laid that a frame last hit more than `FRESH_M` of
+    walk back: OLD, evidence to a doubting plan; the layer's never."""
+    return ((self.grid.grid > OCC_THRESH) & (self.wall_walk < self.walk_m - FRESH_M)
+            & ~(self.low > LOW_OCC))
+
+  def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
+    """`Navigator._doubted_costs`: with no LIDAR, its old walls
+    (`_old_walls`) as evidence, the fresh ones, the layer and every other
+    robot law."""
+    if self.sensors == "lidar":
+      return None
+    old = self._old_walls()
+    if not old.any():
+      return None
+    return optimistic.doubted_costs(planning, old, self.INFLATION_CELLS, self.UNKNOWN_COST)
+
+  def eye_xy(self) -> tuple[float, float]:
+    """Where its D435 stands in its level frame, (forward, left) m off its
+    pelvis, its waist as its driver reads it."""
+    cam = self.depth
+    pos, _ = cam.mount.pose(self.waist_read() if cam.mount.joints else None)
+    e = self.stand.trunk.attitude.level() @ pos
+    return float(e[0]), float(e[1])
 
   def _walls(self) -> np.ndarray:
     """What the LIDAR maps, grown by `LOW_WALL_CELLS`, over the window the

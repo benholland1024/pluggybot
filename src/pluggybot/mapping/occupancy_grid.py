@@ -90,7 +90,7 @@ class OccupancyGrid:
     return (world_x, world_y)
     
   def update(self, pose, angles, ranges, max_range, origin=(0.03, 0.03), free_from=None,
-             graze_m=None):
+             graze_m=None, hits=None):
     """Update the occupancy map. pose = (x, y, theta) at the AXLE midpoint.
 
     `origin` is where the sensor sits relative to that axle, in robot-frame
@@ -110,6 +110,13 @@ class OccupancyGrid:
     `sin(slant) ** GRAZE_POWER` of `L_FREE` (`GRAZE_M`): square on, nothing
     more than the one cell short of its end -- the slant read off the
     scan's own endpoints either side (`_slant`).
+
+    `hits` (None: a ray short of `max_range`), per ray, whether it ended on
+    something: a depth camera's ray with no return past its farthest floor
+    ends on nothing short of its range (#837, `HumanoidMission._fold_map`).
+
+    Returns the flat indices of the cells its hits landed in (none for an
+    empty scan).
     """
     px, py, theta = pose
     fwd, left = origin
@@ -120,11 +127,12 @@ class OccupancyGrid:
     angles = np.asarray(angles, dtype=float)
     ranges = np.asarray(ranges, dtype=float)
     if angles.size == 0:
-      return
+      return np.zeros(0, dtype=np.int64)
 
     a = theta + angles                         # ray directions in world frame
     cos_a, sin_a = np.cos(a), np.sin(a)
-    hit = ranges < max_range - 1e-6            # max-range rays hit nothing!
+    hit = (ranges < max_range - 1e-6 if hits is None   # max-range rays hit nothing!
+           else np.asarray(hits, dtype=bool))
 
     # -- free space: sample along every ray at once, each stopping one cell
     # short of its endpoint. Rays differ in length, so the (ray, sample) grid
@@ -192,6 +200,7 @@ class OccupancyGrid:
     self.grid += evidence.reshape(rows, cols)
 
     np.clip(self.grid, -5.0, 5.0, out=self.grid)
+    return hit_cells
 
 
   def to_image(self) -> np.ndarray:             # uint8: 0 wall / 255 free / 127 unknown
