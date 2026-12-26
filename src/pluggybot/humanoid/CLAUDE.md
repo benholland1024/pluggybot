@@ -830,11 +830,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ⚠ Under `sensors="cameras"` it keeps the walls' axes where its heading
   agrees with them and forgets them where it does not (`WallHeading.fixed`,
   put back after `forget_world`, `wallAxes` on its row; `mapping/CLAUDE.md`).
-- ⚠ **Under `sensors="cameras"` the DOCK's fix may keep the map's floor
-  alone (`floor`) or keep it as it `lies`, and `drop` is the default**
-  (`HumanoidMission.fix_keeps`, `FIX_KEEPS`; `keep_map`; SimNotes, "A
-  station's fix keeps the camera robot's map"): floor keeps its floor sure
-  at most `KEPT_FLOOR` (-1.0), every wall and the low
+- ⚠ **Under `sensors="cameras"` the DOCK's fix keeps the map's floor alone
+  by default** (`HumanoidMission.fix_keeps` `floor`, `FIX_KEEPS`;
+  `keep_map`; SimNotes, "A station's fix keeps the camera robot's map"):
+  its floor sure at most `KEPT_FLOOR` (-1.0), every wall and the low
   layer's back to unseen: the layer's obstacles go as at a dropped fix, and
   the knee's and the arms' memories stay as at a dropped fix. Seeing 3 m, a
   robot whose map was dropped walked
@@ -844,7 +843,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   against drop's 2).
   `floor` passed every judge, all flown on the LIDAR's head (three laps'
   walk medians summed 1484 s, drop 1626, lies 1420; home 19 of 20 as
-  drop), and waits on the camera head's flights to become the default. ⚠ A wall it forgot and has not
+  drop). ⚠ A wall it forgot and has not
   seen since reads as a gap between kept floors: a walk past one can plan
   through it until it sees it (lap 2's shop walk, 178 s against drop's
   108). ⚠ Nothing explores by itself after one (`floorExplored` stays

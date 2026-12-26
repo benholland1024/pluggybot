@@ -613,11 +613,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   #: With no LIDAR, what the dock's fix that moves the belief does with the
   #: map (`HumanoidBody._fix_at`, `FIX_KEEPS`): `drop` it, as under the
   #: LIDAR, leave it as it `lies`, or keep its `floor` (`keep_map`); an
-  #: instrument's switch. ⚠ `drop` stays the default: floor passed the
-  #: judges flown on the LIDAR's head and has not flown on the camera head,
+  #: instrument's switch. ⚠ `floor` is the default: it passed the judges,
   #: and lies lost the walk home (SimNotes, "A station's fix keeps the
   #: camera robot's map").
-  fix_keeps = "drop"
+  fix_keeps = "floor"
   #: ...and what the last kept fix kept (`keep_map`), for an instrument.
   map_kept: dict | None = None
 
