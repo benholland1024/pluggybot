@@ -65,8 +65,8 @@ from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
-from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, TRACK_KEEP_M, Z_HI, PeerTrack,
-                                       bodies, find, shape_for)
+from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, SPAN_CONTINUE_M, SPAN_STANDING_M,
+                                       TRACK_KEEP_M, Z_HI, PeerTrack, bodies, find, shape_for)
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -2056,7 +2056,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       gx, gy = track.place(kc.word)
       gate = (c * (gx - x) + s * (gy - y), -s * (gx - x) + c * (gy - y))
       free = np.flatnonzero(~taken)
-      got = find(pts[free], gate, track.radius(kc.word, self.walked_m), shape_for(bool(kc.down), bool(kc.dead)))
+      got = find(pts[free], gate, track.radius(kc.word, self.walked_m), shape_for(bool(kc.down), bool(kc.dead)),
+                 SPAN_CONTINUE_M if track.fresh(t) else SPAN_STANDING_M)
       keep = (PLUGGED_KEEP_M if kc.plugged is not None
               else TRACK_KEEP_M if track.fresh(t) else None)
       if got is None and keep is not None:

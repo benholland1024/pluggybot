@@ -33,6 +33,12 @@ TOP_STANDING_M = 0.45
 #: and at least `SPAN_BODY_M` on its wider axis (its legs apart, its trunk
 #: 0.2 m deep): a post, a jamb or a table's leg is narrower.
 SPAN_STANDING_M, SPAN_BODY_M = 0.45, 0.15
+#: ...but a body continuing a track seen within `TRACK_KEEP_S`, in its gate,
+#: may span this (`HumanoidMission._found_peers`): strict to begin, lenient to
+#: go on. A robot head-on read 0.45-0.46 m, ON `SPAN_STANDING_M`, and was
+#: missed every other frame; offline, in a 0.6 m gate round the truth, 0.55
+#: found every head-on and follow frame and nothing out of view.
+SPAN_CONTINUE_M = 0.55
 #: Lying: at most this long and this high.
 SPAN_LYING_M, TOP_LYING_M = 1.4, 0.7
 #: The camera sees the near surface: the body's middle lies this far on along the ray.
@@ -74,15 +80,16 @@ def shape_for(down: bool, dead: bool) -> str:
   return "lying" if down else "either" if dead else "standing"
 
 
-def _body_like(q: np.ndarray, shape: str) -> bool:
+def _body_like(q: np.ndarray, shape: str, span_max: float = SPAN_STANDING_M) -> bool:
   span = float((np.percentile(q[:, :2], 95, axis=0) - np.percentile(q[:, :2], 5, axis=0)).max())
   top = float(np.percentile(q[:, 2], 98))
-  standing = SPAN_BODY_M <= span <= SPAN_STANDING_M and top >= TOP_STANDING_M
+  standing = SPAN_BODY_M <= span <= span_max and top >= TOP_STANDING_M
   lying = span <= SPAN_LYING_M and top <= TOP_LYING_M
   return {"standing": standing, "lying": lying, "either": standing or lying}[shape]
 
 
-def _clusters(points: np.ndarray, gate, radius: float, shape: str) -> list[tuple[float, np.ndarray, np.ndarray]]:
+def _clusters(points: np.ndarray, gate, radius: float, shape: str,
+              span_max: float = SPAN_STANDING_M) -> list[tuple[float, np.ndarray, np.ndarray]]:
   """Every body-like cluster among `points` (at a body's heights, joined in
   `VOXEL_M` cells, 26-connected: two cells reach 0.14 m, so a body nearer a
   wall, side on, joins it and is found nowhere) whose middle lies within
@@ -113,7 +120,7 @@ def _clusters(points: np.ndarray, gate, radius: float, shape: str) -> list[tuple
     q = p[of == k]
     mid = np.median(q[:, :2], axis=0)
     d = math.hypot(mid[0] - gate[0], mid[1] - gate[1])
-    if d > radius or not _body_like(q, shape):
+    if d > radius or not _body_like(q, shape, span_max):
       continue
     cells = idx[of == k, :2]
     cols = np.zeros(cells.max(axis=0) + 3, bool)
@@ -126,16 +133,16 @@ def _clusters(points: np.ndarray, gate, radius: float, shape: str) -> list[tuple
   return sorted(found, key=lambda f: f[0])
 
 
-def find(points: np.ndarray, gate: tuple[float, float], radius: float,
-         shape: str = "standing") -> tuple[np.ndarray | None, np.ndarray] | None:
+def find(points: np.ndarray, gate: tuple[float, float], radius: float, shape: str = "standing",
+         span_max: float = SPAN_STANDING_M) -> tuple[np.ndarray | None, np.ndarray] | None:
   """The body nearest `gate` among `points` -- the robot frame (x ahead, y
   left, z over the floor), every pixel the part returned -- whose middle
   lies within `radius` of it, of the `shape` its word says (`SHAPES`), by
   `AMBIGUOUS_M` (or `AMBIGUOUS_SHARE` of a narrower gate) nearer than any
   other (`_clusters`): its placement (x, y)
   and which rows of `points` are its own; or, two alike, no placement (None)
-  and the rows of each; or None."""
-  found = _clusters(points, gate, radius, shape)
+  and the rows of each; or None. `span_max`: how wide one standing may be."""
+  found = _clusters(points, gate, radius, shape, span_max)
   if not found:
     return None
   alike = [f for f in found if f[0] - found[0][0] < min(AMBIGUOUS_M, AMBIGUOUS_SHARE * radius)]

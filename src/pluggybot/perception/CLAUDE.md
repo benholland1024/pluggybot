@@ -37,7 +37,9 @@ tag watched (`watch.py`) too.
   `Body.placed`, `tests/test_peer_by_camera.py`; SimNotes, "The other robot by
   camera"): under "cameras" the D435 splits no pixel by geom; a body is looked
   for where the robot's WORD and the offset its last sighting taught put it,
-  and its whole cluster, feet to head, leaves the map for the drive. ⚠ An
+  and its whole cluster, feet to head, leaves the map for the drive; ⚠ 0.45
+  m wide at most to begin, 0.55 to go on within 2 s of a sighting (a robot
+  head-on reads 0.45-0.46 m). ⚠ An
   offset is taught only by a level frame on its feet -- never seen, only
   once three frames running hold the body (one frame's edge of furniture
   taught 1.7 m) -- and goes at either belief's jump; a down word or this

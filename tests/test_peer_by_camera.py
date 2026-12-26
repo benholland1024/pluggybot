@@ -284,6 +284,25 @@ def test_a_robot_seen_that_a_frame_misses_is_kept_off_the_map_by_its_track():
   assert HumanoidMission._found_peers(mi, frame, 3.0) is frame
 
 
+def test_a_body_continuing_a_fresh_track_may_be_wider_than_a_first_sighting():
+  """Strict to begin, lenient to go on: the head-on robot's 0.45-0.46 m sat
+  on `SPAN_STANDING_M`, the cause of the misses `TRACK_KEEP_M` nets. Seen
+  within `TRACK_KEEP_S`, in its gate, a body may span `SPAN_CONTINUE_M`; never
+  seen, or seen long ago, it may not."""
+  room = np.vstack([_floor(), _wall(3.5)])
+  wide = _standing(2.0, 0.0, r=0.25)
+  span = float((np.percentile(wide[:, :2], 95, axis=0) - np.percentile(wide[:, :2], 5, axis=0)).max())
+  assert pp.SPAN_STANDING_M < span <= pp.SPAN_CONTINUE_M, "the premise"
+  mi = _mission((2.1, 0.2))
+  frame = _depth(np.vstack([room, wide]))
+  assert HumanoidMission._found_peers(mi, frame, 3.0) is frame, "a first sighting, too wide"
+  for t in (3.2, 3.4, 3.6):
+    HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.0, 0.0)])), t)
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, wide])), 3.8)
+  assert set(out.peer_roots) == {"r2_pluggybot"} and mi.peer_tracks["r2_pluggybot"].t == 3.8
+  assert HumanoidMission._found_peers(mi, frame, 3.8 + pp.TRACK_KEEP_S + 0.2) is frame, "seen long ago"
+
+
 @pytest.mark.parametrize("legs,level", [("getup", True), ("stand", False)])
 def test_a_frame_taken_getting_up_or_tilted_splits_the_robot_off_but_teaches_no_offset(legs, level):
   """Its own pose and the frame's heights are doubtful there: the offset
