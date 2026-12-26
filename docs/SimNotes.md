@@ -17526,7 +17526,12 @@ lays them) were `sparse` or `unconstrained` 79 times of 81: under its
 
 **What is true now** (`mapping/placing.py`, `HumanoidMission._open_placing`):
 as a get-up stands under "cameras", a placing window opens. While it is
-open no frame is laid into the map; each level frame's wall points are
+open no frame is laid into the map nor into the planner's layer (at first
+the layer was still laid: on one fall it laid a line 0.30 m off the
+study's wall, at the belief the get-up moved, and the line and the wall
+laid after the fix walled the robot in, its nearest start 0.70 m off,
+past the 0.5 m halo escape, so every walk and the charge gave up); each
+level frame's wall points are
 gathered where the belief puts them and fitted, once a second, to the map
 the fall left (a correlation over offsets on the map's cells and headings
 within 2 deg, each wall point weighted by its distance to a wall cell). The

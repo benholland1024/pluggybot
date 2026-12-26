@@ -2077,8 +2077,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     low = points if drop is None else _held_out(points, (drop[0], HELD_LOW_M))
     if self.walls is not None:
       self._walls_turn(low)
-    self._fold_low(low)
-    if self.placing is not None:
+    if self.placing is None:
+      self._fold_low(low)
+    else:
+      # ...nor the layer (`_fold_map`'s hold): laid at the belief the get-up
+      # moved, a line 0.30 m off a wall walled the robot in, past the escape
       self._placing_step(low)
     if self.sensors != "lidar":
       self._fold_map(low)

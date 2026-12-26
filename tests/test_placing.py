@@ -313,6 +313,35 @@ def test_nothing_is_laid_while_a_window_is_open(mi):
   assert (mi.grid.grid > 0).any()
 
 
+def test_nor_into_the_planners_layer(mi, monkeypatch):
+  """`_layer_step` while a window is open lays nothing into the low layer
+  either (C73, c73-headfall head draw 0 lane: laid at the belief the get-up
+  moved, a line 0.30 m off the study's wall walled the robot in, its nearest
+  start past the halo escape, and the charge and the search gave up)."""
+  from pluggybot.perception.depth import DepthFrame
+  walls = _corner_round(mi, d=1.2)
+  mi.grid.grid[...] = 0.0
+  monkeypatch.setattr(mi, "low", np.zeros_like(mi.low))
+  monkeypatch.setattr(mi, "wall_walk", mi.wall_walk.copy())
+  frame = DepthFrame(z=np.zeros((1, 1)), points=_frame_of(walls, mi.pose), self_fraction=0.0,
+                     peers=np.zeros((0, 3)), peer_geoms=np.zeros(0, dtype=np.int32))
+  monkeypatch.setattr(mi, "latest_depth", lambda: frame)
+  for name in ("_place_step", "_camera_over"):
+    monkeypatch.setattr(mi, name, lambda *a: None)
+  monkeypatch.setattr(mi, "_walls_turn", lambda pts: None)
+  monkeypatch.setattr(mi, "_placing_step", lambda pts: None)   # ...the window stays open
+  for memory in (mi.knee, mi.swing):
+    monkeypatch.setattr(memory, "fold", lambda *a, **kw: None)
+  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, 0.0, 0.0)
+  mi._frame_t, mi._frame_used_t, mi._frame_level = float(mi.data.time), -1.0, True
+  mi._layer_step()
+  assert not mi.low.any() and not mi.grid.grid.any()
+  mi.placing = None
+  mi._frame_t += 0.1
+  mi._layer_step()
+  assert (mi.low > 0).any() and (mi.low < 0).any() and (mi.grid.grid > 0).any()
+
+
 def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_window(mi):
   _corner_round(mi)
   x, y, th = mi.pose
