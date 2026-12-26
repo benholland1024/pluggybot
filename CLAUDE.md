@@ -340,7 +340,10 @@ name you change, and read the rules it finds.
   is one standing or walking that the other's LIDAR sees (#675;
   `Body.seen_at`, its scans' split by root, held `SEEN_HOLD_S` of its own
   scans and past that only while the robot has not moved since,
-  `Body.moved_at`): its word lay half a metre off its body. ⚠ Every sensor
+  `Body.moved_at`): its word lay half a metre off its body. ⚠ With no
+  LIDAR (`sensors="cameras"`, #837) neither holds: every posture is placed
+  where the observer's D435 found it, carried by its word (`Body.placed`;
+  `perception/CLAUDE.md`), never its body. ⚠ Every sensor
   keeps the other robot OUT OF THE MAP AND IN THE DRIVE: painted into the
   grid, a peer walls in the robot it passed; dropped from the scan, the front
   stop is blind to the one obstacle that moves. ⚠ A station takes one robot
@@ -372,7 +375,10 @@ name you change, and read the rules it finds.
   save waits it out. ⚠ A goal one rests on is a way it cuts, asked at the plan
   that finds it there, within `PAST_M` of it (#439: else a walk circled its
   disc). ⚠ A robot further off than `PAST_M` (3 m) whose disc alone cuts a
-  walk's way is planned past (#455); nearer, it is the wall it was. ⚠ A robot
+  walk's way is planned past (#455); nearer, it is the wall it was -- ⚠ but
+  with no LIDAR a way round one resting through floor never measured,
+  `ROUND_M` (1.5 m) longer than the way past, is asked first (#837,
+  `Navigator._round_unseen`). ⚠ A robot
   inside the other's disc walks out of it, and steps aside out of it
   (`Navigator._escape_from`, #455): the halo escape (0.5 m) is shallower than
   the disc (0.65 m round one standing, 1.20 m round the middle of one fallen,

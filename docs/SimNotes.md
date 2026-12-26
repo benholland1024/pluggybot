@@ -16964,7 +16964,7 @@ plan's lane and task that builds the real answer.
 | what the LIDAR did (code) | under "cameras" | owner |
 |---|---|---|
 | placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry, corrected by the stations' tag fixes (`_fix_at`) and, in heading alone, by the walls each level D435 frame sees (lane C round 2, "The heading from the walls" below: its verdicts the samples' `matched`); no refusals (#697), no relocations | lane C, task 1 |
-| the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (a) the D435 maps (lane B, round 2): each level frame is a scan from its eye into the grid's own update (`_fold_map`, `MAP_BIN_RAD`), per 1-degree bearing a wall at its nearest return in the layer's band, else a ray ending on nothing past its farthest floor, out to the part's 3.0 m along its axis (floor about 2.9 m ahead); a wall stays until a ray passes through its cell. ⚠ Nearer than a bearing's first return (the blind strip, about 0.57 m ahead of the pelvis) cells are freed by rays passing over them, never measured, as the LIDAR's near rule freed them: nothing measures that floor until it bows. ⚠ Another robot is no wall: its pixels never reach a frame's points (the sim's word). ⚠ With no placing, walls laid by a drifting belief stand where it laid them (below) | lane B round 2; placing, lane C |
+| the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (a) the D435 maps (lane B, round 2): each level frame is a scan from its eye into the grid's own update (`_fold_map`, `MAP_BIN_RAD`), per 1-degree bearing a wall at its nearest return in the layer's band, else a ray ending on nothing past its farthest floor, out to the part's 3.0 m along its axis (floor about 2.9 m ahead); a wall stays until a ray passes through its cell. ⚠ Nearer than a bearing's first return (the blind strip, about 0.57 m ahead of the pelvis) cells are freed by rays passing over them, never measured, as the LIDAR's near rule freed them: nothing measures that floor until it bows. ⚠ Another robot is no wall where the camera finds it ("The other robot by camera", below); one it does not find is, unless it is unaccounted after a fall (the pair instrument counts those cells, `leakCells`). ⚠ With no placing, walls laid by a drifting belief stand where it laid them (below) | lane B round 2; placing, lane C |
 | the mask keeping the D435's layer off the LIDAR's walls (`_walls`, keyed on `_next_scan`) | (b) keyed on each frame folded instead: no scan moves `_next_scan`, so it would go stale; with no LIDAR walls it is empty, and follows the map if a camera map writes walls there | lane C, task 2 |
 | the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below) | lane C, tasks 2 and 3 |
 | progress by the map's growth (`PROGRESS_MAP_GROWTH`) | (b) only measured floor counts as growth | lane C, task 2 |
@@ -16972,10 +16972,10 @@ plan's lane and task that builds the real answer.
 | `in_sight` (the LIDAR's 8 m and a seen cell) | (b) the map's reach (`CAMERA_SIGHT_M`, 2.8 m: one level frame frees floor 2.9 m ahead) and a cell it holds, or an obstacle in the layer | lane C, task 2 |
 | a place's line of sight (`_search_map`'s walls) | (b) no walls block a look, but "looked over" still needs measured floor; the walking look itself is the navigation camera's (a) | lane C, task 2 |
 | the front stop: a return 0.40 m ahead, ±0.27 m (`_front_blocked`, `in_front`) | (a) the D435's layer in the same box (three frames' evidence, laid through the belief), the map's FRESH walls there (lane B, round 2, below), and another robot's points in the newest frame, checked on every new frame whatever the tilt, as every scan was (5 Hz, against the LIDAR's 10; the layer itself takes only level frames); the back-off walks backwards unlooked, as it does under the LIDAR | lane B, task 1; the map's walls, round 2 |
-| who the other robot is and where: `seen_t`/`seen_at` → `keep_clear`, the wait across a place's look (`_sighted`) | exists today, on the sim's word for whose body it is: each D435 frame's points off another robot, whatever the tilt, told apart by the geom its ray met, as the LIDAR's split is; inside the camera's own cone, range and dropout | lane B, task 2, replaces it with a detector that reads pictures |
-| a step's stop for another robot's body (`peer_returns`) | the same, the frame's points laid flat from the pelvis | lane B, task 2 |
-| a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame, one taken now if the last is a period old; alone, none | lane B, tasks 2 and 3 |
-| a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | ⚠ unchanged and not a LIDAR reading: placed by the TRUTH, with no field of view, under both stacks | lane B, task 2 |
+| who the other robot is and where: `seen_t`/`seen_at` → `keep_clear`, the wait across a place's look (`_sighted`) | (a) the D435 finds it by depth alone, near where its word and the offset its last sighting taught put it (`perception.peers`, `_found_peers`), whatever the tilt; never the sim's word for whose body a ray met ("The other robot by camera") | lane B, task 2 |
+| a step's stop for another robot's body (`peer_returns`) | the same: the found body's points laid flat from the pelvis | lane B, task 2 |
+| a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame's finding, one taken now if the last is a period old; alone, none. ⚠ A robot first seen in that look is named by nothing (a first sighting is named after three frames running), so the arm keeps off no one (`keep_out`): owed before a deploy, the sighting's own place kept off while its track is untaught | lane B, tasks 2 and 3 |
+| a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | (a) placed where the camera found it, carried by its word (`Body.placed`), in every posture, never its body; never seen, at its word alone. Under the LIDAR, unchanged: its body | lane B, task 2; a robot beside or behind, task 3 |
 | a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds at the head's height (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees: `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's back-off, a step back, stays refused, and the hand takes the plug out from where the robot stands: flown as the instrument's `leave` (held 330 s, past the creep), 3 of 3 development charges unplugged at the first try and turned on the spot touching nothing, as the LIDAR's did after its 8 cm step back; in one (l_house_1) the station's box was met during the unplug (32 onsets, 3 episodes), which the LIDAR's never was | lane B round 2 |
 | a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
@@ -17075,6 +17075,137 @@ the D435 maps walls and floor to its 3.0 m; since lane C's round 2 the walls
 hold the belief's heading, but its place is still the legs', so a long walk
 lays walls where a drifted belief saw them, and a plan those walls shut off
 doubts the old ones once (above).
+
+## The other robot by camera (issue #837, lane B)
+
+With no LIDAR the D435's pixels carry no owner (`HumanoidBody.know_peer`
+splits by geom under "lidar" only), so the other robot is FOUND in the depth
+(`perception/peers.py`, `HumanoidMission._found_peers`,
+`tests/test_peer_by_camera.py`) and placed where the camera found it, carried
+by its word between sightings (`Body.placed` -> `HubLifecycle.keep_clear`,
+every posture). Under "lidar" nothing reads any of it.
+
+- **A body** (`find`): the frame's points 0.15-1.70 m high, joined in 7 cm
+  voxels (26-connected), within the gate: standing, 0.15-0.45 m across (each
+  axis's 5-95 %; 0.55 to go on within 2 s of a sighting: head-on a robot reads
+  0.45-0.46 m, and at 0.45 the find flickered every other frame and its body
+  was laid as a wall the other planned round) and its top at least 0.45 m;
+  lying (its word says it is
+  down), at most 1.4 m long and 0.7 m high; dead and not down, either. Placed
+  at its middle pushed 0.10 m on along the ray (the camera sees the near
+  surface). Its own points are every point 0.04-1.70 m over its voxels'
+  columns and the ring beside them: its feet leave the map with it, a post
+  beside it does not.
+- **The gate**: its word plus the offset (seen minus said) its last sighting
+  taught (`PeerTrack`), 0.6 m round, growing 5 % of every metre either robot
+  walks since, at most 1.5 m; 1.5 m before any sighting, and while LOOSE: its
+  word said it was down, or this robot fell, since it was last seen (a fall
+  moves a body and not its belief). The offset goes when its word jumps more
+  than 0.3 m in a frame or this robot's own belief is corrected more than
+  0.10 m or 3 deg, and it is taught only by a frame taken level on its feet.
+- **Kept off the map unseen** (into the drive with root "", nobody seen):
+  two bodies alike in one gate (their distances from it within 0.5 m of each
+  other: neither is taken); a robot plugged in and pressed to its station (its
+  points join the station's; 0.35 m round its word, which the station's fix
+  made right); a first sighting until it holds (below); a robot seen that a
+  frame misses, 0.5 m round its track's place for 2 s after the sighting
+  (missed head-on at 0.8 m, its body was laid as a wall the other planned
+  round; in-view misses under 1.5 m apart fell from 3 to 0 head-on and from
+  10 to 0 at the door, and no keep outlived its 2 s); and while a robot is
+  UNACCOUNTED (loose, its gate empty), every body within 3 m of its word on
+  floor the map does not hold solid.
+- **A first sighting** (a track with no offset yet; or, one robot alone
+  unaccounted, the one body near its word) teaches only once three frames
+  running hold it, each within 0.3 m and 1 s of the last (one frame's edge of
+  furniture taught 1.7 m) -- and never while, over the run, its word walked
+  0.10 m or more and its place moved less than half as far (`PeerTrack.candidate`,
+  `REANCHOR_MOVED`): a robot's place walks with its word, a still thing's
+  does not. Round 2's head_on at drift d, draw 0, taught from furniture 1.9 m
+  off (its place 0.02 m over a 0.17 m walk), went round the wrong place and
+  laid robot 1 into its map at a 0.50 m pass. Of the 62 first teaches of the
+  development flights 61 were right, the least of them moving 0.83 of its
+  walk, and the rule refuses the one. Both distances are the run's farthest
+  from its first frame, so a refused run stays refused while the place holds;
+  a jump of either belief (as drops an offset) begins it again. ⚠ Tried and
+  dropped (round 3): holding the OFFSET three frames and waiting for the word
+  to walk 0.3 m taught a robot walking head-on two frames late (0.89 m, not
+  1.21 m: both robots then held face to face, head-on 4/6 -> 1/6), and an
+  observer with a wrong heading (one that fell) never sees a walking robot's
+  offset hold (fallen_hall's sightings under 1.5 m: 155 -> 0).
+- **Asked before it is gone round** (`Navigator._round_unseen`): with no
+  LIDAR, a way round a robot resting within 3 m through floor the map has not
+  measured, `ROUND_M` (1.5 m) longer than the way past it, is not taken before
+  the robot is asked to make way. The LIDAR's map saw the way round shut and
+  asked; the D435's left the unseen floor open, and the walk went round
+  unasked. At the door every one of six was asked and made way 0.8-0.9 m.
+  The look is made once in `OTHER_WAIT_S` (2 s) whatever it finds, and at
+  once where a robot comes to rest or into sight: made at every replan, it
+  planned the way past 100 times in 10 s for a walk spent at its stand-in.
+- **A charge's seat step keeps a body's width** (`SEAT_STEP_KEEP_M`, the
+  station's own `SEAT_HELD_M`, 0.54 m) off a robot standing, with no LIDAR,
+  not the 0.65 m disc. With the other robot 0.62-0.68 m from the seat (the
+  mall's station) every seat step was refused by the disc -- the robot crept
+  2-5 mm a step and ended "not lined up" 0.11-0.36 m short -- while the
+  station's rule for a held seat let it in; with the camera's placement a few
+  cm nearer than the truth that was every flight, and now each docks. ⚠
+  Between 0.54 and about 0.61 m a charge still neither waits nor lines up:
+  the keep runs from the stepper's middle to where the camera PLACES the
+  other (0.05-0.28 m off at the seat steps), never from the seat. 48 flights
+  with the other robot 0.45-0.60 m from the seat touched nothing and fell
+  nowhere; at 0.55-0.60 m 7 of the 20 that went on to the seat plugged in.
+  Under "lidar" the disc stands, and so does its failure at 0.62-0.65 m.
+
+**Measured offline** (`pair_scenes.py --frames` on the development scenes at a
+build with no detector, whose split is the label; cameras, drift 0 and d,
+draw 0: 2,632 frames; the gate the word alone at 1.5 m, the widest it gets):
+with the other robot in view (1,174 frames), found within 0.35 m 1,102, placed
+wrong 2, none 70 (8 of them ambiguous); out of view (1,458), no false find; of
+its own points at a body's heights 99 % taken; 1,083 of the room's taken in
+all. Every miss in `fallen_hall` at drift d is the gate's: the word 1.6-3.5 m
+off the body, the knocked observer's own belief among it. Before the
+cluster's own points and the two cheap rules (a body's least width,
+`AMBIGUOUS_M`) it took 39,522 room points (a 0.4 m disc took the station
+beside it) and placed 8 wrong: furniture nearer a word 0.6 m off than its
+robot.
+
+**Measured in flight** (the pair set v1.2, `scripts/pair_scenes.py`: 15 scenes,
+8 for development and 7 held, each robot's belief at drift 0 and d, three
+draws, one AVX2 EPYC; `~/pluggybot-training/batches/b48-r4`): the development
+flights passed 23/24 at drift 0 and 22/24 at d with the cameras, 20/24 and
+21/24 with the LIDAR, 17/24 and 18/24 with the cameras handed the other's true
+place; held, 18/21 and 20/21, 17/21 and 18/21, 15/21 and 15/21. No touch or
+fall in any, nothing the simulator's in what the cameras read of the other
+(`given` 0), and the LIDAR's rows row for row as before. The cameras fail only
+head-on, where both robots, having found each other, hold face to face
+(#395: three of six, the LIDAR all six); where they pass and the LIDAR does
+not, head-on the robot coming found the other 1.2-2.0 m off and turned
+before either held, and at the house's station the seat step's keep let it
+in (above). Within 3 m a sighting places the other 0.065 m off at the median (0.11
+at the 90th percentile at drift 0, 0.16 at d), the offset carries it 0.14-0.15
+m (0.20, 0.23), and at drift d the word alone 0.65 m (1.0).
+
+**Where it is blind.** ⚠ First, owed before a deploy: a robot first seen in a
+hand move's look (`look_round`, one frame) is named by nothing, so the arm keeps
+off no one (`keep_out`); before the first-sighting rule that frame named it.
+The fix: keep the arm off the sighting's own place while its track is untaught.
+The pair set flies no hand work beside a robot, so none of its numbers show it.
+A robot side on within 0.14 m of a wall joins it in one
+cluster and is not found (mapped, unless it is plugged in). A word off by more
+than the gate with no fall said (a slide, a pressed step, a robot lost) is
+not ruled: the pair instrument counts the cells it lays (`leakCells`). A robot
+beside or behind the camera is never seen: placed at its word and the last
+offset (task 3, coverage). Before any track exists a robot 3 m off or more
+is laid in the map (head-on: 103 of the 142 cells robot 1 left in robot 2's).
+The keep for a missed frame keeps what stands beside the robot off the map
+too (at the door 48 cells of the jamb, 19 never laid by the flight's end). A
+still thing in the gate of a robot whose word walks under 0.10 m over the
+run (resting, just stopped, slower than about 0.35 m/s) still teaches, and a
+correction of the other's belief under 0.3 m reads as a walk. With a third
+robot each gate is its own word's:
+two bodies in one gate are the ambiguity (neither taken, both off the map),
+and a re-anchor needs one robot alone unaccounted; so it holds where the
+words lie further apart than the gates, and degrades to keeping both off the
+map where they do not.
 
 ## The heading from the walls (issue #837, lane C)
 

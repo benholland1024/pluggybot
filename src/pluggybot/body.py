@@ -137,7 +137,9 @@ class KeepClear(NamedTuple):
   where it says it is. And what it SAYS of itself (#731): where it is, its
   reported pose, whatever (x, y) places it (None where it says nothing: one
   on the floor or dead), and the seat of the station whose catch holds its
-  plug, by its own port's word (`Body.plugged_seat`), or None."""
+  plug, by its own port's word (`Body.plugged_seat`), or None. And, for a
+  camera to look for it (#837), its WORD however it lies: its believed pose,
+  standing, fallen or dead (`HubLifecycle.keep_clear`), or None."""
   x: float
   y: float
   down: bool = False
@@ -147,6 +149,7 @@ class KeepClear(NamedTuple):
   seen: bool = False
   said: tuple | None = None
   plugged: tuple | None = None
+  word: tuple | None = None
 
 
 class Body(abc.ABC):
@@ -363,6 +366,15 @@ class Body(abc.ABC):
     """`as_seen` undone: a point in its own map back to the true world
     point (issue #455). How a way it plans reaches another robot, told
     relative to that robot's body as this one sees it."""
+
+  @abc.abstractmethod
+  def placed(self, root: str, word: tuple[float, float]) -> tuple[float, float] | None:
+    """With no LIDAR (#837), where its own camera places the robot `root`,
+    which SAYS it stands at `word` (its believed pose, over the network):
+    that word carried by the offset its last sighting in the D435's depth
+    taught (`perception.peers.PeerTrack`), or the word alone before any --
+    never its body's truth, standing, lying, resting or dead. With the LIDAR,
+    None: its sighting places it at its body (`HubLifecycle.keep_clear`)."""
 
   @abc.abstractmethod
   def seen_at(self, root: str) -> float | None:
@@ -1229,6 +1241,9 @@ class StubBody(Body):
     #: by root (a test sets them; `seen_at` answers them as they are)
     self.moved_at = 0.0
     self.sightings: dict[str, float] = {}
+    #: ...and where its camera places each, by root (a test sets them;
+    #: `placed` answers them, else the word under "cameras")
+    self.placements: dict = {}
     self.others = []
     self.ask_way = None
     #: whether it makes way when asked (a test sets it), and every ask:
@@ -1358,6 +1373,9 @@ class StubBody(Body):
 
   def seen_at(self, root):
     return self.sightings.get(root)
+
+  def placed(self, root, word):
+    return self.placements.get(root, None if self.sensors == "lidar" else tuple(word))
 
   def level(self) -> bool:
     w, x, y, z = self.attitude

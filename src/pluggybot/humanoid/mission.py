@@ -58,13 +58,15 @@ from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
 from pluggybot.mapping import optimistic, walls
-from pluggybot.mapping.frontier import OCC_THRESH
+from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
 from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
+from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, SPAN_CONTINUE_M, SPAN_STANDING_M,
+                                       TRACK_KEEP_M, Z_HI, PeerTrack, bodies, find, shape_for)
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -639,8 +641,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.net = bool(net)
     self.net_log: deque = deque(maxlen=JUDGE_KEPT)
     #: Each other robot's geoms, by id, to its root (`HumanoidBody.know_peer`):
-    #: whom a D435 frame's peer points came off, with no LIDAR to say.
+    #: whom a D435 frame's peer points came off -- the LIDAR's robot alone now.
     self.peer_root_of: dict[int, str] = {}
+    #: With no LIDAR (#837), each other robot as its D435 FOUND it, by root
+    #: (`_found_peers`, `perception.peers.PeerTrack`): where it was last seen
+    #: and what its word said then, which places it between sightings.
+    self.peer_tracks: dict[str, PeerTrack] = {}
+    #: ...and the frames in which two bodies alike shared a gate (a count the
+    #: judge reads; it decides nothing)
+    self.peer_ambiguities = 0
     self.root = root
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
@@ -1179,13 +1188,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """With no LIDAR (#837), whom one D435 frame saw and where, kept as a
     scan's sighting is (`Navigator._sighted`): each other robot with points
     in it by its root (`seen_t`), the frame's time (`scanned_t`) and those
-    points flattened from its pelvis (`peer_returns`) -- ⚠ ON THE SIM'S WORD
-    FOR WHOSE BODY A RAY MET (the geom, as the LIDAR's split is), inside the
-    camera's own cone, range and dropout; never a head-height reading
-    (`over_returns`). Returns the roots seen."""
+    points flattened from its pelvis (`peer_returns`) -- ⚠ AS THE CAMERA
+    FOUND IT (`_found_peers`, by root; one kept off unseen, root "", is
+    nobody seen), never the sim's word for whose body a ray met; never a
+    head-height reading (`over_returns`). Returns the roots seen."""
     peers = frame.peers
-    roots = frozenset(self.peer_root_of[int(g)] for g in np.unique(frame.peer_geoms)
-                      if int(g) in self.peer_root_of) if len(peers) else frozenset()
+    roots = (frozenset() if not len(peers) else frozenset(str(r) for r in frame.peer_roots if r)
+             if len(frame.peer_roots) else
+             frozenset(self.peer_root_of[int(g)] for g in np.unique(frame.peer_geoms)
+                       if int(g) in self.peer_root_of))
     self.peer_returns = (t, np.arctan2(peers[:, 1], peers[:, 0]) if len(peers) else np.zeros(0),
                          np.hypot(peers[:, 0], peers[:, 1]) if len(peers) else np.zeros(0))
     self.scanned_t = t
@@ -1238,6 +1249,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       frame = self._levelled(cam.frame(self.data, joints))
     finally:
       cam.rng, cam.peer_rng = rngs
+    # ...the other robot found in it as in every frame (`_found_peers`), its
+    # tracks taught by the periodic frames alone (one instant, one lesson)
+    frame = self._found_peers(frame, t, quiet=True)
     pos, mat = cam.mount.pose(joints if cam.mount.joints else None)
     level = self.stand.trunk.attitude.level()
     eye = level @ pos
@@ -1485,6 +1499,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                "level": self._frame_level}
       arrays.update(frameZ=f.z, framePoints=f.points, framePeers=f.peers,
                     framePeerGeoms=f.peer_geoms)
+      if len(f.peer_roots):
+        arrays["framePeerRoots"] = np.array(f.peer_roots, dtype=str)
     o, trunk = self.odo, self.stand.trunk
     drivers = {}
     for name, drv in (("stand", self.stand), ("walk", self.walker), ("getup", self.getup)):
@@ -1558,6 +1574,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       del kept["lidarRng"]
       kept["cameraSeen"] = kept.pop("lidarSeen")
       kept["cameraUsed"] = self._camera_used_t
+      # ...and where its D435 last found each other robot, against its word
+      kept["peerTracks"] = {r: tr.kept() for r, tr in self.peer_tracks.items()}
       kept["sensors"] = self.sensors
       # ...and the walk at which its D435 last hit each wall, which decides a
       # doubting plan (`FRESH_M`)
@@ -1625,7 +1643,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._frame = DepthFrame(z=arrays["frameZ"], points=arrays["framePoints"],
                                self_fraction=float(frame["self"]),
                                peers=arrays["framePeers"],
-                               peer_geoms=np.asarray(arrays["framePeerGeoms"], dtype=np.int32))
+                               peer_geoms=np.asarray(arrays["framePeerGeoms"], dtype=np.int32),
+                               peer_roots=np.array(arrays.get("framePeerRoots", ()), dtype=object))
       self._frame_t, self._frame_used_t = float(frame["t"]), float(frame["used"])
       self._frame_level = bool(frame["level"])
     # ...a save from before #717 saw nothing at its knees, nor at its head
@@ -1665,6 +1684,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.lidar.peer_rng.bit_generator.state = state["lidarRng"][1]
     else:
       self._camera_used_t = float(state.get("cameraUsed", -math.inf))
+      self.peer_tracks = {str(r): PeerTrack.back(v) for r, v in state.get("peerTracks", {}).items()}
       walk, pose = state.get("walk", [0.0, None])
       self.walked_m = float(walk)
       self._walk_pose = None if pose is None else tuple(float(v) for v in pose)
@@ -1987,8 +2007,116 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._frame_level = self.legs != "getup" and self.level()
       raw = (self.depth.frame(self.data, self.waist_read()) if self.head is None
              else self.head.frame)
-      self._frame = None if raw is None else self._levelled(raw)
+      self._frame = None if raw is None else self._found_peers(self._levelled(raw), t)
     return self._frame
+
+  def _found_peers(self, frame: DepthFrame, t: float, quiet: bool = False) -> DepthFrame:
+    """WITH NO LIDAR, THE OTHER ROBOT IS FOUND IN THE DEPTH, NEVER NAMED BY THE
+    SIM (#837 lane B; `perception.peers`; docs/SimNotes.md, "The other robot
+    by camera"): a levelled frame's points are the part's, every pixel with no
+    owner, and each other robot is looked for where its WORD (`KeepClear.word`,
+    its believed pose over the network) puts it, carried by the offset its
+    last sighting taught (`PeerTrack`); found, its points leave the frame's
+    for its peer channel (`peers`, by root in `peer_roots`) -- out of the map
+    and the layer, into the drive -- and the sighting is kept, ⚠ taught only
+    by a frame taken on its feet and level (`maps`' rule), ⚠ and with no
+    offset (never seen, or its offset dropped) only once it holds
+    `REANCHOR_FRAMES` running (`PeerTrack.candidate`; its points the drive's
+    with root "" until then): one frame's edge of furniture taught a 1.7 m
+    offset (SimNotes, "The other robot by camera"). ⚠ A LOOSE track that
+    keeps its offset searches the widest gate and is taught by one frame
+    (`PeerTrack.saw`). ⚠ What is kept off
+    the map unseen goes to the drive with root "": two bodies alike in one
+    gate (`AMBIGUOUS_M`, counted in `peer_ambiguities`), a robot plugged in
+    pressed to its station (`PLUGGED_KEEP_M`), one seen that a frame misses
+    (`TRACK_KEEP_M` round its place, while `PeerTrack.fresh`), and while a robot is
+    UNACCOUNTED -- its word said it was down, or this robot fell, since it was
+    last seen, and its gate found nobody -- every body near its word on floor
+    the map holds measured free (`REANCHOR_M`); one alone, with one robot alone
+    unaccounted, `REANCHOR_FRAMES` running, re-anchors its track. ⚠ The offset
+    goes when either belief jumps: this robot's (`odo.corrected`) or the
+    other's (its word moving more than a walk could in a frame,
+    `WORD_JUMP_M`). `quiet` (a look's own frame): split alike, no track
+    taught nor counted. With the LIDAR, or alone, the frame as it was."""
+    if self.sensors == "lidar" or not self.others or not len(frame.points):
+      return frame
+    x, y, th = self.pose
+    c, s = math.cos(th), math.sin(th)
+
+    def on_map(px, py):
+      return x + c * px - s * py, y + s * px + c * py
+
+    learn = not quiet and self.legs != "getup" and self.level()
+    pts = frame.points
+    taken = np.zeros(len(pts), bool)
+    found, roots, unaccounted = [], [], []
+    corrected = np.array(self.odo.corrected, dtype=float)
+
+    def take(rows, root):
+      taken[rows] = True
+      found.append(pts[rows])
+      roots.extend([root] * len(rows))
+
+    for kc in self._bodies():
+      if not kc.root or kc.word is None:
+        continue
+      track = self.peer_tracks.setdefault(kc.root, PeerTrack(falls_then=self.falls))
+      if not quiet:
+        track.heard(kc.word, corrected, standing=not (kc.down or kc.dead), falls=self.falls)
+      gx, gy = track.place(kc.word)
+      gate = (c * (gx - x) + s * (gy - y), -s * (gx - x) + c * (gy - y))
+      free = np.flatnonzero(~taken)
+      got = find(pts[free], gate, track.radius(kc.word, self.walked_m), shape_for(bool(kc.down), bool(kc.dead)),
+                 SPAN_CONTINUE_M if track.fresh(t) else SPAN_STANDING_M)
+      keep = (PLUGGED_KEEP_M if kc.plugged is not None
+              else TRACK_KEEP_M if track.fresh(t) else None)
+      if got is None and keep is not None:
+        q = pts[free]
+        take(free[(np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= keep)
+                  & (q[:, 2] >= FOOT_Z) & (q[:, 2] <= Z_HI)], "")
+      elif got is None:
+        if track.loose:
+          unaccounted.append((kc, track, gate))
+      elif got[0] is None:
+        self.peer_ambiguities += 0 if quiet else 1
+        take(free[got[1]], "")
+      else:
+        if learn and track.at is None:
+          track.candidate(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
+        elif learn:
+          track.saw(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
+        take(free[got[1]], kc.root if track.at is not None else "")
+    blobs = []
+    rows_n, cols_n = self.grid.grid.shape
+    for kc, track, gate in unaccounted:
+      free = np.flatnonzero(~taken)
+      for place, mine in bodies(pts[free], gate, REANCHOR_M):
+        at = on_map(*place)
+        ix, iy = self.grid.world_to_cell(*at)
+        if 0 <= ix < cols_n and 0 <= iy < rows_n and self.grid.grid[iy, ix] < FREE_THRESH:
+          take(free[mine], "")
+          blobs.append(at)
+    if len(unaccounted) == 1 and not quiet:
+      kc, track, _ = unaccounted[0]
+      if len(blobs) == 1 and learn:
+        track.candidate(t, blobs[0], kc.word, self.walked_m, corrected, self.falls)
+      else:
+        track.cand = None
+    if not found:
+      return frame
+    return DepthFrame(z=frame.z, points=pts[~taken], self_fraction=frame.self_fraction,
+                      peers=np.concatenate(found), peer_geoms=np.zeros(0, dtype=np.int32),
+                      peer_roots=np.array(roots, dtype=object))
+
+  def placed(self, root: str, word: tuple[float, float]) -> tuple[float, float] | None:
+    """`Body.placed`: with no LIDAR, where this robot's camera puts the robot
+    `root` that says it stands at `word` -- its word carried by the offset its
+    last sighting taught (`PeerTrack.place`), or its word alone before any;
+    with the LIDAR, None (its sighting places it, `HubLifecycle.keep_clear`)."""
+    if self.sensors == "lidar":
+      return None
+    track = self.peer_tracks.get(root)
+    return tuple(word) if track is None else track.place(word)
 
   def _levelled(self, frame: DepthFrame) -> DepthFrame:
     """A frame from the trunk's own axes into the robot's level frame: its
@@ -2003,7 +2131,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if len(peers):
       peers[:, 2] += h
     return DepthFrame(z=frame.z, points=pts, self_fraction=frame.self_fraction,
-                      peers=peers, peer_geoms=frame.peer_geoms)
+                      peers=peers, peer_geoms=frame.peer_geoms, peer_roots=frame.peer_roots)
 
   def _walls_turn(self, points: np.ndarray) -> walls.Seen:
     """With no LIDAR (#837), a level frame's walls turn the belief's
