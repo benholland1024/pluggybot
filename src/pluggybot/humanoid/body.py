@@ -811,6 +811,7 @@ class HumanoidBody(Body):
     # ...and nobody its LIDAR saw from where it stood before (#675, #678),
     # nor what it read round it there (#717: a look's bow judged against it)
     self.mission.seen_t.clear()
+    self.mission.peer_tracks.clear()
     self.mission._looked = None
     self.mission.over_returns = self.mission.peer_returns = self.mission.look_peers = None
     if self.mission.matcher is not None:
@@ -855,6 +856,9 @@ class HumanoidBody(Body):
 
   def seen_at(self, root):
     return self.mission.seen_at(root)
+
+  def placed(self, root, word):
+    return self.mission.placed(root, word)
 
   moved_at = property(lambda self: self.mission.went_t)
 
@@ -1887,14 +1891,17 @@ class HumanoidBody(Body):
   def know_peer(self, root: str) -> None:
     """The other robot's body out of its LIDAR's scan and its depth
     camera's points (#559), as the quadruped's: painted into the map, a
-    robot walked past walls in the one that passed it."""
+    robot walked past walls in the one that passed it -- with no LIDAR,
+    found in them instead (#837)."""
     mi = self.mission
     if mi.sensors == "lidar":
       mi.lidar.exclude_robot(root)
-    mi.depth.exclude_robot(root)
-    # ...and whose geoms its points come off, by the sim's word: with no
-    # LIDAR, whom a frame saw (`HumanoidMission._camera_sighted`)
-    mi.peer_root_of.update((int(g), root) for g in robot_geoms(self._m, root))
+      mi.depth.exclude_robot(root)
+      # ...and whose geoms its points come off, by the sim's word
+      mi.peer_root_of.update((int(g), root) for g in robot_geoms(self._m, root))
+    # ⚠ WITH NO LIDAR ITS D435 SPLITS NOTHING (#837 lane B): the other robot's
+    # pixels are the part's, owned by nobody, and it is FOUND in them
+    # (`HumanoidMission._found_peers`)
     if mi.judge is not None:
       mi.judge.exclude_robot(root)
 

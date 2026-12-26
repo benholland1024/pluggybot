@@ -133,6 +133,10 @@ class DepthFrame:
   peers: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
   peer_geoms: np.ndarray = field(
     default_factory=lambda: np.zeros(0, dtype=np.int32))
+  #: With no LIDAR (#837), each `peers` row's robot as the camera FOUND it
+  #: (`HumanoidMission._found_peers`), never a geom's: empty where the split
+  #: is the sim's (`peer_geoms`).
+  peer_roots: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=object))
 
 
 @dataclass
