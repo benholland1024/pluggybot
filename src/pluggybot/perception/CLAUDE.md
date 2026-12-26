@@ -248,7 +248,8 @@ tag watched (`watch.py`) too.
   than the belief (`Placer.anchor_m`: 0 at the start, a station's fix and a
   stand-up, a matched view's after a re-placing, infinite from a fall till
   the walls' window places it -- back to its value at THAT fall, infinite
-  if it was -- or a view or a fix does), none asked where none is near, none
+  if it was, a fall inside an open window keeping the first's -- or a view
+  or a fix does), none asked where none is near, none
   laid while infinite (and none REPLACES another: one kept from being laid by
   a view near anchored `GAIN_M` worse is an instrument's `blocked` row): a
   view laid on the same stretch only adds its own error (C76: on the routes

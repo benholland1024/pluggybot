@@ -206,6 +206,19 @@ def test_a_fall_it_lay_unplaced_at_is_never_placed_back_to_an_earlier_falls_anch
   assert pl.anchor_m == math.inf
 
 
+def test_a_fall_inside_a_falls_open_window_is_placed_back_to_that_falls_anchor():
+  pl = _placer()
+  pl.walk = 3.0
+  pl.put_right()
+  pl.walk = 6.0
+  pl.unanchor()                                           # a fall at anchor 3 ...
+  pl.walk = 7.0
+  pl.unanchor(placing=True)                               # ...and one inside its window, which laid nothing in
+  pl.walk = 8.0
+  pl.placed_again()
+  assert pl.anchor_m == 5.0 and pl.fixed_walk == 3.0
+
+
 def test_a_view_kept_from_being_laid_by_a_far_worse_one_near_is_said_once_a_node():
   pl = _placer()
   pl.memory.views.append(_view(0.0, 0.0, 0.0, walked=30.0, anchor=30.0))
@@ -527,6 +540,11 @@ def test_a_fall_unanchors_the_belief_and_the_walls_placing_it_puts_back_its_anch
                                      ends=lambda t, w: False)
   mi._placing_step(np.zeros((0, 3)))
   assert mi.placing is None and mi.placer.anchor_m == 11.0
+  # ...and a fall inside a fall's open window keeps that fall's anchor
+  mi._fell()
+  mi.placing = types.SimpleNamespace(fixed=[])
+  mi._fell()
+  assert mi.placer.fall_anchor_at == 2.0
 
 
 def test_a_view_kept_from_being_laid_is_said_in_the_views_log(camera_head):

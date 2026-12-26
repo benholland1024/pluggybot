@@ -17951,7 +17951,8 @@ up like a random walk. So a view is now matched only where it was laid
 `GAIN_M` (10 m) of walk nearer a placing than the belief is (`anchor_m`: the
 walk since the start, a station's fix or a stand-up, or since the view a
 re-placing matched; infinite from a fall till something places it, the
-walls' window putting back its value at that fall, infinite if it was; a fix
+walls' window putting back its value at that fall, infinite if it was (a fall
+inside an open window, which lays nothing in, keeps the first fall's); a fix
 leaves each view it spread as good as its walk to the nearer fix, and spreads
 only over the views laid since the dead reckoning last began afresh -- a fix,
 a stand-up, an accepted re-placing, a fall its window did not place -- since

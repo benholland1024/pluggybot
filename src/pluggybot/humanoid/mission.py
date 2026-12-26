@@ -914,7 +914,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.falls += 1
     if self.placer is not None:
       # ...and nothing places its belief now till something does (`anchor_m`)
-      self.placer.unanchor()
+      self.placer.unanchor(placing=self.placing is not None)
     self.legs = "getup"
     self.getup.begin()
     self.knee.forget()
