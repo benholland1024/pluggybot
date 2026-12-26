@@ -130,14 +130,15 @@ class HeadScan:
 
   def __init__(self, model, data, handle: RobotHandle = FIRST, belief=None, level=None,
                correct=None, period: float = PERIOD, seed: int = 0,
-               spec: hm.HumanoidSpec = hm.CHOSEN, joints=None):
+               spec: hm.HumanoidSpec = hm.CHOSEN, joints=None, unit=None):
     self.m, self.d = model, data
     self.belief, self.level, self.joints = belief, level, joints
     self.handle = handle
     #: Moves the believed height by how far a frame says it drifted, m:
     #: `correct(dz)`; None leaves the belief alone.
     self.correct = correct
-    self.cam = DepthCamera(model, handle, mount="body", seed=seed, reach=UNCULLED)
+    # ...its D435's error (`perception.depth.Unit`; None, the part as built)
+    self.cam = DepthCamera(model, handle, mount="body", seed=seed, reach=UNCULLED, unit=unit)
     self.map = HeightMap(WINDOW_M, CELL_M, z_band=(-math.inf, math.inf), spans=True)
     self.root = model.body(handle.root).id
     self.every = max(1, round(period / model.opt.timestep))

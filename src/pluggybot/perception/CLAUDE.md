@@ -178,6 +178,15 @@ tag watched (`watch.py`) too.
 
 ## The depth camera, the near field and the cameras
 
+- ⚠ **THE D435'S ERROR IS A SETTING OF THE CAMERA, THE PART AS BUILT BY
+  DEFAULT, TO THE BIT** (#837's B52; `depth.Unit`, `PRESETS`,
+  `body_for(d435=)`, `tests/test_d435_unit.py`; SimNotes, "The D435 at its
+  datasheet's error"): every depth camera a body builds takes its robot's
+  unit; a gate stated in the camera's noise reads `DepthCamera.noise_k`, the
+  TOLD figure, never `NOISE_K` or a number made of it, and nothing reads a
+  unit's bias (a robot cannot know its own). The part's draws are as before
+  the setting: a new error term draws off a stream of its own, and none for
+  the part.
 - ⚠ THE HUMANOID'S CAMERA CASTS UNCULLED (`depth.UNCULLED`): cast to its 3 m
   range MuJoCo skips a plane past 2.75 m from its anchor, and the bare floor's
   camera saw no floor.

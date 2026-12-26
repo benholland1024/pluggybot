@@ -567,7 +567,7 @@ class HumanoidBody(Body):
                policy: StandPolicy | None = None, walk: StandPolicy | None = None,
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
                noise: str | None = None, sensors: str = "lidar", judge: bool = False,
-               net: bool = False, eye=None):
+               net: bool = False, eye=None, d435=None):
     self.handle = handle
     self._m, self._d = model, data
     self._policies = (policy, walk)
@@ -577,7 +577,7 @@ class HumanoidBody(Body):
     self.mission = HumanoidMission(model, data, handle, stand=policy, walk=walk,
                                    grid_bounds=grid_bounds, viewer=viewer,
                                    realtime=realtime, noise=noise, sensors=sensors,
-                                   judge=judge, net=net, eye=eye)
+                                   judge=judge, net=net, eye=eye, d435=d435)
     self._tags = None
     #: The tag its colour imager keeps reading while it moves (`watch`).
     self.mission.sight = TagWatch(model.opt.timestep, self._sighted)
@@ -1279,7 +1279,7 @@ class HumanoidBody(Body):
     if self._depth_watch is None or self._depth_watch[0] != key:
       self._depth_watch = (key, DepthCamera(self._m, self.handle, width=key[0], height=key[1],
                                             mount="body", seed=self.mission.noise.seed("watched"),
-                                            reach=DEPTH_REACH_M))
+                                            reach=DEPTH_REACH_M, unit=self.mission.d435))
     # ...its mount through the waist as the watcher reads it
     q, sm = self._watched(), self._watch[1]
     return self._depth_watch[1].frame(self._d, dict(zip(hm.WAIST, q[sm.waist]))).z
@@ -1413,7 +1413,7 @@ class HumanoidBody(Body):
       self._depth = (key, DepthCamera(self._m, self.handle, width=key[0], height=key[1],
                                       min_z=key[2], mount="body",
                                       seed=self.mission.noise.seed("measure"),
-                                      reach=DEPTH_REACH_M))
+                                      reach=DEPTH_REACH_M, unit=self.mission.d435))
     cam = self._depth[1]
     out = []
     for _ in range(int(frames)):

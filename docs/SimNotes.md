@@ -17859,6 +17859,62 @@ floor fix (`floorExplored` stays true); a decided `explore` finds a
 frontier at every forgotten wall and walks to them, each laid again as it
 is seen, where drop left the whole house frontier.
 
+## The D435 at its datasheet's error (issue #837, lane B, B52)
+
+The sim's D435 errs 1.4 cm at 2 m (`NOISE_K` 0.0036 z^2, drawn afresh for
+every ray of every frame, no bias). Its datasheet (337029-017, Table 4-15,
+the D43x column, at 2 m over the middle 80 % of the picture) bounds the part
+at an RMS error of 2 %, a temporal noise of 1 %, a Z-accuracy of 2 % either
+way and a fill rate of 99 %: so every flight of the camera stack until this
+round had a camera about three times better than the worst unit the sheet
+allows. `perception.depth.Unit` makes the unit's error a setting of the
+camera, and `PRESETS` names the sheet's bounds (`datasheet`) and its parts
+apart (`noise`, `bias+`, `bias-`; `datasheet-` with the signs exchanged;
+`untold`, the sheet's drawn with the stack told the part's figure). Each is
+k z^2 at axial depth z, so k = 0.01 is 4 cm at 2 m:
+
+- the per-ray error about the surface in a frame, 0.01 (the RMS error);
+- of it, 0.005 drawn afresh each frame (the temporal noise), and the rest,
+  0.00866, the unit's own at each pixel, drawn once off the camera's own
+  seed and the same every frame: the sheet's 2 % beside its 1 % says a real
+  unit's error mostly does not average over frames;
+- a bias, +0.01 or -0.01: every reading z + bias z^2, a constant disparity
+  error, so a wall at 2 m reads 2.04 m and one at 3 m 3.09 m;
+- 1 % dropout, today's.
+
+The stack is TOLD the per-ray figure (`DepthCamera.noise_k`, which every gate
+stated in sigmas reads: the walls' heading, `measure`'s top and its reach
+band, a step's floor) and never the bias: a robot is configured from the
+sheet, and knows only that its unit's bias lies within 2 %. Two robots are
+two units: a preset gives the second robot's bias the other sign. Every
+depth camera a body builds for its one D435 takes the robot's unit, so the
+bias is one; each camera object draws its own pixel pattern.
+
+The gates stated in METRES that were measured at the part's noise stay as
+they are, so the datasheet's flights measure them rather than a fix nobody
+has flown: the other robot's spans (`peers.SPAN_STANDING_M`,
+`SPAN_CONTINUE_M`), its voxel and its feet (`VOXEL_M`, `FOOT_Z`), the low
+layer's floor (`mission.LOW_MIN_Z`, `FLOOR_Z`), the floor kept after a fall
+(`placing.FLOOR_KEEP_M`), and the walls' gates past their told noise
+(`walls.RUN_RMS_M`, `RUN_SAG_M`, `RUN_SD_RAD`). Four more are read by
+nothing those flights fly: `measure`'s floor and top band (`box.FLOOR_M`,
+`TOP_BAND_M`: a procedure's), the ground scan's flat cells
+(`scan.REGISTER_FLAT_M`: the served walk takes no height scan), and the
+height map's `RAISED_M` (nothing decides on it).
+
+NOT MODELLED: the pixel pattern is white from pixel to pixel, where a real
+unit's error is alike over small patches (which averages even less in a fit:
+the bias arm is that limit); the range gate (0.28-3.0 m) applies to the true
+depth, where a real unit gates what it reads (at +2 % it would lose true
+2.91-3.0 m, at -2 % keep a little past 3.0 m); the sheet's figures hold over
+the middle 80 % of the picture, and the edges are flown at the same error.
+
+**What is true now.** The default is the part as built, its draws the same
+to the bit; nothing served names a preset. `--d435 PRESET` on
+`stack_routes.py`, `pair_scenes.py` and `long_flight.py` flies one, each
+robot's numbers in every trace's first row (`d435`), the preset's first unit
+the flier's.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
