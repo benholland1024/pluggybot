@@ -21,6 +21,10 @@ hold, one verdict.
                        row's `run.noise`), `robot` the robot's own -- the one
                        realization every set-out drew before; refused with
                        --held-out, whose noise is sealed with its set-outs
+  --sensors S          lidar or cameras: which senses feed the robot (#837;
+                       the LIDAR's by default, the cameras' on a camera head)
+  --head H             lidar or cameras: the head the robot wears (#837; the
+                       LIDAR's by default); every row's `run` says both
   --jobs N             flights in parallel, each in a process of its own
   --into DIR           the record: rows.jsonl, one row a flight
   --read DIR           a kept record: each job's passes against the bar, and
@@ -65,6 +69,8 @@ from pluggybot.evaluation import counter as ct  # noqa: E402
 from pluggybot.evaluation import hands_check as hc  # noqa: E402
 from pluggybot.evaluation import practice as ep  # noqa: E402
 from pluggybot.evaluation import qualities as q  # noqa: E402
+from pluggybot.humanoid import model as hm  # noqa: E402
+from pluggybot.navigator import SENSORS  # noqa: E402
 
 from attempts import ViewerClosed, _pace, build, chests, run_pool  # noqa: E402
 
@@ -73,7 +79,8 @@ def fly(job) -> dict:
   """One flight: the row, or a row saying what it raised (`error`)."""
   name, k, info, noise = job
   try:
-    return hc.fly(name, k, info=info, noise=noise)
+    return hc.fly(name, k, info=info, noise=noise, head=info.get("head", "lidar"),
+                  sensors=info.get("sensors"))
   except Exception as e:
     traceback.print_exc()
     return {"task": {"chest": k, "grader": name}, "run": info,
@@ -167,9 +174,9 @@ def _skill(job: str, out: dict, k: int = 0):
   return ep.procedure_skill(hc.compiled(job, k), hc.facts(), out)
 
 
-def view(job: str, k: int, noise: str | None = None) -> None:
+def view(job: str, k: int, noise: str | None = None, stack: dict | None = None) -> None:
   from mujoco import viewer as mj_viewer
-  world = at.set_out(_task(job, k), noise=noise)
+  world = at.set_out(_task(job, k), noise=noise, **(stack or {}))
   x, y, _ = PROPS[_prop(job)](k)
   print(f"the {job} at set-out {k}, our procedure in the hands' vocabulary; the grader's "
         "verdict is printed. Close the window to quit.")
@@ -206,9 +213,10 @@ AZIMUTH = {"lid": 115.0, "drawer": 115.0, "door": 115.0, "place": 115.0, "table"
            "shelf": 35.0}
 
 
-def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = None) -> None:
+def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = None,
+          stack: dict | None = None) -> None:
   from PIL import Image, ImageDraw
-  world = at.set_out(_task(job, k), noise=noise)
+  world = at.set_out(_task(job, k), noise=noise, **(stack or {}))
   m, d = world.model, world.data
   r = mujoco.Renderer(m, 300, 400)
   tiles = []
@@ -275,6 +283,15 @@ def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = No
   print(f"wrote {out}")
 
 
+def stack_of(sensors: str | None, head: str) -> str | None:
+  """The senses that feed a robot wearing `head` (#837): `sensors` as named,
+  else the head's own -- the LIDAR's on its head, the cameras' on one with
+  none; None where they cannot be (the LIDAR named on a head with none)."""
+  if sensors is None:
+    return "lidar" if head == "lidar" else "cameras"
+  return None if sensors == "lidar" and head != "lidar" else sensors
+
+
 def main(argv=None) -> None:
   from pluggybot.batch import watched
   watched()
@@ -285,6 +302,8 @@ def main(argv=None) -> None:
   ap.add_argument("--held-out", type=int, default=None, metavar="N")
   ap.add_argument("--seed", type=int, default=None)
   ap.add_argument("--noise", default=None, metavar="KEY")
+  ap.add_argument("--sensors", choices=SENSORS, default=None)
+  ap.add_argument("--head", choices=hm.HEADS, default="lidar")
   ap.add_argument("--jobs", type=int, default=1)
   ap.add_argument("--into", default=None)
   ap.add_argument("--read", default=None, metavar="DIR")
@@ -293,6 +312,10 @@ def main(argv=None) -> None:
   ap.add_argument("--strip", nargs="+", default=None, metavar="JOB [K]")
   ap.add_argument("--out", default="hands_check.png", help="--strip's file")
   args = ap.parse_args(argv)
+  sensors = stack_of(args.sensors, args.head)
+  if sensors is None:
+    ap.error(f"a {args.head} head flies on its cameras: --sensors cameras, or none")
+  stack = {"head": args.head, "sensors": sensors}
   if args.read:
     read(args.read)
     return
@@ -305,14 +328,14 @@ def main(argv=None) -> None:
       if got[0] not in (*hc.JOBS, *hc.SCENES) or len(got) > 2:
         ap.error(f"--{flag} JOB [K]: JOB one of {', '.join((*hc.JOBS, *hc.SCENES))}")
       k = int(got[1]) if len(got) > 1 else 0
-      (view(got[0], k, args.noise) if flag == "view"
-       else strip(got[0], k, args.out, args.noise))
+      (view(got[0], k, args.noise, stack) if flag == "view"
+       else strip(got[0], k, args.out, args.noise, stack))
       return
   names = [j for j in args.job.split(",") if j]
   bad = [j for j in names if j not in hc.JOBS]
   if bad:
     ap.error(f"no job {', '.join(bad)}: {', '.join(hc.JOBS)}")
-  info = build()
+  info = {**build(), **stack}
   ks = chests(args.set_outs)
   if args.held_out is not None:
     if info["dirty"] and args.seed is None:
