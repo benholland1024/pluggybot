@@ -38,6 +38,7 @@ the odometry keeps its height and finds its planted foot on the map
 
 from collections import deque
 import math
+import os
 from typing import Iterable
 
 import mujoco
@@ -58,6 +59,7 @@ from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
 from pluggybot.mapping import optimistic, walls
+from pluggybot.mapping.height_store import HeightStore
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
@@ -581,7 +583,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
                getup: StandPolicy | None = None, noise: str | None = None,
                sensors: str = "lidar", judge: bool = False, net: bool = False,
-               eye: "eye_frames.EyeSpec | None" = None) -> None:
+               eye: "eye_frames.EyeSpec | None" = None, height: str | None = None) -> None:
     self._getup_policy = getup if getup is not None else (
       StandPolicy(GETUP_NPZ) if GETUP_NPZ.exists() else None)
     self.stepper = HumanoidStepper(self)
@@ -600,6 +602,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       raise ValueError("the colour cameras' eye draws for the cameras, never beside the LIDAR")
     if (judge or net) and sensors == "lidar":
       raise ValueError("the judge and its net run beside the cameras, never beside the LIDAR")
+    #: #633's spike (A58, loop-1225), OFF unless asked (`height`, else
+    #: `$PLUGGY_HEIGHT_STORE`): the height map beside the D435's map, its
+    #: floor voting down what was laid standing (`HeightStore.fold`) --
+    #: "r2" every such cell, "r2old" only one last hit `FRESH_M` of walk back
+    height = height if height is not None else (os.environ.get("PLUGGY_HEIGHT_STORE") or None)
+    if height not in (None, "r2", "r2old"):
+      raise ValueError(f"the height store's rule is 'r2' or 'r2old', not {height!r}")
+    if height is not None and sensors == "lidar":
+      raise ValueError("the height store folds the D435's map, under the cameras only")
+    self.height_rule = height
     judge = judge or net
     if sensors == "lidar":
       lidar = site_mount(model, model.site(handle.el("lidar")).id, handle.root)
@@ -715,6 +727,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: read it, and the walk at which a frame last hit each cell
     self.walked_m, self._walk_pose = 0.0, None
     self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
+    #: ...and the height map beside it, where asked (`height_rule`)
+    self.height = HeightStore(self.grid) if self.height_rule is not None else None
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
     #: (`look_scan`): a stream of their own
@@ -1581,6 +1595,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # doubting plan (`FRESH_M`)
       kept["walk"] = [self.walked_m, None if self._walk_pose is None else list(self._walk_pose)]
       state[1]["wallWalk"] = self.wall_walk
+      if self.height is not None:
+        state[1].update({"heightGround": self.height.ground, "heightBottom": self.height.bottom})
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
       kept["wallHeading"] = self.walls.kept_state()
@@ -1713,6 +1729,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.low[...] = arrays["low"]
       if "wallWalk" in arrays:                # ...a save from before it: every wall old
         self.wall_walk[...] = arrays["wallWalk"]
+      if self.height is not None:             # ...a save without it: nothing seen
+        self.height.restore_kept(arrays)
       if "walls" in arrays:
         self._walls_mask, self._walls_t = np.array(arrays["walls"], dtype=bool), clocks["walls"]
       if self.matcher is not None and state.get("match"):
@@ -1905,6 +1923,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._fold_low(low)
     if self.sensors != "lidar":
       self._fold_map(low)
+      if self.height is not None and self.maps():
+        self.height.fold(low, self.pose, (LOW_MIN_Z, LOW_MAX_Z), FLOOR_Z, self.wall_walk, self.walked_m,
+                         FRESH_M, only_old=self.height_rule == "r2old")
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
@@ -2221,6 +2242,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     hit = self.grid.update(self.pose, a[pick], r[pick], math.inf, origin=(ex, ey),
                            free_from=near[inv[pick]], graze_m=GRAZE_M, hits=band[pick])
     self.wall_walk.flat[hit] = self.walked_m
+
+  def forget_map(self) -> None:
+    """`Navigator.forget_map`, and the height map beside it (#633's spike)."""
+    super().forget_map()
+    if self.height is not None:
+      self.height.forget()
 
   def _old_walls(self) -> np.ndarray:
     """The walls its D435 laid that a frame last hit more than `FRESH_M` of
