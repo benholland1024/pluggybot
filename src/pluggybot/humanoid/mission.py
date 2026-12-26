@@ -938,7 +938,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       win.add(np.stack([x + c * wall[:, 0] - s * wall[:, 1], y + s * wall[:, 0] + c * wall[:, 1]], axis=1))
     if win.due(t):
       half = win.half_m
-      fit = win.fit(t)
+      fit = win.fit(t, about=(x, y))
       if fit is not None:
         d = fit.correction()
         fixed = [e for e, _, _, f in fit.ways if f]

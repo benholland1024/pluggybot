@@ -441,6 +441,37 @@ def test_a_frame_levelled_off_gives_the_window_its_walls_and_none_of_its_floor(m
   assert not len(win.points)
 
 
+def test_a_fit_far_from_where_the_window_opened_moves_the_belief_to_the_truth(mi):
+  """`_placing_step` 5 m from where the window opened, the heading gone 1.5
+  deg off about that place since (a turn on the fit's 0.5 deg lattice) and
+  the belief a lattice offset off besides: the fit's turns are tried about
+  the belief as it stands, so its offset alone puts the belief within 1 cm
+  of the truth -- tried about the centre, it swung 13 cm."""
+  g = mi.grid
+  x, y, _ = mi.pose
+  belief = np.array([x, y])
+  truth = belief + (-0.10, 0.20)
+  centre = belief - (5.0, 0.0)
+  # ...the corner's walls on cell middles, 1 m east and 2.5 m north of the truth
+  wx, wy = (g.x_min + (math.floor((v - lo) / g.resolution) + 0.5) * g.resolution
+            for v, lo in ((truth[0] + 1.0, g.x_min), (truth[1] + 2.5, g.y_min)))
+  walls = [((wx - 4.0, wy), (wx, wy)), ((wx, wy - 4.0), (wx, wy))]
+  for (x0, y0), (x1, y1) in walls:
+    for u in np.linspace(0.0, 1.0, 400):
+      ix, iy = g.world_to_cell(x0 + u * (x1 - x0), y0 + u * (y1 - y0))
+      g.grid[iy, ix] = 3.0
+  a = math.radians(-1.5)
+  rot = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+  off = belief - centre - rot @ (truth - centre)
+  seen = (_seen(walls, (0.0, 0.0)) - centre) @ rot.T + centre + off
+  mi.placing = placing.Window(g, centre, placing.WIDE_HALF_M, float(mi.data.time), mi.walked_m)
+  mi.placing.add(seen)
+  mi._frame_t = float(mi.data.time)
+  mi._placing_step(np.zeros((0, 3)))
+  assert mi.placing_log[-1]["why"] == "placed", mi.placing_log[-2:]
+  assert math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.01, (mi.pose, truth)
+
+
 def test_the_window_ends_at_its_bound_and_a_lost_map_ends_it(mi):
   mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M,
                               float(mi.data.time) - placing.BOUND_S, mi.walked_m)

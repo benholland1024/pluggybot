@@ -255,7 +255,9 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   than `RIVAL_AXIS_M` along it, `MIN_ON_WALLS` points on walls, the best not
   on the search square's edge, whatever way is judged), as a `relocated`
   belief event -- the LIDAR's word on the wire, never a new one; the heading
-  is the walls' (`walls.py`), never the fit's, and a walls turn while a
+  is the walls' (`walls.py`), never the fit's, so its turns are tried about
+  where the belief stands (`Window.fit`'s `about`: about the window's centre,
+  the offset took up the turn's swing, 13 cm at 5 m), and a walls turn while a
   window is open turns its gathered points with the belief
   (`Window.turned`, about where the belief stands). ⚠ An untypical get-up
   leaves the belief where the fall began and searches `WIDE_HALF_M` round

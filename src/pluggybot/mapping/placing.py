@@ -154,8 +154,8 @@ def thinned(points: np.ndarray) -> np.ndarray:
 
 
 class Fit:
-  """One fit: the best `offset` (dx, dy, m) and `turn` (rad) from the
-  window's centre, its `score` (the points' mean weight), how many points, and each
+  """One fit: the best `offset` (dx, dy, m) and `turn` (rad) about where
+  the belief stood, its `score` (the points' mean weight), how many points, and each
   way judged: (unit vector, spread m, a rival along it, fixed)."""
 
   def __init__(self, offset, turn, score, n, ways, edge=False):
@@ -247,9 +247,10 @@ class Window:
   def due(self, t: float) -> bool:
     return self.last_fit_t is None or t - self.last_fit_t >= FIT_EVERY_S - 1e-9
 
-  def fit(self, t: float) -> Fit | None:
-    """The points against the field, or None where there are too few or no
-    walls to fit them to."""
+  def fit(self, t: float, about=None) -> Fit | None:
+    """The points against the field, its turns tried about `about`, where
+    the belief stands (the centre if None), or None where there are too few
+    or no walls to fit them to."""
     self.last_fit_t = float(t)
     n = len(self.points)
     if n < MIN_POINTS or not self.walls:
@@ -260,10 +261,14 @@ class Window:
     rows, cols = self.field.shape
     pad = np.pad(self.field, k)
     best_s, best_turn, per = -1.0, 0.0, None
-    rel = self.points - self.centre
+    # ⚠ About the belief, so the offset is its own move (the turn is the
+    # walls'): about the centre, the offset took up the turn's swing of the
+    # belief, 13 cm at 5 m and 1.5 deg
+    pivot = self.centre if about is None else np.asarray(about, dtype=float)
+    rel = self.points - pivot
     for turn in np.arange(-HALF_RAD, HALF_RAD + 1e-12, STEP_RAD):
       c, s = math.cos(turn), math.sin(turn)
-      q = np.stack([c * rel[:, 0] - s * rel[:, 1], s * rel[:, 0] + c * rel[:, 1]], axis=1) + self.centre
+      q = np.stack([c * rel[:, 0] - s * rel[:, 1], s * rel[:, 0] + c * rel[:, 1]], axis=1) + pivot
       ix = np.floor((q[:, 0] - g.x_min) / res).astype(np.int64) - self.ix0
       iy = np.floor((q[:, 1] - g.y_min) / res).astype(np.int64) - self.iy0
       ok = (ix >= 0) & (ix < cols) & (iy >= 0) & (iy < rows)
