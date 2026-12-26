@@ -180,16 +180,29 @@ def noise_of(scene: str, k: int) -> str:
 
 def drift(life, dx: float, dy: float) -> None:
   """Lay this robot's map and belief (dx, dy) off the world, together
-  (`make_way_spike.drift`)."""
-  g = life.body.mission.grid
-  floor, out = g.grid.copy(), np.zeros_like(g.grid)
+  (`make_way_spike.drift`): every grid it holds moved (the map, the D435's
+  low layer, the walk at which each cell was last hit), and what it keeps in
+  the world's frame otherwise forgotten -- its knees' and arms' memories, the
+  walls grown in its camera's window, the last over-the-band returns, and
+  the matcher's field, built again from the moved map at its next scan (kept,
+  the old field pulled the belief back: #675's drift)."""
+  m = life.body.mission
+  g = m.grid
   cx, cy = round(dx / g.resolution), round(dy / g.resolution)
-  rows, cols = floor.shape
-  out[max(0, cy):rows + min(0, cy), max(0, cx):cols + min(0, cx)] = \
-    floor[max(0, -cy):rows + min(0, -cy), max(0, -cx):cols + min(0, -cx)]
-  g.grid[:] = out
+  for a, empty in ((g.grid, 0.0), (m.low, 0.0), (m.wall_walk, -np.inf)):
+    was, out = a.copy(), np.full_like(a, empty)
+    rows, cols = was.shape
+    out[max(0, cy):rows + min(0, cy), max(0, cx):cols + min(0, cx)] = \
+      was[max(0, -cy):rows + min(0, -cy), max(0, -cx):cols + min(0, -cx)]
+    a[:] = out
+  m.knee.forget()
+  m.swing.forget()
+  m._walls_t, m._walls_mask = None, None
+  m.over_returns = m.look_peers = None
+  if m.matcher is not None:
+    m.matcher.forget()
   x, y, th = life.body.true_pose()
-  life.body.mission._set_pose(x + dx, y + dy, th)
+  m._set_pose(x + dx, y + dy, th)
 
 
 ARMS = ("lidar", "cameras", "cameras+judge")
@@ -282,7 +295,9 @@ class PairRecorder:
       # said (its word alone); given (at its body with no sighting:
       # `keep_clear`'s branch for one lying, resting, dead or stepping aside)
       ob = other.body
-      tracks = getattr(me.body.mission, "peer_tracks", None)
+      # (a camera's track only where the camera places it: never the LIDAR's)
+      mi = me.body.mission
+      tracks = getattr(mi, "peer_tracks", None) if mi.sensors != "lidar" else None
       track = None if tracks is None else tracks.get(other.root)
       given = (other.down() or other.dead is not None or bool(ob.resting) or ob.posture != "standing"
                or ob.making_way is not None)
@@ -372,6 +387,11 @@ class FrameRecorder:
   EVERY = 2
 
   def __init__(self, lives, rec: PairRecorder):
+    for life in lives:
+      mi = life.body.mission
+      if mi.sensors != "lidar" and hasattr(mi, "peer_tracks"):
+        raise SystemExit("--frames: this build's camera finds the other robot itself (`peer_tracks`), "
+                         "so its split is no label: record frames on loop-cam-peer-base")
     self.lives, self.rec = lives, rec
     self.rows = {0: [], 1: []}
     self.seen = [0, 0]
