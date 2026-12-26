@@ -228,17 +228,24 @@ def test_any_other_get_up_leaves_the_belief_and_opens_the_wide_window_round_the_
   assert np.allclose(mi.placing.centre, (x + dx, y + dy))
 
 
-def test_a_frame_of_a_corner_places_the_belief_and_closes_the_window(mi):
+def test_a_frame_of_a_corner_places_the_belief_and_closes_the_window(mi, monkeypatch):
   """The belief 0.20 m west and 0.15 m north of where the frame was taken:
-  one fit fixes both ways, a `relocated` event, the belief within a cell of
-  the truth, the window closed as placed."""
+  the level frame the layer takes (`_layer_step`) is fitted -- one fit
+  fixes both ways, a `relocated` event, the belief within a cell of the
+  truth, the window closed as placed."""
+  from pluggybot.perception.depth import DepthFrame
   walls = _corner_round(mi)
   x, y, th = mi.pose
   truth = (x + 0.20, y - 0.15, th)
   mi.placing = placing.Window(mi.grid, (x, y), placing.TYPICAL_HALF_M, 0.0, 0.0)
   n0 = len(mi.belief_events)
-  mi._frame_t = float(mi.data.time)
-  mi._placing_step(_frame_of(walls, truth))
+  frame = DepthFrame(z=np.zeros((1, 1)), points=_frame_of(walls, truth), self_fraction=0.0,
+                     peers=np.zeros((0, 3)), peer_geoms=np.zeros(0, dtype=np.int32))
+  monkeypatch.setattr(mi, "latest_depth", lambda: frame)
+  monkeypatch.setattr(mi, "_place_step", lambda: None)
+  monkeypatch.setattr(mi, "_walls_turn", lambda pts: None)
+  mi._frame_t, mi._frame_used_t, mi._frame_level = float(mi.data.time), -1.0, True
+  mi._layer_step()
   assert mi.placing is None and mi.placing_log[-1] == {**mi.placing_log[-1], "kind": "close",
                                                         "why": "placed"}
   assert [e["why"] for e in list(mi.belief_events)[n0:]] == ["relocated"]
@@ -264,6 +271,8 @@ def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   mi.placing = placing.Window(mi.grid, (x + 0.1, y), placing.WIDE_HALF_M, 3.0, 1.25,
                               fixed=[(1.0, 0.0)], last_fit_t=4.0)
   mi.placing.add(_seen(walls, (0.1, 0.0))[:400])
+  mi.placing.moved(np.array([0.30, -0.20]))
+  was = mi.placing
   state, arrays = mi.kept_state()
   want = mi.placing.kept_state()
   mi.placing, mi._fallen_at = None, None
@@ -271,3 +280,50 @@ def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   assert mi._fallen_at == (1.5, 0.25, -147.5)
   got = mi.placing.kept_state()
   assert got[0] == want[0] and np.array_equal(got[1]["placingPoints"], want[1]["placingPoints"])
+  # ...its field laid out where it was, round where it opened, never round
+  # where the belief has since moved it
+  assert (mi.placing.ix0, mi.placing.iy0) == (was.ix0, was.iy0)
+  assert np.array_equal(mi.placing.field, was.field)
+
+
+def test_a_station_look_that_agrees_with_the_belief_closes_the_window():
+  """`HumanoidBody._fix_at` with the station seen where the belief puts it:
+  no fix, and the window has its answer."""
+  from types import SimpleNamespace as NS
+
+  from pluggybot.humanoid.body import HumanoidBody
+  closed = []
+  me = NS(_station=NS(yaw=0.0, to_world=lambda lx, ly: (lx, ly)), pose=(1.0, 0.5, 0.0),
+          mission=NS(_close_placing=closed.append))
+  assert HumanoidBody._fix_at(me, NS(x=0.0, y=0.0, yaw=0.0)) is None
+  assert closed == ["station"]
+
+
+def test_a_fall_with_no_lidar_keeps_what_its_imu_read_as_it_was_counted():
+  """`HumanoidMission._fell` under "cameras": when, its heading and its
+  lean, for the get-up's move; under the LIDAR, nothing."""
+  from types import SimpleNamespace as NS
+
+  from pluggybot.humanoid.mission import HumanoidMission, KneeMemory
+  for sensors, want in (("cameras", (12.5, 0.75, -150.0)), ("lidar", None)):
+    m = NS(falls=0, legs="stand", knee=KneeMemory(), swing=KneeMemory(), getup=NS(begin=lambda: None),
+           sensors=sensors, data=NS(time=12.5), pose=(1.0, 2.0, 0.75), _lean_toward=lambda: -150.0,
+           _fallen_at=None)
+    HumanoidMission._fell(m)
+    assert m._fallen_at == want and m.legs == "getup"
+
+
+def test_the_lean_is_read_in_the_robots_own_frame_off_its_imu():
+  """Back is +-180, its right -90, forward 0; upright, none."""
+  from types import SimpleNamespace as NS
+
+  from pluggybot.humanoid.mission import HumanoidMission
+
+  def lean(q, tilt=0.5):
+    att = NS(q=q, tilt=lambda: tilt)
+    return HumanoidMission._lean_toward(NS(stand=NS(trunk=NS(attitude=att)), LEVEL_TILT=0.1))
+  h = math.radians(15.0)
+  assert abs(abs(lean((math.cos(h), 0.0, -math.sin(h), 0.0))) - 180.0) < 1e-9     # back
+  assert math.isclose(lean((math.cos(h), 0.0, math.sin(h), 0.0)), 0.0, abs_tol=1e-9)  # forward
+  assert math.isclose(lean((math.cos(h), math.sin(h), 0.0, 0.0)), -90.0)            # its right
+  assert lean((1.0, 0.0, 0.0, 0.0), tilt=0.0) is None
