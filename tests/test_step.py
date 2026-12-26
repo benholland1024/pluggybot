@@ -959,7 +959,7 @@ def test_the_knee_memory_is_placed_by_the_belief_and_forgets_where_it_cannot_be(
   # ...and what it saw where its arms swing with it (#747)
   swing = hmis.ArmsMemory()
   swing.fold(np.array([[0.4, 0.0, 0.7]]), 2.0, (0.0, 0.0, 0.0), np.zeros(3))
-  mission = NS(falls=0, legs="stand", knee=k, swing=swing, getup=NS(begin=lambda: None))
+  mission = NS(falls=0, legs="stand", knee=k, swing=swing, getup=NS(begin=lambda: None), sensors="lidar")
   HumanoidMission._fell(mission)
   assert not len(k.pts), "a fall kept what it saw"
   assert not len(swing.pts), "a fall kept what it saw where its arms swing"
