@@ -1592,6 +1592,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       kept["cameraUsed"] = self._camera_used_t
       # ...and where its D435 last found each other robot, against its word
       kept["peerTracks"] = {r: tr.kept() for r, tr in self.peer_tracks.items()}
+      # ...and where its newest frame saw a body it named nobody, which a
+      # hand's look at that frame keeps its arm off (`keep_out`)
+      u = self.unnamed_seen
+      kept["unnamed"] = None if u is None else [u[0], [[float(x), float(y)] for x, y in u[1]]]
       kept["sensors"] = self.sensors
       # ...and the walk at which its D435 last hit each wall, which decides a
       # doubting plan (`FRESH_M`)
@@ -1701,6 +1705,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     else:
       self._camera_used_t = float(state.get("cameraUsed", -math.inf))
       self.peer_tracks = {str(r): PeerTrack.back(v) for r, v in state.get("peerTracks", {}).items()}
+      # ...a save from before it saw no body it named nobody
+      u = state.get("unnamed")
+      self.unnamed_seen = None if u is None else (float(u[0]), [(float(x), float(y)) for x, y in u[1]])
       walk, pose = state.get("walk", [0.0, None])
       self.walked_m = float(walk)
       self._walk_pose = None if pose is None else tuple(float(v) for v in pose)
@@ -1843,10 +1850,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     and ranges: how far ahead each return in it lies, m -- ahead within
     `reach` (`FRONT_STOP_RANGE`) and `FRONT_HALF_M` either side. The walks'
     stop and a step's, turned to its way (`HumanoidBody._kept_off`, #670)."""
+    ahead, box = self.front_box(angles, ranges, reach)
+    return ahead[box]
+
+  def front_box(self, angles, ranges, reach: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """`in_front`'s box over every return: how far ahead each lies, and
+    which are in it -- for a step that names whose the nearest was
+    (`HumanoidBody._kept_off`)."""
     ahead = np.cos(angles) * ranges
     side = np.sin(angles) * ranges
     reach = self.FRONT_STOP_RANGE if reach is None else reach
-    return ahead[(ahead > 0.0) & (ahead < reach) & (np.abs(side) <= self.FRONT_HALF_M)]
+    return ahead, (ahead > 0.0) & (ahead < reach) & (np.abs(side) <= self.FRONT_HALF_M)
 
   def _backoff_routine(self):
     yield from self._twist_routine(-self.BACKOFF_V, 0.0, 0.0)

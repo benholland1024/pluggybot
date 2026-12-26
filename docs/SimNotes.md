@@ -17162,8 +17162,10 @@ every posture). Under "lidar" nothing reads any of it.
   there and holds it while that robot's word moves under 0.10 m
   (`seat_refused`, `HubLifecycle._seat_held_by`): waited for, one at rest
   asked off, in the words a wait on the way in had ("by the charging
-  station"). Under "lidar" the disc stands, and so does its failure at
-  0.62-0.65 m.
+  station"), the station said free once a trip for one holder and place
+  (each refusal and its wait gone round said it again: 924 times in one
+  bound on the stub). Never by one down or dead, as #731. Under "lidar" the
+  disc stands, and so does its failure at 0.62-0.65 m.
 
 **Measured offline** (`pair_scenes.py --frames` on the development scenes at a
 build with no detector, whose split is the label; cameras, drift 0 and d,

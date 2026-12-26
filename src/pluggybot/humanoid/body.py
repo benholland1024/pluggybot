@@ -1856,7 +1856,9 @@ class HumanoidBody(Body):
       `m` between the middles now, `keepM` the disc, `of` which robot;
     - "body": the newest scan since `since` has that robot's body inside
       the walks' front stop turned to the way (`HumanoidMission.in_front`),
-      its carry farther on, `m` along it. ⚠ ITS RETURNS ALONE
+      its carry farther on, `m` along it -- and, for the dock alone
+      (`_step_kept`, `_refuser`; never the record), where in its map the
+      nearest of those returns lies. ⚠ ITS RETURNS ALONE
       (`Lidar.exclude_robot`'s split, #316, as the walks' depth camera holds
       for its peer channel's alone, #328): the work is nearer than the
       walks' stop -- stood at the chest's and the drawer's work spots, their
@@ -1877,10 +1879,13 @@ class HumanoidBody(Body):
         return self._step_kept
     seen = mi.peer_returns
     if seen is not None and seen[0] >= since and len(seen[2]):
-      near = mi.in_front(seen[1] - math.atan2(uy, ux), seen[2], mi.FRONT_STOP_RANGE + carry)
-      if len(near):
-        self._step_kept = {"by": "body", "m": round(float(near.min()), 3)}
-        return self._step_kept
+      ahead, box = mi.front_box(seen[1] - math.atan2(uy, ux), seen[2], mi.FRONT_STOP_RANGE + carry)
+      if box.any():
+        i = int(np.flatnonzero(box)[np.argmin(ahead[box])])
+        kept = {"by": "body", "m": round(float(ahead[i]), 3)}
+        r, a = float(seen[2][i]), th + float(seen[1][i])
+        self._step_kept = {**kept, "at": (px + r * math.cos(a), py + r * math.sin(a))}
+        return kept
     return None
 
   def _step_keep(self, b, seat: bool) -> float:
@@ -1900,7 +1905,9 @@ class HumanoidBody(Body):
     WHERE IT STANDS: asked from a waiting spot or of another station, where
     it stands says nothing of the way its steps will take; a dock begun
     elsewhere (`NEAR_STANDOFF_M`) is held by the refusal it met
-    (`seat_refused`)."""
+    (`seat_refused`). ⚠ NEVER ONE DOWN OR DEAD, neither waited for nor asked
+    (`KeepClear`; #731 holds a station by one alive): its disc still refuses
+    the steps, and the trip ends as it did before this rule."""
     from pluggybot.humanoid import charge
     mi = self.mission
     if mi.sensors == "lidar":
@@ -1912,25 +1919,28 @@ class HumanoidBody(Body):
     stepping = mi.sensors != "lidar" and not mi.net      # ...as `_seat_step_routine` steps
     short = 0.5 * (charge.SEAT_TOL_M - charge.SEAT_IN_M) if stepping else 0.0
     end = (seat[0] - (seat[0] - sx) * short / length, seat[1] - (seat[1] - sy) * short / length)
-    return kept_on_way(mi._bodies(), (sx, sy), end, lambda b: self._step_keep(b, stepping))
+    up = [b for b in mi._bodies() if not (b.down or b.dead)]
+    return kept_on_way(up, (sx, sy), end, lambda b: self._step_keep(b, stepping))
 
   def _refuser(self, kept: dict):
     """Which robot a step to the seat was refused for (`_kept_off`), as
     `seat_refused` says it -- or None: "keep" names its robot (`of`); "body",
-    its returns, is the nearest one placed within its disc and the front
-    stop's reach of this robot, none further."""
+    its returns, the robot placed nearest the nearest of them (`at`) within
+    its own disc of it, none further (furniture, a robot behind). ⚠ Never
+    one down or dead (`seat_kept`'s rule)."""
     mi = self.mission
     bodies = mi._bodies()
     if kept.get("by") == "keep" and kept.get("of") is not None and kept["of"] < len(bodies):
       b = bodies[kept["of"]]
-    else:
-      px, py, _ = mi.pose
-      near = [b for b in bodies if math.hypot(b.x - px, b.y - py)
-              <= mi._cells(b) * mi.grid.resolution + mi.FRONT_STOP_RANGE]
+    elif kept.get("at") is not None:
+      ax, ay = kept["at"]
+      near = [b for b in bodies if math.hypot(b.x - ax, b.y - ay) <= mi._cells(b) * mi.grid.resolution]
       if not near:
         return None
-      b = min(near, key=lambda b: math.hypot(b.x - px, b.y - py))
-    return (b.root, float(b.x), float(b.y)) if b.root else None
+      b = min(near, key=lambda b: math.hypot(b.x - ax, b.y - ay))
+    else:
+      return None
+    return (b.root, float(b.x), float(b.y)) if b.root and not (b.down or b.dead) else None
 
   @staticmethod
   def _kept_said(kept: dict) -> dict:

@@ -411,6 +411,39 @@ def test_a_hands_look_keeps_its_arm_off_a_robot_plugged_in_at_its_word(cams, mon
     _kept_off_at(mi, seen, want)
 
 
+def test_where_a_look_saw_a_body_it_named_nobody_comes_back_with_a_save(cams, monkeypatch):
+  """Where its newest D435 frame saw a body it named nobody (`unnamed_seen`)
+  is kept with that frame (B49's review): restored, a hand's look at the
+  frame's own instant keeps its arm off it as before the save -- and a save
+  from before the key comes back with none, and no error."""
+  from test_peer_by_camera import _floor, _standing
+  mi = cams.mission
+  t = float(cams.data.time)
+  pts = np.vstack([_floor(), _standing(0.0, -1.0)])
+
+  def latest():
+    if mi._frame_t != t:
+      mi._frame_t = t
+      mi._frame = mi._found_peers(_frame(points=pts), t)
+    return mi._frame
+  kc = KeepClear(9.0, 9.0, root="r2_pluggybot", word=_on_map(mi, 0.3, -0.7))
+  for name, value in (("latest_depth", latest), ("others", [lambda: kc]), ("peer_tracks", {}),
+                      ("seen_t", {}), ("_looked", None), ("_frame", mi._frame), ("_frame_t", -math.inf),
+                      ("unnamed_seen", mi.unnamed_seen)):
+    monkeypatch.setattr(mi, name, value)
+  place = [_on_map(mi, 0.0, -1.0)]
+  _kept_off_at(mi, mi.look_round(), place)
+  state, arrays = mi.kept_state()
+  state = json.loads(json.dumps(state))           # ...as a save writes it
+  mi.unnamed_seen, mi._looked = None, None        # ...into a body that saw nothing
+  assert mi.restore_kept(state, arrays)
+  _kept_off_at(mi, mi.look_round(), place)
+  del state["unnamed"]
+  mi.unnamed_seen, mi._looked = (t, place), None
+  assert mi.restore_kept(state, arrays) and mi.unnamed_seen is None
+  assert mi.look_round() == frozenset() and mi.keep_out(frozenset()) == []
+
+
 def test_a_step_with_no_lidar_past_what_its_camera_faces_is_refused_and_judges_no_press():
   """A step whose walk lies past what its D435 faces once it has turned has
   no look that could see its way (`test_step_look.py`): it does not go --

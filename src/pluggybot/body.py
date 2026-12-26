@@ -653,7 +653,8 @@ class Body(abc.ABC):
     steps keep off one (`kept_on_way`, their own keep), as (x, y, m): where
     this robot places it, and how far off that way it is -- or None, and
     always None with the LIDAR (B49, #837 lane B: a robot beside the seat
-    held no station the wait read and refused every step to it)."""
+    held no station the wait read and refused every step to it). Never one
+    down or dead: neither waited for nor asked (`KeepClear`)."""
 
   #: With no LIDAR, the other robot the last `dock_routine`'s step to the
   #: seat was refused for (`SEAT_KEPT`), as (root, x, y): its root and where
@@ -1538,10 +1539,12 @@ class StubBody(Body):
 
   def seat_kept(self, sx, sy, seat):
     """Off where the other robots are placed (`others`), a body's width
-    each (`SEAT_HELD_M`), under "cameras" (a test sets `sensors`)."""
+    each (`SEAT_HELD_M`), under "cameras" (a test sets `sensors`); never one
+    down or dead, as the body's."""
     if self.sensors == "lidar":
       return None
-    return kept_on_way(self._bodies(), (sx, sy), tuple(seat), lambda b: SEAT_HELD_M)
+    up = [b for b in self._bodies() if not (b.down or b.dead)]
+    return kept_on_way(up, (sx, sy), tuple(seat), lambda b: SEAT_HELD_M)
 
   def watch_for_peers(self, points):
     return None

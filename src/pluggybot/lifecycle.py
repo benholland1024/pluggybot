@@ -2610,7 +2610,8 @@ class HubLifecycle:
     station's way in and its seat hold the bay too (`_bay_holder`), or the
     walk in goes on into a robot standing there (#455). `said`, the trip's:
     the bounds whose waits it has said, so a station come back to after a
-    wait at another is not said again (#731). `away`, the trip's search
+    wait at another is not said again (#731), and each station, holder and
+    place it has said free of (B49). `away`, the trip's search
     (start, end): inside the bound's span it was no wait, and the words say
     how long it took (#731's review: a 400 s search read as waited).
     `booked`: a while by the seat held this station first, its wait
@@ -2697,7 +2698,13 @@ class HubLifecycle:
                 + ("and this run's time is up" if ended == "hour"
                    else f"(the bound is {bound:.0f} s)"), doing=True)
       return False
-    self._say(f"WAIT: {what} is free {after}", doing=True)
+    # ...once a trip for one station, holder and place (B49): a refusal and
+    # its wait gone round again said "free" every turn, 924 times in a bound
+    free = ("free", since, who, where)
+    if said is None or free not in said:
+      self._say(f"WAIT: {what} is free {after}", doing=True)
+      if said is not None:
+        said.add(free)
     return True
 
   def _out_of_sight_routine(self, sx: float, sy: float, seat, left: float, who: str,

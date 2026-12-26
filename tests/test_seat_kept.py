@@ -18,9 +18,10 @@ at rest asked off, as one on the way in is. Under "lidar" none of it runs.
 import math
 from types import SimpleNamespace as NS
 
+import numpy as np
 import pytest
 
-from pluggybot.body import SEAT_HELD_M, SEAT_KEPT, KeepClear, RackPose, kept_on_way
+from pluggybot.body import SEAT_HELD_M, SEAT_KEPT, KeepClear, RackPose, StubBody, kept_on_way
 from pluggybot.humanoid import charge
 from pluggybot.humanoid.body import HumanoidBody
 
@@ -48,19 +49,23 @@ def _fake(bodies, sensors="cameras", pose=(0.0, 0.0, 0.0)):
 def test_the_seat_predicate_is_the_steps_own_keep_in_closed_form():
   """From the standoff to where the steps aim (the seat's window's middle,
   `_seat_step_routine`): held just inside a body's width of the way, never
-  just outside it, never by one behind the standoff however near, and by one
-  down out to its own disc (1.20 m) -- and, body by body, exactly where the
-  step's own check (`_kept_off`, sampled every mm of the way) refuses."""
+  just outside it, never by one behind the standoff however near -- and,
+  body by body, exactly where the step's own check (`_kept_off`, sampled
+  every mm of the way) refuses. ⚠ BUT NEVER BY ONE DOWN OR DEAD (B49's
+  review; #731 holds a station by one alive): neither waited for nor asked
+  (`KeepClear`), its disc still refuses the steps (out to 1.20 m round one
+  down), and the trip ends as it did before this rule."""
   aim = (SEAT[0], SEAT[1] + 0.5 * (charge.SEAT_TOL_M - charge.SEAT_IN_M))
   side = SEAT_HELD_M
-  cases = [(KeepClear(SEAT[0] + side - 0.005, SEAT[1] + 0.2), True),       # just inside
-           (KeepClear(SEAT[0] + side + 0.005, SEAT[1] + 0.2), False),      # just outside
-           (KeepClear(SEAT[0] + 0.30, STANDOFF[1] + 0.02), False),         # behind the start
-           (KeepClear(SEAT[0] + 1.15, SEAT[1] + 0.2, down=True), True),    # down, its disc
-           (KeepClear(SEAT[0] + 1.25, SEAT[1] + 0.2, down=True), False),   # ...and past it
-           (KeepClear(SEAT[0] + 0.50, SEAT[1] - 0.10), True),              # past the seat
-           (KeepClear(SEAT[0] + 0.50, SEAT[1] - 0.25), False)]             # ...the way ends short
-  for b, held in cases:
+  cases = [(KeepClear(SEAT[0] + side - 0.005, SEAT[1] + 0.2), True, True),        # just inside
+           (KeepClear(SEAT[0] + side + 0.005, SEAT[1] + 0.2), False, False),      # just outside
+           (KeepClear(SEAT[0] + 0.30, STANDOFF[1] + 0.02), False, False),         # behind the start
+           (KeepClear(SEAT[0] + 1.15, SEAT[1] + 0.2, down=True), False, True),    # down, its disc
+           (KeepClear(SEAT[0] + 1.25, SEAT[1] + 0.2, down=True), False, False),   # ...and past it
+           (KeepClear(SEAT[0] + side - 0.005, SEAT[1] + 0.2, dead=True), False, True),  # dead on its feet
+           (KeepClear(SEAT[0] + 0.50, SEAT[1] - 0.10), True, True),               # past the seat
+           (KeepClear(SEAT[0] + 0.50, SEAT[1] - 0.25), False, False)]             # ...the way ends short
+  for b, held, refuses in cases:
     me = _fake([b])
     got = HumanoidBody.seat_kept(me, *STANDOFF, SEAT)
     assert (got is not None) == held, (b, got)
@@ -72,9 +77,15 @@ def test_the_seat_predicate_is_the_steps_own_keep_in_closed_form():
     me.mission.pose = (*STANDOFF, heading)
     refused = any(HumanoidBody._kept_off(me, 1.0, 0.0, 0.0, math.inf, (k / 1000.0, 0.0)) is not None
                   for k in range(int(length * 1000)))
-    assert refused == held, (b, refused)
+    assert refused == refuses, (b, refused)
   # ...and with the LIDAR, never
   assert HumanoidBody.seat_kept(_fake([cases[0][0]], sensors="lidar"), *STANDOFF, SEAT) is None
+  # ...and the stub, standing in for the body in the loop's tests, as the body
+  stub = StubBody()
+  stub.sensors = "cameras"
+  for b, held, _ in cases[:1] + cases[5:6]:
+    stub.others = [lambda b=b: b]
+    assert (stub.seat_kept(*STANDOFF, SEAT) is not None) == held, b
   assert kept_on_way([cases[0][0]], STANDOFF, STANDOFF, lambda b: 1.0) is None, "no way, no keep"
 
 
@@ -93,8 +104,9 @@ def test_a_dock_with_no_lidar_stops_at_the_first_step_refused_for_another_robot(
   robot ("keep", or its returns, "body"), saying whom (`seat_refused`: its
   root and where it was placed) -- the loop's alone (`SEAT_KEPT`). A step
   refused by a wall is no robot's and goes on, as before, and so does one
-  refused by returns with no robot placed within its disc and the front
-  stop's reach (furniture kept off unnamed); with the LIDAR, as before."""
+  refused by returns that no robot's disc holds the nearest of (furniture
+  kept off unnamed, a robot behind it: B49's review), or for a robot down
+  or dead (neither waited for nor asked); with the LIDAR, as before."""
   seen = RackPose(0.0, 0.0, 0.0)
 
   def look(body):
@@ -103,8 +115,14 @@ def test_a_dock_with_no_lidar_stops_at_the_first_step_refused_for_another_robot(
   monkeypatch.setattr(charge, "look_routine", look)
   monkeypatch.setattr(charge, "look_low_routine", look)
   other, far = KeepClear(-0.35, 0.6, root="r2_pluggybot"), KeepClear(-0.35, 1.3, root="r2_pluggybot")
+  behind = KeepClear(1.0, 0.0, root="r2_pluggybot")                # 0.6 m behind it, facing -x
+  dead, down = other._replace(dead=True), other._replace(down=True)
+  ret = (-0.15, 0.4)                                                 # the nearest return: 0.36 m off `other`
   for sensors, by, at, want in (("cameras", "keep", other, SEAT_KEPT), ("cameras", "body", other, SEAT_KEPT),
                                 ("cameras", "body", far, "not lined up"),
+                                ("cameras", "body", behind, "not lined up"),
+                                ("cameras", "keep", dead, "not lined up"),
+                                ("cameras", "body", down, "not lined up"),
                                 ("cameras", "head", other, "not lined up"),
                                 ("lidar", "keep", other, "not lined up")):
     me = _fake([at], sensors=sensors, pose=(0.4, 0.0, math.pi))
@@ -112,7 +130,8 @@ def test_a_dock_with_no_lidar_stops_at_the_first_step_refused_for_another_robot(
 
     def step(ahead, left, turn, placed, me=me, by=by):
       steps.append(1)
-      me._step_kept = None if by == "head" else {"by": by, "of": 0} if by == "keep" else {"by": by}
+      me._step_kept = (None if by == "head" else {"by": by, "of": 0} if by == "keep" else
+                       {"by": by, "at": ret})
       return {"why": "blocked", "keptOff": {"by": by}}
       yield
     vars(me).update(_charge_trace=[], _station=seen, pose=me.mission.pose, seat_refused="stale",
@@ -124,6 +143,26 @@ def test_a_dock_with_no_lidar_stops_at_the_first_step_refused_for_another_robot(
       assert len(steps) == 1 and me.seat_refused == ("r2_pluggybot", -0.35, 0.6)
     else:
       assert len(steps) == charge.SEAT_STEPS and me.seat_refused is None
+
+
+def test_a_step_kept_off_returns_keeps_where_the_nearest_lies_and_says_nothing_new():
+  """A step refused by returns in its front box ("body", `_kept_off`) keeps
+  where the nearest of them lies in its map, for the dock to name whose body
+  made it (`_refuser`) -- the step's own business: what it returns, which
+  its record says (`_kept_said`), is what it always was, `by` and `m`."""
+  from pluggybot.humanoid.mission import HumanoidMission
+  me = _fake([], pose=(1.0, 2.0, math.pi / 2))
+  mi = me.mission
+  mi.FRONT_HALF_M = HumanoidMission.FRONT_HALF_M
+  mi.in_front = lambda a, r, reach=None: HumanoidMission.in_front(mi, a, r, reach)
+  mi.front_box = lambda a, r, reach=None: HumanoidMission.front_box(mi, a, r, reach)
+  # ...three returns: one in the box 0.30 m out at 0.2 rad, one nearer but wide, one past its reach
+  mi.peer_returns = (5.0, np.array([0.2, 1.3, 0.0]), np.array([0.30, 0.35, 0.80]))
+  kept = HumanoidBody._kept_off(me, 1.0, 0.0, 0.0, 5.0)
+  assert kept == {"by": "body", "m": round(0.30 * math.cos(0.2), 3)}
+  assert HumanoidBody._kept_said(kept) == kept
+  assert me._step_kept["at"] == pytest.approx((1.0 + 0.30 * math.cos(math.pi / 2 + 0.2),
+                                               2.0 + 0.30 * math.sin(math.pi / 2 + 0.2)))
 
 
 # ---- 2. the loop: the station held, waited for, asked off ---------------------
@@ -277,3 +316,7 @@ def test_a_refuser_whose_word_moves_while_it_stays_in_the_way_ends_the_trip_at_t
                                         "it; I waited "), luca.charge_failure
   assert _said(luca, "WAIT: gave up on the charging station after")
   assert not any(SEAT_KEPT in line or "not lined up" in line for line in luca.log)
+  # ...said once: a wait, the station free once, given up -- never a line a turn
+  waits = [line for line in luca.log if "WAIT: " in line]
+  assert [sum(w in line for line in waits) for w in ("waiting up to", "is free after", "gave up on")] == [1, 1, 1]
+  assert len(waits) == 3, waits[:6]

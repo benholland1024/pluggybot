@@ -353,11 +353,12 @@ name you change, and read the rules it finds.
   station's WAY IN or its SEAT, not only its standoff (#346's wait,
   `Body.charge_seat`, `LANE_STEP_M`), ⚠ or says by its own port's word that it
   is plugged in there, wherever this robot's belief places its body (#731;
-  `Body.plugged_on`, `KeepClear.plugged`), ⚠ or, with no LIDAR, stands where
-  a seat step from the standoff would be refused for it, or was refused for it
-  this trip and has not moved (B49; `Body.seat_kept`, `Body.seat_refused`), and
-  asks one resting on the way off it (`Body.ask_off`; afresh after a no; never
-  one plugged in, nor by #346's wait one on the seat) — unless its MIND chose otherwise (Ben, 2026-11-03: a
+  `Body.plugged_on`, `KeepClear.plugged`), ⚠ or, with no LIDAR, stands, alive
+  and up, where a seat step from the standoff would be refused for it, or was
+  refused for it this trip and has not moved (B49; `Body.seat_kept`,
+  `Body.seat_refused`), and asks one resting on the way off it
+  (`Body.ask_off`; afresh after a no; never one plugged in, nor by #346's wait
+  one on the seat) — unless its MIND chose otherwise (Ben, 2026-11-03: a
   decided `charge`'s `station: "free"` goes on to the nearest station nobody
   holds, `MAX_STATION_SWITCHES`, never back to one it passed, each station's
   wait bounded from its own first; an event-map row's or a standing order's
