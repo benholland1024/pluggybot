@@ -248,15 +248,70 @@ def life_start(life) -> tuple[float, float, float]:
   return x, y, math.radians(deg)
 
 
+#: The remembered views (C75; `HumanoidMission.view_plan`, `--views`): `off`,
+#: or a left picture re-placed every this many metres walked, each picture of
+#: the pair drawn at `VIEW_SIZES[--views-size]` by the camera head's eye at
+#: `EYE_URL` (`a57-head`'s, this machine's GPU), only what the robot asks.
+VIEW_SIZES = {"full": (728, 544), "half": (364, 272), "quarter": (182, 136)}
+EYE_URL = "http://127.0.0.1:5260"
+VIEWS = ("off", "full")
+
+
+def set_views(views: str = "off", size: str = "full") -> None:
+  """`--views` and `--views-size` set for every flight of this process."""
+  from pluggybot.humanoid.mission import HumanoidMission
+  from pluggybot.perception import views as pviews
+  global VIEWS
+  VIEWS = (str(views), str(size))
+  HumanoidMission.view_plan = None if views == "off" else pviews.Plan(float(views), VIEW_SIZES[size])
+
+
+def views_head() -> dict:
+  """The trace head's word on the views, said whether on or off (C75's
+  counters refuse a trace that does not say it)."""
+  v, s = VIEWS
+  return {"views": "off" if v == "off" else {"queryM": float(v), "size": list(VIEW_SIZES[s]), "eye": EYE_URL}}
+
+
+def views_tag() -> str:
+  """A flight's name's part for the views: none when off."""
+  v, s = VIEWS
+  return "" if v == "off" else f".views{v}{'' if s == 'full' else s[0]}"
+
+
+class ViewsLog:
+  """With the views on (C75), every belief event and every lay, query and
+  fix of the views into the trace as they come (off, none is written: an
+  off flight's trace is today's)."""
+
+  def __init__(self, life, trace):
+    self.life, self.trace, self.seen = life, trace, 0
+
+  def __call__(self) -> None:
+    events = self.life.body.belief_events
+    for r in events:
+      if r["seq"] > self.seen:
+        self.trace.write(e="belief", **{k: v for k, v in r.items() if k != "seq"}, seq=r["seq"])
+    self.seen = max([self.seen] + [r["seq"] for r in events])
+    log = self.life.body.mission.views_log
+    while log:
+      self.trace.write(e="views", **log.pop(0))
+
+
 def build(arm: str, noise: str, head: str = "lidar"):
   """The served pair (`build_pair` as `serve.py` calls it, `SERVED_DIFFERENCES`
   aside), each body on `arm`'s stack and keyed `noise`, wearing `head`
-  (`--head`, #837)."""
+  (`--head`, #837), and with the views on (`set_views`) an eye that draws
+  what each robot asks."""
   from pluggybot.pair import build_pair
   sensors, extra = (arm.split("+") + [""])[:2]
   kw = {"sensors": sensors, "noise": noise}
   if extra:
     kw.update(judge=True, net=extra == "net")
+  if VIEWS[0] != "off":
+    from pluggybot.perception.eye_frames import EyeSpec
+    from pluggybot.telemetry.scene import head_model_name
+    kw["eye"] = EyeSpec(EYE_URL, head_model_name(WORLD, head) + "_pair", profile="asked")
   return build_pair(WORLD, pack="hosting", errands=("none", "none"), mortal=True,
                     near_field=True, overseer=False, body_kw=kw, head=head)
 
@@ -435,7 +490,7 @@ def _save_grid(life, prefixes, path: pathlib.Path) -> None:
 
 def trace_path(out: pathlib.Path, name: str, arm: str, k: int, head: str = "lidar") -> pathlib.Path:
   """A flight's trace; one of another head (#837) named so, never over the LIDAR head's."""
-  return out / f"{name}.{arm}.{k}{'' if head == 'lidar' else '.' + head}.trace.jsonl.gz"
+  return out / f"{name}.{arm}.{k}{'' if head == 'lidar' else '.' + head}{views_tag()}.trace.jsonl.gz"
 
 
 def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
@@ -457,7 +512,7 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
                     "sampleS": SAMPLE_S, "routesSha1": ROUTES_SHA1,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
                     **({} if head == "lidar" else {"head": head}),
-                    **({} if keep == "drop" else {"keep": keep})})
+                    **({} if keep == "drop" else {"keep": keep}), **views_head()})
   wall0 = time.time()
   try:
     lives = build(arm, noise, head)
@@ -474,6 +529,8 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
                    (other.body.stepper, other.body.hold_routine(STAND_S))], name=f"stand:{name}")
     rec = Recorder(me, trace)
     me.body.step_hooks.append(rec)
+    if VIEWS[0] != "off":
+      me.body.step_hooks.append(ViewsLog(me, trace))
     _watch_plans(me.body.mission, rec)
     t0 = float(me.data.time)
     if route.kind == "walk":
@@ -829,7 +886,9 @@ def _until(routine, stop):
 
 
 def _job(args) -> None:
-  name, arm, k, out, head, keep = args
+  name, arm, k, out, head, keep = args[:6]
+  if len(args) > 6:
+    set_views(*args[6])
   path = fly(name, arm, k, pathlib.Path(out), head, keep)
   row = score_trace(path)
   print(json.dumps({k_: row.get(k_) for k_ in ("route", "arm", "k", "arrived", "docked", "result",
@@ -853,6 +912,11 @@ def main() -> None:
                   help="what a camera robot's dock fix does with its map (`humanoid.mission.FIX_KEEPS`; "
                   "default the robot's own, `HumanoidMission.fix_keeps`): "
                   "one a run, its traces named as any other's (give each its own --out)")
+  ap.add_argument("--views", default="off", choices=("off", "1", "2", "4"),
+                  help="the remembered views (C75, `HumanoidMission.view_plan`): off, or a left picture "
+                  "re-placed every N m walked; the camera head's eye at EYE_URL draws what is asked")
+  ap.add_argument("--views-size", default="full", choices=tuple(VIEW_SIZES),
+                  help="the pictures' size with the views on: the stream's 728 x 544, half, a quarter")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
@@ -870,7 +934,7 @@ def main() -> None:
   check_stamp()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(n, a, k, str(out), args.head, args.keep)
+  jobs = [(n, a, k, str(out), args.head, args.keep, (args.views, args.views_size))
           for n in dict.fromkeys(names) for k in args.k for a in args.arm]
   if args.jobs <= 1:
     for j in jobs:

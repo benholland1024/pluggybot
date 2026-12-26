@@ -22,6 +22,12 @@ dependencies = [
     "moms-apriltag>=2023.1.15",
     "mujoco>=3.10.0",
     "numpy>=2.5.1",
+    # The colour pair's remembered views (#837 lane C; `perception/views.py`):
+    # ORB, the pair's depth, EPnP. Already installed for moms-apriltag; named
+    # because the robot's own code imports it, behind
+    # `HumanoidMission.view_plan` (off), so the serving image omits it
+    # (`tests/test_deploy.py` flies the served path with it blocked).
+    "opencv-contrib-python>=5.0.0.93",
     "pillow>=12.3.0",
     "pupil-apriltags>=1.0.4.post11",
     "scipy>=1.18.0",

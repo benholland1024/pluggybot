@@ -367,6 +367,11 @@ class Events:
     log = self.me.body.mission.placing_log
     while log:
       self.rec.trace.write(e="placing", **log.pop(0))
+    # ...and, with the remembered views on (C75), every lay, query and fix
+    if sr.VIEWS[0] != "off":
+      log = self.me.body.mission.views_log
+      while log:
+        self.rec.trace.write(e="views", **log.pop(0))
 
 
 def _events(me, rec, seen: int) -> int:
@@ -419,7 +424,7 @@ def stem(arm: str, held: str, k: int, fall: str | None = None, laps: int = 1,
   charge leg; `rI`: restarted after leg I), then `.keep-HOW` past `drop`,
   then `.chain-b` for chain b (the draw stays the name's fourth part)."""
   tag = (f".fall-{fall.replace(':', '-')}" if fall else "") + (f".laps{laps}" if laps > 1 else "") + ("" if charge else "nc")
-  return (f"long.{arm}.{held}.{k}{'' if head == 'lidar' else '.' + head}{tag}"
+  return (f"long.{arm}.{held}.{k}{'' if head == 'lidar' else '.' + head}{sr.views_tag()}{tag}"
           + (f"r{restart_after}" if restart_after is not None else "")
           + ("" if keep == "drop" else f".keep-{keep}") + ("" if chain == "a" else f".chain-{chain}"))
 
@@ -502,7 +507,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
                     **({} if head == "lidar" else {"head": head}),
                     **({} if keep == "drop" else {"keep": keep}),
-                    **({} if chain == "a" else {"chain": chain})})
+                    **({} if chain == "a" else {"chain": chain}), **sr.views_head()})
   maps: dict = {}
   wall0 = time.time()
   fall_rows: list = []
@@ -587,7 +592,9 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
 
 
 def _job(args) -> None:
-  arm, k, out, n, held, fall, laps, restart_after, charge, head, keep, chain = args
+  arm, k, out, n, held, fall, laps, restart_after, charge, head, keep, chain = args[:12]
+  if len(args) > 12:
+    sr.set_views(*args[12])
   legs = lapped(laps, charge, chain)
   path = fly(arm, k, pathlib.Path(out), legs[:n] if n else legs, held, fall, laps, restart_after, charge, head,
              keep, chain)
@@ -807,6 +814,11 @@ def main() -> None:
                   "default the robot's own, `HumanoidMission.fix_keeps`)")
   ap.add_argument("--chain", default="a", choices=tuple(CHAINS),
                   help="the chain flown (`CHAINS`): a, every judge's so far; b, held out")
+  ap.add_argument("--views", default="off", choices=("off", "1", "2", "4"),
+                  help="the remembered views (C75; `stack_routes.set_views`): off, or a left picture re-placed "
+                  "every N m walked, the camera head's eye drawing what is asked")
+  ap.add_argument("--views-size", default="full", choices=tuple(sr.VIEW_SIZES),
+                  help="the pictures' size with the views on: the stream's 728 x 544, half, a quarter")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
@@ -822,7 +834,7 @@ def main() -> None:
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
   jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge, args.head, kp,
-           args.chain)
+           args.chain, (args.views, args.views_size))
           for k in args.k for f in args.fall for a in args.arm for h in args.held for kp in args.keep]
   if args.jobs <= 1:
     for j in jobs:

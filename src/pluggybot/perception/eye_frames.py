@@ -49,7 +49,11 @@ from pluggybot.telemetry.scene import scene_dict
 #: measurement of the box's CPU eye). `boxForward`: ONE forward camera a robot
 #: for both robots (`FORWARD`), 5.0 s (f2.8; 4.5 f2.1). A `look` the mind asks
 #: for is drawn by another eye process, which shares only the box's CPU.
-PROFILES = {"bench": (0.25, 0.1), "box": (10.0, 10.0), "boxForward": (5.0, 5.0)}
+PROFILES = {"bench": (0.25, 0.1), "box": (10.0, 10.0), "boxForward": (5.0, 5.0),
+            "asked": (math.inf, 0.1)}
+#: ...`asked`: none at a period; a robot's pictures only where it ASKS for them
+#: (`FrameExchange.ask`, the remembered views', `perception/views.py`), each
+#: due the bench's latency after its capture.
 #: The longest the world waits at a due step for a reply, wall seconds; past it
 #: the capture is lost (a flight's eye that has died, not one that is slow).
 WAIT_S = 60.0
@@ -198,7 +202,8 @@ class FrameExchange:
     # are built from: an unnamed body is `body_<id>` there
     self._bodies = [(model.body(b).name or f"body_{b}", b) for b in range(model.nbody) if dyn[b]]
     self.robots: dict[str, RobotHandle] = {}
-    self._next = -math.inf
+    # ...at once, or never where only an ask sends one (`asked`)
+    self._next = -math.inf if math.isfinite(self.period) else math.inf
     self.pending: _Pending | None = None
     self.latest: dict[str, Frames] = {}
     self.sent = self.delivered = self.lost = 0
@@ -207,10 +212,19 @@ class FrameExchange:
     #: the request whose pictures are `latest` (a restart asks for them again)
     self._latest_request: dict | None = None
     self._restored: dict | None = None
+    #: what each robot asked for and was not yet sent (`ask`): prefix ->
+    #: (camera names, (width, height))
+    self.asked: dict[str, tuple] = {}
 
   def join(self, handle: RobotHandle = FIRST) -> None:
     """A robot's cameras are drawn with every capture from now on."""
     self.robots[handle.prefix] = handle
+
+  def ask(self, prefix: str, names: tuple, size: tuple) -> None:
+    """This robot's `names` cameras (`L`, `R`) drawn at `size` (width,
+    height) at the next step no capture is in flight: that capture holds
+    only what was asked, by every robot that asked."""
+    self.asked[prefix] = (tuple(names), (int(size[0]), int(size[1])))
 
   # ---- the request ------------------------------------------------------
 
@@ -271,11 +285,17 @@ class FrameExchange:
     what is due to be taken. Idempotent within a step."""
     if self.pending is not None and t >= self.pending.due - 1e-9:
       self._collect()
-    if self.pending is None and self.robots and t >= self._next - 1e-9:
+    if self.pending is None and self.robots and (self.asked or t >= self._next - 1e-9):
       self._send(t)
 
   def _send(self, t: float) -> None:
     request = self.request(t)
+    if self.asked:
+      # ...what was asked, and no other camera
+      want, self.asked = self.asked, {}
+      request["cameras"] = [dict(c, width=want[c["robot"]][1][0], height=want[c["robot"]][1][1])
+                            for c in request["cameras"]
+                            if c["robot"] in want and c["name"] in want[c["robot"]][0]]
     reply: dict = {}
     thread = threading.Thread(target=_post, args=(self.url, request, reply, self.wait_s), daemon=True)
     thread.start()
@@ -335,7 +355,8 @@ class FrameExchange:
             "pending": None if p is None else {"t": p.t, "due": p.due, "request": p.request},
             "latest": self._latest_request,
             "counts": [self.sent, self.delivered, self.lost],
-            "replayable": self.replayable, "whyLost": self.why_lost}
+            "replayable": self.replayable, "whyLost": self.why_lost,
+            **({"asked": {k: [list(n), list(sz)] for k, (n, sz) in self.asked.items()}} if self.asked else {})}
 
   def restore_kept(self, state: dict | None) -> None:
     """`kept_state` put back: the eye asked AGAIN for the newest pictures (at
@@ -346,10 +367,12 @@ class FrameExchange:
     if state is None or state == self._restored:
       return
     self._restored = state
-    self._next = -math.inf if state["next"] is None else float(state["next"])
+    self._next = ((-math.inf if math.isfinite(self.period) else math.inf) if state["next"] is None
+                  else float(state["next"]))
     self.sent, self.delivered, self.lost = (int(v) for v in state["counts"])
     self.replayable, self.why_lost = bool(state["replayable"]), str(state["whyLost"])
     self.latest, self._latest_request, self.pending = {}, None, None
+    self.asked = {k: (tuple(n), tuple(sz)) for k, (n, sz) in state.get("asked", {}).items()}
     if state["latest"] is not None:
       reply: dict = {}
       thread = threading.Thread(target=_post, args=(self.url, state["latest"], reply, self.wait_s), daemon=True)

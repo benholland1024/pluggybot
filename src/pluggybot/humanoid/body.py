@@ -2137,6 +2137,9 @@ class HumanoidBody(Body):
     m = self.mission
     if m.walls is not None:
       m.walls.forget(parts=new_robot)
+    if new_robot and m.placer is not None:
+      # ...and its remembered views at a true death alone: a stand-up keeps them
+      m.placer.forget()
     m.drop_aside()
     m.forget_map()
     m.places.forget()
@@ -2303,11 +2306,15 @@ class HumanoidBody(Body):
     tyaw = prior.yaw + (yaw - seen.yaw)
     moved, turned = math.hypot(tx - x, ty - y), abs(math.remainder(tyaw - yaw, 2 * math.pi))
     if moved < FIX_TOL_M and turned < FIX_TOL_RAD:
-      # ...the belief where the station says: a placing window has its answer
+      # ...the belief where the station says: a placing window has its answer,
+      # and the remembered views since the last fix stand as laid
       self.mission._close_placing("station")
+      self.mission.views_fixed((x, y, yaw), (x, y, yaw))
       return None
     mi = self.mission
     mi._set_pose(tx, ty, tyaw)
+    # ...the remembered views since the last fix moved with it, never dropped
+    mi.views_fixed((x, y, yaw), (tx, ty, tyaw))
     told = {}
     heading = mi.walls
     # ...the axes as the map was laid on them, read before the fix weighs

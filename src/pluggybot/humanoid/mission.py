@@ -62,9 +62,10 @@ from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
 from pluggybot.perception import eye_frames
+from pluggybot.perception import views as pviews
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
-from pluggybot.perception.mount import site_mount
+from pluggybot.perception.mount import camera_mount, site_mount
 from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, RETEACH_JUMP_M, SPAN_CONTINUE_M,
                                        SPAN_STANDING_M, TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies, columns, cut,
                                        find, shape_for)
@@ -597,6 +598,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   fix_keeps = "drop"
   #: ...and what the last kept fix kept (`keep_map`), for an instrument.
   map_kept: dict | None = None
+  #: THE REMEMBERED VIEWS (#837 lane C, C75; `perception/views.py`; SimNotes,
+  #: "Placed by remembered views"): None, the default, reads no picture; a
+  #: `views.Plan` lays views of its colour pair and re-places its belief by
+  #: them (`_views_step`) -- an instrument's switch, with no LIDAR, on the
+  #: camera head, its eye drawing only what it asks (`eye_frames`' `asked`).
+  view_plan: "pviews.Plan | None" = None
+  placer: "pviews.Placer | None" = None
 
   def __init__(self, model, data, handle: RobotHandle = FIRST,
                stand: StandPolicy | None = None, walk: StandPolicy | None = None,
@@ -643,6 +651,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if eye is not None:
       self.eye = eye_frames.exchange_for(model, data, eye)
       self.eye.join(handle)
+    #: ...and the views it remembers (`view_plan`), None without them
+    self.placer = None
+    self.views_log: list[dict] = []
+    if self.view_plan is not None:
+      if self.eye is None or self.eye.profile != "asked" or not eye_frames._camera_head(model, handle):
+        raise ValueError("remembered views need the camera head and an eye that draws what is asked")
+      ids = [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_CAMERA, handle.el(n)) for n in ("nav_eye", "eye_right")]
+      self._eye_mount = camera_mount(model, ids[0], handle.root)
+      self.placer = pviews.Placer(self.view_plan, float(model.cam_fovy[ids[0]]),
+                                  float(np.linalg.norm(model.cam_pos[ids[0]] - model.cam_pos[ids[1]])),
+                                  np.random.default_rng(self.noise.seed("views")))
     #: THE JUDGE (#837; under "cameras" alone): today's LIDAR cast beside the
     #: cameras on a noise stream of its own, every `LIDAR_PERIOD` of its own
     #: clock, into `judge_log` and nothing else -- read by instruments,
@@ -976,6 +995,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.placing_log.append(entry)
     self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
     self._placing_low = None if self.placing is None else self.low.copy()
+    if self.placer is not None:
+      # ...and, remembering views, a left picture re-placed at once
+      self.placer.next_query = self.placer.walk
 
   def _placing_step(self, points: np.ndarray) -> None:
     """A level frame's wall points into the open window, at the belief; a
@@ -1072,6 +1094,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...nothing seen while the get-up policy has every joint: no arm's
       # loop poses its model of itself, so no picture can be placed
       self.sight.step(float(self.data.time), sees=self.legs != "getup")
+    if self.placer is not None:
+      # ...what it asks of its colour pair, and what it does with what came:
+      # asked before the exchange's step, sent in this one
+      self._views_step()
     if self.eye is not None:
       # ...the colour cameras at EVERY physics step of every robot, booked or
       # not (a capture or a delivery waits for no routine; the second robot's
@@ -1079,6 +1105,86 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.eye.step(float(self.data.time))
     self._steps += 1
     self._on_step()
+
+  def _camera_seen(self) -> pviews.Seen:
+    """Where it believes its left colour camera stands: its mount through
+    the waist as its driver reads it, levelled by its IMU, at its legs'
+    height, placed at the belief -- nothing of the sim's."""
+    pos, mat = self._eye_mount.pose(self.waist_read() if self._eye_mount.joints else None)
+    level = self.stand.trunk.attitude.level()
+    eye, turn = level @ pos, level @ mat
+    eye[2] += float(self.odo.sm.d.qpos[2])
+    x, y, th = self.pose
+    c, s = math.cos(th), math.sin(th)
+    yaw = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+    R = yaw @ turn
+    return pviews.Seen(pviews.cam_R(-R[:, 2], R[:, 1]), yaw @ eye + np.array([x, y, 0.0]), (x, y, th),
+                       self.placer.walk)
+
+  def _views_step(self) -> None:
+    """WITH ITS REMEMBERED VIEWS ON (`view_plan`), every physics step: its
+    walk counted; an ask in flight answered (`_views_got`), dropped where a
+    fall, a get-up or a jump of the belief came between (its pose is gone)
+    or past `ASK_WAIT_S`; else what its views want asked for, on its feet.
+    Where its camera stood is kept at every step an ask waits to be taken:
+    the capture's time keys it."""
+    pl, t = self.placer, float(self.data.time)
+    x, y, _ = self.pose
+    pl.walked(x, y)
+    if pl.asked is not None:
+      kind, asked_t, falls, jumps = pl.asked
+      f = self.eye.frames(self.handle.prefix)
+      key = None if f is None else round(f.t, 6)
+      if f is not None and f.t >= asked_t - 1e-9 and key in pl.seen:
+        if falls != self.falls or jumps != pl.jumps or self.legs == "getup":
+          self.views_log.append({"t": round(t, 3), "kind": kind, "why": "dropped"})
+          pl.drop()
+        else:
+          self._views_got(f, pl.seen[key])
+      elif t - asked_t > pviews.ASK_WAIT_S:
+        self.views_log.append({"t": round(t, 3), "kind": kind, "why": "unanswered"})
+        pl.drop()
+      else:
+        pl.seen[round(t, 6)] = self._camera_seen()
+        return
+    if self.legs == "getup":
+      return
+    seen = self._camera_seen()
+    kind = pl.want(pviews.planar(seen.R, seen.p))
+    if kind is not None:
+      names, size = pl.ask(kind, t, self.falls)
+      self.eye.ask(self.handle.prefix, names, size)
+      pl.seen[round(t, 6)] = seen
+
+  def _views_got(self, frames, seen: pviews.Seen) -> None:
+    """A delivered ask, its pictures placed where its camera stood at their
+    capture (`seen`): a re-placing accepted moves the belief by what it found
+    of the camera then, the heading left to its walls -- a `relocated`
+    belief event (the LIDAR's word, `by` views), a placing window closed --
+    and the map stays as laid (`MOVE_MAX_M`; an open window's own width)."""
+    bound = pviews.MOVE_MAX_M if self.placing is None else max(pviews.MOVE_MAX_M, self.placing.half_m)
+    entry = self.placer.got(frames.images, seen, bound)
+    entry["t"] = round(float(frames.t), 3)
+    entry["truth"] = [round(v, 4) for v in self.true_pose()]
+    move = entry.pop("move", None)
+    if move is not None:
+      before = self.pose
+      x, y, th = before
+      self._set_pose(x + move[0], y + move[1], th)
+      self.placer.last_xy = (x + move[0], y + move[1])
+      self.belief_event("relocated", before, by="views", inliers=entry["n"], cells=entry["cells"],
+                        movedM=entry["moveM"])
+      self._close_placing("views")
+      entry["accepted"] = True
+    self.views_log.append(entry)
+
+  def views_fixed(self, before: tuple, after: tuple) -> None:
+    """A station's fix (`HumanoidBody._fix_at`) moved the belief from
+    `before` to `after`: the views laid since the last fix moved with it,
+    spread back over that walk (`Placer.fixed`); none moved where it agreed."""
+    if self.placer is not None:
+      n = self.placer.fixed(before, after)
+      self.views_log.append({"t": round(float(self.data.time), 3), "kind": "fixed", "moved": n})
 
   def _read_planted(self) -> None:
     """One of the odometry's ticks, read by #740's rule (#803): whether both
@@ -1782,6 +1888,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # in flight, and the newest delivered, asked for again at the restore
       if self.eye is not None:
         kept["eye"] = self.eye.kept_state()
+      # ...and the views it remembers, which ride a restart (C75)
+      if self.placer is not None:
+        kept["views"], more = self.placer.kept_state()
+        state[1].update(more)
     return state
 
   def restore_kept(self, state: dict, arrays: dict) -> bool:
@@ -1895,6 +2005,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...a save with no eye, or from before it: the first capture at once
       if self.eye is not None:
         self.eye.restore_kept(state.get("eye"))
+      # ...a save with no views remembered: none
+      if self.placer is not None:
+        self.placer.restore_kept(state.get("views"), arrays)
     # ...a save from before #717 took no look's scan: its stream from its seed
     for r, kept in zip(self._look_rngs, state.get("lookRng", ())):
       r.bit_generator.state = kept
