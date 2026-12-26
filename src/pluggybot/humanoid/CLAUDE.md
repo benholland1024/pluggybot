@@ -826,8 +826,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   every charge, and one that kept it walked the long way home once, missing
   home in 6 of 20 one-lap draws against drop's 2 (the judges' bar: drop's
   less 1). ⚠ `floor` keeps its floor alone (sure at most `KEPT_FLOOR`, -1.0),
-  every wall and the low layer's back to unseen: a door shut by walls two
-  beliefs laid was lies' long way home (not yet judged). ⚠ Only on axes
+  every wall and the low layer's back to unseen: doors cut by walls two
+  beliefs laid made lies' short way home dearer than the long (not yet
+  judged). ⚠ Only on axes
   taught BEFORE the fix that keep through it, a move
   up to `KEEP_FIX_MAX_M` (0.5 m; 2 of 114 measured dock fixes past it) and a
   turn under `KEEP_FIX_MAX_RAD` (2 deg; dock turns measured 0.0-1.2): the

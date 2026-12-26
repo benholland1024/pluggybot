@@ -17670,17 +17670,24 @@ hole filled from its own look-back); the code is at ebc1b566.
 same 16 m plan north over the unseen strip. Where that line meets the
 wall, 22-35 s in, drop turned east, the true way (38 m: the corridor at x
 10.5, door 10, door 8), in 17 of 20 walks, and lies turned west, round the
-house, in 14. On lies' map that way was shut in 15 of the 16 draws whose
-fix kept it: the corridor by walls laid on the morning's legs 0.05-0.10 m
-off, the doors by jambs 0.16-0.25 m off, a door's two jambs laid by two
-beliefs and both grown by the keep-off. Drop had not seen that ground since
-its fix, so to it the way was open. The cut was not a wall: two lies walks
-went east through it and arrived in 106 s, re-seeing it open. Walks that
-turned west never came back to look, and the two with no route stood on
-the west side with every way in shut on their maps, doors 8 and 10 laid
-again on that same walk at the belief of the day. A third switch,
-`floor`, keeps the floor and forgets every wall at the kept fix, so a
-door is laid by one belief only.
+house, in 14. On lies' map the true way's own cells were cut in 15 of the
+16 draws whose fix kept it: the corridor by walls laid on the morning's
+legs 0.05-0.10 m off, the doors by jambs 0.16-0.25 m off, a door's two
+jambs laid by two beliefs and both grown by the keep-off. Over floor it had
+seen, the way east was open in 2 of the 15; any other way east crossed
+ground it had not seen, through walls standing there unseen. So on a kept
+map the short way is dearer and partly made up, not closed, and the turn is
+a comparison of costs. Drop had not seen that ground since its fix, and to
+it the true way cost unseen ground alone. Two lies walks went east through
+the cuts and arrived in 106 s, re-seeing them open; walks that turned west
+never came back to look, and the two with no route stood on the west side
+with every way in cut on their maps, doors 8 and 10 laid again on that same
+walk at the belief of the day. The robot's own track does not reopen it:
+the cut cells lay within its half-width of where it had walked in 3 of the
+15 draws, the corridor walked in the morning in only some, and with its
+track's floor made passable the way east over seen floor was still open in
+2 of 15. A third switch, `floor`, keeps the floor and forgets every wall at
+the kept fix, so a door is laid by one belief only.
 
 **What is true now.** Under the cameras a switch lets the dock's fix keep
 the map as it lies, or its floor alone (`floor`, not yet judged); `drop`,
