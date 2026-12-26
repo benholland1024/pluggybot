@@ -16551,6 +16551,228 @@ of the world (#816's stage 2, closed unmerged; its notes are on the branch
 `issue-816-stage-2`). Before a perception test, check that every trial holds
 the cue success needs.
 
+### Round 2: the near field, frames combined, real photographs and light
+
+Round 2 asked four questions the batch left open (the scripts:
+`depth_near.py`, `depth_frames.py`, `depth_real.py`, `depth_lit.py`; the data,
+the pod's runners and the report: `~/pluggybot-training/issue-816/round2/`):
+whether the colour camera's near field can stand in for the D435 (Part A),
+whether frames read as the robot walks place it where one picture cannot
+(Part B), whether the batch's results hold on real photographs (Part C), and
+in light with shadows (Part D).
+
+- **A view is fair by what has a size a model could know** (Ben, 2026-12-21:
+  `AGREED_SIZED`, furniture, doors, doorways, steps and the fence; the plan's
+  `AGREED` beside it). A picture comes in any size, and the station and its
+  tags are ours alone, so neither tells a model how far away it is. In a
+  photograph a view that one flat surface fills counts only what stands off
+  it (`counted_off_flat`).
+- **Placing is scored strict and loose.** Strict is bar 2: the matcher starts
+  20 cm and 3 deg off and must end within 5 cm and 1 deg, its acceptance bar
+  included. Loose starts 40 cm and 5 deg off, takes the matcher's search and
+  fit without that bar, and counts the robot BROUGHT IN within 15 cm and 3
+  deg (enough to walk a 1.0 m door with a 0.54 m body) and MOVED OFF when it
+  ends further away than it began (`place_loose`, `loose_summary`); a source
+  passes at 90 % of the true depth's rate brought in, moved off no more often.
+- **No model's near field stands in for the D435** (Part A: the colour camera
+  within 3 m on Rowan's 102 fair views; no rule against inventing passed the
+  criterion fixed on Luca's beforehand). The best read 94-97 % of the bearings
+  at 6.8-8.4 cm, and every model reports a surface on 8-32 % of the bearings
+  that have none, where the D435's simulated frame does on 0.1 %. In the
+  walking corridor (0.27 m each side, out to 1 m, 8 cm-1.35 m up) over the
+  colour camera's 3,687 forward walking frames, the best model saw 73 % of the
+  320 things in the way and invented in 5 % of the empty corridors; the bar is
+  99 % and 1 %.
+- **Frames read together with their poses place the robot loosely, through a
+  large model only** (Part B: at each of the 222 poses the last 2 m of
+  walking, a frame every 10 cm, from both cameras). Pi3X given the true poses
+  (CC BY-NC weights, a reference) has 92 % of its navigation-camera readings
+  at 3-6 m within 10 cm and passes the loose measure (brought in 91 %, moved
+  off 2 of 1,720; the true depth 96 % and 7), the same on a second draw of the
+  floor fit; DA3 Giant 1.1 (CC BY-NC) brings it in 89-90 % with the true poses
+  or the legs' reckoning but moves it off 27-28 times. Pi3X passes with the
+  legs' reckoning too (brought in 91 %, moved off 3). Nothing passes the
+  strict bar (Pi3X 23 %, the true depth 38 %). The open models stop at 64 %
+  (MapAnything V1.1, LingBot-Map): beyond 3 m half their readings stay further
+  than 10 cm off however many frames they see. Single-picture bands joined
+  bearing by bearing (`rebin`, `dp.join`) keep their model's mistakes, which
+  neighbouring frames share; the frames' TRUE depth joined the same way
+  places the robot as often as the pose's own (`--score-b truth`), so the
+  joining is sound.
+- **Real photographs agree with the lit house** (Part C: LILocBench's static
+  drive, 71 poses, three cameras 0.7 m up looking almost level, the map laid
+  from its lasers). Even the measured depth places the robot strict in 17 of
+  568 trials there, so the loose measure carries it: the measured depth brings
+  it in 87 % of the time; the best open models (Depth Pro 2 scaled from the
+  floor, DA3 Base on its own scale) reach 84-86 % of that rate and the
+  references 89-92 %, each moving it off more often. A method that reads each
+  camera's frames apart is placed from its three cameras' bands joined
+  (`depth_real.placed_bands`). DIODE's views, from a scanner 1.3-2.3 m up,
+  cannot score the band within 3 m: nothing is drawn from them.
+- **Light was the biggest lever for the best open models** (Part D: the
+  batch's views lit, the depth and labels unchanged). On the same poses and
+  starts the best single pictures brought the robot in loose in 70-76 % of
+  the trials lit against 53-58 % unlit, and in the colour view light cut the
+  best models' invented share by a third to three quarters (Depth Pro 2: 11 %
+  to 2.9 %, against the third bar's 2 %). Not every model gained: several
+  weaker ones did slightly worse lit (DA2 Small and DA3 Mono scaled from the
+  floor brought the robot in less often). ⚠ The unlit three.js house
+  understated the best camera models: draw a camera test lit.
+- **Cost.** One pod with two RTX 4090s ran every model in 6.7 hours, $6.09.
+  ⚠ A pod's CPU share is a quota, and the libraries size their thread pools
+  to the host's CPUs (`training/CLAUDE.md`).
+
+What is true now: the robot's cameras place it on its map by the loose
+measure only through a large multi-view model reading the walk's frames with
+their poses (Pi3X: non-commercial weights and a GPU), and nothing passes the
+strict bar; no model we could serve gets there, though none was tried on lit
+frames. The near field stays the D435's: every camera model invents surfaces
+near the robot and misses what stands in its way.
+
+## Remembered views, scored (issue #817)
+
+Stage 1 asked whether an off-the-shelf model could find the way from
+remembered views instead of the hand-built map (`scripts/visual_memory.py`;
+the plan, its bars and the report are on #817). Each robot's first walks
+through the served house are its memory, a view every 0.5 m at the true
+poses of #816 round 2's dense logs; the other walks are the queries, each
+with the frames a model reads before it. The site's eye page draws every
+picture as `look` does, standing still at the pose. A query counts for a
+score only where the view it is scored against shares a thing with it (a
+piece of furniture, a framed picture, a door, a tag) on 1 % of both
+pictures. Today's LIDAR matcher and planner, on maps laid at the true poses,
+are scored at the same poses as the reference.
+
+![The other robot 2 m ahead: the query, the right remembered view, and GNM's
+pick from the whole memory, 15.5, 8.2 and 19.0 m away](figures/visual_memory_robot.png)
+
+(The pictures, every model's predictions, their runners and the report:
+`~/pluggybot-training/issue-817/`.)
+
+- **Recognition near where the robot is passes; steering falls short at
+  the turns.** Every model that answers it (GNM, ViNT, NoMaD, STRNet,
+  OmniVLA-edge, and the place-recognition models MegaLoc and EigenPlaces)
+  picks a right view among the 9 round the true one in 91-94 % of the fair
+  queries (chance is 38 %; 90-94 % over every query). All but OmniVLA-edge
+  rank distance as the walk does on the 63 fair distance queries (median
+  rank correlation 0.89-0.94), but over every query only EigenPlaces
+  reaches 0.8 (the rest 0.73-0.78). A step straight ahead is right in 90 %
+  of the 135 fair direction queries and at none of their 13 turns. GNM is
+  right in 96 % and at 9 of the 13 (right where straight ahead is wrong at
+  6 places, wrong where it is right at 1: could be chance), so it meets
+  both bars' share and misses their turns (the practical bar's 11 of 15 is
+  10 of 13 as a share, 11 as a count; the strict bar asks all 13, as the
+  planner is right on every trial). The rest, OmniVLA's 7.5 billion
+  parameters included, are at 82-93 % and 3-7 turns, STRNet below straight
+  ahead. Over every query straight ahead is right in 81 % of 777, the
+  models in 77-85 % and at 14-32 % of the 146 turns; counted once per
+  place, only ViNT's and OmniVLA's gains stay beyond chance, and only just.
+- **A path that eases into a turn steers by a point that shows a part of
+  it.** The bar's step is the waypoint each model's code steers by, against
+  the shortest way 0.5 m out: at the median fair turn, 39 deg, that point
+  turns 1-12 deg toward the way (GNM's 12), but GNM's last waypoint turns
+  27 deg and NoMaD's 33. Read where the path ends, against the straight
+  line to the target (`score_one`'s `end`, beside the bars, chosen after
+  their results), GNM and ViNT are right in 93 % of the fair queries and at
+  10 and 8 of the 13 turns, and GNM at 47 % of all 146 (straight ahead 89 %,
+  none of the 13, and 5 %). NoMaD's and STRNet's paths swing: where the way
+  runs straight, their ends are off it by more than 30 deg in 50 and 57 of
+  122 fair queries (GNM's 6). OmniVLA's and OmniVLA-edge's paths turn 7 and
+  6 deg at the median turn.
+- **The headline is carried by the second building.** Its lobby and
+  storeroom, walked straight and walked often, hold a third of the fair
+  recognition queries and half of the distance and direction ones, and
+  there GNM and ViNT are right every time (NoMaD at 66 of 67), as is
+  straight ahead: none of its direction queries turns. In the rooms
+  recognition near is 75-88 % and in the doorways a step is right in
+  63-89 % (straight ahead 68 %, GNM 89 %), where the matcher and planner, on
+  maps laid at the true poses, are right every time. Read the rows by place
+  (`scores.md`).
+- **The other robot in sight breaks recognition anywhere** (2 m ahead in 88
+  of 100, else as near as the floor allowed, 1.55-2.15 m; covering 9-19 % of
+  the picture; 40 pictures match the headline's pixel for pixel outside a
+  3-pixel margin round it). On the same queries recognition near holds
+  within 6 points, but anywhere falls from 92 % to 57 % for GNM and NoMaD,
+  their wrong picks a median 8-9 m off, over half of them views of the
+  living room; EigenPlaces falls to 83 % and MegaLoc holds best, 93 to 88 %.
+  Distance falls below 0.8 for every navigation model but OmniVLA-edge (25
+  queries), and the step up to 19 points (NoMaD's, 94 to 75 % of 48; GNM's
+  96 to 92 %). The served LIDAR drops the other robot's returns from its scan
+  (`Lidar.exclude_robot`), so the matcher meets it only as the walls it
+  hides: its strict placement went from 95.8 to 94.6 % (92.6 % with the
+  returns kept).
+- **Moving the furniture changes the models' answers on a few queries**
+  (the couch, bed, counter, table and plants moved 0.3-0.6 m and turned up
+  to 30 deg, the counter's cupboard door open): 44 of the 50 fair queries'
+  pictures changed on 1 % or more, and a model's answers changed on at most
+  four per score (of 50 for recognition, 20 for direction) and six over
+  every score. The matcher still brings the robot in from 40 cm off every
+  time, but its strict placement falls from 96.5 to 85.8 %.
+- **A wide lens may help search and the step** (83 deg across against the
+  navigation camera's 53, on Luca's memory and its queries, scored as the
+  headline judged them fair): every model's search rises, and five of the
+  six steering models' steps (NoMaD's holds), by few queries, beyond chance
+  only for OmniVLA-edge's search (84 to 95 %; ViNT's, 89 to 96 %, query by
+  query but not once per place).
+  GNM's step goes from 95 to 97 % of 66 and ViNT's from 92 to 97 %, each at
+  6 of the 8 turns (straight ahead 88 % and none); NoMaD is right at fewer
+  turns, 4 from 6. Recognition near moves within 2 points and distance both
+  ways. GNM's and ViNT's paths' ends pass the end test in 98 % and at 7 of
+  the 8 turns (straight ahead 86 % and none).
+- **Light and shadow change little** (#816's lamps and shadowed sun, on
+  Luca's memory and its queries again): the pictures darken (the shared
+  things' median brightness 40 against 67), recognition moves 5 points at
+  most either way, NoMaD's steps are wrong on 3 more queries of 66 and right
+  on 1 more, and STRNet's go from 79 to 95 %; the same on the 102 queries
+  whose things stay visible in the shadows by #816's rule.
+- **The small models need little.** One decision (the window's 9
+  comparisons in one batch and the step, the pictures already decoded)
+  took GNM 9 ms and ViNT 23 ms on the dev box's GTX 1660 SUPER, NoMaD,
+  STRNet and OmniVLA-edge 73-77 ms; on its processor alone (6 cores)
+  0.04 s, 0.29 s and 0.49-0.79 s. OmniVLA took 0.22 s on an RTX 3090 and
+  14.9 GiB of its memory. ⚠ Time on a quiet box: under a load of 10-15, GNM
+  on the processor read 2.5 s.
+- **Traps the stage found.** Every framed picture's meshes have the same
+  names, so a thing is keyed by its body and a picture by its wall's picture
+  group (`thing_of`): keyed by mesh, every picture in the house was one
+  thing, and the count of fair queries that turn nearly doubled. A floor
+  read by a ray straight down where the last query's robot stood reads its
+  head (`floor_for_other`). In a world that sleeps (`sleeping.enable`), a
+  static body's pose written to the model moves nothing until the data is
+  reset (`changed_world`). A site checkout copied with hard links (`cp -al`)
+  under a running dev server reloads the eye page and kills its shoot. A
+  heading read 0.5 m along a path of grid cells that move in 8 directions
+  was up to 30 deg off the straight line to a target in plain view (of the
+  equal-length staircases the search may return one that runs straight
+  first): the first report on #817 was scored so, and the planner's 96.8 %,
+  which the plan expected near 100 % by construction, was the sign. Read
+  along the way pulled taut (`Ways.taut`) the planner is right on every
+  trial; and where a walk turned on the spot, its target 1 m along the walk
+  lay 0.14 m from the robot, so a target nearer than `LOOK_M` has no way. ⚠
+  The queries repeat each other: 62 of the 135 fair direction queries are 31
+  pictures each scored against both memories, and the robots walked the same
+  doorways on different walks, so one turn is several queries that see nearly
+  the same view. A sign test over queries counted them as separate evidence;
+  counted once per place (the queries joined by neighbours under 0.5 m apart
+  once: `tools/by_place.py` in the stage's folder), GNM's lead over straight
+  ahead, STRNet's loss and EigenPlaces' leads over GNM and STRNet could be
+  chance, and the gains that stay beyond it (ViNT's and OmniVLA's over every
+  query, EigenPlaces' over OmniVLA-edge) do not with runs joined up to 0.75 m
+  apart; GNM's paths' ends at the turns and OmniVLA-edge's wide-lens search
+  hold to 1 m. The 13 fair turns stand at 7 places.
+
+What is true now: off the shelf, no model steers by remembered views as well
+as the bars ask; GNM, the smallest at 9 million parameters, comes nearest
+(96 % of the fair steps, 9 of the 13 turns), and none of the larger ones up
+to 7.5 billion does better. The small ones pick the remembered view they
+stand at, among those nearby, as well as the place-recognition models;
+searching the whole memory, EigenPlaces leads GNM and STRNet by about 6
+points and ViNT and NoMaD by about 3 (only its 12-point lead over
+OmniVLA-edge stays beyond chance once per place, and only just), and GNM
+and NoMaD fall far behind with another robot in the picture. The LIDAR's
+matcher and planner stay. Whether a path that eases into a turn clears a
+doorway in a closed loop is not yet measured.
+
 ## A posture taken with the hand closed on a lid (issue #763)
 
 `chest_v6`'s fall of 12-13 in the served house: the robot lowering a chest's
