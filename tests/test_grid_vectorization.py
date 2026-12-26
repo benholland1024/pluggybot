@@ -22,7 +22,9 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pytest
 
+from pluggybot.mapping import occupancy_grid as om
 from pluggybot.mapping.occupancy_grid import L_FREE, L_OCC, OccupancyGrid
 
 FIXTURE = Path(__file__).parent / "fixtures" / "lidar_scans.npz"
@@ -151,3 +153,73 @@ def test_update_accepts_empty_scan():
   grid = make_grid()
   grid.update((0.0, 0.0, 0.0), np.array([]), np.array([]), 8.0)
   assert not grid.grid.any()
+
+
+# ---- #755: only the cells a scan touched are added to and clipped ----------
+
+def _dense(grid, cells, weights, lo, hi):
+  """The update's old tail: an array the grid's size, added whole, clipped whole."""
+  rows, cols = grid.shape
+  grid += np.bincount(cells, weights=weights, minlength=rows * cols).reshape(rows, cols)
+  np.clip(grid, lo, hi, out=grid)
+
+
+def _bits(a):
+  return a.view(np.uint64)
+
+
+def test_add_evidence_is_the_whole_grids_add_and_clip_bit_for_bit():
+  """`add_evidence` over the touched cells alone is the dense tail bit for bit:
+  repeats summed in the same order, both clip edges crossed, cells left at
+  exactly +-5 and 0, and none touched at all."""
+  rng = np.random.default_rng(755)
+  for case in range(40):
+    g = rng.uniform(-5.0, 5.0, (60, 80))
+    g.flat[rng.integers(0, g.size, 50)] = rng.choice([-5.0, 5.0, 0.0, 4.9, -4.9], 50)
+    n = int(rng.integers(0, 400))
+    cells = rng.integers(0, g.size, n)
+    cells = np.concatenate([cells, cells[: n // 3]])         # a cell many rays cross
+    weights = rng.choice([L_FREE, L_OCC, L_FREE * 0.03, L_FREE * 0.5], cells.size)
+    a, b = g.copy(), g.copy()
+    om.add_evidence(a, cells, weights, -5.0, 5.0)
+    _dense(b, cells, weights, -5.0, 5.0)
+    assert np.array_equal(_bits(a), _bits(b)), case
+
+
+def test_update_is_the_dense_update_bit_for_bit(monkeypatch):
+  """`update`'s wiring: the recorded LIDAR scans, and depth-camera-like scans
+  with the graze, `free_from` and `hits`, laid into a grid already holding
+  evidence up to its edges give the same grid bit for bit as with the dense
+  tail."""
+  scans, max_range, origin = load_scans()
+  rng = np.random.default_rng(7)
+  start = make_grid()
+  start.grid[...] = rng.uniform(-5.0, 5.0, start.grid.shape)
+  start.grid[rng.random(start.grid.shape) < 0.2] = 5.0
+  depth = [((1.0, 1.0, 0.4), np.radians(np.arange(-43.0, 44.0)), rng.uniform(0.6, 3.0, 87),
+            rng.random(87) < 0.5) for _ in range(6)]
+
+  def lay(grid):
+    for pose, angles, ranges in scans:
+      grid.update(pose, angles, ranges, max_range, origin=origin)
+    for pose, angles, ranges, hits in depth:
+      grid.update(pose, angles, ranges, math.inf, origin=(0.08, 0.0), free_from=ranges * 0.3,
+                  graze_m=0.15, hits=hits)
+
+  sparse, dense = make_grid(), make_grid()
+  sparse.grid[...] = start.grid
+  dense.grid[...] = start.grid
+  lay(sparse)
+  monkeypatch.setattr(om, "add_evidence", lambda g, c, w, lo, hi: _dense(g, c, w, lo, hi))
+  lay(dense)
+  assert np.array_equal(_bits(sparse.grid), _bits(dense.grid))
+  assert not np.array_equal(sparse.grid, start.grid)
+
+
+def test_a_grid_with_no_flat_view_is_refused_never_written_into_a_copy():
+  """#755: `add_evidence` writes through a flat view, which `reshape` makes only where the strides
+  allow; of every other row (or a transposed grid) it makes a COPY, and a scan's evidence was lost
+  without a word. (Of every other column it views: refused all the same, C-contiguous or nothing.)"""
+  grid = np.zeros((80, 60))[::2]
+  with pytest.raises(ValueError, match="C-contiguous"):
+    om.add_evidence(grid, np.array([3, 4, 31]), np.array([L_OCC, L_OCC, L_FREE]), -5.0, 5.0)

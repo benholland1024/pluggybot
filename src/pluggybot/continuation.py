@@ -109,8 +109,9 @@ MAPS_DROPPED = ("the map I had could hold a room laid a second time, half a metr
 #: the clock, its pack, its deaths and its jobs with it.
 BODY_CHANGED = "I have a new body since then"
 #: ...and why where a robot's senses are not the ones it was saved with
-#: (`Body.sensors`, #837): a DRAFT for Ben, met only where a save of one
-#: stack is carried on by the other, which nothing served does.
+#: (`Body.sensors`, #837): a DRAFT for Ben, met where a served world's
+#: `$PLUGGY_SENSORS` changes across a restart (`serve.py`); one of the other
+#: head is refused by its fingerprint and told the world changed.
 SENSES_CHANGED = "my senses are not the ones I had then"
 #: The quadrupeds' served pack, Wh (12S1P Molicel P45B; `quadruped-final`):
 #: the one other body's world in the house (`home_quad`), so the pack its

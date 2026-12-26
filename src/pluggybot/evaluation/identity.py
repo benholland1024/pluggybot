@@ -134,7 +134,9 @@ def build_identity(world: str, *, arm: str, model: str | None = None,
                    constitutions: dict | None = None,
                    eyes: str | None = None,
                    body: dict | None = None,
-                   effort: str | None = None) -> dict:
+                   effort: str | None = None,
+                   sensors: str | None = None,
+                   head: str | None = None) -> dict:
   """WHICH BUILD produced a stream (issue #132; docs/Evaluation.md §5).
 
   The deployed world is an observatory rather than an experiment -- one
@@ -199,4 +201,10 @@ def build_identity(world: str, *, arm: str, model: str | None = None,
     # ...and WHICH BODY (issue #387): the humanoid and the policies it
     # walks and gets up on (`body_identity`).
     **({"body": dict(body)} if body else {}),
+    # ...and WHICH SENSES fed the robots and WHICH HEAD they wore (#837):
+    # ABSENT under the LIDAR's, on the rung's terms, so every stream of the
+    # LIDAR era keeps its header -- and the world's hash cannot say the head
+    # (it hashes the files, and the head is built at load).
+    **({"sensors": sensors} if sensors and sensors != "lidar" else {}),
+    **({"head": head} if head and head != "lidar" else {}),
   }

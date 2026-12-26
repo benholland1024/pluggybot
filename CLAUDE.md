@@ -685,7 +685,10 @@ name you change, and read the rules it finds.
   `PLUGGY_BATTERY_WH`, `PLUGGY_RESERVE_WH`, `PLUGGY_MAX_SIM_TIME` (a RUN's
   budget), `PLUGGY_BOARDS`, `PLUGGY_LEDGER`, `PLUGGY_WORLD_STATE` (`world.npz`
   on the volume; unset → every start from XML), `PLUGGY_BODY` (unset or
-  `humanoid`, the one body; the site's compose names it), `PLUGGY_ROBOT_NAME`
+  `humanoid`, the one body; the site's compose names it), `PLUGGY_SENSORS` /
+  `PLUGGY_HEAD` (#837; unset → the LIDAR's stack on the LIDAR's head, the
+  header saying nothing; a camera head alone flies on its cameras; a camera
+  head fed by the LIDAR or an unknown name REFUSES to start), `PLUGGY_ROBOT_NAME`
   (unset → `"Pluggy"`), `PLUGGY_NEAR_FIELD` (unset → on), `PLUGGY_LOOK` (unset
   → on), `PLUGGY_CONSTITUTION` / `PLUGGY_CONSTITUTION_2` (an unknown name
   REFUSES to start), `PLUGGY_PAIR` / `PLUGGY_ERRAND_2` / `PLUGGY_ROBOT_NAME_2`,

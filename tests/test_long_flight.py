@@ -37,7 +37,7 @@ def _life(at=(0.0, 0.0), walk=None):
 
   body = SimpleNamespace(true_pose=lambda: (at[0], at[1], 0.0), go_to_routine=go_to_routine, last_drive=None,
                          grid=SimpleNamespace(grid=np.zeros((3, 3))), match_counts={"walls_turn": 2},
-                         mission=SimpleNamespace(_planning_grid=lambda: np.ones((3, 3))),
+                         mission=SimpleNamespace(_planning_grid=lambda: np.ones((3, 3)), placing_log=[]),
                          belief_events=collections.deque(maxlen=16))
   me = SimpleNamespace(data=data, body=body)
   rec = SimpleNamespace(trace=_Trace(), now=lambda: round(data.time, 3))
@@ -69,8 +69,11 @@ def test_every_belief_event_reaches_the_trace_however_many_a_leg_raises():
   hook()
   got = [r["seq"] for r in rec.trace.rows if r.get("e") == "belief"]
   assert got == list(range(1, 41))
-  # ...and the flight reads them so: the hook is on the robot's step hooks
-  assert "step_hooks.append(Events(me, rec))" in inspect.getsource(lf.fly)
+  # ...and the flight reads them so: the hook is on the robot's step hooks,
+  # in the world built afresh after a restart too
+  setup = inspect.getsource(lf._setup)
+  assert "events = Events(me, rec)" in setup and "step_hooks.append(events)" in setup
+  assert inspect.getsource(lf.fly).count("_setup(me, rec") == 2
 
 
 def test_a_leg_the_flights_bound_closes_still_writes_its_end_map_and_verdicts():
@@ -171,8 +174,95 @@ def test_a_doorway_shut_as_the_planner_grows_it_is_read_off_the_grid_it_plans_on
   assert "doorways seen 1, shut 0 (grown 1)" in capsys.readouterr().out
 
 
+def test_a_fall_and_a_restart_in_one_flight_are_refused_before_anything_is_built(tmp_path, monkeypatch):
+  """C71's review: the push is the instrument's. A save taken inside it
+  carried `xfrc_applied` into the world built afresh, which had no shove
+  to finish or zero it -- nor any to push where its gate came after the
+  save."""
+  import pytest
+  built = []
+  monkeypatch.setattr(sr, "build", lambda *a, **kw: built.append(a))
+  with pytest.raises(ValueError, match="fly apart"):
+    lf.fly("cameras", 0, tmp_path, lf.LEGS, "torques", "door", 1, 3)
+  assert not built and not list(tmp_path.iterdir())
+
+
+def test_a_fall_names_its_place_or_its_place_and_another_push():
+  """`--fall door:front60` (C71's refusal falls): the door's leg and gate,
+  that push; its files named apart; anything else refused."""
+  import pytest
+  leg, gate, _, _ = lf.FALLS["door"]
+  assert lf.fall_of("door") == lf.FALLS["door"]
+  assert lf.fall_of("door:front60") == (leg, gate, "front", 60.0)
+  assert lf.fall_of("door:back72.5") == (leg, gate, "back", 72.5)
+  for bad in ("attic", "door:up60", "door:front", "door:frontx"):
+    with pytest.raises(ValueError):
+      lf.fall_of(bad)
+  assert lf.stem("cameras", "torques", 3, "door:front60") == "long.cameras.torques.3.fall-door-front60"
+  assert lf.stem("cameras", "torques", 3, "door") == "long.cameras.torques.3.fall-door"
+
+
+def _keeper_fakes(monkeypatch):
+  from pluggybot import continuation
+  moving: dict = {}
+  monkeypatch.setattr(continuation, "_moving", lambda life: moving.get(life.root, []))
+  act = SimpleNamespace(name="station_house", part=None)
+  act.part_way = lambda data, living: act.part if "pluggybot" in living else None
+  me = SimpleNamespace(root="pluggybot", dead=None, resets=[], activities=[act], data=None)
+  other = SimpleNamespace(root="r2_pluggybot", dead=None, resets=[], activities=None, data=None)
+  return moving, act, me, other
+
+
+def test_the_restart_saves_only_where_the_served_keeper_would(monkeypatch):
+  """C71's review: the restart's save took none of the keeper's guards.
+  Not where a living body is mid-move, nor an activity part-way for a
+  living robot, nor in the step a death or a stand-up landed in; a dead
+  robot's posture holds nothing (`continuation.Keeper`)."""
+  moving, act, me, other = _keeper_fakes(monkeypatch)
+  landing = lf.Landing([me, other])
+  landing()
+  assert lf._save_ready([me, other], landing) == []
+  moving["pluggybot"] = ["getting up"]
+  assert lf._save_ready([me, other], landing) == ["pluggybot: getting up"]
+  moving.clear()
+  act.part = "a plug in a hand"
+  assert lf._save_ready([me, other], landing) == ["station_house: a plug in a hand"]
+  act.part = None
+  me.resets.append("reset")
+  landing()
+  assert lf._save_ready([me, other], landing) == ["a death or a stand-up landed"]
+  landing()
+  assert lf._save_ready([me, other], landing) == []
+  other.dead, moving["r2_pluggybot"] = {"cause": "stuck"}, ["getting up"]
+  landing()
+  assert lf._save_ready([me, other], landing) == ["a death or a stand-up landed"]
+  landing()
+  assert lf._save_ready([me, other], landing) == []
+
+
+def test_the_restart_reads_the_keepers_guards_before_it_captures():
+  """...and the one line of wiring: the save is held for `_save_ready`
+  before `continuation.capture`, its `saved` row saying whether it was
+  clean."""
+  src = inspect.getsource(lf.fly)
+  assert src.index("_save_ready(") < src.index("continuation.capture(")
+  assert "clean=not unclean" in src
+
+
+def test_every_placing_entry_reaches_the_trace_and_leaves_the_list():
+  """A placing window's log (`HumanoidMission.placing_log`) drained into the
+  trace each step, in order, as `placing` rows."""
+  me, rec, _ = _life()
+  hook = lf.Events(me, rec)
+  me.body.mission.placing_log.extend([{"t": 1.0, "kind": "open"}, {"t": 2.0, "kind": "fit"}])
+  hook()
+  assert [r["kind"] for r in rec.trace.rows if r.get("e") == "placing"] == ["open", "fit"]
+  assert me.body.mission.placing_log == []
+
+
 def test_a_head_not_the_lidars_flies_into_files_of_its_own():
   """A camera head's flight (#837) is named apart from the LIDAR head's of the
   same arm, ankle rule and draw; the LIDAR head's keeps its name."""
   assert lf.flight_name("cameras", "torques", 0) == "long.cameras.torques.0"
   assert lf.flight_name("cameras", "torques", 0, "cameras") == "long.cameras.torques.0.cameras"
+  assert lf.stem("cameras", "torques", 3, "door", head="cameras") == "long.cameras.torques.3.cameras.fall-door"

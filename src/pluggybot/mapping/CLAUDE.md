@@ -29,6 +29,17 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   the range noise read a near wall as a graze, and so did an edge's jump; and
   the one way where only one reads (a graze's far ray has a miss beside it).
 
+- ⚠ **A SCAN'S EVIDENCE IS ADDED AND CLIPPED OVER THE RUN OF FLAT CELLS IT
+  TOUCHED, BIT FOR BIT THE WHOLE GRID'S ADD AND CLIP** (#755;
+  `add_evidence`, `tests/test_grid_vectorization.py`): the whole-grid passes
+  were ~3 ms of a 5.5 ms depth frame on the served house's grid. ⚠ Never
+  `np.unique` (slower than the passes on a 40k grid) nor `np.add.at` (it
+  rounds each weight into the cell in turn), and nothing else may leave a
+  cell outside ±5 or at -0.0: an untouched cell is never clipped again. ⚠ It
+  and the low layer's floor pass write through `flat_view`, which refuses a
+  layer that is not C-contiguous: `reshape` copies one, and the writes were
+  lost.
+
 ## The scan matcher (`scan_match.py`, #386; SimNotes, "The map stays true under drift")
 
 - ⚠ **Under `sensors="cameras"` there is no matcher and no scan** (#837;
@@ -234,6 +245,54 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `matched` as `walls_<why>`); a turn of `WALLS_TOLD_RAD` (1 deg) or more is a
   `walls` belief event, a `drift` row. Its state rides `kept_state`
   (`wallHeading`).
+
+## Placed again after a fall (`placing.py`, #837 lane C; SimNotes, "Placed again after a fall")
+
+- ⚠ **Under `sensors="cameras"` alone, opened as a get-up stands**
+  (`HumanoidMission._open_placing`, from `_stood_up`); under the LIDAR
+  `HumanoidMission.placing` is always None and nothing of it runs.
+- ⚠ **Nothing is laid into the map while a window is open** (`_fold_map`):
+  laid at the belief the get-up moved, every wall seen went in twice
+  (450-1,000 cells a fall until a fix dropped the map).
+- ⚠ **A window's wall point stands above the frame's OWN floor, never above
+  the IMU's level** (`placing.above_floor`, in `_placing_step` alone): a
+  get-up leaves the attitude 1.5-3 deg off, the floor 2-4 m out then reads in
+  the wall band, and a fit on it moved a belief 0.25 m the wrong way. A frame
+  with fewer than `FLOOR_MIN_N` floor points gives the window nothing. ⚠ The
+  map (`_fold_map`), the walls' heading and the planner's layer still level
+  by the IMU alone.
+- ⚠ **The belief moves only along a way the fit fixes** (`Window._judge`:
+  the peak's spread under `TIGHT_SD_M`, no rival over `RIVAL_SHARE` further
+  than `RIVAL_AXIS_M` along it, `MIN_ON_WALLS` points on walls, the best not
+  on the search square's edge, whatever way is judged), as a `relocated`
+  belief event -- the LIDAR's word on the wire, never a new one; the heading
+  is the walls' (`walls.py`), never the fit's, so its turns are tried about
+  where the belief stands (`Window.fit`'s `about`: about the window's centre,
+  the offset took up the turn's swing, 13 cm at 5 m), and a walls turn while a
+  window is open turns its gathered points with the belief
+  (`Window.turned`, about where the belief stands). ⚠ An untypical get-up
+  leaves the belief where the fall began and searches `WIDE_HALF_M` round
+  it, NEVER round the back fall's move: a front fall's body lay 1.2 m from
+  that move, and a wall aliased 1.8 m behind won the fit (C71's
+  door:front90). ⚠ A narrow window whose best lands on its edge widens to
+  `WIDE_HALF_M` (`Window.widen`): the gate let in a body 0.51 m from the
+  move, and a corridor ran its best to the edge every fit.
+- ⚠ **The get-up's move (`GETUP_M`) is a measured constant of a back fall's
+  get-up**, applied only where `placing.typical` reads the get-up as that
+  kind off the robot's own IMU and clock (`_fallen_at`, set in `_fell`),
+  never off the fall row; its numbers are draws 0-9's, never a judgment's.
+- ⚠ It closes when both ways are fixed, at a station's look (one that agrees,
+  `HumanoidBody._fix_at`'s no-move branch; one that moves the belief, through
+  `forget_map`), or at its bound (`BOUND_M`, `BOUND_S`), and the map is laid
+  again. A second fall closes it (`fell`) and opens it afresh, and a warp
+  (`HumanoidBody.start_at`: `unclip` keeps the map) closes it and forgets
+  the fall it read: its points were placed at the old belief. ⚠ None opens
+  over a map with fewer wall cells round it than `MIN_ON_WALLS` (the move
+  still applies): it could only end at the bound, the map held for nothing.
+- ⚠ The window and the fall it read ride a restart (`placing`,
+  `placingPoints`, `fallenAt`), restored only with the map it fits to, its
+  field laid out round where it opened (`fieldAt`): laid round a moved centre
+  it fits otherwise.
 
 ## Walking into the unknown, and places
 
