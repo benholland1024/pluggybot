@@ -55,7 +55,7 @@ def test_a_floor_point_votes_down_what_was_laid_standing_never_an_overhang_or_a_
       _laid(g, store, bottom)
     store.fold(_pts(*AT, [0.0]), (0.0, 0.0, 0.0), BAND, FLOOR_Z)
     assert g.grid[_cell(g, *AT)] == (4.0 - FLOOR_VOTE if voted else 4.0), bottom
-    assert math.isfinite(store.ground[_cell(g, *AT)])
+    assert store.votes == int(voted) and math.isfinite(store.ground[_cell(g, *AT)])
 
 
 def test_a_cell_the_frame_hits_in_the_band_keeps_its_evidence():

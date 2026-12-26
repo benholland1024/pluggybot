@@ -29,6 +29,8 @@ class HeightStore:
     shape = grid.grid.shape
     self.ground = np.full(shape, np.nan, dtype=np.float16)
     self.bottom = np.full(shape, np.inf, dtype=np.float16)
+    #: Cells voted down since it was built, for the instruments (never saved)
+    self.votes = 0
 
   def fold(self, points: np.ndarray, pose, band: tuple[float, float], floor_z: float,
            wall_walk: np.ndarray | None = None, walked_m: float = 0.0, fresh_m: float = 0.0,
@@ -63,6 +65,7 @@ class HeightStore:
     if only_old and wall_walk is not None:
       keep &= wall_walk.flat[cells] < walked_m - fresh_m
     voted = cells[keep]
+    self.votes += len(voted)
     # ...the voted cells alone (a pass over the served house's grid is a millisecond a frame)
     g.grid.flat[voted] = np.maximum(g.grid.flat[voted] - vote, -5.0)
     return voted

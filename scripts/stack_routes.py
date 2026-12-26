@@ -518,6 +518,9 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar") -> 
       end["judgeBoxCasts"] = sum(1 for _, near, _ in mi.judge_log if near is not None)
     for r in mi.net_log:
       trace.write(e="net", **r)
+    if getattr(mi, "height", None) is not None:
+      # ...#633's spike (A58): the cells each robot's store voted down, the flier's first
+      end["heightVotes"] = [life.body.mission.height.votes for life in (me, other)]
     trace.write(end=end)
   except Exception as e:                          # a flight's crash is its end
     import traceback

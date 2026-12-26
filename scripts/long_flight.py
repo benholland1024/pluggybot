@@ -55,6 +55,7 @@ import gzip
 import json
 import math
 import multiprocessing as mp
+import os
 import pathlib
 import sys
 import time
@@ -290,7 +291,10 @@ def _leg_end(me, rec, maps: dict, i: int, t0: float, result, words: str) -> None
   tx, ty, _ = me.body.true_pose()
   rec.trace.write(e="legEnd", i=i, t=rec.now(), simS=round(float(me.data.time) - t0, 2),
                   result=result if isinstance(result, (bool, str, type(None))) else str(result),
-                  words=words, trueAt=[round(tx, 3), round(ty, 3)])
+                  words=words, trueAt=[round(tx, 3), round(ty, 3)],
+                  # ...#633's spike (A58): the cells its store has voted down so far
+                  **({"heightVotes": me.body.mission.height.votes}
+                     if getattr(me.body.mission, "height", None) is not None else {}))
   maps[f"grid_{i}"] = me.body.grid.grid.astype(np.float32).copy()
   maps[f"plan_{i}"] = np.asarray(me.body.mission._planning_grid(), dtype=np.float32).copy()
   rec.trace.write(e="counts", i=i, counts=dict(me.body.match_counts))
@@ -421,7 +425,10 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "fall": None if not fall else dict(zip(("leg", "gate", "way", "ns"), FALLS[fall])),
                     "laps": laps, "restartAfter": restart_after, "charge": charge,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
-                    **({} if head == "lidar" else {"head": head})})
+                    **({} if head == "lidar" else {"head": head}),
+                    # ...and #633's spike where the environment asks for it (A58)
+                    **({"height": os.environ["PLUGGY_HEIGHT_STORE"]}
+                       if os.environ.get("PLUGGY_HEIGHT_STORE") else {})})
   maps: dict = {}
   wall0 = time.time()
   fall_rows: list = []
