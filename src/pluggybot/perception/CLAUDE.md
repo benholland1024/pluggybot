@@ -32,6 +32,19 @@ tag watched (`watch.py`) too.
   `judge_log` alone, which nothing under `src/` reads (a test reads every use);
   its safety net (`net=True`, an instrument's, never served) answers only the
   front stop's box and a step's and a bow's room, each said in `net_log`.
+- ⚠ **WITH NO LIDAR THE OTHER ROBOT IS FOUND IN THE DEPTH, NEVER NAMED BY THE
+  SIM** (#837 lane B; `peers.py`, `HumanoidMission._found_peers`,
+  `Body.placed`, `tests/test_peer_by_camera.py`; SimNotes, "The other robot by
+  camera"): under "cameras" the D435 splits no pixel by geom; a body is looked
+  for where the robot's WORD and the offset its last sighting taught put it,
+  and its whole cluster, feet to head, leaves the map for the drive. ⚠ An
+  offset is taught only by a level frame on its feet, and goes at either
+  belief's jump; a down word or this robot's own fall loosens the gate to
+  1.5 m until it is seen. ⚠ Kept off the map UNSEEN (root "", nobody seen):
+  two bodies alike in a gate (neither taken: a wrong find teaches a wrong
+  offset), one plugged in pressed to its station, and while a robot is
+  unaccounted every body near its word on floor the map does not hold solid.
+  ⚠ Under "lidar" none of it runs.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,
   `Lidar.band`'s `drop`): every return within 0.16 m of a grip that reads held
