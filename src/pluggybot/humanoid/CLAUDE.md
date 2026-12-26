@@ -293,7 +293,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   bit); ⚠ with no LIDAR also every body its D435's look found and named
   nobody, where the camera saw it (`unnamed_seen`: a first sighting not yet
   held, both of two alike in a gate; SimNotes, "The other robot by camera"),
-  or a robot first seen as the move begins is kept off by no arm. A reach's
+  or a robot first seen as the move begins is kept off by no arm, and one
+  plugged in or a fresh track's that the look missed at its word as this
+  robot places it; never one down or dead. A reach's
   way out and home; a withdraw's way home, judged before #669's
   let-go from where it begins (its line out, 8 cm, first): the first way that
   keeps clear and dips no deeper over the work, else the verb is refused

@@ -696,8 +696,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: saw a body it named nobody (`unnamed_seen`).
     self._looked: tuple[float, frozenset, tuple] | None = None
     #: With no LIDAR, the newest periodic D435 frame's time and where in this
-    #: robot's map it found a body it gave no robot's name (`_found_peers`):
-    #: a first sighting not yet held, or two bodies alike in one gate.
+    #: robot's map it kept a body off and gave it no robot's name
+    #: (`_found_peers`): a first sighting not yet held, two bodies alike in
+    #: one gate, a robot plugged in or one a fresh track places that the frame
+    #: missed -- never one down or dead (`keep_out`'s rule).
     self.unnamed_seen: tuple[float, list] | None = None
     #: Whether an arm waits for its way now (`arm_wait_routine`): busy,
     #: never asked aside (`HumanoidWay._busy`).
@@ -1318,7 +1320,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     LOOK FOUND AND NAMED NOBODY (`look_round`, `unnamed_seen`), where the
     camera saw it: one first seen in the look holds no three frames, and no
     arm kept off it (#837 lane B's review); of two bodies alike in one
-    gate, both -- furniture kept off is no harm, named it teaches wrong."""
+    gate, both -- furniture kept off is no harm, named it teaches wrong; and
+    a robot plugged in, or one a fresh track places that the look missed,
+    where its points were kept off: at its word as this robot places it."""
     look = self._looked
     unnamed = look[2] if look is not None and look[0] == float(self.data.time) else ()
     if not seen and not unnamed:
@@ -2083,24 +2087,31 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       got = find(pts[free], *looked)
       keep = (PLUGGED_KEEP_M if kc.plugged is not None
               else TRACK_KEEP_M if track.fresh(t) else None)
+      up = not (kc.down or kc.dead)
       if got is None and keep is not None:
         q = pts[free]
-        take(free[(np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= keep)
-                  & (q[:, 2] >= FOOT_Z) & (q[:, 2] <= Z_HI)], "")
+        near = free[(np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= keep)
+                    & (q[:, 2] >= FOOT_Z) & (q[:, 2] <= Z_HI)]
+        take(near, "")
+        if len(near) and up:
+          # a hand keeps off it where it was kept: its word as THIS robot places it
+          # (`track.place`, this robot's map, its own belief's error riding it)
+          unnamed.append((gx, gy))
       elif got is None:
         if track.loose:
           unaccounted.append((kc, track, gate))
       elif got[0] is None:
         self.peer_ambiguities += 0 if quiet else 1
         take(free[got[1]], "")
-        unnamed.extend(on_map(*p) for p in alike(pts[free], *looked))
+        if up:
+          unnamed.extend(on_map(*p) for p in alike(pts[free], *looked))
       else:
         if learn and track.at is None:
           track.candidate(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
         elif learn:
           track.saw(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
         take(free[got[1]], kc.root if track.at is not None else "")
-        if track.at is None:
+        if track.at is None and up:
           unnamed.append(on_map(*got[0]))
     blobs = []
     rows_n, cols_n = self.grid.grid.shape

@@ -17190,8 +17190,12 @@ one (`keep_out`); before the first-sighting rule that frame named it. Now the
 arm keeps off every body the look found and named nobody, where the camera
 saw it (`unnamed_seen`), teaching no offset: a first sighting not yet held,
 and both of two bodies alike in one gate (furniture kept off costs a way at
-most; named, it teaches a wrong offset). Pinned on a made-up frame; the pair
-set flies no hand work beside a robot, so none of its numbers show it.
+most; named, it teaches a wrong offset); and where a robot plugged in, or one
+a fresh track places that the look missed, had its points kept off, at its
+word as this robot places it (the track's offset on it, this robot's belief's
+error riding it). Never one down or dead, as for one seen. Pinned on made-up
+frames; the pair set flies no hand work beside a robot, so none of its
+numbers show it.
 
 **Where it is blind.** A robot side on within 0.14 m of a wall joins it in one
 cluster and is not found (mapped, unless it is plugged in). A word off by more
