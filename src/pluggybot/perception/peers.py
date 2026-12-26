@@ -35,25 +35,42 @@ SPAN_STANDING_M = 0.45
 SPAN_LYING_M, TOP_LYING_M = 1.4, 0.7
 #: The camera sees the near surface: the body's middle lies this far on along the ray.
 PUSH_M = 0.10
-#: Points this near the placement, at a body's heights, are its own.
+#: The points searched reach this far past the gate: a body's whole width.
 MEMBER_M = 0.40
+#: Under this is the floor (its noise 3 cm at 3 m); a found body's own points
+#: run from here up, its feet with them: the lowest a frame folds into the
+#: layer (`LOW_MIN_Z`, 0.08 m) is above it.
+FOOT_Z = 0.04
+#: A robot that says it is plugged in stands where the station's fix put it
+#: (its word right to centimetres): pressed to the station, its points join
+#: the station's and no body is found, so the points this near its word are
+#: its own all the same -- out of the map, into the drive -- and no sighting.
+PLUGGED_KEEP_M = 0.35
+#: What a robot's word says to look for: standing; lying (down: fallen or
+#: getting up); either (dead and not down: a death leaves the body as it stood).
+SHAPES = ("standing", "lying", "either")
 
 
-def find(points: np.ndarray, gate: tuple[float, float], radius: float,
-         lying: bool = False) -> tuple[np.ndarray, np.ndarray] | None:
-  """The body nearest `gate` among `points` -- the robot frame (x ahead, y
-  left, z over the floor), every pixel the part returned -- whose middle
-  lies within `radius` of it: joined in `VOXEL_M` cells, standing or (where
-  its word says it is down) lying. Returns its placement (x, y) and which
-  rows of `points` are its own, or None."""
-  if not len(points):
-    return None
-  band = (points[:, 2] >= Z_LO) & (points[:, 2] <= Z_HI)
-  near = band & (np.hypot(points[:, 0] - gate[0], points[:, 1] - gate[1]) <= radius + MEMBER_M)
-  p = points[near]
-  if len(p) < MIN_POINTS:
-    return None
-  idx = np.floor((p - p.min(axis=0)) / VOXEL_M).astype(np.int64)
+def shape_for(down: bool, dead: bool) -> str:
+  return "lying" if down else "either" if dead else "standing"
+
+
+def _body_like(q: np.ndarray, shape: str) -> bool:
+  span = float((np.percentile(q[:, :2], 95, axis=0) - np.percentile(q[:, :2], 5, axis=0)).max())
+  top = float(np.percentile(q[:, 2], 98))
+  standing = span <= SPAN_STANDING_M and top >= TOP_STANDING_M
+  lying = span <= SPAN_LYING_M and top <= TOP_LYING_M
+  return {"standing": standing, "lying": lying, "either": standing or lying}[shape]
+
+
+def _nearest(p: np.ndarray, gate, radius: float, shape: str, voxel: float):
+  """The body-like cluster of `p` (joined in `voxel` cells, 26-connected:
+  two cells reach 0.14 m, so a body nearer a wall, side on, joins it and is
+  found nowhere) whose middle is
+  nearest `gate` within `radius`: its middle, its points' cells and the
+  cells' origin, or None."""
+  o = p.min(axis=0)
+  idx = np.floor((p - o) / voxel).astype(np.int64)
   grid = np.zeros(idx.max(axis=0) + 1, bool)
   grid[idx[:, 0], idx[:, 1], idx[:, 2]] = True
   lab, n = ndimage.label(grid, structure=np.ones((3, 3, 3)))
@@ -66,17 +83,41 @@ def find(points: np.ndarray, gate: tuple[float, float], radius: float,
     q = p[of == k]
     mid = np.median(q[:, :2], axis=0)
     d = math.hypot(mid[0] - gate[0], mid[1] - gate[1])
-    if d > radius or d >= best_d:
-      continue
-    span = float((np.percentile(q[:, :2], 95, axis=0) - np.percentile(q[:, :2], 5, axis=0)).max())
-    top = float(np.percentile(q[:, 2], 98))
-    if (span <= SPAN_LYING_M and top <= TOP_LYING_M) if lying else (
-        span <= SPAN_STANDING_M and top >= TOP_STANDING_M):
-      best, best_d = mid, d
-  if best is None:
+    if d <= radius and d < best_d and _body_like(q, shape):
+      best, best_d = (mid, idx[of == k, :2], o), d
+  return best
+
+
+def find(points: np.ndarray, gate: tuple[float, float], radius: float,
+         shape: str = "standing") -> tuple[np.ndarray, np.ndarray] | None:
+  """The body nearest `gate` among `points` -- the robot frame (x ahead, y
+  left, z over the floor), every pixel the part returned -- whose middle
+  lies within `radius` of it, of the `shape` its word says (`SHAPES`):
+  joined in `VOXEL_M` cells. Returns its
+  placement (x, y) and which rows of `points` are its own -- every point
+  from `FOOT_Z` to `Z_HI` over its cells or the cells beside them, never a
+  disc's -- or None."""
+  if not len(points):
     return None
-  place = best + PUSH_M * best / max(1e-6, float(np.hypot(*best)))
-  members = band & (np.hypot(points[:, 0] - place[0], points[:, 1] - place[1]) <= MEMBER_M)
+  band = (points[:, 2] >= Z_LO) & (points[:, 2] <= Z_HI)
+  near = band & (np.hypot(points[:, 0] - gate[0], points[:, 1] - gate[1]) <= radius + MEMBER_M)
+  p = points[near]
+  if len(p) < MIN_POINTS:
+    return None
+  got = _nearest(p, gate, radius, shape, VOXEL_M)
+  if got is None:
+    return None
+  mid, cells, o = got
+  place = mid + PUSH_M * mid / max(1e-6, float(np.hypot(*mid)))
+  # ...its own: over its cells and the ring beside them, feet to head
+  cols = np.zeros(cells.max(axis=0) + 3, bool)
+  cols[cells[:, 0] + 1, cells[:, 1] + 1] = True
+  cols = ndimage.binary_dilation(cols, structure=np.ones((3, 3), bool))
+  at = np.floor((points[:, :2] - o[:2]) / VOXEL_M).astype(np.int64) + 1
+  inside = ((points[:, 2] >= FOOT_Z) & (points[:, 2] <= Z_HI) & (at >= 0).all(axis=1)
+            & (at[:, 0] < cols.shape[0]) & (at[:, 1] < cols.shape[1]))
+  members = np.zeros(len(points), bool)
+  members[inside] = cols[at[inside, 0], at[inside, 1]]
   return place, members
 
 

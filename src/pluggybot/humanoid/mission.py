@@ -65,7 +65,7 @@ from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
-from pluggybot.perception.peers import PeerTrack, find
+from pluggybot.perception.peers import FOOT_Z, PLUGGED_KEEP_M, Z_HI, PeerTrack, find, shape_for
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -1177,12 +1177,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """With no LIDAR (#837), whom one D435 frame saw and where, kept as a
     scan's sighting is (`Navigator._sighted`): each other robot with points
     in it by its root (`seen_t`), the frame's time (`scanned_t`) and those
-    points flattened from its pelvis (`peer_returns`) -- ⚠ ON THE SIM'S WORD
-    FOR WHOSE BODY A RAY MET (the geom, as the LIDAR's split is), inside the
-    camera's own cone, range and dropout; never a head-height reading
-    (`over_returns`). Returns the roots seen."""
+    points flattened from its pelvis (`peer_returns`) -- ⚠ AS THE CAMERA
+    FOUND IT (`_found_peers`, by root; one kept off unseen, root "", is
+    nobody seen), never the sim's word for whose body a ray met; never a
+    head-height reading (`over_returns`). Returns the roots seen."""
     peers = frame.peers
-    roots = (frozenset() if not len(peers) else frozenset(str(r) for r in frame.peer_roots)
+    roots = (frozenset() if not len(peers) else frozenset(str(r) for r in frame.peer_roots if r)
              if len(frame.peer_roots) else
              frozenset(self.peer_root_of[int(g)] for g in np.unique(frame.peer_geoms)
                        if int(g) in self.peer_root_of))
@@ -1486,6 +1486,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                "level": self._frame_level}
       arrays.update(frameZ=f.z, framePoints=f.points, framePeers=f.peers,
                     framePeerGeoms=f.peer_geoms)
+      if len(f.peer_roots):
+        arrays["framePeerRoots"] = np.array(f.peer_roots, dtype=str)
     o, trunk = self.odo, self.stand.trunk
     drivers = {}
     for name, drv in (("stand", self.stand), ("walk", self.walker), ("getup", self.getup)):
@@ -1628,7 +1630,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._frame = DepthFrame(z=arrays["frameZ"], points=arrays["framePoints"],
                                self_fraction=float(frame["self"]),
                                peers=arrays["framePeers"],
-                               peer_geoms=np.asarray(arrays["framePeerGeoms"], dtype=np.int32))
+                               peer_geoms=np.asarray(arrays["framePeerGeoms"], dtype=np.int32),
+                               peer_roots=np.array(arrays.get("framePeerRoots", ()), dtype=object))
       self._frame_t, self._frame_used_t = float(frame["t"]), float(frame["used"])
       self._frame_level = bool(frame["level"])
     # ...a save from before #717 saw nothing at its knees, nor at its head
@@ -2002,7 +2005,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     it, carried by the offset its last sighting taught (`PeerTrack`); found,
     its points leave the frame's for its peer channel (`peers`, by root in
     `peer_roots`) -- out of the map and the layer, into the drive -- and the
-    sighting is kept. ⚠ The gate is as wide as an unseen robot's
+    sighting is kept -- ⚠ taught only by a frame taken on its feet and
+    level (`maps`' rule), split all the same. ⚠ The gate is as wide as an unseen robot's
     (`peers.GATE_UNSEEN_M`) while the word says it is not standing: a fall moves the
     body and not its belief. ⚠ The offset goes when either belief jumps: this
     robot's (`odo.corrected`, `KNEE_JUMP_M`) or the other's (its word moving
@@ -2012,6 +2016,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return frame
     x, y, th = self.pose
     c, s = math.cos(th), math.sin(th)
+    # ...a sighting teaches the offset only from a frame the map would take
+    learn = self.legs != "getup" and self.level()
     pts = frame.points
     taken = np.zeros(len(pts), bool)
     found, roots = [], []
@@ -2025,15 +2031,24 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       gate = (c * (gx - x) + s * (gy - y), -s * (gx - x) + c * (gy - y))
       radius = track.radius(kc.word, self.walked_m)
       free = np.flatnonzero(~taken)
-      got = find(pts[free], gate, radius, lying=bool(kc.down or kc.dead))
-      if got is None:
+      got = find(pts[free], gate, radius, shape_for(bool(kc.down), bool(kc.dead)))
+      if got is None and kc.plugged is not None:
+        # ...pressed to the station: its own all the same, unseen (root "")
+        q = pts[free]
+        mine = ((np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= PLUGGED_KEEP_M)
+                & (q[:, 2] >= FOOT_Z) & (q[:, 2] <= Z_HI))
+        root = ""
+      elif got is None:
         continue
-      (px, py), mine = got
-      track.saw(t, (x + c * px - s * py, y + s * px + c * py), kc.word, self.walked_m, corrected)
+      else:
+        (px, py), mine = got
+        root = kc.root
+        if learn:
+          track.saw(t, (x + c * px - s * py, y + s * px + c * py), kc.word, self.walked_m, corrected)
       rows = free[mine]
       taken[rows] = True
       found.append(pts[rows])
-      roots += [kc.root] * len(rows)
+      roots += [root] * len(rows)
     if not found:
       return frame
     return DepthFrame(z=frame.z, points=pts[~taken], self_fraction=frame.self_fraction,
