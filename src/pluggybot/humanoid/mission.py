@@ -2528,7 +2528,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     floor_at = self._wall_floor(points)
     band = (z >= floor_at) & (z <= LOW_MAX_Z)
     # ...one from `LOW_MIN_Z` up that its wall floor refuses is no wall and no
-    # floor: its ray ends a cell short of it, laying nothing -- run on to the
+    # floor: its ray ends short of its cell, laying nothing -- run on to the
     # floor behind, it cleared a box laid from nearer (none at the part's figure)
     unsure = (z >= LOW_MIN_Z) & (z < floor_at)
     use = band | unsure | (z < FLOOR_Z)
@@ -2546,8 +2546,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     key = np.where(over, r, np.where(walled[inv], np.inf, -r))
     order = np.lexsort((key, inv))
     pick = order[np.unique(inv[order], return_index=True)[1]]
+    # ...a cell's diagonal short: its free stretch ends on its last sample,
+    # and one cell's side back from a far corner on a diagonal is that cell
     short = over[pick] & ~band[pick]
-    hit = self.grid.update(self.pose, a[pick], np.where(short, r[pick] - self.grid.resolution, r[pick]),
+    back = math.sqrt(2.0) * self.grid.resolution
+    hit = self.grid.update(self.pose, a[pick], np.where(short, r[pick] - back, r[pick]),
                            math.inf, origin=(ex, ey), free_from=near[inv[pick]], graze_m=GRAZE_M,
                            hits=band[pick])
     self.wall_walk.flat[hit] = self.walked_m

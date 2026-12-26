@@ -17928,7 +17928,7 @@ thing 8-19 cm high 3 m out along the axis (2.9 m ahead on the floor), 8-13
 cm at 2 m (1.6 m ahead), 8-10 cm at 1.5 m (1.0 m ahead), and nothing
 changes inside 1.15 m: the low layer, which keeps `LOW_MIN_Z`, lays such a
 thing once it is within its 1.8 m. Such a point still ends its bearing's
-ray, a cell short of it and laying nothing: dropped, the ray ran on to the
+ray, a cell's diagonal short of it and laying nothing: dropped, the ray ran on to the
 floor behind and cleared a box laid from nearer (the review's case). The
 cost: far floor behind such a return stays unknown, not free, and at the
 sheet's figure far floor points often read that high. A bias

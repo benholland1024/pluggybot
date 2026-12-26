@@ -515,3 +515,34 @@ def test_a_point_under_its_wall_floor_ends_its_ray_short_of_it_and_frees_no_box_
   for _ in range(5):
     m._fold_map(np.vstack([floor, box]))
   assert m.grid.grid[cell] == 4.0 and m.grid.grid[before] < FREE_THRESH
+
+
+def test_on_a_diagonal_the_short_ray_frees_no_corner_of_the_unsure_points_cell(mi, monkeypatch):
+  """The short ray ends a cell's DIAGONAL short of its point: a point in
+  its cell's far corner, met on a bearing 45 deg off the grid, is still in
+  that cell one side back, and its box was cleared every frame."""
+  m = mi
+  x, y, th = m.pose
+  ex, ey = m.eye_xy()
+  g = m.grid
+  E = np.array([x + ex * math.cos(th) - ey * math.sin(th), y + ex * math.sin(th) + ey * math.cos(th)])
+  W = E + 2.5 * np.array([math.cos(math.pi / 4), math.sin(math.pi / 4)])
+  cx, cy = g.world_to_cell(*W)
+  W = np.array([g.x_min + (cx + 0.9) * g.resolution, g.y_min + (cy + 0.9) * g.resolution])
+  bearing = math.atan2(*(W - E)[::-1])
+
+  def robot(pts):
+    d = pts - (x, y)
+    return np.column_stack([d @ (math.cos(th), math.sin(th)), d @ (-math.sin(th), math.cos(th))])
+
+  far = float(np.hypot(*(W - E)))
+  runs = [E + s * np.array([math.cos(bearing + da), math.sin(bearing + da)])
+          for s in np.arange(0.6, far + 0.4, 0.01) for da in (0.0,)]
+  floor = np.column_stack([robot(np.array(runs)), np.zeros(len(runs))])
+  box = np.column_stack([robot(W[None, :]), [0.12]])
+  monkeypatch.setattr(m.depth, "noise_k", SHEET_K)
+  assert (wall_floor(box, *m._eye_axis(), SHEET_K) > 0.12).all()
+  g.grid[cy, cx] = 4.0
+  for _ in range(5):
+    m._fold_map(np.vstack([floor, box]))
+  assert g.grid[cy, cx] == 4.0
