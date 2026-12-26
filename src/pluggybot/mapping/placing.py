@@ -1,0 +1,260 @@
+"""PLACED AGAIN AFTER A FALL, WITH NO LIDAR (#837 lane C; SimNotes, "Placed
+again after a fall"): no sole is planted through a get-up, so the legs count
+none of the 0.7-0.9 m it moves the body, and with no matcher nothing took it
+back but a station. Up again, the D435's level frames are fitted to the map
+laid before the fall -- and laid into it only once placed -- and the belief is
+moved along each way the walls fix (a corridor fixes its width, never its
+length).
+
+`Window` is the fit; `HumanoidMission` opens one as a get-up stands
+(`_open_placing`) and holds the map while it is open (`_fold_map`)."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from scipy import ndimage, signal
+
+from pluggybot.mapping.frontier import OCC_THRESH
+
+#: THE GET-UP'S MOVE FROM A FALL BACKWARD, m, in the frame of the heading at
+#: the fall's count (forward, left): MEASURED on the 47 typical (below) of
+#: 60 back falls of the long chain (`c71-falls`, draws 0-9, both stacks;
+#: the fall rows' truth): the body ended -0.67 m forward and +0.27 m left of
+#: where the count found it, and less this the median left over was 0.10 m
+#: (90th 0.17, worst 0.19) -- the belief, left where the fall began, 0.73.
+GETUP_M = (-0.673, 0.274)
+#: ...A TYPICAL GET-UP, the one it was measured on, told by what the robot
+#: itself knows (never its fall row): one that stood within `TYPICAL_S` of
+#: the count, turned within `TYPICAL_TURN_DEG` by the gyro, from a fall its
+#: IMU leaned toward `TYPICAL_TOWARD_DEG` at the count (its top, in its own
+#: frame: -180 straight back, -90 its right). MEASURED: the other 13 of the
+#: 60 stood in 2.9-18 s or fell another way and moved 0.30-1.44 m off the
+#: vector. The lean's bound is 15 deg wider than the fall rows' -130: the
+#: IMU's filter read 13 deg off the truth at the count (lane, draw 0).
+TYPICAL_S = 2.6
+TYPICAL_TURN_DEG = (-125.0, -70.0)
+TYPICAL_TOWARD_DEG = (-180.0, -115.0)
+#: The search's half width round the centre, m: twice the typical left-over's
+#: worst (0.19 m); and round any other get-up, its worst left-over (1.44 m).
+#: A wider window holds more false peaks (C71's probes: the door's next 0.64
+#: of the best at 1.6 m).
+TYPICAL_HALF_M = 0.40
+WIDE_HALF_M = 1.50
+#: ...and in heading, rad: the belief's heading as the get-up stood was within
+#: 1.4 deg of the truth in all 60 falls (the gyro holds it), so 2 deg; the
+#: heading itself is the walls' to turn (`walls.WallHeading`), never this.
+HALF_RAD = math.radians(2.0)
+STEP_RAD = math.radians(0.5)
+#: A wall point's weight falls off with its distance to the nearest wall cell
+#: as exp(-d^2 / 2 sigma^2): a cell is 5 cm, a D435 return at 3 m ~2 cm.
+SIGMA_M = 0.08
+#: THE PEAK: offsets scoring at least `PEAK_SHARE` of the best, weighted by
+#: what they score past it. A way is FIXED where the peak's spread along it is
+#: under `TIGHT_SD_M` and no other peak (`RIVAL_SHARE` of the best or more,
+#: `RIVAL_APART_M` or more from it) lies more than `RIVAL_AXIS_M` along it
+#: (a corridor's length is a row of rivals along it, never across it).
+#: MEASURED by C71's probes: the door's peak 0.015 by 0.07 m; the corridor's
+#: 0.035 across, 0.25+ along (cut by the search's edge).
+PEAK_SHARE = 0.95
+TIGHT_SD_M = 0.10
+RIVAL_SHARE = 0.8
+RIVAL_APART_M = 0.35
+RIVAL_AXIS_M = 0.20
+#: The fewest wall points (one a 5 cm cell) a fit is made on, and the most
+#: kept (the newest).
+MIN_POINTS = 150
+MAX_POINTS = 4000
+#: ...and the fewest ON the map's walls at the best (its score times its
+#: points) for any way to be fixed: 2.5 m of wall at one point a cell. The
+#: park's frames put 16-22 there (score 0.03 of 550-720 points) and still
+#: read a tight peak; the door's 98-258, the corridor's 85.
+MIN_ON_WALLS = 50.0
+#: A fit at most once in this, s (one is ~10-30 ms: nine FFT correlations).
+FIT_EVERY_S = 1.0
+#: THE BOUND: a window not fixed in both ways by this much walk, m, or time,
+#: s, is closed and the map laid again as before.
+BOUND_M = 10.0
+BOUND_S = 60.0
+#: The field's reach past the window, m: a D435 wall point lies within ~4 m
+#: of the eye.
+FIELD_PAST_M = 5.0
+CELL_M = 0.05
+
+
+def typical(seconds: float, turn_deg: float, toward_deg: float | None) -> bool:
+  """Whether a get-up was the kind `GETUP_M` was measured on."""
+  return (toward_deg is not None and seconds <= TYPICAL_S
+          and TYPICAL_TURN_DEG[0] <= turn_deg <= TYPICAL_TURN_DEG[1]
+          and TYPICAL_TOWARD_DEG[0] <= toward_deg <= TYPICAL_TOWARD_DEG[1])
+
+
+def getup_move(heading: float) -> tuple[float, float]:
+  """`GETUP_M` in the world, for a fall counted at `heading`."""
+  c, s = math.cos(heading), math.sin(heading)
+  f, l_ = GETUP_M
+  return c * f - s * l_, s * f + c * l_
+
+
+def thinned(points: np.ndarray) -> np.ndarray:
+  """One point a `CELL_M` cell (the first)."""
+  if not len(points):
+    return points
+  _, keep = np.unique(np.floor(points / CELL_M).astype(np.int64), axis=0, return_index=True)
+  return points[np.sort(keep)]
+
+
+class Fit:
+  """One fit: the best `offset` (dx, dy, m) and `turn` (rad) from the
+  window's centre, its `score` (the points' mean weight), how many points,
+  and each way judged: (unit vector, spread m, a rival along it, fixed)."""
+
+  def __init__(self, offset, turn, score, n, ways):
+    self.offset, self.turn, self.score, self.n, self.ways = offset, turn, score, n, ways
+
+  def correction(self) -> np.ndarray:
+    """The move along the fixed ways."""
+    d = np.zeros(2)
+    for e, _, _, fixed in self.ways:
+      if fixed:
+        d += float(np.dot(self.offset, e)) * e
+    return d
+
+
+class Window:
+  """A placing window: the map as the fall left it, made a field of weights
+  round `centre` (x, y) once at the open (nothing is laid while it is open),
+  the frames' wall points gathered in the belief's frame, and the ways fixed
+  so far (`fixed`: unit vectors)."""
+
+  def __init__(self, grid, centre, half_m: float, t: float, walked_m: float,
+               fixed: list | None = None, last_fit_t: float | None = None,
+               field_at=None) -> None:
+    self.grid = grid
+    self.centre = np.array(centre, dtype=float)
+    #: ...where the field was laid out round (the centre at the open): kept,
+    #: or a restore lays it out round a moved centre and fits otherwise
+    self.field_at = np.array(centre if field_at is None else field_at, dtype=float)
+    self.half_m, self.t0, self.walked0 = float(half_m), float(t), float(walked_m)
+    self.fixed = [np.asarray(e, dtype=float) for e in (fixed or [])]
+    self.last_fit_t = last_fit_t
+    self.points = np.zeros((0, 2))
+    self._field()
+
+  def _field(self) -> None:
+    g = self.grid
+    res = g.resolution
+    reach = self.half_m + FIELD_PAST_M
+    rows, cols = g.grid.shape
+    cx, cy = self.field_at
+    self.ix0 = max(int(math.floor((cx - reach - g.x_min) / res)), 0)
+    self.iy0 = max(int(math.floor((cy - reach - g.y_min) / res)), 0)
+    ix1 = min(int(math.ceil((cx + reach - g.x_min) / res)), cols)
+    iy1 = min(int(math.ceil((cy + reach - g.y_min) / res)), rows)
+    occ = g.grid[self.iy0:iy1, self.ix0:ix1] > OCC_THRESH
+    self.walls = int(occ.sum())
+    if not occ.any():
+      self.field = np.zeros(occ.shape)
+      return
+    d = ndimage.distance_transform_edt(~occ) * res
+    self.field = np.exp(-0.5 * (d / SIGMA_M) ** 2)
+
+  def add(self, points: np.ndarray) -> None:
+    """A frame's wall points, in the world as the belief places them now."""
+    if len(points):
+      self.points = thinned(np.concatenate([self.points, points]))[-MAX_POINTS:]
+
+  def moved(self, d: np.ndarray) -> None:
+    """The belief moved by `d`: the points it placed, and the centre, with it."""
+    self.points = self.points + d
+    self.centre = self.centre + d
+
+  def ends(self, t: float, walked_m: float) -> bool:
+    """At the bound."""
+    return t - self.t0 >= BOUND_S or walked_m - self.walked0 >= BOUND_M
+
+  def due(self, t: float) -> bool:
+    return self.last_fit_t is None or t - self.last_fit_t >= FIT_EVERY_S - 1e-9
+
+  def fit(self, t: float) -> Fit | None:
+    """The points against the field, or None where there are too few or no
+    walls to fit them to."""
+    self.last_fit_t = float(t)
+    n = len(self.points)
+    if n < MIN_POINTS or not self.walls:
+      return None
+    g = self.grid
+    res = g.resolution
+    k = int(round(self.half_m / res))
+    rows, cols = self.field.shape
+    pad = np.pad(self.field, k)
+    best_s, best_turn, per = -1.0, 0.0, None
+    rel = self.points - self.centre
+    for turn in np.arange(-HALF_RAD, HALF_RAD + 1e-12, STEP_RAD):
+      c, s = math.cos(turn), math.sin(turn)
+      q = np.stack([c * rel[:, 0] - s * rel[:, 1], s * rel[:, 0] + c * rel[:, 1]], axis=1) + self.centre
+      ix = np.floor((q[:, 0] - g.x_min) / res).astype(np.int64) - self.ix0
+      iy = np.floor((q[:, 1] - g.y_min) / res).astype(np.int64) - self.iy0
+      ok = (ix >= 0) & (ix < cols) & (iy >= 0) & (iy < rows)
+      if not ok.any():
+        continue
+      ix, iy = ix[ok], iy[ok]
+      x0, y0 = int(ix.min()), int(iy.min())
+      hist = np.zeros((int(iy.max()) - y0 + 1, int(ix.max()) - x0 + 1))
+      np.add.at(hist, (iy - y0, ix - x0), 1.0)
+      sub = pad[y0:y0 + hist.shape[0] + 2 * k, x0:x0 + hist.shape[1] + 2 * k]
+      scores = signal.correlate(sub, hist, mode="valid", method="fft") / n
+      per = scores if per is None else np.maximum(per, scores)
+      m = float(scores.max())
+      if m > best_s:
+        best_s, best_turn = m, float(turn)
+    if per is None or best_s <= 0.0:
+      return None
+    return self._judge(per, best_s, best_turn, n, k, res)
+
+  def _judge(self, per: np.ndarray, best: float, turn: float, n: int, k: int, res: float) -> Fit:
+    offs = (np.arange(2 * k + 1) - k) * res
+    jy, jx = np.unravel_index(int(np.argmax(per)), per.shape)
+    at = np.array([offs[jx], offs[jy]])
+    gy, gx = np.meshgrid(offs, offs, indexing="ij")
+    w = np.clip(per - PEAK_SHARE * best, 0.0, None)
+    peak = w > 0
+    if peak.sum() > 1:
+      pts = np.stack([gx[peak], gy[peak]])
+      cov = np.cov(pts, aweights=w[peak]) + np.eye(2) * res * res / 12.0
+    else:
+      cov = np.eye(2) * res * res / 12.0
+    span = 2 * int(round(RIVAL_APART_M / res)) + 1
+    tops = (per == ndimage.maximum_filter(per, size=span, mode="constant", cval=-1.0)) \
+        & (per >= RIVAL_SHARE * best)
+    rivals = np.stack([gx[tops], gy[tops]], axis=1) - at
+    rivals = rivals[np.hypot(rivals[:, 0], rivals[:, 1]) >= RIVAL_APART_M]
+    if self.fixed:
+      e = self.fixed[0]
+      axes = [np.array([-e[1], e[0]])] if len(self.fixed) == 1 else []
+    else:
+      _, vec = np.linalg.eigh(cov)
+      axes = [vec[:, 0], vec[:, 1]]
+    ways = []
+    for e in axes:
+      sd = float(math.sqrt(max(float(e @ cov @ e), 0.0)))
+      rival = bool(len(rivals) and np.any(np.abs(rivals @ e) > RIVAL_AXIS_M))
+      # ...a best at the window's edge along it may lie past it
+      edge = abs(float(at @ e)) >= self.half_m - res
+      ways.append((e, sd, rival, sd < TIGHT_SD_M and not rival and not edge
+                   and best * n >= MIN_ON_WALLS))
+    return Fit(at, turn, best, n, ways)
+
+  def kept_state(self) -> tuple[dict, dict]:
+    return ({"centre": [float(v) for v in self.centre],
+             "fieldAt": [float(v) for v in self.field_at], "halfM": self.half_m, "t0": self.t0,
+             "walked0": self.walked0, "fixed": [[float(v) for v in e] for e in self.fixed],
+             "lastFitT": self.last_fit_t},
+            {"placingPoints": self.points.copy()})
+
+  @classmethod
+  def from_kept(cls, grid, state: dict, arrays: dict) -> "Window":
+    w = cls(grid, state["centre"], state["halfM"], state["t0"], state["walked0"],
+            fixed=state["fixed"], last_fit_t=state["lastFitT"], field_at=state["fieldAt"])
+    w.points = np.asarray(arrays["placingPoints"], dtype=float).reshape(-1, 2)
+    return w

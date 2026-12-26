@@ -307,6 +307,11 @@ class Events:
     events = self.me.body.belief_events
     if events and events[-1]["seq"] > self.seen:
       self.seen = _events(self.me, self.rec, self.seen)
+    # ...and, with no LIDAR, every placing window's opening, fit and end
+    # (`HumanoidMission.placing_log`, an instrument's list), drained
+    log = self.me.body.mission.placing_log
+    while log:
+      self.rec.trace.write(e="placing", **log.pop(0))
 
 
 def _events(me, rec, seen: int) -> int:

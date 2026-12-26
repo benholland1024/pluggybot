@@ -2197,6 +2197,8 @@ class HumanoidBody(Body):
     tyaw = prior.yaw + (yaw - seen.yaw)
     moved, turned = math.hypot(tx - x, ty - y), abs(math.remainder(tyaw - yaw, 2 * math.pi))
     if moved < FIX_TOL_M and turned < FIX_TOL_RAD:
+      # ...the belief where the station says: a placing window has its answer
+      self.mission._close_placing("station")
       return None
     self.mission._set_pose(tx, ty, tyaw)
     told = {}

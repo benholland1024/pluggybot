@@ -235,6 +235,33 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `walls` belief event, a `drift` row. Its state rides `kept_state`
   (`wallHeading`).
 
+## Placed again after a fall (`placing.py`, #837 lane C; SimNotes, "Placed again after a fall")
+
+- ⚠ **Under `sensors="cameras"` alone, opened as a get-up stands**
+  (`HumanoidMission._open_placing`, from `_stood_up`); under the LIDAR
+  `HumanoidMission.placing` is always None and nothing of it runs.
+- ⚠ **Nothing is laid into the map while a window is open** (`_fold_map`):
+  laid at the belief the get-up moved, every wall seen went in twice
+  (450-1,000 cells a fall until a fix dropped the map).
+- ⚠ **The belief moves only along a way the fit fixes** (`Window._judge`:
+  the peak's spread under `TIGHT_SD_M`, no rival over `RIVAL_SHARE` further
+  than `RIVAL_AXIS_M` along it, `MIN_ON_WALLS` points on walls, the best not
+  at the window's edge), as a `relocated` belief event -- the LIDAR's word on
+  the wire, never a new one; the heading is the walls' (`walls.py`), never
+  the fit's.
+- ⚠ **The get-up's move (`GETUP_M`) is a measured constant of a back fall's
+  get-up**, applied only where `placing.typical` reads the get-up as that
+  kind off the robot's own IMU and clock (`_fallen_at`, set in `_fell`),
+  never off the fall row; its numbers are draws 0-9's, never a judgment's.
+- ⚠ It closes when both ways are fixed, at a station's look (one that agrees,
+  `HumanoidBody._fix_at`'s no-move branch; one that moves the belief, through
+  `forget_map`), or at its bound (`BOUND_M`, `BOUND_S`), and the map is laid
+  again. A second fall opens it afresh.
+- ⚠ The window and the fall it read ride a restart (`placing`,
+  `placingPoints`, `fallenAt`), restored only with the map it fits to, its
+  field laid out round where it opened (`fieldAt`): laid round a moved centre
+  it fits otherwise.
+
 ## Walking into the unknown, and places
 
 - **A robot walks into the unknown** (issue #381's walking stage;

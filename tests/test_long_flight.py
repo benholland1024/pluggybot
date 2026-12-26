@@ -37,7 +37,7 @@ def _life(at=(0.0, 0.0), walk=None):
 
   body = SimpleNamespace(true_pose=lambda: (at[0], at[1], 0.0), go_to_routine=go_to_routine, last_drive=None,
                          grid=SimpleNamespace(grid=np.zeros((3, 3))), match_counts={"walls_turn": 2},
-                         mission=SimpleNamespace(_planning_grid=lambda: np.ones((3, 3))),
+                         mission=SimpleNamespace(_planning_grid=lambda: np.ones((3, 3)), placing_log=[]),
                          belief_events=collections.deque(maxlen=16))
   me = SimpleNamespace(data=data, body=body)
   rec = SimpleNamespace(trace=_Trace(), now=lambda: round(data.time, 3))
@@ -232,3 +232,14 @@ def test_the_restart_reads_the_keepers_guards_before_it_captures():
   src = inspect.getsource(lf.fly)
   assert src.index("_save_ready(") < src.index("continuation.capture(")
   assert "clean=not unclean" in src
+
+
+def test_every_placing_entry_reaches_the_trace_and_leaves_the_list():
+  """A placing window's log (`HumanoidMission.placing_log`) drained into the
+  trace each step, in order, as `placing` rows."""
+  me, rec, _ = _life()
+  hook = lf.Events(me, rec)
+  me.body.mission.placing_log.extend([{"t": 1.0, "kind": "open"}, {"t": 2.0, "kind": "fit"}])
+  hook()
+  assert [r["kind"] for r in rec.trace.rows if r.get("e") == "placing"] == ["open", "fit"]
+  assert me.body.mission.placing_log == []
