@@ -252,6 +252,12 @@ def _corner_round(m, d=2.0):
   return walls
 
 
+def _cell_middle(m, cell):
+  """The world (x, y) of a grid cell's middle, `cell` as (iy, ix)."""
+  g = m.grid
+  return g.x_min + (cell[1] + 0.5) * g.resolution, g.y_min + (cell[0] + 0.5) * g.resolution
+
+
 def _frame_of(walls, truth, z=0.4, floor=True, pitch_deg=0.0):
   """The walls as a frame from `truth` (x, y, heading): points in its level
   frame at height `z`, with the floor ahead of it (0.6-4 m, its own z 0) or
@@ -342,18 +348,30 @@ def test_the_layer_laid_in_a_window_is_put_back_as_the_fall_left_it(mi, monkeypa
   mi._open_placing()
   assert mi.placing is not None
   mi.grid.grid[...] = 0.0                                      # ...the walls the window fitted to
+  plan = mi._planning_grid().copy()
   mi._frame_t, mi._frame_used_t, mi._frame_level = float(mi.data.time), -1.0, True
-  mi._layer_step()
+  for _ in range(3):                                           # ...past LOW_OCC: an obstacle
+    mi._layer_step()
+    mi._frame_t += 0.1
   laid = mi.low.copy()
-  assert (laid > 0).sum() > 9 and (laid < 0).any(), "the front stop's layer is laid in the window"
+  new = laid > 2.5
+  new[left] = False
+  assert new.sum() > 9 and (laid < 0).any(), "the front stop's layer is laid in the window"
   assert not mi.grid.grid.any(), "the map is not"
+  # ...and the planner plans over the layer as the fall left it
+  hit = np.argwhere(new)[0]
+  assert np.array_equal(mi._planning_grid(), plan) and plan[tuple(hit)] < 2.5
+  assert mi._planning_at(*_cell_middle(mi, hit)) == plan[tuple(hit)]
   mi._close_placing("placed")
   want = np.zeros_like(mi.low)
   want[left] = 3.0
   assert np.array_equal(mi.low, want)
-  mi._frame_t += 0.1
-  mi._layer_step()
-  assert np.array_equal(mi.low, laid) and (mi.grid.grid > 0).any()
+  for _ in range(3):
+    mi._layer_step()
+    mi._frame_t += 0.1
+  again = mi.low != 0
+  again[left] = False
+  assert again.any() and (mi.grid.grid > 0).any(), "laid again from the next frames, the map too"
 
 
 def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_window(mi):

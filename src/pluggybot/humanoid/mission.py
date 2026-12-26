@@ -2060,10 +2060,19 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   # ---- what the depth camera sees under the LIDAR ---------------------------
 
+  def _plan_low(self) -> np.ndarray:
+    """The layer the planner reads: while a placing window is open the
+    layer as the fall left it (`_placing_low`), never what the window's
+    frames laid at the belief the get-up moved (the front stop reads that);
+    otherwise the layer."""
+    if self.placing is not None and self._placing_low is not None:
+      return self._placing_low
+    return self.low
+
   def _planning_grid(self, pads: bool = True) -> np.ndarray:
     """The LIDAR's grid, with what the depth camera saw between the floor
-    and the LIDAR's plane burned in as obstacles."""
-    low = self.low > LOW_OCC
+    and the LIDAR's plane burned in as obstacles (`_plan_low`)."""
+    low = self._plan_low() > LOW_OCC
     if not low.any():
       return self.grid.grid
     out = self.grid.grid.copy()
@@ -2078,7 +2087,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if not (0 <= cx < cols and 0 <= cy < rows):
       return None
     v = float(self.grid.grid[cy, cx])
-    return max(v, LOW_BURN) if self.low[cy, cx] > LOW_OCC else v
+    return max(v, LOW_BURN) if self._plan_low()[cy, cx] > LOW_OCC else v
 
   def _look_step(self) -> None:
     """The depth camera, at its rate: what it sees under the LIDAR's plane

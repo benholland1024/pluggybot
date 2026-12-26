@@ -17527,8 +17527,10 @@ lays them) were `sparse` or `unconstrained` 79 times of 81: under its
 **What is true now** (`mapping/placing.py`, `HumanoidMission._open_placing`):
 as a get-up stands under "cameras", a placing window opens. While it is
 open no frame is laid into the map. The planner's layer, which the front
-stop reads, is laid as before and put back as the fall left it when the
-window closes: left as laid, on one fall it held a line 0.30 m off the
+stop reads, is laid as before, but the planner plans over it as the fall
+left it, and it is put back so when the window closes, whatever closed it
+(what it learnt in the window goes; the next frames lay again only what is
+in view): left as laid, on one fall it held a line 0.30 m off the
 study's wall, laid at the belief the get-up moved, and the line and the
 wall laid after the fit walled the robot in, its nearest start 0.70 m
 off, past the 0.5 m halo escape, so every walk and the charge gave up
