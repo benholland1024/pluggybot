@@ -75,7 +75,9 @@ from pluggybot.evaluation.arms import (
 )
 from pluggybot.evaluation.identity import body_identity, build_identity
 from pluggybot.economy.metabolism import METABOLISM_ENV, Appetite, Metabolism
+from pluggybot.humanoid.model import HEADS, head_of
 from pluggybot.mind.thoughts import ThoughtFiles
+from pluggybot.navigator import SENSORS
 from pluggybot.robot import BODIES, world_spec
 from pluggybot.lifecycle import (
   RESTART_AFTER_S, STARTING_POINTS, HubLifecycle, attach_mode_stream,
@@ -87,12 +89,49 @@ from pluggybot.telemetry.protocol import (CODE_HANDLED_TYPES, INBOUND_TYPES,
                                           WORLD_INBOUND_TYPES, crash_message)
 from pluggybot.telemetry.publisher import WsPublisher
 from pluggybot.telemetry.recorder import KEYFRAME_S, TelemetryRecorder
+from pluggybot.telemetry.scene import head_model_name
 from pluggybot.telemetry import vitals
 
 #: The errand queues a served world may be asked for (`lifecycle.errands_for`):
 #: none, its jobs coming off the board (the quadruped's acts on the mouse went
 #: with it in #559).
 ERRAND_QUEUES = ("none",)
+#: Which senses feed the served robots and which head they wear (#837),
+#: where `--sensors` / `--head` name none.
+SENSORS_ENV, HEAD_ENV = "PLUGGY_SENSORS", "PLUGGY_HEAD"
+
+
+def stack_for(sensors: str | None, head: str | None) -> tuple[str, str]:
+  """The (senses, head) a served world builds, off what was named
+  (`navigator.SENSORS`, `humanoid.model.HEADS`): none is the LIDAR's stack
+  on the LIDAR's head, and a head with no LIDAR named alone flies on its
+  cameras (`pair.build_pair`'s rule). ⚠ Refused, never resolved (ValueError):
+  a name nobody built -- a variable reaches here past argparse's choices --
+  and a camera head fed by the LIDAR."""
+  for kind, name, names in (("--sensors", sensors, SENSORS), ("--head", head, HEADS)):
+    if name is not None and name not in names:
+      raise ValueError(f"{kind} {name!r} is not built: one of {', '.join(names)}")
+  head = head or "lidar"
+  sensors = sensors or ("lidar" if head == "lidar" else "cameras")
+  if head != "lidar" and sensors == "lidar":
+    raise ValueError(f"--sensors lidar contradicts --head {head}: that head has no "
+                     "LIDAR to feed the LIDAR's stack")
+  return sensors, head
+
+
+def stack_kw(args) -> tuple[dict, dict]:
+  """What the builders are handed for `args.sensors` / `args.head`: the
+  lifecycle's `body_kw` and the world's `head`, each NOTHING under the
+  LIDAR's, so the default is today's call."""
+  return (({} if args.sensors == "lidar" else {"body_kw": {"sensors": args.sensors}}),
+          ({} if args.head == "lidar" else {"head": args.head}))
+
+
+def stack_said(identity: dict) -> str:
+  """The `build:` line's words for the stack that RAN, off the header:
+  nothing under the LIDAR's, as the header says nothing."""
+  return "".join(f" / {word} {identity[k]}" for k, word in (("sensors", "senses"), ("head", "head"))
+                 if k in identity)
 
 
 def _built_to_hear(boss) -> tuple[str, ...]:
@@ -135,6 +174,18 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
                       help="which body the robots have: the humanoid (#559; "
                            "it charges at its station), the one there is. "
                            "Default $PLUGGY_BODY, then the body --world names")
+  parser.add_argument("--sensors", choices=SENSORS,
+                      default=os.environ.get(SENSORS_ENV) or None,
+                      help="which senses feed the robots (#837): the LIDAR's "
+                           "stack, or the cameras' with no LIDAR reading "
+                           "anything. Default $PLUGGY_SENSORS, then the "
+                           "cameras under a head with no LIDAR, else lidar")
+  parser.add_argument("--head", choices=HEADS,
+                      default=os.environ.get(HEAD_ENV) or None,
+                      help="which head the robots wear (#837): the LIDAR's, or "
+                           "two colour cameras in its place (which flies on "
+                           "the cameras' senses; --sensors lidar beside it is "
+                           "refused). Default $PLUGGY_HEAD, then lidar")
   parser.add_argument("--rate", type=float, default=1.0,
                       help="pacing: sim seconds per wall second")
   parser.add_argument("--free-run", action="store_true",
@@ -345,6 +396,12 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
     args.world = world_for(args.world, args.body)
   except ValueError as e:
     parser.error(str(e))
+  # WHICH STACK (#837): the senses and the head, refused before any world is
+  # built where they cannot be flown together
+  try:
+    args.sensors, args.head = stack_for(args.sensors, args.head)
+  except ValueError as e:
+    parser.error(str(e))
 
   # WHICH ARM (issue #142). ⚠ ONE DEFINITION, IMPORTED (`evaluation/arms.py`).
   # Re-deriving what an arm means here is exactly how a stream comes to claim
@@ -390,7 +447,9 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
   # clock goes on decides what an offer's deadline means.
   opened = open_world(args.world_state, args.world)
   snap = opened.snapshot
-  model = world_spec(cfg["model"]).compile()
+  # ...the robot wearing the head named, fed by the senses named (#837)
+  stack, shape = stack_kw(args)
+  model = world_spec(cfg["model"], **shape).compile()
   data = mujoco.MjData(model)
   if opened.start_over_t is not None:
     # ...on a start-over's clock from the first (#594): everything built on
@@ -526,7 +585,7 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
                                        if args.restart_after > 0 else None),
                       # ...and a new robot starts with points (issue #419)
                       start_points=args.start_points if args.start_points > 0 else None,
-                      near_field=args.near_field)
+                      near_field=args.near_field, **stack)
   # WHICH BUILD IS BEING WATCHED (issue #132; docs/Evaluation.md §5).
   #
   # This world is an OBSERVATORY: one uncontrolled continuous run, an
@@ -566,13 +625,19 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
     # menu offers `look`; absent where it does not.
     eyes=boss.model if (boss is not None and boss.menu.look) else None,
     # ...and which BODY, with the policies it walks on (issue #387).
-    body=body_identity(args.world))
+    body=body_identity(args.world),
+    # ...and the senses that fed it and the head it wore (#837), off what
+    # was BUILT
+    sensors=life.body.sensors, head=head_of(model))
   print(f"build: {identity['commit']} / {identity['arm']}"
         + (f" {identity['rung']}" if identity.get("rung") else "")
         + (f" {identity['origin']}" if identity.get("origin") else "")
         + (f" / {identity['model']} via {identity['backend']}"
            if identity["model"] else "")
-        + f" / constitution {memory.constitution.short}")
+        + f" / constitution {memory.constitution.short}" + stack_said(identity))
+  # ...and the scene the site draws it in: the world's own, named for a
+  # head that is not the LIDAR's (#837; `scene.head_model_name`)
+  model_name = head_model_name(cfg["model_name"], head_of(model))
 
   # The world's task state machines, polled on the same per-step seam
   # everything else hangs off (issue #8). Their flags ride in the frames.
@@ -586,7 +651,7 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
   watchdog.sim_time = lambda: life.data.time
   built_to_hear = _built_to_hear(boss)
   publisher = WsPublisher(model, data, args.endpoint,
-                          model_name=cfg["model_name"],
+                          model_name=model_name,
                           status_fn=life.telemetry_status,
                           grid=life.body.grid, token=args.token,
                           heightmap=life.near_field,
@@ -655,7 +720,7 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
   if args.record is not None:
     recorder = TelemetryRecorder(model, data, args.record,
                                  accepts=built_to_hear,
-                                 model_name=cfg["model_name"],
+                                 model_name=model_name,
                                  status_fn=life.telemetry_status,
                                  keyframe_s=args.keyframe_s,
                                  activities=activities, boards=book,
@@ -749,6 +814,7 @@ def serve_pair(args, flags: dict, rung, origin, watchdog) -> str | None:
   cfg = world_config(args.world)
   opened = open_world(args.world_state, args.world)
   snap = opened.snapshot
+  stack, shape = stack_kw(args)
   appetite_on = bool(args.metabolism or os.environ.get(METABOLISM_ENV))
   purse = open_book(args.spend_state, weekly_usd=args.weekly_usd)
   switch = open_switch(args.mode_file)
@@ -779,7 +845,10 @@ def serve_pair(args, flags: dict, rung, origin, watchdog) -> str | None:
                                       if args.restart_after > 0 else None),
                      start_points=args.start_points if args.start_points > 0 else None,
                      constitutions_named=(args.constitution, args.constitution_2),
-                     resume=snap, start_over_t=opened.start_over_t)
+                     resume=snap, start_over_t=opened.start_over_t,
+                     # ...both robots wearing the head named, fed by the
+                     # senses named (#837)
+                     **shape, **stack)
   first, second = lives
   for life in lives:
     life.restart_note = opened.why
@@ -801,13 +870,16 @@ def serve_pair(args, flags: dict, rung, origin, watchdog) -> str | None:
     constitutions={life.root: life.thoughts.constitution.as_dict()
                    for life in lives},
     eyes=boss.model if (boss is not None and boss.menu.look) else None,
-    body=body_identity(args.world))
+    body=body_identity(args.world),
+    # ...and the senses and the head, off what was BUILT (#837): one for
+    # both robots, as `build_pair` builds them
+    sensors=first.body.sensors, head=head_of(model))
   print(f"build: {identity['commit']} / {identity['arm']} / PAIR "
         f"{names[0]} + {names[1]}"
         + (f" / {identity['model']} via {identity['backend']}"
            if identity["model"] else "")
         + " / constitutions " + " + ".join(
-          life.thoughts.constitution.short for life in lives))
+          life.thoughts.constitution.short for life in lives) + stack_said(identity))
   book, tasks, ledger = first.boards, first.tasks, first.ledger._ledger
   can_spend = boss is not None and boss.spend is not None
   others = [StreamRobot(second.body.handle.root, second.robot_name,
@@ -820,7 +892,7 @@ def serve_pair(args, flags: dict, rung, origin, watchdog) -> str | None:
                         heightmap=second.near_field,
                         overseer=second.overseer,
                         tickets=second.tickets)]
-  sink_kw = dict(model_name=pair_model_name(cfg["model_name"]),
+  sink_kw = dict(model_name=pair_model_name(head_model_name(cfg["model_name"], head_of(model))),
                  status_fn=first.telemetry_status, keyframe_s=args.keyframe_s,
                  activities=first.activities, boards=book,
                  ledger=ledger, tasks=tasks,
