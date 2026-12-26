@@ -257,6 +257,33 @@ def test_a_first_sighting_teaches_only_once_it_holds_three_frames():
   assert mi.peer_tracks["r2_pluggybot"].t == 4.0
 
 
+def test_a_robot_seen_that_a_frame_misses_is_kept_off_the_map_by_its_track():
+  """Round 1's head_on_hall d0 k1 (replayed): the other robot head-on read
+  0.45-0.46 m wide, at `SPAN_STANDING_M`'s bound, and missed every other
+  frame; each missed frame laid its body in this robot's map as a wall, which
+  it planned round, never holding for a robot. Seen, its track not loose, a
+  frame that does not find it takes the points within `TRACK_KEEP_M` of
+  where the track places it out of the map, for the drive, unseen; the room
+  past that stays the map's."""
+  room = np.vstack([_floor(), _wall(3.5)])
+  mi = _mission((2.1, 0.2))
+  for t in (3.0, 3.2, 3.4):
+    HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.0, 0.0)])), t)
+  assert mi.peer_tracks["r2_pluggybot"].at is not None, "the premise: seen"
+  wide = _standing(2.0, 0.0, r=0.30)
+  assert pp.find(np.vstack([room, wide]), (2.0, 0.0), pp.GATE_SEEN_M) is None, "the premise: missed"
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, wide])), 3.6)
+  assert set(out.peer_roots) == {""} and len(out.peers) >= len(wide)
+  assert len(out.points) >= len(room) - 40, "the wall 1.5 m past it, and the floor round it, stay"
+  assert mi.peer_tracks["r2_pluggybot"].t == 3.4, "and teaches nothing"
+  # ...seen longer ago than `TRACK_KEEP_S`, a miss is the map's again
+  frame = _depth(np.vstack([room, wide]))
+  assert HumanoidMission._found_peers(mi, frame, 3.4 + pp.TRACK_KEEP_S + 0.2) is frame
+  # ...never seen, nothing is kept by a track it has not got
+  mi = _mission((2.1, 0.2))
+  assert HumanoidMission._found_peers(mi, frame, 3.0) is frame
+
+
 @pytest.mark.parametrize("legs,level", [("getup", True), ("stand", False)])
 def test_a_frame_taken_getting_up_or_tilted_splits_the_robot_off_but_teaches_no_offset(legs, level):
   """Its own pose and the frame's heights are doubtful there: the offset

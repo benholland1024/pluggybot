@@ -44,7 +44,9 @@ tag watched (`watch.py`) too.
   robot's own fall loosens the gate to 1.5 m until it is seen. ⚠ Kept off
   the map UNSEEN (root "", nobody seen): a first sighting until it holds,
   two bodies alike in a gate (neither taken: a wrong find teaches a wrong
-  offset), one plugged in pressed to its station, and while a robot is
+  offset), one plugged in pressed to its station, one seen that a frame
+  misses (0.5 m round its track's place: missed head-on at 0.8 m, its body
+  was laid as a wall the other planned round), and while a robot is
   unaccounted every body near its word on floor the map holds measured free.
   ⚠ Under "lidar" none of it runs.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;

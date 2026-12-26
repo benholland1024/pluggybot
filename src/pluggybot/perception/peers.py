@@ -56,6 +56,15 @@ FOOT_Z = 0.04
 #: the station's and no body is found, so the points this near its word are
 #: its own all the same -- out of the map, into the drive -- and no sighting.
 PLUGGED_KEEP_M = 0.35
+#: A robot seen within `TRACK_KEEP_S`, its track not loose (`PeerTrack.fresh`),
+#: that a frame does not find is kept off the map all the same: the points
+#: this near where its track places it, m, leave for the drive unseen
+#: (`HumanoidMission._found_peers`). Its body's reach from its middle (0.3 m)
+#: and round 1's carried p90 (0.23 m). A head-on body read 0.45-0.46 m wide,
+#: at `SPAN_STANDING_M`, missed every other frame and was laid in the other's
+#: map as a wall it planned round. Past `TRACK_KEEP_S` (ten frames) a miss is
+#: the map's again: a place carried that long may be off the body.
+TRACK_KEEP_M, TRACK_KEEP_S = 0.5, 2.0
 #: What a robot's word says to look for: standing; lying (down: fallen or
 #: getting up); either (dead and not down: a death leaves the body as it stood).
 SHAPES = ("standing", "lying", "either")
@@ -202,6 +211,10 @@ class PeerTrack:
     """Where its word puts it now, carried by the last sighting's offset."""
     ox, oy = self.offset()
     return float(word[0]) + ox, float(word[1]) + oy
+
+  def fresh(self, t: float) -> bool:
+    """Seen within `TRACK_KEEP_S` of `t`, its gate not loosened since."""
+    return self.at is not None and not self.loose and t - self.t <= TRACK_KEEP_S
 
   def radius(self, word, walked: float) -> float:
     """How far from `place` to look: the doubt both walks since added."""

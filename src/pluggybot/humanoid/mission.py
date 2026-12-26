@@ -65,8 +65,8 @@ from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
-from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, Z_HI, PeerTrack, bodies, find,
-                                       shape_for)
+from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, TRACK_KEEP_M, Z_HI, PeerTrack,
+                                       bodies, find, shape_for)
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -2018,7 +2018,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     offset (SimNotes, "The other robot by camera"). ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
     gate (`AMBIGUOUS_M`, counted in `peer_ambiguities`), a robot plugged in
-    pressed to its station (`PLUGGED_KEEP_M`), and while a robot is
+    pressed to its station (`PLUGGED_KEEP_M`), one seen that a frame misses
+    (`TRACK_KEEP_M` round its place, while `PeerTrack.fresh`), and while a robot is
     UNACCOUNTED -- its word said it was down, or this robot fell, since it was
     last seen, and its gate found nobody -- every body near its word on floor
     the map holds measured free (`REANCHOR_M`); one alone, with one robot alone
@@ -2056,9 +2057,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       gate = (c * (gx - x) + s * (gy - y), -s * (gx - x) + c * (gy - y))
       free = np.flatnonzero(~taken)
       got = find(pts[free], gate, track.radius(kc.word, self.walked_m), shape_for(bool(kc.down), bool(kc.dead)))
-      if got is None and kc.plugged is not None:
+      keep = (PLUGGED_KEEP_M if kc.plugged is not None
+              else TRACK_KEEP_M if track.fresh(t) else None)
+      if got is None and keep is not None:
         q = pts[free]
-        take(free[(np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= PLUGGED_KEEP_M)
+        take(free[(np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= keep)
                   & (q[:, 2] >= FOOT_Z) & (q[:, 2] <= Z_HI)], "")
       elif got is None:
         if track.loose:
