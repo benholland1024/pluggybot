@@ -17968,7 +17968,14 @@ seat), walks unseen: back over the floor its own feet walked to the seat,
 facing it, minutes before. The longest the unplug asks is 23.3 cm (the
 creep's most and `CREPT_PAST_M`); the step back is the first try's alone,
 and the back-off steps only from more than `UNPLUG_IN_M` inside the seat and
-only to it. The review found the rule first built on the step's shape alone:
+only to it. The back-off walks toward the seat by the station as last seen,
+in the frame the robot stands in: where a look saw the creep's turn (up to
+17 degrees), its way can be more than `STEP_VIEW_RAD` off straight back, and
+then it is refused as before F3 and the hand tries from where the robot stands
+(its hand got behind the plug from 9 cm in, never from 10.4: `UNPLUG_IN_M`). At da1601d5 no
+camera unplug asked a back-off at all (0 of 63 in `b55-r1-ab` set A, every
+preset: the camera belief does not follow the creep, so `to_seat` never read
+the robot more than 6 cm in). The review found the rule first built on the step's shape alone:
 after a failed unplug the lifecycle goes on with the plug in, the undock's
 turn having left the robot facing away from the station, and a procedure's
 step back would have walked its back into it; given by the unplug, no other

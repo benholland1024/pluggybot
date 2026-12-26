@@ -582,7 +582,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   unplug's step back with no LIDAR"): NOTHING SEES BEHIND IT (the room's
   memories forget in `KNEE_S`, and after a long charge hold nothing there);
   its guards are the other robot's disc (`_kept_off`), the bound, and the
-  look after it; every other step back is refused, a procedure's with its plug in
+  look after it. One step, the unplug's step back, and its back-off only
+  within 10 deg of straight back: a back-off turned further by a look that
+  saw the creep's turn is refused as before, and the hand tries from where
+  the robot stands; every other step back is refused, a procedure's with its plug in
   too (a turn on the spot never is).
 
 ## A hand's force

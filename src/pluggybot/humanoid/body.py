@@ -233,8 +233,9 @@ STEP_FACE_RAD = 0.15
 #: look sees; one 20 deg off was refused only after its turn and its legs'
 #: hand-over had moved it (#837's review).
 STEP_VIEW_RAD = math.radians(10.0)
-#: ...but one the unplug asks (`way_in`: its step back and its back-off,
-#: no other step) while its plug is in (`charging`) that walks straight
+#: ...but one the unplug asks (`way_in`: its step back, and its back-off
+#: where it points within `STEP_VIEW_RAD` of straight back; no other step)
+#: while its plug is in (`charging`) that walks straight
 #: back, within `STEP_VIEW_RAD` of its back, no further than this, m, walks
 #: unseen (`_back_the_way_in`): back over the floor its own feet walked,
 #: facing it, from the standoff to the seat. ⚠ NOTHING SEES BEHIND IT: its
