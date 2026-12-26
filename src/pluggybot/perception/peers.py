@@ -73,6 +73,15 @@ PLUGGED_KEEP_M = 0.35
 #: map as a wall it planned round. Past `TRACK_KEEP_S` (ten frames) a miss is
 #: the map's again: a place carried that long may be off the body.
 TRACK_KEEP_M, TRACK_KEEP_S = 0.5, 2.0
+#: A body found on a taught track forgets what this robot laid this near
+#: where it stands, m, in its map and its planner's layer, back to unknown
+#: (`HumanoidMission._found_peers`): its body hides the floor under and behind
+#: it, so no ray clears what a glimpse of it laid. B51's walk-through: the
+#: walls that turned a plan from the door it stood in lay within 0.35 m of it
+#: (the judge's 0.30 m took some), its half-width ~0.22-0.25 m and the D435's
+#: 2 sigma at 3-3.5 m 0.06-0.09 m. ⚠ Under a door's half-width: the hall
+#: door's jambs stand 0.50 m from its middle.
+FOUND_CLEAR_M = 0.35
 #: What a robot's word says to look for: standing; lying (down: fallen or
 #: getting up); either (dead and not down: a death leaves the body as it stood).
 SHAPES = ("standing", "lying", "either")

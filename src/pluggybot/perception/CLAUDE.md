@@ -76,7 +76,15 @@ tag watched (`watch.py`) too.
   track refused, and while a robot is
   unaccounted every body near its word on floor the map holds measured free.
   ⚠ A hand's look keeps the arm off the first five of those where they were
-  kept (`unnamed_seen`, `keep_out`). ⚠ Under "lidar" none of it runs.
+  kept (`unnamed_seen`, `keep_out`). ⚠ A BODY FOUND ON ITS TAUGHT TRACK
+  (not far, not cut, not plugged in, a learning frame, mapping, no placing
+  window) FORGETS WHAT THIS ROBOT LAID WITHIN `FOUND_CLEAR_M` (0.35 m) OF IT
+  -- the map's wall evidence and the planner's layer, back to unknown -- as
+  the frame is taken, BEFORE it is folded (B51; `peer_forgot`): its body
+  hides the floor under and behind it, so no ray clears what a glimpse of it
+  laid, and a plan went round by another door; what the frame sees there is
+  laid again. Never the peer channel; a door's jambs stand 0.50 m from its
+  middle. ⚠ Under "lidar" none of it runs.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,
   `Lidar.band`'s `drop`): every return within 0.16 m of a grip that reads held

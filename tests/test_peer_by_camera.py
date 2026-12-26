@@ -16,6 +16,9 @@ Each rule pinned as cheaply as it fails:
   4. THE PLACEMENT (`HubLifecycle.keep_clear` on the stub): with no LIDAR, the
      camera's placement, standing, resting, lying or dead -- never its body.
   5. THE SPLIT: with no LIDAR the D435 owns no other robot's pixels.
+  6. THE GROUND A FOUND ROBOT STANDS ON (`_found_peers`, B51): forgotten in
+     the map and the planner's layer, within `FOUND_CLEAR_M`, as the frame is
+     taken.
 
 The flights are in docs/SimNotes.md, "The other robot by camera".
 """
@@ -27,7 +30,7 @@ import numpy as np
 import pytest
 
 from pluggybot.body import KeepClear, StubBody
-from pluggybot.humanoid.mission import HumanoidMission
+from pluggybot.humanoid.mission import LOW_OCC, HumanoidMission
 from pluggybot.mapping.occupancy_grid import OccupancyGrid
 from pluggybot.perception import peers as pp
 from pluggybot.perception.depth import DepthFrame
@@ -190,9 +193,11 @@ def test_a_word_that_it_is_down_widens_the_gate_until_it_is_seen_again():
 def _mission(word, pose=(0.0, 0.0, 0.0), down=False, sensors="cameras", dead=False, legs="stand", level=True,
              plugged=None):
   kc = KeepClear(9.0, 9.0, down=down, dead=dead, root="r2_pluggybot", word=word, plugged=plugged)
+  grid = OccupancyGrid(-6.0, -6.0, 6.0, 6.0)
   return NS(sensors=sensors, others=[lambda: kc], pose=pose, odo=NS(corrected=np.zeros(3)), walked_m=0.0,
             peer_tracks={}, _bodies=lambda: [kc], legs=legs, level=lambda: level, falls=0, peer_ambiguities=0,
-            peer_far=0, peer_still=0, peer_cut=0, placing=None, grid=OccupancyGrid(-6.0, -6.0, 6.0, 6.0))
+            peer_far=0, peer_still=0, peer_cut=0, peer_forgot=0, placing=None, grid=grid,
+            low=np.zeros_like(grid.grid), maps=lambda: True)
 
 
 def _depth(points):
@@ -757,3 +762,116 @@ def test_with_no_lidar_the_d435_owns_no_other_robots_pixels():
     assert ("r2_pluggybot" in b.mission.depth._other_roots) is split, sensors
     if not split:
       assert not b.mission.peer_root_of, "no geom names a robot"
+
+
+# ---- 6. the ground a found robot stands on ------------------------------------------
+
+
+def _laid(mi, *cells, v=3.0):
+  """Cells of this robot's map at these points set to `v`: walls as a glimpse lays them."""
+  for x, y in cells:
+    ix, iy = mi.grid.world_to_cell(x, y)
+    mi.grid.grid[iy, ix] = v
+
+
+def _at(mi, x, y, layer=None):
+  ix, iy = mi.grid.world_to_cell(x, y)
+  return float((mi.grid.grid if layer is None else layer)[iy, ix])
+
+
+def test_a_found_robots_own_ground_is_forgotten_in_the_map_and_the_layer_never_past_its_radius():
+  """B51's walk-through (door_hall far, draw 2): robot 2 glimpsed in a door
+  from the camera's far edge was laid as wall; found later on a taught track,
+  its points left the map, but its body hid the floor under and behind it, so
+  no ray cleared what it had laid, and robot 1's plan went round by another
+  door, 3-9 s longer. A body found on a taught track forgets the walls and the
+  planner's layer within `FOUND_CLEAR_M` of where it stands, back to unknown:
+  never a cell farther, never floor measured free."""
+  mi, tr = _taught()
+  _laid(mi, (2.0, 0.0), (2.15, 0.1))
+  _laid(mi, (2.0, 0.45))
+  _laid(mi, (2.0, -0.2), v=-2.0)
+  ix, iy = mi.grid.world_to_cell(1.9, -0.1)
+  mi.low[iy, ix] = LOW_OCC + 1.0
+  HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.0, 0.0)])), 3.6)
+  assert tr.t == 3.6, "the premise: found on its taught track"
+  assert _at(mi, 2.0, 0.0) == 0.0 and _at(mi, 2.15, 0.1) == 0.0, "its ground: unknown"
+  assert _at(mi, 1.9, -0.1, mi.low) == 0.0, "the planner's layer too"
+  assert _at(mi, 2.0, 0.45) == 3.0, "past the radius: kept"
+  assert _at(mi, 2.0, -0.2) == -2.0, "floor measured free: kept"
+  assert mi.peer_forgot == 2
+  assert pp.FOUND_CLEAR_M < 0.5, "a door's jambs stand 0.50 m from its middle"
+
+
+def test_its_ground_is_forgotten_before_the_frame_is_folded_so_what_the_frame_sees_there_is_laid_again(monkeypatch):
+  """Clear, then fold: a wall beside the robot that this frame sees is laid
+  again by the same frame, never lost while in view; only what the body
+  hides stays forgotten. (`find` stubbed: a body found at (2, 0) and a wall
+  face 0.25-0.40 m beside it, apart from it.)"""
+  from pluggybot.humanoid import mission as hm
+  body = _standing(2.0, 0.0, r=0.15)
+  wall = np.column_stack([np.full(300, 2.0), RNG.uniform(0.25, 0.4, 300), RNG.uniform(0.1, 1.2, 300)])
+  floor = np.column_stack([RNG.uniform(0.3, 1.7, 400), RNG.uniform(-0.5, 0.5, 400), np.full(400, 0.0)])
+  pts = np.vstack([floor, wall, body])
+  mine = np.zeros(len(pts), bool)
+  mine[-len(body):] = True
+
+  def find(points, *a, **kw):
+    return np.array([2.0, 0.0]), np.isin(points, pts[mine]).all(axis=1)
+  monkeypatch.setattr(hm, "find", find)
+  mi = _mission((2.0, 0.0))
+  mi.eye_xy, mi._walk_pose, mi.wall_walk = (lambda: (0.0, 0.0)), None, np.zeros_like(mi.grid.grid)
+  for t in (3.0, 3.2, 3.4):
+    out = HumanoidMission._found_peers(mi, _depth(pts), t)
+  assert mi.peer_tracks["r2_pluggybot"].at is not None, "the premise: taught"
+  _laid(mi, (2.0, 0.3))
+  out = HumanoidMission._found_peers(mi, _depth(pts), 3.6)
+  assert _at(mi, 2.0, 0.3) == 0.0, "forgotten as the frame is taken"
+  HumanoidMission._fold_map(mi, out.points)
+  assert _at(mi, 2.0, 0.3) > 0.5, "laid again by the frame that sees it"
+
+
+@pytest.mark.parametrize("veto", ["a look's frame", "not mapping", "placing", "getting up", "tilted", "plugged in"])
+def test_no_ground_is_forgotten_by_a_look_nor_off_the_map_nor_round_a_robot_plugged_in(veto):
+  """What is forgotten is what the fold would take (`_fold_map`: a level
+  frame on its feet, mapping, no placing window open); a look's own frame
+  forgets nothing, as it teaches nothing; and a robot plugged in stands
+  pressed to its station, whose box the radius would reach."""
+  mi, tr = _taught()
+  _laid(mi, (2.0, 0.0))
+  if veto == "not mapping":
+    mi.maps = lambda: False
+  elif veto == "placing":
+    mi.placing = NS()
+  elif veto == "getting up":
+    mi.legs = "getup"
+  elif veto == "tilted":
+    mi.level = lambda: False
+  elif veto == "plugged in":
+    kc = KeepClear(9.0, 9.0, root="r2_pluggybot", word=(2.1, 0.2), plugged=(2.4, 0.0))
+    mi._bodies = lambda: [kc]
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.0, 0.0)])), 3.6,
+                                     quiet=veto == "a look's frame")
+  assert set(out.peer_roots) == {"r2_pluggybot"}, "the premise: found on its track"
+  assert _at(mi, 2.0, 0.0) == 3.0 and mi.peer_forgot == 0
+
+
+def test_a_first_sighting_a_far_body_and_one_cut_by_the_pictures_edge_forget_nothing():
+  """Only a body its track places: a first sighting may be furniture until it
+  holds (one frame's edge of a table taught 1.7 m), a body a body's width off
+  a taught track's place was refused, and one cut by the picture's side edge
+  has its middle on the side in view (at a station, the seat)."""
+  mi = _mission((2.1, 0.2))
+  _laid(mi, (2.0, 0.0))
+  HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.0, 0.0)])), 3.0)
+  assert mi.peer_tracks["r2_pluggybot"].at is None and _at(mi, 2.0, 0.0) == 3.0, "a first sighting"
+  mi, tr = _taught()
+  _laid(mi, (2.6, 0.0))
+  HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.65, 0.0)])), 3.6)
+  assert mi.peer_far == 1 and _at(mi, 2.6, 0.0) == 3.0, "a far body"
+  mi, tr = _taught()
+  _laid(mi, (2.0, 0.3))
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, 0.3), 0)), 3.6)
+  assert mi.peer_cut == 1 and _at(mi, 2.0, 0.3) == 3.0, "cut by the edge"
+  assert mi.peer_forgot == 0
+

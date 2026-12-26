@@ -65,9 +65,9 @@ from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
-from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, RETEACH_JUMP_M, SPAN_CONTINUE_M,
-                                       SPAN_STANDING_M, TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies, columns, cut,
-                                       find, shape_for)
+from pluggybot.perception.peers import (FOOT_Z, FOUND_CLEAR_M, PLUGGED_KEEP_M, REANCHOR_M, RETEACH_JUMP_M,
+                                       SPAN_CONTINUE_M, SPAN_STANDING_M, TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies,
+                                       columns, cut, find, shape_for)
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -667,8 +667,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: refused (`RETEACH_JUMP_M`), and in which such a body had held the place
     #: taught while the word walked, and the offset went (counts; they decide
     #: nothing), and in which a body found was cut by the picture's side edge
-    #: (`peers.EDGE_COLS`) and taught nothing
-    self.peer_far = self.peer_still = self.peer_cut = 0
+    #: (`peers.EDGE_COLS`) and taught nothing; and the map's walls a body found
+    #: on its taught track forgot (`FOUND_CLEAR_M`)
+    self.peer_far = self.peer_still = self.peer_cut = self.peer_forgot = 0
     self.root = root
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
@@ -2234,8 +2235,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     unaccounted, `REANCHOR_FRAMES` running, re-anchors its track. ⚠ The offset
     goes when either belief jumps: this robot's (`odo.corrected`) or the
     other's (its word moving more than a walk could in a frame,
-    `WORD_JUMP_M`). `quiet` (a look's own frame): split alike, no track
-    taught nor counted. With the LIDAR, or alone, the frame as it was."""
+    `WORD_JUMP_M`). ⚠ A body found on its taught track, not far, not cut, not
+    plugged in, forgets what this robot laid round where it stands
+    (`FOUND_CLEAR_M`: the map's walls and the planner's layer, back to
+    unknown) as the frame is taken, before it is folded: its body hides the
+    floor under and behind it, which no ray then clears, and what this frame
+    sees there is laid again. `quiet` (a look's own frame): split alike, no
+    track taught nor counted, nothing forgotten. With the LIDAR, or alone, the
+    frame as it was."""
     if self.sensors == "lidar" or not self.others or not len(frame.points):
       return frame
     x, y, th = self.pose
@@ -2255,6 +2262,21 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       taken[rows] = True
       found.append(pts[rows])
       roots.extend([root] * len(rows))
+
+    def forget(place):
+      g = self.grid
+      cx, cy = g.world_to_cell(*place)
+      k = int(math.ceil(FOUND_CLEAR_M / g.resolution))
+      rows_n, cols_n = g.grid.shape
+      y0, y1, x0, x1 = max(0, cy - k), min(rows_n, cy + k + 1), max(0, cx - k), min(cols_n, cx + k + 1)
+      if y0 >= y1 or x0 >= x1:
+        return
+      yy, xx = np.mgrid[y0:y1, x0:x1]
+      near = np.hypot(xx - cx, yy - cy) * g.resolution <= FOUND_CLEAR_M
+      walls, low = g.grid[y0:y1, x0:x1], self.low[y0:y1, x0:x1]
+      self.peer_forgot += int((near & (walls > OCC_THRESH)).sum())
+      walls[near & (walls > 0.0)] = 0.0
+      low[near & (low > 0.0)] = 0.0
 
     def keep_off(gate, keep, place, up):
       rest = np.flatnonzero(~taken)
@@ -2322,6 +2344,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         take(free[got[1]], kc.root if track.at is not None and not far else "")
         if (track.at is None or far or (edge and track.loose)) and up:
           unnamed.append(at)
+        if (learn and track.at is not None and not far and not edge and kc.plugged is None
+            and self.placing is None and self.maps()):
+          forget(at)
         if far and track.at is not None and keep is not None:
           keep_off(gate, keep, (gx, gy), up)
     blobs = []
