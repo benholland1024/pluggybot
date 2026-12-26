@@ -423,7 +423,9 @@ def score_trace(path: pathlib.Path) -> dict:
         touches += 1
       last = e["t"]
   row["touches"] = touches
-  row["falls"] = [sum(1 for e in events if e["e"] == "fall" and e["i"] == i) for i in (0, 1)]
+  falls = [sum(1 for e in events if e["e"] == "fall" and e["i"] == i) for i in (0, 1)]
+  knocked = 1 if row["view"] == "fallen" else 0  # the knock is a fall of robot 2's, counted apart
+  row["falls"] = [falls[0], max(0, falls[1] - knocked)]
   # ...robot 1's true path over the last walk: from the plan mark to its end, off the samples
   t_plan = (marks.get("plan") or {}).get("t")
   if t_plan is not None and samples:
