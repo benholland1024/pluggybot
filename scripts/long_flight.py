@@ -72,7 +72,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import stack_routes as sr  # noqa: E402
 
-from pluggybot.humanoid.mission import FIX_KEEPS  # noqa: E402
+from pluggybot.humanoid.mission import FIX_KEEPS, HumanoidMission  # noqa: E402
 
 #: The chain, for robot 1 from its start: an explore from nothing (e_start_1's
 #: budget), then development routes' ends (`stack_routes.ROUTES`), a charge
@@ -458,7 +458,7 @@ def _run(me, other, rec, maps, legs, given, lo, hi, shove):
 
 def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques",
         fall: str | None = None, laps: int = 1, restart_after: int | None = None,
-        charge: bool = True, head: str = "lidar", keep: str = "drop",
+        charge: bool = True, head: str = "lidar", keep: str = HumanoidMission.fix_keeps,
         chain: str = "a") -> pathlib.Path:
   """One flight: the trace and its maps (the module's doc); `legs` the
   first of the chain (all of them, but to try the instrument); `held` the
@@ -802,8 +802,9 @@ def main() -> None:
   ap.add_argument("--score", metavar="DIR", help="score DIR's flights against the truth")
   ap.add_argument("--head", default="lidar", choices=("lidar", "cameras"),
                   help="both robots wear this head (#837): with no LIDAR, a cameras arm")
-  ap.add_argument("--keep", nargs="+", default=["drop"], choices=FIX_KEEPS,
-                  help="what a camera robot's dock fix does with its map (`humanoid.mission.FIX_KEEPS`)")
+  ap.add_argument("--keep", nargs="+", default=[HumanoidMission.fix_keeps], choices=FIX_KEEPS,
+                  help="what a camera robot's dock fix does with its map (`humanoid.mission.FIX_KEEPS`; "
+                  "default the robot's own, `HumanoidMission.fix_keeps`)")
   ap.add_argument("--chain", default="a", choices=tuple(CHAINS),
                   help="the chain flown (`CHAINS`): a, every judge's so far; b, held out")
   args = ap.parse_args()
