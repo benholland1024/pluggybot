@@ -17938,7 +17938,9 @@ belief lay 0.14 m off the world at the median and 0.42 m at worst over twenty
 chain-A draws, and the one false match of a recorded lap moved it 1.99 m. A
 station's fix moves the views laid since the last fix by their share of the
 walk since it, never drops them; they ride a restart, survive a stand-up and
-go at a true death.
+go at a true death (Ben, 12-26: kept through a stand-up if it helps). ⚠ The
+risk kept: a belief put right at the start can be pulled back toward the
+old frame by its old views, each re-placing by at most the move gate.
 
 Offline, on one recorded lap of chain A (camera head, 288 m, the memory laid
 at the robot's belief, nothing fed back): at full size 222 of 274 queries were

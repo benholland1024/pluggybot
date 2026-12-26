@@ -438,7 +438,10 @@ class Placer:
       self._count(f"query:{why}")
     if kind in ("lay", "both"):
       R = grey(images["R"], self.rng)
-      v = lay(L, R, self.lens, seen.R, seen.p, 0.0, seen.walk)
+      # ...where the query just put the camera, when it was accepted: laid at
+      # the pose before it, the corrected belief's newest view pulled it back
+      p = seen.p if "move" not in entry else seen.p + np.array([entry["move"][0], entry["move"][1], 0.0])
+      v = lay(L, R, self.lens, seen.R, p, 0.0, seen.walk)
       self.memory.views.append(v)
       entry["laid"] = int(len(v.X))
       self._count("views")

@@ -265,6 +265,11 @@ def set_views(views: str = "off", size: str = "full") -> None:
   from pluggybot.humanoid.mission import HumanoidMission
   from pluggybot.perception import views as pviews
   global VIEWS
+  if views != "off":
+    try:
+      import cv2  # noqa: F401
+    except ImportError:
+      raise SystemExit("--views needs OpenCV (cv2), which is not installed here: the views stay off") from None
   VIEWS = (str(views), str(size))
   HumanoidMission.view_plan = None if views == "off" else pviews.Plan(float(views), VIEW_SIZES[size])
 
@@ -978,6 +983,7 @@ def main() -> None:
   check_stamp()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
+  set_views(args.views, args.views_size)    # ...refused here, before any flight, where cv2 is missing
   jobs = [(n, a, k, str(out), args.head, args.keep, args.d435, (args.views, args.views_size))
           for n in dict.fromkeys(names) for k in args.k for a in args.arm]
   if args.jobs <= 1:

@@ -85,6 +85,17 @@ def test_a_re_placing_moves_the_belief_by_what_it_found_unless_it_turns_or_jumps
   assert pl.next_query == pytest.approx(pl.walk + V.QUERY_M)
 
 
+def test_a_picture_queried_and_laid_lays_its_view_where_the_query_put_the_camera(monkeypatch):
+  pl = _placer()
+  monkeypatch.setattr(pl.memory, "place", lambda g, lens, at, z, pitch: (best, "ok", [best]))
+  best = _try(_view(0.0, 0.0, 0.0), 40, 4, 0.3, -0.2, 1.0)
+  laid = []
+  monkeypatch.setattr(V, "lay", lambda L, R, lens, Rwc, pwc, t, walked: laid.append(pwc) or _view(0, 0, 0))
+  pl.asked = ("both", 0.0, 0, 0)
+  e = pl.got({"L": np.zeros((4, 4, 3), np.uint8), "R": np.zeros((4, 4, 3), np.uint8)}, _seen())
+  assert e["move"] == pytest.approx([0.3, -0.2]) and laid[0] == pytest.approx([0.3, -0.2, 1.4])
+
+
 def test_the_views_near_a_camera_are_the_ones_each_view_says_and_a_fix_reads_them_afresh():
   mem = V.Memory()
   mem.views += [_view(0.0, 0.0, 0.0), _view(1.0, 0.0, 0.0), _view(0.2, 0.0, 179.0), _view(0.2, 0.0, -179.0)]
@@ -326,7 +337,8 @@ def test_a_station_fix_moves_the_views_and_only_a_true_death_forgets_them(camera
   # ...the station commissioned where the first look sees it
   station = types.SimpleNamespace(yaw=th, to_world=lambda lx, ly: (lx + x - 1.0, ly + y - 0.5))
   monkeypatch.setattr(type(body), "_station", property(lambda self: station))
-  # ...a look that agrees: the views stand; one that moves the belief: they move with it
+  mi.placer.memory.views.append(_view(0, 0, 0))
+  # ...a look that agrees: the views stand; one that moves the belief (and drops the map): they move with it
   body._fix_at(types.SimpleNamespace(x=x - 1.0, y=y - 0.5, yaw=th))
   body._fix_at(types.SimpleNamespace(x=x - 1.3, y=y - 0.5, yaw=th))
   assert calls[0][0] == calls[0][1] == pytest.approx((x, y, th))

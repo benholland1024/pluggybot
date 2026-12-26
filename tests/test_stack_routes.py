@@ -257,3 +257,14 @@ def test_the_views_switch_is_said_in_every_head_and_names_its_flight(monkeypatch
   assert sr.views_tag() == ".views2h"
   sr.set_views("off")
   assert HumanoidMission.view_plan is None and sr.views_head() == {"views": "off"}
+
+
+def test_the_views_with_no_opencv_are_refused_at_the_start_in_one_line(monkeypatch):
+  from pluggybot.humanoid.mission import HumanoidMission
+  monkeypatch.setattr(sr, "VIEWS", sr.VIEWS)
+  monkeypatch.setattr(HumanoidMission, "view_plan", None)
+  monkeypatch.setitem(sys.modules, "cv2", None)
+  with pytest.raises(SystemExit, match="needs OpenCV"):
+    sr.set_views("1")
+  assert HumanoidMission.view_plan is None
+  sr.set_views("off")

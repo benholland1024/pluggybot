@@ -858,6 +858,7 @@ def main() -> None:
   watched()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
+  sr.set_views(args.views, args.views_size)    # ...refused here, before any flight, where cv2 is missing
   jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge, args.head, kp,
            args.chain, args.d435, (args.views, args.views_size), args.stand_up_after)
           for k in args.k for f in args.fall for a in args.arm for h in args.held for kp in args.keep]

@@ -245,7 +245,9 @@ tag watched (`watch.py`) too.
   `relocated` `by: views`, and is refused past `TURN_MAX_DEG` off the belief's
   heading or a move past `MOVE_MAX_M` outside a placing window. ⚠ The views are
   moved by a station's fix (`views_fixed`, both branches of `_fix_at`), never
-  dropped; ride a restart; survive a stand-up; go only at a true death
+  dropped; ride a restart; survive a stand-up (Ben, 12-26: if it helps --
+  ⚠ a belief put right at its start can be pulled back toward the old frame,
+  each re-placing by at most `MOVE_MAX_M`); go only at a true death
   (`forget_world(new_robot=True)`). ⚠ An ask whose pose is gone (a fall, a
   get-up, a jump of the belief) is dropped, never placed. ⚠ cv2 is imported
   inside `views.py` and is NOT in the serving image (the lock's wheel is the
