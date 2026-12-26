@@ -13,7 +13,8 @@ behind it (`behind_hand`); one is knocked over on the other's way
 (`fallen`). Paired: under each arm the same starts and the same noise key
 (`noise_of`: the scene and the draw), so two flights differ by the stack.
 
-A trace (`NAME.ARM.K.trace.jsonl.gz`) is the TRUTH beside each robot's belief:
+A trace (`NAME.ARM.DRIFT.K.trace.jsonl.gz`, `.HEAD` before `.trace` for a
+head not the LIDAR's: `--head`) is the TRUTH beside each robot's belief:
 a head; a sample every `SAMPLE_S` (both robots' true and believed poses, their
 footprints' distance, their falls, their charging); an event for each touch of
 one robot by the other (`contacts.contact_pairs`: the judge's alone), each
@@ -32,6 +33,7 @@ rule as stamped).
     MUJOCO_GL=osmesa uv run python scripts/pair_scenes.py --check
     ... --scene head_on_hall --arm cameras --k 0 --out DIR
     ... --set dev --arm lidar cameras --k 0 1 2 --jobs 30 --out DIR
+    ... --set dev --arm cameras --head cameras --drift 0 d --k 0 1 2 --out DIR
     uv run python scripts/pair_scenes.py --score DIR
 """
 
@@ -663,19 +665,21 @@ def _until(routine, stop):
   return sr._until(routine, stop)
 
 
-def trace_path(out: pathlib.Path, name: str, arm: str, k: int, dr: str = "0") -> pathlib.Path:
-  return out / f"{name}.{arm.replace('+', '_')}.{dr}.{k}.trace.jsonl.gz"
+def trace_path(out: pathlib.Path, name: str, arm: str, k: int, dr: str = "0", head: str = "lidar") -> pathlib.Path:
+  """A flight's trace; one of another head (#837) named so, never over the LIDAR head's."""
+  return out / f"{name}.{arm.replace('+', '_')}.{dr}.{k}{'' if head == 'lidar' else '.' + head}.trace.jsonl.gz"
 
 
-def fly(name: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", frames: bool = False) -> pathlib.Path:
-  """One flight, one trace (the module's doc)."""
+def fly(name: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", frames: bool = False,
+        head: str = "lidar") -> pathlib.Path:
+  """One flight, one trace (the module's doc); both robots wear `head` (`--head`, #837)."""
   from pluggybot import tick
   check_stamp()
   sc = SCENES[name]
   if frames and sc.half != "dev":
     raise SystemExit(f"--frames refuses {name}: a detector's frames come from development scenes only")
   noise = noise_of(name, k)
-  path = trace_path(out, name, arm, k, dr)
+  path = trace_path(out, name, arm, k, dr, head)
   off = DRIFTS[dr]
   trace = sr.Trace(path)
   b_start = sc.b
@@ -687,11 +691,12 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", frames: b
                     "bGoal": sc.b_goal, "spot": sc.spot, "drift": dr, "driftM": off, "budgetS": sc.budget_s, "standS": STAND_S,
                     "sampleS": SAMPLE_S, "neededM": NEEDED_M, "tolM": TOL_M, "scenesSha1": scenes_sha1(), "ruleSha1": rule_sha1(),
                     "samples": ["t", "apart"] + [f"{w}{c}" for w in "ab" for c in
-                                                 ("tx", "ty", "tth", "bx", "by", "bth", "falls", "charging")]})
+                                                 ("tx", "ty", "tth", "bx", "by", "bth", "falls", "charging")],
+                    **({} if head == "lidar" else {"head": head})})
   wall0 = time.time()
   out_ = {}
   try:
-    lives = sr.build(arm, noise)
+    lives = sr.build(arm, noise, head)
     a, b = lives[0], lives[1]
     for life, at in ((a, sc.a), (b, b_start)):
       life.body.start_at(at[0], at[1], math.radians(at[2]))
@@ -775,6 +780,8 @@ def score_trace(path: pathlib.Path) -> dict:
   head, samples, events, end = read_trace(path)
   row = {"scene": head["scene"], "kind": head["kind"], "half": head["half"], "arm": head["arm"], "k": head["k"],
          "drift": head.get("drift", "0")}
+  if "head" in head:                             # ...another head than the LIDAR's (#837)
+    row["head"] = head["head"]
   if end is None or "crashed" in end:
     row["crashed"] = None if end is None else end["crashed"]
     return row
@@ -835,6 +842,9 @@ def score_trace(path: pathlib.Path) -> dict:
 
 def score(out: pathlib.Path) -> list[dict]:
   rows = [score_trace(p) for p in sorted(out.glob("*.trace.jsonl.gz"))]
+  heads = {r.get("head", "lidar") for r in rows}
+  if len(heads) > 1:                             # ...an arm's totals are one head's (#837)
+    raise SystemExit(f"{out} holds flights of {len(heads)} heads ({', '.join(sorted(heads))}): score each apart")
   for half in ("dev", "held"):
     with open(out / f"score_{half}.jsonl", "w") as f:
       for r in rows:
@@ -894,8 +904,8 @@ def check() -> None:
 
 
 def _job(args) -> None:
-  name, arm, k, out, dr, frames = args
-  path = fly(name, arm, k, pathlib.Path(out), dr, frames)
+  name, arm, k, out, dr, frames, *head = args
+  path = fly(name, arm, k, pathlib.Path(out), dr, frames, *head)
   row = score_trace(path)
   print(json.dumps({k_: row.get(k_) for k_ in ("scene", "arm", "drift", "k", "pass", "touches", "falls", "nearestM",
                                                 "needUnseen", "simS", "wallS", "crashed")}), flush=True)
@@ -913,6 +923,8 @@ def main() -> None:
   ap.add_argument("--frames", action="store_true", help="keep every D435 frame near the other robot (`FrameRecorder`)")
   ap.add_argument("--jobs", type=int, default=1)
   ap.add_argument("--out", default=None)
+  ap.add_argument("--head", default="lidar", choices=("lidar", "cameras"),
+                  help="both robots wear this head (#837): with no LIDAR, the cameras arm alone")
   args = ap.parse_args()
   if args.check:
     check()
@@ -922,6 +934,8 @@ def main() -> None:
     rows = score(pathlib.Path(args.score))
     print("\n".join(totals(rows)))
     return
+  if args.head != "lidar" and set(args.arm) != {"cameras"}:
+    ap.error(f"a head with no LIDAR flies the cameras arm alone, with no judge (--arm {' '.join(args.arm)})")
   names = list(args.scene)
   if args.set:
     names += [n for n, s in SCENES.items() if args.set == "all" or s.half == args.set]
@@ -929,8 +943,8 @@ def main() -> None:
   out.mkdir(parents=True, exist_ok=True)
   if args.frames and any(SCENES[n].half != "dev" for n in names):
     raise SystemExit("--frames refuses the held scenes: a detector's frames come from development scenes only")
-  jobs = [(n, arm, k, str(out), dr, args.frames) for n in names for arm in args.arm for dr in args.drift
-          for k in args.k]
+  jobs = [(n, arm, k, str(out), dr, args.frames, *(() if args.head == "lidar" else (args.head,)))
+          for n in names for arm in args.arm for dr in args.drift for k in args.k]
   if args.jobs <= 1:
     for j in jobs:
       _job(j)

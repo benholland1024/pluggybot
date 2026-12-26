@@ -153,3 +153,35 @@ def test_a_walking_robot_2_is_closed_by_the_budget_alone():
   assert not ps.b_bound(walks, done, over)()
   assert ps.b_bound(rests, done, over)()
   assert ps.b_bound(walks, {"a": False}, lambda: True)(), "the budget closes it"
+
+
+def test_a_head_not_the_lidars_is_its_own_trace_scored_apart_and_flies_the_cameras_alone(tmp_path, monkeypatch,
+                                                                                          capsys):
+  """A camera head's flight (#837) is a trace of its own beside the LIDAR
+  head's of the same scene, arm, drift and draw, and its row says its head;
+  one directory holding both heads is refused, never totalled as one arm; and
+  the LIDAR's senses (its arm, or the judge beside the cameras) on a head with
+  no LIDAR are refused before anything flies."""
+  import gzip
+  import json
+  lidar = ps.trace_path(tmp_path, "head_on_hall", "cameras", 0, "d")
+  cams = ps.trace_path(tmp_path, "head_on_hall", "cameras", 0, "d", "cameras")
+  assert lidar.name == "head_on_hall.cameras.d.0.trace.jsonl.gz", "the LIDAR head's keeps its name"
+  assert cams.name == "head_on_hall.cameras.d.0.cameras.trace.jsonl.gz"
+  for path, extra in ((lidar, {}), (cams, {"head": "cameras"})):
+    with gzip.open(path, "wt") as f:
+      f.write(json.dumps({"head": {"scene": "head_on_hall", "kind": "head_on", "half": "dev", "arm": "cameras",
+                                   "k": 0, "drift": "d", **extra}}) + "\n")
+      f.write(json.dumps({"end": {"crashed": "x"}}) + "\n")
+  with pytest.raises(SystemExit, match="2 heads"):
+    ps.score(tmp_path)
+  assert ps.score_trace(cams)["head"] == "cameras"
+  assert "head" not in ps.score_trace(lidar)
+  for arm in ("lidar", "cameras+judge"):
+    out = tmp_path / arm
+    monkeypatch.setattr(sys, "argv", ["pair_scenes.py", "--scene", "head_on_hall", "--arm", arm, "--head", "cameras",
+                                      "--out", str(out)])
+    with pytest.raises(SystemExit):
+      ps.main()
+    assert "no LIDAR" in capsys.readouterr().err
+    assert not out.exists(), "nothing flew"
