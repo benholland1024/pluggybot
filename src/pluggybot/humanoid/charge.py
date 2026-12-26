@@ -316,8 +316,14 @@ def _step_back_routine(body, station: RackPose, back: float, trace: list):
   the station, as no look could from where the creep left it: (the station
   so seen, else `station`; the step's word). Whatever that word, the
   back-off goes on after it as before (`unplug_routine`)."""
+  from pluggybot.humanoid.body import STEP_VIEW_RAD
   trace.append({"crept": round(back, 3)})
-  r = yield from body.step_routine(-back, 0.0, 0.0, way_in=True)
+  # ...the way in (`way_in`) only facing its station, as it believes, within
+  # what a look sees: turned further, its back is not the way it walked in
+  # (#837's review; the creep's own turn, which its belief never sees, moves
+  # the step up to 7 cm across that way)
+  faced = abs(to_seat(body, station)[2]) <= STEP_VIEW_RAD
+  r = yield from body.step_routine(-back, 0.0, 0.0, way_in=faced)
   said = str(r.get("why", "")) if isinstance(r, dict) else str(r)
   trace.append({"step": said})
   if not body.charging():

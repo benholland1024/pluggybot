@@ -17989,6 +17989,18 @@ what was ahead, so after a charge longer than that -- every step back's --
 they hold nothing behind the robot. The look after the step places the
 station wherever the step really ended. Nothing changes under the LIDAR.
 
+The second review (B59) found the step back's way checked only against the
+body's own facing, while the unplug takes it turned up to
+`CREPT_FACING_RAD` (35 degrees) off its station: the step back is given the
+way in only while the robot faces its station, as it believes, within
+`STEP_VIEW_RAD`, and is refused unseen otherwise. At da1601d5 none of the 63
+camera unplugs of `b55-r1-ab` set A was further off at its first try (the
+believed turn at most 8.8 degrees where the look after the step failed; the
+look's own at most 9.2 where it fitted). The creep's own turn, up to 17
+degrees, is one the camera belief never sees, so no check of the belief
+catches it: it moves the step back (23.3 cm at most) up to 7 cm across the
+way in, inside the body's width the way in swept.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

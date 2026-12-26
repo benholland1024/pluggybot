@@ -741,6 +741,26 @@ def test_the_unplugs_own_steps_alone_go_back_the_way_in(monkeypatch):
   assert body.stepped and body.way_ins == [True] * len(body.stepped), (body.stepped, body.way_ins)
 
 
+def test_the_step_back_goes_the_way_in_only_facing_its_station_as_a_look_sees(monkeypatch):
+  """F3's second review: the step back walks straight back along the body's
+  own facing, which is the way in only while it faces its station -- the
+  unplug takes it turned up to `CREPT_FACING_RAD` (35 deg) off. The way in is
+  given only within `STEP_VIEW_RAD` of facing its station, as it believes;
+  turned further, the step is any step, refused unseen with no LIDAR."""
+  from pluggybot.humanoid import body as hb
+  monkeypatch.setattr(charge, "port", _port)
+  for turned, given in ((0.0, True), (hb.STEP_VIEW_RAD - 0.01, True), (-hb.STEP_VIEW_RAD + 0.01, True),
+                        (hb.STEP_VIEW_RAD + 0.01, False), (-hb.STEP_VIEW_RAD - 0.01, False),
+                        (charge.CREPT_FACING_RAD - 0.05, False)):
+    body = _unplugs(_Says())
+    body.stance = (0.0, 0.0, turned)
+    trace = []
+    _drive(charge.unplug_routine(body, _station_at((0.0, 0.0), 0.0), trace, back=charge.crept(3000.0)))
+    assert any("crept" in t for t in trace), (turned, trace)
+    assert body.stepped[0] == (-charge.crept(3000.0), 0.0, 0.0) and body.way_ins[0] is given, (
+      turned, body.stepped, body.way_ins)
+
+
 def test_a_step_back_that_freed_the_plug_reaches_for_none(monkeypatch):
   """A step back that let the plug go leaves nothing to take out."""
   monkeypatch.setattr(charge, "port", _port)
