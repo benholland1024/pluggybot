@@ -37,29 +37,47 @@ def shares(walk: np.ndarray, walls: np.ndarray, since: float, now: float) -> np.
 
 
 def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
-               key: np.ndarray) -> tuple[list[np.ndarray], np.ndarray]:
-  """Every layer (rows, cols) moved by (`sx`, `sy`) cells, read by LOOKING
-  BACK: a cell takes the value at its own place less its shift, rounded to
-  a cell, so none is left empty inside what moved. Where a neighbour's
-  shift rounds otherwise (a step in the shift), the largest `key` (the
-  map's log-odds) of those reads wins: a wall one cell thick stays one wall,
-  thickened by a cell at the step, never broken. Every layer is read from
-  the source that won. Returns them, and whether that source lay on the
-  grid (off it, the caller says what each layer reads). Lane C's round 3
-  (`loop-cam-walls` b5e8f456), as built there."""
+               key: np.ndarray) -> tuple[list[np.ndarray], np.ndarray, np.ndarray]:
+  """Every layer (rows, cols) moved FORWARD: each cell to its own place plus
+  its shift (`sx`, `sy` cells), rounded to a cell. Where two land on one
+  cell the larger `key` (the map's log-odds) wins, and every layer goes with
+  the winner: a wall landing on floor stays a wall however far the shift
+  steps. ⚠ Never read back (a cell taking what its shift points back at):
+  that looks only a cell aside for a neighbour's shift, and a step of 8
+  cells lost a wall whole and copied floor twice. Returns the layers (zero
+  where nothing landed: the caller says what each reads there), where
+  something landed, and the cells whose value lost a cell to a larger one
+  (where they came from); a cell moved off the grid is neither."""
   rows, cols = key.shape
   iy, ix = np.mgrid[0:rows, 0:cols]
-  rx = np.rint(np.broadcast_to(sx, key.shape)).astype(np.int64)
-  ry = np.rint(np.broadcast_to(sy, key.shape)).astype(np.int64)
-  best = np.full(key.shape, -np.inf)
-  src_y, src_x, valid = iy.copy(), ix.copy(), np.zeros(key.shape, bool)
-  for dy, dx in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-    ny, nx = np.clip(iy + dy, 0, rows - 1), np.clip(ix + dx, 0, cols - 1)
-    yy, xx = iy - ry[ny, nx], ix - rx[ny, nx]
-    ok = (yy >= 0) & (yy < rows) & (xx >= 0) & (xx < cols)
-    v = np.where(ok, key[np.clip(yy, 0, rows - 1), np.clip(xx, 0, cols - 1)], -np.inf)
-    win = v > best
-    best = np.where(win, v, best)
-    src_y, src_x, valid = np.where(win, yy, src_y), np.where(win, xx, src_x), np.where(win, ok, valid)
-  sy_, sx_ = np.clip(src_y, 0, rows - 1), np.clip(src_x, 0, cols - 1)
-  return [layer[sy_, sx_].astype(layer.dtype, copy=False) for layer in layers], valid
+  ty = (iy + np.rint(np.broadcast_to(sy, key.shape)).astype(np.int64)).ravel()
+  tx = (ix + np.rint(np.broadcast_to(sx, key.shape)).astype(np.int64)).ravel()
+  src = np.flatnonzero((ty >= 0) & (ty < rows) & (tx >= 0) & (tx < cols))
+  dst = ty[src] * cols + tx[src]
+  order = np.lexsort((key.ravel()[src], dst))   # ...by cell, the largest key last
+  src, dst = src[order], dst[order]
+  win = np.ones(dst.size, bool)
+  win[:-1] = dst[1:] != dst[:-1]
+  landed, lost = np.zeros(key.size, bool), np.zeros(key.size, bool)
+  landed[dst[win]] = True
+  lost[src[~win]] = True
+  out = []
+  for layer in layers:
+    moved = np.zeros_like(layer)
+    moved.reshape(-1)[dst[win]] = layer.reshape(-1)[src[win]]
+    out.append(moved)
+  return out, landed.reshape(key.shape), lost.reshape(key.shape)
+
+
+def holes(key: np.ndarray, sx: np.ndarray, sy: np.ndarray, landed: np.ndarray) -> int:
+  """How many cells `move_cells` left with nothing on them whose own shift
+  points back at a cell seen before the move (`key` not 0): the holes a step
+  in the shift opened inside what was seen. A move's trailing edge is none
+  (it points back off the grid or past what was seen), nor is any cell of a
+  move in one piece."""
+  rows, cols = key.shape
+  iy, ix = np.mgrid[0:rows, 0:cols]
+  yy = iy - np.rint(np.broadcast_to(sy, key.shape)).astype(np.int64)
+  xx = ix - np.rint(np.broadcast_to(sx, key.shape)).astype(np.int64)
+  ok = (yy >= 0) & (yy < rows) & (xx >= 0) & (xx < cols) & ~landed
+  return int((key[yy[ok], xx[ok]] != 0).sum())

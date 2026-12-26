@@ -1020,13 +1020,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       share = np.ones(g.grid.shape)
     else:
       share = kept_map.shares(self.wall_walk, walls_now, self._fix_walk, self.walked_m)
-    moved = [0.0, 0.0]
+    moved, unknown, taken = [0.0, 0.0], 0, 0
     if share is not None:
       sx, sy = share * (dx / g.resolution), share * (dy / g.resolution)
-      (grid, low, walk), valid = kept_map.move_cells([g.grid, self.low, self.wall_walk], sx, sy, g.grid)
-      g.grid[...] = np.where(valid, grid, 0.0)
-      self.low[...] = np.where(valid, low, 0.0)
-      self.wall_walk[...] = np.where(valid, walk, -np.inf)
+      before = g.grid.copy()
+      (grid, low, walk), landed, lost = kept_map.move_cells(
+        [g.grid, self.low, self.wall_walk], sx, sy, g.grid)
+      g.grid[...] = grid
+      self.low[...] = low
+      self.wall_walk[...] = np.where(landed, walk, -np.inf)
+      unknown = kept_map.holes(before, sx, sy, landed)
+      taken = int((lost & (before != 0)).sum())
       for p in self.places:
         ix = min(max(int((p.x - g.x_min) / g.resolution), 0), share.shape[1] - 1)
         iy = min(max(int((p.y - g.y_min) / g.resolution), 0), share.shape[0] - 1)
@@ -1037,7 +1041,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         moved = [float(np.median(m)), float(m.max())]
     self._fix_walk = self.walked_m
     self.map_kept = {"how": how, "wallsM": [round(v, 3) for v in moved],
-                     "cells": int(walls_now.sum())}
+                     "cells": int(walls_now.sum()), "unknownCells": unknown,
+                     "landedOnTaken": taken}
     return self.map_kept
 
   def _after_physics(self) -> None:
