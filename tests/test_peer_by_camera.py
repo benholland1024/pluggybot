@@ -1,0 +1,533 @@
+"""With no LIDAR the other robot is FOUND in the D435's depth and carried by
+its word, never named or placed by the simulator (#837 lane B).
+
+Each rule pinned as cheaply as it fails:
+
+  1. THE FINDING (`perception.peers.find`): a body-sized thing standing near
+     where the word says, apart from a wall behind it; nothing where there is
+     none; a low box no standing robot, a lying one only where its word says
+     it is down.
+  2. THE CARRYING (`PeerTrack`): the offset a sighting taught carried onto
+     the word; dropped when either belief jumps; the gate wide again once the
+     word says it is down, until it is seen.
+  3. THE FRAME (`HumanoidMission._found_peers`, called directly): found, its
+     points leave the frame's for the peer channel by root, and the sighting
+     is kept in this robot's map.
+  4. THE PLACEMENT (`HubLifecycle.keep_clear` on the stub): with no LIDAR, the
+     camera's placement, standing, resting, lying or dead -- never its body.
+  5. THE SPLIT: with no LIDAR the D435 owns no other robot's pixels.
+
+The flights are in docs/SimNotes.md, "The other robot by camera".
+"""
+
+import math
+from types import SimpleNamespace as NS
+
+import numpy as np
+import pytest
+
+from pluggybot.body import KeepClear, StubBody
+from pluggybot.humanoid.mission import HumanoidMission
+from pluggybot.mapping.occupancy_grid import OccupancyGrid
+from pluggybot.perception import peers as pp
+from pluggybot.perception.depth import DepthFrame
+from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
+
+RNG = np.random.default_rng(7)
+
+
+def _standing(x, y, n=600, r=0.20, top=0.95):
+  """A standing robot's legs and hips as the D435 sees them from the origin:
+  its near half-cylinder's surface, 0.15 m up to `top`."""
+  a = math.atan2(-y, -x) + RNG.uniform(-math.pi / 2, math.pi / 2, n)
+  return np.column_stack([x + r * np.cos(a), y + r * np.sin(a), RNG.uniform(0.15, top, n)])
+
+
+def _wall(x, y0=-2.0, y1=2.0, n=1500):
+  return np.column_stack([np.full(n, x), RNG.uniform(y0, y1, n), RNG.uniform(0.0, 1.2, n)])
+
+
+def _floor(n=800):
+  return np.column_stack([RNG.uniform(0.5, 3.0, n), RNG.uniform(-1.5, 1.5, n), RNG.normal(0.0, 0.01, n)])
+
+
+# ---- 1. the finding -----------------------------------------------------------------
+
+
+def test_a_robot_standing_near_its_word_is_found_apart_from_the_wall_behind_it():
+  body = _standing(2.0, 0.3)
+  pts = np.vstack([_floor(), _wall(2.45), body])
+  got = pp.find(pts, (2.3, 0.6), 1.5)
+  assert got is not None
+  place, mine = got
+  # ...at its middle, the near surface pushed on along the ray
+  assert math.dist(place, (2.0, 0.3)) < 0.12
+  assert mine[-len(body):].mean() > 0.9, "its own points"
+  assert not mine[:len(pts) - len(body)].any() or mine[:len(pts) - len(body)].mean() < 0.01, "the wall's"
+
+
+def test_nothing_is_found_where_no_body_stands_nor_a_body_past_the_gate():
+  pts = np.vstack([_floor(), _wall(2.45)])
+  assert pp.find(pts, (2.0, 0.3), 1.5) is None
+  pts = np.vstack([_floor(), _standing(2.0, 1.4)])
+  assert pp.find(pts, (2.0, -1.0), 1.0) is None, "its middle outside the gate"
+  post = np.column_stack([RNG.uniform(1.97, 2.03, 300), RNG.uniform(-0.03, 0.03, 300), RNG.uniform(0.0, 1.2, 300)])
+  assert pp.find(np.vstack([_floor(), post]), (2.0, 0.0), 1.5) is None, "a post is narrower than a body"
+
+
+def test_a_low_box_is_no_robot_standing_but_one_lying_where_the_word_says_it_is_down():
+  box = np.column_stack([RNG.uniform(1.6, 2.6, 900), RNG.uniform(0.0, 0.4, 900), RNG.uniform(0.15, 0.40, 900)])
+  pts = np.vstack([_floor(), box])
+  assert pp.find(pts, (2.1, 0.2), 1.5) is None
+  got = pp.find(pts, (2.1, 0.2), 1.5, "lying")
+  assert got is not None and math.dist(got[0], (2.1, 0.2)) < 0.3
+
+
+def test_a_found_robots_own_points_are_its_clusters_feet_to_head_never_a_discs():
+  """Its feet under the band it is found in leave the frame with it, and a
+  post beside it does not; lying, its whole length goes, ends and all."""
+  body = _standing(2.0, 0.0)
+  feet = np.column_stack([RNG.uniform(1.85, 2.0, 80), RNG.uniform(-0.15, 0.15, 80), RNG.uniform(0.05, 0.14, 80)])
+  post = np.column_stack([RNG.uniform(2.22, 2.28, 300), RNG.uniform(0.22, 0.28, 300), RNG.uniform(0.0, 1.2, 300)])
+  pts = np.vstack([_floor(), post, body, feet])
+  place, mine = pp.find(pts, (2.0, 0.0), 1.5)
+  assert math.dist(place, (2.0, 0.0)) < 0.12
+  n = len(body) + len(feet)
+  assert mine[-n:].mean() > 0.97, "its legs and its feet"
+  assert not mine[len(pts) - n - len(post):len(pts) - n].any(), "the post beside it"
+  lying = np.column_stack([RNG.uniform(1.8, 2.1, 1500), RNG.uniform(-0.6, 0.6, 1500), RNG.uniform(0.05, 0.30, 1500)])
+  pts = np.vstack([_floor(), lying])
+  place, mine = pp.find(pts, (2.0, 0.0), 1.5, "lying")
+  assert mine[-len(lying):].mean() > 0.97, "its head and its feet with its middle"
+  assert mine[:len(pts) - len(lying)][_floor_rows(pts, len(lying))].mean() < 0.05, "never the floor"
+
+
+def test_two_bodies_alike_near_the_word_are_neither_taken():
+  """Furniture as near a word 0.6 m off as its robot: the nearer by
+  `AMBIGUOUS_M` is taken, else neither -- a wrong find teaches a wrong offset."""
+  a, b = _standing(2.0, 0.0), _standing(2.0, 0.9)
+  pts = np.vstack([_floor(), a, b])
+  place, mine = pp.find(pts, (2.0, 0.40), 1.5)
+  assert place is None and mine[-len(a) - len(b):].mean() > 0.9, "no placement; both its rows"
+  got = pp.find(pts, (2.0, -0.1), 1.5)
+  assert got is not None and math.dist(got[0], (2.0, 0.0)) < 0.12
+  # ...and in the frame: both off the map into the drive, nobody seen, none taught
+  mi = _mission((2.0, 0.4))
+  out = HumanoidMission._found_peers(mi, _depth(pts), 3.0)
+  assert set(out.peer_roots) == {""} and len(out.peers) >= 0.9 * (len(a) + len(b))
+  assert mi.peer_ambiguities == 1 and mi.peer_tracks["r2_pluggybot"].at is None
+
+
+def _floor_rows(pts, n):
+  return pts[:len(pts) - n, 2] < pp.FOOT_Z
+
+
+def test_a_robot_pressed_to_its_station_is_kept_off_the_map_by_its_word_and_not_seen():
+  """Plugged in, its points join the station's and no body is found; its
+  word is the station's fix, right to centimetres: the points near it leave
+  the frame (root "", nobody seen) and no offset is taught."""
+  body = _standing(2.0, 0.0)
+  station = np.column_stack([RNG.uniform(2.02, 2.4, 1500), RNG.uniform(-0.35, 0.35, 1500),
+                             RNG.uniform(0.0, 1.0, 1500)])
+  room = np.vstack([_floor(), station])
+  assert pp.find(np.vstack([room, body]), (2.0, 0.0), 1.5) is None, "one piece with the station"
+  mi = _mission((2.0, 0.0), plugged=(2.4, 0.0))
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), 3.0)
+  assert set(out.peer_roots) == {""} and len(out.peers) >= 0.9 * len(body)
+  assert mi.peer_tracks["r2_pluggybot"].at is None
+
+
+# ---- 2. the carrying --------------------------------------------------------------
+
+
+def test_the_offset_a_sighting_taught_is_carried_onto_the_word_and_dropped_at_a_jump():
+  tr = pp.PeerTrack()
+  assert tr.place((1.0, 2.0)) == (1.0, 2.0) and tr.radius((1.0, 2.0), 0.0) == pp.GATE_UNSEEN_M
+  tr.heard((1.0, 2.0), (0, 0, 0))
+  tr.saw(5.0, (1.4, 2.3), (1.0, 2.0), walked=3.0)
+  assert tr.place((2.0, 2.0)) == pytest.approx((2.4, 2.3)), "the word moved on, the offset with it"
+  assert tr.radius((1.0, 2.0), 3.0) == pp.GATE_SEEN_M
+  assert tr.radius((2.0, 2.0), 4.0) == pytest.approx(pp.GATE_SEEN_M + 2 * pp.DOUBT_PER_M)
+  # ...its word jumping (its belief re-placed) drops it
+  tr.heard((1.1, 2.0), (0, 0, 0))
+  tr.heard((1.1 + 1.2 * pp.WORD_JUMP_M, 2.0), (0, 0, 0))
+  assert tr.offset() == (0.0, 0.0) and tr.radius((1.5, 2.0), 3.0) == pp.GATE_UNSEEN_M
+  # ...and so does this robot's own belief jumping (a station's fix)
+  tr.saw(6.0, (1.9, 2.3), (1.5, 2.0), walked=3.0)
+  tr.heard((1.5, 2.0), (0.02, 0.0, 0.0))
+  assert tr.offset() == pytest.approx((0.4, 0.3)), "a correction under the bar keeps it"
+  tr.heard((1.5, 2.0), (0.0, 1.2 * pp.BELIEF_JUMP_M, 0.0))
+  assert tr.offset() == (0.0, 0.0)
+
+
+def test_a_fall_of_its_own_widens_every_gate_until_each_robot_is_seen_again():
+  """Its own body moved and its belief did not: every offset is suspect."""
+  tr = pp.PeerTrack()
+  tr.saw(5.0, (1.4, 2.3), (1.0, 2.0), walked=0.0, falls=2)
+  tr.heard((1.0, 2.0), (0, 0, 0), falls=2)
+  assert tr.radius((1.0, 2.0), 0.0) == pp.GATE_SEEN_M
+  tr.heard((1.0, 2.0), (0, 0, 0), falls=3)
+  assert tr.radius((1.0, 2.0), 0.0) == pp.GATE_UNSEEN_M
+  tr.saw(9.0, (1.2, 2.2), (1.0, 2.0), walked=0.0, falls=3)
+  assert tr.radius((1.0, 2.0), 0.0) == pp.GATE_SEEN_M and pp.PeerTrack.back(tr.kept()) == tr
+
+
+def test_a_word_that_it_is_down_widens_the_gate_until_it_is_seen_again():
+  tr = pp.PeerTrack()
+  tr.saw(5.0, (1.4, 2.3), (1.0, 2.0), walked=0.0)
+  tr.heard((1.0, 2.0), (0, 0, 0), standing=False)
+  assert tr.radius((1.0, 2.0), 0.0) == pp.GATE_UNSEEN_M and tr.offset() == pytest.approx((0.4, 0.3))
+  tr.heard((1.0, 2.0), (0, 0, 0), standing=True)
+  assert tr.radius((1.0, 2.0), 0.0) == pp.GATE_UNSEEN_M, "stood up: still loose until seen"
+  tr.saw(9.0, (1.2, 2.2), (1.0, 2.0), walked=0.0)
+  assert tr.radius((1.0, 2.0), 0.0) == pp.GATE_SEEN_M
+  assert pp.PeerTrack.back(tr.kept()) == tr, "kept across a restart"
+
+
+# ---- 3. the frame -----------------------------------------------------------------
+
+
+def _mission(word, pose=(0.0, 0.0, 0.0), down=False, sensors="cameras", dead=False, legs="stand", level=True,
+             plugged=None):
+  kc = KeepClear(9.0, 9.0, down=down, dead=dead, root="r2_pluggybot", word=word, plugged=plugged)
+  return NS(sensors=sensors, others=[lambda: kc], pose=pose, odo=NS(corrected=np.zeros(3)), walked_m=0.0,
+            peer_tracks={}, _bodies=lambda: [kc], legs=legs, level=lambda: level, falls=0, peer_ambiguities=0,
+            grid=OccupancyGrid(-6.0, -6.0, 6.0, 6.0))
+
+
+def _depth(points):
+  return DepthFrame(z=np.zeros((1, 1)), points=np.asarray(points, float), self_fraction=0.0)
+
+
+def test_a_robot_found_leaves_the_frames_points_for_its_peer_channel_and_is_kept_in_the_map():
+  """This robot at (1, 1) facing +y: the other stands 2 m ahead of it, (1, 3)
+  in its map, while its word says (1.3, 3.2)."""
+  body = _standing(2.0, 0.0)
+  room = np.vstack([_floor(), _wall(3.5)])
+  mi = _mission((1.3, 3.2), pose=(1.0, 1.0, math.pi / 2))
+  for t in (12.0, 12.2, 12.4):
+    out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), t)
+  assert set(out.peer_roots) == {"r2_pluggybot"} and len(out.peers) >= 0.9 * len(body)
+  assert len(out.points) + len(out.peers) == len(room) + len(body)
+  tr = mi.peer_tracks["r2_pluggybot"]
+  assert tr.t == 12.4 and math.dist(tr.at, (1.0, 3.0)) < 0.12
+  assert mi.peer_tracks["r2_pluggybot"].place((1.3, 3.2)) == pytest.approx(tr.at)
+  # ...nobody where none stands: the frame as it was, the word unseen
+  mi = _mission((1.3, 3.2), pose=(1.0, 1.0, math.pi / 2))
+  frame = _depth(room)
+  assert HumanoidMission._found_peers(mi, frame, 12.0) is frame
+  assert mi.peer_tracks["r2_pluggybot"].at is None
+
+
+def test_a_robot_dead_on_its_feet_is_found_standing():
+  """A death leaves the body as it stood: looked for lying, it was never
+  found, and its pixels went into the map for the 300 s to its stand-up."""
+  body = _standing(2.0, 0.0, top=1.4)
+  mi = _mission((2.1, 0.2), dead=True)
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), body])), 3.0)
+  assert len(out.peers) >= 0.9 * len(body)
+  assert pp.shape_for(down=True, dead=True) == "lying" and pp.shape_for(down=False, dead=False) == "standing"
+
+
+def test_a_first_sighting_teaches_only_once_it_holds_three_frames():
+  """Round 1's station_beside d k1: in the widest gate (1.5 m round a word
+  0.64 m off) one frame's edge of a larger thing was body-shaped, and that
+  frame taught an offset 1.7 m wrong for the rest of the flight. Never seen,
+  a body found is kept off the map and given to the drive, unseen (root ""),
+  and teaches once `REANCHOR_FRAMES` frames running hold it; one that does not
+  hold teaches nothing."""
+  body, room = _standing(2.0, 0.0), _floor()
+  mi = _mission((2.1, 0.2))
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), 3.0)
+  assert set(out.peer_roots) == {""} and len(out.peers) >= 0.9 * len(body)
+  assert mi.peer_tracks["r2_pluggybot"].at is None, "one frame teaches nothing"
+  HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), 3.2)
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), 3.4)
+  assert set(out.peer_roots) == {"r2_pluggybot"} and math.dist(mi.peer_tracks["r2_pluggybot"].at, (2.0, 0.0)) < 0.12
+  # ...a body-shaped thing that does not hold from frame to frame
+  mi = _mission((2.1, 0.2))
+  for t, x in ((3.0, 2.0), (3.2, 2.0), (3.4, 2.0 + 2 * pp.REANCHOR_HOLD_M)):
+    HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(x, 0.0)])), t)
+  assert mi.peer_tracks["r2_pluggybot"].at is None
+  # ...and once seen, a frame teaches at once, as before
+  HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.6, 0.0)])), 3.6)
+  HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.6, 0.0)])), 3.8)
+  assert mi.peer_tracks["r2_pluggybot"].t == 3.8
+  HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.65, 0.05)])), 4.0)
+  assert mi.peer_tracks["r2_pluggybot"].t == 4.0
+
+
+def test_a_robot_seen_that_a_frame_misses_is_kept_off_the_map_by_its_track():
+  """Round 1's head_on_hall d0 k1 (replayed): the other robot head-on read
+  0.45-0.46 m wide, at `SPAN_STANDING_M`'s bound, and missed every other
+  frame; each missed frame laid its body in this robot's map as a wall, which
+  it planned round, never holding for a robot. Seen, its track not loose, a
+  frame that does not find it takes the points within `TRACK_KEEP_M` of
+  where the track places it out of the map, for the drive, unseen; the room
+  past that stays the map's."""
+  room = np.vstack([_floor(), _wall(3.5)])
+  mi = _mission((2.1, 0.2))
+  for t in (3.0, 3.2, 3.4):
+    HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.0, 0.0)])), t)
+  assert mi.peer_tracks["r2_pluggybot"].at is not None, "the premise: seen"
+  wide = _standing(2.0, 0.0, r=0.30)
+  assert pp.find(np.vstack([room, wide]), (2.0, 0.0), pp.GATE_SEEN_M) is None, "the premise: missed"
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, wide])), 3.6)
+  assert set(out.peer_roots) == {""} and len(out.peers) >= len(wide)
+  assert len(out.points) >= len(room) - 40, "the wall 1.5 m past it, and the floor round it, stay"
+  assert mi.peer_tracks["r2_pluggybot"].t == 3.4, "and teaches nothing"
+  # ...seen longer ago than `TRACK_KEEP_S`, a miss is the map's again
+  frame = _depth(np.vstack([room, wide]))
+  assert HumanoidMission._found_peers(mi, frame, 3.4 + pp.TRACK_KEEP_S + 0.2) is frame
+  # ...never seen, nothing is kept by a track it has not got
+  mi = _mission((2.1, 0.2))
+  assert HumanoidMission._found_peers(mi, frame, 3.0) is frame
+
+
+def test_a_body_continuing_a_fresh_track_may_be_wider_than_a_first_sighting():
+  """Strict to begin, lenient to go on: the head-on robot's 0.45-0.46 m sat
+  on `SPAN_STANDING_M`, the cause of the misses `TRACK_KEEP_M` nets. Seen
+  within `TRACK_KEEP_S`, in its gate, a body may span `SPAN_CONTINUE_M`; never
+  seen, or seen long ago, it may not."""
+  room = np.vstack([_floor(), _wall(3.5)])
+  wide = _standing(2.0, 0.0, r=0.25)
+  span = float((np.percentile(wide[:, :2], 95, axis=0) - np.percentile(wide[:, :2], 5, axis=0)).max())
+  assert pp.SPAN_STANDING_M < span <= pp.SPAN_CONTINUE_M, "the premise"
+  mi = _mission((2.1, 0.2))
+  frame = _depth(np.vstack([room, wide]))
+  assert HumanoidMission._found_peers(mi, frame, 3.0) is frame, "a first sighting, too wide"
+  for t in (3.2, 3.4, 3.6):
+    HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.0, 0.0)])), t)
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, wide])), 3.8)
+  assert set(out.peer_roots) == {"r2_pluggybot"} and mi.peer_tracks["r2_pluggybot"].t == 3.8
+  assert HumanoidMission._found_peers(mi, frame, 3.8 + pp.TRACK_KEEP_S + 0.2) is frame, "seen long ago"
+
+
+@pytest.mark.parametrize("legs,level", [("getup", True), ("stand", False)])
+def test_a_frame_taken_getting_up_or_tilted_splits_the_robot_off_but_teaches_no_offset(legs, level):
+  """Its own pose and the frame's heights are doubtful there: the offset
+  learnt would place the other robot wrong until either belief jumped."""
+  body = _standing(2.0, 0.0)
+  mi = _mission((2.1, 0.2), legs=legs, level=level)
+  for t in (3.0, 3.2, 3.4):
+    out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), body])), t)
+  assert len(out.peers) >= 0.9 * len(body), "out of the map and into the drive all the same"
+  assert mi.peer_tracks["r2_pluggybot"].at is None
+
+
+def _lying(x, y, n=1200):
+  return np.column_stack([RNG.uniform(x - 0.15, x + 0.15, n), RNG.uniform(y - 0.6, y + 0.6, n),
+                          RNG.uniform(0.05, 0.30, n)])
+
+
+def _unaccounted(blobs, solid=None, free=True):
+  """A robot whose word said it was down, its gate (1.5 m round its word
+  (2, 0)) empty, and `blobs` lying beyond it, over three frames."""
+  mi = _mission((2.0, 0.0), down=True)
+  if free:
+    mi.grid.grid[:] = -2.0
+  if solid is not None:
+    for dx in np.arange(-0.3, 0.31, 0.05):
+      for dy in np.arange(-0.6, 0.61, 0.05):
+        ix, iy = mi.grid.world_to_cell(solid[0] + dx, solid[1] + dy)
+        mi.grid.grid[iy, ix] = 5.0
+  pts = np.vstack([_floor(), *blobs])
+  outs = [HumanoidMission._found_peers(mi, _depth(pts), t) for t in (3.0, 3.2, 3.4)]
+  return mi, outs, pts
+
+
+def test_a_robot_unaccounted_after_a_fall_is_kept_off_the_map_and_re_anchored_by_the_one_body_near_its_word():
+  """A fall moved its body past its gate and not its belief: the body on
+  free floor near its word goes to the drive, never the map, and alone three
+  frames running it re-anchors the track."""
+  body = _lying(2.0, 2.3)
+  mi, outs, _ = _unaccounted([body])
+  assert all(set(o.peer_roots) == {""} and len(o.peers) >= 0.9 * len(body) for o in outs)
+  tr = mi.peer_tracks["r2_pluggybot"]
+  assert tr.at is not None and math.dist(tr.at, (2.0, 2.3)) < 0.25, "re-anchored at the third frame"
+  assert not tr.loose and tr.place((2.0, 0.0)) == pytest.approx(tr.at)
+
+
+def test_a_body_unaccounted_for_on_floor_the_map_holds_solid_is_the_rooms_and_two_re_anchor_nothing():
+  body = _lying(2.0, 2.3)
+  mi, outs, pts = _unaccounted([body], solid=(2.0, 2.3))
+  assert all(len(o.points) == len(pts) for o in outs), "furniture the map holds: mapped as it was"
+  assert mi.peer_tracks["r2_pluggybot"].at is None
+  mi, outs, _ = _unaccounted([body, _lying(2.0, -2.3)])
+  assert all(len(o.peers) >= 1.8 * len(body) for o in outs), "both off the map"
+  assert mi.peer_tracks["r2_pluggybot"].at is None, "which one is it? neither re-anchors"
+
+
+def test_on_floor_never_measured_a_body_unaccounted_for_is_the_rooms_and_re_anchors_nothing():
+  """Unknown floor is where unmapped furniture stands: cut from the frame
+  there, it would never be mapped, and a chair could re-anchor the track."""
+  body = _lying(2.0, 2.3)
+  mi, outs, pts = _unaccounted([body], free=False)
+  assert all(len(o.points) == len(pts) for o in outs)
+  assert mi.peer_tracks["r2_pluggybot"].at is None
+
+
+def test_a_robot_fallen_before_its_track_began_is_not_unaccounted():
+  """A track begun after this robot's falls (a stand-up clears them) counts
+  none of them: else every robot unseen read as unaccounted."""
+  mi = _mission((2.0, 0.0))
+  mi.falls = 1
+  mi.grid.grid[:] = -2.0
+  body = _lying(2.0, 2.3)
+  pts = np.vstack([_floor(), body])
+  out = HumanoidMission._found_peers(mi, _depth(pts), 3.0)
+  assert len(out.points) == len(pts) and not mi.peer_tracks["r2_pluggybot"].loose
+
+
+def test_one_instant_teaches_once_and_a_looks_frame_teaches_nothing():
+  tr = pp.PeerTrack()
+  for t in (3.0, 3.0, 3.2):
+    assert not tr.candidate(t, (1.0, 1.0), (0.0, 0.0), 0.0, (0, 0, 0), 0)
+  assert tr.candidate(3.4, (1.0, 1.0), (0.0, 0.0), 0.0, (0, 0, 0), 0), "the third instant, not the third call"
+  mi = _mission((2.1, 0.2))
+  for t in (3.0, 3.2, 3.4):
+    out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.0, 0.0)])), t, quiet=True)
+  assert len(out.peers) and mi.peer_tracks["r2_pluggybot"].at is None
+
+
+def test_a_first_sighting_that_holds_still_while_its_word_walks_teaches_nothing():
+  # Round 2's head_on d k0: furniture held its place within 0.02 m while the word walked
+  # 0.17 m over three frames, and taught an offset 1.9 m wrong. A robot's place walks with its
+  # word, and its teach comes at the third frame as before -- even seen by an observer whose
+  # heading belief is off (the fallen robot's: its place turns but still moves).
+  def run(places, words):
+    tr = pp.PeerTrack()
+    return tr, [tr.candidate(5.0 + 0.2 * i, p, w, 0.0, (0, 0, 0), 0) for i, (p, w) in enumerate(zip(places, words))]
+  walking = [(0.08 * i, 0.0) for i in range(6)]
+  _, taught = run([(2.0, 1.0)] * 6, walking)
+  assert not any(taught), "a still thing beside a walking word taught"
+  _, taught = run([(2.0, 1.0)] * 6, walking[:4] + walking[2::-1][:2])
+  assert not any(taught), "a word walked out and back taught the still thing it was refused"
+  _, taught = run([(2.0 + x, 0.3) for x, _ in walking], walking)
+  assert taught[:3] == [False, False, True], "a robot walking with its word is taught at the third frame"
+  turned = [(2.0 + 0.06 * i, 0.3 + 0.05 * i) for i in range(6)]
+  _, taught = run(turned, walking)
+  assert taught[2], "a place that turns as it walks is a robot seen through a wrong heading"
+  _, taught = run([(2.0, 1.0)] * 6, [(0.0, 0.0)] * 6)
+  assert taught[2], "a still robot is taught as before"
+  _, taught = run([(2.0, 1.0)] * 6, [(0.0, 0.0)] * 2 + [(0.35, 0.0)] * 4)
+  assert taught[:5] == [False] * 4 + [True], "a word that jumped (a station's fix) is no walk: its run begins again"
+  tr = pp.PeerTrack()
+  taught = [tr.candidate(5.0 + 0.2 * i, (2.0, 1.0), (0.0, 0.0), 0.0, (0.0 if i < 2 else 0.2, 0, 0), 0)
+            for i in range(5)]
+  assert taught == [False] * 4 + [True], "this robot's own belief corrected begins the run again"
+  tr, _ = run([(2.0, 1.0)] * 2, walking)
+  back = pp.PeerTrack.back(tr.kept())
+  assert back.cand == tr.cand and not back.candidate(5.4, (2.0, 1.0), walking[2], 0.0, (0, 0, 0), 0)
+  assert pp.PeerTrack.back(tr.kept()[:-1] + [[5.2, [2.0, 1.0], 2]]).cand is None, "an older save begins again"
+
+
+def test_a_track_kept_before_its_falls_and_lessons_were_kept_comes_back():
+  old = [5.0, [1.4, 2.3], [1.0, 2.0], 3.0, [0.0, 0.0, 0.0], [1.0, 2.0], False]
+  tr = pp.PeerTrack.back(old)
+  assert tr.at == (1.4, 2.3) and tr.falls_then == 0 and tr.cand is None
+
+
+def test_one_body_near_two_unaccounted_robots_words_leaves_the_frame_once():
+  body = _lying(2.0, 0.0)
+  kcs = [KeepClear(9.0, 9.0, down=True, root=r, word=w) for r, w in (("r2", (2.0, 3.05)), ("r3", (2.0, -3.05)))]
+  mi = _mission((0.0, 0.0))
+  mi._bodies = lambda: kcs
+  mi.grid.grid[:] = -2.0
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), body])), 3.0)
+  assert len(out.peers) <= len(body) and len(out.peers) >= 0.9 * len(body)
+
+
+def test_a_gate_narrowed_by_a_fresh_sighting_trusts_the_nearer_body():
+  """A robot 0.1 m from where its word and offset say, a chair back 0.5 m:
+  alike to the widest gate, not to one 0.6 m round."""
+  a, chair = _standing(2.0, 0.0), _standing(2.0, 0.55)
+  pts = np.vstack([_floor(), a, chair])
+  gate = (1.87, 0.075)
+  place, _ = pp.find(pts, gate, pp.GATE_UNSEEN_M)
+  assert place is None, "1.5 m round: alike"
+  place, _ = pp.find(pts, gate, pp.GATE_SEEN_M)
+  assert place is not None and math.dist(place, (2.0, 0.0)) < 0.12
+
+
+def test_a_frames_found_robots_are_kept_across_a_restart():
+  """Saved without them, a restored frame's peers had no owner: the near
+  field indexed them by an empty mask (IndexError), and nobody was seen."""
+  import io
+  from test_sensors import _body
+  b, back = _body(sensors="cameras"), _body(sensors="cameras")
+  peers = np.array([[1.0, 0.0, 0.5], [1.0, 0.1, 0.6]])
+  b.mission._frame = DepthFrame(z=np.zeros((1, 1)), points=np.zeros((0, 3)), self_fraction=0.0, peers=peers,
+                                peer_geoms=np.zeros(0, np.int32), peer_roots=np.array(["r2_pluggybot"] * 2, object))
+  b.mission._frame_t = float(b.data.time)
+  state, arrays = b.mission.kept_state()
+  buf = io.BytesIO()
+  np.savez(buf, **arrays)
+  buf.seek(0)
+  with np.load(buf, allow_pickle=False) as z:
+    assert back.mission.restore_kept(state, {k: z[k] for k in z.files})
+  assert list(back.mission._frame.peer_roots) == ["r2_pluggybot"] * 2
+
+
+def test_with_the_lidar_or_alone_a_frame_is_left_as_it_was():
+  frame = _depth(np.vstack([_floor(), _standing(2.0, 0.0)]))
+  assert HumanoidMission._found_peers(_mission((2.0, 0.0), sensors="lidar"), frame, 1.0) is frame
+  alone = _mission((2.0, 0.0))
+  alone.others = []
+  assert HumanoidMission._found_peers(alone, frame, 1.0) is frame
+
+
+# ---- 4. the placement -------------------------------------------------------------
+
+
+def _watched():
+  life = stub_life()
+  life.data.time = 10.0
+  life.body.x, life.body.y = 1.0, 2.0
+  life.body.footprint_centre = lambda: (1.4, 2.3)
+  eye = StubBody()
+  eye.sensors = "cameras"
+  eye.as_seen = lambda x, y: (x - 0.1, y + 0.2)
+  return life, eye
+
+
+def test_with_no_lidar_a_robot_is_where_the_camera_places_it_never_its_body():
+  life, eye = _watched()
+  keep = life.keep_clear(seen_by=eye)
+  assert (keep.x, keep.y) == (1.0, 2.0) and keep.word == (1.0, 2.0) and not keep.seen, "its word, unseen"
+  eye.placements[life.root] = (1.35, 2.25)
+  eye.sightings[life.root] = 10.0
+  keep = life.keep_clear(seen_by=eye)
+  assert (keep.x, keep.y) == (1.35, 2.25) and keep.seen
+  # ...resting, lying, dead or stepping aside: still the camera's, never the truth's (1.3, 2.5)
+  for state in ("resting", "making_way"):
+    setattr(life.body, state, True if state == "resting" else "r2_pluggybot")
+    keep = life.keep_clear(seen_by=eye)
+    assert (keep.x, keep.y) == (1.35, 2.25) and not keep.seen and keep.word == (1.0, 2.0)
+    setattr(life.body, state, False if state == "resting" else None)
+  life.dead = {"cause": "flat"}
+  keep = life.keep_clear(seen_by=eye)
+  assert keep.dead and (keep.x, keep.y) == (1.35, 2.25) and keep.said is None and keep.word == (1.0, 2.0)
+
+
+def test_with_the_lidar_a_robot_resting_is_still_where_its_body_lies():
+  life, eye = _watched()
+  eye.sensors = "lidar"
+  life.body.resting = True
+  keep = life.keep_clear(seen_by=eye)
+  assert (keep.x, keep.y) == pytest.approx((1.3, 2.5)) and keep.resting
+
+
+# ---- 5. the split -----------------------------------------------------------------
+
+
+def test_with_no_lidar_the_d435_owns_no_other_robots_pixels():
+  """`know_peer` with no LIDAR leaves the other robot in the camera's cloud
+  (found there), with the LIDAR splits it out by geom (#328)."""
+  from test_sensors import _body
+  for sensors, split in (("cameras", False), ("lidar", True)):
+    b = _body(sensors=sensors)
+    b.know_peer("r2_pluggybot")
+    assert ("r2_pluggybot" in b.mission.depth._other_roots) is split, sensors
+    if not split:
+      assert not b.mission.peer_root_of, "no geom names a robot"
