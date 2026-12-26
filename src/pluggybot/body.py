@@ -63,6 +63,10 @@ TOPPLE_HOLD_S = 2.0
 #: the robot stood: the loop then searches (`lost_routine`), and the
 #: charge's failure, History and a stranded death quote it.
 NOT_SEEN = "station not seen"
+#: ...and where a step to the seat was refused for another robot
+#: (`Body.seat_refused`): the station is held while it stays, and waited for.
+#: The loop's alone, never said.
+SEAT_KEPT = "kept off another robot"
 #: Two seats this near, m, are one station's (`Body.plugged_on`, #731):
 #: every robot puts a seat off the same commissioned station.
 SAME_SEAT_M = 0.05
@@ -123,6 +127,30 @@ def nearest_by_seat(bodies, x: float, y: float, width: float) -> float | None:
                     math.inf if b.said is None else math.dist(b.said, (x, y)))
           if d < width]
   return min(near) if near else None
+
+
+def kept_on_way(bodies, start, end, keep_of) -> tuple[float, float, float] | None:
+  """The first of `bodies` a step walking straight from `start` to `end`
+  would be kept off on the way (`HumanoidBody._kept_off`'s "keep": its
+  middle carried inside `keep_of(b)` of that body's, heading nearer it),
+  as (x, y, m) -- where it is placed, and how far from the way's nearest
+  point -- or None. In closed form: the step heads nearer a body only short
+  of `s` = (b - start) . v along the way, so it is kept off it iff `s` > 0
+  and the way's point at min(`s`, its length) is inside the keep; one
+  behind `start` never keeps it."""
+  length = math.dist(start, end)
+  if length <= 0.0:
+    return None
+  vx, vy = (end[0] - start[0]) / length, (end[1] - start[1]) / length
+  for b in bodies:
+    s = (b.x - start[0]) * vx + (b.y - start[1]) * vy
+    if s <= 0.0:
+      continue
+    u = min(s, length)
+    m = math.hypot(b.x - start[0] - u * vx, b.y - start[1] - u * vy)
+    if m < keep_of(b):
+      return b.x, b.y, m
+  return None
 
 
 class KeepClear(NamedTuple):
@@ -617,6 +645,20 @@ class Body(abc.ABC):
     sensors (a `KeepClear`'s x, y: #455, #675) put it within a body's
     width of that seat -- or None (#731): a station not in sight from its
     standoff with one there is taken, never a robot lost."""
+
+  @abc.abstractmethod
+  def seat_kept(self, sx: float, sy: float, seat) -> tuple[float, float, float] | None:
+    """With no LIDAR, the other robot a step from (sx, sy) -- the station's
+    standoff -- to its `seat` would be refused for, as `dock_routine`'s
+    steps keep off one (`kept_on_way`, their own keep), as (x, y, m): where
+    this robot places it, and how far off that way it is -- or None, and
+    always None with the LIDAR (B49, #837 lane B: a robot beside the seat
+    held no station the wait read and refused every step to it)."""
+
+  #: With no LIDAR, the other robot the last `dock_routine`'s step to the
+  #: seat was refused for (`SEAT_KEPT`), as (root, x, y): its root and where
+  #: this robot placed it then -- or None.
+  seat_refused: tuple | None
 
   @abc.abstractmethod
   def watch_for_peers(self, points) -> float | None:
@@ -1252,6 +1294,9 @@ class StubBody(Body):
     self.way_asked: list[tuple[list, str]] = []
     #: ...and every seat it asked a robot resting on to step off: (x, y)
     self.asked_off: list[tuple[float, float]] = []
+    #: ...and whom its last dock's step to the seat was refused for (a test
+    #: sets it with the dock that says so)
+    self.seat_refused = None
     self.making_way = None
     self.way_refused = ""
     self.asides, self.last_aside = 0, None
@@ -1490,6 +1535,13 @@ class StubBody(Body):
   def peer_by_seat(self, x, y):
     """Off where the other robots are placed and say they are (`others`)."""
     return nearest_by_seat(self._bodies(), x, y, SEAT_HELD_M)
+
+  def seat_kept(self, sx, sy, seat):
+    """Off where the other robots are placed (`others`), a body's width
+    each (`SEAT_HELD_M`), under "cameras" (a test sets `sensors`)."""
+    if self.sensors == "lidar":
+      return None
+    return kept_on_way(self._bodies(), (sx, sy), tuple(seat), lambda b: SEAT_HELD_M)
 
   def watch_for_peers(self, points):
     return None

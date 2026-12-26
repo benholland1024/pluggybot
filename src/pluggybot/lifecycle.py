@@ -37,7 +37,7 @@ from pluggybot.behavior.navigation import STRIKES_TO_FINISH
 from pluggybot.contacts import contact_pairs
 from pluggybot.mission.errand import programmed_errand
 from pluggybot.body import (  # noqa: F401 -- the topple's old home
-  NOT_SEEN, SAME_SEAT_M, TOPPLE_HOLD_S, TOPPLE_TILT_RAD, Body, KeepClear, body_for,
+  NOT_SEEN, SAME_SEAT_M, SEAT_KEPT, TOPPLE_HOLD_S, TOPPLE_TILT_RAD, Body, KeepClear, body_for,
 )
 from pluggybot.economy.cadence import CHECK_S
 from pluggybot.economy import energy as energy_model
@@ -449,6 +449,11 @@ BAY_POLL_S = 1.0
 #: (`Body.peer_on_the_goal`, 0.55 m round a robot) then covers a lane 1.1 m
 #: wide, and a robot lying across it short of the seat was walked into.
 LANE_STEP_M = 0.25
+#: A robot a dock's step to the seat was refused for (`Body.seat_refused`)
+#: holds that station while its word has moved less than this, m, from where
+#: it said it stood then (`_seat_held_by`): standing, a word moves by mm; a
+#: walk of its own, or a step aside when asked (0.80 m), moves it past this.
+SEAT_HELD_MOVED_M = 0.10
 #: The WAITING SPOT, in the rack's own frame, relative to the standoff
 #: waited for: this far further out from the rack face and this far along
 #: it -- out of the other robot's approach lane (it backs straight out
@@ -1071,6 +1076,10 @@ class HubLifecycle:
     # counted; a robot left standing at the station is logged.
     self.bay_waits = 0
     self.last_bay_wait: dict | None = None
+    #: The robot this charge trip's dock was refused for, with no LIDAR
+    #: (`SEAT_KEPT`): (seat, root, its word then, where this robot placed it),
+    #: or None (`_seat_held_by`).
+    self._seat_held: tuple | None = None
     self._clear_failed_at: tuple | None = None
     #: Why the last GO_CHARGE failed, in the words the `stuck` death that
     #: follows it carries (issue #350); "" after one that reached the pins.
@@ -2537,7 +2546,11 @@ class HubLifecycle:
     ⚠ ONE THAT SAYS IT IS PLUGGED IN AT THIS STATION HOLDS IT, "plugged",
     WHEREVER THIS ROBOT'S BELIEF PLACES ITS BODY (#731; `Body.plugged_on`,
     its own port's word; SimNotes, "A station the other robot is plugged
-    into")."""
+    into"). ⚠ WITH NO LIDAR, SO DOES ONE THE DOCK'S STEPS TO THE SEAT WOULD
+    BE REFUSED FOR, "by", at its place (B49; `Body.seat_kept`, from the
+    standoff, and the one a dock this trip was refused for while it stays,
+    `_seat_held_by`): beside the seat, outside every point's disc here and
+    inside the steps' keep, it held no station and refused every step."""
     if seat is not None and self.body.plugged_on(*seat) is not None:
       return seat[0], seat[1], 0.0, "plugged"
     pts = [(sx, sy)]
@@ -2551,6 +2564,23 @@ class HubLifecycle:
         where = ("standoff" if k == 0 else "dock"
                  if self.body.peer_on_the_goal(*seat) is not None else "lane")
         return x, y, near, where
+    if seat is not None:
+      kept = self._seat_held_by(seat) or self.body.seat_kept(sx, sy, seat)
+      if kept is not None:
+        return kept[0], kept[1], kept[2], "by"
+    return None
+
+  def _seat_held_by(self, seat) -> tuple[float, float, float] | None:
+    """Where the robot this trip's dock to `seat` was refused for stands
+    (`_seat_held`), as this robot placed it then, while its word has moved
+    less than `SEAT_HELD_MOVED_M` since -- else None, and forgotten."""
+    held = self._seat_held
+    if held is None or math.dist(held[0], seat) >= SAME_SEAT_M:
+      return None
+    word = next((p.body.pose_xy() for p in self.peers if p.root == held[1]), None)
+    if word is not None and math.dist(word, held[2]) < SEAT_HELD_MOVED_M:
+      return held[3][0], held[3][1], 0.0
+    self._seat_held = None
     return None
 
   def _bay_free(self, standoff, seat) -> bool:
@@ -2648,7 +2678,7 @@ class HubLifecycle:
         ended = "hour"
       if ended:
         break
-      if now >= next_ask and held[3] in ("standoff", "lane"):
+      if now >= next_ask and held[3] in ("standoff", "lane", "by"):
         if self.body.ask_off(held[0], held[1], asked, beyond):
           next_ask = now + OTHER_WAIT_S
         else:
@@ -3070,6 +3100,7 @@ class HubLifecycle:
     the default waits for it (below).
     """
     self.charge_failure = ""
+    self._seat_held = None
     if not self.charger:
       self.charge_failure = NO_CHARGER
       return False
@@ -3213,6 +3244,23 @@ class HubLifecycle:
         return True
       return taken_not_lost()               # ...plugged in as it searched
 
+    def kept_off() -> bool:
+      # ⚠ WITH NO LIDAR, A DOCK WHOSE STEP TO THE SEAT WAS REFUSED FOR ANOTHER
+      # ROBOT STOPPED THERE (B49; `SEAT_KEPT`): that robot holds the station
+      # while it stays (`_seat_held_by`), waited for and asked off as one on
+      # the way in is, by the loop's top -- never "not lined up" after six
+      # refused steps, and no word of the dock's
+      nonlocal tried
+      if tried != SEAT_KEPT:
+        return False
+      root, x, y = self.body.seat_refused or ("", 0.0, 0.0)
+      word = next((p.body.pose_xy() for p in self.peers if p.root == root), None)
+      if word is None:
+        tried = "not lined up"            # ...one it cannot name: the dock's old end
+        return False
+      self._seat_held = (tuple(seat), root, tuple(word), (x, y))
+      return True
+
     def dock_again() -> bool:
       # ⚠ A DOCK THAT SAW THE STATION AND NEVER GOT IN GOES AGAIN FROM THE
       # STANDOFF, ONCE A CHARGE (#572's stage 3): 6 docks of 117 found after
@@ -3267,6 +3315,8 @@ class HubLifecycle:
         # Line up on the station's own tags and plug in until the electrical
         # criterion fires -- position is believed, contact is known.
         tried = yield from self.body.dock_routine()
+        if kept_off():
+          continue
         # ⚠ NO STATION SEEN FROM THE STANDOFF THE WALK ARRIVED AT IS A ROBOT
         # LOST (issue #476): Rowan walked to the same wrong place 31 times
         # until it died flat. Put right, it walks back by the loop -- the
@@ -3284,6 +3334,8 @@ class HubLifecycle:
         self._say(f"GO_CHARGE near enough -- {self.drive_why(sx, sy)}; the "
                   "station's tags decide", doing=True)
         tried = yield from self.body.dock_routine()
+        if kept_off():
+          continue
         if tried != NOT_SEEN or self.body.charging():
           if dock_again():
             continue

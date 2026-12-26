@@ -1,0 +1,243 @@
+"""A robot beside a station's seat that the dock's steps keep off holds the
+station, with no LIDAR (B49, #837 lane B; SimNotes, "The other robot by
+camera").
+
+B48's probe stood the other robot 0.45-0.60 m beside the seat: outside every
+point's disc the charge's wait reads (`_bay_holder`, 0.50 m round each point
+of the way in) and inside the 0.54 m the seat steps keep off one standing
+(`SEAT_STEP_KEEP_M`), so the station read free, the robot walked in, and
+every step to the seat was refused -- six, "not lined up", the dock again,
+six more. ONE predicate now answers both: the station is held while a step
+from the standoff to the seat would be refused for that robot
+(`Body.seat_kept`, the steps' own keep in closed form), and a dock whose
+step was refused anyway (begun off the standoff, or kept off by the body's
+own returns) stops there and holds the station while that robot stays
+(`Body.seat_refused`, `HubLifecycle._seat_held_by`) -- waited for, and one
+at rest asked off, as one on the way in is. Under "lidar" none of it runs.
+"""
+import math
+from types import SimpleNamespace as NS
+
+import pytest
+
+from pluggybot.body import SEAT_HELD_M, SEAT_KEPT, KeepClear, RackPose, kept_on_way
+from pluggybot.humanoid import charge
+from pluggybot.humanoid.body import HumanoidBody
+
+from test_station_taken import LOBBY, SEATS, _pair, _said, _SeatBody  # noqa: I001 -- tests/ is on sys.path
+
+#: The lobby's station faces +y: its standoff 0.40 m out from the seat.
+SEAT = SEATS[LOBBY]
+STANDOFF = (SEAT[0], SEAT[1] + 0.40)
+
+
+# ---- 1. the predicate: the seat steps' own keep -----------------------------------
+
+
+def _fake(bodies, sensors="cameras", pose=(0.0, 0.0, 0.0)):
+  """A humanoid body's keep without its world: the other robots as placed
+  (`_bodies`), the planner's discs (`_cells`), and a seat step's keep."""
+  me = NS(mission=NS(sensors=sensors, net=False, pose=pose, _bodies=lambda: list(bodies),
+                     _cells=lambda b: 24 if b.down else 13, grid=NS(resolution=0.05),
+                     peer_returns=None, FRONT_STOP_RANGE=0.40),
+          _seat_keep=True)
+  me._step_keep = lambda b, seat: HumanoidBody._step_keep(me, b, seat)
+  return me
+
+
+def test_the_seat_predicate_is_the_steps_own_keep_in_closed_form():
+  """From the standoff to where the steps aim (the seat's window's middle,
+  `_seat_step_routine`): held just inside a body's width of the way, never
+  just outside it, never by one behind the standoff however near, and by one
+  down out to its own disc (1.20 m) -- and, body by body, exactly where the
+  step's own check (`_kept_off`, sampled every mm of the way) refuses."""
+  aim = (SEAT[0], SEAT[1] + 0.5 * (charge.SEAT_TOL_M - charge.SEAT_IN_M))
+  side = SEAT_HELD_M
+  cases = [(KeepClear(SEAT[0] + side - 0.005, SEAT[1] + 0.2), True),       # just inside
+           (KeepClear(SEAT[0] + side + 0.005, SEAT[1] + 0.2), False),      # just outside
+           (KeepClear(SEAT[0] + 0.30, STANDOFF[1] + 0.02), False),         # behind the start
+           (KeepClear(SEAT[0] + 1.15, SEAT[1] + 0.2, down=True), True),    # down, its disc
+           (KeepClear(SEAT[0] + 1.25, SEAT[1] + 0.2, down=True), False),   # ...and past it
+           (KeepClear(SEAT[0] + 0.50, SEAT[1] - 0.10), True),              # past the seat
+           (KeepClear(SEAT[0] + 0.50, SEAT[1] - 0.25), False)]             # ...the way ends short
+  for b, held in cases:
+    me = _fake([b])
+    got = HumanoidBody.seat_kept(me, *STANDOFF, SEAT)
+    assert (got is not None) == held, (b, got)
+    if held:
+      assert got[:2] == (b.x, b.y)
+    # ...the step's own check, standing on each mm of its straight way
+    length = math.dist(STANDOFF, aim)
+    heading = math.atan2(aim[1] - STANDOFF[1], aim[0] - STANDOFF[0])
+    me.mission.pose = (*STANDOFF, heading)
+    refused = any(HumanoidBody._kept_off(me, 1.0, 0.0, 0.0, math.inf, (k / 1000.0, 0.0)) is not None
+                  for k in range(int(length * 1000)))
+    assert refused == held, (b, refused)
+  # ...and with the LIDAR, never
+  assert HumanoidBody.seat_kept(_fake([cases[0][0]], sensors="lidar"), *STANDOFF, SEAT) is None
+  assert kept_on_way([cases[0][0]], STANDOFF, STANDOFF, lambda b: 1.0) is None, "no way, no keep"
+
+
+def _drive(gen):
+  """A routine driven to its end with nothing stepped: what it returned."""
+  try:
+    while True:
+      next(gen)
+  except StopIteration as stop:
+    return stop.value
+
+
+def test_a_dock_with_no_lidar_stops_at_the_first_step_refused_for_another_robot(monkeypatch):
+  """Six refused steps were "not lined up", and the loop's dock again six
+  more: with no LIDAR the dock stops at the first step kept off another
+  robot ("keep", or its returns, "body"), saying whom (`seat_refused`: its
+  root and where it was placed) -- the loop's alone (`SEAT_KEPT`). A step
+  refused by a wall is no robot's and goes on, as before, and so does one
+  refused by returns with no robot placed within its disc and the front
+  stop's reach (furniture kept off unnamed); with the LIDAR, as before."""
+  seen = RackPose(0.0, 0.0, 0.0)
+
+  def look(body):
+    return seen
+    yield
+  monkeypatch.setattr(charge, "look_routine", look)
+  monkeypatch.setattr(charge, "look_low_routine", look)
+  other, far = KeepClear(-0.35, 0.6, root="r2_pluggybot"), KeepClear(-0.35, 1.3, root="r2_pluggybot")
+  for sensors, by, at, want in (("cameras", "keep", other, SEAT_KEPT), ("cameras", "body", other, SEAT_KEPT),
+                                ("cameras", "body", far, "not lined up"),
+                                ("cameras", "head", other, "not lined up"),
+                                ("lidar", "keep", other, "not lined up")):
+    me = _fake([at], sensors=sensors, pose=(0.4, 0.0, math.pi))
+    steps = []
+
+    def step(ahead, left, turn, placed, me=me, by=by):
+      steps.append(1)
+      me._step_kept = None if by == "head" else {"by": by, "of": 0} if by == "keep" else {"by": by}
+      return {"why": "blocked", "keptOff": {"by": by}}
+      yield
+    vars(me).update(_charge_trace=[], _station=seen, pose=me.mission.pose, seat_refused="stale",
+                    face_routine=lambda h: iter(()), _seat_step_routine=step)
+    me._refuser = lambda kept, me=me: HumanoidBody._refuser(me, kept)
+    me.mission.plugged_t = 0.0
+    assert _drive(HumanoidBody.dock_routine(me)) == want, (sensors, by, at)
+    if want == SEAT_KEPT:
+      assert len(steps) == 1 and me.seat_refused == ("r2_pluggybot", -0.35, 0.6)
+    else:
+      assert len(steps) == charge.SEAT_STEPS and me.seat_refused is None
+
+
+# ---- 2. the loop: the station held, waited for, asked off ---------------------
+
+
+def _beside(luca, rowan, side: float) -> None:
+  """Rowan at rest `side` m beside the lobby's seat, off its way in, plug
+  out; Luca without a LIDAR, its camera placing Rowan at its word."""
+  at = (SEAT[0] + side, SEAT[1])
+  rowan.body.x, rowan.body.y = at
+  rowan.body.body_xy = at
+  luca.body.sensors = "cameras"
+
+
+def _goes_home_at(luca, rowan, t: float):
+  def hook():
+    if float(luca.data.time) >= t and rowan.body.body_xy is not None:
+      rowan.body.x, rowan.body.y = rowan.home_pose[0], rowan.home_pose[1]
+      rowan.body.body_xy, rowan.body.resting = None, False
+  luca.body.step_hooks.append(hook)
+
+
+def test_a_robot_beside_the_seat_the_steps_keep_off_holds_the_station_and_is_asked_off():
+  """0.50 m beside the seat: outside every point's disc (the stub's 0.45),
+  inside a body's width of the steps' way. Held "by" the station -- the
+  wait's words, an existing clause -- asked off at its place, and docked once
+  it has gone; 0.56 m off, outside the keep, docked at once; and with the
+  LIDAR, at once, as before."""
+  luca, rowan = _pair(rowan_at=None)
+  _beside(luca, rowan, 0.50)
+  luca.body.choose_station()
+  sx, sy, _ = luca.body.charge_standoff()
+  assert luca.body.peer_on_the_goal(*SEAT) is None, "the premise: no point's disc holds it"
+  assert luca._bay_holder(sx, sy, SEAT)[3] == "by"
+  t0 = float(luca.data.time)
+  _goes_home_at(luca, rowan, t0 + 60.0)
+  assert luca.body.run(luca.go_charge_routine()) is True, luca.log[-4:]
+  assert _said(luca, "WAIT: Rowan is standing at rest by the charging station -- waiting up to"), luca.log
+  assert luca.body.asked_off[0] == pytest.approx((SEAT[0] + 0.50, SEAT[1]))
+  assert rowan.root in luca.body.reached, "one at rest asked off its place"
+  assert [t >= t0 + 60.0 for t, _ in luca.body.docks] == [True]
+  for side, sensors in ((0.56, "cameras"), (0.50, "lidar")):
+    luca, rowan = _pair(rowan_at=None)
+    _beside(luca, rowan, side)
+    luca.body.sensors = sensors
+    t0 = float(luca.data.time)
+    _goes_home_at(luca, rowan, t0 + 60.0)
+    assert luca.body.run(luca.go_charge_routine()) is True
+    assert [t < t0 + 60.0 for t, _ in luca.body.docks] == [True], (side, sensors, luca.log[-3:])
+
+
+class _KeptBody(_SeatBody):
+  """...and a dock whose first step is refused for a robot whose body stands
+  within `REFUSED_M` of the seat -- the camera's own returns, or a dock begun
+  off the standoff -- whatever the predicate read from the standoff."""
+
+  REFUSED_M = 0.70
+
+  def dock_routine(self):
+    if len(self.docks) > 8:
+      # ...a refused dock gone round with no wait: the stub's docks take no
+      # time, so the bound would never come
+      raise AssertionError(f"{len(self.docks)} docks and no wait between them")
+    seat = self.charge_seat()
+    near = [b for b in self.world if b is not self and math.dist(b.footprint_centre(), seat) < self.REFUSED_M]
+    if near:
+      self.docks.append((float(self.data.time), seat))
+      self.seat_refused = (near[0].handle.root, *near[0].footprint_centre())
+      return SEAT_KEPT
+    return (yield from super().dock_routine())
+
+
+def _kept_pair():
+  luca, rowan = _pair(rowan_at=None)
+  luca.body.__class__ = _KeptBody
+  return luca, rowan
+
+
+def test_a_dock_refused_for_a_robot_waits_while_it_stays_and_never_says_not_lined_up():
+  """0.60 m beside the seat, outside the predicate's keep from the standoff,
+  yet its first step was refused: the station is held by that robot while
+  its word stays (`SEAT_HELD_MOVED_M`), waited for, asked off at its place;
+  gone, the memory goes with it and the dock goes again. Never "not lined
+  up", never the dock again from the standoff, and the dock's own word
+  nowhere."""
+  luca, rowan = _kept_pair()
+  _beside(luca, rowan, 0.60)
+  luca.body.choose_station()
+  sx, sy, _ = luca.body.charge_standoff()
+  assert luca._bay_holder(sx, sy, SEAT) is None, "the premise: the predicate reads it free"
+  t0 = float(luca.data.time)
+  _goes_home_at(luca, rowan, t0 + 60.0)
+  assert luca.body.run(luca.go_charge_routine()) is True, luca.log[-4:]
+  assert _said(luca, "WAIT: Rowan is standing at rest by the charging station -- waiting up to"), luca.log
+  assert luca.body.asked_off[0] == pytest.approx((SEAT[0] + 0.60, SEAT[1]))
+  assert [t >= t0 + 60.0 for t, _ in luca.body.docks] == [False, True]
+  assert not any(w in line for line in luca.log for w in ("not lined up", "again from the standoff", SEAT_KEPT))
+  assert luca._seat_held is None, "gone, forgotten"
+
+
+def test_a_dock_refused_for_a_robot_that_never_goes_waits_its_bound_in_words_it_had():
+  """Rowan never goes: the wait runs its bound (1,386 s), and the trip ends
+  in the words a wait that gave up always had -- what the site counts a
+  failed approach off (`GO_CHARGE: `) and the mind reads back -- with no
+  dock tried again, and none of the dock's own word."""
+  luca, rowan = _kept_pair()
+  _beside(luca, rowan, 0.60)
+  t0 = float(luca.data.time)
+  assert luca.body.run(luca.go_charge_routine()) is False
+  waited = float(luca.data.time) - t0
+  assert luca.charge_failure == ("never reached the charging station -- Rowan was standing at rest by it; "
+                                 f"I waited {luca.last_bay_wait['s']:.0f} s for it to leave, 3x how long one "
+                                 "charge usually takes"), luca.charge_failure
+  assert luca.last_bay_wait["why"] == "bound" and waited >= luca.last_bay_wait["bound"]
+  assert len(luca.body.docks) == 1
+  assert _said(luca, "GO_CHARGE: never reached the charging station -- Rowan was standing at rest by it")
+  assert not any(SEAT_KEPT in line or "not lined up" in line for line in luca.log)

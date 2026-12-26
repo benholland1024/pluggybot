@@ -17148,12 +17148,22 @@ every posture). Under "lidar" nothing reads any of it.
   2-5 mm a step and ended "not lined up" 0.11-0.36 m short -- while the
   station's rule for a held seat let it in; with the camera's placement a few
   cm nearer than the truth that was every flight, and now each docks. ⚠
-  Between 0.54 and about 0.61 m a charge still neither waits nor lines up:
+  Between 0.54 and about 0.61 m a charge still neither waited nor lined up:
   the keep runs from the stepper's middle to where the camera PLACES the
-  other (0.05-0.28 m off at the seat steps), never from the seat. 48 flights
-  with the other robot 0.45-0.60 m from the seat touched nothing and fell
-  nowhere; at 0.55-0.60 m 7 of the 20 that went on to the seat plugged in.
-  Under "lidar" the disc stands, and so does its failure at 0.62-0.65 m.
+  other (0.05-0.28 m off at the seat steps), never from the seat, and the
+  wait's points (0.50 m round each) held nothing there. 48 flights with the
+  other robot 0.45-0.60 m from the seat touched nothing and fell nowhere; at
+  0.55-0.60 m 7 of the 20 that went on to the seat plugged in. So (B49) the
+  station is held while a step from the standoff to where the steps aim
+  would be refused for a robot (`Body.seat_kept`: the steps' own keep in
+  closed form, `body.kept_on_way`; from the standoff because a wait or a
+  choice of station asks it from elsewhere), and a dock whose step was
+  refused anyway (begun off the standoff, or by the camera's returns) stops
+  there and holds it while that robot's word moves under 0.10 m
+  (`seat_refused`, `HubLifecycle._seat_held_by`): waited for, one at rest
+  asked off, in the words a wait on the way in had ("by the charging
+  station"). Under "lidar" the disc stands, and so does its failure at
+  0.62-0.65 m.
 
 **Measured offline** (`pair_scenes.py --frames` on the development scenes at a
 build with no detector, whose split is the label; cameras, drift 0 and d,

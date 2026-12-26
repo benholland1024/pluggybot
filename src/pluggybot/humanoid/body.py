@@ -20,7 +20,7 @@ import mujoco
 import numpy as np
 
 from pluggybot import tick
-from pluggybot.body import NOT_SEEN, SEAT_HELD_M, TOPPLE_HOLD_S, Body, RackPose
+from pluggybot.body import NOT_SEEN, SEAT_HELD_M, SEAT_KEPT, TOPPLE_HOLD_S, Body, RackPose, kept_on_way
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import parts as hp
 from pluggybot.humanoid.arms import GRIP_S, HELD_GAP_M, HandGoal
@@ -537,6 +537,9 @@ class HumanoidBody(Body):
   #: A seat step with no LIDAR is walking (`_seat_step_routine`): its steps
   #: keep `SEAT_STEP_KEEP_M` off a robot standing (`_kept_off`)
   _seat_keep = False
+  seat_refused = None
+  #: ...and how the last step it judged was kept off another robot (`_kept_off`)
+  _step_kept = None
   level_tilt_rad = LEVEL_TILT_RAD
   #: How long its get-up may hold its legs before it is the `stuck` death,
   #: s, timed from the get-up's start (#684); without its get-up policy,
@@ -1866,19 +1869,68 @@ class HumanoidBody(Body):
     qx = px + c * at[0] - s * at[1] + vx * carry
     qy = py + s * at[0] + c * at[1] + vy * carry
     for i, b in enumerate(mi._bodies()):
-      keep = mi._cells(b) * mi.grid.resolution
-      if self._seat_keep and not b.down:
-        keep = min(keep, SEAT_STEP_KEEP_M)
+      keep = self._step_keep(b, self._seat_keep)
       dx, dy = b.x - qx, b.y - qy
       if math.hypot(dx, dy) < keep and vx * dx + vy * dy > 0.0:
-        return {"by": "keep", "m": round(math.hypot(b.x - px, b.y - py), 3),
-                "keepM": round(keep, 2), "of": i}
+        self._step_kept = {"by": "keep", "m": round(math.hypot(b.x - px, b.y - py), 3),
+                           "keepM": round(keep, 2), "of": i}
+        return self._step_kept
     seen = mi.peer_returns
     if seen is not None and seen[0] >= since and len(seen[2]):
       near = mi.in_front(seen[1] - math.atan2(uy, ux), seen[2], mi.FRONT_STOP_RANGE + carry)
       if len(near):
-        return {"by": "body", "m": round(float(near.min()), 3)}
+        self._step_kept = {"by": "body", "m": round(float(near.min()), 3)}
+        return self._step_kept
     return None
+
+  def _step_keep(self, b, seat: bool) -> float:
+    """How far a step's carried middle keeps off the robot `b` (`_kept_off`'s
+    "keep"): the disc a walk's plan keeps round it -- but a seat step's with
+    no LIDAR (`seat`, `_seat_step_routine`) a body's width off one standing
+    (`SEAT_STEP_KEEP_M`)."""
+    mi = self.mission
+    keep = mi._cells(b) * mi.grid.resolution
+    return min(keep, SEAT_STEP_KEEP_M) if seat and not b.down else keep
+
+  def seat_kept(self, sx, sy, seat):
+    """`Body.seat_kept`: the dock's steps' own keep (`_step_keep`, a seat
+    step's), along their straight way from the standoff to where they aim
+    (`_seat_step_routine`: the middle of the seat's window), each robot
+    placed as the steps place it (`_bodies`). ⚠ FROM THE STANDOFF, NEVER
+    WHERE IT STANDS: asked from a waiting spot or of another station, where
+    it stands says nothing of the way its steps will take; a dock begun
+    elsewhere (`NEAR_STANDOFF_M`) is held by the refusal it met
+    (`seat_refused`)."""
+    from pluggybot.humanoid import charge
+    mi = self.mission
+    if mi.sensors == "lidar":
+      return None
+    seat = (float(seat[0]), float(seat[1]))
+    length = math.dist((sx, sy), seat)
+    if length <= 0.0:
+      return None
+    stepping = mi.sensors != "lidar" and not mi.net      # ...as `_seat_step_routine` steps
+    short = 0.5 * (charge.SEAT_TOL_M - charge.SEAT_IN_M) if stepping else 0.0
+    end = (seat[0] - (seat[0] - sx) * short / length, seat[1] - (seat[1] - sy) * short / length)
+    return kept_on_way(mi._bodies(), (sx, sy), end, lambda b: self._step_keep(b, stepping))
+
+  def _refuser(self, kept: dict):
+    """Which robot a step to the seat was refused for (`_kept_off`), as
+    `seat_refused` says it -- or None: "keep" names its robot (`of`); "body",
+    its returns, is the nearest one placed within its disc and the front
+    stop's reach of this robot, none further."""
+    mi = self.mission
+    bodies = mi._bodies()
+    if kept.get("by") == "keep" and kept.get("of") is not None and kept["of"] < len(bodies):
+      b = bodies[kept["of"]]
+    else:
+      px, py, _ = mi.pose
+      near = [b for b in bodies if math.hypot(b.x - px, b.y - py)
+              <= mi._cells(b) * mi.grid.resolution + mi.FRONT_STOP_RANGE]
+      if not near:
+        return None
+      b = min(near, key=lambda b: math.hypot(b.x - px, b.y - py))
+    return (b.root, float(b.x), float(b.y)) if b.root else None
 
   @staticmethod
   def _kept_said(kept: dict) -> dict:
@@ -2269,6 +2321,7 @@ class HumanoidBody(Body):
     from pluggybot.activity import station as st
     from pluggybot.humanoid import charge
     self._charge_trace = []
+    self.seat_refused = None
     # ...and no clock until this dock puts the plug in (#703)
     self.mission.plugged_t = None
     if self._station is None:
@@ -2290,7 +2343,15 @@ class HumanoidBody(Body):
       placed = -charge.SEAT_IN_M <= ahead <= charge.SEAT_TOL_M and abs(left) <= charge.SEAT_TOL_M
       if placed and abs(turn) <= charge.SEAT_TOL_RAD:
         break
-      yield from self._seat_step_routine(ahead, left, turn, placed)
+      self._step_kept = None
+      r = yield from self._seat_step_routine(ahead, left, turn, placed)
+      if (self.mission.sensors != "lidar" and self._step_kept is not None
+          and (r.get("keptOff") or {}).get("by") in ("keep", "body")):
+        # ...with no LIDAR, kept off another robot, it stops: the station is
+        # held while that robot stays (`seat_refused`, `HubLifecycle._bay_holder`)
+        self.seat_refused = self._refuser(self._step_kept)
+        if self.seat_refused is not None:
+          return SEAT_KEPT
       seen = (yield from charge.look_low_routine(self)) or seen
     else:
       return "not lined up"
