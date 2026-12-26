@@ -42,7 +42,10 @@ tag watched (`watch.py`) too.
   head-on reads 0.45-0.46 m). ⚠ An
   offset is taught only by a level frame on its feet -- never seen, only
   once three frames running hold the body (one frame's edge of furniture
-  taught 1.7 m) -- and goes at either belief's jump; a down word or this
+  taught 1.7 m), and never while over the run its place moved less than half
+  its word's walk of 0.10 m or more (furniture beside a walking robot taught
+  1.9 m; ⚠ a still thing by a robot whose word walked less still teaches) --
+  and goes at either belief's jump; a down word or this
   robot's own fall loosens the gate to 1.5 m until it is seen. ⚠ Kept off
   the map UNSEEN (root "", nobody seen): a first sighting until it holds,
   two bodies alike in a gate (neither taken: a wrong find teaches a wrong
