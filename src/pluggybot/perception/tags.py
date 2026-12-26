@@ -157,6 +157,10 @@ CHECKOUT_TAG_SIZES = {87: AREA_TAG_SIZE, 88: AREA_TAG_SIZE, 89: 0.040, 200: MAT_
 #: navigation camera's alike): what `spot`'s and `watch`'s texts count their
 #: picture's sides off (`steps.SPOT_SIDE_TOP_DEG`).
 PICTURE_W, PICTURE_H = 1280, 720
+#: ...and the camera head's navigation camera's (#837): its pair camera's
+#: whole sensor, an IMX296's 1456 x 1088, as `TagDetector`'s keywords. Its
+#: world's offscreen buffer is sized for it (`model.OFFSCREEN`).
+PAIR_PICTURE = {"width": 1456, "height": 1088}
 
 # Physical marker sizes (m), edge of the BLACK tag -- what the detector is
 # told, and what PnP scales its translation by. The plate carrying it is

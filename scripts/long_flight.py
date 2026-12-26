@@ -15,7 +15,8 @@ Per flight (`--arm`, `--k`, `--held`: the cameras' planted corner, by the
 ankles' torques or the lowest as before; the noise keyed `long/K`, never the
 arm or the corner):
 
-  OUT/long.ARM.HELD.K.trace.jsonl.gz  the stack_routes trace (the truth beside the
+  OUT/long.ARM.HELD.K.trace.jsonl.gz  (`.HEAD` before `.trace` for a head not the LIDAR's)
+                                 the stack_routes trace (the truth beside the
                                  belief every 0.1 s; touch, fall, front stop,
                                  plan, dock events), plus a `leg` and a
                                  `legEnd` row each leg (result "budget" where
@@ -193,16 +194,24 @@ def _events(me, rec, seen: int) -> int:
   return max([seen] + [r["seq"] for r in events])
 
 
-def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques") -> pathlib.Path:
+def flight_name(arm: str, held: str, k: int, head: str = "lidar") -> str:
+  """A flight's files' stem: one of another head than the LIDAR's (#837) named so, never over its."""
+  return f"long.{arm}.{held}.{k}{'' if head == 'lidar' else '.' + head}"
+
+
+def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques",
+        head: str = "lidar") -> pathlib.Path:
   """One flight: the trace and its maps (the module's doc); `legs` the
   first of `LEGS` (all of them, but to try the instrument); `held` the
   planted sole's corner the cameras' odometry holds: `torques`, nearest its
-  centre of pressure, or `lowest`, as before (`odometry.ANKLES`)."""
+  centre of pressure, or `lowest`, as before (`odometry.ANKLES`); `head` the
+  head both robots wear (`--head`, #837)."""
   from pluggybot import tick
   from pluggybot.humanoid.odometry import StanceOdometry
   StanceOdometry.held_by_torques = held == "torques"
   noise = f"long/{k}"
-  path = out / f"long.{arm}.{held}.{k}.trace.jsonl.gz"
+  name = flight_name(arm, held, k, head)
+  path = out / f"{name}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
   # ...the head's budgets are as planned (the run's `max_sim_time`); each
@@ -213,11 +222,12 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "commit": sr.commit(), "world": sr.WORLD, "start": start, "end": None, "tolM": 0.5,
                     "budgetS": budget, "legs": [list(x) for x in legs], "legBudgetsS": [round(b, 1) for b in legs_s],
                     "chargeHoldS": CHARGE_HOLD_S, "standS": sr.STAND_S, "sampleS": sr.SAMPLE_S,
-                    "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"]})
+                    "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
+                    **({} if head == "lidar" else {"head": head})})
   maps: dict = {}
   wall0 = time.time()
   try:
-    me, other = sr.build(arm, noise)
+    me, other = sr.build(arm, noise, head)
     me.body.start_at(start[0], start[1], math.radians(start[2]))
     for life, at in ((me, (start[0], start[1], math.radians(start[2]))), (other, sr.life_start(other))):
       life.begin(at, max_sim_time=sr.STAND_S + budget + 2 * sr.BOUND_PAST_S).close()
@@ -252,13 +262,13 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   finally:
     trace.close()
     if maps:
-      np.savez_compressed(out / f"long.{arm}.{held}.{k}.maps.npz", **maps)
+      np.savez_compressed(out / f"{name}.maps.npz", **maps)
   return path
 
 
 def _job(args) -> None:
-  arm, k, out, n, held = args
-  path = fly(arm, k, pathlib.Path(out), LEGS[:n], held)
+  arm, k, out, n, held, *head = args
+  path = fly(arm, k, pathlib.Path(out), LEGS[:n], held, *head)
   end = None
   with gzip.open(path, "rt") as f:
     for line in f:
@@ -462,6 +472,8 @@ def main() -> None:
   ap.add_argument("--out", default=None, help="DIR: a trace and its maps a flight")
   ap.add_argument("--legs", type=int, default=len(LEGS), help="fly only the first N legs (to try it)")
   ap.add_argument("--score", metavar="DIR", help="score DIR's flights against the truth")
+  ap.add_argument("--head", default="lidar", choices=("lidar", "cameras"),
+                  help="both robots wear this head (#837): with no LIDAR, a cameras arm")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
@@ -472,7 +484,8 @@ def main() -> None:
     ap.error("--out DIR")
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(a, k, str(out), args.legs, h) for k in args.k for a in args.arm for h in args.held]
+  jobs = [(a, k, str(out), args.legs, h, *(() if args.head == "lidar" else (args.head,)))
+          for k in args.k for a in args.arm for h in args.held]
   if args.jobs <= 1:
     for j in jobs:
       _job(j)

@@ -280,6 +280,21 @@ class HumanoidSpec:
   #: aside, 0.5 % of a frame more than at stage 1's 0.735 (`lidar_spike.py
   #: --hidden --heights`).
   lidar_z: float = 0.68
+  #: Which head (#837, PROVISIONAL): "lidar", built round the LIDAR
+  #: (`_head`), or "cameras", the LIDAR's place given to two colour cameras
+  #: side by side under a crown of the same outline (`_camera_head`), the
+  #: left one the navigation camera (`nav_eye`). `HEADS`; `head_of` reads it
+  #: back off a model.
+  head: str = "lidar"
+  #: The camera head's pair: its middle over the hip axes, m -- the LIDAR's
+  #: rays' height, 1.41 m standing -- and its pitch below level, deg: the
+  #: least at which every tag job and the cage see at least what the
+  #: navigation camera sees today at the distances each works at (16.1 for
+  #: the lowest wall tags at 1.17 m); the mind's look loses the nearest 6 cm
+  #: of a counter top (21.1 deg keeps them, and sees the head's top only from
+  #: 0.60 m ahead, where 17 sees it from 0.36 m).
+  eyes_z: float = 0.68
+  eyes_pitch_deg: float = 17.0
   # -- the charge port (#559 stage 2): on the torso's front --
   #: Right of its middle and over the hip axes, m: where the right hand
   #: carries a plug straight in from ahead with its arm clear of the trunk
@@ -335,7 +350,7 @@ def structure(spec: HumanoidSpec = CHOSEN) -> dict[str, tuple]:
   waist = {"waist_plate": (Plate(2 * px * 2 * py, 0.005), 1,
                            "the waist's turntable plate over the pelvis, the torso's "
                            "frame on it, 5 mm 6082")} if spec.waist_yaw else {}
-  return {
+  parts = {
     **waist,
     "pelvis_side": (Plate(2 * px * 2 * pz, 0.003), 2, "the pelvis's sides, 3 mm 6082"),
     "pelvis_deck": (Plate(2 * px * 2 * py, 0.003), 2, "the pelvis's top and bottom"),
@@ -374,6 +389,29 @@ def structure(spec: HumanoidSpec = CHOSEN) -> dict[str, tuple]:
     "lidar_plate": (Plate(hp.LIDAR.size[1] * (hp.LIDAR.size[0] / 2 + r), PLATE_T), 1,
                     "the plate the LIDAR's base bolts under, on the fin, 3 mm 6082"),
   }
+  if spec.head == "lidar":
+    return parts
+  # ...the camera head's (#837): the crown for everything round the LIDAR
+  for name in CAMERA_HEAD_LESS:
+    del parts[name]
+  _, front, half_w, half_h = EYES_VISOR
+  # ...the crown meets the floor in a fall as the cap did: the cap's wall
+  parts["head_crown"] = (Plate(2 * math.pi * r * (_crown_top(spec) - top) + math.pi * r ** 2,
+                               CAP_WALL, PETG), 1,
+                         "the crown over the face, the pair's window cut in it, printed in PETG")
+  parts["eyes_visor"] = (Plate(2 * half_w * 2 * half_h, 0.002, PETG), 1,
+                         "the window over the pair, printed in PETG")
+  return parts
+
+
+#: The LIDAR head's parts the camera head does without (`structure`).
+CAMERA_HEAD_LESS = ("head_dome", "head_back", "head_cap", "head_rim", "lidar_fin", "lidar_plate")
+
+
+def _crown_top(spec: HumanoidSpec) -> float:
+  """The head's top over the hip axes, m: the LIDAR head's cap's, which the
+  camera head's crown keeps."""
+  return spec.lidar_z + CAP_TOP
 
 
 # The head built round the LIDAR (#581, stage 3; `_head`; SimNotes, "The
@@ -434,6 +472,23 @@ PLATE_T = 0.003
 #: own black, unpainted (the head's shell is painted the robot's livery);
 #: the rim's black TPU.
 VISOR_RGBA, RIM_RGBA = "0.09 0.1 0.12 1", "0.06 0.06 0.07 1"
+
+#: The heads a body is built with (`HumanoidSpec.head`).
+HEADS = ("lidar", "cameras")
+#: The camera head's (#837): the pair's window, the plate over its cameras
+#: as the visor is over the face's, m -- its back and front, half its width
+#: and half its height about the pair's middle: its front 5 mm behind the
+#: lenses' optical centres, so no camera sees it. The cameras' optical
+#: centres ahead of the hip axes, and apart (the part's 70 mm).
+EYES_VISOR = (0.035, 0.066, 0.058, 0.030)
+EYES_X, EYES_APART = 0.071, 0.070
+#: A pair camera as a box behind its optical centre, half-extents, m: the
+#: board 38 x 38 mm, its lens and holder 25 mm deep, its front 1 mm behind
+#: the centre (a camera inside its own box draws the box).
+EYE_HALF = (0.0125, 0.019, 0.019)
+#: A pair camera's vertical field, deg: an IMX296's 1088 rows of 3.45 um
+#: behind a 3.6 mm lens, 55.07 (the lens's true field is a bench chart's).
+EYES_FOVY_DEG = math.degrees(2 * math.atan(1088 * 3.45e-6 / 2 / 3.6e-3))
 
 
 def _tan(deg: float) -> float:
@@ -791,7 +846,6 @@ def _trunk(spec: HumanoidSpec) -> dict[str, str]:
              (0, (1 if s == "left" else -1) * spec.shoulder_pitch_y, spec.shoulder_z), "y")
     for s in SIDES)
   dp = math.radians(spec.depth_pitch_deg)
-  npch = math.radians(spec.nav_pitch_deg)
   return {"pelvis": f"""
       <site name="imu" pos="0 0 0" size="0.01"/>
       <geom name="pelvis" class="limb" type="box" size="{_v(px, py, pz)}"
@@ -802,10 +856,10 @@ def _trunk(spec: HumanoidSpec) -> dict[str, str]:
             pos="{_v(-tx + pack.half[0] + 0.01, 0, spec.torso_z - tz + pack.half[2] + 0.01)}"
             mass="{_f(pack.kg)}" rgba="0.15 0.15 0.2 1"/>
       <geom name="electronics" class="visual" type="box" size="0.04 0.08 0.05"
-            pos="{_v(tx - 0.05, 0, spec.torso_z + 0.06)}" mass="{_f(hp.ELECTRONICS_KG)}"
+            pos="{_v(tx - 0.05, 0, spec.torso_z + 0.06)}" mass="{_f(hp.electronics_kg(spec.head))}"
             rgba="0.1 0.5 0.2 1"/>""", "shoulders": shoulders, "head": f"""
       <geom name="neck" class="visual" type="cylinder" size="0.025"
-            fromto="{_v(0, 0, spec.torso_z + tz, 0, 0, spec.face_lo)}" mass="0" rgba="0.3 0.3 0.32 1"/>{_head(spec)}
+            fromto="{_v(0, 0, spec.torso_z + tz, 0, 0, spec.face_lo)}" mass="0" rgba="0.3 0.3 0.32 1"/>{_head(spec) if spec.head == "lidar" else _camera_head(spec)}
       <geom name="charge_port" class="visual" type="box"
             size="{_v(hp.PORT_FLANGE[0] / 2, hp.PORT_FLANGE[1] / 2, hp.PORT_FLANGE[1] / 2)}"
             pos="{_v(tx + hp.PORT_FLANGE[0] / 2, spec.port_y, spec.port_z)}"
@@ -821,12 +875,7 @@ def _trunk(spec: HumanoidSpec) -> dict[str, str]:
               mass="{_f(hp.D435_KG)}" rgba="0.2 0.2 0.2 1"/>
         <camera name="depth_eye" pos="{_v(CAM_AHEAD_M, 0, 0)}" xyaxes="0 -1 0 0 0 1" fovy="58"/>
         <camera name="color_eye" pos="{_v(CAM_AHEAD_M, COLOR_ACROSS_M, 0)}" xyaxes="0 -1 0 0 0 1" fovy="{_f(COLOR_FOVY_DEG)}"/>
-      </body>
-      <body name="nav_cam_body" pos="{_v(NAV_CAM_X, 0, spec.nav_cam_z)}" euler="{_v(0, npch, 0)}">
-        <geom name="nav_cam" class="visual" type="box" size="{_v(*NAV_CAM_HALF)}"
-              mass="{_f(hp.CAMERA_KG)}" rgba="0.1 0.1 0.1 1"/>
-        <camera name="nav_eye" pos="0.007 0 0" xyaxes="0 -1 0 0 0 1" fovy="41"/>
-      </body>{_lidar(spec)}"""}
+      </body>{_nav_camera(spec) + _lidar(spec) if spec.head == "lidar" else _eyes(spec)}"""}
 
 
 #: The waist's turntable plate's colour: the aluminium's own, unpainted.
@@ -905,6 +954,57 @@ def _head(spec: HumanoidSpec) -> str:
   return out
 
 
+def _nav_camera(spec: HumanoidSpec) -> str:
+  """The LIDAR head's navigation camera, a Camera Module 3 in the visor."""
+  npch = math.radians(spec.nav_pitch_deg)
+  return f"""
+      <body name="nav_cam_body" pos="{_v(NAV_CAM_X, 0, spec.nav_cam_z)}" euler="{_v(0, npch, 0)}">
+        <geom name="nav_cam" class="visual" type="box" size="{_v(*NAV_CAM_HALF)}"
+              mass="{_f(hp.CAMERA_KG)}" rgba="0.1 0.1 0.1 1"/>
+        <camera name="nav_eye" pos="0.007 0 0" xyaxes="0 -1 0 0 0 1" fovy="41"/>
+      </body>"""
+
+
+def _camera_head(spec: HumanoidSpec) -> str:
+  """The camera head (#837): the face and its visor as the LIDAR head's,
+  and over them, where the dome, the LIDAR's window and the cap were, one
+  crown of the same cylinder to the same top, closed; the pair's window on
+  its front (`EYES_VISOR`). Every part collides."""
+  r, lo, top, hi = spec.head_r, spec.face_lo, face_top(spec), _crown_top(spec)
+  back, front, half_w, foot = VISOR
+  eb, ef, ew, eh = EYES_VISOR
+  return f"""
+      <geom name="head" class="limb" type="cylinder" size="{_v(r, (top - lo) / 2)}"
+            pos="{_v(0, 0, (lo + top) / 2)}" mass="{_f(_kg(spec, 'head_shell'))}"/>
+      <geom name="head_visor" class="limb" type="box"
+            size="{_v((front - back) / 2, half_w, (_visor_top(spec) - foot) / 2)}"
+            pos="{_v((back + front) / 2, 0, (foot + _visor_top(spec)) / 2)}"
+            mass="{_f(_kg(spec, 'head_visor'))}" rgba="{VISOR_RGBA}"/>
+      <geom name="head_crown" class="limb" type="cylinder" size="{_v(r, (hi - top) / 2)}"
+            pos="{_v(0, 0, (top + hi) / 2)}" mass="{_f(_kg(spec, 'head_crown'))}"/>
+      <geom name="eyes_visor" class="limb" type="box" size="{_v((ef - eb) / 2, ew, eh)}"
+            pos="{_v((eb + ef) / 2, 0, spec.eyes_z)}" mass="{_f(_kg(spec, 'eyes_visor'))}"
+            rgba="{VISOR_RGBA}"/>"""
+
+
+def _eyes(spec: HumanoidSpec) -> str:
+  """The camera head's pair (#837): two colour cameras `EYES_APART` across
+  on one bracket, pitched `eyes_pitch_deg` down, each a box behind its
+  optical centre; the left is the navigation camera (`nav_eye`), which
+  every job that read the Camera Module 3 reads, the right `eye_right`."""
+  hx, hy, hz = EYE_HALF
+  y = EYES_APART / 2
+  boards = "".join(f"""
+        <geom name="{n}_board" class="visual" type="box" size="{_v(hx, hy, hz)}"
+              pos="{_v(-hx - 0.001, side * y, 0)}" mass="{_f(hp.CAMERA_HEAD['eye_kg'])}"
+              rgba="0.1 0.1 0.1 1"/>""" for n, side in (("eye_left", 1), ("eye_right", -1)))
+  return f"""
+      <body name="eyes_body" pos="{_v(EYES_X, 0, spec.eyes_z)}" euler="{_v(0, math.radians(spec.eyes_pitch_deg), 0)}">{boards}
+        <camera name="nav_eye" pos="{_v(0, y, 0)}" xyaxes="0 -1 0 0 0 1" fovy="{_f(EYES_FOVY_DEG)}"/>
+        <camera name="eye_right" pos="{_v(0, -y, 0)}" xyaxes="0 -1 0 0 0 1" fovy="{_f(EYES_FOVY_DEG)}"/>
+      </body>"""
+
+
 def _lidar(spec: HumanoidSpec) -> str:
   """The LIDAR upside down in the head (#581): its base bolted under the
   cap's plate -- on rubber isolators, the bill's, rigid here -- its window
@@ -980,7 +1080,7 @@ def body_xml(spec: HumanoidSpec = CHOSEN, *, root: str = ROBOT_ROOT,
   </equality>
 
   <contact>
-{_leg_pairs()}
+{_leg_pairs(spec)}
   </contact>
 
   <actuator>
@@ -1003,7 +1103,7 @@ def body_xml(spec: HumanoidSpec = CHOSEN, *, root: str = ROBOT_ROOT,
   <compiler angle="radian" autolimits="true"/>
   <option timestep="0.002" integrator="implicitfast"/>
   <visual>
-    <global offwidth="1280" offheight="720"/>
+    <global offwidth="{OFFSCREEN[spec.head][0]}" offheight="{OFFSCREEN[spec.head][1]}"/>
     <quality offsamples="0"/>
   </visual>
   <asset>
@@ -1031,6 +1131,11 @@ def body_xml(spec: HumanoidSpec = CHOSEN, *, root: str = ROBOT_ROOT,
 JAWS_SOLREF = "0.004 1"
 
 
+#: The offscreen buffer a head's model needs, px: the camera head's tag look
+#: renders the pair camera's whole picture (`perception.tags.PAIR_PICTURE`).
+OFFSCREEN = {"lidar": (1280, 720), "cameras": (1456, 1088)}
+
+
 def _jaw_equalities() -> str:
   """Each gripper's second jaw held to its first: one motor drives both
   through the gripper's own gear, so they close together."""
@@ -1054,14 +1159,43 @@ ARM_GEOMS = ("upper_arm", "forearm", "gripper")
 HEAD_GEOMS = (("head", "head_visor", "head_dome", "head_rim", "head_cap", "head_fin", "lidar")
               + tuple(f"head_back{k}" for k in range(BACK[1])))
 TRUNK_GEOMS = ("pelvis", "torso") + HEAD_GEOMS
+#: ...and the camera head's (`_camera_head`).
+CAMERA_HEAD_GEOMS = ("head", "head_visor", "head_crown", "eyes_visor")
 
 
-def _leg_pairs() -> str:
+def head_geoms(spec: HumanoidSpec = CHOSEN) -> tuple[str, ...]:
+  """The head's colliding parts under `spec`'s head."""
+  return HEAD_GEOMS if spec.head == "lidar" else CAMERA_HEAD_GEOMS
+
+
+def trunk_geoms(spec: HumanoidSpec = CHOSEN) -> tuple[str, ...]:
+  return ("pelvis", "torso") + head_geoms(spec)
+
+
+def spec_for(head: str = "lidar") -> HumanoidSpec:
+  """The chosen body with `head` (`HEADS`)."""
+  if head not in HEADS:
+    raise ValueError(f"head {head!r}: one of {HEADS}")
+  return CHOSEN if head == CHOSEN.head else _HEAD_SPECS.setdefault(head, CHOSEN.with_(head=head))
+
+
+_HEAD_SPECS: dict = {}
+
+
+def head_of(model, prefix: str = "") -> str:
+  """Which head the robot `prefix` names in a compiled model was built with
+  (`HumanoidSpec.head`): the camera head's right camera says it."""
+  import mujoco
+  cam = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_CAMERA, f"{prefix}eye_right")
+  return "cameras" if cam >= 0 else "lidar"
+
+
+def _leg_pairs(spec: HumanoidSpec = CHOSEN) -> str:
   """The left leg's parts against the right's, each pair explicit; then
   each arm's against the trunk, both legs and the other arm."""
   legs = [f'    <pair geom1="left_{a}" geom2="right_{b}"/>'
           for a in LEG_GEOMS for b in LEG_GEOMS]
-  limbs = TRUNK_GEOMS + tuple(f"{t}_{g}" for t in SIDES for g in LEG_GEOMS[:2])
+  limbs = trunk_geoms(spec) + tuple(f"{t}_{g}" for t in SIDES for g in LEG_GEOMS[:2])
   arms = [f'    <pair geom1="{s}_{a}" geom2="{b}"/>'
           for s in SIDES for a in ARM_GEOMS for b in limbs]
   arms += [f'    <pair geom1="left_{a}" geom2="right_{b}"/>'

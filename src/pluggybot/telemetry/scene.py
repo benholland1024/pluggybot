@@ -27,6 +27,9 @@ the robot needs and no viewer ever sees.
 
 Regenerate the committed fixtures after changing any world geometry:
   uv run python -m pluggybot.telemetry.scene [--pair]
+A head not the LIDAR's (`--head cameras`, #837, PROVISIONAL) is a world of its
+own to a consumer, named so (`head_model_name`): its scene is the eye's
+(the site's), never a committed fixture.
 """
 
 import argparse
@@ -310,7 +313,15 @@ def export_textures(model, out_dir: Path) -> list[Path]:
   return written
 
 
-def main() -> None:
+def head_model_name(model_name: str, head: str = "lidar") -> str:
+  """A world's wire name with the robots wearing `head` (`model.HEADS`,
+  #837): the LIDAR head's is the world's own; another's is named after it
+  (`home_humanoid` -> `home_humanoid_cameras`), before any pair suffix."""
+  return model_name if head == "lidar" else f"{model_name}_{head}"
+
+
+def main(argv: list[str] | None = None) -> None:
+  from pluggybot.humanoid.model import HEADS
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument("--world", default="home_humanoid", metavar="NAME",
                       help="a world by its `world_config` name, its robots put "
@@ -327,14 +338,18 @@ def main() -> None:
   parser.add_argument("--meta", default=None,
                       help="generator sidecar with visualHints/zones/spawns "
                            "(default: the world's own)")
-  args = parser.parse_args()
+  parser.add_argument("--head", default="lidar", choices=HEADS,
+                      help="the head the robots wear (#837): another than the "
+                           "LIDAR's names the world <name>_<head>")
+  args = parser.parse_args(argv)
 
   from pluggybot.lifecycle import world_config
   from pluggybot.robot import pair_model_name, world_spec
   cfg = world_config(args.world)
-  spec = world_spec(cfg["model"], second_at=cfg["start2"][:2] if args.pair else None)
+  spec = world_spec(cfg["model"], second_at=cfg["start2"][:2] if args.pair else None, head=args.head)
   model = spec.compile()
-  name = pair_model_name(cfg["model_name"]) if args.pair else cfg["model_name"]
+  name = head_model_name(cfg["model_name"], args.head)
+  name = pair_model_name(name) if args.pair else name
   meta_path = Path(args.meta) if args.meta else Path(cfg["meta"])
   meta = json.loads(meta_path.read_text()) if meta_path.exists() else None
   out = Path(args.out) if args.out else Path("protocol") / f"scene.{name}.json"
