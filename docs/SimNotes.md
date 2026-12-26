@@ -17909,11 +17909,33 @@ depth, where a real unit gates what it reads (at +2 % it would lose true
 2.91-3.0 m, at -2 % keep a little past 3.0 m); the sheet's figures hold over
 the middle 80 % of the picture, and the edges are flown at the same error.
 
+**The map's wall floor (B53's round, B54's rule).** At the sheet's error
+(`b53-r1`: the development halves, draws 0-2, the camera head) the routes
+missed their bar under `bias-` and `noise`, and the pair scenes under `bias-`
+and `datasheet`. With no LIDAR the map's walls are the D435's points from
+`LOW_MIN_Z` up to 3 m out, and one hit lays a wall. The error is drawn on
+the AXIAL depth, and a point lies at eye + z_ax d, d the ray per metre of
+axial depth, so its height errs by noise_k z_ax |p_z - e_z|: 0.08 m is 5.9
+of the part's sigmas at its farthest floor, 2.1 of the sheet's, and a short
+unit lifts that floor 3.8 cm. Single far-floor points became walls: 14 on
+the hall's floor 2.3-3.3 m out shut `t_hall_left`'s door under `bias-` (the
+plan with only those cells taken out went through it), and the follower of
+`follow_door_bedroom` held 46 at its first plan under `datasheet`.
+`mission.wall_floor` keeps the part's 5.9 sigma at every range under the
+TOLD figure, capped at the farthest floor's, so the part's figure asks
+`LOW_MIN_Z` of every point. At the sheet's figure the map no longer lays a
+thing 8-19 cm high 3 m out along the axis (2.9 m ahead on the floor), 8-13
+cm at 2 m (1.6 m ahead), 8-10 cm at 1.5 m (1.0 m ahead), and nothing
+changes inside 1.15 m: the low layer, which keeps `LOW_MIN_Z`, lays such a
+thing once it is within its 1.8 m. A bias it is not told it cannot gate:
+`bias+` and `bias-` are told the part's figure.
+
 **What is true now.** The default is the part as built, its draws the same
 to the bit; nothing served names a preset. `--d435 PRESET` on
 `stack_routes.py`, `pair_scenes.py` and `long_flight.py` flies one, each
 robot's numbers in every trace's first row (`d435`), the preset's first unit
-the flier's.
+the flier's. The camera map's wall floor follows the told figure
+(`wall_floor`); the part's rows, and `bias+`'s and `bias-`'s, are as before.
 
 ## Debugging workflow that worked
 

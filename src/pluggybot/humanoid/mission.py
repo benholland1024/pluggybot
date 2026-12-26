@@ -132,7 +132,7 @@ LOW_BURN = OCC_THRESH + 2.0
 #: WITH NO LIDAR ITS D435 MAPS (#837; `_fold_map`; SimNotes, "The switch"):
 #: each level frame is a scan from its eye into the grid's own update, one
 #: ray a bearing this wide, rad (5 cm across at 3 m, a cell), ending on its
-#: nearest return in the layer's band (`LOW_MIN_Z` to `LOW_MAX_Z`: a wall)
+#: nearest return in the band (`FAR_FLOOR_M2`'s floor to `LOW_MAX_Z`: a wall)
 #: or, with none, on nothing past its farthest floor; out to the part's
 #: `MAX_Z` (3.0 m along its axis: floor to about 2.8 m ahead, walls to 3.4).
 #: A wall stays until a ray passes through its cell. ⚠ THE BLIND STRIP:
@@ -144,6 +144,18 @@ LOW_BURN = OCC_THRESH + 2.0
 #: `points` (`DepthCamera.exclude_robot`, the sim's word until a camera can
 #: tell a robot), so no ray ends on it, nor clears a wall behind it.
 MAP_BIN_RAD = math.radians(1.0)
+#: THE MAP'S WALL FLOOR IN THE CAMERA'S OWN FIGURES (#837's B54; `wall_floor`;
+#: SimNotes, "The D435 at its datasheet's error"): one hit lays a wall, and a
+#: point's height error is its told noise along the AXIAL depth times the
+#: ray's rise per metre of it, sigma = noise_k z_ax |p_z - e_z|. `LOW_MIN_Z`
+#: is 5.9 of the part's sigmas at its farthest floor (`depth.MAX_Z` out, the
+#: eye `walls.EYE_Z_M` up), this product, m^2; a noisier told figure keeps
+#: that margin at every range, capped here so the part's floor is `LOW_MIN_Z`
+#: for every point (a reading past `MAX_Z`, an eye bobbed up: uncapped, a
+#: 3.09 m read under a long bias asked 0.0824 m; past the cap the margin is a
+#: little under 5.9, 5.4 at a 3.27 m read). At the sheet's 0.01 floor points
+#: read 0.08-0.12 m high 2.3-3.3 m out laid the walls that shut a door.
+FAR_FLOOR_M2 = depth.MAX_Z * walls.EYE_Z_M
 #: A WALL ITS D435 LAID IS LAW WHILE THE BELIEF THAT LAID IT IS GOOD, AND
 #: EVIDENCE AFTER (#837; `_old_walls`, `optimistic.doubted_costs`): each wall
 #: cell keeps the walk at which a frame last hit it -- the belief's path plus
@@ -344,6 +356,17 @@ def _held_out(points: np.ndarray, drop) -> np.ndarray:
   c, r = drop
   d2 = ((points[:, None, :] - c[None, :, :]) ** 2).sum(axis=2)
   return points[~(d2 <= r * r).any(axis=1)]
+
+
+def wall_floor(points: np.ndarray, eye: np.ndarray, axis: np.ndarray, noise_k: float) -> np.ndarray:
+  """How high each levelled point must read to be a wall of the camera's
+  map, m (`FAR_FLOOR_M2`): `LOW_MIN_Z`, raised by the told `noise_k` where
+  the point's height error, z_ax |p_z - e_z| (its axial depth along `axis`
+  from `eye`, both in its level frame), outgrows the part's margin --
+  exactly `LOW_MIN_Z` at the part's figure and under."""
+  rel = points - eye
+  zd = np.abs(rel @ axis) * np.abs(rel[:, 2])
+  return LOW_MIN_Z * np.maximum(1.0, (noise_k / depth.NOISE_K) * np.minimum(1.0, zd / FAR_FLOOR_M2))
 
 
 class KneeMemory:
@@ -2502,7 +2525,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return
     ex, ey = self.eye_xy()
     z = points[:, 2]
-    band = (z >= LOW_MIN_Z) & (z <= LOW_MAX_Z)
+    band = (z >= self._wall_floor(points)) & (z <= LOW_MAX_Z)
     use = band | (z < FLOOR_Z)
     if not use.any():
       return
@@ -2520,6 +2543,25 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     hit = self.grid.update(self.pose, a[pick], r[pick], math.inf, origin=(ex, ey),
                            free_from=near[inv[pick]], graze_m=GRAZE_M, hits=band[pick])
     self.wall_walk.flat[hit] = self.walked_m
+
+  def _wall_floor(self, points: np.ndarray):
+    """`wall_floor` for a levelled frame's points, its camera's told noise
+    from its eye as its waist and legs read it (`_walls_turn`'s height):
+    `LOW_MIN_Z` alone at the part's figure and under."""
+    if self.depth.noise_k <= depth.NOISE_K:
+      return LOW_MIN_Z
+    return wall_floor(points, *self._eye_axis(), self.depth.noise_k)
+
+  def _eye_axis(self) -> tuple[np.ndarray, np.ndarray]:
+    """Its D435's eye, over the floor, and the axis it looks along, in its
+    level frame as `_levelled` lays a frame's points: a point's axial depth
+    is `(p - eye) @ axis`."""
+    cam = self.depth
+    pos, mat = cam.mount.pose(self.waist_read() if cam.mount.joints else None)
+    lv = self.stand.trunk.attitude.level()
+    eye = lv @ pos
+    eye[2] += float(self.odo.sm.d.qpos[2])
+    return eye, -(lv @ mat[:, 2])
 
   def _old_walls(self) -> np.ndarray:
     """The walls its D435 laid that a frame last hit more than `FRESH_M` of
