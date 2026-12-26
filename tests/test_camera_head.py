@@ -166,3 +166,19 @@ def test_the_camera_heads_pair_is_its_models_cameras(heads):
   assert L["forward"][2] == pytest.approx(-math.sin(math.radians(CAMERAS.eyes_pitch_deg)), abs=1e-3)
   with pytest.raises(ValueError, match="lens"):
     eye_frames.exchange_for(m, d, eye_frames.EyeSpec("http://unused", "humanoid", fovy_deg=60.0))
+
+
+def test_the_camera_heads_scene_is_a_world_named_its_own(tmp_path):
+  """`telemetry.scene --head cameras`: the house with the robot wearing the
+  camera head, named after it -- the eye draws it, never the LIDAR head's
+  world by its name -- and the LIDAR head's name is the world's own."""
+  import json
+  from pluggybot.telemetry import scene as sc
+  assert sc.head_model_name("home_humanoid") == "home_humanoid"
+  out = tmp_path / "scene.json"
+  sc.main(["--world", "home_humanoid", "--head", "cameras", "-o", str(out), "--textures", str(tmp_path / "tex")])
+  s = json.loads(out.read_text())
+  names = {g["name"] for b in s["bodies"] for g in b["geoms"]}
+  assert s["model"] == "home_humanoid_cameras"
+  assert {"head_crown", "eyes_visor"} <= names and not {"head_dome", "head_cap", "lidar"} & names
+
