@@ -76,6 +76,33 @@ TRACK_KEEP_M, TRACK_KEEP_S = 0.5, 2.0
 #: What a robot's word says to look for: standing; lying (down: fallen or
 #: getting up); either (dead and not down: a death leaves the body as it stood).
 SHAPES = ("standing", "lying", "either")
+#: ⚠ A body with a point this few columns from the picture's left or right
+#: edge is CUT by it, and teaches no offset (`HumanoidMission._found_peers`):
+#: only its inner side is in the picture, and its middle lies on that side,
+#: toward the picture's middle. B50's near-spot flights, sightings under 1.2
+#: m: wholly in view (266), the place at most 0.07 m off across the line to
+#: it; cut by a side edge (557), 215 over 0.10 m, 522 toward the picture's
+#: middle -- at the seat, the picture's middle is the seat, and a robot 0.54-
+#: 0.60 m beside it was placed on it (SimNotes, "The other robot by camera").
+EDGE_COLS = 2
+
+
+def columns(z: np.ndarray, n: int) -> np.ndarray | None:
+  """Each of a frame's `n` points' column in its picture `z`, its points
+  being `z`'s valid pixels in reading order (`DepthCamera.frame`); None
+  where they are not (a frame built otherwise)."""
+  if z.ndim != 2:
+    return None
+  valid = np.flatnonzero(~np.isnan(z).ravel())
+  return valid % z.shape[1] if len(valid) == n else None
+
+
+def cut(cols: np.ndarray | None, width: int, rows: np.ndarray) -> bool:
+  """Whether the points `rows` reach `EDGE_COLS` of the picture's side edge."""
+  if cols is None or not len(rows):
+    return False
+  c = cols[rows]
+  return bool((c < EDGE_COLS).any() or (c >= width - EDGE_COLS).any())
 
 
 def shape_for(down: bool, dead: bool) -> str:
@@ -290,6 +317,11 @@ class PeerTrack:
     self.word_then, self.walked_then = (float(word[0]), float(word[1])), float(walked)
     self.corrected_then = tuple(float(v) for v in corrected)
     self.loose, self.cand, self.still = False, None, None
+
+  def seen(self, t: float) -> None:
+    """Seen near its place but taught nothing (a body cut by the picture's
+    edge, `EDGE_COLS`): fresh again (`TRACK_KEEP_S`), its offset kept."""
+    self.t, self.still = t, None
 
   def candidate(self, t: float, at, word, walked: float, corrected, falls: int) -> bool:
     """One body alone near its word, unaccounted (`REANCHOR_*`): seen so

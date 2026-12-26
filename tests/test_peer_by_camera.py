@@ -192,7 +192,7 @@ def _mission(word, pose=(0.0, 0.0, 0.0), down=False, sensors="cameras", dead=Fal
   kc = KeepClear(9.0, 9.0, down=down, dead=dead, root="r2_pluggybot", word=word, plugged=plugged)
   return NS(sensors=sensors, others=[lambda: kc], pose=pose, odo=NS(corrected=np.zeros(3)), walked_m=0.0,
             peer_tracks={}, _bodies=lambda: [kc], legs=legs, level=lambda: level, falls=0, peer_ambiguities=0,
-            peer_far=0, peer_still=0, placing=None, grid=OccupancyGrid(-6.0, -6.0, 6.0, 6.0))
+            peer_far=0, peer_still=0, peer_cut=0, placing=None, grid=OccupancyGrid(-6.0, -6.0, 6.0, 6.0))
 
 
 def _depth(points):
@@ -575,6 +575,88 @@ def test_while_its_own_belief_is_placed_after_a_fall_a_far_body_teaches_at_once(
   mi.placing = object()
   HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.65, 0.0)])), 3.6)
   assert tr.t == 3.6 and math.dist(tr.at, (2.6, 0.0)) < 0.1 and mi.peer_far == 0
+
+
+W = 20
+
+
+def _framed(*parts):
+  """A frame whose points are its picture's valid pixels in reading order, as
+  the camera's are: each part (points, column) on one row a point."""
+  pts = np.vstack([p for p, _ in parts])
+  z = np.full((len(pts), W), np.nan)
+  z[np.arange(len(pts)), np.concatenate([np.full(len(p), c) for p, c in parts])] = 1.0
+  return DepthFrame(z=z, points=pts, self_fraction=0.0)
+
+
+def test_a_frames_points_are_its_pictures_valid_pixels_in_reading_order():
+  """`peers.columns` reads each point's column off the picture (the camera
+  builds `points` from `z`'s valid pixels, row by row); a frame built
+  otherwise has none, and nothing is cut."""
+  z = np.array([[np.nan, 1.0, 2.0], [3.0, np.nan, np.nan]])
+  assert pp.columns(z, 3).tolist() == [1, 2, 0]
+  assert pp.columns(z, 4) is None and pp.columns(np.zeros((1, 1)), 5) is None
+  cols = np.array([0, 1, 2, 10, 17, 18, 19])
+  assert [pp.cut(cols, W, np.array([i])) for i in range(7)] == [True, True, False, False, False, True, True]
+  assert not pp.cut(None, W, np.array([0]))
+  from test_sensors import _body
+  b = _body(sensors="cameras")
+  cam = b.mission.depth
+  joints = b.mission.waist_read()
+  frame = cam.frame(b.mission.data, joints)
+  cols = pp.columns(frame.z, len(frame.points))
+  assert cols is not None and frame.z.shape == (cam.height, cam.width)
+  p, eye = frame.points, cam.mount.pose(joints)[0]
+  bearing = np.degrees(np.arctan2(p[:, 1] - eye[1], p[:, 0] - eye[0]))
+  left, right = bearing[cols < pp.EDGE_COLS], bearing[cols >= cam.width - pp.EDGE_COLS]
+  assert len(left) and len(right) and left.min() - right.max() > 70, "the picture's two side edges, 87 deg apart"
+
+
+def test_a_body_cut_by_the_pictures_side_edge_teaches_no_taught_track_and_keeps_it_fresh():
+  """B50's near-spot flights: robot 2 beside the seat stood past the D435's
+  side edge, only its inner side in the picture, and its middle lay 0.12-0.20
+  m toward the picture's middle -- the seat -- across the line to it. A body
+  cut by the edge (`EDGE_COLS`) is still the robot's (out of the map, into
+  the drive) and keeps its track fresh, but teaches it no offset; the same
+  body wholly in the picture does."""
+  mi, tr = _taught()
+  out = HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, 0.3), 0)), 3.6)
+  assert math.dist(tr.at, (2.0, 0.0)) < 0.12 and tr.t == 3.6 and tr.fresh(3.6), "fresh, its offset kept"
+  assert set(out.peer_roots) == {"r2_pluggybot"} and mi.peer_cut == 1 and mi.unnamed_seen[1] == []
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, 0.3), W - 1)), 3.8)
+  assert math.dist(tr.at, (2.0, 0.0)) < 0.12 and tr.t == 3.8 and mi.peer_cut == 2, "the other edge"
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, 0.0), 9)), 4.0)
+  assert tr.t == 4.0 and math.dist(tr.at, (2.0, 0.0)) < 0.12 and mi.peer_cut == 2, "wholly in view: taught"
+
+
+def test_a_body_cut_by_the_pictures_side_edge_teaches_no_first_sighting_nor_a_loose_track():
+  """A first offset learnt from three cut pictures carries the same lean, and
+  so would a loose track's lesson: a cut body teaches neither -- its points
+  leave the map unnamed, a hand keeps off where it was seen -- and three
+  pictures wholly in view teach as before; one alone near the word of a robot
+  unaccounted re-anchors nothing."""
+  mi = _mission((2.1, 0.2))
+  for t in (3.0, 3.2, 3.4):
+    out = HumanoidMission._found_peers(mi, _framed((_floor(), 10), (_standing(2.0, 0.0), 1)), t)
+    assert set(out.peer_roots) == {""} and len(mi.unnamed_seen[1]) == 1
+  tr = mi.peer_tracks["r2_pluggybot"]
+  assert tr.at is None and tr.cand is None and mi.peer_cut == 3
+  for t in (3.6, 3.8, 4.0):
+    HumanoidMission._found_peers(mi, _framed((_floor(), 10), (_standing(2.0, 0.0), 8)), t)
+  assert math.dist(tr.at, (2.0, 0.0)) < 0.12, "three pictures wholly in view"
+  mi.falls = 1                         # ...loose
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, -0.9), 0)), 4.2)
+  assert tr.t == 4.0 and tr.loose and [math.dist(u, (2.0, -0.9)) < 0.1 for u in mi.unnamed_seen[1]] == [True]
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, -0.9), 10)), 4.4)
+  assert tr.t == 4.4 and not tr.loose, "wholly in view: one picture, as a loose track is taught"
+  mi = _mission((2.0, 0.0), down=True)
+  mi.grid.grid[:] = -2.0
+  body = _lying(2.0, 2.3)
+  for t in (3.0, 3.2, 3.4):
+    out = HumanoidMission._found_peers(mi, _framed((_floor(), 10), (body, W - 2)), t)
+    assert set(out.peer_roots) == {""} and len(out.peers) >= 0.9 * len(body)
+  tr = mi.peer_tracks["r2_pluggybot"]
+  assert tr.at is None and tr.cand is None and mi.peer_cut == 3, "unaccounted: no re-anchor"
 
 
 def test_a_frames_found_robots_are_kept_across_a_restart():

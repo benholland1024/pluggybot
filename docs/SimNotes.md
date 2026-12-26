@@ -17183,6 +17183,24 @@ every posture). Under "lidar" nothing reads any of it.
   first teach -- the drop's one firing in the flights. The flight's end was
   the same (robot 1 never docked: robot 2 stood 0.40 m from the seat, on it
   by the station's rule, and one on the seat is never asked, #346).
+- **A body cut by the picture's side edge** (`EDGE_COLS`: a point within 2
+  of the D435's 120 columns; B50) teaches no offset -- no first sighting, no
+  loose track, no taught one -- while its points leave the map as ever and a
+  taught track stays fresh (`PeerTrack.seen`). Only its inner side is in the
+  picture, and the cluster's middle lies on that side, toward the picture's
+  middle. In the near-spot flights (b50-rt, at c3dee458; robot 2's bearing
+  and width read off the true poses), of the re-teaches under 1.2 m, those
+  with robot 2 wholly in view (266) placed it at most 0.07 m off across the
+  line to it (median 0.015 m); those cut by a side edge (557) 0.08 m at the
+  median, 215 over 0.10 m, 522 toward the picture's middle. At a station
+  robot 1 faces the seat, so the picture's middle is the seat: at the 7
+  first waits placed 0.12-0.20 m off across, robot 2 truly stood 0.54-0.60 m
+  from the seat and was placed 0.44-0.51 m from it (6 waits for a robot on
+  the seat, which is never asked, and one by it), each time 0.6-6.6 s after
+  a sighting wholly in view that was at most 0.05 m off across. Of the first
+  teaches under 1.5 m, 11 wholly in view were at most 0.013 m off across and
+  13 cut were 0.08 m at the median (at most 0.32); a sighting wholly in view
+  taught 11 of those 13 again within 0.8-2.0 s. NOT YET FLOWN.
 - **Asked before it is gone round** (`Navigator._round_unseen`): with no
   LIDAR, a way round a robot resting within 3 m through floor the map has not
   measured, `ROUND_M` (1.5 m) longer than the way past it, is not taken before

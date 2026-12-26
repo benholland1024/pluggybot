@@ -57,7 +57,12 @@ tag watched (`watch.py`) too.
   for a belief's jump) unless this robot's own belief is still being placed
   after its fall (`placing`); one holding the place the track was taught at
   (0.3 m) three frames running while its word walked away drops the offset
-  (`held_still`, its run kept: the lesson was a thing). ⚠ Kept off the map
+  (`held_still`, its run kept: the lesson was a thing). ⚠ A BODY CUT BY THE
+  PICTURE'S SIDE EDGE (`EDGE_COLS`, 2 columns; a frame's points are its
+  picture's valid pixels in reading order, `columns`) TEACHES NO OFFSET -- no
+  first sighting, no loose track, no taught one: its middle lies on the side
+  in view, toward the picture's middle, which at a station is the seat (B50)
+  -- and keeps a taught track fresh (`PeerTrack.seen`). ⚠ Kept off the map
   UNSEEN (root "", nobody seen): a first sighting until it holds, two bodies
   alike in a gate (neither taken: a wrong find teaches a wrong offset), one
   plugged in pressed to its station, one seen that a frame misses or finds

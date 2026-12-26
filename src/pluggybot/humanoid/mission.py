@@ -66,8 +66,8 @@ from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthP
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
 from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, RETEACH_JUMP_M, SPAN_CONTINUE_M,
-                                       SPAN_STANDING_M, TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies, find,
-                                       shape_for)
+                                       SPAN_STANDING_M, TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies, columns, cut,
+                                       find, shape_for)
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -654,8 +654,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...in which a body too far from a taught track's place to teach it was
     #: refused (`RETEACH_JUMP_M`), and in which such a body had held the place
     #: taught while the word walked, and the offset went (counts; they decide
-    #: nothing)
-    self.peer_far = self.peer_still = 0
+    #: nothing), and in which a body found was cut by the picture's side edge
+    #: (`peers.EDGE_COLS`) and taught nothing
+    self.peer_far = self.peer_still = self.peer_cut = 0
     self.root = root
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
@@ -2194,7 +2195,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     own belief is still being placed after its fall (`placing`); one holding
     the place that track was taught at while its word walked,
     `REANCHOR_FRAMES` running, drops its offset (`PeerTrack.held_still`,
-    counted in `peer_still`: the lesson was a thing). ⚠ What is kept off
+    counted in `peer_still`: the lesson was a thing). ⚠ A body cut by the
+    picture's side edge (`peers.EDGE_COLS`, counted in `peer_cut`) teaches no
+    offset -- no first sighting, no loose track, no taught one -- and keeps a
+    taught track fresh (`PeerTrack.seen`): its middle lies on the side in
+    view. ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
     gate (`AMBIGUOUS_M`, counted in `peer_ambiguities`), a robot plugged in
     pressed to its station (`PLUGGED_KEEP_M`), one seen that a frame misses
@@ -2218,6 +2223,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
     learn = not quiet and self.legs != "getup" and self.level()
     pts = frame.points
+    cols, width = columns(frame.z, len(pts)), frame.z.shape[-1]
     taken = np.zeros(len(pts), bool)
     found, roots, unaccounted, unnamed = [], [], [], []
     corrected = np.array(self.odo.corrected, dtype=float)
@@ -2272,18 +2278,24 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         # thing, and the offset goes
         far = (track.at is not None and not track.loose and self.placing is None
                and math.dist(at, (gx, gy)) > RETEACH_JUMP_M)
+        edge = not far and cut(cols, width, free[got[1]])
         self.peer_far += 1 if far and not quiet else 0
+        self.peer_cut += 1 if edge and not quiet else 0
         if far and learn and track.held_still(t, at, kc.word):
           self.peer_still += 1
           track.at = track.word_then = track.cand = track.still = None
         elif far and learn:
           track.cand = None
+        elif edge and learn and track.at is not None and not track.loose:
+          track.seen(t)
+        elif edge:
+          pass
         elif learn and track.at is None:
           track.candidate(t, at, kc.word, self.walked_m, corrected, self.falls)
         elif learn:
           track.saw(t, at, kc.word, self.walked_m, corrected, self.falls)
         take(free[got[1]], kc.root if track.at is not None and not far else "")
-        if (track.at is None or far) and up:
+        if (track.at is None or far or (edge and track.loose)) and up:
           unnamed.append(at)
         if far and track.at is not None and keep is not None:
           keep_off(gate, keep, (gx, gy), up)
@@ -2296,11 +2308,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         ix, iy = self.grid.world_to_cell(*at)
         if 0 <= ix < cols_n and 0 <= iy < rows_n and self.grid.grid[iy, ix] < FREE_THRESH:
           take(free[mine], "")
-          blobs.append(at)
+          blobs.append((at, cut(cols, width, free[mine])))
     if len(unaccounted) == 1 and not quiet:
       kc, track, _ = unaccounted[0]
-      if len(blobs) == 1 and learn:
-        track.candidate(t, blobs[0], kc.word, self.walked_m, corrected, self.falls)
+      if len(blobs) == 1 and blobs[0][1]:
+        self.peer_cut += 1
+      elif len(blobs) == 1 and learn:
+        track.candidate(t, blobs[0][0], kc.word, self.walked_m, corrected, self.falls)
       else:
         track.cand = None
     if not quiet:
