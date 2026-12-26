@@ -16984,7 +16984,7 @@ plan's lane and task that builds the real answer.
 | a step's stop for another robot's body (`peer_returns`) | the same: the found body's points laid flat from the pelvis | lane B, task 2 |
 | a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame's finding, one taken now if the last is a period old; alone, none. ⚠ A robot first seen in that look is named by nothing (a first sighting is named after three frames running), so the arm keeps off no one (`keep_out`): owed before a deploy, the sighting's own place kept off while its track is untaught | lane B, tasks 2 and 3 |
 | a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | (a) placed where the camera found it, carried by its word (`Body.placed`), in every posture, never its body; never seen, at its word alone. Under the LIDAR, unchanged: its body | lane B, task 2; a robot beside or behind, task 3 |
-| a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds at the head's height (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees: `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's back-off, a step back, stays refused, and the hand takes the plug out from where the robot stands: flown as the instrument's `leave` (held 330 s, past the creep), 3 of 3 development charges unplugged at the first try and turned on the spot touching nothing, as the LIDAR's did after its 8 cm step back; in one (l_house_1) the station's box was met during the unplug (32 onsets, 3 episodes), which the LIDAR's never was | lane B round 2 |
+| a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds at the head's height (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees: `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's step back and back-off, its plug in, walk unseen back over the way in (F3: "The unplug's step back with no LIDAR") | lane B round 2 |
 | a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
 | the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the fix drops the map as before by default, and a switch lets the dock's fix keep its floor alone and forget its walls, or keep it as it lies (`fix_keeps`; "A station's fix keeps the camera robot's map") | lane C, task 3 |
@@ -17941,6 +17941,34 @@ to the bit; nothing served names a preset. `--d435 PRESET` on
 robot's numbers in every trace's first row (`d435`), the preset's first unit
 the flier's. The camera map's wall floor follows the told figure
 (`wall_floor`); the part's rows, and `bias+`'s and `bias-`'s, are as before.
+
+## The unplug's step back with no LIDAR (issue #837, lane B, B56-B57)
+
+The camera robot touched its own station as it left in 4 and 3 of 9
+development leaves of the final comparison's two camera arms (draws 0-2 of
+the three leave routes), the LIDAR robot in none of 9. After a charge longer
+than `CREPT_AFTER_S` by its clock the unplug steps straight back first
+(`charge.crept`, "The unplug after a long charge"): 9.1 cm after 330 s. With
+no LIDAR every one of those 18 steps was refused as unseen before it moved
+(a walk more than `STEP_VIEW_RAD` off the way the robot faces, and the
+walk's own D435 look would have refused it too). So the robot unplugged from
+where its feet had crept during the hold, 4.1-4.5 cm in; the plain look from
+there fitted both tags in 9 of 18; where it failed, the station stood where
+the dock had seen it, in a belief the creep had left 4-11 cm behind, and the
+carry of the plug to its cup was aimed that much too deep: the jaws' pads met
+the station's boss at its face. The grip and the pull, placed off the port,
+were clean in every leave; the LIDAR robot stepped back 9 of 9 and its look
+fitted 9 of 9.
+
+The rule (F3, `HumanoidBody._back_the_way_in`): with no LIDAR, a step taken
+with its plug in that walks straight back, within `STEP_VIEW_RAD`, no turn
+taken, no further than `PLUGGED_BACK_M` (the standoff 0.40 m behind the
+seat), walks unseen: back over the floor its own feet walked to the seat,
+facing it, minutes before. The longest the unplug asks is 23.3 cm (the
+creep's most and `CREPT_PAST_M`). It assumes nothing but the other robot
+comes onto that floor while the robot charges; the other robot is still kept
+off (`_kept_off`), and walls and its knees still stop it (`_Room`). Nothing
+changes under the LIDAR.
 
 ## Debugging workflow that worked
 

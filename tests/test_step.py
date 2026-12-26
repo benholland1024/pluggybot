@@ -810,6 +810,95 @@ def test_a_seat_step_with_no_lidar_keeps_a_bodys_width_off_a_robot_standing_besi
     assert body._seat_keep is False
 
 
+def _camera_walk(plugged=True, **kw):
+  """A walk with no LIDAR (#837) whose look sees no way at all (`_unseen`:
+  no picture), its plug in or out (`HumanoidBody.charging`)."""
+  walk = Walk(coast_s=hb.STEP_STOP_S, **kw)
+  walk.sensors, walk.net = "cameras", False
+  walk.look_picture, walk.look_t, walk.last_motion_t, walk.look_folded = None, 0.0, 0.0, True
+  walk.plugged_in = lambda: plugged
+  return walk
+
+
+def test_with_no_lidar_a_step_back_the_way_it_came_in_goes_unseen_only_with_its_plug_in():
+  """#837 lane B (F3; SimNotes, "The unplug's step back with no LIDAR"): the
+  unplug's step straight back after a long charge was refused as unseen in
+  every camera leave, and its hand carried the plug into the station. With
+  no LIDAR a step taken with its plug in that walks straight back, within
+  `STEP_VIEW_RAD`, no turn, `PLUGGED_BACK_M` at most, goes over floor no
+  look sees -- both refusals waived, the step's own and its walk's look --
+  and every other unseen step is refused as before."""
+  walk = _camera_walk()
+  rep = _step(_walker(walk), -0.091)
+  assert rep["why"] == "stepped" and walk.pose[0] < -0.07, (rep, walk.pose)
+  near = hb.STEP_VIEW_RAD - math.radians(1.0)
+  rep = _step(_walker(_camera_walk()), -0.2, 0.2 * math.tan(near))
+  assert rep["why"] == "stepped", rep
+  assert _step(_walker(_camera_walk()), -hb.PLUGGED_BACK_M)["why"] == "stepped"
+  # ...refused as before, before anything moves: its plug out, a way off
+  # straight back, past the bound, a turn first
+  past = hb.STEP_VIEW_RAD + math.radians(2.0)
+  for plugged, ask in ((False, (-0.091,)), (True, (-0.2, 0.2 * math.tan(past))), (True, (0.0, 0.2)),
+                       (True, (-hb.PLUGGED_BACK_M - 0.01,)), (True, (-0.1, 0.0, 0.3))):
+    walk = _camera_walk(plugged)
+    rep = _step(_walker(walk), *ask)
+    assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}, (plugged, ask, rep)
+    assert walk.asked == [] and walk.legs == "stand", (plugged, ask)
+  # ...and a step ahead its look did not see is refused at that look, plug in
+  rep = _step(_walker(_camera_walk()), 0.1)
+  assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk", rep
+  # ...the LIDAR's step and the net's are none of it
+  body = _walker(_camera_walk())
+  assert body._back_the_way_in([(-0.091, 0.0)], 0.0)
+  body.mission.sensors = "lidar"
+  assert not body._back_the_way_in([(-0.091, 0.0)], 0.0)
+  body.mission.sensors, body.mission.net = "cameras", True
+  assert not body._back_the_way_in([(-0.091, 0.0)], 0.0)
+
+
+def test_a_step_back_the_way_it_came_in_still_keeps_off_the_other_robot_and_the_room():
+  """F3's step back unseen, its plug in, is kept off the other robot behind
+  it, standing or lying, at the step (begun inside its disc) and as it walks
+  (its carry into the disc), and stopped by a wall its D435 saw at its
+  head's height behind it and by what it saw at its knees there."""
+  for other, kept_at_step in ((lambda: (-0.5, 0.0), True), (lambda: (-0.85, 0.0), False),
+                              (lambda: KeepClear(-1.35, 0.0, down=True), False)):
+    walk = _camera_walk(others=[other], handover_s=0.1)
+    rep = _step(_walker(walk), -0.233)
+    assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "keep", rep
+    # ...refused at the step, its legs never handed to the walker (#670)
+    assert (rep["seconds"] == 0.0) is kept_at_step and (walk.asked == []) is kept_at_step, rep
+  a = np.radians(np.arange(100.0, 261.0))
+  walk = _camera_walk()
+  walk.over_returns = (0.0, a, 0.4 / np.abs(np.cos(a)), (0.0, 0.0))
+  rep = _step(_walker(walk), -0.233)
+  assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "head", rep
+  assert -0.233 + 0.05 < walk.pose[0] < 0.0, walk.pose
+  walk = _camera_walk()
+  walk.knee.fold(np.array([[-0.45, y, 0.3] for y in np.linspace(-0.3, 0.3, 31)]), 0.0, walk.pose,
+                 walk.odo.corrected)
+  rep = _step(_walker(walk), -0.4)
+  assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "low", rep
+  assert -0.4 + 0.05 < walk.pose[0] < 0.0, walk.pose
+
+
+def test_the_unplugs_every_step_back_lies_inside_the_way_in():
+  """The unplug's step back after a long charge (`charge.crept`: the most a
+  creep goes and `CREPT_PAST_M`) and its back-off to the seat (the plug
+  meets the box `CREEP_MOST_M` past the seat) both ask no more than
+  `PLUGGED_BACK_M`, the standoff behind the seat: F3 takes every one."""
+  from pluggybot.activity import station
+  from pluggybot.humanoid import charge
+  assert hb.PLUGGED_BACK_M == pytest.approx(station.SEAT_X - station.STANDOFF_X)
+  body = _walker(_camera_walk())
+  for plugged_s in (charge.CREPT_AFTER_S + 1.0, 1500.0, 1e6, None):
+    back = charge.crept(plugged_s)
+    assert back <= hb.PLUGGED_BACK_M, plugged_s
+    assert body._back_the_way_in(hb._step_walks(-back, 0.0), 0.0), plugged_s
+  assert charge.CREEP_MOST_M <= hb.PLUGGED_BACK_M
+  assert body._back_the_way_in(hb._step_walks(-charge.CREEP_MOST_M, 0.0), 0.0)
+
+
 def test_the_scan_keeps_its_returns_off_another_robot_for_a_step():
   """The one wire from the LIDAR to a step's front stop: each scan keeps the
   returns it split off as another robot's, stamped, beside the map's and the
