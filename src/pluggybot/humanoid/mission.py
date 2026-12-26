@@ -62,7 +62,7 @@ from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
 from pluggybot.perception import eye_frames
-from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
+from pluggybot.perception.depth import NOISE_K, UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
 from pluggybot.perception.peers import (FOOT_Z, FOUND_CLEAR_M, PLUGGED_KEEP_M, REANCHOR_M, RETEACH_JUMP_M,
@@ -2298,8 +2298,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       gx, gy = track.place(kc.word)
       gate = (c * (gx - x) + s * (gy - y), -s * (gx - x) + c * (gy - y))
       free = np.flatnonzero(~taken)
+      # ...a first sighting's width allowing the camera's range noise (`peers.SPAN_CONTINUE_M`'s note)
       looked = (gate, track.radius(kc.word, self.walked_m), shape_for(bool(kc.down), bool(kc.dead)),
-                SPAN_CONTINUE_M if track.fresh(t) else SPAN_STANDING_M)
+                SPAN_CONTINUE_M if track.fresh(t) else SPAN_STANDING_M, NOISE_K if track.at is None else 0.0)
       got = find(pts[free], *looked)
       keep = (PLUGGED_KEEP_M if kc.plugged is not None
               else TRACK_KEEP_M if track.fresh(t) else None)

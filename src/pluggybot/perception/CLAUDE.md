@@ -39,7 +39,9 @@ tag watched (`watch.py`) too.
   for where the robot's WORD and the offset its last sighting taught put it,
   and its whole cluster, feet to head, leaves the map for the drive; ⚠ 0.45
   m wide at most to begin, 0.55 to go on within 2 s of a sighting (a robot
-  head-on reads 0.45-0.46 m). ⚠ An
+  head-on reads 0.45-0.46 m), ⚠ a first sighting (no offset) 0.45 plus
+  twice the D435's range noise at its distance (`NOISE_K` d², B51: 0.452-
+  0.469 m at 2.85 m, none held, its glimpse stayed a wall). ⚠ An
   offset is taught only by a level frame on its feet -- never seen, only
   once three frames running hold the body (one frame's edge of furniture
   taught 1.7 m), and never while over the run its place moved less than half

@@ -41,6 +41,13 @@ SPAN_STANDING_M, SPAN_BODY_M = 0.45, 0.15
 #: missed every other frame; offline, in a 0.6 m gate round the truth, 0.55
 #: found every head-on and follow frame and nothing out of view.
 SPAN_CONTINUE_M = 0.55
+#: ⚠ A FIRST SIGHTING'S CAP ALLOWS THE CAMERA'S RANGE NOISE: plus twice the
+#: D435's sigma at the body's distance (`depth.NOISE_K` d^2; `find`'s
+#: `noise_k`, passed by `HumanoidMission._found_peers` while a track has no
+#: offset). B51's walk-through: robot 2 2.85 m off read 0.452-0.469 m wide
+#: frame after frame (sigma 29 mm there), no first sighting held, and what it
+#: laid as wall turned robot 1's plan from the door, 6.6-8.1 s longer. Near,
+#: it is the 0.45 it was (0.457 at 1 m).
 #: Lying: at most this long and this high.
 SPAN_LYING_M, TOP_LYING_M = 1.4, 0.7
 #: The camera sees the near surface: the body's middle lies this far on along the ray.
@@ -128,15 +135,17 @@ def _body_like(q: np.ndarray, shape: str, span_max: float = SPAN_STANDING_M) -> 
   return {"standing": standing, "lying": lying, "either": standing or lying}[shape]
 
 
-def _clusters(points: np.ndarray, gate, radius: float, shape: str,
-              span_max: float = SPAN_STANDING_M) -> list[tuple[float, np.ndarray, np.ndarray]]:
+def _clusters(points: np.ndarray, gate, radius: float, shape: str, span_max: float = SPAN_STANDING_M,
+              noise_k: float = 0.0) -> list[tuple[float, np.ndarray, np.ndarray]]:
   """Every body-like cluster among `points` (at a body's heights, joined in
   `VOXEL_M` cells, 26-connected: two cells reach 0.14 m, so a body nearer a
   wall, side on, joins it and is found nowhere) whose middle lies within
   `radius` of `gate`, nearest first: its distance, its placement (its middle,
   the near surface pushed on along the ray) and which rows of `points` are
   its own -- every point from `FOOT_Z` to `Z_HI` over its cells or the cells
-  beside them, never a disc's."""
+  beside them, never a disc's. `noise_k`: a first sighting's width allows
+  twice the camera's range noise at the body's distance d, `noise_k` d^2
+  (`depth.NOISE_K`; `_found_peers`)."""
   if not len(points):
     return []
   band = (points[:, 2] >= Z_LO) & (points[:, 2] <= Z_HI)
@@ -160,7 +169,7 @@ def _clusters(points: np.ndarray, gate, radius: float, shape: str,
     q = p[of == k]
     mid = np.median(q[:, :2], axis=0)
     d = math.hypot(mid[0] - gate[0], mid[1] - gate[1])
-    if d > radius or not _body_like(q, shape, span_max):
+    if d > radius or not _body_like(q, shape, span_max + 2.0 * noise_k * float(mid @ mid)):
       continue
     cells = idx[of == k, :2]
     cols = np.zeros(cells.max(axis=0) + 3, bool)
@@ -174,15 +183,16 @@ def _clusters(points: np.ndarray, gate, radius: float, shape: str,
 
 
 def find(points: np.ndarray, gate: tuple[float, float], radius: float, shape: str = "standing",
-         span_max: float = SPAN_STANDING_M) -> tuple[np.ndarray | None, np.ndarray] | None:
+         span_max: float = SPAN_STANDING_M, noise_k: float = 0.0) -> tuple[np.ndarray | None, np.ndarray] | None:
   """The body nearest `gate` among `points` -- the robot frame (x ahead, y
   left, z over the floor), every pixel the part returned -- whose middle
   lies within `radius` of it, of the `shape` its word says (`SHAPES`), by
   `AMBIGUOUS_M` (or `AMBIGUOUS_SHARE` of a narrower gate) nearer than any
   other (`_clusters`): its placement (x, y)
   and which rows of `points` are its own; or, two alike, no placement (None)
-  and the rows of each; or None. `span_max`: how wide one standing may be."""
-  found = _clusters(points, gate, radius, shape, span_max)
+  and the rows of each; or None. `span_max`: how wide one standing may be,
+  `noise_k` its allowance for range noise (`_clusters`)."""
+  found = _clusters(points, gate, radius, shape, span_max, noise_k)
   if not found:
     return None
   same = _alike(found, radius)
@@ -196,10 +206,10 @@ def _alike(found: list, radius: float) -> list:
 
 
 def alike(points: np.ndarray, gate: tuple[float, float], radius: float, shape: str = "standing",
-          span_max: float = SPAN_STANDING_M) -> list[np.ndarray]:
+          span_max: float = SPAN_STANDING_M, noise_k: float = 0.0) -> list[np.ndarray]:
   """Where each of the bodies `find` found too alike to take lies (its
   placements, nearest the gate first), or [] where it took one or none."""
-  found = _clusters(points, gate, radius, shape, span_max)
+  found = _clusters(points, gate, radius, shape, span_max, noise_k)
   same = _alike(found, radius) if found else []
   return [f[1] for f in same] if len(same) > 1 else []
 

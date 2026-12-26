@@ -18,7 +18,8 @@ Each rule pinned as cheaply as it fails:
   5. THE SPLIT: with no LIDAR the D435 owns no other robot's pixels.
   6. THE GROUND A FOUND ROBOT STANDS ON (`_found_peers`, B51): forgotten in
      the map and the planner's layer, within `FOUND_CLEAR_M`, as the frame is
-     taken.
+     taken; and a first sighting far off allows the camera's range noise in
+     its width.
 
 The flights are in docs/SimNotes.md, "The other robot by camera".
 """
@@ -33,7 +34,7 @@ from pluggybot.body import KeepClear, StubBody
 from pluggybot.humanoid.mission import LOW_OCC, HumanoidMission
 from pluggybot.mapping.occupancy_grid import OccupancyGrid
 from pluggybot.perception import peers as pp
-from pluggybot.perception.depth import DepthFrame
+from pluggybot.perception.depth import NOISE_K, DepthFrame
 from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
 
 RNG = np.random.default_rng(7)
@@ -875,3 +876,33 @@ def test_a_first_sighting_a_far_body_and_one_cut_by_the_pictures_edge_forget_not
   assert mi.peer_cut == 1 and _at(mi, 2.0, 0.3) == 3.0, "cut by the edge"
   assert mi.peer_forgot == 0
 
+
+def test_a_first_sighting_far_off_allows_the_cameras_range_noise_in_its_width():
+  """B51's walk-through (door_hall far, draw 0): robot 2 2.85 m off read
+  0.452-0.469 m wide frame after frame, the D435's range noise (sigma 29 mm
+  there) over a first sighting's 0.45 m cap, so no first sighting held, and
+  the walls it laid stayed. A first sighting's cap is widened by twice the
+  part's own noise at the body's distance (`depth.NOISE_K`): the same width
+  near is judged against about 0.45, and furniture wider still is no body."""
+  wide = _standing(2.85, 0.0, r=0.235)
+  assert pp.find(wide, (2.85, 0.0), 1.5) is None, "the premise: over 0.45 m"
+  assert pp.find(wide, (2.85, 0.0), 1.5, noise_k=NOISE_K) is not None
+  assert pp.find(_standing(1.0, 0.0, r=0.235), (1.0, 0.0), 1.5, noise_k=NOISE_K) is None, "near"
+  assert pp.find(_standing(2.85, 0.0, r=0.29), (2.85, 0.0), 1.5, noise_k=NOISE_K) is None, "wider still"
+  mi = _mission((2.9, 0.1))
+  for t in (3.0, 3.2, 3.4):
+    HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.85, 0.0, r=0.235)])), t)
+  assert mi.peer_tracks["r2_pluggybot"].at is not None, "three frames running: a first sighting holds"
+
+
+def test_a_taught_track_gone_stale_keeps_the_first_sightings_cap_unwidened():
+  """Main's ruling: the first sighting only. A taught track seen within
+  `TRACK_KEEP_S` may span `SPAN_CONTINUE_M` (0.55), wider than any noise
+  allowance; one gone stale keeps 0.45, as before."""
+  mi, tr = _taught()
+  for i, t in enumerate((3.6, 3.8, 4.0, 4.2), 1):
+    _says(mi, (2.1 + 0.2125 * i, 0.2))
+    HumanoidMission._found_peers(mi, _depth(_near_floor()), t)
+  assert tr.at is not None and math.dist(tr.place((2.95, 0.2)), (2.85, 0.0)) < 0.05, "the premise: carried"
+  HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.85, 0.0, r=0.235)])), 6.0)
+  assert tr.t == 3.4, "stale: 0.45 m, unwidened"
