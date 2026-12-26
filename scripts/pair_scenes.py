@@ -101,8 +101,10 @@ def _s(kind, half, a, b, a_goal, b_goal, budget_s, what, spot=None):
 #: THE SCENES: a development set in the first house (the hall, the living
 #: room, the bedroom door, its station) and a held-back set in the facility
 #: (its lobby, the lab's door, its station) and the mall (its concourse, the
-#: shop's door, its station), every kind in each. Written before either was
-#: flown; the orchestrator stamps them (`SCENES_SHA1`).
+#: shop's door), every kind in each. Written before either was flown; the
+#: orchestrator stamps them (`SCENES_SHA1`). v1.2 opened the mall's station
+#: (`station_beside_mall`) to development and laid `station_beside_facility`
+#: out in its place.
 SCENES: dict[str, Scene] = {
   # ---- development: the first house
   "head_on_hall": _s("head_on", "dev", (-3.75, 4.5, -90.0), (-3.75, -2.5, 90.0), (-3.75, -2.5), (-3.75, 4.5),
@@ -132,7 +134,11 @@ SCENES: dict[str, Scene] = {
   "station_plugged_facility": _s("station_plugged", "held", (17.5, 3.1, 0.0), (20.5, 2.0, -90.0), None, None,
                                  300.0, "robot 2 plugs in at the facility's station; robot 1's charge trip "
                                  "comes there"),
-  "station_beside_mall": _s("station_beside", "held", (17.25, -14.0, -90.0), (17.25, -18.5, -90.0), None, None,
+  # ...v1.2: laid out from the mall's, by geometry alone (its starts the same offsets from its station)
+  "station_beside_facility": _s("station_beside", "held", (20.25, 5.0, -90.0), (20.25, 0.5, -90.0), None, None,
+                                300.0, "robot 2 stands 0.7 m beside the facility station's seat; robot 1 charges "
+                                "there", spot=(0.7,)),
+  "station_beside_mall": _s("station_beside", "dev", (17.25, -14.0, -90.0), (17.25, -18.5, -90.0), None, None,
                             300.0, "robot 2 stands 0.7 m beside the mall station's seat; robot 1 charges there",
                             spot=(0.7,)),
   "follow_door_shop": _s("follow_door", "held", (17.25, -16.0, -90.0), (17.25, -19.0, -60.0), (20.2, -23.0),
@@ -154,7 +160,7 @@ def canonical_scenes() -> str:
 #: THE STAMP (`c/rules/pair_v1.md`): the sha1 of `canonical_scenes()` and of
 #: `RULE`; nothing flies while either differs. A scene or a rule is changed
 #: only under a new stamp.
-SCENES_SHA1 = "6403dd795115da9326f3611c40b91d4e85f9e7ec"
+SCENES_SHA1 = "c81f01899265a8ea5ae0e2f977eaa1c23b4d3110"
 RULE_SHA1 = "ad345e5357b039a7ebc6bcc406359453fb20f2e5"
 
 
