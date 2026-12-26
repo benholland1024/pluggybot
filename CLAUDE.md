@@ -355,8 +355,8 @@ name you change, and read the rules it finds.
   is plugged in there, wherever this robot's belief places its body (#731;
   `Body.plugged_on`, `KeepClear.plugged`), ⚠ or, with no LIDAR, stands, alive
   and up, where a seat step from the standoff would be refused for it, or was
-  refused for it this trip and has not moved (B49; `Body.seat_kept`,
-  `Body.seat_refused`), and asks one resting on the way off it
+  refused for it by a dock that never lined up and has not moved since (B49;
+  `Body.seat_kept`, `Body.seat_refused`), and asks one resting on the way off it
   (`Body.ask_off`; afresh after a no; never one plugged in, nor by #346's wait
   one on the seat) — unless its MIND chose otherwise (Ben, 2026-11-03: a
   decided `charge`'s `station: "free"` goes on to the nearest station nobody

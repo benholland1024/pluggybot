@@ -1924,10 +1924,11 @@ class HumanoidBody(Body):
 
   def _refuser(self, kept: dict):
     """Which robot a step to the seat was refused for (`_kept_off`), as
-    `seat_refused` says it -- or None: "keep" names its robot (`of`); "body",
-    its returns, the robot placed nearest the nearest of them (`at`) within
-    its own disc of it, none further (furniture, a robot behind). ⚠ Never
-    one down or dead (`seat_kept`'s rule)."""
+    `seat_refused` says it, its word as it was then -- or None: "keep" names
+    its robot (`of`); "body", its returns, the robot placed nearest the
+    nearest of them (`at`) within its own disc of it, none further
+    (furniture, a robot behind). ⚠ Never one down or dead (`seat_kept`'s
+    rule)."""
     mi = self.mission
     bodies = mi._bodies()
     if kept.get("by") == "keep" and kept.get("of") is not None and kept["of"] < len(bodies):
@@ -1940,7 +1941,10 @@ class HumanoidBody(Body):
       b = min(near, key=lambda b: math.hypot(b.x - ax, b.y - ay))
     else:
       return None
-    return (b.root, float(b.x), float(b.y)) if b.root and not (b.down or b.dead) else None
+    if not b.root or b.down or b.dead:
+      return None
+    word = None if b.word is None else (float(b.word[0]), float(b.word[1]))
+    return b.root, float(b.x), float(b.y), word
 
   @staticmethod
   def _kept_said(kept: dict) -> dict:
@@ -2343,6 +2347,7 @@ class HumanoidBody(Body):
     seen = yield from charge.look_routine(self)
     if seen is None:
       return NOT_SEEN
+    refused = None
     for _ in range(charge.SEAT_STEPS):
       sx, sy = seen.to_world(st.SEAT_X, st.SEAT_Y)
       x, y, yaw = self.pose
@@ -2357,14 +2362,17 @@ class HumanoidBody(Body):
       r = yield from self._seat_step_routine(ahead, left, turn, placed)
       if (self.mission.sensors != "lidar" and self._step_kept is not None
           and (r.get("keptOff") or {}).get("by") in ("keep", "body")):
-        # ...with no LIDAR, kept off another robot, it stops: the station is
-        # held while that robot stays (`seat_refused`, `HubLifecycle._bay_holder`)
-        self.seat_refused = self._refuser(self._step_kept)
-        if self.seat_refused is not None:
-          return SEAT_KEPT
+        # ...with no LIDAR, kept off another robot, its steps go on (a later
+        # one may go in: B49's batch), the last robot it names kept
+        refused = self._refuser(self._step_kept) or refused
       seen = (yield from charge.look_low_routine(self)) or seen
     else:
-      return "not lined up"
+      if refused is None:
+        return "not lined up"
+      # ...a dock that would end not lined up, kept off that robot: the
+      # station held while it stays (`seat_refused`, `HubLifecycle._seat_held_by`)
+      self.seat_refused = refused
+      return SEAT_KEPT
     self._station_seen = seen
     why = yield from charge.plug_in_routine(self, seen, self._charge_trace)
     if self.charging():

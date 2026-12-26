@@ -3252,20 +3252,20 @@ class HubLifecycle:
       return taken_not_lost()               # ...plugged in as it searched
 
     def kept_off() -> bool:
-      # ⚠ WITH NO LIDAR, A DOCK WHOSE STEP TO THE SEAT WAS REFUSED FOR ANOTHER
-      # ROBOT STOPPED THERE (B49; `SEAT_KEPT`): that robot holds the station
-      # while it stays (`_seat_held_by`), waited for and asked off as one on
-      # the way in is, by the loop's top -- never "not lined up" after six
-      # refused steps, and no word of the dock's
+      # ⚠ WITH NO LIDAR, A DOCK THAT ENDED NOT LINED UP WITH A STEP TO THE
+      # SEAT REFUSED FOR ANOTHER ROBOT (B49; `SEAT_KEPT`): that robot holds
+      # the station while it stays (`_seat_held_by`, from the refused step
+      # on: one moved off since is "not lined up", as one it cannot name),
+      # waited for and asked off as one on the way in is, by the loop's top
+      # -- and no word of the dock's
       nonlocal tried
       if tried != SEAT_KEPT:
         return False
-      root, x, y = self.body.seat_refused or ("", 0.0, 0.0)
-      word = next((p.body.pose_xy() for p in self.peers if p.root == root), None)
-      if word is None:
-        tried = "not lined up"            # ...one it cannot name: the dock's old end
+      root, x, y, then = self.body.seat_refused or ("", 0.0, 0.0, None)
+      self._seat_held = None if then is None else (tuple(seat), root, tuple(then), (x, y))
+      if self._seat_held_by(seat) is None:
+        tried = "not lined up"            # ...the dock's old end
         return False
-      self._seat_held = (tuple(seat), root, tuple(word), (x, y))
       return True
 
     def dock_again() -> bool:
