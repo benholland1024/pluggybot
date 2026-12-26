@@ -17221,9 +17221,10 @@ every posture). Under "lidar" nothing reads any of it.
   against 22 (11 won, 4 lost). Where robot 2 truly stood beside the seat
   (0.54 m or more, 20 flights) robot 1 plugged in every time, against 15;
   where it truly stood on it (0.40-0.53 m) robot 1 plugged in 9 times
-  against 7, and in the 4 lost robot 2 was now placed on the seat where it
-  stood, so never asked by the station's rule, where before its place
-  flickered out to 0.59-0.64 m from the seat and it was asked aside. Each
+  against 7, and in the 4 lost robot 2 ended placed within the wait's 0.50
+  m of the seat, where it stood, so never asked (#346), where before its
+  place flickered out to 0.6-0.7 m from the seat, the station counted free,
+  and it was asked aside. Each
   first wait the fixed bar placed over 0.10 m off across was within 0.10 m,
   or held no wait (placed within 0.06 m). The pair set passed 46 of 48 on
   each head against 45 and 44, the held cameras 38 of 42 as before, with no
