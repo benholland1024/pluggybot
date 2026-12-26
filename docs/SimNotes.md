@@ -17915,6 +17915,45 @@ to the bit; nothing served names a preset. `--d435 PRESET` on
 robot's numbers in every trace's first row (`d435`), the preset's first unit
 the flier's.
 
+## Placed by remembered views (issue #837, lane C, C75)
+
+With no LIDAR the camera robot's belief is the legs' count and the gyro, its
+heading held by the walls, and nothing but a station's fix takes the drift
+back. The remembered views are a switch an instrument turns on, off by
+default (`HumanoidMission.view_plan`; `--views 1|2|4`, `--views-size`): on
+the camera head, its colour pair drawn by an eye at the `asked` profile
+(`eye_frames`: no capture at a period, an ask's cameras at its size), it
+lays a stereo view wherever none lies within `NODE_M` / `NODE_DEG` of its
+believed camera, at its own belief, and every `query_m` of walk re-places one
+left picture against the views within `LOCAL_M` / `LOCAL_DEG` (ORB, depth
+from the pair, EPnP in RANSAC, at least `MIN_INLIERS` on `MIN_CELLS`, upright
+to `MAX_DZ_M` / `MAX_TILT_DEG`, no rival: lane C's day-1 method and numbers).
+An accepted one sets the POSITION only -- the heading stays the walls' -- and
+says `relocated` with `by: views`. It is refused where its camera's heading
+lies more than `TURN_MAX_DEG` (3) off the belief's: replayed on a recorded
+flight with the views laid true, every wrong answer was 4.3-10.5 deg off and
+every right one at most 2.7. And where it would move the belief past
+`MOVE_MAX_M` (0.5 m) with no placing window open: views laid at the legs'
+belief lay 0.14 m off the world at the median and 0.42 m at worst over twenty
+chain-A draws, and the one false match of a recorded lap moved it 1.99 m. A
+station's fix moves the views laid since the last fix by their share of the
+walk since it, never drops them; they ride a restart, survive a stand-up and
+go at a true death.
+
+Offline, on one recorded lap of chain A (camera head, 288 m, the memory laid
+at the robot's belief, nothing fed back): at full size 222 of 274 queries were
+re-placed, none wrong past the gates, each within 1 cm of where its memory
+says at the median. But a query almost always matches a view laid a few metres
+before at the same drifting belief, so it gives back the belief's own error:
+0.165 m at the median against 0.162 m flown. Only the lap's few revisits of
+views laid 10 m or more before (18 of 274) brought the median down, to 0.10 m,
+never the worst. Half and quarter size each had five past 0.3 m of the world,
+a small error on a memory already off (0.06-0.32 m from where it says). One
+re-placing costs 0.13 s of one core at full size, 0.10 at half, 0.06 at a
+quarter (median; a lay 0.05, 0.025, 0.006). ⚠ OpenCV is not in the serving
+image: the uv lock's wheel is the GUI build (libGL, glib), and turning the
+views on in a deploy adds those or a headless wheel.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

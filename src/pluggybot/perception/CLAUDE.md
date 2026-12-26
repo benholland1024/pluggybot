@@ -236,3 +236,17 @@ tag watched (`watch.py`) too.
   builds its own. ⚠ A served process builds the cameras at boot
   (`Body.build_cameras`): a renderer built at a first look is a step the memory
   alarm can read as a runaway (`telemetry/CLAUDE.md`, the vitals).
+- **The remembered views are an instrument's switch, OFF by default** (#837
+  lane C, C75; `views.py`, `HumanoidMission.view_plan` and `_views_step`;
+  SimNotes, "Placed by remembered views"): on, only with no LIDAR, on the
+  camera head, its eye at the `asked` profile (`eye_frames.FrameExchange.ask`:
+  an ask's cameras at its size, nothing at a period) -- else refused. An
+  accepted re-placing sets POSITION only (the walls own the heading), says
+  `relocated` `by: views`, and is refused past `TURN_MAX_DEG` off the belief's
+  heading or a move past `MOVE_MAX_M` outside a placing window. ⚠ The views are
+  moved by a station's fix (`views_fixed`, both branches of `_fix_at`), never
+  dropped; ride a restart; survive a stand-up; go only at a true death
+  (`forget_world(new_robot=True)`). ⚠ An ask whose pose is gone (a fall, a
+  get-up, a jump of the belief) is dropped, never placed. ⚠ cv2 is imported
+  inside `views.py` and is NOT in the serving image (the lock's wheel is the
+  GUI build): turning the views on in a deploy adds it.

@@ -818,7 +818,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   fires none (Luca's house dock of 11-25 sat 8.4-9.4 cm west for 80 minutes).
   ⚠ Under `sensors="cameras"` it keeps the walls' axes where its heading
   agrees with them and forgets them where it does not (`WallHeading.fixed`,
-  put back after `forget_world`, `wallAxes` on its row; `mapping/CLAUDE.md`).
+  put back after `forget_world`, `wallAxes` on its row; `mapping/CLAUDE.md`),
+  and moves the remembered views laid since the last fix with the belief,
+  agreeing or not (`views_fixed`; `perception/CLAUDE.md`).
 - ⚠ **Under `sensors="cameras"` the DOCK's fix may keep the map's floor
   alone (`floor`) or keep it as it `lies`, and `drop` is the default**
   (`HumanoidMission.fix_keeps`, `FIX_KEEPS`; `keep_map`; SimNotes, "A
