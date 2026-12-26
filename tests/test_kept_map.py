@@ -75,9 +75,11 @@ def test_a_converging_step_of_8_cells_keeps_every_wall_cell():
 def test_a_wall_split_by_a_step_of_8_cells_stays_shut_on_the_planners_lattice(way):
   # A wall along a row, its east half moved 8 cells by a step in the share:
   # across it (a jog of 8 cells) or along it (a gap of 8 cells nothing landed
-  # on, left unknown). Each is shut by the planner's own keep-off (7 cells,
-  # taxicab) on its own lattice, 8-connected: what a share step of up to
-  # KEEP_FIX_MAX_M (10 cells) opens is never a way through.
+  # on, filled from where its shift points back: the wall 8 cells longer,
+  # what moved off the grid as many shorter). Each is shut by the planner's
+  # own keep-off (7 cells, taxicab) on its own lattice, 8-connected: what a
+  # share step of up to KEEP_FIX_MAX_M (10 cells) opens is never a way
+  # through.
   from scipy import ndimage
 
   from pluggybot.mapping import optimistic
@@ -87,7 +89,7 @@ def test_a_wall_split_by_a_step_of_8_cells_stays_shut_on_the_planners_lattice(wa
   zero = np.zeros(key.shape)
   sx, sy = (zero, step) if way == "across" else (step, zero)
   moved = kept.move_cells([key], sx, sy, key)[0][0]
-  assert (moved > 0).sum() == (key > 0).sum() - (0 if way == "across" else 8)
+  assert (moved > 0).sum() == (key > 0).sum()
   lattice = np.isfinite(optimistic.coarsen(optimistic.map_costs(moved, 7, optimistic.UNKNOWN_COST),
                                            optimistic.BLOCK))
   lab, _ = ndimage.label(lattice, structure=np.ones((3, 3)))
@@ -95,25 +97,27 @@ def test_a_wall_split_by_a_step_of_8_cells_stays_shut_on_the_planners_lattice(wa
   assert south and north and south != north, way
 
 
-def test_a_cell_nothing_lands_on_is_left_for_the_caller():
+def test_a_cell_nothing_lands_on_takes_what_its_shift_points_back_at():
   # ...a diverging step of 3 cells: the cells it opens inside what was seen
-  # are counted (`holes`), a move off the grid opens none; a cell that lost
-  # to a larger one is counted where it came from
+  # are filled from 3 cells back (`filled`), a move off the grid opens none;
+  # a cell that lost to a larger one is counted where it came from
   key = np.full((4, 20), -1.0)
   key[:, 12] = 3.0
+  key[:, 8] = -2.0                           # ...floor surer than the rest: copied, not guessed
   sx = np.where(np.arange(20) < 10, 0.0, 3.0)[None, :].repeat(4, axis=0)
-  (moved,), landed, lost = kept.move_cells([key], sx, np.zeros(key.shape), key)
+  (moved,), landed, lost, filled = kept.move_cells([key], sx, np.zeros(key.shape), key)
   assert not landed[:, 10:13].any() and landed[:, :10].all() and landed[:, 13:].all()
-  assert (moved[:, 10:13] == 0.0).all() and (moved[:, 15] == 3.0).all()
-  assert kept.holes(key, sx, np.zeros(key.shape), landed) == 12 and not lost.any()
+  assert filled.sum() == filled[:, 10:13].sum() == 12 and not lost.any()
+  assert (moved[:, 10:13] == key[:, 7:10]).all() and (moved[:, 15] == 3.0).all()
   unseen = key.copy()
   unseen[0, 7:10] = 0.0
-  assert kept.holes(unseen, sx, np.zeros(key.shape), landed) == 9, "...pointing back at unseen ground: none"
+  (moved,), _, _, filled = kept.move_cells([unseen], sx, np.zeros(key.shape), unseen)
+  assert filled.sum() == 9 and (moved[0, 10:13] == 0.0).all(), "...pointing back at unseen ground: none"
   sx[:] = 2.0                                # ...one piece: no hole, the trailing edge none
-  (moved,), landed, lost = kept.move_cells([key], sx, np.zeros(key.shape), key)
-  assert not landed[:, :2].any() and kept.holes(key, sx, np.zeros(key.shape), landed) == 0
+  (moved,), landed, lost, filled = kept.move_cells([key], sx, np.zeros(key.shape), key)
+  assert not landed[:, :2].any() and not filled.any() and (moved[:, :2] == 0.0).all()
   sx = np.where(np.arange(20) < 10, 2.0, 0.0)[None, :].repeat(4, axis=0)
-  (moved,), landed, lost = kept.move_cells([key], sx, np.zeros(key.shape), key)
+  (moved,), landed, lost, _ = kept.move_cells([key], sx, np.zeros(key.shape), key)
   assert lost.sum() == lost[:, 8:12].sum() == 2 * 4, "two cells a row landed on taken ones"
 
 
@@ -128,15 +132,28 @@ def test_unknown_landing_on_seen_floor_never_erases_it():
   key = np.array([[1.0, -1.0, 2.0, -1.0, 0.0]])
   low = np.array([[0.0, -1.0, 3.0, -2.0, 0.0]])
   sx = np.array([[1.0, 0.0, -1.0, 0.0, -1.0]])
-  (_, low_moved), _, _ = kept.move_cells([key, low], sx, np.zeros(key.shape), key, maxed=(1,))
-  assert low_moved.tolist() == [[0.0, 3.0, 0.0, -2.0, 0.0]], low_moved
+  low_moved = kept.move_cells([key, low], sx, np.zeros(key.shape), key, maxed=(1,))[0][1]
+  assert low_moved.tolist() == [[0.0, 3.0, -2.0, -2.0, 0.0]], low_moved   # ...cell 2 a hole filled
+
+
+def test_a_ramp_in_the_share_leaves_no_hole_in_the_wall_or_the_floor():
+  # (#837 lane C's second review) a share rising 0 to 10 cells along a wall
+  # steps a cell every other column: scattered alone, each step left a cell
+  # nothing landed on, unknown in the wall and the floor beside it
+  key = np.full((9, 40), -1.0)
+  key[4, :] = 3.0
+  sx = (np.minimum(np.arange(40), 20) * 0.5)[None, :].repeat(9, axis=0)
+  (moved,), landed, _, filled = kept.move_cells([key], sx, np.zeros(key.shape), key)
+  assert (~landed).sum() > 9 and (filled == ~landed).all()
+  assert (moved[4] == 3.0).all() and (moved[np.arange(9) != 4] == -1.0).all()
 
 
 def test_a_map_moved_off_its_grid_lands_nothing_there():
   key = np.zeros((4, 4))
   key[:, 0] = 3.0
-  (moved,), landed, _ = kept.move_cells([key], np.full(key.shape, 2.0), np.zeros(key.shape), key)
+  (moved,), landed, _, filled = kept.move_cells([key], np.full(key.shape, 2.0), np.zeros(key.shape), key)
   assert (moved[:, 2] == 3.0).all() and not landed[:, :2].any() and landed[:, 2:].all()
+  assert not filled.any()
 
 
 # ---- the fix's branch, on one body ------------------------------------------
@@ -232,7 +249,7 @@ def test_every_cell_given_one_share_moves_the_map_as_one_piece(cams, monkeypatch
       monkeypatch.setattr(kept, "shares", lambda walk, walls, since, now: np.ones(walk.shape))
     _fix(cams, 0.2)
     layers[how] = (mi.grid.grid.copy(), mi.low.copy(), mi.wall_walk.copy(), mi.places.get(tag).x)
-    assert mi.map_kept["unknownCells"] == mi.map_kept["landedOnTaken"] == 0, how
+    assert mi.map_kept["filledCells"] == mi.map_kept["landedOnTaken"] == 0, how
   for a, b in zip(layers["share"], layers["whole"]):
     assert np.array_equal(a, b)
 
@@ -307,6 +324,24 @@ def test_a_low_thing_the_share_moves_floor_onto_still_blocks_the_plan(cams, monk
   assert apart(), "the bar shuts the floor before the fix"
   assert not _fix(cams, 0.2)["dropped"]
   assert apart(), "...and after it"
+
+
+def test_a_hole_the_share_opens_in_a_wall_is_filled_with_its_stamp_and_counted(cams, monkeypatch):
+  # A wall along x between the walls at 1 and 2.5, its west half laid at the
+  # fix's walk (4 cells' move) and its east half halfway (2 cells'): the step
+  # opens 2 cells in it, filled from the east half with its walk stamp
+  mi, _ = _mapped(cams, monkeypatch, "share")
+  g = mi.grid
+  row = int((0.9 - g.y_min) / g.resolution)
+  a, mid, b = _col(mi, 1.0) + 1, _col(mi, 1.75), _col(mi, 2.5)
+  g.grid[row, a:b] = 3.0
+  mi.wall_walk[row, a:mid], mi.wall_walk[row, mid:b] = 10.0, 5.0
+  assert not _fix(cams, 0.2)["dropped"]
+  walled = np.flatnonzero(g.grid[row, a - 5:] > 1.0) + a - 5   # ...the wall at -1 stays
+  assert walled.tolist() == list(range(a - 5, b - 2 + 1)), "no hole in it"
+  assert (mi.wall_walk[row, mid - 4:mid - 2] == 5.0).all()
+  assert np.isfinite(mi.wall_walk).sum() == (g.grid > 1.0).sum()
+  assert mi.map_kept["filledCells"] == 2
 
 
 def test_the_walk_the_place_was_known_at_rides_a_save(cams):

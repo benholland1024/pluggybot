@@ -38,26 +38,30 @@ def shares(walk: np.ndarray, walls: np.ndarray, since: float, now: float) -> np.
 
 def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
                key: np.ndarray, maxed: tuple[int, ...] = ()
-               ) -> tuple[list[np.ndarray], np.ndarray, np.ndarray]:
+               ) -> tuple[list[np.ndarray], np.ndarray, np.ndarray, np.ndarray]:
   """Every layer (rows, cols) moved FORWARD: each cell to its own place plus
   its shift (`sx`, `sy` cells), rounded to a cell. Where two land on one
   cell the larger `key` (the map's log-odds) wins, and every layer goes with
   the winner: a wall landing on floor stays a wall however far the shift
   steps. ⚠ Unknown (0) ranks below every cell seen: raw, it beat floor
-  (below 0) and erased it. ⚠ Never read back (a cell taking what its shift points back at):
-  that looks only a cell aside for a neighbour's shift, and a step of 8
-  cells lost a wall whole and copied floor twice. A layer in `maxed` (its
-  index) takes instead the largest of its own seen values landing there
-  (unknown, 0, only where all are): a low thing under floor the grid ranks
-  surer stays, or the planner's layer lost it and a plan went through it.
-  Returns the layers (zero
-  where nothing landed: the caller says what each reads there), where
-  something landed, and the cells whose value lost a cell to a larger one
-  (where they came from); a cell moved off the grid is neither."""
+  (below 0) and erased it. A layer in `maxed` (its index) takes instead the
+  largest of its own seen values landing there (unknown only where all
+  are): a low thing under floor the grid ranks surer stays, or the
+  planner's layer lost it and a plan went through it. Then a cell nothing
+  landed on whose own shift points back at a cell seen takes that cell's
+  value in every layer (`filled`): a step in the shift opens a hole there,
+  one a ramp of the share opened every other cell along a wall. ⚠ Only a
+  hole reads back: read back alone, a cell looks only a cell aside for a
+  neighbour's shift, and a step of 8 cells lost a wall whole. Returns the
+  layers (zero where nothing landed or was filled: the caller says what
+  each reads there), where something landed, the cells whose value lost a
+  cell to a larger one (where they came from; a cell moved off the grid is
+  neither) and the holes filled."""
   rows, cols = key.shape
   iy, ix = np.mgrid[0:rows, 0:cols]
-  ty = (iy + np.rint(np.broadcast_to(sy, key.shape)).astype(np.int64)).ravel()
-  tx = (ix + np.rint(np.broadcast_to(sx, key.shape)).astype(np.int64)).ravel()
+  ry = np.rint(np.broadcast_to(sy, key.shape)).astype(np.int64)
+  rx = np.rint(np.broadcast_to(sx, key.shape)).astype(np.int64)
+  ty, tx = (iy + ry).ravel(), (ix + rx).ravel()
   src = np.flatnonzero((ty >= 0) & (ty < rows) & (tx >= 0) & (tx < cols))
   dst = ty[src] * cols + tx[src]
   rank = np.where(key == 0, -np.inf, key).ravel()
@@ -68,6 +72,11 @@ def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
   landed, lost = np.zeros(key.size, bool), np.zeros(key.size, bool)
   landed[dst[win]] = True
   lost[src[~win]] = True
+  landed = landed.reshape(key.shape)
+  by, bx = iy - ry, ix - rx
+  filled = ~landed & (by >= 0) & (by < rows) & (bx >= 0) & (bx < cols)
+  filled[filled] = key[by[filled], bx[filled]] != 0
+  back = (by[filled], bx[filled])
   out = []
   for i, layer in enumerate(layers):
     moved = np.zeros_like(layer)
@@ -78,19 +87,6 @@ def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
       moved.reshape(-1)[...] = np.where(np.isfinite(best), best, 0)
     else:
       moved.reshape(-1)[dst[win]] = layer.reshape(-1)[src[win]]
+    moved[filled] = layer[back]
     out.append(moved)
-  return out, landed.reshape(key.shape), lost.reshape(key.shape)
-
-
-def holes(key: np.ndarray, sx: np.ndarray, sy: np.ndarray, landed: np.ndarray) -> int:
-  """How many cells `move_cells` left with nothing on them whose own shift
-  points back at a cell seen before the move (`key` not 0): the holes a step
-  in the shift opened inside what was seen. A move's trailing edge is none
-  (it points back off the grid or past what was seen), nor is any cell of a
-  move in one piece."""
-  rows, cols = key.shape
-  iy, ix = np.mgrid[0:rows, 0:cols]
-  yy = iy - np.rint(np.broadcast_to(sy, key.shape)).astype(np.int64)
-  xx = ix - np.rint(np.broadcast_to(sx, key.shape)).astype(np.int64)
-  ok = (yy >= 0) & (yy < rows) & (xx >= 0) & (xx < cols) & ~landed
-  return int((key[yy[ok], xx[ok]] != 0).sum())
+  return out, landed, lost.reshape(key.shape), filled
