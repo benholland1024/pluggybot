@@ -246,7 +246,8 @@ class PairRecorder:
     import mujoco
     from pluggybot.perception.lidar import robot_geoms
     self.lives, self.trace = lives, trace
-    m, self.d = lives[0].model, lives[0].data
+    self.m = m = lives[0].model
+    self.d = lives[0].data
     self.own = np.full(m.ngeom, -1, np.int8)
     for i, life in enumerate(lives):
       self.own[list(robot_geoms(m, life.root))] = i
@@ -273,6 +274,37 @@ class PairRecorder:
   #: reaches this far from its footprint's middle, standing and lying (half
   #: its length), and each sample reads this far round it.
   LEAK_R_M, LEAK_DOWN_M, LEAK_BOX_M = 0.30, 0.75, 1.0
+  #: ...and a leak cell whose column holds something not a robot between
+  #: these heights, m (the D435 layer's band), is a wall's as well
+  #: (`leakWall`, v1.1): a jamb within `LEAK_R_M` of a robot in a door. The
+  #: rays start above every roof.
+  WALL_Z, RAY_TOP_M = (0.15, 1.70), 4.0
+
+  def walled(self, wx: float, wy: float, half: float) -> bool:
+    """Does anything but the robots stand between `WALL_Z` in the column
+    over the TRUE point (wx, wy), `half` m round it: five rays down, each
+    passing through a robot or a geom wholly above the band (a ray starting
+    inside a geom does not see it), stopping at one that reaches into it."""
+    import mujoco
+    lo, hi = self.WALL_Z
+    gid = np.zeros(1, np.int32)
+    down = np.array([0.0, 0.0, -1.0])
+    for dx, dy in ((0, 0), (-0.8, -0.8), (-0.8, 0.8), (0.8, -0.8), (0.8, 0.8)):
+      z = self.RAY_TOP_M
+      for _ in range(16):
+        dist = mujoco.mj_ray(self.m, self.d, np.array([wx + dx * half, wy + dy * half, z]), down,
+                             None, 1, -1, gid)
+        if dist < 0 or z - dist < lo:
+          break
+        g, hit = int(gid[0]), z - dist
+        if self.own[g] < 0:
+          rot = self.d.geom_xmat[g].reshape(3, 3)
+          box = self.m.geom_aabb[g]
+          bottom = self.d.geom_xpos[g][2] + rot[2] @ box[:3] - np.abs(rot[2]) @ box[3:]
+          if bottom < hi:
+            return True
+        z = hit - 1e-3
+    return False
 
   def leak(self) -> None:
     """Judge-side, beside RULE: each observer's map cells turned solid since
@@ -309,9 +341,13 @@ class PairRecorder:
         was[oy0 - y0:oy1 - y0, ox0 - x0:ox1 - x0] = pm[oy0 - py0:oy1 - py0, ox0 - px0:ox1 - px0]
       yy, xx = np.mgrid[y0:y1, x0:x1]
       reach = self.LEAK_DOWN_M if other.down() else self.LEAK_R_M
-      new = int((solid & ~was & (np.hypot(xx - cx, yy - cy) * g.resolution <= reach)).sum())
+      fresh = solid & ~was & (np.hypot(xx - cx, yy - cy) * g.resolution <= reach)
+      new = int(fresh.sum())
       if new:
-        self.trace.write(e="leak", t=self.now(), i=i, n=new)
+        ys, xs = np.nonzero(fresh)
+        walls = sum(self.walled(*life.body.from_seen(*g.cell_to_world(int(x + x0), int(y + y0))),
+                                g.resolution / 2) for y, x in zip(ys, xs))
+        self.trace.write(e="leak", t=self.now(), i=i, n=new, w=int(walls))
 
   def sample(self) -> None:
     self.leak()
@@ -603,6 +639,16 @@ def program(sc: Scene, a, b, rec: PairRecorder, out: dict, off=(0.0, 0.0)):
   raise ValueError(k)
 
 
+def b_bound(sc: Scene, done: dict, over):
+  """What closes robot 2's routine: the budget (`over`) -- and, unless it
+  walks to a goal of its own (`b_goal`), robot 1's routine ending (`done`).
+  Pair set v1.1: v1 closed a walking robot 2 with robot 1, and scored a
+  head-on robot 2 0.5 m from its goal a fail."""
+  if sc.b_goal is not None:
+    return over
+  return lambda: done["a"] or over()
+
+
 def _off(goal, off):
   return (goal[0] + off[0], goal[1] + off[1])
 
@@ -659,7 +705,6 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", frames: b
 
     def over():
       return float(a.data.time) - t0 >= sc.budget_s
-    # ...robot 1's routine bounds the scene; robot 2's is closed when it ends
     done = {"a": False}
 
     def a_run():
@@ -669,7 +714,7 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", frames: b
         done["a"] = True
     w0 = time.time()
     ra_res, rb_res = tick.run_many([(a.body.stepper, a_run()),
-                                    (b.body.stepper, _until(rb, lambda: done["a"] or over()))],
+                                    (b.body.stepper, _until(rb, b_bound(sc, done, over)))],
                                    name=f"pair:{name}", waits=[lambda: a.body.hold_routine(1.0),
                                                                lambda: b.body.hold_routine(1.0)])
     wall = time.time() - w0
@@ -776,6 +821,7 @@ def score_trace(path: pathlib.Path) -> dict:
   # ...judge-side, not part of the stamped rule: the leak left, the ambiguities
   row["leakCells"] = [sum(e["n"] for e in events if e["e"] == "leak" and e["i"] == i) for i in (0, 1)]
   row["ambiguities"] = [sum(e["n"] for e in events if e["e"] == "ambig" and e["i"] == i) for i in (0, 1)]
+  row["leakWall"] = [sum(e.get("w", 0) for e in events if e["e"] == "leak" and e["i"] == i) for i in (0, 1)]
   row["pass"] = bool(ok) and all(ok) and touches == 0 and sum(row["falls"]) == 0
   row["simS"], row["wallS"] = end.get("simS"), end.get("wallS")
   return row
@@ -805,7 +851,8 @@ def totals(rows: list[dict]) -> list[str]:
                    f"falls {sum(sum(r['falls']) for r in ok)} needUnseen {sum(r['needUnseen'] for r in ok)} "
                    f"(said {sum(r['needSaid'] for r in ok)}, given {sum(r['needGiven'] for r in ok)}, "
                    f"look {sum(r['lookUnseen'] for r in ok)}) leakCells "
-                   f"{sum(sum(r.get('leakCells', (0, 0))) for r in ok)} ambiguities "
+                   f"{sum(sum(r.get('leakCells', (0, 0))) for r in ok)} (wall "
+                   f"{sum(sum(r.get('leakWall', (0, 0))) for r in ok)}) ambiguities "
                    f"{sum(sum(r.get('ambiguities', (0, 0))) for r in ok)}")
   return lines
 
