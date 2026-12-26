@@ -244,3 +244,16 @@ def test_the_floors_truth_is_cast_with_the_robots_away_and_puts_them_back():
   top = sr.floor_truth(m, d, ["", "r2_"], *box)
   assert not (top > BLOCK_Z_M).any()
   assert (d.qpos == q).all()
+
+
+def test_the_views_switch_is_said_in_every_head_and_names_its_flight(monkeypatch):
+  from pluggybot.humanoid.mission import HumanoidMission
+  monkeypatch.setattr(sr, "VIEWS", sr.VIEWS)
+  monkeypatch.setattr(HumanoidMission, "view_plan", None)
+  assert sr.views_head() == {"views": "off"} and sr.views_tag() == ""
+  sr.set_views("2", "half")
+  assert HumanoidMission.view_plan.query_m == 2.0 and HumanoidMission.view_plan.size == (364, 272)
+  assert sr.views_head()["views"] == {"queryM": 2.0, "size": [364, 272], "eye": sr.EYE_URL}
+  assert sr.views_tag() == ".views2h"
+  sr.set_views("off")
+  assert HumanoidMission.view_plan is None and sr.views_head() == {"views": "off"}

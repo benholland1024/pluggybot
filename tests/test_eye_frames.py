@@ -275,6 +275,57 @@ def test_a_restart_carries_the_captures_on_as_the_straight_flight_took_them(worl
   assert (restored.sent, restored.delivered, restored.lost) == (straight.sent, straight.delivered, straight.lost)
 
 
+def test_an_asked_eye_draws_only_what_a_robot_asks_at_the_size_it_asks(world):
+  # the remembered views' eye (`asked`): no capture at a period, and an ask's
+  # capture holds only the named cameras at the asked size, due its latency on
+  m, d = world
+  dt = m.opt.timestep
+  eye = FakeEye()
+  try:
+    ex = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "asked", pair=SMALL)
+    ex.join(FIRST)
+    assert fly(ex, 0.3, dt) == [] and ex.sent == 0
+    k_ask = int(round(0.4 / dt))
+    ex.ask("", ("L",), (8, 6))
+    seen, last = [], None
+    for k in range(k_ask, int(round(1.2 / dt)) + 1):
+      ex.step(k * dt)
+      f = ex.frames("")
+      if f is not None and f is not last:
+        seen.append((k * dt, f.t))
+        last = f
+  finally:
+    eye.close()
+  (arrived, captured), = seen
+  assert captured == pytest.approx(k_ask * dt)
+  assert captured + eye_frames.PROFILES["asked"][1] - 1e-9 <= arrived < captured + 0.1 + dt
+  (cam,) = eye.requests[0]["cameras"]
+  assert (cam["name"], cam["width"], cam["height"]) == ("L", 8, 6)
+  assert set(last.images) == {"L"} and last.images["L"].shape == (6, 8, 3)
+  assert ex.sent == 1 and not ex.asked
+
+
+def test_an_ask_not_yet_sent_rides_a_restart_and_an_asked_eye_stays_quiet_without_one(world):
+  m, d = world
+  eye = FakeEye()
+  try:
+    ex = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "asked", pair=SMALL)
+    ex.join(FIRST)
+    ex.ask("", ("L", "R"), (8, 6))
+    kept = json.loads(json.dumps(ex.kept_state()))
+    quiet = json.loads(json.dumps(eye_frames.FrameExchange(m, d, eye.url, "humanoid", "asked",
+                                                           pair=SMALL).kept_state()))
+    for state, sends in ((kept, 1), (quiet, 0)):
+      back = eye_frames.FrameExchange(m, d, eye.url, "humanoid", "asked", pair=SMALL)
+      back.join(FIRST)
+      back.restore_kept(state)
+      fly(back, 0.3, m.opt.timestep)
+      assert back.sent == sends
+  finally:
+    eye.close()
+  assert [c["name"] for c in eye.requests[0]["cameras"]] == ["L", "R"]
+
+
 def test_a_world_the_eye_does_not_draw_stops_the_flight(world):
   m, d = world
   eye = FakeEye(status=409)

@@ -1,0 +1,330 @@
+"""The colour pair's remembered views (#837 lane C, C75; `perception/views.py`):
+the method's gates, its bookkeeping and its restart on fake views; one lay and
+one re-placing on pictures a numpy ray caster draws of three textured walls and
+a floor; and the mission's wiring by direct calls on a bare camera head."""
+import math
+import types
+
+import mujoco
+import numpy as np
+import pytest
+
+from pluggybot.humanoid import model as hm
+from pluggybot.perception import eye_frames
+from pluggybot.perception import views as V
+
+
+def _view(x, y, heading_deg, walked=0.0, n=30):
+  """A remembered view whose camera stands at (x, y) looking along the heading."""
+  a = math.radians(heading_deg)
+  R = V.cam_R([math.cos(a), math.sin(a), 0.0], [0.0, 0.0, 1.0])
+  rng = np.random.default_rng(n)
+  return V.View(rng.random((n, 2)).astype(np.float32), rng.integers(0, 256, (n, 32), dtype=np.uint8),
+                rng.random((n, 3)), R, np.array([x, y, 1.4]), 0.0, walked)
+
+
+def _try(view, n, cells, x, y, heading_deg, z=1.4, pitch=0.0):
+  a, p = math.radians(heading_deg), math.radians(pitch)
+  R = V.cam_R([math.cos(a) * math.cos(p), math.sin(a) * math.cos(p), -math.sin(p)],
+              [math.cos(a) * math.sin(p), math.sin(a) * math.sin(p), math.cos(p)])
+  return V.Try(view, n, cells, R, np.array([x, y, z]))
+
+
+def test_a_view_is_laid_only_where_none_lies_near_and_searched_only_within_reach():
+  mem = V.Memory()
+  assert mem.wants((0.0, 0.0, 0.0))
+  mem.views.append(_view(0.0, 0.0, 0.0))
+  assert not mem.wants((0.49, 0.0, math.radians(19.0)))
+  assert mem.wants((0.51, 0.0, 0.0)) and mem.wants((0.0, 0.0, math.radians(21.0)))
+  assert mem.candidates((2.49, 0.0, math.radians(59.0))) and not mem.candidates((2.51, 0.0, 0.0))
+  assert not mem.candidates((0.0, 0.0, math.radians(61.0)))
+
+
+def test_the_verdict_wants_inliers_spread_upright_and_no_rival():
+  v = _view(0.0, 0.0, 0.0)
+  ok = _try(v, 40, 4, 0.0, 0.0, 0.0)
+  assert V.decide([ok], 1.4, 0.0)[1] == "ok"
+  assert V.decide([], 1.4, 0.0)[1] == "none"
+  assert V.decide([_try(v, 19, 4, 0, 0, 0)], 1.4, 0.0)[1] == "few"
+  assert V.decide([_try(v, 40, 2, 0, 0, 0)], 1.4, 0.0)[1] == "spread"
+  assert V.decide([_try(v, 40, 4, 0, 0, 0, z=1.46)], 1.4, 0.0)[1] == "upright"
+  assert V.decide([_try(v, 40, 4, 0, 0, 0, pitch=4.5)], 1.4, 0.0)[1] == "upright"
+  # ...a rival: nearly as many inliers somewhere else; one under the share is none
+  assert V.decide([ok, _try(v, 33, 4, 1.0, 0.0, 0.0)], 1.4, 0.0)[1] == "rival"
+  assert V.decide([ok, _try(v, 31, 4, 1.0, 0.0, 0.0)], 1.4, 0.0)[1] == "ok"
+  assert V.decide([ok, _try(v, 39, 4, 0.1, 0.0, 2.0)], 1.4, 0.0)[1] == "ok"
+
+
+def _placer(plan=None):
+  return V.Placer(plan or V.Plan(), 55.07, 0.07, np.random.default_rng(0))
+
+
+def _seen(x=0.0, y=0.0, heading_deg=0.0, walk=0.0):
+  a = math.radians(heading_deg)
+  return V.Seen(V.cam_R([math.cos(a), math.sin(a), 0.0], [0, 0, 1.0]), np.array([x, y, 1.4]), (x, y, a), walk)
+
+
+def _answer(pl, monkeypatch, best, why="ok"):
+  monkeypatch.setattr(pl.memory, "place", lambda g, lens, at, z, pitch: (best, why, [best]))
+  pl.asked = ("query", 0.0, 0, 0)
+  return pl.got({"L": np.zeros((4, 4, 3), np.uint8)}, _seen())
+
+
+def test_a_re_placing_moves_the_belief_by_what_it_found_unless_it_turns_or_jumps_too_far(monkeypatch):
+  pl = _placer()
+  v = _view(0.0, 0.0, 0.0)
+  e = _answer(pl, monkeypatch, _try(v, 40, 4, 0.3, -0.2, 1.0))
+  assert e["why"] == "ok" and e["move"] == pytest.approx([0.3, -0.2])
+  e = _answer(pl, monkeypatch, _try(v, 40, 4, 0.1, 0.0, V.TURN_MAX_DEG + 0.5))
+  assert e["why"] == "turned" and "move" not in e
+  e = _answer(pl, monkeypatch, _try(v, 40, 4, V.MOVE_MAX_M + 0.05, 0.0, 0.0))
+  assert e["why"] == "far" and "move" not in e
+  # ...a refusal of the method's own moves nothing either
+  e = _answer(pl, monkeypatch, _try(v, 10, 4, 0.1, 0.0, 0.0), why="few")
+  assert e["why"] == "few" and "move" not in e
+  assert pl.next_query == pytest.approx(pl.walk + V.QUERY_M)
+
+
+def test_it_lays_where_no_view_is_and_queries_every_query_m_where_views_are():
+  pl = _placer(V.Plan(query_m=2.0))
+  assert pl.want((0.0, 0.0, 0.0)) == "lay"
+  pl.memory.views.append(_view(0.0, 0.0, 0.0))
+  assert pl.want((0.0, 0.0, 0.0)) == "query"             # due from the start
+  pl.next_query = 2.0
+  assert pl.want((0.1, 0.0, 0.0)) is None
+  pl.walk = 2.0
+  assert pl.want((0.6, 0.0, 0.0)) == "both"              # a pair: its left re-placed, then laid
+  assert pl.ask("both", 1.0, 0) == (("L", "R"), (728, 544))
+  assert pl.want((0.6, 0.0, 0.0)) is None                 # one ask at a time
+  pl.drop()
+  assert pl.ask("query", 1.0, 0) == (("L",), (728, 544)) and pl.counts["pictures"] == 3
+
+
+def test_a_jump_of_the_belief_is_never_walked_and_counted():
+  pl = _placer()
+  for x in np.arange(0.0, 1.0, 0.001):
+    pl.walked(float(x), 0.0)
+  pl.walked(3.0, 0.0)
+  pl.walked(3.001, 0.0)
+  assert pl.walk == pytest.approx(1.0, abs=2e-3) and pl.jumps == 1
+
+
+def test_a_fix_moves_the_views_since_the_last_fix_by_their_share_of_the_walk():
+  pl = _placer()
+  pl.memory.views = [_view(0.0, 0.0, 0.0, walked=1.0), _view(5.0, 0.0, 0.0, walked=5.0),
+                     _view(10.0, 0.0, 0.0, walked=10.0)]
+  pl.fixed_walk, pl.walk = 2.0, 10.0
+  before, after = (10.0, 0.0, 0.0), (10.0, 0.8, math.radians(2.0))
+  assert pl.fixed(before, after) == 2
+  first, mid, last = pl.memory.views
+  assert first.p[:2] == pytest.approx([0.0, 0.0])                 # laid before the last fix: as laid
+  assert last.p[:2] == pytest.approx([10.0, 0.8])                  # laid here: the whole move
+  w = (5.0 - 2.0) / 8.0
+  c, s = math.cos(w * math.radians(2.0)), math.sin(w * math.radians(2.0))
+  assert mid.p[:2] == pytest.approx([10.0 + c * -5.0, s * -5.0 + w * 0.8])
+  assert V.planar(mid.R, mid.p)[2] == pytest.approx(w * math.radians(2.0))
+  assert pl.fixed_walk == 10.0
+
+
+def test_the_views_ride_a_restart_and_a_true_death_forgets_them():
+  pl = _placer()
+  pl.memory.views = [_view(1.0, 2.0, 30.0, walked=3.0, n=12), _view(4.0, 5.0, -60.0, walked=7.0, n=9)]
+  pl.walk, pl.next_query, pl.fixed_walk, pl.jumps = 7.5, 8.0, 2.0, 3
+  pl.asked, pl.seen = ("query", 4.0, 1, 3), {4.0: _seen(1.0, 2.0)}
+  pl.rng.random(5)
+  state, arrays = pl.kept_state()
+  back = _placer()
+  back.restore_kept(state, {k: np.array(v) for k, v in arrays.items()})
+  assert (back.walk, back.next_query, back.fixed_walk, back.jumps, back.asked) == (7.5, 8.0, 2.0, 3, pl.asked)
+  assert back.rng.random() == pl.rng.random()
+  for a, b in zip(pl.memory.views, back.memory.views, strict=True):
+    for f in ("uv", "des", "X", "R", "p"):
+      assert np.array_equal(getattr(a, f), getattr(b, f))
+    assert a.walked == b.walked
+  assert back.seen[4.0].p == pytest.approx(pl.seen[4.0].p)
+  back.forget()
+  assert back.memory.views == [] and back.walk == 0.0
+
+
+# ---- a lay and a re-placing on drawn pictures ------------------------------
+
+def _texture(seed, n=256):
+  rng = np.random.default_rng(seed)
+  t = rng.random((n, n))
+  f = np.fft.fft2(t) * np.exp(-((np.fft.fftfreq(n)[:, None] ** 2 + np.fft.fftfreq(n)[None] ** 2) * 900))
+  t = np.real(np.fft.ifft2(f))
+  return (t - t.min()) / (t.max() - t.min()) * 230 + 10
+
+
+#: The room: (a point, the normal, the texture's two axes, its texture, metres a texel).
+ROOM = [(np.array([3.5, 0, 0]), np.array([-1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), _texture(1), 0.01),
+        (np.array([0, 1.8, 0]), np.array([0, -1.0, 0]), np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), _texture(2), 0.01),
+        (np.array([0, -1.8, 0]), np.array([0, 1.0, 0]), np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), _texture(3), 0.01),
+        (np.array([0, 0, 0]), np.array([0, 0, 1.0]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), _texture(4), 0.01)]
+
+
+def _draw(R, p, lens):
+  v, u = np.mgrid[0:lens.height, 0:lens.width]
+  d = np.stack([(u - lens.cx) / lens.fx, (v - lens.cy) / lens.fy, np.ones(u.shape)], -1) @ R.T
+  img, near = np.zeros(u.shape), np.full(u.shape, np.inf)
+  for p0, n, ua, va, tex, m in ROOM:
+    den = d @ n
+    t = np.where(np.abs(den) > 1e-9, ((p0 - p) @ n) / np.where(np.abs(den) > 1e-9, den, 1), np.inf)
+    hit = p + t[..., None] * d
+    s, r = ((hit - p0) @ ua) / m, ((hit - p0) @ va) / m
+    s0, r0 = np.floor(s), np.floor(r)
+    fs, fr = s - s0, r - r0
+    k = tex.shape[0]
+    i0, j0 = r0.astype(int) % k, s0.astype(int) % k
+    val = ((1 - fs) * (1 - fr) * tex[i0, j0] + fs * (1 - fr) * tex[i0, (j0 + 1) % k]
+           + (1 - fs) * fr * tex[(i0 + 1) % k, j0] + fs * fr * tex[(i0 + 1) % k, (j0 + 1) % k])
+    take = (t > 0) & (t < near)
+    img[take], near[take] = val[take], t[take]
+  return np.clip(np.rint(img), 0, 255).astype(np.uint8)
+
+
+def _camera(x, y, heading_deg, z=1.4, pitch_deg=17.0):
+  a, p = math.radians(heading_deg), math.radians(pitch_deg)
+  fwd = [math.cos(a) * math.cos(p), math.sin(a) * math.cos(p), -math.sin(p)]
+  up = [math.cos(a) * math.sin(p), math.sin(a) * math.sin(p), math.cos(p)]
+  return V.cam_R(fwd, up), np.array([x, y, z])
+
+
+def test_a_picture_taken_a_step_on_is_re_placed_where_it_was_taken_and_a_held_heading_off_refuses_it():
+  lens = V.Lens.of(55.07, 364, 272, 0.07)
+  R, p = _camera(0.0, 0.0, 0.0)
+  L, Rimg = _draw(R, p, lens), _draw(R, p + R[:, 0] * 0.07, lens)
+  mem = V.Memory()
+  mem.views.append(V.lay(L, Rimg, lens, R, p, 0.0, 0.0))
+  assert len(mem.views[0].X) > 100
+  Rq, pq = _camera(0.3, 0.1, 4.0)
+  q = _draw(Rq, pq, lens)
+  # ...searched about a belief 0.2 m and 1 deg off where it stood
+  best, why, _ = mem.place(q, lens, (0.5, 0.1, math.radians(5.0)), 1.4, 17.0)
+  assert why == "ok"
+  assert np.linalg.norm(best.p - pq) < 0.02
+  assert V.rot_deg(best.R.T @ Rq) < 0.3
+  pl = _placer(V.Plan(size=(364, 272)))
+  pl.memory = mem
+  for belief_deg, verdict in ((4.5, "ok"), (4.0 - V.TURN_MAX_DEG - 1.0, "turned")):
+    seen = V.Seen(*_camera(0.5, 0.1, belief_deg), (0.5, 0.1, 0.0), 0.0)
+    pl.asked = ("query", 0.0, 0, 0)
+    e = pl.got({"L": np.repeat(q[..., None], 3, axis=2)}, seen)
+    assert e["why"] == verdict, e
+
+
+# ---- the mission's wiring --------------------------------------------------
+
+@pytest.fixture
+def camera_head(monkeypatch):
+  from pluggybot.body import body_for
+  from pluggybot.humanoid.mission import HumanoidMission
+  monkeypatch.setattr(HumanoidMission, "view_plan", V.Plan(size=(364, 272)))
+  m = mujoco.MjModel.from_xml_string(hm.body_xml(hm.spec_for("cameras")))
+  d = mujoco.MjData(m)
+  mujoco.mj_resetDataKeyframe(m, d, 0)
+  mujoco.mj_forward(m, d)
+  body = body_for(m, d, sensors="cameras", eye=eye_frames.EyeSpec("http://127.0.0.1:9", "humanoid", profile="asked"))
+  yield body
+  body.close()
+
+
+def test_the_views_are_off_unless_switched_on_and_need_the_camera_head_and_an_asked_eye(monkeypatch):
+  from pluggybot.body import body_for
+  from pluggybot.humanoid.mission import HumanoidMission
+  assert HumanoidMission.view_plan is None
+  m = mujoco.MjModel.from_xml_string(hm.body_xml(hm.spec_for("cameras")))
+  d = mujoco.MjData(m)
+  body = body_for(m, d, sensors="cameras")
+  assert body.mission.placer is None
+  body.close()
+  monkeypatch.setattr(HumanoidMission, "view_plan", V.Plan())
+  for eye in (None, eye_frames.EyeSpec("http://127.0.0.1:9", "humanoid", profile="bench")):
+    with pytest.raises(ValueError, match="remembered views"):
+      body_for(m, d, sensors="cameras", eye=eye)
+
+
+def test_it_believes_its_camera_where_its_mount_waist_imu_and_legs_put_it(camera_head):
+  mi = camera_head.mission
+  mi._set_pose(*mi.true_pose())
+  seen = mi._camera_seen()
+  m, d = mi.model, mi.data
+  cam = m.camera(mi.handle.el("nav_eye")).id
+  Rt = d.cam_xmat[cam].reshape(3, 3)
+  assert seen.p == pytest.approx(d.cam_xpos[cam], abs=0.01)
+  assert V.rot_deg(seen.R.T @ V.cam_R(-Rt[:, 2], Rt[:, 1])) < 0.5
+
+
+def test_it_levels_its_camera_by_what_its_imu_says(camera_head, monkeypatch):
+  mi = camera_head.mission
+  upright = mi._camera_seen()
+  a = math.radians(6.0)
+  tilt = np.array([[1.0, 0.0, 0.0], [0.0, math.cos(a), -math.sin(a)], [0.0, math.sin(a), math.cos(a)]])
+  monkeypatch.setattr(mi.stand.trunk.attitude, "level", lambda: tilt)
+  assert V.rot_deg(mi._camera_seen().R.T @ upright.R) == pytest.approx(6.0, abs=0.1)
+
+
+def test_an_accepted_re_placing_moves_the_belief_not_its_heading_and_says_so(camera_head, monkeypatch):
+  mi = camera_head.mission
+  x, y, th = mi.pose
+  mi.placing = types.SimpleNamespace(half_m=0.4, fixed=[])
+  closed = []
+  monkeypatch.setattr(mi, "_close_placing", closed.append)
+  monkeypatch.setattr(mi.placer, "got", lambda images, seen, bound: {
+    "kind": "query", "why": "ok", "n": 40, "cells": 5, "moveM": 0.25, "move": [0.2, -0.15]})
+  mi._views_got(eye_frames.Frames(t=0.5, images={}, renderer="fake"), _seen())
+  assert mi.pose == pytest.approx((x + 0.2, y - 0.15, th))
+  ev = mi.belief_events[-1]
+  assert ev["why"] == "relocated" and ev["by"] == "views" and ev["inliers"] == 40
+  assert closed == ["views"] and mi.views_log[-1]["accepted"]
+
+
+def test_an_ask_whose_pose_is_gone_is_dropped_and_moves_nothing(camera_head, monkeypatch):
+  mi = camera_head.mission
+  pl = mi.placer
+  monkeypatch.setattr(pl, "got", lambda *a, **k: pytest.fail("a stale picture was placed"))
+  frames = eye_frames.Frames(t=0.25, images={}, renderer="fake")
+  monkeypatch.setattr(mi.eye, "frames", lambda prefix="": frames)
+  for spoil in ("falls", "jumps"):
+    pl.asked, pl.seen = ("query", 0.25, mi.falls, pl.jumps), {0.25: _seen()}
+    if spoil == "falls":
+      mi.falls += 1
+    else:
+      pl.jumps += 1
+    before = mi.pose
+    mi._views_step()
+    assert mi.views_log[-1]["why"] == "dropped" and mi.pose == before
+
+
+def test_a_station_fix_moves_the_views_and_only_a_true_death_forgets_them(camera_head, monkeypatch):
+  body, mi = camera_head, camera_head.mission
+  calls = []
+  monkeypatch.setattr(mi, "views_fixed", lambda before, after: calls.append((before, after)))
+  x, y, th = mi.pose
+  # ...the station commissioned where the first look sees it
+  station = types.SimpleNamespace(yaw=th, to_world=lambda lx, ly: (lx + x - 1.0, ly + y - 0.5))
+  monkeypatch.setattr(type(body), "_station", property(lambda self: station))
+  # ...a look that agrees: the views stand; one that moves the belief: they move with it
+  body._fix_at(types.SimpleNamespace(x=x - 1.0, y=y - 0.5, yaw=th))
+  body._fix_at(types.SimpleNamespace(x=x - 1.3, y=y - 0.5, yaw=th))
+  assert calls[0][0] == calls[0][1] == pytest.approx((x, y, th))
+  assert calls[1][0] == pytest.approx((x, y, th)) and calls[1][1] == pytest.approx((x + 0.3, y, th))
+  mi.placer.memory.views.append(_view(0, 0, 0))
+  body.forget_world()
+  assert mi.placer.memory.views
+  body.forget_world(new_robot=True)
+  assert not mi.placer.memory.views
+
+
+def test_up_from_a_fall_a_picture_is_re_placed_at_once(camera_head):
+  mi = camera_head.mission
+  mi.placer.walk, mi.placer.next_query = 3.0, 9.0
+  mi._open_placing()
+  assert mi.placer.next_query == 3.0
+
+
+def test_the_views_ride_the_missions_restart(camera_head):
+  mi = camera_head.mission
+  mi.placer.memory.views.append(_view(1.0, 2.0, 30.0, walked=3.0, n=12))
+  state, arrays = mi.kept_state()
+  assert state["views"]["walk"] == mi.placer.walk and list(arrays["viewsN"]) == [12]
