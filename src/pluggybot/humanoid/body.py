@@ -281,6 +281,11 @@ FIX_TOL_RAD = math.radians(2.0)
 #: median 0.20, 90 % under 0.36, 2 of 114 over this; every lost search's
 #: fix 0.58-0.84 m.
 KEEP_FIX_MAX_M = 0.5
+#: ...and only under this turn, rad: the map is never turned, and was laid
+#: on headings the walls held, so a fix that turns the belief this much
+#: says the axes the map stands on were off; the tags' yaw is the noisier of
+#: the two. MEASURED in the same chains: the dock's turns 0.0-1.2 deg.
+KEEP_FIX_MAX_RAD = math.radians(2.0)
 
 
 def _yaw(rot: np.ndarray) -> float:
@@ -2221,8 +2226,9 @@ class HumanoidBody(Body):
     (`anchor_at_dock`) -- ⚠ but with no LIDAR (#837) the dock's fix (`dock`)
     KEEPS it (`HumanoidMission.keep_map`, `fix_keeps`; SimNotes, "A station's
     fix keeps the camera robot's map"): a robot that sees 3 m cannot lay it
-    again as it walks. Not where the walls' axes disagree with the station,
-    nor past `KEEP_FIX_MAX_M`, nor after the lost search: those drop it. Its
+    again as it walks. Only where the walls had taught the axes before it
+    and keep them, and never past `KEEP_FIX_MAX_M` or `KEEP_FIX_MAX_RAD`
+    nor after the lost search: those drop it. Its
     `fixed` record, `dropped` where the map went, or None where the look
     agreed with the belief."""
     prior = self._station
@@ -2240,14 +2246,16 @@ class HumanoidBody(Body):
     mi._set_pose(tx, ty, tyaw)
     told = {}
     heading = mi.walls
-    axes = True
+    # ...the axes as the map was laid on them, read before the fix weighs
+    # them: untaught, `fixed` keeps nothing and says True
+    taught, axes = heading is not None and heading.taught, True
     if heading is not None:
       # ...the station's heading weighed against the axes: one they disagree
       # with forgets the axes they taught (#837)
       axes = heading.fixed(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)
       told = {"wallAxes": "kept" if axes else "forgotten"}
-    keep = (dock and axes and mi.sensors != "lidar" and mi.fix_keeps != "drop"
-            and moved <= KEEP_FIX_MAX_M)
+    keep = (dock and taught and axes and mi.sensors != "lidar" and mi.fix_keeps != "drop"
+            and moved <= KEEP_FIX_MAX_M and turned < KEEP_FIX_MAX_RAD)
     if keep:
       # ...everything of the old belief but the map: a step aside, a placing
       # window's points, a search its interrupt stopped, the dock's look

@@ -224,15 +224,22 @@ def test_every_cell_given_one_share_moves_the_map_as_one_piece(cams, monkeypatch
 
 @pytest.mark.parametrize("why, kw", [("the lost search's fix", dict(dock=False)),
                                      ("past the bound", dict(off=KEEP_FIX_MAX_M + 0.05)),
-                                     ("the axes disagree", dict(off=0.0, turn_deg=6.0))])
+                                     ("the axes disagree", dict(off=0.0, turn_deg=6.0)),
+                                     ("the axes not yet taught", dict(untaught=True)),
+                                     ("a turn the axes keep", dict(turn_deg=2.5))])
 def test_a_fix_the_rule_does_not_keep_drops_the_map(cams, monkeypatch, why, kw):
+  # ...the map is never turned: kept only on axes the walls taught before
+  # the fix and keep through it, by a turn under KEEP_FIX_MAX_RAD
   mi, tag = _mapped(cams, monkeypatch, "share")
+  if kw.pop("untaught", False):
+    mi.walls.taught = False
   x, y, _ = cams.pose
   rec = _fix(cams, kw.pop("off", 0.2), **kw)
   assert rec["dropped"], why
-  if why == "the axes disagree":
-    # ...a turn the walls refuse, by a move the bound would keep
-    assert rec["wallAxes"] == "forgotten" and math.dist(cams.pose[:2], (x, y)) < KEEP_FIX_MAX_M
+  if why in ("the axes disagree", "a turn the axes keep"):
+    # ...by a move the bound would keep
+    assert math.dist(cams.pose[:2], (x, y)) < KEEP_FIX_MAX_M
+    assert rec["wallAxes"] == ("forgotten" if why == "the axes disagree" else "kept"), rec
   assert not (mi.grid.grid > 1.0).any() and mi.places.get(tag) is None, why
 
 
