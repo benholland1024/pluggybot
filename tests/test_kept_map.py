@@ -1,0 +1,206 @@
+"""With no LIDAR a station's dock fix keeps the map (#837 lane C;
+`mapping/kept.py`, `HumanoidMission.keep_map`, `HumanoidBody._fix_at`): a
+robot that sees 3 m cannot lay a dropped map again as it walks, and paid for
+the bare map with the long way round. Each rule pinned by a direct call: the
+share and the move on small grids, the fix's branch on one body on a bare
+floor with walls painted into its map. docs/SimNotes.md, "A station's fix
+keeps the camera robot's map", has the story."""
+
+import ast
+import math
+import pathlib
+from types import SimpleNamespace
+
+import mujoco
+import numpy as np
+import pytest
+
+from pluggybot.body import RackPose, body_for
+from pluggybot.humanoid import model as hm
+from pluggybot.humanoid.body import KEEP_FIX_MAX_M
+from pluggybot.mapping import kept
+from pluggybot.mapping import walls as W
+
+# ---- the share and the move, by direct calls --------------------------------
+
+
+def test_a_walls_share_is_its_walk_since_the_place_was_known():
+  walk = np.full((3, 5), -np.inf, dtype=np.float32)
+  walls = np.zeros((3, 5), bool)
+  walls[1, 0], walk[1, 0] = True, 4.0       # ...laid before the place was last known
+  walls[1, 2], walk[1, 2] = True, 15.0      # ...halfway
+  walls[1, 4], walk[1, 4] = True, 20.0      # ...just before the fix
+  s = kept.shares(walk, walls, since=10.0, now=20.0)
+  assert s[1, 0] == 0.0 and s[1, 2] == pytest.approx(0.5) and s[1, 4] == 1.0
+  # ...and the floor beside a wall takes that wall's
+  assert s[0, 4] == 1.0 and s[2, 0] == 0.0 and s[0, 2] == pytest.approx(0.5)
+
+
+def test_a_cleared_wall_and_an_unstamped_one_give_no_share_of_their_own():
+  walk = np.full((1, 5), -np.inf, dtype=np.float32)
+  walls = np.zeros((1, 5), bool)
+  walk[0, 4] = 20.0                          # ...a stamp a later frame cleared: no wall now
+  walls[0, 0], walk[0, 0] = True, 10.0
+  assert (kept.shares(walk, walls, since=10.0, now=20.0) == 0.0).all()
+  walls[0, 4] = True
+  walk[0, 4] = -np.inf                       # ...a wall never stamped
+  assert (kept.shares(walk, walls, since=10.0, now=20.0) == 0.0).all()
+  assert (kept.shares(walk, np.zeros_like(walls), 0.0, 1.0) == 0.0).all(), "no wall: nothing moves"
+
+
+def test_a_map_moved_by_a_step_in_its_shift_keeps_a_thin_wall_whole():
+  key = np.full((6, 8), -1.0)
+  key[:, 3] = 3.0                            # ...a wall one cell thick, top to bottom
+  sx = np.zeros(key.shape)
+  sx[3:, :] = 1.0                            # ...its lower half moved one cell east
+  (moved,), valid = kept.move_cells([key], sx, np.zeros(key.shape), key)
+  walled = moved > 0
+  assert walled[:3, 3].all() and walled[3:, 4].all(), "each half where its shift put it"
+  assert all(walled[r].sum() in (1, 2) for r in range(6)), "never broken, a cell thicker at the step"
+  assert not walled[3:, 3].any() or walled[3, 3], "...thickened only at the step"
+
+
+def test_a_cell_beside_a_step_at_the_grids_edge_keeps_what_it_read():
+  # ...a neighbour's shift that reads off the grid never wins over a read on it
+  key = np.array([[3.0, -1.0, -1.0, -1.0]])
+  (moved,), valid = kept.move_cells([key], np.array([[0.0, 0.0, 2.0, 2.0]]), np.zeros(key.shape), key)
+  assert moved[0, 1] == -1.0 and valid[0, 1]
+
+
+def test_a_map_moved_off_its_grid_reads_nothing_there():
+  key = np.zeros((4, 4))
+  key[:, 0] = 3.0
+  (moved,), valid = kept.move_cells([key], np.full(key.shape, 2.0), np.zeros(key.shape), key)
+  assert (moved[:, 2] == 3.0).all() and not valid[:, :2].any() and valid[:, 2:].all()
+
+
+# ---- the fix's branch, on one body ------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def cams():
+  model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.CHOSEN))
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  return body_for(model, data, noise="kept", sensors="cameras")
+
+
+#: Three walls painted along x = WALL_X, each a frame last hit at its walk:
+#: the place known at walk 0, the fix at walk 10.
+WALL_X, WALKS = (1.0, -1.0, 2.5), (10.0, 0.0, 5.0)
+
+
+def _mapped(cams, monkeypatch, how: str):
+  """The body's map holding three walls (`WALL_X`, `WALKS`), the low layer a
+  cell beside the first, a place on it; its axes taught, the station made
+  2 m ahead; `fix_keeps` = `how`."""
+  mi, w = cams.mission, cams.mission.walls
+  monkeypatch.setattr(mi, "fix_keeps", how)
+  monkeypatch.setitem(mi.stations, "made", (RackPose(2.0, 0.0, math.pi), (0, 1)))
+  monkeypatch.setattr(mi, "station", "made")
+  cams.forget_world()
+  cams.start_at(0.0, 0.0, 0.0)
+  t = float(mi.data.time)
+  w.restore_kept(W.WallHeading().kept_state())
+  w.known(t - 60.0, 0.0)
+  w.x[0], w.P[0, 0], w.taught = 0.0, 1e-8, True
+  g = mi.grid
+  mi.walked_m, mi._fix_walk = 10.0, 0.0
+  rows = slice(*sorted(int((v - g.y_min) / g.resolution) for v in (-1.0, 1.0)))
+  for x, walk in zip(WALL_X, WALKS):
+    g.grid[rows, _col(mi, x)] = 3.0
+    mi.wall_walk[rows, _col(mi, x)] = walk
+  mi.low[rows, _col(mi, WALL_X[0]) - 1] = 1.0
+  tag = 7
+  monkeypatch.setattr(mi.places, "ids", frozenset({tag}))
+  mi.places.see(tag, WALL_X[0], 0.0, t, 0.0)
+  return mi, tag
+
+
+def _col(mi, x):
+  g = mi.grid
+  return int((x - g.x_min) / g.resolution)
+
+
+def _cols(mi):
+  """The map's walled columns."""
+  return [int(c) for c in np.flatnonzero((mi.grid.grid > 1.0).any(axis=0))]
+
+
+def _fix(cams, off, dock=True, turn_deg=0.0):
+  """The station seen `off` m further along x than the belief puts it: the
+  fix moves the belief `-off` along x."""
+  prior = cams._station
+  return cams._fix_at(SimpleNamespace(x=prior.x + off, y=prior.y,
+                                      yaw=prior.yaw + math.radians(turn_deg)), dock=dock)
+
+
+@pytest.mark.parametrize("how, shifts", [("lies", (0, 0, 0)), ("whole", (-4, -4, -4)),
+                                         ("share", (-4, 0, -2))])
+def test_the_dock_fix_keeps_the_map_as_it_lies_as_one_piece_or_by_share(cams, monkeypatch, how, shifts):
+  mi, tag = _mapped(cams, monkeypatch, how)
+  assert _cols(mi) == sorted(_col(mi, x) for x in WALL_X)
+  rec = _fix(cams, 0.2)
+  assert rec["moved"] and not rec["dropped"], rec
+  assert cams.pose[0] == pytest.approx(-0.2, abs=1e-6)
+  assert _cols(mi) == sorted(_col(mi, x) + s for x, s in zip(WALL_X, shifts)), how
+  # ...the walk stamps, the layer and the place go with their cells
+  ix = _col(mi, WALL_X[0]) + shifts[0]
+  walled = mi.grid.grid[:, ix] > 1.0
+  assert walled.any() and (mi.wall_walk[walled, ix] == WALKS[0]).all()
+  assert mi.low[:, ix - 1].max() == 1.0 and mi.low.sum() == walled.sum()
+  assert mi.places.get(tag).x == pytest.approx(WALL_X[0] + shifts[0] * mi.grid.resolution, abs=1e-6)
+  assert mi._fix_walk == mi.walked_m, "the walk since the place was known starts again"
+
+
+@pytest.mark.parametrize("why, kw", [("the lost search's fix", dict(dock=False)),
+                                     ("past the bound", dict(off=KEEP_FIX_MAX_M + 0.05)),
+                                     ("the axes disagree", dict(off=0.0, turn_deg=6.0))])
+def test_a_fix_the_rule_does_not_keep_drops_the_map(cams, monkeypatch, why, kw):
+  mi, tag = _mapped(cams, monkeypatch, "share")
+  x, y, _ = cams.pose
+  rec = _fix(cams, kw.pop("off", 0.2), **kw)
+  assert rec["dropped"], why
+  if why == "the axes disagree":
+    # ...a turn the walls refuse, by a move the bound would keep
+    assert rec["wallAxes"] == "forgotten" and math.dist(cams.pose[:2], (x, y)) < KEEP_FIX_MAX_M
+  assert not (mi.grid.grid > 1.0).any() and mi.places.get(tag) is None, why
+
+
+def test_with_the_lidar_or_drop_the_fix_drops_the_map(cams, monkeypatch):
+  mi, _ = _mapped(cams, monkeypatch, "drop")
+  assert _fix(cams, 0.2)["dropped"]
+  mi, _ = _mapped(cams, monkeypatch, "share")
+  monkeypatch.setattr(mi, "sensors", "lidar")
+  assert _fix(cams, 0.2)["dropped"]
+
+
+def test_only_the_dock_keeps_the_map():
+  # The lost search walks on at once from a belief that was lost: its fix
+  # drops the map (and History says so). The code is read, as the anchor's
+  # window is (test_scan_match): `dock=True` in `anchor_at_dock` alone.
+  src = pathlib.Path(__file__).resolve().parents[1] / "src/pluggybot/humanoid/body.py"
+  tree = ast.parse(src.read_text())
+  calls = []
+  for fn in ast.walk(tree):
+    if isinstance(fn, ast.FunctionDef):
+      for node in ast.walk(fn):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "_fix_at"):
+          dock = any(k.arg == "dock" and isinstance(k.value, ast.Constant) and k.value.value
+                     for k in node.keywords)
+          calls.append((fn.name, dock))
+  assert sorted(calls) == [("_near_station_routine", False), ("anchor_at_dock", True)], calls
+
+
+def test_the_walk_the_place_was_known_at_rides_a_save(cams):
+  mi = cams.mission
+  mi._fix_walk = 12.5
+  state, arrays = mi.kept_state()
+  mi._fix_walk = 0.0
+  mi.restore_kept(state, arrays)
+  assert mi._fix_walk == 12.5
+  del state["fixWalk"]                       # ...a save from before: known at the start
+  mi.restore_kept(state, arrays)
+  assert mi._fix_walk == 0.0

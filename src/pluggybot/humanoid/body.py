@@ -275,6 +275,12 @@ DEPTH_REACH_M = 3.0
 #: fix; SimNotes, "A station's fix that moves the belief drops the map").
 FIX_TOL_M = 0.10
 FIX_TOL_RAD = math.radians(2.0)
+#: With no LIDAR the dock's fix keeps the map (`_fix_at`) only to here, m:
+#: past it the map was laid by a belief that far off and goes. MEASURED in
+#: the camera chains (c71-judge-cam, c70-legs): the dock's fixes 0.10-0.70 m,
+#: median 0.20, 90 % under 0.36, 2 of 114 over this; every lost search's
+#: fix 0.58-0.84 m.
+KEEP_FIX_MAX_M = 0.5
 
 
 def _yaw(rot: np.ndarray) -> float:
@@ -821,6 +827,8 @@ class HumanoidBody(Body):
     # were placed at the belief it was warped from (`unclip` keeps the map)
     self.mission._close_placing("warped")
     self.mission._fallen_at = None
+    # ...and its place known here: a kept map's share counts its walk from it
+    self.mission._fix_walk = self.mission.walked_m
     # ...and nobody its LIDAR saw from where it stood before (#675, #678),
     # nor what it read round it there (#717: a look's bow judged against it)
     self.mission.seen_t.clear()
@@ -2204,14 +2212,19 @@ class HumanoidBody(Body):
         return True, self._fix_at(seen)
     return False, None
 
-  def _fix_at(self, seen) -> dict | None:
+  def _fix_at(self, seen, dock: bool = False) -> dict | None:
     """The belief put where the station, seen as `seen` (its frame in the
     believed world, `charge.look`), says it stands: the station is
     commissioned (`_station`), as the dock is (#476). Past `FIX_TOL_*` the
     belief moves, and the map laid on the old belief goes, its places with
     it (`forget_world`, #681); the dock's fix lays it afresh round the seat
-    (`anchor_at_dock`). Its `fixed` record, `dropped` at every move, or None
-    where the look agreed with the belief."""
+    (`anchor_at_dock`) -- ⚠ but with no LIDAR (#837) the dock's fix (`dock`)
+    KEEPS it (`HumanoidMission.keep_map`, `fix_keeps`; SimNotes, "A station's
+    fix keeps the camera robot's map"): a robot that sees 3 m cannot lay it
+    again as it walks. Not where the walls' axes disagree with the station,
+    nor past `KEEP_FIX_MAX_M`, nor after the lost search: those drop it. Its
+    `fixed` record, `dropped` where the map went, or None where the look
+    agreed with the belief."""
     prior = self._station
     x, y, yaw = self.pose
     c, s_ = math.cos(seen.yaw), math.sin(seen.yaw)
@@ -2223,21 +2236,36 @@ class HumanoidBody(Body):
       # ...the belief where the station says: a placing window has its answer
       self.mission._close_placing("station")
       return None
-    self.mission._set_pose(tx, ty, tyaw)
+    mi = self.mission
+    mi._set_pose(tx, ty, tyaw)
     told = {}
-    heading = self.mission.walls
-    held = None if heading is None else heading.kept_state()
-    self.forget_world()
+    heading = mi.walls
+    axes = True
     if heading is not None:
-      # ...the axes and the gyro's parts are no map's: put back, and the
-      # station's heading weighed against them -- one they disagree with
-      # forgets the axes they taught (#837)
-      heading.restore_kept(held)
-      kept = heading.fixed(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)
-      told = {"wallAxes": "kept" if kept else "forgotten"}
-    return self.mission.belief_event("fixed", (x, y, yaw), fixture="station", tags=2,
-                                     atM=round(math.hypot(seen.x - x, seen.y - y), 2),
-                                     moved=True, dropped=True, station=self.mission.station, **told)
+      # ...the station's heading weighed against the axes: one they disagree
+      # with forgets the axes they taught (#837)
+      axes = heading.fixed(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)
+      told = {"wallAxes": "kept" if axes else "forgotten"}
+    keep = (dock and axes and mi.sensors != "lidar" and mi.fix_keeps != "drop"
+            and moved <= KEEP_FIX_MAX_M)
+    if keep:
+      # ...everything of the old belief but the map: a step aside, a placing
+      # window's points, a search its interrupt stopped, the dock's look
+      mi.drop_aside()
+      mi._close_placing("station")
+      mi._walls_t, mi._walls_mask, mi._plan_memo = None, None, None
+      mi._find_kept = None
+      self._station_seen = None
+      mi.keep_map(tx - x, ty - y)
+    else:
+      # ...the axes and the gyro's parts are no map's: put back
+      held = None if heading is None else heading.kept_state()
+      self.forget_world()
+      if heading is not None:
+        heading.restore_kept(held)
+    return mi.belief_event("fixed", (x, y, yaw), fixture="station", tags=2,
+                           atM=round(math.hypot(seen.x - x, seen.y - y), 2),
+                           moved=True, dropped=not keep, station=mi.station, **told)
 
   places = property(lambda self: self.mission.places)
 
@@ -2365,8 +2393,8 @@ class HumanoidBody(Body):
     `station_spike.py --lost --far`'s docks ended 1.9-3.1 cm off at the
     median, 0.7 without."""
     if (self._station_seen is not None and self._station is not None
-        and self._fix_at(self._station_seen) is not None):
-      self._station_seen = None           # ...as `_fix_at`'s `forget_world` did (#801)
+        and self._fix_at(self._station_seen, dock=True) is not None):
+      self._station_seen = None           # ...as `_fix_at` did (#801)
       if self.mission.matcher is not None:
         self.mission.matcher.anchored()
 
