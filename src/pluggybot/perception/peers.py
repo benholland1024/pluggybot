@@ -167,14 +167,6 @@ REANCHOR_M = 3.0
 #: each within `REANCHOR_HOLD_M` of the last and `REANCHOR_GAP_S` after it --
 #: to re-anchor its track, with one robot alone unaccounted.
 REANCHOR_FRAMES, REANCHOR_HOLD_M, REANCHOR_GAP_S = 3, 0.3, 1.0
-#: ...each holding its OFFSET from the word (seen minus said) within this of
-#: the run's first, m, and teaching once the word has walked `REANCHOR_WALK_M`
-#: since, or moved no more than `REANCHOR_STILL_M` over the run's last
-#: `REANCHOR_FRAMES` frames: a still thing beside a walking robot holds its
-#: place and not its offset (round 2's head_on d k0: three frames 2 m off the
-#: way taught a first sighting while the word walked 0.18 m; SimNotes, "The
-#: other robot by camera")
-REANCHOR_OFFSET_M, REANCHOR_WALK_M, REANCHOR_STILL_M = 0.15, 0.3, 0.05
 
 
 #: The gate round where a robot never yet seen should be: its word alone,
@@ -263,25 +255,16 @@ class PeerTrack:
     self.loose, self.cand = False, None
 
   def candidate(self, t: float, at, word, walked: float, corrected, falls: int) -> bool:
-    """One body near its word, never seen or unaccounted (`REANCHOR_*`): seen
-    so `REANCHOR_FRAMES` frames running, each its offset from the word within
-    `REANCHOR_OFFSET_M` of the run's first, the track learns from it (True)
-    once the word has walked `REANCHOR_WALK_M` since the run began or stood
-    still over its last frames. `cand`: the run's last time, first offset,
-    first word, count and its last words."""
+    """One body alone near its word, unaccounted (`REANCHOR_*`): seen so
+    `REANCHOR_FRAMES` frames running, the track learns from it (True)."""
     at = (float(at[0]), float(at[1]))
-    w = (float(word[0]), float(word[1]))
-    off = (at[0] - w[0], at[1] - w[1])
+    n = 1
     if self.cand is not None and self.cand[0] == t:
       return False
-    c = self.cand
-    if c is not None and t - c[0] <= REANCHOR_GAP_S and math.dist(off, c[1]) <= REANCHOR_OFFSET_M:
-      self.cand = (float(t), c[1], c[2], c[3] + 1, (c[4] + (w,))[-REANCHOR_FRAMES:])
-    else:
-      self.cand = (float(t), off, w, 1, (w,))
-    _, _, w0, n, tail = self.cand
-    if n < REANCHOR_FRAMES or not (math.dist(w, w0) >= REANCHOR_WALK_M
-                                   or math.dist(w, tail[0]) <= REANCHOR_STILL_M):
+    if self.cand is not None and t - self.cand[0] <= REANCHOR_GAP_S and math.dist(at, self.cand[1]) <= REANCHOR_HOLD_M:
+      n = self.cand[2] + 1
+    self.cand = (float(t), at, n)
+    if n < REANCHOR_FRAMES:
       return False
     self.saw(t, at, word, walked, corrected, falls)
     return True
@@ -290,8 +273,7 @@ class PeerTrack:
     return [self.t, None if self.at is None else list(self.at),
             None if self.word_then is None else list(self.word_then), self.walked_then,
             list(self.corrected_then), None if self.last_word is None else list(self.last_word), self.loose,
-            self.falls_then, None if self.cand is None else
-            [self.cand[0], list(self.cand[1]), list(self.cand[2]), self.cand[3], [list(v) for v in self.cand[4]]]]
+            self.falls_then, None if self.cand is None else [self.cand[0], list(self.cand[1]), self.cand[2]]]
 
   @classmethod
   def back(cls, kept: list) -> "PeerTrack":
@@ -300,6 +282,4 @@ class PeerTrack:
     return cls(t=t, at=None if at is None else tuple(at), word_then=None if word is None else tuple(word),
                walked_then=float(walked), corrected_then=tuple(corrected),
                last_word=None if last is None else tuple(last), loose=bool(loose), falls_then=int(falls),
-               # ...a run kept before its offset was (a place, three long) begins again
-               cand=None if cand is None or len(cand) < 5 else
-               (float(cand[0]), tuple(cand[1]), tuple(cand[2]), int(cand[3]), tuple(tuple(v) for v in cand[4])))
+               cand=None if cand is None else (float(cand[0]), tuple(cand[1]), int(cand[2])))
