@@ -291,8 +291,8 @@ class HumanoidSpec:
   #: least at which every tag job and the cage see at least what the
   #: navigation camera sees today at the distances each works at (16.1 for
   #: the lowest wall tags at 1.17 m); the mind's look loses the nearest 6 cm
-  #: of a counter top (21.4 deg keeps them, and sees the head's top only from
-  #: 0.64 m ahead).
+  #: of a counter top (21.1 deg keeps them, and sees the head's top only from
+  #: 0.60 m ahead, where 17 sees it from 0.36 m).
   eyes_z: float = 0.68
   eyes_pitch_deg: float = 17.0
   # -- the charge port (#559 stage 2): on the torso's front --
