@@ -77,7 +77,9 @@ TRACK_KEEP_M, TRACK_KEEP_S = 0.5, 2.0
 #: getting up); either (dead and not down: a death leaves the body as it stood).
 SHAPES = ("standing", "lying", "either")
 #: ⚠ A body with a point this few columns from the picture's left or right
-#: edge is CUT by it, and teaches no offset (`HumanoidMission._found_peers`):
+#: edge is CUT by it, and teaches no offset (`HumanoidMission._found_peers`)
+#: unless this robot's own belief is still being placed after its fall (178 of
+#: the 295 teaches there were cut, and 117 put the place nearer its robot):
 #: only its inner side is in the picture, and its middle lies on that side,
 #: toward the picture's middle. B50's near-spot flights, sightings under 1.2
 #: m: wholly in view (266), the place at most 0.07 m off across the line to

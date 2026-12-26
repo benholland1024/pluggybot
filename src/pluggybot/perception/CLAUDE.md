@@ -62,7 +62,9 @@ tag watched (`watch.py`) too.
   picture's valid pixels in reading order, `columns`) TEACHES NO OFFSET -- no
   first sighting, no loose track, no taught one: its middle lies on the side
   in view, toward the picture's middle, which at a station is the seat (B50)
-  -- and keeps a taught track fresh (`PeerTrack.seen`). ⚠ Kept off the map
+  -- and keeps a taught track fresh (`PeerTrack.seen`), ⚠ unless `placing`, as
+  the far rule (a stale offset under a belief still placed is the worse
+  error). ⚠ Kept off the map
   UNSEEN (root "", nobody seen): a first sighting until it holds, two bodies
   alike in a gate (neither taken: a wrong find teaches a wrong offset), one
   plugged in pressed to its station, one seen that a frame misses or finds

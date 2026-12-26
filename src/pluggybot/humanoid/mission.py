@@ -2199,7 +2199,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     picture's side edge (`peers.EDGE_COLS`, counted in `peer_cut`) teaches no
     offset -- no first sighting, no loose track, no taught one -- and keeps a
     taught track fresh (`PeerTrack.seen`): its middle lies on the side in
-    view. ⚠ What is kept off
+    view; but not while `placing` either. ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
     gate (`AMBIGUOUS_M`, counted in `peer_ambiguities`), a robot plugged in
     pressed to its station (`PLUGGED_KEEP_M`), one seen that a frame misses
@@ -2278,7 +2278,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         # thing, and the offset goes
         far = (track.at is not None and not track.loose and self.placing is None
                and math.dist(at, (gx, gy)) > RETEACH_JUMP_M)
-        edge = not far and cut(cols, width, free[got[1]])
+        # ...nor by a body cut by the picture's side edge (`peers.EDGE_COLS`),
+        # unless this robot's own belief is still being placed after its fall
+        edge = not far and self.placing is None and cut(cols, width, free[got[1]])
         self.peer_far += 1 if far and not quiet else 0
         self.peer_cut += 1 if edge and not quiet else 0
         if far and learn and track.held_still(t, at, kc.word):

@@ -659,6 +659,23 @@ def test_a_body_cut_by_the_pictures_side_edge_teaches_no_first_sighting_nor_a_lo
   assert tr.at is None and tr.cand is None and mi.peer_cut == 3, "unaccounted: no re-anchor"
 
 
+def test_while_its_own_belief_is_placed_after_a_fall_a_cut_body_teaches_too():
+  """The cut rule's review: in B50's flights every teach made while robot 2's
+  own belief was placed after its fall came in fallen_hall, and 178 of the
+  295 were of a body cut by the picture's side edge; they put the place nearer
+  its robot in 117 (median 0.108 m before, 0.067 after), where an offset kept
+  under a belief still being placed is the worse error. In the placing window
+  the cut rule stands aside, as the far rule does: a cut body teaches a
+  taught track and a loose one."""
+  mi, tr = _taught()
+  mi.placing = object()
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.3, 0.0), 0)), 3.6)
+  assert tr.t == 3.6 and math.dist(tr.at, (2.3, 0.0)) < 0.12 and mi.peer_cut == 0, "taught, cut, in the window"
+  mi.falls = 1                         # ...loose
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, -0.9), W - 1)), 3.8)
+  assert tr.t == 3.8 and not tr.loose and math.dist(tr.at, (2.0, -0.9)) < 0.12, "loose, cut, in the window"
+
+
 def test_a_frames_found_robots_are_kept_across_a_restart():
   """Saved without them, a restored frame's peers had no owner: the near
   field indexed them by an empty mask (IndexError), and nobody was seen."""

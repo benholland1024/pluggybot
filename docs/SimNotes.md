@@ -17186,7 +17186,9 @@ every posture). Under "lidar" nothing reads any of it.
 - **A body cut by the picture's side edge** (`EDGE_COLS`: a point within 2
   of the D435's 120 columns; B50) teaches no offset -- no first sighting, no
   loose track, no taught one -- while its points leave the map as ever and a
-  taught track stays fresh (`PeerTrack.seen`). Only its inner side is in the
+  taught track stays fresh (`PeerTrack.seen`), unless this robot's own belief
+  is still being placed after its fall (lane C's placing window, as the far
+  rule). Only its inner side is in the
   picture, and the cluster's middle lies on that side, toward the picture's
   middle. In the near-spot flights (b50-rt, at c3dee458; robot 2's bearing
   and width read off the true poses), of the re-teaches under 1.2 m, those
@@ -17199,8 +17201,15 @@ every posture). Under "lidar" nothing reads any of it.
   the seat, which is never asked, and one by it), each time 0.6-6.6 s after
   a sighting wholly in view that was at most 0.05 m off across. Of the first
   teaches under 1.5 m, 11 wholly in view were at most 0.013 m off across and
-  13 cut were 0.08 m at the median (at most 0.32); a sighting wholly in view
-  taught 11 of those 13 again within 0.8-2.0 s. NOT YET FLOWN.
+  13 cut were 0.08 m at the median (at most 0.32); 11 of those 13 were robot
+  2's in fallen_hall in its placing window, each taught again by a sighting
+  wholly in view within 0.8-2.0 s, and 2 came outside it (fallen_hall, robot
+  1 watching, and the near-spot mall flight's wrong first teach). The window
+  is left as it was: in b50-rule3's F flights every teach there came in
+  fallen_hall's 12, and 178 of the 295 were of a cut body; they put the place
+  nearer its robot in 117 (median 0.108 m before, 0.067 after, at most 0.18 m
+  off after, one right move 1.38 m), where an offset kept under a belief
+  still being placed is the worse error. NOT YET FLOWN.
 - **Asked before it is gone round** (`Navigator._round_unseen`): with no
   LIDAR, a way round a robot resting within 3 m through floor the map has not
   measured, `ROUND_M` (1.5 m) longer than the way past it, is not taken before
