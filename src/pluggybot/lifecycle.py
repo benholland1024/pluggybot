@@ -1842,7 +1842,9 @@ class HubLifecycle:
     nothing that decides (`_tell_belief` says the robot's part). A fix that
     dropped the map ends the explore that laid it, as a stand-up's drop
     does (`_forget_world`): no floor explored, no frontier blacklisted
-    (#681: kept, the loop believed one dock's view explored)."""
+    (#681: kept, the loop believed one dock's view explored). One that KEPT
+    the map (#837, no LIDAR) leaves the explore and clears the blacklist:
+    each frontier in it was judged from the old belief."""
     events = self.body.belief_events
     if events and events[-1]["seq"] > self._belief_seen:
       for rec in events:
@@ -1854,6 +1856,8 @@ class HubLifecycle:
             self.floor_explored, self.blacklist = False, set()
             self._drift_counts = {k: n for k, n in self.body.match_counts.items()
                                   if k.startswith("walls_")}
+          elif rec["why"] == "fixed" and rec.get("moved", True):
+            self.blacklist = set()
           self._emit(self._drift_row(rec))
           self._tell_belief(rec)
       self._belief_seen = events[-1]["seq"]
@@ -1893,9 +1897,10 @@ class HubLifecycle:
     """A belief event said, and the ones the robot should know of written
     to History: lost at a fixture, a map dropped, how the search after a
     loss ended, a map that has refused every scan for a minute and its
-    taking scans again (#697). A relocation, and a fix that kept the map (a
-    body's whose fix keeps it: the humanoid's drops it at every move), are
-    narrated only: the robot was put right where it would have been anyway."""
+    taking scans again (#697). A relocation, and a fix that kept the map
+    (the dock's with no LIDAR, #837; under the LIDAR every move drops it),
+    are narrated only: the robot was put right where it would have been
+    anyway."""
     why, what = rec["why"], FIXTURE_WORDS.get(rec.get("fixture", ""), "")
     b, a = rec["before"], rec["after"]
     off = math.hypot(a["x"] - b["x"], a["y"] - b["y"])
