@@ -576,8 +576,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   middle and faces a way off its heading first (`_seat_step_routine`). ⚠ A
   step the UNPLUG asks (`step_routine`'s `way_in`, given by
   `charge._step_back_routine` and `_back_off_routine` alone) with its plug in,
-  put in by its dock (never a redock's: `plugged_by`), that walks straight
-  back (within `STEP_VIEW_RAD`, no turn) no further than `PLUGGED_BACK_M`
+  put in by its dock (never a redock's, nor one no dock put in:
+  `plugged_by`), that walks straight back (within `STEP_VIEW_RAD`, no turn) no further than `PLUGGED_BACK_M`
   (0.40 m, the standoff behind the seat) walks unseen, back over its own way
   in (`_back_the_way_in`; SimNotes, "The unplug's step back with no LIDAR"):
   NOTHING SEES BEHIND IT (the room's memories forget in `KNEE_S`, and after a

@@ -121,6 +121,8 @@ class Walk:
   front_box = HumanoidMission.front_box
   held_s = Navigator.held_s
   sensors = "lidar"
+  #: the F3 pins' plug is its dock's, set here as `dock_routine` sets it:
+  #: a `HumanoidMission`'s is None until a dock or a redock puts one in
   plugged_by = "dock"
 
   def __init__(self, coast_s=0.22, wall=None, turn_drift=0.0, handover_s=0.0, handover_m=0.0,
@@ -872,6 +874,28 @@ def test_a_plug_put_in_again_from_where_it_stood_has_no_way_in_behind_it():
   assert body._back_the_way_in([(-0.091, 0.0)], 0.0)
   body.mission.plugged_by = "redock"
   assert not body._back_the_way_in([(-0.091, 0.0)], 0.0)
+
+
+def test_a_plug_no_dock_put_in_has_no_way_in_behind_it():
+  """F3: a robot set down at its seat and plugged in there by hand
+  (`station_spike.py --seats`: `plug_in_routine` itself, no dock) walked no
+  way in, and no dock says it did (`plugged_by` None until one does): its
+  unplug's step is refused unseen as any step is."""
+  from pathlib import Path
+
+  import mujoco
+
+  from pluggybot.humanoid.mission import HumanoidMission
+  m = mujoco.MjModel.from_xml_path(str(Path(__file__).resolve().parents[1] / "models/humanoid.xml"))
+  d = mujoco.MjData(m)
+  mujoco.mj_forward(m, d)
+  mission = HumanoidMission(m, d, sensors="cameras")
+  assert mission.plugged_by is None, "no dock has put its plug in"
+  mission.plugged_in = lambda: True
+  body = _walker(mission)
+  assert not body._back_the_way_in([(-0.091, 0.0)], 0.0)
+  mission.plugged_by = "dock"                     # ...as its dock sets it
+  assert body._back_the_way_in([(-0.091, 0.0)], 0.0)
 
 
 def test_a_step_back_the_way_it_came_in_still_keeps_off_the_other_robot():

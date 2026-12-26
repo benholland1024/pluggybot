@@ -1890,7 +1890,8 @@ class HumanoidBody(Body):
     """With no LIDAR (#837): does a step the unplug asks (`way_in`) of these
     `walks` after `turn` go back the way it came in to its seat, unseen as it
     is? Its plug in as the step begins (`charging`), put in by its dock
-    (`plugged_by`: a redock's was put in from wherever it stood), no turn
+    (`plugged_by`: a redock's was put in from wherever it stood, and None
+    is no dock's), no turn
     taken (`TURN_STOP_RAD`), each walk within `STEP_VIEW_RAD` of straight
     back, and `PLUGGED_BACK_M` at most in all -- and the unplug gives it
     only while its earlier steps given it leave room (`charge._unseen_left`). Never asked for another step: after a

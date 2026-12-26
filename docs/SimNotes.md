@@ -18013,7 +18013,9 @@ again from where it stands, the dock's clock kept) given the way in, though
 no way in need lie behind where it stood. Only a plug its dock put in has it
 now (`HumanoidMission.plugged_by`, kept beside `pluggedT` across a restart;
 a save from before reads the dock): after a redock the unplug's step back
-is refused unseen, as before F3.
+is refused unseen, as before F3, and so it is for a plug no dock put in
+(None until one does, kept so across a restart: `station_spike.py --seats`
+sets the robot on its seat and plugs it in there by hand).
 
 ## Debugging workflow that worked
 

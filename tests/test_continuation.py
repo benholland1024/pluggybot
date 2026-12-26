@@ -1729,6 +1729,17 @@ def test_the_station_is_part_way_while_its_plug_is_in_a_hand():
     assert read == [{"pluggybot"}], "read every robot's pads"
 
 
+def test_what_put_a_plug_in_comes_back_as_saved_and_a_save_from_before_reads_the_dock():
+  """#837's F3: a robot no dock plugged in (`plugged_by` None) stays so
+  across a restart, never given the dock's way in; a save written before
+  the field reads the dock, as it did."""
+  from pluggybot.humanoid.mission import kept_plugged_by
+  assert kept_plugged_by({"pluggedBy": None}) is None
+  assert kept_plugged_by({}) == "dock"
+  assert kept_plugged_by({"pluggedBy": "redock"}) == "redock"
+  assert kept_plugged_by({"pluggedBy": "dock"}) == "dock"
+
+
 def test_the_pair_carries_on_both_robots_from_one_saved_world(tmp_path):
   """The deployed shape (issue #181): one world, two robots, ONE save --
   both packs, both poses, both maps, keyed by each robot's root -- and the
