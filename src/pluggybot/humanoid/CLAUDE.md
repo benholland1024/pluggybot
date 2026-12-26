@@ -825,7 +825,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   seeing 3 m, a robot whose map was dropped walked the long way round after
   every charge, and one that kept it walked the long way home once, missing
   home in 6 of 20 one-lap draws against drop's 2 (the judges' bar: drop's
-  less 1). ⚠ Only on axes taught BEFORE the fix that keep through it, a move
+  less 1). ⚠ `floor` keeps its floor alone (sure at most `KEPT_FLOOR`, -1.0),
+  every wall and the low layer's back to unseen: a door shut by walls two
+  beliefs laid was lies' long way home (not yet judged). ⚠ Only on axes
+  taught BEFORE the fix that keep through it, a move
   up to `KEEP_FIX_MAX_M` (0.5 m; 2 of 114 measured dock fixes past it) and a
   turn under `KEEP_FIX_MAX_RAD` (2 deg; dock turns measured 0.0-1.2): the
   map is never turned nor moved. ⚠ The lost search's fix, one past a bound,

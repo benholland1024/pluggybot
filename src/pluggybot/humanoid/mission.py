@@ -108,8 +108,14 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 HOLD_AFTER_S = 30.0
 
 #: What a camera robot's dock fix may do with its map
-#: (`HumanoidMission.fix_keeps`): `drop` it or leave it as it `lies`.
-FIX_KEEPS = ("drop", "lies")
+#: (`HumanoidMission.fix_keeps`): `drop` it, leave it as it `lies`, or keep
+#: its `floor` and forget its walls (`keep_map`).
+FIX_KEEPS = ("drop", "lies", "floor")
+#: The floor a `floor` fix keeps, in log-odds, at most this sure: kept at
+#: the clamp (-5) a wall the drifted floor runs into (0.05-0.25 m) took ~7
+#: hits to lay (`L_OCC` 0.85); here 2, and still floor to the planner
+#: (`FREE_THRESH` -0.5).
+KEPT_FLOOR = -1.0
 
 #: THE DEPTH CAMERA'S OBSTACLES: a point this high over the floor, and no
 #: higher, is something the body walks into -- over a foot's clearance
@@ -581,9 +587,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   ODO_S = 0.01
   #: With no LIDAR, what the dock's fix that moves the belief does with the
   #: map (`HumanoidBody._fix_at`, `FIX_KEEPS`): `drop` it, as under the
-  #: LIDAR, or leave it as it `lies` (`keep_map`); an instrument's switch.
-  #: Lies did not pass the judges (SimNotes, "A station's fix keeps the
-  #: camera robot's map"): ⚠ `drop` stays the default.
+  #: LIDAR, leave it as it `lies`, or keep its `floor` (`keep_map`); an
+  #: instrument's switch. Lies did not pass the judges (SimNotes, "A
+  #: station's fix keeps the camera robot's map"): ⚠ `drop` stays the
+  #: default.
   fix_keeps = "drop"
   #: ...and what the last kept fix kept (`keep_map`), for an instrument.
   map_kept: dict | None = None
@@ -1014,9 +1021,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def keep_map(self) -> dict:
     """With no LIDAR (#837), a dock's fix that moved the belief and keeps
-    the map (`HumanoidBody._fix_at`, `fix_keeps` = `lies`) leaves it, and
-    the places on it, as they lie: the belief moves and the map stays. What
-    it kept, for an instrument (`map_kept`)."""
+    the map (`HumanoidBody._fix_at`, `fix_keeps` not `drop`) leaves it, and
+    the places on it, as they lie: the belief moves and the map stays --
+    under `floor` its floor alone (`KEPT_FLOOR`), every wall and the low
+    layer's back to unseen: a wall the old belief laid and one the new lays
+    shut a door between them. What it kept, for an instrument
+    (`map_kept`)."""
+    if self.fix_keeps == "floor":
+      np.clip(self.grid.grid, KEPT_FLOOR, 0.0, out=self.grid.grid)
+      np.minimum(self.low, 0.0, out=self.low)
+      self.wall_walk[...] = -np.inf
     self.map_kept = {"how": self.fix_keeps, "cells": int((self.grid.grid > OCC_THRESH).sum())}
     return self.map_kept
 

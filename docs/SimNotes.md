@@ -17666,11 +17666,28 @@ line (drop's arrivals less 2) by a walk; on judge 5's walk home it arrived
 by two reviews (forward, unknown below seen, the low layer's largest, a
 hole filled from its own look-back); the code is at ebc1b566.
 
+**Why lies went the long way.** Both switches begin the walk home with the
+same 16 m plan north over the unseen strip. Where that line meets the
+wall, 22-35 s in, drop turned east, the true way (38 m: the corridor at x
+10.5, door 10, door 8), in 17 of 20 walks, and lies turned west, round the
+house, in 14. On lies' map that way was shut in 15 of the 16 draws whose
+fix kept it: the corridor by walls laid on the morning's legs 0.05-0.10 m
+off, the doors by jambs 0.16-0.25 m off, a door's two jambs laid by two
+beliefs and both grown by the keep-off. Drop had not seen that ground since
+its fix, so to it the way was open. The cut was not a wall: two lies walks
+went east through it and arrived in 106 s, re-seeing it open. Walks that
+turned west never came back to look, and the two with no route stood on
+the west side with every way in shut on their maps, doors 8 and 10 laid
+again on that same walk at the belief of the day. A third switch,
+`floor`, keeps the floor and forgets every wall at the kept fix, so a
+door is laid by one belief only.
+
 **What is true now.** Under the cameras a switch lets the dock's fix keep
-the map as it lies; `drop`, the default, drops it as under the LIDAR. Kept,
-the walks after a charge are as quick as the LIDAR's, and the first walk
-home after the first kept fix goes round the west side of the house and,
-within its budget, missed home in 6 of 20 one-lap draws against drop's 2.
+the map as it lies, or its floor alone (`floor`, not yet judged); `drop`,
+the default, drops it as under the LIDAR. Kept as it lies, the walks after
+a charge are as quick as the LIDAR's, and the first walk home after the
+first kept fix goes round the west side of the house and, within its
+budget, missed home in 6 of 20 one-lap draws against drop's 2.
 
 ## Debugging workflow that worked
 
