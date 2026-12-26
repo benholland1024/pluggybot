@@ -17145,32 +17145,43 @@ every posture). Under "lidar" nothing reads any of it.
   station's own `SEAT_HELD_M`, 0.54 m) off a robot standing, with no LIDAR,
   not the 0.65 m disc. With the other robot 0.62-0.68 m from the seat (the
   mall's station) every seat step was refused by the disc -- the robot crept
-  2-5 mm a step and ended "not lined up" 0.11-0.36 m short -- while the
-  station's rule for a held seat let it in; with the camera's placement a few
-  cm nearer than the truth that was every flight, and now each docks. ⚠
-  Between 0.54 and about 0.61 m a charge still neither waited nor lined up:
-  the keep runs from the stepper's middle to where the camera PLACES the
-  other (0.05-0.28 m off at the seat steps), never from the seat, and the
-  wait's points (0.50 m round each) held nothing there. 48 flights with the
-  other robot 0.45-0.60 m from the seat touched nothing and fell nowhere; at
-  0.55-0.60 m 7 of the 20 that went on to the seat plugged in. So (B49) the
-  station is held while a step from the standoff to where the steps aim
-  would be refused for a robot (`Body.seat_kept`: the steps' own keep in
-  closed form, `body.kept_on_way`; from the standoff because a wait or a
-  choice of station asks it from elsewhere), and a dock whose last step was
-  refused for it anyway (begun off the standoff, or by the camera's returns)
-  and is not lined up where that step left it holds it while that robot's
-  word moves under 0.10 m from where it was at that step and it is neither
-  down nor dead (`seat_refused`, `HubLifecycle._seat_held_by`; stopped at
-  the first refusal, a mall dock whose later step went in never plugged in,
-  its station then held "right in front of" the seat, which is never asked;
-  held for any step refused, a dock whose later steps went and did not line
-  up, #572's case, would wait instead of going again): waited for, one at rest
-  asked off, in the words a wait on the way in had ("by the charging
-  station"), the station said free once a trip for one holder and place
-  (each refusal and its wait gone round said it again: 924 times in one
-  bound on the stub). Never by one down or dead, as #731. Under "lidar" the
-  disc stands, and so does its failure at 0.62-0.65 m.
+  2-5 mm a step and ended "not lined up" 0.11-0.36 m short -- and now each
+  docks.
+- **The station is held while a seat step would be refused for a robot**
+  (B49): from the standoff, the steps' own keep in closed form
+  (`Body.seat_kept`, `body.kept_on_way`; from the standoff because a wait or
+  a choice of station asks it from elsewhere), and after a dock whose LAST
+  step was refused anyway (begun off the standoff, or by the camera's
+  returns) for a robot it names and that is not lined up where that step
+  left it, while that robot's word moves under 0.10 m from where it was
+  then and it is neither down nor dead (`seat_refused`,
+  `HubLifecycle._seat_held_by`): waited for, one at rest asked off, in the
+  words a wait on the way in had ("by the charging station"). Before it, with
+  the other robot 0.54 to about 0.61 m from the seat, a charge neither waited
+  nor lined up: the wait held only within 0.50 m of its points (the standoff,
+  the way in, the seat), while the keep runs from the stepper's middle to
+  where the camera PLACES the other (0.05-0.28 m off at the seat steps); at
+  0.55-0.60 m 7 of the 20 flights that went on to the seat plugged in. The
+  steps go on past a refusal and the last
+  decides: stopped at the first, a mall dock whose later step would have gone
+  in never plugged in; held for any step refused, a dock whose later steps
+  went in and did not line up (#572's case) would wait instead of going
+  again. Never by one down or dead, as #731. The station is said free once a
+  trip for one holder and place (each refusal and its wait gone round said
+  it again: 924 times in one bound on the stub). Measured (the near-spot
+  probe, robot 2 put 0.45-0.60 m from the seat of the house's and the mall's
+  stations, drift 0 and d, three draws: 48 flights at 7ce6bcf3): 22 plugged
+  in (15 after the other robot, asked, stepped aside; 7 at 0.60 m with no
+  ask), and 26 waited to the flight's end, never asked -- 23 with the other
+  placed within 0.50 m of the seat ("right in front of" it, which #346 never
+  asks), 3 held "by" it from the standoff and then placed from the waiting
+  spot 0.17-0.23 m across the camera's ray, within 0.50 m of the seat. None
+  ended "not lined up"; no touch, no fall; the pair set's 180 flights row for
+  row as before (the rule never acts there). Asking a robot on the seat with
+  its plug out as well (a probe's switch, not built): 48 of 48. Under "lidar"
+  the disc stands, and so does its gap: in the same probe 2 of 48 plugged in
+  (18 waited for one placed within 0.50 m of the seat, 28 ended "not lined
+  up").
 
 **Measured offline** (`pair_scenes.py --frames` on the development scenes at a
 build with no detector, whose split is the label; cameras, drift 0 and d,
@@ -17199,7 +17210,12 @@ not, head-on the robot coming found the other 1.2-2.0 m off and turned
 before either held, and at the house's station the seat step's keep let it
 in (above). Within 3 m a sighting places the other 0.065 m off at the median (0.11
 at the 90th percentile at drift 0, 0.16 at d), the offset carries it 0.14-0.15
-m (0.20, 0.23), and at drift d the word alone 0.65 m (1.0).
+m (0.20, 0.23), and at drift d the word alone 0.65 m (1.0). On the camera
+head (both robots with no LIDAR on the body: `pair_scenes.py --head
+cameras`; `~/pluggybot-training/batches/b50-head`) the development flights
+passed 21/24 and 23/24 against 23/24 and 22/24 on the LIDAR's head, with no
+touch or fall; its one new failure is a taught track re-taught by one frame
+(below).
 
 **A hand's look.** A robot first seen in a hand move's look (`look_round`, one
 frame) is named by nothing until three frames hold it, so the arm kept off no
@@ -17219,13 +17235,24 @@ cluster and is not found (mapped, unless it is plugged in). A word off by more
 than the gate with no fall said (a slide, a pressed step, a robot lost) is
 not ruled: the pair instrument counts the cells it lays (`leakCells`). A robot
 beside or behind the camera is never seen: placed at its word and the last
-offset (task 3, coverage). Before any track exists a robot 3 m off or more
-is laid in the map (head-on: 103 of the 142 cells robot 1 left in robot 2's).
+offset. One ahead is found where the D435's 3 m range first holds it
+(3.3-3.5 m pelvis to pelvis in every development scene, where the camera's
+cone held it up to 7 m off), its track taught a median 0.32 m nearer (0.86 at
+the 90th percentile; head-on's robot 2 at 1.3-1.5 m in 4 of 6), and until
+then it is laid in the map: 0-97 cells a scene and drift over three draws,
+which changed no development result. Nothing measures one laid into a map
+that outlives the meeting.
 The keep for a missed frame keeps what stands beside the robot off the map
 too (at the door 48 cells of the jamb, 19 never laid by the flight's end). A
 still thing in the gate of a robot whose word walks under 0.10 m over the
 run (resting, just stopped, slower than about 0.35 m/s) still teaches, and a
-correction of the other's belief under 0.3 m reads as a walk. With a third
+correction of the other's belief under 0.3 m reads as a walk. A TAUGHT track
+is taught again by one frame (`PeerTrack.saw`: the three frames and the
+still-thing test guard a first sighting only): on the camera head at the
+mall's station (drift 0, draw 0) robot 1, turning from the seat with robot
+2 out of view inside its gate, named the station's charger box for it, the
+place jumped from 0.15 to 0.96 m off its body, and robot 1 waited the last
+228 s for a robot "right in front of" the seat, never asked. With a third
 robot each gate is its own word's:
 two bodies in one gate are the ambiguity (neither taken, both off the map),
 and a re-anchor needs one robot alone unaccounted; so it holds where the
