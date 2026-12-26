@@ -599,7 +599,7 @@ def test_a_station_look_that_agrees_with_the_belief_closes_the_window():
   from pluggybot.humanoid.body import HumanoidBody
   closed = []
   me = NS(_station=NS(yaw=0.0, to_world=lambda lx, ly: (lx, ly)), pose=(1.0, 0.5, 0.0),
-          mission=NS(_close_placing=closed.append))
+          mission=NS(_close_placing=closed.append, views_fixed=lambda before, after: None))
   assert HumanoidBody._fix_at(me, NS(x=0.0, y=0.0, yaw=0.0)) is None
   assert closed == ["station"]
 
