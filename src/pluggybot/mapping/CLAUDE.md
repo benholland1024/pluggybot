@@ -243,6 +243,13 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ **Nothing is laid into the map while a window is open** (`_fold_map`):
   laid at the belief the get-up moved, every wall seen went in twice
   (450-1,000 cells a fall until a fix dropped the map).
+- ⚠ **A window's wall point stands above the frame's OWN floor, never above
+  the IMU's level** (`placing.above_floor`, in `_placing_step` alone): a
+  get-up leaves the attitude 1.5-3 deg off, the floor 2-4 m out then reads in
+  the wall band, and a fit on it moved a belief 0.25 m the wrong way. A frame
+  with fewer than `FLOOR_MIN_N` floor points gives the window nothing. ⚠ The
+  map (`_fold_map`), the walls' heading and the planner's layer still level
+  by the IMU alone.
 - ⚠ **The belief moves only along a way the fit fixes** (`Window._judge`:
   the peak's spread under `TIGHT_SD_M`, no rival over `RIVAL_SHARE` further
   than `RIVAL_AXIS_M` along it, `MIN_ON_WALLS` points on walls, the best not

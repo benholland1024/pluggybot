@@ -17344,6 +17344,27 @@ window fixed nothing until its bound. The move is a measured constant of this
 body's get-up from a back fall, gated on the get-up being of that kind by
 what the robot itself reads.
 
+**The floor read as wall after a get-up.** The IMU's attitude (a
+complementary filter, `imu.TAU_S` 1 s) is pulled off by the tumble's knocks
+and held off by the first steps after the stand: over ten short falls the
+level frames were 2.0-2.75 deg off in the first two seconds and still up to
+1.5-2.0 deg off at eight, against 0.5 deg (median) and 1.1 (95th) for the
+same walk before the push. Levelled 2 deg off, floor 2-4 m out stands 0.08 m
+or more high, in the wall band: a typical get-up's first frames (lane, draw
+2) were wall points every one, and the fit on them moved a belief its
+get-up's move had left 0.07 m from the truth 0.25 m the wrong way; an
+untypical one's single frame put 491 floor points into a window holding 29,
+and the wide fit matched them to an alias. Waiting for the attitude to
+settle does not cure it (the error does not come back to the walk's within
+eight seconds), nor does a tolerance on the slope of the floor the frame
+holds (low furniture tilted a plane fitted once 1.8 deg on a robot at rest;
+refitted, any tolerance passing the good frames kept a share of the fake
+walls). Measured above the frame's own floor -- a plane through its points
+under 0.20 m, 0.6-4 m out, fitted again on those within 0.03 m of the first
+-- the window's wall points kept 0 of 11,147 fake ones after the stands and 0
+of 5,223 in plain walking, and lost 0.06 % and 0.5 % of the real. The map,
+the walls' heading and the planner's layer still level by the IMU alone.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

@@ -930,8 +930,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     both ways are fixed or at its bound."""
     win, t = self.placing, float(self._frame_t)
     x, y, th = self.pose
-    z = points[:, 2] if len(points) else np.zeros(0)
-    wall = points[(z >= LOW_MIN_Z) & (z <= LOW_MAX_Z), :2] if len(points) else np.zeros((0, 2))
+    # ...above the frame's own floor (`placing.above_floor`): above the IMU's
+    # level, a get-up's first frames' floor was wall
+    wall = placing.above_floor(points, LOW_MIN_Z, LOW_MAX_Z)[:, :2]
     if len(wall):
       c, s = math.cos(th), math.sin(th)
       win.add(np.stack([x + c * wall[:, 0] - s * wall[:, 1], y + s * wall[:, 0] + c * wall[:, 1]], axis=1))

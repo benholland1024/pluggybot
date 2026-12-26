@@ -90,6 +90,42 @@ BOUND_S = 60.0
 #: of the eye.
 FIELD_PAST_M = 5.0
 CELL_M = 0.05
+#: A WALL POINT STANDS ABOVE THE FRAME'S OWN FLOOR, never above the IMU's
+#: level (`above_floor`): a get-up pulls the attitude 1.5-3 deg off and its
+#: first steps hold it 1-2 deg off for 8 s and more, and floor 2-4 m out so
+#: levelled reads 0.08 m high, the wall band -- a typical get-up's first
+#: frames were wall points every one, and the fit on them moved a belief 0.07
+#: m from the truth 0.25 m the wrong way (C71, lane, draw 2). The floor: a
+#: plane through the levelled points under `FLOOR_FIT_Z`, `FLOOR_NEAR_M` to
+#: `FLOOR_FAR_M` out, fitted again on those within `FLOOR_KEEP_M` of it
+#: (fitted once, low furniture tilted it 1.8 deg at rest); a frame with fewer
+#: than `FLOOR_MIN_N` floor points gives the window nothing. MEASURED on ten
+#: falls: 0 of 11,147 fake wall points kept, 0.06 % of the real lost.
+FLOOR_FIT_Z = 0.20
+FLOOR_NEAR_M, FLOOR_FAR_M = 0.6, 4.0
+FLOOR_KEEP_M = 0.03
+FLOOR_MIN_N = 30
+
+
+def above_floor(points: np.ndarray, low: float, high: float) -> np.ndarray:
+  """A level frame's points (x, y, z: its level frame, z over the floor its
+  legs stand on) standing `low` to `high` above the floor the frame itself
+  holds (`FLOOR_FIT_Z`), their z so measured; none where it holds too little
+  floor."""
+  none = np.zeros((0, 3))
+  if not len(points):
+    return none
+  z = points[:, 2]
+  r = np.hypot(points[:, 0], points[:, 1])
+  floor = (z < FLOOR_FIT_Z) & (r >= FLOOR_NEAR_M) & (r <= FLOOR_FAR_M)
+  a =np.column_stack([np.ones(len(points)), points[:, 0], points[:, 1]])
+  plane = np.linalg.lstsq(a[floor], z[floor], rcond=None)[0]
+  floor &= np.abs(z - a @ plane) < FLOOR_KEEP_M
+  if floor.sum() < FLOOR_MIN_N:
+    return none
+  height = z - a @ np.linalg.lstsq(a[floor], z[floor], rcond=None)[0]
+  keep = (height >= low) & (height <= high)
+  return np.column_stack([points[keep, :2], height[keep]])
 
 
 def typical(seconds: float, turn_deg: float, toward_deg: float | None) -> bool:

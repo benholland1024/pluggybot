@@ -248,14 +248,55 @@ def _corner_round(m, d=2.0):
   return walls
 
 
-def _frame_of(walls, truth, z=0.4):
+def _frame_of(walls, truth, z=0.4, floor=True, pitch_deg=0.0):
   """The walls as a frame from `truth` (x, y, heading): points in its level
-  frame at height `z`."""
+  frame at height `z`, with the floor ahead of it (0.6-4 m, its own z 0) or
+  not, the whole levelled `pitch_deg` off (its far floor raised)."""
   tx, ty, th = truth
   pts = _seen(walls, (0.0, 0.0)) - (tx, ty)
   c, s = math.cos(-th), math.sin(-th)
-  return np.stack([c * pts[:, 0] - s * pts[:, 1], s * pts[:, 0] + c * pts[:, 1],
-                   np.full(len(pts), z)], axis=1)
+  out = np.stack([c * pts[:, 0] - s * pts[:, 1], s * pts[:, 0] + c * pts[:, 1],
+                  np.full(len(pts), z)], axis=1)
+  if floor:
+    fx, fy = np.meshgrid(np.arange(0.6, 4.0, 0.1), np.arange(-1.5, 1.51, 0.1))
+    out = np.concatenate([out, np.stack([fx.ravel(), fy.ravel(), np.zeros(fx.size)], axis=1)])
+  a = math.radians(pitch_deg)
+  return np.stack([out[:, 0] * math.cos(a) - out[:, 2] * math.sin(a), out[:, 1],
+                   out[:, 0] * math.sin(a) + out[:, 2] * math.cos(a)], axis=1)
+
+
+def _off_walls(points, walls):
+  """Each point's distance to the nearest of the walls' segments, m."""
+  d = np.full(len(points), np.inf)
+  for (x0, y0), (x1, y1) in walls:
+    a, b = np.array([x0, y0]), np.array([x1, y1])
+    u = np.clip(((points - a) @ (b - a)) / ((b - a) @ (b - a)), 0.0, 1.0)
+    d = np.minimum(d, np.linalg.norm(points - (a + u[:, None] * (b - a)), axis=1))
+  return d
+
+
+def test_a_wall_point_stands_above_the_frames_own_floor():
+  """`placing.above_floor`: levelled 2.5 deg off, the floor 4 m out reads
+  0.17 m high -- in the wall band -- and still none of it is a wall; the
+  walls' heights are measured from the floor the frame holds; and a frame
+  holding too little floor gives none."""
+  walls = [((2.0, -1.0), (2.0, 1.0))]
+  frame = _frame_of(walls, (0.0, 0.0, 0.0), pitch_deg=2.5)
+  level_band = (frame[:, 2] >= 0.08) & (frame[:, 2] <= 1.35)
+  assert level_band.sum() > len(_seen(walls, (0.0, 0.0))) + 100    # the premise: floor in the band
+  got = placing.above_floor(frame, 0.08, 1.35)
+  assert len(got) == len(_seen(walls, (0.0, 0.0)))
+  assert np.allclose(got[:, 0], 2.0 * math.cos(math.radians(2.5)) - 0.4 * math.sin(math.radians(2.5)))
+  assert np.allclose(got[:, 2], 0.4, atol=0.01)
+  assert not len(placing.above_floor(_frame_of(walls, (0.0, 0.0, 0.0), floor=False), 0.08, 1.35))
+  assert not len(placing.above_floor(np.zeros((0, 3)), 0.08, 1.35))
+  # ...a low box (1 m square, 0.12 m high, 3-4 m out) tilts a plane fitted
+  # once 1.4 deg and reads as floor; fitted again near the first, all of it
+  # stands in the band
+  bx, by = np.meshgrid(np.arange(3.0, 4.0, 0.05), np.arange(0.5, 1.5, 0.05))
+  box = np.stack([bx.ravel(), by.ravel(), np.full(bx.size, 0.12)], axis=1)
+  got = placing.above_floor(np.concatenate([_frame_of(walls, (0.0, 0.0, 0.0)), box]), 0.08, 1.35)
+  assert (got[:, 0] >= 3.0).sum() == len(box)
 
 
 def test_nothing_is_laid_while_a_window_is_open(mi):
@@ -379,6 +420,23 @@ def test_a_narrow_windows_fit_on_its_edge_widens_it_and_the_next_places(mi):
   mi._frame_t += placing.FIT_EVERY_S
   mi._placing_step(frame)
   assert mi.placing is None and math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.051
+
+
+def test_a_frame_levelled_off_gives_the_window_its_walls_and_none_of_its_floor(mi):
+  """`_placing_step` as a get-up's attitude is 2.5 deg off, its far floor in
+  the wall band (C71, lane, draw 2: a typical get-up's first frames were
+  wall points every one, and the fit on them moved the belief 0.25 m the
+  wrong way): the window gathers the walls alone; from a frame holding no
+  floor, nothing."""
+  walls = _corner_round(mi)
+  win = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, float(mi.data.time), mi.walked_m)
+  mi.placing, mi._frame_t = win, float(mi.data.time)
+  mi._placing_step(_frame_of(walls, mi.pose, pitch_deg=2.5))
+  assert len(win.points) >= 150 and _off_walls(win.points, walls).max() <= 0.05
+  win = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, float(mi.data.time), mi.walked_m)
+  mi.placing = win
+  mi._placing_step(_frame_of(walls, mi.pose, floor=False))
+  assert not len(win.points)
 
 
 def test_the_window_ends_at_its_bound_and_a_lost_map_ends_it(mi):
