@@ -39,7 +39,8 @@ belief event with the error before and after it (one that moved the belief
 AWAY from the truth is a wrong take).
 
 `--fall PLACE` fells the robot where its truth crosses a gate (`FALLS`, the
-instrument's shove: nothing the robot reads), `--laps N` flies the chain N
+instrument's shove: nothing the robot reads; `PLACE:WAYNS`, e.g.
+`door:front60`, another push there), `--laps N` flies the chain N
 times on one kept map, `--restart-after I` saves the world after leg I and
 carries on from the save in a world built afresh (#837 lane C, task 4).
 
@@ -112,6 +113,29 @@ FALLS = {
 }
 SHOVE_STEP_NS, SHOVE_TRIES = 10.0, 5
 SHOVE_WAYS = {"front": (1.0, 0.0), "back": (-1.0, 0.0), "left": (0.0, 1.0), "right": (0.0, -1.0)}
+
+
+def fall_of(spec: str) -> tuple:
+  """`FALLS`'s (leg, gate, way, ns) for `PLACE`, or for `PLACE:WAYNS` its
+  place with that push (`door:front60`); ValueError for anything else."""
+  place, _, push = spec.partition(":")
+  if place not in FALLS:
+    raise ValueError(f"no fall place {place!r}")
+  leg, gate, way, ns = FALLS[place]
+  if push:
+    way = next((w for w in SHOVE_WAYS if push.startswith(w)), None)
+    if way is None:
+      raise ValueError(f"no push way in {push!r}")
+    ns = float(push[len(way):])
+  return leg, gate, way, ns
+
+
+def _fall_arg(spec: str) -> str:
+  try:
+    fall_of(spec)
+  except ValueError as e:
+    raise argparse.ArgumentTypeError(str(e)) from None
+  return spec
 SHOVE_S, SHOVE_WAIT_S = 0.1, 3.0
 #: How long the restart holds the robots for its save to be one the served
 #: keeper would take (`_save_ready`), sim s: past it the save is taken as the
@@ -150,7 +174,7 @@ class Shove:
 
   def __init__(self, me, rec, place: str):
     self.me, self.rec, self.place = me, rec, place
-    self.leg, self.gate, way, ns = FALLS[place]
+    self.leg, self.gate, way, ns = fall_of(place)
     self.tries = [(way, ns + SHOVE_STEP_NS * j) for j in range(SHOVE_TRIES)]
     pre = me.body.handle.prefix
     self.trunk = me.model.body(pre + "waist_yaw_link").id
@@ -354,9 +378,9 @@ def _save_ready(lives, landing: Landing) -> list[str]:
 
 def stem(arm: str, held: str, k: int, fall: str | None = None, laps: int = 1,
          restart_after: int | None = None, charge: bool = True) -> str:
-  """A flight's files' name: `long.ARM.HELD.K`, then `.fall-PLACE` or
+  """A flight's files' name: `long.ARM.HELD.K`, then `.fall-PLACE[-WAYNS]` or
   `.lapsN` (`nc`: no charge leg; `rI`: restarted after leg I)."""
-  tag = (f".fall-{fall}" if fall else "") + (f".laps{laps}" if laps > 1 else "") + ("" if charge else "nc")
+  tag = (f".fall-{fall.replace(':', '-')}" if fall else "") + (f".laps{laps}" if laps > 1 else "") + ("" if charge else "nc")
   return f"long.{arm}.{held}.{k}{tag}" + (f"r{restart_after}" if restart_after is not None else "")
 
 
@@ -420,7 +444,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "commit": sr.commit(), "world": sr.WORLD, "start": start, "end": None, "tolM": 0.5,
                     "budgetS": budget, "legs": [list(x) for x in legs], "legBudgetsS": [round(b, 1) for b in legs_s],
                     "chargeHoldS": CHARGE_HOLD_S, "standS": sr.STAND_S, "sampleS": sr.SAMPLE_S,
-                    "fall": None if not fall else dict(zip(("leg", "gate", "way", "ns"), FALLS[fall])),
+                    "fall": None if not fall else dict(zip(("leg", "gate", "way", "ns"), fall_of(fall))),
                     "laps": laps, "restartAfter": restart_after, "charge": charge,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"]})
   maps: dict = {}
@@ -712,8 +736,8 @@ def main() -> None:
   ap.add_argument("--jobs", type=int, default=1, help="flights at once, each its own process")
   ap.add_argument("--out", default=None, help="DIR: a trace and its maps a flight")
   ap.add_argument("--legs", type=int, default=0, help="fly only the first N legs (to try it)")
-  ap.add_argument("--fall", nargs="+", default=[None], choices=[None, *FALLS],
-                  help="fell the robot at these places (`FALLS`), a flight each")
+  ap.add_argument("--fall", nargs="+", default=[None], type=_fall_arg,
+                  help="fell the robot at these places (`FALLS`; PLACE:WAYNS another push there), a flight each")
   ap.add_argument("--laps", type=int, default=1, help="the chain this many times on one kept map")
   ap.add_argument("--restart-after", type=int, default=None, metavar="I",
                   help="save the world after leg I's end and carry on from it in a world built afresh")

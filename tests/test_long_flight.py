@@ -187,6 +187,21 @@ def test_a_fall_and_a_restart_in_one_flight_are_refused_before_anything_is_built
   assert not built and not list(tmp_path.iterdir())
 
 
+def test_a_fall_names_its_place_or_its_place_and_another_push():
+  """`--fall door:front60` (C71's refusal falls): the door's leg and gate,
+  that push; its files named apart; anything else refused."""
+  import pytest
+  leg, gate, _, _ = lf.FALLS["door"]
+  assert lf.fall_of("door") == lf.FALLS["door"]
+  assert lf.fall_of("door:front60") == (leg, gate, "front", 60.0)
+  assert lf.fall_of("door:back72.5") == (leg, gate, "back", 72.5)
+  for bad in ("attic", "door:up60", "door:front", "door:frontx"):
+    with pytest.raises(ValueError):
+      lf.fall_of(bad)
+  assert lf.stem("cameras", "torques", 3, "door:front60") == "long.cameras.torques.3.fall-door-front60"
+  assert lf.stem("cameras", "torques", 3, "door") == "long.cameras.torques.3.fall-door"
+
+
 def _keeper_fakes(monkeypatch):
   from pluggybot import continuation
   moving: dict = {}
