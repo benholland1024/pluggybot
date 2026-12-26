@@ -38,6 +38,11 @@ seen and those its walls shut (raw, and as the planner grows them), and every
 belief event with the error before and after it (one that moved the belief
 AWAY from the truth is a wrong take).
 
+`--fall PLACE` fells the robot where its truth crosses a gate (`FALLS`, the
+instrument's shove: nothing the robot reads), `--laps N` flies the chain N
+times on one kept map, `--restart-after I` saves the world after leg I and
+carries on from the save in a world built afresh (#837 lane C, task 4).
+
     MUJOCO_GL=osmesa uv run python scripts/long_flight.py --arm lidar cameras --k 0 1 2 --jobs 6 --out DIR
     uv run python scripts/long_flight.py --score DIR
 """
@@ -86,12 +91,99 @@ TRUE_TOP_M = 0.05
 #: A wall cell this far from every true obstacle and within `COPY_M` of one is
 #: a copy laid beside it; past `COPY_M`, a phantom, m.
 OFF_M, COPY_M = 0.15, 0.60
+#: Where the instrument fells the robot (`--fall`, #837 lane C task 4): on
+#: walk leg NAME, the step its TRUTH first crosses the gate (a segment, m), a
+#: shove toward WAY in the robot's own frame, NS N*s (`humanoid_spike.shove`'s:
+#: a force at its root for `SHOVE_S`) -- and where the body's watch counts no
+#: fall within `SHOVE_WAIT_S`, the next of `SHOVE_TRIES`. The instrument's, as
+#: the judge is: nothing the robot reads. Each place on both stacks' walks in
+#: c70-legs. MEASURED (smoke, k 0, cameras): front 55 at the door, walking,
+#: fells nothing; left 70 fells it.
+FALLS = {
+  "door": ("s_store", ((16.6, 1.5), (16.6, 4.5)), "left", 70.0),     # just inside the facility's west door
+  "lane": ("d_shop", ((13.0, -4.0), (16.0, -4.0)), "right", 70.0),   # the street, by the facility's west wall
+  "open": ("s_park", ((5.0, -20.0), (5.0, -14.0)), "left", 70.0),    # the park: walls 5 m off and more
+}
+SHOVE_TRIES = (("back", 80.0), ("right", 90.0), ("left", 100.0), ("front", 110.0))
+SHOVE_WAYS = {"front": (1.0, 0.0), "back": (-1.0, 0.0), "left": (0.0, 1.0), "right": (0.0, -1.0)}
+SHOVE_S, SHOVE_WAIT_S = 0.1, 3.0
 
 
 def _end_of(name: str) -> tuple[float, float]:
   if name == "home":
     return sr.STARTS[1][:2]
   return tuple(sr.ROUTES[name].end)
+
+
+def lapped(laps: int) -> tuple:
+  """The chain `laps` times on one kept map (`--laps`): the explore once,
+  then every later leg again from home."""
+  return LEGS + LEGS[1:] * (laps - 1)
+
+
+def _crossed(p, q, a, b) -> bool:
+  """Whether the step p -> q crosses the segment a-b."""
+  def side(o, u, v):
+    return (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0])
+  return (side(a, b, p) * side(a, b, q) <= 0 and side(p, q, a) * side(p, q, b) <= 0
+          and (p[0] != q[0] or p[1] != q[1]))
+
+
+class Shove:
+  """The instrument's fall (`FALLS`), a step hook: armed on its leg
+  (`leg_began`), it pushes the robot's root once the truth crosses the
+  gate, `SHOVE_S` long, and again with the next of `SHOVE_TRIES` every
+  `SHOVE_WAIT_S` the body's watch counts no fall; a `shove` row each, with
+  the truth and the belief, and `fellAfter` once it fell."""
+
+  def __init__(self, me, rec, place: str):
+    self.me, self.rec, self.place = me, rec, place
+    self.leg, self.gate, way, ns = FALLS[place]
+    self.tries = [(way, ns), *SHOVE_TRIES]
+    self.root = me.model.body(me.root).id
+    self.armed, self.left, self.prev, self.n, self.next_t, self.falls0 = False, 0, None, 0, None, None
+
+  def leg_began(self, name: str) -> None:
+    self.armed, self.prev = self.n == 0 and name == self.leg, None
+
+  def _push(self) -> None:
+    way, ns = self.tries[self.n]
+    self.n += 1
+    tx, ty, th = self.me.body.true_pose()
+    bx, by, bth = self.me.body.pose
+    u, f = SHOVE_WAYS[way], ns / SHOVE_S
+    c, s = math.cos(th), math.sin(th)
+    self.me.data.xfrc_applied[self.root, :3] = [f * (c * u[0] - s * u[1]), f * (s * u[0] + c * u[1]), 0.0]
+    self.left = int(round(SHOVE_S / self.me.model.opt.timestep))
+    self.next_t = float(self.me.data.time) + SHOVE_WAIT_S
+    self.rec.trace.write(e="shove", t=self.rec.now(), place=self.place, way=way, ns=ns, n=self.n,
+                         truth=[round(tx, 4), round(ty, 4), round(th, 5)],
+                         belief=[round(bx, 4), round(by, 4), round(bth, 5)])
+
+  def __call__(self) -> None:
+    if self.left:
+      self.left -= 1
+      if not self.left:
+        self.me.data.xfrc_applied[self.root, :3] = 0.0
+      return
+    if self.next_t is not None:
+      if self.me.body.falls != self.falls0:
+        self.rec.trace.write(e="fellAfter", t=self.rec.now(), tries=self.n)
+        self.next_t = None
+      elif self.me.data.time >= self.next_t:
+        if self.n < len(self.tries):
+          self._push()
+        else:
+          self.rec.trace.write(e="fellAfter", t=self.rec.now(), tries=self.n, fell=False)
+          self.next_t = None
+      return
+    if not self.armed:
+      return
+    tx, ty, _ = self.me.body.true_pose()
+    if self.prev is not None and _crossed(self.prev, (tx, ty), *self.gate):
+      self.armed, self.falls0 = False, self.me.body.falls
+      self._push()
+    self.prev = (tx, ty)
 
 
 def _budget(prev: tuple[float, float], end: tuple[float, float]) -> float:
@@ -111,7 +203,8 @@ def _planned(legs: tuple) -> list[float]:
   return out
 
 
-def _chain(me, rec, maps: dict, legs: tuple, given: list):
+def _chain(me, rec, maps: dict, legs: tuple, given: list, lo: int = 0, hi: int | None = None,
+           shove: Shove | None = None):
   """The legs, one after the other, whatever each ended in. A walk's budget
   is the longer of its planned one and the one from where the robot truly
   stands as it begins (the instrument's own clock, never the belief under
@@ -119,9 +212,14 @@ def _chain(me, rec, maps: dict, legs: tuple, given: list):
   and from the robot alone, the park's walk from the mall's station cut two
   of judge2's arrivals. Each leg's goes into `given` as it begins, the
   flight's bound their sum; a leg the bound closes still writes its end,
-  result "budget" (`_leg_end`)."""
+  result "budget" (`_leg_end`). Only legs `lo` to `hi` (a restart's halves),
+  numbered as in the whole; each leg row says its lap (`lapped`)."""
   planned = _planned(legs)
   for i, (kind, name) in enumerate(legs):
+    if i < lo or (hi is not None and i >= hi):
+      continue
+    if shove is not None:
+      shove.leg_began(name)
     t0 = float(me.data.time)
     budget = planned[i]
     if kind == "walk":
@@ -129,7 +227,8 @@ def _chain(me, rec, maps: dict, legs: tuple, given: list):
       tx, ty, _ = me.body.true_pose()
       budget = max(budget, _budget((tx, ty), end))
     given.append(budget)
-    rec.trace.write(e="leg", i=i, kind=kind, name=name, t=rec.now(), budgetS=round(budget, 1))
+    lap = 0 if i < len(LEGS) else 1 + (i - len(LEGS)) // (len(LEGS) - 1)
+    rec.trace.write(e="leg", i=i, kind=kind, name=name, lap=lap, t=rec.now(), budgetS=round(budget, 1))
     words, result = "", "budget"
     try:
       if kind == "explore":
@@ -193,16 +292,59 @@ def _events(me, rec, seen: int) -> int:
   return max([seen] + [r["seq"] for r in events])
 
 
-def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques") -> pathlib.Path:
-  """One flight: the trace and its maps (the module's doc); `legs` the
-  first of `LEGS` (all of them, but to try the instrument); `held` the
-  planted sole's corner the cameras' odometry holds: `torques`, nearest its
-  centre of pressure, or `lowest`, as before (`odometry.ANKLES`)."""
+def stem(arm: str, held: str, k: int, fall: str | None = None, laps: int = 1,
+         restart_after: int | None = None) -> str:
+  """A flight's files' name: `long.ARM.HELD.K`, then `.fall-PLACE` or
+  `.lapsN` (`rI`: restarted after leg I)."""
+  tag = (f".fall-{fall}" if fall else "") + (f".laps{laps}" if laps > 1 else "")
+  return f"long.{arm}.{held}.{k}{tag}" + (f"r{restart_after}" if restart_after is not None else "")
+
+
+def _setup(me, rec, shove_at: str | None):
+  """The recorder's hooks on `me` (and the shove's, where one is asked)."""
+  me.body.step_hooks.append(rec)
+  events = Events(me, rec)
+  me.body.step_hooks.append(events)
+  sr._watch_plans(me.body.mission, rec)
+  sr._watch_dock(me.body, rec)
+  shove = None
+  if shove_at:
+    shove = Shove(me, rec, shove_at)
+    me.body.step_hooks.append(shove)
+  return events, shove
+
+
+def _run(me, other, rec, maps, legs, given, lo, hi, shove):
+  """Legs `lo` to `hi` in one loop, bounded as the flight is: their budgets'
+  sum and `BOUND_PAST_S`, from where they begin."""
   from pluggybot import tick
+  t0 = float(me.data.time)
+  n0 = len(given)
+  routine = sr._until(_chain(me, rec, maps, legs, given, lo, hi, shove),
+                      lambda: float(me.data.time) - t0 >= sum(given[n0:]) + sr.BOUND_PAST_S)
+  result, _ = tick.run_many([(me.body.stepper, routine), (other.body.stepper, tick.result(None))],
+                            name="long", waits=[None, lambda: other.body.hold_routine(1.0)])
+  return result
+
+
+def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques",
+        fall: str | None = None, laps: int = 1, restart_after: int | None = None) -> pathlib.Path:
+  """One flight: the trace and its maps (the module's doc); `legs` the
+  first of the chain (all of them, but to try the instrument); `held` the
+  planted sole's corner the cameras' odometry holds: `torques`, nearest its
+  centre of pressure, or `lowest`, as before (`odometry.ANKLES`). `fall` a
+  place of `FALLS` the instrument fells the robot at; `restart_after` a leg
+  after whose end the world is saved, built afresh and restored, as a
+  served restart carries on (`continuation`: `capture`, `write`, `read`,
+  `begin`, `restore`, as `pair.run_pair` puts a save back), the chain going
+  on from the next leg. Each `fall` row the lifecycle made is written at the
+  end (`fallRow`)."""
+  from pluggybot import continuation
   from pluggybot.humanoid.odometry import StanceOdometry
   StanceOdometry.held_by_torques = held == "torques"
   noise = f"long/{k}"
-  path = out / f"long.{arm}.{held}.{k}.trace.jsonl.gz"
+  name = stem(arm, held, k, fall, laps, restart_after)
+  path = out / f"{name}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
   # ...the head's budgets are as planned (the run's `max_sim_time`); each
@@ -213,10 +355,14 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "commit": sr.commit(), "world": sr.WORLD, "start": start, "end": None, "tolM": 0.5,
                     "budgetS": budget, "legs": [list(x) for x in legs], "legBudgetsS": [round(b, 1) for b in legs_s],
                     "chargeHoldS": CHARGE_HOLD_S, "standS": sr.STAND_S, "sampleS": sr.SAMPLE_S,
+                    "fall": None if not fall else dict(zip(("leg", "gate", "way", "ns"), FALLS[fall])),
+                    "laps": laps, "restartAfter": restart_after,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"]})
   maps: dict = {}
   wall0 = time.time()
+  fall_rows: list = []
   try:
+    from pluggybot import tick
     me, other = sr.build(arm, noise)
     me.body.start_at(start[0], start[1], math.radians(start[2]))
     for life, at in ((me, (start[0], start[1], math.radians(start[2]))), (other, sr.life_start(other))):
@@ -224,18 +370,45 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
     tick.run_many([(me.body.stepper, me.body.hold_routine(sr.STAND_S)),
                    (other.body.stepper, other.body.hold_routine(sr.STAND_S))], name="stand:long")
     rec = sr.Recorder(me, trace)
-    me.body.step_hooks.append(rec)
-    me.body.step_hooks.append(Events(me, rec))
-    sr._watch_plans(me.body.mission, rec)
-    sr._watch_dock(me.body, rec)
-    t0 = float(me.data.time)
+    _, shove = _setup(me, rec, fall)
+    last = None
+    if restart_after is not None:
+      # ...where the last step began, hooked LAST, as the keeper's saves carry it
+      last = continuation.LastStep(me)
+      me.body.last_hooks.append(last.hook)
     given: list = []
-    routine = sr._until(_chain(me, rec, maps, legs, given),
-                        lambda: float(me.data.time) - t0 >= sum(given) + sr.BOUND_PAST_S)
     w0 = time.time()
-    result, _ = tick.run_many([(me.body.stepper, routine), (other.body.stepper, tick.result(None))],
-                              name="long", waits=[None, lambda: other.body.hold_routine(1.0)])
+    hi = None if restart_after is None else restart_after + 1
+    result = _run(me, other, rec, maps, legs, given, 0, hi, shove)
+    if restart_after is not None and result == "chained" and hi < len(legs):
+      saved = out / f"{name}.world.npz"
+      continuation.write(continuation.capture([me, other], me.world_fingerprint, last_step=last), saved)
+      fall_rows += list(me.fall_rows)
+      rec.sample()
+      t_saved = float(me.data.time)
+      trace.write(e="saved", t=rec.now(), simT=round(t_saved, 4))
+      # ...the trace's clock and fall count go on from the first world's
+      clock0, falls0 = rec.t0, rec.falls0
+      del me, other, rec, last
+      snap = continuation.read(saved)
+      me, other = sr.build(arm, noise)
+      me.data.time = snap.t
+      left = budget - sum(given) + 2 * sr.BOUND_PAST_S
+      for life, at in ((me, (start[0], start[1], math.radians(start[2]))), (other, sr.life_start(other))):
+        life.begin(at, max_sim_time=left).close()
+      said = continuation.restore([me, other], snap)
+      rec = sr.Recorder(me, trace)
+      rec.t0, rec.falls0 = clock0, falls0
+      events, shove = _setup(me, rec, None)
+      events.seen = max([0] + [r["seq"] for r in me.body.belief_events])
+      tx, ty, _ = me.body.true_pose()
+      trace.write(e="restored", t=rec.now(), simT=round(float(me.data.time), 4), said=str(said)[:300],
+                  trueAt=[round(tx, 3), round(ty, 3)])
+      result = _run(me, other, rec, maps, legs, given, hi, None, None)
     rec.sample()
+    fall_rows += list(me.fall_rows)
+    for r in fall_rows:
+      trace.write(e="fallRow", row=r)
     mi = me.body.mission
     if getattr(mi, "wall_walk", None) is not None:
       maps["wall_walk"] = mi.wall_walk.astype(np.float32)
@@ -243,7 +416,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
     g = me.body.grid
     maps.update(res=np.float64(g.resolution), x_min=np.float64(g.x_min), y_min=np.float64(g.y_min))
     trace.write(end={"result": result if isinstance(result, (bool, str, type(None))) else str(result),
-                     "simS": round(float(me.data.time) - t0, 3), "wallS": round(time.time() - w0, 2),
+                     "simS": round(float(me.data.time) - sr.STAND_S, 3), "wallS": round(time.time() - w0, 2),
                      "buildS": round(time.time() - wall0, 2), "charging": bool(me.body.charging()),
                      "givenS": round(sum(given), 1)})
   except Exception as e:                          # a flight's crash is its end
@@ -252,20 +425,21 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   finally:
     trace.close()
     if maps:
-      np.savez_compressed(out / f"long.{arm}.{held}.{k}.maps.npz", **maps)
+      np.savez_compressed(out / f"{name}.maps.npz", **maps)
   return path
 
 
 def _job(args) -> None:
-  arm, k, out, n, held = args
-  path = fly(arm, k, pathlib.Path(out), LEGS[:n], held)
+  arm, k, out, n, held, fall, laps, restart_after = args
+  legs = lapped(laps)
+  path = fly(arm, k, pathlib.Path(out), legs[:n] if n else legs, held, fall, laps, restart_after)
   end = None
   with gzip.open(path, "rt") as f:
     for line in f:
       o = json.loads(line)
       if "end" in o:
         end = o["end"]
-  print(json.dumps({"arm": arm, "held": held, "k": k, **({} if end is None else {k_: end.get(k_) for k_ in
+  print(json.dumps({"arm": arm, "held": held, "k": k, "fall": fall, "laps": laps, **({} if end is None else {k_: end.get(k_) for k_ in
                                                                      ("result", "simS", "wallS", "crashed")})}),
         flush=True)
 
@@ -460,7 +634,12 @@ def main() -> None:
                        "or its lowest as before")
   ap.add_argument("--jobs", type=int, default=1, help="flights at once, each its own process")
   ap.add_argument("--out", default=None, help="DIR: a trace and its maps a flight")
-  ap.add_argument("--legs", type=int, default=len(LEGS), help="fly only the first N legs (to try it)")
+  ap.add_argument("--legs", type=int, default=0, help="fly only the first N legs (to try it)")
+  ap.add_argument("--fall", nargs="+", default=[None], choices=[None, *FALLS],
+                  help="fell the robot at these places (`FALLS`), a flight each")
+  ap.add_argument("--laps", type=int, default=1, help="the chain this many times on one kept map")
+  ap.add_argument("--restart-after", type=int, default=None, metavar="I",
+                  help="save the world after leg I's end and carry on from it in a world built afresh")
   ap.add_argument("--score", metavar="DIR", help="score DIR's flights against the truth")
   args = ap.parse_args()
   if args.score:
@@ -472,7 +651,8 @@ def main() -> None:
     ap.error("--out DIR")
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(a, k, str(out), args.legs, h) for k in args.k for a in args.arm for h in args.held]
+  jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after)
+          for k in args.k for f in args.fall for a in args.arm for h in args.held]
   if args.jobs <= 1:
     for j in jobs:
       _job(j)
