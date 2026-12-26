@@ -4,7 +4,8 @@ walk? (#837 lane B, B51; B50's "Before a deploy", item 5.)
 Two robots of the served pair (`stack_routes.build`, as `pair_scenes.py`
 builds them) at a place the pair set's development scenes use (`PLACES`: the
 hall's door to the living room, the hall, the bedroom's door, beside the
-house's station). Robot 2 stands at the place; robot 1 walks toward it and
+house's station; `wall_back`, its back to a wall, whose cells a rule that
+forgets a found robot's ground may reach). Robot 2 stands at the place; robot 1 walks toward it and
 stops short, looking at it (`LOOK_S`; `VIEWS`: near, at the depth camera's
 range, or robot 2 knocked over first); robot 1 walks away, back the way it
 came, so it faces away; only then robot 2 walks off out of the way; and once
@@ -22,7 +23,10 @@ them its map still holds as wall when the last walk is planned (`mark`
 (`mark` `reached`), the walls its map holds within `PLACE_M` of the place
 then, and the last walk's first plan (`plan`: its waypoints, how near it
 passes the place, its length). The end row has every phase's result and
-the last walk's seconds and metres.
+the last walk's seconds and metres. Real walls near the place (`SCEN_M`)
+are watched in robot 1's map: solid, lost, laid again, crossed by a plan.
+⚠ The fallen view's leak count takes in a door's jambs (the judge's 0.75 m
+round a lying robot), so it stays out of any bar.
 
 Arms: `cameras` and `lidar` as `stack_routes`; `cameras+oracle` is the
 cameras with NOTHING OF THE OTHER ROBOT LAID IN THE MAP: the points of each
@@ -69,6 +73,10 @@ PLACES = {
   "door_bedroom": dict(p=(1.5, 2.5, -90.0), a=(1.5, -1.0, 90.0), w=(1.5, 0.7), v=(1.5, -1.1), q=(3.5, 4.5),
                        g=(0.8, 4.3), what="robot 2 in the bedroom's door; robot 1 comes from the living room, goes "
                        "back, and walks through the door into the bedroom"),
+  "wall_back": dict(p=(-1.78, 1.8, 0.0), a=(1.5, 1.8, 180.0), w=(0.02, 1.8), v=(1.8, 1.8), q=(-3.5, 3.0),
+                    g=(-3.5, 1.8), what="robot 2 with its back to the living room's west wall (its middle 0.20 m "
+                    "off the wall's face, inside `peers.FOUND_CLEAR_M`); robot 1 comes, goes back, and walks to the "
+                    "hall behind that wall, by the door 2.3 m along it"),
   "station_house": dict(p=None, a=(0.3, -0.9, 0.0), w=(2.3, -1.0), v=(0.0, 0.5), q=(3.5, 4.5), g=None, charge=True,
                         what="robot 2 stands 0.7 m beside the house station's seat; robot 1 comes, goes back, and "
                         "charges there once robot 2 has gone"),
@@ -93,6 +101,10 @@ REACH_M = 0.5
 PLACE_M = 0.35
 #: A plan goes THROUGH the place when one of its legs passes this near it.
 THROUGH_M = 0.35
+#: Real walls are watched this near the place: the cells of robot 1's map whose column holds scenery by the
+#: truth (`PairRecorder.walled`), solid, LOST (solid once, not now: a rule forgot or a ray cleared it) and
+#: whether a plan crosses one (`scen` rows, each mark, the plan's `throughLost` / `throughScen`).
+SCEN_M = 0.6
 ARMS = ("cameras", "cameras+oracle", "lidar")
 
 
@@ -155,6 +167,51 @@ class LeakRecorder(ps.PairRecorder):
     self.kept_grid = None
     self.phase = 1
     self.reached = None
+    self.scen_grid, self.scen, self.ever, self.scen_last = None, None, None, None
+
+  def _scen(self):
+    """Robot 1's cells within `SCEN_M` of the place, as its sensors put it, whose column holds scenery."""
+    life = self.lives[0]
+    g = life.body.mission.grid
+    if self.scen_grid is not g.grid:
+      cx, cy = g.world_to_cell(*life.body.as_seen(*self.spot))
+      r = int(math.ceil(SCEN_M / g.resolution)) + 1
+      rows, cols = g.grid.shape
+      cells = [y * cols + x for y in range(max(0, cy - r), min(rows, cy + r + 1))
+               for x in range(max(0, cx - r), min(cols, cx + r + 1))
+               if math.hypot(x - cx, y - cy) * g.resolution <= SCEN_M
+               and self.walled(*life.body.from_seen(*g.cell_to_world(x, y)), g.resolution / 2)]
+      self.scen_grid, self.scen = g.grid, np.array(cells, dtype=np.int64)
+      self.ever = np.zeros(len(cells), bool)
+    return g
+
+  def scen_now(self) -> tuple[int, int, np.ndarray]:
+    """(solid, lost, the lost cells' flat indices) of the real walls near the place."""
+    from pluggybot.mapping.frontier import OCC_THRESH
+    g = self._scen()
+    solid = g.grid.flat[self.scen] > OCC_THRESH
+    self.ever |= solid
+    lost = self.ever & ~solid
+    return int(solid.sum()), int(lost.sum()), self.scen[lost]
+
+  def plan_crossing(self, plan) -> tuple[int, int]:
+    """How many cells a plan (believed points) crosses among the real walls near the place: lost ones, any."""
+    g = self._scen()
+    _, _, lost = self.scen_now()
+    cols = g.grid.shape[1]
+    cells = set()
+    for (x0, y0), (x1, y1) in zip(plan[:-1], plan[1:]):
+      n = max(1, int(math.dist((x0, y0), (x1, y1)) / (g.resolution / 2)))
+      for i in range(n + 1):
+        cx, cy = g.world_to_cell(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
+        cells.add(cy * cols + cx)
+    return len(cells & set(lost.tolist())), len(cells & set(self.scen.tolist()))
+
+  def peer_state(self) -> dict:
+    mi = self.lives[0].body.mission
+    tracks = getattr(mi, "peer_tracks", None)
+    return {"forgot": getattr(mi, "peer_forgot", None),
+            "taught": None if tracks is None else any(tr.at is not None for tr in tracks.values())}
 
   def leak(self) -> None:
     """`PairRecorder.leak`, and robot 1's cells kept (flat index -> when laid)."""
@@ -220,11 +277,16 @@ class LeakRecorder(ps.PairRecorder):
     return int(((g.grid[y0:y1, x0:x1] > OCC_THRESH) & near).sum())
 
   def mark(self, what: str) -> None:
+    solid, lost, _ = self.scen_now()
     self.trace.write(e="mark", t=self.now(), what=what, held=self.held(), laid=len(self.kept),
-                     walls=self.walls_at_place())
+                     walls=self.walls_at_place(), scenSolid=solid, scenLost=lost, **self.peer_state())
 
   def sample(self) -> None:
     super().sample()
+    now = self.scen_now()[:2]
+    if now != self.scen_last:
+      self.scen_last = now
+      self.trace.write(e="scen", t=self.now(), solid=now[0], lost=now[1])
     if self.phase == 3 and self.reached is None:
       fx, fy = self.lives[0].body.footprint_centre()
       if math.hypot(fx - self.spot[0], fy - self.spot[1]) <= REACH_M:
@@ -317,10 +379,11 @@ def fly(place: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", head: st
         plan = [(round(here[0], 3), round(here[1], 3))] + legs
         length = sum(math.dist(u, v) for u, v in zip(plan[:-1], plan[1:]))
         thr = _through(plan, (sx, sy))
+        lost, scen = rec.plan_crossing(plan)
         plans.append({"t": rec.now(), "none": got is None, "n": len(legs), "lengthM": round(length, 2),
-                      "nearM": None if thr is None else round(thr, 3)})
+                      "nearM": None if thr is None else round(thr, 3), "throughLost": lost, "throughScen": scen})
         trace.write(e="plan", t=rec.now(), none=got is None, n=len(legs), lengthM=round(length, 2),
-                    nearM=None if thr is None else round(thr, 3), legs=legs[:60])
+                    nearM=None if thr is None else round(thr, 3), throughLost=lost, throughScen=scen, legs=legs[:60])
       return got
     mi._plan_to = recorded_plan
     flags: dict = {}
@@ -378,7 +441,7 @@ def fly(place: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", head: st
     rec.sample()
     end = {**res, "aRun": str(ra), "bRun": str(rb), "simS": round(float(a.data.time) - rec.t0, 3),
            "wallS": round(time.time() - w0, 2), "buildS": round(w0 - wall0, 2), "plans": plans,
-           "reached": rec.reached, "laid": len(rec.kept), "spot": list(spot),
+           "reached": rec.reached, "laid": len(rec.kept), "spot": list(spot), **rec.peer_state(),
            "charging": [bool(a.body.charging()), bool(b.body.charging())],
            "words": {"a": a.body.gave_up(a.body.last_drive) if a.body.last_drive and a.body.last_drive.get("why")
                      else ""}}
@@ -416,6 +479,17 @@ def score_trace(path: pathlib.Path) -> dict:
   row["planNearM"] = pl[0]["nearM"] if pl else None
   row["planLengthM"] = pl[0]["lengthM"] if pl else None
   row["through"] = None if not pl or pl[0]["nearM"] is None else pl[0]["nearM"] <= THROUGH_M
+  row["throughLost"] = pl[0].get("throughLost") if pl else None
+  row["throughScen"] = pl[0].get("throughScen") if pl else None
+  mp_, mr = marks.get("plan") or {}, marks.get("reached") or {}
+  row.update(scenSolidPlan=mp_.get("scenSolid"), scenLostPlan=mp_.get("scenLost"), scenLostReached=mr.get("scenLost"),
+             taughtPlan=mp_.get("taught"), forgotPlan=mp_.get("forgot"), forgot=end.get("forgot"))
+  # ...when real walls near the place were first lost, and when none was lost again after that
+  sc = [e for e in events if e["e"] == "scen"]
+  lostT = next((e["t"] for e in sc if e["lost"] > 0), None)
+  row["scenLostT"] = lostT
+  row["scenBackT"] = None if lostT is None else next((e["t"] for e in sc if e["t"] > lostT and e["lost"] == 0), None)
+  row["scenLostMax"] = max((e["lost"] for e in sc), default=0)
   touches, last = 0, -1e9
   for e in events:
     if e["e"] == "touch":
