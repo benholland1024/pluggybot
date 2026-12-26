@@ -654,6 +654,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ A blind walker gives up what risks a fall (rough4, gone).
 - ⚠ Its map is laid from its LIDAR's points laid flat (#581 stage 2;
   `perception/CLAUDE.md`), over the house's 2.4 m walls.
+- ⚠ Under `sensors="cameras"` a point is a wall of its D435's map only from
+  `wall_floor` up (`_fold_map`, `FAR_FLOOR_M2`, #837's B54; SimNotes, "The
+  D435 at its datasheet's error"): `LOW_MIN_Z`, raised by the TOLD figure
+  where its height error, noise_k z_ax |p_z - e_z| along the AXIAL depth,
+  outgrows the part's 5.9 sigma at its farthest floor, and capped there, so
+  at the part's figure it is `LOW_MIN_Z` for every point (one hit lays a
+  wall: at the sheet's 0.01 single far-floor points shut a door). ⚠ A ray
+  still ends on its bearing's nearest return from `LOW_MIN_Z` up: one under
+  its wall floor ends it a cell's diagonal short, laying nothing (run on to the floor
+  behind, it cleared a box laid from nearer). The low layer keeps
+  `LOW_MIN_Z`.
 - ⚠ A headlight lights the robot's cameras: a scene the robot sees by keeps the
   house's light, and a filmstrip brightens its own tiles alone.
 - ⚠ Its limbs meet each other and its trunk only as the model names

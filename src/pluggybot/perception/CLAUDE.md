@@ -183,7 +183,9 @@ tag watched (`watch.py`) too.
   `body_for(d435=)`, `tests/test_d435_unit.py`; SimNotes, "The D435 at its
   datasheet's error"): every depth camera a body builds takes its robot's
   unit; a gate stated in the camera's noise reads `DepthCamera.noise_k`, the
-  TOLD figure, never `NOISE_K` or a number made of it, and nothing reads a
+  TOLD figure, never `NOISE_K` or a number made of it (but the margin it
+  keeps may be the part's own, as the camera map's `wall_floor`, which is
+  `LOW_MIN_Z` at the part's figure: `humanoid/CLAUDE.md`), and nothing reads a
   unit's bias (a robot cannot know its own). The part's draws are as before
   the setting: a new error term draws off a stream of its own, and none for
   the part.

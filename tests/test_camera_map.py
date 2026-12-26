@@ -13,10 +13,10 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.mission import FRESH_M, TURN_M
+from pluggybot.humanoid.mission import FAR_FLOOR_M2, FRESH_M, LOW_MAX_Z, LOW_MIN_Z, TURN_M, wall_floor
 from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
-from pluggybot.perception.depth import DepthFrame
+from pluggybot.perception.depth import NOISE_K, SHEET_K, DepthFrame
 
 
 def _body(scenery: str = "", **kw):
@@ -402,3 +402,147 @@ def test_the_low_layer_refuses_a_layer_it_cannot_write_its_floor_through(mi):
       m._fold_low(_fan(0.6, 1.7))
   finally:
     m.low = kept
+
+
+# ---- the map's wall floor in the camera's own figures (#837's B54; `mission.wall_floor`)
+
+_PITCH = math.radians(40.0)
+_AXIS = np.array([math.cos(_PITCH), 0.0, -math.sin(_PITCH)])
+
+
+def _at(z_ax: float, height: float, eye=(0.082, 0.0, 1.26), left: float = 0.0) -> np.ndarray:
+  """A point in the level frame `z_ax` m of axial depth along `_AXIS` from
+  `eye`, read `height` m over the floor, `left` m to the side."""
+  drop = height - eye[2]
+  ahead = (z_ax - drop * _AXIS[2]) / _AXIS[0]
+  return np.array([[eye[0] + ahead, eye[1] + left, height]])
+
+
+def test_at_the_parts_told_noise_the_wall_floor_is_low_min_z_for_every_point_that_can_be_a_wall():
+  """At the part's figure the floor is `LOW_MIN_Z` for EVERY point a wall
+  can be -- read past `MAX_Z` (a long bias, the noise) or below an eye
+  bobbed up too, where the height error outgrows the part's farthest
+  floor: the cap holds it, or the part's rows would move."""
+  reached = False
+  for ez in (1.15, 1.26, 1.32, 1.40):
+    eye = np.array([0.082, 0.0, ez])
+    pts = np.vstack([_at(z, h, eye=eye, left=s) for z in np.linspace(0.28, 3.4, 40)
+                     for h in np.linspace(LOW_MIN_Z, LOW_MAX_Z, 30) for s in (-1.5, 0.0, 1.5)])
+    rel = pts - eye
+    reached |= bool((np.abs(rel @ _AXIS) * np.abs(rel[:, 2]) > FAR_FLOOR_M2).any())
+    assert (wall_floor(pts, eye, _AXIS, NOISE_K) == LOW_MIN_Z).all()
+  assert reached                                         # the cap is met
+
+
+def test_at_the_sheets_told_noise_a_floor_point_read_10_cm_high_3_m_out_is_no_wall_and_30_cm_is():
+  """At the sheet's 0.01 a floor point read 0.10 m high 3 m out is within
+  5.9 sigma of the floor (its floor 0.205 m): no wall; one read 0.30 m
+  high is. At the part's figure both are walls, as before."""
+  eye = np.array([0.082, 0.0, 1.26])
+  low, high = _at(3.0, 0.10), _at(3.0, 0.30)
+  assert float(((low - eye) @ _AXIS)[0]) == pytest.approx(3.0)
+  assert wall_floor(low, eye, _AXIS, SHEET_K)[0] == pytest.approx(0.205, abs=0.001)
+  assert wall_floor(high, eye, _AXIS, SHEET_K)[0] <= 0.30
+  assert wall_floor(np.vstack([low, high]), eye, _AXIS, NOISE_K).tolist() == [LOW_MIN_Z] * 2
+
+
+def test_near_the_robot_the_wall_floor_is_low_min_z_at_the_sheets_told_noise():
+  """Near the robot the height error is small whatever the figure: within
+  1.1 m of axial depth the sheet's 0.01 asks `LOW_MIN_Z`, as the part does
+  (a floor raised for the figure alone, never the range, failed this)."""
+  eye = np.array([0.082, 0.0, 1.26])
+  near = np.vstack([_at(z, h, left=s) for z in (0.3, 0.6, 0.9, 1.1)
+                    for h in (LOW_MIN_Z, 0.2, 0.6, 1.0, LOW_MAX_Z) for s in (-0.5, 0.0, 0.5)])
+  assert (wall_floor(near, eye, _AXIS, SHEET_K) == LOW_MIN_Z).all()
+
+
+def test_a_points_axial_depth_off_the_eye_and_axis_is_the_frames_own_reading(mi, monkeypatch):
+  """`_eye_axis` lays the eye and the look's axis as `_levelled` lays the
+  points: a real frame's axial depth off them is its own reading, noise and
+  all -- the error `wall_floor` sizes is along it."""
+  m = mi
+  monkeypatch.setattr(m, "_frame", None)
+  monkeypatch.setattr(m, "_frame_t", -1e9)
+  frame = m.latest_depth()
+  eye, axis = m._eye_axis()
+  read = frame.z[~np.isnan(frame.z)]
+  assert len(read) == len(frame.points) > 1000 and read.max() > 2.5
+  assert np.allclose((frame.points - eye) @ axis, read, atol=1e-9)
+  assert 1.15 < eye[2] < 1.35
+
+
+def test_the_cameras_map_lays_a_wall_only_from_its_wall_floor(mi, monkeypatch):
+  """`_fold_map` reads `wall_floor` at its camera's told figure: a frame of
+  floor with a point read 0.10 m high 3 m out lays a wall at the part's
+  figure and none at the sheet's; one read 0.30 m high lays it at both."""
+  m = mi
+  eye, axis = m._eye_axis()
+  floor = _fan(0.6, 2.4, eye=tuple(eye[:2]), deg=2.0)
+
+  def lay(h: float, told: float):
+    monkeypatch.setattr(m.depth, "noise_k", told)
+    m.grid.grid[...] = 0.0
+    zax = 3.0
+    drop = h - eye[2]
+    flat = math.hypot(axis[0], axis[1])
+    ahead = (zax - drop * axis[2]) / flat
+    p = np.array([[eye[0] + ahead * axis[0] / flat, eye[1] + ahead * axis[1] / flat, h]])
+    assert float(((p - eye) @ axis)[0]) == pytest.approx(zax, abs=1e-6)
+    m._fold_map(np.vstack([floor, p]))
+    return m.grid.grid[_cell(m, float(p[0, 0]), float(p[0, 1]))] > OCC_THRESH
+
+  assert lay(0.10, NOISE_K) and not lay(0.10, SHEET_K)
+  assert lay(0.30, NOISE_K) and lay(0.30, SHEET_K)
+
+
+def test_a_point_under_its_wall_floor_ends_its_ray_short_of_it_and_frees_no_box_behind(mi, monkeypatch):
+  """A point from `LOW_MIN_Z` up that the sheet's wall floor refuses lays
+  nothing AND ends its bearing's ray a cell short of it: a box laid from
+  nearer, read 0.12 m high from 2.5 m with floor seen behind it, keeps its
+  wall (run on to that floor, the ray cleared it); the floor before it is
+  freed as a hit's ray frees it."""
+  m = mi
+  eye, axis = m._eye_axis()
+  flat = math.hypot(axis[0], axis[1])
+  ahead = (2.5 - (0.12 - eye[2]) * axis[2]) / flat
+  box = np.array([[eye[0] + ahead * axis[0] / flat + dy * -axis[1] / flat,
+                   eye[1] + ahead * axis[1] / flat + dy * axis[0] / flat, 0.12] for dy in (-0.01, 0.0, 0.01)])
+  floor = _fan(0.6, ahead + 0.4, eye=tuple(eye[:2]), deg=0.4, step=0.01)
+  cell, before = _cell(m, float(box[1, 0]), float(box[1, 1])), _cell(m, float(box[1, 0]) - 0.5, float(box[1, 1]))
+  monkeypatch.setattr(m.depth, "noise_k", SHEET_K)
+  assert (wall_floor(box, eye, axis, SHEET_K) > 0.12).all()
+  m.grid.grid[cell] = 4.0
+  for _ in range(5):
+    m._fold_map(np.vstack([floor, box]))
+  assert m.grid.grid[cell] == 4.0 and m.grid.grid[before] < FREE_THRESH
+
+
+def test_on_a_diagonal_the_short_ray_frees_no_corner_of_the_unsure_points_cell(mi, monkeypatch):
+  """The short ray ends a cell's DIAGONAL short of its point: a point in
+  its cell's far corner, met on a bearing 45 deg off the grid, is still in
+  that cell one side back, and its box was cleared every frame."""
+  m = mi
+  x, y, th = m.pose
+  ex, ey = m.eye_xy()
+  g = m.grid
+  E = np.array([x + ex * math.cos(th) - ey * math.sin(th), y + ex * math.sin(th) + ey * math.cos(th)])
+  W = E + 2.5 * np.array([math.cos(math.pi / 4), math.sin(math.pi / 4)])
+  cx, cy = g.world_to_cell(*W)
+  W = np.array([g.x_min + (cx + 0.9) * g.resolution, g.y_min + (cy + 0.9) * g.resolution])
+  bearing = math.atan2(*(W - E)[::-1])
+
+  def robot(pts):
+    d = pts - (x, y)
+    return np.column_stack([d @ (math.cos(th), math.sin(th)), d @ (-math.sin(th), math.cos(th))])
+
+  far = float(np.hypot(*(W - E)))
+  runs = [E + s * np.array([math.cos(bearing + da), math.sin(bearing + da)])
+          for s in np.arange(0.6, far + 0.4, 0.01) for da in (0.0,)]
+  floor = np.column_stack([robot(np.array(runs)), np.zeros(len(runs))])
+  box = np.column_stack([robot(W[None, :]), [0.12]])
+  monkeypatch.setattr(m.depth, "noise_k", SHEET_K)
+  assert (wall_floor(box, *m._eye_axis(), SHEET_K) > 0.12).all()
+  g.grid[cy, cx] = 4.0
+  for _ in range(5):
+    m._fold_map(np.vstack([floor, box]))
+  assert g.grid[cy, cx] == 4.0

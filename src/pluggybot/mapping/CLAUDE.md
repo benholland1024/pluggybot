@@ -46,7 +46,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   SimNotes, "The switch"): the belief is the legs' and the IMU's, corrected
   by a station's fix and, in heading alone, by the walls (below); the D435
   maps, each level frame a scan from its eye into this update
-  (`HumanoidMission._fold_map`, `MAP_BIN_RAD`): a wall
+  (`HumanoidMission._fold_map`, `MAP_BIN_RAD`): a wall only from
+  `wall_floor` up (`humanoid/CLAUDE.md`), it
   stays until a ray passes through its cell, ⚠ nearer than a bearing's first
   return (the blind strip: about 0.57 m ahead of the pelvis) a cell is freed
   by rays passing over it, never measured, and a wall there never cleared,
