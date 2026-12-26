@@ -47,7 +47,8 @@ tag watched (`watch.py`) too.
   1.9 m; ⚠ a still thing by a robot whose word walked less still teaches; a
   word jumped is no walk: the run begins again) -- and goes at either
   belief's jump; a down word or this
-  robot's own fall loosens the gate to 1.5 m until it is seen. ⚠ Kept off
+  robot's own fall loosens the gate to 1.5 m until it is seen (⚠ a loose
+  track that keeps its offset is taught by one frame there). ⚠ Kept off
   the map UNSEEN (root "", nobody seen): a first sighting until it holds,
   two bodies alike in a gate (neither taken: a wrong find teaches a wrong
   offset), one plugged in pressed to its station, one seen that a frame
