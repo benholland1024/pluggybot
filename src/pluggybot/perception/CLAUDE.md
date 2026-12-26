@@ -38,12 +38,14 @@ tag watched (`watch.py`) too.
   camera"): under "cameras" the D435 splits no pixel by geom; a body is looked
   for where the robot's WORD and the offset its last sighting taught put it,
   and its whole cluster, feet to head, leaves the map for the drive. ⚠ An
-  offset is taught only by a level frame on its feet, and goes at either
-  belief's jump; a down word or this robot's own fall loosens the gate to
-  1.5 m until it is seen. ⚠ Kept off the map UNSEEN (root "", nobody seen):
+  offset is taught only by a level frame on its feet -- never seen, only
+  once three frames running hold the body (one frame's edge of furniture
+  taught 1.7 m) -- and goes at either belief's jump; a down word or this
+  robot's own fall loosens the gate to 1.5 m until it is seen. ⚠ Kept off
+  the map UNSEEN (root "", nobody seen): a first sighting until it holds,
   two bodies alike in a gate (neither taken: a wrong find teaches a wrong
   offset), one plugged in pressed to its station, and while a robot is
-  unaccounted every body near its word on floor the map does not hold solid.
+  unaccounted every body near its word on floor the map holds measured free.
   ⚠ Under "lidar" none of it runs.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,

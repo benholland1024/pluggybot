@@ -205,11 +205,12 @@ def test_a_robot_found_leaves_the_frames_points_for_its_peer_channel_and_is_kept
   body = _standing(2.0, 0.0)
   room = np.vstack([_floor(), _wall(3.5)])
   mi = _mission((1.3, 3.2), pose=(1.0, 1.0, math.pi / 2))
-  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), 12.0)
+  for t in (12.0, 12.2, 12.4):
+    out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), t)
   assert set(out.peer_roots) == {"r2_pluggybot"} and len(out.peers) >= 0.9 * len(body)
   assert len(out.points) + len(out.peers) == len(room) + len(body)
   tr = mi.peer_tracks["r2_pluggybot"]
-  assert tr.t == 12.0 and math.dist(tr.at, (1.0, 3.0)) < 0.12
+  assert tr.t == 12.4 and math.dist(tr.at, (1.0, 3.0)) < 0.12
   assert mi.peer_tracks["r2_pluggybot"].place((1.3, 3.2)) == pytest.approx(tr.at)
   # ...nobody where none stands: the frame as it was, the word unseen
   mi = _mission((1.3, 3.2), pose=(1.0, 1.0, math.pi / 2))
@@ -224,8 +225,36 @@ def test_a_robot_dead_on_its_feet_is_found_standing():
   body = _standing(2.0, 0.0, top=1.4)
   mi = _mission((2.1, 0.2), dead=True)
   out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), body])), 3.0)
-  assert set(out.peer_roots) == {"r2_pluggybot"}
+  assert len(out.peers) >= 0.9 * len(body)
   assert pp.shape_for(down=True, dead=True) == "lying" and pp.shape_for(down=False, dead=False) == "standing"
+
+
+def test_a_first_sighting_teaches_only_once_it_holds_three_frames():
+  """Round 1's station_beside d k1: in the widest gate (1.5 m round a word
+  0.64 m off) one frame's edge of a larger thing was body-shaped, and that
+  frame taught an offset 1.7 m wrong for the rest of the flight. Never seen,
+  a body found is kept off the map and given to the drive, unseen (root ""),
+  and teaches once `REANCHOR_FRAMES` frames running hold it; one that does not
+  hold teaches nothing."""
+  body, room = _standing(2.0, 0.0), _floor()
+  mi = _mission((2.1, 0.2))
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), 3.0)
+  assert set(out.peer_roots) == {""} and len(out.peers) >= 0.9 * len(body)
+  assert mi.peer_tracks["r2_pluggybot"].at is None, "one frame teaches nothing"
+  HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), 3.2)
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([room, body])), 3.4)
+  assert set(out.peer_roots) == {"r2_pluggybot"} and math.dist(mi.peer_tracks["r2_pluggybot"].at, (2.0, 0.0)) < 0.12
+  # ...a body-shaped thing that does not hold from frame to frame
+  mi = _mission((2.1, 0.2))
+  for t, x in ((3.0, 2.0), (3.2, 2.0), (3.4, 2.0 + 2 * pp.REANCHOR_HOLD_M)):
+    HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(x, 0.0)])), t)
+  assert mi.peer_tracks["r2_pluggybot"].at is None
+  # ...and once seen, a frame teaches at once, as before
+  HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.6, 0.0)])), 3.6)
+  HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.6, 0.0)])), 3.8)
+  assert mi.peer_tracks["r2_pluggybot"].t == 3.8
+  HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(2.65, 0.05)])), 4.0)
+  assert mi.peer_tracks["r2_pluggybot"].t == 4.0
 
 
 @pytest.mark.parametrize("legs,level", [("getup", True), ("stand", False)])
@@ -234,8 +263,9 @@ def test_a_frame_taken_getting_up_or_tilted_splits_the_robot_off_but_teaches_no_
   learnt would place the other robot wrong until either belief jumped."""
   body = _standing(2.0, 0.0)
   mi = _mission((2.1, 0.2), legs=legs, level=level)
-  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), body])), 3.0)
-  assert set(out.peer_roots) == {"r2_pluggybot"}, "out of the map and into the drive all the same"
+  for t in (3.0, 3.2, 3.4):
+    out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), body])), t)
+  assert len(out.peers) >= 0.9 * len(body), "out of the map and into the drive all the same"
   assert mi.peer_tracks["r2_pluggybot"].at is None
 
 
@@ -309,8 +339,9 @@ def test_one_instant_teaches_once_and_a_looks_frame_teaches_nothing():
     assert not tr.candidate(t, (1.0, 1.0), (0.0, 0.0), 0.0, (0, 0, 0), 0)
   assert tr.candidate(3.4, (1.0, 1.0), (0.0, 0.0), 0.0, (0, 0, 0), 0), "the third instant, not the third call"
   mi = _mission((2.1, 0.2))
-  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.0, 0.0)])), 3.0, quiet=True)
-  assert set(out.peer_roots) == {"r2_pluggybot"} and mi.peer_tracks["r2_pluggybot"].at is None
+  for t in (3.0, 3.2, 3.4):
+    out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.0, 0.0)])), t, quiet=True)
+  assert len(out.peers) and mi.peer_tracks["r2_pluggybot"].at is None
 
 
 def test_a_track_kept_before_its_falls_and_lessons_were_kept_comes_back():

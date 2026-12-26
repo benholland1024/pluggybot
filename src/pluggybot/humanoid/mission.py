@@ -2011,7 +2011,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     last sighting taught (`PeerTrack`); found, its points leave the frame's
     for its peer channel (`peers`, by root in `peer_roots`) -- out of the map
     and the layer, into the drive -- and the sighting is kept, ⚠ taught only
-    by a frame taken on its feet and level (`maps`' rule). ⚠ What is kept off
+    by a frame taken on its feet and level (`maps`' rule), ⚠ and in the widest
+    gate (never seen, or its offset dropped) only once it holds
+    `REANCHOR_FRAMES` running (`PeerTrack.candidate`; its points the drive's
+    with root "" until then): one frame's edge of furniture taught a 1.7 m
+    offset (SimNotes, "The other robot by camera"). ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
     gate (`AMBIGUOUS_M`, counted in `peer_ambiguities`), a robot plugged in
     pressed to its station (`PLUGGED_KEEP_M`), and while a robot is
@@ -2063,9 +2067,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         self.peer_ambiguities += 0 if quiet else 1
         take(free[got[1]], "")
       else:
-        if learn:
+        if learn and track.at is None:
+          track.candidate(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
+        elif learn:
           track.saw(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
-        take(free[got[1]], kc.root)
+        take(free[got[1]], kc.root if track.at is not None else "")
     blobs = []
     rows_n, cols_n = self.grid.grid.shape
     for kc, track, gate in unaccounted:
