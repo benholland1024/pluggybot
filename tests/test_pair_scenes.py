@@ -89,9 +89,11 @@ def test_the_judge_counts_map_cells_laid_where_the_other_robots_true_body_stands
   grids = [OccupancyGrid(-5.0, -5.0, 5.0, 5.0), OccupancyGrid(-5.0, -5.0, 5.0, 5.0)]
   at = [(0.0, 0.0), (2.0, 1.0)]
   lives = [NS(body=NS(mission=NS(grid=grids[i], peer_ambiguities=0), as_seen=lambda x, y: (x, y),
-                      footprint_centre=lambda i=i: at[i]), down=lambda: False) for i in (0, 1)]
+                      from_seen=lambda x, y: (x, y), footprint_centre=lambda i=i: at[i]),
+              down=lambda: False) for i in (0, 1)]
   rec = NS(lives=lives, now=lambda: 1.0, trace=NS(write=lambda **row: rows.append(row)),
-           leak_prev=[None, None], ambig_seen=[0, 0], LEAK_R_M=0.30, LEAK_DOWN_M=0.75, LEAK_BOX_M=1.0)
+           leak_prev=[None, None], ambig_seen=[0, 0], LEAK_R_M=0.30, LEAK_DOWN_M=0.75, LEAK_BOX_M=1.0,
+           walled=lambda x, y, half: x > 2.05)
   ps.PairRecorder.leak(rec)
   assert rows == []
   g = grids[0]
@@ -100,7 +102,8 @@ def test_the_judge_counts_map_cells_laid_where_the_other_robots_true_body_stands
     g.grid[iy, ix] = 3.0
   lives[0].body.mission.peer_ambiguities = 2
   ps.PairRecorder.leak(rec)
-  assert {"e": "leak", "t": 1.0, "i": 0, "n": 2} in rows, "two within its 0.3 m, the third 0.9 m off"
+  assert {"e": "leak", "t": 1.0, "i": 0, "n": 2, "w": 1} in rows, (
+    "two within its 0.3 m, the third 0.9 m off; one of the two a wall's column")
   assert {"e": "ambig", "t": 1.0, "i": 0, "n": 2} in rows
   rows.clear()
   ps.PairRecorder.leak(rec)
@@ -110,4 +113,43 @@ def test_the_judge_counts_map_cells_laid_where_the_other_robots_true_body_stands
   ix, iy = g.world_to_cell(2.0, 1.0)
   g.grid[iy, ix] = 3.0
   ps.PairRecorder.leak(rec)
-  assert {"e": "leak", "t": 1.0, "i": 0, "n": 1} in rows
+  assert {"e": "leak", "t": 1.0, "i": 0, "n": 1, "w": 0} in rows
+
+
+def test_a_leak_cell_is_a_walls_where_anything_but_a_robot_stands_in_its_column():
+  """`leakWall` (pair set v1.1): a jamb within 0.3 m of a robot in a door was
+  counted as the robot's body laid in the map. A column is a wall's where a
+  geom not a robot's reaches into the D435's band -- seen from above every
+  roof, through the robots and a slab wholly over the band."""
+  import mujoco
+  m = mujoco.MjModel.from_xml_string("""<mujoco><worldbody><geom type='plane' size='9 9 .1'/>
+    <geom type='box' pos='0 0 1.25' size='0.05 2 1.25'/><geom type='box' pos='0 0 2.65' size='9 9 0.05'/>
+    <geom type='box' pos='3 0 0.74' size='0.4 0.4 0.01'/><geom type='box' pos='-3 0 0.05' size='0.4 0.4 0.05'/>
+    <body pos='1.5 0 0'><geom type='capsule' fromto='0 0 0.2 0 0 1.5' size='0.2'/></body>
+    </worldbody></mujoco>""")
+  d = mujoco.MjData(m)
+  mujoco.mj_forward(m, d)
+  own = np.full(m.ngeom, -1, np.int8)
+  own[m.ngeom - 1] = 1
+  rec = NS(m=m, d=d, own=own, WALL_Z=ps.PairRecorder.WALL_Z, RAY_TOP_M=ps.PairRecorder.RAY_TOP_M)
+  walled = lambda x, y: ps.PairRecorder.walled(rec, x, y, 0.025)  # noqa: E731
+  assert walled(0.0, 0.5), "the wall under the roof"
+  assert walled(0.06, 0.5), "its face, a cell's corner in it"
+  assert walled(3.0, 0.0), "a table's top"
+  assert not walled(1.5, 0.0), "the robot alone"
+  assert not walled(-3.0, 0.0), "a step under the band"
+  assert not walled(5.0, 5.0), "bare floor under the roof"
+
+
+def test_a_walking_robot_2_is_closed_by_the_budget_alone():
+  """Pair set v1.1: v1 closed robot 2's routine when robot 1's ended, so a
+  head-on robot 2 still walking, 0.5 m from its goal, was scored a fail. One
+  walking to a goal of its own ends by its routine or the budget; one that
+  rests, stays, charges or lies ends with robot 1's, as before."""
+  done, over = {"a": True}, (lambda: False)
+  walks = ps.SCENES["head_on_hall"]
+  rests = ps.SCENES["rest_door_hall"]
+  assert walks.b_goal is not None and rests.b_goal is None
+  assert not ps.b_bound(walks, done, over)()
+  assert ps.b_bound(rests, done, over)()
+  assert ps.b_bound(walks, {"a": False}, lambda: True)(), "the budget closes it"
