@@ -17781,14 +17781,16 @@ line (drop's arrivals less 2) by a walk; on judge 5's walk home it arrived
 by two reviews (forward, unknown below seen, the low layer's largest, a
 hole filled from its own look-back); the code is at ebc1b566.
 
-**Why lies went the long way.** Both switches begin the walk home with the
+**Why lies went the long way** (judge 5's draws 20-39; round 1's account,
+a west door remembered beyond unseen ground, was read on draws 0-9 and fits
+few of these). In most draws both switches begin the walk home with the
 same 16 m plan north over the unseen strip. Where that line meets the
 wall, 22-35 s in, drop turned east, the true way (38 m: the corridor at x
-10.5, door 10, door 8), in 17 of 20 walks, and lies turned west, round the
-house, in 14. On lies' map the true way's own cells were cut in 15 of the
+10.5, door 10, door 8), in 17 of 20 walks, and lies went west, round the
+house, in 14 of the 16 draws whose fix kept its map. On lies' map the true way's own cells were cut in 15 of the
 16 draws whose fix kept it: the corridor by walls laid on the morning's
-legs 0.05-0.10 m off, the doors by jambs 0.16-0.25 m off, a door's two
-jambs laid by two beliefs and both grown by the keep-off. Over floor it had
+legs up to 0.45 m off (medians 0.03-0.40), the doors by jambs up to 0.29 m
+off, both grown by the keep-off. Over floor it had
 seen, the way east was open in 2 of the 15; any other way east crossed
 ground it had not seen, through walls standing there unseen. So on a kept
 map the short way is dearer and partly made up, not closed, and the turn is
@@ -17818,7 +17820,7 @@ where the drifted floor was drawn lays again in 2 frames (4 in the layer)
 instead of 7-8.
 
 **Why floor's second walk to the shop was slow.** Lap 2's walk from the
-lab to the shop is floor's one loss against drop: 168 s at the median
+lab to the shop is floor's one clear loss against drop: 168 s at the median
 against drop's 108 and lies' 103, and floor's one lost walk of the 180. All
 ten of floor's walks began with the same 32 m plan, south-west out of the
 facility and through its south-west corner, where the true way (38 m) goes
@@ -17830,10 +17832,10 @@ lay over it and the fix kept that floor, and in 2 it had not been seen. To
 the planner a wall forgotten between two kept floors is a gap that costs
 little more than floor (unknown ground at twice floor, for a few cells).
 All ten walked to the wall at (17-18, -4) and saw it; six then went east
-along it to x 22-23, and all turned back north to the lab's west door and
-the true way: 56-69 m walked instead of 39. In
-draw 11, back at that door, it found no route (14 of the true way's lattice
-cells cut) and stopped 24.9 m short. Drop holds no floor south of the
+along it to x 22-23. Nine turned back north to the lab's west door and
+took the true way, walking 56-69 m where drop's walks took 39; in draw 11
+the robot came back to that door, found no route (14 of the true way's
+lattice cells cut), and stopped 24.9 m short of the shop. Drop holds no floor south of the
 facility, so that corner costs twice floor all the way, and all ten of its
 plans took the true way over floor seen since the fix; lies keeps the wall,
 and nine of its ten went the true way. Floor trades lies' cut doors for

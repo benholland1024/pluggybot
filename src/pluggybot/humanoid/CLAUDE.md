@@ -827,8 +827,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   the knee's and the arms' memories stay as at a dropped fix. Seeing 3 m, a
   robot whose map was dropped walked
   the long way round after every charge (`drop`), and one that kept it as
-  it `lies` walked the long way home once, its doors cut by walls two
-  beliefs laid (missing home in 6 of 20 one-lap draws against drop's 2).
+  it `lies` walked the long way home once, its true way cut by walls
+  laid off where they stand (missing home in 6 of 20 one-lap draws
+  against drop's 2).
   `floor` passed every judge (three laps' walk medians summed 1475 s, drop
   1627, lies 1417; home 19 of 20 as drop). ⚠ A wall it forgot and has not
   seen since reads as a gap between kept floors: a walk past one can plan
