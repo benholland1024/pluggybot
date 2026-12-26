@@ -290,7 +290,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   "The arms keep off the other robot"): a cylinder 0.28 m round its middle,
   1.55 m tall, kept 5 cm off, placed as `others` places one seen (#675) within
   `ARMS_NEAR_M` (1.5 m), never at its reported pose; alone, no look (bit for
-  bit). A reach's way out and home; a withdraw's way home, judged before #669's
+  bit); ⚠ with no LIDAR also every body its D435's look found and named
+  nobody, where the camera saw it (`unnamed_seen`: a first sighting not yet
+  held, both of two alike in a gate; SimNotes, "The other robot by camera"),
+  or a robot first seen as the move begins is kept off by no arm. A reach's
+  way out and home; a withdraw's way home, judged before #669's
   let-go from where it begins (its line out, 8 cm, first): the first way that
   keeps clear and dips no deeper over the work, else the verb is refused
   (`refuse`) saying where that robot stands. ⚠ The loop's own never is (a

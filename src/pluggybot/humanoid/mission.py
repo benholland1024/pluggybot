@@ -66,7 +66,7 @@ from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthP
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
 from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, SPAN_CONTINUE_M, SPAN_STANDING_M,
-                                       TRACK_KEEP_M, Z_HI, PeerTrack, bodies, find, shape_for)
+                                       TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies, find, shape_for)
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -691,9 +691,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: (`_arms_wait_routine`, `HumanoidBody.reach_routine`, #678), for the
     #: instruments: when, how long, which hands, why it ended.
     self.arm_waits: deque[dict] = deque(maxlen=ARM_WAITS_KEPT)
-    #: The latest look's sim time and whom it saw (`look_round`): one scan
-    #: an instant, however many moves ask.
-    self._looked: tuple[float, frozenset] | None = None
+    #: The latest look's sim time, whom it saw (`look_round`) -- one scan
+    #: an instant, however many moves ask -- and, with no LIDAR, where it
+    #: saw a body it named nobody (`unnamed_seen`).
+    self._looked: tuple[float, frozenset, tuple] | None = None
+    #: With no LIDAR, the newest periodic D435 frame's time and where in this
+    #: robot's map it found a body it gave no robot's name (`_found_peers`):
+    #: a first sighting not yet held, or two bodies alike in one gate.
+    self.unnamed_seen: tuple[float, list] | None = None
     #: Whether an arm waits for its way now (`arm_wait_routine`): busy,
     #: never asked aside (`HumanoidWay._busy`).
     self.arm_waiting = False
@@ -1173,15 +1178,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return self._looked[1]
     if self.sensors != "lidar":
       # ...with no LIDAR, its D435's newest frame, one taken now where the
-      # last is a period old: whom its cone saw (`_camera_sighted`)
+      # last is a period old: whom its cone saw (`_camera_sighted`), and
+      # where it saw a body it named nobody (`unnamed_seen`)
       frame = self.latest_depth()
       roots = (frozenset() if frame is None else
                self._camera_sighted(frame, float(self._frame_t)))
-      self._looked = (t, roots)
+      u = self.unnamed_seen
+      self._looked = (t, roots, () if frame is None or u is None or u[0] != self._frame_t else tuple(u[1]))
       return roots
     scan = self._scan()
     self._sighted(scan, t)
-    self._looked = (t, frozenset(scan.peer_roots))
+    self._looked = (t, frozenset(scan.peer_roots), ())
     return self._looked[1]
 
   def _camera_sighted(self, frame: DepthFrame, t: float) -> frozenset[str]:
@@ -1307,16 +1314,21 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     its word lay 0.49 m from its body at the median, 1.13 m at the 90th
     percentile, and one unseen is kept off nowhere. Not one down or dead:
     it lies on the floor under the arms' work, and the walks' wider disc
-    keeps the feet off it."""
-    if not seen:
+    keeps the feet off it. ⚠ WITH NO LIDAR, ALSO EVERY BODY THIS INSTANT'S
+    LOOK FOUND AND NAMED NOBODY (`look_round`, `unnamed_seen`), where the
+    camera saw it: one first seen in the look holds no three frames, and no
+    arm kept off it (#837 lane B's review); of two bodies alike in one
+    gate, both -- furniture kept off is no harm, named it teaches wrong."""
+    look = self._looked
+    unnamed = look[2] if look is not None and look[0] == float(self.data.time) else ()
+    if not seen and not unnamed:
       return []
     sx, sy, syaw = self._stance_frame()
     c, s = math.cos(syaw), math.sin(syaw)
     out = []
-    for b in self._bodies():
-      if b.root not in seen or b.down or b.dead:
-        continue
-      dx, dy = b.x - sx, b.y - sy
+    places = [(b.x, b.y) for b in self._bodies() if b.root in seen and not (b.down or b.dead)]
+    for px, py in [*places, *unnamed]:
+      dx, dy = px - sx, py - sy
       x, y = c * dx + s * dy, c * dy - s * dx
       if math.hypot(x, y) <= ARMS_NEAR_M:
         out.append((x, y))
@@ -2049,7 +2061,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     learn = not quiet and self.legs != "getup" and self.level()
     pts = frame.points
     taken = np.zeros(len(pts), bool)
-    found, roots, unaccounted = [], [], []
+    found, roots, unaccounted, unnamed = [], [], [], []
     corrected = np.array(self.odo.corrected, dtype=float)
 
     def take(rows, root):
@@ -2066,8 +2078,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       gx, gy = track.place(kc.word)
       gate = (c * (gx - x) + s * (gy - y), -s * (gx - x) + c * (gy - y))
       free = np.flatnonzero(~taken)
-      got = find(pts[free], gate, track.radius(kc.word, self.walked_m), shape_for(bool(kc.down), bool(kc.dead)),
-                 SPAN_CONTINUE_M if track.fresh(t) else SPAN_STANDING_M)
+      looked = (gate, track.radius(kc.word, self.walked_m), shape_for(bool(kc.down), bool(kc.dead)),
+                SPAN_CONTINUE_M if track.fresh(t) else SPAN_STANDING_M)
+      got = find(pts[free], *looked)
       keep = (PLUGGED_KEEP_M if kc.plugged is not None
               else TRACK_KEEP_M if track.fresh(t) else None)
       if got is None and keep is not None:
@@ -2080,12 +2093,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       elif got[0] is None:
         self.peer_ambiguities += 0 if quiet else 1
         take(free[got[1]], "")
+        unnamed.extend(on_map(*p) for p in alike(pts[free], *looked))
       else:
         if learn and track.at is None:
           track.candidate(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
         elif learn:
           track.saw(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
         take(free[got[1]], kc.root if track.at is not None else "")
+        if track.at is None:
+          unnamed.append(on_map(*got[0]))
     blobs = []
     rows_n, cols_n = self.grid.grid.shape
     for kc, track, gate in unaccounted:
@@ -2102,6 +2118,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         track.candidate(t, blobs[0], kc.word, self.walked_m, corrected, self.falls)
       else:
         track.cand = None
+    if not quiet:
+      self.unnamed_seen = (t, [(float(ux), float(uy)) for ux, uy in unnamed])
     if not found:
       return frame
     return DepthFrame(z=frame.z, points=pts[~taken], self_fraction=frame.self_fraction,

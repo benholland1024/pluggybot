@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from pluggybot import continuation
-from pluggybot.body import StubBody, body_for
+from pluggybot.body import KeepClear, StubBody, body_for
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.mission import LOW_OCC
 from pluggybot.lifecycle import world_config
@@ -307,6 +307,48 @@ def test_a_hands_look_with_no_lidar_is_its_d435s_and_alone_it_takes_none(cams, m
   monkeypatch.setattr(mi, "peer_root_of", {901: "r2_pluggybot"})
   monkeypatch.setattr(mi, "seen_t", {})
   assert mi.look_round() == {"r2_pluggybot"} and frames == [1]
+
+
+def test_a_hands_look_keeps_its_arm_off_a_body_it_saw_and_named_nobody(cams, monkeypatch):
+  """A body the camera found near the word of a robot it has never yet
+  placed is named by nothing until three frames hold it (`PeerTrack.
+  candidate`), so one first seen in a hand's look was kept off by no arm
+  (B48's review, finding 4). The arm keeps off where the camera SAW it --
+  the cluster's own place, never the word's, teaching no offset -- and off
+  both of two bodies alike in one gate (furniture kept off is no harm;
+  named, it would teach a wrong offset)."""
+  from test_peer_by_camera import _floor, _standing
+  mi = cams.mission
+  x, y, th = mi.pose
+  c, s = math.cos(th), math.sin(th)
+
+  def on_map(ax, ay):
+    return x + c * ax - s * ay, y + s * ax + c * ay
+  word = on_map(0.3, -0.7)                # ...0.4 m off its body, 1.0 m to the right
+  kc = KeepClear(9.0, 9.0, root="r2_pluggybot", word=word)
+  for at in ([(0.0, -1.0)], [(0.0, -1.0), (0.6, -0.4)]):
+    pts = np.vstack([_floor()] + [_standing(bx, by) for bx, by in at])
+    t = float(cams.data.time)
+
+    def latest(pts=pts, t=t):
+      mi._frame_t = t
+      return mi._found_peers(_frame(points=pts), t)
+    monkeypatch.setattr(mi, "latest_depth", latest)
+    monkeypatch.setattr(mi, "others", [lambda: kc])
+    monkeypatch.setattr(mi, "peer_tracks", {})
+    monkeypatch.setattr(mi, "seen_t", {})
+    monkeypatch.setattr(mi, "_looked", None)
+    monkeypatch.setattr(mi, "_frame_t", mi._frame_t)
+    seen = mi.look_round()
+    assert seen == frozenset() and mi.peer_tracks["r2_pluggybot"].at is None, "named, or taught, by one frame"
+    sx, sy, syaw = mi._stance_frame()
+    cs, ss = math.cos(syaw), math.sin(syaw)
+    want = sorted(((cs * (wx - sx) + ss * (wy - sy), cs * (wy - sy) - ss * (wx - sx))
+                   for wx, wy in (on_map(*p) for p in at)), key=lambda p: p[1])
+    out = sorted(mi.keep_out(seen), key=lambda p: p[1])
+    assert len(out) == len(want), (out, want)
+    for got, w in zip(out, want):
+      assert math.dist(got, w) < 0.15, (got, w)
 
 
 def test_a_step_with_no_lidar_past_what_its_camera_faces_is_refused_and_judges_no_press():

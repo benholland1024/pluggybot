@@ -17184,12 +17184,16 @@ in (above). Within 3 m a sighting places the other 0.065 m off at the median (0.
 at the 90th percentile at drift 0, 0.16 at d), the offset carries it 0.14-0.15
 m (0.20, 0.23), and at drift d the word alone 0.65 m (1.0).
 
-**Where it is blind.** ⚠ First, owed before a deploy: a robot first seen in a
-hand move's look (`look_round`, one frame) is named by nothing, so the arm keeps
-off no one (`keep_out`); before the first-sighting rule that frame named it.
-The fix: keep the arm off the sighting's own place while its track is untaught.
-The pair set flies no hand work beside a robot, so none of its numbers show it.
-A robot side on within 0.14 m of a wall joins it in one
+**A hand's look.** A robot first seen in a hand move's look (`look_round`, one
+frame) is named by nothing until three frames hold it, so the arm kept off no
+one (`keep_out`); before the first-sighting rule that frame named it. Now the
+arm keeps off every body the look found and named nobody, where the camera
+saw it (`unnamed_seen`), teaching no offset: a first sighting not yet held,
+and both of two bodies alike in one gate (furniture kept off costs a way at
+most; named, it teaches a wrong offset). Pinned on a made-up frame; the pair
+set flies no hand work beside a robot, so none of its numbers show it.
+
+**Where it is blind.** A robot side on within 0.14 m of a wall joins it in one
 cluster and is not found (mapped, unless it is plugged in). A word off by more
 than the gate with no fall said (a slide, a pressed step, a robot lost) is
 not ruled: the pair instrument counts the cells it lays (`leakCells`). A robot
