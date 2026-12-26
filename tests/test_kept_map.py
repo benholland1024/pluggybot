@@ -117,6 +117,15 @@ def test_a_cell_nothing_lands_on_is_left_for_the_caller():
   assert lost.sum() == lost[:, 8:12].sum() == 2 * 4, "two cells a row landed on taken ones"
 
 
+def test_unknown_landing_on_seen_floor_never_erases_it():
+  # (#837 lane C's second review) the collision's rank is the log-odds, but
+  # unknown (0) below every cell seen: raw, it beat floor (< 0) and erased it
+  key = np.array([[0.0, -1.0, -1.0, 3.0]])
+  sx = np.array([[1.0, 0.0, 0.0, 0.0]])
+  (moved,), landed, lost = kept.move_cells([key], sx, np.zeros(key.shape), key)[:3]
+  assert moved[0, 1] == -1.0 and lost[0, 0] and not lost[0, 1]
+
+
 def test_a_map_moved_off_its_grid_lands_nothing_there():
   key = np.zeros((4, 4))
   key[:, 0] = 3.0

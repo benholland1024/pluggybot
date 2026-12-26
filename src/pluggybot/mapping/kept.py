@@ -42,7 +42,8 @@ def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
   its shift (`sx`, `sy` cells), rounded to a cell. Where two land on one
   cell the larger `key` (the map's log-odds) wins, and every layer goes with
   the winner: a wall landing on floor stays a wall however far the shift
-  steps. ⚠ Never read back (a cell taking what its shift points back at):
+  steps. ⚠ Unknown (0) ranks below every cell seen: raw, it beat floor
+  (below 0) and erased it. ⚠ Never read back (a cell taking what its shift points back at):
   that looks only a cell aside for a neighbour's shift, and a step of 8
   cells lost a wall whole and copied floor twice. Returns the layers (zero
   where nothing landed: the caller says what each reads there), where
@@ -54,7 +55,8 @@ def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
   tx = (ix + np.rint(np.broadcast_to(sx, key.shape)).astype(np.int64)).ravel()
   src = np.flatnonzero((ty >= 0) & (ty < rows) & (tx >= 0) & (tx < cols))
   dst = ty[src] * cols + tx[src]
-  order = np.lexsort((key.ravel()[src], dst))   # ...by cell, the largest key last
+  rank = np.where(key == 0, -np.inf, key).ravel()
+  order = np.lexsort((rank[src], dst))          # ...by cell, the largest rank last
   src, dst = src[order], dst[order]
   win = np.ones(dst.size, bool)
   win[:-1] = dst[1:] != dst[:-1]
