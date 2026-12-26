@@ -250,10 +250,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   belief event -- the LIDAR's word on the wire, never a new one; the heading
   is the walls' (`walls.py`), never the fit's, and a walls turn while a
   window is open turns its gathered points with the belief
-  (`Window.turned`). ⚠ An untypical get-up leaves the belief where the fall
-  began and searches round the move (`Window.seed`, spent along each way
-  fixed): searched round the belief, its 1.44 m left-over lay past the
-  window.
+  (`Window.turned`, about where the belief stands). ⚠ An untypical get-up
+  leaves the belief where the fall began and searches `WIDE_HALF_M` round
+  it, NEVER round the back fall's move: a front fall's body lay 1.2 m from
+  that move, and a wall aliased 1.8 m behind won the fit (C71's
+  door:front90).
 - ⚠ **The get-up's move (`GETUP_M`) is a measured constant of a back fall's
   get-up**, applied only where `placing.typical` reads the get-up as that
   kind off the robot's own IMU and clock (`_fallen_at`, set in `_fell`),
@@ -266,8 +267,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   still applies): it could only end at the bound, the map held for nothing.
 - ⚠ The window and the fall it read ride a restart (`placing`,
   `placingPoints`, `fallenAt`), restored only with the map it fits to, its
-  field laid out round where it opened (`fieldAt`) and its `seed`: laid round
-  a moved belief it fits otherwise.
+  field laid out round where it opened (`fieldAt`): laid round a moved centre
+  it fits otherwise.
 
 ## Walking into the unknown, and places
 

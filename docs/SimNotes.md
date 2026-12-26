@@ -17330,8 +17330,13 @@ falls that stood within 2.6 s, turned 70-125 deg clockwise and leant back
 by the IMU, and less that move 0.10 m is left at the median (0.19 worst);
 the other 13 struggled or fell another way and are left 0.30-1.44 m. So a
 typical get-up moves the belief by that move at the stand, and the window
-searches 0.40 m round it; any other leaves the belief, searches 1.50 m
-round where the move would put it, and moves nothing until a fit does. The move is a measured constant of this
+searches 0.40 m round it; any other leaves the belief where the fall
+began, searches 1.50 m round it (the 60 back falls' offsets at the stand
+reached 1.23 m, the door's front pushes 0.35-0.56 m), and moves nothing
+until a fit does. Searched round the back fall's move instead, a front
+push's get-up (door, 90 N s) was found by the first fit and then lost to a
+wall seen inside the unmapped facility, aliased 1.8 m behind onto the
+mapped west wall: the belief went from 0.45 to 2.22 m off. The move is a measured constant of this
 body's get-up from a back fall, gated on the get-up being of that kind by
 what the robot itself reads.
 

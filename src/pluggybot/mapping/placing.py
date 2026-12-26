@@ -35,11 +35,14 @@ GETUP_M = (-0.673, 0.274)
 TYPICAL_S = 2.6
 TYPICAL_TURN_DEG = (-125.0, -70.0)
 TYPICAL_TOWARD_DEG = (-180.0, -115.0)
-#: The search's half width round its middle, m: the typical get-up's moved
-#: belief, twice its left-over's worst (0.19 m); any other's move (`seed`),
-#: its worst left-over (1.44 m).
-#: A wider window holds more false peaks (C71's probes: the door's next 0.64
-#: of the best at 1.6 m).
+#: The search's half width round the belief, m: after a typical get-up's
+#: move, twice its left-over's worst (0.19 m); after any other, its whole
+#: move from where the fall began, its way unknown: the 60 back falls'
+#: offsets at the stand reached 1.23 m, the door's front pushes 0.35-0.56
+#: (C71's calibration). ⚠ Never round the back fall's move: a front fall's
+#: truth lay 1.2 m from it, and a wall seen through the door, aliased 1.8 m
+#: behind, won the fit. A wider window holds more false peaks (C71's
+#: probes: the door's next 0.64 of the best at 1.6 m).
 TYPICAL_HALF_M = 0.40
 WIDE_HALF_M = 1.50
 #: ...and in heading, rad: the belief's heading as the get-up stood was within
@@ -109,7 +112,7 @@ def thinned(points: np.ndarray) -> np.ndarray:
 
 class Fit:
   """One fit: the best `offset` (dx, dy, m) and `turn` (rad) from the
-  belief, its `score` (the points' mean weight), how many points, and each
+  window's centre, its `score` (the points' mean weight), how many points, and each
   way judged: (unit vector, spread m, a rival along it, fixed)."""
 
   def __init__(self, offset, turn, score, n, ways):
@@ -128,20 +131,17 @@ class Window:
   """A placing window: the map as the fall left it, made a field of weights
   once at the open (nothing is laid while it is open), the frames' wall
   points gathered as the belief placed them, and the ways fixed so far
-  (`fixed`: unit vectors). `centre` is the belief (x, y), moved with it, the
-  points turned about it; the search is `half_m` either side of `seed`, an
-  offset from it (an untypical get-up's measured move: the belief is left
-  where the fall began, and the search goes round where the move puts it)."""
+  (`fixed`: unit vectors), searched `half_m` either side of `centre`, the
+  belief as the window opened, moved with each fix."""
 
   def __init__(self, grid, centre, half_m: float, t: float, walked_m: float,
                fixed: list | None = None, last_fit_t: float | None = None,
-               field_at=None, seed=(0.0, 0.0)) -> None:
+               field_at=None) -> None:
     self.grid = grid
     self.centre = np.array(centre, dtype=float)
-    self.seed = np.array(seed, dtype=float)
-    #: ...where the field was laid out round (the search's middle at the
-    #: open): kept, or a restore lays it out round a moved belief
-    self.field_at = np.array(self.centre + self.seed if field_at is None else field_at, dtype=float)
+    #: ...where the field was laid out round (the centre at the open): kept,
+    #: or a restore lays it out round a moved centre and fits otherwise
+    self.field_at = np.array(centre if field_at is None else field_at, dtype=float)
     self.half_m, self.t0, self.walked0 = float(half_m), float(t), float(walked_m)
     self.fixed = [np.asarray(e, dtype=float) for e in (fixed or [])]
     self.last_fit_t = last_fit_t
@@ -173,23 +173,21 @@ class Window:
 
   def placed(self, d: np.ndarray, ways: list) -> None:
     """The belief moved by `d` along `ways`, now fixed: the points it
-    placed and the centre with it, and the seed spent along them."""
+    placed and the centre with it."""
     self.points = self.points + d
     self.centre = self.centre + d
-    for e in ways:
-      e = np.asarray(e, dtype=float)
-      self.seed = self.seed - float(self.seed @ e) * e
-      self.fixed.append(e)
+    self.fixed.extend(np.asarray(e, dtype=float) for e in ways)
 
-  def turned(self, turn: float) -> None:
-    """The belief's heading turned by `turn` (the walls'): the points it
-    placed turned with it, about it."""
+  def turned(self, turn: float, about) -> None:
+    """The belief's heading turned by `turn` (the walls') where it stands,
+    `about` (x, y): the points it placed turned with it, as its next frame
+    will be placed."""
     if not len(self.points):
       return
     c, s = math.cos(turn), math.sin(turn)
-    rel = self.points - self.centre
+    rel = self.points - np.asarray(about, dtype=float)
     self.points = np.stack([c * rel[:, 0] - s * rel[:, 1], s * rel[:, 0] + c * rel[:, 1]], axis=1) \
-        + self.centre
+        + np.asarray(about, dtype=float)
 
   def ends(self, t: float, walked_m: float) -> bool:
     """At the bound."""
@@ -214,8 +212,7 @@ class Window:
     rel = self.points - self.centre
     for turn in np.arange(-HALF_RAD, HALF_RAD + 1e-12, STEP_RAD):
       c, s = math.cos(turn), math.sin(turn)
-      q = np.stack([c * rel[:, 0] - s * rel[:, 1], s * rel[:, 0] + c * rel[:, 1]], axis=1) \
-          + self.centre + self.seed
+      q = np.stack([c * rel[:, 0] - s * rel[:, 1], s * rel[:, 0] + c * rel[:, 1]], axis=1) + self.centre
       ix = np.floor((q[:, 0] - g.x_min) / res).astype(np.int64) - self.ix0
       iy = np.floor((q[:, 1] - g.y_min) / res).astype(np.int64) - self.iy0
       ok = (ix >= 0) & (ix < cols) & (iy >= 0) & (iy < rows)
@@ -238,8 +235,7 @@ class Window:
   def _judge(self, per: np.ndarray, best: float, turn: float, n: int, k: int, res: float) -> Fit:
     offs = (np.arange(2 * k + 1) - k) * res
     jy, jx = np.unravel_index(int(np.argmax(per)), per.shape)
-    rel = np.array([offs[jx], offs[jy]])
-    at = rel + self.seed
+    at = np.array([offs[jx], offs[jy]])
     gy, gx = np.meshgrid(offs, offs, indexing="ij")
     w = np.clip(per - PEAK_SHARE * best, 0.0, None)
     peak = w > 0
@@ -251,7 +247,7 @@ class Window:
     span = 2 * int(round(RIVAL_APART_M / res)) + 1
     tops = (per == ndimage.maximum_filter(per, size=span, mode="constant", cval=-1.0)) \
         & (per >= RIVAL_SHARE * best)
-    rivals = np.stack([gx[tops], gy[tops]], axis=1) - rel
+    rivals = np.stack([gx[tops], gy[tops]], axis=1) - at
     rivals = rivals[np.hypot(rivals[:, 0], rivals[:, 1]) >= RIVAL_APART_M]
     if self.fixed:
       e = self.fixed[0]
@@ -262,7 +258,7 @@ class Window:
     # ...a best on the search square's edge may lie past it, and a way judged
     # there may be cut short (the ways are the peak's, never the square's):
     # it fixes none
-    edge = float(np.max(np.abs(rel))) >= self.half_m - res - 1e-9
+    edge = float(np.max(np.abs(at))) >= self.half_m - res - 1e-9
     ways = []
     for e in axes:
       sd = float(math.sqrt(max(float(e @ cov @ e), 0.0)))
@@ -272,7 +268,7 @@ class Window:
     return Fit(at, turn, best, n, ways)
 
   def kept_state(self) -> tuple[dict, dict]:
-    return ({"centre": [float(v) for v in self.centre], "seed": [float(v) for v in self.seed],
+    return ({"centre": [float(v) for v in self.centre],
              "fieldAt": [float(v) for v in self.field_at], "halfM": self.half_m, "t0": self.t0,
              "walked0": self.walked0, "fixed": [[float(v) for v in e] for e in self.fixed],
              "lastFitT": self.last_fit_t},
@@ -281,7 +277,6 @@ class Window:
   @classmethod
   def from_kept(cls, grid, state: dict, arrays: dict) -> "Window":
     w = cls(grid, state["centre"], state["halfM"], state["t0"], state["walked0"],
-            fixed=state["fixed"], last_fit_t=state["lastFitT"], field_at=state["fieldAt"],
-            seed=state["seed"])
+            fixed=state["fixed"], last_fit_t=state["lastFitT"], field_at=state["fieldAt"])
     w.points = np.asarray(arrays["placingPoints"], dtype=float).reshape(-1, 2)
     return w

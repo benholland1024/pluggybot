@@ -895,7 +895,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     move where the get-up was the kind it was measured on (`placing.typical`,
     off its IMU: the seconds since the count, the gyro's turn, the lean at the
     count), and a window opened round where that puts it -- the typical's
-    narrow, any other's wide round the move -- in which its frames are fitted
+    narrow, any other's wide round where the fall began -- in which its frames are fitted
     to the map the fall left, and none laid in, until both ways are fixed, a
     station fixes it, or the bound (`_placing_step`); none where that map
     holds too little wall round it to fit (`placing.MIN_ON_WALLS`). A second
@@ -917,7 +917,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       x, y = x + dx, y + dy
     entry["after"] = [round(x, 4), round(y, 4)]
     win = placing.Window(self.grid, (x, y), placing.TYPICAL_HALF_M if kind else placing.WIDE_HALF_M,
-                         t, self.walked_m, seed=(0.0, 0.0) if kind else (dx, dy))
+                         t, self.walked_m)
     entry["walls"] = win.walls
     self.placing_log.append(entry)
     self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
@@ -2136,7 +2136,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if seen.turn:
       self.odo.correct(x, y, th + seen.turn)
       if self.placing is not None:
-        self.placing.turned(seen.turn)
+        self.placing.turned(seen.turn, (x, y))
       if abs(seen.turn) >= WALLS_TOLD_RAD:
         self.belief_event("walls", (x, y, th), turnDeg=round(math.degrees(seen.turn), 2),
                           gateDeg=round(math.degrees(seen.gate), 2), runM=round(seen.length, 2))
