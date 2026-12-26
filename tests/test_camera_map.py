@@ -363,3 +363,42 @@ def test_with_the_lidar_the_cameras_front_stop_never_runs(mi, monkeypatch):
     m._frame_t, m._frame_used_t, m._camera_used_t, m._frame_level = t, t - 1.0, t - 1.0, True
     m._look_step()
     assert (m.backoff_until > t) is stops, sensors
+
+
+def test_the_low_layer_clips_the_cells_it_moved_as_a_whole_clip_would(mi):
+  """#755: `_fold_low` clips only the cells a frame moved, bit for bit the
+  whole layer's clip: a layer already at its bounds and just inside them, hit
+  and passed over by frames of floor, a low box and a wall within its reach."""
+  from pluggybot.humanoid.mission import LOW_CLAMP
+  m = mi
+  rng = np.random.default_rng(755)
+  m.low[...] = rng.uniform(-LOW_CLAMP, LOW_CLAMP, m.low.shape).astype(np.float32)
+  m.low[rng.random(m.low.shape) < 0.3] = rng.choice(np.float32([-LOW_CLAMP, LOW_CLAMP, 3.8, -3.8]))
+  start = m.low.copy()
+  frames = [np.concatenate([_fan(0.6, 1.7), _fan(1.0, 1.1, 0.3, 4.0), _wall(1.6, 30.0)]) for _ in range(4)]
+
+  def fold(whole):
+    m.low[...] = start
+    for f in frames:
+      m._fold_low(f)
+      if whole:
+        np.clip(m.low, -LOW_CLAMP, LOW_CLAMP, out=m.low)
+    return m.low.copy()
+
+  moved, clipped = fold(False), fold(True)
+  assert np.array_equal(moved.view(np.uint32), clipped.view(np.uint32))
+  assert not np.array_equal(moved, start)
+
+
+def test_the_low_layer_refuses_a_layer_it_cannot_write_its_floor_through(mi):
+  """#755: `_fold_low` lowers the floor's cells through a flat view of the
+  layer; of one that is not C-contiguous `reshape` makes a copy, and the
+  floor's evidence was lost without a word."""
+  m = mi
+  kept = m.low
+  m.low = np.asfortranarray(np.zeros_like(kept))
+  try:
+    with pytest.raises(ValueError, match="C-contiguous"):
+      m._fold_low(_fan(0.6, 1.7))
+  finally:
+    m.low = kept

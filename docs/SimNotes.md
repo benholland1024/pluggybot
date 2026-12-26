@@ -4060,10 +4060,16 @@ and an index moves with the grid's width. The dev box (an i5-9600KF) read
 the same shape: its quadruped pair 1.21x to 1.15x, the explore's A* 0.69
 to 2.98 s.
 
-**What grows.** Each scan's update grows with the cells, not flat as the
-cap's old note had it: its rays' work is flat, but its evidence is a
+**What grows.** Each scan's update grew with the cells, not flat as the
+cap's old note had it: its rays' work is flat, but its evidence was a
 grid-sized `bincount`, added to every cell and clipped, where only the
-cells its rays crossed change. Each plan pays the inflation's distance
+cells its rays crossed change. Since #755 it is added and clipped over the
+run of flat cells from the lowest a scan touched to the highest
+(`occupancy_grid.add_evidence`), bit for bit the same grid: on 856,800
+cells a depth frame's fold went from 5.5 to 2.4 ms and a recorded LIDAR
+scan's update from 4.5 to 1.6 ms (A58, loop-1225; ⚠ `np.unique` over the
+touched cells was slower than the whole passes on a 40,000-cell grid, and
+`np.add.at` rounds differently). Each plan pays the inflation's distance
 transform and the lattice's weights over the whole grid however short it
 is -- 7 ms of a 3 m hop today, 32 at 4x -- while its search stays inside
 its limit (the straight line and 2 m). The explore's frontier leg
