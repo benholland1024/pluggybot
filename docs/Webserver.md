@@ -224,7 +224,17 @@ with the pack — it is the absolute energy needed to reach the station, a
 property of the floor plan (`humanoid.world.RESERVE_WH`, 19.5 Wh). Which
 arm the served world flies is `$PLUGGY_ARM` / `$PLUGGY_ORIGIN`:
 `autonomous`, both robots, `unseeded` (issue #206; the argument is
-Evaluation.md §2).
+Evaluation.md §2). Which senses feed the robots and which head they wear is
+`$PLUGGY_SENSORS` / `$PLUGGY_HEAD` (`--sensors` / `--head`, #837), read by
+`serve.py` itself as `$PLUGGY_BODY` is: unset, the LIDAR's stack on the
+LIDAR's head, as served; a camera head named alone flies on its cameras,
+the cameras' senses alone keep the LIDAR's head, and a camera head fed by
+the LIDAR or a name nobody built is refused at start. The header's `build`
+says `sensors` and `head` only off the LIDAR's, and under the camera head
+the stream names that head's scene (`home_humanoid_cameras_pair`), which
+the site does not vendor yet. A save of the other stack restores as a
+changed world does (`continuation.SENSES_CHANGED`); one of the other head,
+by its fingerprint.
 
 ## A restart is a continuation (issue #345)
 
