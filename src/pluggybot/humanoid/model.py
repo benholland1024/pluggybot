@@ -395,8 +395,9 @@ def structure(spec: HumanoidSpec = CHOSEN) -> dict[str, tuple]:
   for name in CAMERA_HEAD_LESS:
     del parts[name]
   _, front, half_w, half_h = EYES_VISOR
+  # ...the crown meets the floor in a fall as the cap did: the cap's wall
   parts["head_crown"] = (Plate(2 * math.pi * r * (_crown_top(spec) - top) + math.pi * r ** 2,
-                               0.002, PETG), 1,
+                               CAP_WALL, PETG), 1,
                          "the crown over the face, the pair's window cut in it, printed in PETG")
   parts["eyes_visor"] = (Plate(2 * half_w * 2 * half_h, 0.002, PETG), 1,
                          "the window over the pair, printed in PETG")
