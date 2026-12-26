@@ -442,8 +442,8 @@ def test_the_humanoid_counts_each_reading_its_soles_did_not_read_planted():
   assert body.unplanted == n, "standing still, planted"
   real = m.odo.step
 
-  def up(q, gravity):
-    real(q, gravity)
+  def up(q, gravity, *torques):
+    real(q, gravity, *torques)
     m.odo.apart = 0.01                             # ...a sole 1 cm up
   m.odo.step = up
   body.run(body.settle_routine(0.05))

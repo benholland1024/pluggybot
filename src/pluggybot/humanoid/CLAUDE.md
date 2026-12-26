@@ -649,6 +649,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`laid`). Under the LIDAR the step is as it stood -- a turn over a planted
   sole read as a move, a tick lost every step (3-4 % of the way) -- because
   the matcher hides both there and fixing them changes the deployed design.
+- ⚠ Under `sensors="cameras"` its odometry holds a planted sole at the
+  corner nearest its CENTRE OF PRESSURE, where the ankle's two drivers'
+  torques place the floor's push (`StanceOdometry._centre`, `ANKLES`,
+  `LIGHT`; SimNotes, "The sole turns about its loaded corner"), never its
+  lowest: a flat sole's corners lie within 0.15 mm and the model of itself
+  reads them 0.8 mm off, and the sole turns on the floor about the loaded
+  one (0.6 % of the way across, as built). The whole weight with the other
+  sole up; with both down the load is not read, and the corner is the one
+  nearest the line the centre moves along. The torques are the drivers'
+  replies, noise drawn as always; the corner rides a restart (`loaded`).
 
 ## Climbing, falling and getting up
 
