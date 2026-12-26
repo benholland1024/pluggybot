@@ -266,10 +266,10 @@ class Stepper(hb.HumanoidBody):
     return self.held
 
 
-def _step(body, *args, fall_in_settle=False):
+def _step(body, *args, fall_in_settle=False, **kw):
   """The step driven to its end, its clock the walk's -- a fall, where
   asked, once its legs are handed back to the standing policy."""
-  routine = body.step_routine(*args)
+  routine = body.step_routine(*args, **kw)
   try:
     while True:
       next(routine)
@@ -829,23 +829,23 @@ def test_with_no_lidar_a_step_back_the_way_it_came_in_goes_unseen_only_with_its_
   look sees -- both refusals waived, the step's own and its walk's look --
   and every other unseen step is refused as before."""
   walk = _camera_walk()
-  rep = _step(_walker(walk), -0.091)
+  rep = _step(_walker(walk), -0.091, way_in=True)
   assert rep["why"] == "stepped" and walk.pose[0] < -0.07, (rep, walk.pose)
   near = hb.STEP_VIEW_RAD - math.radians(1.0)
-  rep = _step(_walker(_camera_walk()), -0.2, 0.2 * math.tan(near))
+  rep = _step(_walker(_camera_walk()), -0.2, 0.2 * math.tan(near), way_in=True)
   assert rep["why"] == "stepped", rep
-  assert _step(_walker(_camera_walk()), -hb.PLUGGED_BACK_M)["why"] == "stepped"
+  assert _step(_walker(_camera_walk()), -hb.PLUGGED_BACK_M, way_in=True)["why"] == "stepped"
   # ...refused as before, before anything moves: its plug out, a way off
   # straight back, past the bound, a turn first
   past = hb.STEP_VIEW_RAD + math.radians(2.0)
   for plugged, ask in ((False, (-0.091,)), (True, (-0.2, 0.2 * math.tan(past))), (True, (0.0, 0.2)),
                        (True, (-hb.PLUGGED_BACK_M - 0.01,)), (True, (-0.1, 0.0, 0.3))):
     walk = _camera_walk(plugged)
-    rep = _step(_walker(walk), *ask)
+    rep = _step(_walker(walk), *ask, way_in=True)
     assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}, (plugged, ask, rep)
     assert walk.asked == [] and walk.legs == "stand", (plugged, ask)
   # ...and a step ahead its look did not see is refused at that look, plug in
-  rep = _step(_walker(_camera_walk()), 0.1)
+  rep = _step(_walker(_camera_walk()), 0.1, way_in=True)
   assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk", rep
   # ...the LIDAR's step and the net's are none of it
   body = _walker(_camera_walk())
@@ -864,22 +864,55 @@ def test_a_step_back_the_way_it_came_in_still_keeps_off_the_other_robot_and_the_
   for other, kept_at_step in ((lambda: (-0.5, 0.0), True), (lambda: (-0.85, 0.0), False),
                               (lambda: KeepClear(-1.35, 0.0, down=True), False)):
     walk = _camera_walk(others=[other], handover_s=0.1)
-    rep = _step(_walker(walk), -0.233)
+    rep = _step(_walker(walk), -0.233, way_in=True)
     assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "keep", rep
     # ...refused at the step, its legs never handed to the walker (#670)
     assert (rep["seconds"] == 0.0) is kept_at_step and (walk.asked == []) is kept_at_step, rep
   a = np.radians(np.arange(100.0, 261.0))
   walk = _camera_walk()
   walk.over_returns = (0.0, a, 0.4 / np.abs(np.cos(a)), (0.0, 0.0))
-  rep = _step(_walker(walk), -0.233)
+  rep = _step(_walker(walk), -0.233, way_in=True)
   assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "head", rep
   assert -0.233 + 0.05 < walk.pose[0] < 0.0, walk.pose
   walk = _camera_walk()
   walk.knee.fold(np.array([[-0.45, y, 0.3] for y in np.linspace(-0.3, 0.3, 31)]), 0.0, walk.pose,
                  walk.odo.corrected)
-  rep = _step(_walker(walk), -0.4)
+  rep = _step(_walker(walk), -0.4, way_in=True)
   assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "low", rep
   assert -0.4 + 0.05 < walk.pose[0] < 0.0, walk.pose
+
+
+def test_only_the_unplug_gives_a_step_back_the_way_in():
+  """F3's review: built on the step's shape alone, any step straight back
+  with its plug in walked unseen -- and after a failed unplug the lifecycle
+  goes on, its plug in, the undock's turn having left it facing away, so a
+  procedure's step back would walk its back into the station. The way in is
+  the unplug's to give (`way_in`, `charge`'s two steps): a procedure's step
+  and a plain step with the plug in are refused as unseen before they move,
+  and with the LIDAR the keyword changes nothing."""
+  walk = _camera_walk()
+  body = _walker(walk)
+  routine = body.verb_step_routine(-0.3)
+  try:
+    while True:
+      next(routine)
+      body._d.time = walk.t
+  except StopIteration as e:
+    rep = e.value
+  assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}, rep
+  assert walk.asked == [] and walk.legs == "stand"
+  walk = _camera_walk()
+  rep = _step(_walker(walk), -0.233)
+  assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}, rep
+  assert walk.asked == [] and walk.legs == "stand"
+  assert _step(_walker(_camera_walk()), -0.233, way_in=True)["why"] == "stepped"
+  # ...with the LIDAR, the same step with the keyword and without, row for row
+  told = []
+  for way_in in (False, True):
+    walk = Walk(coast_s=hb.STEP_STOP_S)
+    walk.plugged_in = lambda: True
+    told.append((_step(_walker(walk), -0.233, way_in=way_in), walk.pose, walk.asked))
+  assert told[0][0]["why"] == "stepped" and told[0] == told[1], told
 
 
 def test_the_unplugs_every_step_back_lies_inside_the_way_in():

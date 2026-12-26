@@ -233,7 +233,8 @@ STEP_FACE_RAD = 0.15
 #: look sees; one 20 deg off was refused only after its turn and its legs'
 #: hand-over had moved it (#837's review).
 STEP_VIEW_RAD = math.radians(10.0)
-#: ...but one taken while its plug is in (`charging`) that walks straight
+#: ...but one the unplug asks (`way_in`: its step back and its back-off,
+#: no other step) while its plug is in (`charging`) that walks straight
 #: back, within `STEP_VIEW_RAD` of its back, no further than this, m, walks
 #: unseen (`_back_the_way_in`): back over the floor its own feet walked,
 #: facing it, from the standoff to the seat. ⚠ It assumes nothing but the
@@ -1547,7 +1548,7 @@ class HumanoidBody(Body):
     finally:
       self.mission.stepping = False
 
-  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S):
+  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S, way_in=False):
     """THE STEP (#525): its hands home -- or a hand whose gripper says it
     holds something carried at its side, the walk's hand-over's (#682,
     `HumanoidMission.to_walk_routine`) -- it turns `turn` on the
@@ -1605,8 +1606,9 @@ class HumanoidBody(Body):
         # ...nor, with no LIDAR (#837), a walk whose way lies past what a look
         # of its D435 sees once it has turned (`STEP_VIEW_RAD`, `_unseen`),
         # refused before it turns or its legs move, as above, said ("unseen")
-        # -- but back the way it came in, its plug in (`PLUGGED_BACK_M`)
-        back_in = self._back_the_way_in(walks, turn)
+        # -- but the unplug's step back the way it came in (`way_in`,
+        # `PLUGGED_BACK_M`)
+        back_in = way_in and self._back_the_way_in(walks, turn)
         if not back_in and any(abs(math.atan2(l_, a_)) > STEP_VIEW_RAD for a_, l_ in walks):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                   "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
@@ -1875,11 +1877,14 @@ class HumanoidBody(Body):
     return None if m is None else {"by": "unseen", "m": m}
 
   def _back_the_way_in(self, walks, turn: float) -> bool:
-    """With no LIDAR (#837): does a step of these `walks` after `turn` go
-    back the way it came in to its seat, unseen as it is? Its plug in as the
-    step begins (`charging`), no turn taken (`TURN_STOP_RAD`), each walk
-    within `STEP_VIEW_RAD` of straight back, and `PLUGGED_BACK_M` at most in
-    all. The other robot and the room still keep it off as any step's walk."""
+    """With no LIDAR (#837): does a step the unplug asks (`way_in`) of these
+    `walks` after `turn` go back the way it came in to its seat, unseen as it
+    is? Its plug in as the step begins (`charging`), no turn taken
+    (`TURN_STOP_RAD`), each walk within `STEP_VIEW_RAD` of straight back, and
+    `PLUGGED_BACK_M` at most in all. Never asked for another step: after a
+    failed unplug the undock's turn leaves it facing away, its plug in, and
+    a procedure's step back would walk into the station. The other robot and
+    the room still keep it off as any step's walk."""
     mi = self.mission
     if mi.sensors == "lidar" or mi.net or not walks or abs(turn) > TURN_STOP_RAD:
       return False

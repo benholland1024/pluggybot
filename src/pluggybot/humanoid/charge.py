@@ -284,7 +284,7 @@ def _back_off_routine(body, station: RackPose, trace: list):
       break
     # ...the station's way into the frame it stands in
     c, s = math.cos(turn), math.sin(turn)
-    r = yield from body.step_routine(c * ahead - s * left, s * ahead + c * left, 0.0)
+    r = yield from body.step_routine(c * ahead - s * left, s * ahead + c * left, 0.0, way_in=True)
     said = str(r.get("why", "")) if isinstance(r, dict) else str(r)
     trace.append({"step": said})
     if said in BACK_OFF_ENDS:
@@ -317,7 +317,7 @@ def _step_back_routine(body, station: RackPose, back: float, trace: list):
   so seen, else `station`; the step's word). Whatever that word, the
   back-off goes on after it as before (`unplug_routine`)."""
   trace.append({"crept": round(back, 3)})
-  r = yield from body.step_routine(-back, 0.0, 0.0)
+  r = yield from body.step_routine(-back, 0.0, 0.0, way_in=True)
   said = str(r.get("why", "")) if isinstance(r, dict) else str(r)
   trace.append({"step": said})
   if not body.charging():

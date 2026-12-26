@@ -574,12 +574,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   look and the step's stop for the other robot read the D435's newest frame
   (`_camera_sighted`). ⚠ The charge's seat step aims at the seat window's
   middle and faces a way off its heading first (`_seat_step_routine`). ⚠ A
-  step taken with its plug in that walks straight back (within
-  `STEP_VIEW_RAD`, no turn) no further than `PLUGGED_BACK_M` (0.40 m, the
-  standoff behind the seat) walks unseen, back over its own way in -- the
-  unplug's step back and back-off -- still kept off the other robot and the
+  step the UNPLUG asks (`step_routine`'s `way_in`, given by
+  `charge._step_back_routine` and `_back_off_routine` alone) with its plug
+  in that walks straight back (within `STEP_VIEW_RAD`, no turn) no further
+  than `PLUGGED_BACK_M` (0.40 m, the standoff behind the seat) walks
+  unseen, back over its own way in, still kept off the other robot and the
   room (`_back_the_way_in`; SimNotes, "The unplug's step back with no
-  LIDAR"); every other step back is refused (a turn on the spot never is).
+  LIDAR"); every other step back is refused, a procedure's with its plug in
+  too (a turn on the spot never is).
 
 ## A hand's force
 

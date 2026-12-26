@@ -17960,12 +17960,19 @@ the station's boss at its face. The grip and the pull, placed off the port,
 were clean in every leave; the LIDAR robot stepped back 9 of 9 and its look
 fitted 9 of 9.
 
-The rule (F3, `HumanoidBody._back_the_way_in`): with no LIDAR, a step taken
-with its plug in that walks straight back, within `STEP_VIEW_RAD`, no turn
+The rule (F3, `HumanoidBody._back_the_way_in`): with no LIDAR, a step the
+unplug asks (`step_routine`'s `way_in`, given by its step back and its
+back-off and by nothing else) with its plug in that walks straight back, within `STEP_VIEW_RAD`, no turn
 taken, no further than `PLUGGED_BACK_M` (the standoff 0.40 m behind the
 seat), walks unseen: back over the floor its own feet walked to the seat,
 facing it, minutes before. The longest the unplug asks is 23.3 cm (the
-creep's most and `CREPT_PAST_M`). It assumes nothing but the other robot
+creep's most and `CREPT_PAST_M`); the step back is the first try's alone,
+and the back-off steps only from more than `UNPLUG_IN_M` inside the seat and
+only to it. The review found the rule first built on the step's shape alone:
+after a failed unplug the lifecycle goes on with the plug in, the undock's
+turn having left the robot facing away from the station, and a procedure's
+step back would have walked its back into it; given by the unplug, no other
+step has it. It assumes nothing but the other robot
 comes onto that floor while the robot charges; the other robot is still kept
 off (`_kept_off`), and walls and its knees still stop it (`_Room`). Nothing
 changes under the LIDAR.
