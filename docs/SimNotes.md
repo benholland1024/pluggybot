@@ -17254,14 +17254,33 @@ straights and arcs: -0.66 % -> +0.09 % across, +0.09 -> +0.26 % along), and
 slowest straights (0.2 m/s) over-read across, +0.85 to +0.99 %, where as
 built they read -0.67 to -0.87.
 
+In the house (`scripts/long_flight.py`: an explore from nothing, five walks,
+a charge, the walk home; 20 draws paired by draw, both corners off one
+commit, `c70-legs`), the corner nearest the centre of pressure took the
+belief's mean error at a leg's end from 0.263 m to 0.160 at the median (17
+draws of 20 better), the worst from 0.496 to 0.285 (19), the chain's end
+from 0.385 to 0.179 (20), and the route legs reached by the truth from 86 to
+100 of 100; 9 of the 20 flights holding the lowest corner did not see the
+mall's station where they believed it, none of the others. The LIDAR on the
+same chain reads 0.123, 0.307 and 0.197. Split by the truth's speed over
+1 s windows: walking at 0.3-0.45 m/s, the drift across fell from -0.87 % to
++0.08 % (smaller in all 20 draws) while the along error rose from +0.20 % to
++0.38 %; under 0.3 m/s across went from -2.17 % to +0.52 % but along from
+-0.60 % to -1.48 %; standing, through the turns in place (26-30 rad a
+flight), the error summed to 5.6 m with the lowest corner and 6.4 m with the
+other's (smaller in 11 draws of 20): no gain. The house walks nothing faster.
+`LIGHT` was not tuned on these flights.
+
 **What is true now:** under "cameras" a planted sole is held at the corner
 nearest its centre of pressure as the ankle's drivers' torques place it
 (`StanceOdometry._centre`, `tests/test_legs_exact.py`); a sole over a tread's
 edge is still followed by its corner nearest the ground. Under the LIDAR the
-lowest corner, as it stood. A calibration (the drift per metre and per
-radian, walked on a marked course) would have held only while the floor, the
-sole and the gait stayed as measured; the torques follow a new floor by
-themselves.
+lowest corner, as it stood. Two errors it does not cure: the along error
+grows, most under 0.3 m/s (-1.5 % in the house), and the turns in place err
+as much as before; both are for a course with a held-back course, never for
+the house flights. A calibration (the drift per metre and per radian, walked
+on a marked course) would have held only while the floor, the sole and the
+gait stayed as measured; the torques follow a new floor by themselves.
 
 ## Debugging workflow that worked
 
