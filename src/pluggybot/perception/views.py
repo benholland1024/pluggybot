@@ -385,6 +385,8 @@ class Placer:
     #: a stand-up, an accepted re-placing, a fall -- the views since alone
     #: moved and re-anchored at a fix (`fixed`)
     self.walk, self.next_query, self.fixed_walk = 0.0, 0.0, 0.0
+    #: the walk before which no `blocked` row is said again
+    self.next_blocked = 0.0
     self.last_xy: tuple | None = None
     #: the jumps its belief made (a fix, a warp, a re-placing), which end an
     #: ask in flight
@@ -464,6 +466,22 @@ class Placer:
     if self.memory.wants(at) and self._lays():
       return "both" if due else "lay"
     return "query" if due else None
+
+  def blocked(self, at: tuple) -> dict | None:
+    """A view not laid at `at` only because one lies near anchored `GAIN_M`
+    or more above the belief (no view replaces another): its row, both
+    anchors, once a `NODE_M` walked -- an instrument's count, deciding nothing."""
+    if self.plan.gain_m <= 0 or self.walk < self.next_blocked or not self._lays():
+      return None
+    near = self.memory._near(at, NODE_M, NODE_DEG)
+    if not near.any():
+      return None
+    best = float(self.memory._planar()[near, 3].min())
+    if best < self.anchor_m + self.plan.gain_m:
+      return None
+    self.next_blocked = self.walk + NODE_M
+    return {"kind": "blocked", "walk": round(self.walk, 3), "at": [round(v, 4) for v in at],
+            "anchorM": _said(self.anchor_m), "viewAnchorM": round(best, 3)}
 
   def ask(self, kind: str, t: float, falls: int) -> tuple:
     """The cameras an ask names, at the plan's size."""
@@ -560,7 +578,7 @@ class Placer:
   def forget(self) -> None:
     """A true death: a new robot remembers nothing."""
     self.memory.forget()
-    self.walk = self.next_query = self.fixed_walk = 0.0
+    self.walk = self.next_query = self.fixed_walk = self.next_blocked = 0.0
     self.last_xy, self.asked, self.seen, self.jumps = None, None, {}, 0
     self.anchor_at, self.fall_anchor_at, self.fall_fixed_walk = 0.0, None, None
 
@@ -570,6 +588,7 @@ class Placer:
     vs = self.memory.views
     n = [len(v.X) for v in vs]
     state = {"plan": self.plan.said(), "walk": self.walk, "nextQuery": self.next_query,
+             "nextBlocked": self.next_blocked,
              "fixedWalk": self.fixed_walk, "lastXY": None if self.last_xy is None else list(self.last_xy),
              "jumps": self.jumps,
              "anchorAt": self.anchor_at if math.isfinite(self.anchor_at) else None,
@@ -592,6 +611,7 @@ class Placer:
     if state is None:
       return
     self.walk, self.next_query = float(state["walk"]), float(state["nextQuery"])
+    self.next_blocked = float(state.get("nextBlocked", 0.0))
     self.fixed_walk = float(state["fixedWalk"])
     self.last_xy = None if state["lastXY"] is None else tuple(state["lastXY"])
     a = state["asked"]

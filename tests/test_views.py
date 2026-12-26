@@ -206,6 +206,23 @@ def test_a_fall_it_lay_unplaced_at_is_never_placed_back_to_an_earlier_falls_anch
   assert pl.anchor_m == math.inf
 
 
+def test_a_view_kept_from_being_laid_by_a_far_worse_one_near_is_said_once_a_node():
+  pl = _placer()
+  pl.memory.views.append(_view(0.0, 0.0, 0.0, walked=30.0, anchor=30.0))
+  pl.walk = 40.0
+  pl.put_right()                                          # anchor 0: the view near 30 m worse
+  assert pl.want((0.1, 0.0, 0.0)) is None                 # ...nothing laid, nothing asked
+  row = pl.blocked((0.1, 0.0, 0.0))
+  assert row["kind"] == "blocked" and (row["anchorM"], row["viewAnchorM"]) == (0.0, 30.0)
+  assert pl.blocked((0.1, 0.0, 0.0)) is None              # ...once a NODE_M walked
+  pl.walk += V.NODE_M
+  assert pl.blocked((0.1, 0.0, 0.0)) is not None
+  pl.walk += 25.0                                         # anchor 25.5: no GAIN_M worse
+  assert pl.blocked((0.1, 0.0, 0.0)) is None
+  assert pl.blocked((3.0, 0.0, 0.0)) is None              # none near: it lays
+  assert _placer(V.Plan(gain_m=0.0)).blocked((0.0, 0.0, 0.0)) is None
+
+
 def test_a_jump_of_the_belief_is_never_walked_and_counted():
   pl = _placer()
   for x in np.arange(0.0, 1.0, 0.001):
@@ -295,7 +312,7 @@ def test_a_window_that_places_it_after_a_fall_puts_the_fixs_spread_back():
 def test_the_views_ride_a_restart_and_a_true_death_forgets_them():
   pl = _placer()
   pl.memory.views = [_view(1.0, 2.0, 30.0, walked=3.0, n=12), _view(4.0, 5.0, -60.0, walked=7.0, n=9)]
-  pl.walk, pl.next_query, pl.fixed_walk, pl.jumps = 7.5, 8.0, 2.0, 3
+  pl.walk, pl.next_query, pl.fixed_walk, pl.jumps, pl.next_blocked = 7.5, 8.0, 2.0, 3, 7.75
   pl.memory.views[1].anchor = 4.25
   pl.anchor_at, pl.fall_anchor_at, pl.fall_fixed_walk = 1.5, 0.5, 0.25
   pl.asked, pl.seen = ("query", 4.0, 1, 3), {4.0: _seen(1.0, 2.0)}
@@ -304,6 +321,7 @@ def test_the_views_ride_a_restart_and_a_true_death_forgets_them():
   back = _placer()
   back.restore_kept(state, {k: np.array(v) for k, v in arrays.items()})
   assert (back.walk, back.next_query, back.fixed_walk, back.jumps, back.asked) == (7.5, 8.0, 2.0, 3, pl.asked)
+  assert back.next_blocked == 7.75
   assert back.rng.random() == pl.rng.random()
   for a, b in zip(pl.memory.views, back.memory.views, strict=True):
     for f in ("uv", "des", "X", "R", "p"):
@@ -502,6 +520,16 @@ def test_a_fall_unanchors_the_belief_and_the_walls_placing_it_puts_back_its_anch
                                      ends=lambda t, w: False)
   mi._placing_step(np.zeros((0, 3)))
   assert mi.placing is None and mi.placer.anchor_m == 11.0
+
+
+def test_a_view_kept_from_being_laid_is_said_in_the_views_log(camera_head):
+  mi = camera_head.mission
+  seen = mi._camera_seen()
+  at = V.planar(seen.R, seen.p)
+  mi.placer.memory.views.append(_view(at[0], at[1], math.degrees(at[2]), walked=30.0, anchor=30.0))
+  mi._views_step()
+  assert mi.views_log[-1]["kind"] == "blocked" and mi.views_log[-1]["viewAnchorM"] == 30.0
+  assert mi.placer.asked is None
 
 
 def test_up_from_a_fall_a_picture_is_re_placed_at_once(camera_head):

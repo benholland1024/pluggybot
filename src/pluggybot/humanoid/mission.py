@@ -1162,7 +1162,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self.legs == "getup":
       return
     seen = self._camera_seen()
-    kind = pl.want(pviews.planar(seen.R, seen.p))
+    at = pviews.planar(seen.R, seen.p)
+    kind = pl.want(at)
+    if kind not in ("lay", "both"):
+      # ...and where a view near, anchored far worse, kept a better one from being laid
+      row = pl.blocked(at)
+      if row is not None:
+        self.views_log.append({"t": round(t, 3), **row})
     if kind is not None:
       names, size = pl.ask(kind, t, self.falls)
       self.eye.ask(self.handle.prefix, names, size)

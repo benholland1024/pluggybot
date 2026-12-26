@@ -249,7 +249,8 @@ tag watched (`watch.py`) too.
   stand-up, a matched view's after a re-placing, infinite from a fall till
   the walls' window places it -- back to its value at THAT fall, infinite
   if it was -- or a view or a fix does), none asked where none is near, none
-  laid while infinite: a
+  laid while infinite (and none REPLACES another: one kept from being laid by
+  a view near anchored `GAIN_M` worse is an instrument's `blocked` row): a
   view laid on the same stretch only adds its own error (C76: on the routes
   every re-placing matched one under 1.3 m back, and the belief ended 0.31 m
   off where it was 0.13 m with none). `--views-gain 0` is C75's first rule.
