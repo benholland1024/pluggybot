@@ -247,13 +247,18 @@ tag watched (`watch.py`) too.
   matched only against views laid `GAIN_M` (10 m) of walk NEARER A PLACING
   than the belief (`Placer.anchor_m`: 0 at the start, a station's fix and a
   stand-up, a matched view's after a re-placing, infinite from a fall till
-  the walls' window places it -- back to its value at the fall -- or a view
-  or a fix does), none asked where none is near, none laid while infinite: a
+  the walls' window places it -- back to its value at THAT fall, infinite
+  if it was -- or a view or a fix does), none asked where none is near, none
+  laid while infinite: a
   view laid on the same stretch only adds its own error (C76: on the routes
   every re-placing matched one under 1.3 m back, and the belief ended 0.31 m
   off where it was 0.13 m with none). `--views-gain 0` is C75's first rule.
   ⚠ The views are moved by a station's fix (`views_fixed`, both branches of
-  `_fix_at`), each then as good as its walk to the nearer fix, never dropped;
+  `_fix_at`), each then as good as its walk to the nearer fix, never dropped
+  -- ⚠ only those laid since the belief's dead reckoning last began afresh
+  (`Placer.fixed_walk`: a fix, a stand-up, an accepted re-placing's capture,
+  a fall, put back where its window places it): one laid before a break
+  keeps its own anchor and place;
   ride a restart (their anchors too); survive a stand-up (Ben, 12-26: if it
   helps), matched again only once the robot has walked `GAIN_M` from it; go
   only at a true death (`forget_world(new_robot=True)`). ⚠ An ask whose pose is gone (a fall, a

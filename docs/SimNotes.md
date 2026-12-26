@@ -17951,8 +17951,11 @@ up like a random walk. So a view is now matched only where it was laid
 `GAIN_M` (10 m) of walk nearer a placing than the belief is (`anchor_m`: the
 walk since the start, a station's fix or a stand-up, or since the view a
 re-placing matched; infinite from a fall till something places it, the
-walls' window putting back its value at the fall; a fix leaves each view it
-spread as good as its walk to the nearer fix). Where none is near, no picture
+walls' window putting back its value at that fall, infinite if it was; a fix
+leaves each view it spread as good as its walk to the nearer fix, and spreads
+only over the views laid since the dead reckoning last began afresh -- a fix,
+a stand-up, an accepted re-placing, a fall its window did not place -- since
+across a break the walk says nothing of a view's error). Where none is near, no picture
 is asked; while it is infinite, no view is laid. On a single route nothing
 is accepted; after a stand-up nothing laid before it is matched till the
 robot has walked 10 m, so old views cannot pull back a belief just put right.
