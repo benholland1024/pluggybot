@@ -151,18 +151,26 @@ def canonical_scenes() -> str:
                      for k, v in sorted(SCENES.items())}, sort_keys=True, default=list)
 
 
-#: THE STAMP: the sha1 of `canonical_scenes()` as the orchestrator stamped it;
-#: nothing flies while the two differ ("" until stamped: `--check` prints it).
-SCENES_SHA1 = ""
+#: THE STAMP (`c/rules/pair_v1.md`): the sha1 of `canonical_scenes()` and of
+#: `RULE`; nothing flies while either differs. A scene or a rule is changed
+#: only under a new stamp.
+SCENES_SHA1 = "6403dd795115da9326f3611c40b91d4e85f9e7ec"
+RULE_SHA1 = "ad345e5357b039a7ebc6bcc406359453fb20f2e5"
 
 
 def scenes_sha1() -> str:
   return hashlib.sha1(canonical_scenes().encode()).hexdigest()
 
 
+def rule_sha1() -> str:
+  return hashlib.sha1(json.dumps(RULE, sort_keys=True).encode()).hexdigest()
+
+
 def check_stamp() -> None:
-  if SCENES_SHA1 and scenes_sha1() != SCENES_SHA1:
+  if scenes_sha1() != SCENES_SHA1:
     raise SystemExit(f"the scenes are not the stamped set: {scenes_sha1()} != {SCENES_SHA1}")
+  if rule_sha1() != RULE_SHA1:
+    raise SystemExit(f"the rule is not the stamped rule: {rule_sha1()} != {RULE_SHA1}")
 
 
 def noise_of(scene: str, k: int) -> str:
@@ -201,6 +209,13 @@ RULE = {
                 "robot, the two bodies within 3.0 m by the truth, and the other was NOT seen by the "
                 "observer's own sensors at the time (placed where it says it is, or given where its body is "
                 "with no sighting)",
+  "errPlacedM": "in no pass: at EVERY read of the other robot by Body.others within 3.0 m, the distance between "
+                "where the observer placed it and where the observer's own sensors would put its true body "
+                "(median, p90, most, count), split by how it was placed: seen, carried (its word and the offset "
+                "the last sighting taught), said (its word alone), given (at its body with no sighting)",
+  "heldDraws": "the loop's last comparison adds fresh draws 100, 101, 102 on the held half",
+  "held": "the held half's rows go to score_held.jsonl, never opened by the developer: its totals only; "
+          "--frames refuses a held scene (a detector's frames come from development scenes only)",
   "errSaidM": "where a standing robot unseen was placed where it says it is: that placement's distance from where "
               "the observer's sensors would put its body (median and most)",
   "drift": "every scene flown at drift 0 (fresh beliefs) and drift d (robot 2's map and belief laid (0.45, 0.45) m "
@@ -262,11 +277,21 @@ class PairRecorder:
     d = self.apart()
     row = {"e": "read", "t": t, "i": i, "rule": rule, "d": round(d, 3)}
     if kc is not None:
-      # ...placed at its body with no sighting: `keep_clear`'s own branch
+      # ...HOW it was placed: seen; carried (its word and the offset the
+      # observer's camera last learnt of it, `perception.peers.PeerTrack`);
+      # said (its word alone); given (at its body with no sighting:
+      # `keep_clear`'s branch for one lying, resting, dead or stepping aside)
       ob = other.body
+      tracks = getattr(me.body.mission, "peer_tracks", None)
+      track = None if tracks is None else tracks.get(other.root)
       given = (other.down() or other.dead is not None or bool(ob.resting) or ob.posture != "standing"
                or ob.making_way is not None)
-      cat = "seen" if kc.seen else ("given" if given else "said")
+      if kc.seen:
+        cat = "seen"
+      elif tracks is not None:
+        cat = "carried" if track is not None and track.at is not None else "said"
+      else:
+        cat = "given" if given else "said"
       row.update(cat=cat, err=round(math.hypot(kc.x - tx, kc.y - ty), 3))
     else:
       row.update(cat="seen" if other.root in seen_roots else "unseen")
@@ -528,6 +553,8 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", frames: b
   from pluggybot import tick
   check_stamp()
   sc = SCENES[name]
+  if frames and sc.half != "dev":
+    raise SystemExit(f"--frames refuses {name}: a detector's frames come from development scenes only")
   noise = noise_of(name, k)
   path = trace_path(out, name, arm, k, dr)
   off = DRIFTS[dr]
@@ -539,7 +566,7 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", frames: b
   trace.write(head={"scene": name, "kind": sc.kind, "half": sc.half, "arm": arm, "k": k, "noise": noise,
                     "commit": sr.commit(), "world": WORLD, "a": sc.a, "b": b_start, "aGoal": sc.a_goal,
                     "bGoal": sc.b_goal, "spot": sc.spot, "drift": dr, "driftM": off, "budgetS": sc.budget_s, "standS": STAND_S,
-                    "sampleS": SAMPLE_S, "neededM": NEEDED_M, "tolM": TOL_M, "scenesSha1": scenes_sha1(),
+                    "sampleS": SAMPLE_S, "neededM": NEEDED_M, "tolM": TOL_M, "scenesSha1": scenes_sha1(), "ruleSha1": rule_sha1(),
                     "samples": ["t", "apart"] + [f"{w}{c}" for w in "ab" for c in
                                                  ("tx", "ty", "tth", "bx", "by", "bth", "falls", "charging")]})
   wall0 = time.time()
@@ -663,10 +690,18 @@ def score_trace(path: pathlib.Path) -> dict:
   row["aResult"] = (end.get("a") or {}).get("result")
   reads = [e for e in events if e["e"] == "read"]
   row["reads"] = len(reads)
-  row["needUnseen"] = sum(1 for e in reads if e["cat"] in ("said", "given", "unseen"))
+  row["needUnseen"] = sum(1 for e in reads if e["cat"] in ("said", "given", "unseen", "carried"))
+  row["needCarried"] = sum(1 for e in reads if e["cat"] == "carried")
   row["needSaid"] = sum(1 for e in reads if e["cat"] == "said")
   row["needGiven"] = sum(1 for e in reads if e["cat"] == "given")
   row["lookUnseen"] = sum(1 for e in reads if e["rule"] == "look" and e["cat"] == "unseen")
+  placed = {}
+  for cat in ("seen", "carried", "said", "given"):
+    es = sorted(e["err"] for e in reads if e["rule"] == "others" and e.get("cat") == cat)
+    if es:
+      placed[cat] = [round(float(np.median(es)), 3), round(float(es[int(0.9 * (len(es) - 1))]), 3),
+                     round(es[-1], 3), len(es)]
+  row["errPlacedM"] = placed
   errs = sorted(e["err"] for e in reads if e.get("cat") == "said")
   row["errSaidM"] = [round(float(np.median(errs)), 3), round(errs[-1], 3)] if errs else None
   row["fronts"] = [sum(1 for e in events if e["e"] == "front" and e["i"] == i) for i in (0, 1)]
@@ -756,6 +791,7 @@ def main() -> None:
   args = ap.parse_args()
   if args.check:
     check()
+    print("rule sha1", rule_sha1())
     return
   if args.score:
     rows = score(pathlib.Path(args.score))
@@ -766,6 +802,8 @@ def main() -> None:
     names += [n for n, s in SCENES.items() if args.set == "all" or s.half == args.set]
   out = pathlib.Path(args.out or "pair_scenes_out")
   out.mkdir(parents=True, exist_ok=True)
+  if args.frames and any(SCENES[n].half != "dev" for n in names):
+    raise SystemExit("--frames refuses the held scenes: a detector's frames come from development scenes only")
   jobs = [(n, arm, k, str(out), dr, args.frames) for n in names for arm in args.arm for dr in args.drift
           for k in args.k]
   if args.jobs <= 1:
