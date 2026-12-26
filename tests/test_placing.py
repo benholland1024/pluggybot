@@ -186,7 +186,9 @@ def test_the_get_up_is_typical_only_as_it_was_measured():
   assert not placing.typical(placing.TYPICAL_S + 0.1, -100.0, -150.0)   # a struggle
   assert not placing.typical(2.2, -150.0, -150.0)                       # turned further
   assert not placing.typical(2.2, -100.0, -90.0)                        # fell to its right
-  assert not placing.typical(2.2, -100.0, 170.0)                        # back and to its left
+  assert placing.typical(2.2, -100.0, -178.0)                           # straight back...
+  assert placing.typical(2.2, -100.0, 170.0)                            # ...read across the wrap
+  assert not placing.typical(2.2, -100.0, 160.0)                        # back and to its left
   assert not placing.typical(2.2, -100.0, None)                         # no lean read
   # ...the move: behind and to the left of the heading it fell at
   dx, dy = placing.getup_move(math.pi / 2)

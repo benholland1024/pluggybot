@@ -31,10 +31,12 @@ GETUP_M = (-0.673, 0.274)
 #: frame: -180 straight back, -90 its right). MEASURED: the other 13 of the
 #: 60 stood in 2.9-18 s or fell another way and moved 0.30-1.44 m off the
 #: vector. The lean's bound is 15 deg wider than the fall rows' -130: the
-#: IMU's filter read 13 deg off the truth at the count (lane, draw 0).
+#: IMU's filter read 13 deg off the truth at the count (lane, draw 0) --
+#: and 15 deg past straight back, read across the wrap (`typical`): a fall
+#: straight back (its row -178) read +170 at the count (door, draw 4).
 TYPICAL_S = 2.6
 TYPICAL_TURN_DEG = (-125.0, -70.0)
-TYPICAL_TOWARD_DEG = (-180.0, -115.0)
+TYPICAL_TOWARD_DEG = (-195.0, -115.0)
 #: The search's half width round the belief, m: after a typical get-up's
 #: move, twice its left-over's worst (0.19 m); after any other, its whole
 #: move from where the fall began, its way unknown: the 60 back falls'
@@ -130,9 +132,10 @@ def above_floor(points: np.ndarray, low: float, high: float) -> np.ndarray:
 
 def typical(seconds: float, turn_deg: float, toward_deg: float | None) -> bool:
   """Whether a get-up was the kind `GETUP_M` was measured on."""
+  lo, hi = TYPICAL_TOWARD_DEG
   return (toward_deg is not None and seconds <= TYPICAL_S
           and TYPICAL_TURN_DEG[0] <= turn_deg <= TYPICAL_TURN_DEG[1]
-          and TYPICAL_TOWARD_DEG[0] <= toward_deg <= TYPICAL_TOWARD_DEG[1])
+          and (toward_deg - lo) % 360.0 + lo <= hi)
 
 
 def getup_move(heading: float) -> tuple[float, float]:
