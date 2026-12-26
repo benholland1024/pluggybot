@@ -451,6 +451,17 @@ def test_the_window_ends_at_its_bound_and_a_lost_map_ends_it(mi):
   assert mi.placing is None and mi.placing_log[-1]["why"] == "forgotten"
 
 
+def test_a_warp_ends_the_window_and_the_fall_it_read(mi, cams):
+  """`HumanoidBody.start_at` (`unclip`'s warp keeps the map): the window's
+  points were placed at the belief it was warped from."""
+  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.WIDE_HALF_M, float(mi.data.time),
+                              mi.walked_m)
+  mi._fallen_at = (1.5, 0.25, -147.5)
+  cams.start_at(*mi.true_pose())
+  assert mi.placing is None and mi.placing_log[-1]["why"] == "warped"
+  assert mi._fallen_at is None
+
+
 def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   walls = _corner_round(mi)
   x, y, th = mi.pose

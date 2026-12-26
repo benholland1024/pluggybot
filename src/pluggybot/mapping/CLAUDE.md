@@ -271,7 +271,9 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ It closes when both ways are fixed, at a station's look (one that agrees,
   `HumanoidBody._fix_at`'s no-move branch; one that moves the belief, through
   `forget_map`), or at its bound (`BOUND_M`, `BOUND_S`), and the map is laid
-  again. A second fall closes it (`fell`) and opens it afresh. ⚠ None opens
+  again. A second fall closes it (`fell`) and opens it afresh, and a warp
+  (`HumanoidBody.start_at`: `unclip` keeps the map) closes it and forgets
+  the fall it read: its points were placed at the old belief. ⚠ None opens
   over a map with fewer wall cells round it than `MIN_ON_WALLS` (the move
   still applies): it could only end at the bound, the map held for nothing.
 - ⚠ The window and the fall it read ride a restart (`placing`,

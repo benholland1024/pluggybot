@@ -808,6 +808,10 @@ class HumanoidBody(Body):
     mujoco.mj_forward(m, d)
     self.mission.fresh_drivers()
     self.mission.drop_aside()
+    # ...no placing window, nor the fall it would open one for: its points
+    # were placed at the belief it was warped from (`unclip` keeps the map)
+    self.mission._close_placing("warped")
+    self.mission._fallen_at = None
     # ...and nobody its LIDAR saw from where it stood before (#675, #678),
     # nor what it read round it there (#717: a look's bow judged against it)
     self.mission.seen_t.clear()
