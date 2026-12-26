@@ -48,14 +48,34 @@ tag watched (`watch.py`) too.
   word jumped is no walk: the run begins again) -- and goes at either
   belief's jump; a down word or this
   robot's own fall loosens the gate to 1.5 m until it is seen (⚠ a loose
-  track that keeps its offset is taught by one frame there). ⚠ Kept off
-  the map UNSEEN (root "", nobody seen): a first sighting until it holds,
-  two bodies alike in a gate (neither taken: a wrong find teaches a wrong
-  offset), one plugged in pressed to its station, one seen that a frame
-  misses (0.5 m round its track's place: missed head-on at 0.8 m, its body
-  was laid as a wall the other planned round), and while a robot is
+  track that keeps its offset is taught by one frame there). ⚠ ANY OTHER
+  TAUGHT TRACK IS NEVER TAUGHT BY A BODY A BODY'S WIDTH OFF ITS PLACE
+  (`RETEACH_JUMP_M`, 0.54 m: one frame moved a track 0.79 m onto a
+  station's charger box, B50; ⚠ FIXED, never grown with the gate, main's
+  ruling: a wrong lesson moves the place a hand keeps off, a refused right
+  one only leaves
+  the old offset, so after a long walk unseen a right move past it waits
+  for a belief's jump) unless this robot's own belief is still being placed
+  after its fall (`placing`); one holding the place the track was taught at
+  (0.3 m) three frames running while its word walked away drops the offset
+  (`held_still`, its run kept: the lesson was a thing). ⚠ A BODY CUT BY THE
+  PICTURE'S SIDE EDGE (`EDGE_COLS`, 2 columns; a frame's points are its
+  picture's valid pixels in reading order, `columns`) TEACHES NO OFFSET -- no
+  first sighting, no loose track, no taught one: its middle lies on the side
+  in view, toward the picture's middle, which at a station is the seat (B50)
+  -- and keeps a taught track fresh (`PeerTrack.seen`), ⚠ unless `placing`, as
+  the far rule (a stale offset under a belief still placed is the worse
+  error), ⚠ but a cut blob never re-anchors a robot unaccounted, `placing` or
+  not (a new offset off floor merely measured free; it cost one frame, 6
+  times, in B50's flights). ⚠ Kept off the map
+  UNSEEN (root "", nobody seen): a first sighting until it holds, two bodies
+  alike in a gate (neither taken: a wrong find teaches a wrong offset), one
+  plugged in pressed to its station, one seen that a frame misses or finds
+  only a body's width off (0.5 m round its track's place: missed head-on at 0.8 m,
+  its body was laid as a wall the other planned round), a body a taught
+  track refused, and while a robot is
   unaccounted every body near its word on floor the map holds measured free.
-  ⚠ A hand's look keeps the arm off the first four of those where they were
+  ⚠ A hand's look keeps the arm off the first five of those where they were
   kept (`unnamed_seen`, `keep_out`). ⚠ Under "lidar" none of it runs.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,

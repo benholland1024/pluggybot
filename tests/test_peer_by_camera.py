@@ -192,7 +192,7 @@ def _mission(word, pose=(0.0, 0.0, 0.0), down=False, sensors="cameras", dead=Fal
   kc = KeepClear(9.0, 9.0, down=down, dead=dead, root="r2_pluggybot", word=word, plugged=plugged)
   return NS(sensors=sensors, others=[lambda: kc], pose=pose, odo=NS(corrected=np.zeros(3)), walked_m=0.0,
             peer_tracks={}, _bodies=lambda: [kc], legs=legs, level=lambda: level, falls=0, peer_ambiguities=0,
-            grid=OccupancyGrid(-6.0, -6.0, 6.0, 6.0))
+            peer_far=0, peer_still=0, peer_cut=0, placing=None, grid=OccupancyGrid(-6.0, -6.0, 6.0, 6.0))
 
 
 def _depth(points):
@@ -419,7 +419,7 @@ def test_a_first_sighting_that_holds_still_while_its_word_walks_teaches_nothing(
   tr, _ = run([(2.0, 1.0)] * 2, walking)
   back = pp.PeerTrack.back(tr.kept())
   assert back.cand == tr.cand and not back.candidate(5.4, (2.0, 1.0), walking[2], 0.0, (0, 0, 0), 0)
-  assert pp.PeerTrack.back(tr.kept()[:-1] + [[5.2, [2.0, 1.0], 2]]).cand is None, "an older save begins again"
+  assert pp.PeerTrack.back(tr.kept()[:-2] + [[5.2, [2.0, 1.0], 2]]).cand is None, "an older save begins again"
 
 
 def test_a_track_kept_before_its_falls_and_lessons_were_kept_comes_back():
@@ -448,6 +448,232 @@ def test_a_gate_narrowed_by_a_fresh_sighting_trusts_the_nearer_body():
   assert place is None, "1.5 m round: alike"
   place, _ = pp.find(pts, gate, pp.GATE_SEEN_M)
   assert place is not None and math.dist(place, (2.0, 0.0)) < 0.12
+
+
+def _near_floor(n=400):
+  """Floor short of 1.5 m: nothing at a body's heights."""
+  return np.column_stack([RNG.uniform(0.5, 1.5, n), RNG.uniform(-1.5, 1.5, n), RNG.normal(0.0, 0.01, n)])
+
+
+def _taught():
+  """A track taught at (2, 0) by three frames, its word (2.1, 0.2): its gate
+  0.6 m round that place."""
+  mi = _mission((2.1, 0.2))
+  for t in (3.0, 3.2, 3.4):
+    HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.0, 0.0)])), t)
+  tr = mi.peer_tracks["r2_pluggybot"]
+  assert math.dist(tr.at, (2.0, 0.0)) < 0.12 and not tr.loose, "the premise: taught"
+  return mi, tr
+
+
+def _says(mi, word):
+  kc = KeepClear(9.0, 9.0, root="r2_pluggybot", word=word)
+  mi._bodies = lambda: [kc]
+
+
+def test_a_taught_track_is_never_taught_by_a_body_a_bodys_width_off_its_place():
+  """B50's mall flights: robot 1 turned from the seat, robot 2 out of its
+  view, and the charger box, at the rim of robot 2's gate and alone in it,
+  taught that track 0.83 m wrong in one frame. A taught track, not loose,
+  learns nothing from a body farther than a body's width from its place
+  (`RETEACH_JUMP_M`): that body goes to the drive unnamed; one nearer is
+  taught at once, as before; a loose one by one frame, however far."""
+  mi, tr = _taught()
+  body = _standing(2.65, 0.0)          # ...placed 0.60 m behind the place, inside the 0.6 m gate
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), body])), 3.6)
+  assert tr.t == 3.4 and math.dist(tr.at, (2.0, 0.0)) < 0.12, "not taught"
+  assert set(out.peer_roots) == {""} and len(out.peers) >= 0.9 * len(body), "off the map, unnamed"
+  assert mi.peer_far == 1 and [math.dist(u, (2.6, 0.0)) < 0.1 for u in mi.unnamed_seen[1]] == [True]
+  HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.0, 0.4)])), 3.8)
+  assert tr.t == 3.8 and math.dist(tr.at, (2.0, 0.4)) < 0.12, "a body nearer than a body's width"
+  mi.falls = 1
+  HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.0, -0.9)])), 4.0)
+  assert tr.t == 4.0 and math.dist(tr.at, (2.0, -0.9)) < 0.12, "loose: this robot fell"
+
+
+def test_the_bar_stays_a_bodys_width_however_far_either_walked():
+  """Main's ruling on B50's two bars, flown alike: a wrong lesson moves the
+  place a hand or a step keeps off a robot it cannot see, a refused right one
+  leaves the old offset and the body kept off unnamed. So the bar does not
+  grow with the gate: after a long walk unseen, a body 0.78 m off a place
+  carried 1.1 m round teaches nothing, until either belief jumps."""
+  mi, tr = _taught()
+  mi.walked_m = 10.0
+  assert tr.radius((2.1, 0.2), 10.0) == pytest.approx(1.1), "the premise: a gate grown by the walk"
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.0, 0.8)])), 3.6)
+  assert tr.t == 3.4 and math.dist(tr.at, (2.0, 0.0)) < 0.12 and mi.peer_far == 1, "0.78 m off: refused"
+  assert set(out.peer_roots) == {""}, "kept off the map unnamed"
+
+
+def test_a_body_too_far_to_teach_keeps_the_place_kept_as_a_frame_that_misses_it():
+  """A frame that misses a fresh track keeps what stands round its place off
+  the map (`TRACK_KEEP_M`); one that finds only a body too far to teach it
+  missed it too, and keeps the same."""
+  mi, tr = _taught()
+  post = np.column_stack([RNG.uniform(1.97, 2.03, 300), RNG.uniform(-0.03, 0.03, 300), RNG.uniform(0.0, 1.2, 300)])
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), post, _standing(2.65, 0.0)])), 3.6)
+  assert mi.peer_far == 1 and tr.t == 3.4, "the premise: refused"
+  near = (np.hypot(out.points[:, 0] - 2.0, out.points[:, 1]) <= pp.TRACK_KEEP_M) & (out.points[:, 2] >= pp.FOOT_Z)
+  assert not near.any(), "what stands at its place is off the map"
+  assert sorted(round(u[0], 1) for u in mi.unnamed_seen[1]) == [2.0, 2.6], "a hand keeps off both"
+
+
+def test_a_far_body_holding_the_place_a_track_was_taught_at_while_its_word_walked_drops_the_offset():
+  """B50's near-spot mall flight: robot 2's first teach was a still thing
+  beside robot 1's still word, 1.49 m off robot 1, which stayed out of its
+  view to the end; once the word walked 0.69 m, that thing, refused 799
+  frames, still held the place taught. A robot's place walks with its word
+  (`candidate`'s still-thing test): held three frames running, the lesson
+  was a thing, and the offset goes -- placed at its word alone until a first
+  sighting holds."""
+  mi, tr = _taught()
+  for t, wx in ((3.6, 1.9), (3.8, 1.7), (4.0, 1.5), (4.2, 1.4)):    # ...its word walks 0.7 m toward this robot
+    _says(mi, (wx, 0.2))
+    HumanoidMission._found_peers(mi, _depth(_near_floor()), t)
+  assert tr.place((1.4, 0.2)) == pytest.approx((1.3, 0.0), abs=0.12), "the premise: carried"
+  for t in (4.4, 4.6):
+    out = HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.0, 0.0)])), t)
+    assert set(out.peer_roots) == {""} and tr.t == 3.4 and tr.at is not None, "refused, kept, until three"
+  HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.0, 0.0)])), 4.8)
+  assert tr.at is None and tr.place((1.4, 0.2)) == (1.4, 0.2) and mi.peer_far == 3 and mi.peer_still == 1
+
+
+def test_a_body_holds_the_place_taught_only_within_a_hold_and_three_frames_running_kept_across_a_restart():
+  """`PeerTrack.held_still`: within `REANCHOR_HOLD_M` of the place taught
+  however far the word walked (a body 0.4 m off it, the word walked 1 m, is
+  not holding it); three frames running, each within `REANCHOR_GAP_S` of the
+  last, a frame elsewhere or a gap beginning the run again; one instant
+  counted once; the run kept across a restart."""
+  def taught():
+    tr = pp.PeerTrack()
+    tr.saw(3.0, (2.0, 0.0), (2.1, 0.2), 0.0)
+    return tr
+  walked = (2.1, 1.2)
+  tr = taught()
+  assert not any(tr.held_still(3.2 + 0.2 * i, (2.0, 0.4), walked) for i in range(5)), "0.4 m off: not held"
+  assert [tr.held_still(t, (2.0, 0.05), walked) for t in (3.2, 3.4, 3.6)] == [False, False, True]
+  tr = taught()
+  assert not tr.held_still(3.2, (2.0, 0.05), (2.1, 0.25)), "a word walked 0.05 m: no walk"
+  assert [tr.held_still(t, at, walked) for t, at in ((3.2, (2.0, 0.05)), (3.4, (2.0, 0.4)), (3.6, (2.0, 0.05)),
+                                                    (3.8, (2.0, 0.05)), (4.0, (2.0, 0.05)))] == [False] * 4 + [True]
+  tr = taught()
+  assert [tr.held_still(t, (2.0, 0.05), walked) for t in (3.2, 3.4, 4.6, 4.8, 5.0)] == [False] * 4 + [True]
+  tr = taught()
+  assert [tr.held_still(t, (2.0, 0.05), walked) for t in (3.2, 3.2, 3.4)] == [False] * 3, "one instant once"
+  back = pp.PeerTrack.back(tr.kept())
+  assert back == tr and back.held_still(3.6, (2.0, 0.05), walked), "kept across a restart"
+  assert pp.PeerTrack.back(tr.kept()[:-1]).still is None, "an older save begins again"
+
+
+def test_while_its_own_belief_is_placed_after_a_fall_a_far_body_teaches_at_once():
+  """B50's fallen_hall: robot 2 up from its fall believed its heading 88 deg
+  off, its placing window open; robot 1 walked past it, and an offset carries
+  no turn, so each frame moved it 0.08-0.18 m and a frame missed moved it
+  0.52 m -- toward the truth. Until this robot's own belief is placed
+  (`placing`), a far body teaches as before."""
+  mi, tr = _taught()
+  mi.placing = object()
+  HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.65, 0.0)])), 3.6)
+  assert tr.t == 3.6 and math.dist(tr.at, (2.6, 0.0)) < 0.1 and mi.peer_far == 0
+
+
+W = 20
+
+
+def _framed(*parts):
+  """A frame whose points are its picture's valid pixels in reading order, as
+  the camera's are: each part (points, column) on one row a point."""
+  pts = np.vstack([p for p, _ in parts])
+  z = np.full((len(pts), W), np.nan)
+  z[np.arange(len(pts)), np.concatenate([np.full(len(p), c) for p, c in parts])] = 1.0
+  return DepthFrame(z=z, points=pts, self_fraction=0.0)
+
+
+def test_a_frames_points_are_its_pictures_valid_pixels_in_reading_order():
+  """`peers.columns` reads each point's column off the picture (the camera
+  builds `points` from `z`'s valid pixels, row by row); a frame built
+  otherwise has none, and nothing is cut."""
+  z = np.array([[np.nan, 1.0, 2.0], [3.0, np.nan, np.nan]])
+  assert pp.columns(z, 3).tolist() == [1, 2, 0]
+  assert pp.columns(z, 4) is None and pp.columns(np.zeros((1, 1)), 5) is None
+  cols = np.array([0, 1, 2, 10, 17, 18, 19])
+  assert [pp.cut(cols, W, np.array([i])) for i in range(7)] == [True, True, False, False, False, True, True]
+  assert not pp.cut(None, W, np.array([0]))
+  from test_sensors import _body
+  b = _body(sensors="cameras")
+  cam = b.mission.depth
+  joints = b.mission.waist_read()
+  frame = cam.frame(b.mission.data, joints)
+  cols = pp.columns(frame.z, len(frame.points))
+  assert cols is not None and frame.z.shape == (cam.height, cam.width)
+  p, eye = frame.points, cam.mount.pose(joints)[0]
+  bearing = np.degrees(np.arctan2(p[:, 1] - eye[1], p[:, 0] - eye[0]))
+  left, right = bearing[cols < pp.EDGE_COLS], bearing[cols >= cam.width - pp.EDGE_COLS]
+  assert len(left) and len(right) and left.min() - right.max() > 70, "the picture's two side edges, 87 deg apart"
+
+
+def test_a_body_cut_by_the_pictures_side_edge_teaches_no_taught_track_and_keeps_it_fresh():
+  """B50's near-spot flights: robot 2 beside the seat stood past the D435's
+  side edge, only its inner side in the picture, and its middle lay 0.12-0.20
+  m toward the picture's middle -- the seat -- across the line to it. A body
+  cut by the edge (`EDGE_COLS`) is still the robot's (out of the map, into
+  the drive) and keeps its track fresh, but teaches it no offset; the same
+  body wholly in the picture does."""
+  mi, tr = _taught()
+  out = HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, 0.3), 0)), 3.6)
+  assert math.dist(tr.at, (2.0, 0.0)) < 0.12 and tr.t == 3.6 and tr.fresh(3.6), "fresh, its offset kept"
+  assert set(out.peer_roots) == {"r2_pluggybot"} and mi.peer_cut == 1 and mi.unnamed_seen[1] == []
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, 0.3), W - 1)), 3.8)
+  assert math.dist(tr.at, (2.0, 0.0)) < 0.12 and tr.t == 3.8 and mi.peer_cut == 2, "the other edge"
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, 0.0), 9)), 4.0)
+  assert tr.t == 4.0 and math.dist(tr.at, (2.0, 0.0)) < 0.12 and mi.peer_cut == 2, "wholly in view: taught"
+
+
+def test_a_body_cut_by_the_pictures_side_edge_teaches_no_first_sighting_nor_a_loose_track():
+  """A first offset learnt from three cut pictures carries the same lean, and
+  so would a loose track's lesson: a cut body teaches neither -- its points
+  leave the map unnamed, a hand keeps off where it was seen -- and three
+  pictures wholly in view teach as before; one alone near the word of a robot
+  unaccounted re-anchors nothing."""
+  mi = _mission((2.1, 0.2))
+  for t in (3.0, 3.2, 3.4):
+    out = HumanoidMission._found_peers(mi, _framed((_floor(), 10), (_standing(2.0, 0.0), 1)), t)
+    assert set(out.peer_roots) == {""} and len(mi.unnamed_seen[1]) == 1
+  tr = mi.peer_tracks["r2_pluggybot"]
+  assert tr.at is None and tr.cand is None and mi.peer_cut == 3
+  for t in (3.6, 3.8, 4.0):
+    HumanoidMission._found_peers(mi, _framed((_floor(), 10), (_standing(2.0, 0.0), 8)), t)
+  assert math.dist(tr.at, (2.0, 0.0)) < 0.12, "three pictures wholly in view"
+  mi.falls = 1                         # ...loose
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, -0.9), 0)), 4.2)
+  assert tr.t == 4.0 and tr.loose and [math.dist(u, (2.0, -0.9)) < 0.1 for u in mi.unnamed_seen[1]] == [True]
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, -0.9), 10)), 4.4)
+  assert tr.t == 4.4 and not tr.loose, "wholly in view: one picture, as a loose track is taught"
+  mi = _mission((2.0, 0.0), down=True)
+  mi.grid.grid[:] = -2.0
+  body = _lying(2.0, 2.3)
+  for t in (3.0, 3.2, 3.4):
+    out = HumanoidMission._found_peers(mi, _framed((_floor(), 10), (body, W - 2)), t)
+    assert set(out.peer_roots) == {""} and len(out.peers) >= 0.9 * len(body)
+  tr = mi.peer_tracks["r2_pluggybot"]
+  assert tr.at is None and tr.cand is None and mi.peer_cut == 3, "unaccounted: no re-anchor"
+
+
+def test_while_its_own_belief_is_placed_after_a_fall_a_cut_body_teaches_too():
+  """The cut rule's review: in B50's flights every teach made while robot 2's
+  own belief was placed after its fall came in fallen_hall, and 178 of the
+  295 were of a body cut by the picture's side edge; they put the place nearer
+  its robot in 117 (median 0.108 m before, 0.067 after), where an offset kept
+  under a belief still being placed is the worse error. In the placing window
+  the cut rule stands aside, as the far rule does: a cut body teaches a
+  taught track and a loose one."""
+  mi, tr = _taught()
+  mi.placing = object()
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.3, 0.0), 0)), 3.6)
+  assert tr.t == 3.6 and math.dist(tr.at, (2.3, 0.0)) < 0.12 and mi.peer_cut == 0, "taught, cut, in the window"
+  mi.falls = 1                         # ...loose
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, -0.9), W - 1)), 3.8)
+  assert tr.t == 3.8 and not tr.loose and math.dist(tr.at, (2.0, -0.9)) < 0.12, "loose, cut, in the window"
 
 
 def test_a_frames_found_robots_are_kept_across_a_restart():

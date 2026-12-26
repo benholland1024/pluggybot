@@ -17,6 +17,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import ndimage
 
+from pluggybot.body import SEAT_HELD_M
+
 #: A body's points lie this high: off the floor's noise, under a standing
 #: humanoid's head (1.55 m).
 Z_LO, Z_HI = 0.15, 1.70
@@ -74,6 +76,35 @@ TRACK_KEEP_M, TRACK_KEEP_S = 0.5, 2.0
 #: What a robot's word says to look for: standing; lying (down: fallen or
 #: getting up); either (dead and not down: a death leaves the body as it stood).
 SHAPES = ("standing", "lying", "either")
+#: ⚠ A body with a point this few columns from the picture's left or right
+#: edge is CUT by it, and teaches no offset (`HumanoidMission._found_peers`)
+#: unless this robot's own belief is still being placed after its fall (178 of
+#: the 295 teaches there were cut, and 117 put the place nearer its robot):
+#: only its inner side is in the picture, and its middle lies on that side,
+#: toward the picture's middle. B50's near-spot flights, sightings under 1.2
+#: m: wholly in view (266), the place at most 0.07 m off across the line to
+#: it; cut by a side edge (557), 215 over 0.10 m, 522 toward the picture's
+#: middle -- at the seat, the picture's middle is the seat, and a robot 0.54-
+#: 0.60 m beside it was placed on it (SimNotes, "The other robot by camera").
+EDGE_COLS = 2
+
+
+def columns(z: np.ndarray, n: int) -> np.ndarray | None:
+  """Each of a frame's `n` points' column in its picture `z`, its points
+  being `z`'s valid pixels in reading order (`DepthCamera.frame`); None
+  where they are not (a frame built otherwise)."""
+  if z.ndim != 2:
+    return None
+  valid = np.flatnonzero(~np.isnan(z).ravel())
+  return valid % z.shape[1] if len(valid) == n else None
+
+
+def cut(cols: np.ndarray | None, width: int, rows: np.ndarray) -> bool:
+  """Whether the points `rows` reach `EDGE_COLS` of the picture's side edge."""
+  if cols is None or not len(rows):
+    return False
+  c = cols[rows]
+  return bool((c < EDGE_COLS).any() or (c >= width - EDGE_COLS).any())
 
 
 def shape_for(down: bool, dead: bool) -> str:
@@ -206,6 +237,20 @@ WORD_JUMP_M = 0.3
 #: This robot's own belief moved this far by a correction (`odo.corrected`,
 #: the knees' memory's `KNEE_JUMP_M` / `KNEE_JUMP_RAD`): the offset goes.
 BELIEF_JUMP_M, BELIEF_JUMP_RAD = 0.10, math.radians(3.0)
+#: ⚠ A BODY'S WIDTH (`body.SEAT_HELD_M`): a body found farther than this from
+#: where a TAUGHT track places it teaches that track nothing, unless the track
+#: is loose or this robot's own belief is still being placed after a fall
+#: (`mission.placing`); one holding the place taught drops the offset
+#: (`PeerTrack.held_still`; `HumanoidMission._found_peers`). Unbarred, one
+#: frame named a station's charger box, inside the gate round a robot out of
+#: view, for that robot and moved its place 0.79 m, to 0.95 m off it: the
+#: eight wrong lessons flown moved it 0.62-0.83 m, and no right one outside
+#: the placing window more than 0.46 m. ⚠ FIXED, not grown
+#: with the gate: a wrong lesson moves the place a hand or a step keeps off,
+#: a refused right one leaves the old offset and the body kept off unnamed;
+#: so after a long walk unseen a right move past it is refused until either
+#: belief jumps (SimNotes, "The other robot by camera").
+RETEACH_JUMP_M = SEAT_HELD_M
 
 
 @dataclass
@@ -218,7 +263,8 @@ class PeerTrack:
   then (`corrected_then`), and its own falls then (`falls_then`). `loose`:
   the gate as wide as an unseen robot's until it is seen again (its word
   said it was down, or this robot fell: a fall moves the body, never its
-  belief)."""
+  belief). `still`: the frames running a body held the place taught while
+  its word walked (`held_still`)."""
   t: float | None = None
   at: tuple[float, float] | None = None
   word_then: tuple[float, float] | None = None
@@ -228,6 +274,7 @@ class PeerTrack:
   loose: bool = False
   falls_then: int = 0
   cand: tuple | None = None
+  still: tuple[float, int] | None = None
 
   def offset(self) -> tuple[float, float]:
     if self.at is None or self.word_then is None:
@@ -272,7 +319,12 @@ class PeerTrack:
     self.t, self.at, self.falls_then = t, (float(at[0]), float(at[1])), int(falls)
     self.word_then, self.walked_then = (float(word[0]), float(word[1])), float(walked)
     self.corrected_then = tuple(float(v) for v in corrected)
-    self.loose, self.cand = False, None
+    self.loose, self.cand, self.still = False, None, None
+
+  def seen(self, t: float) -> None:
+    """Seen near its place but taught nothing (a body cut by the picture's
+    edge, `EDGE_COLS`): fresh again (`TRACK_KEEP_S`), its offset kept."""
+    self.t, self.still = t, None
 
   def candidate(self, t: float, at, word, walked: float, corrected, falls: int) -> bool:
     """One body alone near its word, unaccounted (`REANCHOR_*`): seen so
@@ -304,21 +356,48 @@ class PeerTrack:
     self.saw(t, at, word, walked, corrected, falls)
     return True
 
+  def held_still(self, t: float, at, word) -> bool:
+    """Whether a body found at `at`, too far from this track's place to teach
+    it (`RETEACH_JUMP_M`), has held the place the track was taught at while
+    its word walked from what it said then -- within `REANCHOR_HOLD_M`, and
+    `REANCHOR_MOVED` of the walk (`REANCHOR_WALK_M` at least), as `candidate`
+    refuses a still thing -- `REANCHOR_FRAMES` frames running, each within
+    `REANCHOR_GAP_S` of the last (`still`, kept); a frame found elsewhere
+    begins the run again. A robot's place walks with its word, so the lesson
+    was a thing (B50's near-spot mall flight: a first teach 1.49 m off, its
+    thing refused 799 frames as the word walked 0.69 m away)."""
+    if self.at is None or self.word_then is None:
+      self.still = None
+      return False
+    walk = math.dist((float(word[0]), float(word[1])), self.word_then)
+    held = math.dist((float(at[0]), float(at[1])), self.at)
+    if walk < REANCHOR_WALK_M or held >= min(REANCHOR_HOLD_M, REANCHOR_MOVED * walk):
+      self.still = None
+      return False
+    s = self.still
+    if s is not None and s[0] == t:
+      return False
+    n = s[1] + 1 if s is not None and t - s[0] <= REANCHOR_GAP_S else 1
+    self.still = (float(t), n)
+    return n >= REANCHOR_FRAMES
+
   def kept(self) -> list:
     return [self.t, None if self.at is None else list(self.at),
             None if self.word_then is None else list(self.word_then), self.walked_then,
             list(self.corrected_then), None if self.last_word is None else list(self.last_word), self.loose,
             self.falls_then, None if self.cand is None else [self.cand[0], list(self.cand[1]), self.cand[2],
                                                                list(self.cand[3]), list(self.cand[4]), self.cand[5],
-                                                               self.cand[6], list(self.cand[7]), list(self.cand[8])]]
+                                                               self.cand[6], list(self.cand[7]), list(self.cand[8])],
+            None if self.still is None else list(self.still)]
 
   @classmethod
   def back(cls, kept: list) -> "PeerTrack":
     t, at, word, walked, corrected, last, loose, *later = kept
-    falls, cand = (later + [0, None][len(later):])[:2]
+    falls, cand, still = (later + [0, None, None][len(later):])[:3]
     return cls(t=t, at=None if at is None else tuple(at), word_then=None if word is None else tuple(word),
                walked_then=float(walked), corrected_then=tuple(corrected),
                last_word=None if last is None else tuple(last), loose=bool(loose), falls_then=int(falls),
                cand=None if cand is None or len(cand) < 9 else (float(cand[0]), tuple(cand[1]), int(cand[2]),
                                                                  tuple(cand[3]), tuple(cand[4]), float(cand[5]),
-                                                                 float(cand[6]), tuple(cand[7]), tuple(cand[8])))
+                                                                 float(cand[6]), tuple(cand[7]), tuple(cand[8])),
+               still=None if still is None else (float(still[0]), int(still[1])))
