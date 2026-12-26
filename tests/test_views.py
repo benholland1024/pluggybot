@@ -179,7 +179,7 @@ def test_a_fall_unanchors_it_till_something_places_it_and_no_view_is_laid_meanwh
   pl.placed_again()                                       # the walls' window placed it: as good as at the fall
   assert pl.anchor_m == 9.0
   pl.unanchor()
-  pl.anchored()                                           # a stand-up, a fix
+  pl.put_right()                                           # a stand-up, a fix
   assert pl.anchor_m == 0.0
   pl.unanchor()                                           # ...nor laid from a picture delivered meanwhile
   monkeypatch.setattr(V, "grey", lambda img, rng: img)
@@ -190,7 +190,7 @@ def test_a_fall_unanchors_it_till_something_places_it_and_no_view_is_laid_meanwh
   first = _placer(V.Plan(gain_m=0.0))                     # C75's first rule lays at any belief, takes any view
   first.unanchor()
   assert first.want((5.0, 0.0, 0.0)) == "lay"
-  first.anchored()
+  first.put_right()
   first.memory.views.append(_view(5.0, 0.0, 0.0, anchor=50.0))
   assert first.want((5.0, 0.0, 0.0)) == "query"
 

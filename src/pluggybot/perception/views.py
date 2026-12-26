@@ -427,7 +427,7 @@ class Placer:
     rule lays at any)."""
     return self.plan.gain_m <= 0 or math.isfinite(self.anchor_at)
 
-  def anchored(self) -> None:
+  def put_right(self) -> None:
     """The belief made right (a station's fix, a stand-up): anchor 0."""
     self.anchor_at, self.fall_anchor_at = self.walk, None
 
@@ -541,7 +541,7 @@ class Placer:
       n += 1
     self.memory.moved()
     self.fixed_walk = self.walk
-    self.anchored()
+    self.put_right()
     self.last_xy = (after[0], after[1])
     if self.asked is not None:
       self.drop()
