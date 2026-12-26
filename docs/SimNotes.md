@@ -17927,8 +17927,11 @@ TOLD figure, capped at the farthest floor's, so the part's figure asks
 thing 8-19 cm high 3 m out along the axis (2.9 m ahead on the floor), 8-13
 cm at 2 m (1.6 m ahead), 8-10 cm at 1.5 m (1.0 m ahead), and nothing
 changes inside 1.15 m: the low layer, which keeps `LOW_MIN_Z`, lays such a
-thing once it is within its 1.8 m. A bias it is not told it cannot gate:
-`bias+` and `bias-` are told the part's figure.
+thing once it is within its 1.8 m. Such a point still ends its bearing's
+ray, a cell short of it and laying nothing: dropped, the ray ran on to the
+floor behind and cleared a box laid from nearer (the review's case). A bias
+it is not told it cannot gate: `bias+` and `bias-` are told the part's
+figure.
 
 **What is true now.** The default is the part as built, its draws the same
 to the bit; nothing served names a preset. `--d435 PRESET` on

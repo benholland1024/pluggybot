@@ -493,3 +493,25 @@ def test_the_cameras_map_lays_a_wall_only_from_its_wall_floor(mi, monkeypatch):
 
   assert lay(0.10, NOISE_K) and not lay(0.10, SHEET_K)
   assert lay(0.30, NOISE_K) and lay(0.30, SHEET_K)
+
+
+def test_a_point_under_its_wall_floor_ends_its_ray_short_of_it_and_frees_no_box_behind(mi, monkeypatch):
+  """A point from `LOW_MIN_Z` up that the sheet's wall floor refuses lays
+  nothing AND ends its bearing's ray a cell short of it: a box laid from
+  nearer, read 0.12 m high from 2.5 m with floor seen behind it, keeps its
+  wall (run on to that floor, the ray cleared it); the floor before it is
+  freed as a hit's ray frees it."""
+  m = mi
+  eye, axis = m._eye_axis()
+  flat = math.hypot(axis[0], axis[1])
+  ahead = (2.5 - (0.12 - eye[2]) * axis[2]) / flat
+  box = np.array([[eye[0] + ahead * axis[0] / flat + dy * -axis[1] / flat,
+                   eye[1] + ahead * axis[1] / flat + dy * axis[0] / flat, 0.12] for dy in (-0.01, 0.0, 0.01)])
+  floor = _fan(0.6, ahead + 0.4, eye=tuple(eye[:2]), deg=0.4, step=0.01)
+  cell, before = _cell(m, float(box[1, 0]), float(box[1, 1])), _cell(m, float(box[1, 0]) - 0.5, float(box[1, 1]))
+  monkeypatch.setattr(m.depth, "noise_k", SHEET_K)
+  assert (wall_floor(box, eye, axis, SHEET_K) > 0.12).all()
+  m.grid.grid[cell] = 4.0
+  for _ in range(5):
+    m._fold_map(np.vstack([floor, box]))
+  assert m.grid.grid[cell] == 4.0 and m.grid.grid[before] < FREE_THRESH

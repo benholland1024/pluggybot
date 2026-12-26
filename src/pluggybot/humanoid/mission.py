@@ -132,7 +132,7 @@ LOW_BURN = OCC_THRESH + 2.0
 #: WITH NO LIDAR ITS D435 MAPS (#837; `_fold_map`; SimNotes, "The switch"):
 #: each level frame is a scan from its eye into the grid's own update, one
 #: ray a bearing this wide, rad (5 cm across at 3 m, a cell), ending on its
-#: nearest return in the band (`FAR_FLOOR_M2`'s floor to `LOW_MAX_Z`: a wall)
+#: nearest return from `LOW_MIN_Z` up (a wall from `FAR_FLOOR_M2`'s floor)
 #: or, with none, on nothing past its farthest floor; out to the part's
 #: `MAX_Z` (3.0 m along its axis: floor to about 2.8 m ahead, walls to 3.4).
 #: A wall stays until a ray passes through its cell. ⚠ THE BLIND STRIP:
@@ -2525,23 +2525,31 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return
     ex, ey = self.eye_xy()
     z = points[:, 2]
-    band = (z >= self._wall_floor(points)) & (z <= LOW_MAX_Z)
-    use = band | (z < FLOOR_Z)
+    floor_at = self._wall_floor(points)
+    band = (z >= floor_at) & (z <= LOW_MAX_Z)
+    # ...one from `LOW_MIN_Z` up that its wall floor refuses is no wall and no
+    # floor: its ray ends a cell short of it, laying nothing -- run on to the
+    # floor behind, it cleared a box laid from nearer (none at the part's figure)
+    unsure = (z >= LOW_MIN_Z) & (z < floor_at)
+    use = band | unsure | (z < FLOOR_Z)
     if not use.any():
       return
     q = points[use, :2] - (ex, ey)
-    r, a, band = np.hypot(q[:, 0], q[:, 1]), np.arctan2(q[:, 1], q[:, 0]), band[use]
+    r, a = np.hypot(q[:, 0], q[:, 1]), np.arctan2(q[:, 1], q[:, 0])
+    band, over = band[use], (band | unsure)[use]
     _, inv = np.unique(np.floor(a / MAP_BIN_RAD).astype(np.int64), return_inverse=True)
     near = np.full(int(inv.max()) + 1, np.inf)
     np.minimum.at(near, inv, r)
     walled = np.zeros(len(near), dtype=bool)
-    walled[inv[band]] = True
-    # ...each bearing's nearest return in the band, else its farthest floor
-    key = np.where(band, r, np.where(walled[inv], np.inf, -r))
+    walled[inv[over]] = True
+    # ...each bearing's nearest return from `LOW_MIN_Z` up, else its farthest floor
+    key = np.where(over, r, np.where(walled[inv], np.inf, -r))
     order = np.lexsort((key, inv))
     pick = order[np.unique(inv[order], return_index=True)[1]]
-    hit = self.grid.update(self.pose, a[pick], r[pick], math.inf, origin=(ex, ey),
-                           free_from=near[inv[pick]], graze_m=GRAZE_M, hits=band[pick])
+    short = over[pick] & ~band[pick]
+    hit = self.grid.update(self.pose, a[pick], np.where(short, r[pick] - self.grid.resolution, r[pick]),
+                           math.inf, origin=(ex, ey), free_from=near[inv[pick]], graze_m=GRAZE_M,
+                           hits=band[pick])
     self.wall_walk.flat[hit] = self.walked_m
 
   def _wall_floor(self, points: np.ndarray):

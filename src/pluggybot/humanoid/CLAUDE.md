@@ -660,8 +660,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   where its height error, noise_k z_ax |p_z - e_z| along the AXIAL depth,
   outgrows the part's 5.9 sigma at its farthest floor, and capped there, so
   at the part's figure it is `LOW_MIN_Z` for every point (one hit lays a
-  wall: at the sheet's 0.01 single far-floor points shut a door). The low
-  layer keeps `LOW_MIN_Z`.
+  wall: at the sheet's 0.01 single far-floor points shut a door). ⚠ A ray
+  still ends on its bearing's nearest return from `LOW_MIN_Z` up: one under
+  its wall floor ends it a cell short, laying nothing (run on to the floor
+  behind, it cleared a box laid from nearer). The low layer keeps
+  `LOW_MIN_Z`.
 - ⚠ A headlight lights the robot's cameras: a scene the robot sees by keeps the
   house's light, and a filmstrip brightens its own tiles alone.
 - ⚠ Its limbs meet each other and its trunk only as the model names
