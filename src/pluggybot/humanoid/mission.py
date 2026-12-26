@@ -57,7 +57,7 @@ from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
-from pluggybot.mapping import optimistic, placing, walls
+from pluggybot.mapping import occupancy_grid, optimistic, placing, walls
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
@@ -2312,11 +2312,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # LIDAR, 0.51 m up, maps the pole.)
       fl = iy[floor] * cols + ix[floor]
       fl = fl[~np.isin(fl, cells)]
-      np.subtract.at(self.low.reshape(-1), fl, LOW_MISS)
+      np.subtract.at(occupancy_grid.flat_view(self.low), fl, LOW_MISS)
+    else:
+      fl = cells[:0]
     if len(cells):
       cells = cells[~self._walls().flat[cells]]
       self.low.flat[cells] += LOW_HIT
-    np.clip(self.low, -LOW_CLAMP, LOW_CLAMP, out=self.low)
+    # ...the cells it moved alone, as a whole clip would (#755: the layer's whole pass was ~0.7 ms a
+    # frame on the served house's grid)
+    moved = np.concatenate([fl, cells])
+    self.low.flat[moved] = np.clip(self.low.flat[moved], -LOW_CLAMP, LOW_CLAMP)
 
   def _fold_map(self, points: np.ndarray) -> None:
     """With no LIDAR (#837), a levelled frame's points, what a hand holds
