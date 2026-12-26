@@ -282,8 +282,8 @@ def test_chain_a_is_the_chain_every_judge_flew_and_chain_b_flies_apart():
                                    "p_study_from_lobby", "c_facility", "d_lab", "s_shop", "home"]
   assert b[9:] == b[1:9], "a later lap is every leg but the explore again"
   assert all(n in sr.ROUTES for k, n in b if k != "walk" or n != "home")
-  name = lf.stem("lidar", "torques", 0, laps=3, keep="share", chain="b")
-  assert name == "long.lidar.torques.0.laps3.keep-share.chain-b" and name.split(".")[3] == "0"
+  name = lf.stem("lidar", "torques", 0, laps=3, keep="lies", chain="b")
+  assert name == "long.lidar.torques.0.laps3.keep-lies.chain-b" and name.split(".")[3] == "0"
   assert inspect.signature(lf.fly).parameters["chain"].default == "a"
 
 

@@ -45,7 +45,7 @@ instrument's shove: nothing the robot reads; `PLACE:WAYNS`, e.g.
 times on one kept map, `--restart-after I` saves the world after leg I and
 carries on from the save in a world built afresh (#837 lane C, task 4), and
 `--keep HOW` says what a camera robot's dock fix does with its map
-(`HumanoidMission.fix_keeps`, `mapping.kept.KEEPS`; `.keep-HOW` in the name
+(`HumanoidMission.fix_keeps`, `FIX_KEEPS`; `.keep-HOW` in the name
 past `drop`; each kept fix's `belief` row carries `mapKept`), and `--chain b`
 flies the second chain (`CHAINS`: held out, other routes' ends, the
 facility's station; `.chain-b` at the name's end, `chain` in the head;
@@ -72,7 +72,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import stack_routes as sr  # noqa: E402
 
-from pluggybot.mapping.kept import KEEPS  # noqa: E402
+from pluggybot.humanoid.mission import FIX_KEEPS  # noqa: E402
 
 #: The chain, for robot 1 from its start: an explore from nothing (e_start_1's
 #: budget), then development routes' ends (`stack_routes.ROUTES`), a charge
@@ -802,8 +802,8 @@ def main() -> None:
   ap.add_argument("--score", metavar="DIR", help="score DIR's flights against the truth")
   ap.add_argument("--head", default="lidar", choices=("lidar", "cameras"),
                   help="both robots wear this head (#837): with no LIDAR, a cameras arm")
-  ap.add_argument("--keep", nargs="+", default=["drop"], choices=KEEPS,
-                  help="what a camera robot's dock fix does with its map (`mapping.kept.KEEPS`)")
+  ap.add_argument("--keep", nargs="+", default=["drop"], choices=FIX_KEEPS,
+                  help="what a camera robot's dock fix does with its map (`humanoid.mission.FIX_KEEPS`)")
   ap.add_argument("--chain", default="a", choices=tuple(CHAINS),
                   help="the chain flown (`CHAINS`): a, every judge's so far; b, held out")
   args = ap.parse_args()

@@ -46,7 +46,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from pluggybot.mapping.kept import KEEPS
+from pluggybot.humanoid.mission import FIX_KEEPS
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -849,8 +849,8 @@ def main() -> None:
   ap.add_argument("--score", metavar="DIR", help="score DIR's traces (and nothing else)")
   ap.add_argument("--head", default="lidar", choices=("lidar", "cameras"),
                   help="every robot wears this head (#837): with no LIDAR, a cameras arm")
-  ap.add_argument("--keep", default="drop", choices=KEEPS,
-                  help="what a camera robot's dock fix does with its map (`mapping.kept.KEEPS`): "
+  ap.add_argument("--keep", default="drop", choices=FIX_KEEPS,
+                  help="what a camera robot's dock fix does with its map (`humanoid.mission.FIX_KEEPS`): "
                   "one a run, its traces named as any other's (give each its own --out)")
   args = ap.parse_args()
   if args.score:

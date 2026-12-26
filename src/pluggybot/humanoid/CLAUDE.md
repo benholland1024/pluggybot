@@ -819,6 +819,22 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ⚠ Under `sensors="cameras"` it keeps the walls' axes where its heading
   agrees with them and forgets them where it does not (`WallHeading.fixed`,
   put back after `forget_world`, `wallAxes` on its row; `mapping/CLAUDE.md`).
+- ⚠ **Under `sensors="cameras"` the DOCK's fix may keep the map as it lies,
+  and `drop` is the default** (`HumanoidMission.fix_keeps`, `FIX_KEEPS`;
+  `keep_map`; SimNotes, "A station's fix keeps the camera robot's map"):
+  seeing 3 m, a robot whose map was dropped walked the long way round after
+  every charge, and one that kept it walked the long way home once, missing
+  home in 6 of 20 one-lap draws against drop's 2 (the judges' bar: drop's
+  less 1). ⚠ Only on axes taught BEFORE the fix that keep through it, a move
+  up to `KEEP_FIX_MAX_M` (0.5 m; 2 of 114 measured dock fixes past it) and a
+  turn under `KEEP_FIX_MAX_RAD` (2 deg; dock turns measured 0.0-1.2): the
+  map is never turned nor moved. ⚠ The lost search's fix, one past a bound,
+  on axes untaught or forgotten, and every fix under the LIDAR drop it as
+  above. ⚠ A kept fix closes a placing window and drops a step aside and the
+  find's memory; the explore stays laid, its blacklist cleared
+  (`HubLifecycle._belief_step`); no History line (narrated only), `MAP_GONE`
+  only where dropped. ⚠ `fix_keeps` is the class's (an instrument's switch,
+  `long_flight.py` and `stack_routes.py --keep`).
 - ⚠ Lost, it looks by its head's camera and walks nearer by what it saw, never
   by its belief (`HumanoidBody.lost_routine`, #572 stage 3; "The station found
   from far off"): a look round where it stands, then viewpoints outward from
@@ -887,4 +903,5 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   there" in 23 s beside a resting robot); its walks are the log's `trace`.
 - ⚠ The signs are put in at load (`world.py`), after the robots. ⚠ Places ride
   a restart with the map (no map back, no places), and a true death, a stand-up
-  or a station's fix that moves the belief forgets both (`Body.forget_world`).
+  or a station's fix that drops the map forgets both (`Body.forget_world`); a
+  kept one leaves them where they lie.

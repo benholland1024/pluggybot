@@ -835,8 +835,6 @@ class HumanoidBody(Body):
     # were placed at the belief it was warped from (`unclip` keeps the map)
     self.mission._close_placing("warped")
     self.mission._fallen_at = None
-    # ...and its place known here: a kept map's share counts its walk from it
-    self.mission._fix_walk = self.mission.walked_m
     # ...and nobody its LIDAR saw from where it stood before (#675, #678),
     # nor what it read round it there (#717: a look's bow judged against it)
     self.mission.seen_t.clear()
@@ -2290,11 +2288,11 @@ class HumanoidBody(Body):
     belief moves, and the map laid on the old belief goes, its places with
     it (`forget_world`, #681); the dock's fix lays it afresh round the seat
     (`anchor_at_dock`) -- ⚠ but with no LIDAR (#837) the dock's fix (`dock`)
-    KEEPS it (`HumanoidMission.keep_map`, `fix_keeps`; SimNotes, "A station's
-    fix keeps the camera robot's map"): a robot that sees 3 m cannot lay it
-    again as it walks. Only where the walls had taught the axes before it
-    and keep them, and never past `KEEP_FIX_MAX_M` or `KEEP_FIX_MAX_RAD`
-    nor after the lost search: those drop it. Its
+    may keep it, as it lies (`HumanoidMission.fix_keeps`, `drop` by
+    default; `keep_map`; SimNotes, "A station's fix keeps the camera robot's
+    map"). Only where the walls had taught the axes before it and keep
+    them, and never past `KEEP_FIX_MAX_M` or `KEEP_FIX_MAX_RAD` nor after
+    the lost search: those drop it. Its
     `fixed` record, `dropped` where the map went, or None where the look
     agreed with the belief."""
     prior = self._station
@@ -2320,7 +2318,7 @@ class HumanoidBody(Body):
       # with forgets the axes they taught (#837)
       axes = heading.fixed(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)
       told = {"wallAxes": "kept" if axes else "forgotten"}
-    keep = (dock and taught and axes and mi.sensors != "lidar" and mi.fix_keeps != "drop"
+    keep = (dock and taught and axes and mi.sensors != "lidar" and mi.fix_keeps == "lies"
             and moved <= KEEP_FIX_MAX_M and turned < KEEP_FIX_MAX_RAD)
     if keep:
       # ...everything of the old belief but the map: a step aside, a placing
@@ -2330,7 +2328,7 @@ class HumanoidBody(Body):
       mi._walls_t, mi._walls_mask, mi._plan_memo = None, None, None
       mi._find_kept = None
       self._station_seen = None
-      mi.keep_map(tx - x, ty - y)
+      mi.keep_map()
     else:
       # ...the axes and the gyro's parts are no map's: put back
       held = None if heading is None else heading.kept_state()

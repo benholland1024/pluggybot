@@ -14156,7 +14156,9 @@ new of what changes round it until it moves.
 **What is true now.** A station fix that moves the belief 10 cm or 2 deg
 drops the map and its places, says so in History, and lays the map afresh
 from the station's frame: its next 30 scans, as they come; standing still,
-no scan is laid on time alone.
+no scan is laid on time alone. With no LIDAR a switch lets the dock's fix
+keep the map instead, `drop` by default ("A station's fix keeps the camera
+robot's map", below).
 
 ## What a pull and a reach read of the body (issues #744, #746)
 
@@ -17579,6 +17581,85 @@ under 0.20 m, 0.6-4 m out, fitted again on those within 0.03 m of the first
 -- the window's wall points kept 0 of 11,147 fake ones after the stands and 0
 of 5,223 in plain walking, and lost 0.06 % and 0.5 % of the real. The map,
 the walls' heading and the planner's layer still level by the IMU alone.
+
+## A station's fix keeps the camera robot's map (issue #837, lane C, C73)
+
+Under the LIDAR a dock's fix that moves the belief drops the map ("A
+station's fix that moves the belief drops the map", above), and the LIDAR
+lays the house again within a walk: it sees 8 m all round. The camera robot
+sees 3 m ahead. In the long chain (`scripts/long_flight.py --laps 3 --head
+cameras`, draws 0-9) every lap's mall charge dropped its map, and the walk to
+the storeroom after it took 191-198 s (medians, laps 1-3) where the LIDAR
+took 62-63: walking into unseen ground at every turn, it went the long way
+round.
+
+**The switch** (`HumanoidMission.fix_keeps`, `--keep drop|lies` on
+`long_flight.py` and `stack_routes.py`): `lies` keeps the map at the dock's
+fix as it lies, and moves only the belief. It keeps it only at the dock, on
+axes the walls taught before the fix and keep through it ("The heading from
+the walls"), by a move up to 0.5 m (`KEEP_FIX_MAX_M`; of 114 dock fixes
+measured the median moved 0.20 m, the 90th percentile 0.36, two past 0.5;
+the lost search's 0.58-0.84) and a turn under 2 deg (`KEEP_FIX_MAX_RAD`;
+dock turns 0.0-1.2 deg). A map laid by a belief off by a 20 cm fix is off
+by about that much where it was laid last, and by less where the belief
+was last put right.
+
+**Measured** (3 laps, draws 0-9, 180 walks a way; the LIDAR column from the
+build before, which flew lies and drop to the same rows):
+
+| | LIDAR | drop | lies |
+|---|---|---|---|
+| sum of walk medians, laps 2-3 (s) | 769 | 1084 | 811 |
+| walks arrived, of 180 | 178 | 177 | 176 |
+| lost at a shut door | 0 | 2 | 2 |
+| doors shut on the planner's lattice | 1 | 3 | 21 |
+
+- The storeroom walk after the charge, laps 1-3: lies 195, 63, 62 s; drop
+  195, 198, 191; the LIDAR 62, 63, 63.
+- A kept map's walls stood 0.05-0.07 m off the true ones after a fix.
+- A kept map shut about 4 doors an hour on the planner's lattice, a dropped
+  one 0.6: a door laid twice a few cm apart, or in a frame the legs' error
+  put off, shuts at 1 m under a 0.35 m keep-off a side. 16 of lies' 21
+  opened again when the robot next saw them, and over five laps (draws 0-1)
+  they did not grow (3, 2, 2, 0, 3 by lap; no walk lost).
+- **The first walk home after the first kept fix** took 179 s and 69 m
+  (medians) where drop took 109 s and the LIDAR 101 (39 m). The kept map
+  holds the house from the morning, its west door open, and none of the
+  strip south of it nor the rooms west of it; the planner prices unseen
+  ground at twice known floor (`UNKNOWN_COST`), so from the park its
+  cheapest plan crosses unseen ground to the west door, 26 m on paper. The
+  walls that close that way appear 3 m at a time, each new plan takes the
+  next unseen way west, and the robot goes round the west and north sides.
+  Drop remembers no house: its plan heads north into the unknown, and the
+  long south wall it then sees turns it east, onto the true way. Once
+  walked, the west rooms are in the map: lap 2's walk home 44 m, lap 3's
+  39.5.
+
+**Judged, and drop stays the default.** Three judges flew lies against drop
+at one head (ebc1b566), with bars written before they flew: the station
+walks (judge 3) fired no fix and said nothing of a kept map; a fall on the
+chain (judge 4, draws 20-39) arrived after it at the open lane 31 of 36
+against 32 (sign test p 0.50) and at the shop 52 of 57 against 54 (p 0.25),
+passing; one lap (judge 5, draws 20-39) arrived at the park 19 of 20 as drop
+did, but HOME 14 of 20 against drop's 18, where the bar was 17. 16 of lies'
+20 walks home took 175-210 s, the long way round; three ran out of their
+210 s, and the two that found no route stood 14.0 and 14.8 m from home.
+
+**Two more ways were built and flown, and taken out**: `whole` moved the
+map with the belief as one piece, and `share` moved each cell by the walk
+it was last seen at, past the last fix, over the walk since. On the chain
+whole read 824 s, 174 arrived, 27 doors shut (its walls 0.07-0.15 m off),
+and share 819 s, 174 arrived, 22 shut, 4 walks lost at a shut door: share
+missed the eligibility line (drop's arrivals less 2) by a walk, and tied
+lies elsewhere. Moving cells on a grid needed four rules each found by a
+review (forward, unknown below seen, the low layer's largest, a hole filled
+from its own look-back); the code is at ebc1b566.
+
+**What is true now.** Under the cameras a switch lets the dock's fix keep
+the map as it lies; `drop`, the default, drops it as under the LIDAR. Kept,
+the walks after a charge are as quick as the LIDAR's, and the first walk
+home after the first kept fix goes round the west side of the house and,
+within its budget, missed home in 6 of 20 one-lap draws against drop's 2.
 
 ## Debugging workflow that worked
 

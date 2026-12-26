@@ -261,8 +261,7 @@ def test_a_fix_that_dropped_the_map_ends_the_explore_that_laid_it():
                                    fixture="station", moved=True, dropped=False))
   life._belief_step()
   # ...one that kept it (#837 lane C, no LIDAR) leaves the explore but not
-  # the frontiers it blacklisted: each was judged from the old belief, and in
-  # a map moved, at a cell the move left behind
+  # the frontiers it blacklisted: each was judged from the old belief
   assert life.floor_explored and life.blacklist == set(), "a fix that kept the map"
   life.blacklist = {(3, 4)}
   body.belief_events.append(_event(2, "fixed", (1.0, 2.0, 0.0), (1.3, 2.0, 0.0), (1.3, 2.0, 0.0),

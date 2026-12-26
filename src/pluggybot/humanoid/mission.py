@@ -57,7 +57,6 @@ from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
-from pluggybot.mapping import kept as kept_map
 from pluggybot.mapping import occupancy_grid, optimistic, placing, walls
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
@@ -107,6 +106,10 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 #: settle taken for stillness), 3.0 from 60 s (the offset's own first), and
 #: 1.5-2.6 from 30 s; unheld, 9 in three minutes.
 HOLD_AFTER_S = 30.0
+
+#: What a camera robot's dock fix may do with its map
+#: (`HumanoidMission.fix_keeps`): `drop` it or leave it as it `lies`.
+FIX_KEEPS = ("drop", "lies")
 
 #: THE DEPTH CAMERA'S OBSTACLES: a point this high over the floor, and no
 #: higher, is something the body walks into -- over a foot's clearance
@@ -576,11 +579,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   MAP_TIP_RAD = math.radians(12.0)
   #: The odometry's tick, s.
   ODO_S = 0.01
-  #: With no LIDAR, how a station's fix that moves the belief keeps the map
-  #: (`keep_map`, `kept.KEEPS`); an instrument's switch, `drop` as under
-  #: the LIDAR.
+  #: With no LIDAR, what the dock's fix that moves the belief does with the
+  #: map (`HumanoidBody._fix_at`, `FIX_KEEPS`): `drop` it, as under the
+  #: LIDAR, or leave it as it `lies` (`keep_map`); an instrument's switch.
+  #: Lies did not pass the judges (SimNotes, "A station's fix keeps the
+  #: camera robot's map"): ⚠ `drop` stays the default.
   fix_keeps = "drop"
-  #: ...and what the last kept fix did to it (`keep_map`), for an instrument.
+  #: ...and what the last kept fix kept (`keep_map`), for an instrument.
   map_kept: dict | None = None
 
   def __init__(self, model, data, handle: RobotHandle = FIRST,
@@ -738,9 +743,6 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: read it, and the walk at which a frame last hit each cell
     self.walked_m, self._walk_pose = 0.0, None
     self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
-    #: ...and the walk at which its place was last known (a start, a fix):
-    #: a kept map's share (`keep_map`)
-    self._fix_walk = 0.0
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
     #: (`look_scan`): a stream of their own
@@ -1009,49 +1011,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     fitted to is gone (a station's fix, a stand-up, a true death)."""
     self._close_placing("forgotten")
     super().forget_map()
-    self._fix_walk = self.walked_m
 
-  def keep_map(self, dx: float, dy: float) -> dict:
-    """With no LIDAR (#837), a station's fix that moved the belief by (`dx`,
-    `dy`) m keeps the map (`HumanoidBody._fix_at`, `fix_keeps`): left as it
-    lies, moved as one piece, or each cell by its share of the move
-    (`kept.shares`) -- the grid, the planner's layer (its largest where two
-    land) and the walls' walk stamps together (`kept.move_cells`), the
-    places with their cells; never
-    turned (the walls hold the heading). The walk since the place was known
-    starts again here. What moved, for an instrument (`map_kept`)."""
-    how = self.fix_keeps
-    g = self.grid
-    walls_now = g.grid > OCC_THRESH
-    if how == "lies":
-      share = None
-    elif how == "whole":
-      share = np.ones(g.grid.shape)
-    else:
-      share = kept_map.shares(self.wall_walk, walls_now, self._fix_walk, self.walked_m)
-    moved, filled_n, taken = [0.0, 0.0], 0, 0
-    if share is not None:
-      sx, sy = share * (dx / g.resolution), share * (dy / g.resolution)
-      before = g.grid.copy()
-      (grid, low, walk), landed, lost, filled = kept_map.move_cells(
-        [g.grid, self.low, self.wall_walk], sx, sy, g.grid, maxed=(1,))
-      g.grid[...] = grid
-      self.low[...] = low
-      self.wall_walk[...] = np.where(landed | filled, walk, -np.inf)
-      filled_n = int(filled.sum())
-      taken = int((lost & (before != 0)).sum())
-      for p in self.places:
-        ix = min(max(int((p.x - g.x_min) / g.resolution), 0), share.shape[1] - 1)
-        iy = min(max(int((p.y - g.y_min) / g.resolution), 0), share.shape[0] - 1)
-        p.x, p.y = p.x + float(share[iy, ix]) * dx, p.y + float(share[iy, ix]) * dy
-      self.places.version += 1
-      if walls_now.any():
-        m = math.hypot(dx, dy) * share[walls_now]
-        moved = [float(np.median(m)), float(m.max())]
-    self._fix_walk = self.walked_m
-    self.map_kept = {"how": how, "wallsM": [round(v, 3) for v in moved],
-                     "cells": int(walls_now.sum()), "filledCells": filled_n,
-                     "landedOnTaken": taken}
+  def keep_map(self) -> dict:
+    """With no LIDAR (#837), a dock's fix that moved the belief and keeps
+    the map (`HumanoidBody._fix_at`, `fix_keeps` = `lies`) leaves it, and
+    the places on it, as they lie: the belief moves and the map stays. What
+    it kept, for an instrument (`map_kept`)."""
+    self.map_kept = {"how": self.fix_keeps, "cells": int((self.grid.grid > OCC_THRESH).sum())}
     return self.map_kept
 
   def _after_physics(self) -> None:
@@ -1766,9 +1732,6 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and the walk at which its D435 last hit each wall, which decides a
       # doubting plan (`FRESH_M`)
       kept["walk"] = [self.walked_m, None if self._walk_pose is None else list(self._walk_pose)]
-      # ...and the walk at which its place was last known, a kept map's
-      # share at the next fix (`keep_map`)
-      kept["fixWalk"] = self._fix_walk
       state[1]["wallWalk"] = self.wall_walk
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
@@ -1886,8 +1849,6 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       walk, pose = state.get("walk", [0.0, None])
       self.walked_m = float(walk)
       self._walk_pose = None if pose is None else tuple(float(v) for v in pose)
-      # ...a save from before the kept map: the place known at the start
-      self._fix_walk = float(state.get("fixWalk", 0.0))
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
