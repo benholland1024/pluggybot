@@ -18001,6 +18001,14 @@ degrees, is one the camera belief never sees, so no check of the belief
 catches it: it moves the step back (23.3 cm at most) up to 7 cm across the
 way in, inside the body's width the way in swept.
 
+It also found a plug put in again by a redock (`redock_routine`: the plug
+came out during the hold, a fall's get-up perhaps, and the robot plugs in
+again from where it stands, the dock's clock kept) given the way in, though
+no way in need lie behind where it stood. Only a plug its dock put in has it
+now (`HumanoidMission.plugged_by`, kept beside `pluggedT` across a restart;
+a save from before reads the dock): after a redock the unplug's step back
+is refused unseen, as before F3.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

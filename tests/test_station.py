@@ -859,6 +859,7 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
       return _done({"why": "stepped"})
   body = Body()
   assert _drive(body.dock_routine()) == "docked" and body.mission.plugged_t == 100.0
+  assert body.mission.plugged_by == "dock", "its dock put the plug in, after the way in"
   seen = RackPose(0.35, -0.075, 0.0)
   assert body._station_seen == seen, "the station as its dock saw it"
   body.plugged = True
@@ -891,6 +892,8 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
   body.plugged, body.mission.plugged_t, body._station_seen = False, 7.0, RackPose(0.35, -0.075, 0.0)
   _drive(body.redock_routine())
   assert body.mission.plugged_t == 7.0
+  # ...but no way in behind where it stood (F3's second review)
+  assert body.mission.plugged_by == "redock"
   monkeypatch.setattr(charge, "plug_in_routine",
                       lambda body, seen, trace: _done("it pushed the plug in and the port never took it"))
   body.plugged = False
@@ -898,6 +901,7 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
   # ...but one whose plug the port seated just after its last try's word starts it
   body.plugged, body._d.time = True, 5000.0
   assert _drive(body.dock_routine()) != "docked" and body.mission.plugged_t == 5000.0
+  assert body.mission.plugged_by == "dock", "a dock's plug, after a redock's"
 
 
 def _done(value):

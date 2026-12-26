@@ -121,6 +121,7 @@ class Walk:
   front_box = HumanoidMission.front_box
   held_s = Navigator.held_s
   sensors = "lidar"
+  plugged_by = "dock"
 
   def __init__(self, coast_s=0.22, wall=None, turn_drift=0.0, handover_s=0.0, handover_m=0.0,
                fall_at=None, settle_m=0.0, shuffle_s=0.0, planted_s=0.0, feet=1.0, others=(),
@@ -853,6 +854,23 @@ def test_with_no_lidar_a_step_back_the_way_it_came_in_goes_unseen_only_with_its_
   body.mission.sensors = "lidar"
   assert not body._back_the_way_in([(-0.091, 0.0)], 0.0)
   body.mission.sensors, body.mission.net = "cameras", True
+  assert not body._back_the_way_in([(-0.091, 0.0)], 0.0)
+
+
+def test_a_plug_put_in_again_from_where_it_stood_has_no_way_in_behind_it():
+  """F3's second review: a redock puts the plug in again from where the robot
+  stands once it came out (a fall's get-up perhaps), its clock kept, so the
+  unplug's step back would walk back unseen over floor it never walked in
+  on. Only a plug its dock put in has the way in (`plugged_by`); after a
+  redock the unplug's step is refused unseen as any step is."""
+  walk = _camera_walk()
+  walk.plugged_by = "redock"
+  rep = _step(_walker(walk), -0.091, way_in=True)
+  assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}, rep
+  assert walk.asked == [] and walk.legs == "stand"
+  body = _walker(_camera_walk())
+  assert body._back_the_way_in([(-0.091, 0.0)], 0.0)
+  body.mission.plugged_by = "redock"
   assert not body._back_the_way_in([(-0.091, 0.0)], 0.0)
 
 
