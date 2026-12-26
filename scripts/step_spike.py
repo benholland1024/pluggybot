@@ -13,6 +13,7 @@ record (`_true_stance`), OUR reading, never a sense it has.
   scripts/step_spike.py --strip [walk|turn]  its filmstrip, step_spike.png
   --noises N   keyed noise draws an ask (3)
   --jobs J     processes (4; each flight a process's, a floor world is small)
+  --head H     the head it wears (lidar, the default; cameras: #837)
   --out PATH   the filmstrip's path
 """
 
@@ -48,13 +49,15 @@ SCENES = {
 CAM_DISTANCE, CAM_AZIMUTH, CAM_ELEVATION = 3.2, 140.0, -12.0
 
 
-def floor_body(noise: str = "step-spike"):
-  """The robot on a bare floor, standing as its keyframe poses it."""
-  model = mujoco.MjModel.from_xml_string(hm.body_xml())
+def floor_body(noise: str = "step-spike", head: str = "lidar"):
+  """The robot on a bare floor, standing as its keyframe poses it, wearing
+  `head` (one with no LIDAR on its cameras)."""
+  model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.spec_for(head)))
   data = mujoco.MjData(model)
   mujoco.mj_resetDataKeyframe(model, data, 0)
   mujoco.mj_forward(model, data)
-  return model, data, body_for(model, data, noise=noise)
+  kw = {} if head == "lidar" else {"sensors": "cameras"}
+  return model, data, body_for(model, data, noise=noise, **kw)
 
 
 def start_from(body, name: str) -> None:
@@ -83,8 +86,8 @@ def moved(a, b) -> tuple[float, float, float]:
 def fly(job: tuple) -> dict:
   """One step asked of a body stood as `start` says: its word, its report
   and what its soles truly did."""
-  ahead, left, turn, start, noise = job
-  _, _, body = floor_body(noise)
+  ahead, left, turn, start, noise, *head = job
+  _, _, body = floor_body(noise, *head)
   start_from(body, start)
   a = body._true_stance()
   rep = body.run(body.step_routine(ahead, left, turn))
@@ -96,8 +99,9 @@ def fly(job: tuple) -> dict:
           "fell": body.mission.falls}
 
 
-def flights(asks, noises: int, jobs: int) -> list[dict]:
-  todo = [(*ask, s, f"step-{k}") for ask in asks for s in STARTS for k in range(noises)]
+def flights(asks, noises: int, jobs: int, head: str = "lidar") -> list[dict]:
+  todo = [(*ask, s, f"step-{k}", *(() if head == "lidar" else (head,)))
+          for ask in asks for s in STARTS for k in range(noises)]
   with mp.get_context("spawn").Pool(max(1, jobs), maxtasksperchild=1) as pool:
     return pool.map(fly, todo, chunksize=1)
 
@@ -232,6 +236,7 @@ def main() -> None:
   ap.add_argument("--strip", nargs="?", const="walk", choices=tuple(SCENES), default=None)
   ap.add_argument("--noises", type=int, default=3)
   ap.add_argument("--jobs", type=int, default=4)
+  ap.add_argument("--head", default="lidar", choices=hm.HEADS)
   ap.add_argument("--out", default="step_spike.png")
   ap.add_argument("--save", default=None, help="the flights, as JSON")
   args = ap.parse_args()
@@ -242,11 +247,11 @@ def main() -> None:
   elif args.walks or args.turns:
     rows = []
     if args.walks:
-      rows += flights([(*ask, 0.0) for ask in WALKS], args.noises, args.jobs)
+      rows += flights([(*ask, 0.0) for ask in WALKS], args.noises, args.jobs, args.head)
       read_walks([r for r in rows if r["ask"][:2] != [0.0, 0.0]])
     if args.turns:
       turns = [(0.0, 0.0, s * math.radians(d)) for d in TURNS_DEG for s in (1, -1)]
-      got = flights(turns, args.noises, args.jobs)
+      got = flights(turns, args.noises, args.jobs, args.head)
       read_turns(got)
       rows += got
     if args.save:

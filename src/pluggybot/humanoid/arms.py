@@ -131,6 +131,10 @@ class SelfModel:
   drawing."""
 
   def __init__(self, spec: hm.HumanoidSpec = hm.CHOSEN):
+    #: The body it draws, and its trunk's parts above the waist that an arm
+    #: is kept off (the torso and the head's, `model.head_geoms`).
+    self.spec = spec
+    self.upper = ("torso",) + hm.head_geoms(spec)
     xml = hm.body_xml(spec)
     self.m = mujoco.MjModel.from_xml_string(xml)
     self.d = mujoco.MjData(self.m)

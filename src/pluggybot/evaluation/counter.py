@@ -783,23 +783,28 @@ def checkout_set_out(k: int) -> CheckoutSetOut:
   return CheckoutSetOut(k=k, load=st.draw(k), products=products, start=start)
 
 
-def world(so, policy=None, noise: str | None = None):
+def world(so, policy=None, noise: str | None = None, head: str = "lidar",
+          sensors: str | None = None):
   """A set-out's world: the house with the humanoid standing at its start,
   the counter and the prop on it -- the chest (`SetOut`), or a check's
   (`DrawerSetOut`'s and the others', #525: its own `attach`). Returns the
   model, its data and the humanoid's body (`HumanoidBody`), its stance
   commissioned where it stands, drawing `noise`'s noise (`senses.Noise`:
-  None, the robot's own; an attempt's is its set-out's, `attempts.noise_of`)."""
+  None, the robot's own; an attempt's is its set-out's, `attempts.noise_of`),
+  wearing `head` (`model.HEADS`, #837) and fed by `sensors` (the body's
+  default; one with no LIDAR, "cameras")."""
   from pluggybot.body import body_for
-  model = model_of(so)
+  model = model_of(so, head)
   data = mujoco.MjData(model)
   mujoco.mj_forward(model, data)
-  humanoid = body_for(model, data, policy=policy, noise=noise)
+  sensors = sensors or (None if head == "lidar" else "cameras")
+  humanoid = body_for(model, data, policy=policy, noise=noise,
+                      **({} if sensors is None else {"sensors": sensors}))
   humanoid.start_at(*so.start)
   return model, data, humanoid
 
 
-def model_of(so):
+def model_of(so, head: str = "lidar"):
   """A set-out's world compiled (`world`'s), no body built: what its scene
   is read off (#530)."""
   from pluggybot.humanoid import model as hm
@@ -807,7 +812,9 @@ def model_of(so):
   frame = spec.worldbody.add_frame()
   frame.pos = [so.start[0], so.start[1], 0.0]
   frame.quat = [math.cos(so.start[2] / 2), 0.0, 0.0, math.sin(so.start[2] / 2)]
-  spec.attach(hm.attachable(), prefix="", frame=frame)
+  spec.attach(hm.attachable(hm.spec_for(head)), prefix="", frame=frame)
+  if head != "lidar":
+    spec.visual.global_.offwidth, spec.visual.global_.offheight = hm.OFFSCREEN[head]
   if so.counter is not None:
     cx, cy, cyaw = so.counter
     body = spec.worldbody.add_body(name="counter", pos=[cx + COUNTER_D / 2, cy, 0.0],

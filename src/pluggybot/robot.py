@@ -94,10 +94,11 @@ BODIES = ("humanoid",)
 
 
 def world_spec(path: str, second_at=None, prefix: str = SECOND_PREFIX,
-               chassis_rgba=SECOND_CHASSIS_RGBA) -> mujoco.MjSpec:
+               chassis_rgba=SECOND_CHASSIS_RGBA, head: str = "lidar") -> mujoco.MjSpec:
   """A world's SPEC with its humanoid put in (`humanoid.world.home_spec`),
-  and optionally a second at `second_at` in its own livery: the world
-  builder, compiled by its callers."""
+  and optionally a second at `second_at` in its own livery, both wearing
+  `head` (`humanoid.model.HEADS`, #837): the world builder, compiled by its
+  callers."""
   from pluggybot.humanoid.world import home_spec
   return home_spec(second_at=second_at, second_prefix=prefix,
-                   second_rgba=chassis_rgba, path=path)
+                   second_rgba=chassis_rgba, path=path, head=head)

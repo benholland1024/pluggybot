@@ -169,3 +169,10 @@ def test_a_doorway_shut_as_the_planner_grows_it_is_read_off_the_grid_it_plans_on
           {"end": {"result": "chained"}}])
   lf.score(tmp_path)
   assert "doorways seen 1, shut 0 (grown 1)" in capsys.readouterr().out
+
+
+def test_a_head_not_the_lidars_flies_into_files_of_its_own():
+  """A camera head's flight (#837) is named apart from the LIDAR head's of the
+  same arm, ankle rule and draw; the LIDAR head's keeps its name."""
+  assert lf.flight_name("cameras", "torques", 0) == "long.cameras.torques.0"
+  assert lf.flight_name("cameras", "torques", 0, "cameras") == "long.cameras.torques.0.cameras"
