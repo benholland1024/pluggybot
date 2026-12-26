@@ -241,10 +241,11 @@ BELIEF_JUMP_M, BELIEF_JUMP_RAD = 0.10, math.radians(3.0)
 #: where a TAUGHT track places it teaches that track nothing, unless the track
 #: is loose or this robot's own belief is still being placed after a fall
 #: (`mission.placing`); one holding the place taught drops the offset
-#: (`PeerTrack.held_still`; `HumanoidMission._found_peers`). Unbarred, a
-#: charger box 0.73 m from a robot out of view taught its track 0.83 m wrong
-#: in one frame: the eight wrong lessons flown moved it 0.62-0.83 m, and no
-#: right one outside the placing window more than 0.46 m. ⚠ FIXED, not grown
+#: (`PeerTrack.held_still`; `HumanoidMission._found_peers`). Unbarred, one
+#: frame named a station's charger box, inside the gate round a robot out of
+#: view, for that robot and moved its place 0.79 m, to 0.95 m off it: the
+#: eight wrong lessons flown moved it 0.62-0.83 m, and no right one outside
+#: the placing window more than 0.46 m. ⚠ FIXED, not grown
 #: with the gate: a wrong lesson moves the place a hand or a step keeps off,
 #: a refused right one leaves the old offset and the body kept off unnamed;
 #: so after a long walk unseen a right move past it is refused until either

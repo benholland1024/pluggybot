@@ -17150,14 +17150,16 @@ every posture). Under "lidar" nothing reads any of it.
   (`held_still`, a first sighting's still-thing test) drops the offset.
   Before it a taught track was taught again by any one frame. Over the
   development flights on both heads and the near-spot probe (about 14,300
-  re-teaches in 128 flights, read with a hook that steps nothing), 93 % moved
-  the offset under 0.05 m and 99.8 % under 0.20 m; the 8 that moved it
-  0.62-0.83 m were all wrong, with no ray of its robot in range and robot 1
-  0.55-0.71 m from robot 2 at a station (the station's charger box named for
-  a robot out of view: on the camera head at the mall's station, drift 0,
-  draw 0, the place went from 0.15 to 0.96 m off its body and stayed 0.49 m
-  from the seat, so the wait went on as before), and the other 5 over 0.54 m
-  each put right an earlier wrong one. No right move outside the placing
+  re-teaches in 128 flights, read with a hook that steps nothing), 91.5 %
+  moved the offset under 0.05 m and 99.7 % under 0.20 m; the 8 that moved it
+  0.62-0.83 m were all wrong, with no ray of its robot in range: 7 were robot
+  1 standing 0.60-0.71 m from robot 2 at a station (on the camera head at the
+  mall's station, drift 0, draw 0, the station's charger box was named for
+  robot 2, out of view, inside the gate round its place: the place went from
+  0.15 to 0.95 m off its body and stayed 0.49 m from the seat, so the wait
+  went on as before), and the 8th the near-spot probe's wrong first teach
+  (below) taught again; the other 5 over 0.54 m each put right an earlier
+  wrong one. No right move outside the placing
   window passed 0.46 m. The largest left, 0.52 m (fallen_hall on the camera
   head, drift d, draw 1), was robot 2 up from its fall believing its heading
   88 deg off, its placing window open: an offset carries no turn, so each
@@ -17173,10 +17175,11 @@ every posture). Under "lidar" nothing reads any of it.
   off its robot over 5 s with it in view). Flown (B50, b50-rule3: both
   heads' development flights, the near-spot probe and the held half), every
   set passed what it passed before, with no touch or fall; the bar refused
-  16 bodies in 10 flights, and of the 8 flights where a track had gone
-  0.6-0.8 m wrong, 7 never held one 0.5 m off its robot. A wrong FIRST teach
-  is what the bar cannot mend: in the near-spot probe at the mall (robot 2
-  0.45 m beside the seat, drift d, draw 1) robot 2 learnt a still thing
+  16 bodies in 10 flights, and of the 8 flights where a lesson had put a
+  track 0.82-2.17 m off its robot, 7 never held one 0.5 m off. A wrong
+  FIRST teach is what the bar cannot mend: in the near-spot probe at the
+  mall (robot 2 0.45 m beside the seat, drift d, draw 1) robot 2 learnt a
+  still thing
   beside robot 1's still word, 1.49 m off robot 1, no ray of which was in
   range from then on; before the bar a later frame re-taught the same thing
   and the track stayed 2.17 m off to the end (232 s); with it, the bar
@@ -17186,21 +17189,22 @@ every posture). Under "lidar" nothing reads any of it.
   the same (robot 1 never docked: robot 2 stood 0.40 m from the seat, on it
   by the station's rule, and one on the seat is never asked, #346).
 - **A body cut by the picture's side edge** (`EDGE_COLS`: a point within 2
-  of the D435's 120 columns; B50) teaches no offset -- no first sighting, no
-  loose track, no taught one -- while its points leave the map as ever and a
-  taught track stays fresh (`PeerTrack.seen`), unless this robot's own belief
-  is still being placed after its fall (lane C's placing window, as the far
-  rule). Only its inner side is in the
-  picture, and the cluster's middle lies on that side, toward the picture's
-  middle. In the near-spot flights (b50-rt, at c3dee458; robot 2's bearing
-  and width read off the true poses), of the re-teaches under 1.2 m, those
-  with robot 2 wholly in view (266) placed it at most 0.07 m off across the
+  of the side of the simulated D435's 120-column picture; B50) teaches no
+  offset -- no first sighting, no loose track, no taught one -- while its
+  points leave the map as ever and a taught track stays fresh
+  (`PeerTrack.seen`), unless this robot's own belief is still being placed
+  after its fall (lane C's placing window, as the far rule). Only its inner
+  side is in the picture, and the cluster's middle lies on that side, toward
+  the picture's middle. In the near-spot flights (b50-rt, at c3dee458; robot
+  2's bearing and width read off the true poses), of the re-teaches under
+  1.2 m, those with robot 2 wholly in view (266) placed it at most 0.07 m off across the
   line to it (median 0.015 m); those cut by a side edge (557) 0.08 m at the
   median, 215 over 0.10 m, 522 toward the picture's middle. At a station
   robot 1 faces the seat, so the picture's middle is the seat: at the 7
-  first waits placed 0.12-0.20 m off across, robot 2 truly stood 0.54-0.60 m
-  from the seat and was placed 0.44-0.51 m from it (6 waits for a robot on
-  the seat, which is never asked, and one by it), each time 0.6-6.6 s after
+  first waits placed 0.12-0.20 m off across, robot 2 truly stood 0.50-0.60 m
+  from the seat (six 0.54 m or more, beside it by the station's rule) and was
+  placed 0.44-0.51 m from it (6 held as waits for a robot on the seat, which
+  is never asked, and one for a robot by it), each time 0.6-6.6 s after
   a sighting wholly in view that was at most 0.05 m off across. Of the first
   teaches under 1.5 m, 11 wholly in view were at most 0.013 m off across and
   13 cut were 0.08 m at the median (at most 0.32); 11 of those 13 were robot
@@ -17215,19 +17219,21 @@ every posture). Under "lidar" nothing reads any of it.
   development flights, the near-spot probe, the held half, against the
   fixed bar on one pod): robot 1 plugged in at the near spot in 29 of 48
   against 22 (11 won, 4 lost). Where robot 2 truly stood beside the seat
-  (0.54 m or more, 20 flights) it was asked and robot 1 plugged in every
-  time, against 15; where it truly stood on it (0.40-0.53 m) robot 1
-  plugged in 9 times against 7, and the 4 lost were robot 2 now placed on
-  the seat where it stood, never asked by the station's rule, where before
-  a placement leaning 0.1-0.17 m off the seat had it asked aside. Each
+  (0.54 m or more, 20 flights) robot 1 plugged in every time, against 15;
+  where it truly stood on it (0.40-0.53 m) robot 1 plugged in 9 times
+  against 7, and in the 4 lost robot 2 was now placed on the seat where it
+  stood, so never asked by the station's rule, where before its place
+  flickered out to 0.59-0.64 m from the seat and it was asked aside. Each
   first wait the fixed bar placed over 0.10 m off across was within 0.10 m,
   or held no wait (placed within 0.06 m). The pair set passed 46 of 48 on
   each head against 45 and 44, the held cameras 38 of 42 as before, with no
-  touch or fall, and the 3 small wrong re-teaches went. A track goes longer
-  between lessons (its longest gap 15-16 s at the median against 11-12 s)
-  and ends it nearer its robot (0.06-0.07 m against 0.16-0.18 m); head on, a
-  robot close enough to fill the picture is cut by its edge and taught
-  nothing for 80 s, and the offset taught before still placed it 0.03-0.07 m
+  touch or fall, and the 3 small wrong re-teaches went. On both heads' pair
+  flights a track goes longer between lessons (its longest gap 15-16 s at
+  the median against 11-12 s; at the near spot, whose flights' lengths moved
+  with their outcomes, 56 s against 80 s) and ends that gap nearer its robot
+  (0.06-0.07 m against 0.16-0.18 m); head on, a robot close enough to fill
+  the picture is cut by its edge and taught nothing for up to 82 s, and the
+  offset taught before still placed it 0.03-0.07 m
   off; every longer gap ended within 0.15 m but a fallen robot's own, the
   same as without the rule. ⚠ One cut blob never re-anchors a robot
   unaccounted for, in the placing window too: such a re-anchor makes an

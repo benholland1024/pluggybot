@@ -50,9 +50,10 @@ tag watched (`watch.py`) too.
   robot's own fall loosens the gate to 1.5 m until it is seen (⚠ a loose
   track that keeps its offset is taught by one frame there). ⚠ ANY OTHER
   TAUGHT TRACK IS NEVER TAUGHT BY A BODY A BODY'S WIDTH OFF ITS PLACE
-  (`RETEACH_JUMP_M`, 0.54 m: a charger box taught one 0.83 m wrong in a
-  frame, B50; ⚠ FIXED, never grown with the gate, main's ruling: a wrong
-  lesson moves the place a hand keeps off, a refused right one only leaves
+  (`RETEACH_JUMP_M`, 0.54 m: one frame moved a track 0.79 m onto a
+  station's charger box, B50; ⚠ FIXED, never grown with the gate, main's
+  ruling: a wrong lesson moves the place a hand keeps off, a refused right
+  one only leaves
   the old offset, so after a long walk unseen a right move past it waits
   for a belief's jump) unless this robot's own belief is still being placed
   after its fall (`placing`); one holding the place the track was taught at
