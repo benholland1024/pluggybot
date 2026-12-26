@@ -2184,10 +2184,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       fl = iy[floor] * cols + ix[floor]
       fl = fl[~np.isin(fl, cells)]
       np.subtract.at(self.low.reshape(-1), fl, LOW_MISS)
+    else:
+      fl = cells[:0]
     if len(cells):
       cells = cells[~self._walls().flat[cells]]
       self.low.flat[cells] += LOW_HIT
-    np.clip(self.low, -LOW_CLAMP, LOW_CLAMP, out=self.low)
+    # ...the cells it moved alone, as a whole clip would (#755: the layer's whole pass was ~0.7 ms a
+    # frame on the served house's grid)
+    moved = np.concatenate([fl, cells])
+    self.low.flat[moved] = np.clip(self.low.flat[moved], -LOW_CLAMP, LOW_CLAMP)
 
   def _fold_map(self, points: np.ndarray) -> None:
     """With no LIDAR (#837), a levelled frame's points, what a hand holds
