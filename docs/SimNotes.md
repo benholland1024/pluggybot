@@ -17806,11 +17806,13 @@ track's floor made passable the way east over seen floor was still open in
 2 of 15. A third switch, `floor`, keeps the floor and forgets every wall at
 the kept fix, so a door is laid by one belief only.
 
-**Floor judged, and made the default.** At one head (6ce2a901), on fresh
+**Floor judged, and made the default.** At one build (6ce2a901), every
+judge flown by the camera robot on the LIDAR's head (its LIDAR reading
+nothing; the camera head flew only the fall flights, at drop), on fresh
 draws, with bars written before: three laps (draws 10-19) arrived 179 of
-180 as drop did (lies 176), and their walk medians summed 1475 s against
-drop's 1627 and lies' 1417, keeping 72 % of lies' gain where the bar was
-half; the first walk home after the fix took 108 s, as drop's (lies 181).
+180 as drop did (lies 176), and their walk medians summed (a miss at the
+seconds it took) 1484 s against drop's 1626 and lies' 1420, keeping 69 % of
+lies' gain where the bar was half; the first walk home after the fix took 108 s, as drop's (lies 181).
 A fall on the chain (draws 40-59) arrived after it in the open 30 of 34
 against drop's 29 and at the shop 55 of 57 against 55; one lap (draws
 40-59) reached the park 20 of 20 and home 19 of 20, as drop did (lies 19
@@ -17820,7 +17822,7 @@ where the drifted floor was drawn lays again in 2 frames (4 in the layer)
 instead of 7-8.
 
 **Why floor's second walk to the shop was slow.** Lap 2's walk from the
-lab to the shop is floor's one clear loss against drop: 168 s at the median
+lab to the shop is floor's one clear loss against drop: 178 s at the median
 against drop's 108 and lies' 103, and floor's one lost walk of the 180. All
 ten of floor's walks began with the same 32 m plan, south-west out of the
 facility and through its south-west corner, where the true way (38 m) goes

@@ -830,10 +830,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   it `lies` walked the long way home once, its true way cut by walls
   laid off where they stand (missing home in 6 of 20 one-lap draws
   against drop's 2).
-  `floor` passed every judge (three laps' walk medians summed 1475 s, drop
-  1627, lies 1417; home 19 of 20 as drop). ⚠ A wall it forgot and has not
+  `floor` passed every judge, all flown on the LIDAR's head (three laps'
+  walk medians summed 1484 s, drop 1626, lies 1420; home 19 of 20 as
+  drop). ⚠ A wall it forgot and has not
   seen since reads as a gap between kept floors: a walk past one can plan
-  through it until it sees it (lap 2's shop walk, 168 s against drop's
+  through it until it sees it (lap 2's shop walk, 178 s against drop's
   108). ⚠ Nothing explores by itself after one (`floorExplored` stays
   true); a decided `explore` finds a frontier at every forgotten wall and
   walks to them, each laid again as it is seen (drop left the whole house
