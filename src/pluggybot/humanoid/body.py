@@ -235,18 +235,18 @@ STEP_FACE_RAD = 0.15
 STEP_VIEW_RAD = math.radians(10.0)
 #: ...but one the unplug asks (`way_in`: its step back, and its back-off
 #: where it points within `STEP_VIEW_RAD` of straight back; no other step)
-#: while its plug is in (`charging`) that walks straight
-#: back, within `STEP_VIEW_RAD` of its back, no further than this, m, walks
-#: unseen (`_back_the_way_in`): back over the floor its own feet walked,
-#: facing it, from the standoff to the seat. ⚠ NOTHING SEES BEHIND IT: its
-#: D435 faced the station all the charge and its memories (`_Room`) forget
-#: in `KNEE_S`, so after a charge longer than that -- every step back's --
-#: they hold nothing there. It assumes nothing but the other robot comes
-#: onto that floor while it charges; that robot is still kept off by its
-#: word and the camera's sight of it (`_kept_off`'s disc), and the look
-#: after the step places the station wherever the step ended. Refused, the unplug's step back after a long charge was never taken and
-#: its hand carried the plug into the station (SimNotes, "The unplug's step
-#: back with no LIDAR").
+#: while its plug is in (`charging`) that walks straight back, within
+#: `STEP_VIEW_RAD` of its back, no further than this, m, walks unseen
+#: (`_back_the_way_in`): back over the floor its own feet walked, facing it,
+#: from the standoff to the seat. ⚠ NOTHING SEES BEHIND IT: its D435 faced
+#: the station all the charge and its memories (`_Room`) forget in `KNEE_S`,
+#: so after a charge longer than that -- every step back's -- they hold
+#: nothing there. It assumes nothing but the other robot comes onto that
+#: floor while it charges; that robot is still kept off by its word and the
+#: camera's sight of it (`_kept_off`'s disc), and the look after the step
+#: places the station wherever the step ended. Refused, the unplug's step
+#: back after a long charge was never taken and its hand carried the plug
+#: into the station (SimNotes, "The unplug's step back with no LIDAR").
 PLUGGED_BACK_M = SEAT_X - STANDOFF_X
 _HEADS: dict = {}
 
