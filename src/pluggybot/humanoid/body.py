@@ -237,10 +237,13 @@ STEP_VIEW_RAD = math.radians(10.0)
 #: no other step) while its plug is in (`charging`) that walks straight
 #: back, within `STEP_VIEW_RAD` of its back, no further than this, m, walks
 #: unseen (`_back_the_way_in`): back over the floor its own feet walked,
-#: facing it, from the standoff to the seat. ⚠ It assumes nothing but the
-#: other robot comes onto that floor while it charges: that robot is still
-#: kept off (`_kept_off`), and walls and its knees still stop it (`_Room`).
-#: Refused, the unplug's step back after a long charge was never taken and
+#: facing it, from the standoff to the seat. ⚠ NOTHING SEES BEHIND IT: its
+#: D435 faced the station all the charge and its memories (`_Room`) forget
+#: in `KNEE_S`, so after a charge longer than that -- every step back's --
+#: they hold nothing there. It assumes nothing but the other robot comes
+#: onto that floor while it charges; that robot is still kept off by its
+#: word and the camera's sight of it (`_kept_off`'s disc), and the look
+#: after the step places the station wherever the step ended. Refused, the unplug's step back after a long charge was never taken and
 #: its hand carried the plug into the station (SimNotes, "The unplug's step
 #: back with no LIDAR").
 PLUGGED_BACK_M = SEAT_X - STANDOFF_X
@@ -1883,8 +1886,8 @@ class HumanoidBody(Body):
     (`TURN_STOP_RAD`), each walk within `STEP_VIEW_RAD` of straight back, and
     `PLUGGED_BACK_M` at most in all. Never asked for another step: after a
     failed unplug the undock's turn leaves it facing away, its plug in, and
-    a procedure's step back would walk into the station. The other robot and
-    the room still keep it off as any step's walk."""
+    a procedure's step back would walk into the station. The other robot
+    still keeps it off as any step's walk; nothing sees behind it."""
     mi = self.mission
     if mi.sensors == "lidar" or mi.net or not walks or abs(turn) > TURN_STOP_RAD:
       return False

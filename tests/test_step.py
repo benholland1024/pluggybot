@@ -856,11 +856,10 @@ def test_with_no_lidar_a_step_back_the_way_it_came_in_goes_unseen_only_with_its_
   assert not body._back_the_way_in([(-0.091, 0.0)], 0.0)
 
 
-def test_a_step_back_the_way_it_came_in_still_keeps_off_the_other_robot_and_the_room():
+def test_a_step_back_the_way_it_came_in_still_keeps_off_the_other_robot():
   """F3's step back unseen, its plug in, is kept off the other robot behind
   it, standing or lying, at the step (begun inside its disc) and as it walks
-  (its carry into the disc), and stopped by a wall its D435 saw at its
-  head's height behind it and by what it saw at its knees there."""
+  (its carry into the disc)."""
   for other, kept_at_step in ((lambda: (-0.5, 0.0), True), (lambda: (-0.85, 0.0), False),
                               (lambda: KeepClear(-1.35, 0.0, down=True), False)):
     walk = _camera_walk(others=[other], handover_s=0.1)
@@ -868,6 +867,16 @@ def test_a_step_back_the_way_it_came_in_still_keeps_off_the_other_robot_and_the_
     assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "keep", rep
     # ...refused at the step, its legs never handed to the walker (#670)
     assert (rep["seconds"] == 0.0) is kept_at_step and (walk.asked == []) is kept_at_step, rep
+
+
+def test_the_way_in_still_reads_the_rooms_memories_a_code_path_that_holds_nothing_after_a_long_charge():
+  """Guards the CODE PATH only: the unplug's step back still reads the
+  room (`_Room`) as any step's walk does. The points here stand behind the
+  robot, and with no LIDAR its memories (`KneeMemory`, `ArmsMemory`) hold
+  only what its D435 saw within `KNEE_S` (60 s), ahead of it: after any
+  charge longer than that -- every step back's, past `CREPT_AFTER_S` --
+  they hold nothing behind it, and this keeps it off nothing (F3's review;
+  SimNotes, "The unplug's step back with no LIDAR")."""
   a = np.radians(np.arange(100.0, 261.0))
   walk = _camera_walk()
   walk.over_returns = (0.0, a, 0.4 / np.abs(np.cos(a)), (0.0, 0.0))

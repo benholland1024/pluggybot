@@ -578,9 +578,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `charge._step_back_routine` and `_back_off_routine` alone) with its plug
   in that walks straight back (within `STEP_VIEW_RAD`, no turn) no further
   than `PLUGGED_BACK_M` (0.40 m, the standoff behind the seat) walks
-  unseen, back over its own way in, still kept off the other robot and the
-  room (`_back_the_way_in`; SimNotes, "The unplug's step back with no
-  LIDAR"); every other step back is refused, a procedure's with its plug in
+  unseen, back over its own way in (`_back_the_way_in`; SimNotes, "The
+  unplug's step back with no LIDAR"): NOTHING SEES BEHIND IT (the room's
+  memories forget in `KNEE_S`, and after a long charge hold nothing there);
+  its guards are the other robot's disc (`_kept_off`), the bound, and the
+  look after it; every other step back is refused, a procedure's with its plug in
   too (a turn on the spot never is).
 
 ## A hand's force

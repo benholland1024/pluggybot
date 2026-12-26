@@ -17974,8 +17974,13 @@ turn having left the robot facing away from the station, and a procedure's
 step back would have walked its back into it; given by the unplug, no other
 step has it. It assumes nothing but the other robot
 comes onto that floor while the robot charges; the other robot is still kept
-off (`_kept_off`), and walls and its knees still stop it (`_Room`). Nothing
-changes under the LIDAR.
+off by its reported pose, placed by the camera's sight of it, and the disc a
+walk keeps round it (`_kept_off`). Nothing else guards it, and nothing sees
+behind it: the room's check (`_Room`) still runs, but with no LIDAR it reads
+only the D435's memories, which forget in `KNEE_S` (60 s) and only ever held
+what was ahead, so after a charge longer than that -- every step back's --
+they hold nothing behind the robot. The look after the step places the
+station wherever the step really ended. Nothing changes under the LIDAR.
 
 ## Debugging workflow that worked
 
