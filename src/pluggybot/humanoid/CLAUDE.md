@@ -515,6 +515,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ⚠ With no LIDAR a charge's SEAT step keeps a body's width
   (`SEAT_STEP_KEEP_M`, the station's own `SEAT_HELD_M`) off one standing (#837):
   between 0.54 and 0.65 m beside the seat a charge neither waited nor lined up.
+  ⚠ Between 0.54 and about 0.61 m it still does (the keep runs to where the
+  camera places the other, never from the seat), and under "lidar" 0.54-0.65.
 - ⚠ And walls and what stands at its knees (#717, `_Room`, `KneeMemory`,
   `Scan.over_*`; "A step into a wall, and the look's bow there"): its LIDAR
   `STEP_WALL_M` (0.30 m) off what it reads at its head's height (`OVER_Z`, 1.05
