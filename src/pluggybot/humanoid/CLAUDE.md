@@ -290,7 +290,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   "The arms keep off the other robot"): a cylinder 0.28 m round its middle,
   1.55 m tall, kept 5 cm off, placed as `others` places one seen (#675) within
   `ARMS_NEAR_M` (1.5 m), never at its reported pose; alone, no look (bit for
-  bit). A reach's way out and home; a withdraw's way home, judged before #669's
+  bit); ⚠ with no LIDAR also every body its D435's look found and named
+  nobody, where the camera saw it (`unnamed_seen`: a first sighting not yet
+  held, both of two alike in a gate; SimNotes, "The other robot by camera"),
+  or a robot first seen as the move begins is kept off by no arm, and one
+  plugged in or a fresh track's that the look missed at its word as this
+  robot places it; never one down or dead. A reach's
+  way out and home; a withdraw's way home, judged before #669's
   let-go from where it begins (its line out, 8 cm, first): the first way that
   keeps clear and dips no deeper over the work, else the verb is refused
   (`refuse`) saying where that robot stands. ⚠ The loop's own never is (a
@@ -525,8 +531,18 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ⚠ With no LIDAR a charge's SEAT step keeps a body's width
   (`SEAT_STEP_KEEP_M`, the station's own `SEAT_HELD_M`) off one standing (#837):
   between 0.54 and 0.65 m beside the seat a charge neither waited nor lined up.
-  ⚠ Between 0.54 and about 0.61 m it still does (the keep runs to where the
-  camera places the other, never from the seat), and under "lidar" 0.54-0.65.
+  ⚠ So with no LIDAR the station is held while a seat step from the standoff
+  would be refused for one (`seat_kept`, the steps' own keep in closed form,
+  `body.kept_on_way`), and a dock whose LAST step was refused for one it can
+  name (`seat_refused`, `_refuser`: "keep"'s own, or for "body" the one whose
+  disc holds the nearest return, a point the step's record never carries)
+  and is not lined up where that step left it (read once, off the look after
+  it) holds the station while that one's word moves under
+  `SEAT_HELD_MOVED_M` from that step's (B49; SimNotes, "The other robot by
+  camera"); ⚠ the steps go on past a refusal (stopped at the first, a later
+  one that would have gone in never came: a mall dock failed); ⚠ never one
+  down or dead, then or since, neither waited for nor asked (`KeepClear`,
+  #731). Under "lidar" the gap is still 0.50-0.65.
 - ⚠ And walls and what stands at its knees (#717, `_Room`, `KneeMemory`,
   `Scan.over_*`; "A step into a wall, and the look's bow there"): its LIDAR
   `STEP_WALL_M` (0.30 m) off what it reads at its head's height (`OVER_Z`, 1.05

@@ -118,6 +118,7 @@ class Walk:
   FRONT_STOP_RANGE, FRONT_HALF_M = HumanoidMission.FRONT_STOP_RANGE, HumanoidMission.FRONT_HALF_M
   grid = NS(resolution=GRID_M)
   _bodies, _cells, in_front = Navigator._bodies, Navigator._cells, HumanoidMission.in_front
+  front_box = HumanoidMission.front_box
   held_s = Navigator.held_s
   sensors = "lidar"
 

@@ -345,6 +345,27 @@ def test_a_taken_bay_is_waited_for_out_of_the_way_and_a_freed_one_proceeds():
     "Rowan was at the charging station I needed") == 1
 
 
+@pytest.mark.parametrize("sensors, frees", [("lidar", 2), ("cameras", 1)])
+def test_the_same_wait_ended_twice_in_a_trip_says_free_each_time_with_the_lidar_and_once_without(sensors, frees):
+  """B49's "free" once a trip for one station, holder and place ended a
+  flood (924 in one bound) under the cameras alone: with the LIDAR the line
+  is said every time, as before -- it is the status on the wire, the say
+  hooks and the other robot's `doing` (main's ruling, #837 lane B)."""
+  life = _life()
+  life.body.sensors = sensors
+  sx, sy = _standoff(life)
+  peer = _peer(sx + 0.2, sy)
+  life.peers = [peer]
+  _reported(life, peer.body.pose_xy)
+  _clock(life, lambda t: peer.pos.__setitem__(0, sx + 5.0))
+  life.body.go_to_routine = lambda *a, **kw: tick.result(True)
+  said = set()
+  for _ in range(2):
+    peer.pos[0] = sx + 0.2
+    assert life.body.run(life._await_bay_routine(sx, sy, "charge", 0.0, said=said)) is True
+  assert sum("WAIT: the charging station is free after" in line for line in life.log) == frees, life.log
+
+
 def test_the_wait_is_bounded_at_three_typical_occupancies_of_a_charge():
   """Ben, 2026-09-24: 3x the MEASURED typical occupancy of that bay type --
   a charge's, whatever the holder is doing, the swaps' bay having gone

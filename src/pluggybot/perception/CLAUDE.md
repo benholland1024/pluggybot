@@ -55,7 +55,8 @@ tag watched (`watch.py`) too.
   misses (0.5 m round its track's place: missed head-on at 0.8 m, its body
   was laid as a wall the other planned round), and while a robot is
   unaccounted every body near its word on floor the map holds measured free.
-  ⚠ Under "lidar" none of it runs.
+  ⚠ A hand's look keeps the arm off the first four of those where they were
+  kept (`unnamed_seen`, `keep_out`). ⚠ Under "lidar" none of it runs.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,
   `Lidar.band`'s `drop`): every return within 0.16 m of a grip that reads held
