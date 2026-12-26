@@ -298,3 +298,23 @@ def test_a_fall_on_chain_b_is_refused_before_anything_is_built(tmp_path, monkeyp
   with pytest.raises(SystemExit):
     lf.main()
   assert not built
+
+
+def test_the_instruments_fly_the_robots_own_fix_unless_told(tmp_path, monkeypatch):
+  """#837 lane C's packet 2: `--keep` unsaid flies what the camera robot's
+  dock fix does (`HumanoidMission.fix_keeps`, `drop` until the camera
+  head's flights), never a default of the scripts' own."""
+  from pluggybot import batch
+  from pluggybot.humanoid.mission import HumanoidMission
+  own = HumanoidMission.fix_keeps
+  assert own == "drop"
+  for mod in (lf, sr):
+    assert inspect.signature(mod.fly).parameters["keep"].default == own, mod.__name__
+  jobs = []
+  monkeypatch.setattr(batch, "watched", lambda: None)
+  for mod, argv, at in ((lf, ["long_flight.py", "--k", "0"], 10),
+                        (sr, ["stack_routes.py", "--route", "l_mall"], 5)):
+    monkeypatch.setattr(mod, "_job", lambda j, at=at: jobs.append(j[at]))
+    monkeypatch.setattr(sys, "argv", argv + ["--out", str(tmp_path)])
+    mod.main()
+  assert jobs == [own, own]

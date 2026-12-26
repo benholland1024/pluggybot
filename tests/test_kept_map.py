@@ -1,10 +1,11 @@
-"""With no LIDAR a station's dock fix may keep the map as it lies (#837
+"""With no LIDAR a station's dock fix may keep the map's floor alone (#837
 lane C; `HumanoidMission.fix_keeps`, `keep_map`, `HumanoidBody._fix_at`): a
-robot that sees 3 m cannot lay a dropped map again as it walks. `drop` stays
-the default: lies did not pass the judges. Each rule pinned by a direct
-call, the fix's branch on one body on a bare floor with walls painted into
-its map. docs/SimNotes.md, "A station's fix keeps the camera robot's map",
-has the story."""
+robot that sees 3 m cannot lay a dropped map again as it walks. Or it keeps
+the map as it lies. `drop` stays the default: floor passed the judges on
+the LIDAR's head and waits on the camera head's flights.
+Each rule pinned by a direct call, the fix's branch on one body on a bare
+floor with walls painted into its map. docs/SimNotes.md, "A station's fix
+keeps the camera robot's map", has the story."""
 
 import ast
 import math
@@ -18,6 +19,8 @@ import pytest
 from pluggybot.body import RackPose, body_for
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.body import KEEP_FIX_MAX_M
+from pluggybot.humanoid.mission import KEPT_FLOOR
+from pluggybot.mapping.frontier import FREE_THRESH
 from pluggybot.mapping import walls as W
 
 
@@ -69,6 +72,11 @@ def _col(mi, x):
   return int((x - g.x_min) / g.resolution)
 
 
+def _row(mi, y):
+  g = mi.grid
+  return int((y - g.y_min) / g.resolution)
+
+
 def _fix(cams, off, dock=True, turn_deg=0.0):
   """The station seen `off` m further along x than the belief puts it: the
   fix moves the belief `-off` along x."""
@@ -78,7 +86,7 @@ def _fix(cams, off, dock=True, turn_deg=0.0):
 
 
 def test_by_default_the_camera_robots_dock_fix_drops_its_map(cams, monkeypatch):
-  # ...lies did not pass the judges' walk home (SimNotes, "A station's fix
+  # ...floor has not flown on the camera head (SimNotes, "A station's fix
   # keeps the camera robot's map"): the switch's default is the LIDAR's
   mi, tag = _mapped(cams, monkeypatch, None)
   rec = _fix(cams, 0.2)
@@ -99,15 +107,45 @@ def test_the_dock_fix_keeps_the_map_as_it_lies(cams, monkeypatch):
   assert mi.map_kept == {"how": "lies", "cells": int((mi.grid.grid > 1.0).sum())}
 
 
+@pytest.mark.parametrize("how", ["floor"])
+def test_a_floor_fix_keeps_the_floor_and_forgets_the_walls(cams, monkeypatch, how):
+  # ...a wall the old belief laid and one the new lays shut a door between
+  # them (SimNotes): the floor stays, the map's and the layer's capped at
+  # KEPT_FLOOR so a wall the drifted floor runs into lays again in a few
+  # hits; every wall, the layer's too, goes back to unseen, and no stamp is
+  # left for a doubting plan (SimNotes, "A station's fix keeps the camera
+  # robot's map")
+  mi, tag = _mapped(cams, monkeypatch, how)
+  g = mi.grid
+  sure, unsure = (g.resolution * 0.5 + v for v in (-0.5, -1.5))
+  g.grid[_row(mi, 0.0), _col(mi, sure)] = -5.0
+  g.grid[_row(mi, 0.0), _col(mi, unsure)] = -0.3
+  mi.low[_row(mi, 0.0), _col(mi, sure)] = -2.0
+  mi.low[_row(mi, 0.0), _col(mi, unsure)] = -0.3
+  rec = _fix(cams, 0.2)
+  assert rec["moved"] and not rec["dropped"], rec
+  assert cams.pose[0] == pytest.approx(-0.2, abs=1e-6), "the belief moves"
+  assert g.grid.max() <= 0.0 and mi.low.max() <= 0.0
+  assert g.grid[_row(mi, 0.0), _col(mi, sure)] == KEPT_FLOOR < FREE_THRESH
+  assert g.grid[_row(mi, 0.0), _col(mi, unsure)] == pytest.approx(-0.3)
+  assert mi.low[_row(mi, 0.0), _col(mi, sure)] == KEPT_FLOOR, "the layer's floor capped as the map's"
+  assert mi.low[_row(mi, 0.0), _col(mi, unsure)] == pytest.approx(-0.3)
+  assert np.isneginf(mi.wall_walk).all()
+  assert mi.places.get(tag).x == pytest.approx(WALL_X[0], abs=1e-6)
+  assert mi.map_kept == {"how": "floor", "cells": 0}
+
+
+@pytest.mark.parametrize("how", ["lies", "floor"])
 @pytest.mark.parametrize("why, kw", [("the lost search's fix", dict(dock=False)),
                                      ("past the bound", dict(off=KEEP_FIX_MAX_M + 0.05)),
                                      ("the axes disagree", dict(off=0.0, turn_deg=6.0)),
                                      ("the axes not yet taught", dict(untaught=True)),
                                      ("a turn the axes keep", dict(turn_deg=2.5))])
-def test_a_fix_the_rule_does_not_keep_drops_the_map(cams, monkeypatch, why, kw):
+def test_a_fix_the_rule_does_not_keep_drops_the_map(cams, monkeypatch, why, kw, how):
   # ...the map is never turned: kept only on axes the walls taught before
   # the fix and keep through it, by a turn under KEEP_FIX_MAX_RAD
-  mi, tag = _mapped(cams, monkeypatch, "lies")
+  mi, tag = _mapped(cams, monkeypatch, how)
+  kw = dict(kw)                              # ...each `how` pops its own
   if kw.pop("untaught", False):
     mi.walls.taught = False
   x, y, _ = cams.pose
@@ -123,9 +161,11 @@ def test_a_fix_the_rule_does_not_keep_drops_the_map(cams, monkeypatch, why, kw):
 def test_with_the_lidar_or_drop_the_fix_drops_the_map(cams, monkeypatch):
   mi, _ = _mapped(cams, monkeypatch, "drop")
   assert _fix(cams, 0.2)["dropped"]
-  mi, _ = _mapped(cams, monkeypatch, "lies")
-  monkeypatch.setattr(mi, "sensors", "lidar")
-  assert _fix(cams, 0.2)["dropped"]
+  for how in ("lies", "floor", None):
+    # ...None, the default: the LIDAR's stack drops, whatever the switch
+    mi, _ = _mapped(cams, monkeypatch, how)
+    monkeypatch.setattr(mi, "sensors", "lidar")
+    assert _fix(cams, 0.2)["dropped"], how
 
 
 def test_only_the_dock_keeps_the_map():

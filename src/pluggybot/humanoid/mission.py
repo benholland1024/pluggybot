@@ -109,8 +109,15 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 HOLD_AFTER_S = 30.0
 
 #: What a camera robot's dock fix may do with its map
-#: (`HumanoidMission.fix_keeps`): `drop` it or leave it as it `lies`.
-FIX_KEEPS = ("drop", "lies")
+#: (`HumanoidMission.fix_keeps`): `drop` it, leave it as it `lies`, or keep
+#: its `floor` and forget its walls (`keep_map`).
+FIX_KEEPS = ("drop", "lies", "floor")
+#: The floor a `floor` fix keeps, in log-odds, at most this sure, the map's
+#: and the planner's layer's: kept at the clamp (-5) a wall the drifted
+#: floor runs into (0.05-0.25 m) took ~7 hits to lay (`L_OCC` 0.85), the
+#: layer's ~8 (-4, `LOW_HIT` to `LOW_OCC`); here 2 and 4, and still floor to
+#: the planner (`FREE_THRESH` -0.5).
+KEPT_FLOOR = -1.0
 
 #: THE DEPTH CAMERA'S OBSTACLES: a point this high over the floor, and no
 #: higher, is something the body walks into -- over a foot's clearance
@@ -582,9 +589,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   ODO_S = 0.01
   #: With no LIDAR, what the dock's fix that moves the belief does with the
   #: map (`HumanoidBody._fix_at`, `FIX_KEEPS`): `drop` it, as under the
-  #: LIDAR, or leave it as it `lies` (`keep_map`); an instrument's switch.
-  #: Lies did not pass the judges (SimNotes, "A station's fix keeps the
-  #: camera robot's map"): ⚠ `drop` stays the default.
+  #: LIDAR, leave it as it `lies`, or keep its `floor` (`keep_map`); an
+  #: instrument's switch. ⚠ `drop` stays the default: floor passed the
+  #: judges flown on the LIDAR's head and has not flown on the camera head,
+  #: and lies lost the walk home (SimNotes, "A station's fix keeps the
+  #: camera robot's map").
   fix_keeps = "drop"
   #: ...and what the last kept fix kept (`keep_map`), for an instrument.
   map_kept: dict | None = None
@@ -690,6 +699,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.placing: placing.Window | None = None
     self._fallen_at: tuple[float, float, float | None] | None = None
     self.placing_log: list[dict] = []
+    #: ...and the planner's layer as the fall left it, put back as the
+    #: window closes (`_close_placing`)
+    self._placing_low: np.ndarray | None = None
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
@@ -963,6 +975,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     entry["walls"] = win.walls
     self.placing_log.append(entry)
     self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
+    self._placing_low = None if self.placing is None else self.low.copy()
 
   def _placing_step(self, points: np.ndarray) -> None:
     """A level frame's wall points into the open window, at the belief; a
@@ -1004,7 +1017,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._close_placing("bound")
 
   def _close_placing(self, why: str) -> None:
-    """The window closed: its frames laid in again from the next."""
+    """The window closed: its frames laid in again from the next -- and the
+    planner's layer, which the front stop reads, laid through it at the
+    belief the get-up moved, put back as the fall left it (`_placing_low`):
+    a line it laid 0.30 m off a wall, and the wall laid again after the fit,
+    walled a robot in past the halo escape (c73-headfall)."""
     if self.placing is None:
       return
     self.placing_log.append({"t": round(float(self.data.time), 3), "kind": "close", "why": why,
@@ -1012,6 +1029,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                              "truth": [round(v, 4) for v in self.true_pose()[:2]],
                              "belief": [round(v, 4) for v in self.pose[:2]]})
     self.placing = None
+    if self._placing_low is not None:
+      self.low[...] = self._placing_low
+      self._placing_low = None
 
   def forget_map(self) -> None:
     """`Navigator.forget_map`, and a placing window with it: the map it
@@ -1021,9 +1041,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def keep_map(self) -> dict:
     """With no LIDAR (#837), a dock's fix that moved the belief and keeps
-    the map (`HumanoidBody._fix_at`, `fix_keeps` = `lies`) leaves it, and
-    the places on it, as they lie: the belief moves and the map stays. What
-    it kept, for an instrument (`map_kept`)."""
+    the map (`HumanoidBody._fix_at`, `fix_keeps` not `drop`) leaves it, and
+    the places on it, as they lie: the belief moves and the map stays --
+    under `floor` its floor alone (`KEPT_FLOOR`), every wall and the low
+    layer's back to unseen: a wall the old belief laid and one the new lays
+    shut a door between them. What it kept, for an instrument
+    (`map_kept`)."""
+    if self.fix_keeps == "floor":
+      np.clip(self.grid.grid, KEPT_FLOOR, 0.0, out=self.grid.grid)
+      np.clip(self.low, KEPT_FLOOR, 0.0, out=self.low)
+      self.wall_walk[...] = -np.inf
     self.map_kept = {"how": self.fix_keeps, "cells": int((self.grid.grid > OCC_THRESH).sum())}
     return self.map_kept
 
@@ -1749,6 +1776,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       if self.placing is not None:
         kept["placing"], more = self.placing.kept_state()
         state[1].update(more)
+        if self._placing_low is not None:
+          state[1]["placingLow"] = self._placing_low
       # ...and its colour cameras' exchange (#837): the captures to come and
       # in flight, and the newest delivered, asked for again at the restore
       if self.eye is not None:
@@ -1897,6 +1926,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...and a placing window only with the map it fits to, laid out on it
     self.placing = (placing.Window.from_kept(self.grid, state["placing"], arrays)
                     if mapped and self.sensors != "lidar" and state.get("placing") else None)
+    # ...and the layer as its fall left it (a save from before it: kept as laid)
+    held = arrays.get("placingLow")
+    self._placing_low = (np.array(held, dtype=self.low.dtype) if self.placing is not None
+                         and held is not None and np.shape(held) == self.low.shape else None)
     return mapped
 
   def _all_drivers(self) -> dict:
@@ -2035,10 +2068,19 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   # ---- what the depth camera sees under the LIDAR ---------------------------
 
+  def _plan_low(self) -> np.ndarray:
+    """The layer the planner reads: while a placing window is open the
+    layer as the fall left it (`_placing_low`), never what the window's
+    frames laid at the belief the get-up moved (the front stop reads that);
+    otherwise the layer."""
+    if self.placing is not None and self._placing_low is not None:
+      return self._placing_low
+    return self.low
+
   def _planning_grid(self, pads: bool = True) -> np.ndarray:
     """The LIDAR's grid, with what the depth camera saw between the floor
-    and the LIDAR's plane burned in as obstacles."""
-    low = self.low > LOW_OCC
+    and the LIDAR's plane burned in as obstacles (`_plan_low`)."""
+    low = self._plan_low() > LOW_OCC
     if not low.any():
       return self.grid.grid
     out = self.grid.grid.copy()
@@ -2053,7 +2095,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if not (0 <= cx < cols and 0 <= cy < rows):
       return None
     v = float(self.grid.grid[cy, cx])
-    return max(v, LOW_BURN) if self.low[cy, cx] > LOW_OCC else v
+    return max(v, LOW_BURN) if self._plan_low()[cy, cx] > LOW_OCC else v
 
   def _look_step(self) -> None:
     """The depth camera, at its rate: what it sees under the LIDAR's plane
@@ -2475,9 +2517,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def _old_walls(self) -> np.ndarray:
     """The walls its D435 laid that a frame last hit more than `FRESH_M` of
-    walk back: OLD, evidence to a doubting plan; the layer's never."""
+    walk back: OLD, evidence to a doubting plan; the layer's never -- the
+    layer the planner reads (`_plan_low`: in a placing window, the fall's)."""
     return ((self.grid.grid > OCC_THRESH) & (self.wall_walk < self.walked_m - FRESH_M)
-            & ~(self.low > LOW_OCC))
+            & ~(self._plan_low() > LOW_OCC))
 
   def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """`Navigator._doubted_costs`: with no LIDAR, its old walls

@@ -16987,7 +16987,7 @@ plan's lane and task that builds the real answer.
 | a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds at the head's height (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees: `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's back-off, a step back, stays refused, and the hand takes the plug out from where the robot stands: flown as the instrument's `leave` (held 330 s, past the creep), 3 of 3 development charges unplugged at the first try and turned on the spot touching nothing, as the LIDAR's did after its 8 cm step back; in one (l_house_1) the station's box was met during the unplug (32 onsets, 3 episodes), which the LIDAR's never was | lane B round 2 |
 | a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
-| the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the fix drops the map as before | lane C, task 3 |
+| the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the fix drops the map as before by default, and a switch lets the dock's fix keep its floor alone and forget its walls, or keep it as it lies (`fix_keeps`; "A station's fix keeps the camera robot's map") | lane C, task 3 |
 | what a save keeps | `sensors`, the camera's sightings (`cameraSeen`), no LIDAR stream; a save of one stack met by the other comes back as a changed world does (the clock, the packs, the deaths, the jobs; never the bodies or the maps), History saying `SENSES_CHANGED`; no `MAP_EPOCH` bump | lane C, task 2 |
 | the website's map picture, the drift rows' verdicts | the measured floor; drift samples still go out (truth against belief), their `matched` the walls' counts (`walls_*`), and a `drift` row (`why: "walls"`) for each turn of a degree or more | the backlog's item 2 |
 | the part's power and the parts list (`parts.ELECTRONICS_W`, Parts.md) | on the LIDAR's head, unchanged: the part stays on the head, carried and drawn; on the camera head (`HumanoidSpec.head`, "When the head loses the LIDAR" below) it is gone, with its draw and its 12 V converter's mass, and the pair's are in (`parts.CAMERA_HEAD`, its two estimates marked; `parts.electronics_w(head)`); the bill, `protocol/parts.json` and Parts.md list the LIDAR's head alone | lane A, task 3; the deploy |
@@ -17637,7 +17637,16 @@ lays them) were `sparse` or `unconstrained` 79 times of 81: under its
 
 **What is true now** (`mapping/placing.py`, `HumanoidMission._open_placing`):
 as a get-up stands under "cameras", a placing window opens. While it is
-open no frame is laid into the map; each level frame's wall points are
+open no frame is laid into the map. The planner's layer, which the front
+stop reads, is laid as before, but the planner plans over it as the fall
+left it, and it is put back so when the window closes, whatever closed it
+(what it learnt in the window goes; the next frames lay again only what is
+in view): left as laid, on one fall it held a line 0.30 m off the
+study's wall, laid at the belief the get-up moved, and the line and the
+wall laid after the fit walled the robot in, its nearest start 0.70 m
+off, past the 0.5 m halo escape, so every walk and the charge gave up
+(held back for the whole window instead, the front stop went blind for
+up to 60 s). Each level frame's wall points are
 gathered where the belief puts them and fitted, once a second, to the map
 the fall left (a correlation over offsets on the map's cells and headings
 within 2 deg, each wall point weighted by its distance to a wall cell). The
@@ -17704,7 +17713,7 @@ and 3 the walk to the storeroom after it took 198 and 191 s (medians) where
 the LIDAR took 63: walking into unseen ground at every turn, it went the
 long way round (lap 1's, before any charge, took 194 s kept or dropped).
 
-**The switch** (`HumanoidMission.fix_keeps`, `--keep drop|lies` on
+**The switch** (`HumanoidMission.fix_keeps`, `--keep drop|lies|floor` on
 `long_flight.py` and `stack_routes.py`): `lies` keeps the map at the dock's
 fix as it lies, and moves only the belief. It keeps it only at the dock, on
 axes the walls taught before the fix and keep through it ("The heading from
@@ -17749,7 +17758,7 @@ build before, which flew lies and drop to the same rows):
   walked, the west rooms are in the map: lap 2's walk home 44 m, lap 3's
   40.
 
-**Judged, and drop stays the default.** Lies flew against drop at one head
+**Lies judged, and failed the walk home.** Lies flew against drop at one head
 (ebc1b566), with bars written before: the station walks (judge 3) fired no
 fix and said nothing of a kept map; a fall on the chain (judge 4, draws
 20-39) arrived after it in the park 31 of 36 against 32 (sign test p 0.50)
@@ -17772,11 +17781,83 @@ line (drop's arrivals less 2) by a walk; on judge 5's walk home it arrived
 by two reviews (forward, unknown below seen, the low layer's largest, a
 hole filled from its own look-back); the code is at ebc1b566.
 
-**What is true now.** Under the cameras a switch lets the dock's fix keep
-the map as it lies; `drop`, the default, drops it as under the LIDAR. Kept,
-the walks after a charge are as quick as the LIDAR's, and the first walk
-home after the first kept fix goes round the west side of the house and,
-within its budget, missed home in 6 of 20 one-lap draws against drop's 2.
+**Why lies went the long way** (judge 5's draws 20-39; round 1's account,
+a west door remembered beyond unseen ground, was read on draws 0-9 and fits
+few of these). In most draws both switches begin the walk home with the
+same 16 m plan north over the unseen strip. Where that line meets the
+wall, 22-35 s in, drop turned east, the true way (38 m: the corridor at x
+10.5, door 10, door 8), in 17 of 20 walks, and lies went west, round the
+house, in 14 of the 16 draws whose fix kept its map. On lies' map the true way's own cells were cut in 15 of the
+16 draws whose fix kept it: the corridor by walls laid on the morning's
+legs up to 0.45 m off (medians 0.03-0.40), the doors by jambs up to 0.29 m
+off, both grown by the keep-off. Over floor it had
+seen, the way east was open in 2 of the 15; any other way east crossed
+ground it had not seen, through walls standing there unseen. So on a kept
+map the short way is dearer and partly made up, not closed, and the turn is
+a comparison of costs. Drop had not seen that ground since its fix, and to
+it the true way cost unseen ground alone. Two lies walks went east through
+the cuts and arrived in 106 s, re-seeing them open; walks that turned west
+never came back to look, and the two with no route stood on the west side
+with every way in cut on their maps, doors 8 and 10 laid again on that same
+walk at the belief of the day. The robot's own track does not reopen it:
+the cut cells lay within its half-width of where it had walked in 3 of the
+15 draws, the corridor walked in the morning in only some, and with its
+track's floor made passable the way east over seen floor was still open in
+2 of 15. A third switch, `floor`, keeps the floor and forgets every wall at
+the kept fix, so a door is laid by one belief only.
+
+**Floor judged, on the LIDAR's head.** At one build (6ce2a901), every
+judge flown by the camera robot on the LIDAR's head (its LIDAR reading
+nothing; the camera head flew only the fall flights, at drop), on fresh
+draws, with bars written before: three laps (draws 10-19) arrived 179 of
+180 as drop did (lies 176), and their walk medians summed (a walk that did
+not arrive counted at its budget, or at its own seconds where more) 1484 s
+against drop's 1626 and lies' 1420, keeping 69 % of lies' gain where the
+bar was half; the first walk home after the fix took 108 s, as drop's (lies 181).
+A fall on the chain (draws 40-59) arrived after it in the open 30 of 34
+against drop's 29 and at the shop 55 of 57 against 55; one lap (draws
+40-59) reached the park 20 of 20 and home 19 of 20, as drop did (lies 19
+and 16); the station walks fired no fix. Its floor is capped at
+`KEPT_FLOOR` (-1.0) in the map and in the low layer, so a wall standing
+where the drifted floor was drawn lays again in 2 frames (4 in the layer)
+instead of 7-8.
+
+**Why floor's second walk to the shop was slow.** Lap 2's walk from the
+lab to the shop is floor's one clear loss against drop: 178 s at the median
+against drop's 108 and lies' 103, and floor's one lost walk of the 180. All
+ten of floor's walks began with the same 32 m plan, south-west out of the
+facility and through its south-west corner, where the true way (38 m) goes
+out of the lab's west door, west to x 16 and south down the street. That
+plan crossed the facility's south wall at x 18.4, y -5.9, where the map held
+no wall and kept floor lay on both sides of it: the morning had laid the
+wall in 6 of the 10 draws and the fix forgot it, in 2 the morning's floor
+lay over it and the fix kept that floor, and in 2 it had not been seen. To
+the planner a wall forgotten between two kept floors is a gap that costs
+little more than floor (unknown ground at twice floor, for a few cells).
+All ten walked to the wall at (17-18, -4) and saw it; six then went east
+along it to x 22-23. Nine turned back north to the lab's west door and
+took the true way, walking 56-69 m where drop's walks took 39; in draw 11
+the robot came back to that door, found no route (14 of the true way's
+lattice cells cut), and stopped 24.9 m short of the shop. Drop holds no floor south of the
+facility, so that corner costs twice floor all the way, and all ten of its
+plans took the true way over floor seen since the fix; lies keeps the wall,
+and nine of its ten went the true way. Floor trades lies' cut doors for
+these gaps: a wall forgotten and not seen again reads as a way through
+until the robot walks up to it. On lap 3, after that walk had seen the
+wall, floor's walk to the shop took 105 s.
+
+**What is true now.** Under the cameras the dock's fix drops the map by
+default (`drop`), as under the LIDAR; a switch keeps its floor alone and
+forgets its walls (`floor`), or keeps it as it lies (`lies`). Floor passed
+every judge flown on the LIDAR's head and has not flown on the camera head,
+whose flights decide the default. The LIDAR's stack drops the map whatever
+the switch says. With the floor kept, the walks after a charge
+are quicker than drop's if not as quick as lies', and the walk home goes
+the true way, but a walk past a wall forgotten between kept floors can
+plan through it until it sees the wall. Nothing explores by itself after a
+floor fix (`floorExplored` stays true); a decided `explore` finds a
+frontier at every forgotten wall and walks to them, each laid again as it
+is seen, where drop left the whole house frontier.
 
 ## Debugging workflow that worked
 
