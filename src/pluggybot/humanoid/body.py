@@ -20,7 +20,7 @@ import mujoco
 import numpy as np
 
 from pluggybot import tick
-from pluggybot.body import NOT_SEEN, TOPPLE_HOLD_S, Body, RackPose
+from pluggybot.body import NOT_SEEN, SEAT_HELD_M, TOPPLE_HOLD_S, Body, RackPose
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import parts as hp
 from pluggybot.humanoid.arms import GRIP_S, HELD_GAP_M, HandGoal
@@ -134,6 +134,11 @@ TURN_CLOSE_S = TURN_SETTLE_BIG_S + TURN_PULSES * (0.14 + TURN_SETTLE_S)
 #: -- what its text says.
 STEP_KEEP_M = HumanoidMission.OTHER_ROBOT_CELLS * GRID_M
 STEP_KEEP_DOWN_M = HumanoidMission.DOWN_ROBOT_CELLS * GRID_M
+#: ...but a charge's SEAT step with no LIDAR keeps a body's width off one
+#: standing, the station's own rule for a held seat (`body.SEAT_HELD_M`): a
+#: robot 0.62-0.68 m beside the seat, the disc's edge, left no way in once the
+#: camera placed it a few cm nearer (#837; SimNotes, "The other robot by camera")
+SEAT_STEP_KEEP_M = SEAT_HELD_M
 STEP_FRONT_M, STEP_FRONT_HALF_M = HumanoidMission.FRONT_STOP_RANGE, HumanoidMission.FRONT_HALF_M
 #: A STEP KEEPS OFF WALLS AND FURNITURE TOO (#717, Ben's option 1; `_Room`;
 #: SimNotes, "A step into a wall, and the look's bow there"): its walk stops
@@ -230,19 +235,20 @@ STEP_VIEW_RAD = math.radians(10.0)
 _HEADS: dict = {}
 
 
-def head_front(height: float, pitch: float) -> float:
+def head_front(height: float, pitch: float, head: str = "lidar") -> float:
   """How far ahead its head's front stands in its stance frame, m, in the
   posture (`height`, `pitch`, its waist square): its model of itself
   (`arms.SelfModel`) posed as that posture's statue, arms hanging
-  (`reach.statue`); kept."""
-  key = (round(float(height), 3), round(float(pitch), 3))
+  (`reach.statue`); kept, a head's own (`model.HumanoidSpec.head`)."""
+  key = (round(float(height), 3), round(float(pitch), 3), head)
   if key not in _HEADS:
-    if "model" not in _HEADS:
+    if ("model", head) not in _HEADS:
       from pluggybot.humanoid.arms import SelfModel
-      sm = SelfModel()
-      _HEADS["model"] = (sm, np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES]),
-                         [sm.m.geom(n).id for n in hm.HEAD_GEOMS])
-    sm, q0, geoms = _HEADS["model"]
+      spec = hm.spec_for(head)
+      sm = SelfModel(spec)
+      _HEADS["model", head] = (sm, np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES]),
+                               [sm.m.geom(n).id for n in hm.head_geoms(spec)])
+    sm, q0, geoms = _HEADS["model", head]
     reach_.statue(sm, (key[0], key[1], 0.0), q0)
     m, d = sm.m, sm.d
     front = -math.inf
@@ -458,7 +464,7 @@ class HumanoidPack(Pack):
   def __init__(self, body: "HumanoidBody", capacity_wh: float, charge_scale: float):
     from pluggybot.activity.station import CHARGE_W
     super().__init__(capacity_wh, charge_scale=charge_scale,
-                     draw_w=sum(hp.ELECTRONICS_W.values()))
+                     draw_w=hp.electronics_w(body.mission.head_kind))
     #: Its station's charger's (#559): the NPB-750-48 at 10 A.
     self.charge_w = CHARGE_W
     self.act = body.stand.joints.act
@@ -528,6 +534,9 @@ class HumanoidBody(Body):
   """The humanoid (module docstring)."""
 
   STILL = STILL
+  #: A seat step with no LIDAR is walking (`_seat_step_routine`): its steps
+  #: keep `SEAT_STEP_KEEP_M` off a robot standing (`_kept_off`)
+  _seat_keep = False
   level_tilt_rad = LEVEL_TILT_RAD
   #: How long its get-up may hold its legs before it is the `stuck` death,
   #: s, timed from the get-up's start (#684); without its get-up policy,
@@ -815,6 +824,7 @@ class HumanoidBody(Body):
     # ...and nobody its LIDAR saw from where it stood before (#675, #678),
     # nor what it read round it there (#717: a look's bow judged against it)
     self.mission.seen_t.clear()
+    self.mission.peer_tracks.clear()
     self.mission._looked = None
     self.mission.over_returns = self.mission.peer_returns = self.mission.look_peers = None
     if self.mission.matcher is not None:
@@ -859,6 +869,9 @@ class HumanoidBody(Body):
 
   def seen_at(self, root):
     return self.mission.seen_at(root)
+
+  def placed(self, root, word):
+    return self.mission.placed(root, word)
 
   moved_at = property(lambda self: self.mission.went_t)
 
@@ -1234,7 +1247,8 @@ class HumanoidBody(Body):
       from pluggybot.humanoid.arms import SelfModel
       from pluggybot.humanoid.senses import JointSense
       self._watch = (JointSense(self._m, prefix=self.handle.prefix,
-                                key=self.mission.noise.watcher), SelfModel())
+                                key=self.mission.noise.watcher),
+                     SelfModel(hm.spec_for(self.mission.head_kind)))
     q, _, _ = self._watch[0].read(self._d)
     return q
 
@@ -1302,14 +1316,14 @@ class HumanoidBody(Body):
       # in front of its head it did not see, no deeper than it stands,
       # `unseen` said, never a room read as clear (`_unseen`)
       self.mission.look_scan()
-      if self._unseen(1.0, 0.0, head_front(height, want) + BOW_CLEAR_M) is not None:
+      if self._unseen(1.0, 0.0, head_front(height, want, self.mission.head_kind) + BOW_CLEAR_M) is not None:
         bow = float(self.reach.posture[1])
         held = {"asked": round(want, 4), "bow": round(bow, 4), "unseen": True}
     if held is None and want > float(self.reach.posture[1]) + 1e-9:
       bow, near = self.bow_room(want)
       if bow < want - 1e-9:
         held = {"asked": round(want, 4), "bow": round(bow, 4),
-                "m": round(near - head_front(height, 0.0), 3),
+                "m": round(near - head_front(height, 0.0, self.mission.head_kind), 3),
                 # ...what its D435 saw there, with no LIDAR (#837)
                 **({"by": "camera"} if seeing else {})}
       if self.mission.sensors != "lidar" and not seeing:
@@ -1366,7 +1380,7 @@ class HumanoidBody(Body):
     near = (float(np.partition(ahead, STEP_NEAREST - 1)[STEP_NEAREST - 1])
             if len(ahead) >= STEP_NEAREST else math.inf)
     height, bow = float(self.reach.posture[0]), float(down)
-    while bow > 0.0 and head_front(height, bow) + BOW_CLEAR_M > near:
+    while bow > 0.0 and head_front(height, bow, self.mission.head_kind) + BOW_CLEAR_M > near:
       bow = max(0.0, round(bow - BOW_STEP_RAD, 6))
     return bow, near
 
@@ -1857,6 +1871,8 @@ class HumanoidBody(Body):
     qy = py + s * at[0] + c * at[1] + vy * carry
     for i, b in enumerate(mi._bodies()):
       keep = mi._cells(b) * mi.grid.resolution
+      if self._seat_keep and not b.down:
+        keep = min(keep, SEAT_STEP_KEEP_M)
       dx, dy = b.x - qx, b.y - qy
       if math.hypot(dx, dy) < keep and vx * dx + vy * dy > 0.0:
         return {"by": "keep", "m": round(math.hypot(b.x - px, b.y - py), 3),
@@ -1891,14 +1907,17 @@ class HumanoidBody(Body):
   def know_peer(self, root: str) -> None:
     """The other robot's body out of its LIDAR's scan and its depth
     camera's points (#559), as the quadruped's: painted into the map, a
-    robot walked past walls in the one that passed it."""
+    robot walked past walls in the one that passed it -- with no LIDAR,
+    found in them instead (#837)."""
     mi = self.mission
     if mi.sensors == "lidar":
       mi.lidar.exclude_robot(root)
-    mi.depth.exclude_robot(root)
-    # ...and whose geoms its points come off, by the sim's word: with no
-    # LIDAR, whom a frame saw (`HumanoidMission._camera_sighted`)
-    mi.peer_root_of.update((int(g), root) for g in robot_geoms(self._m, root))
+      mi.depth.exclude_robot(root)
+      # ...and whose geoms its points come off, by the sim's word
+      mi.peer_root_of.update((int(g), root) for g in robot_geoms(self._m, root))
+    # ⚠ WITH NO LIDAR ITS D435 SPLITS NOTHING (#837 lane B): the other robot's
+    # pixels are the part's, owned by nobody, and it is FOUND in them
+    # (`HumanoidMission._found_peers`)
     if mi.judge is not None:
       mi.judge.exclude_robot(root)
 
@@ -2295,26 +2314,31 @@ class HumanoidBody(Body):
     sees a way back past it), and one whose way then lies more than
     `STEP_FACE_RAD` off the heading it would walk in turns to face its way,
     walks straight where its D435 looks and turns back; one `placed` turns
-    alone (a few cm sideways is a way no look of its sees)."""
+    alone (a few cm sideways is a way no look of its sees). Its steps keep a
+    body's width off a robot standing (`SEAT_STEP_KEEP_M`), not the disc."""
     from pluggybot.humanoid import charge
     mi = self.mission
     if mi.sensors == "lidar" or mi.net:
       return (yield from self.step_routine(ahead, left, turn))
-    if placed:
-      return (yield from self.step_routine(0.0, 0.0, turn))
-    ahead -= 0.5 * (charge.SEAT_TOL_M - charge.SEAT_IN_M)
-    b = math.atan2(left, ahead)
-    if abs(b) <= STEP_FACE_RAD:
-      return (yield from self.step_routine(ahead, left, turn))
-    r = yield from self.step_routine(math.hypot(ahead, left), 0.0,
-                                    math.remainder(turn + b, 2 * math.pi))
-    if r["why"] == "stepped":
-      return (yield from self.step_routine(0.0, 0.0, -b))
-    if r["why"] != "fell":
-      # ...and back to the station's heading whatever stopped it but a fall:
-      # left facing its way, the next look saw no tags (#837's review)
-      yield from self.step_routine(0.0, 0.0, math.remainder(turn - float(r.get("turn", 0.0)), 2 * math.pi))
-    return r
+    self._seat_keep = True
+    try:
+      if placed:
+        return (yield from self.step_routine(0.0, 0.0, turn))
+      ahead -= 0.5 * (charge.SEAT_TOL_M - charge.SEAT_IN_M)
+      b = math.atan2(left, ahead)
+      if abs(b) <= STEP_FACE_RAD:
+        return (yield from self.step_routine(ahead, left, turn))
+      r = yield from self.step_routine(math.hypot(ahead, left), 0.0,
+                                      math.remainder(turn + b, 2 * math.pi))
+      if r["why"] == "stepped":
+        return (yield from self.step_routine(0.0, 0.0, -b))
+      if r["why"] != "fell":
+        # ...and back to the station's heading whatever stopped it but a fall:
+        # left facing its way, the next look saw no tags (#837's review)
+        yield from self.step_routine(0.0, 0.0, math.remainder(turn - float(r.get("turn", 0.0)), 2 * math.pi))
+      return r
+    finally:
+      self._seat_keep = False
 
   def charging(self) -> bool:
     """Its pack takes the charger's current: a station's port catch holds

@@ -32,6 +32,30 @@ tag watched (`watch.py`) too.
   `judge_log` alone, which nothing under `src/` reads (a test reads every use);
   its safety net (`net=True`, an instrument's, never served) answers only the
   front stop's box and a step's and a bow's room, each said in `net_log`.
+- ⚠ **WITH NO LIDAR THE OTHER ROBOT IS FOUND IN THE DEPTH, NEVER NAMED BY THE
+  SIM** (#837 lane B; `peers.py`, `HumanoidMission._found_peers`,
+  `Body.placed`, `tests/test_peer_by_camera.py`; SimNotes, "The other robot by
+  camera"): under "cameras" the D435 splits no pixel by geom; a body is looked
+  for where the robot's WORD and the offset its last sighting taught put it,
+  and its whole cluster, feet to head, leaves the map for the drive; ⚠ 0.45
+  m wide at most to begin, 0.55 to go on within 2 s of a sighting (a robot
+  head-on reads 0.45-0.46 m). ⚠ An
+  offset is taught only by a level frame on its feet -- never seen, only
+  once three frames running hold the body (one frame's edge of furniture
+  taught 1.7 m), and never while over the run its place moved less than half
+  its word's walk of 0.10 m or more (furniture beside a walking robot taught
+  1.9 m; ⚠ a still thing by a robot whose word walked less still teaches; a
+  word jumped is no walk: the run begins again) -- and goes at either
+  belief's jump; a down word or this
+  robot's own fall loosens the gate to 1.5 m until it is seen (⚠ a loose
+  track that keeps its offset is taught by one frame there). ⚠ Kept off
+  the map UNSEEN (root "", nobody seen): a first sighting until it holds,
+  two bodies alike in a gate (neither taken: a wrong find teaches a wrong
+  offset), one plugged in pressed to its station, one seen that a frame
+  misses (0.5 m round its track's place: missed head-on at 0.8 m, its body
+  was laid as a wall the other planned round), and while a robot is
+  unaccounted every body near its word on floor the map holds measured free.
+  ⚠ Under "lidar" none of it runs.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,
   `Lidar.band`'s `drop`): every return within 0.16 m of a grip that reads held

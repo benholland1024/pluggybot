@@ -87,6 +87,16 @@ def side(station) -> float:
 STATION_ENV = "STATION_SPIKE_AT"
 #: ...and the noise every trial draws (`--noise`), for its children too.
 NOISE_ENV = "STATION_SPIKE_NOISE"
+#: ...and the head every robot wears (`--head`, #837; `model.HEADS`): one with
+#: no LIDAR flies on its cameras.
+HEAD_ENV = "STATION_SPIKE_HEAD"
+
+
+def _head_kw() -> tuple[str, dict]:
+  """The head `--head` named (the LIDAR's by default), and what its body is
+  built with."""
+  head = os.environ.get(HEAD_ENV, "lidar")
+  return head, ({} if head == "lidar" else {"sensors": "cameras"})
 
 
 def trial_noise(kind: str, spec) -> str:
@@ -107,9 +117,10 @@ def world(off=(0.0, 0.0, 0.0), at_seat: bool = False, noise: str | None = None):
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
   from pluggybot.robot import world_spec
   cfg = world_config(HUMANOID_HOME)
-  model = world_spec(cfg["model"]).compile()
+  head, kw = _head_kw()
+  model = world_spec(cfg["model"], head=head).compile()
   data = mujoco.MjData(model)
-  body = body_for(model, data, noise=noise or os.environ.get(NOISE_ENV))
+  body = body_for(model, data, noise=noise or os.environ.get(NOISE_ENV), **kw)
   # ...at the house's station, or another's (`--station`, #560): the
   # children of a batch read it from the environment
   name = os.environ.get(STATION_ENV, "station")
@@ -377,10 +388,11 @@ def _life(noise: str | None = None):
   from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, points_ledger, world_config
   from pluggybot.robot import world_spec
   cfg = world_config(HUMANOID_HOME)
-  model = world_spec(cfg["model"]).compile()
+  head, kw = _head_kw()
+  model = world_spec(cfg["model"], head=head).compile()
   data = mujoco.MjData(model)
   body = body_for(model, data, realtime=False, grid_bounds=cfg["grid_bounds"],
-                  noise=noise or os.environ.get(NOISE_ENV))
+                  noise=noise or os.environ.get(NOISE_ENV), **kw)
   life = HubLifecycle(model, data, body=body, battery_wh=cfg["hosting_battery_wh"],
                       grid_bounds=cfg["grid_bounds"],
                       low_battery_wh=cfg["low_battery_wh"], ledger=points_ledger(None),
@@ -1113,6 +1125,8 @@ def main(argv=None) -> int:
   ap.add_argument("--station", default=None, choices=sorted(home.STATION_WALLS),
                   help="--approach and --seats at this station (#560; the house's by default)")
   ap.add_argument("--n", type=int, default=12)
+  ap.add_argument("--head", default=None, choices=("lidar", "cameras"),
+                  help="every robot wears this head (#837; the LIDAR's by default)")
   ap.add_argument("--parallel", type=int, default=3)
   ap.add_argument("--hold", action="store_true")
   ap.add_argument("--seconds", type=float, default=60.0)
@@ -1157,6 +1171,8 @@ def main(argv=None) -> int:
     os.environ[STATION_ENV] = args.station
   if args.noise:
     os.environ[NOISE_ENV] = args.noise
+  if args.head:
+    os.environ[HEAD_ENV] = args.head
   if args.one:
     print(json.dumps(trial(tuple(json.loads(args.one)))))
     return 0
@@ -1201,6 +1217,9 @@ def main(argv=None) -> int:
           lost)
     return 0
   if args.out:
+    head, _ = _head_kw()
+    if head != "lidar":                          # ...each row says the head it flew (#837)
+      rows = [{**r, "head": head} if isinstance(r, dict) else r for r in rows]
     Path(args.out).write_text(json.dumps(rows, indent=1))
   return 0
 

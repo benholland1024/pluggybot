@@ -50,6 +50,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   no plane meets the unit before the head (18 mm): each a test. Its rays leave
   `lidar_z` over the hips (0.68, 1.41 m up), 4 mm over the lowest from which
   its steepest ray clears the navigation camera's front.
+- ⚠ **A second head, PROVISIONAL: the cameras'** (#837; `HumanoidSpec.head`,
+  `model._camera_head`): the LIDAR's place given to two colour cameras 70 mm
+  apart under a crown of the same outline, the left the navigation camera
+  (`nav_eye`, 17 deg down, 1.41 m up). The LIDAR head stays the body to the
+  byte (`models/humanoid.xml`) and the bill's; the camera head's masses and
+  draw are `parts.CAMERA_HEAD`'s, its estimates marked. The body reads its
+  head off its model (`model.head_of`), never told: with no LIDAR it flies on
+  its cameras, with no judge or net, and every model of itself it plans or
+  reckons on is its head's (`spec_for`) -- the LIDAR head's would keep an arm
+  off a head it does not wear (`tests/test_camera_head.py`).
 - **The sensors that feed an estimate are the parts'** (the root's rule;
   `senses.py`, Parts.md's table): every joint off its driver's reply (the
   RobStrides' CAN fields, `senses.JointSense`). ⚠ Every stream off one key a
@@ -512,6 +522,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   would head nearer from inside the disc neither turns nor moves. ⚠ The front
   stop reads the LIDAR's returns off that robot alone, from the scans the step
   takes (standing still, it takes none): `blocked`, `keptOff` saying how.
+  ⚠ With no LIDAR a charge's SEAT step keeps a body's width
+  (`SEAT_STEP_KEEP_M`, the station's own `SEAT_HELD_M`) off one standing (#837):
+  between 0.54 and 0.65 m beside the seat a charge neither waited nor lined up.
+  ⚠ Between 0.54 and about 0.61 m it still does (the keep runs to where the
+  camera places the other, never from the seat), and under "lidar" 0.54-0.65.
 - ⚠ And walls and what stands at its knees (#717, `_Room`, `KneeMemory`,
   `Scan.over_*`; "A step into a wall, and the look's bow there"): its LIDAR
   `STEP_WALL_M` (0.30 m) off what it reads at its head's height (`OVER_Z`, 1.05

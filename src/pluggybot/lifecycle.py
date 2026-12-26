@@ -1544,11 +1544,15 @@ class HubLifecycle:
     # a walk past a robot resting mid-hall stood at its disc's edge facing
     # it while the two ways round it swapped plan by plan, and timed out --
     # 2 of 6 placements a few cm apart before, on the very same day.
+    # ...each by whom the camera found it as, with no LIDAR (#837,
+    # `DepthFrame.peer_roots`), else by the geoms the sim split
     peers = frame.peers
-    down = [p.body.geom_ids for p in self.peers
-            if p.dead is not None or p.down() or p.body.resting]
-    if down and len(peers):
-      peers = peers[~np.isin(frame.peer_geoms, np.concatenate(down))]
+    lying = [p for p in self.peers if p.dead is not None or p.down() or p.body.resting]
+    if lying and len(peers):
+      if len(frame.peer_roots):
+        peers = peers[~np.isin(frame.peer_roots, [p.root for p in lying])]
+      else:
+        peers = peers[~np.isin(frame.peer_geoms, np.concatenate([p.body.geom_ids for p in lying]))]
     self.body.watch_for_peers(peers)
 
   # ---- death (issue #107) --------------------------------------------------
@@ -1726,14 +1730,28 @@ class HubLifecycle:
     what the other robot's charge reads a station held by (`_bay_holder`).
     The plug's word stands dead too: the station's one plug is in its port
     until it is stood up (`RESTART_AFTER_S` on a served world), and unsaid,
-    a dead body plugged in hid the tags as a live one did."""
+    a dead body plugged in hid the tags as a live one did.
+
+    ⚠ WITH NO LIDAR, NEVER ITS BODY'S TRUTH (#837 lane B; `Body.placed`): it
+    is where `seen_by`'s camera places it -- its word (`word`, its believed
+    pose however it lies) carried by what the last sighting in the D435's
+    depth taught -- standing, lying, resting or dead alike; `seen` as a
+    sighting in the camera's depth says (`_seen_by`)."""
     down, dead = self.down(), self.dead is not None
     resting = bool(self.body.resting)
+    word = tuple(self.body.pose_xy())
     says = {"said": (None if down or dead or self.body.posture != "standing"
-                     else tuple(self.body.pose_xy())),
-            "plugged": self.body.plugged_seat()}
-    if not (down or dead or resting or self.body.posture != "standing"
-            or self.body.making_way is not None):
+                     else word),
+            "plugged": self.body.plugged_seat(), "word": word}
+    standing = not (down or dead or resting or self.body.posture != "standing"
+                    or self.body.making_way is not None)
+    placed = None if seen_by is None else seen_by.placed(self.root, word)
+    if placed is not None:
+      if standing:
+        return KeepClear(placed[0], placed[1], root=self.root, seen=self._seen_by(seen_by), **says)
+      return KeepClear(placed[0], placed[1], down=down, root=self.root,
+                       resting=resting and not (down or dead), dead=dead, **says)
+    if standing:
       if not self._seen_by(seen_by):
         x, y = self.body.pose_xy()
         return KeepClear(x, y, root=self.root, **says)

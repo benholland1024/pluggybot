@@ -18,10 +18,11 @@ REFUSED (`EyeRefused`): a wrong picture is a refused flight, never a silent
 one. Every picture carries its CAPTURE time: a consumer places it at the pose
 the robot had then, never where it stands when the picture arrives.
 
-The two cameras have no part yet (#837's lane A, task 3): until then `PAIR` is
-lane C's provisional pair (loop-1225 c69's pair.json), and every number that
-depends on it says so. Standard library and numpy only: the served image
-carries no client beyond them.
+Under the camera head (`humanoid.model.HumanoidSpec.head`, #837) the pair is
+the model's own: its left camera `nav_eye`, its right `eye_right`, at their
+lens's field. Under the LIDAR head `PAIR` stands in for them, #837's
+provisional pair, and every number that depends on it says so. Standard
+library and numpy only: the served image carries no client beyond them.
 """
 from __future__ import annotations
 
@@ -44,16 +45,16 @@ from pluggybot.telemetry.scene import scene_dict
 #: (period, latency), sim seconds. `bench`: what this desk's GPU eye can keep
 #: up with. `box`: what the deployed box's eye could deliver on its one CPU,
 #: the served world paced to real time (wall seconds = sim seconds): both
-#: robots' pairs at 728 x 544, 9.8 s on one core at full clock (A56's window 2,
-#: 12-25). `boxForward`: ONE forward camera a robot for both robots
-#: (`FORWARD`), 5.0 s (f2.8; 4.5 f2.1). A `look` the mind asks for waits in the
-#: same queue on the box.
+#: robots' pairs at 728 x 544, 9.8 s on one core at full clock (#837's
+#: measurement of the box's CPU eye). `boxForward`: ONE forward camera a robot
+#: for both robots (`FORWARD`), 5.0 s (f2.8; 4.5 f2.1). A `look` the mind asks
+#: for is drawn by another eye process, which shares only the box's CPU.
 PROFILES = {"bench": (0.25, 0.1), "box": (10.0, 10.0), "boxForward": (5.0, 5.0)}
 #: The longest the world waits at a due step for a reply, wall seconds; past it
 #: the capture is lost (a flight's eye that has died, not one that is slow).
 WAIT_S = 60.0
 
-#: The provisional pair (loop-1225 c69's pair.json, lane C's): two cameras on
+#: The provisional pair (#837's, before the camera head): two cameras on
 #: the head's body (`waist_yaw_link`, which turns with the waist), their middle
 #: `x_m` ahead of and `z_m` above its origin, `baseline_m` apart, pitched
 #: `pitch_down_deg` down, each drawn at the 2.8 mm lens's stream (728 x 544, fy
@@ -63,7 +64,8 @@ PAIR = {"body": "waist_yaw_link", "x_m": 0.071, "z_m": 0.6, "baseline_m": 0.07,
         "fovy_deg": math.degrees(2 * math.atan(272 / 405.67)),
         "hide": ("waist_yaw_link", "nav_cam_body"), "cameras": ("L", "R")}
 #: ONE forward camera a robot, at the pair's middle (`F`): lane B's far walls
-#: for planning (#837), the stream's lens; pair.json's widest is fovy 83.6.
+#: for planning (#837), the stream's lens; the widest lens #837 measured has a
+#: fovy of 83.6.
 FORWARD = dict(PAIR, cameras=("F",))
 #: Where each named camera sits across the pair: left, right, middle.
 _SIDE = {"L": 1.0, "R": -1.0, "F": 0.0}
@@ -75,7 +77,7 @@ class EyeSpec:
   `eye.js --frames`), the world's name as the site carries it (a scene it
   vendors: `home_humanoid`, `home_humanoid_pair`), the `PROFILES` key, which
   cameras (`pair`, or `forward`: `FORWARD`) and their lens's vertical field
-  (None: the stream's)."""
+  (None: the stream's; under the camera head, the model's, and no other)."""
   url: str
   world: str
   profile: str = "bench"
@@ -213,11 +215,15 @@ class FrameExchange:
   # ---- the request ------------------------------------------------------
 
   def cameras(self) -> list[dict]:
-    """Every camera of every robot that joined, at the present step."""
+    """Every camera of every robot that joined, at the present step: a camera
+    head's own (`_model_pair`), else `pair`'s."""
     p = self.pair
     pitch = math.radians(p["pitch_down_deg"])
     out = []
     for prefix, handle in self.robots.items():
+      if _camera_head(self.model, handle):
+        out += self._model_pair(prefix, handle)
+        continue
       bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, handle.el(p["body"]))
       R = self.data.xmat[bid].reshape(3, 3)
       o = self.data.xpos[bid]
@@ -233,6 +239,24 @@ class FrameExchange:
                     "fovy": float(p["fovy_deg"]), "width": int(p["width"]), "height": int(p["height"]),
                     "anchor": [float(mid[0]), float(mid[1])], "hide": hide})
     return out
+
+  def _model_pair(self, prefix: str, handle: RobotHandle) -> list[dict]:
+    """A camera head's pair as its model places it (#837): `L` its `nav_eye`,
+    `R` its `eye_right`, `F` their middle, each at the model's field and the
+    stream's size, hiding the housing they sit in (`eyes_body`)."""
+    m, d, p = self.model, self.data, self.pair
+    ids = {n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_CAMERA, handle.el(c))
+           for n, c in (("L", "nav_eye"), ("R", "eye_right"))}
+    at = {n: d.cam_xpos[i].copy() for n, i in ids.items()}
+    at["F"] = (at["L"] + at["R"]) / 2
+    R = d.cam_xmat[ids["L"]].reshape(3, 3)
+    fwd, up = -R[:, 2], R[:, 1]
+    hide = [handle.el("eyes_body")]
+    return [{"robot": prefix, "name": name, "pos": [float(v) for v in at[name]],
+             "forward": [float(v) for v in fwd], "up": [float(v) for v in up],
+             "fovy": float(m.cam_fovy[ids["L"]]), "width": int(p["width"]), "height": int(p["height"]),
+             "anchor": [float(at["F"][0]), float(at["F"][1])], "hide": hide}
+            for name in p.get("cameras", ("L", "R"))]
 
   def request(self, t: float) -> dict:
     """The whole world at this step: every dynamic body where it is."""
@@ -348,11 +372,18 @@ class FrameExchange:
 _EXCHANGES: "weakref.WeakValueDictionary[int, FrameExchange]" = weakref.WeakValueDictionary()
 
 
+def _camera_head(model, handle: RobotHandle) -> bool:
+  """Whether the robot wears the camera head (`humanoid.model.head_of`)."""
+  return mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_CAMERA, handle.el("eye_right")) >= 0
+
+
 def exchange_for(model, data, spec: EyeSpec) -> FrameExchange:
   """The ONE exchange of this world (its `MjData`), made by the first robot
   that asks: a pair's two bodies share it, so one request carries all four
   cameras. Keyed by the data object itself, never only its id (an id is
   handed on to the next object once one is freed)."""
+  if spec.fovy_deg is not None and _camera_head(model, FIRST):
+    raise ValueError("the camera head's lens is its model's: name no fovy for it")
   ex = _EXCHANGES.get(id(data))
   if ex is None or ex.data is not data:
     ex = FrameExchange(model, data, spec.url, spec.world, spec.profile, pair=spec.layout())

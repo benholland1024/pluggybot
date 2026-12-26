@@ -258,3 +258,11 @@ def test_every_placing_entry_reaches_the_trace_and_leaves_the_list():
   hook()
   assert [r["kind"] for r in rec.trace.rows if r.get("e") == "placing"] == ["open", "fit"]
   assert me.body.mission.placing_log == []
+
+
+def test_a_head_not_the_lidars_flies_into_files_of_its_own():
+  """A camera head's flight (#837) is named apart from the LIDAR head's of the
+  same arm, ankle rule and draw; the LIDAR head's keeps its name."""
+  assert lf.flight_name("cameras", "torques", 0) == "long.cameras.torques.0"
+  assert lf.flight_name("cameras", "torques", 0, "cameras") == "long.cameras.torques.0.cameras"
+  assert lf.stem("cameras", "torques", 3, "door", head="cameras") == "long.cameras.torques.3.cameras.fall-door"

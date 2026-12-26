@@ -57,8 +57,9 @@ PAIR_BITS = ((8, 16), (16, 8))
 NEAR_M = 0.10
 
 
-def _attach_humanoid(spec: mujoco.MjSpec, pos, prefix: str, rgba, bits=None) -> None:
-  robot = hm.attachable()
+def _attach_humanoid(spec: mujoco.MjSpec, pos, prefix: str, rgba, bits=None,
+                     head: str = "lidar") -> None:
+  robot = hm.attachable(hm.spec_for(head))
   if rgba is not None and tuple(rgba) != CHASSIS_RGBA:
     paint(robot, rgba)
   if bits is not None:                       # `PAIR_BITS`
@@ -141,18 +142,21 @@ def stations() -> dict[str, tuple[tuple[float, float, float], tuple[int, int]]]:
 
 
 def home_spec(first_at=(1.5, 0.5), second_at=None, second_prefix: str = "r2_",
-              second_rgba=SECOND_CHASSIS_RGBA, path: str = HOME_XML) -> mujoco.MjSpec:
+              second_rgba=SECOND_CHASSIS_RGBA, path: str = HOME_XML,
+              head: str = "lidar") -> mujoco.MjSpec:
   """The home world's SPEC with a humanoid at `first_at` and, optionally, a
   second at `second_at` in its own livery, the two colliding with each other
   (`PAIR_BITS`), the lab's plate signs, the whiteboards' tags and the task
   areas' -- the house's fixtures, which every ray the robots cast meets. Kept
   by the lifecycle (`robot.world_spec`); a robot is stood up by its body
-  (`HumanoidBody.start_at`)."""
+  (`HumanoidBody.start_at`). Both robots wear `head` (`model.HEADS`)."""
   spec = mujoco.MjSpec.from_file(path)
   pair = second_at is not None
-  _attach_humanoid(spec, first_at, "", None, PAIR_BITS[0] if pair else None)
+  _attach_humanoid(spec, first_at, "", None, PAIR_BITS[0] if pair else None, head)
   if pair:
-    _attach_humanoid(spec, second_at, second_prefix, second_rgba, PAIR_BITS[1])
+    _attach_humanoid(spec, second_at, second_prefix, second_rgba, PAIR_BITS[1], head)
+  if head != "lidar":
+    spec.visual.global_.offwidth, spec.visual.global_.offheight = hm.OFFSCREEN[head]
   _attach_signs(spec)
   _attach_board_tags(spec)
   _attach_area_tags(spec)

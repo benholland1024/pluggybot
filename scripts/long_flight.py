@@ -15,7 +15,8 @@ Per flight (`--arm`, `--k`, `--held`: the cameras' planted corner, by the
 ankles' torques or the lowest as before; the noise keyed `long/K`, never the
 arm or the corner):
 
-  OUT/long.ARM.HELD.K.trace.jsonl.gz  the stack_routes trace (the truth beside the
+  OUT/long.ARM.HELD.K.trace.jsonl.gz  (`.HEAD` after K for a head not the LIDAR's; `stem`)
+                                 the stack_routes trace (the truth beside the
                                  belief every 0.1 s; touch, fall, front stop,
                                  plan, dock events), plus a `leg` and a
                                  `legEnd` row each leg (result "budget" where
@@ -382,11 +383,18 @@ def _save_ready(lives, landing: Landing) -> list[str]:
 
 
 def stem(arm: str, held: str, k: int, fall: str | None = None, laps: int = 1,
-         restart_after: int | None = None, charge: bool = True) -> str:
-  """A flight's files' name: `long.ARM.HELD.K`, then `.fall-PLACE[-WAYNS]` or
-  `.lapsN` (`nc`: no charge leg; `rI`: restarted after leg I)."""
+         restart_after: int | None = None, charge: bool = True, head: str = "lidar") -> str:
+  """A flight's files' name: `long.ARM.HELD.K`, then `.HEAD` for a head not
+  the LIDAR's (#837), then `.fall-PLACE[-WAYNS]` or `.lapsN` (`nc`: no
+  charge leg; `rI`: restarted after leg I)."""
   tag = (f".fall-{fall.replace(':', '-')}" if fall else "") + (f".laps{laps}" if laps > 1 else "") + ("" if charge else "nc")
-  return f"long.{arm}.{held}.{k}{tag}" + (f"r{restart_after}" if restart_after is not None else "")
+  return (f"long.{arm}.{held}.{k}{'' if head == 'lidar' else '.' + head}{tag}"
+          + (f"r{restart_after}" if restart_after is not None else ""))
+
+
+def flight_name(arm: str, held: str, k: int, head: str = "lidar") -> str:
+  """A flight's files' stem: one of another head than the LIDAR's (#837) named so, never over its."""
+  return stem(arm, held, k, head=head)
 
 
 def _setup(me, rec, shove_at: str | None):
@@ -418,11 +426,12 @@ def _run(me, other, rec, maps, legs, given, lo, hi, shove):
 
 def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques",
         fall: str | None = None, laps: int = 1, restart_after: int | None = None,
-        charge: bool = True) -> pathlib.Path:
+        charge: bool = True, head: str = "lidar") -> pathlib.Path:
   """One flight: the trace and its maps (the module's doc); `legs` the
   first of the chain (all of them, but to try the instrument); `held` the
   planted sole's corner the cameras' odometry holds: `torques`, nearest its
-  centre of pressure, or `lowest`, as before (`odometry.ANKLES`). `fall` a
+  centre of pressure, or `lowest`, as before (`odometry.ANKLES`); `head` the
+  head both robots wear (`--head`, #837). `fall` a
   place of `FALLS` the instrument fells the robot at; `restart_after` a leg
   after whose end the world is saved, built afresh and restored, as a
   served restart carries on (`continuation`: `capture`, `write`, `read`,
@@ -437,7 +446,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   from pluggybot.humanoid.odometry import StanceOdometry
   StanceOdometry.held_by_torques = held == "torques"
   noise = f"long/{k}"
-  name = stem(arm, held, k, fall, laps, restart_after, charge)
+  name = stem(arm, held, k, fall, laps, restart_after, charge, head)
   path = out / f"{name}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
@@ -451,13 +460,14 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "chargeHoldS": CHARGE_HOLD_S, "standS": sr.STAND_S, "sampleS": sr.SAMPLE_S,
                     "fall": None if not fall else dict(zip(("leg", "gate", "way", "ns"), fall_of(fall))),
                     "laps": laps, "restartAfter": restart_after, "charge": charge,
-                    "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"]})
+                    "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
+                    **({} if head == "lidar" else {"head": head})})
   maps: dict = {}
   wall0 = time.time()
   fall_rows: list = []
   try:
     from pluggybot import tick
-    me, other = sr.build(arm, noise)
+    me, other = sr.build(arm, noise, head)
     me.body.start_at(start[0], start[1], math.radians(start[2]))
     for life, at in ((me, (start[0], start[1], math.radians(start[2]))), (other, sr.life_start(other))):
       life.begin(at, max_sim_time=sr.STAND_S + budget + 2 * sr.BOUND_PAST_S).close()
@@ -497,7 +507,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
       clock0, falls0 = rec.t0, rec.falls0
       del me, other, rec, last
       snap = continuation.read(saved)
-      me, other = sr.build(arm, noise)
+      me, other = sr.build(arm, noise, head)
       me.data.time = snap.t
       left = budget - sum(given) + 2 * sr.BOUND_PAST_S
       for life, at in ((me, (start[0], start[1], math.radians(start[2]))), (other, sr.life_start(other))):
@@ -536,9 +546,9 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
 
 
 def _job(args) -> None:
-  arm, k, out, n, held, fall, laps, restart_after, charge = args
+  arm, k, out, n, held, fall, laps, restart_after, charge, head = args
   legs = lapped(laps, charge)
-  path = fly(arm, k, pathlib.Path(out), legs[:n] if n else legs, held, fall, laps, restart_after, charge)
+  path = fly(arm, k, pathlib.Path(out), legs[:n] if n else legs, held, fall, laps, restart_after, charge, head)
   end = None
   with gzip.open(path, "rt") as f:
     for line in f:
@@ -748,6 +758,8 @@ def main() -> None:
                   help="save the world after leg I's end and carry on from it in a world built afresh")
   ap.add_argument("--no-charge", action="store_true", help="no charge leg, so no station's fix (with --laps)")
   ap.add_argument("--score", metavar="DIR", help="score DIR's flights against the truth")
+  ap.add_argument("--head", default="lidar", choices=("lidar", "cameras"),
+                  help="both robots wear this head (#837): with no LIDAR, a cameras arm")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
@@ -760,7 +772,7 @@ def main() -> None:
     ap.error("--fall and --restart-after fly apart")
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge)
+  jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge, args.head)
           for k in args.k for f in args.fall for a in args.arm for h in args.held]
   if args.jobs <= 1:
     for j in jobs:

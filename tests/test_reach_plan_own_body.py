@@ -124,10 +124,16 @@ def test_the_other_solves_are_taken_in_turn_as_solve_seeded_ranks_them(monkeypat
     planned.append(float(start[0]) if start is not None else None)
     return (start, start) if start is not None else (today, today)
   monkeypatch.setattr(rc, "_reached_from", reached_from)
-  monkeypatch.setattr(rc, "in_trunk", lambda side, *arms: (
-    {"part": "torso", "m": -0.01} if float(arms[0][0]) in (0.0, 0.002, 1.0) else None))
-  got = rc._reached(None, "left", (0.0, 0.0, 0.0), None, LOW, LOW, True, None, None, None, clear=True)
+  heads = set()
+
+  def in_trunk(side, *arms, head="lidar"):
+    heads.add(head)
+    return {"part": "torso", "m": -0.01} if float(arms[0][0]) in (0.0, 0.002, 1.0) else None
+  monkeypatch.setattr(rc, "in_trunk", in_trunk)
+  sm = NS(spec=hm.spec_for("cameras"))   # ...judged on the head its model wears (#837)
+  got = rc._reached(sm, "left", (0.0, 0.0, 0.0), None, LOW, LOW, True, None, None, None, clear=True)
   assert float(got[0][0]) == 2.0 and got[2] is None and planned == [None, 1.0, 2.0]
+  assert heads == {"cameras"}
 
 
 # ---- 3: none clear --------------------------------------------------------------------------
@@ -214,7 +220,7 @@ def _looking(monkeypatch, inside, here=SQUARE[0]):
            for j, w in enumerate(("pre", "goal"))}
   monkeypatch.setattr(rc, "_reached", lambda sm, side, posture, *a, **kw: (
     marks[(tuple(posture), "pre")], marks[(tuple(posture), "goal")]))
-  monkeypatch.setattr(rc, "in_trunk", lambda side, *arms: (
+  monkeypatch.setattr(rc, "in_trunk", lambda side, *arms, head="lidar": (
     {"part": "torso", "m": -0.01} if any(np.array_equal(q, marks[key]) for q in arms for key in inside)
     else None), raising=False)
   q = r.self_model.solve("left", np.array([0.32, 0.2, 0.9]), None)[0]
