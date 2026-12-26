@@ -17209,7 +17209,31 @@ every posture). Under "lidar" nothing reads any of it.
   fallen_hall's 12, and 178 of the 295 were of a cut body; they put the place
   nearer its robot in 117 (median 0.108 m before, 0.067 after, at most 0.18 m
   off after, one right move 1.38 m), where an offset kept under a belief
-  still being placed is the worse error. NOT YET FLOWN.
+  still being placed is the worse error. Flown (B50, b50-cut: both heads'
+  development flights, the near-spot probe, the held half, against the
+  fixed bar on one pod): robot 1 plugged in at the near spot in 29 of 48
+  against 22 (11 won, 4 lost). Where robot 2 truly stood beside the seat
+  (0.54 m or more, 20 flights) it was asked and robot 1 plugged in every
+  time, against 15; where it truly stood on it (0.40-0.53 m) robot 1
+  plugged in 9 times against 7, and the 4 lost were robot 2 now placed on
+  the seat where it stood, never asked by the station's rule, where before
+  a placement leaning 0.1-0.17 m off the seat had it asked aside. Each
+  first wait the fixed bar placed over 0.10 m off across was within 0.10 m,
+  or held no wait (placed within 0.06 m). The pair set passed 46 of 48 on
+  each head against 45 and 44, the held cameras 38 of 42 as before, with no
+  touch or fall, and the 3 small wrong re-teaches went. A track goes longer
+  between lessons (its longest gap 15-16 s at the median against 11-12 s)
+  and ends it nearer its robot (0.06-0.07 m against 0.16-0.18 m); head on, a
+  robot close enough to fill the picture is cut by its edge and taught
+  nothing for 80 s, and the offset taught before still placed it 0.03-0.07 m
+  off; every longer gap ended within 0.15 m but a fallen robot's own, the
+  same as without the rule. ⚠ One cut blob never re-anchors a robot
+  unaccounted for, in the placing window too: such a re-anchor makes an
+  offset anew from one body on floor merely measured free, and in the flights
+  (six fallen_hall flights flown again with the window logged, each the same
+  row for row) it refused once in each, robot 2's first lesson in its window
+  coming one frame (0.2 s) later in 4 of them, its error after it 0.07-0.16 m
+  against 0.13-0.17 m.
 - **Asked before it is gone round** (`Navigator._round_unseen`): with no
   LIDAR, a way round a robot resting within 3 m through floor the map has not
   measured, `ROUND_M` (1.5 m) longer than the way past it, is not taken before

@@ -64,7 +64,9 @@ tag watched (`watch.py`) too.
   in view, toward the picture's middle, which at a station is the seat (B50)
   -- and keeps a taught track fresh (`PeerTrack.seen`), ⚠ unless `placing`, as
   the far rule (a stale offset under a belief still placed is the worse
-  error). ⚠ Kept off the map
+  error), ⚠ but a cut blob never re-anchors a robot unaccounted, `placing` or
+  not (a new offset off floor merely measured free; it cost one frame, 6
+  times, in B50's flights). ⚠ Kept off the map
   UNSEEN (root "", nobody seen): a first sighting until it holds, two bodies
   alike in a gate (neither taken: a wrong find teaches a wrong offset), one
   plugged in pressed to its station, one seen that a frame misses or finds

@@ -2199,7 +2199,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     picture's side edge (`peers.EDGE_COLS`, counted in `peer_cut`) teaches no
     offset -- no first sighting, no loose track, no taught one -- and keeps a
     taught track fresh (`PeerTrack.seen`): its middle lies on the side in
-    view; but not while `placing` either. ⚠ What is kept off
+    view; but not while `placing` either -- ⚠ save that one cut blob never
+    re-anchors a robot unaccounted, `placing` or not (an offset made anew off
+    floor merely measured free; in B50's flights it cost the window's first
+    lesson one frame, 6 times). ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
     gate (`AMBIGUOUS_M`, counted in `peer_ambiguities`), a robot plugged in
     pressed to its station (`PLUGGED_KEEP_M`), one seen that a frame misses
