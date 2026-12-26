@@ -431,9 +431,11 @@ TOUCHES_KEPT = 200
 
 class _Record:
   """What a row needs to say where a flight ended and why (#837), on the
-  step's seam: at each verb's start (`life.step_now` made anew) the sim
-  time, its procedure, its step, the verb, and the belief's error there by
-  the truth (m, deg: scoring only; nothing the robot reads), `verbs`; and
+  step's seam: at each verb's first step (`life.step_now` made anew; a verb
+  over before a step, a refusal or a find that saw at once, is only in the
+  row's `steps`) the sim time, its procedure, its step, the verb, and the
+  belief's error there by the truth (m, deg: scoring only; nothing the robot
+  reads), `verbs`; and
   each ONSET of a part of the robot not its hands meeting anything not
   floor (`contacts.contact_pairs`; the floor's names as `stack_routes`'s),
   `touches` (the time, the part, what it met)."""

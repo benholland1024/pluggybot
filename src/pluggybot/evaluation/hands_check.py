@@ -787,6 +787,9 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
                    ep.procedure_skill(compiled(job, k), f, out), 1,
                    info={"process": "hand-written", "skill": job, **(info or {})},
                    build=at.builder(noise, head=head, sensors=sensors))
+  # ...and the row says the stack it flew on (#837), the LIDAR's or the cameras'
+  row.setdefault("run", {}).update(head=head, sensors=sensors or (
+    "lidar" if head == "lidar" else "cameras"))
   ran = out.get("ran") or {}
   row["ran"] = {"ok": ran.get("ok"), "stopped": ran.get("stopped"),
                 "steps": [{k_: s.get(k_) for k_ in ("verb", "ok", "why", "reason", "moved",
