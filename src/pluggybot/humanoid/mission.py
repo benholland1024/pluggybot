@@ -57,7 +57,7 @@ from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
-from pluggybot.mapping import optimistic, placing, walls
+from pluggybot.mapping import occupancy_grid, optimistic, placing, walls
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
@@ -2312,7 +2312,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # LIDAR, 0.51 m up, maps the pole.)
       fl = iy[floor] * cols + ix[floor]
       fl = fl[~np.isin(fl, cells)]
-      np.subtract.at(self.low.reshape(-1), fl, LOW_MISS)
+      np.subtract.at(occupancy_grid.flat_view(self.low), fl, LOW_MISS)
     else:
       fl = cells[:0]
     if len(cells):

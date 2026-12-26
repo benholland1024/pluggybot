@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from pluggybot.mapping import occupancy_grid as om
 from pluggybot.mapping.occupancy_grid import L_FREE, L_OCC, OccupancyGrid
@@ -213,3 +214,12 @@ def test_update_is_the_dense_update_bit_for_bit(monkeypatch):
   lay(dense)
   assert np.array_equal(_bits(sparse.grid), _bits(dense.grid))
   assert not np.array_equal(sparse.grid, start.grid)
+
+
+def test_a_grid_with_no_flat_view_is_refused_never_written_into_a_copy():
+  """#755: `add_evidence` writes through a flat view, which `reshape` makes only where the strides
+  allow; of every other row (or a transposed grid) it makes a COPY, and a scan's evidence was lost
+  without a word. (Of every other column it views: refused all the same, C-contiguous or nothing.)"""
+  grid = np.zeros((80, 60))[::2]
+  with pytest.raises(ValueError, match="C-contiguous"):
+    om.add_evidence(grid, np.array([3, 4, 31]), np.array([L_OCC, L_OCC, L_FREE]), -5.0, 5.0)

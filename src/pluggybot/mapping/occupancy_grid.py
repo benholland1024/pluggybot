@@ -264,6 +264,16 @@ def add_evidence(grid: np.ndarray, cells: np.ndarray, weights: np.ndarray, lo: f
   if not cells.size:
     return
   first, last = int(cells.min()), int(cells.max())
-  run = grid.reshape(-1)[first:last + 1]
+  run = flat_view(grid)[first:last + 1]
   run += np.bincount(cells - first, weights=weights, minlength=last + 1 - first)
   np.clip(run, lo, hi, out=run)
+
+
+def flat_view(a: np.ndarray) -> np.ndarray:
+  """`a`'s cells as one flat VIEW to write through, or a sentence: `reshape` COPIES an array that
+  is not C-contiguous (a transposed or step-sliced grid), and a write through the copy is lost
+  without a word (#755)."""
+  if not a.flags.c_contiguous:
+    raise ValueError(f"a layer written through a flat view must be C-contiguous, and this one "
+                     f"(shape {a.shape}, strides {a.strides}) is not: its writes would be lost")
+  return a.reshape(-1)

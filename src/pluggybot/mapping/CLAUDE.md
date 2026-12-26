@@ -35,7 +35,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   were ~3 ms of a 5.5 ms depth frame on the served house's grid. ⚠ Never
   `np.unique` (slower than the passes on a 40k grid) nor `np.add.at` (it
   rounds each weight into the cell in turn), and nothing else may leave a
-  cell outside ±5 or at -0.0: an untouched cell is never clipped again.
+  cell outside ±5 or at -0.0: an untouched cell is never clipped again. ⚠ It
+  and the low layer's floor pass write through `flat_view`, which refuses a
+  layer that is not C-contiguous: `reshape` copies one, and the writes were
+  lost.
 
 ## The scan matcher (`scan_match.py`, #386; SimNotes, "The map stays true under drift")
 

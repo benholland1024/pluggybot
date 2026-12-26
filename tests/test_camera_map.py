@@ -388,3 +388,17 @@ def test_the_low_layer_clips_the_cells_it_moved_as_a_whole_clip_would(mi):
   moved, clipped = fold(False), fold(True)
   assert np.array_equal(moved.view(np.uint32), clipped.view(np.uint32))
   assert not np.array_equal(moved, start)
+
+
+def test_the_low_layer_refuses_a_layer_it_cannot_write_its_floor_through(mi):
+  """#755: `_fold_low` lowers the floor's cells through a flat view of the
+  layer; of one that is not C-contiguous `reshape` makes a copy, and the
+  floor's evidence was lost without a word."""
+  m = mi
+  kept = m.low
+  m.low = np.asfortranarray(np.zeros_like(kept))
+  try:
+    with pytest.raises(ValueError, match="C-contiguous"):
+      m._fold_low(_fan(0.6, 1.7))
+  finally:
+    m.low = kept
