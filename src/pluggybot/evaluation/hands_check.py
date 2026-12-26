@@ -774,17 +774,22 @@ def compiled(job: str, k: int = 0) -> lang.Procedure:
   return lang.compile_procedure(source(job, k), facts())
 
 
-def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) -> dict:
+def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
+        head: str = "lidar", sensors: str | None = None) -> dict:
   """`job`'s procedure flown once at its set-out `k` and graded: the
   attempt's row (`attempts.attempt`), the run's verbs beside it (`ran`:
   each verb, whether it was ok and why it stopped). The set-out draws its
-  own noise, or `noise`'s (`attempts.builder`)."""
+  own noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
+  (`attempts.builder`, #837)."""
   f = facts()
   out: dict = {}
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    ep.procedure_skill(compiled(job, k), f, out), 1,
                    info={"process": "hand-written", "skill": job, **(info or {})},
-                   build=at.builder(noise))
+                   build=at.builder(noise, head=head, sensors=sensors))
+  # ...and the row says the stack it flew on (#837), the LIDAR's or the cameras'
+  row.setdefault("run", {}).update(head=head, sensors=sensors or (
+    "lidar" if head == "lidar" else "cameras"))
   ran = out.get("ran") or {}
   row["ran"] = {"ok": ran.get("ok"), "stopped": ran.get("stopped"),
                 "steps": [{k_: s.get(k_) for k_ in ("verb", "ok", "why", "reason", "moved",

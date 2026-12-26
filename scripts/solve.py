@@ -47,6 +47,14 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     frozen build's commit as the attempt kit seals a held-out
                     chest (`attempts.seed_of`, `held_out`; a dirty tree is
                     refused), each its own noise
+  --sensors lidar | cameras, --head lidar | cameras
+                    which senses feed the robot and the head it wears
+                    (#837): the LIDAR's by default; a camera head flies on
+                    its cameras. A row names the commit, both, and -- for
+                    a reading of where a flight ended -- each verb's start
+                    with the belief's error there by the truth (`verbs`,
+                    scoring only) and each touch of a part not a hand
+                    (`touches`)
   --record PATH     one flight recorded as the site replays it
                     (rooftop-media-2026 #525: the table laid, for a video):
                     the house's stream, named `home_humanoid` and its one
@@ -68,17 +76,24 @@ Usage:
 import argparse
 import math
 import os
+import sys
 import tempfile
 import time
 from pathlib import Path
 
 import mujoco
+import numpy as np
 
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.tasks import TaskBoard
 from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, board_book, world_config
 from pluggybot.mind import overseer as ov
+from pluggybot.humanoid.model import HEADS
+from pluggybot.navigator import SENSORS
 from pluggybot.robot import world_spec
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from stack_routes import FLOOR_HINTS  # noqa: E402
 
 #: `--walker NPZ`: the walking policy flown (the served one, walk2, unset) --
 #: through the environment, so a pool's spawned flights fly it too.
@@ -231,7 +246,7 @@ def noise_of(kind: str, start: str, draw: int | None) -> str:
 
 def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
               stock: bool = False, loading: bool = False, clearing: bool = False,
-              checkout: bool = False):
+              checkout: bool = False, sensors: str = "lidar", head: str = "lidar"):
   """One humanoid in its house, as a served robot is built -- the hosting
   pack, near-field on, the world's activities on its seam, a board and a
   ledger, a mind with a library -- at `start`, a fresh map begun, drawing
@@ -243,7 +258,8 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   `clearing`: a table cleared's things so (#757,
   `home.restaurant.CLEAR_SERVED`). `checkout`: the shop's checkout put in
   (#764) where the served house has none (`home.checkout.SERVED`): this
-  process's house has it, and its world its register's reading."""
+  process's house has it, and its world its register's reading. The
+  robot wears `head` and is fed by `sensors` (#837, `--head`, `--sensors`)."""
   from pluggybot.body import body_for
   from pluggybot.home import restaurant, store
   if loading:
@@ -252,7 +268,7 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
     from pluggybot.home import checkout as checkout_area
     checkout_area.SERVED = True
   cfg = world_config(HUMANOID_HOME)
-  spec = world_spec(cfg["model"])
+  spec = world_spec(cfg["model"], head=head)
   if stock and not store.SERVED:
     from pluggybot.evaluation import counter as ct
     store.attach(spec, ct.stock_set_out(0))
@@ -264,7 +280,7 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
     from mujoco import viewer as mj_viewer
     viewer = mj_viewer.launch_passive(model, data)
   body = body_for(model, data, viewer=viewer, realtime=viewer is not None,
-                  grid_bounds=cfg["grid_bounds"], noise=noise)
+                  grid_bounds=cfg["grid_bounds"], noise=noise, sensors=sensors)
   life = HubLifecycle(model, data, body=body,
                       world=HUMANOID_HOME, grid_bounds=cfg["grid_bounds"],
                       battery_wh=cfg["hosting_battery_wh"],
@@ -324,19 +340,22 @@ def record_flight(life, path: str):
 
 def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
              strip: str | None = None, noise: str | None = None,
-             record: str | None = None) -> dict:
+             record: str | None = None, sensors: str = "lidar", head: str = "lidar") -> dict:
   """One hand job flown (the module docstring): its row -- the grade, the
   sim and wall seconds, the find, the falls, the belief against the truth,
-  the noise it drew and the procedures' verbs. `record`: the flight's
-  stream kept there too (`record_flight`)."""
+  the noise it drew and the procedures' verbs, and (`_Record`) each verb's
+  start and each touch, the commit, its senses and its head. `record`: the
+  flight's stream kept there too (`record_flight`)."""
   from pluggybot.challenge import solutions
   kind, prop = HAND_JOBS[feature]
   noise = noise_of(kind, start, draw) if noise is None else noise
+  flown = _commit()
   wall = time.time()
   with tempfile.TemporaryDirectory() as state_dir:
     life, viewer = hand_life(state_dir, start, "open" if view else None, noise,
                              stock=feature in ("shelf", "far"), loading=feature == "far",
-                             clearing=feature == "clear", checkout=feature == "checkout")
+                             clearing=feature == "clear", checkout=feature == "checkout",
+                             sensors=sensors, head=head)
     recorder = record_flight(life, record) if record else None
     data, body = life.data, life.body
     if draw is not None:
@@ -349,6 +368,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
         seen[0] = body.falls
         falls.append(round(float(data.time), 1))
     body.step_hooks.append(watch_falls)
+    said = _Record(life)
+    body.step_hooks.append(said)
     if viewer is not None:
       # ...on where the work begins: the pass's or the shelf's pick-ups, else the prop
       first = {"pass": pass_view, "kitchen": shelf_view, "far": loading_view}.get(feature)
@@ -379,14 +400,17 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
         viewer.close()
     x, y, _ = body.pose
     tx, ty, _ = body.true_pose()
+    off_m, off_deg = said.error()
     find = body.mission.last_find or {}
     row = {"feature": feature, "kind": kind, "from": start, "draw": run["secret"].get("draw"),
            "noise": noise, "grade": run["grade"], "simS": round(float(data.time), 1),
            "wallS": round(time.time() - wall), "falls": falls,
            "find": {k: find.get(k) for k in ("found", "why", "seconds", "viewpoints",
                                              "arounds")},
-           "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"],
-           "where": run["where"]}
+           "beliefM": round(math.hypot(x - tx, y - ty), 3), "beliefDeg": off_deg,
+           "steps": run["steps"], "where": run["where"], "verbs": said.verbs,
+           "touches": said.touches, "touchesMore": said.more, "commit": flown,
+           "sensors": sensors, "head": head}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
   if view and viewer is not None:
@@ -396,6 +420,94 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
       viewer.sync()
       time.sleep(0.05)
   return row
+
+
+#: A robot part whose meeting what it reaches for is the job, never a touch
+#: (`_Record`): a hand, its jaws.
+HAND_PARTS = ("_hand", "_jaw_a", "_jaw_b")
+#: At most this many touch onsets a row keeps; past it, only counted
+#: (`touchesMore`): a chattering contact writes many.
+TOUCHES_KEPT = 200
+#: A geom named as floor (`FLOOR_HINTS`) is floor only while its top lies
+#: under this, m: a prop's carcass is named `*_floor` too (the plate's base,
+#: the drawer's, the chest's, the tray's), and met at a table it is a touch.
+FLOOR_TOP_M = 0.10
+
+
+class _Record:
+  """What a row needs to say where a flight ended and why (#837), on the
+  step's seam: at each verb's first step (`life.step_now` made anew; a verb
+  over before a step, a refusal or a find that saw at once, is only in the
+  row's `steps`) the sim time, its procedure, its step, the verb, and the
+  belief's error there by the truth (m, deg: scoring only; nothing the robot
+  reads), `verbs`; and
+  each ONSET of a part of the robot not its hands meeting anything not
+  floor (`contacts.contact_pairs`; floor a plane, or named as
+  `stack_routes`' floor is and its top under `FLOOR_TOP_M` as it is met),
+  `touches` (the time, the part, what it met)."""
+
+  def __init__(self, life):
+    from pluggybot.perception.lidar import robot_geoms
+    m = life.model
+    self.life, self.body, self.data = life, life.body, life.data
+    self.part = {g: m.body(int(m.geom_bodyid[g])).name for g in robot_geoms(m, life.root)}
+    self.mine = np.zeros(m.ngeom, bool)
+    self.not_hand = np.zeros(m.ngeom, bool)
+    for g, name in self.part.items():
+      self.mine[g] = True
+      self.not_hand[g] = not name.endswith(HAND_PARTS)
+    self.names = [mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or f"geom{g}"
+                  for g in range(m.ngeom)]
+    self.plane = np.array([m.geom_type[g] == mujoco.mjtGeom.mjGEOM_PLANE for g in range(m.ngeom)])
+    self.floor_named = np.array([any(h in self.names[g].lower() for h in FLOOR_HINTS)
+                                 for g in range(m.ngeom)])
+    self.aabb = m.geom_aabb
+    self.verbs: list = []
+    self.touches: list = []
+    self.more = 0
+    # ...every step's dict seen, held so its id is never another's: a verb
+    # inside a def gives the def's step back when it ends, and that is no start
+    self.seen: dict = {}
+    self.touching: set = set()
+
+  def floor(self, gs: np.ndarray) -> np.ndarray:
+    """Which of the geoms `gs` are floor where they stand now: a plane, or
+    floor-named with its top (its box's, `geom_aabb`, turned as it lies)
+    under `FLOOR_TOP_M`."""
+    d = self.data
+    z = d.geom_xmat[gs].reshape(-1, 3, 3)[:, 2, :]
+    top = (d.geom_xpos[gs, 2] + np.einsum("ij,ij->i", z, self.aabb[gs, :3])
+           + np.einsum("ij,ij->i", np.abs(z), self.aabb[gs, 3:]))
+    return self.plane[gs] | (self.floor_named[gs] & (top < FLOOR_TOP_M))
+
+  def error(self) -> tuple[float, float]:
+    x, y, th = self.body.pose
+    tx, ty, tth = self.body.true_pose()
+    return (round(math.hypot(x - tx, y - ty), 3),
+            round(math.degrees(math.atan2(math.sin(th - tth), math.cos(th - tth))), 2))
+
+  def __call__(self) -> None:
+    from pluggybot.contacts import contact_pairs
+    t = round(float(self.data.time), 1)
+    now = getattr(self.life, "step_now", None)
+    if now is not None and self.seen.get(id(now)) is not now:
+      self.seen[id(now)] = now
+      self.verbs.append([t, now.get("procedure"), now.get("n"), now.get("verb"), *self.error()])
+    pairs = contact_pairs(self.data)
+    met = set()
+    if len(pairs):
+      a, b = pairs[:, 0], pairs[:, 1]
+      ma = self.mine[a]
+      one = ma ^ self.mine[b]
+      ours, other = np.where(ma, a, b)[one], np.where(ma, b, a)[one]
+      keep = self.not_hand[ours] & ~self.floor(other)
+      met = set(zip(ours[keep].tolist(), other[keep].tolist()))
+    for g, o in sorted(met - self.touching):
+      if len(self.touches) < TOUCHES_KEPT:
+        self.touches.append([t, self.part[g], self.names[o]])
+      else:
+        self.more += 1
+    self.touching = met
 
 
 class _HandStrip:
@@ -511,11 +623,42 @@ def _drafts(args) -> list[int]:
 
 
 def _hand_job_row(spec) -> dict:
-  feature, start, draw, noise = spec
+  feature, start, draw, noise, sensors, head = spec
   try:
-    return hand_job(feature, start, draw, noise=noise)
+    return hand_job(feature, start, draw, noise=noise, sensors=sensors, head=head)
   except Exception as e:  # noqa: BLE001 -- a row says what raised
-    return {"feature": feature, "from": start, "draw": draw, "error": repr(e)}
+    return {"feature": feature, "from": start, "draw": draw, "error": repr(e),
+            "sensors": sensors, "head": head, "commit": _commit()}
+
+
+def _specs(args) -> list[tuple]:
+  """The flights a batch flies, one a draw: the feature, its start (the
+  tour's next place, `--from tour`), the draw, the noise, the senses and
+  the head (`--sensors`, `--head`)."""
+  return [(args.feature, TOUR[i % len(TOUR)] if args.start == "tour" else args.start, k,
+           args.noise, args.sensors, args.head) for i, k in enumerate(_drafts(args))]
+
+
+def stack_of(sensors: str | None, head: str) -> str | None:
+  """The senses that feed a robot wearing `head` (#837): `sensors` as named,
+  else the head's own -- the LIDAR's on its head, the cameras' on one with
+  none; None where they cannot be (the LIDAR named on a head with none)."""
+  if sensors is None:
+    return "lidar" if head == "lidar" else "cameras"
+  return None if sensors == "lidar" and head != "lidar" else sensors
+
+
+def _commit() -> str:
+  """What flies (`scripts/attempts.py`'s `build`: a pod's `COMMIT`, else
+  git's HEAD), `+dirty` where the tree differs from it -- read as a flight
+  begins, its process's own import of the tree; "unknown" where it cannot
+  be read, never a flight thrown away for it."""
+  try:
+    from attempts import build
+    info = build()
+    return info["commit"] + ("+dirty" if info["dirty"] else "")
+  except Exception:  # noqa: BLE001 -- the row says it was not read
+    return "unknown"
 
 
 def hands_main(args) -> None:
@@ -526,11 +669,10 @@ def hands_main(args) -> None:
   if args.view or args.strip or args.record:
     row = hand_job(args.feature, args.start, args.draw, view=args.view,
                    strip=args.out_strip if args.strip else None, noise=args.noise,
-                   record=args.record)
+                   record=args.record, sensors=args.sensors, head=args.head)
     print(json.dumps({k: v for k, v in row.items() if k != "steps"}))
     return
-  specs = [(args.feature, TOUR[i % len(TOUR)] if args.start == "tour" else args.start, k,
-            args.noise) for i, k in enumerate(_drafts(args))]
+  specs = _specs(args)
   rows = []
   with mp.get_context("spawn").Pool(max(1, args.jobs), maxtasksperchild=1) as pool:
     for row in pool.imap(_hand_job_row, specs):
@@ -544,7 +686,8 @@ def hands_main(args) -> None:
         with open(Path(args.into) / "rows.jsonl", "a") as f:
           f.write(json.dumps(row) + "\n")
   passed = sum(1 for r in rows if (r.get("grade") or {}).get("ok"))
-  print(f"\n{args.feature.upper()} from the {args.start}: {passed}/{len(rows)} passed")
+  print(f"\n{args.feature.upper()} from the {args.start} ({args.sensors} on the {args.head} head): "
+        f"{passed}/{len(rows)} passed")
 
 
 def main() -> None:
@@ -574,6 +717,10 @@ def main() -> None:
   parser.add_argument("--noise", default=None, metavar="KEY",
                       help="every flight draws KEY's noise, not its own (a row's `noise`; "
                            "`robot` the robot's own)")
+  parser.add_argument("--sensors", choices=SENSORS, default=None,
+                      help="which senses feed the robot (#837): the head's own unless named")
+  parser.add_argument("--head", choices=HEADS, default="lidar",
+                      help="the head the robot wears (#837): the LIDAR's unless named")
   parser.add_argument("--jobs", type=int, default=1, help="flights at once, a process each")
   parser.add_argument("--into", default=None, help="the rows, DIR/rows.jsonl")
   parser.add_argument("--strip", action="store_true", help="one flight's filmstrip")
@@ -589,6 +736,9 @@ def main() -> None:
                       help="one flight's stream, as the site replays it (.jsonl.gz), the "
                            "house's scene and its textures beside it")
   args = parser.parse_args()
+  args.sensors = stack_of(args.sensors, args.head)
+  if args.sensors is None:
+    parser.error(f"a {args.head} head flies on its cameras: --sensors cameras, or none")
   if args.held_out is not None:
     # ...as the attempt kit refuses them: a held-out draw is sealed with its
     # noise, and its draws are the build's, never `--draw`'s or `--n`'s
@@ -606,6 +756,9 @@ def main() -> None:
     WALKER = os.environ["SOLVE_WALKER"]
     from pluggybot.humanoid import mission
     mission.WALK_NPZ = Path(WALKER)
+  if args.record and args.head != "lidar":
+    parser.error("--record writes the LIDAR head's house (home_humanoid): a camera head's "
+                 "recording is serve.py's, under its own world's name")
   if args.start == "tour" and (args.view or args.strip or args.record):
     parser.error("--view, --strip and --record fly one: name its start (station, store, pass, "
                  "shelf, cart or checkout), not tour")

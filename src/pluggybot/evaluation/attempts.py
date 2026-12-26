@@ -323,10 +323,13 @@ def noise_of(task: Task) -> str:
   return f"{task.grader}:{int(task.chest)}"
 
 
-def builder(noise: str | None = None):
+def builder(noise: str | None = None, head: str = "lidar", sensors: str | None = None):
   """How a set-out is built (`attempt`'s `build`): each its own noise
-  (`set_out`), or every one `noise`'s, a draw flown again."""
-  return set_out if noise is None else functools.partial(set_out, noise=noise)
+  (`set_out`), or every one `noise`'s, a draw flown again -- the robot
+  wearing `head` and fed by `sensors` (#837; `set_out`)."""
+  if head == "lidar" and sensors is None:
+    return set_out if noise is None else functools.partial(set_out, noise=noise)
+  return functools.partial(set_out, noise=noise, head=head, sensors=sensors)
 
 
 def noise_said(rows) -> str:
@@ -347,18 +350,20 @@ def noise_said(rows) -> str:
           else f"every flight drew {others}'s noise")
 
 
-def set_out(task: Task, policy=None, noise: str | None = None) -> World:
+def set_out(task: Task, policy=None, noise: str | None = None, head: str = "lidar",
+            sensors: str | None = None) -> World:
   """The task's declared start, built afresh: the chest shut where its
   set-out stands it and the body where it starts, drawing the set-out's
   own noise (`noise_of`) -- or `noise`'s, a draw flown again (`senses.ROBOT`
   the robot's own). `policy` is the humanoid's standing policy, where a
-  caller has one."""
+  caller has one; the body wears `head` and is fed by `sensors`
+  (`counter.world`, #837: the LIDAR's, unless named)."""
   noise = noise_of(task) if noise is None else noise
   if task.grader in CHECKS:
-    return _check_set_out(task, policy, noise)
+    return _check_set_out(task, policy, noise, head, sensors)
   from pluggybot.evaluation import counter as ct
   so = ct.set_out(task.chest)
-  model, data, body = ct.world(so, policy, noise=noise)
+  model, data, body = ct.world(so, policy, noise=noise, head=head, sensors=sensors)
   chest = ch.Chest(model, data, so.lid)
   body.step_hooks.append(lambda: chest.sense(model, data))
   body.run(body.hold_routine(SETTLE_S))
@@ -366,40 +371,43 @@ def set_out(task: Task, policy=None, noise: str | None = None) -> World:
                start=tuple(so.start), noise=noise)
 
 
-def _check_set_out(task: Task, policy=None, noise: str | None = None) -> World:
+def _check_set_out(task: Task, policy=None, noise: str | None = None, head: str = "lidar",
+                   sensors: str | None = None) -> World:
   """A capability check's set-out (#525): its prop on the counter
   (`evaluation.counter`), the humanoid at its start drawing `noise`'s
-  noise, its activity sensing every step, standing still `SETTLE_S`."""
+  noise, wearing `head`, fed by `sensors`, its activity sensing every
+  step, standing still `SETTLE_S`."""
   from pluggybot.evaluation import counter as ct
+  stack = {"head": head, "sensors": sensors}
   if task.grader == "drawer":
     from pluggybot.activity import drawer as dr
     so = ct.drawer_set_out(task.chest)
-    model, data, body = ct.world(so, policy, noise=noise)
+    model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = dr.Drawer(model, data, so.runners)
   elif task.grader == "door":
     from pluggybot.activity import door as dd
     so = ct.door_set_out(task.chest)
-    model, data, body = ct.world(so, policy, noise=noise)
+    model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = dd.Door(model, data, so.hinge)
   elif task.grader == "place":
     from pluggybot.activity import cube as cb
     so = ct.cube_set_out(task.chest)
-    model, data, body = ct.world(so, policy, noise=noise)
+    model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = cb.Cube(model, data, so.load, ct.COUNTER_H + ct.BOARD_H)
   elif task.grader == "table":
     from pluggybot.activity import dishware as dw
     so = ct.table_set_out(task.chest)
-    model, data, body = ct.world(so, policy, noise=noise)
+    model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = dw.Dishware(model, data, so.load, ct.TABLE_H)
   elif task.grader == "shelf":
     from pluggybot.activity import stock as st
     so = ct.stock_set_out(task.chest)
-    model, data, body = ct.world(so, policy, noise=noise)
+    model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = st.Stock(model, data, so.load, so.slots)
   elif task.grader == "clear":
     from pluggybot.activity import dishware as dw
     so = ct.clear_set_out(task.chest)
-    model, data, body = ct.world(so, policy, noise=noise)
+    model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = dw.Dishware(model, data, so.load, ct.TABLE_H)
   body.step_hooks.append(lambda: act.sense(model, data))
   body.run(body.hold_routine(SETTLE_S))
