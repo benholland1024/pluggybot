@@ -349,6 +349,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
   from pluggybot.challenge import solutions
   kind, prop = HAND_JOBS[feature]
   noise = noise_of(kind, start, draw) if noise is None else noise
+  flown = _commit()
   wall = time.time()
   with tempfile.TemporaryDirectory() as state_dir:
     life, viewer = hand_life(state_dir, start, "open" if view else None, noise,
@@ -408,7 +409,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
                                              "arounds")},
            "beliefM": round(math.hypot(x - tx, y - ty), 3), "beliefDeg": off_deg,
            "steps": run["steps"], "where": run["where"], "verbs": said.verbs,
-           "touches": said.touches, "touchesMore": said.more, "commit": _commit(),
+           "touches": said.touches, "touchesMore": said.more, "commit": flown,
            "sensors": sensors, "head": head}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
@@ -427,6 +428,10 @@ HAND_PARTS = ("_hand", "_jaw_a", "_jaw_b")
 #: At most this many touch onsets a row keeps; past it, only counted
 #: (`touchesMore`): a chattering contact writes many.
 TOUCHES_KEPT = 200
+#: A geom named as floor (`FLOOR_HINTS`) is floor only while its top lies
+#: under this, m: a prop's carcass is named `*_floor` too (the plate's base,
+#: the drawer's, the chest's, the tray's), and met at a table it is a touch.
+FLOOR_TOP_M = 0.10
 
 
 class _Record:
@@ -437,7 +442,8 @@ class _Record:
   belief's error there by the truth (m, deg: scoring only; nothing the robot
   reads), `verbs`; and
   each ONSET of a part of the robot not its hands meeting anything not
-  floor (`contacts.contact_pairs`; the floor's names as `stack_routes`'s),
+  floor (`contacts.contact_pairs`; floor a plane, or named as
+  `stack_routes`' floor is and its top under `FLOOR_TOP_M` as it is met),
   `touches` (the time, the part, what it met)."""
 
   def __init__(self, life):
@@ -452,9 +458,10 @@ class _Record:
       self.not_hand[g] = not name.endswith(HAND_PARTS)
     self.names = [mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or f"geom{g}"
                   for g in range(m.ngeom)]
-    self.floorish = np.array([m.geom_type[g] == mujoco.mjtGeom.mjGEOM_PLANE
-                              or any(h in self.names[g].lower() for h in FLOOR_HINTS)
-                              for g in range(m.ngeom)])
+    self.plane = np.array([m.geom_type[g] == mujoco.mjtGeom.mjGEOM_PLANE for g in range(m.ngeom)])
+    self.floor_named = np.array([any(h in self.names[g].lower() for h in FLOOR_HINTS)
+                                 for g in range(m.ngeom)])
+    self.aabb = m.geom_aabb
     self.verbs: list = []
     self.touches: list = []
     self.more = 0
@@ -462,6 +469,16 @@ class _Record:
     # inside a def gives the def's step back when it ends, and that is no start
     self.seen: dict = {}
     self.touching: set = set()
+
+  def floor(self, gs: np.ndarray) -> np.ndarray:
+    """Which of the geoms `gs` are floor where they stand now: a plane, or
+    floor-named with its top (its box's, `geom_aabb`, turned as it lies)
+    under `FLOOR_TOP_M`."""
+    d = self.data
+    z = d.geom_xmat[gs].reshape(-1, 3, 3)[:, 2, :]
+    top = (d.geom_xpos[gs, 2] + np.einsum("ij,ij->i", z, self.aabb[gs, :3])
+           + np.einsum("ij,ij->i", np.abs(z), self.aabb[gs, 3:]))
+    return self.plane[gs] | (self.floor_named[gs] & (top < FLOOR_TOP_M))
 
   def error(self) -> tuple[float, float]:
     x, y, th = self.body.pose
@@ -483,7 +500,7 @@ class _Record:
       ma = self.mine[a]
       one = ma ^ self.mine[b]
       ours, other = np.where(ma, a, b)[one], np.where(ma, b, a)[one]
-      keep = self.not_hand[ours] & ~self.floorish[other]
+      keep = self.not_hand[ours] & ~self.floor(other)
       met = set(zip(ours[keep].tolist(), other[keep].tolist()))
     for g, o in sorted(met - self.touching):
       if len(self.touches) < TOUCHES_KEPT:
@@ -611,7 +628,7 @@ def _hand_job_row(spec) -> dict:
     return hand_job(feature, start, draw, noise=noise, sensors=sensors, head=head)
   except Exception as e:  # noqa: BLE001 -- a row says what raised
     return {"feature": feature, "from": start, "draw": draw, "error": repr(e),
-            "sensors": sensors, "head": head}
+            "sensors": sensors, "head": head, "commit": _commit()}
 
 
 def _specs(args) -> list[tuple]:
@@ -632,11 +649,16 @@ def stack_of(sensors: str | None, head: str) -> str | None:
 
 
 def _commit() -> str:
-  """What flew (`scripts/attempts.py`'s `build`: a pod's `COMMIT`, else
-  git's HEAD), `+dirty` where the tree differs from it."""
-  from attempts import build
-  info = build()
-  return info["commit"] + ("+dirty" if info["dirty"] else "")
+  """What flies (`scripts/attempts.py`'s `build`: a pod's `COMMIT`, else
+  git's HEAD), `+dirty` where the tree differs from it -- read as a flight
+  begins, its process's own import of the tree; "unknown" where it cannot
+  be read, never a flight thrown away for it."""
+  try:
+    from attempts import build
+    info = build()
+    return info["commit"] + ("+dirty" if info["dirty"] else "")
+  except Exception:  # noqa: BLE001 -- the row says it was not read
+    return "unknown"
 
 
 def hands_main(args) -> None:
@@ -734,6 +756,9 @@ def main() -> None:
     WALKER = os.environ["SOLVE_WALKER"]
     from pluggybot.humanoid import mission
     mission.WALK_NPZ = Path(WALKER)
+  if args.record and args.head != "lidar":
+    parser.error("--record writes the LIDAR head's house (home_humanoid): a camera head's "
+                 "recording is serve.py's, under its own world's name")
   if args.start == "tour" and (args.view or args.strip or args.record):
     parser.error("--view, --strip and --record fly one: name its start (station, store, pass, "
                  "shelf, cart or checkout), not tour")
