@@ -104,6 +104,98 @@ NOISE_K = 0.0036          # 1/m: σ_z = NOISE_K · z². (0.08 px sub-pixel error
 DROPOUT = 0.01            # returns lost to dark or specular surfaces; the active
                           # projector makes this small, not zero
 
+
+@dataclass(frozen=True)
+class Unit:
+  """One unit's error (#837's B52; docs/SimNotes.md, "The D435 at its
+  datasheet's error"): what its rays draw, and the figure the stack is told.
+
+  `noise_k`: a frame's per-ray error about the surface, sigma_z = noise_k
+  z^2, 1/m (the sheet's RMS error). `temporal_k`: the share of it drawn
+  afresh every frame, sigma = temporal_k z^2 (the sheet's temporal noise);
+  the rest, sqrt(noise_k^2 - temporal_k^2) z^2, is the unit's own at each
+  pixel, the same every frame. None: all of it afresh, as the part is
+  built. `bias_k`: signed, every reading is z + bias_k z^2 -- a constant
+  disparity error, so it grows as the noise does (the sheet's
+  Z-accuracy). `told_k`: the per-ray figure the stack's gates read
+  (`DepthCamera.noise_k`); None: `noise_k`. A robot is configured from
+  the sheet, so it may know the noise's bound; never its own unit's bias."""
+  noise_k: float = NOISE_K
+  temporal_k: float | None = None
+  bias_k: float = 0.0
+  told_k: float | None = None
+  dropout: float = DROPOUT
+
+  @property
+  def told(self) -> float:
+    return self.noise_k if self.told_k is None else self.told_k
+
+  @property
+  def afresh(self) -> float:
+    return self.noise_k if self.temporal_k is None else self.temporal_k
+
+  @property
+  def fixed_k(self) -> float:
+    """The pixel's own share's sigma over z^2, 1/m: 0 for the part."""
+    return math.sqrt(max(0.0, self.noise_k ** 2 - self.afresh ** 2))
+
+  def numbers(self) -> dict:
+    """Its numbers, for a trace's first row."""
+    return {"noiseK": self.noise_k, "temporalK": self.afresh, "fixedK": round(self.fixed_k, 6),
+            "biasK": self.bias_k, "toldK": self.told, "dropout": self.dropout}
+
+
+#: The part as built: every ray's error afresh, no bias, told its own.
+PART = Unit()
+#: RealSense D400 Series Datasheet 337029-017, Table 4-15, the D43x column,
+#: at 2 m over the middle 80 % of the picture: RMS error 2 % (40 mm: 0.01
+#: z^2), temporal noise 1 % (0.005 z^2), Z-accuracy 2 % either way (0.01
+#: z^2), fill rate 99 %. Each a bound the sheet allows, never a measured unit.
+SHEET_K, SHEET_TEMPORAL_K, SHEET_BIAS_K = 0.01, 0.005, 0.01
+
+
+@dataclass(frozen=True)
+class Units:
+  """A preset: the unit each robot of a world carries, by its number (the
+  first robot, `robot.FIRST`, then the second): two robots are two units."""
+  name: str
+  first: Unit
+  second: Unit
+
+  def of(self, handle: RobotHandle) -> Unit:
+    return self.first if handle.prefix == FIRST.prefix else self.second
+
+  def swapped(self) -> "Units":
+    """The same preset with the robots' units exchanged (an instrument whose
+    flier is the second robot gives it the preset's first)."""
+    return Units(self.name, self.second, self.first)
+
+  def numbers(self) -> dict:
+    return {"preset": self.name, "first": self.first.numbers(), "second": self.second.numbers()}
+
+
+def _sheet(name: str, noise: bool, bias: float, told: bool = True) -> Units:
+  k, t = (SHEET_K, SHEET_TEMPORAL_K) if noise else (NOISE_K, None)
+  told_k = None if told else NOISE_K
+  return Units(name, Unit(k, t, bias, told_k), Unit(k, t, -bias, told_k))
+
+
+#: The presets an instrument names (`--d435`): `part`, the part as built;
+#: `datasheet`, the sheet's bounds whole (the second robot's bias the
+#: other sign); `noise`, its per-ray error alone; `bias+` / `bias-`, its
+#: bias alone, the first robot's sign named; `datasheet-`, the sheet's
+#: with the signs exchanged; `untold`, the sheet's drawn with the stack
+#: told the part's figure (a unit worse than its configuration says).
+PRESETS = {u.name: u for u in (
+  Units("part", PART, PART),
+  _sheet("datasheet", True, SHEET_BIAS_K),
+  _sheet("datasheet-", True, -SHEET_BIAS_K),
+  _sheet("noise", True, 0.0),
+  _sheet("bias+", False, SHEET_BIAS_K),
+  _sheet("bias-", False, -SHEET_BIAS_K),
+  _sheet("untold", True, SHEET_BIAS_K, told=False),
+)}
+
 #: One empty cloud, shared: a frame with no peer in it allocates nothing.
 _NO_POINTS = np.zeros((0, 3))
 _NO_GEOMS = np.zeros(0, dtype=np.int32)
@@ -203,7 +295,8 @@ class DepthCamera:
                height: int = HEIGHT, min_z: float = MIN_Z,
                max_z: float = MAX_Z, noise_k: float = NOISE_K,
                dropout: float = DROPOUT, baseline: float = BASELINE,
-               seed: int = 0, mount: str = "body", reach: float | None = None) -> None:
+               seed: int = 0, mount: str = "body", reach: float | None = None,
+               unit: Unit | None = None) -> None:
     self.handle = handle
     self.camera_name = handle.el(camera_name)
     self.width, self.height = width, height
@@ -211,8 +304,19 @@ class DepthCamera:
     #: How far the rays are cast, m: `max_z` unless told (`UNCULLED`); the
     #: range gate is `max_z` either way.
     self.reach = max_z if reach is None else reach
-    self.noise_k, self.dropout, self.baseline = noise_k, dropout, baseline
+    if unit is None:
+      unit = Unit(noise_k=noise_k, dropout=dropout)
+    elif noise_k != NOISE_K or dropout != DROPOUT:
+      raise ValueError("a unit names its own noise and dropout")
+    #: Its error (`Unit`); `noise_k` is the figure its gates are TOLD
+    #: (`Unit.told`), never necessarily what its rays draw.
+    self.unit = unit
+    self.noise_k, self.dropout, self.baseline = unit.told, unit.dropout, baseline
     self.rng = np.random.default_rng(seed)
+    #: ...the unit's own error at each pixel over z^2, drawn once off a
+    #: stream of its own (none for the part: its draws are as they were)
+    self._fixed = (None if unit.fixed_k == 0.0 else
+                   unit.fixed_k * np.random.default_rng((seed, 0xD435)).standard_normal(width * height))
     #: ...and the stream the PEER channel draws on (issue #328, the lesson
     #: of #316's `Lidar.peer_rng`): a peer pixel is as noisy as any other,
     #: and taking its noise off the map's stream would move every reading
@@ -352,8 +456,13 @@ class DepthCamera:
     until something decided off it.
     """
     z = np.where((z < self.min_z) | (z > self.max_z), np.nan, z)
-    z = z + rng.normal(0.0, 1.0, z.size) * self.noise_k * np.square(
-      np.nan_to_num(z))
+    zz = np.square(np.nan_to_num(z))
+    unit = self.unit
+    if unit.bias_k:
+      z = z + unit.bias_k * zz
+    z = z + rng.normal(0.0, 1.0, z.size) * unit.afresh * zz
+    if self._fixed is not None:
+      z = z + self._fixed * zz
     z = np.where(rng.random(z.size) < self.dropout, np.nan, z)
     valid = ~np.isnan(z)
     depth = z[valid] / self._axial[valid]

@@ -13,8 +13,10 @@ noise key (`noise_of`: the route and the draw `k`, never the arm), so two
 flights differ by the stack and by what it draws.
 
 A trace (`NAME.ARM.K.trace.jsonl.gz`, `.HEAD` before `.trace` for a head
-not the LIDAR's; `Trace`) is the TRUTH beside the
-belief: a head (the route, the arm, the draw, the commit), a sample every
+not the LIDAR's, then `.d435-PRESET` for a D435 not the part as built,
+`--d435`; `Trace`) is the TRUTH beside the
+belief: a head (the route, the arm, the draw, the commit, each robot's D435
+by its numbers, `d435`), a sample every
 `SAMPLE_S` (the true pose, the believed pose, the falls, the pack charging),
 an event for each touch (`contacts.contact_pairs`, the floor left out),
 fall, front stop, plan (`Navigator._plan_near`), dock and safety-net answer,
@@ -47,6 +49,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from pluggybot.humanoid.mission import FIX_KEEPS, HumanoidMission
+from pluggybot.perception.depth import PRESETS as D435_PRESETS
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -298,14 +301,17 @@ class ViewsLog:
       self.trace.write(e="views", **log.pop(0))
 
 
-def build(arm: str, noise: str, head: str = "lidar"):
+def build(arm: str, noise: str, head: str = "lidar", d435=None):
   """The served pair (`build_pair` as `serve.py` calls it, `SERVED_DIFFERENCES`
   aside), each body on `arm`'s stack and keyed `noise`, wearing `head`
-  (`--head`, #837), and with the views on (`set_views`) an eye that draws
-  what each robot asks."""
+  (`--head`, #837), its D435 the robot's of `d435` (`perception.depth.Units`;
+  none, the part as built: `--d435`), and with the views on (`set_views`) an
+  eye that draws what each robot asks."""
   from pluggybot.pair import build_pair
   sensors, extra = (arm.split("+") + [""])[:2]
   kw = {"sensors": sensors, "noise": noise}
+  if d435 is not None:
+    kw["d435"] = d435
   if extra:
     kw.update(judge=True, net=extra == "net")
   if VIEWS[0] != "off":
@@ -488,21 +494,53 @@ def _save_grid(life, prefixes, path: pathlib.Path) -> None:
                       top_cell=CELL_M)
 
 
-def trace_path(out: pathlib.Path, name: str, arm: str, k: int, head: str = "lidar") -> pathlib.Path:
-  """A flight's trace; one of another head (#837) named so, never over the LIDAR head's."""
-  return out / f"{name}.{arm}.{k}{'' if head == 'lidar' else '.' + head}{views_tag()}.trace.jsonl.gz"
+def trace_path(out: pathlib.Path, name: str, arm: str, k: int, head: str = "lidar",
+               d435: str = "part") -> pathlib.Path:
+  """A flight's trace; one of another head (#837) or another D435 (`--d435`)
+  named so, never over the LIDAR head's or the part's."""
+  return out / f"{name}.{arm}.{k}{'' if head == 'lidar' else '.' + head}{views_tag()}{d435_tag(d435)}.trace.jsonl.gz"
+
+
+def d435_tag(d435: str) -> str:
+  """A trace name's part for a D435 preset (`--d435`): none for the part."""
+  return "" if d435 == "part" else f".d435-{d435}"
+
+
+def preset_of(head: dict) -> str:
+  """The D435 preset a trace's head says it flew (`--d435`): the part where
+  it says none (a trace from before the setting)."""
+  return (head.get("d435") or {}).get("preset", "part")
+
+
+def refuse_mixed_presets(out: pathlib.Path, rows: list) -> None:
+  """An arm's totals are one D435's: a folder of flights at two presets is
+  refused, never scored as one arm (its flights would key alike)."""
+  presets = {r.get("d435", "part") for r in rows}
+  if len(presets) > 1:
+    raise SystemExit(f"{out} holds flights of {len(presets)} D435 presets ({', '.join(sorted(presets))}): "
+                     "score each apart")
+
+
+def d435_units(d435: str, flier: int = 1):
+  """The preset `d435` (`perception.depth.PRESETS`), its first unit the
+  FLIER's (`flier`, the robot's number): what an arm's sign names."""
+  units = D435_PRESETS[d435]
+  return units if flier == 1 else units.swapped()
 
 
 def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
-        keep: str = HumanoidMission.fix_keeps) -> pathlib.Path:
+        keep: str = HumanoidMission.fix_keeps, d435: str = "part") -> pathlib.Path:
   """One flight, one trace (the module's doc); `keep` what a camera robot's
-  dock fix does with its map (`HumanoidMission.fix_keeps`, `--keep`)."""
+  dock fix does with its map (`HumanoidMission.fix_keeps`, `--keep`);
+  `d435` the preset its robots' D435s are (`--d435`), the first unit the
+  flier's."""
   from pluggybot import tick
   from pluggybot.humanoid.mission import HumanoidMission
   HumanoidMission.fix_keeps = keep
   route = ROUTES[name]
   noise = noise_of(name, k)
-  path = trace_path(out, name, arm, k, head)
+  path = trace_path(out, name, arm, k, head, d435)
+  units = d435_units(d435, route.robot)
   trace = Trace(path)
   budget = budget_of(name)
   trace.write(head={"route": name, "kind": route.kind, "robot": route.robot, "arm": arm, "k": k,
@@ -512,10 +550,10 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
                     "sampleS": SAMPLE_S, "routesSha1": ROUTES_SHA1,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
                     **({} if head == "lidar" else {"head": head}),
-                    **({} if keep == "drop" else {"keep": keep}), **views_head()})
+                    **({} if keep == "drop" else {"keep": keep}), "d435": units.numbers(), **views_head()})
   wall0 = time.time()
   try:
-    lives = build(arm, noise, head)
+    lives = build(arm, noise, head, units)
     me, other = (lives[0], lives[1]) if route.robot == 1 else (lives[1], lives[0])
     sx, sy, sdeg = route.start
     me.body.start_at(sx, sy, math.radians(sdeg))
@@ -646,6 +684,8 @@ def score_trace(path: pathlib.Path) -> dict:
   row = {k: head[k] for k in ("route", "kind", "robot", "arm", "k", "commit")}
   if "head" in head:                             # ...another head than the LIDAR's (#837)
     row["head"] = head["head"]
+  if preset_of(head) != "part":                  # ...another D435 than the part (`--d435`)
+    row["d435"] = preset_of(head)
   if end is None:
     # ...killed, never ended: no outcome (`_outcome`)
     row["unfinished"] = "the trace ends before its flight did"
@@ -741,6 +781,7 @@ def score(out: pathlib.Path) -> list[dict]:
   heads = {r.get("head", "lidar") for r in rows}
   if len(heads) > 1:                             # ...an arm's totals are one head's (#837)
     raise SystemExit(f"{out} holds flights of {len(heads)} heads ({', '.join(sorted(heads))}): score each apart")
+  refuse_mixed_presets(out, rows)
   print(READING)
   for half in ("dev", "held"):
     mine = [r for r in rows if half_of(r["route"]) == half]
@@ -886,13 +927,13 @@ def _until(routine, stop):
 
 
 def _job(args) -> None:
-  name, arm, k, out, head, keep = args[:6]
-  if len(args) > 6:
-    set_views(*args[6])
-  path = fly(name, arm, k, pathlib.Path(out), head, keep)
+  name, arm, k, out, head, keep, d435 = args[:7]
+  if len(args) > 7:
+    set_views(*args[7])
+  path = fly(name, arm, k, pathlib.Path(out), head, keep, d435)
   row = score_trace(path)
-  print(json.dumps({k_: row.get(k_) for k_ in ("route", "arm", "k", "arrived", "docked", "result",
-                                                "simS", "wallPerSim", "crashed")}), flush=True)
+  print(json.dumps({**{k_: row.get(k_) for k_ in ("route", "arm", "k", "arrived", "docked", "result",
+                                                   "simS", "wallPerSim", "crashed")}, "d435": d435}), flush=True)
 
 
 def main() -> None:
@@ -912,6 +953,9 @@ def main() -> None:
                   help="what a camera robot's dock fix does with its map (`humanoid.mission.FIX_KEEPS`; "
                   "default the robot's own, `HumanoidMission.fix_keeps`): "
                   "one a run, its traces named as any other's (give each its own --out)")
+  ap.add_argument("--d435", default="part", choices=tuple(D435_PRESETS),
+                  help="every robot's depth camera's error (`perception.depth.PRESETS`): part, as built; "
+                  "datasheet, the sheet's bounds (the flier's bias +, the other robot's -); one a run")
   ap.add_argument("--views", default="off", choices=("off", "1", "2", "4"),
                   help="the remembered views (C75, `HumanoidMission.view_plan`): off, or a left picture "
                   "re-placed every N m walked; the camera head's eye at EYE_URL draws what is asked")
@@ -934,7 +978,7 @@ def main() -> None:
   check_stamp()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(n, a, k, str(out), args.head, args.keep, (args.views, args.views_size))
+  jobs = [(n, a, k, str(out), args.head, args.keep, args.d435, (args.views, args.views_size))
           for n in dict.fromkeys(names) for k in args.k for a in args.arm]
   if args.jobs <= 1:
     for j in jobs:

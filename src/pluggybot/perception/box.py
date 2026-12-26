@@ -126,10 +126,12 @@ PAST_SIGMAS = 3.0
 #: nothing stood between (a dropout, 1 % a pixel, three running 1e-6).
 PAST_CUT_PX = 3
 #: ...an end whose points' median depth stands within this of the camera's
-#: reach is the reach's, m: 3 of its 3 m sigmas (`depth.NOISE_K`) -- and
+#: reach is the reach's, m: at least `PAST_REACH_SIGMAS` of the camera's
+#: own sigma there (its told `noise_k`: 0.097 m for the part) -- and
 #: within this of its nearest reading, the nearest's: a pixel nearer reads
 #: nothing, and a walk would take that for the top stopping.
 PAST_REACH_M, PAST_NEAR_M = 0.1, 0.02
+PAST_REACH_SIGMAS = 3.0
 #: ...and a walk whose own top runs this far past where the end reads, m, was
 #: stopped short of it: the top goes on there.
 PAST_OVER_M = 0.03
@@ -307,7 +309,8 @@ def past_end(look: Look, picks: np.ndarray, way: np.ndarray, top: float, end: fl
   deep = float(np.median(np.concatenate(depths))) if depths else None
   first = look.pictures[0] if look.pictures else None
   return {**{key: n / total for key, n in counts.items()},
-          "reach": deep is not None and deep > first.reach - PAST_REACH_M,
+          "reach": deep is not None and deep > first.reach - max(
+            PAST_REACH_M, PAST_REACH_SIGMAS * first.noise_k * first.reach ** 2),
           "near": deep is not None and deep < first.near + PAST_NEAR_M}
 
 

@@ -61,7 +61,7 @@ from pluggybot.mapping import occupancy_grid, optimistic, placing, walls
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
-from pluggybot.perception import eye_frames
+from pluggybot.perception import depth, eye_frames
 from pluggybot.perception import views as pviews
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
@@ -611,13 +611,19 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                grid_bounds=(-3, -3, 7, 7), viewer=None, realtime: bool = False,
                getup: StandPolicy | None = None, noise: str | None = None,
                sensors: str = "lidar", judge: bool = False, net: bool = False,
-               eye: "eye_frames.EyeSpec | None" = None) -> None:
+               eye: "eye_frames.EyeSpec | None" = None,
+               d435: "depth.Unit | depth.Units | None" = None) -> None:
     self._getup_policy = getup if getup is not None else (
       StandPolicy(GETUP_NPZ) if GETUP_NPZ.exists() else None)
     self.stepper = HumanoidStepper(self)
     #: Whose noise its parts draw (`senses.Noise`): the robot's own, None,
     #: as served, or an instrument's key for a flight.
     self.noise = Noise(handle, noise)
+    #: Its D435's error (`perception.depth.Unit`; a preset names each
+    #: robot's, `Units.of`): the part as built unless an instrument names
+    #: one. Every depth camera the body builds takes it.
+    self.d435 = (depth.PART if d435 is None else
+                 d435.of(handle) if isinstance(d435, depth.Units) else d435)
     root = model.body(handle.root).id
     #: Which head it was built with (#837; `model.HumanoidSpec.head`), read
     #: off its model, never told: a head with no LIDAR flies on its cameras,
@@ -767,7 +773,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: body's `watch`), stepped after every physics step; None for none.
     self.sight = None
     self.depth = DepthCamera(model, handle, mount="body", reach=UNCULLED,
-                             seed=self.noise.seed("near"))
+                             seed=self.noise.seed("near"), unit=self.d435)
     self._frame: DepthFrame | None = None
     self._frame_t = -math.inf
     self._frame_used_t = -math.inf
@@ -1692,7 +1698,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.head = HeadScan(model, data, handle,
                            belief=lambda: (self.odo.x, self.odo.y, self.odo.z, self.odo.yaw),
                            level=att.level, correct=self._height_drifted, period=DEPTH_PERIOD,
-                           seed=self.noise.seed("ground"), joints=self.waist_read)
+                           seed=self.noise.seed("ground"), joints=self.waist_read, unit=self.d435)
     self.walker = WalkDriver(model, data, walk, prefix=handle.prefix, key=key,
                              trunk=self.stand.trunk, joints=self.stand.joints,
                              scan=None if self.head is None else self.head.scan)

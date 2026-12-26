@@ -1097,13 +1097,15 @@ def body_for(model, data, handle: RobotHandle = FIRST, **kw) -> Body:
   "lidar" unless named), and `judge`, a passive LIDAR beside the cameras
   (`net`, an instrument's safety net of it: `HumanoidMission.net`), and
   `eye`, what draws its colour cameras under "cameras"
-  (`perception.eye_frames.EyeSpec`; none draws none)."""
+  (`perception.eye_frames.EyeSpec`; none draws none), and `d435`, its
+  depth camera's error (`perception.depth.Unit`, or a preset's `Units`
+  naming each robot's; none, the part as built)."""
   if is_humanoid(model, handle):
     from pluggybot.humanoid.body import HumanoidBody
     return HumanoidBody(model, data, handle=handle,
                         **{k: v for k, v in kw.items()
                            if k in ("grid_bounds", "policy", "walk", "viewer", "realtime",
-                                    "noise", "sensors", "judge", "net", "eye")})
+                                    "noise", "sensors", "judge", "net", "eye", "d435")})
   raise ValueError(f"no body under {handle.root!r} in this world: the humanoid "
                    "is the body (the rover left in #376, the quadruped in #559; "
                    "`rover-final` and `quadruped-final` have them)")
