@@ -110,6 +110,11 @@ FALLS = {
   "door": ("s_store", ((16.6, 1.5), (16.6, 4.5)), "back", 60.0),     # just inside the facility's west door
   "lane": ("d_shop", ((13.0, -4.0), (16.0, -4.0)), "back", 60.0),    # the street, by the facility's west wall
   "open": ("s_park", ((5.0, -20.0), (5.0, -14.0)), "back", 60.0),    # the park: walls 5 m off and more
+  # ...three more, chosen by their geometry before any flight fell there
+  # (C71's judgment, 12-26): an indoor corridor, a furnished room, a room
+  "corridor": ("d_shop", ((16.3, -18.5), (18.7, -18.5)), "back", 60.0),  # the mall's west corridor, 3 m wide
+  "shop": ("d_shop", ((20.8, -22.4), (20.8, -20.4)), "back", 60.0),      # inside the shop's door, by its shelves
+  "lab": ("p_lab_from_store", ((23.6, 1.4), (23.6, 3.6)), "back", 60.0),  # inside the lab's door, walls 1-4.6 m off
 }
 SHOVE_STEP_NS, SHOVE_TRIES = 10.0, 5
 SHOVE_WAYS = {"front": (1.0, 0.0), "back": (-1.0, 0.0), "left": (0.0, 1.0), "right": (0.0, -1.0)}
