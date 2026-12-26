@@ -17211,6 +17211,58 @@ legs, the held corner lifting more on one side.
 hides both faults between scans, and fixing them there would change the
 deployed design (Ben's call).
 
+## The sole turns about its loaded corner (issue #837, lane C round 3)
+
+With the step exact, the long flight's belief under "cameras" still drifted
+across its way: in one-second windows over ten draws, 0.7-0.8 % of the
+forward motion, to the right. The heading was not the cause (the belief's,
+weighted by the walking, 0.03 deg off the truth's; laid through the true
+heading the drift stood), and a sideways term in a fit on the believed motion
+was the error met in its own regressor (the error's change across
+correlated +0.26 with the believed sideways motion, -0.01 with the true).
+On the bare floor (`c70-walls/tools/legsacross.py`, every tick split across
+and along the true heading) the straights read -0.60 to -0.87 % across.
+
+**The planted sole turns on the floor about the corner that bears it**, the
+right one 2.5-6.5 deg a metre walked, the left 0-2.8, and the odometry held
+the corner its model of itself read lowest. On a flat sole the loaded corner
+lies 0.15 mm below the next (median; p90 0.40) while the model reads the
+corners' heights 0.8 mm off (p90 2.0), so the lowest was another corner on
+60 % of the held ticks, and its swing round the loaded one read as the pelvis
+moving the other way. Held at the truth's lowest corner the course read
+-0.02 % across where as built it read -0.59; no choice from the heights did
+better than the lowest (a kept corner within 0.5-2 mm, a soft minimum, the
+two lowest). The sole slid little: the corner that moved least moved as the
+loaded one did.
+
+**Where the load is, the ankle reads**: a RobStride driver replies with its
+torque, off the phase current, and the ankle has a motor on both axes. The
+floor's push about each ankle axis balances that axis's torque, a.((p - o) x
+F) = -tau, and two axes place the centre of pressure p (5.4 mm from the
+contacts' own off the true torques; 12.6 mm off the replied ones, with the
+model of itself). Held as a point it was worse than its nearest corner (the
+centre rolls heel to toe along the sole; a corner does not). Taken as half
+the weight with both soles down, a fast turn in place read 3x the lowest
+corner's error: one sole bore a tenth while both read down, and its centre
+was put at its ankle. With both down the load is not read, so the corner
+held is the one nearest the line the centre moves along as the load goes
+from the whole weight to a twentieth (`odometry.LIGHT`, chosen on two
+bare-floor courses; 0.02-0.1 read alike). The odometry riding the course with
+the rule inside it read 2.7 cm per 10 m where as built it read 6.7 (43.7 m of
+straights and arcs: -0.66 % -> +0.09 % across, +0.09 -> +0.26 % along), and
+5.1 against 9.2 over the course with four turns in place (31.1 m); the
+slowest straights (0.2 m/s) over-read across, +0.85 to +0.99 %, where as
+built they read -0.67 to -0.87.
+
+**What is true now:** under "cameras" a planted sole is held at the corner
+nearest its centre of pressure as the ankle's drivers' torques place it
+(`StanceOdometry._centre`, `tests/test_legs_exact.py`); a sole over a tread's
+edge is still followed by its corner nearest the ground. Under the LIDAR the
+lowest corner, as it stood. A calibration (the drift per metre and per
+radian, walked on a marked course) would have held only while the floor, the
+sole and the gait stayed as measured; the torques follow a new floor by
+themselves.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

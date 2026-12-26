@@ -1,0 +1,171 @@
+"""The long flight's instrument (`scripts/long_flight.py`, #837 lane C): what
+it writes of a leg and how it scores, pinned on fakes -- no world is built."""
+
+import collections
+import gzip
+import inspect
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import long_flight as lf  # noqa: E402
+import stack_routes as sr  # noqa: E402
+
+
+class _Trace:
+  def __init__(self):
+    self.rows = []
+
+  def write(self, **kw):
+    self.rows.append(kw)
+
+
+def _life(at=(0.0, 0.0), walk=None):
+  """A robot's stand-in: it stands `at` (the truth), and its walk is `walk`."""
+  data = SimpleNamespace(time=0.0)
+  timeouts = []
+
+  def go_to_routine(x, y, timeout):
+    timeouts.append(timeout)
+    if walk is None:
+      return True
+    return (yield from walk())
+
+  body = SimpleNamespace(true_pose=lambda: (at[0], at[1], 0.0), go_to_routine=go_to_routine, last_drive=None,
+                         grid=SimpleNamespace(grid=np.zeros((3, 3))), match_counts={"walls_turn": 2},
+                         mission=SimpleNamespace(_planning_grid=lambda: np.ones((3, 3))),
+                         belief_events=collections.deque(maxlen=16))
+  me = SimpleNamespace(data=data, body=body)
+  rec = SimpleNamespace(trace=_Trace(), now=lambda: round(data.time, 3))
+  return me, rec, timeouts
+
+
+def _drive(routine, me, steps=10_000):
+  """The loop's part: one command a step, the clock 2 ms on each."""
+  try:
+    next(routine)
+    for _ in range(steps):
+      me.data.time += 0.002
+      routine.send(None)
+  except StopIteration as e:
+    return e.value
+  raise AssertionError("the routine never ended")
+
+
+def test_every_belief_event_reaches_the_trace_however_many_a_leg_raises():
+  """The navigator keeps its last 16 belief events for a loop that drains
+  them each step: read only at a leg's end, a leg that raised 40 left 16."""
+  from pluggybot.navigator import BELIEF_EVENTS_KEPT
+  me, rec, _ = _life()
+  me.body.belief_events = collections.deque(maxlen=BELIEF_EVENTS_KEPT)
+  hook = lf.Events(me, rec)
+  for seq in range(1, 41):
+    me.body.belief_events.append({"seq": seq, "why": "walls", "t": seq})
+    hook()
+  hook()
+  got = [r["seq"] for r in rec.trace.rows if r.get("e") == "belief"]
+  assert got == list(range(1, 41))
+  # ...and the flight reads them so: the hook is on the robot's step hooks
+  assert "step_hooks.append(Events(me, rec))" in inspect.getsource(lf.fly)
+
+
+def test_a_leg_the_flights_bound_closes_still_writes_its_end_map_and_verdicts():
+  def forever():
+    while True:
+      yield None
+
+  me, rec, _ = _life(walk=forever)
+  maps, given = {}, []
+  t0 = me.data.time
+  result = _drive(sr._until(lf._chain(me, rec, maps, (("walk", "d_garden"),), given),
+                            lambda: me.data.time - t0 >= 1.0), me)
+  assert result == "budget"
+  ends = [r for r in rec.trace.rows if r.get("e") == "legEnd"]
+  assert len(ends) == 1 and ends[0]["result"] == "budget" and ends[0]["i"] == 0
+  assert {"grid_0", "plan_0"} <= set(maps)
+  assert [r["counts"] for r in rec.trace.rows if r.get("e") == "counts"] == [{"walls_turn": 2}]
+
+
+def test_a_walks_budget_is_the_longer_of_its_planned_one_and_the_one_from_where_it_stands():
+  """Planned off the last goal alone, the garden's walk after the explore was
+  timed off the start (judge2's k15: 113 s, 145-232 s from where it stood);
+  from the robot alone, the park's walk from the mall's station cut two of
+  judge2's arrivals."""
+  legs = (("walk", "d_garden"),)
+  planned = lf._planned(legs)[0]
+  far = (lf._end_of("d_garden")[0] - 40.0, lf._end_of("d_garden")[1])
+  me, rec, timeouts = _life(at=far)
+  given = []
+  assert _drive(lf._chain(me, rec, {}, legs, given), me) == "chained"
+  assert timeouts[0] == given[0] == lf._budget(far, lf._end_of("d_garden")) > planned
+  me, rec, timeouts = _life(at=lf._end_of("d_garden"))
+  given = []
+  _drive(lf._chain(me, rec, {}, legs, given), me)
+  assert timeouts[0] == given[0] == planned
+  assert [r["budgetS"] for r in rec.trace.rows if r.get("e") == "leg"] == [round(planned, 1)]
+
+
+def _write(path, rows):
+  with gzip.open(path, "wt") as f:
+    for r in rows:
+      f.write(json.dumps(r) + "\n")
+
+
+def _truth(out, shape=(20, 20), doors=np.zeros((0, 4))):
+  np.savez_compressed(out / "truth.npz", top=np.zeros(shape, np.float32), boxes=np.zeros(shape, bool),
+                      x0=np.float64(0.05), y0=np.float64(0.05), cell=np.float64(0.1),
+                      doors=np.asarray(doors, dtype=np.float64))
+
+
+def _head():
+  return {"head": {"commit": "test"}}
+
+
+def test_the_score_reads_a_leg_with_no_sample_and_a_flight_with_none(tmp_path, capsys):
+  """A walk refused at once ends inside one 0.1 s sample's interval, and a
+  flight that crashed in its build wrote no sample: each scored, the
+  flights after it too."""
+  _truth(tmp_path)
+  s = [{"s": [t, 0, 0, 0, 0.1, 0, 0, 0, 0]} for t in (0.0, 0.1, 0.2)]
+  _write(tmp_path / "long.cameras.lowest.0.trace.jsonl.gz",
+         [_head(), s[0], {"e": "leg", "i": 0, "kind": "walk", "name": "d_garden", "t": 0.0}, s[1], s[2],
+          {"e": "legEnd", "i": 0, "t": 0.2, "simS": 0.2, "result": True},
+          {"e": "leg", "i": 1, "kind": "walk", "name": "s_store", "t": 0.21},
+          {"e": "legEnd", "i": 1, "t": 0.23, "simS": 0.02, "result": False}, {"end": {"result": "chained"}}])
+  _write(tmp_path / "long.cameras.lowest.1.trace.jsonl.gz", [_head(), {"end": {"crashed": "ValueError: x"}}])
+  _write(tmp_path / "long.cameras.lowest.2.trace.jsonl.gz",
+         [_head(), s[0], {"e": "leg", "i": 0, "kind": "walk", "name": "d_garden", "t": 0.0}, s[1],
+          {"e": "legEnd", "i": 0, "t": 0.1, "simS": 0.1, "result": True}, {"end": {"result": "chained"}}])
+  lf.score(tmp_path)
+  out = capsys.readouterr().out
+  assert "leg 1 walk    s_store" in out and "no sample in the leg" in out
+  assert "== long.cameras.lowest.1" in out and "no samples" in out
+  assert "== long.cameras.lowest.2" in out
+
+
+def test_a_doorway_shut_as_the_planner_grows_it_is_read_off_the_grid_it_plans_on(tmp_path, capsys):
+  """The planner plans on the map with the depth camera's low layer burned in
+  (`HumanoidMission._planning_grid`): a doorway only that layer shuts is shut
+  for it, and the score says so off the leg's `plan_<i>`."""
+  from pluggybot.humanoid.mission import LOW_BURN
+  door = [0, 1.0, 0.5, 1.5]                    # along x, at y 1.0, x 0.5 to 1.5
+  _truth(tmp_path, doors=[door])
+  grid = np.full((20, 20), -2.0, np.float32)   # all of it seen, all floor
+  plan = grid.copy()
+  plan[10, 5:15] = LOW_BURN
+  t = lf.truth(tmp_path)
+  assert lf._map_row(grid, t, 0.1, 0.0, 0.0)["doorsShutGrown"] == 0
+  assert lf._map_row(grid, t, 0.1, 0.0, 0.0, plan)["doorsShutGrown"] == 1
+  np.savez_compressed(tmp_path / "long.cameras.lowest.0.maps.npz", grid_0=grid, plan_0=plan,
+                      res=np.float64(0.1), x_min=np.float64(0.0), y_min=np.float64(0.0))
+  _write(tmp_path / "long.cameras.lowest.0.trace.jsonl.gz",
+         [_head(), {"s": [0.0, 0, 0, 0, 0, 0, 0, 0, 0]},
+          {"e": "leg", "i": 0, "kind": "walk", "name": "d_garden", "t": 0.0},
+          {"s": [0.1, 0, 0, 0, 0, 0, 0, 0, 0]}, {"e": "legEnd", "i": 0, "t": 0.1, "simS": 0.1, "result": True},
+          {"end": {"result": "chained"}}])
+  lf.score(tmp_path)
+  assert "doorways seen 1, shut 0 (grown 1)" in capsys.readouterr().out

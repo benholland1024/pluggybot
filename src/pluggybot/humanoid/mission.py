@@ -874,8 +874,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # the matcher's searches take back.
     if self._steps % self._odo_every == 0:
       if self.legs != "getup":
-        q, _, _ = self.stand.joints.read(self.data)
-        self.odo.step(q, self.stand.trunk.gravity())
+        q, _, tau = self.stand.joints.read(self.data)
+        self.odo.step(q, self.stand.trunk.gravity(), tau)
       self._read_planted()
     if self.head is not None:
       self.head.step()
