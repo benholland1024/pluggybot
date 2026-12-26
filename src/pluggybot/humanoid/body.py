@@ -2288,8 +2288,8 @@ class HumanoidBody(Body):
     belief moves, and the map laid on the old belief goes, its places with
     it (`forget_world`, #681); the dock's fix lays it afresh round the seat
     (`anchor_at_dock`) -- ⚠ but with no LIDAR (#837) the dock's fix (`dock`)
-    keeps its floor alone by default, or as it lies, or drops it
-    (`HumanoidMission.fix_keeps`, `keep_map`; SimNotes, "A station's fix
+    may keep its floor alone or keep it as it lies (`HumanoidMission.
+    fix_keeps`, `drop` by default; `keep_map`; SimNotes, "A station's fix
     keeps the camera robot's map"). Only where the walls had taught the axes
     before it and keep them, and never past `KEEP_FIX_MAX_M` or
     `KEEP_FIX_MAX_RAD` nor after the lost search: those drop it. Its

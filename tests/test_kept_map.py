@@ -1,8 +1,8 @@
-"""With no LIDAR a station's dock fix keeps the map's floor alone (#837
+"""With no LIDAR a station's dock fix may keep the map's floor alone (#837
 lane C; `HumanoidMission.fix_keeps`, `keep_map`, `HumanoidBody._fix_at`): a
-robot that sees 3 m cannot lay a dropped map again as it walks. Or, told
-so, it keeps the map as it lies, or drops it. `floor` is the default: it
-passed the judges, and lies lost the walk home.
+robot that sees 3 m cannot lay a dropped map again as it walks. Or it keeps
+the map as it lies. `drop` stays the default: floor passed the judges on
+the LIDAR's head and waits on the camera head's flights.
 Each rule pinned by a direct call, the fix's branch on one body on a bare
 floor with walls painted into its map. docs/SimNotes.md, "A station's fix
 keeps the camera robot's map", has the story."""
@@ -85,6 +85,15 @@ def _fix(cams, off, dock=True, turn_deg=0.0):
                                       yaw=prior.yaw + math.radians(turn_deg)), dock=dock)
 
 
+def test_by_default_the_camera_robots_dock_fix_drops_its_map(cams, monkeypatch):
+  # ...floor has not flown on the camera head (SimNotes, "A station's fix
+  # keeps the camera robot's map"): the switch's default is the LIDAR's
+  mi, tag = _mapped(cams, monkeypatch, None)
+  rec = _fix(cams, 0.2)
+  assert rec["moved"] and rec["dropped"], rec
+  assert not (mi.grid.grid > 1.0).any() and mi.places.get(tag) is None
+
+
 def test_the_dock_fix_keeps_the_map_as_it_lies(cams, monkeypatch):
   mi, tag = _mapped(cams, monkeypatch, "lies")
   before = mi.grid.grid.copy(), mi.low.copy(), mi.wall_walk.copy()
@@ -98,14 +107,14 @@ def test_the_dock_fix_keeps_the_map_as_it_lies(cams, monkeypatch):
   assert mi.map_kept == {"how": "lies", "cells": int((mi.grid.grid > 1.0).sum())}
 
 
-@pytest.mark.parametrize("how", ["floor", None])
+@pytest.mark.parametrize("how", ["floor"])
 def test_a_floor_fix_keeps_the_floor_and_forgets_the_walls(cams, monkeypatch, how):
   # ...a wall the old belief laid and one the new lays shut a door between
   # them (SimNotes): the floor stays, the map's and the layer's capped at
   # KEPT_FLOOR so a wall the drifted floor runs into lays again in a few
   # hits; every wall, the layer's too, goes back to unseen, and no stamp is
-  # left for a doubting plan. ⚠ The camera robot's default (None): it passed
-  # the judges (SimNotes, "A station's fix keeps the camera robot's map")
+  # left for a doubting plan (SimNotes, "A station's fix keeps the camera
+  # robot's map")
   mi, tag = _mapped(cams, monkeypatch, how)
   g = mi.grid
   sure, unsure = (g.resolution * 0.5 + v for v in (-0.5, -1.5))
