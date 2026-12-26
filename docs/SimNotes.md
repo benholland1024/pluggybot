@@ -17152,7 +17152,7 @@ every posture). Under "lidar" nothing reads any of it.
   the keep runs from the stepper's middle to where the camera PLACES the
   other (0.05-0.28 m off at the seat steps), never from the seat. 48 flights
   with the other robot 0.45-0.60 m from the seat touched nothing and fell
-  nowhere; at 0.55-0.60 m 9 of the 20 that went on to the seat plugged in.
+  nowhere; at 0.55-0.60 m 7 of the 20 that went on to the seat plugged in.
   Under "lidar" the disc stands, and so does its failure at 0.62-0.65 m.
 
 **Measured offline** (`pair_scenes.py --frames` on the development scenes at a
