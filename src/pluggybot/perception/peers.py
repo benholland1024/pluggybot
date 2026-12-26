@@ -145,10 +145,23 @@ def find(points: np.ndarray, gate: tuple[float, float], radius: float, shape: st
   found = _clusters(points, gate, radius, shape, span_max)
   if not found:
     return None
-  alike = [f for f in found if f[0] - found[0][0] < min(AMBIGUOUS_M, AMBIGUOUS_SHARE * radius)]
-  if len(alike) > 1:
-    return None, np.logical_or.reduce([f[2] for f in alike])
+  same = _alike(found, radius)
+  if len(same) > 1:
+    return None, np.logical_or.reduce([f[2] for f in same])
   return found[0][1], found[0][2]
+
+
+def _alike(found: list, radius: float) -> list:
+  return [f for f in found if f[0] - found[0][0] < min(AMBIGUOUS_M, AMBIGUOUS_SHARE * radius)]
+
+
+def alike(points: np.ndarray, gate: tuple[float, float], radius: float, shape: str = "standing",
+          span_max: float = SPAN_STANDING_M) -> list[np.ndarray]:
+  """Where each of the bodies `find` found too alike to take lies (its
+  placements, nearest the gate first), or [] where it took one or none."""
+  found = _clusters(points, gate, radius, shape, span_max)
+  same = _alike(found, radius) if found else []
+  return [f[1] for f in same] if len(same) > 1 else []
 
 
 def bodies(points: np.ndarray, gate: tuple[float, float], radius: float) -> list[tuple[np.ndarray, np.ndarray]]:

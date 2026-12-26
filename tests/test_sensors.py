@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from pluggybot import continuation
-from pluggybot.body import StubBody, body_for
+from pluggybot.body import KeepClear, StubBody, body_for
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.mission import LOW_OCC
 from pluggybot.lifecycle import world_config
@@ -307,6 +307,141 @@ def test_a_hands_look_with_no_lidar_is_its_d435s_and_alone_it_takes_none(cams, m
   monkeypatch.setattr(mi, "peer_root_of", {901: "r2_pluggybot"})
   monkeypatch.setattr(mi, "seen_t", {})
   assert mi.look_round() == {"r2_pluggybot"} and frames == [1]
+
+
+def test_a_hands_look_keeps_its_arm_off_a_body_it_saw_and_named_nobody(cams, monkeypatch):
+  """A body the camera found near the word of a robot it has never yet
+  placed is named by nothing until three frames hold it (`PeerTrack.
+  candidate`), so one first seen in a hand's look was kept off by no arm
+  (B48's review, finding 4). The arm keeps off where the camera SAW it --
+  the cluster's own place, never the word's, teaching no offset -- and off
+  both of two bodies alike in one gate (furniture kept off is no harm;
+  named, it would teach a wrong offset)."""
+  from test_peer_by_camera import _floor, _standing
+  mi = cams.mission
+  word = _on_map(mi, 0.3, -0.7)           # ...0.4 m off its body, 1.0 m to the right
+  kc = KeepClear(9.0, 9.0, root="r2_pluggybot", word=word)
+  for at in ([(0.0, -1.0)], [(0.0, -1.0), (0.6, -0.4)]):
+    pts = np.vstack([_floor()] + [_standing(bx, by) for bx, by in at])
+    seen = _hands_look(cams, monkeypatch, kc, pts, {})
+    assert seen == frozenset() and mi.peer_tracks["r2_pluggybot"].at is None, "named, or taught, by one frame"
+    _kept_off_at(mi, seen, [_on_map(mi, *p) for p in at])
+  # ...but not a robot dead on its feet, nor either of two alike by one, as for one seen
+  dead = KeepClear(9.0, 9.0, root="r2_pluggybot", word=word, dead=True)
+  for at in ([(0.0, -1.0)], [(0.0, -1.0), (0.6, -0.4)]):
+    seen = _hands_look(cams, monkeypatch, dead, np.vstack([_floor()] + [_standing(bx, by) for bx, by in at]), {})
+    assert seen == frozenset() and mi.unnamed_seen[1] == [] and mi.keep_out(seen) == []
+
+
+def _on_map(mi, ax, ay):
+  """Where a point `ax` ahead and `ay` left of its pelvis lies in its map."""
+  x, y, th = mi.pose
+  return x + math.cos(th) * ax - math.sin(th) * ay, y + math.sin(th) * ax + math.cos(th) * ay
+
+
+def _hands_look(cams, monkeypatch, kc, pts, tracks):
+  """A hand's look whose newest D435 frame holds `pts`, with `kc` the one
+  other robot and `tracks` what its camera knew of it: whom it saw."""
+  mi = cams.mission
+  t = float(cams.data.time)
+
+  def latest():
+    mi._frame_t = t
+    return mi._found_peers(_frame(points=pts), t)
+  monkeypatch.setattr(mi, "latest_depth", latest)
+  monkeypatch.setattr(mi, "others", [lambda: kc])
+  monkeypatch.setattr(mi, "peer_tracks", tracks)
+  monkeypatch.setattr(mi, "seen_t", {})
+  monkeypatch.setattr(mi, "_looked", None)
+  monkeypatch.setattr(mi, "_frame_t", mi._frame_t)
+  return mi.look_round()
+
+
+def _kept_off_at(mi, seen, places):
+  """`keep_out(seen)` is `places` (its map) in the stance frame, within 0.15 m."""
+  sx, sy, syaw = mi._stance_frame()
+  cs, ss = math.cos(syaw), math.sin(syaw)
+  want = sorted(((cs * (wx - sx) + ss * (wy - sy), cs * (wy - sy) - ss * (wx - sx)) for wx, wy in places),
+                key=lambda p: p[1])
+  out = sorted(mi.keep_out(seen), key=lambda p: p[1])
+  assert len(out) == len(want), (out, want)
+  for got, w in zip(out, want):
+    assert math.dist(got, w) < 0.15, (got, w)
+
+
+def test_a_hands_look_keeps_its_arm_off_a_robot_its_fresh_track_places_and_the_look_missed(cams, monkeypatch):
+  """A robot seen within `TRACK_KEEP_S` that the look's frame does not find
+  (side on to a wall, at its span's bound) has its points kept off the map
+  by its track, with no name: no arm kept off it (B49, task 1 (c)). The arm
+  keeps off where the track places it -- its word carried by the offset its
+  last sighting taught, this robot's own belief's error riding it. (One its
+  word says is down has a loose track, never fresh: no such keep.)"""
+  from test_peer_by_camera import _floor, _standing
+  from pluggybot.perception.peers import GATE_SEEN_M, PeerTrack, find
+  mi = cams.mission
+  word = _on_map(mi, 0.3, -0.7)
+  t = float(cams.data.time)
+  wide = np.vstack([_floor(), _standing(0.0, -1.0, r=0.30)])
+  assert find(wide, (0.0, -1.0), GATE_SEEN_M, span_max=0.55) is None, "the premise: missed"
+  tr = PeerTrack(falls_then=mi.falls)
+  tr.saw(t - 0.4, _on_map(mi, 0.0, -1.0), word, mi.walked_m, np.array(mi.odo.corrected, float), mi.falls)
+  kc = KeepClear(9.0, 9.0, root="r2_pluggybot", word=word)
+  seen = _hands_look(cams, monkeypatch, kc, wide, {"r2_pluggybot": tr})
+  assert seen == frozenset() and tr.t == t - 0.4, "the premise: kept off unseen, not seen again"
+  _kept_off_at(mi, seen, [_on_map(mi, 0.0, -1.0)])
+
+
+def test_a_hands_look_keeps_its_arm_off_a_robot_plugged_in_at_its_word(cams, monkeypatch):
+  """A robot plugged in pressed to its station is no body apart from it: its
+  points near its word are kept off the map with no name, and no arm kept
+  off it (B49, task 1 (d)). The arm keeps off its word as this robot places
+  it (never yet seen: the word alone, this robot's belief's error riding it)
+  -- but not one dead there, as for one seen (`keep_out`)."""
+  from test_peer_by_camera import _floor, _standing
+  mi = cams.mission
+  word = _on_map(mi, 0.05, -0.95)
+  rng = np.random.default_rng(3)
+  station = np.column_stack([rng.uniform(-0.4, 0.4, 1500), rng.uniform(-1.4, -1.02, 1500),
+                             rng.uniform(0.0, 1.0, 1500)])
+  pts = np.vstack([_floor(), station, _standing(0.0, -1.0)])
+  for dead, want in ((False, [word]), (True, [])):
+    kc = KeepClear(9.0, 9.0, root="r2_pluggybot", word=word, plugged=_on_map(mi, 0.0, -1.4), dead=dead)
+    seen = _hands_look(cams, monkeypatch, kc, pts, {})
+    assert seen == frozenset() and mi.peer_tracks["r2_pluggybot"].at is None, "the premise: kept off unseen"
+    _kept_off_at(mi, seen, want)
+
+
+def test_where_a_look_saw_a_body_it_named_nobody_comes_back_with_a_save(cams, monkeypatch):
+  """Where its newest D435 frame saw a body it named nobody (`unnamed_seen`)
+  is kept with that frame (B49's review): restored, a hand's look at the
+  frame's own instant keeps its arm off it as before the save -- and a save
+  from before the key comes back with none, and no error."""
+  from test_peer_by_camera import _floor, _standing
+  mi = cams.mission
+  t = float(cams.data.time)
+  pts = np.vstack([_floor(), _standing(0.0, -1.0)])
+
+  def latest():
+    if mi._frame_t != t:
+      mi._frame_t = t
+      mi._frame = mi._found_peers(_frame(points=pts), t)
+    return mi._frame
+  kc = KeepClear(9.0, 9.0, root="r2_pluggybot", word=_on_map(mi, 0.3, -0.7))
+  for name, value in (("latest_depth", latest), ("others", [lambda: kc]), ("peer_tracks", {}),
+                      ("seen_t", {}), ("_looked", None), ("_frame", mi._frame), ("_frame_t", -math.inf),
+                      ("unnamed_seen", mi.unnamed_seen)):
+    monkeypatch.setattr(mi, name, value)
+  place = [_on_map(mi, 0.0, -1.0)]
+  _kept_off_at(mi, mi.look_round(), place)
+  state, arrays = mi.kept_state()
+  state = json.loads(json.dumps(state))           # ...as a save writes it
+  mi.unnamed_seen, mi._looked = None, None        # ...into a body that saw nothing
+  assert mi.restore_kept(state, arrays)
+  _kept_off_at(mi, mi.look_round(), place)
+  del state["unnamed"]
+  mi.unnamed_seen, mi._looked = (t, place), None
+  assert mi.restore_kept(state, arrays) and mi.unnamed_seen is None
+  assert mi.look_round() == frozenset() and mi.keep_out(frozenset()) == []
 
 
 def test_a_step_with_no_lidar_past_what_its_camera_faces_is_refused_and_judges_no_press():
