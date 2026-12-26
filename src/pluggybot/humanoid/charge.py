@@ -268,14 +268,34 @@ def to_seat(body, seen: RackPose) -> tuple[float, float, float]:
           math.remainder(seen.yaw - yaw, 2 * math.pi))
 
 
-def _back_off_routine(body, station: RackPose, trace: list):
+def _unseen_left(unseen: list, asked: float) -> bool:
+  """Is a step back `asked` m long given the way in (`step_routine`'s
+  `way_in`)? Only while the unplug's earlier steps given it, as its legs
+  counted them (`unseen[0]`, m), and the step asked stay within
+  `PLUGGED_BACK_M`: a walk nothing sees rests on no look's word of its seat
+  (#837's second review)."""
+  from pluggybot.humanoid.body import PLUGGED_BACK_M
+  return unseen[0] + asked <= PLUGGED_BACK_M
+
+
+def _count_unseen(unseen: list, given: bool, r, asked: float):
+  """A step given the way in added to the unplug's count (`unseen`): as far
+  as its legs counted (its `dx`, `dy`), or where its word carries none, as
+  far as it was asked."""
+  if given:
+    went = r if isinstance(r, dict) and "dx" in r else None
+    unseen[0] += asked if went is None else math.hypot(float(went["dx"]), float(went["dy"]))
+
+
+def _back_off_routine(body, station: RackPose, trace: list, unseen: list):
   """Backed off to its seat for the unplug (`unplug_seat`) by `station`, its
   feet as they stand -- never turned on the spot first: pinned at the box, a
   turn swings the plug across the port's face, which the catch lets go to --
   in `UNPLUG_STEPS` at most, each step's word in `trace`, then a plain look
   taken standing still (`LOOK_SETTLE_S`), never bowed toward the box -- and
   none after a step that went nowhere it could go again (`BACK_OFF_ENDS`):
-  (the station as last seen, the last step's word or "")."""
+  (the station as last seen, the last step's word or ""). Each step is
+  given the way in while the unplug's count allows (`_unseen_left`)."""
   said = ""
   for _ in range(UNPLUG_STEPS):
     ahead, left, turn = to_seat(body, station)
@@ -284,7 +304,10 @@ def _back_off_routine(body, station: RackPose, trace: list):
       break
     # ...the station's way into the frame it stands in
     c, s = math.cos(turn), math.sin(turn)
-    r = yield from body.step_routine(c * ahead - s * left, s * ahead + c * left, 0.0, way_in=True)
+    asked = math.hypot(ahead, left)
+    given = _unseen_left(unseen, asked)
+    r = yield from body.step_routine(c * ahead - s * left, s * ahead + c * left, 0.0, way_in=given)
+    _count_unseen(unseen, given, r, asked)
     said = str(r.get("why", "")) if isinstance(r, dict) else str(r)
     trace.append({"step": said})
     if said in BACK_OFF_ENDS:
@@ -308,22 +331,24 @@ def crept(plugged_s: float | None) -> float | None:
   return creep + CREPT_PAST_M
 
 
-def _step_back_routine(body, station: RackPose, back: float, trace: list):
+def _step_back_routine(body, station: RackPose, back: float, trace: list, unseen: list):
   """A charge long enough to have crept it in (`crept`): it steps `back` m
   straight back along its own facing first, whatever its belief says --
   never turned on the spot first (`_back_off_routine`'s pin) -- then, its
   plug still in, a plain look taken standing still (`LOOK_SETTLE_S`) places
   the station, as no look could from where the creep left it: (the station
   so seen, else `station`; the step's word). Whatever that word, the
-  back-off goes on after it as before (`unplug_routine`)."""
+  back-off goes on after it as before (`unplug_routine`). Its step counted
+  in the unplug's way back unseen (`unseen`, `_unseen_left`)."""
   from pluggybot.humanoid.body import STEP_VIEW_RAD
   trace.append({"crept": round(back, 3)})
   # ...the way in (`way_in`) only facing its station, as it believes, within
   # what a look sees: turned further, its back is not the way it walked in
   # (#837's review; the creep's own turn, which its belief never sees, moves
   # the step up to 7 cm across that way)
-  faced = abs(to_seat(body, station)[2]) <= STEP_VIEW_RAD
-  r = yield from body.step_routine(-back, 0.0, 0.0, way_in=faced)
+  given = abs(to_seat(body, station)[2]) <= STEP_VIEW_RAD and _unseen_left(unseen, back)
+  r = yield from body.step_routine(-back, 0.0, 0.0, way_in=given)
+  _count_unseen(unseen, given, r, back)
   said = str(r.get("why", "")) if isinstance(r, dict) else str(r)
   trace.append({"step": said})
   if not body.charging():
@@ -545,18 +570,21 @@ def unplug_routine(body, station: RackPose, trace: list, back: float | None = No
   (`CREPT_FACING_RAD`), after a step `back` m straight back and a look of
   its own (`_step_back_routine`, #703's option 2), then as before."""
   why = ""
+  # ...the way back it has walked unseen in this unplug, m, by its legs' own
+  # count: begun again by a restart inside the unplug
+  unseen = [0.0]
   for k in range(UNPLUG_TRIES):
     stepped = ""
     if k:
       yield from body.hold_routine(LOOK_SETTLE_S)
       station = look(body) or station
     elif back is not None and abs(to_seat(body, station)[2]) <= CREPT_FACING_RAD:
-      station, stepped = yield from _step_back_routine(body, station, back, trace)
+      station, stepped = yield from _step_back_routine(body, station, back, trace, unseen)
     how = "stepped straight back" if stepped else "stepped back to its seat"
     # ...from wherever its steps left it: from partway in it unplugged too
     # (9 cm in), and a step the other robot keeps it from goes nowhere
     if body.charging():
-      station, more = yield from _back_off_routine(body, station, trace)
+      station, more = yield from _back_off_routine(body, station, trace, unseen)
       stepped, how = (more, "stepped back to its seat") if more else (stepped, how)
     if not body.charging():
       why = f"it came off its port as it {how}" + (f" ({stepped})" if stepped else "")

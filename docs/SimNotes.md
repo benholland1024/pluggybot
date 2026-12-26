@@ -17968,7 +17968,13 @@ seat), walks unseen: back over the floor its own feet walked to the seat,
 facing it, minutes before. The longest the unplug asks is 23.3 cm (the
 creep's most and `CREPT_PAST_M`); the step back is the first try's alone,
 and the back-off steps only from more than `UNPLUG_IN_M` inside the seat and
-only to it. The back-off walks toward the seat by the station as last seen,
+only to it. That seat is wherever a look puts it, and a walk nothing sees
+must not rest on a look (named by both reviews): the unplug counts the way
+back it has walked unseen, each step given the way in by its legs' own
+count (the step's `dx`, `dy`), and gives a step the way in only while that
+count and the step asked stay within `PLUGGED_BACK_M` (`charge._unseen_left`):
+never asked past 0.40 m back in one unplug, by its legs' own count. The count
+is the routine's own: a restart inside an unplug begins it again. The back-off walks toward the seat by the station as last seen,
 in the frame the robot stands in: where a look saw the creep's turn (up to
 17 degrees), its way can be more than `STEP_VIEW_RAD` off straight back, and
 then it is refused as before F3 and the hand tries from where the robot stands

@@ -378,14 +378,15 @@ class _Says:
     return self._done(None)
 
   def step_routine(self, ahead, left=0.0, turn=0.0, way_in=False):
-    """A step as asked, its stance moved there (`way_in` kept apart)."""
+    """A step as asked, its stance moved there (`way_in` kept apart), its
+    legs' count the step asked."""
     self.stepped.append((ahead, left, turn))
     self.way_ins.append(way_in)
     x, y, yaw = self.stance
     c, s = math.cos(yaw), math.sin(yaw)
     self.stance = (x + c * ahead - s * left, y + s * ahead + c * left, yaw + turn)
     self._call("step")
-    return self._done({"why": "stepped"})
+    return self._done({"why": "stepped", "dx": ahead, "dy": left})
 
   def release_routine(self, side):
     return self._done("home")
@@ -739,6 +740,41 @@ def test_the_unplugs_own_steps_alone_go_back_the_way_in(monkeypatch):
   body.stance = (0.18, 0.0, 0.0)
   _drive(charge.unplug_routine(body, RackPose(0.35, -0.075, 0.0), []))
   assert body.stepped and body.way_ins == [True] * len(body.stepped), (body.stepped, body.way_ins)
+
+
+def test_the_unplug_walks_back_unseen_no_further_than_the_way_in_by_its_legs_count(monkeypatch):
+  """F3's second review: the back-off steps "to the seat", but the seat is
+  wherever a look puts it, and a walk nothing sees must not rest on a look.
+  The unplug counts the way back it has walked unseen, by its legs' own
+  count of each step given the way in (its `dx`, `dy`), and gives a step the
+  way in only while that count and the step asked stay within
+  `PLUGGED_BACK_M`: after its step back of 0.233 m, a back-off asked 0.20 m
+  is not given it (refused unseen with no LIDAR), one asked 0.10 m is; and
+  a step back its legs counted at 0.10 m leaves room for 0.20 m more."""
+  from pluggybot.humanoid import body as hb
+  monkeypatch.setattr(charge, "port", _port)
+  back = charge.crept(3000.0)
+  assert back == pytest.approx(0.233) and back + 0.20 > hb.PLUGGED_BACK_M >= back + 0.10
+  for inside, legs, given in ((0.20, None, False), (0.10, None, True), (0.20, 0.10, True)):
+    # ...every look after the step back finds the seat `inside` m behind it
+    body = _unplugs(_Says(sees=_station_at((-inside, 0.0), 0.0)))
+    if legs is not None:
+      stepped = body.step_routine
+
+      def step(*a, legs=legs, stepped=stepped, **kw):
+        r = yield from stepped(*a, **kw)
+        return {**r, "dx": -legs} if a[0] < 0 and not body.way_ins[1:] else r
+      body.step_routine = step
+    trace = []
+    _drive(charge.unplug_routine(body, _station_at((0.0, 0.0), 0.0), trace, back=back))
+    assert body.stepped[0] == (-back, 0.0, 0.0) and body.way_ins[0] is True, (body.stepped, body.way_ins)
+    assert len(body.stepped) >= 2 and body.stepped[1][0] == pytest.approx(-inside), (inside, body.stepped)
+    assert body.way_ins[1] is given, (inside, legs, body.way_ins)
+  # ...and the count is the whole unplug's, every try's: its hand never gets
+  # behind the plug, and every look finds the seat 0.10 m behind it
+  body = _unplugs(_Says(reaches=lambda rot: False, sees=_station_at((-0.10, 0.0), 0.0)))
+  _drive(charge.unplug_routine(body, _station_at((0.0, 0.0), 0.0), [], back=back))
+  assert body.way_ins == [True, True, False, False, False], body.way_ins
 
 
 def test_the_step_back_goes_the_way_in_only_facing_its_station_as_a_look_sees(monkeypatch):
