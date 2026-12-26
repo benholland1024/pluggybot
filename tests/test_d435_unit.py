@@ -149,6 +149,21 @@ def test_every_depth_camera_the_body_builds_takes_its_unit():
   assert body_for(model, data, noise="unit").mission.d435 == depth.PART
 
 
+def test_a_units_pixel_pattern_comes_back_off_its_seed_as_a_body_is_built_again():
+  """A restore builds its bodies afresh, keyed as before (`continuation`):
+  the unit's own error at each pixel is drawn off the camera's seed alone,
+  never off the stream a save carries, so it comes back the same -- and the
+  bias is the unit's, a setting. Each camera of one robot has a pattern of
+  its own (their seeds differ); the bias is one."""
+  model, data = _world("")
+  a = body_for(model, data, noise="unit", d435=PRESETS["noise"]).mission.depth
+  a.frame(data, W0)
+  b = body_for(model, data, noise="unit", d435=PRESETS["noise"]).mission.depth
+  assert a._fixed is not None and np.array_equal(a._fixed, b._fixed)
+  other = DepthCamera(model, unit=PRESETS["noise"].first, seed=1)
+  assert not np.array_equal(other._fixed, a._fixed)
+
+
 def test_each_instrument_takes_the_preset_by_one_flag_and_names_its_traces(tmp_path, monkeypatch):
   """`--d435` on the three instruments, the part unless named; a trace of
   another preset is named so, never over the part's."""
