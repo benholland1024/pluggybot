@@ -9,9 +9,9 @@ from pluggybot.mapping import placing
 from pluggybot.mapping.occupancy_grid import OccupancyGrid
 
 
-def _grid(walls):
-  """A 10 by 10 m map, the cells under each segment ((x0, y0), (x1, y1)) walls."""
-  g = OccupancyGrid(0.0, 0.0, 10.0, 10.0, 0.05)
+def _grid(walls, size=10.0):
+  """A `size` m square map, the cells under each segment ((x0, y0), (x1, y1)) walls."""
+  g = OccupancyGrid(0.0, 0.0, size, size, 0.05)
   for (x0, y0), (x1, y1) in walls:
     for u in np.linspace(0.0, 1.0, 400):
       ix, iy = g.world_to_cell(x0 + u * (x1 - x0), y0 + u * (y1 - y0))
@@ -143,6 +143,22 @@ def test_a_best_on_the_squares_edge_fixes_no_way():
   assert math.isclose(fit.offset[0], w.half_m) and abs(fit.offset[1] - top[1]) > 0.15, fit.offset
   assert best * 200 >= placing.MIN_ON_WALLS and all(sd < placing.TIGHT_SD_M for _, sd, _, _ in fit.ways)
   assert not any(f for *_, f in fit.ways), fit.ways
+
+
+def test_a_narrow_window_past_its_reach_finds_its_best_on_the_edge_and_widened_fixes_it():
+  """The body 0.6 m off the moved belief, past the typical window's 0.40 m
+  (C71's back push of 70 N s stood 0.51 m off): the best on the edge, no
+  way fixed; widened, both ways and the whole offset."""
+  w = placing.Window(_grid(CORNER, 30.0), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w.add(_seen(CORNER, (0.6, -0.2)))
+  fit = w.fit(1.0)
+  assert fit.edge and not any(f for *_, f in fit.ways)
+  w.widen()
+  wide = placing.Window(w.grid, (5.0, 5.0), placing.WIDE_HALF_M, 0.0, 0.0)
+  assert w.half_m == placing.WIDE_HALF_M and np.array_equal(w.field, wide.field)
+  fit = w.fit(2.0)
+  assert not fit.edge and all(f for *_, f in fit.ways)
+  assert np.allclose(fit.correction(), (-0.6, 0.2), atol=0.051), fit.correction()
 
 
 def test_a_turned_window_turns_its_points_about_where_the_belief_stands():
@@ -345,6 +361,24 @@ def test_a_frame_of_a_corner_places_the_belief_and_closes_the_window(mi, monkeyp
                                                         "why": "placed"}
   assert [e["why"] for e in list(mi.belief_events)[n0:]] == ["relocated"]
   assert math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.051
+
+
+def test_a_narrow_windows_fit_on_its_edge_widens_it_and_the_next_places(mi):
+  """`_placing_step`: the belief 0.6 m off the frame's truth in a typical
+  window: the first fit widens it, fixing nothing; a second later the wide
+  fit places the belief."""
+  walls = _corner_round(mi)
+  x, y, th = mi.pose
+  truth = (x + 0.6, y - 0.1, th)
+  mi.placing = placing.Window(mi.grid, (x, y), placing.TYPICAL_HALF_M, float(mi.data.time), mi.walked_m)
+  frame = _frame_of(walls, truth)
+  mi._frame_t = float(mi.data.time)
+  mi._placing_step(frame)
+  assert mi.placing.half_m == placing.WIDE_HALF_M and mi.pose[:2] == (x, y)
+  assert mi.placing_log[-1]["widened"] and mi.placing_log[-1]["edge"]
+  mi._frame_t += placing.FIT_EVERY_S
+  mi._placing_step(frame)
+  assert mi.placing is None and math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.051
 
 
 def test_the_window_ends_at_its_bound_and_a_lost_map_ends_it(mi):

@@ -254,7 +254,9 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   leaves the belief where the fall began and searches `WIDE_HALF_M` round
   it, NEVER round the back fall's move: a front fall's body lay 1.2 m from
   that move, and a wall aliased 1.8 m behind won the fit (C71's
-  door:front90).
+  door:front90). ⚠ A narrow window whose best lands on its edge widens to
+  `WIDE_HALF_M` (`Window.widen`): the gate let in a body 0.51 m from the
+  move, and a corridor ran its best to the edge every fit.
 - ⚠ **The get-up's move (`GETUP_M`) is a measured constant of a back fall's
   get-up**, applied only where `placing.typical` reads the get-up as that
   kind off the robot's own IMU and clock (`_fallen_at`, set in `_fell`),

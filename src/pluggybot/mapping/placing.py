@@ -42,7 +42,11 @@ TYPICAL_TOWARD_DEG = (-180.0, -115.0)
 #: (C71's calibration). ⚠ Never round the back fall's move: a front fall's
 #: truth lay 1.2 m from it, and a wall seen through the door, aliased 1.8 m
 #: behind, won the fit. A wider window holds more false peaks (C71's
-#: probes: the door's next 0.64 of the best at 1.6 m).
+#: probes: the door's next 0.64 of the best at 1.6 m). ⚠ A narrow window
+#: whose best lands on its edge WIDENS to `WIDE_HALF_M` (`Window.widen`): the
+#: gate let in a back push of 70 N s whose body stood 0.51 m from the move,
+#: and a lane's corridor ran its best to the edge every fit, the narrow
+#: window ending at its bound with nothing fixed (C71's calibration).
 TYPICAL_HALF_M = 0.40
 WIDE_HALF_M = 1.50
 #: ...and in heading, rad: the belief's heading as the get-up stood was within
@@ -115,8 +119,10 @@ class Fit:
   window's centre, its `score` (the points' mean weight), how many points, and each
   way judged: (unit vector, spread m, a rival along it, fixed)."""
 
-  def __init__(self, offset, turn, score, n, ways):
+  def __init__(self, offset, turn, score, n, ways, edge=False):
     self.offset, self.turn, self.score, self.n, self.ways = offset, turn, score, n, ways
+    #: ...the best on the search's square edge: no way fixed
+    self.edge = edge
 
   def correction(self) -> np.ndarray:
     """The move along the fixed ways."""
@@ -188,6 +194,12 @@ class Window:
     rel = self.points - np.asarray(about, dtype=float)
     self.points = np.stack([c * rel[:, 0] - s * rel[:, 1], s * rel[:, 0] + c * rel[:, 1]], axis=1) \
         + np.asarray(about, dtype=float)
+
+  def widen(self) -> None:
+    """The search to `WIDE_HALF_M`, its field laid again round where it
+    opened."""
+    self.half_m = WIDE_HALF_M
+    self._field()
 
   def ends(self, t: float, walked_m: float) -> bool:
     """At the bound."""
@@ -265,7 +277,7 @@ class Window:
       rival = bool(len(rivals) and np.any(np.abs(rivals @ e) > RIVAL_AXIS_M))
       ways.append((e, sd, rival, sd < TIGHT_SD_M and not rival and not edge
                    and best * n >= MIN_ON_WALLS))
-    return Fit(at, turn, best, n, ways)
+    return Fit(at, turn, best, n, ways, edge)
 
   def kept_state(self) -> tuple[dict, dict]:
     return ({"centre": [float(v) for v in self.centre],

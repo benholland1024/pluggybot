@@ -925,8 +925,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _placing_step(self, points: np.ndarray) -> None:
     """A level frame's wall points into the open window, at the belief; a
     fit once in `FIT_EVERY_S`, the belief moved along the ways it fixes (a
-    `relocated` belief event, as the LIDAR's matcher's), and the window
-    closed once both are fixed or at its bound."""
+    `relocated` belief event, as the LIDAR's matcher's), a narrow window
+    widened where its best lands on its edge, and the window closed once
+    both ways are fixed or at its bound."""
     win, t = self.placing, float(self._frame_t)
     x, y, th = self.pose
     z = points[:, 2] if len(points) else np.zeros(0)
@@ -935,6 +936,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       c, s = math.cos(th), math.sin(th)
       win.add(np.stack([x + c * wall[:, 0] - s * wall[:, 1], y + s * wall[:, 0] + c * wall[:, 1]], axis=1))
     if win.due(t):
+      half = win.half_m
       fit = win.fit(t)
       if fit is not None:
         d = fit.correction()
@@ -943,8 +945,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           self._set_pose(x + float(d[0]), y + float(d[1]), th)
           win.placed(d, fixed)
           self.belief_event("relocated", (x, y, th), inliers=int(fit.n))
+        elif fit.edge and win.half_m < placing.WIDE_HALF_M:
+          win.widen()
         self.placing_log.append({
           "t": round(t, 3), "kind": "fit", "n": int(fit.n), "score": round(float(fit.score), 4),
+          "edge": bool(fit.edge), "halfM": half, "widened": win.half_m > half,
           "offset": [round(float(v), 3) for v in fit.offset], "turnDeg": round(math.degrees(fit.turn), 2),
           "ways": [[round(float(e[0]), 3), round(float(e[1]), 3), round(sd, 3), rival, f]
                    for e, sd, rival, f in fit.ways],

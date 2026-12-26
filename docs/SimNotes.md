@@ -17336,7 +17336,11 @@ reached 1.23 m, the door's front pushes 0.35-0.56 m), and moves nothing
 until a fit does. Searched round the back fall's move instead, a front
 push's get-up (door, 90 N s) was found by the first fit and then lost to a
 wall seen inside the unmapped facility, aliased 1.8 m behind onto the
-mapped west wall: the belief went from 0.45 to 2.22 m off. The move is a measured constant of this
+mapped west wall: the belief went from 0.45 to 2.22 m off. A typical
+window whose best lands on its edge widens to 1.50 m: a back push of
+70 N s at the door passed the gate and stood 0.51 m from the move, and in
+the lane the corridor's best ran to the edge at every fit, so the narrow
+window fixed nothing until its bound. The move is a measured constant of this
 body's get-up from a back fall, gated on the get-up being of that kind by
 what the robot itself reads.
 
