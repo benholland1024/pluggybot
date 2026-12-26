@@ -181,9 +181,10 @@ class _KeptBody(_SeatBody):
   off the standoff -- whatever the predicate read from the standoff."""
 
   REFUSED_M = 0.70
+  MAX_DOCKS = 8
 
   def dock_routine(self):
-    if len(self.docks) > 8:
+    if len(self.docks) > self.MAX_DOCKS:
       # ...a refused dock gone round with no wait: the stub's docks take no
       # time, so the bound would never come
       raise AssertionError(f"{len(self.docks)} docks and no wait between them")
@@ -240,4 +241,39 @@ def test_a_dock_refused_for_a_robot_that_never_goes_waits_its_bound_in_words_it_
   assert luca.last_bay_wait["why"] == "bound" and waited >= luca.last_bay_wait["bound"]
   assert len(luca.body.docks) == 1
   assert _said(luca, "GO_CHARGE: never reached the charging station -- Rowan was standing at rest by it")
+  assert not any(SEAT_KEPT in line or "not lined up" in line for line in luca.log)
+
+
+def test_a_refuser_whose_word_moves_while_it_stays_in_the_way_ends_the_trip_at_the_stations_bound():
+  """The trip's loop -- dock, refused, wait, dock -- where the memory lets go
+  every time: Rowan's word moves 0.12 m every 1.5 s while its body stays in
+  the steps' way, so each wait finds the station free within a poll and the
+  next dock is refused again. Every refusal comes back to the loop's top in
+  the same instant, held by the robot it just named, so every turn is a wait
+  counted on THIS station's clock (from its first wait or refusal, as #346's
+  wait counts): the trip ends at that bound, in the words a wait that gave up
+  always had -- never on the pack."""
+  luca, rowan = _kept_pair()
+  luca.body.REFUSED_M, luca.body.MAX_DOCKS = 0.80, 5000
+  _beside(luca, rowan, 0.60)
+  at = rowan.body.body_xy
+  flick = {"next": float(luca.data.time) + 1.5, "out": False}
+
+  def hook():
+    if float(luca.data.time) >= flick["next"]:
+      flick["next"] += 1.5
+      flick["out"] = not flick["out"]
+      rowan.body.x = rowan.body.body_xy[0] = at[0] + (0.12 if flick["out"] else 0.0)
+  rowan.body.body_xy = list(at)
+  luca.body.step_hooks.append(hook)
+  t0 = float(luca.data.time)
+  assert luca.body.run(luca.go_charge_routine()) is False
+  docks = [t for t, _ in luca.body.docks]
+  assert len(docks) > 100, "the memory let go, and the dock went again"
+  bound = luca.last_bay_wait["bound"]
+  assert luca.last_bay_wait["why"] == "bound" and float(luca.data.time) - docks[0] <= bound + 2.0
+  assert float(luca.data.time) - t0 >= bound
+  assert luca.charge_failure.startswith("never reached the charging station -- Rowan was standing at rest by "
+                                        "it; I waited "), luca.charge_failure
+  assert _said(luca, "WAIT: gave up on the charging station after")
   assert not any(SEAT_KEPT in line or "not lined up" in line for line in luca.log)
