@@ -369,6 +369,14 @@ def wall_floor(points: np.ndarray, eye: np.ndarray, axis: np.ndarray, noise_k: f
   return LOW_MIN_Z * np.maximum(1.0, (noise_k / depth.NOISE_K) * np.minimum(1.0, zd / FAR_FLOOR_M2))
 
 
+def kept_plugged_by(state: dict) -> str | None:
+  """What put its plug in (`HumanoidMission.plugged_by`) as a save kept it:
+  None, no dock nor redock, restored as None; a save from before the field
+  reads the dock (#837's F3)."""
+  by = state.get("pluggedBy", "dock")
+  return by if by in (None, "redock") else "dock"
+
+
 class KneeMemory:
   """What its depth camera has seen at its knees' height (`KNEE_Z`) in the
   last `KNEE_S`, within `KNEE_M`: points on the floor plan, one a 2 cm
@@ -749,11 +757,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: option 2, `HumanoidBody.plugged_s`), or None where it does not know.
     self.plugged_t: float | None = None
     #: ...and what put it in: "dock" (`HumanoidBody.dock_routine`, at its
-    #: seat after the way in) or "redock" (`redock_routine`, from where it
-    #: stood once the plug came out, a fall's get-up perhaps): only a dock's
-    #: has the way in behind it that its unplug steps back over unseen with no
-    #: LIDAR (#837's F3, `HumanoidBody._back_the_way_in`).
-    self.plugged_by = "dock"
+    #: seat after the way in), "redock" (`redock_routine`, from where it
+    #: stood once the plug came out, a fall's get-up perhaps), or None where
+    #: neither has (a plug put in by hand at the seat it was set down on,
+    #: `station_spike.py --seats`): only a dock's has the way in behind it
+    #: that its unplug steps back over unseen with no LIDAR (#837's F3,
+    #: `HumanoidBody._back_the_way_in`).
+    self.plugged_by: str | None = None
     #: When something but a walk command last moved it, sim s, and the
     #: falls it had counted then: the heading's hold waits from it too
     #: (`_settled`).
@@ -1941,7 +1951,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...a save from before the clock: how long it has been plugged in unknown
     plugged = state.get("pluggedT")
     self.plugged_t = None if plugged is None else float(plugged)
-    self.plugged_by = "redock" if state.get("pluggedBy") == "redock" else "dock"
+    self.plugged_by = kept_plugged_by(state)
     if self.head is not None:
       self.head.forget()
     grid = arrays.get("grid")
