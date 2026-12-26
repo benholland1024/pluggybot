@@ -113,6 +113,10 @@ FALLS = {
 SHOVE_STEP_NS, SHOVE_TRIES = 10.0, 5
 SHOVE_WAYS = {"front": (1.0, 0.0), "back": (-1.0, 0.0), "left": (0.0, 1.0), "right": (0.0, -1.0)}
 SHOVE_S, SHOVE_WAIT_S = 0.1, 3.0
+#: How long the restart holds the robots for its save to be one the served
+#: keeper would take (`_save_ready`), sim s: past it the save is taken as the
+#: world stands, and its `saved` row says what was not clean.
+SAVE_WAIT_S = 30.0
 
 
 def _end_of(name: str) -> tuple[float, float]:
@@ -314,6 +318,35 @@ def _events(me, rec, seen: int) -> int:
   return max([seen] + [r["seq"] for r in events])
 
 
+class Landing:
+  """A step hook: whether a death or a stand-up landed in the last step
+  (`continuation.Keeper.landed`'s reading: each robot's death and resets)."""
+
+  def __init__(self, lives):
+    self.lives, self.last, self.seen = lives, False, None
+
+  def __call__(self) -> None:
+    now = [(None if life.dead is None else id(life.dead), len(life.resets)) for life in self.lives]
+    self.last, self.seen = self.seen is not None and now != self.seen, now
+
+
+def _save_ready(lives, landing: Landing) -> list[str]:
+  """What keeps a save from being one the served keeper takes
+  (`continuation.Keeper`): a living body mid-move (`continuation._moving`:
+  getting up, a hand out, stepping aside), an activity part-way for a living
+  robot (`Activity.part_way`: a station's plug in a hand), a death or a
+  stand-up landed in the last step. Empty: ready."""
+  from pluggybot import continuation
+  first = lives[0]
+  living = {life.root for life in lives if life.dead is None}
+  why = [f"{life.root}: {', '.join(w)}" for life in lives
+         if life.dead is None and (w := continuation._moving(life))]
+  why += [f"{a.name}: {what}" for a in (first.activities or ()) if (what := a.part_way(first.data, living))]
+  if landing.last:
+    why.append("a death or a stand-up landed")
+  return why
+
+
 def stem(arm: str, held: str, k: int, fall: str | None = None, laps: int = 1,
          restart_after: int | None = None, charge: bool = True) -> str:
   """A flight's files' name: `long.ARM.HELD.K`, then `.fall-PLACE` or
@@ -361,7 +394,11 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   served restart carries on (`continuation`: `capture`, `write`, `read`,
   `begin`, `restore`, as `pair.run_pair` puts a save back), the chain going
   on from the next leg. Each `fall` row the lifecycle made is written at the
-  end (`fallRow`)."""
+  end (`fallRow`). A fall and a restart in one flight are refused: the
+  instrument's push is no part of a save, and the world built afresh would
+  have none."""
+  if fall and restart_after is not None:
+    raise ValueError("--fall and --restart-after fly apart: the push is the instrument's, never a save's")
   from pluggybot import continuation
   from pluggybot.humanoid.odometry import StanceOdometry
   StanceOdometry.held_by_torques = held == "torques"
@@ -394,22 +431,34 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                    (other.body.stepper, other.body.hold_routine(sr.STAND_S))], name="stand:long")
     rec = sr.Recorder(me, trace)
     _, shove = _setup(me, rec, fall)
-    last = None
+    last = landing = None
     if restart_after is not None:
       # ...where the last step began, hooked LAST, as the keeper's saves carry it
       last = continuation.LastStep(me)
+      landing = Landing([me, other])
+      me.body.step_hooks.append(landing)
       me.body.last_hooks.append(last.hook)
     given: list = []
     w0 = time.time()
     hi = None if restart_after is None else restart_after + 1
     result = _run(me, other, rec, maps, legs, given, 0, hi, shove)
     if restart_after is not None and result == "chained" and hi < len(legs):
+      # ...where the served keeper would save: held until nothing keeps it
+      # from one, `SAVE_WAIT_S` at most (`_save_ready`)
+      t_held = float(me.data.time)
+      if _save_ready([me, other], landing):
+        tick.run_many([(me.body.stepper, sr._until(me.body.hold_routine(SAVE_WAIT_S),
+                                                   lambda: not _save_ready([me, other], landing))),
+                       (other.body.stepper, tick.result(None))],
+                      name="long:save", waits=[None, lambda: other.body.hold_routine(1.0)])
+      unclean = _save_ready([me, other], landing)
       saved = out / f"{name}.world.npz"
       continuation.write(continuation.capture([me, other], me.world_fingerprint, last_step=last), saved)
       fall_rows += list(me.fall_rows)
       rec.sample()
       t_saved = float(me.data.time)
-      trace.write(e="saved", t=rec.now(), simT=round(t_saved, 4))
+      trace.write(e="saved", t=rec.now(), simT=round(t_saved, 4), heldS=round(t_saved - t_held, 3),
+                  clean=not unclean, why=unclean)
       # ...the trace's clock and fall count go on from the first world's
       clock0, falls0 = rec.t0, rec.falls0
       del me, other, rec, last
@@ -673,6 +722,8 @@ def main() -> None:
   watched()
   if args.out is None:
     ap.error("--out DIR")
+  if args.restart_after is not None and any(args.fall):
+    ap.error("--fall and --restart-after fly apart")
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
   jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge)
