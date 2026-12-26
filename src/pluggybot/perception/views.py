@@ -381,7 +381,9 @@ class Placer:
     self.memory = Memory()
     self.rng = rng
     #: the belief's walk (jumps left out, `JUMP_M`), the next query's, and
-    #: the walk at the last station fix (the views since are moved with it)
+    #: the walk where its dead reckoning last began afresh -- a station's fix,
+    #: a stand-up, an accepted re-placing, a fall -- the views since alone
+    #: moved and re-anchored at a fix (`fixed`)
     self.walk, self.next_query, self.fixed_walk = 0.0, 0.0, 0.0
     self.last_xy: tuple | None = None
     #: the jumps its belief made (a fix, a warp, a re-placing), which end an
@@ -389,8 +391,9 @@ class Placer:
     self.jumps = 0
     #: the walk at which the belief was as good as last made right
     #: (`anchor_m` = walk - this; -inf, nothing has placed it since a fall),
-    #: and this at the fall (put back where the walls' window places it)
-    self.anchor_at, self.fall_anchor_at = 0.0, None
+    #: and this and `fixed_walk` at the fall (put back where the walls'
+    #: window places it)
+    self.anchor_at, self.fall_anchor_at, self.fall_fixed_walk = 0.0, None, None
     #: the ask in flight: (kind, asked at, falls then, jumps then), and where the camera
     #: stood at each step since (a capture's time keys it)
     self.asked: tuple | None = None
@@ -428,22 +431,28 @@ class Placer:
     return self.plan.gain_m <= 0 or math.isfinite(self.anchor_at)
 
   def put_right(self) -> None:
-    """The belief made right (a station's fix, a stand-up): anchor 0."""
-    self.anchor_at, self.fall_anchor_at = self.walk, None
+    """The belief made right (a station's fix, a stand-up): anchor 0, and
+    its dead reckoning begun afresh."""
+    self.anchor_at, self.fall_anchor_at, self.fall_fixed_walk = self.walk, None, None
+    self.fixed_walk = self.walk
 
   def unanchor(self) -> None:
     """A fall: nothing places the belief till a fix, a stand-up, a view or
     the walls' window (`placed_again`), back to its anchor at THIS fall: one
     it lay unplaced at stays unplaced (a window bound, or none opened, left
     the map laid since at that belief)."""
-    self.fall_anchor_at = self.anchor_at if math.isfinite(self.anchor_at) else None
-    self.anchor_at = -math.inf
+    held = math.isfinite(self.anchor_at)
+    self.fall_anchor_at = self.anchor_at if held else None
+    self.fall_fixed_walk = self.fixed_walk if held else None
+    self.anchor_at, self.fixed_walk = -math.inf, self.walk
 
   def placed_again(self) -> None:
     """The walls' window after a fall placed the belief onto the map laid
-    before it: no better than it was at the fall."""
+    before it: no better than it was at the fall, its dead reckoning joined
+    up again."""
     if not math.isfinite(self.anchor_at) and self.fall_anchor_at is not None:
-      self.anchor_at, self.fall_anchor_at = self.fall_anchor_at, None
+      self.anchor_at, self.fixed_walk = self.fall_anchor_at, self.fall_fixed_walk
+      self.fall_anchor_at = self.fall_fixed_walk = None
 
   def want(self, at: tuple) -> str | None:
     """What to ask for with the camera believed at `at`: `lay` (a pair, no
@@ -502,7 +511,7 @@ class Placer:
         if why == "ok":
           entry["move"] = [float(move[0]), float(move[1])]
           # ...the belief now as good as the view it matched
-          self.anchor_at = seen.walk - best.view.anchor
+          self.anchor_at, self.fixed_walk = seen.walk - best.view.anchor, seen.walk
           anchor = best.view.anchor
       self._count(f"query:{why}")
     if kind in ("lay", "both") and self._lays():
@@ -553,7 +562,7 @@ class Placer:
     self.memory.forget()
     self.walk = self.next_query = self.fixed_walk = 0.0
     self.last_xy, self.asked, self.seen, self.jumps = None, None, {}, 0
-    self.anchor_at, self.fall_anchor_at = 0.0, None
+    self.anchor_at, self.fall_anchor_at, self.fall_fixed_walk = 0.0, None, None
 
   # ---- a restart (#345) -------------------------------------------------
 
@@ -564,7 +573,7 @@ class Placer:
              "fixedWalk": self.fixed_walk, "lastXY": None if self.last_xy is None else list(self.last_xy),
              "jumps": self.jumps,
              "anchorAt": self.anchor_at if math.isfinite(self.anchor_at) else None,
-             "fallAnchorAt": self.fall_anchor_at,
+             "fallAnchorAt": self.fall_anchor_at, "fallFixedWalk": self.fall_fixed_walk,
              "asked": None if self.asked is None else list(self.asked),
              "seen": [[t, s.R.tolist(), s.p.tolist(), list(s.body), s.walk] for t, s in self.seen.items()],
              "counts": dict(self.counts), "rng": self.rng.bit_generator.state}
@@ -590,6 +599,7 @@ class Placer:
     a_at = state.get("anchorAt", 0.0)
     self.anchor_at = -math.inf if a_at is None else float(a_at)
     self.fall_anchor_at = state.get("fallAnchorAt")
+    self.fall_fixed_walk = state.get("fallFixedWalk")
     self.asked = None if a is None else (str(a[0]), float(a[1]), int(a[2]), int(a[3]))
     self.seen = {float(t): Seen(np.array(R), np.array(p), tuple(b), float(w)) for t, R, p, b, w in state["seen"]}
     self.counts = dict(state["counts"])

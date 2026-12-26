@@ -235,12 +235,69 @@ def test_a_fix_moves_the_views_since_the_last_fix_by_their_share_of_the_walk():
   assert pl.memory.candidates((10.0, 0.8, 0.0), 0.0) == [last]
 
 
+def _fix_after(pl, walk=10.0):
+  """A fix at `walk` that moves the belief 0.8 m to its left: each view's
+  move and anchor after it."""
+  pl.walk = walk
+  pl.fixed((walk, 0.0, 0.0), (walk, 0.8, 0.0))
+  return [(round(float(v.p[1]), 4), v.anchor) for v in pl.memory.views]
+
+
+# ...the fix's share and its walk back bound a view only along unbroken dead
+# reckoning: laid before a stand-up, a re-placing or a fall, a view keeps its own
+
+def test_a_stand_up_begins_the_fixs_spread_afresh():
+  pl = _placer()
+  pl.memory.views = [_view(8.0, 0.0, 0.0, walked=8.0, anchor=8.0)]
+  pl.walk = 9.0
+  pl.put_right()                                          # a stand-up, put right at its start
+  pl.memory.views.append(_view(1.0, 0.0, 0.0, walked=9.5, anchor=0.5))
+  assert _fix_after(pl) == [(0.0, 8.0), (0.4, 0.5)]
+
+
+def test_an_accepted_re_placing_begins_the_fixs_spread_afresh(monkeypatch):
+  pl = _placer()
+  pl.memory.views = [_view(8.0, 0.0, 0.0, walked=8.0, anchor=8.0)]
+  best = _try(_view(0.0, 0.0, 0.0, walked=1.0, anchor=1.0), 40, 4, 0.01, 0.0, 0.0)
+  monkeypatch.setattr(pl.memory, "place", lambda g, lens, at, z, pitch, below=math.inf: (best, "ok", [best]))
+  monkeypatch.setattr(V, "grey", lambda img, rng: img)
+  pl.walk = 9.5
+  pl.asked = ("query", 0.0, 0, 0)
+  assert "move" in pl.got({"L": np.zeros((4, 4, 3), np.uint8)}, _seen(walk=9.0))
+  assert pl.fixed_walk == 9.0                             # ...from the capture
+  assert _fix_after(pl) == [(0.0, 8.0)]
+
+
+def test_a_fall_begins_the_fixs_spread_afresh():
+  pl = _placer()
+  pl.memory.views = [_view(8.0, 0.0, 0.0, walked=8.0, anchor=8.0)]
+  pl.walk = 9.0
+  pl.unanchor()                                           # a fall no window places
+  assert _fix_after(pl) == [(0.0, 8.0)]
+
+
+def test_a_window_that_places_it_after_a_fall_puts_the_fixs_spread_back():
+  pl = _placer()
+  pl.memory.views = [_view(8.0, 0.0, 0.0, walked=8.0, anchor=8.0)]
+  pl.walk = 9.0
+  pl.unanchor()
+  pl.placed_again()                                       # onto the map laid before the fall
+  assert _fix_after(pl) == [(0.64, 2.0)]
+  pl.memory.views = [_view(18.0, 0.0, 0.0, walked=18.0, anchor=8.0)]
+  pl.walk = 19.0
+  pl.unanchor()
+  pl.walk = 19.5
+  pl.unanchor()                                           # ...never after a fall it lay unplaced at
+  pl.placed_again()
+  assert _fix_after(pl, 20.0) == [(0.0, 8.0)]
+
+
 def test_the_views_ride_a_restart_and_a_true_death_forgets_them():
   pl = _placer()
   pl.memory.views = [_view(1.0, 2.0, 30.0, walked=3.0, n=12), _view(4.0, 5.0, -60.0, walked=7.0, n=9)]
   pl.walk, pl.next_query, pl.fixed_walk, pl.jumps = 7.5, 8.0, 2.0, 3
   pl.memory.views[1].anchor = 4.25
-  pl.anchor_at, pl.fall_anchor_at = 1.5, 0.5
+  pl.anchor_at, pl.fall_anchor_at, pl.fall_fixed_walk = 1.5, 0.5, 0.25
   pl.asked, pl.seen = ("query", 4.0, 1, 3), {4.0: _seen(1.0, 2.0)}
   pl.rng.random(5)
   state, arrays = pl.kept_state()
@@ -252,12 +309,13 @@ def test_the_views_ride_a_restart_and_a_true_death_forgets_them():
     for f in ("uv", "des", "X", "R", "p"):
       assert np.array_equal(getattr(a, f), getattr(b, f))
     assert (a.walked, a.anchor) == (b.walked, b.anchor)
-  assert (back.anchor_at, back.fall_anchor_at) == (1.5, 0.5)
+  assert (back.anchor_at, back.fall_anchor_at, back.fall_fixed_walk) == (1.5, 0.5, 0.25)
   assert back.seen[4.0].p == pytest.approx(pl.seen[4.0].p)
   pl.unanchor()
   state, arrays = pl.kept_state()
   back.restore_kept(state, {k: np.array(v) for k, v in arrays.items()})
   assert back.anchor_m == math.inf and back.fall_anchor_at == 1.5
+  assert (back.fixed_walk, back.fall_fixed_walk) == (7.5, 2.0)
   back.forget()
   assert back.memory.views == [] and back.walk == 0.0 and back.anchor_m == 0.0
 
