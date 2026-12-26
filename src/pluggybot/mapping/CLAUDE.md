@@ -246,9 +246,14 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ **The belief moves only along a way the fit fixes** (`Window._judge`:
   the peak's spread under `TIGHT_SD_M`, no rival over `RIVAL_SHARE` further
   than `RIVAL_AXIS_M` along it, `MIN_ON_WALLS` points on walls, the best not
-  at the window's edge), as a `relocated` belief event -- the LIDAR's word on
-  the wire, never a new one; the heading is the walls' (`walls.py`), never
-  the fit's.
+  on the search square's edge, whatever way is judged), as a `relocated`
+  belief event -- the LIDAR's word on the wire, never a new one; the heading
+  is the walls' (`walls.py`), never the fit's, and a walls turn while a
+  window is open turns its gathered points with the belief
+  (`Window.turned`). ⚠ An untypical get-up leaves the belief where the fall
+  began and searches round the move (`Window.seed`, spent along each way
+  fixed): searched round the belief, its 1.44 m left-over lay past the
+  window.
 - ⚠ **The get-up's move (`GETUP_M`) is a measured constant of a back fall's
   get-up**, applied only where `placing.typical` reads the get-up as that
   kind off the robot's own IMU and clock (`_fallen_at`, set in `_fell`),
@@ -256,11 +261,13 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ It closes when both ways are fixed, at a station's look (one that agrees,
   `HumanoidBody._fix_at`'s no-move branch; one that moves the belief, through
   `forget_map`), or at its bound (`BOUND_M`, `BOUND_S`), and the map is laid
-  again. A second fall opens it afresh.
+  again. A second fall closes it (`fell`) and opens it afresh. ⚠ None opens
+  over a map with fewer wall cells round it than `MIN_ON_WALLS` (the move
+  still applies): it could only end at the bound, the map held for nothing.
 - ⚠ The window and the fall it read ride a restart (`placing`,
   `placingPoints`, `fallenAt`), restored only with the map it fits to, its
-  field laid out round where it opened (`fieldAt`): laid round a moved centre
-  it fits otherwise.
+  field laid out round where it opened (`fieldAt`) and its `seed`: laid round
+  a moved belief it fits otherwise.
 
 ## Walking into the unknown, and places
 

@@ -897,8 +897,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     count), and a window opened round where that puts it -- the typical's
     narrow, any other's wide round the move -- in which its frames are fitted
     to the map the fall left, and none laid in, until both ways are fixed, a
-    station fixes it, or the bound (`_placing_step`). A second fall opens it
-    afresh."""
+    station fixes it, or the bound (`_placing_step`); none where that map
+    holds too little wall round it to fit (`placing.MIN_ON_WALLS`). A second
+    fall closes one open and opens it afresh."""
+    self._close_placing("fell")
     t, (x, y, th) = float(self.data.time), self.pose
     fell = self._fallen_at
     seconds = t - fell[0] if fell else math.inf
@@ -914,11 +916,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._set_pose(x + dx, y + dy, th)
       x, y = x + dx, y + dy
     entry["after"] = [round(x, 4), round(y, 4)]
+    win = placing.Window(self.grid, (x, y), placing.TYPICAL_HALF_M if kind else placing.WIDE_HALF_M,
+                         t, self.walked_m, seed=(0.0, 0.0) if kind else (dx, dy))
+    entry["walls"] = win.walls
     self.placing_log.append(entry)
-    centre = (x, y) if kind else (x + dx, y + dy)
-    self.placing = placing.Window(self.grid, centre,
-                                  placing.TYPICAL_HALF_M if kind else placing.WIDE_HALF_M,
-                                  t, self.walked_m)
+    self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
 
   def _placing_step(self, points: np.ndarray) -> None:
     """A level frame's wall points into the open window, at the belief; a
@@ -939,8 +941,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         fixed = [e for e, _, _, f in fit.ways if f]
         if fixed:
           self._set_pose(x + float(d[0]), y + float(d[1]), th)
-          win.moved(d)
-          win.fixed.extend(fixed)
+          win.placed(d, fixed)
           self.belief_event("relocated", (x, y, th), inliers=int(fit.n))
         self.placing_log.append({
           "t": round(t, 3), "kind": "fit", "n": int(fit.n), "score": round(float(fit.score), 4),
@@ -2134,6 +2135,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k), th, float(self._frame_t))
     if seen.turn:
       self.odo.correct(x, y, th + seen.turn)
+      if self.placing is not None:
+        self.placing.turned(seen.turn)
       if abs(seen.turn) >= WALLS_TOLD_RAD:
         self.belief_event("walls", (x, y, th), turnDeg=round(math.degrees(seen.turn), 2),
                           gateDeg=round(math.degrees(seen.gate), 2), runM=round(seen.length, 2))

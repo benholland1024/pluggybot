@@ -103,10 +103,59 @@ def test_the_bound_and_the_fit_clock():
   assert not w.due(10.0 + placing.FIT_EVERY_S - 0.01) and w.due(10.0 + placing.FIT_EVERY_S)
 
 
-def test_the_window_comes_back_from_its_kept_state_and_fits_the_same():
+def test_the_wide_window_searches_round_its_seed_not_round_the_belief():
+  """An untypical get-up: the body 1.7 m east and 0.6 m south of the belief,
+  past the wide window's 1.5 m round the belief, but within it round the
+  seed (the get-up's measured move, 1.5 m east, 0.5 m south): both ways
+  fixed, and the correction is the whole offset, seed and all."""
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.WIDE_HALF_M, 0.0, 0.0, seed=(1.5, -0.5))
+  w.add(_seen(CORNER, (-1.7, 0.6)))
+  fit = w.fit(1.0)
+  assert fit is not None and all(f for *_, f in fit.ways), fit.ways
+  assert np.allclose(fit.correction(), (1.7, -0.6), atol=0.051), fit.correction()
+
+
+def test_a_way_placed_spends_the_seed_along_it_and_keeps_it_across():
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.WIDE_HALF_M, 0.0, 0.0, seed=(1.5, -0.5))
+  w.add(_seen(CORNER, (0.0, 0.0))[:10])
+  pts = w.points.copy()
+  w.placed(np.array([1.6, 0.0]), [np.array([1.0, 0.0])])
+  assert np.allclose(w.seed, (0.0, -0.5)) and np.allclose(w.centre, (6.6, 5.0))
+  assert np.allclose(w.points, pts + (1.6, 0.0)) and len(w.fixed) == 1
+
+
+def test_a_best_on_the_squares_edge_fixes_no_way():
+  """A peak tight across a ridge running diagonally, its top past the
+  search's x edge: the best on the edge is 0.20 m south of the top, and the
+  spread there is one cell. Judged along the edge's own way (y), its
+  projection is inside the window, but it is cut short: no way is fixed."""
+  w = placing.Window(_grid([]), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  res = w.grid.resolution
+  k = int(round(w.half_m / res))
+  offs = (np.arange(2 * k + 1) - k) * res
+  gy, gx = np.meshgrid(offs, offs, indexing="ij")
+  top = np.array([0.60, -0.05])
+  along, across = np.array([1.0, 1.0]) / math.sqrt(2.0), np.array([1.0, -1.0]) / math.sqrt(2.0)
+  d = np.stack([gx - top[0], gy - top[1]], axis=-1)
+  per = np.exp(-0.5 * ((d @ along) / 0.30) ** 2 - 0.5 * ((d @ across) / 0.03) ** 2)
+  best = float(per.max())
+  fit = w._judge(per, best, 0.0, 200, k, res)
+  assert math.isclose(fit.offset[0], w.half_m) and abs(fit.offset[1] - top[1]) > 0.15, fit.offset
+  assert best * 200 >= placing.MIN_ON_WALLS and all(sd < placing.TIGHT_SD_M for _, sd, _, _ in fit.ways)
+  assert not any(f for *_, f in fit.ways), fit.ways
+
+
+def test_a_turned_window_turns_its_points_about_the_belief():
   w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w.points = np.array([[7.0, 5.0], [5.0, 3.0]])
+  w.turned(math.pi / 2)
+  assert np.allclose(w.points, [[5.0, 7.0], [7.0, 5.0]])
+
+
+def test_the_window_comes_back_from_its_kept_state_and_fits_the_same():
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0, seed=(0.05, -0.1))
   w.add(_seen(CORNER, (-0.30, 0.20)))
-  w.moved(np.array([0.1, -0.05]))
+  w.placed(np.array([0.1, -0.05]), [])
   state, arrays = w.kept_state()
   back = placing.Window.from_kept(w.grid, state, arrays)
   a, b = w.fit(2.0), back.fit(2.0)
@@ -204,6 +253,7 @@ def test_nothing_is_laid_while_a_window_is_open(mi):
 
 
 def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_window(mi):
+  _corner_round(mi)
   x, y, th = mi.pose
   t = float(mi.data.time)
   fell_heading = th + math.radians(100.0)
@@ -212,11 +262,12 @@ def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_wind
   dx, dy = placing.getup_move(fell_heading)
   assert np.allclose(mi.pose[:2], (x + dx, y + dy)) and mi.pose[2] == th
   assert mi.placing.half_m == placing.TYPICAL_HALF_M
-  assert np.allclose(mi.placing.centre, (x + dx, y + dy))
+  assert np.allclose(mi.placing.centre, (x + dx, y + dy)) and not mi.placing.seed.any()
   assert mi.placing_log[-1]["kind"] == "open" and mi.placing_log[-1]["typical"]
 
 
 def test_any_other_get_up_leaves_the_belief_and_opens_the_wide_window_round_the_move(mi):
+  _corner_round(mi)
   x, y, th = mi.pose
   t = float(mi.data.time)
   fell_heading = th + math.radians(100.0)
@@ -225,7 +276,49 @@ def test_any_other_get_up_leaves_the_belief_and_opens_the_wide_window_round_the_
   dx, dy = placing.getup_move(fell_heading)
   assert mi.pose == (x, y, th)
   assert mi.placing.half_m == placing.WIDE_HALF_M
-  assert np.allclose(mi.placing.centre, (x + dx, y + dy))
+  assert np.allclose(mi.placing.centre, (x, y)) and np.allclose(mi.placing.seed, (dx, dy))
+  assert np.allclose(mi.placing.field_at, (x + dx, y + dy))
+
+
+def test_a_get_up_over_a_map_with_too_little_wall_opens_no_window(mi):
+  """The map blank round it (a station's fix dropped it, say): the get-up's
+  move still, but no window, and its frames laid in as before."""
+  x, y, th = mi.pose
+  t = float(mi.data.time)
+  fell_heading = th + math.radians(100.0)
+  mi._fallen_at = (t - 2.2, fell_heading, -150.0)
+  mi._open_placing()
+  dx, dy = placing.getup_move(fell_heading)
+  assert np.allclose(mi.pose[:2], (x + dx, y + dy))
+  assert mi.placing is None and mi.placing_log[-1]["kind"] == "open" and mi.placing_log[-1]["walls"] == 0
+
+
+def test_a_second_fall_closes_the_window_open_and_opens_another(mi):
+  _corner_round(mi)
+  t = float(mi.data.time)
+  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, t - 5.0, mi.walked_m)
+  first = mi.placing
+  mi._fallen_at = (t - 6.0, mi.pose[2], -150.0)
+  mi._open_placing()
+  assert [e["kind"] for e in mi.placing_log[-2:]] == ["close", "open"]
+  assert mi.placing_log[-2]["why"] == "fell" and mi.placing is not first
+
+
+def test_a_walls_turn_while_the_window_is_open_turns_its_points(mi, monkeypatch):
+  """`_walls_turn`: the heading turned by the walls, and the points the old
+  heading placed turned with it, about the belief."""
+  from types import SimpleNamespace as NS
+
+  from pluggybot.humanoid import mission as hmission
+  x, y, th = mi.pose
+  mi.placing = placing.Window(mi.grid, (x, y), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  mi.placing.points = np.array([[x + 2.0, y]])
+  monkeypatch.setattr(mi, "walls", NS(held=lambda bias: None,
+                                      see=lambda *a: NS(turn=0.02, gate=0.0, length=1.0)))
+  monkeypatch.setattr(hmission.walls, "faces", lambda *a, **kw: None)
+  mi._walls_turn(np.zeros((0, 3)))
+  assert math.isclose(mi.pose[2], th + 0.02, abs_tol=1e-9)
+  assert np.allclose(mi.placing.points, [[x + 2.0 * math.cos(0.02), y + 2.0 * math.sin(0.02)]])
 
 
 def test_a_frame_of_a_corner_places_the_belief_and_closes_the_window(mi, monkeypatch):
@@ -269,9 +362,9 @@ def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   x, y, th = mi.pose
   mi._fallen_at = (1.5, 0.25, -147.5)
   mi.placing = placing.Window(mi.grid, (x + 0.1, y), placing.WIDE_HALF_M, 3.0, 1.25,
-                              fixed=[(1.0, 0.0)], last_fit_t=4.0)
+                              fixed=[(1.0, 0.0)], last_fit_t=4.0, seed=(-0.5, 0.3))
   mi.placing.add(_seen(walls, (0.1, 0.0))[:400])
-  mi.placing.moved(np.array([0.30, -0.20]))
+  mi.placing.placed(np.array([0.30, -0.20]), [])
   was = mi.placing
   state, arrays = mi.kept_state()
   want = mi.placing.kept_state()

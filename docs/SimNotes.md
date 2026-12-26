@@ -17315,10 +17315,14 @@ the fall left (a correlation over offsets on the map's cells and headings
 within 2 deg, each wall point weighted by its distance to a wall cell). The
 belief moves only along a way the fit fixes: the peak's spread along it
 under 0.10 m, no second peak at 0.8 of the best further than 0.20 m along
-it, at least 50 points on walls -- a corridor fixes its width, never its
-length -- as a `relocated` belief event. It closes once both ways are fixed,
-at a station's look (agreeing, or the fix that drops the map), or at its
-bound (10 m walked or 60 s), and the map is laid again.
+it, at least 50 points on walls, the best not on the search's edge -- a
+corridor fixes its width, never its length -- as a `relocated` belief event.
+A turn of the heading by the walls turns the points gathered so far with
+it. It closes once both ways are fixed, at a station's look (agreeing, or
+the fix that drops the map), at its bound (10 m walked or 60 s), or at a
+second fall, which opens another; and the map is laid again. None opens
+where the map round the robot holds fewer than 50 wall cells (a fix just
+dropped it): nothing there to fit to.
 
 The get-up from a fall backward is nearly one move: in the frame of the
 heading at the count it ends 0.67 m behind and 0.27 m left on the 47 of 60
@@ -17326,8 +17330,8 @@ falls that stood within 2.6 s, turned 70-125 deg clockwise and leant back
 by the IMU, and less that move 0.10 m is left at the median (0.19 worst);
 the other 13 struggled or fell another way and are left 0.30-1.44 m. So a
 typical get-up moves the belief by that move at the stand, and the window
-searches 0.40 m round it; any other searches 1.50 m round the move and
-moves nothing until a fit does. The move is a measured constant of this
+searches 0.40 m round it; any other leaves the belief, searches 1.50 m
+round where the move would put it, and moves nothing until a fit does. The move is a measured constant of this
 body's get-up from a back fall, gated on the get-up being of that kind by
 what the robot itself reads.
 
