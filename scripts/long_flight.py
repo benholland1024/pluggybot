@@ -93,18 +93,24 @@ TRUE_TOP_M = 0.05
 OFF_M, COPY_M = 0.15, 0.60
 #: Where the instrument fells the robot (`--fall`, #837 lane C task 4): on
 #: walk leg NAME, the step its TRUTH first crosses the gate (a segment, m), a
-#: shove toward WAY in the robot's own frame, NS N*s (`humanoid_spike.shove`'s:
-#: a force at its root for `SHOVE_S`) -- and where the body's watch counts no
-#: fall within `SHOVE_WAIT_S`, the next of `SHOVE_TRIES`. The instrument's, as
-#: the judge is: nothing the robot reads. Each place on both stacks' walks in
-#: c70-legs. MEASURED (smoke, k 0, cameras): front 55 at the door, walking,
-#: fells nothing; left 70 fells it.
+#: push toward WAY in the robot's own frame, NS N*s, HIGH ON THE TRUNK (at the
+#: shoulders' middle, so the body tips over its feet: a force at the root
+#: slid it 0.7 m before the fall was counted, as no served fall does) -- and
+#: where the body's watch counts no fall within `SHOVE_WAIT_S`, the same way
+#: `SHOVE_STEP_NS` harder, `SHOVE_TRIES` in all. The instrument's, as the
+#: judge is: nothing the robot reads. Each place on both stacks' walks in
+#: c70-legs. MEASURED (C71's smokes, cameras, one push a flight from a few
+#: metres before each gate): back 60 fells the body at all three, counted
+#: 0.56-0.64 s after the push with the belief 0.13-0.19 m off by then; back 50
+#: fells nothing at the door; a side push fells it at 30 (door, open) or 45
+#: (lane) but staggers it 1.6-2.1 s first, the belief 0.65-0.99 m off at the
+#: count (its catching steps slide, which the legs' count cannot see).
 FALLS = {
-  "door": ("s_store", ((16.6, 1.5), (16.6, 4.5)), "left", 70.0),     # just inside the facility's west door
-  "lane": ("d_shop", ((13.0, -4.0), (16.0, -4.0)), "right", 70.0),   # the street, by the facility's west wall
-  "open": ("s_park", ((5.0, -20.0), (5.0, -14.0)), "left", 70.0),    # the park: walls 5 m off and more
+  "door": ("s_store", ((16.6, 1.5), (16.6, 4.5)), "back", 60.0),     # just inside the facility's west door
+  "lane": ("d_shop", ((13.0, -4.0), (16.0, -4.0)), "back", 60.0),    # the street, by the facility's west wall
+  "open": ("s_park", ((5.0, -20.0), (5.0, -14.0)), "back", 60.0),    # the park: walls 5 m off and more
 }
-SHOVE_TRIES = (("back", 80.0), ("right", 90.0), ("left", 100.0), ("front", 110.0))
+SHOVE_STEP_NS, SHOVE_TRIES = 10.0, 5
 SHOVE_WAYS = {"front": (1.0, 0.0), "back": (-1.0, 0.0), "left": (0.0, 1.0), "right": (0.0, -1.0)}
 SHOVE_S, SHOVE_WAIT_S = 0.1, 3.0
 
@@ -115,10 +121,12 @@ def _end_of(name: str) -> tuple[float, float]:
   return tuple(sr.ROUTES[name].end)
 
 
-def lapped(laps: int) -> tuple:
+def lapped(laps: int, charge: bool = True) -> tuple:
   """The chain `laps` times on one kept map (`--laps`): the explore once,
-  then every later leg again from home."""
-  return LEGS + LEGS[1:] * (laps - 1)
+  then every later leg again from home -- with no charge leg, and so no
+  station's fix, where `charge` is False (`--no-charge`)."""
+  legs = LEGS if charge else tuple(x for x in LEGS if x[0] != "charge")
+  return legs + legs[1:] * (laps - 1)
 
 
 def _crossed(p, q, a, b) -> bool:
@@ -131,20 +139,31 @@ def _crossed(p, q, a, b) -> bool:
 
 class Shove:
   """The instrument's fall (`FALLS`), a step hook: armed on its leg
-  (`leg_began`), it pushes the robot's root once the truth crosses the
-  gate, `SHOVE_S` long, and again with the next of `SHOVE_TRIES` every
-  `SHOVE_WAIT_S` the body's watch counts no fall; a `shove` row each, with
-  the truth and the belief, and `fellAfter` once it fell."""
+  (`leg_began`), it pushes the robot's trunk at its shoulders' middle once
+  the truth crosses the gate, `SHOVE_S` long, and again `SHOVE_STEP_NS`
+  harder every `SHOVE_WAIT_S` the body's watch counts no fall; a `shove`
+  row each, with the truth and the belief, and `fellAfter` once it fell."""
 
   def __init__(self, me, rec, place: str):
     self.me, self.rec, self.place = me, rec, place
     self.leg, self.gate, way, ns = FALLS[place]
-    self.tries = [(way, ns), *SHOVE_TRIES]
-    self.root = me.model.body(me.root).id
+    self.tries = [(way, ns + SHOVE_STEP_NS * j) for j in range(SHOVE_TRIES)]
+    pre = me.body.handle.prefix
+    self.trunk = me.model.body(pre + "waist_yaw_link").id
+    self.shoulders = [me.model.body(pre + f"{s}_shoulder_pitch_link").id for s in ("left", "right")]
     self.armed, self.left, self.prev, self.n, self.next_t, self.falls0 = False, 0, None, 0, None, None
+    self.f = np.zeros(3)
 
   def leg_began(self, name: str) -> None:
     self.armed, self.prev = self.n == 0 and name == self.leg, None
+
+  def _apply(self) -> None:
+    """The push's force on the trunk and its moment about the trunk's centre
+    of mass, from the shoulders' middle as it stands this step."""
+    d = self.me.data
+    at = d.xpos[self.shoulders].mean(axis=0)
+    d.xfrc_applied[self.trunk, :3] = self.f
+    d.xfrc_applied[self.trunk, 3:] = np.cross(at - d.xipos[self.trunk], self.f)
 
   def _push(self) -> None:
     way, ns = self.tries[self.n]
@@ -153,7 +172,8 @@ class Shove:
     bx, by, bth = self.me.body.pose
     u, f = SHOVE_WAYS[way], ns / SHOVE_S
     c, s = math.cos(th), math.sin(th)
-    self.me.data.xfrc_applied[self.root, :3] = [f * (c * u[0] - s * u[1]), f * (s * u[0] + c * u[1]), 0.0]
+    self.f = np.array([f * (c * u[0] - s * u[1]), f * (s * u[0] + c * u[1]), 0.0])
+    self._apply()
     self.left = int(round(SHOVE_S / self.me.model.opt.timestep))
     self.next_t = float(self.me.data.time) + SHOVE_WAIT_S
     self.rec.trace.write(e="shove", t=self.rec.now(), place=self.place, way=way, ns=ns, n=self.n,
@@ -163,8 +183,10 @@ class Shove:
   def __call__(self) -> None:
     if self.left:
       self.left -= 1
-      if not self.left:
-        self.me.data.xfrc_applied[self.root, :3] = 0.0
+      if self.left:
+        self._apply()
+      else:
+        self.me.data.xfrc_applied[self.trunk] = 0.0
       return
     if self.next_t is not None:
       if self.me.body.falls != self.falls0:
@@ -227,7 +249,7 @@ def _chain(me, rec, maps: dict, legs: tuple, given: list, lo: int = 0, hi: int |
       tx, ty, _ = me.body.true_pose()
       budget = max(budget, _budget((tx, ty), end))
     given.append(budget)
-    lap = 0 if i < len(LEGS) else 1 + (i - len(LEGS)) // (len(LEGS) - 1)
+    lap = sum(1 for _, n in legs[:i] if n == "home")
     rec.trace.write(e="leg", i=i, kind=kind, name=name, lap=lap, t=rec.now(), budgetS=round(budget, 1))
     words, result = "", "budget"
     try:
@@ -293,10 +315,10 @@ def _events(me, rec, seen: int) -> int:
 
 
 def stem(arm: str, held: str, k: int, fall: str | None = None, laps: int = 1,
-         restart_after: int | None = None) -> str:
+         restart_after: int | None = None, charge: bool = True) -> str:
   """A flight's files' name: `long.ARM.HELD.K`, then `.fall-PLACE` or
-  `.lapsN` (`rI`: restarted after leg I)."""
-  tag = (f".fall-{fall}" if fall else "") + (f".laps{laps}" if laps > 1 else "")
+  `.lapsN` (`nc`: no charge leg; `rI`: restarted after leg I)."""
+  tag = (f".fall-{fall}" if fall else "") + (f".laps{laps}" if laps > 1 else "") + ("" if charge else "nc")
   return f"long.{arm}.{held}.{k}{tag}" + (f"r{restart_after}" if restart_after is not None else "")
 
 
@@ -328,7 +350,8 @@ def _run(me, other, rec, maps, legs, given, lo, hi, shove):
 
 
 def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques",
-        fall: str | None = None, laps: int = 1, restart_after: int | None = None) -> pathlib.Path:
+        fall: str | None = None, laps: int = 1, restart_after: int | None = None,
+        charge: bool = True) -> pathlib.Path:
   """One flight: the trace and its maps (the module's doc); `legs` the
   first of the chain (all of them, but to try the instrument); `held` the
   planted sole's corner the cameras' odometry holds: `torques`, nearest its
@@ -343,7 +366,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   from pluggybot.humanoid.odometry import StanceOdometry
   StanceOdometry.held_by_torques = held == "torques"
   noise = f"long/{k}"
-  name = stem(arm, held, k, fall, laps, restart_after)
+  name = stem(arm, held, k, fall, laps, restart_after, charge)
   path = out / f"{name}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
@@ -356,7 +379,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "budgetS": budget, "legs": [list(x) for x in legs], "legBudgetsS": [round(b, 1) for b in legs_s],
                     "chargeHoldS": CHARGE_HOLD_S, "standS": sr.STAND_S, "sampleS": sr.SAMPLE_S,
                     "fall": None if not fall else dict(zip(("leg", "gate", "way", "ns"), FALLS[fall])),
-                    "laps": laps, "restartAfter": restart_after,
+                    "laps": laps, "restartAfter": restart_after, "charge": charge,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"]})
   maps: dict = {}
   wall0 = time.time()
@@ -430,9 +453,9 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
 
 
 def _job(args) -> None:
-  arm, k, out, n, held, fall, laps, restart_after = args
-  legs = lapped(laps)
-  path = fly(arm, k, pathlib.Path(out), legs[:n] if n else legs, held, fall, laps, restart_after)
+  arm, k, out, n, held, fall, laps, restart_after, charge = args
+  legs = lapped(laps, charge)
+  path = fly(arm, k, pathlib.Path(out), legs[:n] if n else legs, held, fall, laps, restart_after, charge)
   end = None
   with gzip.open(path, "rt") as f:
     for line in f:
@@ -640,6 +663,7 @@ def main() -> None:
   ap.add_argument("--laps", type=int, default=1, help="the chain this many times on one kept map")
   ap.add_argument("--restart-after", type=int, default=None, metavar="I",
                   help="save the world after leg I's end and carry on from it in a world built afresh")
+  ap.add_argument("--no-charge", action="store_true", help="no charge leg, so no station's fix (with --laps)")
   ap.add_argument("--score", metavar="DIR", help="score DIR's flights against the truth")
   args = ap.parse_args()
   if args.score:
@@ -651,7 +675,7 @@ def main() -> None:
     ap.error("--out DIR")
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after)
+  jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge)
           for k in args.k for f in args.fall for a in args.arm for h in args.held]
   if args.jobs <= 1:
     for j in jobs:
