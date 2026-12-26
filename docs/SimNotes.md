@@ -17138,47 +17138,51 @@ every posture). Under "lidar" nothing reads any of it.
   1.21 m: both robots then held face to face, head-on 4/6 -> 1/6), and an
   observer with a wrong heading (one that fell) never sees a walking robot's
   offset hold (fallen_hall's sightings under 1.5 m: 155 -> 0).
-- **A taught track and a far body** (`PeerTrack.bar`: a body's width, 0.54
-  m, `RETEACH_JUMP_M`, and the doubt the gate grew by since the sighting --
-  always 0.06 m inside the gate's rim, where a placement pushed 0.10 m on
-  along the ray can lie; B50): a taught track, not loose, learns nothing
-  from a body found farther than that from where it places it -- that body
-  is kept off the map unseen, and so is what stands round the place, as a
-  frame that missed it keeps it -- unless this robot's own belief is still
-  being placed after its fall (lane C's placing window); one that holds the
-  place the track was taught at (within 0.3 m) three frames running while
-  its word walked away (`held_still`, a first sighting's still-thing test)
-  drops the offset. Before it a taught track was taught again by any one
-  frame. Over the development flights on both heads and the near-spot probe
-  (about 14,300 re-teaches in 128 flights, read with a hook that steps
-  nothing), 93 % moved the offset under 0.05 m and 99.8 % under 0.20 m; the 8
-  that moved it 0.62-0.83 m were all wrong, each 0.06-0.12 m past the bar,
-  with no ray of its robot in range and robot 1 0.55-0.71 m from robot 2 at
-  a station (the station's charger box named for a robot out of view: on the
-  camera head at the mall's station, drift 0, draw 0, the place went from
-  0.15 to 0.96 m off its body, and stayed 0.49 m from the seat, so the wait
-  went on as before), and the other 5 over 0.54 m each put right an earlier
-  wrong one. No right move outside the placing window passed 0.46 m. ⚠ The
-  bar protects while the sighting is recent: it grows with the gate, or a
-  robot found honestly off a long-carried place would strand its track, so
-  after a long walk unseen a thing at the place can teach it again. The
-  largest move left, 0.52 m (fallen_hall on the camera head, drift d, draw
-  1), was robot 2 up from its fall believing its heading 88 deg off, its
-  placing window open: an offset carries no turn, so each frame moved it
-  0.08-0.18 m as robot 1 walked past, and a frame missed doubled it. A wrong
-  FIRST teach is what the bar cannot mend: in the near-spot probe at the mall
-  (robot 2 0.45 m beside the seat, drift d, draw 1) robot 2 learnt a still
-  thing beside robot 1's still word, 1.49 m off robot 1, which no frame of
-  robot 2's held from then to the end (no ray of it in range); before the
-  bar one later frame re-taught the same thing (2.17 m off), and with a
-  fixed 0.54 m bar the track stayed 1.48 m off while the bar refused that
-  thing 799 frames, still where it was taught as robot 1's word walked 0.69
-  m away -- and a one-frame drop placed robot 1 at its word alone from then
-  to the end, 0.64-0.67 m off (its drift). In none of the three did the
-  flight's end change (robot 1 never docked: robot 2 stood 0.40 m from the
-  seat, on it by the station's rule, and one on the seat is never asked,
-  #346). The bar as built (growing, its drop three frames within 0.3 m) is
-  NOT YET FLOWN.
+- **A taught track and a far body** (`RETEACH_JUMP_M`, a body's width, 0.54
+  m; B50): a taught track, not loose, learns nothing from a body found
+  farther than that from where it places it -- that body is kept off the map
+  unseen, and so is what stands round the place, as a frame that missed it
+  keeps it -- unless this robot's own belief is still being placed after its
+  fall (lane C's placing window); one that holds the place the track was
+  taught at (within 0.3 m) three frames running while its word walked away
+  (`held_still`, a first sighting's still-thing test) drops the offset.
+  Before it a taught track was taught again by any one frame. Over the
+  development flights on both heads and the near-spot probe (about 14,300
+  re-teaches in 128 flights, read with a hook that steps nothing), 93 % moved
+  the offset under 0.05 m and 99.8 % under 0.20 m; the 8 that moved it
+  0.62-0.83 m were all wrong, with no ray of its robot in range and robot 1
+  0.55-0.71 m from robot 2 at a station (the station's charger box named for
+  a robot out of view: on the camera head at the mall's station, drift 0,
+  draw 0, the place went from 0.15 to 0.96 m off its body and stayed 0.49 m
+  from the seat, so the wait went on as before), and the other 5 over 0.54 m
+  each put right an earlier wrong one. No right move outside the placing
+  window passed 0.46 m. The largest left, 0.52 m (fallen_hall on the camera
+  head, drift d, draw 1), was robot 2 up from its fall believing its heading
+  88 deg off, its placing window open: an offset carries no turn, so each
+  frame moved it 0.08-0.18 m as robot 1 walked past, and a frame missed
+  doubled it. ⚠ The bar is FIXED (main's ruling): a bar grown with the gate
+  (a body's width and the gate's growth since the sighting, 0.06 m inside
+  its rim) flew the same on those 144 flights and in all but one of the held
+  42, its verdicts the same; the two errors are not equal -- a wrong lesson
+  moves the place an arm or a step keeps off a robot it cannot see, a
+  refused right one leaves the old offset and the body kept off unnamed --
+  so after a long walk unseen an honest move past a body's width is refused
+  until either belief jumps (none on these flights: no taught track 0.5 m
+  off its robot over 5 s with it in view). Flown (B50, b50-rule3: both
+  heads' development flights, the near-spot probe and the held half), every
+  set passed what it passed before, with no touch or fall; the bar refused
+  16 bodies in 10 flights, and of the 8 flights where a track had gone
+  0.6-0.8 m wrong, 7 never held one 0.5 m off its robot. A wrong FIRST teach
+  is what the bar cannot mend: in the near-spot probe at the mall (robot 2
+  0.45 m beside the seat, drift d, draw 1) robot 2 learnt a still thing
+  beside robot 1's still word, 1.49 m off robot 1, no ray of which was in
+  range from then on; before the bar a later frame re-taught the same thing
+  and the track stayed 2.17 m off to the end (232 s); with it, the bar
+  refused that thing three frames running as robot 1's word walked 0.7 m
+  away, and the still-thing drop placed robot 1 at its word 12 s after the
+  first teach -- the drop's one firing in the flights. The flight's end was
+  the same (robot 1 never docked: robot 2 stood 0.40 m from the seat, on it
+  by the station's rule, and one on the seat is never asked, #346).
 - **Asked before it is gone round** (`Navigator._round_unseen`): with no
   LIDAR, a way round a robot resting within 3 m through floor the map has not
   measured, `ROUND_M` (1.5 m) longer than the way past it, is not taken before
@@ -17300,12 +17304,14 @@ too (at the door 48 cells of the jamb, 19 never laid by the flight's end). A
 still thing in the gate of a robot whose word walks under 0.10 m over the
 run (resting, just stopped, slower than about 0.35 m/s) still teaches, and a
 correction of the other's belief under 0.3 m reads as a walk. A taught
-track is still taught by any body inside its bar (4 re-teaches of 0.10-0.13
-m, each with its robot in range, left the place more than 0.25 m off it,
-B50), by a thing at a place carried through a long walk unseen, and a loose
-one by any body in its 1.5 m gate; a track a wrong first teach left off its
-robot is mended only by its word's walk (the still-thing drop) or a jump,
-never by a frame that sees the place empty. With a third
+track is still taught by any body within a body's width of its place (4
+re-teaches of 0.10-0.13 m, each with its robot in range, left the place more
+than 0.25 m off it, B50; 3 again in b50-rule3), and a loose one by any body
+in its 1.5 m gate; a robot found honestly more than a body's width off a
+place carried through a long walk unseen teaches nothing until a belief
+jumps; a track a wrong first teach left off its robot is mended only by its
+word's walk (the still-thing drop) or a jump, never by a frame that sees the
+place empty. With a third
 robot each gate is its own word's:
 two bodies in one gate are the ambiguity (neither taken, both off the map),
 and a re-anchor needs one robot alone unaccounted; so it holds where the

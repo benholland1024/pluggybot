@@ -457,13 +457,12 @@ def _near_floor(n=400):
 
 def _taught():
   """A track taught at (2, 0) by three frames, its word (2.1, 0.2): its gate
-  0.6 m round that place, its bar 0.54 m."""
+  0.6 m round that place."""
   mi = _mission((2.1, 0.2))
   for t in (3.0, 3.2, 3.4):
     HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.0, 0.0)])), t)
   tr = mi.peer_tracks["r2_pluggybot"]
   assert math.dist(tr.at, (2.0, 0.0)) < 0.12 and not tr.loose, "the premise: taught"
-  assert tr.bar((2.1, 0.2), 0.0) == pytest.approx(pp.RETEACH_JUMP_M)
   return mi, tr
 
 
@@ -492,20 +491,18 @@ def test_a_taught_track_is_never_taught_by_a_body_a_bodys_width_off_its_place():
   assert tr.t == 4.0 and math.dist(tr.at, (2.0, -0.9)) < 0.12, "loose: this robot fell"
 
 
-def test_the_bar_grows_with_the_doubt_the_gate_grew_by():
-  """After both robots walked, the place a track carries is that much less
-  sure, and its gate that much wider: so is the bar (`PeerTrack.bar`), or a
-  robot found honestly off a long-carried place would teach its track
-  nothing and strand it."""
+def test_the_bar_stays_a_bodys_width_however_far_either_walked():
+  """Main's ruling on B50's two bars, flown alike: a wrong lesson moves the
+  place a hand or a step keeps off a robot it cannot see, a refused right one
+  leaves the old offset and the body kept off unnamed. So the bar does not
+  grow with the gate: after a long walk unseen, a body 0.78 m off a place
+  carried 1.1 m round teaches nothing, until either belief jumps."""
   mi, tr = _taught()
   mi.walked_m = 10.0
-  assert tr.radius((2.1, 0.2), 10.0) == pytest.approx(1.1) and tr.bar((2.1, 0.2), 10.0) == pytest.approx(1.04)
+  assert tr.radius((2.1, 0.2), 10.0) == pytest.approx(1.1), "the premise: a gate grown by the walk"
   out = HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.0, 0.8)])), 3.6)
-  assert tr.t == 3.6 and math.dist(tr.at, (2.0, 0.8)) < 0.12 and mi.peer_far == 0, "0.78 m off, inside 1.04"
-  assert set(out.peer_roots) == {"r2_pluggybot"}
-  mi.walked_m = 20.0                   # ...1.1 m round its new place again
-  HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(3.15, 0.8)])), 3.8)
-  assert tr.t == 3.6 and mi.peer_far == 1, "1.11 m off, past it"
+  assert tr.t == 3.4 and math.dist(tr.at, (2.0, 0.0)) < 0.12 and mi.peer_far == 1, "0.78 m off: refused"
+  assert set(out.peer_roots) == {""}, "kept off the map unnamed"
 
 
 def test_a_body_too_far_to_teach_keeps_the_place_kept_as_a_frame_that_misses_it():

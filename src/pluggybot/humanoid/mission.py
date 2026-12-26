@@ -65,8 +65,9 @@ from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
-from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, SPAN_CONTINUE_M, SPAN_STANDING_M,
-                                       TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies, find, shape_for)
+from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, RETEACH_JUMP_M, SPAN_CONTINUE_M,
+                                       SPAN_STANDING_M, TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies, find,
+                                       shape_for)
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -651,7 +652,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: judge reads; it decides nothing)
     self.peer_ambiguities = 0
     #: ...in which a body too far from a taught track's place to teach it was
-    #: refused (`PeerTrack.bar`), and in which such a body had held the place
+    #: refused (`RETEACH_JUMP_M`), and in which such a body had held the place
     #: taught while the word walked, and the offset went (counts; they decide
     #: nothing)
     self.peer_far = self.peer_still = 0
@@ -2188,13 +2189,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     offset (SimNotes, "The other robot by camera"). ⚠ A LOOSE track that
     keeps its offset searches the widest gate and is taught by one frame
     (`PeerTrack.saw`). ⚠ Any other taught track is never taught by a body
-    farther from its place than a body's width and the doubt since
-    (`PeerTrack.bar`, counted in `peer_far`; that body is kept off the map
-    unseen), unless this robot's own belief is still being placed after its
-    fall (`placing`); one holding the place that track was taught at while
-    its word walked, `REANCHOR_FRAMES` running, drops its offset
-    (`PeerTrack.held_still`, counted in `peer_still`: the lesson was a
-    thing). ⚠ What is kept off
+    farther from its place than a body's width (`RETEACH_JUMP_M`, counted in
+    `peer_far`; that body is kept off the map unseen), unless this robot's
+    own belief is still being placed after its fall (`placing`); one holding
+    the place that track was taught at while its word walked,
+    `REANCHOR_FRAMES` running, drops its offset (`PeerTrack.held_still`,
+    counted in `peer_still`: the lesson was a thing). ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
     gate (`AMBIGUOUS_M`, counted in `peer_ambiguities`), a robot plugged in
     pressed to its station (`PLUGGED_KEEP_M`), one seen that a frame misses
@@ -2265,13 +2265,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           unnamed.extend(on_map(*p) for p in alike(pts[free], *looked))
       else:
         at = on_map(*got[0])
-        # ...but never by a body too far from where a taught track places it
-        # (`PeerTrack.bar`), unless loose or this robot's own belief is still
+        # ...but never by a body a body's width from where a taught track places
+        # it (`RETEACH_JUMP_M`), unless loose or this robot's own belief is still
         # being placed after its fall (`placing`); one holding the place the
         # track was taught at while its word walked shows the lesson was a
         # thing, and the offset goes
         far = (track.at is not None and not track.loose and self.placing is None
-               and math.dist(at, (gx, gy)) > track.bar(kc.word, self.walked_m))
+               and math.dist(at, (gx, gy)) > RETEACH_JUMP_M)
         self.peer_far += 1 if far and not quiet else 0
         if far and learn and track.held_still(t, at, kc.word):
           self.peer_still += 1

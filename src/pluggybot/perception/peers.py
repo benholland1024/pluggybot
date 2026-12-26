@@ -208,18 +208,18 @@ WORD_JUMP_M = 0.3
 #: This robot's own belief moved this far by a correction (`odo.corrected`,
 #: the knees' memory's `KNEE_JUMP_M` / `KNEE_JUMP_RAD`): the offset goes.
 BELIEF_JUMP_M, BELIEF_JUMP_RAD = 0.10, math.radians(3.0)
-#: ⚠ A BODY'S WIDTH (`body.SEAT_HELD_M`) and the doubt both walks added to the
-#: gate since the sighting (`PeerTrack.bar`: always 0.06 m inside the gate's
-#: rim, where a placement lies up to `PUSH_M` past it): a body found farther
-#: than that from where a TAUGHT track places it teaches that track nothing,
-#: unless the track is loose or this robot's own belief is still being placed
-#: after a fall (`mission.placing`); one holding the place taught drops the
-#: offset (`PeerTrack.held_still`; `HumanoidMission._found_peers`). Unbarred,
-#: a charger box 0.73 m from a robot out of view taught its track 0.83 m wrong
-#: in one frame: the eight wrong lessons flown lay 0.06-0.12 m past this bar,
-#: no right one outside the placing window within 0.08 m of it. ⚠ It protects
-#: while the sighting is recent: after a long walk unseen the bar widens with
-#: the gate, and a thing can teach again (SimNotes, "The other robot by camera").
+#: ⚠ A BODY'S WIDTH (`body.SEAT_HELD_M`): a body found farther than this from
+#: where a TAUGHT track places it teaches that track nothing, unless the track
+#: is loose or this robot's own belief is still being placed after a fall
+#: (`mission.placing`); one holding the place taught drops the offset
+#: (`PeerTrack.held_still`; `HumanoidMission._found_peers`). Unbarred, a
+#: charger box 0.73 m from a robot out of view taught its track 0.83 m wrong
+#: in one frame: the eight wrong lessons flown moved it 0.62-0.83 m, and no
+#: right one outside the placing window more than 0.46 m. ⚠ FIXED, not grown
+#: with the gate: a wrong lesson moves the place a hand or a step keeps off,
+#: a refused right one leaves the old offset and the body kept off unnamed;
+#: so after a long walk unseen a right move past it is refused until either
+#: belief jumps (SimNotes, "The other robot by camera").
 RETEACH_JUMP_M = SEAT_HELD_M
 
 
@@ -266,11 +266,6 @@ class PeerTrack:
       return GATE_UNSEEN_M
     moved = math.dist(word, self.word_then) + abs(walked - self.walked_then)
     return min(GATE_UNSEEN_M, GATE_SEEN_M + DOUBT_PER_M * moved)
-
-  def bar(self, word, walked: float) -> float:
-    """How far from `place` a body found may lie and teach (`RETEACH_JUMP_M`):
-    a body's width, and the doubt both walks added to the gate since."""
-    return RETEACH_JUMP_M + self.radius(word, walked) - GATE_SEEN_M
 
   def heard(self, word, corrected, standing: bool = True, falls: int = 0) -> None:
     """What its word says now, before a frame is searched: a jump of its
@@ -328,8 +323,8 @@ class PeerTrack:
 
   def held_still(self, t: float, at, word) -> bool:
     """Whether a body found at `at`, too far from this track's place to teach
-    it (`bar`), has held the place the track was taught at while its word
-    walked from what it said then -- within `REANCHOR_HOLD_M`, and
+    it (`RETEACH_JUMP_M`), has held the place the track was taught at while
+    its word walked from what it said then -- within `REANCHOR_HOLD_M`, and
     `REANCHOR_MOVED` of the walk (`REANCHOR_WALK_M` at least), as `candidate`
     refuses a still thing -- `REANCHOR_FRAMES` frames running, each within
     `REANCHOR_GAP_S` of the last (`still`, kept); a frame found elsewhere
