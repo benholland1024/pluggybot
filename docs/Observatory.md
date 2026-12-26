@@ -10,7 +10,30 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`; on `loop-staging` 7789aaa4 by loop-1221's A53, `loop-764f`) — opens when the release that offers it is deployed
+### The house's lamps brighter, and a visitor's page opening with its ceilings hidden (rooftop-robotics #603, A60 and A61, `loop-596-ceilings-lamps`) — DRAFT, opens when the site release that carries it is deployed
+
+**What the robots see moves, in the house alone; nothing they read moves
+but the changelog.** Each lamp now carries its own candela, by building:
+the house's are 22, every other building's stay 12, and the house's lamps
+keep their warm colour. In the robots' looks (the mean grey of a picture's
+bottom third and top third, the house's median room over the research
+center's, drawn on the dev box's GPU; A60's rows, counted again by
+loop-1225's orchestrator) the house's floors go from 68.5 % to 94.0 % of the
+research center's and its walls from 69.7 % to 76.8 %. Two of the targets
+written before the change are missed, the walls' 85 % and the darkest
+room's walls' 75 % (63.5 %): the house's lamps hang further from its walls
+(1.75-2.25 m, against 1.5 m in the research center), so the band of wall a
+look sees gets only the soft edge of each lamp's cone. Every picture of the research center and the mall is byte for byte
+what the lit world drew. A visitor's page opens with every ceiling hidden,
+where it cut them away around the camera before; the robots' eye still
+draws every ceiling. A look takes as long as before (2.51 s against 2.59 s
+in software under one core, 0.251 s against 0.251 s on the GPU). The world,
+its fingerprint and the maps do not move.
+
+**To read.** The lit world's list below. ⚠ Not to be pooled with the lit
+world's period for anything a picture of the house decides.
+
+### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`; on `loop-staging` 7789aaa4 by loop-1221's A53, `loop-764f`) — DRAFT, opens when the release that offers it is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
 - The prompt `eb759a80…` (77,551 characters, 17 sections: `loop-staging`
@@ -269,6 +292,70 @@ been asked yet; it is counted nothing, and the log reads `EVENT battery below
 line is over the pack still stays. Nothing the robots read says it. The rule
 it put out is not put back: like one put out before an interrupt answered
 "carry on", it stays lost, as the robots are told.
+
+### The robots' eye draws the lit world, and draws only when a look is asked (rooftop-robotics #596, A54 and A55, `loop-596-light`) — DRAFT, opened 2026-12-26 at 17:13 UTC, when the site's release deployed it (rooftop-robotics #602)
+
+**What the robots see moves; nothing they read does.** No word of the
+prompt, no tool and no row moves, and pluggybot did not change; the
+changelog tells the robots of it from the next pluggybot release on (its
+entry of 2026-12-26). What moves
+is the picture a `look` brings back. The eye now draws every building with
+its ceilings (16 of them in the served house) and every room lit by its own
+lamps (44 lamps in the house's 16 rooms, at most 4 in a room). Four of
+the lamps also cast shadows: every lamp of the room the robot stands in (no
+room has more than four), then the nearest others. So which lamps cast
+changes only when the robot walks into another room, and a room looks the
+same whichever room the robot looks from.
+A lamp lights only its own room: no lamp light spills through a doorway. The
+sun casts shadows within 24 m of the robot; under a ceiling there is no sky
+light, and no direct sun in a room the sun's shadow box does not reach. The
+fill light everywhere drops from 0.55 to 0.3, the sky's light rises from 0.55
+to 0.6 and the sun's from 1.3 to 1.5. A visitor's settings (ceilings hidden,
+walls lowered, the performance light) never reach the eye's picture, and
+neither does the simpler light a visitor's browser starts with when it draws
+in software, as the box's eye does (SwiftShader). The sim sends no `anchor`
+with a `look` yet, so each picture is lit from its own camera's place. A
+picture of the eight fixed views is 10.8-31.0 kB as a JPEG (9.2-25.1 kB
+before), well inside the sim's 400 kB door.
+
+**The world does not move.** The ceilings, lamps and shadows are the site's
+drawing only: MuJoCo's geometry, the fingerprint and the maps are as they
+were. A robot's LIDAR and depth camera are MuJoCo's, so they sense the
+world as they did before.
+
+**The eye's time moves.** Until now the eye page redrew the house four times
+a second for nobody. That kept the eye container's whole CPU busy on the box
+(1.00 core idle, one `docker stats` reading). A look after a quiet spell
+waited 7.40-8.51 s in the eye (16 of its 17 looks from 12-19 to 12-23; the
+other took 2.72 s). In the sim, the 4 looks from the 12-21 deploy to 12-25
+waited 7.5 sim s at the median and 8.0 at worst, of the 10 a robot waits,
+and all four came back with a picture. The page now draws only when a look
+is asked: on the box the idle eye read 0.19 core after the deploy (one
+`docker stats` reading, 17:32 UTC 12-26). On the dev box, under the box's
+one-core quota (`cpus: 1`), a lit look took either about 3 s or 10-15 s
+before the deploy. The slow ones were that machine's power saving: with
+nothing else running it idles every core at about a fifth of its speed, and
+the eye's short bursts then take four to five times as long; with one other
+program busy, the same browsers took 2.5-3.5 s (loop-1225's orchestrator,
+its comment on rooftop-robotics #601). The old eye's looks ran on the box
+as fast as on the dev box at full speed, so a lit look there should take
+about 3 s. The box's own lit look time was not read before the deploy:
+read it before anything else in this period. 8 s or more means something
+slows the eye: pin it to one core (`cpuset` beside `cpus` in the site's
+compose file) or revert the site's release, before its looks reach 10 s.
+
+**To read.**
+- The eye's own line for each look (`<ref>: <bytes> bytes in <s> s`) against
+  its 7.40-8.51 s before; the sim's `LOOK` lines, their waits against the 10
+  sim s (about 10.9 s of wall time at the 0.918 times real time the world ran on
+  Saturday 12-26),
+  and every `no picture inside` and `no renderer` miss.
+- The eye container's CPU while idle (1.00 core before) and the pair's pace
+  while a robot looks, against the period before.
+- What the robots say they see in a picture of a room, beside the pictures
+  themselves.
+- ⚠ **Not to be pooled with the periods before it** for anything a picture
+  decides: the same view is drawn in another light.
 
 ### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — opens when this PR is deployed
 
