@@ -17,6 +17,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import ndimage
 
+from pluggybot.body import SEAT_HELD_M
+
 #: A body's points lie this high: off the floor's noise, under a standing
 #: humanoid's head (1.55 m).
 Z_LO, Z_HI = 0.15, 1.70
@@ -206,6 +208,39 @@ WORD_JUMP_M = 0.3
 #: This robot's own belief moved this far by a correction (`odo.corrected`,
 #: the knees' memory's `KNEE_JUMP_M` / `KNEE_JUMP_RAD`): the offset goes.
 BELIEF_JUMP_M, BELIEF_JUMP_RAD = 0.10, math.radians(3.0)
+#: ⚠ A BODY'S WIDTH (`body.SEAT_HELD_M`): a body found farther than this from
+#: where a TAUGHT track places it teaches that track nothing, unless the track
+#: is loose, this robot's own belief is still being placed after a fall
+#: (`mission.placing`) or the place is `seen_empty` -- and then only as a first
+#: sighting; one holding the place taught drops the offset (`held_still`)
+#: (`HumanoidMission._found_peers`). An offset changes between frames
+#: only as either belief drifts, and every jump of either is dropped or
+#: loosened first (`heard`): a body a whole body's width off the place is not
+#: the body carried there. Unbarred, a charger box 0.73 m from a robot out of
+#: view taught its track 0.83 m wrong in one frame (SimNotes, "The other robot
+#: by camera").
+RETEACH_JUMP_M = SEAT_HELD_M
+#: ...SEEN EMPTY: `MIN_POINTS` of a frame's rays passed within half a body's
+#: width of the place and returned beyond it, and fewer than `MIN_POINTS` of
+#: its points at a body's heights lie that near it.
+EMPTY_M = RETEACH_JUMP_M / 2
+
+
+def seen_empty(points: np.ndarray, place: tuple[float, float]) -> bool:
+  """Whether the frame saw through `place` -- the robot frame, its rays taken
+  from its origin (the camera sits a few cm ahead of it) -- with no body
+  standing there (`EMPTY_M`)."""
+  r = math.hypot(place[0], place[1])
+  if r < EMPTY_M or not len(points):
+    return False
+  ux, uy = place[0] / r, place[1] / r
+  along = points[:, 0] * ux + points[:, 1] * uy
+  across = points[:, 1] * ux - points[:, 0] * uy
+  past = along > r + EMPTY_M
+  through = np.abs(across[past]) * r / along[past] <= EMPTY_M
+  band = (points[:, 2] >= Z_LO) & (points[:, 2] <= Z_HI)
+  near = np.hypot(points[band, 0] - place[0], points[band, 1] - place[1]) <= EMPTY_M
+  return int(through.sum()) >= MIN_POINTS and int(near.sum()) < MIN_POINTS
 
 
 @dataclass
@@ -215,10 +250,12 @@ class PeerTrack:
   (`word_then`) -- so the OFFSET between where it was seen and where it says
   it was, carried onto what it says now, places it between sightings -- how
   far this robot had walked then (`walked_then`) and its own corrections
-  then (`corrected_then`), and its own falls then (`falls_then`). `loose`:
-  the gate as wide as an unseen robot's until it is seen again (its word
-  said it was down, or this robot fell: a fall moves the body, never its
-  belief)."""
+  then (`corrected_then`), its own falls then (`falls_then`), and whether its
+  word said it stood then (`up_then`). `loose`: the gate as wide as an unseen
+  robot's until it is seen again, and taught by one frame however far (its
+  word said it was down, dead or getting up, or this robot fell: a fall moves
+  the body, never its belief) -- and at the first frame after a sighting not
+  standing whose word says it stands (a get-up moves the body)."""
   t: float | None = None
   at: tuple[float, float] | None = None
   word_then: tuple[float, float] | None = None
@@ -228,6 +265,7 @@ class PeerTrack:
   loose: bool = False
   falls_then: int = 0
   cand: tuple | None = None
+  up_then: bool = True
 
   def offset(self) -> tuple[float, float]:
     if self.at is None or self.word_then is None:
@@ -252,10 +290,11 @@ class PeerTrack:
 
   def heard(self, word, corrected, standing: bool = True, falls: int = 0) -> None:
     """What its word says now, before a frame is searched: a jump of its
-    belief or of this robot's own drops the offset; a word that it is down,
-    or a fall of this robot's own since the sighting (`falls`, its count: a
-    fall moves its body and not its belief), loosens the gate until it is
-    seen again."""
+    belief or of this robot's own drops the offset; a word that it is not
+    standing (down, dead or getting up), or that it stands where it did not
+    at the sighting (`up_then`: a get-up moves its body), or a fall of this
+    robot's own since the sighting (`falls`, its count: a fall moves its body
+    and not its belief), loosens the gate until it is seen again."""
     word = (float(word[0]), float(word[1]))
     c = tuple(float(v) for v in corrected)
     jumped = self.last_word is not None and math.dist(word, self.last_word) > WORD_JUMP_M
@@ -264,17 +303,22 @@ class PeerTrack:
                                     or abs(math.remainder(d[2], math.tau)) > BELIEF_JUMP_RAD)
     if jumped or mine:
       self.at = self.word_then = None
-    if not standing or falls > self.falls_then:
+    if not standing or not self.up_then or falls > self.falls_then:
       self.loose = True
     self.last_word = word
 
-  def saw(self, t: float, at, word, walked: float, corrected=(0.0, 0.0, 0.0), falls: int = 0) -> None:
+  def saw(self, t: float, at, word, walked: float, corrected=(0.0, 0.0, 0.0), falls: int = 0,
+          standing: bool = True) -> None:
+    """Seen at `at`, its word saying it stood or not (`standing`): ⚠ seen not
+    standing, the first frame after its word says it stands is loose (`heard`):
+    else, a far body teaching nothing (`RETEACH_JUMP_M`), a robot seen getting
+    up stays placed where it rose from."""
     self.t, self.at, self.falls_then = t, (float(at[0]), float(at[1])), int(falls)
     self.word_then, self.walked_then = (float(word[0]), float(word[1])), float(walked)
     self.corrected_then = tuple(float(v) for v in corrected)
-    self.loose, self.cand = False, None
+    self.loose, self.cand, self.up_then = False, None, bool(standing)
 
-  def candidate(self, t: float, at, word, walked: float, corrected, falls: int) -> bool:
+  def candidate(self, t: float, at, word, walked: float, corrected, falls: int, standing: bool = True) -> bool:
     """One body alone near its word, unaccounted (`REANCHOR_*`): seen so
     `REANCHOR_FRAMES` frames running, the track learns from it (True) --
     unless it held still while the word walked (`REANCHOR_WALK_M`). Both
@@ -301,8 +345,20 @@ class PeerTrack:
     n, moved, walk = self.cand[2], self.cand[5], self.cand[6]
     if n < REANCHOR_FRAMES or (walk >= REANCHOR_WALK_M and moved < REANCHOR_MOVED * walk):
       return False
-    self.saw(t, at, word, walked, corrected, falls)
+    self.saw(t, at, word, walked, corrected, falls, standing)
     return True
+
+  def held_still(self, at, word) -> bool:
+    """Whether a body found at `at` holds the place this track was taught at
+    while its word walked from what it said then, as `candidate` refuses a
+    still thing (`REANCHOR_WALK_M`, `REANCHOR_MOVED`): a robot's place walks
+    with its word, so the lesson was a thing (B50's near-spot mall flight: a
+    first teach 1.49 m off, its thing refused 799 frames as the word walked
+    0.69 m away)."""
+    if self.at is None or self.word_then is None:
+      return False
+    walk = math.dist((float(word[0]), float(word[1])), self.word_then)
+    return walk >= REANCHOR_WALK_M and math.dist((float(at[0]), float(at[1])), self.at) < REANCHOR_MOVED * walk
 
   def kept(self) -> list:
     return [self.t, None if self.at is None else list(self.at),
@@ -310,15 +366,17 @@ class PeerTrack:
             list(self.corrected_then), None if self.last_word is None else list(self.last_word), self.loose,
             self.falls_then, None if self.cand is None else [self.cand[0], list(self.cand[1]), self.cand[2],
                                                                list(self.cand[3]), list(self.cand[4]), self.cand[5],
-                                                               self.cand[6], list(self.cand[7]), list(self.cand[8])]]
+                                                               self.cand[6], list(self.cand[7]), list(self.cand[8])],
+            self.up_then]
 
   @classmethod
   def back(cls, kept: list) -> "PeerTrack":
     t, at, word, walked, corrected, last, loose, *later = kept
-    falls, cand = (later + [0, None][len(later):])[:2]
+    falls, cand, up = (later + [0, None, True][len(later):])[:3]
     return cls(t=t, at=None if at is None else tuple(at), word_then=None if word is None else tuple(word),
                walked_then=float(walked), corrected_then=tuple(corrected),
                last_word=None if last is None else tuple(last), loose=bool(loose), falls_then=int(falls),
                cand=None if cand is None or len(cand) < 9 else (float(cand[0]), tuple(cand[1]), int(cand[2]),
                                                                  tuple(cand[3]), tuple(cand[4]), float(cand[5]),
-                                                                 float(cand[6]), tuple(cand[7]), tuple(cand[8])))
+                                                                 float(cand[6]), tuple(cand[7]), tuple(cand[8])),
+               up_then=bool(up))

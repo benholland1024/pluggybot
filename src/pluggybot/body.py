@@ -167,7 +167,9 @@ class KeepClear(NamedTuple):
   on the floor or dead), and the seat of the station whose catch holds its
   plug, by its own port's word (`Body.plugged_seat`), or None. And, for a
   camera to look for it (#837), its WORD however it lies: its believed pose,
-  standing, fallen or dead (`HubLifecycle.keep_clear`), or None."""
+  standing, fallen or dead (`HubLifecycle.keep_clear`), or None -- and
+  whether it says it is GETTING UP (its posture; a camera's track of it is
+  loose until a frame after it stands, `PeerTrack.saw`)."""
   x: float
   y: float
   down: bool = False
@@ -178,6 +180,7 @@ class KeepClear(NamedTuple):
   said: tuple | None = None
   plugged: tuple | None = None
   word: tuple | None = None
+  getting_up: bool = False
 
 
 class Body(abc.ABC):

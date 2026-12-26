@@ -17105,8 +17105,10 @@ every posture). Under "lidar" nothing reads any of it.
 - **The gate**: its word plus the offset (seen minus said) its last sighting
   taught (`PeerTrack`), 0.6 m round, growing 5 % of every metre either robot
   walks since, at most 1.5 m; 1.5 m before any sighting, and while LOOSE: its
-  word said it was down, or this robot fell, since it was last seen (a fall
-  moves a body and not its belief). The offset goes when its word jumps more
+  word said it was down, dead or getting up, or this robot fell, since it was
+  last seen (a fall moves a body and not its belief), and at the first frame
+  after a sighting not standing whose word says it stands (a get-up moves the
+  body); a loose track is taught by one frame. The offset goes when its word jumps more
   than 0.3 m in a frame or this robot's own belief is corrected more than
   0.10 m or 3 deg, and it is taught only by a frame taken level on its feet.
 - **Kept off the map unseen** (into the drive with root "", nobody seen):
@@ -17138,6 +17140,38 @@ every posture). Under "lidar" nothing reads any of it.
   1.21 m: both robots then held face to face, head-on 4/6 -> 1/6), and an
   observer with a wrong heading (one that fell) never sees a walking robot's
   offset hold (fallen_hall's sightings under 1.5 m: 155 -> 0).
+- **A taught track and a far body** (`RETEACH_JUMP_M`, a body's width, 0.54
+  m; B50): a taught track, not loose, learns nothing from a body found
+  farther than that from where it places it -- that body is kept off the map
+  unseen -- unless this robot's own belief is still being placed after its
+  fall (lane C's placing window); one that holds the place the track was
+  taught at while its word walked away (`held_still`, a first sighting's
+  still-thing test) drops the offset; where the frame saw that place empty
+  (`seen_empty`: 30 rays passed within 0.27 m of it and returned beyond it,
+  and fewer than 30 points at a body's heights lie that near it) the body is
+  learnt as a first sighting is. Before it a taught track was taught again by
+  any one frame. Over the development flights on both heads and the
+  near-spot probe (about 14,300 re-teaches in 128 flights, read with a hook
+  that steps nothing), 93 % moved the offset under 0.05 m and 99.8 % under
+  0.20 m; the 8 that moved it 0.62-0.83 m were all wrong, each with no ray of
+  its robot in range and robot 1 0.55-0.71 m from robot 2 at a station (the
+  station's charger box named for a robot out of view: on the camera head at
+  the mall's station, drift 0, draw 0, the place went from 0.15 to 0.96 m off
+  its body, and stayed 0.49 m from the seat, so the wait went on as before),
+  and the other 5 over 0.54 m each put right an earlier wrong one. The
+  largest move left, 0.52 m (fallen_hall on the camera head, drift d, draw
+  1), was robot 2 up from its fall believing its heading 88 deg off, its
+  placing window open: an offset carries no turn, so each frame moved it
+  0.08-0.18 m as robot 1 walked past, and a frame missed doubled it; the
+  window's exemption keeps it, not the margin. A wrong FIRST teach is what
+  the bar cannot mend: in the near-spot probe at the mall (robot 2 0.45 m
+  beside the seat, drift d, draw 1) robot 2 learnt a still thing beside robot
+  1's still word, 1.49 m off robot 1, which no frame of robot 2's held from
+  then to the end (no ray of it in range); before the bar one later frame
+  re-taught the same thing (2.17 m off), and with the bar alone the track
+  stayed 1.48 m off while the bar refused that thing 799 frames, still where
+  it was taught as robot 1's word walked 0.69 m away -- hence the still-thing
+  drop. NOT YET FLOWN on the pair set.
 - **Asked before it is gone round** (`Navigator._round_unseen`): with no
   LIDAR, a way round a robot resting within 3 m through floor the map has not
   measured, `ROUND_M` (1.5 m) longer than the way past it, is not taken before
@@ -17258,16 +17292,10 @@ The keep for a missed frame keeps what stands beside the robot off the map
 too (at the door 48 cells of the jamb, 19 never laid by the flight's end). A
 still thing in the gate of a robot whose word walks under 0.10 m over the
 run (resting, just stopped, slower than about 0.35 m/s) still teaches, and a
-correction of the other's belief under 0.3 m reads as a walk. A TAUGHT track
-is taught again by one frame (`PeerTrack.saw`: the three frames and the
-still-thing test guard a first sighting only): on the camera head at the
-mall's station (drift 0, draw 0), a second after robot 1 began to wait for a
-robot it placed on the seat, turning away with robot 2 out of view inside its
-gate, it named the station's charger box for robot 2, and the place jumped
-from 0.15 to 0.96 m off its body; the place stayed 0.49 m from the seat
-(0.48 before), so the wait went on as before. Once more in the 48
-development flights on the LIDAR's head (the same box, drift d, draw 1),
-which still docked. With a third
+correction of the other's belief under 0.3 m reads as a walk. A taught
+track is still taught by any body nearer its place than a body's width (4
+re-teaches of 0.10-0.13 m, each with its robot in range, left the place more
+than 0.25 m off it, B50), and a loose one by any body in its 1.5 m gate. With a third
 robot each gate is its own word's:
 two bodies in one gate are the ambiguity (neither taken, both off the map),
 and a re-anchor needs one robot alone unaccounted; so it holds where the
