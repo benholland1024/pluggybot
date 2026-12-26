@@ -16453,10 +16453,26 @@ frame, 0-4 m](figures/depth_blank_wall.png)
   FoundationStereo 0.91 at 1.0 cm and SGT 0.91 at 0.9 cm in MuJoCo's; nothing
   passes in the navigation view. Which kind passes depends on how the world
   is drawn.
-- **Two places' dressing is not the geometry.** The workshop's table and the
-  lab's bench are solid boxes to the floor in MuJoCo, which the LIDAR sees,
-  and tables on legs in the eye, which `look` sees. The scorer leaves them out
-  of every pool (`MISMATCHED`).
+- **Where the eye's drawing is not the geometry** (what is true now, #837;
+  the list and how it was measured:
+  `~/pluggybot-training/loop-1225/a57-head/part3/list.txt`). SOLID IN THE
+  PHYSICS, OPEN IN THE DRAWING: a visitor's page draws every chair (a 0.45 x
+  0.45 x 0.9 m box), fence panel (0.9 m tall, 4 cm thick), table on legs
+  (the workshop's, the study's, the lab bench), the couch and the bed as
+  furniture inside its one box, 42-78 % of the box's faces with nothing drawn
+  within 5 cm, and the lab's cage as bars inside four solid 1 cm slabs. That
+  errs the safe way for a robot the LIDAR places (it avoids more than it
+  sees) and the dangerous way for one that places a foot by its pictures; the
+  site's branch `loop-eye-cam-drawing` draws the five in the robot's eye as
+  their boxes (not on the site's staging), and the cage stays bars (whether
+  the mouse shows through it is a job's cue). DRAWN, NOT IN THE PHYSICS: the
+  rooms' ceilings at 2.40 m and their lamps, the park trees' canopies from
+  1.93 m (a raised hand reaches 1.78 m), the horizon past the world's edge,
+  and within 5 cm of a wall the picture frames, the whiteboards' frames and
+  trays and the baseboards: out of reach, or inside the map's inflation.
+  The plants are the reverse: the eye draws their stubs, the rays meet them,
+  and they are `contype` 0, so a body walks through. The scorer leaves the
+  workshop's table and the lab's bench out of every pool (`MISMATCHED`).
 - **A floor-scaled row is one draw of its fit.** Where little clear floor is
   in view, a fit comes and goes between draws, and one place moved DA3
   Metric's pooled colour row between 0.84 at 22 cm and 0.91 at 43 cm. Each
@@ -16495,7 +16511,8 @@ within 5 cm and 1 deg.
   the pixels. 82 views are set apart where they differ: the site draws the
   fences as posts and rails over MuJoCo's solid 0.9 m panel, the couch, the
   bed and the workshop's table as shaped furniture over one solid box, and
-  hangs big pictures 9-12 cm off the wall.
+  hangs every picture in a frame 3 cm proud of its wall (above, "Where the
+  eye's drawing is not the geometry").
 - **A view is fair when the agreed kinds cover 1 % of it** (Ben's rule,
   fixed on a contact sheet before any model ran): furniture, a frame, a door
   or doorway, a step, the fence, the station, a tag. ⚠ A doorway counts by
