@@ -17935,12 +17935,32 @@ sheet's figure far floor points often read that high. A bias
 it is not told it cannot gate: `bias+` and `bias-` are told the part's
 figure.
 
+**The level's error in the camera map (B55's finding, B61's rule).** The
+walls the map still laid on true floor at the part were carried there by the
+robot's own sense of level: a frame is laid level through the IMU's tilt,
+which errs 0.07 deg at the median standing and 0.48 walking (1.85 at the
+99th percentile, 1.95 at most), and a level 1 deg off lifts floor 3 m out by
+5 cm. On 7 development flights at the part every one of the 768 walls laid
+on true floor needed that lift, 690 of 880 such lays came while turning, and
+under `bias-` there were 5.7 times as many (`b55-d435/tilt/`). So a point is
+a wall only from its wall floor plus tan(eps) times its range across the
+floor from the eye, eps 0.2 deg while the robot holds still by its own
+senses (its belief moved under 0.05 m/s since its last frame and its gyro
+reads under 0.1 rad/s of yaw) and 1.0 deg otherwise (`LEVEL_ERR_RAD`,
+`_level_tan`): from 9.0 to 13.2 cm 3 m across the floor, 8.7 to 11.5 at 2 m.
+The bound is a fixed number measured offline; at run time the rule reads the
+belief and the gyro alone. The part's figure now has unsure returns too, and
+a bearing whose nearest return is unsure ends on its nearest wall point when
+that lies a grid cell or less behind: before, a wall's own base read under
+its floor laid no wall for that bearing (at `datasheet`, 2.6 % of
+bearing-frames on the same 7 flights, in 72 % of frames).
+
 **What is true now.** The default is the part as built, its draws the same
 to the bit; nothing served names a preset. `--d435 PRESET` on
 `stack_routes.py`, `pair_scenes.py` and `long_flight.py` flies one, each
 robot's numbers in every trace's first row (`d435`), the preset's first unit
 the flier's. The camera map's wall floor follows the told figure
-(`wall_floor`); the part's rows, and `bias+`'s and `bias-`'s, are as before.
+(`wall_floor`), raised by the level's error over the range (`_level_tan`).
 
 ## Debugging workflow that worked
 

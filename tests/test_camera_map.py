@@ -13,7 +13,8 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.mission import FAR_FLOOR_M2, FRESH_M, LOW_MAX_Z, LOW_MIN_Z, TURN_M, wall_floor
+from pluggybot.humanoid.mission import (FAR_FLOOR_M2, FRESH_M, LEVEL_ERR_RAD, LOW_MAX_Z, LOW_MIN_Z, STILL_V, STILL_W,
+                                        TURN_M, wall_floor)
 from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.perception.depth import NOISE_K, SHEET_K, DepthFrame
@@ -37,13 +38,21 @@ def mi(cams):
   """Its mission on a blank map and layer, every wall's walk unknown and
   none gone, put back after."""
   m = cams.mission
-  saved = m.grid.grid.copy(), m.low.copy(), m.wall_walk.copy(), m.walked_m, m._walk_pose
+  saved = m.grid.grid.copy(), m.low.copy(), m.wall_walk.copy(), m.walked_m, m._walk_pose, m._walk_t
   m.grid.grid[...] = 0.0
   m.low[...] = 0.0
   m.wall_walk[...] = -np.inf
-  m.walked_m, m._walk_pose = 0.0, None
+  m.walked_m, m._walk_pose, m._walk_t = 0.0, None, None
   yield m
-  m.grid.grid[...], m.low[...], m.wall_walk[...], m.walked_m, m._walk_pose = saved
+  m.grid.grid[...], m.low[...], m.wall_walk[...], m.walked_m, m._walk_pose, m._walk_t = saved
+
+
+def _hold(m, monkeypatch, moved: float = 0.0, t: float = 10.0) -> None:
+  """Its frame in hand at `t`, its walk last read 0.2 s before it `moved` m
+  from where it stands now: still by its own senses at 0 (`_level_tan`)."""
+  x, y, th = m.pose
+  monkeypatch.setattr(m, "_frame_used_t", t)
+  m._walk_pose, m._walk_t = (x, y + moved, th), t - 0.2
 
 
 def _fan(lo: float, hi: float, z: float = 0.0, deg: float = 10.0, step: float = 0.02,
@@ -316,10 +325,11 @@ def test_the_walls_walks_ride_a_save():
   """What decides a doubting plan comes back with the map (`kept_state`)."""
   a, b = _body(), _body()
   a.mission.walked_m, a.mission._walk_pose = 7.5, (0.1, 0.2, 0.3)
+  a.mission._walk_t = 41.2
   a.mission.wall_walk[10, 12] = 3.25
   state, arrays = a.mission.kept_state()
   assert b.mission.restore_kept(state, arrays)
-  assert b.mission.walked_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3)
+  assert b.mission.walked_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3) and b.mission._walk_t == 41.2
   assert b.mission.wall_walk[10, 12] == 3.25 and np.isneginf(b.mission.wall_walk[0, 0])
 
 
@@ -474,7 +484,8 @@ def test_a_points_axial_depth_off_the_eye_and_axis_is_the_frames_own_reading(mi,
 def test_the_cameras_map_lays_a_wall_only_from_its_wall_floor(mi, monkeypatch):
   """`_fold_map` reads `wall_floor` at its camera's told figure: a frame of
   floor with a point read 0.10 m high 3 m out lays a wall at the part's
-  figure and none at the sheet's; one read 0.30 m high lays it at both."""
+  figure and none at the sheet's; one read 0.30 m high lays it at both --
+  the robot holding still (`_level_tan`)."""
   m = mi
   eye, axis = m._eye_axis()
   floor = _fan(0.6, 2.4, eye=tuple(eye[:2]), deg=2.0)
@@ -488,6 +499,7 @@ def test_the_cameras_map_lays_a_wall_only_from_its_wall_floor(mi, monkeypatch):
     ahead = (zax - drop * axis[2]) / flat
     p = np.array([[eye[0] + ahead * axis[0] / flat, eye[1] + ahead * axis[1] / flat, h]])
     assert float(((p - eye) @ axis)[0]) == pytest.approx(zax, abs=1e-6)
+    _hold(m, monkeypatch)
     m._fold_map(np.vstack([floor, p]))
     return m.grid.grid[_cell(m, float(p[0, 0]), float(p[0, 1]))] > OCC_THRESH
 
@@ -575,3 +587,64 @@ def test_a_walls_base_read_under_its_floor_ends_its_bearing_on_the_wall_a_cell_o
       m._fold_map(np.vstack([floor, base, face]))
     laid[gap] = bool(m.grid.grid[_cell(m, float(face[1, 0]), float(face[1, 1]))] > OCC_THRESH)
   assert laid == {0.03: True, 0.12: False}
+
+
+def test_a_save_from_before_the_levels_error_comes_back_with_no_walk_time():
+  """A save whose walk holds no time (before `_level_tan`) restores its walk
+  and no time: its first frame after is not still."""
+  a, b = _body(), _body()
+  a.mission.walked_m, a.mission._walk_pose, a.mission._walk_t = 7.5, (0.1, 0.2, 0.3), 41.2
+  state, arrays = a.mission.kept_state()
+  state["walk"] = state["walk"][:2]
+  b.mission._walk_t = 3.0
+  assert b.mission.restore_kept(state, arrays)
+  assert b.mission.walked_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3) and b.mission._walk_t is None
+
+
+def test_the_wall_floor_adds_the_levels_error_over_each_points_range_across_the_floor(mi, monkeypatch):
+  """`_wall_floor` at the part's figure is `LOW_MIN_Z` plus tan(eps) times a
+  point's range across the floor from the eye: eps `LEVEL_ERR_RAD`'s still
+  figure while its belief moved under `STILL_V` since its last frame and
+  its gyro reads under `STILL_W` of yaw, its moving figure otherwise -- and
+  at its first frame."""
+  m = mi
+  ex, ey = m.eye_xy()
+  pts = np.array([[ex + 1.0, ey, 0.0], [ex + 2.4, ey + 1.8, 0.5]])
+  d = np.array([1.0, 3.0])
+
+  def floor(moved: float, yaw: float = 0.0, first: bool = False):
+    _hold(m, monkeypatch, moved)
+    if first:
+      m._walk_pose, m._walk_t = None, None
+    monkeypatch.setattr(m.stand.trunk, "rate", np.array([0.0, 0.0, yaw]))
+    return m._wall_floor(pts)
+
+  still, moving = math.tan(LEVEL_ERR_RAD[0]), math.tan(LEVEL_ERR_RAD[1])
+  assert floor(0.0) == pytest.approx(LOW_MIN_Z + still * d, abs=1e-9)
+  assert floor(0.9 * STILL_V * 0.2, 0.9 * STILL_W) == pytest.approx(LOW_MIN_Z + still * d, abs=1e-9)
+  assert floor(1.1 * STILL_V * 0.2) == pytest.approx(LOW_MIN_Z + moving * d, abs=1e-9)
+  assert floor(0.0, -1.1 * STILL_W) == pytest.approx(LOW_MIN_Z + moving * d, abs=1e-9)
+  assert floor(0.0, first=True) == pytest.approx(LOW_MIN_Z + moving * d, abs=1e-9)
+  monkeypatch.setattr(m.depth, "noise_k", SHEET_K)
+  _hold(m, monkeypatch)
+  assert m._wall_floor(pts) == pytest.approx(wall_floor(pts, *m._eye_axis(), SHEET_K) + still * d, abs=1e-9)
+
+
+def test_floor_read_ten_cm_high_three_m_out_is_a_wall_only_while_it_holds_still(mi, monkeypatch):
+  """At the part's figure a point read 0.10 m high 2.9 m across the floor
+  -- 0.02 m over `LOW_MIN_Z`, over the still bound's 0.01 m there and under
+  the moving bound's 0.05 -- lays a wall while the robot holds still by its
+  own senses and none while it walks; and its frame reads its walk where it
+  stands, at the frame's time."""
+  m = mi
+  ex, ey = m.eye_xy()
+  floor = _fan(0.6, 2.4, eye=(ex, ey), deg=2.0)
+  p = np.array([[ex + 2.9, ey, 0.10]])
+  laid = {}
+  for moved in (0.0, 0.05):
+    m.grid.grid[...] = 0.0
+    _hold(m, monkeypatch, moved)
+    m._fold_map(np.vstack([floor, p]))
+    laid[moved] = bool(m.grid.grid[_cell(m, float(p[0, 0]), float(p[0, 1]))] > OCC_THRESH)
+    assert m._walk_pose == m.pose and m._walk_t == 10.0
+  assert laid == {0.0: True, 0.05: False}
