@@ -410,6 +410,12 @@ def test_a_first_sighting_that_holds_still_while_its_word_walks_teaches_nothing(
   assert taught[2], "a place that turns as it walks is a robot seen through a wrong heading"
   _, taught = run([(2.0, 1.0)] * 6, [(0.0, 0.0)] * 6)
   assert taught[2], "a still robot is taught as before"
+  _, taught = run([(2.0, 1.0)] * 6, [(0.0, 0.0)] * 2 + [(0.35, 0.0)] * 4)
+  assert taught[:5] == [False] * 4 + [True], "a word that jumped (a station's fix) is no walk: its run begins again"
+  tr = pp.PeerTrack()
+  taught = [tr.candidate(5.0 + 0.2 * i, (2.0, 1.0), (0.0, 0.0), 0.0, (0.0 if i < 2 else 0.2, 0, 0), 0)
+            for i in range(5)]
+  assert taught == [False] * 4 + [True], "this robot's own belief corrected begins the run again"
   tr, _ = run([(2.0, 1.0)] * 2, walking)
   back = pp.PeerTrack.back(tr.kept())
   assert back.cand == tr.cand and not back.candidate(5.4, (2.0, 1.0), walking[2], 0.0, (0, 0, 0), 0)

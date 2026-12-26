@@ -267,17 +267,24 @@ class PeerTrack:
     unless it held still while the word walked (`REANCHOR_WALK_M`). Both
     distances are the farthest from the run's FIRST frame, over the whole
     run, so a run refused goes on refused while the place holds, however
-    the word walks after; it ends, as any run, at a gap or a jump."""
+    the word walks after; it ends, as any run, at a gap or a jump of the
+    place, and begins again at either belief's jump, as an offset goes
+    (`WORD_JUMP_M`, `BELIEF_JUMP_M`): a word jumped is no walk."""
     at = (float(at[0]), float(at[1]))
     w = (float(word[0]), float(word[1]))
+    cor = tuple(float(v) for v in corrected)
     c = self.cand
     if c is not None and c[0] == t:
       return False
-    if c is not None and t - c[0] <= REANCHOR_GAP_S and math.dist(at, c[1]) <= REANCHOR_HOLD_M:
+    if c is not None:
+      d = [cor[i] - c[8][i] for i in range(3)]
+      jumped = (math.dist(w, c[7]) > WORD_JUMP_M or math.hypot(d[0], d[1]) > BELIEF_JUMP_M
+                or abs(math.remainder(d[2], math.tau)) > BELIEF_JUMP_RAD)
+    if c is not None and t - c[0] <= REANCHOR_GAP_S and math.dist(at, c[1]) <= REANCHOR_HOLD_M and not jumped:
       self.cand = (float(t), at, c[2] + 1, c[3], c[4], max(c[5], math.dist(at, c[3])),
-                   max(c[6], math.dist(w, c[4])))
+                   max(c[6], math.dist(w, c[4])), w, cor)
     else:
-      self.cand = (float(t), at, 1, at, w, 0.0, 0.0)
+      self.cand = (float(t), at, 1, at, w, 0.0, 0.0, w, cor)
     n, moved, walk = self.cand[2], self.cand[5], self.cand[6]
     if n < REANCHOR_FRAMES or (walk >= REANCHOR_WALK_M and moved < REANCHOR_MOVED * walk):
       return False
@@ -290,7 +297,7 @@ class PeerTrack:
             list(self.corrected_then), None if self.last_word is None else list(self.last_word), self.loose,
             self.falls_then, None if self.cand is None else [self.cand[0], list(self.cand[1]), self.cand[2],
                                                                list(self.cand[3]), list(self.cand[4]), self.cand[5],
-                                                               self.cand[6]]]
+                                                               self.cand[6], list(self.cand[7]), list(self.cand[8])]]
 
   @classmethod
   def back(cls, kept: list) -> "PeerTrack":
@@ -299,6 +306,6 @@ class PeerTrack:
     return cls(t=t, at=None if at is None else tuple(at), word_then=None if word is None else tuple(word),
                walked_then=float(walked), corrected_then=tuple(corrected),
                last_word=None if last is None else tuple(last), loose=bool(loose), falls_then=int(falls),
-               cand=None if cand is None or len(cand) < 7 else (float(cand[0]), tuple(cand[1]), int(cand[2]),
+               cand=None if cand is None or len(cand) < 9 else (float(cand[0]), tuple(cand[1]), int(cand[2]),
                                                                  tuple(cand[3]), tuple(cand[4]), float(cand[5]),
-                                                                 float(cand[6])))
+                                                                 float(cand[6]), tuple(cand[7]), tuple(cand[8])))
