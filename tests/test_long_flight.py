@@ -302,12 +302,12 @@ def test_a_fall_on_chain_b_is_refused_before_anything_is_built(tmp_path, monkeyp
 
 def test_the_instruments_fly_the_robots_own_fix_unless_told(tmp_path, monkeypatch):
   """#837 lane C's packet 2: `--keep` unsaid flies what the camera robot's
-  dock fix does (`HumanoidMission.fix_keeps`, `drop` until the camera
-  head's flights), never a default of the scripts' own."""
+  dock fix does (`HumanoidMission.fix_keeps`, `floor`), never a default of
+  the scripts' own (they flew `drop` while the robot kept its floor)."""
   from pluggybot import batch
   from pluggybot.humanoid.mission import HumanoidMission
   own = HumanoidMission.fix_keeps
-  assert own == "drop"
+  assert own == "floor"
   for mod in (lf, sr):
     assert inspect.signature(mod.fly).parameters["keep"].default == own, mod.__name__
   jobs = []
