@@ -2701,12 +2701,15 @@ class HubLifecycle:
                 + ("and this run's time is up" if ended == "hour"
                    else f"(the bound is {bound:.0f} s)"), doing=True)
       return False
-    # ...once a trip for one station, holder and place (B49): a refusal and
-    # its wait gone round again said "free" every turn, 924 times in a bound
+    # ...once a trip for one station, holder and place with no LIDAR (B49): a
+    # refusal and its wait gone round again said "free" every turn, 924 times
+    # in a bound; ⚠ with the LIDAR every time, as before -- the status, the say
+    # hooks and the other robot's `doing` (main's ruling, #837 lane B)
     free = ("free", since, who, where)
-    if said is None or free not in said:
+    once = said is not None and self.body.sensors != "lidar"
+    if not once or free not in said:
       self._say(f"WAIT: {what} is free {after}", doing=True)
-      if said is not None:
+      if once:
         said.add(free)
     return True
 

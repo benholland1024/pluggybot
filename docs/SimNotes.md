@@ -17172,11 +17172,11 @@ every posture). Under "lidar" nothing reads any of it.
   decides: stopped at the first, a mall dock whose later step would have gone
   in never plugged in; held for any step refused, a dock whose later steps
   went in and did not line up (#572's case) would wait instead of going
-  again. Never by one down or dead, as #731. The station is said free once a
-  trip for one holder and place, in both stacks (each refusal and its wait
+  again. Never by one down or dead, as #731. With no LIDAR the station is
+  said free once a trip for one holder and place (each refusal and its wait
   gone round said it again: 924 times in one bound on the stub); a repeat
   dropped, the status and the other robot's `doing` keep the line before it
-  until this robot's next. Measured (the near-spot
+  until this robot's next. With the LIDAR it is said every time, as before. Measured (the near-spot
   probe, robot 2 put 0.45-0.60 m from the seat of the house's and the mall's
   stations, drift 0 and d, three draws: 48 flights at 7ce6bcf3): 22 plugged
   in (15 after the other robot, asked, stepped aside; 7 at 0.60 m with no
