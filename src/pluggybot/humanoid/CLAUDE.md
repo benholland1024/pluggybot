@@ -573,8 +573,25 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   record says `pressed: "unjudged"` and carries no `mdx`/`mdy`; a hand's first
   look and the step's stop for the other robot read the D435's newest frame
   (`_camera_sighted`). ⚠ The charge's seat step aims at the seat window's
-  middle and faces a way off its heading first (`_seat_step_routine`); the
-  unplug's back-off is a step back, refused (a turn on the spot never is).
+  middle and faces a way off its heading first (`_seat_step_routine`). ⚠ A
+  step the UNPLUG asks (`step_routine`'s `way_in`, given by
+  `charge._step_back_routine` and `_back_off_routine` alone) with its plug in,
+  put in by its dock (never a redock's: `plugged_by`), that walks straight
+  back (within `STEP_VIEW_RAD`, no turn) no further than `PLUGGED_BACK_M`
+  (0.40 m, the standoff behind the seat) walks unseen, back over its own way
+  in (`_back_the_way_in`; SimNotes, "The unplug's step back with no LIDAR"):
+  NOTHING SEES BEHIND IT (the room's memories forget in `KNEE_S`, and after a
+  long charge hold nothing there); its guards are the other robot's disc
+  (`_kept_off`), the bound, and the look after it. Never asked past
+  `PLUGGED_BACK_M` back in one unplug, by its legs' own count of the steps
+  given it before (`charge._unseen_left`: a back-off's seat is a look's word;
+  a restart inside an unplug begins the count again). One step, the unplug's
+  step back -- only facing its station, as it believes, within `STEP_VIEW_RAD`
+  (the creep's own turn, unseen by the belief, moves it up to 7 cm across) --
+  and its back-off only within 10 deg of straight back: a back-off turned
+  further by a look that saw the creep's turn is refused as before, and the
+  hand tries from where the robot stands; every other step back is refused, a
+  procedure's with its plug in too (a turn on the spot never is).
 
 ## A hand's force
 

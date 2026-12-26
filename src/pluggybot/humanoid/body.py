@@ -20,6 +20,7 @@ import mujoco
 import numpy as np
 
 from pluggybot import tick
+from pluggybot.activity.station import SEAT_X, STANDOFF_X
 from pluggybot.body import NOT_SEEN, SEAT_HELD_M, SEAT_KEPT, TOPPLE_HOLD_S, Body, RackPose, kept_on_way
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import parts as hp
@@ -232,6 +233,27 @@ STEP_FACE_RAD = 0.15
 #: look sees; one 20 deg off was refused only after its turn and its legs'
 #: hand-over had moved it (#837's review).
 STEP_VIEW_RAD = math.radians(10.0)
+#: ...but one the unplug asks (`way_in`: its step back where it faces its
+#: station, as it believes, within `STEP_VIEW_RAD`, and its back-off where
+#: it points within `STEP_VIEW_RAD` of straight back; no other step) while
+#: its plug is in (`charging`), put in by its dock (`plugged_by`: never a
+#: redock's, from wherever it stood), that walks straight back, within
+#: `STEP_VIEW_RAD` of its back, no further than this, m, walks unseen
+#: (`_back_the_way_in`): back over the floor its own feet walked, facing it,
+#: from the standoff to the seat; and never asked past this back in one
+#: unplug, by its legs' own count of the steps given it before
+#: (`charge._unseen_left`: a back-off's seat is a look's word; a restart
+#: inside an unplug begins the count again). ⚠ NOTHING SEES BEHIND IT: its
+#: D435 faced the station all the charge and its memories (`_Room`) forget
+#: in `KNEE_S`, so after a charge longer than that -- every step back's --
+#: they hold nothing there. It assumes nothing but the other robot comes
+#: onto that floor while it charges; that robot is still kept off by its
+#: word and the camera's sight of it (`_kept_off`'s disc), and the look
+#: after the step places the station wherever the step ended. Refused, the
+#: unplug's step back after a long charge was never taken and its hand
+#: carried the plug into the station (SimNotes, "The unplug's step back with
+#: no LIDAR").
+PLUGGED_BACK_M = SEAT_X - STANDOFF_X
 _HEADS: dict = {}
 
 
@@ -1536,7 +1558,7 @@ class HumanoidBody(Body):
     finally:
       self.mission.stepping = False
 
-  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S):
+  def step_routine(self, ahead, left=0.0, turn=0.0, patience=STEP_PATIENCE_S, way_in=False):
     """THE STEP (#525): its hands home -- or a hand whose gripper says it
     holds something carried at its side, the walk's hand-over's (#682,
     `HumanoidMission.to_walk_routine`) -- it turns `turn` on the
@@ -1588,12 +1610,16 @@ class HumanoidBody(Body):
                 "keptOff": self._kept_said(kept)}
       at = (at[0] + wa, at[1] + wl)
     net = None
+    back_in = False
     if walks and mi.sensors != "lidar":
       if not mi.net:
         # ...nor, with no LIDAR (#837), a walk whose way lies past what a look
         # of its D435 sees once it has turned (`STEP_VIEW_RAD`, `_unseen`),
         # refused before it turns or its legs move, as above, said ("unseen")
-        if any(abs(math.atan2(l_, a_)) > STEP_VIEW_RAD for a_, l_ in walks):
+        # -- but the unplug's step back the way it came in (`way_in`,
+        # `PLUGGED_BACK_M`)
+        back_in = way_in and self._back_the_way_in(walks, turn)
+        if not back_in and any(abs(math.atan2(l_, a_)) > STEP_VIEW_RAD for a_, l_ in walks):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                   "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
       else:
@@ -1637,7 +1663,8 @@ class HumanoidBody(Body):
         walked = (by_legs(self.stance), self.stance, a_, l_)
         # ...each walk reading every scan the step has taken, its hand-over's
         # and its turn's included: standing still, the LIDAR takes none
-        why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0)
+        why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0,
+                                                         back_in=back_in)
         if stuck is not None:
           # ...under way by its own windows, before the step's below: a walk
           # that got nowhere is never judged pressed (#766's review)
@@ -1779,13 +1806,15 @@ class HumanoidBody(Body):
       pulses, settle = pulses + 1, TURN_SETTLE_S
     return why
 
-  def _walk_routine(self, ahead, left, over, by_legs, since):
+  def _walk_routine(self, ahead, left, over, by_legs, since, back_in=False):
     """One straight walk of a step, its legs the walker's: "stepped" once
     what its legs reckon it has walked (`by_legs`), and its speed times
     `STEP_STOP_S`, reach its length; "blocked" where it gets nowhere in a
     window, its first `STEP_START_S`, or where it keeps off another robot
     (`_kept_off`, judged where its stride's carry would take it, off the
     scans taken since `since`, the step's start); else what `over` says.
+    With no LIDAR a way its look did not see is "blocked" too, unless the
+    step goes back the way it came in (`back_in`, `_back_the_way_in`).
     Returns (why, how it kept off, or None, and how it got nowhere, or None:
     under `m` m along its way in a window of `s` s, `underWay` once an earlier
     window had passed -- what its legs counted, never why, #751)."""
@@ -1805,8 +1834,9 @@ class HumanoidBody(Body):
       # only a way it saw (`_unseen`): standing still, its frames are the
       # layer's, taken a period apart, and one before its turn faced elsewhere
       mi.look_scan()
-      unseen = (self._unseen(ux, uy, length + STEP_V * STEP_STOP_S + STEP_WALL_M) if mi.look_folded
-                else {"by": "unseen", "m": 0.0})
+      unseen = None if back_in else (
+        self._unseen(ux, uy, length + STEP_V * STEP_STOP_S + STEP_WALL_M) if mi.look_folded
+        else {"by": "unseen", "m": 0.0})
       if unseen is not None:
         # ...said as what is true here: its turn, or an oblique step's first
         # walk, may already have moved it ("unseenWalk", never "did not go")
@@ -1855,6 +1885,26 @@ class HumanoidBody(Body):
       return {"by": "unseen", "m": 0.0}
     m = unseen_along(pic, mi.head_origin(), ux, uy, reach, half)
     return None if m is None else {"by": "unseen", "m": m}
+
+  def _back_the_way_in(self, walks, turn: float) -> bool:
+    """With no LIDAR (#837): does a step the unplug asks (`way_in`) of these
+    `walks` after `turn` go back the way it came in to its seat, unseen as it
+    is? Its plug in as the step begins (`charging`), put in by its dock
+    (`plugged_by`: a redock's was put in from wherever it stood), no turn
+    taken (`TURN_STOP_RAD`), each walk within `STEP_VIEW_RAD` of straight
+    back, and `PLUGGED_BACK_M` at most in all -- and the unplug gives it
+    only while its earlier steps given it leave room (`charge._unseen_left`). Never asked for another step: after a
+    failed unplug the undock's turn leaves it facing away, its plug in, and
+    a procedure's step back would walk into the station. The other robot
+    still keeps it off as any step's walk; nothing sees behind it."""
+    mi = self.mission
+    if (mi.sensors == "lidar" or mi.net or mi.plugged_by != "dock" or not walks
+        or abs(turn) > TURN_STOP_RAD):
+      return False
+    for a_, l_ in walks:
+      if abs(math.remainder(math.atan2(l_, a_) - math.pi, 2 * math.pi)) > STEP_VIEW_RAD:
+        return False
+    return sum(math.hypot(a_, l_) for a_, l_ in walks) <= PLUGGED_BACK_M and self.charging()
 
   def _kept_off(self, ux, uy, carry, since, at=(0.0, 0.0)):
     """A STEP KEEPS OFF ANOTHER ROBOT AS A WALK DOES (#670; SimNotes,
@@ -2428,7 +2478,7 @@ class HumanoidBody(Body):
     if self.charging():
       # ...its own clock from here, whatever its last try's word: the port may
       # seat a plug just after it (#703; SimNotes, "The unplug after a long charge")
-      self.mission.plugged_t = float(self._d.time)
+      self.mission.plugged_t, self.mission.plugged_by = float(self._d.time), "dock"
     return "docked" if why == "plugged in" else why
 
   def _seat_step_routine(self, ahead, left, turn, placed):
@@ -2500,11 +2550,13 @@ class HumanoidBody(Body):
     """Its plug out while it charged: plugged in again from where it stands,
     its clock kept (`plugged_s`): the creep it counts goes on from its dock --
     a body moved meanwhile (a fall) steps back further than it crept, and its
-    look places the station."""
+    look places the station -- but with no LIDAR never unseen
+    (`plugged_by`): no way in lies behind where it stood."""
     from pluggybot.humanoid import charge
     seen = self._station_seen or charge.look(self)
     if seen is None or self.charging():
       return
+    self.mission.plugged_by = "redock"
     yield from charge.plug_in_routine(self, seen, self._charge_trace)
 
   @property

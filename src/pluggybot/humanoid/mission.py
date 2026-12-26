@@ -748,6 +748,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: When its dock last put its plug in, sim s by its own clock (#703's
     #: option 2, `HumanoidBody.plugged_s`), or None where it does not know.
     self.plugged_t: float | None = None
+    #: ...and what put it in: "dock" (`HumanoidBody.dock_routine`, at its
+    #: seat after the way in) or "redock" (`redock_routine`, from where it
+    #: stood once the plug came out, a fall's get-up perhaps): only a dock's
+    #: has the way in behind it that its unplug steps back over unseen with no
+    #: LIDAR (#837's F3, `HumanoidBody._back_the_way_in`).
+    self.plugged_by = "dock"
     #: When something but a walk command last moved it, sim s, and the
     #: falls it had counted then: the heading's hold waits from it too
     #: (`_settled`).
@@ -1774,7 +1780,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
              "station": self.station,
              # ...and when its plug went in, its unplug's clock (#703;
              # SimNotes, "The unplug after a long charge")
-             "pluggedT": self.plugged_t},
+             "pluggedT": self.plugged_t,
+             # ...and what put it in (#837's F3): a save from before reads the dock
+             "pluggedBy": self.plugged_by},
              arrays)
     if self.sensors != "lidar":
       # ...with no LIDAR (#837): which senses, whom its D435 saw, and no
@@ -1933,6 +1941,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...a save from before the clock: how long it has been plugged in unknown
     plugged = state.get("pluggedT")
     self.plugged_t = None if plugged is None else float(plugged)
+    self.plugged_by = "redock" if state.get("pluggedBy") == "redock" else "dock"
     if self.head is not None:
       self.head.forget()
     grid = arrays.get("grid")

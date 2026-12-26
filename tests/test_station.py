@@ -319,6 +319,7 @@ class _Says:
     self.stance = (0.0, 0.0, 0.0)
     self.sees, self.drift = sees, drift
     self.reached, self.pushed, self.said, self.stepped = [], [], [], []
+    self.way_ins = []
 
   #: ...where it believes it stands: its stance, for a body that only says
   pose = property(lambda self: self.stance)
@@ -376,14 +377,16 @@ class _Says:
     self._call(("hold", seconds))
     return self._done(None)
 
-  def step_routine(self, ahead, left=0.0, turn=0.0):
-    """A step as asked, its stance moved there."""
+  def step_routine(self, ahead, left=0.0, turn=0.0, way_in=False):
+    """A step as asked, its stance moved there (`way_in` kept apart), its
+    legs' count the step asked."""
     self.stepped.append((ahead, left, turn))
+    self.way_ins.append(way_in)
     x, y, yaw = self.stance
     c, s = math.cos(yaw), math.sin(yaw)
     self.stance = (x + c * ahead - s * left, y + s * ahead + c * left, yaw + turn)
     self._call("step")
-    return self._done({"why": "stepped"})
+    return self._done({"why": "stepped", "dx": ahead, "dy": left})
 
   def release_routine(self, side):
     return self._done("home")
@@ -702,9 +705,10 @@ def test_a_step_back_whatever_its_word_looks_and_backs_off_as_before(monkeypatch
     deep = _station_at((-0.30, 0.0), 0.0)        # believed 30 cm past its seat
     real, first = body.step_routine, [True]
 
-    def step(ahead, left=0.0, turn=0.0, body=body, word=word, went=went, real=real, first=first):
+    def step(ahead, left=0.0, turn=0.0, way_in=False, body=body, word=word, went=went, real=real,
+             first=first):
       if not first[0]:
-        return real(ahead, left, turn)
+        return real(ahead, left, turn, way_in=way_in)
       first[0] = False
       body.stepped.append((ahead, left, turn))
       x, y, yaw = body.stance
@@ -719,6 +723,78 @@ def test_a_step_back_whatever_its_word_looks_and_backs_off_as_before(monkeypatch
     # ...and its back-off by the station it had, on to its seat as it believes it
     assert len(body.stepped) == 2, (word, body.stepped)
     assert body.stance[0] == pytest.approx(-0.30, abs=1e-9), (word, body.stance)
+
+
+def test_the_unplugs_own_steps_alone_go_back_the_way_in(monkeypatch):
+  """F3 (#837; SimNotes, "The unplug's step back with no LIDAR"): the way in
+  is the unplug's to give (`step_routine`'s `way_in`) -- its step back after
+  a long charge and its back-off to its seat, each step of them -- and no
+  other step has it (`humanoid.body._back_the_way_in`)."""
+  from pluggybot.body import RackPose
+  monkeypatch.setattr(charge, "port", _port)
+  body, believed, _ = _crept_body(0.18)
+  _drive(charge.unplug_routine(body, believed, [], back=charge.crept(3000.0)))
+  assert body.stepped[0] == (-charge.crept(3000.0), 0.0, 0.0) and body.way_ins[0] is True, (
+    body.stepped, body.way_ins)
+  body = _unplugs(_Says())
+  body.stance = (0.18, 0.0, 0.0)
+  _drive(charge.unplug_routine(body, RackPose(0.35, -0.075, 0.0), []))
+  assert body.stepped and body.way_ins == [True] * len(body.stepped), (body.stepped, body.way_ins)
+
+
+def test_the_unplug_walks_back_unseen_no_further_than_the_way_in_by_its_legs_count(monkeypatch):
+  """F3's second review: the back-off steps "to the seat", but the seat is
+  wherever a look puts it, and a walk nothing sees must not rest on a look.
+  The unplug counts the way back it has walked unseen, by its legs' own
+  count of each step given the way in (its `dx`, `dy`), and gives a step the
+  way in only while that count and the step asked stay within
+  `PLUGGED_BACK_M`: after its step back of 0.233 m, a back-off asked 0.20 m
+  is not given it (refused unseen with no LIDAR), one asked 0.10 m is; and
+  a step back its legs counted at 0.10 m leaves room for 0.20 m more."""
+  from pluggybot.humanoid import body as hb
+  monkeypatch.setattr(charge, "port", _port)
+  back = charge.crept(3000.0)
+  assert back == pytest.approx(0.233) and back + 0.20 > hb.PLUGGED_BACK_M >= back + 0.10
+  for inside, legs, given in ((0.20, None, False), (0.10, None, True), (0.20, 0.10, True)):
+    # ...every look after the step back finds the seat `inside` m behind it
+    body = _unplugs(_Says(sees=_station_at((-inside, 0.0), 0.0)))
+    if legs is not None:
+      stepped = body.step_routine
+
+      def step(*a, legs=legs, stepped=stepped, **kw):
+        r = yield from stepped(*a, **kw)
+        return {**r, "dx": -legs} if a[0] < 0 and not body.way_ins[1:] else r
+      body.step_routine = step
+    trace = []
+    _drive(charge.unplug_routine(body, _station_at((0.0, 0.0), 0.0), trace, back=back))
+    assert body.stepped[0] == (-back, 0.0, 0.0) and body.way_ins[0] is True, (body.stepped, body.way_ins)
+    assert len(body.stepped) >= 2 and body.stepped[1][0] == pytest.approx(-inside), (inside, body.stepped)
+    assert body.way_ins[1] is given, (inside, legs, body.way_ins)
+  # ...and the count is the whole unplug's, every try's: its hand never gets
+  # behind the plug, and every look finds the seat 0.10 m behind it
+  body = _unplugs(_Says(reaches=lambda rot: False, sees=_station_at((-0.10, 0.0), 0.0)))
+  _drive(charge.unplug_routine(body, _station_at((0.0, 0.0), 0.0), [], back=back))
+  assert body.way_ins == [True, True, False, False, False], body.way_ins
+
+
+def test_the_step_back_goes_the_way_in_only_facing_its_station_as_a_look_sees(monkeypatch):
+  """F3's second review: the step back walks straight back along the body's
+  own facing, which is the way in only while it faces its station -- the
+  unplug takes it turned up to `CREPT_FACING_RAD` (35 deg) off. The way in is
+  given only within `STEP_VIEW_RAD` of facing its station, as it believes;
+  turned further, the step is any step, refused unseen with no LIDAR."""
+  from pluggybot.humanoid import body as hb
+  monkeypatch.setattr(charge, "port", _port)
+  for turned, given in ((0.0, True), (hb.STEP_VIEW_RAD - 0.01, True), (-hb.STEP_VIEW_RAD + 0.01, True),
+                        (hb.STEP_VIEW_RAD + 0.01, False), (-hb.STEP_VIEW_RAD - 0.01, False),
+                        (charge.CREPT_FACING_RAD - 0.05, False)):
+    body = _unplugs(_Says())
+    body.stance = (0.0, 0.0, turned)
+    trace = []
+    _drive(charge.unplug_routine(body, _station_at((0.0, 0.0), 0.0), trace, back=charge.crept(3000.0)))
+    assert any("crept" in t for t in trace), (turned, trace)
+    assert body.stepped[0] == (-charge.crept(3000.0), 0.0, 0.0) and body.way_ins[0] is given, (
+      turned, body.stepped, body.way_ins)
 
 
 def test_a_step_back_that_freed_the_plug_reaches_for_none(monkeypatch):
@@ -819,6 +895,7 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
       return _done({"why": "stepped"})
   body = Body()
   assert _drive(body.dock_routine()) == "docked" and body.mission.plugged_t == 100.0
+  assert body.mission.plugged_by == "dock", "its dock put the plug in, after the way in"
   seen = RackPose(0.35, -0.075, 0.0)
   assert body._station_seen == seen, "the station as its dock saw it"
   body.plugged = True
@@ -851,6 +928,8 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
   body.plugged, body.mission.plugged_t, body._station_seen = False, 7.0, RackPose(0.35, -0.075, 0.0)
   _drive(body.redock_routine())
   assert body.mission.plugged_t == 7.0
+  # ...but no way in behind where it stood (F3's second review)
+  assert body.mission.plugged_by == "redock"
   monkeypatch.setattr(charge, "plug_in_routine",
                       lambda body, seen, trace: _done("it pushed the plug in and the port never took it"))
   body.plugged = False
@@ -858,6 +937,7 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
   # ...but one whose plug the port seated just after its last try's word starts it
   body.plugged, body._d.time = True, 5000.0
   assert _drive(body.dock_routine()) != "docked" and body.mission.plugged_t == 5000.0
+  assert body.mission.plugged_by == "dock", "a dock's plug, after a redock's"
 
 
 def _done(value):

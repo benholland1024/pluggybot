@@ -1746,6 +1746,9 @@ def test_the_pair_carries_on_both_robots_from_one_saved_world(tmp_path):
   # every live unplug that failed began a run that began plugged in) -- the
   # second's save from before the clock, which knows none
   lives[0].body.mission.plugged_t, lives[1].body.mission.plugged_t = 12.5, 34.0
+  # ...and what put it in (#837's F3): the first's a redock, from where it
+  # stood; the second's save from before, which reads its dock
+  lives[0].body.mission.plugged_by = lives[1].body.mission.plugged_by = "redock"
   # ...and the station as each one's dock last saw it, which its unplug
   # places the station by (#801: forgotten, a restored unplug looked afresh
   # where the charge flown straight through took no look), bit for bit --
@@ -1760,6 +1763,7 @@ def test_the_pair_carries_on_both_robots_from_one_saved_world(tmp_path):
   continuation.write(continuation.capture(lives, lives[0].world_fingerprint), path)
   snap = continuation.read(path)
   assert snap.meta["robots"]["r2_pluggybot"]["mission"].pop("pluggedT") == 34.0
+  assert snap.meta["robots"]["r2_pluggybot"]["mission"].pop("pluggedBy") == "redock"
   snap.meta["robots"]["r2_pluggybot"]["mission"]["station"] = "a station since taken out"
 
   back = build_pair(HUMANOID_HOME, resume=snap)
@@ -1774,6 +1778,7 @@ def test_the_pair_carries_on_both_robots_from_one_saved_world(tmp_path):
     assert np.array_equal(now.body.grid.grid, was.body.grid.grid)
   assert back[0].encounters.count == 4
   assert back[0].body.mission.plugged_t == 12.5 and back[1].body.mission.plugged_t is None
+  assert back[0].body.mission.plugged_by == "redock" and back[1].body.mission.plugged_by == "dock"
   assert back[0].body.mission.station == "station_mall"
   assert back[0].body._station_seen == seen, "the dock's sighting, as it was saved"
   assert back[1].body._station_seen is None, "of a station this world does not choose back"
