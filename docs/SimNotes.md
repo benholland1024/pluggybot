@@ -17220,8 +17220,10 @@ m (0.20, 0.23), and at drift d the word alone 0.65 m (1.0). On the camera
 head (both robots with no LIDAR on the body: `pair_scenes.py --head
 cameras`; `~/pluggybot-training/batches/b50-head`) the development flights
 passed 21/24 and 23/24 against 23/24 and 22/24 on the LIDAR's head, with no
-touch or fall; its one new failure is a taught track re-taught by one frame
-(below).
+touch or fall; two failed on it alone: a head-on one (another went the other
+way) and one beside the mall's station, where the camera placed robot 2 0.48 m
+from the seat (it stood 0.67 m off), a robot on the seat that is never asked
+(#346).
 
 **A hand's look.** A robot first seen in a hand move's look (`look_round`, one
 frame) is named by nothing until three frames hold it, so the arm kept off no
@@ -17241,12 +17243,13 @@ cluster and is not found (mapped, unless it is plugged in). A word off by more
 than the gate with no fall said (a slide, a pressed step, a robot lost) is
 not ruled: the pair instrument counts the cells it lays (`leakCells`). A robot
 beside or behind the camera is never seen: placed at its word and the last
-offset. One ahead is found where the D435's 3 m range first holds it
-(3.3-3.5 m pelvis to pelvis in every development scene, where the camera's
-cone held it up to 7 m off), its track taught a median 0.32 m nearer (0.86 at
-the 90th percentile; head-on's robot 2 at 1.3-1.5 m in 4 of 6), and until
-then it is laid in the map: 0-97 cells a scene and drift over three draws,
-which changed no development result. Nothing measures one laid into a map
+offset. One coming from further off is found where the D435's 3 m range
+first holds it (3.3-3.8 m pelvis to pelvis, in the frame that first holds it
+at the median, where the camera's cone held it from up to 7 m; read on the
+LIDAR's head), its track taught a median 0.32 m nearer (0.86 at the 90th
+percentile; head-on's robot 2 at 1.3-1.5 m in 4 of 6), and until then it is
+laid in the map (most of the 0-97 cells a scene and drift over three draws; a
+frame the finder misses lays the rest), which changed no development result. Nothing measures one laid into a map
 that outlives the meeting.
 The keep for a missed frame keeps what stands beside the robot off the map
 too (at the door 48 cells of the jamb, 19 never laid by the flight's end). A
@@ -17255,10 +17258,13 @@ run (resting, just stopped, slower than about 0.35 m/s) still teaches, and a
 correction of the other's belief under 0.3 m reads as a walk. A TAUGHT track
 is taught again by one frame (`PeerTrack.saw`: the three frames and the
 still-thing test guard a first sighting only): on the camera head at the
-mall's station (drift 0, draw 0) robot 1, turning from the seat with robot
-2 out of view inside its gate, named the station's charger box for it, the
-place jumped from 0.15 to 0.96 m off its body, and robot 1 waited the last
-228 s for a robot "right in front of" the seat, never asked. With a third
+mall's station (drift 0, draw 0), a second after robot 1 began to wait for a
+robot it placed on the seat, turning away with robot 2 out of view inside its
+gate, it named the station's charger box for robot 2, and the place jumped
+from 0.15 to 0.96 m off its body; the box stands as far from the seat as the
+place already did, so the wait went on as before. Once more in the 48
+development flights on the LIDAR's head (the same box, drift d, draw 1),
+which still docked. With a third
 robot each gate is its own word's:
 two bodies in one gate are the ambiguity (neither taken, both off the map),
 and a re-anchor needs one robot alone unaccounted; so it holds where the
