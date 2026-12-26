@@ -17165,8 +17165,10 @@ every posture). Under "lidar" nothing reads any of it.
   robot 2, out of view, inside the gate round its place: the place went from
   0.15 to 0.95 m off its body and stayed 0.49 m from the seat, so the wait
   went on as before), and the 8th the near-spot probe's wrong first teach
-  (below) taught again; the other 5 over 0.54 m each put right an earlier
-  wrong one. No right move outside the placing
+  (below) taught again; the other 5 over 0.54 m put right 4 of those 8
+  (two in one flight, the first leaving the place 0.61 m off), and the
+  other 4 were not taught again before their flights ended. No right
+  move outside the placing
   window passed 0.46 m. The largest left, 0.52 m (fallen_hall on the camera
   head, drift d, draw 1), was robot 2 up from its fall believing its heading
   88 deg off, its placing window open: an offset carries no turn, so each
