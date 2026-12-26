@@ -17588,10 +17588,10 @@ Under the LIDAR a dock's fix that moves the belief drops the map ("A
 station's fix that moves the belief drops the map", above), and the LIDAR
 lays the house again within a walk: it sees 8 m all round. The camera robot
 sees 3 m ahead. In the long chain (`scripts/long_flight.py --laps 3 --head
-cameras`, draws 0-9) every lap's mall charge dropped its map, and the walk to
-the storeroom after it took 191-198 s (medians, laps 1-3) where the LIDAR
-took 62-63: walking into unseen ground at every turn, it went the long way
-round.
+cameras`, draws 0-9) every lap's mall charge dropped its map, and on laps 2
+and 3 the walk to the storeroom after it took 198 and 191 s (medians) where
+the LIDAR took 63: walking into unseen ground at every turn, it went the
+long way round (lap 1's, before any charge, took 194 s kept or dropped).
 
 **The switch** (`HumanoidMission.fix_keeps`, `--keep drop|lies` on
 `long_flight.py` and `stack_routes.py`): `lies` keeps the map at the dock's
@@ -17614,8 +17614,9 @@ build before, which flew lies and drop to the same rows):
 | lost at a shut door | 0 | 2 | 2 |
 | doors shut on the planner's lattice | 1 | 3 | 21 |
 
-- The storeroom walk after the charge, laps 1-3: lies 195, 63, 62 s; drop
-  195, 198, 191; the LIDAR 62, 63, 63.
+- The storeroom walk, laps 1-3 (laps 2-3 after a charge): lies 195, 63,
+  62 s; drop 195, 198, 191; the LIDAR 62, 63, 63. Over laps 2-3 lies was
+  still slower than the LIDAR on 10 of their 12 walks.
 - A kept map's walls stood 0.05-0.07 m off the true ones after a fix.
 - A kept map shut about 4 doors an hour on the planner's lattice, a dropped
   one 0.6: a door laid twice a few cm apart, or in a frame the legs' error
@@ -17631,29 +17632,34 @@ build before, which flew lies and drop to the same rows):
   walls that close that way appear 3 m at a time, each new plan takes the
   next unseen way west, and the robot goes round the west and north sides.
   Drop remembers no house: its plan heads north into the unknown, and the
-  long south wall it then sees turns it east, onto the true way. Once
+  long south wall it then sees turns it east, onto the true way. Of the 6
+  draws that went west, 4 first planned through the west door; 2 planned
+  in by a south door and were turned west by the walls they met. Once
   walked, the west rooms are in the map: lap 2's walk home 44 m, lap 3's
-  39.5.
+  40.
 
-**Judged, and drop stays the default.** Three judges flew lies against drop
-at one head (ebc1b566), with bars written before they flew: the station
-walks (judge 3) fired no fix and said nothing of a kept map; a fall on the
-chain (judge 4, draws 20-39) arrived after it at the open lane 31 of 36
-against 32 (sign test p 0.50) and at the shop 52 of 57 against 54 (p 0.25),
-passing; one lap (judge 5, draws 20-39) arrived at the park 19 of 20 as drop
-did, but HOME 14 of 20 against drop's 18, where the bar was 17. 16 of lies'
-20 walks home took 175-210 s, the long way round; three ran out of their
-210 s, and the two that found no route stood 14.0 and 14.8 m from home.
+**Judged, and drop stays the default.** Lies flew against drop at one head
+(ebc1b566), with bars written before: the station walks (judge 3) fired no
+fix and said nothing of a kept map; a fall on the chain (judge 4, draws
+20-39) arrived after it in the park 31 of 36 against 32 (sign test p 0.50)
+and at the shop 52 of 57 against 54 (p 0.25), passing (bar 0.10); five laps
+(draws 0-1) arrived every walk, the shut doors not growing; and one lap
+(judge 5, draws 20-39) arrived at the park 19 of 20 as drop did, but HOME
+14 of 20 against drop's 18, where the bar was 17. 16 of lies' 20 walks home
+took 175-210 s, the long way round; three ran out of their 210 s, and the
+two that found no route stood far west of the house, 14.0 and 14.8 m from
+home (the sixth miss was lost on the shop walk, as drop's was).
 
 **Two more ways were built and flown, and taken out**: `whole` moved the
 map with the belief as one piece, and `share` moved each cell by the walk
 it was last seen at, past the last fix, over the walk since. On the chain
 whole read 824 s, 174 arrived, 27 doors shut (its walls 0.07-0.15 m off),
 and share 819 s, 174 arrived, 22 shut, 4 walks lost at a shut door: share
-missed the eligibility line (drop's arrivals less 2) by a walk, and tied
-lies elsewhere. Moving cells on a grid needed four rules each found by a
-review (forward, unknown below seen, the low layer's largest, a hole filled
-from its own look-back); the code is at ebc1b566.
+won the first count, then with the reviews' fixes missed the eligibility
+line (drop's arrivals less 2) by a walk; on judge 5's walk home it arrived
+17 of 20, where lies failed. Moving cells on a grid needed four rules, found
+by two reviews (forward, unknown below seen, the low layer's largest, a
+hole filled from its own look-back); the code is at ebc1b566.
 
 **What is true now.** Under the cameras a switch lets the dock's fix keep
 the map as it lies; `drop`, the default, drops it as under the LIDAR. Kept,
