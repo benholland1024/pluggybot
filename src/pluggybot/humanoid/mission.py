@@ -57,7 +57,7 @@ from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
-from pluggybot.mapping import optimistic, walls
+from pluggybot.mapping import optimistic, placing, walls
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
@@ -662,6 +662,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: walls hold (`walls.WallHeading`, `_walls_turn`); None under the LIDAR,
     #: whose matcher holds it.
     self.walls = walls.WallHeading() if sensors != "lidar" else None
+    #: ...and up from a fall, its D435's frames fitted to the map the fall
+    #: left before any is laid in (`mapping.placing`, `_open_placing`): the
+    #: window, while one is open; what its IMU read as the fall was counted
+    #: (`_fell`: when, its heading, which way its top leaned); and every
+    #: window's opening, take and end, for an instrument (none of it the
+    #: wire's, none kept)
+    self.placing: placing.Window | None = None
+    self._fallen_at: tuple[float, float, float | None] | None = None
+    self.placing_log: list[dict] = []
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
@@ -844,6 +853,19 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.getup.begin()
     self.knee.forget()
     self.swing.forget()
+    if self.sensors != "lidar":
+      # ...and with no LIDAR, what its IMU says of the fall, for the get-up's
+      # move (`_open_placing`): when, its heading, and which way it leant
+      self._fallen_at = (float(self.data.time), float(self.pose[2]), self._lean_toward())
+
+  def _lean_toward(self) -> float | None:
+    """Which way its top leans by its IMU, deg in its own frame (0 forward,
+    90 its left, -90 its right, +-180 back), or None upright."""
+    att = self.stand.trunk.attitude
+    if att.tilt() < self.LEVEL_TILT:
+      return None
+    w, x, y, z = att.q
+    return math.degrees(math.atan2(-2.0 * (y * z + w * x), -2.0 * (x * z - w * y)))
 
   def _wire_draw(self) -> None:
     """A fresh reach's draw-in (#798, `Reach._draw_in`): its way kept off
@@ -880,6 +902,96 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...its heading what its IMU followed of the fall (#690): until a scan
       # fits, its map is searched at every heading
       self.matcher.fell()
+    if self.sensors != "lidar":
+      self._open_placing()
+
+  def _open_placing(self) -> None:
+    """WITH NO LIDAR, UP FROM A FALL (#837 lane C; `mapping.placing`; SimNotes,
+    "Placed again after a fall"): the belief moved by the get-up's measured
+    move where the get-up was the kind it was measured on (`placing.typical`,
+    off its IMU: the seconds since the count, the gyro's turn, the lean at the
+    count), and a window opened round where that puts it -- the typical's
+    narrow, any other's wide round where the fall began -- in which its frames are fitted
+    to the map the fall left, and none laid in, until both ways are fixed, a
+    station fixes it, or the bound (`_placing_step`); none where that map
+    holds too little wall round it to fit (`placing.MIN_ON_WALLS`). A second
+    fall closes one open and opens it afresh."""
+    self._close_placing("fell")
+    t, (x, y, th) = float(self.data.time), self.pose
+    fell = self._fallen_at
+    seconds = t - fell[0] if fell else math.inf
+    turn = math.degrees(math.remainder(th - fell[1], math.tau)) if fell else 0.0
+    toward = fell[2] if fell else None
+    kind = placing.typical(seconds, turn, toward)
+    dx, dy = placing.getup_move(fell[1] if fell else th)
+    entry = {"t": round(t, 3), "kind": "open", "typical": kind, "seconds": round(seconds, 3),
+             "turnDeg": round(turn, 2), "towardDeg": None if toward is None else round(toward, 2),
+             "before": [round(x, 4), round(y, 4)], "truth": [round(v, 4) for v in self.true_pose()[:2]]}
+    if kind:
+      # ...the get-up's own move, as the legs' count is the walk's: no look
+      self._set_pose(x + dx, y + dy, th)
+      x, y = x + dx, y + dy
+    entry["after"] = [round(x, 4), round(y, 4)]
+    win = placing.Window(self.grid, (x, y), placing.TYPICAL_HALF_M if kind else placing.WIDE_HALF_M,
+                         t, self.walked_m)
+    entry["walls"] = win.walls
+    self.placing_log.append(entry)
+    self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
+
+  def _placing_step(self, points: np.ndarray) -> None:
+    """A level frame's wall points into the open window, at the belief; a
+    fit once in `FIT_EVERY_S`, the belief moved along the ways it fixes (a
+    `relocated` belief event, as the LIDAR's matcher's), a narrow window
+    widened where its best lands on its edge, and the window closed once
+    both ways are fixed or at its bound."""
+    win, t = self.placing, float(self._frame_t)
+    x, y, th = self.pose
+    # ...above the frame's own floor (`placing.above_floor`): above the IMU's
+    # level, a get-up's first frames' floor was wall
+    wall = placing.above_floor(points, LOW_MIN_Z, LOW_MAX_Z)[:, :2]
+    if len(wall):
+      c, s = math.cos(th), math.sin(th)
+      win.add(np.stack([x + c * wall[:, 0] - s * wall[:, 1], y + s * wall[:, 0] + c * wall[:, 1]], axis=1))
+    if win.due(t):
+      half = win.half_m
+      fit = win.fit(t, about=(x, y))
+      if fit is not None:
+        d = fit.correction()
+        fixed = [e for e, _, _, f in fit.ways if f]
+        if fixed:
+          self._set_pose(x + float(d[0]), y + float(d[1]), th)
+          win.placed(d, fixed)
+          self.belief_event("relocated", (x, y, th), inliers=int(fit.n))
+        elif fit.edge and win.half_m < placing.WIDE_HALF_M:
+          win.widen()
+        self.placing_log.append({
+          "t": round(t, 3), "kind": "fit", "n": int(fit.n), "score": round(float(fit.score), 4),
+          "edge": bool(fit.edge), "halfM": half, "widened": win.half_m > half,
+          "offset": [round(float(v), 3) for v in fit.offset], "turnDeg": round(math.degrees(fit.turn), 2),
+          "ways": [[round(float(e[0]), 3), round(float(e[1]), 3), round(sd, 3), rival, f]
+                   for e, sd, rival, f in fit.ways],
+          "before": [round(x, 4), round(y, 4)], "after": [round(v, 4) for v in self.pose[:2]],
+          "truth": [round(v, 4) for v in self.true_pose()[:2]]})
+    if len(win.fixed) >= 2:
+      self._close_placing("placed")
+    elif win.ends(t, self.walked_m):
+      self._close_placing("bound")
+
+  def _close_placing(self, why: str) -> None:
+    """The window closed: its frames laid in again from the next."""
+    if self.placing is None:
+      return
+    self.placing_log.append({"t": round(float(self.data.time), 3), "kind": "close", "why": why,
+                             "fixed": len(self.placing.fixed),
+                             "truth": [round(v, 4) for v in self.true_pose()[:2]],
+                             "belief": [round(v, 4) for v in self.pose[:2]]})
+    self.placing = None
+
+  def forget_map(self) -> None:
+    """`Navigator.forget_map`, and a placing window with it: the map it
+    fitted to is gone (a station's fix, a stand-up, a true death)."""
+    self._close_placing("forgotten")
+    super().forget_map()
 
   def _after_physics(self) -> None:
     # The reckoning first: the scan lays its frame through it. ⚠ NONE WHILE
@@ -1584,6 +1696,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
       kept["wallHeading"] = self.walls.kept_state()
+      # ...and a placing window, open or none, and what its IMU read of the
+      # last fall, which decide the get-up's move and every fit
+      kept["fallenAt"] = None if self._fallen_at is None else list(self._fallen_at)
+      if self.placing is not None:
+        kept["placing"], more = self.placing.kept_state()
+        state[1].update(more)
       # ...and its colour cameras' exchange (#837): the captures to come and
       # in flight, and the newest delivered, asked for again at the restore
       if self.eye is not None:
@@ -1691,6 +1809,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
+      # ...a save from before the placing window: none open, no fall read
+      fell = state.get("fallenAt")
+      self._fallen_at = None if fell is None else (float(fell[0]), float(fell[1]),
+                                                   None if fell[2] is None else float(fell[2]))
       # ...a save with no eye, or from before it: the first capture at once
       if self.eye is not None:
         self.eye.restore_kept(state.get("eye"))
@@ -1722,6 +1844,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.refusals.restore_kept(state.get("refusals") if mapped else None)
     self.places.restore_kept(state.get("places") if mapped else None)
     self._place_look_back(state.get("placeLook") if mapped else None)
+    # ...and a placing window only with the map it fits to, laid out on it
+    self.placing = (placing.Window.from_kept(self.grid, state["placing"], arrays)
+                    if mapped and self.sensors != "lidar" and state.get("placing") else None)
     return mapped
 
   def _all_drivers(self) -> dict:
@@ -1903,6 +2028,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self.walls is not None:
       self._walls_turn(low)
     self._fold_low(low)
+    if self.placing is not None:
+      self._placing_step(low)
     if self.sensors != "lidar":
       self._fold_map(low)
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
@@ -2150,6 +2277,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k), th, float(self._frame_t))
     if seen.turn:
       self.odo.correct(x, y, th + seen.turn)
+      if self.placing is not None:
+        self.placing.turned(seen.turn, (x, y))
       if abs(seen.turn) >= WALLS_TOLD_RAD:
         self.belief_event("walls", (x, y, th), turnDeg=round(math.degrees(seen.turn), 2),
                           gateDeg=round(math.degrees(seen.gate), 2), runM=round(seen.length, 2))
@@ -2204,7 +2333,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       px, py, pth = self._walk_pose
       self.walked_m += math.hypot(x - px, y - py) + TURN_M * abs(math.remainder(th - pth, math.tau))
     self._walk_pose = (x, y, th)
-    if not len(points) or not self.maps():
+    # ...nothing laid while a placing window is open (`_placing_step`): laid
+    # at a belief the get-up moved, every wall it sees goes in twice
+    if not len(points) or not self.maps() or self.placing is not None:
       return
     ex, ey = self.eye_xy()
     z = points[:, 2]

@@ -738,7 +738,9 @@ class _FakeLife:
     self.model, self.data = model, data
     self.body = types.SimpleNamespace(step_hooks=[], last_hooks=[], grid=None, posture="standing",
                                       working=False, making_way=None,
-                                      build_cameras=self._build_cameras)
+                                      build_cameras=self._build_cameras,
+                                      # ...fed by the senses it was built with (#837)
+                                      sensors=(kw.get("body_kw") or {}).get("sensors", "lidar"))
     # How often serve.py asked for its cameras, in all and by the time its
     # day began (#713's tail).
     self.cameras_built = self.cameras_built_by_run = 0
@@ -1674,6 +1676,139 @@ def test_a_retired_arm_named_in_the_environment_is_refused(monkeypatch, capsys):
   with pytest.raises(SystemExit):
     serve.main()
   assert "'guarded' is not built" in capsys.readouterr().err
+
+
+@pytest.fixture
+def _no_stack_env(monkeypatch):
+  """Neither of the served stack's variables (#837) leaks in from outside."""
+  serve = _load_serve()
+  monkeypatch.delenv(serve.SENSORS_ENV, raising=False)
+  monkeypatch.delenv(serve.HEAD_ENV, raising=False)
+
+
+def test_the_stack_named_is_the_stack_built_and_unnamed_is_the_lidars(_no_stack_env):
+  """`stack_for` (#837): none named is the LIDAR's stack on the LIDAR's
+  head; a head with no LIDAR named alone flies on its cameras, as
+  `build_pair` flies it; the cameras' senses alone keep the LIDAR's head."""
+  serve = _load_serve()
+  assert serve.stack_for(None, None) == ("lidar", "lidar")
+  assert serve.stack_for(None, "cameras") == ("cameras", "cameras")
+  assert serve.stack_for("cameras", None) == ("cameras", "lidar")
+  assert serve.stack_for("cameras", "cameras") == ("cameras", "cameras")
+  assert serve.stack_for("lidar", "lidar") == ("lidar", "lidar")
+
+
+@pytest.mark.parametrize("argv, env, complaint", [
+  # A camera head has no LIDAR: two different robots asked for at once,
+  # by flags or by the environment alike.
+  (["--head", "cameras", "--sensors", "lidar"], {}, "--sensors lidar contradicts --head cameras"),
+  ([], {"PLUGGY_SENSORS": "lidar", "PLUGGY_HEAD": "cameras"},
+   "--sensors lidar contradicts --head cameras"),
+  (["--head", "cameras"], {"PLUGGY_SENSORS": "lidar"}, "--sensors lidar contradicts --head cameras"),
+  # ...and a name nobody built reaches past argparse's choices by a variable.
+  ([], {"PLUGGY_HEAD": "eyes"}, "--head 'eyes' is not built"),
+  ([], {"PLUGGY_SENSORS": "sonar"}, "--sensors 'sonar' is not built"),
+  (["--sensors", "sonar"], {}, "invalid choice"),
+])
+def test_a_stack_that_cannot_be_flown_is_refused_with_a_sentence(
+    monkeypatch, capsys, _no_stack_env, argv, env, complaint):
+  """#837: refused at start, before any world is built, never resolved into
+  something nobody asked for -- the arms' rule (above) for the senses and
+  the head."""
+  for k, v in env.items():
+    monkeypatch.setenv(k, v)
+  serve = _load_serve()
+  monkeypatch.setattr(sys, "argv", ["serve.py", "--free-run", *argv])
+  with pytest.raises(SystemExit):
+    serve.main()
+  assert complaint in capsys.readouterr().err
+
+
+def test_the_served_stack_is_said_where_it_is_not_the_lidars_and_nowhere_else(
+    monkeypatch, capsys, _no_stack_env):
+  """#837: unset, the builders are handed nothing new and the header and the
+  `build:` line are today's; named, the lifecycle gets the senses, the world
+  the head, and the header and the line say what was BUILT -- `sensors` and
+  `head` each absent under the LIDAR's, as `rung` is with no ladder -- and
+  the stream names the scene of the head the robot wears."""
+  from pluggybot.humanoid.model import head_of
+  life, pub, model = _serve_wiring(monkeypatch, ["--world", "home", "--free-run"])
+  assert "body_kw" not in life.init_kwargs and head_of(model) == "lidar"
+  assert "sensors" not in pub.init_kwargs["build"] and "head" not in pub.init_kwargs["build"]
+  assert pub.init_kwargs["model_name"] == "home_humanoid"
+  line = next(s for s in capsys.readouterr().out.splitlines() if s.startswith("build:"))
+  assert "senses" not in line and "head" not in line
+  # ...the cameras' senses on the LIDAR's head: its world and its scene today's
+  life, pub, model = _serve_wiring(monkeypatch, ["--world", "home", "--free-run",
+                                                 "--sensors", "cameras"])
+  assert life.init_kwargs["body_kw"] == {"sensors": "cameras"} and head_of(model) == "lidar"
+  assert pub.init_kwargs["build"]["sensors"] == "cameras" and "head" not in pub.init_kwargs["build"]
+  assert pub.init_kwargs["model_name"] == "home_humanoid"
+  line = next(s for s in capsys.readouterr().out.splitlines() if s.startswith("build:"))
+  assert line.endswith(" / senses cameras")
+  # ...and the camera head, named by its variable alone
+  monkeypatch.setenv("PLUGGY_HEAD", "cameras")
+  life, pub, model = _serve_wiring(monkeypatch, ["--world", "home", "--free-run"])
+  assert life.init_kwargs["body_kw"] == {"sensors": "cameras"} and head_of(model) == "cameras"
+  assert {k: pub.init_kwargs["build"].get(k) for k in ("sensors", "head")} == \
+    {"sensors": "cameras", "head": "cameras"}
+  assert pub.init_kwargs["model_name"] == "home_humanoid_cameras"
+  line = next(s for s in capsys.readouterr().out.splitlines() if s.startswith("build:"))
+  assert line.endswith(" / senses cameras / head cameras")
+
+
+def test_the_served_pair_wears_the_head_named_and_says_so(monkeypatch, tmp_path, capsys,
+                                                         _no_stack_env):
+  """#837, the pair: `build_pair` is handed the head and the senses (nothing
+  new under the LIDAR's), both robots are BUILT so, and the header, the
+  `build:` line and the scene's name say it. The real `build_pair`, the
+  publisher faked and the flight stubbed, as the pair's wiring test above."""
+  from pluggybot import pair as pair_mod
+  from pluggybot.humanoid.model import head_of
+  serve = _load_serve()
+  built: dict = {}
+  real_build = pair_mod.build_pair
+
+  def spy_build(*a, **kw):
+    built["kw"] = kw
+    return real_build(*a, **kw)
+
+  def pub_factory(model, data, endpoint, **kw):
+    built["pub"] = _FakePublisher(model, data, endpoint, **kw)
+    return built["pub"]
+
+  def fake_run_pair(lives, **kw):
+    built["lives"] = lives
+    for life in lives:
+      life.body.close()
+    return [{"state": "DONE", "charge_cycles": 0, "sim_time": 1.0, "errands": [],
+             "boards": {}, "verdicts": [], "points": 0, "earned": 0} for _ in lives]
+
+  monkeypatch.setattr(serve, "WsPublisher", pub_factory)
+  monkeypatch.setattr(pair_mod, "build_pair", spy_build)
+  monkeypatch.setattr(pair_mod, "run_pair", fake_run_pair)
+  for extra, head, said in (([], "lidar", ""), (["--head", "cameras"], "cameras",
+                                                 " / senses cameras / head cameras")):
+    monkeypatch.setattr(sys, "argv", ["serve.py", "--pair", "--world", "home", "--free-run",
+                                      "--thoughts", str(tmp_path / head / "t"),
+                                      "--ledger", str(tmp_path / head / "l.json"),
+                                      "--max-sim-time", "5", *extra])
+    serve.main()
+    build = built["pub"].init_kwargs["build"]
+    line = next(s for s in capsys.readouterr().out.splitlines() if s.startswith("build:"))
+    if head == "lidar":
+      assert "head" not in built["kw"] and "body_kw" not in built["kw"]
+      assert "sensors" not in build and "head" not in build
+      assert built["pub"].init_kwargs["model_name"] == "home_humanoid_pair"
+      assert "senses" not in line
+    else:
+      assert built["kw"]["head"] == "cameras" and built["kw"]["body_kw"] == {"sensors": "cameras"}
+      assert (build["sensors"], build["head"]) == ("cameras", "cameras")
+      assert built["pub"].init_kwargs["model_name"] == "home_humanoid_cameras_pair"
+      assert line.endswith(said)
+    for life in built["lives"]:
+      assert life.body.sensors == ("lidar" if head == "lidar" else "cameras")
+      assert head_of(life.model, life.body.handle.prefix) == head
 
 
 def test_the_arm_and_the_mind_come_off_the_overseer_that_was_built(monkeypatch):

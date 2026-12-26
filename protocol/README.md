@@ -54,6 +54,29 @@ replayer treats it like any other world -- one scene, one recording, keyed
 by that name (`pluggybot.robot.pair_model_name`). The served world is the
 pair, `home_humanoid_pair` (`home_quad_pair` until #559's stage 4).
 
+### 0.21.0, additive: which senses and which head (`build.sensors`, `build.head`, pluggybot #837)
+
+`serve.py` can serve the robots on their cameras in place of the LIDAR
+(`--sensors` / `$PLUGGY_SENSORS`) and wearing the camera head
+(`--head` / `$PLUGGY_HEAD`). Nothing deployed does yet. On the wire:
+
+- **`build.sensors`**: `cameras` where no LIDAR reading reaches anything
+  the robot does. **`build.head`**: `cameras` where the robots wear two
+  colour cameras in the LIDAR's place. ⚠ **Each is ABSENT under the
+  LIDAR's**, as `rung` is absent where there is no ladder, so every stream
+  so far reads as it did.
+- **Under the camera head the header's `model` names that head's world**:
+  `home_humanoid_cameras_pair` (`home_humanoid_cameras` for one robot;
+  `telemetry.scene.head_model_name`). The robots' body lists are the camera
+  head's (no `lidar_mount`), so the LIDAR head's scene would not match them.
+  ⚠ The site's staging vendors no such scene: a served camera-head world
+  cannot be drawn until the deploy stage vendors it
+  (`python -m pluggybot.telemetry.scene --world home_humanoid --pair --head cameras`).
+  The cameras' senses on the LIDAR's head keep `home_humanoid_pair`.
+
+No bump: the fields are new and optional, and the default's header is
+today's.
+
 ### 0.21.0, additive: a kind offered, and the shop's checkout in the served house (pluggybot #764's stage 1)
 
 The served house's rotation offers one more kind (Ben's word of
