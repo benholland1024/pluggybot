@@ -46,6 +46,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from pluggybot.humanoid.mission import FIX_KEEPS
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 WORLD = "home_humanoid"
@@ -436,9 +438,13 @@ def trace_path(out: pathlib.Path, name: str, arm: str, k: int, head: str = "lida
   return out / f"{name}.{arm}.{k}{'' if head == 'lidar' else '.' + head}.trace.jsonl.gz"
 
 
-def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar") -> pathlib.Path:
-  """One flight, one trace (the module's doc)."""
+def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
+        keep: str = "drop") -> pathlib.Path:
+  """One flight, one trace (the module's doc); `keep` what a camera robot's
+  dock fix does with its map (`HumanoidMission.fix_keeps`, `--keep`)."""
   from pluggybot import tick
+  from pluggybot.humanoid.mission import HumanoidMission
+  HumanoidMission.fix_keeps = keep
   route = ROUTES[name]
   noise = noise_of(name, k)
   path = trace_path(out, name, arm, k, head)
@@ -450,7 +456,8 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar") -> 
                     "boundPastS": BOUND_PAST_S, "standS": STAND_S, "budgetRule": [BUDGET_S, BUDGET_S_M],
                     "sampleS": SAMPLE_S, "routesSha1": ROUTES_SHA1,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
-                    **({} if head == "lidar" else {"head": head})})
+                    **({} if head == "lidar" else {"head": head}),
+                    **({} if keep == "drop" else {"keep": keep})})
   wall0 = time.time()
   try:
     lives = build(arm, noise, head)
@@ -822,8 +829,8 @@ def _until(routine, stop):
 
 
 def _job(args) -> None:
-  name, arm, k, out, *head = args
-  path = fly(name, arm, k, pathlib.Path(out), *head)
+  name, arm, k, out, head, keep = args
+  path = fly(name, arm, k, pathlib.Path(out), head, keep)
   row = score_trace(path)
   print(json.dumps({k_: row.get(k_) for k_ in ("route", "arm", "k", "arrived", "docked", "result",
                                                 "simS", "wallPerSim", "crashed")}), flush=True)
@@ -842,6 +849,9 @@ def main() -> None:
   ap.add_argument("--score", metavar="DIR", help="score DIR's traces (and nothing else)")
   ap.add_argument("--head", default="lidar", choices=("lidar", "cameras"),
                   help="every robot wears this head (#837): with no LIDAR, a cameras arm")
+  ap.add_argument("--keep", default="drop", choices=FIX_KEEPS,
+                  help="what a camera robot's dock fix does with its map (`humanoid.mission.FIX_KEEPS`): "
+                  "one a run, its traces named as any other's (give each its own --out)")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
@@ -859,7 +869,7 @@ def main() -> None:
   check_stamp()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(n, a, k, str(out), *(() if args.head == "lidar" else (args.head,)))
+  jobs = [(n, a, k, str(out), args.head, args.keep)
           for n in dict.fromkeys(names) for k in args.k for a in args.arm]
   if args.jobs <= 1:
     for j in jobs:

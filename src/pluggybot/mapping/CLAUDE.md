@@ -174,7 +174,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `TURNED_NEAR_M` (0.5 m) OF WHERE THE BELIEF STOOD UP (walked on, it took 5
   of 118 onto that half turn). There it refuses about half the lobby's
   knocked get-ups. ⚠ THE STATION LAYS THE MAP AFRESH: its dock's fix drops
-  the map (the root's commissioned station rule) and the next
+  the map (the root's commissioned station rule; with no LIDAR a switch may
+  keep it, `humanoid/CLAUDE.md`) and the next
   `ANCHORED_SCANS` (30) scans are laid at the belief it put right, unmatched
   (`ScanMatcher.anchored`, #422, #681) -- ⚠ NEVER THE LOST SEARCH'S, which
   walks on at once: its window laid the legs' reckoning into the fresh map,
@@ -283,7 +284,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   never off the fall row; its numbers are draws 0-9's, never a judgment's.
 - ⚠ It closes when both ways are fixed, at a station's look (one that agrees,
   `HumanoidBody._fix_at`'s no-move branch; one that moves the belief, through
-  `forget_map`), or at its bound (`BOUND_M`, `BOUND_S`), and the map is laid
+  `forget_map`, or closed where it keeps the map), or at its bound
+  (`BOUND_M`, `BOUND_S`), and the map is laid
   again. A second fall closes it (`fell`) and opens it afresh, and a warp
   (`HumanoidBody.start_at`: `unclip` keeps the map) closes it and forgets
   the fall it read: its points were placed at the old belief. ⚠ None opens
