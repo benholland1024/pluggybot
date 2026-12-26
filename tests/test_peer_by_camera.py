@@ -257,6 +257,40 @@ def test_a_first_sighting_teaches_only_once_it_holds_three_frames():
   assert mi.peer_tracks["r2_pluggybot"].t == 4.0
 
 
+def test_a_first_sighting_teaches_only_from_a_body_that_keeps_its_offset_from_a_walking_word():
+  """Round 2's head_on_hall d k0 (replayed): the other robot walking, a still
+  thing 2 m off its way was body-shaped three frames running in the widest
+  gate and held its PLACE, so it taught the first sighting; the keep then
+  guarded the wrong place while the robot's own body was laid in the map,
+  0.50 m off. A run teaches where the body holds its OFFSET from the word
+  (seen minus said, `REANCHOR_OFFSET_M`) until the word has walked
+  `REANCHOR_WALK_M` -- a still thing's offset moves with a walking word -- or
+  has stood still its last `REANCHOR_FRAMES` frames, as before."""
+  room = _floor()
+
+  def fly(bodies, words):
+    tracks = {}
+    for i, (b, w) in enumerate(zip(bodies, words)):
+      mi = _mission(w)
+      mi.peer_tracks = tracks
+      HumanoidMission._found_peers(mi, _depth(np.vstack([room, _standing(*b)])), 3.0 + 0.2 * i)
+    return tracks["r2_pluggybot"]
+  walking = [(2.1 + 0.1 * i, 0.2) for i in range(6)]
+  assert fly([(2.0, 0.0)] * 6, walking).at is None, "a still thing beside a walking word taught"
+  tr = fly([(2.0 + 0.1 * i, 0.0) for i in range(4)], walking)
+  assert tr.at is not None and math.dist(tr.at, (2.3, 0.0)) < 0.12, "a body walking with its word"
+  assert fly([(2.0 + 0.1 * i, 0.0) for i in range(3)], walking).at is None, "taught before the word walked"
+  # ...a word that stopped: its last frames still, as a still word's first three
+  stopped = [(2.1, 0.2), (2.2, 0.2), (2.2, 0.2), (2.2, 0.2)]
+  assert fly([(2.0, 0.0), (2.1, 0.0), (2.1, 0.0), (2.1, 0.0)], stopped).at is not None
+  # ...a run part-way is kept across a restart; one kept as a place begins again
+  tr = fly([(2.0 + 0.1 * i, 0.0) for i in range(2)], walking)
+  assert tr.cand is not None and pp.PeerTrack.back(tr.kept()) == tr
+  old = tr.kept()
+  old[-1] = [3.2, [2.1, 0.0], 2]
+  assert pp.PeerTrack.back(old).cand is None
+
+
 def test_a_robot_seen_that_a_frame_misses_is_kept_off_the_map_by_its_track():
   """Round 1's head_on_hall d0 k1 (replayed): the other robot head-on read
   0.45-0.46 m wide, at `SPAN_STANDING_M`'s bound, and missed every other

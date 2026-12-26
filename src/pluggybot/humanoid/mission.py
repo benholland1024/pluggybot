@@ -2012,8 +2012,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     for its peer channel (`peers`, by root in `peer_roots`) -- out of the map
     and the layer, into the drive -- and the sighting is kept, ⚠ taught only
     by a frame taken on its feet and level (`maps`' rule), ⚠ and in the widest
-    gate (never seen, or its offset dropped) only once it holds
-    `REANCHOR_FRAMES` running (`PeerTrack.candidate`; its points the drive's
+    gate (never seen, or its offset dropped) only once it holds its offset
+    from the word `REANCHOR_FRAMES` running (`PeerTrack.candidate`; its points the drive's
     with root "" until then): one frame's edge of furniture taught a 1.7 m
     offset (SimNotes, "The other robot by camera"). ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
