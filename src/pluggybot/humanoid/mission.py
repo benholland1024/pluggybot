@@ -111,10 +111,11 @@ HOLD_AFTER_S = 30.0
 #: (`HumanoidMission.fix_keeps`): `drop` it, leave it as it `lies`, or keep
 #: its `floor` and forget its walls (`keep_map`).
 FIX_KEEPS = ("drop", "lies", "floor")
-#: The floor a `floor` fix keeps, in log-odds, at most this sure: kept at
-#: the clamp (-5) a wall the drifted floor runs into (0.05-0.25 m) took ~7
-#: hits to lay (`L_OCC` 0.85); here 2, and still floor to the planner
-#: (`FREE_THRESH` -0.5).
+#: The floor a `floor` fix keeps, in log-odds, at most this sure, the map's
+#: and the planner's layer's: kept at the clamp (-5) a wall the drifted
+#: floor runs into (0.05-0.25 m) took ~7 hits to lay (`L_OCC` 0.85), the
+#: layer's ~8 (-4, `LOW_HIT` to `LOW_OCC`); here 2 and 4, and still floor to
+#: the planner (`FREE_THRESH` -0.5).
 KEPT_FLOOR = -1.0
 
 #: THE DEPTH CAMERA'S OBSTACLES: a point this high over the floor, and no
@@ -1040,7 +1041,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     (`map_kept`)."""
     if self.fix_keeps == "floor":
       np.clip(self.grid.grid, KEPT_FLOOR, 0.0, out=self.grid.grid)
-      np.minimum(self.low, 0.0, out=self.low)
+      np.clip(self.low, KEPT_FLOOR, 0.0, out=self.low)
       self.wall_walk[...] = -np.inf
     self.map_kept = {"how": self.fix_keeps, "cells": int((self.grid.grid > OCC_THRESH).sum())}
     return self.map_kept

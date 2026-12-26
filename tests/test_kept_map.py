@@ -108,22 +108,25 @@ def test_the_dock_fix_keeps_the_map_as_it_lies(cams, monkeypatch):
 
 def test_a_floor_fix_keeps_the_floor_and_forgets_the_walls(cams, monkeypatch):
   # ...a wall the old belief laid and one the new lays shut a door between
-  # them (SimNotes): the floor stays, capped at KEPT_FLOOR so a wall the
-  # drifted floor runs into lays again in two hits; every wall, the layer's
-  # too, goes back to unseen, and no stamp is left for a doubting plan
+  # them (SimNotes): the floor stays, the map's and the layer's capped at
+  # KEPT_FLOOR so a wall the drifted floor runs into lays again in a few
+  # hits; every wall, the layer's too, goes back to unseen, and no stamp is
+  # left for a doubting plan
   mi, tag = _mapped(cams, monkeypatch, "floor")
   g = mi.grid
   sure, unsure = (g.resolution * 0.5 + v for v in (-0.5, -1.5))
   g.grid[_row(mi, 0.0), _col(mi, sure)] = -5.0
   g.grid[_row(mi, 0.0), _col(mi, unsure)] = -0.3
   mi.low[_row(mi, 0.0), _col(mi, sure)] = -2.0
+  mi.low[_row(mi, 0.0), _col(mi, unsure)] = -0.3
   rec = _fix(cams, 0.2)
   assert rec["moved"] and not rec["dropped"], rec
   assert cams.pose[0] == pytest.approx(-0.2, abs=1e-6), "the belief moves"
   assert g.grid.max() <= 0.0 and mi.low.max() <= 0.0
   assert g.grid[_row(mi, 0.0), _col(mi, sure)] == KEPT_FLOOR < FREE_THRESH
   assert g.grid[_row(mi, 0.0), _col(mi, unsure)] == pytest.approx(-0.3)
-  assert mi.low[_row(mi, 0.0), _col(mi, sure)] == -2.0
+  assert mi.low[_row(mi, 0.0), _col(mi, sure)] == KEPT_FLOOR, "the layer's floor capped as the map's"
+  assert mi.low[_row(mi, 0.0), _col(mi, unsure)] == pytest.approx(-0.3)
   assert np.isneginf(mi.wall_walk).all()
   assert mi.places.get(tag).x == pytest.approx(WALL_X[0], abs=1e-6)
   assert mi.map_kept == {"how": "floor", "cells": 0}
