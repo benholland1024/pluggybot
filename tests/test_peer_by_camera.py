@@ -390,6 +390,32 @@ def test_one_instant_teaches_once_and_a_looks_frame_teaches_nothing():
   assert len(out.peers) and mi.peer_tracks["r2_pluggybot"].at is None
 
 
+def test_a_first_sighting_that_holds_still_while_its_word_walks_teaches_nothing():
+  # Round 2's head_on d k0: furniture held its place within 0.02 m while the word walked
+  # 0.17 m over three frames, and taught an offset 1.9 m wrong. A robot's place walks with its
+  # word, and its teach comes at the third frame as before -- even seen by an observer whose
+  # heading belief is off (the fallen robot's: its place turns but still moves).
+  def run(places, words):
+    tr = pp.PeerTrack()
+    return tr, [tr.candidate(5.0 + 0.2 * i, p, w, 0.0, (0, 0, 0), 0) for i, (p, w) in enumerate(zip(places, words))]
+  walking = [(0.08 * i, 0.0) for i in range(6)]
+  _, taught = run([(2.0, 1.0)] * 6, walking)
+  assert not any(taught), "a still thing beside a walking word taught"
+  _, taught = run([(2.0, 1.0)] * 6, walking[:4] + walking[2::-1][:2])
+  assert not any(taught), "a word walked out and back taught the still thing it was refused"
+  _, taught = run([(2.0 + x, 0.3) for x, _ in walking], walking)
+  assert taught[:3] == [False, False, True], "a robot walking with its word is taught at the third frame"
+  turned = [(2.0 + 0.06 * i, 0.3 + 0.05 * i) for i in range(6)]
+  _, taught = run(turned, walking)
+  assert taught[2], "a place that turns as it walks is a robot seen through a wrong heading"
+  _, taught = run([(2.0, 1.0)] * 6, [(0.0, 0.0)] * 6)
+  assert taught[2], "a still robot is taught as before"
+  tr, _ = run([(2.0, 1.0)] * 2, walking)
+  back = pp.PeerTrack.back(tr.kept())
+  assert back.cand == tr.cand and not back.candidate(5.4, (2.0, 1.0), walking[2], 0.0, (0, 0, 0), 0)
+  assert pp.PeerTrack.back(tr.kept()[:-1] + [[5.2, [2.0, 1.0], 2]]).cand is None, "an older save begins again"
+
+
 def test_a_track_kept_before_its_falls_and_lessons_were_kept_comes_back():
   old = [5.0, [1.4, 2.3], [1.0, 2.0], 3.0, [0.0, 0.0, 0.0], [1.0, 2.0], False]
   tr = pp.PeerTrack.back(old)
