@@ -106,6 +106,10 @@ LEGS_B = (
 CHAINS = {"a": LEGS, "b": LEGS_B}
 #: A charge leg holds the plug this long before the day's unplug, sim s.
 CHARGE_HOLD_S = 120.0
+#: `--stand-up-after I` (C75): after leg I the robot stood up as the served
+#: timer stands it (`HubLifecycle._stand_up`: home, on no map), then on to the
+#: next leg; None, none.
+STAND_AFTER: int | None = None
 #: A walk leg's budget: stack_routes' rule (`BUDGET_S` + `BUDGET_S_M` a metre)
 #: on the straight line (`_chain` says from where) times this, the way over
 #: the floor being longer than the line.
@@ -335,6 +339,9 @@ def _chain(me, rec, maps: dict, legs: tuple, given: list, lo: int = 0, hi: int |
       raise
     finally:
       _leg_end(me, rec, maps, i, t0, result, words)
+    if STAND_AFTER == i:
+      me._stand_up("instrument", auto=False, was=None)
+      rec.trace.write(e="standUp", i=i, t=rec.now())
   return "chained"
 
 
@@ -426,6 +433,7 @@ def stem(arm: str, held: str, k: int, fall: str | None = None, laps: int = 1,
   tag = (f".fall-{fall.replace(':', '-')}" if fall else "") + (f".laps{laps}" if laps > 1 else "") + ("" if charge else "nc")
   return (f"long.{arm}.{held}.{k}{'' if head == 'lidar' else '.' + head}{sr.views_tag()}{tag}"
           + (f"r{restart_after}" if restart_after is not None else "")
+          + (f".su{STAND_AFTER}" if STAND_AFTER is not None else "")
           + ("" if keep == "drop" else f".keep-{keep}") + ("" if chain == "a" else f".chain-{chain}"))
 
 
@@ -507,7 +515,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
                     **({} if head == "lidar" else {"head": head}),
                     **({} if keep == "drop" else {"keep": keep}),
-                    **({} if chain == "a" else {"chain": chain}), **sr.views_head()})
+                    **({} if chain == "a" else {"chain": chain}), **sr.views_head(),
+                    **({} if STAND_AFTER is None else {"standUpAfter": STAND_AFTER})})
   maps: dict = {}
   wall0 = time.time()
   fall_rows: list = []
@@ -593,8 +602,11 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
 
 def _job(args) -> None:
   arm, k, out, n, held, fall, laps, restart_after, charge, head, keep, chain = args[:12]
+  global STAND_AFTER
   if len(args) > 12:
     sr.set_views(*args[12])
+  if len(args) > 13:
+    STAND_AFTER = args[13]
   legs = lapped(laps, charge, chain)
   path = fly(arm, k, pathlib.Path(out), legs[:n] if n else legs, held, fall, laps, restart_after, charge, head,
              keep, chain)
@@ -817,6 +829,9 @@ def main() -> None:
   ap.add_argument("--views", default="off", choices=("off", "1", "2", "4"),
                   help="the remembered views (C75; `stack_routes.set_views`): off, or a left picture re-placed "
                   "every N m walked, the camera head's eye drawing what is asked")
+  ap.add_argument("--stand-up-after", type=int, default=None, metavar="I",
+                  help="after leg I the robot stands up as the served timer stands it (home, on no map), then "
+                       "flies on (C75: the views ride a stand-up)")
   ap.add_argument("--views-size", default="full", choices=tuple(sr.VIEW_SIZES),
                   help="the pictures' size with the views on: the stream's 728 x 544, half, a quarter")
   args = ap.parse_args()
@@ -827,6 +842,8 @@ def main() -> None:
     ap.error("--out DIR")
   if args.restart_after is not None and any(args.fall):
     ap.error("--fall and --restart-after fly apart")
+  if args.stand_up_after is not None and (any(args.fall) or args.restart_after is not None):
+    ap.error("--stand-up-after flies alone: no --fall, no --restart-after")
   if args.chain != "a" and any(args.fall):
     ap.error(f"--fall flies chain a only: its places are chain a's walks, and chain {args.chain} has none")
   from pluggybot.batch import watched
@@ -834,7 +851,7 @@ def main() -> None:
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
   jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge, args.head, kp,
-           args.chain, (args.views, args.views_size))
+           args.chain, (args.views, args.views_size), args.stand_up_after)
           for k in args.k for f in args.fall for a in args.arm for h in args.held for kp in args.keep]
   if args.jobs <= 1:
     for j in jobs:

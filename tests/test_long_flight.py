@@ -318,3 +318,18 @@ def test_the_instruments_fly_the_robots_own_fix_unless_told(tmp_path, monkeypatc
     monkeypatch.setattr(sys, "argv", argv + ["--out", str(tmp_path)])
     mod.main()
   assert jobs == [own, own]
+
+
+def test_a_stand_up_after_a_leg_stands_the_robot_up_there_and_names_its_flight(monkeypatch):
+  """C75: the views ride a stand-up; the instrument stands the robot up as
+  the served timer does, after the leg it names, and its files say so."""
+  legs = (("walk", "d_garden"), ("walk", "s_store"))
+  me, rec, _ = _life()
+  stood = []
+  me._stand_up = lambda by, auto, was: stood.append([r["i"] for r in rec.trace.rows if r.get("e") == "legEnd"])
+  monkeypatch.setattr(lf, "STAND_AFTER", 0)
+  _drive(lf._chain(me, rec, {}, legs, []), me)
+  assert stood == [[0]] and [r["i"] for r in rec.trace.rows if r.get("e") == "standUp"] == [0]
+  assert lf.stem("cameras", "torques", 0).endswith(".su0")
+  monkeypatch.setattr(lf, "STAND_AFTER", None)
+  assert ".su" not in lf.stem("cameras", "torques", 0)
