@@ -125,6 +125,12 @@ def off_cell(px, py, ex, ey, side):
   return np.hypot(px - np.clip(px, ex, ex + side), py - np.clip(py, ey, ey + side))
 
 
+def _way_m(start, way) -> float:
+  """How long a way is, m: from `start` through its points."""
+  pts = [start, *way]
+  return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+
+
 def footprint_middle(model, data, gids) -> tuple[float, float]:
   """The middle of the floor the geoms `gids` cover: their bounding
   circles, boxed. A humanoid lying straight has it at its pelvis, 3 cm
@@ -176,6 +182,15 @@ MAKE_WAY_WAIT_S = 30.0
 #: nearer is planned round, waited for or asked 1.4 m off at the least,
 #: past a fallen humanoid's disc (1.20 m).
 PAST_M = 3.0
+#: WITH NO LIDAR A WAY ROUND A ROBOT RESTING ACROSS THE WAY, THROUGH FLOOR NOT
+#: YET SEEN, IS NOT TAKEN BEFORE IT IS ASKED (#837, `_round_unseen`), m: the
+#: way round this much longer than the way past it. Skirting one standing
+#: robot's disc (0.65 m) in open floor adds (pi - 2) x 0.65 = 0.74 m at most,
+#: about 1.0 m with the lattice's staircase: that is walked unasked. A way
+#: round through another room adds metres. The LIDAR's map sees the way round
+#: shut and asks; the D435's leaves the unseen floor open, and the walk went
+#: round unasked (SimNotes, "The other robot by camera").
+ROUND_M = 1.5
 #: How often a drive looks at which other robots are lying down (issue
 #: #365). A fall or a stand-up moves that robot's disc, and the plan is
 #: made again at once rather than at the next 2 s replan: the depth camera
@@ -1177,6 +1192,9 @@ class Navigator:
     # ...and when a robot on the goal may next be asked (#439): the ask
     # plans a way past it, and a drive at its stand-in replans every step
     next_goal_ask = t0
+    # ...and, with no LIDAR, when one a way round goes round may next be,
+    # and who said no to it (`ROUND_M`)
+    next_round_ask, refused_round = t0, set()
     aimed = False                      # has it faced its route yet (`AIMED_RAD`)
     held = self.held_s
     while True:
@@ -1301,6 +1319,20 @@ class Navigator:
             last_improve = self.data.time
             waiting = True
             continue
+        if (self.sensors != "lidar" and self.others and dist >= CLOSE_ENOUGH_M
+            and self.data.time >= next_round_ask):
+          # ...and with no LIDAR, a way round one resting across it through
+          # floor not yet seen is asked before it is walked (`ROUND_M`), once
+          # every `OTHER_WAIT_S` at most; a no lets the way round be walked
+          root = self._round_unseen(planned, wx, wy, refused_round, made_way)
+          if root is not None:
+            next_round_ask = self.data.time + OTHER_WAIT_S
+            if self._ask_way(wx, wy, made_way, beyond=beyond, only=root):
+              yield from self._drive_routine(OTHER_WAIT_S, 0.0, 0.0)
+              last_improve = self.data.time
+              waiting = True
+              continue
+            refused_round.add(root)
         waypoints = planned
         if self.PROGRESS_ALONG_ROUTE:
           route = self._left(dist, waypoints, wx, wy)
@@ -1485,7 +1517,8 @@ class Navigator:
     return False
 
   def _ask_way(self, wx: float, wy: float, made_way: dict,
-               near: bool = False, beyond=(), on_goal: bool = False) -> bool:
+               near: bool = False, beyond=(), on_goal: bool = False,
+               only: str | None = None) -> bool:
     """Ask every robot lying down to REST across this drive's way to (wx,
     wy) to step off it (issue #415, `MAKE_WAY_WAIT_S`): one whose disc is
     what cuts the way -- a plan without it finds one (`_route_past`), which
@@ -1497,13 +1530,13 @@ class Navigator:
     making way -- it said yes, `MAKE_WAY_WAIT_S` ago at most -- and the
     drive waits for it. A robot fallen over is never asked (#365): it gets
     up by itself or not at all; nor a dead one (#455), until the world
-    stands it up."""
+    stands it up. `only`, a root: that robot alone (`_round_unseen`'s)."""
     if self.ask_way is None:
       return False
     now = float(self.data.time)
     px, py, _ = self.pose
     for b in self._bodies():
-      if (b.down or b.dead or not b.root
+      if (b.down or b.dead or not b.root or (only is not None and b.root != only)
           or now - made_way.get(b.root, now) > MAKE_WAY_WAIT_S):
         continue
       if not b.resting and b.root not in made_way:
@@ -1546,6 +1579,45 @@ class Navigator:
       self.others = others
       (self._stand_in, self._kept_by, self._floor, self._old_way, self._doubt_run, self._doubt_from,
        self._doubt_bound) = kept
+
+  def _round_unseen(self, planned: list, wx: float, wy: float, refused=(),
+                    made_way=()) -> str | None:
+    """With no LIDAR (#837), the robot resting within `PAST_M` of this one
+    that `planned` goes round through floor this robot's map has not
+    measured, the way past it (`_route_past`) shorter by `ROUND_M` -- or
+    None. Asked before that way is walked (`ROUND_M`); `refused`, the roots
+    this drive's ask has already had a no from; `made_way`, those that said
+    yes, still counted while they step aside (`_ask_way`'s)."""
+    if self.sensors == "lidar":
+      return None
+    px, py, _ = self.pose
+    near = [b for b in self._bodies()
+            if (b.resting or b.root in made_way) and b.root and b.root not in refused
+            and not (b.down or b.dead or b.plugged is not None)
+            and math.hypot(b.x - px, b.y - py) <= PAST_M]
+    if not near or not self._unseen_on(planned):
+      return None
+    length = _way_m((px, py), planned)
+    for b in near:
+      past = self._route_past(b.root, wx, wy)
+      if past is not None and length - _way_m((px, py), past) >= ROUND_M:
+        return b.root
+    return None
+
+  def _unseen_on(self, way: list) -> bool:
+    """Does the way from here through `way` cross a cell of the planner's
+    grid that is neither free nor solid by its thresholds (unmeasured)?"""
+    grid = self._planning_grid()
+    rows, cols = grid.shape
+    res = self.grid.resolution
+    pts = [(float(self.pose[0]), float(self.pose[1]))] + [(float(x), float(y)) for x, y in way]
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+      n = max(1, int(math.ceil(math.hypot(bx - ax, by - ay) / res)))
+      for k in range(n + 1):
+        cx, cy = self.grid.world_to_cell(ax + (bx - ax) * k / n, ay + (by - ay) * k / n)
+        if 0 <= cx < cols and 0 <= cy < rows and FREE_THRESH <= grid[cy, cx] <= OCC_THRESH:
+          return True
+    return False
 
   def peer_ahead(self, points) -> float | None:
     """The nearest point of ANOTHER ROBOT's body in the corridor this one

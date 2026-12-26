@@ -54,6 +54,8 @@ class _Drive:
   _cells = nav.Navigator._cells
   _left = nav.Navigator._left
   ask_off = nav.Navigator.ask_off
+  _round_unseen = nav.Navigator._round_unseen
+  sensors = "lidar"
   PROGRESS_ALONG_ROUTE = PROGRESS_MAP_GROWTH = False
   NEW_ROUTE_M = nav.Navigator.NEW_ROUTE_M
   BACKOFF_V, PEER_CLEARANCE_M = HumanoidMission.BACKOFF_V, HumanoidMission.PEER_CLEARANCE_M
@@ -175,6 +177,95 @@ def test_a_resting_robot_is_said_to_rest_where_it_is_in_the_way():
   on = _Drive([_resting(GOAL[0] + 0.3, 0.0)], says=False)
   tick.run(STEPPER, on.drive_to_routine(*GOAL, 60.0))
   assert (on.last_drive["peerAt"], on.last_drive["peerM"]) == ("goal", 0.3)
+
+
+# ---- 1b. with no LIDAR, a way round through floor not yet seen is asked first --------
+
+
+class _Round(_Drive):
+  """`_Drive` whose plan goes round the resting robot, `h` m off the straight
+  line both ways (6 m longer than the way past it), until `opens_at`, and
+  straight after; the way round crosses floor not yet seen unless `seen`.
+  Each step walks 0.08 m straight at the goal, and `steps` keeps when each
+  was taken."""
+
+  def __init__(self, others, sensors="cameras", seen=False, h=3.0, **kw):
+    super().__init__(others, **kw)
+    self.sensors, self.seen, self.h, self.steps = sensors, seen, h, []
+
+  def _plan_to(self, wx, wy):
+    x, y, _ = self.pose
+    return [(wx, wy)] if self._open() else [(x, y + self.h), (wx, y + self.h), (wx, wy)]
+
+  def _unseen_on(self, way):
+    return not self.seen
+
+  def _nav_routine(self, v, w):
+    self.steps.append(self.data.time)
+    self.data.time += 0.1
+    x, y, th = self.pose
+    self.pose = (min(GOAL[0], x + 0.08), y, th)
+    yield v, w
+
+
+def test_with_no_lidar_a_way_round_a_resting_robot_through_unseen_floor_is_asked_first():
+  """#837's rest_door scene: with the D435's 3 m map the way round a robot
+  resting in the door runs through floor not yet seen, so a plan is found,
+  nobody is asked, and the walk went round the house for good -- the LIDAR's
+  8 m map saw the way round shut, and asked. Now it asks before a step, waits
+  while the robot makes way, and walks the way past."""
+  drive = _Round([_resting()], opens_at=7.0)
+  arrived = tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0))
+  assert arrived, drive.last_drive
+  assert [root for root, _ in drive.asked][:1] == ["r2_pluggybot"]
+  assert drive.asked[0][1] == [(0.0, 0.0), GOAL], "asked off the way past it"
+  assert drive.steps[0] >= 7.0, "no step before the way was open"
+
+
+def test_with_the_lidar_the_way_round_is_walked_as_it_was():
+  """The rule is the cameras' alone: the LIDAR's map says whether the way
+  round is shut, and a plan it finds is walked at once, nobody asked."""
+  drive = _Round([_resting()], sensors="lidar", opens_at=7.0)
+  tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0))
+  assert drive.asked == [] and drive.steps[0] == 0.0
+
+
+def test_a_no_to_the_way_round_is_heard_once_and_the_way_round_walked():
+  """A robot that will not move is asked once in a drive: the way round is
+  then walked at once, never stood asking every replan."""
+  drive = _Round([_resting()], says=False)
+  tick.run(STEPPER, drive.drive_to_routine(*GOAL, 30.0))
+  assert len(drive.asked) == 1 and drive.steps[0] == 0.0
+  assert drive.pose[0] == GOAL[0], "it walked on"
+
+
+@pytest.mark.parametrize("why", ["seen", "short", "far", "plugged", "fallen", "standing"])
+def test_no_ask_where_the_way_round_is_seen_short_or_the_robot_not_resting_near(why):
+  """Asked only where all of it holds: floor not yet seen on the way round,
+  the way round `ROUND_M` longer than the way past, and a robot resting
+  within `PAST_M`, not plugged in, not down."""
+  kw = {"seen": dict(seen=True), "short": dict(h=0.7)}.get(why, {})
+  who = {"far": _resting(0.0, -3.1), "plugged": _resting(plugged=(2.0, 0.0, 0.0)),
+         "fallen": _resting(down=True), "standing": _resting(resting=False)}.get(why, _resting())
+  drive = _Round([who], **kw)
+  tick.run(STEPPER, drive.drive_to_routine(*GOAL, 30.0))
+  assert drive.asked == [] and drive.steps[0] == 0.0
+
+
+def test_unseen_on_reads_the_planner_grid_along_the_way():
+  """`_unseen_on`: a cell neither free nor solid by the planner's thresholds
+  anywhere along the way from the robot, its segments sampled a cell apart --
+  never only at the waypoints."""
+  from pluggybot.mapping.frontier import FREE_THRESH
+  from pluggybot.mapping.occupancy_grid import OccupancyGrid
+  g = OccupancyGrid(-1.0, -1.0, 6.0, 4.0)
+  g.grid[:] = FREE_THRESH - 1.0
+  m = SimpleNamespace(grid=g, pose=(0.0, 0.0, 0.0), _planning_grid=lambda: g.grid)
+  way = [(0.0, 3.0), (5.0, 3.0)]
+  assert not nav.Navigator._unseen_on(m, way)
+  g.grid[g.world_to_cell(2.5, 3.0)[1], g.world_to_cell(2.5, 3.0)[0]] = 0.0
+  assert nav.Navigator._unseen_on(m, way)
+  assert not nav.Navigator._unseen_on(m, [(5.0, 0.0)])
 
 
 # ---- 2. the resting body: who makes way, where to, and the step ------------------
