@@ -195,6 +195,17 @@ def test_a_fall_unanchors_it_till_something_places_it_and_no_view_is_laid_meanwh
   assert first.want((5.0, 0.0, 0.0)) == "query"
 
 
+def test_a_fall_it_lay_unplaced_at_is_never_placed_back_to_an_earlier_falls_anchor():
+  pl = _placer()
+  pl.walk = 3.0
+  pl.unanchor()                                           # fall 1 at anchor 3: its window closes bound
+  pl.walk = 6.0
+  pl.unanchor()                                           # fall 2, the belief still unplaced
+  pl.walk = 8.0
+  pl.placed_again()                                       # ...placed onto a map laid since, at that belief
+  assert pl.anchor_m == math.inf
+
+
 def test_a_jump_of_the_belief_is_never_walked_and_counted():
   pl = _placer()
   for x in np.arange(0.0, 1.0, 0.001):

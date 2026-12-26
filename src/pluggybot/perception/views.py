@@ -433,9 +433,10 @@ class Placer:
 
   def unanchor(self) -> None:
     """A fall: nothing places the belief till a fix, a stand-up, a view or
-    the walls' window (`placed_again`)."""
-    if math.isfinite(self.anchor_at):
-      self.fall_anchor_at = self.anchor_at
+    the walls' window (`placed_again`), back to its anchor at THIS fall: one
+    it lay unplaced at stays unplaced (a window bound, or none opened, left
+    the map laid since at that belief)."""
+    self.fall_anchor_at = self.anchor_at if math.isfinite(self.anchor_at) else None
     self.anchor_at = -math.inf
 
   def placed_again(self) -> None:
