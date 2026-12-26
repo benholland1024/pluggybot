@@ -17171,7 +17171,11 @@ every posture). Under "lidar" nothing reads any of it.
   re-taught the same thing (2.17 m off), and with the bar alone the track
   stayed 1.48 m off while the bar refused that thing 799 frames, still where
   it was taught as robot 1's word walked 0.69 m away -- hence the still-thing
-  drop. NOT YET FLOWN on the pair set.
+  drop: with it, from that frame to the end robot 2 placed robot 1 at its
+  word alone, 0.64-0.67 m off (its drift), and nothing re-taught it. In none
+  of the three did the flight's end change (robot 1 never docked: robot 2
+  stood 0.40 m from the seat, on it by the station's rule, and one on the
+  seat is never asked, #346). NOT YET FLOWN on the pair set.
 - **Asked before it is gone round** (`Navigator._round_unseen`): with no
   LIDAR, a way round a robot resting within 3 m through floor the map has not
   measured, `ROUND_M` (1.5 m) longer than the way past it, is not taken before
