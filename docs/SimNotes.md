@@ -17121,6 +17121,9 @@ every posture). Under "lidar" nothing reads any of it.
   the robot is asked to make way. The LIDAR's map saw the way round shut and
   asked; the D435's left the unseen floor open, and the walk went round
   unasked. At the door every one of six was asked and made way 0.8-0.9 m.
+  The look is made once in `OTHER_WAIT_S` (2 s) whatever it finds, and at
+  once where a robot comes to rest or into sight: made at every replan, it
+  planned the way past 100 times in 10 s for a walk spent at its stand-in.
 - **A charge's seat step keeps a body's width** (`SEAT_STEP_KEEP_M`, the
   station's own `SEAT_HELD_M`, 0.54 m) off a robot standing, with no LIDAR,
   not the 0.65 m disc. With the other robot 0.62-0.68 m from the seat (the

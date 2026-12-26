@@ -252,6 +252,59 @@ def test_no_ask_where_the_way_round_is_seen_short_or_the_robot_not_resting_near(
   assert drive.asked == [] and drive.steps[0] == 0.0
 
 
+class _Stood(_Round):
+  """`_Round` spent at its stand-in: its plan ends where it stands, so its
+  waypoints are spent at every step and it replans every step (#439's case);
+  the way past is no shorter, so nobody is asked. `pasts` keeps when each way
+  past was planned, `plans` how many plans were made."""
+
+  def __init__(self, others, **kw):
+    super().__init__(others, **kw)
+    self.pasts, self.plans_made = [], 0
+
+  def _plan_to(self, wx, wy):
+    self.plans_made += 1
+    x, y, _ = self.pose
+    return [(x, y)]
+
+  def _route_past(self, root, wx, wy):
+    self.pasts.append(self.data.time)
+    return [(wx, wy)]
+
+  def _nav_routine(self, v, w):
+    self.data.time += 0.1
+    yield v, w
+
+
+def test_a_way_round_nobody_is_asked_for_is_looked_for_once_in_other_wait_s():
+  """#837's review: the look for one to ask plans the way past every robot
+  resting near, and only an ask held it off for `OTHER_WAIT_S` -- a walk
+  spent at its stand-in with nobody to ask planned the way past at every
+  step (101 times in 10 s), #439's 139 s of planning again. Looked for once
+  in `OTHER_WAIT_S` at most, asked or not."""
+  drive = _Stood([_resting()], says=False)
+  tick.run(STEPPER, drive.drive_to_routine(*GOAL, 10.0))
+  assert drive.plans_made >= 50, "the premise: it replanned at every step"
+  assert drive.asked == [] and drive.pasts, drive.pasts
+  gaps = [b - a for a, b in zip(drive.pasts, drive.pasts[1:])]
+  assert min(gaps) >= OTHER_WAIT_S - 1e-9, (len(drive.pasts), gaps)
+
+
+def test_a_robot_come_to_rest_is_looked_for_at_the_replan_that_drops_the_plan():
+  """...but a robot that comes to rest (or into sight) drops the plan, and
+  the replan that change makes looks for it at once, as before the bound:
+  held to the last look's `OTHER_WAIT_S`, the walk went on round to its next
+  replan (2.1 s here) before it asked."""
+  drive = _Round([], opens_at=None)
+  drive.others = [lambda: KeepClear(2.0, 0.0, root="r2_pluggybot",
+                                    resting=drive.data.time >= 1.0)]
+  asked_at = []
+  drive.ask_way = lambda root, route: asked_at.append(drive.data.time) or False
+  tick.run(STEPPER, drive.drive_to_routine(*GOAL, 6.0))
+  assert asked_at, "the premise: the way round is asked for"
+  assert 1.0 <= asked_at[0] <= 1.0 + 2 * nav.DOWN_CHECK_S + 1e-9, asked_at
+
+
 def test_unseen_on_reads_the_planner_grid_along_the_way():
   """`_unseen_on`: a cell neither free nor solid by the planner's thresholds
   anywhere along the way from the robot, its segments sampled a cell apart --

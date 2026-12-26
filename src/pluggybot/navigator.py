@@ -1276,8 +1276,9 @@ class Navigator:
         now_down = tuple((b.down, b.resting, b.dead, b.seen) for b in self._bodies())
         if now_down != downs:          # one fell, lay down, got up or died,
           # or came into sight or left it (#675) -- its disc moved: plan
-          # round it now, never the plan held
+          # round it now, never the plan held, and look again for one to ask
           downs, waypoints, self._plan_memo = now_down, [], None
+          next_round_ask = self.data.time
       if self.data.time >= next_replan or not waypoints:
         next_replan = self.data.time + 2.0
         planned = self._plan_to(wx, wy)
@@ -1323,10 +1324,14 @@ class Navigator:
             and self.data.time >= next_round_ask):
           # ...and with no LIDAR, a way round one resting across it through
           # floor not yet seen is asked before it is walked (`ROUND_M`), once
-          # every `OTHER_WAIT_S` at most; a no lets the way round be walked
+          # every `OTHER_WAIT_S` at most; a no lets the way round be walked.
+          # ⚠ Looked for that seldom too, asked or not (but at once where a
+          # robot's state changes, above): each look plans the way past every
+          # robot resting near, and a walk at its stand-in replans every step
+          # (100 looks in 10 s; #439's 139 s of planning)
+          next_round_ask = self.data.time + OTHER_WAIT_S
           root = self._round_unseen(planned, wx, wy, refused_round, made_way)
           if root is not None:
-            next_round_ask = self.data.time + OTHER_WAIT_S
             if self._ask_way(wx, wy, made_way, beyond=beyond, only=root):
               yield from self._drive_routine(OTHER_WAIT_S, 0.0, 0.0)
               last_improve = self.data.time
