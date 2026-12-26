@@ -1423,8 +1423,8 @@ def apart(m, d, a: int, b: int) -> float:
 
 def own_rooms(sm: SelfModel, side: str, q0, ways) -> np.ndarray:
   """The least room, m, between each of the arm's parts that meet the trunk
-  (`model.ARM_GEOMS`) and each of the trunk's above the waist (`UPPER_GEOMS`:
-  the torso, the head and the LIDAR in it, fixed to the shoulders, so a
+  (`model.ARM_GEOMS`) and each of the trunk's above the waist (`sm.upper`:
+  the torso and the head it wears, fixed to the shoulders, so a
   function of the arm's joints alone) -- a pair each, the arm's part by the
   trunk's -- as the arm walks from `q0` through `ways` in joint space, every
   joint arriving together (`Reach._joints`), its start included; negative
@@ -3457,7 +3457,7 @@ class Reach:
           best_way = w
     r = rooms_of(best_way)
     i = int(np.argmin(r - need))
-    part = UPPER_GEOMS[i % len(UPPER_GEOMS)]
+    part = own.upper[i % len(own.upper)]
     self.own[side] = {"part": "torso" if part == "torso" else "head", "m": round(float(r[i]), 3)}
     return (None, clear) if refuse else (best_way, None)
 

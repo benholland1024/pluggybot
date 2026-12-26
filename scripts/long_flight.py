@@ -15,7 +15,8 @@ Per flight (`--arm`, `--k`, `--held`: the cameras' planted corner, by the
 ankles' torques or the lowest as before; the noise keyed `long/K`, never the
 arm or the corner):
 
-  OUT/long.ARM.HELD.K.trace.jsonl.gz  the stack_routes trace (the truth beside the
+  OUT/long.ARM.HELD.K.trace.jsonl.gz  (`.HEAD` before `.trace` for a head not the LIDAR's)
+                                 the stack_routes trace (the truth beside the
                                  belief every 0.1 s; touch, fall, front stop,
                                  plan, dock events), plus a `leg` and a
                                  `legEnd` row each leg (result "budget" where
@@ -193,6 +194,11 @@ def _events(me, rec, seen: int) -> int:
   return max([seen] + [r["seq"] for r in events])
 
 
+def flight_name(arm: str, held: str, k: int, head: str = "lidar") -> str:
+  """A flight's files' stem: one of another head than the LIDAR's (#837) named so, never over its."""
+  return f"long.{arm}.{held}.{k}{'' if head == 'lidar' else '.' + head}"
+
+
 def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques",
         head: str = "lidar") -> pathlib.Path:
   """One flight: the trace and its maps (the module's doc); `legs` the
@@ -204,7 +210,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   from pluggybot.humanoid.odometry import StanceOdometry
   StanceOdometry.held_by_torques = held == "torques"
   noise = f"long/{k}"
-  path = out / f"long.{arm}.{held}.{k}.trace.jsonl.gz"
+  name = flight_name(arm, held, k, head)
+  path = out / f"{name}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
   # ...the head's budgets are as planned (the run's `max_sim_time`); each
@@ -255,7 +262,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   finally:
     trace.close()
     if maps:
-      np.savez_compressed(out / f"long.{arm}.{held}.{k}.maps.npz", **maps)
+      np.savez_compressed(out / f"{name}.maps.npz", **maps)
   return path
 
 

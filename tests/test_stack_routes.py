@@ -43,11 +43,12 @@ def test_the_quoted_sign_test_counts_each_route_once():
   assert "9 paired flights, won 2, lost 3" in by_flight
 
 
-def _trace(out, route, arm, touches=()):
-  with gzip.open(sr.trace_path(out, route, arm, 0), "wt") as f:
+def _trace(out, route, arm, touches=(), head="lidar"):
+  with gzip.open(sr.trace_path(out, route, arm, 0, head), "wt") as f:
     r = sr.ROUTES[route]
     f.write(json.dumps({"head": {"route": route, "kind": r.kind, "robot": r.robot, "arm": arm, "k": 0,
-                                 "commit": "x", "end": r.end, "tolM": r.tol_m}}) + "\n")
+                                 "commit": "x", "end": r.end, "tolM": r.tol_m,
+                                 **({} if head == "lidar" else {"head": head})}}) + "\n")
     f.write(json.dumps({"s": [0.0, *r.start[:2], 0.0, *r.start[:2], 0.0, 0, 0]}) + "\n")
     f.write(json.dumps({"s": [1.0, *r.end, 0.0, *r.end, 0.0, 0, 0]}) + "\n")
     for what, designed in touches:
@@ -67,6 +68,25 @@ def test_each_half_scores_into_its_own_file_and_a_plug_is_no_touch(tmp_path):
   assert [r["route"] for r in dev] == ["d_garden"] and [r["route"] for r in held] == ["d_lab"]
   assert dev[0]["arrived"] and dev[0]["touches"] == 1 and dev[0]["designedTouches"] == 1
   assert dev[0]["touched"] == ["wall_3"]
+
+
+def test_a_head_not_the_lidars_is_its_own_trace_and_is_scored_apart(tmp_path):
+  """A camera head's flight (#837) is a trace of its own beside the LIDAR
+  head's of the same route, arm and draw; one directory holding both heads
+  is refused, never totalled as one arm; scored apart, its row says its head
+  and the LIDAR head's says none."""
+  _trace(tmp_path, "d_garden", "cameras")
+  _trace(tmp_path, "d_garden", "cameras", head="cameras")
+  assert len(list(tmp_path.glob("*.trace.jsonl.gz"))) == 2
+  with pytest.raises(SystemExit, match="2 heads"):
+    sr.score(tmp_path)
+  sr.trace_path(tmp_path, "d_garden", "cameras", 0).unlink()
+  sr.score(tmp_path)
+  assert json.loads((tmp_path / "score_dev.jsonl").read_text())["head"] == "cameras"
+  sr.trace_path(tmp_path, "d_garden", "cameras", 0, "cameras").unlink()
+  _trace(tmp_path, "d_garden", "cameras")
+  sr.score(tmp_path)
+  assert "head" not in json.loads((tmp_path / "score_dev.jsonl").read_text())
 
 
 def test_a_flight_killed_part_way_is_scored_unfinished_and_stops_nothing(tmp_path):

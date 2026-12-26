@@ -105,7 +105,8 @@ def build_pair(world: str = HUMANOID_HOME, pack: str = "demo",
   saved world the pair will carry on from (issue #345; `run_pair` puts it
   back), which keeps the board's deadlines on the clock it goes on with;
   `start_over_t`, where there is none, a refused save's clock the world is
-  begun again at (#594), which keeps them on it too.
+  begun again at (#594), which keeps them on it too. `head` is the head both
+  robots wear (`model.HEADS`, #837): one with no LIDAR flies on its cameras.
 
   ⚠ THE DOCUMENTS AND THE STORE ARE PER ROBOT. The first robot's live at
   the thoughts root, as a single robot's did; the second's under ITS root
@@ -119,6 +120,9 @@ def build_pair(world: str = HUMANOID_HOME, pack: str = "demo",
   cfg = world_config(world)
   starts = (cfg["start"], cfg["start2"])
   model = world_spec(cfg["model"], starts[1][:2], prefix=handles[1].prefix, head=head).compile()
+  if head != "lidar":
+    # ...a head with no LIDAR flies on its cameras (`HumanoidMission`), unless named otherwise
+    life_kw["body_kw"] = {"sensors": "cameras", **(life_kw.get("body_kw") or {})}
   data = mujoco.MjData(model)
   if resume is None and start_over_t is not None:
     # ...on a start-over's clock from the first (#594): everything built

@@ -12,7 +12,8 @@ the creep and left by the day's own unplug and a walk back to the start
 noise key (`noise_of`: the route and the draw `k`, never the arm), so two
 flights differ by the stack and by what it draws.
 
-A trace (`NAME.ARM.K.trace.jsonl.gz`, `Trace`) is the TRUTH beside the
+A trace (`NAME.ARM.K.trace.jsonl.gz`, `.HEAD` before `.trace` for a head
+not the LIDAR's; `Trace`) is the TRUTH beside the
 belief: a head (the route, the arm, the draw, the commit), a sample every
 `SAMPLE_S` (the true pose, the believed pose, the falls, the pack charging),
 an event for each touch (`contacts.contact_pairs`, the floor left out),
@@ -430,8 +431,9 @@ def _save_grid(life, prefixes, path: pathlib.Path) -> None:
                       top_cell=CELL_M)
 
 
-def trace_path(out: pathlib.Path, name: str, arm: str, k: int) -> pathlib.Path:
-  return out / f"{name}.{arm}.{k}.trace.jsonl.gz"
+def trace_path(out: pathlib.Path, name: str, arm: str, k: int, head: str = "lidar") -> pathlib.Path:
+  """A flight's trace; one of another head (#837) named so, never over the LIDAR head's."""
+  return out / f"{name}.{arm}.{k}{'' if head == 'lidar' else '.' + head}.trace.jsonl.gz"
 
 
 def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar") -> pathlib.Path:
@@ -439,7 +441,7 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar") -> 
   from pluggybot import tick
   route = ROUTES[name]
   noise = noise_of(name, k)
-  path = trace_path(out, name, arm, k)
+  path = trace_path(out, name, arm, k, head)
   trace = Trace(path)
   budget = budget_of(name)
   trace.write(head={"route": name, "kind": route.kind, "robot": route.robot, "arm": arm, "k": k,
@@ -578,6 +580,8 @@ def score_trace(path: pathlib.Path) -> dict:
     head = {"route": name, "kind": ROUTES[name].kind, "robot": ROUTES[name].robot, "arm": arm,
             "k": int(k), "commit": None}
   row = {k: head[k] for k in ("route", "kind", "robot", "arm", "k", "commit")}
+  if "head" in head:                             # ...another head than the LIDAR's (#837)
+    row["head"] = head["head"]
   if end is None:
     # ...killed, never ended: no outcome (`_outcome`)
     row["unfinished"] = "the trace ends before its flight did"
@@ -670,6 +674,9 @@ def score(out: pathlib.Path) -> list[dict]:
   against lidar (`sign_tests`), and whether the judge's check flights flew
   as the cameras' did."""
   rows = [score_trace(p) for p in sorted(out.glob("*.trace.jsonl.gz"))]
+  heads = {r.get("head", "lidar") for r in rows}
+  if len(heads) > 1:                             # ...an arm's totals are one head's (#837)
+    raise SystemExit(f"{out} holds flights of {len(heads)} heads ({', '.join(sorted(heads))}): score each apart")
   print(READING)
   for half in ("dev", "held"):
     mine = [r for r in rows if half_of(r["route"]) == half]

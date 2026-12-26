@@ -1217,6 +1217,9 @@ def main(argv=None) -> int:
           lost)
     return 0
   if args.out:
+    head, _ = _head_kw()
+    if head != "lidar":                          # ...each row says the head it flew (#837)
+      rows = [{**r, "head": head} if isinstance(r, dict) else r for r in rows]
     Path(args.out).write_text(json.dumps(rows, indent=1))
   return 0
 

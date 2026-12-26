@@ -122,6 +122,37 @@ def test_an_arm_is_kept_off_the_head_it_wears(heads):
   assert rc.in_trunk("left", hanging, head="cameras") is None
 
 
+def test_a_refused_way_names_the_part_of_the_head_it_wears(monkeypatch):
+  """A way out refused for the robot's own trunk names the trunk's part off
+  the worn head's model (`_own_kept`'s `own`): under the camera head the
+  forearm nearest the torso says the torso, though the LIDAR head's parts
+  put one of its head's there."""
+  own = rc.own_model("cameras")
+  n = len(own.upper)
+  i = hm.ARM_GEOMS.index("forearm") * n            # (forearm, torso), as `own_rooms` lays them
+  assert rc.UPPER_GEOMS[i % len(rc.UPPER_GEOMS)] != "torso", "the premise: the LIDAR head names another"
+  good = np.full(len(hm.ARM_GEOMS) * n, 0.2)
+  bad = good.copy()
+  bad[i] = -0.01
+  q0, q1 = np.zeros(len(hm.ARM)), np.ones(len(hm.ARM))
+  # ...the arm clear where it is, its pre-grasp itself in the trunk
+  monkeypatch.setattr(rc, "own_rooms", lambda sm, side, q, ways: good if q is q0 and not len(ways) else bad)
+  r = object.__new__(rc.Reach)
+  r.head_kind, r.own = "cameras", {s: None for s in hm.SIDES}
+  assert r._own_kept(None, "left", q0, q1, [q1], True)[0] is None   # ...refused
+  assert r.own["left"] == {"part": "torso", "m": -0.01}
+
+
+def test_a_pair_of_camera_heads_flies_on_their_cameras():
+  """`build_pair(head=)`: both robots wear the head and, named no senses,
+  fly on their cameras (a head with no LIDAR refuses the LIDAR's)."""
+  from pluggybot.pair import build_pair
+  lives = build_pair(head="cameras")
+  assert [(life.body.mission.head_kind, life.body.mission.sensors) for life in lives] == [("cameras", "cameras")] * 2
+  for life in lives:
+    life.body.close()
+
+
 def test_the_camera_heads_pair_is_its_models_cameras(heads):
   m, d = heads["cameras"]
   ex = eye_frames.FrameExchange(m, d, "http://unused", "humanoid", "bench",
