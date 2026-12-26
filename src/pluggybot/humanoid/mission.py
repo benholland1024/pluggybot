@@ -912,6 +912,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     what it saw at its knees forgotten -- no leg counts how a fall moves the
     body (#717)."""
     self.falls += 1
+    if self.placer is not None:
+      # ...and nothing places its belief now till something does (`anchor_m`)
+      self.placer.unanchor()
     self.legs = "getup"
     self.getup.begin()
     self.knee.forget()
@@ -1040,6 +1043,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           "before": [round(x, 4), round(y, 4)], "after": [round(v, 4) for v in self.pose[:2]],
           "truth": [round(v, 4) for v in self.true_pose()[:2]]})
     if len(win.fixed) >= 2:
+      if self.placer is not None:
+        # ...placed onto the map laid before the fall: as good as then
+        self.placer.placed_again()
       self._close_placing("placed")
     elif win.ends(t, self.walked_m):
       self._close_placing("bound")

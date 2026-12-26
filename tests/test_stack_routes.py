@@ -253,8 +253,12 @@ def test_the_views_switch_is_said_in_every_head_and_names_its_flight(monkeypatch
   assert sr.views_head() == {"views": "off"} and sr.views_tag() == ""
   sr.set_views("2", "half")
   assert HumanoidMission.view_plan.query_m == 2.0 and HumanoidMission.view_plan.size == (364, 272)
-  assert sr.views_head()["views"] == {"queryM": 2.0, "size": [364, 272], "eye": sr.EYE_URL}
-  assert sr.views_tag() == ".views2h"
+  assert HumanoidMission.view_plan.gain_m == 10.0
+  assert sr.views_head()["views"] == {"queryM": 2.0, "size": [364, 272], "gainM": 10.0, "eye": sr.EYE_URL}
+  assert sr.views_tag() == ".views2ha10"
+  sr.set_views("1", "full", 0)                            # C75's first rule, by its own name
+  assert HumanoidMission.view_plan.gain_m == 0.0 and sr.views_tag() == ".views1a0"
+  assert sr.views_head()["views"]["gainM"] == 0.0
   sr.set_views("off")
   assert HumanoidMission.view_plan is None and sr.views_head() == {"views": "off"}
 

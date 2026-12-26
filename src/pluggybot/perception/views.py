@@ -28,6 +28,16 @@ import numpy as np
 NODE_M, NODE_DEG = 0.5, 20.0
 #: One left picture re-placed every this far the belief walks, m.
 QUERY_M = 1.0
+#: ...against a view laid at least this much nearer its last placing than the
+#: belief is now (each view's `anchor`, the walk since the belief was last
+#: made right when it was laid; `Placer.anchor_m`), m: a view laid on the
+#: same stretch sits where the drifting belief laid it, so a match to it only
+#: adds its own error (C76's routes: 507 of 507 such, each a 2 cm kick at the
+#: median kept by the next view laid, the belief 0.31 m off at s_store's end
+#: where it was 0.13 m with none; C75's step 1: only views laid 10 m or more
+#: back gained). 0 is C75's first rule: every view near, laid whatever the
+#: anchor. SimNotes, "Placed by remembered views".
+GAIN_M = 10.0
 #: Local search: the views within these of where the robot believes its
 #: camera is (m, deg).
 LOCAL_M, LOCAL_DEG = 2.5, 60.0
@@ -156,7 +166,8 @@ def depth(L: np.ndarray, R: np.ndarray, uv: np.ndarray, lens: Lens) -> tuple[np.
 class View:
   """One remembered view: its corners with depth (camera frame) and the
   camera's pose where the robot believed it stood (world <- camera), laid at
-  sim time `t` after `walked` m of the belief's walk."""
+  sim time `t` after `walked` m of the belief's walk, `anchor` m of it since
+  the belief was last made right (a station's fix since lowers it: `fixed`)."""
   uv: np.ndarray
   des: np.ndarray
   X: np.ndarray
@@ -164,6 +175,7 @@ class View:
   p: np.ndarray
   t: float
   walked: float
+  anchor: float = 0.0
 
   @property
   def at(self) -> tuple[float, float, float]:
@@ -171,12 +183,13 @@ class View:
 
 
 def lay(L: np.ndarray, R: np.ndarray, lens: Lens, Rwc: np.ndarray, pwc: np.ndarray,
-        t: float, walked: float) -> View:
+        t: float, walked: float, anchor: float = 0.0) -> View:
   """A view of the grey pair (`L`, `R`) taken with the camera at (`Rwc`,
   `pwc`) in the believed world."""
   uv, des = features(L)
   X, ok = depth(L, R, uv, lens)
-  return View(uv[ok], des[ok], X, np.asarray(Rwc, float), np.asarray(pwc, float), float(t), float(walked))
+  return View(uv[ok], des[ok], X, np.asarray(Rwc, float), np.asarray(pwc, float), float(t), float(walked),
+              float(anchor))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -246,6 +259,11 @@ def decide(tries: list, z: float, pitch_deg: float) -> tuple[Try | None, str]:
   return best, "ok"
 
 
+def _said(anchor: float) -> float | None:
+  """An anchor for a row: m, or None where infinite (after a fall)."""
+  return round(float(anchor), 3) if math.isfinite(anchor) else None
+
+
 def _wrap(a: float) -> float:
   return math.remainder(a, math.tau)
 
@@ -262,42 +280,45 @@ class Memory:
   def __init__(self) -> None:
     self.views: list[View] = []
     self._key: tuple | None = None
-    self._poses = np.zeros((0, 3))
+    self._poses = np.zeros((0, 4))
 
   def moved(self) -> None:
     """Views moved in place (a station's fix): their poses read afresh."""
     self._key = None
 
   def _planar(self) -> np.ndarray:
+    """Every view's camera (x, y, heading) and its anchor."""
     key = (id(self.views), len(self.views))
     if key != self._key:
       n0 = len(self._poses) if self._key is not None and self._key[0] == key[0] and self._key[1] <= key[1] else 0
-      fresh = [v.at for v in self.views[n0:]]
-      self._poses = np.concatenate([self._poses[:n0], np.array(fresh, float).reshape(-1, 3)])
+      fresh = [(*v.at, v.anchor) for v in self.views[n0:]]
+      self._poses = np.concatenate([self._poses[:n0], np.array(fresh, float).reshape(-1, 4)])
       self._key = key
     return self._poses
 
-  def _near(self, at: tuple, m: float, deg: float) -> np.ndarray:
+  def _near(self, at: tuple, m: float, deg: float, below: float = math.inf) -> np.ndarray:
     P = self._planar()
     d = P[:, 2] - at[2]
     turn = np.abs(np.degrees(d - math.tau * np.round(d / math.tau)))
-    return (np.hypot(at[0] - P[:, 0], at[1] - P[:, 1]) < m) & (turn < deg)
+    return (np.hypot(at[0] - P[:, 0], at[1] - P[:, 1]) < m) & (turn < deg) & (P[:, 3] <= below)
 
   def wants(self, at: tuple) -> bool:
     """No view within `NODE_M` and `NODE_DEG` of the camera at `at`."""
     return not bool(self._near(at, NODE_M, NODE_DEG).any())
 
-  def candidates(self, at: tuple) -> list[View]:
-    """The views within `LOCAL_M` and `LOCAL_DEG` of the camera at `at`."""
-    return [self.views[i] for i in np.flatnonzero(self._near(at, LOCAL_M, LOCAL_DEG))]
+  def candidates(self, at: tuple, below: float = math.inf) -> list[View]:
+    """The views within `LOCAL_M` and `LOCAL_DEG` of the camera at `at`
+    whose anchor is at most `below`."""
+    return [self.views[i] for i in np.flatnonzero(self._near(at, LOCAL_M, LOCAL_DEG, below))]
 
-  def place(self, g: np.ndarray, lens: Lens, at: tuple, z: float, pitch_deg: float):
-    """A grey left picture taken with the camera believed at `at`, re-placed:
+  def place(self, g: np.ndarray, lens: Lens, at: tuple, z: float, pitch_deg: float, below: float = math.inf):
+    """A grey left picture taken with the camera believed at `at`, re-placed
+    against the views whose anchor is at most `below`:
     (best Try or None, verdict, every candidate's Try)."""
     cv2 = _cv2()
     uv, des = features(g)
     bf = cv2.BFMatcher(cv2.NORM_HAMMING)
-    tries = [try_view(uv, des, v, lens, bf) for v in self.candidates(at)]
+    tries = [try_view(uv, des, v, lens, bf) for v in self.candidates(at, below)]
     best, why = decide(tries, z, pitch_deg)
     return best, why, tries
 
@@ -328,13 +349,16 @@ LOG_KEPT = 4000
 @dataclasses.dataclass(frozen=True)
 class Plan:
   """THE SWITCH's value (`HumanoidMission.view_plan`): one left picture
-  re-placed every `query_m` the belief walks, and every picture of the pair
-  drawn at `size` (width, height; the stream's 728 x 544, half, a quarter)."""
+  re-placed every `query_m` the belief walks against the views anchored at
+  least `gain_m` nearer a placing than the belief (`GAIN_M`; 0, C75's first
+  rule), and every picture of the pair drawn at `size` (width, height; the
+  stream's 728 x 544, half, a quarter)."""
   query_m: float = QUERY_M
   size: tuple = (728, 544)
+  gain_m: float = GAIN_M
 
   def said(self) -> dict:
-    return {"queryM": self.query_m, "size": list(self.size)}
+    return {"queryM": self.query_m, "size": list(self.size), "gainM": self.gain_m}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -363,6 +387,10 @@ class Placer:
     #: the jumps its belief made (a fix, a warp, a re-placing), which end an
     #: ask in flight
     self.jumps = 0
+    #: the walk at which the belief was as good as last made right
+    #: (`anchor_m` = walk - this; -inf, nothing has placed it since a fall),
+    #: and this at the fall (put back where the walls' window places it)
+    self.anchor_at, self.fall_anchor_at = 0.0, None
     #: the ask in flight: (kind, asked at, falls then, jumps then), and where the camera
     #: stood at each step since (a capture's time keys it)
     self.asked: tuple | None = None
@@ -383,14 +411,47 @@ class Placer:
         self.jumps += 1
     self.last_xy = (x, y)
 
+  @property
+  def anchor_m(self) -> float:
+    """The walk since the belief was last made right: from the start, a
+    station's fix or a stand-up, or the view an accepted re-placing matched
+    (its anchor); infinite from a fall till something places it."""
+    return self.walk - self.anchor_at
+
+  def _below(self, anchor: float) -> float:
+    """The highest anchor a view may have to be matched at `anchor`."""
+    return math.inf if self.plan.gain_m <= 0 else anchor - self.plan.gain_m
+
+  def _lays(self) -> bool:
+    """A view is laid only at a belief something has placed (C75's first
+    rule lays at any)."""
+    return self.plan.gain_m <= 0 or math.isfinite(self.anchor_at)
+
+  def anchored(self) -> None:
+    """The belief made right (a station's fix, a stand-up): anchor 0."""
+    self.anchor_at, self.fall_anchor_at = self.walk, None
+
+  def unanchor(self) -> None:
+    """A fall: nothing places the belief till a fix, a stand-up, a view or
+    the walls' window (`placed_again`)."""
+    if math.isfinite(self.anchor_at):
+      self.fall_anchor_at = self.anchor_at
+    self.anchor_at = -math.inf
+
+  def placed_again(self) -> None:
+    """The walls' window after a fall placed the belief onto the map laid
+    before it: no better than it was at the fall."""
+    if not math.isfinite(self.anchor_at) and self.fall_anchor_at is not None:
+      self.anchor_at, self.fall_anchor_at = self.fall_anchor_at, None
+
   def want(self, at: tuple) -> str | None:
     """What to ask for with the camera believed at `at`: `lay` (a pair, no
     view near), `both` (a pair, and its left re-placed first), `query`
     (a left picture), or None."""
     if self.asked is not None:
       return None
-    due = self.walk >= self.next_query and bool(self.memory.candidates(at))
-    if self.memory.wants(at):
+    due = self.walk >= self.next_query and bool(self.memory.candidates(at, self._below(self.anchor_m)))
+    if self.memory.wants(at) and self._lays():
       return "both" if due else "lay"
     return "query" if due else None
 
@@ -418,9 +479,13 @@ class Placer:
     pitch = math.degrees(math.asin(max(-1.0, min(1.0, -float(seen.R[2, 2])))))
     L = grey(images["L"], self.rng)
     entry = {"kind": kind, "walk": round(seen.walk, 3), "at": [round(v, 4) for v in at]}
+    # ...the anchor at the capture: nothing moves it while an ask waits (a
+    # fall, a fix or a jump drops the ask)
+    anchor = seen.walk - self.anchor_at
     if kind in ("query", "both"):
       self.next_query = self.walk + self.plan.query_m
-      best, why, tries = self.memory.place(L, self.lens, at, z, pitch)
+      entry["anchorM"] = _said(anchor)
+      best, why, tries = self.memory.place(L, self.lens, at, z, pitch, self._below(anchor))
       entry.update(cands=len(tries), why=why)
       if best is not None:
         found = planar(best.R, best.p)
@@ -428,22 +493,26 @@ class Placer:
         turn = abs(math.degrees(_wrap(found[2] - at[2])))
         entry.update(n=best.n, cells=best.cells, found=[round(v, 4) for v in found],
                      moveM=round(math.hypot(*move), 4), turnDeg=round(turn, 3),
-                     viewWalk=round(best.view.walked, 3))
+                     viewWalk=round(best.view.walked, 3), viewAnchorM=round(best.view.anchor, 3))
         if why == "ok" and turn > TURN_MAX_DEG:
           why = entry["why"] = "turned"
         elif why == "ok" and math.hypot(*move) > bound_m:
           why = entry["why"] = "far"
         if why == "ok":
           entry["move"] = [float(move[0]), float(move[1])]
+          # ...the belief now as good as the view it matched
+          self.anchor_at = seen.walk - best.view.anchor
+          anchor = best.view.anchor
       self._count(f"query:{why}")
-    if kind in ("lay", "both"):
+    if kind in ("lay", "both") and self._lays():
       R = grey(images["R"], self.rng)
       # ...where the query just put the camera, when it was accepted: laid at
       # the pose before it, the corrected belief's newest view pulled it back
       p = seen.p if "move" not in entry else seen.p + np.array([entry["move"][0], entry["move"][1], 0.0])
-      v = lay(L, R, self.lens, seen.R, p, 0.0, seen.walk)
+      v = lay(L, R, self.lens, seen.R, p, 0.0, seen.walk, anchor if math.isfinite(anchor) else 0.0)
       self.memory.views.append(v)
       entry["laid"] = int(len(v.X))
+      entry["laidAnchorM"] = _said(anchor)
       self._count("views")
     return entry
 
@@ -466,9 +535,13 @@ class Placer:
       xy = turn[:2, :2] @ (v.p[:2] - pivot) + pivot + w * shift
       v.p = np.array([xy[0], xy[1], v.p[2]])
       v.R = turn @ v.R
+      # ...as good now as its walk to the nearer of the two fixes: the spread
+      # leaves the most error midway
+      v.anchor = min(v.anchor, self.walk - v.walked)
       n += 1
     self.memory.moved()
     self.fixed_walk = self.walk
+    self.anchored()
     self.last_xy = (after[0], after[1])
     if self.asked is not None:
       self.drop()
@@ -479,6 +552,7 @@ class Placer:
     self.memory.forget()
     self.walk = self.next_query = self.fixed_walk = 0.0
     self.last_xy, self.asked, self.seen, self.jumps = None, None, {}, 0
+    self.anchor_at, self.fall_anchor_at = 0.0, None
 
   # ---- a restart (#345) -------------------------------------------------
 
@@ -488,6 +562,8 @@ class Placer:
     state = {"plan": self.plan.said(), "walk": self.walk, "nextQuery": self.next_query,
              "fixedWalk": self.fixed_walk, "lastXY": None if self.last_xy is None else list(self.last_xy),
              "jumps": self.jumps,
+             "anchorAt": self.anchor_at if math.isfinite(self.anchor_at) else None,
+             "fallAnchorAt": self.fall_anchor_at,
              "asked": None if self.asked is None else list(self.asked),
              "seen": [[t, s.R.tolist(), s.p.tolist(), list(s.body), s.walk] for t, s in self.seen.items()],
              "counts": dict(self.counts), "rng": self.rng.bit_generator.state}
@@ -497,7 +573,8 @@ class Placer:
               "viewsX": np.concatenate([v.X for v in vs]) if vs else np.zeros((0, 3)),
               "viewsR": np.array([v.R for v in vs]).reshape(-1, 3, 3),
               "viewsP": np.array([v.p for v in vs]).reshape(-1, 3),
-              "viewsWalked": np.array([v.walked for v in vs], float)}
+              "viewsWalked": np.array([v.walked for v in vs], float),
+              "viewsAnchor": np.array([v.anchor for v in vs], float)}
     return state, arrays
 
   def restore_kept(self, state: dict | None, arrays: dict) -> None:
@@ -509,6 +586,9 @@ class Placer:
     self.last_xy = None if state["lastXY"] is None else tuple(state["lastXY"])
     a = state["asked"]
     self.jumps = int(state["jumps"])
+    a_at = state.get("anchorAt", 0.0)
+    self.anchor_at = -math.inf if a_at is None else float(a_at)
+    self.fall_anchor_at = state.get("fallAnchorAt")
     self.asked = None if a is None else (str(a[0]), float(a[1]), int(a[2]), int(a[3]))
     self.seen = {float(t): Seen(np.array(R), np.array(p), tuple(b), float(w)) for t, R, p, b, w in state["seen"]}
     self.counts = dict(state["counts"])
@@ -517,5 +597,6 @@ class Placer:
     for i, n in enumerate(arrays["viewsN"]):
       n = int(n)
       self.memory.views.append(View(arrays["viewsUV"][k:k + n], arrays["viewsDes"][k:k + n], arrays["viewsX"][k:k + n],
-                                    arrays["viewsR"][i], arrays["viewsP"][i], 0.0, float(arrays["viewsWalked"][i])))
+                                    arrays["viewsR"][i], arrays["viewsP"][i], 0.0, float(arrays["viewsWalked"][i]),
+                                    float(arrays["viewsAnchor"][i]) if "viewsAnchor" in arrays else 0.0))
       k += n

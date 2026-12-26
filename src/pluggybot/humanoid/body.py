@@ -2140,6 +2140,10 @@ class HumanoidBody(Body):
     if new_robot and m.placer is not None:
       # ...and its remembered views at a true death alone: a stand-up keeps them
       m.placer.forget()
+    elif m.placer is not None:
+      # ...its belief put right (a stand-up, a fix): views laid before now are
+      # no better than it, so none is matched till it has walked `GAIN_M`
+      m.placer.anchored()
     m.drop_aside()
     m.forget_map()
     m.places.forget()

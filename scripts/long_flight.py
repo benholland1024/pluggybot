@@ -842,6 +842,9 @@ def main() -> None:
                        "flies on (C75: the views ride a stand-up)")
   ap.add_argument("--views-size", default="full", choices=tuple(sr.VIEW_SIZES),
                   help="the pictures' size with the views on: the stream's 728 x 544, half, a quarter")
+  ap.add_argument("--views-gain", type=float, default=None,
+                  help="with the views on, re-place only against views laid at least this many m of walk nearer "
+                  "a placing than the belief (default `perception.views.GAIN_M`; 0 is C75's first rule)")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
@@ -858,9 +861,9 @@ def main() -> None:
   watched()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  sr.set_views(args.views, args.views_size)    # ...refused here, before any flight, where cv2 is missing
+  sr.set_views(args.views, args.views_size, args.views_gain)    # ...refused here, before any flight, where cv2 is missing
   jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge, args.head, kp,
-           args.chain, args.d435, (args.views, args.views_size), args.stand_up_after)
+           args.chain, args.d435, (args.views, args.views_size, args.views_gain), args.stand_up_after)
           for k in args.k for f in args.fall for a in args.arm for h in args.held for kp in args.keep]
   if args.jobs <= 1:
     for j in jobs:

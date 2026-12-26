@@ -17938,9 +17938,24 @@ belief lay 0.14 m off the world at the median and 0.42 m at worst over twenty
 chain-A draws, and the one false match of a recorded lap moved it 1.99 m. A
 station's fix moves the views laid since the last fix by their share of the
 walk since it, never drops them; they ride a restart, survive a stand-up and
-go at a true death (Ben, 12-26: kept through a stand-up if it helps). ⚠ The
-risk kept: a belief put right at the start can be pulled back toward the
-old frame by its old views, each re-placing by at most the move gate.
+go at a true death (Ben, 12-26: kept through a stand-up if it helps).
+
+Flown that way on the routes (C76; `s_store`, `s_park`, draws 0-2, every
+accepted re-placing matched a view laid under 1.3 m of walk before it, 517 of
+517 but one), the belief ended further off than with the switch off: 0.31 m
+against 0.13 m at the median on `s_store`, and `s_store` arrived 0 of 3
+against 2 of 3. A match to a view laid on the same stretch gives back the
+belief it was laid at plus the match's own error (2 cm at the median, 14 cm
+at worst), and the next view is laid at the moved belief, so the errors add
+up like a random walk. So a view is now matched only where it was laid
+`GAIN_M` (10 m) of walk nearer a placing than the belief is (`anchor_m`: the
+walk since the start, a station's fix or a stand-up, or since the view a
+re-placing matched; infinite from a fall till something places it, the
+walls' window putting back its value at the fall; a fix leaves each view it
+spread as good as its walk to the nearer fix). Where none is near, no picture
+is asked; while it is infinite, no view is laid. On a single route nothing
+is accepted; after a stand-up nothing laid before it is matched till the
+robot has walked 10 m, so old views cannot pull back a belief just put right.
 
 Offline, on one recorded lap of chain A (camera head, 288 m, the memory laid
 at the robot's belief, nothing fed back): at full size 222 of 274 queries were

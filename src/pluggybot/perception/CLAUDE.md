@@ -243,12 +243,20 @@ tag watched (`watch.py`) too.
   an ask's cameras at its size, nothing at a period) -- else refused. An
   accepted re-placing sets POSITION only (the walls own the heading), says
   `relocated` `by: views`, and is refused past `TURN_MAX_DEG` off the belief's
-  heading or a move past `MOVE_MAX_M` outside a placing window. ⚠ The views are
-  moved by a station's fix (`views_fixed`, both branches of `_fix_at`), never
-  dropped; ride a restart; survive a stand-up (Ben, 12-26: if it helps --
-  ⚠ a belief put right at its start can be pulled back toward the old frame,
-  each re-placing by at most `MOVE_MAX_M`); go only at a true death
-  (`forget_world(new_robot=True)`). ⚠ An ask whose pose is gone (a fall, a
+  heading or a move past `MOVE_MAX_M` outside a placing window. ⚠ A picture is
+  matched only against views laid `GAIN_M` (10 m) of walk NEARER A PLACING
+  than the belief (`Placer.anchor_m`: 0 at the start, a station's fix and a
+  stand-up, a matched view's after a re-placing, infinite from a fall till
+  the walls' window places it -- back to its value at the fall -- or a view
+  or a fix does), none asked where none is near, none laid while infinite: a
+  view laid on the same stretch only adds its own error (C76: on the routes
+  every re-placing matched one under 1.3 m back, and the belief ended 0.31 m
+  off where it was 0.13 m with none). `--views-gain 0` is C75's first rule.
+  ⚠ The views are moved by a station's fix (`views_fixed`, both branches of
+  `_fix_at`), each then as good as its walk to the nearer fix, never dropped;
+  ride a restart (their anchors too); survive a stand-up (Ben, 12-26: if it
+  helps), matched again only once the robot has walked `GAIN_M` from it; go
+  only at a true death (`forget_world(new_robot=True)`). ⚠ An ask whose pose is gone (a fall, a
   get-up, a jump of the belief) is dropped, never placed. ⚠ cv2 is imported
   inside `views.py` and is NOT in the serving image (the lock's wheel is the
   GUI build): turning the views on in a deploy adds it.

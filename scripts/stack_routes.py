@@ -257,11 +257,12 @@ def life_start(life) -> tuple[float, float, float]:
 #: `EYE_URL` (`a57-head`'s, this machine's GPU), only what the robot asks.
 VIEW_SIZES = {"full": (728, 544), "half": (364, 272), "quarter": (182, 136)}
 EYE_URL = "http://127.0.0.1:5260"
-VIEWS = ("off", "full")
+VIEWS = ("off", "full", None)
 
 
-def set_views(views: str = "off", size: str = "full") -> None:
-  """`--views` and `--views-size` set for every flight of this process."""
+def set_views(views: str = "off", size: str = "full", gain=None) -> None:
+  """`--views`, `--views-size` and `--views-gain` (none: the plan's own,
+  `perception.views.GAIN_M`) set for every flight of this process."""
   from pluggybot.humanoid.mission import HumanoidMission
   from pluggybot.perception import views as pviews
   global VIEWS
@@ -270,21 +271,23 @@ def set_views(views: str = "off", size: str = "full") -> None:
       import cv2  # noqa: F401
     except ImportError:
       raise SystemExit("--views needs OpenCV (cv2), which is not installed here: the views stay off") from None
-  VIEWS = (str(views), str(size))
-  HumanoidMission.view_plan = None if views == "off" else pviews.Plan(float(views), VIEW_SIZES[size])
+  gain = pviews.GAIN_M if gain is None else float(gain)
+  VIEWS = (str(views), str(size), gain)
+  HumanoidMission.view_plan = None if views == "off" else pviews.Plan(float(views), VIEW_SIZES[size], gain)
 
 
 def views_head() -> dict:
   """The trace head's word on the views, said whether on or off (C75's
   counters refuse a trace that does not say it)."""
-  v, s = VIEWS
-  return {"views": "off" if v == "off" else {"queryM": float(v), "size": list(VIEW_SIZES[s]), "eye": EYE_URL}}
+  v, s, g = VIEWS
+  return {"views": "off" if v == "off" else {"queryM": float(v), "size": list(VIEW_SIZES[s]), "gainM": g,
+                                             "eye": EYE_URL}}
 
 
 def views_tag() -> str:
   """A flight's name's part for the views: none when off."""
-  v, s = VIEWS
-  return "" if v == "off" else f".views{v}{'' if s == 'full' else s[0]}"
+  v, s, g = VIEWS
+  return "" if v == "off" else f".views{v}{'' if s == 'full' else s[0]}a{g:g}"
 
 
 class ViewsLog:
@@ -966,6 +969,9 @@ def main() -> None:
                   "re-placed every N m walked; the camera head's eye at EYE_URL draws what is asked")
   ap.add_argument("--views-size", default="full", choices=tuple(VIEW_SIZES),
                   help="the pictures' size with the views on: the stream's 728 x 544, half, a quarter")
+  ap.add_argument("--views-gain", type=float, default=None,
+                  help="with the views on, re-place only against views laid at least this many m of walk nearer "
+                  "a placing than the belief (default `perception.views.GAIN_M`; 0 is C75's first rule)")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
@@ -983,8 +989,8 @@ def main() -> None:
   check_stamp()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  set_views(args.views, args.views_size)    # ...refused here, before any flight, where cv2 is missing
-  jobs = [(n, a, k, str(out), args.head, args.keep, args.d435, (args.views, args.views_size))
+  set_views(args.views, args.views_size, args.views_gain)    # ...refused here, before any flight, where cv2 is missing
+  jobs = [(n, a, k, str(out), args.head, args.keep, args.d435, (args.views, args.views_size, args.views_gain))
           for n in dict.fromkeys(names) for k in args.k for a in args.arm]
   if args.jobs <= 1:
     for j in jobs:
