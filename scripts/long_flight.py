@@ -413,15 +413,17 @@ def _save_ready(lives, landing: Landing) -> list[str]:
 
 def stem(arm: str, held: str, k: int, fall: str | None = None, laps: int = 1,
          restart_after: int | None = None, charge: bool = True, head: str = "lidar",
-         keep: str = "drop", chain: str = "a") -> str:
+         keep: str = "drop", chain: str = "a", d435: str = "part") -> str:
   """A flight's files' name: `long.ARM.HELD.K`, then `.HEAD` for a head not
   the LIDAR's (#837), then `.fall-PLACE[-WAYNS]` or `.lapsN` (`nc`: no
   charge leg; `rI`: restarted after leg I), then `.keep-HOW` past `drop`,
-  then `.chain-b` for chain b (the draw stays the name's fourth part)."""
+  then `.chain-b` for chain b, then `.d435-PRESET` for a D435 not the part
+  (`--d435`; the draw stays the name's fourth part)."""
   tag = (f".fall-{fall.replace(':', '-')}" if fall else "") + (f".laps{laps}" if laps > 1 else "") + ("" if charge else "nc")
   return (f"long.{arm}.{held}.{k}{'' if head == 'lidar' else '.' + head}{tag}"
           + (f"r{restart_after}" if restart_after is not None else "")
-          + ("" if keep == "drop" else f".keep-{keep}") + ("" if chain == "a" else f".chain-{chain}"))
+          + ("" if keep == "drop" else f".keep-{keep}") + ("" if chain == "a" else f".chain-{chain}")
+          + sr.d435_tag(d435))
 
 
 def flight_name(arm: str, held: str, k: int, head: str = "lidar") -> str:
@@ -459,14 +461,15 @@ def _run(me, other, rec, maps, legs, given, lo, hi, shove):
 def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques",
         fall: str | None = None, laps: int = 1, restart_after: int | None = None,
         charge: bool = True, head: str = "lidar", keep: str = HumanoidMission.fix_keeps,
-        chain: str = "a") -> pathlib.Path:
+        chain: str = "a", d435: str = "part") -> pathlib.Path:
   """One flight: the trace and its maps (the module's doc); `legs` the
   first of the chain (all of them, but to try the instrument); `held` the
   planted sole's corner the cameras' odometry holds: `torques`, nearest its
   centre of pressure, or `lowest`, as before (`odometry.ANKLES`); `head` the
   head both robots wear (`--head`, #837); `keep` what a camera robot's
   dock fix does with its map (`HumanoidMission.fix_keeps`); `chain` the
-  chain `legs` were cut from (`CHAINS`: its name and head). `fall` a
+  chain `legs` were cut from (`CHAINS`: its name and head); `d435` the
+  preset the robots' D435s are, the flier's the first (`--d435`). `fall` a
   place of `FALLS` the instrument fells the robot at; `restart_after` a leg
   after whose end the world is saved, built afresh and restored, as a
   served restart carries on (`continuation`: `capture`, `write`, `read`,
@@ -485,7 +488,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   StanceOdometry.held_by_torques = held == "torques"
   HumanoidMission.fix_keeps = keep
   noise = f"long/{k}"
-  name = stem(arm, held, k, fall, laps, restart_after, charge, head, keep, chain)
+  name = stem(arm, held, k, fall, laps, restart_after, charge, head, keep, chain, d435)
+  units = sr.d435_units(d435)
   path = out / f"{name}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
@@ -502,13 +506,13 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
                     **({} if head == "lidar" else {"head": head}),
                     **({} if keep == "drop" else {"keep": keep}),
-                    **({} if chain == "a" else {"chain": chain})})
+                    **({} if chain == "a" else {"chain": chain}), "d435": units.numbers()})
   maps: dict = {}
   wall0 = time.time()
   fall_rows: list = []
   try:
     from pluggybot import tick
-    me, other = sr.build(arm, noise, head)
+    me, other = sr.build(arm, noise, head, units)
     me.body.start_at(start[0], start[1], math.radians(start[2]))
     for life, at in ((me, (start[0], start[1], math.radians(start[2]))), (other, sr.life_start(other))):
       life.begin(at, max_sim_time=sr.STAND_S + budget + 2 * sr.BOUND_PAST_S).close()
@@ -548,7 +552,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
       clock0, falls0 = rec.t0, rec.falls0
       del me, other, rec, last
       snap = continuation.read(saved)
-      me, other = sr.build(arm, noise, head)
+      me, other = sr.build(arm, noise, head, units)
       me.data.time = snap.t
       left = budget - sum(given) + 2 * sr.BOUND_PAST_S
       for life, at in ((me, (start[0], start[1], math.radians(start[2]))), (other, sr.life_start(other))):
@@ -587,10 +591,10 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
 
 
 def _job(args) -> None:
-  arm, k, out, n, held, fall, laps, restart_after, charge, head, keep, chain = args
+  arm, k, out, n, held, fall, laps, restart_after, charge, head, keep, chain, d435 = args
   legs = lapped(laps, charge, chain)
   path = fly(arm, k, pathlib.Path(out), legs[:n] if n else legs, held, fall, laps, restart_after, charge, head,
-             keep, chain)
+             keep, chain, d435)
   end = None
   with gzip.open(path, "rt") as f:
     for line in f:
@@ -807,6 +811,9 @@ def main() -> None:
                   "default the robot's own, `HumanoidMission.fix_keeps`)")
   ap.add_argument("--chain", default="a", choices=tuple(CHAINS),
                   help="the chain flown (`CHAINS`): a, every judge's so far; b, held out")
+  ap.add_argument("--d435", default="part", choices=tuple(sr.D435_PRESETS),
+                  help="the robots' depth cameras' error (`perception.depth.PRESETS`): part, as built; "
+                  "datasheet, the sheet's bounds (the flier's bias +, the other robot's -)")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
@@ -822,7 +829,7 @@ def main() -> None:
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
   jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge, args.head, kp,
-           args.chain)
+           args.chain, args.d435)
           for k in args.k for f in args.fall for a in args.arm for h in args.held for kp in args.keep]
   if args.jobs <= 1:
     for j in jobs:
