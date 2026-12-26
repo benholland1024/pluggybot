@@ -37,7 +37,8 @@ def shares(walk: np.ndarray, walls: np.ndarray, since: float, now: float) -> np.
 
 
 def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
-               key: np.ndarray) -> tuple[list[np.ndarray], np.ndarray, np.ndarray]:
+               key: np.ndarray, maxed: tuple[int, ...] = ()
+               ) -> tuple[list[np.ndarray], np.ndarray, np.ndarray]:
   """Every layer (rows, cols) moved FORWARD: each cell to its own place plus
   its shift (`sx`, `sy` cells), rounded to a cell. Where two land on one
   cell the larger `key` (the map's log-odds) wins, and every layer goes with
@@ -45,7 +46,11 @@ def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
   steps. ⚠ Unknown (0) ranks below every cell seen: raw, it beat floor
   (below 0) and erased it. ⚠ Never read back (a cell taking what its shift points back at):
   that looks only a cell aside for a neighbour's shift, and a step of 8
-  cells lost a wall whole and copied floor twice. Returns the layers (zero
+  cells lost a wall whole and copied floor twice. A layer in `maxed` (its
+  index) takes instead the largest of its own seen values landing there
+  (unknown, 0, only where all are): a low thing under floor the grid ranks
+  surer stays, or the planner's layer lost it and a plan went through it.
+  Returns the layers (zero
   where nothing landed: the caller says what each reads there), where
   something landed, and the cells whose value lost a cell to a larger one
   (where they came from); a cell moved off the grid is neither."""
@@ -64,9 +69,15 @@ def move_cells(layers: list[np.ndarray], sx: np.ndarray, sy: np.ndarray,
   landed[dst[win]] = True
   lost[src[~win]] = True
   out = []
-  for layer in layers:
+  for i, layer in enumerate(layers):
     moved = np.zeros_like(layer)
-    moved.reshape(-1)[dst[win]] = layer.reshape(-1)[src[win]]
+    if i in maxed:
+      flat = layer.reshape(-1)
+      best = np.full(key.size, -np.inf)
+      np.maximum.at(best, dst, np.where(flat[src] == 0, -np.inf, flat[src]))
+      moved.reshape(-1)[...] = np.where(np.isfinite(best), best, 0)
+    else:
+      moved.reshape(-1)[dst[win]] = layer.reshape(-1)[src[win]]
     out.append(moved)
   return out, landed.reshape(key.shape), lost.reshape(key.shape)
 

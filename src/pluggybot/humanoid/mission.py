@@ -1008,8 +1008,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """With no LIDAR (#837), a station's fix that moved the belief by (`dx`,
     `dy`) m keeps the map (`HumanoidBody._fix_at`, `fix_keeps`): left as it
     lies, moved as one piece, or each cell by its share of the move
-    (`kept.shares`) -- the grid, the planner's layer and the walls' walk
-    stamps together (`kept.move_cells`), the places with their cells; never
+    (`kept.shares`) -- the grid, the planner's layer (its largest where two
+    land) and the walls' walk stamps together (`kept.move_cells`), the
+    places with their cells; never
     turned (the walls hold the heading). The walk since the place was known
     starts again here. What moved, for an instrument (`map_kept`)."""
     how = self.fix_keeps
@@ -1026,7 +1027,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       sx, sy = share * (dx / g.resolution), share * (dy / g.resolution)
       before = g.grid.copy()
       (grid, low, walk), landed, lost = kept_map.move_cells(
-        [g.grid, self.low, self.wall_walk], sx, sy, g.grid)
+        [g.grid, self.low, self.wall_walk], sx, sy, g.grid, maxed=(1,))
       g.grid[...] = grid
       self.low[...] = low
       self.wall_walk[...] = np.where(landed, walk, -np.inf)

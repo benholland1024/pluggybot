@@ -124,6 +124,12 @@ def test_unknown_landing_on_seen_floor_never_erases_it():
   sx = np.array([[1.0, 0.0, 0.0, 0.0]])
   (moved,), landed, lost = kept.move_cells([key], sx, np.zeros(key.shape), key)[:3]
   assert moved[0, 1] == -1.0 and lost[0, 0] and not lost[0, 1]
+  # ...and a layer merged by its largest takes the largest SEEN value there
+  key = np.array([[1.0, -1.0, 2.0, -1.0, 0.0]])
+  low = np.array([[0.0, -1.0, 3.0, -2.0, 0.0]])
+  sx = np.array([[1.0, 0.0, -1.0, 0.0, -1.0]])
+  (_, low_moved), _, _ = kept.move_cells([key, low], sx, np.zeros(key.shape), key, maxed=(1,))
+  assert low_moved.tolist() == [[0.0, 3.0, 0.0, -2.0, 0.0]], low_moved
 
 
 def test_a_map_moved_off_its_grid_lands_nothing_there():
@@ -276,6 +282,31 @@ def test_only_the_dock_keeps_the_map():
                      for k in node.keywords)
           calls.append((fn.name, dock))
   assert sorted(calls) == [("_near_station_routine", False), ("anchor_at_dock", True)], calls
+
+
+def test_a_low_thing_the_share_moves_floor_onto_still_blocks_the_plan(cams, monkeypatch):
+  # (#837 lane C's second review) a low obstacle across the floor, where the
+  # share's step lands surer-free floor... less sure floor on it: taken from
+  # the grid's winner, the planner's layer lost it, and a plan went through
+  from scipy import ndimage
+
+  from pluggybot.humanoid.mission import LOW_OCC
+  from pluggybot.mapping import optimistic
+  mi, _ = _mapped(cams, monkeypatch, "share")
+  bar = slice(_col(mi, -0.1), _col(mi, -0.1) + 2)       # ...stays: the wall at -1 is nearer
+  mi.grid.grid[:, bar], mi.low[:, bar] = -1.5, LOW_OCC + 1.0
+  near = slice(_col(mi, 0.0), _col(mi, 0.2))            # ...the wall at 1's cells move 4 onto it
+  mi.grid.grid[:, near] = -0.5
+
+  def apart():
+    lat = np.isfinite(optimistic.coarsen(optimistic.map_costs(mi._planning_grid(), 7), optimistic.BLOCK))
+    lab, _ = ndimage.label(lat)
+    row = lat.shape[0] - 5
+    left, right = lab[row, (_col(mi, -2.0)) // 2], lab[row, _col(mi, 2.0) // 2]
+    return left and right and left != right
+  assert apart(), "the bar shuts the floor before the fix"
+  assert not _fix(cams, 0.2)["dropped"]
+  assert apart(), "...and after it"
 
 
 def test_the_walk_the_place_was_known_at_rides_a_save(cams):
