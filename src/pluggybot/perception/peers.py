@@ -42,6 +42,9 @@ PUSH_M = 0.10
 #: its robot). With `SPAN_BODY_M`, offline: wrong finds 8 -> 2 of 1,174 in
 #: view, finds 1,113 -> 1,102, false finds out of view 1 -> 0 of 1,458.
 AMBIGUOUS_M = 0.5
+#: ...at most this share of the gate's radius: a gate narrowed by a fresh
+#: sighting trusts the nearer (its robot at 0.1 m, a chair back at 0.5 m).
+AMBIGUOUS_SHARE = 0.5
 #: The points searched reach this far past the gate: a body's whole width.
 MEMBER_M = 0.40
 #: Under this is the floor (its noise 3 cm at 3 m); a found body's own points
@@ -119,13 +122,14 @@ def find(points: np.ndarray, gate: tuple[float, float], radius: float,
   """The body nearest `gate` among `points` -- the robot frame (x ahead, y
   left, z over the floor), every pixel the part returned -- whose middle
   lies within `radius` of it, of the `shape` its word says (`SHAPES`), by
-  `AMBIGUOUS_M` nearer than any other (`_clusters`): its placement (x, y)
+  `AMBIGUOUS_M` (or `AMBIGUOUS_SHARE` of a narrower gate) nearer than any
+  other (`_clusters`): its placement (x, y)
   and which rows of `points` are its own; or, two alike, no placement (None)
   and the rows of each; or None."""
   found = _clusters(points, gate, radius, shape)
   if not found:
     return None
-  alike = [f for f in found if f[0] - found[0][0] < AMBIGUOUS_M]
+  alike = [f for f in found if f[0] - found[0][0] < min(AMBIGUOUS_M, AMBIGUOUS_SHARE * radius)]
   if len(alike) > 1:
     return None, np.logical_or.reduce([f[2] for f in alike])
   return found[0][1], found[0][2]
@@ -137,10 +141,11 @@ def bodies(points: np.ndarray, gate: tuple[float, float], radius: float) -> list
   return [(place, members) for _, place, members in _clusters(points, gate, radius, "either")]
 
 
-#: How far from the word of a robot UNACCOUNTED (its word said it was down
-#: since it was last seen, and its gate found nobody) a body is looked for,
-#: on floor this robot's map holds free (`HumanoidMission._found_peers`): a
-#: fall moves a body 0.7 m, and both beliefs' drifts add to it.
+#: How far from the word of a robot UNACCOUNTED (its word said it was down,
+#: or this robot fell, since it was last seen, and its gate found nobody) a
+#: body is looked for, on floor this robot's map holds measured free -- never
+#: unknown floor, where unmapped furniture stands (`HumanoidMission._found_peers`):
+#: a fall moves a body 0.7 m, and both beliefs' drifts add to it.
 REANCHOR_M = 3.0
 #: ...and how many frames running one such body, alone, must persist --
 #: each within `REANCHOR_HOLD_M` of the last and `REANCHOR_GAP_S` after it --
@@ -234,6 +239,8 @@ class PeerTrack:
     `REANCHOR_FRAMES` frames running, the track learns from it (True)."""
     at = (float(at[0]), float(at[1]))
     n = 1
+    if self.cand is not None and self.cand[0] == t:
+      return False
     if self.cand is not None and t - self.cand[0] <= REANCHOR_GAP_S and math.dist(at, self.cand[1]) <= REANCHOR_HOLD_M:
       n = self.cand[2] + 1
     self.cand = (float(t), at, n)
@@ -250,7 +257,8 @@ class PeerTrack:
 
   @classmethod
   def back(cls, kept: list) -> "PeerTrack":
-    t, at, word, walked, corrected, last, loose, falls, cand = kept
+    t, at, word, walked, corrected, last, loose, *later = kept
+    falls, cand = (later + [0, None][len(later):])[:2]
     return cls(t=t, at=None if at is None else tuple(at), word_then=None if word is None else tuple(word),
                walked_then=float(walked), corrected_then=tuple(corrected),
                last_word=None if last is None else tuple(last), loose=bool(loose), falls_then=int(falls),

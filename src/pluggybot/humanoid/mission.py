@@ -58,7 +58,7 @@ from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
 from pluggybot.mapping import optimistic, walls
-from pluggybot.mapping.frontier import OCC_THRESH
+from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
 from pluggybot.perception import eye_frames
@@ -1242,8 +1242,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       frame = self._levelled(cam.frame(self.data, joints))
     finally:
       cam.rng, cam.peer_rng = rngs
-    # ...the other robot found in it as in every frame (`_found_peers`)
-    frame = self._found_peers(frame, t)
+    # ...the other robot found in it as in every frame (`_found_peers`), its
+    # tracks taught by the periodic frames alone (one instant, one lesson)
+    frame = self._found_peers(frame, t, quiet=True)
     pos, mat = cam.mount.pose(joints if cam.mount.joints else None)
     level = self.stand.trunk.attitude.level()
     eye = level @ pos
@@ -2001,7 +2002,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._frame = None if raw is None else self._found_peers(self._levelled(raw), t)
     return self._frame
 
-  def _found_peers(self, frame: DepthFrame, t: float) -> DepthFrame:
+  def _found_peers(self, frame: DepthFrame, t: float, quiet: bool = False) -> DepthFrame:
     """WITH NO LIDAR, THE OTHER ROBOT IS FOUND IN THE DEPTH, NEVER NAMED BY THE
     SIM (#837 lane B; `perception.peers`; docs/SimNotes.md, "The other robot
     by camera"): a levelled frame's points are the part's, every pixel with no
@@ -2016,11 +2017,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     pressed to its station (`PLUGGED_KEEP_M`), and while a robot is
     UNACCOUNTED -- its word said it was down, or this robot fell, since it was
     last seen, and its gate found nobody -- every body near its word on floor
-    the map holds free (`REANCHOR_M`); one alone, with one robot alone
+    the map holds measured free (`REANCHOR_M`); one alone, with one robot alone
     unaccounted, `REANCHOR_FRAMES` running, re-anchors its track. ⚠ The offset
     goes when either belief jumps: this robot's (`odo.corrected`) or the
     other's (its word moving more than a walk could in a frame,
-    `WORD_JUMP_M`). With the LIDAR, or alone, the frame as it was."""
+    `WORD_JUMP_M`). `quiet` (a look's own frame): split alike, no track
+    taught nor counted. With the LIDAR, or alone, the frame as it was."""
     if self.sensors == "lidar" or not self.others or not len(frame.points):
       return frame
     x, y, th = self.pose
@@ -2029,7 +2031,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     def on_map(px, py):
       return x + c * px - s * py, y + s * px + c * py
 
-    learn = self.legs != "getup" and self.level()
+    learn = not quiet and self.legs != "getup" and self.level()
     pts = frame.points
     taken = np.zeros(len(pts), bool)
     found, roots, unaccounted = [], [], []
@@ -2043,8 +2045,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     for kc in self._bodies():
       if not kc.root or kc.word is None:
         continue
-      track = self.peer_tracks.setdefault(kc.root, PeerTrack())
-      track.heard(kc.word, corrected, standing=not (kc.down or kc.dead), falls=self.falls)
+      track = self.peer_tracks.setdefault(kc.root, PeerTrack(falls_then=self.falls))
+      if not quiet:
+        track.heard(kc.word, corrected, standing=not (kc.down or kc.dead), falls=self.falls)
       gx, gy = track.place(kc.word)
       gate = (c * (gx - x) + s * (gy - y), -s * (gx - x) + c * (gy - y))
       free = np.flatnonzero(~taken)
@@ -2057,28 +2060,26 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         if track.loose:
           unaccounted.append((kc, track, gate))
       elif got[0] is None:
-        self.peer_ambiguities += 1
+        self.peer_ambiguities += 0 if quiet else 1
         take(free[got[1]], "")
       else:
         if learn:
           track.saw(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
         take(free[got[1]], kc.root)
-    blobs = {}
+    blobs = []
+    rows_n, cols_n = self.grid.grid.shape
     for kc, track, gate in unaccounted:
       free = np.flatnonzero(~taken)
       for place, mine in bodies(pts[free], gate, REANCHOR_M):
         at = on_map(*place)
         ix, iy = self.grid.world_to_cell(*at)
-        rows_n, cols_n = self.grid.grid.shape
-        if 0 <= ix < cols_n and 0 <= iy < rows_n and self.grid.grid[iy, ix] > OCC_THRESH:
-          continue
-        blobs[(round(at[0], 3), round(at[1], 3))] = free[mine]
-    for rows in blobs.values():
-      take(rows, "")
-    if len(unaccounted) == 1:
+        if 0 <= ix < cols_n and 0 <= iy < rows_n and self.grid.grid[iy, ix] < FREE_THRESH:
+          take(free[mine], "")
+          blobs.append(at)
+    if len(unaccounted) == 1 and not quiet:
       kc, track, _ = unaccounted[0]
       if len(blobs) == 1 and learn:
-        track.candidate(t, next(iter(blobs)), kc.word, self.walked_m, corrected, self.falls)
+        track.candidate(t, blobs[0], kc.word, self.walked_m, corrected, self.falls)
       else:
         track.cand = None
     if not found:

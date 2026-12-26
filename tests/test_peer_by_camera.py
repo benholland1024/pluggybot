@@ -244,10 +244,12 @@ def _lying(x, y, n=1200):
                           RNG.uniform(0.05, 0.30, n)])
 
 
-def _unaccounted(blobs, solid=None):
+def _unaccounted(blobs, solid=None, free=True):
   """A robot whose word said it was down, its gate (1.5 m round its word
   (2, 0)) empty, and `blobs` lying beyond it, over three frames."""
   mi = _mission((2.0, 0.0), down=True)
+  if free:
+    mi.grid.grid[:] = -2.0
   if solid is not None:
     for dx in np.arange(-0.3, 0.31, 0.05):
       for dy in np.arange(-0.6, 0.61, 0.05):
@@ -278,6 +280,65 @@ def test_a_body_unaccounted_for_on_floor_the_map_holds_solid_is_the_rooms_and_tw
   mi, outs, _ = _unaccounted([body, _lying(2.0, -2.3)])
   assert all(len(o.peers) >= 1.8 * len(body) for o in outs), "both off the map"
   assert mi.peer_tracks["r2_pluggybot"].at is None, "which one is it? neither re-anchors"
+
+
+def test_on_floor_never_measured_a_body_unaccounted_for_is_the_rooms_and_re_anchors_nothing():
+  """Unknown floor is where unmapped furniture stands: cut from the frame
+  there, it would never be mapped, and a chair could re-anchor the track."""
+  body = _lying(2.0, 2.3)
+  mi, outs, pts = _unaccounted([body], free=False)
+  assert all(len(o.points) == len(pts) for o in outs)
+  assert mi.peer_tracks["r2_pluggybot"].at is None
+
+
+def test_a_robot_fallen_before_its_track_began_is_not_unaccounted():
+  """A track begun after this robot's falls (a stand-up clears them) counts
+  none of them: else every robot unseen read as unaccounted."""
+  mi = _mission((2.0, 0.0))
+  mi.falls = 1
+  mi.grid.grid[:] = -2.0
+  body = _lying(2.0, 2.3)
+  pts = np.vstack([_floor(), body])
+  out = HumanoidMission._found_peers(mi, _depth(pts), 3.0)
+  assert len(out.points) == len(pts) and not mi.peer_tracks["r2_pluggybot"].loose
+
+
+def test_one_instant_teaches_once_and_a_looks_frame_teaches_nothing():
+  tr = pp.PeerTrack()
+  for t in (3.0, 3.0, 3.2):
+    assert not tr.candidate(t, (1.0, 1.0), (0.0, 0.0), 0.0, (0, 0, 0), 0)
+  assert tr.candidate(3.4, (1.0, 1.0), (0.0, 0.0), 0.0, (0, 0, 0), 0), "the third instant, not the third call"
+  mi = _mission((2.1, 0.2))
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), _standing(2.0, 0.0)])), 3.0, quiet=True)
+  assert set(out.peer_roots) == {"r2_pluggybot"} and mi.peer_tracks["r2_pluggybot"].at is None
+
+
+def test_a_track_kept_before_its_falls_and_lessons_were_kept_comes_back():
+  old = [5.0, [1.4, 2.3], [1.0, 2.0], 3.0, [0.0, 0.0, 0.0], [1.0, 2.0], False]
+  tr = pp.PeerTrack.back(old)
+  assert tr.at == (1.4, 2.3) and tr.falls_then == 0 and tr.cand is None
+
+
+def test_one_body_near_two_unaccounted_robots_words_leaves_the_frame_once():
+  body = _lying(2.0, 0.0)
+  kcs = [KeepClear(9.0, 9.0, down=True, root=r, word=w) for r, w in (("r2", (2.0, 3.05)), ("r3", (2.0, -3.05)))]
+  mi = _mission((0.0, 0.0))
+  mi._bodies = lambda: kcs
+  mi.grid.grid[:] = -2.0
+  out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), body])), 3.0)
+  assert len(out.peers) <= len(body) and len(out.peers) >= 0.9 * len(body)
+
+
+def test_a_gate_narrowed_by_a_fresh_sighting_trusts_the_nearer_body():
+  """A robot 0.1 m from where its word and offset say, a chair back 0.5 m:
+  alike to the widest gate, not to one 0.6 m round."""
+  a, chair = _standing(2.0, 0.0), _standing(2.0, 0.55)
+  pts = np.vstack([_floor(), a, chair])
+  gate = (1.87, 0.075)
+  place, _ = pp.find(pts, gate, pp.GATE_UNSEEN_M)
+  assert place is None, "1.5 m round: alike"
+  place, _ = pp.find(pts, gate, pp.GATE_SEEN_M)
+  assert place is not None and math.dist(place, (2.0, 0.0)) < 0.12
 
 
 def test_a_frames_found_robots_are_kept_across_a_restart():

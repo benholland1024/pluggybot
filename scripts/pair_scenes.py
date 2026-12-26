@@ -269,9 +269,9 @@ class PairRecorder:
     (ax, ay), (bx, by) = (life.body.footprint_centre() for life in self.lives)
     return math.hypot(ax - bx, ay - by)
 
-  #: Judge-side, BESIDE the stamped rule (main, round 1): the other robot's
-  #: true body reaches this far from its footprint's middle, standing and
-  #: lying (half its length), and each sample reads this far round it.
+  #: Judge-side, not part of the stamped rule: the other robot's true body
+  #: reaches this far from its footprint's middle, standing and lying (half
+  #: its length), and each sample reads this far round it.
   LEAK_R_M, LEAK_DOWN_M, LEAK_BOX_M = 0.30, 0.75, 1.0
 
   def leak(self) -> None:
@@ -295,10 +295,13 @@ class PairRecorder:
         self.leak_prev[i] = None
         continue
       solid = g.grid[y0:y1, x0:x1] > OCC_THRESH
-      prev, self.leak_prev[i] = self.leak_prev[i], (y0, x0, solid)
+      prev, self.leak_prev[i] = self.leak_prev[i], (y0, x0, solid, g.grid)
       if prev is None:
         continue
-      py0, px0, pm = prev
+      py0, px0, pm, was_grid = prev
+      if was_grid is not g.grid:
+        # ...a map dropped and begun again: compared with nothing laid
+        pm = np.zeros_like(pm)
       was = solid.copy()
       oy0, oy1 = max(y0, py0), min(y1, py0 + pm.shape[0])
       ox0, ox1 = max(x0, px0), min(x1, px0 + pm.shape[1])
@@ -770,7 +773,7 @@ def score_trace(path: pathlib.Path) -> dict:
   row["errSaidM"] = [round(float(np.median(errs)), 3), round(errs[-1], 3)] if errs else None
   row["fronts"] = [sum(1 for e in events if e["e"] == "front" and e["i"] == i) for i in (0, 1)]
   row["holds"] = [sum(1 for e in events if e["e"] == "hold" and e["i"] == i) for i in (0, 1)]
-  # ...beside the rule (main, round 1): the leak left, and the ambiguities
+  # ...judge-side, not part of the stamped rule: the leak left, the ambiguities
   row["leakCells"] = [sum(e["n"] for e in events if e["e"] == "leak" and e["i"] == i) for i in (0, 1)]
   row["ambiguities"] = [sum(e["n"] for e in events if e["e"] == "ambig" and e["i"] == i) for i in (0, 1)]
   row["pass"] = bool(ok) and all(ok) and touches == 0 and sum(row["falls"]) == 0

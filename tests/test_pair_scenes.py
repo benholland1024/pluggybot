@@ -105,3 +105,9 @@ def test_the_judge_counts_map_cells_laid_where_the_other_robots_true_body_stands
   rows.clear()
   ps.PairRecorder.leak(rec)
   assert rows == [], "solid already: laid once"
+  # ...a map dropped and begun again: what it lays there is laid anew
+  g = lives[0].body.mission.grid = OccupancyGrid(-5.0, -5.0, 5.0, 5.0)
+  ix, iy = g.world_to_cell(2.0, 1.0)
+  g.grid[iy, ix] = 3.0
+  ps.PairRecorder.leak(rec)
+  assert {"e": "leak", "t": 1.0, "i": 0, "n": 1} in rows
