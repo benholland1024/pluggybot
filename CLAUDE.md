@@ -617,7 +617,10 @@ name you change, and read the rules it finds.
   in History how far it moved the belief (cm under a metre, tenths of a degree
   under ten) and what went, never why (`MAP_GONE`): it measures the belief,
   never the map. ⚠ The explore that laid the map goes with it, as a stand-up's
-  (`floorExplored` false, nothing blacklisted). A robot lost is searched for
+  (`floorExplored` false, nothing blacklisted). ⚠ Under "cameras" a switch
+  lets the dock's fix keep the map as it lies (`fix_keeps`, `drop` by
+  default; `humanoid/CLAUDE.md`): said in no History line, the explore kept
+  and its blacklist cleared. A robot lost is searched for
   ONCE a charge (`Body.lost_routine`), ⚠ never with another robot plugged in
   there or by its seat, alive, where it says it stands or this robot sees it
   within a body's width (`SEAT_HELD_M`, 0.54 m; `Body.peer_by_seat`, #731;

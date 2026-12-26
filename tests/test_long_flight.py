@@ -266,3 +266,35 @@ def test_a_head_not_the_lidars_flies_into_files_of_its_own():
   assert lf.flight_name("cameras", "torques", 0) == "long.cameras.torques.0"
   assert lf.flight_name("cameras", "torques", 0, "cameras") == "long.cameras.torques.0.cameras"
   assert lf.stem("cameras", "torques", 3, "door", head="cameras") == "long.cameras.torques.3.cameras.fall-door"
+
+
+def test_chain_a_is_the_chain_every_judge_flew_and_chain_b_flies_apart():
+  """`--chain` (#837 lane C): the default is chain a, its legs, names and
+  head as before; chain b is held out, its own routes' ends and the
+  facility's station, its files named apart with the draw still the
+  name's fourth part (C72's door tables read it there)."""
+  assert lf.CHAINS["a"] is lf.LEGS and lf.lapped(1) == lf.LEGS
+  assert [n for _, n in lf.LEGS] == ["e_start_1", "d_garden", "s_store", "p_lab_from_store", "d_shop",
+                                     "c_mall", "s_park", "home"]
+  assert lf.stem("cameras", "torques", 3, laps=3) == "long.cameras.torques.3.laps3"
+  b = lf.lapped(2, chain="b")
+  assert [n for _, n in b[:9]] == ["e_start_1", "s_kitchen", "p_workshop_from_living", "d_room_east",
+                                   "p_study_from_lobby", "c_facility", "d_lab", "s_shop", "home"]
+  assert b[9:] == b[1:9], "a later lap is every leg but the explore again"
+  assert all(n in sr.ROUTES for k, n in b if k != "walk" or n != "home")
+  name = lf.stem("lidar", "torques", 0, laps=3, keep="lies", chain="b")
+  assert name == "long.lidar.torques.0.laps3.keep-lies.chain-b" and name.split(".")[3] == "0"
+  assert inspect.signature(lf.fly).parameters["chain"].default == "a"
+
+
+def test_a_fall_on_chain_b_is_refused_before_anything_is_built(tmp_path, monkeypatch):
+  import pytest
+  built = []
+  monkeypatch.setattr(sr, "build", lambda *a, **kw: built.append(a))
+  with pytest.raises(ValueError, match="chain a only"):
+    lf.fly("cameras", 0, tmp_path, lf.LEGS_B, "torques", "door", chain="b")
+  assert not built and not list(tmp_path.iterdir())
+  monkeypatch.setattr(sys, "argv", ["long_flight.py", "--chain", "b", "--fall", "door", "--out", str(tmp_path)])
+  with pytest.raises(SystemExit):
+    lf.main()
+  assert not built

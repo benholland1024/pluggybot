@@ -1,0 +1,146 @@
+"""With no LIDAR a station's dock fix may keep the map as it lies (#837
+lane C; `HumanoidMission.fix_keeps`, `keep_map`, `HumanoidBody._fix_at`): a
+robot that sees 3 m cannot lay a dropped map again as it walks. `drop` stays
+the default: lies did not pass the judges. Each rule pinned by a direct
+call, the fix's branch on one body on a bare floor with walls painted into
+its map. docs/SimNotes.md, "A station's fix keeps the camera robot's map",
+has the story."""
+
+import ast
+import math
+import pathlib
+from types import SimpleNamespace
+
+import mujoco
+import numpy as np
+import pytest
+
+from pluggybot.body import RackPose, body_for
+from pluggybot.humanoid import model as hm
+from pluggybot.humanoid.body import KEEP_FIX_MAX_M
+from pluggybot.mapping import walls as W
+
+
+@pytest.fixture(scope="module")
+def cams():
+  model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.CHOSEN))
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  return body_for(model, data, noise="kept", sensors="cameras")
+
+
+#: Three walls painted along x = WALL_X, each last hit at its walk
+#: (`wall_walk`).
+WALL_X, WALKS = (1.0, -1.0, 2.5), (10.0, 0.0, 5.0)
+
+
+def _mapped(cams, monkeypatch, how: str):
+  """The body's map holding three walls (`WALL_X`, `WALKS`), the low layer a
+  cell beside the first, a place on it; its axes taught, the station made
+  2 m ahead; `fix_keeps` = `how` (None: the class's default)."""
+  mi, w = cams.mission, cams.mission.walls
+  if how is not None:
+    monkeypatch.setattr(mi, "fix_keeps", how)
+  monkeypatch.setitem(mi.stations, "made", (RackPose(2.0, 0.0, math.pi), (0, 1)))
+  monkeypatch.setattr(mi, "station", "made")
+  cams.forget_world()
+  cams.start_at(0.0, 0.0, 0.0)
+  t = float(mi.data.time)
+  w.restore_kept(W.WallHeading().kept_state())
+  w.known(t - 60.0, 0.0)
+  w.x[0], w.P[0, 0], w.taught = 0.0, 1e-8, True
+  g = mi.grid
+  mi.walked_m = 10.0
+  mi.wall_walk[...] = -np.inf                # ...a forget leaves stamps where no wall is
+  rows = slice(*sorted(int((v - g.y_min) / g.resolution) for v in (-1.0, 1.0)))
+  for x, walk in zip(WALL_X, WALKS):
+    g.grid[rows, _col(mi, x)] = 3.0
+    mi.wall_walk[rows, _col(mi, x)] = walk
+  mi.low[rows, _col(mi, WALL_X[0]) - 1] = 1.0
+  tag = 7
+  monkeypatch.setattr(mi.places, "ids", frozenset({tag}))
+  mi.places.see(tag, WALL_X[0], 0.0, t, 0.0)
+  return mi, tag
+
+
+def _col(mi, x):
+  g = mi.grid
+  return int((x - g.x_min) / g.resolution)
+
+
+def _fix(cams, off, dock=True, turn_deg=0.0):
+  """The station seen `off` m further along x than the belief puts it: the
+  fix moves the belief `-off` along x."""
+  prior = cams._station
+  return cams._fix_at(SimpleNamespace(x=prior.x + off, y=prior.y,
+                                      yaw=prior.yaw + math.radians(turn_deg)), dock=dock)
+
+
+def test_by_default_the_camera_robots_dock_fix_drops_its_map(cams, monkeypatch):
+  # ...lies did not pass the judges' walk home (SimNotes, "A station's fix
+  # keeps the camera robot's map"): the switch's default is the LIDAR's
+  mi, tag = _mapped(cams, monkeypatch, None)
+  rec = _fix(cams, 0.2)
+  assert rec["moved"] and rec["dropped"], rec
+  assert not (mi.grid.grid > 1.0).any() and mi.places.get(tag) is None
+
+
+def test_the_dock_fix_keeps_the_map_as_it_lies(cams, monkeypatch):
+  mi, tag = _mapped(cams, monkeypatch, "lies")
+  before = mi.grid.grid.copy(), mi.low.copy(), mi.wall_walk.copy()
+  rec = _fix(cams, 0.2)
+  assert rec["moved"] and not rec["dropped"], rec
+  assert cams.pose[0] == pytest.approx(-0.2, abs=1e-6), "the belief moves"
+  # ...and the map, its layer, its walk stamps and the place stay
+  for a, was in zip((mi.grid.grid, mi.low, mi.wall_walk), before):
+    assert np.array_equal(a, was)
+  assert mi.places.get(tag).x == pytest.approx(WALL_X[0], abs=1e-6)
+  assert mi.map_kept == {"how": "lies", "cells": int((mi.grid.grid > 1.0).sum())}
+
+
+@pytest.mark.parametrize("why, kw", [("the lost search's fix", dict(dock=False)),
+                                     ("past the bound", dict(off=KEEP_FIX_MAX_M + 0.05)),
+                                     ("the axes disagree", dict(off=0.0, turn_deg=6.0)),
+                                     ("the axes not yet taught", dict(untaught=True)),
+                                     ("a turn the axes keep", dict(turn_deg=2.5))])
+def test_a_fix_the_rule_does_not_keep_drops_the_map(cams, monkeypatch, why, kw):
+  # ...the map is never turned: kept only on axes the walls taught before
+  # the fix and keep through it, by a turn under KEEP_FIX_MAX_RAD
+  mi, tag = _mapped(cams, monkeypatch, "lies")
+  if kw.pop("untaught", False):
+    mi.walls.taught = False
+  x, y, _ = cams.pose
+  rec = _fix(cams, kw.pop("off", 0.2), **kw)
+  assert rec["dropped"], why
+  if why in ("the axes disagree", "a turn the axes keep"):
+    # ...by a move the bound would keep
+    assert math.dist(cams.pose[:2], (x, y)) < KEEP_FIX_MAX_M
+    assert rec["wallAxes"] == ("forgotten" if why == "the axes disagree" else "kept"), rec
+  assert not (mi.grid.grid > 1.0).any() and mi.places.get(tag) is None, why
+
+
+def test_with_the_lidar_or_drop_the_fix_drops_the_map(cams, monkeypatch):
+  mi, _ = _mapped(cams, monkeypatch, "drop")
+  assert _fix(cams, 0.2)["dropped"]
+  mi, _ = _mapped(cams, monkeypatch, "lies")
+  monkeypatch.setattr(mi, "sensors", "lidar")
+  assert _fix(cams, 0.2)["dropped"]
+
+
+def test_only_the_dock_keeps_the_map():
+  # The lost search walks on at once from a belief that was lost: its fix
+  # drops the map (and History says so). The code is read, as the anchor's
+  # window is (test_scan_match): `dock=True` in `anchor_at_dock` alone.
+  src = pathlib.Path(__file__).resolve().parents[1] / "src/pluggybot/humanoid/body.py"
+  tree = ast.parse(src.read_text())
+  calls = []
+  for fn in ast.walk(tree):
+    if isinstance(fn, ast.FunctionDef):
+      for node in ast.walk(fn):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "_fix_at"):
+          dock = any(k.arg == "dock" and isinstance(k.value, ast.Constant) and k.value.value
+                     for k in node.keywords)
+          calls.append((fn.name, dock))
+  assert sorted(calls) == [("_near_station_routine", False), ("anchor_at_dock", True)], calls

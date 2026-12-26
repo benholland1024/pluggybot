@@ -107,6 +107,10 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 #: 1.5-2.6 from 30 s; unheld, 9 in three minutes.
 HOLD_AFTER_S = 30.0
 
+#: What a camera robot's dock fix may do with its map
+#: (`HumanoidMission.fix_keeps`): `drop` it or leave it as it `lies`.
+FIX_KEEPS = ("drop", "lies")
+
 #: THE DEPTH CAMERA'S OBSTACLES: a point this high over the floor, and no
 #: higher, is something the body walks into -- over a foot's clearance
 #: (the walking policy is trained on flat ground), under the LIDAR's level
@@ -575,6 +579,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   MAP_TIP_RAD = math.radians(12.0)
   #: The odometry's tick, s.
   ODO_S = 0.01
+  #: With no LIDAR, what the dock's fix that moves the belief does with the
+  #: map (`HumanoidBody._fix_at`, `FIX_KEEPS`): `drop` it, as under the
+  #: LIDAR, or leave it as it `lies` (`keep_map`); an instrument's switch.
+  #: Lies did not pass the judges (SimNotes, "A station's fix keeps the
+  #: camera robot's map"): ⚠ `drop` stays the default.
+  fix_keeps = "drop"
+  #: ...and what the last kept fix kept (`keep_map`), for an instrument.
+  map_kept: dict | None = None
 
   def __init__(self, model, data, handle: RobotHandle = FIRST,
                stand: StandPolicy | None = None, walk: StandPolicy | None = None,
@@ -999,6 +1011,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     fitted to is gone (a station's fix, a stand-up, a true death)."""
     self._close_placing("forgotten")
     super().forget_map()
+
+  def keep_map(self) -> dict:
+    """With no LIDAR (#837), a dock's fix that moved the belief and keeps
+    the map (`HumanoidBody._fix_at`, `fix_keeps` = `lies`) leaves it, and
+    the places on it, as they lie: the belief moves and the map stays. What
+    it kept, for an instrument (`map_kept`)."""
+    self.map_kept = {"how": self.fix_keeps, "cells": int((self.grid.grid > OCC_THRESH).sum())}
+    return self.map_kept
 
   def _after_physics(self) -> None:
     # The reckoning first: the scan lays its frame through it. ⚠ NONE WHILE
