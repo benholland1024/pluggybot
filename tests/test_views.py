@@ -85,6 +85,28 @@ def test_a_re_placing_moves_the_belief_by_what_it_found_unless_it_turns_or_jumps
   assert pl.next_query == pytest.approx(pl.walk + V.QUERY_M)
 
 
+def test_the_views_near_a_camera_are_the_ones_each_view_says_and_a_fix_reads_them_afresh():
+  mem = V.Memory()
+  mem.views += [_view(0.0, 0.0, 0.0), _view(1.0, 0.0, 0.0), _view(0.2, 0.0, 179.0), _view(0.2, 0.0, -179.0)]
+  rng = np.random.default_rng(7)
+  mem.views += [_view(*rng.uniform(-4, 4, 2), rng.uniform(-180, 180)) for _ in range(300)]
+  ats = [(0.1, 0.0, 0.0), (0.9, 0.1, math.radians(15.0)), (0.2, 0.0, math.pi), (3.0, 0.0, 0.0)]
+  ats += [(*rng.uniform(-4, 4, 2), rng.uniform(-math.pi, math.pi)) for _ in range(300)]
+  for at in ats:
+    assert mem.wants(at) == (not any(V.near(at, v.at, V.NODE_M, V.NODE_DEG) for v in mem.views))
+    assert mem.candidates(at) == [v for v in mem.views if V.near(at, v.at, V.LOCAL_M, V.LOCAL_DEG)]
+  mem = V.Memory()
+  mem.views += [_view(0.0, 0.0, 0.0), _view(1.0, 0.0, 0.0)]
+  pl = _placer()
+  pl.memory = mem
+  pl.walk, pl.fixed_walk = 2.0, 0.0
+  for v in mem.views:
+    v.walked = 2.0
+  assert mem.wants((5.1, 0.0, 0.0))            # ...read once, cached
+  pl.fixed((0.0, 0.0, 0.0), (5.0, 0.0, 0.0))
+  assert not mem.wants((5.1, 0.0, 0.0)) and mem.wants((0.1, 0.0, 0.0))
+
+
 def test_it_lays_where_no_view_is_and_queries_every_query_m_where_views_are():
   pl = _placer(V.Plan(query_m=2.0))
   assert pl.want((0.0, 0.0, 0.0)) == "lay"

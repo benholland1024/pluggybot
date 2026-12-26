@@ -256,18 +256,40 @@ def near(at: tuple, other: tuple, m: float, deg: float) -> bool:
 
 
 class Memory:
-  """The views a robot has laid, in the order it laid them."""
+  """The views a robot has laid, in the order it laid them; their cameras'
+  planar poses kept as one array (`_planar`), asked at every physics step."""
 
   def __init__(self) -> None:
     self.views: list[View] = []
+    self._key: tuple | None = None
+    self._poses = np.zeros((0, 3))
+
+  def moved(self) -> None:
+    """Views moved in place (a station's fix): their poses read afresh."""
+    self._key = None
+
+  def _planar(self) -> np.ndarray:
+    key = (id(self.views), len(self.views))
+    if key != self._key:
+      n0 = len(self._poses) if self._key is not None and self._key[0] == key[0] and self._key[1] <= key[1] else 0
+      fresh = [v.at for v in self.views[n0:]]
+      self._poses = np.concatenate([self._poses[:n0], np.array(fresh, float).reshape(-1, 3)])
+      self._key = key
+    return self._poses
+
+  def _near(self, at: tuple, m: float, deg: float) -> np.ndarray:
+    P = self._planar()
+    d = P[:, 2] - at[2]
+    turn = np.abs(np.degrees(d - math.tau * np.round(d / math.tau)))
+    return (np.hypot(at[0] - P[:, 0], at[1] - P[:, 1]) < m) & (turn < deg)
 
   def wants(self, at: tuple) -> bool:
     """No view within `NODE_M` and `NODE_DEG` of the camera at `at`."""
-    return not any(near(at, v.at, NODE_M, NODE_DEG) for v in self.views)
+    return not bool(self._near(at, NODE_M, NODE_DEG).any())
 
   def candidates(self, at: tuple) -> list[View]:
     """The views within `LOCAL_M` and `LOCAL_DEG` of the camera at `at`."""
-    return [v for v in self.views if near(at, v.at, LOCAL_M, LOCAL_DEG)]
+    return [self.views[i] for i in np.flatnonzero(self._near(at, LOCAL_M, LOCAL_DEG))]
 
   def place(self, g: np.ndarray, lens: Lens, at: tuple, z: float, pitch_deg: float):
     """A grey left picture taken with the camera believed at `at`, re-placed:
@@ -280,7 +302,7 @@ class Memory:
     return best, why, tries
 
   def forget(self) -> None:
-    self.views = []
+    self.views, self._key = [], None
 
 
 #: A re-placing that would move the belief further than this is refused
@@ -442,6 +464,7 @@ class Placer:
       v.p = np.array([xy[0], xy[1], v.p[2]])
       v.R = turn @ v.R
       n += 1
+    self.memory.moved()
     self.fixed_walk = self.walk
     self.last_xy = (after[0], after[1])
     if self.asked is not None:
