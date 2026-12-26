@@ -17810,9 +17810,10 @@ the kept fix, so a door is laid by one belief only.
 judge flown by the camera robot on the LIDAR's head (its LIDAR reading
 nothing; the camera head flew only the fall flights, at drop), on fresh
 draws, with bars written before: three laps (draws 10-19) arrived 179 of
-180 as drop did (lies 176), and their walk medians summed (a miss at the
-seconds it took) 1484 s against drop's 1626 and lies' 1420, keeping 69 % of
-lies' gain where the bar was half; the first walk home after the fix took 108 s, as drop's (lies 181).
+180 as drop did (lies 176), and their walk medians summed (a walk that did
+not arrive counted at its budget, or at its own seconds where more) 1484 s
+against drop's 1626 and lies' 1420, keeping 69 % of lies' gain where the
+bar was half; the first walk home after the fix took 108 s, as drop's (lies 181).
 A fall on the chain (draws 40-59) arrived after it in the open 30 of 34
 against drop's 29 and at the shop 55 of 57 against 55; one lap (draws
 40-59) reached the park 20 of 20 and home 19 of 20, as drop did (lies 19
