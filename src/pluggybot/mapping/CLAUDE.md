@@ -254,10 +254,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `HumanoidMission.placing` is always None and nothing of it runs.
 - ⚠ **Nothing is laid into the map while a window is open** (`_fold_map`):
   laid at the belief the get-up moved, every wall seen went in twice
-  (450-1,000 cells a fall until a fix dropped the map). ⚠ Nor into the
-  planner's layer (`_layer_step` holds `_fold_low`): a line it laid 0.30 m
-  off a wall walled a robot in past the halo escape, and its charge and
-  search gave up (c73-headfall).
+  (450-1,000 cells a fall until a fix dropped the map). ⚠ The planner's
+  layer is laid through it, the front stop reading it, and put back as the
+  fall left it as the window closes (`_placing_low`, kept with the window):
+  left as laid, a line 0.30 m off a wall walled a robot in past the halo
+  escape, and its charge and search gave up (c73-headfall).
 - ⚠ **A window's wall point stands above the frame's OWN floor, never above
   the IMU's level** (`placing.above_floor`, in `_placing_step` alone): a
   get-up leaves the attitude 1.5-3 deg off, the floor 2-4 m out then reads in

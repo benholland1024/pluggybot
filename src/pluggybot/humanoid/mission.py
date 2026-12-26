@@ -690,6 +690,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.placing: placing.Window | None = None
     self._fallen_at: tuple[float, float, float | None] | None = None
     self.placing_log: list[dict] = []
+    #: ...and the planner's layer as the fall left it, put back as the
+    #: window closes (`_close_placing`)
+    self._placing_low: np.ndarray | None = None
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
@@ -963,6 +966,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     entry["walls"] = win.walls
     self.placing_log.append(entry)
     self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
+    self._placing_low = None if self.placing is None else self.low.copy()
 
   def _placing_step(self, points: np.ndarray) -> None:
     """A level frame's wall points into the open window, at the belief; a
@@ -1004,7 +1008,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._close_placing("bound")
 
   def _close_placing(self, why: str) -> None:
-    """The window closed: its frames laid in again from the next."""
+    """The window closed: its frames laid in again from the next -- and the
+    planner's layer, which the front stop reads, laid through it at the
+    belief the get-up moved, put back as the fall left it (`_placing_low`):
+    a line it laid 0.30 m off a wall, and the wall laid again after the fit,
+    walled a robot in past the halo escape (c73-headfall)."""
     if self.placing is None:
       return
     self.placing_log.append({"t": round(float(self.data.time), 3), "kind": "close", "why": why,
@@ -1012,6 +1020,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                              "truth": [round(v, 4) for v in self.true_pose()[:2]],
                              "belief": [round(v, 4) for v in self.pose[:2]]})
     self.placing = None
+    if self._placing_low is not None:
+      self.low[...] = self._placing_low
+      self._placing_low = None
 
   def forget_map(self) -> None:
     """`Navigator.forget_map`, and a placing window with it: the map it
@@ -1756,6 +1767,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       if self.placing is not None:
         kept["placing"], more = self.placing.kept_state()
         state[1].update(more)
+        if self._placing_low is not None:
+          state[1]["placingLow"] = self._placing_low
       # ...and its colour cameras' exchange (#837): the captures to come and
       # in flight, and the newest delivered, asked for again at the restore
       if self.eye is not None:
@@ -1904,6 +1917,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...and a placing window only with the map it fits to, laid out on it
     self.placing = (placing.Window.from_kept(self.grid, state["placing"], arrays)
                     if mapped and self.sensors != "lidar" and state.get("placing") else None)
+    # ...and the layer as its fall left it (a save from before it: kept as laid)
+    held = arrays.get("placingLow")
+    self._placing_low = (np.array(held, dtype=self.low.dtype) if self.placing is not None
+                         and held is not None and np.shape(held) == self.low.shape else None)
     return mapped
 
   def _all_drivers(self) -> dict:
@@ -2091,11 +2108,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     low = points if drop is None else _held_out(points, (drop[0], HELD_LOW_M))
     if self.walls is not None:
       self._walls_turn(low)
-    if self.placing is None:
-      self._fold_low(low)
-    else:
-      # ...nor the layer (`_fold_map`'s hold): laid at the belief the get-up
-      # moved, a line 0.30 m off a wall walled the robot in, past the escape
+    self._fold_low(low)
+    if self.placing is not None:
       self._placing_step(low)
     if self.sensors != "lidar":
       self._fold_map(low)

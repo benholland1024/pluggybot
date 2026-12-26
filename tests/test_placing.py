@@ -230,13 +230,15 @@ def cams():
 def mi(cams):
   """Its mission on a blank map, no window, put back after."""
   m = cams.mission
-  saved = m.grid.grid.copy(), m.pose, m.placing, m._fallen_at, list(m.placing_log)
+  saved = (m.grid.grid.copy(), m.pose, m.placing, m._fallen_at, list(m.placing_log), m.low.copy(),
+           m._placing_low)
   m.grid.grid[...] = 0.0
-  m.placing, m._fallen_at = None, None
+  m.placing, m._fallen_at, m._placing_low = None, None, None
   yield m
   m.grid.grid[...] = saved[0]
   m._set_pose(*saved[1])
   m.placing, m._fallen_at, m.placing_log[:] = saved[2], saved[3], saved[4]
+  m.low[...], m._placing_low = saved[5], saved[6]
 
 
 def _corner_round(m, d=2.0):
@@ -313,14 +315,15 @@ def test_nothing_is_laid_while_a_window_is_open(mi):
   assert (mi.grid.grid > 0).any()
 
 
-def test_nor_into_the_planners_layer(mi, monkeypatch):
-  """`_layer_step` while a window is open lays nothing into the low layer
-  either (C73, c73-headfall head draw 0 lane: laid at the belief the get-up
-  moved, a line 0.30 m off the study's wall walled the robot in, its nearest
-  start past the halo escape, and the charge and the search gave up)."""
+def test_the_layer_laid_in_a_window_is_put_back_as_the_fall_left_it(mi, monkeypatch):
+  """The planner's layer, which the front stop reads, is laid while a window
+  is open, and put back as the fall left it as the window closes (C73,
+  c73-headfall head draw 0 lane: laid at the belief the get-up moved, a
+  line 0.30 m off the study's wall and the wall laid again after the fit
+  walled the robot in, its nearest start past the halo escape, and the
+  charge and the search gave up); the next frame lays it again."""
   from pluggybot.perception.depth import DepthFrame
   walls = _corner_round(mi, d=1.2)
-  mi.grid.grid[...] = 0.0
   monkeypatch.setattr(mi, "low", np.zeros_like(mi.low))
   monkeypatch.setattr(mi, "wall_walk", mi.wall_walk.copy())
   frame = DepthFrame(z=np.zeros((1, 1)), points=_frame_of(walls, mi.pose), self_fraction=0.0,
@@ -332,14 +335,25 @@ def test_nor_into_the_planners_layer(mi, monkeypatch):
   monkeypatch.setattr(mi, "_placing_step", lambda pts: None)   # ...the window stays open
   for memory in (mi.knee, mi.swing):
     monkeypatch.setattr(memory, "fold", lambda *a, **kw: None)
-  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, 0.0, 0.0)
+  left = (slice(0, 3), slice(0, 3))
+  mi.low[left] = 3.0                                           # ...what the fall left
+  th = mi.pose[2]
+  mi._fallen_at = (float(mi.data.time) - 2.2, th + math.radians(100.0), -150.0)
+  mi._open_placing()
+  assert mi.placing is not None
+  mi.grid.grid[...] = 0.0                                      # ...the walls the window fitted to
   mi._frame_t, mi._frame_used_t, mi._frame_level = float(mi.data.time), -1.0, True
   mi._layer_step()
-  assert not mi.low.any() and not mi.grid.grid.any()
-  mi.placing = None
+  laid = mi.low.copy()
+  assert (laid > 0).sum() > 9 and (laid < 0).any(), "the front stop's layer is laid in the window"
+  assert not mi.grid.grid.any(), "the map is not"
+  mi._close_placing("placed")
+  want = np.zeros_like(mi.low)
+  want[left] = 3.0
+  assert np.array_equal(mi.low, want)
   mi._frame_t += 0.1
   mi._layer_step()
-  assert (mi.low > 0).any() and (mi.low < 0).any() and (mi.grid.grid > 0).any()
+  assert np.array_equal(mi.low, laid) and (mi.grid.grid > 0).any()
 
 
 def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_window(mi):
@@ -533,11 +547,15 @@ def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   mi.placing.add(_seen(walls, (0.1, 0.0))[:400])
   mi.placing.placed(np.array([0.30, -0.20]), [])
   was = mi.placing
+  fall_left = np.zeros_like(mi.low)
+  fall_left[0, 0] = 3.0
+  mi._placing_low = fall_left.copy()
   state, arrays = mi.kept_state()
   want = mi.placing.kept_state()
-  mi.placing, mi._fallen_at = None, None
+  mi.placing, mi._fallen_at, mi._placing_low = None, None, None
   mi.restore_kept(state, arrays)
   assert mi._fallen_at == (1.5, 0.25, -147.5)
+  assert np.array_equal(mi._placing_low, fall_left), "the layer as its fall left it rides too"
   got = mi.placing.kept_state()
   assert got[0] == want[0] and np.array_equal(got[1]["placingPoints"], want[1]["placingPoints"])
   # ...its field laid out where it was, round where it opened, never round
