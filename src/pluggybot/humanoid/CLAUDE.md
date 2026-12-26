@@ -533,14 +533,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   between 0.54 and 0.65 m beside the seat a charge neither waited nor lined up.
   ⚠ So with no LIDAR the station is held while a seat step from the standoff
   would be refused for one (`seat_kept`, the steps' own keep in closed form,
-  `body.kept_on_way`), and a dock that never lines up with a step refused for
-  one it can name (`seat_refused`, `_refuser`: "keep"'s own, or for "body"
-  the one whose disc holds the nearest return, a point the step's record
-  never carries) holds the station while that one's word moves under
+  `body.kept_on_way`), and a dock whose LAST step was refused for one it can
+  name (`seat_refused`, `_refuser`: "keep"'s own, or for "body" the one whose
+  disc holds the nearest return, a point the step's record never carries)
+  and is not lined up where that step left it (read once, off the look after
+  it) holds the station while that one's word moves under
   `SEAT_HELD_MOVED_M` from that step's (B49; SimNotes, "The other robot by
   camera"); ⚠ the steps go on past a refusal (stopped at the first, a later
-  one that would have gone in never came: a mall dock failed); ⚠ never
-  one down or dead, neither waited for nor asked (`KeepClear`, #731). Under "lidar" the gap is still 0.50-0.65.
+  one that would have gone in never came: a mall dock failed); ⚠ never one
+  down or dead, then or since, neither waited for nor asked (`KeepClear`,
+  #731). Under "lidar" the gap is still 0.50-0.65.
 - ⚠ And walls and what stands at its knees (#717, `_Room`, `KneeMemory`,
   `Scan.over_*`; "A step into a wall, and the look's bow there"): its LIDAR
   `STEP_WALL_M` (0.30 m) off what it reads at its head's height (`OVER_Z`, 1.05

@@ -9,12 +9,13 @@ of the way in) and inside the 0.54 m the seat steps keep off one standing
 every step to the seat was refused -- six, "not lined up", the dock again,
 six more. ONE predicate now answers both: the station is held while a step
 from the standoff to the seat would be refused for that robot
-(`Body.seat_kept`, the steps' own keep in closed form), and a dock that
-never lined up with a step refused for it anyway (begun off the standoff,
-or kept off by the body's own returns) holds the station while that robot
-stays (`Body.seat_refused`, `HubLifecycle._seat_held_by`) -- waited for,
-and one at rest asked off, as one on the way in is; one with a later step
-that goes in docks. Under "lidar" none of it runs.
+(`Body.seat_kept`, the steps' own keep in closed form), and a dock whose
+last step was refused for it anyway (begun off the standoff, or kept off by
+the body's own returns), not lined up there, holds the station while that
+robot stays, up and alive (`Body.seat_refused`,
+`HubLifecycle._seat_held_by`) -- waited for, and one at rest asked off, as
+one on the way in is; one with a later step that goes in docks. Under
+"lidar" none of it runs.
 """
 import math
 from types import SimpleNamespace as NS
@@ -105,13 +106,18 @@ _OTHER = KeepClear(-0.35, 0.6, root="r2_pluggybot", word=_WORD)
 _SIX, _NAMED = ["keep"] * charge.SEAT_STEPS, ("r2_pluggybot", -0.35, 0.6, _WORD)
 #: Each dock: the robot placed, its steps to the seat in turn (kept off "keep"
 #: that robot, "body" by returns 0.36 m off it, "unnamed" by returns no
-#: robot's disc holds, "low" a wall, "in" onto the seat), how it ends, whom
-#: it says.
+#: robot's disc holds, "low" a wall; "free" a step not lined up, "in" one
+#: onto the seat, "keep-in" one kept off that robot that ends there), how it
+#: ends, whom it says.
 DOCKS = {
   "six-kept": ("cameras", _OTHER, _SIX, SEAT_KEPT, _NAMED),
   "six-body": ("cameras", _OTHER, ["body"] * 6, SEAT_KEPT, _NAMED),
   "2nd-kept-3rd-in": ("cameras", _OTHER, ["low", "keep", "in"], "docked", None),
-  "kept-then-unnamed": ("cameras", _OTHER, ["keep"] + ["unnamed"] * 5, SEAT_KEPT, _NAMED),
+  "unnamed-then-kept": ("cameras", _OTHER, ["unnamed"] * 5 + ["keep"], SEAT_KEPT, _NAMED),
+  "kept-then-unnamed": ("cameras", _OTHER, ["keep"] * 5 + ["unnamed"], "not lined up", None),
+  "kept-then-free": ("cameras", _OTHER, ["keep"] * 5 + ["free"], "not lined up", None),
+  "kept-then-free-in": ("cameras", _OTHER, ["keep"] * 5 + ["in"], "not lined up", None),
+  "last-kept-ends-in": ("cameras", _OTHER, ["keep"] * 5 + ["keep-in"], "docked", None),
   "six-wall": ("cameras", _OTHER, ["low"] * 6, "not lined up", None),
   "far": ("cameras", _OTHER._replace(y=1.3), ["body"] * 6, "not lined up", None),
   "behind": ("cameras", _OTHER._replace(x=1.0, y=0.0), ["body"] * 6, "not lined up", None),  # 0.6 m behind, facing -x
@@ -128,14 +134,15 @@ def test_a_dock_with_no_lidar_takes_its_steps_and_one_kept_off_a_robot_ends_held
   returns, "body") no longer ends the dock (B49's batch: a later step went
   in, and a dock stopped at its first refusal never plugged in): the steps
   go on, and one that gets in docks with no word of the refusal. A dock
-  that would end "not lined up" with a step refused for a robot it can
-  name ends `SEAT_KEPT` instead -- the loop's alone -- saying whom
-  (`seat_refused`: its root, where it was placed and its word at the last
-  step refused for it). A step refused by a wall is no robot's, and so is
-  one refused by returns that no robot's disc holds the nearest of
-  (furniture kept off unnamed, a robot behind it: B49's review), or for a
-  robot down or dead (neither waited for nor asked): those end "not lined
-  up", as before, and with the LIDAR every one does."""
+  whose LAST step was refused for a robot it can name reads where it
+  stands once more, off the look after that step: lined up, it plugs in;
+  not, it ends `SEAT_KEPT` -- the loop's alone -- saying whom
+  (`seat_refused`: its root, where it was placed and its word then). A
+  last step that went, or was refused by a wall, by returns that no
+  robot's disc holds the nearest of (furniture kept off unnamed, a robot
+  behind it), or for a robot down or dead (neither waited for nor asked),
+  ends "not lined up" with no read, as before (#572's case goes again from
+  the standoff: B49's review), and with the LIDAR every one does."""
   seen = RackPose(0.0, 0.0, 0.0)
   seat = (*seen.to_world(st.SEAT_X, st.SEAT_Y), seen.yaw)
 
@@ -158,9 +165,11 @@ def test_a_dock_with_no_lidar_takes_its_steps_and_one_kept_off_a_robot_ends_held
   def step(ahead, left, turn, placed):
     by = plan[len(steps)]
     steps.append(by)
-    if by == "in":
-      me.pose = seat
-      return {}
+    if by in ("in", "free"):
+      me.pose = seat if by == "in" else me.pose
+      return {"why": "stepped"}
+    if by == "keep-in":
+      me.pose, by = seat, "keep"
     me._step_kept = ({"by": "keep", "of": 0} if by == "keep" else {"by": "body", "at": ret} if by == "body"
                      else {"by": "body", "at": (5.0, 5.0)} if by == "unnamed" else None)
     return {"why": "blocked", "keptOff": {"by": "body" if by == "unnamed" else by}}
@@ -174,6 +183,9 @@ def test_a_dock_with_no_lidar_takes_its_steps_and_one_kept_off_a_robot_ends_held
   assert _drive(HumanoidBody.dock_routine(me)) == want
   assert steps == plan
   assert me.seat_refused == whom
+  # ...where it stands read before each step, and once after the last only
+  # where that step was kept off a robot it names (or the loop broke in)
+  assert len(me._charge_trace) == len(plan) + (want in ("docked", SEAT_KEPT))
 
 
 def test_a_step_kept_off_returns_keeps_where_the_nearest_lies_and_says_nothing_new():
@@ -301,6 +313,8 @@ class _MovedBody(_KeptBody):
   m off where it says it is at the dock's end (None: no word then)."""
 
   MOVED_M: float | None = 0.0
+  #: ...and what befalls it once the dock has ended, or None
+  AFTER = None
 
   def dock_routine(self):
     if self.docks:
@@ -308,6 +322,8 @@ class _MovedBody(_KeptBody):
     got = yield from super().dock_routine()
     root, x, y, (wx, wy) = self.seat_refused
     self.seat_refused = (root, x, y, None if self.MOVED_M is None else (wx + self.MOVED_M, wy))
+    if self.AFTER is not None:
+      self.AFTER()
     return got
 
 
@@ -330,6 +346,33 @@ def test_a_refuser_that_moved_on_since_its_refused_step_is_not_lined_up_by_the_m
   again = _said(luca, "GO_CHARGE again from the standoff -- it never got in: not lined up")
   assert (waited, again) == (held, not held), luca.log[-6:]
   assert [t >= t0 + 60.0 for t, _ in luca.body.docks] == [False, held]
+  assert luca._seat_held is None
+
+
+@pytest.mark.parametrize("how", ["down", "dead"])
+def test_a_refuser_down_or_dead_since_its_refused_step_holds_nothing(how):
+  """Rowan fell or died after the step refused for it, its word as good as
+  where it was (B49's review): neither waited for nor asked (#731's alive,
+  `KeepClear`), so the dock's old end, "not lined up", and the dock again
+  from the standoff -- read off what Rowan tells the others
+  (`HubLifecycle.down`, `dead`), never the sim's truth."""
+  luca, rowan = _pair(rowan_at=None)
+  luca.body.__class__ = _MovedBody
+  _beside(luca, rowan, 0.60)
+
+  def fell():
+    if how == "down":
+      rowan.body.attitude = (math.cos(math.pi / 4), math.sin(math.pi / 4), 0.0, 0.0)
+      assert rowan.down()
+    else:
+      rowan.dead = {"t": float(rowan.data.time), "cause": "flat", "why": ""}
+  luca.body.AFTER = fell
+  t0 = float(luca.data.time)
+  _goes_home_at(luca, rowan, t0 + 60.0)
+  assert luca.body.run(luca.go_charge_routine()) is True, luca.log[-4:]
+  assert not _said(luca, "WAIT: "), luca.log[-6:]
+  assert _said(luca, "GO_CHARGE again from the standoff -- it never got in: not lined up")
+  assert [t >= t0 + 60.0 for t, _ in luca.body.docks] == [False, False]
   assert luca._seat_held is None
 
 

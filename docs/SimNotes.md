@@ -17157,13 +17157,15 @@ every posture). Under "lidar" nothing reads any of it.
   station is held while a step from the standoff to where the steps aim
   would be refused for a robot (`Body.seat_kept`: the steps' own keep in
   closed form, `body.kept_on_way`; from the standoff because a wait or a
-  choice of station asks it from elsewhere), and a dock that never lined up
-  with a step refused for it anyway (begun off the standoff, or by the
-  camera's returns) holds it while that robot's word moves under 0.10 m from
-  where it was at that step (`seat_refused`, `HubLifecycle._seat_held_by`;
-  stopped at the first refusal, a mall dock whose later step went in never
-  plugged in, its station then held "right in front of" the seat, which is
-  never asked): waited for, one at rest
+  choice of station asks it from elsewhere), and a dock whose last step was
+  refused for it anyway (begun off the standoff, or by the camera's returns)
+  and is not lined up where that step left it holds it while that robot's
+  word moves under 0.10 m from where it was at that step and it is neither
+  down nor dead (`seat_refused`, `HubLifecycle._seat_held_by`; stopped at
+  the first refusal, a mall dock whose later step went in never plugged in,
+  its station then held "right in front of" the seat, which is never asked;
+  held for any step refused, a dock whose later steps went and did not line
+  up, #572's case, would wait instead of going again): waited for, one at rest
   asked off, in the words a wait on the way in had ("by the charging
   station"), the station said free once a trip for one holder and place
   (each refusal and its wait gone round said it again: 924 times in one

@@ -2347,8 +2347,10 @@ class HumanoidBody(Body):
     seen = yield from charge.look_routine(self)
     if seen is None:
       return NOT_SEEN
-    refused = None
-    for _ in range(charge.SEAT_STEPS):
+
+    def to_seat(seen):
+      # ...the seat from where it stands now, as `seen` fits the station:
+      # (ahead, left, turn, placed, lined up)
       sx, sy = seen.to_world(st.SEAT_X, st.SEAT_Y)
       x, y, yaw = self.pose
       c, s_ = math.cos(seen.yaw), math.sin(seen.yaw)
@@ -2356,23 +2358,31 @@ class HumanoidBody(Body):
       turn = math.remainder(seen.yaw - yaw, 2 * math.pi)
       self._charge_trace.append({"seat": [round(ahead, 3), round(left, 3), round(turn, 3)]})
       placed = -charge.SEAT_IN_M <= ahead <= charge.SEAT_TOL_M and abs(left) <= charge.SEAT_TOL_M
-      if placed and abs(turn) <= charge.SEAT_TOL_RAD:
+      return ahead, left, turn, placed, placed and abs(turn) <= charge.SEAT_TOL_RAD
+
+    refused = None
+    for _ in range(charge.SEAT_STEPS):
+      ahead, left, turn, placed, lined = to_seat(seen)
+      if lined:
         break
       self._step_kept = None
       r = yield from self._seat_step_routine(ahead, left, turn, placed)
-      if (self.mission.sensors != "lidar" and self._step_kept is not None
-          and (r.get("keptOff") or {}).get("by") in ("keep", "body")):
-        # ...with no LIDAR, kept off another robot, its steps go on (a later
-        # one may go in: B49's batch), the last robot it names kept
-        refused = self._refuser(self._step_kept) or refused
+      # ...with no LIDAR its steps go on past one kept off another robot (a
+      # later one may go in: B49's batch): the robot its LAST step was kept
+      # off, where it names one
+      refused = (self._refuser(self._step_kept) if self.mission.sensors != "lidar"
+                 and self._step_kept is not None
+                 and (r.get("keptOff") or {}).get("by") in ("keep", "body") else None)
       seen = (yield from charge.look_low_routine(self)) or seen
     else:
       if refused is None:
         return "not lined up"
-      # ...a dock that would end not lined up, kept off that robot: the
-      # station held while it stays (`seat_refused`, `HubLifecycle._seat_held_by`)
-      self.seat_refused = refused
-      return SEAT_KEPT
+      if not to_seat(seen)[4]:
+        # ...its last step kept off that robot, and where it stands then,
+        # read once off the look after that step, not lined up: the station
+        # held while that robot stays (`seat_refused`, `HubLifecycle._seat_held_by`)
+        self.seat_refused = refused
+        return SEAT_KEPT
     self._station_seen = seen
     why = yield from charge.plug_in_routine(self, seen, self._charge_trace)
     if self.charging():

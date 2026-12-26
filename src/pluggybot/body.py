@@ -656,10 +656,10 @@ class Body(abc.ABC):
     held no station the wait read and refused every step to it). Never one
     down or dead: neither waited for nor asked (`KeepClear`)."""
 
-  #: With no LIDAR, the other robot the last `dock_routine`'s steps to the
-  #: seat were refused for (`SEAT_KEPT`: all its steps taken, none lined up),
-  #: as (root, x, y, word): its root, where this robot placed it and its word
-  #: (`KeepClear.word`) at the last step refused for it -- or None.
+  #: With no LIDAR, the other robot the last `dock_routine`'s last step to
+  #: the seat was refused for (`SEAT_KEPT`: all its steps taken, not lined
+  #: up where that step left it), as (root, x, y, word): its root, where this
+  #: robot placed it and its word (`KeepClear.word`) then -- or None.
   seat_refused: tuple | None
 
   @abc.abstractmethod

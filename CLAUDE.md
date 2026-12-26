@@ -355,14 +355,14 @@ name you change, and read the rules it finds.
   is plugged in there, wherever this robot's belief places its body (#731;
   `Body.plugged_on`, `KeepClear.plugged`), ⚠ or, with no LIDAR, stands, alive
   and up, where a seat step from the standoff would be refused for it, or was
-  refused for it by a dock that never lined up and has not moved since (B49;
-  `Body.seat_kept`, `Body.seat_refused`), and asks one resting on the way off it
-  (`Body.ask_off`; afresh after a no; never one plugged in, nor by #346's wait
-  one on the seat) — unless its MIND chose otherwise (Ben, 2026-11-03: a
-  decided `charge`'s `station: "free"` goes on to the nearest station nobody
-  holds, `MAX_STATION_SWITCHES`, never back to one it passed, each station's
-  wait bounded from its own first; an event-map row's or a standing order's
-  charge waits). ⚠ THE PAIR COLLIDES (Ben, 2026-10-14, #455;
+  refused for it by a dock's last step, not lined up there, and has not moved
+  since (B49; `Body.seat_kept`, `Body.seat_refused`), and asks one resting on
+  the way off it (`Body.ask_off`; afresh after a no; never one plugged in, nor
+  by #346's wait one on the seat) — unless its MIND chose otherwise (Ben,
+  2026-11-03: a decided `charge`'s `station: "free"` goes on to the nearest
+  station nobody holds, `MAX_STATION_SWITCHES`, never back to one it passed,
+  each station's wait bounded from its own first; an event-map row's or a
+  standing order's charge waits). ⚠ THE PAIR COLLIDES (Ben, 2026-10-14, #455;
   `humanoid.world.PAIR_BITS`): each robot meets every solid geom of the other
   and none of its own, and AVOIDANCE keeps them apart. ⚠ What a body touches
   is the sim's, never what steers; a robot restored inside the other is put at

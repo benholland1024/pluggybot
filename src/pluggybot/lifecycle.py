@@ -2573,12 +2573,15 @@ class HubLifecycle:
   def _seat_held_by(self, seat) -> tuple[float, float, float] | None:
     """Where the robot this trip's dock to `seat` was refused for stands
     (`_seat_held`), as this robot placed it then, while its word has moved
-    less than `SEAT_HELD_MOVED_M` since -- else None, and forgotten."""
+    less than `SEAT_HELD_MOVED_M` since and it is neither down nor dead now
+    (`down`, `dead`: what `keep_clear` tells the others; #731's alive) --
+    else None, and forgotten."""
     held = self._seat_held
     if held is None or math.dist(held[0], seat) >= SAME_SEAT_M:
       return None
-    word = next((p.body.pose_xy() for p in self.peers if p.root == held[1]), None)
-    if word is not None and math.dist(word, held[2]) < SEAT_HELD_MOVED_M:
+    peer = next((p for p in self.peers if p.root == held[1]), None)
+    if (peer is not None and not (peer.dead is not None or peer.down())
+        and math.dist(peer.body.pose_xy(), held[2]) < SEAT_HELD_MOVED_M):
       return held[3][0], held[3][1], 0.0
     self._seat_held = None
     return None
@@ -3252,10 +3255,11 @@ class HubLifecycle:
       return taken_not_lost()               # ...plugged in as it searched
 
     def kept_off() -> bool:
-      # ⚠ WITH NO LIDAR, A DOCK THAT ENDED NOT LINED UP WITH A STEP TO THE
+      # ⚠ WITH NO LIDAR, A DOCK THAT ENDED NOT LINED UP, ITS LAST STEP TO THE
       # SEAT REFUSED FOR ANOTHER ROBOT (B49; `SEAT_KEPT`): that robot holds
       # the station while it stays (`_seat_held_by`, from the refused step
-      # on: one moved off since is "not lined up", as one it cannot name),
+      # on: one moved off since, down or dead is "not lined up", as one it
+      # cannot name),
       # waited for and asked off as one on the way in is, by the loop's top
       # -- and no word of the dock's
       nonlocal tried
