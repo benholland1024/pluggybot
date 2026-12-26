@@ -65,9 +65,8 @@ from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
-from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, RETEACH_JUMP_M, SPAN_CONTINUE_M,
-                                       SPAN_STANDING_M, TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies, find,
-                                       seen_empty, shape_for)
+from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, SPAN_CONTINUE_M, SPAN_STANDING_M,
+                                       TRACK_KEEP_M, Z_HI, PeerTrack, alike, bodies, find, shape_for)
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -651,11 +650,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and the frames in which two bodies alike shared a gate (a count the
     #: judge reads; it decides nothing)
     self.peer_ambiguities = 0
-    #: ...in which a body a body's width off a taught track's place was
-    #: refused (`RETEACH_JUMP_M`), in which it held the place taught while
-    #: the word walked (the offset dropped), and in which the place was seen
-    #: empty (counts; they decide nothing)
-    self.peer_far = self.peer_still = self.peer_seen_empty = 0
+    #: ...in which a body too far from a taught track's place to teach it was
+    #: refused (`PeerTrack.bar`), and in which such a body had held the place
+    #: taught while the word walked, and the offset went (counts; they decide
+    #: nothing)
+    self.peer_far = self.peer_still = 0
     self.root = root
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
@@ -2188,19 +2187,19 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     with root "" until then): one frame's edge of furniture taught a 1.7 m
     offset (SimNotes, "The other robot by camera"). ⚠ A LOOSE track that
     keeps its offset searches the widest gate and is taught by one frame
-    (`PeerTrack.saw`) -- loose while its word says it is down, dead or
-    getting up, and until a frame after it stands. ⚠ Any other taught track
-    is never taught by a body a body's width off its place (`RETEACH_JUMP_M`,
-    counted in `peer_far`; that body is kept off the map unseen), unless this
-    robot's own belief is still being placed after its fall (`placing`); one
-    holding the place that track was taught at while its word walked drops
-    its offset (`PeerTrack.held_still`, counted in `peer_still`: the lesson
-    was a thing); where the frame saw that place empty (`seen_empty`, counted
-    in `peer_seen_empty`), the body is learnt as a first sighting is. ⚠ What is kept off
+    (`PeerTrack.saw`). ⚠ Any other taught track is never taught by a body
+    farther from its place than a body's width and the doubt since
+    (`PeerTrack.bar`, counted in `peer_far`; that body is kept off the map
+    unseen), unless this robot's own belief is still being placed after its
+    fall (`placing`); one holding the place that track was taught at while
+    its word walked, `REANCHOR_FRAMES` running, drops its offset
+    (`PeerTrack.held_still`, counted in `peer_still`: the lesson was a
+    thing). ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
     gate (`AMBIGUOUS_M`, counted in `peer_ambiguities`), a robot plugged in
     pressed to its station (`PLUGGED_KEEP_M`), one seen that a frame misses
-    (`TRACK_KEEP_M` round its place, while `PeerTrack.fresh`), and while a robot is
+    or finds only too far to teach (`TRACK_KEEP_M` round its place, while
+    `PeerTrack.fresh`), and while a robot is
     UNACCOUNTED -- its word said it was down, or this robot fell, since it was
     last seen, and its gate found nobody -- every body near its word on floor
     the map holds measured free (`REANCHOR_M`); one alone, with one robot alone
@@ -2228,13 +2227,23 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       found.append(pts[rows])
       roots.extend([root] * len(rows))
 
+    def keep_off(gate, keep, place, up):
+      rest = np.flatnonzero(~taken)
+      q = pts[rest]
+      near = rest[(np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= keep)
+                  & (q[:, 2] >= FOOT_Z) & (q[:, 2] <= Z_HI)]
+      take(near, "")
+      if len(near) and up:
+        # a hand keeps off it where it was kept: its word as THIS robot places it
+        # (`track.place`, this robot's map, its own belief's error riding it)
+        unnamed.append(place)
+
     for kc in self._bodies():
       if not kc.root or kc.word is None:
         continue
       track = self.peer_tracks.setdefault(kc.root, PeerTrack(falls_then=self.falls))
-      standing = not (kc.down or kc.dead or kc.getting_up)
       if not quiet:
-        track.heard(kc.word, corrected, standing=standing, falls=self.falls)
+        track.heard(kc.word, corrected, standing=not (kc.down or kc.dead), falls=self.falls)
       gx, gy = track.place(kc.word)
       gate = (c * (gx - x) + s * (gy - y), -s * (gx - x) + c * (gy - y))
       free = np.flatnonzero(~taken)
@@ -2245,14 +2254,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
               else TRACK_KEEP_M if track.fresh(t) else None)
       up = not (kc.down or kc.dead)
       if got is None and keep is not None:
-        q = pts[free]
-        near = free[(np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= keep)
-                    & (q[:, 2] >= FOOT_Z) & (q[:, 2] <= Z_HI)]
-        take(near, "")
-        if len(near) and up:
-          # a hand keeps off it where it was kept: its word as THIS robot places it
-          # (`track.place`, this robot's map, its own belief's error riding it)
-          unnamed.append((gx, gy))
+        keep_off(gate, keep, (gx, gy), up)
       elif got is None:
         if track.loose:
           unaccounted.append((kc, track, gate))
@@ -2263,30 +2265,28 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           unnamed.extend(on_map(*p) for p in alike(pts[free], *looked))
       else:
         at = on_map(*got[0])
-        # ...but never by a body a body's width off where a taught track places
-        # it (`RETEACH_JUMP_M`), unless loose or this robot's own belief is
-        # still being placed after its fall (`placing`); one holding the place
-        # the track was taught at while its word walked shows the lesson was a
-        # thing, and the offset goes; where the place is seen empty, the body
-        # is learnt as a first sighting is
+        # ...but never by a body too far from where a taught track places it
+        # (`PeerTrack.bar`), unless loose or this robot's own belief is still
+        # being placed after its fall (`placing`); one holding the place the
+        # track was taught at while its word walked shows the lesson was a
+        # thing, and the offset goes
         far = (track.at is not None and not track.loose and self.placing is None
-               and math.dist(at, (gx, gy)) > RETEACH_JUMP_M)
+               and math.dist(at, (gx, gy)) > track.bar(kc.word, self.walked_m))
         self.peer_far += 1 if far and not quiet else 0
-        if far and learn and track.held_still(at, kc.word):
+        if far and learn and track.held_still(t, at, kc.word):
           self.peer_still += 1
-          track.at = track.word_then = track.cand = None
-        elif far and learn and seen_empty(pts, gate):
-          self.peer_seen_empty += 1
-          far = not track.candidate(t, at, kc.word, self.walked_m, corrected, self.falls, standing)
+          track.at = track.word_then = track.cand = track.still = None
         elif far and learn:
           track.cand = None
         elif learn and track.at is None:
-          track.candidate(t, at, kc.word, self.walked_m, corrected, self.falls, standing)
+          track.candidate(t, at, kc.word, self.walked_m, corrected, self.falls)
         elif learn:
-          track.saw(t, at, kc.word, self.walked_m, corrected, self.falls, standing)
+          track.saw(t, at, kc.word, self.walked_m, corrected, self.falls)
         take(free[got[1]], kc.root if track.at is not None and not far else "")
         if (track.at is None or far) and up:
           unnamed.append(at)
+        if far and track.at is not None and keep is not None:
+          keep_off(gate, keep, (gx, gy), up)
     blobs = []
     rows_n, cols_n = self.grid.grid.shape
     for kc, track, gate in unaccounted:
@@ -2300,8 +2300,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if len(unaccounted) == 1 and not quiet:
       kc, track, _ = unaccounted[0]
       if len(blobs) == 1 and learn:
-        track.candidate(t, blobs[0], kc.word, self.walked_m, corrected, self.falls,
-                        not (kc.down or kc.dead or kc.getting_up))
+        track.candidate(t, blobs[0], kc.word, self.walked_m, corrected, self.falls)
       else:
         track.cand = None
     if not quiet:

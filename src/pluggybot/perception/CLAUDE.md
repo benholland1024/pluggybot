@@ -46,22 +46,23 @@ tag watched (`watch.py`) too.
   its word's walk of 0.10 m or more (furniture beside a walking robot taught
   1.9 m; ⚠ a still thing by a robot whose word walked less still teaches; a
   word jumped is no walk: the run begins again) -- and goes at either
-  belief's jump; a down, dead or getting-up word or this robot's own fall
-  loosens the gate to 1.5 m until it is seen, and so does the first frame
-  after a sighting not standing whose word says it stands (⚠ a loose track
-  that keeps its offset is taught by one frame there). ⚠ ANY OTHER TAUGHT
-  TRACK IS NEVER TAUGHT BY A BODY A BODY'S WIDTH OFF ITS PLACE
-  (`RETEACH_JUMP_M`, 0.54 m: a charger box taught one 0.83 m wrong in a
-  frame; B50) unless this robot's own belief is still being placed after its
-  fall (`placing`), and where the frame saw that place empty (`seen_empty`)
-  only as a first sighting; one holding the place the track was taught at
-  while its word walked away drops the offset (`held_still`: the lesson was
-  a thing, as a first sighting's still-thing test has it). ⚠ Kept off the map UNSEEN (root "", nobody
-  seen): a first sighting until it holds, two bodies alike in a gate
-  (neither taken: a wrong find teaches a wrong offset), one plugged in
-  pressed to its station, one seen that a frame misses (0.5 m round its
-  track's place: missed head-on at 0.8 m, its body was laid as a wall the
-  other planned round), a body a taught track refused, and while a robot is
+  belief's jump; a down word or this
+  robot's own fall loosens the gate to 1.5 m until it is seen (⚠ a loose
+  track that keeps its offset is taught by one frame there). ⚠ ANY OTHER
+  TAUGHT TRACK IS NEVER TAUGHT BY A BODY PAST ITS BAR (`PeerTrack.bar`: a
+  body's width, `RETEACH_JUMP_M` 0.54 m, and the doubt the gate grew by --
+  0.06 m inside its rim; a charger box taught one 0.83 m wrong in a frame,
+  B50; ⚠ it widens with the gate, so after a long walk unseen a thing
+  teaches again) unless this robot's own belief is still being placed
+  after its fall (`placing`); one holding the place the track was taught at
+  (0.3 m) three frames running while its word walked away drops the offset
+  (`held_still`, its run kept: the lesson was a thing). ⚠ Kept off the map
+  UNSEEN (root "", nobody seen): a first sighting until it holds, two bodies
+  alike in a gate (neither taken: a wrong find teaches a wrong offset), one
+  plugged in pressed to its station, one seen that a frame misses or finds
+  only past its bar (0.5 m round its track's place: missed head-on at 0.8 m,
+  its body was laid as a wall the other planned round), a body a taught
+  track refused, and while a robot is
   unaccounted every body near its word on floor the map holds measured free.
   ⚠ A hand's look keeps the arm off the first five of those where they were
   kept (`unnamed_seen`, `keep_out`). ⚠ Under "lidar" none of it runs.

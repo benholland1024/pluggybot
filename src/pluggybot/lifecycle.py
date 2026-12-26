@@ -1745,15 +1745,13 @@ class HubLifecycle:
     is where `seen_by`'s camera places it -- its word (`word`, its believed
     pose however it lies) carried by what the last sighting in the D435's
     depth taught -- standing, lying, resting or dead alike; `seen` as a
-    sighting in the camera's depth says (`_seen_by`); `getting_up` as its
-    posture says (a track of it loose until a frame after it stands)."""
+    sighting in the camera's depth says (`_seen_by`)."""
     down, dead = self.down(), self.dead is not None
     resting = bool(self.body.resting)
     word = tuple(self.body.pose_xy())
     says = {"said": (None if down or dead or self.body.posture != "standing"
                      else word),
-            "plugged": self.body.plugged_seat(), "word": word,
-            "getting_up": self.body.posture == "getting_up"}
+            "plugged": self.body.plugged_seat(), "word": word}
     standing = not (down or dead or resting or self.body.posture != "standing"
                     or self.body.making_way is not None)
     placed = None if seen_by is None else seen_by.placed(self.root, word)
