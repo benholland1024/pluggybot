@@ -451,6 +451,21 @@ def d435_tag(d435: str) -> str:
   return "" if d435 == "part" else f".d435-{d435}"
 
 
+def preset_of(head: dict) -> str:
+  """The D435 preset a trace's head says it flew (`--d435`): the part where
+  it says none (a trace from before the setting)."""
+  return (head.get("d435") or {}).get("preset", "part")
+
+
+def refuse_mixed_presets(out: pathlib.Path, rows: list) -> None:
+  """An arm's totals are one D435's: a folder of flights at two presets is
+  refused, never scored as one arm (its flights would key alike)."""
+  presets = {r.get("d435", "part") for r in rows}
+  if len(presets) > 1:
+    raise SystemExit(f"{out} holds flights of {len(presets)} D435 presets ({', '.join(sorted(presets))}): "
+                     "score each apart")
+
+
 def d435_units(d435: str, flier: int = 1):
   """The preset `d435` (`perception.depth.PRESETS`), its first unit the
   FLIER's (`flier`, the robot's number): what an arm's sign names."""
@@ -612,6 +627,8 @@ def score_trace(path: pathlib.Path) -> dict:
   row = {k: head[k] for k in ("route", "kind", "robot", "arm", "k", "commit")}
   if "head" in head:                             # ...another head than the LIDAR's (#837)
     row["head"] = head["head"]
+  if preset_of(head) != "part":                  # ...another D435 than the part (`--d435`)
+    row["d435"] = preset_of(head)
   if end is None:
     # ...killed, never ended: no outcome (`_outcome`)
     row["unfinished"] = "the trace ends before its flight did"
@@ -707,6 +724,7 @@ def score(out: pathlib.Path) -> list[dict]:
   heads = {r.get("head", "lidar") for r in rows}
   if len(heads) > 1:                             # ...an arm's totals are one head's (#837)
     raise SystemExit(f"{out} holds flights of {len(heads)} heads ({', '.join(sorted(heads))}): score each apart")
+  refuse_mixed_presets(out, rows)
   print(READING)
   for half in ("dev", "held"):
     mine = [r for r in rows if half_of(r["route"]) == half]
@@ -855,8 +873,8 @@ def _job(args) -> None:
   name, arm, k, out, head, keep, d435 = args
   path = fly(name, arm, k, pathlib.Path(out), head, keep, d435)
   row = score_trace(path)
-  print(json.dumps({k_: row.get(k_) for k_ in ("route", "arm", "k", "arrived", "docked", "result",
-                                                "simS", "wallPerSim", "crashed")}), flush=True)
+  print(json.dumps({**{k_: row.get(k_) for k_ in ("route", "arm", "k", "arrived", "docked", "result",
+                                                   "simS", "wallPerSim", "crashed")}, "d435": d435}), flush=True)
 
 
 def main() -> None:

@@ -185,3 +185,32 @@ def test_each_instrument_takes_the_preset_by_one_flag_and_names_its_traces(tmp_p
     "d_garden.cameras.0.cameras.d435-datasheet.trace.jsonl.gz"
   assert sr.trace_path(tmp_path, "d_garden", "cameras", 0).name == "d_garden.cameras.0.trace.jsonl.gz"
   assert sr.d435_units("bias+", flier=2).of(SECOND).bias_k > 0
+
+
+def test_a_folder_of_two_presets_is_refused_never_scored_as_one_arm(tmp_path):
+  """Flights of one route, draw and arm at two D435 presets key alike, so an
+  `--out` holding both is refused by either scorer; scored apart, a row says
+  its preset (none for the part, as before the setting)."""
+  import gzip
+  import json
+  import pair_scenes as ps
+  import stack_routes as sr
+
+  def trace(preset):
+    r = sr.ROUTES["d_garden"]
+    with gzip.open(sr.trace_path(tmp_path, "d_garden", "cameras", 0, "cameras", preset), "wt") as f:
+      f.write(json.dumps({"head": {"route": "d_garden", "kind": r.kind, "robot": r.robot, "arm": "cameras", "k": 0,
+                                   "commit": "x", "end": r.end, "tolM": r.tol_m, "head": "cameras",
+                                   "d435": sr.d435_units(preset).numbers()}}) + "\n")
+      f.write(json.dumps({"s": [0.0, *r.start[:2], 0.0, *r.start[:2], 0.0, 0, 0]}) + "\n")
+      f.write(json.dumps({"s": [1.0, *r.end, 0.0, *r.end, 0.0, 0, 0]}) + "\n")
+      f.write(json.dumps({"end": {"result": True, "simS": 1.0, "wallS": 1.0}}) + "\n")
+  trace("part")
+  trace("datasheet")
+  with pytest.raises(SystemExit, match="2 D435 presets"):
+    sr.score(tmp_path)
+  with pytest.raises(SystemExit, match="2 D435 presets"):
+    ps.sr.refuse_mixed_presets(tmp_path, [{"d435": "datasheet"}, {}])
+  sr.trace_path(tmp_path, "d_garden", "cameras", 0, "cameras").unlink()
+  sr.score(tmp_path)
+  assert json.loads((tmp_path / "score_dev.jsonl").read_text())["d435"] == "datasheet"

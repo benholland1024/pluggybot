@@ -602,7 +602,7 @@ def _job(args) -> None:
       if "end" in o:
         end = o["end"]
   print(json.dumps({"arm": arm, "held": held, "k": k, "fall": fall, "laps": laps, "keep": keep, "chain": chain,
-                    **({} if end is None else {k_: end.get(k_) for k_ in ("result", "simS", "wallS", "crashed")})}),
+                    "d435": d435, **({} if end is None else {k_: end.get(k_) for k_ in ("result", "simS", "wallS", "crashed")})}),
         flush=True)
 
 

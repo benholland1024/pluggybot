@@ -787,6 +787,8 @@ def score_trace(path: pathlib.Path) -> dict:
          "drift": head.get("drift", "0")}
   if "head" in head:                             # ...another head than the LIDAR's (#837)
     row["head"] = head["head"]
+  if sr.preset_of(head) != "part":               # ...another D435 than the part (`--d435`)
+    row["d435"] = sr.preset_of(head)
   if end is None or "crashed" in end:
     row["crashed"] = None if end is None else end["crashed"]
     return row
@@ -850,6 +852,7 @@ def score(out: pathlib.Path) -> list[dict]:
   heads = {r.get("head", "lidar") for r in rows}
   if len(heads) > 1:                             # ...an arm's totals are one head's (#837)
     raise SystemExit(f"{out} holds flights of {len(heads)} heads ({', '.join(sorted(heads))}): score each apart")
+  sr.refuse_mixed_presets(out, rows)
   for half in ("dev", "held"):
     with open(out / f"score_{half}.jsonl", "w") as f:
       for r in rows:
@@ -912,8 +915,9 @@ def _job(args) -> None:
   name, arm, k, out, dr, frames, head, d435 = args
   path = fly(name, arm, k, pathlib.Path(out), dr, frames, head, d435)
   row = score_trace(path)
-  print(json.dumps({k_: row.get(k_) for k_ in ("scene", "arm", "drift", "k", "pass", "touches", "falls", "nearestM",
-                                                "needUnseen", "simS", "wallS", "crashed")}), flush=True)
+  print(json.dumps({**{k_: row.get(k_) for k_ in ("scene", "arm", "drift", "k", "pass", "touches", "falls", "nearestM",
+                                                   "needUnseen", "simS", "wallS", "crashed")}, "d435": d435}),
+        flush=True)
 
 
 def main() -> None:

@@ -17889,6 +17889,18 @@ two units: a preset gives the second robot's bias the other sign. Every
 depth camera a body builds for its one D435 takes the robot's unit, so the
 bias is one; each camera object draws its own pixel pattern.
 
+The gates stated in METRES that were measured at the part's noise stay as
+they are, so the datasheet's flights measure them rather than a fix nobody
+has flown: the other robot's spans (`peers.SPAN_STANDING_M`,
+`SPAN_CONTINUE_M`), its voxel and its feet (`VOXEL_M`, `FOOT_Z`), the low
+layer's floor (`mission.LOW_MIN_Z`, `FLOOR_Z`), the floor kept after a fall
+(`placing.FLOOR_KEEP_M`), and the walls' gates past their told noise
+(`walls.RUN_RMS_M`, `RUN_SAG_M`, `RUN_SD_RAD`). Four more are read by
+nothing those flights fly: `measure`'s floor and top band (`box.FLOOR_M`,
+`TOP_BAND_M`: a procedure's), the ground scan's flat cells
+(`scan.REGISTER_FLAT_M`: the served walk takes no height scan), and the
+height map's `RAISED_M` (nothing decides on it).
+
 NOT MODELLED: the pixel pattern is white from pixel to pixel, where a real
 unit's error is alike over small patches (which averages even less in a fit:
 the bias arm is that limit); the range gate (0.28-3.0 m) applies to the true
