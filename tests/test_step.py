@@ -776,6 +776,39 @@ def test_a_steps_every_walk_is_judged_before_it_moves_and_it_names_the_robot_it_
   assert "of" not in rep["keptOff"]
 
 
+def test_a_seat_step_with_no_lidar_keeps_a_bodys_width_off_a_robot_standing_beside_the_seat():
+  """#837 lane B (the pair set's station_beside_mall; SimNotes, "The other
+  robot by camera"): a robot standing 0.62-0.68 m beside the seat sat at the
+  edge of the 0.65 m disc a step keeps, and with the camera's placement a few
+  cm nearer every seat step was refused: not lined up, 5 of 6. A charge's
+  seat step with no LIDAR keeps a body's width (`SEAT_HELD_M`, the station's
+  own rule for a held seat) off one standing; every other step, one lying
+  down, and the LIDAR's seat step keep the disc."""
+  walk = Walk(coast_s=hb.STEP_STOP_S, others=[lambda: (0.60, 0.0)])
+  body = _walker(walk)
+  assert body._kept_off(1.0, 0.0, 0.0, math.inf)["keepM"] == pytest.approx(hb.STEP_KEEP_M)
+  body._seat_keep = True
+  assert body._kept_off(1.0, 0.0, 0.0, math.inf) is None
+  walk.others = [lambda: (0.50, 0.0)]
+  assert body._kept_off(1.0, 0.0, 0.0, math.inf)["keepM"] == pytest.approx(hb.SEAT_STEP_KEEP_M)
+  walk.others = [lambda: KeepClear(1.0, 0.0, down=True)]
+  assert body._kept_off(1.0, 0.0, 0.0, math.inf)["keepM"] == pytest.approx(hb.STEP_KEEP_DOWN_M)
+  # ...set for the seat step's walks with no LIDAR alone, and put back
+  for sensors, net, during in (("cameras", False, True), ("lidar", False, False), ("cameras", True, False)):
+    body = _walker(Walk(others=[lambda: (0.60, 0.0)]))
+    body.mission.sensors, body.mission.net = sensors, net
+    seen = []
+
+    def step(*a, body=body, seen=seen, **kw):
+      seen.append(body._seat_keep)
+      return tick.result({"why": "stepped", "dx": 0.0, "dy": 0.0, "turn": 0.0})
+    body.step_routine = step
+    for _ in body._seat_step_routine(0.2, 0.0, 0.0, False):
+      pass
+    assert seen and all(s is during for s in seen), (sensors, net, seen)
+    assert body._seat_keep is False
+
+
 def test_the_scan_keeps_its_returns_off_another_robot_for_a_step():
   """The one wire from the LIDAR to a step's front stop: each scan keeps the
   returns it split off as another robot's, stamped, beside the map's and the

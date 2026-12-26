@@ -512,6 +512,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   would head nearer from inside the disc neither turns nor moves. ⚠ The front
   stop reads the LIDAR's returns off that robot alone, from the scans the step
   takes (standing still, it takes none): `blocked`, `keptOff` saying how.
+  ⚠ With no LIDAR a charge's SEAT step keeps a body's width
+  (`SEAT_STEP_KEEP_M`, the station's own `SEAT_HELD_M`) off one standing (#837):
+  between 0.54 and 0.65 m beside the seat a charge neither waited nor lined up.
 - ⚠ And walls and what stands at its knees (#717, `_Room`, `KneeMemory`,
   `Scan.over_*`; "A step into a wall, and the look's bow there"): its LIDAR
   `STEP_WALL_M` (0.30 m) off what it reads at its head's height (`OVER_Z`, 1.05
