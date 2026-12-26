@@ -619,7 +619,8 @@ class Placer:
     a_at = state.get("anchorAt", 0.0)
     self.anchor_at = -math.inf if a_at is None else float(a_at)
     self.fall_anchor_at = state.get("fallAnchorAt")
-    self.fall_fixed_walk = state.get("fallFixedWalk")
+    # ...a save from before the start was kept with it: that save's own start
+    self.fall_fixed_walk = state.get("fallFixedWalk", None if self.fall_anchor_at is None else self.fixed_walk)
     self.asked = None if a is None else (str(a[0]), float(a[1]), int(a[2]), int(a[3]))
     self.seen = {float(t): Seen(np.array(R), np.array(p), tuple(b), float(w)) for t, R, p, b, w in state["seen"]}
     self.counts = dict(state["counts"])

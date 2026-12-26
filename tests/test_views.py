@@ -334,6 +334,13 @@ def test_the_views_ride_a_restart_and_a_true_death_forgets_them():
   back.restore_kept(state, {k: np.array(v) for k, v in arrays.items()})
   assert back.anchor_m == math.inf and back.fall_anchor_at == 1.5
   assert (back.fixed_walk, back.fall_fixed_walk) == (7.5, 2.0)
+  # ...and from a save before the spread's start was kept with a fall's anchor:
+  # put back at that save's own start, which a fall did not cut then
+  del state["fallFixedWalk"]
+  state["fixedWalk"] = 2.0
+  back.restore_kept(state, {k: np.array(v) for k, v in arrays.items()})
+  back.placed_again()
+  assert back.fixed_walk == 2.0 and back.anchor_m == 6.0
   back.forget()
   assert back.memory.views == [] and back.walk == 0.0 and back.anchor_m == 0.0
 
