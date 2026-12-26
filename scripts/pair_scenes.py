@@ -254,6 +254,8 @@ class PairRecorder:
     self.t0 = float(self.d.time)
     self.falls0 = [life.body.falls for life in lives]
     self.falls = list(self.falls0)
+    self.leak_prev: list = [None, None]
+    self.ambig_seen = [int(getattr(life.body.mission, "peer_ambiguities", 0)) for life in lives]
     self.touching: set = set()
     self.next_sample = self.t0
     self.backoff_seen = [float(life.body.mission.backoff_until) for life in lives]
@@ -267,7 +269,49 @@ class PairRecorder:
     (ax, ay), (bx, by) = (life.body.footprint_centre() for life in self.lives)
     return math.hypot(ax - bx, ay - by)
 
+  #: Judge-side, BESIDE the stamped rule (main, round 1): the other robot's
+  #: true body reaches this far from its footprint's middle, standing and
+  #: lying (half its length), and each sample reads this far round it.
+  LEAK_R_M, LEAK_DOWN_M, LEAK_BOX_M = 0.30, 0.75, 1.0
+
+  def leak(self) -> None:
+    """Judge-side, beside RULE: each observer's map cells turned solid since
+    the last sample within the other robot's true body as the observer's own
+    sensors would put it (`leak`: the leak left), and the frames its camera
+    found two bodies alike in a gate (`ambig`)."""
+    from pluggybot.mapping.frontier import OCC_THRESH
+    for i, life in enumerate(self.lives):
+      other, mi = self.lives[1 - i], life.body.mission
+      n = int(getattr(mi, "peer_ambiguities", 0))
+      if n > self.ambig_seen[i]:
+        self.trace.write(e="ambig", t=self.now(), i=i, n=n - self.ambig_seen[i])
+        self.ambig_seen[i] = n
+      g = mi.grid
+      cx, cy = g.world_to_cell(*life.body.as_seen(*other.body.footprint_centre()))
+      r = int(math.ceil(self.LEAK_BOX_M / g.resolution))
+      rows, cols = g.grid.shape
+      y0, y1, x0, x1 = max(0, cy - r), min(rows, cy + r + 1), max(0, cx - r), min(cols, cx + r + 1)
+      if y0 >= y1 or x0 >= x1:
+        self.leak_prev[i] = None
+        continue
+      solid = g.grid[y0:y1, x0:x1] > OCC_THRESH
+      prev, self.leak_prev[i] = self.leak_prev[i], (y0, x0, solid)
+      if prev is None:
+        continue
+      py0, px0, pm = prev
+      was = solid.copy()
+      oy0, oy1 = max(y0, py0), min(y1, py0 + pm.shape[0])
+      ox0, ox1 = max(x0, px0), min(x1, px0 + pm.shape[1])
+      if oy0 < oy1 and ox0 < ox1:
+        was[oy0 - y0:oy1 - y0, ox0 - x0:ox1 - x0] = pm[oy0 - py0:oy1 - py0, ox0 - px0:ox1 - px0]
+      yy, xx = np.mgrid[y0:y1, x0:x1]
+      reach = self.LEAK_DOWN_M if other.down() else self.LEAK_R_M
+      new = int((solid & ~was & (np.hypot(xx - cx, yy - cy) * g.resolution <= reach)).sum())
+      if new:
+        self.trace.write(e="leak", t=self.now(), i=i, n=new)
+
   def sample(self) -> None:
+    self.leak()
     row = [self.now(), round(self.apart(), 3)]
     for i, life in enumerate(self.lives):
       b = life.body
@@ -726,6 +770,9 @@ def score_trace(path: pathlib.Path) -> dict:
   row["errSaidM"] = [round(float(np.median(errs)), 3), round(errs[-1], 3)] if errs else None
   row["fronts"] = [sum(1 for e in events if e["e"] == "front" and e["i"] == i) for i in (0, 1)]
   row["holds"] = [sum(1 for e in events if e["e"] == "hold" and e["i"] == i) for i in (0, 1)]
+  # ...beside the rule (main, round 1): the leak left, and the ambiguities
+  row["leakCells"] = [sum(e["n"] for e in events if e["e"] == "leak" and e["i"] == i) for i in (0, 1)]
+  row["ambiguities"] = [sum(e["n"] for e in events if e["e"] == "ambig" and e["i"] == i) for i in (0, 1)]
   row["pass"] = bool(ok) and all(ok) and touches == 0 and sum(row["falls"]) == 0
   row["simS"], row["wallS"] = end.get("simS"), end.get("wallS")
   return row
@@ -754,7 +801,9 @@ def totals(rows: list[dict]) -> list[str]:
                    f"pass {sum(r['pass'] for r in ok)} touches {sum(r['touches'] for r in ok)} "
                    f"falls {sum(sum(r['falls']) for r in ok)} needUnseen {sum(r['needUnseen'] for r in ok)} "
                    f"(said {sum(r['needSaid'] for r in ok)}, given {sum(r['needGiven'] for r in ok)}, "
-                   f"look {sum(r['lookUnseen'] for r in ok)})")
+                   f"look {sum(r['lookUnseen'] for r in ok)}) leakCells "
+                   f"{sum(sum(r.get('leakCells', (0, 0))) for r in ok)} ambiguities "
+                   f"{sum(sum(r.get('ambiguities', (0, 0))) for r in ok)}")
   return lines
 
 

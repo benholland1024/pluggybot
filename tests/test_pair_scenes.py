@@ -78,3 +78,30 @@ def test_frames_are_refused_where_the_camera_finds_the_other_robot_itself():
   life = NS(body=NS(mission=NS(sensors="cameras", peer_tracks={})))
   with pytest.raises(SystemExit, match="no label"):
     ps.FrameRecorder([life], rec=None)
+
+
+def test_the_judge_counts_map_cells_laid_where_the_other_robots_true_body_stands_and_each_ambiguity():
+  """Beside the stamped rule (round 1): a cell turned solid within the other
+  robot's true body, as the observer's own sensors would put it, is the
+  leak left; one already solid, or past its reach, is not."""
+  from pluggybot.mapping.occupancy_grid import OccupancyGrid
+  rows = []
+  grids = [OccupancyGrid(-5.0, -5.0, 5.0, 5.0), OccupancyGrid(-5.0, -5.0, 5.0, 5.0)]
+  at = [(0.0, 0.0), (2.0, 1.0)]
+  lives = [NS(body=NS(mission=NS(grid=grids[i], peer_ambiguities=0), as_seen=lambda x, y: (x, y),
+                      footprint_centre=lambda i=i: at[i]), down=lambda: False) for i in (0, 1)]
+  rec = NS(lives=lives, now=lambda: 1.0, trace=NS(write=lambda **row: rows.append(row)),
+           leak_prev=[None, None], ambig_seen=[0, 0], LEAK_R_M=0.30, LEAK_DOWN_M=0.75, LEAK_BOX_M=1.0)
+  ps.PairRecorder.leak(rec)
+  assert rows == []
+  g = grids[0]
+  for x, y in ((2.0, 1.0), (2.1, 1.0), (2.9, 1.0)):
+    ix, iy = g.world_to_cell(x, y)
+    g.grid[iy, ix] = 3.0
+  lives[0].body.mission.peer_ambiguities = 2
+  ps.PairRecorder.leak(rec)
+  assert {"e": "leak", "t": 1.0, "i": 0, "n": 2} in rows, "two within its 0.3 m, the third 0.9 m off"
+  assert {"e": "ambig", "t": 1.0, "i": 0, "n": 2} in rows
+  rows.clear()
+  ps.PairRecorder.leak(rec)
+  assert rows == [], "solid already: laid once"

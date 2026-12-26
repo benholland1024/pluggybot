@@ -28,6 +28,7 @@ import pytest
 
 from pluggybot.body import KeepClear, StubBody
 from pluggybot.humanoid.mission import HumanoidMission
+from pluggybot.mapping.occupancy_grid import OccupancyGrid
 from pluggybot.perception import peers as pp
 from pluggybot.perception.depth import DepthFrame
 from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
@@ -70,6 +71,8 @@ def test_nothing_is_found_where_no_body_stands_nor_a_body_past_the_gate():
   assert pp.find(pts, (2.0, 0.3), 1.5) is None
   pts = np.vstack([_floor(), _standing(2.0, 1.4)])
   assert pp.find(pts, (2.0, -1.0), 1.0) is None, "its middle outside the gate"
+  post = np.column_stack([RNG.uniform(1.97, 2.03, 300), RNG.uniform(-0.03, 0.03, 300), RNG.uniform(0.0, 1.2, 300)])
+  assert pp.find(np.vstack([_floor(), post]), (2.0, 0.0), 1.5) is None, "a post is narrower than a body"
 
 
 def test_a_low_box_is_no_robot_standing_but_one_lying_where_the_word_says_it_is_down():
@@ -97,6 +100,22 @@ def test_a_found_robots_own_points_are_its_clusters_feet_to_head_never_a_discs()
   place, mine = pp.find(pts, (2.0, 0.0), 1.5, "lying")
   assert mine[-len(lying):].mean() > 0.97, "its head and its feet with its middle"
   assert mine[:len(pts) - len(lying)][_floor_rows(pts, len(lying))].mean() < 0.05, "never the floor"
+
+
+def test_two_bodies_alike_near_the_word_are_neither_taken():
+  """Furniture as near a word 0.6 m off as its robot: the nearer by
+  `AMBIGUOUS_M` is taken, else neither -- a wrong find teaches a wrong offset."""
+  a, b = _standing(2.0, 0.0), _standing(2.0, 0.9)
+  pts = np.vstack([_floor(), a, b])
+  place, mine = pp.find(pts, (2.0, 0.40), 1.5)
+  assert place is None and mine[-len(a) - len(b):].mean() > 0.9, "no placement; both its rows"
+  got = pp.find(pts, (2.0, -0.1), 1.5)
+  assert got is not None and math.dist(got[0], (2.0, 0.0)) < 0.12
+  # ...and in the frame: both off the map into the drive, nobody seen, none taught
+  mi = _mission((2.0, 0.4))
+  out = HumanoidMission._found_peers(mi, _depth(pts), 3.0)
+  assert set(out.peer_roots) == {""} and len(out.peers) >= 0.9 * (len(a) + len(b))
+  assert mi.peer_ambiguities == 1 and mi.peer_tracks["r2_pluggybot"].at is None
 
 
 def _floor_rows(pts, n):
@@ -141,6 +160,18 @@ def test_the_offset_a_sighting_taught_is_carried_onto_the_word_and_dropped_at_a_
   assert tr.offset() == (0.0, 0.0)
 
 
+def test_a_fall_of_its_own_widens_every_gate_until_each_robot_is_seen_again():
+  """Its own body moved and its belief did not: every offset is suspect."""
+  tr = pp.PeerTrack()
+  tr.saw(5.0, (1.4, 2.3), (1.0, 2.0), walked=0.0, falls=2)
+  tr.heard((1.0, 2.0), (0, 0, 0), falls=2)
+  assert tr.radius((1.0, 2.0), 0.0) == pp.GATE_SEEN_M
+  tr.heard((1.0, 2.0), (0, 0, 0), falls=3)
+  assert tr.radius((1.0, 2.0), 0.0) == pp.GATE_UNSEEN_M
+  tr.saw(9.0, (1.2, 2.2), (1.0, 2.0), walked=0.0, falls=3)
+  assert tr.radius((1.0, 2.0), 0.0) == pp.GATE_SEEN_M and pp.PeerTrack.back(tr.kept()) == tr
+
+
 def test_a_word_that_it_is_down_widens_the_gate_until_it_is_seen_again():
   tr = pp.PeerTrack()
   tr.saw(5.0, (1.4, 2.3), (1.0, 2.0), walked=0.0)
@@ -160,7 +191,8 @@ def _mission(word, pose=(0.0, 0.0, 0.0), down=False, sensors="cameras", dead=Fal
              plugged=None):
   kc = KeepClear(9.0, 9.0, down=down, dead=dead, root="r2_pluggybot", word=word, plugged=plugged)
   return NS(sensors=sensors, others=[lambda: kc], pose=pose, odo=NS(corrected=np.zeros(3)), walked_m=0.0,
-            peer_tracks={}, _bodies=lambda: [kc], legs=legs, level=lambda: level)
+            peer_tracks={}, _bodies=lambda: [kc], legs=legs, level=lambda: level, falls=0, peer_ambiguities=0,
+            grid=OccupancyGrid(-6.0, -6.0, 6.0, 6.0))
 
 
 def _depth(points):
@@ -205,6 +237,47 @@ def test_a_frame_taken_getting_up_or_tilted_splits_the_robot_off_but_teaches_no_
   out = HumanoidMission._found_peers(mi, _depth(np.vstack([_floor(), body])), 3.0)
   assert set(out.peer_roots) == {"r2_pluggybot"}, "out of the map and into the drive all the same"
   assert mi.peer_tracks["r2_pluggybot"].at is None
+
+
+def _lying(x, y, n=1200):
+  return np.column_stack([RNG.uniform(x - 0.15, x + 0.15, n), RNG.uniform(y - 0.6, y + 0.6, n),
+                          RNG.uniform(0.05, 0.30, n)])
+
+
+def _unaccounted(blobs, solid=None):
+  """A robot whose word said it was down, its gate (1.5 m round its word
+  (2, 0)) empty, and `blobs` lying beyond it, over three frames."""
+  mi = _mission((2.0, 0.0), down=True)
+  if solid is not None:
+    for dx in np.arange(-0.3, 0.31, 0.05):
+      for dy in np.arange(-0.6, 0.61, 0.05):
+        ix, iy = mi.grid.world_to_cell(solid[0] + dx, solid[1] + dy)
+        mi.grid.grid[iy, ix] = 5.0
+  pts = np.vstack([_floor(), *blobs])
+  outs = [HumanoidMission._found_peers(mi, _depth(pts), t) for t in (3.0, 3.2, 3.4)]
+  return mi, outs, pts
+
+
+def test_a_robot_unaccounted_after_a_fall_is_kept_off_the_map_and_re_anchored_by_the_one_body_near_its_word():
+  """A fall moved its body past its gate and not its belief: the body on
+  free floor near its word goes to the drive, never the map, and alone three
+  frames running it re-anchors the track."""
+  body = _lying(2.0, 2.3)
+  mi, outs, _ = _unaccounted([body])
+  assert all(set(o.peer_roots) == {""} and len(o.peers) >= 0.9 * len(body) for o in outs)
+  tr = mi.peer_tracks["r2_pluggybot"]
+  assert tr.at is not None and math.dist(tr.at, (2.0, 2.3)) < 0.25, "re-anchored at the third frame"
+  assert not tr.loose and tr.place((2.0, 0.0)) == pytest.approx(tr.at)
+
+
+def test_a_body_unaccounted_for_on_floor_the_map_holds_solid_is_the_rooms_and_two_re_anchor_nothing():
+  body = _lying(2.0, 2.3)
+  mi, outs, pts = _unaccounted([body], solid=(2.0, 2.3))
+  assert all(len(o.points) == len(pts) for o in outs), "furniture the map holds: mapped as it was"
+  assert mi.peer_tracks["r2_pluggybot"].at is None
+  mi, outs, _ = _unaccounted([body, _lying(2.0, -2.3)])
+  assert all(len(o.peers) >= 1.8 * len(body) for o in outs), "both off the map"
+  assert mi.peer_tracks["r2_pluggybot"].at is None, "which one is it? neither re-anchors"
 
 
 def test_a_frames_found_robots_are_kept_across_a_restart():

@@ -29,12 +29,19 @@ MIN_POINTS = 30
 #: Standing: its points reach at least this high (a chair's seat is 0.45 m,
 #: but its back rises past it: the shape and the gate tell them apart too).
 TOP_STANDING_M = 0.45
-#: ...and its footprint spans at most this, each axis's 5-95 % (its hips 0.45 m).
-SPAN_STANDING_M = 0.45
+#: ...and its footprint spans at most this, each axis's 5-95 % (its hips 0.45 m),
+#: and at least `SPAN_BODY_M` on its wider axis (its legs apart, its trunk
+#: 0.2 m deep): a post, a jamb or a table's leg is narrower.
+SPAN_STANDING_M, SPAN_BODY_M = 0.45, 0.15
 #: Lying: at most this long and this high.
 SPAN_LYING_M, TOP_LYING_M = 1.4, 0.7
 #: The camera sees the near surface: the body's middle lies this far on along the ray.
 PUSH_M = 0.10
+#: Two body-like clusters in one gate whose middles' distances from it differ
+#: by less than this: neither is taken (furniture nearer a word 0.6 m off than
+#: its robot). With `SPAN_BODY_M`, offline: wrong finds 8 -> 2 of 1,174 in
+#: view, finds 1,113 -> 1,102, false finds out of view 1 -> 0 of 1,458.
+AMBIGUOUS_M = 0.5
 #: The points searched reach this far past the gate: a body's whole width.
 MEMBER_M = 0.40
 #: Under this is the floor (its noise 3 cm at 3 m); a found body's own points
@@ -58,67 +65,87 @@ def shape_for(down: bool, dead: bool) -> str:
 def _body_like(q: np.ndarray, shape: str) -> bool:
   span = float((np.percentile(q[:, :2], 95, axis=0) - np.percentile(q[:, :2], 5, axis=0)).max())
   top = float(np.percentile(q[:, 2], 98))
-  standing = span <= SPAN_STANDING_M and top >= TOP_STANDING_M
+  standing = SPAN_BODY_M <= span <= SPAN_STANDING_M and top >= TOP_STANDING_M
   lying = span <= SPAN_LYING_M and top <= TOP_LYING_M
   return {"standing": standing, "lying": lying, "either": standing or lying}[shape]
 
 
-def _nearest(p: np.ndarray, gate, radius: float, shape: str, voxel: float):
-  """The body-like cluster of `p` (joined in `voxel` cells, 26-connected:
-  two cells reach 0.14 m, so a body nearer a wall, side on, joins it and is
-  found nowhere) whose middle is
-  nearest `gate` within `radius`: its middle, its points' cells and the
-  cells' origin, or None."""
+def _clusters(points: np.ndarray, gate, radius: float, shape: str) -> list[tuple[float, np.ndarray, np.ndarray]]:
+  """Every body-like cluster among `points` (at a body's heights, joined in
+  `VOXEL_M` cells, 26-connected: two cells reach 0.14 m, so a body nearer a
+  wall, side on, joins it and is found nowhere) whose middle lies within
+  `radius` of `gate`, nearest first: its distance, its placement (its middle,
+  the near surface pushed on along the ray) and which rows of `points` are
+  its own -- every point from `FOOT_Z` to `Z_HI` over its cells or the cells
+  beside them, never a disc's."""
+  if not len(points):
+    return []
+  band = (points[:, 2] >= Z_LO) & (points[:, 2] <= Z_HI)
+  near = band & (np.hypot(points[:, 0] - gate[0], points[:, 1] - gate[1]) <= radius + MEMBER_M)
+  p = points[near]
+  if len(p) < MIN_POINTS:
+    return []
   o = p.min(axis=0)
-  idx = np.floor((p - o) / voxel).astype(np.int64)
+  idx = np.floor((p - o) / VOXEL_M).astype(np.int64)
   grid = np.zeros(idx.max(axis=0) + 1, bool)
   grid[idx[:, 0], idx[:, 1], idx[:, 2]] = True
   lab, n = ndimage.label(grid, structure=np.ones((3, 3, 3)))
   of = lab[idx[:, 0], idx[:, 1], idx[:, 2]]
   counts = np.bincount(of, minlength=n + 1)
-  best, best_d = None, math.inf
+  at = np.floor((points[:, :2] - o[:2]) / VOXEL_M).astype(np.int64) + 1
+  tall = (points[:, 2] >= FOOT_Z) & (points[:, 2] <= Z_HI) & (at >= 0).all(axis=1)
+  found = []
   for k in np.flatnonzero(counts >= MIN_POINTS):
     if k == 0:
       continue
     q = p[of == k]
     mid = np.median(q[:, :2], axis=0)
     d = math.hypot(mid[0] - gate[0], mid[1] - gate[1])
-    if d <= radius and d < best_d and _body_like(q, shape):
-      best, best_d = (mid, idx[of == k, :2], o), d
-  return best
+    if d > radius or not _body_like(q, shape):
+      continue
+    cells = idx[of == k, :2]
+    cols = np.zeros(cells.max(axis=0) + 3, bool)
+    cols[cells[:, 0] + 1, cells[:, 1] + 1] = True
+    cols = ndimage.binary_dilation(cols, structure=np.ones((3, 3), bool))
+    inside = tall & (at[:, 0] < cols.shape[0]) & (at[:, 1] < cols.shape[1])
+    members = np.zeros(len(points), bool)
+    members[inside] = cols[at[inside, 0], at[inside, 1]]
+    found.append((d, mid + PUSH_M * mid / max(1e-6, float(np.hypot(*mid))), members))
+  return sorted(found, key=lambda f: f[0])
 
 
 def find(points: np.ndarray, gate: tuple[float, float], radius: float,
-         shape: str = "standing") -> tuple[np.ndarray, np.ndarray] | None:
+         shape: str = "standing") -> tuple[np.ndarray | None, np.ndarray] | None:
   """The body nearest `gate` among `points` -- the robot frame (x ahead, y
   left, z over the floor), every pixel the part returned -- whose middle
-  lies within `radius` of it, of the `shape` its word says (`SHAPES`):
-  joined in `VOXEL_M` cells. Returns its
-  placement (x, y) and which rows of `points` are its own -- every point
-  from `FOOT_Z` to `Z_HI` over its cells or the cells beside them, never a
-  disc's -- or None."""
-  if not len(points):
+  lies within `radius` of it, of the `shape` its word says (`SHAPES`), by
+  `AMBIGUOUS_M` nearer than any other (`_clusters`): its placement (x, y)
+  and which rows of `points` are its own; or, two alike, no placement (None)
+  and the rows of each; or None."""
+  found = _clusters(points, gate, radius, shape)
+  if not found:
     return None
-  band = (points[:, 2] >= Z_LO) & (points[:, 2] <= Z_HI)
-  near = band & (np.hypot(points[:, 0] - gate[0], points[:, 1] - gate[1]) <= radius + MEMBER_M)
-  p = points[near]
-  if len(p) < MIN_POINTS:
-    return None
-  got = _nearest(p, gate, radius, shape, VOXEL_M)
-  if got is None:
-    return None
-  mid, cells, o = got
-  place = mid + PUSH_M * mid / max(1e-6, float(np.hypot(*mid)))
-  # ...its own: over its cells and the ring beside them, feet to head
-  cols = np.zeros(cells.max(axis=0) + 3, bool)
-  cols[cells[:, 0] + 1, cells[:, 1] + 1] = True
-  cols = ndimage.binary_dilation(cols, structure=np.ones((3, 3), bool))
-  at = np.floor((points[:, :2] - o[:2]) / VOXEL_M).astype(np.int64) + 1
-  inside = ((points[:, 2] >= FOOT_Z) & (points[:, 2] <= Z_HI) & (at >= 0).all(axis=1)
-            & (at[:, 0] < cols.shape[0]) & (at[:, 1] < cols.shape[1]))
-  members = np.zeros(len(points), bool)
-  members[inside] = cols[at[inside, 0], at[inside, 1]]
-  return place, members
+  alike = [f for f in found if f[0] - found[0][0] < AMBIGUOUS_M]
+  if len(alike) > 1:
+    return None, np.logical_or.reduce([f[2] for f in alike])
+  return found[0][1], found[0][2]
+
+
+def bodies(points: np.ndarray, gate: tuple[float, float], radius: float) -> list[tuple[np.ndarray, np.ndarray]]:
+  """Every body standing or lying among `points` within `radius` of `gate`:
+  (placement, its rows) each, nearest first."""
+  return [(place, members) for _, place, members in _clusters(points, gate, radius, "either")]
+
+
+#: How far from the word of a robot UNACCOUNTED (its word said it was down
+#: since it was last seen, and its gate found nobody) a body is looked for,
+#: on floor this robot's map holds free (`HumanoidMission._found_peers`): a
+#: fall moves a body 0.7 m, and both beliefs' drifts add to it.
+REANCHOR_M = 3.0
+#: ...and how many frames running one such body, alone, must persist --
+#: each within `REANCHOR_HOLD_M` of the last and `REANCHOR_GAP_S` after it --
+#: to re-anchor its track, with one robot alone unaccounted.
+REANCHOR_FRAMES, REANCHOR_HOLD_M, REANCHOR_GAP_S = 3, 0.3, 1.0
 
 
 #: The gate round where a robot never yet seen should be: its word alone,
@@ -147,9 +174,10 @@ class PeerTrack:
   (`word_then`) -- so the OFFSET between where it was seen and where it says
   it was, carried onto what it says now, places it between sightings -- how
   far this robot had walked then (`walked_then`) and its own corrections
-  then (`corrected_then`). `loose`: the gate as wide as an unseen robot's
-  until it is seen again (its word said it was down: a fall moves the body,
-  never its belief)."""
+  then (`corrected_then`), and its own falls then (`falls_then`). `loose`:
+  the gate as wide as an unseen robot's until it is seen again (its word
+  said it was down, or this robot fell: a fall moves the body, never its
+  belief)."""
   t: float | None = None
   at: tuple[float, float] | None = None
   word_then: tuple[float, float] | None = None
@@ -157,6 +185,8 @@ class PeerTrack:
   corrected_then: tuple[float, float, float] = (0.0, 0.0, 0.0)
   last_word: tuple[float, float] | None = None
   loose: bool = False
+  falls_then: int = 0
+  cand: tuple | None = None
 
   def offset(self) -> tuple[float, float]:
     if self.at is None or self.word_then is None:
@@ -175,10 +205,12 @@ class PeerTrack:
     moved = math.dist(word, self.word_then) + abs(walked - self.walked_then)
     return min(GATE_UNSEEN_M, GATE_SEEN_M + DOUBT_PER_M * moved)
 
-  def heard(self, word, corrected, standing: bool = True) -> None:
+  def heard(self, word, corrected, standing: bool = True, falls: int = 0) -> None:
     """What its word says now, before a frame is searched: a jump of its
-    belief or of this robot's own drops the offset; a word that it is down
-    loosens the gate until it is seen again."""
+    belief or of this robot's own drops the offset; a word that it is down,
+    or a fall of this robot's own since the sighting (`falls`, its count: a
+    fall moves its body and not its belief), loosens the gate until it is
+    seen again."""
     word = (float(word[0]), float(word[1]))
     c = tuple(float(v) for v in corrected)
     jumped = self.last_word is not None and math.dist(word, self.last_word) > WORD_JUMP_M
@@ -187,24 +219,39 @@ class PeerTrack:
                                     or abs(math.remainder(d[2], math.tau)) > BELIEF_JUMP_RAD)
     if jumped or mine:
       self.at = self.word_then = None
-    if not standing:
+    if not standing or falls > self.falls_then:
       self.loose = True
     self.last_word = word
 
-  def saw(self, t: float, at, word, walked: float, corrected=(0.0, 0.0, 0.0)) -> None:
-    self.t, self.at = t, (float(at[0]), float(at[1]))
+  def saw(self, t: float, at, word, walked: float, corrected=(0.0, 0.0, 0.0), falls: int = 0) -> None:
+    self.t, self.at, self.falls_then = t, (float(at[0]), float(at[1])), int(falls)
     self.word_then, self.walked_then = (float(word[0]), float(word[1])), float(walked)
     self.corrected_then = tuple(float(v) for v in corrected)
-    self.loose = False
+    self.loose, self.cand = False, None
+
+  def candidate(self, t: float, at, word, walked: float, corrected, falls: int) -> bool:
+    """One body alone near its word, unaccounted (`REANCHOR_*`): seen so
+    `REANCHOR_FRAMES` frames running, the track learns from it (True)."""
+    at = (float(at[0]), float(at[1]))
+    n = 1
+    if self.cand is not None and t - self.cand[0] <= REANCHOR_GAP_S and math.dist(at, self.cand[1]) <= REANCHOR_HOLD_M:
+      n = self.cand[2] + 1
+    self.cand = (float(t), at, n)
+    if n < REANCHOR_FRAMES:
+      return False
+    self.saw(t, at, word, walked, corrected, falls)
+    return True
 
   def kept(self) -> list:
     return [self.t, None if self.at is None else list(self.at),
             None if self.word_then is None else list(self.word_then), self.walked_then,
-            list(self.corrected_then), None if self.last_word is None else list(self.last_word), self.loose]
+            list(self.corrected_then), None if self.last_word is None else list(self.last_word), self.loose,
+            self.falls_then, None if self.cand is None else [self.cand[0], list(self.cand[1]), self.cand[2]]]
 
   @classmethod
   def back(cls, kept: list) -> "PeerTrack":
-    t, at, word, walked, corrected, last, loose = kept
+    t, at, word, walked, corrected, last, loose, falls, cand = kept
     return cls(t=t, at=None if at is None else tuple(at), word_then=None if word is None else tuple(word),
                walked_then=float(walked), corrected_then=tuple(corrected),
-               last_word=None if last is None else tuple(last), loose=bool(loose))
+               last_word=None if last is None else tuple(last), loose=bool(loose), falls_then=int(falls),
+               cand=None if cand is None else (float(cand[0]), tuple(cand[1]), int(cand[2])))

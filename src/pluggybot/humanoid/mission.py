@@ -65,7 +65,8 @@ from pluggybot.perception import eye_frames
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
-from pluggybot.perception.peers import FOOT_Z, PLUGGED_KEEP_M, Z_HI, PeerTrack, find, shape_for
+from pluggybot.perception.peers import (FOOT_Z, PLUGGED_KEEP_M, REANCHOR_M, Z_HI, PeerTrack, bodies, find,
+                                       shape_for)
 from pluggybot.robot import FIRST, RobotHandle
 
 STILL = (0.0, 0.0, 0.0)
@@ -639,6 +640,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: (`_found_peers`, `perception.peers.PeerTrack`): where it was last seen
     #: and what its word said then, which places it between sightings.
     self.peer_tracks: dict[str, PeerTrack] = {}
+    #: ...and the frames in which two bodies alike shared a gate (a count the
+    #: judge reads; it decides nothing)
+    self.peer_ambiguities = 0
     self.root = root
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
@@ -1999,56 +2003,84 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def _found_peers(self, frame: DepthFrame, t: float) -> DepthFrame:
     """WITH NO LIDAR, THE OTHER ROBOT IS FOUND IN THE DEPTH, NEVER NAMED BY THE
-    SIM (#837 lane B; `perception.peers`): a levelled frame's points are the
-    part's, every pixel with no owner, and each other robot is looked for
-    where its WORD (`KeepClear.word`, its believed pose over the network) puts
-    it, carried by the offset its last sighting taught (`PeerTrack`); found,
-    its points leave the frame's for its peer channel (`peers`, by root in
-    `peer_roots`) -- out of the map and the layer, into the drive -- and the
-    sighting is kept -- ⚠ taught only by a frame taken on its feet and
-    level (`maps`' rule), split all the same. ⚠ The gate is as wide as an unseen robot's
-    (`peers.GATE_UNSEEN_M`) while the word says it is not standing: a fall moves the
-    body and not its belief. ⚠ The offset goes when either belief jumps: this
-    robot's (`odo.corrected`, `KNEE_JUMP_M`) or the other's (its word moving
-    more than a walk could in a frame, `WORD_JUMP_M`). With the LIDAR, or
-    alone, the frame as it was."""
+    SIM (#837 lane B; `perception.peers`; docs/SimNotes.md, "The other robot
+    by camera"): a levelled frame's points are the part's, every pixel with no
+    owner, and each other robot is looked for where its WORD (`KeepClear.word`,
+    its believed pose over the network) puts it, carried by the offset its
+    last sighting taught (`PeerTrack`); found, its points leave the frame's
+    for its peer channel (`peers`, by root in `peer_roots`) -- out of the map
+    and the layer, into the drive -- and the sighting is kept, ⚠ taught only
+    by a frame taken on its feet and level (`maps`' rule). ⚠ What is kept off
+    the map unseen goes to the drive with root "": two bodies alike in one
+    gate (`AMBIGUOUS_M`, counted in `peer_ambiguities`), a robot plugged in
+    pressed to its station (`PLUGGED_KEEP_M`), and while a robot is
+    UNACCOUNTED -- its word said it was down, or this robot fell, since it was
+    last seen, and its gate found nobody -- every body near its word on floor
+    the map holds free (`REANCHOR_M`); one alone, with one robot alone
+    unaccounted, `REANCHOR_FRAMES` running, re-anchors its track. ⚠ The offset
+    goes when either belief jumps: this robot's (`odo.corrected`) or the
+    other's (its word moving more than a walk could in a frame,
+    `WORD_JUMP_M`). With the LIDAR, or alone, the frame as it was."""
     if self.sensors == "lidar" or not self.others or not len(frame.points):
       return frame
     x, y, th = self.pose
     c, s = math.cos(th), math.sin(th)
-    # ...a sighting teaches the offset only from a frame the map would take
+
+    def on_map(px, py):
+      return x + c * px - s * py, y + s * px + c * py
+
     learn = self.legs != "getup" and self.level()
     pts = frame.points
     taken = np.zeros(len(pts), bool)
-    found, roots = [], []
+    found, roots, unaccounted = [], [], []
     corrected = np.array(self.odo.corrected, dtype=float)
+
+    def take(rows, root):
+      taken[rows] = True
+      found.append(pts[rows])
+      roots.extend([root] * len(rows))
+
     for kc in self._bodies():
       if not kc.root or kc.word is None:
         continue
       track = self.peer_tracks.setdefault(kc.root, PeerTrack())
-      track.heard(kc.word, corrected, standing=not (kc.down or kc.dead))
+      track.heard(kc.word, corrected, standing=not (kc.down or kc.dead), falls=self.falls)
       gx, gy = track.place(kc.word)
       gate = (c * (gx - x) + s * (gy - y), -s * (gx - x) + c * (gy - y))
-      radius = track.radius(kc.word, self.walked_m)
       free = np.flatnonzero(~taken)
-      got = find(pts[free], gate, radius, shape_for(bool(kc.down), bool(kc.dead)))
+      got = find(pts[free], gate, track.radius(kc.word, self.walked_m), shape_for(bool(kc.down), bool(kc.dead)))
       if got is None and kc.plugged is not None:
-        # ...pressed to the station: its own all the same, unseen (root "")
         q = pts[free]
-        mine = ((np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= PLUGGED_KEEP_M)
-                & (q[:, 2] >= FOOT_Z) & (q[:, 2] <= Z_HI))
-        root = ""
+        take(free[(np.hypot(q[:, 0] - gate[0], q[:, 1] - gate[1]) <= PLUGGED_KEEP_M)
+                  & (q[:, 2] >= FOOT_Z) & (q[:, 2] <= Z_HI)], "")
       elif got is None:
-        continue
+        if track.loose:
+          unaccounted.append((kc, track, gate))
+      elif got[0] is None:
+        self.peer_ambiguities += 1
+        take(free[got[1]], "")
       else:
-        (px, py), mine = got
-        root = kc.root
         if learn:
-          track.saw(t, (x + c * px - s * py, y + s * px + c * py), kc.word, self.walked_m, corrected)
-      rows = free[mine]
-      taken[rows] = True
-      found.append(pts[rows])
-      roots += [root] * len(rows)
+          track.saw(t, on_map(*got[0]), kc.word, self.walked_m, corrected, self.falls)
+        take(free[got[1]], kc.root)
+    blobs = {}
+    for kc, track, gate in unaccounted:
+      free = np.flatnonzero(~taken)
+      for place, mine in bodies(pts[free], gate, REANCHOR_M):
+        at = on_map(*place)
+        ix, iy = self.grid.world_to_cell(*at)
+        rows_n, cols_n = self.grid.grid.shape
+        if 0 <= ix < cols_n and 0 <= iy < rows_n and self.grid.grid[iy, ix] > OCC_THRESH:
+          continue
+        blobs[(round(at[0], 3), round(at[1], 3))] = free[mine]
+    for rows in blobs.values():
+      take(rows, "")
+    if len(unaccounted) == 1:
+      kc, track, _ = unaccounted[0]
+      if len(blobs) == 1 and learn:
+        track.candidate(t, next(iter(blobs)), kc.word, self.walked_m, corrected, self.falls)
+      else:
+        track.cand = None
     if not found:
       return frame
     return DepthFrame(z=frame.z, points=pts[~taken], self_fraction=frame.self_fraction,
