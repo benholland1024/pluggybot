@@ -2516,9 +2516,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def _old_walls(self) -> np.ndarray:
     """The walls its D435 laid that a frame last hit more than `FRESH_M` of
-    walk back: OLD, evidence to a doubting plan; the layer's never."""
+    walk back: OLD, evidence to a doubting plan; the layer's never -- the
+    layer the planner reads (`_plan_low`: in a placing window, the fall's)."""
     return ((self.grid.grid > OCC_THRESH) & (self.wall_walk < self.walked_m - FRESH_M)
-            & ~(self.low > LOW_OCC))
+            & ~(self._plan_low() > LOW_OCC))
 
   def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """`Navigator._doubted_costs`: with no LIDAR, its old walls

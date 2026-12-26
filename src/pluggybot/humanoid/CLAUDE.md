@@ -823,7 +823,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   by default** (`HumanoidMission.fix_keeps` `floor`, `FIX_KEEPS`;
   `keep_map`; SimNotes, "A station's fix keeps the camera robot's map"):
   its floor sure at most `KEPT_FLOOR` (-1.0), every wall and the low
-  layer's back to unseen. Seeing 3 m, a robot whose map was dropped walked
+  layer's back to unseen: the layer's obstacles go as at a dropped fix, and
+  the knee's and the arms' memories stay as at a dropped fix. Seeing 3 m, a
+  robot whose map was dropped walked
   the long way round after every charge (`drop`), and one that kept it as
   it `lies` walked the long way home once, its doors cut by walls two
   beliefs laid (missing home in 6 of 20 one-lap draws against drop's 2).
@@ -831,10 +833,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   1627, lies 1417; home 19 of 20 as drop). ⚠ A wall it forgot and has not
   seen since reads as a gap between kept floors: a walk past one can plan
   through it until it sees it (lap 2's shop walk, 168 s against drop's
-  108). ⚠ The scripts' `--keep` defaults to the robot's own
+  108). ⚠ Nothing explores by itself after one (`floorExplored` stays
+  true); a decided `explore` finds a frontier at every forgotten wall and
+  walks to them, each laid again as it is seen (drop left the whole house
+  frontier). ⚠ The scripts' `--keep` defaults to the robot's own
   (`test_long_flight.py`). ⚠ Only on axes taught BEFORE the fix that keep
-  through it, a move
-  up to `KEEP_FIX_MAX_M` (0.5 m; 2 of 114 measured dock fixes past it) and a
+  through it, a move up to `KEEP_FIX_MAX_M` (0.5 m; 2 of 114 measured dock fixes past it) and a
   turn under `KEEP_FIX_MAX_RAD` (2 deg; dock turns measured 0.0-1.2): the
   map is never turned nor moved. ⚠ The lost search's fix, one past a bound,
   on axes untaught or forgotten, and every fix under the LIDAR drop it as

@@ -256,12 +256,15 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   laid at the belief the get-up moved, every wall seen went in twice
   (450-1,000 cells a fall until a fix dropped the map). ⚠ The planner's
   layer is laid through it for the front stop, but planned over as the fall
-  left it (`_plan_low`), and put back so as the window closes
-  (`_placing_low`, kept with the window): left as laid, a line 0.30 m off a
-  wall walled a robot in past the halo escape, and its charge and search
-  gave up (c73-headfall). ⚠ What the layer learnt in the window goes at the
-  close, whatever closed it; the next frames lay again only what is in
-  view.
+  left it (`_plan_low`, a doubting plan's `_old_walls` too), and put back
+  so as the window closes (`_placing_low`, kept with the window): left as
+  laid, a line 0.30 m off a wall walled a robot in past the halo escape,
+  and its charge and search gave up (c73-headfall). ⚠ What the layer learnt
+  in the window goes at the close, whatever closed it; the next frames lay
+  again only what is in view. ⚠ So an obstacle first laid in the window
+  stops the walk and the plan comes back through it, until the window's
+  bound (`placing.BOUND_S` 60 s or `BOUND_M` 10 m walked) or the walk's own
+  `STAGNATION_S` (10 s, no map growth while the fold is held) ends it.
 - ⚠ **A window's wall point stands above the frame's OWN floor, never above
   the IMU's level** (`placing.above_floor`, in `_placing_step` alone): a
   get-up leaves the attitude 1.5-3 deg off, the floor 2-4 m out then reads in

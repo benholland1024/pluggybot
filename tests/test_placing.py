@@ -362,6 +362,15 @@ def test_the_layer_laid_in_a_window_is_put_back_as_the_fall_left_it(mi, monkeypa
   hit = np.argwhere(new)[0]
   assert np.array_equal(mi._planning_grid(), plan) and plan[tuple(hit)] < 2.5
   assert mi._planning_at(*_cell_middle(mi, hit)) == plan[tuple(hit)]
+  # ...and so does a doubting plan (C73's review): an old wall under what
+  # the window laid is still evidence, one under the fall's layer never
+  old_at = (tuple(hit), (1, 1))
+  for c in old_at:
+    mi.grid.grid[c], mi.wall_walk[c] = 3.0, mi.walked_m - 10.0
+  old = mi._old_walls()
+  assert old[tuple(hit)] and not old[1, 1]
+  for c in old_at:
+    mi.grid.grid[c] = 0.0
   mi._close_placing("placed")
   want = np.zeros_like(mi.low)
   want[left] = 3.0
