@@ -542,6 +542,8 @@ def main() -> None:
     for j in jobs:
       print(_job(j), flush=True)
     return
+  from pluggybot.batch import watched
+  watched()
   with mp.get_context("spawn").Pool(args.jobs, maxtasksperchild=1) as pool:
     for p in pool.imap_unordered(_job, jobs):
       print(p, flush=True)
