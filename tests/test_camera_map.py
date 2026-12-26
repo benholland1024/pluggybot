@@ -546,3 +546,32 @@ def test_on_a_diagonal_the_short_ray_frees_no_corner_of_the_unsure_points_cell(m
   for _ in range(5):
     m._fold_map(np.vstack([floor, box]))
   assert g.grid[cy, cx] == 4.0
+
+
+def test_a_walls_base_read_under_its_floor_ends_its_bearing_on_the_wall_a_cell_or_less_behind(mi, monkeypatch):
+  """A bearing whose nearest return from `LOW_MIN_Z` up is under its wall
+  floor -- a wall's base, read 0.12 m high 2.5 m out at the sheet's figure
+  -- ends on its nearest wall point when that lies a grid cell or less
+  behind, and the wall is laid there; one further behind is not reached:
+  the ray ends short of the base, laying nothing."""
+  m = mi
+  eye, axis = m._eye_axis()
+  flat = math.hypot(axis[0], axis[1])
+  ux, uy = axis[0] / flat, axis[1] / flat
+
+  def at(ahead: float, h: float) -> np.ndarray:
+    return np.array([[eye[0] + ahead * ux - dy * uy, eye[1] + ahead * uy + dy * ux, h] for dy in (-0.01, 0.0, 0.01)])
+
+  ahead = (2.5 - (0.12 - eye[2]) * axis[2]) / flat
+  floor = _fan(0.6, ahead - 0.05, eye=tuple(eye[:2]), deg=0.4, step=0.01)
+  monkeypatch.setattr(m.depth, "noise_k", SHEET_K)
+  laid = {}
+  for gap in (0.03, 0.12):
+    m.grid.grid[...] = 0.0
+    base, face = at(ahead, 0.12), np.vstack([at(ahead + gap, h) for h in (0.4, 0.6, 0.8)])
+    assert (wall_floor(base, eye, axis, SHEET_K) > 0.12).all()
+    assert (wall_floor(face, eye, axis, SHEET_K) < face[:, 2]).all()
+    for _ in range(3):
+      m._fold_map(np.vstack([floor, base, face]))
+    laid[gap] = bool(m.grid.grid[_cell(m, float(face[1, 0]), float(face[1, 1]))] > OCC_THRESH)
+  assert laid == {0.03: True, 0.12: False}

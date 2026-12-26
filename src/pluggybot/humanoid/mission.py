@@ -2546,9 +2546,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     key = np.where(over, r, np.where(walled[inv], np.inf, -r))
     order = np.lexsort((key, inv))
     pick = order[np.unique(inv[order], return_index=True)[1]]
+    short = over[pick] & ~band[pick]
+    # ...but a wall's own base read under its floor is no reason to lay none:
+    # the bearing's nearest wall point a cell or less behind it is its end
+    order = np.lexsort((np.where(band, r, np.inf), inv))
+    face = order[np.unique(inv[order], return_index=True)[1]]
+    base = short & band[face] & (r[face] - r[pick] <= self.grid.resolution)
+    pick = np.where(base, face, pick)
+    short &= ~base
     # ...a cell's diagonal short: its free stretch ends on its last sample,
     # and one cell's side back from a far corner on a diagonal is that cell
-    short = over[pick] & ~band[pick]
     back = math.sqrt(2.0) * self.grid.resolution
     hit = self.grid.update(self.pose, a[pick], np.where(short, r[pick] - back, r[pick]),
                            math.inf, origin=(ex, ey), free_from=near[inv[pick]], graze_m=GRAZE_M,
