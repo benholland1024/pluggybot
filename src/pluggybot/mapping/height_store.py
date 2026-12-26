@@ -63,8 +63,8 @@ class HeightStore:
     if only_old and wall_walk is not None:
       keep &= wall_walk.flat[cells] < walked_m - fresh_m
     voted = cells[keep]
-    g.grid.flat[voted] -= vote
-    np.clip(g.grid, -5.0, 5.0, out=g.grid)
+    # ...the voted cells alone (a pass over the served house's grid is a millisecond a frame)
+    g.grid.flat[voted] = np.maximum(g.grid.flat[voted] - vote, -5.0)
     return voted
 
   def forget(self) -> None:
