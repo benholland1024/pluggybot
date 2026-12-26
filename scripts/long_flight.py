@@ -46,7 +46,10 @@ times on one kept map, `--restart-after I` saves the world after leg I and
 carries on from the save in a world built afresh (#837 lane C, task 4), and
 `--keep HOW` says what a camera robot's dock fix does with its map
 (`HumanoidMission.fix_keeps`, `mapping.kept.KEEPS`; `.keep-HOW` in the name
-past `drop`; each kept fix's `belief` row carries `mapKept`).
+past `drop`; each kept fix's `belief` row carries `mapKept`), and `--chain b`
+flies the second chain (`CHAINS`: held out, other routes' ends, the
+facility's station; `.chain-b` at the name's end, `chain` in the head;
+never with `--fall`, whose places are chain a's walks).
 
     MUJOCO_GL=osmesa uv run python scripts/long_flight.py --arm lidar cameras --k 0 1 2 --jobs 6 --out DIR
     uv run python scripts/long_flight.py --score DIR
@@ -85,6 +88,22 @@ LEGS = (
   ("walk", "s_park"),            # the park, (0.0, -15.0)
   ("walk", "home"),              # robot 1's start
 )
+#: The second chain (#837 lane C), HELD OUT: tuned on by nothing, flown to
+#: check what chain a showed on other routes -- the same shape, other ends,
+#: the charge at the station nearest the facility's study (the facility's).
+LEGS_B = (
+  ("explore", "e_start_1"),
+  ("walk", "s_kitchen"),               # the house's kitchen, (-8.5, 4.0)
+  ("walk", "p_workshop_from_living"),  # the house's workshop, (-7.0, -0.9)
+  ("walk", "d_room_east"),             # the living room's east door, (3.0, -4.0)
+  ("walk", "p_study_from_lobby"),      # the facility's study, (17.3, -0.9)
+  ("charge", "c_facility"),            # the station nearest, held, then the day's unplug
+  ("walk", "d_lab"),                   # the facility's lab, (24.0, 3.5)
+  ("walk", "s_shop"),                  # the mall's shop, (22.0, -21.0)
+  ("walk", "home"),                    # robot 1's start
+)
+#: The chains by name (`--chain`): `a` the one every judge so far flew.
+CHAINS = {"a": LEGS, "b": LEGS_B}
 #: A charge leg holds the plug this long before the day's unplug, sim s.
 CHARGE_HOLD_S = 120.0
 #: A walk leg's budget: stack_routes' rule (`BUDGET_S` + `BUDGET_S_M` a metre)
@@ -160,11 +179,12 @@ def _end_of(name: str) -> tuple[float, float]:
   return tuple(sr.ROUTES[name].end)
 
 
-def lapped(laps: int, charge: bool = True) -> tuple:
-  """The chain `laps` times on one kept map (`--laps`): the explore once,
-  then every later leg again from home -- with no charge leg, and so no
-  station's fix, where `charge` is False (`--no-charge`)."""
-  legs = LEGS if charge else tuple(x for x in LEGS if x[0] != "charge")
+def lapped(laps: int, charge: bool = True, chain: str = "a") -> tuple:
+  """The chain (`CHAINS`) `laps` times on one kept map (`--laps`): the
+  explore once, then every later leg again from home -- with no charge leg,
+  and so no station's fix, where `charge` is False (`--no-charge`)."""
+  legs = CHAINS[chain]
+  legs = legs if charge else tuple(x for x in legs if x[0] != "charge")
   return legs + legs[1:] * (laps - 1)
 
 
@@ -393,14 +413,15 @@ def _save_ready(lives, landing: Landing) -> list[str]:
 
 def stem(arm: str, held: str, k: int, fall: str | None = None, laps: int = 1,
          restart_after: int | None = None, charge: bool = True, head: str = "lidar",
-         keep: str = "drop") -> str:
+         keep: str = "drop", chain: str = "a") -> str:
   """A flight's files' name: `long.ARM.HELD.K`, then `.HEAD` for a head not
   the LIDAR's (#837), then `.fall-PLACE[-WAYNS]` or `.lapsN` (`nc`: no
-  charge leg; `rI`: restarted after leg I), then `.keep-HOW` past `drop`."""
+  charge leg; `rI`: restarted after leg I), then `.keep-HOW` past `drop`,
+  then `.chain-b` for chain b (the draw stays the name's fourth part)."""
   tag = (f".fall-{fall.replace(':', '-')}" if fall else "") + (f".laps{laps}" if laps > 1 else "") + ("" if charge else "nc")
   return (f"long.{arm}.{held}.{k}{'' if head == 'lidar' else '.' + head}{tag}"
           + (f"r{restart_after}" if restart_after is not None else "")
-          + ("" if keep == "drop" else f".keep-{keep}"))
+          + ("" if keep == "drop" else f".keep-{keep}") + ("" if chain == "a" else f".chain-{chain}"))
 
 
 def flight_name(arm: str, held: str, k: int, head: str = "lidar") -> str:
@@ -437,13 +458,15 @@ def _run(me, other, rec, maps, legs, given, lo, hi, shove):
 
 def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "torques",
         fall: str | None = None, laps: int = 1, restart_after: int | None = None,
-        charge: bool = True, head: str = "lidar", keep: str = "drop") -> pathlib.Path:
+        charge: bool = True, head: str = "lidar", keep: str = "drop",
+        chain: str = "a") -> pathlib.Path:
   """One flight: the trace and its maps (the module's doc); `legs` the
   first of the chain (all of them, but to try the instrument); `held` the
   planted sole's corner the cameras' odometry holds: `torques`, nearest its
   centre of pressure, or `lowest`, as before (`odometry.ANKLES`); `head` the
   head both robots wear (`--head`, #837); `keep` what a camera robot's
-  dock fix does with its map (`HumanoidMission.fix_keeps`). `fall` a
+  dock fix does with its map (`HumanoidMission.fix_keeps`); `chain` the
+  chain `legs` were cut from (`CHAINS`: its name and head). `fall` a
   place of `FALLS` the instrument fells the robot at; `restart_after` a leg
   after whose end the world is saved, built afresh and restored, as a
   served restart carries on (`continuation`: `capture`, `write`, `read`,
@@ -451,16 +474,18 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
   on from the next leg. Each `fall` row the lifecycle made is written at the
   end (`fallRow`). A fall and a restart in one flight are refused: the
   instrument's push is no part of a save, and the world built afresh would
-  have none."""
+  have none. A fall on chain b is refused too: its places are chain a's."""
   if fall and restart_after is not None:
     raise ValueError("--fall and --restart-after fly apart: the push is the instrument's, never a save's")
+  if fall and chain != "a":
+    raise ValueError(f"--fall flies chain a only: its places are chain a's walks, and chain {chain} has none")
   from pluggybot import continuation
   from pluggybot.humanoid.mission import HumanoidMission
   from pluggybot.humanoid.odometry import StanceOdometry
   StanceOdometry.held_by_torques = held == "torques"
   HumanoidMission.fix_keeps = keep
   noise = f"long/{k}"
-  name = stem(arm, held, k, fall, laps, restart_after, charge, head, keep)
+  name = stem(arm, held, k, fall, laps, restart_after, charge, head, keep, chain)
   path = out / f"{name}.trace.jsonl.gz"
   trace = sr.Trace(path)
   start = sr.STARTS[1]
@@ -476,7 +501,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                     "laps": laps, "restartAfter": restart_after, "charge": charge,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
                     **({} if head == "lidar" else {"head": head}),
-                    **({} if keep == "drop" else {"keep": keep})})
+                    **({} if keep == "drop" else {"keep": keep}),
+                    **({} if chain == "a" else {"chain": chain})})
   maps: dict = {}
   wall0 = time.time()
   fall_rows: list = []
@@ -561,18 +587,18 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
 
 
 def _job(args) -> None:
-  arm, k, out, n, held, fall, laps, restart_after, charge, head, keep = args
-  legs = lapped(laps, charge)
+  arm, k, out, n, held, fall, laps, restart_after, charge, head, keep, chain = args
+  legs = lapped(laps, charge, chain)
   path = fly(arm, k, pathlib.Path(out), legs[:n] if n else legs, held, fall, laps, restart_after, charge, head,
-             keep)
+             keep, chain)
   end = None
   with gzip.open(path, "rt") as f:
     for line in f:
       o = json.loads(line)
       if "end" in o:
         end = o["end"]
-  print(json.dumps({"arm": arm, "held": held, "k": k, "fall": fall, "laps": laps, "keep": keep, **({} if end is None else {k_: end.get(k_) for k_ in
-                                                                     ("result", "simS", "wallS", "crashed")})}),
+  print(json.dumps({"arm": arm, "held": held, "k": k, "fall": fall, "laps": laps, "keep": keep, "chain": chain,
+                    **({} if end is None else {k_: end.get(k_) for k_ in ("result", "simS", "wallS", "crashed")})}),
         flush=True)
 
 
@@ -778,19 +804,24 @@ def main() -> None:
                   help="both robots wear this head (#837): with no LIDAR, a cameras arm")
   ap.add_argument("--keep", nargs="+", default=["drop"], choices=KEEPS,
                   help="what a camera robot's dock fix does with its map (`mapping.kept.KEEPS`)")
+  ap.add_argument("--chain", default="a", choices=tuple(CHAINS),
+                  help="the chain flown (`CHAINS`): a, every judge's so far; b, held out")
   args = ap.parse_args()
   if args.score:
     score(pathlib.Path(args.score).expanduser())
     return
-  from pluggybot.batch import watched
-  watched()
   if args.out is None:
     ap.error("--out DIR")
   if args.restart_after is not None and any(args.fall):
     ap.error("--fall and --restart-after fly apart")
+  if args.chain != "a" and any(args.fall):
+    ap.error(f"--fall flies chain a only: its places are chain a's walks, and chain {args.chain} has none")
+  from pluggybot.batch import watched
+  watched()
   out = pathlib.Path(args.out).expanduser()
   out.mkdir(parents=True, exist_ok=True)
-  jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge, args.head, kp)
+  jobs = [(a, k, str(out), args.legs, h, f, args.laps, args.restart_after, not args.no_charge, args.head, kp,
+           args.chain)
           for k in args.k for f in args.fall for a in args.arm for h in args.held for kp in args.keep]
   if args.jobs <= 1:
     for j in jobs:
