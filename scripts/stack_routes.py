@@ -37,6 +37,7 @@ import hashlib
 import json
 import math
 import multiprocessing as mp
+import os
 import pathlib
 import subprocess
 import sys
@@ -450,7 +451,10 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar") -> 
                     "boundPastS": BOUND_PAST_S, "standS": STAND_S, "budgetRule": [BUDGET_S, BUDGET_S_M],
                     "sampleS": SAMPLE_S, "routesSha1": ROUTES_SHA1,
                     "samples": ["t", "tx", "ty", "tth", "bx", "by", "bth", "falls", "charging"],
-                    **({} if head == "lidar" else {"head": head})})
+                    **({} if head == "lidar" else {"head": head}),
+                    # ...and #633's spike where the environment asks for it (A58)
+                    **({"height": os.environ["PLUGGY_HEIGHT_STORE"]}
+                       if os.environ.get("PLUGGY_HEIGHT_STORE") else {})})
   wall0 = time.time()
   try:
     lives = build(arm, noise, head)
@@ -582,6 +586,8 @@ def score_trace(path: pathlib.Path) -> dict:
   row = {k: head[k] for k in ("route", "kind", "robot", "arm", "k", "commit")}
   if "head" in head:                             # ...another head than the LIDAR's (#837)
     row["head"] = head["head"]
+  if "height" in head:                           # ...#633's spike (A58)
+    row["height"] = head["height"]
   if end is None:
     # ...killed, never ended: no outcome (`_outcome`)
     row["unfinished"] = "the trace ends before its flight did"
