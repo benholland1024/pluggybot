@@ -587,8 +587,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   the steps given it before (`charge._unseen_left`: a back-off's seat is a
   look's word; a restart inside an unplug begins the count again). One step,
   the unplug's step back -- only facing its station, as it believes, within
-  `STEP_VIEW_RAD` (the creep's own turn, unseen by the belief, moves it up to
-  7 cm across) -- and its back-off only within 10 deg of straight back: a
+  `STEP_VIEW_RAD`, now or as its dock put the plug in
+  (`HumanoidMission.plugged_facing`, kept as `pluggedFacing`; B67): the creep
+  turns the body up to 18.8 deg in 25 minutes and the gyro follows most of
+  it, so by its facing now alone 4 of 12 such charges stayed plugged in; by
+  its dock's the body faces at most 10 deg and the creep's turn off the way
+  in, and the step ends up to 11 cm across. ⚠ The docked facing is the next
+  undock's alone, forgotten as that undock begins (after a failed unplug the
+  undock's turn may end short inside `CREPT_FACING_RAD`; a save inside an
+  unplug has none), by a redock and by a dock's start -- and its back-off only
+  within 10 deg of straight back: a
   back-off turned further by a look that saw the creep's turn is refused as
   before, and the hand tries from where the robot stands; every other step
   back is refused, a procedure's with its plug in too (a turn on the spot
