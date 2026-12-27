@@ -159,10 +159,59 @@ def test_with_the_lidar_or_drop_the_fix_drops_the_map(cams, monkeypatch):
     assert _fix(cams, 0.2)["dropped"], how
 
 
+def _aim(cams, station):
+  """The hand's aim by `station` against the body: its seat ahead, to its
+  left and the turn (`charge.to_seat`), and where the parked plug is
+  gripped, in the frame of its feet."""
+  from pluggybot.humanoid import charge
+  x, y, yaw = cams.pose
+  gx, gy, gz = charge.parked_grip(station)
+  c, s = math.cos(yaw), math.sin(yaw)
+  return (*charge.to_seat(cams, station), c * (gx - x) + s * (gy - y),
+          -s * (gx - x) + c * (gy - y), gz)
+
+
+@pytest.mark.parametrize("turn_deg, word", [(0.0, "kept"), (9.0, "dropped")])
+def test_the_look_after_the_unplugs_step_back_puts_the_belief_right_as_the_dock_does(
+    cams, monkeypatch, turn_deg, word):
+  # #837 (log entry 269; `HumanoidBody.fix_at_unplug`): plugged in, the creep
+  # moves the body 0.13 m and turns it 9 deg while its legs count nothing.
+  # With no LIDAR the look after the unplug's step back puts the belief right
+  # by the station through the dock's own fix -- the floor kept by its rule,
+  # dropped past its 2 deg -- and the hand is given the station where the
+  # fix put it: against the body, where the look saw it
+  mi, tag = _mapped(cams, monkeypatch, None)
+  prior = cams._station
+  seen = RackPose(prior.x + 0.2, prior.y, prior.yaw + math.radians(turn_deg))
+  was, trace = _aim(cams, seen), []
+  got = cams.fix_at_unplug(seen, trace)
+  assert trace == [{"fix": word}], trace
+  assert got is prior and math.dist(cams.pose[:2], (0.0, 0.0)) > 0.1, (got, cams.pose)
+  assert _aim(cams, got) == pytest.approx(was, abs=1e-9), "the hand's aim against the body"
+  assert (mi.places.get(tag) is None) == (word == "dropped")
+
+
+def test_a_look_after_the_step_back_that_agrees_or_under_the_lidar_moves_nothing(cams, monkeypatch):
+  # ...a look within FIX_TOL_* moves no belief and aims the hand by itself
+  # (5 cm off is 5 cm against the body); under the LIDAR its matcher followed
+  # the creep, and nothing is fixed nor said
+  from pluggybot.humanoid.body import FIX_TOL_M
+  for sensors, off, said in (("cameras", 0.5 * FIX_TOL_M, [{"fix": "none"}]), ("lidar", 0.2, [])):
+    mi, _ = _mapped(cams, monkeypatch, None)
+    monkeypatch.setattr(mi, "sensors", sensors)
+    events = len(mi.belief_events)
+    prior = cams._station
+    seen = RackPose(prior.x + off, prior.y, prior.yaw)
+    was, trace = cams.pose, []
+    assert cams.fix_at_unplug(seen, trace) is seen and trace == said, (sensors, trace)
+    assert cams.pose == was and len(mi.belief_events) == events, sensors
+
+
 def test_only_the_dock_keeps_the_map():
   # The lost search walks on at once from a belief that was lost: its fix
   # drops the map (and History says so). The code is read, as the anchor's
-  # window is (test_scan_match): `dock=True` in `anchor_at_dock` alone.
+  # window is (test_scan_match): `dock=True` in `anchor_at_dock` and the
+  # unplug's look after its step back (`fix_at_unplug`, #837) alone.
   src = pathlib.Path(__file__).resolve().parents[1] / "src/pluggybot/humanoid/body.py"
   tree = ast.parse(src.read_text())
   calls = []
@@ -174,4 +223,5 @@ def test_only_the_dock_keeps_the_map():
           dock = any(k.arg == "dock" and isinstance(k.value, ast.Constant) and k.value.value
                      for k in node.keywords)
           calls.append((fn.name, dock))
-  assert sorted(calls) == [("_near_station_routine", False), ("anchor_at_dock", True)], calls
+  assert sorted(calls) == [("_near_station_routine", False), ("anchor_at_dock", True),
+                           ("fix_at_unplug", True)], calls

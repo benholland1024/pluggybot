@@ -2544,6 +2544,24 @@ class HumanoidBody(Body):
       if self.mission.matcher is not None:
         self.mission.matcher.anchored()
 
+  def fix_at_unplug(self, seen: RackPose, trace: list) -> RackPose:
+    """With no LIDAR (#837), the look after the unplug's step back
+    (`charge._step_back_routine`) puts the belief right by the station, as
+    the dock's own fix does (`_fix_at`, `dock`: the floor kept where its rule
+    keeps it, else the map and its places dropped): plugged in, the creep
+    moved the body while its legs counted nothing, and walked off from the
+    old belief it laid a door's jamb a second time beside the first (SimNotes,
+    "The unplug's step back with no LIDAR"). The
+    station to aim the hand by: where the fix put it (`_station`, the same
+    against the body as `seen`), else `seen` -- the belief within `FIX_TOL_*`
+    -- with the fix's word in `trace`. Under the LIDAR `seen`, nothing
+    moved: its matcher followed the creep."""
+    if self.mission.sensors == "lidar":
+      return seen
+    fixed = self._fix_at(seen, dock=True)
+    trace.append({"fix": "none" if fixed is None else "dropped" if fixed["dropped"] else "kept"})
+    return seen if fixed is None else self._station
+
   def dock_hold_routine(self, seconds):
     return self.hold_routine(seconds)
 
