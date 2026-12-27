@@ -340,13 +340,20 @@ def _chain(me, rec, maps: dict, legs: tuple, given: list, lo: int = 0, hi: int |
 
 def _leg_end(me, rec, maps: dict, i: int, t0: float, result, words: str) -> None:
   """A leg's end, its map (`grid_<i>`) and the grid the planner plans on
-  (`plan_<i>`: the depth camera's low layer burned in), and the verdicts."""
+  (`plan_<i>`: the depth camera's low layer burned in), the walls a `doubt`
+  fix forgot where it holds any (`marks_<i>`: `HumanoidMission.forgotten`
+  as it stands, read without the plan's own tidy, which would move the
+  flight; a plan uses those its map holds unseen and its layer lays nothing
+  in), and the verdicts."""
   tx, ty, _ = me.body.true_pose()
   rec.trace.write(e="legEnd", i=i, t=rec.now(), simS=round(float(me.data.time) - t0, 2),
                   result=result if isinstance(result, (bool, str, type(None))) else str(result),
                   words=words, trueAt=[round(tx, 3), round(ty, 3)])
   maps[f"grid_{i}"] = me.body.grid.grid.astype(np.float32).copy()
   maps[f"plan_{i}"] = np.asarray(me.body.mission._planning_grid(), dtype=np.float32).copy()
+  marks = getattr(me.body.mission, "forgotten", None)
+  if marks is not None and marks.any():
+    maps[f"marks_{i}"] = marks.copy()
   rec.trace.write(e="counts", i=i, counts=dict(me.body.match_counts))
 
 
