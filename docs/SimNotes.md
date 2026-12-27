@@ -18230,3 +18230,89 @@ leaves a camera robot plugged in: 30 of 30 leave and arrive.
    all_threads=True)`, which dumps every thread's stack with no ptrace; one
    that calls `prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY)` lets `py-spy dump`
    attach where Yama allows only a parent (scope 1).
+
+## A step over floor it saw (issue #837, lane A, A66-A72)
+
+With no LIDAR a step's walk goes only where a D435 frame taken where the
+robot stands saw its way, and the D435 sees only about 10 degrees either side
+of the way the robot faces once turned (`STEP_VIEW_RAD`). The hand jobs
+sidestep along a counter, 90 degrees off their facing, so every such step was
+refused. A walk past that cone goes instead over floor the D435 saw before
+(`FloorMemory`, `body.seen_before`): every cell of its way out to where it
+would stop plus `STEP_WALL_M`, cut at the nearest point the memory met there,
+each cell seen free or met within `FLOOR_FREE_S` (420 s); and its pelvis's
+sweep comes no nearer than it began to a cell beside the way the memory does
+not vouch for (`_nearer_unvouched`). The hand jobs' sidesteps need floor seen
+30-300 s before, walking in. A cell is kept while the pelvis stays within
+`FLOOR_KEEP_M` of it (a counter worked along is 1.5 m long), a met word as far
+as a free one, and a met word is written free again only where a frame from
+within `KNEE_M` saw its column at the knees' height or under (from up close the
+D435 sees a counter's top alone; from further a pixel is 2.8-3.7 cm wide at the
+thing, and a 3 cm leg falls between two). A frame writes out to `FLOOR_KEEP_M`
+too, past `KNEE_M` a cell free only by its three lowest heights in view and a
+point at the knees met only from `wall_floor` up, by the told noise (log
+entries 325 to 329), which holds a met thing's outline there a cell wider (on
+`shelf checkout 1`'s folds a median of 147 more met cells beside 2,520).
+
+A met cell first counted for the knees' `KNEE_S` (60 s), how long the knees'
+memory holds the thing that stops the walk. The clear-a-table job read that
+as a refusal: the robot sees the bin standing on the floor beside the place
+once, as it turns to read the bin's tag early in the job, and waits 36 s
+before each dish (#797), so its steps toward the bin for the second plate and
+the cup came 179-256 s after that look. The bin's met word no longer counted
+and no longer cut the way, so those steps were refused whole (28 refusals
+in `a70-r1`, 14 for the plate and 14 for the cup), where the LIDAR robot's
+went in all 20 flights and in 14 stopped 0.18-0.27 m short of the bin on its
+knees' memory. Since log entry 320 a cell met only at the knees' height
+(`LOW_MIN_Z` to `KNEE_Z`) counts `FLOOR_FREE_S` too, and a walk the memory
+let go keeps its pelvis `STEP_LOW_M` off the points it met, as its knees'
+memory does while it holds them. Flown on two clear flights at home as a
+patch: every such step went or stopped "low", 0.210-0.225 m from the bin's
+wall by the truth, and nothing touched.
+
+The review of that change (#837, log entry 320's build) found three holes,
+each now closed. (1) The stop read the memory afresh at every step, so a met
+word that turned 300 s old while the walk was under way dropped out of it
+and the walk ran its whole length into the thing: the points a walk keeps
+off are now those that counted as it was judged, taken once by
+`seen_before`, held for the walk and laid from the pelvis as it goes
+(`_Room(keep=)`). (2) One met point cuts the strip, and nothing past it is
+asked, but the stop reads the third-nearest point (`STEP_NEAREST`), so with
+one or two points there the walk went on over floor nobody asked about: the
+pelvis now also keeps `STEP_LOW_M` off the point its way was cut at alone,
+however few points lie there, by `_Room`'s begun-nearer rule (the
+third-nearest rule still reads the rest). (3) The memory also keeps points
+met at the head's height (`OVER_Z` and up), and held 0.20 m off a wall was
+neared 10 cm closer than the head's own 0.30 m.
+
+A second review (log entry 327) found two more. (3) as first built called a
+cell low wherever its newest frame held no point at the head's height, but
+the D435, pitched down, sees that height only 0.19-1.1 m ahead, so a wall
+seen from further was trusted five minutes. Now a met cell counts
+`FLOOR_FREE_S` only while the memory KNOWS it low (`FloorMemory.low`): a
+frame from within `KNEE_M` met it at the knees' height with the cell's
+column at `OVER_Z` inside its picture and no point at that height or above
+within `STEP_SEEN_TOL_M` of it (at some bearing the D435 framed `OVER_Z` out
+to 1.85 m in `shelf checkout 1`'s frames, where the ring's pixels are coarser
+than a thin tall thing: from there 602 cells were made known low in 41 of
+253 folds before the ring was left out; C95's count). A frame that meets it
+from further keeps what was known, a point at the head's height within that
+tolerance unknows it, and every other met
+cell counts `KNEE_S` (a save without the flag restores none known low). And
+the held points were laid from the live belief, so a correction during the
+walk moved them against the body: they and the cut point are now laid by
+the legs' reckoning, the belief's corrections since the judgement taken
+off, as a step's own measure is.
+
+The window was 300 s until log entry 328: on six clear flights at home with
+both reviews' rules, five ended on the last carry back to the tray refused
+over floor seen free 300.8-318.5 s before, so `FLOOR_FREE_S` is 420 s. In
+two of them the check before the step's turn passed and the walk after it
+was refused, the floor having aged past the window during the turn: a walk
+now asks the memory as of that check (`_remembered(t=)`). What it gives up:
+a low thing's place is trusted for seven minutes, so the robot stops short
+of where a thing it saw has gone, and steps that long onto floor it saw free; a thing seen only from beyond 1.1 m is trusted a minute; the
+point lies where the belief put it then (1.5-4.7 cm off at the median, up
+to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
+a column whose head height something nearer hides from a frame is not
+checked for.

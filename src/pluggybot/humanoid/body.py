@@ -149,8 +149,12 @@ STEP_FRONT_M, STEP_FRONT_HALF_M = HumanoidMission.FRONT_STOP_RANGE, HumanoidMiss
 #: pelvis within `STEP_LOW_M` of what its depth camera has seen at its
 #: knees' height, remembered where its belief placed it (`mission.KNEE_Z`,
 #: `KneeMemory`: up close the camera sees none of a counter's face, and a
-#: thigh pressed on it at 0.15-0.17 m). MEASURED: the references' work spots
-#: kept 0.15 m clear of the first (the door's) and 0.05 of the second. ⚠ ONLY
+#: thigh pressed on it at 0.15-0.17 m) -- and, on a walk past its look over
+#: floor its D435 saw before, of what that memory met (`FloorMemory`,
+#: `seen_before`: the knees' forget in `KNEE_S`, and the clear's bin, seen
+#: once, stood 0.09-0.13 m past where its walks would stop). MEASURED: the
+#: references' work spots kept 0.15 m clear of the first (the door's) and
+#: 0.05 of the second. ⚠ ONLY
 #: WHAT LIES AHEAD ALONG ITS WAY, AND BEGUN NEARER, IT MAY GO BUT NO NEARER
 #: THAN `STEP_NEARER_M` LESS THAN IT BEGAN: a sideways step along a counter's
 #: face or a wall goes on.
@@ -237,7 +241,9 @@ STEP_FACE_RAD = 0.15
 #: hand-over had moved it (#837's review). ⚠ BUT ONE OVER FLOOR ITS D435 SAW
 #: BEFORE GOES (`seen_before`, `FloorMemory`): every cell of its way out to
 #: where it would stop plus `STEP_WALL_M`, short of what it met there, seen
-#: free within `FLOOR_FREE_S` or met within `KNEE_S` -- never for a step the
+#: free or met within `FLOOR_FREE_S` (a met cell it does not know low,
+#: `KNEE_S`), its walk kept `STEP_LOW_M` off what it met as it was judged and
+#: off the point its way was cut at, laid by its legs (`_Room`) -- never for a step the
 #: unplug asks, nor with its plug in (`_past_look`). The hand jobs sidestep
 #: along a counter on floor seen walking in (SimNotes, "A step over floor
 #: it saw").
@@ -405,7 +411,7 @@ def unseen_along(pic, origin, ux: float, uy: float, reach: float,
 
 def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, pose, corrected,
                 t: float, pelvis=(0.0, 0.0), half: float = STEP_SEEN_HALF_M,
-                own: float = STEP_OWN_M) -> float | None:
+                own: float = STEP_OWN_M, keep: dict | None = None) -> float | None:
   """`unseen_along`'s rule over the floor its D435 saw before (#837;
   `FloorMemory`, `FLOOR_FREE_S`): its way's cells out to `walk` m (where
   its walk would stop) and `STEP_WALL_M`, short of the nearest point there
@@ -415,25 +421,31 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
   cell that does not lies, m -- else, where its pelvis's way from `pelvis`
   (its level frame) out to `walk`, or short of that point by `STEP_LOW_M`,
   comes nearer what its memory does not vouch for than it stood
-  (`_nearer_unvouched`), how far along it, m -- or None."""
+  (`_nearer_unvouched`), how far along it, m -- or None. Into `keep`, where
+  given, what the walk it judges keeps off (`_Room`): the points its memory
+  met that count (`met`) and the one its way was cut at (`cut`, or None),
+  on the floor plan of its believed world, and its odometry's corrections
+  as they stood (`corrected`)."""
   reach = walk + STEP_WALL_M
   S, cx, cy, ask = _corridor(origin, ux, uy, reach, half, own)
   x, y, yaw = (float(v) for v in pose)
   c, s = math.cos(yaw), math.sin(yaw)
   met = floor.met_points(t, corrected)
-  cut = math.inf
+  cut, at = math.inf, None
   if len(met):
     dx, dy = met[:, 0] - x, met[:, 1] - y
     rel = np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
-    cut = _nearest_along(rel, origin, ux, uy, reach, half)
+    cut, at = _nearest_along(rel, origin, ux, uy, reach, half, which=True)
     ask &= S <= cut + STEP_SEEN_CELL_M
+  if keep is not None:
+    keep.update(met=met, cut=None if at is None else met[at], corrected=np.array(corrected, dtype=float))
   if ask.any():
     cx, cy, S = cx[ask], cy[ask], S[ask]
     counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected)
     if not counts.all():
       return round(float(S[~counts].min()), 3)
-  # ...and its pelvis, kept `STEP_LOW_M` off that point by its knees' memory
-  # (`_Room`), goes no further than that short of it
+  # ...and its pelvis, kept `STEP_LOW_M` off that point (`_Room`), goes no
+  # further than that short of it
   walk = min(walk, (origin[0] - pelvis[0]) * ux + (origin[1] - pelvis[1]) * uy + cut - STEP_LOW_M)
   return _nearer_unvouched(floor, pelvis, ux, uy, walk, pose, corrected, t)
 
@@ -487,15 +499,19 @@ def _corridor(origin, ux: float, uy: float, reach: float, half: float, own: floa
   return S, cx, cy, np.hypot(cx - ox, cy - oy) > own
 
 
-def _nearest_along(p: np.ndarray, origin, ux: float, uy: float, reach: float, half: float) -> float:
+def _nearest_along(p: np.ndarray, origin, ux: float, uy: float, reach: float, half: float,
+                   which: bool = False):
   """How far along the way (`ux`, `uy`) from `origin` the nearest of the
   points `p` (the level frame) lies, out to `reach` and within `half` and a
-  cell of it either side, m; inf where none does."""
+  cell of it either side, m; inf where none does -- and, where `which`,
+  which point it is (its index, or None)."""
   ox, oy = origin
   ps = (p[:, 0] - ox) * ux + (p[:, 1] - oy) * uy
   pl = (p[:, 0] - ox) * -uy + (p[:, 1] - oy) * ux
-  there = (ps >= 0.0) & (ps <= reach) & (np.abs(pl) <= half + STEP_SEEN_CELL_M)
-  return float(ps[there].min()) if there.any() else math.inf
+  there = np.flatnonzero((ps >= 0.0) & (ps <= reach) & (np.abs(pl) <= half + STEP_SEEN_CELL_M))
+  at = None if not len(there) else int(there[np.argmin(ps[there])])
+  d = math.inf if at is None else float(ps[at])
+  return (d, at) if which else d
 
 
 class _Room:
@@ -505,11 +521,18 @@ class _Room:
   what its legs have walked since it was taken (none before the walk began,
   at `walk_t`); and what its depth camera
   has seen at its knees' height, remembered where its belief placed it
-  (`HumanoidMission.knee`), from its pelvis. Its way (`ux`, `uy`)
-  in the trunk's frame as the walk began."""
+  (`HumanoidMission.knee`), from its pelvis -- on a walk its memory of the
+  floor let go past its look (`keep`, `seen_before`'s), with what that
+  memory met and counted as the walk was judged, held for the walk and laid
+  from its pelvis as its legs have carried it since (the belief less the
+  corrections made to it since, as `HumanoidBody._by_legs`), and the one
+  point its way was cut at, kept off alone. Its way (`ux`, `uy`) in the
+  trunk's frame as the walk began."""
 
-  def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float) -> None:
+  def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float,
+               keep: dict | None = None) -> None:
     self.mi, self.ux, self.uy, self.since, self.walk_t = mission, ux, uy, since, walk_t
+    self.keep = keep
     self.began: dict[str, float] = {}
     #: the newest scan's time, and how far the walk had gone as it came
     #: (one taken before the walk began, at `walk_t`: none); and its points,
@@ -549,19 +572,62 @@ class _Room:
         # ...with no LIDAR what its D435 saw at its head's height (#837)
         by = "wall" if self.mi.sensors == "lidar" or self.mi.net else "head"
         return {"by": by, "m": round(now, 3), "keepM": STEP_WALL_M, "room": self}
-    pts = self.mi.knee.near(self.mi.pose, self.mi.odo.corrected)
-    now, then = _ahead_of(pts, self.ux, self.uy, 0.0, carry)
+    now, then = _ahead_of(self._low(), self.ux, self.uy, 0.0, carry)
     if self._nearer("low", now, then, STEP_LOW_M):
       return {"by": "low", "m": round(now, 3), "keepM": STEP_LOW_M, "room": self}
+    # ...and on a walk its floor memory let go, the point its way was cut at,
+    # however few lie there: never past what its memory was asked for
+    now, then = self._cut(carry)
+    if self._nearer("cut", now, then, STEP_LOW_M):
+      return {"by": "low", "m": round(now, 3), "keepM": STEP_LOW_M, "room": self}
     return None
+
+  @property
+  def remembered(self) -> bool:
+    """Whether its walk is one its floor memory let go past its look."""
+    return self.keep is not None
 
   def now(self, by: str) -> float:
     """How near what it kept off by `by` stands now, m, ahead along its
     way: its stride's carry and its settle walked (off the scans its settle
     took, and the knees' memory as its legs carried it)."""
-    pts = (self._wall() if by in ("wall", "head")
-           else self.mi.knee.near(self.mi.pose, self.mi.odo.corrected))
-    return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
+    if by in ("wall", "head"):
+      pts = self._wall()
+      return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
+    return min(_ahead_of(self._low(), self.ux, self.uy, 0.0, 0.0)[0], self._cut(0.0)[0])
+
+  def _laid(self, pts: np.ndarray) -> np.ndarray:
+    """Floor points of its believed world as its walk was judged (n, 2),
+    from its pelvis along its heading now, by its legs' reckoning since: a
+    correction of the belief meanwhile moves none of them against its body."""
+    d = self.mi.odo.corrected - self.keep["corrected"]
+    x, y, yaw = (float(v) - float(w) for v, w in zip(self.mi.pose, d))
+    c, s = math.cos(yaw), math.sin(yaw)
+    dx, dy = pts[:, 0] - x, pts[:, 1] - y
+    return np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
+
+  def _low(self) -> np.ndarray:
+    """What it keeps off at its knees, from its pelvis along its heading: its
+    knees' memory, and on a walk its floor memory let go, what that met."""
+    mi = self.mi
+    pts = mi.knee.near(mi.pose, mi.odo.corrected)
+    met = None if self.keep is None else self.keep.get("met")
+    if met is None or not len(met):
+      return pts
+    return np.concatenate((pts, self._laid(met)))
+
+  def _cut(self, carry: float) -> tuple[float, float]:
+    """How near the point its way was cut at stands, from its pelvis and
+    from where the stride's `carry` would take it, m, while it lies ahead;
+    inf where it does not, or where there is none."""
+    cut = None if self.keep is None else self.keep.get("cut")
+    if cut is None:
+      return math.inf, math.inf
+    q = self._laid(np.reshape(cut, (1, 2)))[0]
+    if q[0] * self.ux + q[1] * self.uy <= 0.0:
+      return math.inf, math.inf
+    return (float(math.hypot(q[0], q[1])),
+            float(math.hypot(q[0] - carry * self.ux, q[1] - carry * self.uy)))
 
   def _nearer(self, by: str, now: float, then: float, keep: float) -> bool:
     began = self.began.setdefault(by, now)
@@ -1736,6 +1802,9 @@ class HumanoidBody(Body):
       at = (at[0] + wa, at[1] + wl)
     net = None
     back_in = False
+    # ...and when its memory judged the walks before its turn: each walk asks
+    # it as of then (log entry 328)
+    judged = float(self._d.time)
     if walks and mi.sensors != "lidar":
       if not mi.net:
         # ...nor, with no LIDAR (#837), a walk whose way lies past what a look
@@ -1789,7 +1858,7 @@ class HumanoidBody(Body):
         # ...each walk reading every scan the step has taken, its hand-over's
         # and its turn's included: standing still, the LIDAR takes none
         why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0,
-                                                         back_in=back_in)
+                                                         back_in=back_in, judged=judged)
         if stuck is not None:
           # ...under way by its own windows, before the step's below: a walk
           # that got nowhere is never judged pressed (#766's review)
@@ -1931,7 +2000,7 @@ class HumanoidBody(Body):
       pulses, settle = pulses + 1, TURN_SETTLE_S
     return why
 
-  def _walk_routine(self, ahead, left, over, by_legs, since, back_in=False):
+  def _walk_routine(self, ahead, left, over, by_legs, since, back_in=False, judged=None):
     """One straight walk of a step, its legs the walker's: "stepped" once
     what its legs reckon it has walked (`by_legs`), and its speed times
     `STEP_STOP_S`, reach its length; "blocked" where it gets nowhere in a
@@ -1939,13 +2008,15 @@ class HumanoidBody(Body):
     (`_kept_off`, judged where its stride's carry would take it, off the
     scans taken since `since`, the step's start); else what `over` says.
     With no LIDAR a way its look did not see is "blocked" too, unless the
-    step goes back the way it came in (`back_in`, `_back_the_way_in`).
-    Returns (why, how it kept off, or None, and how it got nowhere, or None:
+    step goes back the way it came in (`back_in`, `_back_the_way_in`); one
+    past what a look sees asks its memory as of `judged`, the time its step
+    judged it before its turn (`_past_look`). Returns (why, how it kept off, or None, and how it got nowhere, or None:
     under `m` m along its way in a window of `s` s, `underWay` once an earlier
     window had passed -- what its legs counted, never why, #751)."""
     mi, dt = self.mission, self._m.opt.timestep
     length = math.hypot(ahead, left)
     ux, uy = ahead / length, left / length
+    keep = None
     if mi.sensors != "lidar" and not mi.net:
       # ...with no LIDAR (#837), its D435's look where it stands first -- one
       # taken leaning waited out (`STEP_LEVEL_WAIT_S`) -- and only a way it
@@ -1956,8 +2027,11 @@ class HumanoidBody(Body):
       if why is not None:
         return why, None, None
       walk = length + STEP_V * STEP_STOP_S
+      # ...a walk its memory let go keeps off what that memory held as it was
+      # judged (`_Room`)
+      keep = {} if not back_in and abs(math.atan2(uy, ux)) > STEP_VIEW_RAD else None
       unseen = (None if back_in else {"by": "unseen", "m": 0.0} if not mi.look_folded
-                else self._remembered(ux, uy, walk) if abs(math.atan2(uy, ux)) > STEP_VIEW_RAD
+                else self._remembered(ux, uy, walk, keep=keep, t=judged) if keep is not None
                 else self._unseen(ux, uy, walk + STEP_WALL_M))
       if unseen is not None:
         # ...said as what is true here: its turn, or an oblique step's first
@@ -1973,7 +2047,7 @@ class HumanoidBody(Body):
     seen = mi.odo.corrected.copy()
     # ...and walls and furniture (#717), off every scan the step has taken
     # as a walk's front stop reads the other robot's
-    room = _Room(mi, ux, uy, since, float(self._d.time))
+    room = _Room(mi, ux, uy, since, float(self._d.time), keep)
     while True:
       if mi.held_s != held:
         # ...held through the other robot's blocking run (#690): its window
@@ -2016,18 +2090,22 @@ class HumanoidBody(Body):
     m = unseen_along(pic, mi.head_origin(), ux, uy, reach, half)
     return None if m is None else {"by": "unseen", "m": m}
 
-  def _remembered(self, ux, uy, walk, origin=None, pelvis=(0.0, 0.0)):
+  def _remembered(self, ux, uy, walk, origin=None, pelvis=(0.0, 0.0), keep=None, t=None):
     """With no LIDAR (#837): None where its memory of the floor (`seen_before`)
     holds its way (`ux`, `uy`, its stance's frame) out to where its walk
     would stop, `walk` m on, from its head and its pelvis -- or from `origin`
     and `pelvis`, its level frame -- else how it was kept, as `_unseen` says
     it. A hand that held as the step began and holds nothing now forgets the
-    floor first (`lost_grip`: its lift dropped what it held)."""
+    floor first (`lost_grip`: its lift dropped what it held). Into `keep`,
+    where given, what its walk keeps off (`seen_before`). As of time `t`,
+    where given, else now: a walk asks as of the judgement before its turn
+    (log entry 328: the turn took seconds, and floor that aged past
+    `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go)."""
     mi = self.mission
     if any(not self.gripped(side) for side in self._step_grips):
       self.lost_grip()
     m = seen_before(mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, walk,
-                    mi.pose, mi.odo.corrected, float(self._d.time), pelvis)
+                    mi.pose, mi.odo.corrected, float(self._d.time) if t is None else t, pelvis, keep=keep)
     return None if m is None else {"by": "unseen", "m": m}
 
   def _past_look(self, walks, turn: float, remember: bool = True) -> bool:
