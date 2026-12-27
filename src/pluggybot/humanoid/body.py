@@ -411,12 +411,13 @@ def unseen_along(pic, origin, ux: float, uy: float, reach: float,
 
 def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, pose, corrected,
                 t: float, pelvis=(0.0, 0.0), half: float = STEP_SEEN_HALF_M,
-                own: float = STEP_OWN_M, keep: dict | None = None) -> float | None:
+                own: float = STEP_OWN_M, keep: dict | None = None, now: float | None = None) -> float | None:
   """`unseen_along`'s rule over the floor its D435 saw before (#837;
   `FloorMemory`, `FLOOR_FREE_S`): its way's cells out to `walk` m (where
   its walk would stop) and `STEP_WALL_M`, short of the nearest point there
   its memory met that still counts, each in a cell whose newest frame
-  counts at time `t` -- laid where its belief has it now (`pose`, the
+  counts at time `t` -- a met one not known low at `now`, where given (the
+  walk's own time: log entry 331's RD1) -- laid where its belief has it now (`pose`, the
   pelvis; `origin`, `ux`, `uy` in its level frame). How far along the first
   cell that does not lies, m -- else, where its pelvis's way from `pelvis`
   (its level frame) out to `walk`, or short of that point by `STEP_LOW_M`,
@@ -430,7 +431,7 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
   S, cx, cy, ask = _corridor(origin, ux, uy, reach, half, own)
   x, y, yaw = (float(v) for v in pose)
   c, s = math.cos(yaw), math.sin(yaw)
-  met = floor.met_points(t, corrected)
+  met = floor.met_points(t, corrected, now)
   cut, at = math.inf, None
   if len(met):
     dx, dy = met[:, 0] - x, met[:, 1] - y
@@ -441,22 +442,22 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
     keep.update(met=met, cut=None if at is None else met[at], corrected=np.array(corrected, dtype=float))
   if ask.any():
     cx, cy, S = cx[ask], cy[ask], S[ask]
-    counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected)
+    counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected, now)
     if not counts.all():
       return round(float(S[~counts].min()), 3)
   # ...and its pelvis, kept `STEP_LOW_M` off that point (`_Room`), goes no
   # further than that short of it
   walk = min(walk, (origin[0] - pelvis[0]) * ux + (origin[1] - pelvis[1]) * uy + cut - STEP_LOW_M)
-  return _nearer_unvouched(floor, pelvis, ux, uy, walk, pose, corrected, t)
+  return _nearer_unvouched(floor, pelvis, ux, uy, walk, pose, corrected, t, now)
 
 
 def _nearer_unvouched(floor: FloorMemory, pelvis, ux: float, uy: float, walk: float, pose, corrected,
-                      t: float) -> float | None:
+                      t: float, now: float | None = None) -> float | None:
   """WHAT GUARDS A REMEMBERED WALK'S SWEEP (#837's review; `seen_before`):
   `_Room`'s rule (`_nearer`) over the cells within `STEP_LOW_M` of its
   pelvis's way -- from `pelvis` (its level frame, m) along `ux`, `uy` out to
-  `walk` m -- whose newest frame no longer counts at time `t`, or that it
-  never saw: at each cell of the way the nearest such cell ahead, and where
+  `walk` m -- whose newest frame no longer counts at time `t` (`now`, as
+  `seen_before`), or that it never saw: at each cell of the way the nearest such cell ahead, and where
   that is under `STEP_LOW_M` and more than `STEP_NEARER_M` nearer than the
   nearest as the walk begins, how far along, m; None where nowhere. A walk
   along a counter keeps its distance and goes; one toward it, or past a
@@ -475,7 +476,7 @@ def _nearer_unvouched(floor: FloorMemory, pelvis, ux: float, uy: float, walk: fl
   ps = (mid[:, 0] - px) * wx + (mid[:, 1] - py) * wy
   pl = (mid[:, 0] - px) * -wy + (mid[:, 1] - py) * wx
   near = np.hypot(ps - np.clip(ps, 0.0, walk), pl) < STEP_LOW_M
-  bad = ~floor.counts(mid[near], t, corrected)
+  bad = ~floor.counts(mid[near], t, corrected, now)
   if not bad.any():
     return None
   ps, pl = ps[near][bad], pl[near][bad]
@@ -523,16 +524,22 @@ class _Room:
   has seen at its knees' height, remembered where its belief placed it
   (`HumanoidMission.knee`), from its pelvis -- on a walk its memory of the
   floor let go past its look (`keep`, `seen_before`'s), with what that
-  memory met and counted as the walk was judged, held for the walk and laid
-  from its pelvis as its legs have carried it since (the belief less the
-  corrections made to it since, as `HumanoidBody._by_legs`), and the one
-  point its way was cut at, kept off alone. Its way (`ux`, `uy`) in the
-  trunk's frame as the walk began."""
+  memory met and counted as the walk was judged, held for the walk, and the
+  one point its way was cut at, kept off alone -- each moved with every
+  correction of the belief since by the same rigid motion about the pelvis
+  (log entry 331's RD4: taken off component by component, a turn left them
+  off by the way walked since times the turn), so none moves against its
+  body, and laid from the belief. Its way (`ux`, `uy`) in the trunk's frame
+  as the walk began."""
 
   def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float,
                keep: dict | None = None) -> None:
     self.mi, self.ux, self.uy, self.since, self.walk_t = mission, ux, uy, since, walk_t
     self.keep = keep
+    #: what it holds (`keep`'s `met`, `cut`) on the floor plan of its believed
+    #: world as last moved, and the corrections it was moved for
+    self._held = None if keep is None else {k: keep.get(k) for k in ("met", "cut")}
+    self._moved_for = None if keep is None else np.array(keep.get("corrected", mission.odo.corrected), dtype=float)
     self.began: dict[str, float] = {}
     #: the newest scan's time, and how far the walk had gone as it came
     #: (one taken before the walk began, at `walk_t`: none); and its points,
@@ -596,12 +603,27 @@ class _Room:
       return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
     return min(_ahead_of(self._low(), self.ux, self.uy, 0.0, 0.0)[0], self._cut(0.0)[0])
 
+  def _hold(self, k: str):
+    """What it holds by `k` (`met`, `cut`), moved first as the belief was by
+    each correction since the last reading: turned by its turn about where
+    the pelvis stood before it, and carried by its move."""
+    d = self.mi.odo.corrected - self._moved_for
+    if d.any():
+      self._moved_for = self.mi.odo.corrected.copy()
+      x, y, _ = (float(v) for v in self.mi.pose)
+      ox, oy = x - float(d[0]), y - float(d[1])
+      c, s = math.cos(float(d[2])), math.sin(float(d[2]))
+      for key, p in self._held.items():
+        if p is not None:
+          q = np.reshape(p, (-1, 2)) - (ox, oy)
+          q = np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)
+          self._held[key] = q if np.ndim(p) == 2 else q[0]
+    return self._held[k]
+
   def _laid(self, pts: np.ndarray) -> np.ndarray:
-    """Floor points of its believed world as its walk was judged (n, 2),
-    from its pelvis along its heading now, by its legs' reckoning since: a
-    correction of the belief meanwhile moves none of them against its body."""
-    d = self.mi.odo.corrected - self.keep["corrected"]
-    x, y, yaw = (float(v) - float(w) for v, w in zip(self.mi.pose, d))
+    """Floor points of its believed world (n, 2) from its pelvis along its
+    heading now."""
+    x, y, yaw = (float(v) for v in self.mi.pose)
     c, s = math.cos(yaw), math.sin(yaw)
     dx, dy = pts[:, 0] - x, pts[:, 1] - y
     return np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
@@ -611,7 +633,7 @@ class _Room:
     knees' memory, and on a walk its floor memory let go, what that met."""
     mi = self.mi
     pts = mi.knee.near(mi.pose, mi.odo.corrected)
-    met = None if self.keep is None else self.keep.get("met")
+    met = None if self.keep is None else self._hold("met")
     if met is None or not len(met):
       return pts
     return np.concatenate((pts, self._laid(met)))
@@ -620,7 +642,7 @@ class _Room:
     """How near the point its way was cut at stands, from its pelvis and
     from where the stride's `carry` would take it, m, while it lies ahead;
     inf where it does not, or where there is none."""
-    cut = None if self.keep is None else self.keep.get("cut")
+    cut = None if self.keep is None else self._hold("cut")
     if cut is None:
       return math.inf, math.inf
     q = self._laid(np.reshape(cut, (1, 2)))[0]
@@ -2100,12 +2122,14 @@ class HumanoidBody(Body):
     where given, what its walk keeps off (`seen_before`). As of time `t`,
     where given, else now: a walk asks as of the judgement before its turn
     (log entry 328: the turn took seconds, and floor that aged past
-    `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go)."""
+    `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go) --
+    but a met cell not known low as of now (log entry 331's RD1)."""
     mi = self.mission
     if any(not self.gripped(side) for side in self._step_grips):
       self.lost_grip()
+    now = float(self._d.time)
     m = seen_before(mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, walk,
-                    mi.pose, mi.odo.corrected, float(self._d.time) if t is None else t, pelvis, keep=keep)
+                    mi.pose, mi.odo.corrected, now if t is None else t, pelvis, keep=keep, now=now)
     return None if m is None else {"by": "unseen", "m": m}
 
   def _past_look(self, walks, turn: float, remember: bool = True) -> bool:

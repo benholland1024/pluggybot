@@ -18290,29 +18290,39 @@ cell low wherever its newest frame held no point at the head's height, but
 the D435, pitched down, sees that height only 0.19-1.1 m ahead, so a wall
 seen from further was trusted five minutes. Now a met cell counts
 `FLOOR_FREE_S` only while the memory KNOWS it low (`FloorMemory.low`): a
-frame from within `KNEE_M` met it at the knees' height with the cell's
-column at `OVER_Z` inside its picture and no point at that height or above
-within `STEP_SEEN_TOL_M` of it (at some bearing the D435 framed `OVER_Z` out
-to 1.85 m in `shelf checkout 1`'s frames, where the ring's pixels are coarser
-than a thin tall thing: from there 602 cells were made known low in 41 of
-253 folds before the ring was left out; C95's count). A frame that meets it
-from further keeps what was known, a point at the head's height within that
-tolerance unknows it, and every other met
+frame from within `KNEE_M` met it at the knees' height whose ray at the
+cell's `OVER_Z` went on past it -- the pixel there read further than the cell
+by `STEP_SEEN_TOL_M` and three sigmas (log entry 331: inside the picture was
+not enough, as the top row's ray met a wall just under that height, and a
+pixel that read nothing or a nearer thing knows nothing low) -- and no point
+at that height or above within `STEP_SEEN_TOL_M` of it. None from further: at
+some bearing the D435 framed `OVER_Z` out to 1.85 m in `shelf checkout 1`'s
+frames, where the ring's pixels are coarser than a thin tall thing (with the
+picture's frame as the test, 602 cells there were made known low in 41 of 253
+folds before the ring was left out; C95's count). A frame that meets it from
+further keeps what a word that still counts knew (log entry 331: a stale one
+passes nothing on), a point at the head's height within that tolerance
+unknows it, and every other met
 cell counts `KNEE_S` (a save without the flag restores none known low). And
 the held points were laid from the live belief, so a correction during the
-walk moved them against the body: they and the cut point are now laid by
-the legs' reckoning, the belief's corrections since the judgement taken
-off, as a step's own measure is.
+walk moved them against the body: they and the cut point now move with
+each correction by the same rigid motion about the pelvis and are laid from
+the belief (log entry 331; taking the corrections off component by
+component, as a step's own measure does, left them off by the way walked
+since times a turn).
 
 The window was 300 s until log entry 328: on six clear flights at home with
 both reviews' rules, five ended on the last carry back to the tray refused
 over floor seen free 300.8-318.5 s before, so `FLOOR_FREE_S` is 420 s. In
 two of them the check before the step's turn passed and the walk after it
 was refused, the floor having aged past the window during the turn: a walk
-now asks the memory as of that check (`_remembered(t=)`). What it gives up:
+now asks the memory as of that check (`_remembered(t=)`) -- the seven-minute
+class only: a met cell not known low is asked as of the walk itself (log
+entry 331), since the arms' memory that keeps the head off a wall drops it
+by the clock. What it gives up:
 a low thing's place is trusted for seven minutes, so the robot stops short
 of where a thing it saw has gone, and steps that long onto floor it saw free; a thing seen only from beyond 1.1 m is trusted a minute; the
 point lies where the belief put it then (1.5-4.7 cm off at the median, up
 to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
-a column whose head height something nearer hides from a frame is not
-checked for.
+a low thing with nothing in the D435's 3 m behind it at head height is
+never known low.

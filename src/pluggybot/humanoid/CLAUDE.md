@@ -572,17 +572,22 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   cell seen free or met within `FLOOR_FREE_S` (420 s, log entry 328: the
   clear's last carry back came 301-319 s after its floor was seen; ⚠ a met
   word as long, log entry 320: its bin was seen 179-256 s before -- ONLY
-  WHILE IT KNOWS THE CELL LOW, a frame met it from within `KNEE_M` with the
-  cell's `OVER_Z` in its picture and nothing that high within
-  `STEP_SEEN_TOL_M`, one from further keeping what was known; else `KNEE_S`: `FloorMemory.low`, riding a save,
+  WHILE IT KNOWS THE CELL LOW, a frame met it from within `KNEE_M` whose ray
+  at the cell's `OVER_Z` went on past it (`_seen_past`: the pixel read
+  further by `STEP_SEEN_TOL_M` and three sigmas, log entry 331; in the
+  picture was not enough) and nothing that high within `STEP_SEEN_TOL_M`,
+  one from further keeping what a word that still counts knew; else `KNEE_S`: `FloorMemory.low`, riding a save,
   one without it none low; a wall seen from past 1.1 m was trusted five
   minutes) -- at its walk as of the check before its turn
-  (`_remembered(t=)`: floor aging past the window mid-turn refused it), cut at
+  (`_remembered(t=)`: floor aging past the window mid-turn refused it), a met
+  cell not known low as of the walk (`now`, log entry 331), cut at
   what it met, its pelvis kept `STEP_LOW_M` off what it met as by its knees'
   memory -- ⚠ THE POINTS THAT COUNTED AS THE WALK WAS JUDGED, held for it
-  (`_Room(keep=)`: read afresh, one turning old mid-walk let it on) and laid
-  by its legs' reckoning (laid from the belief, a correction moved them
-  against the body), and off the point its way was cut at ALONE (the third-nearest rule left
+  (`_Room(keep=)`: read afresh, one turning old mid-walk let it on), moved
+  with each correction of the belief by the same rigid motion about the
+  pelvis and laid from the belief (`_Room._hold`; the corrections taken off
+  component by component, a turn left them off by the way walked since times
+  the turn, log entry 331), and off the point its way was cut at ALONE (the third-nearest rule left
   floor nobody asked) -- else refused before it turns or its
   legs move (`keptOff` `unseen`, as #670's: one refused at the look had
   moved); one
