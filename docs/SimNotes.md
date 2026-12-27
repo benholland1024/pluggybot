@@ -18039,6 +18039,50 @@ door its way home runs through, seen again, was laid 0.18 m off its first
 laying: the door shut on the planner's lattice ("A station's fix keeps the
 camera robot's map") and every plan went round.
 
+**After a long charge the look also puts the belief right** (B63-B66,
+`HumanoidBody.fix_at_unplug`). Plugged in, the body creeps into the station
+and turns while the legs count nothing (0.13 m and 9 degrees in draw 1's
+1500 s hold), so the camera belief left the station 0.20 m off. The look
+after the step back found the station but only aimed the hand, and in the
+three seconds of the step back and the turn the D435 laid the door's jamb
+again 0.18 m beside its first laying: the 1.05 m door was 0.8 m on the map,
+shut by the planner's keep-off on both sides, and the plan went round (11.6
+m against 5.7 m through the door, the repo's planner on the flight's grid).
+The rule: with no LIDAR the look after the step back, where it fits, puts
+the belief where the station says it stands (`_fixed_to`, through the
+dock's `_fix_at` with `unplug`) before the hand is aimed; the hand's aim
+against the body is unchanged. It differs from the dock's fix in three
+ways, each ruled at review. The look measures the creep, never the map's
+skew, so the map is kept (`keep_map`) whatever the turn and whether or not
+walls had taught the axes: under the default `floor` the floor and the
+places stay and every wall and the low layer go back to unseen (the crept
+belief laid them); only `fix_keeps` `drop` drops. The heading is set as
+known (`WallHeading.known`), the axes and the gyro's offset and scale not
+weighed: the turn is the body's, no error of the filter's. And it is
+bounded by what a creep explains: past `UNPLUG_FIX_MAX_M` (0.35 m) or
+`UNPLUG_FIX_MAX_RAD` (25 degrees) nothing moves and the trace says `far`
+(at that look in `b60-f3`'s 51 camera leaves the belief was 0.070 m off at
+the median and 0.224 m at most; its turn 0.06 degrees at the median and
+8.5-11.3 in the 1500 s holds). Under `FIX_TOL_*` it fires none, as the
+dock's. A kept fix is narrated and writes no History line. Under the LIDAR
+nothing changes: its matcher followed the creep.
+
+**Measured** (`batches/b66-unplug`, the fix at 61e52c46 against 44e60667
+on one pod, the D435 as built): after a 25-minute charge (`l_house_garden`
+draws 0-5, `l_house_1` and `l_mall` draws 0-2, held 1500 s) (count: main)
+of 12 step back, find the station, unplug at the first try and arrive
+((count: main) before); on `l_house_garden` (count: main). On the 30
+development leaves (count: main); at the datasheet's error and under
+`bias-` (count: main). The belief at the first sample after the unplug,
+where the look fitted and it had stood more than 0.10 m off: (count: main).
+The fix kept the floor in (count: main) unplugs, did nothing in (count:
+main) and read `far` in (count: main). The development charges, walks,
+pair scenes and chains, and every LIDAR flight: (count: main).
+
+What is true now: with no LIDAR the unplug's look after its step back puts
+the belief right by the station, within 0.35 m and 25 degrees, and keeps
+the map's floor and places; past that it changes nothing and says `far`.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact
