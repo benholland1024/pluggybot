@@ -121,6 +121,11 @@ class Walk:
   front_box = HumanoidMission.front_box
   held_s = Navigator.held_s
   sensors = "lidar"
+
+  def _hand_out(self, still=False, drawing=True):
+    """No arm out (it has none): its legs' hand-over is `handover_s` alone."""
+    return False
+
   #: the F3 pins' plug is its dock's, set here as `dock_routine` sets it:
   #: a `HumanoidMission`'s is None until a dock or a redock puts one in
   plugged_by = "dock"
