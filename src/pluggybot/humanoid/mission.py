@@ -188,7 +188,10 @@ KNEE_JUMP_M, KNEE_JUMP_RAD = 0.10, math.radians(3.0)
 #: ...and what a frame sees afresh replaces what was kept there: past this
 #: from the pelvis, m, the camera's picture holds the knees' whole height
 #: (0.08 m over the floor from 0.45 m ahead of the camera, 7.5 cm ahead of
-#: the pelvis), within this either side of where the camera faces, rad.
+#: the pelvis), within this either side of where the camera faces, rad. ⚠ A
+#: LEVEL frame's alone (the folds' `level`): leaning back the picture's
+#: bottom edge lifts, and 3 deg back, as the walker stands, a thing 9 cm high
+#: 0.57 m ahead went unseen while the floor past it was seen.
 KNEE_FULL_M, KNEE_VIEW_RAD = 0.55, math.radians(35.0)
 #: ...where the frame saw past it, m, along its bearing (`KNEE_BINS` round).
 KNEE_PAST_M, KNEE_BINS = 0.05, 180
@@ -521,14 +524,16 @@ class KneeMemory:
     dx, dy = self.pts[:, 0] - x, self.pts[:, 1] - y
     return np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
 
-  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0) -> None:
+  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0,
+           level: bool = True) -> None:
     """A levelled frame's points (from the pelvis along its heading, z over
     the floor; what a hand holds already out) at time `t`, its camera turned
     `facing` rad off the heading: those at its knees' height within reach
     kept, in the believed world -- in place of what was kept where the frame
     saw past it afresh (a point the frame saw beyond, along its bearing:
-    behind another robot, what a hand holds or its own body, never); what is
-    older or further gone."""
+    behind another robot, what a hand holds or its own body, never), where
+    the frame was taken `level` alone (`KNEE_FULL_M`); what is older or
+    further gone."""
     self._jumped(corrected)
     p = points
     keep = ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= KNEE_Z)
@@ -541,7 +546,7 @@ class KneeMemory:
     r = np.hypot(rel[:, 0], rel[:, 1])
     bearing = np.arctan2(rel[:, 1], rel[:, 0])
     off = np.abs(np.remainder(bearing - facing + math.pi, 2 * math.pi) - math.pi)
-    afresh = (r >= KNEE_FULL_M) & (off <= KNEE_VIEW_RAD)
+    afresh = (r >= KNEE_FULL_M) & (off <= KNEE_VIEW_RAD) & level
     if afresh.any():
       # ...seen past: the frame's furthest point (any height) along its bearing
       # lies beyond it
@@ -595,13 +600,14 @@ class ArmsMemory(KneeMemory):
   def forget(self) -> None:
     self.pts, self.t = np.zeros((0, 3)), np.zeros(0)
 
-  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0) -> None:
+  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0,
+           level: bool = True) -> None:
     """A levelled frame's points (from the pelvis along its heading, z over
     the floor; what a hand holds already out) at time `t`, its camera turned
     `facing` rad off the heading: those from `LOW_MIN_Z` to `ARMS_TOP_Z`
     within `KNEE_M` kept, in the believed world, in place of what was kept
-    where the frame saw past it afresh (`KneeMemory.fold`'s rule); what is
-    older or further gone."""
+    where the frame saw past it afresh, a `level` frame alone
+    (`KneeMemory.fold`'s rule); what is older or further gone."""
     self._jumped(corrected)
     p = points
     keep = ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= ARMS_TOP_Z)
@@ -614,7 +620,7 @@ class ArmsMemory(KneeMemory):
     r = np.hypot(rel[:, 0], rel[:, 1])
     bearing = np.arctan2(rel[:, 1], rel[:, 0])
     off = np.abs(np.remainder(bearing - facing + math.pi, 2 * math.pi) - math.pi)
-    afresh = (r >= KNEE_FULL_M) & (off <= KNEE_VIEW_RAD)
+    afresh = (r >= KNEE_FULL_M) & (off <= KNEE_VIEW_RAD) & level
     if afresh.any():
       far = np.full(KNEE_BINS, -np.inf)
       if len(p):
@@ -1783,7 +1789,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     frame reads -- kept as a picture with where the camera stood and how it
     faced in its level frame (`look_picture`, the step's corridor reads it);
     into its knees', arms' and floor memories where it stands level on its
-    feet, or on the walker within the map's bound (`maps`; the planner's
+    feet, or on the walker within the map's bound (`maps`; then added to
+    its knees' and arms', replacing nothing: `KNEE_FULL_M`; the planner's
     layer keeps its own frames); its head's height from what the
     memory then holds (`_camera_over`), and another robot's points from this
     frame (`look_peers`), laid from its head as the LIDAR's were."""
@@ -1806,12 +1813,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.look_t = t
     # ...and whether its memories kept it: a step's walk stops only on what
     # they hold (`_Room`), so a look they did not keep sees no way for it --
-    # one on the walker (every step's) kept where the map takes a reading
-    self.look_folded = (self.legs != "getup" and self.level()) or (self.legs == "walk" and self.maps())
+    # one on the walker (every step's) kept where the map takes a reading,
+    # adding to its knees' and arms' memories and replacing nothing off level
+    level = self.legs != "getup" and self.level()
+    self.look_folded = level or (self.legs == "walk" and self.maps())
     if self.look_folded:
       facing = float(self.odo.sm.q[self.odo.sm.waist][0])
-      self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing)
-      self.swing.fold(points, t, self.pose, self.odo.corrected, facing=facing)
+      self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing, level=level)
+      self.swing.fold(points, t, self.pose, self.odo.corrected, facing=facing, level=level)
       self.seen_floor.fold(self.look_picture, t, self.pose, self.odo.corrected)
     self._camera_over(t)
     ox, oy = self.head_origin()

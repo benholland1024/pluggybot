@@ -14,7 +14,7 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.body import STEP_FACE_RAD, STEP_OWN_M, STEP_WALL_M, unseen_along
+from pluggybot.humanoid.body import STEP_FACE_RAD, STEP_OWN_M, STEP_WALL_M, _Room, unseen_along
 from pluggybot.humanoid.mission import KNEE_Z, LOW_MIN_Z
 from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, DepthPicture
 from pluggybot.perception.lidar import OVER_Z, robot_geoms
@@ -306,6 +306,89 @@ def test_a_look_during_a_get_up_is_never_kept(walled):
       assert not mi.look_folded and _held(mi) == (0, 0, 0), deg
   finally:
     b.start_at(0.0, 0.0, 0.0)
+
+
+#: A thing 9 cm high and 2 cm deep across the way, its face 0.57 m ahead of a
+#: pelvis at x 0.6, short of the wall: on a mocap body, so it can be taken away.
+LOW_BOX = ('<body name="lowbox" mocap="true" pos="1.18 0 0.045">'
+           '<geom name="lowbox" type="box" size="0.01 0.15 0.045"/></body>')
+
+
+@pytest.fixture(scope="module")
+def boxed():
+  return _body(WALL + LOW_BOX)
+
+
+def _at_box(p) -> np.ndarray:
+  return (np.abs(p[:, 0] - 1.17) < 0.03) & (np.abs(p[:, 1]) < 0.15)
+
+
+def _box_remembered(b, there: bool = True) -> None:
+  """On the walker at x 0.6, level: one look remembers the low box in its
+  knees' and arms' memories; then the box left where it is, or taken away."""
+  m, d, mi = b._m, b._d, b.mission
+  mocap = m.body("lowbox").mocapid[0]
+  d.mocap_pos[mocap] = (1.18, 0.0, 0.045)
+  b.start_at(0.6, 0.0, 0.0)
+  b.run(mi.to_walk_routine())
+  _lean(b, 0.0)
+  _forget(mi)
+  mi._camera_look()
+  assert mi.look_folded and _at_box(mi.knee.pts).any() and _at_box(mi.swing.pts).any(), "premise"
+  if not there:
+    d.mocap_pos[mocap] = (1.18, 0.0, -1.0)
+    mujoco.mj_forward(m, d)
+
+
+def _leaning_look_past_the_box(b) -> None:
+  """...then a look on the walker leaning 3 deg back: the box under its
+  picture's bottom edge, the floor past it seen."""
+  mi = b.mission
+  _lean(b, 3.0)
+  assert mi.legs == "walk" and not mi.level() and mi.maps(), "premise: 3 deg back on the walker"
+  mi._camera_look()
+  pp = mi.look_picture.points
+  ahead = np.abs(pp[:, 1]) < 0.1
+  assert mi.look_folded and not (ahead & (pp[:, 0] < 0.62) & (pp[:, 2] > 0.04)).any(), "premise: the box unseen"
+  assert (ahead & (pp[:, 0] > 0.65)).sum() > 10, "premise: the floor past it seen"
+
+
+def test_a_leaning_look_replaces_nothing_its_knees_remember(boxed):
+  """A look kept only by the map's bound (`maps`, not `level`) ADDS what it
+  sees to its knees' memory and replaces nothing there: leaning back, its
+  picture's bottom edge lifts past `KNEE_FULL_M`, and a thing 9 cm high 0.57
+  m ahead, remembered from a level look, goes unseen while the floor past it
+  is seen -- replaced, it left what keeps a step's walk off (`_Room`), and
+  nearer in no look sees it again (main's ruling on C88's review)."""
+  b, mi = boxed, boxed.mission
+  _box_remembered(b)
+  _leaning_look_past_the_box(b)
+  assert _at_box(mi.knee.pts).any()
+  room = _Room(mi, 1.0, 0.0, mi.look_t, float(b._d.time))
+  assert room.now("low") < 0.65, "kept off the box, not the wall 0.85 m out"
+
+
+def test_a_leaning_look_replaces_nothing_its_arms_remember(boxed):
+  """...nor in its arms' memory: the box's voxels stay."""
+  b, mi = boxed, boxed.mission
+  _box_remembered(b)
+  _leaning_look_past_the_box(b)
+  assert _at_box(mi.swing.pts).any()
+
+
+def test_a_level_look_replaces_what_it_saw_past(boxed):
+  """...while a level look folds as before: what it sees past afresh
+  replaces what was kept there -- the box taken away, a level look over the
+  floor where it stood leaves it in neither memory."""
+  b, mi = boxed, boxed.mission
+  _box_remembered(b, there=False)
+  try:
+    mi._camera_look()
+    assert mi.level() and mi.look_folded
+    assert not _at_box(mi.knee.pts).any() and not _at_box(mi.swing.pts).any()
+  finally:
+    b._d.mocap_pos[b._m.body("lowbox").mocapid[0]] = (1.18, 0.0, 0.045)
+    mujoco.mj_forward(b._m, b._d)
 
 
 def _looks_leaning(b, monkeypatch, deg: float) -> list:

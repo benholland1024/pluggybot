@@ -18082,10 +18082,20 @@ step's -- is kept wherever the map takes a reading (`maps`: on its feet,
 within `MAP_TIP_RAD`, 12 deg, of the posture its legs hold, upright on the
 walker; #581's bound, not fitted here); a look on the standing policy (a
 bow's) and every periodic frame keep `LEVEL_TILT`; under the LIDAR nothing
-changes. What it gives up: the wait practically never runs on the walker,
-and the memories take frames tipped up to 12 deg where only 2.2-3.5 were
-measured; at #581's 0.6 deg read error such a lean lays a point 1.6 cm off
-at 1.5 m (`KNEE_M`). Pinned in `tests/test_step_look.py`.
+changes. A look kept off level ADDS to the knees' and arms' memories and
+replaces nothing there (C89, main's ruling on C88's review): what a frame
+sees past replaces what was kept from `KNEE_FULL_M` out, where a level
+picture holds the knees' whole height, and leaning back its bottom edge
+lifts -- 3 deg back, a thing 9 cm high and 2 cm deep 0.57 m ahead went
+unseen while the floor past it was seen, and replaced, it was gone from
+what keeps a step's walk off (one 12 cm high was seen at 3 and 3.5 deg).
+The floor's memory folds such a look whole: its columns are judged by the
+picture's own rays. What it gives up: the wait practically never runs on
+the walker, and the memories take frames tipped up to 12 deg where only
+2.2-3.5 were measured; at #581's 0.6 deg read error such a lean lays a
+point 1.6 cm off at 1.5 m (`KNEE_M`); and a thing taken away stays
+remembered through leaning looks until a level frame sees past it, it is
+`KNEE_S` old or it lies past `KNEE_M`. Pinned in `tests/test_step_look.py`.
 
 ## Debugging workflow that worked
 

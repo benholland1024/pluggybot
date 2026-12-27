@@ -568,8 +568,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   sees no way, since its walk stops only on what they hold (`look_folded`) --
   ⚠ one on the walker (every step's) is kept within the map's own bound
   (`maps`, `MAP_TIP_RAD`: held at zero command the walker leans the trunk
-  back 2.2-3.5 deg), one on the standing policy (a bow's) and every periodic
-  frame only level (`LEVEL_TILT`); the look holds no point of what a hand
+  back 2.2-3.5 deg) and, off level, adds to the knees' and arms' memories and
+  replaces nothing there (the folds' `level`: leaning, the picture's bottom
+  edge lifts past `KNEE_FULL_M`), one on the standing policy (a bow's) and
+  every periodic frame only level (`LEVEL_TILT`); the look holds no point of what a hand
   holds; what stands at its head's height is what the camera remembers there
   (`_camera_over`, `keptOff` `head`) -- ⚠ the house's word that it stands on what the camera
   sees below (`tests/test_step_look.py` counts what does not). A step's
