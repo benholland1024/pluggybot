@@ -109,6 +109,20 @@ LIGHT = 0.05
 #: the course's worst read 10.5 cm off; at 3, under 1 cm. A share of 0.1 and
 #: of 0.2 read alike there.
 HEAVIER, HEAVIER_TICKS = 0.2, 3
+#: ...and a tick its load is not read (`_bearing`) keeps the held foot and the
+#: count, this many ticks running; past them the height's rule decides again,
+#: so a driver that stops replying never freezes the foot. ⚠ Not the height's
+#: at once: it swapped straight back to the lifting foot, and the count began
+#: again.
+UNREAD_TICKS = 3
+#: A leg whose Jacobian at its sole (its six dofs against the sole's wrench;
+#: m and rad) has its smallest singular value under this is near straight:
+#: its push along itself is what its torques cannot tell -- no reading
+#: (`_bearing`, `UNREAD_TICKS`). The value goes about 0.14 times the knee's
+#: bend, rad (0 straight), so this is a knee within about 0.12 rad of
+#: straight. Half the smallest the bare-floor course saw: 0.0343 over 68,115
+#: ticks of its steps' walks, 0.0518 standing (C85's `leg_sigma.py`).
+LEG_SIGMA = 0.017
 #: Each leg's joints' places in `hm.JOINT_NAMES` (`_bearing`).
 LEG_Q = tuple(np.array([hm.JOINT_NAMES.index(f"{s}_{j}") for j in hm.LEG]) for s in hm.SIDES)
 
@@ -175,10 +189,11 @@ class StanceOdometry:
     #: walker's, the mission's word each step (`exact`: `HEAVIER`)
     self.sideways = False
     #: ...the ticks running the other sole has borne `HEAVIER` more than the
-    #: held one; and the ticks a sideways walk's load could not be read (a
-    #: reply at its range's end, or none: the height's rule that tick),
-    #: counted for an instrument
+    #: held one; the ticks running its load has not been read (`UNREAD_TICKS`);
+    #: and every tick a sideways walk's load could not be read (a reply at
+    #: its range's end, or none), counted for an instrument
     self._heavier = 0
+    self._unread_run = 0
     self.unread = 0
     #: Each driver's torque reply's range, N*m (`hm.JOINT_NAMES` order), or
     #: None: a reply at its end is no reading (`_bearing`).
@@ -314,7 +329,7 @@ class StanceOdometry:
         near, swap = by_load
         taken = swap
     else:
-      self._heavier = 0
+      self._heavier = self._unread_run = 0
     c, s = math.cos(self.yaw), math.sin(self.yaw)
     if self.exact:
       self._exact_step(swap, near, c, s, taken)
@@ -401,13 +416,18 @@ class StanceOdometry:
   def _by_load(self, tau: np.ndarray | None) -> tuple[int, bool] | None:
     """A sideways walk's planted foot (`HEAVIER`), as `step`'s (near, swap):
     the other once it has borne `HEAVIER` of the weight more than the held
-    one `HEAVIER_TICKS` ticks running, else the held one; None where the
-    load is not read this tick (`_bearing`; counted, `unread`)."""
+    one `HEAVIER_TICKS` ticks running, else the held one -- held too, its
+    count kept, where the load is not read this tick (`_bearing`; counted,
+    `unread`), up to `UNREAD_TICKS` running; past them None."""
     push = self._bearing(tau)
     if push is None:
       self.unread += 1
+      self._unread_run += 1
+      if self._unread_run <= UNREAD_TICKS:
+        return self.foot, False
       self._heavier = 0
       return None
+    self._unread_run = 0
     held, other = self.foot, 1 - self.foot
     weight = float(self.sm.m.body_subtreemass[self.sm.root] * -self.sm.m.opt.gravity[2])
     self._heavier = self._heavier + 1 if push[other] - push[held] > HEAVIER * weight else 0
@@ -421,7 +441,8 @@ class StanceOdometry:
     itself: the wrench at its bottom middle that, with holding its leg still
     against its weight (`SelfModel._held`), its six drivers' torques balance,
     tau = held - J^T w. None with no torques, or one of a leg's at its reply's
-    range (`torque_top`) or not a number: no reading."""
+    range (`torque_top`) or not a number, or a leg near straight
+    (`LEG_SIGMA`): no reading."""
     if tau is None:
       return None
     tau = np.asarray(tau, dtype=float)
@@ -442,7 +463,9 @@ class StanceOdometry:
       p = d.geom_xpos[g] - d.geom_xmat[g].reshape(3, 3)[:, 2] * m.geom_size[g][2]
       mujoco.mj_jac(m, d, jacp, jacr, p, body)
       jt = np.vstack((jacp, jacr))[:, at_v].T
-      w = np.linalg.lstsq(jt, held[at_v] - tau[at_q], rcond=None)[0]
+      w, _, _, sv = np.linalg.lstsq(jt, held[at_v] - tau[at_q], rcond=None)
+      if sv[-1] < LEG_SIGMA:
+        return None
       out.append(float(w[2]))
     return np.array(out)
 
@@ -496,7 +519,8 @@ class StanceOdometry:
               # and the corner its centre of pressure was nearest
               {"laid": self._laid, "loaded": self._loaded,
                # ...and a sideways walk's word and its count (`HEAVIER`)
-               "sideways": self.sideways, "heavier": self._heavier,
+               "sideways": bool(self.sideways), "heavier": self._heavier,
+               "unreadRun": self._unread_run,
                "both": kept_value(self._both)} if self.exact else {})
 
   def restore_kept(self, state: dict) -> None:
@@ -517,5 +541,6 @@ class StanceOdometry:
       self._loaded = None if loaded is None else int(loaded)
       self.sideways = bool(state.get("sideways", False))
       self._heavier = int(state.get("heavier", 0))
+      self._unread_run = int(state.get("unreadRun", 0))
       self._both = value_back(state.get("both"))
 
