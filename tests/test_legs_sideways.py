@@ -202,6 +202,9 @@ def test_a_steps_walks_and_only_they_set_the_word_and_a_close_clears_it():
     return routine
 
   me = NS(step_walk=False, falls=0, held_s=0.0, sensors="lidar", net=False,
+          # ...and no hand holding a thing as the step begins (the step over
+          # floor it saw reads each grip, `_step_grips`)
+          reach=NS(grippers={s: NS(held=lambda: False) for s in hm.SIDES}),
           odo=NS(corrected=np.zeros(3)), _getup_routine=leg("getup"),
           to_walk_routine=leg("to_walk"), to_stand_routine=leg("to_stand"))
   body = object.__new__(HumanoidBody)
