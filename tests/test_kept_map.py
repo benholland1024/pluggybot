@@ -152,11 +152,13 @@ def test_a_fix_the_rule_does_not_keep_drops_the_map(cams, monkeypatch, why, kw, 
 def test_with_the_lidar_or_drop_the_fix_drops_the_map(cams, monkeypatch):
   mi, _ = _mapped(cams, monkeypatch, "drop")
   assert _fix(cams, 0.2)["dropped"]
-  for how in ("lies", "floor", None):
-    # ...None, the default: the LIDAR's stack drops, whatever the switch
+  for how in ("lies", "floor", "doubt", None):
+    # ...None, the default: the LIDAR's stack drops, whatever the switch,
+    # and marks nothing
     mi, _ = _mapped(cams, monkeypatch, how)
     monkeypatch.setattr(mi, "sensors", "lidar")
     assert _fix(cams, 0.2)["dropped"], how
+    assert not mi.forgotten.any(), how
 
 
 def _aim(cams, station):

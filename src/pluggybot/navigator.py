@@ -950,9 +950,12 @@ class Navigator:
     stand-in for a goal inside a wall's inflation, and no plan at all for
     a goal the walls it has seen shut it off from -- unless a doubting plan
     finds one (`_doubted_costs`). `_floor` is the map's floor before the
-    discs, as `_plan_round` keeps it."""
+    discs, as `_plan_round` keeps it. The cells its body marks (`_marked`)
+    are priced as a doubting plan prices an old wall."""
     planning = self._planning_grid()
-    cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
+    marked = self._marked()
+    cost = (optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST) if marked is None
+            else optimistic.doubted_costs(planning, marked, self.INFLATION_CELLS, self.UNKNOWN_COST))
     self._floor = np.isfinite(cost)
     self._stand_in = self._kept_by = None
     law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies)
@@ -1017,6 +1020,12 @@ class Navigator:
     body's walls it doubts as evidence and not law
     (`optimistic.doubted_costs`); None where it doubts none -- the LIDAR's
     map, matched scan by scan, never."""
+    return None
+
+  def _marked(self) -> np.ndarray | None:
+    """The cells its map holds no wall in that its plans price as a
+    doubting plan prices an old wall (`optimistic.doubted_costs`), or None
+    -- the LIDAR's map, never."""
     return None
 
   def _lean_on(self, cells: list[tuple[int, int]], law: np.ndarray) -> None:
