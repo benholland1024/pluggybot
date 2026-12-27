@@ -173,7 +173,8 @@ reference is `evaluation/CLAUDE.md`'s.
   after its walk to the pass (the walk's `face` stops a median 5.6 deg short of
   square, and from a stance turned right 8 deg or more the hand-over swung the
   plate into the pass's top, a drop), ⚠ takes the walk's last step in again
-  where it did not go, turned back first by `step.turn` (with no LIDAR its
+  where it failed with `step.dx` under 5 cm (one that walked part way, never),
+  turned back first by `step.turn` (with no LIDAR its
   look after `face` leaned out in 22 of 50, and `near` looked from 1.1 m and
   lost 6 of 20 flights; SimNotes, "A step's look after `face`"), ⚠ tries the cup's pick again where its
   descent is held back on the lid (every such pick was lost) and ⚠ reads the

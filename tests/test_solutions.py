@@ -2132,7 +2132,8 @@ def test_the_pass_walk_takes_a_refused_last_step_again_turned_back_by_what_it_tu
   looked from 1.1 m and lost the job (6 of 20 flights). A refused one is
   taken again, turned back first by what its legs counted it turned
   (`step.turn`): from the stand its look was level (0 of 595 after a step,
-  0 of 43 after a step's own turn). One that goes is never taken twice."""
+  0 of 43 after a step's own turn) -- only where its legs counted it walked
+  under 5 cm. One that goes, or walked further, is never taken twice."""
   from types import SimpleNamespace
   from pluggybot.challenge import solutions
   from pluggybot.lifecycle import HUMANOID_HOME, world_facts
@@ -2143,9 +2144,15 @@ def test_the_pass_walk_takes_a_refused_last_step_again_turned_back_by_what_it_tu
   for source in solutions.LIBRARY["set_table_pass"]:
     library.define(solutions._def_name(source), source)
   body = library.entries["to_pass"].procedure.body
-  for key, v in {"find.x": 23.4, "find.y": -14.7, "step.turn": -0.15}.items():
-    monkeypatch.setitem(axes.SENSORS, key, SimpleNamespace(read=lambda life, v=v: v))
-  for goes in (True, False):
+  reads = {"find.x": 23.4, "find.y": -14.7, "step.turn": -0.15, "step.dx": 0.0}
+  for key in reads:
+    monkeypatch.setitem(axes.SENSORS, key, SimpleNamespace(read=lambda life, key=key: reads[key]))
+  # (the first step goes, what its legs counted it walked): a step that walked
+  # part of its way and failed is never taken again (#837's review: a second
+  # 0.20 m stood it 0.75 m off the tags, a stance no flight measured)
+  for goes, walked, twice in ((True, 0.2, False), (False, 0.0, True), (False, 0.049, True),
+                              (False, 0.10, False)):
+    reads["step.dx"] = walked
     env, steps = {"s": -0.10}, []
 
     def value(expr):
@@ -2166,9 +2173,12 @@ def test_the_pass_walk_takes_a_refused_last_step_again_turned_back_by_what_it_tu
           assert verb(s[1], s[2]), f"a bare {s[1]} the walk does not follow failed"
         elif s[0] == "if":
           for cond, then in s[1]:
-            assert cond[0] == "try", f"the walk holds a condition it does not follow: {cond}"
-            ok = verb(cond[2][1], cond[2][2])
-            if (not ok) if cond[1] else ok:
+            if cond[0] == "try":
+              ok = verb(cond[2][1], cond[2][2])
+              held = (not ok) if cond[1] else ok
+            else:
+              held = lang._truth(value(cond))
+            if held:
               walk(then)
               break
           else:
@@ -2176,4 +2186,5 @@ def test_the_pass_walk_takes_a_refused_last_step_again_turned_back_by_what_it_tu
         elif s[0] != "pass":
           raise AssertionError(f"the walk holds a {s[0]} it does not follow")
     walk(body)
-    assert steps == ([(0.2, 0.0, 0.0)] if goes else [(0.2, 0.0, 0.0), (0.2, 0.0, 0.15)]), (goes, steps)
+    assert steps == ([(0.2, 0.0, 0.0), (0.2, 0.0, 0.15)] if twice else [(0.2, 0.0, 0.0)]), \
+      (goes, walked, steps)

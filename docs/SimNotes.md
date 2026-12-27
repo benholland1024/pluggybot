@@ -18366,9 +18366,11 @@ none in 43. The pass's reference let the refusal pass, so `near` looked from
 1.1 m off the tags' line, not 0.9: its first look missed in 14 of the 22, and
 its fallback (a turn, a step of 0.12 m) lost 6 of the 20 flights.
 
-What is true now: the reference takes a refused last step again, turned back
-first by its legs' count of what the refusal turned (`step.turn`), from the
-stand. The body still refuses a step whose every look leans in the walker, in
+What is true now: the reference takes a failed last step again where its
+legs counted it walked under 5 cm (`step.dx`; one that walked part way is not
+taken again, or a second 0.20 m would stand it nearer than any flight
+measured), turned back first by their count of what it turned (`step.turn`),
+from the stand. The body still refuses a step whose every look leans in the walker, in
 any job and in a procedure the mind writes (38 such refusals in `all-r2`:
 `set_table_pass` 22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do
 not say that no look was level.
