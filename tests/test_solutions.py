@@ -351,22 +351,38 @@ TAKE_A0 = 1.55
 TAKE_CARD = {"x": 0.50, "y": 0.0, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(TAKE_A0), "ey": math.sin(TAKE_A0)}
 
 
+def _seen_from(look: dict, moved: tuple) -> dict:
+  """`look` (a place, and the edge and face a tag's look reads) as read again from a stance that moved `moved`
+  (ahead, left, turn) in the stance it stood in before."""
+  c, s = math.cos(moved[2]), math.sin(moved[2])
+  px, py = look["x"] - moved[0], look["y"] - moved[1]
+  out = {**look, "x": c * px + s * py, "y": c * py - s * px}
+  for a, b in (("ex", "ey"), ("nx", "ny")):
+    if a in look:
+      out[a], out[b] = c * look[a] + s * look[b], c * look[b] - s * look[a]
+  return out
+
+
 def _clear_take(monkeypatch, g: int, near: dict, again: dict | None = None, refuse: dict | None = None,
-                went: tuple = (-0.034, 0.003)) -> list:
+                went: tuple = (-0.034, 0.003), moved: tuple | None = None) -> list:
   """The table cleared's `take` of dish `g` (0 a plate, 1 the fork, 2 the cup) whose own look, or for a plate
   whose offset from the card (`TAKE_CARD`), reads `near` (its tag's look again from the hover `again`), run by the
-  language through its grip's close (`_clear_walk`); a step's reckoning reads `went` (ahead, left), a reach's none."""
+  language through its grip's close (`_clear_walk`); a step's reckoning reads `went` (ahead, left), a reach's none.
+  Where the stance truly `moved` (ahead, left, turn) at a step, every look after it reads the card and the dish
+  from there (`_seen_from`)."""
   from types import SimpleNamespace
   from pluggybot.procedure import axes
   reads = {"step.dx": went[0], "step.dy": went[1], "reach.turn": 0.0, "reach.dx": 0.0, "reach.dy": 0.0,
            "left.z": 0.85, "left.y": 0.0}
   for k, v in reads.items():
     monkeypatch.setitem(axes.SENSORS, k, SimpleNamespace(read=lambda life, v=v: v))
+  cards = [TAKE_CARD, *([_seen_from(TAKE_CARD, moved)] if moved else [])]
   if g == 0:
     args, tags = (0, near["x"] - TAKE_CARD["x"], near["y"] - TAKE_CARD["y"], 0.0, TAKE_A0), None
   else:
-    args, tags = (g, 0.0, -0.2, 0.80, TAKE_A0), {93 - g: [near, again or near]}
-  return _clear_walk(monkeypatch, "take", args, [TAKE_CARD], until="close_hand", tags=tags, refuse=refuse)
+    fresh = [_seen_from(near, moved)] if moved else []
+    args, tags = (g, 0.0, -0.2, 0.80, TAKE_A0), {93 - g: [near, *fresh, again or (fresh or [near])[0]]}
+  return _clear_walk(monkeypatch, "take", args, cards, until="close_hand", tags=tags, refuse=refuse)
 
 
 #: Each dish as the retry's pins lay it, near the left hand's band and far right of it, where lobby 2's second
@@ -385,37 +401,40 @@ def test_the_clear_takes_a_dish_again_from_its_band_s_depth_where_its_reach_fail
   onto the table's top), lab 3's cup stopped short out of reach. A few cm further out the left hand takes either
   at every y the draws leave (the planner's band against a table top: the plate's grip from 0.353 m, the cup's at
   0.467-0.487). So a reach that fails draws the hand back, steps straight back -- or ahead, a dish beyond its band
-  -- until the dish lies at its band's depth, aims by the step's own reckoning, readies the arm as before and
+  -- toward where the dish lies at its band's depth (at least 7 cm since RC6, below: each of these lies 3.3-6 cm
+  near), looks at it again from there (RC6: RC5 aimed by the step's own reckoning), readies the arm as before and
   reaches once more, then takes it as a first reach would. Off the reference's own source, run by the language."""
   for g, near, depth in TAKE_DISHES:
-    made = _clear_take(monkeypatch, g, near, refuse={"reach": {0}})
+    made = _clear_take(monkeypatch, g, near, refuse={"reach": {0}}, went=(-0.07, 0.0), moved=(-0.07, 0.0, 0.0))
     verbs = [v for v, _ in made]
     i = verbs.index("reach")
-    assert verbs[i:i + 7] == ["reach", "withdraw", "step", "move", "move", "open_hand", "reach"], (g, verbs)
-    first, step, second = made[i][1], made[i + 2][1], made[i + 6][1]
-    assert step["left"] == 0 and "turn" not in step and math.isclose(step["ahead"], near["x"] - depth, abs_tol=1e-9), \
-      (g, step)
-    assert math.isclose(second["x"], first["x"] + 0.034, abs_tol=1e-9) and \
-      math.isclose(second["y"], first["y"] - 0.003, abs_tol=1e-9), (g, first, second)
+    looks = ["spot"] * (1 + (g > 0))
+    assert verbs[i:i + 7 + len(looks)] == ["reach", "withdraw", "step", *looks, "move", "move", "open_hand", "reach"], \
+      (g, verbs)
+    first, step, second = made[i][1], made[i + 2][1], made[i + 6 + len(looks)][1]
+    assert step["left"] == 0 and "turn" not in step and math.isclose(step["ahead"], -0.07, abs_tol=1e-9), (g, step)
+    assert math.isclose(second["x"], first["x"] + 0.07, abs_tol=1e-9) and \
+      math.isclose(second["y"], first["y"], abs_tol=1e-9), (g, first, second)
     assert all(second[k] == first[k] for k in ("z", "fx", "fy", "fz", "jx", "jy", "jz")), (g, first, second)
     assert verbs[-1] == "close_hand" and "withdraw" not in verbs[i + 2:], (g, verbs)
   # ...and a dish lying beyond its band steps ahead to it
   far = {"x": 0.535, "y": -0.17, "z": 0.811}
-  made = _clear_take(monkeypatch, 2, far, refuse={"reach": {0}}, went=(0.052, 0.0))
-  step, second = made[7][1], made[11][1]
-  assert [v for v, _ in made][6:12] == ["withdraw", "step", "move", "move", "open_hand", "reach"], made
-  assert math.isclose(step["ahead"], 0.055, abs_tol=1e-9) and math.isclose(second["x"], 0.483, abs_tol=1e-9), made
+  made = _clear_take(monkeypatch, 2, far, refuse={"reach": {0}}, went=(0.066, 0.0), moved=(0.066, 0.0, 0.0))
+  step, second = made[7][1], made[13][1]
+  assert [v for v, _ in made][6:14] == ["withdraw", "step", "spot", "spot", "move", "move", "open_hand", "reach"], made
+  assert math.isclose(step["ahead"], 0.07, abs_tol=1e-9) and math.isclose(second["x"], 0.469, abs_tol=1e-9), made
 
 
 def test_the_clear_takes_no_dish_again_at_its_band_s_depth_nor_where_its_step_back_is_refused(monkeypatch):
   """...but a reach that fails with its dish already within 2 cm of its band's depth is not tried again -- a
-  retry there would ask the reach that failed -- and where the step to the band's depth is refused (the floor
-  behind it unvouched, the knees' rule) there is no second reach: the take ends where it stood, as before."""
+  retry there would ask the reach that failed -- and where the step to the band's depth is refused having moved
+  nothing (the floor behind it unvouched, the knees' rule) there is no second reach: the take ends where it stood,
+  as before (RC6: a refused step that moved the stance 1 cm or more is looked and reached from, below)."""
   at_depth = {"x": 0.49, "y": -0.175, "z": 0.811}
   verbs = [v for v, _ in _clear_take(monkeypatch, 2, at_depth, refuse={"reach": {0}})]
   assert verbs == ["spot", "spot", "move", "move", "open_hand", "reach"], verbs
   for g, near, _ in TAKE_DISHES:
-    verbs = [v for v, _ in _clear_take(monkeypatch, g, near, refuse={"reach": {0}, "step": {0}})]
+    verbs = [v for v, _ in _clear_take(monkeypatch, g, near, refuse={"reach": {0}, "step": {0}}, went=(0.0, 0.0))]
     assert verbs[verbs.index("reach"):] == ["reach", "withdraw", "step"], (g, verbs)
 
 
@@ -428,6 +447,87 @@ def test_the_clear_takes_a_dish_whose_reach_arrives_as_it_took_it_before(monkeyp
   for g, near, _ in TAKE_DISHES:
     verbs = [v for v, _ in _clear_take(monkeypatch, g, near)]
     assert verbs == took[g], (g, verbs)
+
+
+#: What the table cleared's `take` does after a reach that arrives, by dish: its hover's look (the fork's, the
+#: cup's), down to the grip, and the grip closed.
+TAKE_AFTER_REACH = {0: ["go", "move_hand", "close_hand"], 1: ["spot", "go", "pull", "close_hand"],
+                    2: ["spot", "go", "move_hand", "close_hand"]}
+
+
+def test_the_clear_s_step_to_its_band_s_depth_is_never_too_short_to_walk(monkeypatch):
+  """#837's RC6 (loop-1225's C98): RC5's step to the band's depth asked 3.3 cm back in lab 3 and 3.6 cm in lobby
+  2, and both said "your step was too short to walk" -- asked under `STEP_SHORT_M` a walk may take no stride at
+  all (`humanoid/body.py`), and its legs counted under 1 cm -- so no second reach came. A dish within 7 cm of its
+  band's depth is stepped at least 7 cm the way its band asks (back for one too near, ahead for one too far), one
+  further off the whole way."""
+  from pluggybot.humanoid.body import STEP_SHORT_M
+  for g, near, depth in TAKE_DISHES:
+    for off in (-0.033, 0.033, -0.09):
+      made = _clear_take(monkeypatch, g, {**near, "x": depth + off}, refuse={"reach": {0}})
+      steps = [a for v, a in made if v == "step"]
+      assert len(steps) == 1 and steps[0]["left"] == 0 and "turn" not in steps[0], (g, off, steps)
+      ahead = steps[0]["ahead"]
+      assert ahead * off > 0 and abs(ahead) >= STEP_SHORT_M, (g, off, ahead)
+      assert abs(off) < 0.07 or math.isclose(ahead, off, abs_tol=1e-9), (g, off, ahead)
+  # ...and a dish further off than a step may be asked (`_STEP`'s `ahead`) is not stepped to -- asked, the step
+  # would be refused before it ran, with no `step.*` to read: the take ends where its reach failed, as before
+  from pluggybot.procedure.steps import _STEP
+  for g, near, depth in TAKE_DISHES:
+    verbs = [v for v, _ in _clear_take(monkeypatch, g, {**near, "x": depth + _STEP["ahead"].hi + 0.01},
+                                       refuse={"reach": {0}})]
+    assert verbs[verbs.index("reach"):] == ["reach"], (g, verbs)
+
+
+def test_the_clear_s_second_reach_aims_where_a_fresh_look_puts_the_dish(monkeypatch):
+  """...and the second reach aims where a look from where the step left the stance puts the dish -- the card read
+  again, and the fork's or the cup's own tag -- never where the step's own reckoning does: that reckoning is the
+  legs' (in lab 3 the step's belief lay 8.7 cm from the truth), and RC5's left out the step's turn, which every
+  other aim in the run turns by (`CLEAR_AT`'s rule: unturned, a plate's aim runs 0.3-0.4 cm a degree off), the
+  fork's grip direction with it."""
+  moved, went = (-0.064, 0.006, math.radians(-5.0)), (-0.07, 0.0)
+  for g, near, _ in TAKE_DISHES:
+    made = _clear_take(monkeypatch, g, near, refuse={"reach": {0}}, went=went, moved=moved)
+    first, second = [a for v, a in made if v == "reach"]
+    seen = _seen_from(near, moved)
+    assert math.isclose(second["x"], seen["x"], abs_tol=1e-9) and \
+      math.isclose(second["y"], seen["y"] + 0.066 * (g == 0), abs_tol=1e-9), (g, first, second, seen)
+    assert math.hypot(second["x"] - first["x"] + went[0], second["y"] - first["y"] + went[1]) > 0.02, (g, second)
+    if g == 1:
+      a = math.atan2(seen["ey"], seen["ex"])
+      while a > 0.79:
+        a -= 1.571
+      while a < -0.79:
+        a += 1.571
+      assert math.isclose(second["jx"], math.sin(a), abs_tol=1e-9) and \
+        math.isclose(second["jy"], -math.cos(a), abs_tol=1e-9), (a, second)
+
+
+def test_the_clear_looks_and_reaches_again_after_a_step_that_stops_short(monkeypatch):
+  """...and a step that stops short says false, yet the stance moved -- `step.*` holds where it went, whatever
+  stopped it (`_step`) -- so a step that went 3 cm before it stopped still has the dish looked at again and
+  reached once more, from where it stands."""
+  moved = (-0.03, 0.0, 0.0)
+  for g, near, _ in TAKE_DISHES:
+    made = _clear_take(monkeypatch, g, near, refuse={"reach": {0}, "step": {0}}, went=moved[:2], moved=moved)
+    verbs = [v for v, _ in made]
+    i = verbs.index("step")
+    assert verbs[i + 1:] == ["spot"] * (1 + (g > 0)) + ["move", "move", "open_hand", "reach", *TAKE_AFTER_REACH[g]], \
+      (g, verbs)
+    second = [a for v, a in made if v == "reach"][1]
+    assert math.isclose(second["x"], near["x"] + 0.03, abs_tol=1e-9), (g, second)
+    # ...and a second reach that fails too ends the take there: one look and one reach more, never a third
+    verbs = [v for v, _ in _clear_take(monkeypatch, g, near, refuse={"reach": {0, 1}}, went=moved[:2], moved=moved)]
+    assert verbs[i:] == ["step", *["spot"] * (1 + (g > 0)), "move", "move", "open_hand", "reach"], (g, verbs)
+
+
+def test_the_clear_neither_looks_nor_reaches_again_where_its_step_moved_under_1_cm(monkeypatch):
+  """...but a step that moved the stance under 1 cm, said true or false, ends the take where it stands, as a
+  step refused ended it before: a look and a reach from there would ask the reach that failed."""
+  for g, near, _ in TAKE_DISHES:
+    for refuse in ({"reach": {0}}, {"reach": {0}, "step": {0}}):
+      verbs = [v for v, _ in _clear_take(monkeypatch, g, near, refuse=refuse, went=(0.006, -0.007))]
+      assert verbs[verbs.index("reach"):] == ["reach", "withdraw", "step"], (g, refuse, verbs)
 
 
 def test_the_clear_turns_square_to_its_first_look_before_each_step_aside(monkeypatch):

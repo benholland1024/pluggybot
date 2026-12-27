@@ -1905,12 +1905,15 @@ def _clear_approach() -> str:
 #: (`trash`): with the can 0.31-0.35 m right of the stance the arm reached
 #: no further down from any posture held, and a retry there failed alike.
 #: ⚠ A DISH'S REACH THAT FAILS IS TAKEN AGAIN FROM ITS BAND'S DEPTH (`take`,
-#: #837's RC5): the camera robot's last step aside toward the bin stops
-#: 9-12 cm short and its stance creeps toward the table, and a dish left far
-#: right and near was refused (the head bowed onto the table's top) or ran
-#: out of reach -- so the stance steps straight back or ahead until the dish
-#: lies at x 0.37 (a plate), 0.46 (the fork) or 0.48 (the cup), where the
-#: left hand plans at every y the draws leave, if more than 2 cm off.
+#: #837's RC5 and RC6): the camera robot's last step aside toward the bin
+#: stops 9-12 cm short and its stance creeps toward the table, and a dish
+#: left far right and near was refused (the head bowed onto the table's top)
+#: or ran out of reach -- so, more than 2 cm off, the stance steps straight
+#: back or ahead toward where the dish lies at x 0.37 (a plate), 0.46 (the
+#: fork) or 0.48 (the cup), where the left hand plans at every y the draws
+#: leave, at least 7 cm (asked under `STEP_SHORT_M` a walk may take no stride
+#: and its step says it was too short to walk), then looks again and reaches
+#: once more from where it stands, unless the step moved it under 1 cm.
 #: Stage 1's rounds are SimNotes, "Clearing a table"; never shown to a
 #: mind.
 CLEAR_AT = '''def at(w, a0):
@@ -2042,59 +2045,64 @@ CLEAR_TRASH = '''def trash(t, x, y, z, bx, by, s, a0):
       pass
   withdraw("right")
 '''
-CLEAR_TAKE = '''def take(g, x, y, z, a0):
-  spot(93)
-  d = atan2(read("spot.ey"), read("spot.ex")) - a0
-  while d > 0.785:
-    d = d - 1.571
-  while d < -0.785:
-    d = d + 1.571
-  r = x * cos(d) - y * sin(d)
-  y = read("spot.y") + x * sin(d) + y * cos(d)
-  x = read("spot.x") + r
-  gz = read("spot.z") - 0.0118
-  c = 1
-  e = 0
-  if g == 2:
-    gz = z
-    if spot(91):
-      x = read("spot.x")
-      y = read("spot.y")
-      gz = read("spot.z") - 0.015
-  if g == 1:
-    gz = gz + 0.0043
-    if spot(92):
-      x = read("spot.x")
-      y = read("spot.y")
-      gz = read("spot.z") + 0.0264
-      a = atan2(read("spot.ey"), read("spot.ex"))
-      while a > 0.79:
-        a = a - 1.571
-      while a < -0.79:
-        a = a + 1.571
-      c = cos(a)
-      e = sin(a)
-  move("left_shoulder_roll", 0.9)
-  move("left_elbow", 1.4)
-  open_hand("left")
-  k1 = 0.5 + 0.207 * (g == 2)
-  k2 = -0.866 + 0.159 * (g == 2)
-  y = y + 0.066 * (g == 0)
-  hz = gz + 0.06 + 0.04 * (g == 2) - 0.04 * (g == 0)
+CLEAR_TAKE = '''def take(g, u, v, z, a0):
   ok = 0
-  if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
-    ok = 1
-  s = x - 0.37 - 0.09 * (g == 1) - 0.11 * (g == 2)
-  if (ok == 0) * (s * s > 0.0004) > 0:
-    withdraw("left")
-    if step(s, 0):
-      x = x - read("step.dx")
-      y = y - read("step.dy")
-      move("left_shoulder_roll", 0.9)
-      move("left_elbow", 1.4)
-      open_hand("left")
-      if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
-        ok = 1
+  n = 0
+  while n < 2:
+    spot(93)
+    d = atan2(read("spot.ey"), read("spot.ex")) - a0
+    while d > 0.785:
+      d = d - 1.571
+    while d < -0.785:
+      d = d + 1.571
+    r = u * cos(d) - v * sin(d)
+    y = read("spot.y") + u * sin(d) + v * cos(d)
+    x = read("spot.x") + r
+    gz = read("spot.z") - 0.0118
+    a = 0
+    if g == 2:
+      gz = z
+      if spot(91):
+        x = read("spot.x")
+        y = read("spot.y")
+        gz = read("spot.z") - 0.015
+    if g == 1:
+      gz = gz + 0.0043
+      if spot(92):
+        x = read("spot.x")
+        y = read("spot.y")
+        gz = read("spot.z") + 0.0264
+        a = atan2(read("spot.ey"), read("spot.ex"))
+    while a > 0.79:
+      a = a - 1.571
+    while a < -0.79:
+      a = a + 1.571
+    c = cos(a)
+    e = sin(a)
+    move("left_shoulder_roll", 0.9)
+    move("left_elbow", 1.4)
+    open_hand("left")
+    k1 = 0.5 + 0.207 * (g == 2)
+    k2 = -0.866 + 0.159 * (g == 2)
+    y = y + 0.066 * (g == 0)
+    hz = gz + 0.06 + 0.04 * (g == 2) - 0.04 * (g == 0)
+    n = n + 1
+    if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
+      ok = 1
+      n = 2
+    s = x - 0.37 - 0.09 * (g == 1) - 0.11 * (g == 2)
+    if (n < 2) * (s * s > 0.0004) * (s * s < 0.25) > 0:
+      withdraw("left")
+      if s * s < 0.0049:
+        s = 0.07 - 0.14 * (s < 0)
+      if not step(s, 0):
+        pass
+      p = read("step.dx")
+      q = read("step.dy")
+      if p * p + q * q < 0.0001:
+        n = 2
+    else:
+      n = 2
   w = ok
   if ok * (g > 0) > 0:
     if spot(93 - g):

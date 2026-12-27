@@ -812,12 +812,16 @@ can taken again on 6 of the 64 and 3 of those passing. So its kind is
 offered.
 
 **A dish whose reach fails is taken again from its band's depth** (#837's
-RC5, loop-1225): the camera robot's stance error is the cause -- its last
-step aside toward the bin stops 9-12 cm short, the bin and the table's edge
-remembered a few cm near through a belief its legs alone keep, and its
+RC5 and RC6, loop-1225): the camera robot's stance error is the cause -- its
+last step aside toward the bin stops 9-12 cm short, the bin and the table's
+edge remembered a few cm near through a belief its legs alone keep, and its
 stance creeps toward the table -- so `take` steps straight back or ahead
-until the dish lies where the left hand plans at every y the draws leave (x
-0.37 a plate, 0.46 the fork, 0.48 the cup) and reaches once more.
+toward the depth where the left hand plans at every y the draws leave (x
+0.37 a plate, 0.46 the fork, 0.48 the cup), at least 7 cm (asked under 6 cm
+a walk may take no stride, and the step says it was too short to walk), then
+looks again -- the card, and the fork's or the cup's own tag -- and reaches
+once more where that look puts the dish, unless the step moved the stance
+under 1 cm.
 
 **The practice's row: none departs** -- `clear` is `shown: false`, paying 0,
 as the checks' rows are; the job's row, `clear_table`, is paid for its time
