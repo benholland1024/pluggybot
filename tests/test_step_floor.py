@@ -17,8 +17,8 @@ from pluggybot.body import body_for
 from pluggybot.humanoid import body as B
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.body import (STEP_LEVEL_WAIT_S, STEP_LOW_M, STEP_NEARER_M, STEP_OWN_M,
-                                     STEP_SEEN_HALF_M, STEP_STOP_S, STEP_V, STEP_VIEW_RAD, STEP_WALL_M,
-                                     seen_before)
+                                     STEP_PATIENCE_S, STEP_SEEN_HALF_M, STEP_STOP_S, STEP_V, STEP_VIEW_RAD,
+                                     STEP_WALL_M, TURN_CLOSE_S, TURN_STOP_RAD, seen_before)
 from pluggybot.humanoid.mission import (_DISC, FLOOR_FREE_S, FLOOR_KEEP_M, FLOOR_RING_LOW, KNEE_JUMP_M, KNEE_JUMP_RAD,
                                         KNEE_M, KNEE_S, KNEE_Z, LOW_MIN_Z, OVER_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M,
                                         FloorMemory, _cell_centres, _cell_keys, _ring_at, _seen_past, seen_columns,
@@ -67,18 +67,18 @@ def _mem(*groups) -> FloorMemory:
 
 
 #: A room's far wall, m ahead of the pelvis: what a ray at the head's height
-#: over a low thing reads (log entry 331's RD2: a pixel that read nothing
-#: knows nothing low).
+#: over a low thing reads (log entry 331's RD2).
 ROOM_BACK = 2.5
 
 
 def _counter_picture(face_x: float, top: float, deep: float = 0.6, half: float = math.inf,
-                     back: float = ROOM_BACK, hang=None) -> DepthPicture:
+                     back: float = ROOM_BACK, hang=None, drop=None) -> DepthPicture:
   """A made-up D435 picture over a bare floor with a counter across the way
   (`test_step_look._picture`'s camera): its face `face_x` m ahead of the
   pelvis, its top `top` m up, `deep` m deep, `half` m either side -- a wall
   across the room `back` m ahead -- and where given (`hang`: x, z from, z
-  to, m) a board hung across the way."""
+  to, m) a board hung across the way; NaN where `drop` (a mask over the
+  picture) says no reading came back."""
   rows, cols = SIZE
   turn = _turn()
   v, u = np.meshgrid(np.arange(rows) - rows / 2 + 0.5, np.arange(cols) - cols / 2 + 0.5,
@@ -101,6 +101,8 @@ def _counter_picture(face_x: float, top: float, deep: float = 0.6, half: float =
       zh = EYE[2] + th * d[..., 2]
       t = np.where((zh >= hang[1]) & (zh <= hang[2]), np.minimum(t, th), t)
   z = np.where((t >= MIN_Z) & (t <= MAX_Z), t, np.nan)
+  if drop is not None:
+    z = np.where(drop, np.nan, z)
   pts = EYE + d[~np.isnan(z)] * z[~np.isnan(z)][:, None]
   return DepthPicture(z=z, points=pts, eye=EYE, turn=turn, focal=FOCAL, near=MIN_Z, reach=MAX_Z,
                       noise_k=NOISE_K)
@@ -315,20 +317,35 @@ def _head_pixel(pic, q):
   return v, u, a, read
 
 
-@pytest.mark.parametrize("case", ["wall", "nothing", "nearer", "room"])
+def _dropped_over(x: float) -> DepthPicture:
+  """A bin `x` m ahead with nothing behind it, the head-height pixel over
+  each cell of its face's column within 0.1 m of the way read as nothing (a
+  shadow, a lost return)."""
+  ys = np.arange(-0.1, 0.1 + 1e-9, CELL)
+  v, u, _, _ = _head_pixel(_counter_picture(x, **BIN, back=math.inf), np.stack([np.full(len(ys), x), ys], axis=1))
+  drop = np.zeros(SIZE, dtype=bool)
+  drop[np.rint(v).astype(int), np.rint(u).astype(int)] = True
+  return _counter_picture(x, **BIN, back=math.inf, drop=drop)
+
+
+@pytest.mark.parametrize("case", ["wall", "nothing", "dropped", "nearer", "room"])
 def test_a_cell_is_known_low_only_where_its_ray_at_head_height_went_on_past_it(case):
   """KNOWN LOW ONLY WHERE THE RAY AT THE HEAD'S HEIGHT WENT ON BEYOND THE CELL
   (log entry 331's RD2; `_seen_past`): the pixel its middle at `OVER_Z`
   falls on must hold a reading further than it by more than
-  `STEP_SEEN_TOL_M` and three sigmas. Not enough, each leaving its met cells
-  a minute: a wall whose cells' head height falls in the upper half of the
-  top row (that pixel's ray meets the wall just under `OVER_Z`: no tall
-  point); a bin whose head-height pixels read nothing (no room behind in
-  range); a bin whose head height a board hung nearer hides. A bin with the
-  room's far wall behind it is known low, as before."""
-  x = 1.125 if case == "wall" else 0.9
+  `STEP_SEEN_TOL_M` and three sigmas -- or none, where that ray,
+  unobstructed, meets the floor beyond the part's range (log entry 336's
+  RD6). Not enough, each leaving its met cells a minute: a wall whose cells'
+  head height falls in the upper half of the top row (that pixel's ray meets
+  the wall just under `OVER_Z`: no tall point); a bin 0.45 m ahead whose
+  head-height pixels read nothing where the floor they look at lies in range
+  (a shadow, a lost return); a bin whose head height a board hung nearer
+  hides. A bin with the room's far wall behind it is known low, as before,
+  and so is one 0.9 m ahead with nothing behind it: open room, whose
+  head-height pixels read nothing because their floor lies past the range."""
+  x = {"wall": 1.125, "dropped": 0.45}.get(case, 0.9)
   pic = {"wall": lambda: _picture(wall_x=x), "nothing": lambda: _counter_picture(x, **BIN, back=math.inf),
-         "nearer": lambda: _counter_picture(x, **BIN, hang=(0.55, 1.1, 1.3)),
+         "dropped": lambda: _dropped_over(x), "nearer": lambda: _counter_picture(x, **BIN, hang=(0.55, 1.1, 1.3)),
          "room": lambda: _counter_picture(x, **BIN)}[case]()
   mem = FloorMemory()
   mem.fold(pic, 0.0, POSE, POSE)
@@ -342,13 +359,16 @@ def test_a_cell_is_known_low_only_where_its_ray_at_head_height_went_on_past_it(c
   assert not len(tall) or tall[:, 0].max() < x - 0.3, "premise: no point at the head's height near it"
   if case == "wall":
     assert ((v >= -0.5) & (v < 0.0)).all() and np.allclose(read, a, atol=0.02), "premise: the top row's upper half"
-  elif case == "nothing":
+  elif case in ("nothing", "dropped"):
+    floor = a * EYE[2] / (EYE[2] - OVER_Z)
     assert np.isnan(read).all(), "premise: read nothing"
+    assert ((floor > MAX_Z + 0.2) if case == "nothing" else (floor < MAX_Z - 0.2)).all(), (
+      "premise: the floor its ray looks at past the range, or in it")
   elif case == "nearer":
     assert (read < a - 0.2).all(), "premise: read a thing nearer"
   else:
     assert (read > a + STEP_SEEN_TOL_M + 3.0 * NOISE_K * a * a).all(), "premise: read past it"
-  low = case == "room"
+  low = case in ("room", "nothing")
   assert bool(mem.low[cells].all()) is low and bool(mem.low[cells].any()) is low
   pts = _cell_centres(mem.keys[cells])
   assert bool(mem.counts(pts, KNEE_S + 140.0, POSE).all()) is low and mem.counts(pts, KNEE_S - 1.0, POSE).all()
@@ -358,20 +378,47 @@ def test_a_ray_goes_on_past_a_cell_by_the_tolerance_and_three_sigmas_of_the_told
   """`_seen_past`'s margin (log entry 331's RD2): the head-height pixel over
   a cell reads past it only further than `STEP_SEEN_TOL_M` and three sigmas
   of the picture's told noise (`noise_k`, as `seen_columns`) -- 3.5 sigmas
-  past, yes; 2.5, no, nor at the column, nearer, or nothing; told ten times
-  the noise, 3.5 of the part's sigmas, no."""
+  past, yes; 2.5, no, nor at the column or nearer; told ten times the noise,
+  3.5 of the part's sigmas, no. Nothing read there is past: 0.95 m ahead its
+  ray meets the floor beyond the range (log entry 336's RD6)."""
   pic = _counter_picture(0.9, **BIN)
   q = np.array([(0.95, 0.0)])
   v, u, a, _ = _head_pixel(pic, q)
   r, c, a = int(np.rint(v[0])), int(np.rint(u[0])), float(a[0])
   sigma = NOISE_K * a * a
   for read, k, past in ((a + STEP_SEEN_TOL_M + 3.5 * sigma, 1.0, True), (a + STEP_SEEN_TOL_M + 2.5 * sigma, 1.0, False),
-                        (a, 1.0, False), (a - 0.3, 1.0, False), (np.nan, 1.0, False),
+                        (a, 1.0, False), (a - 0.3, 1.0, False), (np.nan, 1.0, True),
                         (a + STEP_SEEN_TOL_M + 3.5 * sigma, 10.0, False), (a + STEP_SEEN_TOL_M + 31.0 * sigma, 10.0, True)):
     z = pic.z.copy()
     z[r, c] = read
     got = _seen_past(dataclasses.replace(pic, z=z, noise_k=k * NOISE_K), q, OVER_Z)
     assert bool(got[0]) is past, (read - a, k)
+
+
+def test_a_pixel_that_read_nothing_is_past_only_where_its_ray_meets_the_floor_beyond_the_range():
+  """AN EMPTY PIXEL IS OPEN ROOM ONLY WHERE ITS RAY COULD MEET NOTHING IN
+  RANGE (log entry 336's RD6; `_seen_past`): the head-height pixel over a
+  cell read nothing -- past where the ray through that point, unobstructed,
+  meets the floor further along its axis than the picture's `reach` (the
+  point's axial depth times the eye's height over the eye's height less
+  `OVER_Z`), never where it meets it nearer: 0.45 and 0.5 m ahead no, 0.6,
+  0.7 and 0.9 m yes; told a 2 m reach, 0.45 m too; told 4 m, only 0.9 m. A
+  ray level or rising never meets the floor: a camera facing level, the
+  empty pixel of a point at its eye's height or above is past."""
+  pic = _counter_picture(0.9, **BIN)
+  xs = np.array([0.45, 0.5, 0.6, 0.7, 0.9])
+  q = np.stack([xs, np.zeros(len(xs))], axis=1)
+  v, u, a, _ = _head_pixel(pic, q)
+  z = pic.z.copy()
+  z[np.rint(v).astype(int), np.rint(u).astype(int)] = np.nan
+  floor = a * EYE[2] / (EYE[2] - OVER_Z)
+  assert (np.abs(floor - MAX_Z) > 0.2).all() and (np.abs(floor - 4.0) > 0.2).all(), "premise: clear of each range"
+  for reach, past in ((MAX_Z, [False, False, True, True, True]), (2.0, [True] * 5),
+                      (4.0, [False, False, False, False, True])):
+    assert _seen_past(dataclasses.replace(pic, z=z, reach=reach), q, OVER_Z).tolist() == past, reach
+  level = dataclasses.replace(pic, z=np.full(SIZE, np.nan), turn=_turn(0.0))
+  for over in (0.0, 0.1):
+    assert _seen_past(level, np.array([(1.0, 0.0)]), EYE[2] + over).tolist() == [True], over
 
 
 def test_a_point_at_head_height_within_the_tolerance_of_a_cell_unknows_it_from_any_frame():
@@ -1675,13 +1722,17 @@ def test_a_walks_cells_its_held_points_and_its_sweep_are_asked_by_their_class():
           assert (got is None) is held and keep["cut"] is None, (where, low, w, got)
 
 
-def test_a_wall_met_but_not_known_low_is_asked_as_of_the_walk_itself(bare, monkeypatch):
-  """ONLY THE SEVEN-MINUTE CLASS IS ASKED AS OF THE CHECK BEFORE THE TURN (log
-  entry 331's RD1): a wall's cells, met and not known low, inside `KNEE_S`
-  at the check and past it at the walk -- when the arms' memory, which keeps
-  the head `STEP_WALL_M` off it, has dropped it -- refuse the walk
-  (`unseenWalk`); the free floor beside them, asked as of the check, lets the
-  same walk go where the wall is still young at it."""
+def test_a_wall_met_but_not_known_low_is_refused_before_the_turn_where_it_ages_out_before_the_walk(
+    bare, monkeypatch):
+  """A STEP IS REFUSED BEFORE IT TURNS FOR A CELL ITS WALK WOULD REFUSE (log
+  entry 337's RD7; RD1 asks such a cell as of the walk): a wall's cells, met
+  and not known low, inside `KNEE_S` at the check and past it at the latest
+  its walk can begin -- the step's patience and `TURN_CLOSE_S` on, when the
+  arms' memory, which keeps the head `STEP_WALL_M` off it, may have dropped
+  it -- refuse the step at its check (`unseen`), its heading unchanged and
+  no time gone, where 347542db turned and then refused its walk
+  (`unseenWalk`); the free floor beside them, asked as of the check, lets
+  the same step go where the wall is still young at that latest moment."""
   b = bare
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))
@@ -1698,15 +1749,36 @@ def test_a_wall_met_but_not_known_low_is_asked_as_of_the_walk_itself(bare, monke
       mem.fold = lambda *a, **kw: None
       mem.seen = mi.odo.corrected.copy()
       monkeypatch.setattr(mi, "seen_floor", mem)
+      heading = float(mi.pose[2])
       rep = b.run(b.step_routine(0.0, 0.2, math.pi / 2))
-      assert float(b._d.time) - t0 > 3.0, "premise: the wall's minute ends in the turn"
       if young:
+        assert float(b._d.time) - t0 > 3.0, "premise: the turn takes over 3 s"
         assert rep["why"] == "stepped", rep
       else:
-        assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk", rep
-        assert rep["keptOff"]["m"] == pytest.approx(0.5, abs=0.06), rep
+        assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"} and rep["turn"] == 0.0, rep
+        assert float(b._d.time) == t0 and float(mi.pose[2]) == heading, "refused before it turned"
   finally:
     mi.seen_floor.forget()
+
+
+def test_the_check_before_a_turn_asks_as_of_the_latest_its_walk_can_begin(bare, monkeypatch):
+  """THE CHECK'S `now` (log entry 337's RD7): a step that turns asks its met
+  cells not known low as of the check plus the longest its turn can take,
+  the bounds `step_routine` keeps -- the walker's own turn within the step's
+  patience, then `TURN_CLOSE_S` of pulses; with no turn (or one under
+  `TURN_STOP_RAD`), as of the check."""
+  b = bare
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  asked = []
+  monkeypatch.setattr(b, "_past_look", lambda walks, turn, remember=True, now=None: asked.append(now) or True)
+  for turn, later in ((math.pi / 2, STEP_PATIENCE_S + TURN_CLOSE_S), (-0.2, STEP_PATIENCE_S + TURN_CLOSE_S),
+                      (0.0, 0.0), (0.5 * TURN_STOP_RAD, 0.0)):
+    asked.clear()
+    t = float(b._d.time)
+    rep = b.run(b.step_routine(0.0, 0.2, turn))
+    assert rep["keptOff"] == {"by": "unseen"} and float(b._d.time) == t, rep
+    assert asked == [pytest.approx(t + later, abs=1e-9)], (turn, asked)
 
 
 def test_a_walks_look_taken_leaning_waits_for_a_level_one_and_at_its_bound_refuses(

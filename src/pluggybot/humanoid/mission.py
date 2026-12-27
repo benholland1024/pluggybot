@@ -763,8 +763,13 @@ def _seen_past(pic: DepthPicture, q: np.ndarray, z: float) -> np.ndarray:
   (n x 2, `pic`'s level frame) went on past it: the pixel that point falls on,
   in front of its camera, holds a reading further than it by more than
   `STEP_SEEN_TOL_M` and three sigmas of the told noise (as `seen_columns`
-  counts them; log entry 331's RD2) -- never a pixel with no reading, nor one
-  that read a thing nearer or at it."""
+  counts them; log entry 331's RD2) -- or holds none where that ray,
+  unobstructed, meets the floor further along its axis than `pic.reach` (the
+  point's axial depth times the eye's height over the eye's height less `z`;
+  a ray level or rising never meets it): open room gives the part no return
+  (log entry 336's RD6). Never a pixel with no reading whose floor lies in
+  range (a shadow, a lost return, the other robot), nor one that read a thing
+  nearer or at it."""
   rows, cols = pic.z.shape
   p = (np.column_stack([q, np.full(len(q), z)]) - pic.eye) @ pic.turn
   axial = -p[:, 2]
@@ -774,8 +779,10 @@ def _seen_past(pic: DepthPicture, q: np.ndarray, z: float) -> np.ndarray:
   inside = np.flatnonzero((axial > 1e-6) & (r >= 0) & (r < rows) & (c >= 0) & (c < cols))
   out = np.zeros(len(q), dtype=bool)
   read, a = pic.z[r[inside].astype(np.int64), c[inside].astype(np.int64)], axial[inside]
+  eye = float(pic.eye[2])
   with np.errstate(invalid="ignore"):
-    out[inside] = read > a + STEP_SEEN_TOL_M + 3.0 * pic.noise_k * a * a
+    out[inside] = ((read > a + STEP_SEEN_TOL_M + 3.0 * pic.noise_k * a * a)
+                   | (np.isnan(read) & (a * eye > pic.reach * (eye - z))))
   return out
 
 
