@@ -264,7 +264,7 @@ def test_a_steps_walks_and_only_they_set_the_word_and_a_close_clears_it():
   from pluggybot.humanoid.body import HumanoidBody
   seen = []
 
-  def walk(a_, l_, over, by_legs, since, back_in):
+  def walk(a_, l_, over, by_legs, since, back_in, judged):
     for _ in range(3):
       seen.append(("walk", me.step_walk))
       yield (0.3, 0.0, 0.0)
