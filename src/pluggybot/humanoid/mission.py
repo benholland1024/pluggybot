@@ -220,7 +220,8 @@ STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 #: walk kept `body.STEP_LOW_M` off that point (`body._Room`); ⚠ ONLY WHILE
 #: IT KNOWS THE CELL LOW (`FloorMemory.low`: a frame met it there whose ray
 #: at its head's height, `OVER_Z`, went on past it, `_seen_past`, and nothing
-#: at that height and up within `STEP_SEEN_TOL_M`), ELSE `KNEE_S`, as the arms' memory holds what
+#: at that height and up within `STEP_SEEN_TOL_M`; counted from that frame,
+#: log entry 339's RD9), ELSE `KNEE_S`, as the arms' memory holds what
 #: stands there: a wall's face is kept `body.STEP_WALL_M` off while that
 #: holds it, and kept 0.20 m off past it a wall was neared 10 cm closer; the
 #: D435 sees that height only 0.19-1.1 m ahead, so a wall seen from further
@@ -822,15 +823,17 @@ class FloorMemory:
   losing a free word it held and gaining none; those points kept, `pts`;
   known `low` where a frame met it and its ray at its head's height went on
   past it, `_seen_past` -- never one from past `KNEE_M` -- and no point at
-  `OVER_Z` and up within `STEP_SEEN_TOL_M`, and kept so by any frame that
-  meets it while that word still counts; a point at that height within it,
-  from any frame, unknows it),
+  `OVER_Z` and up within `STEP_SEEN_TOL_M`, as of that frame (`low_t`), and
+  kept so by any frame that meets it while that flag still counts, as of
+  the frame that set it (log entry 339's RD9); a point at that height
+  within it, from any frame, unknows it),
   else free where a ray of it met or passed the cell's column at any height
   (`seen_columns`; past `KNEE_M` only at its `FLOOR_RING_LOW` lowest in
   view) -- a cell that holds a met word, counting or not, only
   from `LOW_MIN_Z` to `KNEE_Z` within `KNEE_M`: seen only higher, or from
   further, it stays met at its own age -- and when (`t`); none older than it counts
-  (`FLOOR_FREE_S`, free or met and known low; `KNEE_S` met else). Forgotten where the belief jumps
+  (`FLOOR_FREE_S`, free, or met and known low from its flag's time; `KNEE_S`
+  met else, from its newest met word). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
   drivers) or a hand lost what it held (`Body.lost_grip`). What a step's
   walk past its look reads (`body.seen_before`). Held in a ring (`_RING`):
@@ -842,8 +845,10 @@ class FloorMemory:
     self._key = np.full(_RING * _RING, -1, dtype=np.int64)
     self._t = np.zeros(_RING * _RING)
     self._met = np.zeros(_RING * _RING, dtype=bool)
-    #: ...and whether a met one is known low (the class docstring)
+    #: ...and whether a met one is known low (the class docstring), and as
+    #: of when: the last frame that set it, never one that kept it
     self._low = np.zeros(_RING * _RING, dtype=bool)
+    self._low_t = np.zeros(_RING * _RING)
     #: the met cells' points on the floor plan, their newest frame's
     self.pts = np.zeros((0, 2))
     #: its odometry's corrections as last read: a jump since is a forget
@@ -873,8 +878,15 @@ class FloorMemory:
 
   @property
   def low(self) -> np.ndarray:
-    """Whether they are met and known low, as `keys`."""
+    """Whether they are met and known low, as `keys` (counted from `low_t`)."""
     return self._met[self._held()] & self._low[self._held()]
+
+  @property
+  def low_t(self) -> np.ndarray:
+    """As of when those known low are (the last frame that set it), as
+    `keys`; 0.0 where not."""
+    at = self._held()
+    return np.where(self._met[at] & self._low[at], self._low_t[at], 0.0)
 
   def forget(self) -> None:
     self._key[:] = -1
@@ -890,16 +902,23 @@ class FloorMemory:
 
   def _counting(self, keys: np.ndarray, t: float, now: float | None = None) -> np.ndarray:
     at = _ring_at(keys)
-    return (self._key[at] == keys) & (self._asked(at, t, now) - self._t[at] <= self._lasts(at) + 1e-9)
+    return (self._key[at] == keys) & (self._known_low(at, t)
+                                      | (self._asked(at, t, now) - self._t[at] <= self._lasts(at) + 1e-9))
+
+  def _known_low(self, at: np.ndarray, t: float) -> np.ndarray:
+    """Whether the word at each place of the ring `at` is met and known low
+    at `t`: `FLOOR_FREE_S` from its flag's time (`_low_t`; log entry 339's
+    RD9: a frame from further that kept the flag renews nothing)."""
+    return self._met[at] & self._low[at] & (t - self._low_t[at] <= FLOOR_FREE_S + 1e-9)
 
   def _asked(self, at: np.ndarray, t: float, now: float | None):
-    """When the word at each place of the ring `at` is asked: at `t` -- a
-    met one not known low at `now`, where given."""
-    return t if now is None else np.where(self._met[at] & ~self._low[at], now, t)
+    """When the word at each place of the ring `at` is asked where not
+    known low: at `t` -- a met one at `now`, where given."""
+    return t if now is None else np.where(self._met[at], now, t)
 
   def _lasts(self, at: np.ndarray) -> np.ndarray:
-    """How long the word at each place of the ring `at` counts, s."""
-    return np.where(self._met[at] & ~self._low[at], KNEE_S, FLOOR_FREE_S)
+    """...and how long from its newest frame it counts, s: met, `KNEE_S`."""
+    return np.where(self._met[at], KNEE_S, FLOOR_FREE_S)
 
   def fold(self, pic: DepthPicture, t: float, pose, corrected) -> None:
     """A level frame `pic` (its level frame from the pelvis, z over the
@@ -977,18 +996,19 @@ class FloorMemory:
       at = _ring_at(ok)
       old = old[(self._key[at] == ok) & self._met[at]]
     # ...a met cell known low where this frame's ray at its head's height went
-    # on past it from within `KNEE_M`, else as its word that still counts knew
-    # it (`_low`)
+    # on past it from within `KNEE_M`, as of this frame -- else as its flag
+    # that still counts knew it (`_low`), as of the frame that set it
     mk = np.unique(met_keys)
     at = _ring_at(mk)
     d = _cell_centres(mk) - (x, y)
-    low = ((self._counting(mk, t) & self._low[at])
-           | (_seen_past(pic, np.stack([c * d[:, 0] + s * d[:, 1], c * d[:, 1] - s * d[:, 0]], axis=1), OVER_Z)
-              & (np.hypot(d[:, 0], d[:, 1]) <= KNEE_M)))
+    past = (_seen_past(pic, np.stack([c * d[:, 0] + s * d[:, 1], c * d[:, 1] - s * d[:, 0]], axis=1), OVER_Z)
+            & (np.hypot(d[:, 0], d[:, 1]) <= KNEE_M))
+    kept = (self._key[at] == mk) & self._known_low(at, t)
+    low, low_t = past | kept, np.where(past, float(t), self._low_t[at])
     for keys, met in ((free, False), (met_keys, True)):
       at = _ring_at(keys)
       self._key[at], self._t[at], self._met[at], self._low[at] = keys, float(t), met, False
-    self._low[_ring_at(mk)] = low
+    self._low[_ring_at(mk)], self._low_t[_ring_at(mk)] = low, low_t
     # ...and none it holds within `STEP_SEEN_TOL_M` of a point at `OVER_Z` and up
     near = _cells_near(new[tall], STEP_SEEN_TOL_M)
     at = _ring_at(near)
@@ -1001,16 +1021,17 @@ class FloorMemory:
 
   def counts(self, xy: np.ndarray, t: float, corrected, now: float | None = None) -> np.ndarray:
     """Whether each floor point `xy` (n x 2, its believed world) lies in a
-    cell whose newest frame counts at time `t`: seen free, or met and known
-    low, within `FLOOR_FREE_S` -- else met, within `KNEE_S`, at `now` where
-    given (log entry 331's RD1: the arms' memory drops a wall by the clock)."""
+    cell whose word counts at time `t`: seen free within `FLOOR_FREE_S`, or
+    met and known low within it of its flag's time (log entry 339's RD9) --
+    else met within `KNEE_S` of its newest met word, at `now` where given (log
+    entry 331's RD1: the arms' memory drops a wall by the clock)."""
     self._jumped(corrected)
     return self._counting(_cell_keys(xy), t, now)
 
   def met_points(self, t: float, corrected, now: float | None = None) -> np.ndarray:
-    """The points its cells that count met (`FLOOR_FREE_S` a cell known
-    low, else `KNEE_S`, at `now` where given, as `counts`), on the floor plan
-    of its believed world."""
+    """The points its cells that count met (`FLOOR_FREE_S` from its flag's
+    time a cell known low, else `KNEE_S`, at `now` where given, as
+    `counts`), on the floor plan of its believed world."""
     self._jumped(corrected)
     if not len(self.pts):
       return self.pts
@@ -1019,9 +1040,10 @@ class FloorMemory:
 
   def kept_state(self) -> tuple[dict, dict]:
     at = self._held()
+    low = self._low[at] & self._met[at]
     return ({"seen": None if self.seen is None else [float(v) for v in self.seen]},
             {"floorKeys": self._key[at], "floorT": self._t[at], "floorMet": self._met[at],
-             "floorLow": self._low[at] & self._met[at], "floorPts": self.pts})
+             "floorLow": low, "floorLowT": np.where(low, self._low_t[at], 0.0), "floorPts": self.pts})
 
   def restore_kept(self, state: dict | None, arrays: dict) -> None:
     self.forget()
@@ -1034,8 +1056,11 @@ class FloorMemory:
     self._key[at] = keys
     self._t[at] = np.asarray(arrays["floorT"], dtype=float)
     self._met[at] = np.asarray(arrays["floorMet"], dtype=bool)
-    # ...a save from before the flag: no met cell known low
-    self._low[at] = np.asarray(arrays["floorLow"], dtype=bool) if "floorLow" in arrays else False
+    # ...a save from before the flag, or from before its time: no met cell
+    # known low
+    flagged = "floorLow" in arrays and "floorLowT" in arrays
+    self._low[at] = np.asarray(arrays["floorLow"], dtype=bool) if flagged else False
+    self._low_t[at] = np.asarray(arrays["floorLowT"], dtype=float) if flagged else 0.0
     self.pts = np.asarray(arrays["floorPts"], dtype=float).reshape(-1, 2)
     self.seen = None if state["seen"] is None else np.array(state["seen"], dtype=float)
 

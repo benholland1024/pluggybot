@@ -44,9 +44,9 @@ def _memory(free=(), met=(), t: float = 0.0) -> FloorMemory:
 
 def _mem(*groups) -> FloorMemory:
   """A memory of floor points' cells by groups of (points, met, time) -- and
-  a fourth, whether a met group is known low (`low`; True where not given)
-  -- a later group's word on a cell replacing an earlier's; a met group's
-  points kept."""
+  a fourth, whether a met group is known low (`low`; True where not given,
+  as of its time) -- a later group's word on a cell replacing an earlier's; a
+  met group's points kept."""
   word: dict[int, tuple[float, bool, bool]] = {}
   pts = []
   for points, met, t, *low in groups:
@@ -62,7 +62,8 @@ def _mem(*groups) -> FloorMemory:
   mem.restore_kept({"seen": [0.0, 0.0, 0.0]}, {
     "floorKeys": keys, "floorT": np.array([word[int(k)][0] for k in keys]),
     "floorMet": np.array([word[int(k)][1] for k in keys], dtype=bool),
-    "floorLow": np.array([word[int(k)][2] for k in keys], dtype=bool), "floorPts": pts})
+    "floorLow": np.array([word[int(k)][2] for k in keys], dtype=bool),
+    "floorLowT": np.array([word[int(k)][0] if word[int(k)][2] else 0.0 for k in keys]), "floorPts": pts})
   return mem
 
 
@@ -288,10 +289,11 @@ def test_a_word_known_low_that_no_longer_counts_passes_nothing_on():
   """A STALE WORD PASSES ITS CLASS ON TO NONE (log entry 331's RD3): a bin
   known low from 0.6 m, kept past `FLOOR_FREE_S`, then met from 1.3 m, its
   head height out of the picture, is met as for the first time -- a minute;
-  met so inside the window, known low still."""
+  met so inside the window, known low still, as of its first look (log entry
+  339's RD9: at 300 s its flag outlasts the new word's minute)."""
   face = [(1.4, y) for y in (-0.15, 0.0, 0.15)]
   k = _cell_keys(np.array(face))
-  for later, low in ((FLOOR_FREE_S + 1.0, False), (FLOOR_FREE_S - 1.0, True)):
+  for later, low in ((FLOOR_FREE_S + 1.0, False), (300.0, True)):
     mem = FloorMemory()
     mem.fold(_bin(0.6), 0.0, (0.8, 0.0, 0.0), POSE)
     assert mem.low[np.isin(mem.keys, k)].all(), "premise: known low from 0.6 m"
@@ -1761,24 +1763,132 @@ def test_a_wall_met_but_not_known_low_is_refused_before_the_turn_where_it_ages_o
     mi.seen_floor.forget()
 
 
-def test_the_check_before_a_turn_asks_as_of_the_latest_its_walk_can_begin(bare, monkeypatch):
-  """THE CHECK'S `now` (log entry 337's RD7): a step that turns asks its met
-  cells not known low as of the check plus the longest its turn can take,
-  the bounds `step_routine` keeps -- the walker's own turn within the step's
-  patience, then `TURN_CLOSE_S` of pulses; with no turn (or one under
-  `TURN_STOP_RAD`), as of the check."""
+def test_the_check_before_a_step_asks_as_of_the_latest_its_walk_can_begin(bare, monkeypatch):
+  """THE CHECK'S `now` (log entries 337's RD7 and 339's RD8): a step asks its
+  met cells not known low as of the check plus the bound `over()` keeps for
+  the whole step -- its patience, and `TURN_CLOSE_S` of pulses once it turns
+  -- with no turn (or one under `TURN_STOP_RAD`) its patience still: the
+  hand-over, the level look and a split step's first walk come first."""
   b = bare
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))
   asked = []
   monkeypatch.setattr(b, "_past_look", lambda walks, turn, remember=True, now=None: asked.append(now) or True)
-  for turn, later in ((math.pi / 2, STEP_PATIENCE_S + TURN_CLOSE_S), (-0.2, STEP_PATIENCE_S + TURN_CLOSE_S),
-                      (0.0, 0.0), (0.5 * TURN_STOP_RAD, 0.0)):
+  for turn, kw, later in ((math.pi / 2, {}, STEP_PATIENCE_S + TURN_CLOSE_S),
+                          (-0.2, {}, STEP_PATIENCE_S + TURN_CLOSE_S), (0.0, {}, STEP_PATIENCE_S),
+                          (0.5 * TURN_STOP_RAD, {}, STEP_PATIENCE_S), (0.0, {"patience": 7.0}, 7.0),
+                          (math.pi / 2, {"patience": 7.0}, 7.0 + TURN_CLOSE_S)):
     asked.clear()
     t = float(b._d.time)
-    rep = b.run(b.step_routine(0.0, 0.2, turn))
+    rep = b.run(b.step_routine(0.0, 0.2, turn, **kw))
     assert rep["keptOff"] == {"by": "unseen"} and float(b._d.time) == t, rep
     assert asked == [pytest.approx(t + later, abs=1e-9)], (turn, asked)
+
+
+def test_a_sidestep_with_no_turn_is_refused_at_its_check_for_a_wall_its_walk_would_refuse(bare, monkeypatch):
+  """A STEP THAT DOES NOT TURN IS REFUSED AT ITS CHECK FOR A CELL ITS WALK
+  WOULD REFUSE (log entry 339's RD8, the review's case): a wall's cells, met
+  and not known low, 58 s old at the check of a sidestep with no turn --
+  whose walk begins only after its legs are handed over, its look is level
+  and, split oblique, its first walk is done -- refuse it there (`unseen`),
+  no time gone, where 3ea6c1d7 passed the check and walked; 59.5 s old at
+  a split step's, where 3ea6c1d7 walked 0.1 m ahead and then refused its
+  sidestep 0.86 s on (`unseenWalk`); one 20 s younger passes the check."""
+  b = bare
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  mi = b.mission
+  hx, _ = mi.head_origin()
+  try:
+    for (ahead, left), age in (((0.0, 0.2), KNEE_S - 2.0), ((0.1, 0.3), KNEE_S - 0.5), ((0.0, 0.2), KNEE_S - 22.0)):
+      assert len(B._step_walks(ahead, left)) == (2 if ahead else 1), "premise: split oblique, or not"
+      x, y, _ = (float(v) for v in mi.pose)
+      t0 = float(b._d.time)
+      # ...0.5 m out along the sidestep (the world's +y), across its head's line
+      wall = [(x + hx + d, y + a) for a in (0.5, 0.525) for d in np.arange(-0.1, 0.101, CELL)]
+      mem = _mem((DISC + (x, y), False, t0 - 100.0), (wall, True, t0 - age, False))
+      mem.fold = lambda *a, **kw: None
+      mem.seen = mi.odo.corrected.copy()
+      monkeypatch.setattr(mi, "seen_floor", mem)
+      if age > KNEE_S - STEP_PATIENCE_S:
+        rep = b.run(b.step_routine(ahead, left, 0.0))
+        assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}, (ahead, rep)
+        assert float(b._d.time) == t0, "refused at its check, before its legs were handed over"
+      else:
+        assert not b._past_look([(ahead, left)], 0.0, now=t0 + STEP_PATIENCE_S)
+  finally:
+    mi.seen_floor.forget()
+
+
+#: Cells of a bin's face 1.4 m out along the world's +x (`_bin`'s, seen from
+#: 0.8 m back, within `KNEE_M`, or from 1.5 m, its head's height out of the
+#: picture) that a frame from either meets: from 1.5 m none meets the middle.
+FACE = [(1.4, y) for y in (-0.15, -0.05, 0.05, 0.15)]
+
+
+def _bin_looks(looks) -> FloorMemory:
+  """A memory of `FACE`, folded from each (time, how far back its pelvis
+  stood, m) of `looks` in turn."""
+  mem = FloorMemory()
+  for t, back in looks:
+    mem.fold(_bin(back), t, (1.4 - back, 0.0, 0.0), POSE)
+  return mem
+
+
+def test_a_flag_counts_seven_minutes_from_the_close_look_and_no_look_from_further_renews_it():
+  """THE FLAG CARRIES ITS OWN TIME (log entry 339's RD9, the review's case): a
+  bin known low from 0.8 m at 0 s and then met only from 1.5 m every 100 s
+  -- each such look keeping the flag, none setting it -- counts its seven
+  minutes from the close look alone: at 461 s, past them and `KNEE_S` past
+  its last look, it no longer counts, where 3ea6c1d7's looks from further
+  began its window again each time."""
+  mem = _bin_looks([(0.0, 0.8)] + [(t, 1.5) for t in (100.0, 200.0, 300.0, 400.0)])
+  held = np.isin(mem.keys, _cell_keys(np.array(FACE)))
+  assert held.sum() == len(FACE) and mem.low[held].all() and mem.t[held].tolist() == [400.0] * len(FACE), "premise"
+  assert mem.counts(np.array(FACE), FLOOR_FREE_S - 1.0, POSE).all()
+  assert not mem.counts(np.array(FACE), 400.0 + KNEE_S + 1.0, POSE).any()
+  assert mem.low_t[held].tolist() == [0.0] * len(FACE)
+
+
+def test_a_cell_whose_flag_ran_out_is_asked_as_a_met_one_as_of_the_walk():
+  """PAST ITS SEVEN MINUTES A FLAGGED CELL IS A MET ONE (log entry 339's RD9,
+  as RD1 asks that class): the bin known low from 0.8 m at 0 s and met from
+  1.5 m at 400 s, asked at 425 s, counts by its newest met word as of the
+  check, and not as of a walk at 465 s, `KNEE_S` past it."""
+  mem = _bin_looks([(0.0, 0.8), (400.0, 1.5)])
+  assert mem.low[np.isin(mem.keys, _cell_keys(np.array(FACE)))].all(), "premise"
+  assert mem.counts(np.array(FACE), 425.0, POSE).all()
+  assert not mem.counts(np.array(FACE), 425.0, POSE, now=465.0).any()
+
+
+def test_a_close_look_sets_the_flags_time_afresh():
+  """A CLOSE LOOK RENEWS IT (log entry 339's RD9): the same bin looked at
+  from 0.8 m again at 300 s counts to 720 s -- and no further, its last look
+  from further at 400 s renewing nothing (3ea6c1d7 counted it to 820 s)."""
+  mem = _bin_looks([(0.0, 0.8), (100.0, 1.5), (200.0, 1.5), (300.0, 0.8), (400.0, 1.5)])
+  held = np.isin(mem.keys, _cell_keys(np.array(FACE)))
+  assert held.sum() == len(FACE) and mem.low[held].all(), "premise"
+  for t, counts in ((461.0, True), (300.0 + FLOOR_FREE_S - 1.0, True), (300.0 + FLOOR_FREE_S + 1.0, False)):
+    assert mem.counts(np.array(FACE), t, POSE).tolist() == [counts] * len(FACE), t
+  assert mem.low_t[held].tolist() == [300.0] * len(FACE)
+
+
+def test_a_restore_keeps_the_flags_time():
+  """THE FLAG'S TIME RIDES A SAVE (log entry 339's RD9): restored, a bin
+  known low from a close look at 300 s and met from further at 400 s counts
+  as it did -- at 461 s and to 720 s, no further, never from the look from
+  further -- and a save from before the flag's time knows no cell low."""
+  mem = _bin_looks([(0.0, 0.8), (300.0, 0.8), (400.0, 1.5)])
+  state, arrays = mem.kept_state()
+  back = FloorMemory()
+  back.restore_kept(state, arrays)
+  for t in (461.0, 719.0, 721.0):
+    want = [t < 300.0 + FLOOR_FREE_S] * len(FACE)
+    assert back.counts(np.array(FACE), t, POSE).tolist() == mem.counts(np.array(FACE), t, POSE).tolist() == want, t
+  assert np.array_equal(back.low_t, mem.low_t) and np.array_equal(back.low, mem.low)
+  old = FloorMemory()
+  old.restore_kept(state, {k: v for k, v in arrays.items() if k != "floorLowT"})
+  assert old.met.any() and not old.low.any()
 
 
 def test_a_walks_look_taken_leaning_waits_for_a_level_one_and_at_its_bound_refuses(

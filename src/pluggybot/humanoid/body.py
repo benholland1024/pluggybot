@@ -1835,10 +1835,12 @@ class HumanoidBody(Body):
         # -- but the unplug's step back the way it came in (`way_in`,
         # `PLUGGED_BACK_M`), and a walk over floor it saw before (`_past_look`):
         # a met cell not known low as of the latest its walk can begin, the
-        # longest its turn can take on (the walker's own within the step's
-        # patience, then `TURN_CLOSE_S` of pulses; log entry 337's RD7)
+        # bound `over()` keeps for the whole step -- its patience, and
+        # `TURN_CLOSE_S` once it turns (log entry 339's RD8: with no turn the
+        # hand-over, the level look and a split step's first walk still come
+        # first); a hold for the other robot's run is past it (none left, #692)
         back_in = way_in and self._back_the_way_in(walks, turn)
-        latest = judged + (patience + TURN_CLOSE_S if abs(turn) > TURN_STOP_RAD else 0.0)
+        latest = judged + patience + (TURN_CLOSE_S if abs(turn) > TURN_STOP_RAD else 0.0)
         if not back_in and self._past_look(walks, turn, remember=not way_in, now=latest):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                   "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
@@ -2127,8 +2129,8 @@ class HumanoidBody(Body):
     where given, else now: a walk asks as of the judgement before its turn
     (log entry 328: the turn took seconds, and floor that aged past
     `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go) --
-    but a met cell not known low as of `now`, where given (the check before a
-    turn: log entry 337's RD7), else now (log entry 331's RD1)."""
+    but a met cell not known low as of `now`, where given (the step's check:
+    log entries 337's RD7 and 339's RD8), else now (log entry 331's RD1)."""
     mi = self.mission
     if any(not self.gripped(side) for side in self._step_grips):
       self.lost_grip()

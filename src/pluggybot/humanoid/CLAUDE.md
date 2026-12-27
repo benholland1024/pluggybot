@@ -579,13 +579,18 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   meets the floor past the picture's range along its axis, open room, log
   entry 336; an empty pixel whose floor lies in range is a shadow, a lost
   return or the other robot) and nothing that high within `STEP_SEEN_TOL_M`,
-  one from further keeping what a word that still counts knew; else `KNEE_S`: `FloorMemory.low`, riding a save,
-  one without it none low; a wall seen from past 1.1 m was trusted five
+  counted from that frame, one from further keeping a flag that still
+  counts at its time (`low_t`, log entry 339: renewed by those, a bin seen
+  from afar every 100 s stayed known low while they came); else `KNEE_S` from its
+  newest met word: `FloorMemory.low` and `low_t`, riding a save, one
+  without either none low; a wall seen from past 1.1 m was trusted five
   minutes) -- at its walk as of the check before its turn
   (`_remembered(t=)`: floor aging past the window mid-turn refused it), a met
   cell not known low as of the walk (`now`, log entry 331) -- and at the
-  check as of the latest the walk can begin, the step's patience and
-  `TURN_CLOSE_S` on once it turns (log entry 337) -- cut at
+  check as of the latest the walk can begin, the bound `over()` keeps: the
+  step's patience on, and `TURN_CLOSE_S` once it turns (log entries 337 and
+  339: with no turn the hand-over, the level look and a split step's first
+  walk still come first) -- cut at
   what it met, its pelvis kept `STEP_LOW_M` off what it met as by its knees'
   memory -- ⚠ THE POINTS THAT COUNTED AS THE WALK WAS JUDGED, held for it
   (`_Room(keep=)`: read afresh, one turning old mid-walk let it on), moved

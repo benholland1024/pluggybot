@@ -18302,11 +18302,14 @@ no point at that height or above within `STEP_SEEN_TOL_M` of it. None from
 further: at some bearing the D435 framed `OVER_Z` out to 1.85 m in `shelf
 checkout 1`'s frames, where the ring's pixels are coarser than a thin tall
 thing (with the picture's frame as the test, 602 cells there were made known
-low in 41 of 253 folds before the ring was left out; C95's count). A frame
-that meets it from further keeps what a word that still counts knew (log
-entry 331: a stale one passes nothing on), a point at the head's height
-within that tolerance unknows it, and every other met
-cell counts `KNEE_S` (a save without the flag restores none known low). And
+low in 41 of 253 folds before the ring was left out; C95's count). The
+seven minutes run from the last frame that set the flag: a frame that meets
+it from further keeps a flag that still counts, at its time (log entry 331:
+a stale one passes nothing on; log entry 339: kept at the newest frame's,
+sightings from past `KNEE_M` began the window again and again), a point at
+the head's height within that tolerance unknows it, and every other met
+cell counts `KNEE_S` from its newest met word (a save without the flag or
+its time restores none known low). And
 the held points were laid from the live belief, so a correction during the
 walk moved them against the body: they and the cut point now move with
 each correction by the same rigid motion about the pelvis and are laid from
@@ -18322,9 +18325,12 @@ was refused, the floor having aged past the window during the turn: a walk
 now asks the memory as of that check (`_remembered(t=)`) -- the seven-minute
 class only: a met cell not known low is asked as of the walk itself (log
 entry 331), since the arms' memory that keeps the head off a wall drops it
-by the clock, and at the check as of the latest the walk can begin, the
-step's patience and `TURN_CLOSE_S` on, so the step is refused before it
-turns (log entry 337: a wall 57 s old turned the body, then refused it). What it gives up:
+by the clock, and at the check as of the latest the walk can begin -- the
+bound the step keeps, its patience on and `TURN_CLOSE_S` once it turns -- so
+the step is refused before it turns or its legs move (log entry 337: a wall
+57 s old turned the body, then refused it; log entry 339: with no turn, the
+hand-over, the level look and a split step's first walk still come first,
+and a split step walked 0.1 m, then refused its sidestep). What it gives up:
 a low thing's place is trusted for seven minutes, so the robot stops short
 of where a thing it saw has gone, and steps that long onto floor it saw free; a thing seen only from beyond 1.1 m is trusted a minute; the
 point lies where the belief put it then (1.5-4.7 cm off at the median, up
