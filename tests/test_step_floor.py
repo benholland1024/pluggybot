@@ -323,6 +323,26 @@ def test_a_cell_is_known_low_only_where_its_ray_at_head_height_went_on_past_it(c
   assert bool(mem.counts(pts, KNEE_S + 140.0, POSE).all()) is low and mem.counts(pts, KNEE_S - 1.0, POSE).all()
 
 
+def test_a_ray_goes_on_past_a_cell_by_the_tolerance_and_three_sigmas_of_the_told_noise():
+  """`_seen_past`'s margin (log entry 331's RD2): the head-height pixel over
+  a cell reads past it only further than `STEP_SEEN_TOL_M` and three sigmas
+  of the picture's told noise (`noise_k`, as `seen_columns`) -- 3.5 sigmas
+  past, yes; 2.5, no, nor at the column, nearer, or nothing; told ten times
+  the noise, 3.5 of the part's sigmas, no."""
+  pic = _counter_picture(0.9, **BIN)
+  q = np.array([(0.95, 0.0)])
+  v, u, a, _ = _head_pixel(pic, q)
+  r, c, a = int(np.rint(v[0])), int(np.rint(u[0])), float(a[0])
+  sigma = NOISE_K * a * a
+  for read, k, past in ((a + STEP_SEEN_TOL_M + 3.5 * sigma, 1.0, True), (a + STEP_SEEN_TOL_M + 2.5 * sigma, 1.0, False),
+                        (a, 1.0, False), (a - 0.3, 1.0, False), (np.nan, 1.0, False),
+                        (a + STEP_SEEN_TOL_M + 3.5 * sigma, 10.0, False), (a + STEP_SEEN_TOL_M + 31.0 * sigma, 10.0, True)):
+    z = pic.z.copy()
+    z[r, c] = read
+    got = _seen_past(dataclasses.replace(pic, z=z, noise_k=k * NOISE_K), q, OVER_Z)
+    assert bool(got[0]) is past, (read - a, k)
+
+
 def test_a_point_at_head_height_within_the_tolerance_of_a_cell_unknows_it_from_any_frame():
   """A FRAME THAT MEETS A POINT AT `OVER_Z` AND UP IN A CELL OR WITHIN
   `STEP_SEEN_TOL_M` OF IT MAKES IT TALL (#837's second review): one 0.04 m
@@ -1396,6 +1416,31 @@ def test_a_walk_judged_before_its_turn_asks_its_memory_as_of_that_judgement(bare
         assert [a[0] for a in asked] == [t0]
   finally:
     mi.seen_floor.forget()
+
+
+def test_a_walks_cells_its_held_points_and_its_sweep_are_asked_by_their_class():
+  """THE CHECK'S TIME FOR THE SEVEN-MINUTE CLASS, THE WALK'S FOR THE REST, IN
+  `counts` AND `met_points` ALIKE (log entry 331's RD1; `seen_before(now=)`):
+  asked at 100 s for a walk at 106 s, a cell met and not known low 57 s old
+  at the check -- in the way, at the band's edge, or beside the pelvis's
+  sweep -- neither counts nor is held: refused in the way, cutting nothing at
+  the edge, refused beside; one known low 417 s old at the check counts
+  and is held, wherever it lies; with no walk's time, as of the check."""
+  t, now = 100.0, 106.0
+  for where, at in (("way", (0.4, 0.0)), ("edge", (0.4, STEP_SEEN_HALF_M + 0.02)), ("beside", (0.35, 0.13))):
+    for low, age in ((False, KNEE_S - 3.0), (True, FLOOR_FREE_S - 3.0)):
+      mem = _mem((DISC, False, t - 100.0), ([at], True, t - age, low))
+      for w in (now, None):
+        keep = {}
+        got = seen_before(mem, (0.0, 0.0), 1.0, 0.0, WALK, POSE, POSE, t, keep=keep, now=w)
+        held = low or w is None
+        assert (len(keep["met"]) == 1) is held, (where, low, w)
+        if where == "way":
+          assert (got is None) is held and (keep["cut"] is not None) is held, (where, low, w, got)
+        elif where == "edge":
+          assert (keep["cut"] is not None) is held, (where, low, w, got)
+        else:
+          assert (got is None) is held and keep["cut"] is None, (where, low, w, got)
 
 
 def test_a_wall_met_but_not_known_low_is_asked_as_of_the_walk_itself(bare, monkeypatch):
