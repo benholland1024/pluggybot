@@ -17610,6 +17610,36 @@ the house flights. A calibration (the drift per metre and per radian, walked
 on a marked course) would have held only while the floor, the sole and the
 gait stayed as measured; the torques follow a new floor by themselves.
 
+## A sidestep's planted foot (issue #837, lane C, C84 and C85)
+
+Under "cameras" the count changed its planted foot by height (`SWAP_M`: the
+other sole 3 mm lower). A sidestep's landing sole comes down on its edge, and
+with both soles down the model of itself read its middle about 8 mm above the
+planted one's, so the foot changed only once the trailing one was already
+swinging. On the bare-floor course of the hands' own steps (sidesteps of
+5-45 cm left and right, steps ahead and back; C84's `side_course.py`), the
+report's length less the true stance's, the 30 sidesteps read 2.2 cm short
+at the median and 5.6 cm at the worst, one of 30 within 0.5 cm; and while only
+sideways walks went by load, the step ahead taken after the sidesteps read up
+to 5.3 cm short (nine draws), which is why every walk of a step does.
+
+**What is true now:** under `exact`, in every walk of a step
+(`HumanoidBody.step_routine`: the hands' `step`, a dock's seat steps, the
+unplug's steps; `HumanoidMission.step_walk`) and in any walk asked a sideways
+part, the planted foot is the one bearing the weight: each sole's push solved
+from its leg's six drivers' torque replies through the model of itself
+(`StanceOdometry._bearing`), the other foot taken once it bears a fifth of the
+weight more for three ticks (`HEAVIER`), that tick counted off the foot it
+takes. A tick with no reading (a reply at its range's end, none, or a leg near
+straight, `LEG_SIGMA`) keeps the held foot `UNREAD_TICKS` ticks, then the
+height decides. Over 90 sidesteps on the course (draws 0-2, 9-11, 12-14) 89
+read within 1.0 cm, the worst 1.07 cm, the medians 0.06 to 0.20 cm short; the
+36 steps ahead and back all within 0.89 cm; 36 oblique steps all within
+0.90 cm. A walk between places, a step's turn and the LIDAR robot keep the
+height's rule (by load a 2.2 m straight read 1.0-2.6 cm long). A camera
+charge's seat steps and the unplug's steps move with it, flown as a paired
+set.
+
 ## Placed again after a fall (issue #837, lane C, C71)
 
 No sole is planted through a get-up, so the legs' count is not stepped

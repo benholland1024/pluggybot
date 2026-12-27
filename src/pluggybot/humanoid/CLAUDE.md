@@ -688,9 +688,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ Its limbs meet each other and its trunk only as the model names
   (`model.LEG_GEOMS`' and `ARM_GEOMS`' pairs): its geoms touch nothing else of
   its own.
-- ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`); sideways
-  it still reads up to a fifth short, and the Navigator never walks it
-  sideways.
+- ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`), and the
+  Navigator never walks it sideways. Under `sensors="cameras"` a step's walks
+  and any walk asked a sideways part tell it by the weight each sole bears
+  instead (`HEAVIER`, `StanceOdometry._bearing`, `HumanoidMission.step_walk`;
+  SimNotes, "A sidestep's planted foot"): by height a sidestep read 2.2 cm
+  short at the median and 5.6 at the worst, and by load a walk between places
+  reads long.
 - ⚠ Under `sensors="cameras"` its odometry's step is EXACT
   (`StanceOdometry.exact`, #837; SimNotes, "The legs' two faults"): each
   corner's place laid through its own tick's heading, the tick the planted
