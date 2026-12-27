@@ -492,6 +492,10 @@ class Navigator:
     #: held solid that kept the goal off (`_solid_by`, #700), or None.
     self._kept_by: tuple[float, float] | None = None
     self._floor = None                        # `_plan_to`'s floor, unmasked
+    #: The marks' layer (`_plan_costs`): the marks it was worked out from,
+    #: what they add to a cell's cost, the lattice cells they add to, and
+    #: the marks' flat indices; None while there are none.
+    self._marks_layer: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None = None
     #: The peer stop (issue #328): the last sighting in the corridor ahead
     #: -- how far off it was and when -- and how many times a drive has
     #: actually HELD for one. Episodes, not frames, and counted where the
@@ -951,14 +955,12 @@ class Navigator:
     a goal the walls it has seen shut it off from -- unless a doubting plan
     finds one (`_doubted_costs`). `_floor` is the map's floor before the
     discs, as `_plan_round` keeps it. The cells its body marks (`_marked`)
-    are priced as a doubting plan prices an old wall."""
+    are priced as a doubting plan prices an old wall (`_plan_costs`)."""
     planning = self._planning_grid()
-    marked = self._marked()
-    cost = (optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST) if marked is None
-            else optimistic.doubted_costs(planning, marked, self.INFLATION_CELLS, self.UNKNOWN_COST))
+    cost, dear = self._plan_costs(planning)
     self._floor = np.isfinite(cost)
     self._stand_in = self._kept_by = None
-    law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies)
+    law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies, dear)
     if cells is None:
       # ...and once more, where the walls shut it off, doubting those its
       # body says a stale belief laid (`_doubted_costs`): ONE such plan, and
@@ -993,10 +995,12 @@ class Navigator:
     return out
 
   def _lattice_route(self, cost: np.ndarray, floor: np.ndarray, wx: float, wy: float,
-                     bodies: list[KeepClear] | None):
+                     bodies: list[KeepClear] | None, dear: np.ndarray | None = None):
     """`_plan_optimistic`'s route over one map of costs, `floor` its cells
-    a body passes before the discs: (the lattice, its cells from the start,
-    whether the last is a stand-in), the cells None where there is none."""
+    a body passes before the discs, `dear` the lattice cells its search's
+    bound leaves out (`optimistic.route`): (the lattice, its cells from the
+    start, whether the last is a stand-in), the cells None where there is
+    none."""
     masked = floor.copy()
     self._mask_others(masked, bodies)
     cost[~masked] = np.inf
@@ -1012,8 +1016,55 @@ class Navigator:
                                 -(-reach // b), optimistic.ESCAPE_CELLS)
       if start is None:
         return lattice, None, False
-    cells, stand_in = optimistic.route(graph, lattice, start, (gx // b, gy // b))
+    cells, stand_in = optimistic.route(graph, lattice, start, (gx // b, gy // b), dear=dear)
     return lattice, cells, stand_in
+
+  def _plan_costs(self, planning: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+    """What a metre through each cell of `planning` costs as its plain plan
+    prices it -- `optimistic.map_costs`, and where its body marks cells
+    (`_marked`, none a wall in `planning`) `optimistic.doubted_costs` over
+    them -- and the lattice cells a mark or its keep-off makes dear, None
+    where none. The plan, the walks' estimates (`walks_m`) and a find's
+    (`address_floor`, `_search_map`) all price through it. The marks'
+    layer (`optimistic.doubt_layer`) is worked out again only when the
+    marks differ from those it was worked out from (`_layer_of`)."""
+    cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
+    marked = self._marked()
+    if marked is None:
+      self._marks_layer = None
+      return cost, None
+    layer = self._marks_layer = self._layer_of(marked, self._marks_layer)
+    cost += layer[1]
+    return cost, layer[2]
+
+  def _layer_of(self, marked: np.ndarray, layer: tuple | None) -> tuple:
+    """The marks' layer for `marked` (`_marks_layer`): `layer` itself where
+    it was worked out from these marks; where only some of its marks ended
+    (a hit or floor seen: a frame's few), worked out again round those
+    alone, in place; afresh where there is a new one (a fix) or none."""
+    n, b = self.INFLATION_CELLS, optimistic.BLOCK
+    if layer is not None and layer[0].shape == marked.shape:
+      at = layer[3]                             # ...its marks' flat indices: read at them alone
+      held = marked.ravel()[at]
+      gone = at[~held]
+      if np.count_nonzero(marked) == at.size - gone.size:   # ...and no new one
+        if not gone.size:
+          return layer
+        rows, cols = marked.shape
+        ys, xs = np.divmod(gone, cols)
+        # ...every cell an ended mark's keep-off reached, out to whole lattice
+        # cells, and round it every mark that may keep one of them off still
+        y0, x0 = max(ys.min() - n, 0) // b * b, max(xs.min() - n, 0) // b * b
+        y1 = min(-(-(ys.max() + n + 1) // b) * b, rows)
+        x1 = min(-(-(xs.max() + n + 1) // b) * b, cols)
+        ry, rx = max(y0 - n, 0), max(x0 - n, 0)
+        part = optimistic.doubt_layer(marked[ry:min(y1 + n, rows), rx:min(x1 + n, cols)], n)
+        _, add, dear, _ = layer
+        add[y0:y1, x0:x1] = part[y0 - ry:y1 - ry, x0 - rx:x1 - rx]
+        dear[y0 // b:-(-y1 // b), x0 // b:-(-x1 // b)] = optimistic.coarsen(add[y0:y1, x0:x1], b) > 0
+        return marked, add, dear, at[held]
+    add = optimistic.doubt_layer(marked, n)
+    return marked, add, optimistic.coarsen(add, b) > 0, np.flatnonzero(marked)
 
   def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """The costs a plan the walls shut off is made over once more, its
@@ -1074,18 +1125,18 @@ class Navigator:
 
   def walks_m(self, goals: dict) -> dict:
     """How far a walk to each of `goals` ({name: (x, y)}) is from where it
-    believes it is, m, over its own map, as the planner prices it -- a metre
-    of floor it has not seen counts `UNKNOWN_COST` (2) metres, a lattice
-    cell the dearest of its map cells: the walk it would take -- the other
-    robots' discs left in, for they move; inf where no walk reaches one.
-    Each goal's walk is the shortest to a lattice cell within one of its
-    own: a map laid a little askew puts a goal off the wall's face in the
-    wall's inflation."""
+    believes it is, m, over its own map, as the planner prices it
+    (`_plan_costs`) -- a metre of floor it has not seen counts
+    `UNKNOWN_COST` (2) metres, a cell its body marks an old wall's price, a
+    lattice cell the dearest of its map cells: the walk it would take -- the
+    other robots' discs left in, for they move; inf where no walk reaches
+    one. Each goal's walk is the shortest to a lattice cell within one of
+    its own: a map laid a little askew puts a goal off the wall's face in
+    the wall's inflation."""
     if not goals:
       return {}
     b = optimistic.BLOCK
-    lattice = optimistic.coarsen(
-      optimistic.map_costs(self._planning_grid(), self.INFLATION_CELLS, self.UNKNOWN_COST), b)
+    lattice = optimistic.coarsen(self._plan_costs(self._planning_grid())[0], b)
     x, y, _ = self.pose
     field = self.walk_field(lattice, (x, y))
 

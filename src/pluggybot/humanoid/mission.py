@@ -1481,8 +1481,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     ends it, each for good; None where it holds none."""
     if self.sensors == "lidar" or not self.forgotten.any():
       return None
-    g = self.grid.grid
-    self.forgotten &= (g >= FREE_THRESH) & (g <= OCC_THRESH) & ~(self._plan_low() > LOW_OCC)
+    at = np.flatnonzero(self.forgotten)          # ...read at the marks alone: every plan asks
+    g = self.grid.grid.ravel()[at]
+    ended = ~((g >= FREE_THRESH) & (g <= OCC_THRESH)) | (self._plan_low().ravel()[at] > LOW_OCC)
+    self.forgotten.flat[at[ended]] = False
     return self.forgotten.copy() if self.forgotten.any() else None
 
   def _after_physics(self) -> None:

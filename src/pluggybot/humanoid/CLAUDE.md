@@ -879,8 +879,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   108), and every lap's fix forgets it again. ⚠ `doubt`, a fourth value
   and not the default (#837 lane B; SimNotes, same section): floor's, and
   every cell the plan held solid, the layer's too, that the map is left
-  holding unseen is marked (`forgotten`): the plain plan and the doubting
-  plan price it as an old wall (`_marked`, `optimistic.doubted_costs`),
+  holding unseen is marked (`forgotten`): the plain plan, the doubting
+  plan and the walks' estimates price it as an old wall (`_marked`,
+  `optimistic.doubted_costs`; `mapping/CLAUDE.md`),
   never impassable, until a hit (the map's or the layer's: law) or the
   map's floor there ends it for good; `forget_map` clears every mark, a
   restart keeps them (`forgotten` saved only when any), a placing window

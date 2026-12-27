@@ -17931,8 +17931,14 @@ plan price a mark as an old wall until the D435 hits it (law) or the map
 holds floor there. What it gives up: the walk home that forgetting sends
 the true way by accident (each draw is expected to pay that slide once, as
 the slide lays the wall), and a door an old jamb's mark narrows is dearer,
-never shut. Marks cost a plain plan about 30 ms (118 against 86 ms on the
-shop walk's map with 4,636 marks, the box busy). Built behind the switch,
+never shut. The plan's search is bounded by the dearest cell no mark or
+keep-off prices (one mark had made the bound the whole lattice), and the
+marks' layer is worked out again round the marks a frame ends, afresh only
+at a fix: on the shop walk's map with 4,832 marks a plan costs 1-2 ms more
+than under floor (23-47 ms more unbounded, 16-17 ms in the plan after a
+fix), its way the same cell for cell (log entry 328). The walks' estimates
+(`walks_m`, the nearest station, a find's patience, detour and search)
+price a mark as the plan does. Built behind the switch,
 `floor` the default, until its flight (log entry 325) is counted.
 
 ## The D435 at its datasheet's error (issue #837, lane B, B52)

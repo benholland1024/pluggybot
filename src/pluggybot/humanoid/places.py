@@ -684,8 +684,7 @@ class HumanoidPlaces:
     # THE WALK FROM THE ADDRESS: one Dijkstra over the lattice the walks plan
     # on, from the lattice cell nearest the address a body could stand on
     b = optimistic.BLOCK
-    cost = optimistic.coarsen(optimistic.map_costs(grid, self.INFLATION_CELLS,
-                                                   self.UNKNOWN_COST), b)
+    cost = optimistic.coarsen(self._plan_costs(grid)[0], b)
     lat = optimistic.lattice_for(cost.shape, g.resolution * b)
     nx, ny = g.world_to_cell(near[0], near[1])
     src = nearest_traversable(np.isfinite(cost), (nx // b, ny // b),
@@ -796,7 +795,7 @@ class HumanoidPlaces:
     g, b = self.grid, optimistic.BLOCK
     planning = self._planning_grid()
     cx, cy = g.world_to_cell(near[0], near[1])
-    full = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
+    full, _ = self._plan_costs(planning)
     cost = optimistic.coarsen(full, b)
     lx, ly = cx // b, cy // b
     if np.isfinite(cost[ly, lx]):

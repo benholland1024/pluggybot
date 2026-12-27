@@ -344,9 +344,16 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   its old copies at a time; a walk nearing its goal through doubted walls is
   ended by its own budget. ⚠ The cells a body marks (`Navigator._marked`:
   the walls a `doubt` fix forgot, `humanoid/CLAUDE.md`) are priced as an old
-  wall in the plain plan too, and so in `_route_past`; nothing else reads
-  them (`walks_m`, the frontier's choice, `seen_floor_lattice`, `reachable`),
-  and the plain plan still counts as every wall law.
+  wall in the plain plan too, and so in `_route_past`, and in every walk's
+  estimate through the plan's one pricing (`Navigator._plan_costs`:
+  `walks_m`, so the nearest station and a find's patience, and a find's
+  detour and search map); nothing else reads them (the frontier's choice,
+  `seen_floor_lattice`, `reachable`), and the plain plan still counts as
+  every wall law. ⚠ The search's bound leaves out the cells a mark prices
+  (`optimistic.route`'s `dear`): one mark at about 200 a metre made every
+  plan search the whole lattice. ⚠ The marks' layer is worked out again
+  round the marks that ended, afresh only where one is new (`_layer_of`; a
+  test holds it equal to a fresh one): afresh, a plan paid 16-17 ms more.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

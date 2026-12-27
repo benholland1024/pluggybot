@@ -6,6 +6,8 @@ floor through it. Each rule pinned by a direct call on one body on a bare
 floor, its map made up. docs/SimNotes.md, "A station's fix keeps the
 camera robot's map", has the story."""
 
+import math
+
 import mujoco
 import numpy as np
 import pytest
@@ -13,6 +15,7 @@ import pytest
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.mission import FIX_KEEPS, KEPT_FLOOR, LOW_OCC
+from pluggybot.humanoid.places import GUESS_WALK_S_M, VIEWPOINT_PATIENCE_S
 from pluggybot.mapping import optimistic, placing
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 
@@ -253,3 +256,152 @@ def test_under_the_lidar_nothing_of_it_is_reached(mi, monkeypatch):
   assert mi.forgotten.any()
   monkeypatch.setattr(mi, "sensors", "lidar")
   assert mi._marked() is None and mi._doubted_costs(mi._planning_grid()) is None
+
+
+def _far_door(m, unknown_x: float | None = None) -> None:
+  """Kept floor round a wall across x = 2.0 m whose one door is 8 m up the
+  wall, y 5.5 to 6.5, the robot at (1.0, -2.0); with `unknown_x`, nothing
+  seen from x = `unknown_x` on. Kept by a `doubt` fix: the wall marked."""
+  g = m.grid.grid
+  g[...] = -5.0
+  col = slice(*(_cell(m, x, 0.0)[1] for x in (2.0, 2.1)))
+  g[:, col] = 3.0
+  g[slice(*(_cell(m, 2.0, y)[0] for y in (5.5, 6.5))), col] = -5.0
+  if unknown_x is not None:
+    g[:, _cell(m, unknown_x, 0.0)[1]:] = 0.0
+  m._set_pose(1.0, -2.0, 0.0)
+  m.keep_map()
+
+
+def _length(m, way) -> float:
+  pts = [tuple(m.pose[:2])] + list(way)
+  return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
+
+
+BEHIND, BESIDE = (3.0, -2.0), (1.0, 2.5)
+
+
+@pytest.mark.parametrize("how", ["floor", "doubt"])
+def test_the_nearest_station_by_walk_is_the_one_the_plan_reaches_shorter(mi, monkeypatch, how):
+  # ...BR2 (entry 328): a station behind a marked wall is as far as the
+  # plan's way round it, never the straight line through it
+  monkeypatch.setattr(mi, "fix_keeps", how)
+  _far_door(mi)
+  length = {n: _length(mi, mi._plan_optimistic(*xy)) for n, xy in (("behind", BEHIND),
+                                                                    ("beside", BESIDE))}
+  shorter = min(length, key=length.get)
+  assert shorter == ("behind" if how == "floor" else "beside")
+  assert mi.nearest_by_walk({"behind": BEHIND, "beside": BESIDE}) == shorter
+
+
+def test_a_finds_patience_grows_with_the_way_round_a_marked_wall(mi):
+  _far_door(mi)
+  way = _length(mi, mi._plan_optimistic(*BEHIND))
+  assert way > 12.0, "round by the door"
+  assert mi.walk_m(*BEHIND) >= 0.9 * way
+  assert mi.guess_patience(*BEHIND) >= GUESS_WALK_S_M * 0.9 * way > VIEWPOINT_PATIENCE_S
+  mi.forgotten[...] = False                    # ...unmarked, the straight line through
+  assert mi.guess_patience(*BEHIND) == VIEWPOINT_PATIENCE_S
+
+
+class _Priced(Exception):
+  pass
+
+
+@pytest.mark.parametrize("estimate", ["walks_m", "address_floor", "_search_map"])
+def test_every_walk_estimate_prices_through_the_plans_own_costs(mi, monkeypatch, estimate):
+  # ...one shared function (`_plan_costs`), under every value of the switch
+  _far_door(mi)
+
+  def priced(planning):
+    raise _Priced
+  monkeypatch.setattr(mi, "_plan_costs", priced, raising=False)
+  call = {"walks_m": lambda: mi.walks_m({"behind": BEHIND}),
+          "address_floor": lambda: mi.address_floor((1.5, 0.0), (1.4, 0.0)),
+          "_search_map": lambda: mi._search_map([], (1.0, -2.0))}[estimate]
+  with pytest.raises(_Priced):
+    call()
+
+
+def test_the_bounded_search_under_doubt_is_bounded_as_under_floor_and_finds_the_same_way(
+    mi, monkeypatch):
+  # ...BR1 (entry 328): one mark (about 200 a metre) made the search's limit
+  # bound nothing; the limit leaves out the marks and their keep-off, and a
+  # way the limit cuts off is searched for again with none
+  _far_door(mi, unknown_x=5.0)
+  marks = mi.forgotten.copy()
+  search, limits = optimistic.Lattice.search, []
+
+  def spy(self, source, limit=np.inf):
+    limits.append(limit)
+    return search(self, source, limit)
+  monkeypatch.setattr(optimistic.Lattice, "search", spy)
+
+  def plan(goal):
+    limits.clear()
+    return mi._plan_optimistic(*goal), list(limits)
+  doubt_way, doubt_limits = plan(BESIDE)
+  mi.forgotten[...] = False
+  floor_way, floor_limits = plan(BESIDE)
+  assert len(doubt_limits) == len(floor_limits) == 1
+  assert doubt_limits[0] == pytest.approx(floor_limits[0]) and doubt_way == floor_way
+  mi.forgotten[...] = marks
+  for goal, searches in ((BESIDE, 1), (BEHIND, 2)):
+    bounded, limits_ = plan(goal)
+    assert len(limits_) == searches and math.isinf(limits_[-1]) == (searches == 2)
+    monkeypatch.setattr(optimistic.Lattice, "search", lambda self, source, limit=np.inf: search(self, source))
+    assert mi._plan_optimistic(*goal) == bounded, "the same way with the bound as without"
+    monkeypatch.setattr(optimistic.Lattice, "search", spy)
+
+
+def test_the_marks_layer_is_worked_out_again_only_when_the_marks_change(mi, monkeypatch):
+  monkeypatch.setattr(mi, "_marks_layer", None, raising=False)
+  _far_door(mi)
+  assert not (mi._planning_grid() > OCC_THRESH).any(), "no wall but the marks: each transform theirs"
+  calls, cdt = [], optimistic.distance_transform_cdt
+  monkeypatch.setattr(optimistic, "distance_transform_cdt", lambda *a, **kw: calls.append(1) or cdt(*a, **kw))
+  for _ in range(3):
+    mi._plan_optimistic(*BESIDE)
+  mi.walks_m({"behind": BEHIND})
+  assert len(calls) == 1
+  mi.forgotten[_cell(mi, 2.0, 0.0)] = False    # ...a mark ended (a hit, floor seen)
+  way = mi._plan_optimistic(*BESIDE)
+  assert len(calls) == 2
+  _, add, dear, _ = mi._marks_layer
+  fresh = optimistic.doubt_layer(mi._marked(), mi.INFLATION_CELLS)
+  assert np.array_equal(add, fresh) and np.array_equal(dear, optimistic.coarsen(fresh, optimistic.BLOCK) > 0)
+  mi._marks_layer = None
+  assert mi._plan_optimistic(*BESIDE) == way, "the layer as worked out afresh"
+  planning = mi._planning_grid()
+  assert np.array_equal(mi._plan_costs(planning)[0], optimistic.doubted_costs(
+    planning, mi._marked(), mi.INFLATION_CELLS, mi.UNKNOWN_COST)), "as a doubting plan prices them"
+
+
+def test_a_layer_worked_out_again_round_its_ended_marks_is_the_layer_worked_out_afresh(mi):
+  # ...the marks a frame ends lie together; a fix adds new ones (afresh);
+  # the grid's edges and corners included
+  rng = np.random.default_rng(837)
+  shape, n, b = mi.grid.grid.shape, mi.INFLATION_CELLS, optimistic.BLOCK
+  for trial in range(40):
+    marked = np.zeros(shape, dtype=bool)
+    for _ in range(rng.integers(1, 6)):
+      y, x = rng.integers(0, shape[0]), rng.integers(0, shape[1])
+      marked[max(y - 20, 0):y + 20, x:x + 2] = True
+    if trial % 4 == 0:
+      marked[:3, -3:] = marked[-3:, :3] = True
+    layer = mi._layer_of(marked.copy(), None)
+    while True:
+      y, x = np.argwhere(marked)[rng.integers(0, marked.sum())]
+      h, w = rng.integers(1, 30, size=2)
+      marked[max(y - h, 0):y + h, max(x - w, 0):x + w] = False
+      if not marked.any():
+        break
+      layer = mi._layer_of(marked.copy(), layer)
+      fresh = optimistic.doubt_layer(marked, n)
+      assert np.array_equal(layer[0], marked) and np.array_equal(layer[1], fresh)
+      assert np.array_equal(layer[3], np.flatnonzero(marked))
+      assert np.array_equal(layer[2], optimistic.coarsen(fresh, b) > 0)
+  marked[5, 5] = True
+  layer = mi._layer_of(marked.copy(), (marked & False, np.zeros(shape), np.zeros_like(layer[2]),
+                                       np.zeros(0, dtype=np.int64)))
+  assert np.array_equal(layer[1], optimistic.doubt_layer(marked, n)), "a new mark: afresh"
