@@ -21,7 +21,7 @@ from pluggybot.humanoid.body import (STEP_LEVEL_WAIT_S, STEP_LOW_M, STEP_NEARER_
                                      seen_before)
 from pluggybot.humanoid.mission import (_DISC, FLOOR_FREE_S, FLOOR_KEEP_M, KNEE_JUMP_M, KNEE_JUMP_RAD, KNEE_M,
                                         KNEE_S, KNEE_Z, LOW_MIN_Z, OVER_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M,
-                                        FloorMemory, _cell_centres, _cell_keys, _framed_at, _ring_at, seen_columns)
+                                        FloorMemory, _cell_centres, _cell_keys, _ring_at, _seen_past, seen_columns)
 from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, DepthPicture
 from pluggybot.procedure import steps
 from test_hands import _Life, _stub
@@ -65,11 +65,19 @@ def _mem(*groups) -> FloorMemory:
   return mem
 
 
-def _counter_picture(face_x: float, top: float, deep: float = 0.6, half: float = math.inf
-                     ) -> DepthPicture:
+#: A room's far wall, m ahead of the pelvis: what a ray at the head's height
+#: over a low thing reads (log entry 331's RD2: a pixel that read nothing
+#: knows nothing low).
+ROOM_BACK = 2.5
+
+
+def _counter_picture(face_x: float, top: float, deep: float = 0.6, half: float = math.inf,
+                     back: float = ROOM_BACK, hang=None) -> DepthPicture:
   """A made-up D435 picture over a bare floor with a counter across the way
   (`test_step_look._picture`'s camera): its face `face_x` m ahead of the
-  pelvis, its top `top` m up, `deep` m deep, `half` m either side."""
+  pelvis, its top `top` m up, `deep` m deep, `half` m either side -- a wall
+  across the room `back` m ahead -- and where given (`hang`: x, z from, z
+  to, m) a board hung across the way."""
   rows, cols = SIZE
   turn = _turn()
   v, u = np.meshgrid(np.arange(rows) - rows / 2 + 0.5, np.arange(cols) - cols / 2 + 0.5,
@@ -85,6 +93,12 @@ def _counter_picture(face_x: float, top: float, deep: float = 0.6, half: float =
     xt = EYE[0] + tt * d[..., 0]
     t = np.where((xt >= face_x) & (xt <= face_x + deep) & (np.abs(EYE[1] + tt * d[..., 1]) <= half),
                  np.minimum(t, tt), t)
+    tb = np.where(d[..., 0] > 0.0, (back - EYE[0]) / d[..., 0], np.inf)
+    t = np.where(EYE[2] + tb * d[..., 2] >= 0.0, np.minimum(t, tb), t)
+    if hang is not None:
+      th = np.where(d[..., 0] > 0.0, (hang[0] - EYE[0]) / d[..., 0], np.inf)
+      zh = EYE[2] + th * d[..., 2]
+      t = np.where((zh >= hang[1]) & (zh <= hang[2]), np.minimum(t, th), t)
   z = np.where((t >= MIN_Z) & (t <= MAX_Z), t, np.nan)
   pts = EYE + d[~np.isnan(z)] * z[~np.isnan(z)][:, None]
   return DepthPicture(z=z, points=pts, eye=EYE, turn=turn, focal=FOCAL, near=MIN_Z, reach=MAX_Z,
@@ -183,11 +197,11 @@ def test_a_wall_met_with_its_head_height_out_of_the_picture_counts_the_knees_min
     pts = _cell_centres(mem.keys[face])
     assert mem.counts(pts, KNEE_S - 1.0, POSE).all() and not mem.counts(pts, KNEE_S + 1.0, POSE).any(), wall_x
     assert len(mem.met_points(KNEE_S - 1.0, POSE)) and not len(mem.met_points(KNEE_S + 1.0, POSE)), wall_x
-  # ...and the head height of a column behind the camera is in no picture,
+  # ...and no ray goes on past the head height of a column behind the camera,
   # wherever its mirror image would fall
-  q = np.array([(0.6, 0.0), (0.6, 0.3)])
-  assert _framed_at(pic, q, OVER_Z).all()
-  assert not _framed_at(pic, 2.0 * EYE[:2] - q, 2.0 * EYE[2] - OVER_Z).any()
+  q = np.array([(0.45, 0.0), (0.45, 0.2)])
+  assert _seen_past(pic, q, OVER_Z).all()
+  assert not _seen_past(pic, 2.0 * EYE[:2] - q, 2.0 * EYE[2] - OVER_Z).any()
 
 
 def test_a_bin_is_known_low_from_a_frame_that_had_its_head_height_in_the_picture_and_kept_so_from_further():
@@ -253,6 +267,60 @@ def test_a_word_known_low_that_no_longer_counts_passes_nothing_on():
     assert held.sum() == 3 and mem.t[held].tolist() == [later] * 3 and mem.met[held].all(), "premise: met again"
     assert bool(mem.low[held].all()) is low and bool(mem.low[held].any()) is low, later
     assert bool(mem.counts(np.array(face), later + KNEE_S + 1.0, POSE).all()) is low, later
+
+
+def _head_pixel(pic, q):
+  """Where the point `OVER_Z` over each floor point `q` falls in `pic`: its
+  row and column unrounded, how far along the axis it lies, and what its
+  pixel read (nan: nothing, or outside the picture)."""
+  p = (np.column_stack([q, np.full(len(q), OVER_Z)]) - pic.eye) @ pic.turn
+  a = -p[:, 2]
+  rows, cols = pic.z.shape
+  v, u = -pic.focal * p[:, 1] / a + rows / 2 - 0.5, pic.focal * p[:, 0] / a + cols / 2 - 0.5
+  r, c = np.rint(v).astype(int), np.rint(u).astype(int)
+  inside = (a > 1e-6) & (r >= 0) & (r < rows) & (c >= 0) & (c < cols)
+  read = np.full(len(q), np.nan)
+  read[inside] = pic.z[r[inside], c[inside]]
+  return v, u, a, read
+
+
+@pytest.mark.parametrize("case", ["wall", "nothing", "nearer", "room"])
+def test_a_cell_is_known_low_only_where_its_ray_at_head_height_went_on_past_it(case):
+  """KNOWN LOW ONLY WHERE THE RAY AT THE HEAD'S HEIGHT WENT ON BEYOND THE CELL
+  (log entry 331's RD2; `_seen_past`): the pixel its middle at `OVER_Z`
+  falls on must hold a reading further than it by more than
+  `STEP_SEEN_TOL_M` and three sigmas. Not enough, each leaving its met cells
+  a minute: a wall whose cells' head height falls in the upper half of the
+  top row (that pixel's ray meets the wall just under `OVER_Z`: no tall
+  point); a bin whose head-height pixels read nothing (no room behind in
+  range); a bin whose head height a board hung nearer hides. A bin with the
+  room's far wall behind it is known low, as before."""
+  x = 1.125 if case == "wall" else 0.9
+  pic = {"wall": lambda: _picture(wall_x=x), "nothing": lambda: _counter_picture(x, **BIN, back=math.inf),
+         "nearer": lambda: _counter_picture(x, **BIN, hang=(0.55, 1.1, 1.3)),
+         "room": lambda: _counter_picture(x, **BIN)}[case]()
+  mem = FloorMemory()
+  mem.fold(pic, 0.0, POSE, POSE)
+  mid = _cell_centres(mem.keys)
+  cells = mem.met & (np.abs(mid[:, 0] - x) < 1e-9) & (np.abs(mid[:, 1]) <= 0.1)
+  v, u, a, read = _head_pixel(pic, mid[cells])
+  rows, cols = pic.z.shape
+  tall = pic.points[pic.points[:, 2] >= OVER_Z]
+  assert cells.sum() >= 5 and ((v >= -0.5) & (v < rows - 0.5) & (u >= -0.5) & (u < cols - 0.5)).all(), (
+    "premise: met, its head height inside the picture")
+  assert not len(tall) or tall[:, 0].max() < x - 0.3, "premise: no point at the head's height near it"
+  if case == "wall":
+    assert ((v >= -0.5) & (v < 0.0)).all() and np.allclose(read, a, atol=0.02), "premise: the top row's upper half"
+  elif case == "nothing":
+    assert np.isnan(read).all(), "premise: read nothing"
+  elif case == "nearer":
+    assert (read < a - 0.2).all(), "premise: read a thing nearer"
+  else:
+    assert (read > a + STEP_SEEN_TOL_M + 3.0 * NOISE_K * a * a).all(), "premise: read past it"
+  low = case == "room"
+  assert bool(mem.low[cells].all()) is low and bool(mem.low[cells].any()) is low
+  pts = _cell_centres(mem.keys[cells])
+  assert bool(mem.counts(pts, KNEE_S + 140.0, POSE).all()) is low and mem.counts(pts, KNEE_S - 1.0, POSE).all()
 
 
 def test_a_point_at_head_height_within_the_tolerance_of_a_cell_unknows_it_from_any_frame():

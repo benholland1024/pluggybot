@@ -567,8 +567,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   cell seen free or met within `FLOOR_FREE_S` (420 s, log entry 328: the
   clear's last carry back came 301-319 s after its floor was seen; ⚠ a met
   word as long, log entry 320: its bin was seen 179-256 s before -- ONLY
-  WHILE IT KNOWS THE CELL LOW, a frame met it with the cell's `OVER_Z` in its
-  picture and nothing that high within `STEP_SEEN_TOL_M`, one from further
+  WHILE IT KNOWS THE CELL LOW, a frame met it whose ray at the cell's
+  `OVER_Z` went on past it (`_seen_past`: the pixel read further by
+  `STEP_SEEN_TOL_M` and three sigmas, log entry 331; in the picture was not
+  enough) and nothing that high within `STEP_SEEN_TOL_M`, one from further
   keeping what a word that still counts knew; else `KNEE_S`: `FloorMemory.low`, riding a save,
   one without it none low; a wall seen from past 1.1 m was trusted five
   minutes) -- at its walk as of the check before its turn

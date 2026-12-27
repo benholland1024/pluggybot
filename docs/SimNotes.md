@@ -18124,9 +18124,12 @@ cell low wherever its newest frame held no point at the head's height, but
 the D435, pitched down, sees that height only 0.19-1.1 m ahead, so a wall
 seen from further was trusted five minutes. Now a met cell counts
 `FLOOR_FREE_S` only while the memory KNOWS it low (`FloorMemory.low`): a
-frame met it at the knees' height with the cell's column at `OVER_Z` inside
-its picture and no point at that height or above within `STEP_SEEN_TOL_M`
-of it. A frame that meets it from further keeps what a word that still
+frame met it at the knees' height whose ray at the cell's `OVER_Z` went on
+past it -- the pixel there read further than the cell by `STEP_SEEN_TOL_M`
+and three sigmas (log entry 331: inside the picture was not enough, as the
+top row's ray met a wall just under that height, and a pixel that read
+nothing or a nearer thing knows nothing low) -- and no point at that height
+or above within `STEP_SEEN_TOL_M` of it. A frame that meets it from further keeps what a word that still
 counts knew (log entry 331: a stale one passes nothing on), a point at
 the head's height within that tolerance unknows it, and every other met
 cell counts `KNEE_S` (a save without the flag restores none known low). And
@@ -18148,5 +18151,5 @@ a low thing's place is trusted for seven minutes, so the robot stops short
 of where a thing it saw has gone, and steps that long onto floor it saw free; a thing seen only from beyond 1.1 m is trusted a minute; the
 point lies where the belief put it then (1.5-4.7 cm off at the median, up
 to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
-a column whose head height something nearer hides from a frame is not
-checked for.
+a low thing with nothing in the D435's 3 m behind it at head height is
+never known low.
