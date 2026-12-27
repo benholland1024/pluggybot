@@ -17962,38 +17962,40 @@ fitted 9 of 9.
 
 The rule (F3, `HumanoidBody._back_the_way_in`): with no LIDAR, a step the
 unplug asks (`step_routine`'s `way_in`, given by its step back and its
-back-off and by nothing else) with its plug in that walks straight back, within `STEP_VIEW_RAD`, no turn
-taken, no further than `PLUGGED_BACK_M` (the standoff 0.40 m behind the
-seat), walks unseen: back over the floor its own feet walked to the seat,
-facing it, minutes before. The longest the unplug asks is 23.3 cm (the
-creep's most and `CREPT_PAST_M`); the step back is the first try's alone,
-and the back-off steps only from more than `UNPLUG_IN_M` inside the seat and
-only to it. That seat is wherever a look puts it, and a walk nothing sees
-must not rest on a look (named by both reviews): the unplug counts the way
-back it has walked unseen, each step given the way in by its legs' own
-count (the step's `dx`, `dy`), and gives a step the way in only while that
-count and the step asked stay within `PLUGGED_BACK_M` (`charge._unseen_left`):
-never asked past 0.40 m back in one unplug, by its legs' own count. The count
-is the routine's own: a restart inside an unplug begins it again. The back-off walks toward the seat by the station as last seen,
-in the frame the robot stands in: where a look saw the creep's turn (up to
-17 degrees), its way can be more than `STEP_VIEW_RAD` off straight back, and
-then it is refused as before F3 and the hand tries from where the robot stands
-(its hand got behind the plug from 9 cm in, never from 10.4: `UNPLUG_IN_M`). At da1601d5 no
-camera unplug asked a back-off at all (0 of 63 in `b55-r1-ab` set A, every
-preset: the camera belief does not follow the creep, so `to_seat` never read
-the robot more than 6 cm in). The review found the rule first built on the step's shape alone:
-after a failed unplug the lifecycle goes on with the plug in, the undock's
-turn having left the robot facing away from the station, and a procedure's
-step back would have walked its back into it; given by the unplug, no other
-step has it. It assumes nothing but the other robot
-comes onto that floor while the robot charges; the other robot is still kept
-off by its reported pose, placed by the camera's sight of it, and the disc a
-walk keeps round it (`_kept_off`). Nothing else guards it, and nothing sees
-behind it: the room's check (`_Room`) still runs, but with no LIDAR it reads
-only the D435's memories, which forget in `KNEE_S` (60 s) and only ever held
-what was ahead, so after a charge longer than that -- every step back's --
-they hold nothing behind the robot. The look after the step places the
-station wherever the step really ended. Nothing changes under the LIDAR.
+back-off and by nothing else) with its plug in that walks straight back,
+within `STEP_VIEW_RAD`, no turn taken, no further than `PLUGGED_BACK_M` (the
+standoff 0.40 m behind the seat), walks unseen: back over the floor its own
+feet walked to the seat, facing it, minutes before. The longest the unplug
+asks is 23.3 cm (the creep's most and `CREPT_PAST_M`); the step back is the
+first try's alone, and the back-off steps only from more than `UNPLUG_IN_M`
+inside the seat and only to it. That seat is wherever a look puts it, and a
+walk nothing sees must not rest on a look (named by both reviews): the
+unplug counts the way back it has walked unseen, each step given the way in
+by its legs' own count (the step's `dx`, `dy`), and gives a step the way in
+only while that count and the step asked stay within `PLUGGED_BACK_M`
+(`charge._unseen_left`): never asked past 0.40 m back in one unplug, by its
+legs' own count. The count is the routine's own: a restart inside an unplug
+begins it again. The back-off walks toward the seat by the station as last
+seen, in the frame the robot stands in: where a look saw the creep's turn
+(up to 17 degrees), its way can be more than `STEP_VIEW_RAD` off straight
+back, and then it is refused as before F3 and the hand tries from where the
+robot stands (its hand got behind the plug from 9 cm in, never from 10.4:
+`UNPLUG_IN_M`). At da1601d5 no camera unplug asked a back-off at all (0 of
+63 in `b55-r1-ab` set A, every preset: the camera belief does not follow the
+creep, so `to_seat` never read the robot more than 6 cm in). The review
+found the rule first built on the step's shape alone: after a failed unplug
+the lifecycle goes on with the plug in, the undock's turn having left the
+robot facing away from the station, and a procedure's step back would have
+walked its back into it; given by the unplug, no other step has it. It
+assumes nothing but the other robot comes onto that floor while the robot
+charges; the other robot is still kept off by its reported pose, placed by
+the camera's sight of it, and the disc a walk keeps round it (`_kept_off`).
+Nothing else guards it, and nothing sees behind it: the room's check
+(`_Room`) still runs, but with no LIDAR it reads only the D435's memories,
+which forget in `KNEE_S` (60 s) and only ever held what was ahead, so after
+a charge longer than that -- every step back's -- they hold nothing behind
+the robot. The look after the step places the station wherever the step
+really ended. Nothing changes under the LIDAR.
 
 The second review (B59) found the step back's way checked only against the
 body's own facing, while the unplug takes it turned up to
@@ -18016,6 +18018,28 @@ a save from before reads the dock): after a redock the unplug's step back
 is refused unseen, as before F3, and so it is for a plug no dock put in
 (None until one does, kept so across a restart: `station_spike.py --seats`
 sets the robot on its seat and plugs it in there by hand).
+
+**Measured** (`batches/b60-f3`, the fix at 7e567e92 against da1601d5 on one
+pod, the D435 as built): on the 30 development leaves (the three leave
+routes, draws 0-9) the step back was walked in 30 (none before: every one
+refused), the look after it fitted in 30 (19 before), the hand unplugged at
+the first try in 30 (as before), and no flight had an undesigned touch (9
+before, each on the station's boss or box); all 30 left and arrived on both
+trees, the routes' median seconds summed 1264.3 against 1257.9. At the
+datasheet's error and under `bias-` the same, 9 of 9 each (4 and 1 flights
+touched before). The development charges, walks, pair scenes and chains,
+and the LIDAR robot's leaves and long charges, flew row for row as before.
+After a 25-minute charge (`l_house_garden` held 1500 s, draws 0-2) the
+robot steps back, its look fits and it unplugs at the first try 3 of 3
+(none unplugged before: the hand got behind the plug at neither try, the
+body pressed against a wall and the station meanwhile), and it arrives 1 of
+3: draws 1 and 2 gave up 12.0 and 12.9 m short after 90 s, out of time. The
+LIDAR robot arrives 3 of 3 on both trees. In draw 1, replayed, the belief
+was 0.20 m off as the robot left (the hold's creep, which the camera belief
+does not follow and nothing put right at the unplug), and the jamb of the
+door its way home runs through, seen again, was laid 0.18 m off its first
+laying: the door shut on the planner's lattice ("A station's fix keeps the
+camera robot's map") and every plan went round.
 
 ## Debugging workflow that worked
 
