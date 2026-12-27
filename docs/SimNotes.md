@@ -18069,3 +18069,40 @@ camera robot's map") and every plan went round.
    all_threads=True)`, which dumps every thread's stack with no ptrace; one
    that calls `prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY)` lets `py-spy dump`
    attach where Yama allows only a parent (scope 1).
+
+## A step over floor it saw (issue #837, lane A, A66-A72)
+
+With no LIDAR a step's walk goes only where a D435 frame taken where the
+robot stands saw its way, and the D435 sees only about 10 degrees either side
+of the way the robot faces once turned (`STEP_VIEW_RAD`). The hand jobs
+sidestep along a counter, 90 degrees off their facing, so every such step was
+refused. A walk past that cone goes instead over floor the D435 saw before
+(`FloorMemory`, `body.seen_before`): every cell of its way out to where it
+would stop plus `STEP_WALL_M`, cut at the nearest point the memory met there,
+each cell seen free or met within `FLOOR_FREE_S` (300 s); and its pelvis's
+sweep comes no nearer than it began to a cell beside the way the memory does
+not vouch for (`_nearer_unvouched`). The hand jobs' sidesteps need floor seen
+30-300 s before, walking in. A cell is kept while the pelvis stays within
+`FLOOR_KEEP_M` of it (a counter worked along is 1.5 m long), a met word as far
+as a free one, and a met word is written free again only where a frame saw its
+column at the knees' height or under (from up close the D435 sees a counter's
+top alone).
+
+A met cell first counted for the knees' `KNEE_S` (60 s), how long the knees'
+memory holds the thing that stops the walk. The clear-a-table job read that
+as a refusal: the robot sees the bin standing on the floor beside the place
+once, as it turns to read the bin's tag early in the job, and waits 36 s
+before each dish (#797), so its steps toward the bin for the second plate and
+the cup came 179-256 s after that look. The bin's met word no longer counted
+and no longer cut the way, so those steps were refused whole (28 refusals
+in `a70-r1`, 14 for the plate and 14 for the cup), where the LIDAR robot's
+went in all 20 flights and in 14 stopped 0.18-0.27 m short of the bin on its
+knees' memory. Since log entry 320 a met cell counts `FLOOR_FREE_S` too,
+and a walk the memory let go keeps its pelvis `STEP_LOW_M` off the points it
+met (`_Room(remembered=True)`), as its knees' memory does while it holds
+them. Flown on two clear flights at home as a patch: every such step went or
+stopped "low", 0.210-0.225 m from the bin's wall by the truth, and nothing
+touched. What it gives up: a thing's place is trusted for five minutes, so
+the robot stops short of where a thing it saw has gone; and the point lies
+where the belief put it then (1.5-4.7 cm off at the median, up to 10 cm, in
+A71's flights), so the 0.20 m can be 0.10 m by the truth.

@@ -561,9 +561,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `HumanoidBody._unseen`, `body.unseen_along`; `STEP_SEEN_HALF_M`): every cell
   of the way out to where it would stop plus `STEP_WALL_M`, a ray met or
   passed at some height, nearer than `STEP_OWN_M` none asked; a walk more
-  than `STEP_VIEW_RAD` (10 deg) off the way it faces once turned is refused
-  before it turns or its legs move (`keptOff` `unseen`, as #670's: past it no
-  look sees the way's near edge, and one refused at the look had moved); one
+  than `STEP_VIEW_RAD` (10 deg) off the way it faces once turned (past it no
+  look sees the way's near edge) goes only over floor its D435 saw before
+  (`FloorMemory`, `seen_before`; SimNotes, "A step over floor it saw"): each
+  cell seen free or met within `FLOOR_FREE_S` (300 s; ⚠ a met word as long,
+  log entry 320: the clear's bin was seen 179-256 s before its steps), cut at
+  what it met, its pelvis kept `STEP_LOW_M` off what it met as by its knees'
+  memory (`_Room(remembered=True)`) -- else refused before it turns or its
+  legs move (`keptOff` `unseen`, as #670's: one refused at the look had
+  moved); one
   refused at its look says `unseenWalk`, and a look its memories did not keep
   (off level) sees no way, since its walk stops only on what they hold
   (`look_folded`); the look holds no point of what a hand holds; what stands at

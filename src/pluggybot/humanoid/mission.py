@@ -215,12 +215,16 @@ STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 #: height -- a cell it met before, only at the knees' height or under
 #: (`KNEE_Z`: from up close the D435 sees a counter's top alone, and its face
 #: met walking in stays met; asked so of every cell, standing it saw none
-#: within 0.34 m and refused every sidestep) -- and `KNEE_S` where it met a
-#: point a step keeps off. MEASURED on the hand jobs'
-#: tours: a sidestep needs floor seen 30-300 s before, walking in; at 120 s
-#: 15 of 47 stayed refused. ⚠ THAT LONG IT STEPS UNLOOKED ONTO FLOOR IT SAW
-#: FREE: what the world sets down there meanwhile is not sensed (a grip lost
-#: forgets it, `Body.lost_grip`; the other robot is kept off by its disc).
+#: within 0.34 m and refused every sidestep) -- and as long where it met a
+#: point a step keeps off, its walk kept `body.STEP_LOW_M` off that point
+#: (`body._Room`). MEASURED on the hand jobs' tours: a sidestep needs floor
+#: seen 30-300 s before, walking in; at 120 s 15 of 47 stayed refused; and
+#: the clear's steps toward its bin came 179-256 s after the one look at it,
+#: refused all 28 while a met word counted `KNEE_S`. ⚠ THAT LONG IT STEPS
+#: UNLOOKED ONTO FLOOR IT SAW FREE, AND STOPS SHORT OF WHERE IT MET A THING:
+#: what the world sets down or takes away there meanwhile is not sensed (a
+#: grip lost forgets it, `Body.lost_grip`; the other robot is kept off by its
+#: disc).
 FLOOR_FREE_S = 300.0
 #: ...and a cell is kept while its pelvis stays within this of it, m, met
 #: as free: ⚠ A MET WORD DROPPED SOONER LET A COUNTER'S FACE, seen again from
@@ -758,7 +762,7 @@ class FloorMemory:
   (`seen_columns`) -- a cell that holds a met word, counting or not, only
   from `LOW_MIN_Z` to `KNEE_Z`: seen only higher, it stays met at its own
   age -- and when (`t`); none older than it counts
-  (`FLOOR_FREE_S`, met `KNEE_S`). Forgotten where the belief jumps
+  (`FLOOR_FREE_S`, met or free). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
   drivers) or a hand lost what it held (`Body.lost_grip`). What a step's
   walk past its look reads (`body.seen_before`). Held in a ring (`_RING`):
@@ -811,8 +815,7 @@ class FloorMemory:
 
   def _counting(self, keys: np.ndarray, t: float) -> np.ndarray:
     at = _ring_at(keys)
-    return ((self._key[at] == keys)
-            & (t - self._t[at] <= np.where(self._met[at], KNEE_S, FLOOR_FREE_S) + 1e-9))
+    return (self._key[at] == keys) & (t - self._t[at] <= FLOOR_FREE_S + 1e-9)
 
   def fold(self, pic: DepthPicture, t: float, pose, corrected) -> None:
     """A level frame `pic` (its level frame from the pelvis, z over the
@@ -884,20 +887,20 @@ class FloorMemory:
 
   def counts(self, xy: np.ndarray, t: float, corrected) -> np.ndarray:
     """Whether each floor point `xy` (n x 2, its believed world) lies in a
-    cell whose newest frame counts at time `t`: seen free within
-    `FLOOR_FREE_S`, or met within `KNEE_S`."""
+    cell whose newest frame counts at time `t`: seen free or met within
+    `FLOOR_FREE_S`."""
     self._jumped(corrected)
     return self._counting(_cell_keys(xy), t)
 
   def met_points(self, t: float, corrected) -> np.ndarray:
-    """The points its cells that count met (`KNEE_S`), on the floor plan of
-    its believed world."""
+    """The points its cells that count met (`FLOOR_FREE_S`), on the floor
+    plan of its believed world."""
     self._jumped(corrected)
     if not len(self.pts):
       return self.pts
     k = _cell_keys(self.pts)
     at = _ring_at(k)
-    return self.pts[(self._key[at] == k) & self._met[at] & (t - self._t[at] <= KNEE_S + 1e-9)]
+    return self.pts[(self._key[at] == k) & self._met[at] & (t - self._t[at] <= FLOOR_FREE_S + 1e-9)]
 
   def kept_state(self) -> tuple[dict, dict]:
     at = self._held()

@@ -149,8 +149,12 @@ STEP_FRONT_M, STEP_FRONT_HALF_M = HumanoidMission.FRONT_STOP_RANGE, HumanoidMiss
 #: pelvis within `STEP_LOW_M` of what its depth camera has seen at its
 #: knees' height, remembered where its belief placed it (`mission.KNEE_Z`,
 #: `KneeMemory`: up close the camera sees none of a counter's face, and a
-#: thigh pressed on it at 0.15-0.17 m). MEASURED: the references' work spots
-#: kept 0.15 m clear of the first (the door's) and 0.05 of the second. ⚠ ONLY
+#: thigh pressed on it at 0.15-0.17 m) -- and, on a walk past its look over
+#: floor its D435 saw before, of what that memory met (`FloorMemory`,
+#: `seen_before`: the knees' forget in `KNEE_S`, and the clear's bin, seen
+#: once, stood 0.09-0.13 m past where its walks would stop). MEASURED: the
+#: references' work spots kept 0.15 m clear of the first (the door's) and
+#: 0.05 of the second. ⚠ ONLY
 #: WHAT LIES AHEAD ALONG ITS WAY, AND BEGUN NEARER, IT MAY GO BUT NO NEARER
 #: THAN `STEP_NEARER_M` LESS THAN IT BEGAN: a sideways step along a counter's
 #: face or a wall goes on.
@@ -237,7 +241,8 @@ STEP_FACE_RAD = 0.15
 #: hand-over had moved it (#837's review). ⚠ BUT ONE OVER FLOOR ITS D435 SAW
 #: BEFORE GOES (`seen_before`, `FloorMemory`): every cell of its way out to
 #: where it would stop plus `STEP_WALL_M`, short of what it met there, seen
-#: free within `FLOOR_FREE_S` or met within `KNEE_S` -- never for a step the
+#: free or met within `FLOOR_FREE_S`, its walk kept `STEP_LOW_M` off what it
+#: met (`_Room`) -- never for a step the
 #: unplug asks, nor with its plug in (`_past_look`). The hand jobs sidestep
 #: along a counter on floor seen walking in (SimNotes, "A step over floor
 #: it saw").
@@ -401,8 +406,8 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
     counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected)
     if not counts.all():
       return round(float(S[~counts].min()), 3)
-  # ...and its pelvis, kept `STEP_LOW_M` off that point by its knees' memory
-  # (`_Room`), goes no further than that short of it
+  # ...and its pelvis, kept `STEP_LOW_M` off that point (`_Room`), goes no
+  # further than that short of it
   walk = min(walk, (origin[0] - pelvis[0]) * ux + (origin[1] - pelvis[1]) * uy + cut - STEP_LOW_M)
   return _nearer_unvouched(floor, pelvis, ux, uy, walk, pose, corrected, t)
 
@@ -474,11 +479,15 @@ class _Room:
   what its legs have walked since it was taken (none before the walk began,
   at `walk_t`); and what its depth camera
   has seen at its knees' height, remembered where its belief placed it
-  (`HumanoidMission.knee`), from its pelvis. Its way (`ux`, `uy`)
-  in the trunk's frame as the walk began."""
+  (`HumanoidMission.knee`), from its pelvis -- on a walk its memory of the
+  floor let go past its look (`remembered`, `seen_before`), with what that
+  memory met (`FloorMemory.met_points`), as long as it counts. Its way (`ux`,
+  `uy`) in the trunk's frame as the walk began."""
 
-  def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float) -> None:
+  def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float,
+               remembered: bool = False) -> None:
     self.mi, self.ux, self.uy, self.since, self.walk_t = mission, ux, uy, since, walk_t
+    self.remembered = remembered
     self.began: dict[str, float] = {}
     #: the newest scan's time, and how far the walk had gone as it came
     #: (one taken before the walk began, at `walk_t`: none); and its points,
@@ -518,8 +527,7 @@ class _Room:
         # ...with no LIDAR what its D435 saw at its head's height (#837)
         by = "wall" if self.mi.sensors == "lidar" or self.mi.net else "head"
         return {"by": by, "m": round(now, 3), "keepM": STEP_WALL_M, "room": self}
-    pts = self.mi.knee.near(self.mi.pose, self.mi.odo.corrected)
-    now, then = _ahead_of(pts, self.ux, self.uy, 0.0, carry)
+    now, then = _ahead_of(self._low(), self.ux, self.uy, 0.0, carry)
     if self._nearer("low", now, then, STEP_LOW_M):
       return {"by": "low", "m": round(now, 3), "keepM": STEP_LOW_M, "room": self}
     return None
@@ -528,9 +536,23 @@ class _Room:
     """How near what it kept off by `by` stands now, m, ahead along its
     way: its stride's carry and its settle walked (off the scans its settle
     took, and the knees' memory as its legs carried it)."""
-    pts = (self._wall() if by in ("wall", "head")
-           else self.mi.knee.near(self.mi.pose, self.mi.odo.corrected))
+    pts = self._wall() if by in ("wall", "head") else self._low()
     return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
+
+  def _low(self) -> np.ndarray:
+    """What it keeps off at its knees, from its pelvis along its heading: its
+    knees' memory, and on a walk its floor memory let go, what that met."""
+    mi = self.mi
+    pts = mi.knee.near(mi.pose, mi.odo.corrected)
+    if not self.remembered:
+      return pts
+    met = mi.seen_floor.met_points(float(mi.data.time), mi.odo.corrected)
+    if not len(met):
+      return pts
+    x, y, yaw = (float(v) for v in mi.pose)
+    c, s = math.cos(yaw), math.sin(yaw)
+    dx, dy = met[:, 0] - x, met[:, 1] - y
+    return np.concatenate((pts, np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)))
 
   def _nearer(self, by: str, now: float, then: float, keep: float) -> bool:
     began = self.began.setdefault(by, now)
@@ -1915,6 +1937,7 @@ class HumanoidBody(Body):
     mi, dt = self.mission, self._m.opt.timestep
     length = math.hypot(ahead, left)
     ux, uy = ahead / length, left / length
+    remembered = False
     if mi.sensors != "lidar" and not mi.net:
       # ...with no LIDAR (#837), its D435's look where it stands first -- one
       # taken leaning waited out (`STEP_LEVEL_WAIT_S`) -- and only a way it
@@ -1925,8 +1948,9 @@ class HumanoidBody(Body):
       if why is not None:
         return why, None, None
       walk = length + STEP_V * STEP_STOP_S
+      remembered = not back_in and abs(math.atan2(uy, ux)) > STEP_VIEW_RAD
       unseen = (None if back_in else {"by": "unseen", "m": 0.0} if not mi.look_folded
-                else self._remembered(ux, uy, walk) if abs(math.atan2(uy, ux)) > STEP_VIEW_RAD
+                else self._remembered(ux, uy, walk) if remembered
                 else self._unseen(ux, uy, walk + STEP_WALL_M))
       if unseen is not None:
         # ...said as what is true here: its turn, or an oblique step's first
@@ -1942,7 +1966,7 @@ class HumanoidBody(Body):
     seen = mi.odo.corrected.copy()
     # ...and walls and furniture (#717), off every scan the step has taken
     # as a walk's front stop reads the other robot's
-    room = _Room(mi, ux, uy, since, float(self._d.time))
+    room = _Room(mi, ux, uy, since, float(self._d.time), remembered)
     while True:
       if mi.held_s != held:
         # ...held through the other robot's blocking run (#690): its window
