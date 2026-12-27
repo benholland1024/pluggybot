@@ -243,7 +243,11 @@ tag watched (`watch.py`) too.
   an ask's cameras at its size, nothing at a period) -- else refused. An
   accepted re-placing sets POSITION only (the walls own the heading), says
   `relocated` `by: views`, and is refused past `TURN_MAX_DEG` off the belief's
-  heading or a move past `MOVE_MAX_M` outside a placing window. ⚠ A picture is
+  heading or a move past `MOVE_MAX_M` outside a placing window, or there past
+  what the legs can have drifted since the matched view (`move_bound`: 0.75 %
+  of the anchor gap, never under 0.25 m; FITTED on two flights' and six
+  walks' asks, its margins 14-55 mm, so a right one after slow walking can be
+  refused; SimNotes). ⚠ A picture is
   matched only against views laid `GAIN_M` (10 m) of walk NEARER A PLACING
   than the belief (`Placer.anchor_m`: 0 at the start, a station's fix and a
   stand-up, a matched view's after a re-placing, infinite from a fall till
@@ -260,8 +264,9 @@ tag watched (`watch.py`) too.
   -- ⚠ only those laid since the belief's dead reckoning last began afresh
   (`Placer.fixed_walk`: a fix, a stand-up, an accepted re-placing's capture,
   a fall, put back where its window places it): one laid before a break
-  keeps its own anchor and place;
-  ride a restart (their anchors too); survive a stand-up (Ben, 12-26: if it
+  keeps its own anchor and place, and so does the view an accepted `both`
+  ask lays, at the break itself (matched later than the rule allows, never
+  sooner). The views ride a restart (their anchors too); survive a stand-up (Ben, 12-26: if it
   helps), matched again only once the robot has walked `GAIN_M` from it; go
   only at a true death (`forget_world(new_robot=True)`). ⚠ An ask whose pose is gone (a fall, a
   get-up, a jump of the belief) is dropped, never placed. ⚠ cv2 is imported

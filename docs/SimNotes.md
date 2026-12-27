@@ -17960,6 +17960,41 @@ across a break the walk says nothing of a view's error). Where none is near, no 
 is asked; while it is infinite, no view is laid. On a single route nothing
 is accepted; after a stand-up nothing laid before it is matched till the
 robot has walked 10 m, so old views cannot pull back a belief just put right.
+Two limits are left (C77's review rounds 3 and 4). No view replaces a poorer
+one: where a view laid far from a placing stands within `NODE_M` / `NODE_DEG`,
+a better-anchored one is not laid (an instrument's `blocked` row says where,
+and decides nothing). And the view a picture lays in the same ask that
+re-placed it starts where the dead reckoning begins afresh, so a later fix
+neither moves nor re-anchors it: it is matched later than the rule allows,
+never sooner.
+
+The anchor rule is not enough against a false match. The first two-lap
+flight with the views on (chain A's laps, draw 0) accepted one wrong
+re-placing among 20, at 605 s: 35 inliers on 3 cells moved the belief 0.445 m
+and left it 0.319 m off where it had been 0.129 m. So a re-placing outside a
+placing window is also refused (`far`) where it would move the belief further
+than the legs can have drifted since the matched view was laid: 0.75 % of the
+anchor gap (`DRIFT_SHARE`; the query's anchor less the view's), never under
+0.25 m (`MOVE_FLOOR_M`; `move_bound`). Both numbers are FITTED (C79) on the 67
+asks of two two-lap flights and six walks that passed the count gate: the
+bound refuses all 11 wrong ones and 1 of 56 right ones, with thin margins (the
+largest right move under the floor is 14 mm short of it, the smallest wrong
+one over its bound 16 mm past it, the accepted wrong one 55 mm past its 0.39
+m). The share lies inside the legs' own drift (0.27 % to about 1.5 % of the
+walk), so a right correction after slow walking can be refused.
+
+The one walk lost with the views on (`s_park`, draw 1) is the camera map's
+shut door, not a re-placing. Door 5's north jamb was laid at 55-61 s with
+the belief within 4 cm, and laid again at 108-110 s with the belief off by
+0.09 m and 0.13-0.14 m on the two axes, so its points fell 0.15 m into the
+opening
+and shut the door's lattice. The one re-placing (0.05 m, at 40 s) came before
+the first laying: the drift between the two sightings was the legs' alone
+over about 32 m of walk, and the twin without pictures drifted 5 cm the
+other way and walked through. Any drift of that size between two sightings
+doubles a jamb into a door about 1 m wide. The walk gave up at a count of six
+refusals that was five, one counted twice (`_plan_near` plans again with a
+far robot left out when the first plan finds no way). No fix is built.
 
 Offline, on one recorded lap of chain A (camera head, 288 m, the memory laid
 at the robot's belief, nothing fed back): at full size 222 of 274 queries were
