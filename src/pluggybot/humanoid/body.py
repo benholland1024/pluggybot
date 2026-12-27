@@ -242,10 +242,11 @@ STEP_FACE_RAD = 0.15
 #: along a counter on floor seen walking in (SimNotes, "A step over floor
 #: it saw").
 STEP_VIEW_RAD = math.radians(10.0)
-#: ...and with no LIDAR a walk's look taken leaning (`look_folded`: its
-#: memories keep none, so it sees no way) is taken again every `DEPTH_PERIOD`,
-#: standing, this long at most, s, before the walk is refused as unseen: a
-#: straight step refused so lost 10 of the hand jobs' tours (`_look_routine`).
+#: ...and with no LIDAR a walk's look its memories did not keep
+#: (`look_folded`: on the walker, tipped past `MAP_TIP_RAD`; it sees no way)
+#: is taken again every `DEPTH_PERIOD`, standing, this long at most, s, before
+#: the walk is refused as unseen: a straight step refused so lost 10 of the
+#: hand jobs' tours (`_look_routine`).
 STEP_LEVEL_WAIT_S = 2.0
 #: ...but one the unplug asks (`way_in`: its step back where it faces its
 #: station, as it believes, within `STEP_VIEW_RAD`, and its back-off where
@@ -1942,10 +1943,10 @@ class HumanoidBody(Body):
     ux, uy = ahead / length, left / length
     if mi.sensors != "lidar" and not mi.net:
       # ...with no LIDAR (#837), its D435's look where it stands first -- one
-      # taken leaning waited out (`STEP_LEVEL_WAIT_S`) -- and only a way it
-      # saw (`_unseen`), or past what a look sees, saw before (`_remembered`):
-      # standing still, its frames are the layer's, taken a period apart, and
-      # one before its turn faced elsewhere
+      # its memories did not keep waited out (`STEP_LEVEL_WAIT_S`) -- and only
+      # a way it saw (`_unseen`), or past what a look sees, saw before
+      # (`_remembered`): standing still, its frames are the layer's, taken a
+      # period apart, and one before its turn faced elsewhere
       why = yield from self._look_routine(over, wait=not back_in)
       if why is not None:
         return why, None, None
@@ -2049,8 +2050,8 @@ class HumanoidBody(Body):
 
   def _look_routine(self, over, wait: bool = True):
     """With no LIDAR (#837), its D435's look where it stands (`look_scan`)
-    -- and, where `wait`, one taken leaning (its memories kept none,
-    `look_folded`) taken again every `DEPTH_PERIOD`, standing,
+    -- and, where `wait`, one its memories did not keep (`look_folded`)
+    taken again every `DEPTH_PERIOD`, standing,
     `STEP_LEVEL_WAIT_S` at most. Returns what `over` says meanwhile, else
     None."""
     mi = self.mission
