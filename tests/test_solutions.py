@@ -345,6 +345,91 @@ def test_the_clear_takes_the_can_again_a_step_right_where_its_descent_is_refused
   assert verbs == ["spot", "move", "move", "open_hand", "reach", "go", "move_hand", "close_hand"], verbs
 
 
+#: The card's look as the table cleared's take reads it in the retry's pins: 0.50 m ahead, square to the run's
+#: first look (`a0`), so a dish's offset from it is its place in the stance.
+TAKE_A0 = 1.55
+TAKE_CARD = {"x": 0.50, "y": 0.0, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(TAKE_A0), "ey": math.sin(TAKE_A0)}
+
+
+def _clear_take(monkeypatch, g: int, near: dict, again: dict | None = None, refuse: dict | None = None,
+                went: tuple = (-0.034, 0.003)) -> list:
+  """The table cleared's `take` of dish `g` (0 a plate, 1 the fork, 2 the cup) whose own look, or for a plate
+  whose offset from the card (`TAKE_CARD`), reads `near` (its tag's look again from the hover `again`), run by the
+  language through its grip's close (`_clear_walk`); a step's reckoning reads `went` (ahead, left), a reach's none."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import axes
+  reads = {"step.dx": went[0], "step.dy": went[1], "reach.turn": 0.0, "reach.dx": 0.0, "reach.dy": 0.0,
+           "left.z": 0.85, "left.y": 0.0}
+  for k, v in reads.items():
+    monkeypatch.setitem(axes.SENSORS, k, SimpleNamespace(read=lambda life, v=v: v))
+  if g == 0:
+    args, tags = (0, near["x"] - TAKE_CARD["x"], near["y"] - TAKE_CARD["y"], 0.0, TAKE_A0), None
+  else:
+    args, tags = (g, 0.0, -0.2, 0.80, TAKE_A0), {93 - g: [near, again or near]}
+  return _clear_walk(monkeypatch, "take", args, [TAKE_CARD], until="close_hand", tags=tags, refuse=refuse)
+
+
+#: Each dish as the retry's pins lay it, near the left hand's band and far right of it, where lobby 2's second
+#: plate and lab 3's cup lay as their reaches failed (`a77-met`'s rows at 809dc568): its look, and the depth its
+#: retry stands it at (`take`: x 0.37 a plate, 0.46 the fork, 0.48 the cup).
+TAKE_DISHES = ((0, {"x": 0.334, "y": -0.169}, 0.37),
+               (1, {"x": 0.40, "y": -0.05, "z": 0.745, "ex": math.cos(1.55), "ey": math.sin(1.55)}, 0.46),
+               (2, {"x": 0.447, "y": -0.175, "z": 0.811}, 0.48))
+
+
+def test_the_clear_takes_a_dish_again_from_its_band_s_depth_where_its_reach_fails(monkeypatch):
+  """#837's camera robot (RC5, loop-1225's C97): its last step aside toward the bin -- to the second plate's
+  stance or the cup's -- stops 9-12 cm short, the bin's face and the table's edge laid a few cm near by a belief
+  its legs alone keep, and its stance creeps toward the table; the dish then lies far right of the left hand and
+  near it, and its reach fails on every camera tree: lobby 2's second plate refused (every posture bowed the head
+  onto the table's top), lab 3's cup stopped short out of reach. A few cm further out the left hand takes either
+  at every y the draws leave (the planner's band against a table top: the plate's grip from 0.353 m, the cup's at
+  0.467-0.487). So a reach that fails draws the hand back, steps straight back -- or ahead, a dish beyond its band
+  -- until the dish lies at its band's depth, aims by the step's own reckoning, readies the arm as before and
+  reaches once more, then takes it as a first reach would. Off the reference's own source, run by the language."""
+  for g, near, depth in TAKE_DISHES:
+    made = _clear_take(monkeypatch, g, near, refuse={"reach": {0}})
+    verbs = [v for v, _ in made]
+    i = verbs.index("reach")
+    assert verbs[i:i + 7] == ["reach", "withdraw", "step", "move", "move", "open_hand", "reach"], (g, verbs)
+    first, step, second = made[i][1], made[i + 2][1], made[i + 6][1]
+    assert step["left"] == 0 and "turn" not in step and math.isclose(step["ahead"], near["x"] - depth, abs_tol=1e-9), \
+      (g, step)
+    assert math.isclose(second["x"], first["x"] + 0.034, abs_tol=1e-9) and \
+      math.isclose(second["y"], first["y"] - 0.003, abs_tol=1e-9), (g, first, second)
+    assert all(second[k] == first[k] for k in ("z", "fx", "fy", "fz", "jx", "jy", "jz")), (g, first, second)
+    assert verbs[-1] == "close_hand" and "withdraw" not in verbs[i + 2:], (g, verbs)
+  # ...and a dish lying beyond its band steps ahead to it
+  far = {"x": 0.535, "y": -0.17, "z": 0.811}
+  made = _clear_take(monkeypatch, 2, far, refuse={"reach": {0}}, went=(0.052, 0.0))
+  step, second = made[7][1], made[11][1]
+  assert [v for v, _ in made][6:12] == ["withdraw", "step", "move", "move", "open_hand", "reach"], made
+  assert math.isclose(step["ahead"], 0.055, abs_tol=1e-9) and math.isclose(second["x"], 0.483, abs_tol=1e-9), made
+
+
+def test_the_clear_takes_no_dish_again_at_its_band_s_depth_nor_where_its_step_back_is_refused(monkeypatch):
+  """...but a reach that fails with its dish already within 2 cm of its band's depth is not tried again -- a
+  retry there would ask the reach that failed -- and where the step to the band's depth is refused (the floor
+  behind it unvouched, the knees' rule) there is no second reach: the take ends where it stood, as before."""
+  at_depth = {"x": 0.49, "y": -0.175, "z": 0.811}
+  verbs = [v for v, _ in _clear_take(monkeypatch, 2, at_depth, refuse={"reach": {0}})]
+  assert verbs == ["spot", "spot", "move", "move", "open_hand", "reach"], verbs
+  for g, near, _ in TAKE_DISHES:
+    verbs = [v for v, _ in _clear_take(monkeypatch, g, near, refuse={"reach": {0}, "step": {0}})]
+    assert verbs[verbs.index("reach"):] == ["reach", "withdraw", "step"], (g, verbs)
+
+
+def test_the_clear_takes_a_dish_whose_reach_arrives_as_it_took_it_before(monkeypatch):
+  """...and a reach that arrives goes exactly as it went: no hand drawn back, no step -- the path every take of
+  the four clear draws that passed on every camera tree flew (each dish reached on its first try)."""
+  took = {0: ["spot", "move", "move", "open_hand", "reach", "go", "move_hand", "close_hand"],
+          1: ["spot", "spot", "move", "move", "open_hand", "reach", "spot", "go", "pull", "close_hand"],
+          2: ["spot", "spot", "move", "move", "open_hand", "reach", "spot", "go", "move_hand", "close_hand"]}
+  for g, near, _ in TAKE_DISHES:
+    verbs = [v for v, _ in _clear_take(monkeypatch, g, near)]
+    assert verbs == took[g], (g, verbs)
+
+
 def test_the_clear_turns_square_to_its_first_look_before_each_step_aside(monkeypatch):
   """#757's stage 1 (the loop of 11-30's A14, round 3): the stance drifts clockwise 2-7 deg at nearly every step
   and withdraw, and every flight whose fork take came with it turned past 15 deg since the run's first look

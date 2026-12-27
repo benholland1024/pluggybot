@@ -811,6 +811,14 @@ pod: 26 of 32 over the tour and 26 of 32 sealed by ee75d20c, no fall, the
 can taken again on 6 of the 64 and 3 of those passing. So its kind is
 offered.
 
+**A dish whose reach fails is taken again from its band's depth** (#837's
+RC5, loop-1225): the camera robot's stance error is the cause -- its last
+step aside toward the bin stops 9-12 cm short, the bin and the table's edge
+remembered a few cm near through a belief its legs alone keep, and its
+stance creeps toward the table -- so `take` steps straight back or ahead
+until the dish lies where the left hand plans at every y the draws leave (x
+0.37 a plate, 0.46 the fork, 0.48 the cup) and reaches once more.
+
 **The practice's row: none departs** -- `clear` is `shown: false`, paying 0,
 as the checks' rows are; the job's row, `clear_table`, is paid for its time
 as `set_table` is -- 169 for its 30 minutes (`tasks.CLEAR_MINUTES`: three

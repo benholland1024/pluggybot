@@ -1904,6 +1904,13 @@ def _clear_approach() -> str:
 #: ⚠ A CAN'S DESCENT REFUSED IS TAKEN AGAIN FROM A STEP 7 CM RIGHT
 #: (`trash`): with the can 0.31-0.35 m right of the stance the arm reached
 #: no further down from any posture held, and a retry there failed alike.
+#: ⚠ A DISH'S REACH THAT FAILS IS TAKEN AGAIN FROM ITS BAND'S DEPTH (`take`,
+#: #837's RC5): the camera robot's last step aside toward the bin stops
+#: 9-12 cm short and its stance creeps toward the table, and a dish left far
+#: right and near was refused (the head bowed onto the table's top) or ran
+#: out of reach -- so the stance steps straight back or ahead until the dish
+#: lies at x 0.37 (a plate), 0.46 (the fork) or 0.48 (the cup), where the
+#: left hand plans at every y the draws leave, if more than 2 cm off.
 #: Stage 1's rounds are SimNotes, "Clearing a table"; never shown to a
 #: mind.
 CLEAR_AT = '''def at(w, a0):
@@ -2077,6 +2084,17 @@ CLEAR_TAKE = '''def take(g, x, y, z, a0):
   ok = 0
   if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
     ok = 1
+  s = x - 0.37 - 0.09 * (g == 1) - 0.11 * (g == 2)
+  if (ok == 0) * (s * s > 0.0004) > 0:
+    withdraw("left")
+    if step(s, 0):
+      x = x - read("step.dx")
+      y = y - read("step.dy")
+      move("left_shoulder_roll", 0.9)
+      move("left_elbow", 1.4)
+      open_hand("left")
+      if reach("left", x, y, hz, k1 * c, k1 * e, k2, e, -c, 0):
+        ok = 1
   w = ok
   if ok * (g > 0) > 0:
     if spot(93 - g):
