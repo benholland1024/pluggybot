@@ -79,28 +79,59 @@ def test_a_change_by_load_counts_its_tick_off_the_foot_it_takes():
   assert odo.foot == 1 and odo.y == pytest.approx(0.11, abs=1e-9)
 
 
-def test_a_load_not_read_is_the_heights_rule_and_is_counted():
-  """A torque reply at its range's end (or none) is no reading
-  (`_bearing`): that tick the height's rule decides -- the left lifting 5 mm
-  is left -- and it is counted (`unread`), never a foot held for good."""
+def test_a_load_not_read_keeps_the_held_foot_a_few_ticks_then_the_heights_rule_decides():
+  """A torque reply at its range's end (or none) is no reading (`_bearing`):
+  the held foot is kept `UNREAD_TICKS` ticks running -- the left lifting
+  5 mm stays held -- then the height's rule decides (the right), so a driver
+  that stops replying never freezes the foot; every such tick is counted
+  (`unread`)."""
   odo = od.StanceOdometry(NS(soles=(0, 1)), NS(yaw=lambda: 0.0), exact=True,
                           torque_top=np.full(len(hm.JOINT_NAMES), 1.0))
   odo.sideways = True
   i = [0]
 
   def soles(q, g):
-    up = 0.005 if i[0] >= 3 else 0.0
+    up = 0.005 if i[0] >= 2 else 0.0
     odo.corners = np.array([LEFT + [0, 0, up] - [0, 0, HIGH], RIGHT + [0, 0, 0.001] - [0, 0, HIGH]])
     odo.flat = np.array([True, True])
     odo.low = odo.corners[:, :, 2].min(axis=1)
     return odo.corners.mean(axis=1)
   odo._soles = soles
   odo._centre = lambda tau: None
-  for i[0] in range(6):
+  feet = []
+  for i[0] in range(7):
     odo.step(None, None, tau=np.full(len(hm.JOINT_NAMES), 1.0))
-  assert odo.foot == 1 and odo.unread == 5
+    feet.append(odo.foot)
+  # tick 0 takes a foot by height; ticks 1-3 unread, held; tick 4 the height's
+  assert od.UNREAD_TICKS == 3 and feet == [0, 0, 0, 0, 1, 1, 1] and odo.unread == 6
   assert odo._bearing(None) is None
   assert odo._bearing(np.full(len(hm.JOINT_NAMES), np.nan)) is None
+
+
+def test_a_load_not_read_leaves_the_count_where_it_was():
+  """Two heavier readings, a tick not read, and one more: the change comes
+  then, the count left where the unread tick found it -- and the run of
+  unread ticks rides a restart."""
+  reads = {0: None, 1: [0.0, W], 2: [0.0, W], 3: None, 4: [0.0, W]}
+  odo = _walk(5, lift_from=99, load_from=0, loads=lambda i: None if reads[i] is None else np.array(reads[i]))
+  assert odo.foot == 1 and odo.unread == 1
+  odo._unread_run = 2
+  back = od.StanceOdometry(NS(soles=(0, 1)), NS(yaw=lambda: 0.0), exact=True)
+  back.restore_kept(odo.kept_state())
+  assert back._unread_run == 2
+
+
+def test_the_gates_word_is_a_plain_bool_and_its_save_dumps():
+  """A command of numpy floats (a step's way off `to_seat`) leaves the
+  gate's word a plain bool; and kept, any truthy word dumps as JSON."""
+  import json
+  from pluggybot.humanoid.mission import HumanoidMission
+  me = _mission_stub()
+  me.odo = od.StanceOdometry(NS(soles=(0, 1)), NS(yaw=lambda: 0.0), exact=True)
+  HumanoidMission._before_step(me, np.array([0.0, 0.3, 0.0]))
+  assert type(me.odo.sideways) is bool and me.odo.sideways
+  me.odo.sideways = np.True_
+  assert json.loads(json.dumps(me.odo.kept_state()))["sideways"] is True
 
 
 def test_a_sideways_walks_word_its_count_and_last_soles_ride_a_restart():
@@ -140,6 +171,27 @@ def test_each_soles_push_is_read_off_its_legs_drivers_torques():
     at_q = [hm.JOINT_NAMES.index(f"{s}_{j}") for j in hm.LEG]
     tau[at_q] = held[at_v] - np.vstack((jacp, jacr))[:, at_v].T @ pushes[i]
   assert odo._bearing(tau) == pytest.approx([300.0, 136.0], abs=1e-6)
+
+
+def test_a_leg_near_straight_is_no_reading():
+  """`_bearing` posed with both knees 0.05 rad off straight (its Jacobian's
+  smallest singular value about 0.007, under `LEG_SIGMA`) reads nothing
+  from torques it would read bent 0.3 rad (about 0.04): along a straight leg
+  the push is what its torques cannot tell."""
+  from pluggybot.humanoid.arms import SelfModel
+  sm = SelfModel()
+  odo = od.StanceOdometry(sm, NS(yaw=lambda: 0.0), exact=True)
+  stand = hm.stand_qpos()
+  q = np.array([stand.get(n, 0.0) for n in hm.JOINT_NAMES])
+  tau = np.zeros(len(hm.JOINT_NAMES))
+  read = {}
+  for knee in (0.3, 0.05):
+    for s in hm.SIDES:
+      q[hm.JOINT_NAMES.index(f"{s}_knee")] = knee
+      q[hm.JOINT_NAMES.index(f"{s}_hip_pitch")] = q[hm.JOINT_NAMES.index(f"{s}_ankle_pitch")] = -knee / 2
+    odo.step(q, np.array([0.0, 0.0, -1.0]))
+    read[knee] = odo._bearing(tau)
+  assert read[0.3] is not None and read[0.05] is None
 
 
 def _mission_stub():

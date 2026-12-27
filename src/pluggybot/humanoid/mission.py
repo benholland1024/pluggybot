@@ -897,8 +897,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           self.legs = "walk"
     # ...its odometry told a sideways ask, or a step's walk, from the walker's
     # first until its legs leave the walker (`StanceOdometry.sideways`, #837)
-    self.odo.sideways = self.legs == "walk" and (self.odo.sideways or self.step_walk
-                                                 or abs(command[1]) >= MOTION_EPS)
+    # (a plain bool: a command of numpy floats made it numpy's, and a save's
+    # json.dumps raised on it)
+    self.odo.sideways = bool(self.legs == "walk" and (self.odo.sideways or self.step_walk
+                                                      or abs(command[1]) >= MOTION_EPS))
     if any(command):
       self.last_motion_t = float(self.data.time)
     if any(command) or self.legs == "getup":
