@@ -243,42 +243,56 @@ def test_each_cells_newest_frame_decides():
   mem.fold(wall, 0.0, POSE, POSE)
   assert mem.met.any(), "premise: the wall's face is met"
   mem.fold(bare, 10.0, POSE, POSE)
-  assert not mem.met.any()
-  # ...judged 0.3 m on: a frame writes free only floor it saw at the knees,
-  # 0.34 m and more ahead of its pelvis standing
-  on = (0.3, 0.0, 0.0)
-  assert _judge(mem, 100.0, walk=0.6, pose=on) is None
+  assert not mem.met.any(), "a face seen low and empty is free"
+  assert _judge(mem, 100.0, walk=0.6) is None
   mem = FloorMemory()
   mem.fold(bare, 0.0, POSE, POSE)
-  assert _judge(mem, 100.0, walk=0.6, pose=on) is None, "premise: the floor alone goes"
+  assert _judge(mem, 100.0, walk=0.6) is None, "premise: the floor alone goes"
   mem.fold(wall, 10.0, POSE, POSE)
-  assert _judge(mem, 50.0, walk=0.6, pose=on) is None
-  assert _judge(mem, 100.0, walk=0.6, pose=on) is not None
+  assert _judge(mem, 50.0, walk=0.6) is None
+  assert _judge(mem, 100.0, walk=0.6) is not None
 
 
-def test_floor_is_written_free_only_where_a_frame_saw_it_at_the_knees():
+def test_a_met_word_goes_only_where_a_frame_saw_its_cell_at_the_knees():
   """FROM UP CLOSE ITS D435 SEES ONLY A COUNTER'S TOP (0.9 m, a height no
-  step keeps off): a frame writes a cell free only where a ray met or passed
-  its column from `LOW_MIN_Z` to `KNEE_Z`, so the cells under the top are
-  not written, and the face met walking in stays met at its own age -- past
-  `KNEE_S` a step into the counter is refused at its face, never let go over
-  it. Inside `KNEE_S` the face ends the way, as before."""
+  step keeps off): a cell that holds a met word is written free only where a
+  ray met or passed its column from `LOW_MIN_Z` to `KNEE_Z`, so the face met
+  walking in stays met at its own age, counting or expired -- past `KNEE_S`
+  a step into the counter is refused at its face, never let go over it.
+  Inside `KNEE_S` the face ends the way, as before."""
   far, near = _counter_picture(0.65, 0.9, half=0.3), _counter_picture(0.25, 0.9, half=0.3)
-  mem = FloorMemory()
-  mem.fold(far, 0.0, POSE, POSE)
-  face = mem.keys[mem.met & (np.abs(_cell_centres(mem.keys)[:, 0] - 0.65) < 1e-9)]
-  assert len(face) > 10, "premise: the face is met walking in"
-  # ...0.4 m on, its face 0.25 m off the pelvis
   at = (0.4, 0.0, 0.0)
-  mem.fold(near, 10.0, at, POSE)
+  for t_near in (10.0, KNEE_S + 5.0):
+    mem = FloorMemory()
+    mem.fold(far, 0.0, POSE, POSE)
+    face = mem.keys[mem.met & (np.abs(_cell_centres(mem.keys)[:, 0] - 0.65) < 1e-9)]
+    assert len(face) > 10, "premise: the face is met walking in"
+    # ...0.4 m on, its face 0.25 m off the pelvis, seen over its top alone
+    xy = _cell_centres(face) - at[:2]
+    assert seen_columns(near, xy).all() and not seen_columns(near, xy, top=KNEE_Z).any(), "premise"
+    mem.fold(near, t_near, at, POSE)
+    word = {int(k): (float(t), bool(m)) for k, t, m in zip(mem.keys, mem.t, mem.met)}
+    assert all(word.get(int(k)) == (0.0, True) for k in face), ("the face's word stays, at its age", t_near)
+    if t_near < KNEE_S:
+      assert _judge(mem, KNEE_S - 1.0, pose=at) is None
+    assert _judge(mem, KNEE_S + 6.0, pose=at) == pytest.approx(0.25, abs=CELL)
+
+
+def test_floor_nobody_met_seen_only_from_above_is_written_free():
+  """STANDING, ITS D435 SEES NO FLOOR WITHIN 0.34 M OF ITS PELVIS AT THE
+  KNEES (the field's refusals, a patch beside its feet it never saw low): a
+  cell that holds no met word is written free where a ray met or passed its
+  column at any height, as the look reads a way, and a walk over it goes."""
+  bare = _picture()
+  patch = np.array([(x, y) for x in np.arange(0.2, 0.3001, CELL) for y in np.arange(-0.05, 0.0501, CELL)])
+  assert seen_columns(bare, patch).all() and not seen_columns(bare, patch, top=KNEE_Z).any(), "premise"
+  pk = set(int(k) for k in _cell_keys(patch))
+  mem = _mem((DISC[np.array([int(k) not in pk for k in _cell_keys(DISC)])], False, 0.0))
+  assert _judge(mem, 1.0) == pytest.approx(0.2, abs=CELL), "premise: the patch never seen is refused"
+  mem.fold(bare, 1.0, POSE, POSE)
   word = {int(k): (float(t), bool(m)) for k, t, m in zip(mem.keys, mem.t, mem.met)}
-  assert all(word.get(int(k)) == (0.0, True) for k in face), "the face's word stays, at its age"
-  written = mem.t == 10.0
-  assert written.any(), "premise: the near frame wrote floor it saw low"
-  xy = _cell_centres(mem.keys)
-  assert not (written & (xy[:, 0] > 0.64) & (np.abs(xy[:, 1]) <= 0.3)).any(), "its top seen only"
-  assert _judge(mem, KNEE_S - 1.0, pose=at) is None
-  assert _judge(mem, KNEE_S + 1.0, pose=at) == pytest.approx(0.25, abs=CELL)
+  assert all(word.get(k) == (1.0, False) for k in pk)
+  assert _judge(mem, 2.0) is None
 
 
 def test_the_memory_holds_floor_within_reach_and_a_jump_forgets_it():
@@ -290,7 +304,7 @@ def test_the_memory_holds_floor_within_reach_and_a_jump_forgets_it():
   assert len(mem.keys)
   mem.fold(_picture(), 1.0, (1.0, 0.0, 0.0), POSE)
   assert (np.hypot(*(_cell_centres(mem.keys) - (1.0, 0.0)).T) <= KNEE_M).all()
-  assert (mem.t[np.hypot(*_cell_centres(mem.keys).T) < 0.6] == 0.0).any(), "premise: old floor kept"
+  assert (mem.t[np.hypot(*_cell_centres(mem.keys).T) < 0.3] == 0.0).any(), "premise: old floor kept"
   mem.fold(_picture(), 2.0, (3.0, 0.0, 0.0), POSE)
   assert (np.hypot(*(_cell_centres(mem.keys) - (3.0, 0.0)).T) <= KNEE_M).all()
   assert len(mem.keys) and not (mem.t == 0.0).any(), "walked off, the floor it saw first is gone"

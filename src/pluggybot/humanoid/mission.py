@@ -211,10 +211,12 @@ ARMS_TOP_M = 0.03
 STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 #: WITH NO LIDAR A STEP PAST WHAT ITS LOOK SEES GOES OVER FLOOR ITS D435 SAW
 #: (#837; `FloorMemory`, `body.seen_before`): a cell's newest level frame
-#: counts this long, s, where its ray met or passed the cell's column at the
-#: knees' height or under (`KNEE_Z`: from up close the D435 sees a counter's
-#: top alone, and its face met walking in stays met), and `KNEE_S` where it
-#: met a point a step keeps off. MEASURED on the hand jobs'
+#: counts this long, s, where its ray met or passed the cell's column at any
+#: height -- a cell it met before, only at the knees' height or under
+#: (`KNEE_Z`: from up close the D435 sees a counter's top alone, and its face
+#: met walking in stays met; asked so of every cell, standing it saw none
+#: within 0.34 m and refused every sidestep) -- and `KNEE_S` where it met a
+#: point a step keeps off. MEASURED on the hand jobs'
 #: tours: a sidestep needs floor seen 30-300 s before, walking in; at 120 s
 #: 15 of 47 stayed refused. ⚠ THAT LONG IT STEPS UNLOOKED ONTO FLOOR IT SAW
 #: FREE: what the world sets down there meanwhile is not sensed (a grip lost
@@ -730,9 +732,10 @@ class FloorMemory:
   middles within `KNEE_M` of its pelvis, each by its newest level frame --
   `met` where that frame held a point in it at a height a step keeps off
   (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z`; those points kept, `pts`),
-  else free where a ray of it met or passed the cell's column from
-  `LOW_MIN_Z` to `KNEE_Z` (`seen_columns`) -- seen only higher, a cell keeps
-  what it held -- and when (`t`); none older than it counts
+  else free where a ray of it met or passed the cell's column at any height
+  (`seen_columns`) -- a cell that holds a met word, counting or not, only
+  from `LOW_MIN_Z` to `KNEE_Z`: seen only higher, it stays met at its own
+  age -- and when (`t`); none older than it counts
   (`FLOOR_FREE_S`, met `KNEE_S`). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
   drivers) or a hand lost what it held (`Body.lost_grip`). What a step's
@@ -820,13 +823,21 @@ class FloorMemory:
     there = np.hypot(*(_cell_centres(new_keys) - (x, y)).T) <= KNEE_M
     new, met_keys = new[there], new_keys[there]
     # ...and the rest of the cells in reach whose column a ray met or passed
-    # from `LOW_MIN_Z` to `KNEE_Z`: seen only higher, a cell keeps its word
+    # at any height -- but a cell holding a met word, counting or not, only
+    # where one did from `LOW_MIN_Z` to `KNEE_Z`: a counter's face seen from
+    # over its top stays met
     ij = np.rint(np.array([x, y]) / STEP_SEEN_CELL_M).astype(np.int64) + _DISC
     mid = ij * STEP_SEEN_CELL_M
     dx, dy = mid[:, 0] - x, mid[:, 1] - y
-    seen = np.flatnonzero(seen_columns(pic, np.stack([c * dx + s * dy, c * dy - s * dx], axis=1),
-                                       top=KNEE_Z))
-    free = _ij_keys(ij[seen[np.hypot(dx[seen], dy[seen]) <= KNEE_M]])
+    q = np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
+    seen = np.flatnonzero(seen_columns(pic, q))
+    seen = seen[np.hypot(dx[seen], dy[seen]) <= KNEE_M]
+    free = _ij_keys(ij[seen])
+    at = _ring_at(free)
+    ask = np.flatnonzero((self._key[at] == free) & self._met[at])
+    if len(ask):
+      low = seen_columns(pic, q[seen[ask]], top=KNEE_Z)
+      free = np.delete(free, ask[~low])
     # ...the newest word on each cell: the old points of a cell seen again go
     old = self.pts
     if len(old):
