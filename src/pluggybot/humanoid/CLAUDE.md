@@ -590,10 +590,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `STEP_VIEW_RAD`, now or as its dock put the plug in
   (`HumanoidMission.plugged_facing`, kept as `pluggedFacing`; B67): the creep
   turns the body up to 18.8 deg in 25 minutes and the gyro follows most of
-  it, so by its facing now alone 4 of 12 such charges stayed plugged in; by
-  its dock's -- only while its belief turned no more than
-  `UNPLUG_FIX_MAX_RAD` (25 deg) since -- the body faces at most 10 deg and
-  the creep's turn off the way in, and the step ends up to 11 cm across. ⚠
+  it, so by its facing now alone 9 of 30 such charges stayed plugged in (0
+  of 30 with its dock's, `b67-unplug`); by its dock's -- only while its
+  belief turned no more than `UNPLUG_FIX_MAX_RAD` (25 deg) since -- the body
+  faces at most 10 deg and the creep's turn off the way in, and the step
+  ends up to 11 cm across. ⚠
   The docked facing is the last look's, turned since by the legs' reckoning
   alone (`_by_legs`: a correction is no turn); the next undock's alone,
   forgotten as that undock begins (after a failed unplug the undock's turn
