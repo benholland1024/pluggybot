@@ -25,8 +25,8 @@ down, the leading foot is lower long before it lands. ⚠ NOR A LOAD off the
 legs' torques, tick by tick (`SelfModel.hand_force`'s way, at a sole):
 standing it read 215 N against a true 215, but walking a swinging leg's own
 torques read up to 400 N and a planted one's went negative -- under `exact`
-a SIDEWAYS walk's foot changes by load, held `HEAVIER_TICKS`, the height's
-rule off. ⚠ NOR THE IMU's velocity
+a step's walk's and a sideways walk's foot change by load, held
+`HEAVIER_TICKS`, the height's rule off. ⚠ NOR THE IMU's velocity
 against each foot's (the two hypotheses): its height drifted a metre in 8 s
 on flat ground.
 
