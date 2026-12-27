@@ -234,7 +234,8 @@ STEP_FACE_RAD = 0.15
 #: hand-over had moved it (#837's review).
 STEP_VIEW_RAD = math.radians(10.0)
 #: ...but one the unplug asks (`way_in`: its step back where it faces its
-#: station, as it believes, within `STEP_VIEW_RAD`, and its back-off where
+#: station, as it believes, within `STEP_VIEW_RAD`, or faced it so as its
+#: dock put the plug in (`charge._step_back_routine`), and its back-off where
 #: it points within `STEP_VIEW_RAD` of straight back; no other step) while
 #: its plug is in (`charging`), put in by its dock (`plugged_by`: never a
 #: redock's, from wherever it stood), that walks straight back, within
@@ -2460,8 +2461,8 @@ class HumanoidBody(Body):
     from pluggybot.humanoid import charge
     self._charge_trace = []
     self.seat_refused = None
-    # ...and no clock until this dock puts the plug in (#703)
-    self.mission.plugged_t = None
+    # ...and no clock until this dock puts the plug in (#703), nor its facing
+    self.mission.plugged_t = self.mission.plugged_facing = None
     if self._station is None:
       return "no station"
     # ...facing the cup from where it stands, never the station's own
@@ -2513,6 +2514,8 @@ class HumanoidBody(Body):
       # ...its own clock from here, whatever its last try's word: the port may
       # seat a plug just after it (#703; SimNotes, "The unplug after a long charge")
       self.mission.plugged_t, self.mission.plugged_by = float(self._d.time), "dock"
+      # ...and how its belief faced the station as it saw it (#837)
+      self.mission.plugged_facing = to_seat(seen)[2]
     return "docked" if why == "plugged in" else why
 
   def _seat_step_routine(self, ahead, left, turn, placed):
@@ -2613,7 +2616,7 @@ class HumanoidBody(Body):
     seen = self._station_seen or charge.look(self)
     if seen is None or self.charging():
       return
-    self.mission.plugged_by = "redock"
+    self.mission.plugged_by, self.mission.plugged_facing = "redock", None
     yield from charge.plug_in_routine(self, seen, self._charge_trace)
 
   @property
@@ -2636,9 +2639,12 @@ class HumanoidBody(Body):
     # ...its trace the unplug's alone, for a failed one's log
     self._charge_trace = []
     seen = self._station_seen or charge.look(self) or self._station
+    # ...and how it faced the station as its dock put the plug in, for this
+    # unplug alone: after a failed one the turn below may end short (#837)
+    docked, self.mission.plugged_facing = self.mission.plugged_facing, None
     if self.charging():
       why = yield from charge.unplug_routine(self, seen, self._charge_trace,
-                                             back=charge.crept(self.plugged_s))
+                                             back=charge.crept(self.plugged_s), docked=docked)
       self._charge_trace.append({"undock": why})
     if not self.charging():
       # ...and the station its dock saw, once this unplug has the plug out
