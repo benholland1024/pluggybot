@@ -567,8 +567,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   frame writes it out to `FLOOR_KEEP_M` (2.0 m), but past `KNEE_M` a cell free
   only by its `FLOOR_RING_LOW` lowest heights in view and never over a met
   word, and a point at the knees met there only from `wall_floor` up, by the
-  told noise, a cell holding one under it and none met written neither way
-  (log entries 327 and 329); each
+  told noise, a cell holding one under it and none met losing a free word
+  it held and gaining none (log entries 327, 329 and 334); each
   cell seen free or met within `FLOOR_FREE_S` (420 s, log entry 328: the
   clear's last carry back came 301-319 s after its floor was seen; ⚠ a met
   word as long, log entry 320: its bin was seen 179-256 s before -- ONLY

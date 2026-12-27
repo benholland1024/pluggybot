@@ -252,7 +252,8 @@ FLOOR_KEEP_M = 2.0
 #: every height, the columns hidden behind the shop's shelf took a fold from
 #: 6.6 to 11.6 ms on `shelf checkout 1` (log entry 327). And there no free
 #: word goes over a met one, and a point at the knees is met only from
-#: `wall_floor` up (log entry 329): a pixel there is 2.8-3.7 cm wide at the
+#: `wall_floor` up (log entry 329), a cell holding one under it losing a free
+#: word it held (log entry 334): a pixel there is 2.8-3.7 cm wide at the
 #: thing, so a 3 cm leg falls between two, and at the datasheet's noise a
 #: floor point's height there errs by 3 cm (sigma), 0.08 m under three.
 #: Nor is a cell met there known low but as a nearer frame left it: the
@@ -802,7 +803,7 @@ class FloorMemory:
   `met` where that frame held a point in it at a height a step keeps off
   (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z` -- past `KNEE_M` from
   `wall_floor` up, a cell there holding a point under it and none met
-  written neither way; those points kept, `pts`; known `low` where a frame
+  losing a free word it held and gaining none; those points kept, `pts`; known `low` where a frame
   met it with its head's height in the picture, `_framed_at` -- never one
   from past `KNEE_M` -- and no point at `OVER_Z` and up within
   `STEP_SEEN_TOL_M`, and kept so by a frame that meets it without that
@@ -903,7 +904,8 @@ class FloorMemory:
     self._at = (x, y)
     # ...the points it met, where a step keeps off -- past `KNEE_M` one at
     # its knees only from `wall_floor` up, by the picture's told noise: a cell
-    # there holding one under it, and none met, is written neither way
+    # there holding one under it, and none met, loses a free word it held and
+    # gains none
     p = pic.points
     low = ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= KNEE_Z)) if len(p) else np.zeros(0, dtype=bool)
     kept = ((p[:, 2] >= OVER_Z) | low) if len(p) else low
@@ -918,6 +920,8 @@ class FloorMemory:
       under = (there & (r > KNEE_M) & low[kept]
                & (pk[:, 2] < wall_floor(pk, pic.eye, -pic.turn[:, 2], pic.noise_k)))
       doubt, there = new_keys[under], there & ~under
+      at = _ring_at(doubt)
+      self._key[at[(self._key[at] == doubt) & ~self._met[at]]] = -1
     new, met_keys, tall = new[there], new_keys[there], tall[there]
     # ...and the rest of the cells in reach whose column a ray met or passed
     # at any height (past `KNEE_M` at its lowest in view, `FLOOR_RING_LOW`)

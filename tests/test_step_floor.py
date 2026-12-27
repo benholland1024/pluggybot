@@ -605,9 +605,10 @@ def test_past_the_knees_a_low_point_is_met_only_above_its_told_noise():
   """PAST `KNEE_M` A POINT AT ITS KNEES IS MET ONLY FROM `wall_floor` UP, BY
   THE PICTURE'S TOLD NOISE (log entry 329's RC2: at the datasheet's 0.01 a
   floor point's height there errs by 3 cm): told 0.01, a point 1.8 m off
-  reading 0.10 m high lays no met word, and its cell keeps what it held --
-  free or met at its own age, or nothing -- though the frame's rays passed
-  it low; one 0.30 m high lays one. At the part's figure the 0.10 m point
+  reading 0.10 m high lays no met word, and its cell loses a free word it
+  held (log entry 334's RC4: it vouches for nothing until a later frame
+  writes it), keeps a met word at its own age, and gains nothing, though
+  the frame's rays passed it low; one 0.30 m high lays one. At the part's figure the 0.10 m point
   lays one, as it does within `KNEE_M` at both."""
   bare = _picture()
   sheet = dataclasses.replace(bare, noise_k=SHEET_K)
@@ -622,7 +623,7 @@ def test_past_the_knees_a_low_point_is_met_only_above_its_told_noise():
     return _word(mem, _cell_keys(np.array([xy]))[0]), bool(np.isclose(mem.pts, xy).all(axis=1).any())
 
   assert fold(sheet, far, 0.10) == (None, False)
-  assert fold(sheet, far, 0.10, held=False) == ((0.0, False), False)
+  assert fold(sheet, far, 0.10, held=False) == (None, False)
   assert fold(sheet, far, 0.10, held=True)[0] == (0.0, True)
   assert fold(sheet, far, 0.30) == ((2.0, True), True)
   assert fold(bare, far, 0.10) == ((2.0, True), True)
