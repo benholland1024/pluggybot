@@ -38,7 +38,7 @@ def _walk(ticks, lift_from, load_from, sideways=True, exact=True, loads=None, od
     odo.low = odo.corners[:, :, 2].min(axis=1)
     return odo.corners.mean(axis=1)
   odo._soles = soles
-  odo._centre = lambda tau: None
+  odo._centre_at = lambda tau, f, apart: None
   odo._bearing = lambda tau: (loads(i[0]) if loads else
                               np.array([0.1 * W, 0.9 * W]) if i[0] >= load_from else np.array([W, 0.0]))
   for i[0] in range(start, ticks):
@@ -97,7 +97,7 @@ def test_a_load_not_read_keeps_the_held_foot_a_few_ticks_then_the_heights_rule_d
     odo.low = odo.corners[:, :, 2].min(axis=1)
     return odo.corners.mean(axis=1)
   odo._soles = soles
-  odo._centre = lambda tau: None
+  odo._centre_at = lambda tau, f, apart: None
   feet = []
   for i[0] in range(7):
     odo.step(None, None, tau=np.full(len(hm.JOINT_NAMES), 1.0))
@@ -124,7 +124,7 @@ def test_a_reading_between_unread_ticks_begins_their_run_again():
     odo.low = odo.corners[:, :, 2].min(axis=1)
     return odo.corners.mean(axis=1)
   odo._soles = soles
-  odo._centre = lambda tau: None
+  odo._centre_at = lambda tau, f, apart: None
   odo._bearing = lambda tau: None if i[0] % 2 else np.array([W, 0.0])
   for i[0] in range(2 * od.UNREAD_TICKS + 3):
     odo.step(None, None, tau=np.zeros(len(hm.JOINT_NAMES)))
@@ -281,7 +281,7 @@ def test_a_steps_walks_and_only_they_set_the_word_and_a_close_clears_it():
           # ...and no hand holding a thing as the step begins (the step over
           # floor it saw reads each grip, `_step_grips`)
           reach=NS(grippers={s: NS(held=lambda: False) for s in hm.SIDES}),
-          odo=NS(corrected=np.zeros(3)), _getup_routine=leg("getup"),
+          odo=NS(corrected=np.zeros(3), exact=False), _getup_routine=leg("getup"),
           to_walk_routine=leg("to_walk"), to_stand_routine=leg("to_stand"))
   body = object.__new__(HumanoidBody)
   body.mission, body._d, body._m = me, NS(time=0.0), NS(opt=NS(timestep=0.5))
@@ -333,10 +333,13 @@ def test_a_restore_mid_walk_brings_back_the_gates_word_and_never_the_steps():
   assert b.mission.odo.sideways is True and b.mission.step_walk is False
 
 
-def test_a_sidestep_on_the_bare_floor_reports_its_length():
+def test_a_sidestep_on_the_bare_floor_moves_the_belief_its_length_and_stops_and_reports_by_height():
   """One 0.20 m sidestep to the left, flown on the bare floor by the camera
-  head (`hm.body_xml`, noise `side/0`): its report within 1 cm of how far the
-  soles truly went -- 3.9 cm short by height. The truth judges only."""
+  head (`hm.body_xml`, noise `side/0`): the belief's move by load within 1 cm
+  of how far the soles truly went, while the step stops, settles and reports
+  by its count by height (log entry 304) -- the soles' move and the report
+  as the step rule alone flew them (7f5e1bc8: 0.2501 and 0.1996 m), the
+  report 5 cm short. The truth judges only."""
   import mujoco
   from pluggybot.body import body_for
   model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.spec_for("cameras")))
@@ -351,8 +354,208 @@ def test_a_sidestep_on_the_bare_floor_reports_its_length():
   def middle():
     return np.mean([data.geom_xpos[g][:2] for g in soles], axis=0)
   body.run(body.hold_routine(1.0))
-  m0 = middle()
+  m0, b0 = middle(), np.array(body.mission.pose[:2])
   rep = body.run(body.step_routine(0.0, 0.20, way_in=True))
-  moved = middle() - m0
+  moved, believed = math.hypot(*(middle() - m0)), math.hypot(*(np.array(body.mission.pose[:2]) - b0))
   assert rep["why"] == "stepped"
-  assert math.hypot(rep["dx"], rep["dy"]) == pytest.approx(math.hypot(*moved), abs=0.01)
+  assert believed == pytest.approx(moved, abs=0.01)
+  assert moved == pytest.approx(0.2501, abs=5e-4)
+  assert math.hypot(rep["dx"], rep["dy"]) == pytest.approx(0.1996, abs=5e-4)
+
+
+# ---- a step's own count by height (`odometry.HeightCount`, log entry 304) ----
+
+
+def test_the_belief_counts_by_load_while_the_steps_count_reads_the_heights_rule_on_the_same_ticks():
+  """Two reckonings of the same ticks: the belief by load reads the walk
+  whole, 11 cm; the step's count holds the left by height as it swings and
+  reads what the height's rule alone reads, 3 cm -- `ahead` the difference."""
+  both = _walk(12, lift_from=4, load_from=1)
+  by_height = _walk(12, lift_from=4, load_from=1, sideways=False)
+  assert both.foot == 1 and both.y == pytest.approx(0.11, abs=1e-9)
+  assert both.count.foot == by_height.foot == 0
+  assert both.y + both.count.ahead[1] == pytest.approx(by_height.y, abs=1e-12)
+  assert by_height.y == pytest.approx(0.03, abs=1e-9) and both.count.ahead[0] == pytest.approx(0.0, abs=1e-12)
+  # ...and where the two hold one foot and nothing changed it by load, the
+  # moves are one: nothing summed, to the bit
+  assert not np.any(by_height.count.ahead)
+
+
+def test_under_the_lidar_the_steps_count_never_runs():
+  """Under the LIDAR (`exact` False) the count stays as made: no foot, its
+  sum exactly zero, nothing kept for it."""
+  odo = _walk(12, lift_from=4, load_from=1, exact=False)
+  assert odo.count.foot is None and odo.count.last is None and not np.any(odo.count.ahead)
+  assert "count" not in odo.kept_state()
+
+
+def test_where_the_two_hold_different_feet_the_count_takes_its_corner_off_its_own():
+  """The belief takes the right by load at tick 3; the count holds the left,
+  its sole turning 5 deg on the floor about the corner its centre of pressure
+  names for it (0; the right's is 3, and the left's lowest is 2): held at
+  its own corner the count reads no move; at the belief's or at the lowest,
+  a turn about the corner read as one."""
+  calls = []
+  psi = [0.0]
+  odo = od.StanceOdometry(NS(soles=(0, 1), m=NS(body_subtreemass={0: W / 9.81}, opt=NS(gravity=(0, 0, -9.81))),
+                             root=0), NS(yaw=lambda: 0.0), exact=True)
+  odo.sideways = True
+  i = [0]
+  flat = LEFT * [1, 1, 0] + [[0, 0, 0.0], [0, 0, 0.0], [0, 0, -0.0005], [0, 0, 0.0]]
+
+  def soles(q, g):
+    c, s = math.cos(psi[0]), math.sin(psi[0])
+    left = flat[0] + (flat - flat[0]) @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]).T
+    odo.corners = np.array([left - [0, 0, HIGH], RIGHT - [0, 0, HIGH]])
+    odo.flat = np.array([True, True])
+    odo.low = odo.corners[:, :, 2].min(axis=1)
+    return odo.corners.mean(axis=1)
+  odo._soles = soles
+
+  def centre_at(tau, f, apart):
+    calls.append((f, apart))
+    return (0, 3)[f]
+  odo._centre_at = centre_at
+  odo._bearing = lambda tau: np.array([0.1 * W, 0.9 * W]) if i[0] >= 1 else np.array([W, 0.0])
+  for i[0] in range(4):
+    odo.step(None, None, tau=np.zeros(len(hm.JOINT_NAMES)))
+  assert (odo.foot, odo.count.foot) == (1, 0) and (odo._loaded, odo.count.loaded) == (3, 0)
+  # ...the count's own corner asked with its own foot's gap: the right over the left
+  assert calls[-1] == (0, pytest.approx(odo.low[1] - odo.low[0]))
+  a0 = odo.count.ahead.copy()
+  x0, y0 = odo.x, odo.y
+  for i[0] in range(4, 55):
+    psi[0] = math.radians(5) * (i[0] - 4) / 50
+    odo.step(None, None, tau=np.zeros(len(hm.JOINT_NAMES)))
+  # the belief on the still right reads no move; so does the count on its own corner
+  assert (odo.x, odo.y) == pytest.approx((x0, y0), abs=1e-12)
+  assert odo.count.ahead == pytest.approx(a0, abs=1e-9)
+
+
+def _swinging_load():
+  """An odometry whose left sole is lifted 2 mm (under `SWAP_M`: the step's
+  count holds it) while the load swings from sole to sole every three
+  ticks, the belief's foot with it; and its tick."""
+  odo = od.StanceOdometry(NS(soles=(0, 1), m=NS(body_subtreemass={0: W / 9.81}, opt=NS(gravity=(0, 0, -9.81))),
+                             root=0), NS(yaw=lambda: 0.0), exact=True)
+  odo.sideways = True
+  i = [0]
+
+  def soles(q, g):
+    up = 0.002 if i[0] >= 1 else 0.0
+    odo.corners = np.array([LEFT + [0, 0, up] - [0, 0, HIGH], RIGHT - [0, 0, HIGH]])
+    odo.flat = np.array([True, True])
+    odo.low = odo.corners[:, :, 2].min(axis=1)
+    return odo.corners.mean(axis=1)
+  odo._soles = soles
+  odo._centre_at = lambda tau, f, apart: None
+  odo._bearing = lambda tau: np.array([0.1 * W, 0.9 * W]) if (i[0] // 3) % 2 == 0 else np.array([0.9 * W, 0.1 * W])
+
+  def tick():
+    odo.step(None, None, tau=np.zeros(len(hm.JOINT_NAMES)))
+    i[0] += 1
+  return odo, tick
+
+
+def test_a_steps_hand_back_reads_both_soles_planted_by_its_counts_foot():
+  """The hand-back's window (#740, `to_stand_routine`) reads `apart`, the
+  other sole's lowest corner over the planted one's: under `exact` the step's
+  count's planted foot (log entry 304), never the belief's by load. By the
+  belief's swinging foot the gap's sign flips in every window and the settle
+  ran out its bound; by the count's, both soles read planted."""
+  from pluggybot.humanoid.mission import HumanoidMission
+  odo, tick = _swinging_load()
+
+  def booked(cmd):
+    tick()
+    yield cmd
+  me = NS(_getup_routine=None, _aside=None, legs="walk", model=NS(opt=NS(timestep=0.02)),
+          _booked_routine=booked, odo=odo, stand=NS(last_action=np.zeros(1), posture=np.zeros(1)))
+  r = HumanoidMission.to_stand_routine(me, getup=False)
+  feet = set()
+  try:
+    while True:
+      next(r)
+      feet.add((odo.foot, odo.count.foot))
+  except StopIteration as e:
+    planted = e.value
+  assert {(0, 0), (1, 0)} <= feet, "the premise: the belief's foot swings, the count's holds"
+  assert planted is True and me.legs == "stand"
+
+
+def test_the_unplanted_counter_reads_both_soles_planted_by_the_steps_counts_foot():
+  """...and #803's counter (`_read_planted`, a reading a tick), whose word
+  zeroes a reach's feet: by the count's foot only the window's first
+  readings read nothing up."""
+  from pluggybot.humanoid.mission import HumanoidMission
+  odo, tick = _swinging_load()
+  me = NS(legs="walk", planted=od.PlantedRun(5), odo=odo, unplanted=0)
+  for _ in range(40):
+    tick()
+    HumanoidMission._read_planted(me)
+  assert me.unplanted == 4, "only the window's first four readings read nothing up"
+
+
+def test_a_correction_from_outside_is_counted_by_neither():
+  """A correction mid-walk (a station's fix, a wall's heading) moves the
+  belief, never the count's sum; and a step's reckoning (`_by_legs`) takes it
+  out once: across it, what the step reads moved is the count's own moves."""
+  from pluggybot.humanoid.body import HumanoidBody
+  whole = _walk(12, lift_from=4, load_from=1)
+  odo = _walk(7, lift_from=4, load_from=1)
+  body = object.__new__(HumanoidBody)
+  body.mission = NS(odo=odo)
+  by_legs = body._by_legs()
+  at = by_legs((odo.x, odo.y, odo.yaw))
+  ahead = odo.count.ahead.copy()
+  odo.correct(odo.x + 0.3, odo.y - 0.2, odo.yaw)
+  assert np.array_equal(odo.count.ahead, ahead)
+  _walk(12, lift_from=4, load_from=1, odo=odo, start=7)
+  now = by_legs((odo.x, odo.y, odo.yaw))
+  assert odo.count.ahead == pytest.approx(whole.count.ahead, abs=1e-12)
+  counted = (_walk(12, lift_from=4, load_from=1, sideways=False).y
+             - _walk(7, lift_from=4, load_from=1, sideways=False).y)
+  assert (now[0] - at[0], now[1] - at[1]) == pytest.approx((0.0, counted), abs=1e-12)
+
+
+def test_the_steps_count_rides_a_restart_and_a_save_without_it_counts_afresh():
+  """A restart is a continuation: broken where the two hold different feet,
+  the count goes on from the foot, corners, corner and sum the save kept,
+  as the unbroken one -- and a save from before the count counts afresh."""
+  import json
+  whole = _walk(12, lift_from=4, load_from=1)
+  half = _walk(6, lift_from=4, load_from=1)
+  assert (half.foot, half.count.foot) == (1, 0), "the premise: the feet differ at the save"
+  half.count.loaded = 2
+  state = json.loads(json.dumps(half.kept_state()))
+  back = od.StanceOdometry(NS(soles=(0, 1), m=NS(body_subtreemass={0: W / 9.81}, opt=NS(gravity=(0, 0, -9.81))),
+                              root=0), NS(yaw=lambda: 0.0), exact=True)
+  back.restore_kept(state)
+  assert (back.count.foot, back.count.loaded) == (0, 2)
+  assert np.array_equal(back.count.last, half.count.last) and np.array_equal(back.count.ahead, half.count.ahead)
+  back.count.loaded = None
+  _walk(12, lift_from=4, load_from=1, odo=back, start=6)
+  assert (back.y, back.count.foot) == pytest.approx((whole.y, whole.count.foot), abs=1e-12)
+  assert back.count.ahead == pytest.approx(whole.count.ahead, abs=1e-12)
+  # ...a save without it: the count made afresh, whatever it held before
+  state.pop("count")
+  back.restore_kept(state)
+  assert back.count.foot is None and back.count.last is None and back.count.loaded is None
+  assert not np.any(back.count.ahead)
+
+
+def test_a_stand_up_reads_the_steps_counts_foot_afresh_too():
+  """Stood again its planted foot is read afresh (`HumanoidMission._stood_up`),
+  the belief's and the step's count's alike, as the step rule alone read its
+  one: the count held through a get-up would count its first tick off a sole
+  that was planted before the fall."""
+  import mujoco
+  from pluggybot.body import body_for
+  model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.spec_for("cameras")))
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  mi = body_for(model, data, grid_bounds=(-5, -5, 5, 5), sensors="cameras", noise="side/0").mission
+  mi.odo.foot = mi.odo.count.foot = 1
+  mi._stood_up()
+  assert mi.odo.foot is None and mi.odo.count.foot is None

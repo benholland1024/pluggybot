@@ -1307,7 +1307,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._wire_draw()
     self.reach.grippers.update(grippers)
     self.legs = "stand"
-    self.odo.z, self.odo.foot = hm.stand_height(), None
+    self.odo.z, self.odo.foot, self.odo.count.foot = hm.stand_height(), None, None
     self.knee.forget()
     self.swing.forget()
     self.seen_floor.forget()
