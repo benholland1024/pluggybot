@@ -1432,6 +1432,138 @@ def test_the_building_is_its_own_maps_walls_joined_across_its_doors():
   assert lp.building(table, res, (0.0, 0.0), (5.3, 7.0))(11.0, 7.0)
 
 
+def test_with_no_lidar_its_open_edges_come_right_after_its_unmapped_lattice_inside():
+  """#837's order (`next_viewpoint`'s `open_edge`): inside the address's building, the
+  frontier cells that are open edges (`f_edge`) come right after the lattice inside in space
+  its map has not seen that a walk reaches (`a`), before the rest of its own floor inside --
+  never a lattice point on floor it knows (`b`), one no walk reaches (`f_far`), nor anything
+  outside (`f_out`), whatever `open_edge` says of them; every other group as before. With no open edges (the LIDAR's
+  finds) the order is #796's, and with no building (the lost station's search) the old one."""
+  near = (0.0, 0.0)
+  a, b, c, d = (-2.5, 0.0), (2.5, 0.0), (5.0, 0.0), (5.0, -5.0)     # lattice points
+  e = (0.0, -2.5)                                                    # ...no walk reaches it
+  f_in, f_edge, f_out = (1.0, -1.0), (3.5, -2.0), (6.0, 1.0)         # frontiers
+  f_far = (-3.5, -2.0)                                               # ...no walk reaches it
+
+  def walls(x, y):
+    return (round(x, 3), round(y, 3)) not in {a, b, c, d, e, f_in, f_edge, f_out, f_far}
+
+  def known(x, y):
+    return (x, y) in {b, c}
+
+  def walk(x, y):
+    return math.inf if (round(x, 3), round(y, 3)) in {e, f_far} else math.hypot(x, y)
+
+  def open_edge(x, y):
+    return (round(x, 3), round(y, 3)) in {f_edge, f_far, b, f_out}
+
+  def order(inside, edges):
+    tried = []
+    while (vp := lp.next_viewpoint(near, near, [], tried, walls, [f_in, f_edge, f_out, f_far],
+                                   None, walk, known, inside, edges)) is not None:
+      tried.append(vp)
+    return tried
+  assert order(lambda x, y: x < 4.0, open_edge) == [a, f_edge, f_in, b, f_far, e, c, f_out, d]
+  assert order(lambda x, y: x < 4.0, None) == [a, f_in, b, f_edge, f_far, e, c, f_out, d], "#796's"
+  assert order(None, open_edge) == [f_in, b, f_edge, c, f_out, f_far, a, d, e], "no building"
+
+
+def test_an_open_edge_has_no_wall_joined_across_its_gaps_between_it_and_its_rectangles_side():
+  """#837's open edge (`places.Building.open_edge`), off a map's solid cells alone: a point
+  within `SEARCH_STEP_M` of a side of the building's rectangle with none of its walls --
+  joined across every gap under `DOOR_M`, as the building is -- on the line from it to that
+  side. In front of a hole the depth camera left (0.9 m) or a door (1.4 m) the side is shut;
+  past `DOOR_M` (1.8 m) it is open; a side its map holds a wall along is shut; a table
+  standing free of its walls shuts nothing, though it stands 0.7 m from the point; and a
+  point further from every side than a search step is no open edge."""
+  res = 0.05
+
+  def room(gap):
+    """One room, 12 m by 10 m, a gap `gap` wide in its south wall round x = 8."""
+    solid = np.zeros((int(20 / res), int(40 / res)), dtype=bool)
+    _walls(solid, 2.0, 14.0, 2.0, 12.0, doors=(("s", 8.0 - gap / 2, 8.0 + gap / 2),))
+    return solid
+  for gap, opened in ((0.9, False), (1.4, False), (1.8, True)):
+    inside = lp.building(room(gap), res, (0.0, 0.0), (5.0, 7.0))
+    assert inside is not None and inside(8.0, 3.5)
+    assert inside.open_edge(8.0, 3.5) is opened, f"1.5 m in from a {gap} m gap"
+    assert not inside.open_edge(5.0, 3.5), "a wall along its side"
+    assert not inside.open_edge(8.0, 5.0), "3 m in: past a search step from every side"
+  table = room(1.8)
+  _solid(table, 8.5, 8.8, 4.0, 4.3)
+  assert lp.building(table, res, (0.0, 0.0), (5.0, 7.0)).open_edge(8.0, 3.5), "a table"
+
+
+def test_a_find_asks_for_open_edges_only_with_no_lidar():
+  """#837's open edges are the camera robot's alone (`HumanoidPlaces._building`): with a
+  LIDAR its finds' order is #796's, no open edge asked; and `find_routine` hands the pick
+  what `_building` gives, both."""
+  import ast
+  import inspect
+  import textwrap
+  from types import SimpleNamespace
+  res = 0.05
+  plan = np.zeros((int(20 / res), int(40 / res)))
+  _walls(plan, 2.0, 14.0, 2.0, 12.0, doors=(("s", 7.1, 8.9),))
+  me = SimpleNamespace(grid=SimpleNamespace(resolution=res, x_min=0.0, y_min=0.0),
+                       _planning_grid=lambda: plan)
+  for sensors, asked in (("lidar", False), ("cameras", True)):
+    me.sensors = sensors
+    inside, open_edge = lp.HumanoidPlaces._building(me, (5.0, 7.0))
+    assert inside is not None and (open_edge is not None) is asked, sensors
+    assert not asked or open_edge(8.0, 3.5)
+  me.sensors = "cameras"
+  assert lp.HumanoidPlaces._building(me, (30.0, 7.0)) == (None, None), "no building"
+  # ...and the pick is given both
+  tree = ast.parse(textwrap.dedent(inspect.getsource(lp.HumanoidPlaces.find_routine)))
+  given = {t.id for n in ast.walk(tree) if isinstance(n, ast.Assign)
+           and "self._building" in ast.unparse(n.value) for t in ast.walk(n.targets[0])
+           if isinstance(t, ast.Name)}
+  picks = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+           and ast.unparse(n.func) == "next_viewpoint"]
+  assert len(picks) == 1 and len(picks[0].args) == 11 and not picks[0].keywords
+  assert [ast.unparse(x) for x in picks[0].args[9:]] == ["inside", "open_edge"]
+  assert given == {"inside", "open_edge"}
+
+
+def test_the_search_for_a_lost_station_passes_no_building(monkeypatch):
+  """`HumanoidBody.lost_routine` searches round the station's standoff with no building, so
+  with no open edges either (#837): its pick is the lattice and its map's floor, nearest by
+  the walk, as before."""
+  import inspect
+  from types import SimpleNamespace
+  real, asked = lp.next_viewpoint, []
+
+  def pick(*args, **kwargs):
+    asked.append(inspect.signature(real).bind(*args, **kwargs).arguments)
+    return None
+  monkeypatch.setattr(lp, "next_viewpoint", pick)
+
+  class Mission:
+    station, stations, station_sighting = "mall", {"mall": (object(),)}, None
+
+    def belief_event(self, *args, **kwargs):
+      pass
+
+    def _look_around_routine(self, halt):
+      return tick.result(False)
+
+    def _search_map(self, looked, near):
+      return (lambda x, y: False), None, [], None, None
+
+    def _building(self, near):
+      return "a building", "its open edges"
+  body = object.__new__(HumanoidBody)
+  body.mission, body._d = Mission(), SimpleNamespace(time=0.0)
+  body.charge_standoff = lambda: (1.0, 2.0, 0.0)
+  body.pose_xy = lambda: (0.0, 0.0)
+  routine = body.lost_routine("station")
+  with pytest.raises(StopIteration) as ended:
+    next(routine)
+  assert ended.value.value is False and len(asked) == 1
+  assert asked[0].get("inside") is None and asked[0].get("open_edge") is None
+
+
 # ---- 5. the verbs ----------------------------------------------------------------------
 
 

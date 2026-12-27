@@ -1447,7 +1447,65 @@ ran out of its 600 s at its 11th viewpoint, the shop never looked into.
 **What is true now:** a find from an address inside a building its own map
 walls on at least half its sides looks into that building's unseen rooms,
 nearest by the walk first, before its own floor there and before anything
-outside.
+outside. With no LIDAR its building's open edges come next (below).
+
+## With no LIDAR, a find looks from its building's open edges (issue #837, lane C)
+
+The shop's tag 70 can be read only from inside the shop, and the address the
+hand jobs give is in the dining room next door, 3 m away through a wall. The
+LIDAR's map holds walls 5-8 m off, so its building's rectangle reached
+0.27-0.33 m past the shop's first row of viewpoints and it looked from there
+second (48 of 48 searches found the tag, 47 at their second viewpoint, at
+214-281 s in the 12 read closely; `batches/a62-r1`). The camera map holds floor
+and walls only about 2.7 m from where the depth camera looked, so its
+rectangle ended at the dining room's south wall, the shop was outside, and the
+dining room's own frontier filled the search's first groups until its 600 s
+ran out (C81, `loop-1225/c81-find/msg1.txt`). The camera robot can walk into
+the shop and read the tag from there, so the trial held what success needs.
+
+- **The rule** (`places.Building.open_edge`, `next_viewpoint`'s `open_edge`,
+  asked by `HumanoidPlaces._building` with no LIDAR only). An OPEN EDGE is a
+  frontier cell of its own floor inside the rectangle, within `SEARCH_STEP_M`
+  (2.5 m) of a side, with none of the building's own walls on the straight
+  line from it to that side, and that a walk reaches. Those come right after
+  the unmapped lattice inside that a walk reaches, before the rest of its
+  floor inside; every other group keeps its place. With a LIDAR there are
+  none, and the order is #796's. The walls are the building's own piece of the
+  map, joined across gaps under `DOOR_M` as `building` joins them: read as
+  bare cells, the depth camera's 0.15-0.95 m holes in the dining room's south
+  wall let 153-178 of its frontier cells read open, and read as every solid
+  cell, a table standing free of the walls shut an edge. An open edge no walk
+  reaches stays with the rest of its floor, or it was tried first at up to a
+  viewpoint's 90 s.
+- **What it gave** (one pod, the bundle 44e60667 beside 35d7c410, 144 flights,
+  `batches/c82-r1`; the orchestrator's count, `c/count/find_first.py` in the
+  loop's folder). The 48 searches for the shop's tag, each counted by its
+  FIRST search (the checkout's program searches again when its first 600 s
+  run out, and a log's bracket holds only the last search: read by the
+  bracket, four lost searches read as found): found 29 of 48 before, 47 of 48
+  with the rule, none lost, 18 gained (the far shelf's 9, the shelf's 5, the
+  checkout's 4), `shelf.store.9` still lost. Among the 29 found both ways the
+  median search is 397 s against 524 s, 22 more than 45 s sooner and none
+  more than 21 s later. With the rule a find takes 248-585 s (median 474 s),
+  the LIDAR robot's 214-281 s. The ten finds that see their tag on arrival,
+  the ten LIDAR twins, two walks, a charge and leave and a pair scene are row
+  for row the bundle's. No job of the 48 passes either way (the LIDAR twins
+  7 of 10); flights with a touch or a fall were 4 before and 3 with the
+  rule, every touch in the handwork after the search.
+- **The known gap, not measured.** Once floor is mapped past an open side, the
+  edge of known floor lies outside the rectangle and nothing is moved up: that
+  frontier keeps its old place, after everything inside. The facility's tag
+  is lost by another fault (the camera map shuts its 1.0 m front gate, and no
+  route goes in), which this rule does not touch.
+
+**What is true now:** with no LIDAR, a find from an address inside a building
+its own map walls looks next from the frontier cells near the rectangle's
+sides that no wall of the building closes off and a walk reaches, after the
+building's unseen rooms and before the rest of its floor there; it finds the
+shop's tag at its first search in 47 of 48 flights where it found it in 29. A
+robot with a LIDAR searches as #796 says. `tests/test_places.py` pins it (the
+order, the joined walls and the building's own piece, the LIDAR's lists, and
+the lost station's search with no building).
 
 ## Lost after a long explore, and found again (issue #422)
 
@@ -16974,7 +17032,7 @@ plan's lane and task that builds the real answer.
 | placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry, corrected by the stations' tag fixes (`_fix_at`) and, in heading alone, by the walls each level D435 frame sees (lane C round 2, "The heading from the walls" below: its verdicts the samples' `matched`), and after a fall by the placing window ("Placed again after a fall", below: each move a `relocated` event); no refusals (#697) | lane C, task 1 |
 | the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (a) the D435 maps (lane B, round 2): each level frame is a scan from its eye into the grid's own update (`_fold_map`, `MAP_BIN_RAD`), per 1-degree bearing a wall at its nearest return in the layer's band, else a ray ending on nothing past its farthest floor, out to the part's 3.0 m along its axis (floor about 2.9 m ahead); a wall stays until a ray passes through its cell. ⚠ Nearer than a bearing's first return (the blind strip, about 0.57 m ahead of the pelvis) cells are freed by rays passing over them, never measured, as the LIDAR's near rule freed them: nothing measures that floor until it bows. ⚠ Another robot is no wall where the camera finds it ("The other robot by camera", below); one it does not find is, unless it is unaccounted after a fall (the pair instrument counts those cells, `leakCells`). ⚠ With no placing, walls laid by a drifting belief stand where it laid them (below) | lane B round 2; placing, lane C |
 | the mask keeping the D435's layer off the LIDAR's walls (`_walls`, keyed on `_next_scan`) | (b) keyed on each frame folded instead (no scan moves `_next_scan`), over the walls the D435 lays in the map | lane C, task 2 |
-| the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below) | lane C, tasks 2 and 3 |
+| the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below); a find's building also gives its open edges ("With no LIDAR, a find looks from its building's open edges") | lane C, tasks 2 and 3 |
 | progress by the map's growth (`PROGRESS_MAP_GROWTH`) | (b) only measured floor counts as growth | lane C, task 2 |
 | explore's frontiers (`plan_frontier`) | (b) the edge of the freed floor, on the planning grid; with none freed yet `only-near`, a look round, never "nothing left unseen". The explore that ended `no-reachable` at 9 m2 stood in the blind strip: its own cell unknown, its nearest free cell 0.52 m off, past the halo escape's 0.50 (`astar.nearest_traversable`); with the strip freed, `e_start_1` mapped 257 m2 in its 240 s, 0.19 m2 of it wrong (ec882a23, draw 0) | lane C, task 2 |
 | `in_sight` (the LIDAR's 8 m and a seen cell) | (b) the map's reach (`CAMERA_SIGHT_M`, 2.8 m: one level frame frees floor 2.9 m ahead) and a cell it holds, or an obstacle in the layer | lane C, task 2 |

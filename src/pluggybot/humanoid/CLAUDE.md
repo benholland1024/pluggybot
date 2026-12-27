@@ -942,6 +942,21 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   walls: under 32 rays on one piece there is no building, and the order is the
   old one. ⚠ And anything solid within `DOOR_M` of its walls joins them: the
   house's gardens are inside its building (beyond its address's search radius).
+- ⚠ With no LIDAR, its building's OPEN EDGES come right after the unseen rooms
+  a walk reaches (#837, `places.Building.open_edge`, `next_viewpoint`'s
+  `open_edge`, `HumanoidPlaces._building`; "With no LIDAR, a find looks from
+  its building's open edges"): frontier cells inside, within `SEARCH_STEP_M`
+  (2.5 m) of a side of the rectangle, with none of the BUILDING'S OWN walls,
+  joined across gaps under `DOOR_M`, on the line to that side, and a walk
+  reaching them; then the rest of its floor inside, every other group as
+  before (the camera map's 2.7 m of walls ended the rectangle at the dining
+  room's wall: the shop's tag was found at the first search in 29 of 48
+  flights, 47 of 48 with the rule). ⚠ Joined, never the bare cells: through
+  the depth camera's 0.15-0.95 m holes in a seen wall, 153-178 of the dining
+  room's frontier cells read open. ⚠ An open edge no walk reaches stays with
+  the rest of its floor (moved up, each cost up to a viewpoint's 90 s). ⚠
+  With a LIDAR, none: its order is #796's. ⚠ Nor in a lost station's search,
+  which passes no building.
 - ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
   last walk's words, never "not found" (#439: "looked from every place near
   there" in 23 s beside a resting robot); its walks are the log's `trace`.
