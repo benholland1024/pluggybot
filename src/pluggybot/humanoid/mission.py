@@ -212,8 +212,8 @@ STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 #: WITH NO LIDAR A STEP PAST WHAT ITS LOOK SEES GOES OVER FLOOR ITS D435 SAW
 #: (#837; `FloorMemory`, `body.seen_before`): a cell's newest level frame
 #: counts this long, s, where its ray met or passed the cell's column at any
-#: height -- a cell it met before, only at the knees' height or under
-#: (`KNEE_Z`: from up close the D435 sees a counter's top alone, and its face
+#: height -- a cell it met before, only at the knees' height or under and
+#: from within `KNEE_M` (`KNEE_Z`: from up close the D435 sees a counter's top alone, and its face
 #: met walking in stays met; asked so of every cell, standing it saw none
 #: within 0.34 m and refused every sidestep) -- and `KNEE_S` where it met a
 #: point a step keeps off. MEASURED on the hand jobs'
