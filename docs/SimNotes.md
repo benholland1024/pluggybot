@@ -17668,6 +17668,73 @@ the house flights. A calibration (the drift per metre and per radian, walked
 on a marked course) would have held only while the floor, the sole and the
 gait stayed as measured; the torques follow a new floor by themselves.
 
+## A sidestep's planted foot (issue #837, lane C, C84 and C85)
+
+Under "cameras" the count changed its planted foot by height (`SWAP_M`: the
+other sole 3 mm lower). A sidestep's landing sole comes down on its edge, and
+with both soles down the model of itself read its middle about 8 mm above the
+planted one's, so the foot changed only once the trailing one was already
+swinging. On the bare-floor course of the hands' own steps (sidesteps of
+5-45 cm left and right, steps ahead and back; C84's `side_course.py`), the
+report's length less the true stance's, the 30 sidesteps read 2.2 cm short
+at the median and 5.6 cm at the worst, one of 30 within 0.5 cm; and while only
+sideways walks went by load, the step ahead taken after the sidesteps read up
+to 5.3 cm short (nine draws), which is why every walk of a step does.
+
+**What is true now:** under `exact`, in every walk of a step
+(`HumanoidBody.step_routine`: the hands' `step`, a dock's seat steps, the
+unplug's steps; `HumanoidMission.step_walk`) and in any walk asked a sideways
+part, the BELIEF's planted foot is the one bearing the weight: each sole's push solved
+from its leg's six drivers' torque replies through the model of itself
+(`StanceOdometry._bearing`), the other foot taken once it bears a fifth of the
+weight more for three ticks (`HEAVIER`), that tick counted off the foot it
+takes. A tick with no reading (a reply at its range's end, none, or a leg near
+straight, `LEG_SIGMA`) keeps the held foot `UNREAD_TICKS` ticks, then the
+height decides. Over 90 sidesteps on the course (draws 0-2, 9-11, 12-14) 89
+read within 1.0 cm, the worst 1.07 cm, the medians 0.06 to 0.20 cm short; the
+36 steps ahead and back all within 0.89 cm; 36 oblique steps all within
+0.90 cm (each the step's report, which was then the belief's move). A walk
+between places, a step's turn and the LIDAR robot keep the height's rule (by
+load a 2.2 m straight read 1.0-2.6 cm long). Where a step stops, how it
+settles and what it reports are the height's count's, not the belief's
+(next section).
+
+## A step stops by the height's count (issue #837, lane B, B69 and B70)
+
+With the belief by load (above) and the step reading the belief, the
+set-the-table job fell from 17 to 6 of its 20 camera flights (`a67-r2`, log
+entries 301 and 304). Laying the table, the robot steps aside once to stand
+15.5 cm left of the card it read, then works by looks alone. A step's walk
+stops once its count plus a predicted carry reaches the ask, and that carry
+is predicted about twice too long; the height's count reads a sidestep short
+by more than that, so the two errors cancel and the body ends 1.0 to 1.4 cm
+past the ask at every length (the lay's step: 1.3 cm past at the median, all
+20 between 0.1 and 3.3 cm). Counted right, nothing cancels: 1.2 cm past
+under 10 cm, 0.2 cm past at 10 to 15, 1.3 cm short at 15 to 25 and 2.4 cm
+short above (684 and 790
+pure sidesteps of the two batches). The lay's step landed 2.2 cm short at the
+median; standing 5-6 cm further right the left arm reached the fork at the
+edge of its range, and all 13 flights that landed more than 1.0 cm short
+failed. The step's report against the true move read 1.3 to 3.1 cm short
+by height and within 0.3 cm by load. The jobs' reference procedures and the
+robots' words (`body.STEP_DY_SHORT_M`, "`step.dy` counts a sidestep 1-3 cm
+short") were made on the height's step, and the LIDAR never took part in
+where a step stops or what it reports.
+
+**What is true now:** under `exact` a second count runs on the belief's own
+ticks and drivers' replies (`odometry.HeightCount`): its planted foot by
+height alone, its own held corners and centre-of-pressure corner, `ahead`
+the sum of its moves past the belief's (a correction moves neither). The
+belief books the load rule. Everything the BODY does in a step reads the
+count, as the step rule alone did: the walks' stop, their stall windows,
+"too short" and the report (`HumanoidBody._by_legs`), a reach's and a
+withdraw's feet (`reckoned`), and both soles read planted, the hand-back's
+window and #803's counter (`StanceOdometry.apart`). The flown 0.20 m sidestep
+on the bare floor (noise `side/0`) is the step rule alone's to the last bit
+of the world (soles 0.2501 m, report 0.1996), its belief 0.2466. Under the
+LIDAR none of it runs. A truthful step (a right carry, a right report, the
+references and the words made again) is #838's question for both bodies.
+
 ## Placed again after a fall (issue #837, lane C, C71)
 
 No sole is planted through a get-up, so the legs' count is not stepped
