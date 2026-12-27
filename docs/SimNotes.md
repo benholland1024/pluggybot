@@ -18060,10 +18060,10 @@ way in only while the robot faces its station, as it believes, within
 `STEP_VIEW_RAD`, and is refused unseen otherwise. At da1601d5 none of the 63
 camera unplugs of `b55-r1-ab` set A was further off at its first try (the
 believed turn at most 8.8 degrees where the look after the step failed; the
-look's own at most 9.2 where it fitted). The creep's own turn, up to 17
-degrees, is one the camera belief never sees, so no check of the belief
-catches it: it moves the step back (23.3 cm at most) up to 7 cm across the
-way in, inside the body's width the way in swept.
+look's own at most 9.2 where it fitted). The creep's own turn was taken
+for one the camera belief never sees; after 25-minute charges the gyro
+follows most of it, and the step back is given by the docked facing too
+(below, "the docked facing").
 
 It also found a plug put in again by a redock (`redock_routine`: the plug
 came out during the hold, a fall's get-up perhaps, and the robot plugs in
@@ -18146,11 +18146,59 @@ and every LIDAR flight: row for row the base's.
 What is true now: with no LIDAR the unplug's look after its step back puts
 the belief right by the station, within 0.35 m and 25 degrees, and keeps
 the map's floor and places; past that it changes nothing and says `far`.
-After a 25-minute charge 4 of 12 camera robots stay plugged in, with the
+After a 25-minute charge 4 of 12 camera robots stayed plugged in, with the
 fix or without it: the creep turned the body and the belief followed it
 past `STEP_VIEW_RAD` (10 degrees) off the station's way, the step back was
 refused, and from where the creep left the body the hand cannot get behind
-the plug (#703).
+the plug (#703). The docked facing (below) gives them their step back.
+
+**The docked facing** (B67; log entries 285, 288 and 290). In those four
+the belief faced the station's way 2.1 to 5.0 degrees off as the dock put
+the plug in and 10.1 to 13.3 degrees off as the unplug began (in the eight
+that stepped, 0.3 to 9.2): plugged in, the creep turns the body 5 to 19
+degrees and with no LIDAR the gyro follows most of it, so the turn counted
+against the 10 degrees it was meant to come on top of. The rule: the step
+back is given the way in where the belief faces the station's way within
+`STEP_VIEW_RAD` now, or faced it so as its dock put the plug in
+(`HumanoidMission.plugged_facing`, set beside `plugged_t`, kept as
+`pluggedFacing`) and has turned no more than `UNPLUG_FIX_MAX_RAD` (25
+degrees, what a creep explains) since; `CREPT_FACING_RAD` (35 degrees)
+still bounds the facing now. The docked facing is read off the dock's last
+look at the station, the turn from that look to the seating counted by the
+legs' own reckoning (`_by_legs`): a correction of the belief in between
+(walls the depth camera saw) is no turn of the body. The body then faces
+at most the docked 10 degrees and the creep's own turn (18.8 the most
+measured) off the way in, and the step (23.3 cm at most) ends up to 11 cm
+across it. 6 of 94 camera docks of
+`b66-unplug` stood more than 10 degrees off as the plug went in (median 3.3
+to 5.9 by set): those get the way in by their facing now alone, as before.
+The number is the next undock's alone, forgotten as that undock begins:
+after a failed unplug the undock's turn may end short inside
+`CREPT_FACING_RAD`, and a step back borrowing the docked facing would walk
+off the way in. A fall forgets it (a get-up or a push with the plug in is
+no creep), and so do a redock and a dock's start; a save without it, or one
+taken inside an unplug, steps back by its facing now, as before. Under the
+LIDAR nothing changes.
+
+**Measured** (`batches/b67-unplug`, the rule at 6676c690 against 668aa1d0
+on one pod, the D435 as built; the orchestrator's count): after a 25-minute
+charge (`l_house_garden`, `l_house_1` and `l_mall` draws 0-9, held 1500 s)
+30 of 30 step back, find the station, unplug at the first try, touch
+nothing and arrive, against 21 of 30 without the rule. The nine refused
+there stayed plugged in and drove into the wall and the station's box
+(`l_house_1` draw 0, `l_house_garden` draws 4-7, `l_mall` draws 1 and 4-6,
+entry 285's four among them); the 21 that stepped back without the rule
+fly the same rows with it. Where the look after the step back moved the
+belief (`kept`, 30 of 30 with the rule) it ended 0.015 m off at the median,
+0.030 m at most. The 30 short leaves, the 18 at the datasheet's error and
+under `bias-`, the charges, walks and pair scenes, and every LIDAR flight:
+row for row the base's. At home, `l_house_1` draw 0 saved 750 s into the
+hold and restored in a new process still steps back, unplugs at the first
+try and arrives.
+
+What is true now: with no LIDAR the step back out of a station is given by
+how its dock faced it too, so the creep of a 25-minute charge no longer
+leaves a camera robot plugged in: 30 of 30 leave and arrive.
 
 ## Debugging workflow that worked
 
