@@ -253,6 +253,17 @@ STEP_VIEW_RAD = math.radians(10.0)
 #: standing, this long at most, s, before the walk is refused as unseen: a
 #: straight step refused so lost 10 of the hand jobs' tours (`_look_routine`).
 STEP_LEVEL_WAIT_S = 2.0
+#: ...and a step's check asks a met cell it does not know low as of when its
+#: walk is due, s after the check, with no turn and turning (log entry 345's
+#: RD10): the 95th percentile of the walk's own check less the step's over
+#: eight home flights' 124 walks past the look -- with no turn 80 of 118 at
+#: once and 32 after the legs' hand-over, 1.7-3.4 s; turning 6, each of
+#: 0.68-0.77 rad, 1.4-2.6 s. ⚠ NEVER THE STEP'S PATIENCE: asked as of that, a
+#: wall cell 46 s old refused shelf start 4's sidestep, whose walk began at
+#: once, and its candle was never lifted. ⚠ A walk begun later asks again as
+#: it begins (`_walk_routine`, `unseenWalk`): a turning step whose arms come
+#: home first waits for both, and is refused there once it turned.
+STEP_WALK_DUE_S, TURN_WALK_DUE_S = 3.11, 2.45
 #: ...but one the unplug asks (`way_in`: its step back where it faces its
 #: station, as it believes, within `STEP_VIEW_RAD`, or faced it so as its
 #: dock put the plug in (`charge._step_back_routine`), and its back-off where
@@ -1834,14 +1845,12 @@ class HumanoidBody(Body):
         # refused before it turns or its legs move, as above, said ("unseen")
         # -- but the unplug's step back the way it came in (`way_in`,
         # `PLUGGED_BACK_M`), and a walk over floor it saw before (`_past_look`):
-        # a met cell not known low as of the latest its walk can begin, the
-        # bound `over()` keeps for the whole step -- its patience, and
-        # `TURN_CLOSE_S` once it turns (log entry 339's RD8: with no turn the
-        # hand-over, the level look and a split step's first walk still come
-        # first); a hold for the other robot's run is past it (none left, #692)
+        # a met cell not known low as of when its walk is due (log entry 345's
+        # RD10: `STEP_WALK_DUE_S`, `TURN_WALK_DUE_S` once it turns), never as
+        # of its patience's end -- a walk begun later asks again as it begins
         back_in = way_in and self._back_the_way_in(walks, turn)
-        latest = judged + patience + (TURN_CLOSE_S if abs(turn) > TURN_STOP_RAD else 0.0)
-        if not back_in and self._past_look(walks, turn, remember=not way_in, now=latest):
+        due = judged + (TURN_WALK_DUE_S if abs(turn) > TURN_STOP_RAD else STEP_WALK_DUE_S)
+        if not back_in and self._past_look(walks, turn, remember=not way_in, now=due):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                   "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
       else:
@@ -2129,8 +2138,9 @@ class HumanoidBody(Body):
     where given, else now: a walk asks as of the judgement before its turn
     (log entry 328: the turn took seconds, and floor that aged past
     `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go) --
-    but a met cell not known low as of `now`, where given (the step's check:
-    log entries 337's RD7 and 339's RD8), else now (log entry 331's RD1)."""
+    but a met cell not known low as of `now`, where given (the step's check,
+    as of when its walk is due: log entries 337's RD7 and 345's RD10), else
+    now (log entry 331's RD1)."""
     mi = self.mission
     if any(not self.gripped(side) for side in self._step_grips):
       self.lost_grip()
