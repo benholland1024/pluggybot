@@ -253,17 +253,20 @@ STEP_VIEW_RAD = math.radians(10.0)
 #: standing, this long at most, s, before the walk is refused as unseen: a
 #: straight step refused so lost 10 of the hand jobs' tours (`_look_routine`).
 STEP_LEVEL_WAIT_S = 2.0
-#: ...and a step's check asks a met cell it does not know low as of when its
-#: walk is due, s after the check, with no turn and turning (log entry 345's
-#: RD10): the 95th percentile of the walk's own check less the step's over
-#: eight home flights' 124 walks past the look -- with no turn 80 of 118 at
-#: once and 32 after the legs' hand-over, 1.7-3.4 s; turning 6, each of
-#: 0.68-0.77 rad, 1.4-2.6 s. ⚠ NEVER THE STEP'S PATIENCE: asked as of that, a
-#: wall cell 46 s old refused shelf start 4's sidestep, whose walk began at
-#: once, and its candle was never lifted. ⚠ A walk begun later asks again as
-#: it begins (`_walk_routine`, `unseenWalk`): a turning step whose arms come
-#: home first waits for both, and is refused there once it turned.
-STEP_WALK_DUE_S, TURN_WALK_DUE_S = 3.11, 2.45
+#: ...and a step's check asks a met cell it does not know low as of when each
+#: walk is expected to begin (log entry 351's RD11), s after the check: with
+#: its hands home, or with an arm out (`HumanoidWay._hand_out`; a walker that
+#: has the legs is handed nothing, `to_walk_routine`) its legs' hand-over --
+#: then its turn's least (`_turn_s`) and a split step's earlier walks'
+#: (`_walk_s`). Each the LEAST of eight home flights' 124 walks past the look:
+#: hands home, 80 of 83 began at once, the rest within 0.2 s (a level look);
+#: an arm out, 32 handed over in 1.69-3.39 s. ⚠ ERRS SHORT ON PURPOSE: asked
+#: as of later than a walk begins, a cell that counted then refuses a walk
+#: that would have gone -- as of the step's patience, a wall cell 46 s old
+#: refused shelf start 4's sidestep, whose walk began at once, and its candle
+#: was never lifted -- while one begun later asks again as it begins
+#: (`_walk_routine`, `unseenWalk`), refused after its hand-over or turn.
+HANDS_HOME_DUE_S, HAND_OVER_DUE_S = 0.0, 1.68
 #: ...but one the unplug asks (`way_in`: its step back where it faces its
 #: station, as it believes, within `STEP_VIEW_RAD`, or faced it so as its
 #: dock put the plug in (`charge._step_back_routine`), and its back-off where
@@ -382,6 +385,29 @@ def _turn_pulse(togo: float) -> float:
   0.08 s turns the stance 0.7-1.3 deg, 0.10 s 1-1.5 and 0.14 s 2-4."""
   d = math.degrees(abs(togo))
   return 0.08 if d < 1.0 else 0.10 if d < 2.0 else 0.14
+
+
+def _turn_s(turn: float) -> float:
+  """The least a step's turn of `turn` rad takes, s (`_turn_routine`): over
+  `TURN_BIG_RAD` the walker's to within `TURN_STOP_RAD` at `TURN_W` and its
+  settle, no pulse after -- of eight home flights' six turns of 0.68-0.77 rad
+  three took none, read to 0.03 s, and three one or two, 0.58-0.64 s each --
+  else its first settle and, over `TURN_TOL_RAD`, one pulse and its settle."""
+  a = abs(turn)
+  if a <= TURN_STOP_RAD:
+    return 0.0
+  if a > TURN_BIG_RAD:
+    return (a - TURN_STOP_RAD) / TURN_W + TURN_SETTLE_BIG_S
+  return TURN_SETTLE_S + (_turn_pulse(turn) + TURN_SETTLE_S if a > TURN_TOL_RAD else 0.0)
+
+
+def _walk_s(ahead: float, left: float) -> float:
+  """The least a step's straight walk `ahead` and `left` takes, s
+  (`_walk_routine`): its length at its pace less its stride's carry
+  (`STEP_STOP_S`), never under none -- its stride's start uncounted: split
+  steps' first walks of 3-7 cm took 0.30-0.45 s."""
+  pace = BACK_V if ahead < -abs(left) else STEP_V
+  return max(0.0, math.hypot(ahead, left) / pace - STEP_STOP_S)
 
 
 def _ahead_of(pts: np.ndarray, ux: float, uy: float, at: float, carry: float) -> tuple[float, float]:
@@ -1845,11 +1871,13 @@ class HumanoidBody(Body):
         # refused before it turns or its legs move, as above, said ("unseen")
         # -- but the unplug's step back the way it came in (`way_in`,
         # `PLUGGED_BACK_M`), and a walk over floor it saw before (`_past_look`):
-        # a met cell not known low as of when its walk is due (log entry 345's
-        # RD10: `STEP_WALK_DUE_S`, `TURN_WALK_DUE_S` once it turns), never as
-        # of its patience's end -- a walk begun later asks again as it begins
+        # a met cell not known low as of when each walk is expected to begin
+        # (log entry 351's RD11: its legs' hand-over where an arm is out, its
+        # turn's least, a split step's earlier walks'), never as of its
+        # patience's end -- a walk begun later asks again as it begins
         back_in = way_in and self._back_the_way_in(walks, turn)
-        due = judged + (TURN_WALK_DUE_S if abs(turn) > TURN_STOP_RAD else STEP_WALK_DUE_S)
+        handing = mi.legs != "walk" and mi._hand_out()
+        due = judged + (HAND_OVER_DUE_S if handing else HANDS_HOME_DUE_S) + _turn_s(turn)
         if not back_in and self._past_look(walks, turn, remember=not way_in, now=due):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                   "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
@@ -2139,8 +2167,8 @@ class HumanoidBody(Body):
     (log entry 328: the turn took seconds, and floor that aged past
     `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go) --
     but a met cell not known low as of `now`, where given (the step's check,
-    as of when its walk is due: log entries 337's RD7 and 345's RD10), else
-    now (log entry 331's RD1)."""
+    as of when that walk is expected to begin: log entries 337's RD7 and
+    351's RD11), else now (log entry 331's RD1)."""
     mi = self.mission
     if any(not self.gripped(side) for side in self._step_grips):
       self.lost_grip()
@@ -2154,9 +2182,10 @@ class HumanoidBody(Body):
     """With no LIDAR (#837): does a walk of these `walks` after `turn` lie
     past what a look sees (`STEP_VIEW_RAD`) -- over floor its memory does
     not hold (`_remembered`, each walk from where the one before it ends; a
-    met cell not known low as of `now`, where given)? Never remembered where
-    not `remember` (a step the unplug asks) nor with its plug in
-    (`charging`): the unplug's step back is its own rule (`_back_the_way_in`)."""
+    met cell not known low as of `now`, where given, the first walk's start,
+    plus the earlier walks' least, `_walk_s`)? Never remembered where not
+    `remember` (a step the unplug asks) nor with its plug in (`charging`):
+    the unplug's step back is its own rule (`_back_the_way_in`)."""
     if all(abs(math.atan2(l_, a_)) <= STEP_VIEW_RAD for a_, l_ in walks):
       return False
     if not remember or self.charging():
@@ -2171,6 +2200,7 @@ class HumanoidBody(Body):
           and self._remembered(wx, wy, n + STEP_V * STEP_STOP_S, at, pelvis, now=now) is not None):
         return True
       at, pelvis = (at[0] + n * wx, at[1] + n * wy), (pelvis[0] + n * wx, pelvis[1] + n * wy)
+      now = None if now is None else now + _walk_s(a_, l_)
     return False
 
   def _look_routine(self, over, wait: bool = True):

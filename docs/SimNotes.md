@@ -18325,22 +18325,26 @@ was refused, the floor having aged past the window during the turn: a walk
 now asks the memory as of that check (`_remembered(t=)`) -- the seven-minute
 class only: a met cell not known low is asked as of the walk itself (log
 entry 331), since the arms' memory that keeps the head off a wall drops it
-by the clock, and at the check as of when the walk is due, so a step its
-walk is expected to refuse is refused before it turns or its legs move (log
-entry 337: a wall 57 s old turned the body, then refused it). Due is the
-95th percentile of the delay from the check to the walk's own over eight
-home flights' 124 walks past the look (log entry 345): with no turn 3.11 s
-(80 of 118 began at once, 32 after the legs' hand-over to the walker,
-1.7-3.4 s, the other 6 within 0.45 s: a level look, a split step's first
-walk), turning 2.45 s (6, each a turn of 0.68-0.77 rad, its hand-over and
-turn 1.4-2.6 s). Asked as of the latest a walk may begin, the step's whole
-patience (log entry 339), a wall cell 46 s old at shelf start 4's check
-refused a sidestep whose walk would have begun at once, and the shelf's
-candle was never lifted. A walk begun later than due asks its memory again
-as it begins and is refused there (`unseenWalk`): a turning step whose arms
-come home first waits for both, and the review's case of log entry 337 (57
-s, a quarter turn that takes over 3 s) now turns before it is refused. What
-it gives up:
+by the clock, and at the check as of when each walk is expected to begin,
+so a step its walk is expected to refuse is refused before it turns or its
+legs move (log entry 337: a wall 57 s old turned the body, then refused
+it). Each walk's start is the least the step's parts before it take (log
+entry 351's RD11), read off eight home flights' 124 walks past the look:
+the legs' hand-over to the walker only where an arm is out (32 walks after
+a pull began 1.69-3.39 s after the check; with the hands home 80 of 83
+began at once, the rest within 0.2 s, a level look); a turn's least by its
+size, the walker's turn and its settle (three of six turns of 0.68-0.77 rad
+took that to 0.03 s, three a pulse or two more, 0.58-0.64 s each); and for
+a split step's second walk its first walk's length at its pace less its
+stride's carry (first walks of 3-7 cm took 0.30-0.45 s, the stride's start
+uncounted). It errs short on purpose: asked as of later than it begins, a
+walk that would have gone is refused -- as of the step's whole patience
+(log entry 339), a wall cell 46 s old at shelf start 4's check refused a
+sidestep whose walk would have begun at once, and the shelf's candle was
+never lifted; log entry 345's 95th percentiles asked every step with no
+turn 3.11 s ahead -- while a walk begun later than asked asks its memory
+again as it begins and is refused there (`unseenWalk`), after its
+hand-over, its turn or its first walk. What it gives up:
 a low thing's place is trusted for seven minutes, so the robot stops short
 of where a thing it saw has gone, and steps that long onto floor it saw free; a thing seen only from beyond 1.1 m is trusted a minute; the
 point lies where the belief put it then (1.5-4.7 cm off at the median, up

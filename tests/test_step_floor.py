@@ -16,9 +16,9 @@ import pytest
 from pluggybot.body import body_for
 from pluggybot.humanoid import body as B
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.body import (STEP_LEVEL_WAIT_S, STEP_LOW_M, STEP_NEARER_M, STEP_OWN_M, STEP_SEEN_HALF_M,
-                                     STEP_STOP_S, STEP_V, STEP_VIEW_RAD, STEP_WALK_DUE_S, STEP_WALL_M, TURN_STOP_RAD,
-                                     TURN_WALK_DUE_S, seen_before)
+from pluggybot.humanoid.body import (HAND_OVER_DUE_S, HANDS_HOME_DUE_S, STEP_LEVEL_WAIT_S, STEP_LOW_M, STEP_NEARER_M,
+                                     STEP_OWN_M, STEP_SEEN_HALF_M, STEP_STOP_S, STEP_V, STEP_VIEW_RAD, STEP_WALL_M,
+                                     TURN_STOP_RAD, seen_before)
 from pluggybot.humanoid.mission import (_DISC, FLOOR_FREE_S, FLOOR_KEEP_M, FLOOR_RING_LOW, KNEE_JUMP_M, KNEE_JUMP_RAD,
                                         KNEE_M, KNEE_S, KNEE_Z, LOW_MIN_Z, OVER_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M,
                                         FloorMemory, _cell_centres, _cell_keys, _ring_at, _seen_past, seen_columns,
@@ -1729,8 +1729,9 @@ def test_a_wall_met_but_not_known_low_is_refused_before_the_turn_where_it_ages_o
   """A STEP IS REFUSED BEFORE IT TURNS FOR A CELL ITS WALK WOULD REFUSE (log
   entry 337's RD7; RD1 asks such a cell as of the walk): a wall's cells, met
   and not known low, inside `KNEE_S` at the check and past it when its walk
-  is due -- `TURN_WALK_DUE_S` on (log entry 345's RD10), when the arms'
-  memory, which keeps the head `STEP_WALL_M` off it, may have dropped it --
+  is expected to begin -- its turn's least on, its hands home (log entry
+  351's RD11, `_turn_s`), when the arms' memory, which keeps the head
+  `STEP_WALL_M` off it, may have dropped it --
   refuse the step at its check (`unseen`), its heading unchanged and no time
   gone, where 347542db turned and then refused its walk (`unseenWalk`); the
   free floor beside them, asked as of the check, lets the same step go where
@@ -1748,7 +1749,7 @@ def test_a_wall_met_but_not_known_low_is_refused_before_the_turn_where_it_ages_o
       # its head's line
       wall = [(x - a, y + hx + d) for a in (0.5, 0.525) for d in np.arange(-0.1, 0.101, CELL)]
       mem = _mem((DISC + (x, y), False, t0 - 100.0),
-                 (wall, True, t0 - KNEE_S + (30.0 if young else TURN_WALK_DUE_S - 0.5), False))
+                 (wall, True, t0 - KNEE_S + (30.0 if young else B._turn_s(math.pi / 2) - 0.5), False))
       mem.fold = lambda *a, **kw: None
       mem.seen = mi.odo.corrected.copy()
       monkeypatch.setattr(mi, "seen_floor", mem)
@@ -1764,46 +1765,105 @@ def test_a_wall_met_but_not_known_low_is_refused_before_the_turn_where_it_ages_o
     mi.seen_floor.forget()
 
 
-def test_the_check_before_a_step_asks_as_of_when_its_walk_is_due(bare, monkeypatch):
-  """THE CHECK'S `now` (log entries 337's RD7 and 345's RD10): a step asks its
-  met cells not known low as of the check plus when its walk is due --
-  `TURN_WALK_DUE_S` once it turns, `STEP_WALK_DUE_S` with no turn or one
-  under `TURN_STOP_RAD` -- whatever its patience, never as of the patience's
-  end (log entry 339's RD8: asked so, a sidestep whose walk began at once was
-  refused)."""
+def test_the_check_before_a_step_asks_as_of_when_its_walk_is_expected_to_begin(bare, monkeypatch):
+  """THE CHECK'S `now` (log entries 337's RD7 and 351's RD11): a step asks its
+  met cells not known low as of the check plus its legs' hand-over where an
+  arm is out (`_hand_out`: at a pose of its own, or held; `HAND_OVER_DUE_S`)
+  -- `HANDS_HOME_DUE_S` with its hands home, one carried at its side, or the
+  walker holding the legs already, which `to_walk_routine` hands nothing --
+  plus its turn's least (`_turn_s`; none under `TURN_STOP_RAD`), whatever
+  its patience: never RD10's one bound for every step with no turn, 3.11 s
+  on, with which 80 of 118 walks that began at once were asked that far
+  ahead, nor the patience's end (log entry 339's RD8)."""
   b = bare
+  mi = b.mission
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))
   asked = []
   monkeypatch.setattr(b, "_past_look", lambda walks, turn, remember=True, now=None: asked.append(now) or True)
-  for turn, kw, later in ((math.pi / 2, {}, TURN_WALK_DUE_S), (-0.2, {}, TURN_WALK_DUE_S), (0.0, {}, STEP_WALK_DUE_S),
-                          (0.5 * TURN_STOP_RAD, {}, STEP_WALK_DUE_S), (0.0, {"patience": 7.0}, STEP_WALK_DUE_S),
-                          (math.pi / 2, {"patience": 7.0}, TURN_WALK_DUE_S)):
+  legs, phase = mi.legs, dict(mi.reach.phase)
+  quarter = B._turn_s(math.pi / 2)
+  try:
+    for turn, kw, arm, walker, later in ((math.pi / 2, {}, "rest", False, quarter),
+                                         (-0.2, {}, "rest", False, B._turn_s(0.2)),
+                                         (0.05, {}, "rest", False, B._turn_s(0.05)),
+                                         (0.0, {}, "rest", False, HANDS_HOME_DUE_S),
+                                         (0.5 * TURN_STOP_RAD, {}, "rest", False, HANDS_HOME_DUE_S),
+                                         (0.0, {"patience": 7.0}, "rest", False, HANDS_HOME_DUE_S),
+                                         (math.pi / 2, {"patience": 7.0}, "rest", False, quarter),
+                                         (0.0, {}, "hold", False, HAND_OVER_DUE_S),
+                                         (math.pi / 2, {}, "pull", False, HAND_OVER_DUE_S + quarter),
+                                         (0.0, {}, "held", False, HAND_OVER_DUE_S),
+                                         (0.0, {}, "carried", False, HANDS_HOME_DUE_S),
+                                         (0.0, {}, "hold", True, HANDS_HOME_DUE_S)):
+      asked.clear()
+      mi.reach.phase["right"] = arm
+      mi.legs = "walk" if walker else legs
+      t = float(b._d.time)
+      rep = b.run(b.step_routine(0.0, 0.2, turn, **kw))
+      assert rep["keptOff"] == {"by": "unseen"} and float(b._d.time) == t, rep
+      assert asked == [pytest.approx(t + later, abs=1e-9)], (turn, arm, walker, asked)
+  finally:
+    mi.legs = legs
+    mi.reach.phase.update(phase)
+
+
+#: A79's six turning steps at home (log entry 350; its hands home): each turn, rad, and how long after its check its
+#: walk asked its memory, s -- its turn, three with a pulse or two after it (`TURN_PULSES`).
+TURNED = ((0.7154, 1.436), (0.6983, 2.044), (0.6821, 2.59), (0.7161, 1.996), (0.7722, 1.46), (0.6998, 1.406))
+#: ...and shelf start 4's three split steps' first walks: m ahead, and how long each took, s.
+FIRST_WALKS = ((0.0695, 0.45), (0.0311, 0.322), (0.0275, 0.30))
+
+
+def test_a_turns_and_a_first_walks_least_are_never_more_than_one_took():
+  """THE LEAST, NEVER MORE (log entry 351's RD11): a turn's least (`_turn_s`:
+  the walker's turn and its settle, no pulse) is within 4 ms of the time a
+  turn with no pulse took and short of each that took one or two; a first
+  walk's (`_walk_s`: its length at its pace less its stride's carry) is short
+  of each split step's -- so the check asks no walk as of later than it
+  began, which loses the walk (log entry 345)."""
+  assert all(B._turn_s(turn) <= took + 0.004 for turn, took in TURNED)
+  assert sum(abs(B._turn_s(turn) - took) < 0.03 for turn, took in TURNED) == 3, "three took no pulse"
+  assert all(B._walk_s(ahead, 0.0) <= took for ahead, took in FIRST_WALKS)
+  assert B._walk_s(-0.5, 0.0) == pytest.approx(0.5 / B.BACK_V - STEP_STOP_S)
+  assert B._walk_s(0.5, 0.3) == pytest.approx(math.hypot(0.5, 0.3) / STEP_V - STEP_STOP_S)
+  assert B._turn_s(0.5 * TURN_STOP_RAD) == 0.0 and B._turn_s(-math.pi) == B._turn_s(math.pi)
+
+
+def test_a_split_steps_second_walk_is_asked_as_of_its_first_walks_end(bare, monkeypatch):
+  """EACH WALK OF A STEP AS OF ITS OWN START (log entry 351's RD11): the
+  check hands `_past_look` its first walk's start, and a split step's second
+  walk asks its memory that plus the first's least (`_walk_s`, at its pace:
+  back at `BACK_V`) -- a first walk back, past what a look sees too, asked as
+  of the start itself."""
+  b = bare
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  asked = []
+  monkeypatch.setattr(b, "_remembered", lambda *a, **kw: asked.append(kw.get("now")))
+  for first, ahead in (((0.2, 0.0), []), ((-0.2, 0.0), [10.0])):
     asked.clear()
-    t = float(b._d.time)
-    rep = b.run(b.step_routine(0.0, 0.2, turn, **kw))
-    assert rep["keptOff"] == {"by": "unseen"} and float(b._d.time) == t, rep
-    assert asked == [pytest.approx(t + later, abs=1e-9)], (turn, asked)
+    assert not b._past_look([first, (0.0, 0.4)], 0.0, now=10.0)
+    assert asked == ahead + [pytest.approx(10.0 + B._walk_s(*first), abs=1e-12)], (first, asked)
+  assert asked[1] == pytest.approx(10.0 + 0.2 / B.BACK_V - STEP_STOP_S)
 
 
-def test_a_sidestep_with_no_turn_is_refused_at_its_check_for_a_wall_gone_when_its_walk_is_due(bare, monkeypatch):
-  """A STEP THAT DOES NOT TURN IS REFUSED AT ITS CHECK FOR A CELL GONE WHEN
-  ITS WALK IS DUE (log entry 345's RD10; log entry 339's RD8 asked as of the
-  step's patience): a wall's cells, met and not known low, past `KNEE_S` at
-  the check plus `STEP_WALK_DUE_S` -- a walk begins once its legs are handed
-  over, its look is level and, split oblique, its first walk is done --
-  refuse a sidestep with no turn there (`unseen`), no time gone; 59.5 s old
-  at a split step's, where 3ea6c1d7 walked 0.1 m ahead and then refused its
-  sidestep 0.86 s on (`unseenWalk`); one a second younger walks, where
-  58be2d51 refused it at its check."""
+def test_a_sidestep_with_its_hands_home_and_no_turn_is_asked_as_of_its_check(bare, monkeypatch):
+  """A STEP WITH ITS HANDS HOME AND NO TURN IS ASKED AS OF ITS CHECK (log
+  entry 351's RD11; log entry 345's RD10 asked every step with no turn 3.11
+  s on, though 80 of 118 such walks began at once): a wall's cells, met and
+  not known low, past `KNEE_S` at the check refuse a sidestep there
+  (`unseen`), no time gone; 59.5 s old at a split step's check, 59.61 s once
+  its first walk's least is on (`_walk_s`), they pass it, and its first walk,
+  0.1 m ahead, takes longer: its second is refused at itself (`unseenWalk`),
+  a first leg walked in vain, the least erring short by design."""
   b = bare
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))
   mi = b.mission
   hx, _ = mi.head_origin()
   try:
-    for (ahead, left), age in (((0.0, 0.2), KNEE_S - STEP_WALK_DUE_S + 0.5), ((0.1, 0.3), KNEE_S - 0.5),
-                               ((0.0, 0.2), KNEE_S - STEP_WALK_DUE_S - 0.5)):
+    for (ahead, left), age in (((0.0, 0.2), KNEE_S + 0.5), ((0.1, 0.3), KNEE_S - 0.5)):
       assert len(B._step_walks(ahead, left)) == (2 if ahead else 1), "premise: split oblique, or not"
       x, y, _ = (float(v) for v in mi.pose)
       t0 = float(b._d.time)
@@ -1814,11 +1874,12 @@ def test_a_sidestep_with_no_turn_is_refused_at_its_check_for_a_wall_gone_when_it
       mem.seen = mi.odo.corrected.copy()
       monkeypatch.setattr(mi, "seen_floor", mem)
       rep = b.run(b.step_routine(ahead, left, 0.0))
-      if age > KNEE_S - STEP_WALK_DUE_S:
+      if not ahead:
         assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"}, (ahead, rep)
         assert float(b._d.time) == t0, "refused at its check, before its legs were handed over"
       else:
-        assert rep["why"] == "stepped", (age, rep)
+        assert age + B._walk_s(ahead, 0.0) <= KNEE_S, "premise: it passes its check"
+        assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk", (age, rep)
   finally:
     mi.seen_floor.forget()
 
@@ -1829,13 +1890,13 @@ def _then(*routines):
     yield from r
 
 
-def _sidestep_by_a_wall(b, monkeypatch, turn: float, age: float) -> list:
+def _sidestep_by_a_wall(b, monkeypatch, turn: float, age: float, ahead: float = 0.0) -> list:
   """The body upright at the origin facing +x, and its floor memory (folding
   nothing) the floor round it seen free 100 s ago and a wall's cells met, not
   known low, `age` s ago, 0.5 m out across the way a sidestep left takes
-  after `turn` (none, or a quarter); returns the list each of its memory's
-  asks goes into, (sim time, "check" -- the step's, positional origin -- or
-  "walk")."""
+  after `turn`, from `ahead` m along the way it then faces; returns the list
+  each of its memory's asks goes into, (sim time, "check" -- the step's,
+  positional origin -- or "walk")."""
   mi = b.mission
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))
@@ -1843,7 +1904,9 @@ def _sidestep_by_a_wall(b, monkeypatch, turn: float, age: float) -> list:
   hx, _ = mi.head_origin()
   t0 = float(b._d.time)
   dots = [(a, d) for a in (0.5, 0.525) for d in np.arange(-0.1, 0.101, CELL)]
-  wall = [(x - a, y + hx + d) if turn else (x + hx + d, y + a) for a, d in dots]
+  c, s_ = math.cos(turn), math.sin(turn)
+  wall = ([(x - a, y + hx + d) if turn else (x + hx + d, y + a) for a, d in dots] if turn in (0.0, math.pi / 2)
+          and not ahead else [(x + c * (ahead + hx + d) - s_ * a, y + s_ * (ahead + hx + d) + c * a) for a, d in dots])
   mem = _mem((DISC + (x, y), False, t0 - 100.0), (wall, True, t0 - age, False))
   mem.fold = lambda *a, **kw: None
   mem.seen = mi.odo.corrected.copy()
@@ -1855,16 +1918,19 @@ def _sidestep_by_a_wall(b, monkeypatch, turn: float, age: float) -> list:
   return asked
 
 
-@pytest.mark.parametrize("turn, age", ((0.0, KNEE_S - 14.0), (math.pi / 2, KNEE_S - 15.0)),
-                         ids=("no_turn", "quarter_turn"))
+@pytest.mark.parametrize("turn, age", ((0.0, KNEE_S - 14.0), (math.pi / 2, KNEE_S - 15.0), (0.0, KNEE_S - 1.0)),
+                         ids=("no_turn", "quarter_turn", "hands_home_59"))
 def test_a_step_walks_where_its_wall_still_counts_when_its_walk_is_due(bare, monkeypatch, turn, age):
-  """ASKED AS OF WHEN ITS WALK IS DUE, NOT THE LATEST IT MAY BEGIN (log entry
-  345's RD10): shelf start 4's sidestep -- no turn, its hands home, a wall's
-  cells met and not known low 46 s old at its check -- walks, its walk's own
-  check asked at once, where 58be2d51 asked as of the step's whole patience
-  (61 s) and refused it at its check, four times over, and the candle was
-  never lifted; a step that turns a quarter, its wall 45 s old at the check,
-  walks too, where 58be2d51 asked as of its patience and its pulses (66 s)."""
+  """ASKED AS OF WHEN ITS WALK IS EXPECTED TO BEGIN, NOT THE LATEST IT MAY
+  (log entries 345's RD10 and 351's RD11): shelf start 4's sidestep -- no
+  turn, its hands home, a wall's cells met and not known low 46 s old at its
+  check -- walks, its walk's own check asked at once, where 58be2d51 asked as
+  of the step's whole patience (61 s) and refused it at its check, four
+  times over, and the candle was never lifted; a step that turns a quarter,
+  its wall 45 s old at the check, walks too, where 58be2d51 asked as of its
+  patience and its pulses (66 s); and with its hands home and no turn a wall
+  59 s old at the check, its walk asked at once, where 87000ea7 asked it
+  3.11 s on (RD10) and refused it there."""
   b = bare
   try:
     asked = _sidestep_by_a_wall(b, monkeypatch, turn, age)
@@ -1883,13 +1949,14 @@ def test_a_step_walks_where_its_wall_still_counts_when_its_walk_is_due(bare, mon
                          ids=("quarter_turn", "slow_hand_over"))
 def test_a_wall_whose_word_runs_out_after_a_check_that_passed_is_refused_at_the_walk(bare, monkeypatch, turn, age,
                                                                                       slow):
-  """THE WALK'S OWN CHECK IS THE GUARANTEE (log entry 345's RD10; log entry
-  331's RD1): a wall's cells, met and not known low, that still count when
-  the walk is due -- 57 s old at a quarter turn's check (`TURN_WALK_DUE_S`
-  on), 56 s at a sidestep with no turn whose legs' hand-over takes 5 s, as
-  one out of a hand job's pose may (`STEP_WALK_DUE_S` on) -- pass the check,
-  and once past `KNEE_S` when the walk begins refuse it there (`unseenWalk`),
-  after the turn or the hand-over: the check stands in for no walk."""
+  """THE WALK'S OWN CHECK IS THE GUARANTEE (log entries 345's RD10 and 351's
+  RD11; log entry 331's RD1): a wall's cells, met and not known low, that
+  still count when the walk is expected to begin -- 57 s old at a quarter
+  turn's check (its least, `_turn_s`, on), 56 s at a sidestep with no turn
+  and its hands home whose legs' hand-over takes 5 s all the same -- pass the
+  check, and once past `KNEE_S` when the walk begins refuse it there
+  (`unseenWalk`), after the turn or the hand-over: the check stands in for no
+  walk."""
   b = bare
   mi = b.mission
   hand_over = mi.to_walk_routine
@@ -1903,6 +1970,71 @@ def test_a_wall_whose_word_runs_out_after_a_check_that_passed_is_refused_at_the_
     walks = [t for t, k in asked if k == "walk"]
     assert [t for t, k in asked if k == "check"] == [t0] and len(walks) == 1, asked
     assert walks[0] - t0 > KNEE_S - age, "premise: the wall aged out before the walk began"
+  finally:
+    mi.seen_floor.forget()
+
+
+@pytest.mark.parametrize("turn, age", ((math.pi, KNEE_S - 4.0), (0.0, KNEE_S - 2.0)), ids=("half_turn_56", "no_turn_58"))
+def test_a_step_with_an_arm_out_is_asked_as_of_its_hand_over_and_its_turn(bare, monkeypatch, turn, age):
+  """AN ARM OUT ADDS ITS LEGS' HAND-OVER'S LEAST, A TURN ITS OWN (log entry
+  351's RD11): a step with a hand out at its pose (`_hand_out`) that turns
+  half round, a wall's cells met and not known low 56 s old at its check --
+  61.5 s with `HAND_OVER_DUE_S` and its turn's least (`_turn_s`) on, 59.8 s
+  by the turn's alone -- is refused at its check (`unseen`), its heading
+  unchanged and no time gone, where 87000ea7 asked every turning step 2.45 s
+  on, handed its arms over, turned and refused its walk there
+  (`unseenWalk`); one with no turn, its wall 58 s old (59.68 s), walks after
+  its hand-over, where 87000ea7 asked it 3.11 s on and refused it there."""
+  b = bare
+  mi = b.mission
+  hand_over = mi.to_walk_routine
+
+  def arms_home():
+    # ...the hand-over an arm out makes: 1.7 s (32 at home took 1.69-3.39 s),
+    # its arm home as it begins (a hand out with no goal holds nothing)
+    mi.reach.phase["right"] = "rest"
+    yield from b.hold_routine(1.7)
+    yield from hand_over()
+  try:
+    asked = _sidestep_by_a_wall(b, monkeypatch, turn, age)
+    monkeypatch.setattr(mi, "to_walk_routine", arms_home)
+    mi.reach.phase["right"] = "hold"
+    t0, heading = float(b._d.time), float(mi.pose[2])
+    rep = b.run(b.step_routine(0.0, 0.2, turn))
+    assert [t for t, k in asked if k == "check"] == [t0], asked
+    if turn:
+      assert age + B._turn_s(turn) <= KNEE_S, "premise: its turn alone passes the check"
+      assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"} and rep["turn"] == 0.0, rep
+      assert float(b._d.time) == t0 and float(mi.pose[2]) == heading, "refused before it turned"
+    else:
+      assert rep["why"] == "stepped", rep
+      walks = [t for t, k in asked if k == "walk"]
+      assert len(walks) == 1 and walks[0] - t0 >= HAND_OVER_DUE_S, ("premise: it walked after its hand-over", asked)
+  finally:
+    mi.reach.phase["right"] = "rest"
+    mi.seen_floor.forget()
+
+
+def test_a_split_steps_second_walk_is_refused_at_its_check_as_of_its_first_walks_end(bare, monkeypatch):
+  """A SPLIT STEP'S SECOND WALK ADDS ITS FIRST WALK'S LEAST (log entry 351's
+  RD11, `_walk_s`): a step half round and then 0.2 m ahead and 0.4 m left --
+  split, its forward pace in the walker's dead band -- its hands home, whose
+  sidestep's wall, met and not known low, is 56 s old at its check -- 60.3 s
+  with its turn's least and its first walk's on, 59.8 s by the turn's alone
+  -- is refused at its check (`unseen`), no time gone, where 87000ea7 asked
+  both walks 2.45 s on, turned, walked the first and refused the second
+  there (`unseenWalk`)."""
+  b = bare
+  mi = b.mission
+  try:
+    assert B._step_walks(0.2, 0.4) == [(0.2, 0.0), (0.0, 0.4)], "premise: split"
+    asked = _sidestep_by_a_wall(b, monkeypatch, math.pi, KNEE_S - 4.0, ahead=0.2)
+    assert KNEE_S - 4.0 + B._turn_s(math.pi) <= KNEE_S, "premise: its turn alone passes the check"
+    t0, heading = float(b._d.time), float(mi.pose[2])
+    rep = b.run(b.step_routine(0.2, 0.4, math.pi))
+    assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"} and rep["turn"] == 0.0, rep
+    assert float(b._d.time) == t0 and float(mi.pose[2]) == heading, "refused before it turned"
+    assert [t for t, k in asked if k == "check"] == [t0], asked
   finally:
     mi.seen_floor.forget()
 

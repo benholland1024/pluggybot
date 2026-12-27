@@ -587,10 +587,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   minutes) -- at its walk as of the check before its turn
   (`_remembered(t=)`: floor aging past the window mid-turn refused it), a met
   cell not known low as of the walk (`now`, log entry 331) -- and at the
-  check as of when the walk is due (`STEP_WALK_DUE_S`, `TURN_WALK_DUE_S`:
-  the 95th percentile walks waited; log entry 345: asked as of the step's
-  patience, a sidestep whose walk began at once was refused), a walk begun
-  later refused at itself (`unseenWalk`) -- cut at
+  check as of when each walk is expected to begin, erring short (log entry
+  351's RD11: the legs' hand-over only where an arm is out,
+  `HAND_OVER_DUE_S`, else `HANDS_HOME_DUE_S`, plus its turn's least,
+  `_turn_s`, plus a split step's earlier walks', `_walk_s`; log entry 345:
+  asked as of the step's patience, a sidestep whose walk began at once was
+  refused), a walk begun later refused at itself (`unseenWalk`) -- cut at
   what it met, its pelvis kept `STEP_LOW_M` off what it met as by its knees'
   memory -- ⚠ THE POINTS THAT COUNTED AS THE WALK WAS JUDGED, held for it
   (`_Room(keep=)`: read afresh, one turning old mid-walk let it on), moved
