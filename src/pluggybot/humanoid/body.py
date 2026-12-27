@@ -248,7 +248,8 @@ STEP_VIEW_RAD = math.radians(10.0)
 #: straight step refused so lost 10 of the hand jobs' tours (`_look_routine`).
 STEP_LEVEL_WAIT_S = 2.0
 #: ...but one the unplug asks (`way_in`: its step back where it faces its
-#: station, as it believes, within `STEP_VIEW_RAD`, and its back-off where
+#: station, as it believes, within `STEP_VIEW_RAD`, or faced it so as its
+#: dock put the plug in (`charge._step_back_routine`), and its back-off where
 #: it points within `STEP_VIEW_RAD` of straight back; no other step) while
 #: its plug is in (`charging`), put in by its dock (`plugged_by`: never a
 #: redock's, from wherever it stood), that walks straight back, within
@@ -322,10 +323,40 @@ KEEP_FIX_MAX_M = 0.5
 #: says the axes the map stands on were off; the tags' yaw is the noisier of
 #: the two. MEASURED in the same chains: the dock's turns 0.0-1.2 deg.
 KEEP_FIX_MAX_RAD = math.radians(2.0)
+#: With no LIDAR the unplug's look after its step back fixes the belief
+#: (`fix_at_unplug`) only to here, m; further, nothing moves. MEASURED at
+#: that look in b60-f3's 51 camera leaves, by the truth: the belief 0.070 m
+#: off at the median, 0.224 at most (a 1500 s hold, the creep 0.13 m); a
+#: creep goes to `charge.CREEP_MOST_M` (0.183) and its turn swings the body
+#: sideways too, so after hours about 0.3. 1.5 times the most measured. Too
+#: tight, a long charge's real creep is refused and the robot walks off
+#: 0.3 m out; too loose, a bad look within it moves the belief that far.
+UNPLUG_FIX_MAX_M = 0.35
+#: ...and only to this turn, rad: the creep turns the body up to 17 deg
+#: (#703, `charge.CREPT_FACING_RAD`); in the same leaves at the charge's
+#: end, before walls seen in the step back turned the belief back (in all
+#: 51 by the look: 0.88 deg at most there), 0.06 deg at the median, 8.5-11.3
+#: in the 1500 s holds, 4.5 at most in six-minute ones. 1.5 times the 17.
+#: Too tight, a creep's turn no wall put right is kept and the walk home is
+#: aimed off by it; too loose, a bad look turns the belief that far.
+UNPLUG_FIX_MAX_RAD = math.radians(25.0)
 
 
 def _yaw(rot: np.ndarray) -> float:
   return math.atan2(rot[1, 0], rot[0, 0])
+
+
+def _fixed_to(prior, pose, seen) -> tuple[float, float, float, float, float]:
+  """Where the station, seen as `seen` (its frame in the believed world,
+  `charge.look`), puts a belief at `pose`, the station commissioned at
+  `prior`, and how far that moves and turns it: (x, y, yaw, m, rad)."""
+  x, y, yaw = pose
+  c, s_ = math.cos(seen.yaw), math.sin(seen.yaw)
+  lx, ly = (x - seen.x) * c + (y - seen.y) * s_, -(x - seen.x) * s_ + (y - seen.y) * c
+  tx, ty = prior.to_world(lx, ly)
+  tyaw = prior.yaw + (yaw - seen.yaw)
+  return (tx, ty, tyaw, math.hypot(tx - x, ty - y),
+          abs(math.remainder(tyaw - yaw, 2 * math.pi)))
 
 
 def _turn_pulse(togo: float) -> float:
@@ -2485,10 +2516,9 @@ class HumanoidBody(Body):
         return True, self._fix_at(seen)
     return False, None
 
-  def _fix_at(self, seen, dock: bool = False) -> dict | None:
-    """The belief put where the station, seen as `seen` (its frame in the
-    believed world, `charge.look`), says it stands: the station is
-    commissioned (`_station`), as the dock is (#476). Past `FIX_TOL_*` the
+  def _fix_at(self, seen, dock: bool = False, unplug: bool = False) -> dict | None:
+    """The belief put where the station, seen as `seen`, says it stands
+    (`_fixed_to`), as the dock is (#476). Past `FIX_TOL_*` the
     belief moves, and the map laid on the old belief goes, its places with
     it (`forget_world`, #681); the dock's fix lays it afresh round the seat
     (`anchor_at_dock`) -- ⚠ but with no LIDAR (#837) the dock's fix (`dock`)
@@ -2496,16 +2526,15 @@ class HumanoidBody(Body):
     (`HumanoidMission.fix_keeps`, `keep_map`; SimNotes, "A station's fix
     keeps the camera robot's map"). Only where the walls had taught the axes
     before it and keep them, and never past `KEEP_FIX_MAX_M` or
-    `KEEP_FIX_MAX_RAD` nor after the lost search: those drop it. Its
-    `fixed` record, `dropped` where the map went, or None where the look
-    agreed with the belief."""
-    prior = self._station
+    `KEEP_FIX_MAX_RAD` nor after the lost search: those drop it. ⚠ The
+    unplug's look after its step back (`unplug`, `fix_at_unplug`) measures
+    the creep, the body moved while its legs counted nothing, never the
+    map's skew: its heading is set as known (`WallHeading.known`), the axes
+    and the gyro's parts not weighed, and the map kept (`keep_map`) whatever
+    the turn, unless `fix_keeps` is `drop`. Its `fixed` record, `dropped`
+    where the map went, or None where the look agreed with the belief."""
     x, y, yaw = self.pose
-    c, s_ = math.cos(seen.yaw), math.sin(seen.yaw)
-    lx, ly = (x - seen.x) * c + (y - seen.y) * s_, -(x - seen.x) * s_ + (y - seen.y) * c
-    tx, ty = prior.to_world(lx, ly)
-    tyaw = prior.yaw + (yaw - seen.yaw)
-    moved, turned = math.hypot(tx - x, ty - y), abs(math.remainder(tyaw - yaw, 2 * math.pi))
+    tx, ty, tyaw, moved, turned = _fixed_to(self._station, (x, y, yaw), seen)
     if moved < FIX_TOL_M and turned < FIX_TOL_RAD:
       # ...the belief where the station says: a placing window has its answer
       self.mission._close_placing("station")
@@ -2517,13 +2546,18 @@ class HumanoidBody(Body):
     # ...the axes as the map was laid on them, read before the fix weighs
     # them: untaught, `fixed` keeps nothing and says True
     taught, axes = heading is not None and heading.taught, True
-    if heading is not None:
+    if heading is not None and unplug:
+      # ...a turn nobody counted, the body's: no error of the filter's
+      heading.known(float(self._d.time), tyaw, walls.FIX_SD_RAD)
+      told = {"wallAxes": "kept"}
+    elif heading is not None:
       # ...the station's heading weighed against the axes: one they disagree
       # with forgets the axes they taught (#837)
       axes = heading.fixed(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)
       told = {"wallAxes": "kept" if axes else "forgotten"}
-    keep = (dock and taught and axes and mi.sensors != "lidar" and mi.fix_keeps != "drop"
-            and moved <= KEEP_FIX_MAX_M and turned < KEEP_FIX_MAX_RAD)
+    keep = mi.sensors != "lidar" and mi.fix_keeps != "drop" and (
+      unplug or (dock and taught and axes and moved <= KEEP_FIX_MAX_M
+                 and turned < KEEP_FIX_MAX_RAD))
     if keep:
       # ...everything of the old belief but the map: a step aside, a placing
       # window's points, a search its interrupt stopped, the dock's look
@@ -2580,8 +2614,8 @@ class HumanoidBody(Body):
     from pluggybot.humanoid import charge
     self._charge_trace = []
     self.seat_refused = None
-    # ...and no clock until this dock puts the plug in (#703)
-    self.mission.plugged_t = None
+    # ...and no clock until this dock puts the plug in (#703), nor its facing
+    self.mission.plugged_t = self.mission.plugged_facing = None
     if self._station is None:
       return "no station"
     # ...facing the cup from where it stands, never the station's own
@@ -2591,6 +2625,9 @@ class HumanoidBody(Body):
     seen = yield from charge.look_routine(self)
     if seen is None:
       return NOT_SEEN
+    # ...and the legs' own reckoning from the look `seen` is, never a
+    # correction of the belief's since (`plugged_facing`)
+    legs = self._by_legs()
 
     def to_seat(seen):
       # ...the seat from where it stands now, as `seen` fits the station:
@@ -2617,7 +2654,9 @@ class HumanoidBody(Body):
       refused = (self._refuser(self._step_kept) if self.mission.sensors != "lidar"
                  and self._step_kept is not None
                  and (r.get("keptOff") or {}).get("by") in ("keep", "body") else None)
-      seen = (yield from charge.look_low_routine(self)) or seen
+      looked = yield from charge.look_low_routine(self)
+      if looked is not None:
+        seen, legs = looked, self._by_legs()
     else:
       if refused is None:
         return "not lined up"
@@ -2633,6 +2672,9 @@ class HumanoidBody(Body):
       # ...its own clock from here, whatever its last try's word: the port may
       # seat a plug just after it (#703; SimNotes, "The unplug after a long charge")
       self.mission.plugged_t, self.mission.plugged_by = float(self._d.time), "dock"
+      # ...and how it faced the station as its last look saw it, turned since
+      # by its legs' reckoning alone (#837)
+      self.mission.plugged_facing = math.remainder(seen.yaw - legs(self.pose)[2], 2 * math.pi)
     return "docked" if why == "plugged in" else why
 
   def _seat_step_routine(self, ahead, left, turn, placed):
@@ -2697,6 +2739,29 @@ class HumanoidBody(Body):
       if self.mission.matcher is not None:
         self.mission.matcher.anchored()
 
+  def fix_at_unplug(self, seen: RackPose, trace: list) -> RackPose:
+    """With no LIDAR (#837), the look after the unplug's step back
+    (`charge._step_back_routine`) puts the belief right by the station
+    (`_fix_at`, `unplug`: the map kept by `keep_map` unless `fix_keeps` is
+    `drop`, the heading set as known): plugged in, the creep
+    moved the body while its legs counted nothing, and walked off from the
+    old belief it laid a door's jamb a second time beside the first (SimNotes,
+    "The unplug's step back with no LIDAR"). ⚠ Only within what a creep
+    explains (`UNPLUG_FIX_MAX_*`): further, nothing moves (`far`). The
+    station to aim the hand by: where the fix put it (`_station`, the same
+    against the body as `seen`), else `seen` -- the belief within `FIX_TOL_*`
+    or the look `far` -- with the fix's word in `trace`. Under the LIDAR
+    `seen`, nothing moved: its matcher followed the creep."""
+    if self.mission.sensors == "lidar":
+      return seen
+    *_, moved, turned = _fixed_to(self._station, self.pose, seen)
+    if moved > UNPLUG_FIX_MAX_M or turned > UNPLUG_FIX_MAX_RAD:
+      trace.append({"fix": "far"})
+      return seen
+    fixed = self._fix_at(seen, unplug=True)
+    trace.append({"fix": "none" if fixed is None else "dropped" if fixed["dropped"] else "kept"})
+    return seen if fixed is None else self._station
+
   def dock_hold_routine(self, seconds):
     return self.hold_routine(seconds)
 
@@ -2710,7 +2775,7 @@ class HumanoidBody(Body):
     seen = self._station_seen or charge.look(self)
     if seen is None or self.charging():
       return
-    self.mission.plugged_by = "redock"
+    self.mission.plugged_by, self.mission.plugged_facing = "redock", None
     yield from charge.plug_in_routine(self, seen, self._charge_trace)
 
   @property
@@ -2733,9 +2798,12 @@ class HumanoidBody(Body):
     # ...its trace the unplug's alone, for a failed one's log
     self._charge_trace = []
     seen = self._station_seen or charge.look(self) or self._station
+    # ...and how it faced the station as its dock put the plug in, for this
+    # unplug alone: after a failed one the turn below may end short (#837)
+    docked, self.mission.plugged_facing = self.mission.plugged_facing, None
     if self.charging():
       why = yield from charge.unplug_routine(self, seen, self._charge_trace,
-                                             back=charge.crept(self.plugged_s))
+                                             back=charge.crept(self.plugged_s), docked=docked)
       self._charge_trace.append({"undock": why})
     if not self.charging():
       # ...and the station its dock saw, once this unplug has the plug out

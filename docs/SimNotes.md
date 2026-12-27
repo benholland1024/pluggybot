@@ -1447,7 +1447,65 @@ ran out of its 600 s at its 11th viewpoint, the shop never looked into.
 **What is true now:** a find from an address inside a building its own map
 walls on at least half its sides looks into that building's unseen rooms,
 nearest by the walk first, before its own floor there and before anything
-outside.
+outside. With no LIDAR its building's open edges come next (below).
+
+## With no LIDAR, a find looks from its building's open edges (issue #837, lane C)
+
+The shop's tag 70 can be read only from inside the shop, and the address the
+hand jobs give is in the dining room next door, 3 m away through a wall. The
+LIDAR's map holds walls 5-8 m off, so its building's rectangle reached
+0.27-0.33 m past the shop's first row of viewpoints and it looked from there
+second (48 of 48 searches found the tag, 47 at their second viewpoint, at
+214-281 s in the 12 read closely; `batches/a62-r1`). The camera map holds floor
+and walls only about 2.7 m from where the depth camera looked, so its
+rectangle ended at the dining room's south wall, the shop was outside, and the
+dining room's own frontier filled the search's first groups until its 600 s
+ran out (C81, `loop-1225/c81-find/msg1.txt`). The camera robot can walk into
+the shop and read the tag from there, so the trial held what success needs.
+
+- **The rule** (`places.Building.open_edge`, `next_viewpoint`'s `open_edge`,
+  asked by `HumanoidPlaces._building` with no LIDAR only). An OPEN EDGE is a
+  frontier cell of its own floor inside the rectangle, within `SEARCH_STEP_M`
+  (2.5 m) of a side, with none of the building's own walls on the straight
+  line from it to that side, and that a walk reaches. Those come right after
+  the unmapped lattice inside that a walk reaches, before the rest of its
+  floor inside; every other group keeps its place. With a LIDAR there are
+  none, and the order is #796's. The walls are the building's own piece of the
+  map, joined across gaps under `DOOR_M` as `building` joins them: read as
+  bare cells, the depth camera's 0.15-0.95 m holes in the dining room's south
+  wall let 153-178 of its frontier cells read open, and read as every solid
+  cell, a table standing free of the walls shut an edge. An open edge no walk
+  reaches stays with the rest of its floor, or it was tried first at up to a
+  viewpoint's 90 s.
+- **What it gave** (one pod, the bundle 44e60667 beside 35d7c410, 144 flights,
+  `batches/c82-r1`; the orchestrator's count, `c/count/find_first.py` in the
+  loop's folder). The 48 searches for the shop's tag, each counted by its
+  FIRST search (the checkout's program searches again when its first 600 s
+  run out, and a log's bracket holds only the last search: read by the
+  bracket, four lost searches read as found): found 29 of 48 before, 47 of 48
+  with the rule, none lost, 18 gained (the far shelf's 9, the shelf's 5, the
+  checkout's 4), `shelf.store.9` still lost. Among the 29 found both ways the
+  median search is 397 s against 524 s, 22 more than 45 s sooner and none
+  more than 21 s later. With the rule a find takes 248-585 s (median 474 s),
+  the LIDAR robot's 214-281 s. The ten finds that see their tag on arrival,
+  the ten LIDAR twins, two walks, a charge and leave and a pair scene are row
+  for row the bundle's. No job of the 48 passes either way (the LIDAR twins
+  7 of 10); flights with a touch or a fall were 4 before and 3 with the
+  rule, every touch in the handwork after the search.
+- **The known gap, not measured.** Once floor is mapped past an open side, the
+  edge of known floor lies outside the rectangle and nothing is moved up: that
+  frontier keeps its old place, after everything inside. The facility's tag
+  is lost by another fault (the camera map shuts its 1.0 m front gate, and no
+  route goes in), which this rule does not touch.
+
+**What is true now:** with no LIDAR, a find from an address inside a building
+its own map walls looks next from the frontier cells near the rectangle's
+sides that no wall of the building closes off and a walk reaches, after the
+building's unseen rooms and before the rest of its floor there; it finds the
+shop's tag at its first search in 47 of 48 flights where it found it in 29. A
+robot with a LIDAR searches as #796 says. `tests/test_places.py` pins it (the
+order, the joined walls and the building's own piece, the LIDAR's lists, and
+the lost station's search with no building).
 
 ## Lost after a long explore, and found again (issue #422)
 
@@ -16974,7 +17032,7 @@ plan's lane and task that builds the real answer.
 | placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry, corrected by the stations' tag fixes (`_fix_at`) and, in heading alone, by the walls each level D435 frame sees (lane C round 2, "The heading from the walls" below: its verdicts the samples' `matched`), and after a fall by the placing window ("Placed again after a fall", below: each move a `relocated` event); no refusals (#697) | lane C, task 1 |
 | the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (a) the D435 maps (lane B, round 2): each level frame is a scan from its eye into the grid's own update (`_fold_map`, `MAP_BIN_RAD`), per 1-degree bearing a wall at its nearest return in the layer's band, else a ray ending on nothing past its farthest floor, out to the part's 3.0 m along its axis (floor about 2.9 m ahead); a wall stays until a ray passes through its cell. ⚠ Nearer than a bearing's first return (the blind strip, about 0.57 m ahead of the pelvis) cells are freed by rays passing over them, never measured, as the LIDAR's near rule freed them: nothing measures that floor until it bows. ⚠ Another robot is no wall where the camera finds it ("The other robot by camera", below); one it does not find is, unless it is unaccounted after a fall (the pair instrument counts those cells, `leakCells`). ⚠ With no placing, walls laid by a drifting belief stand where it laid them (below) | lane B round 2; placing, lane C |
 | the mask keeping the D435's layer off the LIDAR's walls (`_walls`, keyed on `_next_scan`) | (b) keyed on each frame folded instead (no scan moves `_next_scan`), over the walls the D435 lays in the map | lane C, task 2 |
-| the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below) | lane C, tasks 2 and 3 |
+| the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below); a find's building also gives its open edges ("With no LIDAR, a find looks from its building's open edges") | lane C, tasks 2 and 3 |
 | progress by the map's growth (`PROGRESS_MAP_GROWTH`) | (b) only measured floor counts as growth | lane C, task 2 |
 | explore's frontiers (`plan_frontier`) | (b) the edge of the freed floor, on the planning grid; with none freed yet `only-near`, a look round, never "nothing left unseen". The explore that ended `no-reachable` at 9 m2 stood in the blind strip: its own cell unknown, its nearest free cell 0.52 m off, past the halo escape's 0.50 (`astar.nearest_traversable`); with the strip freed, `e_start_1` mapped 257 m2 in its 240 s, 0.19 m2 of it wrong (ec882a23, draw 0) | lane C, task 2 |
 | `in_sight` (the LIDAR's 8 m and a seen cell) | (b) the map's reach (`CAMERA_SIGHT_M`, 2.8 m: one level frame frees floor 2.9 m ahead) and a cell it holds, or an obstacle in the layer | lane C, task 2 |
@@ -18002,10 +18060,10 @@ way in only while the robot faces its station, as it believes, within
 `STEP_VIEW_RAD`, and is refused unseen otherwise. At da1601d5 none of the 63
 camera unplugs of `b55-r1-ab` set A was further off at its first try (the
 believed turn at most 8.8 degrees where the look after the step failed; the
-look's own at most 9.2 where it fitted). The creep's own turn, up to 17
-degrees, is one the camera belief never sees, so no check of the belief
-catches it: it moves the step back (23.3 cm at most) up to 7 cm across the
-way in, inside the body's width the way in swept.
+look's own at most 9.2 where it fitted). The creep's own turn was taken
+for one the camera belief never sees; after 25-minute charges the gyro
+follows most of it, and the step back is given by the docked facing too
+(below, "the docked facing").
 
 It also found a plug put in again by a redock (`redock_routine`: the plug
 came out during the hold, a fall's get-up perhaps, and the robot plugs in
@@ -18038,6 +18096,109 @@ does not follow and nothing put right at the unplug), and the jamb of the
 door its way home runs through, seen again, was laid 0.18 m off its first
 laying: the door shut on the planner's lattice ("A station's fix keeps the
 camera robot's map") and every plan went round.
+
+**After a long charge the look also puts the belief right** (B63-B66,
+`HumanoidBody.fix_at_unplug`). Plugged in, the body creeps into the station
+and turns while the legs count nothing (0.13 m and 9 degrees in draw 1's
+1500 s hold), so the camera belief left the station 0.20 m off. The look
+after the step back found the station but only aimed the hand, and in the
+three seconds of the step back and the turn the D435 laid the door's jamb
+again 0.18 m beside its first laying: the 1.05 m door was 0.8 m on the map,
+shut by the planner's keep-off on both sides, and the plan went round (11.6
+m against 5.7 m through the door, the repo's planner on the flight's grid).
+The rule: with no LIDAR the look after the step back, where it fits, puts
+the belief where the station says it stands (`_fixed_to`, through the
+dock's `_fix_at` with `unplug`) before the hand is aimed; the hand's aim
+against the body is unchanged. It differs from the dock's fix in three
+ways, each ruled at review. The look measures the creep, never the map's
+skew, so the map is kept (`keep_map`) whatever the turn and whether or not
+walls had taught the axes: under the default `floor` the floor and the
+places stay and every wall and the low layer go back to unseen (the crept
+belief laid them); only `fix_keeps` `drop` drops. The heading is set as
+known (`WallHeading.known`), the axes and the gyro's offset and scale not
+weighed: the turn is the body's, no error of the filter's. And it is
+bounded by what a creep explains: past `UNPLUG_FIX_MAX_M` (0.35 m) or
+`UNPLUG_FIX_MAX_RAD` (25 degrees) nothing moves and the trace says `far`
+(at that look in `b60-f3`'s 51 camera leaves the belief was 0.070 m off at
+the median and 0.224 m at most; its turn 0.06 degrees at the median and
+8.5-11.3 in the 1500 s holds). Under `FIX_TOL_*` it fires none, as the
+dock's. A kept fix is narrated and writes no History line. Under the LIDAR
+nothing changes: its matcher followed the creep.
+
+**Measured** (`batches/b66-unplug`, the fix at 61e52c46 against 44e60667
+on one pod, the D435 as built): after a 25-minute charge (`l_house_garden`
+draws 0-5, `l_house_1` and `l_mall` draws 0-2, held 1500 s) 8 of 12 step
+back, find the station, unplug at the first try and arrive (6 before: both
+wrong ways home, `l_house_garden` draws 1 and 2, now arrive); on
+`l_house_garden` every arrival comes within 21.4 s of the unplug. On the 30
+development leaves 30 of 30, no touch, the routes' medians summed 1,265.1
+s against 1,264.3 s before; at the datasheet's error and under `bias-` 9 of
+9 each, no touch, 1,252.5 s against 1,252.5 s and 1,278.5 s against
+1,279.0 s. The belief at the first sample after the unplug, where the look
+fitted and it had stood more than 0.10 m off (by its unfixed twin): 20 of
+21 within 0.03 m, median 0.014 m; the one left, `l_house_garden` draw 1 at
+the datasheet's error, stood 0.102 m off, which the look read inside
+`FIX_TOL_M` (0.10 m), and it ended 0.119 m off, as without the fix. The fix
+kept the floor in 20 unplugs, did nothing in 36 and read `far` in none; no
+map was dropped. The development charges, walks, pair scenes and chains,
+and every LIDAR flight: row for row the base's.
+
+What is true now: with no LIDAR the unplug's look after its step back puts
+the belief right by the station, within 0.35 m and 25 degrees, and keeps
+the map's floor and places; past that it changes nothing and says `far`.
+After a 25-minute charge 4 of 12 camera robots stayed plugged in, with the
+fix or without it: the creep turned the body and the belief followed it
+past `STEP_VIEW_RAD` (10 degrees) off the station's way, the step back was
+refused, and from where the creep left the body the hand cannot get behind
+the plug (#703). The docked facing (below) gives them their step back.
+
+**The docked facing** (B67; log entries 285, 288 and 290). In those four
+the belief faced the station's way 2.1 to 5.0 degrees off as the dock put
+the plug in and 10.1 to 13.3 degrees off as the unplug began (in the eight
+that stepped, 0.3 to 9.2): plugged in, the creep turns the body 5 to 19
+degrees and with no LIDAR the gyro follows most of it, so the turn counted
+against the 10 degrees it was meant to come on top of. The rule: the step
+back is given the way in where the belief faces the station's way within
+`STEP_VIEW_RAD` now, or faced it so as its dock put the plug in
+(`HumanoidMission.plugged_facing`, set beside `plugged_t`, kept as
+`pluggedFacing`) and has turned no more than `UNPLUG_FIX_MAX_RAD` (25
+degrees, what a creep explains) since; `CREPT_FACING_RAD` (35 degrees)
+still bounds the facing now. The docked facing is read off the dock's last
+look at the station, the turn from that look to the seating counted by the
+legs' own reckoning (`_by_legs`): a correction of the belief in between
+(walls the depth camera saw) is no turn of the body. The body then faces
+at most the docked 10 degrees and the creep's own turn (18.8 the most
+measured) off the way in, and the step (23.3 cm at most) ends up to 11 cm
+across it. 6 of 94 camera docks of
+`b66-unplug` stood more than 10 degrees off as the plug went in (median 3.3
+to 5.9 by set): those get the way in by their facing now alone, as before.
+The number is the next undock's alone, forgotten as that undock begins:
+after a failed unplug the undock's turn may end short inside
+`CREPT_FACING_RAD`, and a step back borrowing the docked facing would walk
+off the way in. A fall forgets it (a get-up or a push with the plug in is
+no creep), and so do a redock and a dock's start; a save without it, or one
+taken inside an unplug, steps back by its facing now, as before. Under the
+LIDAR nothing changes.
+
+**Measured** (`batches/b67-unplug`, the rule at 6676c690 against 668aa1d0
+on one pod, the D435 as built; the orchestrator's count): after a 25-minute
+charge (`l_house_garden`, `l_house_1` and `l_mall` draws 0-9, held 1500 s)
+30 of 30 step back, find the station, unplug at the first try, touch
+nothing and arrive, against 21 of 30 without the rule. The nine refused
+there stayed plugged in and drove into the wall and the station's box
+(`l_house_1` draw 0, `l_house_garden` draws 4-7, `l_mall` draws 1 and 4-6,
+entry 285's four among them); the 21 that stepped back without the rule
+fly the same rows with it. Where the look after the step back moved the
+belief (`kept`, 30 of 30 with the rule) it ended 0.015 m off at the median,
+0.030 m at most. The 30 short leaves, the 18 at the datasheet's error and
+under `bias-`, the charges, walks and pair scenes, and every LIDAR flight:
+row for row the base's. At home, `l_house_1` draw 0 saved 750 s into the
+hold and restored in a new process still steps back, unplugs at the first
+try and arrives.
+
+What is true now: with no LIDAR the step back out of a station is given by
+how its dock faced it too, so the creep of a 25-minute charge no longer
+leaves a camera robot plugged in: 30 of 30 leave and arrive.
 
 ## Debugging workflow that worked
 

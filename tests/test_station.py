@@ -319,7 +319,7 @@ class _Says:
     self.stance = (0.0, 0.0, 0.0)
     self.sees, self.drift = sees, drift
     self.reached, self.pushed, self.said, self.stepped = [], [], [], []
-    self.way_ins = []
+    self.way_ins, self.fixed, self.fixes = [], [], None
 
   #: ...where it believes it stands: its stance, for a body that only says
   pose = property(lambda self: self.stance)
@@ -399,6 +399,12 @@ class _Says:
 
   def charging(self):
     return self.plugged
+
+  def fix_at_unplug(self, seen, trace):
+    """The station a look saw, as under the LIDAR: nothing moved (a test's
+    `fixes` puts the belief right instead); each call kept in `fixed`."""
+    self.fixed.append(seen)
+    return seen if self.fixes is None else self.fixes(seen)
 
 
 def _drive(routine):
@@ -676,6 +682,50 @@ def test_a_step_back_whose_look_sees_nothing_goes_on_by_the_station_it_had(monke
   assert body.stance[0] == pytest.approx(-0.30, abs=1e-9), "on to its seat as it believes it"
 
 
+def test_the_look_after_the_step_back_puts_the_belief_right_before_the_hand_is_aimed(monkeypatch):
+  """#837 (log entry 269): plugged in, the creep moves the body while its
+  legs count nothing, and the camera robot walked off 0.20 m from its belief
+  and laid a door's jamb a second time beside the first. The look after the
+  step back is handed to `fix_at_unplug` -- the belief put right by the
+  station, as the dock's fix puts it -- before the hand is aimed, and the
+  hand goes by the station it returns: against the body, where the look saw
+  it. A look that saw nothing is handed to nothing."""
+  monkeypatch.setattr(charge, "port", _port)
+  from pluggybot.body import RackPose
+  aims = []
+  for fixes in (False, True):
+    body, believed, _ = _crept_body(0.18)
+    if fixes:
+      def fix(seen, body=body, prior=believed):
+        # ...as `HumanoidBody._fix_at` moves it: the station seen stands
+        # where the commissioned one does
+        x, y, yaw = body.stance
+        c, s = math.cos(seen.yaw), math.sin(seen.yaw)
+        lx, ly = (x - seen.x) * c + (y - seen.y) * s, -(x - seen.x) * s + (y - seen.y) * c
+        body.stance = (*prior.to_world(lx, ly), prior.yaw + (yaw - seen.yaw))
+        body.put = body.stance
+        return prior
+      body.fixes = fix
+    trace = []
+    assert _drive(charge.unplug_routine(body, believed, trace,
+                                        back=charge.crept(3000.0))) == "unplugged"
+    assert len(body.fixed) == 1 and isinstance(body.fixed[0], RackPose), body.fixed
+    if fixes:
+      assert body.reached[0][1] == body.put, "the hand reached from the belief the fix put"
+      assert math.hypot(body.fixed[0].x - believed.x, body.fixed[0].y - believed.y) > 0.1, \
+        "the premise: the look saw the station well off where the belief had it"
+    # ...the cup it lets the plug go at, in the frame of its feet as it moved
+    # the hand there
+    cup, _, (x, y, yaw) = next(m for m in body.moves if m[1] is not None)
+    c, s = math.cos(yaw), math.sin(yaw)
+    aims.append((c * (cup[0] - x) + s * (cup[1] - y), -s * (cup[0] - x) + c * (cup[1] - y), cup[2]))
+  assert aims[1] == pytest.approx(aims[0], abs=1e-9), "the hand's aim against the body unchanged"
+  # ...and a look that saw nothing is handed to no fix
+  body, believed, _ = _crept_body(0.18, sees=False)
+  _drive(charge.unplug_routine(body, believed, [], back=charge.crept(3000.0)))
+  assert body.fixed == [], body.fixed
+
+
 def test_a_later_try_steps_back_by_no_clock_again(monkeypatch):
   """The step back by its clock is the first try's alone: a try that failed
   is tried again from where the first left it, after a look of its own and
@@ -797,6 +847,42 @@ def test_the_step_back_goes_the_way_in_only_facing_its_station_as_a_look_sees(mo
       turned, body.stepped, body.way_ins)
 
 
+def test_the_step_back_goes_the_way_in_by_how_its_dock_faced_its_station_too(monkeypatch):
+  """#837 lane B (B67; SimNotes, "The unplug's step back with no LIDAR"):
+  plugged in 25 minutes the creep turns the body up to 18.8 deg and with no
+  LIDAR its gyro follows most of it, so in 4 of 12 such charges its facing
+  at the unplug was past `STEP_VIEW_RAD`, the step back was refused, and the
+  hand could not get behind the plug from where the creep left the body.
+  The step back goes the way in by how its belief faced its station as its
+  dock put the plug in (`docked`) as well as by its facing now: docked
+  further off and facing further off now, refused as before; turned past
+  `CREPT_FACING_RAD` now, no step back at all, whatever it docked at."""
+  from pluggybot.humanoid import body as hb
+  monkeypatch.setattr(charge, "port", _port)
+  v, back = hb.STEP_VIEW_RAD, charge.crept(3000.0)
+  # ...its facing now and docked as `to_seat` turns them (station's way less
+  # its heading): turned `turned` left of its station, now it is -`turned`;
+  # and the docked one only while its belief turned no more than a creep
+  # explains since (`UNPLUG_FIX_MAX_RAD`): turned on to 34 deg from 8, no
+  for turned, docked, given in ((v + 0.06, -0.04, True), (-(v + 0.1), 0.04, True),
+                                (v + 0.06, -v + 0.01, True), (0.0, v + 0.05, True),
+                                (v + 0.06, None, False), (v + 0.06, -(v + 0.01), False),
+                                (-(v + 0.1), v + 0.01, False),
+                                (math.radians(30.0), -math.radians(8.0), True),
+                                (math.radians(34.0), -math.radians(8.0), False),
+                                (math.radians(30.0), math.radians(8.0), False)):
+    body = _unplugs(_Says())
+    body.stance = (0.0, 0.0, turned)
+    _drive(charge.unplug_routine(body, _station_at((0.0, 0.0), 0.0), [], back=back, docked=docked))
+    assert body.stepped[0] == (-back, 0.0, 0.0) and body.way_ins[0] is given, (
+      turned, docked, body.stepped, body.way_ins)
+  body = _unplugs(_Says())
+  body.stance = (0.0, 0.0, charge.CREPT_FACING_RAD + 0.05)
+  trace = []
+  _drive(charge.unplug_routine(body, _station_at((0.0, 0.0), 0.0), trace, back=back, docked=0.0))
+  assert not any("crept" in t for t in trace), trace
+
+
 def test_a_step_back_that_freed_the_plug_reaches_for_none(monkeypatch):
   """A step back that let the plug go leaves nothing to take out."""
   monkeypatch.setattr(charge, "port", _port)
@@ -860,7 +946,7 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
   from pluggybot.humanoid.body import HumanoidBody
   asked, out = [], [False]
 
-  def unplug(body, station, trace, back=None):
+  def unplug(body, station, trace, back=None, docked=None):
     asked.append(back)
     body.plugged = not out[0]
     return "unplugged" if out[0] else "its hand did not get behind the plug (stopped short)"
@@ -887,6 +973,9 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
 
     def charging(self):
       return self.plugged
+
+    def _by_legs(self):
+      return lambda pose: pose
 
     def face_routine(self, yaw):
       return _done(None)
@@ -938,6 +1027,93 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
   body.plugged, body._d.time = True, 5000.0
   assert _drive(body.dock_routine()) != "docked" and body.mission.plugged_t == 5000.0
   assert body.mission.plugged_by == "dock", "a dock's plug, after a redock's"
+
+
+def test_the_undock_reads_how_its_dock_faced_its_station_once(monkeypatch):
+  """#837 lane B (B67): how its belief faced the station as its dock put the
+  plug in is set by that dock and read by the next undock alone, forgotten
+  as that undock begins -- after a failed unplug the undock's turn may end
+  short inside `CREPT_FACING_RAD`, and a restart inside an unplug saves none
+  -- and by a fall, a redock (from wherever it stood) and the next dock's
+  start. It is the last look's, turned since by the legs' reckoning alone:
+  a correction of the belief's heading meanwhile is no turn (main's review)."""
+  import types
+  from pluggybot.body import RackPose
+  from pluggybot.humanoid.body import HumanoidBody
+  got = []
+
+  def unplug(body, station, trace, back=None, docked=None):
+    got.append((docked, body.mission.plugged_facing))
+    return "its hand did not get behind the plug (stopped short)"
+    yield
+  monkeypatch.setattr(charge, "unplug_routine", unplug)
+  monkeypatch.setattr(charge, "look", lambda body: None)
+  monkeypatch.setattr(charge, "look_routine", lambda body: _done(RackPose(0.35, -0.075, 0.0)))
+  def plug_in(body, seen, trace):
+    # ...the belief's heading corrected 2 deg by something outside its legs
+    # between the look and the plug's seating (main's review): no turn
+    body.corrected += math.radians(2.0)
+    body.pose = (0.0, 0.0, body.pose[2] + math.radians(2.0))
+    body.plugged = True
+    return _done("plugged in")
+  monkeypatch.setattr(charge, "plug_in_routine", plug_in)
+
+  class Body:
+    plugged_s = HumanoidBody.plugged_s
+    dock_routine = HumanoidBody.dock_routine
+    redock_routine = HumanoidBody.redock_routine
+    undock_routine = HumanoidBody.undock_routine
+    _station = RackPose(0.35, -0.075, 0.0)
+    #: ...facing 3 deg left of the station's way, within the seat's 6
+    pose = (0.0, 0.0, math.radians(3.0))
+
+    def __init__(self):
+      self._d = types.SimpleNamespace(time=100.0)
+      self.mission = types.SimpleNamespace(plugged_t=None, plugged_facing=0.5)
+      self._station_seen, self._charge_trace, self.plugged = None, [], False
+      self.corrected = 0.0
+
+    def charging(self):
+      return self.plugged
+
+    def _by_legs(self):
+      # ...as `HumanoidBody._by_legs`: less the corrections made since
+      at = self.corrected
+      return lambda pose: (pose[0], pose[1], pose[2] - (self.corrected - at))
+
+    def face_routine(self, yaw):
+      return _done(None)
+
+    def step_routine(self, *a, **kw):
+      return _done({"why": "stepped"})
+  body = Body()
+  assert _drive(body.dock_routine()) == "docked"
+  assert body.mission.plugged_facing == pytest.approx(-math.radians(3.0)), "its dock's facing"
+  assert [t for t in body._charge_trace if "seat" in t] == [{"seat": [0.0, 0.0, -0.052]}], (
+    "and no word of it in the dock's trace beside its own seat's", body._charge_trace)
+  _drive(body.undock_routine())
+  assert got == [(pytest.approx(-math.radians(3.0)), None)], "handed to this unplug, forgotten as it began"
+  assert body.charging() and body.mission.plugged_facing is None
+  _drive(body.undock_routine())
+  assert got[1] == (None, None), "the next undock's, after a failed unplug: none"
+  # ...and a fall forgets it: what turned it is no creep (main's review)
+  from pluggybot.humanoid.mission import HumanoidMission
+  ns = types.SimpleNamespace
+  fallen = ns(falls=0, legs="stand", getup=ns(begin=lambda: None), knee=ns(forget=lambda: None),
+              swing=ns(forget=lambda: None), sensors="lidar", plugged_facing=0.1)
+  HumanoidMission._fell(fallen)
+  assert fallen.legs == "getup" and fallen.plugged_facing is None
+  # ...a redock's plug was put in from wherever it stood
+  body.mission.plugged_facing, body.plugged = 0.02, False
+  body._station_seen = RackPose(0.35, -0.075, 0.0)
+  _drive(body.redock_routine())
+  assert body.plugged and body.mission.plugged_facing is None
+  # ...and a dock begun forgets the last one's, plugging in or not
+  del body.pose                                   # ...facing as it first did
+  body.mission.plugged_facing, body.plugged = 0.02, False
+  monkeypatch.setattr(charge, "plug_in_routine",
+                      lambda body, seen, trace: _done("it pushed the plug in and the port never took it"))
+  assert _drive(body.dock_routine()) != "docked" and body.mission.plugged_facing is None
 
 
 def _done(value):

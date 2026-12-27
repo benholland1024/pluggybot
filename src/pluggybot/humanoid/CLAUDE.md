@@ -587,8 +587,20 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   the steps given it before (`charge._unseen_left`: a back-off's seat is a
   look's word; a restart inside an unplug begins the count again). One step,
   the unplug's step back -- only facing its station, as it believes, within
-  `STEP_VIEW_RAD` (the creep's own turn, unseen by the belief, moves it up to
-  7 cm across) -- and its back-off only within 10 deg of straight back: a
+  `STEP_VIEW_RAD`, now or as its dock put the plug in
+  (`HumanoidMission.plugged_facing`, kept as `pluggedFacing`; B67): the creep
+  turns the body up to 18.8 deg in 25 minutes and the gyro follows most of
+  it, so by its facing now alone 9 of 30 such charges stayed plugged in (0
+  of 30 with its dock's, `b67-unplug`); by its dock's -- only while its
+  belief turned no more than `UNPLUG_FIX_MAX_RAD` (25 deg) since -- the body
+  faces at most 10 deg and the creep's turn off the way in, and the step
+  ends up to 11 cm across. ⚠
+  The docked facing is the last look's, turned since by the legs' reckoning
+  alone (`_by_legs`: a correction is no turn); the next undock's alone,
+  forgotten as that undock begins (after a failed unplug the undock's turn
+  may end short inside `CREPT_FACING_RAD`; a save inside an unplug has
+  none), by a fall, a redock and a dock's start -- and its back-off only
+  within 10 deg of straight back: a
   back-off turned further by a look that saw the creep's turn is refused as
   before, and the hand tries from where the robot stands; every other step
   back is refused, a procedure's with its plug in too (a turn on the spot
@@ -879,6 +891,19 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   only where dropped. ⚠ `fix_keeps` is the class's (an instrument's switch,
   `long_flight.py` and `stack_routes.py --keep`); the LIDAR's stack drops
   whatever it says.
+- ⚠ **With no LIDAR the look after the unplug's step back puts the belief
+  right by the station** before the hand is aimed, its aim against the body
+  unchanged (`HumanoidBody.fix_at_unplug`, `_fix_at(seen, unplug=True)`;
+  SimNotes, "The unplug's step back with no LIDAR"): plugged in, the body
+  creeps and turns while its legs count nothing, and walked off from the
+  crept belief the D435 laid a door's jamb beside itself and shut the door.
+  ⚠ Only within `UNPLUG_FIX_MAX_M` (0.35 m) and `UNPLUG_FIX_MAX_RAD` (25
+  deg), what a creep explains: further, nothing moves and the trace says
+  `far`. ⚠ It keeps the map (`keep_map`) whatever the turn and the axes,
+  unless `fix_keeps` is `drop`, and sets the heading as known, the axes and
+  the gyro's parts not weighed (the turn is the body's); no History line
+  where kept. ⚠ Under the LIDAR it moves nothing: the matcher followed the
+  creep.
 - ⚠ Lost, it looks by its head's camera and walks nearer by what it saw, never
   by its belief (`HumanoidBody.lost_routine`, #572 stage 3; "The station found
   from far off"): a look round where it stands, then viewpoints outward from
@@ -942,6 +967,21 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   walls: under 32 rays on one piece there is no building, and the order is the
   old one. ⚠ And anything solid within `DOOR_M` of its walls joins them: the
   house's gardens are inside its building (beyond its address's search radius).
+- ⚠ With no LIDAR, its building's OPEN EDGES come right after the unseen rooms
+  a walk reaches (#837, `places.Building.open_edge`, `next_viewpoint`'s
+  `open_edge`, `HumanoidPlaces._building`; "With no LIDAR, a find looks from
+  its building's open edges"): frontier cells inside, within `SEARCH_STEP_M`
+  (2.5 m) of a side of the rectangle, with none of the BUILDING'S OWN walls,
+  joined across gaps under `DOOR_M`, on the line to that side, and a walk
+  reaching them; then the rest of its floor inside, every other group as
+  before (the camera map's 2.7 m of walls ended the rectangle at the dining
+  room's wall: the shop's tag was found at the first search in 29 of 48
+  flights, 47 of 48 with the rule). ⚠ Joined, never the bare cells: through
+  the depth camera's 0.15-0.95 m holes in a seen wall, 153-178 of the dining
+  room's frontier cells read open. ⚠ An open edge no walk reaches stays with
+  the rest of its floor (moved up, each cost up to a viewpoint's 90 s). ⚠
+  With a LIDAR, none: its order is #796's. ⚠ Nor in a lost station's search,
+  which passes no building.
 - ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
   last walk's words, never "not found" (#439: "looked from every place near
   there" in 23 s beside a resting robot); its walks are the log's `trace`.

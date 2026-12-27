@@ -226,12 +226,13 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `TEACH_MIN_M`** (1.5 m: a 0.84 m run 3.3 deg off taught them wrong, and
   every true wall after was refused). The heading is told only by the
   commissioned start (`known`, at `_build_drivers`) and a station's fix
-  (`fixed`).
+  (`fixed`; the unplug's look after its step back `known`, its turn the
+  creep's, the body's: `HumanoidBody.fix_at_unplug`).
 - ⚠ **What forgets what** (a default for Ben): a stand-up and a true death
   forget the axes (`Body.forget_world`, `WallHeading.forget`), a true death
   the gyro's offset and scale too (`new_robot=True`); a station's fix keeps
   both when it agrees with them and forgets the axes when it does not
-  (`wallAxes` on its `fixed` row).
+  (`wallAxes` on its `fixed` row); the unplug's look weighs neither.
 - ⚠ **The doubt reopens the heading and the gyro's offset, never the axes**
   (`_doubt`, `DOUBT_S` 3 s of `DOUBT_FRAMES` agreeing `off_axis` frames):
   without the offset reopened, a wrong take was pulled back and the error
