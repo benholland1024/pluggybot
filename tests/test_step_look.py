@@ -19,6 +19,7 @@ from pluggybot.humanoid.mission import KNEE_Z, LOW_MIN_Z
 from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, DepthPicture
 from pluggybot.perception.lidar import OVER_Z, robot_geoms
 from pluggybot.procedure.steps import BOW_UNSEEN, STEP_KEPT_OFF, _bow_said
+from pluggybot.telemetry.protocol import ROBOT_ROOT
 
 #: A wall across the way, its face 1.45 m ahead of the start.
 WALL = '<geom name="wall" type="box" pos="1.5 0 0.6" size="0.05 1.5 0.6"/>'
@@ -199,20 +200,161 @@ def test_a_step_with_no_lidar_looks_first_goes_where_it_saw_and_keeps_off_the_wa
   assert STEP_KEPT_OFF["head"].format(**rep["keptOff"]).startswith("your step stopped short")
 
 
+def _lean(b, deg: float) -> tuple:
+  """Its pelvis leant back `deg` about its own level axis where it stands,
+  truly and as its IMU reads it, no physics step between -- how the walking
+  policy held at zero command stands, 2.2-3.5 deg back (C87). Returns what
+  to put back (`_unlean`)."""
+  m, d, att = b._m, b._d, b.mission.stand.trunk.attitude
+  adr = m.jnt_qposadr[m.joint(f"{ROBOT_ROOT}_root").id]
+  was = d.qpos[adr + 3:adr + 7].copy(), att.q
+  w, x, y, z = was[0]
+  yaw, back = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)), -math.radians(deg)
+  q = np.zeros(4)
+  mujoco.mju_mulQuat(q, np.array([math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)]),
+                     np.array([math.cos(back / 2), 0.0, math.sin(back / 2), 0.0]))
+  d.qpos[adr + 3:adr + 7] = q
+  mujoco.mj_forward(m, d)
+  att.q = tuple(float(v) for v in q)
+  return was
+
+
+def _unlean(b, was: tuple) -> None:
+  m, d = b._m, b._d
+  adr = m.jnt_qposadr[m.joint(f"{ROBOT_ROOT}_root").id]
+  d.qpos[adr + 3:adr + 7] = was[0]
+  mujoco.mj_forward(m, d)
+  b.mission.stand.trunk.attitude.q = was[1]
+
+
+def _forget(mi) -> None:
+  mi.knee.forget()
+  mi.swing.forget()
+  mi.seen_floor.forget()
+
+
+def _held(mi) -> tuple[int, int, int]:
+  return len(mi.knee.pts), len(mi.swing.pts), len(mi.seen_floor.keys)
+
+
+def test_a_look_on_the_walker_leaning_back_is_kept_by_the_steps_memories(walled):
+  """Every step's look is taken on the walking policy (`to_walk_routine`),
+  which held at zero command leans the trunk back 2.2-3.5 deg for as long as
+  it stands (C87): such a look is kept where the map would take a reading
+  (`maps`, `MAP_TIP_RAD`), not only within `LEVEL_TILT` -- the knees', arms'
+  and floor memories hold its points where they are."""
+  b = walled
+  b.start_at(0.6, 0.0, 0.0)
+  mi = b.mission
+  b.run(mi.to_walk_routine())
+  _lean(b, 3.0)
+  assert mi.legs == "walk" and not mi.level() and mi.maps(), "premise: 3 deg back on the walker"
+  _forget(mi)
+  mi._camera_look()
+  assert mi.look_folded
+  # ...the wall's face 1.45 m out where the belief has it, at the knees, the
+  # arms and on the floor; the floor short of it seen free
+  t, c = float(b._d.time), mi.odo.corrected
+  face = lambda p: (np.abs(p[:, 0] - 1.45) < 0.03) & (np.abs(p[:, 1]) < 0.3)  # noqa: E731
+  assert face(mi.knee.pts).sum() > 10 and face(mi.swing.pts).sum() > 10
+  assert face(mi.seen_floor.met_points(t, c)).any()
+  assert mi.seen_floor.counts(np.array([[1.0, 0.0], [1.2, 0.0]]), t, c).all()
+
+
+def test_a_look_on_the_walker_tipped_past_the_maps_bound_is_not_kept(walled):
+  """...but not past it: tipped 13 deg its memories keep none of the look."""
+  b = walled
+  b.start_at(0.6, 0.0, 0.0)
+  mi = b.mission
+  b.run(mi.to_walk_routine())
+  _lean(b, 13.0)
+  assert mi.legs == "walk" and not mi.maps(), "premise: past MAP_TIP_RAD on the walker"
+  _forget(mi)
+  mi._camera_look()
+  assert not mi.look_folded and _held(mi) == (0, 0, 0)
+
+
+def test_a_look_on_the_standing_policy_keeps_level_tilt(walled):
+  """A look on the standing policy (a bow's: `gaze_routine` hands the legs
+  to it first) is kept within `LEVEL_TILT` alone: leaning 3 deg, which the
+  map would take, its memories keep none of it; within 2 deg, all."""
+  b = walled
+  b.start_at(0.6, 0.0, 0.0)
+  mi = b.mission
+  _lean(b, 3.0)
+  assert mi.legs == "stand" and mi.maps() and not mi.level(), "premise: 3 deg back, standing"
+  _forget(mi)
+  mi._camera_look()
+  assert not mi.look_folded and _held(mi) == (0, 0, 0)
+  _lean(b, 1.0)
+  mi._camera_look()
+  assert mi.look_folded and min(_held(mi)) > 0
+
+
+def test_a_look_during_a_get_up_is_never_kept(walled):
+  """Getting up no leg counts how the body moves (`_fell`): a look then is
+  kept by none of its memories, level or not."""
+  b = walled
+  b.start_at(0.6, 0.0, 0.0)
+  mi = b.mission
+  mi.legs = "getup"
+  try:
+    for deg in (1.0, 3.0):
+      _lean(b, deg)
+      _forget(mi)
+      mi._camera_look()
+      assert not mi.look_folded and _held(mi) == (0, 0, 0), deg
+  finally:
+    b.start_at(0.0, 0.0, 0.0)
+
+
+def _looks_leaning(b, monkeypatch, deg: float) -> list:
+  """Every look of `b`'s taken leant back `deg`, truly and as its IMU reads
+  it (`_lean`), and put back after: the walk's own physics untouched. Returns
+  what each look's legs were and whether it was kept."""
+  mi, looks = b.mission, []
+  look = mi._camera_look
+
+  def leaning():
+    was = _lean(b, deg)
+    try:
+      look()
+      looks.append((mi.legs, mi.look_folded))
+    finally:
+      _unlean(b, was)
+  monkeypatch.setattr(mi, "_camera_look", leaning)
+  return looks
+
+
+def test_a_steps_look_leaning_back_on_the_walker_walks(walled, monkeypatch):
+  """A step's look taken on the walker leaning 3 deg back is kept, and the
+  step walks where it saw -- refused for it 29-32 times a batch while only a
+  level look was kept (C87)."""
+  b = walled
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  looks = _looks_leaning(b, monkeypatch, 3.0)
+  rep = b.run(b.step_routine(0.2, 0.0, 0.0))
+  assert looks[0] == ("walk", True)
+  assert rep["why"] == "stepped", rep
+
+
 def test_a_look_its_memories_did_not_keep_sees_no_way_for_a_step(walled, monkeypatch):
   """A step's walk stops only on what its knees' and arms' memories hold
-  (`_Room`), so a look they did not keep -- taken off level -- sees no way
-  for it: the step stops before walking on, said as what is true where it
-  stands ("unseenWalk"), never "did not go"."""
+  (`_Room`), so a look they did not keep -- on the walker, tipped past
+  `MAP_TIP_RAD` -- sees no way for it: the step stops before walking on, said
+  as what is true where it stands ("unseenWalk"), never "did not go"."""
   b = walled
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))
   mi = b.mission
-  monkeypatch.setattr(mi, "level", lambda: False)
+  looks = _looks_leaning(b, monkeypatch, 13.0)
   rep = b.run(b.step_routine(0.2, 0.0, 0.0))
+  assert looks and all(lk == ("walk", False) for lk in looks)
   assert mi.look_picture is not None and not mi.look_folded
   assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk"
   assert STEP_KEPT_OFF["unseenWalk"].format(**rep["keptOff"]).startswith("your step stopped before walking on")
+
 
 
 def test_what_a_hand_holds_is_no_point_of_a_steps_look(walled, monkeypatch):

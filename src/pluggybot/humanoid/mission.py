@@ -924,6 +924,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   CAMERA_SIGHT_M = 2.8
   #: Its IMU's tilt under which a depth frame goes into the planner's layer
   #: and a look finds places (`level`): a walking trunk rocks a degree or so.
+  #: ⚠ A step's look on the walker is kept within `MAP_TIP_RAD` instead
+  #: (`_camera_look`): held at zero command the walker leans the trunk back
+  #: 2.2-3.5 deg for as long as it stands, and a frame levelled through the
+  #: IMU then lies within 1.5 cm in height out to 2 m (the level ones kept:
+  #: 2.1 cm; SimNotes, "A step's look on the walker, leaning back").
   LEVEL_TILT = math.radians(2.0)
   #: ...and how far its trunk may tip off the posture its legs hold, by its
   #: IMU (`getup.tipped`), and its LIDAR's points still go into the map
@@ -1777,8 +1782,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     (`_look_rngs`, as the LIDAR's look scan), so a look draws nothing another
     frame reads -- kept as a picture with where the camera stood and how it
     faced in its level frame (`look_picture`, the step's corridor reads it);
-    into its knees' and arms' memories where it stands level on its feet (the
-    planner's layer keeps its own frames); its head's height from what the
+    into its knees', arms' and floor memories where it stands level on its
+    feet, or on the walker within the map's bound (`maps`; the planner's
+    layer keeps its own frames); its head's height from what the
     memory then holds (`_camera_over`), and another robot's points from this
     frame (`look_peers`), laid from its head as the LIDAR's were."""
     t = float(self.data.time)
@@ -1799,8 +1805,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.look_picture = self._picture(frame.z, points, cam, joints)
     self.look_t = t
     # ...and whether its memories kept it: a step's walk stops only on what
-    # they hold (`_Room`), so a look they did not keep sees no way for it
-    self.look_folded = self.legs != "getup" and self.level()
+    # they hold (`_Room`), so a look they did not keep sees no way for it --
+    # one on the walker (every step's) kept where the map takes a reading
+    self.look_folded = (self.legs != "getup" and self.level()) or (self.legs == "walk" and self.maps())
     if self.look_folded:
       facing = float(self.odo.sm.q[self.odo.sm.waist][0])
       self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing)
