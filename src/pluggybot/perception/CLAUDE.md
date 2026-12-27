@@ -238,39 +238,35 @@ tag watched (`watch.py`) too.
   builds its own. ⚠ A served process builds the cameras at boot
   (`Body.build_cameras`): a renderer built at a first look is a step the memory
   alarm can read as a runaway (`telemetry/CLAUDE.md`, the vitals).
-- **The remembered views are an instrument's switch, OFF by default** (#837
-  lane C, C75; `views.py`, `HumanoidMission.view_plan` and `_views_step`;
-  SimNotes, "Placed by remembered views"): on, only with no LIDAR, on the
-  camera head, its eye at the `asked` profile (`eye_frames.FrameExchange.ask`:
-  an ask's cameras at its size, nothing at a period) -- else refused. An
-  accepted re-placing sets POSITION only (the walls own the heading), says
-  `relocated` `by: views`, and is refused past `TURN_MAX_DEG` off the belief's
-  heading or a move past `MOVE_MAX_M` outside a placing window, or there past
-  what the legs can have drifted since the matched view (`move_bound`: 0.75 %
-  of the anchor gap, never under 0.25 m; FITTED on two flights' and six
-  walks' asks, its margins 14-55 mm, so a right one after slow walking can be
-  refused; SimNotes). ⚠ A picture is
-  matched only against views laid `GAIN_M` (10 m) of walk NEARER A PLACING
-  than the belief (`Placer.anchor_m`: 0 at the start, a station's fix and a
-  stand-up, a matched view's after a re-placing, infinite from a fall till
-  the walls' window places it -- back to its value at THAT fall, infinite
-  if it was, a fall inside an open window keeping the first's -- or a view
-  or a fix does), none asked where none is near, none
-  laid while infinite (and none REPLACES another: one kept from being laid by
-  a view near anchored `GAIN_M` worse is an instrument's `blocked` row): a
-  view laid on the same stretch only adds its own error (C76: on the routes
-  every re-placing matched one under 1.3 m back, and the belief ended 0.31 m
-  off where it was 0.13 m with none). `--views-gain 0` is C75's first rule.
-  ⚠ The views are moved by a station's fix (`views_fixed`, both branches of
-  `_fix_at`), each then as good as its walk to the nearer fix, never dropped
-  -- ⚠ only those laid since the belief's dead reckoning last began afresh
-  (`Placer.fixed_walk`: a fix, a stand-up, an accepted re-placing's capture,
-  a fall, put back where its window places it): one laid before a break
-  keeps its own anchor and place, and so does the view an accepted `both`
-  ask lays, at the break itself (matched later than the rule allows, never
-  sooner). The views ride a restart (their anchors too); survive a stand-up (Ben, 12-26: if it
-  helps), matched again only once the robot has walked `GAIN_M` from it; go
-  only at a true death (`forget_world(new_robot=True)`). ⚠ An ask whose pose is gone (a fall, a
-  get-up, a jump of the belief) is dropped, never placed. ⚠ cv2 is imported
+- **The remembered views are an instrument's switch, OFF by default, and off
+  they move nothing** (#837 lane C; `views.py`, `HumanoidMission.view_plan`
+  and `_views_step`; SimNotes, "Placed by remembered views"): off, a flight is
+  row for row the tree without them (two walks and a chain lap, every row
+  after the head). On, only with no LIDAR, on the camera head, its eye at the
+  `asked` profile (`eye_frames.FrameExchange.ask`) -- else refused; its
+  pictures are the website's renderer's, served at home, so such a flight
+  never goes to a rented machine. An accepted re-placing sets POSITION only
+  (the walls own the heading) and says `relocated` `by: views`; it is refused
+  past `TURN_MAX_DEG` (3) off the belief's heading, past `MOVE_MAX_M` (0.5 m)
+  outside a placing window, and there past `move_bound` (0.75 % of the anchor
+  gap, never under 0.25 m). ⚠ `move_bound` is FITTED and no guard against a
+  false match: one passed it on the first chain it had not seen and then
+  shielded itself (SimNotes). ⚠ A picture is matched only against views laid
+  `GAIN_M` (10 m) of walk NEARER A PLACING than the belief (`Placer.anchor_m`:
+  0 at the start, a station's fix and a stand-up, a matched view's after a
+  re-placing, infinite from a fall till the walls' window places it -- back to
+  its value at THAT fall -- or a view or a fix does); none asked where none is
+  near, none laid while infinite, none replaces another (an instrument's
+  `blocked` row): at `--views-gain 0` the belief ended 0.31 m off where it was
+  0.13 m with none. ⚠ A station's fix moves the views (`views_fixed`, both
+  branches of `_fix_at`), never drops them -- only those laid since the dead
+  reckoning last began afresh (`Placer.fixed_walk`: a fix, a stand-up, an
+  accepted re-placing's capture, a fall where its window places it); one laid
+  before a break, and the view an accepted `both` ask lays at the break
+  itself, keeps its anchor and place. ⚠ They ride a restart (their anchors
+  too), survive a stand-up (Ben, 12-26: if it helps; on two flights it did
+  not) and are matched again only `GAIN_M` past it, and go only at a true
+  death (`forget_world(new_robot=True)`). ⚠ An ask whose pose is gone (a fall,
+  a get-up, a jump of the belief) is dropped, never placed. ⚠ cv2 is imported
   inside `views.py` and is NOT in the serving image (the lock's wheel is the
   GUI build): turning the views on in a deploy adds it.

@@ -17940,100 +17940,113 @@ robot's numbers in every trace's first row (`d435`), the preset's first unit
 the flier's. The camera map's wall floor follows the told figure
 (`wall_floor`); the part's rows, and `bias+`'s and `bias-`'s, are as before.
 
-## Placed by remembered views (issue #837, lane C, C75)
+## Placed by remembered views (issue #837, lane C)
 
 With no LIDAR the camera robot's belief is the legs' count and the gyro, its
-heading held by the walls, and nothing but a station's fix takes the drift
-back. The remembered views are a switch an instrument turns on, off by
-default (`HumanoidMission.view_plan`; `--views 1|2|4`, `--views-size`): on
-the camera head, its colour pair drawn by an eye at the `asked` profile
-(`eye_frames`: no capture at a period, an ask's cameras at its size), it
-lays a stereo view wherever none lies within `NODE_M` / `NODE_DEG` of its
-believed camera, at its own belief, and every `query_m` of walk re-places one
-left picture against the views within `LOCAL_M` / `LOCAL_DEG` (ORB, depth
-from the pair, EPnP in RANSAC, at least `MIN_INLIERS` on `MIN_CELLS`, upright
-to `MAX_DZ_M` / `MAX_TILT_DEG`, no rival: lane C's day-1 method and numbers).
-An accepted one sets the POSITION only -- the heading stays the walls' -- and
-says `relocated` with `by: views`. It is refused where its camera's heading
-lies more than `TURN_MAX_DEG` (3) off the belief's: replayed on a recorded
-flight with the views laid true, every wrong answer was 4.3-10.5 deg off and
-every right one at most 2.7. And where it would move the belief past
-`MOVE_MAX_M` (0.5 m) with no placing window open: views laid at the legs'
-belief lay 0.14 m off the world at the median and 0.42 m at worst over twenty
-chain-A draws, and the one false match of a recorded lap moved it 1.99 m. A
-station's fix moves the views laid since the last fix by their share of the
-walk since it, never drops them; they ride a restart, survive a stand-up and
-go at a true death (Ben, 12-26: kept through a stand-up if it helps).
+heading held by the walls, and only a station's fix takes the drift back.
+The remembered views are a second way back, behind a switch that is OFF by
+default and in no served path (`HumanoidMission.view_plan`; `--views 1|2|4`
+on `scripts/stack_routes.py` and `scripts/long_flight.py`): on, only on the
+camera head with no LIDAR, its colour pair drawn by the website's renderer
+when asked (`eye_frames`' `asked` profile).
 
-Flown that way on the routes (C76; `s_store`, `s_park`, draws 0-2, every
-accepted re-placing matched a view laid under 1.3 m of walk before it, 517 of
-517 but one), the belief ended further off than with the switch off: 0.31 m
-against 0.13 m at the median on `s_store`, and `s_store` arrived 0 of 3
-against 2 of 3. A match to a view laid on the same stretch gives back the
-belief it was laid at plus the match's own error (2 cm at the median, 14 cm
-at worst), and the next view is laid at the moved belief, so the errors add
-up like a random walk. So a view is now matched only where it was laid
-`GAIN_M` (10 m) of walk nearer a placing than the belief is (`anchor_m`: the
-walk since the start, a station's fix or a stand-up, or since the view a
-re-placing matched; infinite from a fall till something places it, the
-walls' window putting back its value at that fall, infinite if it was (a fall
-inside an open window, which lays nothing in, keeps the first fall's); a fix
-leaves each view it spread as good as its walk to the nearer fix, and spreads
-only over the views laid since the dead reckoning last began afresh -- a fix,
-a stand-up, an accepted re-placing, a fall its window did not place -- since
-across a break the walk says nothing of a view's error). Where none is near, no picture
-is asked; while it is infinite, no view is laid. On a single route nothing
-is accepted; after a stand-up nothing laid before it is matched till the
-robot has walked 10 m, so old views cannot pull back a belief just put right.
-Two limits are left (C77's review rounds 3 and 4). No view replaces a poorer
-one: where a view laid far from a placing stands within `NODE_M` / `NODE_DEG`,
-a better-anchored one is not laid (an instrument's `blocked` row says where,
-and decides nothing). And the view a picture lays in the same ask that
-re-placed it starts where the dead reckoning begins afresh, so a later fix
-neither moves nor re-anchors it: it is matched later than the rule allows,
-never sooner.
+A VIEW is the left picture's ORB corners, each with the depth the pair gives,
+laid at the robot's own belief wherever no view lies within `NODE_M` /
+`NODE_DEG` (0.5 m, 20 deg). Every `QUERY_M` (1 m) of walk one left picture
+is matched against the views within `LOCAL_M` (2.5 m) by EPnP in RANSAC, and
+the verdict wants enough inliers on enough cells, upright, with no rival
+(C69's method and numbers, at `views.py`'s head). An accepted re-placing
+moves the POSITION only -- the heading stays the walls' -- and says
+`relocated` with `by: views`. It is refused where its camera's heading lies
+more than `TURN_MAX_DEG` (3 deg) off the belief's (with the views laid true,
+every wrong answer was 4.3-10.5 deg off and every right one at most 2.7:
+C75's count), and past `MOVE_MAX_M` (0.5 m) outside a placing window. A
+station's fix moves the views laid since the dead reckoning last began
+afresh; the views ride a restart, survive a stand-up (Ben, 12-26: if it
+helps) and go at a true death.
 
-The anchor rule is not enough against a false match. The first two-lap
-flight with the views on (chain A's laps, draw 0) accepted one wrong
-re-placing among 20, at 605 s: 35 inliers on 3 cells moved the belief 0.445 m
-and left it 0.319 m off where it had been 0.129 m. So a re-placing outside a
-placing window is also refused (`far`) where it would move the belief further
-than the legs can have drifted since the matched view was laid: 0.75 % of the
-anchor gap (`DRIFT_SHARE`; the query's anchor less the view's), never under
-0.25 m (`MOVE_FLOOR_M`; `move_bound`). Both numbers are FITTED (C79) on the 67
-asks of two two-lap flights and six walks that passed the count gate: the
-bound refuses all 11 wrong ones and 1 of 56 right ones, with thin margins (the
-largest right move under the floor is 14 mm short of it, the smallest wrong
-one over its bound 16 mm past it, the accepted wrong one 55 mm past its 0.39
-m). The share lies inside the legs' own drift (0.27 % to about 1.5 % of the
-walk), so a right correction after slow walking can be refused.
+Three rules were flown, on development flights only. EVERY VIEW NEAR
+(`--views-gain 0`): on `s_store`, draws 0-2, the belief ended 0.31 m off at
+the median against 0.13 m with the switch off, the walk arrived 0 of 3
+against 2 of 3, and 56 re-placings ended more than 0.3 m off, each a right
+match onto a view laid off (the orchestrator's count, equal to C76's; the
+cause C76's reading). A view laid on the same stretch sits where the drifting
+belief laid it, so a match to it gives that belief back plus the match's own
+error, and the next view is laid there: the errors add up like a random walk.
+THE ANCHOR RULE (`GAIN_M`, 10 m): a view is matched only where it was laid 10
+m of walk nearer a placing than the belief is now (`Placer.anchor_m`); no
+picture is asked where no such view is near. On `s_store` nothing was
+accepted and each flight was its twin row for row; on `s_park`, which comes
+back near its start, 3 of 4 re-placings brought the belief nearer; on the
+first two-lap chain (draw 0) 1 of 20 was wrong, a false match at 605 s that
+moved the belief 0.44 m and left it 0.32 m off where it had been 0.13 m (the
+orchestrator's counts). THE GATE (`move_bound`): outside a placing window a
+re-placing is also refused (`far`) where it moves the belief further than the
+legs can have drifted since the matched view was laid, `DRIFT_SHARE` (0.75 %)
+of the anchor gap, never under `MOVE_FLOOR_M` (0.25 m). Both numbers are
+FITTED on the 67 asks of two two-lap chains and six walks, where it refuses
+all 11 wrong ones and 1 of 56 right ones with margins of 14-55 mm (C79's
+count).
 
-The one walk lost with the views on (`s_park`, draw 1) is the camera map's
-shut door, not a re-placing. Door 5's north jamb was laid at 55-61 s with
-the belief within 4 cm, and laid again at 108-110 s with the belief off by
-0.09 m and 0.13-0.14 m on the two axes, so its points fell 0.15 m into the
-opening
-and shut the door's lattice. The one re-placing (0.05 m, at 40 s) came before
-the first laying: the drift between the two sightings was the legs' alone
-over about 32 m of walk, and the twin without pictures drifted 5 cm the
-other way and walked through. Any drift of that size between two sightings
-doubles a jamb into a door about 1 m wide. The walk gave up at a count of six
-refusals that was five, one counted twice (`_plan_near` plans again with a
-far robot left out when the first plan finds no way). No fix is built.
+The gate's bars were written before its build. G1 (a pin for each clause,
+failing without it) met by C80's word, six mutants; G2 (nothing moves with
+the switch off) met, `s_store` draw 0 the same 2445 rows at the anchor rule's
+commit and the gate's (the orchestrator's count); G3 (the draw-0 chain flown
+again is the same up to the 605 s match and refuses it) met, its first
+differing row that ask, refused `far` (C81's count). G4, on chains the fit
+never saw, draws 2 and 3, beside twins without pictures: (b) walks, charges,
+falls and touches no worse, met, 12 of 12 walks and both charges docked on
+each; (c) the believed position's median error lower with pictures, met,
+0.131 against 0.159 m on draw 2 and 0.080 against 0.101 m on draw 3; (a) no
+wrong re-placing and none worse by more than 0.10 m, MISSED on draw 2: of 16
+accepted, a false match at 1327.8 s moved the belief 0.33 m, under its bound
+of 0.41 m, from 0.06 to 0.31 m off, and three right matches onto views laid
+0.12-0.23 m off each made it worse by more than 0.10 m -- worse by more than
+0.10 m 4 of 16, worse by more than 0.10 m AND ending past 0.3 m 1 of 16 (draw
+3: 17 accepted, none wrong, none worse by more than 0.10 m); (d) the bound
+loses at most 1 right correction in 10 and catches every wrong one the other
+gates would accept, MISSED: on draw 2 it refused 15 of 35 right ones and let
+the false match through. Draw 2's counts are the orchestrator's, draw 3's
+C81's.
 
-Offline, on one recorded lap of chain A (camera head, 288 m, the memory laid
-at the robot's belief, nothing fed back): at full size 222 of 274 queries were
-re-placed, none wrong past the gates, each within 1 cm of where its memory
-says at the median. But a query almost always matches a view laid a few metres
-before at the same drifting belief, so it gives back the belief's own error:
-0.165 m at the median against 0.162 m flown. Only the lap's few revisits of
-views laid 10 m or more before (18 of 274) brought the median down, to 0.10 m,
-never the worst. Half and quarter size each had five past 0.3 m of the world,
-a small error on a memory already off (0.06-0.32 m from where it says). One
-re-placing costs 0.13 s of one core at full size, 0.10 at half, 0.06 at a
-quarter (median; a lay 0.05, 0.025, 0.006). ⚠ OpenCV is not in the serving
-image: the uv lock's wheel is the GUI build (libGL, glib), and turning the
-views on in a deploy adds those or a headless wheel.
+Why it missed, from draw 2's rows. The false match came 55 m of walk after
+its view was laid, so its bound was 0.41 m and a 0.33 m move passed. Once
+accepted it counted as a fresh placing: the belief's anchor became that
+view's, so the corrections that would have undone it moved the belief
+further than the new, short gap allowed, and were refused: of the 15 right
+ones refused (the orchestrator's count), 13 came in the two minutes after it,
+the belief about 0.33 m off throughout (C80's reading). A FALSE MATCH
+ACCEPTED UNDER THE GATE PROTECTS ITSELF. And no gate tells a right match
+onto a view laid off from a good one: it hands the robot the view's error.
+
+After a fall and two stand-ups, each beside its twin (the fall C81's count,
+the stand-ups C86's): 23 re-placings accepted, none wrong, one worse by more
+than 0.10 m (0.01 to 0.12 m, before its stand-up), none worse by more than
+0.10 m and past 0.3 m. At the ends of the walks after the stand-ups the
+believed position was 0.097 m off at the median with pictures and 0.086 m
+without (8 walks a side, two flights): keeping the views through a stand-up
+did not help there. The one walk lost with pictures on (`s_park`, draw 1,
+anchor rule) was the camera map's shut door, its jamb laid twice by the
+legs' own drift, not a re-placing (C79's replay, its word). One re-placing
+costs 0.13 s of one core at full size (728 x 544; C75's measure); the
+pictures come from the website's renderer served at home, so a flight that
+takes them flies at home, one at a time.
+
+Not built: a correction weighed by how well the view and the robot each know
+their place; a large move only on two matches that agree; forgetting the
+views at a stand-up; a view that replaces a poorer one nearby (an
+instrument's `blocked` row says where); OpenCV in the serving image (the
+lock's wheel is the GUI build: turning the views on in a deploy adds it or a
+headless wheel).
+
+What is true now: the remembered views are an instrument's switch, off by
+default; with it off a flight is row for row the same as on the tree without
+them (`s_store` and `d_garden` at draw 0 and one lap of chain A, every row
+after the head, at the merge 45abe774 against `loop-cameras` 389a64a2: C86's
+count). With it on, over the five flights the gate never saw (two two-lap
+chains, a fall, two stand-ups), the believed position's median error fell on
+both chains, and of 56 re-placings accepted one was a false match, which the
+gate let through and then shielded from correction.
 
 ## Debugging workflow that worked
 
