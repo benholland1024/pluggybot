@@ -14,34 +14,77 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.body import (STEP_LEVEL_WAIT_S, STEP_OWN_M, STEP_SEEN_HALF_M, STEP_STOP_S,
-                                     STEP_V, STEP_VIEW_RAD, STEP_WALL_M, seen_before)
+from pluggybot.humanoid.body import (STEP_LEVEL_WAIT_S, STEP_LOW_M, STEP_NEARER_M, STEP_OWN_M,
+                                     STEP_SEEN_HALF_M, STEP_STOP_S, STEP_V, STEP_VIEW_RAD, STEP_WALL_M,
+                                     seen_before)
 from pluggybot.humanoid.mission import (_DISC, FLOOR_FREE_S, KNEE_JUMP_M, KNEE_JUMP_RAD, KNEE_M, KNEE_S,
-                                        LOW_MIN_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M, FloorMemory,
+                                        KNEE_Z, LOW_MIN_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M, FloorMemory,
                                         _cell_centres, _cell_keys, seen_columns)
-from pluggybot.perception.depth import DepthPicture
+from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, DepthPicture
 from pluggybot.procedure import steps
 from test_hands import _Life, _stub
-from test_step_look import _picture, _turn
+from test_step_look import EYE, FOCAL, SIZE, _picture, _turn
 
 CELL = STEP_SEEN_CELL_M
-#: A step's way along +x from the pelvis, as far as a 0.5 m step reads it.
-REACH = 0.5 + STEP_V * STEP_STOP_S + STEP_WALL_M
+#: A 0.5 m step's walk along +x from the pelvis: where it would stop.
+WALK = 0.5 + STEP_V * STEP_STOP_S
+#: ...and as far as its look reads its way.
+REACH = WALK + STEP_WALL_M
 POSE = (0.0, 0.0, 0.0)
 
 
 def _memory(free=(), met=(), t: float = 0.0) -> FloorMemory:
   """A memory holding cells seen free (`free`, floor points) and met (`met`:
   those points kept, their cells met), all at time `t`."""
+  return _mem((free, False, t), (met, True, t))
+
+
+def _mem(*groups) -> FloorMemory:
+  """A memory of floor points' cells by groups of (points, met, time), a
+  later group's word on a cell replacing an earlier's; a met group's points
+  kept."""
+  word: dict[int, tuple[float, bool]] = {}
+  pts = []
+  for points, met, t in groups:
+    points = np.array(points, dtype=float).reshape(-1, 2)
+    for k in _cell_keys(points):
+      word[int(k)] = (float(t), bool(met))
+    if met:
+      pts.append(points)
+  keys = np.array(sorted(word), dtype=np.int64)
+  pts = np.concatenate(pts) if pts else np.zeros((0, 2))
+  pts = pts[np.array([word[int(k)][1] for k in _cell_keys(pts)], dtype=bool)] if len(pts) else pts
   mem = FloorMemory()
-  fk, mk = _cell_keys(np.array(free).reshape(-1, 2)), _cell_keys(np.array(met).reshape(-1, 2))
-  fk = np.unique(fk[~np.isin(fk, mk)])
-  mk = np.unique(mk)
   mem.restore_kept({"seen": [0.0, 0.0, 0.0]}, {
-    "floorKeys": np.concatenate((mk, fk)), "floorT": np.full(len(mk) + len(fk), float(t)),
-    "floorMet": np.concatenate((np.ones(len(mk), bool), np.zeros(len(fk), bool))),
-    "floorPts": np.array(met, dtype=float).reshape(-1, 2)})
+    "floorKeys": keys, "floorT": np.array([word[int(k)][0] for k in keys]),
+    "floorMet": np.array([word[int(k)][1] for k in keys], dtype=bool), "floorPts": pts})
   return mem
+
+
+def _counter_picture(face_x: float, top: float, deep: float = 0.6, half: float = math.inf
+                     ) -> DepthPicture:
+  """A made-up D435 picture over a bare floor with a counter across the way
+  (`test_step_look._picture`'s camera): its face `face_x` m ahead of the
+  pelvis, its top `top` m up, `deep` m deep, `half` m either side."""
+  rows, cols = SIZE
+  turn = _turn()
+  v, u = np.meshgrid(np.arange(rows) - rows / 2 + 0.5, np.arange(cols) - cols / 2 + 0.5,
+                     indexing="ij")
+  d = np.stack([u / FOCAL, -v / FOCAL, -np.ones_like(u)], axis=-1) @ turn.T
+  with np.errstate(divide="ignore", invalid="ignore"):
+    t = np.where(d[..., 2] < 0.0, EYE[2] / -d[..., 2], np.inf)
+    tf = np.where(d[..., 0] > 0.0, (face_x - EYE[0]) / d[..., 0], np.inf)
+    zf = EYE[2] + tf * d[..., 2]
+    t = np.where((zf >= 0.0) & (zf <= top) & (np.abs(EYE[1] + tf * d[..., 1]) <= half),
+                 np.minimum(t, tf), t)
+    tt = np.where(d[..., 2] < 0.0, (top - EYE[2]) / d[..., 2], np.inf)
+    xt = EYE[0] + tt * d[..., 0]
+    t = np.where((xt >= face_x) & (xt <= face_x + deep) & (np.abs(EYE[1] + tt * d[..., 1]) <= half),
+                 np.minimum(t, tt), t)
+  z = np.where((t >= MIN_Z) & (t <= MAX_Z), t, np.nan)
+  pts = EYE + d[~np.isnan(z)] * z[~np.isnan(z)][:, None]
+  return DepthPicture(z=z, points=pts, eye=EYE, turn=turn, focal=FOCAL, near=MIN_Z, reach=MAX_Z,
+                      noise_k=NOISE_K)
 
 
 def _corridor_cells(half=STEP_SEEN_HALF_M, reach=REACH):
@@ -53,8 +96,8 @@ def _corridor_cells(half=STEP_SEEN_HALF_M, reach=REACH):
   return np.stack([S, L], axis=1)[np.hypot(S, L) > STEP_OWN_M]
 
 
-def _judge(mem, t, way=(1.0, 0.0), corrected=(0.0, 0.0, 0.0), reach=REACH):
-  return seen_before(mem, (0.0, 0.0), *way, reach, POSE, corrected, t)
+def _judge(mem, t, way=(1.0, 0.0), corrected=(0.0, 0.0, 0.0), walk=WALK, pose=POSE):
+  return seen_before(mem, (0.0, 0.0), *way, walk, pose, corrected, t)
 
 
 def test_floor_seen_free_counts_for_five_minutes_and_a_thing_met_for_one():
@@ -77,15 +120,16 @@ def test_floor_seen_free_counts_for_five_minutes_and_a_thing_met_for_one():
   assert _judge(FloorMemory(), 1.0) == pytest.approx(STEP_OWN_M, abs=CELL)
 
 
-def test_the_way_asked_is_the_looks_own_no_wider():
-  """The cells asked are `unseen_along`'s corridor and no margin: a cell
-  left unseen just outside it changes nothing, one inside refuses; a thing
-  met ends the way only within its band (its half and a cell)."""
+def test_the_ways_own_cells_are_the_looks_and_a_thing_met_ends_it_within_its_band():
+  """The way's own cells are `unseen_along`'s corridor: one inside left
+  unseen refuses there, a row just outside it is none of them (the walk
+  keeps its distance from it); a thing met ends the way only within its band
+  (its half and a cell)."""
   free = _corridor_cells()
+  assert _judge(_memory(free=free), 1.0) is None
   ys = np.unique(np.rint(free[:, 1] / CELL)) * CELL
   outside = [(s, y) for s in np.arange(0.0, REACH, CELL) for y in (ys.min() - CELL, ys.max() + CELL)]
-  assert _judge(_memory(free=free), 1.0) is None
-  assert _judge(_memory(free=np.concatenate((free, outside))), 1.0) is None
+  assert _judge(_mem((_without(DISC, outside), False, 0.0)), 1.0) is None
   hole = free[~((np.abs(free[:, 0] - 0.45) < 1e-9) & (free[:, 1] == free[:, 1].max()))]
   assert _judge(_memory(free=hole), 1.0) == pytest.approx(0.45, abs=1e-9)
   # ...a thing met at the band's edge ends it, one past it does not
@@ -93,6 +137,100 @@ def test_the_way_asked_is_the_looks_own_no_wider():
   edge = STEP_SEEN_HALF_M + CELL - 0.005
   assert _judge(_memory(free=short, met=[(0.5, edge)]), 1.0) is None
   assert _judge(_memory(free=short, met=[(0.5, edge + 0.01)]), 1.0) == pytest.approx(0.55, abs=1e-9)
+
+
+#: Every floor cell within `KNEE_M` of the pelvis, and a chair's foot 0.15 m
+#: beside a 0.3 m step's way along +x, out of the way's own band.
+DISC = _DISC * CELL
+CHAIR = np.array([(x, y) for x in (0.275, 0.3, 0.325) for y in (0.15, 0.175)])
+#: ...and that step's walk, where it would stop.
+STEP3 = 0.3 + STEP_V * STEP_STOP_S
+
+
+def _without(points, gone):
+  return points[~np.isin(_cell_keys(points), _cell_keys(np.asarray(gone).reshape(-1, 2)))]
+
+
+def test_a_remembered_walk_comes_no_nearer_to_floor_its_memory_does_not_vouch_for():
+  """BESIDE ITS WAY'S OWN CELLS, A REMEMBERED WALK BRINGS ITS PELVIS NO
+  NEARER THAN IT STANDS -- BY MORE THAN `STEP_NEARER_M` -- TO A CELL WITHIN
+  `STEP_LOW_M` OF ITS WAY THE MEMORY DOES NOT VOUCH FOR (`_Room`'s rule over
+  it): a chair beside the way met past `KNEE_S` refuses, never seen or
+  seen free past `FLOOR_FREE_S` too; met within `KNEE_S` it is `_Room`'s and
+  the walk goes, and seen free since it goes. One past where the walk would
+  stop is no part of it, nor one beside where it starts in place of one
+  ahead."""
+  assert (STEP_LOW_M, STEP_NEARER_M) == (0.20, 0.02)
+  t = KNEE_S + 1.0
+  # ...the pelvis 0.31 m off at the start, 0.15 abreast: refused once 0.2 off
+  assert _judge(_mem((DISC, False, 0.0), (CHAIR, True, 0.0)), t, walk=STEP3) == pytest.approx(0.15)
+  assert _judge(_mem((DISC, False, 0.0), (CHAIR, True, 0.0)), KNEE_S - 1.0, walk=STEP3) is None
+  assert _judge(_mem((DISC, False, 0.0), (CHAIR, True, 0.0), (CHAIR, False, 10.0)), t,
+                walk=STEP3) is None
+  assert _judge(_mem((_without(DISC, CHAIR), False, 0.0)), 1.0, walk=STEP3) == pytest.approx(0.15)
+  assert _judge(_mem((DISC, False, 100.0), (CHAIR, False, 0.0)), FLOOR_FREE_S + 1.0,
+                walk=STEP3) == pytest.approx(0.15)
+  # ...past the walk's end, and the walk asked on past it
+  far = CHAIR + (0.3, 0.0)
+  assert _judge(_mem((DISC, False, 0.0), (far, True, 0.0)), t, walk=STEP3) is None
+  assert _judge(_mem((DISC, False, 0.0), (far, True, 0.0)), t, walk=STEP3 + 0.3) is not None
+  # ...a thing abreast of the start, 0.12 off, stands in for no chair ahead
+  beside = [(0.0, -0.125)]
+  assert _judge(_mem((DISC, False, 0.0), (CHAIR, True, 0.0), (beside, True, 0.0)), t,
+                walk=STEP3) == pytest.approx(0.15)
+
+
+def test_a_thing_met_across_the_way_hides_nothing_a_remembered_walk_asks():
+  """A box's face met within `KNEE_S` across the way ends it (its walk is
+  `_Room`'s, its pelvis kept `STEP_LOW_M` off): the floor hidden behind the
+  face, never seen, is asked by nobody; once the face no longer counts the
+  way is refused at it."""
+  box = DISC[(DISC[:, 0] >= 0.44) & (DISC[:, 0] <= 0.8) & (np.abs(DISC[:, 1]) <= 0.3)]
+  face = DISC[(np.abs(DISC[:, 0] - 0.4) < 1e-9) & (np.abs(DISC[:, 1]) <= 0.3)]
+  # ...the cell behind its face seen past it (the reading's tolerance), the
+  # rest of the box never
+  mem = _mem((_without(DISC, box), False, 0.0), (face, True, 0.0))
+  assert _judge(mem, KNEE_S - 1.0, walk=STEP3) is None
+  assert _judge(mem, KNEE_S + 1.0, walk=STEP3) == pytest.approx(0.4, abs=1e-9)
+
+
+def test_a_remembered_walk_along_a_counter_keeps_its_distance_and_goes():
+  """A counter's face 0.175 m beside the way, met past `KNEE_S` (from up
+  close its D435 sees the top alone): a walk along it goes, and one slanting
+  toward it 1.5 deg still goes (it comes under `STEP_NEARER_M` nearer); one
+  slanting 4.7 deg comes 3 cm nearer and is refused."""
+  counter = DISC[DISC[:, 1] >= 0.17]
+  mem = _mem((DISC, False, 0.0), (counter, True, 0.0))
+  t = KNEE_S + 1.0
+  assert _judge(mem, t, walk=STEP3) is None
+  assert _judge(mem, t, way=(math.cos(math.radians(1.5)), math.sin(math.radians(1.5))),
+                walk=STEP3) is None
+  assert _judge(mem, t, way=(math.cos(math.radians(4.7)), math.sin(math.radians(4.7))),
+                walk=STEP3) is not None
+
+
+def test_inside_the_cone_no_memory_is_asked_and_past_it_the_body_asks_the_rule(bare):
+  """Wired into the body: past `STEP_VIEW_RAD` its walk is judged by the
+  memory with the chair beside it -- refused -- and seen free since it goes;
+  inside the cone the memory is never asked, the chair or not."""
+  b = bare
+  b.start_at(0.0, 0.0, 0.0)
+  mi = b.mission
+  x, y, yaw = (float(v) for v in mi.pose)
+  c, s = math.cos(yaw), math.sin(yaw)
+  # ...a chair's foot 0.15 m behind a sidestep's way to the left, as its
+  # belief lays the floor now, met `KNEE_S` and a second ago
+  chair = np.array([(-dy, dx) for dx, dy in CHAIR])
+  chair = np.stack([x + c * chair[:, 0] - s * chair[:, 1], y + s * chair[:, 0] + c * chair[:, 1]], axis=1)
+  then = float(b._d.time) - KNEE_S - 1.0
+  try:
+    for met, refused in ((chair, True), (np.zeros((0, 2)), False)):
+      mi.seen_floor = _mem((DISC + (x, y), False, then), (met, True, then))
+      mi.seen_floor.seen = mi.odo.corrected.copy()
+      assert b._past_look([(0.0, 0.3)], 0.0) is refused
+      assert not b._past_look([(0.3, 0.0)], 0.0)
+  finally:
+    mi.seen_floor.forget()
 
 
 def test_each_cells_newest_frame_decides():
@@ -106,13 +244,41 @@ def test_each_cells_newest_frame_decides():
   assert mem.met.any(), "premise: the wall's face is met"
   mem.fold(bare, 10.0, POSE, POSE)
   assert not mem.met.any()
-  assert _judge(mem, 100.0, reach=0.9) is None
+  # ...judged 0.3 m on: a frame writes free only floor it saw at the knees,
+  # 0.34 m and more ahead of its pelvis standing
+  on = (0.3, 0.0, 0.0)
+  assert _judge(mem, 100.0, walk=0.6, pose=on) is None
   mem = FloorMemory()
   mem.fold(bare, 0.0, POSE, POSE)
-  assert _judge(mem, 100.0, reach=0.9) is None, "premise: the floor alone goes"
+  assert _judge(mem, 100.0, walk=0.6, pose=on) is None, "premise: the floor alone goes"
   mem.fold(wall, 10.0, POSE, POSE)
-  assert _judge(mem, 50.0, reach=0.9) is None
-  assert _judge(mem, 100.0, reach=0.9) is not None
+  assert _judge(mem, 50.0, walk=0.6, pose=on) is None
+  assert _judge(mem, 100.0, walk=0.6, pose=on) is not None
+
+
+def test_floor_is_written_free_only_where_a_frame_saw_it_at_the_knees():
+  """FROM UP CLOSE ITS D435 SEES ONLY A COUNTER'S TOP (0.9 m, a height no
+  step keeps off): a frame writes a cell free only where a ray met or passed
+  its column from `LOW_MIN_Z` to `KNEE_Z`, so the cells under the top are
+  not written, and the face met walking in stays met at its own age -- past
+  `KNEE_S` a step into the counter is refused at its face, never let go over
+  it. Inside `KNEE_S` the face ends the way, as before."""
+  far, near = _counter_picture(0.65, 0.9, half=0.3), _counter_picture(0.25, 0.9, half=0.3)
+  mem = FloorMemory()
+  mem.fold(far, 0.0, POSE, POSE)
+  face = mem.keys[mem.met & (np.abs(_cell_centres(mem.keys)[:, 0] - 0.65) < 1e-9)]
+  assert len(face) > 10, "premise: the face is met walking in"
+  # ...0.4 m on, its face 0.25 m off the pelvis
+  at = (0.4, 0.0, 0.0)
+  mem.fold(near, 10.0, at, POSE)
+  word = {int(k): (float(t), bool(m)) for k, t, m in zip(mem.keys, mem.t, mem.met)}
+  assert all(word.get(int(k)) == (0.0, True) for k in face), "the face's word stays, at its age"
+  written = mem.t == 10.0
+  assert written.any(), "premise: the near frame wrote floor it saw low"
+  xy = _cell_centres(mem.keys)
+  assert not (written & (xy[:, 0] > 0.64) & (np.abs(xy[:, 1]) <= 0.3)).any(), "its top seen only"
+  assert _judge(mem, KNEE_S - 1.0, pose=at) is None
+  assert _judge(mem, KNEE_S + 1.0, pose=at) == pytest.approx(0.25, abs=CELL)
 
 
 def test_the_memory_holds_floor_within_reach_and_a_jump_forgets_it():
@@ -124,7 +290,7 @@ def test_the_memory_holds_floor_within_reach_and_a_jump_forgets_it():
   assert len(mem.keys)
   mem.fold(_picture(), 1.0, (1.0, 0.0, 0.0), POSE)
   assert (np.hypot(*(_cell_centres(mem.keys) - (1.0, 0.0)).T) <= KNEE_M).all()
-  assert (mem.t[np.hypot(*_cell_centres(mem.keys).T) < 0.3] == 0.0).any(), "premise: old floor kept"
+  assert (mem.t[np.hypot(*_cell_centres(mem.keys).T) < 0.6] == 0.0).any(), "premise: old floor kept"
   mem.fold(_picture(), 2.0, (3.0, 0.0, 0.0), POSE)
   assert (np.hypot(*(_cell_centres(mem.keys) - (3.0, 0.0)).T) <= KNEE_M).all()
   assert len(mem.keys) and not (mem.t == 0.0).any(), "walked off, the floor it saw first is gone"
@@ -137,10 +303,11 @@ def test_the_memory_holds_floor_within_reach_and_a_jump_forgets_it():
     assert len(mem.keys) == (0 if gone else n), jump
 
 
-def _plain(pic, q):
+def _plain(pic, q, top=None):
   """The step's reading asked plainly: every height of every column at once,
-  each point laid by the pinhole (`DepthPicture.project`)."""
-  zs = np.arange(LOW_MIN_Z, float(pic.eye[2]) + 1e-9, CELL)
+  up to `top` (the camera's where None), each point laid by the pinhole
+  (`DepthPicture.project`)."""
+  zs = np.arange(LOW_MIN_Z, (float(pic.eye[2]) if top is None else top) + 1e-9, CELL)
   rows, cols = pic.z.shape
   pts = np.stack([np.repeat(q[:, 0], len(zs)), np.repeat(q[:, 1], len(zs)), np.tile(zs, len(q))], axis=1)
   axial = -((pts - pic.eye) @ pic.turn)[:, 2]
@@ -160,19 +327,32 @@ def test_a_frames_reading_is_the_looks_own_asked_a_few_heights_at_a_time():
   bearings framed, only its heights inside the view asked, a few at a time
   -- reads every cell of a fold's disc and round it as the plain reading
   does, whichever way the camera turns: pitched as built, shallow, or so
-  steep the picture holds the floor straight below."""
+  steep the picture holds the floor straight below -- up to the camera (the
+  look's) and up to the knees (a fold's, `KNEE_Z`), and over a counter whose
+  top alone it sees up close."""
   rng = np.random.default_rng(7)
-  base = _picture(wall_x=0.6, drop=rng.random((70, 120)) < 0.05)
+  drop = rng.random((70, 120)) < 0.05
   q = np.concatenate((_DISC[::4] * CELL, rng.uniform(-1.7, 1.7, (1000, 2))))
-  for pitch, yaw in ((40.0, 0.7), (40.0, 180.0), (15.0, -115.0), (80.0, 0.0)):
-    pitch, yaw = math.radians(pitch), math.radians(yaw)
-    cz, sz = math.cos(yaw), math.sin(yaw)
-    turn = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]]) @ _turn(pitch)
-    pic = DepthPicture(z=base.z, points=base.points, eye=np.array([0.05, -0.03, 1.25]), turn=turn,
-                       focal=base.focal, near=base.near, reach=base.reach, noise_k=base.noise_k)
-    fast, plain = seen_columns(pic, q), _plain(pic, q)
-    assert plain.any() and (~plain).any(), "premise: some seen, some not"
-    assert np.array_equal(fast, plain), (pitch, yaw, int((fast != plain).sum()))
+  for base in (_picture(wall_x=0.6, drop=drop), _counter_picture(0.25, 0.9)):
+    low = 0
+    for pitch, yaw in ((40.0, 0.7), (40.0, 180.0), (15.0, -115.0), (80.0, 0.0)):
+      pitch, yaw = math.radians(pitch), math.radians(yaw)
+      cz, sz = math.cos(yaw), math.sin(yaw)
+      turn = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]]) @ _turn(pitch)
+      pic = DepthPicture(z=base.z, points=base.points, eye=np.array([0.05, -0.03, 1.25]), turn=turn,
+                         focal=base.focal, near=base.near, reach=base.reach, noise_k=base.noise_k)
+      for top in (None, KNEE_Z):
+        fast = seen_columns(pic, q) if top is None else seen_columns(pic, q, top=top)
+        plain = _plain(pic, q, top)
+        assert (plain.any() or top is not None) and (~plain).any(), "premise: some seen, some not"
+        assert np.array_equal(fast, plain), (pitch, yaw, top, int((fast != plain).sum()))
+        low += int(plain.sum()) if top is not None else 0
+    assert low > 100, "premise: some seen at the knees"
+  # ...and as built over the counter up close: the cells under its top seen
+  # at some height, none at the knees
+  pic = _counter_picture(0.25, 0.9)
+  under = np.array([(x, 0.0) for x in np.arange(0.3, 0.8, CELL)])
+  assert seen_columns(pic, under).all() and not seen_columns(pic, under, top=KNEE_Z).any()
 
 
 def _floor_body(scenery: str = "", **kw):
@@ -205,8 +385,12 @@ def test_a_fall_a_get_up_new_drivers_and_a_lost_grip_forget_the_floor():
 def test_only_a_lost_grip_a_verb_did_not_ask_for_is_told():
   """A verb that ends with a hand empty that held as it began, or whose
   report says its grip let go or a hand dropped what it held, tells the body
-  (`lost_grip`); `open_hand` and `withdraw` were asked to let go, and a
-  verb whose hands held nothing tells nothing."""
+  (`lost_grip`); `open_hand` and `withdraw` were asked to let go -- but only
+  a hand that is out as they begin (`Body.working`, and that hand neither
+  carried at its side nor left where its way home was held): carried at its
+  side, what it lets go falls to the floor and is told, and so is another
+  hand that lost its grip meanwhile. A verb whose hands held nothing tells
+  nothing."""
   def verb(name, rep, empty=True):
     def run(life, args):
       if empty:
@@ -215,20 +399,94 @@ def test_only_a_lost_grip_a_verb_did_not_ask_for_is_told():
       yield
     return steps.Verb(name, {}, run, "")
 
-  def told(name, rep, held=True, empty=True):
+  def told(name, rep, held=True, empty=True, out=True, carried=False, stuck=False, hand="left"):
     body = _stub()
     body.grips["left"] = held
+    body.working = out
+    if carried:
+      body.carried.add("left")
+    if stuck:
+      body.held_arms.add("left")
     life = _Life(body)
-    gen = steps._verb_routine(life, verb(name, rep, empty), {})
+    gen = steps._verb_routine(life, verb(name, rep, empty), {"hand": hand})
     with pytest.raises(StopIteration):
       next(gen)
     return body.grips_lost
   assert told("reach", {"ok": True}) == 1
-  assert told("open_hand", {"ok": True}) == 0 and told("withdraw", {"ok": True}) == 0
+  assert steps.ASKED_LET_GO == ("open_hand", "withdraw")
+  for let_go in ("open_hand", "withdraw"):
+    assert told(let_go, {"ok": True}) == 0, let_go
+    assert told(let_go, {"ok": True}, carried=True) == 1, let_go
+    assert told(let_go, {"ok": True}, out=False) == 1, let_go
+    assert told(let_go, {"ok": True}, stuck=True) == 1, let_go
+    assert told(let_go, {"ok": True}, hand="right") == 1, let_go
   assert told("move_hand", {"ok": False, "why": "let go"}, empty=False) == 1
   assert told("step", {"ok": True, "dropped": ["left"]}, empty=False) == 1
   assert told("reach", {"ok": True}, held=False) == 0
   assert told("close_hand", {"ok": True}, empty=False) == 0
+
+
+def test_a_grip_lost_between_verbs_is_told_before_the_next_verb_runs():
+  """A hand that held as the last verb ended and is empty as the next
+  begins -- what it held lost in a walk that is no verb -- tells the body
+  (`lost_grip`) before that verb runs; one that still holds tells nothing."""
+  body = _stub()
+  life = _Life(body)
+  body.grips["left"] = True
+  seen = []
+
+  def run(life, args):
+    seen.append(life.body.grips_lost)
+    return {"ok": True}
+    yield
+
+  def call():
+    gen = steps._verb_routine(life, steps.Verb("wait", {}, run, ""), {})
+    with pytest.raises(StopIteration):
+      next(gen)
+  call()
+  call()
+  assert seen == [0, 0]
+  body.grips["left"] = False
+  call()
+  assert seen == [0, 0, 1]
+  call()
+  assert body.grips_lost == 1
+
+
+def test_a_step_whose_lift_lost_its_grip_forgets_the_floor_before_its_walk_is_judged(
+    bare, monkeypatch):
+  """A hand that held as the step began and is empty once its legs are
+  handed over -- the lift lost what it held -- forgets the floor before the
+  walk past its look is judged by memory: refused, "unseenWalk". Still
+  held, the same step goes."""
+  b = bare
+  mi = b.mission
+  grip, told = {}, []
+  monkeypatch.setattr(b, "gripped", lambda side: grip.get(side, False))
+  forget = b.lost_grip
+  monkeypatch.setattr(b, "lost_grip", lambda: told.append(1) or forget())
+  lift = mi.to_walk_routine
+
+  def lifted():
+    yield from lift()
+    grip["left"] = grip.get("left") and not grip.get("drops")
+  monkeypatch.setattr(mi, "to_walk_routine", lifted)
+  try:
+    for drops, why in ((False, "stepped"), (True, "blocked")):
+      b.start_at(0.0, 0.0, 0.0)
+      b.run(b.hold_routine(0.3))
+      grip.update(left=True, drops=drops)
+      x, y, _ = (float(v) for v in mi.pose)
+      mi.seen_floor = _mem((DISC + (x, y), False, float(b._d.time) - 1.0))
+      mi.seen_floor.seen = mi.odo.corrected.copy()
+      told.clear()
+      rep = b.run(b.step_routine(0.0, 0.2, 0.0))
+      assert rep["why"] == why and len(told) == drops, (drops, rep)
+      if drops:
+        assert rep["keptOff"]["by"] == "unseenWalk"
+  finally:
+    mi.seen_floor.forget()
 
 
 def test_a_restore_keeps_the_floor_it_saw_and_judges_alike(bare):
@@ -249,8 +507,8 @@ def test_a_restore_keeps_the_floor_it_saw_and_judges_alike(bare):
   t = float(b._d.time)
   for deg in (0.0, 45.0, 90.0, 180.0, -90.0):
     way = (math.cos(math.radians(deg)), math.sin(math.radians(deg)))
-    assert (seen_before(got, (0.0, 0.0), *way, REACH, mi.pose, mi.odo.corrected, t)
-            == seen_before(mi.seen_floor, (0.0, 0.0), *way, REACH, mi.pose, mi.odo.corrected, t))
+    assert (seen_before(got, (0.0, 0.0), *way, WALK, mi.pose, mi.odo.corrected, t)
+            == seen_before(mi.seen_floor, (0.0, 0.0), *way, WALK, mi.pose, mi.odo.corrected, t))
 
 
 def test_under_the_lidar_or_its_net_nothing_is_remembered():
@@ -296,6 +554,9 @@ def test_past_what_a_look_sees_only_a_step_of_its_own_is_remembered(bare, monkey
   start = (-oy, ox)
   assert [a[3] for a in asked] == [pytest.approx(start), pytest.approx((start[0] - 0.2, start[1]))]
   assert [a[:2] for a in asked] == [pytest.approx((-1.0, 0.0)), pytest.approx((-1.0, 0.0))]
+  # ...its pelvis's way too, out to where each walk would stop
+  assert [a[4] for a in asked] == [pytest.approx((0.0, 0.0)), pytest.approx((-0.2, 0.0))]
+  assert [a[2] for a in asked] == [pytest.approx(n + STEP_V * STEP_STOP_S) for n in (0.2, 0.3)]
 
 
 def test_the_other_robot_still_keeps_a_remembered_step_off(bare, monkeypatch):

@@ -2255,20 +2255,33 @@ def run_verb(life, verb: Verb, args: dict, where: dict | None = None,
 
 def _verb_routine(life, verb: Verb, args: dict) -> Routine:
   """`verb` run, its plug out by hand first where it moves the body (#654)
-  -- and where it says its grip lost what it held, told (`Body.lost_grip`):
-  a hand that held as it began holding nothing as it ends, by its gripper's
-  word, or its report's ("let go", `dropped`) -- never a let-go it was asked
-  for (`ASKED_LET_GO`)."""
+  -- and where its grip lost what it held, told (`Body.lost_grip`): a hand
+  that held as the last verb ended holding nothing as this one begins (lost
+  in a walk that is no verb), told before it runs; a hand that held as it
+  began holding nothing as it ends, by its gripper's word, or its report's
+  ("let go", `dropped`) -- never the hand a let-go was asked of
+  (`ASKED_LET_GO`) while it is out as the verb begins (`Body.working`, and
+  that hand neither carried at its side nor left where its way home was
+  held): carried, what it lets go falls to the floor."""
   unplug = getattr(life, "unplug_routine", None)
   body = life.body
   held = [s for s in ("left", "right") if body.gripped(s)]
-  if unplug is not None and verb.name not in STILL_VERBS:
-    yield from unplug()
-  rep = yield from verb.run(life, args)
-  said = isinstance(rep, dict) and (rep.get("why") == "let go" or bool(rep.get("dropped")))
-  if verb.name not in ASKED_LET_GO and (said or any(not body.gripped(s) for s in held)):
+  if any(s not in held for s in getattr(life, "grips_ended", ())):
     body.lost_grip()
-  return rep
+  hand = args.get("hand") if verb.name in ASKED_LET_GO else None
+  asked = (hand if hand is not None and body.working and not body.carrying(hand)
+           and not body.arm_held(hand) else None)
+  try:
+    if unplug is not None and verb.name not in STILL_VERBS:
+      yield from unplug()
+    rep = yield from verb.run(life, args)
+    said = (verb.name not in ASKED_LET_GO and isinstance(rep, dict)
+            and (rep.get("why") == "let go" or bool(rep.get("dropped"))))
+    if said or any(not body.gripped(s) for s in held if s != asked):
+      body.lost_grip()
+    return rep
+  finally:
+    life.grips_ended = tuple(s for s in ("left", "right") if body.gripped(s))
 
 
 def _until_down_routine(life, routine: Routine) -> Routine:

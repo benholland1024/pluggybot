@@ -372,27 +372,75 @@ def unseen_along(pic, origin, ux: float, uy: float, reach: float,
   return None if seen.all() else round(float(S[~seen].min()), 3)
 
 
-def seen_before(floor: FloorMemory, origin, ux: float, uy: float, reach: float, pose, corrected,
-                t: float, half: float = STEP_SEEN_HALF_M, own: float = STEP_OWN_M) -> float | None:
+def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, pose, corrected,
+                t: float, pelvis=(0.0, 0.0), half: float = STEP_SEEN_HALF_M,
+                own: float = STEP_OWN_M) -> float | None:
   """`unseen_along`'s rule over the floor its D435 saw before (#837;
-  `FloorMemory`, `FLOOR_FREE_S`): its way's cells out to `reach`, short of
-  the nearest point there its memory met that still counts, each in a cell
-  whose newest frame counts at time `t` -- laid where its belief has it now
-  (`pose`, the pelvis; `origin`, `ux`, `uy` in its level frame). How far
-  along the first cell that does not lies, m, or None."""
+  `FloorMemory`, `FLOOR_FREE_S`): its way's cells out to `walk` m (where
+  its walk would stop) and `STEP_WALL_M`, short of the nearest point there
+  its memory met that still counts, each in a cell whose newest frame
+  counts at time `t` -- laid where its belief has it now (`pose`, the
+  pelvis; `origin`, `ux`, `uy` in its level frame). How far along the first
+  cell that does not lies, m -- else, where its pelvis's way from `pelvis`
+  (its level frame) out to `walk`, or short of that point by `STEP_LOW_M`,
+  comes nearer what its memory does not vouch for than it stood
+  (`_nearer_unvouched`), how far along it, m -- or None."""
+  reach = walk + STEP_WALL_M
   S, cx, cy, ask = _corridor(origin, ux, uy, reach, half, own)
   x, y, yaw = (float(v) for v in pose)
   c, s = math.cos(yaw), math.sin(yaw)
   met = floor.met_points(t, corrected)
+  cut = math.inf
   if len(met):
     dx, dy = met[:, 0] - x, met[:, 1] - y
     rel = np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
-    ask &= S <= _nearest_along(rel, origin, ux, uy, reach, half) + STEP_SEEN_CELL_M
-  if not ask.any():
+    cut = _nearest_along(rel, origin, ux, uy, reach, half)
+    ask &= S <= cut + STEP_SEEN_CELL_M
+  if ask.any():
+    cx, cy, S = cx[ask], cy[ask], S[ask]
+    counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected)
+    if not counts.all():
+      return round(float(S[~counts].min()), 3)
+  # ...and its pelvis, kept `STEP_LOW_M` off that point by its knees' memory
+  # (`_Room`), goes no further than that short of it
+  walk = min(walk, (origin[0] - pelvis[0]) * ux + (origin[1] - pelvis[1]) * uy + cut - STEP_LOW_M)
+  return _nearer_unvouched(floor, pelvis, ux, uy, walk, pose, corrected, t)
+
+
+def _nearer_unvouched(floor: FloorMemory, pelvis, ux: float, uy: float, walk: float, pose, corrected,
+                      t: float) -> float | None:
+  """WHAT GUARDS A REMEMBERED WALK'S SWEEP (#837's review; `seen_before`):
+  `_Room`'s rule (`_nearer`) over the cells within `STEP_LOW_M` of its
+  pelvis's way -- from `pelvis` (its level frame, m) along `ux`, `uy` out to
+  `walk` m -- whose newest frame no longer counts at time `t`, or that it
+  never saw: at each cell of the way the nearest such cell ahead, and where
+  that is under `STEP_LOW_M` and more than `STEP_NEARER_M` nearer than the
+  nearest as the walk begins, how far along, m; None where nowhere. A walk
+  along a counter keeps its distance and goes; one toward it, or past a
+  thing forgotten beside its way, does not."""
+  if walk <= 0.0:
     return None
-  cx, cy, S = cx[ask], cy[ask], S[ask]
-  counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected)
-  return None if counts.all() else round(float(S[~counts].min()), 3)
+  x, y, yaw = (float(v) for v in pose)
+  c, s = math.cos(yaw), math.sin(yaw)
+  px, py = x + c * pelvis[0] - s * pelvis[1], y + s * pelvis[0] + c * pelvis[1]
+  wx, wy = c * ux - s * uy, s * ux + c * uy
+  ex, ey = px + walk * wx, py + walk * wy
+  lo = np.floor((np.array([min(px, ex), min(py, ey)]) - STEP_LOW_M) / STEP_SEEN_CELL_M)
+  hi = np.ceil((np.array([max(px, ex), max(py, ey)]) + STEP_LOW_M) / STEP_SEEN_CELL_M)
+  i, j = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1), indexing="ij")
+  mid = np.stack([i.ravel(), j.ravel()], axis=1) * STEP_SEEN_CELL_M
+  ps = (mid[:, 0] - px) * wx + (mid[:, 1] - py) * wy
+  pl = (mid[:, 0] - px) * -wy + (mid[:, 1] - py) * wx
+  near = np.hypot(ps - np.clip(ps, 0.0, walk), pl) < STEP_LOW_M
+  bad = ~floor.counts(mid[near], t, corrected)
+  if not bad.any():
+    return None
+  ps, pl = ps[near][bad], pl[near][bad]
+  at = np.append(np.arange(0.0, walk, STEP_SEEN_CELL_M), walk)
+  d = np.where(ps[None, :] > at[:, None], np.hypot(ps[None, :] - at[:, None], pl[None, :]), math.inf)
+  now = d.min(axis=1)
+  hit = (now < STEP_LOW_M) & (now < now[0] - STEP_NEARER_M)
+  return round(float(at[np.argmax(hit)]), 3) if hit.any() else None
 
 
 def _corridor(origin, ux: float, uy: float, reach: float, half: float, own: float):
@@ -666,6 +714,8 @@ class HumanoidBody(Body):
     #: How each hand's last reach or withdraw was refused for another
     #: robot's body in its arm's way (#678; `hand_kept`), else absent.
     self._kept: dict[str, dict] = {}
+    #: The hands that held as its step began (`step_routine`, `_remembered`).
+    self._step_grips: tuple[str, ...] = ()
     self.docked = False
     self.head_camera = handle.el(HEAD_CAMERA)
     self.collision_steps = 0
@@ -1631,6 +1681,9 @@ class HumanoidBody(Body):
     DOWN, AND WHERE THE SETTLE'S BOUND RAN OUT FIRST IT SAYS SO, `feetDown`
     false (#740; `HumanoidMission.to_stand_routine`)."""
     mi = self.mission
+    # ...the hands that hold as it begins: one empty once a walk is judged by
+    # memory forgets the floor first (`_remembered`)
+    self._step_grips = tuple(side for side in hm.SIDES if self.gripped(side))
     yield from mi._getup_routine()
     by_legs = self._by_legs()
     t0, s0, falls = float(self._d.time), by_legs(self.stance), mi.falls
@@ -1871,10 +1924,10 @@ class HumanoidBody(Body):
       why = yield from self._look_routine(over, wait=not back_in)
       if why is not None:
         return why, None, None
-      reach = length + STEP_V * STEP_STOP_S + STEP_WALL_M
+      walk = length + STEP_V * STEP_STOP_S
       unseen = (None if back_in else {"by": "unseen", "m": 0.0} if not mi.look_folded
-                else self._remembered(ux, uy, reach) if abs(math.atan2(uy, ux)) > STEP_VIEW_RAD
-                else self._unseen(ux, uy, reach))
+                else self._remembered(ux, uy, walk) if abs(math.atan2(uy, ux)) > STEP_VIEW_RAD
+                else self._unseen(ux, uy, walk + STEP_WALL_M))
       if unseen is not None:
         # ...said as what is true here: its turn, or an oblique step's first
         # walk, may already have moved it ("unseenWalk", never "did not go")
@@ -1932,14 +1985,18 @@ class HumanoidBody(Body):
     m = unseen_along(pic, mi.head_origin(), ux, uy, reach, half)
     return None if m is None else {"by": "unseen", "m": m}
 
-  def _remembered(self, ux, uy, reach, origin=None):
+  def _remembered(self, ux, uy, walk, origin=None, pelvis=(0.0, 0.0)):
     """With no LIDAR (#837): None where its memory of the floor (`seen_before`)
-    holds its way (`ux`, `uy`, its stance's frame) out to `reach` m from its
-    head -- or from `origin`, its level frame -- else how it was kept, as
-    `_unseen` says it."""
+    holds its way (`ux`, `uy`, its stance's frame) out to where its walk
+    would stop, `walk` m on, from its head and its pelvis -- or from `origin`
+    and `pelvis`, its level frame -- else how it was kept, as `_unseen` says
+    it. A hand that held as the step began and holds nothing now forgets the
+    floor first (`lost_grip`: its lift dropped what it held)."""
     mi = self.mission
-    m = seen_before(mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, reach,
-                    mi.pose, mi.odo.corrected, float(self._d.time))
+    if any(not self.gripped(side) for side in self._step_grips):
+      self.lost_grip()
+    m = seen_before(mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, walk,
+                    mi.pose, mi.odo.corrected, float(self._d.time), pelvis)
     return None if m is None else {"by": "unseen", "m": m}
 
   def _past_look(self, walks, turn: float, remember: bool = True) -> bool:
@@ -1955,14 +2012,14 @@ class HumanoidBody(Body):
       return True
     c, s = math.cos(turn), math.sin(turn)
     ox, oy = self.mission.head_origin()
-    at = (c * ox - s * oy, s * ox + c * oy)
+    at, pelvis = (c * ox - s * oy, s * ox + c * oy), (0.0, 0.0)
     for a_, l_ in walks:
       n = math.hypot(a_, l_)
       wx, wy = (c * a_ - s * l_) / n, (s * a_ + c * l_) / n
       if (abs(math.atan2(l_, a_)) > STEP_VIEW_RAD
-          and self._remembered(wx, wy, n + STEP_V * STEP_STOP_S + STEP_WALL_M, at) is not None):
+          and self._remembered(wx, wy, n + STEP_V * STEP_STOP_S, at, pelvis) is not None):
         return True
-      at = (at[0] + n * wx, at[1] + n * wy)
+      at, pelvis = (at[0] + n * wx, at[1] + n * wy), (pelvis[0] + n * wx, pelvis[1] + n * wy)
     return False
 
   def _look_routine(self, over, wait: bool = True):

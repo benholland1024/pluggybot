@@ -211,8 +211,10 @@ ARMS_TOP_M = 0.03
 STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 #: WITH NO LIDAR A STEP PAST WHAT ITS LOOK SEES GOES OVER FLOOR ITS D435 SAW
 #: (#837; `FloorMemory`, `body.seen_before`): a cell's newest level frame
-#: counts this long, s, where its ray met or passed the cell's column, and
-#: `KNEE_S` where it met a point a step keeps off. MEASURED on the hand jobs'
+#: counts this long, s, where its ray met or passed the cell's column at the
+#: knees' height or under (`KNEE_Z`: from up close the D435 sees a counter's
+#: top alone, and its face met walking in stays met), and `KNEE_S` where it
+#: met a point a step keeps off. MEASURED on the hand jobs'
 #: tours: a sidestep needs floor seen 30-300 s before, walking in; at 120 s
 #: 15 of 47 stayed refused. ⚠ THAT LONG IT STEPS UNLOOKED ONTO FLOOR IT SAW
 #: FREE: what the world sets down there meanwhile is not sensed (a grip lost
@@ -220,11 +222,12 @@ STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 FLOOR_FREE_S = 300.0
 
 
-def seen_columns(pic: DepthPicture, q: np.ndarray) -> np.ndarray:
+def seen_columns(pic: DepthPicture, q: np.ndarray, top: float | None = None) -> np.ndarray:
   """Which floor cells `q` (n x 2, `pic`'s level frame, m) a ray of `pic`
   met or passed at some height, `STEP_SEEN_CELL_M` apart from `LOW_MIN_Z`
-  up to its camera, within `STEP_SEEN_TOL_M` and three sigmas -- the step's
-  reading (`body.unseen_along`). A pixel with no reading says nothing.
+  up to its camera -- or to `top`, m -- within `STEP_SEEN_TOL_M` and three
+  sigmas: the step's reading (`body.unseen_along`). A pixel with no reading
+  says nothing.
   ⚠ A FRAME'S FOLD ASKS ~12,000 COLUMNS (`FloorMemory.fold`; every height
   of every column in front asked at once cost it 90-180 ms): only a column
   whose bearing lies between its picture's corners' is framed, only its
@@ -235,7 +238,7 @@ def seen_columns(pic: DepthPicture, q: np.ndarray) -> np.ndarray:
   out = np.zeros(n, dtype=bool)
   if not n:
     return out
-  zs = np.arange(LOW_MIN_Z, float(pic.eye[2]) + 1e-9, STEP_SEEN_CELL_M)
+  zs = np.arange(LOW_MIN_Z, (float(pic.eye[2]) if top is None else top) + 1e-9, STEP_SEEN_CELL_M)
   rows, cols = pic.z.shape
   f = pic.focal
   left = _within_bearing(pic, q)
@@ -727,8 +730,9 @@ class FloorMemory:
   middles within `KNEE_M` of its pelvis, each by its newest level frame --
   `met` where that frame held a point in it at a height a step keeps off
   (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z`; those points kept, `pts`),
-  else free where a ray of it met or passed the cell's column
-  (`seen_columns`) -- and when (`t`); none older than it counts
+  else free where a ray of it met or passed the cell's column from
+  `LOW_MIN_Z` to `KNEE_Z` (`seen_columns`) -- seen only higher, a cell keeps
+  what it held -- and when (`t`); none older than it counts
   (`FLOOR_FREE_S`, met `KNEE_S`). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
   drivers) or a hand lost what it held (`Body.lost_grip`). What a step's
@@ -816,10 +820,12 @@ class FloorMemory:
     there = np.hypot(*(_cell_centres(new_keys) - (x, y)).T) <= KNEE_M
     new, met_keys = new[there], new_keys[there]
     # ...and the rest of the cells in reach whose column a ray met or passed
+    # from `LOW_MIN_Z` to `KNEE_Z`: seen only higher, a cell keeps its word
     ij = np.rint(np.array([x, y]) / STEP_SEEN_CELL_M).astype(np.int64) + _DISC
     mid = ij * STEP_SEEN_CELL_M
     dx, dy = mid[:, 0] - x, mid[:, 1] - y
-    seen = np.flatnonzero(seen_columns(pic, np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)))
+    seen = np.flatnonzero(seen_columns(pic, np.stack([c * dx + s * dy, c * dy - s * dx], axis=1),
+                                       top=KNEE_Z))
     free = _ij_keys(ij[seen[np.hypot(dx[seen], dy[seen]) <= KNEE_M]])
     # ...the newest word on each cell: the old points of a cell seen again go
     old = self.pts
