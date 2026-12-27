@@ -662,9 +662,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   at the part's figure it is `LOW_MIN_Z` for every point (one hit lays a
   wall: at the sheet's 0.01 single far-floor points shut a door) -- plus
   the IMU level's error over the point's range across the floor from the
-  eye (`LEVEL_ERR_RAD`: 0.2 deg while its belief and gyro say it holds
-  still, 1.0 deg otherwise, `_level_tan`; at the part every wall laid on
-  true floor needed that lift). ⚠ A ray still ends on its bearing's nearest
+  eye (`LEVEL_ERR_RAD`: 0.2 deg only while it holds still by `_quiet` --
+  the standing policy's legs, its last frame at most two periods back, its
+  belief's move and turn and every gyro axis under `STILL_V`/`STILL_W` --
+  and `STILL_AFTER_S` after `_settled`'s times and its last frame not
+  quiet, 1.0 deg otherwise, `_level_tan`; at the part every wall laid on
+  true floor needed that lift, and 2 s after moving no still frame erred
+  past 0.2). ⚠ A ray still ends on its bearing's nearest
   return from `LOW_MIN_Z` up: one under its wall floor ends it a cell's
   diagonal short, laying nothing (run on to the floor behind, it cleared a
   box laid from nearer) -- unless a wall point of that bearing lies a grid

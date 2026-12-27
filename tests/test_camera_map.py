@@ -13,8 +13,8 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.mission import (FAR_FLOOR_M2, FRESH_M, LEVEL_ERR_RAD, LOW_MAX_Z, LOW_MIN_Z, STILL_V, STILL_W,
-                                        TURN_M, wall_floor)
+from pluggybot.humanoid.mission import (DEPTH_PERIOD, FAR_FLOOR_M2, FRESH_M, LEVEL_ERR_RAD, LOW_MAX_Z, LOW_MIN_Z,
+                                        STILL_AFTER_S, STILL_V, STILL_W, TURN_M, wall_floor)
 from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.perception.depth import NOISE_K, SHEET_K, DepthFrame
@@ -38,21 +38,30 @@ def mi(cams):
   """Its mission on a blank map and layer, every wall's walk unknown and
   none gone, put back after."""
   m = cams.mission
-  saved = m.grid.grid.copy(), m.low.copy(), m.wall_walk.copy(), m.walked_m, m._walk_pose, m._walk_t
+  saved = m.grid.grid.copy(), m.low.copy(), m.wall_walk.copy(), m.walked_m, m._walk_pose, m._walk_t, m._unstill_t
   m.grid.grid[...] = 0.0
   m.low[...] = 0.0
   m.wall_walk[...] = -np.inf
-  m.walked_m, m._walk_pose, m._walk_t = 0.0, None, None
+  m.walked_m, m._walk_pose, m._walk_t, m._unstill_t = 0.0, None, None, -np.inf
   yield m
-  m.grid.grid[...], m.low[...], m.wall_walk[...], m.walked_m, m._walk_pose, m._walk_t = saved
+  m.grid.grid[...], m.low[...], m.wall_walk[...], m.walked_m, m._walk_pose, m._walk_t, m._unstill_t = saved
 
 
-def _hold(m, monkeypatch, moved: float = 0.0, t: float = 10.0) -> None:
-  """Its frame in hand at `t`, its walk last read 0.2 s before it `moved` m
-  from where it stands now: still by its own senses at 0 (`_level_tan`)."""
+def _hold(m, monkeypatch, moved: float = 0.0, t: float = 10.0, turned: float = 0.0, dt: float = DEPTH_PERIOD) -> None:
+  """Its frame in hand at `t`, its walk last read `dt` before it `moved` m
+  and `turned` rad from where it stands now, its gyro at zero: still by its
+  own senses at 0 (`_level_tan`), nothing having moved it since boot."""
   x, y, th = m.pose
   monkeypatch.setattr(m, "_frame_used_t", t)
-  m._walk_pose, m._walk_t = (x, y + moved, th), t - 0.2
+  monkeypatch.setattr(m.stand.trunk, "rate", np.zeros(3))
+  m._walk_pose, m._walk_t = (x, y + moved, th - turned), t - dt
+
+
+def _still(m) -> bool:
+  """Whether the frame in hand takes `LEVEL_ERR_RAD`'s still bound."""
+  tan = m._level_tan()
+  assert tan in (math.tan(LEVEL_ERR_RAD[0]), math.tan(LEVEL_ERR_RAD[1]))
+  return tan == math.tan(LEVEL_ERR_RAD[0])
 
 
 def _fan(lo: float, hi: float, z: float = 0.0, deg: float = 10.0, step: float = 0.02,
@@ -325,11 +334,12 @@ def test_the_walls_walks_ride_a_save():
   """What decides a doubting plan comes back with the map (`kept_state`)."""
   a, b = _body(), _body()
   a.mission.walked_m, a.mission._walk_pose = 7.5, (0.1, 0.2, 0.3)
-  a.mission._walk_t = 41.2
+  a.mission._walk_t, a.mission._unstill_t = 41.2, 40.6
   a.mission.wall_walk[10, 12] = 3.25
   state, arrays = a.mission.kept_state()
   assert b.mission.restore_kept(state, arrays)
   assert b.mission.walked_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3) and b.mission._walk_t == 41.2
+  assert b.mission._unstill_t == 40.6
   assert b.mission.wall_walk[10, 12] == 3.25 and np.isneginf(b.mission.wall_walk[0, 0])
 
 
@@ -595,10 +605,17 @@ def test_a_save_from_before_the_levels_error_comes_back_with_no_walk_time():
   a, b = _body(), _body()
   a.mission.walked_m, a.mission._walk_pose, a.mission._walk_t = 7.5, (0.1, 0.2, 0.3), 41.2
   state, arrays = a.mission.kept_state()
-  state["walk"] = state["walk"][:2]
-  b.mission._walk_t = 3.0
+  walk = state["walk"]
+  state["walk"] = walk[:2]
+  b.mission._walk_t, b.mission._unstill_t = 3.0, 2.0
   assert b.mission.restore_kept(state, arrays)
   assert b.mission.walked_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3) and b.mission._walk_t is None
+  assert b.mission._unstill_t == -math.inf
+  # ...and one from before its stillness's wait is still no sooner than that
+  # after its last frame
+  state["walk"] = walk[:3]
+  assert b.mission.restore_kept(state, arrays)
+  assert b.mission._walk_t == 41.2 and b.mission._unstill_t == 41.2
 
 
 def test_the_wall_floor_adds_the_levels_error_over_each_points_range_across_the_floor(mi, monkeypatch):
@@ -648,3 +665,87 @@ def test_floor_read_ten_cm_high_three_m_out_is_a_wall_only_while_it_holds_still(
     laid[moved] = bool(m.grid.grid[_cell(m, float(p[0, 0]), float(p[0, 1]))] > OCC_THRESH)
     assert m._walk_pose == m.pose and m._walk_t == 10.0
   assert laid == {0.0: True, 0.05: False}
+
+
+def test_the_still_bound_needs_the_standing_policys_legs(mi, monkeypatch):
+  """A frame on the walker's legs -- stepping on in place, a wait or a
+  back-off's end with no walk asked -- or the get-up's takes the moving
+  bound, however still its belief and gyro read (`_quiet`)."""
+  m = mi
+  _hold(m, monkeypatch)
+  assert _still(m)
+  for legs in ("walk", "getup"):
+    monkeypatch.setattr(m, "legs", legs)
+    assert not _still(m)
+
+
+def test_the_still_bound_waits_after_anything_moved_it_and_after_its_last_frame_not_still(mi, monkeypatch):
+  """`STILL_AFTER_S` after its last motion command, after anything else
+  moved it (`_settled`'s `_moved_t`: busy, a fall, a warp), and after its
+  last folded frame that was not still -- and never while busy or with a
+  fall `_settled` has not yet read: within 2 s of moving, 63 of 6,769
+  frames read still by speed and yaw erred over 0.2 deg."""
+  m = mi
+  t = 10.0
+  _hold(m, monkeypatch, t=t)
+  assert _still(m)
+  for name in ("last_motion_t", "_moved_t", "_unstill_t"):
+    with monkeypatch.context() as mp:
+      mp.setattr(m, name, t - 0.95 * STILL_AFTER_S)
+      assert not _still(m), name
+      mp.setattr(m, name, t - STILL_AFTER_S)
+      assert _still(m), name
+  with monkeypatch.context() as mp:
+    mp.setattr(m, "_busy", lambda still=False: True)
+    assert not _still(m)
+  with monkeypatch.context() as mp:
+    mp.setattr(m, "falls", m._falls_seen + 1)
+    assert not _still(m)
+  # ...a folded frame that was not still (here: it moved) starts the wait,
+  # one still frame after it does not
+  _hold(m, monkeypatch, moved=0.5, t=t)
+  m._fold_map(np.empty((0, 3)))
+  assert m._unstill_t == t
+  for after, still in ((DEPTH_PERIOD, False), (STILL_AFTER_S - 0.1, False), (STILL_AFTER_S, True)):
+    _hold(m, monkeypatch, t=t + after)
+    assert _still(m) == still, after
+    m._fold_map(np.empty((0, 3)))
+    assert m._unstill_t == t
+
+
+def test_a_frame_turned_on_the_spot_is_not_still(mi, monkeypatch):
+  """The belief's turn since its last frame counts: turned `STILL_W` a
+  second or more on the spot, a frame takes the moving bound, its gyro
+  reading zero at the fold's instant."""
+  m = mi
+  _hold(m, monkeypatch, turned=0.9 * STILL_W * DEPTH_PERIOD)
+  assert _still(m)
+  _hold(m, monkeypatch, turned=-1.1 * STILL_W * DEPTH_PERIOD)
+  assert not _still(m)
+
+
+def test_a_frame_after_a_gap_with_no_folded_frame_is_not_still(mi, monkeypatch):
+  """Its last frame more than two `DEPTH_PERIOD`s back, the speed it moved
+  at is an average over the gap: 0.8 m in 20 s reads under `STILL_V` and
+  is not still, nor is a frame after one missed with the belief unmoved."""
+  m = mi
+  _hold(m, monkeypatch, dt=2 * DEPTH_PERIOD)
+  assert _still(m)
+  _hold(m, monkeypatch, dt=2.5 * DEPTH_PERIOD)
+  assert not _still(m)
+  _hold(m, monkeypatch, moved=0.8, dt=20.0)
+  assert 0.8 < STILL_V * 20.0 and not _still(m)
+
+
+def test_the_still_bound_reads_the_gyro_on_all_three_axes(mi, monkeypatch):
+  """Its gyro under `STILL_W` on roll and pitch as well as yaw: one axis
+  over it takes the moving bound."""
+  m = mi
+  _hold(m, monkeypatch)
+  monkeypatch.setattr(m.stand.trunk, "rate", np.full(3, 0.9 * STILL_W))
+  assert _still(m)
+  for axis in range(3):
+    rate = np.zeros(3)
+    rate[axis] = -1.1 * STILL_W
+    monkeypatch.setattr(m.stand.trunk, "rate", rate)
+    assert not _still(m), axis

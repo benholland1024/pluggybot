@@ -159,14 +159,19 @@ FAR_FLOOR_M2 = depth.MAX_Z * walls.EYE_Z_M
 #: ...AND OVER IT THE LEVEL'S ERROR (#837's B55; `_level_tan`; SimNotes, "The
 #: D435 at its datasheet's error"): a point is a wall from that floor plus
 #: tan(eps) times its range across the floor from the eye, eps this, rad,
-#: while it holds still by its own senses (its belief moved under `STILL_V`
-#: m/s since its last frame, its gyro reads under `STILL_W` rad/s of yaw) and
-#: while it does not. MEASURED on 7 development flights at the part: the IMU
-#: level's error is 0.07/0.18/1.50 deg (p50/p99/max) still, 0.48/1.85/1.95
-#: walking, and all 768 walls laid on true floor needed its lift (laid
-#: turning 690 times of 880); 1.0 deg over every point stopped all 768.
+#: while it holds still by its own senses (`_level_tan`: on the standing
+#: policy's legs; since its last frame, at most two `DEPTH_PERIOD`s back,
+#: its belief moved under `STILL_V` m/s and turned under `STILL_W` rad/s;
+#: its gyro under `STILL_W` on all three axes; and `STILL_AFTER_S` since
+#: anything moved it and since its last frame that was not so) and while it
+#: does not. MEASURED on 7 development flights at the part: the IMU level's
+#: error is 0.07/0.18/1.50 deg (p50/p99/max) still, 0.48/1.85/1.95 walking,
+#: and all 768 walls laid on true floor needed its lift (laid turning 690
+#: times of 880); 1.0 deg over every point stopped all 768. ⚠ Still by speed
+#: and yaw alone, 63 of 6,769 frames erred over 0.2 deg, every one within 2 s
+#: of its last frame that was not (1.50 deg 0.8 s after); 2 s after, none.
 LEVEL_ERR_RAD = (math.radians(0.2), math.radians(1.0))
-STILL_V, STILL_W = 0.05, 0.1
+STILL_V, STILL_W, STILL_AFTER_S = 0.05, 0.1, 2.0
 #: A WALL ITS D435 LAID IS LAW WHILE THE BELIEF THAT LAID IT IS GOOD, AND
 #: EVIDENCE AFTER (#837; `_old_walls`, `optimistic.doubted_costs`): each wall
 #: cell keeps the walk at which a frame last hit it -- the belief's path plus
@@ -799,9 +804,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.low = np.zeros_like(self.grid.grid, dtype=np.float32)
     self._walls_t, self._walls_mask = None, None
     #: ...and with no LIDAR, the walk it has gone (`FRESH_M`), where and when
-    #: (its frame's time) it last read it, and the walk at which a frame last
+    #: (its frame's time) it last read it, the last frame's time at which it
+    #: did not hold still (`_level_tan`), and the walk at which a frame last
     #: hit each cell
     self.walked_m, self._walk_pose, self._walk_t = 0.0, None, None
+    self._unstill_t = -math.inf
     self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
@@ -1806,7 +1813,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       kept["sensors"] = self.sensors
       # ...and the walk at which its D435 last hit each wall, which decides a
       # doubting plan (`FRESH_M`)
-      kept["walk"] = [self.walked_m, None if self._walk_pose is None else list(self._walk_pose), self._walk_t]
+      kept["walk"] = [self.walked_m, None if self._walk_pose is None else list(self._walk_pose), self._walk_t,
+                      self._unstill_t]
       state[1]["wallWalk"] = self.wall_walk
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
@@ -1924,11 +1932,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       u = state.get("unnamed")
       self.unnamed_seen = None if u is None else (float(u[0]), [(float(x), float(y)) for x, y in u[1]])
       # ...a save from before the level's error knows no time: its first
-      # frame is not still (`_level_tan`)
+      # frame is not still (`_level_tan`); one from before its stillness's
+      # wait, still no sooner than that after its last frame
       walk, pose, *when = state.get("walk", [0.0, None])
       self.walked_m = float(walk)
       self._walk_pose = None if pose is None else tuple(float(v) for v in pose)
       self._walk_t = float(when[0]) if when and when[0] is not None else None
+      self._unstill_t = (float(when[1]) if len(when) > 1
+                         else -math.inf if self._walk_t is None else self._walk_t)
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
@@ -2530,11 +2541,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     its eye, `MAP_BIN_RAD`'s rule -- each cell a hit lands in stamped with
     the walk it has gone (`FRESH_M`)."""
     x, y, th = self.pose
-    level_tan = self._level_tan()
+    quiet = self._quiet()
+    level_tan = self._level_tan(quiet)
     if self._walk_pose is not None:
       px, py, pth = self._walk_pose
       self.walked_m += math.hypot(x - px, y - py) + TURN_M * abs(math.remainder(th - pth, math.tau))
     self._walk_pose, self._walk_t = (x, y, th), float(self._frame_used_t)
+    if not quiet:
+      self._unstill_t = self._walk_t
     # ...nothing laid while a placing window is open (`_placing_step`): laid
     # at a belief the get-up moved, every wall it sees goes in twice
     if not len(points) or not self.maps() or self.placing is not None:
@@ -2592,16 +2606,34 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     tan = self._level_tan() if level_tan is None else level_tan
     return floor + tan * np.hypot(points[:, 0] - ex, points[:, 1] - ey)
 
-  def _level_tan(self) -> float:
-    """tan of the bound on its level's error for the frame in hand
-    (`LEVEL_ERR_RAD`): still by its own senses -- its belief moved under
-    `STILL_V` since the frame it last read its walk at, and its gyro reads
-    under `STILL_W` of yaw -- or not (its first frame is not)."""
+  def _quiet(self) -> bool:
+    """The frame in hand holds still by its own senses (`LEVEL_ERR_RAD`): its
+    legs the standing policy's; the frame it last read its walk at at most
+    two `DEPTH_PERIOD`s back (a gap is not still; its first frame is not),
+    and since it its belief moved under `STILL_V` and turned under `STILL_W`
+    a second; its gyro under `STILL_W` on each axis."""
     prev, t0 = self._walk_pose, self._walk_t
-    dt = float(self._frame_used_t) - t0 if t0 is not None else 0.0
-    x, y, _ = self.pose
-    still = (prev is not None and dt > 0 and math.hypot(x - prev[0], y - prev[1]) < STILL_V * dt
-             and abs(float(self.stand.trunk.rate[2])) < STILL_W)
+    if self.legs != "stand" or prev is None or t0 is None:
+      return False
+    dt = float(self._frame_used_t) - t0
+    if not 0.0 < dt <= 2.0 * DEPTH_PERIOD + 1e-6:
+      return False
+    x, y, th = self.pose
+    return (math.hypot(x - prev[0], y - prev[1]) < STILL_V * dt
+            and abs(math.remainder(th - prev[2], math.tau)) < STILL_W * dt
+            and bool((np.abs(self.stand.trunk.rate) < STILL_W).all()))
+
+  def _level_tan(self, quiet: bool | None = None) -> float:
+    """tan of the bound on its level's error for the frame in hand
+    (`LEVEL_ERR_RAD`): still where it is `quiet` (none: `_quiet` now), not
+    busy, and `STILL_AFTER_S` since anything moved it (`_settled`'s times: a
+    motion command, busy, a fall, a warp) and since its last frame that was
+    not quiet; else not."""
+    t = float(self._frame_used_t)
+    if not (self._quiet() if quiet is None else quiet):
+      return math.tan(LEVEL_ERR_RAD[1])
+    since = max(self.last_motion_t, self._moved_t, self._unstill_t)
+    still = (not self._busy(still=True) and self.falls == self._falls_seen and t - since >= STILL_AFTER_S)
     return math.tan(LEVEL_ERR_RAD[0 if still else 1])
 
   def _eye_axis(self) -> tuple[np.ndarray, np.ndarray]:

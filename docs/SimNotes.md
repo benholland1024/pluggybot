@@ -17945,10 +17945,19 @@ on true floor needed that lift, 690 of 880 such lays came while turning, and
 under `bias-` there were 5.7 times as many (`b55-d435/tilt/`). So a point is
 a wall only from its wall floor plus tan(eps) times its range across the
 floor from the eye, eps 0.2 deg while the robot holds still by its own
-senses (its belief moved under 0.05 m/s since its last frame and its gyro
-reads under 0.1 rad/s of yaw) and 1.0 deg otherwise (`LEVEL_ERR_RAD`,
-`_level_tan`): from 9.0 to 13.2 cm 3 m across the floor, 8.7 to 11.5 at 2 m.
-The bound is a fixed number measured offline; at run time the rule reads the
+senses and 1.0 deg otherwise (`LEVEL_ERR_RAD`, `_level_tan`): from 9.0 to
+13.2 cm 3 m across the floor, 8.7 to 11.5 at 2 m. Still means the standing
+policy has the legs (the walker steps on in place through a wait), its last
+frame was at most two periods back (over a gap the speed is an average: 0.8
+m in 20 s reads slow), since it the belief moved under 0.05 m/s and turned
+under 0.1 rad/s (a turn on the spot can read no yaw at one sample), the
+gyro reads under 0.1 rad/s on all three axes, and 2 s have passed since a
+motion command, anything else that moved it (a hand out, a fall, a warp:
+the heading hold's own times) and its last frame that was not still. Still
+by speed and yaw alone, 63 of 6,769 frames at the part erred over 0.2 deg
+(69 of 6,548 at `bias-`), every one within 2 s of its last frame that was
+not; with the 2 s, none (`b62-leave/count/still_err_b.py`). The bound is a
+fixed number measured offline; at run time the rule reads the legs, the
 belief and the gyro alone. The part's figure now has unsure returns too, and
 a bearing whose nearest return is unsure ends on its nearest wall point when
 that lies a grid cell or less behind: before, a wall's own base read under
