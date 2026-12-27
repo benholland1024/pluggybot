@@ -1179,9 +1179,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     capture (`seen`): a re-placing accepted moves the belief by what it found
     of the camera then, the heading left to its walls -- a `relocated`
     belief event (the LIDAR's word, `by` views), a placing window closed --
-    and the map stays as laid (`MOVE_MAX_M`; an open window's own width)."""
+    and the map stays as laid (`MOVE_MAX_M` and the legs' drift; an open
+    window's own width)."""
     bound = pviews.MOVE_MAX_M if self.placing is None else max(pviews.MOVE_MAX_M, self.placing.half_m)
-    entry = self.placer.got(frames.images, seen, bound)
+    entry = self.placer.got(frames.images, seen, bound, window=self.placing is not None)
     entry["t"] = round(float(frames.t), 3)
     entry["truth"] = [round(v, 4) for v in self.true_pose()]
     move = entry.pop("move", None)

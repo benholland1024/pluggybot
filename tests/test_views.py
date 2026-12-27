@@ -64,10 +64,12 @@ def _seen(x=0.0, y=0.0, heading_deg=0.0, walk=0.0):
   return V.Seen(V.cam_R([math.cos(a), math.sin(a), 0.0], [0, 0, 1.0]), np.array([x, y, 1.4]), (x, y, a), walk)
 
 
-def _answer(pl, monkeypatch, best, why="ok"):
+def _answer(pl, monkeypatch, best, why="ok", walk=60.0, **got):
+  """The placer's answer to a query whose camera stood `walk` m from a
+  placing (the matched view's anchor 0: the gap)."""
   monkeypatch.setattr(pl.memory, "place", lambda g, lens, at, z, pitch, before=math.inf: (best, why, [best]))
   pl.asked = ("query", 0.0, 0, 0)
-  return pl.got({"L": np.zeros((4, 4, 3), np.uint8)}, _seen())
+  return pl.got({"L": np.zeros((4, 4, 3), np.uint8)}, _seen(walk=walk), **got)
 
 
 def test_a_re_placing_moves_the_belief_by_what_it_found_unless_it_turns_or_jumps_too_far(monkeypatch):
@@ -85,6 +87,27 @@ def test_a_re_placing_moves_the_belief_by_what_it_found_unless_it_turns_or_jumps
   assert pl.next_query == pytest.approx(pl.walk + V.QUERY_M)
 
 
+@pytest.mark.parametrize("move_m, gap_m, verdict", [
+  (0.40, 52.0, "far"),    # past 0.75 % of the gap: more than the legs can have drifted (laps draw 0's wrong one)
+  (0.40, 60.0, "ok"),     # ...under it
+  (0.24, 12.0, "ok"),     # ...and never refused under the floor, however short the gap
+])
+def test_a_re_placing_moving_it_further_than_the_legs_drift_since_its_view_is_refused(monkeypatch, move_m, gap_m,
+                                                                                         verdict):
+  e = _answer(_placer(), monkeypatch, _try(_view(0.0, 0.0, 0.0), 40, 4, move_m, 0.0, 0.0), walk=gap_m)
+  assert e["why"] == verdict and ("move" in e) == (verdict == "ok")
+
+
+def test_in_a_placing_window_its_own_width_bounds_a_re_placing_as_before(monkeypatch):
+  v = _view(0.0, 0.0, 0.0)
+  e = _answer(_placer(), monkeypatch, _try(v, 40, 4, 0.40, 0.0, 0.0), walk=12.0, bound_m=0.5, window=True)
+  assert e["why"] == "ok" and e["move"] == pytest.approx([0.40, 0.0])
+  e = _answer(_placer(), monkeypatch, _try(v, 40, 4, 0.55, 0.0, 0.0), walk=12.0, bound_m=0.5, window=True)
+  assert e["why"] == "far"
+  e = _answer(_placer(), monkeypatch, _try(v, 40, 4, 0.75, 0.0, 0.0), walk=12.0, bound_m=0.8, window=True)
+  assert e["why"] == "ok"
+
+
 def test_a_picture_queried_and_laid_lays_its_view_where_the_query_put_the_camera(monkeypatch):
   pl = _placer()
   monkeypatch.setattr(pl.memory, "place", lambda g, lens, at, z, pitch, before=math.inf: (best, "ok", [best]))
@@ -92,7 +115,7 @@ def test_a_picture_queried_and_laid_lays_its_view_where_the_query_put_the_camera
   laid = []
   monkeypatch.setattr(V, "lay", lambda L, R, lens, Rwc, pwc, t, walked, anchor=0.0: laid.append(pwc) or _view(0, 0, 0))
   pl.asked = ("both", 0.0, 0, 0)
-  e = pl.got({"L": np.zeros((4, 4, 3), np.uint8), "R": np.zeros((4, 4, 3), np.uint8)}, _seen())
+  e = pl.got({"L": np.zeros((4, 4, 3), np.uint8), "R": np.zeros((4, 4, 3), np.uint8)}, _seen(walk=60.0))
   assert e["move"] == pytest.approx([0.3, -0.2]) and laid[0] == pytest.approx([0.3, -0.2, 1.4])
 
 
@@ -482,13 +505,26 @@ def test_an_accepted_re_placing_moves_the_belief_not_its_heading_and_says_so(cam
   mi.placing = types.SimpleNamespace(half_m=0.4, fixed=[])
   closed = []
   monkeypatch.setattr(mi, "_close_placing", closed.append)
-  monkeypatch.setattr(mi.placer, "got", lambda images, seen, bound: {
+  monkeypatch.setattr(mi.placer, "got", lambda images, seen, bound, window=False: {
     "kind": "query", "why": "ok", "n": 40, "cells": 5, "moveM": 0.25, "move": [0.2, -0.15]})
   mi._views_got(eye_frames.Frames(t=0.5, images={}, renderer="fake"), _seen())
   assert mi.pose == pytest.approx((x + 0.2, y - 0.15, th))
   ev = mi.belief_events[-1]
   assert ev["why"] == "relocated" and ev["by"] == "views" and ev["inliers"] == 40
   assert closed == ["views"] and mi.views_log[-1]["accepted"]
+
+
+def test_only_an_open_placing_window_lifts_the_legs_drift_bound(camera_head, monkeypatch):
+  mi = camera_head.mission
+  asked = []
+  monkeypatch.setattr(mi.placer, "got", lambda images, seen, bound, window=False:
+                      asked.append((bound, window)) or {"kind": "query", "why": "far"})
+  frames = eye_frames.Frames(t=0.5, images={}, renderer="fake")
+  mi.placing = types.SimpleNamespace(half_m=0.8, fixed=[])
+  mi._views_got(frames, _seen())
+  mi.placing = None
+  mi._views_got(frames, _seen())
+  assert asked == [(0.8, True), (V.MOVE_MAX_M, False)]
 
 
 def test_an_ask_whose_pose_is_gone_is_dropped_and_moves_nothing(camera_head, monkeypatch):

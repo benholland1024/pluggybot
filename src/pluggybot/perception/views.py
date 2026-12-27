@@ -332,6 +332,19 @@ class Memory:
 #: re-placing never moves the belief further than a dock's kept fix may,
 #: `humanoid.body.KEEP_FIX_MAX_M`).
 MOVE_MAX_M = 0.5
+#: ...and, outside a placing window, one that moves it further than the legs
+#: can have drifted since the matched view was laid: `DRIFT_SHARE` of the
+#: anchor gap (the query's anchor less the view's), never under
+#: `MOVE_FLOOR_M` (`move_bound`). FITTED (C79) on the 67 asks of two
+#: two-lap flights and six walks that passed the count gate: it refuses all
+#: 11 wrong ones and 1 of 56 right ones. Thin margins: the largest right move
+#: under the floor is 14 mm short of it, the smallest wrong one over its
+#: bound 16 mm past it, the one wrong re-placing accepted (laps draw 0,
+#: 605 s) 55 mm past its bound. The share lies inside the legs' own drift
+#: (0.27 % to about 1.5 % of the walk), so a right correction after slow
+#: walking, where they drift most, can be refused.
+MOVE_FLOOR_M = 0.25
+DRIFT_SHARE = 0.0075
 #: ...and one whose camera looks further than this off the heading the
 #: robot holds (its walls' and gyro's) is refused (`turned`): C75's dry run
 #: on C69's luca, every wrong answer 4.3-10.5 deg off, every right one under
@@ -344,6 +357,14 @@ JUMP_M = 0.05
 ASK_WAIT_S = 2.0
 #: An instrument's log of every lay and query, kept this long.
 LOG_KEPT = 4000
+
+
+def move_bound(bound_m: float, gap_m: float, window: bool) -> float:
+  """The furthest a re-placing may move the belief, m: `bound_m` in a
+  placing window, outside one no further than the legs' drift over the
+  anchor gap (`DRIFT_SHARE`, `MOVE_FLOOR_M`; an infinite gap, the belief
+  unplaced since a fall, leaves `bound_m`)."""
+  return bound_m if window else min(bound_m, max(MOVE_FLOOR_M, DRIFT_SHARE * gap_m))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -498,10 +519,13 @@ class Placer:
     self.asked, self.seen = None, {}
     self._count("dropped")
 
-  def got(self, images: dict, seen: Seen, bound_m: float = MOVE_MAX_M) -> dict:
+  def got(self, images: dict, seen: Seen, bound_m: float = MOVE_MAX_M, window: bool = False) -> dict:
     """A delivered ask, its pictures taken where `seen` says: a query's
     verdict and, accepted, the move its camera gives the body (`move`, x and
-    y: the heading is the walls'), and a lay's view. The entry for the log."""
+    y: the heading is the walls'), and a lay's view. A move past
+    `move_bound` is refused (`far`): `bound_m` in a placing window
+    (`window`), the legs' drift since the matched view outside one. The
+    entry for the log."""
     kind = self.asked[0]
     self.asked, self.seen = None, {}
     at = planar(seen.R, seen.p)
@@ -526,7 +550,7 @@ class Placer:
                      viewWalk=round(best.view.walked, 3), viewAnchorM=round(best.view.anchor, 3))
         if why == "ok" and turn > TURN_MAX_DEG:
           why = entry["why"] = "turned"
-        elif why == "ok" and math.hypot(*move) > bound_m:
+        elif why == "ok" and math.hypot(*move) > move_bound(bound_m, anchor - best.view.anchor, window):
           why = entry["why"] = "far"
         if why == "ok":
           entry["move"] = [float(move[0]), float(move[1])]
