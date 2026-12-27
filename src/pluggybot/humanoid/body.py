@@ -273,7 +273,10 @@ STEP_LEVEL_WAIT_S = 2.0
 #: refusal after the turn (log entry 350), and 0.0 s after every withdraw.
 HANDS_HOME_DUE_S, HAND_OVER_DUE_S = 0.0, 1.68
 #: ...the arm phases whose hand-over was measured (log entry 360's RD11.1):
-#: `hold`, where a pull ends (all 32 walks') and a reach that got there. Every
+#: `hold`, where a pull ends (all 32 walks') and a reach that got there --
+#: with its jaws shut, as all 32 were (log entry 372's RD11.2): one open
+#: (`Gripper.opened`) lets go of nothing (`let_go_routine`) and goes home
+#: `GRIP_S` sooner than any measured, so it adds none. Every
 #: other phase adds none: an arm drawn in to its rest (#798) or left held
 #: (`Reach.HELD_S`) was never measured and may go home in far less, and
 #: counted, a walk that would have gone is refused (log entry 339's shelf
@@ -1889,7 +1892,8 @@ class HumanoidBody(Body):
         # pose, its turn's least, a split step's earlier walks'), never as of its
         # patience's end -- a walk begun later asks again as it begins
         back_in = way_in and self._back_the_way_in(walks, turn)
-        handing = mi.legs != "walk" and any(p in HAND_OVER_PHASES for p in mi.reach.phase.values())
+        handing = mi.legs != "walk" and any(p in HAND_OVER_PHASES and not mi.reach.grippers[s].opened()
+                                            for s, p in mi.reach.phase.items())
         due = judged + (HAND_OVER_DUE_S if handing else HANDS_HOME_DUE_S) + _turn_s(turn)
         if not back_in and self._past_look(walks, turn, remember=not way_in, now=due):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,

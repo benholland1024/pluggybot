@@ -1841,6 +1841,28 @@ def test_only_an_arm_holding_at_its_pose_is_asked_as_of_its_measured_hand_over(b
   assert asked == [pytest.approx(t + later, abs=1e-9)], (arm, asked)
 
 
+@pytest.mark.parametrize("jaws_open, later", ((True, HANDS_HOME_DUE_S), (False, HAND_OVER_DUE_S)))
+def test_an_arm_holding_with_its_jaws_open_adds_no_hand_over(bare, monkeypatch, jaws_open, later):
+  """THE HAND-OVER ONLY WITH THE JAWS SHUT (log entry 372's RD11.2): every
+  measured hand-over came after a pull, its jaws shut on the handle, and
+  `let_go_routine` spent `GRIP_S` opening them; an arm that got to its pose
+  with its jaws open (`Gripper.opened`) lets go of nothing and goes home a
+  grip's time sooner than any measured, so its step adds none -- counted,
+  the check asked 0.6 s after its walk could begin."""
+  b = bare
+  mi = b.mission
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  asked = []
+  monkeypatch.setattr(b, "_past_look", lambda walks, turn, remember=True, now=None: asked.append(now) or True)
+  monkeypatch.setitem(mi.reach.phase, "right", "hold")
+  monkeypatch.setattr(mi.reach.grippers["right"], "opened", lambda: jaws_open)
+  t = float(b._d.time)
+  rep = b.run(b.step_routine(0.0, 0.2, 0.0))
+  assert rep["keptOff"] == {"by": "unseen"} and float(b._d.time) == t, rep
+  assert asked == [pytest.approx(t + later, abs=1e-9)], (jaws_open, asked)
+
+
 def test_an_arm_drawing_in_to_its_rest_adds_no_hand_over(bare, monkeypatch):
   """AN ARM DRAWN IN (#798; log entry 360's RD11.1 (a)): one on its way to
   the rest a push drew it in to (`Reach.drawing`, its phase `rest`) adds no

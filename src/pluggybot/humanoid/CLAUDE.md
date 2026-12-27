@@ -588,8 +588,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`_remembered(t=)`: floor aging past the window mid-turn refused it), a met
   cell not known low as of the walk (`now`, log entry 331) -- and at the
   check as of when each walk is expected to begin, erring short (log entry
-  351's RD11: the legs' hand-over only where an arm holds at its pose,
-  `HAND_OVER_PHASES`, `HAND_OVER_DUE_S`, else `HANDS_HOME_DUE_S` -- never an
+  351's RD11: the legs' hand-over only where an arm holds at its pose with
+  its jaws shut, `HAND_OVER_PHASES`, `HAND_OVER_DUE_S` (log entry 372: open,
+  it lets go of nothing and goes home sooner), else `HANDS_HOME_DUE_S` -- never an
   arm drawn in or left held, unmeasured (log entry 360) -- plus its turn's least,
   `_turn_s`, plus a split step's earlier walks', `_walk_s`; log entry 345:
   asked as of the step's patience, a sidestep whose walk began at once was
