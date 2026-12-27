@@ -233,14 +233,20 @@ FLOOR_FREE_S = 300.0
 #: `KNEE_M` up to 7.4). A frame writes out to this too: written to `KNEE_M`
 #: alone, the shelf's carry asked floor its D435 saw only 1.50-1.55 m off.
 FLOOR_KEEP_M = 2.0
+#: ...but past `KNEE_M` a frame writes a cell free only where a ray met or
+#: passed its column at this many of its lowest heights in view: asked at
+#: every height, the columns hidden behind the shop's shelf took a fold from
+#: 6.6 to 11.6 ms on `shelf checkout 1` (log entry 327).
+FLOOR_RING_LOW = 3
 
 
-def seen_columns(pic: DepthPicture, q: np.ndarray, top: float | None = None) -> np.ndarray:
+def seen_columns(pic: DepthPicture, q: np.ndarray, top: float | None = None,
+                 lowest: int | None = None) -> np.ndarray:
   """Which floor cells `q` (n x 2, `pic`'s level frame, m) a ray of `pic`
   met or passed at some height, `STEP_SEEN_CELL_M` apart from `LOW_MIN_Z`
-  up to its camera -- or to `top`, m -- within `STEP_SEEN_TOL_M` and three
-  sigmas: the step's reading (`body.unseen_along`). A pixel with no reading
-  says nothing.
+  up to its camera -- or to `top`, m; of those in view only the `lowest`
+  where given -- within `STEP_SEEN_TOL_M` and three sigmas: the step's
+  reading (`body.unseen_along`). A pixel with no reading says nothing.
   ⚠ A FRAME'S FOLD ASKS ~20,600 COLUMNS (`FloorMemory.fold`; every height
   of every column in front asked at once cost it 90-180 ms): only a column
   whose bearing lies between its picture's corners' is framed, only its
@@ -283,7 +289,7 @@ def seen_columns(pic: DepthPicture, q: np.ndarray, top: float | None = None) -> 
   framed[1:-1, 1:-1] = pic.z
   framed = framed.ravel()
   # ...the lowest height; the next two; the rest
-  first = np.arange(len(zs))
+  first = np.arange(len(zs))[:lowest]
   for ask in (first[:1], first[1:3], first[3:]):
     if not len(left) or not len(ask):
       break
@@ -752,7 +758,8 @@ class FloorMemory:
   `met` where that frame held a point in it at a height a step keeps off
   (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z`; those points kept, `pts`),
   else free where a ray of it met or passed the cell's column at any height
-  (`seen_columns`) -- a cell that holds a met word, counting or not, only
+  (`seen_columns`; past `KNEE_M` only at its `FLOOR_RING_LOW` lowest in
+  view) -- a cell that holds a met word, counting or not, only
   from `LOW_MIN_Z` to `KNEE_Z`: seen only higher, it stays met at its own
   age -- and when (`t`); none older than it counts
   (`FLOOR_FREE_S`, met `KNEE_S`). Forgotten where the belief jumps
@@ -843,15 +850,20 @@ class FloorMemory:
     there = np.hypot(*(_cell_centres(new_keys) - (x, y)).T) <= FLOOR_KEEP_M
     new, met_keys = new[there], new_keys[there]
     # ...and the rest of the cells in reach whose column a ray met or passed
-    # at any height -- but a cell holding a met word, counting or not, only
-    # where one did from `LOW_MIN_Z` to `KNEE_Z`: a counter's face seen from
-    # over its top stays met
+    # at any height (past `KNEE_M` at its lowest in view, `FLOOR_RING_LOW`)
+    # -- but a cell holding a met word, counting or not, only where one did
+    # from `LOW_MIN_Z` to `KNEE_Z`: a counter's face seen from over its top
+    # stays met
     ij = np.rint(np.array([x, y]) / STEP_SEEN_CELL_M).astype(np.int64) + _DISC
     mid = ij * STEP_SEEN_CELL_M
     dx, dy = mid[:, 0] - x, mid[:, 1] - y
     q = np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
-    seen = np.flatnonzero(seen_columns(pic, q))
-    seen = seen[np.hypot(dx[seen], dy[seen]) <= FLOOR_KEEP_M]
+    r = np.hypot(dx, dy)
+    near, ring = r <= KNEE_M, (r > KNEE_M) & (r <= FLOOR_KEEP_M)
+    seen = np.zeros(len(q), dtype=bool)
+    seen[near] = seen_columns(pic, q[near])
+    seen[ring] = seen_columns(pic, q[ring], lowest=FLOOR_RING_LOW)
+    seen = np.flatnonzero(seen)
     free = _ij_keys(ij[seen])
     at = _ring_at(free)
     ask = np.flatnonzero((self._key[at] == free) & self._met[at])

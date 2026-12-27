@@ -18,8 +18,8 @@ from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.body import (STEP_LEVEL_WAIT_S, STEP_LOW_M, STEP_NEARER_M, STEP_OWN_M,
                                      STEP_SEEN_HALF_M, STEP_STOP_S, STEP_V, STEP_VIEW_RAD, STEP_WALL_M,
                                      seen_before)
-from pluggybot.humanoid.mission import (_DISC, FLOOR_FREE_S, FLOOR_KEEP_M, KNEE_JUMP_M, KNEE_JUMP_RAD, KNEE_M,
-                                        KNEE_S, KNEE_Z, LOW_MIN_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M,
+from pluggybot.humanoid.mission import (_DISC, FLOOR_FREE_S, FLOOR_KEEP_M, FLOOR_RING_LOW, KNEE_JUMP_M, KNEE_JUMP_RAD,
+                                        KNEE_M, KNEE_S, KNEE_Z, LOW_MIN_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M,
                                         FloorMemory, _cell_centres, _cell_keys, _ring_at, seen_columns)
 from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, DepthPicture
 from pluggybot.procedure import steps
@@ -320,6 +320,56 @@ def test_a_fold_writes_the_floor_it_saw_out_to_its_reach_and_none_past():
   assert ring.sum() > 500 and far.sum() > 50, "premise: floor seen 1.6-1.9 m and 2.1 m off"
   assert all(word.get(int(k)) is False for k in _cell_keys(q[ring]))
   assert not any(int(k) in word for k in _cell_keys(q[far]))
+
+
+#: The lowest heights of a column a fold asks past `KNEE_M`, floor in view.
+RING_TOP = LOW_MIN_Z + (FLOOR_RING_LOW - 1) * CELL
+
+
+def _words(pic) -> dict[int, bool]:
+  mem = FloorMemory()
+  mem.fold(pic, 0.0, POSE, POSE)
+  return {int(k): bool(m) for k, m in zip(mem.keys, mem.met)}
+
+
+def test_past_the_knees_floor_a_low_box_hides_is_not_written_though_a_ray_passed_higher():
+  """PAST `KNEE_M` A FRAME WRITES A CELL FREE ONLY WHERE A RAY MET OR PASSED
+  ITS COLUMN AT ITS `FLOOR_RING_LOW` LOWEST HEIGHTS IN VIEW (log entry 327:
+  asked at every height, the columns hidden behind the shop's shelf cost the
+  fold most of its time): behind a box 0.5 m high across the way, floor 1.5-2.0
+  m off that it hides, seen only higher, is not written; the same floor
+  1.3-1.5 m off is written free, as before."""
+  pic = _counter_picture(1.2, 0.5, deep=0.05)
+  ij = np.array([(i, j) for i in range(-82, 83) for j in range(-82, 83)])
+  q = ij * CELL
+  r = np.hypot(*q.T)
+  hidden = seen_columns(pic, q) & ~seen_columns(pic, q, top=RING_TOP)
+  ring, near = hidden & (r > KNEE_M) & (r <= FLOOR_KEEP_M), hidden & (r > 1.3) & (r <= KNEE_M)
+  assert ring.sum() > 100 and near.sum() > 50, "premise: floor behind the box seen only higher"
+  word = _words(pic)
+  assert not any(int(k) in word for k in _cell_keys(q[ring]))
+  assert all(word.get(int(k)) is False for k in _cell_keys(q[near]))
+
+
+def test_past_the_knees_a_cell_is_written_by_its_three_lowest_heights_in_view():
+  """...THE LOWEST THREE, NOT THE LOWEST ONE: on a bare floor, a cell 1.75 m
+  off whose lowest height's pixel reads nothing is written free by the next
+  two; one whose three lowest heights' pixels read nothing is not, though a
+  ray passed it higher; within `KNEE_M` such a cell is written free."""
+  bare = _picture()
+  zs = np.arange(LOW_MIN_Z, EYE[2], CELL)
+  cells = ((1.75, -0.3, 1), (1.75, 0.3, FLOOR_RING_LOW), (1.4, 0.3, FLOOR_RING_LOW))
+  drop = np.zeros(SIZE, dtype=bool)
+  for x, y, n in cells:
+    p = np.rint(bare.project(np.column_stack([np.full(len(zs), x), np.full(len(zs), y), zs]))).astype(int)
+    drop[p[:n, 0], p[:n, 1]] = True
+  pic = _picture(drop=drop)
+  xy = np.array([c[:2] for c in cells])
+  assert list(seen_columns(pic, xy, top=LOW_MIN_Z)) == [False] * 3, "premise: the lowest reads nothing"
+  assert list(seen_columns(pic, xy, top=RING_TOP)) == [True, False, False], "premise"
+  assert seen_columns(pic, xy).all(), "premise: each passed higher"
+  word = _words(pic)
+  assert [word.get(int(k)) for k in _cell_keys(xy)] == [False, None, False]
 
 
 def test_the_memory_holds_floor_within_reach_and_a_jump_forgets_it():
