@@ -246,7 +246,9 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
     reached = [p for p in unmapped if inside(p[0], p[1])
                and (walk is None or math.isfinite(walk(p[0], p[1])))]
     own_in = [p for p in own if inside(p[0], p[1])]
-    edge = [open_edge is not None and not p[2] and open_edge(p[0], p[1]) for p in own_in]
+    # ...an open edge no walk reaches stays with the rest of its floor inside
+    edge = [open_edge is not None and not p[2] and open_edge(p[0], p[1])
+            and (walk is None or math.isfinite(walk(p[0], p[1]))) for p in own_in]
     tiers = [reached, [p for p, e in zip(own_in, edge) if e],
              [p for p, e in zip(own_in, edge) if not e],
              [p for p in unmapped if inside(p[0], p[1]) and p not in reached],
@@ -299,20 +301,21 @@ def building(solid: np.ndarray, resolution: float, origin: tuple[float, float],
   ids, counts = np.unique(met, return_counts=True)
   if counts.max() < BUILDING_RAYS_MIN:
     return None
-  cy, cx = np.nonzero(solid & (pieces == ids[counts.argmax()]))
+  piece = pieces == ids[counts.argmax()]
+  cy, cx = np.nonzero(solid & piece)
   rect = _rectangle(np.column_stack([origin[0] + (cx + 0.5) * resolution,
                                      origin[1] + (cy + 0.5) * resolution]))
   if rect is None:
     return None
-  return Building(rect, joined, resolution, origin)
+  return Building(rect, piece, resolution, origin)
 
 
 class Building:
   """The building round an address, as its own map holds it (`building`):
-  its rectangle `rect` (`_rectangle`'s), and the map's solid cells joined
-  across every gap under `DOOR_M` (`joined`, [iy, ix], `resolution` m a
-  cell, cell (0, 0)'s corner at `origin`). Called with (x, y): is it
-  `INSIDE_M` or more within the rectangle?"""
+  its rectangle `rect` (`_rectangle`'s), and its walls: its own piece of
+  the map's solid cells joined across every gap under `DOOR_M` (`joined`,
+  [iy, ix], `resolution` m a cell, cell (0, 0)'s corner at `origin`).
+  Called with (x, y): is it `INSIDE_M` or more within the rectangle?"""
 
   def __init__(self, rect: tuple[float, ...], joined: np.ndarray, resolution: float,
                origin: tuple[float, float]) -> None:
@@ -338,9 +341,10 @@ class Building:
 
   def open_edge(self, x: float, y: float) -> bool:
     """Is (x, y) an OPEN EDGE: within `SEARCH_STEP_M` of a side of the
-    rectangle, inside it along that side's normal, with none of the joined
-    walls on the straight line from it to that side (sampled every half
-    cell, both ends too)? A side the map holds a wall along is shut.
+    rectangle, inside it along that side's normal, with none of the
+    building's walls on the straight line from it to that side (sampled
+    every half cell, both ends too)? A side the map holds a wall along is
+    shut; a table standing free of the walls shuts nothing.
 
     ⚠ JOINED, NEVER THE BARE CELLS: the depth camera leaves holes 0.15-0.95
     m wide in a wall it saw, and through them 153-178 of the

@@ -1436,35 +1436,36 @@ def test_with_no_lidar_its_open_edges_come_right_after_its_unmapped_lattice_insi
   """#837's order (`next_viewpoint`'s `open_edge`): inside the address's building, the
   frontier cells that are open edges (`f_edge`) come right after the lattice inside in space
   its map has not seen that a walk reaches (`a`), before the rest of its own floor inside --
-  never a lattice point on floor it knows (`b`), nor anything outside (`f_out`), whatever
-  `open_edge` says of them; every other group as before. With no open edges (the LIDAR's
+  never a lattice point on floor it knows (`b`), one no walk reaches (`f_far`), nor anything
+  outside (`f_out`), whatever `open_edge` says of them; every other group as before. With no open edges (the LIDAR's
   finds) the order is #796's, and with no building (the lost station's search) the old one."""
   near = (0.0, 0.0)
   a, b, c, d = (-2.5, 0.0), (2.5, 0.0), (5.0, 0.0), (5.0, -5.0)     # lattice points
   e = (0.0, -2.5)                                                    # ...no walk reaches it
   f_in, f_edge, f_out = (1.0, -1.0), (3.5, -2.0), (6.0, 1.0)         # frontiers
+  f_far = (-3.5, -2.0)                                               # ...no walk reaches it
 
   def walls(x, y):
-    return (round(x, 3), round(y, 3)) not in {a, b, c, d, e, f_in, f_edge, f_out}
+    return (round(x, 3), round(y, 3)) not in {a, b, c, d, e, f_in, f_edge, f_out, f_far}
 
   def known(x, y):
     return (x, y) in {b, c}
 
   def walk(x, y):
-    return math.inf if (round(x, 3), round(y, 3)) == e else math.hypot(x, y)
+    return math.inf if (round(x, 3), round(y, 3)) in {e, f_far} else math.hypot(x, y)
 
   def open_edge(x, y):
-    return (round(x, 3), round(y, 3)) in {f_edge, b, f_out}
+    return (round(x, 3), round(y, 3)) in {f_edge, f_far, b, f_out}
 
   def order(inside, edges):
     tried = []
-    while (vp := lp.next_viewpoint(near, near, [], tried, walls, [f_in, f_edge, f_out], None,
-                                   walk, known, inside, edges)) is not None:
+    while (vp := lp.next_viewpoint(near, near, [], tried, walls, [f_in, f_edge, f_out, f_far],
+                                   None, walk, known, inside, edges)) is not None:
       tried.append(vp)
     return tried
-  assert order(lambda x, y: x < 4.0, open_edge) == [a, f_edge, f_in, b, e, c, f_out, d]
-  assert order(lambda x, y: x < 4.0, None) == [a, f_in, b, f_edge, e, c, f_out, d], "#796's"
-  assert order(None, open_edge) == [f_in, b, f_edge, c, f_out, a, d, e], "no building"
+  assert order(lambda x, y: x < 4.0, open_edge) == [a, f_edge, f_in, b, f_far, e, c, f_out, d]
+  assert order(lambda x, y: x < 4.0, None) == [a, f_in, b, f_edge, f_far, e, c, f_out, d], "#796's"
+  assert order(None, open_edge) == [f_in, b, f_edge, c, f_out, f_far, a, d, e], "no building"
 
 
 def test_an_open_edge_has_no_wall_joined_across_its_gaps_between_it_and_its_rectangles_side():
@@ -1472,8 +1473,9 @@ def test_an_open_edge_has_no_wall_joined_across_its_gaps_between_it_and_its_rect
   within `SEARCH_STEP_M` of a side of the building's rectangle with none of its walls --
   joined across every gap under `DOOR_M`, as the building is -- on the line from it to that
   side. In front of a hole the depth camera left (0.9 m) or a door (1.4 m) the side is shut;
-  past `DOOR_M` (1.8 m) it is open; a side its map holds a wall along is shut; and a point
-  further from every side than a search step is no open edge."""
+  past `DOOR_M` (1.8 m) it is open; a side its map holds a wall along is shut; a table
+  standing free of its walls shuts nothing, though it stands 0.7 m from the point; and a
+  point further from every side than a search step is no open edge."""
   res = 0.05
 
   def room(gap):
@@ -1487,6 +1489,9 @@ def test_an_open_edge_has_no_wall_joined_across_its_gaps_between_it_and_its_rect
     assert inside.open_edge(8.0, 3.5) is opened, f"1.5 m in from a {gap} m gap"
     assert not inside.open_edge(5.0, 3.5), "a wall along its side"
     assert not inside.open_edge(8.0, 5.0), "3 m in: past a search step from every side"
+  table = room(1.8)
+  _solid(table, 8.5, 8.8, 4.0, 4.3)
+  assert lp.building(table, res, (0.0, 0.0), (5.0, 7.0)).open_edge(8.0, 3.5), "a table"
 
 
 def test_a_find_asks_for_open_edges_only_with_no_lidar():
