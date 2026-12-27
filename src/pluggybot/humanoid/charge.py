@@ -331,7 +331,8 @@ def crept(plugged_s: float | None) -> float | None:
   return creep + CREPT_PAST_M
 
 
-def _step_back_routine(body, station: RackPose, back: float, trace: list, unseen: list):
+def _step_back_routine(body, station: RackPose, back: float, trace: list, unseen: list,
+                       docked: float | None = None):
   """A charge long enough to have crept it in (`crept`): it steps `back` m
   straight back along its own facing first, whatever its belief says --
   never turned on the spot first (`_back_off_routine`'s pin) -- then, its
@@ -340,14 +341,26 @@ def _step_back_routine(body, station: RackPose, back: float, trace: list, unseen
   LIDAR puts the belief right by it (`HumanoidBody.fix_at_unplug`): (the
   station so seen, else `station`; the step's word). Whatever that word, the
   back-off goes on after it as before (`unplug_routine`). Its step counted
-  in the unplug's way back unseen (`unseen`, `_unseen_left`)."""
-  from pluggybot.humanoid.body import STEP_VIEW_RAD
+  in the unplug's way back unseen (`unseen`, `_unseen_left`), and given it
+  by how it faced its station as its dock put the plug in (`docked`, rad, or
+  None) as well as by its facing now."""
+  from pluggybot.humanoid.body import STEP_VIEW_RAD, UNPLUG_FIX_MAX_RAD
   trace.append({"crept": round(back, 3)})
   # ...the way in (`way_in`) only facing its station, as it believes, within
-  # what a look sees: turned further, its back is not the way it walked in
-  # (#837's review; the creep's own turn, which its belief never sees, moves
-  # the step up to 7 cm across that way)
-  given = abs(to_seat(body, station)[2]) <= STEP_VIEW_RAD and _unseen_left(unseen, back)
+  # what a look sees, now or as its dock put the plug in: turned further, its
+  # back is not the way it walked in (#837's reviews). Plugged in, the creep
+  # turns the body up to 18.8 deg and with no LIDAR its gyro follows most of
+  # it, so its facing now counts that turn against the 10 deg. By its dock's
+  # only while its belief turned no more than a creep explains since
+  # (`UNPLUG_FIX_MAX_RAD`, 25 deg; a fall forgets it): the body then faces
+  # at most the docked 10 deg and the creep's own turn off the way in, and
+  # the step (23.3 cm at most) ends up to 11 cm across it (13 cm at 35 deg).
+  # 6 of 94 docks stood more than 10 deg off as the plug went in: by their
+  # facing now alone, as before.
+  now = to_seat(body, station)[2]
+  by_dock = (docked is not None and abs(docked) <= STEP_VIEW_RAD
+             and abs(math.remainder(now - docked, 2 * math.pi)) <= UNPLUG_FIX_MAX_RAD)
+  given = (abs(now) <= STEP_VIEW_RAD or by_dock) and _unseen_left(unseen, back)
   r = yield from body.step_routine(-back, 0.0, 0.0, way_in=given)
   _count_unseen(unseen, given, r, back)
   said = str(r.get("why", "")) if isinstance(r, dict) else str(r)
@@ -564,7 +577,8 @@ def plug_in_routine(body, station: RackPose, trace: list):
   return "it pushed the plug in and the port never took it"
 
 
-def unplug_routine(body, station: RackPose, trace: list, back: float | None = None):
+def unplug_routine(body, station: RackPose, trace: list, back: float | None = None,
+                   docked: float | None = None):
   """The unplug (the module docstring): "unplugged", or why not -- each try
   begun at its seat, backed off to it first from further in than
   `UNPLUG_IN_M` (`_back_off_routine`) by the station as it last saw it, and
@@ -572,7 +586,8 @@ def unplug_routine(body, station: RackPose, trace: list, back: float | None = No
   `UNPLUG_TRIES` in all -- the first, where a charge long by its clock may
   have crept it in (`crept`) and it faces its station as it docked
   (`CREPT_FACING_RAD`), after a step `back` m straight back and a look of
-  its own (`_step_back_routine`, #703's option 2), then as before."""
+  its own (`_step_back_routine`, #703's option 2; `docked`, how it faced its
+  station as its dock put the plug in, rad, or None), then as before."""
   why = ""
   # ...the way back it has walked unseen in this unplug, m, by its legs' own
   # count: begun again by a restart inside the unplug
@@ -583,7 +598,7 @@ def unplug_routine(body, station: RackPose, trace: list, back: float | None = No
       yield from body.hold_routine(LOOK_SETTLE_S)
       station = look(body) or station
     elif back is not None and abs(to_seat(body, station)[2]) <= CREPT_FACING_RAD:
-      station, stepped = yield from _step_back_routine(body, station, back, trace, unseen)
+      station, stepped = yield from _step_back_routine(body, station, back, trace, unseen, docked)
     how = "stepped straight back" if stepped else "stepped back to its seat"
     # ...from wherever its steps left it: from partway in it unplugged too
     # (9 cm in), and a step the other robot keeps it from goes nowhere

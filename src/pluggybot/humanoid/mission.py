@@ -764,6 +764,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: that its unplug steps back over unseen with no LIDAR (#837's F3,
     #: `HumanoidBody._back_the_way_in`).
     self.plugged_by: str | None = None
+    #: ...and how far its belief faced off its station's way as that dock put
+    #: it in, rad (`charge.to_seat`'s turn), or None where it does not know (a
+    #: redock, a save from before it): read once by its next unplug and
+    #: forgotten as that unplug begins, so a restart inside an unplug finds
+    #: none and steps back as before it, and by a fall. With no LIDAR the unplug's step back
+    #: goes the way in by it as well as by its facing then
+    #: (`charge._step_back_routine`).
+    self.plugged_facing: float | None = None
     #: When something but a walk command last moved it, sim s, and the
     #: falls it had counted then: the heading's hold waits from it too
     #: (`_settled`).
@@ -932,6 +940,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     body (#717)."""
     self.falls += 1
     self.legs = "getup"
+    # ...and how its dock faced its station: what turned it is no creep (#837)
+    self.plugged_facing = None
     self.getup.begin()
     self.knee.forget()
     self.swing.forget()
@@ -1792,7 +1802,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
              # SimNotes, "The unplug after a long charge")
              "pluggedT": self.plugged_t,
              # ...and what put it in (#837's F3): a save from before reads the dock
-             "pluggedBy": self.plugged_by},
+             "pluggedBy": self.plugged_by,
+             # ...and how it faced its station as its dock put it in (#837)
+             "pluggedFacing": self.plugged_facing},
              arrays)
     if self.sensors != "lidar":
       # ...with no LIDAR (#837): which senses, whom its D435 saw, and no
@@ -1952,6 +1964,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     plugged = state.get("pluggedT")
     self.plugged_t = None if plugged is None else float(plugged)
     self.plugged_by = kept_plugged_by(state)
+    # ...a save from before it, or one inside an unplug: its facing then alone
+    facing = state.get("pluggedFacing")
+    self.plugged_facing = None if facing is None else float(facing)
     if self.head is not None:
       self.head.forget()
     grid = arrays.get("grid")
