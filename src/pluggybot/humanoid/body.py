@@ -276,7 +276,9 @@ HANDS_HOME_DUE_S, HAND_OVER_DUE_S = 0.0, 1.68
 #: `hold`, where a pull ends (all 32 walks') and a reach that got there --
 #: with its jaws shut, as all 32 were (log entry 372's RD11.2): one open
 #: (`Gripper.opened`) lets go of nothing (`let_go_routine`) and goes home
-#: `GRIP_S` sooner than any measured, so it adds none. Every
+#: `GRIP_S` sooner than the measured walks did, from wherever it reached,
+#: unmeasured -- so it adds none, erring short (never the least less
+#: `GRIP_S`: a reach that ends near its rest goes home sooner still). Every
 #: other phase adds none: an arm drawn in to its rest (#798) or left held
 #: (`Reach.HELD_S`) was never measured and may go home in far less, and
 #: counted, a walk that would have gone is refused (log entry 339's shelf

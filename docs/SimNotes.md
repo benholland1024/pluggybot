@@ -18334,7 +18334,10 @@ the legs' hand-over to the walker only where an arm holds at its pose, the
 phase a pull ends in (32 walks after a pull began 1.69-3.39 s after the
 check; with the hands home 80 of 83 began at once, the rest within 0.2 s, a
 level look), never where an arm is drawn in to its rest or left held, whose
-hand-over was never measured and may be far shorter (log entry 360); a
+hand-over was never measured and may be far shorter (log entry 360), nor
+where its jaws are open: every measured pull ended with them shut, and an
+open hand lets go of nothing and goes home a grip's time sooner (log entry
+372); a
 turn's least by its size, the walker's turn and its settle (three of six
 turns of 0.68-0.77 rad took that to 0.03 s, three a pulse or two more,
 0.58-0.64 s each), and for a turn of 6 degrees or less its first settle
