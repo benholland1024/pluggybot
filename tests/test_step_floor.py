@@ -1831,13 +1831,13 @@ def test_a_turns_and_a_first_walks_least_are_never_more_than_one_took():
   assert B._turn_s(0.5 * TURN_STOP_RAD) == 0.0 and B._turn_s(-math.pi) == B._turn_s(math.pi)
 
 
-def _turn_took(turn: float, dt: float = 0.002) -> float:
+def _turn_took(turn: float, dt: float = 0.002, turned: float = 0.0) -> float:
   """How long `_turn_routine` takes to turn `turn` rad at its least, s, at
-  the model's step: its stance moved by nothing but its own commands, at
-  their speed and never past the turn (a fake whose pelvis and stance are
-  one heading), so the walker's turn ends within `TURN_STOP_RAD` and a first
-  pulse lands within `TURN_TOL_RAD`."""
-  head = [0.0]
+  the model's step: its stance `turned` already as it begins (the hand-over's
+  shuffle, a settle's drift), then moved by nothing but its own commands, at
+  their speed and never past the turn (a fake whose pelvis and stance are one
+  heading), so the walker's turn ends within `TURN_STOP_RAD`."""
+  head = [turned]
 
   def twist(vx, vy, w):
     head[0] += math.copysign(min(abs(w) * dt, abs(turn - head[0])), w) if w else 0.0
@@ -1850,15 +1850,15 @@ def _turn_took(turn: float, dt: float = 0.002) -> float:
 
 
 @pytest.mark.parametrize("deg", (0.6, 0.9, 1.5, 3.0, -3.0, 6.0, 6.5, 40.0, 90.0, -180.0))
-def test_a_turns_least_is_what_its_routine_takes_where_nothing_but_its_commands_turn_it(deg):
-  """A TURN'S LEAST IS ITS ROUTINE'S (log entry 357): `_turn_s` is never
-  more than `_turn_routine` takes at its least, nor a step less -- the
-  walker's turn and its settle over `TURN_BIG_RAD`; at or under it its first
-  settle, then over `TURN_TOL_RAD` one pulse and its settle, 1.08-1.14 s,
-  never the first settle alone (0.5 s: the check would ask a small turn's
-  walk as of before it can begin)."""
+def test_a_turns_least_is_what_its_routine_takes_at_its_least(deg):
+  """A TURN'S LEAST IS ITS ROUTINE'S (RD11.1): `_turn_s` is never more than
+  `_turn_routine` takes at its least, nor a step less -- over `TURN_BIG_RAD`
+  the walker's turn and its settle; at or under it the first settle alone,
+  0.5 s, where its stance had already turned (the routine pulses only if its
+  stance is still off after it: one pulse and settle more asked a walk as of
+  0.6 s later than it could begin)."""
   turn = math.radians(deg)
-  took = _turn_took(turn)
+  took = _turn_took(turn, turned=turn if abs(turn) <= B.TURN_BIG_RAD else 0.0)
   assert took - 0.002 - 1e-9 <= B._turn_s(turn) <= took + 1e-9, (took, B._turn_s(turn))
 
 

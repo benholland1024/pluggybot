@@ -266,6 +266,10 @@ STEP_LEVEL_WAIT_S = 2.0
 #: refused shelf start 4's sidestep, whose walk began at once, and its candle
 #: was never lifted -- while one begun later asks again as it begins
 #: (`_walk_routine`, `unseenWalk`), refused after its hand-over or turn.
+#: ⚠ KNOWN LIMIT, NOT BUILT: `to_walk_routine` also waits where this does not
+#: look -- an arm at rest not yet home (`home_over`), the waist not home, the
+#: stand not settled, up to about 2.2 s; left out, it errs short: at worst a
+#: refusal after the turn (log entry 350), and 0.0 s after every withdraw.
 HANDS_HOME_DUE_S, HAND_OVER_DUE_S = 0.0, 1.68
 #: ...but one the unplug asks (`way_in`: its step back where it faces its
 #: station, as it believes, within `STEP_VIEW_RAD`, or faced it so as its
@@ -392,13 +396,14 @@ def _turn_s(turn: float) -> float:
   `TURN_BIG_RAD` the walker's to within `TURN_STOP_RAD` at `TURN_W` and its
   settle, no pulse after -- of eight home flights' six turns of 0.68-0.77 rad
   three took none, read to 0.03 s, and three one or two, 0.58-0.64 s each --
-  else its first settle and, over `TURN_TOL_RAD`, one pulse and its settle."""
+  else its first settle alone: it pulses only if its stance, which the
+  hand-over's shuffle or the settle's drift may have turned, is still off."""
   a = abs(turn)
   if a <= TURN_STOP_RAD:
     return 0.0
   if a > TURN_BIG_RAD:
     return (a - TURN_STOP_RAD) / TURN_W + TURN_SETTLE_BIG_S
-  return TURN_SETTLE_S + (_turn_pulse(turn) + TURN_SETTLE_S if a > TURN_TOL_RAD else 0.0)
+  return TURN_SETTLE_S
 
 
 def _walk_s(ahead: float, left: float) -> float:
