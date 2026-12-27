@@ -330,3 +330,37 @@ def test_only_the_dock_keeps_the_map():
           calls.append((fn.name, *said))
   assert sorted(calls) == [("_near_station_routine", False, False),
                            ("anchor_at_dock", True, False), ("fix_at_unplug", False, True)], calls
+
+
+@pytest.mark.parametrize("how, off, moves", [("doubt", 0.07, True), ("floor", 0.07, False),
+                                             ("doubt", 0.04, False)])
+def test_under_doubt_the_docks_look_moves_the_belief_from_its_own_tolerance(
+        cams, monkeypatch, how, off, moves):
+  # BR4 (#837 lane B): under `doubt` the forgotten walls stay priced, so the
+  # dock's look moves the belief past DOUBT_FIX_TOL_M (lapsB: two doors shut
+  # after looks 10 cm off that moved nothing); under floor FIX_TOL_M holds
+  from pluggybot.humanoid.body import DOUBT_FIX_TOL_M, FIX_TOL_M
+  assert off < FIX_TOL_M and (off > DOUBT_FIX_TOL_M) == moves or how == "floor", "the premise"
+  mi, _ = _mapped(cams, monkeypatch, how)
+  was = cams.pose
+  rec = _fix(cams, off)
+  if not moves:
+    assert rec is None and cams.pose == was, (how, off, rec)
+    return
+  assert rec is not None and rec["moved"] and not rec["dropped"], rec
+  assert cams.pose[0] == pytest.approx(was[0] - off, abs=1e-6), "the belief moves"
+  assert mi.forgotten.any(), "...and the walls it forgot are marked"
+
+
+def test_under_doubt_the_unplugs_look_and_the_lost_searchs_fix_keep_fix_tol(cams, monkeypatch):
+  # ...the dock's alone: the unplug's look measures the creep, and the lost
+  # search's fix walks on at once (its fix drops the map)
+  from pluggybot.humanoid.body import DOUBT_FIX_TOL_M, FIX_TOL_M
+  off = 0.5 * (DOUBT_FIX_TOL_M + FIX_TOL_M)
+  mi, _ = _mapped(cams, monkeypatch, "doubt")
+  was = cams.pose
+  assert _fix(cams, off, dock=False) is None and cams.pose == was, "the lost search's"
+  prior = cams._station
+  seen, trace = RackPose(prior.x + off, prior.y, prior.yaw), []
+  assert cams.fix_at_unplug(seen, trace) is seen and trace == [{"fix": "none"}], trace
+  assert cams.pose == was and not mi.forgotten.any(), "the unplug's"

@@ -17941,9 +17941,13 @@ take the way the plan would (`walks_m`), and a mark decides the way, never
 its length: what ranks (the nearest station, a find's search, the address's
 stretch) is the plan's price, what is read as metres (a find's patience,
 the address's detour) that way's length with the marks' price left out,
-since one marked cell prices as about 20 m of floor (log entry 330). Built
-behind the switch, `floor` the default, until its flight (log entry 325) is
-counted.
+since one marked cell prices as about 20 m of floor (log entry 330). Under
+`doubt` the dock's look moves the belief from 5 cm (`DOUBT_FIX_TOL_M`, BR4,
+log entry 340), because two of the three walks its paired flight lost (entry
+338) met a door shut by a second copy of its jamb, laid at 26-28 cm of
+belief error after a dock whose look, itself good to 1.5 cm, found the
+belief about 10 cm off and moved nothing. Built behind the switch, `floor`
+the default, until its flight (log entry 325) is counted.
 
 ## The D435 at its datasheet's error (issue #837, lane B, B52)
 

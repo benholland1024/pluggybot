@@ -887,7 +887,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   map's floor there ends it for good; `forget_map` clears every mark, a
   restart keeps them (`forgotten` saved only when any), a placing window
   holds them as the fall left them (`_plan_low`), and the unplug's kept fix
-  marks too. ⚠ Nothing explores by itself after one (`floorExplored` stays
+  marks too. ⚠ Under `doubt` the DOCK's look moves the belief past
+  `DOUBT_FIX_TOL_M` (5 cm, BR4: two doors shut after looks 10 cm off moved
+  nothing), the unplug's and the lost search's past `FIX_TOL_*` as under the
+  rest. ⚠ Nothing explores by itself after one (`floorExplored` stays
   true); a decided `explore` finds a frontier at every forgotten wall and
   walks to them, each laid again as it is seen (drop left the whole house
   frontier). ⚠ The scripts' `--keep` defaults to the robot's own
