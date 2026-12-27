@@ -278,6 +278,10 @@ def child(cfg: dict, trace_path: Path) -> None:
                                      cfg.get("eyeProfile", "bench"), cfg.get("eyeCameras", "pair"),
                                      cfg.get("eyeFovy"))
     lifecycle.body_for = functools.partial(lifecycle.body_for, **kw)
+    if cfg.get("keep"):
+      # ...and what its dock's fix does with its map (`HumanoidMission.fix_keeps`), in every process
+      from pluggybot.humanoid.mission import HumanoidMission
+      HumanoidMission.fix_keeps = cfg["keep"]
   out = open(trace_path, "w")
 
   def log(**row):
@@ -621,6 +625,7 @@ def resume_check(out: Path, cfg: dict, at: float, env: dict, in_step: bool = Fal
 def main() -> int:
   from pluggybot.batch import watched
   watched()
+  from pluggybot.humanoid.mission import FIX_KEEPS
   from pluggybot.lifecycle import HUMANOID_HOME, world_for
   ap = argparse.ArgumentParser(description=__doc__,
                                formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -650,6 +655,9 @@ def main() -> int:
                   help="--pair: sim s from a death to the stand-up")
   ap.add_argument("--sensors", choices=("lidar", "cameras"), default="lidar",
                   help="#837: the stack every robot flies on (`navigator.SENSORS`)")
+  ap.add_argument("--keep", default=None, choices=FIX_KEEPS,
+                  help="#837, with --sensors cameras: what a dock's fix does with the map "
+                       "(`HumanoidMission.fix_keeps`; default the robot's own)")
   ap.add_argument("--eye", default=None, metavar="URL",
                   help="#837, with --sensors cameras: the colour cameras drawn by the site's eye "
                        "(`eye.js --frames`) at URL, every delivery's pixels hashed")
@@ -693,6 +701,10 @@ def main() -> int:
          "batteryFraction": args.battery_fraction}
   if args.sensors != "lidar":
     cfg["sensors"] = args.sensors
+  if args.keep:
+    if args.sensors == "lidar":
+      ap.error("--keep is a camera robot's (the LIDAR's stack drops the map whatever it says)")
+    cfg["keep"] = args.keep
   if args.eye:
     if args.sensors == "lidar":
       ap.error("--eye draws for --sensors cameras")
