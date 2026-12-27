@@ -1757,8 +1757,14 @@ class HumanoidBody(Body):
         walked = (by_legs(self.stance), self.stance, a_, l_)
         # ...each walk reading every scan the step has taken, its hand-over's
         # and its turn's included: standing still, the LIDAR takes none
-        why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0,
-                                                         back_in=back_in)
+        # ...its planted foot by the weight it bears under `exact` (#837,
+        # `HumanoidMission.step_walk`)
+        mi.step_walk = True
+        try:
+          why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0,
+                                                           back_in=back_in)
+        finally:
+          mi.step_walk = False
         if stuck is not None:
           # ...under way by its own windows, before the step's below: a walk
           # that got nowhere is never judged pressed (#766's review)
