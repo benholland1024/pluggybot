@@ -1232,7 +1232,9 @@ def test_a_walk_judged_before_its_turn_asks_its_memory_as_of_that_judgement(bare
   before the turn (`_remembered(t=)`), so floor inside `FLOOR_FREE_S` then and
   past it once the turn is done still lets the walk go; floor already past it
   then is refused before the turn, as before. Its frames are kept out of the
-  memory, which holds only what is set here."""
+  memory, which holds only what is set here -- and the body's own memory is
+  put back after (log entry 331's RD5: the module's body kept one that folds
+  nothing)."""
   b = bare
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))
@@ -1248,7 +1250,7 @@ def test_a_walk_judged_before_its_turn_asks_its_memory_as_of_that_judgement(bare
       mem = _mem((DISC + (x, y), False, t0 - FLOOR_FREE_S - over))
       mem.fold = lambda *a, **kw: None
       mem.seen = mi.odo.corrected.copy()
-      mi.seen_floor = mem
+      monkeypatch.setattr(mi, "seen_floor", mem)
       asked.clear()
       rep = b.run(b.step_routine(0.0, 0.2, math.pi / 2))
       if over < 0.0:
