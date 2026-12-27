@@ -244,7 +244,7 @@ def _stub_life(clock=None):
     go_to_routine=routine("drive_to", True), in_sight=lambda x, y: True,
     face_routine=routine("face", True), hold_routine=routine("wait"),
     pose=(0.0, 0.0, 0.0), falls=0, arm_kept=lambda: None, carrying=lambda side: False, arm_held=lambda side: False,
-    forgo_owed=lambda: None)
+    forgo_owed=lambda: None, gripped=lambda side: False, lost_grip=lambda: None)
   life = SimpleNamespace(body=body, data=SimpleNamespace(time=0.0, ctrl=[0.0]),
                          interrupt_due=lambda: False,
                          interrupted_routine=lambda: tick.result(False),

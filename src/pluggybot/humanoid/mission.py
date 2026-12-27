@@ -205,6 +205,114 @@ ARMS_TOP_Z, ARMS_VOX_M = 1.35, 0.02
 #: counter's top seen 0.5-1 m off reads a voxel or two deep, and read as a
 #: face it was met by every hand that came over it.
 ARMS_TOP_M = 0.03
+#: A step's look reads its way in cells this wide, m, each seen where a ray
+#: met or passed its column within this, m, and three sigmas of the noise
+#: (`seen_columns`; `body.STEP_SEEN_HALF_M` has the rule).
+STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
+#: WITH NO LIDAR A STEP PAST WHAT ITS LOOK SEES GOES OVER FLOOR ITS D435 SAW
+#: (#837; `FloorMemory`, `body.seen_before`): a cell's newest level frame
+#: counts this long, s, where its ray met or passed the cell's column, and
+#: `KNEE_S` where it met a point a step keeps off. MEASURED on the hand jobs'
+#: tours: a sidestep needs floor seen 30-300 s before, walking in; at 120 s
+#: 15 of 47 stayed refused. ⚠ THAT LONG IT STEPS UNLOOKED ONTO FLOOR IT SAW
+#: FREE: what the world sets down there meanwhile is not sensed (a grip lost
+#: forgets it, `Body.lost_grip`; the other robot is kept off by its disc).
+FLOOR_FREE_S = 300.0
+
+
+def seen_columns(pic: DepthPicture, q: np.ndarray) -> np.ndarray:
+  """Which floor cells `q` (n x 2, `pic`'s level frame, m) a ray of `pic`
+  met or passed at some height, `STEP_SEEN_CELL_M` apart from `LOW_MIN_Z`
+  up to its camera, within `STEP_SEEN_TOL_M` and three sigmas -- the step's
+  reading (`body.unseen_along`). A pixel with no reading says nothing.
+  ⚠ A FRAME'S FOLD ASKS ~12,000 COLUMNS (`FloorMemory.fold`; every height
+  of every column in front asked at once cost it 90-180 ms): only a column
+  whose bearing lies between its picture's corners' is framed, only its
+  heights inside what the camera sees are asked (each face of its view a
+  plane through the eye, a pixel wide of the picture's edge), the lowest
+  first, then the next two, then the rest, a column met dropping out."""
+  n = len(q)
+  out = np.zeros(n, dtype=bool)
+  if not n:
+    return out
+  zs = np.arange(LOW_MIN_Z, float(pic.eye[2]) + 1e-9, STEP_SEEN_CELL_M)
+  rows, cols = pic.z.shape
+  f = pic.focal
+  left = _within_bearing(pic, q)
+  # ...a column's point at height z lies at its foot's place in the camera's
+  # frame and z along the turn's third row
+  foot = (np.column_stack([q[left, 0], q[left, 1], np.zeros(len(left))]) - pic.eye) @ pic.turn
+  up = pic.turn[2]
+  # ...the heights inside each face: h = p + z q >= 0 (in front; then the
+  # picture's four edges)
+  lo, hi = np.full(len(left), zs[0]), np.full(len(left), zs[-1])
+  faces = [(-foot[:, 2] - 1e-6, -up[2])]
+  for half, j, sign in ((rows / 2 + 1.0, 1, 1.0), (rows / 2 + 1.0, 1, -1.0),
+                        (cols / 2 + 1.0, 0, 1.0), (cols / 2 + 1.0, 0, -1.0)):
+    faces.append((-half * foot[:, 2] + sign * f * foot[:, j], -half * up[2] + sign * f * up[j]))
+  for hp, hq in faces:
+    if hq > 0.0:
+      lo = np.maximum(lo, -hp / hq)
+    elif hq < 0.0:
+      hi = np.minimum(hi, -hp / hq)
+    else:
+      hi = np.where(hp < 0.0, -np.inf, hi)
+  ilo = np.maximum(np.floor((lo - zs[0]) / STEP_SEEN_CELL_M), 0.0)
+  ihi = np.minimum(np.ceil((hi - zs[0]) / STEP_SEEN_CELL_M), len(zs) - 1.0)
+  framed = np.flatnonzero((lo <= hi) & (ilo <= ihi))
+  left, foot = left[framed], foot[framed]
+  ilo, ihi = ilo[framed].astype(np.int64), ihi[framed].astype(np.int64)
+  # ...a pixel past the picture's edge reads nothing
+  framed = np.full((rows + 2, cols + 2), np.nan)
+  framed[1:-1, 1:-1] = pic.z
+  framed = framed.ravel()
+  # ...the lowest height; the next two; the rest
+  first = np.arange(len(zs))
+  for ask in (first[:1], first[1:3], first[3:]):
+    if not len(left) or not len(ask):
+      break
+    i = ilo[:, None] + ask
+    z = zs[np.minimum(i, len(zs) - 1)]
+    axial = -(foot[:, 2:3] + z * up[2])
+    with np.errstate(divide="ignore", invalid="ignore"):
+      r = np.clip(np.rint(-f * (foot[:, 1:2] + z * up[1]) / axial + rows / 2 - 0.5), -1, rows)
+      c = np.clip(np.rint(f * (foot[:, 0:1] + z * up[0]) / axial + cols / 2 - 0.5), -1, cols)
+      at = np.where((i <= ihi[:, None]) & (axial > 1e-6), (r + 1) * (cols + 2) + c + 1, 0)
+      met = (framed[at.astype(np.int64)]
+             >= axial - STEP_SEEN_TOL_M - 3.0 * pic.noise_k * axial * axial).any(axis=1)
+    out[left[met]] = True
+    on = ~met & (ilo + ask[-1] < ihi)
+    left, foot, ilo, ihi = left[on], foot[on], ilo[on], ihi[on]
+  return out
+
+
+def _within_bearing(pic: DepthPicture, q: np.ndarray) -> np.ndarray:
+  """The indices of floor cells `q` (`pic`'s level frame) whose bearing from
+  its eye lies between those of its picture's four corners (a pixel wide),
+  each corner's ray a vertical plane's edge: no point of a column outside
+  falls inside the picture -- every one where its corners span 150 degrees
+  (a picture holding the straight-down or straight-up way spans more than
+  180: its corners lie all round it)."""
+  rows, cols = pic.z.shape
+  f, t = pic.focal, pic.turn
+  every = np.arange(len(q))
+  bear = []
+  for r in (-1.5, rows + 0.5):
+    for c in (-1.5, cols + 0.5):
+      u, v = (c - cols / 2 + 0.5) / f, -(r - rows / 2 + 0.5) / f
+      wx, wy = t[0, 0] * u + t[0, 1] * v - t[0, 2], t[1, 0] * u + t[1, 1] * v - t[1, 2]
+      if math.hypot(wx, wy) < 1e-6:
+        return every
+      bear.append(math.atan2(wy, wx))
+  ahead = math.atan2(sum(math.sin(b) for b in bear), sum(math.cos(b) for b in bear))
+  off = [(b - ahead + math.pi) % (2 * math.pi) - math.pi for b in bear]
+  lo, hi = min(off) - math.radians(1.0), max(off) + math.radians(1.0)
+  if hi - lo >= math.radians(150.0):
+    return every
+  wx, wy = q[:, 0] - pic.eye[0], q[:, 1] - pic.eye[1]
+  ul, uh = ahead + lo, ahead + hi
+  return np.flatnonzero((math.cos(ul) * wy - math.sin(ul) * wx >= 0.0)
+                        & (wx * math.sin(uh) - wy * math.cos(uh) >= 0.0))
 
 
 def _bins(a: np.ndarray) -> np.ndarray:
@@ -574,6 +682,198 @@ class ArmsMemory(KneeMemory):
     self.seen = None if state["seen"] is None else np.array(state["seen"], dtype=float)
 
 
+#: A floor cell's two indices packed in one key (the first shifted 32 bits),
+#: each offset by this: positive, so the key keeps its sign bit clear.
+_CELL_OFF = 1 << 30
+#: The floor's memory is a ring of this many cells a side (`FloorMemory`),
+#: a cell at its indices modulo it: ⚠ MORE THAN `_DISC` SPANS (123), so no
+#: two cells it holds share a place.
+_RING = 128
+
+
+def _cell_ij(xy: np.ndarray) -> np.ndarray:
+  return np.rint(np.asarray(xy, dtype=float).reshape(-1, 2) / STEP_SEEN_CELL_M).astype(np.int64)
+
+
+def _ij_keys(ij: np.ndarray) -> np.ndarray:
+  return ((ij[:, 0] + _CELL_OFF) << 32) | (ij[:, 1] + _CELL_OFF)
+
+
+def _cell_keys(xy: np.ndarray) -> np.ndarray:
+  return _ij_keys(_cell_ij(xy))
+
+
+def _cell_centres(keys: np.ndarray) -> np.ndarray:
+  return np.stack([(keys >> 32) - _CELL_OFF, (keys & 0xFFFFFFFF) - _CELL_OFF],
+                  axis=1).astype(float) * STEP_SEEN_CELL_M
+
+
+def _ring_at(keys: np.ndarray) -> np.ndarray:
+  return ((((keys >> 32) - _CELL_OFF) % _RING) * _RING
+          + ((keys & 0xFFFFFFFF) - _CELL_OFF) % _RING)
+
+
+#: The cells within `KNEE_M` of a cell's middle, as index offsets -- and
+#: they nearest first, with how far their middles lie, m.
+_DISC = np.array([(i, j) for i in range(-61, 62) for j in range(-61, 62)
+                  if math.hypot(i, j) * STEP_SEEN_CELL_M <= KNEE_M + STEP_SEEN_CELL_M], dtype=np.int64)
+_DISC_R = np.hypot(_DISC[:, 0], _DISC[:, 1]) * STEP_SEEN_CELL_M
+_DISC_OUT, _DISC_R = _DISC[np.argsort(_DISC_R, kind="stable")], np.sort(_DISC_R, kind="stable")
+
+
+class FloorMemory:
+  """WITH NO LIDAR, THE FLOOR ITS D435 SAW (#837; `FLOOR_FREE_S`): cells
+  `STEP_SEEN_CELL_M` wide on the floor plan of its believed world, their
+  middles within `KNEE_M` of its pelvis, each by its newest level frame --
+  `met` where that frame held a point in it at a height a step keeps off
+  (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z`; those points kept, `pts`),
+  else free where a ray of it met or passed the cell's column
+  (`seen_columns`) -- and when (`t`); none older than it counts
+  (`FLOOR_FREE_S`, met `KNEE_S`). Forgotten where the belief jumps
+  (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
+  drivers) or a hand lost what it held (`Body.lost_grip`). What a step's
+  walk past its look reads (`body.seen_before`). Held in a ring (`_RING`):
+  a fold writes in place."""
+
+  def __init__(self) -> None:
+    #: each place of the ring: the cell's key (`_cell_keys`; -1 none), its
+    #: newest frame's time, and whether that frame met a point there
+    self._key = np.full(_RING * _RING, -1, dtype=np.int64)
+    self._t = np.zeros(_RING * _RING)
+    self._met = np.zeros(_RING * _RING, dtype=bool)
+    #: the met cells' points on the floor plan, their newest frame's
+    self.pts = np.zeros((0, 2))
+    #: its odometry's corrections as last read: a jump since is a forget
+    self.seen: np.ndarray | None = None
+    #: where its pelvis stood at the last fold (none since a restore): every
+    #: cell it holds lies within `KNEE_M` of it
+    self._at: tuple[float, float] | None = None
+
+  @property
+  def keys(self) -> np.ndarray:
+    """The cells it holds, their keys sorted."""
+    return np.sort(self._key[self._key >= 0])
+
+  def _held(self) -> np.ndarray:
+    at = np.flatnonzero(self._key >= 0)
+    return at[np.argsort(self._key[at])]
+
+  @property
+  def t(self) -> np.ndarray:
+    """Their newest frames' times, as `keys`."""
+    return self._t[self._held()]
+
+  @property
+  def met(self) -> np.ndarray:
+    """Whether their newest frames met a point there, as `keys`."""
+    return self._met[self._held()]
+
+  def forget(self) -> None:
+    self._key[:] = -1
+    self.pts = np.zeros((0, 2))
+
+  def _jumped(self, corrected) -> None:
+    c = np.array(corrected, dtype=float)
+    if self.seen is not None:
+      d = c - self.seen
+      if math.hypot(d[0], d[1]) > KNEE_JUMP_M or abs(d[2]) > KNEE_JUMP_RAD:
+        self.forget()
+    self.seen = c
+
+  def _counting(self, keys: np.ndarray, t: float) -> np.ndarray:
+    at = _ring_at(keys)
+    return ((self._key[at] == keys)
+            & (t - self._t[at] <= np.where(self._met[at], KNEE_S, FLOOR_FREE_S) + 1e-9))
+
+  def fold(self, pic: DepthPicture, t: float, pose, corrected) -> None:
+    """A level frame `pic` (its level frame from the pelvis, z over the
+    floor; what a hand holds already out of its points) at time `t`, taken
+    where its belief has it at `pose`: each cell it met or saw replacing
+    what was kept there; what is further gone. (A cell too old to count is
+    kept until then: none reads it.)"""
+    self._jumped(corrected)
+    x, y, yaw = (float(v) for v in pose)
+    c, s = math.cos(yaw), math.sin(yaw)
+    # ...what is kept: within reach (a cell gone out of it was within it at the
+    # last fold, and as far as it lies now less how far the pelvis went)
+    if self._at is None:
+      slots = np.flatnonzero(self._key >= 0)
+    else:
+      went = math.hypot(x - self._at[0], y - self._at[1])
+      ij = (np.rint(np.array(self._at) / STEP_SEEN_CELL_M).astype(np.int64)
+            + _DISC_OUT[np.searchsorted(_DISC_R, KNEE_M - went - 0.04):])
+      slots = (ij[:, 0] % _RING) * _RING + ij[:, 1] % _RING
+      slots = slots[self._key[slots] >= 0]
+    self._key[slots[np.hypot(*(_cell_centres(self._key[slots]) - (x, y)).T) > KNEE_M]] = -1
+    self._at = (x, y)
+    # ...the points it met, where a step keeps off
+    p = pic.points
+    kept = (((p[:, 2] >= OVER_Z) | ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= KNEE_Z))) if len(p)
+            else np.zeros(0, dtype=bool))
+    q = p[kept, :2]
+    new = np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)
+    new_keys = _cell_keys(new)
+    there = np.hypot(*(_cell_centres(new_keys) - (x, y)).T) <= KNEE_M
+    new, met_keys = new[there], new_keys[there]
+    # ...and the rest of the cells in reach whose column a ray met or passed
+    ij = np.rint(np.array([x, y]) / STEP_SEEN_CELL_M).astype(np.int64) + _DISC
+    mid = ij * STEP_SEEN_CELL_M
+    dx, dy = mid[:, 0] - x, mid[:, 1] - y
+    seen = np.flatnonzero(seen_columns(pic, np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)))
+    free = _ij_keys(ij[seen[np.hypot(dx[seen], dy[seen]) <= KNEE_M]])
+    # ...the newest word on each cell: the old points of a cell seen again go
+    old = self.pts
+    if len(old):
+      ok = _cell_keys(old)
+      at = _ring_at(ok)
+      old = old[(self._key[at] == ok) & self._met[at]]
+    for keys, met in ((free, False), (met_keys, True)):
+      at = _ring_at(keys)
+      self._key[at], self._t[at], self._met[at] = keys, float(t), met
+    if len(old):
+      fresh = np.zeros(_RING * _RING, dtype=bool)
+      fresh[_ring_at(free)] = fresh[_ring_at(met_keys)] = True
+      old = old[~fresh[_ring_at(_cell_keys(old))]]
+    self.pts = np.concatenate((new, old))
+
+  def counts(self, xy: np.ndarray, t: float, corrected) -> np.ndarray:
+    """Whether each floor point `xy` (n x 2, its believed world) lies in a
+    cell whose newest frame counts at time `t`: seen free within
+    `FLOOR_FREE_S`, or met within `KNEE_S`."""
+    self._jumped(corrected)
+    return self._counting(_cell_keys(xy), t)
+
+  def met_points(self, t: float, corrected) -> np.ndarray:
+    """The points its cells that count met (`KNEE_S`), on the floor plan of
+    its believed world."""
+    self._jumped(corrected)
+    if not len(self.pts):
+      return self.pts
+    k = _cell_keys(self.pts)
+    at = _ring_at(k)
+    return self.pts[(self._key[at] == k) & self._met[at] & (t - self._t[at] <= KNEE_S + 1e-9)]
+
+  def kept_state(self) -> tuple[dict, dict]:
+    at = self._held()
+    return ({"seen": None if self.seen is None else [float(v) for v in self.seen]},
+            {"floorKeys": self._key[at], "floorT": self._t[at], "floorMet": self._met[at],
+             "floorPts": self.pts})
+
+  def restore_kept(self, state: dict | None, arrays: dict) -> None:
+    self.forget()
+    self._at = None
+    if state is None or "floorKeys" not in arrays:
+      self.seen = None
+      return
+    keys = np.asarray(arrays["floorKeys"], dtype=np.int64)
+    at = _ring_at(keys)
+    self._key[at] = keys
+    self._t[at] = np.asarray(arrays["floorT"], dtype=float)
+    self._met[at] = np.asarray(arrays["floorMet"], dtype=bool)
+    self.pts = np.asarray(arrays["floorPts"], dtype=float).reshape(-1, 2)
+    self.seen = None if state["seen"] is None else np.array(state["seen"], dtype=float)
+
+
 class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   """The Navigator over a humanoid (module docstring), making way for the
   other robot as it rests (`humanoid.way`, #559), and finding the places a
@@ -813,6 +1113,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and what it saw where its arms swing, kept for a procedure's reach
     #: (#747, `arms_seen`)
     self.swing = ArmsMemory()
+    #: ...and with no LIDAR the floor it saw, kept for a step's walk past
+    #: what its look sees (#837, `FloorMemory`)
+    self.seen_floor = FloorMemory()
     self._look_rngs = (np.random.default_rng(self.noise.seed("lookscan")),
                        np.random.default_rng(self.noise.seed("lookscan") + 1))
     #: ...and what such a scan read of another robot (`look_scan`)
@@ -935,6 +1238,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.getup.begin()
     self.knee.forget()
     self.swing.forget()
+    self.seen_floor.forget()
     if self.sensors != "lidar":
       # ...and with no LIDAR, what its IMU says of the fall, for the get-up's
       # move (`_open_placing`): when, its heading, and which way it leant
@@ -978,6 +1282,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.odo.z, self.odo.foot = hm.stand_height(), None
     self.knee.forget()
     self.swing.forget()
+    self.seen_floor.forget()
     if self.head is not None:
       self.head.forget()
     if self.matcher is not None:
@@ -1471,16 +1776,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...the other robot found in it as in every frame (`_found_peers`), its
     # tracks taught by the periodic frames alone (one instant, one lesson)
     frame = self._found_peers(frame, t, quiet=True)
-    pos, mat = cam.mount.pose(joints if cam.mount.joints else None)
-    level = self.stand.trunk.attitude.level()
-    eye = level @ pos
-    eye[2] += float(self.odo.sm.d.qpos[2])
     # ...what a hand holds no point of it, as in every frame (#682): its own
     # points ended the corridor's check short of what lies past it (#837's review)
     points = _held_out(frame.points, self._held_drop(HELD_DEPTH_M))
-    self.look_picture = DepthPicture(z=frame.z, points=points, eye=eye, turn=level @ mat,
-                                     focal=cam.focal_px, near=cam.min_z, reach=cam.max_z,
-                                     noise_k=cam.noise_k)
+    self.look_picture = self._picture(frame.z, points, cam, joints)
     self.look_t = t
     # ...and whether its memories kept it: a step's walk stops only on what
     # they hold (`_Room`), so a look they did not keep sees no way for it
@@ -1489,10 +1788,22 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       facing = float(self.odo.sm.q[self.odo.sm.waist][0])
       self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing)
       self.swing.fold(points, t, self.pose, self.odo.corrected, facing=facing)
+      self.seen_floor.fold(self.look_picture, t, self.pose, self.odo.corrected)
     self._camera_over(t)
     ox, oy = self.head_origin()
     q = frame.peers[:, :2] - (ox, oy) if len(frame.peers) else np.zeros((0, 2))
     self.look_peers = (t, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]))
+
+  def _picture(self, z: np.ndarray, points: np.ndarray, cam: DepthCamera, joints: dict) -> DepthPicture:
+    """A depth frame `z` and its `points` from camera `cam`, laid in its
+    level frame: where the camera stands and how it faces as its trunk and
+    the waist's `joints` read now."""
+    pos, mat = cam.mount.pose(joints if cam.mount.joints else None)
+    level = self.stand.trunk.attitude.level()
+    eye = level @ pos
+    eye[2] += float(self.odo.sm.d.qpos[2])
+    return DepthPicture(z=z, points=points, eye=eye, turn=level @ mat, focal=cam.focal_px,
+                        near=cam.min_z, reach=cam.max_z, noise_k=cam.noise_k)
 
   def _camera_over(self, t: float) -> None:
     """WITH NO LIDAR, WHAT STANDS AT ITS HEAD'S HEIGHT IS WHAT ITS D435 HAS SEEN
@@ -1710,6 +2021,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     arrays.update(knee_arrays)
     swing, swing_arrays = self.swing.kept_state()
     arrays.update(swing_arrays)
+    seen_floor, floor_arrays = self.seen_floor.kept_state()
+    arrays.update(floor_arrays)
     over = None
     if self.over_returns is not None:
       t, a, r, origin = self.over_returns
@@ -1757,7 +2070,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
              "frame": frame,
              # ...and what a step keeps off: what it saw at its knees and its
              # newest scan at its head's height (#717)
-             "knee": knee, "swing": swing, "over": over,
+             "knee": knee, "swing": swing, "seenFloor": seen_floor, "over": over,
              "memo": None if memo is None else
              [list(memo[0]), memo[1], list(memo[2]),
               None if memo[3] is None else [list(p) for p in memo[3]],
@@ -1891,6 +2204,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.knee.restore_kept(state.get("knee"), arrays)
     # ...and one from before #747 saw nothing where its arms swing
     self.swing.restore_kept(state.get("swing"), arrays)
+    # ...and one from before #837's floor memory saw no floor
+    self.seen_floor.restore_kept(state.get("seenFloor"), arrays)
     over = state.get("over")
     self.over_returns = (None if over is None or "overA" not in arrays else
                          (float(over["t"]), np.asarray(arrays["overA"], dtype=float),
@@ -1998,6 +2313,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._moved_t = self.went_t = float(self.data.time)
     self.knee.forget()
     self.swing.forget()
+    self.seen_floor.forget()
 
   def waist_read(self) -> dict:
     """The waist's angle as its driver last read it, bare name -> rad: the
@@ -2183,6 +2499,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     if self.sensors != "lidar" and not self.net:
       self._camera_over(self._frame_t)
+      cam = self.depth if self.head is None else self.head.cam
+      self.seen_floor.fold(self._picture(frame.z, points, cam, self.waist_read()), self._frame_t,
+                      self.pose, self.odo.corrected)
 
   def _camera_step(self) -> None:
     """With no LIDAR (#837), every new D435 frame is whom it saw and its

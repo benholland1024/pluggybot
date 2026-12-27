@@ -375,7 +375,7 @@ def _life(stops_at=None):
                               in_sight=lambda x, y: True,
                               peer_on_the_goal=lambda x, y: None,
                               watch=lambda tag: None, arm_kept=lambda: None, carrying=lambda side: False, arm_held=lambda side: False,
-                              go_to_routine=go, hold_routine=hold)
+                              gripped=lambda side: False, lost_grip=lambda: None, go_to_routine=go, hold_routine=hold)
   life.walks = walks
   return life
 
@@ -392,7 +392,7 @@ def test_a_verb_the_interrupt_ended_is_stopped_whatever_the_verb():
   verb = st.Verb("walks", {}, run, "a verb that walks and fails")
   for stops in (True, False):
     life = SimpleNamespace(data=SimpleNamespace(time=0.0), aborting=False, stops=stops,
-                           body=SimpleNamespace(falls=0))
+                           body=SimpleNamespace(falls=0, gripped=lambda side: False, lost_grip=lambda: None))
     verdict = tick.run(STEPPER, st.run_verb(life, verb, {}))
     assert (verdict.get("stopped") == "interrupted") is stops, verdict
 

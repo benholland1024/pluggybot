@@ -609,9 +609,10 @@ def test_a_fall_with_no_lidar_keeps_what_its_imu_read_as_it_was_counted():
   lean, for the get-up's move; under the LIDAR, nothing."""
   from types import SimpleNamespace as NS
 
-  from pluggybot.humanoid.mission import HumanoidMission, KneeMemory
+  from pluggybot.humanoid.mission import FloorMemory, HumanoidMission, KneeMemory
   for sensors, want in (("cameras", (12.5, 0.75, -150.0)), ("lidar", None)):
-    m = NS(falls=0, legs="stand", knee=KneeMemory(), swing=KneeMemory(), getup=NS(begin=lambda: None),
+    m = NS(falls=0, legs="stand", knee=KneeMemory(), swing=KneeMemory(), seen_floor=FloorMemory(),
+           getup=NS(begin=lambda: None),
            sensors=sensors, data=NS(time=12.5), pose=(1.0, 2.0, 0.75), _lean_toward=lambda: -150.0,
            _fallen_at=None)
     HumanoidMission._fell(m)

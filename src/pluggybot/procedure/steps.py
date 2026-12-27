@@ -2254,11 +2254,21 @@ def run_verb(life, verb: Verb, args: dict, where: dict | None = None,
 
 
 def _verb_routine(life, verb: Verb, args: dict) -> Routine:
-  """`verb` run, its plug out by hand first where it moves the body (#654)."""
+  """`verb` run, its plug out by hand first where it moves the body (#654)
+  -- and where it says its grip lost what it held, told (`Body.lost_grip`):
+  a hand that held as it began holding nothing as it ends, by its gripper's
+  word, or its report's ("let go", `dropped`) -- never a let-go it was asked
+  for (`ASKED_LET_GO`)."""
   unplug = getattr(life, "unplug_routine", None)
+  body = life.body
+  held = [s for s in ("left", "right") if body.gripped(s)]
   if unplug is not None and verb.name not in STILL_VERBS:
     yield from unplug()
-  return (yield from verb.run(life, args))
+  rep = yield from verb.run(life, args)
+  said = isinstance(rep, dict) and (rep.get("why") == "let go" or bool(rep.get("dropped")))
+  if verb.name not in ASKED_LET_GO and (said or any(not body.gripped(s) for s in held)):
+    body.lost_grip()
+  return rep
 
 
 def _until_down_routine(life, routine: Routine) -> Routine:
@@ -2313,6 +2323,8 @@ PLACE_VERBS = ("find",)
 #: new one too: 8 s lost beats a walk breaking the catch. A bow to look
 #: lower is one of these: to its deepest, 63 deg, the plug stays in.
 STILL_VERBS = ("wait", "watch", "measure", "spot", "via", "close_hand", "open_hand")
+#: The verbs whose let-go is asked for: what they put down was put there.
+ASKED_LET_GO = ("open_hand", "withdraw")
 
 
 def describe_vocabulary(verbs: tuple | None = None, guarded: bool = False) -> list[dict]:

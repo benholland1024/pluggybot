@@ -742,6 +742,12 @@ class Body(abc.ABC):
     says it touches (#493: a quadruped's `held()` once read the world)."""
 
   @abc.abstractmethod
+  def lost_grip(self) -> None:
+    """A hand verb said its grip lost what it held (`steps._verb_routine`):
+    what it dropped may lie on floor it saw free, so with no LIDAR what it
+    remembers of the floor is forgotten (#837; `humanoid.mission.FloorMemory`)."""
+
+  @abc.abstractmethod
   def grip_gap(self, side: str) -> float:
     """How far apart a hand's jaws are, m, off its gripper's own encoder
     (#525): what it holds, how wide."""
@@ -1239,6 +1245,8 @@ class StubBody(Body):
     #: shut where a test sent it holds, as the stub's every walk arrives.
     self.hands: dict[str, tuple] = {}
     self.grips: dict[str, bool] = {}
+    #: ...and how often a verb said a grip lost what it held (#837)
+    self.grips_lost = 0
     #: ...and which hands a walk carries (#682): out, their grips holding;
     #: and which arms' ways home a test says were held (#693's family)
     self.carried: set[str] = set()
@@ -1601,6 +1609,9 @@ class StubBody(Body):
 
   def gripped(self, side) -> bool:
     return self.grips.get(side, False)
+
+  def lost_grip(self) -> None:
+    self.grips_lost += 1
 
   def grip_gap(self, side) -> float:
     """Shut on what a test put in it (`held_gap`), shut on nothing -- as

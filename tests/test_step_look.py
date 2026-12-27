@@ -175,12 +175,14 @@ def test_a_step_with_no_lidar_looks_first_goes_where_it_saw_and_keeps_off_the_wa
   """A step ahead looks where it stands and goes; one into the wall stops
   short of what its D435 saw at its head's height, said as the camera's;
   one sideways or back, past what its camera faces, is refused before it
-  turns or its legs move, `unseen` said."""
+  turns or its legs move, `unseen` said -- where its memory holds none of
+  that floor (`seen_before`, `tests/test_step_floor.py`)."""
   b = walled
   b.start_at(0.0, 0.0, 0.0)
   rep = b.run(b.step_routine(0.2, 0.0, 0.0))
   assert rep["why"] == "stepped" and b.mission.look_picture is not None
   assert b.mission.look_t >= float(b._d.time) - rep["seconds"]
+  b.mission.seen_floor.forget()
   # ...and one 15 deg off, past `STEP_VIEW_RAD`: inside the camera's 43.5 deg,
   # but its near edge no look sees, so it moved before it was refused
   for way in ((0.0, 0.2), (-0.1, 0.0), (0.3, 0.3 * math.tan(math.radians(15.0)))):

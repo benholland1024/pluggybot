@@ -27,7 +27,8 @@ from pluggybot.humanoid import parts as hp
 from pluggybot.humanoid.arms import GRIP_S, HELD_GAP_M, HandGoal
 from pluggybot.humanoid.policy import PITCH_RANGE, StandPolicy
 from pluggybot.humanoid.mission import (DEPTH_PERIOD, KNEE_Z, LOW_MIN_Z, MOTION_EPS,
-                                        STAND_BACK_S, V_MIN, HumanoidMission)
+                                        STAND_BACK_S, STEP_SEEN_CELL_M, V_MIN,
+                                        FloorMemory, HumanoidMission, seen_columns)
 from pluggybot.humanoid import reach as reach_
 from pluggybot.humanoid.reach import AT_EASE, HOLD_SPEED
 from pluggybot.mapping import walls
@@ -215,7 +216,9 @@ BOW_SCAN_S = 1.0
 #: colour cameras, pitched 15 deg down, would see it. Cells past the nearest
 #: thing it saw there at a height a step keeps off (its head's or its knees')
 #: are none of it: its walk stops short of that.
-STEP_SEEN_HALF_M, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.07, 0.025, 0.05
+#: (`STEP_SEEN_CELL_M` and `STEP_SEEN_TOL_M`, the reading's, are `mission`'s:
+#: what the floor's memory folds by, `FloorMemory`.)
+STEP_SEEN_HALF_M = 0.07
 #: ...but nearer its head than this, m, no ray of the D435 passes across its
 #: head's width (mounted 0.08 m ahead of the head, 40 deg down, 87 deg wide):
 #: what stands there is what its memory kept walking in (`_Room`). MEASURED on
@@ -231,8 +234,19 @@ STEP_FACE_RAD = 0.15
 #: faces than this, rad, is refused before it turns or its legs move
 #: (`step_routine`): the 10 deg measured above is the most whose near edge a
 #: look sees; one 20 deg off was refused only after its turn and its legs'
-#: hand-over had moved it (#837's review).
+#: hand-over had moved it (#837's review). ⚠ BUT ONE OVER FLOOR ITS D435 SAW
+#: BEFORE GOES (`seen_before`, `FloorMemory`): every cell of its way out to
+#: where it would stop plus `STEP_WALL_M`, short of what it met there, seen
+#: free within `FLOOR_FREE_S` or met within `KNEE_S` -- never for a step the
+#: unplug asks, nor with its plug in (`_past_look`). The hand jobs sidestep
+#: along a counter on floor seen walking in (SimNotes, "A step over floor
+#: it saw").
 STEP_VIEW_RAD = math.radians(10.0)
+#: ...and with no LIDAR a walk's look taken leaning (`look_folded`: its
+#: memories keep none, so it sees no way) is taken again every `DEPTH_PERIOD`,
+#: standing, this long at most, s, before the walk is refused as unseen: a
+#: straight step refused so lost 10 of the hand jobs' tours (`_look_routine`).
+STEP_LEVEL_WAIT_S = 2.0
 #: ...but one the unplug asks (`way_in`: its step back where it faces its
 #: station, as it believes, within `STEP_VIEW_RAD`, and its back-off where
 #: it points within `STEP_VIEW_RAD` of straight back; no other step) while
@@ -345,40 +359,64 @@ def unseen_along(pic, origin, ux: float, uy: float, reach: float,
   head, m from its pelvis) the first cell its look `pic` (a `DepthPicture` in
   its level frame) did not see lies, m -- None where it saw every cell out to
   `reach` (`STEP_SEEN_HALF_M`'s rule; nearer `own` none is asked)."""
+  S, cx, cy, ask = _corridor(origin, ux, uy, reach, half, own)
+  # ...short of the nearest thing it saw in the way at a height a step keeps off
+  p = pic.points
+  if len(p):
+    kept = (p[:, 2] >= OVER_Z) | ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= KNEE_Z))
+    ask &= S <= _nearest_along(p[kept], origin, ux, uy, reach, half) + STEP_SEEN_CELL_M
+  if not ask.any():
+    return None
+  cx, cy, S = cx[ask], cy[ask], S[ask]
+  seen = seen_columns(pic, np.stack([cx, cy], axis=1))
+  return None if seen.all() else round(float(S[~seen].min()), 3)
+
+
+def seen_before(floor: FloorMemory, origin, ux: float, uy: float, reach: float, pose, corrected,
+                t: float, half: float = STEP_SEEN_HALF_M, own: float = STEP_OWN_M) -> float | None:
+  """`unseen_along`'s rule over the floor its D435 saw before (#837;
+  `FloorMemory`, `FLOOR_FREE_S`): its way's cells out to `reach`, short of
+  the nearest point there its memory met that still counts, each in a cell
+  whose newest frame counts at time `t` -- laid where its belief has it now
+  (`pose`, the pelvis; `origin`, `ux`, `uy` in its level frame). How far
+  along the first cell that does not lies, m, or None."""
+  S, cx, cy, ask = _corridor(origin, ux, uy, reach, half, own)
+  x, y, yaw = (float(v) for v in pose)
+  c, s = math.cos(yaw), math.sin(yaw)
+  met = floor.met_points(t, corrected)
+  if len(met):
+    dx, dy = met[:, 0] - x, met[:, 1] - y
+    rel = np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
+    ask &= S <= _nearest_along(rel, origin, ux, uy, reach, half) + STEP_SEEN_CELL_M
+  if not ask.any():
+    return None
+  cx, cy, S = cx[ask], cy[ask], S[ask]
+  counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected)
+  return None if counts.all() else round(float(S[~counts].min()), 3)
+
+
+def _corridor(origin, ux: float, uy: float, reach: float, half: float, own: float):
+  """A step's way as its look reads it (`STEP_SEEN_HALF_M`): each cell's
+  distance along it from `origin`, its middle in the level frame, and
+  whether it is asked (none nearer `own`)."""
   ox, oy = origin
   nx, ny = -uy, ux
   along = np.arange(0.0, reach + 1e-9, STEP_SEEN_CELL_M)
   across = np.arange(-half, half + 1e-9, STEP_SEEN_CELL_M)
   S, L = (a.ravel() for a in np.meshgrid(along, across, indexing="ij"))
   cx, cy = ox + S * ux + L * nx, oy + S * uy + L * ny
-  ask = np.hypot(cx - ox, cy - oy) > own
-  # ...short of the nearest thing it saw in the way at a height a step keeps off
-  p = pic.points
-  if len(p):
-    kept = (p[:, 2] >= OVER_Z) | ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= KNEE_Z))
-    ps = (p[:, 0] - ox) * ux + (p[:, 1] - oy) * uy
-    pl = (p[:, 0] - ox) * nx + (p[:, 1] - oy) * ny
-    there = kept & (ps >= 0.0) & (ps <= reach) & (np.abs(pl) <= half + STEP_SEEN_CELL_M)
-    if there.any():
-      ask &= S <= float(ps[there].min()) + STEP_SEEN_CELL_M
-  if not ask.any():
-    return None
-  cx, cy, S = cx[ask], cy[ask], S[ask]
-  zs = np.arange(LOW_MIN_Z, float(pic.eye[2]) + 1e-9, STEP_SEEN_CELL_M)
-  pts = np.stack([np.repeat(cx, len(zs)), np.repeat(cy, len(zs)), np.tile(zs, len(cx))], axis=1)
-  cam = (pts - pic.eye) @ pic.turn
-  axial = -cam[:, 2]
-  rows, cols = pic.z.shape
-  ahead = axial > 1e-6
-  rc = np.full((len(pts), 2), -1, dtype=np.int64)
-  rc[ahead] = np.rint(pic.project(pts[ahead])).astype(np.int64)
-  inside = ahead & (rc[:, 0] >= 0) & (rc[:, 0] < rows) & (rc[:, 1] >= 0) & (rc[:, 1] < cols)
-  read = np.full(len(pts), np.nan)
-  read[inside] = pic.z[rc[inside, 0], rc[inside, 1]]
-  with np.errstate(invalid="ignore"):
-    met = read >= axial - STEP_SEEN_TOL_M - 3.0 * pic.noise_k * axial * axial
-  seen = met.reshape(len(cx), len(zs)).any(axis=1)
-  return None if seen.all() else round(float(S[~seen].min()), 3)
+  return S, cx, cy, np.hypot(cx - ox, cy - oy) > own
+
+
+def _nearest_along(p: np.ndarray, origin, ux: float, uy: float, reach: float, half: float) -> float:
+  """How far along the way (`ux`, `uy`) from `origin` the nearest of the
+  points `p` (the level frame) lies, out to `reach` and within `half` and a
+  cell of it either side, m; inf where none does."""
+  ox, oy = origin
+  ps = (p[:, 0] - ox) * ux + (p[:, 1] - oy) * uy
+  pl = (p[:, 0] - ox) * -uy + (p[:, 1] - oy) * ux
+  there = (ps >= 0.0) & (ps <= reach) & (np.abs(pl) <= half + STEP_SEEN_CELL_M)
+  return float(ps[there].min()) if there.any() else math.inf
 
 
 class _Room:
@@ -1262,6 +1300,9 @@ class HumanoidBody(Body):
   def gripped(self, side) -> bool:
     return self.reach.grippers[side].held()
 
+  def lost_grip(self) -> None:
+    self.mission.seen_floor.forget()
+
   def grip_gap(self, side) -> float:
     return self.reach.grippers[side].read()[0]
 
@@ -1617,9 +1658,9 @@ class HumanoidBody(Body):
         # of its D435 sees once it has turned (`STEP_VIEW_RAD`, `_unseen`),
         # refused before it turns or its legs move, as above, said ("unseen")
         # -- but the unplug's step back the way it came in (`way_in`,
-        # `PLUGGED_BACK_M`)
+        # `PLUGGED_BACK_M`), and a walk over floor it saw before (`_past_look`)
         back_in = way_in and self._back_the_way_in(walks, turn)
-        if not back_in and any(abs(math.atan2(l_, a_)) > STEP_VIEW_RAD for a_, l_ in walks):
+        if not back_in and self._past_look(walks, turn, remember=not way_in):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                   "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
       else:
@@ -1820,27 +1861,32 @@ class HumanoidBody(Body):
     window had passed -- what its legs counted, never why, #751)."""
     mi, dt = self.mission, self._m.opt.timestep
     length = math.hypot(ahead, left)
+    ux, uy = ahead / length, left / length
+    if mi.sensors != "lidar" and not mi.net:
+      # ...with no LIDAR (#837), its D435's look where it stands first -- one
+      # taken leaning waited out (`STEP_LEVEL_WAIT_S`) -- and only a way it
+      # saw (`_unseen`), or past what a look sees, saw before (`_remembered`):
+      # standing still, its frames are the layer's, taken a period apart, and
+      # one before its turn faced elsewhere
+      why = yield from self._look_routine(over, wait=not back_in)
+      if why is not None:
+        return why, None, None
+      reach = length + STEP_V * STEP_STOP_S + STEP_WALL_M
+      unseen = (None if back_in else {"by": "unseen", "m": 0.0} if not mi.look_folded
+                else self._remembered(ux, uy, reach) if abs(math.atan2(uy, ux)) > STEP_VIEW_RAD
+                else self._unseen(ux, uy, reach))
+      if unseen is not None:
+        # ...said as what is true here: its turn, or an oblique step's first
+        # walk, may already have moved it ("unseenWalk", never "did not go")
+        return "blocked", {**unseen, "by": "unseenWalk"}, None
     x0, y0, yaw = by_legs(mi.pose)
     # the walk's way in the world, and its twist in the trunk's frame
-    ux, uy = ahead / length, left / length
     wx, wy = math.cos(yaw) * ux - math.sin(yaw) * uy, math.sin(yaw) * ux + math.cos(yaw) * uy
     pace = BACK_V if ahead < -abs(left) else STEP_V
     speed, went, mark, window = 0.0, 0.0, (float(self._d.time), 0.0), STEP_START_S
     under_way = False
     held = mi.held_s
     seen = mi.odo.corrected.copy()
-    if mi.sensors != "lidar" and not mi.net:
-      # ...with no LIDAR (#837), its D435's look where it stands first, and
-      # only a way it saw (`_unseen`): standing still, its frames are the
-      # layer's, taken a period apart, and one before its turn faced elsewhere
-      mi.look_scan()
-      unseen = None if back_in else (
-        self._unseen(ux, uy, length + STEP_V * STEP_STOP_S + STEP_WALL_M) if mi.look_folded
-        else {"by": "unseen", "m": 0.0})
-      if unseen is not None:
-        # ...said as what is true here: its turn, or an oblique step's first
-        # walk, may already have moved it ("unseenWalk", never "did not go")
-        return "blocked", {**unseen, "by": "unseenWalk"}, None
     # ...and walls and furniture (#717), off every scan the step has taken
     # as a walk's front stop reads the other robot's
     room = _Room(mi, ux, uy, since, float(self._d.time))
@@ -1885,6 +1931,56 @@ class HumanoidBody(Body):
       return {"by": "unseen", "m": 0.0}
     m = unseen_along(pic, mi.head_origin(), ux, uy, reach, half)
     return None if m is None else {"by": "unseen", "m": m}
+
+  def _remembered(self, ux, uy, reach, origin=None):
+    """With no LIDAR (#837): None where its memory of the floor (`seen_before`)
+    holds its way (`ux`, `uy`, its stance's frame) out to `reach` m from its
+    head -- or from `origin`, its level frame -- else how it was kept, as
+    `_unseen` says it."""
+    mi = self.mission
+    m = seen_before(mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, reach,
+                    mi.pose, mi.odo.corrected, float(self._d.time))
+    return None if m is None else {"by": "unseen", "m": m}
+
+  def _past_look(self, walks, turn: float, remember: bool = True) -> bool:
+    """With no LIDAR (#837): does a walk of these `walks` after `turn` lie
+    past what a look sees (`STEP_VIEW_RAD`) -- over floor its memory does
+    not hold (`_remembered`, each walk from where the one before it ends)?
+    Never remembered where not `remember` (a step the unplug asks) nor with
+    its plug in (`charging`): the unplug's step back is its own rule
+    (`_back_the_way_in`)."""
+    if all(abs(math.atan2(l_, a_)) <= STEP_VIEW_RAD for a_, l_ in walks):
+      return False
+    if not remember or self.charging():
+      return True
+    c, s = math.cos(turn), math.sin(turn)
+    ox, oy = self.mission.head_origin()
+    at = (c * ox - s * oy, s * ox + c * oy)
+    for a_, l_ in walks:
+      n = math.hypot(a_, l_)
+      wx, wy = (c * a_ - s * l_) / n, (s * a_ + c * l_) / n
+      if (abs(math.atan2(l_, a_)) > STEP_VIEW_RAD
+          and self._remembered(wx, wy, n + STEP_V * STEP_STOP_S + STEP_WALL_M, at) is not None):
+        return True
+      at = (at[0] + n * wx, at[1] + n * wy)
+    return False
+
+  def _look_routine(self, over, wait: bool = True):
+    """With no LIDAR (#837), its D435's look where it stands (`look_scan`)
+    -- and, where `wait`, one taken leaning (its memories kept none,
+    `look_folded`) taken again every `DEPTH_PERIOD`, standing,
+    `STEP_LEVEL_WAIT_S` at most. Returns what `over` says meanwhile, else
+    None."""
+    mi = self.mission
+    mi.look_scan()
+    t0 = float(self._d.time)
+    while wait and not mi.look_folded and float(self._d.time) - t0 < STEP_LEVEL_WAIT_S - 1e-9:
+      why = over()
+      if why is not None:
+        return why
+      yield from self.hold_routine(DEPTH_PERIOD)
+      mi.look_scan()
+    return None
 
   def _back_the_way_in(self, walks, turn: float) -> bool:
     """With no LIDAR (#837): does a step the unplug asks (`way_in`) of these
