@@ -233,6 +233,27 @@ def test_a_steps_walks_and_only_they_set_the_word_and_a_close_clears_it():
     assert me.step_walk is False
 
 
+def test_a_restore_mid_walk_brings_back_the_gates_word_and_never_the_steps():
+  """A save in a step's walk: the gate's own word (`odo.sideways`) comes back
+  and holds the walk's load until its legs stand (the wiring above); the
+  body's word (`step_walk`) does not -- the restore ends the routine that
+  would have cleared it, and kept it would send every later walk by load."""
+  import mujoco
+  from pluggybot.body import body_for
+
+  def body():
+    model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.spec_for("cameras")))
+    data = mujoco.MjData(model)
+    mujoco.mj_resetDataKeyframe(model, data, 0)
+    mujoco.mj_forward(model, data)
+    return body_for(model, data, grid_bounds=(-5, -5, 5, 5), sensors="cameras", noise="side/0")
+  a, b = body(), body()
+  a.mission.step_walk = a.mission.odo.sideways = True
+  state, arrays = a.mission.kept_state()
+  assert b.mission.restore_kept(state, arrays)
+  assert b.mission.odo.sideways is True and b.mission.step_walk is False
+
+
 def test_a_sidestep_on_the_bare_floor_reports_its_length():
   """One 0.20 m sidestep to the left, flown on the bare floor by the camera
   head (`hm.body_xml`, noise `side/0`): its report within 1 cm of how far the
