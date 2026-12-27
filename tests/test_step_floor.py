@@ -8,6 +8,7 @@ step. docs/SimNotes.md, "A step over floor it saw", has the story."""
 
 import dataclasses
 import math
+import types
 
 import mujoco
 import numpy as np
@@ -1828,6 +1829,37 @@ def test_a_turns_and_a_first_walks_least_are_never_more_than_one_took():
   assert B._walk_s(-0.5, 0.0) == pytest.approx(0.5 / B.BACK_V - STEP_STOP_S)
   assert B._walk_s(0.5, 0.3) == pytest.approx(math.hypot(0.5, 0.3) / STEP_V - STEP_STOP_S)
   assert B._turn_s(0.5 * TURN_STOP_RAD) == 0.0 and B._turn_s(-math.pi) == B._turn_s(math.pi)
+
+
+def _turn_took(turn: float, dt: float = 0.002) -> float:
+  """How long `_turn_routine` takes to turn `turn` rad at its least, s, at
+  the model's step: its stance moved by nothing but its own commands, at
+  their speed and never past the turn (a fake whose pelvis and stance are
+  one heading), so the walker's turn ends within `TURN_STOP_RAD` and a first
+  pulse lands within `TURN_TOL_RAD`."""
+  head = [0.0]
+
+  def twist(vx, vy, w):
+    head[0] += math.copysign(min(abs(w) * dt, abs(turn - head[0])), w) if w else 0.0
+    yield
+
+  me = types.SimpleNamespace(mission=types.SimpleNamespace(_twist_routine=twist, pose=None), stance=None,
+                             _m=types.SimpleNamespace(opt=types.SimpleNamespace(timestep=dt)))
+  turning = B.HumanoidBody._turn_routine(me, turn, lambda: None, lambda _at: (0.0, 0.0, head[0]), 0.0)
+  return sum(1 for _ in turning) * dt
+
+
+@pytest.mark.parametrize("deg", (0.6, 0.9, 1.5, 3.0, -3.0, 6.0, 6.5, 40.0, 90.0, -180.0))
+def test_a_turns_least_is_what_its_routine_takes_where_nothing_but_its_commands_turn_it(deg):
+  """A TURN'S LEAST IS ITS ROUTINE'S (log entry 357): `_turn_s` is never
+  more than `_turn_routine` takes at its least, nor a step less -- the
+  walker's turn and its settle over `TURN_BIG_RAD`; at or under it its first
+  settle, then over `TURN_TOL_RAD` one pulse and its settle, 1.08-1.14 s,
+  never the first settle alone (0.5 s: the check would ask a small turn's
+  walk as of before it can begin)."""
+  turn = math.radians(deg)
+  took = _turn_took(turn)
+  assert took - 0.002 - 1e-9 <= B._turn_s(turn) <= took + 1e-9, (took, B._turn_s(turn))
 
 
 def test_a_split_steps_second_walk_is_asked_as_of_its_first_walks_end(bare, monkeypatch):
