@@ -18134,9 +18134,11 @@ counts knew (log entry 331: a stale one passes nothing on), a point at
 the head's height within that tolerance unknows it, and every other met
 cell counts `KNEE_S` (a save without the flag restores none known low). And
 the held points were laid from the live belief, so a correction during the
-walk moved them against the body: they and the cut point are now laid by
-the legs' reckoning, the belief's corrections since the judgement taken
-off, as a step's own measure is.
+walk moved them against the body: they and the cut point now move with
+each correction by the same rigid motion about the pelvis and are laid from
+the belief (log entry 331; taking the corrections off component by
+component, as a step's own measure does, left them off by the way walked
+since times a turn).
 
 The window was 300 s until log entry 328: on six clear flights at home with
 both reviews' rules, five ended on the last carry back to the tray refused

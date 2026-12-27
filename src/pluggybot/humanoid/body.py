@@ -493,16 +493,22 @@ class _Room:
   has seen at its knees' height, remembered where its belief placed it
   (`HumanoidMission.knee`), from its pelvis -- on a walk its memory of the
   floor let go past its look (`keep`, `seen_before`'s), with what that
-  memory met and counted as the walk was judged, held for the walk and laid
-  from its pelvis as its legs have carried it since (the belief less the
-  corrections made to it since, as `HumanoidBody._by_legs`), and the one
-  point its way was cut at, kept off alone. Its way (`ux`, `uy`) in the
-  trunk's frame as the walk began."""
+  memory met and counted as the walk was judged, held for the walk, and the
+  one point its way was cut at, kept off alone -- each moved with every
+  correction of the belief since by the same rigid motion about the pelvis
+  (log entry 331's RD4: taken off component by component, a turn left them
+  off by the way walked since times the turn), so none moves against its
+  body, and laid from the belief. Its way (`ux`, `uy`) in the trunk's frame
+  as the walk began."""
 
   def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float,
                keep: dict | None = None) -> None:
     self.mi, self.ux, self.uy, self.since, self.walk_t = mission, ux, uy, since, walk_t
     self.keep = keep
+    #: what it holds (`keep`'s `met`, `cut`) on the floor plan of its believed
+    #: world as last moved, and the corrections it was moved for
+    self._held = None if keep is None else {k: keep.get(k) for k in ("met", "cut")}
+    self._moved_for = None if keep is None else np.array(keep.get("corrected", mission.odo.corrected), dtype=float)
     self.began: dict[str, float] = {}
     #: the newest scan's time, and how far the walk had gone as it came
     #: (one taken before the walk began, at `walk_t`: none); and its points,
@@ -566,12 +572,27 @@ class _Room:
       return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
     return min(_ahead_of(self._low(), self.ux, self.uy, 0.0, 0.0)[0], self._cut(0.0)[0])
 
+  def _hold(self, k: str):
+    """What it holds by `k` (`met`, `cut`), moved first as the belief was by
+    each correction since the last reading: turned by its turn about where
+    the pelvis stood before it, and carried by its move."""
+    d = self.mi.odo.corrected - self._moved_for
+    if d.any():
+      self._moved_for = self.mi.odo.corrected.copy()
+      x, y, _ = (float(v) for v in self.mi.pose)
+      ox, oy = x - float(d[0]), y - float(d[1])
+      c, s = math.cos(float(d[2])), math.sin(float(d[2]))
+      for key, p in self._held.items():
+        if p is not None:
+          q = np.reshape(p, (-1, 2)) - (ox, oy)
+          q = np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)
+          self._held[key] = q if np.ndim(p) == 2 else q[0]
+    return self._held[k]
+
   def _laid(self, pts: np.ndarray) -> np.ndarray:
-    """Floor points of its believed world as its walk was judged (n, 2),
-    from its pelvis along its heading now, by its legs' reckoning since: a
-    correction of the belief meanwhile moves none of them against its body."""
-    d = self.mi.odo.corrected - self.keep["corrected"]
-    x, y, yaw = (float(v) - float(w) for v, w in zip(self.mi.pose, d))
+    """Floor points of its believed world (n, 2) from its pelvis along its
+    heading now."""
+    x, y, yaw = (float(v) for v in self.mi.pose)
     c, s = math.cos(yaw), math.sin(yaw)
     dx, dy = pts[:, 0] - x, pts[:, 1] - y
     return np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
@@ -581,7 +602,7 @@ class _Room:
     knees' memory, and on a walk its floor memory let go, what that met."""
     mi = self.mi
     pts = mi.knee.near(mi.pose, mi.odo.corrected)
-    met = None if self.keep is None else self.keep.get("met")
+    met = None if self.keep is None else self._hold("met")
     if met is None or not len(met):
       return pts
     return np.concatenate((pts, self._laid(met)))
@@ -590,7 +611,7 @@ class _Room:
     """How near the point its way was cut at stands, from its pelvis and
     from where the stride's `carry` would take it, m, while it lies ahead;
     inf where it does not, or where there is none."""
-    cut = None if self.keep is None else self.keep.get("cut")
+    cut = None if self.keep is None else self._hold("cut")
     if cut is None:
       return math.inf, math.inf
     q = self._laid(np.reshape(cut, (1, 2)))[0]

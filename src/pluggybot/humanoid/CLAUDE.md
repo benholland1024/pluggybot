@@ -578,9 +578,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   cell not known low as of the walk (`now`, log entry 331), cut at
   what it met, its pelvis kept `STEP_LOW_M` off what it met as by its knees'
   memory -- ⚠ THE POINTS THAT COUNTED AS THE WALK WAS JUDGED, held for it
-  (`_Room(keep=)`: read afresh, one turning old mid-walk let it on) and laid
-  by its legs' reckoning (laid from the belief, a correction moved them
-  against the body), and off the point its way was cut at ALONE (the third-nearest rule left
+  (`_Room(keep=)`: read afresh, one turning old mid-walk let it on), moved
+  with each correction of the belief by the same rigid motion about the
+  pelvis and laid from the belief (`_Room._hold`; the corrections taken off
+  component by component, a turn left them off by the way walked since times
+  the turn, log entry 331), and off the point its way was cut at ALONE (the third-nearest rule left
   floor nobody asked) -- else refused before it turns or its
   legs move (`keptOff` `unseen`, as #670's: one refused at the look had
   moved); one

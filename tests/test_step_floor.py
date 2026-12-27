@@ -1312,6 +1312,53 @@ def test_what_a_remembered_walk_holds_rides_its_legs_through_a_correction_of_its
     mi.seen_floor.forget()
 
 
+class _Legs:
+  """A mission whose belief its legs carry exactly and a correction moves as
+  `StanceOdometry.correct` does: what `_Room` reads of it."""
+
+  def __init__(self):
+    self.pose = np.zeros(3)
+    self.odo = type("Odo", (), {})()
+    self.odo.corrected = np.zeros(3)
+    self.over_returns = None
+    self.knee = type("Knee", (), {"near": staticmethod(lambda *a: np.zeros((0, 2)))})()
+
+  def look_scan(self):
+    pass
+
+  def walk(self, ahead: float, left: float) -> None:
+    c, s = math.cos(self.pose[2]), math.sin(self.pose[2])
+    self.pose = self.pose + (c * ahead - s * left, s * ahead + c * left, 0.0)
+
+  def correct(self, dx: float, dy: float, turn: float) -> None:
+    self.pose = self.pose + (dx, dy, turn)
+    self.odo.corrected = self.odo.corrected + (dx, dy, turn)
+
+
+def test_what_a_remembered_walk_holds_stands_against_the_body_after_a_heading_correction_and_a_walk():
+  """A CORRECTION IN MID-WALK MOVES WHAT THE WALK HOLDS AS IT MOVES THE BELIEF
+  (log entry 331's RD4): the held points and the cut point take the same
+  rigid motion about the pelvis, so after a 20 deg turn (and a 5 cm shift)
+  of the belief 0.1 m in and 0.3 m walked after it, read every centimetre
+  as the walk reads its room, the held stop stands against the body where
+  the legs carried it, to 1 cm -- with no correction, as it always did."""
+  face = np.array([(0.6 + a, 0.3) for a in (-0.05, -0.025, 0.0, 0.025, 0.05)])
+  cut = np.array((0.55, 0.05))
+  for turn in (math.radians(20.0), math.radians(-20.0), 0.0):
+    mi = _Legs()
+    room = B._Room(mi, 1.0, 0.0, 0.0, 0.0, {"met": face.copy(), "cut": cut.copy(),
+                                            "corrected": mi.odo.corrected.copy()})
+    for i in range(40):
+      if i == 10:
+        mi.correct(0.05 if turn else 0.0, 0.0, turn)
+      mi.walk(0.01, 0.0)
+      room.kept(0.0, (i + 1) * 0.01)
+    # ...the legs carried it 0.4 m straight on from where the face was judged
+    want = face - (0.4, 0.0)
+    assert np.allclose(room._low(), want, atol=0.01), (turn, room._low() - want)
+    assert room._cut(0.0)[0] == pytest.approx(math.hypot(*(cut - (0.4, 0.0))), abs=0.01), turn
+
+
 def test_a_walk_judged_before_its_turn_asks_its_memory_as_of_that_judgement(bare, monkeypatch):
   """FLOOR A STEP JUDGED BEFORE ITS TURN IS NOT JUDGED OLDER AT ITS WALK (log
   entry 328): the walk asks the memory as of the judgement `_past_look` made
