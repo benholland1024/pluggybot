@@ -230,8 +230,8 @@ FLOOR_FREE_S = 300.0
 #: gone in 17 of 21 refused sidesteps; to this 13 went, to 3 m none more. ⚠
 #: IT TRUSTS FLOOR AFTER WALKING THIS FAR OFF AND BACK: those cells lay
 #: 2.5-7.4 cm from where its belief then put them (the cells kept within
-#: `KNEE_M` up to 7.4); one held free past `KNEE_M` that a newer frame meets
-#: a point in, at a height a step keeps off, is dropped.
+#: `KNEE_M` up to 7.4). A frame writes out to this too: written to `KNEE_M`
+#: alone, the shelf's carry asked floor its D435 saw only 1.50-1.55 m off.
 FLOOR_KEEP_M = 2.0
 
 
@@ -241,7 +241,7 @@ def seen_columns(pic: DepthPicture, q: np.ndarray, top: float | None = None) -> 
   up to its camera -- or to `top`, m -- within `STEP_SEEN_TOL_M` and three
   sigmas: the step's reading (`body.unseen_along`). A pixel with no reading
   says nothing.
-  ⚠ A FRAME'S FOLD ASKS ~12,000 COLUMNS (`FloorMemory.fold`; every height
+  ⚠ A FRAME'S FOLD ASKS ~20,600 COLUMNS (`FloorMemory.fold`; every height
   of every column in front asked at once cost it 90-180 ms): only a column
   whose bearing lies between its picture's corners' is framed, only its
   heights inside what the camera sees are asked (each face of its view a
@@ -736,22 +736,19 @@ def _disc(r: float) -> np.ndarray:
                    if math.hypot(i, j) * STEP_SEEN_CELL_M <= r + STEP_SEEN_CELL_M], dtype=np.int64)
 
 
-#: The cells within `KNEE_M` of a cell's middle, as index offsets: where a
-#: fold writes.
-_DISC = _disc(KNEE_M)
-#: ...and those within `FLOOR_KEEP_M`, nearest first, with how far their
-#: middles lie, m: where a fold looks for what has gone out of reach.
-_DISC_OUT = _disc(FLOOR_KEEP_M)
-_DISC_R = np.hypot(_DISC_OUT[:, 0], _DISC_OUT[:, 1]) * STEP_SEEN_CELL_M
-_DISC_OUT, _DISC_R = _DISC_OUT[np.argsort(_DISC_R, kind="stable")], np.sort(_DISC_R, kind="stable")
+#: The cells within `FLOOR_KEEP_M` of a cell's middle, as index offsets:
+#: where a fold writes -- and, nearest first, with how far their middles
+#: lie, m, where it looks for what has gone out of reach.
+_DISC = _disc(FLOOR_KEEP_M)
+_DISC_R = np.hypot(_DISC[:, 0], _DISC[:, 1]) * STEP_SEEN_CELL_M
+_DISC_OUT, _DISC_R = _DISC[np.argsort(_DISC_R, kind="stable")], np.sort(_DISC_R, kind="stable")
 
 
 class FloorMemory:
   """WITH NO LIDAR, THE FLOOR ITS D435 SAW (#837; `FLOOR_FREE_S`): cells
   `STEP_SEEN_CELL_M` wide on the floor plan of its believed world, written
-  within `KNEE_M` of its pelvis and kept within `FLOOR_KEEP_M` (one held free
-  further out than `KNEE_M` dropped where a frame meets a point in it that a
-  step keeps off), each by its newest level frame --
+  and kept within `FLOOR_KEEP_M` of its pelvis, each by its newest level
+  frame --
   `met` where that frame held a point in it at a height a step keeps off
   (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z`; those points kept, `pts`),
   else free where a ray of it met or passed the cell's column at any height
@@ -843,13 +840,7 @@ class FloorMemory:
     q = p[kept, :2]
     new = np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)
     new_keys = _cell_keys(new)
-    there = np.hypot(*(_cell_centres(new_keys) - (x, y)).T) <= KNEE_M
-    # ...one further out, held free, is no longer floor it may trust: dropped,
-    # never written (a met word there stays)
-    out = new_keys[~there]
-    if len(out):
-      at = _ring_at(out)
-      self._key[at[(self._key[at] == out) & ~self._met[at]]] = -1
+    there = np.hypot(*(_cell_centres(new_keys) - (x, y)).T) <= FLOOR_KEEP_M
     new, met_keys = new[there], new_keys[there]
     # ...and the rest of the cells in reach whose column a ray met or passed
     # at any height -- but a cell holding a met word, counting or not, only
@@ -860,7 +851,7 @@ class FloorMemory:
     dx, dy = mid[:, 0] - x, mid[:, 1] - y
     q = np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
     seen = np.flatnonzero(seen_columns(pic, q))
-    seen = seen[np.hypot(dx[seen], dy[seen]) <= KNEE_M]
+    seen = seen[np.hypot(dx[seen], dy[seen]) <= FLOOR_KEEP_M]
     free = _ij_keys(ij[seen])
     at = _ring_at(free)
     ask = np.flatnonzero((self._key[at] == free) & self._met[at])
