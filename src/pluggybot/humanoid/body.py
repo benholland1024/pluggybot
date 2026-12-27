@@ -1802,9 +1802,13 @@ class HumanoidBody(Body):
         # of its D435 sees once it has turned (`STEP_VIEW_RAD`, `_unseen`),
         # refused before it turns or its legs move, as above, said ("unseen")
         # -- but the unplug's step back the way it came in (`way_in`,
-        # `PLUGGED_BACK_M`), and a walk over floor it saw before (`_past_look`)
+        # `PLUGGED_BACK_M`), and a walk over floor it saw before (`_past_look`):
+        # a met cell not known low as of the latest its walk can begin, the
+        # longest its turn can take on (the walker's own within the step's
+        # patience, then `TURN_CLOSE_S` of pulses; log entry 337's RD7)
         back_in = way_in and self._back_the_way_in(walks, turn)
-        if not back_in and self._past_look(walks, turn, remember=not way_in):
+        latest = judged + (patience + TURN_CLOSE_S if abs(turn) > TURN_STOP_RAD else 0.0)
+        if not back_in and self._past_look(walks, turn, remember=not way_in, now=latest):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,
                   "keptOff": {"by": "unseen"}, "pressed": "unjudged"}
       else:
@@ -2081,7 +2085,7 @@ class HumanoidBody(Body):
     m = unseen_along(pic, mi.head_origin(), ux, uy, reach, half)
     return None if m is None else {"by": "unseen", "m": m}
 
-  def _remembered(self, ux, uy, walk, origin=None, pelvis=(0.0, 0.0), keep=None, t=None):
+  def _remembered(self, ux, uy, walk, origin=None, pelvis=(0.0, 0.0), keep=None, t=None, now=None):
     """With no LIDAR (#837): None where its memory of the floor (`seen_before`)
     holds its way (`ux`, `uy`, its stance's frame) out to where its walk
     would stop, `walk` m on, from its head and its pelvis -- or from `origin`
@@ -2092,22 +2096,24 @@ class HumanoidBody(Body):
     where given, else now: a walk asks as of the judgement before its turn
     (log entry 328: the turn took seconds, and floor that aged past
     `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go) --
-    but a met cell not known low as of now (log entry 331's RD1)."""
+    but a met cell not known low as of `now`, where given (the check before a
+    turn: log entry 337's RD7), else now (log entry 331's RD1)."""
     mi = self.mission
     if any(not self.gripped(side) for side in self._step_grips):
       self.lost_grip()
-    now = float(self._d.time)
+    at = float(self._d.time)
     m = seen_before(mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, walk,
-                    mi.pose, mi.odo.corrected, now if t is None else t, pelvis, keep=keep, now=now)
+                    mi.pose, mi.odo.corrected, at if t is None else t, pelvis, keep=keep,
+                    now=at if now is None else now)
     return None if m is None else {"by": "unseen", "m": m}
 
-  def _past_look(self, walks, turn: float, remember: bool = True) -> bool:
+  def _past_look(self, walks, turn: float, remember: bool = True, now: float | None = None) -> bool:
     """With no LIDAR (#837): does a walk of these `walks` after `turn` lie
     past what a look sees (`STEP_VIEW_RAD`) -- over floor its memory does
-    not hold (`_remembered`, each walk from where the one before it ends)?
-    Never remembered where not `remember` (a step the unplug asks) nor with
-    its plug in (`charging`): the unplug's step back is its own rule
-    (`_back_the_way_in`)."""
+    not hold (`_remembered`, each walk from where the one before it ends; a
+    met cell not known low as of `now`, where given)? Never remembered where
+    not `remember` (a step the unplug asks) nor with its plug in
+    (`charging`): the unplug's step back is its own rule (`_back_the_way_in`)."""
     if all(abs(math.atan2(l_, a_)) <= STEP_VIEW_RAD for a_, l_ in walks):
       return False
     if not remember or self.charging():
@@ -2119,7 +2125,7 @@ class HumanoidBody(Body):
       n = math.hypot(a_, l_)
       wx, wy = (c * a_ - s * l_) / n, (s * a_ + c * l_) / n
       if (abs(math.atan2(l_, a_)) > STEP_VIEW_RAD
-          and self._remembered(wx, wy, n + STEP_V * STEP_STOP_S, at, pelvis) is not None):
+          and self._remembered(wx, wy, n + STEP_V * STEP_STOP_S, at, pelvis, now=now) is not None):
         return True
       at, pelvis = (at[0] + n * wx, at[1] + n * wy), (pelvis[0] + n * wx, pelvis[1] + n * wy)
     return False

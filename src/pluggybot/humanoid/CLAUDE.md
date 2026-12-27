@@ -570,12 +570,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   WHILE IT KNOWS THE CELL LOW, a frame met it whose ray at the cell's
   `OVER_Z` went on past it (`_seen_past`: the pixel read further by
   `STEP_SEEN_TOL_M` and three sigmas, log entry 331; in the picture was not
-  enough) and nothing that high within `STEP_SEEN_TOL_M`, one from further
+  enough -- or read nothing where that ray, unobstructed, meets the floor
+  past the picture's range along its axis, open room, log entry 336; an
+  empty pixel whose floor lies in range is a shadow, a lost return or the
+  other robot) and nothing that high within `STEP_SEEN_TOL_M`, one from further
   keeping what a word that still counts knew; else `KNEE_S`: `FloorMemory.low`, riding a save,
   one without it none low; a wall seen from past 1.1 m was trusted five
   minutes) -- at its walk as of the check before its turn
   (`_remembered(t=)`: floor aging past the window mid-turn refused it), a met
-  cell not known low as of the walk (`now`, log entry 331), cut at
+  cell not known low as of the walk (`now`, log entry 331) -- and at the
+  check as of the latest the walk can begin, the step's patience and
+  `TURN_CLOSE_S` on once it turns (log entry 337) -- cut at
   what it met, its pelvis kept `STEP_LOW_M` off what it met as by its knees'
   memory -- ⚠ THE POINTS THAT COUNTED AS THE WALK WAS JUDGED, held for it
   (`_Room(keep=)`: read afresh, one turning old mid-walk let it on), moved
