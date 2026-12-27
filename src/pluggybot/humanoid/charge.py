@@ -336,8 +336,9 @@ def _step_back_routine(body, station: RackPose, back: float, trace: list, unseen
   straight back along its own facing first, whatever its belief says --
   never turned on the spot first (`_back_off_routine`'s pin) -- then, its
   plug still in, a plain look taken standing still (`LOOK_SETTLE_S`) places
-  the station, as no look could from where the creep left it: (the station
-  so seen, else `station`; the step's word). Whatever that word, the
+  the station, as no look could from where the creep left it, and with no
+  LIDAR puts the belief right by it (`HumanoidBody.fix_at_unplug`): (the
+  station so seen, else `station`; the step's word). Whatever that word, the
   back-off goes on after it as before (`unplug_routine`). Its step counted
   in the unplug's way back unseen (`unseen`, `_unseen_left`)."""
   from pluggybot.humanoid.body import STEP_VIEW_RAD
@@ -356,7 +357,10 @@ def _step_back_routine(body, station: RackPose, back: float, trace: list, unseen
   yield from body.hold_routine(LOOK_SETTLE_S)
   seen = look(body)
   trace.append({"looked": seen is not None})
-  return seen or station, said
+  if seen is None:
+    return station, said
+  # ...and, with no LIDAR, puts the belief right by it first (#837)
+  return body.fix_at_unplug(seen, trace), said
 
 
 def unplug_seat(ahead: float) -> bool:

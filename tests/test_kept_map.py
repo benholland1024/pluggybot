@@ -18,7 +18,7 @@ import pytest
 
 from pluggybot.body import RackPose, body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.body import KEEP_FIX_MAX_M
+from pluggybot.humanoid.body import KEEP_FIX_MAX_M, UNPLUG_FIX_MAX_M, UNPLUG_FIX_MAX_RAD, _fixed_to
 from pluggybot.humanoid.mission import KEPT_FLOOR
 from pluggybot.mapping.frontier import FREE_THRESH
 from pluggybot.mapping import walls as W
@@ -159,10 +159,162 @@ def test_with_the_lidar_or_drop_the_fix_drops_the_map(cams, monkeypatch):
     assert _fix(cams, 0.2)["dropped"], how
 
 
+def _aim(cams, station):
+  """The hand's aim by `station` against the body: its seat ahead, to its
+  left and the turn (`charge.to_seat`), and where the parked plug is
+  gripped, in the frame of its feet."""
+  from pluggybot.humanoid import charge
+  x, y, yaw = cams.pose
+  gx, gy, gz = charge.parked_grip(station)
+  c, s = math.cos(yaw), math.sin(yaw)
+  return (*charge.to_seat(cams, station), c * (gx - x) + s * (gy - y),
+          -s * (gx - x) + c * (gy - y), gz)
+
+
+def _seen_for(cams, dx, dy, turn_deg):
+  """The look at the station that puts the belief `dx`, `dy` m and
+  `turn_deg` from where it stands (`_fixed_to`): the commissioned station
+  as the body so moved has it, seen from the belief."""
+  prior = cams._station
+  x, y, yaw = cams.pose
+  tx, ty, tyaw = x + dx, y + dy, yaw + math.radians(turn_deg)
+  c, s = math.cos(tyaw), math.sin(tyaw)
+  lx, ly = c * (prior.x - tx) + s * (prior.y - ty), -s * (prior.x - tx) + c * (prior.y - ty)
+  c, s = math.cos(yaw), math.sin(yaw)
+  seen = RackPose(x + c * lx - s * ly, y + s * lx + c * ly, prior.yaw + yaw - tyaw)
+  assert _fixed_to(prior, cams.pose, seen)[:3] == pytest.approx((tx, ty, tyaw), abs=1e-9)
+  return seen
+
+
+def _parts(w):
+  """The walls' axes and the gyro's offset and scale, with their doubts:
+  all of the heading's filter but the belief's own error."""
+  keep = [0, 2, 3]
+  return w.x[keep].copy(), w.P[np.ix_(keep, keep)].copy(), w.taught
+
+
+@pytest.mark.parametrize("taught", [True, False])
+@pytest.mark.parametrize("turn_deg", [0.0, 9.0])
+def test_the_look_after_the_unplugs_step_back_puts_the_belief_right_and_keeps_the_floor(
+    cams, monkeypatch, turn_deg, taught):
+  # #837 (log entry 269; `HumanoidBody.fix_at_unplug`): plugged in, the creep
+  # moves the body 0.13 m and turns it 9 deg while its legs count nothing.
+  # With no LIDAR the look after the unplug's step back puts the belief right
+  # by the station; what it measures is the creep, never the map's skew, so
+  # the map is kept by `keep_map` whatever the turn and whether or not the
+  # walls had taught the axes -- under the default `floor` its floor and the
+  # places stay and every wall goes back to unseen: they hold what the crept
+  # belief laid (main's review of 0f14ebf1). And the hand is given the
+  # station where the fix put it: against the body, where the look saw it
+  mi, tag = _mapped(cams, monkeypatch, None)
+  mi.walls.taught = taught
+  seen = _seen_for(cams, -0.2, 0.0, turn_deg)
+  was, trace = _aim(cams, seen), []
+  got = cams.fix_at_unplug(seen, trace)
+  assert trace == [{"fix": "kept"}], trace
+  assert got is cams._station
+  assert cams.pose == pytest.approx((-0.2, 0.0, math.radians(turn_deg)), abs=1e-9)
+  assert _aim(cams, got) == pytest.approx(was, abs=1e-9), "the hand's aim against the body"
+  assert mi.grid.grid.max() <= 0.0 and mi.low.max() <= 0.0 and np.isneginf(mi.wall_walk).all()
+  assert mi.places.get(tag).x == pytest.approx(WALL_X[0], abs=1e-6)
+  assert mi.map_kept == {"how": "floor", "cells": 0}
+
+
+def test_the_unplugs_fix_drops_the_map_only_when_told_to(cams, monkeypatch):
+  # ...the switch says what it says: `drop` drops, the axes put back
+  mi, tag = _mapped(cams, monkeypatch, "drop")
+  trace = []
+  cams.fix_at_unplug(_seen_for(cams, -0.2, 0.0, 9.0), trace)
+  assert trace == [{"fix": "dropped"}], trace
+  assert not (mi.grid.grid > 1.0).any() and mi.places.get(tag) is None
+  assert mi.walls.taught
+
+
+@pytest.mark.parametrize("turn_deg", [2.5, 9.0])
+def test_the_unplugs_fix_sets_the_heading_as_known_and_weighs_nothing(cams, monkeypatch, turn_deg):
+  # ...the creep's turn is the body's, real motion nobody counted, never the
+  # heading filter's error: weighed (`WallHeading.fixed`) a turn under three
+  # sigma was folded into the axes and the gyro's offset and scale, and one
+  # past it forgot the taught axes and reopened the offset, so the next
+  # dock's fix could not keep the map. Set as known: the belief's error
+  # alone, at the station's sd; the axes, the gyro's parts and `taught` as
+  # they were
+  mi, _ = _mapped(cams, monkeypatch, None)
+  w = mi.walls
+  before = _parts(w)
+  cams.fix_at_unplug(_seen_for(cams, -0.2, 0.0, turn_deg), [])
+  after = _parts(w)
+  assert np.array_equal(after[0], before[0]) and np.array_equal(after[1], before[1])
+  assert after[2] is before[2] is True
+  assert w.x[1] == 0.0 and w.P[1, 1] == pytest.approx(W.FIX_SD_RAD ** 2)
+  assert w.known_t == pytest.approx(float(mi.data.time))
+
+
+@pytest.mark.parametrize("dx, turn_deg, word", [(-0.30, 0.0, "kept"), (-0.1, 20.0, "kept"),
+                                                (-0.40, 0.0, "far"), (-0.1, 30.0, "far")])
+def test_a_look_after_the_step_back_further_than_a_creep_goes_changes_nothing(
+    cams, monkeypatch, dx, turn_deg, word):
+  # ...past what a creep explains (`UNPLUG_FIX_MAX_*`: 0.35 m, 25 deg,
+  # measured) the look is wrong, not the belief: nothing moves, the hand goes
+  # by the look as before #837's fix, and the trace says so; within, the fix
+  # is taken. One fix each side of each bound
+  assert abs(dx) < UNPLUG_FIX_MAX_M or word == "far"
+  assert math.radians(turn_deg) < UNPLUG_FIX_MAX_RAD or word == "far"
+  mi, tag = _mapped(cams, monkeypatch, None)
+  w = mi.walls
+  seen = _seen_for(cams, dx, 0.0, turn_deg)
+  pose, maps = cams.pose, (mi.grid.grid.copy(), mi.low.copy(), mi.wall_walk.copy())
+  heading, events, trace = w.kept_state(), len(mi.belief_events), []
+  got = cams.fix_at_unplug(seen, trace)
+  assert trace == [{"fix": word}], trace
+  if word == "kept":
+    assert got is cams._station and cams.pose[0] == pytest.approx(dx, abs=1e-9)
+    return
+  assert got is seen
+  assert cams.pose == pose and len(mi.belief_events) == events
+  for a, was in zip((mi.grid.grid, mi.low, mi.wall_walk), maps):
+    assert np.array_equal(a, was)
+  assert w.kept_state() == heading and mi.places.get(tag) is not None
+
+
+def test_the_docks_own_fix_is_unchanged_by_the_unplugs(cams, monkeypatch):
+  # ...the same 9 deg look given to the dock's fix weighs it against the
+  # axes (`WallHeading.fixed`, on a copy here) and drops the map past
+  # KEEP_FIX_MAX_RAD, as before #837's unplug fix
+  mi, tag = _mapped(cams, monkeypatch, None)
+  seen = _seen_for(cams, -0.2, 0.0, 9.0)
+  yaw = cams.pose[2]
+  copy = W.WallHeading()
+  copy.restore_kept(mi.walls.kept_state())
+  axes = copy.fixed(float(mi.data.time), yaw, yaw + math.radians(9.0), W.FIX_SD_RAD)
+  rec = cams._fix_at(seen, dock=True)
+  assert rec["dropped"] and rec["wallAxes"] == ("kept" if axes else "forgotten"), rec
+  assert mi.walls.kept_state() == copy.kept_state()
+  assert mi.places.get(tag) is None
+
+
+def test_a_look_after_the_step_back_that_agrees_or_under_the_lidar_moves_nothing(cams, monkeypatch):
+  # ...a look within FIX_TOL_* moves no belief and aims the hand by itself
+  # (5 cm off is 5 cm against the body); under the LIDAR its matcher followed
+  # the creep, and nothing is fixed nor said
+  from pluggybot.humanoid.body import FIX_TOL_M
+  for sensors, off, said in (("cameras", 0.5 * FIX_TOL_M, [{"fix": "none"}]), ("lidar", 0.2, [])):
+    mi, _ = _mapped(cams, monkeypatch, None)
+    monkeypatch.setattr(mi, "sensors", sensors)
+    events = len(mi.belief_events)
+    prior = cams._station
+    seen = RackPose(prior.x + off, prior.y, prior.yaw)
+    was, trace = cams.pose, []
+    assert cams.fix_at_unplug(seen, trace) is seen and trace == said, (sensors, trace)
+    assert cams.pose == was and len(mi.belief_events) == events, sensors
+
+
 def test_only_the_dock_keeps_the_map():
   # The lost search walks on at once from a belief that was lost: its fix
   # drops the map (and History says so). The code is read, as the anchor's
-  # window is (test_scan_match): `dock=True` in `anchor_at_dock` alone.
+  # window is (test_scan_match): `dock=True` in `anchor_at_dock` alone, and
+  # `unplug=True` in the unplug's look after its step back (`fix_at_unplug`,
+  # #837), whose keep rule is its own.
   src = pathlib.Path(__file__).resolve().parents[1] / "src/pluggybot/humanoid/body.py"
   tree = ast.parse(src.read_text())
   calls = []
@@ -171,7 +323,8 @@ def test_only_the_dock_keeps_the_map():
       for node in ast.walk(fn):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr == "_fix_at"):
-          dock = any(k.arg == "dock" and isinstance(k.value, ast.Constant) and k.value.value
-                     for k in node.keywords)
-          calls.append((fn.name, dock))
-  assert sorted(calls) == [("_near_station_routine", False), ("anchor_at_dock", True)], calls
+          said = tuple(any(k.arg == arg and isinstance(k.value, ast.Constant) and k.value.value
+                           for k in node.keywords) for arg in ("dock", "unplug"))
+          calls.append((fn.name, *said))
+  assert sorted(calls) == [("_near_station_routine", False, False),
+                           ("anchor_at_dock", True, False), ("fix_at_unplug", False, True)], calls

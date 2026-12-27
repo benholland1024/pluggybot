@@ -319,7 +319,7 @@ class _Says:
     self.stance = (0.0, 0.0, 0.0)
     self.sees, self.drift = sees, drift
     self.reached, self.pushed, self.said, self.stepped = [], [], [], []
-    self.way_ins = []
+    self.way_ins, self.fixed, self.fixes = [], [], None
 
   #: ...where it believes it stands: its stance, for a body that only says
   pose = property(lambda self: self.stance)
@@ -399,6 +399,12 @@ class _Says:
 
   def charging(self):
     return self.plugged
+
+  def fix_at_unplug(self, seen, trace):
+    """The station a look saw, as under the LIDAR: nothing moved (a test's
+    `fixes` puts the belief right instead); each call kept in `fixed`."""
+    self.fixed.append(seen)
+    return seen if self.fixes is None else self.fixes(seen)
 
 
 def _drive(routine):
@@ -674,6 +680,50 @@ def test_a_step_back_whose_look_sees_nothing_goes_on_by_the_station_it_had(monke
                                       back=charge.crept(3000.0))) == "unplugged"
   assert len(body.stepped) == 2 and body.stepped[1][2] == 0.0, body.stepped
   assert body.stance[0] == pytest.approx(-0.30, abs=1e-9), "on to its seat as it believes it"
+
+
+def test_the_look_after_the_step_back_puts_the_belief_right_before_the_hand_is_aimed(monkeypatch):
+  """#837 (log entry 269): plugged in, the creep moves the body while its
+  legs count nothing, and the camera robot walked off 0.20 m from its belief
+  and laid a door's jamb a second time beside the first. The look after the
+  step back is handed to `fix_at_unplug` -- the belief put right by the
+  station, as the dock's fix puts it -- before the hand is aimed, and the
+  hand goes by the station it returns: against the body, where the look saw
+  it. A look that saw nothing is handed to nothing."""
+  monkeypatch.setattr(charge, "port", _port)
+  from pluggybot.body import RackPose
+  aims = []
+  for fixes in (False, True):
+    body, believed, _ = _crept_body(0.18)
+    if fixes:
+      def fix(seen, body=body, prior=believed):
+        # ...as `HumanoidBody._fix_at` moves it: the station seen stands
+        # where the commissioned one does
+        x, y, yaw = body.stance
+        c, s = math.cos(seen.yaw), math.sin(seen.yaw)
+        lx, ly = (x - seen.x) * c + (y - seen.y) * s, -(x - seen.x) * s + (y - seen.y) * c
+        body.stance = (*prior.to_world(lx, ly), prior.yaw + (yaw - seen.yaw))
+        body.put = body.stance
+        return prior
+      body.fixes = fix
+    trace = []
+    assert _drive(charge.unplug_routine(body, believed, trace,
+                                        back=charge.crept(3000.0))) == "unplugged"
+    assert len(body.fixed) == 1 and isinstance(body.fixed[0], RackPose), body.fixed
+    if fixes:
+      assert body.reached[0][1] == body.put, "the hand reached from the belief the fix put"
+      assert math.hypot(body.fixed[0].x - believed.x, body.fixed[0].y - believed.y) > 0.1, \
+        "the premise: the look saw the station well off where the belief had it"
+    # ...the cup it lets the plug go at, in the frame of its feet as it moved
+    # the hand there
+    cup, _, (x, y, yaw) = next(m for m in body.moves if m[1] is not None)
+    c, s = math.cos(yaw), math.sin(yaw)
+    aims.append((c * (cup[0] - x) + s * (cup[1] - y), -s * (cup[0] - x) + c * (cup[1] - y), cup[2]))
+  assert aims[1] == pytest.approx(aims[0], abs=1e-9), "the hand's aim against the body unchanged"
+  # ...and a look that saw nothing is handed to no fix
+  body, believed, _ = _crept_body(0.18, sees=False)
+  _drive(charge.unplug_routine(body, believed, [], back=charge.crept(3000.0)))
+  assert body.fixed == [], body.fixed
 
 
 def test_a_later_try_steps_back_by_no_clock_again(monkeypatch):

@@ -879,6 +879,19 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   only where dropped. ⚠ `fix_keeps` is the class's (an instrument's switch,
   `long_flight.py` and `stack_routes.py --keep`); the LIDAR's stack drops
   whatever it says.
+- ⚠ **With no LIDAR the look after the unplug's step back puts the belief
+  right by the station** before the hand is aimed, its aim against the body
+  unchanged (`HumanoidBody.fix_at_unplug`, `_fix_at(seen, unplug=True)`;
+  SimNotes, "The unplug's step back with no LIDAR"): plugged in, the body
+  creeps and turns while its legs count nothing, and walked off from the
+  crept belief the D435 laid a door's jamb beside itself and shut the door.
+  ⚠ Only within `UNPLUG_FIX_MAX_M` (0.35 m) and `UNPLUG_FIX_MAX_RAD` (25
+  deg), what a creep explains: further, nothing moves and the trace says
+  `far`. ⚠ It keeps the map (`keep_map`) whatever the turn and the axes,
+  unless `fix_keeps` is `drop`, and sets the heading as known, the axes and
+  the gyro's parts not weighed (the turn is the body's); no History line
+  where kept. ⚠ Under the LIDAR it moves nothing: the matcher followed the
+  creep.
 - ⚠ Lost, it looks by its head's camera and walks nearer by what it saw, never
   by its belief (`HumanoidBody.lost_routine`, #572 stage 3; "The station found
   from far off"): a look round where it stands, then viewpoints outward from
