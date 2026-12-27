@@ -342,7 +342,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   every wall as law resets the count, and coming that much nearer counts
   afresh): 40 in a row once walked a robot at a real wall, one gap between
   its old copies at a time; a walk nearing its goal through doubted walls is
-  ended by its own budget.
+  ended by its own budget. ⚠ The cells a body marks (`Navigator._marked`:
+  the walls a `doubt` fix forgot, `humanoid/CLAUDE.md`) are priced as an old
+  wall in the plain plan too, and so in `_route_past`; nothing else reads
+  them (`walks_m`, the frontier's choice, `seen_floor_lattice`, `reachable`),
+  and the plain plan still counts as every wall law.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

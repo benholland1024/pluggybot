@@ -876,7 +876,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   drop). ⚠ A wall it forgot and has not
   seen since reads as a gap between kept floors: a walk past one can plan
   through it until it sees it (lap 2's shop walk, 178 s against drop's
-  108). ⚠ Nothing explores by itself after one (`floorExplored` stays
+  108), and every lap's fix forgets it again. ⚠ `doubt`, a fourth value
+  and not the default (#837 lane B; SimNotes, same section): floor's, and
+  every cell the plan held solid, the layer's too, that the map is left
+  holding unseen is marked (`forgotten`): the plain plan and the doubting
+  plan price it as an old wall (`_marked`, `optimistic.doubted_costs`),
+  never impassable, until a hit (the map's or the layer's: law) or the
+  map's floor there ends it for good; `forget_map` clears every mark, a
+  restart keeps them (`forgotten` saved only when any), a placing window
+  holds them as the fall left them (`_plan_low`), and the unplug's kept fix
+  marks too. ⚠ Nothing explores by itself after one (`floorExplored` stays
   true); a decided `explore` finds a frontier at every forgotten wall and
   walks to them, each laid again as it is seen (drop left the whole house
   frontier). ⚠ The scripts' `--keep` defaults to the robot's own

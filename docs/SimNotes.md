@@ -17045,7 +17045,7 @@ plan's lane and task that builds the real answer.
 | a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds at the head's height (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees: `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's step back and back-off, its plug in, walk unseen back over the way in (F3: "The unplug's step back with no LIDAR") | lane B round 2 |
 | a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
-| the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the dock's fix keeps the map's floor alone and forgets its walls by default, and a switch keeps it as it lies or drops it as under the LIDAR (`fix_keeps`; "A station's fix keeps the camera robot's map") | lane C, task 3 |
+| the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the dock's fix keeps the map's floor alone and forgets its walls by default, and a switch keeps it as it lies, drops it as under the LIDAR, or keeps the floor with the walls it forgot as costly ground (`doubt`) (`fix_keeps`; "A station's fix keeps the camera robot's map") | lane C, task 3 |
 | what a save keeps | `sensors`, the camera's sightings (`cameraSeen`), no LIDAR stream; a save of one stack met by the other comes back as a changed world does (the clock, the packs, the deaths, the jobs; never the bodies or the maps), History saying `SENSES_CHANGED`; no `MAP_EPOCH` bump | lane C, task 2 |
 | the website's map picture, the drift rows' verdicts | the measured floor; drift samples still go out (truth against belief), their `matched` the walls' counts (`walls_*`), and a `drift` row (`why: "walls"`) for each turn of a degree or more | the backlog's item 2 |
 | the part's power and the parts list (`parts.ELECTRONICS_W`, Parts.md) | on the LIDAR's head, unchanged: the part stays on the head, carried and drawn; on the camera head (`HumanoidSpec.head`, "When the head loses the LIDAR" below) it is gone, with its draw and its 12 V converter's mass, and the pair's are in (`parts.CAMERA_HEAD`, its two estimates marked; `parts.electronics_w(head)`); the bill, `protocol/parts.json` and Parts.md list the LIDAR's head alone | lane A, task 3; the deploy |
@@ -17914,6 +17914,26 @@ plan through it until it sees the wall. Nothing explores by itself after a
 floor fix (`floorExplored` stays true); a decided `explore` finds a
 frontier at every forgotten wall and walks to them, each laid again as it
 is seen, where drop left the whole house frontier.
+
+**Doubt: a forgotten wall kept as costly ground** (lane B, B73's rows and
+B74's build, `fix_keeps` `doubt`). On four open draws of three laps under
+floor (61e52c46), six of the nine camera walks that carried the gap to the
+LIDAR on laps 2 and 3 were the facility's: the first plan ran through its
+south or west wall, forgotten at the charge before with kept floor on both
+sides, and the same draw went the same long way on the next lap, because
+every fix forgets the wall again. Replayed on the saved maps with the
+forgotten walls priced as a doubting plan prices an old wall, all six
+planned the short way (37.6-37.9 m to the shop against 31.6 through the
+wall) and none of 40 first plans turned long; as law, 6 of 40 found no
+route. So `doubt` keeps floor's floor and marks every cell the plan held
+solid that the map is left holding unseen; the plain plan and the doubting
+plan price a mark as an old wall until the D435 hits it (law) or the map
+holds floor there. What it gives up: the walk home that forgetting sends
+the true way by accident (each draw is expected to pay that slide once, as
+the slide lays the wall), and a door an old jamb's mark narrows is dearer,
+never shut. Marks cost a plain plan about 30 ms (118 against 86 ms on the
+shop walk's map with 4,636 marks, the box busy). Built behind the switch,
+`floor` the default, until its flight (log entry 325) is counted.
 
 ## The D435 at its datasheet's error (issue #837, lane B, B52)
 
