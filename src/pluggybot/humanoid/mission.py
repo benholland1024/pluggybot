@@ -890,6 +890,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         else:
           self.walker.last_action[:] = 0.0
           self.legs = "walk"
+    # ...its odometry told a sideways ask from the walker's first until its legs
+    # leave the walker (`StanceOdometry.sideways`, #837)
+    self.odo.sideways = self.legs == "walk" and (self.odo.sideways
+                                                 or abs(command[1]) >= MOTION_EPS)
     if any(command):
       self.last_motion_t = float(self.data.time)
     if any(command) or self.legs == "getup":
@@ -1652,7 +1656,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                               felt=None if self.head is None else self.head.feel,
                               ground_at=None if self.head is None else self.head.ground_at,
                               clock=lambda: float(data.time), settled=self._settled,
-                              exact=self.sensors != "lidar")
+                              exact=self.sensors != "lidar",
+                              torque_top=self.stand.joints.tau_top)
     self.odo.correct(x, y, yaw)
     self.legs = "stand"
     # ...its heading known where it boots or is stood up: the walls' gate

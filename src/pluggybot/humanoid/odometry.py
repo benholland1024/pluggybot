@@ -22,9 +22,11 @@ TRAILING one, lifting off its tread while the leading one carries the body,
 and read as planted until it rose a riser past the other it lowered the
 height a riser a step, and moved the pelvis back as it swung forward; going
 down, the leading foot is lower long before it lands. ⚠ NOR A LOAD off the
-legs' torques (`SelfModel.hand_force`'s way, at a sole): standing it read
-215 N against a true 215, but walking a swinging leg's own torques read up
-to 400 N and a planted one's went negative. ⚠ NOR THE IMU's velocity
+legs' torques, tick by tick (`SelfModel.hand_force`'s way, at a sole):
+standing it read 215 N against a true 215, but walking a swinging leg's own
+torques read up to 400 N and a planted one's went negative -- under `exact`
+a SIDEWAYS walk's foot changes by load, held `HEAVIER_TICKS`, the height's
+rule off. ⚠ NOR THE IMU's velocity
 against each foot's (the two hypotheses): its height drifted a metre in 8 s
 on flat ground.
 
@@ -95,6 +97,20 @@ ANKLES = ("ankle_pitch", "ankle_roll")
 #: taken as half the weight, a fast turn in place read 3x the lowest corner's
 #: error (one sole bore a tenth); 0.02-0.1 read alike.
 LIGHT = 0.05
+#: Under `exact`, while the walker is asked a sideways part (`sideways`), the
+#: planted foot changes by LOAD alone, never by height: once the other sole
+#: bears this share of the body's weight more than the held one, each sole's
+#: push solved from its leg's six drivers' torques (`_bearing`), for this many
+#: ticks running. ⚠ A sidestep's soles land on an edge: with both truly down
+#: the model of itself read the landing one's middle 8 mm up, so the height's
+#: `SWAP_M` held a foot already lifting and swinging -- a sidestep read 14 %
+#: short (SimNotes, "A sidestep's planted foot"). ⚠ A swinging leg's own
+#: torques read up to 500 N on one tick (50-70 N at the median): at 1 tick
+#: the course's worst read 10.5 cm off; at 3, under 1 cm. A share of 0.1 and
+#: of 0.2 read alike there.
+HEAVIER, HEAVIER_TICKS = 0.2, 3
+#: Each leg's joints' places in `hm.JOINT_NAMES` (`_bearing`).
+LEG_Q = tuple(np.array([hm.JOINT_NAMES.index(f"{s}_{j}") for j in hm.LEG]) for s in hm.SIDES)
 
 
 class PlantedRun:
@@ -134,7 +150,7 @@ class StanceOdometry:
 
   def __init__(self, self_model: SelfModel, attitude, x: float = 0.0, y: float = 0.0,
                z: float | None = None, terrain=None, felt=None, ground_at=None,
-               clock=None, settled=None, exact: bool = False):
+               clock=None, settled=None, exact: bool = False, torque_top=None):
     self.sm = self_model
     #: Its step's exact arithmetic (#837, under `sensors="cameras"` only:
     #: the LIDAR's matcher hides both faults, and fixing them there changes
@@ -154,6 +170,24 @@ class StanceOdometry:
     #: Each sole's ankle drivers' places in `hm.JOINT_NAMES`, their joints in
     #: the model of itself, and the body's weight, N: read at the first torques.
     self._ankles: tuple | None = None
+    #: ...and whether the walker has been asked a sideways part since its legs
+    #: were the walker's, the mission's word each step (`exact`: `HEAVIER`)
+    self.sideways = False
+    #: ...the ticks running the other sole has borne `HEAVIER` more than the
+    #: held one; and the ticks a sideways walk's load could not be read (a
+    #: reply at its range's end, or none: the height's rule that tick),
+    #: counted for an instrument
+    self._heavier = 0
+    self.unread = 0
+    #: Each driver's torque reply's range, N*m (`hm.JOINT_NAMES` order), or
+    #: None: a reply at its end is no reading (`_bearing`).
+    self.torque_top = None if torque_top is None else np.asarray(torque_top, dtype=float)
+    #: Each leg's joints' dofs and its sole's body in the model of itself:
+    #: read at the first load (`_bearing`).
+    self._legs: list | None = None
+    #: ...and both soles' corners as its last tick read them (`exact`: a change
+    #: by load counts off the foot it takes)
+    self._both: np.ndarray | None = None
     self.att = attitude
     self.x, self.y = float(x), float(y)
     #: The pelvis's height, m, over the floor it booted on: None until the
@@ -270,9 +304,19 @@ class StanceOdometry:
       swap = self.foot is None or (near != self.foot
                                    and soles[self.foot, 2] - soles[near, 2] > SWAP_M)
       lows = self.low
+    taken = False
+    if self.exact and self.sideways and self.foot is not None:
+      # ...a sideways walk's by its load (`HEAVIER`), or the height's where
+      # the load is not read
+      by_load = self._by_load(tau)
+      if by_load is not None:
+        near, swap = by_load
+        taken = swap
+    else:
+      self._heavier = 0
     c, s = math.cos(self.yaw), math.sin(self.yaw)
     if self.exact:
-      self._exact_step(swap, near, c, s)
+      self._exact_step(swap, near, c, s, taken)
     elif swap:
       self.foot, self.last = near, self.corners[near].copy()
     else:
@@ -296,14 +340,21 @@ class StanceOdometry:
       self.felt(self.x + c * sole[0] - s * sole[1], self.y + s * sole[0] + c * sole[1],
                 self.z + self.low[self.foot], self.yaw)
 
-  def _exact_step(self, swap: bool, near: int, c: float, s: float) -> None:
+  def _exact_step(self, swap: bool, near: int, c: float, s: float, taken: bool = False) -> None:
     """`step`'s move under `exact`: the held corner's place now, laid through
     the heading now, less its place at the last tick, laid through that
     tick's -- the foot it held then giving the move even on the tick it is
-    left (it was planted the tick before) -- and then the foot changed."""
+    left (it was planted the tick before) -- and then the foot changed. But a
+    change by load (`taken`, `HEAVIER`) counts its tick off the foot it takes,
+    its lowest corner: that one has borne the weight `HEAVIER_TICKS` ticks,
+    and the one it leaves may be lifting."""
     if self.foot is not None and self.last is not None and self._laid is not None:
-      k = self._contact(self.last)
-      now, was = self.corners[self.foot, k], self.last[k]
+      if taken and self._both is not None:
+        k = int(np.argmin(self._both[near][:, 2]))
+        now, was = self.corners[near, k], self._both[near][k]
+      else:
+        k = self._contact(self.last)
+        now, was = self.corners[self.foot, k], self.last[k]
       c0, s0 = math.cos(self._laid), math.sin(self._laid)
       self.x -= (c * now[0] - s * now[1]) - (c0 * was[0] - s0 * was[1])
       self.y -= (s * now[0] + c * now[1]) - (s0 * was[0] + c0 * was[1])
@@ -314,6 +365,7 @@ class StanceOdometry:
     if swap:
       self.foot = near
     self.last = self.corners[self.foot].copy()
+    self._both = self.corners.copy()
     self._laid = math.atan2(s, c)
 
   def _centre(self, tau: np.ndarray | None) -> int | None:
@@ -344,6 +396,54 @@ class StanceOdometry:
     run = float(way @ way)
     t = np.clip((pts - near) @ way / run, 0.0, 1.0) if run > 0.0 else np.zeros(4)
     return int(np.argmin(np.hypot(*(pts - near - t[:, None] * way).T)))
+
+  def _by_load(self, tau: np.ndarray | None) -> tuple[int, bool] | None:
+    """A sideways walk's planted foot (`HEAVIER`), as `step`'s (near, swap):
+    the other once it has borne `HEAVIER` of the weight more than the held
+    one `HEAVIER_TICKS` ticks running, else the held one; None where the
+    load is not read this tick (`_bearing`; counted, `unread`)."""
+    push = self._bearing(tau)
+    if push is None:
+      self.unread += 1
+      self._heavier = 0
+      return None
+    held, other = self.foot, 1 - self.foot
+    weight = float(self.sm.m.body_subtreemass[self.sm.root] * -self.sm.m.opt.gravity[2])
+    self._heavier = self._heavier + 1 if push[other] - push[held] > HEAVIER * weight else 0
+    if self._heavier < HEAVIER_TICKS:
+      return held, False
+    self._heavier = 0
+    return other, True
+
+  def _bearing(self, tau: np.ndarray | None) -> np.ndarray | None:
+    """Each sole's push up from the floor, N, as this tick posed the model of
+    itself: the wrench at its bottom middle that, with holding its leg still
+    against its weight (`SelfModel._held`), its six drivers' torques balance,
+    tau = held - J^T w. None with no torques, or one of a leg's at its reply's
+    range (`torque_top`) or not a number: no reading."""
+    if tau is None:
+      return None
+    tau = np.asarray(tau, dtype=float)
+    for at_q in LEG_Q:
+      t = tau[at_q]
+      if not np.all(np.isfinite(t)) or (self.torque_top is not None
+                                        and np.any(np.abs(t) >= self.torque_top[at_q])):
+        return None
+    sm = self.sm
+    m, d = sm.m, sm.d
+    if self._legs is None:
+      self._legs = [(np.array([m.jnt_dofadr[m.joint(f"{s}_{j}").id] for j in hm.LEG]),
+                     int(m.geom_bodyid[self.soles[i]])) for i, s in enumerate(hm.SIDES)]
+    held = sm._held()
+    jacp, jacr = np.zeros((3, m.nv)), np.zeros((3, m.nv))
+    out = []
+    for at_q, (at_v, body), g in zip(LEG_Q, self._legs, self.soles):
+      p = d.geom_xpos[g] - d.geom_xmat[g].reshape(3, 3)[:, 2] * m.geom_size[g][2]
+      mujoco.mj_jac(m, d, jacp, jacr, p, body)
+      jt = np.vstack((jacp, jacr))[:, at_v].T
+      w = np.linalg.lstsq(jt, held[at_v] - tau[at_q], rcond=None)[0]
+      out.append(float(w[2]))
+    return np.array(out)
 
   def _contact(self, corners: np.ndarray) -> int:
     """Which of a planted sole's corners is on the ground: its lowest --
@@ -393,7 +493,10 @@ class StanceOdometry:
             "corrected": [float(v) for v in self.corrected]} | (
               # ...and under `exact` the heading its held corner was laid through,
               # and the corner its centre of pressure was nearest
-              {"laid": self._laid, "loaded": self._loaded} if self.exact else {})
+              {"laid": self._laid, "loaded": self._loaded,
+               # ...and a sideways walk's word and its count (`HEAVIER`)
+               "sideways": self.sideways, "heavier": self._heavier,
+               "both": kept_value(self._both)} if self.exact else {})
 
   def restore_kept(self, state: dict) -> None:
     self.x, self.y, self.offset = state["x"], state["y"], state["offset"]
@@ -411,4 +514,7 @@ class StanceOdometry:
       laid, loaded = state.get("laid"), state.get("loaded")
       self._laid = None if laid is None else float(laid)
       self._loaded = None if loaded is None else int(loaded)
+      self.sideways = bool(state.get("sideways", False))
+      self._heavier = int(state.get("heavier", 0))
+      self._both = value_back(state.get("both"))
 
