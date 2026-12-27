@@ -8,6 +8,7 @@ floor with walls painted into its map. docs/SimNotes.md, "A station's fix
 keeps the camera robot's map", has the story."""
 
 import ast
+import copy
 import math
 import pathlib
 from types import SimpleNamespace
@@ -364,3 +365,31 @@ def test_under_doubt_the_unplugs_look_and_the_lost_searchs_fix_keep_fix_tol(cams
   seen, trace = RackPose(prior.x + off, prior.y, prior.yaw), []
   assert cams.fix_at_unplug(seen, trace) is seen and trace == [{"fix": "none"}], trace
   assert cams.pose == was and not mi.forgotten.any(), "the unplug's"
+
+
+@pytest.mark.parametrize("why", ["the axes not yet taught", "the axes disagree"])
+def test_under_doubt_the_docks_look_moves_nothing_from_its_own_tolerance_where_its_fix_drops_the_map(
+        cams, monkeypatch, why):
+  # BR5 (#837 lane B): under `doubt` the dock's look moves the belief from
+  # DOUBT_FIX_TOL_M only where its fix keeps the map -- the axes taught and
+  # the station's heading agreeing with them -- and elsewhere from FIX_TOL_M,
+  # as before BR4: BR4 dropped the map at a look 7 cm off that kept it whole
+  from pluggybot.humanoid.body import DOUBT_FIX_TOL_M, FIX_TOL_M, FIX_TOL_RAD
+  mi, tag = _mapped(cams, monkeypatch, "doubt")
+  w, off, prior = mi.walls, 0.07, cams._station
+  if why == "the axes not yet taught":
+    w.taught = False
+  else:
+    w.x[1] = math.radians(3.5)               # ...the walls held the belief's heading 3.5 deg off
+  *_, tyaw, moved, turned = _fixed_to(prior, cams.pose, SimpleNamespace(
+      x=prior.x + off, y=prior.y, yaw=prior.yaw))
+  assert DOUBT_FIX_TOL_M < moved < FIX_TOL_M and turned < FIX_TOL_RAD, "the premise"
+  assert not w.taught or not copy.deepcopy(w).fixed(float(mi.data.time), cams.pose[2], tyaw), \
+      "the premise: the fix would forget the axes"
+  was, held = cams.pose, w.kept_state()
+  maps = mi.grid.grid.copy(), mi.low.copy(), mi.wall_walk.copy()
+  assert _fix(cams, off) is None, why
+  assert cams.pose == was and w.kept_state() == held, "nothing moved, the axes not weighed"
+  for a, b in zip((mi.grid.grid, mi.low, mi.wall_walk), maps):
+    assert np.array_equal(a, b), why
+  assert mi.places.get(tag) is not None and not mi.forgotten.any(), why

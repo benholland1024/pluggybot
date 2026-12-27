@@ -2527,7 +2527,7 @@ class HumanoidBody(Body):
   def _fix_at(self, seen, dock: bool = False, unplug: bool = False) -> dict | None:
     """The belief put where the station, seen as `seen`, says it stands
     (`_fixed_to`), as the dock is (#476). Past `FIX_TOL_*` (the dock's
-    under `doubt` past `DOUBT_FIX_TOL_M`, BR4) the
+    under `doubt` past `DOUBT_FIX_TOL_M` where it keeps the map, BR4, BR5) the
     belief moves, and the map laid on the old belief goes, its places with
     it (`forget_world`, #681); the dock's fix lays it afresh round the seat
     (`anchor_at_dock`) -- ⚠ but with no LIDAR (#837) the dock's fix (`dock`)
@@ -2545,18 +2545,24 @@ class HumanoidBody(Body):
     x, y, yaw = self.pose
     tx, ty, tyaw, moved, turned = _fixed_to(self._station, (x, y, yaw), seen)
     mi = self.mission
-    tol = (DOUBT_FIX_TOL_M if dock and mi.sensors != "lidar" and mi.fix_keeps == "doubt"
-           else FIX_TOL_M)
+    heading = mi.walls
+    # ...the axes as the map was laid on them, read before the fix weighs
+    # them: untaught, `fixed` keeps nothing and says True
+    taught = heading is not None and heading.taught
+    tol = FIX_TOL_M
+    if (dock and mi.sensors != "lidar" and mi.fix_keeps == "doubt" and taught
+            and moved <= KEEP_FIX_MAX_M and turned < KEEP_FIX_MAX_RAD
+            and heading.agrees(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)):
+      # ...under `doubt` the dock's look moves it from its own tolerance, but
+      # only where `keep` below will keep the map (BR5): the axes asked on a
+      # copy, as `fixed` weighs them for good
+      tol = DOUBT_FIX_TOL_M
     if moved < tol and turned < FIX_TOL_RAD:
       # ...the belief where the station says: a placing window has its answer
       mi._close_placing("station")
       return None
     mi._set_pose(tx, ty, tyaw)
-    told = {}
-    heading = mi.walls
-    # ...the axes as the map was laid on them, read before the fix weighs
-    # them: untaught, `fixed` keeps nothing and says True
-    taught, axes = heading is not None and heading.taught, True
+    told, axes = {}, True
     if heading is not None and unplug:
       # ...a turn nobody counted, the body's: no error of the filter's
       heading.known(float(self._d.time), tyaw, walls.FIX_SD_RAD)

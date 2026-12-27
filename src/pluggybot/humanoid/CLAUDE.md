@@ -889,14 +889,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   holds them as the fall left them (`_plan_low`), and the unplug's kept fix
   marks too. ⚠ Under `doubt` the DOCK's look moves the belief past
   `DOUBT_FIX_TOL_M` (5 cm, BR4: two doors shut after looks 10 cm off moved
-  nothing), the unplug's and the lost search's past `FIX_TOL_*` as under the
-  rest. ⚠ Nothing explores by itself after one (`floorExplored` stays
-  true); a decided `explore` finds a frontier at every forgotten wall and
-  walks to them, each laid again as it is seen (drop left the whole house
-  frontier). ⚠ The scripts' `--keep` defaults to the robot's own
-  (`test_long_flight.py`). ⚠ Only on axes taught BEFORE the fix that keep
-  through it, a move up to `KEEP_FIX_MAX_M` (0.5 m; 2 of 114 measured dock fixes past it) and a
-  turn under `KEEP_FIX_MAX_RAD` (2 deg; dock turns measured 0.0-1.2): the
+  nothing) only where that fix keeps the map, the axes taught and agreeing
+  (BR5, asked on a copy, `WallHeading.agrees`; elsewhere past `FIX_TOL_M`,
+  since there the fix drops the map), the unplug's and the lost search's
+  past `FIX_TOL_*` as under the rest. ⚠ Nothing explores by itself after one
+  (`floorExplored` stays true); a decided `explore` finds a frontier at
+  every forgotten wall and walks to them, each laid again as it is seen
+  (drop left the whole house frontier). ⚠ The scripts' `--keep` defaults to
+  the robot's own (`test_long_flight.py`). ⚠ Only on axes taught BEFORE the
+  fix that keep through it, a move up to `KEEP_FIX_MAX_M` (0.5 m; 2 of 114
+  measured dock fixes past it) and a turn under `KEEP_FIX_MAX_RAD` (2 deg;
+  dock turns measured 0.0-1.2): the
   map is never turned nor moved. ⚠ The lost search's fix, one past a bound,
   on axes untaught or forgotten, and every fix under the LIDAR drop it as
   above. ⚠ A kept fix closes a placing window and drops a step aside and the
