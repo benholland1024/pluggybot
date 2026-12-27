@@ -2515,7 +2515,7 @@ class HumanoidBody(Body):
       # seat a plug just after it (#703; SimNotes, "The unplug after a long charge")
       self.mission.plugged_t, self.mission.plugged_by = float(self._d.time), "dock"
       # ...and how its belief faced the station as it saw it (#837)
-      self.mission.plugged_facing = to_seat(seen)[2]
+      self.mission.plugged_facing = math.remainder(seen.yaw - self.pose[2], 2 * math.pi)
     return "docked" if why == "plugged in" else why
 
   def _seat_step_routine(self, ahead, left, turn, placed):
