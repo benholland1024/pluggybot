@@ -18347,3 +18347,28 @@ point lies where the belief put it then (1.5-4.7 cm off at the median, up
 to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
 from about 0.5 m out a head-height pixel emptied by a shadow, a lost return
 or the other robot reads as open room.
+
+## A step's look after `face` (issue #837, lane A, A80)
+
+With no LIDAR a step looks first, and a look counts only standing level (its
+IMU's tilt within `LEVEL_TILT`, 2 deg); one taken leaning is taken again every
+0.2 s for `STEP_LEVEL_WAIT_S` (2 s), and then the step is refused before
+walking on (`unseenWalk`). After the pass's walk turns square with `face`, the
+walking policy stood its trunk at a steady 2.3-3.0 deg for 4 s (pass hall 13,
+replayed at 87000ea7 with a tilt recorder), never rocking under the level;
+handed to the stand at the refused step's end it read 0.2-1.2 deg, and that
+hand-over turned the body 8 deg right. In the combined flight `all-r2`
+(3ea6c1d7) the pass's last step in was refused 22 times in 50 by camera and
+never in 60 by LIDAR, which takes no look; over all its camera walks begun
+with no hand-over, a look leaned out after `face` 22 times in 50, after a
+`spot` 16 in 1,162, after a `step` none in 595, and after a step's own turn
+none in 43. The pass's reference let the refusal pass, so `near` looked from
+1.1 m off the tags' line, not 0.9: its first look missed in 14 of the 22, and
+its fallback (a turn, a step of 0.12 m) lost 6 of the 20 flights.
+
+What is true now: the reference takes a refused last step again, turned back
+first by its legs' count of what the refusal turned (`step.turn`), from the
+stand. The body still refuses a step whose every look leans in the walker, in
+any job and in a procedure the mind writes (38 such refusals in `all-r2`:
+`set_table_pass` 22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do
+not say that no look was level.

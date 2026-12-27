@@ -172,7 +172,10 @@ reference is `evaluation/CLAUDE.md`'s.
   held across the table at 0.56 m/s), ⚠ turns the plate's trip left 0.10 rad
   after its walk to the pass (the walk's `face` stops a median 5.6 deg short of
   square, and from a stance turned right 8 deg or more the hand-over swung the
-  plate into the pass's top, a drop), ⚠ tries the cup's pick again where its
+  plate into the pass's top, a drop), ⚠ takes the walk's last step in again
+  where it did not go, turned back first by `step.turn` (with no LIDAR its
+  look after `face` leaned out in 22 of 50, and `near` looked from 1.1 m and
+  lost 6 of 20 flights; SimNotes, "A step's look after `face`"), ⚠ tries the cup's pick again where its
   descent is held back on the lid (every such pick was lost) and ⚠ reads the
   plate again once laid, its hand home -- its own tag against the card's -- and
   takes it again where it reads further than `PASS_CHECK` (2 cm) from its spot
