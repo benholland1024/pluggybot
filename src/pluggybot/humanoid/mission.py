@@ -793,7 +793,8 @@ class FloorMemory:
   (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z`; those points kept, `pts`;
   known `low` where a frame met it with its head's height in the picture,
   `_framed_at`, and no point at `OVER_Z` and up within `STEP_SEEN_TOL_M`,
-  and kept so by a frame that meets it without that height in the picture;
+  and kept so by a frame that meets it without that height in the picture
+  while that word still counts;
   a point at that height within it, from any frame, unknows it),
   else free where a ray of it met or passed the cell's column at any height
   (`seen_columns`) -- a cell that holds a met word, counting or not, only
@@ -926,11 +927,11 @@ class FloorMemory:
       at = _ring_at(ok)
       old = old[(self._key[at] == ok) & self._met[at]]
     # ...a met cell known low where this frame had its head's height in its
-    # picture, else as it was known (`_low`)
+    # picture, else as its word that still counts knew it (`_low`)
     mk = np.unique(met_keys)
     at = _ring_at(mk)
     d = _cell_centres(mk) - (x, y)
-    low = (((self._key[at] == mk) & self._low[at])
+    low = ((self._counting(mk, t) & self._low[at])
            | _framed_at(pic, np.stack([c * d[:, 0] + s * d[:, 1], c * d[:, 1] - s * d[:, 0]], axis=1), OVER_Z))
     for keys, met in ((free, False), (met_keys, True)):
       at = _ring_at(keys)

@@ -569,7 +569,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   word as long, log entry 320: its bin was seen 179-256 s before -- ONLY
   WHILE IT KNOWS THE CELL LOW, a frame met it with the cell's `OVER_Z` in its
   picture and nothing that high within `STEP_SEEN_TOL_M`, one from further
-  keeping what was known; else `KNEE_S`: `FloorMemory.low`, riding a save,
+  keeping what a word that still counts knew; else `KNEE_S`: `FloorMemory.low`, riding a save,
   one without it none low; a wall seen from past 1.1 m was trusted five
   minutes) -- at its walk as of the check before its turn
   (`_remembered(t=)`: floor aging past the window mid-turn refused it), cut at

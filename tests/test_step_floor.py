@@ -237,6 +237,24 @@ def test_a_bin_is_known_low_from_a_frame_that_had_its_head_height_in_the_picture
     assert not mem.counts(np.array(face), 100.0 + KNEE_S + 1.0, POSE).any(), between
 
 
+def test_a_word_known_low_that_no_longer_counts_passes_nothing_on():
+  """A STALE WORD PASSES ITS CLASS ON TO NONE (log entry 331's RD3): a bin
+  known low from 0.6 m, kept past `FLOOR_FREE_S`, then met from 1.3 m, its
+  head height out of the picture, is met as for the first time -- a minute;
+  met so inside the window, known low still."""
+  face = [(1.4, y) for y in (-0.15, 0.0, 0.15)]
+  k = _cell_keys(np.array(face))
+  for later, low in ((FLOOR_FREE_S + 1.0, False), (FLOOR_FREE_S - 1.0, True)):
+    mem = FloorMemory()
+    mem.fold(_bin(0.6), 0.0, (0.8, 0.0, 0.0), POSE)
+    assert mem.low[np.isin(mem.keys, k)].all(), "premise: known low from 0.6 m"
+    mem.fold(_bin(1.3), later, (0.1, 0.0, 0.0), POSE)
+    held = np.isin(mem.keys, k)
+    assert held.sum() == 3 and mem.t[held].tolist() == [later] * 3 and mem.met[held].all(), "premise: met again"
+    assert bool(mem.low[held].all()) is low and bool(mem.low[held].any()) is low, later
+    assert bool(mem.counts(np.array(face), later + KNEE_S + 1.0, POSE).all()) is low, later
+
+
 def test_a_point_at_head_height_within_the_tolerance_of_a_cell_unknows_it_from_any_frame():
   """A FRAME THAT MEETS A POINT AT `OVER_Z` AND UP IN A CELL OR WITHIN
   `STEP_SEEN_TOL_M` OF IT MAKES IT TALL (#837's second review): one 0.04 m

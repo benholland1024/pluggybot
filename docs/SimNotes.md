@@ -18126,7 +18126,8 @@ seen from further was trusted five minutes. Now a met cell counts
 `FLOOR_FREE_S` only while the memory KNOWS it low (`FloorMemory.low`): a
 frame met it at the knees' height with the cell's column at `OVER_Z` inside
 its picture and no point at that height or above within `STEP_SEEN_TOL_M`
-of it. A frame that meets it from further keeps what was known, a point at
+of it. A frame that meets it from further keeps what a word that still
+counts knew (log entry 331: a stale one passes nothing on), a point at
 the head's height within that tolerance unknows it, and every other met
 cell counts `KNEE_S` (a save without the flag restores none known low). And
 the held points were laid from the live belief, so a correction during the
