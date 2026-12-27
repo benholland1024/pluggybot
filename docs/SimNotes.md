@@ -18117,13 +18117,25 @@ pelvis now also keeps `STEP_LOW_M` off the point its way was cut at alone,
 however few points lie there, by `_Room`'s begun-nearer rule (the
 third-nearest rule still reads the rest). (3) The memory also keeps points
 met at the head's height (`OVER_Z` and up), and held 0.20 m off a wall was
-neared 10 cm closer than the head's own 0.30 m: a cell whose newest frame
-met such a point counts `KNEE_S`, as before, and only a cell met at the
-knees alone gets five minutes (`FloorMemory.tall`; a save from before the
-flag restores every met cell as the tall kind). What it gives up: a low
-thing's place is trusted for five minutes, so the robot stops short of where
-a thing it saw has gone; the point lies where the belief put it then
-(1.5-4.7 cm off at the median, up to 10 cm, in A71's flights), so the 0.20 m
-can be 0.10 m by the truth; and the held points are laid in the believed
-world as it stood at the judgement, so a correction of the belief during
-the walk moves them with it.
+neared 10 cm closer than the head's own 0.30 m.
+
+A second review (log entry 327) found two more. (3) as first built called a
+cell low wherever its newest frame held no point at the head's height, but
+the D435, pitched down, sees that height only 0.19-1.1 m ahead, so a wall
+seen from further was trusted five minutes. Now a met cell counts
+`FLOOR_FREE_S` only while the memory KNOWS it low (`FloorMemory.low`): a
+frame met it at the knees' height with the cell's column at `OVER_Z` inside
+its picture and no point at that height or above within `STEP_SEEN_TOL_M`
+of it. A frame that meets it from further keeps what was known, a point at
+the head's height within that tolerance unknows it, and every other met
+cell counts `KNEE_S` (a save without the flag restores none known low). And
+the held points were laid from the live belief, so a correction during the
+walk moved them against the body: they and the cut point are now laid by
+the legs' reckoning, the belief's corrections since the judgement taken
+off, as a step's own measure is. What it gives up: a low thing's place is
+trusted for five minutes, so the robot stops short of where a thing it saw
+has gone; a thing seen only from beyond 1.1 m is trusted a minute; the
+point lies where the belief put it then (1.5-4.7 cm off at the median, up
+to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
+a column whose head height something nearer hides from a frame is not
+checked for.

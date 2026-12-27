@@ -241,9 +241,9 @@ STEP_FACE_RAD = 0.15
 #: hand-over had moved it (#837's review). ⚠ BUT ONE OVER FLOOR ITS D435 SAW
 #: BEFORE GOES (`seen_before`, `FloorMemory`): every cell of its way out to
 #: where it would stop plus `STEP_WALL_M`, short of what it met there, seen
-#: free or met within `FLOOR_FREE_S` (a thing met at its head's height,
+#: free or met within `FLOOR_FREE_S` (a met cell it does not know low,
 #: `KNEE_S`), its walk kept `STEP_LOW_M` off what it met as it was judged and
-#: off the point its way was cut at (`_Room`) -- never for a step the
+#: off the point its way was cut at, laid by its legs (`_Room`) -- never for a step the
 #: unplug asks, nor with its plug in (`_past_look`). The hand jobs sidestep
 #: along a counter on floor seen walking in (SimNotes, "A step over floor
 #: it saw").
@@ -393,7 +393,8 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
   (`_nearer_unvouched`), how far along it, m -- or None. Into `keep`, where
   given, what the walk it judges keeps off (`_Room`): the points its memory
   met that count (`met`) and the one its way was cut at (`cut`, or None),
-  on the floor plan of its believed world."""
+  on the floor plan of its believed world, and its odometry's corrections
+  as they stood (`corrected`)."""
   reach = walk + STEP_WALL_M
   S, cx, cy, ask = _corridor(origin, ux, uy, reach, half, own)
   x, y, yaw = (float(v) for v in pose)
@@ -406,7 +407,7 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
     cut, at = _nearest_along(rel, origin, ux, uy, reach, half, which=True)
     ask &= S <= cut + STEP_SEEN_CELL_M
   if keep is not None:
-    keep.update(met=met, cut=None if at is None else met[at])
+    keep.update(met=met, cut=None if at is None else met[at], corrected=np.array(corrected, dtype=float))
   if ask.any():
     cx, cy, S = cx[ask], cy[ask], S[ask]
     counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected)
@@ -492,8 +493,10 @@ class _Room:
   (`HumanoidMission.knee`), from its pelvis -- on a walk its memory of the
   floor let go past its look (`keep`, `seen_before`'s), with what that
   memory met and counted as the walk was judged, held for the walk and laid
-  from its pelvis as it goes, and the one point its way was cut at, kept off
-  alone. Its way (`ux`, `uy`) in the trunk's frame as the walk began."""
+  from its pelvis as its legs have carried it since (the belief less the
+  corrections made to it since, as `HumanoidBody._by_legs`), and the one
+  point its way was cut at, kept off alone. Its way (`ux`, `uy`) in the
+  trunk's frame as the walk began."""
 
   def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float,
                keep: dict | None = None) -> None:
@@ -563,9 +566,11 @@ class _Room:
     return min(_ahead_of(self._low(), self.ux, self.uy, 0.0, 0.0)[0], self._cut(0.0)[0])
 
   def _laid(self, pts: np.ndarray) -> np.ndarray:
-    """Floor points of its believed world (n, 2), from its pelvis along its
-    heading now."""
-    x, y, yaw = (float(v) for v in self.mi.pose)
+    """Floor points of its believed world as its walk was judged (n, 2),
+    from its pelvis along its heading now, by its legs' reckoning since: a
+    correction of the belief meanwhile moves none of them against its body."""
+    d = self.mi.odo.corrected - self.keep["corrected"]
+    x, y, yaw = (float(v) - float(w) for v, w in zip(self.mi.pose, d))
     c, s = math.cos(yaw), math.sin(yaw)
     dx, dy = pts[:, 0] - x, pts[:, 1] - y
     return np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)

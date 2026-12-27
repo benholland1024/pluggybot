@@ -217,11 +217,14 @@ STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 #: met walking in stays met; asked so of every cell, standing it saw none
 #: within 0.34 m and refused every sidestep) -- and as long where it met a
 #: point a step keeps off only at its knees (`LOW_MIN_Z` to `KNEE_Z`), its
-#: walk kept `body.STEP_LOW_M` off that point (`body._Room`); ⚠ ONE WHOSE
-#: NEWEST FRAME MET A POINT AT ITS HEAD'S HEIGHT (`OVER_Z` and up) COUNTS
-#: `KNEE_S`, as the arms' memory holds it: a wall's face is kept
-#: `body.STEP_WALL_M` off while that holds it, and kept 0.20 m off past it a
-#: wall was neared 10 cm closer (#837's review). MEASURED on the hand jobs'
+#: walk kept `body.STEP_LOW_M` off that point (`body._Room`); ⚠ ONLY WHILE
+#: IT KNOWS THE CELL LOW (`FloorMemory.low`: a frame met it there with its
+#: head's height, `OVER_Z`, in the picture and nothing at that height and up
+#: within `STEP_SEEN_TOL_M`), ELSE `KNEE_S`, as the arms' memory holds what
+#: stands there: a wall's face is kept `body.STEP_WALL_M` off while that
+#: holds it, and kept 0.20 m off past it a wall was neared 10 cm closer; the
+#: D435 sees that height only 0.19-1.1 m ahead, so a wall seen from further
+#: is met only at its knees (#837's reviews). MEASURED on the hand jobs'
 #: tours: a sidestep needs floor
 #: seen 30-300 s before, walking in; at 120 s 15 of 47 stayed refused; and
 #: the clear's steps toward its bin came 179-256 s after the one look at it,
@@ -739,6 +742,29 @@ def _ring_at(keys: np.ndarray) -> np.ndarray:
           + ((keys & 0xFFFFFFFF) - _CELL_OFF) % _RING)
 
 
+def _framed_at(pic: DepthPicture, q: np.ndarray, z: float) -> np.ndarray:
+  """Whether the point `z` m over each floor point `q` (n x 2, `pic`'s level
+  frame) falls inside `pic`'s picture, in front of its camera."""
+  rows, cols = pic.z.shape
+  p = (np.column_stack([q, np.full(len(q), z)]) - pic.eye) @ pic.turn
+  axial = -p[:, 2]
+  with np.errstate(divide="ignore", invalid="ignore"):
+    r = np.rint(-pic.focal * p[:, 1] / axial + rows / 2 - 0.5)
+    c = np.rint(pic.focal * p[:, 0] / axial + cols / 2 - 0.5)
+  return (axial > 1e-6) & (r >= 0) & (r < rows) & (c >= 0) & (c < cols)
+
+
+def _cells_near(xy: np.ndarray, tol: float) -> np.ndarray:
+  """The keys of every cell that lies within `tol` m of one of the floor
+  points `xy` (n x 2) or holds it, each once."""
+  n = int(math.ceil(tol / STEP_SEEN_CELL_M + 0.5))
+  off = np.stack([a.ravel() for a in np.meshgrid(np.arange(-n, n + 1), np.arange(-n, n + 1))], axis=1)
+  ij = _cell_ij(xy)[:, None, :] + off[None]
+  gap = np.maximum(np.abs(np.asarray(xy, dtype=float).reshape(-1, 1, 2) - ij * STEP_SEEN_CELL_M)
+                   - STEP_SEEN_CELL_M / 2, 0.0)
+  return np.unique(_ij_keys(ij[np.hypot(gap[..., 0], gap[..., 1]) <= tol + 1e-9]))
+
+
 def _disc(r: float) -> np.ndarray:
   n = int(math.ceil(r / STEP_SEEN_CELL_M)) + 1
   return np.array([(i, j) for i in range(-n, n + 1) for j in range(-n, n + 1)
@@ -763,12 +789,15 @@ class FloorMemory:
   step keeps off), each by its newest level frame --
   `met` where that frame held a point in it at a height a step keeps off
   (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z`; those points kept, `pts`;
-  `tall` where one of them was at `OVER_Z` and up),
+  known `low` where a frame met it with its head's height in the picture,
+  `_framed_at`, and no point at `OVER_Z` and up within `STEP_SEEN_TOL_M`,
+  and kept so by a frame that meets it without that height in the picture;
+  a point at that height within it, from any frame, unknows it),
   else free where a ray of it met or passed the cell's column at any height
   (`seen_columns`) -- a cell that holds a met word, counting or not, only
   from `LOW_MIN_Z` to `KNEE_Z`: seen only higher, it stays met at its own
   age -- and when (`t`); none older than it counts
-  (`FLOOR_FREE_S`, met or free; `KNEE_S` met `tall`). Forgotten where the belief jumps
+  (`FLOOR_FREE_S`, free or met and known low; `KNEE_S` met else). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
   drivers) or a hand lost what it held (`Body.lost_grip`). What a step's
   walk past its look reads (`body.seen_before`). Held in a ring (`_RING`):
@@ -780,8 +809,8 @@ class FloorMemory:
     self._key = np.full(_RING * _RING, -1, dtype=np.int64)
     self._t = np.zeros(_RING * _RING)
     self._met = np.zeros(_RING * _RING, dtype=bool)
-    #: ...and whether that frame met one of them at `OVER_Z` and up
-    self._tall = np.zeros(_RING * _RING, dtype=bool)
+    #: ...and whether a met one is known low (the class docstring)
+    self._low = np.zeros(_RING * _RING, dtype=bool)
     #: the met cells' points on the floor plan, their newest frame's
     self.pts = np.zeros((0, 2))
     #: its odometry's corrections as last read: a jump since is a forget
@@ -810,9 +839,9 @@ class FloorMemory:
     return self._met[self._held()]
 
   @property
-  def tall(self) -> np.ndarray:
-    """Whether their newest frames met one at `OVER_Z` and up, as `keys`."""
-    return self._met[self._held()] & self._tall[self._held()]
+  def low(self) -> np.ndarray:
+    """Whether they are met and known low, as `keys`."""
+    return self._met[self._held()] & self._low[self._held()]
 
   def forget(self) -> None:
     self._key[:] = -1
@@ -832,7 +861,7 @@ class FloorMemory:
 
   def _lasts(self, at: np.ndarray) -> np.ndarray:
     """How long the word at each place of the ring `at` counts, s."""
-    return np.where(self._met[at] & self._tall[at], KNEE_S, FLOOR_FREE_S)
+    return np.where(self._met[at] & ~self._low[at], KNEE_S, FLOOR_FREE_S)
 
   def fold(self, pic: DepthPicture, t: float, pose, corrected) -> None:
     """A level frame `pic` (its level frame from the pelvis, z over the
@@ -894,11 +923,21 @@ class FloorMemory:
       ok = _cell_keys(old)
       at = _ring_at(ok)
       old = old[(self._key[at] == ok) & self._met[at]]
+    # ...a met cell known low where this frame had its head's height in its
+    # picture, else as it was known (`_low`)
+    mk = np.unique(met_keys)
+    at = _ring_at(mk)
+    d = _cell_centres(mk) - (x, y)
+    low = (((self._key[at] == mk) & self._low[at])
+           | _framed_at(pic, np.stack([c * d[:, 0] + s * d[:, 1], c * d[:, 1] - s * d[:, 0]], axis=1), OVER_Z))
     for keys, met in ((free, False), (met_keys, True)):
       at = _ring_at(keys)
-      self._key[at], self._t[at], self._met[at], self._tall[at] = keys, float(t), met, False
-    # ...a met cell tall where one of its points this frame was
-    self._tall[_ring_at(met_keys[tall])] = True
+      self._key[at], self._t[at], self._met[at], self._low[at] = keys, float(t), met, False
+    self._low[_ring_at(mk)] = low
+    # ...and none it holds within `STEP_SEEN_TOL_M` of a point at `OVER_Z` and up
+    near = _cells_near(new[tall], STEP_SEEN_TOL_M)
+    at = _ring_at(near)
+    self._low[at[self._key[at] == near]] = False
     if len(old):
       fresh = np.zeros(_RING * _RING, dtype=bool)
       fresh[_ring_at(free)] = fresh[_ring_at(met_keys)] = True
@@ -907,14 +946,14 @@ class FloorMemory:
 
   def counts(self, xy: np.ndarray, t: float, corrected) -> np.ndarray:
     """Whether each floor point `xy` (n x 2, its believed world) lies in a
-    cell whose newest frame counts at time `t`: seen free or met within
-    `FLOOR_FREE_S` -- met one at `OVER_Z` and up, within `KNEE_S`."""
+    cell whose newest frame counts at time `t`: seen free, or met and known
+    low, within `FLOOR_FREE_S` -- else met, within `KNEE_S`."""
     self._jumped(corrected)
     return self._counting(_cell_keys(xy), t)
 
   def met_points(self, t: float, corrected) -> np.ndarray:
-    """The points its cells that count met (`FLOOR_FREE_S`; `KNEE_S` a
-    cell met at `OVER_Z` and up), on the floor plan of its believed world."""
+    """The points its cells that count met (`FLOOR_FREE_S` a cell known
+    low, else `KNEE_S`), on the floor plan of its believed world."""
     self._jumped(corrected)
     if not len(self.pts):
       return self.pts
@@ -926,7 +965,7 @@ class FloorMemory:
     at = self._held()
     return ({"seen": None if self.seen is None else [float(v) for v in self.seen]},
             {"floorKeys": self._key[at], "floorT": self._t[at], "floorMet": self._met[at],
-             "floorTall": self._tall[at] & self._met[at], "floorPts": self.pts})
+             "floorLow": self._low[at] & self._met[at], "floorPts": self.pts})
 
   def restore_kept(self, state: dict | None, arrays: dict) -> None:
     self.forget()
@@ -939,9 +978,8 @@ class FloorMemory:
     self._key[at] = keys
     self._t[at] = np.asarray(arrays["floorT"], dtype=float)
     self._met[at] = np.asarray(arrays["floorMet"], dtype=bool)
-    # ...a save from before the flag: every met cell the tall kind
-    self._tall[at] = (np.asarray(arrays["floorTall"], dtype=bool) if "floorTall" in arrays
-                      else self._met[at])
+    # ...a save from before the flag: no met cell known low
+    self._low[at] = np.asarray(arrays["floorLow"], dtype=bool) if "floorLow" in arrays else False
     self.pts = np.asarray(arrays["floorPts"], dtype=float).reshape(-1, 2)
     self.seen = None if state["seen"] is None else np.array(state["seen"], dtype=float)
 

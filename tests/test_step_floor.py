@@ -21,7 +21,7 @@ from pluggybot.humanoid.body import (STEP_LEVEL_WAIT_S, STEP_LOW_M, STEP_NEARER_
                                      seen_before)
 from pluggybot.humanoid.mission import (_DISC, FLOOR_FREE_S, FLOOR_KEEP_M, KNEE_JUMP_M, KNEE_JUMP_RAD, KNEE_M,
                                         KNEE_S, KNEE_Z, LOW_MIN_Z, OVER_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M,
-                                        FloorMemory, _cell_centres, _cell_keys, _ring_at, seen_columns)
+                                        FloorMemory, _cell_centres, _cell_keys, _framed_at, _ring_at, seen_columns)
 from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, DepthPicture
 from pluggybot.procedure import steps
 from test_hands import _Life, _stub
@@ -43,15 +43,15 @@ def _memory(free=(), met=(), t: float = 0.0) -> FloorMemory:
 
 def _mem(*groups) -> FloorMemory:
   """A memory of floor points' cells by groups of (points, met, time) -- and
-  a fourth, whether met at its head's height (`tall`; else only at its
-  knees) -- a later group's word on a cell replacing an earlier's; a met
-  group's points kept."""
+  a fourth, whether a met group is known low (`low`; True where not given)
+  -- a later group's word on a cell replacing an earlier's; a met group's
+  points kept."""
   word: dict[int, tuple[float, bool, bool]] = {}
   pts = []
-  for points, met, t, *tall in groups:
+  for points, met, t, *low in groups:
     points = np.array(points, dtype=float).reshape(-1, 2)
     for k in _cell_keys(points):
-      word[int(k)] = (float(t), bool(met), bool(met and tall and tall[0]))
+      word[int(k)] = (float(t), bool(met), bool(met and (not low or low[0])))
     if met:
       pts.append(points)
   keys = np.array(sorted(word), dtype=np.int64)
@@ -61,7 +61,7 @@ def _mem(*groups) -> FloorMemory:
   mem.restore_kept({"seen": [0.0, 0.0, 0.0]}, {
     "floorKeys": keys, "floorT": np.array([word[int(k)][0] for k in keys]),
     "floorMet": np.array([word[int(k)][1] for k in keys], dtype=bool),
-    "floorTall": np.array([word[int(k)][2] for k in keys], dtype=bool), "floorPts": pts})
+    "floorLow": np.array([word[int(k)][2] for k in keys], dtype=bool), "floorPts": pts})
   return mem
 
 
@@ -143,33 +143,136 @@ def test_a_cell_met_counts_and_gives_its_point_until_five_minutes():
     assert pts.tolist() == ([list(met[0])] if held else []), t
 
 
-def test_a_cell_met_at_head_height_counts_the_knees_minute_and_one_met_only_low_five():
-  """ONLY A LOW THING GETS FIVE MINUTES (#837's review of log entry 320): a
-  cell whose newest frame met a point at `OVER_Z` and up counts, and gives
-  its point, `KNEE_S` -- as before -- where one met only at the knees counts
-  `FLOOR_FREE_S`; free floor beside them five minutes either way."""
-  low, tall, free = [(0.4, 0.1)], [(0.4, -0.1)], [(0.2, 0.0)]
-  mem = _mem((free, False, 0.0), (low, True, 0.0, False), (tall, True, 0.0, True))
-  assert mem.tall.tolist() == [bool(k in _cell_keys(np.array(tall))) for k in mem.keys] and mem.tall.sum() == 1
-  for t, has_low, has_tall in ((KNEE_S - 0.1, True, True), (KNEE_S + 0.1, True, False),
-                               (KNEE_S + 140.0, True, False), (FLOOR_FREE_S + 0.1, False, False)):
-    assert mem.counts(np.array(low + tall + free), t, POSE).tolist() == [has_low, has_tall, has_low], t
+#: The clear's bin, as `_counter_picture` draws it: its top 0.45 m up, 0.4 m
+#: deep and 0.2 m either side.
+BIN = {"top": 0.45, "deep": 0.4, "half": 0.2}
+
+
+def _bin(face_x: float) -> DepthPicture:
+  return _counter_picture(face_x, **BIN)
+
+
+def test_a_cell_known_low_counts_five_minutes_and_one_met_but_not_known_low_the_knees_minute():
+  """ONLY A CELL IT KNOWS LOW GETS FIVE MINUTES (#837's second review of log
+  entry 320): a met cell known low counts, and gives its point,
+  `FLOOR_FREE_S`; one met but not known low, `KNEE_S`, as before entry 320;
+  free floor beside them five minutes either way."""
+  low, other, free = [(0.4, 0.1)], [(0.4, -0.1)], [(0.2, 0.0)]
+  mem = _mem((free, False, 0.0), (low, True, 0.0), (other, True, 0.0, False))
+  assert mem.low.tolist() == [bool(k in _cell_keys(np.array(low))) for k in mem.keys] and mem.low.sum() == 1
+  for t, has_low, has_other in ((KNEE_S - 0.1, True, True), (KNEE_S + 0.1, True, False),
+                                (KNEE_S + 140.0, True, False), (FLOOR_FREE_S + 0.1, False, False)):
+    assert mem.counts(np.array(low + other + free), t, POSE).tolist() == [has_low, has_other, has_low], t
     assert sorted(map(tuple, mem.met_points(t, POSE).tolist())) == sorted(
-      (low if has_low else []) + (tall if has_tall else [])), t
+      (low if has_low else []) + (other if has_other else [])), t
 
 
-def test_a_frame_that_meets_a_point_at_head_height_marks_its_cell_tall_and_the_newest_frame_decides():
-  """`fold` marks a met cell tall where its frame met a point there at
-  `OVER_Z` and up: a wall's face, so a minute on (`KNEE_S`) a step toward it
-  is refused at its face, never let go within `STEP_LOW_M` of it; a counter
-  0.5 m high met only at the knees, never, and it ends the way for five
-  minutes. A newer frame meeting only low points there makes the cell low."""
+def test_a_wall_met_with_its_head_height_out_of_the_picture_counts_the_knees_minute():
+  """A WALL SEEN FROM 1.3 M IS MET ONLY AT ITS KNEES (#837's second review):
+  the D435 sees `OVER_Z` only 0.19-1.1 m ahead, so its frame holds no point
+  at the head's height there, and its cells, never known low, count
+  `KNEE_S` and give their points no longer; seen from 0.6 m, where it holds
+  one, the same."""
+  for wall_x in (1.3, 0.6):
+    pic = _picture(wall_x=wall_x)
+    assert bool((pic.points[:, 2] >= OVER_Z).any()) is (wall_x < 1.0), "premise"
+    mem = FloorMemory()
+    mem.fold(pic, 0.0, POSE, POSE)
+    face = np.abs(_cell_centres(mem.keys)[:, 0] - wall_x) < 1e-9
+    assert mem.met[face].all() and face.sum() > 5 and not mem.low.any(), wall_x
+    pts = _cell_centres(mem.keys[face])
+    assert mem.counts(pts, KNEE_S - 1.0, POSE).all() and not mem.counts(pts, KNEE_S + 1.0, POSE).any(), wall_x
+    assert len(mem.met_points(KNEE_S - 1.0, POSE)) and not len(mem.met_points(KNEE_S + 1.0, POSE)), wall_x
+  # ...and the head height of a column behind the camera is in no picture,
+  # wherever its mirror image would fall
+  q = np.array([(0.6, 0.0), (0.6, 0.3)])
+  assert _framed_at(pic, q, OVER_Z).all()
+  assert not _framed_at(pic, 2.0 * EYE[:2] - q, 2.0 * EYE[2] - OVER_Z).any()
+
+
+def test_a_bin_is_known_low_from_a_frame_that_had_its_head_height_in_the_picture_and_kept_so_from_further():
+  """A BIN SEEN FROM 0.6 M, ITS HEAD HEIGHT IN THE PICTURE AND NOTHING THERE,
+  IS KNOWN LOW AND COUNTS FIVE MINUTES (#837's second review); first seen from
+  1.4 m, where that height lies above the picture, a minute -- and five after
+  a nearer frame; known low, a farther frame that meets it again keeps it
+  so, counting from that frame -- but not once a frame saw its floor free
+  there, nor once the memory forgot it: met from afar, that is a first
+  meeting."""
+  face = [(1.4, y) for y in (-0.15, 0.0, 0.15)]
+  near, far = (0.8, 0.0, 0.0), POSE
+  assert not (_bin(0.6).points[:, 2] >= OVER_Z).any(), "premise: nothing at the head's height"
+  # ...from 0.6 m
+  mem = FloorMemory()
+  mem.fold(_bin(0.6), 0.0, near, POSE)
+  at = mem.met & (np.abs(_cell_centres(mem.keys)[:, 0] - 1.4) < 0.45)
+  assert at.sum() > 50 and np.array_equal(mem.low, at) and mem.counts(np.array(face), 0.0, POSE).all()
+  for t, counts in ((KNEE_S + 140.0, True), (FLOOR_FREE_S + 1.0, False)):
+    assert bool(mem.counts(np.array(face), t, POSE).all()) is counts, t
+  # ...first from 1.4 m: a minute; then from 0.6 m, five
+  mem = FloorMemory()
+  mem.fold(_bin(1.4), 0.0, far, POSE)
+  assert mem.met.any() and not mem.low.any() and mem.counts(np.array(face), 0.0, POSE).all()
+  assert not mem.counts(np.array(face), KNEE_S + 1.0, POSE).any()
+  mem.fold(_bin(0.6), 10.0, near, POSE)
+  assert mem.counts(np.array(face), 10.0 + KNEE_S + 140.0, POSE).all()
+  # ...known low from 0.6 m, then met again from 1.4 m
+  mem = FloorMemory()
+  mem.fold(_bin(0.6), 0.0, near, POSE)
+  mem.fold(_bin(1.4), 100.0, far, POSE)
+  k = _cell_keys(np.array(face))
+  assert mem.t[np.isin(mem.keys, k)].tolist() == [100.0] * 3 and mem.low[np.isin(mem.keys, k)].all()
+  assert mem.counts(np.array(face), 100.0 + KNEE_S + 140.0, POSE).all()
+  assert not mem.counts(np.array(face), 100.0 + FLOOR_FREE_S + 1.0, POSE).any()
+  # ...the bin taken away and brought back, or the memory forgotten between
+  for between in ("free", "forgot"):
+    mem = FloorMemory()
+    mem.fold(_bin(0.6), 0.0, near, POSE)
+    if between == "free":
+      mem.fold(_picture(), 50.0, near, POSE)
+      assert not mem.met[np.isin(mem.keys, k)].any(), "premise: its floor seen free"
+    else:
+      mem.forget()
+    mem.fold(_bin(1.4), 100.0, far, POSE)
+    assert mem.counts(np.array(face), 100.0 + KNEE_S - 1.0, POSE).all(), between
+    assert not mem.counts(np.array(face), 100.0 + KNEE_S + 1.0, POSE).any(), between
+
+
+def test_a_point_at_head_height_within_the_tolerance_of_a_cell_unknows_it_from_any_frame():
+  """A FRAME THAT MEETS A POINT AT `OVER_Z` AND UP IN A CELL OR WITHIN
+  `STEP_SEEN_TOL_M` OF IT MAKES IT TALL (#837's second review): one 0.04 m
+  beside the bin's last cell, in the frame that saw the bin or in a later
+  one that met nothing of the bin, leaves that cell a minute; the cell
+  beside it, 0.065 m off the point, stays known low."""
+  pic = _bin(0.6)
+  mem = FloorMemory()
+  mem.fold(pic, 0.0, POSE, POSE)
+  mid = _cell_centres(mem.keys)
+  edge = mem.met & (np.abs(mid[:, 0] - 0.6) < 1e-9)
+  y = mid[edge, 1].max()
+  assert mem.low[edge].all() and y > 0.15, "premise"
+  point = (0.6, y + CELL / 2 + 0.04, OVER_Z + 0.1)
+  last, inside = np.array([(0.6, y)]), np.array([(0.6, y - CELL)])
+  for later in (False, True):
+    mem = FloorMemory()
+    if later:
+      mem.fold(pic, 0.0, POSE, POSE)
+      mem.fold(_points([point]), 5.0, POSE, POSE)
+    else:
+      mem.fold(dataclasses.replace(pic, points=np.concatenate((pic.points, [point]))), 5.0, POSE, POSE)
+    assert not mem.counts(last, 5.0 + KNEE_S + 1.0, POSE).any(), later
+    assert mem.counts(inside, 5.0 + KNEE_S + 1.0, POSE).all(), later
+    assert not mem.counts(np.array([point[:2]]), 5.0 + KNEE_S + 1.0, POSE).any(), later
+
+
+def test_the_newest_frame_that_has_a_cells_head_height_in_the_picture_decides():
+  """A wall's face met from 0.6 m is tall; a counter 0.5 m high met there by
+  a newer frame from as near is known low across the way and ends it for
+  five minutes (far to a side its head height lies past the picture's
+  edge: not known low)."""
   wall, counter = _picture(wall_x=0.6), _counter_picture(0.6, 0.5)
   assert (wall.points[:, 2] >= OVER_Z).any() and not (counter.points[:, 2] >= OVER_Z).any(), "premise"
   mem = FloorMemory()
   mem.fold(wall, 0.0, POSE, POSE)
-  face = np.abs(_cell_centres(mem.keys)[:, 0] - 0.6) < 1e-9
-  assert mem.tall[face].any() and not mem.tall[~mem.met].any()
   assert _judge(mem, KNEE_S - 1.0, walk=0.6) is None
   assert _judge(mem, KNEE_S + 1.0, walk=0.6) == pytest.approx(0.6, abs=CELL)
   for first in (None, wall):
@@ -177,24 +280,28 @@ def test_a_frame_that_meets_a_point_at_head_height_marks_its_cell_tall_and_the_n
     if first is not None:
       mem.fold(first, 0.0, POSE, POSE)
     mem.fold(counter, 10.0, POSE, POSE)
-    assert mem.met.any() and not mem.tall.any(), first is None
+    mid = _cell_centres(mem.keys)
+    face = mem.met & (np.abs(mid[:, 0] - 0.6) < 1e-9)
+    way = face & (np.abs(mid[:, 1]) <= 0.2)
+    assert way.sum() > 10 and mem.low[way].all() and not mem.low[face & (np.abs(mid[:, 1]) > 0.8)].any(), (
+      first is None)
     assert _judge(mem, 10.0 + KNEE_S + 140.0, walk=0.6) is None, first is None
     assert _judge(mem, 10.0 + FLOOR_FREE_S + 1.0, walk=0.6) is not None, first is None
 
 
-def test_a_restore_keeps_which_kind_each_met_cell_was_and_an_old_save_restores_every_one_tall():
-  """A save carries whether each met cell was met at its head's height
-  (`floorTall`): restored, it judges alike a minute on and five; a save from
-  before the flag restores every met cell as the tall kind (`KNEE_S`)."""
-  low, tall = [(0.4, 0.1)], [(0.4, -0.1)]
-  mem = _mem((DISC, False, 0.0), (low, True, 0.0, False), (tall, True, 0.0, True))
+def test_a_restore_keeps_which_met_cells_were_known_low_and_an_old_save_none():
+  """A save carries which met cells were known low (`floorLow`): restored, it
+  judges alike a minute on and five; a save without the flag restores no
+  met cell known low (`KNEE_S`)."""
+  low, other = [(0.4, 0.1)], [(0.4, -0.1)]
+  mem = _mem((DISC, False, 0.0), (low, True, 0.0), (other, True, 0.0, False))
   state, arrays = mem.kept_state()
-  assert arrays["floorTall"].sum() == 1
+  assert arrays["floorLow"].sum() == 1
   got = FloorMemory()
   got.restore_kept(state, arrays)
   old = FloorMemory()
-  old.restore_kept(state, {k: v for k, v in arrays.items() if k != "floorTall"})
-  assert np.array_equal(got.tall, mem.tall) and np.array_equal(old.tall, mem.met)
+  old.restore_kept(state, {k: v for k, v in arrays.items() if k != "floorLow"})
+  assert np.array_equal(got.low, mem.low) and not old.low.any() and old.met.sum() == 2
   for t in (KNEE_S - 1.0, KNEE_S + 140.0):
     assert np.array_equal(got.met_points(t, POSE), mem.met_points(t, POSE)), t
     assert (_judge(got, t, walk=0.3, way=(0.0, 1.0)) == _judge(mem, t, walk=0.3, way=(0.0, 1.0))), t
@@ -520,11 +627,11 @@ def test_a_restore_keeps_the_free_floor_out_to_its_reach_and_judges_alike():
   for x in (-0.45, -0.6, -0.8, -1.0, -1.2, -1.45):
     for m in (mem, got):
       m.fold(_blind(), 3.0, (x, 0.0, 0.0), POSE)
-    for k in ("keys", "t", "met", "tall", "pts"):
+    for k in ("keys", "t", "met", "low", "pts"):
       assert np.array_equal(getattr(got, k), getattr(mem, k)), (x, k)
     met_far |= bool((np.hypot(*(_cell_centres(mem.keys[mem.met]) - (x, 0.0)).T) > KNEE_M).any())
-    # ...at once, and with the wall's met word 199 s old (tall: no longer
-    # counting, `KNEE_S`)
+    # ...at once, and with the wall's met word 199 s old (never known low:
+    # no longer counting, `KNEE_S`)
     for deg, tj in ((d, tj) for d in (0.0, 30.0, 90.0, 180.0, -90.0) for tj in (4.0, 200.0)):
       way = (math.cos(math.radians(deg)), math.sin(math.radians(deg)))
       assert (_judge(got, tj, way=way, walk=1.0, pose=(x, 0.0, 0.0))
@@ -808,7 +915,7 @@ def test_a_restore_keeps_the_floor_it_saw_and_judges_alike(bare):
   other = _floor_body()
   other.restore_kept(state, arrays)
   got = other.mission.seen_floor
-  for k in ("keys", "t", "met", "tall", "pts"):
+  for k in ("keys", "t", "met", "low", "pts"):
     assert np.array_equal(getattr(got, k), getattr(mi.seen_floor, k)), k
   t = float(b._d.time)
   for deg in (0.0, 45.0, 90.0, 180.0, -90.0):
@@ -930,7 +1037,7 @@ def test_only_a_walk_its_floor_memory_let_go_keeps_off_what_that_memory_met(bare
   knees' memory does not hold, by `_Room`'s own rule: begun nearer, along
   but no nearer."""
   made = []
-  held = {"met": np.array([[9.0, 9.0]]), "cut": None}
+  held = {"met": np.array([[9.0, 9.0]]), "cut": None, "corrected": np.zeros(3)}
 
   class Room(B._Room):
     def __init__(self, *a, **kw):
@@ -980,7 +1087,8 @@ def test_only_a_walk_its_floor_memory_let_go_keeps_off_what_that_memory_met(bare
       monkeypatch.setattr(mi.knee, "near", lambda *a, k=knee, **kw: np.array(k, dtype=float).reshape(-1, 2))
       for remembered, ux, uy in ((True, 0.0, 1.0), (False, 0.0, 1.0), (True, 1.0, 0.0)):
         stops = uy == 1.0 and (remembered or bool(knee))
-        keep = {"met": mi.seen_floor.met_points(t, mi.odo.corrected), "cut": None} if remembered else None
+        keep = ({"met": mi.seen_floor.met_points(t, mi.odo.corrected), "cut": None,
+                 "corrected": mi.odo.corrected.copy()} if remembered else None)
         room = B._Room(mi, ux, uy, t, t, keep)
         assert room.kept(0.05, 0.0) is None, "not yet within STEP_LOW_M"
         got = room.kept(0.12, 0.0)
@@ -1071,8 +1179,49 @@ def test_a_remembered_walk_stops_short_of_the_point_its_way_was_cut_at_however_f
     room = room_for([_beside(mi, 0.0, 0.15)])
     assert room.kept(0.01, 0.0) is None
     assert room.kept(0.03, 0.0)["by"] == "low"
-    room = B._Room(mi, 0.0, 1.0, t, t, {"met": np.zeros((0, 2)), "cut": np.array(_beside(mi, 0.0, -0.3))})
+    room = B._Room(mi, 0.0, 1.0, t, t, {"met": np.zeros((0, 2)), "cut": np.array(_beside(mi, 0.0, -0.3)),
+                                        "corrected": mi.odo.corrected.copy()})
     assert room.kept(0.12, 0.0) is None and room.now("low") == math.inf
+  finally:
+    mi.seen_floor.forget()
+
+
+def test_what_a_remembered_walk_holds_rides_its_legs_through_a_correction_of_its_belief(bare, monkeypatch):
+  """WHAT A REMEMBERED WALK HOLDS RIDES ITS LEGS' RECKONING (#837's second
+  review of log entry 320): the points it held as it was judged and the one
+  its way was cut at are laid from where its legs have carried it, the
+  corrections made to its belief since taken off (`seen_before`'s
+  `corrected`, as `_by_legs`) -- so a correction in mid-walk, 0.05 m or
+  0.15 m toward the face or away from it, or a turn far past the memory's
+  bound (`KNEE_JUMP_M`, `KNEE_JUMP_RAD`) with a jump or alone, leaves the stop `STEP_LOW_M` off a
+  face 0.3 m to its left where it was against its body."""
+  b = bare
+  b.start_at(0.0, 0.0, 0.7)
+  mi = b.mission
+  t = float(b._d.time)
+  monkeypatch.setattr(mi.knee, "near", lambda *a, **kw: np.zeros((0, 2)))
+  assert 0.15 > KNEE_JUMP_M and math.radians(45.0) > KNEE_JUMP_RAD, "premise: each past the memory's bound"
+  try:
+    for ahead, left, turn in ((0.0, 0.15, 0.0), (0.0, -0.15, 0.0), (0.0, 0.05, 0.0),
+                              (0.3, 0.3, math.radians(45.0)), (0.0, 0.0, math.radians(45.0))):
+      x, y, _ = (float(v) for v in mi.pose)
+      face = [_beside(mi, a, 0.3) for a in (-0.05, -0.025, 0.0, 0.025, 0.05)]
+      mi.seen_floor = _mem((DISC + (x, y), False, t - 100.0), (face, True, t - 100.0))
+      mi.seen_floor.seen = mi.odo.corrected.copy()
+      keep = {}
+      assert seen_before(mi.seen_floor, mi.head_origin(), 0.0, 1.0, STEP3, mi.pose, mi.odo.corrected, t,
+                         keep=keep) is None
+      assert len(keep["met"]) == len(face) and keep["cut"] is not None
+      rooms = [B._Room(mi, 0.0, 1.0, t, t, k) for k in (keep, {**keep, "met": np.zeros((0, 2))})]
+      for room in rooms:
+        assert room.kept(0.05, 0.0) is None, "premise: begun 0.3 m off"
+      mi.odo.correct(*_beside(mi, ahead, left), float(mi.pose[2]) + turn)
+      for room in rooms:
+        assert room.kept(0.05, 0.0) is None, (ahead, left, turn)
+        got = room.kept(0.12, 0.0)
+        assert got is not None and got["by"] == "low" and got["m"] == pytest.approx(0.3, abs=0.01), (
+          ahead, left, turn, len(room.keep["met"]))
+        assert room.now("low") == pytest.approx(0.3, abs=0.01), (ahead, left, turn)
   finally:
     mi.seen_floor.forget()
 
