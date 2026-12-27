@@ -2545,24 +2545,25 @@ class HumanoidBody(Body):
     x, y, yaw = self.pose
     tx, ty, tyaw, moved, turned = _fixed_to(self._station, (x, y, yaw), seen)
     mi = self.mission
-    heading = mi.walls
-    # ...the axes as the map was laid on them, read before the fix weighs
-    # them: untaught, `fixed` keeps nothing and says True
-    taught = heading is not None and heading.taught
     tol = FIX_TOL_M
-    if (dock and mi.sensors != "lidar" and mi.fix_keeps == "doubt" and taught
+    if (dock and mi.sensors != "lidar" and mi.fix_keeps == "doubt"
+            and mi.walls is not None and mi.walls.taught
             and moved <= KEEP_FIX_MAX_M and turned < KEEP_FIX_MAX_RAD
-            and heading.agrees(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)):
+            and mi.walls.agrees(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)):
       # ...under `doubt` the dock's look moves it from its own tolerance, but
-      # only where `keep` below will keep the map (BR5): the axes asked on a
-      # copy, as `fixed` weighs them for good
+      # only where `keep` below will keep the map (BR5): the axes taught, and
+      # agreeing, asked on a copy, as `fixed` weighs them for good
       tol = DOUBT_FIX_TOL_M
     if moved < tol and turned < FIX_TOL_RAD:
       # ...the belief where the station says: a placing window has its answer
       mi._close_placing("station")
       return None
     mi._set_pose(tx, ty, tyaw)
-    told, axes = {}, True
+    told = {}
+    heading = mi.walls
+    # ...the axes as the map was laid on them, read before the fix weighs
+    # them: untaught, `fixed` keeps nothing and says True
+    taught, axes = heading is not None and heading.taught, True
     if heading is not None and unplug:
       # ...a turn nobody counted, the body's: no error of the filter's
       heading.known(float(self._d.time), tyaw, walls.FIX_SD_RAD)
