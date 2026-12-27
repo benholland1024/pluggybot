@@ -18069,19 +18069,30 @@ nothing changes: its matcher followed the creep.
 
 **Measured** (`batches/b66-unplug`, the fix at 61e52c46 against 44e60667
 on one pod, the D435 as built): after a 25-minute charge (`l_house_garden`
-draws 0-5, `l_house_1` and `l_mall` draws 0-2, held 1500 s) (count: main)
-of 12 step back, find the station, unplug at the first try and arrive
-((count: main) before); on `l_house_garden` (count: main). On the 30
-development leaves (count: main); at the datasheet's error and under
-`bias-` (count: main). The belief at the first sample after the unplug,
-where the look fitted and it had stood more than 0.10 m off: (count: main).
-The fix kept the floor in (count: main) unplugs, did nothing in (count:
-main) and read `far` in (count: main). The development charges, walks,
-pair scenes and chains, and every LIDAR flight: (count: main).
+draws 0-5, `l_house_1` and `l_mall` draws 0-2, held 1500 s) 8 of 12 step
+back, find the station, unplug at the first try and arrive (6 before: both
+wrong ways home, `l_house_garden` draws 1 and 2, now arrive); on
+`l_house_garden` every arrival comes within 21.4 s of the unplug. On the 30
+development leaves 30 of 30, no touch, the routes' medians summed 1,265.1
+s against 1,264.3 s before; at the datasheet's error and under `bias-` 9 of
+9 each, no touch, 1,252.5 s against 1,252.5 s and 1,278.5 s against
+1,279.0 s. The belief at the first sample after the unplug, where the look
+fitted and it had stood more than 0.10 m off (by its unfixed twin): 20 of
+21 within 0.03 m, median 0.014 m; the one left, `l_house_garden` draw 1 at
+the datasheet's error, stood 0.102 m off, which the look read inside
+`FIX_TOL_M` (0.10 m), and it ended 0.119 m off, as without the fix. The fix
+kept the floor in 20 unplugs, did nothing in 36 and read `far` in none; no
+map was dropped. The development charges, walks, pair scenes and chains,
+and every LIDAR flight: row for row the base's.
 
 What is true now: with no LIDAR the unplug's look after its step back puts
 the belief right by the station, within 0.35 m and 25 degrees, and keeps
 the map's floor and places; past that it changes nothing and says `far`.
+After a 25-minute charge 4 of 12 camera robots stay plugged in, with the
+fix or without it: the creep turned the body and the belief followed it
+past `STEP_VIEW_RAD` (10 degrees) off the station's way, the step back was
+refused, and from where the creep left the body the hand cannot get behind
+the plug (#703).
 
 ## Debugging workflow that worked
 
