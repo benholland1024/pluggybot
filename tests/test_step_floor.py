@@ -6,6 +6,7 @@ right reason: a memory built by hand, or folded from made-up pictures, and
 judged by a direct call; a body on a bare floor where the claim is about a
 step. docs/SimNotes.md, "A step over floor it saw", has the story."""
 
+import dataclasses
 import math
 
 import mujoco
@@ -296,16 +297,15 @@ def test_floor_nobody_met_seen_only_from_above_is_written_free():
 
 
 def _held_within(mem, at) -> bool:
-  """Whether every cell `mem` holds lies within its reach of the pelvis at
-  `at`: seen free within `FLOOR_KEEP_M`, met within `KNEE_M`."""
-  r = np.hypot(*(_cell_centres(mem.keys) - at).T)
-  return bool((r <= FLOOR_KEEP_M).all() and (r[mem.met] <= KNEE_M).all())
+  """Whether every cell `mem` holds, met or free, lies within its reach of
+  the pelvis at `at`, `FLOOR_KEEP_M`."""
+  return bool((np.hypot(*(_cell_centres(mem.keys) - at).T) <= FLOOR_KEEP_M).all())
 
 
 def test_the_memory_holds_floor_within_reach_and_a_jump_forgets_it():
   """A fold writes the cells within `KNEE_M` of the pelvis and keeps those
-  within its reach (`FLOOR_KEEP_M` free, `KNEE_M` met); a jump of its belief
-  past `KNEE_JUMP_M` or `KNEE_JUMP_RAD` forgets them all, a smaller one
+  within its reach, met or free (`FLOOR_KEEP_M`); a jump of its belief past
+  `KNEE_JUMP_M` or `KNEE_JUMP_RAD` forgets them all, a smaller one
   nothing."""
   mem = FloorMemory()
   mem.fold(_picture(wall_x=1.2), 0.0, POSE, POSE)
@@ -340,15 +340,14 @@ def _walk(mem, x_from: float, x_to: float, t: float, stride: float = 0.05) -> No
     mem.fold(_blind(), t, (x_from + (x_to - x_from) * k / n, 0.0, 0.0), POSE)
 
 
-def test_floor_seen_free_is_kept_out_to_its_reach_and_a_thing_met_out_to_its_knees():
+def test_floor_seen_free_is_kept_out_to_its_reach_and_a_thing_met_as_far():
   """WORKING ALONG A COUNTER THE ROBOT STANDS 1.5 M FROM THE FLOOR AT ITS
   FAR END IT SAW FREE WALKING IN (`FLOOR_KEEP_M`): a cell seen free is kept
   while the pelvis stays within `FLOOR_KEEP_M` of it -- walked 1.9 m off and
   back, the way over it still goes -- and dropped past that, the way refused
-  at the first such cell; a cell met is dropped past `KNEE_M` with its
-  points, as the knees' and arms' memories drop what they met, and its way
-  is refused there afresh -- never stepped through on an older word. Each
-  walked off in short strides and in one."""
+  at the first such cell; a cell met is kept as far, its points with it, and
+  past that dropped with them, its way refused there afresh -- never stepped
+  through on an older word. Each walked off in short strides and in one."""
   assert (KNEE_M, FLOOR_KEEP_M) == (1.5, 2.0)
   free = _corridor_cells()
   for far, stride in ((1.9, 0.05), (1.9, 3.0), (2.05, 0.05), (2.05, 3.0)):
@@ -370,19 +369,26 @@ def test_floor_seen_free_is_kept_out_to_its_reach_and_a_thing_met_out_to_its_kne
       assert len(mem.keys) == len(free) - gone.sum()
       assert _judge(mem, 3.0) == pytest.approx(free[gone, 0].min(), abs=1e-9)
   # ...a wall met across the way, its points two cells deep, ends it short of
-  # them until it is out of the knees' reach; then that floor is unknown
+  # them while it is within reach, 1.9 m off and back; walked past that, the
+  # floor there is unknown
   wall = free[(free[:, 0] > 0.39) & (free[:, 0] < 0.43)]
-  for off, kept in ((0.4 - KNEE_M + 0.05, True), (0.4 - KNEE_M - 0.075, False)):
-    for stride in (0.05, 3.0):
-      mem = _memory(free=free[free[:, 0] < 0.39], met=wall)
-      _walk(mem, 0.0, 0.0, 0.5)
-      _walk(mem, 0.0, off, 1.0, stride)
-      assert _held_within(mem, (off, 0.0))
-      assert len(mem.met_points(1.0, POSE)) == (len(wall) if kept else 0)
-      assert mem.met.sum() == (len(np.unique(_cell_keys(wall))) if kept else 0)
-      _walk(mem, off, 0.0, 2.0)
-      assert len(mem.keys) == (len(free[free[:, 0] < 0.39]) + (mem.met.sum() if kept else 0))
-      assert _judge(mem, 3.0) == (None if kept else pytest.approx(0.4, abs=1e-9)), (off, stride)
+  floor = free[free[:, 0] < 0.39]
+  wall_mid = _cell_centres(np.unique(_cell_keys(wall)))
+  for far, stride in ((1.9, 0.05), (1.9, 3.0), (2.05, 0.05), (2.05, 3.0)):
+    off = 0.425 - math.sqrt(far ** 2 - np.abs(wall_mid[:, 1]).max() ** 2)
+    assert np.hypot(wall_mid[:, 0] - off, wall_mid[:, 1]).min() > KNEE_M, "premise: all past the knees' reach"
+    mem = _memory(free=floor, met=wall)
+    _walk(mem, 0.0, 0.0, 0.5)
+    _walk(mem, 0.0, off, 1.0, stride)
+    assert _held_within(mem, (off, 0.0))
+    kept = far < FLOOR_KEEP_M
+    assert len(mem.met_points(1.0, POSE)) == (len(wall) if kept else 0)
+    assert mem.met.sum() == (len(wall_mid) if kept else 0)
+    _walk(mem, off, 0.0, 2.0)
+    r = np.hypot(*(_cell_centres(_cell_keys(floor)) - (off, 0.0)).T)
+    assert len(mem.keys) == (r <= FLOOR_KEEP_M).sum() + (len(wall_mid) if kept else 0)
+    assert _judge(mem, 3.0) == (None if kept else pytest.approx(min(0.4, floor[r > FLOOR_KEEP_M, 0].min(initial=9.0)),
+                                                                  abs=1e-9)), (far, stride)
 
 
 def test_the_ring_holds_every_cell_within_reach_in_its_own_place():
@@ -413,9 +419,9 @@ def test_the_ring_holds_every_cell_within_reach_in_its_own_place():
 
 
 def test_a_restore_keeps_the_free_floor_out_to_its_reach_and_judges_alike():
-  """A restart keeps what the save holds -- floor seen free out to
-  `FLOOR_KEEP_M`, met out to `KNEE_M` -- and the restored memory drops,
-  keeps and judges as the one that walked on."""
+  """A restart keeps what the save holds -- floor seen free and met out to
+  `FLOOR_KEEP_M` -- and the restored memory drops, keeps and judges as the
+  one that walked on."""
   mem = FloorMemory()
   mem.fold(_picture(), 0.0, POSE, POSE)
   mem.fold(_picture(wall_x=0.6), 1.0, POSE, POSE)
@@ -425,16 +431,94 @@ def test_a_restore_keeps_the_free_floor_out_to_its_reach_and_judges_alike():
   state, arrays = mem.kept_state()
   got = FloorMemory()
   got.restore_kept(state, arrays)
-  for x in (-0.45, -0.6, -0.8, -1.0):
+  met_far = False
+  for x in (-0.45, -0.6, -0.8, -1.0, -1.2, -1.45):
     for m in (mem, got):
       m.fold(_blind(), 3.0, (x, 0.0, 0.0), POSE)
     for k in ("keys", "t", "met", "pts"):
       assert np.array_equal(getattr(got, k), getattr(mem, k)), (x, k)
+    met_far |= bool((np.hypot(*(_cell_centres(mem.keys[mem.met]) - (x, 0.0)).T) > KNEE_M).any())
     for deg in (0.0, 30.0, 90.0, 180.0, -90.0):
       way = (math.cos(math.radians(deg)), math.sin(math.radians(deg)))
       assert (_judge(got, 4.0, way=way, walk=1.0, pose=(x, 0.0, 0.0))
               == _judge(mem, 4.0, way=way, walk=1.0, pose=(x, 0.0, 0.0))), (x, deg)
-  assert not mem.met.any() and len(mem.keys), "premise: the wall dropped at the knees' reach, floor kept"
+  assert met_far, "premise: the wall held met past the knees' reach"
+  assert not mem.met.any() and len(mem.keys), "premise: the wall dropped past its reach, floor kept"
+
+
+def test_a_counters_face_met_stays_met_walked_off_past_the_knees_and_back():
+  """A MET WORD DROPPED SOONER THAN FREE FLOOR LET A COUNTER'S FACE BE
+  WRITTEN FREE (#837's review): met low walking in, walked more than
+  `KNEE_M` off along the counter and back -- in strides and in one -- and
+  seen from over its top up close, its cells still hold their met word at its
+  age, its points with it: a remembered walk toward it is cut short of it
+  while it counts, and refused at it after."""
+  far, near = _counter_picture(0.65, 0.9, half=0.3), _counter_picture(0.25, 0.9, half=0.3)
+  at = (0.4, 0.0, 0.0)
+  for off, stride, t_near in ((o, st, tn) for o in (0.65 - 1.75, 0.65 - 1.95) for st in (0.05, 3.0)
+                              for tn in (10.0, KNEE_S + 5.0)):
+    mem = FloorMemory()
+    mem.fold(far, 0.0, POSE, POSE)
+    face = mem.keys[mem.met & (np.abs(_cell_centres(mem.keys)[:, 0] - 0.65) < 1e-9)]
+    assert len(face) > 10, "premise: the face is met walking in"
+    r = np.hypot(*(_cell_centres(face) - (off, 0.0)).T)
+    assert (r > KNEE_M).all() and (r < FLOOR_KEEP_M).all(), "premise: walked off past the knees' reach"
+    n = len(mem.met_points(1.0, POSE))
+    _walk(mem, 0.0, off, 1.0, stride)
+    _walk(mem, off, at[0], 2.0, stride)
+    xy = _cell_centres(face) - at[:2]
+    assert seen_columns(near, xy).all() and not seen_columns(near, xy, top=KNEE_Z).any(), "premise"
+    mem.fold(near, t_near, at, POSE)
+    word = {int(k): (float(t), bool(m)) for k, t, m in zip(mem.keys, mem.t, mem.met)}
+    assert all(word.get(int(k)) == (0.0, True) for k in face), (off, stride, t_near)
+    pts = mem.met_points(KNEE_S - 1.0, POSE)
+    assert (np.abs(pts[:, 0] - 0.65) < 0.02).sum() == n, (off, stride, t_near)
+    assert _judge(mem, KNEE_S + 6.0, pose=at) == pytest.approx(0.25, abs=CELL), (off, stride, t_near)
+
+
+def _points(xyz) -> DepthPicture:
+  """A frame whose pixels read nothing but whose points are `xyz` (k x 3, its
+  level frame from the pelvis): its fold writes no free cell."""
+  return dataclasses.replace(_blind(), points=np.array(xyz, dtype=float).reshape(-1, 3))
+
+
+def test_floor_held_free_past_the_knees_that_a_frame_meets_a_thing_in_is_dropped():
+  """FLOOR HELD FREE PAST `KNEE_M` IS NEVER WRITTEN AGAIN (#837's review):
+  seen free 1.4 m ahead, the pelvis 0.4 m back, a frame meeting a point there
+  at a height a step keeps off (its knees', its head's) -- that cell is
+  dropped and no longer counts; one met there keeps its word and points; a
+  point at a height no step keeps off, one in a cell not held, or one
+  further than `FLOOR_KEEP_M` changes nothing; nothing is written past
+  `KNEE_M`."""
+  strip = np.array([(x, y) for x in np.arange(0.0, 1.5001, CELL) for y in (-CELL, 0.0, CELL)])
+  cell = _cell_keys(np.array([(1.4, 0.0)]))
+  back = (-0.4, 0.0, 0.0)
+
+  def state(m):
+    return [getattr(m, k).copy() for k in ("keys", "t", "met", "pts")]
+
+  for z, dropped in ((0.3, True), (1.2, True), (0.9, False), (0.05, False)):
+    mem = _mem((strip, False, 0.0))
+    _walk(mem, 0.0, back[0], 1.0)
+    assert mem.counts(np.array([(1.4, 0.0)]), 2.0, POSE).all(), "premise: held free 1.8 m off"
+    keys = mem.keys
+    mem.fold(_points([(1.8, 0.0, z)]), 2.0, back, POSE)
+    assert np.array_equal(mem.keys, keys[keys != cell[0]] if dropped else keys), z
+    assert mem.counts(np.array([(1.4, 0.0)]), 3.0, POSE).all() != dropped, z
+  # ...a cell met there keeps its word, its points with it
+  mem = _mem((strip, False, 0.0), (np.array([(1.4, 0.0)]), True, 0.0))
+  _walk(mem, 0.0, back[0], 1.0)
+  was = state(mem)
+  assert was[2].sum() == 1, "premise: the met cell held 1.8 m off"
+  mem.fold(_points([(1.8, 0.0, 0.3)]), 2.0, back, POSE)
+  assert all(np.array_equal(a, b) for a, b in zip(state(mem), was))
+  # ...a point in a cell not held, or past `FLOOR_KEEP_M`, touches nothing
+  for xyz in ((1.8, 0.3, 0.3), (2.1, 0.0, 0.3)):
+    mem = _mem((strip, False, 0.0))
+    _walk(mem, 0.0, back[0], 1.0)
+    was = state(mem)
+    mem.fold(_points([xyz]), 2.0, back, POSE)
+    assert all(np.array_equal(a, b) for a, b in zip(state(mem), was)), xyz
 
 
 def _plain(pic, q, top=None):
