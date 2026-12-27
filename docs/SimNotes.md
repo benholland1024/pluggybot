@@ -17937,9 +17937,13 @@ marks' layer is worked out again round the marks a frame ends, afresh only
 at a fix: on the shop walk's map with 4,832 marks a plan costs 1-2 ms more
 than under floor (23-47 ms more unbounded, 16-17 ms in the plan after a
 fix), its way the same cell for cell (log entry 328). The walks' estimates
-(`walks_m`, the nearest station, a find's patience, detour and search)
-price a mark as the plan does. Built behind the switch,
-`floor` the default, until its flight (log entry 325) is counted.
+take the way the plan would (`walks_m`), and a mark decides the way, never
+its length: what ranks (the nearest station, a find's search, the address's
+stretch) is the plan's price, what is read as metres (a find's patience,
+the address's detour) that way's length with the marks' price left out,
+since one marked cell prices as about 20 m of floor (log entry 330). Built
+behind the switch, `floor` the default, until its flight (log entry 325) is
+counted.
 
 ## The D435 at its datasheet's error (issue #837, lane B, B52)
 

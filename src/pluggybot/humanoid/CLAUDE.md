@@ -881,7 +881,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   every cell the plan held solid, the layer's too, that the map is left
   holding unseen is marked (`forgotten`): the plain plan, the doubting
   plan and the walks' estimates price it as an old wall (`_marked`,
-  `optimistic.doubted_costs`; `mapping/CLAUDE.md`),
+  `optimistic.doubted_costs`; `mapping/CLAUDE.md`: a walk's length in
+  metres leaves the marks' price out),
   never impassable, until a hit (the map's or the layer's: law) or the
   map's floor there ends it for good; `forget_map` clears every mark, a
   restart keeps them (`forgotten` saved only when any), a placing window
@@ -937,7 +938,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   than 0.5 s (`LOOK_MOVED_M`, `LOOK_TURNED_RAD`, `LOOK_EVERY_S`).
 - ⚠ The walk to where it should be is given what a walk that long needs (#698,
   `places.guess_patience`): 10 s (`GUESS_WALK_S_M`) a metre of the walk there
-  as the planner prices it over its own map (`Navigator.walk_m`), at least a
+  over its own map (`Navigator.walk_m`: the way the planner prices, in
+  metres, a cell a `doubt` fix marked adding nothing), at least a
   viewpoint's 90 s.
 - ⚠ A look from where it should be that the other robot stands across waits for
   it (#783, `HumanoidPlaces._wait_across_routine`): a robot its LIDAR sees
@@ -952,8 +954,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   seen nearest the address, on its own side (#787,
   `HumanoidPlaces.address_floor`): where its map holds that no body stands on
   the address (its lattice cell no floor, the map's doing, never a disc), has
-  seen the address's own cell, and prices the walk to its stand-in more than
-  `ADDRESS_DETOUR_M` (15 m) longer than the walk to that floor; asked of the
+  seen the address's own cell, and finds the walk to its stand-in more than
+  `ADDRESS_DETOUR_M` (15 m) longer than the walk to that floor (each the way
+  the planner prices, measured in metres: `Navigator.ways_m`); asked of the
   walk's first plan and of its stand-ins as it walks, each again once
   `ADDRESS_REJUDGE_S` (10 s) has passed, taken once (a sign's coordinates 5 cm
   off the storeroom's east wall stood in outside it, and the walk went 53-89 m

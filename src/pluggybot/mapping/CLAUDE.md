@@ -345,9 +345,13 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   ended by its own budget. ⚠ The cells a body marks (`Navigator._marked`:
   the walls a `doubt` fix forgot, `humanoid/CLAUDE.md`) are priced as an old
   wall in the plain plan too, and so in `_route_past`, and in every walk's
-  estimate through the plan's one pricing (`Navigator._plan_costs`:
-  `walks_m`, so the nearest station and a find's patience, and a find's
-  detour and search map); nothing else reads them (the frontier's choice,
+  estimate through the plan's one pricing (`Navigator._plan_costs`):
+  what RANKS is that price (`walks_m`, so the nearest station; a find's
+  search map and the address's stretch), what is read as METRES is the
+  length of the way it picks, each step priced by `map_costs` alone
+  (`Navigator.ways_m`: `walk_m`, so a find's patience, and both walks of
+  the address's detour; BR3, log entry 330: one marked cell is about 20 m
+  of price); nothing else reads them (the frontier's choice,
   `seen_floor_lattice`, `reachable`), and the plain plan still counts as
   every wall law. ⚠ The search's bound leaves out the cells a mark prices
   (`optimistic.route`'s `dear`): one mark at about 200 a metre made every

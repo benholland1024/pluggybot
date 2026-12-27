@@ -258,15 +258,16 @@ def test_under_the_lidar_nothing_of_it_is_reached(mi, monkeypatch):
   assert mi._marked() is None and mi._doubted_costs(mi._planning_grid()) is None
 
 
-def _far_door(m, unknown_x: float | None = None) -> None:
+def _far_door(m, unknown_x: float | None = None, door: tuple[float, float] = (5.5, 6.5)) -> None:
   """Kept floor round a wall across x = 2.0 m whose one door is 8 m up the
-  wall, y 5.5 to 6.5, the robot at (1.0, -2.0); with `unknown_x`, nothing
-  seen from x = `unknown_x` on. Kept by a `doubt` fix: the wall marked."""
+  wall, y 5.5 to 6.5 (`door`), the robot at (1.0, -2.0); with `unknown_x`,
+  nothing seen from x = `unknown_x` on. Kept by a `doubt` fix: the wall
+  marked."""
   g = m.grid.grid
   g[...] = -5.0
   col = slice(*(_cell(m, x, 0.0)[1] for x in (2.0, 2.1)))
   g[:, col] = 3.0
-  g[slice(*(_cell(m, 2.0, y)[0] for y in (5.5, 6.5))), col] = -5.0
+  g[slice(*(_cell(m, 2.0, y)[0] for y in door)), col] = -5.0
   if unknown_x is not None:
     g[:, _cell(m, unknown_x, 0.0)[1]:] = 0.0
   m._set_pose(1.0, -2.0, 0.0)
@@ -405,3 +406,117 @@ def test_a_layer_worked_out_again_round_its_ended_marks_is_the_layer_worked_out_
   layer = mi._layer_of(marked.copy(), (marked & False, np.zeros(shape), np.zeros_like(layer[2]),
                                        np.zeros(0, dtype=np.int64)))
   assert np.array_equal(layer[1], optimistic.doubt_layer(marked, n)), "a new mark: afresh"
+
+
+# ...BR3 (entry 330): the marks decide the way, never its length. A number
+# that ranks (`walks_m`, the nearest station, the search's viewpoints, the
+# address's stretch) is the plan's price, marks in it; a number read as
+# metres (`walk_m`, so `guess_patience`, and `address_floor`'s detour) is
+# that way's length, each step priced by `map_costs` alone (`ways_m`).
+
+def _gap(m) -> None:
+  """Kept floor, a wall across x = 1.5 m whose one gap passes ONE lattice
+  cell past the jambs' keep-off, that cell marked; the robot at the origin."""
+  g = m.grid.grid
+  g[...] = -5.0
+  (r0, c0), (r1, _) = _cell(m, 1.525, -0.325), _cell(m, 1.525, 0.475)
+  assert r1 - r0 == 16 and (r0 + 7) % 2 == 0 and c0 % 2 == 0, "one lattice cell clears the jambs"
+  g[:, c0:c0 + 2] = 3.0
+  g[r0:r1, c0:c0 + 2] = -5.0
+  g[r0 + 7:r0 + 9, c0:c0 + 2] = 0.0             # ...the map holds it unseen: kept by a `doubt` fix
+  m.forgotten[r0 + 7:r0 + 9, c0:c0 + 2] = True
+  m._set_pose(0.0, 0.0, 0.0)
+
+
+def _plain_m(m, cells) -> float:
+  """A lattice way's length, m: each step the mean of its two cells'
+  `map_costs` over its length."""
+  plain = optimistic.coarsen(optimistic.map_costs(m._planning_grid(), m.INFLATION_CELLS,
+                                                  m.UNKNOWN_COST))
+  return sum(math.hypot(b[0] - a[0], b[1] - a[1]) * 0.05 * (plain[a[1], a[0]] + plain[b[1], b[0]])
+             for a, b in zip(cells, cells[1:]))
+
+
+def test_a_marked_cell_across_the_only_way_prices_the_walk_but_never_lengthens_it(mi):
+  _gap(mi)
+  guess = (3.0, 0.0)
+  marked = (mi.walk_m(*guess), mi.guess_patience(*guess), mi.walks_m({0: guess})[0])
+  mi.forgotten[...] = False
+  assert mi._marked() is None
+  # ...the keep-off bends the way the marks choose by three diagonal steps
+  assert marked[0] == pytest.approx(mi.walk_m(*guess), abs=0.15) == pytest.approx(3.0, abs=0.15)
+  assert marked[1] == mi.guess_patience(*guess) == VIEWPOINT_PATIENCE_S
+  assert marked[2] > marked[0] + 20.0, "the price ranks with the mark in it"
+
+
+def test_a_mark_across_the_near_way_is_walked_round_and_the_walk_reads_the_way_round(mi):
+  # ...the first review's case stays closed: never the straight line through
+  # the mark (b059109f's estimate)
+  _far_door(mi, door=(3.525, 4.525))
+  planning = mi._planning_grid()
+  cost, dear = mi._plan_costs(planning)
+  _, cells, stand_in = mi._lattice_route(cost, np.isfinite(cost), *BEHIND, None, dear)
+  marks = optimistic.coarsen(np.where(mi._marked(), 1.0, 0.0)) > 0
+  assert not stand_in and not any(marks[cy, cx] for cx, cy in cells), "round, by the door"
+  way = _plain_m(mi, cells)
+  assert 11.0 < way < 14.0
+  assert mi.walk_m(*BEHIND) == pytest.approx(way, abs=0.2)
+
+
+def _pocket(m, north: float) -> tuple[float, float]:
+  """Kept floor; the address in a wall across x = 4.0 m (from the grid's
+  foot to y = `north`), the floor beside it in a pocket 1.5 m either side
+  of y = 0 whose one way in is `_gap`'s marked cell, nothing seen east of
+  that wall; the robot at the origin. The address."""
+  _gap(m)
+  g = m.grid.grid
+  (rs, c0), (rn, c1) = _cell(m, 1.525, -1.575), _cell(m, 4.025, 1.525)
+  g[rs:rs + 2, c0:c1] = g[rn:rn + 2, c0:c1] = 3.0
+  g[:rs, c0:c0 + 2] = g[rn + 2:, c0:c0 + 2] = -5.0   # ...the gap's wall the pocket's alone
+  g[:_cell(m, 4.025, north + 0.025)[0], c1:c1 + 2] = 3.0
+  g[:, c1 + 2:] = 0.0
+  return 4.05, 0.0
+
+
+@pytest.mark.parametrize("north", [6.0, 2.5])
+def test_the_address_detour_is_measured_in_metres_with_a_mark_on_the_way_to_its_floor(mi, north):
+  near, stand = _pocket(mi, north), (4.425, 0.0)  # ...its own lattice cell in the wall's keep-off
+  floor = mi.address_floor(near, stand)
+  walks = mi.walks_m({"floor": (3.6, 0.0), "stand": stand})
+  if north == 6.0:
+    assert walks["stand"] - walks["floor"] < 0.0, "the premise: priced, the mark hides the detour"
+    assert floor is not None and abs(floor[0] - 3.6) < 0.1 and abs(floor[1]) < 0.1, floor
+  else:
+    assert floor is None, "a short way round"
+  mi.forgotten[...] = False
+  assert mi.address_floor(near, stand) == floor, "metres, as with no mark"
+
+
+def test_the_summed_way_is_the_searchs_own_cost_wherever_no_mark_is_on_it(mi, monkeypatch):
+  # ...the helper's steps weighed as `Lattice.weigh` weighs them: floor,
+  # unseen floor, a wall's end walked round, diagonals
+  g = mi.grid.grid
+  g[...] = -5.0
+  g[:, _cell(mi, 3.0, 0.0)[1]:] = 0.0
+  r, c = _cell(mi, 1.0, 3.0)
+  g[:r, c:c + 2] = 3.0
+  (r0, c0), (r1, c1) = _cell(mi, -1.975, 3.525), _cell(mi, -0.475, 5.025)
+  g[r0:r1, c0:c1] = 3.0
+  g[r0 + 2:r1 - 2, c0 + 2:c1 - 2] = -5.0        # ...a room shut in by its walls
+  r, c = _cell(mi, 6.5, 5.0)
+  mi.forgotten[r:, c:c + 2] = True              # ...marks, in the unseen far corner
+  mi._set_pose(0.0, -2.0, 0.0)
+  goals = {(x, y): (x, y) for x in np.arange(-2.75, 7.0, 0.5) for y in np.arange(-2.75, 7.0, 0.5)}
+  walks, metres = mi.walks_m(goals), mi._walks(goals, True)
+  mi.forgotten[...] = False
+  bare = mi.walks_m(goals)
+  same = [n for n in goals if math.isfinite(bare[n]) and walks[n] == bare[n]]
+  assert len(same) > 300 and sum(1 for x, _ in same if x > 3.0) > 100, len(same)
+  assert all(metres[n] == pytest.approx(walks[n], abs=1e-9) for n in same)
+  assert metres[(-1.25, 4.25)] == walks[(-1.25, 4.25)] == math.inf, "none reaches the shut room"
+  assert any(metres[n] < walks[n] - 1.0 for n in goals), "the marks priced where on the way"
+
+  def summed(*a, **kw):
+    raise AssertionError("no mark: the search's cost itself")
+  monkeypatch.setattr(mi, "ways_m", summed)
+  assert mi._walks(goals, True) == bare

@@ -1102,13 +1102,16 @@ class Navigator:
     return optimistic.coarsen(cost, optimistic.BLOCK)
 
   def walk_field(self, lattice: np.ndarray, xy: tuple[float, float],
-                 limit: float = np.inf, over: np.ndarray | None = None) -> np.ndarray:
+                 limit: float = np.inf, over: np.ndarray | None = None,
+                 way: bool = False):
     """How far a walk from (x, y) is to every cell of `lattice`, m, over its
     costs -- the planner's own Dijkstra, from the cell nearest (x, y) a
     body could stand on; inf where none reaches within `limit`, and
     everywhere where there is no such cell. `over`, the same floor with no
     robot's disc taken out, starts a walk from where THIS robot stands out
-    of a disc it stands in (`_escape_from`)."""
+    of a disc it stands in (`_escape_from`). With `way`, (that, each
+    cell's predecessor on its walk -- flat lattice indices, negative at the
+    start and where none reaches -- for `ways_m`)."""
     g, b = self.grid, optimistic.BLOCK
     rows, cols = lattice.shape
     cx, cy = g.world_to_cell(xy[0], xy[1])
@@ -1117,48 +1120,98 @@ class Navigator:
                             None if over is None else np.isfinite(over),
                             (cx // b, cy // b), -(-reach // b), optimistic.ESCAPE_CELLS)
     if src is None:
-      return np.full(lattice.shape, np.inf)
-    graph = optimistic.lattice_for(lattice.shape, g.resolution * b)
-    graph.weigh(lattice)
-    dist, _ = graph.search(src[1] * cols + src[0], limit=limit)
-    return dist.reshape(lattice.shape)
+      field, pred = np.full(lattice.shape, np.inf), np.full(lattice.size, -9999)
+    else:
+      graph = optimistic.lattice_for(lattice.shape, g.resolution * b)
+      graph.weigh(lattice)
+      dist, pred = graph.search(src[1] * cols + src[0], limit=limit)
+      field = dist.reshape(lattice.shape)
+    return (field, pred) if way else field
+
+  def ways_m(self, walk: tuple[np.ndarray, np.ndarray], cells: list[tuple[int, int]],
+             planning: np.ndarray) -> list[float]:
+    """How far the way `walk` (`walk_field`'s with `way`) found to each of
+    the lattice `cells` ((ix, iy)) is, m: its steps back to the start each
+    priced over `planning`'s `optimistic.map_costs` alone -- what the
+    cells its body marks add left out -- as `Lattice.weigh` prices a step,
+    and summed from the start as the search sums them; inf where none
+    reaches. The marks choose a walk's way, never its length."""
+    field, pred = walk
+    b = optimistic.BLOCK
+    plain = optimistic.coarsen(
+      optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST), b).ravel()
+    cols = field.shape[1]
+    cell_m = optimistic.lattice_for(field.shape, self.grid.resolution * b).cell_m
+    out = []
+    for ix, iy in cells:
+      at = iy * cols + ix
+      if not math.isfinite(field.flat[at]):
+        out.append(math.inf)
+        continue
+      steps = []
+      while pred[at] >= 0:
+        steps.append((int(pred[at]), at))
+        at = int(pred[at])
+      total = 0.0
+      for a, c in reversed(steps):
+        (ay, ax), (cy, cx) = divmod(a, cols), divmod(c, cols)
+        total += (plain[a] + plain[c]) * (0.5 * cell_m * math.hypot(cx - ax, cy - ay))
+      out.append(float(total))
+    return out
 
   def walks_m(self, goals: dict) -> dict:
-    """How far a walk to each of `goals` ({name: (x, y)}) is from where it
-    believes it is, m, over its own map, as the planner prices it
-    (`_plan_costs`) -- a metre of floor it has not seen counts
-    `UNKNOWN_COST` (2) metres, a cell its body marks an old wall's price, a
-    lattice cell the dearest of its map cells: the walk it would take -- the
-    other robots' discs left in, for they move; inf where no walk reaches
-    one. Each goal's walk is the shortest to a lattice cell within one of
-    its own: a map laid a little askew puts a goal off the wall's face in
-    the wall's inflation."""
+    """How dear a walk to each of `goals` ({name: (x, y)}) is from where it
+    believes it is, over its own map, as the planner prices it
+    (`_plan_costs`): a price that RANKS, metres of floor where it marks
+    nothing -- a metre of floor it has not seen counts `UNKNOWN_COST` (2),
+    a cell its body marks an old wall's price, a lattice cell the dearest
+    of its map cells: the walk it would take -- the other robots' discs
+    left in, for they move; inf where no walk reaches one. Each goal's walk
+    is the cheapest to a lattice cell within one of its own: a map laid a
+    little askew puts a goal off the wall's face in the wall's
+    inflation."""
+    return self._walks(goals, False)
+
+  def _walks(self, goals: dict, metres: bool) -> dict:
+    """`walks_m`'s prices, or with `metres` `walk_m`'s lengths: each the
+    way to the cell of its nine the price picks (`ways_m`; with no mark
+    the price itself)."""
     if not goals:
       return {}
     b = optimistic.BLOCK
-    lattice = optimistic.coarsen(self._plan_costs(self._planning_grid())[0], b)
+    planning = self._planning_grid()
+    cost, dear = self._plan_costs(planning)
+    metres = metres and dear is not None
     x, y, _ = self.pose
-    field = self.walk_field(lattice, (x, y))
+    walk = self.walk_field(optimistic.coarsen(cost, b), (x, y), way=metres)
+    field = walk[0] if metres else walk
 
-    def walk(gx: float, gy: float) -> float:
+    def one(gx: float, gy: float) -> float:
       cx, cy = self.grid.world_to_cell(gx, gy)
       lx, ly = cx // b, cy // b
       if lx + 2 <= 0 or ly + 2 <= 0:
         return math.inf                   # ...past the low edges: no cell of its own
-      near = field[max(ly - 1, 0):ly + 2, max(lx - 1, 0):lx + 2]
-      return float(near.min()) if near.size else math.inf
-    return {n: walk(*xy) for n, xy in goals.items()}
+      x0, y0 = max(lx - 1, 0), max(ly - 1, 0)
+      near = field[y0:ly + 2, x0:lx + 2]
+      if not near.size:
+        return math.inf
+      if not metres:
+        return float(near.min())
+      iy, ix = divmod(int(np.argmin(near)), near.shape[1])
+      return self.ways_m(walk, [(x0 + ix, y0 + iy)], planning)[0]
+    return {n: one(*xy) for n, xy in goals.items()}
 
   def walk_m(self, wx: float, wy: float) -> float:
-    """How far a walk to (wx, wy) is from where it believes it is, m, as
-    `walks_m` measures one; the straight line where no walk reaches it."""
-    walk = self.walks_m({0: (wx, wy)})[0]
+    """How far a walk to (wx, wy) is from where it believes it is, m: the
+    way `walks_m` prices, its length with what the cells its body marks
+    add left out (`ways_m`); the straight line where no walk reaches it."""
+    walk = self._walks({0: (wx, wy)}, True)[0]
     return walk if math.isfinite(walk) else math.hypot(wx - self.pose[0], wy - self.pose[1])
 
   def nearest_by_walk(self, goals: dict) -> str | None:
-    """Which of `goals` ({name: (x, y)}) is the shortest walk from where it
-    believes it is (`walks_m`); where no walk reaches any, the nearest as
-    the crow flies. None for no goals."""
+    """Which of `goals` ({name: (x, y)}) is the cheapest walk from where it
+    believes it is (`walks_m`, a price that ranks); where no walk reaches
+    any, the nearest as the crow flies. None for no goals."""
     if not goals:
       return None
     x, y, _ = self.pose
