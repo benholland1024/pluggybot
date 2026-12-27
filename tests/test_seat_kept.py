@@ -175,6 +175,7 @@ def test_a_dock_with_no_lidar_takes_its_steps_and_one_kept_off_a_robot_ends_held
     return {"why": "blocked", "keptOff": {"by": "body" if by == "unnamed" else by}}
     yield
   vars(me).update(_charge_trace=[], _station=seen, pose=me.mission.pose, seat_refused="stale",
+                  _by_legs=lambda: (lambda pose: pose),
                   face_routine=lambda h: iter(()), _seat_step_routine=step, plugged=False,
                   _d=NS(time=5.0))
   me.charging = lambda: me.plugged

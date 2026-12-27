@@ -2472,6 +2472,9 @@ class HumanoidBody(Body):
     seen = yield from charge.look_routine(self)
     if seen is None:
       return NOT_SEEN
+    # ...and the legs' own reckoning from the look `seen` is, never a
+    # correction of the belief's since (`plugged_facing`)
+    legs = self._by_legs()
 
     def to_seat(seen):
       # ...the seat from where it stands now, as `seen` fits the station:
@@ -2498,7 +2501,9 @@ class HumanoidBody(Body):
       refused = (self._refuser(self._step_kept) if self.mission.sensors != "lidar"
                  and self._step_kept is not None
                  and (r.get("keptOff") or {}).get("by") in ("keep", "body") else None)
-      seen = (yield from charge.look_low_routine(self)) or seen
+      looked = yield from charge.look_low_routine(self)
+      if looked is not None:
+        seen, legs = looked, self._by_legs()
     else:
       if refused is None:
         return "not lined up"
@@ -2514,8 +2519,9 @@ class HumanoidBody(Body):
       # ...its own clock from here, whatever its last try's word: the port may
       # seat a plug just after it (#703; SimNotes, "The unplug after a long charge")
       self.mission.plugged_t, self.mission.plugged_by = float(self._d.time), "dock"
-      # ...and how its belief faced the station as it saw it (#837)
-      self.mission.plugged_facing = math.remainder(seen.yaw - self.pose[2], 2 * math.pi)
+      # ...and how it faced the station as its last look saw it, turned since
+      # by its legs' reckoning alone (#837)
+      self.mission.plugged_facing = math.remainder(seen.yaw - legs(self.pose)[2], 2 * math.pi)
     return "docked" if why == "plugged in" else why
 
   def _seat_step_routine(self, ahead, left, turn, placed):

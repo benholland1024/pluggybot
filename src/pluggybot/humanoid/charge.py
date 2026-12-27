@@ -344,18 +344,23 @@ def _step_back_routine(body, station: RackPose, back: float, trace: list, unseen
   in the unplug's way back unseen (`unseen`, `_unseen_left`), and given it
   by how it faced its station as its dock put the plug in (`docked`, rad, or
   None) as well as by its facing now."""
-  from pluggybot.humanoid.body import STEP_VIEW_RAD
+  from pluggybot.humanoid.body import STEP_VIEW_RAD, UNPLUG_FIX_MAX_RAD
   trace.append({"crept": round(back, 3)})
   # ...the way in (`way_in`) only facing its station, as it believes, within
   # what a look sees, now or as its dock put the plug in: turned further, its
   # back is not the way it walked in (#837's reviews). Plugged in, the creep
   # turns the body up to 18.8 deg and with no LIDAR its gyro follows most of
-  # it, so its facing now counts that turn against the 10 deg; by its dock's
-  # the body faces at most those 10 deg and the creep's turn off the way in,
-  # and the step (23.3 cm at most) ends up to 11 cm across it. 6 of 94 docks
-  # stood more than 10 deg off as the plug went in: by their facing now alone.
-  facing = [to_seat(body, station)[2]] + ([] if docked is None else [docked])
-  given = min(abs(f) for f in facing) <= STEP_VIEW_RAD and _unseen_left(unseen, back)
+  # it, so its facing now counts that turn against the 10 deg. By its dock's
+  # only while its belief turned no more than a creep explains since
+  # (`UNPLUG_FIX_MAX_RAD`, 25 deg; a fall forgets it): the body then faces
+  # at most the docked 10 deg and the creep's own turn off the way in, and
+  # the step (23.3 cm at most) ends up to 11 cm across it (13 cm at 35 deg).
+  # 6 of 94 docks stood more than 10 deg off as the plug went in: by their
+  # facing now alone, as before.
+  now = to_seat(body, station)[2]
+  by_dock = (docked is not None and abs(docked) <= STEP_VIEW_RAD
+             and abs(math.remainder(now - docked, 2 * math.pi)) <= UNPLUG_FIX_MAX_RAD)
+  given = (abs(now) <= STEP_VIEW_RAD or by_dock) and _unseen_left(unseen, back)
   r = yield from body.step_routine(-back, 0.0, 0.0, way_in=given)
   _count_unseen(unseen, given, r, back)
   said = str(r.get("why", "")) if isinstance(r, dict) else str(r)

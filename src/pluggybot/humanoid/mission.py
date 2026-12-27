@@ -768,7 +768,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: it in, rad (`charge.to_seat`'s turn), or None where it does not know (a
     #: redock, a save from before it): read once by its next unplug and
     #: forgotten as that unplug begins, so a restart inside an unplug finds
-    #: none and steps back as before it. With no LIDAR the unplug's step back
+    #: none and steps back as before it, and by a fall. With no LIDAR the unplug's step back
     #: goes the way in by it as well as by its facing then
     #: (`charge._step_back_routine`).
     self.plugged_facing: float | None = None
@@ -940,6 +940,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     body (#717)."""
     self.falls += 1
     self.legs = "getup"
+    # ...and how its dock faced its station: what turned it is no creep (#837)
+    self.plugged_facing = None
     self.getup.begin()
     self.knee.forget()
     self.swing.forget()

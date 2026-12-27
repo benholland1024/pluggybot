@@ -860,11 +860,17 @@ def test_the_step_back_goes_the_way_in_by_how_its_dock_faced_its_station_too(mon
   from pluggybot.humanoid import body as hb
   monkeypatch.setattr(charge, "port", _port)
   v, back = hb.STEP_VIEW_RAD, charge.crept(3000.0)
-  for turned, docked, given in ((v + 0.06, 0.04, True), (-(v + 0.1), -v + 0.01, True),
+  # ...its facing now and docked as `to_seat` turns them (station's way less
+  # its heading): turned `turned` left of its station, now it is -`turned`;
+  # and the docked one only while its belief turned no more than a creep
+  # explains since (`UNPLUG_FIX_MAX_RAD`): turned on to 34 deg from 8, no
+  for turned, docked, given in ((v + 0.06, -0.04, True), (-(v + 0.1), 0.04, True),
                                 (v + 0.06, -v + 0.01, True), (0.0, v + 0.05, True),
-                                (v + 0.06, None, False), (v + 0.06, v + 0.01, False),
-                                (-(v + 0.1), -(v + 0.01), False),
-                                (charge.CREPT_FACING_RAD - 0.05, 0.0, True)):
+                                (v + 0.06, None, False), (v + 0.06, -(v + 0.01), False),
+                                (-(v + 0.1), v + 0.01, False),
+                                (math.radians(30.0), -math.radians(8.0), True),
+                                (math.radians(34.0), -math.radians(8.0), False),
+                                (math.radians(30.0), math.radians(8.0), False)):
     body = _unplugs(_Says())
     body.stance = (0.0, 0.0, turned)
     _drive(charge.unplug_routine(body, _station_at((0.0, 0.0), 0.0), [], back=back, docked=docked))
@@ -968,6 +974,9 @@ def test_the_undock_steps_back_by_its_own_clock_kept_from_its_dock(monkeypatch):
     def charging(self):
       return self.plugged
 
+    def _by_legs(self):
+      return lambda pose: pose
+
     def face_routine(self, yaw):
       return _done(None)
 
@@ -1025,7 +1034,9 @@ def test_the_undock_reads_how_its_dock_faced_its_station_once(monkeypatch):
   plug in is set by that dock and read by the next undock alone, forgotten
   as that undock begins -- after a failed unplug the undock's turn may end
   short inside `CREPT_FACING_RAD`, and a restart inside an unplug saves none
-  -- and by a redock (from wherever it stood) and the next dock's start."""
+  -- and by a fall, a redock (from wherever it stood) and the next dock's
+  start. It is the last look's, turned since by the legs' reckoning alone:
+  a correction of the belief's heading meanwhile is no turn (main's review)."""
   import types
   from pluggybot.body import RackPose
   from pluggybot.humanoid.body import HumanoidBody
@@ -1038,8 +1049,14 @@ def test_the_undock_reads_how_its_dock_faced_its_station_once(monkeypatch):
   monkeypatch.setattr(charge, "unplug_routine", unplug)
   monkeypatch.setattr(charge, "look", lambda body: None)
   monkeypatch.setattr(charge, "look_routine", lambda body: _done(RackPose(0.35, -0.075, 0.0)))
-  monkeypatch.setattr(charge, "plug_in_routine",
-                      lambda body, seen, trace: (setattr(body, "plugged", True), _done("plugged in"))[1])
+  def plug_in(body, seen, trace):
+    # ...the belief's heading corrected 2 deg by something outside its legs
+    # between the look and the plug's seating (main's review): no turn
+    body.corrected += math.radians(2.0)
+    body.pose = (0.0, 0.0, body.pose[2] + math.radians(2.0))
+    body.plugged = True
+    return _done("plugged in")
+  monkeypatch.setattr(charge, "plug_in_routine", plug_in)
 
   class Body:
     plugged_s = HumanoidBody.plugged_s
@@ -1054,9 +1071,15 @@ def test_the_undock_reads_how_its_dock_faced_its_station_once(monkeypatch):
       self._d = types.SimpleNamespace(time=100.0)
       self.mission = types.SimpleNamespace(plugged_t=None, plugged_facing=0.5)
       self._station_seen, self._charge_trace, self.plugged = None, [], False
+      self.corrected = 0.0
 
     def charging(self):
       return self.plugged
+
+    def _by_legs(self):
+      # ...as `HumanoidBody._by_legs`: less the corrections made since
+      at = self.corrected
+      return lambda pose: (pose[0], pose[1], pose[2] - (self.corrected - at))
 
     def face_routine(self, yaw):
       return _done(None)
@@ -1073,12 +1096,20 @@ def test_the_undock_reads_how_its_dock_faced_its_station_once(monkeypatch):
   assert body.charging() and body.mission.plugged_facing is None
   _drive(body.undock_routine())
   assert got[1] == (None, None), "the next undock's, after a failed unplug: none"
+  # ...and a fall forgets it: what turned it is no creep (main's review)
+  from pluggybot.humanoid.mission import HumanoidMission
+  ns = types.SimpleNamespace
+  fallen = ns(falls=0, legs="stand", getup=ns(begin=lambda: None), knee=ns(forget=lambda: None),
+              swing=ns(forget=lambda: None), sensors="lidar", plugged_facing=0.1)
+  HumanoidMission._fell(fallen)
+  assert fallen.legs == "getup" and fallen.plugged_facing is None
   # ...a redock's plug was put in from wherever it stood
   body.mission.plugged_facing, body.plugged = 0.02, False
   body._station_seen = RackPose(0.35, -0.075, 0.0)
   _drive(body.redock_routine())
   assert body.plugged and body.mission.plugged_facing is None
   # ...and a dock begun forgets the last one's, plugging in or not
+  del body.pose                                   # ...facing as it first did
   body.mission.plugged_facing, body.plugged = 0.02, False
   monkeypatch.setattr(charge, "plug_in_routine",
                       lambda body, seen, trace: _done("it pushed the plug in and the port never took it"))
