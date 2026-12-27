@@ -20,8 +20,9 @@ from pluggybot.humanoid.body import (STEP_LEVEL_WAIT_S, STEP_LOW_M, STEP_NEARER_
                                      seen_before)
 from pluggybot.humanoid.mission import (_DISC, FLOOR_FREE_S, FLOOR_KEEP_M, FLOOR_RING_LOW, KNEE_JUMP_M, KNEE_JUMP_RAD,
                                         KNEE_M, KNEE_S, KNEE_Z, LOW_MIN_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M,
-                                        FloorMemory, _cell_centres, _cell_keys, _ring_at, seen_columns)
-from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, DepthPicture
+                                        FloorMemory, _cell_centres, _cell_keys, _ring_at, seen_columns,
+                                        wall_floor)
+from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, SHEET_K, DepthPicture
 from pluggybot.procedure import steps
 from test_hands import _Life, _stub
 from test_step_look import EYE, FOCAL, SIZE, _picture, _turn
@@ -370,6 +371,63 @@ def test_past_the_knees_a_cell_is_written_by_its_three_lowest_heights_in_view():
   assert seen_columns(pic, xy).all(), "premise: each passed higher"
   word = _words(pic)
   assert [word.get(int(k)) for k in _cell_keys(xy)] == [False, None, False]
+
+
+def _word(mem, key):
+  """The word `mem` holds on cell `key`: (its time, met), or None."""
+  i = np.flatnonzero(mem.keys == key)
+  return (float(mem.t[i[0]]), bool(mem.met[i[0]])) if len(i) else None
+
+
+def test_past_the_knees_a_low_point_is_met_only_above_its_told_noise():
+  """PAST `KNEE_M` A POINT AT ITS KNEES IS MET ONLY FROM `wall_floor` UP, BY
+  THE PICTURE'S TOLD NOISE (log entry 329's RC2: at the datasheet's 0.01 a
+  floor point's height there errs by 3 cm): told 0.01, a point 1.8 m off
+  reading 0.10 m high lays no met word, and its cell keeps what it held --
+  free or met at its own age, or nothing -- though the frame's rays passed
+  it low; one 0.30 m high lays one. At the part's figure the 0.10 m point
+  lays one, as it does within `KNEE_M` at both."""
+  bare = _picture()
+  sheet = dataclasses.replace(bare, noise_k=SHEET_K)
+  far, near = np.array([1.8, 0.0]), np.array([1.2, 0.0])
+  assert seen_columns(bare, np.array([far]), top=RING_TOP).all(), "premise: its column passed low"
+  floor = wall_floor(np.array([(*far, 0.1)]), EYE, -_turn()[:, 2], SHEET_K)[0]
+  assert 0.10 < floor < 0.30, ("premise: 0.10 m under the told noise's floor there", floor)
+
+  def fold(pic, xy, z, held=None):
+    mem = FloorMemory() if held is None else _mem((np.array([xy]), held, 0.0))
+    mem.fold(dataclasses.replace(pic, points=np.vstack([pic.points, (*xy, z)])), 2.0, POSE, POSE)
+    return _word(mem, _cell_keys(np.array([xy]))[0]), bool(np.isclose(mem.pts, xy).all(axis=1).any())
+
+  assert fold(sheet, far, 0.10) == (None, False)
+  assert fold(sheet, far, 0.10, held=False) == ((0.0, False), False)
+  assert fold(sheet, far, 0.10, held=True)[0] == (0.0, True)
+  assert fold(sheet, far, 0.30) == ((2.0, True), True)
+  assert fold(bare, far, 0.10) == ((2.0, True), True)
+  for pic in (bare, sheet):
+    assert fold(pic, near, 0.10) == ((2.0, True), True)
+
+
+def test_past_the_knees_a_thing_met_is_never_written_free():
+  """PAST `KNEE_M` A FRAME WRITES NO FREE WORD OVER A MET ONE (log entry
+  329's RC3: a pixel there is 2.8-3.7 cm wide at the thing, so a 3 cm leg
+  falls between two): a leg met from 1.2 m, then a bare frame from 1.8 m
+  whose rays pass its column low -- its cell stays met at its first time, so
+  past `KNEE_S` it does not count and a way over it is refused; the same
+  frame from 1.2 m writes it free, as before, and the way goes."""
+  leg = np.array([(1.2, 0.0)])
+  strip = np.array([(x, y) for x in np.arange(0.5, 1.9, CELL) for y in np.arange(-0.3, 0.301, CELL)])
+  bare, t = _picture(), KNEE_S + 5.0
+  for back, word in ((-0.6, (0.0, True)), (0.0, (1.0, False))):
+    mem = _mem((strip, False, 0.0))
+    mem.fold(_points([(1.2, 0.0, 0.3)]), 0.0, POSE, POSE)
+    assert _word(mem, _cell_keys(leg)[0]) == (0.0, True), "premise: the leg met from 1.2 m"
+    assert seen_columns(bare, leg - (back, 0.0), top=KNEE_Z).all(), "premise: its column passed low"
+    mem.fold(bare, 1.0, (back, 0.0, 0.0), POSE)
+    assert _word(mem, _cell_keys(leg)[0]) == word, back
+    assert bool(mem.counts(leg, t, POSE)[0]) is (back == 0.0), back
+    judged = _judge(mem, t, walk=0.1, pose=(0.95, 0.0, 0.0))
+    assert (judged is None) is (back == 0.0), (back, judged)
 
 
 def test_the_memory_holds_floor_within_reach_and_a_jump_forgets_it():

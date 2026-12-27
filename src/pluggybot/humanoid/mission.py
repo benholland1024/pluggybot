@@ -236,7 +236,11 @@ FLOOR_KEEP_M = 2.0
 #: ...but past `KNEE_M` a frame writes a cell free only where a ray met or
 #: passed its column at this many of its lowest heights in view: asked at
 #: every height, the columns hidden behind the shop's shelf took a fold from
-#: 6.6 to 11.6 ms on `shelf checkout 1` (log entry 327).
+#: 6.6 to 11.6 ms on `shelf checkout 1` (log entry 327). And there no free
+#: word goes over a met one, and a point at the knees is met only from
+#: `wall_floor` up (log entry 329): a pixel there is 2.8-3.7 cm wide at the
+#: thing, so a 3 cm leg falls between two, and at the datasheet's noise a
+#: floor point's height there errs by 3 cm (sigma), 0.08 m under three.
 FLOOR_RING_LOW = 3
 
 
@@ -756,12 +760,14 @@ class FloorMemory:
   and kept within `FLOOR_KEEP_M` of its pelvis, each by its newest level
   frame --
   `met` where that frame held a point in it at a height a step keeps off
-  (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z`; those points kept, `pts`),
+  (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z` -- past `KNEE_M` from
+  `wall_floor` up, a cell there holding a point under it and none met
+  written neither way; those points kept, `pts`),
   else free where a ray of it met or passed the cell's column at any height
   (`seen_columns`; past `KNEE_M` only at its `FLOOR_RING_LOW` lowest in
   view) -- a cell that holds a met word, counting or not, only
-  from `LOW_MIN_Z` to `KNEE_Z`: seen only higher, it stays met at its own
-  age -- and when (`t`); none older than it counts
+  from `LOW_MIN_Z` to `KNEE_Z` within `KNEE_M`: seen only higher, or from
+  further, it stays met at its own age -- and when (`t`); none older than it counts
   (`FLOOR_FREE_S`, met `KNEE_S`). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
   drivers) or a hand lost what it held (`Body.lost_grip`). What a step's
@@ -840,20 +846,29 @@ class FloorMemory:
     r = np.hypot(*(_cell_centres(self._key[slots]) - (x, y)).T)
     self._key[slots[r > FLOOR_KEEP_M]] = -1
     self._at = (x, y)
-    # ...the points it met, where a step keeps off
+    # ...the points it met, where a step keeps off -- past `KNEE_M` one at
+    # its knees only from `wall_floor` up, by the picture's told noise: a cell
+    # there holding one under it, and none met, is written neither way
     p = pic.points
-    kept = (((p[:, 2] >= OVER_Z) | ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= KNEE_Z))) if len(p)
-            else np.zeros(0, dtype=bool))
+    low = ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= KNEE_Z)) if len(p) else np.zeros(0, dtype=bool)
+    kept = ((p[:, 2] >= OVER_Z) | low) if len(p) else low
     q = p[kept, :2]
     new = np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)
     new_keys = _cell_keys(new)
-    there = np.hypot(*(_cell_centres(new_keys) - (x, y)).T) <= FLOOR_KEEP_M
+    r = np.hypot(*(_cell_centres(new_keys) - (x, y)).T)
+    there, doubt = r <= FLOOR_KEEP_M, new_keys[:0]
+    if pic.noise_k > depth.NOISE_K and len(new_keys):
+      pk = p[kept]
+      under = (there & (r > KNEE_M) & low[kept]
+               & (pk[:, 2] < wall_floor(pk, pic.eye, -pic.turn[:, 2], pic.noise_k)))
+      doubt, there = new_keys[under], there & ~under
     new, met_keys = new[there], new_keys[there]
     # ...and the rest of the cells in reach whose column a ray met or passed
     # at any height (past `KNEE_M` at its lowest in view, `FLOOR_RING_LOW`)
     # -- but a cell holding a met word, counting or not, only where one did
-    # from `LOW_MIN_Z` to `KNEE_Z`: a counter's face seen from over its top
-    # stays met
+    # from `LOW_MIN_Z` to `KNEE_Z` within `KNEE_M`: a counter's face seen from
+    # over its top stays met, and so does a chair's leg a frame from further
+    # saw past between two pixels
     ij = np.rint(np.array([x, y]) / STEP_SEEN_CELL_M).astype(np.int64) + _DISC
     mid = ij * STEP_SEEN_CELL_M
     dx, dy = mid[:, 0] - x, mid[:, 1] - y
@@ -866,10 +881,14 @@ class FloorMemory:
     seen = np.flatnonzero(seen)
     free = _ij_keys(ij[seen])
     at = _ring_at(free)
-    ask = np.flatnonzero((self._key[at] == free) & self._met[at])
+    held = (self._key[at] == free) & self._met[at]
+    drop = held & ring[seen]
+    ask = np.flatnonzero(held & near[seen])
     if len(ask):
-      low = seen_columns(pic, q[seen[ask]], top=KNEE_Z)
-      free = np.delete(free, ask[~low])
+      drop[ask[~seen_columns(pic, q[seen[ask]], top=KNEE_Z)]] = True
+    if len(doubt):
+      drop |= np.isin(free, doubt)
+    free = free[~drop]
     # ...the newest word on each cell: the old points of a cell seen again go
     old = self.pts
     if len(old):
