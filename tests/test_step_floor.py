@@ -613,9 +613,10 @@ def test_a_sidestep_over_floor_seen_stops_short_of_what_it_met_by_its_knees():
 
 def test_a_walks_look_taken_leaning_waits_for_a_level_one_and_at_its_bound_refuses(
     bare, monkeypatch):
-  """A walk's look its memories did not keep (off level) is taken again,
-  standing, until one is level -- then the walk goes -- or until
-  `STEP_LEVEL_WAIT_S`, then refused as before ("unseenWalk")."""
+  """A walk's look its memories did not keep (on the walker, tipped past
+  `MAP_TIP_RAD`) is taken again, standing, until one is kept -- then the
+  walk goes -- or until `STEP_LEVEL_WAIT_S`, then refused as before
+  ("unseenWalk")."""
   b = bare
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))

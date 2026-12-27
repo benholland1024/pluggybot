@@ -565,10 +565,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   before it turns or its legs move (`keptOff` `unseen`, as #670's: past it no
   look sees the way's near edge, and one refused at the look had moved); one
   refused at its look says `unseenWalk`, and a look its memories did not keep
-  (off level) sees no way, since its walk stops only on what they hold
-  (`look_folded`); the look holds no point of what a hand holds; what stands at
-  its head's height is what the camera remembers there (`_camera_over`,
-  `keptOff` `head`) -- ⚠ the house's word that it stands on what the camera
+  sees no way, since its walk stops only on what they hold (`look_folded`) --
+  ⚠ one on the walker (every step's) is kept within the map's own bound
+  (`maps`, `MAP_TIP_RAD`: held at zero command the walker leans the trunk
+  back 2.2-3.5 deg), one on the standing policy (a bow's) and every periodic
+  frame only level (`LEVEL_TILT`); the look holds no point of what a hand
+  holds; what stands at its head's height is what the camera remembers there
+  (`_camera_over`, `keptOff` `head`) -- ⚠ the house's word that it stands on what the camera
   sees below (`tests/test_step_look.py` counts what does not). A step's
   record says `pressed: "unjudged"` and carries no `mdx`/`mdy`; a hand's first
   look and the step's stop for the other robot read the D435's newest frame
