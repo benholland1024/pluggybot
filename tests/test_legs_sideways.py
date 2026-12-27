@@ -142,20 +142,95 @@ def test_each_soles_push_is_read_off_its_legs_drivers_torques():
   assert odo._bearing(tau) == pytest.approx([300.0, 136.0], abs=1e-6)
 
 
+def _mission_stub():
+  return NS(_aside=None, legs="walk", data=NS(time=0.0), odo=NS(sideways=False),
+            walker=NS(ask=lambda *a: None, step=lambda carrying: None),
+            reach=NS(carried=lambda s: False, step=lambda: None, pace=None),
+            stand=NS(step=lambda pace: None), stepping=False, step_walk=False, getup=None,
+            _steps=0, _fall_every=1)
+
+
 def test_the_mission_tells_its_odometry_a_sideways_ask_until_its_legs_stand():
   """The wiring: from the walker's first sideways ask, whatever follows,
   until its legs are the walker's no more."""
   from pluggybot.humanoid.mission import HumanoidMission
-  me = NS(_aside=None, legs="walk", data=NS(time=0.0), odo=NS(sideways=False),
-          walker=NS(ask=lambda *a: None, step=lambda carrying: None),
-          reach=NS(carried=lambda s: False, step=lambda: None, pace=None), stand=NS(step=lambda pace: None),
-          stepping=False, getup=None, _steps=0, _fall_every=1)
+  me = _mission_stub()
   for command, legs, want in (((0.3, 0.0, 0.0), "walk", False), ((0.0, 0.3, 0.0), "walk", True),
                               ((0.3, 0.0, 0.0), "walk", True), ((0.0, 0.0, 0.0), "stand", False),
                               ((0.3, 0.0, 0.0), "walk", False)):
     me.legs = legs
     HumanoidMission._before_step(me, command)
     assert me.odo.sideways is want, (command, legs)
+
+
+def test_the_mission_tells_its_odometry_a_steps_walk_until_its_legs_stand():
+  """...and a step's walk (`step_walk`, the body's word), asked no sideways
+  part: from its first tick, through the walk's end, until its legs are the
+  walker's no more -- and a walk between places is never told."""
+  from pluggybot.humanoid.mission import HumanoidMission
+  me = _mission_stub()
+  for word, command, legs, want in ((False, (0.3, 0.0, 0.0), "walk", False),
+                                    (True, (0.3, 0.0, 0.0), "walk", True),
+                                    (False, (0.0, 0.0, 0.0), "walk", True),
+                                    (False, (0.0, 0.0, 0.0), "stand", False),
+                                    (False, (0.3, 0.0, 0.0), "walk", False),
+                                    (True, (0.0, 0.0, 0.0), "stand", False)):
+    me.step_walk, me.legs = word, legs
+    HumanoidMission._before_step(me, command)
+    assert me.odo.sideways is want, (word, command, legs)
+
+
+def test_a_steps_walks_and_only_they_set_the_word_and_a_close_clears_it():
+  """`HumanoidBody.step_routine` sets the mission's `step_walk` for each of
+  its walks and clears it after, on a close too (a stand-up landing in it):
+  never for its hand-over, its turn or its settle."""
+  import unittest.mock as um
+  from pluggybot.humanoid.body import HumanoidBody
+  seen = []
+
+  def walk(a_, l_, over, by_legs, since, back_in):
+    for _ in range(3):
+      seen.append(("walk", me.step_walk))
+      yield (0.3, 0.0, 0.0)
+    return "stepped", None, None
+
+  def leg(name):
+    def routine(*a, **kw):
+      seen.append((name, me.step_walk))
+      yield (0.0, 0.0, 0.0)
+      return "stepped"
+    return routine
+
+  me = NS(step_walk=False, falls=0, held_s=0.0, sensors="lidar", net=False,
+          odo=NS(corrected=np.zeros(3)), _getup_routine=leg("getup"),
+          to_walk_routine=leg("to_walk"), to_stand_routine=leg("to_stand"))
+  body = object.__new__(HumanoidBody)
+  body.mission, body._d, body._m = me, NS(time=0.0), NS(opt=NS(timestep=0.5))
+  body._kept_off = lambda *a, **kw: None
+  body._walk_routine, body._turn_routine = walk, leg("turn")
+
+  def drive(r):
+    try:
+      while True:
+        r.send(None)
+    except StopIteration as e:
+      return e.value
+  with um.patch.object(HumanoidBody, "stance", new_callable=um.PropertyMock,
+                       return_value=(0.0, 0.0, 0.0)):
+    # ...an oblique step, turned first: two walks where the walker would not
+    # walk it as one (`_step_walks`), or one
+    drive(body.step_routine(0.02, 0.2, 0.5))
+    walks = [w for name, w in seen if name == "walk"]
+    assert walks and all(walks) and len(walks) % 3 == 0
+    assert {name for name, _ in seen} >= {"getup", "to_walk", "turn", "to_stand"}
+    assert not any(w for name, w in seen if name != "walk") and me.step_walk is False
+    seen.clear()
+    r = body.step_routine(0.2, 0.0, 0.0)
+    while not seen or seen[-1][0] != "walk":
+      r.send(None)
+    assert me.step_walk is True
+    r.close()
+    assert me.step_walk is False
 
 
 def test_a_sidestep_on_the_bare_floor_reports_its_length():

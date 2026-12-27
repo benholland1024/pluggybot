@@ -97,8 +97,8 @@ ANKLES = ("ankle_pitch", "ankle_roll")
 #: taken as half the weight, a fast turn in place read 3x the lowest corner's
 #: error (one sole bore a tenth); 0.02-0.1 read alike.
 LIGHT = 0.05
-#: Under `exact`, while the walker is asked a sideways part (`sideways`), the
-#: planted foot changes by LOAD alone, never by height: once the other sole
+#: Under `exact`, while the walker is asked a sideways part or walks a step's
+#: walk (`sideways`), the planted foot changes by LOAD alone, never by height: once the other sole
 #: bears this share of the body's weight more than the held one, each sole's
 #: push solved from its leg's six drivers' torques (`_bearing`), for this many
 #: ticks running. ⚠ A sidestep's soles land on an edge: with both truly down
@@ -170,8 +170,9 @@ class StanceOdometry:
     #: Each sole's ankle drivers' places in `hm.JOINT_NAMES`, their joints in
     #: the model of itself, and the body's weight, N: read at the first torques.
     self._ankles: tuple | None = None
-    #: ...and whether the walker has been asked a sideways part since its legs
-    #: were the walker's, the mission's word each step (`exact`: `HEAVIER`)
+    #: ...and whether the walker has been asked a sideways part, or walked a
+    #: step's walk (`HumanoidMission.step_walk`), since its legs were the
+    #: walker's, the mission's word each step (`exact`: `HEAVIER`)
     self.sideways = False
     #: ...the ticks running the other sole has borne `HEAVIER` more than the
     #: held one; and the ticks a sideways walk's load could not be read (a

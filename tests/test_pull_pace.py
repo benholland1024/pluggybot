@@ -292,7 +292,8 @@ def test_the_loop_takes_the_pace_off_its_senses_and_hands_it_to_the_body(floor, 
   assert seen[0][2] == pytest.approx(floor.sensed[arm], abs=0.01)
   assert turned == [pytest.approx(0.25)] and floor.pace == pytest.approx(0.25)
   m, given = object.__new__(HumanoidMission), []
-  m.getup, m.legs, m.stepping = None, "stand", False
+  m.getup, m.legs, m.stepping, m.step_walk = None, "stand", False, False
+  m.odo = NS(sideways=False)
   m.stand = NS(step=lambda pace=1.0: given.append(pace))
   m.reach = NS(step=lambda: None, standing=None, pace=0.25)
   m._before_step((0.0, 0.0, 0.0))

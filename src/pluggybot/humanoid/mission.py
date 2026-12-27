@@ -722,6 +722,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
     self.stepping = False
+    #: Whether one of `HumanoidBody.step_routine`'s walks runs (the hands'
+    #: `step`, a dock's seat steps, the unplug's step back): its odometry's
+    #: planted foot goes by load under `exact` (`StanceOdometry.sideways`,
+    #: #837). Not kept: a restore ends the walk, and the gate it set is.
+    self.step_walk = False
     #: With no LIDAR (#837), the building's axes and the heading its D435's
     #: walls hold (`walls.WallHeading`, `_walls_turn`); None under the LIDAR,
     #: whose matcher holds it.
@@ -890,9 +895,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         else:
           self.walker.last_action[:] = 0.0
           self.legs = "walk"
-    # ...its odometry told a sideways ask from the walker's first until its legs
-    # leave the walker (`StanceOdometry.sideways`, #837)
-    self.odo.sideways = self.legs == "walk" and (self.odo.sideways
+    # ...its odometry told a sideways ask, or a step's walk, from the walker's
+    # first until its legs leave the walker (`StanceOdometry.sideways`, #837)
+    self.odo.sideways = self.legs == "walk" and (self.odo.sideways or self.step_walk
                                                  or abs(command[1]) >= MOTION_EPS)
     if any(command):
       self.last_motion_t = float(self.data.time)
