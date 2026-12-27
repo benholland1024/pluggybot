@@ -18097,12 +18097,33 @@ the cup came 179-256 s after that look. The bin's met word no longer counted
 and no longer cut the way, so those steps were refused whole (28 refusals
 in `a70-r1`, 14 for the plate and 14 for the cup), where the LIDAR robot's
 went in all 20 flights and in 14 stopped 0.18-0.27 m short of the bin on its
-knees' memory. Since log entry 320 a met cell counts `FLOOR_FREE_S` too,
-and a walk the memory let go keeps its pelvis `STEP_LOW_M` off the points it
-met (`_Room(remembered=True)`), as its knees' memory does while it holds
-them. Flown on two clear flights at home as a patch: every such step went or
-stopped "low", 0.210-0.225 m from the bin's wall by the truth, and nothing
-touched. What it gives up: a thing's place is trusted for five minutes, so
-the robot stops short of where a thing it saw has gone; and the point lies
-where the belief put it then (1.5-4.7 cm off at the median, up to 10 cm, in
-A71's flights), so the 0.20 m can be 0.10 m by the truth.
+knees' memory. Since log entry 320 a cell met only at the knees' height
+(`LOW_MIN_Z` to `KNEE_Z`) counts `FLOOR_FREE_S` too, and a walk the memory
+let go keeps its pelvis `STEP_LOW_M` off the points it met, as its knees'
+memory does while it holds them. Flown on two clear flights at home as a
+patch: every such step went or stopped "low", 0.210-0.225 m from the bin's
+wall by the truth, and nothing touched.
+
+The review of that change (#837, log entry 320's build) found three holes,
+each now closed. (1) The stop read the memory afresh at every step, so a met
+word that turned 300 s old while the walk was under way dropped out of it
+and the walk ran its whole length into the thing: the points a walk keeps
+off are now those that counted as it was judged, taken once by
+`seen_before`, held for the walk and laid from the pelvis as it goes
+(`_Room(keep=)`). (2) One met point cuts the strip, and nothing past it is
+asked, but the stop reads the third-nearest point (`STEP_NEAREST`), so with
+one or two points there the walk went on over floor nobody asked about: the
+pelvis now also keeps `STEP_LOW_M` off the point its way was cut at alone,
+however few points lie there, by `_Room`'s begun-nearer rule (the
+third-nearest rule still reads the rest). (3) The memory also keeps points
+met at the head's height (`OVER_Z` and up), and held 0.20 m off a wall was
+neared 10 cm closer than the head's own 0.30 m: a cell whose newest frame
+met such a point counts `KNEE_S`, as before, and only a cell met at the
+knees alone gets five minutes (`FloorMemory.tall`; a save from before the
+flag restores every met cell as the tall kind). What it gives up: a low
+thing's place is trusted for five minutes, so the robot stops short of where
+a thing it saw has gone; the point lies where the belief put it then
+(1.5-4.7 cm off at the median, up to 10 cm, in A71's flights), so the 0.20 m
+can be 0.10 m by the truth; and the held points are laid in the believed
+world as it stood at the judgement, so a correction of the belief during
+the walk moves them with it.

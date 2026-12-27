@@ -565,9 +565,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   look sees the way's near edge) goes only over floor its D435 saw before
   (`FloorMemory`, `seen_before`; SimNotes, "A step over floor it saw"): each
   cell seen free or met within `FLOOR_FREE_S` (300 s; ⚠ a met word as long,
-  log entry 320: the clear's bin was seen 179-256 s before its steps), cut at
+  log entry 320: the clear's bin was seen 179-256 s before its steps -- but a
+  cell whose newest frame met a point at `OVER_Z` and up, `KNEE_S`:
+  `FloorMemory.tall`, riding a save, one from before it all tall), cut at
   what it met, its pelvis kept `STEP_LOW_M` off what it met as by its knees'
-  memory (`_Room(remembered=True)`) -- else refused before it turns or its
+  memory -- ⚠ THE POINTS THAT COUNTED AS THE WALK WAS JUDGED, held for it
+  (`_Room(keep=)`: read afresh, one turning 300 s old mid-walk let it on),
+  and off the point its way was cut at ALONE (the third-nearest rule left
+  floor nobody asked) -- else refused before it turns or its
   legs move (`keptOff` `unseen`, as #670's: one refused at the look had
   moved); one
   refused at its look says `unseenWalk`, and a look its memories did not keep
