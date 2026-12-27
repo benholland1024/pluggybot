@@ -255,12 +255,13 @@ STEP_VIEW_RAD = math.radians(10.0)
 STEP_LEVEL_WAIT_S = 2.0
 #: ...and a step's check asks a met cell it does not know low as of when each
 #: walk is expected to begin (log entry 351's RD11), s after the check: with
-#: its hands home, or with an arm out (`HumanoidWay._hand_out`; a walker that
-#: has the legs is handed nothing, `to_walk_routine`) its legs' hand-over --
-#: then its turn's least (`_turn_s`) and a split step's earlier walks'
-#: (`_walk_s`). Each the LEAST of eight home flights' 124 walks past the look:
-#: hands home, 80 of 83 began at once, the rest within 0.2 s (a level look);
-#: an arm out, 32 handed over in 1.69-3.39 s. ⚠ ERRS SHORT ON PURPOSE: asked
+#: its hands home, or with an arm holding at its pose (`HAND_OVER_PHASES`; a
+#: walker that has the legs is handed nothing, `to_walk_routine`) its legs'
+#: hand-over -- then its turn's least (`_turn_s`) and a split step's earlier
+#: walks' (`_walk_s`). Each the LEAST of eight home flights' 124 walks past
+#: the look: hands home, 80 of 83 began at once, the rest within 0.2 s (a
+#: level look); an arm holding after a pull, 32 handed over in 1.69-3.39 s.
+#: ⚠ ERRS SHORT ON PURPOSE: asked
 #: as of later than a walk begins, a cell that counted then refuses a walk
 #: that would have gone -- as of the step's patience, a wall cell 46 s old
 #: refused shelf start 4's sidestep, whose walk began at once, and its candle
@@ -271,6 +272,13 @@ STEP_LEVEL_WAIT_S = 2.0
 #: stand not settled, up to about 2.2 s; left out, it errs short: at worst a
 #: refusal after the turn (log entry 350), and 0.0 s after every withdraw.
 HANDS_HOME_DUE_S, HAND_OVER_DUE_S = 0.0, 1.68
+#: ...the arm phases whose hand-over was measured (log entry 360's RD11.1):
+#: `hold`, where a pull ends (all 32 walks') and a reach that got there. Every
+#: other phase adds none: an arm drawn in to its rest (#798) or left held
+#: (`Reach.HELD_S`) was never measured and may go home in far less, and
+#: counted, a walk that would have gone is refused (log entry 339's shelf
+#: start 4); one as slow (a `blocked` hand) errs short, as above.
+HAND_OVER_PHASES = ("hold",)
 #: ...but one the unplug asks (`way_in`: its step back where it faces its
 #: station, as it believes, within `STEP_VIEW_RAD`, or faced it so as its
 #: dock put the plug in (`charge._step_back_routine`), and its back-off where
@@ -1877,11 +1885,11 @@ class HumanoidBody(Body):
         # -- but the unplug's step back the way it came in (`way_in`,
         # `PLUGGED_BACK_M`), and a walk over floor it saw before (`_past_look`):
         # a met cell not known low as of when each walk is expected to begin
-        # (log entry 351's RD11: its legs' hand-over where an arm is out, its
-        # turn's least, a split step's earlier walks'), never as of its
+        # (log entry 351's RD11: its legs' hand-over where an arm holds at its
+        # pose, its turn's least, a split step's earlier walks'), never as of its
         # patience's end -- a walk begun later asks again as it begins
         back_in = way_in and self._back_the_way_in(walks, turn)
-        handing = mi.legs != "walk" and mi._hand_out()
+        handing = mi.legs != "walk" and any(p in HAND_OVER_PHASES for p in mi.reach.phase.values())
         due = judged + (HAND_OVER_DUE_S if handing else HANDS_HOME_DUE_S) + _turn_s(turn)
         if not back_in and self._past_look(walks, turn, remember=not way_in, now=due):
           return {"why": "blocked", "seconds": 0.0, "dx": 0.0, "dy": 0.0, "turn": 0.0,

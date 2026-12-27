@@ -1769,9 +1769,10 @@ def test_a_wall_met_but_not_known_low_is_refused_before_the_turn_where_it_ages_o
 def test_the_check_before_a_step_asks_as_of_when_its_walk_is_expected_to_begin(bare, monkeypatch):
   """THE CHECK'S `now` (log entries 337's RD7 and 351's RD11): a step asks its
   met cells not known low as of the check plus its legs' hand-over where an
-  arm is out (`_hand_out`: at a pose of its own, or held; `HAND_OVER_DUE_S`)
-  -- `HANDS_HOME_DUE_S` with its hands home, one carried at its side, or the
-  walker holding the legs already, which `to_walk_routine` hands nothing --
+  arm holds at its pose (`HAND_OVER_PHASES`; `HAND_OVER_DUE_S`) --
+  `HANDS_HOME_DUE_S` with its hands home, one carried at its side or left
+  held (log entry 360), or the walker holding the legs already, which
+  `to_walk_routine` hands nothing --
   plus its turn's least (`_turn_s`; none under `TURN_STOP_RAD`), whatever
   its patience: never RD10's one bound for every step with no turn, 3.11 s
   on, with which 80 of 118 walks that began at once were asked that far
@@ -1793,8 +1794,8 @@ def test_the_check_before_a_step_asks_as_of_when_its_walk_is_expected_to_begin(b
                                          (0.0, {"patience": 7.0}, "rest", False, HANDS_HOME_DUE_S),
                                          (math.pi / 2, {"patience": 7.0}, "rest", False, quarter),
                                          (0.0, {}, "hold", False, HAND_OVER_DUE_S),
-                                         (math.pi / 2, {}, "pull", False, HAND_OVER_DUE_S + quarter),
-                                         (0.0, {}, "held", False, HAND_OVER_DUE_S),
+                                         (math.pi / 2, {}, "hold", False, HAND_OVER_DUE_S + quarter),
+                                         (0.0, {}, "held", False, HANDS_HOME_DUE_S),
                                          (0.0, {}, "carried", False, HANDS_HOME_DUE_S),
                                          (0.0, {}, "hold", True, HANDS_HOME_DUE_S)):
       asked.clear()
@@ -1807,6 +1808,57 @@ def test_the_check_before_a_step_asks_as_of_when_its_walk_is_expected_to_begin(b
   finally:
     mi.legs = legs
     mi.reach.phase.update(phase)
+
+
+#: the least of the 32 measured hand-overs, s: walks after a pull, an arm holding at its pose (log entry 350's rows,
+#: `b80-step/prev80.tsv`: 1.686-3.39 s after the check)
+HANDED_LEAST_S = 1.686
+
+
+@pytest.mark.parametrize("arm, later", (("hold", HAND_OVER_DUE_S), ("held", HANDS_HOME_DUE_S),
+                                        ("home", HANDS_HOME_DUE_S), ("blocked", HANDS_HOME_DUE_S),
+                                        ("retreat", HANDS_HOME_DUE_S), ("pull", HANDS_HOME_DUE_S)))
+def test_only_an_arm_holding_at_its_pose_is_asked_as_of_its_measured_hand_over(bare, monkeypatch, arm, later):
+  """THE HAND-OVER WHERE IT WAS MEASURED (log entry 360's RD11.1 (a)): the
+  check adds the legs' hand-over, `HAND_OVER_DUE_S`, the least of the 32
+  measured (`HANDED_LEAST_S` rounded down: more errs long), for an arm
+  holding at its pose (`hold`, where every one of those walks' pulls ended)
+  -- and none for an arm left held, on its way home or out, stopped, or in
+  any other phase: never measured, and counted, a walk that would have gone
+  is refused (log entry 339's shelf start 4)."""
+  assert HANDED_LEAST_S - 0.01 < HAND_OVER_DUE_S <= HANDED_LEAST_S
+  b = bare
+  mi = b.mission
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  asked = []
+  monkeypatch.setattr(b, "_past_look", lambda walks, turn, remember=True, now=None: asked.append(now) or True)
+  monkeypatch.setitem(mi.reach.phase, "right", arm)
+  assert mi._hand_out(), "premise: an arm out, as RD11's first rule read it"
+  t = float(b._d.time)
+  rep = b.run(b.step_routine(0.0, 0.2, 0.0))
+  assert rep["keptOff"] == {"by": "unseen"} and float(b._d.time) == t, rep
+  assert asked == [pytest.approx(t + later, abs=1e-9)], (arm, asked)
+
+
+def test_an_arm_drawing_in_to_its_rest_adds_no_hand_over(bare, monkeypatch):
+  """AN ARM DRAWN IN (#798; log entry 360's RD11.1 (a)): one on its way to
+  the rest a push drew it in to (`Reach.drawing`, its phase `rest`) adds no
+  hand-over at the check: never measured, it goes no further than its rest
+  -- RD11's first rule (`_hand_out`, which counts it) asked such a step
+  1.68 s ahead."""
+  b = bare
+  mi = b.mission
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  asked = []
+  monkeypatch.setattr(b, "_past_look", lambda walks, turn, remember=True, now=None: asked.append(now) or True)
+  monkeypatch.setitem(mi.reach._draw_wait, "right", 0.0)
+  assert mi.reach.phase["right"] == "rest" and mi.reach.drawing("right") and mi._hand_out(), "premise: drawing in"
+  t = float(b._d.time)
+  rep = b.run(b.step_routine(0.0, 0.2, 0.0))
+  assert rep["keptOff"] == {"by": "unseen"} and float(b._d.time) == t, rep
+  assert asked == [pytest.approx(t + HANDS_HOME_DUE_S, abs=1e-9)], asked
 
 
 #: A79's six turning steps at home (log entry 350; its hands home): each turn, rad, and how long after its check its

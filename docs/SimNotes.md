@@ -18330,11 +18330,15 @@ so a step its walk is expected to refuse is refused before it turns or its
 legs move (log entry 337: a wall 57 s old turned the body, then refused
 it). Each walk's start is the least the step's parts before it take (log
 entry 351's RD11), read off eight home flights' 124 walks past the look:
-the legs' hand-over to the walker only where an arm is out (32 walks after
-a pull began 1.69-3.39 s after the check; with the hands home 80 of 83
-began at once, the rest within 0.2 s, a level look); a turn's least by its
-size, the walker's turn and its settle (three of six turns of 0.68-0.77 rad
-took that to 0.03 s, three a pulse or two more, 0.58-0.64 s each); and for
+the legs' hand-over to the walker only where an arm holds at its pose, the
+phase a pull ends in (32 walks after a pull began 1.69-3.39 s after the
+check; with the hands home 80 of 83 began at once, the rest within 0.2 s, a
+level look), never where an arm is drawn in to its rest or left held, whose
+hand-over was never measured and may be far shorter (log entry 360); a
+turn's least by its size, the walker's turn and its settle (three of six
+turns of 0.68-0.77 rad took that to 0.03 s, three a pulse or two more,
+0.58-0.64 s each), and for a turn of 6 degrees or less its first settle
+alone, since it pulses only if its stance is still off; and for
 a split step's second walk its first walk's length at its pace less its
 stride's carry (first walks of 3-7 cm took 0.30-0.45 s, the stride's start
 uncounted). It errs short on purpose: asked as of later than it begins, a
