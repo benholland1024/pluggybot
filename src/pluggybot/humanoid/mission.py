@@ -222,6 +222,17 @@ STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 #: FREE: what the world sets down there meanwhile is not sensed (a grip lost
 #: forgets it, `Body.lost_grip`; the other robot is kept off by its disc).
 FLOOR_FREE_S = 300.0
+#: ...and a cell is kept while its pelvis stays within this of it, m, met
+#: as free: ⚠ A MET WORD DROPPED SOONER LET A COUNTER'S FACE, seen again from
+#: over its top on the way back, be written free floor. MEASURED on the hand
+#: jobs' tours: working along a counter it stands 1.48-1.51 m from the floor
+#: at the far end it saw free walking in, and kept to `KNEE_M` that floor was
+#: gone in 17 of 21 refused sidesteps; to this 13 went, to 3 m none more. ⚠
+#: IT TRUSTS FLOOR AFTER WALKING THIS FAR OFF AND BACK: those cells lay
+#: 2.5-7.4 cm from where its belief then put them (the cells kept within
+#: `KNEE_M` up to 7.4); one held free past `KNEE_M` that a newer frame meets
+#: a point in, at a height a step keeps off, is dropped.
+FLOOR_KEEP_M = 2.0
 
 
 def seen_columns(pic: DepthPicture, q: np.ndarray, top: float | None = None) -> np.ndarray:
@@ -691,9 +702,10 @@ class ArmsMemory(KneeMemory):
 #: each offset by this: positive, so the key keeps its sign bit clear.
 _CELL_OFF = 1 << 30
 #: The floor's memory is a ring of this many cells a side (`FloorMemory`),
-#: a cell at its indices modulo it: ⚠ MORE THAN `_DISC` SPANS (123), so no
-#: two cells it holds share a place.
-_RING = 128
+#: a cell at its indices modulo it: ⚠ MORE THAN THE CELLS WITHIN
+#: `FLOOR_KEEP_M` OF ITS PELVIS SPAN (161), so no two cells it holds share a
+#: place.
+_RING = 256
 
 
 def _cell_ij(xy: np.ndarray) -> np.ndarray:
@@ -718,18 +730,28 @@ def _ring_at(keys: np.ndarray) -> np.ndarray:
           + ((keys & 0xFFFFFFFF) - _CELL_OFF) % _RING)
 
 
-#: The cells within `KNEE_M` of a cell's middle, as index offsets -- and
-#: they nearest first, with how far their middles lie, m.
-_DISC = np.array([(i, j) for i in range(-61, 62) for j in range(-61, 62)
-                  if math.hypot(i, j) * STEP_SEEN_CELL_M <= KNEE_M + STEP_SEEN_CELL_M], dtype=np.int64)
-_DISC_R = np.hypot(_DISC[:, 0], _DISC[:, 1]) * STEP_SEEN_CELL_M
-_DISC_OUT, _DISC_R = _DISC[np.argsort(_DISC_R, kind="stable")], np.sort(_DISC_R, kind="stable")
+def _disc(r: float) -> np.ndarray:
+  n = int(math.ceil(r / STEP_SEEN_CELL_M)) + 1
+  return np.array([(i, j) for i in range(-n, n + 1) for j in range(-n, n + 1)
+                   if math.hypot(i, j) * STEP_SEEN_CELL_M <= r + STEP_SEEN_CELL_M], dtype=np.int64)
+
+
+#: The cells within `KNEE_M` of a cell's middle, as index offsets: where a
+#: fold writes.
+_DISC = _disc(KNEE_M)
+#: ...and those within `FLOOR_KEEP_M`, nearest first, with how far their
+#: middles lie, m: where a fold looks for what has gone out of reach.
+_DISC_OUT = _disc(FLOOR_KEEP_M)
+_DISC_R = np.hypot(_DISC_OUT[:, 0], _DISC_OUT[:, 1]) * STEP_SEEN_CELL_M
+_DISC_OUT, _DISC_R = _DISC_OUT[np.argsort(_DISC_R, kind="stable")], np.sort(_DISC_R, kind="stable")
 
 
 class FloorMemory:
   """WITH NO LIDAR, THE FLOOR ITS D435 SAW (#837; `FLOOR_FREE_S`): cells
-  `STEP_SEEN_CELL_M` wide on the floor plan of its believed world, their
-  middles within `KNEE_M` of its pelvis, each by its newest level frame --
+  `STEP_SEEN_CELL_M` wide on the floor plan of its believed world, written
+  within `KNEE_M` of its pelvis and kept within `FLOOR_KEEP_M` (one held free
+  further out than `KNEE_M` dropped where a frame meets a point in it that a
+  step keeps off), each by its newest level frame --
   `met` where that frame held a point in it at a height a step keeps off
   (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z`; those points kept, `pts`),
   else free where a ray of it met or passed the cell's column at any height
@@ -753,7 +775,7 @@ class FloorMemory:
     #: its odometry's corrections as last read: a jump since is a forget
     self.seen: np.ndarray | None = None
     #: where its pelvis stood at the last fold (none since a restore): every
-    #: cell it holds lies within `KNEE_M` of it
+    #: cell it holds lies within `FLOOR_KEEP_M` of it
     self._at: tuple[float, float] | None = None
 
   @property
@@ -807,11 +829,12 @@ class FloorMemory:
       slots = np.flatnonzero(self._key >= 0)
     else:
       went = math.hypot(x - self._at[0], y - self._at[1])
-      ij = (np.rint(np.array(self._at) / STEP_SEEN_CELL_M).astype(np.int64)
-            + _DISC_OUT[np.searchsorted(_DISC_R, KNEE_M - went - 0.04):])
+      far = np.searchsorted(_DISC_R, FLOOR_KEEP_M - went - 0.04)
+      ij = np.rint(np.array(self._at) / STEP_SEEN_CELL_M).astype(np.int64) + _DISC_OUT[far:]
       slots = (ij[:, 0] % _RING) * _RING + ij[:, 1] % _RING
       slots = slots[self._key[slots] >= 0]
-    self._key[slots[np.hypot(*(_cell_centres(self._key[slots]) - (x, y)).T) > KNEE_M]] = -1
+    r = np.hypot(*(_cell_centres(self._key[slots]) - (x, y)).T)
+    self._key[slots[r > FLOOR_KEEP_M]] = -1
     self._at = (x, y)
     # ...the points it met, where a step keeps off
     p = pic.points
@@ -821,6 +844,12 @@ class FloorMemory:
     new = np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)
     new_keys = _cell_keys(new)
     there = np.hypot(*(_cell_centres(new_keys) - (x, y)).T) <= KNEE_M
+    # ...one further out, held free, is no longer floor it may trust: dropped,
+    # never written (a met word there stays)
+    out = new_keys[~there]
+    if len(out):
+      at = _ring_at(out)
+      self._key[at[(self._key[at] == out) & ~self._met[at]]] = -1
     new, met_keys = new[there], new_keys[there]
     # ...and the rest of the cells in reach whose column a ray met or passed
     # at any height -- but a cell holding a met word, counting or not, only
