@@ -654,6 +654,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ A blind walker gives up what risks a fall (rough4, gone).
 - ⚠ Its map is laid from its LIDAR's points laid flat (#581 stage 2;
   `perception/CLAUDE.md`), over the house's 2.4 m walls.
+- ⚠ Under `sensors="cameras"` a point is a wall of its D435's map only from
+  `wall_floor` up (`_fold_map`, `FAR_FLOOR_M2`, #837's B54; SimNotes, "The
+  D435 at its datasheet's error"): `LOW_MIN_Z`, raised by the TOLD figure
+  where its height error, noise_k z_ax |p_z - e_z| along the AXIAL depth,
+  outgrows the part's 5.9 sigma at its farthest floor, and capped there, so
+  at the part's figure it is `LOW_MIN_Z` for every point (one hit lays a
+  wall: at the sheet's 0.01 single far-floor points shut a door). ⚠ A ray
+  still ends on its bearing's nearest return from `LOW_MIN_Z` up: one under
+  its wall floor ends it a cell's diagonal short, laying nothing (run on to the floor
+  behind, it cleared a box laid from nearer). The low layer keeps
+  `LOW_MIN_Z`.
 - ⚠ A headlight lights the robot's cameras: a scene the robot sees by keeps the
   house's light, and a filmstrip brightens its own tiles alone.
 - ⚠ Its limbs meet each other and its trunk only as the model names
@@ -821,11 +832,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   put back after `forget_world`, `wallAxes` on its row; `mapping/CLAUDE.md`),
   and moves the remembered views laid since the last fix with the belief,
   agreeing or not (`views_fixed`; `perception/CLAUDE.md`).
-- ⚠ **Under `sensors="cameras"` the DOCK's fix may keep the map's floor
-  alone (`floor`) or keep it as it `lies`, and `drop` is the default**
-  (`HumanoidMission.fix_keeps`, `FIX_KEEPS`; `keep_map`; SimNotes, "A
-  station's fix keeps the camera robot's map"): floor keeps its floor sure
-  at most `KEPT_FLOOR` (-1.0), every wall and the low
+- ⚠ **Under `sensors="cameras"` the DOCK's fix keeps the map's floor alone
+  by default** (`HumanoidMission.fix_keeps` `floor`, `FIX_KEEPS`;
+  `keep_map`; SimNotes, "A station's fix keeps the camera robot's map"):
+  its floor sure at most `KEPT_FLOOR` (-1.0), every wall and the low
   layer's back to unseen: the layer's obstacles go as at a dropped fix, and
   the knee's and the arms' memories stay as at a dropped fix. Seeing 3 m, a
   robot whose map was dropped walked
@@ -835,7 +845,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   against drop's 2).
   `floor` passed every judge, all flown on the LIDAR's head (three laps'
   walk medians summed 1484 s, drop 1626, lies 1420; home 19 of 20 as
-  drop), and waits on the camera head's flights to become the default. ⚠ A wall it forgot and has not
+  drop). ⚠ A wall it forgot and has not
   seen since reads as a gap between kept floors: a walk past one can plan
   through it until it sees it (lap 2's shop walk, 178 s against drop's
   108). ⚠ Nothing explores by itself after one (`floorExplored` stays
