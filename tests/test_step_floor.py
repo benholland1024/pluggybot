@@ -1283,6 +1283,40 @@ def test_a_walk_judged_before_its_turn_asks_its_memory_as_of_that_judgement(bare
     mi.seen_floor.forget()
 
 
+def test_a_wall_met_but_not_known_low_is_asked_as_of_the_walk_itself(bare, monkeypatch):
+  """ONLY THE SEVEN-MINUTE CLASS IS ASKED AS OF THE CHECK BEFORE THE TURN (log
+  entry 331's RD1): a wall's cells, met and not known low, inside `KNEE_S`
+  at the check and past it at the walk -- when the arms' memory, which keeps
+  the head `STEP_WALL_M` off it, has dropped it -- refuse the walk
+  (`unseenWalk`); the free floor beside them, asked as of the check, lets the
+  same walk go where the wall is still young at it."""
+  b = bare
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  mi = b.mission
+  hx, _ = mi.head_origin()
+  try:
+    for young in (False, True):
+      x, y, _ = (float(v) for v in mi.pose)
+      t0 = float(b._d.time)
+      # ...0.5 m out along the walk after the turn (the world's -x), across
+      # its head's line
+      wall = [(x - a, y + hx + d) for a in (0.5, 0.525) for d in np.arange(-0.1, 0.101, CELL)]
+      mem = _mem((DISC + (x, y), False, t0 - 100.0), (wall, True, t0 - KNEE_S + (30.0 if young else 3.0), False))
+      mem.fold = lambda *a, **kw: None
+      mem.seen = mi.odo.corrected.copy()
+      monkeypatch.setattr(mi, "seen_floor", mem)
+      rep = b.run(b.step_routine(0.0, 0.2, math.pi / 2))
+      assert float(b._d.time) - t0 > 3.0, "premise: the wall's minute ends in the turn"
+      if young:
+        assert rep["why"] == "stepped", rep
+      else:
+        assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk", rep
+        assert rep["keptOff"]["m"] == pytest.approx(0.5, abs=0.06), rep
+  finally:
+    mi.seen_floor.forget()
+
+
 def test_a_walks_look_taken_leaning_waits_for_a_level_one_and_at_its_bound_refuses(
     bare, monkeypatch):
   """A walk's look its memories did not keep (off level) is taken again,

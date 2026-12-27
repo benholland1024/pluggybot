@@ -380,12 +380,13 @@ def unseen_along(pic, origin, ux: float, uy: float, reach: float,
 
 def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, pose, corrected,
                 t: float, pelvis=(0.0, 0.0), half: float = STEP_SEEN_HALF_M,
-                own: float = STEP_OWN_M, keep: dict | None = None) -> float | None:
+                own: float = STEP_OWN_M, keep: dict | None = None, now: float | None = None) -> float | None:
   """`unseen_along`'s rule over the floor its D435 saw before (#837;
   `FloorMemory`, `FLOOR_FREE_S`): its way's cells out to `walk` m (where
   its walk would stop) and `STEP_WALL_M`, short of the nearest point there
   its memory met that still counts, each in a cell whose newest frame
-  counts at time `t` -- laid where its belief has it now (`pose`, the
+  counts at time `t` -- a met one not known low at `now`, where given (the
+  walk's own time: log entry 331's RD1) -- laid where its belief has it now (`pose`, the
   pelvis; `origin`, `ux`, `uy` in its level frame). How far along the first
   cell that does not lies, m -- else, where its pelvis's way from `pelvis`
   (its level frame) out to `walk`, or short of that point by `STEP_LOW_M`,
@@ -399,7 +400,7 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
   S, cx, cy, ask = _corridor(origin, ux, uy, reach, half, own)
   x, y, yaw = (float(v) for v in pose)
   c, s = math.cos(yaw), math.sin(yaw)
-  met = floor.met_points(t, corrected)
+  met = floor.met_points(t, corrected, now)
   cut, at = math.inf, None
   if len(met):
     dx, dy = met[:, 0] - x, met[:, 1] - y
@@ -410,22 +411,22 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
     keep.update(met=met, cut=None if at is None else met[at], corrected=np.array(corrected, dtype=float))
   if ask.any():
     cx, cy, S = cx[ask], cy[ask], S[ask]
-    counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected)
+    counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected, now)
     if not counts.all():
       return round(float(S[~counts].min()), 3)
   # ...and its pelvis, kept `STEP_LOW_M` off that point (`_Room`), goes no
   # further than that short of it
   walk = min(walk, (origin[0] - pelvis[0]) * ux + (origin[1] - pelvis[1]) * uy + cut - STEP_LOW_M)
-  return _nearer_unvouched(floor, pelvis, ux, uy, walk, pose, corrected, t)
+  return _nearer_unvouched(floor, pelvis, ux, uy, walk, pose, corrected, t, now)
 
 
 def _nearer_unvouched(floor: FloorMemory, pelvis, ux: float, uy: float, walk: float, pose, corrected,
-                      t: float) -> float | None:
+                      t: float, now: float | None = None) -> float | None:
   """WHAT GUARDS A REMEMBERED WALK'S SWEEP (#837's review; `seen_before`):
   `_Room`'s rule (`_nearer`) over the cells within `STEP_LOW_M` of its
   pelvis's way -- from `pelvis` (its level frame, m) along `ux`, `uy` out to
-  `walk` m -- whose newest frame no longer counts at time `t`, or that it
-  never saw: at each cell of the way the nearest such cell ahead, and where
+  `walk` m -- whose newest frame no longer counts at time `t` (`now`, as
+  `seen_before`), or that it never saw: at each cell of the way the nearest such cell ahead, and where
   that is under `STEP_LOW_M` and more than `STEP_NEARER_M` nearer than the
   nearest as the walk begins, how far along, m; None where nowhere. A walk
   along a counter keeps its distance and goes; one toward it, or past a
@@ -444,7 +445,7 @@ def _nearer_unvouched(floor: FloorMemory, pelvis, ux: float, uy: float, walk: fl
   ps = (mid[:, 0] - px) * wx + (mid[:, 1] - py) * wy
   pl = (mid[:, 0] - px) * -wy + (mid[:, 1] - py) * wx
   near = np.hypot(ps - np.clip(ps, 0.0, walk), pl) < STEP_LOW_M
-  bad = ~floor.counts(mid[near], t, corrected)
+  bad = ~floor.counts(mid[near], t, corrected, now)
   if not bad.any():
     return None
   ps, pl = ps[near][bad], pl[near][bad]
@@ -2069,12 +2070,14 @@ class HumanoidBody(Body):
     where given, what its walk keeps off (`seen_before`). As of time `t`,
     where given, else now: a walk asks as of the judgement before its turn
     (log entry 328: the turn took seconds, and floor that aged past
-    `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go)."""
+    `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go) --
+    but a met cell not known low as of now (log entry 331's RD1)."""
     mi = self.mission
     if any(not self.gripped(side) for side in self._step_grips):
       self.lost_grip()
+    now = float(self._d.time)
     m = seen_before(mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, walk,
-                    mi.pose, mi.odo.corrected, float(self._d.time) if t is None else t, pelvis, keep=keep)
+                    mi.pose, mi.odo.corrected, now if t is None else t, pelvis, keep=keep, now=now)
     return None if m is None else {"by": "unseen", "m": m}
 
   def _past_look(self, walks, turn: float, remember: bool = True) -> bool:

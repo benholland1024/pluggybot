@@ -858,9 +858,14 @@ class FloorMemory:
         self.forget()
     self.seen = c
 
-  def _counting(self, keys: np.ndarray, t: float) -> np.ndarray:
+  def _counting(self, keys: np.ndarray, t: float, now: float | None = None) -> np.ndarray:
     at = _ring_at(keys)
-    return (self._key[at] == keys) & (t - self._t[at] <= self._lasts(at) + 1e-9)
+    return (self._key[at] == keys) & (self._asked(at, t, now) - self._t[at] <= self._lasts(at) + 1e-9)
+
+  def _asked(self, at: np.ndarray, t: float, now: float | None):
+    """When the word at each place of the ring `at` is asked: at `t` -- a
+    met one not known low at `now`, where given."""
+    return t if now is None else np.where(self._met[at] & ~self._low[at], now, t)
 
   def _lasts(self, at: np.ndarray) -> np.ndarray:
     """How long the word at each place of the ring `at` counts, s."""
@@ -947,22 +952,23 @@ class FloorMemory:
       old = old[~fresh[_ring_at(_cell_keys(old))]]
     self.pts = np.concatenate((new, old))
 
-  def counts(self, xy: np.ndarray, t: float, corrected) -> np.ndarray:
+  def counts(self, xy: np.ndarray, t: float, corrected, now: float | None = None) -> np.ndarray:
     """Whether each floor point `xy` (n x 2, its believed world) lies in a
     cell whose newest frame counts at time `t`: seen free, or met and known
-    low, within `FLOOR_FREE_S` -- else met, within `KNEE_S`."""
+    low, within `FLOOR_FREE_S` -- else met, within `KNEE_S`, at `now` where
+    given (log entry 331's RD1: the arms' memory drops a wall by the clock)."""
     self._jumped(corrected)
-    return self._counting(_cell_keys(xy), t)
+    return self._counting(_cell_keys(xy), t, now)
 
-  def met_points(self, t: float, corrected) -> np.ndarray:
+  def met_points(self, t: float, corrected, now: float | None = None) -> np.ndarray:
     """The points its cells that count met (`FLOOR_FREE_S` a cell known
-    low, else `KNEE_S`), on the floor plan of its believed world."""
+    low, else `KNEE_S`, at `now` where given, as `counts`), on the floor plan
+    of its believed world."""
     self._jumped(corrected)
     if not len(self.pts):
       return self.pts
     k = _cell_keys(self.pts)
-    at = _ring_at(k)
-    return self.pts[(self._key[at] == k) & self._met[at] & (t - self._t[at] <= self._lasts(at) + 1e-9)]
+    return self.pts[self._counting(k, t, now) & self._met[_ring_at(k)]]
 
   def kept_state(self) -> tuple[dict, dict]:
     at = self._held()

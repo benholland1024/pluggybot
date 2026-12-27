@@ -572,7 +572,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   keeping what a word that still counts knew; else `KNEE_S`: `FloorMemory.low`, riding a save,
   one without it none low; a wall seen from past 1.1 m was trusted five
   minutes) -- at its walk as of the check before its turn
-  (`_remembered(t=)`: floor aging past the window mid-turn refused it), cut at
+  (`_remembered(t=)`: floor aging past the window mid-turn refused it), a met
+  cell not known low as of the walk (`now`, log entry 331), cut at
   what it met, its pelvis kept `STEP_LOW_M` off what it met as by its knees'
   memory -- ⚠ THE POINTS THAT COUNTED AS THE WALK WAS JUDGED, held for it
   (`_Room(keep=)`: read afresh, one turning old mid-walk let it on) and laid

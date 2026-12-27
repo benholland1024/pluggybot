@@ -18140,7 +18140,10 @@ both reviews' rules, five ended on the last carry back to the tray refused
 over floor seen free 300.8-318.5 s before, so `FLOOR_FREE_S` is 420 s. In
 two of them the check before the step's turn passed and the walk after it
 was refused, the floor having aged past the window during the turn: a walk
-now asks the memory as of that check (`_remembered(t=)`). What it gives up:
+now asks the memory as of that check (`_remembered(t=)`) -- the seven-minute
+class only: a met cell not known low is asked as of the walk itself (log
+entry 331), since the arms' memory that keeps the head off a wall drops it
+by the clock. What it gives up:
 a low thing's place is trusted for seven minutes, so the robot stops short
 of where a thing it saw has gone, and steps that long onto floor it saw free; a thing seen only from beyond 1.1 m is trusted a minute; the
 point lies where the belief put it then (1.5-4.7 cm off at the median, up
