@@ -1100,7 +1100,8 @@ def test_the_undock_reads_how_its_dock_faced_its_station_once(monkeypatch):
   from pluggybot.humanoid.mission import HumanoidMission
   ns = types.SimpleNamespace
   fallen = ns(falls=0, legs="stand", getup=ns(begin=lambda: None), knee=ns(forget=lambda: None),
-              swing=ns(forget=lambda: None), sensors="lidar", plugged_facing=0.1)
+              swing=ns(forget=lambda: None), seen_floor=ns(forget=lambda: None), sensors="lidar",
+              plugged_facing=0.1)
   HumanoidMission._fell(fallen)
   assert fallen.legs == "getup" and fallen.plugged_facing is None
   # ...a redock's plug was put in from wherever it stood
