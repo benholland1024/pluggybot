@@ -108,6 +108,30 @@ def test_a_load_not_read_keeps_the_held_foot_a_few_ticks_then_the_heights_rule_d
   assert odo._bearing(np.full(len(hm.JOINT_NAMES), np.nan)) is None
 
 
+def test_a_reading_between_unread_ticks_begins_their_run_again():
+  """Every other tick not read, each between readings that keep the held
+  foot: each is the first of its run, so the left -- lifted 5 mm, which the
+  height's rule would leave -- stays held for good."""
+  odo = od.StanceOdometry(NS(soles=(0, 1), m=NS(body_subtreemass={0: W / 9.81}, opt=NS(gravity=(0, 0, -9.81))),
+                             root=0), NS(yaw=lambda: 0.0), exact=True)
+  odo.sideways = True
+  i = [0]
+
+  def soles(q, g):
+    up = 0.005 if i[0] >= 1 else 0.0
+    odo.corners = np.array([LEFT + [0, 0, up] - [0, 0, HIGH], RIGHT + [0, 0, 0.001] - [0, 0, HIGH]])
+    odo.flat = np.array([True, True])
+    odo.low = odo.corners[:, :, 2].min(axis=1)
+    return odo.corners.mean(axis=1)
+  odo._soles = soles
+  odo._centre = lambda tau: None
+  odo._bearing = lambda tau: None if i[0] % 2 else np.array([W, 0.0])
+  for i[0] in range(2 * od.UNREAD_TICKS + 3):
+    odo.step(None, None, tau=np.zeros(len(hm.JOINT_NAMES)))
+    assert odo.foot == 0, i[0]
+  assert odo.unread == od.UNREAD_TICKS + 1
+
+
 def test_a_load_not_read_leaves_the_count_where_it_was():
   """Two heavier readings, a tick not read, and one more: the change comes
   then, the count left where the unread tick found it -- and the run of
