@@ -104,14 +104,14 @@ def _judge(mem, t, way=(1.0, 0.0), corrected=(0.0, 0.0, 0.0), walk=WALK, pose=PO
   return seen_before(mem, (0.0, 0.0), *way, walk, pose, corrected, t)
 
 
-def test_floor_seen_free_counts_for_five_minutes_and_a_thing_met_as_long():
+def test_floor_seen_free_counts_for_seven_minutes_and_a_thing_met_as_long():
   """Every cell of the way seen free goes until `FLOOR_FREE_S`, then the
   first is refused; a thing met across it (its points kept) ends the way
   short of it while it counts -- `FLOOR_FREE_S` too, never only the knees'
   `KNEE_S` (log entry 320: the clear's bin, seen once, was met 72-256 s
   before its steps) -- and past that is a cell that no longer counts --
   refused there, never stepped through. Along the way or across it."""
-  assert (FLOOR_FREE_S, KNEE_S) == (300.0, 60.0)
+  assert (FLOOR_FREE_S, KNEE_S) == (420.0, 60.0)
   free = _corridor_cells()
   mem = _memory(free=free)
   assert _judge(mem, FLOOR_FREE_S - 0.1) is None
@@ -131,7 +131,7 @@ def test_floor_seen_free_counts_for_five_minutes_and_a_thing_met_as_long():
   assert _judge(FloorMemory(), 1.0) == pytest.approx(STEP_OWN_M, abs=CELL)
 
 
-def test_a_cell_met_counts_and_gives_its_point_until_five_minutes():
+def test_a_cell_met_counts_and_gives_its_point_until_seven_minutes():
   """A cell the memory met counts as long as one seen free (`counts`), and
   its point is a step's to keep off (`met_points`) as long -- 200 s on,
   past the knees' `KNEE_S`, both; past `FLOOR_FREE_S`, neither."""
@@ -152,11 +152,11 @@ def _bin(face_x: float) -> DepthPicture:
   return _counter_picture(face_x, **BIN)
 
 
-def test_a_cell_known_low_counts_five_minutes_and_one_met_but_not_known_low_the_knees_minute():
-  """ONLY A CELL IT KNOWS LOW GETS FIVE MINUTES (#837's second review of log
+def test_a_cell_known_low_counts_seven_minutes_and_one_met_but_not_known_low_the_knees_minute():
+  """ONLY A CELL IT KNOWS LOW GETS SEVEN MINUTES (#837's second review of log
   entry 320): a met cell known low counts, and gives its point,
   `FLOOR_FREE_S`; one met but not known low, `KNEE_S`, as before entry 320;
-  free floor beside them five minutes either way."""
+  free floor beside them seven minutes either way."""
   low, other, free = [(0.4, 0.1)], [(0.4, -0.1)], [(0.2, 0.0)]
   mem = _mem((free, False, 0.0), (low, True, 0.0), (other, True, 0.0, False))
   assert mem.low.tolist() == [bool(k in _cell_keys(np.array(low))) for k in mem.keys] and mem.low.sum() == 1
@@ -192,7 +192,7 @@ def test_a_wall_met_with_its_head_height_out_of_the_picture_counts_the_knees_min
 
 def test_a_bin_is_known_low_from_a_frame_that_had_its_head_height_in_the_picture_and_kept_so_from_further():
   """A BIN SEEN FROM 0.6 M, ITS HEAD HEIGHT IN THE PICTURE AND NOTHING THERE,
-  IS KNOWN LOW AND COUNTS FIVE MINUTES (#837's second review); first seen from
+  IS KNOWN LOW AND COUNTS SEVEN MINUTES (#837's second review); first seen from
   1.4 m, where that height lies above the picture, a minute -- and five after
   a nearer frame; known low, a farther frame that meets it again keeps it
   so, counting from that frame -- but not once a frame saw its floor free
@@ -267,7 +267,7 @@ def test_a_point_at_head_height_within_the_tolerance_of_a_cell_unknows_it_from_a
 def test_the_newest_frame_that_has_a_cells_head_height_in_the_picture_decides():
   """A wall's face met from 0.6 m is tall; a counter 0.5 m high met there by
   a newer frame from as near is known low across the way and ends it for
-  five minutes (far to a side its head height lies past the picture's
+  seven minutes (far to a side its head height lies past the picture's
   edge: not known low)."""
   wall, counter = _picture(wall_x=0.6), _counter_picture(0.6, 0.5)
   assert (wall.points[:, 2] >= OVER_Z).any() and not (counter.points[:, 2] >= OVER_Z).any(), "premise"
@@ -425,7 +425,7 @@ def test_inside_the_cone_no_memory_is_asked_and_past_it_the_body_asks_the_rule(b
 
 def test_each_cells_newest_frame_decides():
   """A wall seen across the way and then, in a newer frame, floor seen free
-  there: free counts (five minutes); floor seen free and then a thing met
+  there: free counts (seven minutes); floor seen free and then a thing met
   there: the thing counts (as long, met at the knees alone; a wall a minute),
   and once it no longer does the way is refused -- the older free sighting
   never stands in for it."""
@@ -1111,7 +1111,7 @@ def test_a_remembered_walk_keeps_off_what_its_memory_held_as_it_was_judged_howev
   """THE POINTS A REMEMBERED WALK KEEPS OFF ARE THOSE ITS FLOOR MEMORY MET AND
   COUNTED AS IT WAS JUDGED (#837's review of log entry 320): taken once by
   `seen_before`, held for the walk, laid from its pelvis as it goes -- a
-  face met 290 s before the judgement, 0.3 m to its left, still stops a walk
+  face met 10 s short of `FLOOR_FREE_S` before the judgement, 0.3 m to its left, still stops a walk
   toward it 20 s on, when the memory gives that point no more
   (`met_points`), and once the memory has forgotten it -- by the held points
   alone too, the point its way was cut at aside."""
@@ -1123,7 +1123,7 @@ def test_a_remembered_walk_keeps_off_what_its_memory_held_as_it_was_judged_howev
   face = [_beside(mi, a, 0.3) for a in (-0.05, -0.025, 0.0, 0.025, 0.05)]
   monkeypatch.setattr(mi.knee, "near", lambda *a, **kw: np.zeros((0, 2)))
   try:
-    mi.seen_floor = _mem((DISC + (x, y), False, t - 100.0), (face, True, t - 290.0))
+    mi.seen_floor = _mem((DISC + (x, y), False, t - 100.0), (face, True, t - FLOOR_FREE_S + 10.0))
     mi.seen_floor.seen = mi.odo.corrected.copy()
     keep = {}
     assert seen_before(mi.seen_floor, mi.head_origin(), 0.0, 1.0, STEP3, mi.pose, mi.odo.corrected, t,
@@ -1222,6 +1222,43 @@ def test_what_a_remembered_walk_holds_rides_its_legs_through_a_correction_of_its
         assert got is not None and got["by"] == "low" and got["m"] == pytest.approx(0.3, abs=0.01), (
           ahead, left, turn, len(room.keep["met"]))
         assert room.now("low") == pytest.approx(0.3, abs=0.01), (ahead, left, turn)
+  finally:
+    mi.seen_floor.forget()
+
+
+def test_a_walk_judged_before_its_turn_asks_its_memory_as_of_that_judgement(bare, monkeypatch):
+  """FLOOR A STEP JUDGED BEFORE ITS TURN IS NOT JUDGED OLDER AT ITS WALK (log
+  entry 328): the walk asks the memory as of the judgement `_past_look` made
+  before the turn (`_remembered(t=)`), so floor inside `FLOOR_FREE_S` then and
+  past it once the turn is done still lets the walk go; floor already past it
+  then is refused before the turn, as before. Its frames are kept out of the
+  memory, which holds only what is set here."""
+  b = bare
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  mi = b.mission
+  asked = []
+  real = b._remembered
+  monkeypatch.setattr(b, "_remembered",
+                      lambda *a, **kw: asked.append((float(b._d.time), kw.get("t"))) or real(*a, **kw))
+  try:
+    for over in (-0.4, 0.4):
+      x, y, _ = (float(v) for v in mi.pose)
+      t0 = float(b._d.time)
+      mem = _mem((DISC + (x, y), False, t0 - FLOOR_FREE_S - over))
+      mem.fold = lambda *a, **kw: None
+      mem.seen = mi.odo.corrected.copy()
+      mi.seen_floor = mem
+      asked.clear()
+      rep = b.run(b.step_routine(0.0, 0.2, math.pi / 2))
+      if over < 0.0:
+        walk = [a for a in asked if a[0] > t0]
+        assert len(walk) == 1 and walk[0][0] - t0 > -over, ("premise: the window crossed in the turn", asked)
+        assert rep["why"] == "stepped", rep
+        assert walk[0][1] == pytest.approx(t0), asked
+      else:
+        assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseen"} and float(b._d.time) == t0, rep
+        assert [a[0] for a in asked] == [t0]
   finally:
     mi.seen_floor.forget()
 

@@ -226,14 +226,16 @@ STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 #: D435 sees that height only 0.19-1.1 m ahead, so a wall seen from further
 #: is met only at its knees (#837's reviews). MEASURED on the hand jobs'
 #: tours: a sidestep needs floor
-#: seen 30-300 s before, walking in; at 120 s 15 of 47 stayed refused; and
-#: the clear's steps toward its bin came 179-256 s after the one look at it,
-#: refused all 28 while a met word counted `KNEE_S`. ⚠ THAT LONG IT STEPS
+#: seen 30-300 s before, walking in; at 120 s 15 of 47 stayed refused; the
+#: clear's steps toward its bin came 179-256 s after the one look at it,
+#: refused all 28 while a met word counted `KNEE_S`; and its last carry back
+#: to the tray came 301-319 s after its floor was last seen, refused at 300 s
+#: in five home flights (log entry 328). ⚠ THAT LONG IT STEPS
 #: UNLOOKED ONTO FLOOR IT SAW FREE, AND STOPS SHORT OF WHERE IT MET A THING:
 #: what the world sets down or takes away there meanwhile is not sensed (a
 #: grip lost forgets it, `Body.lost_grip`; the other robot is kept off by its
 #: disc).
-FLOOR_FREE_S = 300.0
+FLOOR_FREE_S = 420.0
 #: ...and a cell is kept while its pelvis stays within this of it, m, met
 #: as free: ⚠ A MET WORD DROPPED SOONER LET A COUNTER'S FACE, seen again from
 #: over its top on the way back, be written free floor. MEASURED on the hand

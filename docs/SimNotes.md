@@ -18079,7 +18079,7 @@ sidestep along a counter, 90 degrees off their facing, so every such step was
 refused. A walk past that cone goes instead over floor the D435 saw before
 (`FloorMemory`, `body.seen_before`): every cell of its way out to where it
 would stop plus `STEP_WALL_M`, cut at the nearest point the memory met there,
-each cell seen free or met within `FLOOR_FREE_S` (300 s); and its pelvis's
+each cell seen free or met within `FLOOR_FREE_S` (420 s); and its pelvis's
 sweep comes no nearer than it began to a cell beside the way the memory does
 not vouch for (`_nearer_unvouched`). The hand jobs' sidesteps need floor seen
 30-300 s before, walking in. A cell is kept while the pelvis stays within
@@ -18132,9 +18132,16 @@ cell counts `KNEE_S` (a save without the flag restores none known low). And
 the held points were laid from the live belief, so a correction during the
 walk moved them against the body: they and the cut point are now laid by
 the legs' reckoning, the belief's corrections since the judgement taken
-off, as a step's own measure is. What it gives up: a low thing's place is
-trusted for five minutes, so the robot stops short of where a thing it saw
-has gone; a thing seen only from beyond 1.1 m is trusted a minute; the
+off, as a step's own measure is.
+
+The window was 300 s until log entry 328: on six clear flights at home with
+both reviews' rules, five ended on the last carry back to the tray refused
+over floor seen free 300.8-318.5 s before, so `FLOOR_FREE_S` is 420 s. In
+two of them the check before the step's turn passed and the walk after it
+was refused, the floor having aged past the window during the turn: a walk
+now asks the memory as of that check (`_remembered(t=)`). What it gives up:
+a low thing's place is trusted for seven minutes, so the robot stops short
+of where a thing it saw has gone, and steps that long onto floor it saw free; a thing seen only from beyond 1.1 m is trusted a minute; the
 point lies where the belief put it then (1.5-4.7 cm off at the median, up
 to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
 a column whose head height something nearer hides from a frame is not

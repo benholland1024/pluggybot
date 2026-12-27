@@ -564,13 +564,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   than `STEP_VIEW_RAD` (10 deg) off the way it faces once turned (past it no
   look sees the way's near edge) goes only over floor its D435 saw before
   (`FloorMemory`, `seen_before`; SimNotes, "A step over floor it saw"): each
-  cell seen free or met within `FLOOR_FREE_S` (300 s; ⚠ a met word as long,
-  log entry 320: the clear's bin was seen 179-256 s before its steps -- ONLY
+  cell seen free or met within `FLOOR_FREE_S` (420 s, log entry 328: the
+  clear's last carry back came 301-319 s after its floor was seen; ⚠ a met
+  word as long, log entry 320: its bin was seen 179-256 s before -- ONLY
   WHILE IT KNOWS THE CELL LOW, a frame met it with the cell's `OVER_Z` in its
   picture and nothing that high within `STEP_SEEN_TOL_M`, one from further
   keeping what was known; else `KNEE_S`: `FloorMemory.low`, riding a save,
   one without it none low; a wall seen from past 1.1 m was trusted five
-  minutes), cut at
+  minutes) -- at its walk as of the check before its turn
+  (`_remembered(t=)`: floor aging past the window mid-turn refused it), cut at
   what it met, its pelvis kept `STEP_LOW_M` off what it met as by its knees'
   memory -- ⚠ THE POINTS THAT COUNTED AS THE WALK WAS JUDGED, held for it
   (`_Room(keep=)`: read afresh, one turning old mid-walk let it on) and laid

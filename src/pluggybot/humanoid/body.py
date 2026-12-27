@@ -1771,6 +1771,9 @@ class HumanoidBody(Body):
       at = (at[0] + wa, at[1] + wl)
     net = None
     back_in = False
+    # ...and when its memory judged the walks before its turn: each walk asks
+    # it as of then (log entry 328)
+    judged = float(self._d.time)
     if walks and mi.sensors != "lidar":
       if not mi.net:
         # ...nor, with no LIDAR (#837), a walk whose way lies past what a look
@@ -1824,7 +1827,7 @@ class HumanoidBody(Body):
         # ...each walk reading every scan the step has taken, its hand-over's
         # and its turn's included: standing still, the LIDAR takes none
         why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0,
-                                                         back_in=back_in)
+                                                         back_in=back_in, judged=judged)
         if stuck is not None:
           # ...under way by its own windows, before the step's below: a walk
           # that got nowhere is never judged pressed (#766's review)
@@ -1966,7 +1969,7 @@ class HumanoidBody(Body):
       pulses, settle = pulses + 1, TURN_SETTLE_S
     return why
 
-  def _walk_routine(self, ahead, left, over, by_legs, since, back_in=False):
+  def _walk_routine(self, ahead, left, over, by_legs, since, back_in=False, judged=None):
     """One straight walk of a step, its legs the walker's: "stepped" once
     what its legs reckon it has walked (`by_legs`), and its speed times
     `STEP_STOP_S`, reach its length; "blocked" where it gets nowhere in a
@@ -1974,8 +1977,9 @@ class HumanoidBody(Body):
     (`_kept_off`, judged where its stride's carry would take it, off the
     scans taken since `since`, the step's start); else what `over` says.
     With no LIDAR a way its look did not see is "blocked" too, unless the
-    step goes back the way it came in (`back_in`, `_back_the_way_in`).
-    Returns (why, how it kept off, or None, and how it got nowhere, or None:
+    step goes back the way it came in (`back_in`, `_back_the_way_in`); one
+    past what a look sees asks its memory as of `judged`, the time its step
+    judged it before its turn (`_past_look`). Returns (why, how it kept off, or None, and how it got nowhere, or None:
     under `m` m along its way in a window of `s` s, `underWay` once an earlier
     window had passed -- what its legs counted, never why, #751)."""
     mi, dt = self.mission, self._m.opt.timestep
@@ -1996,7 +2000,7 @@ class HumanoidBody(Body):
       # judged (`_Room`)
       keep = {} if not back_in and abs(math.atan2(uy, ux)) > STEP_VIEW_RAD else None
       unseen = (None if back_in else {"by": "unseen", "m": 0.0} if not mi.look_folded
-                else self._remembered(ux, uy, walk, keep=keep) if keep is not None
+                else self._remembered(ux, uy, walk, keep=keep, t=judged) if keep is not None
                 else self._unseen(ux, uy, walk + STEP_WALL_M))
       if unseen is not None:
         # ...said as what is true here: its turn, or an oblique step's first
@@ -2055,19 +2059,22 @@ class HumanoidBody(Body):
     m = unseen_along(pic, mi.head_origin(), ux, uy, reach, half)
     return None if m is None else {"by": "unseen", "m": m}
 
-  def _remembered(self, ux, uy, walk, origin=None, pelvis=(0.0, 0.0), keep=None):
+  def _remembered(self, ux, uy, walk, origin=None, pelvis=(0.0, 0.0), keep=None, t=None):
     """With no LIDAR (#837): None where its memory of the floor (`seen_before`)
     holds its way (`ux`, `uy`, its stance's frame) out to where its walk
     would stop, `walk` m on, from its head and its pelvis -- or from `origin`
     and `pelvis`, its level frame -- else how it was kept, as `_unseen` says
     it. A hand that held as the step began and holds nothing now forgets the
     floor first (`lost_grip`: its lift dropped what it held). Into `keep`,
-    where given, what its walk keeps off (`seen_before`)."""
+    where given, what its walk keeps off (`seen_before`). As of time `t`,
+    where given, else now: a walk asks as of the judgement before its turn
+    (log entry 328: the turn took seconds, and floor that aged past
+    `FLOOR_FREE_S` meanwhile refused the walk its judgement had let go)."""
     mi = self.mission
     if any(not self.gripped(side) for side in self._step_grips):
       self.lost_grip()
     m = seen_before(mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, walk,
-                    mi.pose, mi.odo.corrected, float(self._d.time), pelvis, keep=keep)
+                    mi.pose, mi.odo.corrected, float(self._d.time) if t is None else t, pelvis, keep=keep)
     return None if m is None else {"by": "unseen", "m": m}
 
   def _past_look(self, walks, turn: float, remember: bool = True) -> bool:
