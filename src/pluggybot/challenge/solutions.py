@@ -239,7 +239,9 @@ TABLE_LAY_STEP = ("  a = 0.15\n", "  a = m + 0.155\n")
 
 def _table_job() -> tuple[str, str]:
   """The table job's reference: the walk to its place (`TABLE_APPROACH`),
-  searching round the address its offer gives, then the table check's own
+  searching round the address its offer gives, its feet squared after its
+  `face` (`_squared`; the pass's, the shelf's and the clear's walks there,
+  off the same text, are not), then the table check's own
   procedure (`hands_check.TABLE`)."""
   from pluggybot.activity import dishware as dw
   from pluggybot.evaluation import counter as ct
@@ -251,9 +253,10 @@ def _table_job() -> tuple[str, str]:
   # and the look from 0.3 m further out
   ahead = ct.CARD_IN + ct.TABLE_GAP - dw.CARD[1] - dw.FILM
   assert hands_check.TABLE.count(TABLE_LAY_STEP[0]) == 1
-  return (TABLE_APPROACH % {"ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4),
-                            "back": round(ahead + 0.3, 4), "wider": WIDER, "nearer": NEARER,
-                            "facing": FACING},
+  walk = TABLE_APPROACH % {"ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4),
+                           "back": round(ahead + 0.3, 4), "wider": WIDER, "nearer": NEARER,
+                           "facing": FACING}
+  return (_squared(walk),
           hands_check.TABLE.replace(*TABLE_LAY_STEP))
 
 

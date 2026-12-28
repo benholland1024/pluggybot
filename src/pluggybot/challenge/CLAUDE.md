@@ -120,7 +120,9 @@ reference is `evaluation/CLAUDE.md`'s.
   left of the card's line the fork's posture flips), and a step walks in whole
   strides, so the walk steps out what it leaves across the card's line off two
   looks, squares itself by its own reckoning past 1.5 deg, and the lay carries
-  what it read through its step's own turn; ⚠ the cup's reach is aimed inside
+  what it read through its step's own turn; ⚠ its walk squares its feet after
+  its `face`, as the drawer's does (`_squared`), the pass's, the shelf's and
+  the clear's walks off the same `TABLE_APPROACH` never; ⚠ the cup's reach is aimed inside
   the band its shallow posture holds, a pull carrying it the last of the way; ⚠
   the left arm lifts 9 cm before its way home (at 6 a hand nearer the table
   struck its edge going home). On draws nothing was tuned on, 46 of 64 (the 24

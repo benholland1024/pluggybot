@@ -125,12 +125,12 @@ def test_the_clear_reference_is_a_library_the_served_language_takes():
 def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
   """The table cleared's walk to its place is the table's (`TABLE[0]`) but
   its last step ahead, taken in two where it is over 0.45 m, as the pass's
-  walk takes it: a step goes 0.5 m at most, and asked 0.504-0.525 m (#757's
+  walk takes it, and the table's feet squared (`SQUARE`, the table's alone): a step goes 0.5 m at most, and asked 0.504-0.525 m (#757's
   rounds 1 and 5, 3 flights of 64) the step was refused, its turn left
   unread, and the walk's next line ended the run before the clear began.
   The served table reference's own walk is left as it is."""
   from pluggybot.challenge import solutions
-  walk, table = solutions.CLEAR[0], solutions.TABLE[0]
+  walk, table = solutions.CLEAR[0], solutions.TABLE[0].replace(solutions.SQUARE % "0.785", "")
   split = ("  if x > 0.45:\n    if not step(x / 2, 0):\n      pass\n"
            "    h = h + read(\"step.turn\")\n    x = x / 2\n  if not step(x, 0):\n    pass\n")
   assert walk.count(split) == 1
@@ -2274,7 +2274,7 @@ def _squares(monkeypatch, source, off, went=()):
   return turns, after[0]
 
 
-@pytest.mark.parametrize("job", ["DRAWER"])
+@pytest.mark.parametrize("job", ["DRAWER", "TABLE"])
 def test_a_squared_walk_turns_its_feet_to_face_s_target(monkeypatch, job):
   """`face` closes on the pelvis, the feet 3-12 deg right of its target (#837):
   the job's walk turns them by the target less `stance.heading`, read afresh:
@@ -2303,3 +2303,17 @@ def test_only_the_jobs_named_square_their_feet():
   square = solutions.SQUARE % "f + 3.14159 - 6.28318 * (f > 0)"
   assert _hash(solutions.DRAWER[0].replace(square, "")) == "c137660cf95e"
   assert solutions.DRAWER[0].count(square) == 1
+
+
+def test_the_table_s_walk_alone_squares_its_feet_of_those_off_its_text():
+  """The table's walk is `TABLE_APPROACH` with its feet squared (#837); the
+  pass's and the kitchen shelf's walks to the place and the clear's, off the
+  same text, stay as they were, character for character."""
+  from pluggybot.challenge import solutions
+  place = {name: _hash(next(p for p in solutions.LIBRARY[name] if p.startswith("def to_place(")))
+           for name in ("set_table_pass", "set_table_shelf")}
+  assert place == {"set_table_pass": "aecf2634d068", "set_table_shelf": "aecf2634d068"}
+  assert _hash(solutions.CLEAR[0]) == "f356f0ccc8e7"
+  square = solutions.SQUARE % "0.785"
+  assert solutions.TABLE[0].count(square) == 1
+  assert _hash(solutions.TABLE[0].replace(square, "")) == "57fd94dee77f"
