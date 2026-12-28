@@ -270,6 +270,9 @@ def child(cfg: dict, trace_path: Path) -> None:
 
     from pluggybot import lifecycle
     kw = {"sensors": cfg["sensors"]}
+    if cfg.get("d435", "part") != "part":
+      from pluggybot.perception.depth import PRESETS
+      kw["d435"] = PRESETS[cfg["d435"]]
     if cfg.get("eye"):
       # ...and its colour cameras drawn by the site's eye at that address
       # (`perception.eye_frames`), every delivery hashed below
@@ -650,6 +653,9 @@ def main() -> int:
                   help="--pair: sim s from a death to the stand-up")
   ap.add_argument("--sensors", choices=("lidar", "cameras"), default="lidar",
                   help="#837: the stack every robot flies on (`navigator.SENSORS`)")
+  ap.add_argument("--d435", choices=("part", "datasheet", "datasheet-", "noise"), default="part",
+                  help="#837, with --sensors cameras: the depth cameras' error (`perception.depth.PRESETS`); "
+                       "past the part's, the walls' heading learns the unit's bias, which rides a save too")
   ap.add_argument("--eye", default=None, metavar="URL",
                   help="#837, with --sensors cameras: the colour cameras drawn by the site's eye "
                        "(`eye.js --frames`) at URL, every delivery's pixels hashed")
@@ -693,6 +699,10 @@ def main() -> int:
          "batteryFraction": args.battery_fraction}
   if args.sensors != "lidar":
     cfg["sensors"] = args.sensors
+  if args.d435 != "part":
+    if args.sensors == "lidar":
+      ap.error("--d435 is for --sensors cameras")
+    cfg["d435"] = args.d435
   if args.eye:
     if args.sensors == "lidar":
       ap.error("--eye draws for --sensors cameras")

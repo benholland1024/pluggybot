@@ -347,7 +347,11 @@ def _leg_end(me, rec, maps: dict, i: int, t0: float, result, words: str) -> None
                   words=words, trueAt=[round(tx, 3), round(ty, 3)])
   maps[f"grid_{i}"] = me.body.grid.grid.astype(np.float32).copy()
   maps[f"plan_{i}"] = np.asarray(me.body.mission._planning_grid(), dtype=np.float32).copy()
-  rec.trace.write(e="counts", i=i, counts=dict(me.body.match_counts))
+  # ...and its camera's bias as its walls tell it, where it asks (`WallHeading.unit_bias`)
+  heading = me.body.mission.walls
+  told = heading.unit_bias if heading is not None else None
+  rec.trace.write(e="counts", i=i, counts=dict(me.body.match_counts),
+                  **({} if told is None else {"unitBias": [round(v, 5) for v in told]}))
 
 
 class Events:

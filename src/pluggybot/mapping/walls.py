@@ -23,7 +23,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from pluggybot.perception.depth import NOISE_K
+from pluggybot.perception.depth import NOISE_K, SHEET_BIAS_K
 
 #: The band a face is read in, m over the floor: over skirting and what
 #: lies on the floor, under the top of the D435's view a metre out.
@@ -114,6 +114,23 @@ FIX_SD_RAD = math.radians(1.0)
 HELD_RAD = 1e-9
 #: The axes before any wall: unknown on the quarter turn, 1 sigma, rad.
 AXES_SD_RAD = math.radians(45.0)
+# THE UNIT'S OWN BIAS (`WallHeading(unit=True)`, C101; SimNotes, "The D435's
+# bias, learnt from the walls"): a reading z + b z^2 turns a wall seen off
+# to one side, and by how much hangs on where it is seen, so walls seen at
+# several offsets tell b from a heading's error.
+#: ...before any wall, 1 sigma, 1/m: the sheet bounds it either way at two
+#: of these; its sign is told by nothing...
+PRIOR_UNIT = SHEET_BIAS_K / 2
+#: ...and one run's error counted once in this many frames (5 s of them):
+#: frames of one wall share it. Counted every frame, the estimate's sd fell
+#: to 0.0001 while it stood 0.0004-0.0022 off (three flights replayed).
+RUN_FRAMES = 25.0
+#: ...and none of them while the robot stands where it last learnt of it: it
+#: learns again once it has walked this far (m; a frame's walk is 0.06-0.1)
+#: or turned this far. The heading hold is no word of a rest: it begins 30 s
+#: after a stop, and never with a hand out.
+VIEW_M = 0.05
+VIEW_RAD = math.radians(2.0)
 #: Where the eye stands over the floor when its caller does not say, m.
 EYE_Z_M = 1.26
 
@@ -128,12 +145,15 @@ class Faces(NamedTuple):
   """A frame's vertical faces (`faces`): the middles of its face cells
   (m, 2), each cell's noise across the floor (m, 2: the part's sigma along
   its rays, horizontal, as a vector along them), and the points the cells
-  hold (k, 2), which cell each is in, and each one's noise likewise."""
+  hold (k, 2), which cell each is in, and each one's noise likewise; and
+  where each point goes for a unit of the camera's bias, across the floor
+  (k, 2, m per 1/m: `faces`' `axis`), or None where nobody asked."""
   cells: np.ndarray
   cray: np.ndarray
   pts: np.ndarray
   of: np.ndarray
   ray: np.ndarray
+  bow: np.ndarray | None = None
 
   def __len__(self) -> int:
     return len(self.cells)
@@ -145,7 +165,8 @@ class Run(NamedTuple):
   off its line (RMS) and how much of that the part's noise leaves over
   (`excess`), how far it bows (the sagitta) and that bow's standard error,
   m, its cells, its middle in the frame, and its direction's standard
-  deviation from its own fit, rad."""
+  deviation from its own fit, rad; and how far a unit of the camera's bias
+  turns it, rad per 1/m, off its own points (`Faces.bow`)."""
   angle: float
   length: float
   rms: float
@@ -155,16 +176,19 @@ class Run(NamedTuple):
   excess: float = 0.0
   sag_se: float = 0.0
   sd: float = 0.0
+  lean: float = 0.0
 
 
 def faces(points: np.ndarray, eye=(0.0, 0.0, EYE_Z_M), noise_k: float = NOISE_K,
-          noise_frac: float = 0.0) -> Faces:
+          noise_frac: float = 0.0, axis=None) -> Faces:
   """The floor cells a levelled frame's points (n, 3: forward, left, up
   over the floor) stand up in by `FACE_RISE_M` or more, within
   `FACE_RANGE_M` of the eye (`eye`: forward, left, up): the frame's vertical
   faces, with the part's noise along each ray (`noise_k` t^2 + `noise_frac`
   t at t m, `perception.depth`'s model -- its bound: off the axis a ray's
-  is less)."""
+  is less). `axis`: the way the camera looks, in the same frame, where its
+  bias is to be learnt (`Faces.bow`: a point moves along its ray by its
+  axial depth squared, times the bias)."""
   none = Faces(np.zeros((0, 2)), np.zeros((0, 2)), np.zeros((0, 2)), np.zeros(0, np.int64), np.zeros((0, 2)))
   if not len(points):
     return none
@@ -197,8 +221,12 @@ def faces(points: np.ndarray, eye=(0.0, 0.0, EYE_Z_M), noise_k: float = NOISE_K,
   idx = np.full(len(uniq), -1, np.int64)
   idx[up] = np.arange(int(up.sum()))
   keep = up[inv]
+  bow = None
+  if axis is not None:
+    axial = (dx * float(axis[0]) + dy * float(axis[1]) + dz * float(axis[2]))[keep]
+    bow = np.stack([dx[keep] * axial, dy[keep] * axial], axis=1)
   return Faces(np.stack([cx[up], cy[up]], axis=1), np.stack([rx[up], ry[up]], axis=1),
-               p[keep, :2].copy(), idx[inv[keep]], ray[keep])
+               p[keep, :2].copy(), idx[inv[keep]], ray[keep], bow)
 
 
 def _fit(xy: np.ndarray):
@@ -241,6 +269,16 @@ def _fit(xy: np.ndarray):
     ang -= math.pi
   mid = (float(m[0] + c * 0.5 * (u.max() + u.min())), float(m[1] + s * 0.5 * (u.max() + u.min())))
   return ang, rms, sag, length, mid, sag_se, sd, v
+
+
+def _lean(xy: np.ndarray, bow: np.ndarray, a: float) -> float:
+  """How far a unit of the camera's bias turns the line at `a` through these
+  points, rad per 1/m: the slope along it of what the bias moves them
+  across it."""
+  c, s = math.cos(a), math.sin(a)
+  u = (xy[:, 0] - xy[:, 0].mean()) * c + (xy[:, 1] - xy[:, 1].mean()) * s
+  spread = float(np.sum(u * u))
+  return float(np.sum(u * (bow[:, 1] * c - bow[:, 0] * s))) / spread if spread > 0 else 0.0
 
 
 def _band(f: Faces, idx: np.ndarray, a: float) -> np.ndarray:
@@ -298,7 +336,8 @@ def runs(f: Faces) -> list[Run]:
       # ...and what the part's noise explains of the points' scatter across it
       across = -f.ray[mine, 0] * math.sin(ang) + f.ray[mine, 1] * math.cos(ang)
       excess = math.sqrt(max(0.0, float(np.mean(v * v)) - float(np.mean(across * across))))
-      out.append(Run(ang, length, rms, sag, len(cells), mid, excess, sag_se, sd))
+      lean = 0.0 if f.bow is None else _lean(pts, f.bow[mine], ang)
+      out.append(Run(ang, length, rms, sag, len(cells), mid, excess, sag_se, sd, lean))
     left = left[~on]
   return out
 
@@ -353,12 +392,18 @@ class WallHeading:
   walls, seen after more time and more turning, the gyro's own offset and
   scale, so the gyro carries the heading the better between walls. Each
   frame's error is turned out of the belief (and `e` with it). What a
-  stand-up and a true death forget is `forget`'s."""
+  stand-up and a true death forget is `forget`'s.
 
-  def __init__(self) -> None:
-    #: (alpha, e, b, s) and their covariance.
-    self.x = np.zeros(4)
-    self.P = np.diag([AXES_SD_RAD ** 2, 0.0, PRIOR_BIAS ** 2, PRIOR_SCALE ** 2])
+  `unit`: a fifth number, the depth camera's own bias (`PRIOR_UNIT`, 1/m),
+  which each run reads through its `lean` beside the heading's error: asked
+  only where the stack is told a camera noisier than the part's
+  (`HumanoidMission`). One wall at one offset cannot tell the two apart,
+  and leaves it where it was."""
+
+  def __init__(self, unit: bool = False) -> None:
+    #: (alpha, e, b, s), and with `unit` the camera's bias; their covariance.
+    self.x = np.zeros(5 if unit else 4)
+    self.P = np.diag([AXES_SD_RAD ** 2, 0.0, PRIOR_BIAS ** 2, PRIOR_SCALE ** 2, PRIOR_UNIT ** 2][:len(self.x)])
     #: When the heading was last known from outside, s (None: never).
     self.known_t: float | None = None
     #: The heading after the last frame's turn, and when, (rad, s): the
@@ -371,6 +416,8 @@ class WallHeading:
     #: The frames refused `off_axis` since a wall was last taken, each with
     #: what its walls said against the prediction, (t, rad): `DOUBT_S`.
     self.doubts: list[tuple[float, float]] = []
+    #: With `unit`: where the robot last learnt of the bias (x, y, heading).
+    self.unit_at: tuple[float, float, float] | None = None
     #: The heading hold's offset (`imu.HeadingHold.bias`, rad/s) as the last
     #: frame found it (None: not yet): the model's offset is what it leaves.
     self.hold_bias: float | None = None
@@ -379,6 +426,12 @@ class WallHeading:
   def axis(self) -> float | None:
     """The axes' direction in the world, rad, or None before a wall."""
     return float(self.x[0]) if self.taught else None
+
+  @property
+  def unit_bias(self) -> tuple[float, float] | None:
+    """The depth camera's bias as its walls tell it and its standard
+    deviation, 1/m; None where it is not asked for."""
+    return None if len(self.x) < 5 else (float(self.x[4]), math.sqrt(max(float(self.P[4, 4]), 0.0)))
 
   def known(self, t: float, heading: float, sd: float = KNOWN_SD_RAD) -> None:
     """The heading was just set from outside to `heading`, within `sd`."""
@@ -416,6 +469,7 @@ class WallHeading:
       self.P[2, :] = 0.0
       self.P[:, 2] = 0.0
       self.P[2, 2] = pb
+      self._doubt_unit()
       return False
     k = self.P[:, 1] / S
     self.x = self.x + k * innov
@@ -431,7 +485,8 @@ class WallHeading:
   def forget(self, parts: bool = False) -> None:
     """The building's axes forgotten (a stand-up, a true death: knowledge of
     the world, gone with the map), and with `parts` (a true death: a new
-    robot) the gyro's offset and scale too, back to the datasheet's."""
+    robot) the gyro's offset and scale too, and the camera's bias, back to the
+    datasheets'."""
     self.taught = False
     self.doubts = []
     self.x[0] = 0.0
@@ -443,6 +498,9 @@ class WallHeading:
       self.P[2:, :] = 0.0
       self.P[:, 2:] = 0.0
       self.P[2, 2], self.P[3, 3] = PRIOR_BIAS ** 2, PRIOR_SCALE ** 2
+      if len(self.x) > 4:
+        self.P[4, 4] = PRIOR_UNIT ** 2
+        self.unit_at = None
       self.hold_bias = None               # ...what the hold leaves, from the next frame
 
   def held(self, bias: float) -> None:
@@ -466,7 +524,7 @@ class WallHeading:
     dt = max(0.0, t - self.last[1])
     # ...a heading the hold kept still turned by nothing but its rounding
     dtau = dt if abs(dth) > HELD_RAD else 0.0
-    F = np.eye(4)
+    F = np.eye(len(self.x))
     F[1, 2], F[1, 3] = dtau, dth
     self.x = np.einsum("ij,j->i", F, self.x)
     self.P = _mul(_mul(F, self.P), F.T)
@@ -474,22 +532,39 @@ class WallHeading:
     self.P[3, 3] += WALK_SCALE ** 2 * dt
     self.last = (heading, t)
 
-  def gate(self) -> float:
-    """How far a run may lie off what the axes and the model predict, rad."""
-    sd = math.sqrt(self.P[0, 0] + 2 * self.P[0, 1] + self.P[1, 1] + RUN_SD_RAD ** 2)
+  def gate(self, lean: float = 0.0) -> float:
+    """How far a run may lie off what the axes and the model predict, rad:
+    wider by what is not known of the camera's bias, for a run it leans."""
+    var = self.P[0, 0] + 2 * self.P[0, 1] + self.P[1, 1] + RUN_SD_RAD ** 2
+    if len(self.x) > 4:
+      var += 2 * lean * (self.P[0, 4] + self.P[1, 4]) + lean * lean * self.P[4, 4]
+    sd = math.sqrt(max(var, 0.0))
     return min(max(3.0 * sd, GATE_MIN_RAD), GATE_MAX_RAD)
 
-  def see(self, f: Faces, heading: float, t: float) -> Seen:
+  def see(self, f: Faces, heading: float, t: float, at: tuple[float, float] | None = None) -> Seen:
     """One levelled frame's faces (`faces`), the believed heading and the
-    time: the turn to believe and why."""
+    time: the turn to believe and why. `at`: where the robot believes it
+    stands, m, for what it learns of its camera (None: a new place each
+    frame)."""
     found = runs(f)
+    unit = len(self.x) > 4
+    share = RUN_FRAMES if unit else 1.0
     if self.known_t is None:
       return self._said(Seen("no_axes", 0.0, None, GATE_MAX_RAD, tuple(judge(r, None) for r in found)))
+    # ...a robot that stands sees one view again and again, its camera's
+    # fixed pattern with it: nothing more is learnt of the camera there
+    was = self.unit_at
+    still = (unit and at is not None and was is not None and math.hypot(at[0] - was[0], at[1] - was[1]) < VIEW_M
+             and abs(math.remainder(heading - was[2], math.tau)) < VIEW_RAD)
     self._predict(heading, t)
     gate = self.gate() if self.taught else GATE_MAX_RAD
     verdicts = [judge(r, None) for r in found]
     # ...each wall's direction against the axes as predicted, and its weight
     base = float(self.x[0] + self.x[1]) if self.taught else None
+    if unit:
+      # ...as the camera's bias, as known before this frame, turned it
+      found = [r._replace(angle=r.angle - r.lean * float(self.x[4])) for r in found]
+    b0 = float(self.x[4]) if unit else 0.0
     cand, wide = [], []
     for n, (r, v) in enumerate(zip(found, verdicts)):
       if v != "wall":
@@ -497,7 +572,7 @@ class WallHeading:
       o = heading + r.angle
       ref = base if base is not None else heading + found[next(i for i, w in enumerate(verdicts) if w == "wall")].angle
       y = wrap_quarter(o - ref)
-      if self.taught and abs(y) > gate:
+      if self.taught and abs(y) > (self.gate(r.lean) if unit else gate):
         verdicts[n] = "off_axis"
         wide.append(y)
         continue
@@ -505,7 +580,11 @@ class WallHeading:
     # ...and walls that disagree with each other: one of them is none
     for a in range(len(cand)):
       for b in range(a + 1, len(cand)):
-        if abs(wrap_quarter(cand[a][2] - cand[b][2])) > max(DISAGREE_MIN_RAD, 3.0 * math.sqrt(cand[a][3] + cand[b][3])):
+        var = cand[a][3] + cand[b][3]
+        if unit:
+          # ...by more than what is not known of the camera's bias parts them
+          var += (found[cand[a][0]].lean - found[cand[b][0]].lean) ** 2 * float(self.P[4, 4])
+        if abs(wrap_quarter(cand[a][2] - cand[b][2])) > max(DISAGREE_MIN_RAD, 3.0 * math.sqrt(var)):
           for n, *_ in cand:
             verdicts[n] = "disagree"
           cand = []
@@ -528,10 +607,18 @@ class WallHeading:
         self.taught = True
       y = wrap_quarter(o - self.x[0] - self.x[1])
       h = np.array([1.0, 1.0, 0.0, 0.0])
+      if unit:
+        y = wrap_quarter(y - found[n].lean * (float(self.x[4]) - b0))
+        h = np.append(h, found[n].lean)
       ph = np.einsum("ij,j->i", self.P, h)
-      k = ph / (float(h @ ph) + R)
+      S = float(h @ ph) + share * R
+      k = ph / S
+      if still:
+        k[4] = 0.0
+        self.P = self.P - np.outer(k, ph) - np.outer(ph, k) + S * np.outer(k, k)
+      else:
+        self.P = self.P - np.outer(k, ph)
       self.x = self.x + k * y
-      self.P = self.P - np.outer(k, ph)
       self.x[0] = wrap_quarter(self.x[0])
       took = max(took, found[n].length)
     verdicts = tuple(verdicts)
@@ -543,6 +630,8 @@ class WallHeading:
         self.doubts = []
       return self._said(Seen(why, 0.0, None, gate, verdicts))
     self.doubts = []
+    if unit and at is not None and not still:
+      self.unit_at = (float(at[0]), float(at[1]), float(heading - self.x[1]))
     err = float(self.x[1])
     # ...the error turned out of the belief, and out of the model with it
     self.x[1] = 0.0
@@ -576,8 +665,19 @@ class WallHeading:
     self.P[1:3, :] = 0.0
     self.P[:, 1:3] = 0.0
     self.P[1, 1], self.P[2, 2] = pe, pb
+    self._doubt_unit()
     self.doubts = []
     self.counts["doubted"] = self.counts.get("doubted", 0) + 1
+
+  def _doubt_unit(self) -> None:
+    """The camera's bias as unsure as before any wall, its value kept: held
+    sure, a wrong one would turn every wall after it and stay. What was read
+    through it (the axes) stays tied to it, and moves with it when the walls
+    say it again."""
+    if len(self.x) > 4 and self.P[4, 4] < PRIOR_UNIT ** 2:
+      g = self.P[:, 4] / max(float(self.P[4, 4]), 1e-18)
+      self.P = self.P + (PRIOR_UNIT ** 2 - float(self.P[4, 4])) * np.outer(g, g)
+      self.unit_at = None
 
   def _said(self, seen: Seen) -> Seen:
     self.counts[seen.why] = self.counts.get(seen.why, 0) + 1
@@ -587,17 +687,24 @@ class WallHeading:
     return {"x": self.x.tolist(), "P": self.P.tolist(), "knownT": self.known_t,
             "last": None if self.last is None else list(self.last), "taught": self.taught,
             "counts": dict(self.counts), "doubts": [list(d) for d in self.doubts],
-            "holdBias": self.hold_bias}
+            "holdBias": self.hold_bias,
+            **({} if len(self.x) < 5 else {"unitAt": None if self.unit_at is None else list(self.unit_at)})}
 
   def restore_kept(self, state: dict) -> None:
-    fresh = WallHeading()
-    self.x = np.array(state.get("x", fresh.x), dtype=float)
-    self.P = np.array(state.get("P", fresh.P), dtype=float)
+    fresh = WallHeading(unit=len(self.x) > 4)
+    x, P = np.array(state.get("x", fresh.x), dtype=float), np.array(state.get("P", fresh.P), dtype=float)
+    # ...what a save of the other kind (with or without the camera's bias)
+    # holds of this one, the rest a new robot's
+    n = min(len(x), len(fresh.x))
+    self.x, self.P = fresh.x, fresh.P
+    self.x[:n], self.P[:n, :n] = x[:n], P[:n, :n]
     self.known_t = state.get("knownT")
     last = state.get("last")
     self.last = None if last is None else (float(last[0]), float(last[1]))
     self.taught = bool(state.get("taught", False))
     self.counts = dict(state.get("counts", {}))
     self.doubts = [(float(d[0]), float(d[1])) for d in state.get("doubts", [])]
+    at = state.get("unitAt")
+    self.unit_at = None if at is None else tuple(float(v) for v in at)
     hold = state.get("holdBias")
     self.hold_bias = None if hold is None else float(hold)

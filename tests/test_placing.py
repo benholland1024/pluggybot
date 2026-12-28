@@ -444,7 +444,7 @@ def test_a_walls_turn_while_the_window_is_open_turns_its_points(mi, monkeypatch)
   x, y, th = mi.pose
   mi.placing = placing.Window(mi.grid, (x - 1.0, y), placing.TYPICAL_HALF_M, 0.0, 0.0)   # opened 1 m back
   mi.placing.points = np.array([[x + 2.0, y]])
-  monkeypatch.setattr(mi, "walls", NS(held=lambda bias: None,
+  monkeypatch.setattr(mi, "walls", NS(held=lambda bias: None, unit_bias=None,
                                       see=lambda *a: NS(turn=0.02, gate=0.0, length=1.0)))
   monkeypatch.setattr(hmission.walls, "faces", lambda *a, **kw: None)
   mi._walls_turn(np.zeros((0, 3)))
