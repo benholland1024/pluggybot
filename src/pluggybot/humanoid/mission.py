@@ -1224,7 +1224,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: With no LIDAR (#837), the building's axes and the heading its D435's
     #: walls hold (`walls.WallHeading`, `_walls_turn`); None under the LIDAR,
     #: whose matcher holds it.
-    self.walls = walls.WallHeading() if sensors != "lidar" else None
+    self.walls = walls.WallHeading(unit=self.d435.told > depth.NOISE_K) if sensors != "lidar" else None
     #: ...and up from a fall, its D435's frames fitted to the map the fall
     #: left before any is laid in (`mapping.placing`, `_open_placing`): the
     #: window, while one is open; what its IMU read as the fall was counted
@@ -3011,7 +3011,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     pos, _ = cam.mount.pose(self.waist_read() if cam.mount.joints else None)
     ez = float((self.stand.trunk.attitude.level() @ pos)[2]) + float(self.odo.sm.d.qpos[2])
     self.walls.held(self.odo.hold.bias)
-    seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k), th, float(self._frame_t))
+    axis = None if self.walls.unit_bias is None else self._eye_axis()[1]
+    seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k, axis=axis), th, float(self._frame_t), (x, y))
     if seen.turn:
       self.odo.correct(x, y, th + seen.turn)
       if self.placing is not None:

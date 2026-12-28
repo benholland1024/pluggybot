@@ -14,6 +14,7 @@ from pluggybot.body import STUB_WORLD
 from pluggybot.evaluation import attempts as at
 from pluggybot.evaluation import counter as ct
 from pluggybot.evaluation import hands_check as hc
+from pluggybot.perception.depth import PRESETS
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -39,7 +40,7 @@ def test_solve_flies_each_draw_on_the_stack_it_is_told(monkeypatch, argv, stack)
   monkeypatch.setattr(sys, "argv", ["solve.py", "--feature", "drawer", "--from", "tour", "--n", "3",
                                     *argv])
   solve.main()
-  assert [s[-2:] for s in got["specs"]] == [stack] * 3
+  assert [s[-3:] for s in got["specs"]] == [(*stack, "part")] * 3
   asked = {}
 
   def spec(path, **kw):
@@ -77,17 +78,18 @@ def test_a_set_out_is_built_on_the_stack_its_builder_names(monkeypatch, grader):
   and by default as before: `set_out` itself, the LIDAR's."""
   asked = []
 
-  def world(so, policy=None, noise=None, head="lidar", sensors=None):
-    asked.append((head, sensors))
+  def world(so, policy=None, noise=None, head="lidar", sensors=None, d435=None):
+    asked.append((head, sensors, d435))
     raise _Built
   monkeypatch.setattr(ct, "world", world)
   task = at.Task(chest=0, body="humanoid", mount="counter", grader=grader)
   assert at.builder() is at.set_out
   for build in (at.builder(), at.builder(head="cameras", sensors="cameras"),
-                at.builder("robot", sensors="cameras")):
+                at.builder("robot", sensors="cameras"), at.builder(d435=PRESETS["datasheet"])):
     with pytest.raises(_Built):
       build(task)
-  assert asked == [("lidar", None), ("cameras", "cameras"), ("lidar", "cameras")]
+  assert asked == [("lidar", None, None), ("cameras", "cameras", None), ("lidar", "cameras", None),
+                   ("lidar", None, PRESETS["datasheet"])]
 
 
 def test_the_check_flies_each_set_out_on_the_stack_it_is_told(monkeypatch):
@@ -99,16 +101,19 @@ def test_the_check_flies_each_set_out_on_the_stack_it_is_told(monkeypatch):
   monkeypatch.setattr(hands_check, "build", lambda: {"commit": "abc1234", "dirty": False})
   todo = []
   monkeypatch.setattr(hands_check, "run_pool", lambda fly, jobs, n: todo.extend(jobs) or [])
+  hands_check.main(["--job", "drawer", "--set-outs", "0", "--head", "cameras", "--d435", "noise"])
+  assert todo.pop()[2]["d435"] == "noise" and not todo
   hands_check.main(["--job", "drawer,place", "--set-outs", "0-1", "--head", "cameras"])
   assert {(j[2]["head"], j[2]["sensors"]) for j in todo} == {("cameras", "cameras")} and len(todo) == 4
   flown = []
   with monkeypatch.context() as m:
-    m.setattr(hc, "fly", lambda name, k, info=None, noise=None, head="lidar", sensors=None:
-              flown.append((head, sensors)) or {})
+    m.setattr(hc, "fly", lambda name, k, info=None, noise=None, head="lidar", sensors=None, d435="part":
+              flown.append((head, sensors, d435)) or {})
     hands_check.fly(todo[0])
-  assert flown == [("cameras", "cameras")]
+    hands_check.fly((*todo[0][:2], {**todo[0][2], "d435": "noise"}, None))
+  assert flown == [("cameras", "cameras", "part"), ("cameras", "cameras", "noise")]
   built = []
-  monkeypatch.setattr(at, "builder", lambda noise=None, head="lidar", sensors=None:
+  monkeypatch.setattr(at, "builder", lambda noise=None, head="lidar", sensors=None, d435=None:
                       built.append((head, sensors)))
   monkeypatch.setattr(at, "attempt", lambda *a, **kw: {"run": {"commit": "abc1234"}})
   assert hc.fly("drawer", 0, head="cameras", sensors="cameras")["run"] == {

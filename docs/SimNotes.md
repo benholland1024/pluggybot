@@ -17999,6 +17999,51 @@ robot's numbers in every trace's first row (`d435`), the preset's first unit
 the flier's. The camera map's wall floor follows the told figure
 (`wall_floor`); the part's rows, and `bias+`'s and `bias-`'s, are as before.
 
+## The D435's bias, learnt from the walls (issue #837, lane C, C101)
+
+At the sheet's error the camera robot's belief stood 0.19 m off at a walk's
+end (median, three-lap chains, draws 0-3) against 0.13-0.14 m at the part's
+and at the sheet's noise alone: the unit's BIAS does it, either sign. A
+reading z + b z^2 moves a point along its ray by its depth squared, so a
+straight wall seen off to one side stays straight and TURNS (0.3-0.8 degrees
+at b = 0.01 and an offset of 0.6-2 m, B55), and the heading from the walls
+took that turn: 0.45-0.48 degrees RMS over a one-lap chain, and 0.26-0.28
+with the true bias taken out of the same walls offline.
+
+How far a unit of bias turns a run is read off the run's own points
+(`walls.Run.lean`: the slope along it of what the bias moves them across
+it), and it hangs on where the wall is seen, where a heading's error turns
+every wall alike. So walls at several offsets tell the two apart, and the
+bias is a fifth number of `WallHeading`'s filter (`unit=True`): its prior
+the sheet's bound as two sigma, its sign told by nothing. ⚠ One run's error
+is counted once in `RUN_FRAMES` (25: 5 s of frames), since frames of one wall
+share it: counted every frame, the estimate's own sd fell to 0.0001 while it
+stood 0.0004-0.0022 off. A floor on its variance instead made it wander.
+A robot that stands learns nothing more of it (the camera's fixed pattern is
+in every frame of one view): it learns again 5 cm or 2 degrees on, never by
+the heading hold, which begins 30 s after a stop. A wall may lie further off
+the axes, or off another wall, by what is not yet known of the bias. ⚠ Held
+sure, a wrong bias would turn every wall after it and outlive a stand-up: a
+doubt of the axes opens it again, and what was read through it (the axes)
+stays tied to it and moves with it. Two walls that part do NOT open it: a
+face 2 degrees askew beside a wall parts from it as a wrong bias would, and
+with a rule that opened it for that the heading ended 0.9 degrees off (0.03
+without); over 20 replays with a wrong bias put in sure the rule never fired.
+So one held sure and wrong is put right only by such a doubt, a refused
+station fix, or slowly by the walls; no recorded flight came to it by itself.
+
+Replayed over recorded flights (chain a, one lap; bias true -> read at the
+end): -0.010 -> -0.0110, +0.010 -> +0.0094, -0.010 -> -0.0114, 0 -> -0.0003;
+the heading's RMS error 0.48 -> 0.25, 0.45 -> 0.19, and with no bias 0.12 ->
+0.11 degrees. The robot that stood facing one wall the whole flight learnt
+nothing and said so (its sd stayed wide). A replay moves no robot: what the
+walks gain is not said here.
+
+It is asked only where the stack is told a camera noisier than the part's
+(`HumanoidMission.walls`), so nothing at the part's figure changes. It
+corrects the walls' HEADING alone: the depth itself, and what the map and
+the hands read of it, keep the bias.
+
 ## The unplug's step back with no LIDAR (issue #837, lane B, B56-B57)
 
 The camera robot touched its own station as it left in 4 and 3 of 9
