@@ -3791,7 +3791,9 @@ and grip, and the clock, once a command of its arm's -- and on the first
 reading past its number asks `Body.stop_hand`, which stops the move where
 it is (`Reach.halt`): a carry or a pull through the stop its patience
 already used (`Reach.stop`: held where the hand IS), a reach on its line in
-as one stopped on its way (`blocked`), a reach walking out in joint space
+as one stopped on its way (`blocked`; its hand still waiting at its
+pre-grasp for the posture its look chose, the body in the posture it had got
+to as well), a reach walking out in joint space
 at its joints' command and the body in the posture it had got to, out at
 the grip they put it at. Until a move is under way, the stop answers no
 and the guard reads again at its rate: a reach's first steps wait out a

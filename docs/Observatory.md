@@ -10,6 +10,25 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A reach stopped as its hand waits holds the body too (`loop-d-halt`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello or verdict changes.
+
+**The change** (`Reach.halt`). A `reach` brings its hand to a point short of
+its goal, looks again, and may have the body take a better posture while the
+hand waits. Stopped on its `until` reading during that wait, the hand was held
+and the posture stayed asked, so the body went on into it and carried the held
+arm along: 8.1, 2.1 and 8.2 cm in three checkout reaches stopped 4.4, 4.9 and
+5.4 s in. The body now holds the posture it had got to, as it already did for
+a reach stopped on its way out, and the hand ends within 1 cm of where it
+stopped.
+
+**How it is read**: in the 16 exports up to 12-27 the robots gave 32 of 1,726
+`reach` calls a stop condition, all on a hand's own force; 19 of those ran to
+their end. The log does not say which the reading stopped, nor whether the
+hand was waiting, so no count of the live effect exists on either side of this
+period. The geometry, the maps and the pace do not move.
+
 ### The checkout's register counts from the job's take (#764) — opens when this PR is deployed
 
 **What the robots read moves**, a draft for Ben: the prompt `09cdc758…`

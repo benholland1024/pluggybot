@@ -2453,7 +2453,10 @@ class Reach:
     condition): a carry or a pull where the hand IS, as its own stops hold
     it (`stop`, its report saying `why`); a hand on its way in, or holding
     with its goal moved (`move_goal`), where its command is, as one stopped
-    on its way is (`blocked`); an arm on its way out to its pre-grasp where
+    on its way is (`blocked`) -- ⚠ and, its hand waiting there while the
+    body takes the posture its look chose (`looking`), the body in the
+    posture it has got to: left asked, it went on and carried the held arm
+    8 cm; an arm on its way out to its pre-grasp where
     its joints are commanded, and the body in the posture it has got to --
     out there, its goal and its command the grip they put it at, so it may
     be carried on or withdrawn as any hand that is out. ⚠ THE POSTURE TOO:
@@ -2467,6 +2470,8 @@ class Reach:
       self.stop(side, why)
       return True
     if phase in ("approach", "pull"):
+      if self.looking[side]:
+        self.hold_posture(*self.posture_now())
       self.phase[side], self.looking[side] = "blocked", False
       return True
     if phase != "move":
