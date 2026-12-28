@@ -17892,8 +17892,9 @@ build before, which flew lies and drop to the same rows):
 - **The first walk home after the first kept fix** took 179 s and 69 m
   (medians) where drop took 109 s and the LIDAR 101 (39 m). The kept map
   holds the house from the morning, its west door open, and none of the
-  strip south of it nor the rooms west of it; the planner prices unseen
-  ground at twice known floor (`UNKNOWN_COST`), so from the park its
+  strip south of it nor the rooms west of it; the planner priced unseen
+  ground at twice known floor in every flight of this section (it is four
+  times now: "The price of unseen floor with no LIDAR"), so from the park its
   cheapest plan crosses unseen ground to the west door, 26 m on paper. The
   walls that close that way appear 3 m at a time, each new plan takes the
   next unseen way west, and the robot goes round the west and north sides.
@@ -17978,14 +17979,14 @@ plan crossed the facility's south wall at x 18.4, y -5.9, where the map held
 no wall and kept floor lay on both sides of it: the morning had laid the
 wall in 6 of the 10 draws and the fix forgot it, in 2 the morning's floor
 lay over it and the fix kept that floor, and in 2 it had not been seen. To
-the planner a wall forgotten between two kept floors is a gap that costs
-little more than floor (unknown ground at twice floor, for a few cells).
+the planner a wall forgotten between two kept floors is a gap that cost
+little more than floor (unknown ground at twice floor then, for a few cells).
 All ten walked to the wall at (17-18, -4) and saw it; six then went east
 along it to x 22-23. Nine turned back north to the lab's west door and
 took the true way, walking 56-69 m where drop's walks took 39; in draw 11
 the robot came back to that door, found no route (14 of the true way's
 lattice cells cut), and stopped 24.9 m short of the shop. Drop holds no floor south of the
-facility, so that corner costs twice floor all the way, and all ten of its
+facility, so that corner cost twice floor all the way, and all ten of its
 plans took the true way over floor seen since the fix; lies keeps the wall,
 and nine of its ten went the true way. Floor trades lies' cut doors for
 these gaps: a wall forgotten and not seen again reads as a way through
@@ -18040,6 +18041,14 @@ where the robot has a way it knows.
 prices a walk as the planner does reads the robot's own: the nearest station,
 a search's viewpoints, how long a walk to a guessed place is given (longer
 over unseen floor), and whether a find's stand-in is a detour.
+
+Read off 198 maps saved at the legs' ends of nine of those flights, at 2 and
+at 4 (walked on paper as above, at 0.4 m/s): the walk to the charger runs past
+its budget (6 s a metre of the straight line, 90 s at least) from 11 of them
+at 4, from 19 at 2; the station chosen differs at 8, and the walk to 4's is the
+shorter each time (24 m against 37 to 66); a guessed place's walk is given over
+half as long again in 112 of 990 cases, and the same in 682; whether a stand-in
+is a detour changed for none of 375 points by a wall; a plan took no longer.
 
 ## The D435 at its datasheet's error (issue #837, lane B, B52)
 

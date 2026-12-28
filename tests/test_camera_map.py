@@ -548,23 +548,26 @@ def test_on_a_diagonal_the_short_ray_frees_no_corner_of_the_unsure_points_cell(m
   assert g.grid[cy, cx] == 4.0
 
 
-@pytest.mark.parametrize("sensors, knows_the_way", [("cameras", True), ("lidar", False)])
-def test_a_known_way_two_and_a_half_times_the_short_cut_is_taken_with_no_lidar_alone(sensors, knows_the_way):
-  """THE PRICE (#837): 7.5 m of floor it has seen, round three sides, against
-  3 m straight across, nothing seen between. With no LIDAR it walks the way
-  it knows: a wall's unseen end 3 m on cost it a walk round the house. The
-  LIDAR's robot tries the short cut, as it always has."""
+@pytest.mark.parametrize("sensors, times, known", [
+  ("cameras", 2.5, True), ("cameras", 3.5, True), ("lidar", 2.5, False)])
+def test_a_known_way_longer_than_the_short_cut_is_taken_with_no_lidar_alone(sensors, times, known):
+  """THE PRICE (#837): floor it has seen, round three sides, `times` as long
+  as the 3 m straight across, nothing seen between. With no LIDAR it walks
+  the way it knows: a wall's unseen end 3 m on cost it a walk round the
+  house, and at 3 a way 3.5 times as long still lost. The LIDAR's robot tries
+  the short cut, as it always has."""
   m = _body(sensors=sensors).mission
   g = m.grid
   g.grid[...] = 0.0
   x, y, _ = m.pose
+  up = 1.5 * (times - 1.0)
 
   def seen(x0, x1, y0, y1):
     (cx0, cy0), (cx1, cy1) = g.world_to_cell(x0, y0), g.world_to_cell(x1, y1)
     g.grid[cy0:cy1 + 1, cx0:cx1 + 1] = 2 * FREE_THRESH
-  seen(x - 0.1, x + 0.1, y - 0.1, y + 2.35)
-  seen(x + 2.9, x + 3.1, y - 0.1, y + 2.35)
-  seen(x - 0.1, x + 3.1, y + 2.15, y + 2.35)
+  seen(x - 0.1, x + 0.1, y - 0.1, y + up + 0.1)
+  seen(x + 2.9, x + 3.1, y - 0.1, y + up + 0.1)
+  seen(x - 0.1, x + 3.1, y + up - 0.1, y + up + 0.1)
   way = m._plan_optimistic(x + 3.0, y)
   assert way is not None and math.dist(way[-1], (x + 3.0, y)) < 0.1
-  assert (max(wy for _, wy in way) > y + 2.0) == knows_the_way
+  assert (max(wy for _, wy in way) > y + up - 0.3) == known
