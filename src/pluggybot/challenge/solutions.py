@@ -2002,6 +2002,10 @@ def _clear_approach() -> str:
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
 #: for its swing against one 25 s old -- the job's minutes carry those 108 s.
+#: ⚠ THE SECOND PLATE AND THE CUP ARE TAKEN FROM 9.5 AND 4.5 CM TO THEIR LEFT,
+#: a step's `STEP_LOW_M` off the bin at every draw (`test_solutions`): from 5
+#: and 0 cm the stands lay 0.16-0.21 m off its wall, and a leg touched it in
+#: 9 of 20 flights (SimNotes, "The clear's stands off the bin").
 #: ⚠ A CAN'S DESCENT REFUSED IS TAKEN AGAIN FROM A STEP 7 CM RIGHT
 #: (`trash`): with the can 0.31-0.35 m right of the stance the arm reached
 #: no further down from any posture held, and a retry there failed alike.
@@ -2340,20 +2344,20 @@ CLEAR_RUN = '''def clear_table():
     else:
       withdraw("left")
   if q * (read("left.held") < 0.5) > 0:
-    at(-0.05 - qy, f)
+    at(-0.095 - qy, f)
     wait(36)
     take(0, qx, qy, 0, f2)
     if read("left.held") > 0.5:
-      carry(-0.05 - qy - 0.08 + ty)
+      carry(-0.095 - qy - 0.08 + ty)
       put(3, 0.03, -0.03, tx, ty, f)
     else:
       withdraw("left")
   if read("left.held") < 0.5:
-    at(-uy, f)
+    at(-0.045 - uy, f)
     wait(36)
     take(2, ux, uy, uz - 0.015, f)
     if read("left.held") > 0.5:
-      carry(-uy - 0.08 + ty)
+      carry(-0.045 - uy - 0.08 + ty)
       put(2, -0.10, 0.075, tx, ty, f)
     else:
       withdraw("left")
