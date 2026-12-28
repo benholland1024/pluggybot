@@ -196,6 +196,14 @@ PRESETS = {u.name: u for u in (
   _sheet("untold", True, SHEET_BIAS_K, told=False),
 )}
 
+
+def preset_of(first: Unit, second: Unit | None = None) -> str | None:
+  """The preset whose units these are, the first robot's and, in a pair, the
+  second's: what a header says was BUILT. None: no preset's."""
+  return next((u.name for u in PRESETS.values()
+               if u.first == first and second in (None, u.second)), None)
+
+
 #: One empty cloud, shared: a frame with no peer in it allocates nothing.
 _NO_POINTS = np.zeros((0, 3))
 _NO_GEOMS = np.zeros(0, dtype=np.int32)

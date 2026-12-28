@@ -77,6 +77,12 @@ pair, `home_humanoid_pair` (`home_quad_pair` until #559's stage 4).
 No bump: the fields are new and optional, and the default's header is
 today's.
 
+**`build.d435`**, on the same terms: the error the robots' depth cameras were
+simulated with (`--d435` / `$PLUGGY_D435`), `datasheet` or `datasheet-`.
+⚠ **ABSENT for the part as built**, so a stream without it says that, or a
+sim older than the field. The site reads the fields of `build` it names and
+drops the rest, this one among them, until it takes it up.
+
 ### 0.21.0, additive: a kind offered, and the shop's checkout in the served house (pluggybot #764's stage 1)
 
 The served house's rotation offers one more kind (Ben's word of
