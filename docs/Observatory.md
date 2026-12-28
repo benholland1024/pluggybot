@@ -10,6 +10,26 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The checkout's register counts from the job's take (#764) — opens when this PR is deployed
+
+**What the robots read moves**, a draft for Ben: the prompt `09cdc758…`
+(78,354 characters, 17 sections) becomes `58cb0ab4…` (78,414), in one phrase
+of one reading, `register.lines`: "one for each time its scanner read a code
+since the items were set out" now ends "since the job there was taken, or
+since the items were set out while nobody has taken it". Other merges before
+the release move the sha again. The session host's hello does not move.
+
+**The change** (`HubLifecycle.sale_since`; Challenges.md §15). The grade counts
+a product's reads from the job's take, and the register counted every read
+since the set-out: a product scanned while the job was on offer showed its
+robot a line the grade does not count. Both count from the take now, by either
+robot. The grade does not move, nor does the wire's flag `lines`, which counts
+from the set-out still: where the two part, a code was read before the take.
+
+**How it is read**: a `check_out` whose frames show `lines` above 0 at its
+claim is one where it matters; before this period such a robot read that line
+as its own. The geometry, the maps and the pace do not move.
+
 ### A day's first lines written before its first look round (`loop-d-untold`) — opens when this PR is deployed
 
 **What the robots read** keeps its words. A restart that could not put a robot
