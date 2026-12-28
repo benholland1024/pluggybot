@@ -2172,7 +2172,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                               felt=None if self.head is None else self.head.feel,
                               ground_at=None if self.head is None else self.head.ground_at,
                               clock=lambda: float(data.time), settled=self._settled,
-                              exact=self.sensors != "lidar")
+                              exact=True)  # PROBE of #838: forced on under the LIDAR too, never merged
     self.odo.correct(x, y, yaw)
     self.legs = "stand"
     # ...its heading known where it boots or is stood up: the walls' gate
