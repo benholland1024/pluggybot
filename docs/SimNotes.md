@@ -17910,8 +17910,9 @@ wall, floor's walk to the shop took 105 s.
 floor alone and forgets its walls (`floor`, the default); a switch keeps it
 as it lies or drops it as under the LIDAR. The LIDAR's stack drops it
 whatever the switch says. With the floor kept, the walks after a charge
-are quicker than drop's if not as quick as lies', but a walk past a wall forgotten between kept floors can
-plan through it until it sees the wall. Nothing explores by itself after a
+are quicker than drop's if not as quick as lies', but a walk past a wall
+forgotten between kept floors can plan through it until it sees the wall
+("The price of unseen floor with no LIDAR", below). Nothing explores by itself after a
 floor fix (`floorExplored` stays true); a decided `explore` finds a
 frontier at every forgotten wall and walks to them, each laid again as it
 is seen, where drop left the whole house frontier.
