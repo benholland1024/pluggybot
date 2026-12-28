@@ -575,8 +575,9 @@ Prices and lead times read 2026-10-16, the charging lines 2026-10-30 (the catalo
 - **The depth error a camera robot is simulated and judged at: our estimate
   of the part (k = 0.0036, about a third of the sheet's bound, no bias) or
   the datasheet's bounds** ("The depth camera", above). No unit has been
-  measured. `serve.py` has no option for it: whatever is served flies
-  the first.
+  measured. `serve.py` serves the first unless `--d435` / `$PLUGGY_D435`
+  names our datasheet setting (`datasheet`, or `datasheet-` with the two
+  robots' signs exchanged; docs/Webserver.md).
 - **The colour pair itself**: two B0445 with LN012 lenses in place of the
   Camera Module 3, or the fallback below.
 - **The pair's pitch: 17° or 21.1°.** 21.1° keeps the counter strip
