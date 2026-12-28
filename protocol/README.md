@@ -14,13 +14,15 @@ version, regenerate these fixtures, and re-vendor them in the website repo.
 `tests/test_telemetry.py` fails if the committed fixtures drift from the
 committed world or the committed version.
 
-**Regenerating the fixtures.** One scene per world and one recording a
-pair, the served pair's the site's default; a replayer picks its scene off
-the header's `model`. The humanoids' house, served since #559's stage 4:
+**Regenerating the fixtures.** One scene per world and one recording, the
+served pair's, the site's default (the camera head's worlds have scenes and
+no recording); a replayer picks its scene off the header's `model`. The humanoids' house, served since #559's stage 4:
 
 ```sh
 MUJOCO_GL=egl uv run python -m pluggybot.telemetry.scene --world home_humanoid
 MUJOCO_GL=egl uv run python -m pluggybot.telemetry.scene --world home_humanoid --pair
+MUJOCO_GL=egl uv run python -m pluggybot.telemetry.scene --world home_humanoid --head cameras
+MUJOCO_GL=egl uv run python -m pluggybot.telemetry.scene --world home_humanoid --pair --head cameras
 MUJOCO_GL=osmesa uv run python scripts/two_robots.py --world home_humanoid --fast --pack demo \
   --near-field --errands none,none --battery 0.38,0.62 --max-sim-time 600 \
   --record protocol/telemetry.home_humanoid_pair.jsonl.gz
@@ -69,9 +71,10 @@ pair, `home_humanoid_pair` (`home_quad_pair` until #559's stage 4).
   `home_humanoid_cameras_pair` (`home_humanoid_cameras` for one robot;
   `telemetry.scene.head_model_name`). The robots' body lists are the camera
   head's (no `lidar_mount`), so the LIDAR head's scene would not match them.
-  ⚠ The site's staging vendors no such scene: a served camera-head world
-  cannot be drawn until the deploy stage vendors it
-  (`python -m pluggybot.telemetry.scene --world home_humanoid --pair --head cameras`).
+  Both scenes are fixtures here, `scene.home_humanoid_cameras.json` and
+  `scene.home_humanoid_cameras_pair.json`. ⚠ The site draws such a world only
+  from copies of its own: vendor them before a camera head is served, and
+  again whenever they change.
   The cameras' senses on the LIDAR's head keep `home_humanoid_pair`.
 
 No bump: the fields are new and optional, and the default's header is
@@ -1097,8 +1100,8 @@ only record of it was the box's log. One event type is new:
   History, pluggybot #697) and `matching` (its map taking every scan
   again for `navigator.MATCHED_TELL_S`, 5 sim s, told too); `walls` (a
   robot with no LIDAR, pluggybot #837: the walls its depth camera sees
-  turned its heading by `WALLS_TOLD_RAD`, 1 degree, or more; never
-  deployed so far).
+  turned its heading by `WALLS_TOLD_RAD`, 1 degree, or more; only on a stream
+  whose `build.sensors` is `cameras`).
   Every row: `pose` (where the robot IS -- the sim's own check, as a
   death's `at.pose`), `believed` (after the event), `errorM` and
   `headingDeg` (the belief less the truth); an event's `before`. Beside
@@ -3706,6 +3709,8 @@ against the body census.
 | `textures/*.png` | The AprilTag textures, decoded from the compiled model | (the scene command) |
 | `parts.json` | The **parts list** (issue #185): what the humanoid is made of (#507), each part with its number, source, mass, price, status and the sim constants it FEEDS — every feed value read off the compiled body when the file is built — and the bill it totals. Not on the wire; vendored for the website's parts page. `schema` versions it, not `protocolVersion` | `uv run python -m pluggybot.humanoid.bill` |
 | `scene.home_humanoid_pair.json` | The home world with the HUMANOID pair (#559): what `serve.py --pair` streams | `uv run python -m pluggybot.telemetry.scene --world home_humanoid --pair` |
+| `scene.home_humanoid_cameras.json` | The home world with ONE humanoid wearing the camera head (#837): two colour cameras in the LIDAR's place, all else as in `scene.home_humanoid.json` | `uv run python -m pluggybot.telemetry.scene --world home_humanoid --head cameras` |
+| `scene.home_humanoid_cameras_pair.json` | The same with the pair: what `serve.py --pair --head cameras` streams. No recording is made of it | `uv run python -m pluggybot.telemetry.scene --world home_humanoid --pair --head cameras` |
 | `telemetry.home_humanoid_pair.jsonl.gz` | The deployed period's shape: no offers, no upkeep; the first robot, started low, walks to its station, plugs itself in and charges while the second explores, then the second charges -- both maps and near fields | `MUJOCO_GL=osmesa uv run python scripts/two_robots.py --world home_humanoid --fast --pack demo --near-field --errands none,none --battery 0.38,0.62 --max-sim-time 600 --record protocol/telemetry.home_humanoid_pair.jsonl.gz` |
 | `scene.home_humanoid_counter.json` | A world of one's own (pluggybot #530): the house, the HUMANOID where the counter's set-out starts it, the counter and chest 0 on it (`evaluation.counter`), its `head` camera named -- never the served world | `MUJOCO_GL=egl uv run python scripts/attempts.py --body humanoid --record ...` (writes it beside the recording) |
 | `telemetry.home_humanoid_counter.jsonl.gz` | The reference's attempt at chest 0 (`evaluation.opener`), streamed as a person's session streams one: the scene after the header, the robot's senses (`readouts`, `depth`), and ONE `attempt` at the end, which passed | `MUJOCO_GL=egl uv run python scripts/attempts.py --body humanoid --record protocol/telemetry.home_humanoid_counter.jsonl.gz` |

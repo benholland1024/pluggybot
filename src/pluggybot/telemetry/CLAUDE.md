@@ -49,9 +49,11 @@ this file loads). The site reads all of it: a change here is a two-repo event.
 - **Protocol fixtures are GENERATED** (`protocol/`; a replayer picks its
   scene off the `model` header): the scenes of the SERVED pair's house,
   `home_humanoid` and `home_humanoid_pair` (#559's stage 4; + tag textures,
-  and each station's rope as a `cables` entry), `uv run python -m
-  pluggybot.telemetry.scene --world home_humanoid [--pair]` -- rerun after
-  changing ANY geometry in that world -- and the pair's recording,
+  and each station's rope as a `cables` entry), and the same two with the
+  camera head on (`home_humanoid_cameras`, `home_humanoid_cameras_pair`,
+  #837), `uv run python -m pluggybot.telemetry.scene --world home_humanoid
+  [--pair] [--head cameras]` -- all four rerun after changing ANY geometry in
+  that world -- and the pair's recording,
   `MUJOCO_GL=osmesa scripts/two_robots.py --world home_humanoid --fast --pack
   demo --near-field --errands none,none --battery 0.38,0.62 --max-sim-time
   600 --record protocol/telemetry.home_humanoid_pair.jsonl.gz` (the first

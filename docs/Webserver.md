@@ -231,8 +231,8 @@ LIDAR's head, as served; a camera head named alone flies on its cameras,
 the cameras' senses alone keep the LIDAR's head, and a camera head fed by
 the LIDAR or a name nobody built is refused at start. The header's `build`
 says `sensors` and `head` only off the LIDAR's, and under the camera head
-the stream names that head's scene (`home_humanoid_cameras_pair`), which
-the site does not vendor yet. A save of the other stack restores as a
+the stream names that head's scene (`home_humanoid_cameras_pair`, a fixture
+in `protocol/`), which the site draws only from a copy of its own. A save of the other stack restores as a
 changed world does (`continuation.SENSES_CHANGED`); one of the other head,
 by its fingerprint.
 
