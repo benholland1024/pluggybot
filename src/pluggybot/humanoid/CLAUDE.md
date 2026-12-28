@@ -361,7 +361,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ A body takes a posture with its hand closed on what a procedure's pull
   pulls no faster than its balance allows (#763, `reach.ROOM_LOW_M`,
   `ROOM_SPAN_M`, `ROOM_REST_M`, `Reach._take_pace`; "A posture taken with the
-  hand closed on a lid"; IT WIDENS #699 ABOVE AND WAITS ON BEN'S WORD): all
+  hand closed on a lid"; IT WIDENS #699 ABOVE, ON BEN'S WORD OF 12-21): all
   three ramps, height, pitch and waist, at (room - 3 cm) / 4 cm of their rates,
   the room how far inside its soles' edge its own centre of mass, its speed and
   its hand's own force leave its balance (never a contact), until that hand lets
