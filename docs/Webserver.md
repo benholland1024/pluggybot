@@ -355,6 +355,17 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   (below). The day routine opens without
   moving: no start pose, no spin. History says "the world restarted; I
   carried on from (x, y) with the pack at N%".
+- **What a day says comes before its first step.** Where a robot is not put
+  back (the three refusals below, a fresh start), the day opens with a look
+  round, one turn of 6.3 s. Its History lines, its survival and unminded
+  clocks, its jobs and its errands come BEFORE that look (`_day_routine`). A
+  stop inside the look saves the world, and the next start carries on from
+  it: said after the look, "could not put me back where I was" was never
+  said, and the robot read "I carried on" over a map that was gone; and a
+  start-over's clocks, 0 until the look was over, had its first death check
+  kill a robot `unminded` in it. ⚠ So the served process waits for the site's
+  first connection before the day (`serve.await_site`, 6 s at most, a stop
+  ending it): what is queued before the stream opens is drained.
 - **The last step is stepped again** (`continuation.replay`, #420). A running
   world's forward pass (its contacts, positions and sensors) is the one its
   last step began with, a step behind its `qpos`, and everything between two

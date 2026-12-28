@@ -690,6 +690,7 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
 
   # The world kept, on the seam after every other hook (issue #345).
   keeper = keep_world([life], args.world_state, snap, opened.start_overs)
+  await_site(publisher, keeper)
   # ⚠ SEEDED LAST, after every hook above is attached: `offer` emits its
   # `task_offered` immediately, so seeding earlier drops those lines on the
   # floor -- see the note in `lifecycle.run_demo`. Only when nothing is
@@ -890,6 +891,7 @@ def serve_pair(args, flags: dict, rung, origin, watchdog) -> str | None:
     first.body.step_hooks.append(pacer.step_hook)
   attach_mode_stream(first, sinks, pacer=pacer, accepts=built_to_hear)
   keeper = keep_world(lives, args.world_state, snap, opened.start_overs)
+  await_site(publisher, keeper)
   maker = first.producer
   if maker is not None and snap is None and not tasks.open_tasks():
     maker.seed(t=opened.t or 0.0, pack_wh=first.fundable_wh)
@@ -929,6 +931,30 @@ def open_world(path, world: str) -> "continuation.Loaded":
              if opened.start_over_t is not None else "at t=0")
     print(f"world state: starting from the start {clock} -- {opened.why}")
   return opened
+
+
+#: Wall seconds the day waits for the site's first connection (`await_site`):
+#: what the look round a day may open with used to give it.
+SITE_WAIT_S = 6.0
+
+
+def await_site(publisher, keeper=None, seconds: float = SITE_WAIT_S) -> bool:
+  """Wait for the stream to open before the day speaks; did it? What a
+  publisher queued before its connection is drained as stale, and a day says
+  its first lines before its first step: a connection refused once, as at a
+  deploy, lost each row sent once (`constitution_changed`, the jobs taken up
+  again). ⚠ Bounded, and over at once where a stop is asked: the sim runs
+  with nobody listening, and Docker kills 10 s after its SIGTERM."""
+  deadline = time.monotonic() + seconds
+  while publisher.connections == 0 and time.monotonic() < deadline:
+    if keeper is not None and keeper.stop_requested:
+      return False
+    time.sleep(0.05)
+  if publisher.connections > 0:
+    return True
+  print(f"the site has not answered in {seconds:g} s: the day starts without it "
+        f"({publisher.last_error})")
+  return False
 
 
 def keep_world(lives, path, snap=None, start_overs=None):

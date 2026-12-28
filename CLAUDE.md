@@ -460,7 +460,9 @@ name you change, and read the rules it finds.
   save of another `MAP_EPOCH` (bumped when the kept maps are found laid wrong
   or laid by a rule no longer the map's; `MAPS_DROPPED` says the newest
   bump's reason); a save restored `MAX_RESUMES` (3) times without a new one
-  is not trusted. ⚠ A save read and refused is a start-over at its own clock
+  is not trusted. ⚠ What a day says, its clocks, its jobs and its errands come
+  before its first look round: a stop in the look saves the world, and what
+  was not said by then never is. ⚠ A save read and refused is a start-over at its own clock
   (#594, Ben's call; `Loaded.start_over_t`, `continuation.start_over`): the
   world from its XML built at the save's `t` and nothing else of it, its
   board on that clock (`TaskBoard(start_over_t=)`), its budget and the

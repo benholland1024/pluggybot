@@ -830,6 +830,203 @@ def test_a_changed_world_keeps_the_pack_and_the_clock_but_not_the_bodies(tmp_pat
              in ln for ln in _history(back))
 
 
+# ---- what a day says comes before its first step --------------------------------
+
+#: The line a changed world's restart writes, and an ordinary one's.
+NOT_PUT_BACK = "could not put me back where I was (the world itself changed"
+CARRIED_ON = "the world restarted; I carried on from"
+
+
+def _changed(snap: continuation.Snapshot, to: str = "another-world"):
+  snap.meta["fingerprint"] = to
+  return snap
+
+
+def _in_look(life, hook, after_s: float = 1.0) -> None:
+  """The look round the day starts with is a 5 s hold on the stub, and
+  `hook` is called once, `after_s` into the day."""
+  life.body.look_around_routine = lambda: life.body.hold_routine(5.0)
+  t0, due = float(life.data.time), [hook]
+  life.body.step_hooks.append(
+    lambda: due and float(life.data.time) >= t0 + after_s and due.pop()())
+
+
+def _stopped_in_its_first_look(life, day, path, after_s: float = 1.0) -> continuation.Snapshot:
+  """The day driven into its first look and a stop asked there, as a
+  deploy's SIGTERM is: the save its run's end leaves."""
+  keeper = continuation.Keeper([life], path, every_s=1e9)
+  t0 = float(life.data.time)
+  _in_look(life, lambda: keeper.request_stop("SIGTERM"), after_s)
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    life.body.run(day)
+  assert float(life.data.time) < t0 + 2.0, "stopped inside the look"
+  assert keeper.finish()
+  return continuation.read(path)
+
+
+def _count(lines: list[str], words: str) -> int:
+  return sum(words in ln for ln in lines)
+
+
+@pytest.mark.parametrize("after_s", [0.0, 1.0], ids=["its first step", "a second in"])
+def test_a_robot_not_put_back_is_told_so_though_its_first_look_was_stopped(tmp_path, after_s):
+  """A world that changed drops the robot's map and puts it at its start
+  pose, and History said why only after the look round such a day begins
+  with. Stopped inside that look, the world is saved as it stands and the
+  next start finds nothing changed: it said "I carried on", and the robot
+  never heard that its map was gone, nor which errand was cut short."""
+  life = _stub(tmp_path)
+  life._errand_now = SimpleNamespace(name="lap", task_id="")
+  second = _stub(tmp_path)
+  day = _restored(second, _changed(_saved(life, tmp_path)))
+  snap = _stopped_in_its_first_look(second, day, tmp_path / "second.npz", after_s)
+  third = _stub(tmp_path)
+  _prelude(third, snap)
+  assert _count(_history(second), NOT_PUT_BACK) == 1, _history(second)
+  assert _count(_history(second), "the restart cut short lap") == 1, _history(second)
+  assert _count(_history(third), CARRIED_ON) == 1, _history(third)
+  assert _count(_history(third), "cut short") == 0, _history(third)
+  # ...and the stopped look had set no explore's end: a whole budget from here
+  assert snap.robot(third.root)[0]["exploreDeadline"] is None
+  assert third.explore_deadline == pytest.approx(snap.t + 90.0)
+
+
+def test_a_world_changed_again_says_so_again(tmp_path):
+  """...and a second change under the stopped look's save is one more line,
+  each start's its own."""
+  second = _stub(tmp_path)
+  day = _restored(second, _changed(_saved(_stub(tmp_path), tmp_path)))
+  snap = _stopped_in_its_first_look(second, day, tmp_path / "second.npz")
+  third = _stub(tmp_path)
+  _prelude(third, _changed(snap, "a-third-world"))
+  assert [_count(_history(life), NOT_PUT_BACK) for life in (second, third)] == [1, 1]
+
+
+def test_a_stop_while_paused_in_the_first_look_has_told_the_robot(tmp_path):
+  """...and one asked in a pause that began in the look (#594)."""
+  life = _stub(tmp_path)
+  day = _restored(life, _changed(_saved(_stub(tmp_path), tmp_path)))
+  path = tmp_path / "second.npz"
+  keeper = continuation.Keeper([life], path, every_s=1e9)
+  _in_look(life, lambda: None)
+  _stopped_while_paused(life, keeper, tmp_path)
+  with pytest.raises(MissionAborted, match="SIGTERM"):
+    life.body.run(day)
+  assert keeper.finish()
+  assert _count(_history(life), NOT_PUT_BACK) == 1, _history(life)
+
+
+def test_a_crash_in_the_first_look_leaves_the_next_start_to_say_it_again(tmp_path):
+  """...and a crash there saves nothing: the save before it stands, and both
+  starts say what is true of each."""
+  _changed(_saved(_stub(tmp_path), tmp_path))
+  told = []
+  for crash in (True, False):
+    life = _stub(tmp_path)
+    day = _restored(life, _changed(continuation.read(tmp_path / "world.npz")))
+
+    def boom():
+      raise RuntimeError("a crash")
+
+    if crash:
+      _in_look(life, boom)
+      with pytest.raises(RuntimeError, match="a crash"):
+        life.body.run(day)
+    else:
+      _prelude(life, day=day)
+    told.append(_count(_history(life), NOT_PUT_BACK))
+  assert told == [1, 1]
+
+
+def test_a_death_and_a_stand_up_in_the_first_look_come_after_the_restarts_line(tmp_path):
+  """...and what happens in the look is told after it, in the order it
+  happened."""
+  life = _stub(tmp_path, mortal=True, restart_after_s=1.0)
+  day = _restored(life, _changed(_saved(_stub(tmp_path), tmp_path)))
+  _in_look(life, lambda: setattr(life.battery, "energy_wh", 0.0))
+  _prelude(life, day=day)
+  assert len(life.deaths) == 1 and len(life.resets) == 1, "both inside the look"
+  lines = _history(life)
+  [told] = [i for i, ln in enumerate(lines) if NOT_PUT_BACK in ln]
+  [died] = [i for i, ln in enumerate(lines) if "the pack reached zero" in ln]
+  assert told < died, lines
+
+
+def test_a_robot_restored_dead_is_told_the_stand_up_it_waits_for_from_then(tmp_path):
+  """...and the seconds the line gives a dead robot count from its stamp."""
+  dead = _stub(tmp_path, mortal=True, restart_after_s=300.0)
+  dead.home_pose = tuple(world_config(HUMANOID_HOME)["start"])
+  dead.battery.energy_wh = 0.0
+  _hold(dead, 0.5)
+  life = _stub(tmp_path, mortal=True, restart_after_s=300.0)
+  day = _restored(life, _changed(_saved(dead, tmp_path)))
+  _in_look(life, lambda: None)
+  _prelude(life, day=day)
+  assert _count(_history(life), f"{dead.reset_in_s:.0f} s from standing up") == 1, _history(life)
+
+
+@pytest.mark.parametrize("over", [True, False], ids=["a start-over", "a fresh start"])
+def test_a_days_first_line_is_said_though_its_first_look_was_stopped(tmp_path, over):
+  """...and so are "woke up" and a start-over's line (#594): the start after
+  the stopped look carries on, and never said the world had started over."""
+  life = _stub(tmp_path)
+  if over:
+    life.restart_note = "the saved world is 'room_hub', not 'home_humanoid'"
+    life.data.time = START_OVER_T
+  day = _restored(life)
+  if over:
+    continuation.start_over([life], START_OVER_T)
+  _stopped_in_its_first_look(life, day, tmp_path / "second.npz")
+  assert _count(_history(life), "woke up in") == 1, _history(life)
+  assert _count(_history(life), "it started over, and its clock carried on") == over
+
+
+def test_a_start_over_is_not_unminded_in_its_first_look(tmp_path):
+  """⚠ A start-over's clock is the refused save's, and the robot's own were
+  0 until the look was over: past `UNMINDED_AFTER_S` the first death check,
+  inside the look, killed every robot with a list of rules "unminded", a
+  heart each, before its day began."""
+  from pluggybot.lifecycle import UNMINDED_AFTER_S, board_book
+  from pluggybot.mind.overseer import Menu, Overseer
+  from test_overseer import FakeClient
+  menu = Menu.for_world(HUMANOID_HOME, board_book(HUMANOID_HOME))
+  life = _stub(tmp_path, mortal=True, overseer=Overseer(
+    menu, client=FakeClient(), origin="unseeded"))
+  assert life.event_map is not None and START_OVER_T > UNMINDED_AFTER_S
+  life.data.time = START_OVER_T
+  day = _restored(life)
+  continuation.start_over([life], START_OVER_T)
+  _in_look(life, lambda: None)
+  _prelude(life, day=day)
+  assert life.deaths == []
+  assert life.survival_since == START_OVER_T
+
+
+def test_a_pair_stopped_in_its_first_look_has_told_both_robots(tmp_path):
+  """...and the served pair's: every robot's day runs to its first command
+  before the world steps, so no stop finds one told and the other not."""
+  from pluggybot.body import StubBody
+  from pluggybot.pair import run_pair
+  from pluggybot.robot import SECOND
+
+  def pair():
+    model, data = StubBody.world()
+    return [stub_life(body=StubBody(model, data), robot_name="Luca"),
+            stub_life(body=StubBody(model, data, handle=SECOND), robot_name="Rowan")]
+
+  old = pair()
+  path = tmp_path / "world.npz"
+  continuation.write(continuation.capture(old, old[0].world_fingerprint), path)
+  lives = pair()
+  keeper = continuation.Keeper(lives, path, every_s=1e9)
+  for life in lives:
+    _in_look(life, lambda: None)
+  keeper.request_stop("SIGTERM")                   # honoured at the first step
+  run_pair(lives, resume=_changed(continuation.read(path)))
+  assert keeper.finish()
+  assert [_count(_history(life), NOT_PUT_BACK) for life in lives] == [1, 1]
+
+
 #: The quadrupeds' served pack, Wh (their 12S1P Molicel P45B, `quadruped-final`):
 #: what a save of their house carried, and what one made before packs were
 #: saved with their size is carried on from (`continuation.QUAD_PACK_WH`).

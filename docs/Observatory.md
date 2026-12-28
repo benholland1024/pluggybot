@@ -10,6 +10,24 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A day's first lines written before its first look round (`loop-d-untold`) — opens when this PR is deployed
+
+**What the robots read** keeps its words. A restart that could not put a robot
+back, a start-over and a fresh start write their lines before the look round
+the day opens with, not after it: stamped 6.3 sim s earlier, and written
+though a stop falls inside the look (Webserver.md, "A restart is a
+continuation"). A restart that puts the robots back is unmoved.
+
+**What moves on the record.** On such a start, `mission start` or `mission
+resumed` and the History lines after it come 6.3 s earlier, and on a fresh
+start or a start-over a life's survival clock (`aliveS`) counts the look. The
+places a robot finds in the look are now told after those lines, where they
+came before them, and the pack's percent is read before the look's draw, so it
+may round a point higher. The walk is the same to the bit.
+
+**How it is read**: after a deploy that changes the world, each robot's first
+restart line in History says it could not be put back, and why.
+
 ### A waypoint before a walk's last is passed at the humanoid's turning radius, 0.20 m (#835) — opens when this PR is deployed
 
 **What the robots read** is unmoved: the change is in the drive
