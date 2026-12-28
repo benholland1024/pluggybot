@@ -391,6 +391,21 @@ SENSORS["step.dy"] = Sensor(
 SENSORS["step.turn"] = Sensor(
   "step.turn", lambda life: reported("step", "turn", life),
   "how far you turned in the last `step`, rad (left, +)")
+#: ...and the way the feet face, as the robot believes it (`Body.stance`), in
+#: the heading `face` and `find.facing` are told in: `face` closes on the
+#: pelvis, and the feet a `step`'s turn is counted from stood 3-12 deg off it.
+FEET_SENSORS = ("stance.heading",)
+
+
+def _feet_heading(life) -> float:
+  h = life.body.stance[2]
+  return math.atan2(math.sin(h), math.cos(h))
+
+
+SENSORS["stance.heading"] = Sensor(
+  "stance.heading", _feet_heading,
+  "which way your feet face, rad, in your map, as you believe it: the heading a `step`'s "
+  "`turn` turns from")
 #: ...and where the stance went while the last `reach` and `withdraw` ran
 #: (#746: a posture swivelled Luca's feet 15-26 deg, and nothing it read
 #: said so), as `step.*` say it: in the frame it stood in before, by its

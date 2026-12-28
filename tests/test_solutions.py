@@ -2124,16 +2124,16 @@ def test_the_pass_cup_s_re_set_slides_and_lets_go_where_its_move_ends(monkeypatc
   assert names == ["reach", "pull", "spot", "move_hand", "open_hand"], names
 
 
-def test_the_pass_walk_takes_a_refused_last_step_again_turned_back_by_what_it_turned(monkeypatch):
+def test_the_pass_walk_s_last_step_turns_the_feet_to_face_s_target_and_is_taken_again(monkeypatch):
   """The pass's walk ends on a step in to 0.9 m off the pass's tags
-  (`solutions.PASS_TO`). With no LIDAR that step looks first, and after the
-  walk's `face` the walking policy stood leaning 2.3-3 deg, past the look's
-  level (#837, A80: 22 of 50 refused, 0 of 60 by LIDAR), and `near` then
-  looked from 1.1 m and lost the job (6 of 20 flights). A refused one is
-  taken again, turned back first by what its legs counted it turned
-  (`step.turn`): from the stand its look was level (0 of 595 after a step,
-  0 of 43 after a step's own turn) -- only where its legs counted it walked
-  under 5 cm. One that goes, or walked further, is never taken twice."""
+  (`solutions.PASS_TO`). Its `face` closes on the pelvis, the feet 3-12 deg
+  right of the target, and the fork's tag then lay out of the picture (#837,
+  B83: by camera 12 of 20 passed, 18 with the step turned). So every try of
+  that step turns by `face`'s target less the way its feet face, the short way
+  round, READ AFRESH (a refused step turns them); one refused with its legs
+  counting under 5 cm walked is taken again, three times at most, and one that
+  goes, or walked further, never."""
+  import math
   from types import SimpleNamespace
   from pluggybot.challenge import solutions
   from pluggybot.lifecycle import HUMANOID_HOME, world_facts
@@ -2144,26 +2144,36 @@ def test_the_pass_walk_takes_a_refused_last_step_again_turned_back_by_what_it_tu
   for source in solutions.LIBRARY["set_table_pass"]:
     library.define(solutions._def_name(source), source)
   body = library.entries["to_pass"].procedure.body
-  reads = {"find.x": 23.4, "find.y": -14.7, "step.turn": -0.15, "step.dx": 0.0}
+  reads = {"find.x": 23.4, "find.y": -14.7, "step.dx": 0.0, "stance.heading": 0.0}
   for key in reads:
     monkeypatch.setitem(axes.SENSORS, key, SimpleNamespace(read=lambda life, key=key: reads[key]))
-  # (the first step goes, what its legs counted it walked): a step that walked
-  # part of its way and failed is never taken again (#837's review: a second
-  # 0.20 m stood it 0.75 m off the tags, a stance no flight measured)
-  for goes, walked, twice in ((True, 0.2, False), (False, 0.0, True), (False, 0.049, True),
-                              (False, 0.10, False)):
-    reads["step.dx"] = walked
-    env, steps = {"s": -0.10}, []
+
+  def flown(off, tries, tag68=(23.4, -14.7)):
+    """The turns the walk asks: its feet `off[i]` rad right of the target as
+    try i begins, try i ending as `tries[i]` = (went, metres walked) says;
+    tag 68 found at `tag68`, 69 at (23.4, -13.7)."""
+    env, turns, faced = {"s": -0.10}, [], []
 
     def value(expr):
       return lang._eval(expr, env, SimpleNamespace(), facts)
 
+    def feet():
+      h = faced[-1] - off[min(len(turns), len(off) - 1)]
+      reads["stance.heading"] = math.atan2(math.sin(h), math.cos(h))
+
     def verb(name, args):
+      if name == "find":
+        reads["find.x"], reads["find.y"] = tag68 if value(args["tag"]) == 68 else (23.4, -13.7)
+      if name == "face":
+        faced.append(value(args["heading"]))
+        feet()
       if name != "step":
         return True
-      steps.append(tuple(round(value(args[a]), 6) if a in args else 0.0
-                         for a in ("ahead", "left", "turn")))
-      return goes or len(steps) > 1
+      assert (value(args["ahead"]), value(args["left"]) if "left" in args else 0.0) == (0.2, 0.0)
+      went, reads["step.dx"] = tries[len(turns)]
+      turns.append(round(value(args["turn"]), 6) if "turn" in args else 0.0)
+      feet()
+      return went
 
     def walk(stmts):
       for s in stmts:
@@ -2171,6 +2181,9 @@ def test_the_pass_walk_takes_a_refused_last_step_again_turned_back_by_what_it_tu
           env[s[1]] = value(s[2])
         elif s[0] == "verb":
           assert verb(s[1], s[2]), f"a bare {s[1]} the walk does not follow failed"
+        elif s[0] == "while":
+          while lang._truth(value(s[1])):
+            walk(s[2])
         elif s[0] == "if":
           for cond, then in s[1]:
             if cond[0] == "try":
@@ -2186,5 +2199,13 @@ def test_the_pass_walk_takes_a_refused_last_step_again_turned_back_by_what_it_tu
         elif s[0] != "pass":
           raise AssertionError(f"the walk holds a {s[0]} it does not follow")
     walk(body)
-    assert steps == ([(0.2, 0.0, 0.0), (0.2, 0.0, 0.15)] if twice else [(0.2, 0.0, 0.0)]), \
-      (goes, walked, steps)
+    return faced[-1], turns
+  no, part, yes = (False, 0.0), (False, 0.10), (True, 0.2)
+  assert flown([0.12], [yes])[1] == [0.12]
+  # ...the target by the map's seam and its feet past it: the short way round
+  target, turns = flown([-0.12], [yes], tag68=(23.36, -14.7))
+  assert math.pi - 0.12 < target < math.pi and turns == [-0.12]
+  assert flown([0.12, 0.05, -0.03], [no, (False, 0.049), yes])[1] == [0.12, 0.05, -0.03]
+  assert flown([0.12, 0.05], [no, part])[1] == [0.12, 0.05]
+  assert flown([0.12], [part])[1] == [0.12]
+  assert flown([0.12, 0.05], [no] * 9)[1] == [0.12, 0.05, 0.05, 0.05]

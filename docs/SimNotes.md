@@ -18501,11 +18501,36 @@ none in 43. The pass's reference let the refusal pass, so `near` looked from
 1.1 m off the tags' line, not 0.9: its first look missed in 14 of the 22, and
 its fallback (a turn, a step of 0.12 m) lost 6 of the 20 flights.
 
-What is true now: the reference takes a failed last step again where its
-legs counted it walked under 5 cm (`step.dx`; one that walked part way is not
-taken again, or a second 0.20 m would stand it nearer than any flight
-measured), turned back first by their count of what it turned (`step.turn`),
-from the stand. The body still refuses a step whose every look leans in the walker, in
-any job and in a procedure the mind writes (38 such refusals in `all-r2`:
-`set_table_pass` 22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do
-not say that no look was level.
+**The feet, not the lean, are what the job loses by** (lane B, B83, two rounds
+over the pass's 20 development keys, each on one pod, no fall in any arm).
+`face` closes on the PELVIS's heading and leaves the feet 3-12 deg to the right
+of its target, the left 10-14 cm ahead of the right in every refused step. The
+fork's first look read its tag in 11 of 11 trips that ended the walk with the
+feet no further than 4 deg right of the target, and in 4 of 30 further right;
+the cup and the plate were read almost always. The legs' count of a turn
+(`step.turn`) is right, to 0.5 deg of the feet's true turn in 41 refused steps;
+it is the wrong AMOUNT to turn back by, since the feet were already off when
+the step began. Passed of 20, by the job's grade:
+
+| the walk's last step | camera | LIDAR |
+|---|---|---|
+| (0.20, 0), as it was | 12 | 18 |
+| refused, taken again turned back by `step.turn` | 14 | |
+| a leaning look ended by the stand, then looked again | 11 | |
+| refused, taken again turned by the target less the feet's heading | 16 | |
+| ... up to three times | 15 | |
+| EVERY try turned by the target less the feet's heading, three more at most | 18 | 17 |
+
+Handing over to the stand ended every lean (24 of 24) and turned the feet
+further right, so it lost forks. All 20 keys shaped the rule: fresh draws are
+its test.
+
+What is true now: the pass's walk turns its last step by `face`'s target less
+the way its feet face as the robot believes it (`stance.heading`, off its legs'
+count and its gyro), every try's read afresh, three more at most and only
+where its legs counted it walked under 5 cm (`step.dx`; one that walked part
+way is not taken again, or a second 0.20 m would stand it nearer than any
+flight measured). The body still refuses a step whose every look leans in the
+walker, in any job and in a procedure the mind writes (38 such refusals in
+`all-r2`: `set_table_pass` 22, `stock_shelf` 9, `stock_shelf_far` 7), and its
+words do not say that no look was level.

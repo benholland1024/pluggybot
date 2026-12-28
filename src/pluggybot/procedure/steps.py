@@ -2141,7 +2141,8 @@ def hand_facts(measure: bool = True, step: bool = True, guarded: bool = True,
   return WorldFacts(bounds=(-1e3, -1e3, 1e3, 1e3), axes=axes.BODY_AXES["humanoid"],
                     sensors=(axes.HAND_SENSORS + (axes.WATCH_SENSORS if watching else ())
                              + axes.MOVE_HAND_SENSORS + axes.PULL_SENSORS
-                             + (axes.STEP_SENSORS if step else ()) + axes.STANCE_SENSORS
+                             + (axes.STEP_SENSORS + axes.FEET_SENSORS if step else ())
+                             + axes.STANCE_SENSORS
                              + (axes.MEASURE_SENSORS if measure else ())
                              + (axes.STOPPED_SENSORS if guarded else ())),
                     verbs=("wait", "move") + hands + (MEASURE_VERBS if measure else ()),

@@ -241,12 +241,13 @@ TABLE = _table_job()
 #:    walked up to from 1.1 m off the wall, `s` to the LEFT of its middle, so
 #:    that its hand takes it STANDING (deeper, the reach bows over the
 #:    counter); a tag out of the colour camera's picture, a turn of `b` rad
-#:    toward its side, then a step in (`near`); the walk's last step in taken
-#:    again where it failed with its legs counting under 5 cm walked, turned
-#:    back first by what they counted it turned (with no LIDAR its look after
-#:    `face` leaned out in 22 of 50, and `near` looked from 1.1 m; a step
-#:    that walked part way is not taken again: SimNotes, "A step's look after
-#:    `face`");
+#:    toward its side, then a step in (`near`); the walk's last step in turned
+#:    first by `face`'s target less the way its feet face (`stance.heading`:
+#:    `face` closes on the pelvis, the feet 3-12 deg right of it, and the
+#:    fork's tag then lay out of the picture), and taken again, its turn read
+#:    afresh, three times at most, where it failed with its legs counting
+#:    under 5 cm walked (one that walked part way, never: SimNotes, "A step's
+#:    look after `face`");
 #:  - the cup gripped at its MIDDLE (aimed short, its side met each pad only
 #:    at the fingertip's corner and it crept out of the jaws), brought down to
 #:    it from 10 cm over by `move_hand` (by `pull` it drifted across the jaws
@@ -297,11 +298,16 @@ PASS_TO = '''def to_pass(s):
   mx = (bx + cx) / 2 + 1.1 * cos(f) + s * sin(f)
   my = (by + cy) / 2 + 1.1 * sin(f) - s * cos(f)
   drive_to(mx, my, 180)
-  face(f + 3.14159 - 6.28318 * (f > 0))
-  if not step(0.20, 0):
-    if read("step.dx") < 0.05:
-      if not step(0.20, 0, -read("step.turn")):
-        pass
+  t = f + 3.14159 - 6.28318 * (f > 0)
+  face(t)
+  k = 4
+  while k > 0:
+    k = k - 1
+    d = t - read("stance.heading")
+    if step(0.20, 0, atan2(sin(d), cos(d))):
+      k = 0
+    elif read("step.dx") >= 0.05:
+      k = 0
 '''
 PASS_NEAR = '''def near(t, a, b):
   if not spot(t):
