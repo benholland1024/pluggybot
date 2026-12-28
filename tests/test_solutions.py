@@ -2131,8 +2131,9 @@ def test_the_pass_walk_s_last_step_turns_the_feet_to_face_s_target_and_is_taken_
   B83: by camera 12 of 20 passed, 18 with the step turned). So every try of
   that step turns by `face`'s target less the way its feet face, the short way
   round, READ AFRESH (a refused step turns them); one refused with its legs
-  counting under 5 cm walked is taken again, three times at most, and one that
-  goes, or walked further, never."""
+  counting under 5 cm walked, its tries' summed (three of 4.9 cm and then the
+  whole step stood it 0.35 m on), is taken again, three times at most, and one
+  that goes, or walked further, never."""
   import math
   from types import SimpleNamespace
   from pluggybot.challenge import solutions
@@ -2208,4 +2209,6 @@ def test_the_pass_walk_s_last_step_turns_the_feet_to_face_s_target_and_is_taken_
   assert flown([0.12, 0.05, -0.03], [no, (False, 0.049), yes])[1] == [0.12, 0.05, -0.03]
   assert flown([0.12, 0.05], [no, part])[1] == [0.12, 0.05]
   assert flown([0.12], [part])[1] == [0.12]
+  inch = (False, 0.03)
+  assert flown([0.12, 0.05], [inch, inch, yes])[1] == [0.12, 0.05]
   assert flown([0.12, 0.05], [no] * 9)[1] == [0.12, 0.05, 0.05, 0.05]

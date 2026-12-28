@@ -177,8 +177,9 @@ reference is `evaluation/CLAUDE.md`'s.
   `step.turn`, right for the feet and the wrong amount: `face` closes on the
   pelvis, the feet 3-12 deg right of it, and the fork's tag then left the
   picture: 12 of 20 by camera, 18 so turned), and takes it again, read afresh,
-  three times at most, where it failed with `step.dx` under 5 cm (one that
-  walked part way, never; SimNotes, "A step's look after `face`"), ⚠ tries the
+  three times at most, where it failed and its tries' `step.dx` come to under
+  5 cm in all (walked further, never; SimNotes, "A step's look after `face`"),
+  ⚠ tries the
   cup's pick again where its
   descent is held back on the lid (every such pick was lost) and ⚠ reads the
   plate again once laid, its hand home -- its own tag against the card's -- and

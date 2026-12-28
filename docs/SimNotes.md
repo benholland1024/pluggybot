@@ -18528,9 +18528,13 @@ its test.
 What is true now: the pass's walk turns its last step by `face`'s target less
 the way its feet face as the robot believes it (`stance.heading`, off its legs'
 count and its gyro), every try's read afresh, three more at most and only
-where its legs counted it walked under 5 cm (`step.dx`; one that walked part
-way is not taken again, or a second 0.20 m would stand it nearer than any
-flight measured). The body still refuses a step whose every look leans in the
+while its tries' `step.dx` come to under 5 cm in all (walked further, it is
+not taken again, or another 0.20 m would stand it nearer than any flight
+measured; the nine flights that took it again, all by camera, had each walked
+about 1 cm at most). ⚠ By LIDAR `step.dx` is the scans' where a step was held back
+(`pressed`), so one held in place would be walked again: no LIDAR flight has taken it again. The
+plate's trip still turns `PASS_PLATE_TURN` left after it, a turn sized for a
+walk that ended on `face`: the table's flights flew both. The body still refuses a step whose every look leans in the
 walker, in any job and in a procedure the mind writes (38 such refusals in
 `all-r2`: `set_table_pass` 22, `stock_shelf` 9, `stock_shelf_far` 7), and its
 words do not say that no look was level.
