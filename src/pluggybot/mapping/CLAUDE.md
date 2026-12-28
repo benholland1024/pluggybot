@@ -250,7 +250,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   from the walls"): each run read through its `lean`, off its own points; the
   sheet's bound the prior, the sign told by nothing. ⚠ One wall at one offset
   teaches nothing of it. ⚠ A run's error counts once in `RUN_FRAMES`: counted
-  every frame, the estimate was sure of a wrong number. It corrects the
+  every frame, the estimate was sure of a wrong number. ⚠ Nothing is learnt
+  of it at rest (one view, one fixed pattern); what it does not yet know of
+  it widens the gate and the disagreement by each run's `lean`; and what
+  doubts the axes (`_doubt`, a refused fix) opens it again. It corrects the
   heading alone, never a depth reading; it rides `kept_state`, a stand-up
   keeps it (the camera is the same) and a true death begins it again. At the
   part's figure the filter is the four numbers it was, to the bit.

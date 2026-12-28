@@ -461,6 +461,7 @@ class WallHeading:
       self.P[2, :] = 0.0
       self.P[:, 2] = 0.0
       self.P[2, 2] = pb
+      self._doubt_unit()
       return False
     k = self.P[:, 1] / S
     self.x = self.x + k * innov
@@ -522,9 +523,13 @@ class WallHeading:
     self.P[3, 3] += WALK_SCALE ** 2 * dt
     self.last = (heading, t)
 
-  def gate(self) -> float:
-    """How far a run may lie off what the axes and the model predict, rad."""
-    sd = math.sqrt(self.P[0, 0] + 2 * self.P[0, 1] + self.P[1, 1] + RUN_SD_RAD ** 2)
+  def gate(self, lean: float = 0.0) -> float:
+    """How far a run may lie off what the axes and the model predict, rad:
+    wider by what is not known of the camera's bias, for a run it leans."""
+    var = self.P[0, 0] + 2 * self.P[0, 1] + self.P[1, 1] + RUN_SD_RAD ** 2
+    if len(self.x) > 4:
+      var += 2 * lean * (self.P[0, 4] + self.P[1, 4]) + lean * lean * self.P[4, 4]
+    sd = math.sqrt(max(var, 0.0))
     return min(max(3.0 * sd, GATE_MIN_RAD), GATE_MAX_RAD)
 
   def see(self, f: Faces, heading: float, t: float) -> Seen:
@@ -535,6 +540,9 @@ class WallHeading:
     share = RUN_FRAMES if unit else 1.0
     if self.known_t is None:
       return self._said(Seen("no_axes", 0.0, None, GATE_MAX_RAD, tuple(judge(r, None) for r in found)))
+    # ...a robot at rest sees one view again and again, its camera's fixed
+    # pattern with it: nothing more is learnt of the camera there
+    still = unit and self.last is not None and abs(math.remainder(heading - self.last[0], math.tau)) <= HELD_RAD
     self._predict(heading, t)
     gate = self.gate() if self.taught else GATE_MAX_RAD
     verdicts = [judge(r, None) for r in found]
@@ -551,7 +559,7 @@ class WallHeading:
       o = heading + r.angle
       ref = base if base is not None else heading + found[next(i for i, w in enumerate(verdicts) if w == "wall")].angle
       y = wrap_quarter(o - ref)
-      if self.taught and abs(y) > gate:
+      if self.taught and abs(y) > (self.gate(r.lean) if unit else gate):
         verdicts[n] = "off_axis"
         wide.append(y)
         continue
@@ -559,7 +567,11 @@ class WallHeading:
     # ...and walls that disagree with each other: one of them is none
     for a in range(len(cand)):
       for b in range(a + 1, len(cand)):
-        if abs(wrap_quarter(cand[a][2] - cand[b][2])) > max(DISAGREE_MIN_RAD, 3.0 * math.sqrt(cand[a][3] + cand[b][3])):
+        var = cand[a][3] + cand[b][3]
+        if unit:
+          # ...by more than what is not known of the camera's bias parts them
+          var += (found[cand[a][0]].lean - found[cand[b][0]].lean) ** 2 * float(self.P[4, 4])
+        if abs(wrap_quarter(cand[a][2] - cand[b][2])) > max(DISAGREE_MIN_RAD, 3.0 * math.sqrt(var)):
           for n, *_ in cand:
             verdicts[n] = "disagree"
           cand = []
@@ -586,9 +598,14 @@ class WallHeading:
         y = wrap_quarter(y - found[n].lean * (float(self.x[4]) - b0))
         h = np.append(h, found[n].lean)
       ph = np.einsum("ij,j->i", self.P, h)
-      k = ph / (float(h @ ph) + share * R)
+      S = float(h @ ph) + share * R
+      k = ph / S
+      if still:
+        k[4] = 0.0
+        self.P = self.P - np.outer(k, ph) - np.outer(ph, k) + S * np.outer(k, k)
+      else:
+        self.P = self.P - np.outer(k, ph)
       self.x = self.x + k * y
-      self.P = self.P - np.outer(k, ph)
       self.x[0] = wrap_quarter(self.x[0])
       took = max(took, found[n].length)
     verdicts = tuple(verdicts)
@@ -633,8 +650,17 @@ class WallHeading:
     self.P[1:3, :] = 0.0
     self.P[:, 1:3] = 0.0
     self.P[1, 1], self.P[2, 2] = pe, pb
+    self._doubt_unit()
     self.doubts = []
     self.counts["doubted"] = self.counts.get("doubted", 0) + 1
+
+  def _doubt_unit(self) -> None:
+    """The camera's bias as unsure as before any wall, its value kept: held
+    sure, a wrong one would turn every wall after it and stay."""
+    if len(self.x) > 4:
+      self.P[4, :] = 0.0
+      self.P[:, 4] = 0.0
+      self.P[4, 4] = PRIOR_UNIT ** 2
 
   def _said(self, seen: Seen) -> Seen:
     self.counts[seen.why] = self.counts.get(seen.why, 0) + 1
