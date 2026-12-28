@@ -5791,12 +5791,21 @@ class HubLifecycle:
 
   def _target_activity(self, target: str):
     """A job target's activity in this world's set -- a counter's prop's, the
-    table's place's (`home.jobs`) -- or None (a pair's second robot keeps
-    none: the world's activities are the first's)."""
+    table's place's (`home.jobs`), a pair's two robots' alike -- or None."""
     for act in (self.activities or ()):
       if act.name == target:
         return act
     return None
+
+  def sale_since(self, target: str) -> float | None:
+    """When the job `target`'s things were last set out for was TAKEN, s, by
+    either robot, or None while nobody has (or with no board): what
+    `register.lines` counts from (#764). ⚠ Read off the board, never kept
+    beside the scanner's log: it is the `claimed_t` the grade counts from
+    (`_hands_measured`), and a stamp in the world's save would part from it
+    at a crash between a take and the save."""
+    task = self._newest_offers().get(target)
+    return None if task is None else task.claimed_t
 
   def _task_offered(self, msg: dict) -> None:
     """The board's `task_offered` hook: a job's things set out for the

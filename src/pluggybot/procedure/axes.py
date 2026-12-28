@@ -451,19 +451,22 @@ for _k, _a in enumerate("xyz"):
 #: ...and the store's register, where a world has a checkout (#764, the
 #: checkout's call 3a): what a networked store tells its robot of the sale
 #: its scanner feeds -- how many lines it holds, each a code the scanner read
-#: (`activity.scanner.Scanner.lines`), never where anything is. Fresh at each
-#: of the scanner's checks.
+#: (`activity.scanner.Scanner.reads`) since the job was taken, never where
+#: anything is. Fresh at each of the scanner's checks.
 REGISTER_SENSORS = ("register.lines",)
 
 
 def _register_lines(life) -> float:
   """The register's lines for this sale: the checkout's scanner's, among the
-  world's activities (`HubLifecycle.activities`, a pair's both robots'), or
-  why there are none."""
+  world's activities (`HubLifecycle.activities`, a pair's both robots'),
+  counted from the job's take as its grade counts them
+  (`HubLifecycle.sale_since`), or why there are none."""
   from pluggybot.home.checkout import COUNTER
   for act in (getattr(life, "activities", None) or ()):
     if getattr(act, "name", None) == COUNTER and hasattr(act, "lines"):
-      return float(act.lines)
+      since = life.sale_since(COUNTER) if hasattr(life, "sale_since") else None
+      return float(act.lines if since is None
+                   else sum(len(ts) for ts in act.reads(since=since).values()))
   raise NoReading("register.lines has no reading: this world has no register")
 
 

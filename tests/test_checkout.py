@@ -2009,6 +2009,101 @@ def test_a_checkout_job_read_once_and_bagged_passes_on_the_seam(tmp_path, monkey
   assert all(len(verdict["metrics"][p]["reads"]) == 1 for p in checkout.PRODUCTS)
 
 
+def test_the_register_shows_a_robot_that_takes_the_job_what_its_grade_will_count(tmp_path, monkeypatch):
+  """A product scanned while the job was on offer, then the job taken: the
+  register still held that line and the grade counts none of it (#764), so
+  its robot could take the candle for done and leave it unread."""
+  from pluggybot.procedure import axes
+  read = axes.SENSORS["register.lines"].read
+  life = _checkout_life(tmp_path, monkeypatch)
+  task = _offer_checkout(life)
+  hand = _Hand(life)
+  life.body.step_hooks.insert(0, hand)
+  candle, frame = checkout.PRODUCTS
+  _present(life, hand, candle)                         # ...before anyone takes it
+  life.body.run(life.body.hold_routine(0.6))           # ...out of view past the part's 0.5 s
+  assert read(life) == 1.0
+  assert life._claim_task(task.id)
+  shown = [read(life)]
+  for name in (candle, frame):
+    _present(life, hand, name)
+    shown.append(read(life))
+  verdict = _grade_checkout(life, task.id)
+  assert verdict["ok"], verdict["reason"]
+  graded = sum(len(verdict["metrics"][p]["reads"]) for p in checkout.PRODUCTS)
+  assert (shown, graded) == ([0.0, 1.0, 2.0], 2), "the register and the grade part"
+
+
+def _register(life) -> float:
+  from pluggybot.procedure import axes
+  return axes.SENSORS["register.lines"].read(life)
+
+
+def _scanned_on_offer(tmp_path, monkeypatch):
+  """A checkout on offer, its candle scanned before anyone takes it."""
+  life = _checkout_life(tmp_path, monkeypatch)
+  task = _offer_checkout(life)
+  hand = _Hand(life)
+  life.body.step_hooks.insert(0, hand)
+  _present(life, hand, "checkout_candle")
+  life.body.run(life.body.hold_routine(0.6))           # ...out of view past the part's 0.5 s
+  assert _register(life) == 1.0
+  return life, task, hand
+
+
+def test_the_register_counts_from_the_take_whichever_robot_takes_the_job(tmp_path, monkeypatch):
+  """One robot scans the candle, the OTHER takes the job: one sale, begun at
+  the take, and both robots read the same count of it."""
+  from types import SimpleNamespace
+  from pluggybot.lifecycle import HubLifecycle
+  life, task, hand = _scanned_on_offer(tmp_path, monkeypatch)
+  # ...the other of a pair: its reading's two inputs, which a pair shares
+  other = SimpleNamespace(activities=life.activities, tasks=life.tasks, model=life.model)
+  other._newest_offers = lambda: HubLifecycle._newest_offers(other)
+  other.sale_since = lambda target: HubLifecycle.sale_since(other, target)
+  assert _register(other) == 1.0
+  assert life.tasks.claim(task.id, robot="r2_", t=float(life.data.time)) is not None
+  assert (_register(life), _register(other)) == (0.0, 0.0)
+  _present(life, hand, "checkout_candle")
+  assert (_register(life), _register(other)) == (1.0, 1.0)
+
+
+def test_a_job_given_back_and_taken_again_is_a_sale_begun_again(tmp_path, monkeypatch):
+  life, task, hand = _scanned_on_offer(tmp_path, monkeypatch)
+  assert life._claim_task(task.id)
+  _present(life, hand, "checkout_frame")
+  assert _register(life) == 1.0
+  assert life.tasks.release(task.id) is not None
+  assert _register(life) == 2.0                        # ...nobody's: since the set-out
+  assert life._claim_task(task.id)
+  assert _register(life) == 0.0
+
+
+def test_the_register_reads_the_same_across_a_restart_with_the_job_held(tmp_path, monkeypatch):
+  """The scanner's log and the claim are both kept already, so the count is."""
+  from pluggybot import continuation
+  from pluggybot.lifecycle import world_config
+  life, task, hand = _scanned_on_offer(tmp_path, monkeypatch)
+  assert life._claim_task(task.id)
+  _present(life, hand, "checkout_frame")
+  before = _register(life)
+  path = tmp_path / "world.npz"
+  continuation.write(continuation.capture([life], life.world_fingerprint), path)
+  again = _checkout_life(tmp_path, monkeypatch)
+  again.tasks.load(rebase=False)
+  again.begin(world_config(again.world)["start"], max_sim_time=600.0)
+  continuation.restore([again], continuation.read(path))
+  act = again._target_activity(checkout.COUNTER)
+  assert again.tasks.get(task.id).state == "active" and act.lines == 2
+  assert _register(again) == before == 1.0
+
+
+def test_a_world_with_no_board_reads_every_line_since_the_set_out(tmp_path, monkeypatch):
+  life, _, _ = _scanned_on_offer(tmp_path, monkeypatch)
+  life.tasks = None
+  assert life.sale_since(checkout.COUNTER) is None and _register(life) == 1.0
+
+
 def test_a_checkout_job_with_a_code_read_twice_or_never_fails_on_the_seam(tmp_path, monkeypatch):
   life = _checkout_life(tmp_path, monkeypatch)
   task = _offer_checkout(life)
