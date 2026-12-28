@@ -1521,6 +1521,122 @@ def test_the_walk_to_the_shelf_squares_itself_off_the_frame_to_candle_line():
       assert body.stepped == [], body.stepped
 
 
+@pytest.mark.parametrize("first, frame, steps", [
+  ("blocked", (0.81, 0.30), 2),    # refused at 0 cm: once more, never a third time
+  ("part", (0.81, 0.30), 1),       # ...its legs counted 6 cm: went on from where it is
+  ("stepped", (0.81, 0.30), 1),
+  ("blocked", (1.20, 0.30), 0)])   # ...asked past 0.5 m: refused unread, the walk goes on
+def test_the_shelfs_first_step_in_is_asked_once_more_where_it_did_not_go(first, frame, steps):
+  """⚠ A FIRST STEP REFUSED BY ITS LOOK IS ASKED ONCE MORE (#837; `solutions.STOCK_AGAIN`): with no LIDAR the
+  robot still leaning off its turn has it refused at 0 cm (11 of 20 flights), and went on 0.2 m too far out. One
+  whose legs counted 5 cm, one that went, and one asked past a step's 0.5 m (no reading to test: read, it ends the
+  run) are not asked again."""
+  from pluggybot.body import StubBody
+  from pluggybot.challenge import solutions as so
+  from test_hands import _bare, _Life
+
+  class Refusing(StubBody):
+    def spot(self, tag, at_height=None):
+      return None if int(tag) != 77 else {"x": frame[0], "y": frame[1], "z": 0.8, "normal": [-1.0, 0.0, 0.0],
+                                          "edge": [0.0, 1.0, 0.0], "range": 0.5}
+
+    def step_routine(self, ahead, left=0.0, turn=0.0, **kw):
+      self.stepped.append((ahead, left, turn))
+      went = {"blocked": 0.0, "part": 0.06, "stepped": ahead}[first]
+      return {"why": "stepped" if first == "stepped" else "blocked", "seconds": 0.0, "dx": went, "dy": 0.0, "turn": 0.0}
+      yield
+
+  source = so.STOCK[0]
+  lines = source[source.index("  spot(77)\n"):source.index("  square()\n")]
+  body, facts = Refusing(*_bare()), st.hand_facts()
+  ran = body.run(lang.run_procedure_routine(
+    _Life(body), lang.compile_procedure("def go():\n" + lines, facts), facts))
+  assert ran["ok"], ran
+  assert body.stepped == [pytest.approx((frame[0] - 0.62, frame[1] - 0.21, 0.0))] * steps
+
+
+def test_the_far_shelfs_walk_is_made_from_the_approach_as_it_was():
+  """⚠ THE SECOND ASK IS THE SHOP'S SHELF'S ALONE (#837): the far shelf's walk is cut from the same text and was
+  flown without it."""
+  from pluggybot.challenge import solutions as so
+  assert so.STOCK_AGAIN[0] in so.STOCK_APPROACH and so.STOCK_AGAIN[0] in so.FAR[0]
+  assert so.STOCK_AGAIN[0] not in so.STOCK[0] and so.STOCK_AGAIN[1] in so.STOCK[0]
+
+
+@pytest.mark.parametrize("job, k", [("table", 3), ("shelf", 3)])
+def test_a_walk_in_is_the_jobs_own_two_runs_with_nothing_searched_for(job, k):
+  """⚠ A CHECK THAT WALKS IN FLIES ITS JOB'S OWN TEXT (#837; `hands_check.walk_in`): the approach but for its
+  `find`, its tag where the layout has it, then the job's program -- the table's with the job's lay step, never the
+  check's fixed 15 cm, which left the walk's side error in (the fork's reach a deep bow, 13 of 32 flights)."""
+  from pluggybot.challenge import solutions as so
+  from pluggybot.evaluation import counter as ct
+  walk = hc.walk_in(job, k)
+  approach, program = so.TABLE if job == "table" else so.STOCK
+  if job == "table":
+    assert so.TABLE_LAY_STEP[1] in walk.program and so.TABLE_LAY_STEP[0] not in walk.program
+    x, y, _ = ct.table_set_out(k).card
+  else:
+    program = program % ct.stock_set_out(k).slots
+    x, y = _tag_at(70)
+  assert walk.program == program
+  theirs = [line for line in approach.splitlines() if not line.startswith("  find(")]
+  assert walk.approach.splitlines() == [
+    line.replace('read("find.x")', f"{x:.4f}").replace('read("find.y")', f"{y:.4f}") for line in theirs]
+  assert "find" not in walk.approach
+  for source in (walk.approach, walk.program):
+    lang.compile_procedure(source, hc.walk_facts())
+
+
+def _tag_at(tag):
+  from pluggybot.home import areas
+  return next((x, y) for t, x, y, _ in areas.area_tags()["shop"] if t == tag)
+
+
+@pytest.mark.parametrize("job", ["lid", "drawer", "door", "place", "table", "shelf", "until"])
+def test_a_check_begins_where_its_walk_does_over_the_served_map_and_the_practice_where_it_did(job, monkeypatch):
+  """⚠ THE ROBOT IS STOOD AT THE WALK'S START, ITS MAP THE SERVED HOUSE'S (#837): the body's own 10 m box ends short
+  of both rooms. The other checks, and a set-out no walk is named for (the practice's), stand as they did."""
+  from pluggybot.evaluation import attempts as at
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home.world import GRID_BOUNDS
+  seen = []
+
+  class Stop(Exception):
+    pass
+
+  def world(so, policy=None, **kw):
+    seen.append((tuple(so.start), kw.get("bounds")))
+    raise Stop
+
+  monkeypatch.setattr(ct, "world", world)
+  grader = hc.SCENES[job][0] if job in hc.SCENES else job
+  task = at.Task(chest=2, body="humanoid", mount="counter", grader=grader)
+  for build in (at.builder(start=hc.start_of(job, 2)), at.builder()):
+    with pytest.raises(Stop):
+      build(task)
+  own = {"table": ct.table_set_out, "shelf": ct.stock_set_out, "lid": ct.set_out, "drawer": ct.drawer_set_out,
+         "door": ct.door_set_out, "place": ct.cube_set_out}[grader](2).start
+  walks = {"table": ct.pass_set_out, "shelf": ct.checkout_set_out}
+  assert seen[1] == (pytest.approx(tuple(own)), None)
+  assert seen[0] == ((pytest.approx(tuple(walks[job](0).start)), GRID_BOUNDS) if job in walks else seen[1])
+
+
+@pytest.mark.parametrize("walked", [True, False])
+def test_a_walk_in_that_did_not_end_ok_is_the_checks_last_run(walked, monkeypatch):
+  """The walk's run, then the program's, as the job's runner runs them (`solutions.job_routine`): a walk that did not
+  end ok ends the try, its own word the row's; each run's verbs kept apart."""
+  from pluggybot.body import StubBody
+  from test_hands import _bare
+  monkeypatch.setattr(hc, "walk_in", lambda job, k=0: hc.WalkIn(
+    (0.0, 0.0, 0.0), "def to_it():\n  %s\n" % ("wait(1)" if walked else "spot(5)"), "def do():\n  wait(2)\n"))
+  body, out = StubBody(*_bare()), {}
+  body.spot = lambda tag, at_height=None: None
+  said = body.run(hc.skill("table", out)(body))
+  assert said["ok"] is walked
+  assert [s["verb"] for s in out["walkIn"]["steps"]] == ["wait" if walked else "spot"]
+  assert [s["verb"] for s in (out.get("ran") or {}).get("steps", [])] == (["wait"] if walked else [])
+
+
 def test_at_a_label_no_step_back_and_no_small_step_ahead():
   """⚠ AT A LABEL NO STEP BACK, AND AHEAD ONLY PAST 5 CM (#736 stage 2 round 2): carried, a label read 0.45-0.47
   ahead asked back steps of 3-5 cm that read 'too short', then fell; an ask ahead of 4 cm went 8. A stub that

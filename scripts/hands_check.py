@@ -69,7 +69,6 @@ import mujoco  # noqa: E402
 from pluggybot.evaluation import attempts as at  # noqa: E402
 from pluggybot.evaluation import counter as ct  # noqa: E402
 from pluggybot.evaluation import hands_check as hc  # noqa: E402
-from pluggybot.evaluation import practice as ep  # noqa: E402
 from pluggybot.evaluation import qualities as q  # noqa: E402
 from pluggybot.humanoid import model as hm  # noqa: E402
 from pluggybot.navigator import SENSORS  # noqa: E402
@@ -96,7 +95,8 @@ def show(row: dict) -> str:
     return f"  {t['grader']:>6} {t['chest']:>2}: ERROR {row['error']}"
   v = row["verdict"]
   failed = [f"{s['verb']} ({s.get('why') or s.get('reason', '')})"
-            for s in row.get("ran", {}).get("steps", []) if not s.get("ok")]
+            for part in ("walkIn", "ran")
+            for s in (row.get(part) or {}).get("steps", []) if not s.get("ok")]
   return (f"  {t['grader']:>6} {t['chest']:>2}: {'PASSED' if v['ok'] else 'failed'} in "
           f"{row['simS']:.1f} sim s{' (cut)' if row['cut'] else ''} -- {v['reason']}"
           + (f"\n{'':14}verbs that failed: {'; '.join(failed)}" if failed and not v["ok"] else ""))
@@ -141,6 +141,10 @@ def read(into: str) -> None:
 def source(job: str) -> None:
   from pluggybot.procedure.lang import MAX_SOURCE_CHARS
   proc = hc.compiled(job)
+  if job in hc.WALKS_IN:
+    walk = hc.walk_in(job)
+    print(f"THE CHECK FLIES the job's walk in, then the job's program:\n\n{walk.approach}\n\n"
+          f"{walk.program}\n\nTHE PRACTICE'S, FROM BESIDE THE WORK:\n")
   print(hc.source(job))
   print(f"{len(hc.source(job))} characters of {MAX_SOURCE_CHARS}; {proc.verbs} verb calls "
         f"written; budget {proc.steps_budget} steps, {proc.budget_s:.0f} s")
@@ -174,12 +178,12 @@ def _prop(job: str) -> str:
 
 
 def _skill(job: str, out: dict, k: int = 0):
-  return ep.procedure_skill(hc.compiled(job, k), hc.facts(), out)
+  return hc.skill(job, out, k)
 
 
 def view(job: str, k: int, noise: str | None = None, stack: dict | None = None) -> None:
   from mujoco import viewer as mj_viewer
-  world = at.set_out(_task(job, k), noise=noise, **(stack or {}))
+  world = at.set_out(_task(job, k), noise=noise, start=hc.start_of(job, k), **(stack or {}))
   x, y, _ = PROPS[_prop(job)](k)
   print(f"the {job} at set-out {k}, our procedure in the hands' vocabulary; the grader's "
         "verdict is printed. Close the window to quit.")
@@ -219,7 +223,7 @@ AZIMUTH = {"lid": 115.0, "drawer": 115.0, "door": 115.0, "place": 115.0, "table"
 def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = None,
           stack: dict | None = None) -> None:
   from PIL import Image, ImageDraw
-  world = at.set_out(_task(job, k), noise=noise, **(stack or {}))
+  world = at.set_out(_task(job, k), noise=noise, start=hc.start_of(job, k), **(stack or {}))
   m, d = world.model, world.data
   r = mujoco.Renderer(m, 300, 400)
   tiles = []
