@@ -2122,3 +2122,93 @@ def test_the_pass_cup_s_re_set_slides_and_lets_go_where_its_move_ends(monkeypatc
   calls, began = _shelf_cup_reset(monkeypatch, card, turned, swung=(-0.01, -0.07), kind="set_table_pass")
   names = [n for n, _ in calls]
   assert names == ["reach", "pull", "spot", "move_hand", "open_hand"], names
+
+
+def test_the_pass_walk_s_last_step_turns_the_feet_to_face_s_target_and_is_taken_again(monkeypatch):
+  """The pass's walk ends on a step in to 0.9 m off the pass's tags
+  (`solutions.PASS_TO`). Its `face` closes on the pelvis, the feet 3-12 deg
+  right of the target, and the fork's tag then lay out of the picture (#837,
+  B83: by camera 12 of 20 passed, 18 with the step turned). So every try of
+  that step turns by `face`'s target less the way its feet face, the short way
+  round, READ AFRESH (a refused step turns them); one refused with its legs
+  counting under 5 cm walked, its tries' summed (three of 4.9 cm and then the
+  whole step stood it 0.35 m on), is taken again, three times at most, and one
+  that goes, or walked further, never."""
+  import math
+  from types import SimpleNamespace
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in solutions.LIBRARY["set_table_pass"]:
+    library.define(solutions._def_name(source), source)
+  body = library.entries["to_pass"].procedure.body
+  reads = {"find.x": 23.4, "find.y": -14.7, "step.dx": 0.0, "stance.heading": 0.0}
+  for key in reads:
+    monkeypatch.setitem(axes.SENSORS, key, SimpleNamespace(read=lambda life, key=key: reads[key]))
+
+  def flown(off, tries, tag68=(23.4, -14.7)):
+    """The turns the walk asks: its feet `off[i]` rad right of the target as
+    try i begins, try i ending as `tries[i]` = (went, metres walked) says;
+    tag 68 found at `tag68`, 69 at (23.4, -13.7)."""
+    env, turns, faced = {"s": -0.10}, [], []
+
+    def value(expr):
+      return lang._eval(expr, env, SimpleNamespace(), facts)
+
+    def feet():
+      h = faced[-1] - off[min(len(turns), len(off) - 1)]
+      reads["stance.heading"] = math.atan2(math.sin(h), math.cos(h))
+
+    def verb(name, args):
+      if name == "find":
+        reads["find.x"], reads["find.y"] = tag68 if value(args["tag"]) == 68 else (23.4, -13.7)
+      if name == "face":
+        faced.append(value(args["heading"]))
+        feet()
+      if name != "step":
+        return True
+      assert (value(args["ahead"]), value(args["left"]) if "left" in args else 0.0) == (0.2, 0.0)
+      went, reads["step.dx"] = tries[len(turns)]
+      turns.append(round(value(args["turn"]), 6) if "turn" in args else 0.0)
+      feet()
+      return went
+
+    def walk(stmts):
+      for s in stmts:
+        if s[0] == "set":
+          env[s[1]] = value(s[2])
+        elif s[0] == "verb":
+          assert verb(s[1], s[2]), f"a bare {s[1]} the walk does not follow failed"
+        elif s[0] == "while":
+          while lang._truth(value(s[1])):
+            walk(s[2])
+        elif s[0] == "if":
+          for cond, then in s[1]:
+            if cond[0] == "try":
+              ok = verb(cond[2][1], cond[2][2])
+              held = (not ok) if cond[1] else ok
+            else:
+              held = lang._truth(value(cond))
+            if held:
+              walk(then)
+              break
+          else:
+            walk(s[2])
+        elif s[0] != "pass":
+          raise AssertionError(f"the walk holds a {s[0]} it does not follow")
+    walk(body)
+    return faced[-1], turns
+  no, part, yes = (False, 0.0), (False, 0.10), (True, 0.2)
+  assert flown([0.12], [yes])[1] == [0.12]
+  # ...the target by the map's seam and its feet past it: the short way round
+  target, turns = flown([-0.12], [yes], tag68=(23.36, -14.7))
+  assert math.pi - 0.12 < target < math.pi and turns == [-0.12]
+  assert flown([0.12, 0.05, -0.03], [no, (False, 0.049), yes])[1] == [0.12, 0.05, -0.03]
+  assert flown([0.12, 0.05], [no, part])[1] == [0.12, 0.05]
+  assert flown([0.12], [part])[1] == [0.12]
+  inch = (False, 0.03)
+  assert flown([0.12, 0.05], [inch, inch, yes])[1] == [0.12, 0.05]
+  assert flown([0.12, 0.05], [no] * 9)[1] == [0.12, 0.05, 0.05, 0.05]

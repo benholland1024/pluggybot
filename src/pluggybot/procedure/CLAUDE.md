@@ -121,7 +121,10 @@ quoted heading is SimNotes' unless another doc is named.
   names none `VERBS`. The mechanism under them is `humanoid/CLAUDE.md`'s.
 - ⚠ No verb knows the chest (Ben's call 2; a test reads every doc and default).
 - ⚠ No sensor reads a humanoid joint off `qpos` (`axes.HAND_SENSORS`,
-  `PULL_SENSORS`, `STEP_SENSORS`, `STANCE_SENSORS`, `BODY_AXES["humanoid"]`).
+  `PULL_SENSORS`, `STEP_SENSORS`, `STANCE_SENSORS`, `BODY_AXES["humanoid"]`);
+  `stance.heading` (`FEET_SENSORS`, #837) is the BELIEVED stance's: `face`
+  closes on the pelvis, the feet up to 12 deg off it, and a step's turn is
+  counted from the feet.
 - ⚠ Feedback is the body's and the language's, never the chest's: every hand
   verb says what the hand FELT (`steps._felt_routine`: its grip's place, force
   and hold off `Body` members, driven as `yield from` would), a dotted sensor
