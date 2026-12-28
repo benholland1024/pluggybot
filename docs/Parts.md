@@ -83,17 +83,58 @@ each sits on the humanoid is under "The humanoid body", below.
 
 ### Vision & ranging
 
-**A LIDAR and one navigation camera, never a stereo pair** (Aug 2026).
-Real SGBM on the sim's own stereo pair, in the best case a pair could ever
-have, produced disparity for only **49.7 %** of the mapper's scan row at
-**593 mm** median error mid-room, against a 50 mm grid cell (σ_z ±649 mm at
-5 m on a 60 mm baseline): rooms are flat painted walls, the classic
-no-disparity case (SimNotes "Sensor-realism pass"). The cameras read the
-tags: the charging station's, the props' and the places' signs. The LIDAR
-works in the dark and on textureless walls, and 360° covers a spin, which a
-forward camera's safety reflex never could.
+**Two colour cameras side by side and the D435, and no LIDAR** (#837; Ben,
+2026-12-24). This reverses August 2026's "never a stereo pair", whose
+measurement stands: real SGBM on the sim's own stereo pair, in the best case
+a pair could ever have, produced disparity for only **49.7 %** of the
+mapper's scan row at **593 mm** median error mid-room, against a 50 mm grid
+cell (σ_z ±649 mm at 5 m on a 60 mm baseline): rooms are flat painted walls,
+the classic no-disparity case (SimNotes "Sensor-realism pass"). #837 made
+that a problem to solve, not a reason to refuse. The colour cameras read the
+tags: the D435's the charging station's and the props', the pair's left one
+the places' signs. The D435's depth does the rest of what the LIDAR did (its
+own section, below); no code reads the right camera's pictures yet. ⚠ The
+served robots wear the LIDAR head, below, until a deploy that is Ben's call.
+Decided are the sensors; the cameras, lenses and mounting named next are
+PROPOSED, for his word ("Open decisions").
 
-### The LIDAR: Livox Mid-360S, upside down (issue #581)
+### The colour pair, proposed: two Arducam B0445 behind 3.6 mm lenses (#837)
+
+Two colour global-shutter cameras side by side in the head, 70 mm apart,
+in the LIDAR's place; the left one (`nav_eye`) also does the Camera Module
+3's jobs, the places' tags and the eye a `look` sees through.
+- **Each camera: an Arducam B0445**, Sony IMX296 colour (IMX296LQR-C),
+  global shutter, 1456 × 1088 at 3.45 µm, 60 fps, MIPI CSI-2, an M12 lens
+  holder, a 38 × 38 mm board, IR-cut. A global shutter exposes the whole
+  frame at once, so a moving robot sees no skew; it plugs into the Pi 5's
+  own camera ports, and Raspberry Pi's software supports the sensor (its
+  own Global Shutter Camera uses it).
+- **Each lens: an Arducam LN012** (M25360H06S), 3.6 mm, F3.0, 4 g: 55.1°
+  tall and 69.8° wide on the sensor (`model.EYES_FOVY_DEG`); the tag look
+  reads the whole frame (`perception.tags.PAIR_PICTURE`), at 1043 px of
+  focal length against the Camera Module 3's 962.9 px at 1280 × 720.
+- **Synchronised in software** (`rpicam-apps --sync`): two cameras of one
+  model on one Pi start their frames "within several tens of
+  microseconds" (Raspberry Pi's documentation). Whether the B0445 has a
+  trigger pad is not confirmed.
+- **Where:** their middle 0.68 m over the hip axes (1.41 m standing, the
+  LIDAR's old height), 71 mm ahead of them, pitched 17° down
+  (`HumanoidSpec.eyes_z`, `eyes_pitch_deg`) (or 21.1°: "Open decisions").
+- **The head round them:** the face, its visor and the D435 unchanged; the
+  LIDAR's dome, back panels, cap, rim, fin and plate gone
+  (`model.CAMERA_HEAD_LESS`), a PETG crown of the same outline (3 mm
+  wall, to the old cap's top, 1.48 m standing) closed on top, and a dark
+  window the lenses sit in, its front 5 mm behind them. The head goes from
+  0.978 to 0.698 kg and the robot from 44.905 to 44.505 kg; the draw
+  whatever the joints do from 76.63 to 71.33 W
+  (`parts.electronics_w(head)`).
+- **Estimates** (`parts.CAMERA_HEAD`), each settled on the bench: a
+  camera's board, holder and lens 20 g (Arducam publishes no weight: a
+  scale), both streaming 2.0 W (unpublished: a USB meter at 60 fps), the
+  lens's true field (the seller's "120/90/75°" does not follow from 3.6
+  mm: a chart at a known distance).
+
+### The LIDAR head: Livox Mid-360S, upside down (issue #581; the served robots' head)
 
 **A 3D LIDAR, because the world's low things must localize.** The RPLIDAR
 C1 before it spun one plane 1.41 m up, and the house's fences are 0.9 m:
@@ -170,11 +211,27 @@ sensor in the head"):
 Every part collides, the unit too; in a fall the rim and the cap strike
 first.
 
-### The near-field depth camera: RealSense D435 (issue #34)
+### The depth camera: RealSense D435 (issues #34, #837)
 
-For the one place a scan plane never looks: the floor, and what is on it.
 An active IR stereo unit: 87° × 58°, 848 × 480 depth, a 50 mm baseline,
-72 g (75 g in the March 2026 datasheet), 90 × 25 × 25 mm, USB 3.
+72 g (75 g in the March 2026 datasheet), 90 × 25 × 25 mm, USB 3. It was
+bought for the one place a scan plane never looks: the floor, and what is on
+it.
+
+**Beside the LIDAR it is the near-field camera. With no LIDAR
+(`sensors="cameras"`, #837) it is the robot's only ranging sensor**, and its
+depth also:
+- lays the map, walls and free floor alike, out to 3 m (SimNotes, "The
+  switch: a robot with no LIDAR feeding it");
+- gives the heading, from the walls it sees, on the assumption that a
+  building's walls stand square to each other (SimNotes, "The heading from
+  the walls");
+- finds the other robot (SimNotes, "The other robot by camera");
+- stops a walk, and clears a step's and a bow's way.
+
+Position between the charging stations is the legs' count alone: the walls
+give a heading and no place. Its colour imager reads the stations' tags under
+either stack, and a fix at one is what puts the place right.
 
 **The candidates, and why each lost**, decided on lessons this repo had
 already paid for, not on a spec sheet:
@@ -201,13 +258,44 @@ reading** — the LIDAR's rule inverted: an out-of-range pixel is unknown,
 never free space. The frame is 120 × 70 (the part's aspect at 1/7), 8400
 batched ray casts, deterministic and off the GPU.
 
+**Its parameters, the sim's beside the part's.** "The sheet" is the D400
+Series Datasheet 337029-017 (its March 2026 file is revision 023), read
+2026-12-28; k is an error of k·z² at axial depth z.
+
+| parameter | the sim | the part | whose figure the sim's is |
+|---|---|---|---|
+| a reading's random error (`NOISE_K`) | k = 0.0036: 1.4 cm at 2 m | RMS error ≤ 2 %: 4 cm at 2 m, k = 0.01 (Table 4-15) | an estimate, 0.08 px of disparity, about a third of the sheet's bound: **BEN'S CALL** |
+| the share of it drawn afresh each frame | all of it | temporal noise ≤ 1 %, k = 0.005 (Table 4-15) | goes with the call |
+| bias, every reading long or short | none | Z-accuracy ± 2 %: 4 cm at 2 m, k = 0.01 (Table 4-15) | goes with the call |
+| lost readings (`DROPOUT`) | 1 % | fill rate ≥ 99 % (Table 4-15) | the sheet's |
+| nearest reading (`MIN_Z`) | 0.28 m | 0.28 m at 1280 × 720, 0.195 m at 848 × 480 (Table 4-12) | the sheet's, at the resolution the robot does not stream: the careful one |
+| farthest reading (`MAX_Z`) | 3.0 m | "ideal" 0.3-3 m (the maker's product page); the sheet names no farthest range | the code's choice |
+| depth picture | 120 × 70 | 848 × 480 | the code's choice, for the cost of the rays |
+| frames | 5 a second (`mission.DEPTH_PERIOD`) | up to 90 at 848 × 480 (Table 4-2) | the code's choice |
+| field of view, baseline | 87° × 58°, 50 mm | the same (Table 3-49) | the sheet's |
+| place and tilt | 1.26 m up standing, 40° down (`HumanoidSpec`) | | the design's |
+
+What the sheet does not say, so the sim's datasheet preset
+(`perception.depth.PRESETS`, `datasheet`; SimNotes, "The D435 at its
+datasheet's error") has to choose:
+- **The z² law is the code's.** The sheet bounds a percentage "≤ 2 meters".
+  The preset meets it at 2 m and falls with z² nearer in, so at 1 m it errs 1
+  cm where the sheet would allow 2; from 2 to 3 m it goes past what the sheet
+  covers.
+- **The bounds are for "HD resolution"**, on a white target, over the middle
+  80 % of the picture. The sheet gives none at 848 × 480, or for the edges.
+- They are bounds, "validated at the factory" for "typical conditions", never
+  a measured unit. A unit bought is measured on the bench: a flat wall at 1, 2
+  and 3 m.
+
 **The representation, measured.** A robot-centric **2.5D height map**
 (`perception/heightmap.py`), 4 m square at 2 cm = 40 000 cells, updated in
 0.7 ms (480 KB); a voxel map of the same window to 0.5 m, with the
 free-space carving that lets it forget a moved object, took 111 ms. Voxels
 earn their keep only when what is UNDER an overhang matters. The
-humanoid's planner reads the camera's points under its LIDAR's level
-ring, never the map (`HumanoidMission._fold_low`).
+humanoid's planner reads the camera's points, never the height map: under
+its LIDAR's level ring beside a LIDAR (`HumanoidMission._fold_low`), and
+with none those and the walls' (`_fold_map`).
 
 **Its colour imager reads the tags the robot works by** (`spot`;
 `humanoid.body.TAG_CAMERA`): a prop's at the counter and the charging
@@ -336,12 +424,13 @@ SimNotes' energy table.
 D435 is fixed in the head, 1.26 m up and pitched 40° down: it sees the
 counter's height from 0.12 to 1.64 m ahead and the floor from 0.48 m, and
 its colour imager reads the tags within reach (a counter's props, the
-station). The Camera Module 3 above it, pitched 20°, reads the tags on the
-walls that mark places, and is the eye a `look` sees through. Both sit in
-the face's dark visor. The Mid-360S is upside down in the head, under its
-cap, its rays leaving 1.41 m up: its map is laid from its points laid
-flat, which see the tables, the couch and the bed, and the depth camera
-sees them by its feet too (#581). The IMU rides the pelvis, under the
+station), and its depth gives the walls the heading is read off and the
+other robot. It sits in the face's dark visor. The colour pair is in the
+crown above it, 1.41 m up and pitched 17° down, behind a window of its
+own: the left camera reads the tags on the walls that mark places, and is
+the eye a `look` sees through. On the LIDAR head (#581) the Camera Module
+3 sat in the visor, pitched 20°, and the Mid-360S upside down under the
+cap, its rays leaving 1.41 m up. The IMU rides the pelvis, under the
 waist; the head's sensors ride the waist, and each of their frames is laid
 through the waist's encoder as it reads (`perception.mount`).
 
@@ -475,4 +564,26 @@ Prices and lead times read 2026-10-16, the charging lines 2026-10-30 (the catalo
   (`humanoid.parts.ELECTRONICS_W`; `power.DEPTH_CAMERA_W`), the
   community-measured ~1.9 W streaming depth with the projector, against the
   datasheet's 3.40 W for depth and 1080p colour at once.
+- **The depth error a camera robot is simulated and judged at: the part's as
+  built (k = 0.0036, no bias) or the datasheet's bounds** ("The depth
+  camera", above). `serve.py` has no option for it: whatever is served flies
+  the first.
+- **The colour pair itself**: two B0445 with LN012 lenses in place of the
+  Camera Module 3, or the fallback below.
+- **The pair's pitch: 17° or 21.1°.** 21.1° keeps the counter strip
+  nearest the robot in a `look` (cut off 0.48 m ahead at 17°, 0.42 m with
+  the Camera Module 3); it costs sight of an obstacle at the top of the
+  robot's own head out to 0.60 m (0.36 m at 17°). Placing from the pair's
+  pictures (not built) was studied at 15°; the lost search's near look, the
+  one placing the pair's left camera does, is flown at whichever is chosen.
+- **A padded rim on the crown.** Falling onto its right side, the LIDAR
+  head's cap and TPU rim met the floor at 5.9 and 6.3 kN peaks, the crown
+  at 6.6 and 7.3 (the sim's stiff contacts: they compare the heads, not
+  real impacts); both heads stood up after every fall. A bench drop test
+  settles what a printed crown withstands. With a rim, the TPU line stays.
+- **Synchronisation: software, or a trigger wire** (a pad on the B0445,
+  unconfirmed): a bench film of one flashing LED on both cameras.
+- **The fallback (candidate D):** both cameras on ONE camera port through
+  a two-camera board, the Camera Module 3 kept; not known whether such a
+  board exists for the IMX296, nor its price, draw, driver or frame size.
 - The build's own are #379's: "Watch before ordering", above.
