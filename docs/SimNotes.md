@@ -18019,10 +18019,14 @@ the sheet's bound as two sigma, its sign told by nothing. ⚠ One run's error
 is counted once in `RUN_FRAMES` (25: 5 s of frames), since frames of one wall
 share it: counted every frame, the estimate's own sd fell to 0.0001 while it
 stood 0.0004-0.0022 off. A floor on its variance instead made it wander.
-At rest nothing is learnt of it (the camera's fixed pattern is in every frame
-of one view), a wall may lie further off the axes, or off another wall, by
-what is not yet known of it, and a doubt of the axes opens it again. ⚠ Held
-sure, a wrong bias would turn every wall after it and outlive a stand-up.
+A robot that stands learns nothing more of it (the camera's fixed pattern is
+in every frame of one view): it learns again 5 cm or 2 degrees on, never by
+the heading hold, which begins 30 s after a stop. A wall may lie further off
+the axes, or off another wall, by what is not yet known of the bias. ⚠ Held
+sure, a wrong bias would turn every wall after it and outlive a stand-up: a
+doubt of the axes opens it again, and so do walls that part, for as long as a
+doubt lasts, as one wrong bias would part them; what was read through it (the
+axes) stays tied to it and moves with it.
 
 Replayed over recorded flights (chain a, one lap; bias true -> read at the
 end): -0.010 -> -0.0110, +0.010 -> +0.0094, -0.010 -> -0.0114, 0 -> -0.0003;

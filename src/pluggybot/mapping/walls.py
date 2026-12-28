@@ -125,6 +125,12 @@ PRIOR_UNIT = SHEET_BIAS_K / 2
 #: frames of one wall share it. Counted every frame, the estimate's sd fell
 #: to 0.0001 while it stood 0.0004-0.0022 off (three flights replayed).
 RUN_FRAMES = 25.0
+#: ...and none of them while the robot stands where it last learnt of it: it
+#: learns again once it has walked this far (m; a frame's walk is 0.06-0.1)
+#: or turned this far. The heading hold is no word of a rest: it begins 30 s
+#: after a stop, and never with a hand out.
+VIEW_M = 0.05
+VIEW_RAD = math.radians(2.0)
 #: Where the eye stands over the floor when its caller does not say, m.
 EYE_Z_M = 1.26
 
@@ -410,6 +416,11 @@ class WallHeading:
     #: The frames refused `off_axis` since a wall was last taken, each with
     #: what its walls said against the prediction, (t, rad): `DOUBT_S`.
     self.doubts: list[tuple[float, float]] = []
+    #: With `unit`: where the robot last learnt of the bias (x, y, heading),
+    #: and the frames whose walls part as a wrong one parts them, by when and
+    #: how wrong (s, 1/m: `_part`).
+    self.unit_at: tuple[float, float, float] | None = None
+    self.parts: list[tuple[float, float]] = []
     #: The heading hold's offset (`imu.HeadingHold.bias`, rad/s) as the last
     #: frame found it (None: not yet): the model's offset is what it leaves.
     self.hold_bias: float | None = None
@@ -492,6 +503,7 @@ class WallHeading:
       self.P[2, 2], self.P[3, 3] = PRIOR_BIAS ** 2, PRIOR_SCALE ** 2
       if len(self.x) > 4:
         self.P[4, 4] = PRIOR_UNIT ** 2
+        self.unit_at, self.parts = None, []
       self.hold_bias = None               # ...what the hold leaves, from the next frame
 
   def held(self, bias: float) -> None:
@@ -532,17 +544,21 @@ class WallHeading:
     sd = math.sqrt(max(var, 0.0))
     return min(max(3.0 * sd, GATE_MIN_RAD), GATE_MAX_RAD)
 
-  def see(self, f: Faces, heading: float, t: float) -> Seen:
+  def see(self, f: Faces, heading: float, t: float, at: tuple[float, float] | None = None) -> Seen:
     """One levelled frame's faces (`faces`), the believed heading and the
-    time: the turn to believe and why."""
+    time: the turn to believe and why. `at`: where the robot believes it
+    stands, m, for what it learns of its camera (None: a new place each
+    frame)."""
     found = runs(f)
     unit = len(self.x) > 4
     share = RUN_FRAMES if unit else 1.0
     if self.known_t is None:
       return self._said(Seen("no_axes", 0.0, None, GATE_MAX_RAD, tuple(judge(r, None) for r in found)))
-    # ...a robot at rest sees one view again and again, its camera's fixed
-    # pattern with it: nothing more is learnt of the camera there
-    still = unit and self.last is not None and abs(math.remainder(heading - self.last[0], math.tau)) <= HELD_RAD
+    # ...a robot that stands sees one view again and again, its camera's
+    # fixed pattern with it: nothing more is learnt of the camera there
+    was = self.unit_at
+    still = (unit and at is not None and was is not None and math.hypot(at[0] - was[0], at[1] - was[1]) < VIEW_M
+             and abs(math.remainder(heading - was[2], math.tau)) < VIEW_RAD)
     self._predict(heading, t)
     gate = self.gate() if self.taught else GATE_MAX_RAD
     verdicts = [judge(r, None) for r in found]
@@ -561,7 +577,7 @@ class WallHeading:
       y = wrap_quarter(o - ref)
       if self.taught and abs(y) > (self.gate(r.lean) if unit else gate):
         verdicts[n] = "off_axis"
-        wide.append(y)
+        wide.append((y, r.lean))
         continue
       cand.append((n, o, y, RUN_SD_RAD ** 2 / max(r.length, 0.1) + r.sd ** 2))
     # ...and walls that disagree with each other: one of them is none
@@ -574,6 +590,7 @@ class WallHeading:
         if abs(wrap_quarter(cand[a][2] - cand[b][2])) > max(DISAGREE_MIN_RAD, 3.0 * math.sqrt(var)):
           for n, *_ in cand:
             verdicts[n] = "disagree"
+          wide += [(c[2], found[c[0]].lean) for c in cand]
           cand = []
           break
       if not cand:
@@ -612,11 +629,15 @@ class WallHeading:
     if not took:
       why = next((w for w in REFUSALS if w in verdicts), "no_face")
       if why == "off_axis" and not cand:
-        self._doubt(t, wide)
+        self._doubt(t, [y for y, _ in wide])
       elif why == "disagree":
         self.doubts = []
+      if unit and why in ("off_axis", "disagree"):
+        self._part(t, wide)
       return self._said(Seen(why, 0.0, None, gate, verdicts))
-    self.doubts = []
+    self.doubts, self.parts = [], []
+    if unit and at is not None and not still:
+      self.unit_at = (float(at[0]), float(at[1]), float(heading - self.x[1]))
     err = float(self.x[1])
     # ...the error turned out of the belief, and out of the model with it
     self.x[1] = 0.0
@@ -654,13 +675,36 @@ class WallHeading:
     self.doubts = []
     self.counts["doubted"] = self.counts.get("doubted", 0) + 1
 
+  def _part(self, t: float, off: list[tuple[float, float]]) -> None:
+    """A frame's walls all refused (each one's direction off the axes, rad,
+    and its lean): where the two that lean furthest apart part by more than
+    a doubt's walls do, and by what a wrong bias would part them by, and go
+    on saying one bias for as long as a doubt lasts, the bias is opened."""
+    (ya, la), (yb, lb) = max(off, key=lambda w: w[1]), min(off, key=lambda w: w[1])
+    apart = wrap_quarter(ya - yb)
+    wrong = apart / (la - lb) if la > lb and abs(apart) > DOUBT_SPREAD_RAD else math.inf
+    if abs(wrong) > 2 * SHEET_BIAS_K or (self.parts and t - self.parts[-1][0] > DOUBT_S):
+      self.parts = []
+    if abs(wrong) > 2 * SHEET_BIAS_K:
+      return
+    self.parts.append((float(t), wrong))
+    if len(self.parts) < DOUBT_FRAMES or t - self.parts[0][0] < DOUBT_S:
+      return
+    med = float(np.median([w for _, w in self.parts]))
+    if all(abs(w - med) <= PRIOR_UNIT for _, w in self.parts):
+      self._doubt_unit()
+      self.counts["parted"] = self.counts.get("parted", 0) + 1
+    self.parts = []
+
   def _doubt_unit(self) -> None:
     """The camera's bias as unsure as before any wall, its value kept: held
-    sure, a wrong one would turn every wall after it and stay."""
-    if len(self.x) > 4:
-      self.P[4, :] = 0.0
-      self.P[:, 4] = 0.0
-      self.P[4, 4] = PRIOR_UNIT ** 2
+    sure, a wrong one would turn every wall after it and stay. What was read
+    through it (the axes) stays tied to it, and moves with it when the walls
+    say it again."""
+    if len(self.x) > 4 and self.P[4, 4] < PRIOR_UNIT ** 2:
+      g = self.P[:, 4] / max(float(self.P[4, 4]), 1e-18)
+      self.P = self.P + (PRIOR_UNIT ** 2 - float(self.P[4, 4])) * np.outer(g, g)
+      self.unit_at = None
 
   def _said(self, seen: Seen) -> Seen:
     self.counts[seen.why] = self.counts.get(seen.why, 0) + 1
@@ -670,7 +714,9 @@ class WallHeading:
     return {"x": self.x.tolist(), "P": self.P.tolist(), "knownT": self.known_t,
             "last": None if self.last is None else list(self.last), "taught": self.taught,
             "counts": dict(self.counts), "doubts": [list(d) for d in self.doubts],
-            "holdBias": self.hold_bias}
+            "holdBias": self.hold_bias,
+            **({} if len(self.x) < 5 else {"unitAt": None if self.unit_at is None else list(self.unit_at),
+                                           "parts": [list(d) for d in self.parts]})}
 
   def restore_kept(self, state: dict) -> None:
     fresh = WallHeading(unit=len(self.x) > 4)
@@ -686,5 +732,8 @@ class WallHeading:
     self.taught = bool(state.get("taught", False))
     self.counts = dict(state.get("counts", {}))
     self.doubts = [(float(d[0]), float(d[1])) for d in state.get("doubts", [])]
+    at = state.get("unitAt")
+    self.unit_at = None if at is None else tuple(float(v) for v in at)
+    self.parts = [(float(d[0]), float(d[1])) for d in state.get("parts", [])]
     hold = state.get("holdBias")
     self.hold_bias = None if hold is None else float(hold)

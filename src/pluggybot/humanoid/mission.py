@@ -3012,7 +3012,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     ez = float((self.stand.trunk.attitude.level() @ pos)[2]) + float(self.odo.sm.d.qpos[2])
     self.walls.held(self.odo.hold.bias)
     axis = None if self.walls.unit_bias is None else self._eye_axis()[1]
-    seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k, axis=axis), th, float(self._frame_t))
+    seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k, axis=axis), th, float(self._frame_t), (x, y))
     if seen.turn:
       self.odo.correct(x, y, th + seen.turn)
       if self.placing is not None:
