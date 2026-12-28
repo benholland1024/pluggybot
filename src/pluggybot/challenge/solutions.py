@@ -27,6 +27,11 @@ prompt is the prompt handing over the answer.
 #: the last 30 cm (a step after a turn falls a tenth short; a short one
 #: overshoots by up to 3.6 cm). Then the check's own procedure
 #: (`evaluation.hands_check.JOBS`; the drawer's is `DRAWER_JOB`).
+#: ⚠ ITS ONE TURN IS LOOKED AT AGAIN where that first look's slant is past 0.25
+#: rad (14.3 deg), twice at most, from where it stands: 20 px across, a tag's
+#: picture fits two facings, and a mirrored one stepped the robot 0.28-0.46 m
+#: aside (4 flights of 152 lost; the 146 looks read right stood within 10.8
+#: deg; SimNotes, "A tag read in the mirror").
 APPROACH = '''def to_%(prop)s():
   budget(steps=16, seconds=900)
   find(%(beside)d, %(ax)g, %(ay)g, 600)
@@ -35,14 +40,22 @@ APPROACH = '''def to_%(prop)s():
   drive_to(read("find.x") + 1.3 * cos(f) - 0.2 * sin(f), read("find.y") + 1.3 * sin(f) + 0.2 * cos(f), 180)
   face(f + 3.14159 - 6.28318 * (f > 0))
   spot(%(handle)d)
+  u = read("spot.x")
+  v = read("spot.y")
   a = atan2(read("spot.ny"), read("spot.nx"))
-  while a > 0.79:
-    a = a - 1.571
-  while a < -0.79:
-    a = a + 1.571
+  for k in range(3):
+    while a > 0.79:
+      a = a - 1.571
+    while a < -0.79:
+      a = a + 1.571
+    if (k < 2) * (a * a > 0.0625) > 0:
+      if spot(%(handle)d):
+        u = read("spot.x")
+        v = read("spot.y")
+        a = atan2(read("spot.ny"), read("spot.nx"))
   t = a + %(stance)g
-  x = read("spot.x") * cos(t) + read("spot.y") * sin(t)
-  y = read("spot.y") * cos(t) - read("spot.x") * sin(t)
+  x = u * cos(t) + v * sin(t)
+  y = v * cos(t) - u * sin(t)
   if not step(x - %(ahead)g - 0.3, y - %(left)g, t):
     pass
   spot(%(handle)d)

@@ -450,6 +450,57 @@ def test_the_pass_cup_is_gripped_across_each_pads_width_off_its_tips():
   assert on[-1] - on[0] >= 0.02, f"its side lies along {100 * (on[-1] - on[0]):.1f} cm of each pad"
 
 
+def _first_step(walk: str, looks: list) -> tuple[tuple, int]:
+  """The first step a hand job's walk asks past its first look, and how many
+  looks came before it: its source run as the Python it also is, each `spot`
+  answering the next of `looks` (x, y and the slant of its normal; None reads
+  nothing, and its readings are gone)."""
+  seen, count, steps = {}, [0], []
+
+  def spot(tag):
+    look = looks[min(count[0], len(looks) - 1)]
+    count[0] += 1
+    seen.clear()
+    if look is not None:
+      x, y, slant = look
+      seen.update({"spot.x": x, "spot.y": y, "spot.nx": math.cos(slant), "spot.ny": math.sin(slant)})
+    return look is not None
+
+  def step(ahead, left, turn=0.0):
+    if count[0]:
+      steps.append(((ahead, left, turn), count[0]))
+      raise StopIteration
+    return True
+
+  def read(name):
+    return seen[name] if name.startswith("spot.") else 0.0
+  scope = {"budget": lambda **kw: None, "find": lambda *a: True, "drive_to": lambda *a: True,
+           "face": lambda *a: True, "spot": spot, "step": step, "read": read,
+           "sin": math.sin, "cos": math.cos, "atan2": math.atan2}
+  exec(walk, scope)
+  with pytest.raises(StopIteration):
+    scope[walk.split("(")[0].removeprefix("def ")]()
+  return steps[0]
+
+
+@pytest.mark.parametrize("prop", ["DOOR", "DRAWER", "CUBE", "CHEST"])
+def test_a_walk_to_a_handle_looks_again_where_its_first_slant_is_a_mirrors(prop):
+  """#837: a tag 20 px across fits two facings, and the mirrored one stepped
+  the robot 0.28-0.46 m aside (SimNotes, "A tag read in the mirror")."""
+  from pluggybot.challenge import solutions
+  walk = getattr(solutions, prop)[0]
+  true, mirror = (0.90, 0.10, 0.10), (0.91, 0.11, 0.98)     # rad: door store 0's two
+  want, once = _first_step(walk, [true])
+  assert once == 1                                          # read right: one look, as ever
+  assert _first_step(walk, [mirror, true]) == (want, 2)
+  assert _first_step(walk, [mirror, mirror, true]) == (want, 3)
+  # slanted for good: twice more at most, then the last look's own word
+  slanted, looks = _first_step(walk, [(0.90, 0.10, 0.40)])
+  assert looks == 3 and slanted[2] == pytest.approx(want[2] + 0.30)
+  # a look that reads nothing leaves what was read
+  assert _first_step(walk, [(0.90, 0.10, 0.40), None]) == (slanted, 3)
+
+
 def test_a_reference_source_with_no_def_is_refused_by_name():
   """`job_routine` defines each source under its first def's name: one with
   none is a ValueError saying so (the second review of #682's stage C) --

@@ -63,7 +63,10 @@ reference is `evaluation/CLAUDE.md`'s.
   references find the row's neighbour first (one tag seen from the lobby left a
   robot 28 deg off, and its arm's way home toppled it), then turn once off the
   handle's tag to each prop's `STANCE`, a little left of square (squared, the
-  way home pushed the drawer back in). ⚠ THE DRAWER'S WALK SQUARES ITS FEET
+  way home pushed the drawer back in). ⚠ THAT ONE LOOK MAY BE A MIRROR (at 20
+  px a tag's picture fits two facings): past 0.25 rad of slant the walk looks
+  again where it stands, twice at most, keeping what it read where a look
+  reads nothing (`APPROACH`; SimNotes, "A tag read in the mirror"). ⚠ THE DRAWER'S WALK SQUARES ITS FEET
   AFTER ITS ONE `face` (`SQUARED`, #837: `face` closes on the pelvis, the feet
   3-12 deg right), three turns at most, ⚠ by job, never in `APPROACH` nor in
   the verb (every `face` squared cost the far shelf 10 of its 17 by camera).
