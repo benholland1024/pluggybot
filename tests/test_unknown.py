@@ -247,6 +247,7 @@ class _Walk:
   BACKOFF_V, PEER_CLEARANCE_M = HumanoidMission.BACKOFF_V, HumanoidMission.PEER_CLEARANCE_M
   OTHER_ROBOT_CELLS = HumanoidMission.OTHER_ROBOT_CELLS
   DOWN_ROBOT_CELLS = HumanoidMission.DOWN_ROBOT_CELLS
+  WAYPOINT_PASSED_M = HumanoidMission.WAYPOINT_PASSED_M
   NEW_ROUTE_M = nav.Navigator.NEW_ROUTE_M
   ask_way = None
 
