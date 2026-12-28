@@ -1081,18 +1081,46 @@ def test_the_day_waits_for_the_site_before_it_speaks(monkeypatch, tmp_path, pair
   assert reads and reads[0] > 3, "the day began before the stream was open"
 
 
-def test_the_wait_for_the_site_ends_at_its_bound_and_at_a_stop():
-  """...and the sim runs with nobody listening, and a deploy's SIGTERM is
-  honoured inside the wait: Docker kills 10 s after it."""
+def test_the_wait_for_the_site_is_none_where_it_is_there_and_ends_at_its_bound(
+    monkeypatch, capsys):
+  """...no wait at all with the stream open, and the sim runs with nobody
+  listening: the day starts at the bound, and the output says so."""
   serve = _load_serve()
   assert 0.0 < serve.SITE_WAIT_S < 10.0
-  nobody = types.SimpleNamespace(connections=0)
-  t0 = time.monotonic()
+  slept: list[float] = []
+  monkeypatch.setattr(serve.time, "sleep", slept.append)
+  assert serve.await_site(types.SimpleNamespace(connections=1), seconds=30.0)
+  assert slept == [] and capsys.readouterr().out == ""
+  nobody = types.SimpleNamespace(connections=0, last_error="refused")
   assert not serve.await_site(nobody, seconds=0.1)
-  assert time.monotonic() - t0 >= 0.1
-  t0 = time.monotonic()
-  assert not serve.await_site(nobody, types.SimpleNamespace(stop_requested="SIGTERM"), 30.0)
-  assert time.monotonic() - t0 < 5.0
+  assert slept
+  assert capsys.readouterr().out == ("the site has not answered in 0.1 s: the day "
+                                     "starts without it (refused)\n")
+
+
+def test_a_stop_in_the_wait_for_the_site_ends_it_and_the_run_saves(tmp_path):
+  """...and a deploy's SIGTERM there ends the wait at once (Docker kills 10 s
+  after it) and the run as it begins, and the save that end writes counts
+  no restore: quick stops in a row never make the next start distrust it."""
+  from pluggybot import continuation
+  from pluggybot.lifecycle import world_config
+  from test_continuation import _carried_on, _resumes, _stub
+  serve = _load_serve()
+  nobody = types.SimpleNamespace(connections=0, last_error=None)
+  path, snap = _carried_on(_stub(tmp_path), tmp_path)
+  for _ in range(continuation.MAX_RESUMES + 1):
+    assert snap is not None and _resumes(path) == 1
+    life = _stub(tmp_path)
+    keeper = continuation.Keeper([life], path, every_s=1e9, carried_on=snap)
+    keeper.request_stop("SIGTERM")
+    t0 = time.monotonic()
+    assert not serve.await_site(nobody, keeper, 30.0)
+    assert time.monotonic() - t0 < 5.0
+    began = snap.t
+    life.run(world_config("home_humanoid")["start"], resume=snap)
+    assert life.data.time - began < 1.0
+    assert keeper.finish() and _resumes(path) == 0
+    snap = continuation.load(path, "home_humanoid").snapshot
 
 
 def test_a_served_process_says_why_it_ended(monkeypatch, capsys):

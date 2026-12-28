@@ -948,9 +948,13 @@ def await_site(publisher, keeper=None, seconds: float = SITE_WAIT_S) -> bool:
   deadline = time.monotonic() + seconds
   while publisher.connections == 0 and time.monotonic() < deadline:
     if keeper is not None and keeper.stop_requested:
-      break
+      return False
     time.sleep(0.05)
-  return publisher.connections > 0
+  if publisher.connections > 0:
+    return True
+  print(f"the site has not answered in {seconds:g} s: the day starts without it "
+        f"({publisher.last_error})")
+  return False
 
 
 def keep_world(lives, path, snap=None, start_overs=None):
