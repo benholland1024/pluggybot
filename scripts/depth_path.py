@@ -128,12 +128,13 @@ def load_u16(path: pathlib.Path) -> np.ndarray:
 
 def doorway_mask(cam: dict, K: dict, depth: np.ndarray, doorways: list[dict], floor_z: float) -> np.ndarray:
   """The pixels whose ray passes through a doorway's opening before it meets
-  a surface (`depth`, axial m, NaN none)."""
-  xu, yv = ds.rays(K, W, H)
+  a surface (`depth`, axial m, NaN none), at the depth's own size."""
+  h, w = depth.shape
+  xu, yv = ds.rays(K, w, h)
   r, up, f = (np.asarray(cam[k], dtype=float) for k in ("right", "up", "forward"))
   d = xu[..., None] * r + (-yv)[..., None] * up + f
   pos = np.asarray(cam["pos"], dtype=float)
-  out = np.zeros((H, W), dtype=bool)
+  out = np.zeros((h, w), dtype=bool)
   for dw in doorways:
     along, across = dw["axis"], 1 - dw["axis"]
     mid = np.array([0.0, 0.0])
