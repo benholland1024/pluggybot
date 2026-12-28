@@ -10,7 +10,7 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### The house's lamps brighter, and a visitor's page opening with its ceilings hidden (rooftop-robotics #603, A60 and A61, `loop-596-ceilings-lamps`) — DRAFT, opens when the site release that carries it is deployed
+### The house's lamps brighter, and a visitor's page opening with its ceilings hidden (rooftop-robotics #603, A60 and A61, `loop-596-ceilings-lamps`) — opened 2026-12-28 at 10:44 UTC, when the site's release deployed it (rooftop-robotics #604)
 
 **What the robots see moves, in the house alone; nothing they read moves
 but the changelog.** Each lamp now carries its own candela, by building:
@@ -33,7 +33,7 @@ its fingerprint and the maps do not move.
 **To read.** The lit world's list below. ⚠ Not to be pooled with the lit
 world's period for anything a picture of the house decides.
 
-### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`; on `loop-staging` 7789aaa4 by loop-1221's A53, `loop-764f`) — DRAFT, opens when the release that offers it is deployed
+### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`; on `loop-staging` 7789aaa4 by loop-1221's A53, `loop-764f`) — opens when the release that offers it is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
 - The prompt `eb759a80…` (77,551 characters, 17 sections: `loop-staging`
@@ -104,7 +104,7 @@ pairs, no flight with a fall against one, every held-out kind, the station's
   eleven kinds share the board's four standing offers, so each of the
   other ten is offered less often.
 
-### A gripped pull's posture waits for the balance (#763, B32, A51, `loop-763f`) — DRAFT, opens when this PR is deployed
+### A gripped pull's posture waits for the balance (#763, B32, A51, `loop-763f`) — opens when this PR is deployed
 
 **What moves.** Nothing the robots read. A body asked a posture while a
 procedure's pull has its hand closed takes it as fast as its balance allows:
@@ -122,7 +122,7 @@ lid: 30 falls in 768 flights without the rule, 3 with it; on 384 other lids 42
 and 6); the lids, doors and drawers opened and shut again, and the pulls that
 end out of reach, beside the seconds a run takes.
 
-### A job taken before a restart that holds its things back tells its holder so, and when they are out (#802's held half, C61, `loop-802h`) — DRAFT, opens when this PR is deployed
+### A job taken before a restart that holds its things back tells its holder so, and when they are out (#802's held half, C61, `loop-802h`) — opens when this PR is deployed
 
 **What the robots read.** The prompt and the session host's hello are byte
 for byte as they were (`eb759a80…`, 77,551 characters, 17 sections, and
@@ -181,7 +181,7 @@ sweep sets them out.
   they are, or that they are out while they are not; a holder of a held-back
   job told nothing.
 
-### A run's list of ends names a variable read before it is set, and a hand whose way home stopped short is told so (#827's option 1, B40, `loop-827`) — DRAFT, opens when this PR is deployed
+### A run's list of ends names a variable read before it is set, and a hand whose way home stopped short is told so (#827's option 1, B40, `loop-827`) — opens when this PR is deployed
 
 **What the robots read.** The prompt moves, from `13de1729…` (77,512
 characters, 17 sections) on `loop-staging` e1b896b6 to `eb759a80…` (77,551
@@ -235,7 +235,7 @@ where it stopped.
   203 characters before its readout, of History's 384). A readout of about
   a dozen names still fits beside it, except with a long procedure name.
 
-### A battery or points rule takes the one slot from a rule that is not one, and interrupts the job (#826's option 1, B39, `loop-826`) — DRAFT, opens when this PR is deployed
+### A battery or points rule takes the one slot from a rule that is not one, and interrupts the job (#826's option 1, B39, `loop-826`) — opens when this PR is deployed
 
 **What the robots read.** The prompt moves, from `aff39167…` (77,341
 characters, 17 sections) on `loop-staging` e04f0f38 to `13de1729…` (77,512
@@ -293,7 +293,7 @@ line is over the pack still stays. Nothing the robots read says it. The rule
 it put out is not put back: like one put out before an interrupt answered
 "carry on", it stays lost, as the robots are told.
 
-### The robots' eye draws the lit world, and draws only when a look is asked (rooftop-robotics #596, A54 and A55, `loop-596-light`) — DRAFT, opened 2026-12-26 at 17:13 UTC, when the site's release deployed it (rooftop-robotics #602)
+### The robots' eye draws the lit world, and draws only when a look is asked (rooftop-robotics #596, A54 and A55, `loop-596-light`) — opened 2026-12-26 at 17:13 UTC, when the site's release deployed it (rooftop-robotics #602)
 
 **What the robots see moves; nothing they read does.** No word of the
 prompt, no tool and no row moves, and pluggybot did not change; the
