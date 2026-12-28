@@ -405,7 +405,9 @@ def _feet_heading(life) -> float:
 SENSORS["stance.heading"] = Sensor(
   "stance.heading", _feet_heading,
   "which way your feet face, rad, in your map, as you believe it: the heading a `step`'s "
-  "`turn` turns from")
+  "`turn` turns from",
+  # ...live, as a hand's place is: a reach's posture turns the feet (#746)
+  every_s=HAND_EVERY_S)
 #: ...and where the stance went while the last `reach` and `withdraw` ran
 #: (#746: a posture swivelled Luca's feet 15-26 deg, and nothing it read
 #: said so), as `step.*` say it: in the frame it stood in before, by its
