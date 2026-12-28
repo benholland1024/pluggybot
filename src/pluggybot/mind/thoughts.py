@@ -740,6 +740,18 @@ class ThoughtFiles:
                              title=CHAT_SAID)
     return rows[0].t if rows else None
 
+  def last_told(self, lines: tuple[str, ...]) -> str | None:
+    """Which of `lines` this life's History told the robot last, whole and
+    as written past its stamp, or None (#802's held half): a line quoting
+    one -- a chat, a peer's `tell`, the robot's own words -- is no telling.
+    Off the store, as `last_said`: a restart and a start-over keep it, and a
+    true death forgets it."""
+    for row in self.records.holding(self.robot, "history", lines):
+      text = row.text.split("] ", 1)[-1]
+      if text in lines:
+        return text
+    return None
+
   def think(self, text: str, t: float = 0.0, why: str = "") -> str:
     """The scratch the model wrote before a decision (issue #221): a
     `think` record, kept apart from History so its tail stays what

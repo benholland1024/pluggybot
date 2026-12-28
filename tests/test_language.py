@@ -771,7 +771,7 @@ def test_the_language_says_steps_bounds_and_that_a_read_with_no_reading_ends_a_r
       assert f"{arg.lo:g} to {arg.hi:g} {unit}" in step.doc, name
     text = " ".join(practice.language_text(facts).split())
     assert ("A procedure runs until it ends, a verb fails, you fall, you `read` a sensor "
-            "that has no reading (it says why), its budget runs out") in text
+            "that has no reading (it says why), ") in text
     assert ("false when it did not or an argument could not be computed (a `read` with no "
             "reading, say), and its failing does not stop the procedure") in text
     assert "false where it stopped short (a `read` in it with no reading, say)." in text
@@ -797,6 +797,34 @@ def test_the_language_says_steps_bounds_and_that_a_read_with_no_reading_ends_a_r
   assert any(s.get("reason") == said and s.get("tested") for s in r["steps"]), r
 
 
+def test_the_language_says_a_variable_read_before_it_is_set_ends_a_run():
+  """#827 (Luca's tk_0073): a define checks each name only against the names
+  the language allows (`lang.name_fault`), never whether it is set before it
+  is read, and a run that reaches such a read stops there, its step failed
+  ("'rad' was read before it was set"); the language's list of what ends a
+  run left it out, and Luca answered its own ticket wrongly twice: "refused
+  before anything moved". Said wherever the robots read that list -- the
+  practice's language, the served pair's rule and a session's hello, one
+  text -- and run as the words say."""
+  from pluggybot.mind import practice
+  from pluggybot.session import host as sh
+  texts = [practice.language_text(st.hand_facts()), practice.language_text(HOME),
+           ov.hands_procedure_rule(),
+           *(s["text"] for s in sh.hello({})["vocabulary"] if s["heading"] == "the language")]
+  assert len(texts) == 4, "the hello's language section moved"
+  for text in texts:
+    assert ("A procedure runs until it ends, a verb fails, you fall, you `read` a sensor that "
+            "has no reading (it says why), you read a variable before you set it, its budget "
+            "runs out") in " ".join(text.split())
+  # ...and as the words say it: the read stops the run there, a failed step of
+  # its own at its line, and no verb after it runs
+  r, life = run('def x():\n  a = 1\n  b = c + a\n  wait(1)\n')
+  said = "'c' was read before it was set"
+  assert not r["ok"] and r["stopped"] == said and life.calls == [], r
+  assert [(s["verb"], s.get("line"), s["ok"], s["reason"]) for s in r["steps"]] == [
+    ("expr", 3, False, said)], r
+
+
 # ---- the fence, extended to loops ------------------------------------------------
 
 
@@ -809,11 +837,21 @@ def test_the_language_modules_write_no_control_register():
 
 
 def test_the_arms_axes_ramp_at_its_slew_and_the_world_names_them_all():
+  """The arms' axes ramp at their slew, and the served world names every axis
+  and every sensor registered: the humanoid is the one body (#559), so every
+  one is its body's -- ⚠ but the store's register's (`axes.REGISTER_SENSORS`,
+  #764), the one sensor that is a WORLD's: read off its checkout's scanner
+  (`activity.scanner`), named only where a world has a checkout
+  (`world_config`'s `register`). It is registered with the rest because the
+  registry is the language's one table of what a procedure may read anywhere
+  (`lang` and `steps` read it); registered only in a world that has a
+  checkout, the table would change with a flag a process flips after import
+  (`solve.py --feature checkout`). The served house has the checkout since
+  its job is offered (`checkout.SERVED`, Ben's word of 12-13), so it names
+  every sensor registered, and nothing is excused."""
   from pluggybot.humanoid.reach import JOINT_RATE
   assert {axes.AXES[n].speed for n in axes.HUMANOID_JOINTS} == {JOINT_RATE}
   assert all(a.lo < a.hi and a.speed > 0 for a in axes.AXES.values())
-  # the served world names every axis and every sensor its body has, and
-  # every one registered is its body's: the humanoid is the one body (#559)
   assert set(HOME.axes) == set(axes.BODY_AXES["humanoid"]) == set(axes.AXES)
   assert set(HOME.sensors) == set(axes.SENSORS)
   assert len(HOME.sensors) == len(set(HOME.sensors)), "a sensor named twice"
@@ -992,7 +1030,7 @@ def test_the_rules_worked_example_hands_over_no_survival_policy():
   """EVENT_MAP_RULE's rule, for the same reason: the example must show a
   capability, not the charging policy the arm is measured on."""
   menu = Menu.for_world(WORLD)
-  text = ov.hands_procedure_rule(menu.place_tags)
+  text = ov.hands_procedure_rule(menu.place_tags, menu.register)
   example = text[text.index("  def wave"):text.index("Statements:")]
   for word in ("charge", "battery", "rack"):
     assert word not in example, word

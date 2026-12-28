@@ -123,7 +123,8 @@ DISH_TAG_SIZES = {90: 0.048, 91: 0.040, 92: 0.019, 93: 0.080}
 #: floor as the plate's; the trash's -- the drink can's on its top and the
 #: crumpled napkin's on its top (97 is kept for the folded napkin, a round of
 #: its own); the tray's on its floor and the bin's on its side facing the
-#: place -- each its black square, m. Clearing several tables starts at 100.
+#: place -- each its black square, m. Clearing several tables starts at 100
+#: and keeps to 199 (#758); the store's second block starts at 200.
 CLEAR_TAG_IDS = (94, 95, 96, 98, 99)
 CLEAR_TAG_SIZES = {94: 0.048, 95: 0.040, 96: 0.019, 98: 0.080, 99: 0.080}
 #: The store's stock (#736, `activity.stock`): the candle's, on its top,
@@ -135,8 +136,22 @@ STOCK_TAG_IDS = (76, 77)
 LABEL_TAG_IDS = (79, 80, 81, 82, 83, 84)
 STOCK_TAG_SIZES = {76: 0.040, 77: 0.056, **{i: 0.040 for i in LABEL_TAG_IDS}}
 #: ...and the loading zone's pair on its rack (#761, `home.store.LOADING`),
-#: an area's size: 87-89 stay kept for the store.
+#: an area's size.
 LOADING_TAG_IDS = (85, 86)
+#: The shop's checkout (#764, `home.checkout`): a pair on the counter's face
+#: toward the store, an area's 120 mm, left then right as one faces them; the
+#: scanner's, under its window; and the bagging mat's, on its back corner,
+#: lying flat as the cube's mat's does -- the first of the store's second
+#: block, its first (76-89) full.
+CHECKOUT_TAG_IDS = (87, 88)
+SCANNER_TAG_IDS = (89,)
+BAG_TAG_IDS = (200,)
+#: ...and its items', the candle's and the desk frame's, each where and as
+#: large as the shelf's stock wears it -- ids of their own, so beside a
+#: stocking job's set-out a look tells the two jobs' things apart.
+ITEM_TAG_IDS = (201, 202)
+CHECKOUT_TAG_SIZES = {87: AREA_TAG_SIZE, 88: AREA_TAG_SIZE, 89: 0.040, 200: MAT_TAG_SIZE,
+                      **{i: STOCK_TAG_SIZES[s] for i, s in zip(ITEM_TAG_IDS, STOCK_TAG_IDS)}}
 
 #: The picture a tag detector decodes, pixels (the colour imager's and the
 #: navigation camera's alike): what `spot`'s and `watch`'s texts count their
@@ -164,7 +179,8 @@ TAG_SIZES = {**{i: BLOCK_TAG_SIZE for i in BLOCK_TAG_IDS},
                                            *COUNTER_TAG_IDS, *RESTAURANT_TAG_IDS,
                                            *SHOP_TAG_IDS, *PARK_TAG_IDS, *ROOM_TAG_IDS,
                                            *STUDY_TAG_IDS, *LOADING_TAG_IDS)},
-             **DISH_TAG_SIZES, **STOCK_TAG_SIZES, **CLEAR_TAG_SIZES}
+             **DISH_TAG_SIZES, **STOCK_TAG_SIZES, **CLEAR_TAG_SIZES,
+             **CHECKOUT_TAG_SIZES}
 
 TAG_DIR = Path("models/tags")
 

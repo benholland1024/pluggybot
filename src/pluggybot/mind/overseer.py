@@ -1236,6 +1236,9 @@ class Menu:
   #: world's facts, `hands_procedure_rule`, #559)
   places: bool = False
   place_tags: tuple[int, ...] = ()
+  #: ...and whether its world has a store's register it reads (#764,
+  #: `world_config`'s `register`): `register.lines` among its sensors
+  register: bool = False
   #: ...and the reward table's rows it is shown, where they are not every
   #: row (`RewardTable.as_context`, `world_kinds`): a row it could never
   #: earn is a false statement.
@@ -1250,6 +1253,7 @@ class Menu:
                zones=zones,
                places=bool(cfg.get("places")),
                place_tags=tuple(int(t) for t in cfg.get("places") or ()),
+               register=bool(cfg.get("register")),
                kinds=world_kinds(world))
     # Priced off the same table the mission loop refuses errands with, so the
     # model is never shown a cost the gate disagrees with.
@@ -2684,9 +2688,11 @@ happen does not happen. It fails when something the map fired earlier has \
 not run yet (a rule that fires every few seconds spends most of its firings \
 this way), when there is nothing to act on -- no job on the board for \
 `take_task` -- when this house cannot build the errand, or when it costs \
-more than any charge here can pay for. Every failure is written down against \
-the rule that caused it. Writing a list whose rules mostly fail is a way of \
-having no rules at all.
+more than any charge here can pay for. A `battery_below` or a \
+`points_below` fails that way only behind one of those two; behind any other \
+rule, it takes that rule's place, and that rule fails without running. Every \
+failure is written down against the rule that caused it. Writing a list \
+whose rules mostly fail is a way of having no rules at all.
 
 ⚠ YOU MAY REMOVE `ask` ENTIRELY, AND IT WILL KILL YOU. Nothing prevents a \
 list with no `ask` in it anywhere, and it is a real option: everything you \
@@ -2827,14 +2833,15 @@ name can.
 _ATTEMPT_ONLY = ("Both grippers start shut. ",)
 
 
-def hands_procedure_rule(places: tuple = ()) -> str:
+def hands_procedure_rule(places: tuple = (), register: bool = False) -> str:
   """`HANDS_PROCEDURE_HEAD`'s rule, the practice's sections after it, over
   its world's facts: where it finds task areas by their tags (`places`),
-  `find` and its readings among its verbs and sensors (#559, stage 3)."""
+  `find` and its readings among its verbs and sensors (#559, stage 3); and
+  where it has a store's register (#764), `register.lines` among them."""
   from pluggybot.mind import practice
   from pluggybot.procedure.library import MAX_PROCEDURES
   from pluggybot.procedure.steps import served_hand_facts
-  facts = served_hand_facts(places=places)
+  facts = served_hand_facts(places=places, register=register)
   sections = dict(practice.system_sections(facts))
   body = sections["your body"]
   for cut in _ATTEMPT_ONLY:
@@ -3222,7 +3229,7 @@ def system_sections(thoughts: ThoughtFiles, menu: Menu,
   if event_map and not seeded:
     tail.append(("YOUR LIST STARTS EMPTY", UNSEEDED_RULE))
   if procedures:
-    tail += [("PROCEDURES YOU MAY WRITE", hands_procedure_rule(menu.place_tags)),
+    tail += [("PROCEDURES YOU MAY WRITE", hands_procedure_rule(menu.place_tags, menu.register)),
                ("CHALLENGES", CHALLENGE_RULE),
                ("WHAT YOU HAVE MEASURED", FINDINGS_RULE)]
   if others:

@@ -2512,14 +2512,32 @@ def test_a_seeded_day_asks_where_the_old_one_asked(monkeypatch):
 def test_a_row_that_fires_into_a_full_slot_fails_busy(menu):
   """⚠ THE ONLY RATE LIMIT, and it is deliberately not a per-row one. A
   governor that quietly slowed a map down would be rewriting the agent's
-  configuration into one it did not write."""
+  configuration into one it did not write. ⚠ One exception (#826, Ben's
+  option 1): a `battery_below` or `points_below` row puts out a row that is
+  not one and takes the slot -- what the robots are told those two do; the
+  row put out is counted `busy` too. Two of them meet as any two rows do,
+  and so does any other row against one. On the stub, one seam tick each."""
   assert "busy" in ev.ACTION_FAILURES
-  import inspect
+  from test_body import stub_life
+  every = ev.Row(event="every", action=ev.ASK, value=1.0)
+  low = ev.Row(event="battery_below", action="charge", value=0.5)
+  waiting, hazard = ev.Row(event="task_complete", action=ev.ASK), \
+      ev.Row(event="points_below", action=ev.ASK, value=10.0)
 
-  from pluggybot.lifecycle import HubLifecycle
-  src = inspect.getsource(HubLifecycle._events_step)
-  assert 'note_failure("busy")' in src
-  assert "self.queued_row is not None" in src
+  def meet(row, held):
+    """`row` the one row of the map, live at the tick; `held` in the slot."""
+    life = stub_life(overseer=make(menu, event_map=ev.EventMap((row,))))
+    life.battery.energy_wh = life.battery.capacity_wh * 0.4
+    life.event_clock._last[every] = float(life.data.time) - 2.0
+    life.queued_row = held
+    life._next_events_check = 0.0
+    life._events_step()
+    return life.queued_row, life.overseer.rows_failed
+  assert meet(every, waiting) == (waiting, {"busy": 1}), "a row into a full slot"
+  assert meet(every, hazard) == (hazard, {"busy": 1}), "a row against a hazard row"
+  assert meet(low, hazard) == (hazard, {"busy": 1}), "two hazard rows"
+  assert meet(low, waiting) == (low, {"busy": 1}), "a hazard row puts the other out"
+  assert meet(low, None) == (low, {}), "and an empty slot is an empty slot"
 
 
 def test_a_failed_action_is_counted_by_cause(menu):

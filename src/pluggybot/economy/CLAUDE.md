@@ -161,12 +161,13 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   TaskPattern.md §2; a test reads it as offered, past `MAX_DESCRIPTION`'s
   silent cut), its activity renewed in place (`renew`), put back after a
   restart (`restore_jobs`, in `begin`, before the activities' kept state; the
-  counter, the restaurant's table and the shop's shelf are `home.jobs`' three
-  areas, one interface -- the shelf's stock served with its job,
-  `store.SERVED`, #736; ⚠ its full task, the stock on the same cart in the
+  counter, the restaurant's table, the shop's shelf and its checkout are
+  `home.jobs`' four areas, one interface -- the shelf's stock served with its
+  job, `store.SERVED`, #736; ⚠ its full task, the stock on the same cart in the
   loading zone (`stock_shelf_far`, #761: `store.set_outs` by kind), served
-  with the rack's tags 85-86, `store.LOADING`, and a table cleared's things
-  with its job, `restaurant.CLEAR_SERVED`, #757), and an offer made
+  with the rack's tags 85-86, `store.LOADING`, a table cleared's things
+  with its job, `restaurant.CLEAR_SERVED`, #757, and the checkout's with
+  its, `checkout.SERVED`, #764), and an offer made
   between the world's last save and a crash has its prop set out again once the
   world is back (`set_out_unseen`, off the board's count the save keeps,
   `boardSeq`, never a stamp; #610); ⚠ NO OFFER LANDS ON A PROP A ROBOT IS
@@ -192,8 +193,18 @@ loads). What a job's grade and reference are is `challenge/CLAUDE.md`'s.
   (#802; `HubLifecycle._held_back`, `shown_offers`, `_claim_task`, `HELD_BACK`;
   Webserver.md, "A restart is a continuation"), never by leaving the holder out
   of the check, which sets the cart down inside it. ⚠ No robot is told it
-  stands in the way, as the producer's `busy` tells none; a job held before
-  such a restart is left as it was. ⚠ THE TABLE'S KINDS SHARE ITS ONE TARGET
+  stands in the way, as the producer's `busy` tells none. ⚠ A JOB TAKEN
+  BEFORE SUCH A RESTART STAYS ITS HOLDER'S, AND ITS HOLDER IS TOLD (#802's
+  held half; `_resume_jobs`, `held_shown`'s `heldBack`, `_tell_set_out`): in
+  History as its day takes the job up, in its `heldTasks` entry while its
+  things wait, and once they are set out -- by the sweep, a later restore or
+  a start-over -- where its History last said they were not
+  (`_told_held_back`, off the store: a start-over keeps it and drops the
+  save's kept state; both lines by `_things_line`, so the read follows their
+  words) and the world reads them out (`_things_out`, never `_held_back`
+  False): its own, whichever robot's sweep, never for a job its fall or its
+  minutes ended. ⚠ THE
+  TABLE'S KINDS SHARE ITS ONE TARGET
   AND ITS ONE SET OF DISHWARE, AND THE SHELF'S ITS ONE CART AND STOCK, so one
   is offered or held at a time on each (the producer books a target any open
   task names;

@@ -46,6 +46,10 @@ BOARD_OF = {i: (1 if k < 3 else 2) for k, i in enumerate(LABEL_IDS)}
 #: The bodies a job sets out and puts away: the products, the cart, the labels.
 CART, LABELS = "stock_cart", "shelf_labels"
 BODIES = (*PRODUCTS, CART, LABELS)
+#: ...and the checkout's own pair of the products (#764, `home.checkout`),
+#: by their bodies' names: set out on its counter by its job, never the
+#: shelf's, each wearing its own tag (`perception.tags.ITEM_TAG_IDS`).
+CHECKOUT_BODIES = {f"checkout_{p}": p for p in PRODUCTS}
 
 #: THE CANDLE: its radius and height, m: taken across its body, 70 mm of the
 #: jaws' 90, as the cup is.
@@ -67,6 +71,58 @@ STRUT_LEAN, STRUT_SHARE = math.radians(25.0), 0.15
 CART_HALF, CART_TOP = (0.175, 0.40), 0.72
 #: A tag's film over the face it is printed on, m: a visual geom, no contact.
 FILM = dw.FILM
+
+#: THE CODES (#764, the checkout's call 2): a UPC-A label where its maker
+#: would print it, kept as DATA -- a rectangle on the product's face, no geom,
+#: so no ray of the robots' sensors meets it -- read by the checkout's scanner
+#: (`activity.scanner`). The label at 100 %, its quiet zones in (13 mil):
+#: across its bars and along them, m.
+UPC_M = (0.03729, 0.02591)
+#: A code's points stand this far inside the face it is printed on, m: a ray
+#: from the scanner meets the face just before each.
+CODE_INSET = 0.0005
+
+
+@dataclass(frozen=True)
+class Code:
+  """One printed copy of a product's code, in its body's frame: its name, its
+  points -- its corners and its middle; on the candle's side, three across
+  its arc at three heights -- its middle and its face's outward normal."""
+
+  copy: str
+  points: tuple
+  middle: tuple
+  normal: tuple
+
+
+def codes(product: str) -> tuple[Code, ...]:
+  """A product's code where its maker prints it (#764's call 2): round the
+  candle's side four times at its mid-height, its bars along the candle's
+  axis -- a band, so one copy faces within 45 deg of any way -- and on the
+  frame's back above its strut, across its width. A face the hand holds or
+  turns away from the scanner is not read, so where a code is decides how
+  the product is presented."""
+  across, along = UPC_M[0] / 2, UPC_M[1] / 2
+  if product == "candle":
+    r = CANDLE_R - CODE_INSET
+    arc = across / CANDLE_R
+    out = []
+    for k in range(4):
+      th = k * math.pi / 2
+      pts = tuple((r * math.cos(th + d), r * math.sin(th + d), CANDLE_H / 2 + dz)
+                  for d in (0.0, arc, -arc) for dz in (0.0, along, -along))
+      out.append(Code(f"side{k}", pts, (CANDLE_R * math.cos(th), CANDLE_R * math.sin(th),
+                                       CANDLE_H / 2), (math.cos(th), math.sin(th), 0.0)))
+    return tuple(out)
+  if product == "frame":
+    # ...its face looks along the body's -x, its back +x; the label 2 mm
+    # under the panel's top edge, clear over the strut's top
+    x = PANEL[0] - CODE_INSET
+    z = 2 * PANEL[2] - along - 0.002
+    pts = ((x, 0.0, z), (x, across, z + along), (x, across, z - along),
+           (x, -across, z + along), (x, -across, z - along))
+    return (Code("back", pts, (PANEL[0], 0.0, z), (1.0, 0.0, 0.0)),)
+  raise KeyError(product)
 
 
 @dataclass(frozen=True)
@@ -106,16 +162,16 @@ def _free(spec, name: str, at, yaw: float, z: float):
 
 
 def attach_candle(spec, at, yaw: float, z: float, kg: float, friction: float,
-                  tags: bool = True, name: str = "candle"):
+                  tags: bool = True, name: str = "candle", tag: int | None = None):
   """The candle standing at `at` (x, y) on the surface `z` up, its tag on its
-  top."""
+  top: the stock's own, or `tag` (the checkout's, `home.checkout`), as large."""
   import mujoco
   body = _free(spec, name, at, yaw, z)
   body.add_geom(name=f"{name}_body", type=mujoco.mjtGeom.mjGEOM_CYLINDER,
                 size=[CANDLE_R, CANDLE_H / 2, 0], pos=[0, 0, CANDLE_H / 2], mass=float(kg),
                 friction=[float(friction), 0.005, 0.0001], rgba=[0.95, 0.92, 0.80, 1])
-  dw._film(body, f"{name}_tag", TAG_OF["candle"], STOCK_TAG_SIZES[TAG_OF["candle"]], CANDLE_H,
-           spec, tags)
+  dw._film(body, f"{name}_tag", TAG_OF["candle"] if tag is None else tag,
+           STOCK_TAG_SIZES[TAG_OF["candle"]], CANDLE_H, spec, tags)
   return body
 
 
@@ -132,10 +188,10 @@ def strut_pose() -> tuple[list[float], list[float]]:
 
 
 def attach_frame(spec, at, yaw: float, z: float, kg: float, friction: float,
-                 tags: bool = True, name: str = "frame"):
+                 tags: bool = True, name: str = "frame", tag: int | None = None):
   """The desk frame standing at `at` (x, y) -- its panel's bottom middle --
   on the surface `z` up, its face toward `yaw` + pi (its body's -x), its tag
-  on its face."""
+  on its face: the stock's own, or `tag` (the checkout's), as large."""
   import mujoco
   body = _free(spec, name, at, yaw, z)
   fr = [float(friction), 0.005, 0.0001]
@@ -149,7 +205,8 @@ def attach_frame(spec, at, yaw: float, z: float, kg: float, friction: float,
     half = plate_half_extent(STOCK_TAG_SIZES[TAG_OF["frame"]])
     body.add_geom(name=f"{name}_tag", type=mujoco.mjtGeom.mjGEOM_BOX,
                   size=[FILM / 2, half, half], pos=[-PANEL[0] - FILM / 2, 0.0, PANEL[2]],
-                  contype=0, conaffinity=0, mass=0.0, material=_material(spec, TAG_OF["frame"]))
+                  contype=0, conaffinity=0, mass=0.0,
+                  material=_material(spec, TAG_OF["frame"] if tag is None else tag))
   return body
 
 
