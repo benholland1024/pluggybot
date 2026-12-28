@@ -1221,6 +1221,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
     self.stepping = False
+    #: Whether one of `HumanoidBody.step_routine`'s walks runs (the hands'
+    #: `step`, a dock's seat steps, the unplug's step back): its odometry's
+    #: planted foot goes by load under `exact` (`StanceOdometry.sideways`,
+    #: #837). Not kept: a restore ends the walk, and the gate it set is.
+    self.step_walk = False
     #: With no LIDAR (#837), the building's axes and the heading its D435's
     #: walls hold (`walls.WallHeading`, `_walls_turn`); None under the LIDAR,
     #: whose matcher holds it.
@@ -1400,6 +1405,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         else:
           self.walker.last_action[:] = 0.0
           self.legs = "walk"
+    # ...its odometry told a sideways ask, or a step's walk, from the walker's
+    # first until its legs leave the walker (`StanceOdometry.sideways`, #837)
+    # (a plain bool: a command of numpy floats made it numpy's, and a save's
+    # json.dumps raised on it)
+    self.odo.sideways = bool(self.legs == "walk" and (self.odo.sideways or self.step_walk
+                                                      or abs(command[1]) >= MOTION_EPS))
     if any(command):
       self.last_motion_t = float(self.data.time)
     if any(command) or self.legs == "getup":
@@ -1488,7 +1499,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._wire_draw()
     self.reach.grippers.update(grippers)
     self.legs = "stand"
-    self.odo.z, self.odo.foot = hm.stand_height(), None
+    self.odo.z, self.odo.foot, self.odo.count.foot = hm.stand_height(), None, None
     self.knee.forget()
     self.swing.forget()
     self.seen_floor.forget()
@@ -2172,7 +2183,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                               felt=None if self.head is None else self.head.feel,
                               ground_at=None if self.head is None else self.head.ground_at,
                               clock=lambda: float(data.time), settled=self._settled,
-                              exact=self.sensors != "lidar")
+                              exact=self.sensors != "lidar",
+                              torque_top=self.stand.joints.tau_top)
     self.odo.correct(x, y, yaw)
     self.legs = "stand"
     # ...its heading known where it boots or is stood up: the walls' gate
