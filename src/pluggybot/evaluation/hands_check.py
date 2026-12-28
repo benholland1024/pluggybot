@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from pluggybot.evaluation import attempts as at
 from pluggybot.evaluation import practice as ep
+from pluggybot.perception.depth import PRESETS
 from pluggybot.procedure import lang
 from pluggybot.procedure import steps as st
 
@@ -775,21 +776,24 @@ def compiled(job: str, k: int = 0) -> lang.Procedure:
 
 
 def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
-        head: str = "lidar", sensors: str | None = None) -> dict:
+        head: str = "lidar", sensors: str | None = None, d435: str = "part") -> dict:
   """`job`'s procedure flown once at its set-out `k` and graded: the
   attempt's row (`attempts.attempt`), the run's verbs beside it (`ran`:
   each verb, whether it was ok and why it stopped). The set-out draws its
   own noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
-  (`attempts.builder`, #837)."""
+  (`attempts.builder`, #837), its depth camera at the preset `d435`
+  (`perception.depth.PRESETS`), named in the row where it is not the part."""
   f = facts()
   out: dict = {}
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    ep.procedure_skill(compiled(job, k), f, out), 1,
                    info={"process": "hand-written", "skill": job, **(info or {})},
-                   build=at.builder(noise, head=head, sensors=sensors))
+                   build=at.builder(noise, head=head, sensors=sensors,
+                                    d435=None if d435 == "part" else PRESETS[d435]))
   # ...and the row says the stack it flew on (#837), the LIDAR's or the cameras'
   row.setdefault("run", {}).update(head=head, sensors=sensors or (
-    "lidar" if head == "lidar" else "cameras"))
+    "lidar" if head == "lidar" else "cameras"),
+    **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()}))
   ran = out.get("ran") or {}
   row["ran"] = {"ok": ran.get("ok"), "stopped": ran.get("stopped"),
                 "steps": [{k_: s.get(k_) for k_ in ("verb", "ok", "why", "reason", "moved",
