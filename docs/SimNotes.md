@@ -18568,3 +18568,60 @@ point lies where the belief put it then (1.5-4.7 cm off at the median, up
 to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
 from about 0.5 m out a head-height pixel emptied by a shadow, a lost return
 or the other robot reads as open room.
+
+## A step's look after `face` (issue #837, lane A, A80)
+
+With no LIDAR a step looks first, and a look counts only standing level (its
+IMU's tilt within `LEVEL_TILT`, 2 deg); one taken leaning is taken again every
+0.2 s for `STEP_LEVEL_WAIT_S` (2 s), and then the step is refused before
+walking on (`unseenWalk`). After the pass's walk turns square with `face`, the
+walking policy stood its trunk at a steady 2.3-3.0 deg for 4 s (pass hall 13,
+replayed at 87000ea7 with a tilt recorder), never rocking under the level;
+handed to the stand at the refused step's end it read 0.2-1.2 deg, and that
+hand-over turned the body 8 deg right. In the combined flight `all-r2`
+(3ea6c1d7) the pass's last step in was refused 22 times in 50 by camera and
+never in 60 by LIDAR, which takes no look; over all its camera walks begun
+with no hand-over, a look leaned out after `face` 22 times in 50, after a
+`spot` 16 in 1,162, after a `step` none in 595, and after a step's own turn
+none in 43. The pass's reference let the refusal pass, so `near` looked from
+1.1 m off the tags' line, not 0.9: its first look missed in 14 of the 22, and
+its fallback (a turn, a step of 0.12 m) lost 6 of the 20 flights.
+
+**The feet, not the lean, are what the job loses by** (lane B, B83, two rounds
+over the pass's 20 development keys, each on one pod, no fall in any arm).
+`face` closes on the PELVIS's heading and leaves the feet 3-12 deg to the right
+of its target, the left 10-14 cm ahead of the right in every refused step. The
+fork's first look read its tag in 11 of 11 trips that ended the walk with the
+feet no further than 4 deg right of the target, and in 4 of 30 further right;
+the cup and the plate were read almost always. The legs' count of a turn
+(`step.turn`) is right, to 0.5 deg of the feet's true turn in 41 refused steps;
+it is the wrong AMOUNT to turn back by, since the feet were already off when
+the step began. Passed of 20, by the job's grade:
+
+| the walk's last step | camera | LIDAR |
+|---|---|---|
+| (0.20, 0), as it was | 12 | 18 |
+| refused, taken again turned back by `step.turn` | 14 | |
+| a leaning look ended by the stand, then looked again | 11 | |
+| refused, taken again turned by the target less the feet's heading | 16 | |
+| ... up to three times | 15 | |
+| EVERY try turned by the target less the feet's heading, three more at most | 18 | 17 |
+
+Handing over to the stand ended every lean (24 of 24) and turned the feet
+further right, so it lost forks. All 20 keys shaped the rule: fresh draws are
+its test.
+
+What is true now: the pass's walk turns its last step by `face`'s target less
+the way its feet face as the robot believes it (`stance.heading`, off its legs'
+count and its gyro), every try's read afresh, three more at most and only while
+its tries' `step.dx` come to under 5 cm in all (walked further, it is not taken
+again, or another 0.20 m would stand it nearer than any flight measured; the
+nine flights that took it again, all by camera, had each walked about 1 cm at
+most). ⚠ By LIDAR `step.dx` is the scans' where a step was held back
+(`pressed`), so one held in place would be walked again: no LIDAR flight has
+taken it again. The plate's trip still turns `PASS_PLATE_TURN` left after it, a
+turn sized for a walk that ended on `face`: the table's flights flew both. The
+body still refuses a step whose every look leans in the walker, in any job and
+in a procedure the mind writes (38 such refusals in `all-r2`: `set_table_pass`
+22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do not say that no
+look was level.

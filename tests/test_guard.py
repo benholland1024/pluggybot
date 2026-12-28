@@ -72,6 +72,11 @@ def test_a_move_takes_a_stop_condition_only_where_the_facts_allow_one():
    ["a move stops past its number on one side: above or below, not both"]),
   ('move_hand("left", 0.3, 0.2, 1.0, until="pull.force", above=5)',
    ["until='pull.force' is what a verb last reported, which no move changes"]),
+  # ...a live reading, which a reach can turn: refused as the heading it is,
+  # never as a report (#837's review)
+  ('reach("left", 0.3, 0.2, 1.0, until="stance.heading", above=0.5)',
+   ["until='stance.heading' is a heading, which jumps between pi and -pi: above or below a "
+    "number would misread it, so no move stops on it (a move may stop on time, left.x"]),
   ('reach("left", 0.3, 0.2, 1.0, until="left.temp", above=5)',
    ["until='left.temp' is no sensor you have (a move may stop on time, left.x"]),
   ('reach("left", 0.3, 0.2, 1.0, until=n, above=5)', ["until takes a name in quotes"]),

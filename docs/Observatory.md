@@ -10,6 +10,20 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A procedure reads which way its feet face (#837, `loop-cam-turn`) — DRAFT, opens when a release holds it
+
+**What the robots read moves by one line, a draft for Ben**: PROCEDURES YOU
+MAY WRITE gains the reading `stance.heading` ("which way your feet face, rad,
+in your map, as you believe it: the heading a `step`'s `turn` turns from").
+The prompt `09cdc758…` (78,354 characters, 17 sections) becomes `470fdd80…`
+(78,478, 17); the session host's hello gains the same reading. Nothing else
+moves: `face` still closes on the pelvis, and the pass job's hand-written
+reference, which turns its last step by the reading, is shown to no mind
+(SimNotes, "A step's look after `face`").
+
+**What the period is for**: whether a procedure a mind writes reads it, and
+whether a hand job's first looks after a walk miss less where it does.
+
 ### A waypoint before a walk's last is passed at the humanoid's turning radius, 0.20 m (#835) — opens when this PR is deployed
 
 **What the robots read** is unmoved: the change is in the drive

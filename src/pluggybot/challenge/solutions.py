@@ -241,7 +241,13 @@ TABLE = _table_job()
 #:    walked up to from 1.1 m off the wall, `s` to the LEFT of its middle, so
 #:    that its hand takes it STANDING (deeper, the reach bows over the
 #:    counter); a tag out of the colour camera's picture, a turn of `b` rad
-#:    toward its side, then a step in (`near`);
+#:    toward its side, then a step in (`near`); the walk's last step in turned
+#:    first by `face`'s target less the way its feet face (`stance.heading`:
+#:    `face` closes on the pelvis, the feet 3-12 deg right of it, and the
+#:    fork's tag then lay out of the picture), and taken again, its turn read
+#:    afresh, three times at most, where it failed and its tries' `step.dx`
+#:    come to under 5 cm in all (walked further, never: SimNotes, "A step's
+#:    look after `face`");
 #:  - the cup gripped at its MIDDLE (aimed short, its side met each pad only
 #:    at the fingertip's corner and it crept out of the jaws), brought down to
 #:    it from 10 cm over by `move_hand` (by `pull` it drifted across the jaws
@@ -292,9 +298,18 @@ PASS_TO = '''def to_pass(s):
   mx = (bx + cx) / 2 + 1.1 * cos(f) + s * sin(f)
   my = (by + cy) / 2 + 1.1 * sin(f) - s * cos(f)
   drive_to(mx, my, 180)
-  face(f + 3.14159 - 6.28318 * (f > 0))
-  if not step(0.20, 0):
-    pass
+  t = f + 3.14159 - 6.28318 * (f > 0)
+  face(t)
+  k = 4
+  w = 0
+  while k > 0:
+    k = k - 1
+    d = t - read("stance.heading")
+    if step(0.20, 0, atan2(sin(d), cos(d))):
+      k = 0
+    w = w + read("step.dx")
+    if w >= 0.05:
+      k = 0
 '''
 PASS_NEAR = '''def near(t, a, b):
   if not spot(t):
@@ -435,6 +450,9 @@ PASS_CUP_SLIDE = ('''      pull("right", 0, 0, 1, 20, 0.015, give=0)
 #: the pass (median; sd 2.9), and turned right of square 8 deg or more, the
 #: walk's hand-over swung the plate into the pass's top (12 of 25, square 1 of
 #: 38) and the plate came loose in the jaws for an instant, a drop.
+#: ⚠ Sized before the walk's last step was turned to `face`'s target (#837) and
+#: kept as it was: every flight of that step (18 of 20 by camera, 17 by LIDAR)
+#: flew with it, and neither a smaller turn nor none has been flown since.
 PASS_PLATE_TURN = 0.10
 PASS_TO_PLACE = (("def to_table():\n  budget(steps=16, seconds=900)\n", "def to_place(f):\n"),
                  ("  h = a + %(facing)g - h - read(\"step.turn\")\n", "  h = a + f - h - read(\"step.turn\")\n"),
