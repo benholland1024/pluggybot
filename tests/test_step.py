@@ -169,7 +169,7 @@ class Walk:
     self.lean = -handover_m
     #: its reckoning's ledger of corrections (`StanceOdometry.corrected`),
     #: and one a matcher makes `correct_at` its command: (dx, dy, dyaw)
-    self.odo = NS(corrected=np.zeros(3))
+    self.odo = NS(corrected=np.zeros(3), exact=False)
     self.correct_at, self.correction = None, (0.0, 0.0, 0.0)
     self.shuffle_s, self.walked_s = shuffle_s, 0.0
     #: its first `planted_s` of walking its pelvis leans over its feet, the
@@ -1619,3 +1619,84 @@ def test_the_odometry_sums_what_corrections_moved_its_belief_by():
   odo = od.StanceOdometry(NS(soles=[0, 1]), NS(yaw=lambda: 3.1))
   odo.correct(0.0, 0.0, -3.1)
   assert odo.corrected[2] == pytest.approx(2 * math.pi - 6.2)
+
+
+class Counted(Walk):
+  """A walk whose odometry keeps a step's count by height (`exact`,
+  `odometry.HeightCount`): the count reads `share` of every move the belief
+  makes -- and, `undo`, takes back all it read as the legs are handed back."""
+
+  def __init__(self, share, undo=False, **kw):
+    super().__init__(**kw)
+    self.odo = NS(corrected=np.zeros(3), exact=True, count=NS(ahead=np.zeros(2)))
+    self.share, self.undo, self.read = share, undo, np.zeros(2)
+
+  def _counted(self, routine):
+    x0, y0, _ = self.pose
+    c0 = self.odo.corrected.copy()
+    out = yield from routine
+    d = np.array(self.pose[:2]) - (x0, y0) - (self.odo.corrected - c0)[:2]
+    self.odo.count.ahead = self.odo.count.ahead - (1.0 - self.share) * d
+    self.read = self.read + self.share * d
+    return out
+
+  def _twist_routine(self, vx, vy, w):
+    return (yield from self._counted(super()._twist_routine(vx, vy, w)))
+
+  def to_stand_routine(self):
+    out = yield from self._counted(super().to_stand_routine())
+    if self.undo:
+      self.odo.count.ahead = self.odo.count.ahead - self.read
+    return out
+
+
+def test_with_no_lidar_a_steps_stop_and_report_read_its_count_by_height():
+  """Log entry 304: under `exact` the step's walks stop and its report reads
+  by its count by height (`_by_legs`), never by the belief by load: a count
+  reading half of each move, the walk stops once IT reaches the ask, the
+  belief twice as far, and the report is the count's."""
+  walk = Counted(0.5, coast_s=hb.STEP_STOP_S)
+  rep = _step(_walker(walk), 0.3)
+  assert rep["why"] == "stepped" and rep["dx"] == pytest.approx(0.3, abs=0.004)
+  assert walk.pose[0] == pytest.approx(0.6, abs=0.01)
+
+
+def test_with_no_lidar_a_steps_stall_window_reads_its_count_by_height():
+  """...a count reading nothing stalls in the walk's first window as the
+  belief walks."""
+  walk = Counted(0.0)
+  rep = _step(_walker(walk), 0.3)
+  assert rep["why"] == "blocked" and rep["stuck"]["s"] == hb.STEP_START_S and walk.pose[0] > 0.2
+
+
+def test_with_no_lidar_a_steps_too_short_reads_its_count_by_height():
+  """...and a count that takes back all it read as the legs are handed back
+  reads too short, the belief 20 cm on."""
+  walk = Counted(1.0, undo=True, coast_s=hb.STEP_STOP_S)
+  rep = _step(_walker(walk), 0.2)
+  assert rep["why"] == "too short" and walk.pose[0] == pytest.approx(0.2, abs=0.01)
+
+
+def test_under_the_lidar_a_steps_reckoning_is_the_beliefs_as_it_stood():
+  """`exact` False: `_by_legs` the belief less its corrections, to the bit,
+  and nothing of a count read."""
+  walk = Walk()
+  walk.odo = NS(corrected=np.array([0.1, -0.2, 0.03]), exact=False)
+  by_legs = _walker(walk)._by_legs()
+  walk.odo.corrected = walk.odo.corrected + [0.013, 0.007, -0.002]
+  pose = (1.234, -0.567, 0.89)
+  d = walk.odo.corrected - [0.1, -0.2, 0.03]
+  assert by_legs(pose) == (pose[0] - float(d[0]), pose[1] - float(d[1]), pose[2] - float(d[2]))
+
+
+def test_with_no_lidar_the_feet_a_reach_reports_are_the_steps_count_by_height():
+  """`reckoned` -- where a reach's and a withdraw's `dx`, `dy` come from
+  (#746) -- moves as the step's count by height under `exact` (log entry
+  304), and under the LIDAR is the stance less its corrections, as it stood."""
+  walk = Walk()
+  walk.odo = NS(corrected=np.array([0.1, 0.2, 0.03]), exact=True, count=NS(ahead=np.array([0.02, -0.01])))
+  body = _walker(walk)
+  x, y, yaw = walk.stance
+  assert body.reckoned == pytest.approx((x - 0.1 + 0.02, y - 0.2 - 0.01, yaw - 0.03), abs=1e-12)
+  walk.odo.exact = False
+  assert body.reckoned == (x - 0.1, y - 0.2, yaw - 0.03)

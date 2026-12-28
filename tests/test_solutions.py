@@ -139,6 +139,32 @@ def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
   assert table.startswith(head.rsplit("\n", 2)[0]) and table.endswith(tail)
 
 
+def test_every_dish_of_the_clear_is_taken_from_a_steps_keep_off_the_bin():
+  """The table cleared's stand for each dish (`at(...)` before its `take`:
+  how far left of the robot the card reads), at the bar's 32 set-outs: its
+  middle at least a step's `STEP_LOW_M` from the bin's near wall, where a
+  leg does not reach it. From 5 cm left of the second plate and in front of
+  the cup the stands lay as near as 0.16 m, inside what a step keeps, and a
+  leg touched the bin in 9 of 20 flights (#837, loop-1228)."""
+  import re
+  from pluggybot.activity import clearing as cl
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.humanoid.body import STEP_LOW_M
+  # `at(-W - vy, f)`: the robot `W` to the left of the piece whose offset is `v`
+  pieces = {"f": "fork", "p": "plate", "q": "plate_2", "u": "cup"}
+  stands = {pieces[v]: float(w or 0.0)
+            for w, v in re.findall(r"\n +at\(-(?:([\d.]+) - )?([fpqu])y, f\)", solutions.CLEAR_RUN)}
+  assert set(stands) == set(pieces.values())
+  for k in range(32):
+    so = ct.clear_set_out(k)
+    # to the robot's left as it faces the table (north) is the world's west
+    bin_wall = so.containers["bin"][0] - cl.BIN_IN[1] - cl.BIN_WALL
+    for piece, left in stands.items():
+      gap = bin_wall - (so.pieces[piece][0] - left)
+      assert gap >= STEP_LOW_M, (k, piece, round(gap, 3))
+
+
 def _clear_procedure(name: str):
   """The table cleared's def `name` as the served world's language compiles it (`solutions.CLEAR`'s library
   defined in full), with the facts it was compiled on."""
