@@ -236,6 +236,17 @@ the site does not vendor yet. A save of the other stack restores as a
 changed world does (`continuation.SENSES_CHANGED`); one of the other head,
 by its fingerprint.
 
+The error their depth cameras are simulated with is `$PLUGGY_D435` (`--d435`,
+#837): unset, the part as built, as served; `datasheet`, our setting off the
+D435's datasheet, the first robot's camera reading long and the second's
+short; `datasheet-`, the reverse. An instrument's preset is refused at start,
+and so is either datasheet name on the LIDAR's senses. The header's `build`
+says `d435` only off the part. A save names each robot's unit where it is not
+the part's, and one met by another unit restores as a save of other senses
+does (`SENSES_CHANGED` again): the depth bias a robot learnt from the walls is
+that unit's, and `datasheet` changed to `datasheet-` would start it with the
+wrong sign, held as sure.
+
 ## A restart is a continuation (issue #345)
 
 The served process ends for four reasons: a deploy, a crash, an out-of-memory

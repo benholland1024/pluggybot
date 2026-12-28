@@ -188,7 +188,8 @@ tag watched (`watch.py`) too.
   `LOW_MIN_Z` at the part's figure: `humanoid/CLAUDE.md`), and nothing reads a
   unit's bias (a robot cannot know its own). The part's draws are as before
   the setting: a new error term draws off a stream of its own, and none for
-  the part.
+  the part. `serve.py --d435` serves `part`, `datasheet` and `datasheet-`
+  alone (`SERVED_D435`): an instrument's preset is never a served name.
 - ⚠ THE HUMANOID'S CAMERA CASTS UNCULLED (`depth.UNCULLED`): cast to its 3 m
   range MuJoCo skips a plane past 2.75 m from its anchor, and the bare floor's
   camera saw no floor.
