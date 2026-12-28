@@ -134,6 +134,60 @@ def test_the_presets_say_the_sheet_and_two_robots_are_two_units():
                                    "biasK": 0.01, "toldK": 0.01, "dropout": 0.01}
 
 
+@pytest.mark.parametrize("name, share", (("flat+", 0.02), ("flat-", -0.02)))
+def test_the_flat_presets_read_2_percent_off_at_1_m_and_at_2_m(wall, name, share):
+  """The other shape the sheet's Z-accuracy allows (`Unit.scale`): the same
+  share of the distance at every distance, 2 cm at 1 m where a disparity
+  bias of the sheet's is 1 cm. Read off the preset's own unit, its noise off."""
+  import dataclasses
+  model, data, clean = wall
+  unit = dataclasses.replace(PRESETS[name].first, noise_k=0.0, temporal_k=None, dropout=0.0)
+  got = DepthCamera(model, unit=unit).frame(data, W0).z.reshape(-1)
+  # ...the wall 2 m off, and the floor and the wall nearer in
+  for at, tol in ((1.6, 0.02), (2.0, 0.02)):
+    near = np.abs(clean - at) < tol
+    assert near.sum() > 10 and np.allclose((got - clean)[near], share * clean[near], atol=1e-9)
+  z = np.array([1.0, 2.0])
+  cam = DepthCamera(model, unit=unit)
+  cam._axial = np.ones(2)
+  read, _ = cam._cloud(z, np.random.default_rng(0), np.zeros(3), np.eye(3)[:2])
+  assert np.allclose(read - z, share * z, atol=1e-12)
+
+
+def test_the_flat_presets_are_the_sheets_noise_told_the_sheet_and_never_the_share():
+  """What the stack is told is the noise's bound alone; the second robot's
+  unit is off the other way; the trace's head says the share."""
+  for name, sign in (("flat+", 1), ("flat-", -1)):
+    p = PRESETS[name]
+    for u, s in ((p.first, sign), (p.second, -sign)):
+      assert u.scale == pytest.approx(s * 0.02) and u.bias_k == 0.0
+      assert (u.noise_k, u.afresh, u.told, u.dropout) == (0.01, 0.005, 0.01, 0.01)
+      assert u.numbers()["scale"] == u.scale
+  model, _ = _world("")
+  cam = DepthCamera(model, unit=PRESETS["flat+"].first)
+  assert cam.noise_k == depth.SHEET_K and not hasattr(cam, "scale")
+
+
+@pytest.mark.parametrize("name", sorted(set(PRESETS) - {"flat+", "flat-"}))
+def test_a_unit_with_no_share_draws_as_before_the_setting_and_says_none(wall, name):
+  """Every preset that stood before the flat ones, to the bit: the bias, one
+  normal draw a pixel, the unit's own pattern, one uniform draw; and its
+  numbers, the first row of every kept trace, name no share."""
+  model, data, clean = wall
+  unit = PRESETS[name].first
+  cam = DepthCamera(model, unit=unit, seed=11)
+  rng, zz = np.random.default_rng(11), np.square(np.nan_to_num(clean))
+  for _ in range(2):
+    got = cam.frame(data, W0).z.reshape(-1)
+    z = clean + unit.bias_k * zz if unit.bias_k else clean
+    z = z + rng.normal(0.0, 1.0, clean.size) * unit.afresh * zz
+    if cam._fixed is not None:
+      z = z + cam._fixed * zz
+    z = np.where(rng.random(clean.size) < unit.dropout, np.nan, z)
+    assert np.array_equal(got, z, equal_nan=True)
+  assert unit.scale == 0.0 and "scale" not in unit.numbers()
+
+
 def test_every_depth_camera_the_body_builds_takes_its_unit():
   """The navigation camera, a hand's watched look, `measure`'s pictures and
   the ground's scan: each the robot's unit, the preset's by its number."""
