@@ -21,7 +21,9 @@ continuation"). A restart that puts the robots back is unmoved.
 **What moves on the record.** On such a start, `mission start` or `mission
 resumed` and the History lines after it come 6.3 s earlier, and on a fresh
 start or a start-over a life's survival clock (`aliveS`) counts the look. The
-walk is the same to the bit.
+places a robot finds in the look are now told after those lines, where they
+came before them, and the pack's percent is read before the look's draw, so it
+may round a point higher. The walk is the same to the bit.
 
 **How it is read**: after a deploy that changes the world, each robot's first
 restart line in History says it could not be put back, and why.
