@@ -18578,7 +18578,11 @@ in the five whose first slant was past 14.3 deg the second read right (one
 chest's third was a mirror again). So past 0.25 rad the walk looks again, twice
 at most. The 146 looks read right stood within 10.8 deg; an older batch had one
 at 13.1, so the line's margin is thin. A mirror that reads under the line is not
-caught (one of the six).
+caught (one of the six). A first look truly slanted past the line gives a mirror
+two more chances to be taken (acting on two looks that agree would be worse: the
+chest's first and third were both the mirror). Where neither repeat reads
+anything the first look is kept, though the robot bowed for each repeat and its
+feet may have turned under it (seen in none of the five).
 
 Flown at home on the batch's own draws: the four lost flights pass, the fifth it
 acts on (a cube that passed) still does, and eight it does not act on, one of

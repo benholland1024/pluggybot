@@ -31,7 +31,9 @@ prompt is the prompt handing over the answer.
 #: rad (14.3 deg), twice at most, from where it stands: 20 px across, a tag's
 #: picture fits two facings, and a mirrored one stepped the robot 0.28-0.46 m
 #: aside (4 flights of 152 lost; the 146 looks read right stood within 10.8
-#: deg; SimNotes, "A tag read in the mirror").
+#: deg; SimNotes, "A tag read in the mirror"). ⚠ Its two limits: a first look
+#: truly slanted past the line gives a mirror two more chances to be taken, and
+#: where neither repeat reads, the first look is kept, taken before the bows.
 APPROACH = '''def to_%(prop)s():
   budget(steps=16, seconds=900)
   find(%(beside)d, %(ax)g, %(ay)g, 600)
