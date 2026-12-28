@@ -99,10 +99,39 @@ DRAWER_JOB = '''def open_drawer():
 '''
 
 
+#: THE FEET SQUARED AFTER A WALK'S ONE `face` (#837, by camera; SimNotes, "A
+#: step's look after `face`"): `face` closes on the pelvis and leaves the feet
+#: 3-12 deg right of its target, so the walk turns them by that target less
+#: `stance.heading`, the short way round: once always, again while over 2 deg
+#: off (`d * d`, rad), three turns at most; one that does not go is no end. ⚠
+#: By job (`_squared`), never in a walk's shared text nor in the verb: every
+#: `face` squared, the far shelf passed 7 of 20 by camera for 17.
+SQUARE = '''  for k in range(3):
+    d = %s - read("stance.heading")
+    d = atan2(sin(d), cos(d))
+    if k < 1 or d * d > 0.0012:
+      if not step(0, 0, d):
+        pass
+'''
+
+
+def _squared(walk: str) -> str:
+  """A walk whose one `face` is followed by its feet squared to it (`SQUARE`)."""
+  lines = [line for line in walk.splitlines() if line.startswith("  face(")]
+  assert len(lines) == 1 and lines[0].endswith(")"), lines
+  return walk.replace(lines[0] + "\n", lines[0] + "\n" + SQUARE % lines[0][len("  face("):-1])
+
+
+#: The hand jobs whose walk squares its feet (`_squared`): the door's, the
+#: cube's and the chest's are `APPROACH` as it stands.
+SQUARED = ("drawer",)
+
+
 def _hands_job(check: str, prop: str) -> tuple[str, str]:
   """A hand job's reference: the walk to its prop (`APPROACH`), searching
   round the address its offer gives (`home.places.area`), then its check's
-  procedure (`evaluation.hands_check.JOBS`) -- the drawer's `DRAWER_JOB`."""
+  procedure (`evaluation.hands_check.JOBS`) -- the drawer's `DRAWER_JOB`,
+  its walk's feet squared (`SQUARED`)."""
   from pluggybot.evaluation import hands_check
   from pluggybot.home import places as addresses
   from pluggybot.home import storeroom
@@ -113,10 +142,11 @@ def _hands_job(check: str, prop: str) -> tuple[str, str]:
   i = storeroom.PROPS.index(prop)
   beside = storeroom.PROPS[i + 1 if i + 1 < len(storeroom.PROPS) else i - 1]
   address = addresses.area(prop)["address"]
-  return (APPROACH % {"prop": prop, "row": storeroom.TAGS[prop],
-                      "beside": storeroom.TAGS[beside], "handle": handle,
-                      "ax": address["x"], "ay": address["y"],
-                      "ahead": ahead, "left": left, "stance": STANCE[prop]},
+  walk = APPROACH % {"prop": prop, "row": storeroom.TAGS[prop],
+                     "beside": storeroom.TAGS[beside], "handle": handle,
+                     "ax": address["x"], "ay": address["y"],
+                     "ahead": ahead, "left": left, "stance": STANCE[prop]}
+  return (_squared(walk) if prop in SQUARED else walk,
           DRAWER_JOB if prop == "drawer" else hands_check.JOBS[check])
 
 

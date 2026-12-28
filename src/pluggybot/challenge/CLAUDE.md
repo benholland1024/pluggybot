@@ -63,7 +63,11 @@ reference is `evaluation/CLAUDE.md`'s.
   references find the row's neighbour first (one tag seen from the lobby left a
   robot 28 deg off, and its arm's way home toppled it), then turn once off the
   handle's tag to each prop's `STANCE`, a little left of square (squared, the
-  way home pushed the drawer back in). OFFERED: the drawer, the door and the
+  way home pushed the drawer back in). ⚠ THE DRAWER'S WALK SQUARES ITS FEET
+  AFTER ITS ONE `face` (`SQUARED`, #837: `face` closes on the pelvis, the feet
+  3-12 deg right), three turns at most, ⚠ by job, never in `APPROACH` nor in
+  the verb (every `face` squared cost the far shelf 10 of its 17 by camera).
+  OFFERED: the drawer, the door and the
   chest, 16 minutes each (3x the slowest pass, 313 s), each paying 90 (Ben's
   call); and the cube on the table's terms since #560 (9 minutes,
   `CUBE_MINUTES`, 3x its 180 s from the mall's station, its area remembered,

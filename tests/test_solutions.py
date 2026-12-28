@@ -12,6 +12,7 @@ The rules, each pinned without a mission (docs/Testing.md):
 """
 
 import ast
+import dataclasses
 import math
 from pathlib import Path
 
@@ -2212,3 +2213,93 @@ def test_the_pass_walk_s_last_step_turns_the_feet_to_face_s_target_and_is_taken_
   inch = (False, 0.03)
   assert flown([0.12, 0.05], [inch, inch, yes])[1] == [0.12, 0.05]
   assert flown([0.12, 0.05], [no] * 9)[1] == [0.12, 0.05, 0.05, 0.05]
+
+
+def _hash(text):
+  import hashlib
+  return hashlib.sha1(text.encode()).hexdigest()[:12]
+
+
+def _run(monkeypatch, sources, name, reads, verb):
+  """A reference's procedure run by the language itself, its verbs the test's:
+  `verb(name, args)` says whether each went, `reads` what the sensors it names
+  read."""
+  from types import SimpleNamespace
+  from pluggybot import tick
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  from pluggybot.procedure import steps as st
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in sources:
+    library.define(source[4:source.index("(")], source)
+  for key in reads:
+    monkeypatch.setitem(axes.SENSORS, key, dataclasses.replace(
+      axes.SENSORS[key], read=lambda life, key=key: reads[key]))
+  monkeypatch.setattr(st, "asked_routine", lambda life: tick.result(""))
+  monkeypatch.setattr(st, "run_verb", lambda life, spec, args, *a, **kw: tick.result(
+    {"ok": verb(spec.name, args)}))
+  life = SimpleNamespace(data=SimpleNamespace(time=0.0), _say=lambda *a, **kw: None,
+                         body=SimpleNamespace(falls=0, watch=lambda tag: None), dead=None)
+  ran = lang.run_procedure_routine(life, library.entries[name].procedure, facts)
+  while True:
+    try:
+      next(ran)
+    except StopIteration as end:
+      return end.value
+
+
+def _squares(monkeypatch, source, off, went=()):
+  """What a walk asks once its one `face` is done, its feet `off[i]` rad right
+  of the target after i turns, turn i refused where `went[i]` is False: (each
+  turn asked, the verb that comes after them)."""
+  reads = {"find.x": 5.0, "find.y": 1.0, "find.facing": 0.1, "stance.heading": 0.0,
+           "spot.x": 1.0, "spot.y": 0.0, "spot.nx": -1.0, "spot.ny": 0.0, "step.turn": 0.0}
+  faced, turns, after = [], [], []
+
+  def verb(name, args):
+    if name == "face":
+      faced.append(args["heading"])
+    elif faced and not after and name == "step":
+      assert (args["ahead"], args.get("left", 0.0)) == (0, 0), "a turn on the spot"
+      turns.append(round(args["turn"], 6))
+    elif faced:
+      after.append(name)
+    if faced:
+      h = faced[0] - off[min(len(turns), len(off) - 1)]
+      reads["stance.heading"] = math.atan2(math.sin(h), math.cos(h))
+    return name != "step" or bool(after) or went[len(turns) - 1:len(turns)] != (False,)
+  assert _run(monkeypatch, [source], source[4:source.index("(")], reads, verb)["ok"]
+  return turns, after[0]
+
+
+@pytest.mark.parametrize("job", ["DRAWER"])
+def test_a_squared_walk_turns_its_feet_to_face_s_target(monkeypatch, job):
+  """`face` closes on the pelvis, the feet 3-12 deg right of its target (#837):
+  the job's walk turns them by the target less `stance.heading`, read afresh:
+  once always, again while over 2 deg off, three turns at most, the short way
+  round, and a turn that does not go never ends the walk."""
+  from pluggybot.challenge import solutions
+  walk = getattr(solutions, job)[0]
+  assert _squares(monkeypatch, walk, [0.12, 0.0]) == ([0.12], "spot")
+  assert _squares(monkeypatch, walk, [0.01, 0.01])[0] == [0.01], "once, however little"
+  two = math.radians(2)
+  assert _squares(monkeypatch, walk, [0.12, 1.05 * two, 0.95 * two])[0] == [0.12, round(1.05 * two, 6)]
+  assert _squares(monkeypatch, walk, [0.12, -0.05, 0.05, 0.05])[0] == [0.12, -0.05, 0.05]
+  assert _squares(monkeypatch, walk, [0.12] * 4, (False,) * 3) == ([0.12] * 3, "spot")
+  # ...its feet the map's seam past the target: the short way, never near a whole turn
+  assert _squares(monkeypatch, walk, [-3.0, 0.0])[0] == [-3.0]
+
+
+def test_only_the_jobs_named_square_their_feet():
+  """The drawer's walk is `APPROACH` with its feet squared; the text is shared,
+  and squaring every `face` cost other jobs (#837): the door's, the cube's and
+  the chest's walks stay as they were, character for character."""
+  from pluggybot.challenge import solutions
+  walks = {name: getattr(solutions, name)[0] for name in ("DOOR", "CUBE", "CHEST")}
+  assert {n: _hash(w) for n, w in walks.items()} == {
+    "DOOR": "33e1cc03f297", "CUBE": "cbe7ada072b0", "CHEST": "d2a05a10627c"}
+  square = solutions.SQUARE % "f + 3.14159 - 6.28318 * (f > 0)"
+  assert _hash(solutions.DRAWER[0].replace(square, "")) == "c137660cf95e"
+  assert solutions.DRAWER[0].count(square) == 1
