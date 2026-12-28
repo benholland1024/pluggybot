@@ -2346,13 +2346,14 @@ def test_a_squared_walk_turns_its_feet_to_face_s_target(monkeypatch, job):
 def test_only_the_jobs_named_square_their_feet():
   """The drawer's walk is `APPROACH` with its feet squared; the text is shared,
   and squaring every `face` cost other jobs (#837): the door's, the cube's and
-  the chest's walks stay as they were, character for character."""
+  the chest's walks are `APPROACH` alone, character for character (its hashes
+  moved once since, for the second look at a slanted handle)."""
   from pluggybot.challenge import solutions
   walks = {name: getattr(solutions, name)[0] for name in ("DOOR", "CUBE", "CHEST")}
   assert {n: _hash(w) for n, w in walks.items()} == {
-    "DOOR": "33e1cc03f297", "CUBE": "cbe7ada072b0", "CHEST": "d2a05a10627c"}
+    "DOOR": "71b75921e7aa", "CUBE": "d4df7ddb8a75", "CHEST": "f8324917501c"}
   square = solutions.SQUARE % "f + 3.14159 - 6.28318 * (f > 0)"
-  assert _hash(solutions.DRAWER[0].replace(square, "")) == "c137660cf95e"
+  assert _hash(solutions.DRAWER[0].replace(square, "")) == "874b3a9e587d"
   assert solutions.DRAWER[0].count(square) == 1
 
 
