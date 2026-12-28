@@ -14873,6 +14873,15 @@ bin on the floor beyond the table's south-east corner, by our reference
   11; round 10, 0 where 6).
 - **The served table reference's give-across descent** (`go(..., 12, 1)`)
   lost the cup and the napkin here: placed 1 and 5 of 32 where 17 and 23.
+- **The clear's stands off the bin** (#837, loop-1228's lane A). The second
+  plate was taken from 5 cm to its left and the cup from straight ahead, so
+  the stands lay 0.16-0.21 m off the bin's near wall over set-outs 0-31,
+  under the 0.20 m a step keeps in 27 and 31 of the 32, and a leg touched the
+  bin where the robot settled within about 0.17 m of it: in 9 of 20 flights
+  of the LIDAR robot, and in 7 of 20 of the camera robot once its count by
+  load walked its sidesteps' whole length (before it, stopped short, in
+  none). From 9.5 and 4.5 cm to their left every stand is aimed 0.20 m off or
+  more: 0 and 2 of 20 touched it, and 16 and 13 passed where 14 and 11 had.
 - **Its things cost the pace while a robot works beside them** (C14,
   `loop-offer2`: one pod, a Xeon E5-2697 v4, four rounds rotated, 60 sim s
   each, one robot pacing the dining room south of table 0 and the other the
