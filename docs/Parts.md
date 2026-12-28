@@ -92,8 +92,11 @@ cell (σ_z ±649 mm at 5 m on a 60 mm baseline): rooms are flat painted walls,
 the classic no-disparity case (SimNotes "Sensor-realism pass"). #837 made
 that a problem to solve, not a reason to refuse. The colour cameras read the
 tags: the D435's the charging station's and the props', the pair's left one
-the places' signs. The D435's depth does the rest of what the LIDAR did (its
-own section, below); no code reads the right camera's pictures yet. ⚠ The
+the places' signs. The D435's depth lays the map, gives the heading, stops a
+walk and finds the other robot (its own section, below). Nothing takes over
+the LIDAR's position corrections, ten a second: between stations the
+position is the legs' count, but for a window after a fall. No code reads the
+right camera's pictures yet. ⚠ The
 served robots wear the LIDAR head, below, until a deploy that is Ben's call.
 Decided are the sensors; the cameras, lenses and mounting named next are
 PROPOSED, for his word ("Open decisions").
@@ -229,8 +232,10 @@ depth also:
 - finds the other robot (SimNotes, "The other robot by camera");
 - stops a walk, and clears a step's and a bow's way.
 
-Position between the charging stations is the legs' count alone: the walls
-give a heading and no place. Its colour imager reads the stations' tags under
+Position between the charging stations is the legs' count: the walls give a
+heading and no place, except in the window after a fall, when the D435's
+wall points are fitted to the map the fall left (SimNotes, "Placed again
+after a fall"). Its colour imager reads the stations' tags under
 either stack, and a fix at one is what puts the place right.
 
 **The candidates, and why each lost**, decided on lessons this repo had
@@ -249,8 +254,9 @@ already paid for, not on a spec sheet:
   the depth is computed on the unit (no Pi 5 budget beyond USB).
 
 **What the sim keeps honest** (each pinned in `tests/test_depth.py`): axial
-depth with the datasheet's limits on z (`MIN_Z` 0.28 m, and `MAX_Z` 3 m,
-under the part's 10 on purpose); noise **quadratic in z** (0.08 px of
+depth from the datasheet's nearest reading (`MIN_Z` 0.28 m, Table 4-12) to
+the code's own cutoff (`MAX_Z` 3 m: the sheet names no farthest range, and
+bounds its errors, Table 4-15, only up to 2 m); noise **quadratic in z** (0.08 px of
 disparity → 3.6 mm at 1 m, 14 mm at 2 m); the **occlusion shadow** on the
 image-left of every near edge, `f·B·(1/z_near − 1/z_far)` pixels wide; the
 robot's own body dropped (and still occluding); and **no return is NOT a
@@ -424,13 +430,14 @@ SimNotes' energy table.
 D435 is fixed in the head, 1.26 m up and pitched 40° down: it sees the
 counter's height from 0.12 to 1.64 m ahead and the floor from 0.48 m, and
 its colour imager reads the tags within reach (a counter's props, the
-station), and its depth gives the walls the heading is read off and the
-other robot. It sits in the face's dark visor. The colour pair is in the
-crown above it, 1.41 m up and pitched 17° down, behind a window of its
-own: the left camera reads the tags on the walls that mark places, and is
-the eye a `look` sees through. On the LIDAR head (#581) the Camera Module
-3 sat in the visor, pitched 20°, and the Mid-360S upside down under the
-cap, its rays leaving 1.41 m up. The IMU rides the pelvis, under the
+station). It sits in the face's dark visor. On the LIDAR head (#581), the
+one served, the Camera Module 3 sits in the visor too, pitched 20°, and the
+Mid-360S upside down under the cap, its rays leaving 1.41 m up. The camera
+head (#837) is a candidate that waits for Ben's word, and has neither: its
+colour pair is in the crown above the D435, 1.41 m up, behind a window of
+its own, modelled at 17° down ("Open decisions"); the left camera reads the
+tags on the walls that mark places, and is the eye a `look` sees through.
+The IMU rides the pelvis, under the
 waist; the head's sensors ride the waist, and each of their frames is laid
 through the waist's encoder as it reads (`perception.mount`).
 
@@ -564,9 +571,10 @@ Prices and lead times read 2026-10-16, the charging lines 2026-10-30 (the catalo
   (`humanoid.parts.ELECTRONICS_W`; `power.DEPTH_CAMERA_W`), the
   community-measured ~1.9 W streaming depth with the projector, against the
   datasheet's 3.40 W for depth and 1080p colour at once.
-- **The depth error a camera robot is simulated and judged at: the part's as
-  built (k = 0.0036, no bias) or the datasheet's bounds** ("The depth
-  camera", above). `serve.py` has no option for it: whatever is served flies
+- **The depth error a camera robot is simulated and judged at: our estimate
+  of the part (k = 0.0036, about a third of the sheet's bound, no bias) or
+  the datasheet's bounds** ("The depth camera", above). No unit has been
+  measured. `serve.py` has no option for it: whatever is served flies
   the first.
 - **The colour pair itself**: two B0445 with LN012 lenses in place of the
   Camera Module 3, or the fallback below.
@@ -574,7 +582,8 @@ Prices and lead times read 2026-10-16, the charging lines 2026-10-30 (the catalo
   nearest the robot in a `look` (cut off 0.48 m ahead at 17°, 0.42 m with
   the Camera Module 3); it costs sight of an obstacle at the top of the
   robot's own head out to 0.60 m (0.36 m at 17°). Placing from the pair's
-  pictures (not built) was studied at 15°; the lost search's near look, the
+  pictures was studied at 15°, then built and flown at 17° on a branch
+  (`loop-cam-views`) and left off; the lost search's near look, the
   one placing the pair's left camera does, is flown at whichever is chosen.
 - **A padded rim on the crown.** Falling onto its right side, the LIDAR
   head's cap and TPU rim met the floor at 5.9 and 6.3 kN peaks, the crown

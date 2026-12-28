@@ -89,8 +89,9 @@ PERIOD = 0.1              # s between frames: 10 Hz. The part streams 30 Hz; the
 MIN_Z = 0.28              # m, the datasheet's min-Z at 1280 x 720 (lower at lower
                           # resolutions; the conservative number, like the LIDAR's
                           # 8 m).
-MAX_Z = 3.0               # m: the part ranges to 10 m, but σ is 32 mm here and the
-                          # map is near-field. Also the ray cutoff, so the cost.
+MAX_Z = 3.0               # m: ours, the datasheet names no farthest range: σ is
+                          # 32 mm here and the map is near-field. Also the ray
+                          # cutoff, so the cost.
 #: A cast that culls nothing (`reach`): MuJoCo's ray cast skips a geom whose
 #: bounding sphere lies past its cutoff, and a PLANE's sphere is its anchor
 #: point, so cast to `MAX_Z` a camera 2.75 m from where the floor plane is
