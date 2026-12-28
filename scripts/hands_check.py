@@ -162,6 +162,11 @@ PROPS = {"lid": lambda k: ct.set_out(k).chest, "drawer": lambda k: ct.drawer_set
 BACK = {"lid": 1.5, "drawer": 1.5, "door": 1.5, "place": 0.9, "table": 1.6, "shelf": 1.2}
 
 
+#: ...and where the robot of a check that walks in works from: its set-out's
+#: own start, never the walk's, which stands metres off its prop.
+WORKS_AT = {"table": lambda k: ct.table_set_out(k).start, "shelf": lambda k: ct.stock_set_out(k).start}
+
+
 def _store():
   from pluggybot.home import store
   return store
@@ -208,9 +213,10 @@ def view(job: str, k: int, noise: str | None = None, stack: dict | None = None) 
   world.close()
 
 
-#: A filmstrip's tiles: one at the set-out, then one this often, s, while
-#: the procedure runs, the call and the hold's end -- at most this many;
-#: the table's place takes a minute, a tile every 10 s.
+#: A filmstrip's tiles: one at the set-out (a check that walks in: where its
+#: walk ended), then one this often, s, while the procedure runs, the call
+#: and the hold's end -- at most this many; the table's place takes a
+#: minute, a tile every 10 s.
 EVERY_S, TILES = 5.0, 8
 EVERY_JOB_S = {"table": 10.0, "shelf": 20.0}
 #: Where a strip's camera stands round the prop, deg off its facing: beside
@@ -228,7 +234,8 @@ def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = No
   r = mujoco.Renderer(m, 300, 400)
   tiles = []
   x, y, yaw = (float(v) for v in PROPS[_prop(job)](k))
-  sx, sy, _ = world.start
+  walks = job in hc.WALKS_IN
+  sx, sy, _ = WORKS_AT[job](k) if walks else world.start
 
   def shoot(label):
     # From the side, between the prop and the robot (the table's from across it,
@@ -252,12 +259,19 @@ def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = No
     tiles.append(img)
 
   shoot(f"the {job}, set-out {k}")
-  t0 = float(d.time)
+  t0, out_ = float(d.time), {}
   # a hand's move stopped on its reading (#554) is a tile of its own, and so
   # is the end of its hold: a scene's point
   stops: list[float] = []
 
   def every():
+    nonlocal t0, walks
+    if walks:
+      if "walkIn" not in out_:
+        return
+      walks, t0 = False, float(d.time)
+      tiles.clear()
+      shoot(f"the {job}, set-out {k}, walked in")
     rep = world.body.reach.report.get("left") or {}
     if rep.get("why") == "until" and not stops:
       stops.append(float(d.time))
@@ -272,7 +286,7 @@ def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = No
 
   def skill(body):
     def routine():
-      got = yield from _skill(job, {}, k)(body)
+      got = yield from _skill(job, out_, k)(body)
       world.body.step_hooks.remove(every)
       shoot(f"the call, {d.time - t0:.0f} s")
       return got

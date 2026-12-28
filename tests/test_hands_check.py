@@ -1651,6 +1651,68 @@ def test_at_a_label_no_step_back_and_no_small_step_ahead():
 
 
 
+@pytest.mark.parametrize("job", ["table", "shelf", "lid"])
+def test_a_filmstrip_of_a_check_that_walks_in_is_of_its_work(job, monkeypatch, tmp_path):
+  """⚠ THE STRIP LOOKS AT THE WORK, AND ITS TILES BEGIN THERE (#837): taken off the walk's start, its camera stood
+  metres short of the prop and the walk used up the tiles."""
+  from types import SimpleNamespace
+  monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+  import hands_check as script
+  from pluggybot.evaluation import counter as ct
+  model = mujoco.MjModel.from_xml_string("<mujoco/>")
+  data, shots, out_file = mujoco.MjData(model), [], tmp_path / "strip.png"
+  start = hc.start_of(job, 0) or ct.set_out(0).start
+  world = SimpleNamespace(model=model, data=data, start=start, close=lambda: None,
+                          body=SimpleNamespace(step_hooks=[], sighting=lambda: None, reach=SimpleNamespace(report={})))
+
+  class Renderer:
+    def __init__(self, *a):
+      pass
+
+    def update_scene(self, d, cam):
+      shots.append((float(d.time), tuple(cam.lookat[:2])))
+
+    def render(self):
+      return np.zeros((300, 400, 3), np.uint8)
+
+    def close(self):
+      pass
+
+  def skill(job_, out, k):  # a walk of 100 s, then 30 s of work
+    def routine(body):
+      if job_ in hc.WALKS_IN:
+        yield from range(100)
+        out["walkIn"] = {"ok": True}
+      yield from range(30)
+    return routine
+
+  def attempt_in(world_, skill_):
+    for _ in skill_(world_.body):
+      data.time += 1.0
+      for hook in list(world_.body.step_hooks):
+        hook()
+    return {"holdS": 5.0, "verdict": {"ok": True}}
+
+  monkeypatch.setattr(script.at, "set_out", lambda *a, **kw: world)
+  monkeypatch.setattr(script.at, "attempt_in", attempt_in)
+  monkeypatch.setattr(script.mujoco, "Renderer", Renderer)
+  monkeypatch.setattr(script, "_skill", skill)
+  monkeypatch.setattr(script, "show", lambda row: "")
+  script.strip(job, 0, out=str(out_file))
+  walked = 100.0 if job in hc.WALKS_IN else 0.0
+  every = script.EVERY_JOB_S.get(job, script.EVERY_S)
+  begun = [t for t, _ in shots if t > walked]
+  if walked:  # ...the first picture, at the walk's start, is no tile of the strip's
+    assert shots[0][0] == 0.0 and begun[0] == walked + 1.0
+    assert begun[1] == begun[0] + every
+  else:
+    assert begun[0] == every
+  own = {"table": ct.table_set_out, "shelf": ct.stock_set_out, "lid": ct.set_out}[job](0).start
+  x, y, _ = script.PROPS[job](0)
+  assert all(at == pytest.approx((0.6 * x + 0.4 * own[0], 0.6 * y + 0.4 * own[1])) for _, at in shots)
+  assert out_file.exists()
+
+
 def test_the_walk_to_the_shelf_never_ends_at_a_look_that_misses():
   """⚠ THE WALK'S LOOKS AT THE CART ARE TESTED (#736 stage 2 round 2; `solutions.STOCK_APPROACH`): a walk whose
   look missed failed, and the job's runner stopped there, the check never begun (2 of the tour's 32 draws). With

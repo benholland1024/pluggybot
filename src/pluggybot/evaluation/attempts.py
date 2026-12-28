@@ -117,6 +117,9 @@ DOOR_REFERENCE_S = 35.81
 #: 321-354 s over its 77 passes of the frozen reference's 96 flights in the
 #: house at b63e47e1, its bar's and round 4's), set before any mind flew it.
 CLEAR_REFERENCE_S = 354.43
+#: ...and the table's and the shelf's, their check's walk in within it
+#: (`hands_check.WALKS_IN`): 125 s and 155 s at the slowest of 46 and 16
+#: flights walked in, by either stack, none cut (#837).
 JOB_LIMIT_S = {"door": 3 * DOOR_REFERENCE_S, "table": 300.0, "shelf": 300.0,
                "clear": 3 * CLEAR_REFERENCE_S}
 #: ...a WATCHED tag's pictures are sharp (#554's stage 2). MEASURED: in our
