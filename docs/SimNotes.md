@@ -18546,3 +18546,13 @@ body still refuses a step whose every look leans in the walker, in any job and
 in a procedure the mind writes (38 such refusals in `all-r2`: `set_table_pass`
 22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do not say that no
 look was level.
+
+**The drawer's and the table's walks square their feet too** (lane B, B84 and
+B88; `solutions.SQUARE`): after the walk's one `face`, a turn by the target
+less `stance.heading`, once always, again while over 2 deg off, three at most,
+and one that does not go never ends the walk. ⚠ By job, never in the verb: with
+every `face` squared, over the 20 development keys of each job, the far shelf
+passed 7 by camera where it had passed 17 (LIDAR 14 for 17) and the checkout 13
+for 16 (14 for 14), while the drawer passed 19 of 19 for 15 (LIDAR 18 for 19)
+and the table 17 of 20 for 14 (20 for 17). The two were picked on those keys:
+fresh draws are their test.
