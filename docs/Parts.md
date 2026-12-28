@@ -255,8 +255,9 @@ already paid for, not on a spec sheet:
 
 **What the sim keeps honest** (each pinned in `tests/test_depth.py`): axial
 depth from the datasheet's nearest reading (`MIN_Z` 0.28 m, Table 4-12) to
-the code's own cutoff (`MAX_Z` 3 m: the sheet names no farthest range, and
-bounds its errors, Table 4-15, only up to 2 m); noise **quadratic in z** (0.08 px of
+the code's own cutoff (`MAX_Z` 3 m: the sheet's feature list says "0.2 m to
+over 3 m", with no upper limit, and Table 4-15 bounds its errors only up to
+2 m); noise **quadratic in z** (0.08 px of
 disparity → 3.6 mm at 1 m, 14 mm at 2 m); the **occlusion shadow** on the
 image-left of every near edge, `f·B·(1/z_near − 1/z_far)` pixels wide; the
 robot's own body dropped (and still occluding); and **no return is NOT a
@@ -275,7 +276,7 @@ Series Datasheet 337029-017 (its March 2026 file is revision 023), read
 | bias, every reading long or short | none | Z-accuracy ± 2 %: 4 cm at 2 m, k = 0.01 (Table 4-15) | goes with the call |
 | lost readings (`DROPOUT`) | 1 % | fill rate ≥ 99 % (Table 4-15) | the sheet's |
 | nearest reading (`MIN_Z`) | 0.28 m | 0.28 m at 1280 × 720, 0.195 m at 848 × 480 (Table 4-12) | the sheet's, at the resolution the robot does not stream: the careful one |
-| farthest reading (`MAX_Z`) | 3.0 m | "ideal" 0.3-3 m (the maker's product page); the sheet names no farthest range | the code's choice |
+| farthest reading (`MAX_Z`) | 3.0 m | "0.2 m to over 3 m (varies with lighting conditions)" (the sheet's feature list), no upper limit given; "ideal" 0.3-3 m (the maker's product page) | the code's choice |
 | depth picture | 120 × 70 | 848 × 480 | the code's choice, for the cost of the rays |
 | frames | 5 a second (`mission.DEPTH_PERIOD`) | up to 90 at 848 × 480 (Table 4-2) | the code's choice |
 | field of view, baseline | 87° × 58°, 50 mm | the same (Table 3-49) | the sheet's |
