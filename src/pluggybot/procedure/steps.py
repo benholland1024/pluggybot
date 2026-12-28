@@ -2465,6 +2465,9 @@ def guard_sensor(name: str, facts: WorldFacts) -> list[str]:
   live = ", ".join(s for s in facts.sensors if axes.SENSORS[s].every_s is not None)
   if name not in facts.sensors:
     return [f"until={name!r} is no sensor you have (a move may stop on {live})"]
+  if name in axes.FEET_SENSORS:
+    return [f"until={name!r} is a heading, which jumps between pi and -pi: above or below a "
+            f"number would misread it, so no move stops on it (a move may stop on {live})"]
   if axes.SENSORS[name].every_s is None:
     return [f"until={name!r} is what a verb last reported, which no move changes: a "
             f"move stops on a sensor that changes as your hand moves ({live})"]

@@ -53,7 +53,7 @@ class Sensor:
   #: how often its part measures it afresh while the body moves, s -- a read
   #: takes the part's last measurement; what a hand's move may stop on, read
   #: no oftener (#554) -- or None for what a verb last reported, which no
-  #: move changes
+  #: move changes, and for the feet's heading (`FEET_SENSORS`)
   every_s: float | None = None
   #: how far into a move a stop condition first reads it, s: a hand's force
   #: as a move begins reads the move (`FORCE_FROM_S`, #631)
@@ -394,6 +394,9 @@ SENSORS["step.turn"] = Sensor(
 #: ...and the way the feet face, as the robot believes it (`Body.stance`), in
 #: the heading `face` and `find.facing` are told in: `face` closes on the
 #: pelvis, and the feet a `step`'s turn is counted from stood 3-12 deg off it.
+#: ⚠ LIVE, YET NO MOVE STOPS ON IT (`steps.guard_sensor`): a reach's posture
+#: can turn the feet (#746), but it wraps at +-pi and a stop condition
+#: compares plain numbers (`steps._guarded_routine`).
 FEET_SENSORS = ("stance.heading",)
 
 
@@ -405,9 +408,7 @@ def _feet_heading(life) -> float:
 SENSORS["stance.heading"] = Sensor(
   "stance.heading", _feet_heading,
   "which way your feet face, rad, in your map, as you believe it: the heading a `step`'s "
-  "`turn` turns from",
-  # ...live, as a hand's place is: a reach's posture turns the feet (#746)
-  every_s=HAND_EVERY_S)
+  "`turn` turns from")
 #: ...and where the stance went while the last `reach` and `withdraw` ran
 #: (#746: a posture swivelled Luca's feet 15-26 deg, and nothing it read
 #: said so), as `step.*` say it: in the frame it stood in before, by its

@@ -72,6 +72,11 @@ def test_a_move_takes_a_stop_condition_only_where_the_facts_allow_one():
    ["a move stops past its number on one side: above or below, not both"]),
   ('move_hand("left", 0.3, 0.2, 1.0, until="pull.force", above=5)',
    ["until='pull.force' is what a verb last reported, which no move changes"]),
+  # ...a live reading, which a reach can turn: refused as the heading it is,
+  # never as a report (#837's review)
+  ('reach("left", 0.3, 0.2, 1.0, until="stance.heading", above=0.5)',
+   ["until='stance.heading' is a heading, which jumps between pi and -pi: above or below a "
+    "number would misread it, so no move stops on it (a move may stop on time, left.x"]),
   ('reach("left", 0.3, 0.2, 1.0, until="left.temp", above=5)',
    ["until='left.temp' is no sensor you have (a move may stop on time, left.x"]),
   ('reach("left", 0.3, 0.2, 1.0, until=n, above=5)', ["until takes a name in quotes"]),
@@ -112,10 +117,7 @@ def test_a_sensors_rate_is_its_parts_and_a_hands_is_once_its_arms_command():
   live = [s for s in st.hand_facts().sensors if axes.SENSORS[s].every_s is not None]
   hands = ["time"] + [f"{h}.{k}" for h in hm.SIDES
                       for k in ("x", "y", "z", "fx", "fy", "fz", "held", "gap")]
-  # ...and so is the way the feet face, which a reach can turn (#837's review)
-  assert live == hands + list(axes.WATCH_SENSORS) + list(axes.FEET_SENSORS)
-  assert st.guard_sensor("stance.heading", st.hand_facts()) == []
-  assert axes.SENSORS["stance.heading"].every_s == rc.EVERY_S
+  assert live == hands + list(axes.WATCH_SENSORS)
   assert {axes.SENSORS[s].every_s for s in hands} == {rc.EVERY_S}
   assert {axes.SENSORS[s].every_s for s in axes.WATCH_SENSORS} == {1.0 / watch.WATCH_HZ}
   for s in st.hand_facts().sensors:
