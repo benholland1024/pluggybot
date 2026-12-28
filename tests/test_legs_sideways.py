@@ -256,6 +256,19 @@ def test_the_mission_tells_its_odometry_a_steps_walk_until_its_legs_stand():
     assert me.odo.sideways is want, (word, command, legs)
 
 
+def test_a_walk_begun_on_legs_left_walking_is_not_counted_by_load():
+  """A step's walk cut off (a save in it, restored) leaves the legs the
+  walker's and the word set; the next walk's hand-over finds them walking and
+  ends the word, or a whole walk between places would go by load."""
+  from pluggybot.humanoid.mission import HumanoidMission
+  me = _mission_stub()
+  me.odo.sideways, me.legs = True, "walk"
+  me._getup_routine = lambda: iter(())
+  assert list(HumanoidMission.to_walk_routine(me)) == []
+  HumanoidMission._before_step(me, (0.3, 0.0, 0.0))
+  assert me.odo.sideways is False
+
+
 def test_a_steps_walks_and_only_they_set_the_word_and_a_close_clears_it():
   """`HumanoidBody.step_routine` sets the mission's `step_walk` for each of
   its walks and clears it after, on a close too (a stand-up landing in it):

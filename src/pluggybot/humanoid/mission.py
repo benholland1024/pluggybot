@@ -1406,7 +1406,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           self.walker.last_action[:] = 0.0
           self.legs = "walk"
     # ...its odometry told a sideways ask, or a step's walk, from the walker's
-    # first until its legs leave the walker (`StanceOdometry.sideways`, #837)
+    # first until its legs leave the walker, or another walk begins on them
+    # (`to_walk_routine`; `StanceOdometry.sideways`, #837)
     # (a plain bool: a command of numpy floats made it numpy's, and a save's
     # json.dumps raised on it)
     self.odo.sideways = bool(self.legs == "walk" and (self.odo.sideways or self.step_walk
@@ -1736,6 +1737,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     them (#520): the get-up stands it first."""
     yield from self._getup_routine()
     if self.legs == "walk":
+      # ...a new walk begins on legs one cut off left walking (a step's, by a
+      # restore): the odometry's word of that walk ends with it (#837)
+      self.odo.sideways = False
       return
     try:
       carry = self.carries()
