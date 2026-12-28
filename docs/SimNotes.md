@@ -15825,9 +15825,8 @@ passive log of every verb's times and every posture asked or searched):
 - One second reach went deep again (hc table 1 on the second draw): where
   the base fell, it dropped the fork.
 - The cause stays in the served posture choice (#799, option 2).
-- The source is 2,983 of the language's 3,000 characters, and the served
-  lay (`solutions.TABLE`) 2,988: 22 lines' arithmetic is written tight to
-  make room, AST-identical to the base's.
+- The source sits just under the language's 3,000 characters
+  (`hands_check.TABLE` says where): its arithmetic is written tight.
 
 ## The arm loop's cost, cut bit for bit (the loop of 11-30)
 
@@ -18694,3 +18693,31 @@ body still refuses a step whose every look leans in the walker, in any job and
 in a procedure the mind writes (38 such refusals in `all-r2`: `set_table_pass`
 22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do not say that no
 look was level.
+
+## The table's cup, met by a jaw (issue #837, lane A, A89 and A90)
+
+The table check lost its cup far more often than any other piece: in 96
+flights (set-outs 0-47, both robots) the cup failed 20 times, and in 17 of
+them it lay on its side before the jaws had shut. 17 of those flights and 17
+passes were flown again with the hand's true place recorded (for scoring: no
+rule reads it). At the first touch the hand stood to the robot's LEFT of the
+cup's middle in every one of the 34, passes too: by 9.1 mm (sd 0.8) in the
+camera robot's 11 passes, 10.1 (1.0) in the LIDAR robot's 6, 10.5-16 in all
+but one of the tipped. The open jaws clear the cup by 10 mm a side, and in 16
+of the 17 the pads' ends came down on its lid.
+
+- *Not the look.* The cup's place as read off the tags was 0-1 mm off across
+  the jaws on the mean (sd 2), and the hand's reading of itself under 1.
+- *The descent slid.* It was a pull that gave across its way (`give` 1): its
+  command follows the hand sideways, and the hand came 5-8 mm to the left of
+  its aim. The pass's cup had been cured of the same thing ("A grip's descent
+  holds its line", above); the table's had not.
+- *The stance turned under it.* While the right arm is out the soles turn left
+  at about 0.6 deg/s, which the robot's own heading follows; the aim was
+  fixed in the stance frame at the look, and by the touch was 5-7 mm left.
+
+What is true now: the hand comes down on the cup by a `move_hand` from its
+hover, and where that is refused by the pull, holding its line (`give` 0). The
+stance's turn is left as it is: over the lid the near jaw then clears the cup
+by about 5 mm (sd 3-4; centred, it would be 10), where before it cleared it by
+none.
