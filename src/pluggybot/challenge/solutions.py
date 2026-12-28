@@ -1278,6 +1278,9 @@ FAR_LABEL_AHEAD = 0.12
 #: 0.19 m left on a lower board: a first reach planned nearer is what was
 #: refused, this hand is already over the board, and a floor would leave its
 #: piece off its label. No wrap: the job faces its shelf along the map's 0.
+#: ⚠ No force stops it, as none stops any carry: its hand is a spring, 7-11 N
+#: across the board and 13-15 down a cm short of the place asked (computed off
+#: the robot's model), at most 6.3 cm asked in 30, 10.8 N met in 2 flights.
 FAR_TURNED = '''  for j in range(2):
     d=read("stance.heading")-hd
     u=(x+q)*cos(d)+ly*sin(d)-q;v=ly*cos(d)-(x+q)*sin(d)-r
