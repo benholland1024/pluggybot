@@ -14034,16 +14034,6 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
 - **Each set-down is aimed across the drift measured on the dev rounds** (`FAR_ALONG`): aimed as #736 aims, the frame
   landed 1.1 cm and the candle 0.6 cm right of its label as one faces the shelf (sd 1.8 and 1.5), and every set-down
   that missed its label's 4 cm but one missed to the right; aimed back, both centre within 0.3 cm.
-  Since #837 it is the first aim alone: the hand then goes to the label itself (`FAR_TURNED`, below).
-- **The hand's place on the board is made good for the feet's turn, and an unread label is stepped toward**
-  (`FAR_TURNED`, `FAR_LABEL_AHEAD`; #837). The reach over a board and the carry onto it turn the feet up to 6 deg,
-  1 cm along the board a degree, which a fixed aim cannot follow. With the piece out over its board, the hand goes to
-  where the label's whole place lies by `stance.heading`'s change since the reach began: made good sideways alone, 2
-  frames of 5 flights stood 10.5 cm behind the edge (the line 10); ahead too, on the same two draws, 8.6 and 8.1 cm in,
-  every piece within 1.2 cm. A label the look misses is stepped toward, 0.12 m ahead, where #736 stepped 0.08 m left, until
-  the trip has read it once: 24 of 26 missed looks in 158 trips came before any read, and up at the shelf a step
-  ahead would be blind.
-  Two draws the camera robot had failed (cart 2, cart 3) then passed, their pieces at most 0.5 cm off.
 - **What did not help, flown paired and taken out**: the frame carried in 3 cm higher over its board (#736's 0.1 m
   pull down then ran short of the board, and pulled further too a jaw met the board above: the frame's set-down
   misses 3 -> 5); squeezed at 80 N (let go in the carried walk 1 time against 1, the same draw); a look at the frame's
