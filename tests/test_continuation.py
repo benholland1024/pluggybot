@@ -886,6 +886,9 @@ def test_a_robot_not_put_back_is_told_so_though_its_first_look_was_stopped(tmp_p
   assert _count(_history(second), "the restart cut short lap") == 1, _history(second)
   assert _count(_history(third), CARRIED_ON) == 1, _history(third)
   assert _count(_history(third), "cut short") == 0, _history(third)
+  # ...and the stopped look had set no explore's end: a whole budget from here
+  assert snap.robot(third.root)[0]["exploreDeadline"] is None
+  assert third.explore_deadline == pytest.approx(snap.t + 90.0)
 
 
 def test_a_world_changed_again_says_so_again(tmp_path):
