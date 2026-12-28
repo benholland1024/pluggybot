@@ -313,7 +313,9 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - **A robot walks into the unknown** (issue #381's walking stage;
   `mapping/optimistic.py`, `Navigator.OPTIMISTIC`, on in `HumanoidMission`;
   SimNotes, "Walking into the unknown"): it plans through floor it has not seen
-  at `UNKNOWN_COST` a metre, a known wall grown by the inflation (into the
+  at `UNKNOWN_COST` a metre (2; 4 with no LIDAR,
+  `HumanoidMission.CAMERA_UNKNOWN_COST`: read the robot's own, `self.`, never
+  the class's or the module's), a known wall grown by the inflation (into the
   unknown too) is not floor, and no route at all means the walls it saw enclose
   the goal. The search is scipy's compiled Dijkstra on a 10 cm lattice
   (`BLOCK`: a gap keeps a path while 3 map cells wide), BUILT ONCE PER GRID

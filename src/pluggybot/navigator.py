@@ -1074,7 +1074,7 @@ class Navigator:
   def walks_m(self, goals: dict) -> dict:
     """How far a walk to each of `goals` ({name: (x, y)}) is from where it
     believes it is, m, over its own map, as the planner prices it -- a metre
-    of floor it has not seen counts `UNKNOWN_COST` (2) metres, a lattice
+    of floor it has not seen counts `UNKNOWN_COST` metres, a lattice
     cell the dearest of its map cells: the walk it would take -- the other
     robots' discs left in, for they move; inf where no walk reaches one.
     Each goal's walk is the shortest to a lattice cell within one of its

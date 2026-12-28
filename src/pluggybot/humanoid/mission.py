@@ -1100,6 +1100,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   FACING_TOLERANCE = math.radians(4.0)
   PROGRESS_ALONG_ROUTE = True
   OPTIMISTIC = True
+  #: With no LIDAR (#837), `UNKNOWN_COST` for this robot: at 2 a way home it
+  #: had walked, 38 m, lost to 20 m partly through the unseen end of a wall it
+  #: had seen in part, and it went round the house, 67 m. On paper 3 mends
+  #: fewer of those walks and 5 refuses good short cuts on a first lap
+  #: (SimNotes, "The price of unseen floor with no LIDAR").
+  CAMERA_UNKNOWN_COST = 4.0
   PROGRESS_MAP_GROWTH = True
   #: ...its D435's map's reach (`_fold_map`): MEASURED, one level frame on a
   #: bare floor frees it 2.9 m ahead of the pelvis on its axis.
@@ -1171,6 +1177,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                      viewer=viewer, realtime=realtime, match=True,
                      lidar_seed=self.noise.seed("lidar") if sensors == "lidar" else None,
                      sensors=sensors)
+    if sensors != "lidar":
+      self.UNKNOWN_COST = self.CAMERA_UNKNOWN_COST
     #: THE COLOUR CAMERAS' EYE (#837; under "cameras" alone, where a flight
     #: names one): the world's one exchange, every robot's pair drawn at one
     #: step (`perception/eye_frames.py`); None draws none.

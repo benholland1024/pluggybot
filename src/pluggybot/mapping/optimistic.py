@@ -35,6 +35,7 @@ from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 #: the unknown shortcut. A CHOICE, not a fit: swept 1.25 / 2 / 4 over six
 #: fresh walks (`scripts/unknown_spike.py --unknown-cost` at `quadruped-final`) it moved four not
 #: at all and two by 3 s -- a fresh map offers no known detour to weigh.
+#: A robot with no LIDAR pays more (`HumanoidMission.CAMERA_UNKNOWN_COST`).
 UNKNOWN_COST = 2.0
 #: The lattice's cell, in map cells: 10 cm at the map's 5 cm. A lattice cell
 #: passes only if every map cell in it does, so a gap keeps a lattice path

@@ -1101,7 +1101,8 @@ unknown shortcut (`UNKNOWN_COST` 2). It is a choice, not a fit: swept to 1.25 an
 over six fresh walks it moved four not at all and two by 3 s, because a
 fresh map offers no known detour to weigh -- every way out is unknown. What
 it decides is a second walk's: the way it knows against a shortcut it has
-not seen.
+not seen. A robot with no LIDAR pays 4 ("The price of unseen floor with no
+LIDAR").
 
 **The map still growing is progress** (`PROGRESS_MAP_GROWTH`,
 `MAP_GROWTH_CELLS`): a walk into the unknown turns back when it meets a
@@ -17909,12 +17910,49 @@ wall, floor's walk to the shop took 105 s.
 floor alone and forgets its walls (`floor`, the default); a switch keeps it
 as it lies or drops it as under the LIDAR. The LIDAR's stack drops it
 whatever the switch says. With the floor kept, the walks after a charge
-are quicker than drop's if not as quick as lies', and the walk home goes
-the true way, but a walk past a wall forgotten between kept floors can
+are quicker than drop's if not as quick as lies', but a walk past a wall forgotten between kept floors can
 plan through it until it sees the wall. Nothing explores by itself after a
 floor fix (`floorExplored` stays true); a decided `explore` finds a
 frontier at every forgotten wall and walks to them, each laid again as it
 is seen, where drop left the whole house frontier.
+
+## The price of unseen floor with no LIDAR (issue #837, lane D)
+
+With its floor kept at a station's fix, the camera robot still went right
+round the house on some walks home: 8 of the 20 on laps 2 and 3 of the long
+chain (ten flights at c00463a0), about 67 m and 170 s where the short way is
+38 m and 95 s. In all eight the map held the house's south wall only as far
+as the camera had seen it on an earlier lap, and the plan crossed the wall
+0.3 to 0.5 m past that end. The robot walked there, saw 3 m more of the wall,
+planned past the new end, and so on round. The way it had walked home on lap
+1 was still on its map: 38 m of seen floor, against a plan of 20 m partly
+through unseen floor. At `UNKNOWN_COST` 2 the plan through the wall wins. The
+LIDAR meets this less: it sees a wall 8 m out, not 3.
+
+**One walk flown again** (draw 9): the same flight, row for row, up to its
+second walk home, and from there unseen floor at 4. That walk took 37.6 m and
+95 s, against 67.4 m and 170 s.
+
+**Why 4.** A point moved along the repo's own plans, over the maps those ten
+flights saved, shown the true walls within 3 m (no body and no error of
+belief), over the 164 of 180 walks that arrive at every price:
+
+| price | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|
+| lap 1, m (52 walks) | 1,543 | 1,484 | 1,484 | 1,658 |
+| laps 2 and 3, m (112 walks) | 3,227 | 3,116 | 2,975 | 2,983 |
+
+3 leaves the eight at 50 to 53 m, 4 brings them to 38 to 46 (one stays at 68
+at every price), and 5 begins to refuse good short cuts on lap 1. At 4 five
+walks grow longer, by 4 to 16 m. An earlier replay found that a dearer price
+cannot help, on plans where no way over seen floor existed: a price acts only
+where the robot has a way it knows.
+
+**What is true now.** With no LIDAR the robot plans at
+`HumanoidMission.CAMERA_UNKNOWN_COST` (4); the LIDAR's robot keeps 2. Whatever
+prices a walk as the planner does reads the robot's own: the nearest station,
+a search's viewpoints, how long a walk to a guessed place is given (longer
+over unseen floor), and whether a find's stand-in is a detour.
 
 ## The D435 at its datasheet's error (issue #837, lane B, B52)
 
