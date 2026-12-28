@@ -741,9 +741,24 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ Its limbs meet each other and its trunk only as the model names
   (`model.LEG_GEOMS`' and `ARM_GEOMS`' pairs): its geoms touch nothing else of
   its own.
-- ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`); sideways
-  it still reads up to a fifth short, and the Navigator never walks it
-  sideways.
+- ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`), and the
+  Navigator never walks it sideways. Under `sensors="cameras"` the BELIEF, in
+  a step's walks and any walk asked a sideways part, tells it by the weight
+  each sole bears instead (`HEAVIER`, `StanceOdometry._bearing`,
+  `HumanoidMission.step_walk`; SimNotes, "A sidestep's planted foot"): by
+  height a sidestep read 2.2 cm short at the median and 5.6 at the worst, and
+  by load a walk between places reads long. ⚠ The gate is read off each
+  command (`_before_step`): any other move asked ends it, so no walk after a
+  step cut off (a restore, a close) inherits it.
+- ⚠ But under `sensors="cameras"` everything the BODY does in a step reads a
+  second count by height on the same ticks (`odometry.HeightCount`; SimNotes,
+  "A step stops by the height's count"): the walks' stop, stall windows, "too
+  short" and report (`_by_legs`), a reach's and a withdraw's feet
+  (`reckoned`), and both soles planted (`StanceOdometry.apart`: the
+  hand-back, #803's counter) -- the jobs' references and `STEP_DY_SHORT_M`
+  were made on that step, and counted right the set-the-table job fell 17 ->
+  6 of 20. Only the belief's own bookkeeping reads the load rule; under the
+  LIDAR the count never runs.
 - ⚠ Under `sensors="cameras"` its odometry's step is EXACT
   (`StanceOdometry.exact`, #837; SimNotes, "The legs' two faults"): each
   corner's place laid through its own tick's heading, the tick the planted
