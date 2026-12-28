@@ -69,8 +69,10 @@ the rest):
   sold to Cognex (announced 2026-09-22).
 - **The contactor's coil must be continuous-rated**; the seller does not say
   which coil class it sells.
-- **Open in #379:** the computer's budget (the bill carries a Pi 5 8 GB;
-  the 16 GB is in stock), and every drawing an allowance waits on.
+- **Open in #379, which reopens when the demos have results:** every
+  drawing an allowance waits on, and the computer's budget. The bill
+  carries a Pi 5 8 GB (the 16 GB is in stock); a Jetson beside it, for
+  camera depth and #817's navigation models, is priced in #816's stage 3.
 
 ---
 
