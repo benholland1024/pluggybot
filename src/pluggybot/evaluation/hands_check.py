@@ -787,6 +787,12 @@ WALKS_IN = {"table": 93, "shelf": 70, "drawer": 61}
 #: Where the drawer's walk begins: the storeroom's flights' (`scripts/solve.py`'s
 #: `STORE_START`; a test), 1.2 m behind the set-out's own.
 STORE_START = (22.8, -3.0, 0.0)
+#: A check's own time limit, s, where its walk in does not fit its task's
+#: (`Task.limit_s`): three times the drawer's slowest of 16 flights walked in
+#: (23.8-30.5 s, 8 set-outs on either stack). ⚠ Its task's, 67.6 s, is set for
+#: a robot stood at its work, and the program alone may take 60 of it; it is
+#: also what the practice's job text states, so it is not moved.
+CHECK_LIMIT_S = {"drawer": 3 * 30.52}
 
 
 @dataclass(frozen=True)
@@ -907,6 +913,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   out: dict = {}
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    skill(job, out, k), 1,
+                   budget_s=CHECK_LIMIT_S.get(job),
                    info={"process": "hand-written", "skill": job, **(info or {})},
                    build=at.builder(noise, head=head, sensors=sensors,
                                     d435=None if d435 == "part" else PRESETS[d435],

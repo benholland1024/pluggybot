@@ -90,7 +90,8 @@ loads, and holds the arms and how the observatory is read).
 - ⚠ THE TABLE'S, THE SHELF'S AND THE DRAWER'S CHECKS BEGIN WITH THEIR JOB'S
   OWN WALK IN AND RUN THE JOB'S OWN PROGRAM (#837, `hands_check.WALKS_IN`, `walk_in`, `skill`;
   SimNotes, "The checks walk in"), on either robot, over the served map, inside
-  the same time limit: set down beside its work, a robot with no LIDAR has seen
+  the task's time limit, the drawer's its own (`hands_check.CHECK_LIMIT_S`):
+  set down beside its work, a robot with no LIDAR has seen
   none of the floor there and its first sidestep is refused. ⚠ Never the walk
   with the check's own table lay (a fixed 15 cm aside: 13 of 32 lost the fork).
   ⚠ The drawer's for its stance: square to the counter, as its job never

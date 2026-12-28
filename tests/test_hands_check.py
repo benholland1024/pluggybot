@@ -1719,7 +1719,7 @@ def test_a_filmstrip_of_a_check_that_walks_in_is_of_its_work(job, monkeypatch, t
       yield from range(30)
     return routine
 
-  def attempt_in(world_, skill_):
+  def attempt_in(world_, skill_, budget_s=None):
     for _ in skill_(world_.body):
       data.time += 1.0
       for hook in list(world_.body.step_hooks):
@@ -1744,6 +1744,22 @@ def test_a_filmstrip_of_a_check_that_walks_in_is_of_its_work(job, monkeypatch, t
   x, y, _ = script.PROPS[job](0)
   assert all(at == pytest.approx((0.6 * x + 0.4 * own[0], 0.6 * y + 0.4 * own[1])) for _, at in shots)
   assert out_file.exists()
+
+
+def test_a_check_that_walks_in_is_never_cut_inside_its_programs_own_budget(monkeypatch):
+  """⚠ A CHECK'S LIMIT HOLDS ITS WALK AND ITS PROGRAM'S WHOLE BUDGET (#837's review): the drawer's walk in ran
+  inside 67.6 s, its program's own 60 s among them, so a slow walk cut a program still trying the grip. The
+  practice's limit, which its job text states, stays."""
+  from pluggybot.evaluation import attempts as at
+  flown = {}
+  monkeypatch.setattr(at, "attempt", lambda task, skill, n, budget_s=None, **kw: flown.update(
+    {task.grader: task.limit_s if budget_s is None else budget_s}) or {})
+  for job in hc.WALKS_IN:
+    hc.fly(job, 0)
+    program = lang.compile_procedure(hc.walk_in(job).program, st.hand_facts())
+    assert flown[job] >= program.budget_s + 10.0, job
+  drawer_ = at.Task(chest=0, body="humanoid", mount="counter", grader="drawer")
+  assert drawer_.limit_s == at.LIMIT_S[("humanoid", "counter")] < flown["drawer"]
 
 
 def test_the_walk_to_the_shelf_never_ends_at_a_look_that_misses():
