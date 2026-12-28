@@ -1162,6 +1162,21 @@ def square():
 #: How far out of the shelf's front the walk stops, m: half a metre further
 #: out than the check's start, in the aisle (1.68 m wide) clear of the cart.
 STOCK_OUT = 1.0
+#: ...and its FIRST step in ASKED ONCE MORE where it did not go and its legs
+#: counted under 5 cm (#837): with no LIDAR the robot still leaning off its
+#: turn has that step refused by its look at the floor (11 of 20 flights by
+#: camera, at 0 cm each; the LIDAR's 20 all stepped), and went on from 0.2 m
+#: too far out. ⚠ The ask is tested before the count is read: a step past the
+#: 0.5 m one may be asked is refused with no reading, which would end the run.
+#: ⚠ This job's alone: the far shelf's walk is made from `STOCK_APPROACH`.
+STOCK_AGAIN = ("""  if not step(read("spot.x") - 0.62, read("spot.y") - 0.21): pass
+""", """  x = read("spot.x") - 0.62; y = read("spot.y") - 0.21
+  if not step(x, y):
+    w = 1
+    if x * x < 0.25 and y * y < 0.25: w = read("step.dx") * read("step.dx") + read("step.dy") * read("step.dy")
+    if w < 0.0025:
+      if not step(x, y): pass
+""")
 
 
 def _stock_job() -> tuple[str, str]:
@@ -1174,7 +1189,8 @@ def _stock_job() -> tuple[str, str]:
   address = addresses.area(store.SHELF)["address"]
   _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
   x, y = store.to_world(store.CART_AT, STOCK_OUT)
-  return (STOCK_APPROACH % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
+  assert STOCK_APPROACH.count(STOCK_AGAIN[0]) == 1
+  return (STOCK_APPROACH.replace(*STOCK_AGAIN) % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
                             "dy": round(y - ty, 4), "facing": round(store.facing_in(), 4) + 0.0},
           hands_check.SHELF)
 

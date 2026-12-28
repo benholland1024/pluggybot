@@ -306,6 +306,17 @@ its 8 set-outs** (`evaluation/hands_check.py`, `BAR`, `SET_OUTS`).
 The procedures and what each knows that a mind would have to find out are
 in `hands_check.py`; `scripts/hands_check.py --source JOB` prints one.
 
+**The table's and the shelf's checks begin with their job's own walk in**
+(#837; `hands_check.WALKS_IN`, `walk_in`), on either robot: the robot starts
+where an offline flight of the job starts (the pass, the checkout), walks in
+by the job's reference -- its `find` taken out, the tag's place given from
+the layout -- and runs the job's own program, inside the same 300 s. Set down
+beside its work, a robot with no LIDAR has seen none of the floor there, and
+its first sidestep was refused: the shelf passed 0 of 8 by camera and the
+table 1, for the test's reason and never the skill's. The check says nothing
+of what a found place costs, which the jobs do. The other four begin at their
+work, and so does a mind's practice (SimNotes, "The checks walk in").
+
 ![The lid at set-out 0: lifted by one force move, the hinge steering the
 hand, and set down by another](figures/hands_lid.png)
 ![The drawer at set-out 0: one pull straight out](figures/hands_drawer.png)

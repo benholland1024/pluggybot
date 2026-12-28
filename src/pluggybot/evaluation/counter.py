@@ -784,7 +784,7 @@ def checkout_set_out(k: int) -> CheckoutSetOut:
 
 
 def world(so, policy=None, noise: str | None = None, head: str = "lidar",
-          sensors: str | None = None, d435=None):
+          sensors: str | None = None, d435=None, bounds: tuple | None = None):
   """A set-out's world: the house with the humanoid standing at its start,
   the counter and the prop on it -- the chest (`SetOut`), or a check's
   (`DrawerSetOut`'s and the others', #525: its own `attach`). Returns the
@@ -793,7 +793,8 @@ def world(so, policy=None, noise: str | None = None, head: str = "lidar",
   None, the robot's own; an attempt's is its set-out's, `attempts.noise_of`),
   wearing `head` (`model.HEADS`, #837) and fed by `sensors` (the body's
   default; one with no LIDAR, "cameras"), its depth camera one of `d435`'s
-  (`perception.depth.Units`; None: the part as built)."""
+  (`perception.depth.Units`; None: the part as built), its map over `bounds`
+  (None: the body's own 10 m box, which holds the counter alone)."""
   from pluggybot.body import body_for
   model = model_of(so, head)
   data = mujoco.MjData(model)
@@ -801,7 +802,8 @@ def world(so, policy=None, noise: str | None = None, head: str = "lidar",
   sensors = sensors or (None if head == "lidar" else "cameras")
   humanoid = body_for(model, data, policy=policy, noise=noise,
                       **({} if sensors is None else {"sensors": sensors}),
-                      **({} if d435 is None else {"d435": d435}))
+                      **({} if d435 is None else {"d435": d435}),
+                      **({} if bounds is None else {"grid_bounds": bounds}))
   humanoid.start_at(*so.start)
   return model, data, humanoid
 
