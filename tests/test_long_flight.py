@@ -37,7 +37,7 @@ def _life(at=(0.0, 0.0), walk=None):
 
   body = SimpleNamespace(true_pose=lambda: (at[0], at[1], 0.0), go_to_routine=go_to_routine, last_drive=None,
                          grid=SimpleNamespace(grid=np.zeros((3, 3))), match_counts={"walls_turn": 2},
-                         mission=SimpleNamespace(_planning_grid=lambda: np.ones((3, 3)), placing_log=[]),
+                         mission=SimpleNamespace(_planning_grid=lambda: np.ones((3, 3)), placing_log=[], walls=None),
                          belief_events=collections.deque(maxlen=16))
   me = SimpleNamespace(data=data, body=body)
   rec = SimpleNamespace(trace=_Trace(), now=lambda: round(data.time, 3))

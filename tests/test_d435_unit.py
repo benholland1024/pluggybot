@@ -214,3 +214,44 @@ def test_a_folder_of_two_presets_is_refused_never_scored_as_one_arm(tmp_path):
   sr.trace_path(tmp_path, "d_garden", "cameras", 0, "cameras").unlink()
   sr.score(tmp_path)
   assert json.loads((tmp_path / "score_dev.jsonl").read_text())["d435"] == "datasheet"
+
+
+class _Built(Exception):
+  """The body's builder was reached: its arguments."""
+
+
+def _asked(monkeypatch, fly) -> dict:
+  """What `fly` hands the body's builder, over a world of nothing."""
+  import pluggybot.body as pb
+  bare = mujoco.MjModel.from_xml_string("<mujoco><worldbody/></mujoco>")
+
+  def built(model, data, **kw):
+    raise _Built(kw)
+  monkeypatch.setattr(pb, "body_for", built)
+  with pytest.raises(_Built) as e:
+    fly(bare)
+  return e.value.args[0]
+
+
+@pytest.mark.parametrize("preset", ["part", "datasheet"])
+def test_the_hand_jobs_and_the_checks_fly_the_preset_they_name_and_nothing_unless_named(monkeypatch, tmp_path, preset):
+  """`solve.py --d435` and `hands_check.py --d435` (C101): the body is built
+  on the preset's units; the part asks for nothing, as before the switch."""
+  import types
+  import solve
+  from pluggybot.evaluation import counter, hands_check
+  want = None if preset == "part" else PRESETS[preset]
+
+  def job(bare):
+    monkeypatch.setattr(solve, "world_spec", lambda *a, **kw: types.SimpleNamespace(compile=lambda: bare))
+    solve.hand_life(str(tmp_path), "station", sensors="cameras", head="cameras", d435=preset)
+
+  def check(bare):
+    monkeypatch.setattr(counter, "model_of", lambda so, head: bare)
+    hands_check.fly("drawer", 0, head="cameras", d435=preset)
+  for fly in (job, check):
+    asked = _asked(monkeypatch, fly)
+    assert asked["sensors"] == "cameras" and asked.get("d435") is want
+    assert ("d435" in asked) is (want is not None)
+  assert solve._specs(types.SimpleNamespace(feature="door", start="store", noise=None, sensors="cameras", head="cameras",
+                                            d435=preset, draw=3, n=1, held_out=None, seed=None))[0][-1] == preset
