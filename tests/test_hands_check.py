@@ -826,8 +826,8 @@ def test_the_tables_hand_reaches_its_grip_and_takes_and_leaves_each_piece_by_a_p
     assert left[0][1]["hand"] == left[2][1]["hand"] == side and _straight(left[2][1], 1)
 
 
-def test_a_cups_descent_its_move_is_refused_is_a_pull_that_holds_its_line():
-  """Where the `move_hand` down onto the cup is refused, a pull brings the hand down, HOLDING ITS
+def test_a_cups_descent_its_move_leaves_short_is_a_pull_that_holds_its_line():
+  """Where the `move_hand` down onto the cup ends short, a pull brings the hand down, HOLDING ITS
   LINE (`give` 0): giving across its way it slid 5-8 mm toward a jaw, of the 10 the jaws clear
   the cup by, and knocked the cup over (SimNotes, "The table's cup, met by a jaw")."""
   refused = []

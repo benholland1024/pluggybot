@@ -350,7 +350,8 @@ PLACE = '''def place_cube():
 #: the hand brought down on it by a `move_hand` (by a pull giving across its
 #: way it slid 5-8 mm to the robot's left, of the 10 the jaws clear, and
 #: knocked the cup over: SimNotes, "The table's cup, met by a jaw"; the pull,
-#: holding its line, only where that is refused);
+#: holding its line, only where that ends short: refused, or ⚠ held back, a
+#: jaw on the lid too, which the pull then presses on);
 #: its reach aimed inside the 2 cm band its shallow posture holds (`e`,
 #: across the arm's way out: nearer, the planner stands it up and the descent
 #: bows it; further, it bows the plate's tag out of view), a pull carrying the

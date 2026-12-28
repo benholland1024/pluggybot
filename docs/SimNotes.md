@@ -18717,7 +18717,12 @@ of the 17 the pads' ends came down on its lid.
   fixed in the stance frame at the look, and by the touch was 5-7 mm left.
 
 What is true now: the hand comes down on the cup by a `move_hand` from its
-hover, and where that is refused by the pull, holding its line (`give` 0). The
-stance's turn is left as it is: over the lid the near jaw then clears the cup
-by about 5 mm (sd 3-4; centred, it would be 10), where before it cleared it by
-none.
+hover, and where that ends short by the pull, holding its line (`give` 0). ⚠
+Short is refused, and held back too: a jaw that has met the lid is then pressed
+on it, which cures nothing (the pass's pick backs off and looks again). ⚠ And a
+`move_hand` is not under the bound that keeps a pull from asking a deeper,
+turned bow on its way (#795). Neither came in the 16 home flights (set-outs
+0-7, both robots): each descent went its 10 cm in one move, in the posture it
+began in. The stance's turn is left as it is: over the lid the near jaw then
+clears the cup by about 5 mm (sd 3-4; centred, it would be 10), where before it
+cleared it by none.
