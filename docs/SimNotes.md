@@ -16225,6 +16225,13 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
 - **`near`'s last look, unread, is taken again a step back** (B91; `CHECKOUT_SPOT_BACK`): its small steps went
   further than asked (5.8 cm asked, 9.2 gone), the tag stood at the picture's edge, and a bare look that reads
   nothing ends the program. Both flights lost so on the development keys pass with it.
+- **What the review of those two found and left** (none met in the eleven home flights, or not looked for there).
+  `near` takes a frame within 3 cm of its aim, so one turned left may be picked up to 0.26 m left, close to the
+  0.267 m that lost one. The aim stays 0.23 m once any look has read the frame turned left, though a later look read
+  it square. A code read during `near`'s third step, its next look unread, may be read a second time as the robot
+  steps back and in (that unread look ended the program before, so the job was lost either way). Smaller: the look
+  after the step back does not check the frame's turn, its step in may ask under a stride's least, and a frame read
+  at 0.20 m by `near` may read a few mm under it at the pick, where the wrist still turns.
 - **What that leaves of the ten checkouts lost of those 40** (both robots): the frame dragged on the counter as its
   reach over the mat begins (2; raising it 4 cm before that reach won neither), the candle gripped short of its
   middle, which creeps out at the pads' tips (1), a code read twice (1), steps refused (2).
