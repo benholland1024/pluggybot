@@ -16212,6 +16212,22 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   thing stood anywhere a walk passes makes each flight after it a new draw: the two flights of a pair are two tries,
   not one compared, and two trees of one pass rate read "fewer passes" about every other time. Such a change is read
   by an interval over enough draws, 1,200 pairs for 3 points either way.
+- **A frame closed on askew past its diagonal turns out of the hand** (#837, lane B's B91; `TURNED_LEFT`). The
+  panel is 75 x 20 mm, so between the jaws it is widest 14.9 deg askew: closed past that the squeeze turns it
+  further, closed under it the squeeze squares it. Five frames recorded at 20 Hz show both sides: closed at 17.7
+  and 18.1 deg they left the hand 28-33 s later, at about 27; at 15.8 one had turned to 21 when it was set down; at
+  13.6 and 0.4 they squared up. The wrist's own rule makes the skew: under `TURN_FROM` (0.2 m) left the pick turns
+  5.7 deg right, so a frame turned 9 deg left is asked 15 askew, and the close adds about 3. So `near` stands a
+  robot that reads the frame's tag turned left over 0.1 rad with it 0.23 m left, where the wrist may stay straight.
+  Flown at home on the development keys that chose it, the eight flights it acts on closed their frames 5-11 deg
+  askew and passed, two of them lost before. The aim has a few cm to spare on its far side: at 0.245 m a frame was
+  picked 0.267 m left, and the hand brought in went out of reach and rolled it.
+- **`near`'s last look, unread, is taken again a step back** (B91; `CHECKOUT_SPOT_BACK`): its small steps went
+  further than asked (5.8 cm asked, 9.2 gone), the tag stood at the picture's edge, and a bare look that reads
+  nothing ends the program. Both flights lost so on the development keys pass with it.
+- **What that leaves of the ten checkouts lost of those 40** (both robots): the frame dragged on the counter as its
+  reach over the mat begins (2; raising it 4 cm before that reach won neither), the candle gripped short of its
+  middle, which creeps out at the pads' tips (1), a code read twice (1), steps refused (2).
 
 ## The planner's layer and what a hand carries (issue #805)
 

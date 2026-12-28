@@ -1475,13 +1475,18 @@ CHECKOUT_NEAR = '''def near(t,xt,yt,o,u=0):
   for j in range(3):
     d=o;b=u*(j<1)
     if spot(t):
+      if (t>201)*(atan2(read("spot.ny"),read("spot.nx"))>0.1)>0:yt=%(turned_left)g
       d=read("spot.y")-yt;b=read("spot.x")-xt
       if d*d+b*b<=0.0009:return
     if read("register.lines")>r:return
     s=sqrt(b*b+d*d)
     if s*(s<%(least)g)>0:b=%(least)g*b/s;d=%(least)g*d/s
     if not step(b,d):pass
-  spot(t)
+  if not spot(t):
+    if not step(-%(spot_back)g,0):pass
+    if spot(t):
+      if not step(read("spot.x")-xt,read("spot.y")-yt):pass
+    spot(t)
 '''
 CHECKOUT_BAG = '''def bag(f,q,r,oz):
   n=read("register.lines");c=0;k=0;tx=0;ty=0;tz=0;yt=%(mat_tag_left)g-f
@@ -1766,6 +1771,8 @@ CHECKOUT_FRAME_BACK = 0.02
 #: nothing at all three, a median 8 cm nearer the mat than the rest, and
 #: ended the run at the bare look after; stepped back, the look after read it
 #: at all 16 set-downs it acted on (SimNotes, "A checkout at the store").
+#: `near` steps back as far where its last look reads nothing, looks, steps in
+#: by what it reads and looks once more: a bare look unread ends the program.
 CHECKOUT_SPOT_BACK = 0.1
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
@@ -1780,6 +1787,13 @@ MAT_IN = 0.08
 #: nearer the middle than about 0.175 m, and `near`'s 3 cm put the product
 #: either side of 0.18.
 PICK_LEFT = 0.21
+#: ...and a frame whose tag the look reads turned left more than 0.1 rad, m
+#: (`near`): under `TURN_FROM` left the pick turns 0.1 rad right, away from
+#: such a frame, and a panel closed on askew past its diagonal (14.9 deg) is
+#: turned further by the squeeze until it leaves the hand. `TURN_FROM` and
+#: `near`'s 3 cm. ⚠ Not further: at 0.245 a frame picked 0.267 m left rolled
+#: in the hand brought in (SimNotes, "A checkout at the store").
+TURNED_LEFT = 0.23
 #: How far the empty hand is backed out after a set-down's let-go before it is
 #: withdrawn, m, along its fingers -- and where it gets no further, withdrawn
 #: from there, never pulled back: a pull back closes on what the open jaws
@@ -1908,7 +1922,7 @@ def _checkout_terms() -> dict:
   out = WIN_LEFT - ct.ITEM_LEFT
   out_mat = MAT_LEFT - ct.ITEM_LEFT
   return {"left": ct.ITEM_LEFT, "window": round(window, 4),
-          "before": CODE_BEFORE, "pick_left": PICK_LEFT,
+          "before": CODE_BEFORE, "turned_left": TURNED_LEFT, "pick_left": PICK_LEFT,
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "realign_right": REALIGN_RIGHT_M, "realign_left": REALIGN_LEFT_M, "realign_in": REALIGN_IN_M,
           "turn_from": TURN_FROM, "turn_at": TURN_STRAIGHT, "turn_k": TURN_SLOPE, "turn_slack": TURN_SLACK,

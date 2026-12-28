@@ -273,4 +273,6 @@ reference is `evaluation/CLAUDE.md`'s.
   `register.lines` is in a world's facts and its prompt only where it has a
   checkout (`world_config`'s `register`), the served house's since its
   offering: its words are a draft for Ben. ⚠ Every `mj_setConst` counts its
-  products' hold too (`dishware.set_const`).
+  products' hold too (`dishware.set_const`). ⚠ THE FRAME IS NEVER CLOSED ON
+  PAST ITS PANEL'S DIAGONAL (14.9 deg askew): the squeeze then turns it out of
+  the hand, so a frame read turned left is stood `TURNED_LEFT` m left.

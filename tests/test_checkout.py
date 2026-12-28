@@ -724,7 +724,7 @@ def _mat_flight(source, seen, tag, *args):
     ok = next(looks, False)
     verbs.append(("spot", t, ok))
     if ok:
-      said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.z": tag[2]})
+      said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.z": tag[2], "spot.nx": 1.0, "spot.ny": 0.0})
     return ok
 
   def step(b, d):
@@ -738,6 +738,7 @@ def _mat_flight(source, seen, tag, *args):
     verbs.append(("reach", x, y, z))
     return True
   ns = {"spot": spot, "step": step, "reach": reach, "sqrt": math.sqrt, "cos": math.cos, "sin": math.sin,
+        "atan2": math.atan2,
         "read": lambda name: 0 if name in ("register.lines",) or name.startswith("left.") else said[name],
         "pull": lambda *a, **kw: True, "move_hand": lambda *a: True, "open_hand": lambda h: True,
         "wait": lambda s: True, "withdraw": lambda h: True}
@@ -760,7 +761,8 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   that ended the run (round 18: 12 frame trips of 26 ended so; no candle's).
   So the set-down's approach looks as `near` looks and steps as it steps --
   the same verbs, the same arguments, wherever its looks read, and the same
-  looks wherever none does (its steps then the next test's) -- but where a
+  first four looks wherever none does (its steps then the next test's; `near`
+  then looks once more a step back, its own test's) -- but where a
   look after one that read reads nothing, the tag's place is reckoned from
   that last look by each step's own report, and the steps and the set-down
   are those the looks would have asked. Read off our reference's own source,
@@ -783,10 +785,10 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   assert [v for v in verbs if v[0] != "reach"] == based
   assert verbs[-1][0] == "reach" and verbs[-1][1:3] == pytest.approx(
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r))
-  # ...none reads: the base's looks too, its last look the bare one that ends the run
+  # ...none reads: `near`'s first four looks too, its last look the bare one that ends the run
   verbs, _ = fly(bag, [False] * 9, f, q, r, oz)
   based, _ = fly(near, [False] * 9, BAG_TAG_IDS[0], ahead, yt, 0)
-  assert [v for v in verbs if v[0] != "step"] == [v for v in based if v[0] != "step"] + [("ended",)]
+  assert [v for v in verbs if v[0] != "step"] == [v for v in based if v[0] != "step"][:4] + [("ended",)]
   # ...the first reads and the panel hides the rest: no step of nothing, the
   # steps those the looks would have asked, and the set-down aimed where the
   # tag truly lies, as the steps reckoned it
@@ -866,13 +868,13 @@ def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_
       ok = next(looks, False)
       verbs.append(("spot", t, ok))
       if ok:
-        said.update({"spot.x": args[1] + at[0], "spot.y": args[2] + at[1]})
+        said.update({"spot.x": args[1] + at[0], "spot.y": args[2] + at[1], "spot.nx": 1.0, "spot.ny": 0.0})
       return ok
 
     def step(b, d):
       verbs.append(("step", round(b, 9), round(d, 9)))
       return True
-    ns = {"spot": spot, "step": step, "sqrt": math.sqrt,
+    ns = {"spot": spot, "step": step, "sqrt": math.sqrt, "atan2": math.atan2,
           "read": lambda name: 0 if name == "register.lines" else said[name]}
     exec(compile(near, "procedure", "exec"), ns)
     ns["near"](*args)
@@ -880,19 +882,94 @@ def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_
 
   def steps(verbs):
     return [v for v in verbs if v[0] == "step"]
-  # ...no look reads: 0.2 m ahead after the first, nothing after the others, the bare look last
-  verbs = fly([False] * 4, 89, xt, yt, 0, 0.2)
-  assert steps(verbs) == [("step", 0.2, 0.0), ("step", 0.0, 0.0), ("step", 0.0, 0.0)]
-  assert [v[0] for v in verbs] == ["spot", "step"] * 3 + ["spot"]
+  # ...no look reads: 0.2 m ahead after the first, nothing after the others, and
+  # the last look's step back (its own test's), a bare look the last
+  verbs = fly([False] * 6, 89, xt, yt, 0, 0.2)
+  assert steps(verbs) == [("step", 0.2, 0.0), ("step", 0.0, 0.0), ("step", 0.0, 0.0), ("step", -0.1, 0.0)]
+  assert [v[0] for v in verbs] == ["spot", "step"] * 4 + ["spot"] * 2
   # ...the look after the step reads the tag where it is wanted: nothing more
-  assert steps(fly([False, True], 89, xt, yt, 0, 0.2, at=(0.01, -0.01))) == [("step", 0.2, 0.0)]
+  assert steps(fly([False, True, True], 89, xt, yt, 0, 0.2, at=(0.01, -0.01))) == [("step", 0.2, 0.0)]
   # ...the first look reads: answered as without the step ahead, toward the tag
   assert steps(fly([True, False, False], 89, xt, yt, 0, 0.2, at=(0.12, 0.05)))[0] == ("step", 0.12, 0.05)
   for at in ((0.12, 0.05), (-0.08, 0.0), (0.0, 0.25), (0.02, 0.01)):
     for seen in ([True] * 4, [True, False, False, False]):
       assert fly(seen, 89, xt, yt, 0, 0.2, at=at) == fly(seen, 89, xt, yt, 0, at=at)
   # ...the products' own near: no step ahead, its sidestep as before
-  assert steps(fly([False] * 4, 201, 0.44, 0.21, 0.1)) == [("step", 0.0, 0.1)] * 3
+  assert steps(fly([False] * 4, 201, 0.44, 0.21, 0.1)) == [("step", 0.0, 0.1)] * 3 + [("step", -0.1, 0.0)]
+
+
+def _near(t, looks, tag, slant=0.0, xt=0.44, yt=0.21):
+  """Our checkout reference's `near`, off its own source, asked to stand with
+  tag `t` at (`xt`, `yt`): the tag stands at `tag` (ahead, left), reads turned
+  `slant` rad to the left, and is read by the looks `looks` says (past its end,
+  by every one); each step goes as asked. Returns the verbs in order and where
+  the tag ends."""
+  from pluggybot.challenge import solutions
+  near = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def near("))
+  tag, said, verbs, looks = list(tag), {}, [], iter(looks)
+
+  def spot(asked):
+    ok = next(looks, True)
+    verbs.append(("spot", ok))
+    if ok:
+      said.update({"spot.x": tag[0], "spot.y": tag[1], "spot.nx": math.cos(slant), "spot.ny": math.sin(slant)})
+    return ok
+
+  def step(b, d):
+    verbs.append(("step", round(b, 9), round(d, 9)))
+    tag[0], tag[1] = tag[0] - b, tag[1] - d
+    return True
+  ns = {"spot": spot, "step": step, "sqrt": math.sqrt, "atan2": math.atan2,
+        "read": lambda name: 0 if name == "register.lines" else said[name]}
+  exec(compile(near, "procedure", "exec"), ns)
+  ns["near"](t, xt, yt, 0.1)
+  return verbs, tag
+
+
+def test_the_checkout_reference_stands_a_frame_turned_left_where_the_wrist_may_stay_straight():
+  """The frame's panel, 75 x 20 mm, closed askew by more than its diagonal
+  (14.9 deg) is turned further by the squeeze until it leaves the hand, and
+  `item` turns the wrist 5.7 deg right for a frame under `TURN_FROM` left of
+  the robot: away from a frame turned left. So where the robot's look reads
+  the frame's tag turned left more than 0.1 rad, `near` stands the robot with
+  it far enough left that the pick is asked straight, `near`'s own 3 cm short
+  included (SimNotes, "A checkout at the store"); a frame turned less, or
+  right, and the candle however it is turned, are stood where they were."""
+  from pluggybot.challenge import solutions
+  frame, candle = solutions._checkout_terms()["pick_left"], 201
+  for slant in (0.11, 0.3):
+    _, (x, y) = _near(202, [], (0.50, 0.33), slant)
+    assert (x, y) == pytest.approx((0.44, 0.23)), slant
+    assert _pick_turns(0, slant, y) == [pytest.approx(0.0, abs=1e-12)]
+    assert _pick_turns(0, slant, y - 0.03) == [pytest.approx(0.0, abs=1e-12)]   # `near`'s most short
+  for t, slant in ((202, 0.09), (202, 0.0), (202, -0.3), (candle, 0.3)):
+    _, (x, y) = _near(t, [], (0.50, 0.33), slant)
+    assert (x, y) == pytest.approx((0.44, frame)), (t, slant)
+
+
+def test_the_checkout_reference_s_approach_looks_again_a_step_back_where_its_last_look_reads_nothing():
+  """`near`'s small steps overshot, its last look read nothing with the tag at
+  the picture's edge, and a bare look that fails ends the program (two of the
+  ten checkouts lost on the development keys). So that look, unread, is
+  answered by a step back of `CHECKOUT_SPOT_BACK`, a look, a step in by what
+  it reads, and the bare look the caller's readings are of; a last look that
+  reads is the last thing `near` does, as before."""
+  tried = [True, False, False]                       # ...the loop's three looks, the last two past the tag's sight
+  verbs, tag = _near(202, [*tried, False, True, True], (0.50, 0.33))
+  assert verbs[6:] == [("spot", False), ("step", -0.1, 0.0), ("spot", True), ("step", *_toward(verbs, (0.50, 0.33))),
+                       ("spot", True)]
+  assert tag == pytest.approx([0.44, 0.21])
+  verbs, _ = _near(202, [*tried, True], (0.50, 0.33))
+  assert verbs[6:] == [("spot", True)]
+  verbs, _ = _near(202, [*tried, False, False, False], (0.50, 0.33))        # ...read nowhere: ends on the bare look
+  assert verbs[6:] == [("spot", False), ("step", -0.1, 0.0), ("spot", False), ("spot", False)]
+
+
+def _toward(verbs, tag, xt=0.44, yt=0.21):
+  """The step (ahead, left) from where the verbs before the last step left the
+  robot to its stand off a tag that began at `tag`."""
+  went = [v[1:] for v in verbs if v[0] == "step"][:-1]
+  return tuple(round(at - sum(w[i] for w in went) - to, 9) for i, (at, to) in enumerate(zip(tag, (xt, yt))))
 
 
 def test_the_checkout_reference_stands_the_frame_s_set_down_farther_back_than_the_candle_s():
