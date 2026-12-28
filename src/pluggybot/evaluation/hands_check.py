@@ -21,6 +21,8 @@ shows one.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from pluggybot.evaluation import attempts as at
 from pluggybot.evaluation import practice as ep
 from pluggybot.perception.depth import PRESETS
@@ -763,6 +765,100 @@ SCENES.update({
 SET_OUTS, BAR = tuple(range(8)), 6
 
 
+#: THE CHECKS THAT BEGIN WITH THEIR JOB'S OWN WALK IN and run the job's own
+#: program from there (#837), on either robot: set down beside its work, a
+#: robot with no LIDAR has seen none of the floor there, and its first
+#: sidestep was refused -- a "no" of the test's, never of the skill's (the
+#: shelf 0 of 8 by camera, the table 1). Each: where an offline flight of its
+#: job begins (`scripts/solve.py`'s pass and checkout) and the tag its walk
+#: finds, whose place the walk is given from the layout: the check's robot
+#: searches for nothing, and says nothing of what a found place costs.
+WALKS_IN = {"table": 93, "shelf": 70}
+
+
+@dataclass(frozen=True)
+class WalkIn:
+  """A check's walk in (`WALKS_IN`): where its robot begins (x, y, heading),
+  the approach's source and the program's."""
+
+  start: tuple
+  approach: str
+  program: str
+
+
+def walk_in(job: str, k: int = 0) -> WalkIn | None:
+  """`job`'s walk in at its set-out `k`, or None for one that begins at its
+  work: the job's reference's own two runs (`challenge.solutions.TABLE`,
+  `STOCK`), the first's `find` taken out and the tag's place in its stead.
+  ⚠ The table's program is the JOB'S, its first step aside off where the walk
+  left it (`TABLE_LAY_STEP`): the check's own, a fixed 15 cm, left the walk's
+  side error in and the fork's reach a deep bow."""
+  if job not in WALKS_IN:
+    return None
+  from pluggybot.challenge import solutions as so
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import areas
+  tag = WALKS_IN[job]
+  if job == "table":
+    (x, y, _), start, (approach, program) = ct.table_set_out(k).card, ct.pass_set_out(0).start, so.TABLE
+  else:
+    _, x, y, _ = next(t for t in areas.area_tags()["shop"] if t[0] == tag)
+    start, (approach, program) = ct.checkout_set_out(0).start, so.STOCK
+    program = program % ct.stock_set_out(k).slots
+  lines = approach.splitlines(keepends=True)
+  finds = [line for line in lines if line.startswith(f"  find({tag}, ")]
+  assert len(finds) == 1, finds
+  lines.remove(finds[0])
+  walk = "".join(lines).replace('read("find.x")', f"{x:.4f}").replace('read("find.y")', f"{y:.4f}")
+  return WalkIn(start=tuple(float(v) for v in start), approach=walk, program=program)
+
+
+def walk_facts() -> st.WorldFacts:
+  """What a walk in's two runs are validated against: the hands, and the
+  walks over the served map."""
+  from pluggybot.home.world import GRID_BOUNDS
+  return st.served_hand_facts(bounds=GRID_BOUNDS)
+
+
+class _WalkLife(ep.ProcedureLife):
+  """A walk in's life: a drive given up says why, as the day loop's does."""
+
+  def drive_why(self, x: float, y: float, record: dict | None = None) -> str:
+    rec = record or self.body.last_drive or {}
+    return str(rec.get("why") or "the drive gave up")
+
+
+def skill(job: str, out: dict, k: int = 0):
+  """`job`'s check at its set-out `k` -- or a scene's -- as an attempt's
+  skill (`practice.procedure_skill`'s, `out` filled as it fills it): its
+  procedure, or its walk in and then its job's program, as the job's runner
+  runs them (`solutions.job_routine`: a run that did not end ok is the last),
+  the walk's own run left in `out["walkIn"]`."""
+  walk = walk_in(job, k)
+  if walk is None:
+    return ep.procedure_skill(compiled(job, k), facts(), out)
+  f = walk_facts()
+  runs = [lang.compile_procedure(source_, f) for source_ in (walk.approach, walk.program)]
+
+  def both(body):
+    came: dict = {}
+    try:
+      said = yield from ep.procedure_skill(runs[0], f, came, life=_WalkLife(body))(body)
+    finally:
+      out["walkIn"], out["steps"] = came.get("ran"), came.get("steps", 0)
+    if not said["ok"]:
+      return said
+    return (yield from ep.procedure_skill(runs[1], f, out, life=_WalkLife(body))(body))
+  return both
+
+
+def start_of(job: str, k: int = 0) -> tuple | None:
+  """Where `job`'s check begins its robot, or None for its set-out's own
+  start."""
+  walk = walk_in(job, k)
+  return None if walk is None else walk.start
+
+
 def facts() -> st.WorldFacts:
   """What the check's procedures are validated against: the hands'
   vocabulary as a mind is given it (`steps.hand_facts`)."""
@@ -782,24 +878,32 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   each verb, whether it was ok and why it stopped). The set-out draws its
   own noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
   (`attempts.builder`, #837), its depth camera at the preset `d435`
-  (`perception.depth.PRESETS`), named in the row where it is not the part."""
-  f = facts()
+  (`perception.depth.PRESETS`), named in the row where it is not the part --
+  its walk in first where it has one (`WALKS_IN`; the row's `walkIn`, its
+  verbs, and `run.walkIn`)."""
   out: dict = {}
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
-                   ep.procedure_skill(compiled(job, k), f, out), 1,
+                   skill(job, out, k), 1,
                    info={"process": "hand-written", "skill": job, **(info or {})},
                    build=at.builder(noise, head=head, sensors=sensors,
-                                    d435=None if d435 == "part" else PRESETS[d435]))
+                                    d435=None if d435 == "part" else PRESETS[d435],
+                                    start=start_of(job, k)))
   # ...and the row says the stack it flew on (#837), the LIDAR's or the cameras'
   row.setdefault("run", {}).update(head=head, sensors=sensors or (
     "lidar" if head == "lidar" else "cameras"),
     **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()}))
-  ran = out.get("ran") or {}
-  row["ran"] = {"ok": ran.get("ok"), "stopped": ran.get("stopped"),
-                "steps": [{k_: s.get(k_) for k_ in ("verb", "ok", "why", "reason", "moved",
-                                                    "force")
-                           if s.get(k_) is not None} for s in ran.get("steps", [])]}
+  row["ran"] = _ran(out.get("ran"))
+  if "walkIn" in out:
+    row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row
+
+
+def _ran(ran: dict | None) -> dict:
+  """A run as a check's row keeps it: how it ended and each verb's word."""
+  ran = ran or {}
+  return {"ok": ran.get("ok"), "stopped": ran.get("stopped"),
+          "steps": [{k_: s.get(k_) for k_ in ("verb", "ok", "why", "reason", "moved", "force")
+                     if s.get(k_) is not None} for s in ran.get("steps", [])]}
 
 
 def tally(rows: list[dict]) -> dict:

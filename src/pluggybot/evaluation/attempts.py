@@ -60,7 +60,7 @@ What it flatters is said with every reading (`FLATTERS`).
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import functools
 import hashlib
 import time
@@ -117,6 +117,9 @@ DOOR_REFERENCE_S = 35.81
 #: 321-354 s over its 77 passes of the frozen reference's 96 flights in the
 #: house at b63e47e1, its bar's and round 4's), set before any mind flew it.
 CLEAR_REFERENCE_S = 354.43
+#: ...and the table's and the shelf's, their check's walk in within it
+#: (`hands_check.WALKS_IN`): 125 s and 155 s at the slowest of 46 and 16
+#: flights walked in, by either stack, none cut (#837).
 JOB_LIMIT_S = {"door": 3 * DOOR_REFERENCE_S, "table": 300.0, "shelf": 300.0,
                "clear": 3 * CLEAR_REFERENCE_S}
 #: ...a WATCHED tag's pictures are sharp (#554's stage 2). MEASURED: in our
@@ -323,14 +326,16 @@ def noise_of(task: Task) -> str:
   return f"{task.grader}:{int(task.chest)}"
 
 
-def builder(noise: str | None = None, head: str = "lidar", sensors: str | None = None, d435=None):
+def builder(noise: str | None = None, head: str = "lidar", sensors: str | None = None, d435=None,
+            start: tuple | None = None):
   """How a set-out is built (`attempt`'s `build`): each its own noise
   (`set_out`), or every one `noise`'s, a draw flown again -- the robot
   wearing `head` and fed by `sensors` (#837; `set_out`), its depth camera
-  `d435`'s."""
-  if head == "lidar" and sensors is None and d435 is None:
+  `d435`'s, begun at `start` where one is named (`set_out`)."""
+  if head == "lidar" and sensors is None and d435 is None and start is None:
     return set_out if noise is None else functools.partial(set_out, noise=noise)
-  return functools.partial(set_out, noise=noise, head=head, sensors=sensors, d435=d435)
+  return functools.partial(set_out, noise=noise, head=head, sensors=sensors, d435=d435,
+                           **({} if start is None else {"start": start}))
 
 
 def noise_said(rows) -> str:
@@ -352,17 +357,21 @@ def noise_said(rows) -> str:
 
 
 def set_out(task: Task, policy=None, noise: str | None = None, head: str = "lidar",
-            sensors: str | None = None, d435=None) -> World:
+            sensors: str | None = None, d435=None, start: tuple | None = None) -> World:
   """The task's declared start, built afresh: the chest shut where its
   set-out stands it and the body where it starts, drawing the set-out's
   own noise (`noise_of`) -- or `noise`'s, a draw flown again (`senses.ROBOT`
   the robot's own). `policy` is the humanoid's standing policy, where a
   caller has one; the body wears `head` and is fed by `sensors`
   (`counter.world`, #837: the LIDAR's, unless named), its depth camera one
-  of `d435`'s (`perception.depth.Units`; None: the part as built)."""
+  of `d435`'s (`perception.depth.Units`; None: the part as built). `start`:
+  a check's robot begun there instead (x, y, heading), its map over the
+  served house (a walk in, `hands_check.WALKS_IN`)."""
+  if start is not None and task.grader not in CHECKS:
+    raise ValueError(f"no {task.grader} begins at a start of its own")
   noise = noise_of(task) if noise is None else noise
   if task.grader in CHECKS:
-    return _check_set_out(task, policy, noise, head, sensors, d435)
+    return _check_set_out(task, policy, noise, head, sensors, d435, start)
   from pluggybot.evaluation import counter as ct
   so = ct.set_out(task.chest)
   model, data, body = ct.world(so, policy, noise=noise, head=head, sensors=sensors, d435=d435)
@@ -374,41 +383,47 @@ def set_out(task: Task, policy=None, noise: str | None = None, head: str = "lida
 
 
 def _check_set_out(task: Task, policy=None, noise: str | None = None, head: str = "lidar",
-                   sensors: str | None = None, d435=None) -> World:
+                   sensors: str | None = None, d435=None, start: tuple | None = None) -> World:
   """A capability check's set-out (#525): its prop on the counter
   (`evaluation.counter`), the humanoid at its start drawing `noise`'s
   noise, wearing `head`, fed by `sensors`, its D435 `d435`'s, its activity sensing every
-  step, standing still `SETTLE_S`."""
+  step, standing still `SETTLE_S` -- or begun at `start` (`set_out`)."""
   from pluggybot.evaluation import counter as ct
   stack = {"head": head, "sensors": sensors, "d435": d435}
+  if start is not None:
+    from pluggybot.home.world import GRID_BOUNDS
+    stack["bounds"] = GRID_BOUNDS
+
+  def begun(so):
+    return so if start is None else replace(so, start=tuple(float(v) for v in start))
   if task.grader == "drawer":
     from pluggybot.activity import drawer as dr
-    so = ct.drawer_set_out(task.chest)
+    so = begun(ct.drawer_set_out(task.chest))
     model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = dr.Drawer(model, data, so.runners)
   elif task.grader == "door":
     from pluggybot.activity import door as dd
-    so = ct.door_set_out(task.chest)
+    so = begun(ct.door_set_out(task.chest))
     model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = dd.Door(model, data, so.hinge)
   elif task.grader == "place":
     from pluggybot.activity import cube as cb
-    so = ct.cube_set_out(task.chest)
+    so = begun(ct.cube_set_out(task.chest))
     model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = cb.Cube(model, data, so.load, ct.COUNTER_H + ct.BOARD_H)
   elif task.grader == "table":
     from pluggybot.activity import dishware as dw
-    so = ct.table_set_out(task.chest)
+    so = begun(ct.table_set_out(task.chest))
     model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = dw.Dishware(model, data, so.load, ct.TABLE_H)
   elif task.grader == "shelf":
     from pluggybot.activity import stock as st
-    so = ct.stock_set_out(task.chest)
+    so = begun(ct.stock_set_out(task.chest))
     model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = st.Stock(model, data, so.load, so.slots)
   elif task.grader == "clear":
     from pluggybot.activity import dishware as dw
-    so = ct.clear_set_out(task.chest)
+    so = begun(ct.clear_set_out(task.chest))
     model, data, body = ct.world(so, policy, noise=noise, **stack)
     act = dw.Dishware(model, data, so.load, ct.TABLE_H)
   body.step_hooks.append(lambda: act.sense(model, data))
