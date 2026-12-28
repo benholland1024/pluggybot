@@ -243,8 +243,11 @@ DOOR = '''def open_door():
 #:    40 ms on, #646): a shut on its edge read held and let go as it rose;
 #:  - the tries' tilts are 60, 60, 46 and 75 deg: at 75 a reach took 12 s and
 #:    moved the feet most;
-#:  - the carry aims 0.6 cm on and 0.5 cm to the right of where the grip's
-#:    offset puts it: the jaws push the cube along them as they shut, and it
+#:  - ⚠ THE CARRY KEEPS THE CUBE'S OFFSET ALONG THE FINGERS ALONE, off the
+#:    reads carried through how the reach moved the feet (#837): the shut
+#:    draws the cube to the jaws' middle, so an offset kept across them, up to
+#:    2.4 cm, went whole into the set-down;
+#:  - it aims 0.6 cm on and 0.5 cm to the right of where that offset puts it: the jaws push the cube along them as they shut, and it
 #:    was set down a mean 0.55 cm short and 0.5 to the left over 62 flights;
 #:  - 150 s of budget lets a fourth try end (the check grades its own 68 s).
 PLACE = '''def place_cube():
@@ -314,8 +317,17 @@ PLACE = '''def place_cube():
       g = 0
       w = 1
       if close_hand("left"):
-        ox = x - read("left.x")
-        oy = y - read("left.y")
+        c = cos(read("reach.turn"))
+        s = sin(read("reach.turn"))
+        ox = x - read("reach.dx")
+        oy = y - read("reach.dy")
+        u = c * ox + s * oy - read("left.x")
+        v = c * oy - s * ox - read("left.y")
+        e = u * cos(a) + v * sin(a)
+        u = mx - read("reach.dx")
+        v = my - read("reach.dy")
+        ox = c * u + s * v - e * cos(a)
+        oy = c * v - s * u - e * sin(a)
         pull("left", 0, 0, 1, 20, 0.03, give=0)
         wait(0.1)
         g = read("left.held") > 0.5
@@ -326,7 +338,7 @@ PLACE = '''def place_cube():
         pass
     t = 1.05 - 0.25 * (i > 0) + 0.51 * (i > 1)
   if g == 1:
-    move_hand("left", mx - ox + 0.006, my - oy - 0.005, read("left.z"))
+    move_hand("left", ox + 0.006, oy - 0.005, read("left.z"))
     for j in range(2):
       if g == 1:
         pull("left", 0, 0, -1, 4, 0.1, give=0)

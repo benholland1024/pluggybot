@@ -903,12 +903,14 @@ def test_a_left_reach_that_took_more_than_3_1_s_is_taken_back_and_asked_again_fr
 CUBE_AT, MAT_AT = (0.43, 0.15, 0.806), (0.50, 0.15, 0.784)
 
 
-def _cube_flown(fail_shut=0, lose_lift=0, held_lag=0.0, feet=(0.0, 0.0), unseen=()):
+def _cube_flown(fail_shut=0, lose_lift=0, held_lag=0.0, feet=(0.0, 0.0), unseen=(),
+                slip=(0.0, 0.0), miss=(0.0, 0.0)):
   """Our cube procedure on a stub that does every move at once, as asked, and sees the cube's
   tag and the mat's where the world has them (the start's frame: `spot` reads its own): its
   first `fail_shut` shuts hold nothing and its first `lose_lift` lifts lose what they held,
   its grip read held `held_lag` s on (the gripper's running mean); a try that failed moves
   its feet by `feet` (m, the start's frame) and leaves the tags in `unseen` out of view.
+  Its first reach moves its feet by `slip` and ends `miss` off its aim (m, the start's frame).
   Each verb as it began, and the run."""
   from pluggybot.body import StubBody
   from test_hands import _bare, _Life
@@ -930,6 +932,14 @@ def _cube_flown(fail_shut=0, lose_lift=0, held_lag=0.0, feet=(0.0, 0.0), unseen=
       if not self.failed:
         self.x, self.y = self.x + feet[0], self.y + feet[1]
       self.failed = 1
+
+    def reach_routine(self, side, pos, *a, **kw):
+      off = (0.0, 0.0) if self.shuts else miss
+      ok = yield from super().reach_routine(
+        side, (pos[0] + off[0], pos[1] + off[1], pos[2]), *a, **kw)
+      if not self.shuts:
+        self.x, self.y = self.x + slip[0], self.y + slip[1]
+      return ok
 
     def grip_routine(self, side, closed, force=None):
       held = yield from super().grip_routine(side, closed, force)
@@ -1011,6 +1021,19 @@ def test_a_cube_try_that_failed_reads_the_mat_and_the_cube_again_and_aims_where_
   (carry,) = [a for v, a in log if v == "move_hand"]
   mx, my = _in_frame(MAT_AT, body)
   assert (carry["x"], carry["y"]) == pytest.approx((mx + 0.01 + 0.006, my - 0.005), abs=1e-6)
+
+
+def test_the_cubes_carry_keeps_its_offset_along_the_fingers_alone_and_the_feets_own_move():
+  """⚠ THE SHUT DRAWS THE CUBE TO THE JAWS' MIDDLE (#837; SimNotes, "The cube from the tour"):
+  a reach that ends across from the cube finds it under the grip once shut, so the offset read
+  before the shut is kept along the fingers and dropped across them -- kept, 1.9-2.4 cm of it
+  went whole into three set-downs, each past the 2.5 cm allowed. And the mat is aimed for
+  where the reach's own move of the feet left it (`reach.dx`, `reach.dy`)."""
+  body, ran, log = _cube_flown(slip=(0.015, -0.01), miss=(-0.01, 0.02))
+  assert ran["ok"], ran
+  (carry,) = [a for v, a in log if v == "move_hand"]
+  mx, my = _in_frame(MAT_AT, body)
+  assert (carry["x"], carry["y"]) == pytest.approx((mx - 0.01 + 0.006, my - 0.005), abs=1e-6)
 
 
 @pytest.mark.parametrize("unseen", [(57,), (56,)])

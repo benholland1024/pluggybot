@@ -101,7 +101,9 @@ loads, and holds the arms and how the observatory is read).
   its own noise, 15).
 - ⚠ THE CUBE'S TRIES READ AGAIN (`hands_check.PLACE`; SimNotes, "The cube from
   the tour"): a try that failed moved the feet 3-7 cm and the next aimed at the
-  first read, and a lift that lost the cube is a try that failed.
+  first read, and a lift that lost the cube is a try that failed. ⚠ Its carry keeps
+  the cube's offset along the fingers alone, its reads carried through the
+  reach's own move of the feet: the shut draws the cube to the jaws' middle.
 - ⚠ THE LID'S GRIP IS AIMED 2 CM SHORT OF THE KNOB'S MIDDLE, BACK LEVEL ALONG
   ITS FACING (`hands_check.LID`; a test pins it at every tilt it tries;
   SimNotes, "The chest's grip"): the pads reach 4 cm past the grip and the

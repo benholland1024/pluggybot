@@ -10476,6 +10476,22 @@ Centring the offset between the jaws instead (the cube is centred there
 after a shut, to 0.4 cm) was worse: the jaws' axis carried the step's
 sideways reckoning, which the mat's read shares.
 
+**The offset is kept along the fingers alone, and the feet's own move in the
+reach is carried** (#837, after the paragraph above). On the cameras with
+the sidestep counted by load, three of the 19 development keys were set down
+2.5-2.7 cm off that the count by height had placed. In each, the hand ended
+1-2 cm across from the cube, the shut drew the cube to the jaws' middle by
+1.9-2.4 cm, and the carry, aimed by the offset read before the shut, took
+that whole into the set-down. The carry now drops the offset across the
+jaws, as the centring above did, but takes the cube's and the mat's reads
+through how the reach moved the stance (`reach.dx`, `reach.dy`,
+`reach.turn`, which the centring did not have). Flown at home on those 19
+keys: 19 placed where 16 were (19 with the count by height), a mean 1.0 cm
+off where 1.2 (1.1), the furthest 2.4. The furthest is one of the three
+lost, so the margin there is a millimetre. The LIDAR robot has not flown it
+yet, and the step's sideways error, which sank the centring, still goes
+into the set-down.
+
 **Not taken: the step asked further.** The cube lands 0.290 +- 0.011 m
 ahead where the step asks 0.32, and a first try at a cube nearer than 0.285
 held 9 times in 20, further 37 in 44; asked 0.335, the first tries held
