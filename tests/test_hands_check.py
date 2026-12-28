@@ -25,6 +25,7 @@ stand on, each pinned without a flight (docs/Testing.md) -- the flights are
 import ast
 import json
 import math
+import sys
 from pathlib import Path
 
 import mujoco
@@ -37,6 +38,7 @@ from pluggybot.challenge import door, drawer, lid, place
 from pluggybot.economy import scoring
 from pluggybot.evaluation import counter as ct
 from pluggybot.evaluation import hands_check as hc
+from pluggybot.home import storeroom
 from pluggybot.procedure import lang
 from pluggybot.procedure import steps as st
 
@@ -1586,25 +1588,31 @@ def test_the_far_shelfs_walk_is_made_from_the_approach_as_it_was():
   assert so.STOCK_AGAIN[0] not in so.STOCK[0] and so.STOCK_AGAIN[1] in so.STOCK[0]
 
 
-@pytest.mark.parametrize("job, k", [("table", 3), ("shelf", 3)])
+@pytest.mark.parametrize("job, k", [("table", 3), ("shelf", 3), ("drawer", 2)])
 def test_a_walk_in_is_the_jobs_own_two_runs_with_nothing_searched_for(job, k):
   """⚠ A CHECK THAT WALKS IN FLIES ITS JOB'S OWN TEXT (#837; `hands_check.walk_in`): the approach but for its
   `find`, its tag where the layout has it, then the job's program -- the table's with the job's lay step, never the
-  check's fixed 15 cm, which left the walk's side error in (the fork's reach a deep bow, 13 of 32 flights)."""
+  check's fixed 15 cm, which left the walk's side error in (the fork's reach a deep bow, 13 of 32 flights). ⚠ The
+  drawer's tag stands over the MIDDLE of its set-outs' knobs, never over the cabinet drawn: the walk looks for that."""
   from pluggybot.challenge import solutions as so
   from pluggybot.evaluation import counter as ct
   walk = hc.walk_in(job, k)
-  approach, program = so.TABLE if job == "table" else so.STOCK
+  approach, program = {"table": so.TABLE, "shelf": so.STOCK, "drawer": so.DRAWER}[job]
   if job == "table":
     assert so.TABLE_LAY_STEP[1] in walk.program and so.TABLE_LAY_STEP[0] not in walk.program
     x, y, _ = ct.table_set_out(k).card
+  elif job == "drawer":
+    knob = [ct.START[i] + sum(d) / 2 for i, d in enumerate((ct.KNOB_AHEAD, ct.KNOB_LEFT))]
+    x, y = (knob[i] + storeroom.tag_at(job)[i] - storeroom.handle(job)[i] for i in (0, 1))
+    assert walk == hc.walk_in(job, k + 1)
   else:
     program = program % ct.stock_set_out(k).slots
     x, y = _tag_at(70)
   assert walk.program == program
   theirs = [line for line in approach.splitlines() if not line.startswith("  find(")]
   assert walk.approach.splitlines() == [
-    line.replace('read("find.x")', f"{x:.4f}").replace('read("find.y")', f"{y:.4f}") for line in theirs]
+    line.replace('read("find.x")', f"{x:.4f}").replace('read("find.y")', f"{y:.4f}")
+    .replace('read("find.facing")', f"{math.pi:.4f}") for line in theirs]
   assert "find" not in walk.approach
   for source in (walk.approach, walk.program):
     lang.compile_procedure(source, hc.walk_facts())
@@ -1639,9 +1647,11 @@ def test_a_check_begins_where_its_walk_does_over_the_served_map_and_the_practice
       build(task)
   own = {"table": ct.table_set_out, "shelf": ct.stock_set_out, "lid": ct.set_out, "drawer": ct.drawer_set_out,
          "door": ct.door_set_out, "place": ct.cube_set_out}[grader](2).start
-  walks = {"table": ct.pass_set_out, "shelf": ct.checkout_set_out}
+  sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+  import solve
+  walks = {"table": ct.pass_set_out(0).start, "shelf": ct.checkout_set_out(0).start, "drawer": solve.STORE_START}
   assert seen[1] == (pytest.approx(tuple(own)), None)
-  assert seen[0] == ((pytest.approx(tuple(walks[job](0).start)), GRID_BOUNDS) if job in walks else seen[1])
+  assert seen[0] == ((pytest.approx(tuple(walks[job])), GRID_BOUNDS) if job in walks else seen[1])
 
 
 @pytest.mark.parametrize("walked", [True, False])

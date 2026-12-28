@@ -164,7 +164,8 @@ BACK = {"lid": 1.5, "drawer": 1.5, "door": 1.5, "place": 0.9, "table": 1.6, "she
 
 #: ...and where the robot of a check that walks in works from: its set-out's
 #: own start, never the walk's, which stands metres off its prop.
-WORKS_AT = {"table": lambda k: ct.table_set_out(k).start, "shelf": lambda k: ct.stock_set_out(k).start}
+WORKS_AT = {"table": lambda k: ct.table_set_out(k).start, "shelf": lambda k: ct.stock_set_out(k).start,
+            "drawer": lambda k: ct.drawer_set_out(k).start}
 
 
 def _store():

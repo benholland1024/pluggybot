@@ -18637,6 +18637,18 @@ the check then asked its next step past the 0.5 m a step may be asked (3 of 8
 passed). The ask's length is tested before the legs' count is read: a step
 refused for its length leaves no reading, and reading it ends the run.
 
+⚠ **The drawer's check walks in for another reason: its stance was not the
+job's.** Set down square to the counter and flying an older text, it lost the
+three set-outs whose cabinet is turned left (2, 6 and 7) on both robots, 5 of
+8. The job's walk stands the robot 0.25 rad (14 deg) further left than square
+to the knob (`solutions.STANCE`), so that the cabinet always reads turned
+right. With the job's walk and program each robot passed 8 of 8 at home, one
+flight a set-out, in 24-31 s of the 67.6 the check has. Its walk finds two
+tags: the place given is its own row tag's, over the MIDDLE of the set-outs'
+knobs, never over the cabinet drawn, which the walk looks for itself. On 2, 6
+and 7 the walk's last step stopped short, on both robots: the depth camera
+kept the knees 0.20 m off the counter, and the drawer opened from there.
+
 ## A step's look after `face` (issue #837, lane A, A80)
 
 With no LIDAR a step looks first, and a look counts only standing level (its
