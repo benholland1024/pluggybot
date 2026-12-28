@@ -17959,6 +17959,15 @@ nothing those flights fly: `measure`'s floor and top band (`box.FLOOR_M`,
 (`scan.REGISTER_FLAT_M`: the served walk takes no height scan), and the
 height map's `RAISED_M` (nothing decides on it).
 
+THE SHAPE OF THE BIAS IS OURS. The sheet bounds a percentage up to 2 m and
+says nothing of how it runs with distance: bias z^2 meets the bound at 2 m
+and is half of it at 1 m (1 cm). `flat+` / `flat-` (`Unit.scale`) are the
+other shape it allows, 2 % of every distance (2 cm at 1 m), as a lens or a
+baseline calibrated off reads, beside the sheet's noise; their twin without a
+bias is `noise`. A flat share stretches the picture evenly about the camera,
+so on a perfect picture it turns no wall. They are an instrument's setting,
+not flown yet.
+
 NOT MODELLED: the pixel pattern is white from pixel to pixel, where a real
 unit's error is alike over small patches (which averages even less in a fit:
 the bias arm is that limit); the range gate (0.28-3.0 m) applies to the true

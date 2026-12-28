@@ -117,14 +117,18 @@ class Unit:
   pixel, the same every frame. None: all of it afresh, as the part is
   built. `bias_k`: signed, every reading is z + bias_k z^2 -- a constant
   disparity error, so it grows as the noise does (the sheet's
-  Z-accuracy). `told_k`: the per-ray figure the stack's gates read
+  Z-accuracy). `scale`: signed, the other shape that bound allows, every
+  reading z (1 + scale): a lens or a baseline calibrated off, the same share
+  at every distance. `told_k`: the per-ray figure the stack's gates read
   (`DepthCamera.noise_k`); None: `noise_k`. A robot is configured from
-  the sheet, so it may know the noise's bound; never its own unit's bias."""
+  the sheet, so it may know the noise's bound; never its own unit's bias
+  or scale."""
   noise_k: float = NOISE_K
   temporal_k: float | None = None
   bias_k: float = 0.0
   told_k: float | None = None
   dropout: float = DROPOUT
+  scale: float = 0.0
 
   @property
   def told(self) -> float:
@@ -140,9 +144,11 @@ class Unit:
     return math.sqrt(max(0.0, self.noise_k ** 2 - self.afresh ** 2))
 
   def numbers(self) -> dict:
-    """Its numbers, for a trace's first row."""
+    """Its numbers, for a trace's first row (`scale` only where it has one:
+    the kept traces' heads name none)."""
     return {"noiseK": self.noise_k, "temporalK": self.afresh, "fixedK": round(self.fixed_k, 6),
-            "biasK": self.bias_k, "toldK": self.told, "dropout": self.dropout}
+            "biasK": self.bias_k, "toldK": self.told, "dropout": self.dropout,
+            **({"scale": self.scale} if self.scale else {})}
 
 
 #: The part as built: every ray's error afresh, no bias, told its own.
@@ -152,6 +158,9 @@ PART = Unit()
 #: z^2), temporal noise 1 % (0.005 z^2), Z-accuracy 2 % either way (0.01
 #: z^2), fill rate 99 %. Each a bound the sheet allows, never a measured unit.
 SHEET_K, SHEET_TEMPORAL_K, SHEET_BIAS_K = 0.01, 0.005, 0.01
+#: ...and that Z-accuracy as a share of the distance (`Unit.scale`): the
+#: sheet gives the bound, never its shape.
+SHEET_SCALE = 0.02
 
 
 @dataclass(frozen=True)
@@ -180,12 +189,19 @@ def _sheet(name: str, noise: bool, bias: float, told: bool = True) -> Units:
   return Units(name, Unit(k, t, bias, told_k), Unit(k, t, -bias, told_k))
 
 
+def _flat(name: str, scale: float) -> Units:
+  """The sheet's noise with a flat share for a bias (`Unit.scale`)."""
+  return Units(name, *(Unit(SHEET_K, SHEET_TEMPORAL_K, scale=s) for s in (scale, -scale)))
+
+
 #: The presets an instrument names (`--d435`): `part`, the part as built;
 #: `datasheet`, the sheet's bounds whole (the second robot's bias the
 #: other sign); `noise`, its per-ray error alone; `bias+` / `bias-`, its
 #: bias alone, the first robot's sign named; `datasheet-`, the sheet's
 #: with the signs exchanged; `untold`, the sheet's drawn with the stack
-#: told the part's figure (a unit worse than its configuration says).
+#: told the part's figure (a unit worse than its configuration says);
+#: `flat+` / `flat-`, the sheet's noise with its Z-accuracy a flat share of
+#: the distance, the first robot's sign named.
 PRESETS = {u.name: u for u in (
   Units("part", PART, PART),
   _sheet("datasheet", True, SHEET_BIAS_K),
@@ -194,6 +210,8 @@ PRESETS = {u.name: u for u in (
   _sheet("bias+", False, SHEET_BIAS_K),
   _sheet("bias-", False, -SHEET_BIAS_K),
   _sheet("untold", True, SHEET_BIAS_K, told=False),
+  _flat("flat+", SHEET_SCALE),
+  _flat("flat-", -SHEET_SCALE),
 )}
 
 #: One empty cloud, shared: a frame with no peer in it allocates nothing.
@@ -457,9 +475,11 @@ class DepthCamera:
     """
     z = np.where((z < self.min_z) | (z > self.max_z), np.nan, z)
     zz = np.square(np.nan_to_num(z))
-    unit = self.unit
+    unit, true = self.unit, z
     if unit.bias_k:
       z = z + unit.bias_k * zz
+    if unit.scale:
+      z = z + unit.scale * true
     z = z + rng.normal(0.0, 1.0, z.size) * unit.afresh * zz
     if self._fixed is not None:
       z = z + self._fixed * zz
