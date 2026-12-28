@@ -34,7 +34,354 @@ stream's poses (the reader saved with #835).
 - **What would close it**: a walk that cuts a bend into something: a touch, a
   front stop or a fall at a bend that the period before did not have.
 
-### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — DRAFT, opens when this PR is deployed
+### The house's lamps brighter, and a visitor's page opening with its ceilings hidden (rooftop-robotics #603, A60 and A61, `loop-596-ceilings-lamps`) — opened 2026-12-28 at 10:44 UTC, when the site's release deployed it (rooftop-robotics #604)
+
+**What the robots see moves, in the house alone; nothing they read moves
+but the changelog.** Each lamp now carries its own candela, by building:
+the house's are 22, every other building's stay 12, and the house's lamps
+keep their warm colour. In the robots' looks (the mean grey of a picture's
+bottom third and top third, the house's median room over the research
+center's, drawn on the dev box's GPU; A60's rows, counted again by
+loop-1225's orchestrator) the house's floors go from 68.5 % to 94.0 % of the
+research center's and its walls from 69.7 % to 76.8 %. Two of the targets
+written before the change are missed, the walls' 85 % and the darkest
+room's walls' 75 % (63.5 %): the house's lamps hang further from its walls
+(1.75-2.25 m, against 1.5 m in the research center), so the band of wall a
+look sees gets only the soft edge of each lamp's cone. Every picture of the research center and the mall is byte for byte
+what the lit world drew. A visitor's page opens with every ceiling hidden,
+where it cut them away around the camera before; the robots' eye still
+draws every ceiling. A look takes as long as before (2.51 s against 2.59 s
+in software under one core, 0.251 s against 0.251 s on the GPU). The world,
+its fingerprint and the maps do not move.
+
+**To read.** The lit world's list below. ⚠ Not to be pooled with the lit
+world's period for anything a picture of the house decides.
+
+### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`; on `loop-staging` 7789aaa4 by loop-1221's A53, `loop-764f`) — opens when the release that offers it is deployed
+
+**What the robots read moves**, every word a draft Ben approves at the release:
+- The prompt `eb759a80…` (77,551 characters, 17 sections: `loop-staging`
+  at 7789aaa4) becomes `09cdc758…` (78,354, 17) on `loop-764f`: WHAT TASKS
+  PAY gains one row, `check_out` at 225 points, its detail as #764 drafted
+  it (shown till now to no mind), and PROCEDURES YOU MAY WRITE one reading,
+  `register.lines`; nothing else moves. Other merges before the release
+  move it again: the release's sha is the period's. The session host's
+  hello does not move (`771ce946`).
+- One more offer in the house's rotation, eleven kinds where there were
+  ten, on Ben's word of 12-13: the checkout, after `open_chest` and before
+  `set_table`. Its offer carries its area's address and its own directions
+  (`places.json`'s `shop_checkout`, as drafted on the issue, the items' tags
+  now 201 and 202): where the counter, its scanner and the bagging mat
+  stand, and each item's tag. Its sentence runs 442 characters at a 7-digit
+  clock (440 at 999 minutes), of the 500 an offer's description is cut at.
+- A find refused for a tag that is no place lists the places: the
+  counter's 87 and 88 and the scanner's 89 join them (`79 to 86, 93`
+  becomes `79 to 89, 93`). The mat's 200 lies face-up and is put away
+  between jobs, so it is no place: `spot` reads it.
+
+**The world moves.**
+- The geometry does: the counter, its scanner, the mat and the two items
+  are put into the served house (`checkout.SERVED`: 6 bodies, 12 geoms), so
+  the fingerprint moves (987ea35b to 94d2c25a, the pair's 8c54979b to
+  53b5e772) and the deploy drops both robots' maps and keeps the clock, the
+  packs, the deaths and the jobs, as a changed geometry does. `MAP_EPOCH`
+  stays 5.
+- The cadence's and the energy table's hashes move (8a5173df to 74b04702,
+  2f70812d to 602c034e): the one row offered and its energy, 12.552 Wh. The
+  reward and metabolism tables' do not.
+- **When work turns up moves**: the counter is a target of its own, so its
+  offer stands beside the table's and the shelf's. In the producer's model
+  of this rotation (B31's, over 2 sim days, from every offer left to lapse
+  to the table's and the shelf's taken and held) it comes 16.5-28 times a
+  sim day, mostly on its own turn, and no other kind moves by more than
+  13.5 (6.5 with every offer left to lapse); `cadence.json`'s note says why
+  it comes behind the chest.
+- **The pace beside its things**: the counter, its scanner, the mat and the
+  two items, 12 geoms, stand in the store, and the items and the mat are
+  put away under the counter whenever no job holds it -- out 4.1-7 hours a
+  sim day with no offer taken (16.5-28 offers of 15 minutes), up to 55
+  minutes for each one taken. Flown one at a time on one pod (an EPYC 7C13,
+  60 sim s, four rounds), the pair takes 0.935 wall seconds a sim second
+  beside them out, against 0.918 on `loop-staging` and 0.903 on this branch
+  with them put away: out, they cost 1.9 %. On the box's reading of the
+  release of 12-18 (0.972x on 12-19, 0.995x on 12-20) that is 0.954x and
+  0.976x while they are out, under Ben's floor of 1.0x, as the box itself
+  already is.
+
+**Its bar** was met on this branch's own tree (`loop-764f` a6203ee7,
+loop-1221's A53): 28 of 32 over the tour and 28 of 32 on 32 draws sealed by
+39b8a54, no flight with a fall, each half needing 24. Ben's bar against
+`loop-staging` held beside it: 1,031 passes against 1,029 over its 1,216
+pairs, no flight with a fall against one, every held-out kind, the station's
+192 and Luca's own 256.
+
+**To read.**
+- Its tries: passes, falls and their causes -- none of this tree's 64
+  flights fell, and 4 of its 8 misses never read a code -- and whether a
+  robot finds the counter off its directions.
+- What a think leaves of a claim: 40 minutes against the slowest pass over
+  the tour here, 449.5 s (470.1 s on the sealed draws).
+- A code read twice, which fails the job as a register would charge it
+  twice.
+- Offers a sim day by kind against the producer's model (eleven kinds).
+- ⚠ **Not to be pooled with the periods before it for the rotation**:
+  eleven kinds share the board's four standing offers, so each of the
+  other ten is offered less often.
+
+### A gripped pull's posture waits for the balance (#763, B32, A51, `loop-763f`) — opens when this PR is deployed
+
+**What moves.** Nothing the robots read. A body asked a posture while a
+procedure's pull has its hand closed takes it as fast as its balance allows:
+in after 0.89 s at the middle (0.80 without), 3.12 at the 99th percentile
+(2.11), and in a near fall as long as it needs, so the robot is seen to stand
+with its hand closed for 4 s or more in one of six or seven lid jobs, 49 s at
+most (SimNotes, "A posture taken with the hand closed on a lid"). A pull whose
+posture comes in later than its 4 s wait may end out of reach where it went
+its distance, and one its arm alone finished leaves the body where it had got
+to, its next pull asking the posture again.
+
+**What to read.** `fall` rows whose `at` is a `pull` with the hand closed, or
+the `open_hand` and the `withdraw` just after one (12-13's program on its live
+lid: 30 falls in 768 flights without the rule, 3 with it; on 384 other lids 42
+and 6); the lids, doors and drawers opened and shut again, and the pulls that
+end out of reach, beside the seconds a run takes.
+
+### A job taken before a restart that holds its things back tells its holder so, and when they are out (#802's held half, C61, `loop-802h`) — opens when this PR is deployed
+
+**What the robots read.** The prompt and the session host's hello are byte
+for byte as they were (`eb759a80…`, 77,551 characters, 17 sections, and
+`771ce946`, at `loop-staging` c6bda639). Two History lines and one key of a
+`heldTasks` entry are new, read only by the holder of a job whose things a
+restart holds back. Their words are drafts for Ben:
+- as its day takes the job up after the restart, after its "still mine"
+  line: `the things of the job t_0042 (stock_shelf) are not set out while a
+  robot stands where they go` (with its stamp, 106 characters for
+  `stock_shelf`, 111 at most, for `set_table_shelf` or `stock_shelf_far`, a
+  seven-digit clock and a five-digit job);
+- in the job's `heldTasks` entry while they are not set out: `"heldBack":
+  "its things are not set out while a robot stands where they go"`; the
+  job's sentence, which says they were set out at its offer, is as written;
+- once they are set out: `the things of the job t_0042 (stock_shelf) are
+  set out now` (71 characters, 76 at most).
+
+**The change** (`HubLifecycle._resume_jobs`, `held_shown`, `_tell_set_out`;
+why, Webserver.md, "A restart is a continuation"). A job taken between the
+world's last save and an end that saved nothing (a crash, a kill, or a stop
+asked while paused with a body mid-move), with a robot standing where its
+things go at that save, comes back with its claim standing and its things
+put away. Until now its holder was told nothing: its sentence said its
+things were set out, and it could stand where they go and keep its own job's
+things away until its minutes ran out. Now it is told as above, in its own
+History whichever robot's sweep sets them out, and never for a job its fall
+or its minutes have ended. It is not told whether the robot standing there is
+itself, as no robot is told the producer holds an offer back for it, and its
+time runs on meanwhile. A later restart that still finds a robot there says
+the first line again after its "still mine"; one that finds them set out (by
+its own restore or a start-over's) says the second. What the holder was told
+is read back off its History, which a start-over keeps (Webserver.md): a
+word of either line changed at a release while its things wait, and that
+holder is not told they are out.
+
+**How rare.** It needs an end that saved nothing within the minute after a
+table or shop job was offered and taken, and a robot standing where its
+things go at the save before. A clean run end saves the world whatever the
+bodies are doing, so the hourly restarts never do it. In the 13 wakes
+exported from 11-15 to 12-20, 89 jobs were held across a restart ("still mine
+after the restart") and no restart held a set-out back (no "put away until it
+moves" line).
+
+**How it is read**: the log's `TASK t_N: a robot stands where the
+shop_shelf's things go: put away until it moves` at the restore and `TASK
+t_N: still mine after the restart`, then the holder's History lines above (on
+the wire as its thoughts), and `TASK t_N: the shop_shelf is set out` when the
+sweep sets them out.
+
+**What the period is for.**
+- **The acceptance**: every job held across such a restart, its holder told
+  at the restart and at the set-out, and what it did in between.
+- **What it costs**: the holder's time runs on while its things are held
+  back, and a holder that is itself the robot standing there is not told so.
+- **What would close it**: a holder told its things are not set out while
+  they are, or that they are out while they are not; a holder of a held-back
+  job told nothing.
+
+### A run's list of ends names a variable read before it is set, and a hand whose way home stopped short is told so (#827's option 1, B40, `loop-827`) — opens when this PR is deployed
+
+**What the robots read.** The prompt moves, from `13de1729…` (77,512
+characters, 17 sections) on `loop-staging` e1b896b6 to `eb759a80…` (77,551
+characters, 17 sections). The session host's hello moves from sha1
+`74896db2` to `771ce946` (59,875 to 59,914 bytes; only the language's
+two lines move), and the site re-vendors it.
+- The language's list of what ends a run, in the practice's text, which
+  the served pair's rule and the hello carry byte for byte: "...you `read`
+  a sensor that has no reading (it says why), its budget runs out..."
+  becomes "...you `read` a sensor that has no reading (it says why), you
+  read a variable before you set it, its budget runs out...".
+- A `move_hand` or `pull` refused because the hand is not out, where that
+  hand's way home (a `withdraw`'s, or a walk's hand-over) stopped short and
+  left it held (`Body.arm_held`): "your left hand is not out: `reach` with
+  it first" becomes "your left hand is not out: it stopped short on its way
+  home; `reach` with it first" (`steps.NOT_OUT_HELD`). Any other hand that
+  is not out is told as before. These words are in no prompt and no hello.
+  The robots meet them in a run's History line, the `procedure` event's
+  `failedReason` and a session run's result.
+
+**Why** (#827, Luca's tk_0073 and tk_0075). A run that reads a variable
+before setting it stops there, and the step fails ("'rad' was read before
+it was set"), but the list of what ends a run left it out. On 12-02 Luca
+defined `chest_salvage1`, which reads `rad` without setting it, removed it
+before it ran, and answered its own ticket wrongly: "refused before
+anything moved". A `withdraw` whose way home stops short leaves the arm
+held (phase "held"), and such an arm is no hand out. So a `move_hand` or
+`pull` with that hand was refused "not out", with nothing about why, beside
+"A hand that is OUT is one you have reached with, until you withdraw it".
+The new words name no cause and no place. A way home is held for the
+body's balance too (`Reach._shoved`, `_dragged`, `_leaning_back`), so
+"something holds it" is not always true. And the stand asked after a hold
+raises the trunk with the held arm fixed to it, so the hand does not stay
+where it stopped.
+
+**What a reading would see.**
+- History lines that end "...move_hand: your left hand is not out: it
+  stopped short on its way home; `reach` with it first", or "...pull: ...",
+  where "...not out: `reach` with it first" stood. In the 13 exports read
+  from 11-15 to 12-20 "is not out" was in no row, so expect few: after a
+  `withdraw` that read "something holds it there" (7 rows in those
+  exports), or after a walk whose report says `armHeld`.
+- What the robot does after such a refusal: a `reach` with that hand
+  (which takes a held hand, its way out from where the hand stopped) or a
+  `withdraw` again, against a retry of the same verb.
+- Runs that stopped on "was read before it was set": 2 in those exports
+  (Luca's `cube_take13` on 11-15 and `cube_left1` on 11-28). The words say
+  the stop, not how to avoid it. Whether such runs become fewer is this
+  period's reading, and a wake may show none.
+- A run line 34 characters longer where the second sentence stands (177 to
+  203 characters before its readout, of History's 384). A readout of about
+  a dozen names still fits beside it, except with a long procedure name.
+
+### A battery or points rule takes the one slot from a rule that is not one, and interrupts the job (#826's option 1, B39, `loop-826`) — opens when this PR is deployed
+
+**What the robots read.** The prompt moves, from `aff39167…` (77,341
+characters, 17 sections) on `loop-staging` e04f0f38 to `13de1729…` (77,512
+characters, 17 sections); the session host's hello (sha1 `74896db2`) is
+unmoved, byte for byte. One sentence is new, in `EVENT_MAP_RULE`'s paragraph
+on rules that fail, after "It fails when something the map fired earlier has
+not run yet ...": "A `battery_below` or a `points_below` fails that way only
+behind one of those two; behind any other rule, it takes that rule's place,
+and that rule fails without running." The interrupt's own sentence ("A
+`battery_below` or a `points_below` while you are out on a job does not wait
+for you to finish -- it interrupts you at the next safe moment") is unchanged,
+and is now true where the slot held another kind of rule.
+
+**The change** (`HubLifecycle._events_step`; Overseer.md, "The mid-errand
+interrupt"). The event map keeps one slot for a rule that has fired and not
+yet run. Until now a battery or points rule that fired while the slot held
+another rule was dropped (`busy`). So it never interrupted the job the robots
+are told it interrupts, and its latch (a level rule fires once, then waits for
+its condition to go false) left it spent. From here such a rule puts out the
+rule waiting, takes the slot and, if the robot is out on a job, interrupts it.
+The rule put out never runs, is counted `busy` as a dropped rule is, and moves
+no clock. Two battery or points rules meet as before: the second is dropped.
+
+**What a reading would see.**
+- The narration line. Where a hazard rule finds another kind of rule waiting,
+  the log reads `EVENT battery below 12% -> charge -- in place of every 120 s
+  -> ask, dropped before it ran`, where today it reads `EVENT battery below
+  12% -> charge -- but something is already queued`. A wake reading's count
+  of `already queued` for a battery or points rule now counts only two such
+  rules meeting; the put-outs are counted by `in place of`. The run summary's
+  `eventMap.failed` `busy` count does not move: one per meeting either way.
+- In a job, an `INTERRUPT` line where today the job ran on. In the 13 exports
+  read from 11-15 to 12-20 that came once: Luca on 11-25 at 08:13:23, inside
+  a procedure, which ran on and charged 11 minutes later.
+- Out of a job, the rule's own action at the loop's next pass. Of the 14
+  hazard firings those exports show dropped, 12 would have been queued so; one
+  would still be dropped (Rowan on 12-13 at 06:59:31, which would have met the
+  12 % rule queued at 06:57:02).
+- Not #813's storm: on the stub a storm of its shape runs the same on both
+  trees, the battery rule first winning a tick 13 s after the pack crossed its
+  line, into an empty slot, because inside a burst the rules above it in the
+  map win the ticks.
+
+**And a battery rule the pack has climbed back over is dropped**
+(`HubLifecycle._events_step`, as a stand-up drops one, #348). With the change
+above alone, a battery rule that took the slot as a decided charge set out
+would run when the charge ended, on the pack the charge had refilled: a
+second charge at 90 %, or a low pack asked about at 90 %. Five of the 12 rows
+above would have done so (four asks, one charge). Now a `battery_below` rule
+still waiting when the pack has climbed back over its line is dropped at the
+map's next look, however the charge ended, with its interrupt if it has not
+been asked yet; it is counted nothing, and the log reads `EVENT battery below
+12% -> charge -- dropped before it ran: the pack is back at 12%`. One whose
+line is over the pack still stays. Nothing the robots read says it. The rule
+it put out is not put back: like one put out before an interrupt answered
+"carry on", it stays lost, as the robots are told.
+
+### The robots' eye draws the lit world, and draws only when a look is asked (rooftop-robotics #596, A54 and A55, `loop-596-light`) — opened 2026-12-26 at 17:13 UTC, when the site's release deployed it (rooftop-robotics #602)
+
+**What the robots see moves; nothing they read does.** No word of the
+prompt, no tool and no row moves, and pluggybot did not change; the
+changelog tells the robots of it from the next pluggybot release on (its
+entry of 2026-12-26). What moves
+is the picture a `look` brings back. The eye now draws every building with
+its ceilings (16 of them in the served house) and every room lit by its own
+lamps (44 lamps in the house's 16 rooms, at most 4 in a room). Four of
+the lamps also cast shadows: every lamp of the room the robot stands in (no
+room has more than four), then the nearest others. So which lamps cast
+changes only when the robot walks into another room, and a room looks the
+same whichever room the robot looks from.
+A lamp lights only its own room: no lamp light spills through a doorway. The
+sun casts shadows within 24 m of the robot; under a ceiling there is no sky
+light, and no direct sun in a room the sun's shadow box does not reach. The
+fill light everywhere drops from 0.55 to 0.3, the sky's light rises from 0.55
+to 0.6 and the sun's from 1.3 to 1.5. A visitor's settings (ceilings hidden,
+walls lowered, the performance light) never reach the eye's picture, and
+neither does the simpler light a visitor's browser starts with when it draws
+in software, as the box's eye does (SwiftShader). The sim sends no `anchor`
+with a `look` yet, so each picture is lit from its own camera's place. A
+picture of the eight fixed views is 10.8-31.0 kB as a JPEG (9.2-25.1 kB
+before), well inside the sim's 400 kB door.
+
+**The world does not move.** The ceilings, lamps and shadows are the site's
+drawing only: MuJoCo's geometry, the fingerprint and the maps are as they
+were. A robot's LIDAR and depth camera are MuJoCo's, so they sense the
+world as they did before.
+
+**The eye's time moves.** Until now the eye page redrew the house four times
+a second for nobody. That kept the eye container's whole CPU busy on the box
+(1.00 core idle, one `docker stats` reading). A look after a quiet spell
+waited 7.40-8.51 s in the eye (16 of its 17 looks from 12-19 to 12-23; the
+other took 2.72 s). In the sim, the 4 looks from the 12-21 deploy to 12-25
+waited 7.5 sim s at the median and 8.0 at worst, of the 10 a robot waits,
+and all four came back with a picture. The page now draws only when a look
+is asked: on the box the idle eye read 0.19 core after the deploy (one
+`docker stats` reading, 17:32 UTC 12-26). On the dev box, under the box's
+one-core quota (`cpus: 1`), a lit look took either about 3 s or 10-15 s
+before the deploy. The slow ones were that machine's power saving: with
+nothing else running it idles every core at about a fifth of its speed, and
+the eye's short bursts then take four to five times as long; with one other
+program busy, the same browsers took 2.5-3.5 s (loop-1225's orchestrator,
+its comment on rooftop-robotics #601). The old eye's looks ran on the box
+as fast as on the dev box at full speed, so a lit look there should take
+about 3 s. The box's own lit look time was not read before the deploy:
+read it before anything else in this period. 8 s or more means something
+slows the eye: pin it to one core (`cpuset` beside `cpus` in the site's
+compose file) or revert the site's release, before its looks reach 10 s.
+
+**To read.**
+- The eye's own line for each look (`<ref>: <bytes> bytes in <s> s`) against
+  its 7.40-8.51 s before; the sim's `LOOK` lines, their waits against the 10
+  sim s (about 10.9 s of wall time at the 0.918 times real time the world ran on
+  Saturday 12-26),
+  and every `no picture inside` and `no renderer` miss.
+- The eye container's CPU while idle (1.00 core before) and the pair's pace
+  while a robot looks, against the period before.
+- What the robots say they see in a picture of a room, beside the pictures
+  themselves.
+- ⚠ **Not to be pooled with the periods before it** for anything a picture
+  decides: the same view is drawn in another light.
+
+### A hand that a stopped `reach` left pressing on what it pushed is held where its next move drags it (#821, A48, `loop-821`) — opens when this PR is deployed
 
 **What the robots read.** The prompt `aff39167…` (77,341 characters, 17
 sections) and the session host's hello `74896db2` are unmoved, byte for byte
@@ -110,7 +457,7 @@ to the last bit. No faults and no missing rows.
 - **What the new stop costs**: each "it pressed on something" in a run's
   lines, and what the run did next.
 
-### Every raise of a held way home goes straight up, whatever held it (#825, B37, `loop-oldraise`) — DRAFT, opens when this PR is deployed
+### Every raise of a held way home goes straight up, whatever held it (#825, B37, `loop-oldraise`) — opens when this PR is deployed
 
 **What the robots read** is unmoved: the prompt `aff39167…` (77,341
 characters, 17 sections) and the session host's hello `74896db2`, byte for

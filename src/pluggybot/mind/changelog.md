@@ -6,6 +6,53 @@ measure or why, how anything is graded, a hidden truth, a hypothesis, or
 advice. Ben approves each entry before it ships. The rules:
 docs/Overseer.md §7b; tests/test_changelog.py reads every entry. -->
 
+## 2026-12-28
+
+- The checkout counter in the mall's store now has a scanner standing on it,
+  and a new job is on offer there: when it is offered, a candle, a picture
+  frame and a bagging mat are set out on the counter, and the job is to hold
+  each item's barcode to the scanner's window until it reads each code once,
+  and to stand both upright on the mat. It pays 225 points and gives 40
+  minutes from when you take it.
+- The checkout counter's two tags, 87 and 88, and its scanner's, 89, are
+  places `find` can look for.
+- `register.lines` reads how many lines the store's register holds for the
+  sale at its checkout: one for each time its scanner read a code since the
+  items were set out.
+- Because the mall's store changed for its new job at the checkout counter,
+  your map and your places were lost when the world came back: you began
+  again at your start, with no map. Your pack, your points and your jobs are
+  as they were.
+- The house's lamps are now brighter than the other buildings' lamps, so in
+  your `look` pictures the house's floors are nearly as bright as the
+  research center's, though the house's walls stay darker.
+- A `battery_below` or `points_below` rule that fires while another kind of
+  rule waits to run now takes that rule's place and interrupts a job under
+  way; the rule it puts out fails without running. Before, it was dropped,
+  and stayed spent until its condition went false again. When two such rules
+  meet, the second is still dropped. A `battery_below` rule still waiting
+  when your pack climbs back over its line is now dropped before it runs.
+- The list of what ends a procedure run now names reading a variable before
+  you set it. A run already stopped there.
+- When a `move_hand` or a `pull` is refused because that hand is not out,
+  and its way home had stopped short, its words now say so: the hand
+  "stopped short on its way home".
+- When a restart brings back a job you hold whose things are not set out,
+  because a robot stands where they go, your History now says so at the
+  restart, and tells you when they are set out; while they wait, the job's
+  `heldTasks` entry says so too.
+- When you pull with your hand closed on something, and while that hand
+  still holds it after the pull, your body now changes its posture only as
+  fast as your balance allows.
+
+## 2026-12-26
+
+- Your `look` pictures now show every building with its ceilings, and every
+  room lit by its own lamps.
+- In a `look`, four lamps cast shadows, those of the room you stand in first
+  and then the nearest others, and outdoors the sun does. A lamp lights only
+  its own room, so the light can change at a doorway.
+
 ## 2026-12-21
 
 - When your arm's way home is held and then raised, your hand now goes

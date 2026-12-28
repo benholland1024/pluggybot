@@ -156,6 +156,25 @@ POSTURE_TOL, TRUNK_STILL_RATE, POSTURE_WAIT_S = (0.025, 0.06, 0.02), 0.05, 4.0
 #: trained on. (Set going at once, the stand that knew no waist turned its
 #: soles no more, 60 deg with both arms out: 1.85 deg to 1.81.)
 WAIST_RATE, WAIST_ACCEL = 0.6, 1.5
+#: A BODY THAT TAKES A POSTURE WITH ITS HAND CLOSED ON WHAT IT PULLS TAKES IT
+#: NO FASTER THAN ITS BALANCE ALLOWS (#763; SimNotes, "A posture taken with
+#: the hand closed on a lid"): its height's, its pitch's and its waist's
+#: ramps go at (what is left of its room - `ROOM_LOW_M`) / `ROOM_SPAN_M` of
+#: their rates, between none of it and all, its speed read over
+#: `ROOM_OVER_S`. ⚠ Ramped whole, the body moved off what its closed hand held
+#: it to, the arm dragged it on, and it went over its own toes, its pelvis on
+#: the counter only after its centre of mass had left its soles. ⚠ IT SLOWS
+#: AND NEVER REFUSES, turns no posture back and never lets the hand give: a
+#: body held up by its hand on the lid went over as the hand gave.
+ROOM_LOW_M, ROOM_SPAN_M, ROOM_OVER_S = 0.03, 0.04, 0.1
+#: ...and a body that STANDS nearer its soles' edge than that, still and its
+#: hand bearing nothing, goes at `ROOM_REST_M` / `ROOM_SPAN_M`, a quarter: the
+#: line is this much under its own room where that is lower. ⚠ Held by
+#: `ROOM_LOW_M` alone it stood bowed and turned at 2-3 cm for as long as its
+#: hand stayed closed, and the posture held was the one that brought it in.
+ROOM_REST_M = 0.01
+#: ...the least weight its soles are taken to carry there, N.
+ROOM_LEAST_N = 100.0
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
 #: comes a second or two behind its command, and the arm's solve missed
@@ -604,10 +623,30 @@ LEAN_MOST_M = 0.10
 TRUNK_INTO_M = 0.01
 
 
-def turned(at: np.ndarray, speed: np.ndarray, goal: np.ndarray, dt: float
-           ) -> tuple[np.ndarray, np.ndarray]:
+def inside(points, *ats) -> list[float]:
+  """How far inside the convex hull of `points` each of `ats` is, m, (x, y)
+  in floats: to the nearest edge's line, negative past one. (Every tick of a
+  pull's: in plain floats, a quarter of numpy's time.)"""
+  def off(a, b, p) -> float:                 # ...a to b's line, left of it, times its length
+    return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+
+  def half(ps) -> list:                      # one side of the hull, counterclockwise
+    h = []
+    for p in ps:
+      while len(h) > 1 and off(h[-2], h[-1], p) <= 0.0:
+        h.pop()
+      h.append(p)
+    return h[:-1]
+  ps = sorted(points)
+  hull = half(ps) + half(ps[::-1])
+  edges = [(a, b, math.dist(a, b)) for a, b in zip(hull, hull[1:] + hull[:1])]
+  return [min(off(a, b, p) / n for a, b, n in edges) for p in ats]
+
+
+def turned(at: np.ndarray, speed: np.ndarray, goal: np.ndarray, dt: float,
+           pace: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
   """A command walked toward `goal` one step of `dt`: no faster than
-  `WAIST_RATE`, its speed changed by no more than `WAIST_ACCEL` a second,
+  `pace` of `WAIST_RATE`, its speed changed by no more than `WAIST_ACCEL` a second,
   slowing in time to stop there. (command, speed). A command on its goal
   and still is there, as the walk below finds it, without walking it: the
   waist's at rest, every tick (SimNotes, "The arm loop's cost, cut bit for
@@ -622,7 +661,7 @@ def turned(at: np.ndarray, speed: np.ndarray, goal: np.ndarray, dt: float
   to_go = goal - at
   # the fastest that can still stop there, a step's travel counted in
   brake = WAIST_ACCEL * dt * (np.sqrt(0.25 + 2.0 * np.abs(to_go) / (WAIST_ACCEL * dt * dt)) - 0.5)
-  want = np.sign(to_go) * np.minimum(brake, WAIST_RATE)
+  want = np.sign(to_go) * np.minimum(brake, WAIST_RATE * pace)
   speed = speed + np.clip(want - speed, -WAIST_ACCEL * dt, WAIST_ACCEL * dt)
   step = speed * dt
   # ...there once a step toward it reaches it, or it is there and all but stopped
@@ -1765,6 +1804,13 @@ class Reach:
     self.waist = Waist(model, data, prefix)
     self.waist_cmd = np.zeros(len(hm.WAIST))
     self.waist_speed = np.zeros(len(hm.WAIST))
+    #: Whether each hand is closed on what a procedure's pull pulled, that
+    #: pull on or over and the hand held where it left it (`_take_pace`);
+    #: the share of their rates the body's ramps go at (`ROOM_LOW_M`); and
+    #: where its centre of mass stood over the last `ROOM_OVER_S`.
+    self.tied = {s: False for s in hm.SIDES}
+    self.pace = 1.0
+    self._com_was: list[np.ndarray] = []
     stand_q = hm.stand_qpos()
     self.rest = {s: np.array([stand_q.get(f"{s}_{j}", 0.0) for j in hm.ARM])
                  for s in hm.SIDES}
@@ -2444,6 +2490,51 @@ class Reach:
     self.phase[side] = "blocked"
     return True
 
+  def _take_pace(self, dt: float) -> None:
+    """`pace` for this tick: what the body's balance allows (`ROOM_LOW_M`)
+    from a procedure's pull of a hand closed on something until that hand
+    lets go or is moved otherwise -- over, the pull leaves it as fast to what
+    it holds -- else whole. ⚠ The loop's own pulls, a charge's and a walk's
+    lift, go whole: none fell, and none was flown paced."""
+    for s in hm.SIDES:
+      st = self.pulls[s] or {}
+      on = (bool(st.get("verb") and (st.get("pull") or {}).get("gripped"))
+            if self.phase[s] == "carry" else self.tied[s] and self.phase[s] in ("hold", "blocked"))
+      self.tied[s] = on and self.grippers[s].held()
+    held = [s for s in hm.SIDES if self.tied[s]]
+    if not held or not self.standing:
+      self.pace, self._com_was = 1.0, []
+      return
+    own, left = self._room(held, dt)
+    low = min(ROOM_LOW_M, own - ROOM_REST_M)
+    self.pace = min(1.0, max(0.0, (left - low) / ROOM_SPAN_M))
+    for s in held:
+      if self.pace < 1.0 and self.pulls[s]:
+        self.pulls[s]["slowed"] = True             # (`_end`)
+
+  def _room(self, held: list[str], dt: float) -> tuple[float, float]:
+    """How far inside its soles' edge the body stands, m (negative: past
+    it), by its own reckoning, the model posed off its senses: its centre of
+    mass over the floor -- and what is left of that once its speed has
+    carried the point on (its own over sqrt(9.81 / its height)) and the
+    forces of the hands `held` have moved what its soles must push at (their
+    moment over the weight left on its soles)."""
+    com, soles = self.self_model.balance()
+    floor, over = float(soles[:, 2].min()), com[:2]
+    self._com_was = [*self._com_was, over][-1 - round(ROOM_OVER_S / dt):]
+    n = len(self._com_was) - 1
+    speed = (over - self._com_was[0]) / (n * dt) if n else np.zeros(2)
+    tips, down = np.zeros(2), 0.0
+    for s in held:
+      f, at = self.force[s], self.sensed_grip[s]
+      tips += f[2] * (at[:2] - over) - f[:2] * (at[2] - floor)
+      down += float(f[2])
+    on_soles = max(self.self_model.weight + down, ROOM_LEAST_N)
+    on_for = math.sqrt(max(float(com[2]) - floor, 0.2) / 9.81)
+    own, left = inside(soles[:, :2].tolist(), over.tolist(),
+                       (over + speed * on_for + tips / on_soles).tolist())
+    return own, left
+
   def _tipping(self, side: str) -> float:
     """How hard what a hand's arm reads would tip the body toward the hand,
     N m (`OUT_TIP_NM`, #708): its pull toward the body at the hand's height,
@@ -2958,6 +3049,13 @@ class Reach:
     there = (np.abs(now - self.posture) <= POSTURE_TOL).all()
     return tuple(float(v) for v in (self.posture if there else now))
 
+  def _stay(self) -> None:
+    """The body held in the posture it is in, or -- one still coming -- where
+    it has got to (`_in_or_got_to`)."""
+    here = self._in_or_got_to()
+    if here != tuple(float(v) for v in self.posture):
+      self.hold_posture(*here)
+
   def _standing_in(self) -> tuple:
     """The posture the body stands in as another is asked of it: the one it
     holds, or -- one still coming -- where it has got to, as a move stopped
@@ -3073,11 +3171,11 @@ class Reach:
       self._turn_waist(self.every * self.m.opt.timestep, np.zeros(len(hm.WAIST)))
     self.steps += 1
 
-  def _turn_waist(self, dt: float, feed: np.ndarray) -> None:
-    """The waist's command one step toward the posture's angle (`turned`),
-    sent."""
+  def _turn_waist(self, dt: float, feed: np.ndarray, pace: float = 1.0) -> None:
+    """The waist's command one step toward the posture's angle (`turned`), at
+    `pace`, sent."""
     self.waist_cmd, self.waist_speed = turned(self.waist_cmd, self.waist_speed,
-                                              self.posture[2:], dt)
+                                              self.posture[2:], dt, pace)
     self.waist.command(self.waist_cmd, feed)
 
   def held_pitch(self) -> float:
@@ -3874,6 +3972,12 @@ class Reach:
 
   _posture_wait = 0.0
 
+  def _ramps_done(self) -> bool:
+    """Whether a hand at its pre-grasp waits for the body's ramps no more:
+    they are in, or held back by what the OTHER hand is closed on (`pace`) --
+    for as long as that hand pulls, a reach's whole 20 s if it does."""
+    return self.stand.settled or self.pace < 1.0
+
   def _posture_held(self) -> bool:
     """Whether the body stands still in the posture it holds (`POSTURE_TOL`,
     `TRUNK_STILL_RATE`)."""
@@ -3927,7 +4031,7 @@ class Reach:
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
           "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
-          "push_stopped", "from_push", "_drag")
+          "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -4013,6 +4117,11 @@ class Reach:
       # the way back to where the carry began, as a pull's swung a low arm
       # into the counter (935 N)
       self.hold_posture(*self.posture_now())
+    if st.get("slowed") and self.tied[side]:
+      # ...and a pull's, slowed by its balance (`_take_pace`), its hand still
+      # closed: left coming, the body rose on once the pull was over and its
+      # hand dragged the lid it had just shut 52 deg open (#763)
+      self._stay()
     # ...short of where the move was GOING: a path's end, never the point of
     # it the carry was on its way to (`ways`, those left), where it ended on
     # an earlier leg (loop-1212's review: out of reach 1 cm from a `via`
@@ -4238,9 +4347,7 @@ class Reach:
     hand rides a posture still coming down into what it pressed."""
     self.pulls[side]["loaded"] = True
     self._end(side, "out of reach", h, r)
-    here = self._in_or_got_to()
-    if here != tuple(float(v) for v in self.posture):
-      self.hold_posture(*here)
+    self._stay()
     # ...its command stepped there in one tick, as `_struck`'s and `_ease`'s
     # are: to where the arm stands, its spring let go, no gap for its servo
     self.q_cmd[side] = self.sensed[self.self_model.arm[side]].copy()
@@ -4479,6 +4586,7 @@ class Reach:
     seen = {s: sm.grip_pose(s) for s in hm.SIDES}
     self.sensed_grip = {s: seen[s][0].copy() for s in hm.SIDES}
     have = {s: seen[s] for s in hm.SIDES if self.phase[s] == "carry"}
+    self._take_pace(dt)
     self._trim(dt)
     self._pose(self.q_cmd)
     for s in hm.SIDES:
@@ -4532,7 +4640,7 @@ class Reach:
         self.miss[s] = 0.0
         if phase == "move" and there and self.outs[s]:
           self.q_to[s] = self.outs[s].pop(0)
-        elif phase == "move" and there and self.stand.settled and self._posture_there(dt):
+        elif phase == "move" and there and self._ramps_done() and self._posture_there(dt):
           pos, rot = sm.grip_pose(s)
           self.cmd[s] = HandGoal(pos, rot, self.goal[s].stiffness)
           self.phase[s] = "approach"
@@ -4560,7 +4668,7 @@ class Reach:
           # ...but a hand waiting at its pre-grasp holds there while its body
           # takes the posture its look chose (`_look`), and looks again there
           there = False
-          if self.stand.settled and self._posture_there(dt):
+          if self._ramps_done() and self._posture_there(dt):
             self.looking[s] = not self._look(s)
         else:
           there = self._line(s, dt)
@@ -4618,4 +4726,4 @@ class Reach:
       self.arms[s].command(self.q_cmd[s], sm.gravity(s), stiffness)
     # ...and the waist to the posture's angle, the trunk above it held as
     # the arms are commanded
-    self._turn_waist(dt, sm.waist_gravity())
+    self._turn_waist(dt, sm.waist_gravity(), self.pace)

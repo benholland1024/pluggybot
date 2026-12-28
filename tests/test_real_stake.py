@@ -229,6 +229,9 @@ def test_the_take_moves_exactly_the_amount_pays_on_top_and_records_the_stake(pai
   # every turn carries the calendar's date (#617): on 2026-11-27 the other's
   # balance below, 27, read as found in it
   monkeypatch.setattr(changelog, "today", lambda now=None: "2026-11-09")
+  # ...and the newest entry's date beside it: an entry of 2026-12-27 read so
+  monkeypatch.setattr(changelog, "current",
+                      lambda: changelog.Changelog.parse("## 2026-11-09\n- The park has a sign.\n"))
   a, b = pair
   b.ledger.intervene(37, by="test", t=0.0)
   b.battery.energy_wh = b.low_battery_wh / 2               # the other in need
