@@ -813,7 +813,8 @@ class _FakePublisher:
   def __init__(self, model, data, endpoint, **kw):
     self.init_kwargs = kw
     self.messages: list = []
-    self.frames_sent = self.frames_dropped = self.connections = 0
+    self.frames_sent = self.frames_dropped = 0
+    self.connections = 1                    # the site is there (`await_site`)
     self.last_error = None
     # The downstream direction (issue #16). Always wired as of issue #30 --
     # the inbox is attached on every served world, not only overseer ones.
@@ -1034,6 +1035,64 @@ def test_a_pair_that_crashes_says_so_too(monkeypatch, tmp_path):
   assert pub.messages[-1]["error"] == "KeyError: 'r2_pluggybot'"
   assert pub.messages[-1]["where"].endswith(" in dying_run_pair")
   assert pub.flushed == len(pub.messages)
+
+
+class _LatePublisher(_FakePublisher):
+  """The site refuses the first connection: it is up on the fourth read."""
+  reads = 0
+
+  @property
+  def connections(self) -> int:
+    self.reads += 1
+    return int(self.reads > 3)
+
+  @connections.setter
+  def connections(self, n: int) -> None:
+    pass
+
+
+@pytest.mark.parametrize("pair", [False, True], ids=["one robot", "the pair"])
+def test_the_day_waits_for_the_site_before_it_speaks(monkeypatch, tmp_path, pair):
+  """What is queued before the stream opens is drained as stale, and a day
+  says its first lines before its first step: begun before the connection,
+  the rows sent once never reached the site."""
+  from pluggybot import pair as pair_mod
+  serve = _load_serve()
+  built: dict = {}
+  reads: list[int] = []
+
+  def begun(*a, **kw):
+    reads.append(built["pub"].reads)
+    raise RuntimeError("begun")
+
+  monkeypatch.setattr(serve, "WsPublisher",
+                      lambda m, d, e, **kw: built.setdefault("pub", _LatePublisher(m, d, e, **kw)))
+  if pair:
+    monkeypatch.setattr(pair_mod, "run_pair", begun)
+  else:
+    monkeypatch.setattr(_FakeLife, "run", begun)
+    monkeypatch.setattr(serve, "HubLifecycle",
+                        lambda model, data, **kw: _FakeLife(model, data, **kw))
+  monkeypatch.setattr(sys, "argv", [
+    "serve.py", "--world", "home", "--free-run", "--thoughts", str(tmp_path / "t"),
+    "--ledger", str(tmp_path / "l.json"), *(["--pair"] if pair else [])])
+  with pytest.raises(RuntimeError, match="begun"):
+    serve.main()
+  assert reads and reads[0] > 3, "the day began before the stream was open"
+
+
+def test_the_wait_for_the_site_ends_at_its_bound_and_at_a_stop():
+  """...and the sim runs with nobody listening, and a deploy's SIGTERM is
+  honoured inside the wait: Docker kills 10 s after it."""
+  serve = _load_serve()
+  assert 0.0 < serve.SITE_WAIT_S < 10.0
+  nobody = types.SimpleNamespace(connections=0)
+  t0 = time.monotonic()
+  assert not serve.await_site(nobody, seconds=0.1)
+  assert time.monotonic() - t0 >= 0.1
+  t0 = time.monotonic()
+  assert not serve.await_site(nobody, types.SimpleNamespace(stop_requested="SIGTERM"), 30.0)
+  assert time.monotonic() - t0 < 5.0
 
 
 def test_a_served_process_says_why_it_ended(monkeypatch, capsys):
