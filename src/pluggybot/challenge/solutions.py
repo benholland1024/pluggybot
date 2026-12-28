@@ -1270,14 +1270,14 @@ FAR_UNREAD_BACK = 0.08
 FAR_LABEL_AHEAD = 0.12
 #: The piece out over its board, the hand goes to where the label's whole place
 #: (`x + q` ahead, `ly` left as last looked at) lies by the way the feet have
-#: turned since (`stance.heading`; #837): the reach and the carry turn them up
-#: to 6 deg, 1 cm along the board a degree. Twice at most, 0.5 cm the least; ⚠
-#: ahead too, from the place ASKED: turned sideways alone, off the hand's read
-#: place, 2 frames of 5 flights stood 10.5 cm behind the edge (the line 10). ⚠
-#: No floor at the first reach's 0.19 m left on a lower board: a first reach
-#: planned nearer is what was refused, this hand is already over the board, and
-#: a floor would leave its piece off its label. No wrap: the job faces its
-#: shelf along the map's 0.
+#: turned since (`stance.heading`; #837), the first aim's fixed shifts left
+#: out: the reach and the carry turn them up to 6 deg, 1 cm along the board a
+#: degree. Twice at most, 0.5 cm the least; ⚠ ahead too, from the place ASKED:
+#: turned sideways alone, off the hand's read place, 2 frames of 5 flights
+#: stood 10.5 cm behind the edge (the line 10). ⚠ No floor at the first reach's
+#: 0.19 m left on a lower board: a first reach planned nearer is what was
+#: refused, this hand is already over the board, and a floor would leave its
+#: piece off its label. No wrap: the job faces its shelf along the map's 0.
 FAR_TURNED = '''  for j in range(2):
     d=read("stance.heading")-hd
     u=(x+q)*cos(d)+ly*sin(d)-q;v=ly*cos(d)-(x+q)*sin(d)-r
@@ -1285,11 +1285,12 @@ FAR_TURNED = '''  for j in range(2):
     if c*c+s*s>0.000025:
       if not move_hand("left",u,v,read("left.z")):pass
 '''
-#: How far left of #736's aim each product is set down, m (the frame, the
-#: candle): the drift along the board measured over R2-R5's set-downs, its
-#: right positive as one faces the shelf -- the frame +1.13 cm (sd 1.77, 184),
-#: the candle +0.60 (sd 1.50, 200) -- every set-down that missed its label's 4
-#: cm but one missed to the right.
+#: How far left of #736's aim each product is first carried in, m (the frame,
+#: the candle; `FAR_TURNED` then takes its hand to the label itself, so these
+#: stand only where that move does not go): the drift along the board measured
+#: over R2-R5's set-downs, its right positive as one faces the shelf -- the
+#: frame +1.13 cm (sd 1.77, 184), the candle +0.60 (sd 1.50, 200) -- every
+#: set-down that missed its label's 4 cm but one missed to the right.
 FAR_ALONG = (0.011, 0.006)
 #: Where the carried walk goes first, m west of the staff door's middle: past
 #: the door it turned into the aisle round the shelf's north-west corner, the

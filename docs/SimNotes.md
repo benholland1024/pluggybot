@@ -14024,6 +14024,7 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
 - **Each set-down is aimed across the drift measured on the dev rounds** (`FAR_ALONG`): aimed as #736 aims, the frame
   landed 1.1 cm and the candle 0.6 cm right of its label as one faces the shelf (sd 1.8 and 1.5), and every set-down
   that missed its label's 4 cm but one missed to the right; aimed back, both centre within 0.3 cm.
+  Since #837 it is the first aim alone: the hand then goes to the label itself (`FAR_TURNED`, below).
 - **The hand's place on the board is made good for the feet's turn, and an unread label is stepped toward**
   (`FAR_TURNED`, `FAR_LABEL_AHEAD`; #837). The reach over a board and the carry onto it turn the feet up to 6 deg,
   1 cm along the board a degree, which a fixed aim cannot follow. With the piece out over its board, the hand goes to
