@@ -1224,7 +1224,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: Whether one of `HumanoidBody.step_routine`'s walks runs (the hands'
     #: `step`, a dock's seat steps, the unplug's step back): its odometry's
     #: planted foot goes by load under `exact` (`StanceOdometry.sideways`,
-    #: #837). Not kept: a restore ends the walk, and the gate it set is.
+    #: #837). Not kept: a restore ends the walk, and the gate it set is, for
+    #: that walk's last strides alone.
     self.step_walk = False
     #: With no LIDAR (#837), the building's axes and the heading its D435's
     #: walls hold (`walls.WallHeading`, `_walls_turn`); None under the LIDAR,
@@ -1405,12 +1406,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         else:
           self.walker.last_action[:] = 0.0
           self.legs = "walk"
-    # ...its odometry told a sideways ask, or a step's walk, from the walker's
-    # first until its legs leave the walker, or another walk begins on them
-    # (`to_walk_routine`; `StanceOdometry.sideways`, #837)
+    # ...its odometry told a sideways ask, or a step's walk
+    # (`StanceOdometry.sideways`, #837): held through the strides that end it
+    # (the walker asked nothing) and through the whole of a step aside, and
+    # ended by ANY other move asked: read off the command here, never cleared
+    # by whoever walks next -- a step cut off (a save in it, restored; closed)
+    # leaves its legs walking, and the drive after it is not counted by load
     # (a plain bool: a command of numpy floats made it numpy's, and a save's
     # json.dumps raised on it)
-    self.odo.sideways = bool(self.legs == "walk" and (self.odo.sideways or self.step_walk
+    held = self.odo.sideways and (self._aside is not None or not any(command))
+    self.odo.sideways = bool(self.legs == "walk" and (held or self.step_walk
                                                       or abs(command[1]) >= MOTION_EPS))
     if any(command):
       self.last_motion_t = float(self.data.time)
@@ -1737,9 +1742,6 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     them (#520): the get-up stands it first."""
     yield from self._getup_routine()
     if self.legs == "walk":
-      # ...a new walk begins on legs one cut off left walking (a step's, by a
-      # restore): the odometry's word of that walk ends with it (#837)
-      self.odo.sideways = False
       return
     try:
       carry = self.carries()

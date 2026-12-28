@@ -747,7 +747,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   each sole bears instead (`HEAVIER`, `StanceOdometry._bearing`,
   `HumanoidMission.step_walk`; SimNotes, "A sidestep's planted foot"): by
   height a sidestep read 2.2 cm short at the median and 5.6 at the worst, and
-  by load a walk between places reads long.
+  by load a walk between places reads long. ⚠ The gate is read off each
+  command (`_before_step`): any other move asked ends it, so no walk after a
+  step cut off (a restore, a close) inherits it.
 - ⚠ But under `sensors="cameras"` everything the BODY does in a step reads a
   second count by height on the same ticks (`odometry.HeightCount`; SimNotes,
   "A step stops by the height's count"): the walks' stop, stall windows, "too

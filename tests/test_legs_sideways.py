@@ -227,16 +227,23 @@ def _mission_stub():
 
 
 def test_the_mission_tells_its_odometry_a_sideways_ask_until_its_legs_stand():
-  """The wiring: from the walker's first sideways ask, whatever follows,
-  until its legs are the walker's no more."""
+  """The wiring: from the walker's first sideways ask, through its last
+  strides (nothing asked), until another move is asked or its legs are the
+  walker's no more; and in a step aside whatever follows."""
   from pluggybot.humanoid.mission import HumanoidMission
   me = _mission_stub()
   for command, legs, want in (((0.3, 0.0, 0.0), "walk", False), ((0.0, 0.3, 0.0), "walk", True),
-                              ((0.3, 0.0, 0.0), "walk", True), ((0.0, 0.0, 0.0), "stand", False),
+                              ((0.0, 0.0, 0.0), "walk", True), ((0.3, 0.0, 0.0), "walk", False),
+                              ((0.0, 0.3, 0.0), "walk", True), ((0.0, 0.0, 0.5), "walk", False),
+                              ((0.0, 0.3, 0.0), "walk", True), ((0.0, 0.0, 0.0), "stand", False),
                               ((0.3, 0.0, 0.0), "walk", False)):
     me.legs = legs
     HumanoidMission._before_step(me, command)
     assert me.odo.sideways is want, (command, legs)
+  me._aside, me._aside_command = object(), lambda command, t: command
+  for command in ((0.0, 0.3, 0.0), (0.3, 0.0, 0.0), (0.0, 0.0, 0.5)):
+    HumanoidMission._before_step(me, command)
+    assert me.odo.sideways is True, command
 
 
 def test_the_mission_tells_its_odometry_a_steps_walk_until_its_legs_stand():
@@ -256,17 +263,46 @@ def test_the_mission_tells_its_odometry_a_steps_walk_until_its_legs_stand():
     assert me.odo.sideways is want, (word, command, legs)
 
 
-def test_a_walk_begun_on_legs_left_walking_is_not_counted_by_load():
-  """A step's walk cut off (a save in it, restored) leaves the legs the
-  walker's and the word set; the next walk's hand-over finds them walking and
-  ends the word, or a whole walk between places would go by load."""
-  from pluggybot.humanoid.mission import HumanoidMission
-  me = _mission_stub()
-  me.odo.sideways, me.legs = True, "walk"
-  me._getup_routine = lambda: iter(())
-  assert list(HumanoidMission.to_walk_routine(me)) == []
-  HumanoidMission._before_step(me, (0.3, 0.0, 0.0))
-  assert me.odo.sideways is False
+@pytest.mark.parametrize("cut", ["closed", "restored"])
+def test_a_drive_after_a_step_cut_off_is_not_counted_by_load(cut):
+  """A step cut off in its walk -- closed part-way (a stand-up landing in it),
+  or saved there and restored, which ends its routine -- leaves its legs
+  walking and the word set, and a drive on walking legs hands nothing over:
+  the whole drive after it went by load. Flown on the bare floor, through the
+  step's own routine and the drive's."""
+  import mujoco
+  from pluggybot.body import body_for
+
+  def built():
+    model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.spec_for("cameras")))
+    data = mujoco.MjData(model)
+    mujoco.mj_resetDataKeyframe(model, data, 0)
+    mujoco.mj_forward(model, data)
+    return body_for(model, data, grid_bounds=(-5, -5, 5, 5), sensors="cameras", noise="side/0")
+
+  def go(body, routine, n):
+    for _ in range(n):
+      body.stepper.apply(routine.send(None))
+      mujoco.mj_step(body._m, body._d)
+      body.stepper.after_step()
+  body = built()
+  step = body.step_routine(0.4)
+  while not body.mission.step_walk:
+    go(body, step, 1)
+  go(body, step, 100)
+  assert body.mission.odo.sideways
+  if cut == "closed":
+    step.close()
+  else:
+    kept, saved = body.mission.kept_state(), body._d
+    body = built()
+    mujoco.mj_copyData(body._d, body._m, saved)
+    assert body.mission.restore_kept(*kept)
+  mi = body.mission
+  assert mi.legs == "walk" and mi.odo.sideways       # cut off mid-stride, the word still set
+  x, y, _ = mi.pose
+  go(body, mi.drive_to_routine(x + 1.0, y), 5)
+  assert mi.legs == "walk" and mi.odo.sideways is False
 
 
 def test_a_steps_walks_and_only_they_set_the_word_and_a_close_clears_it():

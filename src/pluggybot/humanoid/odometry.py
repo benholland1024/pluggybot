@@ -217,9 +217,9 @@ class StanceOdometry:
     #: Each sole's ankle drivers' places in `hm.JOINT_NAMES`, their joints in
     #: the model of itself, and the body's weight, N: read at the first torques.
     self._ankles: tuple | None = None
-    #: ...and whether the walker has been asked a sideways part, or walked a
-    #: step's walk (`HumanoidMission.step_walk`), since its legs were the
-    #: walker's, the mission's word each step (`exact`: `HEAVIER`)
+    #: ...and whether the walker walks a sideways ask or a step's walk
+    #: (`HumanoidMission.step_walk`), its last strides in, the mission's word
+    #: each step (`HumanoidMission._before_step`; `exact`: `HEAVIER`)
     self.sideways = False
     #: ...the ticks running the other sole has borne `HEAVIER` more than the
     #: held one; the ticks running its load has not been read (`UNREAD_TICKS`);
