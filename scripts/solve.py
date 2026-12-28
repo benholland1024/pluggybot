@@ -47,7 +47,7 @@ be paid for, and a robot that never earns it is a finding about the robot.
                     frozen build's commit as the attempt kit seals a held-out
                     chest (`attempts.seed_of`, `held_out`; a dirty tree is
                     refused), each its own noise
-  --sensors lidar | cameras, --head lidar | cameras
+  --sensors lidar | cameras, --head lidar | cameras, --d435 PRESET
                     which senses feed the robot and the head it wears
                     (#837): the LIDAR's by default; a camera head flies on
                     its cameras. A row names the commit, both, and -- for
@@ -90,6 +90,7 @@ from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, board_book, world_c
 from pluggybot.mind import overseer as ov
 from pluggybot.humanoid.model import HEADS
 from pluggybot.navigator import SENSORS
+from pluggybot.perception.depth import PRESETS
 from pluggybot.robot import world_spec
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -246,7 +247,8 @@ def noise_of(kind: str, start: str, draw: int | None) -> str:
 
 def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
               stock: bool = False, loading: bool = False, clearing: bool = False,
-              checkout: bool = False, sensors: str = "lidar", head: str = "lidar"):
+              checkout: bool = False, sensors: str = "lidar", head: str = "lidar",
+              d435: str = "part"):
   """One humanoid in its house, as a served robot is built -- the hosting
   pack, near-field on, the world's activities on its seam, a board and a
   ledger, a mind with a library -- at `start`, a fresh map begun, drawing
@@ -259,7 +261,8 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
   `home.restaurant.CLEAR_SERVED`). `checkout`: the shop's checkout put in
   (#764) where the served house has none (`home.checkout.SERVED`): this
   process's house has it, and its world its register's reading. The
-  robot wears `head` and is fed by `sensors` (#837, `--head`, `--sensors`)."""
+  robot wears `head` and is fed by `sensors` (#837, `--head`, `--sensors`), its depth camera at
+  the preset `d435` (`--d435`, `perception.depth.PRESETS`)."""
   from pluggybot.body import body_for
   from pluggybot.home import restaurant, store
   if loading:
@@ -280,7 +283,8 @@ def hand_life(state_dir: str, start: str, viewer=None, noise: str | None = None,
     from mujoco import viewer as mj_viewer
     viewer = mj_viewer.launch_passive(model, data)
   body = body_for(model, data, viewer=viewer, realtime=viewer is not None,
-                  grid_bounds=cfg["grid_bounds"], noise=noise, sensors=sensors)
+                  grid_bounds=cfg["grid_bounds"], noise=noise, sensors=sensors,
+                  **({} if d435 == "part" else {"d435": PRESETS[d435]}))
   life = HubLifecycle(model, data, body=body,
                       world=HUMANOID_HOME, grid_bounds=cfg["grid_bounds"],
                       battery_wh=cfg["hosting_battery_wh"],
@@ -340,7 +344,8 @@ def record_flight(life, path: str):
 
 def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
              strip: str | None = None, noise: str | None = None,
-             record: str | None = None, sensors: str = "lidar", head: str = "lidar") -> dict:
+             record: str | None = None, sensors: str = "lidar", head: str = "lidar",
+             d435: str = "part") -> dict:
   """One hand job flown (the module docstring): its row -- the grade, the
   sim and wall seconds, the find, the falls, the belief against the truth,
   the noise it drew and the procedures' verbs, and (`_Record`) each verb's
@@ -355,7 +360,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
     life, viewer = hand_life(state_dir, start, "open" if view else None, noise,
                              stock=feature in ("shelf", "far"), loading=feature == "far",
                              clearing=feature == "clear", checkout=feature == "checkout",
-                             sensors=sensors, head=head)
+                             sensors=sensors, head=head, d435=d435)
     recorder = record_flight(life, record) if record else None
     data, body = life.data, life.body
     if draw is not None:
@@ -410,7 +415,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "beliefM": round(math.hypot(x - tx, y - ty), 3), "beliefDeg": off_deg,
            "steps": run["steps"], "where": run["where"], "verbs": said.verbs,
            "touches": said.touches, "touchesMore": said.more, "commit": flown,
-           "sensors": sensors, "head": head}
+           "sensors": sensors, "head": head,
+           **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()})}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
   if view and viewer is not None:
@@ -623,20 +629,21 @@ def _drafts(args) -> list[int]:
 
 
 def _hand_job_row(spec) -> dict:
-  feature, start, draw, noise, sensors, head = spec
+  feature, start, draw, noise, sensors, head, d435 = (*spec, "part")[:7]
   try:
-    return hand_job(feature, start, draw, noise=noise, sensors=sensors, head=head)
+    return hand_job(feature, start, draw, noise=noise, sensors=sensors, head=head, d435=d435)
   except Exception as e:  # noqa: BLE001 -- a row says what raised
     return {"feature": feature, "from": start, "draw": draw, "error": repr(e),
-            "sensors": sensors, "head": head, "commit": _commit()}
+            "sensors": sensors, "head": head, "commit": _commit(),
+            **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()})}
 
 
 def _specs(args) -> list[tuple]:
   """The flights a batch flies, one a draw: the feature, its start (the
   tour's next place, `--from tour`), the draw, the noise, the senses and
-  the head (`--sensors`, `--head`)."""
+  the head (`--sensors`, `--head`), and its depth camera's preset (`--d435`)."""
   return [(args.feature, TOUR[i % len(TOUR)] if args.start == "tour" else args.start, k,
-           args.noise, args.sensors, args.head) for i, k in enumerate(_drafts(args))]
+           args.noise, args.sensors, args.head, args.d435) for i, k in enumerate(_drafts(args))]
 
 
 def stack_of(sensors: str | None, head: str) -> str | None:
@@ -669,7 +676,7 @@ def hands_main(args) -> None:
   if args.view or args.strip or args.record:
     row = hand_job(args.feature, args.start, args.draw, view=args.view,
                    strip=args.out_strip if args.strip else None, noise=args.noise,
-                   record=args.record, sensors=args.sensors, head=args.head)
+                   record=args.record, sensors=args.sensors, head=args.head, d435=args.d435)
     print(json.dumps({k: v for k, v in row.items() if k != "steps"}))
     return
   specs = _specs(args)
@@ -721,6 +728,9 @@ def main() -> None:
                       help="which senses feed the robot (#837): the head's own unless named")
   parser.add_argument("--head", choices=HEADS, default="lidar",
                       help="the head the robot wears (#837): the LIDAR's unless named")
+  parser.add_argument("--d435", choices=tuple(PRESETS), default="part",
+                      help="the depth camera's error (`perception.depth.PRESETS`): part, as built; "
+                           "datasheet, the sheet's bounds")
   parser.add_argument("--jobs", type=int, default=1, help="flights at once, a process each")
   parser.add_argument("--into", default=None, help="the rows, DIR/rows.jsonl")
   parser.add_argument("--strip", action="store_true", help="one flight's filmstrip")
