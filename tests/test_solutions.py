@@ -2319,30 +2319,65 @@ def test_the_table_s_walk_alone_squares_its_feet_of_those_off_its_text():
   assert _hash(solutions.TABLE[0].replace(square, "")) == "57fd94dee77f"
 
 
-def test_the_far_shelf_steps_ahead_for_a_label_it_cannot_read_and_back_for_a_pick(monkeypatch):
-  """`near` at the far shelf (#837): a label out of the picture is stepped
+def test_the_far_shelf_steps_ahead_for_a_label_until_it_is_read_and_back_for_a_pick(monkeypatch):
+  """The far shelf's looks (#837): a trip's label out of the picture is stepped
   toward, 0.12 m ahead, never #736's 0.08 m to the left, which left it unread;
-  a pick's tag unread steps back, as it did."""
+  once read on that trip the robot is up to its shelf, and a miss steps left,
+  never blind ahead; a pick's tag unread steps back, as it did."""
   from pluggybot.challenge import solutions
-  near = solutions.FAR_LIBRARY[0]
 
-  def steps(tag, ahead, left, misses):
-    seen, asked = [], []
-    reads = {"spot.x": ahead, "spot.y": left}
+  def steps(looks, slot=84, piece=1):
+    """The steps `one` asks for its label (its tag's looks in turn as `looks`
+    says, a place (ahead, left) or None, the last again thereafter) between
+    its carry and its reach."""
+    reads = {"stance.heading": 0.0, "spot.x": 0.0, "spot.y": 0.0, "spot.z": 1.0, "spot.nx": 1.0,
+             "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,
+             "step.dy": 0.0, "pull.force": 6.0}
+    faced, seen, asked, reached = [], [], [], []
 
     def verb(name, args):
       if name == "spot":
-        seen.append(args["tag"])
-        return len(seen) > misses
-      asked.append((round(args["ahead"], 6), round(args.get("left", 0.0), 6)))
+        at = (0.34 * piece, 0.21 + 0.015 * piece)
+        if faced:
+          at = looks[min(len(seen), len(looks) - 1)]
+          seen.append(at)
+          if at is None:
+            return False
+        reads["spot.x"], reads["spot.y"] = at[:2]
+        # square on, but turned off square at a look the caller marks so
+        reads["spot.ny"] = 0.1 if len(at) > 2 else 0.0
+      elif name == "face":
+        faced.append(1)
+      elif name == "step" and faced and not reached:
+        asked.append((round(args["ahead"], 6), round(args.get("left", 0.0), 6), "turn" in args))
+      elif name == "reach" and faced:
+        reached.append(1)
       return True
-    run = "def go():\n  near(%d,%g,%g,0.08)\n" % (tag, ahead, left)
-    assert _run(monkeypatch, [near, run], "go", reads, verb)["ok"]
-    return asked
-  assert steps(84, 0.5, 0.195, 0) == []
-  assert steps(84, 0.5, 0.195, 1) == [(0.12, 0.0)]
-  assert steps(84, 0.5, 0.195, 2) == [(0.12, 0.0)] * 2
-  assert steps(76, 0.34, 0.225, 1) == [(-0.08, 0.0)]
+    _run(monkeypatch, [*solutions.FAR_LIBRARY, "def go():\n  one(%d,%d,0,0)\n" % (slot, piece)],
+         "go", reads, verb)
+    return asked, bool(reached)
+  at = (0.5, 0.195)
+  assert steps([at]) == ([], True)
+  assert steps([None, at]) == ([(0.12, 0.0, False)], True)
+  assert steps([None, None, at]) == ([(0.12, 0.0, False)] * 2, True)
+  # ...never read: three steps, and its closing look ends the run
+  assert steps([None]) == ([(0.12, 0.0, False)] * 3, False)
+  # ...read from far out, then lost on the way in
+  assert steps([(0.9, 0.195), None, at])[0][1:] == [(0.0, 0.08, False)]
+  # ...lost by the turn that squares the robot, up at the shelf
+  asked, reached = steps([(*at, "turned"), None, at])
+  assert [a for a in asked if not a[2]] == [(0.0, 0.08, False)] and reached
+  near = "def go():\n  near(76,0.34,0.225,0.08)\n"
+  asked, looks = [], []
+
+  def verb(name, args):
+    if name == "spot":
+      looks.append(1)
+      return len(looks) > 1
+    asked.append((round(args["ahead"], 6), round(args.get("left", 0.0), 6)))
+    return True
+  _run(monkeypatch, [solutions.FAR_LIBRARY[0], near], "go", {"spot.x": 0.34, "spot.y": 0.225}, verb)
+  assert asked == [(-0.08, 0.0)]
 
 
 @pytest.mark.parametrize("slot, piece", [(79, 1), (84, 1), (81, 0), (83, 0)])

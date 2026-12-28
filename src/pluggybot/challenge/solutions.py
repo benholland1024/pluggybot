@@ -1264,15 +1264,20 @@ FAR_FRAME_UP = 0.025
 FAR_UNREAD_BACK = 0.08
 #: How far AHEAD a set-down steps where `near` cannot read its label (its `w`
 #: 0.5), m (#837): #736's 0.08 m to the left left it unread, 4 of the 13 far
-#: flights that failed by camera with every `face` squared.
+#: flights that failed by camera with every `face` squared. ⚠ Only until the
+#: trip has read it (`near`'s `o` 0): from 0.5 m on, a miss would walk the
+#: carried piece at the shelf unread, and steps left as #736's does.
 FAR_LABEL_AHEAD = 0.12
 #: The piece out over its board, the hand goes to where the label's whole place
 #: (`x + q` ahead, `ly` left as last looked at) lies by the way the feet have
 #: turned since (`stance.heading`; #837): the reach and the carry turn them up
 #: to 6 deg, 1 cm along the board a degree. Twice at most, 0.5 cm the least; ⚠
 #: ahead too, from the place ASKED: turned sideways alone, off the hand's read
-#: place, 2 frames of 5 flights stood 10.5 cm behind the edge (the line 10). No
-#: wrap: the job faces its shelf along the map's 0.
+#: place, 2 frames of 5 flights stood 10.5 cm behind the edge (the line 10). ⚠
+#: No floor at the first reach's 0.19 m left on a lower board: a first reach
+#: planned nearer is what was refused, this hand is already over the board, and
+#: a floor would leave its piece off its label. No wrap: the job faces its
+#: shelf along the map's 0.
 FAR_TURNED = '''  for j in range(2):
     d=read("stance.heading")-hd
     u=(x+q)*cos(d)+ly*sin(d)-q;v=ly*cos(d)-(x+q)*sin(d)-r
@@ -1350,13 +1355,18 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
              "  if not face(%(east)g):pass\n")
+  # ...its label not read yet on this trip (`near`'s `o`, `FAR_LABEL_AHEAD`)
+  one = _rep(one, "  if not face(%(east)g):pass\n  near(tl,0.5,0.23-tz,0.08)\n",
+             "  if not face(%(east)g):pass\n  near(tl,0.5,0.23-tz,0)\n")
   # ...the hand's place on the board made good for the feet's turn (`FAR_TURNED`)
   one = _rep(one, '  if not reach("left",x-0.17-', '  hd=read("stance.heading")\n  if not reach("left",x-0.17-')
   one = _rep(one, '  pull("left",0,0,-1,6,0.1,give=0)\n', FAR_TURNED + '  pull("left",0,0,-1,6,0.1,give=0)\n')
   one = one[:one.index("  if i==0:\n    a=0\n")]
   near = shelf[shelf.index("def near(t,w,yt,o):"):]
-  # ...a pick's tag unread steps back, a label's ahead, never across
-  near = _rep(near, "d=o;b=0;q=1", f"d=0;b={FAR_LABEL_AHEAD:g}*(w>0.4)-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  # ...a pick's tag unread steps back, never across; a label's ahead until it is read
+  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b={FAR_LABEL_AHEAD:g}*(w>0.4)*(o<0.01)"
+              f"-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  near = _rep(near, ";q=0\n", ";q=0;o=0.08\n")
   side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
   # ...its budget #736's and the second find's patience

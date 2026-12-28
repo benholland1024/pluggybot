@@ -402,8 +402,9 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   near, side, one = helpers
   shelf = hands_check.SHELF
   assert near == shelf[shelf.index("def near(t,w,yt,o):"):].replace(
-    "d=o;b=0;q=1", f"d=0;b={solutions.FAR_LABEL_AHEAD:g}*(w>0.4)-{solutions.FAR_UNREAD_BACK:g}*(w<0.4);q=1"), \
-    "#736's, a pick's unread tag stepping back and a label's ahead"
+    "d=o;b=0;q=1", f"d=o*(w>0.4);b={solutions.FAR_LABEL_AHEAD:g}*(w>0.4)*(o<0.01)"
+    f"-{solutions.FAR_UNREAD_BACK:g}*(w<0.4);q=1").replace(";q=0\n", ";q=0;o=0.08\n"), \
+    "#736's, a pick's unread tag stepping back and a label's ahead until it is read"
   from pluggybot.humanoid import body as hb
   assert solutions.FAR_UNREAD_BACK >= hb.STEP_SHORT_M, "a step back the walker takes, never one it may not"
   assert side in shelf, "#736's own side"
@@ -420,6 +421,8 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
                     solutions.FAR_TURNED + '  pull("left",0,0,-1,6,0.1,give=0)\n')):
     assert rest.count(old) == 1
     rest = rest.replace(old, new)
+  first = "  near(tl,0.5,0.23-tz,0.08)\n"
+  rest = rest.replace(first, "  near(tl,0.5,0.23-tz,0)\n", 1)
   assert one.endswith(rest.replace(aim, f"+0.035*(lab>81)+{solutions.FAR_ALONG[0]:g}*(1-i)"
                                         f"+{solutions.FAR_ALONG[1]:g}*i;w=w+(0.19-w)")), "#736's set-down, aimed left and made good for the feet's turn"
 
