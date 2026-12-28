@@ -18024,9 +18024,13 @@ in every frame of one view): it learns again 5 cm or 2 degrees on, never by
 the heading hold, which begins 30 s after a stop. A wall may lie further off
 the axes, or off another wall, by what is not yet known of the bias. ⚠ Held
 sure, a wrong bias would turn every wall after it and outlive a stand-up: a
-doubt of the axes opens it again, and so do walls that part, for as long as a
-doubt lasts, as one wrong bias would part them; what was read through it (the
-axes) stays tied to it and moves with it.
+doubt of the axes opens it again, and what was read through it (the axes)
+stays tied to it and moves with it. Two walls that part do NOT open it: a
+face 2 degrees askew beside a wall parts from it as a wrong bias would, and
+with a rule that opened it for that the heading ended 0.9 degrees off (0.03
+without); over 20 replays with a wrong bias put in sure the rule never fired.
+So one held sure and wrong is put right only by such a doubt, a refused
+station fix, or slowly by the walls; no recorded flight came to it by itself.
 
 Replayed over recorded flights (chain a, one lap; bias true -> read at the
 end): -0.010 -> -0.0110, +0.010 -> +0.0094, -0.010 -> -0.0114, 0 -> -0.0003;

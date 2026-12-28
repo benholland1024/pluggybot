@@ -254,10 +254,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   of it where the robot stands (one view, one fixed pattern: `VIEW_M`,
   `VIEW_RAD`, never the heading hold's word); what it does not yet know of
   it widens the gate and the disagreement by each run's `lean`; and what
-  doubts the axes (`_doubt`, a refused fix), or walls that part as a wrong
-  bias parts them (`_part`), opens it again, the axes tied to it
-  (`_doubt_unit`: zeroed, they stayed where the wrong one put them). It
-  corrects the
+  doubts the axes (`_doubt`, a refused fix) opens it again, the axes tied
+  to it (`_doubt_unit`: zeroed, they stayed where the wrong one put them).
+  ⚠ Walls that disagree never do: a face askew beside a wall reads the
+  same. It corrects the
   heading alone, never a depth reading; it rides `kept_state`, a stand-up
   keeps it (the camera is the same) and a true death begins it again. At the
   part's figure the filter is the four numbers it was, to the bit.

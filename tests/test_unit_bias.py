@@ -146,31 +146,15 @@ def test_a_robot_that_stands_learns_nothing_more_of_its_camera(monkeypatch):
     assert np.linalg.eigvalsh(wh.P).min() > -1e-15
 
 
-def test_walls_a_wrong_bias_parts_open_it_again(monkeypatch):
-  """A bias held sure and wrong parts two walls that lean opposite ways, and
-  a frame whose walls part turns nothing: `DOUBT_S` of it opens the bias,
-  and the walls then say it. Walls parted as no bias parts them do not."""
-  def sure():
-    wh = W.WallHeading(unit=True)
-    wh.known(0.0, 0.0)
-    wh.taught, wh.P[0, 0] = True, 1e-8
-    wh.x[4], wh.P[4, 4] = 0.01, 1e-9
-    return wh
-  wh = sure()
-  _frames(wh, monkeypatch, [(_run(0.0, 1.4), _run(0.0, -1.4))] * 200)
-  assert wh.counts["disagree"] < 30 and wh.unit_bias[0] == pytest.approx(0.0, abs=0.002)
-  back = W.WallHeading(unit=True)
-  wh = sure()
-  _frames(wh, monkeypatch, [(_run(0.0, 1.4), _run(0.0, -1.4))] * 8)
-  back.restore_kept(wh.kept_state())
-  assert len(back.parts) == 8 and back.kept_state() == wh.kept_state(), "and rides a restart"
-  wh = sure()
-  _frames(wh, monkeypatch, [(_run(0.015, 0.1), _run(-0.015, 0.0))] * 200)
-  assert wh.counts["disagree"] == 200 and wh.unit_bias[1] < 1e-4
-  # ...nor do walls all off together, whose doubt is the heading's
-  wh = sure()
-  _frames(wh, monkeypatch, [(_run(0.05, 1.4), _run(0.05, 0.7))] * 40)
-  assert wh.counts["doubted"] == 1 and "parted" not in wh.counts
+def test_a_face_askew_beside_a_wall_is_never_read_as_the_bias(monkeypatch):
+  """Two walls that part are no word of a wrong bias: a cupboard's face 2
+  degrees askew parts from the wall beside it as one would. Refused, it
+  leaves the heading the wall's and the bias as it was."""
+  wh = W.WallHeading(unit=True)
+  wh.known(0.0, 0.0)
+  wh.taught, wh.P[0, 0], wh.P[4, 4] = True, math.radians(0.05) ** 2, 0.0004 ** 2
+  _, off = _frames(wh, monkeypatch, [(_run(0.0, 1.0), _run(math.radians(2.0), -1.0))] * 300, off=math.radians(1.1))
+  assert abs(off) < math.radians(0.1) and abs(wh.unit_bias[0]) < 0.001
 
 
 def test_what_was_read_through_a_wrong_bias_moves_with_it(monkeypatch):
