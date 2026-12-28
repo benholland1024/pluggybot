@@ -18614,6 +18614,30 @@ to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
 from about 0.5 m out a head-height pixel emptied by a shadow, a lost return
 or the other robot reads as open room.
 
+## The checks walk in (issue #837, lane A, A83-A88)
+
+A capability check set its robot down beside the work. With no LIDAR a
+sidestep is taken only over floor the depth camera has seen, and a robot just
+set down has seen none beside it: the first sidestep was refused, and by
+camera the shelf's check passed 0 of 8 and the table's 1 where the LIDAR's
+robot passed 6 and 7. Flown from where a flight of the job begins, by the
+job's own walk, the refusal is gone.
+
+⚠ **The walk in needs the job's program with it.** Flown with the job's walk
+and the check's own lay, 13 of 32 camera flights failed at the fork: the check
+steps a fixed 15 cm aside before it lays, right for a robot set down on the
+place card's line, and the job's lay takes that step from where it reads the
+card (`solutions.TABLE_LAY_STEP`). The walk's side error left in, the fork
+stood too far left and its reach became a deep bow. With the job's lay no fork
+failed: the table by camera 3 of 8, by LIDAR 7 of 8, every failure the cup's.
+
+⚠ **The shelf's first step in is asked once more** (`solutions.STOCK_AGAIN`):
+still leaning off its turn, the camera's robot had it refused by its look at
+the floor in 11 of 20 flights of the job, went on 0.2 m too far out, and in
+the check then asked its next step past the 0.5 m a step may be asked (3 of 8
+passed). The ask's length is tested before the legs' count is read: a step
+refused for its length leaves no reading, and reading it ends the run.
+
 ## A step's look after `face` (issue #837, lane A, A80)
 
 With no LIDAR a step looks first, and a look counts only standing level (its
