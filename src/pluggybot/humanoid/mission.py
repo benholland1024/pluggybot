@@ -1408,13 +1408,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           self.legs = "walk"
     # ...its odometry told a sideways ask, or a step's walk
     # (`StanceOdometry.sideways`, #837): held through the strides that end it
-    # (the walker asked nothing) and through the whole of a step aside, and
-    # ended by ANY other move asked: read off the command here, never cleared
-    # by whoever walks next -- a step cut off (a save in it, restored; closed)
-    # leaves its legs walking, and the drive after it is not counted by load
+    # (the walker asked nothing) and ended by ANY other move asked: read off
+    # the command here, never cleared by whoever walks next -- a step cut off
+    # (a save in it, restored; closed) leaves its legs walking, and neither
+    # the drive nor the step aside after it is counted by load
     # (a plain bool: a command of numpy floats made it numpy's, and a save's
     # json.dumps raised on it)
-    held = self.odo.sideways and (self._aside is not None or not any(command))
+    held = self.odo.sideways and not any(command)
     self.odo.sideways = bool(self.legs == "walk" and (held or self.step_walk
                                                       or abs(command[1]) >= MOTION_EPS))
     if any(command):

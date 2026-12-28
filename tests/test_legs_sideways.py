@@ -229,7 +229,8 @@ def _mission_stub():
 def test_the_mission_tells_its_odometry_a_sideways_ask_until_its_legs_stand():
   """The wiring: from the walker's first sideways ask, through its last
   strides (nothing asked), until another move is asked or its legs are the
-  walker's no more; and in a step aside whatever follows."""
+  walker's no more -- a step aside's too, which asks no sideways part
+  (`_aside_twist`): begun on legs a cut step left walking it kept the word."""
   from pluggybot.humanoid.mission import HumanoidMission
   me = _mission_stub()
   for command, legs, want in (((0.3, 0.0, 0.0), "walk", False), ((0.0, 0.3, 0.0), "walk", True),
@@ -241,9 +242,10 @@ def test_the_mission_tells_its_odometry_a_sideways_ask_until_its_legs_stand():
     HumanoidMission._before_step(me, command)
     assert me.odo.sideways is want, (command, legs)
   me._aside, me._aside_command = object(), lambda command, t: command
-  for command in ((0.0, 0.3, 0.0), (0.3, 0.0, 0.0), (0.0, 0.0, 0.5)):
+  for command in ((0.3, 0.0, 0.0), (0.0, 0.0, 0.5)):
+    me.odo.sideways = True
     HumanoidMission._before_step(me, command)
-    assert me.odo.sideways is True, command
+    assert me.odo.sideways is False, command
 
 
 def test_the_mission_tells_its_odometry_a_steps_walk_until_its_legs_stand():
