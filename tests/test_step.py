@@ -44,7 +44,7 @@ from pluggybot.humanoid.mission import HumanoidMission, KneeMemory
 from pluggybot.navigator import GRID_M, Navigator
 from pluggybot.perception import lidar
 from pluggybot.perception.lidar import LIDAR_PERIOD
-from pluggybot.procedure import steps as st
+from pluggybot.procedure import axes, steps as st
 
 from test_guard import _floor_body
 from test_hands import _bare, _fly
@@ -72,6 +72,24 @@ def test_a_step_reports_where_the_feet_went_and_a_place_read_before_turns_by_it(
   # ...and before any step there is no reading
   ran = _fly('def a():\n    x = read("step.dx")\n    wait(1)\n')
   assert "failedAt" in ran and "step" in ran["steps"][-1]["reason"]
+
+
+def test_the_way_the_feet_face_is_the_believed_stances_in_the_map_never_the_pelvis():
+  """`stance.heading` (#837): `face` closes on the pelvis with the feet 3-12
+  deg off it, and a step's turn is counted from the feet: so a turn worked out
+  as a target less this one ends the feet at the target. The believed stance's
+  own heading (`Body.stance`), inside +-pi as `face` takes one, and only where
+  a procedure has the step."""
+  body = NS(stance=(0.0, 0.0, math.pi + 0.2), pose=(0.0, 0.0, 1.0))
+  assert axes.SENSORS["stance.heading"].read(NS(body=body)) == \
+    pytest.approx(0.2 - math.pi)
+  body = StubBody(*_bare())
+  body.start_at(0.0, 0.0, 0.5)
+  ran = _fly('def a():\n    step(0.2, 0, 0.8 - read("stance.heading"))\n'
+             '    h = read("stance.heading")\n', body)
+  assert ran["ok"] and ran["locals"]["h"] == pytest.approx(0.8, abs=1e-3)
+  assert "stance.heading" in st.hand_facts().sensors
+  assert "stance.heading" not in st.hand_facts(step=False).sensors
 
 
 def test_the_stubs_step_and_grip_read_as_the_humanoids():

@@ -2141,7 +2141,8 @@ def hand_facts(measure: bool = True, step: bool = True, guarded: bool = True,
   return WorldFacts(bounds=(-1e3, -1e3, 1e3, 1e3), axes=axes.BODY_AXES["humanoid"],
                     sensors=(axes.HAND_SENSORS + (axes.WATCH_SENSORS if watching else ())
                              + axes.MOVE_HAND_SENSORS + axes.PULL_SENSORS
-                             + (axes.STEP_SENSORS if step else ()) + axes.STANCE_SENSORS
+                             + (axes.STEP_SENSORS + axes.FEET_SENSORS if step else ())
+                             + axes.STANCE_SENSORS
                              + (axes.MEASURE_SENSORS if measure else ())
                              + (axes.STOPPED_SENSORS if guarded else ())),
                     verbs=("wait", "move") + hands + (MEASURE_VERBS if measure else ()),
@@ -2464,6 +2465,9 @@ def guard_sensor(name: str, facts: WorldFacts) -> list[str]:
   live = ", ".join(s for s in facts.sensors if axes.SENSORS[s].every_s is not None)
   if name not in facts.sensors:
     return [f"until={name!r} is no sensor you have (a move may stop on {live})"]
+  if name in axes.FEET_SENSORS:
+    return [f"until={name!r} is a heading, which jumps between pi and -pi: above or below a "
+            f"number would misread it, so no move stops on it (a move may stop on {live})"]
   if axes.SENSORS[name].every_s is None:
     return [f"until={name!r} is what a verb last reported, which no move changes: a "
             f"move stops on a sensor that changes as your hand moves ({live})"]
