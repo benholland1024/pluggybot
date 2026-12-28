@@ -244,6 +244,23 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ **What the heading hold learns at a rest comes off the walls' offset**
   (`WallHeading.held`, every frame, off `odo.hold.bias`): the walls' offset
   is what the hold leaves, or it counts the hold's again after every rest.
+- ⚠ **Told a camera noisier than the part's (`noise_k` over
+  `depth.NOISE_K`), the filter also learns the unit's bias** (C101,
+  `WallHeading(unit=True)`, `unit_bias`; SimNotes, "The D435's bias, learnt
+  from the walls"): each run read through its `lean`, off its own points; the
+  sheet's bound the prior, the sign told by nothing. ⚠ One wall at one offset
+  teaches nothing of it. ⚠ A run's error counts once in `RUN_FRAMES`: counted
+  every frame, the estimate was sure of a wrong number. ⚠ Nothing is learnt
+  of it where the robot stands (one view, one fixed pattern: `VIEW_M`,
+  `VIEW_RAD`, never the heading hold's word); what it does not yet know of
+  it widens the gate and the disagreement by each run's `lean`; and what
+  doubts the axes (`_doubt`, a refused fix) opens it again, the axes tied
+  to it (`_doubt_unit`: zeroed, they stayed where the wrong one put them).
+  ⚠ Walls that disagree never do: a face askew beside a wall reads the
+  same. It corrects the
+  heading alone, never a depth reading; it rides `kept_state`, a stand-up
+  keeps it (the camera is the same) and a true death begins it again. At the
+  part's figure the filter is the four numbers it was, to the bit.
 - Every frame's verdict is counted (`WallHeading.counts`, the drift samples'
   `matched` as `walls_<why>`); a turn of `WALLS_TOLD_RAD` (1 deg) or more is a
   `walls` belief event, a `drift` row. Its state rides `kept_state`

@@ -25,6 +25,8 @@ hold, one verdict.
                        the LIDAR's by default, the cameras' on a camera head)
   --head H             lidar or cameras: the head the robot wears (#837; the
                        LIDAR's by default); every row's `run` says both
+  --d435 PRESET        its depth camera's error (`perception.depth.PRESETS`): the
+                       part as built, or the datasheet's; a row's `run` says it
   --jobs N             flights in parallel, each in a process of its own
   --into DIR           the record: rows.jsonl, one row a flight
   --read DIR           a kept record: each job's passes against the bar, and
@@ -71,6 +73,7 @@ from pluggybot.evaluation import practice as ep  # noqa: E402
 from pluggybot.evaluation import qualities as q  # noqa: E402
 from pluggybot.humanoid import model as hm  # noqa: E402
 from pluggybot.navigator import SENSORS  # noqa: E402
+from pluggybot.perception.depth import PRESETS  # noqa: E402
 
 from attempts import ViewerClosed, _pace, build, chests, run_pool  # noqa: E402
 
@@ -80,7 +83,7 @@ def fly(job) -> dict:
   name, k, info, noise = job
   try:
     return hc.fly(name, k, info=info, noise=noise, head=info.get("head", "lidar"),
-                  sensors=info.get("sensors"))
+                  sensors=info.get("sensors"), d435=info.get("d435") or "part")
   except Exception as e:
     traceback.print_exc()
     return {"task": {"chest": k, "grader": name}, "run": info,
@@ -304,6 +307,7 @@ def main(argv=None) -> None:
   ap.add_argument("--noise", default=None, metavar="KEY")
   ap.add_argument("--sensors", choices=SENSORS, default=None)
   ap.add_argument("--head", choices=hm.HEADS, default="lidar")
+  ap.add_argument("--d435", choices=tuple(PRESETS), default="part")
   ap.add_argument("--jobs", type=int, default=1)
   ap.add_argument("--into", default=None)
   ap.add_argument("--read", default=None, metavar="DIR")
@@ -316,6 +320,7 @@ def main(argv=None) -> None:
   if sensors is None:
     ap.error(f"a {args.head} head flies on its cameras: --sensors cameras, or none")
   stack = {"head": args.head, "sensors": sensors}
+  world = {**stack, "d435": None if args.d435 == "part" else PRESETS[args.d435]}
   if args.read:
     read(args.read)
     return
@@ -328,14 +333,14 @@ def main(argv=None) -> None:
       if got[0] not in (*hc.JOBS, *hc.SCENES) or len(got) > 2:
         ap.error(f"--{flag} JOB [K]: JOB one of {', '.join((*hc.JOBS, *hc.SCENES))}")
       k = int(got[1]) if len(got) > 1 else 0
-      (view(got[0], k, args.noise, stack) if flag == "view"
-       else strip(got[0], k, args.out, args.noise, stack))
+      (view(got[0], k, args.noise, world) if flag == "view"
+       else strip(got[0], k, args.out, args.noise, world))
       return
   names = [j for j in args.job.split(",") if j]
   bad = [j for j in names if j not in hc.JOBS]
   if bad:
     ap.error(f"no job {', '.join(bad)}: {', '.join(hc.JOBS)}")
-  info = {**build(), **stack}
+  info = {**build(), **stack, **({} if args.d435 == "part" else {"d435": args.d435})}
   ks = chests(args.set_outs)
   if args.held_out is not None:
     if info["dirty"] and args.seed is None:
