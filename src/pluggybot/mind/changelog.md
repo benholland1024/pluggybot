@@ -6,7 +6,7 @@ measure or why, how anything is graded, a hidden truth, a hypothesis, or
 advice. Ben approves each entry before it ships. The rules:
 docs/Overseer.md §7b; tests/test_changelog.py reads every entry. -->
 
-## 2026-12-27
+## 2026-12-28
 
 - The checkout counter in the mall's store now has a scanner standing on it,
   and a new job is on offer there: when it is offered, a candle, a picture
