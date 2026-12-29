@@ -421,11 +421,13 @@ WALLS_TOLD_RAD = math.radians(1.0)
 #: A BACK-OFF WHOSE BODY DOES NOT MOVE (#837; `BackOff`; SimNotes, "A back-off
 #: that stands still"): one that by its own step count went under
 #: `BACK_STUCK_M` m in its last `BACK_STUCK_S` s, marked every `BACK_MARK_S`,
-#: is ordered at `BACK_FREE_V` m/s for `BACKOFF_TIME`. Standing under the
+#: is ordered at `BACK_FREE_V` m/s for `BACKOFF_TIME`, the count beginning
+#: `BACK_TURN_S` s into it: a body walking forward as the order comes goes on
+#: 3-8 cm first, and out and back read as no way made. Standing under the
 #: order the count moves 1.2 cm at most in 1.5 s; backing it goes 26 cm at
 #: least. ⚠ Never a stand first: let stand, the body leant 5 cm toward the wall.
 BACK_STUCK_S, BACK_STUCK_M, BACK_MARK_S = 1.5, 0.03, 0.1
-BACK_FREE_V = 0.5
+BACK_FREE_V, BACK_TURN_S = 0.5, 0.5
 #: ...`BACK_TRIES` times in one back-off at most, then the stop's own order for
 #: the rest of it: what two tries did not free, a third is not asked to.
 BACK_TRIES = 2
@@ -491,8 +493,10 @@ class BackOff:
   def forget(self) -> None:
     """The count begins again: a fall, a warp."""
     self.marks.clear()
-    #: Its last step's time, and until when it backs at `BACK_FREE_V`, sim s.
+    #: Its last step's time, from when it counts (`BACK_TURN_S`), and until
+    #: when it backs at `BACK_FREE_V`, sim s.
     self.last_t: float | None = None
+    self.count_from: float | None = None
     self.free_until: float | None = None
     #: How many times this back-off was ordered faster (`BACK_TRIES`).
     self.tries = 0
@@ -500,12 +504,13 @@ class BackOff:
   def speed(self, t: float, dt: float, at, v: float) -> float:
     if self.last_t is None or not 0.0 < t - self.last_t < BACK_GAP_S + dt / 2:
       self.forget()                  # ...another order came between
+      self.count_from = t + BACK_TURN_S
     self.last_t = t
     if self.free_until is not None:
       if t < self.free_until - dt / 2:
         return BACK_FREE_V
       self.free_until = None
-    if self.tries >= BACK_TRIES:
+    if self.tries >= BACK_TRIES or t < self.count_from - dt / 2:
       return v
     if self.marks and t - self.marks[-1][0] < BACK_MARK_S - dt / 2:
       return v
@@ -518,14 +523,15 @@ class BackOff:
     return BACK_FREE_V
 
   def kept_state(self) -> dict:
-    return {"marks": [list(m) for m in self.marks], "last": self.last_t, "free": self.free_until,
-            "tries": self.tries}
+    return {"marks": [list(m) for m in self.marks], "last": self.last_t, "from": self.count_from,
+            "free": self.free_until, "tries": self.tries}
 
   def restore_kept(self, state: dict | None) -> None:
     self.forget()                    # ...a save from before it: afresh
     if state is not None:
       self.marks.extend(tuple(m) for m in state["marks"])
-      self.last_t, self.free_until, self.tries = state["last"], state["free"], state["tries"]
+      self.last_t, self.count_from = state["last"], state["from"]
+      self.free_until, self.tries = state["free"], state["tries"]
 
 
 class HumanoidStepper:

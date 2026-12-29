@@ -745,8 +745,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `mission.BackOff`, `tests/test_back_off.py`; SimNotes, "A back-off that
   stands still"): under 3 cm by its legs' count (never the belief: a fix is no
   movement) in the last 1.5 s of one unbroken for over 0.03 s (`BACK_GAP_S`: by
-  the LIDAR the stop can fire again 16 ms late), 0.8 s at 0.5 m/s, then counted
-  afresh, twice in one back-off at most (`BACK_TRIES`) -- the walker stood 106
+  the LIDAR the stop can fire again 16 ms late), counted from 0.5 s into it
+  (`BACK_TURN_S`: a body walking on 3-8 cm first is no stand), 0.8 s at 0.5
+  m/s, then counted afresh, twice in one back-off at most (`BACK_TRIES`) -- the walker stood 106
   s under the front stop's 0.3 m/s. ⚠ Never a stand first: it leant toward the
   wall.
 - ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`), and the

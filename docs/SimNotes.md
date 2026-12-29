@@ -18803,8 +18803,15 @@ cm; a stand of 1 s first leant it 5 cm TOWARD the wall and got going 2 s later.
 What is true now (`mission.BackOff`): a back-off whose legs counted under 3 cm
 over its last 1.5 s is ordered at 0.5 m/s for the next 0.8 s, then counted
 afresh, twice in one back-off at most (`BACK_TRIES`; one try freed the stand):
-after that the order stays 0.3 m/s for the rest of it. In the stand the belief moved 1.2 cm at most in any 1.5 s; backing on a
-bare floor covers 26 cm at least. The count is the legs' alone (the odometry
+after that the order stays 0.3 m/s for the rest of it. In the stand the belief
+moved 1.2 cm at most in any 1.5 s; backing on a bare floor covers 26 cm at
+least. ⚠ The count begins 0.5 s into the back-off (`BACK_TURN_S`): a body
+walking forward as the order comes goes on 3-8 cm before it turns back, and
+counted from the first step, out and back read as no way made. The rule then
+acted in 9 of the 60 flights, in most of them on a body already backing. Begun
+0.5 s in, it acts in two, the stand and one that freed itself after 0.8 s, and
+no other back-off reads under 8.1 cm (6.6 begun 0.3 s in). These 60 flights
+chose the number. The count is the legs' alone (the odometry
 less its corrections), so a tag's fix is no movement; a fall, a warp or another
 order's 0.03 s begins it again, and a restart carries it. The faster order goes
 at most 0.40 m, unlooked behind, where an ordinary back-off goes 0.24. A step
@@ -18814,7 +18821,7 @@ Nothing asks what stands behind. Backed for 12 s against a wall, a 75 cm block
 or a loose 35 kg body 0.2 or 0.35 m behind the pelvis (a stand on a bare floor,
 two noise draws), the robot leant on it and never fell, by either order. Over a
 fixed box 40 cm high it fell by either: 7 s after it met it at 0.3 m/s from 0.2
-m, 3.3-3.8 s after by the rule; from 0.35 m at 4.4 s, before the rule acts.
+m, 3.3-3.8 s after by the rule (its count then begun at once); from 0.35 m at 4.4 s, before the rule acts.
 
 ⚠ The stop does not always repeat without a gap. Its 0.8 s are compared with a
 clock that adds up steps of 2 ms, and at about half of all sim times the next
