@@ -446,7 +446,7 @@ class _Arms:
     self.homing = {s: False for s in hm.SIDES}
     #: ...nor a hand closed on what a pull pulls (#763), nor one a verb moves
     #: (#837)
-    self.pace, self.by_verb = 1.0, {s: False for s in hm.SIDES}
+    self.pace, self.by_verb, self.pressing = 1.0, {s: False for s in hm.SIDES}, False
 
   def out(self, side) -> bool:
     return self.phase[side] == "hold"
