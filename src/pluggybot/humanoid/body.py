@@ -897,6 +897,7 @@ class HumanoidBody(Body):
   falls = property(lambda self: self.mission.falls)
   draw_ins = property(lambda self: self.mission.draw_ins)
   sensors = property(lambda self: self.mission.sensors)
+  d435 = property(lambda self: self.mission.d435)
 
   @property
   def _station(self) -> RackPose | None:
@@ -1074,9 +1075,15 @@ class HumanoidBody(Body):
     odometry moves the pelvis in the believed heading, and so turned, a bow
     read as the feet moving. A turn corrected while a verb runs leaves that
     place turned by it, at most the place times the turn (mm). Off the
-    odometry's state as it last ticked: nothing read afresh."""
+    odometry's state as it last ticked: nothing read afresh. Under `exact`
+    moved as the step's count by height has moved, never the belief's by load
+    (`odometry.HeightCount`)."""
     x, y, yaw = self.stance
-    c = self.mission.odo.corrected
+    odo = self.mission.odo
+    c = odo.corrected
+    if odo.exact:
+      a = odo.count.ahead
+      return x - float(c[0]) + float(a[0]), y - float(c[1]) + float(a[1]), yaw - float(c[2])
     return x - float(c[0]), y - float(c[1]), yaw - float(c[2])
 
   @property
@@ -1851,7 +1858,9 @@ class HumanoidBody(Body):
     ALONE, never a correction the matcher made meanwhile (`_by_legs`): a
     correction is no step, and the band's matcher at its station, its
     corrections walked as steps, stopped a step to the seat 3.6 cm inside it
-    (#581's stage 2). ⚠ ITS LEGS GO BACK TO STANDING ONCE BOTH SOLES READ
+    (#581's stage 2). ⚠ Under `exact` its stop and its report are its count
+    by height, as the LIDAR robot's are, never the belief's by load
+    (`odometry.HeightCount`). ⚠ ITS LEGS GO BACK TO STANDING ONCE BOTH SOLES READ
     DOWN, AND WHERE THE SETTLE'S BOUND RAN OUT FIRST IT SAYS SO, `feetDown`
     false (#740; `HumanoidMission.to_stand_routine`)."""
     mi = self.mission
@@ -1941,8 +1950,15 @@ class HumanoidBody(Body):
         walked = (by_legs(self.stance), self.stance, a_, l_)
         # ...each walk reading every scan the step has taken, its hand-over's
         # and its turn's included: standing still, the LIDAR takes none
-        why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0,
-                                                         back_in=back_in, judged=judged)
+        # ...the belief's planted foot by the weight it bears under `exact`,
+        # the step's own count's by height (#837, `HumanoidMission.step_walk`,
+        # `odometry.HeightCount`)
+        mi.step_walk = True
+        try:
+          why, kept, stuck = yield from self._walk_routine(a_, l_, over, by_legs, since=t0,
+                                                           back_in=back_in, judged=judged)
+        finally:
+          mi.step_walk = False
         if stuck is not None:
           # ...under way by its own windows, before the step's below: a walk
           # that got nowhere is never judged pressed (#766's review)
@@ -2023,9 +2039,19 @@ class HumanoidBody(Body):
   def _by_legs(self):
     """A pose of the belief's, (x, y, heading), as the legs' reckoning alone
     has it since now: less what corrections from outside it have moved the
-    belief by since (`StanceOdometry.corrected`)."""
+    belief by since (`StanceOdometry.corrected`) -- and under `exact` moved as
+    the step's own count by height has moved since, never the belief's by
+    load (`odometry.HeightCount`)."""
     odo = self.mission.odo
     at = odo.corrected.copy()
+    if odo.exact:
+      ahead = odo.count.ahead.copy()
+
+      def by_count(pose):
+        d, a = odo.corrected - at, odo.count.ahead - ahead
+        return (pose[0] - float(d[0]) + float(a[0]), pose[1] - float(d[1]) + float(a[1]),
+                pose[2] - float(d[2]))
+      return by_count
 
     def by_legs(pose):
       d = odo.corrected - at

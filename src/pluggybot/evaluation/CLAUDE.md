@@ -87,6 +87,19 @@ loads, and holds the arms and how the observatory is read).
   ran 16-22 over four; `--noise KEY` flies a draw again (`robot` the robot's
   own), refused with `--held-out`; ⚠ a procedure there is a solution, and
   nothing under `mind/` may reach one (a test).
+- ⚠ THE TABLE'S, THE SHELF'S AND THE DRAWER'S CHECKS BEGIN WITH THEIR JOB'S
+  OWN WALK IN AND RUN THE JOB'S OWN PROGRAM (#837, `hands_check.WALKS_IN`, `walk_in`, `skill`;
+  SimNotes, "The checks walk in"), on either robot, over the served map, inside
+  the task's time limit, the drawer's its own (`hands_check.CHECK_LIMIT_S`):
+  set down beside its work, a robot with no LIDAR has seen
+  none of the floor there and its first sidestep is refused. ⚠ Never the walk
+  with the check's own table lay (a fixed 15 cm aside: 13 of 32 lost the fork).
+  ⚠ The drawer's for its stance: square to the counter, as its job never
+  stands, it lost every cabinet turned left. The `find` is left out, the tag's
+  place the layout's (the drawer's over its set-outs' middle, never over the
+  cabinet drawn). A row says
+  `run.walkIn`, the walk's verbs in `walkIn`; the practice, the scenes and the
+  other three begin at their work (`attempts.set_out`'s `start` None).
 - ⚠ OUR DOOR'S AND LID'S REFERENCES, A REACH FAILED (THE LID'S: STOPPED SHORT,
   ITS HAND OUT), TRY THE GRIP TURNED TOWARD THE MIDDLE BEFORE THEY TILT
   (`hands_check.DOOR`, `LID`; SimNotes, "The door's reach the stop sends

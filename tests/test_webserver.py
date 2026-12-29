@@ -729,6 +729,13 @@ def _cameras_off_gl(monkeypatch):
   monkeypatch.setattr(tags, "TagDetector", _NoCamera)
 
 
+def _unit_of(kw):
+  """The first robot's D435 unit, as `HumanoidMission` takes it off a preset."""
+  from pluggybot.perception import depth
+  units = (kw.get("body_kw") or {}).get("d435")
+  return depth.PART if units is None else units.first
+
+
 class _FakeLife:
   """Stands in for HubLifecycle: records how it was built and run."""
 
@@ -740,7 +747,8 @@ class _FakeLife:
                                       working=False, making_way=None,
                                       build_cameras=self._build_cameras,
                                       # ...fed by the senses it was built with (#837)
-                                      sensors=(kw.get("body_kw") or {}).get("sensors", "lidar"))
+                                      sensors=(kw.get("body_kw") or {}).get("sensors", "lidar"),
+                                      d435=_unit_of(kw))
     # How often serve.py asked for its cameras, in all and by the time its
     # day began (#713's tail).
     self.cameras_built = self.cameras_built_by_run = 0
@@ -1684,6 +1692,7 @@ def _no_stack_env(monkeypatch):
   serve = _load_serve()
   monkeypatch.delenv(serve.SENSORS_ENV, raising=False)
   monkeypatch.delenv(serve.HEAD_ENV, raising=False)
+  monkeypatch.delenv(serve.D435_ENV, raising=False)
 
 
 def test_the_stack_named_is_the_stack_built_and_unnamed_is_the_lidars(_no_stack_env):
@@ -1709,6 +1718,11 @@ def test_the_stack_named_is_the_stack_built_and_unnamed_is_the_lidars(_no_stack_
   ([], {"PLUGGY_HEAD": "eyes"}, "--head 'eyes' is not built"),
   ([], {"PLUGGY_SENSORS": "sonar"}, "--sensors 'sonar' is not built"),
   (["--sensors", "sonar"], {}, "invalid choice"),
+  # ...and a depth error no release is judged at: an instrument's preset, by
+  # flag or by its variable, and the datasheet's on the LIDAR's senses
+  (["--head", "cameras", "--d435", "untold"], {}, "invalid choice"),
+  (["--head", "cameras"], {"PLUGGY_D435": "bias+"}, "--d435 'bias+' is not served"),
+  ([], {"PLUGGY_D435": "datasheet"}, "--d435 datasheet is for the cameras' senses"),
 ])
 def test_a_stack_that_cannot_be_flown_is_refused_with_a_sentence(
     monkeypatch, capsys, _no_stack_env, argv, env, complaint):
@@ -1755,6 +1769,50 @@ def test_the_served_stack_is_said_where_it_is_not_the_lidars_and_nowhere_else(
   assert pub.init_kwargs["model_name"] == "home_humanoid_cameras"
   line = next(s for s in capsys.readouterr().out.splitlines() if s.startswith("build:"))
   assert line.endswith(" / senses cameras / head cameras")
+
+
+@pytest.mark.parametrize("name", ["datasheet", "datasheet-"])
+def test_the_served_pair_carries_the_depth_error_named_and_says_so(
+    monkeypatch, tmp_path, capsys, _no_stack_env, name):
+  """`$PLUGGY_D435` (#837): each robot of the REAL pair is built with its own
+  unit of the preset named, and the header and the end of the `build:` line
+  say the name; the part, named or unset, hands the builders nothing and says
+  nothing (one robot: `_serve_wiring`)."""
+  from pluggybot import pair as pair_mod
+  from pluggybot.perception.depth import PRESETS
+  for argv in ([], ["--d435", "part"]):
+    life, pub, _ = _serve_wiring(monkeypatch, ["--world", "home", "--free-run",
+                                               "--head", "cameras", *argv])
+    assert life.init_kwargs["body_kw"] == {"sensors": "cameras"}
+    assert "d435" not in pub.init_kwargs["build"]
+    assert "depth error" not in capsys.readouterr().out
+  serve = _load_serve()
+  built: dict = {}
+
+  def pub_factory(model, data, endpoint, **kw):
+    built["pub"] = _FakePublisher(model, data, endpoint, **kw)
+    return built["pub"]
+
+  def fake_run_pair(lives, **kw):
+    built["lives"] = lives
+    for life in lives:
+      life.body.close()
+    return [{"state": "DONE", "charge_cycles": 0, "sim_time": 1.0, "errands": [],
+             "boards": {}, "verdicts": [], "points": 0, "earned": 0} for _ in lives]
+
+  monkeypatch.setattr(serve, "WsPublisher", pub_factory)
+  monkeypatch.setattr(pair_mod, "run_pair", fake_run_pair)
+  monkeypatch.setenv("PLUGGY_D435", name)
+  monkeypatch.setattr(sys, "argv", ["serve.py", "--pair", "--world", "home", "--free-run",
+                                    "--head", "cameras", "--thoughts", str(tmp_path / "t"),
+                                    "--ledger", str(tmp_path / "l.json"), "--max-sim-time", "5"])
+  serve.main()
+  units = PRESETS[name]
+  assert [life.body.mission.depth.unit for life in built["lives"]] == [units.first, units.second]
+  assert units.first.bias_k == -units.second.bias_k != 0.0
+  assert built["pub"].init_kwargs["build"]["d435"] == name
+  line = next(s for s in capsys.readouterr().out.splitlines() if s.startswith("build:"))
+  assert line.endswith(f" / senses cameras / head cameras / depth error {name}")
 
 
 def test_the_served_pair_wears_the_head_named_and_says_so(monkeypatch, tmp_path, capsys,

@@ -12,6 +12,7 @@ The rules, each pinned without a mission (docs/Testing.md):
 """
 
 import ast
+import dataclasses
 import math
 from pathlib import Path
 
@@ -124,12 +125,12 @@ def test_the_clear_reference_is_a_library_the_served_language_takes():
 def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
   """The table cleared's walk to its place is the table's (`TABLE[0]`) but
   its last step ahead, taken in two where it is over 0.45 m, as the pass's
-  walk takes it: a step goes 0.5 m at most, and asked 0.504-0.525 m (#757's
+  walk takes it, and the table's feet squared (`SQUARE`, the table's alone): a step goes 0.5 m at most, and asked 0.504-0.525 m (#757's
   rounds 1 and 5, 3 flights of 64) the step was refused, its turn left
   unread, and the walk's next line ended the run before the clear began.
   The served table reference's own walk is left as it is."""
   from pluggybot.challenge import solutions
-  walk, table = solutions.CLEAR[0], solutions.TABLE[0]
+  walk, table = solutions.CLEAR[0], solutions.TABLE[0].replace(solutions.SQUARE % "0.785", "")
   split = ("  if x > 0.45:\n    if not step(x / 2, 0):\n      pass\n"
            "    h = h + read(\"step.turn\")\n    x = x / 2\n  if not step(x, 0):\n    pass\n")
   assert walk.count(split) == 1
@@ -137,6 +138,32 @@ def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
   # ...and nothing else of the table's walk differs
   head, tail = walk.split(split)
   assert table.startswith(head.rsplit("\n", 2)[0]) and table.endswith(tail)
+
+
+def test_every_dish_of_the_clear_is_taken_from_a_steps_keep_off_the_bin():
+  """The table cleared's stand for each dish (`at(...)` before its `take`:
+  how far left of the robot the card reads), at the bar's 32 set-outs: its
+  middle at least a step's `STEP_LOW_M` from the bin's near wall, where a
+  leg does not reach it. From 5 cm left of the second plate and in front of
+  the cup the stands lay as near as 0.16 m, inside what a step keeps, and a
+  leg touched the bin in 9 of 20 flights (#837, loop-1228)."""
+  import re
+  from pluggybot.activity import clearing as cl
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.humanoid.body import STEP_LOW_M
+  # `at(-W - vy, f)`: the robot `W` to the left of the piece whose offset is `v`
+  pieces = {"f": "fork", "p": "plate", "q": "plate_2", "u": "cup"}
+  stands = {pieces[v]: float(w or 0.0)
+            for w, v in re.findall(r"\n +at\(-(?:([\d.]+) - )?([fpqu])y, f\)", solutions.CLEAR_RUN)}
+  assert set(stands) == set(pieces.values())
+  for k in range(32):
+    so = ct.clear_set_out(k)
+    # to the robot's left as it faces the table (north) is the world's west
+    bin_wall = so.containers["bin"][0] - cl.BIN_IN[1] - cl.BIN_WALL
+    for piece, left in stands.items():
+      gap = bin_wall - (so.pieces[piece][0] - left)
+      assert gap >= STEP_LOW_M, (k, piece, round(gap, 3))
 
 
 def _clear_procedure(name: str):
@@ -447,6 +474,57 @@ def test_the_pass_cup_is_gripped_across_each_pads_width_off_its_tips():
   zs = [z0 + t * s for t in on]
   assert min(zs) + wz >= 0.01, f"its side meets each pad {100 * (min(zs) + wz):.1f} cm from the fingertips"
   assert on[-1] - on[0] >= 0.02, f"its side lies along {100 * (on[-1] - on[0]):.1f} cm of each pad"
+
+
+def _first_step(walk: str, looks: list) -> tuple[tuple, int]:
+  """The first step a hand job's walk asks past its first look, and how many
+  looks came before it: its source run as the Python it also is, each `spot`
+  answering the next of `looks` (x, y and the slant of its normal; None reads
+  nothing, and its readings are gone)."""
+  seen, count, steps = {}, [0], []
+
+  def spot(tag):
+    look = looks[min(count[0], len(looks) - 1)]
+    count[0] += 1
+    seen.clear()
+    if look is not None:
+      x, y, slant = look
+      seen.update({"spot.x": x, "spot.y": y, "spot.nx": math.cos(slant), "spot.ny": math.sin(slant)})
+    return look is not None
+
+  def step(ahead, left, turn=0.0):
+    if count[0]:
+      steps.append(((ahead, left, turn), count[0]))
+      raise StopIteration
+    return True
+
+  def read(name):
+    return seen[name] if name.startswith("spot.") else 0.0
+  scope = {"budget": lambda **kw: None, "find": lambda *a: True, "drive_to": lambda *a: True,
+           "face": lambda *a: True, "spot": spot, "step": step, "read": read,
+           "sin": math.sin, "cos": math.cos, "atan2": math.atan2}
+  exec(walk, scope)
+  with pytest.raises(StopIteration):
+    scope[walk.split("(")[0].removeprefix("def ")]()
+  return steps[0]
+
+
+@pytest.mark.parametrize("prop", ["DOOR", "DRAWER", "CUBE", "CHEST"])
+def test_a_walk_to_a_handle_looks_again_where_its_first_slant_is_a_mirrors(prop):
+  """#837: a tag 20 px across fits two facings, and the mirrored one stepped
+  the robot 0.28-0.46 m aside (SimNotes, "A tag read in the mirror")."""
+  from pluggybot.challenge import solutions
+  walk = getattr(solutions, prop)[0]
+  true, mirror = (0.90, 0.10, 0.10), (0.91, 0.11, 0.98)     # rad: door store 0's two
+  want, once = _first_step(walk, [true])
+  assert once == 1                                          # read right: one look, as ever
+  assert _first_step(walk, [mirror, true]) == (want, 2)
+  assert _first_step(walk, [mirror, mirror, true]) == (want, 3)
+  # slanted for good: twice more at most, then the last look's own word
+  slanted, looks = _first_step(walk, [(0.90, 0.10, 0.40)])
+  assert looks == 3 and slanted[2] == pytest.approx(want[2] + 0.30)
+  # a look that reads nothing leaves what was read
+  assert _first_step(walk, [(0.90, 0.10, 0.40), None]) == (slanted, 3)
 
 
 def test_a_reference_source_with_no_def_is_refused_by_name():
@@ -2212,3 +2290,304 @@ def test_the_pass_walk_s_last_step_turns_the_feet_to_face_s_target_and_is_taken_
   inch = (False, 0.03)
   assert flown([0.12, 0.05], [inch, inch, yes])[1] == [0.12, 0.05]
   assert flown([0.12, 0.05], [no] * 9)[1] == [0.12, 0.05, 0.05, 0.05]
+
+
+def _hash(text):
+  import hashlib
+  return hashlib.sha1(text.encode()).hexdigest()[:12]
+
+
+def _run(monkeypatch, sources, name, reads, verb):
+  """A reference's procedure run by the language itself, its verbs the test's:
+  `verb(name, args)` says whether each went, `reads` what the sensors it names
+  read."""
+  from types import SimpleNamespace
+  from pluggybot import tick
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  from pluggybot.procedure import steps as st
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in sources:
+    library.define(source[4:source.index("(")], source)
+  for key in reads:
+    monkeypatch.setitem(axes.SENSORS, key, dataclasses.replace(
+      axes.SENSORS[key], read=lambda life, key=key: reads[key]))
+  monkeypatch.setattr(st, "asked_routine", lambda life: tick.result(""))
+  monkeypatch.setattr(st, "run_verb", lambda life, spec, args, *a, **kw: tick.result(
+    {"ok": verb(spec.name, args)}))
+  life = SimpleNamespace(data=SimpleNamespace(time=0.0), _say=lambda *a, **kw: None,
+                         body=SimpleNamespace(falls=0, watch=lambda tag: None), dead=None)
+  ran = lang.run_procedure_routine(life, library.entries[name].procedure, facts)
+  while True:
+    try:
+      next(ran)
+    except StopIteration as end:
+      return end.value
+
+
+def _squares(monkeypatch, source, off, went=()):
+  """What a walk asks once its one `face` is done, its feet `off[i]` rad right
+  of the target after i turns, turn i refused where `went[i]` is False: (each
+  turn asked, the verb that comes after them)."""
+  reads = {"find.x": 5.0, "find.y": 1.0, "find.facing": 0.1, "stance.heading": 0.0,
+           "spot.x": 1.0, "spot.y": 0.0, "spot.nx": -1.0, "spot.ny": 0.0, "step.turn": 0.0}
+  faced, turns, after = [], [], []
+
+  def verb(name, args):
+    if name == "face":
+      faced.append(args["heading"])
+    elif faced and not after and name == "step":
+      assert (args["ahead"], args.get("left", 0.0)) == (0, 0), "a turn on the spot"
+      turns.append(round(args["turn"], 6))
+    elif faced:
+      after.append(name)
+    if faced:
+      h = faced[0] - off[min(len(turns), len(off) - 1)]
+      reads["stance.heading"] = math.atan2(math.sin(h), math.cos(h))
+    return name != "step" or bool(after) or went[len(turns) - 1:len(turns)] != (False,)
+  assert _run(monkeypatch, [source], source[4:source.index("(")], reads, verb)["ok"]
+  return turns, after[0]
+
+
+@pytest.mark.parametrize("job", ["DRAWER", "TABLE"])
+def test_a_squared_walk_turns_its_feet_to_face_s_target(monkeypatch, job):
+  """`face` closes on the pelvis, the feet 3-12 deg right of its target (#837):
+  the job's walk turns them by the target less `stance.heading`, read afresh:
+  once always, again while over 2 deg off, three turns at most, the short way
+  round, and a turn that does not go never ends the walk."""
+  from pluggybot.challenge import solutions
+  walk = getattr(solutions, job)[0]
+  assert _squares(monkeypatch, walk, [0.12, 0.0]) == ([0.12], "spot")
+  assert _squares(monkeypatch, walk, [0.01, 0.01])[0] == [0.01], "once, however little"
+  two = math.radians(2)
+  assert _squares(monkeypatch, walk, [0.12, 1.05 * two, 0.95 * two])[0] == [0.12, round(1.05 * two, 6)]
+  assert _squares(monkeypatch, walk, [0.12, -0.05, 0.05, 0.05])[0] == [0.12, -0.05, 0.05]
+  assert _squares(monkeypatch, walk, [0.12] * 4, (False,) * 3) == ([0.12] * 3, "spot")
+  # ...its feet the map's seam past the target: the short way, never near a whole turn
+  assert _squares(monkeypatch, walk, [-3.0, 0.0])[0] == [-3.0]
+
+
+def test_only_the_jobs_named_square_their_feet():
+  """The drawer's walk is `APPROACH` with its feet squared; the text is shared,
+  and squaring every `face` cost other jobs (#837): the door's, the cube's and
+  the chest's walks are `APPROACH` alone, character for character (its hashes
+  moved once since, for the second look at a slanted handle)."""
+  from pluggybot.challenge import solutions
+  walks = {name: getattr(solutions, name)[0] for name in ("DOOR", "CUBE", "CHEST")}
+  assert {n: _hash(w) for n, w in walks.items()} == {
+    "DOOR": "71b75921e7aa", "CUBE": "d4df7ddb8a75", "CHEST": "f8324917501c"}
+  square = solutions.SQUARE % "f + 3.14159 - 6.28318 * (f > 0)"
+  assert _hash(solutions.DRAWER[0].replace(square, "")) == "874b3a9e587d"
+  assert solutions.DRAWER[0].count(square) == 1
+
+
+def test_the_table_s_walk_alone_squares_its_feet_of_those_off_its_text():
+  """The table's walk is `TABLE_APPROACH` with its feet squared (#837); the
+  pass's and the kitchen shelf's walks to the place and the clear's, off the
+  same text, stay as they were, character for character."""
+  from pluggybot.challenge import solutions
+  place = {name: _hash(next(p for p in solutions.LIBRARY[name] if p.startswith("def to_place(")))
+           for name in ("set_table_pass", "set_table_shelf")}
+  assert place == {"set_table_pass": "aecf2634d068", "set_table_shelf": "aecf2634d068"}
+  assert _hash(solutions.CLEAR[0]) == "f356f0ccc8e7"
+  square = solutions.SQUARE % "0.785"
+  assert solutions.TABLE[0].count(square) == 1
+  assert _hash(solutions.TABLE[0].replace(square, "")) == "57fd94dee77f"
+
+
+def test_the_far_shelf_steps_ahead_for_a_label_until_it_is_read_and_back_for_a_pick(monkeypatch):
+  """The far shelf's looks (#837): a trip's label out of the picture is stepped
+  toward, 0.12 m ahead, never #736's 0.08 m to the left, which left it unread;
+  once read on that trip the robot is up to its shelf, and a miss steps left,
+  never blind ahead; a pick's tag unread steps back, as it did."""
+  from pluggybot.challenge import solutions
+
+  def steps(looks, slot=84, piece=1):
+    """The steps `one` asks for its label (its tag's looks in turn as `looks`
+    says, a place (ahead, left) or None, the last again thereafter) between
+    its carry and its reach."""
+    reads = {"stance.heading": 0.0, "spot.x": 0.0, "spot.y": 0.0, "spot.z": 1.0, "spot.nx": 1.0,
+             "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,
+             "step.dy": 0.0, "pull.force": 6.0}
+    faced, seen, asked, reached = [], [], [], []
+
+    def verb(name, args):
+      if name == "spot":
+        at = (0.34 * piece, 0.21 + 0.015 * piece)
+        if faced:
+          at = looks[min(len(seen), len(looks) - 1)]
+          seen.append(at)
+          if at is None:
+            return False
+        reads["spot.x"], reads["spot.y"] = at[:2]
+        # square on, but turned off square at a look the caller marks so
+        reads["spot.ny"] = 0.1 if len(at) > 2 else 0.0
+      elif name == "face":
+        faced.append(1)
+      elif name == "step" and faced and not reached:
+        asked.append((round(args["ahead"], 6), round(args.get("left", 0.0), 6), "turn" in args))
+      elif name == "reach" and faced:
+        reached.append(1)
+      return True
+    _run(monkeypatch, [*solutions.FAR_LIBRARY, "def go():\n  one(%d,%d,0,0)\n" % (slot, piece)],
+         "go", reads, verb)
+    return asked, bool(reached)
+  at = (0.5, 0.195)
+  assert steps([at]) == ([], True)
+  assert steps([None, at]) == ([(0.12, 0.0, False)], True)
+  assert steps([None, None, at]) == ([(0.12, 0.0, False)] * 2, True)
+  # ...never read: three steps, and its closing look ends the run
+  assert steps([None]) == ([(0.12, 0.0, False)] * 3, False)
+  # ...read from far out, then lost on the way in
+  assert steps([(0.9, 0.195), None, at])[0][1:] == [(0.0, 0.08, False)]
+  # ...lost by the turn that squares the robot, up at the shelf
+  asked, reached = steps([(*at, "turned"), None, at])
+  assert [a for a in asked if not a[2]] == [(0.0, 0.08, False)] and reached
+  near = "def go():\n  near(76,0.34,0.225,0.08)\n"
+  asked, looks = [], []
+
+  def verb(name, args):
+    if name == "spot":
+      looks.append(1)
+      return len(looks) > 1
+    asked.append((round(args["ahead"], 6), round(args.get("left", 0.0), 6)))
+    return True
+  _run(monkeypatch, [solutions.FAR_LIBRARY[0], near], "go", {"spot.x": 0.34, "spot.y": 0.225}, verb)
+  assert asked == [(-0.08, 0.0)]
+
+
+@pytest.mark.parametrize("slot, piece", [(79, 1), (84, 1), (81, 0), (83, 0)])
+def test_the_far_shelf_s_hand_goes_where_its_label_lies_from_the_feet_as_they_turned(
+    monkeypatch, slot, piece):
+  """The reach over a board and the carry onto it turn the feet up to 6 deg,
+  and the piece stood 1 cm off its label a degree (#837). So before it is
+  pressed down the hand goes to where the label's whole place lies from the
+  feet now, off the place first asked -- ahead as well as left --, twice at
+  most, and not for under 0.5 cm."""
+  from pluggybot.challenge import solutions
+  tag = slot + 3 * (slot < 82)
+  left_at = 0.23 - 0.035 * (slot > 81)
+
+  def flown(turns, miss=0.0):
+    """The hand's moves between the piece out over its board and its press
+    down, as (what the piece is off its label, ahead and left in the frame of
+    the feet as the reach began): its feet `turns[i]` rad round after the i-th
+    carry, each re-aim ending `miss` m left of the place asked."""
+    reads = {"stance.heading": 0.0, "spot.x": 0.0, "spot.y": 0.0, "spot.z": 1.0, "spot.nx": 1.0,
+             "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,
+             "step.dy": 0.0, "pull.force": 6.0}
+    grip, walked, out, ended = [], [], [], []
+
+    def off():
+      h, (q, side) = reads["stance.heading"], grip
+      x, y = reads["left.x"] + q, reads["left.y"] + side
+      return (x * math.cos(h) - y * math.sin(h) - 0.5, x * math.sin(h) + y * math.cos(h) - left_at)
+
+    def verb(name, args):
+      if name == "spot":
+        at = (0.5, left_at) if args["tag"] == tag else (0.34 * piece, 0.21 + 0.015 * piece)
+        reads["spot.x"], reads["spot.y"] = at
+      elif name == "drive_to":
+        walked.append(1)
+      elif name in ("reach", "move_hand"):
+        for k in "xyz":
+          reads["left." + k] = args[k]
+        if name == "move_hand" and walked and not ended:
+          reads["left.y"] += miss * bool(out)
+          reads["stance.heading"] = turns[min(len(out), len(turns) - 1)]
+          out.append(off())
+      elif name == "close_hand":
+        # where its grip holds the piece: ahead of the hand, and to its left
+        spot = (0.34 * piece + 0.01 * (1 - piece), 0.21 + 0.015 * piece)
+        grip[:] = (spot[0] - reads["left.x"], spot[1] - reads["left.y"])
+      elif name == "pull" and walked and args["dz"] < 0:
+        ended.append(off())
+      return True
+    helpers = solutions.FAR_LIBRARY
+    run = "def go():\n  one(%d,%d,0,0)\n" % (slot, piece)
+    assert _run(monkeypatch, [*helpers, run], "go", reads, verb)["ok"]
+    return out, ended[0]
+  # the piece's place on the board as #736 asks it, ahead: 8 cm behind the label
+  ahead = 0.08
+  for turn in (-0.10, -0.03, 0.06):
+    out, (x, y) = flown([turn, turn])
+    assert len(out) == 2, "one re-aim, and the feet no further round"
+    assert (x, y) == (pytest.approx(ahead, abs=1e-6), pytest.approx(0.0, abs=1e-6)), turn
+  # ...read afresh where the re-aim turns them again, and never a third time
+  out, (x, y) = flown([-0.05, -0.10, -0.10])
+  assert len(out) == 3 and (x, y) == (pytest.approx(ahead, abs=1e-6), pytest.approx(0.0, abs=1e-6))
+  assert len(flown([-0.05, -0.10, -0.15, -0.20])[0]) == 3
+  # ...a miss under 0.5 cm stands
+  assert len(flown([-0.05, -0.05], miss=0.004)[0]) == 2
+  assert len(flown([-0.05, -0.05], miss=0.006)[0]) == 3
+
+
+@pytest.mark.parametrize("slot, piece", [(79, 1), (84, 1), (81, 0), (83, 0)])
+def test_the_far_shelf_s_re_aim_asks_the_height_it_was_carried_in_at(monkeypatch, slot, piece):
+  """A loaded hand ends 1.2 to 2.5 cm under the height it is asked: re-aimed at
+  the height it READ, it sank again each time, and the piece was on its board or
+  within 0.5 cm of it before the press down (#837, 6 set-downs of 8)."""
+  from pluggybot.challenge import solutions
+  reads = {"stance.heading": 0.0, "spot.x": 0.5, "spot.y": 0.21, "spot.z": 1.0, "spot.nx": 1.0,
+           "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,
+           "step.dy": 0.0, "pull.force": 6.0}
+  walked, asked, pressed = [], [], []
+
+  def verb(name, args):
+    if name == "drive_to":
+      walked.append(1)
+    elif name in ("reach", "move_hand"):
+      reads.update({"left.x": args["x"], "left.y": args["y"], "left.z": args["z"] - 0.016})
+      if name == "move_hand" and walked and not pressed:
+        reads["stance.heading"] -= 0.05
+        asked.append(args["z"])
+    elif name == "pull" and walked and args["dz"] < 0:
+      pressed.append(1)
+    return True
+  _run(monkeypatch, [*solutions.FAR_LIBRARY, "def go():\n  one(%d,%d,0,0)\n" % (slot, piece)],
+       "go", reads, verb)
+  assert len(asked) == 3 and pressed
+  assert asked[1:] == [pytest.approx(asked[0], abs=1e-9)] * 2
+
+
+def _far_pick(monkeypatch, piece, ahead, went=True):
+  """What the far shelf's `one` asks of the legs from its first look at a piece
+  on the cart, read `ahead` m off, until its first drive with it, as (verb,
+  ahead, left), its grasp's close as ("close_hand",)."""
+  from pluggybot.challenge import solutions
+  reads = {"stance.heading": 0.0, "spot.x": ahead, "spot.y": 0.21 + 0.015 * piece, "spot.z": 1.0,
+           "spot.nx": 1.0, "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0,
+           "step.dx": 0.0, "step.dy": 0.0, "pull.force": 6.0}
+  asked = []
+
+  def verb(name, args):
+    if ("drive_to",) in asked:
+      return True
+    if name == "step":
+      asked.append((name, round(args["ahead"], 6), round(args.get("left", 0.0), 6)))
+      return went
+    if name in ("close_hand", "drive_to"):
+      asked.append((name,))
+    return True
+  _run(monkeypatch, [*solutions.FAR_LIBRARY, "def go():\n  one(84,%d,0,0)\n" % piece], "go", reads, verb)
+  return asked
+
+
+def test_the_far_shelf_steps_back_off_the_cart_with_the_candle_before_it_turns(monkeypatch):
+  """The candle is picked with the left toe up to 4 cm short of the cart's leg,
+  and the drive's turn on the spot swept the foot into it (#837): the robot
+  steps back with the candle in hand first, and drives as it did where that
+  step is refused; not with the frame."""
+  back = ("step", -0.15, 0.0)
+  for went in (True, False):
+    assert _far_pick(monkeypatch, 1, 0.35, went) == [("close_hand",), back, ("drive_to",)]
+  assert _far_pick(monkeypatch, 0, 0.35) == [("close_hand",), ("drive_to",)]
+
+
+def test_the_far_shelf_picks_the_candle_from_two_cm_further_off_its_cart(monkeypatch):
+  """From 0.34 m the last step in set the left toe down on the cart's leg
+  (#837): the candle's tag is stood 0.36 m ahead, and a step in goes no nearer."""
+  assert _far_pick(monkeypatch, 1, 0.36)[0] == ("close_hand",)
+  assert _far_pick(monkeypatch, 1, 0.46)[0] == ("step", 0.06, 0.0)

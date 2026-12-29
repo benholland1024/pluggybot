@@ -402,20 +402,37 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   near, side, one = helpers
   shelf = hands_check.SHELF
   assert near == shelf[shelf.index("def near(t,w,yt,o):"):].replace(
-    "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{solutions.FAR_UNREAD_BACK:g}*(w<0.4);q=1"), "#736's, a pick's unread tag stepping back"
+    "d=o;b=0;q=1", f"d=o*(w>0.4);b={solutions.FAR_LABEL_AHEAD:g}*(w>0.4)*(o<0.01)"
+    f"-{solutions.FAR_UNREAD_BACK:g}*(w<0.4);q=1").replace(";q=0\n", ";q=0;o=0.08\n"), \
+    "#736's, a pick's unread tag stepping back and a label's ahead until it is read"
   from pluggybot.humanoid import body as hb
   assert solutions.FAR_UNREAD_BACK >= hb.STEP_SHORT_M, "a step back the walker takes, never one it may not"
-  assert side in shelf, "#736's own side"
+  before, now = hands_check.SIDE_BACK
+  assert now in shelf and before not in shelf and "step(-0.08,0)" not in side
+  assert side.replace(before, now) in shelf, "#736's own side, without the step back it was never flown with (#837)"
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
   grip = 'gz=read("spot.z")-0.035*i;'
   assert ours.count(grip) == 1 and solutions.FAR_FRAME_UP > 0
+  stand = "near(t,0.34*i,"
+  assert ours.count(stand) == 1 and 0.34 < solutions.FAR_CANDLE_AHEAD < 0.4
+  ours = ours.replace(stand, f"near(t,{solutions.FAR_CANDLE_AHEAD:g}*i,")
+  carry = "  tz=0.035*(lab>81)\n"
+  assert ours.count(carry) == 1 and solutions.FAR_OFF_CART >= hb.STEP_SHORT_M
   assert one.startswith(ours.replace("def one(lab,i):", "def one(lab,i,bx,by):").replace(
-    grip, f'gz=read("spot.z")-0.035*i+{solutions.FAR_FRAME_UP:g}*(1-i);'))
+    grip, f'gz=read("spot.z")-0.035*i+{solutions.FAR_FRAME_UP:g}*(1-i);').replace(
+    carry, f"  if i>0:\n    if not step(-{solutions.FAR_OFF_CART:g},0):pass\n{carry}"))
   rest = shelf[shelf.index("  near(tl,0.5,0.23-tz,0.08)\n"):shelf.index("  if i==0:\n    a=0")]
   aim = "+0.035*(lab>81);w=w+(0.19-w)"
   assert rest.count(aim) == 1 and solutions.FAR_ALONG[0] > solutions.FAR_ALONG[1] > 0
+  for old, new in (('  if not reach("left",x-0.17-', '  hd=read("stance.heading")\n  if not reach("left",x-0.17-'),
+                   ('  pull("left",0,0,-1,6,0.1,give=0)\n',
+                    solutions.FAR_TURNED + '  pull("left",0,0,-1,6,0.1,give=0)\n')):
+    assert rest.count(old) == 1
+    rest = rest.replace(old, new)
+  first = "  near(tl,0.5,0.23-tz,0.08)\n"
+  rest = rest.replace(first, "  near(tl,0.5,0.23-tz,0)\n", 1)
   assert one.endswith(rest.replace(aim, f"+0.035*(lab>81)+{solutions.FAR_ALONG[0]:g}*(1-i)"
-                                        f"+{solutions.FAR_ALONG[1]:g}*i;w=w+(0.19-w)")), "#736's set-down, aimed left"
+                                        f"+{solutions.FAR_ALONG[1]:g}*i;w=w+(0.19-w)")), "#736's set-down, aimed left and made good for the feet's turn"
 
 
 def _calls(source: str) -> list[tuple[str, list]]:

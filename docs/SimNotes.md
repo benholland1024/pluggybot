@@ -10476,6 +10476,16 @@ Centring the offset between the jaws instead (the cube is centred there
 after a shut, to 0.4 cm) was worse: the jaws' axis carried the step's
 sideways reckoning, which the mat's read shares.
 
+**Not taken: the offset kept along the fingers alone** (#837). Under the
+cameras with the sidestep counted by load, a carry that dropped the offset
+across the jaws, and took the cube's and the mat's reads through the reach's
+own move of the feet, placed 55 of 57 cubes where the count by load without
+it placed 50 and the count by height 52. The same carry under the LIDAR
+placed 50 where 54 had been, two set down 5 cm off: what sank the centring
+above. In two of its lost flights, flown again, the cube lay 1.6 and 0.7 cm
+across from the grip where the offset read 3.7 and 3.0: the rest is an error
+the two reads share, which the offset cancels and that carry set down.
+
 **Not taken: the step asked further.** The cube lands 0.290 +- 0.011 m
 ahead where the step asks 0.32, and a first try at a cube nearer than 0.285
 held 9 times in 20, further 37 in 44; asked 0.335, the first tries held
@@ -14024,6 +14034,34 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
 - **Each set-down is aimed across the drift measured on the dev rounds** (`FAR_ALONG`): aimed as #736 aims, the frame
   landed 1.1 cm and the candle 0.6 cm right of its label as one faces the shelf (sd 1.8 and 1.5), and every set-down
   that missed its label's 4 cm but one missed to the right; aimed back, both centre within 0.3 cm.
+  Since #837 it is the first aim alone: the hand then goes to the label itself (`FAR_TURNED`, below).
+- **The hand's place on the board is made good for the feet's turn, and an unread label is stepped toward**
+  (`FAR_TURNED`, `FAR_LABEL_AHEAD`; #837). The reach over a board and the carry onto it turn the feet up to 6 deg,
+  1 cm along the board a degree, which a fixed aim cannot follow. With the piece out over its board, the hand goes to
+  where the label's whole place lies by `stance.heading`'s change since the reach began: made good sideways alone, 2
+  frames of 5 flights stood 10.5 cm behind the edge (the line 10); ahead too, on the same two draws, 8.6 and 8.1 cm in,
+  every piece within 1.2 cm. The hand is sent there at the height its carry asked, never the height it reads: a loaded
+  hand ends 1.2 to 2.5 cm under its ask, and asked for what it read it sank again at each re-aim: before the press down
+  the piece was on its board in 4 of 8 set-downs and within 0.5 cm in 2 more; at the height asked, 1.5 cm or more
+  over it in all 8. A label the look misses is stepped toward, 0.12 m ahead, where #736 stepped 0.08 m left, until
+  the trip has read it once: 24 of 26 missed looks in 158 trips came before any read, and up at the shelf a step
+  ahead would be blind.
+  Two draws the camera robot had failed (cart 2, cart 3) then passed, their pieces at most 0.5 cm off.
+- **The candle is carried a step back off the cart before the drive turns with it** (`FAR_OFF_CART`; #837). It is picked
+  with the left foot straight ahead of the cart's leg 3, the toe 0 to 4 cm short of it, and the LIDAR robot's drive
+  begins with a turn on the spot there: the foot swept into the leg in 5 of 20 flights. The camera robot's never did:
+  in the one recorded, its front stop saw the cart and it backed off 0.3 m first.
+- **The candle is picked with its tag 0.36 m ahead of the feet, where #736 stands it at 0.34** (`FAR_CANDLE_AHEAD`;
+  #837): from 0.34 the last step in set the left toe down on the same leg, in 3 of 40 flights on both robots.
+  Flown with the step back on the 20 development keys a robot that chose both cures (a Xeon E7-8890 v4), against the
+  text without either of them or `FAR_TURNED`: a foot on the leg in 0 flights for 5, any touch in 4 for 9 (the
+  forearm on the cart's top at the start, or with the frame), passed 16 for 17 (LIDAR) and 20 for 17 (cameras), no
+  fall. Without the 0.36 the foot still met the leg in 2. ⚠ Two LIDAR flights were lost: cart 1 (the frame dropped,
+  0.36 or not) and station 8 (the candle let go at 0.7 m/s, with 0.36 alone).
+  The hand then sent at the height asked, the same 40 passed 18 (LIDAR) and 18 (cameras), no fall, a foot on the leg in
+  0, any touch in 4. Its two lost camera flights (station 8, store 9) lost the candle where the set-down's reach
+  stopped short on its way in, before any re-aim, and so did station 8 above: it stopped so in 12 of the 160 flights,
+  3 of them lost. Fresh draws are its test.
 - **What did not help, flown paired and taken out**: the frame carried in 3 cm higher over its board (#736's 0.1 m
   pull down then ran short of the board, and pulled further too a jaw met the board above: the frame's set-down
   misses 3 -> 5); squeezed at 80 N (let go in the carried walk 1 time against 1, the same draw); a look at the frame's
@@ -14873,6 +14911,15 @@ bin on the floor beyond the table's south-east corner, by our reference
   11; round 10, 0 where 6).
 - **The served table reference's give-across descent** (`go(..., 12, 1)`)
   lost the cup and the napkin here: placed 1 and 5 of 32 where 17 and 23.
+- **The clear's stands off the bin** (#837, loop-1228's lane A). The second
+  plate was taken from 5 cm to its left and the cup from straight ahead, so
+  the stands lay 0.16-0.21 m off the bin's near wall over set-outs 0-31,
+  under the 0.20 m a step keeps in 27 and 31 of the 32, and a leg touched the
+  bin where the robot settled within about 0.17 m of it: in 9 of 20 flights
+  of the LIDAR robot, and in 7 of 20 of the camera robot once its count by
+  load walked its sidesteps' whole length (before it, stopped short, in
+  none). From 9.5 and 4.5 cm to their left every stand is aimed 0.20 m off or
+  more: 0 and 2 of 20 touched it, and 16 and 13 passed where 14 and 11 had.
 - **Its things cost the pace while a robot works beside them** (C14,
   `loop-offer2`: one pod, a Xeon E5-2697 v4, four rounds rotated, 60 sim s
   each, one robot pacing the dining room south of table 0 and the other the
@@ -15806,9 +15853,8 @@ passive log of every verb's times and every posture asked or searched):
 - One second reach went deep again (hc table 1 on the second draw): where
   the base fell, it dropped the fork.
 - The cause stays in the served posture choice (#799, option 2).
-- The source is 2,983 of the language's 3,000 characters, and the served
-  lay (`solutions.TABLE`) 2,988: 22 lines' arithmetic is written tight to
-  make room, AST-identical to the base's.
+- The source sits just under the language's 3,000 characters
+  (`hands_check.TABLE` says where): its arithmetic is written tight.
 
 ## The arm loop's cost, cut bit for bit (the loop of 11-30)
 
@@ -17669,6 +17715,73 @@ the house flights. A calibration (the drift per metre and per radian, walked
 on a marked course) would have held only while the floor, the sole and the
 gait stayed as measured; the torques follow a new floor by themselves.
 
+## A sidestep's planted foot (issue #837, lane C, C84 and C85)
+
+Under "cameras" the count changed its planted foot by height (`SWAP_M`: the
+other sole 3 mm lower). A sidestep's landing sole comes down on its edge, and
+with both soles down the model of itself read its middle about 8 mm above the
+planted one's, so the foot changed only once the trailing one was already
+swinging. On the bare-floor course of the hands' own steps (sidesteps of
+5-45 cm left and right, steps ahead and back; C84's `side_course.py`), the
+report's length less the true stance's, the 30 sidesteps read 2.2 cm short
+at the median and 5.6 cm at the worst, one of 30 within 0.5 cm; and while only
+sideways walks went by load, the step ahead taken after the sidesteps read up
+to 5.3 cm short (nine draws), which is why every walk of a step does.
+
+**What is true now:** under `exact`, in every walk of a step
+(`HumanoidBody.step_routine`: the hands' `step`, a dock's seat steps, the
+unplug's steps; `HumanoidMission.step_walk`) and in any walk asked a sideways
+part, the BELIEF's planted foot is the one bearing the weight: each sole's push solved
+from its leg's six drivers' torque replies through the model of itself
+(`StanceOdometry._bearing`), the other foot taken once it bears a fifth of the
+weight more for three ticks (`HEAVIER`), that tick counted off the foot it
+takes. A tick with no reading (a reply at its range's end, none, or a leg near
+straight, `LEG_SIGMA`) keeps the held foot `UNREAD_TICKS` ticks, then the
+height decides. Over 90 sidesteps on the course (draws 0-2, 9-11, 12-14) 89
+read within 1.0 cm, the worst 1.07 cm, the medians 0.06 to 0.20 cm short; the
+36 steps ahead and back all within 0.89 cm; 36 oblique steps all within
+0.90 cm (each the step's report, which was then the belief's move). A walk
+between places, a step's turn and the LIDAR robot keep the height's rule (by
+load a 2.2 m straight read 1.0-2.6 cm long). Where a step stops, how it
+settles and what it reports are the height's count's, not the belief's
+(next section).
+
+## A step stops by the height's count (issue #837, lane B, B69 and B70)
+
+With the belief by load (above) and the step reading the belief, the
+set-the-table job fell from 17 to 6 of its 20 camera flights (`a67-r2`, log
+entries 301 and 304). Laying the table, the robot steps aside once to stand
+15.5 cm left of the card it read, then works by looks alone. A step's walk
+stops once its count plus a predicted carry reaches the ask, and that carry
+is predicted about twice too long; the height's count reads a sidestep short
+by more than that, so the two errors cancel and the body ends 1.0 to 1.4 cm
+past the ask at every length (the lay's step: 1.3 cm past at the median, all
+20 between 0.1 and 3.3 cm). Counted right, nothing cancels: 1.2 cm past
+under 10 cm, 0.2 cm past at 10 to 15, 1.3 cm short at 15 to 25 and 2.4 cm
+short above (684 and 790
+pure sidesteps of the two batches). The lay's step landed 2.2 cm short at the
+median; standing 5-6 cm further right the left arm reached the fork at the
+edge of its range, and all 13 flights that landed more than 1.0 cm short
+failed. The step's report against the true move read 1.3 to 3.1 cm short
+by height and within 0.3 cm by load. The jobs' reference procedures and the
+robots' words (`body.STEP_DY_SHORT_M`, "`step.dy` counts a sidestep 1-3 cm
+short") were made on the height's step, and the LIDAR never took part in
+where a step stops or what it reports.
+
+**What is true now:** under `exact` a second count runs on the belief's own
+ticks and drivers' replies (`odometry.HeightCount`): its planted foot by
+height alone, its own held corners and centre-of-pressure corner, `ahead`
+the sum of its moves past the belief's (a correction moves neither). The
+belief books the load rule. Everything the BODY does in a step reads the
+count, as the step rule alone did: the walks' stop, their stall windows,
+"too short" and the report (`HumanoidBody._by_legs`), a reach's and a
+withdraw's feet (`reckoned`), and both soles read planted, the hand-back's
+window and #803's counter (`StanceOdometry.apart`). The flown 0.20 m sidestep
+on the bare floor (noise `side/0`) is the step rule alone's to the last bit
+of the world (soles 0.2501 m, report 0.1996), its belief 0.2466. Under the
+LIDAR none of it runs. A truthful step (a right carry, a right report, the
+references and the words made again) is #838's question for both bodies.
+
 ## Placed again after a fall (issue #837, lane C, C71)
 
 No sole is planted through a get-up, so the legs' count is not stepped
@@ -18002,7 +18115,8 @@ it is not told it cannot gate: `bias+` and `bias-` are told the part's
 figure.
 
 **What is true now.** The default is the part as built, its draws the same
-to the bit; nothing served names a preset. `--d435 PRESET` on
+to the bit; `serve.py --d435` serves it, `datasheet` or `datasheet-` and no
+other (docs/Webserver.md), and nothing deployed names one. `--d435 PRESET` on
 `stack_routes.py`, `pair_scenes.py` and `long_flight.py` flies one, each
 robot's numbers in every trace's first row (`d435`), the preset's first unit
 the flier's. The camera map's wall floor follows the told figure
@@ -18537,6 +18651,55 @@ to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
 from about 0.5 m out a head-height pixel emptied by a shadow, a lost return
 or the other robot reads as open room.
 
+## The checks walk in (issue #837, lane A, A83-A88)
+
+A capability check set its robot down beside the work. With no LIDAR a
+sidestep is taken only over floor the depth camera has seen, and a robot just
+set down has seen none beside it: the first sidestep was refused, and by
+camera the shelf's check passed 0 of 8 and the table's 1 where the LIDAR's
+robot passed 6 and 7. Flown from where a flight of the job begins, by the
+job's own walk, the refusal is gone.
+
+⚠ **The walk in needs the job's program with it.** Flown with the job's walk
+and the check's own lay, 13 of 32 camera flights failed at the fork: the check
+steps a fixed 15 cm aside before it lays, right for a robot set down on the
+place card's line, and the job's lay takes that step from where it reads the
+card (`solutions.TABLE_LAY_STEP`). The walk's side error left in, the fork
+stood too far left and its reach became a deep bow. With the job's lay no fork
+failed: the table by camera 3 of 8, by LIDAR 7 of 8, every failure the cup's.
+
+⚠ **The shelf's first step in is asked once more** (`solutions.STOCK_AGAIN`):
+still leaning off its turn, the camera's robot had it refused by its look at
+the floor in 11 of 20 flights of the job, went on 0.2 m too far out, and in
+the check then asked its next step past the 0.5 m a step may be asked (3 of 8
+passed). The ask's length is tested before the legs' count is read: a step
+refused for its length leaves no reading, and reading it ends the run.
+
+⚠ **Where a sidestep back to the cart went nowhere, the shelf job steps 8 cm
+back** (`hands_check.SIDE_BACK`), twice at most: its first thing set down, the
+camera's robot stood 3-8 cm nearer the shelf than on its way out, and the
+sidestep would have brought its pelvis nearer floor under the shelf that no
+camera had seen (`body._nearer_unvouched`). It was refused five or six times
+over and the job ended there, in 3 of 20 development flights; asked on the
+memory as saved at each refusal, the step goes from 5 cm further back. Flown at
+home with the step back, 2 of the 3 pass; the third's way back goes, and its
+reach at the shelf then turned the candle over. One stopped on its way is left
+to the loop: the LIDAR's robot had none refused, and 16 stopped short, in 9
+flights of which 8 pass.
+
+⚠ **The drawer's check walks in for another reason: its stance was not the
+job's.** Set down square to the counter and flying an older text, it lost the
+three set-outs whose cabinet is turned left (2, 6 and 7) on both robots, 5 of
+8. The job's walk stands the robot 0.25 rad (14 deg) further left than square
+to the knob (`solutions.STANCE`), so that the cabinet always reads turned
+right. With the job's walk and program each robot passed 8 of 8 at home, one
+flight a set-out, in 24-31 s; the check's limit is three times that, 92 s
+(its task's 67.6 s left a slow walk no room for the program's own 60). Its
+walk finds two tags: the place given is its own row tag's, over the MIDDLE of the set-outs'
+knobs, never over the cabinet drawn, which the walk looks for itself. On 2, 6
+and 7 the walk's last step stopped short, on both robots: the depth camera
+kept the knees 0.20 m off the counter, and the drawer opened from there.
+
 ## A step's look after `face` (issue #837, lane A, A80)
 
 With no LIDAR a step looks first, and a look counts only standing level (its
@@ -18593,3 +18756,78 @@ body still refuses a step whose every look leans in the walker, in any job and
 in a procedure the mind writes (38 such refusals in `all-r2`: `set_table_pass`
 22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do not say that no
 look was level.
+
+**The drawer's and the table's walks square their feet too** (lane B, B84 and
+B88; `solutions.SQUARE`): after the walk's one `face`, a turn by the target
+less `stance.heading`, once always, again while over 2 deg off, three at most,
+and one that does not go never ends the walk. ⚠ By job, never in the verb: with
+every `face` squared, over the 20 development keys of each job, the far shelf
+passed 7 by camera where it had passed 17 (LIDAR 14 for 17) and the checkout 13
+for 16 (14 for 14), while the drawer passed 19 of 19 for 15 (LIDAR 18 for 19)
+and the table 17 of 20 for 14 (20 for 17). The two were picked on those keys:
+fresh draws are their test.
+
+## A tag read in the mirror (issue #837, lane B, B89-B90)
+
+A flat tag's picture fits two facings, one the mirror of the other about the
+line of sight, and small in the picture the two fit nearly alike. In a batch of
+432 hand-job flights `spot` read 7,564 tags and 23 of their facings were over 10
+deg off, 10 on the camera robot and 13 on the LIDAR robot (one colour camera
+reads both): 17 the mirror, three the mirror turned back to front. The place
+stays within a few cm.
+
+It cost flights where ONE look sets a sidestep. The walk to a handle (`APPROACH`:
+door, drawer, cube, chest) turns to the first look's slant, taken about 0.9 m
+off, the tag 20 px across: 6 of 152 such looks were wrong, and 4 of those
+flights stepped 0.28-0.46 m aside and failed. Repeated at once from the same
+stance, 0.3 s apart, the look flips from picture to picture as the robot sways:
+in the five whose first slant was past 14.3 deg the second read right (one
+chest's third was a mirror again). So past 0.25 rad the walk looks again, twice
+at most. The 146 looks read right stood within 10.8 deg; an older batch had one
+at 13.1, so the line's margin is thin. A mirror that reads under the line is not
+caught (one of the six). A first look truly slanted past the line gives a mirror
+two more chances to be taken (acting on two looks that agree would be worse: the
+chest's first and third were both the mirror). Where neither repeat reads
+anything the first look is kept, though the robot bowed for each repeat and its
+feet may have turned under it (seen in none of the five).
+
+Flown at home on the batch's own draws: the four lost flights pass, the fifth it
+acts on (a cube that passed) still does, and eight it does not act on, one of
+each job on each robot, are the batch's rows. Not yet read on fresh draws.
+
+What does not settle it at the tag: which facing looks at the camera (both do),
+which fits better (0.7-1.3 times the other's error), which stands upright (the
+chest's tag slopes).
+
+## The table's cup, met by a jaw (issue #837, lane A, A89 and A90)
+
+The table check lost its cup far more often than any other piece: in 96
+flights (set-outs 0-47, both robots) the cup failed 20 times, and in 17 of
+them it lay on its side before the jaws had shut. 17 of those flights and 17
+passes were flown again with the hand's true place recorded (for scoring: no
+rule reads it). At the first touch the hand stood to the robot's LEFT of the
+cup's middle in every one of the 34, passes too: by 9.1 mm (sd 0.8) in the
+camera robot's 11 passes, 10.1 (1.0) in the LIDAR robot's 6, 10.5-16 in all
+but one of the tipped. The open jaws clear the cup by 10 mm a side, and in 16
+of the 17 the pads' ends came down on its lid.
+
+- *Not the look.* The cup's place as read off the tags was 0-1 mm off across
+  the jaws on the mean (sd 2), and the hand's reading of itself under 1.
+- *The descent slid.* It was a pull that gave across its way (`give` 1): its
+  command follows the hand sideways, and the hand came 5-8 mm to the left of
+  its aim. The pass's cup had been cured of the same thing ("A grip's descent
+  holds its line", above); the table's had not.
+- *The stance turned under it.* While the right arm is out the soles turn left
+  at about 0.6 deg/s, which the robot's own heading follows; the aim was
+  fixed in the stance frame at the look, and by the touch was 5-7 mm left.
+
+What is true now: the hand comes down on the cup by a `move_hand` from its
+hover, and where that ends short by the pull, holding its line (`give` 0). ⚠
+Short is refused, and held back too: a jaw that has met the lid is then pressed
+on it, which cures nothing (the pass's pick backs off and looks again). ⚠ And a
+`move_hand` is not under the bound that keeps a pull from asking a deeper,
+turned bow on its way (#795). Neither came in the 16 home flights (set-outs
+0-7, both robots): each descent went its 10 cm in one move, in the posture it
+began in. The stance's turn is left as it is: over the lid the near jaw then
+clears the cup by about 5 mm (sd 3-4; centred, it would be 10), where before it
+cleared it by none.

@@ -69,7 +69,6 @@ import mujoco  # noqa: E402
 from pluggybot.evaluation import attempts as at  # noqa: E402
 from pluggybot.evaluation import counter as ct  # noqa: E402
 from pluggybot.evaluation import hands_check as hc  # noqa: E402
-from pluggybot.evaluation import practice as ep  # noqa: E402
 from pluggybot.evaluation import qualities as q  # noqa: E402
 from pluggybot.humanoid import model as hm  # noqa: E402
 from pluggybot.navigator import SENSORS  # noqa: E402
@@ -96,7 +95,8 @@ def show(row: dict) -> str:
     return f"  {t['grader']:>6} {t['chest']:>2}: ERROR {row['error']}"
   v = row["verdict"]
   failed = [f"{s['verb']} ({s.get('why') or s.get('reason', '')})"
-            for s in row.get("ran", {}).get("steps", []) if not s.get("ok")]
+            for part in ("walkIn", "ran")
+            for s in (row.get(part) or {}).get("steps", []) if not s.get("ok")]
   return (f"  {t['grader']:>6} {t['chest']:>2}: {'PASSED' if v['ok'] else 'failed'} in "
           f"{row['simS']:.1f} sim s{' (cut)' if row['cut'] else ''} -- {v['reason']}"
           + (f"\n{'':14}verbs that failed: {'; '.join(failed)}" if failed and not v["ok"] else ""))
@@ -141,6 +141,10 @@ def read(into: str) -> None:
 def source(job: str) -> None:
   from pluggybot.procedure.lang import MAX_SOURCE_CHARS
   proc = hc.compiled(job)
+  if job in hc.WALKS_IN:
+    walk = hc.walk_in(job)
+    print(f"THE CHECK FLIES the job's walk in, then the job's program:\n\n{walk.approach}\n\n"
+          f"{walk.program}\n\nTHE PRACTICE'S, FROM BESIDE THE WORK:\n")
   print(hc.source(job))
   print(f"{len(hc.source(job))} characters of {MAX_SOURCE_CHARS}; {proc.verbs} verb calls "
         f"written; budget {proc.steps_budget} steps, {proc.budget_s:.0f} s")
@@ -156,6 +160,12 @@ PROPS = {"lid": lambda k: ct.set_out(k).chest, "drawer": lambda k: ct.drawer_set
          "table": lambda k: ct.table_set_out(k).card,
          "shelf": lambda k: (*ct.stock_set_out(k).products["candle"][:2], _store().facing_in())}
 BACK = {"lid": 1.5, "drawer": 1.5, "door": 1.5, "place": 0.9, "table": 1.6, "shelf": 1.2}
+
+
+#: ...and where the robot of a check that walks in works from: its set-out's
+#: own start, never the walk's, which stands metres off its prop.
+WORKS_AT = {"table": lambda k: ct.table_set_out(k).start, "shelf": lambda k: ct.stock_set_out(k).start,
+            "drawer": lambda k: ct.drawer_set_out(k).start}
 
 
 def _store():
@@ -174,12 +184,12 @@ def _prop(job: str) -> str:
 
 
 def _skill(job: str, out: dict, k: int = 0):
-  return ep.procedure_skill(hc.compiled(job, k), hc.facts(), out)
+  return hc.skill(job, out, k)
 
 
 def view(job: str, k: int, noise: str | None = None, stack: dict | None = None) -> None:
   from mujoco import viewer as mj_viewer
-  world = at.set_out(_task(job, k), noise=noise, **(stack or {}))
+  world = at.set_out(_task(job, k), noise=noise, start=hc.start_of(job, k), **(stack or {}))
   x, y, _ = PROPS[_prop(job)](k)
   print(f"the {job} at set-out {k}, our procedure in the hands' vocabulary; the grader's "
         "verdict is printed. Close the window to quit.")
@@ -189,7 +199,7 @@ def view(job: str, k: int, noise: str | None = None, stack: dict | None = None) 
     world.body.step_hooks.append(_pace(viewer, world.data, world.model))
     try:
       out: dict = {}
-      row = at.attempt_in(world, _skill(job, out, k))
+      row = at.attempt_in(world, _skill(job, out, k), budget_s=hc.CHECK_LIMIT_S.get(job))
       print(show(row | {"ran": {}}))
       for s_ in (out.get("ran") or {}).get("steps", []):
         if s_.get("until"):
@@ -204,9 +214,10 @@ def view(job: str, k: int, noise: str | None = None, stack: dict | None = None) 
   world.close()
 
 
-#: A filmstrip's tiles: one at the set-out, then one this often, s, while
-#: the procedure runs, the call and the hold's end -- at most this many;
-#: the table's place takes a minute, a tile every 10 s.
+#: A filmstrip's tiles: one at the set-out (a check that walks in: where its
+#: walk ended), then one this often, s, while the procedure runs, the call
+#: and the hold's end -- at most this many; the table's place takes a
+#: minute, a tile every 10 s.
 EVERY_S, TILES = 5.0, 8
 EVERY_JOB_S = {"table": 10.0, "shelf": 20.0}
 #: Where a strip's camera stands round the prop, deg off its facing: beside
@@ -219,12 +230,13 @@ AZIMUTH = {"lid": 115.0, "drawer": 115.0, "door": 115.0, "place": 115.0, "table"
 def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = None,
           stack: dict | None = None) -> None:
   from PIL import Image, ImageDraw
-  world = at.set_out(_task(job, k), noise=noise, **(stack or {}))
+  world = at.set_out(_task(job, k), noise=noise, start=hc.start_of(job, k), **(stack or {}))
   m, d = world.model, world.data
   r = mujoco.Renderer(m, 300, 400)
   tiles = []
   x, y, yaw = (float(v) for v in PROPS[_prop(job)](k))
-  sx, sy, _ = world.start
+  walks = job in hc.WALKS_IN
+  sx, sy, _ = WORKS_AT[job](k) if walks else world.start
 
   def shoot(label):
     # From the side, between the prop and the robot (the table's from across it,
@@ -248,12 +260,19 @@ def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = No
     tiles.append(img)
 
   shoot(f"the {job}, set-out {k}")
-  t0 = float(d.time)
+  t0, out_ = float(d.time), {}
   # a hand's move stopped on its reading (#554) is a tile of its own, and so
   # is the end of its hold: a scene's point
   stops: list[float] = []
 
   def every():
+    nonlocal t0, walks
+    if walks:
+      if "walkIn" not in out_:
+        return
+      walks, t0 = False, float(d.time)
+      tiles.clear()
+      shoot(f"the {job}, set-out {k}, walked in")
     rep = world.body.reach.report.get("left") or {}
     if rep.get("why") == "until" and not stops:
       stops.append(float(d.time))
@@ -268,12 +287,12 @@ def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = No
 
   def skill(body):
     def routine():
-      got = yield from _skill(job, {}, k)(body)
+      got = yield from _skill(job, out_, k)(body)
       world.body.step_hooks.remove(every)
       shoot(f"the call, {d.time - t0:.0f} s")
       return got
     return routine()
-  row = at.attempt_in(world, skill)
+  row = at.attempt_in(world, skill, budget_s=hc.CHECK_LIMIT_S.get(job))
   shoot(f"{row['holdS']:.0f} s on: {'PASSED' if row['verdict']['ok'] else 'failed'}")
   print(show(row | {"ran": {}}))
   r.close()

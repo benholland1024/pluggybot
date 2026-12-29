@@ -184,6 +184,35 @@ def test_a_save_of_one_stack_met_by_the_other_comes_back_as_a_changed_world(tmp_
     assert back.resumed["why"] == ("" if in_place else continuation.SENSES_CHANGED)
 
 
+def test_a_save_met_by_another_d435_unit_comes_back_as_one_of_other_senses_does(tmp_path):
+  """What the walls taught a robot of its depth camera's bias, and its map,
+  are that unit's (#837): met by another unit a save puts back no body or
+  map, saying the senses changed; the same unit is put back in place. ⚠ A
+  save that names no unit is the part's: every save from before the field,
+  and every one of the part since."""
+  from pluggybot.perception.depth import PART, PRESETS
+  sheet, other = PRESETS["datasheet"].first, PRESETS["datasheet-"].first
+
+  def life_with(unit):
+    body = StubBody(grid_bounds=world_config("home_humanoid")["grid_bounds"])
+    body.sensors, body.d435 = "cameras", unit
+    life = stub_life(body=body)
+    life.begin(world_config(life.world)["start"], max_sim_time=60.0)
+    return life
+
+  for saved, now, in_place in ((PART, PART, True), (sheet, sheet, True), (sheet, other, False),
+                               (PART, sheet, False), (sheet, PART, False)):
+    life = life_with(saved)
+    path = tmp_path / "save.npz"
+    continuation.write(continuation.capture([life], life.world_fingerprint), path)
+    snap = continuation.read(path)
+    assert ("d435" in snap.meta) is (saved != PART)
+    back = life_with(now)
+    continuation.restore([back], snap)
+    assert back.resumed["inPlace"] is in_place, (saved, now)
+    assert back.resumed["why"] == ("" if in_place else continuation.SENSES_CHANGED)
+
+
 def test_the_walls_mask_follows_the_map_once_a_frame_with_no_scans(cams):
   """With no LIDAR no scan moves `_next_scan`: the mask that keeps the
   camera's layer off the map's walls is recomputed once a frame folded, so

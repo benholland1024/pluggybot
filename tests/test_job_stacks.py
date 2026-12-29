@@ -113,7 +113,7 @@ def test_the_check_flies_each_set_out_on_the_stack_it_is_told(monkeypatch):
     hands_check.fly((*todo[0][:2], {**todo[0][2], "d435": "noise"}, None))
   assert flown == [("cameras", "cameras", "part"), ("cameras", "cameras", "noise")]
   built = []
-  monkeypatch.setattr(at, "builder", lambda noise=None, head="lidar", sensors=None, d435=None:
+  monkeypatch.setattr(at, "builder", lambda noise=None, head="lidar", sensors=None, d435=None, start=None:
                       built.append((head, sensors)))
   monkeypatch.setattr(at, "attempt", lambda *a, **kw: {"run": {"commit": "abc1234"}})
   assert hc.fly("drawer", 0, head="cameras", sensors="cameras")["run"] == {

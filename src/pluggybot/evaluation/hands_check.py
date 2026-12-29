@@ -21,6 +21,8 @@ shows one.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from pluggybot.evaluation import attempts as at
 from pluggybot.evaluation import practice as ep
 from pluggybot.perception.depth import PRESETS
@@ -344,7 +346,12 @@ PLACE = '''def place_cube():
 #: stance; turned to if the first look loses it), what was read carried
 #: through the step's own turn, the plate's tag read again from the stance;
 #: the cup from above, gripped 3 cm short of its middle (at the middle the
-#: palm cuts the lid) and placed off the plate's tag read with the hand out;
+#: palm cuts the lid) and placed off the plate's tag read with the hand out,
+#: the hand brought down on it by a `move_hand` (by a pull giving across its
+#: way it slid 5-8 mm to the robot's left, of the 10 the jaws clear, and
+#: knocked the cup over: SimNotes, "The table's cup, met by a jaw"; the pull,
+#: holding its line, only where that ends short: refused, or ⚠ held back, a
+#: jaw on the lid too, which the pull then presses on);
 #: its reach aimed inside the 2 cm band its shallow posture holds (`e`,
 #: across the arm's way out: nearer, the planner stands it up and the descent
 #: bows it; further, it bows the plate's tag out of view), a pull carrying the
@@ -369,8 +376,8 @@ PLACE = '''def place_cube():
 #: back and asked once more, the arm from home (#799; SimNotes, "A fork's
 #: reach planned deep"): carried from there, the fork's pull swung into a deep
 #: bow turned the other way, the jaw or the torso onto the table's top. ⚠ It
-#: sits at 2,983 of the language's 3,000 characters, the served lay
-#: (`solutions.TABLE`) at 2,988: its arithmetic is written tight.
+#: sits at 2,988 of the language's 3,000 characters, the served lay
+#: (`solutions.TABLE`) at 2,993: its arithmetic is written tight.
 TABLE = '''def lay_place():
   budget(steps=190, seconds=290)
   spot(93)
@@ -380,8 +387,8 @@ TABLE = '''def lay_place():
   spot(90)
   px = read("spot.x")
   py = read("spot.y")
-  s = k-0.077-px
-  w = m-0.243-py
+  s=k-0.077-px
+  w=m-0.243-py
   t = 0
   if not spot(91):
     if not step(0, 0, -0.17):
@@ -397,28 +404,28 @@ TABLE = '''def lay_place():
   if not step(0, a, -t):
     pass
   r = read("step.turn")
-  c = cos(r)
-  e = sin(r)
-  q = c*u+e*v
-  v = c*v-e*u
-  u = q-0.03
-  c = cos(r+t)
-  e = sin(r+t)
-  q = c*s+e*w
-  w = c*w-e*s
-  s = q-0.03
+  c=cos(r)
+  e=sin(r)
+  q=c*u+e*v
+  v=c*v-e*u
+  u=q-0.03
+  c=cos(r+t)
+  e=sin(r+t)
+  q=c*s+e*w
+  w=c*w-e*s
+  s=q-0.03
   move("right_shoulder_roll", -0.9)
   move("right_elbow", 1.4)
   open_hand("right")
   spot(90)
   x = read("spot.x") + u
   y = read("spot.y") + v
-  e = 0.7*y-0.72*x
+  e=0.7*y-0.72*x
   f = 0
   if e > -0.577:
-    f = e+0.577
+    f=e+0.577
   if e < -0.597:
-    f = e+0.597
+    f=e+0.597
   g = 0
   if reach("right", x+0.72*f, y-0.7*f, cz+0.10, 0.707, 0, -0.707, 0, 1, 0):
     if spot(90):
@@ -431,8 +438,9 @@ TABLE = '''def lay_place():
     if spot(90):
       x = read("spot.x") + u
       y = read("spot.y") + v
-  go("right", x, y, cz + 0.10, 20, 0)
-  go("right", x, y, cz, 12, 1)
+  go("right", x, y, cz+0.10, 20, 0)
+  if not move_hand("right", x, y, cz):
+    go("right", x, y, cz, 12, 0)
   if not close_hand("right", 40):
     open_hand("right")
     close_hand("right", 30)
@@ -442,8 +450,8 @@ TABLE = '''def lay_place():
     x = read("spot.x") + s
     y = read("spot.y") + w
   else:
-    x = x+s-u
-    y = y+w-v
+    x=x+s-u
+    y=y+w-v
   go("right", x - ox, y, read("right.z"), 20, 0)
   pull("right", 0, 0, -1, 6, 0.09, give=0)
   open_hand("right")
@@ -611,7 +619,9 @@ TABLE_STANCES = '''def lay_place():
 #: robot's middle than 0.19 m left (round 23): planned nearer, its first reach
 #: was refused, and in a tour its fallback too, the product still in the hand --
 #: never one of 3,578 planned at 0.19 or more (SimNotes, "Stocking the shop's
-#: shelf"). `%(candle)d` and `%(frame)d` are the job's labels (`source`).
+#: shelf"); ⚠ a sidestep of `side` back to the cart that went nowhere is
+#: followed by a step back (`SIDE_BACK`). `%(candle)d` and `%(frame)d` are the
+#: job's labels (`source`): ⚠ 3,000 characters with them in, the language's cap.
 SHELF = '''def stock_shelf():
   budget(steps=200,seconds=290)
   one(%(frame)d,0)
@@ -677,11 +687,14 @@ def one(lab,i):
 
 def side(d):
   for j in range(6):
+    g=1
     if d*d>0.0036:
       g=d
       if d*d>0.2:g=0.45*d/sqrt(d*d)
       if not step(0,g):pass
-      d=d-read("step.dy")
+      g=read("step.dy");d=d-g
+    if g*g<d/4e3*(j<2):
+      if not step(-0.08,0):pass
 
 
 def near(t,w,yt,o):
@@ -693,6 +706,33 @@ def near(t,w,yt,o):
       if not step(b*(1-(w<0.4)*(d*d>0.0012)),d):pass
   spot(t)
 '''
+
+#: ...`side` as it was, and as it is: a step 8 cm BACK where a sidestep back to
+#: the cart went nowhere (#837): with no LIDAR it was refused for floor under
+#: the shelf no camera had seen, the robot 3-8 cm nearer it than on its way out,
+#: and goes from 5 cm further back. After the first two of a call's tries alone,
+#: 16 cm at most: what refuses it still is not the shelf's floor. ⚠ Never after
+#: one stopped on its way (9 of the LIDAR robot's 20 development flights had
+#: one, 8 of them passing): `g*g<d/4e3` is under 1.1 cm gone of 0.45 m left,
+#: under 5 mm of 0.1 m -- a refused step's count reads 0, or the few mm its body
+#: moved where the look before its walk refused it. ⚠ Nor on the way out, where
+#: `d` is negative: further back with a thing in the hand, the set-down's reach
+#: is a longer one. ⚠ The shop's shelf's alone: the far shelf's text keeps the
+#: first (`challenge.solutions._far_job`).
+SIDE_BACK = ('''    if d*d>0.0036:
+      g=d
+      if d*d>0.2:g=0.45*d/sqrt(d*d)
+      if not step(0,g):pass
+      d=d-read("step.dy")
+''', '''    g=1
+    if d*d>0.0036:
+      g=d
+      if d*d>0.2:g=0.45*d/sqrt(d*d)
+      if not step(0,g):pass
+      g=read("step.dy");d=d-g
+    if g*g<d/4e3*(j<2):
+      if not step(-0.08,0):pass
+''')
 
 #: The jobs, each its grader (`attempts.GRADERS`) and its procedure.
 JOBS = {"lid": LID, "drawer": DRAWER, "door": DOOR, "place": PLACE, "table": TABLE,
@@ -763,6 +803,123 @@ SCENES.update({
 SET_OUTS, BAR = tuple(range(8)), 6
 
 
+#: THE CHECKS THAT BEGIN WITH THEIR JOB'S OWN WALK IN and run the job's own
+#: program from there (#837), on either robot: set down beside its work, a
+#: robot with no LIDAR has seen none of the floor there, and its first
+#: sidestep was refused -- a "no" of the test's, never of the skill's (the
+#: shelf 0 of 8 by camera, the table 1). Each: where an offline flight of its
+#: job begins (`scripts/solve.py`'s pass and checkout) and the tag its walk
+#: finds (the drawer's its row's own, the find of the prop beside it for the
+#: search alone), whose place the walk is given from the layout: the check's
+#: robot searches for nothing, and says nothing of what a found place costs.
+#: ⚠ The drawer's own reason: its older check stood the robot square to the
+#: counter, a stance its job never takes, and lost the three set-outs whose
+#: cabinet is turned left.
+WALKS_IN = {"table": 93, "shelf": 70, "drawer": 61}
+#: Where the drawer's walk begins: the storeroom's flights' (`scripts/solve.py`'s
+#: `STORE_START`; a test), 1.2 m behind the set-out's own.
+STORE_START = (22.8, -3.0, 0.0)
+#: A check's own time limit, s, where its walk in does not fit its task's
+#: (`Task.limit_s`): three times the drawer's slowest of 16 flights walked in
+#: (23.8-30.5 s, 8 set-outs on either stack). ⚠ Its task's, 67.6 s, is set for
+#: a robot stood at its work, and the program alone may take 60 of it; it is
+#: also what the practice's job text states, so it is not moved.
+CHECK_LIMIT_S = {"drawer": 3 * 30.52}
+
+
+@dataclass(frozen=True)
+class WalkIn:
+  """A check's walk in (`WALKS_IN`): where its robot begins (x, y, heading),
+  the approach's source and the program's."""
+
+  start: tuple
+  approach: str
+  program: str
+
+
+def walk_in(job: str, k: int = 0) -> WalkIn | None:
+  """`job`'s walk in at its set-out `k`, or None for one that begins at its
+  work: the job's reference's own two runs (`challenge.solutions.TABLE`,
+  `STOCK`, `DRAWER`), the first's `find` taken out and the tag's place in its
+  stead -- the drawer's the wall's over the MIDDLE of its set-outs' handles
+  (`storeroom.HANDLE_FROM_SPOT`), as the job's row stands, never over the
+  cabinet drawn, which its walk is to look for.
+  ⚠ The table's program is the JOB'S, its first step aside off where the walk
+  left it (`TABLE_LAY_STEP`): the check's own, a fixed 15 cm, left the walk's
+  side error in and the fork's reach a deep bow."""
+  if job not in WALKS_IN:
+    return None
+  from pluggybot.challenge import solutions as so
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home import areas, storeroom
+  tag, facing = WALKS_IN[job], None
+  if job == "table":
+    (x, y, _), start, (approach, program) = ct.table_set_out(k).card, ct.pass_set_out(0).start, so.TABLE
+  elif job == "drawer":
+    (hx, hy), (tx, ty, _, facing) = storeroom.handle(job), storeroom.tag_at(job)
+    ahead, left = storeroom.HANDLE_FROM_SPOT[job]
+    x, y = ct.START[0] + ahead + tx - hx, ct.START[1] + left + ty - hy
+    start, (approach, program) = STORE_START, so.DRAWER
+  else:
+    _, x, y, _ = next(t for t in areas.area_tags()["shop"] if t[0] == tag)
+    start, (approach, program) = ct.checkout_set_out(0).start, so.STOCK
+    program = program % ct.stock_set_out(k).slots
+  lines = approach.splitlines(keepends=True)
+  finds = [line for line in lines if line.startswith("  find(")]
+  assert finds and finds[-1].startswith(f"  find({tag}, "), finds
+  walk = "".join(line for line in lines if line not in finds)
+  for name, value in (("x", x), ("y", y), ("facing", facing)):
+    if value is not None:
+      walk = walk.replace(f'read("find.{name}")', f"{value:.4f}")
+  return WalkIn(start=tuple(float(v) for v in start), approach=walk, program=program)
+
+
+def walk_facts() -> st.WorldFacts:
+  """What a walk in's two runs are validated against: the hands, and the
+  walks over the served map."""
+  from pluggybot.home.world import GRID_BOUNDS
+  return st.served_hand_facts(bounds=GRID_BOUNDS)
+
+
+class _WalkLife(ep.ProcedureLife):
+  """A walk in's life: a drive given up says why, as the day loop's does."""
+
+  def drive_why(self, x: float, y: float, record: dict | None = None) -> str:
+    rec = record or self.body.last_drive or {}
+    return str(rec.get("why") or "the drive gave up")
+
+
+def skill(job: str, out: dict, k: int = 0):
+  """`job`'s check at its set-out `k` -- or a scene's -- as an attempt's
+  skill (`practice.procedure_skill`'s, `out` filled as it fills it): its
+  procedure, or its walk in and then its job's program, as the job's runner
+  runs them (`solutions.job_routine`: a run that did not end ok is the last),
+  the walk's own run left in `out["walkIn"]`."""
+  walk = walk_in(job, k)
+  if walk is None:
+    return ep.procedure_skill(compiled(job, k), facts(), out)
+  f = walk_facts()
+  runs = [lang.compile_procedure(source_, f) for source_ in (walk.approach, walk.program)]
+
+  def both(body):
+    came: dict = {}
+    try:
+      said = yield from ep.procedure_skill(runs[0], f, came, life=_WalkLife(body))(body)
+    finally:
+      out["walkIn"], out["steps"] = came.get("ran"), came.get("steps", 0)
+    if not said["ok"]:
+      return said
+    return (yield from ep.procedure_skill(runs[1], f, out, life=_WalkLife(body))(body))
+  return both
+
+
+def start_of(job: str, k: int = 0) -> tuple | None:
+  """Where `job`'s check begins its robot, or None for its set-out's own
+  start."""
+  walk = walk_in(job, k)
+  return None if walk is None else walk.start
+
+
 def facts() -> st.WorldFacts:
   """What the check's procedures are validated against: the hands'
   vocabulary as a mind is given it (`steps.hand_facts`)."""
@@ -782,24 +939,33 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   each verb, whether it was ok and why it stopped). The set-out draws its
   own noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
   (`attempts.builder`, #837), its depth camera at the preset `d435`
-  (`perception.depth.PRESETS`), named in the row where it is not the part."""
-  f = facts()
+  (`perception.depth.PRESETS`), named in the row where it is not the part --
+  its walk in first where it has one (`WALKS_IN`; the row's `walkIn`, its
+  verbs, and `run.walkIn`)."""
   out: dict = {}
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
-                   ep.procedure_skill(compiled(job, k), f, out), 1,
+                   skill(job, out, k), 1,
+                   budget_s=CHECK_LIMIT_S.get(job),
                    info={"process": "hand-written", "skill": job, **(info or {})},
                    build=at.builder(noise, head=head, sensors=sensors,
-                                    d435=None if d435 == "part" else PRESETS[d435]))
+                                    d435=None if d435 == "part" else PRESETS[d435],
+                                    start=start_of(job, k)))
   # ...and the row says the stack it flew on (#837), the LIDAR's or the cameras'
   row.setdefault("run", {}).update(head=head, sensors=sensors or (
     "lidar" if head == "lidar" else "cameras"),
     **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()}))
-  ran = out.get("ran") or {}
-  row["ran"] = {"ok": ran.get("ok"), "stopped": ran.get("stopped"),
-                "steps": [{k_: s.get(k_) for k_ in ("verb", "ok", "why", "reason", "moved",
-                                                    "force")
-                           if s.get(k_) is not None} for s in ran.get("steps", [])]}
+  row["ran"] = _ran(out.get("ran"))
+  if "walkIn" in out:
+    row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row
+
+
+def _ran(ran: dict | None) -> dict:
+  """A run as a check's row keeps it: how it ended and each verb's word."""
+  ran = ran or {}
+  return {"ok": ran.get("ok"), "stopped": ran.get("stopped"),
+          "steps": [{k_: s.get(k_) for k_ in ("verb", "ok", "why", "reason", "moved", "force")
+                     if s.get(k_) is not None} for s in ran.get("steps", [])]}
 
 
 def tally(rows: list[dict]) -> dict:

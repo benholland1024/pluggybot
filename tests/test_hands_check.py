@@ -25,6 +25,7 @@ stand on, each pinned without a flight (docs/Testing.md) -- the flights are
 import ast
 import json
 import math
+import sys
 from pathlib import Path
 
 import mujoco
@@ -37,6 +38,7 @@ from pluggybot.challenge import door, drawer, lid, place
 from pluggybot.economy import scoring
 from pluggybot.evaluation import counter as ct
 from pluggybot.evaluation import hands_check as hc
+from pluggybot.home import storeroom
 from pluggybot.procedure import lang
 from pluggybot.procedure import steps as st
 
@@ -696,11 +698,12 @@ def _table_tags() -> dict:
           92: (*at["fork"], h + 2 * dish.HANDLE[2])}
 
 
-def _table_flown(hide=None, drift=0.0, slow=None):
+def _table_flown(hide=None, drift=0.0, slow=None, refused=None):
   """Our table procedure on a stub that does every move at once, as asked, and sees each tag
   where the set-out's middle puts it -- but where `hide(tag, body)` says -- each step turning
   `drift` rad more than it asked, as a live one does, and each reach taking the seconds
-  `slow(side, n)` gives its side's n-th (1 the first): each grip it shut (the hand, where,
+  `slow(side, n)` gives its side's n-th (1 the first), and the right hand's first `move_hand`
+  down held back where it is and put in `refused`, where a list is given: each grip it shut (the hand, where,
   turned how, at what squeeze), each verb as it began (its arguments and where each hand was),
   and the run."""
   from pluggybot.body import StubBody
@@ -728,6 +731,13 @@ def _table_flown(hide=None, drift=0.0, slow=None):
       if slow is not None and slow(side, self.reached[side]) > 0.0:
         yield from self.hold_routine(slow(side, self.reached[side]))
       return (yield from super().reach_routine(side, pos, rot, **kw))
+
+    def move_hand_routine(self, side, pos, *a, **kw):
+      if refused == [] and side == "right" and pos[2] < self.hand_at(side)[2] - 0.05:
+        refused.append(tuple(pos))
+        return {"why": "held back", "seconds": 0.0, "moved": 0.0, "dx": 0.0, "dy": 0.0,
+                "dz": 0.0}
+      return (yield from super().move_hand_routine(side, pos, *a, **kw))
 
     def grip_routine(self, side, closed, force=None):
       if closed:
@@ -781,9 +791,9 @@ def test_the_tables_hand_reaches_its_grip_and_takes_and_leaves_each_piece_by_a_p
   """⚠ HOW OUR TABLE'S HAND MOVES (#560; SimNotes, "The table's reference on the waist"), each
   a fix flown: the plate's and the fork's reaches are aimed at their grips, the hand shut
   where the reach left it (#627: the reach plans where the robot stands; planned on a statue
-  ahead of it, they were aimed 3 cm on and pulled back) -- and the cup's 10 cm over it, its
-  hand brought down straight onto it by pulls (the reach's
-  own way in tipped it); each piece is lifted straight up by a pull (a carry takes only a
+  ahead of it, they were aimed 3 cm on and pulled back) -- and the cup's 10 cm over it (the
+  reach's own way in tipped it), its hand brought down straight onto it by a `move_hand`, by
+  no pull that gives across its way (SimNotes, "The table's cup, met by a jaw"); each piece is lifted straight up by a pull (a carry takes only a
   posture its statue reaches), where it goes is read again once it is up (the stance turns
   0.7-1.9 deg between a read and its set-down), and the hand leaves it straight up by a pull,
   its jaws opened first (carried back as well, it took another posture and dragged the plate
@@ -801,10 +811,11 @@ def test_the_tables_hand_reaches_its_grip_and_takes_and_leaves_each_piece_by_a_p
     if side == "right":
       # ...what the reach's band left to go, under a pull's least 1 cm, a `move_hand`
       assert way_in and all(v in ("pull", "move_hand") for v, _ in way_in), way_in
-      assert way_in[-1][0] == "pull", way_in
+      assert way_in[-1][0] == "move_hand", way_in
       # ...over its grip, or as near it as the reach's shallow posture holds (a pull brings it)
       assert aimed[2] >= 0.09 and np.hypot(aimed[0], aimed[1]) < 0.02, aimed
-      assert _straight(way_in[-1][1], -1), way_in[-1]
+      assert way_in[-1][1]["z"] == pytest.approx(grip[2]), (way_in[-1], grip)
+      assert not any(a.get("give") for v, a in way_in if v == "pull"), way_in
     else:
       assert not way_in and np.abs(aimed).max() < 1e-6, (way_in, aimed)
     after = _moves(log, side, i + 1)
@@ -815,6 +826,20 @@ def test_the_tables_hand_reaches_its_grip_and_takes_and_leaves_each_piece_by_a_p
     left = [(v_, a_) for v_, a_, _ in log[down + 1:down + 4]]
     assert [v_ for v_, _ in left] == ["open_hand", "wait", "pull"], left
     assert left[0][1]["hand"] == left[2][1]["hand"] == side and _straight(left[2][1], 1)
+
+
+def test_a_cups_descent_its_move_leaves_short_is_a_pull_that_holds_its_line():
+  """Where the `move_hand` down onto the cup ends short, a pull brings the hand down, HOLDING ITS
+  LINE (`give` 0): giving across its way it slid 5-8 mm toward a jaw, of the 10 the jaws clear
+  the cup by, and knocked the cup over (SimNotes, "The table's cup, met by a jaw")."""
+  refused = []
+  body, ran, log = _table_flown(refused=refused)
+  assert ran["ok"] and refused, ran
+  shut = next(i for i, (v, _, _) in enumerate(log) if v == "close_hand")
+  down = [a for j, v, a in _moves(log, "right", 0) if j < shut and v == "pull"][-1]
+  assert _straight(down, -1) and down["give"] == 0, down
+  asked = np.array(refused[0])
+  assert np.linalg.norm(log[shut][2]["right"] - asked) < 0.011, (log[shut][2]["right"], asked)
 
 
 def _cup_laid_at(log) -> np.ndarray:
@@ -1148,7 +1173,7 @@ def _shelf_tags(k: int = 0):
 
 
 def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, undercount=0.0,
-                 label_far=0.0, cart_far=0.0, frame=None, label_left=0.0):
+                 label_far=0.0, cart_far=0.0, frame=None, label_left=0.0, blocked=None):
   """Our shelf procedure on a stub that does every move at once, as asked, and sees each tag where
   set-out k puts it (the start's stance frame) but where `hide(tag, body, looks)` says; each step
   turning `drift` rad more than it asked and counting `undercount` short of where it went (a
@@ -1158,7 +1183,7 @@ def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, u
   short; its presses landing at `press_n` N. The stub, the run and each verb as it began (with the
   stub's pose then); and the products `cart_far` m further out than they stand; `frame` (dy, turn): the
   frame's tag `dy` m further left than it stands and facing `turn` rad; each label `label_left` m further
-  left than it stands."""
+  left than it stands; a step going the share `blocked(ahead, left)` of its ask (0 a refused one's)."""
   from pluggybot.body import StubBody
   from test_hands import _bare, _Life
   so, tags = _shelf_tags(k)
@@ -1183,8 +1208,10 @@ def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, u
       return {"x": x, "y": y, "z": z, "normal": list(n), "edge": [0.0, 1.0, 0.0], "range": 0.5}
 
     def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0):
-      rep = yield from super().step_routine(ahead, left, turn + drift, patience)
-      return {**rep, "dx": rep["dx"] * (1.0 - undercount), "dy": rep["dy"] * (1.0 - undercount)}
+      went = 1.0 if blocked is None else blocked(ahead, left)
+      rep = yield from super().step_routine(ahead * went, left * went, turn + drift, patience)
+      return {**rep, "dx": rep["dx"] * (1.0 - undercount), "dy": rep["dy"] * (1.0 - undercount),
+              **({"why": "blocked"} if went < 1.0 else {})}
 
     def reach_routine(self, side, pos, rot=None, **kw):
       if self.grips.get(side) and self.shorts < short:
@@ -1521,6 +1548,155 @@ def test_the_walk_to_the_shelf_squares_itself_off_the_frame_to_candle_line():
       assert body.stepped == [], body.stepped
 
 
+@pytest.mark.parametrize("first, frame, steps", [
+  ("blocked", (0.81, 0.30), 2),    # refused at 0 cm: once more, never a third time
+  ("part", (0.81, 0.30), 1),       # ...its legs counted 6 cm: went on from where it is
+  ("stepped", (0.81, 0.30), 1),
+  ("blocked", (1.20, 0.30), 0)])   # ...asked past 0.5 m: refused unread, the walk goes on
+def test_the_shelfs_first_step_in_is_asked_once_more_where_it_did_not_go(first, frame, steps):
+  """⚠ A FIRST STEP REFUSED BY ITS LOOK IS ASKED ONCE MORE (#837; `solutions.STOCK_AGAIN`): with no LIDAR the
+  robot still leaning off its turn has it refused at 0 cm (11 of 20 flights), and went on 0.2 m too far out. One
+  whose legs counted 5 cm, one that went, and one asked past a step's 0.5 m (no reading to test: read, it ends the
+  run) are not asked again."""
+  from pluggybot.body import StubBody
+  from pluggybot.challenge import solutions as so
+  from test_hands import _bare, _Life
+
+  class Refusing(StubBody):
+    def spot(self, tag, at_height=None):
+      return None if int(tag) != 77 else {"x": frame[0], "y": frame[1], "z": 0.8, "normal": [-1.0, 0.0, 0.0],
+                                          "edge": [0.0, 1.0, 0.0], "range": 0.5}
+
+    def step_routine(self, ahead, left=0.0, turn=0.0, **kw):
+      self.stepped.append((ahead, left, turn))
+      went = {"blocked": 0.0, "part": 0.06, "stepped": ahead}[first]
+      return {"why": "stepped" if first == "stepped" else "blocked", "seconds": 0.0, "dx": went, "dy": 0.0, "turn": 0.0}
+      yield
+
+  source = so.STOCK[0]
+  lines = source[source.index("  spot(77)\n"):source.index("  square()\n")]
+  body, facts = Refusing(*_bare()), st.hand_facts()
+  ran = body.run(lang.run_procedure_routine(
+    _Life(body), lang.compile_procedure("def go():\n" + lines, facts), facts))
+  assert ran["ok"], ran
+  assert body.stepped == [pytest.approx((frame[0] - 0.62, frame[1] - 0.21, 0.0))] * steps
+
+
+@pytest.mark.parametrize("way, went, times, backs", [(1, 0.0, 1, 1), (1, 0.01, 1, 1), (1, 0.4, 1, 0),
+                                                     (1, 0.0, 5, 2), (-1, 0.0, 1, 0)])
+def test_a_sidestep_to_the_cart_that_never_started_is_followed_by_a_step_back(way, went, times, backs):
+  """⚠ A SIDESTEP TO THE CART REFUSED STEPS BACK, ONE STOPPED SHORT DOES NOT (#837; `hands_check.SIDE_BACK`): with
+  no LIDAR the way back was refused six times over for floor under the shelf that no camera had seen, and went from
+  5 cm further back. Refused as its walk began, its count reads the few mm its body moved; stopped on its way (9 of
+  the LIDAR robot's 20 flights, 8 passing), the loop goes on as it did. Twice a call at most, and never on the way
+  out (`way` -1), a thing in its hand."""
+  held = []
+
+  def blocked(ahead, left):  # the first long sidestep that way: `times` over
+    if ahead == 0.0 and left * way > 0.2 and len(held) < times:
+      held.append(left)
+      return went
+    return 1.0
+  body, ran, log, so, tags = _shelf_flown(blocked=blocked)
+  assert len(held) == times and ran["ok"], (held, ran)
+  steps = [(a["ahead"], a["left"]) for v, a, _ in log if v == "step"]
+  at = steps.index((0.0, held[0]))
+  end = [k for k in range(at, len(steps)) if steps[k][0] == 0.0][times]  # the first of them that goes
+  assert [s for s in steps[at:end] if s == (-0.08, 0.0)] == [(-0.08, 0.0)] * backs
+  assert steps[at + 1][0] == (-0.08 if backs else 0.0), "...at once"
+  assert steps[end][1] * way > 0.06, "...and the way there goes on"
+
+
+def test_the_far_shelfs_walk_is_made_from_the_approach_as_it_was():
+  """⚠ THE SECOND ASK IS THE SHOP'S SHELF'S ALONE (#837): the far shelf's walk is cut from the same text and was
+  flown without it."""
+  from pluggybot.challenge import solutions as so
+  assert so.STOCK_AGAIN[0] in so.STOCK_APPROACH and so.STOCK_AGAIN[0] in so.FAR[0]
+  assert so.STOCK_AGAIN[0] not in so.STOCK[0] and so.STOCK_AGAIN[1] in so.STOCK[0]
+
+
+@pytest.mark.parametrize("job, k", [("table", 3), ("shelf", 3), ("drawer", 2)])
+def test_a_walk_in_is_the_jobs_own_two_runs_with_nothing_searched_for(job, k):
+  """⚠ A CHECK THAT WALKS IN FLIES ITS JOB'S OWN TEXT (#837; `hands_check.walk_in`): the approach but for its
+  `find`, its tag where the layout has it, then the job's program -- the table's with the job's lay step, never the
+  check's fixed 15 cm, which left the walk's side error in (the fork's reach a deep bow, 13 of 32 flights). ⚠ The
+  drawer's tag stands over the MIDDLE of its set-outs' knobs, never over the cabinet drawn: the walk looks for that."""
+  from pluggybot.challenge import solutions as so
+  from pluggybot.evaluation import counter as ct
+  walk = hc.walk_in(job, k)
+  approach, program = {"table": so.TABLE, "shelf": so.STOCK, "drawer": so.DRAWER}[job]
+  if job == "table":
+    assert so.TABLE_LAY_STEP[1] in walk.program and so.TABLE_LAY_STEP[0] not in walk.program
+    x, y, _ = ct.table_set_out(k).card
+  elif job == "drawer":
+    knob = [ct.START[i] + sum(d) / 2 for i, d in enumerate((ct.KNOB_AHEAD, ct.KNOB_LEFT))]
+    x, y = (knob[i] + storeroom.tag_at(job)[i] - storeroom.handle(job)[i] for i in (0, 1))
+    assert walk == hc.walk_in(job, k + 1)
+  else:
+    program = program % ct.stock_set_out(k).slots
+    x, y = _tag_at(70)
+  assert walk.program == program
+  theirs = [line for line in approach.splitlines() if not line.startswith("  find(")]
+  assert walk.approach.splitlines() == [
+    line.replace('read("find.x")', f"{x:.4f}").replace('read("find.y")', f"{y:.4f}")
+    .replace('read("find.facing")', f"{math.pi:.4f}") for line in theirs]
+  assert "find" not in walk.approach
+  for source in (walk.approach, walk.program):
+    lang.compile_procedure(source, hc.walk_facts())
+
+
+def _tag_at(tag):
+  from pluggybot.home import areas
+  return next((x, y) for t, x, y, _ in areas.area_tags()["shop"] if t == tag)
+
+
+@pytest.mark.parametrize("job", ["lid", "drawer", "door", "place", "table", "shelf", "until"])
+def test_a_check_begins_where_its_walk_does_over_the_served_map_and_the_practice_where_it_did(job, monkeypatch):
+  """⚠ THE ROBOT IS STOOD AT THE WALK'S START, ITS MAP THE SERVED HOUSE'S (#837): the body's own 10 m box ends short
+  of both rooms. The other checks, and a set-out no walk is named for (the practice's), stand as they did."""
+  from pluggybot.evaluation import attempts as at
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.home.world import GRID_BOUNDS
+  seen = []
+
+  class Stop(Exception):
+    pass
+
+  def world(so, policy=None, **kw):
+    seen.append((tuple(so.start), kw.get("bounds")))
+    raise Stop
+
+  monkeypatch.setattr(ct, "world", world)
+  grader = hc.SCENES[job][0] if job in hc.SCENES else job
+  task = at.Task(chest=2, body="humanoid", mount="counter", grader=grader)
+  for build in (at.builder(start=hc.start_of(job, 2)), at.builder()):
+    with pytest.raises(Stop):
+      build(task)
+  own = {"table": ct.table_set_out, "shelf": ct.stock_set_out, "lid": ct.set_out, "drawer": ct.drawer_set_out,
+         "door": ct.door_set_out, "place": ct.cube_set_out}[grader](2).start
+  sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+  import solve
+  walks = {"table": ct.pass_set_out(0).start, "shelf": ct.checkout_set_out(0).start, "drawer": solve.STORE_START}
+  assert seen[1] == (pytest.approx(tuple(own)), None)
+  assert seen[0] == ((pytest.approx(tuple(walks[job])), GRID_BOUNDS) if job in walks else seen[1])
+
+
+@pytest.mark.parametrize("walked", [True, False])
+def test_a_walk_in_that_did_not_end_ok_is_the_checks_last_run(walked, monkeypatch):
+  """The walk's run, then the program's, as the job's runner runs them (`solutions.job_routine`): a walk that did not
+  end ok ends the try, its own word the row's; each run's verbs kept apart."""
+  from pluggybot.body import StubBody
+  from test_hands import _bare
+  monkeypatch.setattr(hc, "walk_in", lambda job, k=0: hc.WalkIn(
+    (0.0, 0.0, 0.0), "def to_it():\n  %s\n" % ("wait(1)" if walked else "spot(5)"), "def do():\n  wait(2)\n"))
+  body, out = StubBody(*_bare()), {}
+  body.spot = lambda tag, at_height=None: None
+  said = body.run(hc.skill("table", out)(body))
+  assert said["ok"] is walked
+  assert [s["verb"] for s in out["walkIn"]["steps"]] == ["wait" if walked else "spot"]
+  assert [s["verb"] for s in (out.get("ran") or {}).get("steps", [])] == (["wait"] if walked else [])
+
+
 def test_at_a_label_no_step_back_and_no_small_step_ahead():
   """⚠ AT A LABEL NO STEP BACK, AND AHEAD ONLY PAST 5 CM (#736 stage 2 round 2): carried, a label read 0.45-0.47
   ahead asked back steps of 3-5 cm that read 'too short', then fell; an ask ahead of 4 cm went 8. A stub that
@@ -1533,6 +1709,84 @@ def test_at_a_label_no_step_back_and_no_small_step_ahead():
     assert all(abs(a.get("ahead", 0)) < 1e-9 for a in steps), (far, steps)
 
 
+
+
+@pytest.mark.parametrize("job", ["table", "shelf", "lid"])
+def test_a_filmstrip_of_a_check_that_walks_in_is_of_its_work(job, monkeypatch, tmp_path):
+  """⚠ THE STRIP LOOKS AT THE WORK, AND ITS TILES BEGIN THERE (#837): taken off the walk's start, its camera stood
+  metres short of the prop and the walk used up the tiles."""
+  from types import SimpleNamespace
+  monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+  import hands_check as script
+  from pluggybot.evaluation import counter as ct
+  model = mujoco.MjModel.from_xml_string("<mujoco/>")
+  data, shots, out_file = mujoco.MjData(model), [], tmp_path / "strip.png"
+  start = hc.start_of(job, 0) or ct.set_out(0).start
+  world = SimpleNamespace(model=model, data=data, start=start, close=lambda: None,
+                          body=SimpleNamespace(step_hooks=[], sighting=lambda: None, reach=SimpleNamespace(report={})))
+
+  class Renderer:
+    def __init__(self, *a):
+      pass
+
+    def update_scene(self, d, cam):
+      shots.append((float(d.time), tuple(cam.lookat[:2])))
+
+    def render(self):
+      return np.zeros((300, 400, 3), np.uint8)
+
+    def close(self):
+      pass
+
+  def skill(job_, out, k):  # a walk of 100 s, then 30 s of work
+    def routine(body):
+      if job_ in hc.WALKS_IN:
+        yield from range(100)
+        out["walkIn"] = {"ok": True}
+      yield from range(30)
+    return routine
+
+  def attempt_in(world_, skill_, budget_s=None):
+    for _ in skill_(world_.body):
+      data.time += 1.0
+      for hook in list(world_.body.step_hooks):
+        hook()
+    return {"holdS": 5.0, "verdict": {"ok": True}}
+
+  monkeypatch.setattr(script.at, "set_out", lambda *a, **kw: world)
+  monkeypatch.setattr(script.at, "attempt_in", attempt_in)
+  monkeypatch.setattr(script.mujoco, "Renderer", Renderer)
+  monkeypatch.setattr(script, "_skill", skill)
+  monkeypatch.setattr(script, "show", lambda row: "")
+  script.strip(job, 0, out=str(out_file))
+  walked = 100.0 if job in hc.WALKS_IN else 0.0
+  every = script.EVERY_JOB_S.get(job, script.EVERY_S)
+  begun = [t for t, _ in shots if t > walked]
+  if walked:  # ...the first picture, at the walk's start, is no tile of the strip's
+    assert shots[0][0] == 0.0 and begun[0] == walked + 1.0
+    assert begun[1] == begun[0] + every
+  else:
+    assert begun[0] == every
+  own = {"table": ct.table_set_out, "shelf": ct.stock_set_out, "lid": ct.set_out}[job](0).start
+  x, y, _ = script.PROPS[job](0)
+  assert all(at == pytest.approx((0.6 * x + 0.4 * own[0], 0.6 * y + 0.4 * own[1])) for _, at in shots)
+  assert out_file.exists()
+
+
+def test_a_check_that_walks_in_is_never_cut_inside_its_programs_own_budget(monkeypatch):
+  """⚠ A CHECK'S LIMIT HOLDS ITS WALK AND ITS PROGRAM'S WHOLE BUDGET (#837's review): the drawer's walk in ran
+  inside 67.6 s, its program's own 60 s among them, so a slow walk cut a program still trying the grip. The
+  practice's limit, which its job text states, stays."""
+  from pluggybot.evaluation import attempts as at
+  flown = {}
+  monkeypatch.setattr(at, "attempt", lambda task, skill, n, budget_s=None, **kw: flown.update(
+    {task.grader: task.limit_s if budget_s is None else budget_s}) or {})
+  for job in hc.WALKS_IN:
+    hc.fly(job, 0)
+    program = lang.compile_procedure(hc.walk_in(job).program, st.hand_facts())
+    assert flown[job] >= program.budget_s + 10.0, job
+  drawer_ = at.Task(chest=0, body="humanoid", mount="counter", grader="drawer")
+  assert drawer_.limit_s == at.LIMIT_S[("humanoid", "counter")] < flown["drawer"]
 
 
 def test_the_walk_to_the_shelf_never_ends_at_a_look_that_misses():

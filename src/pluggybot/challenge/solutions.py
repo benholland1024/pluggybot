@@ -27,6 +27,13 @@ prompt is the prompt handing over the answer.
 #: the last 30 cm (a step after a turn falls a tenth short; a short one
 #: overshoots by up to 3.6 cm). Then the check's own procedure
 #: (`evaluation.hands_check.JOBS`; the drawer's is `DRAWER_JOB`).
+#: ⚠ ITS ONE TURN IS LOOKED AT AGAIN where that first look's slant is past 0.25
+#: rad (14.3 deg), twice at most, from where it stands: 20 px across, a tag's
+#: picture fits two facings, and a mirrored one stepped the robot 0.28-0.46 m
+#: aside (4 flights of 152 lost; the 146 looks read right stood within 10.8
+#: deg; SimNotes, "A tag read in the mirror"). ⚠ Its two limits: a first look
+#: truly slanted past the line gives a mirror two more chances to be taken, and
+#: where neither repeat reads, the first look is kept, taken before the bows.
 APPROACH = '''def to_%(prop)s():
   budget(steps=16, seconds=900)
   find(%(beside)d, %(ax)g, %(ay)g, 600)
@@ -35,14 +42,22 @@ APPROACH = '''def to_%(prop)s():
   drive_to(read("find.x") + 1.3 * cos(f) - 0.2 * sin(f), read("find.y") + 1.3 * sin(f) + 0.2 * cos(f), 180)
   face(f + 3.14159 - 6.28318 * (f > 0))
   spot(%(handle)d)
+  u = read("spot.x")
+  v = read("spot.y")
   a = atan2(read("spot.ny"), read("spot.nx"))
-  while a > 0.79:
-    a = a - 1.571
-  while a < -0.79:
-    a = a + 1.571
+  for k in range(3):
+    while a > 0.79:
+      a = a - 1.571
+    while a < -0.79:
+      a = a + 1.571
+    if (k < 2) * (a * a > 0.0625) > 0:
+      if spot(%(handle)d):
+        u = read("spot.x")
+        v = read("spot.y")
+        a = atan2(read("spot.ny"), read("spot.nx"))
   t = a + %(stance)g
-  x = read("spot.x") * cos(t) + read("spot.y") * sin(t)
-  y = read("spot.y") * cos(t) - read("spot.x") * sin(t)
+  x = u * cos(t) + v * sin(t)
+  y = v * cos(t) - u * sin(t)
   if not step(x - %(ahead)g - 0.3, y - %(left)g, t):
     pass
   spot(%(handle)d)
@@ -99,10 +114,39 @@ DRAWER_JOB = '''def open_drawer():
 '''
 
 
+#: THE FEET SQUARED AFTER A WALK'S ONE `face` (#837, by camera; SimNotes, "A
+#: step's look after `face`"): `face` closes on the pelvis and leaves the feet
+#: 3-12 deg right of its target, so the walk turns them by that target less
+#: `stance.heading`, the short way round: once always, again while over 2 deg
+#: off (`d * d`, rad), three turns at most; one that does not go is no end. ⚠
+#: By job (`_squared`), never in a walk's shared text nor in the verb: every
+#: `face` squared, the far shelf passed 7 of 20 by camera for 17.
+SQUARE = '''  for k in range(3):
+    d = %s - read("stance.heading")
+    d = atan2(sin(d), cos(d))
+    if k < 1 or d * d > 0.0012:
+      if not step(0, 0, d):
+        pass
+'''
+
+
+def _squared(walk: str) -> str:
+  """A walk whose one `face` is followed by its feet squared to it (`SQUARE`)."""
+  lines = [line for line in walk.splitlines() if line.startswith("  face(")]
+  assert len(lines) == 1 and lines[0].endswith(")"), lines
+  return walk.replace(lines[0] + "\n", lines[0] + "\n" + SQUARE % lines[0][len("  face("):-1])
+
+
+#: The hand jobs whose walk squares its feet (`_squared`): the door's, the
+#: cube's and the chest's are `APPROACH` as it stands.
+SQUARED = ("drawer",)
+
+
 def _hands_job(check: str, prop: str) -> tuple[str, str]:
   """A hand job's reference: the walk to its prop (`APPROACH`), searching
   round the address its offer gives (`home.places.area`), then its check's
-  procedure (`evaluation.hands_check.JOBS`) -- the drawer's `DRAWER_JOB`."""
+  procedure (`evaluation.hands_check.JOBS`) -- the drawer's `DRAWER_JOB`,
+  its walk's feet squared (`SQUARED`)."""
   from pluggybot.evaluation import hands_check
   from pluggybot.home import places as addresses
   from pluggybot.home import storeroom
@@ -113,10 +157,11 @@ def _hands_job(check: str, prop: str) -> tuple[str, str]:
   i = storeroom.PROPS.index(prop)
   beside = storeroom.PROPS[i + 1 if i + 1 < len(storeroom.PROPS) else i - 1]
   address = addresses.area(prop)["address"]
-  return (APPROACH % {"prop": prop, "row": storeroom.TAGS[prop],
-                      "beside": storeroom.TAGS[beside], "handle": handle,
-                      "ax": address["x"], "ay": address["y"],
-                      "ahead": ahead, "left": left, "stance": STANCE[prop]},
+  walk = APPROACH % {"prop": prop, "row": storeroom.TAGS[prop],
+                     "beside": storeroom.TAGS[beside], "handle": handle,
+                     "ax": address["x"], "ay": address["y"],
+                     "ahead": ahead, "left": left, "stance": STANCE[prop]}
+  return (_squared(walk) if prop in SQUARED else walk,
           DRAWER_JOB if prop == "drawer" else hands_check.JOBS[check])
 
 
@@ -209,7 +254,9 @@ TABLE_LAY_STEP = ("  a = 0.15\n", "  a = m + 0.155\n")
 
 def _table_job() -> tuple[str, str]:
   """The table job's reference: the walk to its place (`TABLE_APPROACH`),
-  searching round the address its offer gives, then the table check's own
+  searching round the address its offer gives, its feet squared after its
+  `face` (`_squared`; the pass's, the shelf's and the clear's walks there,
+  off the same text, are not), then the table check's own
   procedure (`hands_check.TABLE`)."""
   from pluggybot.activity import dishware as dw
   from pluggybot.evaluation import counter as ct
@@ -221,9 +268,10 @@ def _table_job() -> tuple[str, str]:
   # and the look from 0.3 m further out
   ahead = ct.CARD_IN + ct.TABLE_GAP - dw.CARD[1] - dw.FILM
   assert hands_check.TABLE.count(TABLE_LAY_STEP[0]) == 1
-  return (TABLE_APPROACH % {"ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4),
-                            "back": round(ahead + 0.3, 4), "wider": WIDER, "nearer": NEARER,
-                            "facing": FACING},
+  walk = TABLE_APPROACH % {"ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4),
+                           "back": round(ahead + 0.3, 4), "wider": WIDER, "nearer": NEARER,
+                           "facing": FACING}
+  return (_squared(walk),
           hands_check.TABLE.replace(*TABLE_LAY_STEP))
 
 
@@ -1162,6 +1210,21 @@ def square():
 #: How far out of the shelf's front the walk stops, m: half a metre further
 #: out than the check's start, in the aisle (1.68 m wide) clear of the cart.
 STOCK_OUT = 1.0
+#: ...and its FIRST step in ASKED ONCE MORE where it did not go and its legs
+#: counted under 5 cm (#837): with no LIDAR the robot still leaning off its
+#: turn has that step refused by its look at the floor (11 of 20 flights by
+#: camera, at 0 cm each; the LIDAR's 20 all stepped), and went on from 0.2 m
+#: too far out. ⚠ The ask is tested before the count is read: a step past the
+#: 0.5 m one may be asked is refused with no reading, which would end the run.
+#: ⚠ This job's alone: the far shelf's walk is made from `STOCK_APPROACH`.
+STOCK_AGAIN = ("""  if not step(read("spot.x") - 0.62, read("spot.y") - 0.21): pass
+""", """  x = read("spot.x") - 0.62; y = read("spot.y") - 0.21
+  if not step(x, y):
+    w = 1
+    if x * x < 0.25 and y * y < 0.25: w = read("step.dx") * read("step.dx") + read("step.dy") * read("step.dy")
+    if w < 0.0025:
+      if not step(x, y): pass
+""")
 
 
 def _stock_job() -> tuple[str, str]:
@@ -1174,7 +1237,8 @@ def _stock_job() -> tuple[str, str]:
   address = addresses.area(store.SHELF)["address"]
   _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
   x, y = store.to_world(store.CART_AT, STOCK_OUT)
-  return (STOCK_APPROACH % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
+  assert STOCK_APPROACH.count(STOCK_AGAIN[0]) == 1
+  return (STOCK_APPROACH.replace(*STOCK_AGAIN) % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
                             "dy": round(y - ty, 4), "facing": round(store.facing_in(), 4) + 0.0},
           hands_check.SHELF)
 
@@ -1227,13 +1291,54 @@ FAR_FRAME_UP = 0.025
 #: 0.225 m left, sits 33.5 deg off the head's facing, at the colour picture's 34
 #: deg edge -- a step that went long put it out, `near` stepped across, read it,
 #: stepped back and lost it again, and its closing `spot` ended the run (R5, and
-#: R1's frames). A label (`near`'s `w` 0.5) still steps sideways.
+#: R1's frames).
 FAR_UNREAD_BACK = 0.08
-#: How far left of #736's aim each product is set down, m (the frame, the
-#: candle): the drift along the board measured over R2-R5's set-downs, its
-#: right positive as one faces the shelf -- the frame +1.13 cm (sd 1.77, 184),
-#: the candle +0.60 (sd 1.50, 200) -- every set-down that missed its label's 4
-#: cm but one missed to the right.
+#: How far AHEAD a set-down steps where `near` cannot read its label (its `w`
+#: 0.5), m (#837): #736's 0.08 m to the left left it unread, 4 of the 13 far
+#: flights that failed by camera with every `face` squared. ⚠ Only until the
+#: trip has read it (`near`'s `o` 0): from 0.5 m on, a miss would walk the
+#: carried piece at the shelf unread, and steps left as #736's does.
+FAR_LABEL_AHEAD = 0.12
+#: The piece out over its board, the hand goes to where the label's whole place
+#: (`x + q` ahead, `ly` left as last looked at) lies by the way the feet have
+#: turned since (`stance.heading`; #837), the first aim's fixed shifts left
+#: out: the reach and the carry turn them up to 6 deg, 1 cm along the board a
+#: degree. Twice at most, 0.5 cm the least; ⚠ ahead too, from the place ASKED:
+#: turned sideways alone, off the hand's read place, 2 frames of 5 flights
+#: stood 10.5 cm behind the edge (the line 10). ⚠ No floor at the first reach's
+#: 0.19 m left on a lower board: a first reach planned nearer is what was
+#: refused, this hand is already over the board, and a floor would leave its
+#: piece off its label. No wrap: the job faces its shelf along the map's 0.
+#: ⚠ The height ASKED too (`z`): a loaded hand ends 1.2-2.5 cm under it, and
+#: from the height it read it sank again each time, the piece on its board or
+#: within 0.5 cm of it before the press down in 6 set-downs of 8.
+#: ⚠ No force stops it, as none stops any carry: its hand is a spring, 7-11 N
+#: across the board and 13-15 down a cm short of the place asked (computed off
+#: the robot's model), at most 6.3 cm asked in 30, 10.8 N met in 2 flights.
+FAR_TURNED = '''  for j in range(2):
+    d=read("stance.heading")-hd
+    u=(x+q)*cos(d)+ly*sin(d)-q;v=ly*cos(d)-(x+q)*sin(d)-r
+    c=u-read("left.x");s=v-read("left.y")
+    if c*c+s*s>0.000025:
+      if not move_hand("left",u,v,z):pass
+'''
+#: The candle in hand, a step back off the cart before the drive with it, m
+#: (#837): picked with the left foot straight ahead of the cart's leg 3, the
+#: toe 0-4 cm short of it, a turn on the spot there for the drive swept the
+#: foot into the leg (5 of 20 LIDAR flights). ⚠ Refused, the drive goes as it
+#: did; ⚠ the candle's alone: the frame's moves every flight from its pick on.
+FAR_OFF_CART = 0.15
+#: How far ahead of its feet the candle's tag stands at its pick, m (#837;
+#: #736's 0.34): from there the last step in set the left toe down on the
+#: cart's leg 3 (3 of 40 flights). ⚠ Under `near`'s 0.4, or it is looked at as a
+#: label is.
+FAR_CANDLE_AHEAD = 0.36
+#: How far left of #736's aim each product is first carried in, m (the frame,
+#: the candle; `FAR_TURNED` then takes its hand to the label itself, so these
+#: stand only where that move does not go): the drift along the board measured
+#: over R2-R5's set-downs, its right positive as one faces the shelf -- the
+#: frame +1.13 cm (sd 1.77, 184), the candle +0.60 (sd 1.50, 200) -- every
+#: set-down that missed its label's 4 cm but one missed to the right.
 FAR_ALONG = (0.011, 0.006)
 #: Where the carried walk goes first, m west of the staff door's middle: past
 #: the door it turned into the aisle round the shelf's north-west corner, the
@@ -1299,11 +1404,25 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
              "  if not face(%(east)g):pass\n")
+  # ...the candle picked from further off the cart (`near` of 0 for the frame)
+  one = _rep(one, "near(t,0.34*i,", f"near(t,{FAR_CANDLE_AHEAD:g}*i,")
+  # ...the candle carried back off the cart before the drive turns with it
+  one = _rep(one, "  tz=0.035*(lab>81)\n",
+             f"  if i>0:\n    if not step(-{FAR_OFF_CART:g},0):pass\n  tz=0.035*(lab>81)\n")
+  # ...its label not read yet on this trip (`near`'s `o`, `FAR_LABEL_AHEAD`)
+  one = _rep(one, "  if not face(%(east)g):pass\n  near(tl,0.5,0.23-tz,0.08)\n",
+             "  if not face(%(east)g):pass\n  near(tl,0.5,0.23-tz,0)\n")
+  # ...the hand's place on the board made good for the feet's turn (`FAR_TURNED`)
+  one = _rep(one, '  if not reach("left",x-0.17-', '  hd=read("stance.heading")\n  if not reach("left",x-0.17-')
+  one = _rep(one, '  pull("left",0,0,-1,6,0.1,give=0)\n', FAR_TURNED + '  pull("left",0,0,-1,6,0.1,give=0)\n')
   one = one[:one.index("  if i==0:\n    a=0\n")]
   near = shelf[shelf.index("def near(t,w,yt,o):"):]
-  # ...a pick's tag unread steps back, never across (a label's steps across)
-  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  # ...a pick's tag unread steps back, never across; a label's ahead until it is read
+  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b={FAR_LABEL_AHEAD:g}*(w>0.4)*(o<0.01)"
+              f"-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  near = _rep(near, ";q=0\n", ";q=0;o=0.08\n")
   side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
+  side = _rep(side, *reversed(hands_check.SIDE_BACK))  # ...flown without the step back
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
   # ...its budget #736's and the second find's patience
   walk = _rep(walk, "  budget(steps=30, seconds=900)\n", "  budget(steps=30, seconds=1200)\n")
@@ -1919,6 +2038,10 @@ def _clear_approach() -> str:
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
 #: for its swing against one 25 s old -- the job's minutes carry those 108 s.
+#: ⚠ THE SECOND PLATE AND THE CUP ARE TAKEN FROM 9.5 AND 4.5 CM TO THEIR LEFT,
+#: a step's `STEP_LOW_M` off the bin at every draw (`test_solutions`): from 5
+#: and 0 cm the stands lay 0.16-0.21 m off its wall, and a leg touched it in
+#: 9 of 20 flights (SimNotes, "The clear's stands off the bin").
 #: ⚠ A CAN'S DESCENT REFUSED IS TAKEN AGAIN FROM A STEP 7 CM RIGHT
 #: (`trash`): with the can 0.31-0.35 m right of the stance the arm reached
 #: no further down from any posture held, and a retry there failed alike.
@@ -2257,20 +2380,20 @@ CLEAR_RUN = '''def clear_table():
     else:
       withdraw("left")
   if q * (read("left.held") < 0.5) > 0:
-    at(-0.05 - qy, f)
+    at(-0.095 - qy, f)
     wait(36)
     take(0, qx, qy, 0, f2)
     if read("left.held") > 0.5:
-      carry(-0.05 - qy - 0.08 + ty)
+      carry(-0.095 - qy - 0.08 + ty)
       put(3, 0.03, -0.03, tx, ty, f)
     else:
       withdraw("left")
   if read("left.held") < 0.5:
-    at(-uy, f)
+    at(-0.045 - uy, f)
     wait(36)
     take(2, ux, uy, uz - 0.015, f)
     if read("left.held") > 0.5:
-      carry(-uy - 0.08 + ty)
+      carry(-0.045 - uy - 0.08 + ty)
       put(2, -0.10, 0.075, tx, ty, f)
     else:
       withdraw("left")
