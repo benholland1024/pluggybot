@@ -48,6 +48,7 @@ import mujoco
 import numpy as np
 
 from pluggybot import tick
+from pluggybot.perception.depth import PART, Unit
 from pluggybot.robot import FIRST, RobotHandle
 from pluggybot.tick import Routine
 
@@ -197,6 +198,10 @@ class Body(abc.ABC):
   #: save of one met by the other comes back as a changed world does
   #: (`continuation.restore`).
   sensors: str
+  #: Its D435's error (`perception.depth.Unit`, #837): the part as built, or
+  #: what it was built with. A save met by another unit comes back as one of
+  #: other senses does (`continuation.restore`).
+  d435: Unit
 
   @property
   @abc.abstractmethod
@@ -1182,6 +1187,7 @@ class StubBody(Body):
   level_tilt_rad = math.radians(1.5)
   #: (a test sets the stack whose save it reads)
   sensors = "lidar"
+  d435 = PART
   posture = "standing"
   rights_itself = False
   falls = 0

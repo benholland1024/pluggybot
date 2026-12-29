@@ -463,7 +463,10 @@ name you change, and read the rules it finds.
   `home_humanoid` keeps the clock, the deaths and the jobs as a changed world
   does, never the bodies or maps, and the pack at the SHARE it was saved at
   (`capacityWh`; a save without it is on the quadruped's served pack; the
-  same body on another pack keeps its Wh), History saying `BODY_CHANGED`.
+  same body on another pack keeps its Wh), History saying `BODY_CHANGED`. ⚠ So
+  does a robot of other SENSES or with another D435 unit (#837;
+  `Body.sensors`, `Body.d435`, `SENSES_CHANGED`: the map and the depth bias
+  its walls taught are that unit's; a save naming no unit is the part's).
   Three refusals, said in History: a changed GEOMETRY (`fingerprint`) keeps
   the clock, packs, deaths and jobs but not the bodies or maps, and so does a
   save of another `MAP_EPOCH` (bumped when the kept maps are found laid wrong
@@ -691,7 +694,10 @@ name you change, and read the rules it finds.
   `humanoid`, the one body; the site's compose names it), `PLUGGY_SENSORS` /
   `PLUGGY_HEAD` (#837; unset → the LIDAR's stack on the LIDAR's head, the
   header saying nothing; a camera head alone flies on its cameras; a camera
-  head fed by the LIDAR or an unknown name REFUSES to start), `PLUGGY_ROBOT_NAME`
+  head fed by the LIDAR or an unknown name REFUSES to start), `PLUGGY_D435`
+  (the depth cameras' error: unset → the part as built, the header saying
+  nothing; `datasheet` / `datasheet-` under the cameras' senses; any other name,
+  or either on the LIDAR's senses, REFUSES to start), `PLUGGY_ROBOT_NAME`
   (unset → `"Pluggy"`), `PLUGGY_NEAR_FIELD` (unset → on), `PLUGGY_LOOK` (unset
   → on), `PLUGGY_CONSTITUTION` / `PLUGGY_CONSTITUTION_2` (an unknown name
   REFUSES to start), `PLUGGY_PAIR` / `PLUGGY_ERRAND_2` / `PLUGGY_ROBOT_NAME_2`,

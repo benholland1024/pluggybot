@@ -231,10 +231,23 @@ LIDAR's head, as served; a camera head named alone flies on its cameras,
 the cameras' senses alone keep the LIDAR's head, and a camera head fed by
 the LIDAR or a name nobody built is refused at start. The header's `build`
 says `sensors` and `head` only off the LIDAR's, and under the camera head
-the stream names that head's scene (`home_humanoid_cameras_pair`), which
-the site does not vendor yet. A save of the other stack restores as a
+the stream names that head's scene (`home_humanoid_cameras_pair`, a fixture
+in `protocol/`), which the site draws only from a copy of its own. A save of the other stack restores as a
 changed world does (`continuation.SENSES_CHANGED`); one of the other head,
 by its fingerprint.
+
+The error their depth cameras are simulated with is `$PLUGGY_D435` (`--d435`,
+#837): unset, the part as built, as served; `datasheet`, our setting off the
+D435's datasheet, the first robot's camera reading long and the second's
+short; `datasheet-`, the reverse. An instrument's preset is refused at start,
+and so is either datasheet name on the LIDAR's senses (going back to the
+LIDAR takes `$PLUGGY_D435` out with the other two, or the sim does not
+start). The header's `build`
+says `d435` only off the part. A save names each robot's unit where it is not
+the part's, and one met by another unit restores as a save of other senses
+does (`SENSES_CHANGED` again): the depth bias a robot learnt from the walls is
+that unit's, and `datasheet` changed to `datasheet-` would start it with the
+wrong sign, held as sure.
 
 ## A restart is a continuation (issue #345)
 

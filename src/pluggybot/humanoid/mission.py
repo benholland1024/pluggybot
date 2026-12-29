@@ -1200,8 +1200,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: as served, or an instrument's key for a flight.
     self.noise = Noise(handle, noise)
     #: Its D435's error (`perception.depth.Unit`; a preset names each
-    #: robot's, `Units.of`): the part as built unless an instrument names
-    #: one. Every depth camera the body builds takes it.
+    #: robot's, `Units.of`): the part as built unless an instrument, or
+    #: `serve.py --d435`, names one. Every depth camera the body builds takes it.
     self.d435 = (depth.PART if d435 is None else
                  d435.of(handle) if isinstance(d435, depth.Units) else d435)
     root = model.body(handle.root).id

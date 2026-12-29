@@ -941,26 +941,32 @@ def test_the_pair_recording_gives_every_robot_the_same_shape():
     assert e["phase"] in ENCOUNTER_PHASES and set(e["robots"]) == set(roots)
 
 
+@pytest.mark.parametrize("head", ["lidar", "cameras"])
 @pytest.mark.parametrize("pair", [False, True], ids=["home_humanoid", "home_humanoid_pair"])
-def test_the_humanoid_scene_fixtures_are_current(pair):
+def test_the_humanoid_scene_fixtures_are_current(pair, head):
   """The house with the humanoids in it (issue #559): the pair the world
   serves from stage 4, its station on the living room's wall and the
   storeroom's counter with its props, built from the world's spec as the
   sim builds it. Stale on any change to the house, the body, the station or
-  the counter."""
+  the counter. The camera head's (#837) is a world of its own by name, its
+  robots wearing two cameras where the LIDAR stood."""
   from pluggybot.lifecycle import HUMANOID_HOME, world_config
   from pluggybot.robot import SECOND, pair_model_name, world_spec
+  from pluggybot.telemetry.scene import head_model_name
   cfg = world_config(HUMANOID_HOME)
-  name = pair_model_name(cfg["model_name"]) if pair else cfg["model_name"]
+  name = head_model_name(cfg["model_name"], head)
+  name = pair_model_name(name) if pair else name
   scene = json.loads((PROTOCOL / f"scene.{name}.json").read_text())
   assert scene["protocolVersion"] == PROTOCOL_VERSION and scene["model"] == name
-  model = world_spec(cfg["model"], second_at=cfg["start2"][:2] if pair else None).compile()
+  model = world_spec(cfg["model"], second_at=cfg["start2"][:2] if pair else None,
+                     head=head).compile()
   meta = json.loads(Path(cfg["meta"]).read_text())
-  flag = " --pair" if pair else ""
+  flag = (" --pair" if pair else "") + ("" if head == "lidar" else f" --head {head}")
   assert scene == scene_dict(model, name, meta=meta), \
     f"stale fixture: uv run python -m pluggybot.telemetry.scene --world {HUMANOID_HOME}{flag}"
   owners = {b["name"]: b["robot"] for b in scene["bodies"]}
   assert "left_shank" in owners and "FL_thigh" not in owners and "dock" not in owners
+  assert ("lidar_mount" in owners) == (head == "lidar")
   assert owners["station"] is None and owners["station_plug"] is None
   if pair:
     assert [n for n, o in owners.items() if o == SECOND.root] == \
