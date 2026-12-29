@@ -210,8 +210,9 @@ TRUNK_HELD_RAD, TRUNK_HELD_S = 0.15, 10.0
 #: job's answer to a short `move_hand` was a pull further out, and it fell.
 TOES_ROOM_M = 0.045
 #: ...on its way back in, decided once as a leg of the move begins: a carry
-#: whose goal is this much nearer the body than the hand reads, m; a pull whose
-#: way goes in along the hand's bearing by this share.
+#: whose end is this much nearer the body than the hand was as it was asked, m,
+#: on a leg that takes it no further out (by as much, off the nearest a leg of it
+#: has begun); a pull whose way goes in along the hand's bearing by this share.
 INWARD_M, INWARD_SHARE = 0.01, 0.3
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
@@ -2669,7 +2670,12 @@ class Reach:
       if st.get("pull") is not None:
         st["inward"] = float(st["pull"]["way"][:2] @ at) < -INWARD_SHARE * far
       else:
-        st["inward"] = float(np.linalg.norm(self.goal[side].pos[:2])) < far - INWARD_M
+        # ...a path by its END, on a leg that goes no further out: on its present
+        # point alone, one up and then in was ended on the way up
+        end = st["ways"][-1][0] if st.get("ways") else self.goal[side].pos
+        near = st["near"] = min(st.get("near", far), far)
+        st["inward"] = (math.hypot(*end[:2]) < math.hypot(*st["start"][:2]) - INWARD_M
+                        and math.hypot(*self.goal[side].pos[:2]) <= near + INWARD_M)
     return st["inward"]
 
   def _on_toes(self, dt: float) -> None:

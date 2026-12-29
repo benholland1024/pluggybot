@@ -139,6 +139,31 @@ def test_a_way_in_begins_a_centimetre_nearer_the_body():
     assert _ends(r) == (pytest.approx(RUN_S) if ends else None)
 
 
+UP = np.array([0.0, 0.0, 1.0])
+
+
+@pytest.mark.parametrize("points, end, legs", [
+  ([H + 0.10 * UP], H + 0.10 * UP + 0.25 * IN, None),     # up, then in
+  ([H - 0.10 * IN], H + 0.25 * IN, 1),                    # out, then in
+  ([H + 0.20 * IN], H + 0.10 * IN, 2),                    # in, then out, its end nearer
+  ([H + 0.10 * UP], H + 0.10 * UP, 1),                    # up, and no nearer
+  ([H - 0.008 * IN, H - 0.016 * IN], H + 0.25 * IN, 2),   # out a little at a time
+])
+def test_a_path_is_judged_by_its_end_and_ended_on_a_leg_further_out(points, end, legs):
+  r = _moved("carry")
+  _asked(r, end, 0.05, path=points)
+  h = _goes(r, 9.0)
+  if legs is None:
+    assert r.report["left"]["why"] == "arrived" and not r.told
+    assert np.allclose(h, end, atol=rc.ARRIVE_M)
+    return
+  assert r.report["left"]["why"] == "out of reach" and len(r.told) == 1
+  way = [H, *points, end]                             # ...the leg it ended on
+  a, b = way[legs - 1], way[legs]
+  assert np.linalg.norm(h - a) + np.linalg.norm(b - h) == pytest.approx(
+    np.linalg.norm(b - a), abs=1e-3)
+
+
 def test_a_pulls_direction_is_the_one_it_was_asked_in():
   """In by under a third of its way is not in; and read again as the hand's
   bearing turned, one asked in would have ended."""
