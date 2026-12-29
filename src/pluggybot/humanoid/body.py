@@ -1534,6 +1534,10 @@ class HumanoidBody(Body):
   def lost_grip(self) -> None:
     self.mission.seen_floor.forget()
 
+  @property
+  def half_turns(self) -> dict[str, int]:
+    return dict(self.reach.halves)
+
   def grip_gap(self, side) -> float:
     return self.reach.grippers[side].read()[0]
 

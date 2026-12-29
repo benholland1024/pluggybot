@@ -1071,6 +1071,9 @@ class Body(abc.ABC):
   #: off the posture its legs hold and off upright both, by its IMU, or its
   #: pelvis sunk (`humanoid.getup`), each the moment its get-up takes over.
   falls: int
+  #: How often a procedure's hand took, kept or swapped a grip half a turn round
+  #: from the one asked (#837, `humanoid.reach.HALVES`): a record, for rows.
+  half_turns: dict[str, int]
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
@@ -1191,6 +1194,7 @@ class StubBody(Body):
   posture = "standing"
   rights_itself = False
   falls = 0
+  half_turns: dict[str, int] = {}
   #: (no legs: its feet read as reckoned -- a test sets a count)
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)
