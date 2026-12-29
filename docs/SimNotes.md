@@ -18855,6 +18855,11 @@ up in all six; no job passed in any of them.
   would run to its 3 s bound and open the jaws on what it carries.
 - **A hand held where its move ended still counts** while it presses: a verb at
   its limit leaves its posture coming, and walked on, that is the fall again.
-  The hand is commanded where it is as the move ends, so its push fades.
+  Most ends command the hand where it is, and its push fades; one that ends
+  "held back" goes on pressing toward its goal, and holds the trunk until that
+  hand moves again or a walk takes it over. Another hand's reach then waits
+  for its posture to its own limit.
+- **Its posture is not trimmed while it stands** (`Reach._trim`): asked a
+  little more with nothing following, one that had come read as still coming.
 - **It never decides a verb's answer, but it can change which it is:** a verb
   takes longer, and meets its own limit.

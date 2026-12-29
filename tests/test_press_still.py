@@ -193,6 +193,23 @@ def test_a_trunk_held_still_has_not_come_to_its_posture(reach, monkeypatch):
   assert reach.stand.settled and reach._ramps_done()
 
 
+def test_a_posture_that_has_come_is_not_trimmed_while_the_trunk_is_held_still(reach, monkeypatch):
+  """`_trim` asked on for the sag a push leaves with the ramps at none, and a
+  trunk already in its posture read as one still coming (the review)."""
+  reach.hold_posture(0.0, 0.0)
+  reach.stand.posture[:] = reach.stand.goal
+  monkeypatch.setattr(reach, "trim", np.zeros(2))
+  monkeypatch.setattr(reach, "posture_now", lambda: (0.0, -0.03, 0.0))
+  reach.put("hold")
+  assert reach.read(25.0) == 0.0
+  for _ in range(100 * TICKS):
+    reach._trim(DT)
+  assert reach.stand.settled and reach._ramps_done() and not reach.trim.any()
+  assert reach.read(0.0) == 1.0
+  reach._trim(DT)
+  assert reach.trim[1] > 0.0
+
+
 # ---- how it ends ---------------------------------------------------------------------------------
 
 

@@ -4159,9 +4159,11 @@ class Reach:
     `settled` reads), taken up again a second or two after the hand-back.
     Trimmed only while the standing policy steps, our table's reference
     laid 20 of 32 from the tour where it lays 27 (#668): every hand job is
-    measured on it as it is."""
+    measured on it as it is. ⚠ Never while the trunk is held still for a hand
+    that presses (`pressing`): asked on with nothing following, a posture that
+    had come read as one still coming, and was walked on once the hand let go."""
     have = self.posture_now()[:2]
-    if self.stand.settled:
+    if self.stand.settled and not self.pressing:
       trim = np.clip(self.trim + TRIM_RATE * (self.posture[:2] - have) * dt,
                      -np.array(TRIM_MAX), TRIM_MAX)
       asked = self.posture[:2] + trim
