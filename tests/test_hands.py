@@ -2041,6 +2041,30 @@ def test_a_far_hand_holds_once_it_comes_in_or_where_it_presses_on_nothing():
   assert r.phase["left"] == "hold" and r.stopped["left"] is None
 
 
+@pytest.mark.parametrize("last, before, phase", [
+  (11.0, 26.0, "blocked"),    # a dip on its last tick is no hand come free
+  (26.0, 11.0, "hold")])      # ...nor a spike there a push
+def test_a_far_hands_load_is_judged_over_its_wait_never_on_one_tick(last, before, phase):
+  r, rc, _ = _arrived(0.09, before)
+  r._pushes["left"] = (40, 40, 60.0) if phase == "hold" else (0, 40, 0.0)   # an earlier run's
+  for _ in range(round(rc.FAR_S / 0.01) - 1):
+    r._update(0.01)
+  r.force["left"] = r.force["left"] * last / before
+  r._feel = lambda: None
+  r._update(0.01)
+  assert r.phase["left"] == phase
+  if phase == "blocked":
+    assert r.stopped["left"] == {"by": "pushed", "n": 26.0}, "the hardest it read, as a push's stop says"
+
+
+def test_a_far_hands_load_read_with_the_bodys_balance_open_is_none():
+  r, rc, _ = _arrived(0.09, 26.0)
+  r.closed["left"] = False
+  for _ in range(round(rc.FAR_S / 0.01)):
+    r._update(0.01)
+  assert r.phase["left"] == "hold" and r.stopped["left"] is None
+
+
 def test_a_procedures_reach_alone_is_judged_far_and_a_restart_carries_it():
   from pluggybot.humanoid.arms import HandGoal
   r = _standing_reach()

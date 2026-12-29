@@ -3056,11 +3056,13 @@ these two; in 11 hand jobs, one of each kind, 45 of 45 ended within 3.0 cm.
 
 What is true now (`reach.FAR_M`, `FAR_S`, `Reach._far`): a procedure's reach
 whose command arrives with its hand reading over 7 cm from the place gives it
-0.3 s to come in; still that far then and its arm reading a load (20 N,
-whichever way: the two read 26 N, and hands that touched nothing 11 N at most),
-it is stopped as by a push, held where it is and eased, and says the words a
-push's stop always said. Far and reading less, it holds as before: no line
-would be true of it, and none was seen. The 7 cm sits between the 5.6 and the
+0.3 s to come in; still that far then and having read a load for at least half
+of it, never on one tick (20 N, whichever way, the whole body's balance closed,
+as it was at all 30 ticks of both set-outs: the two read 26-36 N in the 0.3 s
+after their ok, and hands that touched nothing 11 N at most), it is stopped as
+by a push, held where it is and eased, and says the words a push's stop always
+said. Far and reading less, it holds as before: no line would be true of it,
+and none was seen. The 7 cm sits between the 5.6 and the
 9.1 measured, and cannot be tight: a good grip on the cube ends 2.5-3 cm short
 with its tips on the board (above). The loop's own reaches, a charge's, are
 as they were.

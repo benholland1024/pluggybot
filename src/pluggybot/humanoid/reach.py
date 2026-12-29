@@ -107,10 +107,11 @@ BLOCKED_M, BLOCKED_N = 0.03, 30.0
 BLOCKED_S = 0.15
 #: A PROCEDURE'S REACH WHOSE COMMAND ARRIVES WITH ITS HAND, BY ITS OWN READING,
 #: OVER `FAR_M` FROM THE PLACE IS NOT THERE YET: given `FAR_S` to come in, it
-#: is stopped as by a push (`BLOCKED_N`'s words) if still that far and reading
-#: a load (`_pressed`, 20 N) then, and holds, as before, if not. Measured:
-#: jaws on a cabinet's top 9.1-9.2 cm off at 26 N, under `BLOCKED_N` but for
-#: 0.03 s; hands touching nothing read 11 N at most. ⚠ Never tighter: good
+#: is stopped as by a push (`BLOCKED_N`'s words) if still that far and read a
+#: load (`_pressed`, 20 N, the whole body's balance closed: the arm's own
+#: estimate reads high as the body moves) for at least half of it, and holds,
+#: as before, if not. Measured: jaws on a cabinet's top 9.1-9.2 cm off, over
+#: `BLOCKED_N` for 0.03 s only and at 26-36 N once the reach read ok; hands touching nothing read 11 N at most. ⚠ Never tighter: good
 #: grips end 2.5-3 cm short and hands still come in from 5.6 cm (SimNotes, "A
 #: reach that ended far from its place").
 FAR_M, FAR_S = 0.07, 0.3
@@ -4715,6 +4716,11 @@ class Reach:
         # ...nor while a hand far from its place is given its time to come in
         off = (phase != "retreat" and not waiting and not far
                and (ep > BLOCKED_M or pushed))
+        if far:
+          # ...the run of its wait, as a stop's is below: how much of it pressed
+          n_push, n_all, hardest = (0, 0, 0.0) if self.far_for[s] <= dt else self._pushes[s]
+          pressed = self.closed[s] and self._pressed(self.force[s], 0.0, 1.0)
+          self._pushes[s] = (n_push + pressed, n_all + 1, max(hardest, pushing) if pressed else hardest)
         if off:
           # ...the run behind a stop, counted afresh wherever `_off` begins again
           n_push, n_all, hardest = (0, 0, 0.0) if self._off[s] == 0.0 else self._pushes[s]
@@ -4741,8 +4747,8 @@ class Reach:
           self.phase[s], there = "blocked", False
         elif far and self.far_for[s] < FAR_S - dt / 2:
           there = False
-        elif far and self._pressed(self.force[s], 0.0, 1.0):
-          self.stopped[s], self.push_stopped[s] = {"by": "pushed", "n": pushing}, True
+        elif far and 2 * self._pushes[s][0] >= self._pushes[s][1]:
+          self.stopped[s], self.push_stopped[s] = {"by": "pushed", "n": self._pushes[s][2]}, True
           self.cmd[s] = held
           q, ep = self._eased_stop(s, seen[s][0], held)
           self.phase[s], there = "blocked", False
