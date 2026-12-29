@@ -378,17 +378,23 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   way down. ⚠ A hand at its pre-grasp waits it out (`_ramps_done`), as it does
   not #763's. ⚠ It does not free the head. Rows count it (`trunkWaited`).
 - ⚠ A procedure's move of a hand that holds nothing, a carry or a pull, ends out
-  of reach where the body stands on its toes (`reach.TOES_ROOM_M`, 4.5 cm to its
-  soles' nearest edge for 0.1 s running, `Reach._on_toes`; "An empty hand far out, over
-  the toes"), the body kept in the posture it has got to: moved on, the next
-  posture tipped it over. ⚠ Never a hand on its way back in (`_inward`: decided
-  once a leg as it begins, never off what is left of it; a path by its end; a
-  pull only while the hand is no further out than it began), one
-  that holds something, nor the loop's own moves; one straight up it ends. ⚠ Told
-  with the plain sentence alone, never another hand's hold, a load or a trunk. ⚠ The room is read with the arms
-  where their encoders have them (before `_update` poses the model at `q_cmd`).
-  ⚠ On carries alone it still fell, in the pull after. Rows count it
-  (`toesStopped`, only where it acted).
+  of reach where the body stands on its toes (`reach.TOES_ROOM_M`, 4.5 cm to the
+  nearest edge of its soles the hand is out past, for 0.1 s running,
+  `Reach._on_toes`; "An empty hand far out, over the toes"), the body kept in
+  the posture it has got to: moved on, the next posture tipped it over. ⚠ Not a
+  body near its heels while the hand presses ahead: a carry's press and a way
+  home's that tip the body away have rules of their own (#782, #818); a pull has
+  no rule for it: its asked force (20 N at most) bounds only the push along its
+  way, and #699 gives up a posture past 40 N. ⚠ Nor a body on its toes for the
+  other arm, while this hand is beside or over the soles. ⚠ Never a hand on its
+  way back in (`_inward`: decided once a leg as it begins, never off what is
+  left of it; a path by its end; a pull only while the hand is no further out
+  than it began), one that holds something, nor the loop's own moves; one
+  straight up it ends. ⚠ Told with the plain sentence alone, never another
+  hand's hold, a load or a trunk. ⚠ The room is read with the arms where their
+  encoders have them (before `_update` poses the model at `q_cmd`). ⚠ On carries
+  alone it still fell, in the pull after. Rows count it (`toesStopped`, only
+  where it acted).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans

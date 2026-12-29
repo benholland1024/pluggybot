@@ -202,10 +202,12 @@ ROOM_LEAST_N = 100.0
 #: clock stands still longer than `TRUNK_HELD_S` in one rise.
 TRUNK_HELD_RAD, TRUNK_HELD_S = 0.15, 10.0
 #: A PROCEDURE'S MOVE OF AN EMPTY HAND ENDS WHERE THE BODY STANDS ON ITS TOES
-#: -- near any edge of its soles, the toes' being the one it met -- (SimNotes,
-#: "An empty hand far out, over the toes"): its own room to its soles' nearest
-#: edge (`Reach._own_room`) under this, m, for `MEAN_S` running, unless the hand
-#: is on its way back in. An arm over the top stands the body 6-9 cm ahead of
+#: -- near any edge of its soles the hand is out past, the toes' being the one
+#: it met -- (SimNotes, "An empty hand far out, over the toes"): its own room to
+#: the nearest such edge (`Reach._own_room`) under this, m, for `MEAN_S` running,
+#: unless the hand is on its way back in. ⚠ Never an edge the hand is not past: a
+#: hand pressing ahead leans the body back over its heels, and is not too far
+#: out. An arm over the top stands the body 6-9 cm ahead of
 #: its soles' middle, their front edge 11 cm ahead, and from 4.3-4.5 cm of room
 #: the next posture tipped it over. ⚠ A pull as well as a carry: ended on
 #: carries alone, the job's answer to a short `move_hand` was a pull further
@@ -668,24 +670,42 @@ LEAN_MOST_M = 0.10
 TRUNK_INTO_M = 0.01
 
 
-def inside(points, *ats) -> list[float]:
-  """How far inside the convex hull of `points` each of `ats` is, m, (x, y)
-  in floats: to the nearest edge's line, negative past one. (Every tick of a
-  pull's: in plain floats, a quarter of numpy's time.)"""
-  def off(a, b, p) -> float:                 # ...a to b's line, left of it, times its length
-    return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+def _off(a, b, p) -> float:
+  """How far left of the line a to b `p` is, times a to b's length."""
+  return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
 
+
+def _edges(points) -> list[tuple]:
+  """The convex hull of `points`, (x, y) in floats: its edges counterclockwise,
+  each (from, to, length)."""
   def half(ps) -> list:                      # one side of the hull, counterclockwise
     h = []
     for p in ps:
-      while len(h) > 1 and off(h[-2], h[-1], p) <= 0.0:
+      while len(h) > 1 and _off(h[-2], h[-1], p) <= 0.0:
         h.pop()
       h.append(p)
     return h[:-1]
   ps = sorted(points)
   hull = half(ps) + half(ps[::-1])
-  edges = [(a, b, math.dist(a, b)) for a, b in zip(hull, hull[1:] + hull[:1])]
-  return [min(off(a, b, p) / n for a, b, n in edges) for p in ats]
+  return [(a, b, math.dist(a, b)) for a, b in zip(hull, hull[1:] + hull[:1])]
+
+
+def inside(points, *ats) -> list[float]:
+  """How far inside the convex hull of `points` each of `ats` is, m, (x, y)
+  in floats: to the nearest edge's line, negative past one. (Every tick of a
+  pull's: in plain floats, a quarter of numpy's time.)"""
+  edges = _edges(points)
+  return [min(_off(a, b, p) / n for a, b, n in edges) for p in ats]
+
+
+def toward(points, at, out) -> float:
+  """How far inside the convex hull of `points` `at` is, m, to the nearest of
+  the edges `out` lies past: inf where it lies past none, over the hull. ⚠ Not
+  the one edge the way to `out` crosses: feet a little staggered make the soles'
+  front two edges at an angle, and a body over its toes was nearest the one the
+  hand's way did not cross."""
+  return min((_off(a, b, at) / n for a, b, n in _edges(points) if _off(a, b, out) < 0.0),
+             default=math.inf)
 
 
 def turned(at: np.ndarray, speed: np.ndarray, goal: np.ndarray, dt: float,
@@ -2656,13 +2676,14 @@ class Reach:
                        (over + speed * on_for + tips / on_soles).tolist())
     return own, left
 
-  def _own_room(self) -> float:
-    """`_room`'s first number alone, its memory of the body's speed left as
-    it was: how far inside its soles' nearest edge the body stands, m. ⚠ Of the model
-    as last posed: off the senses, never with the arms where they are
-    commanded (`_update` poses it so for its solves)."""
+  def _own_room(self, side: str) -> float:
+    """How far inside its soles' edges the body stands, m, to the nearest of
+    those this hand is out past, by its senses (`toward`); `_room`'s memory of
+    the body's speed is left as it was. ⚠ Of the model as last posed: off the
+    senses, never with the arms where they are commanded (`_update` poses it so
+    for its solves)."""
     com, soles = self.self_model.balance()
-    return inside(soles[:, :2].tolist(), com[:2].tolist())[0]
+    return toward(soles[:, :2].tolist(), com[:2].tolist(), self.sensed_grip[side][:2].tolist())
 
   def _inward(self, side: str, st: dict) -> bool:
     """Whether a moved hand is on its way back in (`INWARD_M`): decided ONCE a
@@ -2689,15 +2710,16 @@ class Reach:
 
   def _on_toes(self, dt: float) -> None:
     """Each procedure's move of an empty hand: for how long running the body
-    has stood nearer an edge of its soles than `TOES_ROOM_M`, s, and its room now,
-    m, in the move's own record (`toes`), which a save carries."""
+    has stood nearer an edge of its soles that hand is out past than
+    `TOES_ROOM_M`, s, and its room to it now, m, in the move's own record
+    (`toes`), which a save carries."""
     for s in hm.SIDES:
       st = self.pulls[s]
       if self.phase[s] != "carry" or not st or not st.get("verb"):
         continue
       # ...the way first, whoever has the legs: it is decided as the leg begins
       if not self.grippers[s].held() and not self._inward(s, st) and self.standing:
-        room = self._own_room()
+        room = self._own_room(s)
         if room < TOES_ROOM_M:
           st["toes"] = [st.get("toes", (0.0, 0.0))[0] + dt, room]
           continue
