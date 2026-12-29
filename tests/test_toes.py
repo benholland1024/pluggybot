@@ -279,7 +279,7 @@ def _stood(com, hand, soles=SQUARE):
   ((-0.07, 0.0), (0.45, 0.0), 0.18),            # on its heels: not too far out
   ((-0.07, 0.0), (-0.30, 0.0), 0.04),           # ...but behind it, it is
   ((0.0, 0.11), (0.05, 0.60), 0.04),            # out to the side: that side's edge
-  ((0.0, -0.11), (0.05, 0.60), 0.26),                  # ...and never the other's
+  ((0.0, -0.11), (0.05, 0.60), 0.26),           # ...and never the other's
   ((0.07, 0.0), (0.05, 0.60), 0.15),            # ...and never the toes'
   ((0.07, 0.0), (0.30, 0.60), 0.04),            # out past both: the lesser
   ((0.07, 0.0), (0.0, 0.0), np.inf),            # over its soles: past none
