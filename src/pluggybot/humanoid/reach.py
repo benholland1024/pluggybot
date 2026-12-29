@@ -194,7 +194,12 @@ ROOM_LEAST_N = 100.0
 #: The trunk's own lag never reached 0.10 rad in a passing flight; 0.12, 0.15
 #: and 0.20 each stopped that fall. ⚠ It waits, it does not free: the head
 #: presses on what holds it. ⚠ `TRUNK_HELD_S` s of it in one rise at most, then
-#: the ramps run until they are in: the walk's hand-over waits for them.
+#: the ramps run until they are in. ⚠ A clock sized on the ramps' own time
+#: stands still while it does (a withdraw's and a look's wait, both of the
+#: walk's hand-over's, a moved hand's `POSTURE_WAIT_S`): ended on a trunk still
+#: held, the next verb began on it. So it acts only where it alone stops the
+#: ramps, never where the balance (`ROOM_LOW_M`) already has them at 0: no such
+#: clock stands still longer than `TRUNK_HELD_S` in one rise.
 TRUNK_HELD_RAD, TRUNK_HELD_S = 0.15, 10.0
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
@@ -2534,12 +2539,13 @@ class Reach:
   def _take_pace(self, dt: float) -> None:
     """`pace` for this tick: none while something holds down the trunk of a
     body coming up (`TRUNK_HELD_RAD`), else what its balance allows
-    (`_balance_pace`)."""
+    (`_balance_pace`) -- which, none already, spends none of the wait."""
     self._balance_pace(dt)
     if not self.standing or self.stand.settled:
       self._held_down = 0.0                      # ...the rise is over
     self.trunk_held = bool(
-      self.standing and self._coming_up() and self._held_down < TRUNK_HELD_S - 1e-9
+      self.pace > 0.0 and self.standing and self._coming_up()
+      and self._held_down < TRUNK_HELD_S - 1e-9
       and self.posture_now()[1] - self.held_pitch() > TRUNK_HELD_RAD)
     if self.trunk_held:
       self.pace = 0.0
@@ -2547,6 +2553,12 @@ class Reach:
       self._tell_held(dt)
     else:
       self._held_told = None
+
+  def _posture_clock(self, st: dict, dt: float) -> None:
+    """A moved hand's time for its posture to come (`POSTURE_WAIT_S`, from
+    `postured`) stands still this tick where the ramps do for a held trunk."""
+    if self.trunk_held and st.get("postured") is not None:
+      st["postured"] += dt
 
   def _coming_up(self) -> bool:
     """Whether the posture the legs are shown is on its way up to the one
@@ -4285,6 +4297,7 @@ class Reach:
       return self.cmd[side].stiffness
     # ⚠ A HAND HOLDS STILL WHILE ITS BODY TAKES A NEW POSTURE: carried on
     # meanwhile, a lid was jerked down at 1.7-2.3 rad/s and up to 81 deg
+    self._posture_clock(st, dt)
     settling = (st.get("postured") is not None and not self._posture_held()
                 and st["t"] - st["postured"] < POSTURE_WAIT_S)
     # ...a procedure's hand that holds nothing, read over `MEAN_S` as a pull's
@@ -4469,6 +4482,7 @@ class Reach:
     moved = float(np.linalg.norm(h - pv["anchor"])) > FAST_M
     if moved:
       pv["anchor"], pv["still"] = h.copy(), 0.0
+    self._posture_clock(st, dt)
     settling = (st.get("postured") is not None and not self._posture_held()
                 and st["t"] - st["postured"] < POSTURE_WAIT_S)
     # THE FORCE, CLOSED ON WHAT THE HAND FEELS (admittance): along its way the

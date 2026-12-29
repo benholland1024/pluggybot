@@ -86,8 +86,9 @@ PLANTED_S, SETTLE_MORE_S = 0.1, 1.2
 #: A posture back at the stand -- a withdraw's (`HumanoidBody.release_routine`)
 #: and a walk's hand-over's -- is waited on this long at most, s: 4.0, twice
 #: the 2.0 s the standing policy's posture takes to cross its whole range at
-#: its rates. ⚠ Unbounded, a withdraw waited 2,191 s (#668; SimNotes, "Making
-#: way, standing").
+#: its rates, the time they stand still for a held trunk not counted
+#: (`reach.TRUNK_HELD_S`). ⚠ Unbounded, a withdraw waited 2,191 s (#668;
+#: SimNotes, "Making way, standing").
 STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
                          (PITCH_RANGE[1] - PITCH_RANGE[0]) / PITCH_RATE)
 #: Its heading is held at a standstill (`imu.HeadingHold`, #593) once it has
@@ -939,15 +940,19 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         # home, after the posture's own wait below. ⚠ Never while the get-up
         # has the legs: its reach's phases unread there, a get-up past the
         # budget spent it, and the walker took the legs the step it stood
-        waist_waited = (waist_waited + self.model.opt.timestep
-                        if at_ease and self.legs != "getup" else 0.0)
+        # ...and it stands still while the ramps do for a held trunk
+        # (`reach.TRUNK_HELD_S`), as the posture's own wait below does
+        if not at_ease or self.legs == "getup":
+          waist_waited = 0.0
+        elif not self.reach.trunk_held:
+          waist_waited += self.model.opt.timestep
         if waist_waited >= STAND_BACK_S:
           break
         yield from self._booked_routine(STILL)
-      for _ in range(int(round(STAND_BACK_S / self.model.opt.timestep))):
-        # ...a fall in it is the get-up's, waited out below
-        if self.legs == "getup" or self.reach._posture_held():
-          break
+      left = int(round(STAND_BACK_S / self.model.opt.timestep))
+      # ...a fall in it is the get-up's, waited out below
+      while left > 0 and self.legs != "getup" and not self.reach._posture_held():
+        left -= not self.reach.trunk_held
         yield from self._booked_routine(STILL)
     finally:
       self.reach.keep_out = []

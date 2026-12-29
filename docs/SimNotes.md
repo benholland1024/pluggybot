@@ -16983,9 +16983,18 @@ the frame dropped later on:
 - ⚠ The wait lets go and takes hold again about every half second as the trunk
   creeps up (six waits, 3.17 s in all), so its bound, `TRUNK_HELD_S`, adds up
   over the whole rise. Begun again at each wait, it would never run out.
+- ⚠ A clock sized on the ramps' own time (2.2 s at most) stands still while
+  they do: a withdraw's wait for the stand, a look's for its bow, both of the
+  walk's hand-over's, a moved hand's for its posture. Before, the withdraw's 4 s
+  could end inside the rule's 10, and the next verb began with the head still
+  under the board. In the 0.15 rad flight above the withdraw now has about 2.2
+  of its 4 s to spare; it had about 0.8. So that no such clock can stand still
+  longer than the 10 s, the rule acts only where it alone stops the ramps, not
+  where the balance of a hand closed on something already has.
 - ⚠ A trunk that never comes free still falls. With the head kept from sliding
   out by a spring of the instrument's, the robot stood pressed for the whole 10
-  s, the ramps ran on, and it fell 0.9 s later. By one flight.
+  s, its withdraw waiting with it; the ramps then ran on toward the stand, and
+  it fell 0.6 s later, still in the withdraw. By one flight.
 - ⚠ The head still presses on the board, at about 400 N for 3 s: nothing keeps
   it from under the board in the first place. And while the ramps wait, a true
   tip forward is read a little later, the pitch held staying deeper.
