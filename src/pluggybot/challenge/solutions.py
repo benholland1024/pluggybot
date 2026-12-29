@@ -192,6 +192,8 @@ CHEST = _hands_job("lid", "chest")
 #:  - a walk's turns are counted as they went (`step.turn`, to 0.2 deg) and
 #:    one more squares it to `FACING` past the card's normal where it is 1.5
 #:    deg off.
+#: ⚠ The card's first look after the walk, missed, is taken again a step ahead
+#: (#837): a walk that ends short of its goal has the card at the picture's top.
 TABLE_APPROACH = '''def to_table():
   budget(steps=16, seconds=900)
   find(93, %(ax)g, %(ay)g, 600)
@@ -199,7 +201,10 @@ TABLE_APPROACH = '''def to_table():
   cy = read("find.y")
   drive_to(cx - %(back)g, cy - %(back)g, 180)
   face(0.785)
-  spot(93)
+  if not spot(93):
+    if not step(0.12, 0):
+      pass
+    spot(93)
   a = atan2(read("spot.ny"), read("spot.nx"))
   y = read("spot.y") * cos(a) - read("spot.x") * sin(a)
   if not step(0, y / 2, a + %(wider)g):
@@ -795,6 +800,24 @@ def _check_terms() -> dict:
           "check2": repr(round(PASS_CHECK * PASS_CHECK, 8))}
 
 
+#: ...and its cup's code unread as the hand is ready lined up to and looked for
+#: once more (#837): the last step in can leave it past the picture's side.
+#: `near` ends in a step, which sends the arm home, so the pre-pose is taken
+#: again. ⚠ This job's alone: the kitchen's cup run has looks of its own there.
+PASS_CUP_UNREAD = ("""  open_hand("right")
+  spot(91)
+  x = read("spot.x")
+""", """  open_hand("right")
+  if not spot(91):
+    near(91, 0.47, -0.25)
+    move("right_shoulder_roll", -0.9)
+    move("right_elbow", 1.4)
+    open_hand("right")
+    spot(91)
+  x = read("spot.x")
+""")
+
+
 def _pass_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the pass's reference: the procedures its runs call
   (the walks to the pass and to the place, `near`, `go`, `fix`) and its
@@ -808,8 +831,9 @@ def _pass_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
     place = place.replace(old, new)
   terms = {**_pass_terms(), **_check_terms(), "cup_slide_up": PASS_CUP_SLIDE_UP}
   assert PASS_FORK.count(PASS_FORK_STEP[0]) == 1 and PASS_CUP.count(PASS_CUP_SLIDE[0]) == 1
+  assert PASS_CUP.count(PASS_CUP_UNREAD[0]) == 1
   return ((PASS_TO % terms, place % terms, PASS_NEAR, PASS_GO, PASS_FIX),
-          (PASS_CUP.replace(*PASS_CUP_SLIDE) % terms, (PASS_PLATE + PASS_PLATE_CHECK) % terms,
+          (PASS_CUP.replace(*PASS_CUP_SLIDE).replace(*PASS_CUP_UNREAD) % terms, (PASS_PLATE + PASS_PLATE_CHECK) % terms,
            PASS_FORK.replace(*PASS_FORK_STEP) % terms))
 
 
@@ -857,7 +881,7 @@ PASS_LIBRARY, PASS = _pass_job()
 #:    followed (`SHELF_FORK_LOOK`);
 #:  - no plate turn after the walk (`PASS_PLATE_TURN`'s reason is the pass's
 #:    `face`, which stopped short turning the other way).
-SHELF_TO = '''def to_shelf(s):
+SHELF_TO = '''def to_shelf(s, t, a, b):
   face(0)
   find(69, %(ax)g, %(ay)g, 600)
   bx = read("find.x")
@@ -872,7 +896,35 @@ SHELF_TO = '''def to_shelf(s):
     pass
   if not drive_to(mx - %(last)g * cos(f), my - %(last)g * sin(f), 60):
     pass
-  face(f + 3.14159 - 6.28318 * (f > 0))
+  h = f + 3.14159 - 6.28318 * (f > 0)
+  face(h)
+  near(t, a, b, h)
+'''
+#: The shelf's own `near`, called by `to_shelf` with the heading `h` it gave its
+#: `face`: its third look, the last, comes after a turn by that heading less the
+#: feet's own (`face` leaves them up to 18 deg off, and the fixed turn before it
+#: does not know it), never a step; a last step that ended false and left the
+#: feet more than 0.2 rad off is squared to `h` -- ⚠ once the first look missed,
+#: to the heading the robot stood at for the look that read, whatever its turns
+#: did: squared to `face`'s, it turned the cup back out of the picture.
+SHELF_NEAR = '''def near(t, a, b, h):
+  if not spot(t):
+    if not step(0, 0, b):
+      pass
+    if not spot(t):
+      if not step(0, 0, b + h - read("stance.heading")):
+        pass
+      spot(t)
+    h = read("stance.heading")
+  x = read("spot.x") - a
+  y = read("spot.y") - b
+  if y * y < 0.0009:
+    y = 0
+  if not step(x, y):
+    d = h - read("stance.heading")
+    if d * d > 0.04:
+      if not step(0, 0, d):
+        pass
 '''
 #: How far behind the pass's tags the walk to the shelf stands, m, across the
 #: wall from them: the shelf's front is 2.65 m behind the wall's face, and a
@@ -914,10 +966,10 @@ SHELF_LOOK_TURN = 0.15
 #: before it looks again, rad: arrived turned 6-10 deg right of the shelf and
 #: turned further by the looks' bows, the robot still had the fork past the
 #: picture's side after `near`'s own 0.20 rad turn and step (4 of 384 trips,
-#: the fork's run ended unpicked). Read as a test, `near` reads false only
-#: where that last look misses: its other verbs are tests already, its reads
-#: follow a look that saw the tag, and a fall or a limit ends the run either
-#: way.
+#: the fork's run ended unpicked). The walk and its `near` read false where
+#: that last look misses, and where the walk never found the pass's tags: the
+#: run then spends two turns and three looks before it ends on the fork's own
+#: tag. A fall or a limit ends the run either way.
 SHELF_NEAR_TURN = 0.35
 #: How far each walk to the shelf stands to the left of the pass's middle, m:
 #: where the trip's piece -- its row 0.5 m left of the pass's middle plus its
@@ -1156,6 +1208,14 @@ def _shelf_terms() -> dict:
   return terms
 
 
+#: ...and each run's walk and its `near` made one call, the walk's own.
+SHELF_LOOKS = {
+  "cup": ("  to_shelf(%(cup_s)g)\n  near(", "  to_shelf(%(cup_s)g, "),
+  "plate": ("  to_shelf(%(plate_s)g)\n  near(", "  to_shelf(%(plate_s)g, "),
+  "fork": ("  to_shelf(%(fork_s)g)\n  if not near(", "  if not to_shelf(%(fork_s)g, "),
+}
+
+
 def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the kitchen's shelf's reference: the walk to the
   shelf, the pass's walk to the place, `near`, `go` and `fix`, and the pass's
@@ -1167,16 +1227,16 @@ def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   address = addresses.area(restaurant.TABLE)["address"]
   runs = []
   for piece, source in (("cup", PASS_CUP), ("plate", PASS_PLATE + PASS_PLATE_CHECK), ("fork", PASS_FORK)):
-    for old, new in SHELF_FROM_PASS[piece]:
+    for old, new in (*SHELF_FROM_PASS[piece], SHELF_LOOKS[piece]):
       assert source.count(old) == 1, (piece, old)
       source = source.replace(old, new)
     runs.append(source)
   # ...each run's terms the pass's, the plate's read again once laid, and the shelf's
   terms = {**_shelf_terms(), **_check_terms()}
-  _, place, near, go, fix = PASS_LIBRARY
-  return ((SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
+  _, place, _, go, fix = PASS_LIBRARY
+  return ((SHELF_NEAR, SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
                        "last": round(SHELF_ACROSS - SHELF_FIRST, 4)},
-           place, near, go, fix),
+           place, go, fix),
           tuple(source % terms for source in runs))
 
 
@@ -1247,6 +1307,16 @@ STOCK_AGAIN = ("""  if not step(read("spot.x") - 0.62, read("spot.y") - 0.21): p
     if w < 0.0025:
       if not step(x, y): pass
 """)
+#: ...and its candle's code unread as `near` lines up to pick it STEPS 8.5 cm
+#: BACK, never 8 cm to the left (#837): the robot stands too near the cart and
+#: the code lies under the picture (the far shelf's `FAR_UNREAD_BACK` is the
+#: same step). The trade: one standing far to the left is found by neither
+#: search. ⚠ The check's text fills the language's cap to the character:
+#: the last three spell the same tests a character shorter to make room.
+STOCK_UNREAD = (("d=o;b=0;q=1", "d=o;b=-w*(w<0.4)/4;q=1"),
+                ("0.21+0.015*i,0.05*(1-i)+0.08*i)", "0.21+0.015*i,0.05-i/20)"),
+                ("    if g==0:\n", "    if g<1:\n"),
+                ("      if m==0:g=1\n", "      if m<1:g=1\n"), ("      if m*n==1:", "      if m*n>0:"))
 
 
 def _stock_job() -> tuple[str, str]:
@@ -1260,9 +1330,13 @@ def _stock_job() -> tuple[str, str]:
   _, tx, ty, _ = next(t for t in areas.area_tags()["shop"] if t[0] == 70)
   x, y = store.to_world(store.CART_AT, STOCK_OUT)
   assert STOCK_APPROACH.count(STOCK_AGAIN[0]) == 1
+  shelf = hands_check.SHELF
+  for old, new in STOCK_UNREAD:
+    assert shelf.count(old) == 1, old
+    shelf = shelf.replace(old, new)
   return (STOCK_APPROACH.replace(*STOCK_AGAIN) % {"ax": address["x"], "ay": address["y"], "dx": round(x - tx, 4),
                             "dy": round(y - ty, 4), "facing": round(store.facing_in(), 4) + 0.0},
-          hands_check.SHELF)
+          shelf)
 
 
 STOCK = _stock_job()
