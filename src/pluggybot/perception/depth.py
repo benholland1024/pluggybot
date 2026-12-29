@@ -89,8 +89,9 @@ PERIOD = 0.1              # s between frames: 10 Hz. The part streams 30 Hz; the
 MIN_Z = 0.28              # m, the datasheet's min-Z at 1280 x 720 (lower at lower
                           # resolutions; the conservative number, like the LIDAR's
                           # 8 m).
-MAX_Z = 3.0               # m: the part ranges to 10 m, but σ is 32 mm here and the
-                          # map is near-field. Also the ray cutoff, so the cost.
+MAX_Z = 3.0               # m: ours (the datasheet: "0.2 m to over 3 m", no
+                          # upper limit): σ is 32 mm here and the map is
+                          # near-field. Also the ray cutoff, so the cost.
 #: A cast that culls nothing (`reach`): MuJoCo's ray cast skips a geom whose
 #: bounding sphere lies past its cutoff, and a PLANE's sphere is its anchor
 #: point, so cast to `MAX_Z` a camera 2.75 m from where the floor plane is
@@ -195,6 +196,14 @@ PRESETS = {u.name: u for u in (
   _sheet("bias-", False, -SHEET_BIAS_K),
   _sheet("untold", True, SHEET_BIAS_K, told=False),
 )}
+
+
+def preset_of(first: Unit, second: Unit | None = None) -> str | None:
+  """The preset whose units these are, the first robot's and, in a pair, the
+  second's: what a header says was BUILT. None: no preset's."""
+  return next((u.name for u in PRESETS.values()
+               if u.first == first and second in (None, u.second)), None)
+
 
 #: One empty cloud, shared: a frame with no peer in it allocates nothing.
 _NO_POINTS = np.zeros((0, 3))
