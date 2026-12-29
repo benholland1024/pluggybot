@@ -10250,8 +10250,8 @@ step ahead moved the piece further out). So no one rule serves them: each text
 moves the way its own place needs and looks once more, only after the miss
 (`PASS_CUP_UNREAD`, `STOCK_UNREAD`, `TABLE_APPROACH`, `SHELF_NEAR`). The
 kitchen shelf's text does one thing more, after a false step and not a miss:
-the feet a stopped last step left turned are squared to the heading of the look
-that read.
+the feet a stopped last step left turned are squared to the heading the robot
+stood at for the look that read.
 
 Flown on the runs that were lost, one flight each: the table's and the shop's
 passed by their step; the pass's passed by the second look alone, taken from
@@ -10261,6 +10261,13 @@ the text). On development draws the kitchen's text won one
 of 20 by camera and lost none (18 to 19; 18 and 18 by LIDAR), and 199 of 200
 flights of the other three were the same flight with them and without, for a
 miss is rare.
+
+Two of the texts changed after those flights. The pass's now puts its right arm
+out again before its second look, and that has flown once, on the run it was
+written for: the look read, the reach went and the place was laid. The
+kitchen's squared a stopped step to `face`'s heading then, where it now takes
+the look's own once the first look missed: that line is pinned by a test and
+has not flown.
 
 ## The half turn a hand keeps (issue #837)
 
