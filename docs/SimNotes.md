@@ -10238,6 +10238,37 @@ a count of this one on fresh draws is owed. ⚠ The pass's fork (`PASS_FORK`) ha
 the same line, unchanged: its split is milder, and its fore and aft was not
 recorded.
 
+## A look that misses is taken again (issue #837)
+
+Four reference programs ended where one look missed a code, and each miss left
+the picture on another side: the pass's cup past its side (the last step in
+went 5 cm too far ahead and 5 short across), the shop's candle under it (the
+robot 5 cm too near its cart, where the 8 cm to the left it stepped cannot
+help), the table's card at its top edge (the walk 13 cm short), and the kitchen
+shelf's piece past its side (`face` had left the feet off the shelf, and the
+step ahead moved the piece further out). So no one rule serves them: each text
+moves the way its own place needs and looks once more, only after the miss
+(`PASS_CUP_UNREAD`, `STOCK_UNREAD`, `TABLE_APPROACH`, `SHELF_NEAR`). The
+kitchen shelf's text does one thing more, after a false step and not a miss:
+the feet a stopped last step left turned are squared to the heading the robot
+stood at for the look that read.
+
+Flown on the runs that were lost, one flight each: the table's and the shop's
+passed by their step; the pass's passed by the second look alone, taken from
+the same spot, so its turn has not been needed in a flight. The kitchen's five
+lost or late runs all passed (the garden's at draw 32007 on an earlier form of
+the text). On development draws the kitchen's text won one
+of 20 by camera and lost none (18 to 19; 18 and 18 by LIDAR), and 199 of 200
+flights of the other three were the same flight with them and without, for a
+miss is rare.
+
+Two of the texts changed after those flights. The pass's now puts its right arm
+out again before its second look, and that has flown once, on the run it was
+written for: the look read, the reach went and the place was laid. The
+kitchen's squared a stopped step to `face`'s heading then, where it now takes
+the look's own once the first look missed: that line is pinned by a test and
+has not flown.
+
 ## The half turn a hand keeps (issue #837)
 
 A two-jaw grip is the same grip half a turn round its fingers, so where the one
@@ -18128,6 +18159,15 @@ nothing those flights fly: `measure`'s floor and top band (`box.FLOOR_M`,
 (`scan.REGISTER_FLAT_M`: the served walk takes no height scan), and the
 height map's `RAISED_M` (nothing decides on it).
 
+THE SHAPE OF THE BIAS IS OURS. The sheet bounds a percentage up to 2 m and
+says nothing of how it runs with distance: bias z^2 meets the bound at 2 m
+and is half of it at 1 m (1 cm). `flat+` / `flat-` (`Unit.scale`) are the
+other shape it allows, 2 % of every distance (2 cm at 1 m), as a lens or a
+baseline calibrated off reads, beside the sheet's noise; their twin without a
+bias is `noise`. A flat share stretches the picture evenly about the camera,
+so on a perfect picture it turns no wall. They are an instrument's setting
+(what `flat-` did to the hand jobs: "The floor read as a thing in the way").
+
 NOT MODELLED: the pixel pattern is white from pixel to pixel, where a real
 unit's error is alike over small patches (which averages even less in a fit:
 the bias arm is that limit); the range gate (0.28-3.0 m) applies to the true
@@ -18979,3 +19019,69 @@ home's guards (its stall, its shove, its hold) are what is left. Two arms go
 home beside a turning waist and are judged on it held: one on its way to its
 carry pose, and the first home of two hands out together. What
 stands at the robot's side is judged by neither way.
+
+## The floor read as a thing in the way (issue #837, lane C, C118-C122)
+
+**What is true now:** with no LIDAR and a depth camera told noisier than the
+part, the robot learns the share by which its camera reads long or short off
+its own floor, and takes it out of what its knees', arms' and floor memories
+and a step's look read; from those points it then takes one at the knees'
+height for a thing only from `wall_floor` up; one under it is in doubt, makes
+no mark and takes none away (`mission.FloorShare`,
+`HumanoidMission._floor_out`). At the part's told noise, and under the LIDAR,
+it has none, and every flight is as it was.
+
+At a camera reading 2 % short at every distance (`flat-`) the bare floor reads
+about 2.5 cm high, and with the sheet's noise some of it crosses `LOW_MIN_Z`
+(8 cm). The knees' memory kept such points 60 s, and steps at a table were
+refused: 337 refusals in 216 development hand jobs against 20 at the part's
+own error, and 159 passes against 192. With the camera's own 2 % taken out of
+what the memories read, and nothing else changed, the refusals went in the
+four lost flights tried, all but one, at a real table leg.
+
+- **The share:** a level frame's points within 10 cm of the floor and 2 m of
+  the pelvis; their median height over the eye's height (its legs, waist and
+  tilt sensor), held within 3 %. A running mean over 25 frames, used from the
+  fifth.
+- **Both parts are needed.** One flight's 410 frames read again at each
+  setting: frames holding three or more bare-floor points as things, `flat-`:
+  226 as it was, 39 with the margin alone, 20 with the share alone, 2 with
+  both; the square law short (`datasheet-`): 147, 12, 19, 1. The share alone
+  makes the long settings worse (0 to 13 frames at `flat+`; both, 2): a long
+  camera pushes the floor down and hides its noise.
+- ⚠ **400 points, 2 m and 25 frames were chosen on that one flight's frames**
+  (the clear's, set out in the hall), not on a study.
+- **What it could hide.** The lowest solid things on the house's floor are the
+  shelves' bottom boards (14-16 cm) and the stairs' first step (18 cm):
+  computed for a standing robot, both are still taken for things from 1.45 m
+  in at every setting. A test box 10 cm high is first taken at 1.35-1.45 m:
+  a low thing FIRST seen from further is not marked. One met from near stays
+  marked by its clock when it is seen again from further (a box met at 0.75 m,
+  three frames from 1.35 m): what was kept in the floor cell of a point in
+  doubt, or in one of the eight round it, is not replaced. By the cell alone
+  half of those marks went. A step's look asks the floor beyond such a point,
+  for no memory stops the walk at it.
+- **It keeps only what is as low as itself.** Kept whatever its height, a floor
+  cell marked by a point 0.30 m up was spared for one point in doubt 8.1 cm up;
+  no later frame freed it, the mark ran out after 60 s, and a step of 12 cm was
+  refused for floor "not seen" (the clear from the hall at `flat-`; 1 of 216
+  development hand jobs there, none at `datasheet-`). So the arms' memory and
+  the floor's keep a mark only where it stood no higher than the frame's highest
+  point in doubt within `KNEE_M` and `ARMS_VOX_M` (2 cm), a floor cell by the
+  LOWEST point that marked it since it last read free: by its highest, a rung
+  beside a chair's leg would go with the leg, and so it would were the lowest
+  begun again by a frame that meets only the leg. ⚠ Its price is a thing 11 to
+  14 cm high seen again from further: of a 12 cm box met from 0.75 m, 54 of 79
+  marked cells stand after a frame from 1.2 m at `datasheet-` (71 with no such
+  bound), of a 14 cm one 58 of 77 at `flat-` (72). ⚠ A mark a little over the
+  points in doubt still stands beside them till its clock ends it.
+- **The tilt sensor's own offset** (0.09 deg) moves the share by 0.0011.
+- **Beside the walls' bias** ("The D435's bias, learnt from the walls"): two
+  estimates. A flat share moves a wall parallel to itself and turns nothing,
+  so the walls cannot see it; the floor's figure mixes the share, the square
+  law, the legs' height and the tilt, good enough to judge the floor and not
+  to correct `measure` or the walls.
+- ⚠ Past `KNEE_M`, by the cell's centre, the floor's memory keeps its own rule:
+  a cell holding a point under `wall_floor` loses its free word. Within it a
+  point in doubt leaves a free word alone, or a short camera's bare floor would
+  never be free.

@@ -186,7 +186,8 @@ tag watched (`watch.py`) too.
   TOLD figure, never `NOISE_K` or a number made of it (but the margin it
   keeps may be the part's own, as the camera map's `wall_floor`, which is
   `LOW_MIN_Z` at the part's figure: `humanoid/CLAUDE.md`), and nothing reads a
-  unit's bias (a robot cannot know its own). The part's draws are as before
+  unit's bias or `scale` (a robot cannot know its own; what it learns of them
+  comes off its walls and its floor: `mapping/`, `humanoid/`). The part's draws are as before
   the setting: a new error term draws off a stream of its own, and none for
   the part. `serve.py --d435` serves `part`, `datasheet` and `datasheet-`
   alone (`SERVED_D435`): an instrument's preset is never a served name.

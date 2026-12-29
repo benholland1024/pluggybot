@@ -1479,7 +1479,9 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
       assert lay.count('read("spot.x") - k, ') == 1
       lay = lay.replace('read("spot.x") - k, ', f'read("spot.x") - {solutions._aim(solutions.PASS_FORK_AT[0])}, ')
     assert lay.replace(solutions.SHELF_HELD % hand, "") == pass_[pass_.index("  to_place("):]
-  assert solutions.LIBRARY["set_table_shelf"][1:] == solutions.LIBRARY["set_table_pass"][1:]
+  # ...and the procedures it calls the pass's, but its walk's and its `near`
+  shelf, pass_ = solutions.LIBRARY["set_table_shelf"], solutions.LIBRARY["set_table_pass"]
+  assert shelf[2:] == (pass_[1], *pass_[3:])
   assert solutions.LIBRARY["set_table_pass"][4:] == (solutions.PASS_FIX,)
 
 
@@ -1610,7 +1612,7 @@ def test_the_shelf_walk_comes_in_straight_before_it_faces_the_shelf():
   `SHELF_FIRST` behind the pass's tags, then walks the rest straight in along
   the walls' normal, and faces the shelf after it."""
   from pluggybot.challenge import solutions
-  calls = _calls(solutions.LIBRARY["set_table_shelf"][0])
+  calls = _calls(solutions.LIBRARY["set_table_shelf"][1])
   walks = [i for i, (n, _) in enumerate(calls) if n == "drive_to"]
   assert len(walks) == 2, calls
   last = round(solutions.SHELF_ACROSS - solutions.SHELF_FIRST, 4)
@@ -1673,8 +1675,8 @@ def test_the_shelf_walk_stands_each_piece_where_near_puts_it_and_near_stands_fur
   for piece, src in zip(("cup", "plate", "fork"), solutions.PROCEDURES["set_table_shelf"]):
     calls = _calls(src)
     walk = next(c for c in calls if c[0] == "to_shelf")
-    assert walk[1] == [solutions.SHELF_S[piece]], walk
-    tag, a, b = (float(v) for v in next(c for c in calls if c[0] == "near")[1])
+    s, _, a, b = (float(v) for v in walk[1])
+    assert s == solutions.SHELF_S[piece], walk
     assert a == pytest.approx(pass_near[piece] + solutions.SHELF_NEAR_BACK), (piece, a)
     row = ct.SHELF_SOURCES[piece][0][1]
     assert abs(solutions.SHELF_S[piece] - (left_of_pass + row - b)) <= 0.05 + 1e-9, piece
@@ -1691,7 +1693,7 @@ def test_the_shelf_cup_s_and_fork_s_missed_looks_turn_toward_them_and_look_again
   runs = solutions.PROCEDURES["set_table_shelf"]
   for src, tag, sign in ((runs[0], 91, "-"), (runs[2], 92, "")):
     fn = _ast.parse(src).body[0]
-    i = next(j for j, st in enumerate(fn.body) if "near(" in _ast.unparse(st))
+    i = next(j for j, st in enumerate(fn.body) if "to_shelf(" in _ast.unparse(st))
     guard = fn.body[i + 1]
     assert isinstance(guard, _ast.If) and _ast.unparse(guard.test) == f"not spot({tag})", _ast.unparse(guard)
     said = [_ast.unparse(st) for st in guard.body]
@@ -1765,7 +1767,7 @@ def test_the_shelf_s_thin_pieces_are_stowed_clear_of_the_board_before_the_walk()
   back = {"plate": solutions.SHELF_PLATE_BACK, "fork": solutions.SHELF_FORK_BACK}
   for piece, src in zip(("plate", "fork"), solutions.PROCEDURES["set_table_shelf"][1:]):
     calls = _calls(src)
-    a = next(c for c in calls if c[0] == "near")[1][1]
+    a = float(next(c for c in calls if c[0] == "to_shelf")[1][2])
     face = a - ct.SHELF_SOURCES[piece][0][0]        # the board's face ahead, where near stands
     assert back[piece] + far[piece] < face, (piece, back[piece] + far[piece], face)
     moves = _hand_moves(src, "left")
@@ -2103,12 +2105,13 @@ def test_the_shelf_fork_s_near_that_misses_turns_further_toward_it_and_steps_as_
   `near`'s own step steps, its distances the run's."""
   import ast as _ast
   from pluggybot.challenge import solutions
-  near_src = solutions.LIBRARY["set_table_shelf"][2]
+  near_src = solutions.LIBRARY["set_table_pass"][2]
   fn = _ast.parse(solutions.PROCEDURES["set_table_shelf"][2]).body[0]
-  i = next(j for j, st in enumerate(fn.body) if "near(" in _ast.unparse(st))
+  i = next(j for j, st in enumerate(fn.body) if "to_shelf(" in _ast.unparse(st))
   st = fn.body[i]
   a = round(0.44 + solutions.SHELF_NEAR_BACK, 4)
-  assert isinstance(st, _ast.If) and _ast.unparse(st.test) == f"not near(92, {a:g}, 0.2)", _ast.unparse(st)
+  assert isinstance(st, _ast.If) and _ast.unparse(st.test) == (
+    f"not to_shelf({solutions.SHELF_S['fork']:g}, 92, {a:g}, 0.2)"), _ast.unparse(st)
   assert _ast.unparse(st.body[0]) == f"if not step(0, 0, {solutions.SHELF_NEAR_TURN:g}):\n    pass"
   seen = st.body[1]
   assert isinstance(seen, _ast.If) and _ast.unparse(seen.test) == "spot(92)", _ast.unparse(seen)
@@ -2356,6 +2359,11 @@ def _hash(text):
   return hashlib.sha1(text.encode()).hexdigest()[:12]
 
 
+def _split(text):
+  """A text of several procedures, one source each, in its order."""
+  return ["def " + p.rstrip() + "\n" for p in ("\n" + text).split("\ndef ")[1:]]
+
+
 def _run(monkeypatch, sources, name, reads, verb):
   """A reference's procedure run by the language itself, its verbs the test's:
   `verb(name, args)` says whether each went, `reads` what the sensors it names
@@ -2449,11 +2457,234 @@ def test_the_table_s_walk_alone_squares_its_feet_of_those_off_its_text():
   from pluggybot.challenge import solutions
   place = {name: _hash(next(p for p in solutions.LIBRARY[name] if p.startswith("def to_place(")))
            for name in ("set_table_pass", "set_table_shelf")}
-  assert place == {"set_table_pass": "aecf2634d068", "set_table_shelf": "aecf2634d068"}
-  assert _hash(solutions.CLEAR[0]) == "f356f0ccc8e7"
+  assert place == {"set_table_pass": "bb4dc940be48", "set_table_shelf": "bb4dc940be48"}
+  assert _hash(solutions.CLEAR[0]) == "d23cc0bdecb6"
   square = solutions.SQUARE % "0.785"
   assert solutions.TABLE[0].count(square) == 1
-  assert _hash(solutions.TABLE[0].replace(square, "")) == "57fd94dee77f"
+  assert _hash(solutions.TABLE[0].replace(square, "")) == "c3b808570242"
+
+
+@pytest.mark.parametrize("job, name", [
+  ("set_table", "to_table"), ("clear_table", "to_table"),
+  ("set_table_pass", "to_place"), ("set_table_shelf", "to_place")])
+def test_the_table_walk_steps_ahead_for_a_card_its_first_look_misses(monkeypatch, job, name):
+  """A walk that ended 13 cm short of its goal had the place's card at the
+  picture's top edge, unread, and the run ended there (#837): the first look
+  missed, and only then, the robot steps 0.12 m ahead and looks once more."""
+  from pluggybot.challenge import solutions
+  texts = (*solutions.LIBRARY.get(job, ()), *solutions.PROCEDURES[job])
+  walk = next(p for p in texts if p.startswith(f"def {name}("))
+
+  def flown(missed):
+    """Its verbs from the first look at the card on, that look and the next
+    `missed` times unread."""
+    reads = {"find.x": 5.0, "find.y": 1.0, "find.facing": 0.1, "stance.heading": 0.785,
+             "spot.x": 0.8, "spot.y": 0.0, "spot.nx": -1.0, "spot.ny": 0.0, "step.turn": 0.0}
+    did, looks = [], []
+
+    def verb(verb_, args):
+      if verb_ == "spot":
+        assert args["tag"] == 93
+        looks.append(1)
+      if looks:
+        did.append((verb_, *(round(args[k], 4) for k in ("ahead", "left", "turn") if k in args)))
+      return verb_ != "spot" or len(looks) > missed
+    call = "def go():\n  %s(%s)\n" % (name, "0.785" if name == "to_place" else "")
+    return _run(monkeypatch, [walk, call], "go", reads, verb)["ok"], did
+  ok, plain = flown(0)
+  assert ok and plain[0] == ("spot",) and not any(v[:2] == ("step", 0.12) for v in plain)
+  ok, again = flown(1)
+  assert ok and again[:3] == [("spot",), ("step", 0.12, 0), ("spot",)]
+  assert again[2:] == plain, "read at the second look, the walk goes on as it did"
+  assert flown(2)[0] is False, "one more look, never a third"
+
+
+def test_the_pass_cup_unread_as_the_hand_is_ready_is_lined_up_to_again(monkeypatch):
+  """The last step in left the cup's code past the picture's side, and its run
+  ended at the look the grasp is aimed by (#837): that look missed, and only
+  then, the cup is lined up to again, the arm that `near`'s step sent home is
+  put out again, and the cup is looked for once more. The kitchen
+  shelf's cup run, with looks of its own there, has none of it."""
+  import re
+  from pluggybot.challenge import solutions
+  run = solutions.PROCEDURES["set_table_pass"][0]
+  library = [p if p.startswith("def near(") else p[:p.index("\n")] + "\n  wait(0.1)\n"
+             for p in solutions.LIBRARY["set_table_pass"]]
+
+  def flown(missed):
+    """The looks at the cup and the steps from the open hand to its reach, the
+    first `missed` of those looks unread; whether it reached."""
+    reads = {k: 0.0 for k in re.findall(r'read\("([^"]+)"\)', "".join([run, *library]))}
+    reads.update({"spot.x": 0.47, "spot.y": -0.25, "spot.z": 1.0, "right.held": 1.0})
+    opened, looks, did, reached, arm = [], [], [], [], []
+
+    def verb(name, args):
+      if opened and not reached and name in ("spot", "step", "move", "open_hand"):
+        arm.append((name, *args.values()))
+      if name == "open_hand":
+        opened.append(1)
+      elif opened and not reached and name in ("spot", "step"):
+        did.append(name)
+        looks.extend([1] * (name == "spot"))
+        return name != "spot" or len(looks) > missed
+      elif opened and name == "reach":
+        reached.append(1)
+      return True
+    _run(monkeypatch, [*library, run], run[4:run.index("(")], reads, verb)
+    return did, bool(reached), arm
+  assert flown(0)[:2] == (["spot"], True)
+  did, reached, arm = flown(1)
+  last = max(i for i, a in enumerate(arm) if a[0] == "step")
+  assert arm[last + 1:-1] == [("move", "right_shoulder_roll", -0.9), ("move", "right_elbow", 1.4),
+                              ("open_hand", "right")], arm
+  assert arm[-1][0] == "spot"
+  assert reached and did[:2] == ["spot", "spot"] and did[-1] == "spot" and did.count("spot") == 3
+  # ...`near`'s three looks and the last, all missed: the run ends, nothing reached
+  assert flown(99)[1] is False
+  shelf = solutions.PROCEDURES["set_table_shelf"][0]
+  assert solutions.PASS_CUP_UNREAD[1] in run and solutions.PASS_CUP_UNREAD[1] not in shelf
+
+
+@pytest.mark.parametrize("piece", [0, 1])
+def test_the_shop_s_shelf_steps_back_for_its_candle_and_left_for_a_label(monkeypatch, piece):
+  """Stood 5 cm too near its cart the robot has the candle's code under the
+  picture, and the 8 cm to the left it stepped on a miss could not help (#837):
+  a miss of the candle steps 8.5 cm back. A miss of the frame or of a label is
+  as it was, and what each line-up asks where the code is read is too, a first
+  descent stopped and tried again included: `hands_check.SHELF` is the old text,
+  unmoved. ⚠ The capability check's shelf flight is not it: `walk_in` flies this
+  one, so that check's rows change with it."""
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import hands_check
+  slot = {0: 82, 1: 79}[piece]
+
+  def flown(text, cart_misses, label_misses=0, at=(0.45, 0.30), stopped=0):
+    """Every verb `one` asks, with its arguments, its first `stopped` hand
+    moves ending false."""
+    reads = {"stance.heading": 0.0, "spot.x": 0.0, "spot.y": 0.0, "spot.z": 1.0, "spot.nx": 1.0,
+             "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,
+             "step.dy": 0.0, "pull.force": 6.0}
+    seen, asked, moved = {}, [], []
+
+    def verb(name, args):
+      if name == "move_hand":
+        moved.append(1)
+      asked.append((name, *((k, round(v, 6) if isinstance(v, float) else v)
+                            for k, v in sorted(args.items()))))
+      if name == "spot":
+        tag = args["tag"]
+        seen[tag] = seen.get(tag, 0) + 1
+        cart = tag == 77 - piece
+        reads["spot.x"], reads["spot.y"] = at if cart else (0.5, 0.22)
+        return seen[tag] > (cart_misses if cart else label_misses)
+      return name != "move_hand" or len(moved) > stopped
+    go = "def go():\n  one(%d,%d)\n" % (slot, piece)
+    ran = _run(monkeypatch, [*_split(text)[:0:-1], go], "go", reads, verb)
+    return ran["ok"], asked
+  new, old = solutions.STOCK[1], hands_check.SHELF
+  assert len(new % {"frame": 82, "candle": 79}) <= 3000, "the language's cap"
+  for misses in ((0, 0), (0, 1), (0, 2)):
+    assert flown(new, *misses) == flown(old, *misses), "the candle's miss alone is new"
+  plain = [a[0] for a in flown(new, 0)[1]]
+  for stopped in (1, 2):
+    again = flown(new, 0, stopped=stopped)
+    assert again == flown(old, 0, stopped=stopped), "the tests spelled shorter are the same tests"
+    assert [a[0] for a in again[1]].count("close_hand") == plain.count("close_hand") + 1
+
+  def first_step(text):
+    ok, asked = flown(text, 1)
+    return next(dict(a[1:]) for a in asked if a[0] == "step")
+  if piece:
+    step = first_step(new)
+    assert (step["ahead"], step["left"]) == (-0.085, 0)
+    assert (first_step(old)["ahead"], first_step(old)["left"]) == (0, 0.08)
+  else:
+    assert flown(new, 1) == flown(old, 1) and first_step(new)["left"] == 0.05
+
+
+def _to_shelf(monkeypatch, facing, feet, seen, went=True, turns=False, b=-0.25, knock=0.0, short=1.0):
+  """What the kitchen shelf's walk asks once it has faced the shelf, the pass's
+  tags read as standing in a wall whose normal is `facing`: the heading it gave
+  `face` and each step as (ahead, left, turn). The feet stand `feet` rad left of
+  that heading throughout -- or, with `turns`, turn as each step asks -- the tag
+  is read at look `seen` (None: never), and the step that lines up to it ends as
+  `went` says, the feet turned `knock` by it. The first turn goes `short` of
+  what it asks, ending false where that is not the whole."""
+  from pluggybot.challenge import solutions
+  across = facing - math.pi / 2
+  reads = {"find.x": 0.0, "find.y": 0.0, "stance.heading": 0.0, "spot.x": 0.6, "spot.y": -0.15}
+  faced, looks, steps = [], [], []
+
+  def verb(name, args):
+    if name == "find":
+      k = args["tag"] == 68
+      reads["find.x"], reads["find.y"] = 5 + k * math.cos(across), 1 + k * math.sin(across)
+    elif name == "face":
+      faced.append(args["heading"])
+      reads["stance.heading"] = args["heading"] + feet
+    elif name == "spot":
+      looks.append(1)
+      return seen is not None and len(looks) >= seen
+    elif name == "step":
+      steps.append(tuple(round(args.get(k, 0.0), 6) for k in ("ahead", "left", "turn")))
+      turn = args.get("turn", 0.0)
+      part = short if len(steps) == 1 else 1.0
+      reads["stance.heading"] += turns * (turn * part if turn else knock)
+      return part == 1 if turn else went
+    return True
+  run = f"def go():\n  to_shelf(0.4, 91, 0.5, {b})\n"
+  ran = _run(monkeypatch, [*solutions.LIBRARY["set_table_shelf"][:2], run], "go", reads, verb)
+  assert ran["ok"] is (seen is not None)
+  return faced[-1], steps
+
+
+@pytest.mark.parametrize("facing", [math.pi - 0.05, -math.pi + 0.05])
+def test_the_shelf_s_third_look_turns_by_what_the_feet_miss(monkeypatch, facing):
+  """`face` leaves the feet up to 18 deg off the shelf, so the fixed turn after
+  a missed look can leave the piece outside the picture still, and a step ahead
+  moved it further out (#837): only the third look, both before it missed,
+  comes after a turn by the heading asked of `face` less the feet's own, on the
+  spot. The headings are not wrapped: the shelf's lies by 0, whichever side of
+  half a turn the wall's normal reads."""
+  line_up = (0.1, 0.1, 0.0)
+  feet = -0.3
+  h, steps = _to_shelf(monkeypatch, facing, feet, seen=1)
+  assert abs(h) < 0.1 and steps == [line_up], "read at once: no word of the others runs"
+  assert _to_shelf(monkeypatch, facing, feet, seen=2)[1] == [(0, 0, -0.25), line_up]
+  third = (0, 0, pytest.approx(-0.25 - feet, abs=1e-4))
+  assert _to_shelf(monkeypatch, facing, feet, seen=3)[1] == [(0, 0, -0.25), third, line_up]
+  assert _to_shelf(monkeypatch, facing, feet, seen=None)[1] == [(0, 0, -0.25), third]
+
+
+def test_the_shelf_s_last_step_that_ends_false_is_squared_only_far_off(monkeypatch):
+  """A step up to the piece that was stopped left the feet 17 deg off the shelf
+  and the piece out of the picture (#837): the feet are turned back to `face`'s
+  heading, only after a step that ended false and only over 0.2 rad off."""
+  line_up = (0.1, 0.1, 0.0)
+  facing = math.pi - 0.05
+  assert _to_shelf(monkeypatch, facing, 0.3, seen=1)[1] == [line_up]
+  assert _to_shelf(monkeypatch, facing, 0.19, seen=1, went=False)[1] == [line_up]
+  for feet in (0.21, -0.3):
+    back = (0, 0, pytest.approx(-feet, abs=1e-4))
+    assert _to_shelf(monkeypatch, facing, feet, seen=1, went=False)[1] == [line_up, back]
+
+
+@pytest.mark.parametrize("seen, feet", [(2, 0.0), (2, 0.1), (2, 0.3), (3, 0.0), (3, -0.3)])
+@pytest.mark.parametrize("b", [-0.25, 0.2])
+@pytest.mark.parametrize("short", [1.0, 0.4])
+def test_the_shelf_s_stopped_last_step_is_squared_to_where_the_look_that_read_stood(
+    monkeypatch, seen, feet, b, short):
+  """Read only once `near` had turned toward it, the piece was turned out of the
+  picture again by the squaring after a stopped last step, which went back to
+  `face`'s heading (#837): the feet end by the heading they stood at for the
+  look that read, whatever `face` left them off and wherever the first turn
+  ended, so nothing turns where the stopped step left them there."""
+  for knock in (0.0, 0.3, -0.3):
+    h, steps = _to_shelf(monkeypatch, math.pi - 0.05, feet, seen, went=False, turns=True, b=b,
+                         knock=knock, short=short)
+    assert steps[0] == (0, 0, b) and steps[seen - 1][2] == 0, "the turns, then the step in"
+    back = [(0, 0, pytest.approx(-knock, abs=1e-4))] if knock else []
+    assert steps[seen:] == back, "back to the look's own heading, or no turn"
 
 
 def test_the_far_shelf_steps_ahead_for_a_label_until_it_is_read_and_back_for_a_pick(monkeypatch):

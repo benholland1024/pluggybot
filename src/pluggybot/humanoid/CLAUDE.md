@@ -577,6 +577,22 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   what a frame sees afresh replacing it, each ahead along its way; begun
   nearer, along but no nearer. ⚠ The scans a step or a look takes for itself
   draw noise of their own (`look_scan`).
+- ⚠ **With no LIDAR and a camera told noisier than the part, the knees', arms'
+  and floor memories and a step's look read the frame with the camera's own
+  share out, and a point at the knees under `wall_floor` is IN DOUBT: it makes
+  no mark, and what they hold in its place stands till its own clock ends it**
+  (#837; `FloorShare`, `_floor_out`; SimNotes, "The floor read as a thing in
+  the way"): at 2 % short the bare floor was a thing in its way, and steps were
+  refused. ⚠ The arms' and floor memories hold so only what stood no higher
+  than the points in doubt and `ARMS_VOX_M` (a floor cell by its lowest point
+  since it last read free): one kept whatever its height ran out unfreed, and
+  a step was refused for floor not seen. ⚠ The share comes off its parts alone
+  (the picture, the joints' replies, the tilt), a level frame teaching it once,
+  before every fold. ⚠ THEIRS ALONE: the map, the layer, the walls' heading,
+  the other robot's finding and `measure` read the picture as it is. It is the
+  camera's: a restart, a fall, a stand-up, a fix and a dropped map keep it, a
+  true death begins it again. A flight's row says it (`floorShare`) only where
+  it is on.
 - ⚠ A humanoid with a hand out keeps its posture to look (a bow carried the
   hand 43 cm up), ⚠ and a look's bow goes no deeper than leaves its head's
   front `BOW_CLEAR_M` (5 cm) short of what its LIDAR reads at its head's height
