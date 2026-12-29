@@ -99,6 +99,59 @@ def test_a_hand_coming_back_in_goes_on(move):
     assert _ends(_moved(move, way)) == pytest.approx(RUN_S)
 
 
+def _asked(r, end, speed: float = 0.1, path=None):
+  """`r`'s left hand asked to `end` (through `path`) as a procedure asks it."""
+  r.path_for = lambda side, poses, rot=None, **_: tuple(r.posture)
+  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), **_: tuple(r.posture)
+  assert r.carry("left", end, speed=speed, path=path, verb=True)
+
+
+def _goes(r, seconds: float) -> np.ndarray:
+  """Where the hand ends, following its command."""
+  h = H.copy()
+  for _ in range(round(seconds / DT)):
+    r.sensed_grip = {**r.sensed_grip, "left": h.copy()}
+    r._on_toes(DT)
+    r._held("left", DT, h, np.eye(3))
+    if r.phase["left"] != "carry":
+      return h
+    h = np.array(r.cmd["left"].pos)
+  raise AssertionError("still going")
+
+
+IN = -H * [1.0, 1.0, 0.0] / np.hypot(*H[:2])
+
+
+@pytest.mark.parametrize("speed", [0.02, 0.06, 0.1])
+def test_a_hand_on_its_way_back_in_arrives(speed):
+  """Judged on what was left of its way, its last centimetre was ended."""
+  r = _moved("carry")
+  _asked(r, H + 0.03 * IN, speed)
+  h = _goes(r, 3.0)
+  assert r.report["left"]["why"] == "arrived" and not r.told
+  assert np.allclose(h, H + 0.03 * IN, atol=rc.ARRIVE_M)
+
+
+def test_a_way_in_begins_a_centimetre_nearer_the_body():
+  for in_m, ends in ((0.008, RUN_S), (0.012, None), (0.03, None)):
+    r = _moved("carry")
+    _asked(r, H + in_m * IN, 0.02)
+    assert _ends(r) == (pytest.approx(RUN_S) if ends else None)
+
+
+def test_a_pulls_direction_is_the_one_it_was_asked_in():
+  """In by under a third of its way is not in; and read again as the hand's
+  bearing turned, one asked in would have ended."""
+  side = np.array([IN[1], -IN[0], 0.0])
+  for share, ends in ((0.25, RUN_S), (0.4, None)):
+    r = _moved("pull", share * IN + np.sqrt(1.0 - share**2) * side)
+    assert _ends(r) == (pytest.approx(RUN_S) if ends else None)
+  r = _moved("pull", IN)
+  r._on_toes(DT)
+  r.sensed_grip = {**r.sensed_grip, "left": H * [-1.0, -1.0, 1.0]}
+  assert _ends(r) is None
+
+
 def test_a_grip_lost_is_still_let_go():
   r = _moved("carry")
   r.pulls["left"].update(gripped=True, toes=[1.0, UNDER])
@@ -177,10 +230,16 @@ def test_a_restart_carries_the_time_under_the_line(_reach, monkeypatch):
   fresh = rc.Reach(r.m, r.d, r.stand)
   fresh.restore_kept(kept)
   assert fresh.pulls["left"]["toes"] == pytest.approx([5 * DT, UNDER])
+  assert fresh.pulls["left"]["inward"] is False
   del fresh.pulls["left"]["toes"]                     # ...a save from before it: from 0
   fresh.standing, fresh._own_room = True, lambda: UNDER
   fresh._on_toes(DT)
   assert fresh.pulls["left"]["toes"][0] == pytest.approx(DT)
+  # ...and the way it was going, decided as it began: in, over the line for good
+  monkeypatch.setitem(r.pulls["left"], "inward", True)
+  fresh.restore_kept(json.loads(json.dumps(r.kept_state())))
+  fresh._on_toes(DT)
+  assert fresh.pulls["left"]["inward"] is True and "toes" not in fresh.pulls["left"]
 
 
 def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(monkeypatch):

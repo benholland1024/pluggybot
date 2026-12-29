@@ -209,9 +209,9 @@ TRUNK_HELD_RAD, TRUNK_HELD_S = 0.15, 10.0
 #: tipped it over. ⚠ A pull as well as a carry: ended on carries alone, the
 #: job's answer to a short `move_hand` was a pull further out, and it fell.
 TOES_ROOM_M = 0.045
-#: ...on its way back in: a carry whose goal is this much nearer the body than
-#: the hand reads, m, along the hand's bearing; a pull whose way goes in along
-#: it by this share.
+#: ...on its way back in, decided once as a leg of the move begins: a carry
+#: whose goal is this much nearer the body than the hand reads, m; a pull whose
+#: way goes in along the hand's bearing by this share.
 INWARD_M, INWARD_SHARE = 0.01, 0.3
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
@@ -2658,13 +2658,19 @@ class Reach:
     return inside(soles[:, :2].tolist(), com[:2].tolist())[0]
 
   def _inward(self, side: str, st: dict) -> bool:
-    """Whether a moved hand is on its way back in (`INWARD_M`): its command
-    against where its senses put it."""
-    at = np.asarray(self.sensed_grip[side], dtype=float)[:2]
-    out = at / max(float(np.linalg.norm(at)), 1e-6)
-    if st.get("pull") is not None:
-      return float(st["pull"]["way"][:2] @ out) < -INWARD_SHARE
-    return float((self.goal[side].pos[:2] - at) @ out) < -INWARD_M
+    """Whether a moved hand is on its way back in (`INWARD_M`): decided ONCE a
+    leg of its move, as that leg begins, off where its senses put the hand,
+    and kept in the move's record (`inward`), which a save carries. ⚠ Never
+    off what is left of the way: its last centimetre then read as no way in,
+    and the hand was ended short of its goal."""
+    if "inward" not in st:
+      at = np.asarray(self.sensed_grip[side], dtype=float)[:2]
+      far = float(np.linalg.norm(at))
+      if st.get("pull") is not None:
+        st["inward"] = float(st["pull"]["way"][:2] @ at) < -INWARD_SHARE * far
+      else:
+        st["inward"] = float(np.linalg.norm(self.goal[side].pos[:2])) < far - INWARD_M
+    return st["inward"]
 
   def _on_toes(self, dt: float) -> None:
     """Each procedure's move of an empty hand: for how long running the body
@@ -2674,7 +2680,8 @@ class Reach:
       st = self.pulls[s]
       if self.phase[s] != "carry" or not st or not st.get("verb"):
         continue
-      if self.standing and not self.grippers[s].held() and not self._inward(s, st):
+      inward = self._inward(s, st)
+      if self.standing and not self.grippers[s].held() and not inward:
         room = self._own_room()
         if room < TOES_ROOM_M:
           st["toes"] = [st.get("toes", (0.0, 0.0))[0] + dt, room]
@@ -4469,6 +4476,7 @@ class Reach:
     self._off[side] = 0.0
     if there and self.phase[side] == "carry" and st.get("ways"):
       self.goal[side].pos, self.goal[side].rot = st["ways"].pop(0)
+      st.pop("inward", None)                    # ...a new leg's, decided as it begins
       return c.stiffness
     if there and self.phase[side] == "carry":
       # ...a procedure's asked a turn: its command there once its turn is too
