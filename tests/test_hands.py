@@ -575,6 +575,7 @@ def _bare_reach():
   r.rest = {s: np.zeros(len(hm.ARM)) for s in hm.SIDES}
   r.phase = {s: "rest" for s in hm.SIDES}
   r.goal = {s: None for s in hm.SIDES}
+  r.half, r.halves = {s: False for s in hm.SIDES}, dict.fromkeys(rc.HALVES, 0)
   r.cmd = {s: None for s in hm.SIDES}
   r.q_to = {s: np.zeros(len(hm.ARM)) for s in hm.SIDES}
   r.q_cmd = {s: np.zeros(len(hm.ARM)) for s in hm.SIDES}

@@ -943,8 +943,15 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   its walk in first where it has one (`WALKS_IN`; the row's `walkIn`, its
   verbs, and `run.walkIn`)."""
   out: dict = {}
+  runs = skill(job, out, k)
+
+  def counted(body):
+    try:
+      return (yield from runs(body))
+    finally:
+      out["halfTurns"] = body.half_turns
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
-                   skill(job, out, k), 1,
+                   counted, 1,
                    budget_s=CHECK_LIMIT_S.get(job),
                    info={"process": "hand-written", "skill": job, **(info or {})},
                    build=at.builder(noise, head=head, sensors=sensors,
@@ -954,7 +961,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   row.setdefault("run", {}).update(head=head, sensors=sensors or (
     "lidar" if head == "lidar" else "cameras"),
     **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()}))
-  row["ran"] = _ran(out.get("ran"))
+  row["ran"], row["halfTurns"] = _ran(out.get("ran")), out.get("halfTurns")
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row
