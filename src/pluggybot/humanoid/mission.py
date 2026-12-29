@@ -1595,12 +1595,19 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def verb_face_routine(self, heading: float):
     """A procedure's `face`: `face_routine`'s turn, ended, not squared up, once
     the pelvis is `FACE_CARRIED_M` from where the turn began, straight, by the
-    belief. Each is told to `face_turns`."""
+    belief. It begins once the walking legs have it: the hand-over's way up out
+    of a bow, inside the first step, is no carry (16 cm, `step_routine`). Each
+    is told to `face_turns`."""
     x, y = self.pose[:2]
+    handed = self.legs == "walk"
     turn = {"t": round(float(self.data.time), 3), "m": 0.0, "ended": None}
     self.face_turns.append(turn)
 
     def carried() -> bool:
+      nonlocal x, y, handed
+      if not handed and self.legs == "walk":
+        (x, y), handed = self.pose[:2], True
+        turn["m"] = 0.0
       far = math.hypot(self.pose[0] - x, self.pose[1] - y)
       turn["m"] = max(turn["m"], far)
       if far >= FACE_CARRIED_M:

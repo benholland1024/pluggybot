@@ -17067,6 +17067,8 @@ each by a turn the rule ended; the sixth, which stood before, makes its turn,
   the one without the rule), and at 12 cm seven of them would have ended. Rows
   carry the furthest any `face` went (`faceCarried`), and `faceStopped` where one
   was ended.
+- The turn begins once the walking legs have it: the hand-over's way up out of a
+  bow (up to 16 cm) is no carry.
 - ⚠ It saves a fall, not a job: the robot is left between the leg and the bin
   with its turn not made, and at 18 cm it already touches the bin as it stops.
 - ⚠ A 0.25 m walk back first, then the turn, took one key of six back into the

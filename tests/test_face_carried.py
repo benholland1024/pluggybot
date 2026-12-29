@@ -13,17 +13,20 @@ from pluggybot.humanoid.mission import FACE_CARRIED_M, HumanoidMission
 DT = 0.01
 
 
-def _turning(at, start=(3.0, -2.0)):
+def _turning(at, start=(3.0, -2.0), rise=0.0):
   """A body that turns as it is told, its pelvis `at(k)` (x, y) from `start`
-  by its own belief after k steps -- and nowhere near by the truth."""
-  m = NS(model=NS(opt=NS(timestep=DT)), data=NS(time=5.0), pose=(*start, 0.0), steps=0,
+  by its own belief after k steps -- and nowhere near by the truth. With a
+  `rise` it begins bowed on its standing legs, and its first step's hand-over
+  brings the pelvis that far first, m."""
+  m = NS(legs="stand" if rise else "walk",
+         model=NS(opt=NS(timestep=DT)), data=NS(time=5.0), pose=(*start, 0.0), steps=0,
          FACING_TOLERANCE=HumanoidMission.FACING_TOLERANCE, face_turns=[],
          true_pose=lambda: pytest.fail("the truth was read"))
 
   def twist(vx, vy, w):
-    m.steps += 1
+    m.steps, m.legs = m.steps + 1, "walk"
     dx, dy = at(m.steps)
-    m.pose = (start[0] + dx, start[1] + dy, m.pose[2] + w * DT)
+    m.pose = (start[0] - rise + dx, start[1] + dy, m.pose[2] + w * DT)
     yield None
   m._twist_routine = twist
   m.face_routine = lambda *a, **kw: HumanoidMission.face_routine(m, *a, **kw)
@@ -58,6 +61,39 @@ def test_it_is_measured_straight_from_where_the_turn_began():
   assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
   assert m.steps * 0.05 > 2.0
   assert m.face_turns[0]["m"] == pytest.approx(0.05)
+
+
+def test_the_way_up_out_of_a_bow_is_no_carry():
+  """...the hand-over comes inside the first step, and the turn is measured
+  from after it: 16 cm up and 4 cm of turn is a turn made, 4 cm out; 16 cm up
+  and the line's own is ended."""
+  m = _turning(lambda k: (-0.04, 0.0) if k >= 20 else (0.0, 0.0), rise=0.16)
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+  assert m.face_turns == [{"t": 5.0, "m": pytest.approx(0.04), "ended": None}]
+  m = _turning(lambda k: (FACE_CARRIED_M + 0.001, 0.0) if k >= 20 else (0.0, 0.0), rise=0.16)
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+  assert m.steps == 20 + round(0.5 / DT)
+
+
+def test_a_turn_carried_sideways_ends_too():
+  m = _turning(lambda k: (0.0, -FACE_CARRIED_M - 0.001) if k >= 20 else (0.0, 0.0))
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+
+
+def test_the_heading_is_asked_before_the_line():
+  """...a turn past the line on the very step it squares up was made."""
+  m = _turning(lambda k: (0.0, 0.0))
+  _ran(HumanoidMission.face_routine(m, 2.0))
+  square = m.steps - round(0.5 / DT)
+  m = _turning(lambda k: (0.3, 0.0) if k >= square else (0.0, 0.0))
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+  assert m.steps == square + round(0.5 / DT) and m.face_turns[0]["ended"] is None
+
+
+def test_a_row_tells_the_furthest_a_turn_went_not_where_it_ended():
+  m = _turning(lambda k: (0.1, 0.0) if k == 20 else (0.0, 0.0))
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+  assert m.face_turns[0]["m"] == pytest.approx(0.1)
 
 
 def test_a_turn_already_square_is_not_ended_by_where_it_stands_still():

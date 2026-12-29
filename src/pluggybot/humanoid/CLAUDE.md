@@ -648,7 +648,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   the turn began (`mission.FACE_CARRIED_M`, `verb_face_routine`; "A turn that is
   carried away"): beside a table a hanging hand caught its leg, the turn walked
   the body into a bin, and it fell. ⚠ The verb's alone, never the loop's own
-  turns nor a `step`'s; straight from the start, never summed; not read once the
+  turns nor a `step`'s; straight from the start (after the hand-over: a bow's way up is no carry), never
+  summed; not read once the
   heading is reached. Rows count it (`faceCarried` in each, `faceStopped` only
   where it acted).
 
