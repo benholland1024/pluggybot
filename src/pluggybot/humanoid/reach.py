@@ -2935,6 +2935,7 @@ class Reach:
       return False
     self.goal[side] = HandGoal(at.copy(), None if c.rot is None else rot.copy(), c.stiffness)
     self.speed[side], self.phase[side] = HAND_SPEED, "hold"
+    self.waited_out[side] = False
     return True
 
   def out(self, side: str) -> bool:
@@ -3547,8 +3548,8 @@ class Reach:
     if self.phase[side] in ("joints", "move", "held") or self.cmd[side] is None or as_read:
       # an arm moved joint by joint (`set_joints`), still walking out to its
       # pre-grasp, held where its way home stopped (`HELD_S`) or where its
-      # press ended its wait (`_waits_as_read`), has no line to come out along: home from where its command is (unhandled,
-      # a withdraw waited forever)
+      # press ended its wait (`_waits_as_read`), has no line to come out along:
+      # home from where its command is (unhandled, a withdraw waited forever)
       self._go_home(side)
       return
     self.goal[side] = pregrasp(self.goal[side], approach)

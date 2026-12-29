@@ -576,6 +576,13 @@ def test_a_reach_held_on_its_way_out_stops_only_as_it_waits_pressing(reach, out)
   assert out("wait", 21.0, 0.5)["by"] == "pushed"
 
 
+def test_what_the_other_hand_held_it_for_is_not_taken_off_its_own_wait(reach, out, monkeypatch):
+  monkeypatch.setitem(reach.phase, "right", "hold")
+  monkeypatch.setitem(reach.by_verb, "right", True)
+  assert out("wait", 40.0, 2.0, "right") is None and reach.press_held["left"]["other"] > 1.8
+  assert out("wait", 21.0, 3.5)["by"] == "pushed"
+
+
 @pytest.fixture
 def off_turn(reach, out, monkeypatch):
   """A reach asked `turn`, stopped by its own press with its hand 0.7 rad off
@@ -627,13 +634,37 @@ def test_a_withdraw_after_a_reach_its_press_stopped_never_jumps_its_arm(reach, o
   assert reach.phase["left"] == "home" and _most(reach, 50) < 0.05
 
 
-def test_a_withdraw_after_any_other_end_comes_out_along_its_line_as_before(reach, off_turn):
-  """...as after a move from there, which takes the mark (`_sent`)."""
+@pytest.mark.parametrize("watched", [False, True])
+def test_a_withdraw_after_any_other_end_comes_out_along_its_line_as_before(reach, off_turn, watched):
+  """...as after a move from there, which takes the mark (`_sent`), a watched
+  one too: it lived on through the next reach."""
   off_turn()
-  reach._sent("left")
+  reach._sent("left", watched=watched)
   assert not reach.waited_out["left"] and reach.phase["left"] == "blocked"
   reach.retreat("left")
   assert reach.phase["left"] == "retreat" and _most(reach, 1) > 0.05
+
+
+def test_the_mark_is_the_stopped_hands_alone(reach, off_turn):
+  """The other hand's way out from a push would skip its back-out."""
+  off_turn()
+  assert reach.waited_out == {"left": True, "right": False}
+
+
+def test_a_hand_eased_and_then_out_of_reach_is_not_held_as_read(reach, off_turn, monkeypatch):
+  """`ease` sends the command walking, so the mark goes with it: the hold's
+  own stop then sets "blocked" again, and a hand that had just shut went home
+  with no back-out (the review's round 2). Where nothing is eased it stays."""
+  off_turn()
+  fingers = -reach.cmd["left"].rot[:, 2]
+  reach.force["left"] = 5.0 * fingers
+  assert not reach.ease("left") and reach.waited_out["left"]
+  reach.force["left"] = 40.0 * fingers
+  assert reach.ease("left") and reach.phase["left"] == "hold"
+  monkeypatch.setitem(reach.phase, "left", "blocked")
+  assert not reach._waits_as_read("left")
+  reach.retreat("left")
+  assert reach.phase["left"] == "retreat"
 
 
 def test_a_hand_eased_since_its_press_stopped_it_comes_out_along_its_line(reach, off_turn):

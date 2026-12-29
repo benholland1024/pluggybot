@@ -18990,7 +18990,8 @@ up in all six; no job passed in any of them.
   A withdraw then goes home from the arm's command as it is: the hand stands
   off the turn it was commanded (0.95 rad at the door), and solved for that turn
   again, as another stop's way out begins, the wrist's command jumped 1.2 rad
-  in one tick.
+  in one tick. Not once the arm was sent on or its hand eased (`Reach.ease`, a
+  gripper shutting on what it pushes): it then backs out along its line first.
   Not stopped, only counted: a hand still on its way out (`reachOut`), and one
   held back by the other hand's press alone (`reachOther`).
 - **A longer press before the trunk is held was tried:** 0.3 or 0.5 s in place
