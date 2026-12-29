@@ -190,7 +190,15 @@ PRESS_STILL_N, PRESS_STILL_S, PRESS_OVER_S = 20.0, 0.1, 0.1
 #: asked gives it up, out of reach, once held this long IN ALL, s: each
 #: posture a replan asked began `POSTURE_WAIT_S` again, and one pressed on for
 #: 13.8 s.
+#: ⚠ And a verb's reach whose hand WAITS at its pre-grasp for a posture its
+#: own press so holds back, held this long over that reach: stopped as by a
+#: push on its way in (`_waited_out`), else it waits its patience out, 16 s of
+#: a door's program. ⚠ NEVER ONE STILL ON ITS WAY OUT, NOR FOR THE OTHER
+#: HAND'S PRESS ALONE: no words said of a reach would be true of either; a
+#: row counts both (`_press_held`).
 PRESS_WAIT_S = 3.0
+#: ...a reach's seconds so held back, none yet (`Reach.press_held`).
+PRESS_HELD = {"own": 0.0, "out": 0.0, "other": 0.0, "n": 0.0}
 #: ...and whether a hand that HOLDS something stops the trunk so too (a cube
 #: carried down onto its counter by a `move_hand`). False leaves full hands out
 #: (Ben's to say: #699 widened to them is his call).
@@ -1874,6 +1882,11 @@ class Reach:
     #: ...and each hand's own press by the same two times: how long since it
     #: last read past it, s, None while it does not press.
     self._press_own: dict = {s: None for s in hm.SIDES}
+    #: ...and, of each hand's last reach by a verb, what a trunk held still by
+    #: a press cost it before it went in (`_press_held`), s: by its own hand's
+    #: in all (`own`), that on its way out alone (`out`), by the other's alone
+    #: (`other`); and the hardest it read as it waited, N (`n`).
+    self.press_held = {s: dict(PRESS_HELD) for s in hm.SIDES}
     #: Whether `_stay` holds the body where such a press stopped it: its trim
     #: stands for the rest of that press (`_trim`).
     self.stayed = False
@@ -2198,6 +2211,7 @@ class Reach:
     self.left[side], self.looks[side], self.looking[side] = [], LOOKS if passed else 0, False
     self.seen_at[side] = self.seen if verb else None
     self.phase[side], self.by_verb[side] = "move", verb
+    self.press_held[side] = dict(PRESS_HELD)
     # ...a way home it cut short is over: no later rest reads it held
     self.homing[side] = False
     return True
@@ -2686,6 +2700,49 @@ class Reach:
     told["pressS"] = round(told["pressS"] + dt, 3)
     if going:
       told["n"], told["s"] = max(told["n"], n), round(told["s"] + dt, 3)
+
+  def _press_held(self, dt: float) -> list[str]:
+    """The hands to stop this tick: a verb's, waiting at its pre-grasp for a
+    posture its own press holds back, once held so `PRESS_WAIT_S` in all over
+    its reach. Counted for each hand that has not begun its way in
+    (`press_held`), and told once (`on_press`) where a reach passes that long
+    in what ends none: its own press on its way out (`reachOut`), the other
+    hand's alone (`reachOther`)."""
+    if not (self.pressing and self._ramps_going()):
+      return []
+    over = []
+    for side in hm.SIDES:
+      waits = self.phase[side] == "approach" and self.looking[side]
+      if not (self.by_verb[side] and (waits or self.phase[side] == "move")):
+        continue
+      b, own = self.press_held[side], self._press_own[side] is not None
+      for k, on, mark in (("own", own, None), ("out", own and not waits, "reachOut"),
+                          ("other", not own, "reachOther")):
+        was, b[k] = b[k], b[k] + dt * on
+        if mark and was < PRESS_WAIT_S - 1e-9 <= b[k] and self._press_told is not None:
+          self._press_told[mark] = self._press_told.get(mark, 0) + 1
+      if own and waits and self._presses(side):
+        # ...reading it this tick: `own` lasts `PRESS_OVER_S` past the reading
+        b["n"] = max(b["n"], float(np.linalg.norm(self.force[side])))
+        if b["own"] >= PRESS_WAIT_S - 1e-9:
+          over.append(side)
+    return over
+
+  def _waited_out(self, side: str, h: np.ndarray, r: np.ndarray) -> None:
+    """A hand waiting at its pre-grasp (`looking`) stopped there by its own
+    press (`_press_held`): said as a push on its way in is, its goal and its
+    command where the hand IS (`h`, `r`, its senses'), at the turn it was
+    commanded, its arm and its body held as they are (`_hold_as_read`)."""
+    c = self.cmd[side]
+    turn = np.asarray(c.rot if c.rot is not None else r, dtype=float)
+    self.goal[side] = HandGoal(h.copy(), turn.copy(), c.stiffness)
+    self.cmd[side] = HandGoal(h.copy(), turn.copy(), c.stiffness)
+    self.looking[side] = False
+    self.stopped[side] = {"by": "pushed", "n": self.press_held[side]["n"]}
+    self.push_stopped[side] = True
+    if self._press_told is not None:
+      self._press_told["reachGaveUp"] = self._press_told.get("reachGaveUp", 0) + 1
+    self._hold_as_read(side)
 
   def _balance_pace(self, dt: float) -> None:
     """The `pace` the body's balance allows (`ROOM_LOW_M`)
@@ -4280,7 +4337,8 @@ class Reach:
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
           "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was", "half",
           "shut_at", "raised",
-          "by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed")
+          "by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed",
+          "press_held")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -4914,6 +4972,8 @@ class Reach:
     self.sensed_grip = {s: seen[s][0].copy() for s in hm.SIDES}
     have = {s: seen[s] for s in hm.SIDES if self.phase[s] == "carry"}
     self._take_pace(dt)
+    for s in self._press_held(dt):
+      self._waited_out(s, *seen[s])
     self._trim(dt)
     self._pose(self.q_cmd)
     for s in hm.SIDES:

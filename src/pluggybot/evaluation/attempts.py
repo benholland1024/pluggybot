@@ -490,12 +490,17 @@ def held_still(presses) -> dict:
   them that arm touched nothing (`PressTouch`; one it did not watch is not
   counted), how many moves gave their posture up for it
   (`reach.PRESS_WAIT_S`), and for how many seconds such a hand pressed whether
-  or not the trunk had somewhere to go (`pressS`)."""
+  or not the trunk had somewhere to go (`pressS`) -- and, each only where it
+  is not none, the reaches that bound stopped (`reachGaveUp`), and those held
+  as long that it leaves alone: by their own hand's press on its way out
+  (`reachOut`), by the other hand's alone (`reachOther`)."""
   held = [p for p in presses if p["s"] > 0.0]
   return {"times": len(held), "s": round(sum(p["s"] for p in held), 2),
           "untouched": sum(p.get("touched") is False for p in held),
           "gaveUp": sum(p.get("gaveUp", 0) for p in held),
-          "pressS": round(sum(p["pressS"] for p in presses), 2)}
+          "pressS": round(sum(p["pressS"] for p in presses), 2),
+          **{k: n for k in ("reachGaveUp", "reachOut", "reachOther")
+             if (n := sum(p.get(k, 0) for p in held))}}
 
 
 def own_word(said) -> dict:

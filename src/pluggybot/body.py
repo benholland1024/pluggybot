@@ -1093,7 +1093,8 @@ class Body(abc.ABC):
   #: phase, n: the most read, N, s: how long the trunk was held still by it
   #: with somewhere to go, s, 0 for none, pressS: how long it pressed, s} --
   #: where an instrument watches, `touched` (`attempts.PressTouch`), and where
-  #: its bound ended a move, `gaveUp` (`reach.PRESS_WAIT_S`).
+  #: its bound ended a move, `gaveUp`, or a reach, `reachGaveUp`
+  #: (`reach.PRESS_WAIT_S`), or left one held as long, `reachOut`, `reachOther`.
   #: Evidence for the instruments' rows alone (`attempts.held_still`).
   presses: list
   #: How long a fall may last before it is the `stuck` death, s: a body that

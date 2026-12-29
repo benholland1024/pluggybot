@@ -425,7 +425,7 @@ def test_a_restart_while_it_is_held_carries_on_with_the_same_tick(reach):
     straight, restarted = rows(first, rest)
     assert straight == restarted and (0.0 in straight), (first, rest)
   old = json.loads(json.dumps(reach.kept_state()))
-  for k in ("by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed"):
+  for k in ("by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed", "press_held"):
     del old["reach"][k]
   reach.restore_kept(old)
 
@@ -491,6 +491,98 @@ def test_a_move_gives_up_a_posture_held_back_three_seconds_in_all(reach, move, m
     move(n, 3.6)
     assert reach.report["left"] is None, (verb, n)
   assert at.held_still(told)["gaveUp"] == 1
+
+
+# ---- a reach whose hand waits at its pre-grasp for a held trunk -------------------------------------
+
+
+@pytest.fixture
+def out(reach, move, monkeypatch):
+  """A verb's reach as `move` has a carry: `out(phase, n, s, side)` reads n
+  for s seconds on `side`'s hand while the left is on its way out ("move") or
+  waits at its pre-grasp ("wait") for a posture that is coming."""
+  for table, none in ((reach.stopped, None), (reach.push_stopped, False), (reach.looking, False), (reach.outs, []),
+                      (reach.q_to, reach.sensed[reach.self_model.arm["left"]].copy())):
+    monkeypatch.setitem(table, "left", none)
+  monkeypatch.setitem(reach.cmd, "right", rc.HandGoal(np.zeros(3), np.eye(3)))
+  monkeypatch.setitem(reach.goal, "right", rc.HandGoal(np.zeros(3), np.eye(3)))
+  monkeypatch.setattr(reach, "press_held", {s: dict(rc.PRESS_HELD) for s in hm.SIDES})
+  monkeypatch.setattr(reach, "_tipped", lambda side, dt: False)
+
+  def begin(verb=True):
+    move.begin()
+    reach.put("approach", verb=verb)
+    reach.stopped["left"], reach.press_held["left"] = None, dict(rc.PRESS_HELD)
+
+  def go(phase, n, s, side="left"):
+    reach.phase["left"], reach.looking["left"] = ("approach", True) if phase == "wait" else ("move", False)
+    reach.force = {h: np.array([0.0, 0.0, float(n if h == side else 0.0)]) for h in hm.SIDES}
+    for _ in range(round(s / DT)):
+      if reach.stopped["left"] is not None:
+        break
+      reach._update(DT)
+    return reach.stopped["left"]
+  go.begin = begin
+  begin()
+  return go
+
+
+def test_a_reach_whose_own_press_holds_back_the_posture_it_waits_for_stops_after_three_seconds(reach, out, monkeypatch):
+  """Else nothing ends it but its 20 s patience (the door's set-out 65). In
+  all, not running; its arm where its drivers read it, its body where it has
+  got to, both marked and said as a push on its way in."""
+  told = []
+  monkeypatch.setattr(reach, "on_press", told.append)
+  assert out("wait", 40.0, 1.5) is None and out("wait", 0.0, 0.5) is None
+  assert out("wait", 76.0, 1.3) is None and out("wait", 40.0, 1.0) == {"by": "pushed", "n": 76.0}
+  assert (reach.phase["left"], reach.looking["left"], reach.push_stopped["left"]) == ("blocked", False, True)
+  assert reach.q_cmd["left"] == pytest.approx(reach.sensed[reach.self_model.arm["left"]], abs=0.02)
+  assert reach.goal["left"].pos == pytest.approx(reach.sensed_grip["left"], abs=1e-6)
+  assert reach.stayed and not reach._ramps_going()
+  row = at.held_still(told)
+  assert (row["reachGaveUp"], row["gaveUp"]) == (1, 0) and "reachOut" not in row and "reachOther" not in row
+
+
+def test_a_reach_still_on_its_way_out_or_held_by_the_other_hand_is_counted_and_goes_on(reach, out, monkeypatch):
+  """No word a robot has for a stopped reach is true of either: a row counts
+  each, once a reach."""
+  for phase, side, key in (("move", "left", "reachOut"), ("wait", "right", "reachOther"), ("move", "right", "reachOther")):
+    told = []
+    out.begin()
+    reach.by_verb["right"] = True
+    monkeypatch.setitem(reach.phase, "right", "hold" if side == "right" else "rest")
+    monkeypatch.setattr(reach, "_press_told", None)
+    monkeypatch.setattr(reach, "on_press", told.append)
+    assert out(phase, 40.0, 7.0, side) is None, (phase, side)
+    row = at.held_still(told)
+    assert {k: v for k, v in row.items() if k.startswith("reach")} == {key: 1}, (phase, side)
+
+
+@pytest.mark.parametrize("verb, n", [(False, 40.0), (True, 5.0)])
+def test_the_loops_own_reach_and_one_that_presses_on_nothing_wait_as_before(reach, out, verb, n):
+  out.begin(verb)
+  assert out("wait", n, 3.6) is None and reach.phase["left"] == "approach"
+  # ...nor is the loop's own counted, held by a verb's other hand
+  reach.phase["right"], reach.by_verb["right"] = "hold", True
+  assert out("wait", 40.0, 3.6, "right") is None and (reach.press_held["left"]["other"] > 3.0) is verb
+
+
+def test_a_reach_held_on_its_way_out_stops_only_as_it_waits_pressing(reach, out):
+  """The 3 s are of the whole reach, but the stop is the waiting hand's."""
+  assert out("move", 40.0, 3.5) is None and out("wait", 0.0, 0.5) is None
+  assert out("wait", 40.0, 0.3)["by"] == "pushed"
+
+
+def test_a_restart_keeps_the_seconds_a_reach_was_held_back_and_a_new_reach_begins_at_none(reach, out):
+  out("wait", 40.0, 2.0)
+  kept, was = json.loads(json.dumps(reach.kept_state())), dict(reach.press_held["left"])
+  assert was["own"] > 1.8
+  reach.press_held["left"] = dict(rc.PRESS_HELD)
+  reach.restore_kept(kept)
+  assert reach.press_held["left"] == was
+  reach.hold_posture(0.0, 0.0)
+  assert reach.reach("left", rc.HandGoal(np.array([0.42, 0.2, 1.0]), None, 1.0), verb=True)
+  assert reach.press_held["left"] == rc.PRESS_HELD == {"own": 0.0, "out": 0.0, "other": 0.0, "n": 0.0}
 
 
 def test_a_body_that_stays_under_a_press_has_nowhere_left_to_go(reach, move, monkeypatch):

@@ -18978,6 +18978,18 @@ up in all six; no job passed in any of them.
   jaw may rest on what it met (about 40 N there), and the trunk stays held:
   the body is asked to stay where its commands stand, never where its senses
   read it, so no posture is left to go to and that holds nothing back.
+- **A reach whose hand waits at its pre-grasp has the same 3 s**
+  (`Reach._press_held`, `_waited_out`). On the camera robot's door set-out 65
+  the left jaw came down on the frame's top on its way out (77 N); at the
+  pre-grasp the look asked a straighter posture, the held trunk never took it,
+  and the reach's own push stop counts no waiting hand (the body is taken to be
+  moving). It waited its 20 s patience out and the program ran out of time.
+  Stopped at 3 s it says today's "stopped short on its way in: it pushed on
+  something", the arm and the body held as a `move_hand`'s, and the door opens.
+  Not stopped, only counted: a hand still on its way out (`reachOut`), and one
+  held back by the other hand's press alone (`reachOther`).
+- **A longer press before the trunk is held was tried:** 0.3 or 0.5 s in place
+  of 0.1 s, and the cube's fall came back at both.
 - **The OTHER hand's press ends no `move_hand`:** it waits 4 s for EACH
   posture a replan asks, as before the bound, and goes on by the arm alone
   between them; only the verb's own time limit bounds the sum. The body still
