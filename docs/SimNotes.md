@@ -18839,10 +18839,12 @@ A press with the trunk in its posture changes neither its pace nor its trim: a
 flight in which the rule never holds the trunk is the flight without it, tick
 for tick (cube, store 2: 5,557 ticks of the arms' loop, a press of 0.6 s among
 them). Slowed and untrimmed there too, 29 of 216 development flights parted
-from their pairs with no hold in them, 3 passes won and 2 lost. ⚠ One
-exception: a move that ends under a press with the trunk in its posture asks
-the body nothing (`Reach._stay`), where without the rule a body pushed off its
-commands was asked where its senses read it.
+from their pairs with no hold in them, 3 passes won and 2 lost. ⚠ In two
+places a press with the trunk in its posture is not as without the rule, the
+body asked nothing where it was asked the posture its senses read: a hand held
+as its press tips the body, or a slowed pull's end, with the body read past
+`POSTURE_TOL` off its posture (`Reach._stay`); and a `move_hand` ended while
+its body backs off a load (`_end`, `backing`), however near it reads.
 
 | the fall, before the rule | first held | the hand |
 |---|---|---|
@@ -18887,7 +18889,10 @@ up in all six; no job passed in any of them.
   own limit.
 - **Its posture is not trimmed while it is held** (`Reach._trim`; the waist
   still on its way, the height and pitch in): asked a little more with nothing
-  following, one that had come read as still coming.
+  following, one that had come read as still coming. Nor for the rest of a press
+  that a move ended in (`Reach.stayed`): the arm is held at its joints there,
+  and its hand would ride the trim, 5 cm and 0.15 rad at most, into what it
+  presses.
 - **It never decides a verb's answer, but it can change which it is:** a verb
   takes longer, and meets its own limit. A `move_hand` that ends out of reach
   with its trunk held back says how far short its hand stopped: the posture it

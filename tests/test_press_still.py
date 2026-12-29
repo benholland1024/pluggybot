@@ -425,7 +425,7 @@ def test_a_restart_while_it_is_held_carries_on_with_the_same_tick(reach):
     straight, restarted = rows(first, rest)
     assert straight == restarted and (0.0 in straight), (first, rest)
   old = json.loads(json.dumps(reach.kept_state()))
-  for k in ("by_verb", "pressing", "_press_over", "_press_under"):
+  for k in ("by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed"):
     del old["reach"][k]
   reach.restore_kept(old)
 
@@ -514,6 +514,37 @@ def test_a_body_that_stays_under_a_press_has_nowhere_left_to_go(reach, move, mon
     assert reach.pressing and not reach._ramps_going() and reach._ramps_done(), near
     assert tuple(reach.stand.goal) == pytest.approx((-0.08, 0.35)), near
   reach.waist_cmd, reach.waist_speed = np.zeros(1), np.zeros(1)
+
+
+def test_the_trim_stands_for_the_rest_of_a_press_whose_hold_a_move_ended_in(reach, move, monkeypatch):
+  """The pressing arm is held at its joints there, and its hand rode the trim
+  down into what it pressed, to both limits in 5 s (the review). Kept through a
+  restart; the press over, or a posture asked, and the body is trimmed again."""
+  monkeypatch.setattr(reach, "trim", np.zeros(2))
+  move(40.0, 3.6)
+  assert reach.report["left"]["why"] == "out of reach" and reach.stayed
+  kept = json.loads(json.dumps(reach.kept_state()))
+  reach.stayed = False
+  reach.restore_kept(kept)
+  short = np.asarray(reach.posture) - (0.01, 0.03, 0.0)
+  monkeypatch.setattr(reach, "posture_now", lambda: short)
+  goal, trim = reach.stand.goal.copy(), reach.trim.copy()
+
+  def held(n, ticks):
+    reach.force["left"] = np.array([0.0, 0.0, n])
+    for _ in range(ticks):
+      reach._update(DT)
+  held(40.0, round(5.0 / DT))
+  assert reach.pressing and (reach.stand.goal == goal).all() and (reach.trim == trim).all()
+  held(5.0, 3 * TICKS)
+  assert not reach.stayed and reach.trim[1] > trim[1]
+  reach.stayed = True
+  reach.hold_posture(-0.1, 0.4)
+  assert not reach.stayed
+  reach.stayed = True
+  monkeypatch.setattr(reach, "standing", False)
+  reach._read_press(DT)
+  assert not reach.stayed
 
 
 def test_the_bound_is_for_a_posture_the_move_asked_that_has_not_come(reach, move, monkeypatch):

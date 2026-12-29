@@ -1844,6 +1844,9 @@ class Reach:
     #: ...and each hand's own press by the same two times: how long since it
     #: last read past it, s, None while it does not press.
     self._press_own: dict = {s: None for s in hm.SIDES}
+    #: Whether `_stay` holds the body where such a press stopped it: its trim
+    #: stands for the rest of that press (`_trim`).
+    self.stayed = False
     #: Who is told each time that held the trunk back, else None, and that
     #: time's record (`_tell_press`): evidence, read by nothing that steers.
     self.on_press = None
@@ -2564,7 +2567,7 @@ class Reach:
     if not self.standing:
       self.pressing, self._press_over, self._press_under = False, {s: 0.0 for s in hm.SIDES}, 0.0
       self._press_own = {s: None for s in hm.SIDES}
-      self._press_told = None
+      self._press_told, self.stayed = None, False
       return
     over = {s: self._presses(s) for s in hm.SIDES}
     self._press_over = {s: self._press_over[s] + dt if over[s] else 0.0 for s in hm.SIDES}
@@ -2579,7 +2582,7 @@ class Reach:
     if max(self._press_over.values()) >= PRESS_STILL_S - 1e-9:
       self.pressing = True
     elif self._press_under >= PRESS_OVER_S - 1e-9:
-      self.pressing, self._press_told = False, None
+      self.pressing, self._press_told, self.stayed = False, None, False
 
   def _tell_press(self, dt: float) -> None:
     """A verb's hand pressing this tick, told (`on_press`): one record a
@@ -3172,6 +3175,7 @@ class Reach:
         # ...the waist where it will have braked
         at, speed = turned(at, speed, self.posture[2:], self.every * self.m.opt.timestep, 0.0)
       self.hold_posture(*(self.stand.posture - self.trim), *at)
+      self.stayed = True
     if self.pressing:
       return        # ...and one that is in asked nothing
     here = self._in_or_got_to()
@@ -3266,7 +3270,7 @@ class Reach:
     """The posture to stand in, its legs' held by their own loop
     (`TRIM_RATE`), the waist turned to `waist`, rad, to the left positive --
     in place of a stand an arm's way home was keeping (`stand_home`)."""
-    self.stand_home = False
+    self.stand_home = self.stayed = False
     self.posture = np.array([height, pitch, waist], dtype=float)
     self.stand.ask(*(self.posture[:2] + self.trim))
 
@@ -4159,7 +4163,7 @@ class Reach:
           "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
           "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was",
-          "by_verb", "pressing", "_press_over", "_press_under", "_press_own")
+          "by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -4207,9 +4211,12 @@ class Reach:
     laid 20 of 32 from the tour where it lays 27 (#668): every hand job is
     measured on it as it is. ⚠ Never while the trunk is held still for a hand
     that presses (`pressing`), its waist alone still on its way: asked on with
-    nothing following, a height and pitch that had come read as still coming."""
+    nothing following, a height and pitch that had come read as still coming
+    -- nor for the rest of a press whose hold a move's end left it in
+    (`stayed`): that arm is held at its joints, and rode the trim, 5 cm and
+    0.15 rad at most, down into what its hand pressed."""
     have = self.posture_now()[:2]
-    if self.stand.settled and not (self.pressing and self._ramps_going()):
+    if self.stand.settled and not (self.pressing and (self.stayed or self._ramps_going())):
       trim = np.clip(self.trim + TRIM_RATE * (self.posture[:2] - have) * dt,
                      -np.array(TRIM_MAX), TRIM_MAX)
       asked = self.posture[:2] + trim

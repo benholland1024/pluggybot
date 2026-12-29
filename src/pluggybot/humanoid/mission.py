@@ -1752,8 +1752,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # still (`reach.PRESS_STILL_N`) -- and a trunk one held still stays where it
     # is until the stand is asked, never on to a verb's posture that is over
     r = self.reach
-    turning = abs(float(r.waist_cmd[0] - r.posture[2])) > 1e-6
-    if r.pressing and r.posture.any() and (turning or not r.stand_home):
+    if (r.pressing and r.posture.any()
+        and (not r.stand_home or abs(float(r.waist_cmd[0] - r.posture[2])) > 1e-6)):
       # ...but one on its way to the stand, or waiting for an arm to ask it,
       # its waist in: `_go_home` asks no more than the height and pitch in
       home = r.stand_home
