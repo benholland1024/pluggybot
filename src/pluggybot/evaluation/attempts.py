@@ -432,6 +432,23 @@ def _check_set_out(task: Task, policy=None, noise: str | None = None, head: str 
                start=tuple(so.start), activity=act, noise=noise)
 
 
+def trunk_waited(waits) -> dict:
+  """A row's count of `Body.trunk_waits`: how many times the posture stood
+  still for a trunk held down, for how many seconds in all, the most in one
+  rise, and each time as [when it began, how long], sim s."""
+  return {"times": len(waits), "s": round(sum(w["s"] for w in waits), 2),
+          "rise": max((w["rise"] for w in waits), default=0.0),
+          "at": [[w["t"], w["s"]] for w in waits]}
+
+
+def toes_stopped(stops) -> dict:
+  """What a row says of `Body.toe_stops`: `toesStopped`, each stop as [sim
+  s, side, "carry" or "pull", room, m, how far out the hand was, m] -- and
+  nothing at all where there was none."""
+  return {"toesStopped": [[s["t"], s["side"], s["move"], s["room"], s["out"]]
+                          for s in stops]} if stops else {}
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),
