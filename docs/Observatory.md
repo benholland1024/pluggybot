@@ -10,6 +10,16 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A hand keeps the half turn it took its grip with (#837, `loop-cam-halfturn`) — DRAFT, opens when a release holds it
+
+Where the grip a program asks plans no reach, the hand takes the same grip half
+a turn round its fingers (#493). Holding a thing it picked up so, it now keeps
+that turn at the program's next reach, or `move_hand` with a turn, where it can;
+before, that move turned the thing upside down wherever the grip asked could be
+reached. Both stacks, every program, the robots' own included; a charge's
+reaches are as they were. No word a robot reads moves. A set-down lost with the
+piece turned over is what to look for, on either side of the line.
+
 ### A procedure reads which way its feet face (#837, `loop-cam-turn`) — DRAFT, opens when a release holds it
 
 **What the robots read moves by one line, a draft for Ben**: PROCEDURES YOU

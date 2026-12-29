@@ -10209,6 +10209,62 @@ board in 10 of 61 hand-overs (46 N) and the board above in 3 (8 N); 2 were let
 go carried, 1 after a touch. D1's forks, walked off from over the board, met
 the board above in 46 of 52 (#770's paragraph, above).
 
+### The fork's aim follows its last look (#837)
+
+The fork's put-down stops the hand 0.20 m short of the card where the fork's
+place is about 0.18 m short: 2 cm too near the robot, on purpose. That cancels
+only where the fork sits ahead of the hand in the jaws, and it sits there only
+where the run's last look at it, the hand already over it, missed. Seen, `go`
+takes the hand onto the fork and nothing is left to cancel. Sixteen recorded
+flights of the fork's run alone, both robots, medians: followed (9), the fork
+0.3 cm ahead of the hand at the let-go and laid 1.8 cm toward the robot; missed
+(7), 1.3 cm ahead and 0.1 cm. Over 38 whole flights the look was read in 13,
+and 5 of those were at or over the grade's 2.5 cm; of the 25 that missed it,
+none. One look read the tag tilted 68 deg and 3.2 cm off, and the hand went
+there.
+
+What is true now (`SHELF_FORK_LOOK`): that look is followed only where it reads
+the fork flat (`SHELF_FORK_FLAT`, 18 deg); followed, the hand is put down
+`SHELF_FORK_SEEN_AT` (0.18 m) short of the card, else 0.20 as before. The nine
+followed flights flown again ended between 0.5 cm toward the robot and 1.7 cm
+past the place (0.5 to 2.5 toward the robot before). That is the fork's run
+alone. Of four whole jobs, all passes, two followed the look: one laid the fork
+0.9 cm off, the other 1.9 cm toward the robot, for there the hand had gone 2.5
+cm past the fork. A third is the flight whose look read tilted: refused, the
+fork ended 1.4 cm off (4.3 before). In the fourth the look missed.
+
+⚠ The bar's 25 and 25 of 32 ("Round 12") were flown on the aim before this one:
+a count of this one on fresh draws is owed. ⚠ The pass's fork (`PASS_FORK`) has
+the same line, unchanged: its split is milder, and its fore and aft was not
+recorded.
+
+## The half turn a hand keeps (issue #837)
+
+A two-jaw grip is the same grip half a turn round its fingers, so where the one
+a procedure asks plans no reach, the other is planned (#493), and the program is
+not told. At the far shelf's second try the empty hand took the picture frame
+that way and held it well; the set-down's reach asked the grip the program
+named, found a way, and turned the hand, and the frame in it, upside down (two
+of the 40 development flights, tilt 2-3 to 177 deg). Forbidding a holding hand's
+swap alone changed nothing: the turn was taken by the empty hand.
+
+What is true now (`Reach.half`, one bit a hand): a procedure's reach by an empty
+hand that took the half turn sets it; while that hand holds, a procedure's
+`reach`, or `move_hand` with a turn, is tried half a turn round first and, where
+that does not go, as before. The two flights pass, the frame upright from its
+lift to its let-go. ⚠ The bit is true only while the hand's turn is still the
+one that reach left: a later reach or turned `move_hand` that does not keep the
+turn, a joint moved by hand, a way home to its rest, a withdraw, a let-go, a
+get-up, a stand-up and a charge's own reach end it; a piece carried at the side,
+and jaws opened and shut again where they are, keep it. An empty hand's reach
+stopped on its way out (a stop condition, or the arm caught) keeps it only where
+the hand, by its drivers, had come nearer the reach's turn than half a turn
+round from it; a hand that holds keeps it wherever it is stopped. ⚠
+`move_hand`'s half stands on the code and a test: no flight has shown one turn a
+thing over. ⚠ A holding hand with no such grip still swaps its own where the
+asked one plans nothing, which turns what it holds over: it is counted
+(`Reach.halves`, a row's `halfTurns`), not refused.
+
 ## The arms keep off the other robot (issue #678)
 
 **What happened.** #670 kept a step off the other robot as a walk is kept
