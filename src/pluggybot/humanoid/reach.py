@@ -105,6 +105,15 @@ BLOCKED_M, BLOCKED_N = 0.03, 30.0
 #: still, and a deep bow's folding read 81.5 N at the hand for an instant
 #: as its approach began. A push lasts; a transient does not.
 BLOCKED_S = 0.15
+#: A PROCEDURE'S REACH WHOSE COMMAND ARRIVES WITH ITS HAND, BY ITS OWN READING,
+#: OVER `FAR_M` FROM THE PLACE IS NOT THERE YET: given `FAR_S` to come in, it
+#: is stopped as by a push (`BLOCKED_N`'s words) if still that far and reading
+#: a load (`_pressed`, 20 N) then, and holds, as before, if not. Measured:
+#: jaws on a cabinet's top 9.1-9.2 cm off at 26 N, under `BLOCKED_N` but for
+#: 0.03 s; hands touching nothing read 11 N at most. ⚠ Never tighter: good
+#: grips end 2.5-3 cm short and hands still come in from 5.6 cm (SimNotes, "A
+#: reach that ended far from its place").
+FAR_M, FAR_S = 0.07, 0.3
 #: A hand on its WAY OUT to its pre-grasp (`move`, in joint space) stops
 #: once what its arm reads would TIP THE BODY TOWARD IT past this, N m --
 #: its pull toward the body at the hand's height, less its press down at
@@ -1850,6 +1859,9 @@ class Reach:
     self.push_stopped = {s: False for s in hm.SIDES}
     self.from_push = {s: False for s in hm.SIDES}
     self._drag = {s: 0.0 for s in hm.SIDES}
+    #: How long each hand's command has been at its place with the hand far
+    #: off it (`FAR_M`), s; None where no procedure's reach is on its way in.
+    self.far_for: dict[str, float | None] = {s: None for s in hm.SIDES}
     #: ...and of the run of ticks behind a stop on its way in (`_off`), how
     #: many pushed, how many in all, and the hardest push read, N: the push
     #: is said where it held at least half the run (#743's review: judged on
@@ -2091,6 +2103,7 @@ class Reach:
     # hand goes in from: its look takes none
     self.left[side], self.looks[side], self.looking[side] = [], LOOKS if passed else 0, False
     self.seen_at[side] = self.seen if verb else None
+    self.far_for[side] = 0.0 if verb else None
     self.phase[side] = "move"
     # ...a way home it cut short is over: no later rest reads it held
     self.homing[side] = False
@@ -4010,6 +4023,15 @@ class Reach:
     c.stiffness = g.stiffness
     return n <= v * dt
 
+  def _far(self, side: str, at, dt: float) -> bool:
+    """Whether a procedure's reach, its command at its place, has its hand
+    (`at`, its senses' place for it) still over `FAR_M` off; counted."""
+    if (self.far_for[side] is None
+        or float(np.linalg.norm(np.asarray(at) - self.goal[side].pos)) <= FAR_M):
+      return False
+    self.far_for[side] += dt
+    return True
+
   def _joints(self, side: str, dt: float) -> bool:
     """The arm one step toward `q_to` in joint space; True once there."""
     gap = self.q_to[side] - self.q_cmd[side]
@@ -4036,7 +4058,8 @@ class Reach:
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
           "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
-          "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was")
+          "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was",
+          "far_for")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -4677,6 +4700,7 @@ class Reach:
             self.looking[s] = not self._look(s)
         else:
           there = self._line(s, dt)
+        far = there and phase == "approach" and self._far(s, seen[s][0], dt)
         c = self.cmd[s]
         q, ep, _ = sm.solve(s, c.pos, c.rot)
         if phase == "retreat" and self.lifted[s] and (c.rot is None or ep > RAISE_OFF_M):
@@ -4688,7 +4712,9 @@ class Reach:
         # force off the drivers assumes the body still (`BLOCKED_S`).
         pushing = float(np.linalg.norm(self.force[s]))
         pushed = phase == "approach" and pushing > BLOCKED_N
-        off = phase != "retreat" and not waiting and (ep > BLOCKED_M or pushed)
+        # ...nor while a hand far from its place is given its time to come in
+        off = (phase != "retreat" and not waiting and not far
+               and (ep > BLOCKED_M or pushed))
         if off:
           # ...the run behind a stop, counted afresh wherever `_off` begins again
           n_push, n_all, hardest = (0, 0, 0.0) if self._off[s] == 0.0 else self._pushes[s]
@@ -4712,6 +4738,13 @@ class Reach:
             q, ep = self._eased_stop(s, seen[s][0], held)
           else:
             q, ep, _ = sm.solve(s, held.pos, held.rot)
+          self.phase[s], there = "blocked", False
+        elif far and self.far_for[s] < FAR_S - dt / 2:
+          there = False
+        elif far and self._pressed(self.force[s], 0.0, 1.0):
+          self.stopped[s], self.push_stopped[s] = {"by": "pushed", "n": pushing}, True
+          self.cmd[s] = held
+          q, ep = self._eased_stop(s, seen[s][0], held)
           self.phase[s], there = "blocked", False
         self.q_cmd[s], self.miss[s], stiffness = q, ep, c.stiffness
         if there and phase in ("approach", "pull"):

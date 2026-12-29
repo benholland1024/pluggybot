@@ -594,6 +594,8 @@ def _bare_reach():
   # ...nor a hand a push stopped, nor a move begun from one (#821)
   r.push_stopped, r.from_push = {s: False for s in hm.SIDES}, {s: False for s in hm.SIDES}
   r._drag = {s: 0.0 for s in hm.SIDES}
+  # ...nor one a procedure sent and that ended far from its place
+  r.far_for = {s: None for s in hm.SIDES}
   r.slack = {s: True for s in hm.SIDES}
   r.speed = {s: rc.HAND_SPEED for s in hm.SIDES}
   r.pulls = {s: None for s in hm.SIDES}
@@ -1979,6 +1981,78 @@ def test_a_hand_stopped_on_its_way_keeps_the_rule_that_stopped_it(miss, push, sa
   r._planned = lambda side, goal, approach, postures, flip, **kw: (None, goal, None, None)
   assert not r.reach("left", HandGoal(np.array([0.45, 0.30, 0.90]), None, 1.0))
   assert r.stopped["left"] is None
+
+
+def _arrived(off, push, verb=True):
+  """`_coming_in`'s hand with its command at its place, its own reading of
+  it `off` m short of there, its arm reading `push` N; a procedure's reach,
+  or the loop's own."""
+  r, rc = _coming_in(0.0, push)
+  r.cmd["left"].pos = r.goal["left"].pos.copy()
+  r.far_for["left"] = 0.0 if verb else None
+  at = lambda d: setattr(r.self_model, "grip_pose", lambda side: (  # noqa: E731
+    np.array([0.45 - (d if side == "left" else 0.0), 0.30 if side == "left" else -0.3, 0.9]),
+    np.eye(3)))
+  at(off)
+  return r, rc, at
+
+
+def test_a_reach_whose_hand_ended_far_from_its_place_pressing_on_something_is_stopped():
+  """A reach read ok once its COMMAND got there: jaws come down on a
+  cabinet's top read ok 9 cm from the place, at 35 N for 0.03 s and 26 N
+  after, under the push's rule (`BLOCKED_N` for `BLOCKED_S`). A procedure's
+  reach whose hand reads over `FAR_M` off is given `FAR_S`, then stopped as
+  by a push where it still is and reads a load."""
+  r, rc, _ = _arrived(0.09, 26.0)
+  ticks = round(rc.FAR_S / 0.01)
+  for _ in range(ticks - 1):
+    r._update(0.01)
+    assert r.phase["left"] == "approach" and r.stopped["left"] is None
+  r._update(0.01)
+  assert r.phase["left"] == "blocked" and r.stopped["left"] == {"by": "pushed", "n": 26.0}
+  assert r.push_stopped["left"], "...and its way out is a push's (#821)"
+  assert np.allclose(r.cmd["left"].pos, [0.36, 0.30, 0.90]), "eased: held where it is (#750)"
+
+
+@pytest.mark.parametrize("off, push, verb", [
+  (0.056, 26.0, True),        # as far as a hand was seen that still came in
+  (0.09, 26.0, False)])       # the loop's own reach, a charge's: as it was
+def test_a_reach_not_far_or_the_loops_own_holds_as_its_command_arrives(off, push, verb):
+  r, _, _ = _arrived(off, push, verb)
+  r._update(0.01)
+  assert r.phase["left"] == "hold" and r.stopped["left"] is None
+
+
+def test_a_far_hand_holds_once_it_comes_in_or_where_it_presses_on_nothing():
+  """...in its time (one still far is judged at its end alone: a push past
+  `BLOCKED_N` meanwhile stops nothing, nor its solve's miss)."""
+  r, rc, at = _arrived(0.09, 52.0)
+  r.self_model.solve = lambda side, pos, rot=None, iters=None: (r.q_cmd[side].copy(), 0.05, 0.0)
+  for _ in range(20):
+    r._update(0.01)
+    assert r.phase["left"] == "approach"
+  at(0.05)
+  r._update(0.01)
+  assert r.phase["left"] == "hold" and r.stopped["left"] is None
+  r, rc, _ = _arrived(0.09, 11.0)           # the most a hand touching nothing read
+  for _ in range(round(rc.FAR_S / 0.01)):
+    assert r.phase["left"] == "approach"
+    r._update(0.01)
+  assert r.phase["left"] == "hold" and r.stopped["left"] is None
+
+
+def test_a_procedures_reach_alone_is_judged_far_and_a_restart_carries_it():
+  from pluggybot.humanoid.arms import HandGoal
+  r = _standing_reach()
+  q = r.rest["left"].copy()
+  r._planned = lambda side, goal, approach, postures, flip, **kw: (((0.0, 0.0, 0.0), q, q, True),
+                                                                    goal, None, None)
+  r.way_out, r._returns = (lambda *a, **kw: [q]), (lambda *a, **kw: True)
+  for verb, armed in ((True, 0.0), (False, None)):
+    r.far_for["left"] = 0.2                 # what the last reach left
+    assert r.reach("left", HandGoal(np.array([0.45, 0.30, 0.90]), None, 1.0), verb=verb)
+    assert r.far_for["left"] == armed
+  assert "far_for" in r.KEPT
 
 
 def test_a_stop_on_its_way_in_says_the_cause_that_held_through_its_run():
