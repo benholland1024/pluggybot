@@ -73,7 +73,7 @@ def test_at_the_parts_noise_and_under_the_lidar_it_has_none_and_nothing_moves():
     assert mi.floor_share is None
     p, z = _floor(), np.ones((2, 2))
     out = mi._floor_out(p, z, level=True)
-    assert out[0] is p and out[1] is z
+    assert out[0] is p and out[1] is z and out[2] is None
   assert _body("part").floor_share is None
 
 
@@ -105,23 +105,120 @@ def test_it_is_held_within_what_the_sheet_and_its_legs_allow(z, held):
   assert abs(s.share) > M.SHARE_MAX and s.out == held
 
 
-def test_the_margin_is_asked_after_the_share_is_out_and_only_where_the_knees_reach():
-  """Past `KNEE_M` the floor's memory asks `wall_floor` itself, and a cell
-  holding a point under it loses its free word: laid on the floor here, it
-  would have kept it."""
+def test_the_margin_is_asked_after_the_share_is_out():
   eye, axis = np.array([0.08, 0.0, 1.25]), np.array([0.766, 0.0, -0.643])
   s = M.FloorShare()
   s.share, s.n = -0.02, M.SHARE_FROM
-  want = np.array([[1.0, 0.0, 0.085], [1.0, 0.0, 0.14], [1.8, 0.0, 0.085], [1.0, 0.0, 0.7]])
-  read = s.read(eye + (want - eye) * 0.98, eye, axis, SHEET_K)
-  want[0, 2] = 0.0
-  assert np.allclose(read, want)
+  want = np.array([[1.0, 0.0, 0.085], [1.0, 0.0, 0.14], [1.0, 0.0, 0.7], [1.0, 0.0, 0.05]])
+  read, doubt = s.read(eye + (want - eye) * 0.98, eye, axis, SHEET_K)
+  assert np.allclose(read, want) and list(doubt) == [True, False, False, False]
   # ...as read, the first stood over the margin: asked before, it was a thing
   raw = eye + (np.array([[1.0, 0.0, 0.085]]) - eye) * 0.98
   assert raw[0, 2] >= M.wall_floor(raw, eye, axis, SHEET_K)[0]
   # ...its margin alone before the share is used
   s.n = 0
-  assert s.read(np.array([[1.0, 0.0, 0.085]]), eye, axis, SHEET_K)[0, 2] == 0.0
+  assert s.read(np.array([[1.0, 0.0, 0.085]]), eye, axis, SHEET_K)[1].all()
+
+
+def _box_frame(preset: str, x: float, high: float):
+  """A level frame of a box on the floor, its front `x` m off, as the three
+  memories read it: its points, their doubt, its picture."""
+  mi = _body(preset, f'<geom type="box" pos="{x + 0.05} 0 {high / 2}" size="0.05 0.3 {high / 2}"/>').mission
+  if mi.floor_share is not None:
+    mi.floor_share.share, mi.floor_share.n = mi.depth.unit.scale, M.SHARE_FRAMES
+  frame = mi._levelled(mi.depth.frame(mi.data, mi.waist_read()))
+  p, z, doubt = mi._floor_out(frame.points, frame.z, level=False)
+  return p, doubt, mi._picture(z, p, mi.depth, mi.waist_read())
+
+
+class _Memories:
+  """The three, folding a frame taken where its belief has it at `x`."""
+
+  def __init__(self) -> None:
+    self.knee, self.arms, self.floor = M.KneeMemory(), M.ArmsMemory(), M.FloorMemory()
+
+  def fold(self, frame, t: float, x: float = 0.0) -> None:
+    p, doubt, pic = frame
+    pose = (x, 0.0, 0.0)
+    self.knee.fold(p, t, pose, np.zeros(3), doubt=doubt)
+    self.arms.fold(p, t, pose, np.zeros(3), doubt=doubt)
+    self.floor.fold(pic, t, pose, np.zeros(3), doubt=doubt)
+
+  def over(self, x0: float, x1: float) -> tuple[int, int, int]:
+    """What they hold over the floor from `x0` to `x1`, 0.6 m wide."""
+    def n(at):
+      return int(((at[:, 0] >= x0) & (at[:, 0] <= x1) & (np.abs(at[:, 1]) <= 0.3)).sum())
+    met = M._cell_centres(self.floor.keys[self.floor.met]) if self.floor.met.any() else np.zeros((0, 2))
+    return n(self.knee.pts), n(self.arms.pts), n(met)
+
+
+@pytest.mark.parametrize("preset", ["noise", "flat-", "datasheet-"])
+def test_a_low_thing_met_from_near_stands_when_seen_again_from_further(preset):
+  """THE FAULT: a box 10 cm high is over the margin from 0.75 m and under it
+  from 1.35 m, and three frames from there wrote its floor free for 420 s."""
+  near, far = _box_frame(preset, 0.75, 0.10), _box_frame(preset, 1.35, 0.10)
+  m = _Memories()
+  for i in range(3):
+    m.fold(near, 0.2 * i)
+  before = m.over(0.75, 0.85)
+  assert min(before) > 15
+  for i in range(3):
+    m.fold(far, 1.0 + 0.2 * i, x=-0.6)
+  after = m.over(0.75, 0.85)
+  assert all(a >= 0.9 * b for a, b in zip(after, before)), (before, after)
+
+
+def _made(points):
+  """A picture of bare floor as the camera sees it, `points` (its frame)
+  added to its cloud and in doubt."""
+  mi = _body("noise").mission
+  frame = mi._levelled(mi.depth.frame(mi.data, mi.waist_read()))
+  p = np.vstack([frame.points * (1.0, 1.0, 0.0), points])
+  doubt = np.arange(len(p)) >= len(frame.points)
+  return p, doubt, mi._picture(frame.z, p, mi.depth, mi.waist_read())
+
+
+def _word(m: _Memories, x: float) -> str:
+  key = M._cell_keys(np.array([[x, 0.0]]))[0]
+  at = np.flatnonzero(m.floor.keys == key)
+  return "none" if not len(at) else "met" if m.floor.met[at[0]] else "free"
+
+
+def test_a_point_in_doubt_makes_no_mark_and_takes_none_away():
+  """Bare floor at a camera that reads short puts such points everywhere: a
+  cell with no met word reads free all the same."""
+  at = np.array([[1.0, 0.0, 0.09]])
+  unsure, bare = _made(at), _made(np.zeros((0, 3)))
+  met = (at, np.zeros(1, dtype=bool), None)
+  m = _Memories()
+  m.fold(unsure, 0.0)
+  assert _word(m, 1.0) == "free" and m.over(0.9, 1.1) == (0, 0, 0)
+
+  def marked() -> _Memories:
+    m = _Memories()
+    pic = unsure[2]
+    m.fold((*met[:2], type(pic)(**{**vars(pic), "points": at})), 0.0)
+    assert _word(m, 1.0) == "met" and m.over(0.9, 1.1) == (1, 1, 1)
+    return m
+
+  m = marked()
+  m.fold(unsure, 1.0)
+  assert _word(m, 1.0) == "met" and m.over(0.9, 1.1) == (1, 1, 1)
+  # ...a frame with no such point there that saw past it clears it, as ever
+  m.fold(bare, 2.0)
+  assert _word(m, 1.0) == "free" and m.over(0.9, 1.1) == (0, 0, 0)
+  # ...and its own clock ends it, though every frame holds one
+  m = marked()
+  m.fold(unsure, M.FLOOR_FREE_S + 1.0)
+  assert _word(m, 1.0) == "free" and m.over(0.9, 1.1) == (0, 0, 0)
+
+
+def test_a_point_in_doubt_keeps_nothing_that_stood_higher_in_the_arms_memory():
+  m = _Memories()
+  m.arms.fold(np.array([[1.0, 0.0, 0.10], [1.0, 0.0, 0.50]]), 0.0, (0.0, 0.0, 0.0), np.zeros(3))
+  p, doubt, _ = _made(np.array([[1.0, 0.0, 0.09]]))
+  m.arms.fold(p, 1.0, (0.0, 0.0, 0.0), np.zeros(3), doubt=doubt)
+  assert m.arms.pts[:, 2] == pytest.approx([0.10], abs=0.02)
 
 
 def test_a_leaning_look_teaches_nothing_and_a_level_one_does(monkeypatch):
@@ -142,8 +239,9 @@ def test_a_frame_teaches_once_before_every_memory_and_the_map_reads_it_as_it_is(
   for name in ("_walls_turn", "_fold_low", "_fold_map"):
     monkeypatch.setattr(mi, name, lambda p, *a: raw.append(p.copy()))
   for m in (mi.knee, mi.swing):
-    monkeypatch.setattr(m, "fold", lambda p, *a, **kw: theirs.append((mi.floor_share.n, p.copy())))
-  monkeypatch.setattr(mi.seen_floor, "fold", lambda pic, *a: theirs.append((mi.floor_share.n, pic.points.copy(), pic.z)))
+    monkeypatch.setattr(m, "fold", lambda p, *a, doubt, **kw: theirs.append((mi.floor_share.n, p.copy(), doubt)))
+  monkeypatch.setattr(mi.seen_floor, "fold", lambda pic, *a, doubt: theirs.append(
+    (mi.floor_share.n, pic.points.copy(), doubt, pic.z)))
   frame = mi._levelled(mi.depth.frame(mi.data, mi.waist_read()))
   t = float(mi.data.time)
   mi._frame, mi._frame_t, mi._frame_used_t, mi._frame_level = frame, t, t - 1.0, True
@@ -151,10 +249,11 @@ def test_a_frame_teaches_once_before_every_memory_and_the_map_reads_it_as_it_is(
   mi._layer_step()
   assert len(raw) == 3 and all(np.array_equal(p, frame.points) for p in raw)
   assert [x[0] for x in theirs] == [11, 11, 11]
-  assert all(np.array_equal(x[1], theirs[0][1]) for x in theirs)
+  assert all(np.array_equal(x[1], theirs[0][1]) and np.array_equal(x[2], theirs[0][2]) for x in theirs)
+  assert len(theirs[0][2]) == len(theirs[0][1]) and theirs[0][2].any()
   assert not np.array_equal(theirs[0][1], frame.points)
   k = mi.floor_share.out
-  assert np.allclose(theirs[2][2], frame.z / (1.0 + k), equal_nan=True)
+  assert np.allclose(theirs[2][3], frame.z / (1.0 + k), equal_nan=True)
 
 
 def test_nothing_of_the_units_own_error_reaches_it():

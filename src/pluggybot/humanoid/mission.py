@@ -569,22 +569,24 @@ class FloorShare:
     self.n += 1
     self.share += (-float(np.median(z)) / eye_z - self.share) / min(self.n, SHARE_FRAMES)
 
-  def read(self, points: np.ndarray, eye: np.ndarray, axis: np.ndarray, noise_k: float) -> np.ndarray:
-    """`points` with the share out, about the eye; then one at the knees'
-    height within `KNEE_M` that `wall_floor` calls no thing laid on the
-    floor. ⚠ No further: past it `FloorMemory` asks `wall_floor` itself, and
-    a cell holding such a point loses its free word."""
+  def read(self, points: np.ndarray, eye: np.ndarray, axis: np.ndarray,
+           noise_k: float) -> tuple[np.ndarray, np.ndarray]:
+    """`points` with the share out, about the eye, and which of them are IN
+    DOUBT: at the knees' height, and `wall_floor` calls them no thing. ⚠ One
+    in doubt makes no mark and takes none away: what a memory met there from
+    nearer stands till its own clock ends it (seen again from further, a
+    thing 10 cm high was forgotten)."""
     k = self.out
     self.used += bool(k)
     if not len(points):
-      return points
+      return points, np.zeros(0, dtype=bool)
     q = eye + (points - eye) / (1.0 + k)
-    low = ((q[:, 2] >= LOW_MIN_Z) & (q[:, 2] <= KNEE_Z)
-           & (np.hypot(q[:, 0], q[:, 1]) <= KNEE_M + STEP_SEEN_CELL_M))
-    q[low & (q[:, 2] < wall_floor(q, eye, axis, noise_k)), 2] = 0.0
-    self.taken += int(((points[:, 2] >= LOW_MIN_Z) & (points[:, 2] <= KNEE_Z) & (q[:, 2] < LOW_MIN_Z)
+    doubt = ((q[:, 2] >= LOW_MIN_Z) & (q[:, 2] <= KNEE_Z)
+             & (q[:, 2] < wall_floor(q, eye, axis, noise_k)))
+    self.taken += int(((points[:, 2] >= LOW_MIN_Z) & (points[:, 2] <= KNEE_Z)
+                       & (doubt | (q[:, 2] < LOW_MIN_Z))
                        & (np.hypot(points[:, 0], points[:, 1]) <= KNEE_M)).sum())
-    return q
+    return q, doubt
 
   def mark(self) -> dict:
     """A flight's row's (`floorShare`)."""
@@ -639,18 +641,30 @@ class KneeMemory:
     dx, dy = self.pts[:, 0] - x, self.pts[:, 1] - y
     return np.stack([c * dx + s * dy, c * dy - s * dx], axis=1)
 
-  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0) -> None:
+  def _in_cells(self, q: np.ndarray, pose) -> np.ndarray:
+    """Which of its points lie in the place of one of a frame's points `q`
+    (`_cells_round`)."""
+    x, y, yaw = (float(v) for v in pose)
+    c, s = math.cos(yaw), math.sin(yaw)
+    at = np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)
+    return np.isin(_cell_keys(self.pts[:, :2]), _cells_round(at))
+
+  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0,
+           doubt: np.ndarray | None = None) -> None:
     """A levelled frame's points (from the pelvis along its heading, z over
     the floor; what a hand holds already out) at time `t`, its camera turned
     `facing` rad off the heading: those at its knees' height within reach
     kept, in the believed world -- in place of what was kept where the frame
     saw past it afresh (a point the frame saw beyond, along its bearing:
     behind another robot, what a hand holds or its own body, never); what is
-    older or further gone."""
+    older or further gone. One in `doubt` (`FloorShare.read`) is not kept,
+    and what was kept in its place (`_cells_round`) is not replaced."""
     self._jumped(corrected)
     p = points
     keep = ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= KNEE_Z)
             & (np.hypot(p[:, 0], p[:, 1]) <= KNEE_M)) if len(p) else np.zeros(0, dtype=bool)
+    if doubt is not None:
+      keep &= ~doubt
     x, y, yaw = (float(v) for v in pose)
     c, s = math.cos(yaw), math.sin(yaw)
     q = p[keep]
@@ -667,6 +681,8 @@ class KneeMemory:
       if len(p):
         np.maximum.at(far, _bins(np.arctan2(p[:, 1], p[:, 0])), np.hypot(p[:, 0], p[:, 1]))
       afresh &= far[_bins(bearing)] > r + KNEE_PAST_M
+      if doubt is not None and doubt.any():
+        afresh &= ~self._in_cells(p[doubt], pose)
     old = (t - self.t <= KNEE_S) & (r <= KNEE_M) & ~afresh
     pts = np.concatenate((new, self.pts[old]))
     ts = np.concatenate((np.full(len(new), float(t)), self.t[old]))
@@ -713,17 +729,24 @@ class ArmsMemory(KneeMemory):
   def forget(self) -> None:
     self.pts, self.t = np.zeros((0, 3)), np.zeros(0)
 
-  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0) -> None:
+  def _in_cells(self, q: np.ndarray, pose) -> np.ndarray:
+    return super()._in_cells(q, pose) & (self.pts[:, 2] <= float(q[:, 2].max()) + ARMS_VOX_M)
+
+  def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0,
+           doubt: np.ndarray | None = None) -> None:
     """A levelled frame's points (from the pelvis along its heading, z over
     the floor; what a hand holds already out) at time `t`, its camera turned
     `facing` rad off the heading: those from `LOW_MIN_Z` to `ARMS_TOP_Z`
     within `KNEE_M` kept, in the believed world, in place of what was kept
-    where the frame saw past it afresh (`KneeMemory.fold`'s rule); what is
+    where the frame saw past it afresh (`KneeMemory.fold`'s rule, and its
+    `doubt`'s, for what was kept no higher than the points in doubt); what is
     older or further gone."""
     self._jumped(corrected)
     p = points
     keep = ((p[:, 2] >= LOW_MIN_Z) & (p[:, 2] <= ARMS_TOP_Z)
             & (np.hypot(p[:, 0], p[:, 1]) <= KNEE_M)) if len(p) else np.zeros(0, dtype=bool)
+    if doubt is not None:
+      keep &= ~doubt
     x, y, yaw = (float(v) for v in pose)
     c, s = math.cos(yaw), math.sin(yaw)
     q = p[keep]
@@ -738,6 +761,8 @@ class ArmsMemory(KneeMemory):
       if len(p):
         np.maximum.at(far, _bins(np.arctan2(p[:, 1], p[:, 0])), np.hypot(p[:, 0], p[:, 1]))
       afresh &= far[_bins(bearing)] > r + KNEE_PAST_M
+      if doubt is not None and doubt.any():
+        afresh &= ~self._in_cells(p[doubt], pose)
     old = (t - self.t <= KNEE_S) & (r <= KNEE_M) & ~afresh
     pts = np.concatenate((new, self.pts[old]))
     ts = np.concatenate((np.full(len(new), float(t)), self.t[old]))
@@ -876,6 +901,15 @@ def _cells_near(xy: np.ndarray, tol: float) -> np.ndarray:
   return np.unique(_ij_keys(ij[np.hypot(gap[..., 0], gap[..., 1]) <= tol + 1e-9]))
 
 
+def _cells_round(xy: np.ndarray) -> np.ndarray:
+  """The keys of the cells that hold one of the floor points `xy` (n x 2) and
+  of those round each, once: a point's place, as two frames from two ranges
+  agree on it (from 1.35 m a frame's rows and its noise lie wider than a
+  cell: by the cell alone half of a low thing's marks went)."""
+  off = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+  return np.unique(_ij_keys((_cell_ij(xy)[:, None, :] + off[None]).reshape(-1, 2)))
+
+
 def _disc(r: float) -> np.ndarray:
   n = int(math.ceil(r / STEP_SEEN_CELL_M)) + 1
   return np.array([(i, j) for i in range(-n, n + 1) for j in range(-n, n + 1)
@@ -909,7 +943,9 @@ class FloorMemory:
   (`seen_columns`; past `KNEE_M` only at its `FLOOR_RING_LOW` lowest in
   view) -- a cell that holds a met word, counting or not, only
   from `LOW_MIN_Z` to `KNEE_Z` within `KNEE_M`: seen only higher, or from
-  further, it stays met at its own age -- and when (`t`); none older than it counts
+  further, it stays met at its own age; and one whose met word counts not
+  where that frame holds a point in doubt in its place (`_cells_round`,
+  `FloorShare`: within `KNEE_M` no such point is met, nor takes a free word) -- and when (`t`); none older than it counts
   (`FLOOR_FREE_S`, free, or met and known low from its flag's time; `KNEE_S`
   met else, from its newest met word). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
@@ -998,12 +1034,14 @@ class FloorMemory:
     """...and how long from its newest frame it counts, s: met, `KNEE_S`."""
     return np.where(self._met[at], KNEE_S, FLOOR_FREE_S)
 
-  def fold(self, pic: DepthPicture, t: float, pose, corrected) -> None:
+  def fold(self, pic: DepthPicture, t: float, pose, corrected,
+           doubt: np.ndarray | None = None) -> None:
     """A level frame `pic` (its level frame from the pelvis, z over the
     floor; what a hand holds already out of its points) at time `t`, taken
     where its belief has it at `pose`: each cell it met or saw replacing
     what was kept there; what is further gone. (A cell too old to count is
-    kept until then: none reads it.)"""
+    kept until then: none reads it.) `doubt`: which of its points are in
+    doubt (`FloorShare.read`), where that rule is on."""
     self._jumped(corrected)
     x, y, yaw = (float(v) for v in pose)
     c, s = math.cos(yaw), math.sin(yaw)
@@ -1032,14 +1070,18 @@ class FloorMemory:
     new = np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)
     new_keys = _cell_keys(new)
     r = np.hypot(*(_cell_centres(new_keys) - (x, y)).T)
-    there, doubt = r <= FLOOR_KEEP_M, new_keys[:0]
+    there, unsure, spared = r <= FLOOR_KEEP_M, new_keys[:0], new_keys[:0]
+    if doubt is not None:
+      # ...within `KNEE_M` one in doubt makes no mark and takes none away
+      near = there & (r <= KNEE_M) & doubt[kept]
+      spared, there = _cells_round(new[near]), there & ~near
     if pic.noise_k > depth.NOISE_K and len(new_keys):
       pk = p[kept]
       under = (there & (r > KNEE_M) & low[kept]
                & (pk[:, 2] < wall_floor(pk, pic.eye, -pic.turn[:, 2], pic.noise_k)))
-      doubt, there = new_keys[under], there & ~under
-      at = _ring_at(doubt)
-      self._key[at[(self._key[at] == doubt) & ~self._met[at]]] = -1
+      unsure, there = new_keys[under], there & ~under
+      at = _ring_at(unsure)
+      self._key[at[(self._key[at] == unsure) & ~self._met[at]]] = -1
     new, met_keys, tall = new[there], new_keys[there], tall[there]
     # ...and the rest of the cells in reach whose column a ray met or passed
     # at any height (past `KNEE_M` at its lowest in view, `FLOOR_RING_LOW`)
@@ -1064,8 +1106,12 @@ class FloorMemory:
     ask = np.flatnonzero(held & near[seen])
     if len(ask):
       drop[ask[~seen_columns(pic, q[seen[ask]], top=KNEE_Z)]] = True
-    if len(doubt):
-      drop |= np.isin(free, doubt)
+    if len(unsure):
+      drop |= np.isin(free, unsure)
+    if len(spared):
+      # ...only while it counts: bare floor in doubt frame after frame would
+      # else never read free again
+      drop |= held & np.isin(free, spared) & self._counting(free, t)
     free = free[~drop]
     # ...the newest word on each cell: the old points of a cell seen again go
     old = self.pts
@@ -2116,32 +2162,35 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...and whether its memories kept it: a step's walk stops only on what
     # they hold (`_Room`), so a look they did not keep sees no way for it
     self.look_folded = self.legs != "getup" and self.level()
-    points, z = self._floor_out(points, frame.z, level=self.look_folded)
+    points, z, doubt = self._floor_out(points, frame.z, level=self.look_folded)
     self.look_picture = self._picture(z, points, cam, joints)
     self.look_t = t
     if self.look_folded:
       facing = float(self.odo.sm.q[self.odo.sm.waist][0])
-      self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing)
-      self.swing.fold(points, t, self.pose, self.odo.corrected, facing=facing)
-      self.seen_floor.fold(self.look_picture, t, self.pose, self.odo.corrected)
+      self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing, doubt=doubt)
+      self.swing.fold(points, t, self.pose, self.odo.corrected, facing=facing, doubt=doubt)
+      self.seen_floor.fold(self.look_picture, t, self.pose, self.odo.corrected, doubt=doubt)
     self._camera_over(t)
     ox, oy = self.head_origin()
     q = frame.peers[:, :2] - (ox, oy) if len(frame.peers) else np.zeros((0, 2))
     self.look_peers = (t, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]))
 
-  def _floor_out(self, points: np.ndarray, z: np.ndarray, level: bool) -> tuple[np.ndarray, np.ndarray]:
+  def _floor_out(self, points: np.ndarray, z: np.ndarray,
+                 level: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     """A levelled frame's `points` and depths `z` as its knees', arms' and
     floor memories and a step's look read them (`FloorShare`; as they are
-    where it has none), a `level` frame teaching it first. ⚠ Once a frame,
+    where it has none), and which of the points are in doubt (`None` where it
+    has none), a `level` frame teaching it first. ⚠ Once a frame,
     before every fold, and theirs alone: the map, the layer, the walls'
     heading, whom it saw and the hands' measuring read the picture as it is."""
     share = self.floor_share
     if share is None:
-      return points, z
+      return points, z, None
     eye, axis = self._eye_axis()
     if level:
       share.learn(points, float(eye[2]))
-    return share.read(points, eye, axis, self.depth.noise_k), z / (1.0 + share.out)
+    points, doubt = share.read(points, eye, axis, self.depth.noise_k)
+    return points, z / (1.0 + share.out), doubt
 
   def _picture(self, z: np.ndarray, points: np.ndarray, cam: DepthCamera, joints: dict) -> DepthPicture:
     """A depth frame `z` and its `points` from camera `cam`, laid in its
@@ -2858,15 +2907,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._placing_step(low)
     if self.sensors != "lidar":
       self._fold_map(low)
-    points, z = self._floor_out(points, frame.z, level=True)
+    points, z, doubt = self._floor_out(points, frame.z, level=True)
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
-    self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
-    self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
+    self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing, doubt=doubt)
+    self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing, doubt=doubt)
     if self.sensors != "lidar" and not self.net:
       self._camera_over(self._frame_t)
       cam = self.depth if self.head is None else self.head.cam
       self.seen_floor.fold(self._picture(z, points, cam, self.waist_read()), self._frame_t,
-                      self.pose, self.odo.corrected)
+                      self.pose, self.odo.corrected, doubt=doubt)
 
   def _camera_step(self) -> None:
     """With no LIDAR (#837), every new D435 frame is whom it saw and its
