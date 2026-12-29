@@ -418,6 +418,16 @@ JUDGE_KEPT = 36_000
 WALLS_TOLD_RAD = math.radians(1.0)
 
 
+#: A BACK-OFF WHOSE BODY DOES NOT MOVE (#837; `BackOff`; SimNotes, "A back-off
+#: that stands still"): one that by its own step count went under
+#: `BACK_STUCK_M` m in its last `BACK_STUCK_S` s, marked every `BACK_MARK_S`,
+#: is ordered at `BACK_FREE_V` m/s for `BACKOFF_TIME`. Standing under the
+#: order the count moves 1.2 cm at most in 1.5 s; backing it goes 26 cm at
+#: least. ⚠ Never a stand first: let stand, the body leant 5 cm toward the wall.
+BACK_STUCK_S, BACK_STUCK_M, BACK_MARK_S = 1.5, 0.03, 0.1
+BACK_FREE_V = 0.5
+
+
 #: What each policy's driver carries between its policy steps, beside its
 #: step count (`HumanoidMission.kept_state`).
 _DRIVER = {"stand": ("last_action", "goal", "posture", "target"),
@@ -459,6 +469,51 @@ def command_for(vx: float, vy: float, w: float) -> tuple[float, float, float]:
     w = math.copysign(max(abs(w), W_MIN), w)
   return (min(max(vx, VX_RANGE[0]), VX_RANGE[1]), min(max(vy, -VY_MAX), VY_MAX),
           min(max(w, -W_MAX), W_MAX))
+
+
+class BackOff:
+  """How fast the front stop's back-off is ordered, m/s: `speed`, asked on
+  each step of one. `at` is a place its legs alone count: a correction of
+  the belief is no movement."""
+
+  def __init__(self) -> None:
+    self.marks: deque[tuple[float, float, float]] = deque(
+      maxlen=int(round(BACK_STUCK_S / BACK_MARK_S)) + 1)
+    self.forget()
+
+  def forget(self) -> None:
+    """The count begins again: a fall, a warp."""
+    self.marks.clear()
+    #: Its last step's time, and until when it backs at `BACK_FREE_V`, sim s.
+    self.last_t: float | None = None
+    self.free_until: float | None = None
+
+  def speed(self, t: float, dt: float, at, v: float) -> float:
+    if self.last_t is None or not 0.0 < t - self.last_t < 1.5 * dt:
+      self.forget()                  # ...another order came between
+    self.last_t = t
+    if self.free_until is not None:
+      if t < self.free_until - dt / 2:
+        return BACK_FREE_V
+      self.free_until = None
+    if self.marks and t - self.marks[-1][0] < BACK_MARK_S - dt / 2:
+      return v
+    self.marks.append((t, float(at[0]), float(at[1])))
+    (_, x0, y0), (_, x1, y1) = self.marks[0], self.marks[-1]
+    if len(self.marks) < self.marks.maxlen or math.hypot(x1 - x0, y1 - y0) >= BACK_STUCK_M:
+      return v
+    self.marks.clear()
+    self.free_until = t + BACKOFF_TIME
+    return BACK_FREE_V
+
+  def kept_state(self) -> dict:
+    return {"marks": [list(m) for m in self.marks], "last": self.last_t, "free": self.free_until}
+
+  def restore_kept(self, state: dict | None) -> None:
+    self.forget()                    # ...a save from before it: afresh
+    if state is not None:
+      self.marks.extend(tuple(m) for m in state["marks"])
+      self.last_t, self.free_until = state["last"], state["free"]
 
 
 class HumanoidStepper:
@@ -1281,6 +1336,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: falls it had counted then: the heading's hold waits from it too
     #: (`_settled`).
     self._moved_t, self._falls_seen = float(data.time), 0
+    #: Whether its front stop's back-off moves it (`_backoff_routine`).
+    self.backing = BackOff()
     #: When its BODY last went anywhere, sim s -- a motion command, a
     #: get-up, a warp; never a hand at work (`Body.moved_at`, #675).
     self.went_t = float(data.time)
@@ -1459,6 +1516,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     body (#717)."""
     self.falls += 1
     self.legs = "getup"
+    self.backing.forget()
     # ...and how its dock faced its station: what turned it is no creep (#837)
     self.plugged_facing = None
     self.getup.begin()
@@ -2279,6 +2337,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
              "lastMotion": self.last_motion_t,
              "moved": [self._moved_t, self._falls_seen],
              "went": self.went_t,
+             "backing": self.backing.kept_state(),
              "odometry": o.kept_state(),
              # ...and whether its soles read planted, and how many readings
              # did not (#803): a verb begun as the save came back reads its
@@ -2390,6 +2449,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._moved_t, self._falls_seen = float(moved[0]), int(moved[1])
     # ...a save from before #675: it went at the restore, as far as anyone knows
     self.went_t = float(state.get("went", self.data.time))
+    self.backing.restore_kept(state.get("backing"))
     self.odo.restore_kept(state["odometry"])
     # ...a save from before #803: its window begun afresh, its first 0.1 s
     # reading nothing planted
@@ -2543,6 +2603,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     is not touched here."""
     self._build_drivers(self.stand.policy, self.walker.policy)
     self._moved_t = self.went_t = float(self.data.time)
+    self.backing.forget()
     self.knee.forget()
     self.swing.forget()
     self.seen_floor.forget()
@@ -2643,7 +2704,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     return ahead, (ahead > 0.0) & (ahead < reach) & (np.abs(side) <= self.FRONT_HALF_M)
 
   def _backoff_routine(self):
-    yield from self._twist_routine(-self.BACKOFF_V, 0.0, 0.0)
+    odo = self.odo
+    v = self.backing.speed(float(self.data.time), float(self.model.opt.timestep),
+                           (odo.x - odo.corrected[0], odo.y - odo.corrected[1]), self.BACKOFF_V)
+    yield from self._twist_routine(-v, 0.0, 0.0)
 
   def face_routine(self, heading: float, budget: float = 12.0):
     """Turn where it stands to a heading in its map (`pose`'s, the belief's):

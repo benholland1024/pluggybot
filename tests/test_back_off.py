@@ -1,0 +1,111 @@
+"""A back-off whose body does not move changes its order (#837; SimNotes, "A
+back-off that stands still"): the walking policy can settle into standing
+under the front stop's order straight back at 0.3 m/s, given it every step."""
+import json
+from types import SimpleNamespace as NS
+
+import numpy as np
+import pytest
+
+from pluggybot.humanoid.mission import BackOff, HumanoidMission
+
+DT = 0.002
+
+
+class Backing:
+  """The front stop's back-off alone: its clock, its legs' count, and each
+  step's order."""
+  BACKOFF_V = HumanoidMission.BACKOFF_V
+  _backoff_routine = HumanoidMission._backoff_routine
+
+  def __init__(self):
+    self.data, self.model = NS(time=10.0), NS(opt=NS(timestep=DT))
+    self.odo = NS(x=1.0, y=2.0, corrected=np.zeros(3))
+    self.backing = BackOff()
+    self.orders = []
+
+  def _twist_routine(self, vx, vy, w):
+    assert vy == 0.0 and w == 0.0, "straight back"
+    self.orders.append(-vx)
+    yield
+
+  def back(self, seconds, v=0.0):
+    """`seconds` of it, the legs counting `v` m/s back; its orders."""
+    n = len(self.orders)
+    for _ in range(round(seconds / DT)):
+      list(self._backoff_routine())
+      self.odo.x -= v * DT
+      self.data.time += DT
+    return self.orders[n:]
+
+
+def test_a_back_off_whose_legs_count_no_move_is_ordered_faster_for_its_time():
+  m = Backing()
+  assert set(m.back(1.5)) == {0.3}
+  assert set(m.back(0.8)) == {0.5}, "1.5 s with no way made: freed by a faster order"
+  assert set(m.back(1.5)) == {0.3}, "...for `BACKOFF_TIME`, then counted afresh"
+  assert set(m.back(0.1)) == {0.5}
+
+
+def test_a_back_off_that_moves_keeps_its_order():
+  m = Backing()
+  assert set(m.back(5.0, v=0.3)) == {0.3}
+  # ...and the count is its LAST 1.5 s: one that stops moving is freed
+  assert set(m.back(1.3)) == {0.3} and 0.5 in m.back(0.4)
+
+
+def test_a_correction_of_the_belief_is_no_movement():
+  m = Backing()
+  m.back(0.7)
+  m.odo.x, m.odo.corrected = m.odo.x - 0.2, np.array([-0.2, 0.0, 0.0])
+  m.back(0.8)
+  assert set(m.back(0.8)) == {0.5}, "a tag's fix moved the belief 20 cm, the legs nothing"
+
+
+@pytest.mark.parametrize("before, after", [(1.4, 0.3), (1.6, 0.6)])
+def test_any_other_order_begins_the_count_again(before, after):
+  """...one still counting, and one already ordered faster."""
+  m = Backing()
+  m.back(before)
+  m.data.time += DT                     # one step of another order
+  assert set(m.back(after)) == {0.3}
+
+
+def _body():
+  import mujoco
+
+  from pluggybot.body import body_for
+  from pluggybot.humanoid import model as hm
+  model = mujoco.MjModel.from_xml_string(hm.body_xml())
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  return body_for(model, data).mission
+
+
+def test_a_fall_and_a_warp_begin_it_again_and_a_restart_carries_it():
+  def counting(m):
+    m.backing.forget()
+    for i in range(100):
+      m.backing.speed(5.0 + i * DT, DT, (0.0, 0.0), 0.3)
+    assert len(m.backing.marks) == 2 and m.backing.last_t is not None
+  m, empty = _body(), BackOff().kept_state()
+  counting(m)
+  kept, arrays = m.kept_state()
+  back = _body()
+  back.restore_kept(json.loads(json.dumps(kept)), arrays)
+  assert back.backing.kept_state() == m.backing.kept_state() != empty
+  old = {k: v for k, v in kept.items() if k != "backing"}
+  back.restore_kept(old, arrays)
+  assert back.backing.kept_state() == empty, "a save from before it: afresh"
+  m.fresh_drivers()
+  assert m.backing.kept_state() == empty, "a warp"
+  counting(m)
+  m._fell()
+  assert m.backing.kept_state() == empty, "a fall"
+  # ...and one ordered faster is carried so
+  b = BackOff()
+  t = [b.speed(5.0 + i * DT, DT, (0.0, 0.0), 0.3) for i in range(900)]
+  c = BackOff()
+  c.restore_kept(json.loads(json.dumps(b.kept_state())))
+  assert t[-1] == 0.5 == c.speed(5.0 + 900 * DT, DT, (0.0, 0.0), 0.3)
