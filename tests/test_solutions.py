@@ -12,6 +12,7 @@ The rules, each pinned without a mission (docs/Testing.md):
 """
 
 import ast
+import dataclasses
 import math
 from pathlib import Path
 
@@ -124,12 +125,12 @@ def test_the_clear_reference_is_a_library_the_served_language_takes():
 def test_the_clear_walk_takes_its_last_step_ahead_in_two_past_0_45_m():
   """The table cleared's walk to its place is the table's (`TABLE[0]`) but
   its last step ahead, taken in two where it is over 0.45 m, as the pass's
-  walk takes it: a step goes 0.5 m at most, and asked 0.504-0.525 m (#757's
+  walk takes it, and the table's feet squared (`SQUARE`, the table's alone): a step goes 0.5 m at most, and asked 0.504-0.525 m (#757's
   rounds 1 and 5, 3 flights of 64) the step was refused, its turn left
   unread, and the walk's next line ended the run before the clear began.
   The served table reference's own walk is left as it is."""
   from pluggybot.challenge import solutions
-  walk, table = solutions.CLEAR[0], solutions.TABLE[0]
+  walk, table = solutions.CLEAR[0], solutions.TABLE[0].replace(solutions.SQUARE % "0.785", "")
   split = ("  if x > 0.45:\n    if not step(x / 2, 0):\n      pass\n"
            "    h = h + read(\"step.turn\")\n    x = x / 2\n  if not step(x, 0):\n    pass\n")
   assert walk.count(split) == 1
@@ -473,6 +474,57 @@ def test_the_pass_cup_is_gripped_across_each_pads_width_off_its_tips():
   zs = [z0 + t * s for t in on]
   assert min(zs) + wz >= 0.01, f"its side meets each pad {100 * (min(zs) + wz):.1f} cm from the fingertips"
   assert on[-1] - on[0] >= 0.02, f"its side lies along {100 * (on[-1] - on[0]):.1f} cm of each pad"
+
+
+def _first_step(walk: str, looks: list) -> tuple[tuple, int]:
+  """The first step a hand job's walk asks past its first look, and how many
+  looks came before it: its source run as the Python it also is, each `spot`
+  answering the next of `looks` (x, y and the slant of its normal; None reads
+  nothing, and its readings are gone)."""
+  seen, count, steps = {}, [0], []
+
+  def spot(tag):
+    look = looks[min(count[0], len(looks) - 1)]
+    count[0] += 1
+    seen.clear()
+    if look is not None:
+      x, y, slant = look
+      seen.update({"spot.x": x, "spot.y": y, "spot.nx": math.cos(slant), "spot.ny": math.sin(slant)})
+    return look is not None
+
+  def step(ahead, left, turn=0.0):
+    if count[0]:
+      steps.append(((ahead, left, turn), count[0]))
+      raise StopIteration
+    return True
+
+  def read(name):
+    return seen[name] if name.startswith("spot.") else 0.0
+  scope = {"budget": lambda **kw: None, "find": lambda *a: True, "drive_to": lambda *a: True,
+           "face": lambda *a: True, "spot": spot, "step": step, "read": read,
+           "sin": math.sin, "cos": math.cos, "atan2": math.atan2}
+  exec(walk, scope)
+  with pytest.raises(StopIteration):
+    scope[walk.split("(")[0].removeprefix("def ")]()
+  return steps[0]
+
+
+@pytest.mark.parametrize("prop", ["DOOR", "DRAWER", "CUBE", "CHEST"])
+def test_a_walk_to_a_handle_looks_again_where_its_first_slant_is_a_mirrors(prop):
+  """#837: a tag 20 px across fits two facings, and the mirrored one stepped
+  the robot 0.28-0.46 m aside (SimNotes, "A tag read in the mirror")."""
+  from pluggybot.challenge import solutions
+  walk = getattr(solutions, prop)[0]
+  true, mirror = (0.90, 0.10, 0.10), (0.91, 0.11, 0.98)     # rad: door store 0's two
+  want, once = _first_step(walk, [true])
+  assert once == 1                                          # read right: one look, as ever
+  assert _first_step(walk, [mirror, true]) == (want, 2)
+  assert _first_step(walk, [mirror, mirror, true]) == (want, 3)
+  # slanted for good: twice more at most, then the last look's own word
+  slanted, looks = _first_step(walk, [(0.90, 0.10, 0.40)])
+  assert looks == 3 and slanted[2] == pytest.approx(want[2] + 0.30)
+  # a look that reads nothing leaves what was read
+  assert _first_step(walk, [(0.90, 0.10, 0.40), None]) == (slanted, 3)
 
 
 def test_a_reference_source_with_no_def_is_refused_by_name():
@@ -2238,3 +2290,108 @@ def test_the_pass_walk_s_last_step_turns_the_feet_to_face_s_target_and_is_taken_
   inch = (False, 0.03)
   assert flown([0.12, 0.05], [inch, inch, yes])[1] == [0.12, 0.05]
   assert flown([0.12, 0.05], [no] * 9)[1] == [0.12, 0.05, 0.05, 0.05]
+
+
+def _hash(text):
+  import hashlib
+  return hashlib.sha1(text.encode()).hexdigest()[:12]
+
+
+def _run(monkeypatch, sources, name, reads, verb):
+  """A reference's procedure run by the language itself, its verbs the test's:
+  `verb(name, args)` says whether each went, `reads` what the sensors it names
+  read."""
+  from types import SimpleNamespace
+  from pluggybot import tick
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  from pluggybot.procedure import steps as st
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in sources:
+    library.define(source[4:source.index("(")], source)
+  for key in reads:
+    monkeypatch.setitem(axes.SENSORS, key, dataclasses.replace(
+      axes.SENSORS[key], read=lambda life, key=key: reads[key]))
+  monkeypatch.setattr(st, "asked_routine", lambda life: tick.result(""))
+  monkeypatch.setattr(st, "run_verb", lambda life, spec, args, *a, **kw: tick.result(
+    {"ok": verb(spec.name, args)}))
+  life = SimpleNamespace(data=SimpleNamespace(time=0.0), _say=lambda *a, **kw: None,
+                         body=SimpleNamespace(falls=0, watch=lambda tag: None), dead=None)
+  ran = lang.run_procedure_routine(life, library.entries[name].procedure, facts)
+  while True:
+    try:
+      next(ran)
+    except StopIteration as end:
+      return end.value
+
+
+def _squares(monkeypatch, source, off, went=()):
+  """What a walk asks once its one `face` is done, its feet `off[i]` rad right
+  of the target after i turns, turn i refused where `went[i]` is False: (each
+  turn asked, the verb that comes after them)."""
+  reads = {"find.x": 5.0, "find.y": 1.0, "find.facing": 0.1, "stance.heading": 0.0,
+           "spot.x": 1.0, "spot.y": 0.0, "spot.nx": -1.0, "spot.ny": 0.0, "step.turn": 0.0}
+  faced, turns, after = [], [], []
+
+  def verb(name, args):
+    if name == "face":
+      faced.append(args["heading"])
+    elif faced and not after and name == "step":
+      assert (args["ahead"], args.get("left", 0.0)) == (0, 0), "a turn on the spot"
+      turns.append(round(args["turn"], 6))
+    elif faced:
+      after.append(name)
+    if faced:
+      h = faced[0] - off[min(len(turns), len(off) - 1)]
+      reads["stance.heading"] = math.atan2(math.sin(h), math.cos(h))
+    return name != "step" or bool(after) or went[len(turns) - 1:len(turns)] != (False,)
+  assert _run(monkeypatch, [source], source[4:source.index("(")], reads, verb)["ok"]
+  return turns, after[0]
+
+
+@pytest.mark.parametrize("job", ["DRAWER", "TABLE"])
+def test_a_squared_walk_turns_its_feet_to_face_s_target(monkeypatch, job):
+  """`face` closes on the pelvis, the feet 3-12 deg right of its target (#837):
+  the job's walk turns them by the target less `stance.heading`, read afresh:
+  once always, again while over 2 deg off, three turns at most, the short way
+  round, and a turn that does not go never ends the walk."""
+  from pluggybot.challenge import solutions
+  walk = getattr(solutions, job)[0]
+  assert _squares(monkeypatch, walk, [0.12, 0.0]) == ([0.12], "spot")
+  assert _squares(monkeypatch, walk, [0.01, 0.01])[0] == [0.01], "once, however little"
+  two = math.radians(2)
+  assert _squares(monkeypatch, walk, [0.12, 1.05 * two, 0.95 * two])[0] == [0.12, round(1.05 * two, 6)]
+  assert _squares(monkeypatch, walk, [0.12, -0.05, 0.05, 0.05])[0] == [0.12, -0.05, 0.05]
+  assert _squares(monkeypatch, walk, [0.12] * 4, (False,) * 3) == ([0.12] * 3, "spot")
+  # ...its feet the map's seam past the target: the short way, never near a whole turn
+  assert _squares(monkeypatch, walk, [-3.0, 0.0])[0] == [-3.0]
+
+
+def test_only_the_jobs_named_square_their_feet():
+  """The drawer's walk is `APPROACH` with its feet squared; the text is shared,
+  and squaring every `face` cost other jobs (#837): the door's, the cube's and
+  the chest's walks are `APPROACH` alone, character for character (its hashes
+  moved once since, for the second look at a slanted handle)."""
+  from pluggybot.challenge import solutions
+  walks = {name: getattr(solutions, name)[0] for name in ("DOOR", "CUBE", "CHEST")}
+  assert {n: _hash(w) for n, w in walks.items()} == {
+    "DOOR": "71b75921e7aa", "CUBE": "d4df7ddb8a75", "CHEST": "f8324917501c"}
+  square = solutions.SQUARE % "f + 3.14159 - 6.28318 * (f > 0)"
+  assert _hash(solutions.DRAWER[0].replace(square, "")) == "874b3a9e587d"
+  assert solutions.DRAWER[0].count(square) == 1
+
+
+def test_the_table_s_walk_alone_squares_its_feet_of_those_off_its_text():
+  """The table's walk is `TABLE_APPROACH` with its feet squared (#837); the
+  pass's and the kitchen shelf's walks to the place and the clear's, off the
+  same text, stay as they were, character for character."""
+  from pluggybot.challenge import solutions
+  place = {name: _hash(next(p for p in solutions.LIBRARY[name] if p.startswith("def to_place(")))
+           for name in ("set_table_pass", "set_table_shelf")}
+  assert place == {"set_table_pass": "aecf2634d068", "set_table_shelf": "aecf2634d068"}
+  assert _hash(solutions.CLEAR[0]) == "f356f0ccc8e7"
+  square = solutions.SQUARE % "0.785"
+  assert solutions.TABLE[0].count(square) == 1
+  assert _hash(solutions.TABLE[0].replace(square, "")) == "57fd94dee77f"
