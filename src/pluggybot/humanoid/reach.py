@@ -4211,10 +4211,11 @@ class Reach:
       # the way back to where the carry began, as a pull's swung a low arm
       # into the counter (935 N)
       self.hold_posture(*self.posture_now())
-    if st.get("slowed") and self.tied[side]:
+    if self.tied[side] and (st.get("slowed") or st.get("stilled") and self._ramps_going()):
       # ...and a pull's, slowed by its balance (`_take_pace`), its hand still
       # closed: left coming, the body rose on once the pull was over and its
-      # hand dragged the lid it had just shut 52 deg open (#763)
+      # hand dragged the lid it had just shut 52 deg open (#763) -- or held
+      # still for the OTHER hand's press (`PRESS_STILL_N`)
       self._stay()
     # ...short of where the move was GOING: a path's end, never the point of
     # it the carry was on its way to (`ways`, those left), where it ended on

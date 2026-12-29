@@ -1749,7 +1749,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self.legs == "walk":
       return
     # ...every arm the hand-over's from here: a push one reads holds no trunk
-    # still (`reach.PRESS_STILL_N`)
+    # still (`reach.PRESS_STILL_N`) -- and a trunk one held still stays where it
+    # is until the stand is asked, never on to a verb's posture that is over
+    if self.reach.pressing:
+      self.reach._stay()
     self.reach.by_verb = {s: False for s in hm.SIDES}
     try:
       carry = self.carries()

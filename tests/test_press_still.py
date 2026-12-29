@@ -176,6 +176,56 @@ def test_a_way_home_is_whoever_asked_it_and_a_walks_hand_over_is_the_loops(body,
   assert seen and seen[0] == {"left": False, "right": False}
 
 
+def test_a_walk_that_takes_over_a_held_trunk_leaves_it_where_it_is(body, monkeypatch):
+  """`to_walk_routine`: its marks cleared, the hold ends, and the body walked on
+  to the posture of a verb that is over, its hand still where it pressed (the
+  review's round 2: 0.02 to 0.56 rad of bow in the second before the stand was
+  asked). Not held, the posture is the hand-over's to change, as before."""
+  m, r = body.mission, body.mission.reach
+  monkeypatch.setattr(m, "legs", "stand")
+  monkeypatch.setattr(r, "posture_now", lambda: (-0.01, 0.05, 0.0))
+  asked = []
+  monkeypatch.setattr(m, "carries", lambda: asked.append(r.posture) or {"left": np.zeros(6)})
+  monkeypatch.setattr(m, "_lift_routine", lambda carry: iter([None]))
+  for held in (True, False):
+    r.hold_posture(-0.15, 0.6, 0.4)
+    monkeypatch.setattr(r, "pressing", held)
+    walk = m.to_walk_routine()
+    next(walk)
+    walk.close()
+  r.hold_posture(0.0, 0.0)
+  assert asked[0] == pytest.approx((-0.01, 0.05, 0.0)) and asked[1] == pytest.approx((-0.15, 0.6, 0.4))
+
+
+def test_a_gripped_pull_over_under_a_trunk_the_other_hand_holds_keeps_the_body_there(reach, monkeypatch):
+  """`_end`: left coming, the body went on once the other hand read light, the
+  pull's hand still closed on what it held (#763's failure by another road; the
+  review's round 2). A trunk that had come, or a pull never held, keeps its
+  posture."""
+  monkeypatch.setattr(reach, "_room", lambda held, dt: (0.10, 0.10))
+  for table in (reach.goal, reach.cmd):
+    monkeypatch.setitem(table, "left", rc.HandGoal(np.zeros(3), np.eye(3)))
+  monkeypatch.setitem(reach.report, "left", None)
+  monkeypatch.setattr(reach, "_on_stops", lambda side: [])
+  def over(n):
+    reach.hold_posture(-0.1, 0.4)
+    reach.stand.posture[:] = 0.0
+    reach.put("carry", held=True, pull={
+      "verb": True, "t": 1.0, "start": np.zeros(3), "peak": 0.0,
+      "pull": {"gripped": True, "went": 0.0, "last": np.zeros(3), "way": np.array([1.0, 0, 0]),
+               "trail": [np.zeros(3)]}})
+    reach.put("move", "right")
+    reach.read(n, side="right")
+    here = reach._in_or_got_to()
+    reach._end("left", "held fast", np.zeros(3), np.eye(3))
+    asked = reach.posture
+    reach.read(0.0, 3 * TICKS, side="right")
+    return asked, here
+  asked, here = over(40.0)
+  assert asked == pytest.approx(here) and here != pytest.approx((-0.1, 0.4, 0.0))
+  assert over(0.0)[0] == pytest.approx((-0.1, 0.4, 0.0))
+
+
 # ---- what waits on the posture -------------------------------------------------------------------
 
 
