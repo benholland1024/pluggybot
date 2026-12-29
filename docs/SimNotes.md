@@ -18078,7 +18078,8 @@ it is not told it cannot gate: `bias+` and `bias-` are told the part's
 figure.
 
 **What is true now.** The default is the part as built, its draws the same
-to the bit; nothing served names a preset. `--d435 PRESET` on
+to the bit; `serve.py --d435` serves it, `datasheet` or `datasheet-` and no
+other (docs/Webserver.md), and nothing deployed names one. `--d435 PRESET` on
 `stack_routes.py`, `pair_scenes.py` and `long_flight.py` flies one, each
 robot's numbers in every trace's first row (`d435`), the preset's first unit
 the flier's. The camera map's wall floor follows the told figure

@@ -60,6 +60,7 @@ import mujoco
 import numpy as np
 
 from pluggybot import sleeping
+from pluggybot.perception.depth import PART
 from pluggybot.tick import MissionAborted
 
 #: Bumped when a field changes meaning; an older file loads, a newer one
@@ -109,8 +110,9 @@ MAPS_DROPPED = ("the map I had could hold a room laid a second time, half a metr
 #: the clock, its pack, its deaths and its jobs with it.
 BODY_CHANGED = "I have a new body since then"
 #: ...and why where a robot's senses are not the ones it was saved with
-#: (`Body.sensors`, #837): a DRAFT for Ben, met where a served world's
-#: `$PLUGGY_SENSORS` changes across a restart (`serve.py`); one of the other
+#: (`Body.sensors`, #837), or its D435 is another unit (`Body.d435`): a
+#: DRAFT for Ben, met where a served world's `$PLUGGY_SENSORS` or
+#: `$PLUGGY_D435` changes across a restart (`serve.py`); one of the other
 #: head is refused by its fingerprint and told the world changed.
 SENSES_CHANGED = "my senses are not the ones I had then"
 #: The quadrupeds' served pack, Wh (12S1P Molicel P45B; `quadruped-final`):
@@ -405,6 +407,9 @@ def capture(lives, fingerprint_: str, resumes: int = 0,
           # ...and which senses fed each robot (#837): a map and a belief
           # are of the stack that laid them
           "sensors": {life.root: life.body.sensors for life in lives},
+          # ...and the unit of each D435 that is not the part as built: what
+          # the walls taught of its bias, and the map, are of that unit
+          **({"d435": units} if (units := _units(lives)) else {}),
           "savedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
           "resumes": int(resumes), "physics": index, "robots": robots,
           "state": world}
@@ -564,6 +569,12 @@ def uncount(path: str | os.PathLike, counted: int, start_over: str | None = None
   return True
 
 
+def _units(lives) -> dict[str, dict]:
+  """Each robot's D435 unit by its numbers, by root: the part as built is
+  not named, so a save that names none is the part's."""
+  return {life.root: life.body.d435.numbers() for life in lives if life.body.d435 != PART}
+
+
 def same_house(saved, world: str) -> bool:
   """Is a save of `saved` the same house as `world`, another body in it
   (#559: the quadrupeds' house carried on by the humanoids)? It then comes
@@ -590,7 +601,11 @@ def restore(lives, snap: Snapshot) -> dict:
   # ...nor a robot fed by other senses (#837; a save from before says none:
   # the LIDAR's): as a changed world, the bodies and maps left behind
   saved = snap.meta.get("sensors") or {}
-  senses = all(saved.get(life.root, "lidar") == life.body.sensors for life in lives)
+  units, now = snap.meta.get("d435") or {}, _units(lives)
+  senses = all(saved.get(life.root, "lidar") == life.body.sensors
+               # ...nor one whose D435 errs otherwise (its learnt bias, held
+               # as sure, would be another unit's)
+               and units.get(life.root) == now.get(life.root) for life in lives)
   geometry = not body and snap.meta.get("fingerprint") == first.world_fingerprint
   same_world = geometry and senses
   same = same_world and snap.meta.get("mapEpoch", 0) == MAP_EPOCH

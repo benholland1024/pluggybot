@@ -26,10 +26,10 @@ Geoms with rgba alpha 0 are skipped: those are invisible collision layers
 the robot needs and no viewer ever sees.
 
 Regenerate the committed fixtures after changing any world geometry:
-  uv run python -m pluggybot.telemetry.scene [--pair]
+  uv run python -m pluggybot.telemetry.scene [--pair] [--head cameras]
 A head not the LIDAR's (`--head cameras`, #837, PROVISIONAL) is a world of its
-own to a consumer, named so (`head_model_name`): its scene is the eye's
-(the site's), never a committed fixture.
+own to a consumer, named so (`head_model_name`), its scenes committed fixtures
+too.
 """
 
 import argparse

@@ -89,6 +89,7 @@ from pluggybot.telemetry.protocol import (CODE_HANDLED_TYPES, INBOUND_TYPES,
                                           WORLD_INBOUND_TYPES, crash_message)
 from pluggybot.telemetry.publisher import WsPublisher
 from pluggybot.telemetry.recorder import KEYFRAME_S, TelemetryRecorder
+from pluggybot.perception.depth import PRESETS, preset_of
 from pluggybot.telemetry.scene import head_model_name
 from pluggybot.telemetry import vitals
 
@@ -99,6 +100,11 @@ ERRAND_QUEUES = ("none",)
 #: Which senses feed the served robots and which head they wear (#837),
 #: where `--sensors` / `--head` name none.
 SENSORS_ENV, HEAD_ENV = "PLUGGY_SENSORS", "PLUGGY_HEAD"
+#: ...and their D435's error (`perception.depth.PRESETS`), where `--d435`
+#: names none: only the presets a release can be judged at, never an
+#: instrument's.
+D435_ENV = "PLUGGY_D435"
+SERVED_D435 = ("part", "datasheet", "datasheet-")
 
 
 def stack_for(sensors: str | None, head: str | None) -> tuple[str, str]:
@@ -119,18 +125,36 @@ def stack_for(sensors: str | None, head: str | None) -> tuple[str, str]:
   return sensors, head
 
 
+def d435_for(name: str | None, sensors: str) -> str:
+  """The D435's error the served robots carry, off what was named: none is
+  the part as built. ⚠ Refused (ValueError), as `stack_for` refuses: a name
+  that is not served, and the datasheet's on the LIDAR's senses, a robot
+  nobody judged."""
+  if name is not None and name not in SERVED_D435:
+    raise ValueError(f"--d435 {name!r} is not served: one of {', '.join(SERVED_D435)}")
+  name = name or "part"
+  if name != "part" and sensors == "lidar":
+    raise ValueError(f"--d435 {name} is for the cameras' senses: nobody judged the "
+                     "LIDAR's stack at it")
+  return name
+
+
 def stack_kw(args) -> tuple[dict, dict]:
-  """What the builders are handed for `args.sensors` / `args.head`: the
-  lifecycle's `body_kw` and the world's `head`, each NOTHING under the
-  LIDAR's, so the default is today's call."""
-  return (({} if args.sensors == "lidar" else {"body_kw": {"sensors": args.sensors}}),
+  """What the builders are handed for `args.sensors`, `args.d435` and
+  `args.head`: the lifecycle's `body_kw` and the world's `head`, each
+  NOTHING at its default, so the default is today's call."""
+  body = {**({} if args.sensors == "lidar" else {"sensors": args.sensors}),
+          **({} if args.d435 == "part" else {"d435": PRESETS[args.d435]})}
+  return (({"body_kw": body} if body else {}),
           ({} if args.head == "lidar" else {"head": args.head}))
 
 
 def stack_said(identity: dict) -> str:
   """The `build:` line's words for the stack that RAN, off the header:
-  nothing under the LIDAR's, as the header says nothing."""
-  return "".join(f" / {word} {identity[k]}" for k, word in (("sensors", "senses"), ("head", "head"))
+  nothing at the defaults, as the header says nothing. ⚠ At the line's end:
+  the export's launcher reads the commit and the arm off its front."""
+  return "".join(f" / {word} {identity[k]}" for k, word in (("sensors", "senses"), ("head", "head"),
+                                                           ("d435", "depth error"))
                  if k in identity)
 
 
@@ -186,6 +210,14 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
                            "two colour cameras in its place (which flies on "
                            "the cameras' senses; --sensors lidar beside it is "
                            "refused). Default $PLUGGY_HEAD, then lidar")
+  parser.add_argument("--d435", choices=SERVED_D435,
+                      default=os.environ.get(D435_ENV) or None,
+                      help="the error the robots' depth cameras are simulated "
+                           "with (#837), under the cameras' senses: the part "
+                           "as built, or our datasheet setting, the first "
+                           "robot's camera reading long and the second's "
+                           "short, or (datasheet-) the reverse. Default "
+                           "$PLUGGY_D435, then part")
   parser.add_argument("--rate", type=float, default=1.0,
                       help="pacing: sim seconds per wall second")
   parser.add_argument("--free-run", action="store_true",
@@ -400,6 +432,7 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
   # built where they cannot be flown together
   try:
     args.sensors, args.head = stack_for(args.sensors, args.head)
+    args.d435 = d435_for(args.d435, args.sensors)
   except ValueError as e:
     parser.error(str(e))
 
@@ -628,7 +661,8 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
     body=body_identity(args.world),
     # ...and the senses that fed it and the head it wore (#837), off what
     # was BUILT
-    sensors=life.body.sensors, head=head_of(model))
+    sensors=life.body.sensors, head=head_of(model),
+    d435=preset_of(life.body.d435))
   print(f"build: {identity['commit']} / {identity['arm']}"
         + (f" {identity['rung']}" if identity.get("rung") else "")
         + (f" {identity['origin']}" if identity.get("origin") else "")
@@ -873,7 +907,8 @@ def serve_pair(args, flags: dict, rung, origin, watchdog) -> str | None:
     body=body_identity(args.world),
     # ...and the senses and the head, off what was BUILT (#837): one for
     # both robots, as `build_pair` builds them
-    sensors=first.body.sensors, head=head_of(model))
+    sensors=first.body.sensors, head=head_of(model),
+    d435=preset_of(*(life.body.d435 for life in lives)))
   print(f"build: {identity['commit']} / {identity['arm']} / PAIR "
         f"{names[0]} + {names[1]}"
         + (f" / {identity['model']} via {identity['backend']}"

@@ -136,7 +136,8 @@ def build_identity(world: str, *, arm: str, model: str | None = None,
                    body: dict | None = None,
                    effort: str | None = None,
                    sensors: str | None = None,
-                   head: str | None = None) -> dict:
+                   head: str | None = None,
+                   d435: str | None = None) -> dict:
   """WHICH BUILD produced a stream (issue #132; docs/Evaluation.md §5).
 
   The deployed world is an observatory rather than an experiment -- one
@@ -207,4 +208,7 @@ def build_identity(world: str, *, arm: str, model: str | None = None,
     # (it hashes the files, and the head is built at load).
     **({"sensors": sensors} if sensors and sensors != "lidar" else {}),
     **({"head": head} if head and head != "lidar" else {}),
+    # ...and the ERROR their D435s were simulated with (`depth.PRESETS`'
+    # name): ABSENT for the part as built, on the same terms.
+    **({"d435": d435} if d435 and d435 != "part" else {}),
   }

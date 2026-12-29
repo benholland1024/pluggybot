@@ -897,6 +897,7 @@ class HumanoidBody(Body):
   falls = property(lambda self: self.mission.falls)
   draw_ins = property(lambda self: self.mission.draw_ins)
   sensors = property(lambda self: self.mission.sensors)
+  d435 = property(lambda self: self.mission.d435)
 
   @property
   def _station(self) -> RackPose | None:
