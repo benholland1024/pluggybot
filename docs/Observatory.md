@@ -10,6 +10,26 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A reach whose hand presses far short of its place is not ok (`loop-reach-far`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt, hello or verdict changes
+(the prompt stays `58cb0ab4…`, 78,414 characters). One existing sentence,
+"your left hand stopped short on its way in: it pushed on something before it
+got there, N N", is said in one more case, where the same `reach` read ok
+before, and so is "out of reach from how you truly stand".
+
+**The change** (`reach.FAR_M`, `FAR_S`; SimNotes, "A reach that ended far from
+its place"). A `reach` read ok once its command got to the place, with the hand
+itself 9 cm off, pressing on a cabinet's top. One still over 7 cm off by its
+own reading 0.3 s later, and pressing, is now stopped as by a push: held where
+it is, answering false. One whose arm cannot reach the place from how it stands
+is stopped as out of reach, as on its way in.
+
+**How it is read**: a rare case. On the LIDAR robot it was 2 of 97 reaches in
+the 48 hands checks and none of 45 in 11 hand jobs. A program that asks what
+its `reach` answered now takes its other way there. The geometry, the maps and
+the pace do not move.
+
 ### A reach stopped as its hand waits holds the body too (`loop-d-halt`) — opens when this PR is deployed
 
 **What the robots read** does not move: no prompt, hello or verdict changes.
