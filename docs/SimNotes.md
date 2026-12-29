@@ -3044,6 +3044,27 @@ procedures with the height put right (#704), every grip that read so had
 its pads on the board, the mat or the cube (22 of 22): the words would be
 true where they matter most and false elsewhere, so they are not said.
 
+**A reach that ended far from its place.** "Its command arrived" can be 9 cm
+off. In the drawer check at set-outs 2 and 6 the jaws came down on the
+cabinet's top on their way in, the command went on through the cabinet to the
+place, and the reach read ok with its hand 9.1 and 9.2 cm away by its own
+reading: it had read 35-36 N for 0.02-0.03 s only, under the push's rule
+(`BLOCKED_N` for `BLOCKED_S`). `move_hand` was mended of the same in #493. In
+the 48 hands checks flown for the count (the LIDAR robot), 84 of 97 reaches
+that read ok ended under 2 cm from their place, 10 at 2-4 cm, one at 5.6, and
+these two; in 11 hand jobs, one of each kind, 45 of 45 ended within 3.0 cm.
+
+What is true now (`reach.FAR_M`, `FAR_S`, `Reach._far`): a procedure's reach
+whose command arrives with its hand reading over 7 cm from the place gives it
+0.3 s to come in; still that far then and its arm reading a load (20 N,
+whichever way: the two read 26 N, and hands that touched nothing 11 N at most),
+it is stopped as by a push, held where it is and eased, and says the words a
+push's stop always said. Far and reading less, it holds as before: no line
+would be true of it, and none was seen. The 7 cm sits between the 5.6 and the
+9.1 measured, and cannot be tight: a good grip on the cube ends 2.5-3 cm short
+with its tips on the board (above). The loop's own reaches, a charge's, are
+as they were.
+
 ## The step's hand-back once its soles are planted (issue #740)
 
 Every walk ends with the legs going from the walking policy back to the
