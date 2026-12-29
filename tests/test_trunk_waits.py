@@ -243,6 +243,16 @@ def test_a_walks_hand_over_stands_still_while_the_trunk_is_held(standing, monkey
   assert float(m.data.time) - t0 == pytest.approx(HELD_S + BUDGET_S, abs=0.02)
 
 
+def test_a_get_up_leaves_no_held_time_behind():
+  """Its reach is not stepped, so its word of a held trunk is an old one."""
+  from types import SimpleNamespace as NS
+  from pluggybot.humanoid.mission import HumanoidMission
+  m = NS(legs="stand", held_s=0.0, reach=NS(trunk_held=True), model=NS(opt=NS(timestep=0.005)))
+  assert HumanoidMission._trunk_held_step(m) and m.held_s == 0.005
+  m.legs = "getup"
+  assert not HumanoidMission._trunk_held_step(m) and m.held_s == 0.005
+
+
 def test_a_looks_wait_stands_still_while_the_trunk_is_held():
   from types import SimpleNamespace as NS
   from pluggybot.humanoid import body as hb
@@ -332,6 +342,7 @@ def test_a_new_posture_asked_after_a_hold_has_its_own_time():
   r.trunk_held = True
   r._posture_clock(st, 3.0)
   st["t"] = rc.POSTURE_WAIT_S + 2.0
+  st = arms.value_back(json.loads(json.dumps(arms.kept_value(st))))   # ...a restart's
   assert r._posture_due(st)
   st["postured"] = 1.0
   assert not r._posture_due(st)
