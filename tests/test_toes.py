@@ -201,6 +201,19 @@ def test_a_pull_partly_in_is_ended_once_it_is_further_out_than_it_began(share, e
   assert 0.0 < out < 0.02 if ends else r.report["left"]["moved"] == pytest.approx(0.6, abs=0.01)
 
 
+def test_a_pulls_bound_reads_the_hand_never_its_command():
+  """Its command runs ahead of a hand that lags: out past where the pull
+  began, with the hand still in, the pull goes on."""
+  r = _moved("pull", IN)
+  r._on_toes(DT)
+  began = r.pulls["left"]["start"]
+  for hand, command, counted in ((began, 1.1 * began, False), (1.1 * began, began, True)):
+    r.sensed_grip = {**r.sensed_grip, "left": hand.copy()}
+    r.goal["left"].pos = command.copy()
+    r._on_toes(DT)
+    assert ("toes" in r.pulls["left"]) == counted
+
+
 @pytest.mark.parametrize("met", [
   {}, {"loaded": True}, {"trunk": {"part": "head_rim", "m": -0.02, "at": [0.4, 0.0, 0.9], "way": "in"}},
   {"kept_by": "right"}])
