@@ -662,7 +662,7 @@ def _bare_reach():
   r.by_verb, r._press_over = {s: False for s in hm.SIDES}, {s: 0.0 for s in hm.SIDES}
   r._press_own = {s: None for s in hm.SIDES}
   r.press_held, r.waited_out = {}, {s: False for s in hm.SIDES}
-  r.pressing, r._press_under, r._press_told, r.on_press = False, 0.0, None, None
+  r.pressing, r.stayed, r._press_under, r._press_told, r.on_press = False, False, 0.0, None, None
   # ...nor its trunk held down
   r.trunk_held, r._held_down, r._held_told, r.on_trunk_held = False, 0.0, None, None
   return r
