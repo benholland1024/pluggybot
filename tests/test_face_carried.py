@@ -5,26 +5,44 @@ fake that carries what they read, no world."""
 import math
 from types import SimpleNamespace as NS
 
+import numpy as np
 import pytest
 
 from pluggybot.evaluation.attempts import face_carried
-from pluggybot.humanoid.mission import FACE_CARRIED_M, HumanoidMission
+from pluggybot.humanoid import model as hm
+from pluggybot.humanoid.mission import (FACE_CARRIED_M, FACE_CAUGHT_RAD, FACE_HELD_S,
+                                        FACE_LEANT_RAD, HumanoidMission)
 
 DT = 0.01
+#: The steps a reading takes to have been held.
+HELD = round(FACE_HELD_S / DT)
 
 
-def _turning(at, start=(3.0, -2.0), rise=0.0):
+def _arms(**off):
+  """Every arm joint's error, zero but `off` ("right_elbow": rad)."""
+  return {s: np.array([off.get(f"{s}_{j}", 0.0) for j in hm.ARM]) for s in hm.SIDES}
+
+
+#: An arm leaning on something, as much as the 18 cm line asks.
+LEANT = _arms(right_elbow=FACE_LEANT_RAD + 0.001)
+
+
+def _turning(at=lambda k: (0.0, 0.0), start=(3.0, -2.0), rise=0.0, arms=lambda k: LEANT):
   """A body that turns as it is told, its pelvis `at(k)` (x, y) from `start`
-  by its own belief after k steps -- and nowhere near by the truth. With a
-  `rise` it begins bowed on its standing legs, and its first step's hand-over
-  brings the pelvis that far first, m."""
+  by its own belief after k steps, and nowhere near by the truth; its arms'
+  errors `arms(k)`, but at the turn's start, none. With a `rise` it begins
+  bowed on its standing legs, and its first step's hand-over brings the pelvis
+  that far first, m."""
   m = NS(legs="stand" if rise else "walk",
          model=NS(opt=NS(timestep=DT)), data=NS(time=5.0), pose=(*start, 0.0), steps=0,
          FACING_TOLERANCE=HumanoidMission.FACING_TOLERANCE, face_turns=[],
          true_pose=lambda: pytest.fail("the truth was read"))
+  began = 1 if rise else 0
+  m.reach = NS(arm_errors=lambda: arms(m.steps) if m.steps > began else _arms())
 
   def twist(vx, vy, w):
     m.steps, m.legs = m.steps + 1, "walk"
+    m.data.time += DT
     dx, dy = at(m.steps)
     m.pose = (start[0] - rise + dx, start[1] + dy, m.pose[2] + w * DT)
     yield None
@@ -43,15 +61,18 @@ def _ran(routine):
 
 @pytest.mark.parametrize("far, squared", [(FACE_CARRIED_M - 0.001, True), (FACE_CARRIED_M, False)])
 def test_a_turn_carried_to_the_line_ends_and_one_just_under_it_goes_on(far, squared):
-  m = _turning(lambda k: (-far, 0.0) if k >= 20 else (0.0, 0.0), start=(0.0, 0.0))
+  m = _turning(lambda k: (-far, 0.0) if k >= 40 else (0.0, 0.0), start=(0.0, 0.0))
   assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is squared
   assert (abs(m.pose[2] - 2.0) < m.FACING_TOLERANCE) is squared
   [turn] = m.face_turns
   assert turn["t"] == 5.0 and turn["m"] == pytest.approx(far)
-  assert turn["ended"] == (None if squared else pytest.approx(far))
-  if not squared:
+  if squared:
+    assert turn["ended"] is None
+  else:
+    assert turn["ended"] == {"by": "carried", "hand": "right", "joint": "elbow", "s": 0.4,
+                             "rad": pytest.approx(FACE_LEANT_RAD + 0.001), "m": pytest.approx(far)}
     # ...on the step it was read, then stood still as any turn's end is
-    assert m.steps == 20 + round(0.5 / DT)
+    assert m.steps == 40 + round(0.5 / DT)
 
 
 def test_it_is_measured_straight_from_where_the_turn_began():
@@ -69,10 +90,10 @@ def test_the_way_up_out_of_a_bow_is_no_carry():
   and the line's own is ended."""
   m = _turning(lambda k: (-0.04, 0.0) if k >= 20 else (0.0, 0.0), rise=0.16)
   assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
-  assert m.face_turns == [{"t": 5.0, "m": pytest.approx(0.04), "ended": None}]
-  m = _turning(lambda k: (FACE_CARRIED_M + 0.001, 0.0) if k >= 20 else (0.0, 0.0), rise=0.16)
+  assert m.face_turns[0]["m"] == pytest.approx(0.04) and m.face_turns[0]["ended"] is None
+  m = _turning(lambda k: (FACE_CARRIED_M + 0.001, 0.0) if k >= 40 else (0.0, 0.0), rise=0.16)
   assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
-  assert m.steps == 20 + round(0.5 / DT)
+  assert m.steps == 40 + round(0.5 / DT)
 
 
 def test_a_turn_carried_sideways_ends_too():
@@ -101,7 +122,7 @@ def test_a_turn_already_square_is_not_ended_by_where_it_stands_still():
   and how far it went is told."""
   m = _turning(lambda k: (0.3, 0.0))
   assert _ran(HumanoidMission.verb_face_routine(m, 0.0)) is True
-  assert m.face_turns == [{"t": 5.0, "m": pytest.approx(0.3), "ended": None}]
+  assert m.face_turns == [{"t": 5.0, "m": pytest.approx(0.3), "rad": 0.0, "ended": None}]
 
 
 def test_the_loops_own_turns_are_not_bound():
@@ -120,7 +141,7 @@ def test_the_verb_alone_asks_it_and_answers_as_a_turn_that_did_not_arrive():
   body.mission = m
   # ...the body's own turn (what the loop, a charge and a place call), then the verb's
   assert _ran(body.face_routine(2.0)) is True and m.face_turns == []
-  m.pose = (3.0, -2.0, 0.0)
+  m.pose, m.steps = (3.0, -2.0, 0.0), 0
   life = NS(body=body)
   with pytest.MonkeyPatch.context() as mp:
     mp.setattr(steps, "_arm_out", lambda life, what: None)
@@ -148,12 +169,15 @@ def test_nothing_but_the_verb_asks_for_the_bound_turn():
 
 
 def test_a_row_says_how_far_in_every_flight_and_which_were_ended_only_where_one_was():
-  assert face_carried(()) == {"faceCarried": {"turns": 0, "m": 0.0}}
-  went = [{"t": 1.0, "m": 0.05, "ended": None}, {"t": 2.0, "m": 0.143, "ended": None}]
-  assert face_carried(went) == {"faceCarried": {"turns": 2, "m": 0.143}}
-  went.append({"t": 3.0, "m": 0.19, "ended": 0.1812})
-  assert face_carried(went) == {"faceCarried": {"turns": 3, "m": 0.19},
-                                "faceStopped": [[3.0, 0.1812]]}
+  assert face_carried(()) == {"faceCarried": {"turns": 0, "m": 0.0, "rad": 0.0}}
+  went = [{"t": 1.0, "m": 0.05, "rad": 0.07, "ended": None},
+          {"t": 2.0, "m": 0.143, "rad": 0.01, "ended": None}]
+  assert face_carried(went) == {"faceCarried": {"turns": 2, "m": 0.143, "rad": 0.07}}
+  went.append({"t": 3.0, "m": 0.06, "rad": 0.12, "ended": {
+    "by": "caught", "s": 0.44, "m": 0.031, "hand": "left", "joint": "elbow", "rad": 0.131}})
+  assert face_carried(went) == {
+    "faceCarried": {"turns": 3, "m": 0.143, "rad": 0.12},
+    "faceStopped": [[3.0, "caught", 0.44, 0.031, "left", "elbow", 0.131]]}
 
 
 def test_the_belief_is_what_is_read():
@@ -162,3 +186,74 @@ def test_the_belief_is_what_is_read():
   m = _turning(lambda k: (0.0, 0.0))
   assert _ran(HumanoidMission.verb_face_routine(m, -math.pi / 2)) is True
   assert m.face_turns[0]["m"] == 0.0
+
+
+# ---- the arms ----
+
+def test_a_caught_hand_ends_the_turn_at_any_distance_once_held():
+  """...0.11 rad for 0.3 s running, and one just under it goes on."""
+  m = _turning(arms=lambda k: _arms(left_wrist_roll=-FACE_CAUGHT_RAD))
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+  [turn] = m.face_turns
+  assert turn["ended"] == {"by": "caught", "hand": "left", "joint": "wrist_roll", "m": 0.0,
+                           "rad": FACE_CAUGHT_RAD, "s": pytest.approx((HELD + 1) * DT)}
+  assert m.steps == HELD + 1 + round(0.5 / DT) and turn["rad"] == FACE_CAUGHT_RAD
+  m = _turning(arms=lambda k: _arms(left_wrist_roll=-FACE_CAUGHT_RAD + 0.001))
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+  assert m.face_turns[0]["rad"] == pytest.approx(FACE_CAUGHT_RAD - 0.001)
+
+
+@pytest.mark.parametrize("rad, at", [(FACE_CAUGHT_RAD, (0.0, 0.0)),
+                                     (FACE_LEANT_RAD, (FACE_CARRIED_M, 0.0))])
+def test_the_time_is_running_never_summed(rad, at):
+  """...a reading let go of every 0.3 s, as long again in all, ends nothing."""
+  m = _turning(lambda k: at, arms=lambda k: _arms(right_elbow=rad if k % (HELD + 1) else 0.0))
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+  assert m.steps > 3 * HELD and m.face_turns[0]["rad"] == 0.0
+
+
+def test_a_turn_far_out_with_quiet_arms_goes_on():
+  m = _turning(lambda k: (0.3, 0.0), arms=lambda k: _arms(right_elbow=FACE_LEANT_RAD - 0.001))
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+
+
+def test_an_arm_is_read_against_where_the_turn_began():
+  """...a hand's weight that holds a joint off its command all along is no
+  catch; and the start is the walking legs', after the hand-over."""
+  heavy = _arms(right_elbow=0.2)
+  m = _turning()
+  m.reach.arm_errors = lambda: heavy
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+  assert m.face_turns[0]["rad"] == 0.0
+  m = _turning(rise=0.16)
+  m.reach.arm_errors = lambda: heavy if m.legs == "walk" else _arms()
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+
+
+def test_arms_on_other_legs_than_the_walks_are_not_read():
+  """...a get-up's torques are no commands to be off, and what was held before
+  it is not held after."""
+  m = _turning(arms=lambda k: _arms(right_elbow=0.2))
+  twist = m._twist_routine
+
+  def fallen(vx, vy, w):
+    yield from twist(vx, vy, w)
+    m.legs = "getup" if m.steps % HELD == 0 else "walk"
+  m._twist_routine = fallen
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+
+
+def test_an_arms_error_is_its_joints_commands_less_their_drivers_replies():
+  """...each arm its own, the waist and the legs in neither."""
+  from pluggybot.humanoid.reach import Reach
+  n = len(hm.JOINT_NAMES)
+  act = np.arange(n)[::-1].copy()       # ...the actuators in an order of their own
+  ctrl = np.zeros(n)
+  ctrl[act] = np.arange(n) + 1.0
+  arm = {s: np.array([hm.JOINT_NAMES.index(f"{s}_{j}") for j in hm.ARM]) for s in hm.SIDES}
+  r = NS(d=NS(ctrl=ctrl), stand=NS(joints=NS(act=act)), sensed=np.full(n, 1.0),
+         self_model=NS(arm=arm))
+  errors = Reach.arm_errors(r)
+  assert set(errors) == set(hm.SIDES)
+  for s in hm.SIDES:
+    assert errors[s].tolist() == arm[s].tolist()

@@ -426,12 +426,16 @@ def toes_stopped(stops) -> dict:
 
 def face_carried(turns) -> dict:
   """What a row says of `Body.face_turns`: `faceCarried`, how many turns a
-  procedure's `face` made and the furthest one of them was carried, m; and
-  `faceStopped`, each one ended for it as [sim s it began, how far, m], only
+  procedure's `face` made, the furthest one of them was carried, m, and the
+  most an arm's joint was off its command, held as the rule reads it, rad; and
+  `faceStopped`, each one it ended as [sim s it began, "caught" or "carried",
+  s it had run, m it was carried, the hand, its joint, rad that read], only
   where there was one."""
   out = {"faceCarried": {"turns": len(turns),
-                         "m": round(max((t["m"] for t in turns), default=0.0), 4)}}
-  stopped = [[t["t"], round(t["ended"], 4)] for t in turns if t["ended"] is not None]
+                         "m": round(max((t["m"] for t in turns), default=0.0), 4),
+                         "rad": round(max((t["rad"] for t in turns), default=0.0), 4)}}
+  stopped = [[t["t"], e["by"], e["s"], round(e["m"], 4), e["hand"], e["joint"], round(e["rad"], 4)]
+             for t in turns if (e := t["ended"]) is not None]
   return {**out, "faceStopped": stopped} if stopped else out
 
 

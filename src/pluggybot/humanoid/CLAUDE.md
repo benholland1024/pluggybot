@@ -644,13 +644,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`); sideways
   it still reads up to a fifth short, and the Navigator never walks it
   sideways.
-- ⚠ A procedure's `face` ends once the pelvis, by the belief, is 18 cm from where
-  the turn began (`mission.FACE_CARRIED_M`, `verb_face_routine`; "A turn that is
-  carried away"): beside a table a hanging hand caught its leg, the turn walked
-  the body into a bin, and it fell. ⚠ The verb's alone, never the loop's own
-  turns nor a `step`'s; straight from the start (after the hand-over: a bow's way up is no carry), never
-  summed; not read once the
-  heading is reached. Rows count it (`faceCarried` in each, `faceStopped` only
+- ⚠ A procedure's `face` ends when a hanging hand is caught ("A turn that is
+  carried away"; `mission.verb_face_routine`): a joint of an arm 0.11 rad further
+  off its command than as the turn began, 0.3 s running (`FACE_CAUGHT_RAD`), or
+  0.05 rad with the pelvis, by the belief, 18 cm from its start
+  (`FACE_LEANT_RAD`, `FACE_CARRIED_M`): a hand caught by a table's leg walked the
+  body into a bin, and it fell. ⚠ Neither the distance nor 0.05 rad alone: each
+  ended ordinary turns whose flights then lost their pass. Read off the drivers'
+  replies (`Reach.arm_errors`), never the waist. ⚠ The verb's alone, never the
+  loop's own turns nor a `step`'s; the start is after the hand-over (a bow's way
+  up is no carry); not read once the heading is reached. Rows count it
+  (`faceCarried` in each, `faceStopped` only
   where it acted).
 
 ## Climbing, falling and getting up

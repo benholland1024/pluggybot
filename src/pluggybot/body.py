@@ -1011,8 +1011,10 @@ class Body(abc.ABC):
   toe_stops: list
   #: Every turn of a procedure's `face`, in the order they came: each {t, m:
   #: the furthest its pelvis was from where the turn began, by its belief,
-  #: ended: how far it was as the turn ended for that, else None}. Evidence
-  #: for the instruments' rows alone (`attempts.face_carried`).
+  #: rad: the most a joint of its arms was off its command, held, ended: None,
+  #: or what ended it for a hand caught -- by: "caught" or "carried", s: into
+  #: the turn, m, hand, joint, rad}. Evidence for the instruments' rows alone
+  #: (`attempts.face_carried`).
   face_turns: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's

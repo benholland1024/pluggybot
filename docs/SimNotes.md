@@ -17056,21 +17056,41 @@ made untouchable from that turn on, 3 of 3 stood, moved 8-14 cm; with the bin
 alone so, the one flown was still carried 30 cm and stood. A turn on the spot
 asks nothing of the room before it begins.
 
-So a procedure's `face` now ends once the pelvis, by the belief, is 18 cm from
-where the turn began (`mission.FACE_CARRIED_M`, `verb_face_routine`), answered
-as a turn that did not reach its heading. With it the five keys that fell stand,
-each by a turn the rule ended; the sixth, which stood before, makes its turn,
-18.0 cm out at its furthest.
+So a procedure's `face` ends when its arms say a hand is caught
+(`mission.verb_face_routine`), answered as a turn that did not reach its heading.
+The arms are read by their own drivers: a joint's reply against the target last
+sent it (`Reach.arm_errors`), as a change since the turn began, held 0.3 s
+running. Either ends it:
 
-- The line lies between two samples, neither large: the 25 turns of a `face` in
-  five development flights went 14.4 cm at most (none was ended, and each row is
-  the one without the rule), and at 12 cm seven of them would have ended. Rows
-  carry the furthest any `face` went (`faceCarried`), and `faceStopped` where one
-  was ended.
+- **caught** (`FACE_CAUGHT_RAD`): a joint 0.11 rad further off, at any distance;
+- **carried** (`FACE_LEANT_RAD`, `FACE_CARRIED_M`): a joint 0.05 rad further off
+  with the pelvis, by the belief, 18 cm from where the turn began.
+
+A caught arm shows it about two seconds before the distance does. Recorded with
+no line, on 12 keys of the live task's scene and 71 ordinary turns (20 on the
+camera robot):
+
+| | the turn into the bin | ordinary turns |
+|---|---|---|
+| most a joint was further off, held | 0.158-0.192 rad (10 keys), 0.127, 0.088 | 0.078; past 18 cm 0.012 |
+| 0.11 rad held | 0.44-0.48 s in, 1-4 cm out (10 keys) | never |
+| 18 cm out | 1.2-3.0 s in (11 keys) | at least 2 |
+
+- ⚠ Neither half alone will do. 18 cm with the arms not read ended two ordinary
+  turns, whose flights lost their pass, and came too late for three keys, which
+  fell. 0.05 rad at any distance ended three ordinary turns of empty hands, and
+  their flights lost their pass too: a hand can lean lightly on something
+  through a good turn. On two keys (4 and 5) the hand is caught later or less
+  hard, and the second half ends the turn.
+- ⚠ The lines were chosen on these same draws. A heavy load in the hand is
+  unmeasured, and the camera robot has no turn into a bin on record.
+- Rows carry the furthest any `face` went and the most an arm read
+  (`faceCarried`), and `faceStopped` where one was ended: which half, when, how
+  far out, the hand, its joint and what that read.
 - The turn begins once the walking legs have it: the hand-over's way up out of a
   bow (up to 16 cm) is no carry.
 - ⚠ It saves a fall, not a job: the robot is left between the leg and the bin
-  with its turn not made, and at 18 cm it already touches the bin as it stops.
+  with its turn not made.
 - ⚠ A 0.25 m walk back first, then the turn, took one key of six back into the
   bin, and it fell: it needs a way known to be free.
 - The loop's own turns (a charge's, a place's) use the same routine and are not
