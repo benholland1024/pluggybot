@@ -1453,7 +1453,7 @@ def test_a_posture_asked_ends_the_stand_a_way_home_was_keeping():
   _set_off(r, "left", AT_THE_LEVER)
   assert r.stand_home, "the premise: the stand kept for the arm's home"
   r.stand = NS(settled=True, ask=lambda height, pitch: None)
-  r.trim = np.zeros(2)
+  r.trim, r.stayed = np.zeros(2), False
   rc.Reach.hold_posture(r, -0.08, 0.15)
   assert not r.stand_home
 
