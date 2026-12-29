@@ -10,6 +10,24 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A body coming up waits for a trunk something holds down (`loop-1228-trunk-waits`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello or verdict changes (the
+prompt stays `58cb0ab4…`).
+
+**The change** (`reach.TRUNK_HELD_RAD`, `TRUNK_HELD_S`; SimNotes, "A stand asked
+with the head under a shelf board"). Bowed deep at a shelf, the robot's head can
+end just under a board. Told to stand, its legs pushed the head up into the
+board, and the posture they were held at rose on past the trunk until the robot
+fell. Its ramps now stand still while the trunk is over 0.15 rad behind, for 10
+s of one rise at most.
+
+**How it is read**: a rare case, so a falls count will hardly show it. Of
+14 development flights watched, the 11 that passed their job never lagged 0.10
+rad. A stand up from a shelf that takes a few seconds longer than before is
+the rule at work, where before it was a fall. The geometry, the maps and the
+pace do not move.
+
 ### A reach whose hand presses far short of its place is not ok (`loop-reach-far`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt, hello or verdict changes
