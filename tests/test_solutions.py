@@ -2524,6 +2524,34 @@ def test_the_far_shelf_s_hand_goes_where_its_label_lies_from_the_feet_as_they_tu
   assert len(flown([-0.05, -0.05], miss=0.006)[0]) == 3
 
 
+@pytest.mark.parametrize("slot, piece", [(79, 1), (84, 1), (81, 0), (83, 0)])
+def test_the_far_shelf_s_re_aim_asks_the_height_it_was_carried_in_at(monkeypatch, slot, piece):
+  """A loaded hand ends 1.2 to 2.5 cm under the height it is asked: re-aimed at
+  the height it READ, it sank as far again each time, and the piece was on its
+  board before the press down, moved along it (#837, 4 set-downs of 4)."""
+  from pluggybot.challenge import solutions
+  reads = {"stance.heading": 0.0, "spot.x": 0.5, "spot.y": 0.21, "spot.z": 1.0, "spot.nx": 1.0,
+           "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,
+           "step.dy": 0.0, "pull.force": 6.0}
+  walked, asked, pressed = [], [], []
+
+  def verb(name, args):
+    if name == "drive_to":
+      walked.append(1)
+    elif name in ("reach", "move_hand"):
+      reads.update({"left.x": args["x"], "left.y": args["y"], "left.z": args["z"] - 0.016})
+      if name == "move_hand" and walked and not pressed:
+        reads["stance.heading"] -= 0.05
+        asked.append(args["z"])
+    elif name == "pull" and walked and args["dz"] < 0:
+      pressed.append(1)
+    return True
+  _run(monkeypatch, [*solutions.FAR_LIBRARY, "def go():\n  one(%d,%d,0,0)\n" % (slot, piece)],
+       "go", reads, verb)
+  assert len(asked) == 3 and pressed
+  assert asked[1:] == [pytest.approx(asked[0], abs=1e-9)] * 2
+
+
 def _far_pick(monkeypatch, piece, ahead, went=True):
   """What the far shelf's `one` asks of the legs from its first look at a piece
   on the cart, read `ahead` m off, until its first drive with it, as (verb,

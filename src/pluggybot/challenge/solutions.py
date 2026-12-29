@@ -1309,6 +1309,9 @@ FAR_LABEL_AHEAD = 0.12
 #: 0.19 m left on a lower board: a first reach planned nearer is what was
 #: refused, this hand is already over the board, and a floor would leave its
 #: piece off its label. No wrap: the job faces its shelf along the map's 0.
+#: ⚠ The height ASKED too (`z`): a loaded hand ends 1.2-2.5 cm under it, and
+#: from the height it read it sank as far again each time, the piece on its
+#: board before the press down in 4 set-downs of 4.
 #: ⚠ No force stops it, as none stops any carry: its hand is a spring, 7-11 N
 #: across the board and 13-15 down a cm short of the place asked (computed off
 #: the robot's model), at most 6.3 cm asked in 30, 10.8 N met in 2 flights.
@@ -1317,7 +1320,7 @@ FAR_TURNED = '''  for j in range(2):
     u=(x+q)*cos(d)+ly*sin(d)-q;v=ly*cos(d)-(x+q)*sin(d)-r
     c=u-read("left.x");s=v-read("left.y")
     if c*c+s*s>0.000025:
-      if not move_hand("left",u,v,read("left.z")):pass
+      if not move_hand("left",u,v,z):pass
 '''
 #: The candle in hand, a step back off the cart before the drive with it, m
 #: (#837): picked with the left foot straight ahead of the cart's leg 3, the
