@@ -1083,10 +1083,12 @@ class Body(abc.ABC):
   #: How often a procedure's hand took, kept or swapped a grip half a turn round
   #: from the one asked (#837, `humanoid.reach.HALVES`): a record, for rows.
   half_turns: dict[str, int]
-  #: The ways home its arms were judged with the waist turning home beside them
-  #: (#837, `humanoid.reach.Reach.homes_turned`), {} where none was: `read`, how
-  #: many; `changed`, how many went another way than read on the waist held
-  #: still, and `ways`, each of those. A record, for rows (`homesTurned`).
+  #: The ways home its arms went that were judged with the waist turning home
+  #: beside them (#837, `humanoid.reach.Reach.homes_turned`), {} where none was,
+  #: a question never counted: `read`, how many; `changed`, how many went another
+  #: way than judged on the waist held still; and `ways`, each the turning waist
+  #: picked otherwise, `by` saying whose way it went: "turning", or "held" where
+  #: another robot stood in that pick. A record, for rows (`homesTurned`).
   homes_turned: dict
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each

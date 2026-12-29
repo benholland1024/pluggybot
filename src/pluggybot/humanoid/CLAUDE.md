@@ -218,10 +218,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   "The way home flown in the posture it was judged in"), BUT THE WAIST: turned
   and going home beside the arm, no other hand out, the ways to its rest are
   read on it as it turns, on the commands' clocks (#837,
-  `Reach._picked_turning`; "A way home judged with the waist turning home":
+  `Reach._turning_home`; "A way home judged with the waist turning home":
   read held still at 60 deg, straight tied the side way and dragged the plate
-  just set down). A bow or a crouch is still read as it stands, a limit not
-  measured. The row's `homesTurned` says each it changed. Off the stand, an arm
+  just set down). ⚠ With another robot by, that pick only where it keeps off it
+  all along the turn, else the way and the words of the waist held still: it
+  never refuses or waits where that went. ⚠ Never a plan's question
+  (`_returns`). A bow or a crouch is still read as it stands, a limit not
+  measured. The row's `homesTurned` counts the ways home gone that were read so
+  (`_go_home`, never a question), and tells each the turning waist picked
+  otherwise, taken or not. Off the stand, an arm
   with none of it ahead of the front (judged straight, unchecked) has the stand
   once its command is home, before its drivers read it; one with some ahead has
   it as it sets off (held, the check lost 3 doors and 23 tables of 32). A

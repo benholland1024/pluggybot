@@ -1802,7 +1802,7 @@ HALF_TURN = np.diag([-1.0, -1.0, 1.0])
 #: too); a `move_hand` that kept it; and a holding hand's reach that swapped its
 #: own grip for it, which turns what it holds over.
 HALVES = ("picked", "kept", "fellBack", "moved", "swapped")
-#: At most this many of the ways home a turning waist changed are kept to tell
+#: At most this many of the ways home a turning waist picked otherwise are kept
 #: (`Reach.homes_turned`), the newest; past it, only counted.
 TURNED_KEPT = 100
 
@@ -2013,7 +2013,9 @@ class Reach:
     #: on and the goal (`_seen_tree`): the set itself, held, never its id.
     self._tree_seen, self._tree_key, self._tree = None, None, (None, None)
     #: ...and, by side, the way home the last judgment found clear and the
-    #: arm it began from (`home_clear`): the way `_go_home` then takes.
+    #: arm it began from (`home_clear`): the way `_go_home` then takes -- with
+    #: whether the waist was judged to go home beside it (`_waist_goes_too`)
+    #: and what the judgment tells (`turned`).
     self.judged_home: dict[str, tuple | None] = {s: None for s in hm.SIDES}
     #: By side, the carry pose a walk's hand-over takes that arm to and
     #: holds it at (#682, `carry_pose`) -- where its way home ends -- else
@@ -2030,11 +2032,14 @@ class Reach:
     self.half = {s: False for s in hm.SIDES}
     #: ...and how often that came up, a record that decides nothing (`HALVES`).
     self.halves = dict.fromkeys(HALVES, 0)
-    #: The ways home judged with the waist turning home (`_picked_turning`), a
-    #: record that decides nothing: how many (`read`), how many of them went
-    #: another way than read on the waist held still (`changed`), and those,
-    #: the newest `TURNED_KEPT` (`_mark_turned`).
+    #: The ways home an arm went (`_go_home`) that were judged with the waist
+    #: turning home (`_turning_home`), a record that decides nothing: how many
+    #: (`read`), how many of them went another way than judged on the waist
+    #: held still (`changed`), and each the turning waist picked otherwise,
+    #: taken or not, the newest `TURNED_KEPT` (`_mark_turned`).
     self.homes_turned: dict = {"read": 0, "changed": 0, "ways": []}
+    #: ...and, by side, what the last way home judged so tells, else None.
+    self.turned: dict[str, dict | None] = {s: None for s in hm.SIDES}
     #: Whether the stand waits for an arm on its way home (`_go_home`, #693):
     #: asked once every arm is home or carried (`_update`).
     self.stand_home = False
@@ -2199,10 +2204,11 @@ class Reach:
   def _returns(self, side: str, q_pre, posture) -> bool:
     """Whether some way home from the pre-grasp `q_pre` keeps off every
     other robot's body (#678), in `posture` and stood up; True with none
-    by. False sets `kept`."""
+    by. False sets `kept`. ⚠ On the waist as it stands (`beside`): a plan's
+    waist is its posture's, not the one a way home would begin to turn."""
     return not len(self.keep_out) or self._judged(
       side, np.asarray(q_pre, dtype=float).copy(), self.rest[side].copy(), out=False,
-      poses=(posture, (0.0, 0.0, 0.0)), refuse=True) is not None
+      poses=(posture, (0.0, 0.0, 0.0)), refuse=True, beside=False) is not None
 
   def plans(self, side: str, goal: HandGoal, approach: float = APPROACH_M,
             postures=REACH_POSTURES, flip: bool = True) -> bool:
@@ -3369,7 +3375,7 @@ class Reach:
     joints home but its shoulder pitched back (`HOME_BACK`), its roll, then
     its pitch. The side way only where it dips less. With the waist turned
     and going home beside the arm, both read on it as it turns
-    (`_picked_turning`). Where another robot
+    (`_turning_home`). Where another robot
     stands by (`keep_out`, #678), the way judged against its body as it
     stands and stood up (`_kept_off`): None where every way crosses it and
     `refuse`, else the one that comes least near it."""
@@ -3394,7 +3400,9 @@ class Reach:
     way = self._judged(side, q0, self.home_to(side, carry), out=False,
                        poses=(None, (0.0, 0.0, 0.0)), refuse=True)
     if way is not None:
-      self.judged_home[side] = (q0, [np.asarray(w, dtype=float).copy() for w in way])
+      self.judged_home[side] = (q0, [np.asarray(w, dtype=float).copy() for w in way],
+                                self._waist_goes_too(side, self.home_to(side, carry)),
+                                self.turned[side])
     return way is not None
 
   def carry_pose(self, side: str) -> np.ndarray:
@@ -3501,7 +3509,8 @@ class Reach:
                         own=refuse if own is None else own)
 
   def _judged(self, side: str, q0, q1, out: bool, poses=(None,),
-              refuse: bool = False, own: bool = False) -> list[np.ndarray] | None:
+              refuse: bool = False, own: bool = False,
+              beside: bool = True) -> list[np.ndarray] | None:
     """The joint targets from `q0` to `q1` on the robot's model of itself
     as it stands (`HOME_DIP_M`): `q1` alone, or the side way (`_side_way`,
     walked back going `out`) where straight takes some part of the arm
@@ -3510,14 +3519,13 @@ class Reach:
     going out -- and the side way dips less; a hand already out going out,
     straight, kept off its own trunk (`_own_kept`). With another robot by,
     the first way of today's, straight, the side way and the way drawn in
-    that keeps off it (`_kept_off`)."""
+    that keeps off it (`_kept_off`). A way home beside which the waist goes
+    home too is then read on it as it turns, unless not `beside`
+    (`_turning_home`)."""
     sm = self._planner_model()
     sm.q = self.self_model.q.copy()
     sm.d.qpos[:] = self.self_model.d.qpos
     pick, dips = self._picked(sm, side, q0, q1, out)
-    turned = None
-    if not out and self._waist_goes_too(side, q1):
-      pick, dips, turned = self._picked_turning(sm, side, q0, q1, pick, dips)
     clear = None
     if out and dips is None:
       # ...a hand already out (`_picked`): its way judged against its trunk
@@ -3526,8 +3534,10 @@ class Reach:
         return None
     way = pick if not len(self.keep_out) else self._kept_off(
       sm, side, q0, q1, out, pick, dips, poses, refuse, clear)
-    if turned is not None:
-      self._mark_turned(side, q0, q1, way, turned)
+    if not out:
+      self.turned[side] = None
+      if beside and self._waist_goes_too(side, q1):
+        way = self._turning_home(sm, side, q0, q1, way, dips, poses)
     return way
 
   def _own_kept(self, sm, side, q0, q1, pick, refuse):
@@ -3615,31 +3625,81 @@ class Reach:
 
   def _waist_goes_too(self, side: str, q1) -> bool:
     """Whether the waist, turned, walks home beside an arm on its way to `q1`:
-    its rest, and no other hand still out (`_go_home` asks the stand then)."""
+    its rest, and no other hand still out (`_go_home` asks the stand then).
+    ⚠ Two more go home beside a turning waist and are judged on it held: an arm
+    on its way to its carry pose, and the first home of two hands out."""
     return bool(self.waist_cmd.any() and np.array_equal(np.asarray(q1, dtype=float), self.rest[side])
                 and all(p in (*AT_EASE, "home") for s, p in self.phase.items() if s != side))
 
-  def _picked_turning(self, sm, side: str, q0, q1, still, dips):
+  def _turning_home(self, sm, side: str, q0, q1, way, dips, poses):
     """A WAY HOME IS JUDGED ON THE WAIST ITS COMMANDS TURN (#837; SimNotes, "A
-    way home judged with the waist turning home"): `_picked`'s choice between
-    straight and the side way, each read with the waist walking home beside the
-    arm (`_dips_turning`). ⚠ Judged on the waist held as it stands, turned 60
-    deg with a shoulder ahead, "out to its side" lay out over the table, the
-    two ways tied to a millimetre, and the tie went straight down over the tray:
-    the open jaw dragged the plate just set down 5-12 cm. ⚠ THE WAIST ALONE: a
-    trunk bowed or crouched is still judged as it stands, though it rises with
-    the arm -- not measured. Returns the way, its judge, and what `_mark_turned`
-    tells; `still` and `dips` (`_picked`'s) where none of the arm is ahead."""
+    way home judged with the waist turning home"): the way `_picked_turning`
+    picks, for `way`, what the judgment on the waist held as it stands took
+    (`dips`, its judge). ⚠ With another robot by, only where that pick keeps off
+    it as the robot stands and stood up (`_kept_off`, asked of that pick alone)
+    and all along the waist's turn (`_swept_clear`), else `way` and all it said:
+    the side way beside a turning waist dips nothing, and holding every other
+    way to that left an arm no way home where today's kept clear. Sets
+    `turned`: each judge's dips of straight and the side way, m, the way each
+    took (`was`, `took`), and, where they differ, whose was taken (`by`)."""
+    self._pose_planner(sm, None)
+    pick, said = self._picked_turning(sm, side, q0, q1, dips)
+    if pick is None:
+      return way
+    ways = {"straight": [q1], "side": _aside(side, q0, q1, False), "tucked": _tucked_way(side, q0, q1)}
+
+    def name(w) -> str:
+      return "none" if w is None else next(n for n, v in ways.items() if _same_way(v, w))
+    said["was"] = name(way)
+    if way is None or not _same_way(pick, way):
+      kept = self.kept[side]
+      if not len(self.keep_out) or (
+          self._kept_off(sm, side, q0, q1, False, pick, dips, poses, True, lambda w: False) is not None
+          and self._swept_clear(sm, side, q0, pick)):
+        way, said["by"] = pick, "turning"
+      else:
+        self.kept[side], said["by"] = kept, "held"
+    self.turned[side] = {**said, "took": name(way)}
+    return way
+
+  def _beside(self, q0, ways) -> list[tuple[float, np.ndarray]]:
+    """The waist's command and the arm's as both go home, the arm from `q0`
+    through `ways`, each on its own clock (`swing_clock`)."""
+    return [(w, q) for _, _, _, w, q in swing_clock(
+      (0.0, 0.0), (0.0, 0.0, 0.0), float(self.waist_cmd[0]), float(self.waist_speed[0]), q0, ways,
+      self.every * self.m.opt.timestep)]
+
+  def _swept_clear(self, sm, side: str, q0, ways) -> bool:
+    """Whether an arm going home through `ways` as its waist turns home keeps
+    off every other robot all along that turn (`_beside`, each 2 deg of waist at
+    most) -- begun nearer, going no nearer, as `_kept_off` has it."""
+    self._pose_planner(sm, None)
+    rooms = []
+    for w, q in self._beside(q0, ways):
+      sm.d.qpos[sm.qadr[sm.waist]] = w
+      rooms.append(room(sm, side, q, [], self.keep_out))
+    return min(rooms) >= min(OTHER_CLEAR_M, rooms[0])
+
+  def _picked_turning(self, sm, side: str, q0, q1, dips):
+    """`_picked`'s choice between straight and the side way, each read with the
+    waist walking home beside the arm (`_dips_turning`), and what both judges
+    read (`still`, by `dips`, and `turning`); (None, None) where none of the arm
+    is ahead. ⚠ Judged on the waist held as it stands, turned 60 deg with a
+    shoulder ahead, "out to its side" lay out over the table, the two ways tied
+    to a millimetre, and the tie went straight down over the tray: the open jaw
+    dragged the plate just set down 5-12 cm. ⚠ THE WAIST ALONE: a trunk bowed or
+    crouched is still judged as it stands, though it rises with the arm -- not
+    measured -- and the waist's command is not the waist: one held back leaves
+    the arm to come down over the work."""
     turning = self._dips_turning(sm, side, q0)
     if turning is None:
-      return still, dips, None
+      return None, None
     straight, aside = [q1], _aside(side, q0, q1, False)
     a, b = turning(straight), turning(aside)
     self._pose_planner(sm, None)
-    was = "straight" if len(still) == 1 else "side"
-    said = {"was": was, "still": [round(dips(w), 3) for w in (straight, aside)],
+    said = {"still": [round(dips(w), 3) for w in (straight, aside)],
             "turning": [round(a, 3), round(b, 3)]}
-    return (aside if a > HOME_DIP_M and b < a else straight), turning, said
+    return (aside if a > HOME_DIP_M and b < a else straight), said
 
   def _dips_turning(self, sm, side: str, q0):
     """`_dips` for an arm going home from `q0` as its waist turns home: a
@@ -3648,7 +3708,6 @@ class Reach:
     None where none of the arm is ahead of the front at the start. Leaves the
     planner's model posed at the way's end (`_pose_planner` puts it back)."""
     joint = sm.qadr[sm.waist]
-    w0, speed = float(self.waist_cmd[0]), float(self.waist_speed[0])
 
     def lowest(waist: float, arm) -> float | None:
       sm.d.qpos[joint] = waist
@@ -3657,34 +3716,30 @@ class Reach:
       p = outline(sm, side)
       p = p[p[:, 0] > ahead]
       return float(p[:, 1].min()) if len(p) else None
-    low = lowest(w0, q0)
+    low = lowest(float(self.waist_cmd[0]), q0)
     if low is None:
       return None
 
     def dips(ways) -> float:
       worst = 0.0
-      for _, _, _, w, q in swing_clock((0.0, 0.0), (0.0, 0.0, 0.0), w0, speed, q0, ways,
-                                       self.every * self.m.opt.timestep):
+      for w, q in self._beside(q0, ways):
         there = lowest(w, q)
         if there is not None:
           worst = max(worst, low - there)
       return worst
     return dips
 
-  def _mark_turned(self, side: str, q0, q1, way, said: dict) -> None:
-    """`homes_turned`, for a flight's row: one more way home read with the
-    waist turning, and, where the way taken (`took`) is not the one read on the
-    waist held still (`was`) -- or another robot's body left no way clear --
-    when, whose, and how far straight and the side way dip read each way
-    (`still`, `turning`, m)."""
-    names = {"straight": [q1], "side": _aside(side, q0, q1, False), "tucked": _tucked_way(side, q0, q1)}
-    took = "none" if way is None else next(n for n, w in names.items() if _same_way(w, way))
+  def _mark_turned(self, side: str, said: dict) -> None:
+    """`homes_turned`, for a flight's row: one more way home gone that was read
+    with the waist turning (`said`, `turned`'s), and, where that picked another
+    way than the waist held still, when, whose arm and what it said -- whether
+    it was taken or another robot stood in it (`by`)."""
     kept = self.homes_turned
     kept["read"] += 1
-    if took != said["was"] or (len(self.keep_out) and self.kept[side] is not None):
-      kept["changed"] += 1
-      kept["ways"] = [*kept["ways"], {"t": round(float(self.d.time), 3), "side": side, **said,
-                                      "took": took}][-TURNED_KEPT:]
+    if "by" in said:
+      kept["changed"] += said["by"] == "turning"
+      kept["ways"] = [*kept["ways"], {"t": round(float(self.d.time), 3), "side": side,
+                                      **said}][-TURNED_KEPT:]
 
   def _kept_off(self, sm, side, q0, q1, out, pick, dips, poses, refuse, clear=None):
     """A HAND'S WAY KEEPS OFF ANOTHER ROBOT'S BODY (#678; SimNotes, "The
@@ -3776,10 +3831,19 @@ class Reach:
     # was judged (#678: judged afresh from a start a few mm off, a way clear
     # by a hair could cross the other robot unrefused)
     judged, self.judged_home[side] = self.judged_home[side], None
-    if judged is not None and np.abs(self.q_cmd[side] - judged[0]).max() <= HOME_RAD:
-      self.homes[side] = [w.copy() for w in judged[1]]
+    if judged is None or np.abs(self.q_cmd[side] - judged[0]).max() > HOME_RAD:
+      way = self.way_home(side)
+    elif judged[2] == self._waist_goes_too(side, self.home_to(side)):
+      way, self.turned[side] = judged[1], judged[3]
     else:
-      self.homes[side] = self.way_home(side)
+      # ...judged while the other hand was out too, and it has gone home since:
+      # the waist goes with this one. No way clear now, the one found clear
+      way = self.way_home(side, refuse=True)
+      if way is None:
+        way, self.turned[side], self.kept[side] = judged[1], judged[3], None
+    if self.turned[side] is not None:
+      self._mark_turned(side, self.turned[side])
+    self.homes[side] = [w.copy() for w in way]
     self.q_to[side] = self.homes[side].pop(0)
     self.phase[side] = "home"
     self.homing[side], self.held_for[side], self._stall[side] = True, 0.0, 0.0
