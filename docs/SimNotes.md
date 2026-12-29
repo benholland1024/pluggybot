@@ -18694,3 +18694,29 @@ body still refuses a step whose every look leans in the walker, in any job and
 in a procedure the mind writes (38 such refusals in `all-r2`: `set_table_pass`
 22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do not say that no
 look was level.
+
+## A back-off that stands still (issue #837)
+
+The front stop orders a walk straight back at 0.3 m/s for 0.8 s when something
+stands within 0.40 m ahead, and again while it still does. In one long camera
+flight (three laps of the house, draw 180, on a branch that priced unseen
+floor) the walking policy settled into standing while that order reached it at
+every step: both soles planted, touching nothing but the floor, the wall 0.32 m
+ahead, so the stop repeated the same order for 106 s and four walks were lost.
+A turn on the way to a charge ended it. Of 60 such flights' walks and explores
+(50 camera, 10 LIDAR; 1,582 back-offs, 138 of 1.5 s or more) no other stood so
+for 5 s. Why the policy settles is not known: 300 walks on a bare floor, each
+cut short by the order back, never did it.
+
+From the same stand each order was tried once. Back at 0.5 m/s moved the body
+at once, 22 cm in the first second; back at 0.3 with a turn of 0.5 rad/s, 11
+cm; a stand of 1 s first leant it 5 cm TOWARD the wall and got going 2 s later.
+
+What is true now (`mission.BackOff`): a back-off whose legs counted under 3 cm
+over its last 1.5 s is ordered at 0.5 m/s for the next 0.8 s, then counted
+afresh. In the stand the belief moved 1.2 cm at most in any 1.5 s; backing on a
+bare floor covers 26 cm at least. The count is the legs' alone (the odometry
+less its corrections), so a tag's fix is no movement; any other order, a fall
+or a warp begins it again, and a restart carries it. The faster order goes at
+most 0.40 m, unlooked behind, where an ordinary back-off goes 0.24. A step
+aside's own back-off (`way._aside_blocked`) is not under the rule.

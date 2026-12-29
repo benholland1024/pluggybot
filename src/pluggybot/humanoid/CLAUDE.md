@@ -741,6 +741,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ Its limbs meet each other and its trunk only as the model names
   (`model.LEG_GEOMS`' and `ARM_GEOMS`' pairs): its geoms touch nothing else of
   its own.
+- ⚠ A back-off whose body does not move changes its order (#837,
+  `mission.BackOff`, `tests/test_back_off.py`; SimNotes, "A back-off that
+  stands still"): under 3 cm by its legs' count (never the belief: a fix is no
+  movement) in the last 1.5 s of one unbroken, 0.8 s at 0.5 m/s, then counted
+  afresh -- the walker stood 106 s under the front stop's 0.3 m/s. ⚠ Never a
+  stand first: it leant toward the wall.
 - ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`), and the
   Navigator never walks it sideways. Under `sensors="cameras"` the BELIEF, in
   a step's walks and any walk asked a sideways part, tells it by the weight
