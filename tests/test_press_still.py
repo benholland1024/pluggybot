@@ -308,7 +308,7 @@ def test_a_halt_or_a_verbs_end_leaves_the_trunk_still_only_while_the_hand_presse
     assert reach.carry("left", reach.grip_now("left")[0] + [0.0, 0.0, 0.05], verb=True)
     assert reach.read(40.0) == 0.0
     reach.stop("left", "out of time")
-    assert reach.phase["left"] == "hold" and reach.report["left"]["why"] == "out of time"
+    assert reach.phase["left"] == "blocked" and reach.report["left"]["why"] == "out of time"
     assert reach.read(40.0) == 0.0 and reach.read(5.0) == 1.0
   finally:
     for k, v in kept.items():
@@ -359,6 +359,109 @@ def test_a_restart_while_it_is_held_carries_on_with_the_same_tick(reach):
   for k in ("by_verb", "pressing", "_press_over", "_press_under"):
     del old["reach"][k]
   reach.restore_kept(old)
+
+
+# ---- a move that waits on a held trunk: its bound, and its end ------------------------------------
+
+
+@pytest.fixture
+def move(reach, monkeypatch):
+  """A verb's carry whose posture is coming and does not come (the stand is
+  never stepped), through the arms' own loop: `move(n, s)` reads n for s
+  seconds of it, and says the seconds its trunk was held in them. Its solve
+  answers a posture far from where the arm is: whatever commands it jumps."""
+  arm = reach.self_model.arm["left"]
+  far = reach.sensed[arm] + 0.5
+  monkeypatch.setattr(reach, "_feel", lambda: None)
+  monkeypatch.setattr(reach, "_turn_waist", lambda dt, feed, pace=1.0: None)
+  monkeypatch.setattr(reach.self_model, "solve", lambda side, pos, rot: (far.copy(), 0.0, 0.0))
+  monkeypatch.setitem(reach.q_cmd, "left", reach.sensed[arm].copy())
+  for table in (reach.goal, reach.cmd):
+    monkeypatch.setitem(table, "left", rc.HandGoal(np.zeros(3), np.eye(3)))
+  monkeypatch.setitem(reach.report, "left", None)
+  monkeypatch.setitem(reach.speed, "left", rc.HAND_SPEED)
+  reach.stand.posture[:] = 0.0
+
+  def begin(verb=True):
+    reach.hold_posture(-0.1, 0.4)
+    reach.put("carry", verb=verb, pull={"verb": verb, "t": 0.0, "start": np.zeros(3), "postured": 0.0})
+    reach.report["left"] = None
+
+  def go(n, s):
+    reach.force["left"], held = np.array([0.0, 0.0, float(n)]), 0
+    for _ in range(round(s / DT)):
+      if reach.report["left"] is not None:
+        break
+      reach._update(DT)
+      held += reach.pace == 0.0
+    return held * DT
+  go.begin = begin
+  begin()
+  return go
+
+
+def test_a_move_gives_up_a_posture_held_back_three_seconds_in_all(reach, move):
+  """In all, not running, and whatever posture is asked again meanwhile: each
+  began the 4 s wait for it again, and one move pressed on for 13.8 s."""
+  held = move(40.0, 1.5) + move(0.0, 0.5)
+  reach.pulls["left"]["postured"] = reach.pulls["left"]["t"]
+  held += move(40.0, 1.3)
+  assert reach.report["left"] is None and held < rc.PRESS_WAIT_S
+  held += move(40.0, 1.0)
+  rep = reach.report["left"]
+  assert (rep["why"], rep["stilled"]) == ("out of reach", True) and held == pytest.approx(rc.PRESS_WAIT_S, abs=1.5 * DT)
+  assert tuple(reach.posture) == pytest.approx(tuple(reach.posture_now()), abs=0.02)
+  # ...never the loop's own move, nor one whose trunk nothing holds
+  for verb, n in ((False, 40.0), (True, 5.0)):
+    move.begin(verb)
+    reach.pressing, reach._press_over["left"] = False, 0.0
+    move(n, 3.6)
+    assert reach.report["left"] is None, (verb, n)
+
+
+def test_a_restart_keeps_the_seconds_a_moves_trunk_was_held(reach, move):
+  held = move(40.0, 2.0)
+  kept = json.loads(json.dumps(reach.kept_state()))
+  move.begin()
+  reach.restore_kept(kept)
+  held += move(40.0, 2.0)
+  assert reach.report["left"] is not None and held == pytest.approx(rc.PRESS_WAIT_S, abs=1.5 * DT)
+
+
+@pytest.mark.parametrize("why", ["the bound", "out of reach", "out of time", "arrived", "held back"])
+def test_however_a_move_ends_under_a_held_trunk_its_arms_command_does_not_step(reach, move, why):
+  """The arm is held where its drivers read it and the body where it has got
+  to: solved from a body short of its posture, the cube's command jumped 0.46
+  rad as its move ended and the hand read 329 N. A move whose trunk nothing
+  holds is held at its hand's place, as before."""
+  arm = reach.self_model.arm["left"]
+  def end():
+    if why == "the bound":
+      move(40.0, 3.6)
+    elif why == "out of time":
+      reach.halt("left", why)
+    else:
+      reach._end("left", why, np.zeros(3), np.eye(3), at_goal=why in ("arrived", "held back"))
+    assert reach.report["left"] is not None
+  move(40.0, 0.5)
+  if why == "held back":
+    reach.goal["left"].pos[2] = reach.cmd["left"].pos[2] = 0.10     # its command got there, its hand not
+  end()
+  # ...and the next move sets off from where the hand is
+  assert why in ("the bound", "out of time") or (reach.cmd["left"].pos == 0.0).all() and (reach.goal["left"].pos == 0.0).all()
+  read, body = reach.sensed[arm].copy(), tuple(reach.posture)
+  assert body == pytest.approx(tuple(reach.posture_now()), abs=0.02)
+  for n in (40.0, 0.0):
+    reach.force["left"] = np.array([0.0, 0.0, n])
+    for _ in range(3 * TICKS):
+      reach._update(DT)
+      assert reach.q_cmd["left"] == pytest.approx(read, abs=1e-9)
+  assert reach.phase["left"] == "blocked" and tuple(reach.posture) == body
+  if why != "the bound":
+    move.begin()
+    move(5.0, 0.5)
+    end()
+    assert reach.phase["left"] == "hold" and tuple(reach.posture) != body
 
 
 # ---- what the body does with it, and what a row says ---------------------------------------------

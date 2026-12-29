@@ -184,8 +184,12 @@ ROOM_LEAST_N = 100.0
 #: "A trunk that stands still while a hand presses"). ⚠ NEVER THE LOOP'S OWN
 #: MOVES (a charge's reach, a let-go before a walk, a walk's lift, which held
 #: still would run out its `CARRY_LIFT_S`), NOR A GRIPPED PULL, whose pace is
-#: its balance's (`ROOM_LOW_M`). ⚠ No bound of its own: the verb's ends it.
+#: its balance's (`ROOM_LOW_M`).
 PRESS_STILL_N, PRESS_STILL_S, PRESS_OVER_S = 20.0, 0.1, 0.1
+#: ...and a `move_hand` that waits on a posture so held gives it up, out of
+#: reach, once held this long IN ALL, s: each posture a replan asked began
+#: `POSTURE_WAIT_S` again, and one pressed on for 13.8 s.
+PRESS_WAIT_S = 3.0
 #: ...and whether a hand that HOLDS something stops the trunk so too (a cube
 #: carried down onto its counter by a `move_hand`). False leaves full hands out
 #: (Ben's to say: #699 widened to them is his call).
@@ -4198,13 +4202,18 @@ class Reach:
   def _end(self, side: str, why: str, h: np.ndarray, r: np.ndarray,
            at_goal: bool = False) -> None:
     """A carry over: held at its goal (one that arrived) or
-    where the hand IS -- never at a command the arm could not follow -- and
+    where the hand IS -- never at a command the arm could not follow; a
+    verb's, its trunk held still for a press, the arm and the body where they
+    are however it ended (`_hold_as_read`) -- and
     its `report`: why, how long, how far it went and where it ended up
     from where it began (stance frame, m), and the hardest it read along
     its way where it watched its force (N) -- a pull's, its arm's joints
     read on their stop as it ended (`stops`, #744)."""
     st = self.pulls[side]
     c = self.cmd[side]
+    # ...a verb's carry over while the trunk is held still on its way
+    # (`PRESS_STILL_N`): below
+    pressed = bool(st.get("verb") and st.get("pull") is None and self.pressing and self._ramps_going())
     if st.get("backing") and st.get("pull") is None:
       # ...a carry's body backing off a posture given up held where it has got
       # to, as its back-off holds it (`_held`, #699): left going, it walked all
@@ -4226,7 +4235,7 @@ class Reach:
     # ...and, a procedure's asked a turn, how far its hand's turn is off the
     # end's (#767)
     turn_short = self._turn_short(side, r, end_rot) if st.get("turned") else None
-    if not at_goal:
+    if pressed or not at_goal:
       # where the hand IS, at the turn it was ASKED (`carry`): held at the
       # turn it sagged to, a pull at a time crept the drop handle round
       turn = (np.asarray(c.rot, dtype=float) if c.rot is not None else r).copy()
@@ -4265,6 +4274,19 @@ class Reach:
     self.report[side] = rep
     self.pulls[side] = None
     self.phase[side] = "hold"
+    if pressed:
+      self._hold_as_read(side)
+
+  def _hold_as_read(self, side: str) -> None:
+    """The body held where it has got to and `side`'s arm where its drivers
+    read it ("blocked": nothing solves it again). ⚠ Solved for the place its
+    hand is at instead, from a body short of its posture, the arm's command
+    jumped 0.46 rad in one tick and the hand read 329 N."""
+    self._stay()
+    # ...its command stepped there in one tick, as `_struck`'s and `_ease`'s
+    # are: to where the arm stands, its spring let go, no gap for its servo
+    self.q_cmd[side] = self.sensed[self.self_model.arm[side]].copy()
+    self.phase[side] = "blocked"
 
   def _on_stops(self, side: str) -> list[str]:
     """The joints of `side`'s arm its drivers last read at an END of the
@@ -4297,6 +4319,13 @@ class Reach:
     if st.get("gripped") and not self.grippers[side].held():
       self._end(side, "let go", h, r)
       return self.cmd[side].stiffness
+    if (st.get("verb") and st.get("postured") is not None and self.pressing
+        and self._ramps_going() and not self._posture_held()):
+      # ...a posture it waits on held back by a press: given up (`PRESS_WAIT_S`)
+      st["stillS"] = st.get("stillS", 0.0) + dt
+      if st["stillS"] >= PRESS_WAIT_S - 1e-9:
+        self._end(side, "out of reach", h, r)
+        return self.cmd[side].stiffness
     # ⚠ A HAND HOLDS STILL WHILE ITS BODY TAKES A NEW POSTURE: carried on
     # meanwhile, a lid was jerked down at 1.7-2.3 rad/s and up to 81 deg
     settling = (st.get("postured") is not None and not self._posture_held()
@@ -4447,11 +4476,7 @@ class Reach:
     hand rides a posture still coming down into what it pressed."""
     self.pulls[side]["loaded"] = True
     self._end(side, "out of reach", h, r)
-    self._stay()
-    # ...its command stepped there in one tick, as `_struck`'s and `_ease`'s
-    # are: to where the arm stands, its spring let go, no gap for its servo
-    self.q_cmd[side] = self.sensed[self.self_model.arm[side]].copy()
-    self.phase[side] = "blocked"
+    self._hold_as_read(side)
 
   def _pulled(self, side: str, dt: float, h: np.ndarray, r: np.ndarray) -> float:
     """One command of a PULL (`pull`), `h` and `r` where its grip IS by its

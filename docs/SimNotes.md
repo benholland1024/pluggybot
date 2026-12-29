@@ -18853,12 +18853,22 @@ up in all six; no job passed in any of them.
 - **The loop's own moves hold nothing** (`Reach.by_verb`): a charge's reach and
   release, and a walk's hand-over whole. Its 2 cm lift, with the trunk held,
   would run to its 3 s bound and open the jaws on what it carries.
-- **A hand held where its move ended still counts** while it presses: a verb at
-  its limit leaves its posture coming, and walked on, that is the fall again.
-  Most ends command the hand where it is, and its push fades; one that ends
-  "held back" goes on pressing toward its goal, and holds the trunk until that
-  hand moves again or a walk takes it over. Another hand's reach then waits
-  for its posture to its own limit.
+- **A `move_hand` gives a posture up after 3 s held in all**
+  (`reach.PRESS_WAIT_S`), out of reach, the seconds kept through a restart.
+  Each posture a replan asks begins its 4 s wait again: on the cube's key ten
+  were asked, and the hand pressed at 43-53 N for 13.8 s until the planner
+  happened on the same one twice. Ended at once instead, a press of a tenth of
+  a second ended moves that go on by themselves 0.2 s later.
+- **However a `move_hand` ends under a held trunk, the body stays where it has
+  got to and the arm where its drivers read it** (`Reach._hold_as_read`).
+  Solved for the place its hand was at, from a body short of its posture, the
+  cube's arm command jumped 0.46 rad in one tick and the hand read 329 N. The
+  jaw may rest on what it met (about 40 N there), and the trunk stays held:
+  with no posture left to go to, that holds nothing back.
+- **A hand held where another verb of its own ended still counts** while it
+  presses: a pull at its limit leaves its posture coming, and walked on, that
+  is the fall again. Another hand's reach then waits for its posture to its
+  own limit.
 - **Its posture is not trimmed while it stands** (`Reach._trim`): asked a
   little more with nothing following, one that had come read as still coming.
 - **It never decides a verb's answer, but it can change which it is:** a verb
