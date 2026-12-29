@@ -504,6 +504,7 @@ class HumanoidBody(Body):
 
   falls = property(lambda self: self.mission.falls)
   draw_ins = property(lambda self: self.mission.draw_ins)
+  trunk_waits = property(lambda self: self.mission.trunk_waits)
 
   @property
   def _station(self) -> RackPose | None:

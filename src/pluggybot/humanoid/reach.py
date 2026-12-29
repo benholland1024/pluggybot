@@ -41,7 +41,7 @@ from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.arms import (RANGE_MARGIN, REACH_POS_TOL, REACH_ROT_TOL, Arm, Gripper,
                                      Motion, HandGoal, SelfModel, Waist, _rot_error,
                                      kept_value, value_back)
-from pluggybot.humanoid.policy import HEIGHT_RANGE, PITCH_RANGE, StandDriver
+from pluggybot.humanoid.policy import HEIGHT_RANGE, PITCH_RANGE, SETTLED, StandDriver
 
 
 #: The arms' commands are refreshed this often, s: 100 Hz, inside the RS
@@ -186,6 +186,16 @@ ROOM_LOW_M, ROOM_SPAN_M, ROOM_OVER_S = 0.03, 0.04, 0.1
 ROOM_REST_M = 0.01
 #: ...the least weight its soles are taken to carry there, N.
 ROOM_LEAST_N = 100.0
+#: A BODY COMING UP WAITS FOR A TRUNK SOMETHING HOLDS DOWN (SimNotes, "A stand
+#: asked with the head under a shelf board"): while its trunk's pitch, by its
+#: IMU, is over `TRUNK_HELD_RAD` deeper than the pitch it is held at, its
+#: height's, its pitch's and its waist's ramps stand still (`Reach.trunk_held`).
+#: Ramped on, the pitch held left the trunk behind by 35 deg and the robot fell.
+#: The trunk's own lag never reached 0.10 rad in a passing flight; 0.12, 0.15
+#: and 0.20 each stopped that fall. ⚠ It waits, it does not free: the head
+#: presses on what holds it. ⚠ `TRUNK_HELD_S` s of it in one rise at most, then
+#: the ramps run until they are in: the walk's hand-over waits for them.
+TRUNK_HELD_RAD, TRUNK_HELD_S = 0.15, 10.0
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
 #: comes a second or two behind its command, and the arm's solve missed
@@ -1822,6 +1832,14 @@ class Reach:
     self.tied = {s: False for s in hm.SIDES}
     self.pace = 1.0
     self._com_was: list[np.ndarray] = []
+    #: Whether the ramps stand still for a trunk something holds down
+    #: (`TRUNK_HELD_RAD`), and for how long they have in this rise, s; who is
+    #: told of each time, else None, and that time's record (`_tell_held`):
+    #: evidence, read by nothing that steers.
+    self.trunk_held = False
+    self._held_down = 0.0
+    self.on_trunk_held = None
+    self._held_told: dict | None = None
     stand_q = hm.stand_qpos()
     self.rest = {s: np.array([stand_q.get(f"{s}_{j}", 0.0) for j in hm.ARM])
                  for s in hm.SIDES}
@@ -2514,7 +2532,41 @@ class Reach:
     return True
 
   def _take_pace(self, dt: float) -> None:
-    """`pace` for this tick: what the body's balance allows (`ROOM_LOW_M`)
+    """`pace` for this tick: none while something holds down the trunk of a
+    body coming up (`TRUNK_HELD_RAD`), else what its balance allows
+    (`_balance_pace`)."""
+    self._balance_pace(dt)
+    if not self.standing or self.stand.settled:
+      self._held_down = 0.0                      # ...the rise is over
+    self.trunk_held = bool(
+      self.standing and self._coming_up() and self._held_down < TRUNK_HELD_S - 1e-9
+      and self.posture_now()[1] - self.held_pitch() > TRUNK_HELD_RAD)
+    if self.trunk_held:
+      self.pace = 0.0
+      self._held_down += dt
+      self._tell_held(dt)
+    else:
+      self._held_told = None
+
+  def _coming_up(self) -> bool:
+    """Whether the posture the legs are shown is on its way up to the one
+    asked: its pitch rising, or its height with its pitch not going deeper."""
+    height, pitch = self.stand.goal - self.stand.posture
+    return bool(pitch < -SETTLED[1] or (height > SETTLED[0] and pitch <= SETTLED[1]))
+
+  def _tell_held(self, dt: float) -> None:
+    """The ramps stood still this tick for a held trunk, told
+    (`on_trunk_held`): one record a time, the sim time it began, how long it
+    has lasted, s, and `rise`, the whole rise's, s."""
+    if self._held_told is None:
+      self._held_told = {"t": round(float(self.d.time), 3), "s": 0.0, "rise": 0.0}
+      if self.on_trunk_held is not None:
+        self.on_trunk_held(self._held_told)
+    told = self._held_told
+    told["s"], told["rise"] = round(told["s"] + dt, 3), round(self._held_down, 3)
+
+  def _balance_pace(self, dt: float) -> None:
+    """The `pace` the body's balance allows (`ROOM_LOW_M`)
     from a procedure's pull of a hand closed on something until that hand
     lets go or is moved otherwise -- over, the pull leaves it as fast to what
     it holds -- else whole. ⚠ The loop's own pulls, a charge's and a walk's
@@ -3998,8 +4050,9 @@ class Reach:
   def _ramps_done(self) -> bool:
     """Whether a hand at its pre-grasp waits for the body's ramps no more:
     they are in, or held back by what the OTHER hand is closed on (`pace`) --
-    for as long as that hand pulls, a reach's whole 20 s if it does."""
-    return self.stand.settled or self.pace < 1.0
+    for as long as that hand pulls, a reach's whole 20 s if it does. ⚠ Not
+    while they stand still for a trunk held down (`trunk_held`)."""
+    return self.stand.settled or (self.pace < 1.0 and not self.trunk_held)
 
   def _posture_held(self) -> bool:
     """Whether the body stands still in the posture it holds (`POSTURE_TOL`,
@@ -4063,7 +4116,7 @@ class Reach:
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
           "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
-          "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was",
+          "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was", "_held_down",
           "far_for", "_far_run")
 
   def kept_state(self) -> dict:

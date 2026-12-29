@@ -565,6 +565,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
     self.draw_ins: list[dict] = []
+    #: ...and every time its posture stood still for a trunk held down
+    #: (`Reach._tell_held`), kept so too: `Body.trunk_waits`.
+    self.trunk_waits: list[dict] = []
     #: Whether the walking policy has the legs for a procedure's `step`
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
@@ -743,9 +746,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _wire_draw(self) -> None:
     """A fresh reach's draw-in (#798, `Reach._draw_in`): its way kept off
     another robot ONE look sees as it is judged (#678: `look_round`,
-    `keep_out` -- alone, no look at all), and each told to `draw_ins`."""
+    `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
+    trunk held down is to `trunk_waits`."""
     self.reach.others_look = lambda: self.keep_out(self.look_round())
     self.reach.on_draw = self.draw_ins.append
+    self.reach.on_trunk_held = self.trunk_waits.append
 
   def _stood_up(self) -> None:
     """Stood again: the legs back to the standing policy at the stand, the

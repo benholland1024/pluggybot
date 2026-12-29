@@ -76,6 +76,7 @@ import mujoco
 
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.tasks import TaskBoard
+from pluggybot.evaluation.attempts import trunk_waited
 from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, board_book, world_config
 from pluggybot.mind import overseer as ov
 from pluggybot.robot import world_spec
@@ -386,7 +387,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "find": {k: find.get(k) for k in ("found", "why", "seconds", "viewpoints",
                                              "arounds")},
            "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"],
-           "where": run["where"]}
+           "where": run["where"], "trunkWaited": trunk_waited(body.trunk_waits)}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
   if view and viewer is not None:
