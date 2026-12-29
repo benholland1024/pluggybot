@@ -94,9 +94,9 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 #: A PROCEDURE'S TURN ON THE SPOT THAT IS CARRIED AWAY ENDS: its pelvis this
 #: far, m, by the belief, from where the turn began (`verb_face_routine`;
 #: SimNotes, "A turn that is carried away"). A table's leg caught by a hanging
-#: hand walked it 33-49 cm into a bin, and it fell. Ordinary turns went 14.3 cm
-#: at most, of 46; at 12 cm six of them ended. ⚠ The verb's alone: the loop's own turns
-#: (a charge's, a place's) and a `step`'s run as they did.
+#: hand walked it 33-49 cm into a bin, and it fell. Ordinary ones went 14.4 cm
+#: at most, of 25; at 12 cm seven of them ended. ⚠ The verb's alone: the loop's
+#: own turns (a charge's, a place's) and a `step`'s run as they did.
 FACE_CARRIED_M = 0.18
 #: Its heading is held at a standstill (`imu.HeadingHold`, #593) once it has
 #: rested this long since anything moved it (`_settled`), s. MEASURED

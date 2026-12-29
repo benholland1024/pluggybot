@@ -17058,13 +17058,15 @@ asks nothing of the room before it begins.
 
 So a procedure's `face` now ends once the pelvis, by the belief, is 18 cm from
 where the turn began (`mission.FACE_CARRIED_M`, `verb_face_routine`), answered
-as a turn that did not reach its heading. Tried as a patch, the five keys that
-fell stood.
+as a turn that did not reach its heading. With it the five keys that fell stand,
+each by a turn the rule ended; the sixth, which stood before, makes its turn,
+18.0 cm out at its furthest.
 
-- The line lies between two samples, neither large: 46 ordinary turns of five
-  development flights went 14.3 cm at most, and at 12 cm six of them would have
-  ended. Rows carry the furthest any `face` went (`faceCarried`), and
-  `faceStopped` where one was ended.
+- The line lies between two samples, neither large: the 25 turns of a `face` in
+  five development flights went 14.4 cm at most (none was ended, and each row is
+  the one without the rule), and at 12 cm seven of them would have ended. Rows
+  carry the furthest any `face` went (`faceCarried`), and `faceStopped` where one
+  was ended.
 - ⚠ It saves a fall, not a job: the robot is left between the leg and the bin
   with its turn not made, and at 18 cm it already touches the bin as it stops.
 - ⚠ A 0.25 m walk back first, then the turn, took one key of six back into the
