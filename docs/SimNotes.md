@@ -15825,9 +15825,8 @@ passive log of every verb's times and every posture asked or searched):
 - One second reach went deep again (hc table 1 on the second draw): where
   the base fell, it dropped the fork.
 - The cause stays in the served posture choice (#799, option 2).
-- The source is 2,983 of the language's 3,000 characters, and the served
-  lay (`solutions.TABLE`) 2,988: 22 lines' arithmetic is written tight to
-  make room, AST-identical to the base's.
+- The source sits just under the language's 3,000 characters
+  (`hands_check.TABLE` says where): its arithmetic is written tight.
 
 ## The arm loop's cost, cut bit for bit (the loop of 11-30)
 
@@ -18650,6 +18649,19 @@ reach at the shelf then turned the candle over. One stopped on its way is left
 to the loop: the LIDAR's robot had none refused, and 16 stopped short, in 9
 flights of which 8 pass.
 
+⚠ **The drawer's check walks in for another reason: its stance was not the
+job's.** Set down square to the counter and flying an older text, it lost the
+three set-outs whose cabinet is turned left (2, 6 and 7) on both robots, 5 of
+8. The job's walk stands the robot 0.25 rad (14 deg) further left than square
+to the knob (`solutions.STANCE`), so that the cabinet always reads turned
+right. With the job's walk and program each robot passed 8 of 8 at home, one
+flight a set-out, in 24-31 s; the check's limit is three times that, 92 s
+(its task's 67.6 s left a slow walk no room for the program's own 60). Its
+walk finds two tags: the place given is its own row tag's, over the MIDDLE of the set-outs'
+knobs, never over the cabinet drawn, which the walk looks for itself. On 2, 6
+and 7 the walk's last step stopped short, on both robots: the depth camera
+kept the knees 0.20 m off the counter, and the drawer opened from there.
+
 ## A step's look after `face` (issue #837, lane A, A80)
 
 With no LIDAR a step looks first, and a look counts only standing level (its
@@ -18748,3 +18760,36 @@ each job on each robot, are the batch's rows. Not yet read on fresh draws.
 What does not settle it at the tag: which facing looks at the camera (both do),
 which fits better (0.7-1.3 times the other's error), which stands upright (the
 chest's tag slopes).
+
+## The table's cup, met by a jaw (issue #837, lane A, A89 and A90)
+
+The table check lost its cup far more often than any other piece: in 96
+flights (set-outs 0-47, both robots) the cup failed 20 times, and in 17 of
+them it lay on its side before the jaws had shut. 17 of those flights and 17
+passes were flown again with the hand's true place recorded (for scoring: no
+rule reads it). At the first touch the hand stood to the robot's LEFT of the
+cup's middle in every one of the 34, passes too: by 9.1 mm (sd 0.8) in the
+camera robot's 11 passes, 10.1 (1.0) in the LIDAR robot's 6, 10.5-16 in all
+but one of the tipped. The open jaws clear the cup by 10 mm a side, and in 16
+of the 17 the pads' ends came down on its lid.
+
+- *Not the look.* The cup's place as read off the tags was 0-1 mm off across
+  the jaws on the mean (sd 2), and the hand's reading of itself under 1.
+- *The descent slid.* It was a pull that gave across its way (`give` 1): its
+  command follows the hand sideways, and the hand came 5-8 mm to the left of
+  its aim. The pass's cup had been cured of the same thing ("A grip's descent
+  holds its line", above); the table's had not.
+- *The stance turned under it.* While the right arm is out the soles turn left
+  at about 0.6 deg/s, which the robot's own heading follows; the aim was
+  fixed in the stance frame at the look, and by the touch was 5-7 mm left.
+
+What is true now: the hand comes down on the cup by a `move_hand` from its
+hover, and where that ends short by the pull, holding its line (`give` 0). ⚠
+Short is refused, and held back too: a jaw that has met the lid is then pressed
+on it, which cures nothing (the pass's pick backs off and looks again). ⚠ And a
+`move_hand` is not under the bound that keeps a pull from asking a deeper,
+turned bow on its way (#795). Neither came in the 16 home flights (set-outs
+0-7, both robots): each descent went its 10 cm in one move, in the posture it
+began in. The stance's turn is left as it is: over the lid the near jaw then
+clears the cup by about 5 mm (sd 3-4; centred, it would be 10), where before it
+cleared it by none.

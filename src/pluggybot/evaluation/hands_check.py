@@ -346,7 +346,12 @@ PLACE = '''def place_cube():
 #: stance; turned to if the first look loses it), what was read carried
 #: through the step's own turn, the plate's tag read again from the stance;
 #: the cup from above, gripped 3 cm short of its middle (at the middle the
-#: palm cuts the lid) and placed off the plate's tag read with the hand out;
+#: palm cuts the lid) and placed off the plate's tag read with the hand out,
+#: the hand brought down on it by a `move_hand` (by a pull giving across its
+#: way it slid 5-8 mm to the robot's left, of the 10 the jaws clear, and
+#: knocked the cup over: SimNotes, "The table's cup, met by a jaw"; the pull,
+#: holding its line, only where that ends short: refused, or ⚠ held back, a
+#: jaw on the lid too, which the pull then presses on);
 #: its reach aimed inside the 2 cm band its shallow posture holds (`e`,
 #: across the arm's way out: nearer, the planner stands it up and the descent
 #: bows it; further, it bows the plate's tag out of view), a pull carrying the
@@ -371,8 +376,8 @@ PLACE = '''def place_cube():
 #: back and asked once more, the arm from home (#799; SimNotes, "A fork's
 #: reach planned deep"): carried from there, the fork's pull swung into a deep
 #: bow turned the other way, the jaw or the torso onto the table's top. ⚠ It
-#: sits at 2,983 of the language's 3,000 characters, the served lay
-#: (`solutions.TABLE`) at 2,988: its arithmetic is written tight.
+#: sits at 2,988 of the language's 3,000 characters, the served lay
+#: (`solutions.TABLE`) at 2,993: its arithmetic is written tight.
 TABLE = '''def lay_place():
   budget(steps=190, seconds=290)
   spot(93)
@@ -382,8 +387,8 @@ TABLE = '''def lay_place():
   spot(90)
   px = read("spot.x")
   py = read("spot.y")
-  s = k-0.077-px
-  w = m-0.243-py
+  s=k-0.077-px
+  w=m-0.243-py
   t = 0
   if not spot(91):
     if not step(0, 0, -0.17):
@@ -399,28 +404,28 @@ TABLE = '''def lay_place():
   if not step(0, a, -t):
     pass
   r = read("step.turn")
-  c = cos(r)
-  e = sin(r)
-  q = c*u+e*v
-  v = c*v-e*u
-  u = q-0.03
-  c = cos(r+t)
-  e = sin(r+t)
-  q = c*s+e*w
-  w = c*w-e*s
-  s = q-0.03
+  c=cos(r)
+  e=sin(r)
+  q=c*u+e*v
+  v=c*v-e*u
+  u=q-0.03
+  c=cos(r+t)
+  e=sin(r+t)
+  q=c*s+e*w
+  w=c*w-e*s
+  s=q-0.03
   move("right_shoulder_roll", -0.9)
   move("right_elbow", 1.4)
   open_hand("right")
   spot(90)
   x = read("spot.x") + u
   y = read("spot.y") + v
-  e = 0.7*y-0.72*x
+  e=0.7*y-0.72*x
   f = 0
   if e > -0.577:
-    f = e+0.577
+    f=e+0.577
   if e < -0.597:
-    f = e+0.597
+    f=e+0.597
   g = 0
   if reach("right", x+0.72*f, y-0.7*f, cz+0.10, 0.707, 0, -0.707, 0, 1, 0):
     if spot(90):
@@ -433,8 +438,9 @@ TABLE = '''def lay_place():
     if spot(90):
       x = read("spot.x") + u
       y = read("spot.y") + v
-  go("right", x, y, cz + 0.10, 20, 0)
-  go("right", x, y, cz, 12, 1)
+  go("right", x, y, cz+0.10, 20, 0)
+  if not move_hand("right", x, y, cz):
+    go("right", x, y, cz, 12, 0)
   if not close_hand("right", 40):
     open_hand("right")
     close_hand("right", 30)
@@ -444,8 +450,8 @@ TABLE = '''def lay_place():
     x = read("spot.x") + s
     y = read("spot.y") + w
   else:
-    x = x+s-u
-    y = y+w-v
+    x=x+s-u
+    y=y+w-v
   go("right", x - ox, y, read("right.z"), 20, 0)
   pull("right", 0, 0, -1, 6, 0.09, give=0)
   open_hand("right")
@@ -803,9 +809,22 @@ SET_OUTS, BAR = tuple(range(8)), 6
 #: sidestep was refused -- a "no" of the test's, never of the skill's (the
 #: shelf 0 of 8 by camera, the table 1). Each: where an offline flight of its
 #: job begins (`scripts/solve.py`'s pass and checkout) and the tag its walk
-#: finds, whose place the walk is given from the layout: the check's robot
-#: searches for nothing, and says nothing of what a found place costs.
-WALKS_IN = {"table": 93, "shelf": 70}
+#: finds (the drawer's its row's own, the find of the prop beside it for the
+#: search alone), whose place the walk is given from the layout: the check's
+#: robot searches for nothing, and says nothing of what a found place costs.
+#: ⚠ The drawer's own reason: its older check stood the robot square to the
+#: counter, a stance its job never takes, and lost the three set-outs whose
+#: cabinet is turned left.
+WALKS_IN = {"table": 93, "shelf": 70, "drawer": 61}
+#: Where the drawer's walk begins: the storeroom's flights' (`scripts/solve.py`'s
+#: `STORE_START`; a test), 1.2 m behind the set-out's own.
+STORE_START = (22.8, -3.0, 0.0)
+#: A check's own time limit, s, where its walk in does not fit its task's
+#: (`Task.limit_s`): three times the drawer's slowest of 16 flights walked in
+#: (23.8-30.5 s, 8 set-outs on either stack). ⚠ Its task's, 67.6 s, is set for
+#: a robot stood at its work, and the program alone may take 60 of it; it is
+#: also what the practice's job text states, so it is not moved.
+CHECK_LIMIT_S = {"drawer": 3 * 30.52}
 
 
 @dataclass(frozen=True)
@@ -821,7 +840,10 @@ class WalkIn:
 def walk_in(job: str, k: int = 0) -> WalkIn | None:
   """`job`'s walk in at its set-out `k`, or None for one that begins at its
   work: the job's reference's own two runs (`challenge.solutions.TABLE`,
-  `STOCK`), the first's `find` taken out and the tag's place in its stead.
+  `STOCK`, `DRAWER`), the first's `find` taken out and the tag's place in its
+  stead -- the drawer's the wall's over the MIDDLE of its set-outs' handles
+  (`storeroom.HANDLE_FROM_SPOT`), as the job's row stands, never over the
+  cabinet drawn, which its walk is to look for.
   ⚠ The table's program is the JOB'S, its first step aside off where the walk
   left it (`TABLE_LAY_STEP`): the check's own, a fixed 15 cm, left the walk's
   side error in and the fork's reach a deep bow."""
@@ -829,19 +851,26 @@ def walk_in(job: str, k: int = 0) -> WalkIn | None:
     return None
   from pluggybot.challenge import solutions as so
   from pluggybot.evaluation import counter as ct
-  from pluggybot.home import areas
-  tag = WALKS_IN[job]
+  from pluggybot.home import areas, storeroom
+  tag, facing = WALKS_IN[job], None
   if job == "table":
     (x, y, _), start, (approach, program) = ct.table_set_out(k).card, ct.pass_set_out(0).start, so.TABLE
+  elif job == "drawer":
+    (hx, hy), (tx, ty, _, facing) = storeroom.handle(job), storeroom.tag_at(job)
+    ahead, left = storeroom.HANDLE_FROM_SPOT[job]
+    x, y = ct.START[0] + ahead + tx - hx, ct.START[1] + left + ty - hy
+    start, (approach, program) = STORE_START, so.DRAWER
   else:
     _, x, y, _ = next(t for t in areas.area_tags()["shop"] if t[0] == tag)
     start, (approach, program) = ct.checkout_set_out(0).start, so.STOCK
     program = program % ct.stock_set_out(k).slots
   lines = approach.splitlines(keepends=True)
-  finds = [line for line in lines if line.startswith(f"  find({tag}, ")]
-  assert len(finds) == 1, finds
-  lines.remove(finds[0])
-  walk = "".join(lines).replace('read("find.x")', f"{x:.4f}").replace('read("find.y")', f"{y:.4f}")
+  finds = [line for line in lines if line.startswith("  find(")]
+  assert finds and finds[-1].startswith(f"  find({tag}, "), finds
+  walk = "".join(line for line in lines if line not in finds)
+  for name, value in (("x", x), ("y", y), ("facing", facing)):
+    if value is not None:
+      walk = walk.replace(f'read("find.{name}")', f"{value:.4f}")
   return WalkIn(start=tuple(float(v) for v in start), approach=walk, program=program)
 
 
@@ -916,6 +945,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   out: dict = {}
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    skill(job, out, k), 1,
+                   budget_s=CHECK_LIMIT_S.get(job),
                    info={"process": "hand-written", "skill": job, **(info or {})},
                    build=at.builder(noise, head=head, sensors=sensors,
                                     d435=None if d435 == "part" else PRESETS[d435],
