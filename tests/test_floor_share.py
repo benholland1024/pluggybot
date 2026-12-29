@@ -332,6 +332,74 @@ def test_a_point_in_doubt_keeps_nothing_that_stood_higher_in_the_arms_memory():
   assert m.arms.pts[:, 2] == pytest.approx([0.10], abs=0.02)
 
 
+def _marks(m: _Memories, unsure, t: float, *z: float, past: bool = False) -> None:
+  """The floor's memory folds a frame whose only points stand over (1.0, 0) at
+  the heights `z`, none in doubt; it sees the floor there too where `past`."""
+  pic = dataclasses.replace(unsure[2], points=np.array([[1.0, 0.0, h] for h in z]))
+  if not past:
+    pic = dataclasses.replace(pic, z=np.full_like(pic.z, 0.3))
+  m.floor.fold(pic, t, (0.0, 0.0, 0.0), np.zeros(3), doubt=np.zeros(len(z), dtype=bool))
+
+
+def _after(m: _Memories, unsure, t: float = 2.0) -> str:
+  m.floor.fold(unsure[2], t, (0.0, 0.0, 0.0), np.zeros(3), doubt=unsure[1])
+  return _word(m, 1.0)
+
+
+def test_a_point_in_doubt_keeps_no_floor_cell_whose_lowest_mark_stood_higher():
+  """THE FAULT: one at 8.1 cm kept a mark made at 0.30 m, no later frame freed
+  it, it ran out after 60 s, and a step was refused for floor "not seen"."""
+  unsure = _made(np.array([[1.0, 0.0, 0.09]]))
+  for frames, word in (((0.30,),), "free"), (((0.10, 0.30),), "met"), (((0.10,), (0.30,)), "met"):
+    m = _Memories()
+    for i, z in enumerate(frames):
+      _marks(m, unsure, 0.1 * i, *z)
+    assert _word(m, 1.0) == "met"
+    assert _after(m, unsure) == word, frames
+  # ...by the highest in doubt within reach, wherever it stands: a mark a
+  # voxel over it stays, one further off says nothing
+  for z, other, word in (0.105, None, "met"), (0.115, None, "free"), (0.115, (1.2, 0.3, 0.10), "met"), \
+                        (0.115, (2.8, 0.0, 0.20), "free"):
+    m = _Memories()
+    _marks(m, unsure, 0.0, z)
+    pts = [[1.0, 0.0, 0.09]] + ([list(other)] if other else [])
+    assert _after(m, _made(np.array(pts))) == word, (z, other)
+
+
+def test_a_floor_cell_freed_forgets_how_low_it_was_marked():
+  unsure, bare = _made(np.array([[1.0, 0.0, 0.09]])), _made(np.zeros((0, 3)))
+  m = _Memories()
+  _marks(m, unsure, 0.0, 0.10)
+  assert _after(m, bare, 1.0) == "free"
+  _marks(m, unsure, 2.0, 0.30)
+  assert _after(m, unsure, 3.0) == "free"
+  # ...one frame may do both: it saw past low down, and met only what is higher
+  _marks(m, unsure, 3.2, 0.10)
+  _marks(m, unsure, 3.4, 0.30, past=True)
+  assert _word(m, 1.0) == "met" and _after(m, unsure, 3.6) == "free"
+  # ...and so does one forgotten where the belief jumps
+  _marks(m, unsure, 4.0, 0.10)
+  m.floor.forget()
+  _marks(m, unsure, 5.0, 0.30)
+  assert _after(m, unsure, 6.0) == "free"
+
+
+def test_how_low_a_floor_cell_was_marked_rides_a_restart():
+  unsure = _made(np.array([[1.0, 0.0, 0.09]]))
+  for z, saved, word in (0.30, True, "free"), (0.10, True, "met"), (0.30, False, "met"):
+    m, back = _Memories(), _Memories()
+    _marks(m, unsure, 0.0, z)
+    state, arrays = m.floor.kept_state()
+    if not saved:  # a save from before it: the mark stays kept
+      del arrays["floorZ"]
+    back.floor.restore_kept(state, arrays)
+    assert _after(back, unsure) == word, (z, saved)
+  # ...and where nothing is ever in doubt a save has none
+  m = _Memories()
+  m.floor.fold(unsure[2], 0.0, (0.0, 0.0, 0.0), np.zeros(3))
+  assert "floorZ" not in m.floor.kept_state()[1]
+
+
 def test_a_leaning_look_teaches_nothing_and_a_level_one_does(monkeypatch):
   mi = _body("flat-").mission
   monkeypatch.setattr(mi, "level", lambda: False)

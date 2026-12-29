@@ -954,7 +954,9 @@ class FloorMemory:
   from `LOW_MIN_Z` to `KNEE_Z` within `KNEE_M`: seen only higher, or from
   further, it stays met at its own age; and one whose met word counts, not
   where that frame holds a point in doubt in its place (`_cells_round`,
-  `FloorShare`: within `KNEE_M` no such point is met, nor takes a free word) -- and when (`t`); none older than it counts
+  `FloorShare`: within `KNEE_M` no such point is met, nor takes a free word)
+  and its lowest point since it was last free (`_z`) stood no higher than the
+  highest in doubt, and `ARMS_VOX_M` -- and when (`t`); none older than it counts
   (`FLOOR_FREE_S`, free, or met and known low from its flag's time; `KNEE_S`
   met else, from its newest met word). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
@@ -972,6 +974,10 @@ class FloorMemory:
     #: of when: the last frame that set it, never one that kept it
     self._low = np.zeros(_RING * _RING, dtype=bool)
     self._low_t = np.zeros(_RING * _RING)
+    #: ...and how high over the floor the lowest point stood that marked a met
+    #: one since it was last free, m (0.0: not known, as low as any), from the
+    #: first frame told its points in doubt on; None before one
+    self._z: np.ndarray | None = None
     #: the met cells' points on the floor plan, their newest frame's
     self.pts = np.zeros((0, 2))
     #: its odometry's corrections as last read: a jump since is a forget
@@ -1080,10 +1086,15 @@ class FloorMemory:
     new_keys = _cell_keys(new)
     r = np.hypot(*(_cell_centres(new_keys) - (x, y)).T)
     there, unsure, spared = r <= FLOOR_KEEP_M, new_keys[:0], new_keys[:0]
+    z = p[kept, 2]
     if doubt is not None:
-      # ...within `KNEE_M` one in doubt makes no mark and takes none away
+      # ...within `KNEE_M` one in doubt makes no mark and takes none away that
+      # stood no higher
       near = there & (r <= KNEE_M) & doubt[kept]
       spared, there = _cells_round(new[near]), there & ~near
+      spared_z = float(z[near].max(initial=0.0)) + ARMS_VOX_M
+      if self._z is None:
+        self._z = np.zeros(_RING * _RING)
     if pic.noise_k > depth.NOISE_K and len(new_keys):
       pk = p[kept]
       under = (there & (r > KNEE_M) & low[kept]
@@ -1091,7 +1102,7 @@ class FloorMemory:
       unsure, there = new_keys[under], there & ~under
       at = _ring_at(unsure)
       self._key[at[(self._key[at] == unsure) & ~self._met[at]]] = -1
-    new, met_keys, tall = new[there], new_keys[there], tall[there]
+    new, met_keys, tall, z = new[there], new_keys[there], tall[there], z[there]
     # ...and the rest of the cells in reach whose column a ray met or passed
     # at any height (past `KNEE_M` at its lowest in view, `FLOOR_RING_LOW`)
     # -- but a cell holding a met word, counting or not, only where one did
@@ -1120,7 +1131,7 @@ class FloorMemory:
     if len(spared):
       # ...only while it counts: bare floor in doubt frame after frame would
       # else never read free again
-      drop |= held & np.isin(free, spared) & self._counting(free, t)
+      drop |= held & np.isin(free, spared) & self._counting(free, t) & (self._z[at] <= spared_z)
     free = free[~drop]
     # ...the newest word on each cell: the old points of a cell seen again go
     old = self.pts
@@ -1138,6 +1149,12 @@ class FloorMemory:
             & (np.hypot(d[:, 0], d[:, 1]) <= KNEE_M))
     kept = (self._key[at] == mk) & self._known_low(at, t)
     low, low_t = past | kept, np.where(past, float(t), self._low_t[at])
+    # ...and how low: a cell this frame saw free low down begins again, though
+    # it met something higher in it
+    if self._z is not None:
+      self._z[at[~((self._key[at] == mk) & self._met[at])]] = np.inf
+      self._z[_ring_at(free)] = np.inf
+      np.minimum.at(self._z, _ring_at(met_keys), z)
     for keys, met in ((free, False), (met_keys, True)):
       at = _ring_at(keys)
       self._key[at], self._t[at], self._met[at], self._low[at] = keys, float(t), met, False
@@ -1174,13 +1191,15 @@ class FloorMemory:
   def kept_state(self) -> tuple[dict, dict]:
     at = self._held()
     low = self._low[at] & self._met[at]
-    return ({"seen": None if self.seen is None else [float(v) for v in self.seen]},
-            {"floorKeys": self._key[at], "floorT": self._t[at], "floorMet": self._met[at],
-             "floorLow": low, "floorLowT": np.where(low, self._low_t[at], 0.0), "floorPts": self.pts})
+    arrays = {"floorKeys": self._key[at], "floorT": self._t[at], "floorMet": self._met[at],
+              "floorLow": low, "floorLowT": np.where(low, self._low_t[at], 0.0), "floorPts": self.pts}
+    if self._z is not None:
+      arrays["floorZ"] = np.where(self._met[at], self._z[at], 0.0)
+    return {"seen": None if self.seen is None else [float(v) for v in self.seen]}, arrays
 
   def restore_kept(self, state: dict | None, arrays: dict) -> None:
     self.forget()
-    self._at = None
+    self._at = self._z = None
     if state is None or "floorKeys" not in arrays:
       self.seen = None
       return
@@ -1194,6 +1213,10 @@ class FloorMemory:
     flagged = "floorLow" in arrays and "floorLowT" in arrays
     self._low[at] = np.asarray(arrays["floorLow"], dtype=bool) if flagged else False
     self._low_t[at] = np.asarray(arrays["floorLowT"], dtype=float) if flagged else 0.0
+    # ...one from before the heights: every met cell as low as any
+    if "floorZ" in arrays:
+      self._z = np.zeros(_RING * _RING)
+      self._z[at] = np.asarray(arrays["floorZ"], dtype=float)
     self.pts = np.asarray(arrays["floorPts"], dtype=float).reshape(-1, 2)
     self.seen = None if state["seen"] is None else np.array(state["seen"], dtype=float)
 

@@ -18932,7 +18932,7 @@ the product, and the hand let it fall; all five tries were lost.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
 
-## The floor read as a thing in the way (issue #837, lane C, C118-C119)
+## The floor read as a thing in the way (issue #837, lane C, C118-C122)
 
 **What is true now:** with no LIDAR and a depth camera told noisier than the
 part, the robot learns the share by which its camera reads long or short off
@@ -18973,6 +18973,17 @@ four lost flights tried, all but one, at a real table leg.
   doubt, or in one of the eight round it, is not replaced. By the cell alone
   half of those marks went. A step's look asks the floor beyond such a point,
   for no memory stops the walk at it.
+- **It keeps only what is as low as itself.** Kept whatever its height, a floor
+  cell marked by a point 0.30 m up was spared for one point in doubt 8.1 cm up;
+  no later frame freed it, the mark ran out after 60 s, and a step of 12 cm was
+  refused for floor "not seen" (the clear from the hall at `flat-`; 1 of 216
+  development hand jobs there, none at `datasheet-`). So the arms' memory and
+  the floor's keep a mark only where it stood no higher than the frame's highest
+  point in doubt within `KNEE_M` and `ARMS_VOX_M` (2 cm), a floor cell by the
+  LOWEST point that marked it since it was last free: by its highest, a rung
+  beside a chair's leg would go with the leg. A cell a frame sees free low down
+  and marks higher up begins again at the higher point. ⚠ A mark a little over
+  the points in doubt still stands beside them till its clock ends it.
 - **The tilt sensor's own offset** (0.09 deg) moves the share by 0.0011.
 - **Beside the walls' bias** ("The D435's bias, learnt from the walls"): two
   estimates. A flat share moves a wall parallel to itself and turns nothing,

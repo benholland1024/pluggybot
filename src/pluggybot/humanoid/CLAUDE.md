@@ -572,7 +572,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   no mark, and what they hold in its place stands till its own clock ends it**
   (#837; `FloorShare`, `_floor_out`; SimNotes, "The floor read as a thing in
   the way"): at 2 % short the bare floor was a thing in its way, and steps were
-  refused. ⚠ The share comes off its parts alone (the picture, the joints'
+  refused. ⚠ The arms' and floor memories hold so only what stood no higher
+  than the points in doubt and `ARMS_VOX_M` (a floor cell by its lowest point
+  since it was last free): one kept whatever its height ran out unfreed, and a
+  step was refused for floor not seen. ⚠ The share comes off its parts alone (the picture, the joints'
   replies, the tilt), a level frame teaching it once, before every fold. ⚠
   THEIRS ALONE: the map, the layer, the walls' heading, the other robot's
   finding and `measure` read the picture as it is. It is the camera's: a
