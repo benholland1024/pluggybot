@@ -18989,10 +18989,11 @@ the order (straight unless it dips and the side way dips less) are unchanged.
 With the waist home, another hand out, or an arm going to its carry pose, the
 way is the one judged on the waist held still. So is the answer to a plan's
 question, whether an arm could come home from a reach it has not made
-(`_returns`): the plan's waist is its posture's, not the present one. It reads the robot's own joints and commands alone. Three
-camera flights that had lost the plate so (kitchen 6, store 9, lobby 2, at the
-datasheet's depth error reading short) pass with it, each the same flight up to
-that one judgment.
+(`_returns`): the plan's waist is its posture's, not the present one. It reads
+the robot's own joints and commands alone. Three camera flights that had lost
+the plate so (kitchen 6, store 9, lobby 2, at the datasheet's depth error
+reading short) pass with it, with the depth floor's cure merged in, each the
+same flight up to that one judgment.
 
 **With another robot by**, the way judged on the waist held still is worked out
 first, the other robot's body kept off (`_kept_off`). The turning waist's pick
@@ -19003,8 +19004,10 @@ answer: the side way beside a turning waist dips nothing, no way that dips
 deeper than the pick may be taken, and so where the side way met the other robot
 nothing was left. In 120 made-up cases, a robot 0.5 to 1.2 m off, an arm had a
 clear way home in 79 without the rule and in 44 with it. Those count that it
-happens, not how often. Of two hands out together, the second home is judged
-again as it sets off, for the waist now goes with it.
+happens, not how often. A pick both judges make is asked of the other robot
+once. Of two hands out together, the second home is judged again as it sets
+off, for the waist now goes with it: only a turning waist's pick then takes the
+place of the way found clear before.
 
 A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
 an arm went were read on a turning waist, how many went another way for it, and
@@ -19017,8 +19020,11 @@ it rises beside the arm: not measured. The waist's command is not the waist:
 held back by something, the arm would come down over the work, and the way
 home's guards (its stall, its shove, its hold) are what is left. Two arms go
 home beside a turning waist and are judged on it held: one on its way to its
-carry pose, and the first home of two hands out together. What
-stands at the robot's side is judged by neither way.
+carry pose, and the first home of two hands out together. What stands at the
+robot's side is judged by neither way. The sweep against another robot
+(`_swept_clear`) takes the arm to be on its command, where a reach's swing
+allows it 0.2 s of lag: of 482 made-up places of a robot, one fell short of its
+bar so, by under 0.5 mm.
 
 ## The floor read as a thing in the way (issue #837, lane C, C118-C122)
 

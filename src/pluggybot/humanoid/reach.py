@@ -3537,7 +3537,7 @@ class Reach:
     if not out:
       self.turned[side] = None
       if beside and self._waist_goes_too(side, q1):
-        way = self._turning_home(sm, side, q0, q1, way, dips, poses)
+        way = self._turning_home(sm, side, q0, q1, pick, way, dips, poses)
     return way
 
   def _own_kept(self, sm, side, q0, q1, pick, refuse):
@@ -3631,17 +3631,19 @@ class Reach:
     return bool(self.waist_cmd.any() and np.array_equal(np.asarray(q1, dtype=float), self.rest[side])
                 and all(p in (*AT_EASE, "home") for s, p in self.phase.items() if s != side))
 
-  def _turning_home(self, sm, side: str, q0, q1, way, dips, poses):
+  def _turning_home(self, sm, side: str, q0, q1, held, way, dips, poses):
     """A WAY HOME IS JUDGED ON THE WAIST ITS COMMANDS TURN (#837; SimNotes, "A
     way home judged with the waist turning home"): the way `_picked_turning`
     picks, for `way`, what the judgment on the waist held as it stands took
-    (`dips`, its judge). ⚠ With another robot by, only where that pick keeps off
-    it as the robot stands and stood up (`_kept_off`, asked of that pick alone)
-    and all along the waist's turn (`_swept_clear`), else `way` and all it said:
-    the side way beside a turning waist dips nothing, and holding every other
-    way to that left an arm no way home where today's kept clear. Sets
-    `turned`: each judge's dips of straight and the side way, m, the way each
-    took (`was`, `took`), and, where they differ, whose was taken (`by`)."""
+    (`dips`, its judge; `held`, its own pick: picked again, another robot that
+    closed it is not asked of again). ⚠ With another robot by, only where that
+    pick keeps off it as the robot stands and stood up (`_kept_off`, asked of
+    that pick alone) and all along the waist's turn (`_swept_clear`), else `way`
+    and all it said: the side way beside a turning waist dips nothing, and
+    holding every other way to that left an arm no way home where today's kept
+    clear. Sets `turned`: each judge's dips of straight and the side way, m, the
+    way each took (`was`, `took`), and, where the picks and the ways differ,
+    whose was taken (`by`)."""
     self._pose_planner(sm, None)
     pick, said = self._picked_turning(sm, side, q0, q1, dips)
     if pick is None:
@@ -3651,7 +3653,7 @@ class Reach:
     def name(w) -> str:
       return "none" if w is None else next(n for n, v in ways.items() if _same_way(v, w))
     said["was"] = name(way)
-    if way is None or not _same_way(pick, way):
+    if not _same_way(pick, held) and (way is None or not _same_way(pick, way)):
       kept = self.kept[side]
       if not len(self.keep_out) or (
           self._kept_off(sm, side, q0, q1, False, pick, dips, poses, True, lambda w: False) is not None
@@ -3672,7 +3674,9 @@ class Reach:
   def _swept_clear(self, sm, side: str, q0, ways) -> bool:
     """Whether an arm going home through `ways` as its waist turns home keeps
     off every other robot all along that turn (`_beside`, each 2 deg of waist at
-    most) -- begun nearer, going no nearer, as `_kept_off` has it."""
+    most) -- begun nearer, going no nearer, as `_kept_off` has it. ⚠ The arm is
+    taken to be on its command, where a reach's swing allows it `SWING_ARM_LAG_S`
+    behind: of 482 places of a robot, one fell short so, by under 0.5 mm."""
     self._pose_planner(sm, None)
     rooms = []
     for w, q in self._beside(q0, ways):
@@ -3837,9 +3841,10 @@ class Reach:
       way, self.turned[side] = judged[1], judged[3]
     else:
       # ...judged while the other hand was out too, and it has gone home since:
-      # the waist goes with this one. No way clear now, the one found clear
+      # the waist goes with this one. Only the turning waist's pick is taken for
+      # the way found clear: another robot read 2 cm off would change the rest
       way = self.way_home(side, refuse=True)
-      if way is None:
+      if (self.turned[side] or {}).get("by") != "turning":
         way, self.turned[side], self.kept[side] = judged[1], judged[3], None
     if self.turned[side] is not None:
       self._mark_turned(side, self.turned[side])

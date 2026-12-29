@@ -247,6 +247,33 @@ def test_where_both_judges_pick_one_way_the_other_robot_is_asked_of_once(body, m
   assert r.turned["left"] is not None and "by" not in r.turned["left"]
 
 
+def test_a_pick_of_both_judges_another_robot_closed_is_not_asked_of_again(body, monkeypatch):
+  """Both pick the side way, the robot stands in it, and the way drawn in is left."""
+  r = body.mission.reach
+  q = np.array(JOINTS)
+  q[12] = np.deg2rad(-59.0)
+  q[13:19] += (0.0, 0.3, -0.2, 0.1, 0.2, 0.0)
+  r.self_model.pose(q, GRAVITY)
+  r.waist_cmd, r.q_cmd["left"] = np.array([q[12]]), q[13:19].copy()
+  q0, rest = r.q_cmd["left"].copy(), r.rest["left"].copy()
+  assert _same(_held_still(r, rest)[0], rc._aside("left", q0, rest, False)), "the premise"
+  r.keep_out = [(0.2, 0.7)]
+  asked, real = [], r._kept_off
+  monkeypatch.setattr(r, "_kept_off", lambda *a: (asked.append(a), real(*a))[1])
+  assert _same(r.way_home("left", refuse=True), rc._tucked_way("left", q0, rest)) and len(asked) == 1
+  assert (r.turned["left"]["took"], "by" in r.turned["left"]) == ("tucked", False)
+
+
+def test_a_way_another_robot_left_that_the_turning_waist_picks_too_is_not_asked_of_again(body, monkeypatch):
+  r = body.mission.reach
+  r.keep_out = [FAR]
+  aside = rc._aside("left", r.q_cmd["left"], r.rest["left"], False)
+  asked = []
+  monkeypatch.setattr(r, "_kept_off", lambda *a: (asked.append(a), aside)[1])
+  assert _same(r.way_home("left", refuse=True), aside) and len(asked) == 1
+  assert (r.turned["left"]["was"], "by" in r.turned["left"]) == ("side", False)
+
+
 def test_a_plans_question_is_never_read_on_the_turning_waist(body):
   """`_returns`: IN_HELD, the way home is clear on the turning waist alone."""
   r = body.mission.reach
@@ -293,6 +320,32 @@ def test_judged_again_and_none_clear_the_way_found_clear_is_gone(body, monkeypat
   monkeypatch.setattr(r, "way_home", none)
   assert _same(_gone(r), [r.rest["left"]])
   assert r.kept["left"] is None and body.homes_turned == {}
+
+
+def test_judged_again_the_turning_waists_pick_alone_takes_the_place_of_the_way_found_clear(body):
+  """The other robot read a centimetre nearer as the arm goes: held still, the
+  judge would draw the arm in now, and the tree under the rule goes straight."""
+  r = body.mission.reach
+  r.keep_out = [(0.175, 0.7)]
+  r.phase["right"] = "move"
+  assert r.home_clear("left") and _same(r.judged_home["left"][1], [r.rest["left"]]), "the premise"
+  r.keep_out, r.phase["right"] = [(0.1875, 0.7)], "home"
+  tucked = rc._tucked_way("left", r.q_cmd["left"], r.rest["left"])
+  assert _same(r.way_home("left", refuse=True), tucked), "the premise"
+  assert _same(_gone(r), [r.rest["left"]])
+  assert r.kept["left"] is None and body.homes_turned == {}
+
+
+def test_a_carried_arm_goes_by_the_way_it_was_judged_by(body, monkeypatch):
+  """Judged to its carry pose, which no waist goes home beside, and gone to it."""
+  r = body.mission.reach
+  r.keep_out = [FAR]
+  carry = r.rest["left"] + 0.1
+  assert r.home_clear("left", carry)
+  want = r.judged_home["left"][1]
+  r.carry_q["left"] = carry
+  monkeypatch.setattr(r, "way_home", lambda *a, **kw: pytest.fail("judged again"))
+  assert _same(_gone(r), want) and np.array_equal(want[-1], carry)
 
 
 def test_what_it_changed_is_marked_and_outlives_a_get_up_and_a_stand_up(body):
