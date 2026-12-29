@@ -27,6 +27,13 @@ prompt is the prompt handing over the answer.
 #: the last 30 cm (a step after a turn falls a tenth short; a short one
 #: overshoots by up to 3.6 cm). Then the check's own procedure
 #: (`evaluation.hands_check.JOBS`; the drawer's is `DRAWER_JOB`).
+#: ⚠ ITS ONE TURN IS LOOKED AT AGAIN where that first look's slant is past 0.25
+#: rad (14.3 deg), twice at most, from where it stands: 20 px across, a tag's
+#: picture fits two facings, and a mirrored one stepped the robot 0.28-0.46 m
+#: aside (4 flights of 152 lost; the 146 looks read right stood within 10.8
+#: deg; SimNotes, "A tag read in the mirror"). ⚠ Its two limits: a first look
+#: truly slanted past the line gives a mirror two more chances to be taken, and
+#: where neither repeat reads, the first look is kept, taken before the bows.
 APPROACH = '''def to_%(prop)s():
   budget(steps=16, seconds=900)
   find(%(beside)d, %(ax)g, %(ay)g, 600)
@@ -35,14 +42,22 @@ APPROACH = '''def to_%(prop)s():
   drive_to(read("find.x") + 1.3 * cos(f) - 0.2 * sin(f), read("find.y") + 1.3 * sin(f) + 0.2 * cos(f), 180)
   face(f + 3.14159 - 6.28318 * (f > 0))
   spot(%(handle)d)
+  u = read("spot.x")
+  v = read("spot.y")
   a = atan2(read("spot.ny"), read("spot.nx"))
-  while a > 0.79:
-    a = a - 1.571
-  while a < -0.79:
-    a = a + 1.571
+  for k in range(3):
+    while a > 0.79:
+      a = a - 1.571
+    while a < -0.79:
+      a = a + 1.571
+    if (k < 2) * (a * a > 0.0625) > 0:
+      if spot(%(handle)d):
+        u = read("spot.x")
+        v = read("spot.y")
+        a = atan2(read("spot.ny"), read("spot.nx"))
   t = a + %(stance)g
-  x = read("spot.x") * cos(t) + read("spot.y") * sin(t)
-  y = read("spot.y") * cos(t) - read("spot.x") * sin(t)
+  x = u * cos(t) + v * sin(t)
+  y = v * cos(t) - u * sin(t)
   if not step(x - %(ahead)g - 0.3, y - %(left)g, t):
     pass
   spot(%(handle)d)
@@ -99,10 +114,39 @@ DRAWER_JOB = '''def open_drawer():
 '''
 
 
+#: THE FEET SQUARED AFTER A WALK'S ONE `face` (#837, by camera; SimNotes, "A
+#: step's look after `face`"): `face` closes on the pelvis and leaves the feet
+#: 3-12 deg right of its target, so the walk turns them by that target less
+#: `stance.heading`, the short way round: once always, again while over 2 deg
+#: off (`d * d`, rad), three turns at most; one that does not go is no end. ⚠
+#: By job (`_squared`), never in a walk's shared text nor in the verb: every
+#: `face` squared, the far shelf passed 7 of 20 by camera for 17.
+SQUARE = '''  for k in range(3):
+    d = %s - read("stance.heading")
+    d = atan2(sin(d), cos(d))
+    if k < 1 or d * d > 0.0012:
+      if not step(0, 0, d):
+        pass
+'''
+
+
+def _squared(walk: str) -> str:
+  """A walk whose one `face` is followed by its feet squared to it (`SQUARE`)."""
+  lines = [line for line in walk.splitlines() if line.startswith("  face(")]
+  assert len(lines) == 1 and lines[0].endswith(")"), lines
+  return walk.replace(lines[0] + "\n", lines[0] + "\n" + SQUARE % lines[0][len("  face("):-1])
+
+
+#: The hand jobs whose walk squares its feet (`_squared`): the door's, the
+#: cube's and the chest's are `APPROACH` as it stands.
+SQUARED = ("drawer",)
+
+
 def _hands_job(check: str, prop: str) -> tuple[str, str]:
   """A hand job's reference: the walk to its prop (`APPROACH`), searching
   round the address its offer gives (`home.places.area`), then its check's
-  procedure (`evaluation.hands_check.JOBS`) -- the drawer's `DRAWER_JOB`."""
+  procedure (`evaluation.hands_check.JOBS`) -- the drawer's `DRAWER_JOB`,
+  its walk's feet squared (`SQUARED`)."""
   from pluggybot.evaluation import hands_check
   from pluggybot.home import places as addresses
   from pluggybot.home import storeroom
@@ -113,10 +157,11 @@ def _hands_job(check: str, prop: str) -> tuple[str, str]:
   i = storeroom.PROPS.index(prop)
   beside = storeroom.PROPS[i + 1 if i + 1 < len(storeroom.PROPS) else i - 1]
   address = addresses.area(prop)["address"]
-  return (APPROACH % {"prop": prop, "row": storeroom.TAGS[prop],
-                      "beside": storeroom.TAGS[beside], "handle": handle,
-                      "ax": address["x"], "ay": address["y"],
-                      "ahead": ahead, "left": left, "stance": STANCE[prop]},
+  walk = APPROACH % {"prop": prop, "row": storeroom.TAGS[prop],
+                     "beside": storeroom.TAGS[beside], "handle": handle,
+                     "ax": address["x"], "ay": address["y"],
+                     "ahead": ahead, "left": left, "stance": STANCE[prop]}
+  return (_squared(walk) if prop in SQUARED else walk,
           DRAWER_JOB if prop == "drawer" else hands_check.JOBS[check])
 
 
@@ -209,7 +254,9 @@ TABLE_LAY_STEP = ("  a = 0.15\n", "  a = m + 0.155\n")
 
 def _table_job() -> tuple[str, str]:
   """The table job's reference: the walk to its place (`TABLE_APPROACH`),
-  searching round the address its offer gives, then the table check's own
+  searching round the address its offer gives, its feet squared after its
+  `face` (`_squared`; the pass's, the shelf's and the clear's walks there,
+  off the same text, are not), then the table check's own
   procedure (`hands_check.TABLE`)."""
   from pluggybot.activity import dishware as dw
   from pluggybot.evaluation import counter as ct
@@ -221,9 +268,10 @@ def _table_job() -> tuple[str, str]:
   # and the look from 0.3 m further out
   ahead = ct.CARD_IN + ct.TABLE_GAP - dw.CARD[1] - dw.FILM
   assert hands_check.TABLE.count(TABLE_LAY_STEP[0]) == 1
-  return (TABLE_APPROACH % {"ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4),
-                            "back": round(ahead + 0.3, 4), "wider": WIDER, "nearer": NEARER,
-                            "facing": FACING},
+  walk = TABLE_APPROACH % {"ax": address["x"], "ay": address["y"], "ahead": round(ahead, 4),
+                           "back": round(ahead + 0.3, 4), "wider": WIDER, "nearer": NEARER,
+                           "facing": FACING}
+  return (_squared(walk),
           hands_check.TABLE.replace(*TABLE_LAY_STEP))
 
 
