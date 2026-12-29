@@ -216,7 +216,9 @@ TOES_ROOM_M = 0.045
 #: ...on its way back in, decided once as a leg of the move begins: a carry
 #: whose end is this much nearer the body than the hand was as it was asked, m,
 #: on a leg that takes it no further out (by as much, off the nearest a leg of it
-#: has begun); a pull whose way goes in along the hand's bearing by this share.
+#: has begun); a pull whose way goes in along the hand's bearing by this share,
+#: while the hand is no further out than it began (by as much): a straight way
+#: partly in passes its nearest point and goes out again.
 INWARD_M, INWARD_SHARE = 0.01, 0.3
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
@@ -2665,7 +2667,8 @@ class Reach:
   def _inward(self, side: str, st: dict) -> bool:
     """Whether a moved hand is on its way back in (`INWARD_M`): decided ONCE a
     leg of its move, as that leg begins, off where its senses put the hand,
-    and kept in the move's record (`inward`), which a save carries. ⚠ Never
+    and kept in the move's record (`inward`), which a save carries; a pull's
+    holds only while the hand reads no further out than it began. ⚠ Never
     off what is left of the way: its last centimetre then read as no way in,
     and the hand was ended short of its goal."""
     if "inward" not in st:
@@ -2680,6 +2683,8 @@ class Reach:
         near = st["near"] = min(st.get("near", far), far)
         st["inward"] = (math.hypot(*end[:2]) < math.hypot(*st["start"][:2]) - INWARD_M
                         and math.hypot(*self.goal[side].pos[:2]) <= near + INWARD_M)
+    if st.get("pull") is not None and st["inward"]:
+      return math.hypot(*self.sensed_grip[side][:2]) <= math.hypot(*st["start"][:2]) + INWARD_M
     return st["inward"]
 
   def _on_toes(self, dt: float) -> None:

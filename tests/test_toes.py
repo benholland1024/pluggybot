@@ -19,7 +19,7 @@ DT, H, OUT = 0.01, np.array([0.60, 0.20, 0.95]), np.array([1.0, 0.0, 0.0])
 UNDER, OVER, RUN_S = 0.044, 0.046, 0.1
 
 
-def _moved(move: str, way=OUT, verb: bool = True):
+def _moved(move: str, way=OUT, verb: bool = True, distance: float = 0.2):
   """A bare reach whose empty left hand is out at `H`, moved 5 cm along `way`;
   its body's room as a test sets it (`r.room`)."""
   from test_hands import _bare_reach, _out_hand
@@ -37,7 +37,7 @@ def _moved(move: str, way=OUT, verb: bool = True):
   r.goal["left"].pos = H + 0.05 * np.asarray(way)
   if move == "pull":
     r.phase["left"] = "hold"
-    assert r.pull("left", way, 10.0, 0.2, verb=verb)
+    assert r.pull("left", way, 10.0, distance, verb=verb)
   elif verb:
     r.pulls["left"]["verb"] = True
   r.room = UNDER
@@ -110,11 +110,12 @@ def _asked(r, end, speed: float = 0.1, path=None):
 
 def _goes(r, seconds: float) -> np.ndarray:
   """Where the hand ends, following its command."""
+  tick = r._held if r.pulls["left"].get("pull") is None else r._pulled
   h = H.copy()
   for _ in range(round(seconds / DT)):
     r.sensed_grip = {**r.sensed_grip, "left": h.copy()}
     r._on_toes(DT)
-    r._held("left", DT, h, np.eye(3))
+    tick("left", DT, h, np.eye(3))
     if r.phase["left"] != "carry":
       return h
     h = np.array(r.cmd["left"].pos)
@@ -187,6 +188,17 @@ def test_a_pulls_direction_is_the_one_it_was_asked_in():
   r._on_toes(DT)
   r.sensed_grip = {**r.sensed_grip, "left": H * [-1.0, -1.0, 1.0]}
   assert _ends(r) is None
+
+
+@pytest.mark.parametrize("share, ends", [(0.35, True), (0.5, False), (0.8, False), (1.0, False)])
+def test_a_pull_partly_in_is_ended_once_it_is_further_out_than_it_began(share, ends):
+  """A straight way passes its nearest point: 0.35 in, 0.6 m on, the hand
+  ended 7 cm further out than it began, the rule never asked."""
+  side = np.array([IN[1], -IN[0], 0.0])
+  r = _moved("pull", share * IN + np.sqrt(1.0 - share**2) * side, distance=0.6)
+  out = np.hypot(*_goes(r, 60.0)[:2]) - np.hypot(*H[:2])
+  assert (r.report["left"]["why"] == "out of reach") == ends == bool(r.told)
+  assert 0.0 < out < 0.02 if ends else r.report["left"]["moved"] == pytest.approx(0.6, abs=0.01)
 
 
 @pytest.mark.parametrize("met", [

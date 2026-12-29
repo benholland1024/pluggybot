@@ -17031,7 +17031,9 @@ moved; it acted in 15.
   answers a short `move_hand` with a pull further out.
 - A hand on its way back in goes on, decided once a leg as the leg begins: judged
   on what was left of the way, its last centimetre was ended too. A path is on
-  its way in by its end, on a leg that goes no further out.
+  its way in by its end, on a leg that goes no further out. A pull is while the
+  hand is no further out than it began: one partly in passes its nearest point
+  and goes out again.
 - ⚠ A way straight up is ended, on purpose, a put-down's raise too: the draw went
   over as its trunk rose with the hand far out.
 - ⚠ Slowing the ramps instead, as for a hand closed on a lid, held in one flight
