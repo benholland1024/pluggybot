@@ -219,6 +219,27 @@ def test_a_walk_takes_back_no_stand_already_asked_nor_one_an_arm_waits_to_ask(bo
   assert was == (asked, home)
 
 
+def test_a_walk_that_takes_over_under_a_press_stops_no_trim_with_the_ramps_in(body, monkeypatch):
+  """...the narrow form (`_stay`) at the walk's hand-over too."""
+  m, r = body.mission, body.mission.reach
+  monkeypatch.setattr(m, "legs", "stand")
+  monkeypatch.setattr(m, "carries", lambda: {"left": np.zeros(6)})
+  monkeypatch.setattr(m, "_lift_routine", lambda carry: iter([None]))
+  r.hold_posture(-0.1, 0.4)
+  monkeypatch.setattr(r.stand, "posture", r.stand.goal.copy())
+  monkeypatch.setattr(r, "waist_cmd", np.zeros(1))
+  monkeypatch.setattr(r, "stand_home", False)
+  monkeypatch.setattr(r, "stayed", False)
+  monkeypatch.setattr(r, "pressing", True)
+  assert not r._ramps_going(), "the premise"
+  walk = m.to_walk_routine()
+  next(walk)
+  walk.close()
+  was = r.stayed, tuple(r.posture)
+  r.hold_posture(0.0, 0.0)
+  assert was == (False, (-0.1, 0.4, 0.0))
+
+
 def test_a_walk_holds_a_waist_still_turning_where_an_arm_waits_to_ask_the_stand(body, monkeypatch):
   """The review's round 4: `_go_home` asks the height and pitch in, never the
   waist, which turned on to the finished verb's posture as the hand-over took
@@ -1191,6 +1212,48 @@ def test_a_body_its_toes_stopped_short_under_a_press_is_not_trimmed_on_into_it(r
   assert at.held_still([told])["short"] == [1, pytest.approx(abs(trim[1]), abs=1e-3)]
   on(0.0, 1.0)
   assert not reach.stayed and not reach.pressing
+
+
+@pytest.mark.parametrize("bow", ((-0.1, 0.4), (0.0, 0.0)), ids=("the stand kept for the arm", "the stand asked again"))
+def test_a_press_over_on_a_way_home_leaves_the_stand_it_asked(reach, move, toes, monkeypatch, bow):
+  """A press that ended with the hand on its way home asked the posture the
+  body had got to over the stand that way had kept for its arm (`stand_home`),
+  or had asked again as the posture it stayed in: the withdraw ended bowed and
+  said "home" (the join's second review)."""
+  reach.hold_posture(*bow)
+  _in_and_short(reach, monkeypatch)
+  move(40.0, DT)
+  assert reach.report["left"]["toes"] and reach.stayed, "the premise"
+  monkeypatch.setattr(reach, "stand_home", False)
+  monkeypatch.setattr(reach, "way_home", lambda side: [reach.rest[side]])
+  monkeypatch.setattr(reach, "_ahead", lambda side: False)
+  reach._go_home("left")
+  waits, asked = any(bow), tuple(reach.posture)
+  assert reach.stayed and reach.stand_home == waits and asked == (*bow, 0.0), "the premise"
+  reach.read(0.0, 3 * TICKS)
+  assert not reach.pressing and not reach.stayed
+  assert reach.stand_home == waits and tuple(reach.posture) == asked
+
+
+def test_a_gripped_pull_over_under_the_other_hands_press_stops_no_trim_with_the_ramps_in(reach, monkeypatch):
+  """The narrow form (`_stay`): a toes end alone stops the trim of a body
+  whose ramps are in."""
+  monkeypatch.setattr(reach, "_room", lambda held, dt: (0.10, 0.10))
+  for table in (reach.goal, reach.cmd):
+    monkeypatch.setitem(table, "left", rc.HandGoal(np.zeros(3), np.eye(3)))
+  monkeypatch.setitem(reach.report, "left", None)
+  monkeypatch.setattr(reach, "_on_stops", lambda side: [])
+  _in_and_short(reach, monkeypatch)
+  reach.put("carry", held=True, pull={
+    "verb": True, "t": 1.0, "start": np.zeros(3), "peak": 0.0, "slowed": True,
+    "pull": {"gripped": True, "went": 0.0, "last": np.zeros(3), "way": np.array([1.0, 0, 0]),
+             "trail": [np.zeros(3)]}})
+  reach.put("hold", "right")
+  reach.read(40.0, side="right")
+  asked = tuple(reach.posture)
+  assert reach.pressing and reach.tied["left"] and not reach._ramps_going(), "the premise"
+  reach._end("left", "held fast", np.zeros(3), np.eye(3))
+  assert not reach.stayed and tuple(reach.posture) == asked
 
 
 @pytest.mark.parametrize("stop", ("halt", "end"))

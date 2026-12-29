@@ -2765,9 +2765,11 @@ class Reach:
     if max(self._press_over.values()) >= PRESS_STILL_S - 1e-9:
       self.pressing = True
     elif self._press_under >= PRESS_OVER_S - 1e-9:
-      if self.stayed:
+      if self.stayed and not any(self.homing.values()):
         # ...a body asked to stay is held where it has got to: a trunk held
-        # down short of the posture was trimmed up to `TRIM_MAX` once let go
+        # down short of the posture was trimmed up to `TRIM_MAX` once let go --
+        # never over the stand a way home asks for, or waits to (`_go_home`):
+        # a withdraw ended bowed and said "home"
         self.hold_posture(*self._in_or_got_to())
       self.pressing, self._press_told, self.stayed = False, None, False
 

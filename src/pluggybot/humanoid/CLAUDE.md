@@ -436,7 +436,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   posture tipped it over. ⚠ Under a press it stays pressed where the thing holds
   it, its commands where they stand and its trim stopped until the press is
   over (`stayed`): trimmed on, it wound to its limit against a stiff thing and
-  went over (a bench). ⚠ Never a hand on its way back in (`_inward`: decided
+  went over (a bench). ⚠ The press over, a body `stayed` (a press's own stops
+  too) is held where it has got to, unless a hand is on its way home: the stand
+  that asks for outranks it. ⚠ Never a hand on its way back in (`_inward`: decided
   once a leg as it begins, never off what is left of it; a path by its end; a
   pull only while the hand is no further out than it began), one
   that holds something, nor the loop's own moves; one straight up it ends. ⚠ Told

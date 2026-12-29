@@ -19152,8 +19152,15 @@ press inside one wait makes it two `times`. The clocks that stand still for a
 held trunk run under a press, as they did. ⚠ Read in the code, not measured: a
 body held as a press or a toes end stops a move is asked the posture its legs
 were SHOWN, not the deeper one a board has its trunk in, so its legs may go on
-pushing up a little while the hand presses. The press over, it is held where it
-has got to: before, its trim wound up to its limit (0.15 rad) under the board (readings faked).
+pushing up a little while the hand presses. The press over, a body so stopped is
+held where it has got to, the press rule's own stops too: before, its trim wound
+up to its limit (0.15 rad) under the board (readings faked). ⚠ Unless a hand is
+on its way home: the stand it asks for, or waits to ask for, outranks that --
+held over it, a withdraw ended bowed and said "home" (readings faked). ⚠ Two
+limits, read and not flown: the other hand's reach, asking exactly the posture a
+toes end left before that press is over, has its posture moved to where the body
+is then; and a hand waiting for the same posture while such a press lasts gets
+no trim, and may wait out its posture wait.
 
 **A toes end under a press, the ramps in, the body short.** The press rule
 stills only ramps, so nothing stopped the trim there. On a bench (the arms'
@@ -19162,5 +19169,10 @@ the torso and fixed to it, its push capped at 150 N, one start, no noise) the
 trim wound up against it: a thing of 2000 N/m took 150 N and put the body over
 backward in both bows tried, one of 800 N/m took 43-51 N and it stood. With the
 trim stopped it stood on both, at 22-46 N. So a toes end stops it for the rest
-of the press; every other stop under a press is as it was, no flight having
-shown it do harm, and a row counts them (`trunkHeld`'s `short`).
+of the press; every other stop with the ramps in trims on while the press lasts,
+as it did, no flight having shown it do harm. A row's `trunkHeld.short` is
+[moves, trim]: the carries and pulls that ended under a press, the ramps in and
+the body off its posture by more than any of `POSTURE_TOL` (the waist's too),
+the toes ends among them -- a reach stopped or halted at its pre-grasp or on its
+way in is not counted -- and the most the PITCH's trim stood at under that press
+after; 0.0 can also mean the press was over before the next tick.
