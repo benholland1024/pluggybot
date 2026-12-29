@@ -17007,10 +17007,10 @@ At the far shelf (draw 31500) the camera robot tipped over its toes with its
 empty left hand 0.66 m out, touching nothing. Its arm was over the top (the
 shoulder rolled past about 2.2 rad, the elbow almost straight), and the standing
 policy leans forward for an arm bent so ("What the lean is", above). On a bare
-floor the same hand at the same place stands the body 1.5-3 cm ahead of its
-soles' middle with the arm in front, and 10-13 cm with it over the top, which
-leaves 3-4.5 cm to the toes. Any change of posture then swings the body a few cm
-more, and a `pull` asks for one about each second.
+floor the same hand at the same place stands the body 1-2.5 cm behind its soles'
+middle with the arm in front, and 6-9 cm ahead of it with the arm over the top;
+the soles' front edge is 11 cm ahead. Any change of posture then swings the body
+a few cm more, and a `pull` asks for one about each second.
 
 It needs no shelf and no camera head. On a bare floor, a `move_hand` out to 0.66
 m and three pulls tipped the deployed tree's robot over in 4 of 16 noise seeds
@@ -17018,7 +17018,7 @@ and moved its feet in 2 more; on the camera build's tree, 3 of 7 with the camera
 head and 2 of 7 with the LIDAR's.
 
 So a procedure's move of an empty hand now ends out of reach once the body's own
-room to its soles' edge has read under 4.5 cm for 0.1 s (`reach.TOES_ROOM_M`,
+room to its soles' nearest edge has read under 4.5 cm for 0.1 s (`reach.TOES_ROOM_M`,
 `Reach._on_toes`), and the body stays in the posture it has got to. The room is
 the balance's (`Reach._room`, "A posture taken with the hand closed on a lid"),
 with no hand's force in it. With it the same 16 seeds had no fall and no foot
@@ -17029,6 +17029,11 @@ moved; it acted in 15.
   of the camera robot's and four of the deployed one's, never read under 5.7 cm.
 - ⚠ A pull has to be in it. With carries alone the draw still fell: the program
   answers a short `move_hand` with a pull further out.
+- A hand on its way back in goes on, decided once a leg as the leg begins: judged
+  on what was left of the way, its last centimetre was ended too. A path is on
+  its way in by its end, on a leg that goes no further out.
+- ⚠ A way straight up is ended, on purpose, a put-down's raise too: the draw went
+  over as its trunk rose with the hand far out.
 - ⚠ Slowing the ramps instead, as for a hand closed on a lid, held in one flight
   of the draw and fell in another: it read 5.9 cm as the rise began, and stopped
   it too late.

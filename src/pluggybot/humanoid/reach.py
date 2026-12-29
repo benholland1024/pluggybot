@@ -202,12 +202,14 @@ ROOM_LEAST_N = 100.0
 #: clock stands still longer than `TRUNK_HELD_S` in one rise.
 TRUNK_HELD_RAD, TRUNK_HELD_S = 0.15, 10.0
 #: A PROCEDURE'S MOVE OF AN EMPTY HAND ENDS WHERE THE BODY STANDS ON ITS TOES
-#: (SimNotes, "An empty hand far out, over the toes"): its own room to its
-#: soles' edge (`Reach._own_room`) under this, m, for `MEAN_S` running, unless
-#: the hand is on its way back in. An arm over the top stands the body 10-13 cm
-#: ahead of its soles' middle, and from 4.3-4.5 cm of room the next posture
-#: tipped it over. ⚠ A pull as well as a carry: ended on carries alone, the
-#: job's answer to a short `move_hand` was a pull further out, and it fell.
+#: -- near any edge of its soles, the toes' being the one it met -- (SimNotes,
+#: "An empty hand far out, over the toes"): its own room to its soles' nearest
+#: edge (`Reach._own_room`) under this, m, for `MEAN_S` running, unless the hand
+#: is on its way back in. An arm over the top stands the body 6-9 cm ahead of
+#: its soles' middle, their front edge 11 cm ahead, and from 4.3-4.5 cm of room
+#: the next posture tipped it over. ⚠ A pull as well as a carry: ended on
+#: carries alone, the job's answer to a short `move_hand` was a pull further
+#: out, and it fell.
 #: ⚠ And one straight up, a put-down's raise too: what tipped the body over was
 #: its trunk rising with the hand far out, which a way up asks.
 TOES_ROOM_M = 0.045
@@ -2654,7 +2656,7 @@ class Reach:
 
   def _own_room(self) -> float:
     """`_room`'s first number alone, its memory of the body's speed left as
-    it was: how far inside its soles' edge the body stands, m. ⚠ Of the model
+    it was: how far inside its soles' nearest edge the body stands, m. ⚠ Of the model
     as last posed: off the senses, never with the arms where they are
     commanded (`_update` poses it so for its solves)."""
     com, soles = self.self_model.balance()
@@ -2682,7 +2684,7 @@ class Reach:
 
   def _on_toes(self, dt: float) -> None:
     """Each procedure's move of an empty hand: for how long running the body
-    has stood nearer its soles' edge than `TOES_ROOM_M`, s, and its room now,
+    has stood nearer an edge of its soles than `TOES_ROOM_M`, s, and its room now,
     m, in the move's own record (`toes`), which a save carries."""
     for s in hm.SIDES:
       st = self.pulls[s]
