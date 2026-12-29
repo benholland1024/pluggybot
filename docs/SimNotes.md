@@ -18638,16 +18638,16 @@ the check then asked its next step past the 0.5 m a step may be asked (3 of 8
 passed). The ask's length is tested before the legs' count is read: a step
 refused for its length leaves no reading, and reading it ends the run.
 
-⚠ **Where a sidestep back to the cart never started, the shelf job steps 8 cm
-back** (`hands_check.SIDE_BACK`): its first thing set down, the camera's robot
-stood 3-8 cm nearer the shelf than on its way out, and the sidestep would have
-brought its pelvis nearer floor under the shelf that no camera had seen
-(`body._nearer_unvouched`). It was refused five or six times over and the job
-ended there, in 3 of 20 development flights; asked on the memory as saved at
-each refusal, the step goes from 5 cm further back. Flown at home with the step
-back, 2 of the 3 pass; the third's way back goes, and its reach at the shelf
-then turned the candle over. It is taken only where the count reads 0: the
-LIDAR's robot has none refused, and 16 stopped short on their way, in 9
+⚠ **Where a sidestep back to the cart went nowhere, the shelf job steps 8 cm
+back** (`hands_check.SIDE_BACK`), twice at most: its first thing set down, the
+camera's robot stood 3-8 cm nearer the shelf than on its way out, and the
+sidestep would have brought its pelvis nearer floor under the shelf that no
+camera had seen (`body._nearer_unvouched`). It was refused five or six times
+over and the job ended there, in 3 of 20 development flights; asked on the
+memory as saved at each refusal, the step goes from 5 cm further back. Flown at
+home with the step back, 2 of the 3 pass; the third's way back goes, and its
+reach at the shelf then turned the candle over. One stopped on its way is left
+to the loop: the LIDAR's robot had none refused, and 16 stopped short, in 9
 flights of which 8 pass.
 
 ## A step's look after `face` (issue #837, lane A, A80)

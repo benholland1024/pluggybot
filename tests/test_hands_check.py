@@ -1557,24 +1557,29 @@ def test_the_shelfs_first_step_in_is_asked_once_more_where_it_did_not_go(first, 
   assert body.stepped == [pytest.approx((frame[0] - 0.62, frame[1] - 0.21, 0.0))] * steps
 
 
-@pytest.mark.parametrize("went, backs", [(0.0, 1), (0.4, 0)])
-def test_a_sidestep_to_the_cart_that_never_started_is_followed_by_a_step_back(went, backs):
-  """⚠ A SIDESTEP REFUSED STEPS BACK, ONE STOPPED SHORT DOES NOT (#837; `hands_check.SIDE_BACK`): with no LIDAR the
-  way back to the cart was refused six times over for floor under the shelf that no camera had seen, and went from 5
-  cm further back. Stopped on its way (9 of the LIDAR robot's 20 flights, 8 passing), the loop goes on as it did."""
+@pytest.mark.parametrize("way, went, times, backs", [(1, 0.0, 1, 1), (1, 0.01, 1, 1), (1, 0.4, 1, 0),
+                                                     (1, 0.0, 5, 2), (-1, 0.0, 1, 0)])
+def test_a_sidestep_to_the_cart_that_never_started_is_followed_by_a_step_back(way, went, times, backs):
+  """⚠ A SIDESTEP TO THE CART REFUSED STEPS BACK, ONE STOPPED SHORT DOES NOT (#837; `hands_check.SIDE_BACK`): with
+  no LIDAR the way back was refused six times over for floor under the shelf that no camera had seen, and went from
+  5 cm further back. Refused as its walk began, its count reads the few mm its body moved; stopped on its way (9 of
+  the LIDAR robot's 20 flights, 8 passing), the loop goes on as it did. Twice a call at most, and never on the way
+  out (`way` -1), a thing in its hand."""
   held = []
 
-  def blocked(ahead, left):  # the first long sidestep to the left: the way back to the cart
-    if ahead == 0.0 and left > 0.2 and not held:
+  def blocked(ahead, left):  # the first long sidestep that way: `times` over
+    if ahead == 0.0 and left * way > 0.2 and len(held) < times:
       held.append(left)
       return went
     return 1.0
   body, ran, log, so, tags = _shelf_flown(blocked=blocked)
-  assert held and ran["ok"], (held, ran)
+  assert len(held) == times and ran["ok"], (held, ran)
   steps = [(a["ahead"], a["left"]) for v, a, _ in log if v == "step"]
   at = steps.index((0.0, held[0]))
-  assert steps[at + 1:at + 1 + backs] == [(-0.08, 0.0)] * backs
-  assert steps[at + 1 + backs][0] == 0.0 and steps[at + 1 + backs][1] > 0.06, "...and the way back goes on"
+  end = [k for k in range(at, len(steps)) if steps[k][0] == 0.0][times]  # the first of them that goes
+  assert [s for s in steps[at:end] if s == (-0.08, 0.0)] == [(-0.08, 0.0)] * backs
+  assert steps[at + 1][0] == (-0.08 if backs else 0.0), "...at once"
+  assert steps[end][1] * way > 0.06, "...and the way there goes on"
 
 
 def test_the_far_shelfs_walk_is_made_from_the_approach_as_it_was():
