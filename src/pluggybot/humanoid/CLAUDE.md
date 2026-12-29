@@ -353,7 +353,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `reach`, or `move_hand` with a turn, is tried half a turn round first, then as
   asked: never a reach refused that was planned before, never a charge's. ⚠ What
   sets the hand's turn otherwise clears the bit (a new way to set it must), but
-  a carry at the side does not. `Reach.halves` counts, and decides nothing.
+  a carry at the side does not, and a reach stopped on its way out keeps it only
+  where the hand reads nearer that reach's turn (`_came_round`). `Reach.halves` counts, and decides nothing.
 - ⚠ A hand that holds nothing takes a posture only while it reads light (#699,
   `reach.PRESSED_SHARE`, `PRESSED_ASK_N`; "A pull's posture and the hand it
   rests on"): none while it reads past twice the pull's ask (20 N at least, so

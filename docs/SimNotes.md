@@ -10224,10 +10224,12 @@ hand that took the half turn sets it; while that hand holds, a procedure's
 `reach`, or `move_hand` with a turn, is tried half a turn round first and, where
 that does not go, as before. The two flights pass, the frame upright from its
 lift to its let-go. ⚠ The bit is true only while the hand's turn is still the
-one that reach left: a later reach, a joint moved by hand, a way home to its
-rest, a withdraw, a let-go, a get-up, a stand-up and a charge's own reach end
-it; a piece carried at the side, and jaws opened and shut again where they are,
-keep it. ⚠ `move_hand`'s half stands on the code and a test: no flight has
+one that reach left: a later reach or turned `move_hand` that does not keep the
+turn, a joint moved by hand, a way home to its rest, a withdraw, a let-go, a
+get-up, a stand-up and a charge's own reach end it; a piece carried at the side,
+and jaws opened and shut again where they are, keep it. A reach stopped on its
+way out (a stop condition, or the arm caught) keeps it only where the hand, by
+its drivers, had come nearer the reach's turn than half a turn round from it. ⚠ `move_hand`'s half stands on the code and a test: no flight has
 shown one turn a thing over. ⚠ A holding hand with no such grip still swaps
 its own where the asked one plans nothing, which turns what it holds over: it
 is counted (`Reach.halves`, a row's `halfTurns`), not refused.

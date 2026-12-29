@@ -30,7 +30,7 @@ def hand(monkeypatch):
   mujoco.mj_forward(model, data)
 
   def which(rot):
-    return "any" if rot is None else "half" if np.asarray(rot)[0, 0] < 0 else "asked"
+    return "any" if rot is None else r.which(np.asarray(rot))
 
   def plan(side, goal, sm, **kw):
     r.asked.append(which(goal.rot))
@@ -44,6 +44,7 @@ def hand(monkeypatch):
   r = rc.Reach(model, data, StandDriver(model, data))
   r.grippers["left"] = _Grip()
   r.plans, r.asked = {"half"}, []
+  r.which = lambda rot: "half" if rot[0, 0] < 0 else "asked"
   r.way_out = lambda side, q, *a, **kw: [np.array(q)]
   r.path_for = path_for.__get__(r)
   return r
@@ -151,7 +152,65 @@ def test_a_move_hand_that_asks_a_turn_keeps_it_too(hand):
   assert _counts(hand) == {"picked": 1, "moved": 1}
   # ...where no posture takes it so, as asked, and no longer kept
   assert _move(hand, "asked") == "asked" and hand.asked == ["half", "asked"]
-  assert not hand.half["left"] and _counts(hand) == {"picked": 1, "moved": 1}
+  assert not hand.half["left"]
+  assert _counts(hand) == {"picked": 1, "moved": 1, "fellBack": 1}
+
+
+def test_a_move_hand_through_points_turns_only_those_asked_a_turn(hand):
+  """A point with no turn keeps the hand's own, already half a turn round; and
+  a path with none asked is no turn of the hand: the grip stays kept."""
+  _out(hand)
+  seen, plain = [], hand.path_for
+
+  def path_for(side, poses, rot=None, **kw):
+    seen.append([bool(t[0, 0] < 0) for t in rot])
+    return plain(side, poses, rot=rot, **kw)
+  hand.path_for, hand.plans = path_for, {"half"}
+  assert hand.carry("left", AT, path=[AT], turns=[None, ASKED], verb=True)
+  assert seen == [[True, True, True]] and hand.half["left"]
+  _out(hand)
+  assert hand.carry("left", AT, path=[AT], verb=True) and hand.half["left"]
+
+
+def test_one_hands_half_turn_is_not_the_others(hand):
+  _picked(hand)
+  hand.grippers["right"] = _Grip()
+  hand.grippers["right"].holding = True
+  hand.plans, hand.asked = {"half", "asked"}, []
+  assert hand.reach("right", HandGoal(AT.copy(), ASKED, 1.0), verb=True)
+  assert hand.asked == ["asked"] and hand.half == {"left": True, "right": False}
+  hand.grip_now = lambda side: (AT.copy(), ASKED.copy())
+  hand.goal["right"] = hand.cmd["right"] = HandGoal(AT.copy(), ASKED.copy(), 1.0)
+  hand.phase["right"], hand.asked = "hold", []
+  assert hand.carry("right", AT, turns=[ASKED], verb=True) and hand.asked == ["asked"]
+
+
+@pytest.mark.parametrize("by", ["condition", "caught"])
+@pytest.mark.parametrize("there", [False, True])
+def test_a_reach_stopped_on_its_way_out_keeps_it_only_where_the_hand_has_come_round(
+    hand, there, by):
+  """The bit says where the hand's turn IS, by its drivers: stopped as it sets
+  off, the hand never took the half turn, and a thing it then shuts on sits as
+  the program asks; stopped at its goal, it did."""
+  sm, arm = hand._planner_model(), hand.self_model.arm["left"]
+  start = hand.q_cmd["left"].copy()
+  round_ = start + [0, 0, 0, 0, 0, 1.9]
+  sm._set_arm("left", start)
+  now = np.array(sm.grip_pose("left")[1])
+  hand.grippers["left"].holding = False
+  hand.which = lambda rot: "half" if np.sum(rot * now) < 1 else "asked"
+  hand.plans = {"half"}
+  assert hand.reach("left", HandGoal(AT.copy(), now, 1.0), verb=True) and hand.half["left"]
+  assert hand.phase["left"] == "move"
+  # ...its drivers' word, whatever its command says
+  hand.sensed[:] = 0.0
+  hand.sensed[arm] = round_ if there else start
+  hand.q_cmd["left"] = (start if there else round_).copy()
+  if by == "condition":
+    assert hand.halt("left", "stopped")
+  else:
+    hand._struck("left")
+  assert hand.half["left"] is there
 
 
 def test_a_move_hand_that_goes_nowhere_or_keeps_its_turn_leaves_it(hand):
@@ -209,6 +268,8 @@ def test_the_other_hands_way_is_judged_in_the_turn_it_would_take(hand):
   assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is True and hand.asked == ["half"]
   hand.plans, hand.asked = {"asked"}, []
   assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is True and hand.asked == ["half", "asked"]
+  hand.grippers["left"].holding, hand.asked = False, []
+  assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is True and hand.asked == ["asked"], "empty"
 
 
 def test_it_rides_a_restart_and_a_save_from_before_it_reads_clear(hand):

@@ -1194,7 +1194,8 @@ class StubBody(Body):
   posture = "standing"
   rights_itself = False
   falls = 0
-  half_turns: dict[str, int] = {}
+  #: (no hand's turn: a fresh dict each, so no stub shares one)
+  half_turns = property(lambda self: {})
   #: (no legs: its feet read as reckoned -- a test sets a count)
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)

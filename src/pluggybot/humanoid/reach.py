@@ -1783,9 +1783,9 @@ def _past_bound(posture, deepest: tuple | None) -> bool:
 HALF_TURN = np.diag([-1.0, -1.0, 1.0])
 #: What `Reach.halves` counts of it (#837), a procedure's moves alone: an empty
 #: hand's reach that took it; a holding hand's reach that kept it, and one that
-#: found no way so and was asked again as the program asks; a `move_hand` that
-#: kept it; and a holding hand's reach that swapped its own grip for it, which
-#: turns what it holds over.
+#: found no way so and was asked again as the program asks (a `move_hand`'s
+#: too); a `move_hand` that kept it; and a holding hand's reach that swapped its
+#: own grip for it, which turns what it holds over.
 HALVES = ("picked", "kept", "fellBack", "moved", "swapped")
 
 
@@ -2525,6 +2525,7 @@ class Reach:
     sm._set_arm(side, self.q_cmd[side])
     pos, rot = sm.grip_pose(side)
     k = self.goal[side].stiffness
+    self.half[side] = self.half[side] and self._came_round(side, sm)
     self.goal[side], self.cmd[side] = HandGoal(pos.copy(), rot.copy(), k), HandGoal(pos, rot, k)
     self.q_to[side] = self.q_cmd[side].copy()
     self.outs[side] = []
@@ -2535,6 +2536,16 @@ class Reach:
     self.push_stopped[side] = self.from_push[side]
     self.phase[side] = "blocked"
     return True
+
+  def _came_round(self, side: str, sm) -> bool:
+    """Whether a hand stopped on its way out is, by its joints as its drivers
+    read them (as commanded before a first reading), nearer the turn its reach
+    was going to than half a turn round from it (#837): short of that, `half`
+    would name a turn the hand never took. `sm`: the model `halt` posed."""
+    q = self.sensed[self.self_model.arm[side]]
+    sm._set_arm(side, self.q_cmd[side] if np.isnan(q).any() else q)
+    now, goal = sm.grip_pose(side)[1], np.asarray(self.goal[side].rot, dtype=float)
+    return bool(np.sum(now * goal) > np.sum(now * (goal @ HALF_TURN)))
 
   def _take_pace(self, dt: float) -> None:
     """`pace` for this tick: what the body's balance allows (`ROOM_LOW_M`)
@@ -2935,6 +2946,7 @@ class Reach:
                        for t in turns])
         posture = self.path_for(side, [h] + ways + [end], rot=[r] + rots, **judged, **only)
         halved = posture is not None
+        self.halves["fellBack"] += not halved
       if posture is None:
         rots = asks
         posture = self.path_for(side, [h] + ways + [end], rot=[r] + rots, **judged, **only)
