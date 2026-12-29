@@ -1320,6 +1320,7 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   # ...a pick's tag unread steps back, never across (a label's steps across)
   near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
   side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
+  side = _rep(side, *reversed(hands_check.SIDE_BACK))  # ...flown without the step back
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
   # ...its budget #736's and the second find's patience
   walk = _rep(walk, "  budget(steps=30, seconds=900)\n", "  budget(steps=30, seconds=1200)\n")

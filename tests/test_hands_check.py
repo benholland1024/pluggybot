@@ -1148,7 +1148,7 @@ def _shelf_tags(k: int = 0):
 
 
 def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, undercount=0.0,
-                 label_far=0.0, cart_far=0.0, frame=None, label_left=0.0):
+                 label_far=0.0, cart_far=0.0, frame=None, label_left=0.0, blocked=None):
   """Our shelf procedure on a stub that does every move at once, as asked, and sees each tag where
   set-out k puts it (the start's stance frame) but where `hide(tag, body, looks)` says; each step
   turning `drift` rad more than it asked and counting `undercount` short of where it went (a
@@ -1158,7 +1158,7 @@ def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, u
   short; its presses landing at `press_n` N. The stub, the run and each verb as it began (with the
   stub's pose then); and the products `cart_far` m further out than they stand; `frame` (dy, turn): the
   frame's tag `dy` m further left than it stands and facing `turn` rad; each label `label_left` m further
-  left than it stands."""
+  left than it stands; a step going the share `blocked(ahead, left)` of its ask (0 a refused one's)."""
   from pluggybot.body import StubBody
   from test_hands import _bare, _Life
   so, tags = _shelf_tags(k)
@@ -1183,8 +1183,10 @@ def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, u
       return {"x": x, "y": y, "z": z, "normal": list(n), "edge": [0.0, 1.0, 0.0], "range": 0.5}
 
     def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0):
-      rep = yield from super().step_routine(ahead, left, turn + drift, patience)
-      return {**rep, "dx": rep["dx"] * (1.0 - undercount), "dy": rep["dy"] * (1.0 - undercount)}
+      went = 1.0 if blocked is None else blocked(ahead, left)
+      rep = yield from super().step_routine(ahead * went, left * went, turn + drift, patience)
+      return {**rep, "dx": rep["dx"] * (1.0 - undercount), "dy": rep["dy"] * (1.0 - undercount),
+              **({"why": "blocked"} if went < 1.0 else {})}
 
     def reach_routine(self, side, pos, rot=None, **kw):
       if self.grips.get(side) and self.shorts < short:
@@ -1553,6 +1555,26 @@ def test_the_shelfs_first_step_in_is_asked_once_more_where_it_did_not_go(first, 
     _Life(body), lang.compile_procedure("def go():\n" + lines, facts), facts))
   assert ran["ok"], ran
   assert body.stepped == [pytest.approx((frame[0] - 0.62, frame[1] - 0.21, 0.0))] * steps
+
+
+@pytest.mark.parametrize("went, backs", [(0.0, 1), (0.4, 0)])
+def test_a_sidestep_to_the_cart_that_never_started_is_followed_by_a_step_back(went, backs):
+  """⚠ A SIDESTEP REFUSED STEPS BACK, ONE STOPPED SHORT DOES NOT (#837; `hands_check.SIDE_BACK`): with no LIDAR the
+  way back to the cart was refused six times over for floor under the shelf that no camera had seen, and went from 5
+  cm further back. Stopped on its way (9 of the LIDAR robot's 20 flights, 8 passing), the loop goes on as it did."""
+  held = []
+
+  def blocked(ahead, left):  # the first long sidestep to the left: the way back to the cart
+    if ahead == 0.0 and left > 0.2 and not held:
+      held.append(left)
+      return went
+    return 1.0
+  body, ran, log, so, tags = _shelf_flown(blocked=blocked)
+  assert held and ran["ok"], (held, ran)
+  steps = [(a["ahead"], a["left"]) for v, a, _ in log if v == "step"]
+  at = steps.index((0.0, held[0]))
+  assert steps[at + 1:at + 1 + backs] == [(-0.08, 0.0)] * backs
+  assert steps[at + 1 + backs][0] == 0.0 and steps[at + 1 + backs][1] > 0.06, "...and the way back goes on"
 
 
 def test_the_far_shelfs_walk_is_made_from_the_approach_as_it_was():
