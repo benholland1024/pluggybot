@@ -97,21 +97,71 @@ def test_too_few_floor_points_teach_nothing_and_five_frames_come_before_its_use(
   assert s.share == pytest.approx(-0.02 * (1 - 1 / M.SHARE_FRAMES))
 
 
-@pytest.mark.parametrize("z, held", [(0.08, -M.SHARE_MAX), (-0.08, M.SHARE_MAX)])
-def test_it_is_held_within_what_the_sheet_and_its_legs_allow(z, held):
+@pytest.mark.parametrize("z, held", [(0.09, -M.SHARE_MAX), (-0.09, M.SHARE_MAX)])
+def test_each_frame_is_held_within_what_the_sheet_and_its_legs_allow(z, held):
+  """...as it enters the mean: a surface 9 cm high that filled the view for 25
+  frames is left with the first bare one (held on its use alone, after 21)."""
   s = M.FloorShare()
-  for _ in range(M.SHARE_FROM):
+  for _ in range(M.SHARE_FRAMES):
     s.learn(_floor(z=z), 1.25)
-  assert abs(s.share) > M.SHARE_MAX and s.out == held
+  assert s.out == pytest.approx(held) and s.mark()["share"] == round(s.out, 5)
+  s.learn(_floor(z=0.0), 1.25)
+  assert abs(s.out) < M.SHARE_MAX * 0.97
+
+
+def test_a_frame_teaches_by_its_median_not_its_mean():
+  p = _floor(z=0.0)
+  p[::3, 2] = 0.09
+  s = M.FloorShare()
+  s.learn(p, 1.25)
+  assert s.n == 1 and s.share == 0.0
+
+
+def test_the_eyes_height_it_learns_by_is_its_self_models(monkeypatch):
+  """THE FENCE: the legs' word of the pelvis's height, never the simulator's
+  camera, which does not move here."""
+  mi = _body("flat-").mission
+  got = []
+  monkeypatch.setattr(mi.floor_share, "learn", lambda p, eye_z: got.append(eye_z))
+  mi._camera_look()
+  mi.odo.sm.d.qpos[2] += 0.05
+  mi._camera_look()
+  assert got[1] - got[0] == pytest.approx(0.05, abs=1e-6)
+  assert got[0] == pytest.approx(mi._eye_axis()[0][2] - 0.05, abs=1e-6)
+
+
+def test_a_looks_picture_is_read_with_the_share_out(monkeypatch):
+  """What a step's look reads its way off (`_unseen`)."""
+  mi = _body("flat-").mission
+  mi.floor_share.share, mi.floor_share.n = -0.02, 10
+  frames, cloud = [], mi._levelled
+  monkeypatch.setattr(mi, "_levelled", lambda f, *a, **kw: frames.append(cloud(f, *a, **kw)) or frames[-1])
+  mi._camera_look()
+  assert np.allclose(mi.look_picture.z, frames[-1].z / (1.0 + mi.floor_share.out), equal_nan=True)
+  assert not np.allclose(mi.look_picture.z, frames[-1].z, equal_nan=True)
+
+
+@pytest.mark.parametrize("preset", ["noise", "flat-"])
+def test_another_robot_lying_in_view_moves_the_share_little(preset):
+  """A body 0.3 m high, 0.5 m by 1.7 m, on the floor in front."""
+  bare = _body(preset).mission
+  lying = _body(preset, '<geom type="box" pos="1.15 0 0.15" size="0.25 0.85 0.15"/>').mission
+  for mi in (bare, lying):
+    _looks(mi)
+  assert lying.floor_share.n == 8
+  assert abs(lying.floor_share.share - bare.floor_share.share) < 0.005
 
 
 def test_the_margin_is_asked_after_the_share_is_out():
   eye, axis = np.array([0.08, 0.0, 1.25]), np.array([0.766, 0.0, -0.643])
   s = M.FloorShare()
   s.share, s.n = -0.02, M.SHARE_FROM
-  want = np.array([[1.0, 0.0, 0.085], [1.0, 0.0, 0.14], [1.0, 0.0, 0.7], [1.0, 0.0, 0.05]])
+  want = np.array([[1.0, 0.0, 0.085], [1.0, 0.0, 0.14], [1.0, 0.0, 0.7], [1.0, 0.0, 0.06]])
   read, doubt = s.read(eye + (want - eye) * 0.98, eye, axis, SHEET_K)
   assert np.allclose(read, want) and list(doubt) == [True, False, False, False]
+  # ...counted for a flight's row: at the knees' height as read, within
+  # `KNEE_M`, and no thing now (the first in doubt, the last under it)
+  assert s.taken == 2
   # ...as read, the first stood over the margin: asked before, it was a thing
   raw = eye + (np.array([[1.0, 0.0, 0.085]]) - eye) * 0.98
   assert raw[0, 2] >= M.wall_floor(raw, eye, axis, SHEET_K)[0]
@@ -193,6 +243,9 @@ def test_a_point_in_doubt_makes_no_mark_and_takes_none_away():
   m = _Memories()
   m.fold(unsure, 0.0)
   assert _word(m, 1.0) == "free" and m.over(0.9, 1.1) == (0, 0, 0)
+  # ...and its free word is renewed
+  m.fold(unsure, 5.0)
+  assert m.floor.t[m.floor.keys == M._cell_keys(np.array([[1.0, 0.0]]))[0]] == [5.0]
 
   def marked() -> _Memories:
     m = _Memories()
@@ -211,6 +264,17 @@ def test_a_point_in_doubt_makes_no_mark_and_takes_none_away():
   m = marked()
   m.fold(unsure, M.FLOOR_FREE_S + 1.0)
   assert _word(m, 1.0) == "free" and m.over(0.9, 1.1) == (0, 0, 0)
+
+
+@pytest.mark.parametrize("x, word", [(1.485, "free"), (1.515, "none"), (1.53, "none")])
+def test_past_the_knees_reach_the_floors_own_rule_stands_with_no_ring_between(x, word):
+  """By the cell's centre: a point in doubt past `KNEE_M` takes its cell's
+  free word, one within it leaves it."""
+  m = _Memories()
+  m.fold(_made(np.zeros((0, 3))), 0.0)
+  assert _word(m, x) == "free"
+  m.fold(_made(np.array([[x, 0.0, 0.10]])), 1.0)
+  assert _word(m, x) == word
 
 
 def test_a_point_in_doubt_keeps_nothing_that_stood_higher_in_the_arms_memory():

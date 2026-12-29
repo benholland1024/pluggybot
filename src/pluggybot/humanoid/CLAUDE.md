@@ -568,7 +568,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   draw noise of their own (`look_scan`).
 - ⚠ **With no LIDAR and a camera told noisier than the part, the knees', arms'
   and floor memories and a step's look read the frame with the camera's own
-  share out, then `wall_floor` for a thing at the knees within `KNEE_M`**
+  share out, and a point at the knees under `wall_floor` is IN DOUBT: it makes
+  no mark, and what they hold in its place stands till its own clock ends it**
   (#837; `FloorShare`, `_floor_out`; SimNotes, "The floor read as a thing in
   the way"): at 2 % short the bare floor was a thing in its way, and steps were
   refused. ⚠ The share comes off its parts alone (the picture, the joints'

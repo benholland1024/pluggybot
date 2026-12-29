@@ -18938,7 +18938,8 @@ the product, and the hand let it fall; all five tries were lost.
 part, the robot learns the share by which its camera reads long or short off
 its own floor, and takes it out of what its knees', arms' and floor memories
 and a step's look read; from those points it then takes one at the knees'
-height for a thing only from `wall_floor` up (`mission.FloorShare`,
+height for a thing only from `wall_floor` up; one under it is in doubt, makes
+no mark and takes none away (`mission.FloorShare`,
 `HumanoidMission._floor_out`). At the part's told noise, and under the LIDAR,
 it has none, and every flight is as it was.
 
@@ -18952,8 +18953,8 @@ four lost flights tried, all but one, at a real table leg.
 
 - **The share:** a level frame's points within 10 cm of the floor and 2 m of
   the pelvis; their median height over the eye's height (its legs, waist and
-  tilt sensor). A running mean over 25 frames, used from the fifth, held
-  within 3 %.
+  tilt sensor), held within 3 %. A running mean over 25 frames, used from the
+  fifth.
 - **Both parts are needed.** One flight's 410 frames read again at each
   setting: frames holding three or more bare-floor points as things, `flat-`:
   226 as it was, 39 with the margin alone, 20 with the share alone, 2 with
@@ -18965,13 +18966,19 @@ four lost flights tried, all but one, at a real table leg.
 - **What it could hide.** The lowest solid things on the house's floor are the
   shelves' bottom boards (14-16 cm) and the stairs' first step (18 cm):
   computed for a standing robot, both are still taken for things from 1.45 m
-  in at every setting. A test box 10 cm high is first taken at 1.35-1.45 m.
+  in at every setting. A test box 10 cm high is first taken at 1.35-1.45 m:
+  a low thing FIRST seen from further is not marked. One met from near stays
+  marked by its clock when it is seen again from further (a box met at 0.75 m,
+  three frames from 1.35 m): what was kept in the floor cell of a point in
+  doubt, or in one of the eight round it, is not replaced. By the cell alone
+  half of those marks went.
 - **The tilt sensor's own offset** (0.09 deg) moves the share by 0.0011.
 - **Beside the walls' bias** ("The D435's bias, learnt from the walls"): two
   estimates. A flat share moves a wall parallel to itself and turns nothing,
   so the walls cannot see it; the floor's figure mixes the share, the square
   law, the legs' height and the tilt, good enough to judge the floor and not
   to correct `measure` or the walls.
-- ⚠ Past `KNEE_M` the floor's memory keeps its own rule: a cell holding a point
-  under `wall_floor` loses its free word. Laid on the floor by the margin there
-  too, such a point would have left the cell free.
+- ⚠ Past `KNEE_M`, by the cell's centre, the floor's memory keeps its own rule:
+  a cell holding a point under `wall_floor` loses its free word. Within it a
+  point in doubt leaves a free word alone, or a short camera's bare floor would
+  never be free.

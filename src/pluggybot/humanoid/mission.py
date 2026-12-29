@@ -277,7 +277,7 @@ SHARE_REACH_M, SHARE_MIN_POINTS = 2.0, 400
 #: A running mean over this many frames (walking, one frame's is up to 1.2 %
 #: off either way), used from this one on (one frame's alone is that far off)...
 SHARE_FRAMES, SHARE_FROM = 25, 5
-#: ...and held within this: the sheet's 2 % and 1 % for the legs and the tilt
+#: ...and each frame's held within this as it enters the mean: the sheet's 2 % and 1 % for the legs and the tilt
 #: (past it something else is wrong, and a real low thing would go with it).
 SHARE_MAX = 0.03
 
@@ -556,7 +556,7 @@ class FloorShare:
   @property
   def out(self) -> float:
     """The share it takes out now."""
-    return 0.0 if self.n < SHARE_FROM else min(SHARE_MAX, max(-SHARE_MAX, self.share))
+    return 0.0 if self.n < SHARE_FROM else self.share
 
   def learn(self, points: np.ndarray, eye_z: float) -> None:
     """A level frame's points (z over the floor), its eye `eye_z` up."""
@@ -567,7 +567,8 @@ class FloorShare:
     if len(z) < SHARE_MIN_POINTS:
       return
     self.n += 1
-    self.share += (-float(np.median(z)) / eye_z - self.share) / min(self.n, SHARE_FRAMES)
+    one = min(SHARE_MAX, max(-SHARE_MAX, -float(np.median(z)) / eye_z))
+    self.share += (one - self.share) / min(self.n, SHARE_FRAMES)
 
   def read(self, points: np.ndarray, eye: np.ndarray, axis: np.ndarray,
            noise_k: float) -> tuple[np.ndarray, np.ndarray]:
@@ -930,7 +931,8 @@ class FloorMemory:
   and kept within `FLOOR_KEEP_M` of its pelvis, each by its newest level
   frame --
   `met` where that frame held a point in it at a height a step keeps off
-  (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z` -- past `KNEE_M` from
+  (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z` -- none in doubt within
+  `KNEE_M`, `FloorShare`; past it from
   `wall_floor` up, a cell there holding a point under it and none met
   losing a free word it held and gaining none; those points kept, `pts`;
   known `low` where a frame met it and its ray at its head's height went on
