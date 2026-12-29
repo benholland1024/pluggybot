@@ -240,7 +240,11 @@ reference is `evaluation/CLAUDE.md`'s.
   looks again (aimed at the look from before the turn, the grip landed 1.8 cm
   along the fork and 2.6 across, and 11 of 18 such forks were lost; nothing the
   robot reads says the pre-pose's turn), and `near`'s three missed looks turn
-  `SHELF_NEAR_TURN` toward it and look again, ⚠ the fork's put-down steps
+  `SHELF_NEAR_TURN` toward it and look again, ⚠ the shelf's own `near`
+  (`SHELF_NEAR`) turns before its third look by what the feet are off the
+  heading `face` was given, never a step ahead (that moved the piece further
+  out of the picture), and squares feet a stopped last step left over 0.2 rad
+  off (#837), ⚠ the fork's put-down steps
   sideways first where its aim reads further left than `SHELF_FORK_PUT` (0.17
   m, the pass's too since the loop of 11-30: aimed 0.17-0.18 m and unstepped,
   18 of 83 failed, its pull down out of reach or the stance turning under it),

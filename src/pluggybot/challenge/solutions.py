@@ -857,7 +857,7 @@ PASS_LIBRARY, PASS = _pass_job()
 #:    followed (`SHELF_FORK_LOOK`);
 #:  - no plate turn after the walk (`PASS_PLATE_TURN`'s reason is the pass's
 #:    `face`, which stopped short turning the other way).
-SHELF_TO = '''def to_shelf(s):
+SHELF_TO = '''def to_shelf(s, t, a, b):
   face(0)
   find(69, %(ax)g, %(ay)g, 600)
   bx = read("find.x")
@@ -872,7 +872,32 @@ SHELF_TO = '''def to_shelf(s):
     pass
   if not drive_to(mx - %(last)g * cos(f), my - %(last)g * sin(f), 60):
     pass
-  face(f + 3.14159 - 6.28318 * (f > 0))
+  h = f + 3.14159 - 6.28318 * (f > 0)
+  face(h)
+  near(t, a, b, h)
+'''
+#: The shelf's own `near`, called by `to_shelf` with the heading `h` it gave its
+#: `face`: its third look, the last, comes after a turn by that heading less the
+#: feet's own (`face` leaves them up to 18 deg off, and the fixed turn before it
+#: does not know it), never a step; a last step that ended false and left the
+#: feet more than 0.2 rad off is squared.
+SHELF_NEAR = '''def near(t, a, b, h):
+  if not spot(t):
+    if not step(0, 0, b):
+      pass
+    if not spot(t):
+      if not step(0, 0, b + h - read("stance.heading")):
+        pass
+      spot(t)
+  x = read("spot.x") - a
+  y = read("spot.y") - b
+  if y * y < 0.0009:
+    y = 0
+  if not step(x, y):
+    d = h - read("stance.heading")
+    if d * d > 0.04:
+      if not step(0, 0, d):
+        pass
 '''
 #: How far behind the pass's tags the walk to the shelf stands, m, across the
 #: wall from them: the shelf's front is 2.65 m behind the wall's face, and a
@@ -1156,6 +1181,14 @@ def _shelf_terms() -> dict:
   return terms
 
 
+#: ...and each run's walk and its `near` made one call, the walk's own.
+SHELF_LOOKS = {
+  "cup": ("  to_shelf(%(cup_s)g)\n  near(", "  to_shelf(%(cup_s)g, "),
+  "plate": ("  to_shelf(%(plate_s)g)\n  near(", "  to_shelf(%(plate_s)g, "),
+  "fork": ("  to_shelf(%(fork_s)g)\n  if not near(", "  if not to_shelf(%(fork_s)g, "),
+}
+
+
 def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   """The place laid from the kitchen's shelf's reference: the walk to the
   shelf, the pass's walk to the place, `near`, `go` and `fix`, and the pass's
@@ -1167,16 +1200,16 @@ def _shelf_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   address = addresses.area(restaurant.TABLE)["address"]
   runs = []
   for piece, source in (("cup", PASS_CUP), ("plate", PASS_PLATE + PASS_PLATE_CHECK), ("fork", PASS_FORK)):
-    for old, new in SHELF_FROM_PASS[piece]:
+    for old, new in (*SHELF_FROM_PASS[piece], SHELF_LOOKS[piece]):
       assert source.count(old) == 1, (piece, old)
       source = source.replace(old, new)
     runs.append(source)
   # ...each run's terms the pass's, the plate's read again once laid, and the shelf's
   terms = {**_shelf_terms(), **_check_terms()}
-  _, place, near, go, fix = PASS_LIBRARY
-  return ((SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
+  _, place, _, go, fix = PASS_LIBRARY
+  return ((SHELF_NEAR, SHELF_TO % {"ax": address["x"], "ay": address["y"], "first": SHELF_FIRST,
                        "last": round(SHELF_ACROSS - SHELF_FIRST, 4)},
-           place, near, go, fix),
+           place, go, fix),
           tuple(source % terms for source in runs))
 
 
