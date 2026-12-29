@@ -129,6 +129,35 @@ def test_a_crashed_flight_is_a_failed_one_and_a_killed_one_has_no_outcome():
   assert "3 paired flights, won 0, lost 3" in by_flight
 
 
+def test_a_charges_flight_hands_the_row_its_own_robots_held_trunk(tmp_path, monkeypatch):
+  """`fly`'s end says what the FLIER's record holds (`Body.presses`), never the
+  other robot's, with `PressTouch` watching it: a mark lost on the way reads as
+  a trunk nobody held."""
+  from types import SimpleNamespace as NS
+
+  from pluggybot import tick
+
+  def life(prefix, presses):
+    body = NS(handle=NS(prefix=prefix), start_at=lambda *a: None, hold_routine=lambda s: iter(()), stepper=None,
+              step_hooks=[], presses=presses, charging=lambda: True, last_drive=None,
+              mission=NS(judge=None, net_log=[]))
+    return NS(body=body, model=prefix, data=NS(time=0.0), begin=lambda at, max_sim_time: (x for x in ()),
+              go_charge_routine=lambda: iter(()), charge_failure="")
+
+  flier = life("r2_", [{"s": 0.4, "pressS": 0.5, "touched": True},
+                       {"s": 1.1, "pressS": 1.1, "touched": False, "gaveUp": 1}])
+  other = life("", [{"s": 9.0, "pressS": 9.0}])
+  monkeypatch.setattr(sr, "build", lambda *a: (other, flier))
+  monkeypatch.setattr(sr, "Recorder", lambda me, trace: NS(sample=lambda: trace.write(s=[0.0] * 7 + [0, 1])))
+  monkeypatch.setattr(sr, "PressTouch", lambda body, model, data: ("watched", model))
+  monkeypatch.setattr(sr, "_watch_plans", lambda *a: None)
+  monkeypatch.setattr(sr, "_watch_dock", lambda *a: None)
+  monkeypatch.setattr(tick, "run_many", lambda pairs, name, waits=None: [None for _ in pairs])
+  row = sr.score_trace(sr.fly("c_mall", "cameras", 0, tmp_path))
+  assert row.get("trunkHeld") == {"times": 2, "s": 1.5, "untouched": 1, "gaveUp": 1, "pressS": 1.6}
+  assert flier.body.step_hooks[1:] == [("watched", "r2_")] and not other.body.step_hooks
+
+
 def _leave(out, k, charging, back_at, touches=()):
   """A leave trace: samples at 0, 1, 2 s charging as `charging` says, the
   last true pose at `back_at`, a `held` event at 1.5 s."""
