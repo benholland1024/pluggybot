@@ -18134,8 +18134,8 @@ and is half of it at 1 m (1 cm). `flat+` / `flat-` (`Unit.scale`) are the
 other shape it allows, 2 % of every distance (2 cm at 1 m), as a lens or a
 baseline calibrated off reads, beside the sheet's noise; their twin without a
 bias is `noise`. A flat share stretches the picture evenly about the camera,
-so on a perfect picture it turns no wall. They are an instrument's setting,
-not flown yet.
+so on a perfect picture it turns no wall. They are an instrument's setting
+(what `flat-` did to the hand jobs: "The floor read as a thing in the way").
 
 NOT MODELLED: the pixel pattern is white from pixel to pixel, where a real
 unit's error is alike over small patches (which averages even less in a fit:
@@ -18931,3 +18931,47 @@ the product, and the hand let it fall; all five tries were lost.
   as well.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
+
+## The floor read as a thing in the way (issue #837, lane C, C118-C119)
+
+**What is true now:** with no LIDAR and a depth camera told noisier than the
+part, the robot learns the share by which its camera reads long or short off
+its own floor, and takes it out of what its knees', arms' and floor memories
+and a step's look read; from those points it then takes one at the knees'
+height for a thing only from `wall_floor` up (`mission.FloorShare`,
+`HumanoidMission._floor_out`). At the part's told noise, and under the LIDAR,
+it has none, and every flight is as it was.
+
+At a camera reading 2 % short at every distance (`flat-`) the bare floor reads
+about 2.5 cm high, and with the sheet's noise some of it crosses `LOW_MIN_Z`
+(8 cm). The knees' memory kept such points 60 s, and steps at a table were
+refused: 337 refusals in 216 development hand jobs against 20 at the part's
+own error, and 159 passes against 192. With the camera's own 2 % taken out of
+what the memories read, and nothing else changed, the refusals went in the
+four lost flights tried, all but one, at a real table leg.
+
+- **The share:** a level frame's points within 10 cm of the floor and 2 m of
+  the pelvis; their median height over the eye's height (its legs, waist and
+  tilt sensor). A running mean over 25 frames, used from the fifth, held
+  within 3 %.
+- **Both parts are needed.** One flight's 410 frames read again at each
+  setting: frames holding three or more bare-floor points as things, `flat-`:
+  226 as it was, 39 with the margin alone, 20 with the share alone, 2 with
+  both; the square law short (`datasheet-`): 147, 12, 19, 1. The share alone
+  makes the long settings worse (0 to 13 frames at `flat+`; both, 2): a long
+  camera pushes the floor down and hides its noise.
+- ⚠ **400 points, 2 m and 25 frames were chosen on that one flight's frames**
+  (the clear's, set out in the hall), not on a study.
+- **What it could hide.** The lowest solid things on the house's floor are the
+  shelves' bottom boards (14-16 cm) and the stairs' first step (18 cm):
+  computed for a standing robot, both are still taken for things from 1.45 m
+  in at every setting. A test box 10 cm high is first taken at 1.35-1.45 m.
+- **The tilt sensor's own offset** (0.09 deg) moves the share by 0.0011.
+- **Beside the walls' bias** ("The D435's bias, learnt from the walls"): two
+  estimates. A flat share moves a wall parallel to itself and turns nothing,
+  so the walls cannot see it; the floor's figure mixes the share, the square
+  law, the legs' height and the tilt, good enough to judge the floor and not
+  to correct `measure` or the walls.
+- ⚠ Past `KNEE_M` the floor's memory keeps its own rule: a cell holding a point
+  under `wall_floor` loses its free word. Laid on the floor by the margin there
+  too, such a point would have left the cell free.

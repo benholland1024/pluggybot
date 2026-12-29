@@ -263,6 +263,24 @@ FLOOR_KEEP_M = 2.0
 #: 602 cells were made known low from past `KNEE_M` in 41 of its 253 folds.
 FLOOR_RING_LOW = 3
 
+#: HOW FAR ITS CAMERA READS LONG OR SHORT, OFF ITS OWN FLOOR (#837;
+#: `FloorShare`; SimNotes, "The floor read as a thing in the way"): at the
+#: sheet's 2 % short the bare floor reads 2.5 cm high and, with the noise,
+#: crosses `LOW_MIN_Z`, and steps were refused for it. A level frame's
+#: points within this of the floor, m (`LOW_MIN_Z` and a margin: closer, the
+#: floor that reads high is left out of its own measure)...
+SHARE_BAND_M = 0.10
+#: ...and within this of the pelvis, m (further, the square law and the
+#: tilt's error outgrow the share), at least this many (fewer are a mat's
+#: or a board's: bowed at a counter hardly any floor is in view).
+SHARE_REACH_M, SHARE_MIN_POINTS = 2.0, 400
+#: A running mean over this many frames (walking, one frame's is up to 1.2 %
+#: off either way), used from this one on (one frame's alone is that far off)...
+SHARE_FRAMES, SHARE_FROM = 25, 5
+#: ...and held within this: the sheet's 2 % and 1 % for the legs and the tilt
+#: (past it something else is wrong, and a real low thing would go with it).
+SHARE_MAX = 0.03
+
 
 def seen_columns(pic: DepthPicture, q: np.ndarray, top: float | None = None,
                  lowest: int | None = None) -> np.ndarray:
@@ -512,6 +530,74 @@ def wall_floor(points: np.ndarray, eye: np.ndarray, axis: np.ndarray, noise_k: f
   rel = points - eye
   zd = np.abs(rel @ axis) * np.abs(rel[:, 2])
   return LOW_MIN_Z * np.maximum(1.0, (noise_k / depth.NOISE_K) * np.minimum(1.0, zd / FAR_FLOOR_M2))
+
+
+class FloorShare:
+  """THE SHARE BY WHICH ITS D435 READS LONG OR SHORT, READ OFF ITS OWN FLOOR,
+  and its points as the memories of things in its way read them (#837;
+  `SHARE_BAND_M`): built with no LIDAR, a camera told noisier than the part.
+  Each level frame's floor points' median height over the camera's eye's
+  height is that frame's share; `share` their running mean over `n` of
+  them. ⚠ GIVEN ITS PARTS' WORDS ALONE: the depth picture's points (the
+  D435), the eye's height (the leg and waist drivers' joint replies, the
+  trunk IMU's tilt: `HumanoidMission._eye_axis`) and the noise its sheet
+  told it -- never the unit's own error, which no robot knows."""
+
+  def __init__(self) -> None:
+    self.forget()
+
+  def forget(self) -> None:
+    """A new robot's: another camera."""
+    self.share, self.n = 0.0, 0
+    #: for a flight's row: the frames read with a share out of them, and the
+    #: points at its knees' height that were then the floor's
+    self.used, self.taken = 0, 0
+
+  @property
+  def out(self) -> float:
+    """The share it takes out now."""
+    return 0.0 if self.n < SHARE_FROM else min(SHARE_MAX, max(-SHARE_MAX, self.share))
+
+  def learn(self, points: np.ndarray, eye_z: float) -> None:
+    """A level frame's points (z over the floor), its eye `eye_z` up."""
+    if not len(points):
+      return
+    z = points[(np.abs(points[:, 2]) < SHARE_BAND_M)
+               & (np.hypot(points[:, 0], points[:, 1]) <= SHARE_REACH_M), 2]
+    if len(z) < SHARE_MIN_POINTS:
+      return
+    self.n += 1
+    self.share += (-float(np.median(z)) / eye_z - self.share) / min(self.n, SHARE_FRAMES)
+
+  def read(self, points: np.ndarray, eye: np.ndarray, axis: np.ndarray, noise_k: float) -> np.ndarray:
+    """`points` with the share out, about the eye; then one at the knees'
+    height within `KNEE_M` that `wall_floor` calls no thing laid on the
+    floor. ⚠ No further: past it `FloorMemory` asks `wall_floor` itself, and
+    a cell holding such a point loses its free word."""
+    k = self.out
+    self.used += bool(k)
+    if not len(points):
+      return points
+    q = eye + (points - eye) / (1.0 + k)
+    low = ((q[:, 2] >= LOW_MIN_Z) & (q[:, 2] <= KNEE_Z)
+           & (np.hypot(q[:, 0], q[:, 1]) <= KNEE_M + STEP_SEEN_CELL_M))
+    q[low & (q[:, 2] < wall_floor(q, eye, axis, noise_k)), 2] = 0.0
+    self.taken += int(((points[:, 2] >= LOW_MIN_Z) & (points[:, 2] <= KNEE_Z) & (q[:, 2] < LOW_MIN_Z)
+                       & (np.hypot(points[:, 0], points[:, 1]) <= KNEE_M)).sum())
+    return q
+
+  def mark(self) -> dict:
+    """A flight's row's (`floorShare`)."""
+    return {"share": round(self.share, 5), "frames": self.n, "used": self.used, "points": self.taken}
+
+  def kept_state(self) -> dict:
+    return {"share": self.share, "n": self.n, "used": self.used, "taken": self.taken}
+
+  def restore_kept(self, state: dict | None) -> None:
+    self.forget()
+    if state is not None:
+      self.share, self.n = float(state["share"]), int(state["n"])
+      self.used, self.taken = int(state["used"]), int(state["taken"])
 
 
 def kept_plugged_by(state: dict) -> str | None:
@@ -1325,6 +1411,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and with no LIDAR the floor it saw, kept for a step's walk past
     #: what its look sees (#837, `FloorMemory`)
     self.seen_floor = FloorMemory()
+    #: ...and the share its D435 reads long or short, taken out of what those
+    #: three and a step's look read (#837, `FloorShare`): None under the
+    #: LIDAR and at the part's told noise, where nothing they read moves
+    self.floor_share = (FloorShare() if sensors != "lidar" and self.d435.told > depth.NOISE_K
+                        else None)
     self._look_rngs = (np.random.default_rng(self.noise.seed("lookscan")),
                        np.random.default_rng(self.noise.seed("lookscan") + 1))
     #: ...and what such a scan read of another robot (`look_scan`)
@@ -2022,11 +2113,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...what a hand holds no point of it, as in every frame (#682): its own
     # points ended the corridor's check short of what lies past it (#837's review)
     points = _held_out(frame.points, self._held_drop(HELD_DEPTH_M))
-    self.look_picture = self._picture(frame.z, points, cam, joints)
-    self.look_t = t
     # ...and whether its memories kept it: a step's walk stops only on what
     # they hold (`_Room`), so a look they did not keep sees no way for it
     self.look_folded = self.legs != "getup" and self.level()
+    points, z = self._floor_out(points, frame.z, level=self.look_folded)
+    self.look_picture = self._picture(z, points, cam, joints)
+    self.look_t = t
     if self.look_folded:
       facing = float(self.odo.sm.q[self.odo.sm.waist][0])
       self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing)
@@ -2036,6 +2128,20 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     ox, oy = self.head_origin()
     q = frame.peers[:, :2] - (ox, oy) if len(frame.peers) else np.zeros((0, 2))
     self.look_peers = (t, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]))
+
+  def _floor_out(self, points: np.ndarray, z: np.ndarray, level: bool) -> tuple[np.ndarray, np.ndarray]:
+    """A levelled frame's `points` and depths `z` as its knees', arms' and
+    floor memories and a step's look read them (`FloorShare`; as they are
+    where it has none), a `level` frame teaching it first. ⚠ Once a frame,
+    before every fold, and theirs alone: the map, the layer, the walls'
+    heading, whom it saw and the hands' measuring read the picture as it is."""
+    share = self.floor_share
+    if share is None:
+      return points, z
+    eye, axis = self._eye_axis()
+    if level:
+      share.learn(points, float(eye[2]))
+    return share.read(points, eye, axis, self.depth.noise_k), z / (1.0 + share.out)
 
   def _picture(self, z: np.ndarray, points: np.ndarray, cam: DepthCamera, joints: dict) -> DepthPicture:
     """A depth frame `z` and its `points` from camera `cam`, laid in its
@@ -2378,6 +2484,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
       kept["wallHeading"] = self.walls.kept_state()
+      # ...and the share its camera reads long or short by its floor
+      if self.floor_share is not None:
+        kept["floorShare"] = self.floor_share.kept_state()
       # ...and a placing window, open or none, and what its IMU read of the
       # last fall, which decide the get-up's move and every fit
       kept["fallenAt"] = None if self._fallen_at is None else list(self._fallen_at)
@@ -2498,6 +2607,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
+      # ...one from before its floor's share: learnt afresh
+      if self.floor_share is not None:
+        self.floor_share.restore_kept(state.get("floorShare"))
       # ...a save from before the placing window: none open, no fall read
       fell = state.get("fallenAt")
       self._fallen_at = None if fell is None else (float(fell[0]), float(fell[1]),
@@ -2746,13 +2858,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self._placing_step(low)
     if self.sensors != "lidar":
       self._fold_map(low)
+    points, z = self._floor_out(points, frame.z, level=True)
     facing = float(self.odo.sm.q[self.odo.sm.waist][0])
     self.knee.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     self.swing.fold(points, self._frame_t, self.pose, self.odo.corrected, facing=facing)
     if self.sensors != "lidar" and not self.net:
       self._camera_over(self._frame_t)
       cam = self.depth if self.head is None else self.head.cam
-      self.seen_floor.fold(self._picture(frame.z, points, cam, self.waist_read()), self._frame_t,
+      self.seen_floor.fold(self._picture(z, points, cam, self.waist_read()), self._frame_t,
                       self.pose, self.odo.corrected)
 
   def _camera_step(self) -> None:

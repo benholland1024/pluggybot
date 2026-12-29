@@ -275,6 +275,18 @@ def test_a_checks_row_carries_each_hand_a_walk_kept_and_only_then(monkeypatch):
     assert hc.fly("place", 0).get("liftsKept") == (acts or None)
 
 
+def test_a_checks_row_carries_its_floors_share_and_only_where_the_rule_is_on(monkeypatch):
+  """...`floorShare` (#837; `Body.floor_share`), last in the row, and a row
+  without the rule is as it was."""
+  from pluggybot.body import StubBody
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter([body.STILL]))
+  assert "floorShare" not in hc.fly("place", 0)
+  mark = {"share": -0.02, "frames": 25, "used": 21, "points": 40}
+  monkeypatch.setattr(StubBody, "floor_share", mark)
+  assert hc.fly("place", 0)["floorShare"] == mark
+
+
 def test_a_check_is_judged_as_measured_and_shown_rounded():
   """Shown rounded, a number is judged as measured: a drawer 14.96 cm out
   is short of 15, though it shows as 0.150 (#525) -- and a cube under the
