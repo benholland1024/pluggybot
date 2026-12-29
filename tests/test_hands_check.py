@@ -696,11 +696,12 @@ def _table_tags() -> dict:
           92: (*at["fork"], h + 2 * dish.HANDLE[2])}
 
 
-def _table_flown(hide=None, drift=0.0, slow=None):
+def _table_flown(hide=None, drift=0.0, slow=None, refused=None):
   """Our table procedure on a stub that does every move at once, as asked, and sees each tag
   where the set-out's middle puts it -- but where `hide(tag, body)` says -- each step turning
   `drift` rad more than it asked, as a live one does, and each reach taking the seconds
-  `slow(side, n)` gives its side's n-th (1 the first): each grip it shut (the hand, where,
+  `slow(side, n)` gives its side's n-th (1 the first), and the right hand's first `move_hand`
+  down held back where it is and put in `refused`, where a list is given: each grip it shut (the hand, where,
   turned how, at what squeeze), each verb as it began (its arguments and where each hand was),
   and the run."""
   from pluggybot.body import StubBody
@@ -728,6 +729,13 @@ def _table_flown(hide=None, drift=0.0, slow=None):
       if slow is not None and slow(side, self.reached[side]) > 0.0:
         yield from self.hold_routine(slow(side, self.reached[side]))
       return (yield from super().reach_routine(side, pos, rot, **kw))
+
+    def move_hand_routine(self, side, pos, *a, **kw):
+      if refused == [] and side == "right" and pos[2] < self.hand_at(side)[2] - 0.05:
+        refused.append(tuple(pos))
+        return {"why": "held back", "seconds": 0.0, "moved": 0.0, "dx": 0.0, "dy": 0.0,
+                "dz": 0.0}
+      return (yield from super().move_hand_routine(side, pos, *a, **kw))
 
     def grip_routine(self, side, closed, force=None):
       if closed:
@@ -781,9 +789,9 @@ def test_the_tables_hand_reaches_its_grip_and_takes_and_leaves_each_piece_by_a_p
   """⚠ HOW OUR TABLE'S HAND MOVES (#560; SimNotes, "The table's reference on the waist"), each
   a fix flown: the plate's and the fork's reaches are aimed at their grips, the hand shut
   where the reach left it (#627: the reach plans where the robot stands; planned on a statue
-  ahead of it, they were aimed 3 cm on and pulled back) -- and the cup's 10 cm over it, its
-  hand brought down straight onto it by pulls (the reach's
-  own way in tipped it); each piece is lifted straight up by a pull (a carry takes only a
+  ahead of it, they were aimed 3 cm on and pulled back) -- and the cup's 10 cm over it (the
+  reach's own way in tipped it), its hand brought down straight onto it by a `move_hand`, by
+  no pull that gives across its way (SimNotes, "The table's cup, met by a jaw"); each piece is lifted straight up by a pull (a carry takes only a
   posture its statue reaches), where it goes is read again once it is up (the stance turns
   0.7-1.9 deg between a read and its set-down), and the hand leaves it straight up by a pull,
   its jaws opened first (carried back as well, it took another posture and dragged the plate
@@ -801,10 +809,11 @@ def test_the_tables_hand_reaches_its_grip_and_takes_and_leaves_each_piece_by_a_p
     if side == "right":
       # ...what the reach's band left to go, under a pull's least 1 cm, a `move_hand`
       assert way_in and all(v in ("pull", "move_hand") for v, _ in way_in), way_in
-      assert way_in[-1][0] == "pull", way_in
+      assert way_in[-1][0] == "move_hand", way_in
       # ...over its grip, or as near it as the reach's shallow posture holds (a pull brings it)
       assert aimed[2] >= 0.09 and np.hypot(aimed[0], aimed[1]) < 0.02, aimed
-      assert _straight(way_in[-1][1], -1), way_in[-1]
+      assert way_in[-1][1]["z"] == pytest.approx(grip[2]), (way_in[-1], grip)
+      assert not any(a.get("give") for v, a in way_in if v == "pull"), way_in
     else:
       assert not way_in and np.abs(aimed).max() < 1e-6, (way_in, aimed)
     after = _moves(log, side, i + 1)
@@ -815,6 +824,20 @@ def test_the_tables_hand_reaches_its_grip_and_takes_and_leaves_each_piece_by_a_p
     left = [(v_, a_) for v_, a_, _ in log[down + 1:down + 4]]
     assert [v_ for v_, _ in left] == ["open_hand", "wait", "pull"], left
     assert left[0][1]["hand"] == left[2][1]["hand"] == side and _straight(left[2][1], 1)
+
+
+def test_a_cups_descent_its_move_leaves_short_is_a_pull_that_holds_its_line():
+  """Where the `move_hand` down onto the cup ends short, a pull brings the hand down, HOLDING ITS
+  LINE (`give` 0): giving across its way it slid 5-8 mm toward a jaw, of the 10 the jaws clear
+  the cup by, and knocked the cup over (SimNotes, "The table's cup, met by a jaw")."""
+  refused = []
+  body, ran, log = _table_flown(refused=refused)
+  assert ran["ok"] and refused, ran
+  shut = next(i for i, (v, _, _) in enumerate(log) if v == "close_hand")
+  down = [a for j, v, a in _moves(log, "right", 0) if j < shut and v == "pull"][-1]
+  assert _straight(down, -1) and down["give"] == 0, down
+  asked = np.array(refused[0])
+  assert np.linalg.norm(log[shut][2]["right"] - asked) < 0.011, (log[shut][2]["right"], asked)
 
 
 def _cup_laid_at(log) -> np.ndarray:
