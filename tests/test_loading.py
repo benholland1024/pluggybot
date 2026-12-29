@@ -411,6 +411,9 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
   grip = 'gz=read("spot.z")-0.035*i;'
   assert ours.count(grip) == 1 and solutions.FAR_FRAME_UP > 0
+  stand = "near(t,0.34*i,"
+  assert ours.count(stand) == 1 and 0.34 < solutions.FAR_CANDLE_AHEAD < 0.4
+  ours = ours.replace(stand, f"near(t,{solutions.FAR_CANDLE_AHEAD:g}*i,")
   carry = "  tz=0.035*(lab>81)\n"
   assert ours.count(carry) == 1 and solutions.FAR_OFF_CART >= hb.STEP_SHORT_M
   assert one.startswith(ours.replace("def one(lab,i):", "def one(lab,i,bx,by):").replace(

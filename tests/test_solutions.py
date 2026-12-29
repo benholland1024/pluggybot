@@ -2556,3 +2556,10 @@ def test_the_far_shelf_steps_back_off_the_cart_with_the_candle_before_it_turns(m
   for went in (True, False):
     assert _far_pick(monkeypatch, 1, 0.35, went) == [("close_hand",), back, ("drive_to",)]
   assert _far_pick(monkeypatch, 0, 0.35) == [("close_hand",), ("drive_to",)]
+
+
+def test_the_far_shelf_picks_the_candle_from_two_cm_further_off_its_cart(monkeypatch):
+  """From 0.34 m the last step in set the left toe down on the cart's leg
+  (#837): the candle's tag is stood 0.36 m ahead, and a step in goes no nearer."""
+  assert _far_pick(monkeypatch, 1, 0.36)[0] == ("close_hand",)
+  assert _far_pick(monkeypatch, 1, 0.46)[0] == ("step", 0.06, 0.0)

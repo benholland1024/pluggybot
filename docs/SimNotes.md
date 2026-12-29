@@ -14048,6 +14048,8 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
   with the left foot straight ahead of the cart's leg 3, the toe 0 to 4 cm short of it, and the LIDAR robot's drive
   begins with a turn on the spot there: the foot swept into the leg in 5 of 20 flights. The camera robot's never did:
   in the one recorded, its front stop saw the cart and it backed off 0.3 m first.
+- **The candle is picked with its tag 0.36 m ahead of the feet, where #736 stands it at 0.34** (`FAR_CANDLE_AHEAD`;
+  #837): from 0.34 the last step in set the left toe down on the same leg, in 3 of 40 flights on both robots.
 - **What did not help, flown paired and taken out**: the frame carried in 3 cm higher over its board (#736's 0.1 m
   pull down then ran short of the board, and pulled further too a jaw met the board above: the frame's set-down
   misses 3 -> 5); squeezed at 80 N (let go in the carried walk 1 time against 1, the same draw); a look at the frame's

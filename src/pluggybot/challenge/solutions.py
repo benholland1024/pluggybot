@@ -1325,6 +1325,11 @@ FAR_TURNED = '''  for j in range(2):
 #: foot into the leg (5 of 20 LIDAR flights). ⚠ Refused, the drive goes as it
 #: did; ⚠ the candle's alone: the frame's moves every flight from its pick on.
 FAR_OFF_CART = 0.15
+#: How far ahead of its feet the candle's tag stands at its pick, m (#837;
+#: #736's 0.34): from there the last step in set the left toe down on the
+#: cart's leg 3 (3 of 40 flights). ⚠ Under `near`'s 0.4, or it is looked at as a
+#: label is.
+FAR_CANDLE_AHEAD = 0.36
 #: How far left of #736's aim each product is first carried in, m (the frame,
 #: the candle; `FAR_TURNED` then takes its hand to the label itself, so these
 #: stand only where that move does not go): the drift along the board measured
@@ -1396,6 +1401,8 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
              "  if not face(%(east)g):pass\n")
+  # ...the candle picked from further off the cart (`near` of 0 for the frame)
+  one = _rep(one, "near(t,0.34*i,", f"near(t,{FAR_CANDLE_AHEAD:g}*i,")
   # ...the candle carried back off the cart before the drive turns with it
   one = _rep(one, "  tz=0.035*(lab>81)\n",
              f"  if i>0:\n    if not step(-{FAR_OFF_CART:g},0):pass\n  tz=0.035*(lab>81)\n")
