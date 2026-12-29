@@ -425,7 +425,7 @@ def test_a_restart_while_it_is_held_carries_on_with_the_same_tick(reach):
     straight, restarted = rows(first, rest)
     assert straight == restarted and (0.0 in straight), (first, rest)
   old = json.loads(json.dumps(reach.kept_state()))
-  for k in ("by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed", "press_held"):
+  for k in ("by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed", "press_held", "waited_out"):
     del old["reach"][k]
   reach.restore_kept(old)
 
@@ -576,22 +576,64 @@ def test_a_reach_held_on_its_way_out_stops_only_as_it_waits_pressing(reach, out)
   assert out("wait", 21.0, 0.5)["by"] == "pushed"
 
 
+@pytest.fixture
+def off_turn(reach, out, monkeypatch):
+  """A reach asked `turn`, stopped by its own press with its hand 0.7 rad off
+  the turn it was commanded, which is returned."""
+  def stop(turn=None):
+    c, s = np.cos(0.7), np.sin(0.7)
+    cmd = reach.self_model.grip_pose("left")[1] @ np.array([[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]])
+    monkeypatch.setitem(reach.goal, "left", rc.HandGoal(np.array([0.5, 0.2, 1.1]), turn))
+    monkeypatch.setitem(reach.cmd, "left", rc.HandGoal(np.array([0.4, 0.2, 1.1]), cmd))
+    assert out("wait", 40.0, 3.5)["by"] == "pushed"
+    return cmd
+  monkeypatch.setattr(reach, "waited_out", {s: False for s in hm.SIDES})
+  return stop
+
+
 @pytest.mark.parametrize("turned", [True, False])
-def test_a_withdraw_after_a_reach_its_press_stopped_goes_home_from_where_the_hand_stands(reach, out, monkeypatch, turned):
-  """It went in nowhere: a goal at the hand backed it 8 cm more, and one asked
-  no turn upward, along a turn it was never asked."""
+def test_a_reach_its_press_stopped_has_its_pre_grasp_where_the_hand_stands(reach, off_turn, turned):
+  """It went in nowhere. At the reach's own turn, none where it was asked
+  none; its command at the turn it was commanded, not the read one."""
   c, s = np.cos(0.7), np.sin(0.7)
   turn = np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]]) if turned else None
-  cmd = np.array([[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]])
-  monkeypatch.setitem(reach.goal, "left", rc.HandGoal(np.array([0.5, 0.2, 1.1]), turn))
-  monkeypatch.setitem(reach.cmd, "left", rc.HandGoal(np.array([0.4, 0.2, 1.1]), cmd))
-  assert out("wait", 40.0, 3.5)["by"] == "pushed"
-  # ...its command at the turn it was commanded, not the reach's nor the read one
+  cmd = off_turn(turn)
   assert reach.cmd["left"].rot == pytest.approx(cmd)
-  hand = reach.sensed_grip["left"].copy()
-  reach.retreat("left")
-  assert reach.phase["left"] == "retreat" and reach.goal["left"].pos == pytest.approx(hand, abs=1e-6)
+  assert rc.pregrasp(reach.goal["left"]).pos == pytest.approx(reach.sensed_grip["left"], abs=1e-6)
   assert reach.goal["left"].rot is None if turn is None else reach.goal["left"].rot == pytest.approx(turn)
+
+
+def _most(reach, ticks):
+  """The arm's largest one-tick command change over `ticks`, rad."""
+  most = 0.0
+  for _ in range(ticks):
+    was = reach.q_cmd["left"].copy()
+    reach._update(DT)
+    most = max(most, float(np.abs(reach.q_cmd["left"] - was).max()))
+  return most
+
+
+def test_a_withdraw_after_a_reach_its_press_stopped_never_jumps_its_arm(reach, off_turn):
+  """Solved first for its place at the turn it was commanded, the wrist went
+  1.2 rad in one tick (the door's set-out 65). Judged from there too, and so
+  after a restart."""
+  off_turn()
+  kept = json.loads(json.dumps(reach.kept_state()))
+  reach.waited_out["left"] = False
+  reach.restore_kept(kept)
+  assert reach._home_from("left") == pytest.approx(reach.q_cmd["left"], abs=1e-9)
+  reach.force = {s: np.zeros(3) for s in hm.SIDES}
+  reach.retreat("left")
+  assert reach.phase["left"] == "home" and _most(reach, 50) < 0.05
+
+
+def test_a_withdraw_after_any_other_end_comes_out_along_its_line_as_before(reach, off_turn):
+  """...as after a move from there, which takes the mark (`_sent`)."""
+  off_turn()
+  reach._sent("left")
+  assert not reach.waited_out["left"] and reach.phase["left"] == "blocked"
+  reach.retreat("left")
+  assert reach.phase["left"] == "retreat" and _most(reach, 1) > 0.05
 
 
 def test_a_reach_whose_posture_has_come_is_neither_counted_nor_stopped(reach, out, monkeypatch):

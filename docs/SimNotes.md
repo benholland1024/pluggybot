@@ -18987,6 +18987,10 @@ up in all six; no job passed in any of them.
   Stopped once it has waited so 3 s in all, what its way out was held left out,
   it says today's "stopped short on its way in: it pushed on
   something", the arm and the body held as a `move_hand`'s, and the door opens.
+  A withdraw then goes home from the arm's command as it is: the hand stands
+  off the turn it was commanded (0.95 rad at the door), and solved for that turn
+  again, as another stop's way out begins, the wrist's command jumped 1.2 rad
+  in one tick.
   Not stopped, only counted: a hand still on its way out (`reachOut`), and one
   held back by the other hand's press alone (`reachOther`).
 - **A longer press before the trunk is held was tried:** 0.3 or 0.5 s in place

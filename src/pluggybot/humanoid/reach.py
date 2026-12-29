@@ -1887,6 +1887,9 @@ class Reach:
     #: in all (`own`), that on its way out alone (`out`), by the other's alone
     #: (`other`); and the hardest it read as it waited, N (`n`).
     self.press_held = {s: dict(PRESS_HELD) for s in hm.SIDES}
+    #: ...and whether that bound stopped it and nothing has sent its arm since
+    #: (`_waited_out`, `_waits_as_read`).
+    self.waited_out = {s: False for s in hm.SIDES}
     #: Whether `_stay` holds the body where such a press stopped it: its trim
     #: stands for the rest of that press (`_trim`).
     self.stayed = False
@@ -2736,7 +2739,7 @@ class Reach:
     and its body held as they are (`_hold_as_read`). Its goal is the one whose
     PRE-GRASP is that place, at the reach's own turn (none where it was asked
     none): it went in nowhere, so a withdraw has no line to come out along and
-    goes home from there (`retreat`, `_home_from`). ⚠ Not the goal it had: the
+    goes home from there (`_waits_as_read`). ⚠ Not the goal it had: the
     way out would drive the hand back onto what holds it off."""
     c = self.cmd[side]
     turn = np.asarray(c.rot if c.rot is not None else r, dtype=float)
@@ -2746,10 +2749,18 @@ class Reach:
     self.cmd[side] = HandGoal(h.copy(), turn.copy(), c.stiffness)
     self.looking[side] = False
     self.stopped[side] = {"by": "pushed", "n": self.press_held[side]["n"]}
-    self.push_stopped[side] = True
+    self.push_stopped[side] = self.waited_out[side] = True
     if self._press_told is not None:
       self._press_told["reachGaveUp"] = self._press_told.get("reachGaveUp", 0) + 1
     self._hold_as_read(side)
+
+  def _waits_as_read(self, side: str) -> bool:
+    """Whether a hand is held still where the bound on its reach stopped it
+    (`_waited_out`): its way home begins at its arm's command. ⚠ Solved first
+    for its place at the turn it was commanded, as another stop's way out is,
+    the wrist jumped 1.2 rad in one tick: the hand stood 0.95 rad off that
+    turn (the door's set-out 65)."""
+    return self.waited_out[side] and self.phase[side] == "blocked"
 
   def _balance_pace(self, dt: float) -> None:
     """The `pace` the body's balance allows (`ROOM_LOW_M`)
@@ -2854,6 +2865,7 @@ class Reach:
     going = self.from_push[side] and self.phase[side] in ("move", "retreat")
     self.from_push[side] = watched and (self.push_stopped[side] or going)
     self.push_stopped[side], self._drag[side] = False, 0.0
+    self.waited_out[side] = False
 
   def _dragged(self, side: str, dt: float) -> bool:
     """Whether an arm on its way out (`move`), or backing out along its line
@@ -3530,11 +3542,12 @@ class Reach:
     if self.phase[side] in ("rest", "home", "retreat"):
       return
     self.lifted[side], self._shove[side] = 0, 0.0
+    as_read = self._waits_as_read(side)
     self._sent(side, watched=True)
-    if self.phase[side] in ("joints", "move", "held") or self.cmd[side] is None:
+    if self.phase[side] in ("joints", "move", "held") or self.cmd[side] is None or as_read:
       # an arm moved joint by joint (`set_joints`), still walking out to its
-      # pre-grasp, or held where its way home stopped (`HELD_S`), has no
-      # line to come out along: home from where its command is (unhandled,
+      # pre-grasp, held where its way home stopped (`HELD_S`) or where its
+      # press ended its wait (`_waits_as_read`), has no line to come out along: home from where its command is (unhandled,
       # a withdraw waited forever)
       self._go_home(side)
       return
@@ -3650,7 +3663,7 @@ class Reach:
     arm is commanded -- else its command."""
     q = self.q_cmd[side].copy()
     if (self.phase[side] in ("rest", "home", "joints", "move") or self.cmd[side] is None
-            or self.goal[side] is None):
+            or self.goal[side] is None or self._waits_as_read(side)):
       return q
     pre = (self.goal[side] if self.phase[side] == "retreat"
            else pregrasp(self.goal[side], APPROACH_M))
@@ -4345,7 +4358,7 @@ class Reach:
           "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was", "half",
           "shut_at", "raised",
           "by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed",
-          "press_held")
+          "press_held", "waited_out")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},

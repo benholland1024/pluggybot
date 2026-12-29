@@ -400,7 +400,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   own time limit; ⚠ and so stops a verb's REACH, whose hand waits at its
   pre-grasp for a posture its own press holds back, held 3 s in all of
   its waiting ("pushed", `_waited_out`; its goal then the one whose pre-grasp is
-  where the hand stands, so a withdraw goes home from there) -- never one still on its way out nor for the other
+  where the hand stands, and a withdraw goes home from its arm's command as it
+  is, `_waits_as_read`: solved again, the wrist jumped 1.2 rad in one tick) -- never one still on its way out nor for the other
   hand's press alone, which a row counts (`reachOut`, `reachOther`): no word
   the robot has is true of them. However a `move_hand`
   ends under a held trunk, the body stays, and the pressing hand's arm is

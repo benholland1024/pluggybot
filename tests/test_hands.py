@@ -659,7 +659,7 @@ def _bare_reach():
   # ...nor one a verb moves, pressing on something (#837)
   r.by_verb, r._press_over = {s: False for s in hm.SIDES}, {s: 0.0 for s in hm.SIDES}
   r._press_own = {s: None for s in hm.SIDES}
-  r.press_held = {}
+  r.press_held, r.waited_out = {}, {s: False for s in hm.SIDES}
   r.pressing, r._press_under, r._press_told, r.on_press = False, 0.0, None, None
   return r
 

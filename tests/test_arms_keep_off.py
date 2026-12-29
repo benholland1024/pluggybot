@@ -447,7 +447,7 @@ class _Arms:
     #: ...nor a hand closed on what a pull pulls (#763), nor one a verb moves
     #: (#837)
     self.pace, self.by_verb, self.pressing = 1.0, {s: False for s in hm.SIDES}, False
-    self.press_held = {}
+    self.press_held, self.waited_out = {}, {s: False for s in hm.SIDES}
 
   def out(self, side) -> bool:
     return self.phase[side] == "hold"
