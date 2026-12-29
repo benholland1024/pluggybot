@@ -506,6 +506,7 @@ class HumanoidBody(Body):
   draw_ins = property(lambda self: self.mission.draw_ins)
   trunk_waits = property(lambda self: self.mission.trunk_waits)
   toe_stops = property(lambda self: self.mission.toe_stops)
+  face_turns = property(lambda self: self.mission.face_turns)
 
   @property
   def _station(self) -> RackPose | None:
@@ -1852,6 +1853,9 @@ class HumanoidBody(Body):
 
   def face_routine(self, heading):
     return self.mission.face_routine(heading)
+
+  def verb_face_routine(self, heading):
+    return self.mission.verb_face_routine(heading)
 
   def look_around_routine(self):
     return self.mission._spin_routine()

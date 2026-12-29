@@ -91,6 +91,23 @@ PLANTED_S, SETTLE_MORE_S = 0.1, 1.2
 #: SimNotes, "Making way, standing").
 STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
                          (PITCH_RANGE[1] - PITCH_RANGE[0]) / PITCH_RATE)
+#: A PROCEDURE'S TURN ON THE SPOT WHOSE HANGING HAND IS CAUGHT ENDS
+#: (`verb_face_routine`; SimNotes, "A turn that is carried away"): a joint of
+#: an arm this much further off its command than as the turn began, rad, for
+#: `FACE_HELD_S` running -- `FACE_CAUGHT_RAD` at any distance, or
+#: `FACE_LEANT_RAD` with the pelvis `FACE_CARRIED_M`, m, by the belief, from
+#: where it began. A table's leg caught by a hanging hand walked the body 33-49
+#: cm (by the truth) into a bin, and it fell. Of 24 such turns 15 read 0.115-
+#: 0.162 rad (a hand under the table's top, before the leg) and nine 0.088-
+#: 0.139; 83 ordinary ones 0.078 at most, and 0.009 past 18 cm. ⚠ 0.05 rad at any
+#: distance, or 18 cm with the arms not read, ended ordinary turns whose flights
+#: then lost their pass. ⚠ Growth alone: a hand that comes free is no catch. ⚠
+#: One line in radians is another push at each joint: 0.11 is about 35 N m at the
+#: shoulder's pitch and roll, 7.3 at its yaw and the elbow, 1.7 and 1.2 at the
+#: wrist (not measured on a load that slips). ⚠ The verb's alone: the loop's own
+#: turns (a charge's, a place's) and a `step`'s run as they did.
+FACE_CAUGHT_RAD, FACE_LEANT_RAD, FACE_HELD_S = 0.11, 0.05, 0.3
+FACE_CARRIED_M = 0.18
 #: Its heading is held at a standstill (`imu.HeadingHold`, #593) once it has
 #: rested this long since anything moved it (`_settled`), s. MEASURED
 #: (`humanoid_drift_spike.py --still --hold-after S`), a humanoid stopped
@@ -572,6 +589,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and every move of an empty hand it ended with the body on its toes
     #: (`Reach._toes_ended`), kept so too: `Body.toe_stops`.
     self.toe_stops: list[dict] = []
+    #: ...and every turn of a procedure's `face` (`verb_face_routine`), kept so
+    #: too: `Body.face_turns`.
+    self.face_turns: list[dict] = []
     #: Whether the walking policy has the legs for a procedure's `step`
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
@@ -1562,21 +1582,71 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _backoff_routine(self):
     yield from self._twist_routine(-self.BACKOFF_V, 0.0, 0.0)
 
-  def face_routine(self, heading: float, budget: float = 12.0):
+  def face_routine(self, heading: float, budget: float = 12.0, carried=None):
     """Turn where it stands to a heading in its map (`pose`'s, the belief's):
     a turn on the spot at a rate the error sets, then stood still. False if
-    its budget ran out."""
-    dt = self.model.opt.timestep
+    its budget ran out, or once `carried()`, asked each step of the turn, is
+    true (`verb_face_routine`)."""
+    dt, squared = self.model.opt.timestep, True
     for _ in range(int(budget / dt)):
       err = math.remainder(heading - self.pose[2], 2 * math.pi)
       if abs(err) < self.FACING_TOLERANCE:
+        break
+      if carried is not None and carried():
+        squared = False
         break
       yield from self._twist_routine(0.0, 0.0, max(-W_MAX, min(W_MAX, 1.5 * err)))
     else:
       return False
     for _ in range(int(0.5 / dt)):
       yield from self._twist_routine(0.0, 0.0, 0.0)
-    return True
+    return squared
+
+  def verb_face_routine(self, heading: float):
+    """A procedure's `face`: `face_routine`'s turn, ended, not squared up, once
+    a hanging hand is caught (`FACE_CAUGHT_RAD`), or leans on something with
+    the pelvis `FACE_CARRIED_M` from where the turn began, straight, by the
+    belief. The arms are read by their drivers' replies (`Reach.arm_errors`),
+    each joint by how much further off it is than as the turn began. ⚠ That is
+    this turn's own zero: a hand caught before it began ends none. It begins
+    once the walking legs have it: the hand-over's way up out of a bow, inside the first
+    step, is no carry (16 cm, `step_routine`). Each is told to `face_turns`."""
+    x, y, since = *self.pose[:2], float(self.data.time)
+    handed = self.legs == "walk"
+    turn = {"t": round(float(self.data.time), 3), "m": 0.0, "rad": 0.0, "ended": None}
+    self.face_turns.append(turn)
+    first: dict = {}       # ...each arm's errors as the turn began
+    # ...and its furthest joint's growth at each step since, `FACE_HELD_S` of them
+    steps = round(FACE_HELD_S / self.model.opt.timestep) + 1
+    read = {s: deque(maxlen=steps) for s in hm.SIDES}
+
+    def carried() -> bool:
+      nonlocal x, y, since, handed
+      if not handed and self.legs == "walk":
+        (x, y), handed, since = self.pose[:2], True, float(self.data.time)
+        turn["m"] = 0.0
+      far = math.hypot(self.pose[0] - x, self.pose[1] - y)
+      turn["m"] = max(turn["m"], far)
+      if self.legs != "walk":     # ...a fall's torques are no commands to be off
+        for was in read.values():
+          was.clear()
+        return False
+      for s, error in self.reach.arm_errors().items():
+        off = np.abs(error) - np.abs(first.setdefault(s, error))
+        read[s].append(float(off.max()))
+        held = min(read[s]) if len(read[s]) == steps else 0.0
+        turn["rad"] = max(turn["rad"], held)
+        caught = held >= FACE_CAUGHT_RAD
+        if caught or (held >= FACE_LEANT_RAD and far >= FACE_CARRIED_M):
+          turn["ended"] = {"by": "caught" if caught else "carried", "hand": s,
+                           "joint": hm.ARM[int(off.argmax())], "rad": read[s][-1], "m": far,
+                           "s": round(float(self.data.time) - since, 3)}
+          return True
+      return False
+    squared = yield from self.face_routine(heading, carried=carried)
+    # ...and where it stood still after it
+    turn["m"] = max(turn["m"], math.hypot(self.pose[0] - x, self.pose[1] - y))
+    return squared
 
   # ---- what the depth camera sees under the LIDAR ---------------------------
 

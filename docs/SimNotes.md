@@ -17057,6 +17057,86 @@ same 16 seeds had no fall and no foot moved; it acted in 15.
 - ⚠ A hand that holds something leans the body the same way and is not covered,
   nor is a `reach` straight out so far. The root is the policy's lean.
 
+## A turn that is carried away
+
+A procedure's `face` turned the robot 90-130 deg to the left where it stood, its
+pelvis 0.14-0.17 m from a table's leg and 0.14-0.21 m from a trash bin (one
+live task flown again on the deployed tree, keys 0-5). On a free floor its feet
+sweep 0.27-0.30 m and the pelvis moves 5-10 cm. Here its hanging right hand
+caught the table's leg, the turn walked the body on into the bin, and it
+tripped: 5 of 6 fell, 33-49 cm by the truth from where the turn began. With the
+table's legs made untouchable from that turn on, 3 of 3 stood, moved 8-14 cm; with the bin
+alone so, the one flown was still carried 30 cm and stood. A turn on the spot
+asks nothing of the room before it begins.
+
+So a procedure's `face` ends when its arms say a hand is caught
+(`mission.verb_face_routine`), answered as a turn that did not reach its heading.
+The arms are read by their own drivers: a joint's reply against the target last
+sent it (`Reach.arm_errors`), as growth since the turn began, held 0.3 s
+running: a hand that comes free is no catch. Either ends it:
+
+- **caught** (`FACE_CAUGHT_RAD`): a joint 0.11 rad further off, at any distance;
+- **carried** (`FACE_LEANT_RAD`, `FACE_CARRIED_M`): a joint 0.05 rad further off
+  with the pelvis, by the belief, 18 cm from where the turn began.
+
+Two hands are caught in that scene, one after the other. By the simulator's
+contacts (keys 12 and 4, no line): on key 12 the left gripper was pressed up
+under the table's top from the turn's first step to 0.8 s, at up to 105 N, and
+came free; the right one was on the table's leg from 1.3 s, and the body went
+into the bin. On key 4 the left hand touched nothing at first and the right was
+on the leg from 0.2 s. By the arms' readings 15 of the 24 keys go as key 12, the
+left wrist first and the right arm a second later, and nine as key 4. So on the
+15 the rule ends the turn for the hand under the top, which is not the catch that
+fells it: with no line six of them stood and nine fell.
+
+Recorded with no line, on the 24 keys (up to the tip) and 83 ordinary turns (20
+on the camera robot):
+
+| | the turn into the bin | ordinary turns |
+|---|---|---|
+| most a joint was further off, held | 0.115-0.162 rad (15 keys), 0.088-0.139 (9) | 0.078; past 18 cm 0.009 |
+| what ends it | caught, the left hand, 0.48-0.62 s in, 1-4 cm out (15 keys); caught, 1.2 s in, 15 cm out (1); carried, 1.2-1.6 s in (8) | neither |
+| 18 cm out | 1.2-5.0 s in (22 keys) | at least 2 |
+
+- ⚠ Neither half alone will do. 18 cm with the arms not read ended two ordinary
+  turns, whose flights lost their pass, and came too late for three keys, which
+  fell. 0.05 rad at any distance ended three ordinary turns of empty hands, and
+  their flights lost their pass too: a hand can lean lightly on something
+  through a good turn. On eight keys the hand is caught later or less hard,
+  and the second half ends the turn.
+- ⚠ The lines were chosen on these same draws. 0.11 rad is 0.032 above the
+  furthest ordinary turn and 0.020 under the least of the nine keys that fall and
+  need it (key 20, 0.130); the other seven that fall are ended at 18 cm. The
+  thinnest are two that stand with no line: key 14 reads 0.112, key 0 0.115.
+- ⚠ Not known. One line in radians is another push at each joint: 0.11 rad is
+  about 35 N m at the shoulder's pitch and roll, 7.3 at its yaw and the elbow,
+  1.7 and 1.2 at the wrist. So a caught upper arm hardly shows, and a load of
+  about a kilogram that slips could reach the line at the wrist. Neither is
+  measured, nor the other robot pushing an arm, nor a hand on the robot's own
+  body. The camera robot has no turn into a bin on record.
+- ⚠ Each `face` takes its zero, the place and the arms' readings, as it begins.
+  So a turn begun with a hand already caught, after a walk or asked again after
+  an ended turn, is not ended by that hand; and a leg or the trunk caught with
+  quiet arms has no line at all.
+- Rows carry the furthest any `face` went and the most an arm read
+  (`faceCarried`), and `faceStopped` where one was ended: which half, when, how
+  far out, the hand, its joint and what that read.
+- The turn begins once the walking legs have it: the hand-over's way up out of a
+  bow (up to 16 cm) is no carry.
+- ⚠ Where it saves anything it saves a fall, not a job: the robot is left between
+  the leg and the bin with its turn not made. Eight of the 24 keys stand and make
+  their turn with no line, and it ends theirs too.
+- ⚠ A 0.25 m walk back first, then the turn, took one key of six back into the
+  bin, and it fell: it needs a way known to be free.
+- The loop's own turns (a charge's, a place's) use the same routine and are not
+  bound, nor is a `step`'s turn. Once the heading is reached the line is read no
+  more: the turn was made.
+- The answer still says "within its time", which is not why such a turn ended: its
+  words cannot tell a turn ended for a hand from one whose time ran out; the rows
+  can.
+- ⚠ A hand pressed hard on furniture ends a turn that might have been made: 0.11
+  rad says a hand is held, not that the body will fall.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other
