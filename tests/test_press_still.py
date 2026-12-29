@@ -400,9 +400,12 @@ def move(reach, monkeypatch):
   return go
 
 
-def test_a_move_gives_up_a_posture_held_back_three_seconds_in_all(reach, move):
+def test_a_move_gives_up_a_posture_held_back_three_seconds_in_all(reach, move, monkeypatch):
   """In all, not running, and whatever posture is asked again meanwhile: each
-  began the 4 s wait for it again, and one move pressed on for 13.8 s."""
+  began the 4 s wait for it again, and one move pressed on for 13.8 s. A row
+  counts it (`gaveUp`)."""
+  told = []
+  monkeypatch.setattr(reach, "on_press", told.append)
   held = move(40.0, 1.5) + move(0.0, 0.5)
   reach.pulls["left"]["postured"] = reach.pulls["left"]["t"]
   held += move(40.0, 1.3)
@@ -411,12 +414,14 @@ def test_a_move_gives_up_a_posture_held_back_three_seconds_in_all(reach, move):
   rep = reach.report["left"]
   assert (rep["why"], rep["stilled"]) == ("out of reach", True) and held == pytest.approx(rc.PRESS_WAIT_S, abs=1.5 * DT)
   assert tuple(reach.posture) == pytest.approx(tuple(reach.posture_now()), abs=0.02)
+  assert at.held_still(told)["gaveUp"] == 1
   # ...never the loop's own move, nor one whose trunk nothing holds
   for verb, n in ((False, 40.0), (True, 5.0)):
     move.begin(verb)
     reach.pressing, reach._press_over["left"] = False, 0.0
     move(n, 3.6)
     assert reach.report["left"] is None, (verb, n)
+  assert at.held_still(told)["gaveUp"] == 1
 
 
 def test_a_restart_keeps_the_seconds_a_moves_trunk_was_held(reach, move):
@@ -497,7 +502,7 @@ def test_a_row_counts_each_time_the_trunk_was_held_and_for_how_long(reach, body,
   reach.read(0.0)
   reach.read(55.0, TICKS + 9)
   assert [(p["side"], p["phase"], p["n"]) for p in told] == [("left", "carry", 40.0), ("left", "carry", 55.0)]
-  assert at.held_still(told) == {"times": 2, "s": round((5 + TICKS - 1 + 10) * DT, 2), "untouched": 0}
+  assert at.held_still(told) == {"times": 2, "s": round((5 + TICKS - 1 + 10) * DT, 2), "untouched": 0, "gaveUp": 0}
   reach.read(0.0)
   reach.stand.posture[:] = reach.stand.goal
   reach.waist_cmd = np.array(reach.posture[2:], dtype=float)
@@ -505,8 +510,8 @@ def test_a_row_counts_each_time_the_trunk_was_held_and_for_how_long(reach, body,
   body.mission.presses.clear()
   body.mission._stood_up()
   body.mission.reach.on_press({"s": 0.25})
-  assert at.held_still(body.presses) == {"times": 1, "s": 0.25, "untouched": 0}
-  assert at.held_still(()) == {"times": 0, "s": 0, "untouched": 0}
+  assert at.held_still(body.presses) == {"times": 1, "s": 0.25, "untouched": 0, "gaveUp": 0}
+  assert at.held_still(()) == {"times": 0, "s": 0, "untouched": 0, "gaveUp": 0}
 
 
 def test_a_checks_row_and_a_jobs_row_say_how_often_the_trunk_was_held(monkeypatch):
@@ -518,11 +523,11 @@ def test_a_checks_row_and_a_jobs_row_say_how_often_the_trunk_was_held(monkeypatc
   monkeypatch.setattr(hc.at, "PressTouch", lambda body, model, data: (model, data))
 
   def attempt(task, skill, n, **kw):
-    list(skill(NS(presses=[{"s": 0.4, "touched": True}, {"s": 1.1, "touched": False}],
+    list(skill(NS(presses=[{"s": 0.4, "touched": True}, {"s": 1.1, "touched": False, "gaveUp": 1}],
                   step_hooks=watched, model="m", data="d")))
     return {"run": {}}
   monkeypatch.setattr(hc.at, "attempt", attempt)
-  assert hc.fly("door", 0)["trunkHeld"] == {"times": 2, "s": 1.5, "untouched": 1}
+  assert hc.fly("door", 0)["trunkHeld"] == {"times": 2, "s": 1.5, "untouched": 1, "gaveUp": 1}
   assert watched == [("m", "d")]
 
 

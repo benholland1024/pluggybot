@@ -486,11 +486,13 @@ class PressTouch:
 
 def held_still(presses) -> dict:
   """A row's count of `Body.presses`: how many times the trunk was held still
-  while a verb's hand pressed, for how many seconds in all, and in how many of
+  while a verb's hand pressed, for how many seconds in all, in how many of
   them that arm touched nothing (`PressTouch`; one it did not watch is not
-  counted)."""
+  counted), and how many moves gave their posture up for it
+  (`reach.PRESS_WAIT_S`)."""
   return {"times": len(presses), "s": round(sum(p["s"] for p in presses), 2),
-          "untouched": sum(p.get("touched") is False for p in presses)}
+          "untouched": sum(p.get("touched") is False for p in presses),
+          "gaveUp": sum(p.get("gaveUp", 0) for p in presses)}
 
 
 def own_word(said) -> dict:

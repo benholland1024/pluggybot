@@ -4324,6 +4324,8 @@ class Reach:
       # ...a posture it waits on held back by a press: given up (`PRESS_WAIT_S`)
       st["stillS"] = st.get("stillS", 0.0) + dt
       if st["stillS"] >= PRESS_WAIT_S - 1e-9:
+        if self._press_told is not None:
+          self._press_told["gaveUp"] = self._press_told.get("gaveUp", 0) + 1     # evidence (`on_press`)
         self._end(side, "out of reach", h, r)
         return self.cmd[side].stiffness
     # ⚠ A HAND HOLDS STILL WHILE ITS BODY TAKES A NEW POSTURE: carried on
