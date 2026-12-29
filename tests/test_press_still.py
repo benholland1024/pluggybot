@@ -194,6 +194,9 @@ def test_a_trunk_held_still_has_not_come_to_its_posture(reach, monkeypatch):
   assert reach.read(40.0, side="right") == 0.0 and not reach._ramps_done()
   reach.hold_posture(0.0, 0.0)
   assert reach.stand.settled and reach._ramps_done()
+  # ...nor with its waist alone held short of it, which `settled` never reads
+  reach.hold_posture(0.0, 0.0, 0.5)
+  assert reach.stand.settled and reach.pressing and not reach._ramps_done()
 
 
 def test_a_posture_that_has_come_is_not_trimmed_while_the_trunk_is_held_still(reach, monkeypatch):

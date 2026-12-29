@@ -4063,8 +4063,11 @@ class Reach:
     """Whether a hand at its pre-grasp waits for the body's ramps no more:
     they are in, or held back by what the OTHER hand is closed on (`pace`) --
     for as long as that hand pulls, a reach's whole 20 s if it does. ⚠ Never
-    held still for a hand that presses (`pressing`): the posture has not come."""
-    return self.stand.settled or (self.pace < 1.0 and not self.pressing)
+    held still for a hand that presses (`pressing`) with somewhere to go, its
+    waist alone too (`_ramps_going`): the posture has not come."""
+    if self.pressing and self._ramps_going():
+      return False
+    return self.stand.settled or self.pace < 1.0
 
   def _posture_held(self) -> bool:
     """Whether the body stands still in the posture it holds (`POSTURE_TOL`,
