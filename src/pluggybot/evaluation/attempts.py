@@ -546,6 +546,7 @@ def attempt_in(world: World, skill, n: int = 1, *, budget_s: float | None = None
     "run": {k: info[k] for k in ("commit", "dirty", "seed") if k in info} | {
       "budgetS": budget_s, "holdS": hold_s} | (
       {} if world.noise is None else {"noise": world.noise}),
+    **({} if body.floor_share is None else {"floorShare": body.floor_share}),
   }
 
 

@@ -1438,6 +1438,11 @@ class HumanoidBody(Body):
   def lifts_kept(self) -> list[dict]:
     return [dict(k) for k in self.mission.lifts_kept]
 
+  @property
+  def floor_share(self) -> dict | None:
+    share = self.mission.floor_share
+    return None if share is None else share.mark()
+
   def stop_hand(self, side) -> bool:
     # ⚠ only a hand of the standing body's: waiting out a get-up, the reach a
     # fall let go of still says its hand moves, and stopping that used up a
@@ -2576,10 +2581,13 @@ class HumanoidBody(Body):
     in the frame the belief leaves (#801), gone; and with no LIDAR the
     building's axes its walls taught (#837), and at a true death
     (`new_robot`) the gyro's offset and scale they learnt too (a station's
-    fix keeps both: `_fix_at`)."""
+    fix keeps both: `_fix_at`) and its camera's share off the floor
+    (`FloorShare`: the camera's, not the place's, so a stand-up keeps it)."""
     m = self.mission
     if m.walls is not None:
       m.walls.forget(parts=new_robot)
+    if m.floor_share is not None and new_robot:
+      m.floor_share.forget()
     m.drop_aside()
     m.forget_map()
     m.places.forget()

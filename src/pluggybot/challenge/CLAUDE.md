@@ -70,6 +70,11 @@ reference is `evaluation/CLAUDE.md`'s.
   AFTER ITS ONE `face` (`SQUARED`, #837: `face` closes on the pelvis, the feet
   3-12 deg right), three turns at most, ⚠ by job, never in `APPROACH` nor in
   the verb (every `face` squared cost the far shelf 10 of its 17 by camera).
+  ⚠ A LOOK THAT MISSES IS TAKEN AGAIN THE WAY ITS OWN PLACE NEEDS, only after
+  the miss and by job (#837; SimNotes, "A look that misses is taken again"):
+  the walk to a table steps ahead (`TABLE_APPROACH`, four jobs' text), the
+  pass's cup is lined up to again (`PASS_CUP_UNREAD`), the shop's candle steps
+  back (`STOCK_UNREAD`, whose text fills the language's 3,000 characters).
   OFFERED: the drawer, the door and the
   chest, 16 minutes each (3x the slowest pass, 313 s), each paying 90 (Ben's
   call); and the cube on the table's terms since #560 (9 minutes,
@@ -240,7 +245,12 @@ reference is `evaluation/CLAUDE.md`'s.
   looks again (aimed at the look from before the turn, the grip landed 1.8 cm
   along the fork and 2.6 across, and 11 of 18 such forks were lost; nothing the
   robot reads says the pre-pose's turn), and `near`'s three missed looks turn
-  `SHELF_NEAR_TURN` toward it and look again, ⚠ the fork's put-down steps
+  `SHELF_NEAR_TURN` toward it and look again, ⚠ the shelf's own `near`
+  (`SHELF_NEAR`) turns before its third look by what the feet are off the
+  heading `face` was given, never a step ahead (that moved the piece further
+  out of the picture), and squares feet a stopped last step left over 0.2 rad
+  off the heading it stood at for the look that read (to `face`'s own, it turned
+  the piece back out; #837), ⚠ the fork's put-down steps
   sideways first where its aim reads further left than `SHELF_FORK_PUT` (0.17
   m, the pass's too since the loop of 11-30: aimed 0.17-0.18 m and unstepped,
   18 of 83 failed, its pull down out of reach or the stance turning under it),

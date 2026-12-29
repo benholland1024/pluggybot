@@ -568,7 +568,10 @@ TABLE_STANCES = '''def lay_place():
 #: look that misses steps the way its tag most likely went -- a frame or a
 #: candle at the cart to its left: uncarried, a step right to its mark there
 #: goes 0.1-1.3 times its ask (a candle's 10 cm, 15-17), and every candle its
-#: look missed stood 0.27-0.80 m left, where a search right lost it; ⚠ at a label
+#: look missed stood 0.27-0.80 m left, where a search right lost it (⚠ this
+#: text alone: the check's shelf flight walks in by the reference's,
+#: `walk_in`, whose candle's search steps back, `solutions.STOCK_UNREAD`, and
+#: its table flight by one that steps ahead for the card); ⚠ at a label
 #: `near` steps no step back, and ahead only past 5 cm, half of it (carried,
 #: back steps of 3-5 cm read 'too short' and fell; one ahead of 4 cm went 8);
 #: at the cart 0.6 of a step ahead (one went 1.4 times its ask and lost the

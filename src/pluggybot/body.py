@@ -1001,6 +1001,15 @@ class Body(abc.ABC):
     is told it. None, on a body with no lift."""
     return []
 
+  @property
+  def floor_share(self) -> dict | None:
+    """What its depth camera reads long or short by its own floor (#837;
+    `humanoid.mission.FloorShare`): the `share` kept, the `frames` that
+    taught it, those it was `used` in, and the `points` at its knees' height
+    it took out of what its memories read. For a flight's row (`floorShare`);
+    no robot is told it. None where the body has no such rule on."""
+    return None
+
   @abc.abstractmethod
   def stop_hand(self, side: str) -> bool:
     """A hand's move stopped now and held where it is, as its own stops
