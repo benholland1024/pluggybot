@@ -47,6 +47,21 @@ def test_a_back_off_whose_legs_count_no_move_is_ordered_faster_for_its_time():
   assert set(m.back(0.1)) == {0.5}
 
 
+def test_a_back_off_is_ordered_faster_twice_at_most():
+  """...or a body held by what stands behind it is pushed at it harder for as
+  long as the stop holds. The next back-off has its own two."""
+  m = Backing()
+  m.back(2 * (1.5 + 0.8))
+  assert m.orders.count(0.5) * DT == pytest.approx(1.6, abs=0.02)
+  kept = json.loads(json.dumps(m.backing.kept_state()))
+  assert set(m.back(10.0)) == {0.3}, "spent: today's order for the rest of it"
+  m.backing.restore_kept(kept)
+  m.backing.last_t = m.data.time - DT
+  assert set(m.back(3.0)) == {0.3}, "...across a restart too"
+  m.data.time += 0.2                    # another order between: a new back-off
+  assert 0.5 in m.back(1.6)
+
+
 def test_a_back_off_that_moves_keeps_its_order():
   m = Backing()
   assert set(m.back(5.0, v=0.3)) == {0.3}

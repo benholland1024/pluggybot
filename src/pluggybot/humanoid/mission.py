@@ -426,6 +426,9 @@ WALLS_TOLD_RAD = math.radians(1.0)
 #: least. ⚠ Never a stand first: let stand, the body leant 5 cm toward the wall.
 BACK_STUCK_S, BACK_STUCK_M, BACK_MARK_S = 1.5, 0.03, 0.1
 BACK_FREE_V = 0.5
+#: ...`BACK_TRIES` times in one back-off at most, then the stop's own order for
+#: the rest of it: what two tries did not free, a third is not asked to.
+BACK_TRIES = 2
 #: ...counted on through another order's `BACK_GAP_S`, s, at most: the stop
 #: fires again up to 16 ms late on the LIDAR's scans (the clock's rounding),
 #: which frees nothing. A camera frame's 0.2 s of it does, and begins again.
@@ -491,6 +494,8 @@ class BackOff:
     #: Its last step's time, and until when it backs at `BACK_FREE_V`, sim s.
     self.last_t: float | None = None
     self.free_until: float | None = None
+    #: How many times this back-off was ordered faster (`BACK_TRIES`).
+    self.tries = 0
 
   def speed(self, t: float, dt: float, at, v: float) -> float:
     if self.last_t is None or not 0.0 < t - self.last_t < BACK_GAP_S + dt / 2:
@@ -500,6 +505,8 @@ class BackOff:
       if t < self.free_until - dt / 2:
         return BACK_FREE_V
       self.free_until = None
+    if self.tries >= BACK_TRIES:
+      return v
     if self.marks and t - self.marks[-1][0] < BACK_MARK_S - dt / 2:
       return v
     self.marks.append((t, float(at[0]), float(at[1])))
@@ -507,17 +514,18 @@ class BackOff:
     if len(self.marks) < self.marks.maxlen or math.hypot(x1 - x0, y1 - y0) >= BACK_STUCK_M:
       return v
     self.marks.clear()
-    self.free_until = t + BACKOFF_TIME
+    self.free_until, self.tries = t + BACKOFF_TIME, self.tries + 1
     return BACK_FREE_V
 
   def kept_state(self) -> dict:
-    return {"marks": [list(m) for m in self.marks], "last": self.last_t, "free": self.free_until}
+    return {"marks": [list(m) for m in self.marks], "last": self.last_t, "free": self.free_until,
+            "tries": self.tries}
 
   def restore_kept(self, state: dict | None) -> None:
     self.forget()                    # ...a save from before it: afresh
     if state is not None:
       self.marks.extend(tuple(m) for m in state["marks"])
-      self.last_t, self.free_until = state["last"], state["free"]
+      self.last_t, self.free_until, self.tries = state["last"], state["free"], state["tries"]
 
 
 class HumanoidStepper:

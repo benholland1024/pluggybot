@@ -18802,7 +18802,8 @@ cm; a stand of 1 s first leant it 5 cm TOWARD the wall and got going 2 s later.
 
 What is true now (`mission.BackOff`): a back-off whose legs counted under 3 cm
 over its last 1.5 s is ordered at 0.5 m/s for the next 0.8 s, then counted
-afresh. In the stand the belief moved 1.2 cm at most in any 1.5 s; backing on a
+afresh, twice in one back-off at most (`BACK_TRIES`; one try freed the stand):
+after that the order stays 0.3 m/s for the rest of it. In the stand the belief moved 1.2 cm at most in any 1.5 s; backing on a
 bare floor covers 26 cm at least. The count is the legs' alone (the odometry
 less its corrections), so a tag's fix is no movement; a fall, a warp or another
 order's 0.03 s begins it again, and a restart carries it. The faster order goes
