@@ -1495,9 +1495,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.stand.last_action[:] = 0.0
     self.stand.posture[:] = 0.0
     self.stand.ask(0.0, 0.0)
-    grippers, halves = self.reach.grippers, self.reach.halves
+    grippers, halves, outs = self.reach.grippers, self.reach.halves, self.reach.full_outs
     self.reach = Reach(self.model, self.data, self.stand, prefix=self.handle.prefix, key=key)
-    self.reach.halves = halves
+    self.reach.halves, self.reach.full_outs = halves, outs
     self.reach.trunk_view = self.trunk_seen
     self._wire_draw()
     self.reach.grippers.update(grippers)
@@ -2191,7 +2191,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     was = getattr(self, "reach", None)
     self.reach = Reach(model, data, self.stand, prefix=handle.prefix, key=key)
     if was is not None:
-      self.reach.halves = was.halves
+      self.reach.halves, self.reach.full_outs = was.halves, was.full_outs
     # ...a procedure's posture judges its trunk against what it saw (#763)
     self.reach.trunk_view = self.trunk_seen
     self._wire_draw()

@@ -415,7 +415,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "beliefM": round(math.hypot(x - tx, y - ty), 3), "beliefDeg": off_deg,
            "steps": run["steps"], "where": run["where"], "verbs": said.verbs,
            "touches": said.touches, "touchesMore": said.more, "commit": flown,
-           "sensors": sensors, "head": head, "halfTurns": body.half_turns,
+           "sensors": sensors, "head": head, "halfTurns": body.half_turns, "fullOuts": body.full_outs,
            **({"liftsKept": body.lifts_kept} if body.lifts_kept else {}),
            **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()})}
     if WALKER:

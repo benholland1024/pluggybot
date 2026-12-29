@@ -277,16 +277,19 @@ def test_a_checks_row_carries_each_hand_a_walk_kept_and_only_then(monkeypatch):
 
 def test_a_checks_row_carries_the_half_turns_its_hands_kept(monkeypatch):
   """...and `halfTurns` (#837; `Body.half_turns`), read as its run ends: null,
-  a reading of the half turn a hand keeps would count no check that used it."""
+  a reading of the half turn a hand keeps would count no check that used it.
+  `fullOuts` (`Body.full_outs`) likewise."""
   monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
 
   def skill(job, out, k):
     def routine(body):
       yield body.STILL
       monkeypatch.setattr(type(body), "half_turns", {"kept": 1})
+      monkeypatch.setattr(type(body), "full_outs", {"ways": 2})
     return routine
   monkeypatch.setattr(hc, "skill", skill)
-  assert hc.fly("place", 0)["halfTurns"] == {"kept": 1}
+  row = hc.fly("place", 0)
+  assert row["halfTurns"] == {"kept": 1} and row["fullOuts"] == {"ways": 2}
 
 
 def test_a_check_is_judged_as_measured_and_shown_rounded():

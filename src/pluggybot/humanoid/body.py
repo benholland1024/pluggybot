@@ -1542,6 +1542,13 @@ class HumanoidBody(Body):
   def half_turns(self) -> dict[str, int]:
     return dict(self.reach.halves)
 
+  @property
+  def full_outs(self) -> dict:
+    outs = self.reach.full_outs
+    most = max(outs["mostNm"], *(v or 0.0 for v in outs["now"].values()))
+    return {"ways": outs["ways"], "mostNm": round(most, 1),
+            "stops": [dict(s) for s in outs["stops"]]}
+
   def grip_gap(self, side) -> float:
     return self.reach.grippers[side].read()[0]
 
