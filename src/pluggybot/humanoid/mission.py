@@ -37,6 +37,7 @@ the odometry keeps its height and finds its planted foot on the map
 """
 
 from collections import deque
+import dataclasses
 import math
 from typing import Iterable
 
@@ -597,6 +598,8 @@ class FloorShare:
     return {"share": self.share, "n": self.n, "used": self.used, "taken": self.taken}
 
   def restore_kept(self, state: dict | None) -> None:
+    """As it was kept: `learn` holds each frame within `SHARE_MAX`, so no save
+    of this rule holds a share past it, and none is held again here."""
     self.forget()
     if state is not None:
       self.share, self.n = float(state["share"]), int(state["n"])
@@ -731,6 +734,10 @@ class ArmsMemory(KneeMemory):
     self.pts, self.t = np.zeros((0, 3)), np.zeros(0)
 
   def _in_cells(self, q: np.ndarray, pose) -> np.ndarray:
+    # ...one further off says nothing of how high they stand here
+    q = q[np.hypot(q[:, 0], q[:, 1]) <= KNEE_M]
+    if not len(q):
+      return np.zeros(len(self.pts), dtype=bool)
     return super()._in_cells(q, pose) & (self.pts[:, 2] <= float(q[:, 2].max()) + ARMS_VOX_M)
 
   def fold(self, points: np.ndarray, t: float, pose, corrected, facing: float = 0.0,
@@ -945,7 +952,7 @@ class FloorMemory:
   (`seen_columns`; past `KNEE_M` only at its `FLOOR_RING_LOW` lowest in
   view) -- a cell that holds a met word, counting or not, only
   from `LOW_MIN_Z` to `KNEE_Z` within `KNEE_M`: seen only higher, or from
-  further, it stays met at its own age; and one whose met word counts not
+  further, it stays met at its own age; and one whose met word counts, not
   where that frame holds a point in doubt in its place (`_cells_round`,
   `FloorShare`: within `KNEE_M` no such point is met, nor takes a free word) -- and when (`t`); none older than it counts
   (`FLOOR_FREE_S`, free, or met and known low from its flag's time; `KNEE_S`
@@ -2172,6 +2179,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.knee.fold(points, t, self.pose, self.odo.corrected, facing=facing, doubt=doubt)
       self.swing.fold(points, t, self.pose, self.odo.corrected, facing=facing, doubt=doubt)
       self.seen_floor.fold(self.look_picture, t, self.pose, self.odo.corrected, doubt=doubt)
+    # ...one in doubt is nothing in its way: no memory stops the walk at it,
+    # so the look must ask the floor beyond it (`unseen_along`)
+    if doubt is not None:
+      self.look_picture = dataclasses.replace(self.look_picture, points=points[~doubt])
     self._camera_over(t)
     ox, oy = self.head_origin()
     q = frame.peers[:, :2] - (ox, oy) if len(frame.peers) else np.zeros((0, 2))

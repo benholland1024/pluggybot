@@ -3,6 +3,7 @@ its memories then take for a thing (#837, `mission.FloorShare`; docs/SimNotes.md
 "The floor read as a thing in the way"): each part of the rule by a direct
 call, or on a body stood on a bare floor that looks where it stands."""
 
+import dataclasses
 import json
 
 import mujoco
@@ -134,11 +135,49 @@ def test_a_looks_picture_is_read_with_the_share_out(monkeypatch):
   """What a step's look reads its way off (`_unseen`)."""
   mi = _body("flat-").mission
   mi.floor_share.share, mi.floor_share.n = -0.02, 10
+  told = []
+  for m in (mi.knee, mi.swing, mi.seen_floor):
+    monkeypatch.setattr(m, "fold", lambda p, *a, doubt=None, **kw: told.append(doubt))
   frames, cloud = [], mi._levelled
   monkeypatch.setattr(mi, "_levelled", lambda f, *a, **kw: frames.append(cloud(f, *a, **kw)) or frames[-1])
   mi._camera_look()
   assert np.allclose(mi.look_picture.z, frames[-1].z / (1.0 + mi.floor_share.out), equal_nan=True)
   assert not np.allclose(mi.look_picture.z, frames[-1].z, equal_nan=True)
+  # ...and its three memories are told which of its points are in doubt
+  assert len(told) == 3 and all(d is told[0] and d.any() for d in told)
+  assert len(mi.look_picture.points) == (~told[0]).sum()
+
+
+def test_a_look_asks_the_floor_beyond_a_point_in_doubt(monkeypatch):
+  """No memory stops the walk at such a point: taken for the thing it would
+  stop at, it let a step go over floor the look had not seen."""
+  b = _body("flat-")
+  mi = b.mission
+  taken = mi._levelled
+
+  def holed(f, *a, **kw):
+    out = taken(f, *a, **kw)
+    pts, r = out.points, np.hypot(out.points[:, 0], out.points[:, 1])
+    gone = r > 1.0
+    z = out.z.copy()
+    rows, cols = np.nonzero(~np.isnan(z))
+    z[rows[gone], cols[gone]] = np.nan
+    return dataclasses.replace(out, z=z, points=pts[~gone])
+
+  monkeypatch.setattr(mi, "_levelled", holed)
+  monkeypatch.setattr(mi, "_floor_out", lambda p, z, level: (
+    np.vstack([p * (1.0, 1.0, 0.0), [[0.9, 0.0, 0.09]]]), z, np.arange(len(p) + 1) == len(p)))
+  mi._camera_look()
+  assert b._unseen(1.0, 0.0, 1.3) is not None
+
+
+def test_bare_floor_at_a_short_camera_is_no_way_unseen():
+  b = _body("datasheet-")
+  mi = b.mission
+  mi.floor_share.share, mi.floor_share.n = -0.015, M.SHARE_FRAMES
+  for _ in range(40):
+    mi._camera_look()
+    assert b._unseen(1.0, 0.0, 1.2) is None
 
 
 @pytest.mark.parametrize("preset", ["noise", "flat-"])
@@ -266,7 +305,7 @@ def test_a_point_in_doubt_makes_no_mark_and_takes_none_away():
   assert _word(m, 1.0) == "free" and m.over(0.9, 1.1) == (0, 0, 0)
 
 
-@pytest.mark.parametrize("x, word", [(1.485, "free"), (1.515, "none"), (1.53, "none")])
+@pytest.mark.parametrize("x, word", [(1.485, "free"), (1.505, "free"), (1.515, "none"), (1.53, "none")])
 def test_past_the_knees_reach_the_floors_own_rule_stands_with_no_ring_between(x, word):
   """By the cell's centre: a point in doubt past `KNEE_M` takes its cell's
   free word, one within it leaves it."""
@@ -275,6 +314,14 @@ def test_past_the_knees_reach_the_floors_own_rule_stands_with_no_ring_between(x,
   assert _word(m, x) == "free"
   m.fold(_made(np.array([[x, 0.0, 0.10]])), 1.0)
   assert _word(m, x) == word
+
+
+def test_a_point_in_doubt_far_off_spares_nothing_higher_near():
+  m = _Memories()
+  m.arms.fold(np.array([[1.0, 0.0, 0.10], [1.0, 0.0, 0.20]]), 0.0, (0.0, 0.0, 0.0), np.zeros(3))
+  p, doubt, _ = _made(np.array([[1.0, 0.0, 0.09], [2.8, 0.0, 0.20]]))
+  m.arms.fold(p, 1.0, (0.0, 0.0, 0.0), np.zeros(3), doubt=doubt)
+  assert m.arms.pts[:, 2] == pytest.approx([0.10], abs=0.02)
 
 
 def test_a_point_in_doubt_keeps_nothing_that_stood_higher_in_the_arms_memory():

@@ -18971,7 +18971,8 @@ four lost flights tried, all but one, at a real table leg.
   marked by its clock when it is seen again from further (a box met at 0.75 m,
   three frames from 1.35 m): what was kept in the floor cell of a point in
   doubt, or in one of the eight round it, is not replaced. By the cell alone
-  half of those marks went.
+  half of those marks went. A step's look asks the floor beyond such a point,
+  for no memory stops the walk at it.
 - **The tilt sensor's own offset** (0.09 deg) moves the share by 0.0011.
 - **Beside the walls' bias** ("The D435's bias, learnt from the walls"): two
   estimates. A flat share moves a wall parallel to itself and turns nothing,
