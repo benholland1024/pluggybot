@@ -654,6 +654,8 @@ def _bare_reach():
   r._back = {s: 0.0 for s in hm.SIDES}
   # ...nor a hand tied to what a pull pulls (#763): its body's ramps whole
   r.tied, r.pace, r._com_was = {s: False for s in hm.SIDES}, 1.0, []
+  # ...nor its trunk held down
+  r.trunk_held, r._held_down, r._held_told, r.on_trunk_held = False, 0.0, None, None
   return r
 
 

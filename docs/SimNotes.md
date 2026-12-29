@@ -16952,6 +16952,55 @@ in the withdraw with it empty.
   back in being held with the rest while the hand's force eats the room (the
   49.3 s stand above).
 
+## A stand asked with the head under a shelf board
+
+In one flight of the shop's shelf job (`solve.py --feature shelf`, from the
+checkout, draw 31302) the robot bowed 0.95 rad, and the top of its head came to
+rest just under the shelf's second board. As its hand drew back it was told to
+stand. The standing policy is not told "stand": it is shown a posture that ramps
+there, 0.6 rad/s in pitch. The legs pushed the head up into the board at up to
+463 N, the trunk stayed at 53-54 deg, and the posture shown rose on without it.
+0.9 s later the two were 35 deg apart, which is the fall watch's line, and it
+was no false alarm: with the watch out of the way the head slid out, the body
+whipped up and went over.
+
+The ramps now wait for the trunk (`reach.TRUNK_HELD_RAD`, `Reach._take_pace`):
+while its pitch, by its IMU, is over 0.15 rad deeper than the pitch it is held
+at, they stand still. One flight a line, the same draw; its job fails in each,
+the frame dropped later on:
+
+| line | fall | the head presses until | the most force | upright at |
+|---|---|---|---|---|
+| none | 85.8 s | (falls) | 463 N | |
+| 0.20 rad | none | 87.4 s | 416 N | 88.5 s |
+| 0.15 rad | none | 88.3 s | 406 N | 89.6 s |
+| 0.12 rad | none | 89.3 s | 338 N | 90.6 s |
+
+- The line is bounded from below by the trunk's own lag: over 14 development
+  flights with a recorder that changes nothing, ten of the LIDAR robot's and
+  four of the camera robot's, the 11 that passed their job never lagged 0.10
+  rad, down to bows of 0.81 rad. The most in the others was 0.11.
+- ⚠ The wait lets go and takes hold again about every half second as the trunk
+  creeps up (six waits, 3.17 s in all), so its bound, `TRUNK_HELD_S`, adds up
+  over the whole rise. Begun again at each wait, it would never run out.
+- ⚠ A clock sized on the ramps' own time (2.2 s at most) stands still while
+  they do: a withdraw's wait for the stand, a look's for its bow, both of the
+  walk's hand-over's, a moved hand's for its posture. Before, the withdraw's 4 s
+  could end inside the rule's 10, and the next verb began with the head still
+  under the board. In the 0.15 rad flight above the withdraw now has about 2.2
+  of its 4 s to spare; it had about 0.8. A hand-over's hold is left out of the
+  walk's or the step's own clocks too (`held_s`): counted, a drive read
+  "stalled" before its first stride. So that no such clock can stand still
+  longer than the 10 s, the rule acts only where it alone stops the ramps, not
+  where the balance of a hand closed on something already has.
+- ⚠ A trunk that never comes free still falls. With the head kept from sliding
+  out by a spring of the instrument's, the robot stood pressed for the whole 10
+  s, its withdraw waiting with it; the ramps then ran on toward the stand, and
+  it fell 0.6 s later, still in the withdraw. By one flight.
+- ⚠ The head still presses on the board, at about 400 N for 3 s: nothing keeps
+  it from under the board in the first place. And while the ramps wait, a true
+  tip forward is read a little later, the pitch held staying deeper.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other

@@ -777,12 +777,18 @@ def compiled(job: str, k: int = 0) -> lang.Procedure:
 def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) -> dict:
   """`job`'s procedure flown once at its set-out `k` and graded: the
   attempt's row (`attempts.attempt`), the run's verbs beside it (`ran`:
-  each verb, whether it was ok and why it stopped). The set-out draws its
-  own noise, or `noise`'s (`attempts.builder`)."""
+  each verb, whether it was ok and why it stopped), and how often its posture
+  waited for a trunk held down (`trunkWaited`, `attempts.trunk_waited`). The
+  set-out draws its own noise, or `noise`'s (`attempts.builder`)."""
   f = facts()
   out: dict = {}
+  run = ep.procedure_skill(compiled(job, k), f, out)
+
+  def flown(body):
+    out["trunkWaits"] = body.trunk_waits
+    return (yield from run(body))
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
-                   ep.procedure_skill(compiled(job, k), f, out), 1,
+                   flown, 1,
                    info={"process": "hand-written", "skill": job, **(info or {})},
                    build=at.builder(noise))
   ran = out.get("ran") or {}
@@ -790,6 +796,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
                 "steps": [{k_: s.get(k_) for k_ in ("verb", "ok", "why", "reason", "moved",
                                                     "force")
                            if s.get(k_) is not None} for s in ran.get("steps", [])]}
+  row["trunkWaited"] = at.trunk_waited(out.get("trunkWaits", ()))
   return row
 
 

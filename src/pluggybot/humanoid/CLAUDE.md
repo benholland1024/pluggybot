@@ -362,6 +362,21 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   is tied (`_ramps_done`): they may be held for as long as it pulls. ⚠ Not an
   open hand's pull, a carry, a withdraw (#818's falls, the hand empty), nor the
   loop's own pulls (a charge's, a walk's lift).
+- ⚠ A body coming up waits for a trunk something holds down
+  (`reach.TRUNK_HELD_RAD`, 0.15 rad, `Reach.trunk_held`; "A stand asked with the
+  head under a shelf board"): while its trunk's pitch, by its IMU, is that much
+  deeper than the pitch it is held at, all three ramps stand still; ramped on,
+  the robot fell. ⚠ `TRUNK_HELD_S` (10 s) at most, added up over one rise, then
+  they run until they are in. ⚠ A CLOCK SIZED ON THE RAMPS' OWN TIME STANDS
+  STILL WHILE `trunk_held`: a withdraw's wait and both of the walk's hand-over's
+  (`STAND_BACK_S`), a look's (`GAZE_WAIT_S`), a carried or pulled hand's
+  (`POSTURE_WAIT_S`); each still has its own bound after it, and only a step
+  aside waits with none. A hand-over's hold goes into `held_s`, which a walk's
+  and a step's own clocks leave out. ⚠ So the rule acts only where it alone stops the ramps:
+  where the balance (#763) has them at 0 it neither counts nor says
+  `trunk_held`, or those clocks could stand still past the 10 s. ⚠ Never on the
+  way down. ⚠ A hand at its pre-grasp waits it out (`_ramps_done`), as it does
+  not #763's. ⚠ It does not free the head. Rows count it (`trunkWaited`).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans
