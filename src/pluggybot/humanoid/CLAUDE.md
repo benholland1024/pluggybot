@@ -433,7 +433,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   of reach where the body stands on its toes (`reach.TOES_ROOM_M`, 4.5 cm to its
   soles' nearest edge for 0.1 s running, `Reach._on_toes`; "An empty hand far out, over
   the toes"), the body kept in the posture it has got to: moved on, the next
-  posture tipped it over. ⚠ Never a hand on its way back in (`_inward`: decided
+  posture tipped it over. ⚠ Under a press it stays pressed where the thing holds
+  it, its commands where they stand and its trim stopped until the press is
+  over (`stayed`): trimmed on, it wound to its limit against a stiff thing and
+  went over (a bench). ⚠ Never a hand on its way back in (`_inward`: decided
   once a leg as it begins, never off what is left of it; a path by its end; a
   pull only while the hand is no further out than it began), one
   that holds something, nor the loop's own moves; one straight up it ends. ⚠ Told

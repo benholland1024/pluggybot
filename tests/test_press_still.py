@@ -750,6 +750,30 @@ def test_the_trim_stands_for_the_rest_of_a_press_whose_hold_a_move_ended_in(reac
   assert not reach.stayed
 
 
+def test_a_press_over_leaves_a_body_asked_to_stay_where_it_has_got_to(reach, move, monkeypatch):
+  """Coming up out of a bow, its trunk held down short of the posture it
+  stayed in: the press over, the trim pushed up to its limit (the join's
+  review). One within `POSTURE_TOL` of it keeps the posture it stayed in."""
+  monkeypatch.setattr(reach, "trim", np.zeros(2))
+  for off in (0.2, 0.01):
+    move.begin()
+    reach.hold_posture(0.0, 0.0)
+    reach.stand.posture[:] = (-0.05, 0.3)
+    reach.trim[:] = 0.0
+    body = np.array([-0.05, 0.3 + off, 0.0])
+    monkeypatch.setattr(reach, "posture_now", lambda b=body: b)
+    move(40.0, 0.5)
+    reach._end("left", "out of reach", np.zeros(3), np.eye(3))
+    assert reach.stayed and reach.posture[1] == pytest.approx(0.3)
+    reach.force["left"] = np.zeros(3)
+    for _ in range(round(2.0 / DT)):
+      reach._update(DT)
+      reach.stand.posture = reach.stand.goal.copy()
+    assert not reach.stayed
+    assert reach.posture[1] == pytest.approx(body[1] if off > 0.1 else 0.3)
+    assert abs(reach.trim[1]) < 0.03
+
+
 def test_the_bound_is_for_a_posture_the_move_asked_that_has_not_come(reach, move, monkeypatch):
   """Never a move that asked none, whose arm goes on alone, nor one whose
   posture has come but for its last centimetre."""
@@ -1135,6 +1159,54 @@ def test_a_move_its_toes_end_under_a_press_holds_its_arm_as_read_and_its_body(re
       reach._update(DT)
       assert reach.q_cmd["left"] == pytest.approx(read, abs=1e-9)
   assert tuple(reach.posture) == body
+
+
+def _in_and_short(reach, monkeypatch, off=0.1):
+  """The ramps in, the body read `off` rad short of its posture."""
+  reach.trim[:] = 0.0
+  reach.stand.goal = np.array(reach.posture[:2])
+  reach.stand.posture = np.array(reach.posture[:2])
+  body = np.array(reach.posture) - (0.0, off, 0.0)
+  monkeypatch.setattr(reach, "posture_now", lambda: body)
+
+
+def test_a_body_its_toes_stopped_short_under_a_press_is_not_trimmed_on_into_it(reach, move, toes, monkeypatch):
+  """Its ramps in, nothing was asked it, and the trim wound up to its limit
+  against what the hand pressed: a bench's body went over backward (#837). It
+  goes on once the press is over; and a stop that is no toes end asks
+  nothing, as before (`halt`, `_end` alone)."""
+  _in_and_short(reach, monkeypatch)
+  move(40.0, DT)
+  told = reach._press_told
+  assert reach.report["left"]["toes"] and reach.stayed and "stilled" not in reach.report["left"]
+  assert toes[0]["press"] == [40.0, True, 0.0, 0.1]
+  asked, trim = reach.stand.goal.copy(), reach.trim.copy()
+
+  def on(n, s):
+    reach.force["left"] = np.array([0.0, 0.0, n])
+    for _ in range(round(s / DT)):
+      reach._update(DT)
+  on(40.0, 1.0)
+  assert (reach.stand.goal == asked).all() and (reach.trim == trim).all()
+  assert at.held_still([told])["short"] == [1, pytest.approx(abs(trim[1]), abs=1e-3)]
+  on(0.0, 1.0)
+  assert not reach.stayed and not reach.pressing
+
+
+@pytest.mark.parametrize("stop", ("halt", "end"))
+def test_a_stop_that_is_no_toes_end_leaves_a_posture_that_is_in_to_its_trim(reach, move, monkeypatch, stop):
+  """...and a row says how far the trim then wound (`trunkHeld`'s `short`)."""
+  monkeypatch.setattr(reach, "trim", np.zeros(2))
+  move(40.0, 0.5)
+  _in_and_short(reach, monkeypatch)
+  asked = tuple(reach.posture)
+  reach.halt("left", "x") if stop == "halt" else reach._end("left", "out of reach", np.zeros(3), np.eye(3))
+  assert reach.pressing and not reach.stayed and tuple(reach.posture) == asked
+  for _ in range(round(1.0 / DT)):
+    reach._update(DT)
+    reach.stand.posture = reach.stand.goal.copy()
+  assert reach.trim[1] > 0.05
+  assert at.held_still([reach._press_told])["short"] == [1, pytest.approx(reach.trim[1], abs=2e-3)]
 
 
 def test_a_move_due_to_end_by_its_toes_and_by_the_bound_is_its_toes(reach, move, toes, monkeypatch):

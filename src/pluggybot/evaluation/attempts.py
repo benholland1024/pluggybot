@@ -493,20 +493,25 @@ def held_still(presses) -> dict:
   or not the trunk had somewhere to go (`pressS`) -- and, each only where it
   is not none, the reaches that bound stopped (`reachGaveUp`), and those held
   as long that it leaves alone: by their own hand's press on its way out
-  (`reachOut`), by the other hand's alone (`reachOther`)."""
+  (`reachOut`), by the other hand's alone (`reachOther`); and the moves over
+  under a press with their ramps in and the body short of its posture
+  (`short`), with the most its pitch trim stood at under one after, rad."""
   held = [p for p in presses if p["s"] > 0.0]
+  short = [p for p in presses if p.get("short")]
   return {"times": len(held), "s": round(sum(p["s"] for p in held), 2),
           "untouched": sum(p.get("touched") is False for p in held),
           "gaveUp": sum(p.get("gaveUp", 0) for p in held),
           "pressS": round(sum(p["pressS"] for p in presses), 2),
           **{k: n for k in ("reachGaveUp", "reachOut", "reachOther")
-             if (n := sum(p.get(k, 0) for p in held))}}
+             if (n := sum(p.get(k, 0) for p in held))},
+          **({"short": [sum(p["short"] for p in short), max(p.get("trim", 0.0) for p in short)]} if short else {})}
 
 
 def trunk_waited(waits) -> dict:
   """A row's count of `Body.trunk_waits`: how many times the posture stood
   still for a trunk held down, for how many seconds in all, the most in one
-  rise, and each time as [when it began, how long], sim s."""
+  rise, and each time as [when it began, how long], sim s. Ticks a press
+  holds the trunk still (`trunkHeld`) are none of it: one splits a wait."""
   return {"times": len(waits), "s": round(sum(w["s"] for w in waits), 2),
           "rise": max((w["rise"] for w in waits), default=0.0),
           "at": [[w["t"], w["s"]] for w in waits]}
@@ -514,9 +519,11 @@ def trunk_waited(waits) -> dict:
 
 def toes_stopped(stops) -> dict:
   """What a row says of `Body.toe_stops`: `toesStopped`, each stop as [sim
-  s, side, "carry" or "pull", room, m, how far out the hand was, m] -- and
-  nothing at all where there was none."""
-  return {"toesStopped": [[s["t"], s["side"], s["move"], s["room"], s["out"]]
+  s, side, "carry" or "pull", room, m, how far out the hand was, m, and,
+  under a press, [what that hand read, N, whether the ramps were in, how
+  short the body was of its height, m, and its pitch, rad]] -- and nothing at
+  all where there was none."""
+  return {"toesStopped": [[s["t"], s["side"], s["move"], s["room"], s["out"], *([s["press"]] if "press" in s else [])]
                           for s in stops]} if stops else {}
 
 

@@ -2765,6 +2765,10 @@ class Reach:
     if max(self._press_over.values()) >= PRESS_STILL_S - 1e-9:
       self.pressing = True
     elif self._press_under >= PRESS_OVER_S - 1e-9:
+      if self.stayed:
+        # ...a body asked to stay is held where it has got to: a trunk held
+        # down short of the posture was trimmed up to `TRIM_MAX` once let go
+        self.hold_posture(*self._in_or_got_to())
       self.pressing, self._press_told, self.stayed = False, None, False
 
   def _tell_press(self, dt: float) -> None:
@@ -2784,6 +2788,8 @@ class Reach:
       told.update(here)
       told.pop("touched", None)                      # (`attempts.PressTouch`: of the hold)
     told["pressS"] = round(told["pressS"] + dt, 3)
+    if "short" in told:
+      told["trim"] = max(told.get("trim", 0.0), round(abs(float(self.trim[1])), 3))
     if going:
       told["n"], told["s"] = max(told["n"], n), round(told["s"] + dt, 3)
 
@@ -2974,8 +2980,12 @@ class Reach:
 
   def _toes_ended(self, side: str, h: np.ndarray, r: np.ndarray) -> bool:
     """A move whose body has stood on its toes for `MEAN_S` (`_on_toes`)
-    ended there, out of reach, the body kept in the posture it has got to:
-    whether it was. Told (`on_toe_stop`), and its report says so (`toes`): no
+    ended there, out of reach, the body kept in the posture it has got to --
+    under a press (`pressing`) where its commands stand, pressed where the
+    thing holds it, its trim stopped for the rest of the press (`stayed`):
+    whether it was. Told (`on_toe_stop`, a press on with what it read, N,
+    whether the ramps were in and how short the body was of its height, m, and
+    its pitch, rad), and its report says so (`toes`): no
     load, trunk or other hand the move met on its way ended it, so none is in
     its words -- but a posture its trunk was held back from (`stilled`)."""
     st = self.pulls[side]
@@ -2985,7 +2995,10 @@ class Reach:
     if self.on_toe_stop is not None:
       self.on_toe_stop({"t": round(float(self.d.time), 3), "side": side,
                         "move": "carry" if st.get("pull") is None else "pull",
-                        "room": round(room, 4), "out": round(math.hypot(*h[:2]), 4)})
+                        "room": round(room, 4), "out": round(math.hypot(*h[:2]), 4),
+                        **({"press": [round(float(np.linalg.norm(self.force[side])), 1), not self._ramps_going(),
+                                      *(round(float(v), 3) for v in (self.posture - self.posture_now())[:2])]}
+                           if self.pressing else {})})
     st.pop("loaded", None)
     st.pop("trunk", None)
     # ...ended before the body is held: `_stay` first, a trunk held still for a
@@ -2993,6 +3006,10 @@ class Reach:
     # for its hand's place, never held as read (`_hold_as_read`)
     self._end(side, "out of reach", h, r)
     self._stay()
+    # ...its ramps in or not: a body held short by what the hand presses is
+    # not trimmed on into it -- wound to its limit against a stiff thing, the
+    # trim pushed the body over backward (a bench, #837)
+    self.stayed = self.pressing
     self.report[side]["toes"] = True
     return True
 
@@ -4650,6 +4667,10 @@ class Reach:
     # of one that does is held as read
     stays = bool(st.get("verb") and st.get("pull") is None and self.pressing and self._ramps_going())
     pressed = stays and self._press_own[side] is not None
+    if (st.get("verb") and self.pressing and not self._ramps_going() and self._press_told is not None
+        and (np.abs(self.posture_now() - self.posture) > POSTURE_TOL).any()):
+      # ...evidence (`on_press`): over with its body in by its ramps and short by its senses
+      self._press_told["short"] = self._press_told.get("short", 0) + 1
     if st.get("backing") and st.get("pull") is None and not (self.pressing and not self._ramps_going()):
       # ...a carry's body backing off a posture given up held where it has got
       # to, as its back-off holds it (`_held`, #699): left going, it walked all

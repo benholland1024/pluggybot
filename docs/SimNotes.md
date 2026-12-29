@@ -19152,4 +19152,15 @@ press inside one wait makes it two `times`. The clocks that stand still for a
 held trunk run under a press, as they did. ⚠ Read in the code, not measured: a
 body held as a press or a toes end stops a move is asked the posture its legs
 were SHOWN, not the deeper one a board has its trunk in, so its legs may go on
-pushing up a little.
+pushing up a little while the hand presses. The press over, it is held where it
+has got to: before, its trim wound up to its limit (0.15 rad) under the board (readings faked).
+
+**A toes end under a press, the ramps in, the body short.** The press rule
+stills only ramps, so nothing stopped the trim there. On a bench (the arms'
+loop and the standing policy, a thing met as the ramps came in 0.45 m ahead of
+the torso and fixed to it, its push capped at 150 N, one start, no noise) the
+trim wound up against it: a thing of 2000 N/m took 150 N and put the body over
+backward in both bows tried, one of 800 N/m took 43-51 N and it stood. With the
+trim stopped it stood on both, at 22-46 N. So a toes end stops it for the rest
+of the press; every other stop under a press is as it was, no flight having
+shown it do harm, and a row counts them (`trunkHeld`'s `short`).
