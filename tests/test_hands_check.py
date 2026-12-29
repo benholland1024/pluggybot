@@ -275,6 +275,20 @@ def test_a_checks_row_carries_each_hand_a_walk_kept_and_only_then(monkeypatch):
     assert hc.fly("place", 0).get("liftsKept") == (acts or None)
 
 
+def test_a_checks_row_carries_the_half_turns_its_hands_kept(monkeypatch):
+  """...and `halfTurns` (#837; `Body.half_turns`), read as its run ends: null,
+  a reading of the half turn a hand keeps would count no check that used it."""
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+
+  def skill(job, out, k):
+    def routine(body):
+      yield body.STILL
+      monkeypatch.setattr(type(body), "half_turns", {"kept": 1})
+    return routine
+  monkeypatch.setattr(hc, "skill", skill)
+  assert hc.fly("place", 0)["halfTurns"] == {"kept": 1}
+
+
 def test_a_check_is_judged_as_measured_and_shown_rounded():
   """Shown rounded, a number is judged as measured: a drawer 14.96 cm out
   is short of 15, though it shows as 0.150 (#525) -- and a cube under the
