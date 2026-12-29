@@ -1,0 +1,322 @@
+"""#837: a trunk on its way to a posture stands still while a hand a verb moves
+presses on something (`reach.PRESS_STILL_N`), and goes on once it does not.
+Walked on, six flights' pushes grew until the hand came free and the robot
+went over backward (SimNotes, "A trunk that stands still while a hand
+presses"). The hands' readings are faked throughout: the rule is what is
+pinned, the falls were flown."""
+
+import json
+from types import SimpleNamespace as NS
+
+import numpy as np
+import pytest
+
+from pluggybot.body import body_for
+from pluggybot.evaluation import attempts as at
+from pluggybot.humanoid import model as hm
+from pluggybot.humanoid import reach as rc
+
+from test_humanoid_body import _floor as _world
+from test_reach_swing import _floor
+
+DT = rc.EVERY_S
+TICKS = round(rc.PRESS_STILL_S / DT)
+
+
+@pytest.fixture(scope="module")
+def floor():
+  return _floor()
+
+
+@pytest.fixture
+def reach(floor, monkeypatch):
+  """The robot standing, asked a bow it is not in: `reach.put(phase, ...)`
+  sets a hand, `reach.read(n, ticks, side)` its reading for so many ticks of
+  the loop, and says the pace after them."""
+  monkeypatch.setattr(floor, "standing", True)
+  monkeypatch.setattr(floor, "force", {s: np.zeros(3) for s in hm.SIDES})
+  monkeypatch.setattr(floor, "on_press", None)
+
+  def put(phase, side="left", verb=True, held=False, homing=False, pull=None):
+    floor.phase[side], floor.by_verb[side], floor.homing[side] = phase, verb, homing
+    floor.pulls[side] = pull
+    monkeypatch.setattr(floor.grippers[side], "held", lambda: held)
+
+  def read(n, ticks=TICKS, side="left"):
+    floor.force[side] = np.array([0.6 * n, 0.0, -0.8 * n])
+    for _ in range(ticks):
+      floor._take_pace(DT)
+    return floor.pace
+
+  def clear():
+    for s in hm.SIDES:
+      put("rest", s, verb=False)
+      floor.tied[s], floor.force[s] = False, np.zeros(3)
+      floor._press_over[s] = 0.0
+    floor.pace, floor.pressing, floor._press_under, floor._press_told, floor._com_was = 1.0, False, 0.0, None, []
+  clear()
+  floor.hold_posture(-0.1, 0.4)
+  monkeypatch.setattr(floor, "put", put, raising=False)
+  monkeypatch.setattr(floor, "read", read, raising=False)
+  yield floor
+  floor.hold_posture(0.0, 0.0)
+  clear()
+
+
+# ---- when it stands still ------------------------------------------------------------------------
+
+
+def test_the_trunk_stands_still_once_a_verbs_hand_has_pressed_a_tenth_and_goes_on_a_tenth_after(reach):
+  """Over 20 N for 0.1 s running, not a tick sooner; under it for 0.1 s
+  running, a dip of one tick going on for nothing."""
+  reach.put("carry")
+  assert reach.read(19.9, 5 * TICKS) == 1.0
+  assert reach.read(25.0, TICKS - 1) == 1.0
+  assert reach.read(5.0, 1) == 1.0 and reach.read(25.0, TICKS - 1) == 1.0       # ...running
+  assert reach.read(25.0, 1) == 0.0
+  assert reach.read(25.0, 50 * TICKS) == 0.0                                  # ...as long as it presses
+  assert reach.read(5.0, TICKS - 1) == 0.0
+  assert reach.read(25.0, 1) == 0.0 and reach.read(5.0, TICKS - 1) == 0.0
+  assert reach.read(5.0, 1) == 1.0
+
+
+@pytest.mark.parametrize("phase, homing, still", [
+  ("move", False, True), ("approach", False, True), ("pull", False, True), ("carry", False, True),
+  ("hold", False, True), ("blocked", False, True), ("retreat", False, True), ("home", True, True),
+  ("rest", True, True), ("rest", False, False), ("carried", False, False), ("held", False, False)])
+def test_it_stands_still_for_a_hand_out_or_on_its_way_never_for_one_at_ease(reach, phase, homing, still):
+  for side in hm.SIDES:
+    reach.put(phase, side, homing=homing)
+    assert (reach.read(40.0, side=side) == 0.0) is still, side
+    reach.put("rest", side)
+    assert reach.read(0.0, side=side) == 1.0
+
+
+def test_a_full_hand_stops_the_trunk_too_and_one_line_leaves_it_out(reach, monkeypatch):
+  """A cube carried down onto its counter by a `move_hand` (lab 30511's
+  fall). `PRESS_FULL_HAND` False leaves every hand that holds something out,
+  and no other."""
+  reach.put("carry", held=True)
+  assert rc.PRESS_FULL_HAND and reach.read(40.0) == 0.0
+  monkeypatch.setattr(rc, "PRESS_FULL_HAND", False)
+  assert reach.read(40.0) == 1.0
+  reach.put("carry", held=False)
+  assert reach.read(40.0) == 0.0
+
+
+# ---- what it leaves out --------------------------------------------------------------------------
+
+
+def test_a_gripped_pull_keeps_the_pace_of_its_balance(reach, monkeypatch):
+  """#763's own, to the bit, whatever its hand reads: on, over, and with the
+  other hand pressing the trunk stands still all the same."""
+  monkeypatch.setattr(reach, "_room", lambda held, dt: (0.10, 0.05))
+  reach.put("carry", held=True, pull={"verb": True, "pull": {"gripped": True}})
+  own = 0.5
+  assert reach.read(60.0, 3 * TICKS) == pytest.approx(own) and not reach.pressing
+  reach.put("hold", held=True)
+  assert reach.read(60.0, 3 * TICKS) == pytest.approx(own) and not reach.pressing
+  reach.put("move", "right")
+  assert reach.read(60.0, side="right") == 0.0
+
+
+def test_only_a_verbs_move_marks_its_hand(reach):
+  """`Reach.by_verb`: a verb's reach, carry, pull and joint move mark the
+  hand; the loop's own -- a charge's reach and its plug's carry, a walk's
+  lift -- take the mark off, and 60 N on them leaves the pace whole."""
+  goal = rc.HandGoal(np.array([0.42, 0.2, 1.0]), None, 1.0)
+  reach.hold_posture(0.0, 0.0)
+  for verb in (True, False):
+    asked = {"reach": lambda: reach.reach("left", goal, verb=verb),
+             "carry": lambda: reach.carry("left", reach.grip_now("left")[0] + [0.0, 0.0, 0.01], verb=verb),
+             "pull": lambda: reach.pull("left", (0.0, 0.0, 1.0), 20.0, 0.02, give=False, verb=verb)}
+    for name, ask in asked.items():
+      if name != "reach":
+        reach.phase["left"] = "hold"
+        reach.cmd["left"] = rc.HandGoal(*reach.grip_now("left"), 1.0)
+        reach.goal["left"] = rc.HandGoal(*reach.grip_now("left"), 1.0)
+      reach.by_verb["left"] = not verb
+      assert ask(), name
+      assert reach.by_verb["left"] is verb, name
+      assert (reach.read(60.0) == 0.0) is verb, name
+      reach.read(0.0)
+  reach.set_joints("left", reach.q_cmd["left"])
+  assert reach.by_verb["left"]
+  reach.goal["left"] = reach.cmd["left"] = None
+  reach.pulls["left"] = None
+
+
+@pytest.fixture(scope="module")
+def body():
+  return body_for(*_world())
+
+
+def test_a_way_home_is_whoever_asked_it_and_a_walks_hand_over_is_the_loops(body, monkeypatch):
+  """A `withdraw` (`release_routine(refuse=True)`) marks its hand, a charge's
+  let-go does not; and a walk's hand-over takes every hand: its lift, its
+  let-go and its ways home hold no trunk still, a verb's hand still homing
+  among them -- the hand-over ends as it did, whatever that hand reads."""
+  m = body.mission
+  for refuse in (True, False):
+    m.reach.by_verb["left"] = not refuse
+    assert body.run(body.release_routine("left", refuse=refuse)) == "home"
+    assert m.reach.by_verb["left"] is refuse
+  m.reach.by_verb.update(left=True, right=True)
+  seen = []
+  monkeypatch.setattr(m, "_lift_routine", lambda carry: seen.append(dict(m.reach.by_verb)) or iter(()))
+  monkeypatch.setattr(m, "carries", lambda: {"left": np.zeros(6)})
+  monkeypatch.setattr(m, "_arms_wait_routine", lambda *a, **k: seen.append(dict(m.reach.by_verb)) or iter(()))
+  walk = m.to_walk_routine()
+  with pytest.raises((StopIteration, TypeError)):       # ...its stubbed lift returns no carry
+    while True:
+      next(walk)
+  assert seen and seen[0] == {"left": False, "right": False}
+
+
+# ---- what waits on the posture -------------------------------------------------------------------
+
+
+def test_a_trunk_held_still_has_not_come_to_its_posture(reach, monkeypatch):
+  """`_ramps_done`: a reach waiting at its pre-grasp set off for a posture
+  the rule held back, a slowed trunk counting as one that has come. Slowed by
+  the other hand's pull (#763) it still does; settled, it has come."""
+  reach.stand.posture[:] = 0.0
+  reach.put("carry")
+  assert reach.read(40.0) == 0.0 and not reach._ramps_done()
+  assert reach.read(0.0) == 1.0 and not reach._ramps_done()
+  monkeypatch.setattr(reach, "_room", lambda held, dt: (0.10, 0.05))
+  reach.put("carry", held=True, pull={"verb": True, "pull": {"gripped": True}})
+  assert reach.read(40.0) == pytest.approx(0.5) and reach._ramps_done()
+  reach.put("move", "right")
+  assert reach.read(40.0, side="right") == 0.0 and not reach._ramps_done()
+  reach.hold_posture(0.0, 0.0)
+  assert reach.stand.settled and reach._ramps_done()
+
+
+# ---- how it ends ---------------------------------------------------------------------------------
+
+
+def test_a_fall_lets_it_go_and_the_reach_of_the_stand_up_begins_with_none_of_it(body, reach):
+  """The get-up has the legs: nothing held, the seconds read before it gone,
+  so the hand is read afresh once it stands; and the reach a stand-up builds
+  has no hand of a verb's."""
+  reach.put("carry")
+  assert reach.read(40.0) == 0.0
+  reach.standing = False
+  assert reach.read(40.0, 1) == 1.0 and not reach.pressing
+  reach.standing = True
+  assert reach.read(40.0, TICKS - 1) == 1.0 and reach.read(40.0, 1) == 0.0
+  m = body.mission
+  was, m.reach.pressing = m.reach, True
+  m.reach.by_verb["left"], m.reach._press_over["left"] = True, 3.0
+  m._stood_up()
+  assert m.reach is not was and not m.reach.pressing and m.reach.pace == 1.0
+  assert m.reach.by_verb == {"left": False, "right": False} and m.reach._press_over["left"] == 0.0
+  assert m.reach.on_press is not None
+
+
+def test_a_halt_or_a_verbs_end_leaves_the_trunk_still_only_while_the_hand_presses(reach):
+  """A hand halted on its way ("until"), and a move at its time limit
+  (`stop`), while the trunk is held: the hand is held where it is, no longer
+  driven; the trunk goes on 0.1 s after it reads light -- never on while it
+  presses, which is the fall."""
+  kept = {k: getattr(reach, k)["left"] for k in ("goal", "cmd", "report")}
+  here = lambda: rc.HandGoal(*reach.grip_now("left"), 1.0)
+  try:
+    reach.goal["left"], reach.cmd["left"] = here(), here()
+    reach.put("move")
+    assert reach.read(40.0) == 0.0
+    assert reach.halt("left", "until") and reach.phase["left"] == "blocked"
+    assert reach.read(40.0) == 0.0 and reach.read(5.0) == 1.0
+    reach.goal["left"], reach.cmd["left"] = here(), here()
+    reach.phase["left"] = "hold"
+    assert reach.carry("left", reach.grip_now("left")[0] + [0.0, 0.0, 0.05], verb=True)
+    assert reach.read(40.0) == 0.0
+    reach.stop("left", "out of time")
+    assert reach.phase["left"] == "hold" and reach.report["left"]["why"] == "out of time"
+    assert reach.read(40.0) == 0.0 and reach.read(5.0) == 1.0
+  finally:
+    for k, v in kept.items():
+      getattr(reach, k)["left"] = v
+
+
+def test_a_restart_while_it_is_held_carries_on_with_the_same_tick(reach):
+  """Saved part-way to the line, held, and part-way to going on: each goes on
+  as the reach not restarted does. A save from before the rule restores."""
+  def rows(first, rest):
+    out = []
+    for again in (False, True):
+      reach.put("carry")
+      reach.pressing, reach._press_under, reach._press_over["left"] = False, 0.0, 0.0
+      for n, ticks in first:
+        reach.read(n, ticks)
+      if again:
+        kept = json.loads(json.dumps(reach.kept_state()))
+        reach.pressing, reach._press_under, reach._press_over = False, 0.0, {s: 0.0 for s in hm.SIDES}
+        reach.by_verb = {s: False for s in hm.SIDES}
+        reach.restore_kept(kept)
+      out.append([reach.read(rest, 1) for _ in range(TICKS + 2)])
+    return out
+  for first, rest in (([(40.0, TICKS - 3)], 40.0), ([(40.0, TICKS)], 40.0), ([(40.0, TICKS), (5.0, TICKS - 3)], 5.0)):
+    straight, restarted = rows(first, rest)
+    assert straight == restarted and (0.0 in straight), (first, rest)
+  old = json.loads(json.dumps(reach.kept_state()))
+  for k in ("by_verb", "pressing", "_press_over", "_press_under"):
+    del old["reach"][k]
+  reach.restore_kept(old)
+
+
+# ---- what the body does with it, and what a row says ---------------------------------------------
+
+
+def test_the_loop_reads_the_press_off_its_senses_and_all_three_ramps_stand(reach, monkeypatch):
+  """The wiring: the arms' loop turns the waist at the pace the press leaves,
+  and the standing policy's height and pitch move at it (none)."""
+  turned = []
+  monkeypatch.setattr(reach, "_feel", lambda: None)
+  monkeypatch.setattr(reach, "_held", lambda side, dt, h, r: 1.0)
+  monkeypatch.setattr(reach, "_arm_at_cmd", lambda side: None)
+  monkeypatch.setattr(reach, "_turn_waist", lambda dt, feed, pace=1.0: turned.append(pace))
+  reach.put("carry")
+  reach.force["left"] = np.array([0.0, 0.0, 30.0])
+  for _ in range(TICKS):
+    reach._update(DT)
+  assert turned == [1.0] * (TICKS - 1) + [0.0]
+  was = reach.stand.posture.copy()
+  reach.stand.steps = 0
+  reach.stand.step(reach.pace)
+  assert (reach.stand.posture == was).all() and not reach.stand.settled
+
+
+def test_a_row_counts_each_time_the_trunk_was_held_and_for_how_long(reach, body, monkeypatch):
+  """One record a time, only where the trunk had somewhere to go; a body
+  keeps them through its stand-ups (`Body.presses`), and a row says how many
+  and how long (`attempts.held_still`)."""
+  told = []
+  monkeypatch.setattr(reach, "on_press", told.append)
+  reach.put("carry")
+  reach.read(40.0, TICKS + 4)
+  reach.read(0.0)
+  reach.read(55.0, TICKS + 9)
+  assert [(p["side"], p["phase"], p["n"]) for p in told] == [("left", "carry", 40.0), ("left", "carry", 55.0)]
+  assert at.held_still(told) == {"times": 2, "s": round((5 + TICKS - 1 + 10) * DT, 2)}
+  reach.read(0.0)
+  reach.stand.posture[:] = reach.stand.goal
+  reach.waist_cmd = np.array(reach.posture[2:], dtype=float)
+  assert reach.read(40.0, 2 * TICKS) == 0.0 and len(told) == 2       # ...in already: nothing held back
+  body.mission.presses.clear()
+  body.mission._stood_up()
+  body.mission.reach.on_press({"s": 0.25})
+  assert at.held_still(body.presses) == {"times": 1, "s": 0.25} and at.held_still(()) == {"times": 0, "s": 0}
+
+
+def test_a_checks_row_and_a_jobs_row_say_how_often_the_trunk_was_held(monkeypatch):
+  """`trunkHeld`, beside what the row said before."""
+  from pluggybot.evaluation import hands_check as hc
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
+
+  def attempt(task, skill, n, **kw):
+    list(skill(NS(presses=[{"s": 0.4}, {"s": 1.1}])))
+    return {"run": {}}
+  monkeypatch.setattr(hc.at, "attempt", attempt)
+  assert hc.fly("door", 0)["trunkHeld"] == {"times": 2, "s": 1.5}

@@ -1076,6 +1076,11 @@ class Body(abc.ABC):
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
   #: Evidence for the log alone (`HubLifecycle._draw_in_step`).
   draw_ins: list
+  #: Every time its trunk was held still while a verb's hand pressed on
+  #: something (`humanoid.reach.PRESS_STILL_N`), in the order they came: each
+  #: {t, side, phase, n: the most read, N, s: how long it was held, s}.
+  #: Evidence for the instruments' rows alone (`attempts.held_still`).
+  presses: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1195,6 +1200,8 @@ class StubBody(Body):
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)
   draw_ins = ()
+  #: (nor a trunk to hold still)
+  presses = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None

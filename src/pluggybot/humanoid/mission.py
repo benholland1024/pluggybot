@@ -1217,6 +1217,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
     self.draw_ins: list[dict] = []
+    #: Every time its trunk was held still for a verb's hand that pressed
+    #: (`reach.PRESS_STILL_N`, `Reach._tell_press`), kept through stand-ups:
+    #: evidence for the instruments' rows.
+    self.presses: list[dict] = []
     #: Whether the walking policy has the legs for a procedure's `step`
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
@@ -1485,6 +1489,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     `keep_out` -- alone, no look at all), and each told to `draw_ins`."""
     self.reach.others_look = lambda: self.keep_out(self.look_round())
     self.reach.on_draw = self.draw_ins.append
+    self.reach.on_press = self.presses.append
 
   def _stood_up(self) -> None:
     """Stood again: the legs back to the standing policy at the stand, the
@@ -1743,6 +1748,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     yield from self._getup_routine()
     if self.legs == "walk":
       return
+    # ...every arm the hand-over's from here: a push one reads holds no trunk
+    # still (`reach.PRESS_STILL_N`)
+    self.reach.by_verb = {s: False for s in hm.SIDES}
     try:
       carry = self.carries()
       if carry:

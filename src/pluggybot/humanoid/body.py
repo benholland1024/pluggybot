@@ -896,6 +896,7 @@ class HumanoidBody(Body):
 
   falls = property(lambda self: self.mission.falls)
   draw_ins = property(lambda self: self.mission.draw_ins)
+  presses = property(lambda self: self.mission.presses)
   sensors = property(lambda self: self.mission.sensors)
   d435 = property(lambda self: self.mission.d435)
 
@@ -1467,6 +1468,9 @@ class HumanoidBody(Body):
     yield from self.mission.to_stand_routine()
     falls = self.mission.falls
     self._kept.pop(side, None)
+    # ...whose way home it is: a push the hand reads on a verb's holds the
+    # trunk still, on the loop's own none (`Reach.by_verb`)
+    self.reach.by_verb[side] = refuse
     try:
       # ...its way home judged against another robot its LIDAR sees, ONE look
       # as it begins (#678), before the let-go -- home to its rest, a hand

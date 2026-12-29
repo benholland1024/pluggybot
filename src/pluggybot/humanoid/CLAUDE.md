@@ -370,9 +370,22 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   nearer its edge than 4 cm goes at a quarter, never at none. ⚠ A pull it
   slowed, over with its hand closed and its posture not in, leaves the body held
   where it has got to (`_end`). ⚠ Nothing waits for the ramps alone while a hand
-  is tied (`_ramps_done`): they may be held for as long as it pulls. ⚠ Not an
-  open hand's pull, a carry, a withdraw (#818's falls, the hand empty), nor the
-  loop's own pulls (a charge's, a walk's lift).
+  is tied (`_ramps_done`) -- but for a trunk held still by the next rule: they
+  may be held for as long as it pulls. ⚠ Not an open hand's pull, a carry, a
+  withdraw (#818's falls, the hand empty: the next rule's), nor the loop's own
+  pulls (a charge's, a walk's lift).
+- ⚠ While a hand a verb moves reads more than 20 N for 0.1 s the trunk stands
+  still where it has got to -- height, pitch and waist -- and goes on once none
+  has for 0.1 s; the arm goes on (#837, `reach.PRESS_STILL_N`,
+  `Reach.pressing`; "A trunk that stands still while a hand presses"). Beside
+  #699's, which gives an empty hand's posture up: this one only waits, and a
+  full hand's too (`PRESS_FULL_HAND`, one line, Ben's to take out). ⚠ Out,
+  on its way out or home, or held where its move ended; at ease, never. ⚠ A
+  trunk so held has not come to its posture (`_ramps_done`). ⚠ Never a gripped
+  pull (#763's pace is its own), nor the loop's own moves (`Reach.by_verb`: a
+  charge's reach and release, all of a walk's hand-over: held still, its lift
+  would run out `CARRY_LIFT_S` and drop what it carries). ⚠ No bound of its
+  own: the verb's ends it.
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans

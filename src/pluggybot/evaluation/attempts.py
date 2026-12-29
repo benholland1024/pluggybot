@@ -432,6 +432,12 @@ def _check_set_out(task: Task, policy=None, noise: str | None = None, head: str 
                start=tuple(so.start), activity=act, noise=noise)
 
 
+def held_still(presses) -> dict:
+  """A row's count of `Body.presses`: how many times the trunk was held still
+  while a verb's hand pressed, and for how many seconds in all."""
+  return {"times": len(presses), "s": round(sum(p["s"] for p in presses), 2)}
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),

@@ -18822,3 +18822,39 @@ turned bow on its way (#795). Neither came in the 16 home flights (set-outs
 began in. The stance's turn is left as it is: over the lid the near jaw then
 clears the cup by about 5 mm (sd 3-4; centred, it would be 10), where before it
 cleared it by none.
+
+## A trunk that stands still while a hand presses (issue #837, lane A, A95 to A97)
+
+A verb had a hand out, the hand caught on furniture, and the trunk, on its way
+to another posture, walked on. The push grew until the hand came free, and the
+robot went over backward. Nothing held the trunk for it: a reach's 30 N stop
+covers its way in alone, #699 gives a posture up for an empty hand in a pull or
+a `move_hand`, and #763 slows the trunk for a gripped pull.
+
+**What is true now.** While a hand a verb moves reads more than 20 N for 0.1 s
+(`reach.PRESS_STILL_N`, `PRESS_STILL_S`; the hand's force as the arms' loop has
+it, off the motors), the trunk's three ramps stand where they have got to. They
+go on once no such hand has read more for 0.1 s. The arm goes on as it did.
+
+| the fall, before the rule | first held | the hand |
+|---|---|---|
+| cube, lab 30511, 74.3 s | 68.5 s | full, in a `move_hand` |
+| door, start 4012, 254.4 s | 252.6 s | on its way out, a jaw on the counter, the waist turning |
+| shelf, checkout 4000 (datasheet), 107.9 s | 105.1 s | in a `move_hand`, on a board |
+| clear, pass 4000 (datasheet), 154.9 s | 153.9 s | on its way home, a jaw between a table's leg and the bin |
+| clear, store 31401, 333.5 s | 297.6 s, 330.1 s | the same wedge, twice |
+| the LIDAR robot's shelf, lab 31603, 322.5 s | 319.4 s | the jaws across a board's edge, in a `move_hand` |
+
+Flown as a patch on the trees each fell on, one replay each, the robot stayed
+up in all six; no job passed in any of them.
+
+- **A held trunk has not come to its posture** (`Reach._ramps_done`): a slowed
+  one counts as come (#763), and a reach set off for a posture held back.
+- **The loop's own moves hold nothing** (`Reach.by_verb`): a charge's reach and
+  release, and a walk's hand-over whole. Its 2 cm lift, with the trunk held,
+  would run to its 3 s bound and open the jaws on what it carries.
+- **A hand held where its move ended still counts** while it presses: a verb at
+  its limit leaves its posture coming, and walked on, that is the fall again.
+  The hand is commanded where it is as the move ends, so its push fades.
+- **It never decides a verb's answer, but it can change which it is:** a verb
+  takes longer, and meets its own limit.

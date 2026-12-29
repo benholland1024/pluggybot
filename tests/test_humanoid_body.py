@@ -242,6 +242,8 @@ class _Homing:
     self.grippers, self.log, self.at, self.on_step = grippers, log, at, on_step
     #: ...and what a walk carries (#682): none, until `carry_q` says
     self.carry_q = {s: None for s in hm.SIDES}
+    #: ...nor a hand a verb moves (#837)
+    self.by_verb = {s: False for s in hm.SIDES}
     #: ...its posture the stand's (#693: off it, the stand may wait for home)
     self.posture = np.zeros(3)
     #: ...and no way home its drivers read held (#693's family): home or not

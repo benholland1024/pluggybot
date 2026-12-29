@@ -86,6 +86,7 @@ import numpy as np
 
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.tasks import TaskBoard
+from pluggybot.evaluation.attempts import held_still
 from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, board_book, world_config
 from pluggybot.mind import overseer as ov
 from pluggybot.humanoid.model import HEADS
@@ -415,7 +416,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "beliefM": round(math.hypot(x - tx, y - ty), 3), "beliefDeg": off_deg,
            "steps": run["steps"], "where": run["where"], "verbs": said.verbs,
            "touches": said.touches, "touchesMore": said.more, "commit": flown,
-           "sensors": sensors, "head": head,
+           "sensors": sensors, "head": head, "trunkHeld": held_still(body.presses),
            **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()})}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
