@@ -2527,8 +2527,8 @@ def test_the_far_shelf_s_hand_goes_where_its_label_lies_from_the_feet_as_they_tu
 @pytest.mark.parametrize("slot, piece", [(79, 1), (84, 1), (81, 0), (83, 0)])
 def test_the_far_shelf_s_re_aim_asks_the_height_it_was_carried_in_at(monkeypatch, slot, piece):
   """A loaded hand ends 1.2 to 2.5 cm under the height it is asked: re-aimed at
-  the height it READ, it sank as far again each time, and the piece was on its
-  board before the press down, moved along it (#837, 4 set-downs of 4)."""
+  the height it READ, it sank again each time, and the piece was on its board or
+  within 0.5 cm of it before the press down (#837, 6 set-downs of 8)."""
   from pluggybot.challenge import solutions
   reads = {"stance.heading": 0.0, "spot.x": 0.5, "spot.y": 0.21, "spot.z": 1.0, "spot.nx": 1.0,
            "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,

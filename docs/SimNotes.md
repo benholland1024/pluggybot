@@ -14041,8 +14041,9 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
   where the label's whole place lies by `stance.heading`'s change since the reach began: made good sideways alone, 2
   frames of 5 flights stood 10.5 cm behind the edge (the line 10); ahead too, on the same two draws, 8.6 and 8.1 cm in,
   every piece within 1.2 cm. The hand is sent there at the height its carry asked, never the height it reads: a loaded
-  hand ends 1.2 to 2.5 cm under its ask, and asked for what it read it sank again at each re-aim, the piece on its
-  board before the press down in 4 set-downs of 4; at the height asked, 1.5 to 2.5 cm over it. A label the look misses is stepped toward, 0.12 m ahead, where #736 stepped 0.08 m left, until
+  hand ends 1.2 to 2.5 cm under its ask, and asked for what it read it sank again at each re-aim: before the press down
+  the piece was on its board in 4 of 8 set-downs and within 0.5 cm in 2 more; at the height asked, 1.5 cm or more
+  over it in all 8. A label the look misses is stepped toward, 0.12 m ahead, where #736 stepped 0.08 m left, until
   the trip has read it once: 24 of 26 missed looks in 158 trips came before any read, and up at the shelf a step
   ahead would be blind.
   Two draws the camera robot had failed (cart 2, cart 3) then passed, their pieces at most 0.5 cm off.
@@ -14056,7 +14057,11 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
   text without either of them or `FAR_TURNED`: a foot on the leg in 0 flights for 5, any touch in 4 for 9 (the
   forearm on the cart's top at the start, or with the frame), passed 16 for 17 (LIDAR) and 20 for 17 (cameras), no
   fall. Without the 0.36 the foot still met the leg in 2. ⚠ Two LIDAR flights were lost: cart 1 (the frame dropped,
-  0.36 or not) and station 8 (the candle let go at 0.7 m/s, with 0.36 alone). Fresh draws are its test.
+  0.36 or not) and station 8 (the candle let go at 0.7 m/s, with 0.36 alone).
+  The hand then sent at the height asked, the same 40 passed 18 (LIDAR) and 18 (cameras), no fall, a foot on the leg in
+  0, any touch in 4. Its two lost camera flights (station 8, store 9) lost the candle where the set-down's reach
+  stopped short on its way in, before any re-aim, and so did station 8 above: it stopped so in 12 of the 160 flights,
+  3 of them lost. Fresh draws are its test.
 - **What did not help, flown paired and taken out**: the frame carried in 3 cm higher over its board (#736's 0.1 m
   pull down then ran short of the board, and pulled further too a jaw met the board above: the frame's set-down
   misses 3 -> 5); squeezed at 80 N (let go in the carried walk 1 time against 1, the same draw); a look at the frame's

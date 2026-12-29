@@ -1310,8 +1310,8 @@ FAR_LABEL_AHEAD = 0.12
 #: refused, this hand is already over the board, and a floor would leave its
 #: piece off its label. No wrap: the job faces its shelf along the map's 0.
 #: ⚠ The height ASKED too (`z`): a loaded hand ends 1.2-2.5 cm under it, and
-#: from the height it read it sank as far again each time, the piece on its
-#: board before the press down in 4 set-downs of 4.
+#: from the height it read it sank again each time, the piece on its board or
+#: within 0.5 cm of it before the press down in 6 set-downs of 8.
 #: ⚠ No force stops it, as none stops any carry: its hand is a spring, 7-11 N
 #: across the board and 13-15 down a cm short of the place asked (computed off
 #: the robot's model), at most 6.3 cm asked in 30, 10.8 N met in 2 flights.
