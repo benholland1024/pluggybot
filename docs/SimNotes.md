@@ -14050,6 +14050,11 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
   in the one recorded, its front stop saw the cart and it backed off 0.3 m first.
 - **The candle is picked with its tag 0.36 m ahead of the feet, where #736 stands it at 0.34** (`FAR_CANDLE_AHEAD`;
   #837): from 0.34 the last step in set the left toe down on the same leg, in 3 of 40 flights on both robots.
+  Flown with the step back on the 20 development keys a robot that chose both cures (a Xeon E7-8890 v4), against the
+  text without either of them or `FAR_TURNED`: a foot on the leg in 0 flights for 5, any touch in 4 for 9 (the
+  forearm on the cart's top at the start, or with the frame), passed 16 for 17 (LIDAR) and 20 for 17 (cameras), no
+  fall. Without the 0.36 the foot still met the leg in 2. ⚠ Two LIDAR flights were lost: cart 1 (the frame dropped,
+  0.36 or not) and station 8 (the candle let go at 0.7 m/s, with 0.36 alone). Fresh draws are its test.
 - **What did not help, flown paired and taken out**: the frame carried in 3 cm higher over its board (#736's 0.1 m
   pull down then ran short of the board, and pulled further too a jaw met the board above: the frame's set-down
   misses 3 -> 5); squeezed at 80 N (let go in the carried walk 1 time against 1, the same draw); a look at the frame's

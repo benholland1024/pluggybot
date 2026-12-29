@@ -85,6 +85,11 @@ reference is `evaluation/CLAUDE.md`'s.
   of 8; the reach planned where the robot stands, on #627's pod: 8, 8 and 8 and
   30, 29 and 32 of 32, where the tree before it flew 8, 7 and 8 and 30, 28 and
   32).
+- **`stock_shelf_far` keeps its left foot off the stock cart's leg** (#837;
+  `solutions.FAR_CANDLE_AHEAD`, `FAR_OFF_CART`; SimNotes): the candle is
+  picked with its tag 0.36 m ahead of the feet, ⚠ under the 0.4 from which
+  `near` takes a tag for a label, and carried a step back before the drive,
+  which may begin with a turn on the spot.
 
 ## The table's kinds (#560; Challenges.md §12)
 
