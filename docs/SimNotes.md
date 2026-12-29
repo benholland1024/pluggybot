@@ -18922,3 +18922,43 @@ the product, and the hand let it fall; all five tries were lost.
   as well.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
+
+## A way home judged with the waist turning home (issue #837, lane C, C123 and C124)
+
+**What went wrong.** Clearing the table, the robot sets the second plate on the
+first with its waist turned 60 degrees to the right, its left shoulder ahead.
+In some flights the `withdraw` after it came straight down over the tray, and
+the open jaw dragged the plate 5 to 12 cm. A way home is straight to the rest
+unless that dips lower ahead of the robot's front than the side way does (#539),
+and both were read on the robot's model of itself as it stood then. Turned so,
+"out to its side" lies out over the table: the two ways read within 1 to 2 mm of
+each other, near 39 cm, and a tie goes straight. But the stand goes home as the
+arm sets off, its waist with it, so by the time the arm is lowered at its side
+that side is no longer over the table. The judge read a body that would not be
+there.
+
+It is not the depth camera's error: over the 20 development keys the LIDAR
+robot moved the plate in 5 flights, the camera robot in 0 to 4 by its depth
+error's setting. Going straight does not always meet the plate.
+
+**What is true now.** Where the waist is turned and goes home beside the arm (the
+arm on its way to its rest, no other hand still out), each way is read with the
+waist and the arm each on its own command's clock (`swing_clock`, #747's), the
+front read at each moment's waist (`Reach._picked_turning`). The bar (1 cm) and
+the order (straight unless it dips and the side way dips less) are unchanged.
+With the waist home, another hand out, or an arm going to its carry pose,
+nothing changes. It reads the robot's own joints and commands alone. Three
+camera flights that had lost the plate so (kitchen 6, store 9, lobby 2, at the
+datasheet's depth error reading short) pass with it, each the same flight up to
+that one judgment.
+
+A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
+were read on a turning waist, and each that went another way than read on the
+waist held still. A row with none has no such key.
+
+**Its limits.** ⚠ A bowed or crouched trunk is still judged as it stands, though
+it rises beside the arm: not measured. The waist's command is not the waist:
+held back by something, the arm would come down over the work, and the way
+home's guards (its stall, its shove, its hold) are what is left. Two hands out
+together, the first to go home is judged with the waist held, as it is. What
+stands at the robot's side is judged by neither way.

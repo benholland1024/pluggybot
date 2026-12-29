@@ -1083,6 +1083,11 @@ class Body(abc.ABC):
   #: How often a procedure's hand took, kept or swapped a grip half a turn round
   #: from the one asked (#837, `humanoid.reach.HALVES`): a record, for rows.
   half_turns: dict[str, int]
+  #: The ways home its arms were judged with the waist turning home beside them
+  #: (#837, `humanoid.reach.Reach.homes_turned`), {} where none was: `read`, how
+  #: many; `changed`, how many went another way than read on the waist held
+  #: still, and `ways`, each of those. A record, for rows (`homesTurned`).
+  homes_turned: dict
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
@@ -1205,6 +1210,7 @@ class StubBody(Body):
   falls = 0
   #: (no hand's turn: a fresh dict each, so no stub shares one)
   half_turns = property(lambda self: {})
+  homes_turned = property(lambda self: {})
   #: (no legs: its feet read as reckoned -- a test sets a count)
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)

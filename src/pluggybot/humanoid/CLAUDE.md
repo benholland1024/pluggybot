@@ -215,7 +215,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`Reach.reach(verb=)`): straight, the wake's door runs drove the gripper into
   the torso at 36-165 N. ⚠ Never from a hand at rest.
 - ⚠ Judged as it stands, flown as it stands (#693, `Reach._go_home`, `_ahead`;
-  "The way home flown in the posture it was judged in"): off the stand, an arm
+  "The way home flown in the posture it was judged in"), BUT THE WAIST: turned
+  and going home beside the arm, no other hand out, the ways to its rest are
+  read on it as it turns, on the commands' clocks (#837,
+  `Reach._picked_turning`; "A way home judged with the waist turning home":
+  read held still at 60 deg, straight tied the side way and dragged the plate
+  just set down). A bow or a crouch is still read as it stands, a limit not
+  measured. The row's `homesTurned` says each it changed. Off the stand, an arm
   with none of it ahead of the front (judged straight, unchecked) has the stand
   once its command is home, before its drivers read it; one with some ahead has
   it as it sets off (held, the check lost 3 doors and 23 tables of 32). A

@@ -417,6 +417,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "touches": said.touches, "touchesMore": said.more, "commit": flown,
            "sensors": sensors, "head": head, "halfTurns": body.half_turns,
            **({"liftsKept": body.lifts_kept} if body.lifts_kept else {}),
+           **({"homesTurned": body.homes_turned} if body.homes_turned else {}),
            **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()})}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
