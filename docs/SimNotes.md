@@ -14034,6 +14034,34 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
 - **Each set-down is aimed across the drift measured on the dev rounds** (`FAR_ALONG`): aimed as #736 aims, the frame
   landed 1.1 cm and the candle 0.6 cm right of its label as one faces the shelf (sd 1.8 and 1.5), and every set-down
   that missed its label's 4 cm but one missed to the right; aimed back, both centre within 0.3 cm.
+  Since #837 it is the first aim alone: the hand then goes to the label itself (`FAR_TURNED`, below).
+- **The hand's place on the board is made good for the feet's turn, and an unread label is stepped toward**
+  (`FAR_TURNED`, `FAR_LABEL_AHEAD`; #837). The reach over a board and the carry onto it turn the feet up to 6 deg,
+  1 cm along the board a degree, which a fixed aim cannot follow. With the piece out over its board, the hand goes to
+  where the label's whole place lies by `stance.heading`'s change since the reach began: made good sideways alone, 2
+  frames of 5 flights stood 10.5 cm behind the edge (the line 10); ahead too, on the same two draws, 8.6 and 8.1 cm in,
+  every piece within 1.2 cm. The hand is sent there at the height its carry asked, never the height it reads: a loaded
+  hand ends 1.2 to 2.5 cm under its ask, and asked for what it read it sank again at each re-aim: before the press down
+  the piece was on its board in 4 of 8 set-downs and within 0.5 cm in 2 more; at the height asked, 1.5 cm or more
+  over it in all 8. A label the look misses is stepped toward, 0.12 m ahead, where #736 stepped 0.08 m left, until
+  the trip has read it once: 24 of 26 missed looks in 158 trips came before any read, and up at the shelf a step
+  ahead would be blind.
+  Two draws the camera robot had failed (cart 2, cart 3) then passed, their pieces at most 0.5 cm off.
+- **The candle is carried a step back off the cart before the drive turns with it** (`FAR_OFF_CART`; #837). It is picked
+  with the left foot straight ahead of the cart's leg 3, the toe 0 to 4 cm short of it, and the LIDAR robot's drive
+  begins with a turn on the spot there: the foot swept into the leg in 5 of 20 flights. The camera robot's never did:
+  in the one recorded, its front stop saw the cart and it backed off 0.3 m first.
+- **The candle is picked with its tag 0.36 m ahead of the feet, where #736 stands it at 0.34** (`FAR_CANDLE_AHEAD`;
+  #837): from 0.34 the last step in set the left toe down on the same leg, in 3 of 40 flights on both robots.
+  Flown with the step back on the 20 development keys a robot that chose both cures (a Xeon E7-8890 v4), against the
+  text without either of them or `FAR_TURNED`: a foot on the leg in 0 flights for 5, any touch in 4 for 9 (the
+  forearm on the cart's top at the start, or with the frame), passed 16 for 17 (LIDAR) and 20 for 17 (cameras), no
+  fall. Without the 0.36 the foot still met the leg in 2. ⚠ Two LIDAR flights were lost: cart 1 (the frame dropped,
+  0.36 or not) and station 8 (the candle let go at 0.7 m/s, with 0.36 alone).
+  The hand then sent at the height asked, the same 40 passed 18 (LIDAR) and 18 (cameras), no fall, a foot on the leg in
+  0, any touch in 4. Its two lost camera flights (station 8, store 9) lost the candle where the set-down's reach
+  stopped short on its way in, before any re-aim, and so did station 8 above: it stopped so in 12 of the 160 flights,
+  3 of them lost. Fresh draws are its test.
 - **What did not help, flown paired and taken out**: the frame carried in 3 cm higher over its board (#736's 0.1 m
   pull down then ran short of the board, and pulled further too a jaw met the board above: the frame's set-down
   misses 3 -> 5); squeezed at 80 N (let go in the carried walk 1 time against 1, the same draw); a look at the frame's

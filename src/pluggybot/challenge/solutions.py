@@ -1291,13 +1291,54 @@ FAR_FRAME_UP = 0.025
 #: 0.225 m left, sits 33.5 deg off the head's facing, at the colour picture's 34
 #: deg edge -- a step that went long put it out, `near` stepped across, read it,
 #: stepped back and lost it again, and its closing `spot` ended the run (R5, and
-#: R1's frames). A label (`near`'s `w` 0.5) still steps sideways.
+#: R1's frames).
 FAR_UNREAD_BACK = 0.08
-#: How far left of #736's aim each product is set down, m (the frame, the
-#: candle): the drift along the board measured over R2-R5's set-downs, its
-#: right positive as one faces the shelf -- the frame +1.13 cm (sd 1.77, 184),
-#: the candle +0.60 (sd 1.50, 200) -- every set-down that missed its label's 4
-#: cm but one missed to the right.
+#: How far AHEAD a set-down steps where `near` cannot read its label (its `w`
+#: 0.5), m (#837): #736's 0.08 m to the left left it unread, 4 of the 13 far
+#: flights that failed by camera with every `face` squared. ⚠ Only until the
+#: trip has read it (`near`'s `o` 0): from 0.5 m on, a miss would walk the
+#: carried piece at the shelf unread, and steps left as #736's does.
+FAR_LABEL_AHEAD = 0.12
+#: The piece out over its board, the hand goes to where the label's whole place
+#: (`x + q` ahead, `ly` left as last looked at) lies by the way the feet have
+#: turned since (`stance.heading`; #837), the first aim's fixed shifts left
+#: out: the reach and the carry turn them up to 6 deg, 1 cm along the board a
+#: degree. Twice at most, 0.5 cm the least; ⚠ ahead too, from the place ASKED:
+#: turned sideways alone, off the hand's read place, 2 frames of 5 flights
+#: stood 10.5 cm behind the edge (the line 10). ⚠ No floor at the first reach's
+#: 0.19 m left on a lower board: a first reach planned nearer is what was
+#: refused, this hand is already over the board, and a floor would leave its
+#: piece off its label. No wrap: the job faces its shelf along the map's 0.
+#: ⚠ The height ASKED too (`z`): a loaded hand ends 1.2-2.5 cm under it, and
+#: from the height it read it sank again each time, the piece on its board or
+#: within 0.5 cm of it before the press down in 6 set-downs of 8.
+#: ⚠ No force stops it, as none stops any carry: its hand is a spring, 7-11 N
+#: across the board and 13-15 down a cm short of the place asked (computed off
+#: the robot's model), at most 6.3 cm asked in 30, 10.8 N met in 2 flights.
+FAR_TURNED = '''  for j in range(2):
+    d=read("stance.heading")-hd
+    u=(x+q)*cos(d)+ly*sin(d)-q;v=ly*cos(d)-(x+q)*sin(d)-r
+    c=u-read("left.x");s=v-read("left.y")
+    if c*c+s*s>0.000025:
+      if not move_hand("left",u,v,z):pass
+'''
+#: The candle in hand, a step back off the cart before the drive with it, m
+#: (#837): picked with the left foot straight ahead of the cart's leg 3, the
+#: toe 0-4 cm short of it, a turn on the spot there for the drive swept the
+#: foot into the leg (5 of 20 LIDAR flights). ⚠ Refused, the drive goes as it
+#: did; ⚠ the candle's alone: the frame's moves every flight from its pick on.
+FAR_OFF_CART = 0.15
+#: How far ahead of its feet the candle's tag stands at its pick, m (#837;
+#: #736's 0.34): from there the last step in set the left toe down on the
+#: cart's leg 3 (3 of 40 flights). ⚠ Under `near`'s 0.4, or it is looked at as a
+#: label is.
+FAR_CANDLE_AHEAD = 0.36
+#: How far left of #736's aim each product is first carried in, m (the frame,
+#: the candle; `FAR_TURNED` then takes its hand to the label itself, so these
+#: stand only where that move does not go): the drift along the board measured
+#: over R2-R5's set-downs, its right positive as one faces the shelf -- the
+#: frame +1.13 cm (sd 1.77, 184), the candle +0.60 (sd 1.50, 200) -- every
+#: set-down that missed its label's 4 cm but one missed to the right.
 FAR_ALONG = (0.011, 0.006)
 #: Where the carried walk goes first, m west of the staff door's middle: past
 #: the door it turned into the aisle round the shelf's north-west corner, the
@@ -1363,10 +1404,23 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
              "  if not face(%(east)g):pass\n")
+  # ...the candle picked from further off the cart (`near` of 0 for the frame)
+  one = _rep(one, "near(t,0.34*i,", f"near(t,{FAR_CANDLE_AHEAD:g}*i,")
+  # ...the candle carried back off the cart before the drive turns with it
+  one = _rep(one, "  tz=0.035*(lab>81)\n",
+             f"  if i>0:\n    if not step(-{FAR_OFF_CART:g},0):pass\n  tz=0.035*(lab>81)\n")
+  # ...its label not read yet on this trip (`near`'s `o`, `FAR_LABEL_AHEAD`)
+  one = _rep(one, "  if not face(%(east)g):pass\n  near(tl,0.5,0.23-tz,0.08)\n",
+             "  if not face(%(east)g):pass\n  near(tl,0.5,0.23-tz,0)\n")
+  # ...the hand's place on the board made good for the feet's turn (`FAR_TURNED`)
+  one = _rep(one, '  if not reach("left",x-0.17-', '  hd=read("stance.heading")\n  if not reach("left",x-0.17-')
+  one = _rep(one, '  pull("left",0,0,-1,6,0.1,give=0)\n', FAR_TURNED + '  pull("left",0,0,-1,6,0.1,give=0)\n')
   one = one[:one.index("  if i==0:\n    a=0\n")]
   near = shelf[shelf.index("def near(t,w,yt,o):"):]
-  # ...a pick's tag unread steps back, never across (a label's steps across)
-  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b=-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  # ...a pick's tag unread steps back, never across; a label's ahead until it is read
+  near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b={FAR_LABEL_AHEAD:g}*(w>0.4)*(o<0.01)"
+              f"-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
+  near = _rep(near, ";q=0\n", ";q=0;o=0.08\n")
   side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
   side = _rep(side, *reversed(hands_check.SIDE_BACK))  # ...flown without the step back
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
