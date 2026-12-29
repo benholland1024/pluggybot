@@ -10209,6 +10209,27 @@ board in 10 of 61 hand-overs (46 N) and the board above in 3 (8 N); 2 were let
 go carried, 1 after a touch. D1's forks, walked off from over the board, met
 the board above in 46 of 52 (#770's paragraph, above).
 
+### The fork's aim follows its last look (#837)
+
+The fork's put-down stops the hand 0.20 m short of the card where the fork's
+place is about 0.18 m short: 2 cm too near the robot, on purpose. That cancels
+only where the fork sits ahead of the hand in the jaws, and it sits there only
+where the run's last look at it, the hand already over it, missed. Seen, `go`
+takes the hand onto the fork and nothing is left to cancel. Sixteen recorded
+flights of the fork's run alone, both robots, medians: followed (9), the fork
+0.3 cm ahead of the hand at the let-go and laid 1.8 cm toward the robot; missed
+(7), 1.3 cm ahead and 0.1 cm. Over 38 whole flights the look was read in 13,
+and 5 of those were at or over the grade's 2.5 cm; of the 25 that missed it,
+none. One look read the tag tilted 68 deg and 3.2 cm off, and the hand went
+there.
+
+What is true now (`SHELF_FORK_LOOK`): that look is followed only where it reads
+the fork flat (`SHELF_FORK_FLAT`, 18 deg); followed, the hand is put down
+`SHELF_FORK_SEEN_AT` (0.18 m) short of the card, else 0.20 as before. The nine
+followed flights flown again ended between 0.5 cm toward the robot and 1.7 cm
+past the place (0.5 to 2.5 toward the robot before). ⚠ The pass's fork (`PASS_FORK`) has the same line, unchanged: its split
+is milder, and its fore and aft was not recorded.
+
 ## The arms keep off the other robot (issue #678)
 
 **What happened.** #670 kept a step off the other robot as a walk is kept

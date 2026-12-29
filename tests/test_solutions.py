@@ -1451,8 +1451,8 @@ def test_the_shelf_reference_is_a_library_the_served_language_takes():
 
 def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
   """Each run of the shelf's, from its walk to the place on, is the pass's
-  run byte for byte but its check that the piece is still held: the shelf
-  changes how a piece is fetched. The fork's step before its put-down is the
+  run byte for byte but its check that the piece is still held, and how far
+  short of the card the fork goes: the shelf changes how a piece is fetched. The fork's step before its put-down is the
   same on both (`SHELF_FORK_STEP`, `PASS_FORK_STEP`: past one line, held to
   it again after the step), and so are the plate read again once laid
   (`PASS_PLATE_CHECK`, its run's tail, and `fix`) and the cup's re-set slid on
@@ -1475,6 +1475,9 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
       assert pass_.endswith(check) and lay.endswith(check)
     if run == 2:
       assert lay.count(step) == 1 and pass_.count(step) == 1, step
+      # ...but its aim, by whether its last look at the fork was followed (the test after)
+      assert lay.count('read("spot.x") - k, ') == 1
+      lay = lay.replace('read("spot.x") - k, ', f'read("spot.x") - {solutions._aim(solutions.PASS_FORK_AT[0])}, ')
     assert lay.replace(solutions.SHELF_HELD % hand, "") == pass_[pass_.index("  to_place("):]
   assert solutions.LIBRARY["set_table_shelf"][1:] == solutions.LIBRARY["set_table_pass"][1:]
   assert solutions.LIBRARY["set_table_pass"][4:] == (solutions.PASS_FIX,)
@@ -1833,6 +1836,62 @@ def test_the_shelf_fork_s_stow_asks_little_only_where_its_tip_stands_at_the_boar
   assert solutions.SHELF_FORK_STOW_N < 20
 
 
+@pytest.mark.parametrize("look, followed", [
+  ((0.0, 0.0), True), ((0.2, -0.2), True),     # flat, and tilted 16 deg
+  ((0.3, 0.2), False), ((0.71, 0.59), False),  # tilted 21 deg, and the 67 deg one that was followed 3.2 cm off
+  (None, False)])                              # missed
+def test_the_shelf_fork_is_aimed_by_whether_its_last_look_was_followed(monkeypatch, look, followed):
+  """The put-down stops 2 cm short of the fork's place on purpose, which
+  cancels only where the run's last look at the fork, the hand over it,
+  missed and left the fork ahead of the hand in the jaws; followed, the fork
+  landed 1.8 cm too near the robot (SimNotes, "The fork's aim follows its
+  last look"). Off the reference's own source, run by the language: the hand
+  goes to the fork only where that look reads it flat, and is then put down
+  `SHELF_FORK_SEEN_AT` short of the card, else `PASS_FORK_AT`'s."""
+  from types import SimpleNamespace
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in (*solutions.LIBRARY["set_table_shelf"], solutions.PROCEDURES["set_table_shelf"][2]):
+    library.define(solutions._def_name(source), source)
+  body = library.entries["lay_fork"].procedure.body
+  seen = {"x": 0.45, "y": 0.2, "nx": (look or (0, 0))[0], "ny": (look or (0, 0))[1]}
+  for k in seen:
+    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
+  env, went = {"gz": 0.99}, []
+
+  def value(expr):
+    return lang._eval(expr, env, SimpleNamespace(), facts)
+
+  def walk(stmts):
+    for st in stmts:
+      if st[0] == "set":
+        env[st[1]] = value(st[2])
+      elif st[0] == "call":
+        went.append(st[1])
+      else:
+        assert st[0] == "if", st
+        for cond, then in st[1]:
+          if cond[0] == "try":
+            assert cond[2][1] == "spot" and not cond[1], cond
+            held = look is not None
+          else:
+            held = lang._truth(value(cond))
+          if held:
+            walk(then)
+            break
+  pick, put = [i for i, st in enumerate(body) if st[0] == "verb" and st[1] == "reach"]
+  lower = next(i for i in range(pick, put) if body[i][:2] == ("verb", "pull"))
+  walk(body[pick + 1:lower])
+  assert went == (["go"] if followed else []), went
+  short = solutions.SHELF_FORK_SEEN_AT if followed else solutions.PASS_FORK_AT[0]
+  assert abs(value(body[put][2]["x"]) - (0.45 - short)) < 1e-12
+  assert solutions.SHELF_FORK_SEEN_AT == 0.18 and solutions.PASS_FORK_AT[0] == 0.20
+
+
 def test_the_shelf_fork_steps_left_where_its_put_down_goes_past_the_shelf_s_line(monkeypatch):
   """On the shelf's trips the fork's put-down aimed 0.17-0.18 m left of the
   stance's middle failed 18 of 83 -- its pull down out of reach, or the
@@ -1850,14 +1909,14 @@ def test_the_shelf_fork_steps_left_where_its_put_down_goes_past_the_shelf_s_line
   assert solutions.PASS_FORK_MID < solutions.SHELF_FORK_PUT == solutions.PASS_FORK_LEFT
   for sy in (solutions.SHELF_FORK_PUT - b + 0.002, 0.05):
     steps = []
-    x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": sy, "z": 0.75}, {"oz": 0.07}, steps,
+    x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": sy, "z": 0.75}, {"oz": 0.07, "k": a}, steps,
                      kind="set_table_shelf")
     assert len(steps) == 1 and abs(steps[0][0]) < 1e-12, (sy, steps)
     assert abs(steps[0][1] - (sy + b - solutions.PASS_FORK_MID)) < 1e-12, (sy, steps)
     assert abs(x - (0.5 - a)) < 1e-9 and abs(y - solutions.PASS_FORK_MID) < 1e-9, (sy, x, y)
   for sy in (solutions.SHELF_FORK_PUT - b - 0.002, 0.0, -0.04):
     steps = []
-    x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": sy, "z": 0.75}, {"oz": 0.07}, steps,
+    x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": sy, "z": 0.75}, {"oz": 0.07, "k": a}, steps,
                      kind="set_table_shelf")
     assert not steps and abs(y - (sy + b)) < 1e-9, (sy, steps, y)
 
@@ -1875,7 +1934,7 @@ def test_the_shelf_fork_s_put_down_is_held_to_its_line_after_its_step(monkeypatc
   mid, line = solutions.PASS_FORK_MID, solutions.SHELF_FORK_PUT
   for far in (line + 0.04, line + 0.05):
     steps = []
-    x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, steps,
+    x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07, "k": a}, steps,
                      kind="set_table_shelf", gone=0.5)
     after = far - 0.5 * (far - mid)
     assert after > line
@@ -1885,7 +1944,7 @@ def test_the_shelf_fork_s_put_down_is_held_to_its_line_after_its_step(monkeypatc
   # ...where the one step leaves the hand inside the line, none more
   far = 2 * line - mid - 0.004
   steps = []
-  x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, steps,
+  x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07, "k": a}, steps,
                    kind="set_table_shelf", gone=0.5)
   assert len(steps) == 1 and abs(y - (far - 0.5 * (far - mid))) < 1e-9, (far, steps, y)
   # ...and one more at the most: where neither step takes a stride the card stays where it was,
@@ -1893,7 +1952,7 @@ def test_the_shelf_fork_s_put_down_is_held_to_its_line_after_its_step(monkeypatc
   # 7 of 24 of them "too short" by the legs, left the aim inside the line)
   far = line + 0.04
   steps = []
-  x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, steps,
+  x, y = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07, "k": a}, steps,
                    kind="set_table_shelf", gone=0.0)
   assert len(steps) == 2 and abs(y - far) < 1e-9, (far, steps, y)
 
@@ -1911,14 +1970,14 @@ def test_the_shelf_fork_s_look_after_its_step_is_taken_again_where_it_misses(mon
   far = line + 0.04
   for gone, missed, ends in ((1.0, (1,), mid), (0.5, (1, 3), None)):
     steps = []
-    aim = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, steps,
+    aim = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07, "k": a}, steps,
                     kind="set_table_shelf", gone=gone, missed=missed)
     assert aim is not None, (gone, missed)
     after = far - gone * (far - mid)
     want = after if after <= line else after - gone * (after - mid)
     assert abs(aim[1] - (want if ends is None else ends)) < 1e-9, (gone, missed, aim)
   # ...but once: the look and its second try both missing still end the run
-  aim = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07}, [],
+  aim = _put_down(monkeypatch, 2, {"x": 0.5, "y": far - b, "z": 0.75}, {"oz": 0.07, "k": a}, [],
                   kind="set_table_shelf", missed=(1, 2))
   assert aim is None
 

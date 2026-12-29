@@ -245,7 +245,9 @@ reference is `evaluation/CLAUDE.md`'s.
   m, the pass's too since the loop of 11-30: aimed 0.17-0.18 m and unstepped,
   18 of 83 failed, its pull down out of reach or the stance turning under it),
   and is held to that line again after its step, with one more (a step goes
-  about half its way: `SHELF_FORK_STEP`), and ⚠ a put-down waits on its hand
+  about half its way: `SHELF_FORK_STEP`), ⚠ goes 0.18 m short of the card where
+  the last look at the fork, the hand over it, read it flat and was followed,
+  else 0.20 (`SHELF_FORK_LOOK`; the pass's is 0.20 always), and ⚠ a put-down waits on its hand
   reading held (from the hanging arm the reach fell). ⚠ ITS BAR (the pass's) IS
   MET, BOTH HALVES: 24 of 32 over the tour and 27 of 32 on 32 draws sealed by
   bd98064e, no fall -- the bar's 24 round 10's own flights replayed, the sealed
