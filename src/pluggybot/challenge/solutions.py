@@ -904,18 +904,18 @@ SHELF_TO = '''def to_shelf(s, t, a, b):
 #: `face`: its third look, the last, comes after a turn by that heading less the
 #: feet's own (`face` leaves them up to 18 deg off, and the fixed turn before it
 #: does not know it), never a step; a last step that ended false and left the
-#: feet more than 0.2 rad off is squared -- ⚠ to the heading the look that read
-#: was turned to, `b` past `h` once the first look missed: squared to `h` it
-#: turned the cup back out of the picture.
+#: feet more than 0.2 rad off is squared to `h` -- ⚠ once the first look missed,
+#: to the heading the robot stood at for the look that read, whatever its turns
+#: did: squared to `face`'s, it turned the cup back out of the picture.
 SHELF_NEAR = '''def near(t, a, b, h):
   if not spot(t):
-    h = h + b
     if not step(0, 0, b):
       pass
     if not spot(t):
-      if not step(0, 0, h - read("stance.heading")):
+      if not step(0, 0, b + h - read("stance.heading")):
         pass
       spot(t)
+    h = read("stance.heading")
   x = read("spot.x") - a
   y = read("spot.y") - b
   if y * y < 0.0009:

@@ -2602,13 +2602,14 @@ def test_the_shop_s_shelf_steps_back_for_its_candle_and_left_for_a_label(monkeyp
     assert flown(new, 1) == flown(old, 1) and first_step(new)["left"] == 0.05
 
 
-def _to_shelf(monkeypatch, facing, feet, seen, went=True, turns=False, b=-0.25):
+def _to_shelf(monkeypatch, facing, feet, seen, went=True, turns=False, b=-0.25, knock=0.0, short=1.0):
   """What the kitchen shelf's walk asks once it has faced the shelf, the pass's
   tags read as standing in a wall whose normal is `facing`: the heading it gave
   `face` and each step as (ahead, left, turn). The feet stand `feet` rad left of
   that heading throughout -- or, with `turns`, turn as each step asks -- the tag
   is read at look `seen` (None: never), and the step that lines up to it ends as
-  `went` says."""
+  `went` says, the feet turned `knock` by it. The first turn goes `short` of
+  what it asks, ending false where that is not the whole."""
   from pluggybot.challenge import solutions
   across = facing - math.pi / 2
   reads = {"find.x": 0.0, "find.y": 0.0, "stance.heading": 0.0, "spot.x": 0.6, "spot.y": -0.15}
@@ -2626,8 +2627,10 @@ def _to_shelf(monkeypatch, facing, feet, seen, went=True, turns=False, b=-0.25):
       return seen is not None and len(looks) >= seen
     elif name == "step":
       steps.append(tuple(round(args.get(k, 0.0), 6) for k in ("ahead", "left", "turn")))
-      reads["stance.heading"] += turns * args.get("turn", 0.0)
-      return went or args.get("turn", 0.0) != 0
+      turn = args.get("turn", 0.0)
+      part = short if len(steps) == 1 else 1.0
+      reads["stance.heading"] += turns * (turn * part if turn else knock)
+      return part == 1 if turn else went
     return True
   run = f"def go():\n  to_shelf(0.4, 91, 0.5, {b})\n"
   ran = _run(monkeypatch, [*solutions.LIBRARY["set_table_shelf"][:2], run], "go", reads, verb)
@@ -2668,17 +2671,20 @@ def test_the_shelf_s_last_step_that_ends_false_is_squared_only_far_off(monkeypat
 
 @pytest.mark.parametrize("seen, feet", [(2, 0.0), (2, 0.1), (2, 0.3), (3, 0.0), (3, -0.3)])
 @pytest.mark.parametrize("b", [-0.25, 0.2])
-def test_the_shelf_s_stopped_last_step_never_turns_from_the_piece_just_read(monkeypatch, seen, feet, b):
+@pytest.mark.parametrize("short", [1.0, 0.4])
+def test_the_shelf_s_stopped_last_step_is_squared_to_where_the_look_that_read_stood(
+    monkeypatch, seen, feet, b, short):
   """Read only once `near` had turned toward it, the piece was turned out of the
   picture again by the squaring after a stopped last step, which went back to
-  `face`'s heading (#837): the feet end by the heading that look was turned to,
-  `b` past `face`'s, so nothing turns where they already stand there."""
-  h, steps = _to_shelf(monkeypatch, math.pi - 0.05, feet, seen, went=False, turns=True, b=b)
-  line_up = next(i for i, s in enumerate(steps) if s[:2] != (0, 0))
-  turned = feet + sum(s[2] for s in steps)
-  assert abs(turned - b) <= 0.2 + 1e-6, "the feet end by the look's heading"
-  off = feet + sum(s[2] for s in steps[:line_up]) - b
-  assert steps[line_up + 1:] == ([(0, 0, pytest.approx(-off, abs=1e-4))] if abs(off) > 0.2 else [])
+  `face`'s heading (#837): the feet end by the heading they stood at for the
+  look that read, whatever `face` left them off and wherever the first turn
+  ended, so nothing turns where the stopped step left them there."""
+  for knock in (0.0, 0.3, -0.3):
+    h, steps = _to_shelf(monkeypatch, math.pi - 0.05, feet, seen, went=False, turns=True, b=b,
+                         knock=knock, short=short)
+    assert steps[0] == (0, 0, b) and steps[seen - 1][2] == 0, "the turns, then the step in"
+    back = [(0, 0, pytest.approx(-knock, abs=1e-4))] if knock else []
+    assert steps[seen:] == back, "back to the look's own heading, or no turn"
 
 
 def test_the_far_shelf_steps_ahead_for_a_label_until_it_is_read_and_back_for_a_pick(monkeypatch):
