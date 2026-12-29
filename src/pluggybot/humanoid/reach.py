@@ -4195,21 +4195,21 @@ class Reach:
       n = float(np.linalg.norm(went))
       rep["way"] = [round(float(v), 4) for v in (went / n if n > STEP_M else pv["way"])]
       rep["stops"] = self._on_stops(side)
-      if pv.get("up"):
-        self._told_raised(side, why, rep["went"], float(h[2]))
+      if st.get("verb"):
+        self._told_raised(side, why, bool(pv.get("up")), rep["went"], float(h[2]))
     self.report[side] = rep
     self.pulls[side] = None
     self.phase[side] = "hold"
 
-  def _told_raised(self, side: str, why: str, went: float, z: float) -> None:
-    """A procedure's pull straight up, at most `CARRY_LIFT_N`, over: what the
-    hand holds has come away where the pull went `CARRY_LIFT_M` and stands
+  def _told_raised(self, side: str, why: str, up: bool, went: float, z: float) -> None:
+    """A procedure's pull over: what the hand holds has come away where one
+    straight up, at most `CARRY_LIFT_N` (`up`), went `CARRY_LIFT_M` and stands
     that far over where the gripper shut -- ⚠ BOTH: a door's lever let up from
-    held down goes 2 cm of its own way back -- and has not where it ended held
-    fast, whatever an earlier one showed."""
+    held down goes 2 cm of its own way back -- and has not where one ended held
+    fast, ANY way it went, whatever an earlier one showed."""
     if why == "held fast":
       self.raised[side] = False
-    elif (self.shut_at[side] is not None and went >= CARRY_LIFT_M
+    elif (up and self.shut_at[side] is not None and went >= CARRY_LIFT_M
           and z - self.shut_at[side] >= CARRY_LIFT_M):
       self.raised[side] = True
 

@@ -1841,10 +1841,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     bound. ⚠ OR IT HAD COME AWAY BEFORE, AND NOTHING HELD IT BACK NOW (#837;
     SimNotes, "A lift that finds no way up"): its gripper still held, a
     procedure's own pull had raised it since the gripper shut
-    (`Reach.raised`), and the lift ended pushing up less than a hand held
-    fast does (`Reach.pushed_up`). ⚠ EACH ALONE IS WRONG: a lift with no way
-    up never pushes on a handle either; a lever let up from held down rises
-    its 2 cm. Each such hand is marked (`lifts_kept`)."""
+    (`Reach.raised`), and the lift, not itself ended "held fast", pushed or
+    was pressed less at its end than a hand held fast is (`Reach.pushed_up`,
+    either way). ⚠ EACH ALONE IS WRONG: a lift with no way up never pushes on
+    a handle either; a lever let up from held down rises its 2 cm. Each such hand is marked (`lifts_kept`)."""
     rep = self.reach.report[side] or {}
     if rep.get("why") == "distance":
       return True
@@ -1852,8 +1852,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return False
     if float(rep.get("went") or 0.0) >= CARRY_LIFT_M:
       return True
+    if rep.get("why") == "held fast":
+      return False
     up = self.reach.pushed_up(side) if self.reach.raised[side] else None
-    if up is None or up >= FAST_SHARE * CARRY_LIFT_N:
+    if up is None or abs(up) >= FAST_SHARE * CARRY_LIFT_N:
       return False
     self.lifts_kept.append({"t": round(float(self.data.time), 3), "hand": side, "upN": round(up, 2),
                             "why": rep.get("why"), "went": rep.get("went")})

@@ -708,7 +708,10 @@ def test_a_handle_that_holds_the_hand_back_is_let_go_whatever_rose_before():
   """...the force: a drawer's handle or a door's lever read 17.1-19.8 N up at
   the lift's end in 50 lifts. A bar of 16 N (`FAST_SHARE` of the lift's 20),
   and none read where the body's balance did not close, or for too short."""
-  for kw in ({"push": 17.1}, {"push": 16.0}, {"closed": False}, {"ticks": 2}):
+  # ...nor one pressed the other way as hard, nor a lift whose own word is
+  # "held fast", whatever its push read (its command pinned at its lead)
+  for kw in ({"push": 17.1}, {"push": 16.0}, {"push": -17.1}, {"closed": False}, {"ticks": 2},
+             {"push": 12.0, "why": "held fast"}):
     h = _Hold()
     h.pull(0.05)
     assert not h.carried(**kw), kw
@@ -723,6 +726,11 @@ def test_a_handle_that_holds_the_hand_back_is_let_go_whatever_rose_before():
   # ...raised, that pull then held fast: also one that takes back an earlier rise
   lambda h: h.pull(0.03, why="held fast"),
   lambda h: (h.pull(0.05), h.pull(0.0, why="held fast")),
+  # ...one held fast a sideways way takes it back too, and one a harder way up
+  lambda h: (h.pull(0.05), h.pull(0.0, why="held fast", way=(-1.0, 0.0, 0.0))),
+  lambda h: (h.pull(0.05), h.pull(0.0, why="held fast", force=30.0)),
+  # ...a pull 30 degrees off upright: a lid's knob and a lever go that way too
+  lambda h: h.pull(0.05, way=(-0.5, 0.0, 0.75 ** 0.5)),
   # ...a pull harder than the lift's own, and one short of its distance
   lambda h: h.pull(0.05, force=30.0),
   lambda h: h.pull(0.015),
@@ -731,7 +739,8 @@ def test_a_handle_that_holds_the_hand_back_is_let_go_whatever_rose_before():
   lambda h: h.stands(rise=0.05),
   lambda h: h.pull(0.05, verb=False),
 ], ids=["never raised", "a lever pulled with its door", "a lever let up", "held fast",
-        "raised, then held fast", "30 N", "1.5 cm", "moved, then pulled 0.5 cm", "moved, not pulled", "a walk's own lift"])
+        "raised, then held fast", "raised, then held fast sideways", "raised, then held fast at 30 N",
+        "30 degrees off upright", "30 N", "1.5 cm", "moved, then pulled 0.5 cm", "moved, not pulled", "a walk's own lift"])
 def test_a_hand_no_pull_has_raised_is_let_go_though_nothing_pushed_back(before):
   """...the rise: a lift that finds no way up at all never pushes on a fixed
   handle either (forced on drawer 0, door 0 and door 1, the force alone
@@ -776,6 +785,9 @@ def test_the_reach_reads_each_grip_every_step_and_a_pulls_push_every_command(mon
     r._update(dt)
     assert r.pushed_up("left") == pytest.approx(3.0)
     assert len(r._up["left"]) == n
+    r.force = {"left": np.array([9.0, 9.0, 3.0 + n]), "right": np.zeros(3)}
+    r._update(dt)
+    assert r.pushed_up("left") == pytest.approx(4.0)    # ...the mean, never the last one read
   finally:
     body.close()
 
