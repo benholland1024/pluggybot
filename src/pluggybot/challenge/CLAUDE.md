@@ -63,7 +63,14 @@ reference is `evaluation/CLAUDE.md`'s.
   references find the row's neighbour first (one tag seen from the lobby left a
   robot 28 deg off, and its arm's way home toppled it), then turn once off the
   handle's tag to each prop's `STANCE`, a little left of square (squared, the
-  way home pushed the drawer back in). OFFERED: the drawer, the door and the
+  way home pushed the drawer back in). ⚠ THAT ONE LOOK MAY BE A MIRROR (at 20
+  px a tag's picture fits two facings): past 0.25 rad of slant the walk looks
+  again where it stands, twice at most, keeping what it read where a look
+  reads nothing (`APPROACH`; SimNotes, "A tag read in the mirror"). ⚠ THE DRAWER'S WALK SQUARES ITS FEET
+  AFTER ITS ONE `face` (`SQUARED`, #837: `face` closes on the pelvis, the feet
+  3-12 deg right), three turns at most, ⚠ by job, never in `APPROACH` nor in
+  the verb (every `face` squared cost the far shelf 10 of its 17 by camera).
+  OFFERED: the drawer, the door and the
   chest, 16 minutes each (3x the slowest pass, 313 s), each paying 90 (Ben's
   call); and the cube on the table's terms since #560 (9 minutes,
   `CUBE_MINUTES`, 3x its 180 s from the mall's station, its area remembered,
@@ -116,10 +123,12 @@ reference is `evaluation/CLAUDE.md`'s.
   left of the card's line the fork's posture flips), and a step walks in whole
   strides, so the walk steps out what it leaves across the card's line off two
   looks, squares itself by its own reckoning past 1.5 deg, and the lay carries
-  what it read through its step's own turn; ⚠ the cup's reach is aimed inside
-  the band its shallow posture holds, a pull carrying it the last of the way,
-  and its hand comes down on the cup by a `move_hand`, never by a pull that
-  gives across its way (SimNotes, "The table's cup, met by a jaw"); ⚠
+  what it read through its step's own turn; ⚠ its walk squares its feet after
+  its `face`, as the drawer's does (`_squared`), the pass's, the shelf's and
+  the clear's walks off the same `TABLE_APPROACH` never; ⚠ the cup's reach is
+  aimed inside the band its shallow posture holds, a pull carrying it the last
+  of the way, and its hand comes down on the cup by a `move_hand`, never by a
+  pull that gives across its way (SimNotes, "The table's cup, met by a jaw"); ⚠
   the left arm lifts 9 cm before its way home (at 6 a hand nearer the table
   struck its edge going home). On draws nothing was tuned on, 46 of 64 (the 24
   and the 46 are the tree before #799). ⚠ A left reach that took more than 3.1

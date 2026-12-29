@@ -18707,6 +18707,48 @@ in a procedure the mind writes (38 such refusals in `all-r2`: `set_table_pass`
 22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do not say that no
 look was level.
 
+**The drawer's and the table's walks square their feet too** (lane B, B84 and
+B88; `solutions.SQUARE`): after the walk's one `face`, a turn by the target
+less `stance.heading`, once always, again while over 2 deg off, three at most,
+and one that does not go never ends the walk. ⚠ By job, never in the verb: with
+every `face` squared, over the 20 development keys of each job, the far shelf
+passed 7 by camera where it had passed 17 (LIDAR 14 for 17) and the checkout 13
+for 16 (14 for 14), while the drawer passed 19 of 19 for 15 (LIDAR 18 for 19)
+and the table 17 of 20 for 14 (20 for 17). The two were picked on those keys:
+fresh draws are their test.
+
+## A tag read in the mirror (issue #837, lane B, B89-B90)
+
+A flat tag's picture fits two facings, one the mirror of the other about the
+line of sight, and small in the picture the two fit nearly alike. In a batch of
+432 hand-job flights `spot` read 7,564 tags and 23 of their facings were over 10
+deg off, 10 on the camera robot and 13 on the LIDAR robot (one colour camera
+reads both): 17 the mirror, three the mirror turned back to front. The place
+stays within a few cm.
+
+It cost flights where ONE look sets a sidestep. The walk to a handle (`APPROACH`:
+door, drawer, cube, chest) turns to the first look's slant, taken about 0.9 m
+off, the tag 20 px across: 6 of 152 such looks were wrong, and 4 of those
+flights stepped 0.28-0.46 m aside and failed. Repeated at once from the same
+stance, 0.3 s apart, the look flips from picture to picture as the robot sways:
+in the five whose first slant was past 14.3 deg the second read right (one
+chest's third was a mirror again). So past 0.25 rad the walk looks again, twice
+at most. The 146 looks read right stood within 10.8 deg; an older batch had one
+at 13.1, so the line's margin is thin. A mirror that reads under the line is not
+caught (one of the six). A first look truly slanted past the line gives a mirror
+two more chances to be taken (acting on two looks that agree would be worse: the
+chest's first and third were both the mirror). Where neither repeat reads
+anything the first look is kept, though the robot bowed for each repeat and its
+feet may have turned under it (seen in none of the five).
+
+Flown at home on the batch's own draws: the four lost flights pass, the fifth it
+acts on (a cube that passed) still does, and eight it does not act on, one of
+each job on each robot, are the batch's rows. Not yet read on fresh draws.
+
+What does not settle it at the tag: which facing looks at the camera (both do),
+which fits better (0.7-1.3 times the other's error), which stands upright (the
+chest's tag slopes).
+
 ## The table's cup, met by a jaw (issue #837, lane A, A89 and A90)
 
 The table check lost its cup far more often than any other piece: in 96
