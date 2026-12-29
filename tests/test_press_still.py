@@ -617,7 +617,7 @@ def test_a_withdraw_after_a_reach_its_press_stopped_never_jumps_its_arm(reach, o
   """Solved first for its place at the turn it was commanded, the wrist went
   1.2 rad in one tick (the door's set-out 65). Judged from there too, and so
   after a restart."""
-  off_turn()
+  off_turn(np.eye(3))
   kept = json.loads(json.dumps(reach.kept_state()))
   reach.waited_out["left"] = False
   reach.restore_kept(kept)
@@ -634,6 +634,16 @@ def test_a_withdraw_after_any_other_end_comes_out_along_its_line_as_before(reach
   assert not reach.waited_out["left"] and reach.phase["left"] == "blocked"
   reach.retreat("left")
   assert reach.phase["left"] == "retreat" and _most(reach, 1) > 0.05
+
+
+def test_a_hand_eased_since_its_press_stopped_it_comes_out_along_its_line(reach, off_turn):
+  """Eased (`Reach.ease`, a gripper about to shut) it is held by its command
+  again, solved each tick: no longer as its drivers read it."""
+  off_turn()
+  reach.phase["left"] = "hold"
+  assert reach.waited_out["left"] and not reach._waits_as_read("left")
+  reach.retreat("left")
+  assert reach.phase["left"] == "retreat"
 
 
 def test_a_reach_whose_posture_has_come_is_neither_counted_nor_stopped(reach, out, monkeypatch):
