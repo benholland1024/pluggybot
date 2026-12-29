@@ -16988,7 +16988,9 @@ the frame dropped later on:
   walk's hand-over's, a moved hand's for its posture. Before, the withdraw's 4 s
   could end inside the rule's 10, and the next verb began with the head still
   under the board. In the 0.15 rad flight above the withdraw now has about 2.2
-  of its 4 s to spare; it had about 0.8. So that no such clock can stand still
+  of its 4 s to spare; it had about 0.8. A hand-over's hold is left out of the
+  walk's or the step's own clocks too (`held_s`): counted, a drive read
+  "stalled" before its first stride. So that no such clock can stand still
   longer than the 10 s, the rule acts only where it alone stops the ramps, not
   where the balance of a hand closed on something already has.
 - ⚠ A trunk that never comes free still falls. With the head kept from sliding

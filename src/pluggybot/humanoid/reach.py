@@ -2555,10 +2555,22 @@ class Reach:
       self._held_told = None
 
   def _posture_clock(self, st: dict, dt: float) -> None:
-    """A moved hand's time for its posture to come (`POSTURE_WAIT_S`, from
-    `postured`) stands still this tick where the ramps do for a held trunk."""
+    """A moved hand's time for its posture to come stands still this tick
+    where the ramps do for a held trunk: `stood`, the ask it is of
+    (`postured`) and for how long, s."""
     if self.trunk_held and st.get("postured") is not None:
-      st["postured"] += dt
+      st["stood"] = [st["postured"], self._stood(st) + dt]
+
+  @staticmethod
+  def _stood(st: dict) -> float:
+    at, stood = st.get("stood", (None, 0.0))
+    return stood if at == st["postured"] else 0.0
+
+  def _posture_due(self, st: dict) -> bool:
+    """Whether a moved hand's body still has time to take the posture last
+    asked for it (`POSTURE_WAIT_S`, `_posture_clock`)."""
+    return (st.get("postured") is not None
+            and st["t"] - st["postured"] - self._stood(st) < POSTURE_WAIT_S)
 
   def _coming_up(self) -> bool:
     """Whether the posture the legs are shown is on its way up to the one
@@ -4298,8 +4310,7 @@ class Reach:
     # ⚠ A HAND HOLDS STILL WHILE ITS BODY TAKES A NEW POSTURE: carried on
     # meanwhile, a lid was jerked down at 1.7-2.3 rad/s and up to 81 deg
     self._posture_clock(st, dt)
-    settling = (st.get("postured") is not None and not self._posture_held()
-                and st["t"] - st["postured"] < POSTURE_WAIT_S)
+    settling = self._posture_due(st) and not self._posture_held()
     # ...a procedure's hand that holds nothing, read over `MEAN_S` as a pull's
     # (#699): a posture coming is GIVEN UP where it reads a load, the body
     # backing off toward the posture the carry began in -- the hand waiting
@@ -4318,7 +4329,9 @@ class Reach:
       # ...and one that reads a load whose arm's reading tips the body away
       # from the hand (`_carry_shoved`, #782) ends there, out of reach, its
       # arm held where its drivers read it, pressing on nothing
-      if self._carry_shoved(side, st, dt, loaded, settling):
+      # -- counted from `POSTURE_WAIT_S` after the ask, a held trunk or none
+      moving = settling and st["t"] - st["postured"] < POSTURE_WAIT_S
+      if self._carry_shoved(side, st, dt, loaded, moving):
         self._carry_held(side, h, r)
         return self.cmd[side].stiffness
     # ...never the body held where it stood at a loaded ask (`held_here`): no
@@ -4383,7 +4396,7 @@ class Reach:
       # ...given a posture it took the time to come before it is out of reach
       # -- none once it was given up and the body is held (#699)
       coming = (st["t"] < SETTLE_S or ((not st.get("given") or st.get("backing"))
-                and st["t"] - st.get("postured", -POSTURE_WAIT_S) < POSTURE_WAIT_S))
+                                       and self._posture_due(st)))
       self._off[side] = 0.0 if coming else self._off[side] + dt
       if self._off[side] >= BLOCKED_S:
         self._end(side, "out of reach", h, r)
@@ -4423,11 +4436,12 @@ class Reach:
     `PRESSED_ASK_N`), has read what its arm reads tip the body away from the
     hand past `HOME_TIP_NM` (minus `_tipping`), on commands whose balance
     closes (`closed`), none while a posture the carry asked still comes
-    (`moving`, its `settling`, #699's back-off among it: the balance takes
-    the body as still), for `HOME_TIP_S` running (#782); `dt` its tick. ⚠ A
+    (`moving`, #699's back-off among it: the balance takes the body as
+    still), for `HOME_TIP_S` running (#782); `dt` its tick. ⚠ A
     carry that asked no posture, or whose posture has not come in
-    `POSTURE_WAIT_S`, is counted whatever the body does (#782's review, round
-    2: open). The count is the carry's own (`pulls`): any command under the
+    `POSTURE_WAIT_S` -- by the clock, the ramps held still for a trunk
+    (`trunk_held`) or not -- is counted whatever the body does (#782's review,
+    round 2: open). The count is the carry's own (`pulls`): any command under the
     line, unclosed or with its posture coming, begins it again."""
     over = (loaded and not moving and self.closed[side]
             and -self._tipping(side) > HOME_TIP_NM)
@@ -4483,8 +4497,7 @@ class Reach:
     if moved:
       pv["anchor"], pv["still"] = h.copy(), 0.0
     self._posture_clock(st, dt)
-    settling = (st.get("postured") is not None and not self._posture_held()
-                and st["t"] - st["postured"] < POSTURE_WAIT_S)
+    settling = self._posture_due(st) and not self._posture_held()
     # THE FORCE, CLOSED ON WHAT THE HAND FEELS (admittance): along its way the
     # command walks at its speed while the force the hand pushes with along
     # it, a moment ahead (`AHEAD_S`), is under half its limit, slows to a
@@ -4615,7 +4628,7 @@ class Reach:
       # given up and the body is held (#699): an arm that cannot follow
       # from there is out of reach now
       coming = (st["t"] < SETTLE_S or ((not st.get("given") or st.get("backing"))
-                and st["t"] - st.get("postured", -POSTURE_WAIT_S) < POSTURE_WAIT_S))
+                                       and self._posture_due(st)))
       self._off[side] = 0.0 if coming else self._off[side] + dt
       if self._off[side] >= BLOCKED_S:
         self._end(side, "out of reach", h, r)

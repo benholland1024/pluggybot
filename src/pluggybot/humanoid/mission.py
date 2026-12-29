@@ -941,10 +941,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         # has the legs: its reach's phases unread there, a get-up past the
         # budget spent it, and the walker took the legs the step it stood
         # ...and it stands still while the ramps do for a held trunk
-        # (`reach.TRUNK_HELD_S`), as the posture's own wait below does
+        # (`_trunk_held_step`), as the posture's own wait below does
+        still = self._trunk_held_step()
         if not at_ease or self.legs == "getup":
           waist_waited = 0.0
-        elif not self.reach.trunk_held:
+        elif not still:
           waist_waited += self.model.opt.timestep
         if waist_waited >= STAND_BACK_S:
           break
@@ -952,13 +953,23 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       left = int(round(STAND_BACK_S / self.model.opt.timestep))
       # ...a fall in it is the get-up's, waited out below
       while left > 0 and self.legs != "getup" and not self.reach._posture_held():
-        left -= not self.reach.trunk_held
+        left -= not self._trunk_held_step()
         yield from self._booked_routine(STILL)
     finally:
       self.reach.keep_out = []
     yield from self._getup_routine()
     self.walker.last_action[:] = 0.0
     self.legs = "walk"
+
+  def _trunk_held_step(self) -> bool:
+    """Whether the ramps stand still this step of a hand-over's wait for a
+    held trunk (`reach.TRUNK_HELD_S`): no budget of the wait's counts it, nor
+    a walk's or a step's own clocks (`held_s`) -- counted there, a drive read
+    "stalled" before its first stride."""
+    held = self.legs != "getup" and self.reach.trunk_held
+    if held:
+      self.held_s += self.model.opt.timestep
+    return held
 
   def _lift_routine(self, carry: dict) -> tick.Routine:
     """A carry's first move (`CARRY_LIFT_M`, #682): each hand of `carry` that

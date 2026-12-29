@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from pluggybot.evaluation.attempts import trunk_waited
+from pluggybot.humanoid import arms
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
 from pluggybot.humanoid.policy import SETTLED
@@ -184,17 +185,18 @@ def test_a_ramp_within_its_settle_is_not_coming_up(body):
     assert r._coming_up() == up, goal
 
 
-HELD_S, BUDGET_S = 0.3, 0.1
+HELD_S, BUDGET_S = 0.3, 0.2
 
 
-def _held_for(m, seconds):
-  """`m`'s reach says its ramps stand still for a held trunk for `seconds`
-  from now: the time that began."""
+def _held_midway(m):
+  """`m`'s reach says its ramps stand still for a held trunk for `HELD_S`,
+  from half of `BUDGET_S` on: now. Midway, so that a clock begun again at a
+  hold is not one that stood still."""
   t0 = float(m.data.time)
 
   def on_step(_):
-    m.reach.trunk_held = float(m.data.time) - t0 < seconds - 1e-9
-  m.reach.trunk_held, m.reach.on_step = True, on_step
+    m.reach.trunk_held = 0.0 <= float(m.data.time) - t0 - BUDGET_S / 2 < HELD_S - 1e-9
+  m.reach.on_step = on_step
   return t0
 
 
@@ -219,7 +221,7 @@ def test_a_withdraws_wait_stands_still_while_the_trunk_is_held(standing):
   m = standing.mission
   m.reach = th._Homing(0, th._opened(m.reach.grippers))
   m.reach._posture_held = lambda: False
-  t0 = _held_for(m, HELD_S)
+  t0 = _held_midway(m)
   assert standing.run(standing.release_routine("left")) == "home"
   assert float(m.data.time) - t0 == pytest.approx(HELD_S + BUDGET_S, abs=0.02)
 
@@ -235,9 +237,9 @@ def test_a_walks_hand_over_stands_still_while_the_trunk_is_held(standing, monkey
     monkeypatch.setattr(type(m.stand), "settled", property(lambda self: False))
   else:
     m.reach._posture_held = lambda: False
-  t0 = _held_for(m, HELD_S)
+  t0 = _held_midway(m)
   standing.run(m.to_walk_routine())
-  assert m.legs == "walk"
+  assert m.legs == "walk" and m.held_s == pytest.approx(HELD_S, abs=0.02)
   assert float(m.data.time) - t0 == pytest.approx(HELD_S + BUDGET_S, abs=0.02)
 
 
@@ -294,12 +296,45 @@ def test_a_moved_hands_wait_for_its_posture_stands_still_with_it(monkeypatch, mo
       if r.phase["left"] == "carry":
         tick("left", dt, h, rot)
     return r.phase["left"] == "carry" and np.allclose(r.cmd["left"].pos, h) and not r._off["left"]
-  r.trunk_held = True
+  assert run(rc.POSTURE_WAIT_S / 2)
+  r.trunk_held = True                       # ...half its time gone: begun again, it reads longer
   assert run(rc.SETTLE_S + 2 * rc.POSTURE_WAIT_S + rc.BLOCKED_S)
   r.trunk_held = False
-  assert run(rc.POSTURE_WAIT_S - 2 * dt)
+  assert run(rc.POSTURE_WAIT_S / 2 - 2 * dt)
   assert not run(rc.BLOCKED_S + 5 * dt)
   assert (r.phase["left"] != "carry") == bool(miss)
+
+
+@pytest.mark.parametrize("hold", [None, 0.0, 1.0])
+def test_a_press_that_tips_the_body_ends_its_carry_when_it_did(hold):
+  """#782's guard counts from `POSTURE_WAIT_S` after the ask, held trunk or
+  not: standing still with the hand's clock, it let the press go on for the
+  whole hold; counting in the hold, it ended the carry before its time
+  (review 2)."""
+  import test_force_move as tf
+  dt = 0.01
+  r, _ = tf._pressed_down(1.5 * rc.HOME_TIP_NM / tf.PRESS_AT_M)
+  r.pulls["left"].update(postured=0.0, began=(0.0, 0.0, 0.0), held_here=True)
+  r._posture_held = lambda: False
+  t = 0.0
+  while r.phase["left"] == "carry" and t < 20.0:
+    r.trunk_held = hold is not None and hold <= t < hold + rc.TRUNK_HELD_S
+    r._held("left", dt, tf.H, np.eye(3))
+    r.pulls = arms.value_back(json.loads(json.dumps(arms.kept_value(r.pulls))))  # ...a restart's
+    t += dt
+  assert r.phase["left"] == "blocked"
+  assert t == pytest.approx(rc.POSTURE_WAIT_S + rc.HOME_TIP_S, abs=0.03)
+
+
+def test_a_new_posture_asked_after_a_hold_has_its_own_time():
+  from test_hands import _bare_reach
+  r, st = _bare_reach(), {"t": 1.0, "postured": 0.0}
+  r.trunk_held = True
+  r._posture_clock(st, 3.0)
+  st["t"] = rc.POSTURE_WAIT_S + 2.0
+  assert r._posture_due(st)
+  st["postured"] = 1.0
+  assert not r._posture_due(st)
 
 
 def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
@@ -334,3 +369,38 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solutions, "job_routine", lambda *a: iter(()))
   assert solve.hand_job("drawer", "station", None, noise="t")["trunkWaited"] == want
+
+
+@pytest.mark.parametrize("move", ["drive", "step"])
+def test_a_walk_leaves_a_held_trunks_wait_out_of_its_clocks(monkeypatch, move):
+  """Its legs' hand-over stood 10 s for the trunk, and the drive read
+  "stalled, no progress" at 12 s with 2 cm gone, the step "out of time"
+  before its walk (review 2)."""
+  import test_humanoid_body as th
+  from pluggybot import navigator as nav
+  from pluggybot.body import body_for
+  from pluggybot.humanoid.policy import StandDriver
+  hold, patience = 4.0, 3.0
+  body = body_for(*th._floor())
+  m = body.mission
+  try:
+    body.run(body.hold_routine(0.3))
+    t0 = float(m.data.time)
+    held = lambda: float(m.data.time) - t0 < hold  # noqa: E731
+    take, settled = rc.Reach._take_pace, StandDriver.settled.fget
+
+    def paced(self, dt):
+      take(self, dt)
+      self.trunk_held = held() and self.standing
+    monkeypatch.setattr(rc.Reach, "_take_pace", paced)
+    monkeypatch.setattr(StandDriver, "settled", property(lambda self: not held() and settled(self)))
+    monkeypatch.setattr(type(m), "PROGRESS_MAP_GROWTH", False)
+    monkeypatch.setattr(nav, "STAGNATION_S", patience)
+    x, y, yaw = body.pose
+    if move == "drive":
+      assert body.run(m.drive_to_routine(x + 0.6 * np.cos(yaw), y + 0.6 * np.sin(yaw))), m.last_drive
+    else:
+      assert body.run(body.step_routine(0.15, patience=patience))["why"] == "stepped"
+    assert float(m.data.time) - t0 > hold and m.held_s == pytest.approx(hold, abs=0.05)
+  finally:
+    body.close()
