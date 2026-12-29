@@ -97,11 +97,15 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 #: `FACE_HELD_S` running -- `FACE_CAUGHT_RAD` at any distance, or
 #: `FACE_LEANT_RAD` with the pelvis `FACE_CARRIED_M`, m, by the belief, from
 #: where it began. A table's leg caught by a hanging hand walked the body 33-49
-#: cm into a bin, and it fell. Of 24 such turns 15 read 0.150 rad or more (a
-#: hand under the table's top, before the leg) and nine 0.088-0.139; 83 ordinary ones 0.078 at most, and 0.012 past 18 cm. ⚠
-#: 0.05 rad at any distance, or 18 cm with the arms not read, ended ordinary
-#: turns whose flights then lost their pass. ⚠ The verb's alone: the loop's own turns
-#: (a charge's, a place's) and a `step`'s run as they did.
+#: cm (by the truth) into a bin, and it fell. Of 24 such turns 15 read 0.115-
+#: 0.162 rad (a hand under the table's top, before the leg) and nine 0.088-
+#: 0.139; 83 ordinary ones 0.078 at most, and 0.009 past 18 cm. ⚠ 0.05 rad at any
+#: distance, or 18 cm with the arms not read, ended ordinary turns whose flights
+#: then lost their pass. ⚠ Growth alone: a hand that comes free is no catch. ⚠
+#: One line in radians is another push at each joint: 0.11 is about 35 N m at the
+#: shoulder's pitch and roll, 7.3 at its yaw and the elbow, 1.7 and 1.2 at the
+#: wrist (not measured on a load that slips). ⚠ The verb's alone: the loop's own
+#: turns (a charge's, a place's) and a `step`'s run as they did.
 FACE_CAUGHT_RAD, FACE_LEANT_RAD, FACE_HELD_S = 0.11, 0.05, 0.3
 FACE_CARRIED_M = 0.18
 #: Its heading is held at a standstill (`imu.HeadingHold`, #593) once it has
@@ -1603,22 +1607,23 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     a hanging hand is caught (`FACE_CAUGHT_RAD`), or leans on something with
     the pelvis `FACE_CARRIED_M` from where the turn began, straight, by the
     belief. The arms are read by their drivers' replies (`Reach.arm_errors`),
-    each joint against what it read as the turn began. It begins once the
-    walking legs have it: the hand-over's way up out of a bow, inside the first
+    each joint by how much further off it is than as the turn began. ⚠ That is
+    this turn's own zero: a hand caught before it began ends none. It begins
+    once the walking legs have it: the hand-over's way up out of a bow, inside the first
     step, is no carry (16 cm, `step_routine`). Each is told to `face_turns`."""
-    x, y = self.pose[:2]
+    x, y, since = *self.pose[:2], float(self.data.time)
     handed = self.legs == "walk"
     turn = {"t": round(float(self.data.time), 3), "m": 0.0, "rad": 0.0, "ended": None}
     self.face_turns.append(turn)
     first: dict = {}       # ...each arm's errors as the turn began
-    # ...and its furthest joint's change at each step since, `FACE_HELD_S` of them
+    # ...and its furthest joint's growth at each step since, `FACE_HELD_S` of them
     steps = round(FACE_HELD_S / self.model.opt.timestep) + 1
     read = {s: deque(maxlen=steps) for s in hm.SIDES}
 
     def carried() -> bool:
-      nonlocal x, y, handed
+      nonlocal x, y, since, handed
       if not handed and self.legs == "walk":
-        (x, y), handed = self.pose[:2], True
+        (x, y), handed, since = self.pose[:2], True, float(self.data.time)
         turn["m"] = 0.0
       far = math.hypot(self.pose[0] - x, self.pose[1] - y)
       turn["m"] = max(turn["m"], far)
@@ -1627,7 +1632,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           was.clear()
         return False
       for s, error in self.reach.arm_errors().items():
-        off = np.abs(error - first.setdefault(s, error))
+        off = np.abs(error) - np.abs(first.setdefault(s, error))
         read[s].append(float(off.max()))
         held = min(read[s]) if len(read[s]) == steps else 0.0
         turn["rad"] = max(turn["rad"], held)
@@ -1635,7 +1640,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         if caught or (held >= FACE_LEANT_RAD and far >= FACE_CARRIED_M):
           turn["ended"] = {"by": "caught" if caught else "carried", "hand": s,
                            "joint": hm.ARM[int(off.argmax())], "rad": read[s][-1], "m": far,
-                           "s": round(float(self.data.time) - turn["t"], 3)}
+                           "s": round(float(self.data.time) - since, 3)}
           return True
       return False
     squared = yield from self.face_routine(heading, carried=carried)

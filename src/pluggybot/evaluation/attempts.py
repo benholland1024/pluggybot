@@ -427,10 +427,11 @@ def toes_stopped(stops) -> dict:
 def face_carried(turns) -> dict:
   """What a row says of `Body.face_turns`: `faceCarried`, how many turns a
   procedure's `face` made, the furthest one of them was carried, m, and the
-  most an arm's joint was off its command, held as the rule reads it, rad; and
-  `faceStopped`, each one it ended as [sim s it began, "caught" or "carried",
-  s it had run, m it was carried, the hand, its joint, rad that read], only
-  where there was one."""
+  most an arm's joint grew further off its command since the turn began, held
+  as the rule reads it, rad; and `faceStopped`, each one it ended as [sim s it
+  was asked, "caught" or "carried", s the walking legs had had it, m it was
+  carried, the hand, its joint, that joint's growth at the last step, rad, not
+  the held one], only where there was one."""
   out = {"faceCarried": {"turns": len(turns),
                          "m": round(max((t["m"] for t in turns), default=0.0), 4),
                          "rad": round(max((t["rad"] for t in turns), default=0.0), 4)}}

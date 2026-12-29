@@ -22,12 +22,18 @@ joint is held 0.11 rad further off its command than as the turn began, or 0.05
 rad with the robot's pelvis, by its own belief, 18 cm from where the turn began.
 Beside a table a hanging hand caught the table's leg, and the turn walked the
 body into the trash bin, where it fell. The loop's own turns and a `step`'s are
-as they were.
+as they were. ⚠ Each `face` takes its zero, the place and the arms' readings, as
+it begins: a turn begun with a hand already caught, after a walk or asked again
+after an ended turn, is not ended by that hand, and a leg or the trunk caught
+with quiet arms has no line at all. So a first ask should fall less often than
+before, and a second no more often than a first did with no rule.
 
 **How it is read**: falls inside a `face`, and falls just after one, should
-become rarer. A `face` that did not square up beside a table is what the rule
-leaves instead: a job not saved, a fall spared. A turn ended on open floor would
-say a line is too near. The geometry, the maps and the pace do not move.
+become rarer, but for one asked again. A `face` that did not square up beside a
+table is what the rule leaves instead: no job is saved, and the turn may have
+been one that would have stood (8 of the 24 flown keys stand with no rule). ⚠
+The sentence is the same for a turn whose time ran out, so the live words cannot
+tell the two apart. The geometry, the maps and the pace do not move.
 
 ### An empty hand goes no further out once its body stands on its toes (`loop-1228-far-hand`) — opens when this PR is deployed
 

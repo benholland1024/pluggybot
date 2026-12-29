@@ -257,3 +257,41 @@ def test_an_arms_error_is_its_joints_commands_less_their_drivers_replies():
   assert set(errors) == set(hm.SIDES)
   for s in hm.SIDES:
     assert errors[s].tolist() == arm[s].tolist()
+
+
+def test_a_hand_that_comes_free_is_no_catch():
+  """...only growth is read: one 0.15 rad off as the turn begins, let go of 0.3
+  s in, is nearer its command from there on."""
+  m = _turning()
+  m.reach.arm_errors = lambda: _arms(left_wrist_roll=0.15 if m.steps <= HELD else 0.0)
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+  assert m.face_turns[0]["rad"] == 0.0 and m.face_turns[0]["ended"] is None
+
+
+def test_the_seconds_are_the_walking_legs():
+  """...as the metres and the arms are: a hand-over of 2 s is no part of them."""
+  m = _turning(rise=0.16, arms=lambda k: _arms(left_elbow=FACE_CAUGHT_RAD))
+  walk = m._twist_routine
+
+  def twist(vx, vy, w):
+    if m.legs != "walk":
+      m.data.time += 2.0
+    yield from walk(vx, vy, w)
+  m._twist_routine = twist
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+  [turn] = m.face_turns
+  assert turn["t"] == 5.0 and turn["ended"]["s"] == pytest.approx((HELD + 1) * DT, abs=2 * DT)
+
+
+def test_an_ended_turn_names_the_joint_that_grew_most_and_its_last_reading():
+  """...not the one furthest off (a weight held all along), nor the held
+  reading, nor the window's largest."""
+  m = _turning()
+  last = HELD + 11        # ...the step its growth has been 0.11 for 0.3 s
+  m.reach.arm_errors = lambda: _arms(
+    right_shoulder_pitch=0.6, right_elbow=0.01 * m.steps if m.steps < last else 0.2)
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+  [turn] = m.face_turns
+  assert turn["ended"]["joint"] == "elbow"
+  assert turn["rad"] == pytest.approx(FACE_CAUGHT_RAD)
+  assert turn["ended"]["rad"] == pytest.approx(0.2)
