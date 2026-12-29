@@ -97,10 +97,10 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 #: `FACE_HELD_S` running -- `FACE_CAUGHT_RAD` at any distance, or
 #: `FACE_LEANT_RAD` with the pelvis `FACE_CARRIED_M`, m, by the belief, from
 #: where it began. A table's leg caught by a hanging hand walked the body 33-49
-#: cm into a bin, and it fell. Of 12 caught hands ten read 0.158-0.192 rad, one
-#: 0.127 and one 0.088; 71 ordinary turns 0.078 at most, and 0.012 past 18 cm. ⚠ 0.05
-#: rad at any distance, or 18 cm with the arms not read, ended ordinary turns
-#: whose flights then lost their pass. ⚠ The verb's alone: the loop's own turns
+#: cm into a bin, and it fell. Of 24 such turns 15 read 0.150 rad or more (a
+#: hand under the table's top, before the leg) and nine 0.088-0.139; 83 ordinary ones 0.078 at most, and 0.012 past 18 cm. ⚠
+#: 0.05 rad at any distance, or 18 cm with the arms not read, ended ordinary
+#: turns whose flights then lost their pass. ⚠ The verb's alone: the loop's own turns
 #: (a charge's, a place's) and a `step`'s run as they did.
 FACE_CAUGHT_RAD, FACE_LEANT_RAD, FACE_HELD_S = 0.11, 0.05, 0.3
 FACE_CARRIED_M = 0.18

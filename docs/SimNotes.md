@@ -17066,22 +17066,31 @@ running. Either ends it:
 - **carried** (`FACE_LEANT_RAD`, `FACE_CARRIED_M`): a joint 0.05 rad further off
   with the pelvis, by the belief, 18 cm from where the turn began.
 
-A caught arm shows it about two seconds before the distance does. Recorded with
-no line, on 12 keys of the live task's scene and 71 ordinary turns (20 on the
-camera robot):
+Two hands are caught in that scene, one after the other. By the simulator's
+contacts (keys 12 and 4, no line): on key 12 the left gripper was pressed up
+under the table's top from the turn's first step to 0.8 s, at up to 105 N, and
+came free; the right one was on the table's leg from 1.3 s, and the body went
+into the bin. On key 4 the left hand touched nothing at first and the right was
+on the leg from 0.2 s. By the arms' readings 15 of the 24 keys go as key 12, the
+left wrist first and the right arm a second later, and nine as key 4. So on the
+15 the rule ends the turn for the hand under the top, which is not the catch that
+fells it: with no line six of them stood and nine fell.
+
+Recorded with no line, on the 24 keys and 83 ordinary turns (20 on the camera
+robot):
 
 | | the turn into the bin | ordinary turns |
 |---|---|---|
-| most a joint was further off, held | 0.158-0.192 rad (10 keys), 0.127, 0.088 | 0.078; past 18 cm 0.012 |
-| 0.11 rad held | 0.44-0.48 s in, 1-4 cm out (10 keys) | never |
-| 18 cm out | 1.2-3.0 s in (11 keys) | at least 2 |
+| most a joint was further off, held | 0.150-0.352 rad (15 keys), 0.088-0.139 (9) | 0.078; past 18 cm 0.012 |
+| what ends it | caught, the left hand, 0.44-0.50 s in, 1-4 cm out (15 keys); caught, 1.2 s in, 15 cm out (1); carried, 1.2-1.6 s in (8) | neither |
+| 18 cm out | 1.2-5.0 s in (22 keys) | at least 2 |
 
 - ⚠ Neither half alone will do. 18 cm with the arms not read ended two ordinary
   turns, whose flights lost their pass, and came too late for three keys, which
   fell. 0.05 rad at any distance ended three ordinary turns of empty hands, and
   their flights lost their pass too: a hand can lean lightly on something
-  through a good turn. On two keys (4 and 5) the hand is caught later or less
-  hard, and the second half ends the turn.
+  through a good turn. On eight keys the hand is caught later or less hard,
+  and the second half ends the turn.
 - ⚠ The lines were chosen on these same draws. A heavy load in the hand is
   unmeasured, and the camera robot has no turn into a bin on record.
 - Rows carry the furthest any `face` went and the most an arm read
@@ -17097,6 +17106,8 @@ camera robot):
   bound, nor is a `step`'s turn. Once the heading is reached the line is read no
   more: the turn was made.
 - The answer still says "within its time", which is not why such a turn ended.
+- ⚠ A hand pressed hard on furniture ends a turn that might have been made: 0.11
+  rad says a hand is held, not that the body will fall.
 
 ## A replan's waypoint beside the robot (issue #835)
 
