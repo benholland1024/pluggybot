@@ -221,7 +221,9 @@ def test_a_halt_or_a_verbs_end_leaves_the_trunk_still_only_while_the_hand_presse
   driven; the trunk goes on 0.1 s after it reads light -- never on while it
   presses, which is the fall."""
   kept = {k: getattr(reach, k)["left"] for k in ("goal", "cmd", "report")}
-  here = lambda: rc.HandGoal(*reach.grip_now("left"), 1.0)
+
+  def here():
+    return rc.HandGoal(*reach.grip_now("left"), 1.0)
   try:
     reach.goal["left"], reach.cmd["left"] = here(), here()
     reach.put("move")
