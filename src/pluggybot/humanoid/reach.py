@@ -191,9 +191,9 @@ PRESS_STILL_N, PRESS_STILL_S, PRESS_OVER_S = 20.0, 0.1, 0.1
 #: posture a replan asked began `POSTURE_WAIT_S` again, and one pressed on for
 #: 13.8 s.
 #: ⚠ And a verb's reach whose hand WAITS at its pre-grasp for a posture its
-#: own press so holds back, held this long over that reach: stopped as by a
-#: push on its way in (`_waited_out`), else it waits its patience out, 16 s of
-#: a door's program. ⚠ NEVER ONE STILL ON ITS WAY OUT, NOR FOR THE OTHER
+#: own press so holds back, held this long in all of that waiting: stopped as
+#: by a push on its way in (`_waited_out`), else it waits its patience out,
+#: 16 s of a door's program. ⚠ NEVER ONE STILL ON ITS WAY OUT, NOR FOR THE OTHER
 #: HAND'S PRESS ALONE: no words said of a reach would be true of either; a
 #: row counts both (`_press_held`).
 PRESS_WAIT_S = 3.0
@@ -2703,9 +2703,10 @@ class Reach:
 
   def _press_held(self, dt: float) -> list[str]:
     """The hands to stop this tick: a verb's, waiting at its pre-grasp for a
-    posture its own press holds back, once held so `PRESS_WAIT_S` in all over
-    its reach. Counted for each hand that has not begun its way in
-    (`press_held`), and told once (`on_press`) where a reach passes that long
+    posture its own press holds back, once held so `PRESS_WAIT_S` in all of
+    its waiting (`own` less `out`: what its way out was held ends nothing).
+    Counted for each hand that has not begun its way in (`press_held`), and
+    told once (`on_press`) where a reach passes that long
     in what ends none: its own press on its way out (`reachOut`), the other
     hand's alone (`reachOther`)."""
     if not (self.pressing and self._ramps_going()):
@@ -2724,18 +2725,24 @@ class Reach:
       if own and waits and self._presses(side):
         # ...reading it this tick: `own` lasts `PRESS_OVER_S` past the reading
         b["n"] = max(b["n"], float(np.linalg.norm(self.force[side])))
-        if b["own"] >= PRESS_WAIT_S - 1e-9:
+        if b["own"] - b["out"] >= PRESS_WAIT_S - 1e-9:
           over.append(side)
     return over
 
   def _waited_out(self, side: str, h: np.ndarray, r: np.ndarray) -> None:
     """A hand waiting at its pre-grasp (`looking`) stopped there by its own
-    press (`_press_held`): said as a push on its way in is, its goal and its
-    command where the hand IS (`h`, `r`, its senses'), at the turn it was
-    commanded, its arm and its body held as they are (`_hold_as_read`)."""
+    press (`_press_held`): said as a push on its way in is, its command where
+    the hand IS (`h`, `r`, its senses'), at the turn it was commanded, its arm
+    and its body held as they are (`_hold_as_read`). Its goal is the one whose
+    PRE-GRASP is that place, at the reach's own turn (none where it was asked
+    none): it went in nowhere, so a withdraw has no line to come out along and
+    goes home from there (`retreat`, `_home_from`). ⚠ Not the goal it had: the
+    way out would drive the hand back onto what holds it off."""
     c = self.cmd[side]
     turn = np.asarray(c.rot if c.rot is not None else r, dtype=float)
-    self.goal[side] = HandGoal(h.copy(), turn.copy(), c.stiffness)
+    rot = self.goal[side].rot
+    asked = HandGoal(h.copy(), None if rot is None else np.array(rot, dtype=float), c.stiffness)
+    self.goal[side] = pregrasp(asked, -APPROACH_M)
     self.cmd[side] = HandGoal(h.copy(), turn.copy(), c.stiffness)
     self.looking[side] = False
     self.stopped[side] = {"by": "pushed", "n": self.press_held[side]["n"]}

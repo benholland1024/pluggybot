@@ -537,7 +537,8 @@ def test_a_reach_whose_own_press_holds_back_the_posture_it_waits_for_stops_after
   assert out("wait", 76.0, 1.3) is None and out("wait", 40.0, 1.0) == {"by": "pushed", "n": 76.0}
   assert (reach.phase["left"], reach.looking["left"], reach.push_stopped["left"]) == ("blocked", False, True)
   assert reach.q_cmd["left"] == pytest.approx(reach.sensed[reach.self_model.arm["left"]], abs=0.02)
-  assert reach.goal["left"].pos == pytest.approx(reach.sensed_grip["left"], abs=1e-6)
+  # ...its command, from which its next verb's line begins, where it stands
+  assert reach.cmd["left"].pos == pytest.approx(reach.sensed_grip["left"], abs=1e-6)
   assert reach.stayed and not reach._ramps_going()
   row = at.held_still(told)
   assert (row["reachGaveUp"], row["gaveUp"]) == (1, 0) and "reachOut" not in row and "reachOther" not in row
@@ -568,9 +569,35 @@ def test_the_loops_own_reach_and_one_that_presses_on_nothing_wait_as_before(reac
 
 
 def test_a_reach_held_on_its_way_out_stops_only_as_it_waits_pressing(reach, out):
-  """The 3 s are of the whole reach, but the stop is the waiting hand's."""
-  assert out("move", 40.0, 3.5) is None and out("wait", 0.0, 0.5) is None
-  assert out("wait", 40.0, 0.3)["by"] == "pushed"
+  """The 3 s are the waiting's alone: a tenth of a second's press then would
+  end a reach that goes on by itself."""
+  assert out("move", 40.0, 3.5) is None and out("wait", 0.0, 1.0) is None
+  assert out("wait", 21.0, 2.7) is None and reach.press_held["left"]["own"] > 6.0
+  assert out("wait", 21.0, 0.5)["by"] == "pushed"
+
+
+@pytest.mark.parametrize("turned", [True, False])
+def test_a_withdraw_after_a_reach_its_press_stopped_goes_home_from_where_the_hand_stands(reach, out, monkeypatch, turned):
+  """It went in nowhere: a goal at the hand backed it 8 cm more, and one asked
+  no turn upward, along a turn it was never asked."""
+  c, s = np.cos(0.7), np.sin(0.7)
+  turn = np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]]) if turned else None
+  cmd = np.array([[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]])
+  monkeypatch.setitem(reach.goal, "left", rc.HandGoal(np.array([0.5, 0.2, 1.1]), turn))
+  monkeypatch.setitem(reach.cmd, "left", rc.HandGoal(np.array([0.4, 0.2, 1.1]), cmd))
+  assert out("wait", 40.0, 3.5)["by"] == "pushed"
+  # ...its command at the turn it was commanded, not the reach's nor the read one
+  assert reach.cmd["left"].rot == pytest.approx(cmd)
+  hand = reach.sensed_grip["left"].copy()
+  reach.retreat("left")
+  assert reach.phase["left"] == "retreat" and reach.goal["left"].pos == pytest.approx(hand, abs=1e-6)
+  assert reach.goal["left"].rot is None if turn is None else reach.goal["left"].rot == pytest.approx(turn)
+
+
+def test_a_reach_whose_posture_has_come_is_neither_counted_nor_stopped(reach, out, monkeypatch):
+  """Its ramps in and its body not yet still, the trunk is held back by no press."""
+  monkeypatch.setattr(reach, "_ramps_going", lambda: False)
+  assert out("wait", 40.0, 3.5) is None and reach.press_held["left"] == rc.PRESS_HELD
 
 
 def test_a_restart_keeps_the_seconds_a_reach_was_held_back_and_a_new_reach_begins_at_none(reach, out):

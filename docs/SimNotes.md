@@ -18984,7 +18984,8 @@ up in all six; no job passed in any of them.
   pre-grasp the look asked a straighter posture, the held trunk never took it,
   and the reach's own push stop counts no waiting hand (the body is taken to be
   moving). It waited its 20 s patience out and the program ran out of time.
-  Stopped at 3 s it says today's "stopped short on its way in: it pushed on
+  Stopped once it has waited so 3 s in all, what its way out was held left out,
+  it says today's "stopped short on its way in: it pushed on
   something", the arm and the body held as a `move_hand`'s, and the door opens.
   Not stopped, only counted: a hand still on its way out (`reachOut`), and one
   held back by the other hand's press alone (`reachOther`).
@@ -19005,8 +19006,8 @@ up in all six; no job passed in any of them.
   that a move ended in (`Reach.stayed`): the arm is held at its joints there,
   and its hand would ride the trim, 5 cm and 0.15 rad at most, into what it
   presses.
-- **It never decides a verb's answer, but it can change which it is:** a verb
-  takes longer, and meets its own limit. A `move_hand` that ends out of reach
+- **But for its two 3 s bounds it decides no verb's answer, though it can change
+  which it is:** a verb takes longer, and meets its own limit. A `move_hand` that ends out of reach
   with its trunk held back says how far short its hand stopped: the posture it
   was on its way to was never tried, so "from any posture you hold" is untrue.
 - **A row says how many holds had nothing under them** (`trunkHeld.untouched`,
