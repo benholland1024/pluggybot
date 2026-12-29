@@ -17018,9 +17018,9 @@ and moved its feet in 2 more; on the camera build's tree, 3 of 7 with the camera
 head and 2 of 7 with the LIDAR's.
 
 So a procedure's move of an empty hand now ends out of reach once the body's own
-room to its soles' nearest edge has read under 4.5 cm for 0.1 s (`reach.TOES_ROOM_M`,
-`Reach._on_toes`), and the body stays in the posture it has got to. The room is
-the balance's (`Reach._room`, "A posture taken with the hand closed on a lid"),
+room to the nearest edge of its soles that the hand is out past has read under
+4.5 cm for 0.1 s (`reach.TOES_ROOM_M`, `Reach._on_toes`), and the body stays in
+the posture it has got to. The room is the balance's (`Reach._room`, "A posture taken with the hand closed on a lid"),
 with no hand's force in it. With it the same 16 seeds had no fall and no foot
 moved; it acted in 15.
 
@@ -17039,6 +17039,16 @@ moved; it acted in 15.
 - ⚠ Slowing the ramps instead, as for a hand closed on a lid, held in one flight
   of the draw and fell in another: it read 5.9 cm as the rise began, and stopped
   it too late.
+- ⚠ The room is read toward the hand, off every edge the hand lies outside of,
+  not to the nearest edge of all: a pull pressing ahead and down leaned the body
+  back to 3.6 cm from its heels, 18.7 cm from its toes, and was ended "out of
+  reach" with the hand 0.44 m out. So a body near its heels while an empty hand
+  presses outward is not ended by this rule. For a hand whose press tips the
+  body away there are others: a carry's (`_carry_shoved`, #782) and a way
+  home's (`_shoved`, #821). ⚠ A pull has none but its force's 20 N. One edge alone, the one the
+  way to the hand crosses, will not do: with the feet a little staggered the
+  soles' front is two edges at an angle, and in 7 of the 15 seeds the rule acted
+  in, the body was nearest the other.
 - It costs reach: with the arm over the top the hand ends about 0.60 m ahead,
   where it could get to 0.65-0.75.
 - ⚠ A hand that holds something leans the body the same way and is not covered,

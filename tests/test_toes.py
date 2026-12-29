@@ -41,7 +41,7 @@ def _moved(move: str, way=OUT, verb: bool = True, distance: float = 0.2):
   elif verb:
     r.pulls["left"]["verb"] = True
   r.room = UNDER
-  r._own_room = lambda: r.room
+  r._own_room = lambda side: r.room
   return r
 
 
@@ -255,6 +255,54 @@ def test_a_grip_lost_is_still_let_go():
   assert r.report["left"]["why"] == "let go"
 
 
+# The soles' outline of a robot standing square, m: 11 cm ahead of their middle
+# and behind it, 15 cm to each side; and one read on a bare floor, its left foot
+# a little ahead (seed 2 of "An empty hand far out, over the toes").
+SQUARE = [(x, y) for x in (-0.11, 0.11) for y in (-0.15, 0.15)]
+STAGGERED = [(-0.124, -0.144), (0.096, -0.148), (0.124, 0.058), (0.122, 0.148),
+             (-0.098, 0.144), (-0.122, -0.054)]
+
+
+def _stood(com, hand, soles=SQUARE):
+  """`_moved`'s pull with the body's centre of mass at `com` over `soles` and
+  the hand at `hand`, pulled further out, its room read as built."""
+  far = float(np.hypot(*hand))
+  r = _moved("pull", np.array([*hand, 0.0]) / far if far else OUT)
+  del r._own_room
+  r.self_model.balance = lambda: (np.array([*com, 0.9]), np.array([[*p, 0.0] for p in soles]))
+  r.sensed_grip = {**r.sensed_grip, "left": np.array([*hand, 0.9])}
+  return r
+
+
+@pytest.mark.parametrize("com, hand, room", [
+  ((0.07, 0.0), (0.45, 0.0), 0.04),             # on its toes, the hand ahead
+  ((-0.07, 0.0), (0.45, 0.0), 0.18),            # on its heels: not too far out
+  ((-0.07, 0.0), (-0.30, 0.0), 0.04),           # ...but behind it, it is
+  ((0.0, 0.11), (0.05, 0.60), 0.04),            # out to the side: that side's edge
+  ((0.0, -0.11), (0.05, 0.60), 0.26),                  # ...and never the other's
+  ((0.07, 0.0), (0.05, 0.60), 0.15),            # ...and never the toes'
+  ((0.07, 0.0), (0.30, 0.60), 0.04),            # out past both: the lesser
+  ((0.07, 0.0), (0.0, 0.0), np.inf),            # over its soles: past none
+])
+def test_the_room_is_read_toward_the_hand(com, hand, room):
+  """A pull pressing ahead leaned the body back to 3.6 cm from its heels, and
+  was ended "out of reach" with 18.7 cm left ahead."""
+  r = _stood(com, hand)
+  assert r._own_room("left") == pytest.approx(room)
+  assert _ends(r) == (pytest.approx(RUN_S) if room < rc.TOES_ROOM_M else None)
+  assert [s["room"] for s in r.told] == ([room] if room < rc.TOES_ROOM_M else [])
+
+
+def test_the_room_is_off_every_edge_the_hand_is_past_never_the_one_its_way_crosses():
+  """A foot a little ahead makes the soles' front two edges: the body on its
+  toes was nearest the slanted one, the way to the hand crossing the other."""
+  com, hand = (0.071, -0.006), (0.58, 0.34)
+  r = _stood(com, hand, STAGGERED)
+  assert r._own_room("left") == rc.inside(STAGGERED, com)[0] < rc.TOES_ROOM_M
+  assert 0.122 - com[0] > rc.TOES_ROOM_M            # ...off the edge its way crosses
+  assert _ends(r) == pytest.approx(RUN_S)
+
+
 @pytest.fixture(scope="module")
 def _reach():
   return _floor()
@@ -278,14 +326,16 @@ def test_the_room_is_read_off_the_senses_never_the_arms_as_commanded(_reach, mon
   monkeypatch.setattr(r, "q_cmd", {s: r.q_cmd[s] + 0.3 for s in hm.SIDES})
   arms, read = [], r._own_room
   r._pose()
-  assert read() == pytest.approx(r._room([], DT)[0])
+  com, soles = r.self_model.balance()
+  ahead = rc.toward(soles[:, :2].tolist(), com[:2].tolist(), r.sensed_grip["left"][:2].tolist())
+  assert 0.0 < ahead < 0.2 and read("left") == pytest.approx(ahead)
   was = r._com_was = [np.zeros(2)]
-  read()
+  read("left")
   assert r._com_was is was
 
-  def room():
+  def room(side):
     arms.append(r.self_model.q[r.self_model.arm["left"]].copy())
-    return read()
+    return read(side)
   monkeypatch.setattr(r, "_own_room", room)
   want = r.sensed[r.self_model.arm["left"]].copy()
   r._update(DT)
@@ -319,7 +369,7 @@ def test_the_body_is_kept_where_it_has_got_to_and_the_trunks_wait_ends(_reach, m
 def test_a_restart_carries_the_time_under_the_line(_reach, monkeypatch):
   r = _reach
   _carried(r, monkeypatch)
-  monkeypatch.setattr(r, "_own_room", lambda: UNDER)
+  monkeypatch.setattr(r, "_own_room", lambda side: UNDER)
   for _ in range(5):
     r._on_toes(DT)
   kept = json.loads(json.dumps(r.kept_state()))
@@ -327,8 +377,8 @@ def test_a_restart_carries_the_time_under_the_line(_reach, monkeypatch):
   fresh.restore_kept(kept)
   assert fresh.pulls["left"]["toes"] == pytest.approx([5 * DT, UNDER])
   assert fresh.pulls["left"]["inward"] is False
+  fresh.standing, fresh._own_room = True, lambda side: UNDER
   del fresh.pulls["left"]["toes"]                     # ...a save from before it: from 0
-  fresh.standing, fresh._own_room = True, lambda: UNDER
   fresh._on_toes(DT)
   assert fresh.pulls["left"]["toes"][0] == pytest.approx(DT)
   # ...and the way it was going, decided as it began: in, over the line for good

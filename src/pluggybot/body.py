@@ -999,9 +999,9 @@ class Body(abc.ABC):
   trunk_waits: list
   #: Every move of an empty hand ended because the body stood on its toes
   #: (`humanoid.reach.TOES_ROOM_M`), in the order they came: each {t, side,
-  #: move: "carry" or "pull", room: to its soles' edge, m, out: how far out the
-  #: hand was, m}. Evidence for the instruments' rows alone
-  #: (`attempts.toes_stopped`).
+  #: move: "carry" or "pull", room: to the nearest edge of its soles the hand
+  #: was out past, m, out: how far out the hand was, m}. Evidence for the
+  #: instruments' rows alone (`attempts.toes_stopped`).
   toe_stops: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
