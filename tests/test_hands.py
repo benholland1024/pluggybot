@@ -2709,8 +2709,13 @@ def _full_hand_out(side="left"):
   return r, rc, press
 
 
-@pytest.mark.parametrize("side", hm.SIDES)
-def test_a_full_hands_way_out_stops_where_its_arm_is_once_it_presses_on_what_it_met(side):
+def _behind(r, side, rad):
+  """The arm's joints read `rad` behind what they are commanded."""
+  r.sensed[r.self_model.arm[side]] = r.q_cmd[side] - rad
+
+
+@pytest.mark.parametrize("side, pushed", [("left", False), ("right", False), ("left", True)])
+def test_a_full_hands_way_out_stops_where_its_arm_is_once_it_presses_on_what_it_met(side, pushed):
   """#837 (the table cleared from the hall, draw 32405, the camera robot): a
   plate in its hand, a jaw met the tray's side wall on the way out, the arm
   drove on along its joints and the robot went over backward 1 s later. A
@@ -2718,18 +2723,35 @@ def test_a_full_hands_way_out_stops_where_its_arm_is_once_it_presses_on_what_it_
   once its arm's reading has tipped the body away past `HOME_TIP_NM` for
   `FULL_TIP_S` running: held where its drivers read its arm, "pressed" --
   its drivers close behind its command, and from no push (`_dragged`'s two
-  conditions) -- and marked, with what it read and the room left."""
+  conditions) -- and marked, with what it read and the room left. `pushed`: a
+  push stopped that hand before, its arm 0.08 rad behind: stopped as soon,
+  where an empty hand walks on (`_dragged` asks 0.2 rad)."""
   r, rc, press = _full_hand_out(side)
   ticks = round(rc.FULL_TIP_S / 0.01)
+  first, last = 1.05 * rc.HOME_TIP_NM, 1.1 * rc.HOME_TIP_NM
+  if pushed:
+    first = last = 16.0
+    empty, _, press_empty = _full_hand_out(side)
+    empty.grippers[side].holding = False
+    for one in (r, empty):
+      one.from_push[side] = True
+    for k in range(round(2.5 * rc.HOME_TIP_S / 0.01)):
+      _behind(empty, side, 0.08)
+      press_empty(first)
+      assert empty.phase[side] == "move", k
   for k in range(ticks - 1):
-    press(1.05 * rc.HOME_TIP_NM)
+    if pushed:
+      _behind(r, side, 0.08)
+    press(first)
     assert r.phase[side] == "move" and r.stopped[side] is None, k
+  if pushed:
+    _behind(r, side, 0.08)
   read = r.sensed[r.self_model.arm[side]].copy()
-  press(1.1 * rc.HOME_TIP_NM)
+  press(last)
   assert r.phase[side] == "blocked" and r.stopped[side] == {"by": "pressed"}
   assert np.allclose(r.q_cmd[side], read) and np.allclose(r.q_to[side], read)
   (stop,) = r.full_outs["stops"]
-  assert (stop["hand"], stop["tipNm"]) == (side, round(1.1 * rc.HOME_TIP_NM, 1))
+  assert (stop["hand"], stop["tipNm"]) == (side, round(last, 1))
   # ...the room as it reads itself: its model posed at the senses, not at the
   # commands the loop left it at
   sm = r._planner_model()

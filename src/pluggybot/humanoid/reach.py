@@ -468,7 +468,7 @@ HOME_TIP_NM, HOME_TIP_S = 15.0, 0.2
 #: drivers read it once its reading passes the same line this long running, s
 #: (`_full_out`, #837; SimNotes, "A full hand's way out that presses on what it
 #: meets"). ⚠ NOT `HOME_TIP_S` WITH THE DRIVERS' LAG (`_dragged`): so held, the
-#: flight it was found on stopped 0.4 s later and fell in its next pull. ⚠ NEVER
+#: flight it was found on stopped 0.5 s later and fell in its next pull. ⚠ NEVER
 #: AN EMPTY HAND: a door's way out drags an open jaw over the door's top (#708).
 FULL_TIP_S = 0.1
 #: ...and any way home is held so where its drivers read the arm more than
@@ -2676,10 +2676,11 @@ class Reach:
   def _struck(self, side: str, by: str = "caught") -> None:
     """A hand on its way out caught on something (`OUT_TIP_NM`, #708), or
     dragging on what a push stopped it on (`_dragged`, #821; `by`
-    "pressed"): stopped as `halt` stops an arm on its way out -- the body in
-    the posture it has got to, the hand's goal and command the grip its arm
-    then puts it at, `blocked` -- but its arm held where its drivers read its
-    joints, so that it no longer drives on into what it met."""
+    "pressed"), or pressing on what it met with something in it (`_full_out`,
+    #837; "pressed" too): stopped as `halt` stops an arm on its way out --
+    the body in the posture it has got to, the hand's goal and command the
+    grip its arm then puts it at, `blocked` -- but its arm held where its
+    drivers read its joints, so that it no longer drives on into what it met."""
     self.q_cmd[side] = self.sensed[self.self_model.arm[side]].copy()
     self.halt(side, "blocked")
     self.stopped[side] = {"by": by}
@@ -2722,7 +2723,9 @@ class Reach:
     body away from the hand, or back over its heels, past `HOME_TIP_NM`
     (`_tipping_off`) for `FULL_TIP_S` running, `dt` its tick; a reading back
     under the line, or a hand that holds nothing, begins the count again.
-    Marks the way out (`full_outs`) off what the loop has read this tick."""
+    It holds for a full hand that a push stopped before (`from_push`) too,
+    sooner than `_dragged` and without its lag. Marks the way out
+    (`full_outs`) off what the loop has read this tick."""
     if not self.grippers[side].held():
       self._full[side] = 0.0
       return False

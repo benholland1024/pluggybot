@@ -16570,7 +16570,9 @@ catch stops one: held where its drivers read the arm, the body in the
 posture it has got to, saying "it pressed on something and would have tipped
 you away from it". A back-out from such a hand that reads the same tip for
 the same time, whatever its lag, is held as a way home is: eased, raised 5 cm
-and sent home again, its raise never held so. Every other way out and
+and sent home again, its raise never held so. A way out of a hand that holds
+something, from a push or not, is now stopped without the lag (#837, "A full
+hand's way out that presses on what it meets"). Every other way out and
 back-out is as it was. The build reads each tick's own readings, a tick
 (0.01 s) ahead of the prototypes, which read the tick before.
 
