@@ -164,7 +164,8 @@ BACK = {"lid": 1.5, "drawer": 1.5, "door": 1.5, "place": 0.9, "table": 1.6, "she
 
 #: ...and where the robot of a check that walks in works from: its set-out's
 #: own start, never the walk's, which stands metres off its prop.
-WORKS_AT = {"table": lambda k: ct.table_set_out(k).start, "shelf": lambda k: ct.stock_set_out(k).start}
+WORKS_AT = {"table": lambda k: ct.table_set_out(k).start, "shelf": lambda k: ct.stock_set_out(k).start,
+            "drawer": lambda k: ct.drawer_set_out(k).start}
 
 
 def _store():
@@ -198,7 +199,7 @@ def view(job: str, k: int, noise: str | None = None, stack: dict | None = None) 
     world.body.step_hooks.append(_pace(viewer, world.data, world.model))
     try:
       out: dict = {}
-      row = at.attempt_in(world, _skill(job, out, k))
+      row = at.attempt_in(world, _skill(job, out, k), budget_s=hc.CHECK_LIMIT_S.get(job))
       print(show(row | {"ran": {}}))
       for s_ in (out.get("ran") or {}).get("steps", []):
         if s_.get("until"):
@@ -291,7 +292,7 @@ def strip(job: str, k: int, out: str = "hands_check.png", noise: str | None = No
       shoot(f"the call, {d.time - t0:.0f} s")
       return got
     return routine()
-  row = at.attempt_in(world, skill)
+  row = at.attempt_in(world, skill, budget_s=hc.CHECK_LIMIT_S.get(job))
   shoot(f"{row['holdS']:.0f} s on: {'PASSED' if row['verdict']['ok'] else 'failed'}")
   print(show(row | {"ran": {}}))
   r.close()
