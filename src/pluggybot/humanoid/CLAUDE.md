@@ -644,6 +644,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
 - ⚠ Its odometry tells the planted foot at 3 mm (`odometry.SWAP_M`); sideways
   it still reads up to a fifth short, and the Navigator never walks it
   sideways.
+- ⚠ A procedure's `face` ends once the pelvis, by the belief, is 18 cm from where
+  the turn began (`mission.FACE_CARRIED_M`, `verb_face_routine`; "A turn that is
+  carried away"): beside a table a hanging hand caught its leg, the turn walked
+  the body into a bin, and it fell. ⚠ The verb's alone, never the loop's own
+  turns nor a `step`'s; straight from the start, never summed; not read once the
+  heading is reached. Rows count it (`faceCarried` in each, `faceStopped` only
+  where it acted).
 
 ## Climbing, falling and getting up
 

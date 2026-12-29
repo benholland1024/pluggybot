@@ -91,6 +91,13 @@ PLANTED_S, SETTLE_MORE_S = 0.1, 1.2
 #: SimNotes, "Making way, standing").
 STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
                          (PITCH_RANGE[1] - PITCH_RANGE[0]) / PITCH_RATE)
+#: A PROCEDURE'S TURN ON THE SPOT THAT IS CARRIED AWAY ENDS: its pelvis this
+#: far, m, by the belief, from where the turn began (`verb_face_routine`;
+#: SimNotes, "A turn that is carried away"). A table's leg caught by a hanging
+#: hand walked it 33-49 cm into a bin, and it fell. Ordinary turns went 14.3 cm
+#: at most, of 46; at 12 cm six of them ended. ⚠ The verb's alone: the loop's own turns
+#: (a charge's, a place's) and a `step`'s run as they did.
+FACE_CARRIED_M = 0.18
 #: Its heading is held at a standstill (`imu.HeadingHold`, #593) once it has
 #: rested this long since anything moved it (`_settled`), s. MEASURED
 #: (`humanoid_drift_spike.py --still --hold-after S`), a humanoid stopped
@@ -572,6 +579,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and every move of an empty hand it ended with the body on its toes
     #: (`Reach._toes_ended`), kept so too: `Body.toe_stops`.
     self.toe_stops: list[dict] = []
+    #: ...and every turn of a procedure's `face` (`verb_face_routine`), kept so
+    #: too: `Body.face_turns`.
+    self.face_turns: list[dict] = []
     #: Whether the walking policy has the legs for a procedure's `step`
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
@@ -1562,21 +1572,44 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _backoff_routine(self):
     yield from self._twist_routine(-self.BACKOFF_V, 0.0, 0.0)
 
-  def face_routine(self, heading: float, budget: float = 12.0):
+  def face_routine(self, heading: float, budget: float = 12.0, carried=None):
     """Turn where it stands to a heading in its map (`pose`'s, the belief's):
     a turn on the spot at a rate the error sets, then stood still. False if
-    its budget ran out."""
-    dt = self.model.opt.timestep
+    its budget ran out, or once `carried()`, asked each step of the turn, is
+    true (`verb_face_routine`)."""
+    dt, squared = self.model.opt.timestep, True
     for _ in range(int(budget / dt)):
       err = math.remainder(heading - self.pose[2], 2 * math.pi)
       if abs(err) < self.FACING_TOLERANCE:
+        break
+      if carried is not None and carried():
+        squared = False
         break
       yield from self._twist_routine(0.0, 0.0, max(-W_MAX, min(W_MAX, 1.5 * err)))
     else:
       return False
     for _ in range(int(0.5 / dt)):
       yield from self._twist_routine(0.0, 0.0, 0.0)
-    return True
+    return squared
+
+  def verb_face_routine(self, heading: float):
+    """A procedure's `face`: `face_routine`'s turn, ended, not squared up, once
+    the pelvis is `FACE_CARRIED_M` from where the turn began, straight, by the
+    belief. Each is told to `face_turns`."""
+    x, y = self.pose[:2]
+    turn = {"t": round(float(self.data.time), 3), "m": 0.0, "ended": None}
+    self.face_turns.append(turn)
+
+    def carried() -> bool:
+      far = math.hypot(self.pose[0] - x, self.pose[1] - y)
+      turn["m"] = max(turn["m"], far)
+      if far >= FACE_CARRIED_M:
+        turn["ended"] = far
+      return turn["ended"] is not None
+    squared = yield from self.face_routine(heading, carried=carried)
+    # ...and where it stood still after it
+    turn["m"] = max(turn["m"], math.hypot(self.pose[0] - x, self.pose[1] - y))
+    return squared
 
   # ---- what the depth camera sees under the LIDAR ---------------------------
 

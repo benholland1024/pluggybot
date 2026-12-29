@@ -424,6 +424,17 @@ def toes_stopped(stops) -> dict:
                           for s in stops]} if stops else {}
 
 
+def face_carried(turns) -> dict:
+  """What a row says of `Body.face_turns`: `faceCarried`, how many turns a
+  procedure's `face` made and the furthest one of them was carried, m; and
+  `faceStopped`, each one ended for it as [sim s it began, how far, m], only
+  where there was one."""
+  out = {"faceCarried": {"turns": len(turns),
+                         "m": round(max((t["m"] for t in turns), default=0.0), 4)}}
+  stopped = [[t["t"], round(t["ended"], 4)] for t in turns if t["ended"] is not None]
+  return {**out, "faceStopped": stopped} if stopped else out
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),

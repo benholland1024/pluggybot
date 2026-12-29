@@ -10,6 +10,23 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `58cb0ab4…`). One existing sentence, "did not square up to heading … rad
+within its time", is said in one more case.
+
+**The change** (`mission.FACE_CARRIED_M`; SimNotes, "A turn that is carried
+away"). A procedure's `face` ends once the robot's pelvis, by its own belief, is
+18 cm from where the turn began. Beside a table a hanging hand caught the
+table's leg, and the turn walked the body into the trash bin, where it fell. The
+loop's own turns and a `step`'s are as they were.
+
+**How it is read**: falls inside a `face`, and falls just after one, should
+become rarer. A `face` that did not square up beside a table is what the rule
+leaves instead: a job not saved, a fall spared. A turn ended on open floor would
+say the line is too near. The geometry, the maps and the pace do not move.
+
 ### An empty hand goes no further out once its body stands on its toes (`loop-1228-far-hand`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt or hello changes (the prompt

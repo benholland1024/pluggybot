@@ -360,7 +360,7 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
     return run
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
-            toe_stops=m.toe_stops)
+            toe_stops=m.toe_stops, face_turns=[{"t": 2.0, "m": 0.2, "ended": 0.19}])
   monkeypatch.setattr(hc, "facts", dict)
   monkeypatch.setattr(hc, "compiled", lambda job, k: None)
   monkeypatch.setattr(hc.ep, "procedure_skill", lambda *a: lambda body: iter(()))
@@ -370,8 +370,10 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solutions, "job_routine", lambda *a: iter(()))
-  assert hc.fly("drawer", 0)["toesStopped"] == want
-  assert solve.hand_job("drawer", "station", None, noise="t")["toesStopped"] == want
+  for row in (hc.fly("drawer", 0), solve.hand_job("drawer", "station", None, noise="t")):
+    assert row["toesStopped"] == want
+    # ...and how far its procedures' turns were carried (`attempts.face_carried`)
+    assert row["faceCarried"] == {"turns": 1, "m": 0.2} and row["faceStopped"] == [[2.0, 0.19]]
   body.toe_stops = []
   assert "toesStopped" not in hc.fly("drawer", 0)
   assert "toesStopped" not in solve.hand_job("drawer", "station", None, noise="t")

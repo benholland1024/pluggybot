@@ -267,6 +267,12 @@ class Body(abc.ABC):
     `pose` reads it, never a turn from where it stands (`face`'s line says
     so, #754); False if its budget ran out."""
 
+  def verb_face_routine(self, heading: float) -> Routine:
+    """...a procedure's `face`: False too where the turn was carried away from
+    where it began (`humanoid.mission.FACE_CARRIED_M`), which the loop's own
+    turns do not ask."""
+    return self.face_routine(heading)
+
   @abc.abstractmethod
   def hold_routine(self, seconds: float) -> Routine:
     """Stand still for `seconds`, its senses running (the map, the rack
@@ -1003,6 +1009,11 @@ class Body(abc.ABC):
   #: hand was, m}. Evidence for the instruments' rows alone
   #: (`attempts.toes_stopped`).
   toe_stops: list
+  #: Every turn of a procedure's `face`, in the order they came: each {t, m:
+  #: the furthest its pelvis was from where the turn began, by its belief,
+  #: ended: how far it was as the turn ended for that, else None}. Evidence
+  #: for the instruments' rows alone (`attempts.face_carried`).
+  face_turns: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1117,6 +1128,8 @@ class StubBody(Body):
   trunk_waits = ()
   #: (nor a hand to stop)
   toe_stops = ()
+  #: (nor carried anywhere as it turns)
+  face_turns = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None

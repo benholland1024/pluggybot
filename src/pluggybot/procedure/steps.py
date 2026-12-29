@@ -14,7 +14,7 @@ The verbs: the walks and a look, and the hands' (`HANDS_VERBS`, #525;
 docs/Hands.md has each one's meaning, report and failure):
 
   drive_to(x, y)       walk to a world point            `Body.go_to_routine`
-  face(heading)        turn to a map heading            `Body.face_routine`
+  face(heading)        turn to a map heading            `Body.verb_face_routine`
   find(tag, x, y)      a task area found by its tag     `Body.find_tag_routine`
   wait(seconds)        stand still
   move(axis, target)   one axis to a setpoint           `procedure/axes.py`
@@ -356,7 +356,7 @@ def _face(life, args: dict) -> Routine:
   refused = _arm_out(life, "walk")
   if refused is not None:
     return refused
-  squared = yield from life.body.face_routine(float(args["heading"]))
+  squared = yield from life.body.verb_face_routine(float(args["heading"]))
   return {"ok": bool(squared), **_carried(life),
           **({} if squared else {"reason": (
             f"did not square up to heading {float(args['heading']):.2f} rad "

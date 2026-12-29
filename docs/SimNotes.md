@@ -17044,6 +17044,36 @@ moved; it acted in 15.
 - ⚠ A hand that holds something leans the body the same way and is not covered,
   nor is a `reach` straight out so far. The root is the policy's lean.
 
+## A turn that is carried away
+
+A procedure's `face` turned the robot 90-130 deg to the left where it stood, its
+pelvis 0.14-0.17 m from a table's leg and 0.14-0.21 m from a trash bin (one
+live task flown again on the deployed tree, keys 0-5). On a free floor its feet
+sweep 0.27-0.30 m and the pelvis moves 5-10 cm. Here its hanging right hand
+caught the table's leg, the turn walked the body on into the bin, and it
+tripped: 5 of 6 fell, 33-49 cm from where the turn began. With the table's legs
+made untouchable from that turn on, 3 of 3 stood, moved 8-14 cm; with the bin
+alone so, the one flown was still carried 30 cm and stood. A turn on the spot
+asks nothing of the room before it begins.
+
+So a procedure's `face` now ends once the pelvis, by the belief, is 18 cm from
+where the turn began (`mission.FACE_CARRIED_M`, `verb_face_routine`), answered
+as a turn that did not reach its heading. Tried as a patch, the five keys that
+fell stood.
+
+- The line lies between two samples, neither large: 46 ordinary turns of five
+  development flights went 14.3 cm at most, and at 12 cm six of them would have
+  ended. Rows carry the furthest any `face` went (`faceCarried`), and
+  `faceStopped` where one was ended.
+- ⚠ It saves a fall, not a job: the robot is left between the leg and the bin
+  with its turn not made, and at 18 cm it already touches the bin as it stops.
+- ⚠ A 0.25 m walk back first, then the turn, took one key of six back into the
+  bin, and it fell: it needs a way known to be free.
+- The loop's own turns (a charge's, a place's) use the same routine and are not
+  bound, nor is a `step`'s turn. Once the heading is reached the line is read no
+  more: the turn was made.
+- The answer still says "within its time", which is not why such a turn ended.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other
