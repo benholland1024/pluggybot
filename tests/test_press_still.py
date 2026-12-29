@@ -142,7 +142,8 @@ def test_only_a_verbs_move_marks_its_hand(reach):
       reach.by_verb["left"] = not verb
       assert ask(), name
       assert reach.by_verb["left"] is verb, name
-      assert (reach.read(60.0) == 0.0) is verb, name
+      reach.read(60.0)
+      assert reach.pressing is verb, name
       reach.read(0.0)
   reach.set_joints("left", reach.q_cmd["left"])
   assert reach.by_verb["left"]
@@ -292,10 +293,10 @@ def test_a_trunk_held_still_has_not_come_to_its_posture(reach, monkeypatch):
   assert reach.stand.settled and reach.pressing and not reach._ramps_done()
 
 
-def test_a_posture_that_has_come_is_not_trimmed_while_the_trunk_is_held_still(reach, monkeypatch):
+def test_a_posture_that_has_come_is_not_trimmed_while_its_waist_is_held_short(reach, monkeypatch):
   """`_trim` asked on for the sag a push leaves with the ramps at none, and a
-  trunk already in its posture read as one still coming (the review)."""
-  reach.hold_posture(0.0, 0.0)
+  height and pitch already in read as still coming (the review)."""
+  reach.hold_posture(0.0, 0.0, 0.5)
   reach.stand.posture[:] = reach.stand.goal
   monkeypatch.setattr(reach, "trim", np.zeros(2))
   monkeypatch.setattr(reach, "posture_now", lambda: (0.0, -0.03, 0.0))
@@ -303,10 +304,34 @@ def test_a_posture_that_has_come_is_not_trimmed_while_the_trunk_is_held_still(re
   assert reach.read(25.0) == 0.0
   for _ in range(100 * TICKS):
     reach._trim(DT)
-  assert reach.stand.settled and reach._ramps_done() and not reach.trim.any()
+  assert reach.stand.settled and not reach.trim.any()
   assert reach.read(0.0) == 1.0
   reach._trim(DT)
   assert reach.trim[1] > 0.0
+
+
+def test_a_press_with_the_trunk_in_its_posture_changes_neither_its_pace_nor_its_trim(reach, monkeypatch):
+  """Slowed and untrimmed there too, 29 of 216 development flights parted from
+  their pairs with no hold in them (the first: a hand on its way in, cube,
+  store 2), and nothing was won by it. The press is told all the same."""
+  told = []
+  monkeypatch.setattr(reach, "on_press", told.append)
+  monkeypatch.setattr(reach, "posture_now", lambda: (0.0, -0.03, 0.0))
+  trims = []
+  for n in (5.0, 40.0):
+    monkeypatch.setattr(reach, "trim", np.zeros(2))
+    reach.hold_posture(0.0, 0.0)
+    reach.stand.posture[:] = reach.stand.goal
+    reach.put("approach")
+    paces = []
+    for _ in range(3 * TICKS):
+      paces.append(reach.read(n, 1))
+      reach._trim(DT)
+      reach.stand.step(reach.pace)
+    assert paces == [1.0] * (3 * TICKS) and reach.pressing is (n > rc.PRESS_STILL_N)
+    trims.append(reach.trim.copy())
+  assert trims[0][1] > 0.0 and (trims[0] == trims[1]).all()
+  assert [p["s"] for p in told] == [0.0] and told[0]["pressS"] == pytest.approx((2 * TICKS + 1) * DT)
 
 
 # ---- how it ends ---------------------------------------------------------------------------------
@@ -352,7 +377,8 @@ def test_a_halt_or_a_verbs_end_leaves_the_trunk_still_only_while_the_hand_presse
     assert reach.read(40.0) == 0.0
     reach.stop("left", "out of time")
     assert reach.phase["left"] == "blocked" and reach.report["left"]["why"] == "out of time"
-    assert reach.read(40.0) == 0.0 and reach.read(5.0) == 1.0
+    reach.read(40.0)                              # ...its body asked to stay: nowhere left to go
+    assert reach.pressing and not reach._ramps_going() and reach.read(5.0) == 1.0 and not reach.pressing
   finally:
     for k, v in kept.items():
       getattr(reach, k)["left"] = v
@@ -542,8 +568,9 @@ def test_a_posture_that_is_in_is_asked_nothing_under_a_press_nor_one_still_comin
         assert tuple(reach.posture) == read
   reach.hold_posture(-0.1, 0.4)
   reach.stand.posture[:], reach.pressing = (-0.05, 0.2), False
-  reach._stay()                                   # ...one still coming, nothing pressing
-  assert tuple(reach.posture) == read
+  monkeypatch.setattr(reach, "posture_now", lambda: np.array([-0.06, 0.21, 0.0]))
+  reach._stay()                                   # ...one still coming, nothing pressing: as read
+  assert tuple(reach.posture) == pytest.approx((-0.06, 0.21, 0.0), abs=1e-9)
 
 
 def test_a_fall_clears_each_hands_own_press(reach, monkeypatch):
@@ -685,7 +712,7 @@ def test_a_row_counts_each_time_the_trunk_was_held_and_for_how_long(reach, body,
   reach.stand.posture[:] = reach.stand.goal
   reach.waist_cmd = np.array(reach.posture[2:], dtype=float)
   was = at.held_still(told)
-  assert reach.read(40.0, 2 * TICKS) == 0.0       # ...in already: nothing held back, the press alone counted
+  assert reach.read(40.0, 2 * TICKS) == 1.0       # ...in already: nothing held back, the press alone counted
   now = at.held_still(told)
   assert now == {**was, "pressS": round(was["pressS"] + (TICKS + 1) * DT, 2)}
   told[-1]["touched"] = False

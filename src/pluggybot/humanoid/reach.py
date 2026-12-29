@@ -2529,12 +2529,15 @@ class Reach:
 
   def _take_pace(self, dt: float) -> None:
     """`pace` for this tick: none while a verb's hand presses
-    (`PRESS_STILL_N`), else what the body's balance allows (`_balance_pace`)."""
+    (`PRESS_STILL_N`) and the trunk has somewhere to go, else what the body's
+    balance allows (`_balance_pace`). ⚠ In its posture, a press is nothing to
+    it: slowed there too, its trim stood, and 29 of 216 flights parted from
+    the same flights without the rule, with no hold in them and no gain."""
     self._balance_pace(dt)
     self._read_press(dt)
     if self.pressing:
-      self.pace = 0.0
       if self._ramps_going():
+        self.pace = 0.0
         for st in self.pulls.values():
           if st:
             st["stilled"] = True
@@ -4203,10 +4206,10 @@ class Reach:
     Trimmed only while the standing policy steps, our table's reference
     laid 20 of 32 from the tour where it lays 27 (#668): every hand job is
     measured on it as it is. ⚠ Never while the trunk is held still for a hand
-    that presses (`pressing`): asked on with nothing following, a posture that
-    had come read as one still coming, and was walked on once the hand let go."""
+    that presses (`pressing`), its waist alone still on its way: asked on with
+    nothing following, a height and pitch that had come read as still coming."""
     have = self.posture_now()[:2]
-    if self.stand.settled and not self.pressing:
+    if self.stand.settled and not (self.pressing and self._ramps_going()):
       trim = np.clip(self.trim + TRIM_RATE * (self.posture[:2] - have) * dt,
                      -np.array(TRIM_MAX), TRIM_MAX)
       asked = self.posture[:2] + trim

@@ -18835,6 +18835,14 @@ a `move_hand`, and #763 slows the trunk for a gripped pull.
 (`reach.PRESS_STILL_N`, `PRESS_STILL_S`; the hand's force as the arms' loop has
 it, off the motors), the trunk's three ramps stand where they have got to. They
 go on once no such hand has read more for 0.1 s. The arm goes on as it did.
+A press with the trunk in its posture changes neither its pace nor its trim: a
+flight in which the rule never holds the trunk is the flight without it, tick
+for tick (cube, store 2: 5,557 ticks of the arms' loop, a press of 0.6 s among
+them). Slowed and untrimmed there too, 29 of 216 development flights parted
+from their pairs with no hold in them, 3 passes won and 2 lost. ⚠ One
+exception: a move that ends under a press with the trunk in its posture asks
+the body nothing (`Reach._stay`), where without the rule a body pushed off its
+commands was asked where its senses read it.
 
 | the fall, before the rule | first held | the hand |
 |---|---|---|
@@ -18870,14 +18878,16 @@ up in all six; no job passed in any of them.
   read it, so no posture is left to go to and that holds nothing back.
 - **The OTHER hand's press ends no `move_hand`:** it waits 4 s for EACH
   posture a replan asks, as before the bound, and goes on by the arm alone
-  between them; only the verb's own time limit bounds the sum. The body still stays as that move
-  ends: there is one, and it must not go on to that posture later.
+  between them; only the verb's own time limit bounds the sum. The body still
+  stays as that move ends: there is one, and it must not go on to that posture
+  later.
 - **A hand held where another verb of its own ended still counts** while it
   presses: a pull at its limit leaves its posture coming, and walked on, that
   is the fall again. Another hand's reach then waits for its posture to its
   own limit.
-- **Its posture is not trimmed while it stands** (`Reach._trim`): asked a
-  little more with nothing following, one that had come read as still coming.
+- **Its posture is not trimmed while it is held** (`Reach._trim`; the waist
+  still on its way, the height and pitch in): asked a little more with nothing
+  following, one that had come read as still coming.
 - **It never decides a verb's answer, but it can change which it is:** a verb
   takes longer, and meets its own limit. A `move_hand` that ends out of reach
   with its trunk held back says how far short its hand stopped: the posture it

@@ -374,7 +374,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   may be held for as long as it pulls. ⚠ Not an open hand's pull, a carry, a
   withdraw (#818's falls, the hand empty: the next rule's), nor the loop's own
   pulls (a charge's, a walk's lift).
-- ⚠ While a hand a verb moves reads more than 20 N for 0.1 s the trunk stands
+- ⚠ While a hand a verb moves reads more than 20 N for 0.1 s a trunk on its way
+  to a posture (one in it: nothing changes, its trim neither) stands
   still where it has got to -- height, pitch and waist -- and goes on once none
   has for 0.1 s; the arm goes on (#837, `reach.PRESS_STILL_N`,
   `Reach.pressing`; "A trunk that stands still while a hand presses"). Beside
