@@ -213,6 +213,37 @@ def test_a_reach_stopped_on_its_way_out_keeps_it_only_where_the_hand_has_come_ro
   assert hand.half["left"] is there
 
 
+@pytest.mark.parametrize("deg", [0, 120])
+def test_a_holding_hand_stopped_on_its_way_out_keeps_it(hand, deg):
+  """It was half a turn round before it set off, however far round its fingers
+  the next turn asked lies from its last."""
+  hand.sensed[:] = 0.0
+  hand.sensed[hand.self_model.arm["left"]] = hand.q_cmd["left"]
+  sm = hand._planner_model()
+  sm._set_arm("left", hand.q_cmd["left"])
+  now = np.array(sm.grip_pose("left")[1])
+  c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+  _picked(hand)
+  goal = now @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+  hand.which = lambda rot: "half" if np.allclose(rot, goal) else "asked"
+  hand.plans = {"half"}
+  assert hand.reach("left", HandGoal(AT.copy(), goal @ HALF, 1.0), verb=True)
+  assert _counts(hand) == {"picked": 1, "kept": 1}
+  assert hand.halt("left", "stopped") and hand.half["left"]
+
+
+def test_a_reach_as_asked_stopped_at_its_goal_sets_nothing(hand):
+  hand.sensed[:] = 0.0
+  hand.sensed[hand.self_model.arm["left"]] = hand.q_cmd["left"]
+  sm = hand._planner_model()
+  sm._set_arm("left", hand.q_cmd["left"])
+  now = np.array(sm.grip_pose("left")[1])
+  hand.grippers["left"].holding = False
+  hand.which, hand.plans = (lambda rot: "asked"), {"asked"}
+  assert hand.reach("left", HandGoal(AT.copy(), now, 1.0), verb=True)
+  assert hand.halt("left", "stopped") and not hand.half["left"]
+
+
 def test_a_move_hand_that_goes_nowhere_or_keeps_its_turn_leaves_it(hand):
   _out(hand)
   assert _move(hand) is None and hand.half["left"]

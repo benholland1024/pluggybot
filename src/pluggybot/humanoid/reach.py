@@ -2525,7 +2525,9 @@ class Reach:
     sm._set_arm(side, self.q_cmd[side])
     pos, rot = sm.grip_pose(side)
     k = self.goal[side].stiffness
-    self.half[side] = self.half[side] and self._came_round(side, sm)
+    # ...a hand that holds was half a turn round before it set off (#837)
+    self.half[side] = self.half[side] and (self.grippers[side].held()
+                                           or self._came_round(side, sm))
     self.goal[side], self.cmd[side] = HandGoal(pos.copy(), rot.copy(), k), HandGoal(pos, rot, k)
     self.q_to[side] = self.q_cmd[side].copy()
     self.outs[side] = []
@@ -2538,10 +2540,11 @@ class Reach:
     return True
 
   def _came_round(self, side: str, sm) -> bool:
-    """Whether a hand stopped on its way out is, by its joints as its drivers
-    read them (as commanded before a first reading), nearer the turn its reach
-    was going to than half a turn round from it (#837): short of that, `half`
-    would name a turn the hand never took. `sm`: the model `halt` posed."""
+    """Whether an empty hand stopped on its way out is, by its joints as its
+    drivers read them (as commanded before a first reading), nearer the turn
+    its reach was going to than half a turn round from it (#837): short of
+    that, `half` would name a turn the hand never took. `sm`: the model `halt`
+    posed."""
     q = self.sensed[self.self_model.arm[side]]
     sm._set_arm(side, self.q_cmd[side] if np.isnan(q).any() else q)
     now, goal = sm.grip_pose(side)[1], np.asarray(self.goal[side].rot, dtype=float)
