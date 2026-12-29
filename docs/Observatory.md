@@ -31,8 +31,124 @@ moves: `face` still closes on the pelvis, and the pass job's hand-written
 reference, which turns its last step by the reading, is shown to no mind
 (SimNotes, "A step's look after `face`").
 
+With the register's new phrase (#764, below) in the same release the prompt is
+`767f49ed…` (78,538).
+
 **What the period is for**: whether a procedure a mind writes reads it, and
 whether a hand job's first looks after a walk miss less where it does.
+
+### An empty hand goes no further out once its body stands on its toes (`loop-1228-far-hand`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `58cb0ab4…`). One existing sentence, "your left hand could reach no further
+that way from any posture you hold", is said in one more case.
+
+**The change** (`reach.TOES_ROOM_M`; SimNotes, "An empty hand far out, over the
+toes"). With an arm far out over the top the robot stands on its toes, and the
+next change of posture tipped it over. A procedure's `move_hand` or `pull` of a
+hand that holds nothing now ends there, out of reach, unless the hand is on its
+way back in.
+
+**How it is read**: a rare case, so a falls count will hardly show it. In ten
+development flights it would not have acted once. Where it does, an empty hand's
+move ends about 0.60 m ahead, where it could get to 0.65-0.75 m. The geometry,
+the maps and the pace do not move.
+
+### A body coming up waits for a trunk something holds down (`loop-1228-trunk-waits`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello or verdict changes (the
+prompt stays `58cb0ab4…`).
+
+**The change** (`reach.TRUNK_HELD_RAD`, `TRUNK_HELD_S`; SimNotes, "A stand asked
+with the head under a shelf board"). Bowed deep at a shelf, the robot's head can
+end just under a board. Told to stand, its legs pushed the head up into the
+board, and the posture they were held at rose on past the trunk until the robot
+fell. Its ramps now stand still while the trunk is over 0.15 rad behind, for 10
+s of one rise at most.
+
+**How it is read**: a rare case, so a falls count will hardly show it. Of
+14 development flights watched, the 11 that passed their job never lagged 0.10
+rad. A stand up from a shelf that takes a few seconds longer than before is
+the rule at work, where before it was a fall. The geometry, the maps and the
+pace do not move.
+
+### A reach whose hand presses far short of its place is not ok (`loop-reach-far`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt, hello or verdict changes
+(the prompt stays `58cb0ab4…`, 78,414 characters). One existing sentence,
+"your left hand stopped short on its way in: it pushed on something before it
+got there, N N", is said in one more case, where the same `reach` read ok
+before, and so is "out of reach from how you truly stand".
+
+**The change** (`reach.FAR_M`, `FAR_S`; SimNotes, "A reach that ended far from
+its place"). A `reach` read ok once its command got to the place, with the hand
+itself 9 cm off, pressing on a cabinet's top. One still over 7 cm off by its
+own reading 0.3 s later, and pressing, is now stopped as by a push: held where
+it is, answering false. One whose arm cannot reach the place from how it stands
+is stopped as out of reach, as on its way in.
+
+**How it is read**: a rare case. On the LIDAR robot it was 2 of 97 reaches in
+the 48 hands checks and none of 45 in 11 hand jobs. A program that asks what
+its `reach` answered now takes its other way there. The geometry, the maps and
+the pace do not move.
+
+### A reach stopped as its hand waits holds the body too (`loop-d-halt`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello or verdict changes.
+
+**The change** (`Reach.halt`). A `reach` brings its hand to a point short of
+its goal, looks again, and may have the body take a better posture while the
+hand waits. Stopped on its `until` reading during that wait, the hand was held
+and the posture stayed asked, so the body went on into it and carried the held
+arm along: 8.1, 2.1 and 8.2 cm in three checkout reaches stopped 4.4, 4.9 and
+5.4 s in. The body now holds the posture it had got to, as it already did for
+a reach stopped on its way out, and the hand ends within 1 cm of where it
+stopped.
+
+**How it is read**: in the 16 exports up to 12-27 the robots gave 32 of 1,726
+`reach` calls a stop condition, all on a hand's own force; 19 of those ran to
+their end. The log does not say which the reading stopped, nor whether the
+hand was waiting, so no count of the live effect exists on either side of this
+period. The geometry, the maps and the pace do not move.
+
+### The checkout's register counts from the job's take (#764) — opens when this PR is deployed
+
+**What the robots read moves**, a draft for Ben: the prompt `09cdc758…`
+(78,354 characters, 17 sections) becomes `58cb0ab4…` (78,414), in one phrase
+of one reading, `register.lines`: "one for each time its scanner read a code
+since the items were set out" now ends "since the job there was taken, or
+since the items were set out while nobody has taken it". Other merges before
+the release move the sha again. The session host's hello does not move.
+
+**The change** (`HubLifecycle.sale_since`; Challenges.md §15). The grade counts
+a product's reads from the job's take, and the register counted every read
+since the set-out: a product scanned while the job was on offer showed its
+robot a line the grade does not count. Both count from the take now, by either
+robot. The grade does not move, nor does the wire's flag `lines`, which counts
+from the set-out still: where the two part, a code was read before the take.
+
+**How it is read**: a `check_out` whose frames show `lines` above 0 at its
+claim is one where it matters; before this period such a robot read that line
+as its own. The geometry, the maps and the pace do not move.
+
+### A day's first lines written before its first look round (`loop-d-untold`) — opens when this PR is deployed
+
+**What the robots read** keeps its words. A restart that could not put a robot
+back, a start-over and a fresh start write their lines before the look round
+the day opens with, not after it: stamped 6.3 sim s earlier, and written
+though a stop falls inside the look (Webserver.md, "A restart is a
+continuation"). A restart that puts the robots back is unmoved.
+
+**What moves on the record.** On such a start, `mission start` or `mission
+resumed` and the History lines after it come 6.3 s earlier, and on a fresh
+start or a start-over a life's survival clock (`aliveS`) counts the look. The
+places a robot finds in the look are now told after those lines, where they
+came before them, and the pack's percent is read before the look's draw, so it
+may round a point higher. The walk is the same to the bit.
+
+**How it is read**: after a deploy that changes the world, each robot's first
+restart line in History says it could not be put back, and why.
+
 
 ### A waypoint before a walk's last is passed at the humanoid's turning radius, 0.20 m (#835) — opens when this PR is deployed
 

@@ -282,5 +282,7 @@ reference is `evaluation/CLAUDE.md`'s.
   SYMBOL (a product, its copies one) again only after 0.5 s out of view. ⚠
   `register.lines` is in a world's facts and its prompt only where it has a
   checkout (`world_config`'s `register`), the served house's since its
-  offering: its words are a draft for Ben. ⚠ Every `mj_setConst` counts its
+  offering: its words are a draft for Ben. ⚠ It counts from the job's take,
+  off the board's `claimed_t` (`HubLifecycle.sale_since`), the grade's own
+  count: never a stamp kept beside the scanner's log. ⚠ Every `mj_setConst` counts its
   products' hold too (`dishware.set_const`).
