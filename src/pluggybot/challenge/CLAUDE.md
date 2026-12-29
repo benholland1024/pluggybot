@@ -130,8 +130,10 @@ reference is `evaluation/CLAUDE.md`'s.
   looks, squares itself by its own reckoning past 1.5 deg, and the lay carries
   what it read through its step's own turn; ⚠ its walk squares its feet after
   its `face`, as the drawer's does (`_squared`), the pass's, the shelf's and
-  the clear's walks off the same `TABLE_APPROACH` never; ⚠ the cup's reach is aimed inside
-  the band its shallow posture holds, a pull carrying it the last of the way; ⚠
+  the clear's walks off the same `TABLE_APPROACH` never; ⚠ the cup's reach is
+  aimed inside the band its shallow posture holds, a pull carrying it the last
+  of the way, and its hand comes down on the cup by a `move_hand`, never by a
+  pull that gives across its way (SimNotes, "The table's cup, met by a jaw"); ⚠
   the left arm lifts 9 cm before its way home (at 6 a hand nearer the table
   struck its edge going home). On draws nothing was tuned on, 46 of 64 (the 24
   and the 46 are the tree before #799). ⚠ A left reach that took more than 3.1
@@ -140,8 +142,8 @@ reference is `evaluation/CLAUDE.md`'s.
   planned a square deep bow, and its carry from that crouch swung into a deep
   bow turned the other way, onto the table's top; on one pod the table's 192
   flights a tree laid 175 for 164 and fell 0 for 1, the bar's 32 draws over the
-  tour 28 for 27); ⚠ the source sits at 2,983 of the language's 3,000
-  characters, the served lay at 2,988. 14 minutes, 79 points (90 for 16 minutes
+  tour 28 for 27); ⚠ the source sits at 2,988 of the language's 3,000
+  characters, the served lay at 2,993. 14 minutes, 79 points (90 for 16 minutes
   pro rata, Ben's call), 9.82 Wh from the dearest station (`energy.json`). ⚠
   ITS PLACE LAID FROM THE PASS IS A KIND OF ITS OWN, OFFERED on Ben's word of
   11-30 once its bar was met on the release tree (A3 read it under its tour
