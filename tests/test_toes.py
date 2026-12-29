@@ -146,6 +146,7 @@ UP = np.array([0.0, 0.0, 1.0])
 
 @pytest.mark.parametrize("points, end, legs", [
   ([H + 0.10 * UP], H + 0.10 * UP + 0.25 * IN, None),     # up, then in
+  ([H + 0.20 * IN], H + 0.20 * IN + 0.10 * UP, None),     # in, then up from there
   ([H - 0.10 * IN], H + 0.25 * IN, 1),                    # out, then in
   ([H + 0.20 * IN], H + 0.10 * IN, 2),                    # in, then out, its end nearer
   ([H + 0.10 * UP], H + 0.10 * UP, 1),                    # up, and no nearer
@@ -164,6 +165,15 @@ def test_a_path_is_judged_by_its_end_and_ended_on_a_leg_further_out(points, end,
   a, b = way[legs - 1], way[legs]
   assert np.linalg.norm(h - a) + np.linalg.norm(b - h) == pytest.approx(
     np.linalg.norm(b - a), abs=1e-3)
+
+
+def test_a_move_across_the_front_is_not_on_its_way_in():
+  """Nearer is by the hand's distance from the body: along its first bearing
+  one swept across at the same distance, or further out, reads as well in."""
+  for grow in (1.0, 1.1):
+    r = _moved("carry")
+    _asked(r, H * [grow, -grow, 1.0], 0.05)
+    assert _ends(r) == pytest.approx(RUN_S)
 
 
 def test_a_pulls_direction_is_the_one_it_was_asked_in():
