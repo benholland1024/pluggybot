@@ -1,0 +1,222 @@
+"""A procedure's move of an empty hand ends where the body stands on its toes
+(`reach.TOES_ROOM_M`; SimNotes, "An empty hand far out, over the toes"): on
+out, the next posture tipped it over."""
+
+import json
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+import numpy as np
+import pytest
+
+from pluggybot.evaluation.attempts import toes_stopped
+from pluggybot.humanoid import model as hm
+from pluggybot.humanoid import reach as rc
+
+from test_reach_swing import _floor
+
+DT, H, OUT = 0.01, np.array([0.60, 0.20, 0.95]), np.array([1.0, 0.0, 0.0])
+UNDER, OVER, RUN_S = 0.044, 0.046, 0.1
+
+
+def _moved(move: str, way=OUT, verb: bool = True):
+  """A bare reach whose empty left hand is out at `H`, moved 5 cm along `way`;
+  its body's room as a test sets it (`r.room`)."""
+  from test_hands import _bare_reach, _out_hand
+  r = _bare_reach()
+  _out_hand(r, H, np.eye(3))
+  r.force = {s: np.zeros(3) for s in hm.SIDES}
+  r.self_model.solve = lambda side, pos, rot=None, iters=None: (np.zeros(len(hm.ARM)), 0.0, 0.0)
+  r.posture_for = lambda side, pos, rot=None, onward=False, past=(), **_: None
+  r.path_for = lambda side, poses, rot=None, **_: None
+  r.posture_now = lambda: np.zeros(3)
+  r.grip_now = lambda side: (H.copy(), np.eye(3))
+  r.sensed_grip = {s: H.copy() for s in hm.SIDES}
+  r.standing, r.d, r.told = True, NS(time=7.0), []
+  r.on_toe_stop = r.told.append
+  r.goal["left"].pos = H + 0.05 * np.asarray(way)
+  if move == "pull":
+    r.phase["left"] = "hold"
+    assert r.pull("left", way, 10.0, 0.2, verb=verb)
+  elif verb:
+    r.pulls["left"]["verb"] = True
+  r.room = UNDER
+  r._own_room = lambda: r.room
+  return r
+
+
+def _ends(r, seconds: float = 3 * RUN_S) -> float | None:
+  """How long the move goes on, s; None: longer than `seconds`."""
+  tick = r._held if r.pulls["left"].get("pull") is None else r._pulled
+  for n in range(round(seconds / DT)):
+    r._on_toes(DT)
+    tick("left", DT, H, np.eye(3))
+    if r.phase["left"] != "carry":
+      return (n + 1) * DT
+  return None
+
+
+@pytest.mark.parametrize("move", ["carry", "pull"])
+def test_a_move_ends_out_of_reach_a_tenth_of_a_second_under_the_line(move):
+  r = _moved(move)
+  assert _ends(r) == pytest.approx(RUN_S)
+  assert r.report["left"]["why"] == "out of reach" and r.phase["left"] == "hold"
+  assert np.allclose(r.goal["left"].pos, H)           # ...held where the hand is
+  assert r.told == [{"t": 7.0, "side": "left", "move": move, "room": round(UNDER, 4),
+                     "out": round(float(np.hypot(*H[:2])), 4)}]
+  r = _moved(move)
+  r.room = OVER
+  assert _ends(r) is None and not r.told
+
+
+def test_the_time_under_the_line_is_running():
+  r = _moved("carry")
+  for _ in range(4):
+    r.room = UNDER
+    assert _ends(r, RUN_S - DT) is None
+    r.room = OVER
+    assert _ends(r, DT) is None
+
+
+@pytest.mark.parametrize("move", ["carry", "pull"])
+def test_only_a_procedures_empty_hand_on_a_standing_body(move):
+  assert _ends(_moved(move, verb=False)) is None      # ...the loop's own
+  r = _moved(move)
+  r.standing = False                                  # ...the walker has the legs
+  assert _ends(r) is None
+  r = _moved(move)
+  r.grippers["left"].held = lambda: True
+  assert _ends(r) is None
+
+
+@pytest.mark.parametrize("move", ["carry", "pull"])
+def test_a_hand_coming_back_in_goes_on(move):
+  """By its command against where its senses put it -- and one sideways or
+  down is not coming in."""
+  back = -H * [1.0, 1.0, 0.0] / np.hypot(*H[:2])
+  assert _ends(_moved(move, back)) is None
+  for way in (np.array([-H[1], H[0], 0.0]) / np.hypot(*H[:2]), np.array([0.0, 0.0, -1.0])):
+    assert _ends(_moved(move, way)) == pytest.approx(RUN_S)
+
+
+def test_a_grip_lost_is_still_let_go():
+  r = _moved("carry")
+  r.pulls["left"].update(gripped=True, toes=[1.0, UNDER])
+  r._held("left", DT, H, np.eye(3))
+  assert r.report["left"]["why"] == "let go"
+
+
+@pytest.fixture(scope="module")
+def _reach():
+  return _floor()
+
+
+def _carried(r, monkeypatch):
+  """The floor's robot with its left hand in a procedure's carry, 5 cm out."""
+  at = r.grip_now("left")[0]
+  monkeypatch.setattr(r, "phase", {**r.phase, "left": "carry"})
+  monkeypatch.setattr(r, "goal", {**r.goal, "left": rc.HandGoal(at + 0.05 * OUT, np.eye(3), 1.0)})
+  monkeypatch.setattr(r, "cmd", {**r.cmd, "left": rc.HandGoal(at, np.eye(3), 1.0)})
+  monkeypatch.setattr(r, "pulls", {**r.pulls, "left": {
+    "start": at.copy(), "t": 0.0, "ways": [], "fixed": True, "verb": True}})
+
+
+def test_the_room_is_read_off_the_senses_never_the_arms_as_commanded(_reach, monkeypatch):
+  """`_update` poses its model with the arms where they are commanded, for its
+  solves; and the read leaves the balance's memory of its speed alone."""
+  r = _reach
+  _carried(r, monkeypatch)
+  monkeypatch.setattr(r, "q_cmd", {s: r.q_cmd[s] + 0.3 for s in hm.SIDES})
+  arms, read = [], r._own_room
+  r._pose()
+  assert read() == pytest.approx(r._room([], DT)[0])
+  was = r._com_was = [np.zeros(2)]
+  read()
+  assert r._com_was is was
+
+  def room():
+    arms.append(r.self_model.q[r.self_model.arm["left"]].copy())
+    return read()
+  monkeypatch.setattr(r, "_own_room", room)
+  want = r.sensed[r.self_model.arm["left"]].copy()
+  r._update(DT)
+  assert len(arms) == 1 and np.allclose(arms[0], want, atol=0.05)
+
+
+def test_the_body_is_kept_where_it_has_got_to_and_the_trunks_wait_ends(_reach, monkeypatch):
+  """A rise under way ends with the move: a trunk held down (`TRUNK_HELD_RAD`)
+  is then asked no higher than it is."""
+  r = _reach
+  _carried(r, monkeypatch)
+  try:
+    r.standing = True
+    r.hold_posture(0.0, 0.0)
+    r.stand.posture = np.array([-0.10, 0.60])
+    monkeypatch.setattr(r, "posture_now", lambda: np.array([-0.10, 0.80, 0.0]))
+    r._take_pace(DT)
+    assert r.trunk_held
+    r.pulls["left"]["toes"] = [RUN_S, UNDER]
+    r._held("left", DT, *r.grip_now("left"))
+    assert r.phase["left"] == "hold"
+    assert r.posture == pytest.approx([-0.10, 0.80, 0.0])
+    r._take_pace(DT)
+    assert not r.trunk_held and r.pace == 1.0
+  finally:
+    r.hold_posture(0.0, 0.0)
+    r.stand.posture = np.zeros(2)
+    r.trunk_held, r._held_down, r._held_told, r.pace = False, 0.0, None, 1.0
+
+
+def test_a_restart_carries_the_time_under_the_line(_reach, monkeypatch):
+  r = _reach
+  _carried(r, monkeypatch)
+  monkeypatch.setattr(r, "_own_room", lambda: UNDER)
+  for _ in range(5):
+    r._on_toes(DT)
+  kept = json.loads(json.dumps(r.kept_state()))
+  fresh = rc.Reach(r.m, r.d, r.stand)
+  fresh.restore_kept(kept)
+  assert fresh.pulls["left"]["toes"] == pytest.approx([5 * DT, UNDER])
+  del fresh.pulls["left"]["toes"]                     # ...a save from before it: from 0
+  fresh.standing, fresh._own_room = True, lambda: UNDER
+  fresh._on_toes(DT)
+  assert fresh.pulls["left"]["toes"][0] == pytest.approx(DT)
+
+
+def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(monkeypatch):
+  """Lost there, a flight the rule changed would read as one it did not."""
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import hands_check as hc
+  from pluggybot.humanoid.mission import HumanoidMission
+  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[])
+  HumanoidMission._wire_draw(m)
+  assert toes_stopped(m.toe_stops) == {}
+  m.reach.on_toe_stop({"t": 1.0, "side": "left", "move": "pull", "room": 0.044, "out": 0.6})
+  want = [[1.0, "left", "pull", 0.044, 0.6]]
+
+  def attempt(task, flown, *_, **__):
+    for _ in flown(body):
+      pass
+    return {}
+  run = {"secret": {}, "grade": {"ok": True, "reason": ""}, "steps": [], "where": None}
+
+  def ran(routine):
+    routine.close()
+    return run
+  body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
+            true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
+            toe_stops=m.toe_stops)
+  monkeypatch.setattr(hc, "facts", dict)
+  monkeypatch.setattr(hc, "compiled", lambda job, k: None)
+  monkeypatch.setattr(hc.ep, "procedure_skill", lambda *a: lambda body: iter(()))
+  monkeypatch.setattr(hc.at, "attempt", attempt)
+  monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+  import solve
+  life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
+  monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
+  monkeypatch.setattr(solutions, "job_routine", lambda *a: iter(()))
+  assert hc.fly("drawer", 0)["toesStopped"] == want
+  assert solve.hand_job("drawer", "station", None, noise="t")["toesStopped"] == want
+  body.toe_stops = []
+  assert "toesStopped" not in hc.fly("drawer", 0)
+  assert "toesStopped" not in solve.hand_job("drawer", "station", None, noise="t")

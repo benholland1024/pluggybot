@@ -201,6 +201,18 @@ ROOM_LEAST_N = 100.0
 #: ramps, never where the balance (`ROOM_LOW_M`) already has them at 0: no such
 #: clock stands still longer than `TRUNK_HELD_S` in one rise.
 TRUNK_HELD_RAD, TRUNK_HELD_S = 0.15, 10.0
+#: A PROCEDURE'S MOVE OF AN EMPTY HAND ENDS WHERE THE BODY STANDS ON ITS TOES
+#: (SimNotes, "An empty hand far out, over the toes"): its own room to its
+#: soles' edge (`Reach._own_room`) under this, m, for `MEAN_S` running, unless
+#: the hand is on its way back in. An arm over the top stands the body 10-13 cm
+#: ahead of its soles' middle, and from 4.3-4.5 cm of room the next posture
+#: tipped it over. ⚠ A pull as well as a carry: ended on carries alone, the
+#: job's answer to a short `move_hand` was a pull further out, and it fell.
+TOES_ROOM_M = 0.045
+#: ...on its way back in: a carry whose goal is this much nearer the body than
+#: the hand reads, m, along the hand's bearing; a pull whose way goes in along
+#: it by this share.
+INWARD_M, INWARD_SHARE = 0.01, 0.3
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
 #: comes a second or two behind its command, and the arm's solve missed
@@ -1845,6 +1857,9 @@ class Reach:
     self._held_down = 0.0
     self.on_trunk_held = None
     self._held_told: dict | None = None
+    #: Who is told of each empty hand's move ended at the toes
+    #: (`TOES_ROOM_M`), else None: evidence, read by nothing that steers.
+    self.on_toe_stop = None
     stand_q = hm.stand_qpos()
     self.rest = {s: np.array([stand_q.get(f"{s}_{j}", 0.0) for j in hm.ARM])
                  for s in hm.SIDES}
@@ -2633,6 +2648,54 @@ class Reach:
     own, left = inside(soles[:, :2].tolist(), over.tolist(),
                        (over + speed * on_for + tips / on_soles).tolist())
     return own, left
+
+  def _own_room(self) -> float:
+    """`_room`'s first number alone, its memory of the body's speed left as
+    it was: how far inside its soles' edge the body stands, m. ⚠ Of the model
+    as last posed: off the senses, never with the arms where they are
+    commanded (`_update` poses it so for its solves)."""
+    com, soles = self.self_model.balance()
+    return inside(soles[:, :2].tolist(), com[:2].tolist())[0]
+
+  def _inward(self, side: str, st: dict) -> bool:
+    """Whether a moved hand is on its way back in (`INWARD_M`): its command
+    against where its senses put it."""
+    at = np.asarray(self.sensed_grip[side], dtype=float)[:2]
+    out = at / max(float(np.linalg.norm(at)), 1e-6)
+    if st.get("pull") is not None:
+      return float(st["pull"]["way"][:2] @ out) < -INWARD_SHARE
+    return float((self.goal[side].pos[:2] - at) @ out) < -INWARD_M
+
+  def _on_toes(self, dt: float) -> None:
+    """Each procedure's move of an empty hand: for how long running the body
+    has stood nearer its soles' edge than `TOES_ROOM_M`, s, and its room now,
+    m, in the move's own record (`toes`), which a save carries."""
+    for s in hm.SIDES:
+      st = self.pulls[s]
+      if self.phase[s] != "carry" or not st or not st.get("verb"):
+        continue
+      if self.standing and not self.grippers[s].held() and not self._inward(s, st):
+        room = self._own_room()
+        if room < TOES_ROOM_M:
+          st["toes"] = [st.get("toes", (0.0, 0.0))[0] + dt, room]
+          continue
+      st.pop("toes", None)
+
+  def _toes_ended(self, side: str, h: np.ndarray, r: np.ndarray) -> bool:
+    """A move whose body has stood on its toes for `MEAN_S` (`_on_toes`)
+    ended there, out of reach, the body kept in the posture it has got to:
+    whether it was. Told (`on_toe_stop`)."""
+    st = self.pulls[side]
+    ran, room = st.get("toes", (0.0, 0.0))
+    if ran < MEAN_S - 1e-9:
+      return False
+    if self.on_toe_stop is not None:
+      self.on_toe_stop({"t": round(float(self.d.time), 3), "side": side,
+                        "move": "carry" if st.get("pull") is None else "pull",
+                        "room": round(room, 4), "out": round(math.hypot(*h[:2]), 4)})
+    self._stay()
+    self._end(side, "out of reach", h, r)
+    return True
 
   def _tipping(self, side: str) -> float:
     """How hard what a hand's arm reads would tip the body toward the hand,
@@ -4307,6 +4370,8 @@ class Reach:
     if st.get("gripped") and not self.grippers[side].held():
       self._end(side, "let go", h, r)
       return self.cmd[side].stiffness
+    if self._toes_ended(side, h, r):
+      return self.cmd[side].stiffness
     # ⚠ A HAND HOLDS STILL WHILE ITS BODY TAKES A NEW POSTURE: carried on
     # meanwhile, a lid was jerked down at 1.7-2.3 rad/s and up to 81 deg
     self._posture_clock(st, dt)
@@ -4481,6 +4546,8 @@ class Reach:
       # the air to its distance, and its report is that free motion's
       self._end(side, "let go", h, r)
       return c.stiffness
+    if self._toes_ended(side, h, r):
+      return self.cmd[side].stiffness
     dh = h - pv["last"]
     if float(np.linalg.norm(dh)) >= STEP_M:
       pv["went"] += float(dh @ w)
@@ -4700,6 +4767,7 @@ class Reach:
     self.sensed_grip = {s: seen[s][0].copy() for s in hm.SIDES}
     have = {s: seen[s] for s in hm.SIDES if self.phase[s] == "carry"}
     self._take_pace(dt)
+    self._on_toes(dt)
     self._trim(dt)
     self._pose(self.q_cmd)
     for s in hm.SIDES:
