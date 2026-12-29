@@ -3269,8 +3269,11 @@ class Reach:
   def hold_posture(self, height: float, pitch: float, waist: float = 0.0) -> None:
     """The posture to stand in, its legs' held by their own loop
     (`TRIM_RATE`), the waist turned to `waist`, rad, to the left positive --
-    in place of a stand an arm's way home was keeping (`stand_home`)."""
-    self.stand_home = self.stayed = False
+    in place of a stand an arm's way home was keeping (`stand_home`), and of
+    the one a press holds it in (`stayed`) -- the same one asked again, by the
+    other hand's move, leaves that."""
+    self.stand_home = False
+    self.stayed = self.stayed and (height, pitch, waist) == tuple(self.posture)
     self.posture = np.array([height, pitch, waist], dtype=float)
     self.stand.ask(*(self.posture[:2] + self.trim))
 

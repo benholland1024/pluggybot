@@ -519,7 +519,7 @@ def test_a_body_that_stays_under_a_press_has_nowhere_left_to_go(reach, move, mon
 def test_the_trim_stands_for_the_rest_of_a_press_whose_hold_a_move_ended_in(reach, move, monkeypatch):
   """The pressing arm is held at its joints there, and its hand rode the trim
   down into what it pressed, to both limits in 5 s (the review). Kept through a
-  restart; the press over, or a posture asked, and the body is trimmed again."""
+  restart; the press over, or another posture asked, and it is trimmed again."""
   monkeypatch.setattr(reach, "trim", np.zeros(2))
   move(40.0, 3.6)
   assert reach.report["left"]["why"] == "out of reach" and reach.stayed
@@ -534,6 +534,7 @@ def test_the_trim_stands_for_the_rest_of_a_press_whose_hold_a_move_ended_in(reac
     reach.force["left"] = np.array([0.0, 0.0, n])
     for _ in range(ticks):
       reach._update(DT)
+  reach.hold_posture(*reach.posture)          # ...the same one, as the other hand's move asks it
   held(40.0, round(5.0 / DT))
   assert reach.pressing and (reach.stand.goal == goal).all() and (reach.trim == trim).all()
   held(5.0, 3 * TICKS)
