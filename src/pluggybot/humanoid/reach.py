@@ -208,6 +208,8 @@ TRUNK_HELD_RAD, TRUNK_HELD_S = 0.15, 10.0
 #: ahead of its soles' middle, and from 4.3-4.5 cm of room the next posture
 #: tipped it over. ⚠ A pull as well as a carry: ended on carries alone, the
 #: job's answer to a short `move_hand` was a pull further out, and it fell.
+#: ⚠ And one straight up, a put-down's raise too: what tipped the body over was
+#: its trunk rising with the hand far out, which a way up asks.
 TOES_ROOM_M = 0.045
 #: ...on its way back in, decided once as a leg of the move begins: a carry
 #: whose end is this much nearer the body than the hand was as it was asked, m,

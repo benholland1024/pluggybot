@@ -91,11 +91,13 @@ def test_only_a_procedures_empty_hand_on_a_standing_body(move):
 
 @pytest.mark.parametrize("move", ["carry", "pull"])
 def test_a_hand_coming_back_in_goes_on(move):
-  """By its command against where its senses put it -- and one sideways or
-  down is not coming in."""
+  """By its command against where its senses put it -- and one sideways,
+  down or straight up is not coming in: up, the trunk rises with the hand far
+  out, which is what tipped it over."""
   back = -H * [1.0, 1.0, 0.0] / np.hypot(*H[:2])
   assert _ends(_moved(move, back)) is None
-  for way in (np.array([-H[1], H[0], 0.0]) / np.hypot(*H[:2]), np.array([0.0, 0.0, -1.0])):
+  for way in (np.array([-H[1], H[0], 0.0]) / np.hypot(*H[:2]), np.array([0.0, 0.0, -1.0]),
+              np.array([0.0, 0.0, 1.0])):
     assert _ends(_moved(move, way)) == pytest.approx(RUN_S)
 
 
