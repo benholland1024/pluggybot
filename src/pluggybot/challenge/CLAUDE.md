@@ -70,6 +70,11 @@ reference is `evaluation/CLAUDE.md`'s.
   AFTER ITS ONE `face` (`SQUARED`, #837: `face` closes on the pelvis, the feet
   3-12 deg right), three turns at most, ⚠ by job, never in `APPROACH` nor in
   the verb (every `face` squared cost the far shelf 10 of its 17 by camera).
+  ⚠ A LOOK THAT MISSES IS TAKEN AGAIN THE WAY ITS OWN PLACE NEEDS, only after
+  the miss and by job (#837; SimNotes, "A look that misses is taken again"):
+  the walk to a table steps ahead (`TABLE_APPROACH`, four jobs' text), the
+  pass's cup is lined up to again (`PASS_CUP_UNREAD`), the shop's candle steps
+  back (`STOCK_UNREAD`, whose text fills the language's 3,000 characters).
   OFFERED: the drawer, the door and the
   chest, 16 minutes each (3x the slowest pass, 313 s), each paying 90 (Ben's
   call); and the cube on the table's terms since #560 (9 minutes,

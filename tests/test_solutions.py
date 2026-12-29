@@ -2359,6 +2359,11 @@ def _hash(text):
   return hashlib.sha1(text.encode()).hexdigest()[:12]
 
 
+def _split(text):
+  """A text of several procedures, one source each, in its order."""
+  return ["def " + p.rstrip() + "\n" for p in ("\n" + text).split("\ndef ")[1:]]
+
+
 def _run(monkeypatch, sources, name, reads, verb):
   """A reference's procedure run by the language itself, its verbs the test's:
   `verb(name, args)` says whether each went, `reads` what the sensors it names
@@ -2452,11 +2457,132 @@ def test_the_table_s_walk_alone_squares_its_feet_of_those_off_its_text():
   from pluggybot.challenge import solutions
   place = {name: _hash(next(p for p in solutions.LIBRARY[name] if p.startswith("def to_place(")))
            for name in ("set_table_pass", "set_table_shelf")}
-  assert place == {"set_table_pass": "aecf2634d068", "set_table_shelf": "aecf2634d068"}
-  assert _hash(solutions.CLEAR[0]) == "f356f0ccc8e7"
+  assert place == {"set_table_pass": "bb4dc940be48", "set_table_shelf": "bb4dc940be48"}
+  assert _hash(solutions.CLEAR[0]) == "d23cc0bdecb6"
   square = solutions.SQUARE % "0.785"
   assert solutions.TABLE[0].count(square) == 1
-  assert _hash(solutions.TABLE[0].replace(square, "")) == "57fd94dee77f"
+  assert _hash(solutions.TABLE[0].replace(square, "")) == "c3b808570242"
+
+
+@pytest.mark.parametrize("job, name", [
+  ("set_table", "to_table"), ("clear_table", "to_table"),
+  ("set_table_pass", "to_place"), ("set_table_shelf", "to_place")])
+def test_the_table_walk_steps_ahead_for_a_card_its_first_look_misses(monkeypatch, job, name):
+  """A walk that ended 13 cm short of its goal had the place's card at the
+  picture's top edge, unread, and the run ended there (#837): the first look
+  missed, and only then, the robot steps 0.12 m ahead and looks once more."""
+  from pluggybot.challenge import solutions
+  texts = (*solutions.LIBRARY.get(job, ()), *solutions.PROCEDURES[job])
+  walk = next(p for p in texts if p.startswith(f"def {name}("))
+
+  def flown(missed):
+    """Its verbs from the first look at the card on, that look and the next
+    `missed` times unread."""
+    reads = {"find.x": 5.0, "find.y": 1.0, "find.facing": 0.1, "stance.heading": 0.785,
+             "spot.x": 0.8, "spot.y": 0.0, "spot.nx": -1.0, "spot.ny": 0.0, "step.turn": 0.0}
+    did, looks = [], []
+
+    def verb(verb_, args):
+      if verb_ == "spot":
+        assert args["tag"] == 93
+        looks.append(1)
+      if looks:
+        did.append((verb_, *(round(args[k], 4) for k in ("ahead", "left", "turn") if k in args)))
+      return verb_ != "spot" or len(looks) > missed
+    call = "def go():\n  %s(%s)\n" % (name, "0.785" if name == "to_place" else "")
+    return _run(monkeypatch, [walk, call], "go", reads, verb)["ok"], did
+  ok, plain = flown(0)
+  assert ok and plain[0] == ("spot",) and not any(v[:2] == ("step", 0.12) for v in plain)
+  ok, again = flown(1)
+  assert ok and again[:3] == [("spot",), ("step", 0.12, 0), ("spot",)]
+  assert again[2:] == plain, "read at the second look, the walk goes on as it did"
+  assert flown(2)[0] is False, "one more look, never a third"
+
+
+def test_the_pass_cup_unread_as_the_hand_is_ready_is_lined_up_to_again(monkeypatch):
+  """The last step in left the cup's code past the picture's side, and its run
+  ended at the look the grasp is aimed by (#837): that look missed, and only
+  then, the cup is lined up to again and looked for once more. The kitchen
+  shelf's cup run, with looks of its own there, has none of it."""
+  import re
+  from pluggybot.challenge import solutions
+  run = solutions.PROCEDURES["set_table_pass"][0]
+  library = [p if p.startswith("def near(") else p[:p.index("\n")] + "\n  wait(0.1)\n"
+             for p in solutions.LIBRARY["set_table_pass"]]
+
+  def flown(missed):
+    """The looks at the cup and the steps from the open hand to its reach, the
+    first `missed` of those looks unread; whether it reached."""
+    reads = {k: 0.0 for k in re.findall(r'read\("([^"]+)"\)', "".join([run, *library]))}
+    reads.update({"spot.x": 0.47, "spot.y": -0.25, "spot.z": 1.0, "right.held": 1.0})
+    opened, looks, did, reached = [], [], [], []
+
+    def verb(name, args):
+      if name == "open_hand":
+        opened.append(1)
+      elif opened and not reached and name in ("spot", "step"):
+        did.append(name)
+        looks.extend([1] * (name == "spot"))
+        return name != "spot" or len(looks) > missed
+      elif opened and name == "reach":
+        reached.append(1)
+      return True
+    _run(monkeypatch, [*library, run], run[4:run.index("(")], reads, verb)
+    return did, bool(reached)
+  assert flown(0) == (["spot"], True)
+  did, reached = flown(1)
+  assert reached and did[:2] == ["spot", "spot"] and did[-1] == "spot" and did.count("spot") == 3
+  # ...`near`'s three looks and the last, all missed: the run ends, nothing reached
+  assert flown(99)[1] is False
+  shelf = solutions.PROCEDURES["set_table_shelf"][0]
+  assert solutions.PASS_CUP_UNREAD[1] in run and solutions.PASS_CUP_UNREAD[1] not in shelf
+
+
+@pytest.mark.parametrize("piece", [0, 1])
+def test_the_shop_s_shelf_steps_back_for_its_candle_and_left_for_a_label(monkeypatch, piece):
+  """Stood 5 cm too near its cart the robot has the candle's code under the
+  picture, and the 8 cm to the left it stepped on a miss could not help (#837):
+  a miss of the candle steps 8.5 cm back. A miss of the frame or of a label is
+  as it was, and what each line-up asks where the code is read is too: the
+  check's own text (`hands_check.SHELF`), the capability check's, is unmoved."""
+  from pluggybot.challenge import solutions
+  from pluggybot.evaluation import hands_check
+  slot = {0: 82, 1: 79}[piece]
+
+  def flown(text, cart_misses, label_misses=0, at=(0.45, 0.30)):
+    """Every verb `one` asks, with its arguments."""
+    reads = {"stance.heading": 0.0, "spot.x": 0.0, "spot.y": 0.0, "spot.z": 1.0, "spot.nx": 1.0,
+             "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,
+             "step.dy": 0.0, "pull.force": 6.0}
+    seen, asked = {}, []
+
+    def verb(name, args):
+      asked.append((name, *((k, round(v, 6) if isinstance(v, float) else v)
+                            for k, v in sorted(args.items()))))
+      if name == "spot":
+        tag = args["tag"]
+        seen[tag] = seen.get(tag, 0) + 1
+        cart = tag == 77 - piece
+        reads["spot.x"], reads["spot.y"] = at if cart else (0.5, 0.22)
+        return seen[tag] > (cart_misses if cart else label_misses)
+      return True
+    go = "def go():\n  one(%d,%d)\n" % (slot, piece)
+    ran = _run(monkeypatch, [*_split(text)[:0:-1], go], "go", reads, verb)
+    return ran["ok"], asked
+  new, old = solutions.STOCK[1], hands_check.SHELF
+  assert len(new % {"frame": 82, "candle": 79}) <= 3000, "the language's cap"
+  for misses in ((0, 0), (0, 1), (0, 2)):
+    assert flown(new, *misses) == flown(old, *misses), "the candle's miss alone is new"
+
+  def first_step(text):
+    ok, asked = flown(text, 1)
+    return next(dict(a[1:]) for a in asked if a[0] == "step")
+  if piece:
+    step = first_step(new)
+    assert (step["ahead"], step["left"]) == (-0.085, 0)
+    assert (first_step(old)["ahead"], first_step(old)["left"]) == (0, 0.08)
+  else:
+    assert flown(new, 1) == flown(old, 1) and first_step(new)["left"] == 0.05
 
 
 def _to_shelf(monkeypatch, facing, feet, seen, went=True):

@@ -10238,6 +10238,26 @@ a count of this one on fresh draws is owed. ⚠ The pass's fork (`PASS_FORK`) ha
 the same line, unchanged: its split is milder, and its fore and aft was not
 recorded.
 
+## A look that misses is taken again (issue #837)
+
+Four reference programs ended where one look missed a code, and each miss left
+the picture on another side: the pass's cup past its side (the last step in
+went 5 cm too far ahead and 5 short across), the shop's candle under it (the
+robot 5 cm too near its cart, where the 8 cm to the left it stepped cannot
+help), the table's card at its top edge (the walk 13 cm short), and the kitchen
+shelf's piece past its side (`face` had left the feet off the shelf, and the
+step ahead moved the piece further out). So no one rule serves them: each text
+moves the way its own place needs and looks once more, only after the miss
+(`PASS_CUP_UNREAD`, `STOCK_UNREAD`, `TABLE_APPROACH`, `SHELF_NEAR`).
+
+Flown on the runs that were lost, one flight each: the table's and the shop's
+passed by their step; the pass's passed by the second look alone, taken from
+the same spot, so its turn has not been needed in a flight. The kitchen's five
+lost or late runs all passed. On development draws the kitchen's text won one
+of 20 by camera and lost none (18 to 19; 18 and 18 by LIDAR), and 199 of 200
+flights of the other three were the same flight with them and without, for a
+miss is rare.
+
 ## The half turn a hand keeps (issue #837)
 
 A two-jaw grip is the same grip half a turn round its fingers, so where the one
