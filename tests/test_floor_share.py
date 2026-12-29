@@ -332,12 +332,12 @@ def test_a_point_in_doubt_keeps_nothing_that_stood_higher_in_the_arms_memory():
   assert m.arms.pts[:, 2] == pytest.approx([0.10], abs=0.02)
 
 
-def _marks(m: _Memories, unsure, t: float, *z: float, past: bool = False) -> None:
+def _marks(m: _Memories, unsure, t: float, *z: float) -> None:
   """The floor's memory folds a frame whose only points stand over (1.0, 0) at
-  the heights `z`, none in doubt; it sees the floor there too where `past`."""
+  the heights `z`, none in doubt; its rays meet or pass that cell, as a true
+  frame's of a thing there do."""
   pic = dataclasses.replace(unsure[2], points=np.array([[1.0, 0.0, h] for h in z]))
-  if not past:
-    pic = dataclasses.replace(pic, z=np.full_like(pic.z, 0.3))
+  assert M.seen_columns(pic, np.array([[1.0, 0.0]])).all()
   m.floor.fold(pic, t, (0.0, 0.0, 0.0), np.zeros(3), doubt=np.zeros(len(z), dtype=bool))
 
 
@@ -366,6 +366,37 @@ def test_a_point_in_doubt_keeps_no_floor_cell_whose_lowest_mark_stood_higher():
     assert _after(m, _made(np.array(pts))) == word, (z, other)
 
 
+def test_a_frame_that_meets_only_a_post_keeps_the_rung_beside_it():
+  """A rendered frame of a post, its foot hidden: its rays met the cell, and
+  the lowest height began again at the post's."""
+  _, _, pic = _box_frame("flat-", 1.0, 0.60)
+  p = pic.points[(pic.points[:, 2] >= 0.25) & (pic.points[:, 2] <= M.KNEE_Z) & (pic.points[:, 0] < 1.05)]
+  cells = np.unique(M._cell_keys(p[:, :2]))
+  assert len(cells) > 10 and M.seen_columns(pic, M._cell_centres(cells)).mean() > 0.9
+  at = M._cell_centres(cells)
+
+  def over(z: float) -> np.ndarray:
+    return np.column_stack([at, np.full(len(at), z)])
+  floor = M.FloorMemory()
+  for i, points in enumerate((over(0.10), p)):
+    floor.fold(dataclasses.replace(pic, points=points), 0.2 * i, (0.0, 0.0, 0.0), np.zeros(3),
+               doubt=np.zeros(len(points), dtype=bool))
+  bare = _made(over(0.09))
+  floor.fold(bare[2], 1.0, (0.0, 0.0, 0.0), np.zeros(3), doubt=bare[1])
+  assert np.isin(cells, floor.keys[floor.met]).all()
+
+
+def test_a_point_in_doubt_lends_its_height_to_no_other_cell():
+  """One in doubt, listed first, and a sure one 0.30 m up in another cell: the
+  sure one's cell is as high as its own point."""
+  unsure = _made(np.array([[1.0, 0.0, 0.09]]))
+  m = _Memories()
+  pic = dataclasses.replace(unsure[2], points=np.array([[1.2, 0.3, 0.09], [1.0, 0.0, 0.30]]))
+  m.floor.fold(pic, 0.0, (0.0, 0.0, 0.0), np.zeros(3), doubt=np.array([True, False]))
+  assert _word(m, 1.0) == "met"
+  assert _after(m, unsure) == "free"
+
+
 def test_a_floor_cell_freed_forgets_how_low_it_was_marked():
   unsure, bare = _made(np.array([[1.0, 0.0, 0.09]])), _made(np.zeros((0, 3)))
   m = _Memories()
@@ -373,10 +404,6 @@ def test_a_floor_cell_freed_forgets_how_low_it_was_marked():
   assert _after(m, bare, 1.0) == "free"
   _marks(m, unsure, 2.0, 0.30)
   assert _after(m, unsure, 3.0) == "free"
-  # ...one frame may do both: it saw past low down, and met only what is higher
-  _marks(m, unsure, 3.2, 0.10)
-  _marks(m, unsure, 3.4, 0.30, past=True)
-  assert _word(m, 1.0) == "met" and _after(m, unsure, 3.6) == "free"
   # ...and so does one forgotten where the belief jumps
   _marks(m, unsure, 4.0, 0.10)
   m.floor.forget()

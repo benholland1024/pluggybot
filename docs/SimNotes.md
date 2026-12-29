@@ -18980,10 +18980,13 @@ four lost flights tried, all but one, at a real table leg.
   development hand jobs there, none at `datasheet-`). So the arms' memory and
   the floor's keep a mark only where it stood no higher than the frame's highest
   point in doubt within `KNEE_M` and `ARMS_VOX_M` (2 cm), a floor cell by the
-  LOWEST point that marked it since it was last free: by its highest, a rung
-  beside a chair's leg would go with the leg. A cell a frame sees free low down
-  and marks higher up begins again at the higher point. ⚠ A mark a little over
-  the points in doubt still stands beside them till its clock ends it.
+  LOWEST point that marked it since it last read free: by its highest, a rung
+  beside a chair's leg would go with the leg, and so it would were the lowest
+  begun again by a frame that meets only the leg. ⚠ Its price is a thing 11 to
+  14 cm high seen again from further: of a 12 cm box met from 0.75 m, 54 of 79
+  marked cells stand after a frame from 1.2 m at `datasheet-` (71 with no such
+  bound), of a 14 cm one 58 of 77 at `flat-` (72). ⚠ A mark a little over the
+  points in doubt still stands beside them till its clock ends it.
 - **The tilt sensor's own offset** (0.09 deg) moves the share by 0.0011.
 - **Beside the walls' bias** ("The D435's bias, learnt from the walls"): two
   estimates. A flat share moves a wall parallel to itself and turns nothing,

@@ -955,7 +955,7 @@ class FloorMemory:
   further, it stays met at its own age; and one whose met word counts, not
   where that frame holds a point in doubt in its place (`_cells_round`,
   `FloorShare`: within `KNEE_M` no such point is met, nor takes a free word)
-  and its lowest point since it was last free (`_z`) stood no higher than the
+  and its lowest point since it last read free (`_z`) stood no higher than the
   highest in doubt, and `ARMS_VOX_M` -- and when (`t`); none older than it counts
   (`FLOOR_FREE_S`, free, or met and known low from its flag's time; `KNEE_S`
   met else, from its newest met word). Forgotten where the belief jumps
@@ -975,7 +975,7 @@ class FloorMemory:
     self._low = np.zeros(_RING * _RING, dtype=bool)
     self._low_t = np.zeros(_RING * _RING)
     #: ...and how high over the floor the lowest point stood that marked a met
-    #: one since it was last free, m (0.0: not known, as low as any), from the
+    #: one since it last read free, m (0.0: not known, as low as any), from the
     #: first frame told its points in doubt on; None before one
     self._z: np.ndarray | None = None
     #: the met cells' points on the floor plan, their newest frame's
@@ -1149,11 +1149,11 @@ class FloorMemory:
             & (np.hypot(d[:, 0], d[:, 1]) <= KNEE_M))
     kept = (self._key[at] == mk) & self._known_low(at, t)
     low, low_t = past | kept, np.where(past, float(t), self._low_t[at])
-    # ...and how low: a cell this frame saw free low down begins again, though
-    # it met something higher in it
+    # ...and how low: begun again only where the cell held no met word. ⚠ Not
+    # where this frame's rays met or passed it as well: a thing standing in it
+    # does that by itself, and a chair's leg would give a rung's mark away
     if self._z is not None:
       self._z[at[~((self._key[at] == mk) & self._met[at])]] = np.inf
-      self._z[_ring_at(free)] = np.inf
       np.minimum.at(self._z, _ring_at(met_keys), z)
     for keys, met in ((free, False), (met_keys, True)):
       at = _ring_at(keys)
