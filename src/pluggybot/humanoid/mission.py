@@ -1841,10 +1841,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     bound. ⚠ OR IT HAD COME AWAY BEFORE, AND NOTHING HELD IT BACK NOW (#837;
     SimNotes, "A lift that finds no way up"): its gripper still held, a
     procedure's own pull had raised it since the gripper shut
-    (`Reach.raised`), and the lift, not itself ended "held fast", pushed or
-    was pressed less at its end than a hand held fast is (`Reach.pushed_up`,
-    either way). ⚠ EACH ALONE IS WRONG: a lift with no way up never pushes on
-    a handle either; a lever let up from held down rises its 2 cm. Each such hand is marked (`lifts_kept`)."""
+    (`Reach.raised`), and the lift, not itself ended "held fast", ended with
+    less force on the hand than one held fast reads (`Reach.pushed`). ⚠ EACH
+    ALONE IS WRONG: a lift with no way up never pushes on a handle either; a
+    lever let up from held down rises its 2 cm. ⚠ THE WHOLE FORCE, NEVER ITS
+    UPWARD PART: a chest's lid raised by its knob hung on the hand with 17.3
+    N, 0.2-0.7 of it up. Each such hand is marked (`lifts_kept`)."""
     rep = self.reach.report[side] or {}
     if rep.get("why") == "distance":
       return True
@@ -1854,11 +1856,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return True
     if rep.get("why") == "held fast":
       return False
-    up = self.reach.pushed_up(side) if self.reach.raised[side] else None
-    if up is None or abs(up) >= FAST_SHARE * CARRY_LIFT_N:
+    push = self.reach.pushed(side) if self.reach.raised[side] else None
+    if push is None or push >= FAST_SHARE * CARRY_LIFT_N:
       return False
-    self.lifts_kept.append({"t": round(float(self.data.time), 3), "hand": side, "upN": round(up, 2),
-                            "why": rep.get("why"), "went": rep.get("went")})
+    self.lifts_kept.append({"t": round(float(self.data.time), 3), "hand": side,
+                            "pushN": round(push, 2), "why": rep.get("why"), "went": rep.get("went")})
     return True
 
   def _arms_wait_routine(self, sides=hm.SIDES, nav: bool = True):

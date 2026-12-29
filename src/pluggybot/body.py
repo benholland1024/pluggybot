@@ -996,8 +996,8 @@ class Body(abc.ABC):
   def lifts_kept(self) -> list[dict]:
     """Each hand a walk carried though its first lift fell short, because a
     pull had raised what it holds before (#837; `HumanoidMission._came_away`):
-    `t`, `hand`, how hard it pushed up at the lift's end (`upN`), the lift's
-    word (`why`) and rise (`went`). For a flight's row (`liftsKept`); no robot
+    `t`, `hand`, the size of the force on it at the lift's end (`pushN`), the
+    lift's word (`why`) and rise (`went`). For a flight's row (`liftsKept`); no robot
     is told it. None, on a body with no lift."""
     return []
 

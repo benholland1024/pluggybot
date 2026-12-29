@@ -249,7 +249,7 @@ MEAN_S, FAST_M, FAST_S, FAST_SHARE = 0.1, 0.004, 0.6, 0.8
 #: m, with at most this much, N -- the most the standing body holds at a hand
 #: (`procedure.steps.PULL_MOST_N`) -- holding its line and turn; only one whose
 #: lift went its distance is carried (or one a pull had raised before it, that
-#: nothing held back: `raised`, `pushed_up`), and one held fast (a drawer's handle, a
+#: nothing held back: `raised`, `pushed`), and one held fast (a drawer's handle, a
 #: door's lever, flown) or whose grip was lost is let go and comes home,
 #: #669's way. ⚠ Pulled on unasked, a drawer's handle held came out 19 cm with
 #: the arm; and an arm stopped on its way by the force it read and let go
@@ -1939,10 +1939,10 @@ class Reach:
     #: moment its gripper no longer reads held (`_grips_held`).
     self.shut_at: dict[str, float | None] = {s: None for s in hm.SIDES}
     self.raised = {s: False for s in hm.SIDES}
-    #: ...and its pull's upward push, N, over its last `MEAN_S`, None on a
-    #: command whose balance did not close (`closed`). Not kept: a restart
-    #: ends the walk whose lift reads it.
-    self._up: dict[str, list] = {s: [] for s in hm.SIDES}
+    #: ...and the size of the force on it as it is pulled, N, each command of
+    #: its last `MEAN_S`, None on one whose balance did not close (`closed`).
+    #: Not kept: a restart ends the walk whose lift reads it.
+    self._pushes: dict[str, list] = {s: [] for s in hm.SIDES}
     #: How fast each hand's command goes along its line, m/s; a carry's
     #: state; and how its last carry ended (`report`).
     self.speed = {s: HAND_SPEED for s in hm.SIDES}
@@ -3034,7 +3034,7 @@ class Reach:
                                  "past": [(0.0, 0.0)],
                                  **({"up": True} if verb and w[2] >= UP_SHARE
                                     and force <= CARRY_LIFT_N else {})}}
-    self._up[side] = []
+    self._pushes[side] = []
     self._sent(side)
     self.report[side] = None
     self.phase[side] = "carry"
@@ -4222,14 +4222,16 @@ class Reach:
       elif self.shut_at[s] is None:
         self.shut_at[s] = float(self.sensed_grip[s][2])
 
-  def pushed_up(self, side: str) -> float | None:
-    """How hard `side`'s last pull pushed up at its end, N: the whole body's
-    reading (`force`) over its last `MEAN_S`. None where it ran no such time,
-    or its balance did not close all through it."""
-    up = self._up[side]
-    if len(up) < self._mean_ticks() or None in up:
+  def pushed(self, side: str) -> float | None:
+    """How hard `side`'s hand was pushed on, ANY way, as its last pull ended,
+    N: the size of the whole body's reading (`force`), its mean over the last
+    `MEAN_S`. None where it ran no such time, or its balance did not close all
+    through it. ⚠ The mean of each command's size, never the size of their
+    mean: forces that turn within it would cancel."""
+    pushes = self._pushes[side]
+    if len(pushes) < self._mean_ticks() or None in pushes:
       return None
-    return float(np.mean(up))
+    return float(np.mean(pushes))
 
   def _mean_ticks(self) -> int:
     return max(1, round(MEAN_S / (self.every * self.m.opt.timestep)))
@@ -4678,8 +4680,8 @@ class Reach:
         pulled = self.pulls[s] is not None and self.pulls[s].get("pull") is not None
         stiffness = (self._pulled if pulled else self._held)(s, dt, *have[s])
         if pulled:
-          self._up[s] = (self._up[s] + [float(self.force[s][2]) if self.closed[s] else None]
-                         )[-self._mean_ticks():]
+          self._pushes[s] = (self._pushes[s] + [
+            float(np.linalg.norm(self.force[s])) if self.closed[s] else None])[-self._mean_ticks():]
         self._arm_at_cmd(s)
       elif phase == "move" and self._tipped(s, dt):
         self._struck(s)

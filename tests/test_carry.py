@@ -667,16 +667,16 @@ class _Hold:
   def pull(self, rise, why="distance", way=(0.0, 0.0, 1.0), force=20.0, verb=True, along=0.0):
     """A pull that raised the hand `rise` m, having gone `along` m ahead."""
     assert self.r.pull("left", way, force, 0.06, verb=verb, give=verb)
-    assert self.r.pushed_up("left") is None    # ...and an earlier pull's push gone
+    assert self.r.pushed("left") is None    # ...and an earlier pull's push gone
     self.at = self.at + np.array([along, 0.0, rise])
     self.r._end("left", why, self.at, np.eye(3))
     self.stands()
 
   def carried(self, push=2.5, why="out of reach", rise=0.002, closed=True, ticks=None):
-    """The walk's lift, ended short on `why`, pushing up `push` N at its end."""
+    """The walk's lift, ended short on `why`, `push` N on the hand at its end."""
     assert self.r.pull("left", (0.0, 0.0, 1.0), hmis.CARRY_LIFT_N, hmis.CARRY_LIFT_M, give=False)
     n = self.r._mean_ticks() if ticks is None else ticks
-    self.r._up["left"] = [push] * (n - 1) + [push if closed else None]
+    self.r._pushes["left"] = [push] * (n - 1) + [push if closed else None]
     self.at = self.at + np.array([0.0, 0.0, rise])
     self.r._end("left", why, self.at, np.eye(3))
     m = _Lifting({}, True)
@@ -684,7 +684,7 @@ class _Hold:
     came = m._came_away("left")
     assert len(m.lifts_kept) == int(came)      # ...each act marked, for the row
     if came:
-      assert m.lifts_kept[0] == {"t": 0.0, "hand": "left", "upN": push, "why": why, "went": rise}
+      assert m.lifts_kept[0] == {"t": 0.0, "hand": "left", "pushN": push, "why": why, "went": rise}
     return came
 
 
@@ -693,11 +693,11 @@ def test_a_free_thing_a_pull_had_raised_is_carried_though_the_walks_lift_finds_n
   arm found no way up from where it stood: 5 of 438 lifts of the checkout
   batch, all five products lost (loop-1228, C113; SimNotes, "A lift that
   finds no way up"). Raised by the program's own pull since the gripper shut,
-  its hand pushing up with 1.8-3.2 N at the lift's end, it is carried."""
+  1.9-3.5 N on its hand at the lift's end, it is carried."""
   h = _Hold()
   h.pull(0.05)
   assert h.carried()
-  h.r._up["left"] = [2.5] * h.r._mean_ticks()
+  h.r._pushes["left"] = [2.5] * h.r._mean_ticks()
   h.pull(0.0)
   h = _Hold()
   h.pull(0.03, why="out of reach")             # ...whatever ended the pull, but held fast
@@ -708,9 +708,9 @@ def test_a_handle_that_holds_the_hand_back_is_let_go_whatever_rose_before():
   """...the force: a drawer's handle or a door's lever read 17.1-19.8 N up at
   the lift's end in 50 lifts. A bar of 16 N (`FAST_SHARE` of the lift's 20),
   and none read where the body's balance did not close, or for too short."""
-  # ...nor one pressed the other way as hard, nor a lift whose own word is
+  # ...nor a lift whose own word is
   # "held fast", whatever its push read (its command pinned at its lead)
-  for kw in ({"push": 17.1}, {"push": 16.0}, {"push": -17.1}, {"closed": False}, {"ticks": 2},
+  for kw in ({"push": 17.1}, {"push": 16.0}, {"closed": False}, {"ticks": 2},
              {"push": 12.0, "why": "held fast"}):
     h = _Hold()
     h.pull(0.05)
@@ -762,7 +762,9 @@ def test_a_grip_lost_forgets_what_it_had_raised():
 
 
 def test_the_reach_reads_each_grip_every_step_and_a_pulls_push_every_command(monkeypatch):
-  """...the wiring, on the robot's own reach."""
+  """...the wiring, on the robot's own reach. The force's SIZE is read: a
+  chest's lid raised by its knob hung on the hand with 17.3 N, 0.2-0.7 N of it
+  up, and by that part alone was carried (loop-1228, C116)."""
   body = body_for(*_floor())
   try:
     r = body.mission.reach
@@ -774,20 +776,22 @@ def test_the_reach_reads_each_grip_every_step_and_a_pulls_push_every_command(mon
     r.phase["left"], r.pulls["left"] = "carry", {"pull": {}}
     monkeypatch.setattr(r, "_pulled", lambda side, dt, h, rot: 1.0)
     monkeypatch.setattr(r, "_feel", lambda: None)
-    r.force, dt = {"left": np.array([9.0, 9.0, 3.0]), "right": np.zeros(3)}, r.every * r.m.opt.timestep
+    # ...17 N across the hand, none of it up
+    r.force, dt = {"left": np.array([8.0, -15.0, 0.0]), "right": np.zeros(3)}, r.every * r.m.opt.timestep
     n = round(rc.MEAN_S / dt)
     r.closed = {"left": False, "right": False}
     r._update(dt)
     r.closed = {"left": True, "right": False}
     for _ in range(n - 1):
       r._update(dt)
-    assert r.pushed_up("left") is None           # ...one command unclosed in its last 0.1 s
+    assert r.pushed("left") is None           # ...one command unclosed in its last 0.1 s
     r._update(dt)
-    assert r.pushed_up("left") == pytest.approx(3.0)
-    assert len(r._up["left"]) == n
-    r.force = {"left": np.array([9.0, 9.0, 3.0 + n]), "right": np.zeros(3)}
+    assert r.pushed("left") == pytest.approx(17.0)
+    assert len(r._pushes["left"]) == n
+    # ...then the other way: the sizes' mean, never cancelled
+    r.force = {"left": -(17.0 + n) / 17.0 * np.array([8.0, -15.0, 0.0]), "right": np.zeros(3)}
     r._update(dt)
-    assert r.pushed_up("left") == pytest.approx(4.0)    # ...the mean, never the last one read
+    assert r.pushed("left") == pytest.approx(18.0)    # ...the mean, never the last one read
   finally:
     body.close()
 

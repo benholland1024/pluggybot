@@ -18823,14 +18823,15 @@ began in. The stance's turn is left as it is: over the lid the near jaw then
 clears the cup by about 5 mm (sd 3-4; centred, it would be 10), where before it
 cleared it by none.
 
-## A lift that finds no way up (issue #837, lane C, C113-C115)
+## A lift that finds no way up (issue #837, lane C, C113-C117)
 
 **What is true now:** a walk's hand-over carries a hand whose 2 cm lift fell
-short where its gripper still reads held, the hand pushed up with under 16 N
-at the lift's end (the whole body's reading over the last 0.1 s, closed), and
-a procedure's own pull straight up, of 20 N at most, had raised it 2 cm since
-the gripper shut and did not end held fast (`HumanoidMission._came_away`,
-`Reach.raised`, `Reach.pushed_up`). Every other hand whose lift falls short is
+short where its gripper still reads held; the lift did not itself end "held
+fast", and ended with under 16 N on the hand in all (the size of the whole
+body's reading, each command's, its mean over the last 0.1 s, closed); and a
+procedure's own pull straight up, of 20 N at most, had raised it 2 cm since
+the gripper shut, with no pull since, any way it went, that ended held fast
+(`HumanoidMission._came_away`, `Reach.raised`, `Reach.pushed`). Every other hand whose lift falls short is
 let go, as before. A flight's row names each hand so carried (`liftsKept`).
 
 The lift before a walk tells a free thing from a handle by whether it comes
@@ -18840,7 +18841,7 @@ the product, and the hand let it fall; all five tries were lost.
 
 - **The force separates.** At the end of a lift that fell short a drawer's
   handle or a door's lever read 17.1-19.8 N up on the hand (50 lifts), a free
-  product 1.8-3.2 N (7). The lift's word does not (10 of the 50 ended "out of
+  product 1.8-3.2 N (7; 1.9-3.5 N in all). The lift's word does not (10 of the 50 ended "out of
   time"), nor the arm's own reading (4.4 N on a fixed lever).
 - **The force alone is not enough.** A lift that finds no way up at all never
   pushes: forced so, it carried the handle of drawer 0 and the levers of doors
@@ -18849,5 +18850,19 @@ the product, and the hand let it fall; all five tries were lost.
   is pulled open, so the highest rise since the shut carried door 0's and the
   check failed; and one held down, then pulled up, comes 2 cm of its own way
   back, so the pull that counts must not have ended held fast.
+- **NOT covered: a chest's lid, raised by its knob.** Hinged, it rises with the
+  hand as a free thing does. Its knob pulled straight up 5 cm, the hand kept
+  shut, then a 30 cm step back with the walk's lift given no way up, was flown
+  at four set-outs on the LIDAR and the camera robot. At set-outs 1-3 the lid
+  rose 7-14 cm in the lift, so the lift's own rise carries it, with this rule or
+  without: the step ended `blocked`, no fall, the chest unmoved. At set-out 0
+  the lift ended short, and the hand's upward part alone (0.2-0.7 N) had the
+  rule carry it, the step blocked after 6-7 cm; the whole force, 17.3 N, lies
+  1.3 N over the bar. So it is let go there, and one whose lift ended at another
+  moment could pass.
+- **Not covered: a second close.** Told to shut harder with a lever held down, a
+  gripper can read "not held" for a moment, and its shut height is set anew down
+  there; the lever let up then counts as raised. It takes a lift with no way up
+  as well.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
