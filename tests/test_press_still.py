@@ -218,6 +218,28 @@ def test_a_walk_takes_back_no_stand_already_asked_nor_one_an_arm_waits_to_ask(bo
   assert was == (asked, home)
 
 
+def test_a_walk_holds_a_waist_still_turning_where_an_arm_waits_to_ask_the_stand(body, monkeypatch):
+  """The review's round 4: `_go_home` asks the height and pitch in, never the
+  waist, which turned on to the finished verb's posture as the hand-over took
+  the hands, the push still there."""
+  m, r = body.mission, body.mission.reach
+  monkeypatch.setattr(m, "legs", "stand")
+  monkeypatch.setattr(m, "carries", lambda: {"left": np.zeros(6)})
+  monkeypatch.setattr(m, "_lift_routine", lambda carry: iter([None]))
+  r.hold_posture(-0.15, 0.6, 0.6)
+  monkeypatch.setattr(r.stand, "posture", r.stand.goal.copy())
+  monkeypatch.setattr(r, "waist_cmd", np.array([0.2]))
+  monkeypatch.setattr(r, "waist_speed", np.zeros(1))
+  monkeypatch.setattr(r, "stand_home", True)
+  monkeypatch.setattr(r, "pressing", True)
+  walk = m.to_walk_routine()
+  next(walk)
+  walk.close()
+  was = tuple(r.posture), r.stand_home
+  r.hold_posture(0.0, 0.0)
+  assert was == (pytest.approx((-0.15, 0.6, 0.2)), True)
+
+
 def test_a_gripped_pull_over_under_a_trunk_the_other_hand_holds_keeps_the_body_there(reach, monkeypatch):
   """`_end`: left coming, the body went on once the other hand read light, the
   pull's hand still closed on what it held (#763's failure by another road; the
@@ -480,8 +502,62 @@ def test_the_bound_is_for_a_posture_the_move_asked_that_has_not_come(reach, move
   assert move(40.0, 3.6) > rc.PRESS_WAIT_S and reach.report["left"] is None
 
 
+def test_a_reading_that_flickers_goes_on_pressing_and_the_bound_comes(reach, move):
+  """The review's round 4: short dips under the line added up, the hand read
+  as pressing no more with the trunk still held for it, and no bound came."""
+  move(40.0, 0.2)
+  while reach.report["left"] is None and reach.pulls["left"]["t"] < 4.5:
+    assert reach._press_own["left"] is not None and reach.pressing
+    move(30.0, 8 * DT)
+    move(5.0, 2 * DT)
+  assert reach.report["left"]["why"] == "out of reach"
+  assert reach.report["left"]["seconds"] == pytest.approx(rc.PRESS_WAIT_S + rc.PRESS_STILL_S, abs=3 * DT)
+
+
+def test_a_posture_that_is_in_is_asked_nothing_under_a_press_nor_one_still_coming_as_read(reach, monkeypatch):
+  """`Reach._stay`, and a carry's end as its body backs off: a body pushed off
+  its commands was asked where its senses read it, a posture still coming for
+  as long as the hand pressed (the review's round 4). No press, and it is
+  asked there as before (a pull its balance slowed, #763)."""
+  off = np.array([0.0, 0.08, 0.0])
+  monkeypatch.setattr(reach, "posture_now", lambda: np.array([-0.1, 0.4, 0.0]) - off)
+  read = pytest.approx((-0.1, 0.32, 0.0))
+  for table in (reach.goal, reach.cmd):
+    monkeypatch.setitem(table, "left", rc.HandGoal(np.zeros(3), np.eye(3)))
+  monkeypatch.setitem(reach.report, "left", None)
+  monkeypatch.setitem(reach.q_cmd, "left", reach.q_cmd["left"].copy())
+
+  def backed():
+    reach.put("carry", pull={"verb": True, "t": 0.0, "start": np.zeros(3), "backing": True})
+    reach._end("left", "out of reach", np.zeros(3), np.eye(3))
+  for ends in (reach._stay, backed, lambda: reach._hold_as_read("left")):
+    for pressing in (True, False):
+      reach.hold_posture(-0.1, 0.4)
+      reach.stand.posture[:], reach.waist_cmd = reach.stand.goal, np.zeros(1)
+      reach.pressing = pressing
+      ends()
+      if pressing:
+        assert tuple(reach.posture) == (-0.1, 0.4, 0.0) and reach._ramps_done()
+      else:
+        assert tuple(reach.posture) == read
+  reach.hold_posture(-0.1, 0.4)
+  reach.stand.posture[:], reach.pressing = (-0.05, 0.2), False
+  reach._stay()                                   # ...one still coming, nothing pressing
+  assert tuple(reach.posture) == read
+
+
+def test_a_fall_clears_each_hands_own_press(reach, monkeypatch):
+  """Kept, the first move after the get-up began its 3 s with nothing pressing."""
+  reach.put("carry")
+  reach.read(40.0)
+  assert reach._press_own["left"] == 0.0
+  monkeypatch.setattr(reach, "standing", False)
+  reach._read_press(DT)
+  assert reach._press_own == {"left": None, "right": None}
+
+
 def test_the_other_hands_press_ends_no_move_but_the_body_stays_as_it_ends(reach, move, monkeypatch):
-  """It waits its 4 s and goes on by its arm alone, as with no bound; its arm
+  """It waits 4 s for its posture and goes on by its arm alone, as with no bound; its arm
   is held at its hand's place, pressing on nothing."""
   for table in (reach.goal, reach.cmd):
     monkeypatch.setitem(table, "right", rc.HandGoal(np.zeros(3), np.eye(3)))

@@ -18868,8 +18868,9 @@ up in all six; no job passed in any of them.
   jaw may rest on what it met (about 40 N there), and the trunk stays held:
   the body is asked to stay where its commands stand, never where its senses
   read it, so no posture is left to go to and that holds nothing back.
-- **The OTHER hand's press ends no `move_hand`:** it waits its 4 s for its
-  posture and goes on by the arm alone. The body still stays as that move
+- **The OTHER hand's press ends no `move_hand`:** it waits 4 s for EACH
+  posture a replan asks, as before the bound, and goes on by the arm alone
+  between them; only the verb's own time limit bounds the sum. The body still stays as that move
   ends: there is one, and it must not go on to that posture later.
 - **A hand held where another verb of its own ended still counts** while it
   presses: a pull at its limit leaves its posture coming, and walked on, that

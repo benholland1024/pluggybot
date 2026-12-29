@@ -2569,8 +2569,10 @@ class Reach:
     for s, own in self._press_own.items():
       if self._press_over[s] >= PRESS_STILL_S - 1e-9:
         self._press_own[s] = 0.0
-      elif own is not None and not over[s]:
-        self._press_own[s] = own + dt if own + dt < PRESS_OVER_S - 1e-9 else None
+      elif own is not None:
+        # ...unbroken, as `_press_under` is: a reading that flickers goes on pressing
+        under = 0.0 if over[s] else own + dt
+        self._press_own[s] = under if under < PRESS_OVER_S - 1e-9 else None
     if max(self._press_over.values()) >= PRESS_STILL_S - 1e-9:
       self.pressing = True
     elif self._press_under >= PRESS_OVER_S - 1e-9:
@@ -3167,7 +3169,8 @@ class Reach:
         # ...the waist where it will have braked
         at, speed = turned(at, speed, self.posture[2:], self.every * self.m.opt.timestep, 0.0)
       self.hold_posture(*(self.stand.posture - self.trim), *at)
-      return
+    if self.pressing:
+      return        # ...and one that is in asked nothing
     here = self._in_or_got_to()
     if here != tuple(float(v) for v in self.posture):
       self.hold_posture(*here)
@@ -4242,11 +4245,11 @@ class Reach:
     # of one that does is held as read
     stays = bool(st.get("verb") and st.get("pull") is None and self.pressing and self._ramps_going())
     pressed = stays and self._press_own[side] is not None
-    if st.get("backing") and st.get("pull") is None:
+    if st.get("backing") and st.get("pull") is None and not (self.pressing and not self._ramps_going()):
       # ...a carry's body backing off a posture given up held where it has got
       # to, as its back-off holds it (`_held`, #699): left going, it walked all
       # the way back to where the carry began, as a pull's swung a low arm
-      # into the counter (935 N)
+      # into the counter (935 N) -- never one that is in, under a press (`_stay`)
       self.hold_posture(*self.posture_now())
     if self.tied[side] and (st.get("slowed") or st.get("stilled") and self._ramps_going()):
       # ...and a pull's, slowed by its balance (`_take_pace`), its hand still
@@ -4353,8 +4356,8 @@ class Reach:
         and self._ramps_going() and not self._posture_held()):
       # ...a posture it asked held back by this hand's press, 3 s in all,
       # whether it still waits on it or already goes along its line: given up
-      # (`PRESS_WAIT_S`) -- the other hand's press alone, it waits its 4 s and
-      # goes on by its arm
+      # (`PRESS_WAIT_S`) -- the other hand's press alone, it waits 4 s for each
+      # posture a replan asks, and only its own time limit bounds the sum
       st["stillS"] = st.get("stillS", 0.0) + dt
       if st["stillS"] >= PRESS_WAIT_S - 1e-9:
         if self._press_told is not None:

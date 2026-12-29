@@ -1751,9 +1751,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...every arm the hand-over's from here: a push one reads holds no trunk
     # still (`reach.PRESS_STILL_N`) -- and a trunk one held still stays where it
     # is until the stand is asked, never on to a verb's posture that is over
-    if self.reach.pressing and self.reach.posture.any() and not self.reach.stand_home:
-      # ...but one on its way to the stand, or waiting for an arm to ask it
-      self.reach._stay()
+    r = self.reach
+    turning = abs(float(r.waist_cmd[0] - r.posture[2])) > 1e-6
+    if r.pressing and r.posture.any() and (turning or not r.stand_home):
+      # ...but one on its way to the stand, or waiting for an arm to ask it,
+      # its waist in: `_go_home` asks no more than the height and pitch in
+      home = r.stand_home
+      r._stay()
+      r.stand_home = home
     self.reach.by_verb = {s: False for s in hm.SIDES}
     try:
       carry = self.carries()
