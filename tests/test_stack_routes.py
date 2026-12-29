@@ -43,7 +43,7 @@ def test_the_quoted_sign_test_counts_each_route_once():
   assert "9 paired flights, won 2, lost 3" in by_flight
 
 
-def _trace(out, route, arm, touches=(), head="lidar"):
+def _trace(out, route, arm, touches=(), head="lidar", **end):
   with gzip.open(sr.trace_path(out, route, arm, 0, head), "wt") as f:
     r = sr.ROUTES[route]
     f.write(json.dumps({"head": {"route": route, "kind": r.kind, "robot": r.robot, "arm": arm, "k": 0,
@@ -53,7 +53,7 @@ def _trace(out, route, arm, touches=(), head="lidar"):
     f.write(json.dumps({"s": [1.0, *r.end, 0.0, *r.end, 0.0, 0, 0]}) + "\n")
     for what, designed in touches:
       f.write(json.dumps({"e": "touch", "t": 0.5, "what": what, "designed": designed}) + "\n")
-    f.write(json.dumps({"end": {"result": True, "simS": 1.0, "wallS": 1.0}}) + "\n")
+    f.write(json.dumps({"end": {"result": True, "simS": 1.0, "wallS": 1.0, **end}}) + "\n")
 
 
 def test_each_half_scores_into_its_own_file_and_a_plug_is_no_touch(tmp_path):
@@ -68,6 +68,14 @@ def test_each_half_scores_into_its_own_file_and_a_plug_is_no_touch(tmp_path):
   assert [r["route"] for r in dev] == ["d_garden"] and [r["route"] for r in held] == ["d_lab"]
   assert dev[0]["arrived"] and dev[0]["touches"] == 1 and dev[0]["designedTouches"] == 1
   assert dev[0]["touched"] == ["wall_3"]
+
+
+def test_a_row_says_how_often_the_trunk_was_held_still_and_an_older_trace_scores_without(tmp_path):
+  said = {"times": 1, "s": 3.0, "untouched": 0, "gaveUp": 1}
+  _trace(tmp_path, "d_garden", "lidar", trunkHeld=said)
+  assert sr.score_trace(sr.trace_path(tmp_path, "d_garden", "lidar", 0))["trunkHeld"] == said
+  _trace(tmp_path, "d_garden", "lidar")
+  assert "trunkHeld" not in sr.score_trace(sr.trace_path(tmp_path, "d_garden", "lidar", 0))
 
 
 def test_a_head_not_the_lidars_is_its_own_trace_and_is_scored_apart(tmp_path):
