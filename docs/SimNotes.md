@@ -18822,3 +18822,32 @@ turned bow on its way (#795). Neither came in the 16 home flights (set-outs
 began in. The stance's turn is left as it is: over the lid the near jaw then
 clears the cup by about 5 mm (sd 3-4; centred, it would be 10), where before it
 cleared it by none.
+
+## A lift that finds no way up (issue #837, lane C, C113-C115)
+
+**What is true now:** a walk's hand-over carries a hand whose 2 cm lift fell
+short where its gripper still reads held, the hand pushed up with under 16 N
+at the lift's end (the whole body's reading over the last 0.1 s, closed), and
+a procedure's own pull straight up, of 20 N at most, had raised it 2 cm since
+the gripper shut and did not end held fast (`HumanoidMission._came_away`,
+`Reach.raised`, `Reach.pushed_up`). Every other hand whose lift falls short is
+let go, as before. A flight's row names each hand so carried (`liftsKept`).
+
+The lift before a walk tells a free thing from a handle by whether it comes
+up. In 5 of the checkout batch's 438 lifts the arm found no way up from where
+it stood, the lift ended "out of reach" or "out of time" with nothing holding
+the product, and the hand let it fall; all five tries were lost.
+
+- **The force separates.** At the end of a lift that fell short a drawer's
+  handle or a door's lever read 17.1-19.8 N up on the hand (50 lifts), a free
+  product 1.8-3.2 N (7). The lift's word does not (10 of the 50 ended "out of
+  time"), nor the arm's own reading (4.4 N on a fixed lever).
+- **The force alone is not enough.** A lift that finds no way up at all never
+  pushes: forced so, it carried the handle of drawer 0 and the levers of doors
+  0 and 1, and all three checks failed that pass today.
+- **The rise alone is not enough.** A lever rises up to 2.5 cm while its door
+  is pulled open, so the highest rise since the shut carried door 0's and the
+  check failed; and one held down, then pulled up, comes 2 cm of its own way
+  back, so the pull that counts must not have ended held fast.
+- **Not flown:** a thing raised and then caught, under a shelf's board, whose
+  lift also finds no way up; and a lever pulled 2-4 cm up from below.

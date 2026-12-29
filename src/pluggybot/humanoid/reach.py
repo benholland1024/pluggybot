@@ -243,6 +243,21 @@ WILD_M, SETTLE_S = 0.06, 0.3
 #: while it pushes with this share of its force -- or that is not going
 #: (below) with its command as far ahead as it may go -- is held fast...
 MEAN_S, FAST_M, FAST_S, FAST_SHARE = 0.1, 0.004, 0.6, 0.8
+#: A CARRY BEGINS WITH A LIFT, AND WHAT DOES NOT COME AWAY IS LET GO (#682;
+#: `HumanoidMission.to_walk_routine`): a hand that holds is first pulled this
+#: far straight up,
+#: m, with at most this much, N -- the most the standing body holds at a hand
+#: (`procedure.steps.PULL_MOST_N`) -- holding its line and turn; only one whose
+#: lift went its distance is carried (or one a pull had raised before it, that
+#: nothing held back: `raised`, `pushed_up`), and one held fast (a drawer's handle, a
+#: door's lever, flown) or whose grip was lost is let go and comes home,
+#: #669's way. ⚠ Pulled on unasked, a drawer's handle held came out 19 cm with
+#: the arm; and an arm stopped on its way by the force it read and let go
+#: there fell with the drawer's spring.
+CARRY_LIFT_M, CARRY_LIFT_N = 0.02, 20.0
+#: ...and a pull is straight up where its way's upward share is this at least:
+#: within 8 deg of it.
+UP_SHARE = 0.99
 #: ...the force it is CLOSED on is that reading over this long, s, carried
 #: this far ahead, s, at the rate it rises, read over this long, s: the move
 #: slows before the force reaches its ask, not once it has. ⚠ Closed on
@@ -1918,6 +1933,16 @@ class Reach:
     #: (`_update`): what a stop condition reads (#554), so that reading it
     #: draws nothing more on the drivers' noise; None before the first.
     self.sensed_grip: dict[str, np.ndarray | None] = {s: None for s in hm.SIDES}
+    #: What came away in each hand (`HumanoidMission._came_away`): the height
+    #: its gripper shut at, m, by its senses, stance frame; and whether a
+    #: procedure's own pull has raised it since (`_told_raised`). Both gone the
+    #: moment its gripper no longer reads held (`_grips_held`).
+    self.shut_at: dict[str, float | None] = {s: None for s in hm.SIDES}
+    self.raised = {s: False for s in hm.SIDES}
+    #: ...and its pull's upward push, N, over its last `MEAN_S`, None on a
+    #: command whose balance did not close (`closed`). Not kept: a restart
+    #: ends the walk whose lift reads it.
+    self._up: dict[str, list] = {s: [] for s in hm.SIDES}
     #: How fast each hand's command goes along its line, m/s; a carry's
     #: state; and how its last carry ended (`report`).
     self.speed = {s: HAND_SPEED for s in hm.SIDES}
@@ -3006,7 +3031,10 @@ class Reach:
                                  "give": bool(give), "gripped": gripped,
                                  "last": h.copy(), "went": 0.0, "trail": [h.copy()],
                                  "still": 0.0, "anchor": h.copy(), "pinned": 0.0,
-                                 "past": [(0.0, 0.0)]}}
+                                 "past": [(0.0, 0.0)],
+                                 **({"up": True} if verb and w[2] >= UP_SHARE
+                                    and force <= CARRY_LIFT_N else {})}}
+    self._up[side] = []
     self._sent(side)
     self.report[side] = None
     self.phase[side] = "carry"
@@ -4024,6 +4052,7 @@ class Reach:
     self.motion.sample(self.steps, self.stand, self.d)
     if self.steps % self.every == 0:
       self._update(self.every * self.m.opt.timestep)
+    self._grips_held()
     self.steps += 1
 
   #: What a restart carries of a reach (#559, `HumanoidMission.kept_state`):
@@ -4034,7 +4063,8 @@ class Reach:
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
           "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
-          "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was")
+          "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was",
+          "shut_at", "raised")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -4165,9 +4195,44 @@ class Reach:
       n = float(np.linalg.norm(went))
       rep["way"] = [round(float(v), 4) for v in (went / n if n > STEP_M else pv["way"])]
       rep["stops"] = self._on_stops(side)
+      if pv.get("up"):
+        self._told_raised(side, why, rep["went"], float(h[2]))
     self.report[side] = rep
     self.pulls[side] = None
     self.phase[side] = "hold"
+
+  def _told_raised(self, side: str, why: str, went: float, z: float) -> None:
+    """A procedure's pull straight up, at most `CARRY_LIFT_N`, over: what the
+    hand holds has come away where the pull went `CARRY_LIFT_M` and stands
+    that far over where the gripper shut -- ⚠ BOTH: a door's lever let up from
+    held down goes 2 cm of its own way back -- and has not where it ended held
+    fast, whatever an earlier one showed."""
+    if why == "held fast":
+      self.raised[side] = False
+    elif (self.shut_at[side] is not None and went >= CARRY_LIFT_M
+          and z - self.shut_at[side] >= CARRY_LIFT_M):
+      self.raised[side] = True
+
+  def _grips_held(self) -> None:
+    """Each grip as this step's reading has it: one that began, the height it
+    shut at; one lost, all that was known of what it held gone."""
+    for s, g in self.grippers.items():
+      if not g.held() or self.sensed_grip[s] is None:
+        self.shut_at[s], self.raised[s] = None, False
+      elif self.shut_at[s] is None:
+        self.shut_at[s] = float(self.sensed_grip[s][2])
+
+  def pushed_up(self, side: str) -> float | None:
+    """How hard `side`'s last pull pushed up at its end, N: the whole body's
+    reading (`force`) over its last `MEAN_S`. None where it ran no such time,
+    or its balance did not close all through it."""
+    up = self._up[side]
+    if len(up) < self._mean_ticks() or None in up:
+      return None
+    return float(np.mean(up))
+
+  def _mean_ticks(self) -> int:
+    return max(1, round(MEAN_S / (self.every * self.m.opt.timestep)))
 
   def _on_stops(self, side: str) -> list[str]:
     """The joints of `side`'s arm its drivers last read at an END of the
@@ -4612,6 +4677,9 @@ class Reach:
       if phase == "carry":
         pulled = self.pulls[s] is not None and self.pulls[s].get("pull") is not None
         stiffness = (self._pulled if pulled else self._held)(s, dt, *have[s])
+        if pulled:
+          self._up[s] = (self._up[s] + [float(self.force[s][2]) if self.closed[s] else None]
+                         )[-self._mean_ticks():]
         self._arm_at_cmd(s)
       elif phase == "move" and self._tipped(s, dt):
         self._struck(s)
