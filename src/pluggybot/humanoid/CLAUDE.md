@@ -385,10 +385,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   pull (#763's pace is its own), nor the loop's own moves (`Reach.by_verb`: a
   charge's reach and release, all of a walk's hand-over: held still, its lift
   would run out `CARRY_LIFT_S` and drop what it carries). ⚠ A `move_hand`
-  gives a posture so held up after `PRESS_WAIT_S` (3 s) IN ALL, out of reach
-  (each replan began its 4 s wait again: 13.8 s on one press); and however one
-  ends under a held trunk, the body stays and the arm is held where its
-  drivers read it (`_hold_as_read`: solved for its hand's place instead, its
+  whose own hand presses gives a posture so held up after `PRESS_WAIT_S` (3 s) IN ALL, out of reach
+  (each replan began its 4 s wait again: 13.8 s on one press), the other hand's
+  press alone ending none; and however one
+  ends under a held trunk, the body stays, and the pressing hand's arm is
+  held where its drivers read it (`_hold_as_read`: solved for its hand's place instead, its
   command jumped 0.46 rad and the hand read 329 N). ⚠ A `move_hand` out of reach whose trunk it held
   back, its posture not come, says how far short its hand stopped, never that
   no posture reaches (`stilled`; `steps._move_hand`).

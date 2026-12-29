@@ -186,9 +186,10 @@ ROOM_LEAST_N = 100.0
 #: still would run out its `CARRY_LIFT_S`), NOR A GRIPPED PULL, whose pace is
 #: its balance's (`ROOM_LOW_M`).
 PRESS_STILL_N, PRESS_STILL_S, PRESS_OVER_S = 20.0, 0.1, 0.1
-#: ...and a `move_hand` that waits on a posture so held gives it up, out of
-#: reach, once held this long IN ALL, s: each posture a replan asked began
-#: `POSTURE_WAIT_S` again, and one pressed on for 13.8 s.
+#: ...and a `move_hand` whose own hand's press so holds back the posture it
+#: asked gives it up, out of reach, once held this long IN ALL, s: each
+#: posture a replan asked began `POSTURE_WAIT_S` again, and one pressed on for
+#: 13.8 s.
 PRESS_WAIT_S = 3.0
 #: ...and whether a hand that HOLDS something stops the trunk so too (a cube
 #: carried down onto its counter by a `move_hand`). False leaves full hands out
@@ -1840,6 +1841,9 @@ class Reach:
     self.pressing = False
     self._press_over = {s: 0.0 for s in hm.SIDES}
     self._press_under = 0.0
+    #: ...and each hand's own press by the same two times: how long since it
+    #: last read past it, s, None while it does not press.
+    self._press_own: dict = {s: None for s in hm.SIDES}
     #: Who is told each time that held the trunk back, else None, and that
     #: time's record (`_tell_press`): evidence, read by nothing that steers.
     self.on_press = None
@@ -2534,7 +2538,7 @@ class Reach:
         for st in self.pulls.values():
           if st:
             st["stilled"] = True
-        self._tell_press(dt)
+      self._tell_press(dt)
 
   def _ramps_going(self) -> bool:
     """Whether the trunk is still on its way to the posture asked: its
@@ -2556,29 +2560,41 @@ class Reach:
     while the standing policy has not the legs."""
     if not self.standing:
       self.pressing, self._press_over, self._press_under = False, {s: 0.0 for s in hm.SIDES}, 0.0
+      self._press_own = {s: None for s in hm.SIDES}
       self._press_told = None
       return
     over = {s: self._presses(s) for s in hm.SIDES}
     self._press_over = {s: self._press_over[s] + dt if over[s] else 0.0 for s in hm.SIDES}
     self._press_under = 0.0 if any(over.values()) else self._press_under + dt
+    for s, own in self._press_own.items():
+      if self._press_over[s] >= PRESS_STILL_S - 1e-9:
+        self._press_own[s] = 0.0
+      elif own is not None and not over[s]:
+        self._press_own[s] = own + dt if own + dt < PRESS_OVER_S - 1e-9 else None
     if max(self._press_over.values()) >= PRESS_STILL_S - 1e-9:
       self.pressing = True
     elif self._press_under >= PRESS_OVER_S - 1e-9:
       self.pressing, self._press_told = False, None
 
   def _tell_press(self, dt: float) -> None:
-    """The trunk held still this tick with somewhere to go, told
-    (`on_press`): one record a time, the sim time it began, the hand that read
-    the most, its phase, the most read, N, and the seconds held so far."""
+    """A verb's hand pressing this tick, told (`on_press`): one record a
+    press, the seconds it has pressed (`pressS`) and, from when the trunk is
+    held still by it with somewhere to go, the sim time that began, the hand
+    that read the most, its phase, the most read, N, and the seconds held."""
     side = max(hm.SIDES, key=lambda s: (self._press_over[s] > 0.0, float(np.linalg.norm(self.force[s]))))
     n = round(float(np.linalg.norm(self.force[side])), 1)
-    if self._press_told is None:
-      self._press_told = {"t": round(float(self.d.time), 3), "side": side, "phase": self.phase[side],
-                          "n": n, "s": 0.0}
+    going, told = self._ramps_going(), self._press_told
+    here = {"t": round(float(self.d.time), 3), "side": side, "phase": self.phase[side], "n": n, "s": 0.0}
+    if told is None:
+      told = self._press_told = {**here, "pressS": 0.0}
       if self.on_press is not None:
-        self.on_press(self._press_told)
-    told = self._press_told
-    told["n"], told["s"] = max(told["n"], n), round(told["s"] + dt, 3)
+        self.on_press(told)
+    elif going and not told["s"]:
+      told.update(here)
+      told.pop("touched", None)                      # (`attempts.PressTouch`: of the hold)
+    told["pressS"] = round(told["pressS"] + dt, 3)
+    if going:
+      told["n"], told["s"] = max(told["n"], n), round(told["s"] + dt, 3)
 
   def _balance_pace(self, dt: float) -> None:
     """The `pace` the body's balance allows (`ROOM_LOW_M`)
@@ -3141,7 +3157,17 @@ class Reach:
 
   def _stay(self) -> None:
     """The body held in the posture it is in, or -- one still coming -- where
-    it has got to (`_in_or_got_to`)."""
+    it has got to (`_in_or_got_to`): held still for a press (`pressing`),
+    where its commands stand. ⚠ Asked there as its senses read it, the last
+    centimetre or backlash was a posture still coming for as long as the hand
+    pressed, and another hand's reach waited its 20 s on it."""
+    if self.pressing and self._ramps_going():
+      at, speed = self.waist_cmd, self.waist_speed
+      while speed.any():
+        # ...the waist where it will have braked
+        at, speed = turned(at, speed, self.posture[2:], self.every * self.m.opt.timestep, 0.0)
+      self.hold_posture(*(self.stand.posture - self.trim), *at)
+      return
     here = self._in_or_got_to()
     if here != tuple(float(v) for v in self.posture):
       self.hold_posture(*here)
@@ -4127,7 +4153,7 @@ class Reach:
           "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
           "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was",
-          "by_verb", "pressing", "_press_over", "_press_under")
+          "by_verb", "pressing", "_press_over", "_press_under", "_press_own")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -4203,8 +4229,8 @@ class Reach:
            at_goal: bool = False) -> None:
     """A carry over: held at its goal (one that arrived) or
     where the hand IS -- never at a command the arm could not follow; a
-    verb's, its trunk held still for a press, the arm and the body where they
-    are however it ended (`_hold_as_read`) -- and
+    verb's, its trunk held still for a press, the body where it is however
+    it ended, and its arm if that hand presses (`_hold_as_read`) -- and
     its `report`: why, how long, how far it went and where it ended up
     from where it began (stance frame, m), and the hardest it read along
     its way where it watched its force (N) -- a pull's, its arm's joints
@@ -4212,8 +4238,10 @@ class Reach:
     st = self.pulls[side]
     c = self.cmd[side]
     # ...a verb's carry over while the trunk is held still on its way
-    # (`PRESS_STILL_N`): below
-    pressed = bool(st.get("verb") and st.get("pull") is None and self.pressing and self._ramps_going())
+    # (`PRESS_STILL_N`): the body stays, whichever hand presses, and the arm
+    # of one that does is held as read
+    stays = bool(st.get("verb") and st.get("pull") is None and self.pressing and self._ramps_going())
+    pressed = stays and self._press_own[side] is not None
     if st.get("backing") and st.get("pull") is None:
       # ...a carry's body backing off a posture given up held where it has got
       # to, as its back-off holds it (`_held`, #699): left going, it walked all
@@ -4276,6 +4304,8 @@ class Reach:
     self.phase[side] = "hold"
     if pressed:
       self._hold_as_read(side)
+    elif stays:
+      self._stay()
 
   def _hold_as_read(self, side: str) -> None:
     """The body held where it has got to and `side`'s arm where its drivers
@@ -4319,9 +4349,12 @@ class Reach:
     if st.get("gripped") and not self.grippers[side].held():
       self._end(side, "let go", h, r)
       return self.cmd[side].stiffness
-    if (st.get("verb") and st.get("postured") is not None and self.pressing
+    if (st.get("verb") and st.get("postured") is not None and self._press_own[side] is not None
         and self._ramps_going() and not self._posture_held()):
-      # ...a posture it waits on held back by a press: given up (`PRESS_WAIT_S`)
+      # ...a posture it asked held back by this hand's press, 3 s in all,
+      # whether it still waits on it or already goes along its line: given up
+      # (`PRESS_WAIT_S`) -- the other hand's press alone, it waits its 4 s and
+      # goes on by its arm
       st["stillS"] = st.get("stillS", 0.0) + dt
       if st["stillS"] >= PRESS_WAIT_S - 1e-9:
         if self._press_told is not None:

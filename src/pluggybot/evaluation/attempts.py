@@ -488,11 +488,14 @@ def held_still(presses) -> dict:
   """A row's count of `Body.presses`: how many times the trunk was held still
   while a verb's hand pressed, for how many seconds in all, in how many of
   them that arm touched nothing (`PressTouch`; one it did not watch is not
-  counted), and how many moves gave their posture up for it
-  (`reach.PRESS_WAIT_S`)."""
-  return {"times": len(presses), "s": round(sum(p["s"] for p in presses), 2),
-          "untouched": sum(p.get("touched") is False for p in presses),
-          "gaveUp": sum(p.get("gaveUp", 0) for p in presses)}
+  counted), how many moves gave their posture up for it
+  (`reach.PRESS_WAIT_S`), and for how many seconds such a hand pressed whether
+  or not the trunk had somewhere to go (`pressS`)."""
+  held = [p for p in presses if p["s"] > 0.0]
+  return {"times": len(held), "s": round(sum(p["s"] for p in held), 2),
+          "untouched": sum(p.get("touched") is False for p in held),
+          "gaveUp": sum(p.get("gaveUp", 0) for p in held),
+          "pressS": round(sum(p["pressS"] for p in presses), 2)}
 
 
 def own_word(said) -> dict:

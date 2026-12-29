@@ -56,6 +56,7 @@ def reach(floor, monkeypatch):
       put("rest", s, verb=False)
       floor.tied[s], floor.force[s] = False, np.zeros(3)
       floor._press_over[s] = 0.0
+    floor._press_own = {s: None for s in hm.SIDES}
     floor.pace, floor.pressing, floor._press_under, floor._press_told, floor._com_was = 1.0, False, 0.0, None, []
   clear()
   floor.hold_posture(-0.1, 0.4)
@@ -183,7 +184,7 @@ def test_a_walk_that_takes_over_a_held_trunk_leaves_it_where_it_is(body, monkeyp
   asked). Not held, the posture is the hand-over's to change, as before."""
   m, r = body.mission, body.mission.reach
   monkeypatch.setattr(m, "legs", "stand")
-  monkeypatch.setattr(r, "posture_now", lambda: (-0.01, 0.05, 0.0))
+  monkeypatch.setattr(r.stand, "posture", np.array([-0.01, 0.05]))
   asked = []
   monkeypatch.setattr(m, "carries", lambda: asked.append(r.posture) or {"left": np.zeros(6)})
   monkeypatch.setattr(m, "_lift_routine", lambda carry: iter([None]))
@@ -194,7 +195,27 @@ def test_a_walk_that_takes_over_a_held_trunk_leaves_it_where_it_is(body, monkeyp
     next(walk)
     walk.close()
   r.hold_posture(0.0, 0.0)
-  assert asked[0] == pytest.approx((-0.01, 0.05, 0.0)) and asked[1] == pytest.approx((-0.15, 0.6, 0.4))
+  assert asked[0] == pytest.approx((*(np.array([-0.01, 0.05]) - r.trim), 0.0)) and asked[1] == pytest.approx((-0.15, 0.6, 0.4))
+
+
+@pytest.mark.parametrize("asked, home", [((0.0, 0.0, 0.0), False), ((-0.15, 0.6, 0.0), True)])
+def test_a_walk_takes_back_no_stand_already_asked_nor_one_an_arm_waits_to_ask(body, monkeypatch, asked, home):
+  """The review's round 3: a way home had asked the stand, the hand-over held
+  the body in its bow instead, and the walker got the legs with it."""
+  m, r = body.mission, body.mission.reach
+  monkeypatch.setattr(m, "legs", "stand")
+  monkeypatch.setattr(r.stand, "posture", np.array([-0.05, 0.3]))
+  monkeypatch.setattr(m, "carries", lambda: {"left": np.zeros(6)})
+  monkeypatch.setattr(m, "_lift_routine", lambda carry: iter([None]))
+  r.hold_posture(*asked)
+  monkeypatch.setattr(r, "stand_home", home)
+  monkeypatch.setattr(r, "pressing", True)
+  walk = m.to_walk_routine()
+  next(walk)
+  walk.close()
+  was = tuple(r.posture), r.stand_home
+  r.hold_posture(0.0, 0.0)
+  assert was == (asked, home)
 
 
 def test_a_gripped_pull_over_under_a_trunk_the_other_hand_holds_keeps_the_body_there(reach, monkeypatch):
@@ -216,7 +237,7 @@ def test_a_gripped_pull_over_under_a_trunk_the_other_hand_holds_keeps_the_body_t
                "trail": [np.zeros(3)]}})
     reach.put("move", "right")
     reach.read(n, side="right")
-    here = reach._in_or_got_to()
+    here = (*(reach.stand.posture - reach.trim), *reach.waist_cmd)
     reach._end("left", "held fast", np.zeros(3), np.eye(3))
     asked = reach.posture
     reach.read(0.0, 3 * TICKS, side="right")
@@ -424,6 +445,84 @@ def test_a_move_gives_up_a_posture_held_back_three_seconds_in_all(reach, move, m
   assert at.held_still(told)["gaveUp"] == 1
 
 
+def test_a_body_that_stays_under_a_press_has_nowhere_left_to_go(reach, move, monkeypatch):
+  """Asked to stay where its senses read it, the waist's backlash read as a
+  posture still coming for as long as the hand pressed, and the other hand's
+  reach waited its 20 s; within `POSTURE_TOL` nothing was asked, and the trunk
+  walked the rest under an arm held at its joints (the review's round 3)."""
+  for near in (False, True):
+    move.begin()
+    reach.pressing = False
+    if near:
+      monkeypatch.setattr(reach, "posture_now", lambda: reach.posture - 0.01)
+    else:
+      reach.hold_posture(-0.1, 0.4, 0.6)
+    reach.waist_cmd, reach.waist_speed = np.array([0.2 * (not near)]), np.array([0.3 * (not near)])
+    reach.stand.posture[:] = (-0.08, 0.35)
+    move(40.0, 0.2)
+    reach._end("left", "arrived", np.zeros(3), np.eye(3), at_goal=True)
+    for _ in range(40):
+      reach.waist_cmd, reach.waist_speed = rc.turned(reach.waist_cmd, reach.waist_speed, reach.posture[2:], DT, 0.0)
+    assert reach.pressing and not reach._ramps_going() and reach._ramps_done(), near
+    assert tuple(reach.stand.goal) == pytest.approx((-0.08, 0.35)), near
+  reach.waist_cmd, reach.waist_speed = np.zeros(1), np.zeros(1)
+
+
+def test_the_bound_is_for_a_posture_the_move_asked_that_has_not_come(reach, move, monkeypatch):
+  """Never a move that asked none, whose arm goes on alone, nor one whose
+  posture has come but for its last centimetre."""
+  del reach.pulls["left"]["postured"]
+  move(40.0, 3.6)
+  assert (reach.report["left"] or {}).get("why") != "out of reach"
+  move.begin()
+  monkeypatch.setattr(reach, "_posture_held", lambda: True)
+  move(40.0, 3.6)
+  assert (reach.report["left"] or {}).get("why") != "out of reach"
+
+
+def test_the_other_hands_press_ends_no_move_but_the_body_stays_as_it_ends(reach, move, monkeypatch):
+  """It waits its 4 s and goes on by its arm alone, as with no bound; its arm
+  is held at its hand's place, pressing on nothing."""
+  for table in (reach.goal, reach.cmd):
+    monkeypatch.setitem(table, "right", rc.HandGoal(np.zeros(3), np.eye(3)))
+  monkeypatch.setitem(reach.q_cmd, "right", reach.q_cmd["right"].copy())
+  reach.put("hold", "right", verb=True)
+  reach.force["right"] = np.array([0.0, 0.0, 40.0])
+  reach.goal["left"].pos = np.array([0.0, 0.0, 0.5])
+  held = move(0.0, 3.9)
+  assert held > rc.PRESS_WAIT_S and reach.report["left"] is None and not reach.cmd["left"].pos.any()
+  move(0.0, 0.5)
+  assert reach.cmd["left"].pos[2] > 0.0
+  reach._end("left", "out of reach", np.zeros(3), np.eye(3))
+  assert reach.phase["left"] == "hold" and tuple(reach.posture) != (-0.1, 0.4, 0.0) and not reach._ramps_going()
+
+
+def test_each_hands_own_press_begins_and_ends_a_tenth_after_its_reading(reach):
+  reach.put("carry")
+  reach.put("hold", "right")
+  own = lambda: tuple(reach._press_own[s] is not None for s in ("left", "right"))   # noqa: E731
+  reach.read(40.0, TICKS - 1)
+  assert own() == (False, False)
+  reach.read(40.0, 1)
+  reach.read(40.0, side="right")
+  assert own() == (True, True)
+  reach.read(5.0, TICKS - 1)
+  assert own() == (True, True)
+  reach.read(5.0, 1)
+  assert own() == (False, True) and reach.pressing
+
+
+def test_an_open_hands_pull_over_under_a_held_trunk_is_held_as_it_was(reach, move):
+  """`_end`: at its hand's place, its body's posture still asked -- a pull's
+  push is what it was asked for."""
+  reach.pulls["left"].update(peak=0.0, pull={
+    "gripped": False, "went": 0.0, "last": np.zeros(3), "way": np.array([1.0, 0, 0]), "trail": [np.zeros(3)]})
+  reach.read(40.0)
+  assert reach.pressing
+  reach._end("left", "held fast", np.zeros(3), np.eye(3))
+  assert reach.phase["left"] == "hold" and tuple(reach.posture) == (-0.1, 0.4, 0.0)
+
+
 def test_a_restart_keeps_the_seconds_a_moves_trunk_was_held(reach, move):
   held = move(40.0, 2.0)
   kept = json.loads(json.dumps(reach.kept_state()))
@@ -501,17 +600,25 @@ def test_a_row_counts_each_time_the_trunk_was_held_and_for_how_long(reach, body,
   reach.read(40.0, TICKS + 4)
   reach.read(0.0)
   reach.read(55.0, TICKS + 9)
-  assert [(p["side"], p["phase"], p["n"]) for p in told] == [("left", "carry", 40.0), ("left", "carry", 55.0)]
-  assert at.held_still(told) == {"times": 2, "s": round((5 + TICKS - 1 + 10) * DT, 2), "untouched": 0, "gaveUp": 0}
+  assert [(p["side"], p["phase"], p["n"]) for p in told if p["s"]] == [("left", "carry", 40.0), ("left", "carry", 55.0)]
+  assert at.held_still(told) == {"times": 2, "s": round((5 + TICKS - 1 + 10) * DT, 2), "untouched": 0, "gaveUp": 0,
+                                 "pressS": round((5 + TICKS - 1 + 10) * DT, 2)}
   reach.read(0.0)
   reach.stand.posture[:] = reach.stand.goal
   reach.waist_cmd = np.array(reach.posture[2:], dtype=float)
-  assert reach.read(40.0, 2 * TICKS) == 0.0 and len(told) == 2       # ...in already: nothing held back
+  was = at.held_still(told)
+  assert reach.read(40.0, 2 * TICKS) == 0.0       # ...in already: nothing held back, the press alone counted
+  now = at.held_still(told)
+  assert now == {**was, "pressS": round(was["pressS"] + (TICKS + 1) * DT, 2)}
+  told[-1]["touched"] = False
+  reach.hold_posture(-0.2, 0.6)
+  reach.read(40.0, 1)                              # ...and held back from here, the same press
+  assert at.held_still(told)["times"] == 3 and told[-1]["s"] == DT and "touched" not in told[-1]
   body.mission.presses.clear()
   body.mission._stood_up()
-  body.mission.reach.on_press({"s": 0.25})
-  assert at.held_still(body.presses) == {"times": 1, "s": 0.25, "untouched": 0, "gaveUp": 0}
-  assert at.held_still(()) == {"times": 0, "s": 0, "untouched": 0, "gaveUp": 0}
+  body.mission.reach.on_press({"s": 0.25, "pressS": 0.4})
+  assert at.held_still(body.presses) == {"times": 1, "s": 0.25, "untouched": 0, "gaveUp": 0, "pressS": 0.4}
+  assert at.held_still(()) == {"times": 0, "s": 0, "untouched": 0, "gaveUp": 0, "pressS": 0}
 
 
 def test_a_checks_row_and_a_jobs_row_say_how_often_the_trunk_was_held(monkeypatch):
@@ -523,11 +630,12 @@ def test_a_checks_row_and_a_jobs_row_say_how_often_the_trunk_was_held(monkeypatc
   monkeypatch.setattr(hc.at, "PressTouch", lambda body, model, data: (model, data))
 
   def attempt(task, skill, n, **kw):
-    list(skill(NS(presses=[{"s": 0.4, "touched": True}, {"s": 1.1, "touched": False, "gaveUp": 1}],
+    list(skill(NS(presses=[{"s": 0.4, "pressS": 0.5, "touched": True},
+                           {"s": 1.1, "pressS": 1.1, "touched": False, "gaveUp": 1}],
                   step_hooks=watched, model="m", data="d")))
     return {"run": {}}
   monkeypatch.setattr(hc.at, "attempt", attempt)
-  assert hc.fly("door", 0)["trunkHeld"] == {"times": 2, "s": 1.5, "untouched": 1, "gaveUp": 1}
+  assert hc.fly("door", 0)["trunkHeld"] == {"times": 2, "s": 1.5, "untouched": 1, "gaveUp": 1, "pressS": 1.6}
   assert watched == [("m", "d")]
 
 

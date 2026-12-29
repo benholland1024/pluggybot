@@ -1076,9 +1076,10 @@ class Body(abc.ABC):
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
   #: Evidence for the log alone (`HubLifecycle._draw_in_step`).
   draw_ins: list
-  #: Every time its trunk was held still while a verb's hand pressed on
-  #: something (`humanoid.reach.PRESS_STILL_N`), in the order they came: each
-  #: {t, side, phase, n: the most read, N, s: how long it was held, s} --
+  #: Every time a verb's hand pressed on something
+  #: (`humanoid.reach.PRESS_STILL_N`), in the order they came: each {t, side,
+  #: phase, n: the most read, N, s: how long the trunk was held still by it
+  #: with somewhere to go, s, 0 for none, pressS: how long it pressed, s} --
   #: where an instrument watches, `touched` (`attempts.PressTouch`), and where
   #: its bound ended a move, `gaveUp` (`reach.PRESS_WAIT_S`).
   #: Evidence for the instruments' rows alone (`attempts.held_still`).

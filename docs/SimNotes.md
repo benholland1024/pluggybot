@@ -18853,18 +18853,24 @@ up in all six; no job passed in any of them.
 - **The loop's own moves hold nothing** (`Reach.by_verb`): a charge's reach and
   release, and a walk's hand-over whole. Its 2 cm lift, with the trunk held,
   would run to its 3 s bound and open the jaws on what it carries.
-- **A `move_hand` gives a posture up after 3 s held in all**
-  (`reach.PRESS_WAIT_S`), out of reach, the seconds kept through a restart.
+- **A `move_hand` whose own hand presses gives its posture up after 3 s held
+  in all** (`reach.PRESS_WAIT_S`), out of reach, whether it still waits on the
+  posture or already goes along its line, the seconds kept through a restart.
   Each posture a replan asks begins its 4 s wait again: on the cube's key ten
   were asked, and the hand pressed at 43-53 N for 13.8 s until the planner
   happened on the same one twice. Ended at once instead, a press of a tenth of
   a second ended moves that go on by themselves 0.2 s later.
 - **However a `move_hand` ends under a held trunk, the body stays where it has
-  got to and the arm where its drivers read it** (`Reach._hold_as_read`).
+  got to, and the arm, if that hand presses, where its drivers read it**
+  (`Reach._hold_as_read`).
   Solved for the place its hand was at, from a body short of its posture, the
   cube's arm command jumped 0.46 rad in one tick and the hand read 329 N. The
   jaw may rest on what it met (about 40 N there), and the trunk stays held:
-  with no posture left to go to, that holds nothing back.
+  the body is asked to stay where its commands stand, never where its senses
+  read it, so no posture is left to go to and that holds nothing back.
+- **The OTHER hand's press ends no `move_hand`:** it waits its 4 s for its
+  posture and goes on by the arm alone. The body still stays as that move
+  ends: there is one, and it must not go on to that posture later.
 - **A hand held where another verb of its own ended still counts** while it
   presses: a pull at its limit leaves its posture coming, and walked on, that
   is the fall again. Another hand's reach then waits for its posture to its
