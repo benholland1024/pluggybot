@@ -155,7 +155,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   other).
 - ⚠ A procedure's reach is not there because its COMMAND is: its hand still over
   7 cm off by its own reading 0.3 s after, and reading a load, it is stopped as
-  by a push (`reach.FAR_M`, `FAR_S`, `Reach._far`; "A reach that ended far from
+  by a push, or as out of reach where its solve misses the place (`reach.FAR_M`, `FAR_S`, `Reach._far`; "A reach that ended far from
   its place"). ⚠ Never tighter: a good grip ends 2.5-3 cm short, and a hand
   5.6 cm short was still coming in.
 - ⚠ Stopped on a push, it is held where it is at its command's turn, pressing

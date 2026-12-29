@@ -3061,8 +3061,11 @@ of it, never on one tick (20 N, whichever way, the whole body's balance closed,
 as it was at all 30 ticks of both set-outs: the two read 26-36 N in the 0.3 s
 after their ok, and hands that touched nothing 11 N at most), it is stopped as
 by a push, held where it is and eased, and says the words a push's stop always
-said. Far and reading less, it holds as before: no line would be true of it,
-and none was seen. The 7 cm sits between the 5.6 and the
+said. Reading less, but its arm's own solve over 3 cm from the place for at
+least half of the 0.3 s, it is stopped as out of reach, in that stop's words;
+and a stop whose time runs out on the very tick the command arrives is made, as
+before. Far with neither, it holds as before: no line would be true of it, and
+none was seen. The 7 cm sits between the 5.6 and the
 9.1 measured, and cannot be tight: a good grip on the cube ends 2.5-3 cm short
 with its tips on the board (above). The loop's own reaches, a charge's, are
 as they were.

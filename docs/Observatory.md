@@ -16,13 +16,14 @@ observatory is NOT a result: it reports into the issue it informs.
 (the prompt stays `58cb0ab4…`, 78,414 characters). One existing sentence,
 "your left hand stopped short on its way in: it pushed on something before it
 got there, N N", is said in one more case, where the same `reach` read ok
-before.
+before, and so is "out of reach from how you truly stand".
 
 **The change** (`reach.FAR_M`, `FAR_S`; SimNotes, "A reach that ended far from
 its place"). A `reach` read ok once its command got to the place, with the hand
 itself 9 cm off, pressing on a cabinet's top. One still over 7 cm off by its
 own reading 0.3 s later, and pressing, is now stopped as by a push: held where
-it is, answering false.
+it is, answering false. One whose arm cannot reach the place from how it stands
+is stopped as out of reach, as on its way in.
 
 **How it is read**: a rare case. On the LIDAR robot it was 2 of 97 reaches in
 the 48 hands checks and none of 45 in 11 hand jobs. A program that asks what

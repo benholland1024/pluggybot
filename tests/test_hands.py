@@ -595,7 +595,7 @@ def _bare_reach():
   r.push_stopped, r.from_push = {s: False for s in hm.SIDES}, {s: False for s in hm.SIDES}
   r._drag = {s: 0.0 for s in hm.SIDES}
   # ...nor one a procedure sent and that ended far from its place
-  r.far_for = {s: None for s in hm.SIDES}
+  r.far_for, r._far_run = {s: None for s in hm.SIDES}, {s: (0, 0, 0, 0.0) for s in hm.SIDES}
   r.slack = {s: True for s in hm.SIDES}
   r.speed = {s: rc.HAND_SPEED for s in hm.SIDES}
   r.pulls = {s: None for s in hm.SIDES}
@@ -2046,7 +2046,7 @@ def test_a_far_hand_holds_once_it_comes_in_or_where_it_presses_on_nothing():
   (26.0, 11.0, "hold")])      # ...nor a spike there a push
 def test_a_far_hands_load_is_judged_over_its_wait_never_on_one_tick(last, before, phase):
   r, rc, _ = _arrived(0.09, before)
-  r._pushes["left"] = (40, 40, 60.0) if phase == "hold" else (0, 40, 0.0)   # an earlier run's
+  r._far_run["left"] = (40, 0, 40, 60.0) if phase == "hold" else (0, 0, 40, 0.0)   # an earlier wait's
   for _ in range(round(rc.FAR_S / 0.01) - 1):
     r._update(0.01)
   r.force["left"] = r.force["left"] * last / before
@@ -2055,6 +2055,34 @@ def test_a_far_hands_load_is_judged_over_its_wait_never_on_one_tick(last, before
   assert r.phase["left"] == phase
   if phase == "blocked":
     assert r.stopped["left"] == {"by": "pushed", "n": 26.0}, "the hardest it read, as a push's stop says"
+
+
+@pytest.mark.parametrize("misses, push, said", [
+  (15, 11.0, {"by": "reach"}),                    # half of its wait
+  (14, 11.0, None),                               # under half: it holds, as before
+  (30, 26.0, {"by": "pushed", "n": 26.0})])       # both: its push said
+def test_a_far_hand_whose_solve_misses_its_place_is_out_of_reach(misses, push, said):
+  """#837's lane D, a review: the wait held the out-of-reach stop off, and a
+  far hand touching nothing whose arm could not reach the place read ok."""
+  r, rc, _ = _arrived(0.09, push)
+  for i in range(round(rc.FAR_S / 0.01)):
+    miss = 0.05 if i < misses else 0.002
+    r.self_model.solve = lambda side, pos, rot=None, iters=None: (r.q_cmd[side].copy(), miss, 0.0)
+    assert r.phase["left"] == "approach", i
+    r._update(0.01)
+  assert r.phase["left"] == ("hold" if said is None else "blocked") and r.stopped["left"] == said
+
+
+@pytest.mark.parametrize("miss, push, said", [
+  (0.05, 10.0, {"by": "reach"}), (0.002, 52.0, {"by": "pushed", "n": 52.0})])
+def test_a_stop_due_as_a_far_hands_command_arrives_is_made(miss, push, said):
+  """...its last tick on the way, not the first of its wait."""
+  r, rc, _ = _arrived(0.09, push)
+  r.self_model.solve = lambda side, pos, rot=None, iters=None: (r.q_cmd[side].copy(), miss, 0.0)
+  n = round(rc.BLOCKED_S / 0.01) - 1
+  r._off["left"], r._pushes["left"] = n * 0.01, (n if push > rc.BLOCKED_N else 0, n, push)
+  r._update(0.01)
+  assert r.phase["left"] == "blocked" and r.stopped["left"] == said
 
 
 def test_a_far_hands_load_read_with_the_bodys_balance_open_is_none():
@@ -2076,7 +2104,7 @@ def test_a_procedures_reach_alone_is_judged_far_and_a_restart_carries_it():
     r.far_for["left"] = 0.2                 # what the last reach left
     assert r.reach("left", HandGoal(np.array([0.45, 0.30, 0.90]), None, 1.0), verb=verb)
     assert r.far_for["left"] == armed
-  assert "far_for" in r.KEPT
+  assert {"far_for", "_far_run"} <= set(r.KEPT)
 
 
 def test_a_stop_on_its_way_in_says_the_cause_that_held_through_its_run():
