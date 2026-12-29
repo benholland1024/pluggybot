@@ -43,7 +43,7 @@ def test_the_quoted_sign_test_counts_each_route_once():
   assert "9 paired flights, won 2, lost 3" in by_flight
 
 
-def _trace(out, route, arm, touches=(), head="lidar"):
+def _trace(out, route, arm, touches=(), head="lidar", **end):
   with gzip.open(sr.trace_path(out, route, arm, 0, head), "wt") as f:
     r = sr.ROUTES[route]
     f.write(json.dumps({"head": {"route": route, "kind": r.kind, "robot": r.robot, "arm": arm, "k": 0,
@@ -53,7 +53,7 @@ def _trace(out, route, arm, touches=(), head="lidar"):
     f.write(json.dumps({"s": [1.0, *r.end, 0.0, *r.end, 0.0, 0, 0]}) + "\n")
     for what, designed in touches:
       f.write(json.dumps({"e": "touch", "t": 0.5, "what": what, "designed": designed}) + "\n")
-    f.write(json.dumps({"end": {"result": True, "simS": 1.0, "wallS": 1.0}}) + "\n")
+    f.write(json.dumps({"end": {"result": True, "simS": 1.0, "wallS": 1.0, **end}}) + "\n")
 
 
 def test_each_half_scores_into_its_own_file_and_a_plug_is_no_touch(tmp_path):
@@ -68,6 +68,14 @@ def test_each_half_scores_into_its_own_file_and_a_plug_is_no_touch(tmp_path):
   assert [r["route"] for r in dev] == ["d_garden"] and [r["route"] for r in held] == ["d_lab"]
   assert dev[0]["arrived"] and dev[0]["touches"] == 1 and dev[0]["designedTouches"] == 1
   assert dev[0]["touched"] == ["wall_3"]
+
+
+def test_a_row_says_how_often_the_trunk_was_held_still_and_an_older_trace_scores_without(tmp_path):
+  said = {"times": 1, "s": 3.0, "untouched": 0, "gaveUp": 1}
+  _trace(tmp_path, "d_garden", "lidar", trunkHeld=said)
+  assert sr.score_trace(sr.trace_path(tmp_path, "d_garden", "lidar", 0))["trunkHeld"] == said
+  _trace(tmp_path, "d_garden", "lidar")
+  assert "trunkHeld" not in sr.score_trace(sr.trace_path(tmp_path, "d_garden", "lidar", 0))
 
 
 def test_a_head_not_the_lidars_is_its_own_trace_and_is_scored_apart(tmp_path):
@@ -119,6 +127,35 @@ def test_a_crashed_flight_is_a_failed_one_and_a_killed_one_has_no_outcome():
   by_route, by_flight = sr.sign_tests(rows)
   assert "1 routes, won 0, lost 1, tied 0" in by_route
   assert "3 paired flights, won 0, lost 3" in by_flight
+
+
+def test_a_charges_flight_hands_the_row_its_own_robots_held_trunk(tmp_path, monkeypatch):
+  """`fly`'s end says what the FLIER's record holds (`Body.presses`), never the
+  other robot's, with `PressTouch` watching it: a mark lost on the way reads as
+  a trunk nobody held."""
+  from types import SimpleNamespace as NS
+
+  from pluggybot import tick
+
+  def life(prefix, presses):
+    body = NS(handle=NS(prefix=prefix), start_at=lambda *a: None, hold_routine=lambda s: iter(()), stepper=None,
+              step_hooks=[], presses=presses, charging=lambda: True, last_drive=None,
+              mission=NS(judge=None, net_log=[]))
+    return NS(body=body, model=prefix, data=NS(time=0.0), begin=lambda at, max_sim_time: (x for x in ()),
+              go_charge_routine=lambda: iter(()), charge_failure="")
+
+  flier = life("r2_", [{"s": 0.4, "pressS": 0.5, "touched": True},
+                       {"s": 1.1, "pressS": 1.1, "touched": False, "gaveUp": 1}])
+  other = life("", [{"s": 9.0, "pressS": 9.0}])
+  monkeypatch.setattr(sr, "build", lambda *a: (other, flier))
+  monkeypatch.setattr(sr, "Recorder", lambda me, trace: NS(sample=lambda: trace.write(s=[0.0] * 7 + [0, 1])))
+  monkeypatch.setattr(sr, "PressTouch", lambda body, model, data: ("watched", model))
+  monkeypatch.setattr(sr, "_watch_plans", lambda *a: None)
+  monkeypatch.setattr(sr, "_watch_dock", lambda *a: None)
+  monkeypatch.setattr(tick, "run_many", lambda pairs, name, waits=None: [None for _ in pairs])
+  row = sr.score_trace(sr.fly("c_mall", "cameras", 0, tmp_path))
+  assert row.get("trunkHeld") == {"times": 2, "s": 1.5, "untouched": 1, "gaveUp": 1, "pressS": 1.6}
+  assert flier.body.step_hooks[1:] == [("watched", "r2_")] and not other.body.step_hooks
 
 
 def _leave(out, k, charging, back_at, touches=()):

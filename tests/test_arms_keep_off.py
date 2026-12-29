@@ -444,8 +444,9 @@ class _Arms:
     self.posture = np.zeros(3)
     #: ...and no way home its drivers read held (#693's family)
     self.homing = {s: False for s in hm.SIDES}
-    #: ...nor a hand closed on what a pull pulls (#763)
-    self.pace = 1.0
+    #: ...nor a hand closed on what a pull pulls (#763), nor one a verb moves
+    #: (#837)
+    self.pace, self.by_verb, self.pressing = 1.0, {s: False for s in hm.SIDES}, False
 
   def out(self, side) -> bool:
     return self.phase[side] == "hold"

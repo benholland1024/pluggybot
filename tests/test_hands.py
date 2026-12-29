@@ -656,6 +656,10 @@ def _bare_reach():
   r._back = {s: 0.0 for s in hm.SIDES}
   # ...nor a hand tied to what a pull pulls (#763): its body's ramps whole
   r.tied, r.pace, r._com_was = {s: False for s in hm.SIDES}, 1.0, []
+  # ...nor one a verb moves, pressing on something (#837)
+  r.by_verb, r._press_over = {s: False for s in hm.SIDES}, {s: 0.0 for s in hm.SIDES}
+  r._press_own = {s: None for s in hm.SIDES}
+  r.pressing, r._press_under, r._press_told, r.on_press = False, 0.0, None, None
   return r
 
 
@@ -1453,7 +1457,7 @@ def test_a_posture_asked_ends_the_stand_a_way_home_was_keeping():
   _set_off(r, "left", AT_THE_LEVER)
   assert r.stand_home, "the premise: the stand kept for the arm's home"
   r.stand = NS(settled=True, ask=lambda height, pitch: None)
-  r.trim = np.zeros(2)
+  r.trim, r.stayed = np.zeros(2), False
   rc.Reach.hold_posture(r, -0.08, 0.15)
   assert not r.stand_home
 

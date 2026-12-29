@@ -48,6 +48,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from pluggybot.evaluation.attempts import PressTouch, held_still
 from pluggybot.humanoid.mission import FIX_KEEPS, HumanoidMission
 from pluggybot.perception.depth import PRESETS as D435_PRESETS
 
@@ -512,6 +513,9 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
                    (other.body.stepper, other.body.hold_routine(STAND_S))], name=f"stand:{name}")
     rec = Recorder(me, trace)
     me.body.step_hooks.append(rec)
+    if route.kind in ("charge", "leave"):
+      # ...where hands go out; on no walk, whose wall time is a measure
+      me.body.step_hooks.append(PressTouch(me.body, me.model, me.data))
     _watch_plans(me.body.mission, rec)
     t0 = float(me.data.time)
     if route.kind == "walk":
@@ -537,7 +541,7 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
     rec.sample()
     end = {"result": result if isinstance(result, (bool, str, type(None))) else str(result),
            "simS": round(float(me.data.time) - t0, 3), "wallS": round(wall, 2), "buildS": round(built_s, 2),
-           "charging": bool(me.body.charging())}
+           "charging": bool(me.body.charging()), "trunkHeld": held_still(me.body.presses)}
     drive = me.body.last_drive
     walked = route.kind == "walk" or (route.kind == "leave"
                                       and result not in ("never docked", "still plugged in", "budget"))
@@ -580,6 +584,8 @@ MEASURES = {
   "falls": "fall events",
   "driftEndM / driftEndDeg": "the last sample's belief off its truth",
   "driftWorstM / driftWorstDeg": "the worst sample's",
+  "trunkHeld": "the end's: how often a verb's pressing hand held the trunk still (`attempts.held_still`); "
+               "`untouched` is watched on a charge and a leave alone",
   "frontStops": "front events (backoff_until moved later)",
   "plans / noPlan": "plan events (a real plan, never the held one's memo), and those that found none",
   "standoff / tagsFixed / seated / docked": "charge: a dock event begun; a dockEnd not 'station not seen'; "
@@ -651,6 +657,8 @@ def score_trace(path: pathlib.Path) -> dict:
              driftWorstM=round(float(dm.max()), 3), driftWorstDeg=round(float(dd.max()), 2),
              frontStops=len(of("front")), plans=len(of("plan")),
              noPlan=sum(1 for x in of("plan") if x["none"]))
+  if "trunkHeld" in end:
+    row["trunkHeld"] = end["trunkHeld"]
   if head["kind"] == "walk":
     ex, ey = head["end"]
     to_end = np.hypot(tx - ex, ty - ey)

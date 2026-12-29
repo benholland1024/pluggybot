@@ -941,17 +941,20 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   (`attempts.builder`, #837), its depth camera at the preset `d435`
   (`perception.depth.PRESETS`), named in the row where it is not the part --
   its walk in first where it has one (`WALKS_IN`; the row's `walkIn`, its
-  verbs, and `run.walkIn`)."""
+  verbs, and `run.walkIn`), and how often its trunk was held still for a hand
+  that pressed (`trunkHeld`, `attempts.held_still`)."""
   out: dict = {}
-  runs = skill(job, out, k)
+  run = skill(job, out, k)
 
-  def counted(body):
+  def flown(body):
+    out["presses"] = body.presses
+    body.step_hooks.append(at.PressTouch(body, body.model, body.data))
     try:
-      return (yield from runs(body))
+      return (yield from run(body))
     finally:
       out["halfTurns"] = body.half_turns
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
-                   counted, 1,
+                   flown, 1,
                    budget_s=CHECK_LIMIT_S.get(job),
                    info={"process": "hand-written", "skill": job, **(info or {})},
                    build=at.builder(noise, head=head, sensors=sensors,
@@ -962,6 +965,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
     "lidar" if head == "lidar" else "cameras"),
     **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()}))
   row["ran"], row["halfTurns"] = _ran(out.get("ran")), out.get("halfTurns")
+  row["trunkHeld"] = at.held_still(out.get("presses", ()))
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row

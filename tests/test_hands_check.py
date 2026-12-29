@@ -265,6 +265,8 @@ def test_a_checks_row_carries_each_hand_a_walk_kept_and_only_then(monkeypatch):
   by it too."""
   kept = [{"t": 1.0, "hand": "left", "pushN": 2.5, "why": "out of time", "went": 0.0}]
   monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  # the stub has no arms for the judge's touch hook to watch (`attempts.PressTouch`)
+  monkeypatch.setattr(hc.at, "PressTouch", lambda body, model, data: lambda: None)
   for acts in (kept, []):
     def skill(job, out, k):
       def routine(body):
@@ -279,6 +281,8 @@ def test_a_checks_row_carries_the_half_turns_its_hands_kept(monkeypatch):
   """...and `halfTurns` (#837; `Body.half_turns`), read as its run ends: null,
   a reading of the half turn a hand keeps would count no check that used it."""
   monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  # the stub has no arms for the judge's touch hook to watch (`attempts.PressTouch`)
+  monkeypatch.setattr(hc.at, "PressTouch", lambda body, model, data: lambda: None)
 
   def skill(job, out, k):
     def routine(body):

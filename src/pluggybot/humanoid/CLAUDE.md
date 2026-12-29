@@ -378,9 +378,31 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   nearer its edge than 4 cm goes at a quarter, never at none. ⚠ A pull it
   slowed, over with its hand closed and its posture not in, leaves the body held
   where it has got to (`_end`). ⚠ Nothing waits for the ramps alone while a hand
-  is tied (`_ramps_done`): they may be held for as long as it pulls. ⚠ Not an
-  open hand's pull, a carry, a withdraw (#818's falls, the hand empty), nor the
-  loop's own pulls (a charge's, a walk's lift).
+  is tied (`_ramps_done`) -- but for a trunk held still by the next rule: they
+  may be held for as long as it pulls. ⚠ Not an open hand's pull, a carry, a
+  withdraw (#818's falls, the hand empty: the next rule's), nor the loop's own
+  pulls (a charge's, a walk's lift).
+- ⚠ While a hand a verb moves reads more than 20 N for 0.1 s a trunk on its way
+  to a posture (one in it: nothing changes, its trim neither) stands
+  still where it has got to -- height, pitch and waist -- and goes on once none
+  has for 0.1 s; the arm goes on (#837, `reach.PRESS_STILL_N`,
+  `Reach.pressing`; "A trunk that stands still while a hand presses"). Beside
+  #699's, which gives an empty hand's posture up: this one only waits, and a
+  full hand's too (`PRESS_FULL_HAND`, one line, Ben's to take out). ⚠ Out,
+  on its way out or home, or held where its move ended; at ease, never. ⚠ A
+  trunk so held has not come to its posture (`_ramps_done`). ⚠ Never a gripped
+  pull (#763's pace is its own), nor the loop's own moves (`Reach.by_verb`: a
+  charge's reach and release, all of a walk's hand-over: held still, its lift
+  would run out `CARRY_LIFT_S` and drop what it carries). ⚠ A `move_hand`
+  whose own hand presses gives a posture so held up after `PRESS_WAIT_S` (3 s) IN ALL, out of reach
+  (each replan began its 4 s wait again: 13.8 s on one press), the other hand's
+  press alone ending none: 4 s for EACH posture a replan asks, to the verb's
+  own time limit; and however one
+  ends under a held trunk, the body stays, and the pressing hand's arm is
+  held where its drivers read it (`_hold_as_read`: solved for its hand's place instead, its
+  command jumped 0.46 rad and the hand read 329 N). ⚠ A `move_hand` out of reach whose trunk it held
+  back, its posture not come, says how far short its hand stopped, never that
+  no posture reaches (`stilled`; `steps._move_hand`).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans

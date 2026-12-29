@@ -63,6 +63,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
 import functools
 import hashlib
+import math
 import time
 
 import mujoco
@@ -70,6 +71,7 @@ import numpy as np
 
 from pluggybot.activity import chest as ch
 from pluggybot.challenge import clear, door, drawer, lid, place, shelf, table
+from pluggybot.contacts import contact_pairs
 from pluggybot.economy import scoring
 
 #: The set-outs: which body before which mount, each the world its
@@ -430,6 +432,70 @@ def _check_set_out(task: Task, policy=None, noise: str | None = None, head: str 
   body.run(body.hold_routine(SETTLE_S))
   return World(task=task, model=model, data=data, body=body, chest=None,
                start=tuple(so.start), activity=act, noise=noise)
+
+
+#: How long before a hold its arm's last touch still counts as what it read, s
+#: (`PressTouch`): the reading is past its line for 0.1 s before the hold.
+TOUCH_BEFORE_S = 0.2
+
+
+class PressTouch:
+  """Whether the arm that held the trunk still (`Body.presses`) touched
+  anything, by the simulator's contact list: a judge's reading, a step hook,
+  marked on the record (`touched`) and read by nothing the robot does. ⚠ A
+  loose thing is no touch by itself, the hand may be carrying it: it counts
+  once it meets something that is not the robot's."""
+
+  def __init__(self, body, model, data):
+    from pluggybot.humanoid import model as hm
+    self.body, self.data = body, data
+    of, self.tree = model.geom_bodyid, model.body_rootid[model.geom_bodyid]
+    self.arm = {}
+    for s in hm.SIDES:
+      joint = model.joint(body.handle.el(f"{s}_{hm.ARM[0]}")).id
+      bodies = {int(model.jnt_bodyid[joint])}
+      for b in range(model.nbody):         # (a body's parent always comes before it)
+        if int(model.body_parentid[b]) in bodies:
+          bodies.add(b)
+      self.arm[s] = np.isin(of, list(bodies))
+    self.mine = self.tree == model.body(body.handle.root).id
+    free = model.jnt_bodyid[model.jnt_type == mujoco.mjtJoint.mjJNT_FREE]
+    self.loose = np.isin(self.tree, free) & ~self.mine
+    self.last = {s: -math.inf for s in hm.SIDES}
+
+  def touching(self, side: str) -> bool:
+    pairs = contact_pairs(self.data)
+    a, b = self.arm[side][pairs[:, 0]], self.arm[side][pairs[:, 1]]
+    other = np.where(a, pairs[:, 1], pairs[:, 0])[a ^ b]
+    if not len(other) or (~self.loose[other]).any():
+      return bool(len(other))
+    held = np.isin(self.tree, self.tree[other])
+    a, b = held[pairs[:, 0]], held[pairs[:, 1]]
+    return bool((~self.mine[np.where(a, pairs[:, 1], pairs[:, 0])[a ^ b]]).any())
+
+  def __call__(self) -> None:
+    t = float(self.data.time)
+    for s in self.last:
+      if self.touching(s):
+        self.last[s] = t
+    if self.body.presses:
+      p = self.body.presses[-1]
+      if t <= p["t"] + p["s"] + 0.02:
+        p["touched"] = p.get("touched", False) or self.last[p["side"]] >= p["t"] - TOUCH_BEFORE_S
+
+
+def held_still(presses) -> dict:
+  """A row's count of `Body.presses`: how many times the trunk was held still
+  while a verb's hand pressed, for how many seconds in all, in how many of
+  them that arm touched nothing (`PressTouch`; one it did not watch is not
+  counted), how many moves gave their posture up for it
+  (`reach.PRESS_WAIT_S`), and for how many seconds such a hand pressed whether
+  or not the trunk had somewhere to go (`pressS`)."""
+  held = [p for p in presses if p["s"] > 0.0]
+  return {"times": len(held), "s": round(sum(p["s"] for p in held), 2),
+          "untouched": sum(p.get("touched") is False for p in held),
+          "gaveUp": sum(p.get("gaveUp", 0) for p in held),
+          "pressS": round(sum(p["pressS"] for p in presses), 2)}
 
 
 def own_word(said) -> dict:

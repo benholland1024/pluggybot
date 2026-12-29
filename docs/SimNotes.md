@@ -18922,3 +18922,81 @@ the product, and the hand let it fall; all five tries were lost.
   as well.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
+
+## A trunk that stands still while a hand presses (issue #837, lane A, A95 to A97)
+
+A verb had a hand out, the hand caught on furniture, and the trunk, on its way
+to another posture, walked on. The push grew until the hand came free, and the
+robot went over backward. Nothing held the trunk for it: a reach's 30 N stop
+covers its way in alone, #699 gives a posture up for an empty hand in a pull or
+a `move_hand`, and #763 slows the trunk for a gripped pull.
+
+**What is true now.** While a hand a verb moves reads more than 20 N for 0.1 s
+(`reach.PRESS_STILL_N`, `PRESS_STILL_S`; the hand's force as the arms' loop has
+it, off the motors), the trunk's three ramps stand where they have got to. They
+go on once no such hand has read more for 0.1 s. The arm goes on as it did.
+A press with the trunk in its posture changes neither its pace nor its trim: a
+flight in which the rule never holds the trunk is the flight without it, tick
+for tick (cube, store 2: 5,557 ticks of the arms' loop, a press of 0.6 s among
+them). Slowed and untrimmed there too, 29 of 216 development flights parted
+from their pairs with no hold in them, 3 passes won and 2 lost. ⚠ In two
+places a press with the trunk in its posture is not as without the rule, the
+body asked nothing where it was asked the posture its senses read: a hand held
+as its press tips the body, or a slowed pull's end, with the body read past
+`POSTURE_TOL` off its posture (`Reach._stay`); and a `move_hand` ended while
+its body backs off a load (`_end`, `backing`), however near it reads.
+
+| the fall, before the rule | first held | the hand |
+|---|---|---|
+| cube, lab 30511, 74.3 s | 68.5 s | full, in a `move_hand` |
+| door, start 4012, 254.4 s | 252.6 s | on its way out, a jaw on the counter, the waist turning |
+| shelf, checkout 4000 (datasheet), 107.9 s | 105.1 s | in a `move_hand`, on a board |
+| clear, pass 4000 (datasheet), 154.9 s | 153.9 s | on its way home, a jaw between a table's leg and the bin |
+| clear, store 31401, 333.5 s | 297.6 s, 330.1 s | the same wedge, twice |
+| the LIDAR robot's shelf, lab 31603, 322.5 s | 319.4 s | the jaws across a board's edge, in a `move_hand` |
+
+Flown as a patch on the trees each fell on, one replay each, the robot stayed
+up in all six; no job passed in any of them.
+
+- **A held trunk has not come to its posture** (`Reach._ramps_done`): a slowed
+  one counts as come (#763), and a reach set off for a posture held back.
+- **The loop's own moves hold nothing** (`Reach.by_verb`): a charge's reach and
+  release, and a walk's hand-over whole. Its 2 cm lift, with the trunk held,
+  would run to its 3 s bound and open the jaws on what it carries.
+- **A `move_hand` whose own hand presses gives its posture up after 3 s held
+  in all** (`reach.PRESS_WAIT_S`), out of reach, whether it still waits on the
+  posture or already goes along its line, the seconds kept through a restart.
+  Each posture a replan asks begins its 4 s wait again: on the cube's key ten
+  were asked, and the hand pressed at 43-53 N for 13.8 s until the planner
+  happened on the same one twice. Ended at once instead, a press of a tenth of
+  a second ended moves that go on by themselves 0.2 s later.
+- **However a `move_hand` ends under a held trunk, the body stays where it has
+  got to, and the arm, if that hand presses, where its drivers read it**
+  (`Reach._hold_as_read`).
+  Solved for the place its hand was at, from a body short of its posture, the
+  cube's arm command jumped 0.46 rad in one tick and the hand read 329 N. The
+  jaw may rest on what it met (about 40 N there), and the trunk stays held:
+  the body is asked to stay where its commands stand, never where its senses
+  read it, so no posture is left to go to and that holds nothing back.
+- **The OTHER hand's press ends no `move_hand`:** it waits 4 s for EACH
+  posture a replan asks, as before the bound, and goes on by the arm alone
+  between them; only the verb's own time limit bounds the sum. The body still
+  stays as that move ends: there is one, and it must not go on to that posture
+  later.
+- **A hand held where another verb of its own ended still counts** while it
+  presses: a pull at its limit leaves its posture coming, and walked on, that
+  is the fall again. Another hand's reach then waits for its posture to its
+  own limit.
+- **Its posture is not trimmed while it is held** (`Reach._trim`; the waist
+  still on its way, the height and pitch in): asked a little more with nothing
+  following, one that had come read as still coming. Nor for the rest of a press
+  that a move ended in (`Reach.stayed`): the arm is held at its joints there,
+  and its hand would ride the trim, 5 cm and 0.15 rad at most, into what it
+  presses.
+- **It never decides a verb's answer, but it can change which it is:** a verb
+  takes longer, and meets its own limit. A `move_hand` that ends out of reach
+  with its trunk held back says how far short its hand stopped: the posture it
+  was on its way to was never tried, so "from any posture you hold" is untrue.
+- **A row says how many holds had nothing under them** (`trunkHeld.untouched`,
+  `attempts.PressTouch`, off the contact list): on a way out or home the
+  reading is the arm's own estimate, which takes the body as still.

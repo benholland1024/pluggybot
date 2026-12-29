@@ -1516,6 +1516,11 @@ def _move_hand(life, args: dict) -> Routine:
     # it saw (#763)
     return {"ok": False, **out, **said, "reason": MOVE_HEAD.format(
       hand=hand, part=TRUNK_PARTS.get(rep["trunk"].get("part"), "head"))}
+  if rep.get("why") == "out of reach" and rep.get("stilled"):
+    # ...or its trunk, held still while the hand pressed, never came to the
+    # posture it was on its way to (#837): never "from any posture you hold"
+    return {"ok": False, **out, **said, "reason": MOVE_WHY["held back"].format(
+      hand=hand, short=100 * float(rep.get("shortM") or 0.0))}
   if rep.get("why") == "held back" and rep.get("heldBy") == "turn":
     # ...or it got to its place, never to the turn asked (#767)
     return {"ok": False, **out, **said, "reason": MOVE_TURN_SHORT.format(

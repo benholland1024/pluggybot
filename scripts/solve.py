@@ -86,6 +86,7 @@ import numpy as np
 
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.tasks import TaskBoard
+from pluggybot.evaluation.attempts import PressTouch, held_still
 from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, board_book, world_config
 from pluggybot.mind import overseer as ov
 from pluggybot.humanoid.model import HEADS
@@ -375,6 +376,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
     body.step_hooks.append(watch_falls)
     said = _Record(life)
     body.step_hooks.append(said)
+    body.step_hooks.append(PressTouch(body, body.model, body.data))
     if viewer is not None:
       # ...on where the work begins: the pass's or the shelf's pick-ups, else the prop
       first = {"pass": pass_view, "kitchen": shelf_view, "far": loading_view}.get(feature)
@@ -416,6 +418,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "steps": run["steps"], "where": run["where"], "verbs": said.verbs,
            "touches": said.touches, "touchesMore": said.more, "commit": flown,
            "sensors": sensors, "head": head, "halfTurns": body.half_turns,
+           "trunkHeld": held_still(body.presses),
            **({"liftsKept": body.lifts_kept} if body.lifts_kept else {}),
            **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()})}
     if WALKER:
