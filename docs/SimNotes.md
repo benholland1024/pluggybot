@@ -10209,6 +10209,29 @@ board in 10 of 61 hand-overs (46 N) and the board above in 3 (8 N); 2 were let
 go carried, 1 after a touch. D1's forks, walked off from over the board, met
 the board above in 46 of 52 (#770's paragraph, above).
 
+## The half turn a hand keeps (issue #837)
+
+A two-jaw grip is the same grip half a turn round its fingers, so where the one
+a procedure asks plans no reach, the other is planned (#493), and the program is
+not told. At the far shelf's second try the empty hand took the picture frame
+that way and held it well; the set-down's reach asked the grip the program
+named, found a way, and turned the hand, and the frame in it, upside down (two
+of the 40 development flights, tilt 2-3 to 177 deg). Forbidding a holding hand's
+swap alone changed nothing: the turn was taken by the empty hand.
+
+What is true now (`Reach.half`, one bit a hand): a procedure's reach by an empty
+hand that took the half turn sets it; while that hand holds, a procedure's
+`reach`, or `move_hand` with a turn, is tried half a turn round first and, where
+that does not go, as before. The two flights pass, the frame upright from its
+lift to its let-go. ⚠ The bit is true only while the hand's turn is still the
+one that reach left: a later reach, a joint moved by hand, a way home to its
+rest, a withdraw, a let-go, a get-up, a stand-up and a charge's own reach end
+it; a piece carried at the side, and jaws opened and shut again where they are,
+keep it. ⚠ `move_hand`'s half stands on the code and a test: no flight has
+shown one turn a thing over. ⚠ A holding hand with no such grip still swaps
+its own where the asked one plans nothing, which turns what it holds over: it
+is counted (`Reach.halves`, a row's `halfTurns`), not refused.
+
 ## The arms keep off the other robot (issue #678)
 
 **What happened.** #670 kept a step off the other robot as a walk is kept
