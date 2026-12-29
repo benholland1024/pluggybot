@@ -2502,7 +2502,8 @@ def test_the_table_walk_steps_ahead_for_a_card_its_first_look_misses(monkeypatch
 def test_the_pass_cup_unread_as_the_hand_is_ready_is_lined_up_to_again(monkeypatch):
   """The last step in left the cup's code past the picture's side, and its run
   ended at the look the grasp is aimed by (#837): that look missed, and only
-  then, the cup is lined up to again and looked for once more. The kitchen
+  then, the cup is lined up to again, the arm that `near`'s step sent home is
+  put out again, and the cup is looked for once more. The kitchen
   shelf's cup run, with looks of its own there, has none of it."""
   import re
   from pluggybot.challenge import solutions
@@ -2515,9 +2516,11 @@ def test_the_pass_cup_unread_as_the_hand_is_ready_is_lined_up_to_again(monkeypat
     first `missed` of those looks unread; whether it reached."""
     reads = {k: 0.0 for k in re.findall(r'read\("([^"]+)"\)', "".join([run, *library]))}
     reads.update({"spot.x": 0.47, "spot.y": -0.25, "spot.z": 1.0, "right.held": 1.0})
-    opened, looks, did, reached = [], [], [], []
+    opened, looks, did, reached, arm = [], [], [], [], []
 
     def verb(name, args):
+      if opened and not reached and name in ("spot", "step", "move", "open_hand"):
+        arm.append((name, *args.values()))
       if name == "open_hand":
         opened.append(1)
       elif opened and not reached and name in ("spot", "step"):
@@ -2528,9 +2531,13 @@ def test_the_pass_cup_unread_as_the_hand_is_ready_is_lined_up_to_again(monkeypat
         reached.append(1)
       return True
     _run(monkeypatch, [*library, run], run[4:run.index("(")], reads, verb)
-    return did, bool(reached)
-  assert flown(0) == (["spot"], True)
-  did, reached = flown(1)
+    return did, bool(reached), arm
+  assert flown(0)[:2] == (["spot"], True)
+  did, reached, arm = flown(1)
+  last = max(i for i, a in enumerate(arm) if a[0] == "step")
+  assert arm[last + 1:-1] == [("move", "right_shoulder_roll", -0.9), ("move", "right_elbow", 1.4),
+                              ("open_hand", "right")], arm
+  assert arm[-1][0] == "spot"
   assert reached and did[:2] == ["spot", "spot"] and did[-1] == "spot" and did.count("spot") == 3
   # ...`near`'s three looks and the last, all missed: the run ends, nothing reached
   assert flown(99)[1] is False
@@ -2543,20 +2550,25 @@ def test_the_shop_s_shelf_steps_back_for_its_candle_and_left_for_a_label(monkeyp
   """Stood 5 cm too near its cart the robot has the candle's code under the
   picture, and the 8 cm to the left it stepped on a miss could not help (#837):
   a miss of the candle steps 8.5 cm back. A miss of the frame or of a label is
-  as it was, and what each line-up asks where the code is read is too: the
-  check's own text (`hands_check.SHELF`), the capability check's, is unmoved."""
+  as it was, and what each line-up asks where the code is read is too, a first
+  descent stopped and tried again included: `hands_check.SHELF` is the old text,
+  unmoved. ⚠ The capability check's shelf flight is not it: `walk_in` flies this
+  one, so that check's rows change with it."""
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import hands_check
   slot = {0: 82, 1: 79}[piece]
 
-  def flown(text, cart_misses, label_misses=0, at=(0.45, 0.30)):
-    """Every verb `one` asks, with its arguments."""
+  def flown(text, cart_misses, label_misses=0, at=(0.45, 0.30), stopped=0):
+    """Every verb `one` asks, with its arguments, its first `stopped` hand
+    moves ending false."""
     reads = {"stance.heading": 0.0, "spot.x": 0.0, "spot.y": 0.0, "spot.z": 1.0, "spot.nx": 1.0,
              "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,
              "step.dy": 0.0, "pull.force": 6.0}
-    seen, asked = {}, []
+    seen, asked, moved = {}, [], []
 
     def verb(name, args):
+      if name == "move_hand":
+        moved.append(1)
       asked.append((name, *((k, round(v, 6) if isinstance(v, float) else v)
                             for k, v in sorted(args.items()))))
       if name == "spot":
@@ -2565,7 +2577,7 @@ def test_the_shop_s_shelf_steps_back_for_its_candle_and_left_for_a_label(monkeyp
         cart = tag == 77 - piece
         reads["spot.x"], reads["spot.y"] = at if cart else (0.5, 0.22)
         return seen[tag] > (cart_misses if cart else label_misses)
-      return True
+      return name != "move_hand" or len(moved) > stopped
     go = "def go():\n  one(%d,%d)\n" % (slot, piece)
     ran = _run(monkeypatch, [*_split(text)[:0:-1], go], "go", reads, verb)
     return ran["ok"], asked
@@ -2573,6 +2585,11 @@ def test_the_shop_s_shelf_steps_back_for_its_candle_and_left_for_a_label(monkeyp
   assert len(new % {"frame": 82, "candle": 79}) <= 3000, "the language's cap"
   for misses in ((0, 0), (0, 1), (0, 2)):
     assert flown(new, *misses) == flown(old, *misses), "the candle's miss alone is new"
+  plain = [a[0] for a in flown(new, 0)[1]]
+  for stopped in (1, 2):
+    again = flown(new, 0, stopped=stopped)
+    assert again == flown(old, 0, stopped=stopped), "the tests spelled shorter are the same tests"
+    assert [a[0] for a in again[1]].count("close_hand") == plain.count("close_hand") + 1
 
   def first_step(text):
     ok, asked = flown(text, 1)
@@ -2585,12 +2602,13 @@ def test_the_shop_s_shelf_steps_back_for_its_candle_and_left_for_a_label(monkeyp
     assert flown(new, 1) == flown(old, 1) and first_step(new)["left"] == 0.05
 
 
-def _to_shelf(monkeypatch, facing, feet, seen, went=True):
+def _to_shelf(monkeypatch, facing, feet, seen, went=True, turns=False, b=-0.25):
   """What the kitchen shelf's walk asks once it has faced the shelf, the pass's
   tags read as standing in a wall whose normal is `facing`: the heading it gave
   `face` and each step as (ahead, left, turn). The feet stand `feet` rad left of
-  that heading throughout, the tag is read at look `seen` (None: never), and the
-  step that lines up to it ends as `went` says."""
+  that heading throughout -- or, with `turns`, turn as each step asks -- the tag
+  is read at look `seen` (None: never), and the step that lines up to it ends as
+  `went` says."""
   from pluggybot.challenge import solutions
   across = facing - math.pi / 2
   reads = {"find.x": 0.0, "find.y": 0.0, "stance.heading": 0.0, "spot.x": 0.6, "spot.y": -0.15}
@@ -2608,9 +2626,10 @@ def _to_shelf(monkeypatch, facing, feet, seen, went=True):
       return seen is not None and len(looks) >= seen
     elif name == "step":
       steps.append(tuple(round(args.get(k, 0.0), 6) for k in ("ahead", "left", "turn")))
+      reads["stance.heading"] += turns * args.get("turn", 0.0)
       return went or args.get("turn", 0.0) != 0
     return True
-  run = "def go():\n  to_shelf(0.4, 91, 0.5, -0.25)\n"
+  run = f"def go():\n  to_shelf(0.4, 91, 0.5, {b})\n"
   ran = _run(monkeypatch, [*solutions.LIBRARY["set_table_shelf"][:2], run], "go", reads, verb)
   assert ran["ok"] is (seen is not None)
   return faced[-1], steps
@@ -2645,6 +2664,21 @@ def test_the_shelf_s_last_step_that_ends_false_is_squared_only_far_off(monkeypat
   for feet in (0.21, -0.3):
     back = (0, 0, pytest.approx(-feet, abs=1e-4))
     assert _to_shelf(monkeypatch, facing, feet, seen=1, went=False)[1] == [line_up, back]
+
+
+@pytest.mark.parametrize("seen, feet", [(2, 0.0), (2, 0.1), (2, 0.3), (3, 0.0), (3, -0.3)])
+@pytest.mark.parametrize("b", [-0.25, 0.2])
+def test_the_shelf_s_stopped_last_step_never_turns_from_the_piece_just_read(monkeypatch, seen, feet, b):
+  """Read only once `near` had turned toward it, the piece was turned out of the
+  picture again by the squaring after a stopped last step, which went back to
+  `face`'s heading (#837): the feet end by the heading that look was turned to,
+  `b` past `face`'s, so nothing turns where they already stand there."""
+  h, steps = _to_shelf(monkeypatch, math.pi - 0.05, feet, seen, went=False, turns=True, b=b)
+  line_up = next(i for i, s in enumerate(steps) if s[:2] != (0, 0))
+  turned = feet + sum(s[2] for s in steps)
+  assert abs(turned - b) <= 0.2 + 1e-6, "the feet end by the look's heading"
+  off = feet + sum(s[2] for s in steps[:line_up]) - b
+  assert steps[line_up + 1:] == ([(0, 0, pytest.approx(-off, abs=1e-4))] if abs(off) > 0.2 else [])
 
 
 def test_the_far_shelf_steps_ahead_for_a_label_until_it_is_read_and_back_for_a_pick(monkeypatch):

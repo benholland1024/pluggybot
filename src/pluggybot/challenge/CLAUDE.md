@@ -249,7 +249,8 @@ reference is `evaluation/CLAUDE.md`'s.
   (`SHELF_NEAR`) turns before its third look by what the feet are off the
   heading `face` was given, never a step ahead (that moved the piece further
   out of the picture), and squares feet a stopped last step left over 0.2 rad
-  off (#837), ⚠ the fork's put-down steps
+  off the heading of the look that read (to `face`'s own, it turned the piece
+  back out; #837), ⚠ the fork's put-down steps
   sideways first where its aim reads further left than `SHELF_FORK_PUT` (0.17
   m, the pass's too since the loop of 11-30: aimed 0.17-0.18 m and unstepped,
   18 of 83 failed, its pull down out of reach or the stance turning under it),

@@ -10248,12 +10248,16 @@ help), the table's card at its top edge (the walk 13 cm short), and the kitchen
 shelf's piece past its side (`face` had left the feet off the shelf, and the
 step ahead moved the piece further out). So no one rule serves them: each text
 moves the way its own place needs and looks once more, only after the miss
-(`PASS_CUP_UNREAD`, `STOCK_UNREAD`, `TABLE_APPROACH`, `SHELF_NEAR`).
+(`PASS_CUP_UNREAD`, `STOCK_UNREAD`, `TABLE_APPROACH`, `SHELF_NEAR`). The
+kitchen shelf's text does one thing more, after a false step and not a miss:
+the feet a stopped last step left turned are squared to the heading of the look
+that read.
 
 Flown on the runs that were lost, one flight each: the table's and the shop's
 passed by their step; the pass's passed by the second look alone, taken from
 the same spot, so its turn has not been needed in a flight. The kitchen's five
-lost or late runs all passed. On development draws the kitchen's text won one
+lost or late runs all passed (the garden's at draw 32007 on an earlier form of
+the text). On development draws the kitchen's text won one
 of 20 by camera and lost none (18 to 19; 18 and 18 by LIDAR), and 199 of 200
 flights of the other three were the same flight with them and without, for a
 miss is rare.

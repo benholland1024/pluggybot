@@ -802,13 +802,17 @@ def _check_terms() -> dict:
 
 #: ...and its cup's code unread as the hand is ready lined up to and looked for
 #: once more (#837): the last step in can leave it past the picture's side.
-#: ⚠ This job's alone: the kitchen's cup run has looks of its own there.
+#: `near` ends in a step, which sends the arm home, so the pre-pose is taken
+#: again. ⚠ This job's alone: the kitchen's cup run has looks of its own there.
 PASS_CUP_UNREAD = ("""  open_hand("right")
   spot(91)
   x = read("spot.x")
 """, """  open_hand("right")
   if not spot(91):
     near(91, 0.47, -0.25)
+    move("right_shoulder_roll", -0.9)
+    move("right_elbow", 1.4)
+    open_hand("right")
     spot(91)
   x = read("spot.x")
 """)
@@ -900,13 +904,16 @@ SHELF_TO = '''def to_shelf(s, t, a, b):
 #: `face`: its third look, the last, comes after a turn by that heading less the
 #: feet's own (`face` leaves them up to 18 deg off, and the fixed turn before it
 #: does not know it), never a step; a last step that ended false and left the
-#: feet more than 0.2 rad off is squared.
+#: feet more than 0.2 rad off is squared -- ⚠ to the heading the look that read
+#: was turned to, `b` past `h` once the first look missed: squared to `h` it
+#: turned the cup back out of the picture.
 SHELF_NEAR = '''def near(t, a, b, h):
   if not spot(t):
+    h = h + b
     if not step(0, 0, b):
       pass
     if not spot(t):
-      if not step(0, 0, b + h - read("stance.heading")):
+      if not step(0, 0, h - read("stance.heading")):
         pass
       spot(t)
   x = read("spot.x") - a
@@ -959,10 +966,10 @@ SHELF_LOOK_TURN = 0.15
 #: before it looks again, rad: arrived turned 6-10 deg right of the shelf and
 #: turned further by the looks' bows, the robot still had the fork past the
 #: picture's side after `near`'s own 0.20 rad turn and step (4 of 384 trips,
-#: the fork's run ended unpicked). Read as a test, `near` reads false only
-#: where that last look misses: its other verbs are tests already, its reads
-#: follow a look that saw the tag, and a fall or a limit ends the run either
-#: way.
+#: the fork's run ended unpicked). The walk and its `near` read false where
+#: that last look misses, and where the walk never found the pass's tags: the
+#: run then spends two turns and three looks before it ends on the fork's own
+#: tag. A fall or a limit ends the run either way.
 SHELF_NEAR_TURN = 0.35
 #: How far each walk to the shelf stands to the left of the pass's middle, m:
 #: where the trip's piece -- its row 0.5 m left of the pass's middle plus its
@@ -1303,7 +1310,8 @@ STOCK_AGAIN = ("""  if not step(read("spot.x") - 0.62, read("spot.y") - 0.21): p
 #: ...and its candle's code unread as `near` lines up to pick it STEPS 8.5 cm
 #: BACK, never 8 cm to the left (#837): the robot stands too near the cart and
 #: the code lies under the picture (the far shelf's `FAR_UNREAD_BACK` is the
-#: same step). ⚠ The check's text fills the language's cap to the character:
+#: same step). The trade: one standing far to the left is found by neither
+#: search. ⚠ The check's text fills the language's cap to the character:
 #: the last three spell the same tests a character shorter to make room.
 STOCK_UNREAD = (("d=o;b=0;q=1", "d=o;b=-w*(w<0.4)/4;q=1"),
                 ("0.21+0.015*i,0.05*(1-i)+0.08*i)", "0.21+0.015*i,0.05-i/20)"),
