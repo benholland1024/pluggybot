@@ -407,7 +407,9 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
     "#736's, a pick's unread tag stepping back and a label's ahead until it is read"
   from pluggybot.humanoid import body as hb
   assert solutions.FAR_UNREAD_BACK >= hb.STEP_SHORT_M, "a step back the walker takes, never one it may not"
-  assert side in shelf, "#736's own side"
+  before, now = hands_check.SIDE_BACK
+  assert now in shelf and before not in shelf and "step(-0.08,0)" not in side
+  assert side.replace(before, now) in shelf, "#736's own side, without the step back it was never flown with (#837)"
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
   grip = 'gz=read("spot.z")-0.035*i;'
   assert ours.count(grip) == 1 and solutions.FAR_FRAME_UP > 0

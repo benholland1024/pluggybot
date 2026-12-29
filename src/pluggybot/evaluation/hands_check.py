@@ -619,7 +619,9 @@ TABLE_STANCES = '''def lay_place():
 #: robot's middle than 0.19 m left (round 23): planned nearer, its first reach
 #: was refused, and in a tour its fallback too, the product still in the hand --
 #: never one of 3,578 planned at 0.19 or more (SimNotes, "Stocking the shop's
-#: shelf"). `%(candle)d` and `%(frame)d` are the job's labels (`source`).
+#: shelf"); ⚠ a sidestep of `side` back to the cart that went nowhere is
+#: followed by a step back (`SIDE_BACK`). `%(candle)d` and `%(frame)d` are the
+#: job's labels (`source`): ⚠ 3,000 characters with them in, the language's cap.
 SHELF = '''def stock_shelf():
   budget(steps=200,seconds=290)
   one(%(frame)d,0)
@@ -685,11 +687,14 @@ def one(lab,i):
 
 def side(d):
   for j in range(6):
+    g=1
     if d*d>0.0036:
       g=d
       if d*d>0.2:g=0.45*d/sqrt(d*d)
       if not step(0,g):pass
-      d=d-read("step.dy")
+      g=read("step.dy");d=d-g
+    if g*g<d/4e3*(j<2):
+      if not step(-0.08,0):pass
 
 
 def near(t,w,yt,o):
@@ -701,6 +706,33 @@ def near(t,w,yt,o):
       if not step(b*(1-(w<0.4)*(d*d>0.0012)),d):pass
   spot(t)
 '''
+
+#: ...`side` as it was, and as it is: a step 8 cm BACK where a sidestep back to
+#: the cart went nowhere (#837): with no LIDAR it was refused for floor under
+#: the shelf no camera had seen, the robot 3-8 cm nearer it than on its way out,
+#: and goes from 5 cm further back. After the first two of a call's tries alone,
+#: 16 cm at most: what refuses it still is not the shelf's floor. ⚠ Never after
+#: one stopped on its way (9 of the LIDAR robot's 20 development flights had
+#: one, 8 of them passing): `g*g<d/4e3` is under 1.1 cm gone of 0.45 m left,
+#: under 5 mm of 0.1 m -- a refused step's count reads 0, or the few mm its body
+#: moved where the look before its walk refused it. ⚠ Nor on the way out, where
+#: `d` is negative: further back with a thing in the hand, the set-down's reach
+#: is a longer one. ⚠ The shop's shelf's alone: the far shelf's text keeps the
+#: first (`challenge.solutions._far_job`).
+SIDE_BACK = ('''    if d*d>0.0036:
+      g=d
+      if d*d>0.2:g=0.45*d/sqrt(d*d)
+      if not step(0,g):pass
+      d=d-read("step.dy")
+''', '''    g=1
+    if d*d>0.0036:
+      g=d
+      if d*d>0.2:g=0.45*d/sqrt(d*d)
+      if not step(0,g):pass
+      g=read("step.dy");d=d-g
+    if g*g<d/4e3*(j<2):
+      if not step(-0.08,0):pass
+''')
 
 #: The jobs, each its grader (`attempts.GRADERS`) and its procedure.
 JOBS = {"lid": LID, "drawer": DRAWER, "door": DOOR, "place": PLACE, "table": TABLE,
