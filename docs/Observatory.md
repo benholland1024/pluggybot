@@ -10,6 +10,23 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### An empty hand goes no further out once its body stands on its toes (`loop-1228-far-hand`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `58cb0ab4…`). One existing sentence, "your left hand could reach no further
+that way from any posture you hold", is said in one more case.
+
+**The change** (`reach.TOES_ROOM_M`; SimNotes, "An empty hand far out, over the
+toes"). With an arm far out over the top the robot stands on its toes, and the
+next change of posture tipped it over. A procedure's `move_hand` or `pull` of a
+hand that holds nothing now ends there, out of reach, unless the hand is on its
+way back in.
+
+**How it is read**: a rare case, so a falls count will hardly show it. In ten
+development flights it would not have acted once. Where it does, an empty hand's
+move ends about 0.60 m ahead, where it could get to 0.65-0.75 m. The geometry,
+the maps and the pace do not move.
+
 ### A body coming up waits for a trunk something holds down (`loop-1228-trunk-waits`) — opens when this PR is deployed
 
 **What the robots read** does not move: no prompt, hello or verdict changes (the

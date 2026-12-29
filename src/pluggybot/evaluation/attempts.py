@@ -416,6 +416,14 @@ def trunk_waited(waits) -> dict:
           "at": [[w["t"], w["s"]] for w in waits]}
 
 
+def toes_stopped(stops) -> dict:
+  """What a row says of `Body.toe_stops`: `toesStopped`, each stop as [sim
+  s, side, "carry" or "pull", room, m, how far out the hand was, m] -- and
+  nothing at all where there was none."""
+  return {"toesStopped": [[s["t"], s["side"], s["move"], s["room"], s["out"]]
+                          for s in stops]} if stops else {}
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),

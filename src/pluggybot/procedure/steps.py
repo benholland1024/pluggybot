@@ -1492,7 +1492,9 @@ def _move_hand(life, args: dict) -> Routine:
   said = _said(guard, stopped, rep.get("why"))
   if rep.get("why") in (UNTIL, "arrived"):
     return {"ok": True, **out, **said}
-  kept_by = life.body.posture_kept_by(hand) if rep.get("why") == "out of reach" else None
+  # ...one its body's toes ended (`reach.TOES_ROOM_M`) was kept by no other hand
+  kept_by = (life.body.posture_kept_by(hand)
+             if rep.get("why") == "out of reach" and not rep.get("toes") else None)
   if kept_by and life.body.hand_reaches(hand, end, rot):
     # ...where another posture would reach its end (#719)
     return {"ok": False, **out, **said, "reason": MOVE_KEPT.format(hand=hand, other=kept_by)}
