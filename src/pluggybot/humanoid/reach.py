@@ -2690,8 +2690,8 @@ class Reach:
       st = self.pulls[s]
       if self.phase[s] != "carry" or not st or not st.get("verb"):
         continue
-      inward = self._inward(s, st)
-      if self.standing and not self.grippers[s].held() and not inward:
+      # ...the way first, whoever has the legs: it is decided as the leg begins
+      if not self.grippers[s].held() and not self._inward(s, st) and self.standing:
         room = self._own_room()
         if room < TOES_ROOM_M:
           st["toes"] = [st.get("toes", (0.0, 0.0))[0] + dt, room]
