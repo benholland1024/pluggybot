@@ -18862,4 +18862,9 @@ up in all six; no job passed in any of them.
 - **Its posture is not trimmed while it stands** (`Reach._trim`): asked a
   little more with nothing following, one that had come read as still coming.
 - **It never decides a verb's answer, but it can change which it is:** a verb
-  takes longer, and meets its own limit.
+  takes longer, and meets its own limit. A `move_hand` that ends out of reach
+  with its trunk held back says how far short its hand stopped: the posture it
+  was on its way to was never tried, so "from any posture you hold" is untrue.
+- **A row says how many holds had nothing under them** (`trunkHeld.untouched`,
+  `attempts.PressTouch`, off the contact list): on a way out or home the
+  reading is the arm's own estimate, which takes the body as still.

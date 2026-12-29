@@ -385,7 +385,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   pull (#763's pace is its own), nor the loop's own moves (`Reach.by_verb`: a
   charge's reach and release, all of a walk's hand-over: held still, its lift
   would run out `CARRY_LIFT_S` and drop what it carries). ⚠ No bound of its
-  own: the verb's ends it.
+  own: the verb's ends it. ⚠ A `move_hand` out of reach whose trunk it held
+  back, its posture not come, says how far short its hand stopped, never that
+  no posture reaches (`stilled`; `steps._move_hand`).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans

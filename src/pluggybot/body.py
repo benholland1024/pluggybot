@@ -1078,7 +1078,8 @@ class Body(abc.ABC):
   draw_ins: list
   #: Every time its trunk was held still while a verb's hand pressed on
   #: something (`humanoid.reach.PRESS_STILL_N`), in the order they came: each
-  #: {t, side, phase, n: the most read, N, s: how long it was held, s}.
+  #: {t, side, phase, n: the most read, N, s: how long it was held, s} --
+  #: and, where an instrument watches, `touched` (`attempts.PressTouch`).
   #: Evidence for the instruments' rows alone (`attempts.held_still`).
   presses: list
   #: How long a fall may last before it is the `stuck` death, s: a body that

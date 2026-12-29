@@ -2526,7 +2526,16 @@ class Reach:
     self._read_press(dt)
     if self.pressing:
       self.pace = 0.0
-      self._tell_press(dt)
+      if self._ramps_going():
+        for st in self.pulls.values():
+          if st:
+            st["stilled"] = True
+        self._tell_press(dt)
+
+  def _ramps_going(self) -> bool:
+    """Whether the trunk is still on its way to the posture asked: its
+    height's or its pitch's ramp, or its waist's, not in."""
+    return not self.stand.settled or abs(float(self.waist_cmd[0] - self.posture[2])) > 1e-6
 
   def _presses(self, side: str) -> bool:
     """Whether a hand a verb moves reads more than `PRESS_STILL_N`: one out at
@@ -2557,8 +2566,6 @@ class Reach:
     """The trunk held still this tick with somewhere to go, told
     (`on_press`): one record a time, the sim time it began, the hand that read
     the most, its phase, the most read, N, and the seconds held so far."""
-    if self.stand.settled and abs(float(self.waist_cmd[0] - self.posture[2])) <= 1e-6:
-      return
     side = max(hm.SIDES, key=lambda s: (self._press_over[s] > 0.0, float(np.linalg.norm(self.force[s]))))
     n = round(float(np.linalg.norm(self.force[side])), 1)
     if self._press_told is None:
@@ -4233,6 +4240,11 @@ class Reach:
     if st.get("loaded"):
       # ...a procedure's carry whose hand, holding nothing, read a load (#699)
       rep["loaded"] = True
+    if st.get("stilled") and self._ramps_going():
+      # ...and one whose trunk was held still on its way to its posture
+      # (`PRESS_STILL_N`) and has not come: what it could reach from there was
+      # never tried
+      rep["stilled"] = True
     if st.get("trunk") is not None:
       # ...and one held where it was, every other posture's trunk meeting what
       # it saw (#763)

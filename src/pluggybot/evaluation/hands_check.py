@@ -948,6 +948,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
 
   def flown(body):
     out["presses"] = body.presses
+    body.step_hooks.append(at.PressTouch(body, body.model, body.data))
     return (yield from run(body))
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    flown, 1,

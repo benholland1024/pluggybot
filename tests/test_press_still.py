@@ -8,14 +8,17 @@ pinned, the falls were flown."""
 import json
 from types import SimpleNamespace as NS
 
+import mujoco
 import numpy as np
 import pytest
 
-from pluggybot.body import body_for
+from pluggybot.body import StubBody, body_for
 from pluggybot.evaluation import attempts as at
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
+from pluggybot.robot import FIRST
 
+from test_force_move import _bare, _fly
 from test_humanoid_body import _floor as _world
 from test_reach_swing import _floor
 
@@ -338,7 +341,7 @@ def test_a_row_counts_each_time_the_trunk_was_held_and_for_how_long(reach, body,
   reach.read(0.0)
   reach.read(55.0, TICKS + 9)
   assert [(p["side"], p["phase"], p["n"]) for p in told] == [("left", "carry", 40.0), ("left", "carry", 55.0)]
-  assert at.held_still(told) == {"times": 2, "s": round((5 + TICKS - 1 + 10) * DT, 2)}
+  assert at.held_still(told) == {"times": 2, "s": round((5 + TICKS - 1 + 10) * DT, 2), "untouched": 0}
   reach.read(0.0)
   reach.stand.posture[:] = reach.stand.goal
   reach.waist_cmd = np.array(reach.posture[2:], dtype=float)
@@ -346,7 +349,8 @@ def test_a_row_counts_each_time_the_trunk_was_held_and_for_how_long(reach, body,
   body.mission.presses.clear()
   body.mission._stood_up()
   body.mission.reach.on_press({"s": 0.25})
-  assert at.held_still(body.presses) == {"times": 1, "s": 0.25} and at.held_still(()) == {"times": 0, "s": 0}
+  assert at.held_still(body.presses) == {"times": 1, "s": 0.25, "untouched": 0}
+  assert at.held_still(()) == {"times": 0, "s": 0, "untouched": 0}
 
 
 def test_a_checks_row_and_a_jobs_row_say_how_often_the_trunk_was_held(monkeypatch):
@@ -354,8 +358,93 @@ def test_a_checks_row_and_a_jobs_row_say_how_often_the_trunk_was_held(monkeypatc
   from pluggybot.evaluation import hands_check as hc
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
 
+  watched = []
+  monkeypatch.setattr(hc.at, "PressTouch", lambda body, model, data: (model, data))
+
   def attempt(task, skill, n, **kw):
-    list(skill(NS(presses=[{"s": 0.4}, {"s": 1.1}])))
+    list(skill(NS(presses=[{"s": 0.4, "touched": True}, {"s": 1.1, "touched": False}],
+                  step_hooks=watched, model="m", data="d")))
     return {"run": {}}
   monkeypatch.setattr(hc.at, "attempt", attempt)
-  assert hc.fly("door", 0)["trunkHeld"] == {"times": 2, "s": 1.5}
+  assert hc.fly("door", 0)["trunkHeld"] == {"times": 2, "s": 1.5, "untouched": 1}
+  assert watched == [("m", "d")]
+
+
+TOUCHES = """<mujoco><option gravity="0 0 0"/><worldbody>
+  <geom name="wall" type="box" size="0.1 0.5 1" pos="{wall} 0 0"/>
+  <body name="pluggybot"><freejoint/><geom type="sphere" size="0.01" mass="1"/>
+    <body name="l"><joint name="left_shoulder_pitch"/><geom name="lg" type="box" size="0.05 0.05 0.05"/></body>
+    <body name="r" pos="0 0.9 0"><joint name="right_shoulder_pitch"/><geom name="rg" type="box" size="0.05 0.05 0.05"/></body>
+    <body name="leg" pos="0 0 {leg}"><joint/><geom type="box" size="0.05 0.05 0.05" mass="1"/></body>
+  </body>
+  <body name="cup" pos="{cup} 0 0"><freejoint/><geom name="cg" type="box" size="0.05 0.05 0.05" mass="0.3"/></body>
+</worldbody></mujoco>"""
+
+
+@pytest.mark.parametrize("wall, cup, leg, touched", [
+  (3.0, 5.0, -0.099, True),   # the hand on its own leg
+  (0.149, 5.0, -0.5, True),        # the hand on the wall
+  (3.0, 5.0, -0.5, False),         # on nothing
+  (3.0, 0.099, -0.5, False),       # carrying the cup in free air
+  (0.248, 0.099, -0.5, True)])     # ...and the cup on the wall
+def test_a_hold_says_whether_that_arm_touched_anything_a_carried_thing_alone_not(wall, cup, leg, touched):
+  """`PressTouch`, off the contact list: the arm of the record, a loose thing
+  in it only where that meets something; the other arm's none of it, and a
+  record that is over is left as it was."""
+  m = mujoco.MjModel.from_xml_string(TOUCHES.format(wall=wall, cup=cup, leg=leg))
+  d = mujoco.MjData(m)
+  mujoco.mj_forward(m, d)
+  body = NS(handle=FIRST, presses=[])
+  watch = at.PressTouch(body, m, d)
+  watch()
+  body.presses.append({"t": 0.0, "side": "left", "s": 0.1})
+  watch()
+  assert body.presses[0]["touched"] is touched
+  body.presses.append({"t": 0.0, "side": "right", "s": 0.1})
+  watch()
+  assert body.presses[1]["touched"] is False
+  body.presses.append({"t": -1.0, "side": "left", "s": 0.1})
+  watch()
+  assert "touched" not in body.presses[2]
+
+
+# ---- what a move that ends under it says ---------------------------------------------------------
+
+
+def test_a_move_ended_with_its_trunk_held_back_is_marked_and_one_whose_trunk_came_is_not(reach, monkeypatch):
+  """`_end`'s `stilled`: held during the move and still not come -- never a
+  trunk that came to its posture, nor one never held."""
+  def ended(n, come):
+    reach.hold_posture(-0.1, 0.4)
+    reach.stand.posture[:] = 0.0
+    reach.put("carry", pull={"t": 1.0, "start": np.zeros(3)})
+    reach.read(n)
+    if come:
+      reach.stand.posture[:] = reach.stand.goal
+      reach.waist_cmd = np.array(reach.posture[2:], dtype=float)
+    reach._end("left", "out of reach", np.zeros(3), np.eye(3))
+    said = reach.report["left"]
+    reach.read(0.0, 3 * TICKS)
+    return said.get("stilled", False)
+  for table, value in ((reach.goal, rc.HandGoal(np.zeros(3), np.eye(3))), (reach.cmd, rc.HandGoal(np.zeros(3), np.eye(3)))):
+    monkeypatch.setitem(table, "left", value)
+  monkeypatch.setitem(reach.report, "left", None)
+  assert ended(40.0, come=False)
+  assert not ended(40.0, come=True)
+  assert not ended(5.0, come=False)
+
+
+@pytest.mark.parametrize("stilled, says", [
+  (True, "your left hand stopped 4.4 cm short of it, by its own reading"),
+  (False, "your left hand could reach no further that way from any posture you hold")])
+def test_a_move_out_of_reach_never_says_no_posture_reaches_where_its_trunk_was_held_back(stilled, says):
+  """The posture it was on its way to was never tried: today's answer for a
+  hand held back, true there; a trunk that came keeps the other."""
+  class Held(StubBody):
+    def move_hand_routine(self, side, pos, **kw):
+      return {"why": "out of reach", "seconds": 0.5, "moved": 0.0, "shortM": 0.044, "dx": 0.0,
+              "dy": 0.0, "dz": 0.0, **({"stilled": True} if stilled else {})}
+      yield
+  src = 'def a():\n    reach("left", 0.3, 0.2, 0.9)\n    move_hand("left", 0.35, 0.2, 0.9)\n'
+  step = _fly(src, Held(*_bare()))["steps"][-1]
+  assert not step["ok"] and step["reason"] == says
