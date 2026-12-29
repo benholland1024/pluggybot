@@ -8,6 +8,7 @@ floor with walls painted into its map. docs/SimNotes.md, "A station's fix
 keeps the camera robot's map", has the story."""
 
 import ast
+import copy
 import math
 import pathlib
 from types import SimpleNamespace
@@ -152,11 +153,13 @@ def test_a_fix_the_rule_does_not_keep_drops_the_map(cams, monkeypatch, why, kw, 
 def test_with_the_lidar_or_drop_the_fix_drops_the_map(cams, monkeypatch):
   mi, _ = _mapped(cams, monkeypatch, "drop")
   assert _fix(cams, 0.2)["dropped"]
-  for how in ("lies", "floor", None):
-    # ...None, the default: the LIDAR's stack drops, whatever the switch
+  for how in ("lies", "floor", "doubt", None):
+    # ...None, the default: the LIDAR's stack drops, whatever the switch,
+    # and marks nothing
     mi, _ = _mapped(cams, monkeypatch, how)
     monkeypatch.setattr(mi, "sensors", "lidar")
     assert _fix(cams, 0.2)["dropped"], how
+    assert not mi.forgotten.any(), how
 
 
 def _aim(cams, station):
@@ -328,3 +331,65 @@ def test_only_the_dock_keeps_the_map():
           calls.append((fn.name, *said))
   assert sorted(calls) == [("_near_station_routine", False, False),
                            ("anchor_at_dock", True, False), ("fix_at_unplug", False, True)], calls
+
+
+@pytest.mark.parametrize("how, off, moves", [("doubt", 0.07, True), ("floor", 0.07, False),
+                                             ("doubt", 0.04, False)])
+def test_under_doubt_the_docks_look_moves_the_belief_from_its_own_tolerance(
+        cams, monkeypatch, how, off, moves):
+  # BR4 (#837 lane B): under `doubt` the forgotten walls stay priced, so the
+  # dock's look moves the belief past DOUBT_FIX_TOL_M (lapsB: two doors shut
+  # after looks 10 cm off that moved nothing); under floor FIX_TOL_M holds
+  from pluggybot.humanoid.body import DOUBT_FIX_TOL_M, FIX_TOL_M
+  assert off < FIX_TOL_M and (off > DOUBT_FIX_TOL_M) == moves or how == "floor", "the premise"
+  mi, _ = _mapped(cams, monkeypatch, how)
+  was = cams.pose
+  rec = _fix(cams, off)
+  if not moves:
+    assert rec is None and cams.pose == was, (how, off, rec)
+    return
+  assert rec is not None and rec["moved"] and not rec["dropped"], rec
+  assert cams.pose[0] == pytest.approx(was[0] - off, abs=1e-6), "the belief moves"
+  assert mi.forgotten.any(), "...and the walls it forgot are marked"
+
+
+def test_under_doubt_the_unplugs_look_and_the_lost_searchs_fix_keep_fix_tol(cams, monkeypatch):
+  # ...the dock's alone: the unplug's look measures the creep, and the lost
+  # search's fix walks on at once (its fix drops the map)
+  from pluggybot.humanoid.body import DOUBT_FIX_TOL_M, FIX_TOL_M
+  off = 0.5 * (DOUBT_FIX_TOL_M + FIX_TOL_M)
+  mi, _ = _mapped(cams, monkeypatch, "doubt")
+  was = cams.pose
+  assert _fix(cams, off, dock=False) is None and cams.pose == was, "the lost search's"
+  prior = cams._station
+  seen, trace = RackPose(prior.x + off, prior.y, prior.yaw), []
+  assert cams.fix_at_unplug(seen, trace) is seen and trace == [{"fix": "none"}], trace
+  assert cams.pose == was and not mi.forgotten.any(), "the unplug's"
+
+
+@pytest.mark.parametrize("why", ["the axes not yet taught", "the axes disagree"])
+def test_under_doubt_the_docks_look_moves_nothing_from_its_own_tolerance_where_its_fix_drops_the_map(
+        cams, monkeypatch, why):
+  # BR5 (#837 lane B): under `doubt` the dock's look moves the belief from
+  # DOUBT_FIX_TOL_M only where its fix keeps the map -- the axes taught and
+  # the station's heading agreeing with them -- and elsewhere from FIX_TOL_M,
+  # as before BR4: BR4 dropped the map at a look 7 cm off that kept it whole
+  from pluggybot.humanoid.body import DOUBT_FIX_TOL_M, FIX_TOL_M, FIX_TOL_RAD
+  mi, tag = _mapped(cams, monkeypatch, "doubt")
+  w, off, prior = mi.walls, 0.07, cams._station
+  if why == "the axes not yet taught":
+    w.taught = False
+  else:
+    w.x[1] = math.radians(3.5)               # ...the walls held the belief's heading 3.5 deg off
+  *_, tyaw, moved, turned = _fixed_to(prior, cams.pose, SimpleNamespace(
+      x=prior.x + off, y=prior.y, yaw=prior.yaw))
+  assert DOUBT_FIX_TOL_M < moved < FIX_TOL_M and turned < FIX_TOL_RAD, "the premise"
+  assert not w.taught or not copy.deepcopy(w).fixed(float(mi.data.time), cams.pose[2], tyaw), \
+      "the premise: the fix would forget the axes"
+  was, held = cams.pose, w.kept_state()
+  maps = mi.grid.grid.copy(), mi.low.copy(), mi.wall_walk.copy()
+  assert _fix(cams, off) is None, why
+  assert cams.pose == was and w.kept_state() == held, "nothing moved, the axes not weighed"
+  for a, b in zip((mi.grid.grid, mi.low, mi.wall_walk), maps):
+    assert np.array_equal(a, b), why
+  assert mi.places.get(tag) is not None and not mi.forgotten.any(), why

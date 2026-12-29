@@ -633,10 +633,10 @@ class HumanoidPlaces:
     """What a search's next viewpoint is picked over, off the planning map:
     `wall(x, y)` -- a known wall or its inflation --, `seen(x, y)` -- known
     floor within `LOOKED_OVER_M` of a look-around WITH NO WALL BETWEEN --,
-    `known(x, y)` -- floor the map knows --, `walk(x, y)` -- how far it is
-    to walk from `near` over the map, the planner's costs (`optimistic`),
-    inf where no walk gets there -- and the frontier cells a body could
-    stand on, as world points.
+    `known(x, y)` -- floor the map knows --, `walk(x, y)` -- how dear a
+    walk from `near` over the map is at the planner's price
+    (`_plan_costs`), a price that ranks, inf where no walk gets there --
+    and the frontier cells a body could stand on, as world points.
 
     ⚠ IN SIGHT, NOT IN REACH (#403): a look-around in the lobby had marked
     the lab's floor, 3 m off through a wall, looked over."""
@@ -684,8 +684,7 @@ class HumanoidPlaces:
     # THE WALK FROM THE ADDRESS: one Dijkstra over the lattice the walks plan
     # on, from the lattice cell nearest the address a body could stand on
     b = optimistic.BLOCK
-    cost = optimistic.coarsen(optimistic.map_costs(grid, self.INFLATION_CELLS,
-                                                   self.UNKNOWN_COST), b)
+    cost = optimistic.coarsen(self._plan_costs(grid)[0], b)
     lat = optimistic.lattice_for(cost.shape, g.resolution * b)
     nx, ny = g.world_to_cell(near[0], near[1])
     src = nearest_traversable(np.isfinite(cost), (nx // b, ny // b),
@@ -780,13 +779,15 @@ class HumanoidPlaces:
     doing, never another robot's disc) and has seen `near`'s own cell, and
     `stand` -- the plan's stand-in for `near` -- is a DETOUR: the planner's
     walk to it longer than the walk to the floor it has seen nearest `near`
-    by more than `ADDRESS_DETOUR_M`, both from where it stands and priced as
-    the planner prices them, no robot's disc taken out, the stand-in's read
-    as `walks_m` reads a goal's (and none, no detour). That
-    floor is one a body stands on, within `ADDRESS_FLOOR_M` of `near`, ON ITS
-    OWN SIDE: of each stretch of it within `ADDRESS_SIDE_M` further than the
-    nearest (joined on the lattice), the one its walk comes to first, at its
-    point nearest `near`."""
+    by more than `ADDRESS_DETOUR_M`, both from where it stands, no robot's
+    disc taken out, each the way the planner prices (`_plan_costs`) and
+    its length in metres (`ways_m`: what a mark adds left out), the
+    stand-in's at the cell `walks_m` would read a goal's at (and none, no
+    detour). That floor is one a body stands on, within `ADDRESS_FLOOR_M`
+    of `near`, ON ITS OWN SIDE: of each stretch of it within
+    `ADDRESS_SIDE_M` further than the nearest (joined on the lattice), the
+    one its walk comes to first by the planner's price, at its point
+    nearest `near`."""
     from scipy import ndimage
 
     from pluggybot.mapping import optimistic
@@ -796,7 +797,7 @@ class HumanoidPlaces:
     g, b = self.grid, optimistic.BLOCK
     planning = self._planning_grid()
     cx, cy = g.world_to_cell(near[0], near[1])
-    full = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
+    full, dear = self._plan_costs(planning)
     cost = optimistic.coarsen(full, b)
     lx, ly = cx // b, cy // b
     if np.isfinite(cost[ly, lx]):
@@ -814,7 +815,8 @@ class HumanoidPlaces:
     if not floor.any():
       return None
     ring = floor & (d <= d[floor].min() + ADDRESS_SIDE_M)
-    field = self.walk_field(cost, self.pose_xy())
+    tree = self.walk_field(cost, self.pose_xy(), way=dear is not None)
+    field = tree[0] if dear is not None else tree
     walk = field[y0:y1, x0:x1]
     reached = ring & np.isfinite(walk)
     if not reached.any():
@@ -826,9 +828,19 @@ class HumanoidPlaces:
     # its lattice cell and the eight round it: the map moves between a plan
     # and this, and a stand-in no walk reaches is no detour
     sx, sy = (v // b for v in g.world_to_cell(stand[0], stand[1]))
-    to = field[max(sy - 1, 0):sy + 2, max(sx - 1, 0):sx + 2]
-    to = float(to.min()) if to.size else math.inf
-    if not (math.isfinite(to) and to - walk.flat[k] > ADDRESS_DETOUR_M):
+    tx, ty = max(sx - 1, 0), max(sy - 1, 0)
+    to = field[ty:sy + 2, tx:sx + 2]
+    if not to.size or not np.isfinite(to).any():
+      return None
+    ky, kx = divmod(k, walk.shape[1])
+    if dear is None:
+      to, there = float(to.min()), float(walk.flat[k])
+    else:
+      # ...both walks' lengths (`ways_m`): the marks choose the way, never
+      # its length, and the detour is measured in metres
+      iy, ix = divmod(int(np.argmin(to)), to.shape[1])
+      to, there = self.ways_m(tree, [(tx + ix, ty + iy), (x0 + kx, y0 + ky)], planning)
+    if not to - there > ADDRESS_DETOUR_M:
       return None
     return round(float(wx.flat[k]), 3), round(float(wy.flat[k]), 3)
 

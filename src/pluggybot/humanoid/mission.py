@@ -109,9 +109,10 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 HOLD_AFTER_S = 30.0
 
 #: What a camera robot's dock fix may do with its map
-#: (`HumanoidMission.fix_keeps`): `drop` it, leave it as it `lies`, or keep
-#: its `floor` and forget its walls (`keep_map`).
-FIX_KEEPS = ("drop", "lies", "floor")
+#: (`HumanoidMission.fix_keeps`): `drop` it, leave it as it `lies`, keep
+#: its `floor` and forget its walls (`keep_map`), or keep its floor and
+#: `doubt` the walls it forgot, costly ground to its plans (`forgotten`).
+FIX_KEEPS = ("drop", "lies", "floor", "doubt")
 #: The floor a `floor` fix keeps, in log-odds, at most this sure, the map's
 #: and the planner's layer's: kept at the clamp (-5) a wall the drifted
 #: floor runs into (0.05-0.25 m) took ~7 hits to lay (`L_OCC` 0.85), the
@@ -1319,6 +1320,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: read it, and the walk at which a frame last hit each cell
     self.walked_m, self._walk_pose = 0.0, None
     self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
+    #: ...and the cells a `doubt` fix forgot that its plan held solid
+    #: (`keep_map`, `_marked`)
+    self.forgotten = np.zeros_like(self.grid.grid, dtype=bool)
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
     #: (`look_scan`): a stream of their own
@@ -1610,8 +1614,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def forget_map(self) -> None:
     """`Navigator.forget_map`, and a placing window with it: the map it
-    fitted to is gone (a station's fix, a stand-up, a true death)."""
+    fitted to is gone (a station's fix, a stand-up, a true death), and the
+    walls a `doubt` fix forgot with it."""
     self._close_placing("forgotten")
+    self.forgotten[...] = False
     super().forget_map()
 
   def keep_map(self) -> dict:
@@ -1620,14 +1626,36 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     the places on it, as they lie: the belief moves and the map stays --
     under `floor` its floor alone (`KEPT_FLOOR`), every wall and the low
     layer's back to unseen: a wall the old belief laid and one the new lays
-    shut a door between them. What it kept, for an instrument
+    shut a door between them; under `doubt` floor's, and every cell its plan
+    held solid, the layer's too, that the map then holds unseen, marked
+    (`forgotten`, `_marked`). What it kept, for an instrument
     (`map_kept`)."""
-    if self.fix_keeps == "floor":
+    if self.fix_keeps in ("floor", "doubt"):
+      solid = self._planning_grid() > OCC_THRESH if self.fix_keeps == "doubt" else None
       np.clip(self.grid.grid, KEPT_FLOOR, 0.0, out=self.grid.grid)
       np.clip(self.low, KEPT_FLOOR, 0.0, out=self.low)
       self.wall_walk[...] = -np.inf
+      if solid is not None:
+        # ...a mark only where the map is left unseen: the layer's on its floor is floor seen
+        self.forgotten |= solid & (self.grid.grid >= FREE_THRESH)
     self.map_kept = {"how": self.fix_keeps, "cells": int((self.grid.grid > OCC_THRESH).sum())}
+    if self.fix_keeps == "doubt":
+      self.map_kept["marks"] = int(self.forgotten.sum())
     return self.map_kept
+
+  def _marked(self) -> np.ndarray | None:
+    """`Navigator._marked`: with no LIDAR, the walls a `doubt` fix forgot
+    (`forgotten`) while its map holds each unseen and the layer the planner
+    reads (`_plan_low`: in a placing window, the fall's) lays nothing there
+    -- a hit makes one law (`_fold_map`, the layer), floor seen through it
+    ends it, each for good; None where it holds none."""
+    if self.sensors == "lidar" or not self.forgotten.any():
+      return None
+    at = np.flatnonzero(self.forgotten)          # ...read at the marks alone: every plan asks
+    g = self.grid.grid.ravel()[at]
+    ended = ~((g >= FREE_THRESH) & (g <= OCC_THRESH)) | (self._plan_low().ravel()[at] > LOW_OCC)
+    self.forgotten.flat[at[ended]] = False
+    return self.forgotten.copy() if self.forgotten.any() else None
 
   def _after_physics(self) -> None:
     # The reckoning first: the scan lays its frame through it. ⚠ NONE WHILE
@@ -2355,6 +2383,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # doubting plan (`FRESH_M`)
       kept["walk"] = [self.walked_m, None if self._walk_pose is None else list(self._walk_pose)]
       state[1]["wallWalk"] = self.wall_walk
+      # ...and the walls a `doubt` fix forgot, which decide every plan (none: as before)
+      if self.forgotten.any():
+        state[1]["forgotten"] = self.forgotten
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
       kept["wallHeading"] = self.walls.kept_state()
@@ -2503,11 +2534,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.head.forget()
     grid = arrays.get("grid")
     mapped = grid is not None and grid.shape == self.grid.grid.shape
+    self.forgotten[...] = False
     if mapped:
       self.grid.grid[...] = grid
       self.low[...] = arrays["low"]
       if "wallWalk" in arrays:                # ...a save from before it: every wall old
         self.wall_walk[...] = arrays["wallWalk"]
+      if "forgotten" in arrays:               # ...only with the map they lie on
+        self.forgotten[...] = arrays["forgotten"]
       if "walls" in arrays:
         self._walls_mask, self._walls_t = np.array(arrays["walls"], dtype=bool), clocks["walls"]
       if self.matcher is not None and state.get("match"):
@@ -3124,6 +3158,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                            math.inf, origin=(ex, ey), free_from=near[inv[pick]], graze_m=GRAZE_M,
                            hits=band[pick])
     self.wall_walk.flat[hit] = self.walked_m
+    # ...and a forgotten wall hit again is law, its mark ended for good (`_marked`)
+    self.forgotten.flat[hit] = False
 
   def _wall_floor(self, points: np.ndarray):
     """`wall_floor` for a levelled frame's points, its camera's told noise
@@ -3153,14 +3189,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """`Navigator._doubted_costs`: with no LIDAR, its old walls
-    (`_old_walls`) as evidence, the fresh ones, the layer and every other
+    (`_old_walls`) as evidence, and the walls a `doubt` fix forgot priced
+    as they are (`_marked`), the fresh ones, the layer and every other
     robot law."""
     if self.sensors == "lidar":
       return None
     old = self._old_walls()
     if not old.any():
       return None
-    return optimistic.doubted_costs(planning, old, self.INFLATION_CELLS, self.UNKNOWN_COST)
+    marked = self._marked()
+    return optimistic.doubted_costs(planning, old if marked is None else old | marked,
+                                    self.INFLATION_CELLS, self.UNKNOWN_COST)
 
   def eye_xy(self) -> tuple[float, float]:
     """Where its D435 stands in its level frame, (forward, left) m off its

@@ -69,14 +69,30 @@ def map_costs(logodds: np.ndarray, inflation_cells: int,
   return cost
 
 
+def keep_off(old: np.ndarray, inflation_cells: int) -> np.ndarray:
+  """The cells `old` marks and those within `inflation_cells` of one (the
+  taxicab keep-off `map_costs` grows a wall by): where `doubted_costs`
+  prices more; none where it marks none."""
+  if not old.any():
+    return np.zeros(old.shape, dtype=bool)     # ...cdt reads -1 everywhere with no mark
+  return distance_transform_cdt(~old, metric="taxicab") <= inflation_cells
+
+
+def doubt_layer(old: np.ndarray, inflation_cells: int) -> np.ndarray:
+  """What `doubted_costs` adds to a metre through each cell for the walls
+  `old` marks: `OLD_WALL_COST` on each, `OLD_NEAR_COST` on its keep-off
+  (`keep_off`), 0 elsewhere -- over a map that holds no wall in any of
+  them, all it adds to `map_costs`."""
+  return OLD_NEAR_COST * keep_off(old, inflation_cells) + OLD_WALL_COST * old
+
+
 def doubted_costs(logodds: np.ndarray, old: np.ndarray, inflation_cells: int,
                   unknown_cost: float = UNKNOWN_COST) -> np.ndarray:
   """`map_costs` with the walls `old` marks taken as evidence, not law: each
   is ground nobody has seen at `OLD_WALL_COST` more, and its keep-off floor
-  at `OLD_NEAR_COST` more; every other wall stays law."""
+  at `OLD_NEAR_COST` more (`doubt_layer`); every other wall stays law."""
   cost = map_costs(np.where(old, 0.0, logodds), inflation_cells, unknown_cost)
-  cost[distance_transform_cdt(~old, metric="taxicab") <= inflation_cells] += OLD_NEAR_COST
-  cost[old] += OLD_WALL_COST
+  cost += doubt_layer(old, inflation_cells)
   return cost
 
 
@@ -170,8 +186,8 @@ def lattice_for(shape: tuple[int, int], cell_m: float) -> Lattice:
 
 
 def route(lattice: Lattice, cost: np.ndarray, start: tuple[int, int],
-          goal: tuple[int, int],
-          escape: int = ESCAPE_CELLS) -> tuple[list[tuple[int, int]] | None, bool]:
+          goal: tuple[int, int], escape: int = ESCAPE_CELLS,
+          dear: np.ndarray | None = None) -> tuple[list[tuple[int, int]] | None, bool]:
   """The cheapest lattice path from `start` to `goal`, cells as (ix, iy)
   from the first cell it stands on to the last, and whether that last is a
   STAND-IN; or (None, False).
@@ -185,10 +201,12 @@ def route(lattice: Lattice, cost: np.ndarray, start: tuple[int, int],
   in a straight line (the cheaper of two equally near).
 
   A goal on the floor is searched for no further than the straight line to
-  it through the unknown and `LIMIT_SLACK_M` (the search is exact within
-  its limit, so the path is the same), and past that without one: most
-  walks are a few metres, and a search stopped there costs a fraction of
-  one across the whole lattice."""
+  it at the dearest cost a passing cell outside `dear` has (the cells a
+  body's marks price, `doubted_costs`: one would make the limit bound
+  nothing) and `LIMIT_SLACK_M` (the search is exact within its limit, so
+  the path is the same), and past that without one: most walks are a few
+  metres, and a search stopped there costs a fraction of one across the
+  whole lattice."""
   rows, cols = cost.shape
   passes = np.isfinite(cost)
   here = nearest_traversable(passes, start, radius=escape)
@@ -209,8 +227,9 @@ def route(lattice: Lattice, cost: np.ndarray, start: tuple[int, int],
     end = int(nearest[np.argmin(dist[nearest])])
   else:
     straight = math.hypot(gx - here[0], gy - here[1]) * lattice.cell_m
-    dist, pred = lattice.search(source, limit=float(cost[passes].max()) * straight
-                                + LIMIT_SLACK_M)
+    bound = passes if dear is None else passes & ~dear
+    dearest = float(cost[bound if bound.any() else passes].max())
+    dist, pred = lattice.search(source, limit=dearest * straight + LIMIT_SLACK_M)
     if not np.isfinite(dist[end]):
       dist, pred = lattice.search(source)
     if not np.isfinite(dist[end]):

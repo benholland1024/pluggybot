@@ -18,6 +18,7 @@ is numpy's own loop in a fixed order), as `scan_match`.
 
 from __future__ import annotations
 
+import copy
 import math
 from typing import NamedTuple
 
@@ -481,6 +482,11 @@ class WallHeading:
     self.last = (float(after), float(t))
     self.doubts = []
     return True
+
+  def agrees(self, t: float, before: float, after: float, sd: float = FIX_SD_RAD) -> bool:
+    """Whether `fixed` would keep the axes, weighed on a copy: nothing here
+    changes (#837 lane B, BR5: the dock's look under `doubt` asks first)."""
+    return copy.deepcopy(self).fixed(t, before, after, sd)
 
   def forget(self, parts: bool = False) -> None:
     """The building's axes forgotten (a stand-up, a true death: knowledge of
