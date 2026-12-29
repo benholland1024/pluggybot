@@ -10227,8 +10227,16 @@ What is true now (`SHELF_FORK_LOOK`): that look is followed only where it reads
 the fork flat (`SHELF_FORK_FLAT`, 18 deg); followed, the hand is put down
 `SHELF_FORK_SEEN_AT` (0.18 m) short of the card, else 0.20 as before. The nine
 followed flights flown again ended between 0.5 cm toward the robot and 1.7 cm
-past the place (0.5 to 2.5 toward the robot before). ⚠ The pass's fork (`PASS_FORK`) has the same line, unchanged: its split
-is milder, and its fore and aft was not recorded.
+past the place (0.5 to 2.5 toward the robot before). That is the fork's run
+alone. Of four whole jobs, all passes, two followed the look: one laid the fork
+0.9 cm off, the other 1.9 cm toward the robot, for there the hand had gone 2.5
+cm past the fork. A third is the flight whose look read tilted: refused, the
+fork ended 1.4 cm off (4.3 before). In the fourth the look missed.
+
+⚠ The bar's 25 and 25 of 32 ("Round 12") were flown on the aim before this one:
+a count of this one on fresh draws is owed. ⚠ The pass's fork (`PASS_FORK`) has
+the same line, unchanged: its split is milder, and its fore and aft was not
+recorded.
 
 ## The arms keep off the other robot (issue #678)
 
