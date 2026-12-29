@@ -242,6 +242,26 @@ def test_a_halt_or_a_verbs_end_leaves_the_trunk_still_only_while_the_hand_presse
       getattr(reach, k)["left"] = v
 
 
+def test_a_hold_left_by_a_move_that_is_over_keeps_nobody_waiting_past_their_own_limit(monkeypatch):
+  """No verb running, a hand left where its move ended still pressing: the
+  other hand's reach, which waits for its posture, ends at its own limit
+  ("out of time"), the trunk still held; and a walk takes the hands over,
+  the hold with them, and has the legs. (The push fading is the test
+  above's.)"""
+  body = body_for(*_world())
+  r = body.mission.reach
+  monkeypatch.setattr(r, "_presses", lambda side: side == "left" and r.by_verb["left"])
+  r.by_verb["left"] = True
+  t0 = float(body.data.time)
+  low = body.to_world(np.array([0.45, -0.2, 0.75]))
+  assert body.run(body.reach_routine("right", low, patience=2.0, refuse=True)) is False
+  assert body.hand_why("right") == "out of time" and r.pressing and not r.stand.settled
+  assert float(body.data.time) - t0 < 2.5
+  body.run(body.mission.to_walk_routine())
+  assert body.mission.legs == "walk" and not r.by_verb["left"]
+  assert float(body.data.time) - t0 < 12.0
+
+
 def test_a_restart_while_it_is_held_carries_on_with_the_same_tick(reach):
   """Saved part-way to the line, held, and part-way to going on: each goes on
   as the reach not restarted does. A save from before the rule restores."""
