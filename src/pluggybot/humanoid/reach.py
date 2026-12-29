@@ -1806,11 +1806,14 @@ HALF_TURN = np.diag([-1.0, -1.0, 1.0])
 #: (`reach`'s and `move_hand`'s). And every answer of a holding hand's that
 #: leaves its other grip out: a refused reach whose reason would have been that
 #: grip's (`reasonKept`), and a question what a reach would do, `clear_way` or
-#: `plans` (`askedKept`). ⚠ With all four at 0 no answer was changed. The other
-#: way round, a count can stand for no change: `askedKept` for a hand that keeps
-#: a half turn, asked a way that grip does not go, whose grip asked would not
-#: have gone either (looked at, a question would cost another posture search);
-#: and any where the other grip had a plan but no way out to it.
+#: `plans` (`askedKept`). ⚠ With all four at 0 no answer was changed, a path's
+#: reach apart: a hand's that keeps a half turn goes half round, counted `kept`
+#: alone (no verb asks one). The other way round, a count can stand for no
+#: change: `turnBackRefused` and `askedKept` for a hand that keeps a half turn,
+#: asked a way that grip does not go, whose grip asked would not have gone
+#: either (looked at, it would cost another posture search); and any where the
+#: robot's own trunk stopped the grip asked and the other's way out too. With
+#: `refuse` off, `reasonKept` can count a move refused that went without the rule.
 HALVES = ("picked", "kept", "fellBack", "moved", "swapped", "swapRefused", "turnBackRefused",
           "reasonKept", "askedKept")
 
@@ -2122,7 +2125,7 @@ class Reach:
   def _keeps_half(self, side: str, goal: HandGoal) -> bool:
     """Whether a procedure's move to `goal`, a turn asked, goes half a turn
     round from it and no other way: `side`'s hand holds a thing so (`half`)."""
-    return goal.rot is not None and self.half[side] and self.grippers[side].held()
+    return bool(goal.rot is not None and self.half[side] and self.grippers[side].held())
 
   def _reach_as(self, side, goal, approach, postures, flip, refuse, verb) -> bool:
     """`reach`, the grip asked first."""

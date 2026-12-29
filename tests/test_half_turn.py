@@ -72,6 +72,8 @@ def _picked(r):
 
 
 def _counts(r):
+  # ...plain ints, or a flight's row is lost as it is written
+  assert {type(n) for n in r.halves.values()} == {int}
   return {k: n for k, n in r.halves.items() if n}
 
 
@@ -213,10 +215,10 @@ def _without(asked, other, half):
 def test_every_answer_a_holding_hands_kept_grip_changes_is_counted(hand, monkeypatch, asked, other, half):
   """Whatever keeps either grip from its plan: an answer of `reach`,
   `clear_way` or `plans` that is not what it was without the rule moves a
-  count, and one that is moves none -- but `askedKept`, of a hand that keeps a
-  half turn that does not go."""
+  count, and one that is moves none -- but `askedKept` and `turnBackRefused`, of
+  a hand that keeps a half turn that does not go."""
   hand.seen, hand._trunk_view = np.zeros((1, 3)), lambda: (None, None)
-  hand.grippers["left"].holding, hand.half["left"], hand.phase["left"] = True, half, "hold"
+  hand.grippers["left"].holding, hand.half["left"], hand.phase["left"] = True, np.bool_(half), "hold"
   q = np.zeros(len(hm.ARM))
 
   def plan(side, goal, sm, own=None, swing=None, **kw):
@@ -262,6 +264,16 @@ def test_a_kept_grips_way_that_is_not_clear_is_counted(hand):
   # ...and a hand with nothing kept, whose way is not clear either, changed none
   hand.half["left"] = False
   assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is False
+  assert _counts(hand) == {"picked": 1, "askedKept": 1}
+
+
+def test_a_kept_grips_way_through_its_own_trunk_is_counted(hand):
+  """...which is an answer too, "own", and not the grip asked's."""
+  def way_out(side, q, *a, **kw):
+    hand.own[side] = {"part": "trunk", "m": 0.0}
+  _picked(hand)
+  hand.plans, hand.way_out = {"asked", "half"}, way_out
+  assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) == "own"
   assert _counts(hand) == {"picked": 1, "askedKept": 1}
 
 
