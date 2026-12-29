@@ -1797,13 +1797,13 @@ def _past_bound(posture, deepest: tuple | None) -> bool:
 #: A two-jaw grip turned half a turn round its fingers, the same grip (#493).
 HALF_TURN = np.diag([-1.0, -1.0, 1.0])
 #: What `Reach.halves` counts of it (#837), a procedure's moves alone: an empty
-#: hand's reach that took it; a holding hand's reach that kept it, and one that
-#: found no way so and was asked again as the program asks (a `move_hand`'s
+#: hand's reach that took it; a holding hand's reach that kept it; one that
+#: turned back to the grip asked where the kept one did not go (a `move_hand`'s
 #: too); a `move_hand` that kept it; and a holding hand's reach that swapped its
-#: own grip for it. ⚠ `fellBack` and `swapped` turn what it holds over and say
-#: what an arm DID: refused since, both read 0, and the refusals are counted
-#: apart -- a swap where the other grip alone had a plan, and a kept turn that
-#: did not go (`reach`'s and `move_hand`'s).
+#: own grip for it. ⚠ `fellBack` and `swapped` turn what it holds over: no arm
+#: does either any more, both read 0, and the refusals are counted apart -- a
+#: swap where the other grip alone had a plan, and a kept turn that did not go
+#: (`reach`'s and `move_hand`'s).
 HALVES = ("picked", "kept", "fellBack", "moved", "swapped", "swapRefused", "turnBackRefused")
 
 
@@ -2228,8 +2228,9 @@ class Reach:
     `goal`, None). `passed`: a list each posture a plan's swing or trunk
     passed over is added to. ⚠ A HAND THAT HOLDS TAKES NO OTHER GRIP, a
     `swing`'s (#837; SimNotes, "The half turn a hand keeps"): the half turn
-    turns what it holds over, so where that one alone has a plan there is
-    none -- as the grip asked found it -- and its goal is added to `swaps`."""
+    turns what it holds over, so there is no plan but the grip asked's, and
+    what kept that one from it is all that is said; where the other alone has
+    a plan, its goal is added to `swaps`."""
     # ...on the robot as it reads itself standing, the other arm where it is
     # and this one's answer nearest it as it is (#627)
     sm = self._planner_model()
@@ -2269,8 +2270,8 @@ class Reach:
       also: dict = {}
       too = judge(goal)
       plan_ = plan(side, goal, sm, approach=approach, postures=postures, own=also, swing=too, **kw)
-      if plan_ is not None and swing and self.grippers[side].held():
-        if swaps is not None:
+      if swing and self.grippers[side].held():
+        if plan_ is not None and swaps is not None:
           swaps.append(goal)
         return None, asked, None if swung and "met" in swung else own or None, (
           dict(swung["met"]) if swung and "met" in swung else None)

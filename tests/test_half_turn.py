@@ -159,6 +159,34 @@ def test_a_swap_refused_says_what_kept_the_grip_asked_from_its_plan(hand, monkey
   assert _counts(hand) == {"swapRefused": 3}
 
 
+@pytest.mark.parametrize("why", ["swing", "own"])
+def test_what_kept_the_other_grip_from_its_plan_is_never_said_of_a_holding_hand(hand, monkeypatch, why):
+  """The grip asked is out of reach and the other one, which a holding hand may
+  not take, is stopped by its swing or its trunk: that reason is not the
+  refusal's, in the reach nor in what the words ask (`clear_way`). An empty
+  hand, which may take it, hears it."""
+  hand.seen = np.zeros((1, 3))
+  hand._trunk_view = lambda: (None, None)
+  met = {"m": 0.01, "part": "gripper", "side": "left", "at": (0.3, 0.4, 0.7)}
+
+  def plan(side, goal, sm, own=None, swing=None, **kw):
+    q = np.zeros(len(hm.ARM))
+    if goal.rot[0, 0] < 0 and why == "swing":
+      swing["met"] = met
+    elif goal.rot[0, 0] < 0:
+      own.update(part="trunk", m=0.0, plan=((0.0, 0.0, 0.0), q, q, 0.0))
+    return None
+  monkeypatch.setattr(rc, "plan", plan)
+  goal = HandGoal(AT.copy(), ASKED, 1.0)
+  for holding in (True, False):
+    hand.grippers["left"].holding = holding
+    assert hand.clear_way("left", goal) == (None if holding else why)
+    assert not hand.reach("left", goal, verb=True)
+    said = hand.swung["left"], hand.own["left"]
+    assert (said == (None, None)) == holding, said
+  assert not _counts(hand), "neither grip had a plan: no swap was there to refuse"
+
+
 @pytest.mark.parametrize("kept", [False, True])
 def test_what_a_reach_would_do_is_asked_as_the_reach_goes(hand, kept):
   """`clear_way` and `plans`, which the words of a refusal are said off,
@@ -363,6 +391,10 @@ def test_an_empty_hands_or_a_charges_turned_move_is_as_asked_and_forgets_it(hand
     hand.grippers["left"].holding = holding
     assert _move(hand, "half", "asked", verb=verb) == "asked" and hand.asked == ["asked"]
     assert not hand.half["left"], (holding, verb)
+  # ...and one refused moved nothing: the hand's turn is what it was
+  _out(hand)
+  hand.grippers["left"].holding = False
+  assert _move(hand, "half") is None and hand.half["left"]
 
 
 def test_a_hand_opened_and_shut_again_where_it_is_keeps_it(hand):
