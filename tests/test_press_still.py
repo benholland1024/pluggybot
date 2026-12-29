@@ -472,12 +472,12 @@ def test_the_bound_is_for_a_posture_the_move_asked_that_has_not_come(reach, move
   """Never a move that asked none, whose arm goes on alone, nor one whose
   posture has come but for its last centimetre."""
   del reach.pulls["left"]["postured"]
-  move(40.0, 3.6)
-  assert (reach.report["left"] or {}).get("why") != "out of reach"
+  reach.goal["left"].pos = np.array([0.0, 0.0, 5.0])      # ...a line it does not come to the end of
+  assert move(40.0, 3.6) > rc.PRESS_WAIT_S and reach.report["left"] is None
   move.begin()
   monkeypatch.setattr(reach, "_posture_held", lambda: True)
-  move(40.0, 3.6)
-  assert (reach.report["left"] or {}).get("why") != "out of reach"
+  reach.goal["left"].pos = np.array([0.0, 0.0, 5.0])      # ...a line it does not come to the end of
+  assert move(40.0, 3.6) > rc.PRESS_WAIT_S and reach.report["left"] is None
 
 
 def test_the_other_hands_press_ends_no_move_but_the_body_stays_as_it_ends(reach, move, monkeypatch):
@@ -525,9 +525,11 @@ def test_an_open_hands_pull_over_under_a_held_trunk_is_held_as_it_was(reach, mov
 
 def test_a_restart_keeps_the_seconds_a_moves_trunk_was_held(reach, move):
   held = move(40.0, 2.0)
-  kept = json.loads(json.dumps(reach.kept_state()))
+  kept, own = json.loads(json.dumps(reach.kept_state())), dict(reach._press_own)
   move.begin()
+  reach._press_own = {s: None for s in hm.SIDES}
   reach.restore_kept(kept)
+  assert reach._press_own == own == {"left": 0.0, "right": None}
   held += move(40.0, 2.0)
   assert reach.report["left"] is not None and held == pytest.approx(rc.PRESS_WAIT_S, abs=1.5 * DT)
 
