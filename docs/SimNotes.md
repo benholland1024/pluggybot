@@ -18758,7 +18758,23 @@ What is true now (`mission.BackOff`): a back-off whose legs counted under 3 cm
 over its last 1.5 s is ordered at 0.5 m/s for the next 0.8 s, then counted
 afresh. In the stand the belief moved 1.2 cm at most in any 1.5 s; backing on a
 bare floor covers 26 cm at least. The count is the legs' alone (the odometry
-less its corrections), so a tag's fix is no movement; any other order, a fall
-or a warp begins it again, and a restart carries it. The faster order goes at
-most 0.40 m, unlooked behind, where an ordinary back-off goes 0.24. A step
+less its corrections), so a tag's fix is no movement; a fall, a warp or another
+order's 0.03 s begins it again, and a restart carries it. The faster order goes
+at most 0.40 m, unlooked behind, where an ordinary back-off goes 0.24. A step
 aside's own back-off (`way._aside_blocked`) is not under the rule.
+
+Nothing asks what stands behind. Backed for 12 s against a wall, a 75 cm block
+or a loose 35 kg body 0.2 or 0.35 m behind the pelvis (a stand on a bare floor,
+two noise draws), the robot leant on it and never fell, by either order. Over a
+fixed box 40 cm high it fell by either: 7 s after it met it at 0.3 m/s from 0.2
+m, 3.3-3.8 s after by the rule; from 0.35 m at 4.4 s, before the rule acts.
+
+⚠ The stop does not always repeat without a gap. Its 0.8 s are compared with a
+clock that adds up steps of 2 ms, and at about half of all sim times the next
+scan or frame that could fire it comes a hair early: the LIDAR's then fires 16
+ms late and the camera's 0.2 s, and the walk's own order runs between. Put into
+the same stand, the 0.2 s gap freed the robot by itself (2 cm in 2 s, 11 cm in
+3 s, walking off by 7 s), and in the 60 flights each of the 13 back-offs that
+held a gap and hardly moved for 1.5 s was 10 cm away 2.6-6.6 s after it began
+to. A gap of 14 ms freed nothing (0.4 cm in 11 s). So the count goes on through
+a gap of 0.03 s and begins again after a longer one.

@@ -67,8 +67,20 @@ def test_any_other_order_begins_the_count_again(before, after):
   """...one still counting, and one already ordered faster."""
   m = Backing()
   m.back(before)
-  m.data.time += DT                     # one step of another order
+  m.data.time += 0.2                    # a camera frame of another order
   assert set(m.back(after)) == {0.3}
+
+
+def test_the_stops_late_re_arm_is_no_other_order():
+  """The stop fires again on the LIDAR's next scan, up to 8 steps past its
+  0.8 s by the clock's rounding: the walk's order between them frees nothing
+  (flown), so the count goes on -- and one ordered faster stays so."""
+  m, orders = Backing(), []
+  for _ in range(4):
+    orders += m.back(0.8)
+    m.data.time += 8 * DT
+  assert orders[:round(1.4 / DT)] == [0.3] * round(1.4 / DT)
+  assert orders.count(0.5) * DT == pytest.approx(0.8, abs=0.02)
 
 
 def _body():

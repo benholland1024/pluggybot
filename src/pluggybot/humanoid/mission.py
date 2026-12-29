@@ -426,6 +426,10 @@ WALLS_TOLD_RAD = math.radians(1.0)
 #: least. ⚠ Never a stand first: let stand, the body leant 5 cm toward the wall.
 BACK_STUCK_S, BACK_STUCK_M, BACK_MARK_S = 1.5, 0.03, 0.1
 BACK_FREE_V = 0.5
+#: ...counted on through another order's `BACK_GAP_S`, s, at most: the stop
+#: fires again up to 16 ms late on the LIDAR's scans (the clock's rounding),
+#: which frees nothing. A camera frame's 0.2 s of it does, and begins again.
+BACK_GAP_S = 0.03
 
 
 #: What each policy's driver carries between its policy steps, beside its
@@ -489,7 +493,7 @@ class BackOff:
     self.free_until: float | None = None
 
   def speed(self, t: float, dt: float, at, v: float) -> float:
-    if self.last_t is None or not 0.0 < t - self.last_t < 1.5 * dt:
+    if self.last_t is None or not 0.0 < t - self.last_t < BACK_GAP_S + dt / 2:
       self.forget()                  # ...another order came between
     self.last_t = t
     if self.free_until is not None:
