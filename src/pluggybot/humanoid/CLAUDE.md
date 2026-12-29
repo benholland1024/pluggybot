@@ -350,12 +350,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `FAST_SHARE` of its ask.
 - ⚠ A hand that took its grip half a turn round (#493) keeps it while it holds
   (#837, `Reach.half`, in `KEPT`; "The half turn a hand keeps"): a procedure's
-  `reach`, or `move_hand` with a turn, is tried half a turn round first, then as
-  asked: never a reach refused that was planned before, never a charge's. ⚠ What
+  `reach`, a path's too, or `move_hand` with a turn, goes half a turn round or is
+  refused, and ⚠ a holding hand never swaps its grip for the other where that one
+  alone plans (`_planned`; `clear_way` and `plans` answer alike): either turns
+  what it holds over (8 flights that swapped, 8 lost). Never a charge's. ⚠ What
   sets the hand's turn otherwise clears the bit (a new way to set it must), but
   a carry at the side does not, and an empty hand's reach stopped on its way out
   keeps it only where the hand reads nearer that reach's turn (`_came_round`).
-  `Reach.halves` counts, and decides nothing.
+  `Reach.halves` counts, and decides nothing: `swapped` and `fellBack` say what an
+  arm did and read 0 now, the refusals `swapRefused` and `turnBackRefused`.
 - ⚠ A hand that holds nothing takes a posture only while it reads light (#699,
   `reach.PRESSED_SHARE`, `PRESSED_ASK_N`; "A pull's posture and the hand it
   rests on"): none while it reads past twice the pull's ask (20 N at least, so

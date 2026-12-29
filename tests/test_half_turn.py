@@ -3,7 +3,9 @@ SimNotes, "The half turn a hand keeps"). Where the grip a procedure asks plans
 no reach, the same grip half a turn round its fingers is planned (#493), and
 nothing told the program: at the far shelf's second try an empty hand took the
 picture frame that way, and the set-down's reach, planned as asked, turned the
-hand and the frame in it upside down. Direct calls, the planner stubbed."""
+hand and the frame in it upside down. And a hand that holds as asked never
+takes the other grip: the 8 flights whose hand did were all lost. Direct
+calls, the planner stubbed."""
 
 import mujoco
 import numpy as np
@@ -80,36 +82,137 @@ def test_a_holding_hand_keeps_the_half_turn_its_empty_reach_took(hand):
   assert _counts(hand) == {"picked": 1, "kept": 2}
 
 
-def test_where_the_kept_turn_plans_nothing_the_reach_is_as_asked_and_no_longer_kept(hand):
+def test_where_the_kept_turn_plans_nothing_the_reach_is_refused_and_it_stays_kept(hand):
+  """As asked, it would turn what the hand holds over: nothing moves."""
   _picked(hand)
-  assert _reach(hand, "asked") == "asked"
-  assert not hand.half["left"] and _counts(hand) == {"picked": 1, "fellBack": 1}
-  # ...one that goes nowhere at all left the hand, and its turn, as they were
-  _picked(hand)
-  assert _reach(hand) is None and hand.half["left"]
+  goal, to = hand.goal["left"], hand.q_to["left"].copy()
+  assert _reach(hand, "asked") is None and hand.asked == ["half"]
+  assert hand.half["left"] and _counts(hand) == {"picked": 1, "turnBackRefused": 1}
+  assert hand.phase["left"] == "hold" and hand.goal["left"] is goal
+  assert np.array_equal(hand.q_to["left"], to)
+  assert _reach(hand, "half", "asked") == "half", "the next that can go goes, kept"
 
 
-def test_where_no_way_out_takes_the_kept_turn_the_reach_is_as_asked(hand):
-  """No reach is refused that was planned before the rule: a kept turn whose
-  way out is refused falls back as one no posture plans does."""
+def test_where_no_way_out_takes_the_kept_turn_the_reach_is_refused(hand):
+  """A kept turn whose way out is refused is refused as one no posture plans."""
   _picked(hand)
   ways = iter([None, [np.zeros(len(hm.ARM))]])
   hand.way_out = lambda *a, **kw: next(ways)
-  assert _reach(hand, "half", "asked") == "asked"
+  assert _reach(hand, "half", "asked") is None and hand.half["left"]
+  assert _counts(hand) == {"picked": 1, "turnBackRefused": 1}
 
 
 def test_a_hand_with_nothing_kept_reaches_as_before(hand):
-  """Holding, its bit unset: asked first, then swapped, and the swap counted,
-  never kept; empty with the bit set: asked first, the bit written afresh."""
+  """Holding, its bit unset: as asked; empty with the bit set: asked first, the
+  bit written afresh."""
   hand.grippers["left"].holding = True
   assert _reach(hand, "half", "asked") == "asked" and hand.asked == ["asked"]
-  assert _reach(hand, "half") == "half" and hand.asked == ["asked", "half"]
-  assert not hand.half["left"] and _counts(hand) == {"swapped": 1}
+  assert not hand.half["left"] and not _counts(hand)
   hand.grippers["left"].holding = False
   _picked(hand)
   hand.grippers["left"].holding = False
   assert _reach(hand, "half", "asked") == "asked" and hand.asked == ["asked"]
   assert not hand.half["left"]
+
+
+def test_a_holding_hand_never_swaps_its_grip_for_the_other(hand):
+  """The other grip turns what it holds over: where that one alone has a plan
+  nothing moves, and the refusal is counted apart from a swap. An empty hand
+  still takes it, and so does a charge's own reach."""
+  hand.grippers["left"].holding = True
+  phase, to = hand.phase["left"], hand.q_to["left"].copy()
+  assert _reach(hand, "half") is None and hand.asked == ["asked", "half"]
+  assert hand.phase["left"] == phase and np.array_equal(hand.q_to["left"], to)
+  assert not hand.half["left"] and _counts(hand) == {"swapRefused": 1}
+  # ...neither grip with a plan: no swap was there to refuse
+  assert _reach(hand) is None and _counts(hand) == {"swapRefused": 1}
+  assert _reach(hand, "half", verb=False) == "half", "a charge's, as it was"
+  hand.grippers["left"].holding = False
+  assert _reach(hand, "half") == "half" and hand.half["left"]
+  assert _counts(hand) == {"swapRefused": 1, "picked": 1}
+
+
+def test_a_swap_refused_says_what_kept_the_grip_asked_from_its_plan(hand, monkeypatch):
+  """Refused, a reach says why the grip asked had no plan -- what its swing
+  would have met (#747), or its own trunk (#726) --, never the other grip's."""
+  hand.grippers["left"].holding, hand.seen = True, np.zeros((1, 3))
+  hand._trunk_view = lambda: (None, None)
+  met = {"m": 0.01, "part": "gripper", "side": "left", "at": (0.3, 0.4, 0.7)}
+
+  def plan(side, goal, sm, own=None, swing=None, **kw):
+    q = np.zeros(len(hm.ARM))
+    if goal.rot[0, 0] < 0:
+      return (0.0, 0.0, 0.0), q, q, 0.0
+    if why == "swing":
+      swing["met"] = met
+    elif why == "own":
+      own.update(part="trunk", m=0.0, plan=((0.0, 0.0, 0.0), q, q, 0.0))
+    return None
+  monkeypatch.setattr(rc, "plan", plan)
+  goal = HandGoal(AT.copy(), ASKED, 1.0)
+  said = {}
+  for why in ("swing", "own", "nothing"):
+    assert not hand.reach("left", goal, verb=True)
+    said[why] = (hand.swung["left"], hand.own["left"])
+  assert said == {"swing": (met, None), "own": (None, {"part": "trunk", "m": 0.0}),
+                  "nothing": (None, None)}
+  assert _counts(hand) == {"swapRefused": 3}
+
+
+@pytest.mark.parametrize("kept", [False, True])
+def test_what_a_reach_would_do_is_asked_as_the_reach_goes(hand, kept):
+  """`clear_way` and `plans`, which the words of a refusal are said off,
+  answer as a holding hand's reach goes: its grip kept, never the other."""
+  if kept:
+    _picked(hand)
+  hand.grippers["left"].holding = True
+  mine, other = ("half", "asked") if kept else ("asked", "half")
+  goal = HandGoal(AT.copy(), ASKED, 1.0)
+  for plans, goes in (({mine}, True), ({other}, False), ({mine, other}, True), (set(), False)):
+    hand.plans = plans
+    assert (hand.clear_way("left", goal) is True) == goes == rc.Reach.plans(hand, "left", goal)
+    assert hand.half["left"] == kept and "swapRefused" not in _counts(hand), "a query counts nothing"
+    assert (_reach(hand, *plans) is not None) == goes
+    hand.halves["swapRefused"] = 0
+
+
+def test_the_refusal_a_holding_hand_hears_is_one_it_could_always_hear(hand, monkeypatch):
+  """Off the real verb, over the real body's own reach and queries: the turn
+  asked is out of reach there, and another way it can."""
+  from types import SimpleNamespace as NS
+
+  from pluggybot.humanoid import body as hb
+  from pluggybot.procedure import steps as st
+  from pluggybot.body import StubBody
+  from test_hands import _bare, _fly
+
+  def plan(side, goal, sm, **kw):
+    q = np.zeros(len(hm.ARM))
+    return None if goal.rot is not None and hand.which(goal.rot) == "asked" else ((0.0, 0.0, 0.0), q, q, 0.0)
+  monkeypatch.setattr(rc, "plan", plan)
+  hand.grippers["left"].holding = True
+  del hand.plans                      # ...the test's set: `Reach.plans` again
+  body = NS(reach=hand, _why={}, _kept={}, stance=np.zeros(3),
+            to_stance=lambda p: np.asarray(p, dtype=float),
+            mission=NS(keep_out=lambda seen: [], look_round=lambda: None,
+                       arms_seen=lambda: np.zeros((0, 3))))
+
+  class Real(StubBody):
+    def reach_routine(self, side, pos, rot=None, stiffness=1.0, patience=20.0, path=None,
+                      turns=None, refuse=False):
+      return hb.HumanoidBody._reached(body, side, HandGoal(np.asarray(pos, dtype=float), np.asarray(rot), 1.0),
+                                      rc.REACH_POSTURES, False, words=refuse, verb=refuse)
+      yield
+
+    def hand_why(self, side):
+      return body._why[side]
+
+    def hand_reaches(self, side, pos, rot=None, verb=False):
+      return hb.HumanoidBody.hand_reaches(body, side, pos, rot, verb)
+  step = _fly('def a():\n    reach("left", 0.4, 0.2, 0.95, fz=-1.0, jx=1.0)\n', Real(*_bare()))["steps"][-1]
+  assert not step["ok"] and step["reason"].startswith(
+    st.REACH_WHY["out of reach"].format(hand="left") + st.TURNED_ELSE)
+  assert _counts(hand) == {"swapRefused": 1}
 
 
 def test_a_reach_asked_no_turn_forgets_it(hand):
@@ -126,9 +229,13 @@ def test_a_charges_reach_neither_keeps_nor_takes_it_and_leaves_none(hand):
   assert _counts(hand) == {"picked": 1}
 
 
-def test_a_reach_that_follows_a_path_is_as_asked(hand):
+def test_a_reach_that_follows_a_path_keeps_it_too_or_is_refused(hand):
+  """Asked with no other grip (`flip`, a path's), it went as asked and turned
+  what the hand holds over."""
   _picked(hand)
-  assert _reach(hand, "half", "asked", flip=False) == "asked" and not hand.half["left"]
+  assert _reach(hand, "half", "asked", flip=False) == "half" and hand.half["left"]
+  assert _reach(hand, "asked", flip=False) is None and hand.half["left"]
+  assert _counts(hand) == {"picked": 1, "kept": 1, "turnBackRefused": 1}
 
 
 def _move(r, *plans, turns=(ASKED,), verb=True):
@@ -150,10 +257,10 @@ def test_a_move_hand_that_asks_a_turn_keeps_it_too(hand):
   _out(hand)
   assert _move(hand, "half", "asked") == "half" and hand.half["left"]
   assert _counts(hand) == {"picked": 1, "moved": 1}
-  # ...where no posture takes it so, as asked, and no longer kept
-  assert _move(hand, "asked") == "asked" and hand.asked == ["half", "asked"]
-  assert not hand.half["left"]
-  assert _counts(hand) == {"picked": 1, "moved": 1, "fellBack": 1}
+  # ...where no posture takes it so, refused: as asked would turn it over
+  assert _move(hand, "asked") is None and hand.asked == ["half"]
+  assert hand.half["left"] and hand.report["left"]["why"] == "out of reach"
+  assert _counts(hand) == {"picked": 1, "moved": 1, "turnBackRefused": 1}
 
 
 def test_a_move_hand_through_points_turns_only_those_asked_a_turn(hand):
@@ -298,7 +405,7 @@ def test_the_other_hands_way_is_judged_in_the_turn_it_would_take(hand):
   hand.plans, hand.asked = {"half", "asked"}, []
   assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is True and hand.asked == ["half"]
   hand.plans, hand.asked = {"asked"}, []
-  assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is True and hand.asked == ["half", "asked"]
+  assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is None and hand.asked == ["half"]
   hand.grippers["left"].holding, hand.asked = False, []
   assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is True and hand.asked == ["asked"], "empty"
 

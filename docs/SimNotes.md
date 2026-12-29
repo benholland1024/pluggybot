@@ -10250,8 +10250,8 @@ swap alone changed nothing: the turn was taken by the empty hand.
 
 What is true now (`Reach.half`, one bit a hand): a procedure's reach by an empty
 hand that took the half turn sets it; while that hand holds, a procedure's
-`reach`, or `move_hand` with a turn, is tried half a turn round first and, where
-that does not go, as before. The two flights pass, the frame upright from its
+`reach`, or `move_hand` with a turn, goes half a turn round and, where that does
+not go, is refused: as asked it would turn the thing over. The two flights pass, the frame upright from its
 lift to its let-go. ⚠ The bit is true only while the hand's turn is still the
 one that reach left: a later reach or turned `move_hand` that does not keep the
 turn, a joint moved by hand, a way home to its rest, a withdraw, a let-go, a
@@ -10261,9 +10261,22 @@ stopped on its way out (a stop condition, or the arm caught) keeps it only where
 the hand, by its drivers, had come nearer the reach's turn than half a turn
 round from it; a hand that holds keeps it wherever it is stopped. ⚠
 `move_hand`'s half stands on the code and a test: no flight has shown one turn a
-thing over. ⚠ A holding hand with no such grip still swaps its own where the
-asked one plans nothing, which turns what it holds over: it is counted
-(`Reach.halves`, a row's `halfTurns`), not refused.
+thing over.
+
+**And a hand that holds never takes the other grip.** The two grips are one for
+an empty hand alone: a held thing ends turned over, and a frame has a picture
+side. Eight flights swapped their grip while holding (one of 432 on development
+draws), and all eight were lost. Flown again with the swap refused, one flight
+each: where the swap was the whole fault (two of them) the program's own second
+try, a little further out and higher, went at once with the thing upright, and
+the job passed; where something had gone wrong before it, the refusal does not
+mend that. So where only the other grip would reach, the reach is refused, in
+the words of any reach out of reach as turned (`_planned`; `clear_way` and
+`plans`, which those words are said off, answer alike). ⚠ A turn of a hand
+pointing straight down only spins what it holds on the spot, and is refused
+too. ⚠ Asked no turn, a holding hand's arm still finds its own. A row's
+`halfTurns` counts what an arm did (`swapped` and `fellBack` read 0 now) apart
+from what was refused (`swapRefused`, `turnBackRefused`).
 
 ## The arms keep off the other robot (issue #678)
 
