@@ -2697,7 +2697,9 @@ class Reach:
   def _toes_ended(self, side: str, h: np.ndarray, r: np.ndarray) -> bool:
     """A move whose body has stood on its toes for `MEAN_S` (`_on_toes`)
     ended there, out of reach, the body kept in the posture it has got to:
-    whether it was. Told (`on_toe_stop`)."""
+    whether it was. Told (`on_toe_stop`), and its report says so (`toes`): no
+    load, trunk or other hand the move met on its way ended it, so none is in
+    its words."""
     st = self.pulls[side]
     ran, room = st.get("toes", (0.0, 0.0))
     if ran < MEAN_S - 1e-9:
@@ -2706,8 +2708,11 @@ class Reach:
       self.on_toe_stop({"t": round(float(self.d.time), 3), "side": side,
                         "move": "carry" if st.get("pull") is None else "pull",
                         "room": round(room, 4), "out": round(math.hypot(*h[:2]), 4)})
+    st.pop("loaded", None)
+    st.pop("trunk", None)
     self._stay()
     self._end(side, "out of reach", h, r)
+    self.report[side]["toes"] = True
     return True
 
   def _tipping(self, side: str) -> float:

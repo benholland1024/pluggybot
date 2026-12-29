@@ -177,6 +177,40 @@ def test_a_pulls_direction_is_the_one_it_was_asked_in():
   assert _ends(r) is None
 
 
+@pytest.mark.parametrize("met", [
+  {}, {"loaded": True}, {"trunk": {"part": "head_rim", "m": -0.02, "at": [0.4, 0.0, 0.9], "way": "in"}},
+  {"kept_by": "right"}])
+def test_a_move_the_toes_ended_is_told_with_the_plain_sentence_alone(met):
+  """Whatever it met on its way: told that its other hand's hold ended it, a
+  robot would let go of what that hand holds for nothing."""
+  from pluggybot.body import StubBody
+  from pluggybot.procedure import steps as st
+  from test_hands import _bare, _fly
+  r = _moved("carry")
+  if "kept_by" in met:                                # one hand holding, the other empty
+    r.grippers["right"].held = lambda: True
+    r.kept_by["left"] = met["kept_by"]
+  else:
+    r.pulls["left"].update(met)
+  assert _ends(r) == pytest.approx(RUN_S)
+
+  class Ended(StubBody):
+    def move_hand_routine(self, side, pos, **_):
+      return dict(r.report["left"])
+      yield
+
+    def posture_kept_by(self, side):
+      return r.kept_by[side]
+
+    def hand_reaches(self, side, pos, rot=None, verb=False):
+      return True
+  body = Ended(*_bare())
+  body.hands["left"] = (0.6, 0.2, 0.95)
+  step = _fly('def a():\n    move_hand("left", 0.65, 0.2, 0.95)\n', body)["steps"][-1]
+  assert not step["ok"] and step["why"] == "out of reach"
+  assert step["reason"] == st.MOVE_WHY["out of reach"].format(hand="left")
+
+
 def test_a_grip_lost_is_still_let_go():
   r = _moved("carry")
   r.pulls["left"].update(gripped=True, toes=[1.0, UNDER])
