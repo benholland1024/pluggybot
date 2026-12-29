@@ -443,8 +443,10 @@ def trunk_waited(waits) -> dict:
 
 def toes_stopped(stops) -> dict:
   """What a row says of `Body.toe_stops`: `toesStopped`, each stop as [sim
-  s, side, "carry" or "pull", room, m, how far out the hand was, m] -- and
-  nothing at all where there was none."""
+  s, side, "carry" or "pull", the body's room to the nearest edge of its soles
+  that hand was out past, m (to the nearest of all, in a row from before
+  `reach.toward`), how far out the hand was, m] -- and nothing at all where
+  there was none."""
   return {"toesStopped": [[s["t"], s["side"], s["move"], s["room"], s["out"]]
                           for s in stops]} if stops else {}
 

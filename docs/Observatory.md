@@ -47,7 +47,9 @@ that way from any posture you hold", is said in one more case.
 toes"). With an arm far out over the top the robot stands on its toes, and the
 next change of posture tipped it over. A procedure's `move_hand` or `pull` of a
 hand that holds nothing now ends there, out of reach, unless the hand is on its
-way back in.
+way back in. Only the edges of its soles the hand is out past count
+(`loop-1228-far-side`): a body near its heels while the hand presses ahead goes
+on.
 
 **How it is read**: a rare case, so a falls count will hardly show it. In ten
 development flights it would not have acted once. Where it does, an empty hand's
