@@ -1319,6 +1319,12 @@ FAR_TURNED = '''  for j in range(2):
     if c*c+s*s>0.000025:
       if not move_hand("left",u,v,read("left.z")):pass
 '''
+#: The candle in hand, a step back off the cart before the drive with it, m
+#: (#837): picked with the left foot straight ahead of the cart's leg 3, the
+#: toe 0-4 cm short of it, a turn on the spot there for the drive swept the
+#: foot into the leg (5 of 20 LIDAR flights). ⚠ Refused, the drive goes as it
+#: did; ⚠ the candle's alone: the frame's moves every flight from its pick on.
+FAR_OFF_CART = 0.15
 #: How far left of #736's aim each product is first carried in, m (the frame,
 #: the candle; `FAR_TURNED` then takes its hand to the label itself, so these
 #: stand only where that move does not go): the drift along the board measured
@@ -1390,6 +1396,9 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
              "  if not face(%(east)g):pass\n")
+  # ...the candle carried back off the cart before the drive turns with it
+  one = _rep(one, "  tz=0.035*(lab>81)\n",
+             f"  if i>0:\n    if not step(-{FAR_OFF_CART:g},0):pass\n  tz=0.035*(lab>81)\n")
   # ...its label not read yet on this trip (`near`'s `o`, `FAR_LABEL_AHEAD`)
   one = _rep(one, "  if not face(%(east)g):pass\n  near(tl,0.5,0.23-tz,0.08)\n",
              "  if not face(%(east)g):pass\n  near(tl,0.5,0.23-tz,0)\n")

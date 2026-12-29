@@ -2522,3 +2522,37 @@ def test_the_far_shelf_s_hand_goes_where_its_label_lies_from_the_feet_as_they_tu
   # ...a miss under 0.5 cm stands
   assert len(flown([-0.05, -0.05], miss=0.004)[0]) == 2
   assert len(flown([-0.05, -0.05], miss=0.006)[0]) == 3
+
+
+def _far_pick(monkeypatch, piece, ahead, went=True):
+  """What the far shelf's `one` asks of the legs from its first look at a piece
+  on the cart, read `ahead` m off, until its first drive with it, as (verb,
+  ahead, left), its grasp's close as ("close_hand",)."""
+  from pluggybot.challenge import solutions
+  reads = {"stance.heading": 0.0, "spot.x": ahead, "spot.y": 0.21 + 0.015 * piece, "spot.z": 1.0,
+           "spot.nx": 1.0, "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0,
+           "step.dx": 0.0, "step.dy": 0.0, "pull.force": 6.0}
+  asked = []
+
+  def verb(name, args):
+    if ("drive_to",) in asked:
+      return True
+    if name == "step":
+      asked.append((name, round(args["ahead"], 6), round(args.get("left", 0.0), 6)))
+      return went
+    if name in ("close_hand", "drive_to"):
+      asked.append((name,))
+    return True
+  _run(monkeypatch, [*solutions.FAR_LIBRARY, "def go():\n  one(84,%d,0,0)\n" % piece], "go", reads, verb)
+  return asked
+
+
+def test_the_far_shelf_steps_back_off_the_cart_with_the_candle_before_it_turns(monkeypatch):
+  """The candle is picked with the left toe up to 4 cm short of the cart's leg,
+  and the drive's turn on the spot swept the foot into it (#837): the robot
+  steps back with the candle in hand first, and drives as it did where that
+  step is refused; not with the frame."""
+  back = ("step", -0.15, 0.0)
+  for went in (True, False):
+    assert _far_pick(monkeypatch, 1, 0.35, went) == [("close_hand",), back, ("drive_to",)]
+  assert _far_pick(monkeypatch, 0, 0.35) == [("close_hand",), ("drive_to",)]
