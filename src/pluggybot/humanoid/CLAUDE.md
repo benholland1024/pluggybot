@@ -358,7 +358,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   a carry at the side does not, and an empty hand's reach stopped on its way out
   keeps it only where the hand reads nearer that reach's turn (`_came_round`).
   `Reach.halves` counts, and decides nothing: `swapped` and `fellBack` say what an
-  arm did and read 0 now, the refusals `swapRefused` and `turnBackRefused`.
+  arm did and read 0 now, the refusals `swapRefused` and `turnBackRefused`, and
+  `reasonKept` and `askedKept` an answer that leaves the other grip out: with
+  those four at 0 the rule changed nothing, and a new place it acts must count.
 - ⚠ A hand that holds nothing takes a posture only while it reads light (#699,
   `reach.PRESSED_SHARE`, `PRESSED_ASK_N`; "A pull's posture and the hand it
   rests on"): none while it reads past twice the pull's ask (20 N at least, so

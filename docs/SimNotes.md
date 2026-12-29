@@ -10284,7 +10284,14 @@ is in, which holds after a pick with a turn; after a pick with none the refused
 grip can be the nearer to the hand's own turn. No reference program nor hands
 check asks a reach without a turn. A row's `halfTurns` counts what an arm did
 (`swapped` and `fellBack` read 0 now) apart from what was refused
-(`swapRefused`, `turnBackRefused`).
+(`swapRefused`, `turnBackRefused`) and from the answers that leave the other
+grip out and move nothing either way: a refusal whose reason would have been
+the other grip's (`reasonKept`: a plate held at a table, where no arm moved
+with the rule or without it, and "own body" became "out of reach") and a
+question what a reach would do (`askedKept`). ⚠ With those four at 0 the rule
+changed no answer in the flight. `askedKept` can count a question it did not
+change: a hand that keeps a half turn, asked a way that grip does not go, is
+counted without looking whether the grip asked would have gone.
 
 ## The arms keep off the other robot (issue #678)
 

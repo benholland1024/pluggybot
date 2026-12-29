@@ -178,13 +178,146 @@ def test_what_kept_the_other_grip_from_its_plan_is_never_said_of_a_holding_hand(
     return None
   monkeypatch.setattr(rc, "plan", plan)
   goal = HandGoal(AT.copy(), ASKED, 1.0)
-  for holding in (True, False):
+  for holding in (False, True):
     hand.grippers["left"].holding = holding
     assert hand.clear_way("left", goal) == (None if holding else why)
     assert not hand.reach("left", goal, verb=True)
     said = hand.swung["left"], hand.own["left"]
     assert (said == (None, None)) == holding, said
-  assert not _counts(hand), "neither grip had a plan: no swap was there to refuse"
+    # ...neither grip had a plan, so no swap was there to refuse: the reason is
+    # what it kept back, and an empty hand's counts nothing
+    assert _counts(hand) == ({"askedKept": 1, "reasonKept": 1} if holding else {})
+
+
+HOWS = ("plan", "none", "swing", "own")
+
+
+def _without(asked, other, half):
+  """What a holding hand's reach comes to with no rule that it keeps its grip
+  (#493 and the kept half turn alone): the grip it goes at, or what refuses it
+  and whose reason that is."""
+  if (half and other == "plan") or (asked != "plan" and other == "plan"):
+    return "plan", "half"
+  if asked == "plan":
+    return "plan", "asked"
+  for why in ("swing", "own"):
+    for how, grip in ((asked, "asked"), (other, "half")):
+      if how == why:
+        return why, grip
+  return "none", None
+
+
+@pytest.mark.parametrize("half", [False, True])
+@pytest.mark.parametrize("other", HOWS)
+@pytest.mark.parametrize("asked", HOWS)
+def test_every_answer_a_holding_hands_kept_grip_changes_is_counted(hand, monkeypatch, asked, other, half):
+  """Whatever keeps either grip from its plan: an answer of `reach`,
+  `clear_way` or `plans` that is not what it was without the rule moves a
+  count, and one that is moves none -- but `askedKept`, of a hand that keeps a
+  half turn that does not go."""
+  hand.seen, hand._trunk_view = np.zeros((1, 3)), lambda: (None, None)
+  hand.grippers["left"].holding, hand.half["left"], hand.phase["left"] = True, half, "hold"
+  q = np.zeros(len(hm.ARM))
+
+  def plan(side, goal, sm, own=None, swing=None, **kw):
+    grip = hand.which(goal.rot)
+    how = asked if grip == "asked" else other
+    if how == "swing":
+      swing["met"] = {"grip": grip}
+    elif how == "own":
+      own.update(part=grip, m=0.0, plan=((0.0, 0.0, 0.0), q, q, 0.0))
+    return ((0.0, 0.0, 0.0), q, q, 0.0) if how == "plan" else None
+  monkeypatch.setattr(rc, "plan", plan)
+  goal = HandGoal(AT.copy(), ASKED, 1.0)
+  was, mine = _without(asked, other, half), other if half else asked
+  now = mine, None if mine == "none" else "half" if half else "asked"
+
+  way = hand.clear_way("left", goal)
+  assert way == {"plan": True, "none": None}.get(now[0], now[0])
+  assert _counts(hand) == ({"askedKept": 1} if (now[0] != "plan" if half else was != now) else {})
+  hand.halves["askedKept"] = 0
+  went = rc.Reach.plans(hand, "left", goal)
+  assert went == (now[0] == "plan")
+  assert _counts(hand) == ({"askedKept": 1} if not went and (half or was[0] == "plan") else {})
+  hand.halves["askedKept"] = 0
+
+  if hand.reach("left", goal, verb=True):
+    got = "plan", hand.which(hand.goal["left"].rot)
+  elif hand.swung["left"]:
+    got = "swing", hand.swung["left"]["grip"]
+  else:
+    got = ("own", hand.own["left"]["part"]) if hand.own["left"] else ("none", None)
+  assert got == now
+  assert _counts(hand) == ({"kept" if other == "plan" else "turnBackRefused": 1} if half
+                           else {} if was == now
+                           else {"swapRefused" if was[0] == "plan" else "reasonKept": 1})
+
+
+def test_a_kept_grips_way_that_is_not_clear_is_counted(hand):
+  """...where the grip asked would have been judged next."""
+  _picked(hand)
+  hand.plans, hand.way_out = {"asked", "half"}, lambda side, q, *a, **kw: None
+  assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is False
+  assert _counts(hand) == {"picked": 1, "askedKept": 1}
+  # ...and a hand with nothing kept, whose way is not clear either, changed none
+  hand.half["left"] = False
+  assert hand.clear_way("left", HandGoal(AT.copy(), ASKED, 1.0)) is False
+  assert _counts(hand) == {"picked": 1, "askedKept": 1}
+
+
+@pytest.mark.parametrize("other, counted", [("swing", "reasonKept"), ("plan", "swapRefused"), ("own", None)])
+def test_a_reach_that_refuses_nothing_moves_no_hand_whose_other_grip_was_left_out(
+    hand, monkeypatch, other, counted):
+  """Asked with `refuse` off, an arm may go through its own body: never where
+  the rule refused its other grip -- by the swing that grip would have met no
+  arm moved without the rule either. Where the rule left nothing out, it goes."""
+  hand.seen, hand._trunk_view = np.zeros((1, 3)), lambda: (None, None)
+  hand.grippers["left"].holding, hand.phase["left"] = True, "hold"
+  q = np.zeros(len(hm.ARM))
+
+  def plan(side, goal, sm, own=None, swing=None, **kw):
+    if hand.which(goal.rot) == "half" and other == "plan":
+      return (0.0, 0.0, 0.0), q, q, 0.0
+    if hand.which(goal.rot) == "half" and other == "swing":
+      swing["met"] = {"m": 0.01}
+    else:
+      own.update(part="trunk", m=0.0, plan=((0.0, 0.0, 0.0), q, q, 0.0))
+    return None
+  monkeypatch.setattr(rc, "plan", plan)
+  before = hand.goal["left"]
+  went = hand.reach("left", HandGoal(AT.copy(), ASKED, 1.0), refuse=False, verb=True)
+  assert went == (counted is None) == (hand.goal["left"] is not before)
+  assert hand.phase["left"] == ("move" if went else "hold")
+  assert hand.own["left"] == {"part": "trunk", "m": 0.0}
+  assert _counts(hand) == ({counted: 1} if counted else {})
+
+
+@pytest.mark.parametrize("refuse", [True, False])
+def test_a_procedures_reach_is_never_asked_with_refuse_off(refuse):
+  """The body's reach waits out another robot and then goes the way that
+  comes least near it, `refuse` off: the loop's own alone, never a verb's,
+  which is refused at once -- so no hand of a procedure's meets the case above."""
+  from types import SimpleNamespace as NS
+
+  from pluggybot.humanoid import body as hb
+  asked = []
+
+  def _reached(side, goal, postures, follows, words, refuse=True, verb=False):
+    asked.append((refuse, verb))
+    body._why[side] = "kept off"
+    return False
+
+  def nothing():
+    return
+    yield
+
+  def waits(clear, sides, move):
+    return "clear" if clear() else "waited"
+    yield
+  body = NS(_why={}, _halted=set(), _kept={}, stance=np.zeros(3), to_stance=np.asarray,
+            _reached=_reached, mission=NS(to_stand_routine=nothing, arm_wait_routine=waits))
+  assert not list(hb.HumanoidBody.reach_routine(body, "left", AT, ASKED, refuse=refuse))
+  assert asked == ([(True, True)] if refuse else [(True, False), (False, False)])
 
 
 @pytest.mark.parametrize("kept", [False, True])
@@ -199,9 +332,11 @@ def test_what_a_reach_would_do_is_asked_as_the_reach_goes(hand, kept):
   for plans, goes in (({mine}, True), ({other}, False), ({mine, other}, True), (set(), False)):
     hand.plans = plans
     assert (hand.clear_way("left", goal) is True) == goes == rc.Reach.plans(hand, "left", goal)
-    assert hand.half["left"] == kept and "swapRefused" not in _counts(hand), "a query counts nothing"
+    # ...counted apart from what a reach refuses, twice where neither goes
+    assert hand.half["left"] == kept and "swapRefused" not in _counts(hand)
+    assert hand.halves["askedKept"] == (2 if not goes and (kept or other in plans) else 0)
     assert (_reach(hand, *plans) is not None) == goes
-    hand.halves["swapRefused"] = 0
+    hand.halves["swapRefused"] = hand.halves["askedKept"] = 0
 
 
 def test_the_refusal_a_holding_hand_hears_is_one_it_could_always_hear(hand, monkeypatch):
