@@ -303,6 +303,7 @@ class _Out(_Homing):
     super().__init__(0, grippers, log, at)
     self.phase = {s: "hold" if s in out else "rest" for s in hm.SIDES}
     self.lifts, self.report = dict(lifts or {}), {s: None for s in hm.SIDES}
+    self.raised = {s: False for s in hm.SIDES}   # ...and nothing raised before it (#837)
 
   def out(self, side) -> bool:
     return self.phase[side] == "hold"

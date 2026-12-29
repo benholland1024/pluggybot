@@ -465,7 +465,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   away -- ⚠ its own reading of the hand's rise (`went`) at 2 cm, its gripper
   still held, whatever word ended the lift (#806, `_came_away`: on the word
   alone, four cups risen 6.8-7.1 cm were let go at the 3 s bound), never
-  `moved` (a door's lever moved 2.6 cm, rising 0.8); held fast, a drawer's
+  `moved` (a door's lever moved 2.6 cm, rising 0.8) -- ⚠ or, its gripper
+  still held, one a procedure's own pull straight up had raised 2 cm since the
+  gripper shut (`Reach.raised`, gone at any pull of its held fast) whose
+  lift, not itself "held fast", ended with under 16 N on the hand in all
+  (`Reach.pushed`, the force's size, never its upward part: a chest's lid hangs
+  sideways on it; #837: a product whose arm found no way up fell), ⚠ never on
+  either alone; held fast, a drawer's
   handle or a door's lever is let go as an empty hand is
   (carried unasked, a drawer came out 19 cm with the arm; let go where the
   arm's force passed 30 N, the robot fell). Then its gripper as it is, out

@@ -564,6 +564,7 @@ class _Lifting(hmis.HumanoidMission):
         self.phase = {"left": "hold", "right": "rest"}
         self.report = {"left": None, "right": None}
         self.grippers = {"left": Gripper(), "right": Gripper()}
+        self.raised = {"left": False, "right": False}
 
       def out(self, side) -> bool:
         return self.phase[side] == "hold"
@@ -638,6 +639,179 @@ def test_a_lift_stopped_at_its_bound_is_kept_where_it_rose_its_distance(went, ke
   m = _Lifting({"went": went, "dz": went, "moved": went}, True, ends=False)
   assert _kept({}, mission=m) is kept
   assert m.stopped == [("left", "out of time")] and m.data.time >= hmis.CARRY_LIFT_S
+
+
+class _Hold:
+  """A hand that has shut on something, by the reach's own bookkeeping on no
+  world (`_bare_reach`), its pulls ended and its lift's push read as a test
+  says; `carried` asks the walk's own rule (`_came_away`)."""
+
+  def __init__(self):
+    from test_hands import _bare_reach, _out_hand
+    self.r = r = _bare_reach()
+    self.at, self.t = np.array([0.35, 0.2, 0.9]), 0.0
+    _out_hand(r, self.at, np.eye(3))
+    r.phase["left"] = "hold"
+    r.grip_now = lambda side: (self.at.copy(), np.eye(3))
+    r.path_for = lambda *a, **kw: None
+    r.grippers["left"].holding = True
+    self.stands()
+
+  def stands(self, rise=0.0, held=True):
+    """The hand `rise` m higher, its gripper reading held or not, one step on."""
+    self.at = self.at + np.array([0.0, 0.0, rise])
+    self.r.grippers["left"].holding = held
+    self.r.sensed_grip = {"left": self.at.copy(), "right": None}
+    self.r._grips_held()
+
+  def pull(self, rise, why="distance", way=(0.0, 0.0, 1.0), force=20.0, verb=True, along=0.0):
+    """A pull that raised the hand `rise` m, having gone `along` m ahead."""
+    assert self.r.pull("left", way, force, 0.06, verb=verb, give=verb)
+    assert self.r.pushed("left") is None    # ...and an earlier pull's push gone
+    self.at = self.at + np.array([along, 0.0, rise])
+    self.r._end("left", why, self.at, np.eye(3))
+    self.stands()
+
+  def carried(self, push=2.5, why="out of reach", rise=0.002, closed=True, ticks=None):
+    """The walk's lift, ended short on `why`, `push` N on the hand at its end."""
+    assert self.r.pull("left", (0.0, 0.0, 1.0), hmis.CARRY_LIFT_N, hmis.CARRY_LIFT_M, give=False)
+    n = self.r._mean_ticks() if ticks is None else ticks
+    self.r._pushes["left"] = [push] * (n - 1) + [push if closed else None]
+    self.at = self.at + np.array([0.0, 0.0, rise])
+    self.r._end("left", why, self.at, np.eye(3))
+    m = _Lifting({}, True)
+    m.lifts_kept, m.reach = [], self.r
+    came = m._came_away("left")
+    assert len(m.lifts_kept) == int(came)      # ...each act marked, for the row
+    if came:
+      assert m.lifts_kept[0] == {"t": 0.0, "hand": "left", "pushN": push, "why": why, "went": rise}
+    return came
+
+
+def test_a_free_thing_a_pull_had_raised_is_carried_though_the_walks_lift_finds_no_way_up():
+  """The lift before a walk opened a hand holding a free product where its
+  arm found no way up from where it stood: 5 of 438 lifts of the checkout
+  batch, all five products lost (loop-1228, C113; SimNotes, "A lift that
+  finds no way up"). Raised by the program's own pull since the gripper shut,
+  1.9-3.5 N on its hand at the lift's end, it is carried."""
+  h = _Hold()
+  h.pull(0.05)
+  assert h.carried()
+  h.r._pushes["left"] = [2.5] * h.r._mean_ticks()
+  h.pull(0.0)
+  h = _Hold()
+  h.pull(0.03, why="out of reach")             # ...whatever ended the pull, but held fast
+  assert h.carried(why="out of time")
+
+
+def test_a_handle_that_holds_the_hand_back_is_let_go_whatever_rose_before():
+  """...the force: a drawer's handle or a door's lever read 17.1-19.8 N up at
+  the lift's end in 50 lifts. A bar of 16 N (`FAST_SHARE` of the lift's 20),
+  and none read where the body's balance did not close, or for too short."""
+  # ...nor a lift whose own word is
+  # "held fast", whatever its push read (its command pinned at its lead)
+  for kw in ({"push": 17.1}, {"push": 16.0}, {"closed": False}, {"ticks": 2},
+             {"push": 12.0, "why": "held fast"}):
+    h = _Hold()
+    h.pull(0.05)
+    assert not h.carried(**kw), kw
+
+
+@pytest.mark.parametrize("before", [
+  lambda h: None,
+  # ...a lever that rose with the door as it was pulled open (2.5 cm, door 0)
+  lambda h: h.pull(0.025, way=(-1.0, 0.0, 0.0), along=-0.2),
+  # ...let up from held down: 3 cm of its own way back, over no height it shut at
+  lambda h: (h.pull(-0.03, way=(0.0, 0.0, -1.0)), h.pull(0.03)),
+  # ...raised, that pull then held fast: also one that takes back an earlier rise
+  lambda h: h.pull(0.03, why="held fast"),
+  lambda h: (h.pull(0.05), h.pull(0.0, why="held fast")),
+  # ...one held fast a sideways way takes it back too, and one a harder way up
+  lambda h: (h.pull(0.05), h.pull(0.0, why="held fast", way=(-1.0, 0.0, 0.0))),
+  lambda h: (h.pull(0.05), h.pull(0.0, why="held fast", force=30.0)),
+  # ...a pull 30 degrees off upright: a lid's knob and a lever go that way too
+  lambda h: h.pull(0.05, way=(-0.5, 0.0, 0.75 ** 0.5)),
+  # ...a pull harder than the lift's own, and one short of its distance
+  lambda h: h.pull(0.05, force=30.0),
+  lambda h: h.pull(0.015),
+  lambda h: (h.stands(rise=0.05), h.pull(0.005)),
+  # ...a hand moved up with no pull, and a lift of a walk's before
+  lambda h: h.stands(rise=0.05),
+  lambda h: h.pull(0.05, verb=False),
+], ids=["never raised", "a lever pulled with its door", "a lever let up", "held fast",
+        "raised, then held fast", "raised, then held fast sideways", "raised, then held fast at 30 N",
+        "30 degrees off upright", "30 N", "1.5 cm", "moved, then pulled 0.5 cm", "moved, not pulled", "a walk's own lift"])
+def test_a_hand_no_pull_has_raised_is_let_go_though_nothing_pushed_back(before):
+  """...the rise: a lift that finds no way up at all never pushes on a fixed
+  handle either (forced on drawer 0, door 0 and door 1, the force alone
+  carried all three and failed them)."""
+  h = _Hold()
+  before(h)
+  assert not h.carried()
+
+
+def test_a_grip_lost_forgets_what_it_had_raised():
+  """...for one step: what it holds then is another thing, or a handle."""
+  h = _Hold()
+  h.pull(0.05)
+  h.stands(held=False)
+  assert h.r.shut_at["left"] is None and not h.r.raised["left"]
+  h.stands()
+  assert h.r.shut_at["left"] == pytest.approx(h.at[2])
+  assert not h.carried()
+
+
+def test_the_reach_reads_each_grip_every_step_and_a_pulls_push_every_command(monkeypatch):
+  """...the wiring, on the robot's own reach. The force's SIZE is read: a
+  chest's lid raised by its knob hung on the hand with 17.3 N, 0.2-0.7 N of it
+  up, and by that part alone was carried (loop-1228, C116)."""
+  body = body_for(*_floor())
+  try:
+    r = body.mission.reach
+    r.step()
+    assert r.shut_at == {"left": None, "right": None}
+    monkeypatch.setattr(r.grippers["left"], "held", lambda: True)
+    r.step()
+    assert r.shut_at["left"] == pytest.approx(float(r.sensed_grip["left"][2]))
+    r.phase["left"], r.pulls["left"] = "carry", {"pull": {}}
+    monkeypatch.setattr(r, "_pulled", lambda side, dt, h, rot: 1.0)
+    monkeypatch.setattr(r, "_feel", lambda: None)
+    # ...17 N across the hand, none of it up
+    r.force, dt = {"left": np.array([8.0, -15.0, 0.0]), "right": np.zeros(3)}, r.every * r.m.opt.timestep
+    n = round(rc.MEAN_S / dt)
+    r.closed = {"left": False, "right": False}
+    r._update(dt)
+    r.closed = {"left": True, "right": False}
+    for _ in range(n - 1):
+      r._update(dt)
+    assert r.pushed("left") is None           # ...one command unclosed in its last 0.1 s
+    r._update(dt)
+    assert r.pushed("left") == pytest.approx(17.0)
+    assert len(r._pushes["left"]) == n
+    # ...then the other way: the sizes' mean, never cancelled
+    r.force = {"left": -(17.0 + n) / 17.0 * np.array([8.0, -15.0, 0.0]), "right": np.zeros(3)}
+    r._update(dt)
+    assert r.pushed("left") == pytest.approx(18.0)    # ...the mean, never the last one read
+  finally:
+    body.close()
+
+
+def test_what_a_pull_raised_rides_a_restart_and_an_older_save_says_nothing_came_away():
+  a, b, c = (body_for(*_floor()) for _ in range(3))
+  try:
+    ra = a.mission.reach
+    ra.shut_at["left"], ra.raised["left"] = 0.91, True
+    b.mission.reach.restore_kept(ra.kept_state())
+    assert b.mission.reach.shut_at == {"left": 0.91, "right": None}
+    assert b.mission.reach.raised == {"left": True, "right": False}
+    state = ra.kept_state()
+    for k in ("shut_at", "raised"):
+      del state["reach"][k]
+    c.mission.reach.restore_kept(state)
+    assert c.mission.reach.shut_at["left"] is None and not c.mission.reach.raised["left"]
+  finally:
+    for x in (a, b, c):
+      x.close()
 
 
 def test_a_walk_carries_a_hand_whose_lift_rose_its_distance_on_another_word(monkeypatch):

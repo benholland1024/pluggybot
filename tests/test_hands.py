@@ -614,6 +614,9 @@ def _bare_reach():
   # ...nor a grip its senses have placed: what an arm reads tips the body
   # nowhere (`_tipping`, which a loaded carry reads: #782)
   r.sensed_grip = {s: None for s in hm.SIDES}
+  # ...nor a grip begun, nor what it holds raised, nor a pull's push read (#837)
+  r.shut_at, r.raised = {s: None for s in hm.SIDES}, {s: False for s in hm.SIDES}
+  r._pushes, r.every, r.m = {s: [] for s in hm.SIDES}, 10, NS(opt=NS(timestep=0.002))
   r.homes, r._planner = {s: [] for s in hm.SIDES}, None
   r.outs = {s: [] for s in hm.SIDES}
   # ...and no other robot's body for its ways to keep off (#678)

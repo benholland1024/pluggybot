@@ -1432,6 +1432,10 @@ class HumanoidBody(Body):
   def arm_held(self, side) -> bool:
     return self.reach.held(side)
 
+  @property
+  def lifts_kept(self) -> list[dict]:
+    return [dict(k) for k in self.mission.lifts_kept]
+
   def stop_hand(self, side) -> bool:
     # ⚠ only a hand of the standing body's: waiting out a get-up, the reach a
     # fall let go of still says its hand moves, and stopping that used up a

@@ -52,7 +52,8 @@ from pluggybot.humanoid.odometry import PlantedRun, StanceOdometry
 from pluggybot.humanoid.places import HumanoidPlaces
 from pluggybot.humanoid.policy import (HEIGHT_RANGE, HEIGHT_RATE, PITCH_RANGE, PITCH_RATE,
                                        StandDriver, StandPolicy)
-from pluggybot.humanoid.reach import AT_EASE, NOT_OUT, Reach
+from pluggybot.humanoid.reach import (AT_EASE, CARRY_LIFT_M, CARRY_LIFT_N, FAST_SHARE, NOT_OUT,
+                                      Reach)
 from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
@@ -390,17 +391,8 @@ HELD_DEPTH_M = 0.12
 #: its two flights the same to the bit). ⚠ ANY GRIP THAT READS HELD, a handle
 #: held fast too: until its lift the robot cannot tell a piece from a handle.
 HELD_LOW_M = 0.20
-#: A CARRY BEGINS WITH A LIFT, AND WHAT DOES NOT COME AWAY IS LET GO (#682;
-#: `to_walk_routine`): a hand that holds is first pulled this far straight up,
-#: m, with at most this much, N -- the most the standing body holds at a hand
-#: (`procedure.steps.PULL_MOST_N`) -- holding its line and turn; only one whose
-#: lift went its distance is carried, and one held fast (a drawer's handle, a
-#: door's lever, flown) or whose grip was lost is let go and comes home,
-#: #669's way. ⚠ Pulled on unasked, a drawer's handle held came out 19 cm with
-#: the arm; and an arm stopped on its way by the force it read and let go
-#: there fell with the drawer's spring.
-CARRY_LIFT_M, CARRY_LIFT_N = 0.02, 20.0
-#: ...and waited on this long at most, s, then ended where the hand is, come
+#: A carry's first lift (`reach.CARRY_LIFT_M`) is waited on this long at most,
+#: s, then ended where the hand is, come
 #: away only where it rose its distance (`_came_away`): 2 cm at the hand's
 #: 0.06 m/s is a third of a second, and a hold that gives slowly would hold
 #: every walk for good (#668's class).
@@ -1258,6 +1250,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.legs = "stand"
     #: Falls the get-up policy has taken over.
     self.falls = 0
+    #: Each hand a walk carried though its lift fell short, newest last
+    #: (`_came_away`'s last clause): a flight's row says them, no robot reads
+    #: them.
+    self.lifts_kept: list[dict] = []
     #: When its dock last put its plug in, sim s by its own clock (#703's
     #: option 2, `HumanoidBody.plugged_s`), or None where it does not know.
     self.plugged_t: float | None = None
@@ -1843,10 +1839,30 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     bar that rose 6.8-7.1 cm were let go at that bound and fell. ⚠ THE RISE,
     NEVER `moved`, which counts the hand's drift across its line: a door's
     lever lifted with the door open moved 2.6 cm, rose 0.8 and ran to the
-    bound."""
+    bound. ⚠ OR IT HAD COME AWAY BEFORE, AND NOTHING HELD IT BACK NOW (#837;
+    SimNotes, "A lift that finds no way up"): its gripper still held, a
+    procedure's own pull had raised it since the gripper shut
+    (`Reach.raised`), and the lift, not itself ended "held fast", ended with
+    less force on the hand than one held fast reads (`Reach.pushed`). ⚠ EACH
+    ALONE IS WRONG: a lift with no way up never pushes on a handle either; a
+    lever let up from held down rises its 2 cm. ⚠ THE WHOLE FORCE, NEVER ITS
+    UPWARD PART: a chest's lid raised by its knob hung on the hand with 17.3
+    N, 0.2-0.7 of it up. Each such hand is marked (`lifts_kept`)."""
     rep = self.reach.report[side] or {}
-    return rep.get("why") == "distance" or (
-      float(rep.get("went") or 0.0) >= CARRY_LIFT_M and self.reach.grippers[side].held())
+    if rep.get("why") == "distance":
+      return True
+    if not self.reach.grippers[side].held():
+      return False
+    if float(rep.get("went") or 0.0) >= CARRY_LIFT_M:
+      return True
+    if rep.get("why") == "held fast":
+      return False
+    push = self.reach.pushed(side) if self.reach.raised[side] else None
+    if push is None or push >= FAST_SHARE * CARRY_LIFT_N:
+      return False
+    self.lifts_kept.append({"t": round(float(self.data.time), 3), "hand": side,
+                            "pushN": round(push, 2), "why": rep.get("why"), "went": rep.get("went")})
+    return True
 
   def _arms_wait_routine(self, sides=hm.SIDES, nav: bool = True):
     """The loop's own move home for `sides`' arms that are out -- a walk's

@@ -992,6 +992,15 @@ class Body(abc.ABC):
     home again. A walk goes with it as it is held and says so
     (`steps._carried`'s `armHeld`)."""
 
+  @property
+  def lifts_kept(self) -> list[dict]:
+    """Each hand a walk carried though its first lift fell short, because a
+    pull had raised what it holds before (#837; `HumanoidMission._came_away`):
+    `t`, `hand`, the size of the force on it at the lift's end (`pushN`), the
+    lift's word (`why`) and rise (`went`). For a flight's row (`liftsKept`); no robot
+    is told it. None, on a body with no lift."""
+    return []
+
   @abc.abstractmethod
   def stop_hand(self, side: str) -> bool:
     """A hand's move stopped now and held where it is, as its own stops
