@@ -927,8 +927,8 @@ class Body(abc.ABC):
     the body truly stood), "caught" (on its way out, what its arm read
     would have tipped the body toward the hand) or "pressed" (on its way out
     from a hand a push stopped, what its arm read as it dragged on what it
-    pushed would have tipped the body away from the hand, #821) -- else
-    None."""
+    pushed would have tipped the body away from the hand, #821; or, a hand
+    that held something, on whatever it met, #837) -- else None."""
 
   @abc.abstractmethod
   def hand_swung(self, side: str) -> dict | None:

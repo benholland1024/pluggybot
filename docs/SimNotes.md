@@ -18922,3 +18922,51 @@ the product, and the hand let it fall; all five tries were lost.
   as well.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
+
+## A full hand's way out that presses on what it meets (issue #837)
+
+**What happened, one flight** (the table cleared from the hall, draw 32405, the
+camera robot at 8008f1b7). With a plate in its left hand the robot reached for a
+place past the tray's near side wall. The body bowed 0.16 m while the arm swung
+out to the left and the hand came down from 0.82 to 0.76 m, and one jaw's pad
+met that wall. The arm drove on along its joints. The body stood
+0.10 m inside its soles before; 0.7 s later it stood at their edge, and it went
+over backward and to the right.
+
+**Why nothing stopped it.** The swing check (#747) judges the arm's own parts,
+not the plate, and passed the plan with the gripper at 0 mm from the table's
+top. #708's catch reads a tip TOWARD the hand; this one tips away. #821's reads
+a tip away, but only from a hand a push had stopped before.
+
+**The rule** (`Reach._full_out`): a way out of a hand that HOLDS something, by
+its gripper's own reading, stops once its arm's reading has tipped the body away
+from the hand, or back, past `HOME_TIP_NM` (15 N m) for `FULL_TIP_S` (0.1 s)
+running; a reading back under the line, or a gripper that reads empty, begins
+the count again. It stops as #821's does (`_struck`, "pressed"), with #821's
+sentence.
+
+**What was tried from the same instant**, a copy of the running flight stood
+1.4 s before the jaw met the wall and flown on with one thing changed:
+- the trunk alone stopped while the hand presses: falls;
+- #821's stop opened to any full hand (0.2 s, the drivers 0.2 rad behind): stops
+  0.5 s later and falls in the next pull;
+- the swing check stricter for a full hand: another posture at each setting, no
+  fall at 1 and 2 cm, a fall at 3 and at 5. The robot's model of itself holds no
+  plate;
+- the arm stopped, at 15 N m for 0.05, 0.1, 0.15, 0.2 and 0.3 s, and at 25 and
+  35 N m for 0.1 s: no fall in any. The least room left inside the soles in the
+  2 s after the stop, as the robot reads itself: 0.075, 0.071, 0.064, 0.055 and
+  0.031 m, and 0.067 and 0.057 m. ⚠ Three of the seven (0.2 s, 0.3 s, 35 N m)
+  were cut standing 7-10 s after the stop, never flown to the job's end.
+
+⚠ It saves the fall, not the job: the procedure goes on from where the hand
+stopped. ⚠ NEVER AN EMPTY HAND: a door's way out drags an open jaw over the
+door's top, and stopped there fewer doors passed (#708). A charge's reaches go
+out with the jaws open, so it touches none. ⚠ A hand stopped so is not marked as
+one a push stopped (`push_stopped`): the withdraw after it backs out unwatched,
+as before.
+
+**What it costs is on every row** (`fullOuts`: `Body.full_outs`): the ways out
+of a full hand, the most one the rule did not stop read, N m, and each stop's
+time, hand, reading and room. The marks read what the loop has read that tick,
+and draw no noise.

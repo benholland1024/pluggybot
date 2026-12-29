@@ -195,6 +195,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (16 N m, 0.08 rad behind) was held and its pass lost. ⚠ Never gated on the
   posture: the falls dragged with the body 0.21-0.30 rad off the posture it was
   asked, and #708's posture clause holds a catch at most 0.03 s (`OUT_TIP_S`).
+- ⚠ A way out (`move`) of a hand that HOLDS something, by its gripper's reading,
+  is stopped so too, "pressed", once its arm's reading tips the body away from
+  the hand, or back, past `HOME_TIP_NM` for `FULL_TIP_S` (0.1 s) running,
+  whatever its drivers' lag and wherever it began (#837, `Reach._full_out`; "A
+  full hand's way out that presses on what it meets"): a jaw on a tray's wall
+  tipped the robot over in 1 s, and #821's 0.2 s with the lag came too late.
+  ⚠ Never an empty hand (a door's way out drags an open jaw over its top). Rows
+  count every full hand's way out (`fullOuts`), a record that decides nothing.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the
