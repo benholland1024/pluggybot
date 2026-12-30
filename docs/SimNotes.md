@@ -1530,13 +1530,14 @@ depth camera's holds about 4.
   on the straight line between. Nothing is dropped. And an open edge its walk
   has reached is PASSED: no look round there, the next pick made from it.
 - **An edge that led on to nothing new is looked round from after all**, before
-  the robot goes back over its own floor. The first find flown in the house with
-  the rule (tag 40 from the hall) passed two edges in the living room, had no
-  room unseen and no way on left, and walked 35 s back to the kitchen: 272 s to
-  the tree before's 238. The signs that then told it where the one it sought
-  hangs were read in its first turn, where it had stood. On paper it acts in 6
-  searches of 520, all in the house: one found that was not, four 17 to 23 s
-  later (the paper reads no sign but the one sought, so not that gain).
+  the robot goes back over its own floor. The first find flown in the house
+  with the rule (tag 40 from the hall) passed two edges in the living room, had
+  no room unseen and no way on left, and walked 35 s back to the kitchen: 272 s
+  to the tree before's 238. The signs that then told it where the one it sought
+  hangs were read in its first turn, where it had stood; the same find with the
+  look round took 219 s (one flight, of the key it was made for). On paper it
+  acts in 6 searches of 520, all in the house: one found that was not, four 17
+  to 23 s later (the paper reads no sign but the one sought, so not that gain).
 - **The halves need each other.** With the points alone waiting the robot went
   to the open edges of the same two rooms (a real flight 34 s slower than the
   tree before). With the edges waiting too but looked round from, each edge
