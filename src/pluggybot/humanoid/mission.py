@@ -1751,9 +1751,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     so does one they read under `FACE_WALK_LEAST_M`. ⚠ What its heading has
     changed as it stood since the last of them came to rest is taken off what
     they turned it, down to nothing, and never added: a step's soles twist back
-    as it stands, but standing alone turns them too, up to 0.3 rad a minute. ⚠
-    By where that stand has left it, never tick by tick: only ever taken off,
-    the reading's noise alone wears 0.3 rad to nothing in 15 s."""
+    as it stands, but so does the whole robot after the ended turn itself,
+    nothing asked of it: up to 0.35 rad in the first minute and then no further,
+    0.41 with a hand held. ⚠ By where that stand has left it, never tick by
+    tick: only ever taken off, the reading's noise alone wears 0.3 rad to
+    nothing in 15 s."""
     ended = self._ended_turn
     x, y, turn = ended["gone"]
     if ended["rest"] is not None:

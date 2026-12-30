@@ -17148,11 +17148,13 @@ on the camera robot):
   floor it went 4.1 to 6.6 cm from where it began, the feet's middle 0.7 cm at
   most. Bows and corrections of the belief drop out with it.
 - ⚠ But what the stance twists back as it stands after a walk comes off what the
-  walks turned it, down to nothing: two turning steps of 0.3 rad stood at 0.12
-  and 0.21 a minute later, the legs within 0.02. Never added, or a robot that
-  only waits is free in a few minutes. And by where that stand has left it, never
-  tick by tick: only ever taken off, the noise of the reading wore the same two
-  to nothing in 15 s.
+  walks turned it, down to nothing: of three turning steps of 0.3 rad two stood
+  at 0.12 and 0.21 a minute later, the legs within 0.02, the third at 0.30. Never
+  added: after the ended turn itself the whole robot turns back too, with nothing
+  asked of it (hands free 0.10 to 0.35 rad in the first minute and no further by
+  300 s; with a hand held by a spring up to 0.41), and that is no way a program
+  took it. And by where that stand has left it, never tick by tick: only ever
+  taken off, the noise of the reading wore the same two to nothing in 15 s.
 - ⚠ A walk that only turned on the spot counts by its heading alone: the legs
   read up to 7.8 cm there that the feet did not go, and the turn itself within
   0.007 rad. On 120 steps (ahead, back, to each side, turning), half of them after
@@ -17169,7 +17171,8 @@ on the camera robot):
   stance 0.46 to 0.53 rad round.
 - ⚠ What stays wrong: steps each read over 1 cm still add up past the truth
   (after eight of 4 cm back, a hand held, one count read 4.6 cm with the feet 1.9
-  cm away). A sidestep to the left is read short: 3 cm asked up to eight times,
+  cm away; asked on, two such runs of four were begun again, at the ninth and the
+  eleventh, 2.1 and 2.3 cm away). A sidestep to the left is read short: 3 cm asked up to eight times,
   the hands free, freed the turn at the second in two runs of four, at the seventh
   in one, the feet 16 cm away, and not at all in one, 23 cm away; with a hand held
   eight of 3 or 4 cm never did, 3.7 to 6.6 cm away. A step that turns and walks

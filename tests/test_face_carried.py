@@ -472,6 +472,22 @@ def test_what_a_stance_twists_back_as_it_stands_comes_off_what_its_walks_turned_
   assert m._ended_turn["gone"][2] == pytest.approx(0.45 * way)
 
 
+@pytest.mark.parametrize("planted", [True, False])
+def test_a_turning_steps_twist_back_comes_off_its_turn(planted):
+  """...a walk that only turned on the spot, read at its rest or, its soles
+  never planted, at the settle's bound."""
+  m, _ = _ended()
+  _stands(m)
+  _walks(m, (0.0, 0.0, 0.3), on_the_spot=True, rest=planted)
+  if not planted:
+    m.data.time += SETTLE_S + SETTLE_MORE_S + DT
+    _tick(m, False)
+  assert m._ended_turn["gone"] == pytest.approx((0.0, 0.0, 0.3))
+  m.legs = "stand"
+  _stands(m, (0.0, 0.0, 0.1))
+  assert m._gone()[2] == pytest.approx(0.1)
+
+
 def test_a_stride_still_coming_to_rest_as_the_turn_ended_is_no_walk():
   m, _ = _ended()
   m.last_motion_t = m.data.time

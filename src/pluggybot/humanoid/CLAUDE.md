@@ -670,9 +670,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   plate one never reads so), the walks added as vectors: never a sum of ticks,
   one read under 1 cm no way at all (`FACE_WALK_LEAST_M`), nor the believed place
   (a bow, a scan's correction move it). ⚠ STANDING ADDS NOTHING: the legs reckon
-  the stance 4-7 cm on in a minute, its middle still, and it truly twists up to
-  0.3 rad; what it so twists BACK comes off what the walks turned it, by the
-  whole stand and never tick by tick (the reading's noise wears it to nothing).
+  the stance 2-7 cm on in a minute, its middle 1 cm at most (3 with a hand
+  held), and after a turn it truly twists back, up to 0.35 rad in the first
+  minute and then no further (0.41 with a hand held); what it so twists BACK
+  comes off what the walks turned it, by the whole stand and never tick by tick (the reading's noise wears it to nothing).
   ⚠ A turn on the spot counts by its heading alone (up to 8 cm read
   that the feet do not go); a sidestep to the left is read short, and a step that
   turns and walks counts the turn's error. ⚠ Only an arm a PROGRAM sent: the
