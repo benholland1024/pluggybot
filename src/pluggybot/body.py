@@ -1010,6 +1010,17 @@ class Body(abc.ABC):
     no robot is told it. None where the body has no such rule on."""
     return None
 
+  @property
+  def low_kept(self) -> list[dict]:
+    """With no LIDAR, each time a step's way was asked of its memory of the
+    floor with a cell by it that counted only because its low flag outlived
+    a free word (#837; `humanoid.mission.FloorMemory.outlived`): `t`, how
+    many such `cells`, and how far along its way the step was refused, m
+    (None: let go) -- `without` them, and as it was, `m`. For a flight's row
+    (`lowKept`): one with none is the flight as without the rule. No robot
+    is told it."""
+    return []
+
   @abc.abstractmethod
   def stop_hand(self, side: str) -> bool:
     """A hand's move stopped now and held where it is, as its own stops

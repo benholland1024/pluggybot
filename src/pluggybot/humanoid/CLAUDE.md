@@ -741,6 +741,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   before, and the hand tries from where the robot stands; every other step
   back is refused, a procedure's with its plug in too (a turn on the spot
   never is).
+- ⚠ WHAT THE FLOOR'S MEMORY KNOWS LOW STAYS KNOWN THROUGH A FRAME THAT READS
+  ITS CELL FREE (#837; `FloorMemory.fold`; SimNotes, "A low thing read free
+  beside itself"): a frame frees the cell 2 cm beside what it met, and one its
+  rays passed over the thing's top; met again with its head height out of the
+  picture that cell counted a minute (the clear's step toward its bin refused in
+  12 of 180 flights, all lost: in five of the six looked at, over one such cell).
+  A free word takes the flag only where that frame saw the floor BARE there: its
+  ray `LOW_MIN_Z` over the cell gone on past it, nothing met at its knees within
+  `STEP_SEEN_TOL_M`. Neither word renews it (`low_t`), a free cell's rides a save
+  too, and it moves NO WORD (`tests/test_low_kept.py`). A row says where it had a
+  part (`lowKept`, `Body.low_kept`).
 
 ## A hand's force
 

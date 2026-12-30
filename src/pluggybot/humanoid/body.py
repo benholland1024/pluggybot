@@ -164,6 +164,11 @@ STEP_NEARER_M = 0.02
 #: ...how many of the nearest it reads past, of either (a lone return is not
 #: a surface: `box._agreed`).
 STEP_NEAREST = 3
+#: How near a step's way a cell lies that a row's record counts as by it
+#: (`_by_the_way`): `STEP_LOW_M`, what its stride carries it on and how far
+#: its walk strays from its line, with room to spare -- too wide says a flight
+#: used the rule that did not, too narrow the reverse.
+BY_THE_WAY_M = 0.40
 #: A STEP ITS SCANS SAY WENT UNDER `STEP_PRESSED_SHARE` OF WHAT ITS LEGS COUNT,
 #: these at least `STEP_PRESSED_M` along its way, did not go (#718, Ben's
 #: option 1; `steps._step`; SimNotes, "A step into a wall, and the look's bow
@@ -466,7 +471,8 @@ def unseen_along(pic, origin, ux: float, uy: float, reach: float,
 
 def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, pose, corrected,
                 t: float, pelvis=(0.0, 0.0), half: float = STEP_SEEN_HALF_M,
-                own: float = STEP_OWN_M, keep: dict | None = None, now: float | None = None) -> float | None:
+                own: float = STEP_OWN_M, keep: dict | None = None, now: float | None = None,
+                plain: bool = False) -> float | None:
   """`unseen_along`'s rule over the floor its D435 saw before (#837;
   `FloorMemory`, `FLOOR_FREE_S`): its way's cells out to `walk` m (where
   its walk would stop) and `STEP_WALL_M`, short of the nearest point there
@@ -481,12 +487,13 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
   given, what the walk it judges keeps off (`_Room`): the points its memory
   met that count (`met`) and the one its way was cut at (`cut`, or None),
   on the floor plan of its believed world, and its odometry's corrections
-  as they stood (`corrected`)."""
+  as they stood (`corrected`). `plain`: what it would say were no low flag
+  to outlive a free word (`FloorMemory.outlived`), for a row's record."""
   reach = walk + STEP_WALL_M
   S, cx, cy, ask = _corridor(origin, ux, uy, reach, half, own)
   x, y, yaw = (float(v) for v in pose)
   c, s = math.cos(yaw), math.sin(yaw)
-  met = floor.met_points(t, corrected, now)
+  met = floor.met_points(t, corrected, now, plain)
   cut, at = math.inf, None
   if len(met):
     dx, dy = met[:, 0] - x, met[:, 1] - y
@@ -497,17 +504,18 @@ def seen_before(floor: FloorMemory, origin, ux: float, uy: float, walk: float, p
     keep.update(met=met, cut=None if at is None else met[at], corrected=np.array(corrected, dtype=float))
   if ask.any():
     cx, cy, S = cx[ask], cy[ask], S[ask]
-    counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected, now)
+    counts = floor.counts(np.stack([x + c * cx - s * cy, y + s * cx + c * cy], axis=1), t, corrected, now,
+                          plain)
     if not counts.all():
       return round(float(S[~counts].min()), 3)
   # ...and its pelvis, kept `STEP_LOW_M` off that point (`_Room`), goes no
   # further than that short of it
   walk = min(walk, (origin[0] - pelvis[0]) * ux + (origin[1] - pelvis[1]) * uy + cut - STEP_LOW_M)
-  return _nearer_unvouched(floor, pelvis, ux, uy, walk, pose, corrected, t, now)
+  return _nearer_unvouched(floor, pelvis, ux, uy, walk, pose, corrected, t, now, plain)
 
 
 def _nearer_unvouched(floor: FloorMemory, pelvis, ux: float, uy: float, walk: float, pose, corrected,
-                      t: float, now: float | None = None) -> float | None:
+                      t: float, now: float | None = None, plain: bool = False) -> float | None:
   """WHAT GUARDS A REMEMBERED WALK'S SWEEP (#837's review; `seen_before`):
   `_Room`'s rule (`_nearer`) over the cells within `STEP_LOW_M` of its
   pelvis's way -- from `pelvis` (its level frame, m) along `ux`, `uy` out to
@@ -531,7 +539,7 @@ def _nearer_unvouched(floor: FloorMemory, pelvis, ux: float, uy: float, walk: fl
   ps = (mid[:, 0] - px) * wx + (mid[:, 1] - py) * wy
   pl = (mid[:, 0] - px) * -wy + (mid[:, 1] - py) * wx
   near = np.hypot(ps - np.clip(ps, 0.0, walk), pl) < STEP_LOW_M
-  bad = ~floor.counts(mid[near], t, corrected, now)
+  bad = ~floor.counts(mid[near], t, corrected, now, plain)
   if not bad.any():
     return None
   ps, pl = ps[near][bad], pl[near][bad]
@@ -540,6 +548,20 @@ def _nearer_unvouched(floor: FloorMemory, pelvis, ux: float, uy: float, walk: fl
   now = d.min(axis=1)
   hit = (now < STEP_LOW_M) & (now < now[0] - STEP_NEARER_M)
   return round(float(at[np.argmax(hit)]), 3) if hit.any() else None
+
+
+def _by_the_way(cells: np.ndarray, pelvis, ux: float, uy: float, walk: float, pose) -> int:
+  """How many of the floor points `cells` (n x 2, the believed world) lie by
+  the way of a walk `seen_before` judges: within `BY_THE_WAY_M` of its
+  pelvis's, `walk` m and `STEP_WALL_M` on. All it asks and all its walk
+  keeps off (`_Room`) lies nearer: where none does, it answers and walks as
+  without them."""
+  x, y, yaw = (float(v) for v in pose)
+  c, s = math.cos(yaw), math.sin(yaw)
+  dx, dy = cells[:, 0] - x, cells[:, 1] - y
+  qx, qy = c * dx + s * dy - pelvis[0], c * dy - s * dx - pelvis[1]
+  along, side = qx * ux + qy * uy, qy * ux - qx * uy
+  return int(np.count_nonzero(np.hypot(along - np.clip(along, 0.0, walk + STEP_WALL_M), side) <= BY_THE_WAY_M))
 
 
 def _corridor(origin, ux: float, uy: float, reach: float, half: float, own: float):
@@ -1547,6 +1569,10 @@ class HumanoidBody(Body):
     self.mission.seen_floor.forget()
 
   @property
+  def low_kept(self) -> list[dict]:
+    return list(self.mission.low_kept)
+
+  @property
   def half_turns(self) -> dict[str, int]:
     return dict(self.reach.halves)
 
@@ -2248,9 +2274,14 @@ class HumanoidBody(Body):
     if any(not self.gripped(side) for side in self._step_grips):
       self.lost_grip()
     at = float(self._d.time)
-    m = seen_before(mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, walk,
-                    mi.pose, mi.odo.corrected, at if t is None else t, pelvis, keep=keep,
-                    now=at if now is None else now)
+    now, t = at if now is None else now, at if t is None else t
+    way = (mi.seen_floor, mi.head_origin() if origin is None else origin, ux, uy, walk,
+           mi.pose, mi.odo.corrected, t, pelvis)
+    m = seen_before(*way, keep=keep, now=now)
+    n = _by_the_way(mi.seen_floor.outlived(t, now), pelvis, ux, uy, walk, mi.pose)
+    if n:
+      mi.low_kept.append({"t": round(at, 2), "cells": n, "without": seen_before(*way, now=now, plain=True),
+                          "m": m})
     return None if m is None else {"by": "unseen", "m": m}
 
   def _past_look(self, walks, turn: float, remember: bool = True, now: float | None = None) -> bool:

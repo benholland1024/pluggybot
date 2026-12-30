@@ -304,6 +304,18 @@ def test_a_checks_row_carries_its_floors_share_and_only_where_the_rule_is_on(mon
   assert hc.fly("place", 0)["floorShare"] == mark
 
 
+def test_a_checks_row_says_where_a_low_things_flag_outlived_a_free_word_and_only_then(monkeypatch):
+  """...`lowKept` (#837; `Body.low_kept`): a row without it is the flight as
+  without that rule."""
+  from pluggybot.body import StubBody
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter([body.STILL]))
+  assert "lowKept" not in hc.fly("place", 0)
+  acts = [{"t": 1.0, "cells": 1, "without": 0.425, "m": None}]
+  monkeypatch.setattr(StubBody, "low_kept", acts)
+  assert hc.fly("place", 0)["lowKept"] == acts
+
+
 def test_a_check_is_judged_as_measured_and_shown_rounded():
   """Shown rounded, a number is judged as measured: a drawer 14.96 cm out
   is short of 15, though it shows as 0.150 (#525) -- and a cube under the
