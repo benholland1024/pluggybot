@@ -2749,11 +2749,11 @@ class Reach:
     again). Only while the legs' ramps are on their way on the standing policy
     -- a waist turning alone is none -- and never the stand a walk asks
     (`posture_must`). What was under way goes on without that posture: a hand
-    going in looks for another (`left`), a carry or a pull takes none (`given`),
-    and the stand of an arm on its way home is asked again once every arm is at
-    ease (`stand_home`), where a press ends it for good. ⚠ Not barred to a hand
-    still on its way out (`move`): its look may choose the same one again,
-    `LOOKS` times at most. No arm is moved and no hand opened. Told
+    at its pre-grasp looks for another (`left`), a carry or a pull takes none
+    (`given`), and the stand of an arm on its way home is asked again once every
+    arm is at ease (`stand_home`), where a press ends it for good. ⚠ Not barred
+    to a hand still on its way out (`move`): its look may choose the same one
+    again, `LOOKS` times at most. No arm is moved and no hand opened. Told
     (`on_press_stop`)."""
     going = self.standing and not self.stand.settled and not self.posture_must
     up = going and self._coming_up()

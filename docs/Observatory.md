@@ -10,6 +10,34 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### The body stops where its trunk presses an arm on something, and a hand that arrives pressing is eased (`loop-1228-trunkpress`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `58cb0ab4…`).
+
+**The change** is two rules, each with a switch of its own. *The trunk stops for
+a pressed arm* (`Reach._press_stops`, `TRUNK_PRESS_N`; SimNotes, "The trunk stops
+for a pressed arm"): while the body crouches, bows or comes up, an arm that does
+no work (at rest, on its way home, or left held) and that its own drivers read
+pushing 20 N the way the trunk goes, for 0.2 s, ends that posture where the body
+has got to. Until now the body went on, and the arm tipped it over. The stand a
+walk asks is never ended so. *A hand that arrives pressing is eased*
+(`Reach._arrived`, `ARRIVED_EASE_N`; SimNotes, "A hand that arrives pressing"): a
+`reach` whose hand arrives pushing on along its fingers past 33 N is held where
+the hand is. Until now it pressed on through the moves after it.
+
+**How it is read**: in the `fall` rows of the jobs at the restaurant's table
+(`clear_table`, the `set_table` kinds) and at the shop's shelf (`stock_shelf`
+and its far kind), where test flights had these falls. The served robots fall
+seldom, so a week says little. Two things may show where the first rule acted: a
+`reach` that stops short, out of reach from how the robot stands, where its body
+crouched deeper before; and a robot that stays bowed after an arm's way home was
+held, until its next posture. The second acts in nearly every `place_cube`, as
+the hand comes down on the cube's board, and changes nothing there: the close
+that follows eased that hand already. Nothing in the log or in the rows of the
+served world says that either rule acted; the development rows do (`pressStops`,
+`easedAtArrival`). The geometry, the maps and the pace do not move.
+
 ### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt or hello changes (the prompt
