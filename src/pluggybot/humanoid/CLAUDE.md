@@ -234,6 +234,20 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   holds comes out as it did. ⚠ From rest only: one already out, sent on and
   stopped, backs out along its fingers. `hand_eased` tells each (a row's
   `handEased`), never to a robot.
+- ⚠ A hand whose last move was a procedure's `pull`, begun closed on something and
+  giving across its way (`Reach.gave`: `verb and gripped and give`), goes home
+  elbow first (`_elbow_way`: to `TUCK_ELBOW` where the arm stands, then the side
+  way; "A hand that let go of a lid goes home elbow first"): straight and the side
+  way both begin by carrying the open hand on, and at a shut lid that went
+  through its handle and threw it open (6 of 80 flights, up to 6 rad/s). Its
+  `APPROACH_M` back along its fingers comes first, as ever. ⚠ Not with none of
+  the arm ahead (a drawer pulled close, #560), nor to a carry pose, nor for a
+  plan's question (`_returns`: the reach it asks for takes the mark). ⚠ Never
+  handed to `_turning_home`, which picks between straight and the side way (one it
+  has no name for raises). Another robot by is asked of it first, of the other
+  ways after it. Taken by every other call that sends the arm (`_sent`: what is
+  put down goes home as it did) and as its way home is chosen (`_go_home`); kept
+  through its line out and a restart. `hand_eased`'s `elbow` tells each.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the

@@ -1627,6 +1627,17 @@ def _tucked_way(side: str, q0, q1) -> list[np.ndarray]:
   return [a, b, np.asarray(q1, dtype=float).copy()]
 
 
+def _elbow_way(side: str, q0, q1) -> list[np.ndarray]:
+  """The way home, from `q0` to `q1` in joint space, of a hand that let go of
+  what it pulled (`Reach.gave`): its elbow bent to `TUCK_ELBOW` where the arm
+  stands (bent further already, as it is), which draws the hand back toward its
+  shoulder, then the side way (`_side_way`) from there."""
+  e = hm.ARM.index("elbow")
+  a = np.asarray(q0, dtype=float).copy()
+  a[e] = max(float(a[e]), TUCK_ELBOW)
+  return [a, *_side_way(side, a, q1)]
+
+
 def _aside(side: str, q0, q1, out: bool) -> list[np.ndarray]:
   """The side way from `q0` to `q1`: home's (`_side_way`), or going `out`
   that walked back."""
@@ -2052,6 +2063,14 @@ class Reach:
     #: other call that sends the arm takes it (`_sent`), and so does its
     #: gripper once it holds something (`_update`).
     self.lineless = {s: False for s in hm.SIDES}
+    #: ...and whether each hand's last move was a procedure's pull, begun with
+    #: its gripper closed on something, in which the hand gave across its way
+    #: (`pull`'s `give`: how a lid, a door or a drawer is moved). Let go of that,
+    #: it goes home elbow first (`_judged`, `_elbow_way`). Set as the pull is
+    #: sent; taken by every call that sends the arm elsewhere (`_sent`) -- its
+    #: line out on its way home leaves it (`retreat`) -- and as that way home is
+    #: chosen (`_go_home`).
+    self.gave = {s: False for s in hm.SIDES}
     #: How long each hand's command has been at its place with the hand far
     #: off it (`FAR_M`), s; None where no procedure's reach is on its way in.
     self.far_for: dict[str, float | None] = {s: None for s in hm.SIDES}
@@ -2256,8 +2275,9 @@ class Reach:
     self.on_draw = None
     #: Where a rule of the body's spared what a hand had met or holds, by kind,
     #: for a flight's row (`Body.hand_eased`): `home`, each way home a hand
-    #: caught on its way out went from where it was (`retreat`), as [sim s,
-    #: side]. Evidence, read by nothing that steers.
+    #: caught on its way out went from where it was (`retreat`), and `elbow`,
+    #: each that a hand that let go of what it pulled went elbow first
+    #: (`_go_home`), as [sim s, side]. Evidence, read by nothing that steers.
     self.hand_eased: dict[str, list] = {}
 
   # ---- what a caller asks ----
@@ -3074,13 +3094,15 @@ class Reach:
     way out or a back-out from one still under way (#821's review 3: its
     routine's patience out, the arm still going, the hand maybe not off what
     it pushed), or not (`from_push`), its count from nothing. Whether a touch
-    ended its last move (`touched`) is let go too, but on its way `home`."""
+    ended its last move (`touched`), and whether that was a pull whose hand
+    gave (`gave`), are let go too, but on its way `home`."""
     going = self.from_push[side] and self.phase[side] in ("move", "retreat")
     self.from_push[side] = watched and (self.push_stopped[side] or going)
     self.push_stopped[side], self._drag[side] = False, 0.0
     self.lineless[side] = False
     self._full[side] = 0.0
     self.touched[side] = home and self.touched[side]
+    self.gave[side] = home and self.gave[side]
     outs = self.full_outs
     outs["mostNm"] = max(outs["mostNm"], outs["now"][side] or 0.0)
     outs["now"][side] = None
@@ -3568,6 +3590,7 @@ class Reach:
     self._far_said(side, "start", posture)
     self._pull_sizes[side] = []
     self._sent(side)
+    self.gave[side] = bool(verb and gripped and give)
     self.report[side] = None
     self.phase[side] = "carry"
     return True
@@ -3839,7 +3862,9 @@ class Reach:
     than the robot's front (`front`) and lower than the lowest of it there
     now, the side way: rolled out to its side (`HOME_ROLL`), its other
     joints home but its shoulder pitched back (`HOME_BACK`), its roll, then
-    its pitch. The side way only where it dips less. With the body off the
+    its pitch. The side way only where it dips less. A hand that let go of
+    what it pulled goes elbow first instead (`gave`, `_elbow_way`), whatever
+    either dips. With the body off the
     stand, bowed, crouched or turned, and going home beside the arm, both are
     read on it as it goes (`_turning_home`). Where another robot
     stands by (`keep_out`, #678), the way judged against its body as it
@@ -3988,11 +4013,24 @@ class Reach:
     the first way of today's, straight, the side way and the way drawn in
     that keeps off it (`_kept_off`). A way home beside which the posture goes
     home too is then read on the body as it goes, unless not `beside`
-    (`_turning_home`)."""
+    (`_turning_home`).
+    A HAND THAT LET GO OF WHAT IT PULLED GOES HOME ELBOW FIRST (`gave`; SimNotes,
+    "A hand that let go of a lid goes home elbow first"): straight and the side
+    way both begin by carrying the open hand on, ahead or aside, and at a
+    chest's shut lid that went through its handle and threw it open. That way is
+    asked of another robot before today's, and never of `_turning_home`, which
+    chooses between those two alone. ⚠ NOT WITH NONE OF THE ARM AHEAD: at a
+    drawer pulled close the side way swept a jaw into its face (`_dips`). ⚠ NOR
+    TO A CARRY POSE, NOR FOR A PLAN'S QUESTION (`_returns`, not `beside`): the
+    reach that is asked for takes the mark."""
+    elbow = bool(self.gave[side] and beside and np.array_equal(np.asarray(q1, dtype=float), self.rest[side])
+                 and self._ahead(side, q0))
     sm = self._planner_model()
     sm.q = self.self_model.q.copy()
     sm.d.qpos[:] = self.self_model.d.qpos
     pick, dips = self._picked(sm, side, q0, q1, out)
+    if elbow:
+      pick = _elbow_way(side, q0, q1)
     clear = None
     if out and dips is None:
       # ...a hand already out (`_picked`): its way judged against its trunk
@@ -4003,7 +4041,7 @@ class Reach:
       sm, side, q0, q1, out, pick, dips, poses, refuse, clear)
     if not out:
       self.turned[side] = None
-      if beside and self._posture_goes_too(side, q1):
+      if beside and not elbow and self._posture_goes_too(side, q1):
         way = self._turning_home(sm, side, q0, q1, pick, way, dips, poses)
     return way
 
@@ -4354,7 +4392,9 @@ class Reach:
   def _go_home(self, side: str) -> None:
     """The arm on its way home (`way_home`), its goal let go; the posture
     back to the stand once no hand is out -- or, off the stand with none of
-    the arm ahead of its front, once its command is home."""
+    the arm ahead of its front, once its command is home. The mark of a hand
+    that let go of what it pulled (`gave`) ends as its way home is chosen: held
+    on it and sent home again, the arm goes as any."""
     self.goal[side] = self.cmd[side] = None
     self.outs[side] = []
     self.looking[side] = False
@@ -4379,6 +4419,10 @@ class Reach:
         way, self.turned[side], self.kept[side] = judged[1], judged[3], None
     if self.turned[side] is not None:
       self._mark_turned(side, self.turned[side])
+    if _same_way(way[1:], _side_way(side, way[0], way[-1])):
+      # ...by the elbow's way (`_elbow_way`), told as it sets off
+      self.hand_eased.setdefault("elbow", []).append([round(float(self.d.time), 3), side])
+    self.gave[side] = False
     self.homes[side] = [w.copy() for w in way]
     self.q_to[side] = self.homes[side].pop(0)
     self.phase[side] = "home"
@@ -4843,7 +4887,7 @@ class Reach:
           "_off", "_tip", "steps", "posture", "trim", "tau", "qd", "standing", "force",
           "arm_force", "sensed_grip", "speed", "pulls", "report", "waist_cmd", "waist_speed",
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
-          "held_for", "lifted", "kept_by", "_shove", "_stall", "_back", "lineless",
+          "held_for", "lifted", "kept_by", "_shove", "_stall", "_back", "lineless", "gave",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
           "push_stopped", "from_push", "_drag", "_full", "touched", "tied", "pace", "_com_was", "half",
           "shut_at", "raised", "_held_down", "far_for", "_far_run")
