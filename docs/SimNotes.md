@@ -17119,6 +17119,8 @@ on the camera robot):
   (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`), `face` answers no at once and takes no
   step, because asked again at once the turn went on, each ask with 18 cm of its
   own, and 5 of 10 of these keys fell within three asks, where none does now.
+  Every heading is refused, also one it already faces; and a hand sent out and
+  brought home frees the turn, as a robot gone 5 cm and come back is free.
 - ⚠ Each other `face` takes its zero, the place and the arms' readings, as it
   begins. So a turn begun with a hand already caught, after a walk, is not ended
   by that hand; and a leg or the trunk caught with quiet arms has no line at all.
