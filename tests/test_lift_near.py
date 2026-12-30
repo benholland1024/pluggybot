@@ -47,8 +47,10 @@ def test_near_is_each_of_height_bow_and_turn_past_its_own_tolerance():
             (PASS[0], 0.15 + tol[1], PASS[2]), (PASS[0], 0.0, PASS[2] - TURN - tol[2])):
     assert not rc._too_far(p, PASS), p
   for p in (BACKWARD, (0.081 + tol[0], 0.0, PASS[2]), (PASS[0], 0.151 + tol[1], PASS[2]),
-            (PASS[0], 0.0, PASS[2] + TURN + tol[2] + 0.001), (0.0, 0.3, PASS[2]), (0.0, 0.0, -2 * TURN)):
+            (PASS[0], 0.0, PASS[2] + TURN + tol[2] + 0.001), (0.0, 0.3, PASS[2]), (0.0, 0.0, -2 * TURN),
+            (-0.241 - tol[0], 0.0, PASS[2]), (PASS[0], 0.0, PASS[2] - 2 * TURN)):
     assert rc._too_far(p, PASS) and not rc._too_far(p, None), p
+  assert rc._too_far((-0.16, 0.3, 0.0), (-0.2, 0.55, 0.0)), "straighter is as far as deeper"
 
 
 def _searched(monkeypatch, reach, how, pos, **kw):
@@ -60,7 +62,7 @@ def _searched(monkeypatch, reach, how, pos, **kw):
   monkeypatch.setattr(reach, "grip_now", lambda side: (pos, np.eye(3)))
   tried, stands = [], rc.stands
   monkeypatch.setattr(rc, "stands", lambda sm, posture, q0: tried.append(tuple(posture)) or stands(sm, posture, q0))
-  reach.too_far["left"] = None
+  reach.too_far["left"] = BACKWARD if "near_to" in kw else None      # ...an older lift's note
   if how == "path_for":
     got = reach.path_for("left", [pos, pos + [0.0, 0.0, 0.02]], **kw)
   else:
@@ -156,6 +158,10 @@ def test_a_lifts_bound_is_where_it_began_and_no_other_pull_has_one():
     assert r.pull("left", UP, 20.0, 0.02, give=False, verb=verb)
     r.way()
     assert r.asked == [("start", None), ("way", None)] and r.said == [] and tuple(r.posture) == BACKWARD
+  # ...and one nobody listens to is pulled as well
+  r = _held()
+  r.on_too_far, r.answers["start"] = None, (None, BACKWARD)
+  assert r.pull("left", UP, 20.0, 0.02, give=False, near_to=PASS)
 
 
 @pytest.mark.parametrize("start, way, said", [

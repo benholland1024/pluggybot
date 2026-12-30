@@ -19169,6 +19169,43 @@ the product, and the hand let it fall; all five tries were lost.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
 
+## The lift that bowed the body (issue #837, lanes A and B, A120-A123 and B123)
+
+**What is true now:** the 2 cm lift before a walk (`HumanoidMission._lift_routine`)
+takes only a posture near the one its body was asked as the lift began: at most
+0.16 m of height, 0.15 rad (8.6 deg) of bow and 15 deg of waist away, each past
+its own tolerance (`reach.LIFT_NEAR`; `Reach.pull`'s `near_to`). Where no near one
+reaches, the hand goes up as far as its arm does from where the body stands, and
+`_came_away` judges it as before. A procedure's own pull is not bounded so.
+
+The lift is the loop's own pull, so none of the bounds on a procedure's pull
+judged the posture it took. At the pass, a fork in the left hand, the last 7 mm
+were past the arm's reach. The pull asked a posture 14 cm lower, bowed 46 deg and
+turned 120 deg at the waist, the hand came down on the counter, and the body went
+over backward 1.2 s later.
+
+- **Flown** (the pass from the hall, draw 5, on the camera robot, from 10 s before
+  the lift, one extra sensor read at one of eight instants): 0 of 8 fell, where 7
+  of 8 had without it. In those seven the bound left out a bow of 46 deg with no
+  near posture reaching; each hand still went up 2.2 cm or more and was kept. In
+  the eighth the lift took a near posture, as it had without the bound, and the
+  two flights are the same.
+- **Where nothing is left out, the lift is the one it was.** Each posture is still
+  tried in its old place, once; the first far one that reaches is noted and passed
+  over, and only from there on are the far ones skipped. A whole flight with the
+  bound and one without it (the pass from the garden, draw 50315) give the same
+  row but for the commit and the wall time.
+- **The mark:** a flight's row names each lift that left a posture out
+  (`liftsNear`), written as it happens, so one that ends in a fall is in it. A row
+  with none is the flight flown without the bound. No robot reads it.
+- **Why these numbers:** in 98 flights with 308 lifts, five took another posture,
+  none further than these, and none fell.
+- **From a bow of 0.55 rad** only the same bow turned 15 deg is near (the carry
+  postures' bows stand 0.25 rad apart there): a lift from it stands no straighter.
+- **The job is not saved by it:** every flight that stood lost the fork later.
+- **Not measured:** how often a hand is now let go that a far posture would have
+  brought up.
+
 ## A way home judged with the waist turning home (issue #837, lane C, C123 and C124)
 
 **What went wrong.** Clearing the table, the robot sets the second plate on the
