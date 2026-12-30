@@ -17116,8 +17116,8 @@ on the camera robot):
   body. The camera robot has no turn into a bin on record.
 - A turn ended so is not begun again where it was: until its legs have carried
   the robot 5 cm on a walk it was asked for, or a program has sent an arm
-  somewhere (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`), `face` answers no at once and takes no
-  step, because asked again at once the turn went on, each ask with 18 cm of its
+  somewhere (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`), `face` answers no at once and
+  takes no step, because asked again at once the turn went on, each ask with 18 cm of its
   own, and 5 of 10 of these keys fell within three asks, where none does now.
   Every heading is refused, also one it already faces; and a hand sent out and
   brought home frees the turn, as a robot gone 5 cm and come back is free.
@@ -17129,8 +17129,8 @@ on the camera robot):
   forward in them, so the joints commanded are compared (`Reach.q_cmd`). And a
   hanging hand drawn in for a push (#798) is the reflex's, not a program's, so
   that side is not compared until the hand is sent out. A turn in place asked as
-  anything but a `face` is a walk asked: on that floor four of four, 0.3 to 3
-  rad, carried the pelvis past 5 cm.
+  anything but a `face`, the loop's own or a `step`'s, is a walk asked and frees
+  it: on that floor four of the loop's four, 0.3 to 3 rad, passed 5 cm.
 - ⚠ Each other `face` takes its zero, the place and the arms' readings, as it
   begins. So a turn begun with a hand already caught, after a walk, is not ended
   by that hand; and a leg or the trunk caught with quiet arms has no line at all.

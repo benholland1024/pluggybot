@@ -665,7 +665,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`, `mission._leave_ended_turn`), any `face` is
   answered no at once, on whichever legs, with no step taken; kept through a
   restart, cleared by a fall and a stand-up. ⚠ ONLY WHAT IS ASKED LIFTS IT: the
-  legs' reckoning on a walk's ticks, never the believed place (a bow, a sway, a
+  legs' reckoning on a walk's ticks (the loop's own turn in place or a
+  `step`'s is one), never the believed place (a bow, a sway, a
   scan's correction move it); the joints commanded (`Reach.q_cmd`), never
   `data.ctrl` (a bow moves its gravity feed); never a hand drawn in for a push
   (`Reach.drawn`). ⚠ Each other `face` takes its zero, the place and the

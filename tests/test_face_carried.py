@@ -373,10 +373,17 @@ def test_a_hand_its_own_reflex_drew_in_is_not_compared_and_one_sent_out_is(side)
   assert m._ended_turn is None
 
 
-def test_a_turn_closed_as_it_stands_still_was_ended_too():
+@pytest.mark.parametrize("more", [0, 20, None])
+def test_an_ended_turn_is_refused_from_its_end_on(more):
+  """...a program cut off as it stands still after it, at once or part-way, as
+  one it has answered (None)."""
   m = _turning(arms=lambda k: _arms(left_elbow=FACE_CAUGHT_RAD))
   turn = HumanoidMission.verb_face_routine(m, 2.0)
   while m.face_turns == [] or m.face_turns[0]["ended"] is None:
+    next(turn)
+  if more is None:
+    assert _ran(turn) is False
+  for _ in range(more or 0):
     next(turn)
   turn.close()
   assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
@@ -460,6 +467,12 @@ def test_a_hand_the_body_draws_in_for_a_push_keeps_it_and_one_reached_out_does_n
   assert m._ended_turn is not None
   r.set_joints("right", r.rest["right"] + 0.3)
   body.run(body.hold_routine(0.2))
+  assert m._ended_turn is None
+
+
+def test_a_turn_in_place_that_is_no_face_is_a_walk_asked():
+  body, m = _bodied()
+  assert body.run(m.face_routine(1.0)) is True
   assert m._ended_turn is None
 
 
