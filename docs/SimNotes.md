@@ -10270,8 +10270,9 @@ Every fork there is gripped where the reach ends and put down by one aim,
 (`SHELF_FORK_LOOK`): where the look reads the fork flat (`SHELF_FORK_FLAT`, 18
 deg) the hand follows it and is put down `SHELF_FORK_SEEN_AT` (0.18 m) short of
 the card, else 0.20. The kitchen keeps the look because its run already aims by
-whether the hand followed it, and flown without it the kitchen lost jobs
-(FLIGHTS).
+whether the hand followed it, and flown without it the kitchen lost jobs (on 100
+development set-ups the LIDAR robot lost 6 and won none; the camera robot, on
+200, won 6 and lost 2).
 
 What the second aim did: the nine followed flights of the fork's run alone,
 flown again, ended between 0.5 cm toward the robot and 1.7 cm past the place (0.5
