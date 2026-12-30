@@ -409,6 +409,7 @@ def both_flyers(monkeypatch, **records):
                   "face_turns": [], "homes_turned": {}},
                **records})
   monkeypatch.setattr(hc, "facts", dict)
+  body.hand_eased = {}
   monkeypatch.setattr(hc, "compiled", lambda job, k: None)
   monkeypatch.setattr(hc.ep, "procedure_skill", lambda *a: lambda body: iter(()))
   monkeypatch.setattr(hc.at, "attempt", attempt)

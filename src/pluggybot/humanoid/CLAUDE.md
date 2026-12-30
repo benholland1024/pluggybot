@@ -202,6 +202,18 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (16 N m, 0.08 rad behind) was held and its pass lost. ⚠ Never gated on the
   posture: the falls dragged with the body 0.21-0.30 rad off the posture it was
   asked, and #708's posture clause holds a catch at most 0.03 s (`OUT_TIP_S`).
+- ⚠ An empty hand a `reach` sent out from rest and that stopped before its line
+  in began (`Reach.lineless`: a catch, a stop condition) goes home from where its
+  joints are, never `APPROACH_M` back along its fingers (`retreat`; `_home_from`
+  starts there too, or the way judged against another robot is not the way
+  flown): backed out so, it lifted a chest's lid by its side and dropped it at
+  2-4 rad/s ("A hand caught on its way out goes home from where it is"). The mark
+  is left on by a second reach from there, a refused call and a shut's `ease`, and
+  kept through a restart; taken as its line in begins, by every other call that
+  sends the arm (`_sent`) and once its gripper holds (`_update`): a hand that
+  holds comes out as it did. ⚠ From rest only: one already out, sent on and
+  stopped, backs out along its fingers. `hand_eased` tells each (a row's
+  `handEased`), never to a robot.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the

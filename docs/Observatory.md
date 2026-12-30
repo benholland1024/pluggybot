@@ -136,6 +136,25 @@ been one that would have stood (8 of the 24 flown keys stand with no rule). ⚠
 The sentence is the same for a turn whose time ran out, so the live words cannot
 tell the two apart. The geometry, the maps and the pace do not move.
 
+### A hand caught on its way out goes home from where it is (`loop-1228-caught`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt, hello or verdict changes
+(the prompt stays `58cb0ab4…`).
+
+**The change** (`reach.Reach.lineless`; SimNotes, "A hand caught on its way out
+goes home from where it is"). A `reach` that met something on its way out, before
+it came in along its fingers, left a hand that the next `withdraw` or `step`
+backed 8 cm along them, as if it had come in that way. At a chest that pushed
+into the lid's side, lifted the lid 9 to 23 deg and let it fall. The hand now
+goes home from where it was stopped. Only an empty hand sent out from rest; one
+that holds something, or was out already, comes home as it did.
+
+**How it is read**: at a chest, a reach that says it "caught on something" on
+its way out, then a `withdraw` or a `step`, should no longer be followed by a job
+failed for a lid that came down too fast before the first pull. The next try
+grips the knob about as often as it did, about every second time. The geometry,
+the maps and the pace do not move.
+
 ### An empty hand goes no further out once its body stands on its toes (`loop-1228-far-hand`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt or hello changes (the prompt
