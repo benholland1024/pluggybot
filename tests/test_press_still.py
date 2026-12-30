@@ -1018,7 +1018,7 @@ def test_a_checks_row_and_a_jobs_row_say_how_often_the_trunk_was_held(monkeypatc
                   toe_stops=[{"t": 3.0, "side": "left", "move": "carry", "room": 0.04, "out": 0.6}],
                   presses=[{"s": 0.4, "pressS": 0.5, "touched": True},
                            {"s": 1.1, "pressS": 1.1, "touched": False, "gaveUp": 1}],
-                  step_hooks=watched, model="m", data="d", half_turns={})))
+                  step_hooks=watched, model="m", data="d", half_turns={}, full_outs={})))
     return {"run": {}}
   monkeypatch.setattr(hc.at, "attempt", attempt)
   row = hc.fly("door", 0)
@@ -1161,7 +1161,7 @@ def toes(reach, move, monkeypatch):
   monkeypatch.setattr(reach, "on_toe_stop", told.append)
   move(40.0, 0.5)
   reach.pulls["left"].update(inward=False, toes=[1.0, 0.02])
-  monkeypatch.setattr(reach, "_own_room", lambda: 0.02)
+  monkeypatch.setattr(reach, "_own_room", lambda side: 0.02)
   return told
 
 

@@ -1121,7 +1121,8 @@ REACH_STOPPED_BY = {
   "reach": "your {hand} hand stopped short on its way in: out of reach from how you truly stand",
   "caught": "your {hand} hand stopped on its way out: it caught on something, which would have "
             "tipped you toward it",
-  # ...its way out from a hand a push stopped, dragging on what it pushed (#821)
+  # ...its way out from a hand a push stopped, dragging on what it pushed (#821),
+  # or a full hand's, pressing on what it met (#837)
   "pressed": "your {hand} hand stopped on its way out: it pressed on something and would have "
              "tipped you away from it"}
 #: ...and one whose every posture would swing an arm into what its depth

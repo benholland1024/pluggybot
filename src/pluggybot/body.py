@@ -927,8 +927,8 @@ class Body(abc.ABC):
     the body truly stood), "caught" (on its way out, what its arm read
     would have tipped the body toward the hand) or "pressed" (on its way out
     from a hand a push stopped, what its arm read as it dragged on what it
-    pushed would have tipped the body away from the hand, #821) -- else
-    None."""
+    pushed would have tipped the body away from the hand, #821; or, a hand
+    that held something, on whatever it met, #837) -- else None."""
 
   @abc.abstractmethod
   def hand_swung(self, side: str) -> dict | None:
@@ -1000,6 +1000,15 @@ class Body(abc.ABC):
     lift's word (`why`) and rise (`went`). For a flight's row (`liftsKept`); no robot
     is told it. None, on a body with no lift."""
     return []
+
+  @property
+  def floor_share(self) -> dict | None:
+    """What its depth camera reads long or short by its own floor (#837;
+    `humanoid.mission.FloorShare`): the `share` kept, the `frames` that
+    taught it, those it was `used` in, and the `points` at its knees' height
+    it took out of what its memories read. For a flight's row (`floorShare`);
+    no robot is told it. None where the body has no such rule on."""
+    return None
 
   @abc.abstractmethod
   def stop_hand(self, side: str) -> bool:
@@ -1080,9 +1089,16 @@ class Body(abc.ABC):
   #: off the posture its legs hold and off upright both, by its IMU, or its
   #: pelvis sunk (`humanoid.getup`), each the moment its get-up takes over.
   falls: int
-  #: How often a procedure's hand took, kept or swapped a grip half a turn round
-  #: from the one asked (#837, `humanoid.reach.HALVES`): a record, for rows.
+  #: How often a procedure's hand took or kept a grip half a turn round from the
+  #: one asked, or was refused one that turns what it holds over (#837,
+  #: `humanoid.reach.HALVES`): a record, for rows.
   half_turns: dict[str, int]
+  #: Its ways out (`reach`) of a hand that held something, a record for rows
+  #: (#837, `humanoid.reach.Reach._full_out`): `ways`, how many; `mostNm`, the
+  #: most the arm's reading tipped the body away on one the rule did not stop,
+  #: N m; `stops`, each it did: {t, hand, tipNm, roomM -- how far inside its
+  #: soles the body stood, as it reads itself}. No robot is told it.
+  full_outs: dict
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
@@ -1104,9 +1120,9 @@ class Body(abc.ABC):
   trunk_waits: list
   #: Every move of an empty hand ended because the body stood on its toes
   #: (`humanoid.reach.TOES_ROOM_M`), in the order they came: each {t, side,
-  #: move: "carry" or "pull", room: to its soles' edge, m, out: how far out the
-  #: hand was, m}. Evidence for the instruments' rows alone
-  #: (`attempts.toes_stopped`).
+  #: move: "carry" or "pull", room: to the nearest edge of its soles the hand
+  #: was out past, m, out: how far out the hand was, m}. Evidence for the
+  #: instruments' rows alone (`attempts.toes_stopped`).
   toe_stops: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
@@ -1225,6 +1241,8 @@ class StubBody(Body):
   falls = 0
   #: (no hand's turn: a fresh dict each, so no stub shares one)
   half_turns = property(lambda self: {})
+  #: (no arm: no way out)
+  full_outs = property(lambda self: {})
   #: (no legs: its feet read as reckoned -- a test sets a count)
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)

@@ -10266,6 +10266,37 @@ a count of this one on fresh draws is owed. ⚠ The pass's fork (`PASS_FORK`) ha
 the same line, unchanged: its split is milder, and its fore and aft was not
 recorded.
 
+## A look that misses is taken again (issue #837)
+
+Four reference programs ended where one look missed a code, and each miss left
+the picture on another side: the pass's cup past its side (the last step in
+went 5 cm too far ahead and 5 short across), the shop's candle under it (the
+robot 5 cm too near its cart, where the 8 cm to the left it stepped cannot
+help), the table's card at its top edge (the walk 13 cm short), and the kitchen
+shelf's piece past its side (`face` had left the feet off the shelf, and the
+step ahead moved the piece further out). So no one rule serves them: each text
+moves the way its own place needs and looks once more, only after the miss
+(`PASS_CUP_UNREAD`, `STOCK_UNREAD`, `TABLE_APPROACH`, `SHELF_NEAR`). The
+kitchen shelf's text does one thing more, after a false step and not a miss:
+the feet a stopped last step left turned are squared to the heading the robot
+stood at for the look that read.
+
+Flown on the runs that were lost, one flight each: the table's and the shop's
+passed by their step; the pass's passed by the second look alone, taken from
+the same spot, so its turn has not been needed in a flight. The kitchen's five
+lost or late runs all passed (the garden's at draw 32007 on an earlier form of
+the text). On development draws the kitchen's text won one
+of 20 by camera and lost none (18 to 19; 18 and 18 by LIDAR), and 199 of 200
+flights of the other three were the same flight with them and without, for a
+miss is rare.
+
+Two of the texts changed after those flights. The pass's now puts its right arm
+out again before its second look, and that has flown once, on the run it was
+written for: the look read, the reach went and the place was laid. The
+kitchen's squared a stopped step to `face`'s heading then, where it now takes
+the look's own once the first look missed: that line is pinned by a test and
+has not flown.
+
 ## The half turn a hand keeps (issue #837)
 
 A two-jaw grip is the same grip half a turn round its fingers, so where the one
@@ -10278,8 +10309,8 @@ swap alone changed nothing: the turn was taken by the empty hand.
 
 What is true now (`Reach.half`, one bit a hand): a procedure's reach by an empty
 hand that took the half turn sets it; while that hand holds, a procedure's
-`reach`, or `move_hand` with a turn, is tried half a turn round first and, where
-that does not go, as before. The two flights pass, the frame upright from its
+`reach`, or `move_hand` with a turn, goes half a turn round and, where that does
+not go, is refused: as asked it would turn the thing over. The two flights pass, the frame upright from its
 lift to its let-go. ⚠ The bit is true only while the hand's turn is still the
 one that reach left: a later reach or turned `move_hand` that does not keep the
 turn, a joint moved by hand, a way home to its rest, a withdraw, a let-go, a
@@ -10289,9 +10320,37 @@ stopped on its way out (a stop condition, or the arm caught) keeps it only where
 the hand, by its drivers, had come nearer the reach's turn than half a turn
 round from it; a hand that holds keeps it wherever it is stopped. ⚠
 `move_hand`'s half stands on the code and a test: no flight has shown one turn a
-thing over. ⚠ A holding hand with no such grip still swaps its own where the
-asked one plans nothing, which turns what it holds over: it is counted
-(`Reach.halves`, a row's `halfTurns`), not refused.
+thing over.
+
+**And a hand that holds never takes the other grip.** The two grips are one for
+an empty hand alone: a held thing ends turned over, and a frame has a picture
+side. Eight flights swapped their grip while holding (one of 432 on development
+draws), and all eight were lost. Six of them were flown again with the swap
+refused, one flight each (a seventh, the shop's shelf from the garden at draw
+32007, was still to fly when this was written): where the swap was the whole
+fault (two of them) the program's own second try, a little further out and
+higher, went at once with the thing upright, and the job passed; where something
+had gone wrong before it, the refusal does not mend that. So where only the
+other grip would reach, the reach is refused, in the words the grip asked would
+have had alone: out of reach as turned, or the swing, the head or the robot's
+own body where one of those stopped it (`_planned`; `clear_way` and `plans`,
+which those words are said off, answer alike). ⚠ A turn of a hand pointing
+straight down only spins what it holds on the spot, and is refused too. ⚠ Asked
+no turn, a holding hand's arm still finds its own, and forgets the turn it kept:
+the next reach with a turn goes as asked, which can turn the thing over, refused
+by nothing and counted nowhere. ⚠ The grip asked is taken for the one the hand
+is in, which holds after a pick with a turn; after a pick with none the refused
+grip can be the nearer to the hand's own turn. No reference program nor hands
+check asks a reach without a turn. A row's `halfTurns` counts what an arm did
+(`swapped` and `fellBack` read 0 now) apart from what was refused
+(`swapRefused`, `turnBackRefused`) and from the answers that leave the other
+grip out and move nothing either way: a refusal whose reason would have been
+the other grip's (`reasonKept`: a plate held at a table, where no arm moved
+with the rule or without it, and "own body" became "out of reach") and a
+question what a reach would do (`askedKept`). ⚠ With those four at 0 the rule
+changed no answer in the flight. `askedKept` can count a question it did not
+change: a hand that keeps a half turn, asked a way that grip does not go, is
+counted without looking whether the grip asked would have gone.
 
 ## The arms keep off the other robot (issue #678)
 
@@ -16598,7 +16657,9 @@ catch stops one: held where its drivers read the arm, the body in the
 posture it has got to, saying "it pressed on something and would have tipped
 you away from it". A back-out from such a hand that reads the same tip for
 the same time, whatever its lag, is held as a way home is: eased, raised 5 cm
-and sent home again, its raise never held so. Every other way out and
+and sent home again, its raise never held so. A way out of a hand that holds
+something, from a push or not, is now stopped without the lag (#837, "A full
+hand's way out that presses on what it meets"). Every other way out and
 back-out is as it was. The build reads each tick's own readings, a tick
 (0.01 s) ahead of the prototypes, which read the tick before.
 
@@ -18156,6 +18217,15 @@ nothing those flights fly: `measure`'s floor and top band (`box.FLOOR_M`,
 (`scan.REGISTER_FLAT_M`: the served walk takes no height scan), and the
 height map's `RAISED_M` (nothing decides on it).
 
+THE SHAPE OF THE BIAS IS OURS. The sheet bounds a percentage up to 2 m and
+says nothing of how it runs with distance: bias z^2 meets the bound at 2 m
+and is half of it at 1 m (1 cm). `flat+` / `flat-` (`Unit.scale`) are the
+other shape it allows, 2 % of every distance (2 cm at 1 m), as a lens or a
+baseline calibrated off reads, beside the sheet's noise; their twin without a
+bias is `noise`. A flat share stretches the picture evenly about the camera,
+so on a perfect picture it turns no wall. They are an instrument's setting
+(what `flat-` did to the hand jobs: "The floor read as a thing in the way").
+
 NOT MODELLED: the pixel pattern is white from pixel to pixel, where a real
 unit's error is alike over small patches (which averages even less in a fit:
 the bias arm is that limit); the range gate (0.28-3.0 m) applies to the true
@@ -18510,11 +18580,11 @@ and moved its feet in 2 more; on the camera build's tree, 3 of 7 with the camera
 head and 2 of 7 with the LIDAR's.
 
 So a procedure's move of an empty hand now ends out of reach once the body's own
-room to its soles' nearest edge has read under 4.5 cm for 0.1 s (`reach.TOES_ROOM_M`,
-`Reach._on_toes`), and the body stays in the posture it has got to. The room is
-the balance's (`Reach._room`, "A posture taken with the hand closed on a lid"),
-with no hand's force in it. With it the same 16 seeds had no fall and no foot
-moved; it acted in 15.
+room to the nearest edge of its soles that the hand is out past has read under
+4.5 cm for 0.1 s (`reach.TOES_ROOM_M`, `Reach._on_toes`), and the body stays in
+the posture it has got to. The room is the balance's (`Reach._room`, "A posture
+taken with the hand closed on a lid"), with no hand's force in it. With it the
+same 16 seeds had no fall and no foot moved; it acted in 15.
 
 - The line marks the danger, not the fall: the falls whose room was read began
   from 4.3-4.5 cm, and so did seven runs that stood. Ten development flights, six
@@ -18531,6 +18601,19 @@ moved; it acted in 15.
 - ⚠ Slowing the ramps instead, as for a hand closed on a lid, held in one flight
   of the draw and fell in another: it read 5.9 cm as the rise began, and stopped
   it too late.
+- ⚠ The room is read toward the hand, off every edge the hand lies outside of,
+  not to the nearest edge of all: a pull pressing ahead and down leaned the body
+  back to 3.6 cm from its heels, 18.7 cm from its toes, and was ended "out of
+  reach" with the hand 0.44 m out. So a body near its heels while an empty hand
+  presses outward is not ended by this rule. For a hand whose press tips the
+  body away there are others: a carry's (`_carry_shoved`, #782) and a way home's
+  (`_shoved`, #818). ⚠ A pull has no rule for it: its asked force (20 N at most)
+  bounds only the push along its way, and #699 gives up a posture past 40 N. ⚠
+  Nor is a body on its toes for the other arm ended, while this hand is beside
+  or over the soles. One edge alone, the one the way to the hand crosses, will
+  not do: with the feet a little staggered the soles' front is two edges at an
+  angle, and in 7 of the 15 seeds the rule acted in, the body was nearest the
+  other.
 - It costs reach: with the arm over the top the hand ends about 0.60 m ahead,
   where it could get to 0.65-0.75.
 - ⚠ A hand that holds something leans the body the same way and is not covered,
@@ -19176,3 +19259,117 @@ the body off its posture by more than any of `POSTURE_TOL` (the waist's too),
 the toes ends among them -- a reach stopped or halted at its pre-grasp or on its
 way in is not counted -- and the most the PITCH's trim stood at under that press
 after; 0.0 can also mean the press was over before the next tick.
+
+## The floor read as a thing in the way (issue #837, lane C, C118-C122)
+
+**What is true now:** with no LIDAR and a depth camera told noisier than the
+part, the robot learns the share by which its camera reads long or short off
+its own floor, and takes it out of what its knees', arms' and floor memories
+and a step's look read; from those points it then takes one at the knees'
+height for a thing only from `wall_floor` up; one under it is in doubt, makes
+no mark and takes none away (`mission.FloorShare`,
+`HumanoidMission._floor_out`). At the part's told noise, and under the LIDAR,
+it has none, and every flight is as it was.
+
+At a camera reading 2 % short at every distance (`flat-`) the bare floor reads
+about 2.5 cm high, and with the sheet's noise some of it crosses `LOW_MIN_Z`
+(8 cm). The knees' memory kept such points 60 s, and steps at a table were
+refused: 337 refusals in 216 development hand jobs against 20 at the part's
+own error, and 159 passes against 192. With the camera's own 2 % taken out of
+what the memories read, and nothing else changed, the refusals went in the
+four lost flights tried, all but one, at a real table leg.
+
+- **The share:** a level frame's points within 10 cm of the floor and 2 m of
+  the pelvis; their median height over the eye's height (its legs, waist and
+  tilt sensor), held within 3 %. A running mean over 25 frames, used from the
+  fifth.
+- **Both parts are needed.** One flight's 410 frames read again at each
+  setting: frames holding three or more bare-floor points as things, `flat-`:
+  226 as it was, 39 with the margin alone, 20 with the share alone, 2 with
+  both; the square law short (`datasheet-`): 147, 12, 19, 1. The share alone
+  makes the long settings worse (0 to 13 frames at `flat+`; both, 2): a long
+  camera pushes the floor down and hides its noise.
+- ⚠ **400 points, 2 m and 25 frames were chosen on that one flight's frames**
+  (the clear's, set out in the hall), not on a study.
+- **What it could hide.** The lowest solid things on the house's floor are the
+  shelves' bottom boards (14-16 cm) and the stairs' first step (18 cm):
+  computed for a standing robot, both are still taken for things from 1.45 m
+  in at every setting. A test box 10 cm high is first taken at 1.35-1.45 m:
+  a low thing FIRST seen from further is not marked. One met from near stays
+  marked by its clock when it is seen again from further (a box met at 0.75 m,
+  three frames from 1.35 m): what was kept in the floor cell of a point in
+  doubt, or in one of the eight round it, is not replaced. By the cell alone
+  half of those marks went. A step's look asks the floor beyond such a point,
+  for no memory stops the walk at it.
+- **It keeps only what is as low as itself.** Kept whatever its height, a floor
+  cell marked by a point 0.30 m up was spared for one point in doubt 8.1 cm up;
+  no later frame freed it, the mark ran out after 60 s, and a step of 12 cm was
+  refused for floor "not seen" (the clear from the hall at `flat-`; 1 of 216
+  development hand jobs there, none at `datasheet-`). So the arms' memory and
+  the floor's keep a mark only where it stood no higher than the frame's highest
+  point in doubt within `KNEE_M` and `ARMS_VOX_M` (2 cm), a floor cell by the
+  LOWEST point that marked it since it last read free: by its highest, a rung
+  beside a chair's leg would go with the leg, and so it would were the lowest
+  begun again by a frame that meets only the leg. ⚠ Its price is a thing 11 to
+  14 cm high seen again from further: of a 12 cm box met from 0.75 m, 54 of 79
+  marked cells stand after a frame from 1.2 m at `datasheet-` (71 with no such
+  bound), of a 14 cm one 58 of 77 at `flat-` (72). ⚠ A mark a little over the
+  points in doubt still stands beside them till its clock ends it.
+- **The tilt sensor's own offset** (0.09 deg) moves the share by 0.0011.
+- **Beside the walls' bias** ("The D435's bias, learnt from the walls"): two
+  estimates. A flat share moves a wall parallel to itself and turns nothing,
+  so the walls cannot see it; the floor's figure mixes the share, the square
+  law, the legs' height and the tilt, good enough to judge the floor and not
+  to correct `measure` or the walls.
+- ⚠ Past `KNEE_M`, by the cell's centre, the floor's memory keeps its own rule:
+  a cell holding a point under `wall_floor` loses its free word. Within it a
+  point in doubt leaves a free word alone, or a short camera's bare floor would
+  never be free.
+
+## A full hand's way out that presses on what it meets (issue #837)
+
+**What happened, one flight** (the table cleared from the hall, draw 32405, the
+camera robot at 8008f1b7). With a plate in its left hand the robot reached for a
+place past the tray's near side wall. The body bowed 0.16 m while the arm swung
+out to the left and the hand came down from 0.82 to 0.76 m, and one jaw's pad
+met that wall. The arm drove on along its joints. The body stood
+0.10 m inside its soles before; 0.7 s later it stood at their edge, and it went
+over backward and to the right.
+
+**Why nothing stopped it.** The swing check (#747) judges the arm's own parts,
+not the plate, and passed the plan with the gripper at 0 mm from the table's
+top. #708's catch reads a tip TOWARD the hand; this one tips away. #821's reads
+a tip away, but only from a hand a push had stopped before.
+
+**The rule** (`Reach._full_out`): a way out of a hand that HOLDS something, by
+its gripper's own reading, stops once its arm's reading has tipped the body away
+from the hand, or back, past `HOME_TIP_NM` (15 N m) for `FULL_TIP_S` (0.1 s)
+running; a reading back under the line, or a gripper that reads empty, begins
+the count again. It stops as #821's does (`_struck`, "pressed"), with #821's
+sentence.
+
+**What was tried from the same instant**, a copy of the running flight stood
+1.4 s before the jaw met the wall and flown on with one thing changed:
+- the trunk alone stopped while the hand presses: falls;
+- #821's stop opened to any full hand (0.2 s, the drivers 0.2 rad behind): stops
+  0.5 s later and falls in the next pull;
+- the swing check stricter for a full hand: another posture at each setting, no
+  fall at 1 and 2 cm, a fall at 3 and at 5. The robot's model of itself holds no
+  plate;
+- the arm stopped, at 15 N m for 0.05, 0.1, 0.15, 0.2 and 0.3 s, and at 25 and
+  35 N m for 0.1 s: no fall in any. The least room left inside the soles in the
+  2 s after the stop, as the robot reads itself: 0.075, 0.071, 0.064, 0.055 and
+  0.031 m, and 0.067 and 0.057 m. ⚠ Three of the seven (0.2 s, 0.3 s, 35 N m)
+  were cut standing 7-10 s after the stop, never flown to the job's end.
+
+⚠ It saves the fall, not the job: the procedure goes on from where the hand
+stopped. ⚠ NEVER AN EMPTY HAND: a door's way out drags an open jaw over the
+door's top, and stopped there fewer doors passed (#708). A charge's reaches go
+out with the jaws open, so it touches none. ⚠ A hand stopped so is not marked as
+one a push stopped (`push_stopped`): the withdraw after it backs out unwatched,
+as before.
+
+**What it costs is on every row** (`fullOuts`: `Body.full_outs`): the ways out
+of a full hand, the most one the rule did not stop read, N m, and each stop's
+time, hand, reading and room. The marks read what the loop has read that tick,
+and draw no noise.

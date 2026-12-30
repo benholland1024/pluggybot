@@ -568,7 +568,10 @@ TABLE_STANCES = '''def lay_place():
 #: look that misses steps the way its tag most likely went -- a frame or a
 #: candle at the cart to its left: uncarried, a step right to its mark there
 #: goes 0.1-1.3 times its ask (a candle's 10 cm, 15-17), and every candle its
-#: look missed stood 0.27-0.80 m left, where a search right lost it; ⚠ at a label
+#: look missed stood 0.27-0.80 m left, where a search right lost it (⚠ this
+#: text alone: the check's shelf flight walks in by the reference's,
+#: `walk_in`, whose candle's search steps back, `solutions.STOCK_UNREAD`, and
+#: its table flight by one that steps ahead for the card); ⚠ at a label
 #: `near` steps no step back, and ahead only past 5 cm, half of it (carried,
 #: back steps of 3-5 cm read 'too short' and fell; one ahead of 4 cm went 8);
 #: at the cart 0.6 of a step ahead (one went 1.4 times its ask and lost the
@@ -955,7 +958,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
     try:
       return (yield from run(body))
     finally:
-      out["halfTurns"] = body.half_turns
+      out["halfTurns"], out["fullOuts"] = body.half_turns, body.full_outs
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    flown, 1,
                    budget_s=CHECK_LIMIT_S.get(job),
@@ -971,6 +974,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   row["trunkHeld"] = at.held_still(out.get("presses", ()))
   row["trunkWaited"] = at.trunk_waited(out.get("trunkWaits", ()))
   row.update(at.toes_stopped(out.get("toeStops", ())))
+  row["fullOuts"] = out.get("fullOuts")
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row

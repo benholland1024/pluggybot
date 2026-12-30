@@ -10,6 +10,17 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A full hand's way out stops where it presses on what it met (#837, `loop-cam-wayout`) — DRAFT, opens when a release holds it
+
+A `reach` of a hand that holds something now stops on its way out once the arm
+reads that it presses on something and tips the body away for 0.1 s running;
+before, only a hand that a push had stopped earlier was watched so. Both stacks,
+every program; no charge's reach (its jaws are open). No word is new or changed,
+but one is heard in a new case: "your left hand stopped on its way out: it
+pressed on something and would have tipped you away from it". What to look for:
+that line after a carried thing's reach, falls in a reach, and jobs lost behind
+such a stop.
+
 ### A hand keeps the half turn it took its grip with (#837, `loop-cam-halfturn`) — DRAFT, opens when a release holds it
 
 Where the grip a program asks plans no reach, the hand takes the same grip half
@@ -47,7 +58,9 @@ that way from any posture you hold", is said in one more case.
 toes"). With an arm far out over the top the robot stands on its toes, and the
 next change of posture tipped it over. A procedure's `move_hand` or `pull` of a
 hand that holds nothing now ends there, out of reach, unless the hand is on its
-way back in.
+way back in. Only the edges of its soles the hand is out past count
+(`loop-1228-far-side`): a body near its heels while the hand presses ahead goes
+on.
 
 **How it is read**: a rare case, so a falls count will hardly show it. In ten
 development flights it would not have acted once. Where it does, an empty hand's

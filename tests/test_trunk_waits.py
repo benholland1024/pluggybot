@@ -12,6 +12,7 @@ from pluggybot.evaluation.attempts import trunk_waited
 from pluggybot.humanoid import arms
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
+from pluggybot.humanoid.mission import FloorShare
 from pluggybot.humanoid.policy import SETTLED
 
 from test_reach_swing import _floor
@@ -373,7 +374,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
 
   def attempt(task, flown, *_, **__):
     for _ in flown(NS(trunk_waits=waits, toe_stops=[], presses=[], step_hooks=[], model=None,
-                      data=None, half_turns={"kept": 1})):
+                      data=None, half_turns={"kept": 1}, full_outs={"ways": 2})):
       pass
     return {}
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
@@ -381,18 +382,23 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   monkeypatch.setattr(hc.at, "PressTouch", lambda *a: None)          # (a fake body: no arm to watch)
   row = hc.fly("drawer", 0)
   assert row["trunkWaited"] == want and row["halfTurns"] == {"kept": 1}
+  assert row["fullOuts"] == {"ways": 2}
 
   monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
   import solve
   monkeypatch.setattr(solve, "PressTouch", lambda *a: None)
   run = {"secret": {}, "grade": {"ok": True, "reason": ""}, "steps": [], "where": None}
+  share = FloorShare()
+  share.restore_kept({"share": 0.02, "n": 90, "used": 12, "taken": 340})
+  mark = share.mark()
 
   def ran(routine):
     routine.close()
     return run
   body = NS(falls=0, step_hooks=[], presses=[], model=None, data=None, run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=waits,
-            toe_stops=[], half_turns={"kept": 1}, lifts_kept=[{"t": 1.0}])
+            toe_stops=[], half_turns={"kept": 1}, full_outs={"ways": 2},
+            lifts_kept=[{"t": 1.0}], floor_share=mark)
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solve, "_Record", lambda life: NS(error=lambda: (0.0, 0.0), verbs=[],
@@ -401,6 +407,8 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   row = solve.hand_job("drawer", "station", None, noise="t")
   assert row["trunkWaited"] == want
   assert row["halfTurns"] == {"kept": 1} and row["liftsKept"] == [{"t": 1.0}]
+  assert row["fullOuts"] == {"ways": 2}
+  assert row["floorShare"] == mark == {"share": 0.02, "frames": 90, "used": 12, "points": 340}
 
 
 @pytest.mark.parametrize("move", ["drive", "step"])

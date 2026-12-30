@@ -230,10 +230,12 @@ PRESS_FULL_HAND = True
 #: clock stands still longer than `TRUNK_HELD_S` in one rise.
 TRUNK_HELD_RAD, TRUNK_HELD_S = 0.15, 10.0
 #: A PROCEDURE'S MOVE OF AN EMPTY HAND ENDS WHERE THE BODY STANDS ON ITS TOES
-#: -- near any edge of its soles, the toes' being the one it met -- (SimNotes,
-#: "An empty hand far out, over the toes"): its own room to its soles' nearest
-#: edge (`Reach._own_room`) under this, m, for `MEAN_S` running, unless the hand
-#: is on its way back in. An arm over the top stands the body 6-9 cm ahead of
+#: -- near any edge of its soles the hand is out past, the toes' being the one
+#: it met -- (SimNotes, "An empty hand far out, over the toes"): its own room to
+#: the nearest such edge (`Reach._own_room`) under this, m, for `MEAN_S` running,
+#: unless the hand is on its way back in. ⚠ Never an edge the hand is not past: a
+#: hand pressing ahead leans the body back over its heels, and is not too far
+#: out. An arm over the top stands the body 6-9 cm ahead of
 #: its soles' middle, their front edge 11 cm ahead, and from 4.3-4.5 cm of room
 #: the next posture tipped it over. ⚠ A pull as well as a carry: ended on
 #: carries alone, the job's answer to a short `move_hand` was a pull further
@@ -537,6 +539,13 @@ RAISE_RATE = 5.0
 #: TRUNK'S TIP BACK (`_leaning_back`'s line): it read 2 deg 0.19 s before the
 #: carry ended itself, and the robot fell all the same.
 HOME_TIP_NM, HOME_TIP_S = 15.0, 0.2
+#: ...and the way OUT of a hand that HOLDS something is stopped where its
+#: drivers read it once its reading passes the same line this long running, s
+#: (`_full_out`, #837; SimNotes, "A full hand's way out that presses on what it
+#: meets"). ⚠ NOT `HOME_TIP_S` WITH THE DRIVERS' LAG (`_dragged`): so held, the
+#: flight it was found on stopped 0.5 s later and fell in its next pull. ⚠ NEVER
+#: AN EMPTY HAND: a door's way out drags an open jaw over the door's top (#708).
+FULL_TIP_S = 0.1
 #: ...and any way home is held so where its drivers read the arm more than
 #: this off its command, rad, this long running, s (`_stalled`; SimNotes,
 #: "A way home whose arm stalls"): something holds it while its command walks
@@ -711,24 +720,42 @@ LEAN_MOST_M = 0.10
 TRUNK_INTO_M = 0.01
 
 
-def inside(points, *ats) -> list[float]:
-  """How far inside the convex hull of `points` each of `ats` is, m, (x, y)
-  in floats: to the nearest edge's line, negative past one. (Every tick of a
-  pull's: in plain floats, a quarter of numpy's time.)"""
-  def off(a, b, p) -> float:                 # ...a to b's line, left of it, times its length
-    return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+def _off(a, b, p) -> float:
+  """How far left of the line a to b `p` is, times a to b's length."""
+  return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
 
+
+def _edges(points) -> list[tuple]:
+  """The convex hull of `points`, (x, y) in floats: its edges counterclockwise,
+  each (from, to, length)."""
   def half(ps) -> list:                      # one side of the hull, counterclockwise
     h = []
     for p in ps:
-      while len(h) > 1 and off(h[-2], h[-1], p) <= 0.0:
+      while len(h) > 1 and _off(h[-2], h[-1], p) <= 0.0:
         h.pop()
       h.append(p)
     return h[:-1]
   ps = sorted(points)
   hull = half(ps) + half(ps[::-1])
-  edges = [(a, b, math.dist(a, b)) for a, b in zip(hull, hull[1:] + hull[:1])]
-  return [min(off(a, b, p) / n for a, b, n in edges) for p in ats]
+  return [(a, b, math.dist(a, b)) for a, b in zip(hull, hull[1:] + hull[:1])]
+
+
+def inside(points, *ats) -> list[float]:
+  """How far inside the convex hull of `points` each of `ats` is, m, (x, y)
+  in floats: to the nearest edge's line, negative past one. (Every tick of a
+  pull's: in plain floats, a quarter of numpy's time.)"""
+  edges = _edges(points)
+  return [min(_off(a, b, p) / n for a, b, n in edges) for p in ats]
+
+
+def toward(points, at, out) -> float:
+  """How far inside the convex hull of `points` `at` is, m, to the nearest of
+  the edges `out` lies past: inf where it lies past none, over the hull. ⚠ Not
+  the one edge the way to `out` crosses: feet a little staggered make the soles'
+  front two edges at an angle, and a body over its toes was nearest the one the
+  hand's way did not cross."""
+  return min((_off(a, b, at) / n for a, b, n in _edges(points) if _off(a, b, out) < 0.0),
+             default=math.inf)
 
 
 def turned(at: np.ndarray, speed: np.ndarray, goal: np.ndarray, dt: float,
@@ -1870,11 +1897,25 @@ def _past_bound(posture, deepest: tuple | None) -> bool:
 #: A two-jaw grip turned half a turn round its fingers, the same grip (#493).
 HALF_TURN = np.diag([-1.0, -1.0, 1.0])
 #: What `Reach.halves` counts of it (#837), a procedure's moves alone: an empty
-#: hand's reach that took it; a holding hand's reach that kept it, and one that
-#: found no way so and was asked again as the program asks (a `move_hand`'s
+#: hand's reach that took it; a holding hand's reach that kept it; one that
+#: turned back to the grip asked where the kept one did not go (a `move_hand`'s
 #: too); a `move_hand` that kept it; and a holding hand's reach that swapped its
-#: own grip for it, which turns what it holds over.
-HALVES = ("picked", "kept", "fellBack", "moved", "swapped")
+#: own grip for it. ⚠ `fellBack` and `swapped` turn what it holds over: no arm
+#: does either any more, both read 0, and the refusals are counted apart -- a
+#: swap where the other grip alone had a plan, and a kept turn that did not go
+#: (`reach`'s and `move_hand`'s). And every answer of a holding hand's that
+#: leaves its other grip out: a refused reach whose reason would have been that
+#: grip's (`reasonKept`), and a question what a reach would do, `clear_way` or
+#: `plans` (`askedKept`). ⚠ With all four at 0 no answer was changed, a path's
+#: reach apart: a hand's that keeps a half turn goes half round, counted `kept`
+#: alone (no verb asks one). The other way round, a count can stand for no
+#: change: `turnBackRefused` and `askedKept` for a hand that keeps a half turn,
+#: asked a way that grip does not go, whose grip asked would not have gone
+#: either (looked at, it would cost another posture search); and any where the
+#: robot's own trunk stopped the grip asked and the other's way out too. With
+#: `refuse` off, `reasonKept` can count a move refused that went without the rule.
+HALVES = ("picked", "kept", "fellBack", "moved", "swapped", "swapRefused", "turnBackRefused",
+          "reasonKept", "askedKept")
 
 
 def _half_round(goal: HandGoal) -> HandGoal:
@@ -1979,7 +2020,7 @@ class Reach:
     #: the rule that did (#743): `by` "pushed" (on its way in, its force past
     #: `BLOCKED_N`; `n` the hardest it read, N), "reach" (on its way in, its own
     #: solve past `BLOCKED_M` off its command), "caught" (on its way out,
-    #: `_struck`) or "pressed" (on its way out, `_dragged`); None where none
+    #: `_struck`) or "pressed" (on its way out, `_dragged`, `_full_out`); None where none
     #: stopped it so. Words alone read it.
     self.stopped: dict[str, dict | None] = {s: None for s in hm.SIDES}
     #: ...and whether each hand is held where a push stopped it (`stopped`
@@ -1992,6 +2033,9 @@ class Reach:
     self.push_stopped = {s: False for s in hm.SIDES}
     self.from_push = {s: False for s in hm.SIDES}
     self._drag = {s: 0.0 for s in hm.SIDES}
+    #: ...and how long a full hand's way out has read past the same line,
+    #: running (`FULL_TIP_S`, `_full_out`).
+    self._full = {s: 0.0 for s in hm.SIDES}
     #: How long each hand's command has been at its place with the hand far
     #: off it (`FAR_M`), s; None where no procedure's reach is on its way in.
     self.far_for: dict[str, float | None] = {s: None for s in hm.SIDES}
@@ -2143,6 +2187,12 @@ class Reach:
     self.half = {s: False for s in hm.SIDES}
     #: ...and how often that came up, a record that decides nothing (`HALVES`).
     self.halves = dict.fromkeys(HALVES, 0)
+    #: ...and of the ways out of a hand that held something, a record too
+    #: (`Body.full_outs`): how many, the most one that was not stopped read, N m
+    #: (`now`: by side, what the last one has read, folded in as the arm is next
+    #: sent), and each stop.
+    self.full_outs: dict = {"ways": 0, "mostNm": 0.0, "stops": [],
+                            "now": {s: None for s in hm.SIDES}}
     #: Whether the stand waits for an arm on its way home (`_go_home`, #693):
     #: asked once every arm is home or carried (`_update`).
     self.stand_home = False
@@ -2207,14 +2257,14 @@ class Reach:
     `keep`): only the one it is in -- a `verb`'s reach, never the loop's own
     (a charge's). ⚠ A HAND THAT TOOK ITS GRIP HALF A TURN ROUND KEEPS IT SO
     (#837, `half`; SimNotes, "The half turn a hand keeps"): while it holds, a
-    `verb`'s reach is tried half a turn round first -- the grip asked would
-    turn what it holds over -- and, where that does not go, as asked."""
+    `verb`'s reach goes half a turn round, a path's too, or not at all -- the
+    grip asked would turn what it holds over -- and one that holds as asked
+    never takes the other grip (`_planned`)."""
     held, turned = self.grippers[side].held(), goal.rot is not None
-    if verb and flip and turned and held and self.half[side]:
-      if self._reach_as(side, _half_round(goal), approach, postures, False, refuse, verb):
-        self.halves["kept"] += 1
-        return True
-      self.halves["fellBack"] += 1
+    if verb and self._keeps_half(side, goal):
+      went = self._reach_as(side, _half_round(goal), approach, postures, False, refuse, verb)
+      self.halves["kept" if went else "turnBackRefused"] += 1
+      return went
     if not self._reach_as(side, goal, approach, postures, flip, refuse, verb):
       return False
     took = turned and self.goal[side].rot is not None and float(
@@ -2224,6 +2274,11 @@ class Reach:
     self.half[side] = bool(verb and took and not held)
     return True
 
+  def _keeps_half(self, side: str, goal: HandGoal) -> bool:
+    """Whether a procedure's move to `goal`, a turn asked, goes half a turn
+    round from it and no other way: `side`'s hand holds a thing so (`half`)."""
+    return bool(goal.rot is not None and self.half[side] and self.grippers[side].held())
+
   def _reach_as(self, side, goal, approach, postures, flip, refuse, verb) -> bool:
     """`reach`, the grip asked first."""
     self.stopped[side] = None
@@ -2231,8 +2286,11 @@ class Reach:
     if kept is not None:
       postures = (kept,)
     passed: list = []
+    left_out: list = []
     plan_, goal, own, swung = self._planned(side, goal, approach, postures, flip, swing=verb,
-                                            passed=passed)
+                                            passed=passed, left_out=left_out)
+    for what in left_out:
+      self.halves["swapRefused" if what == "plan" else "reasonKept"] += 1
     self.kept[side] = self.judged_home[side] = self.own[side] = None
     self.swung[side] = None
     if swung is not None:
@@ -2242,9 +2300,11 @@ class Reach:
       return False
     if own is not None:
       # every plan that reaches puts the arm in its own trunk (#726): a
-      # verb's moves nothing; the loop's own -- no wait frees it -- takes it
+      # verb's moves nothing; the loop's own -- no wait frees it -- takes it.
+      # ⚠ Nor does a holding hand whose other grip was left out (#837): what
+      # was refused never goes another way
       self.own[side] = {"part": own["part"], "m": own["m"]}
-      if refuse and verb:
+      if verb and (refuse or left_out):
         return False
       plan_, goal = own["plan"], own["goal"]
     if plan_ is None:
@@ -2290,11 +2350,14 @@ class Reach:
     trunk (#726, #722), "swing" where every plan would swing an arm into what
     its depth camera saw (#747), "head" where the first would bring its trunk
     into what it saw (#763); nothing moved, `kept` and `own` as they were."""
-    if (flip and goal.rot is not None and self.half[side] and self.grippers[side].held()
-            and self.clear_way(side, _half_round(goal), approach, postures, False) is True):
-      # ...the grip its hand keeps, tried first as `reach` does (#837)
-      return True
-    plan_, _, in_own, swung = self._planned(side, goal, approach, postures, flip, swing=True)
+    halved = self._keeps_half(side, goal)
+    if halved:
+      # ...the grip its hand keeps, as `reach` goes (#837)
+      goal, flip = _half_round(goal), False
+    left_out: list = []
+    plan_, _, in_own, swung = self._planned(side, goal, approach, postures, flip, swing=True,
+                                            left_out=left_out)
+    self.halves["askedKept"] += bool(left_out) or (halved and plan_ is None)
     if plan_ is None:
       return ("own" if in_own is not None
               else ("head" if swung.get("trunk") else "swing") if swung is not None else None)
@@ -2304,6 +2367,7 @@ class Reach:
     clear = ("own" if out is None and self.own[side] is not None
              else out is not None and self._returns(side, plan_[1], plan_[0]))
     self.kept[side], self.own[side] = kept, own
+    self.halves["askedKept"] += halved and clear is not True
     return clear
 
   def _returns(self, side: str, q_pre, posture) -> bool:
@@ -2318,11 +2382,19 @@ class Reach:
             postures=REACH_POSTURES, flip: bool = True) -> bool:
     """Whether a procedure's `reach` would plan `goal` for `side`: its arm
     kept off its own trunk (#726), its swing off what it saw (#747), its
-    trunk off what it saw since its feet moved (#763) -- nothing moved."""
-    return self._planned(side, goal, approach, postures, flip, swing=True)[0] is not None
+    trunk off what it saw since its feet moved (#763), a grip its hand keeps
+    kept (#837) -- nothing moved."""
+    halved = self._keeps_half(side, goal)
+    if halved:
+      goal, flip = _half_round(goal), False
+    left_out: list = []
+    went = self._planned(side, goal, approach, postures, flip, swing=True,
+                         left_out=left_out)[0] is not None
+    self.halves["askedKept"] += "plan" in left_out or (halved and not went)
+    return went
 
   def _planned(self, side, goal, approach, postures, flip, swing: bool = False,
-               passed: list | None = None):
+               passed: list | None = None, left_out: list | None = None):
     """(the plan, its goal -- half a turn round where that grip was tried --
     None, None), its arm kept off its own trunk (#726, `plan`'s `own`) and,
     `swing` -- a procedure's -- its swing off what its depth camera saw
@@ -2332,7 +2404,11 @@ class Reach:
     first would have met); or, where every plan that reaches puts it in the
     trunk, (None, the goal, `own`: how near the first came, its `plan` and its
     `goal`, None). `passed`: a list each posture a plan's swing or trunk
-    passed over is added to."""
+    passed over is added to. ⚠ A HAND THAT HOLDS TAKES NO OTHER GRIP, a
+    `swing`'s (#837; SimNotes, "The half turn a hand keeps"): the half turn
+    turns what it holds over, so there is no plan but the grip asked's, and
+    what kept that one from it is all that is said. `left_out` is given what
+    of the other grip's would have been the answer: "plan", or "reason"."""
     # ...on the robot as it reads itself standing, the other arm where it is
     # and this one's answer nearest it as it is (#627)
     sm = self._planner_model()
@@ -2366,12 +2442,20 @@ class Reach:
     if own:
       own["goal"] = goal
     if plan_ is None and goal.rot is not None and flip:
-      goal = _half_round(goal)
+      asked, goal = goal, _half_round(goal)
       # ...where the grip asked reaches only through the trunk too: the same
       # grip half a turn round may keep off it (#493)
       also: dict = {}
       too = judge(goal)
       plan_ = plan(side, goal, sm, approach=approach, postures=postures, own=also, swing=too, **kw)
+      if swing and self.grippers[side].held():
+        if left_out is not None and plan_ is not None:
+          left_out.append("plan")
+        elif left_out is not None and not (swung and "met" in swung) and (
+            (too and "met" in too) or (also and not own)):
+          left_out.append("reason")
+        return None, asked, None if swung and "met" in swung else own or None, (
+          dict(swung["met"]) if swung and "met" in swung else None)
       if also and not own:
         own = dict(also, goal=goal)
       if too and "met" in too and not (swung and "met" in swung):
@@ -2933,13 +3017,14 @@ class Reach:
                        (over + speed * on_for + tips / on_soles).tolist())
     return own, left
 
-  def _own_room(self) -> float:
-    """`_room`'s first number alone, its memory of the body's speed left as
-    it was: how far inside its soles' nearest edge the body stands, m. ⚠ Of the model
-    as last posed: off the senses, never with the arms where they are
-    commanded (`_update` poses it so for its solves)."""
+  def _own_room(self, side: str) -> float:
+    """How far inside its soles' edges the body stands, m, to the nearest of
+    those this hand is out past, by its senses (`toward`); `_room`'s memory of
+    the body's speed is left as it was. ⚠ Of the model as last posed: off the
+    senses, never with the arms where they are commanded (`_update` poses it so
+    for its solves)."""
     com, soles = self.self_model.balance()
-    return inside(soles[:, :2].tolist(), com[:2].tolist())[0]
+    return toward(soles[:, :2].tolist(), com[:2].tolist(), self.sensed_grip[side][:2].tolist())
 
   def _inward(self, side: str, st: dict) -> bool:
     """Whether a moved hand is on its way back in (`INWARD_M`): decided ONCE a
@@ -2966,15 +3051,16 @@ class Reach:
 
   def _on_toes(self, dt: float) -> None:
     """Each procedure's move of an empty hand: for how long running the body
-    has stood nearer an edge of its soles than `TOES_ROOM_M`, s, and its room now,
-    m, in the move's own record (`toes`), which a save carries."""
+    has stood nearer an edge of its soles that hand is out past than
+    `TOES_ROOM_M`, s, and its room to it now, m, in the move's own record
+    (`toes`), which a save carries."""
     for s in hm.SIDES:
       st = self.pulls[s]
       if self.phase[s] != "carry" or not st or not st.get("verb"):
         continue
       # ...the way first, whoever has the legs: it is decided as the leg begins
       if not self.grippers[s].held() and not self._inward(s, st) and self.standing:
-        room = self._own_room()
+        room = self._own_room(s)
         if room < TOES_ROOM_M:
           st["toes"] = [st.get("toes", (0.0, 0.0))[0] + dt, room]
           continue
@@ -3055,10 +3141,11 @@ class Reach:
   def _struck(self, side: str, by: str = "caught") -> None:
     """A hand on its way out caught on something (`OUT_TIP_NM`, #708), or
     dragging on what a push stopped it on (`_dragged`, #821; `by`
-    "pressed"): stopped as `halt` stops an arm on its way out -- the body in
-    the posture it has got to, the hand's goal and command the grip its arm
-    then puts it at, `blocked` -- but its arm held where its drivers read its
-    joints, so that it no longer drives on into what it met."""
+    "pressed"), or pressing on what it met with something in it (`_full_out`,
+    #837; "pressed" too): stopped as `halt` stops an arm on its way out --
+    the body in the posture it has got to, the hand's goal and command the
+    grip its arm then puts it at, `blocked` -- but its arm held where its
+    drivers read its joints, so that it no longer drives on into what it met."""
     self.q_cmd[side] = self.sensed[self.self_model.arm[side]].copy()
     self.halt(side, "blocked")
     self.stopped[side] = {"by": by}
@@ -3073,6 +3160,10 @@ class Reach:
     going = self.from_push[side] and self.phase[side] in ("move", "retreat")
     self.from_push[side] = watched and (self.push_stopped[side] or going)
     self.push_stopped[side], self._drag[side] = False, 0.0
+    self._full[side] = 0.0
+    outs = self.full_outs
+    outs["mostNm"] = max(outs["mostNm"], outs["now"][side] or 0.0)
+    outs["now"][side] = None
     self.waited_out[side] = False
 
   def _dragged(self, side: str, dt: float) -> bool:
@@ -3091,6 +3182,34 @@ class Reach:
                                            - self.q_cmd[side]).max()) > TIP_BACK_LAG_RAD))
     self._drag[side] = self._drag[side] + dt if over else 0.0
     return self._drag[side] >= HOME_TIP_S - 1e-9
+
+  def _full_out(self, side: str, dt: float) -> bool:
+    """Whether an arm on its way out (`move`) whose hand HOLDS something, by
+    its gripper's own reading, presses on what it met: its reading tips the
+    body away from the hand, or back over its heels, past `HOME_TIP_NM`
+    (`_tipping_off`) for `FULL_TIP_S` running, `dt` its tick; a reading back
+    under the line, or a hand that holds nothing, begins the count again.
+    It holds for a full hand that a push stopped before (`from_push`) too,
+    sooner than `_dragged` and without its lag. Marks the way out
+    (`full_outs`) off what the loop has read this tick."""
+    if not self.grippers[side].held():
+      self._full[side] = 0.0
+      return False
+    tip, outs = self._tipping_off(side), self.full_outs
+    outs["ways"] += outs["now"][side] is None
+    outs["now"][side] = max(outs["now"][side] or 0.0, tip)
+    self._full[side] = self._full[side] + dt if tip > HOME_TIP_NM else 0.0
+    if self._full[side] < FULL_TIP_S - 1e-9:
+      return False
+    outs["now"][side] = 0.0                # ...counted, and stopped: no cost of its own
+    # the loop's own model stands at the commands by now: posed as read, aside
+    sm = self._planner_model()
+    sm.pose(self.sensed, self.stand.trunk.gravity())
+    com, soles = sm.balance()
+    outs["stops"].append({
+      "t": round(float(self.d.time), 3), "hand": side, "tipNm": round(tip, 1),
+      "roomM": round(inside(soles[:, :2].tolist(), com[:2].tolist())[0], 3)})
+    return True
 
   def _eased_stop(self, side: str, pos, held: HandGoal) -> tuple[np.ndarray, float]:
     """A hand stopped on its way in by a push (`BLOCKED_N`) held where it IS
@@ -3328,9 +3447,9 @@ class Reach:
     drivers read it (`_carry_shoved`, #782). How it ends is its `report` -- a
     `verb`'s that began on a held grip ends "let go" where that grip is lost
     (`_held`), and a `verb`'s given `turns` arrives only once its hand is
-    turned too (`ARRIVE_ROT`). ⚠ A `verb`'s `turns` are tried half a turn
-    round first where the hand keeps such a grip on what it holds (`half`,
-    #837), as `reach`'s."""
+    turned too (`ARRIVE_ROT`). ⚠ A `verb`'s `turns` are taken half a turn
+    round, or not at all, where the hand keeps such a grip on what it holds
+    (`half`, #837), as `reach`'s."""
     kept = self.keep(side, verb)
     if not self.out(side):
       return False
@@ -3364,20 +3483,15 @@ class Reach:
     judged = {"judge": True} if verb else {}
     if ways or turns is not None:
       # a PATH: one posture that follows it all, its points walked in turn
-      posture, halved = None, False
-      if turns_it and verb and self.half[side] and self.grippers[side].held():
-        # ...in the grip its hand keeps first (`half`)
-        rots = turned([None if t is None else np.asarray(t, dtype=float) @ HALF_TURN
-                       for t in turns])
-        posture = self.path_for(side, [h] + ways + [end], rot=[r] + rots, **judged, **only)
-        halved = posture is not None
-        self.halves["fellBack"] += not halved
-      if posture is None:
-        rots = asks
-        posture = self.path_for(side, [h] + ways + [end], rot=[r] + rots, **judged, **only)
-      if posture is not None and turns_it:
-        self.half[side] = halved
-        self.halves["moved"] += halved
+      halved = turns_it and verb and self.half[side] and self.grippers[side].held()
+      # ...in the grip its hand keeps, or not at all (`half`)
+      rots = turned([None if t is None else np.asarray(t, dtype=float) @ HALF_TURN
+                     for t in turns]) if halved else asks
+      posture = self.path_for(side, [h] + ways + [end], rot=[r] + rots, **judged, **only)
+      if halved:
+        self.halves["turnBackRefused" if posture is None else "moved"] += 1
+      elif posture is not None and turns_it:
+        self.half[side] = False
     else:
       rots = asks
       posture = self.posture_for(side, end, rot=r, **judged, **only)
@@ -4574,7 +4688,7 @@ class Reach:
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
           "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
-          "push_stopped", "from_push", "_drag", "tied", "pace", "_com_was", "half",
+          "push_stopped", "from_push", "_drag", "_full", "tied", "pace", "_com_was", "half",
           "shut_at", "raised", "_held_down", "far_for", "_far_run",
           "by_verb", "pressing", "_press_over", "_press_under", "_press_own", "stayed",
           "press_held", "waited_out")
@@ -5256,8 +5370,9 @@ class Reach:
         self._struck(s)
         self._arm_at_cmd(s)
         self.miss[s], stiffness = 0.0, self.cmd[s].stiffness
-      elif phase == "move" and self._dragged(s, dt):
-        # ...a way out dragging on what a push stopped its hand on (#821)
+      elif phase == "move" and (self._dragged(s, dt) or self._full_out(s, dt)):
+        # ...a way out dragging on what a push stopped its hand on (#821), or
+        # a full hand's pressing on what it met (#837)
         self._struck(s, "pressed")
         self._arm_at_cmd(s)
         self.miss[s], stiffness = 0.0, self.cmd[s].stiffness
