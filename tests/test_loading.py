@@ -422,7 +422,7 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
     grip, f'gz=read("spot.z")-0.035*i+{solutions.FAR_FRAME_UP:g}*(1-i);').replace(
     carry, f"  if i>0:\n    if not step(-{solutions.FAR_OFF_CART:g},0):pass\n{carry}"))
   rest = shelf[shelf.index("  near(tl,0.5,0.23-tz,0.08)\n"):shelf.index("  if i==0:\n    a=0")]
-  aim = "+0.035*(lab>81);w=w+(0.19-w)"
+  aim = "+tz;w=w+(0.19-w)"
   assert rest.count(aim) == 1 and solutions.FAR_ALONG[0] > solutions.FAR_ALONG[1] > 0
   for old, new in (('  if not reach("left",x-0.17-', '  hd=read("stance.heading")\n  if not reach("left",x-0.17-'),
                    ('  pull("left",0,0,-1,6,0.1,give=0)\n',
@@ -431,7 +431,7 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
     rest = rest.replace(old, new)
   first = "  near(tl,0.5,0.23-tz,0.08)\n"
   rest = rest.replace(first, "  near(tl,0.5,0.23-tz,0)\n", 1)
-  assert one.endswith(rest.replace(aim, f"+0.035*(lab>81)+{solutions.FAR_ALONG[0]:g}*(1-i)"
+  assert one.endswith(rest.replace(aim, f"+tz+{solutions.FAR_ALONG[0]:g}*(1-i)"
                                         f"+{solutions.FAR_ALONG[1]:g}*i;w=w+(0.19-w)")), "#736's set-down, aimed left and made good for the feet's turn"
 
 
