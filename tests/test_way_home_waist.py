@@ -3,7 +3,8 @@ judged with the waist turning home"; `humanoid.reach.Reach._turning_home`), on
 joints a flight recorded: the judge called, nothing flown.
 
   1. the waist turned and going home beside the arm: each way is read as the
-     body will be, and the side way is taken where held still the two tied;
+     body will be, and the side way is taken where held still the two tied, by
+     either arm;
   2. with the waist home, another hand still out, or an arm going to its carry
      pose, the way is the one judged on the waist as it stands;
   3. the waist is read where its own command will be, tick for tick;
@@ -25,6 +26,7 @@ import pytest
 from pluggybot.body import body_for
 from pluggybot.challenge import solutions
 from pluggybot.evaluation import hands_check as hc
+from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
 
 from test_hands_check import _stub_set_out
@@ -40,38 +42,58 @@ JOINTS = (-0.2654, -0.0153, -0.0291, 0.4911, -0.2306, 0.0066,
 GRAVITY = np.array([0.00509, 0.00109, -0.99999])
 
 
+def _mirrored(q):
+  """The body's joints seen in a mirror: each side's are the other's, and those
+  that turn it out or round (`hm.MIRRORED`) and the waist go the other way."""
+  at, other = dict(zip(hm.JOINT_NAMES, q)), {1: "right", -1: "left"}
+  return [-at[n] if n in hm.WAIST else
+          at[f"{other[hm.side(n)]}_{hm.kind(n)}"] * (-1 if hm.kind(n) in hm.MIRRORED else 1)
+          for n in hm.JOINT_NAMES]
+
+
+def _over_the_tray(r, side):
+  """The body as recorded, its left hand out -- or, `side` the right, mirrored."""
+  q, down = (JOINTS, GRAVITY) if side == "left" else (_mirrored(JOINTS), GRAVITY * (1, -1, 1))
+  r.self_model.pose(np.array(q), down)
+  r.waist_cmd = np.array([q[12]])
+  for s in hm.SIDES:
+    r.q_cmd[s] = r.self_model.q[r.self_model.arm[s]].copy()
+    r.phase[s] = "retreat" if s == side else "rest"
+
+
 @pytest.fixture
 def body():
   b = body_for(*_floor())
-  r = b.mission.reach
-  r.self_model.pose(np.array(JOINTS), GRAVITY)
-  r.q_cmd["left"] = r.self_model.q[r.self_model.arm["left"]].copy()
-  r.waist_cmd = np.array([JOINTS[12]])
-  r.phase["left"] = "retreat"
+  _over_the_tray(b.mission.reach, "left")
   yield b
   b.close()
 
 
-def _held_still(r, q1):
+def _held_still(r, q1, side="left"):
   """`_picked`'s way: judged on the waist as it stands."""
   sm = r._planner_model()
   r._pose_planner(sm, None)
-  return r._picked(sm, "left", r.q_cmd["left"].copy(), q1, False)
+  return r._picked(sm, side, r.q_cmd[side].copy(), q1, False)
 
 
 def _same(a, b):
   return [w.tolist() for w in a] == [w.tolist() for w in b]
 
 
-def test_an_arm_goes_home_by_its_side_where_the_turning_waist_makes_room(body):
+@pytest.mark.parametrize("side", hm.SIDES)
+def test_an_arm_goes_home_by_its_side_where_the_turning_waist_makes_room(body, side):
   r = body.mission.reach
-  q0, rest = r.q_cmd["left"].copy(), r.rest["left"]
-  aside = rc._aside("left", q0, rest, False)
-  way, dips = _held_still(r, rest)
+  _over_the_tray(r, side)
+  q0, rest = r.q_cmd[side].copy(), r.rest[side]
+  aside = rc._aside(side, q0, rest, False)
+  way, dips = _held_still(r, rest, side)
   assert _same(way, [rest]) and abs(dips([rest]) - dips(aside)) < 0.005, "held still, the two ways tie"
-  assert _same(r.way_home("left"), aside)
-  said = r.turned["left"]
+  assert _same(r.way_home(side), aside)
+  said = r.turned[side]
   assert said["turning"][1] < rc.HOME_DIP_M < 0.3 < said["turning"][0]
+  # ...the right arm reads what the left does: with its front taken at the left's
+  # rest it went the same way, and read straight 7 mm deeper
+  assert said["turning"] == pytest.approx([0.389, 0.0], abs=0.003)
   # ...and the planner's model is left as the robot stands
   assert said["still"] == [round(dips([rest]), 3), round(dips(aside), 3)]
 
@@ -358,6 +380,9 @@ def test_what_it_changed_is_marked_and_outlives_a_get_up_and_a_stand_up(body):
   want = {"read": 1, "changed": 1, "ways": [
     {"t": 0.0, "side": "left", "was": "straight", "still": pytest.approx([0.387, 0.388], abs=0.003),
      "turning": pytest.approx([0.39, 0.0], abs=0.02), "took": "side", "by": "turning"}]}
+  assert body.homes_turned == want
+  # ...a row's list, and each way on it, is not the robot's own
+  body.homes_turned["ways"].pop().clear()
   assert body.homes_turned == want
   # ...read alike on a waist nearly home: counted, not told
   _nearly_home(r)

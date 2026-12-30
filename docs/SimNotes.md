@@ -17207,7 +17207,8 @@ of the way found clear before.
 
 A way home read so takes about 0.06 s of computing as the arm sets off, where it
 took 0.014 s; with another robot by, 0.11 s for 0.06 s (0.22 s at most), asked
-again each second while a hand waits for its way to clear.
+again each second while a hand waits for its way to clear, and once at each try
+of a program's walk or `step`.
 
 **Flown**, on a development tree with the same rule and today's LIDAR robot (not
 on this one, whose other rules differ): 100 set-ups of `clear_table`, each with
@@ -17221,6 +17222,11 @@ apart (4) and to a plate that ended past the tray's walls (1). Of the other 20,
 both, and 21 flights touched something in each. ⚠ One robot was in the house:
 what the rule does beside another robot is pinned by placed ones, never flown.
 
+The rule also turns a way from the side to straight, where with the waist
+turning neither way dips and a tie goes straight. That was seen in the cube job
+(`place_cube`) on the same tree: 7 ways in 6 of 95 flights, one job won and one
+lost. The rows do not show whether the rule was why that cube was lost.
+
 A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
 an arm went were read on a turning waist, how many went another way for it, and
 each that the turning waist picked otherwise, with whose way was gone (`by`:
@@ -17230,10 +17236,16 @@ counted. A row with none has no such key.
 **Its limits.** ⚠ A bowed or crouched trunk is still judged as it stands, though
 it rises beside the arm: not measured. The waist's command is not the waist:
 held back by something, the arm would come down over the work, and the way
-home's guards (its stall, its shove, its hold) are what is left. Two arms go
-home beside a turning waist and are judged on it held: one on its way to its
-carry pose, and the first home of two hands out together. What stands at the
-robot's side is judged by neither way. The sweep against another robot
+home's guards (its stall, its shove, its hold) are what is left. While something
+holds down the trunk of a body coming up, the waist's command itself stands
+still, for up to 10 s (`TRUNK_HELD_S`), and the arm's walks on. With the waist
+still all the way, on the robot's model, an arm the rule sent out to its side
+dips as the straight way would have, and one it sent straight comes 7 to 12 cm
+lower than the side way would have. No trunk was held in any of the 795
+development flights with the rule, of eight jobs. Two arms go home beside a
+turning waist and are judged on it held: one on its way to its carry pose, and
+the first home of two hands out together. What stands at the robot's side is
+judged by neither way. The sweep against another robot
 (`_swept_clear`) takes the arm to be on its command, where a reach's swing
 allows it 0.2 s of lag: of 482 made-up places of a robot, one fell short of its
 bar so, by under 0.5 mm. A way judged with the waist going home too is kept
