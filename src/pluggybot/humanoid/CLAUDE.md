@@ -663,7 +663,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   only by its `FLOOR_RING_LOW` lowest heights in view and never over a met
   word, and a point at the knees met there only from `wall_floor` up, by the
   told noise, a cell holding one under it and none met losing a free word
-  it held and gaining none (log entries 327, 329 and 334); each
+  it held and its low flag, gaining none (log entries 327, 329 and 334); each
   cell seen free or met within `FLOOR_FREE_S` (420 s, log entry 328: the
   clear's last carry back came 301-319 s after its floor was seen; ⚠ a met
   word as long, log entry 320: its bin was seen 179-256 s before -- ONLY
@@ -748,10 +748,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   picture that cell counted a minute (the clear's step toward its bin refused in
   12 of 180 flights, all lost: in five of the six looked at, over one such cell).
   A free word takes the flag only where that frame saw the floor BARE there: its
-  ray `LOW_MIN_Z` over the cell gone on past it, nothing met at its knees within
-  `STEP_SEEN_TOL_M`. Neither word renews it (`low_t`), a free cell's rides a save
-  too, and it moves NO WORD (`tests/test_low_kept.py`). A row says where it had a
-  part (`lowKept`, `Body.low_kept`).
+  ray `LOW_MIN_Z` over the cell gone on half the way from there to the floor (⚠
+  never asked by `_seen_past`'s own margin: at the data sheet's told noise that is
+  more than the whole way, and a bin taken away stayed known low), nothing met at
+  its knees within `STEP_SEEN_TOL_M`. Neither word renews it (`low_t`), a free
+  cell's rides a save too, and it moves NO WORD (`tests/test_low_kept.py`). ⚠
+  Something tall put there unseen is taken for the low thing till the flag ends,
+  and the arm presses it (176 N): nothing in this house moves so. A row says where
+  it had a part (`lowKept`, `Body.low_kept`).
 
 ## A hand's force
 

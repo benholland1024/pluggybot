@@ -18975,14 +18975,30 @@ frees its wall.
 
 **The rule** (`FloorMemory.fold`): a free word takes a low flag only where that
 frame saw the floor BARE there: its ray `LOW_MIN_Z` (8 cm) over the cell went on
-past it (`_seen_past`), and it met nothing at its knees within
-`STEP_SEEN_TOL_M`. A free cell's flag says nothing by itself. Met again, the
-cell is known low as of the frame that set the flag: neither word renews it, and
-it ends `FLOOR_FREE_S` (420 s) after that frame. A point at the head's height
-within the tolerance takes it from a free cell as from a met one. It goes with
-all the floor's memory forgets, and rides a save on a free cell too
-(`floorLow`). ⚠ It moves the flag alone: each cell's word, its time and the
-points met are as without it, frame for frame (`tests/test_low_kept.py`).
+at least half the way from there to the floor (`_seen_past`'s `floor`), and it
+met nothing at its knees within `STEP_SEEN_TOL_M`. A free cell's flag says
+nothing by itself. Met again, the cell is known low as of the frame that set the
+flag: neither word renews it, and it ends `FLOOR_FREE_S` (420 s) after that
+frame. A point at the head's height within the tolerance takes it from a free
+cell as from a met one. It goes with all the floor's memory forgets, and rides a
+save on a free cell too (`floorLow`). ⚠ It moves the flag alone: each cell's
+word, its time and the points met are as without it, frame for frame
+(`tests/test_low_kept.py`).
+
+**Why half the way.** The floor lies only 7 % of the range behind a point 8 cm
+over it. What every other such question asks (5 cm and three sigmas of the told
+noise) is more than that at every range at the data sheet's told noise, 0.01:
+asked so, one look over a bare floor knew 21 % of the cells it read free to be
+bare (87 % at the part's 0.0036), and a bin taken away stayed known low in 38 of
+90 cells through 30 s of looking at its floor. By half the way one look knows
+84 % (88 % at the part's), and of those 90 cells 2 stayed after one look and
+none after 25. Beside a bin that stands no flag was lost in 100 looks from each
+of seven ranges, the belief up to 4 cm off, at either noise. It can only take
+more flags, so at worst it brings back a refusal the memory made without the
+rule: the five won flights below flew before it, and replayed through it they
+are told the same at all 164 questions. ⚠ Never seen bare: a cell nearer than
+about 0.5 m, whose point 8 cm up lies under the picture, and one at the
+picture's side edges.
 
 **Tried on the same records:** a flag no free word takes at all lets the same
 steps go, but a bin taken away and brought back stays known low, which a test
@@ -19012,14 +19028,30 @@ bin stands. Nor does the rule act where a lost grip has emptied the memory.
 **What it gives up.** ⚠ Something tall put where the low thing stood is taken for
 the low one until the flag's own seven minutes end, where no frame saw the floor
 bare between and none has had its head's height in the picture since. The memory
-gave that answer before too, but a stray free word often ended it sooner. It is
-kept off `STEP_LOW_M` (0.20 m) like any met thing, where a wall is kept off 0.30.
+gave that answer before too, but a stray free word often ended it sooner.
+
+It is kept off `STEP_LOW_M` (0.20 m) from the pelvis's way like any met thing,
+where a wall is kept off 0.30, and that does not clear the arms. Flown on a bare
+floor, the memory laid by hand, a step of 0.4 m toward a box 1.6 m tall whose
+face stands 0.60 m to the right: without the flag it is refused; with it the
+robot goes 0.35 m and presses the box with its right upper arm (176 N) and hand
+(38 N), and does not fall. (Beside a box 0.45 m tall it ends 0.20 m off and
+touches nothing.) Without the rule the same happens in the first minute. Nothing
+in this house brings it about: none of the 25 bodies that can move in it reaches
+the head's height, and the other robot, found, is left out of the picture and
+kept off by its own disc. A person or a door would.
+
 ⚠ The free word itself is still wrong until the thing is met again: of 31,102
 cells asked in 82 questions of four of those flights, 304 lay inside the bin by
-the truth and 280 of them read free. The cells round them that stay met still cut
-the way: of the ways let go, the one nearest the bin came to 0.15 m of it by the
-truth, where the nearest point the memory held stood 0.24 m off (the belief's
-slide is in that difference too).
+the truth and 280 of them read free. The cells round them that stay met still
+cut the way: of the ways let go, the one nearest the bin came to 0.15 m of it by
+the truth, where the nearest point the memory held stood 0.24 m off. That is the
+free words' doing, not the belief's slide: where the points the memory met of
+the bin put it, it stands as near or nearer (six steps of two flights), and of
+its wall's cells under 0.20 m of those walks all 40 read free. So a step can
+pass a low thing nearer than its walk keeps off: seven of the ten steps the rule
+lets go in four flights came under 0.20 m of the bin, and 23 of the 136
+questions let go without it.
 
 **On the row** (`lowKept`, `Body.low_kept`): each time a step's way was asked
 with a cell by it that counted only because its flag outlived a free word: when,
