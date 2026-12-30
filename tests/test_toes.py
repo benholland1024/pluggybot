@@ -413,6 +413,7 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
             toe_stops=m.toe_stops, half_turns={}, full_outs={}, homes_turned={}, second_ways={},
             lifts_kept=[], lifts_near=[], floor_share=None, low_kept=[])
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
+  body.hand_eased = {}
   monkeypatch.setattr(hc.at, "attempt", attempt)
   monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
   import solve

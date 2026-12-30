@@ -1438,6 +1438,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: (`peers.EDGE_COLS`) and taught nothing
     self.peer_far = self.peer_still = self.peer_cut = 0
     self.root = root
+    #: Where its rules spared what a hand had met or holds, by kind
+    #: (`Reach.hand_eased`), one record through stand-ups: `Body.hand_eased`.
+    self.hand_eased: dict[str, list] = {}
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
     self.draw_ins: list[dict] = []
@@ -1755,6 +1758,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.reach.halves, self.reach.full_outs = halves, outs
     self.reach.homes_turned = turned
     self.reach.trunk_view = self.trunk_seen
+    self.reach.hand_eased = self.hand_eased
     self._wire_draw()
     self.reach.grippers.update(grippers)
     self.legs = "stand"
@@ -2497,6 +2501,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.reach.homes_turned = was.homes_turned
     # ...a procedure's posture judges its trunk against what it saw (#763)
     self.reach.trunk_view = self.trunk_seen
+    self.reach.hand_eased = self.hand_eased
     self._wire_draw()
     self.getup = None if self._getup_policy is None else GetupDriver(
       model, data, self._getup_policy, prefix=handle.prefix, key=key, trunk=self.stand.trunk,

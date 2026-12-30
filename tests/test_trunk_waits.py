@@ -399,6 +399,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
             second_ways={"secondWays": [[1.0, "asked"]]},
             lifts_kept=[{"t": 1.0}], lifts_near=[{"t": 2.0}], floor_share=mark, low_kept=[{"t": 3.0}])
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
+  body.hand_eased = {}
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solve, "_Record", lambda life: NS(error=lambda: (0.0, 0.0), verbs=[],
                                                         touches=[], more=0))
