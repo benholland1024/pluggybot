@@ -19484,36 +19484,52 @@ where that look puts it. In 87 of 300 development flights the look read nothing
 (mostly with the waist turned 45 deg by the far reach: "Clearing a table"), and
 the hand went where the reach's reckoning puts the cup. In 19 of the 87 it was
 held back on the way down, a jaw on the lid, and every one of those cups was
-lost. Where the look read (194 flights) none was held back.
+lost. Where the look read (194 flights) none was held back. (The 300 are 100
+set-outs, each flown by the camera robot, by the same robot told to read short
+and by the LIDAR robot; the 87 are 63 of them.)
 
 **The hand came down to the left of the cup.** The aim is fixed as the reach
 ends, and the feet go on turning left under the robot: 1.3 deg in the 3 s until
 the jaws are at the cup, in every one of 86 flights recorded for scoring (no
 rule reads it). Half a metre ahead that is 1.2 cm, where the open jaws leave the
 cup 1.0 cm a side. The reckoning adds 0.2 cm the same way; the hand itself was
-where it was sent, to 0.2 cm.
+where it was sent (sd 0.2 cm, 0.5 at most). So the right jaw stood over the
+lid's edge far more often than it was held back there: in 75 to 81 of the 86 by
+an estimate, for the old flights carry no record of the jaws, and in all but the
+19 it slid off.
 
 **What is true now**: where that look reads nothing, and only there, the cup is
-aimed 1.2 cm further to the robot's right (`solutions.CLEAR_TAKE`). Flown on
-the 87, no hand was held back, no jaw touched a cup before the hand closed, and
-81 jobs passed where 63 had: 18 won, none lost, no fall. (The one cup still lost
-was gone from its place before the hand came.) As the jaws pass the lid the cup
-stands 0.2 cm to the hand's right on the average, at the least 0.6 cm from the
-left jaw and 0.3 from the right. Thirteen flights whose look read were the same
-flights as before.
+aimed 1.2 cm further to the robot's right (`solutions.CLEAR_TAKE`). Flown on the
+87, no hand was held back, no jaw touched a cup before the hand closed, and 81
+jobs passed where 63 had: 18 won, on 18 different set-outs, none lost, no fall.
+(The one cup still lost was gone from its place before the hand came.) The moves
+are the same but for one: in 4 of the 87 the small move over the cup is now a
+`pull` where it was a `move_hand`, for `go` pulls past 1 cm. Thirteen flights
+whose look read were the same flights as before.
 
-⚠ The 1.2 cm is this take's own, never a rule for a hand: it is how fast the
-feet turn, times the seconds until the touch, times the distance ahead. A slower
-way down, another reach or the other hand has its own. `stance.heading` follows
-the turn to 0.2 deg, so a program could measure it instead: untried.
+⚠ **Little is left on the right.** As the jaws pass the lid the cup stands 0.2
+cm to the hand's right on the average, at the least 0.5 cm from the left jaw and
+0.3 from the right. The feet turn on: as the jaws shut it stands 0.5 cm right,
+and on the way down the right jaw came within 0.03 cm of it (under 0.3 in 13 of
+the 86) without touching. The 1.2 cm is how fast the feet turn, times the
+seconds until the touch, times the distance ahead. So a slower way down or a
+further reach uses up what is left, and each needs its own figure, as the other
+hand does. `stance.heading` follows the turn to 0.2 deg, so a program could
+measure it instead: untried.
+
+⚠ If the robot's stance is ever held still, the 1.2 cm must go: the feet's slow
+turn is the soles creeping on the floor under a standing robot (lane C is
+measuring it; #765 is its other half), and without it the left jaw would come
+down 0.02 cm from the cup on the average.
 
 ⚠ Where the look reads, the feet turn after it all the same: the cup then stands
 0.8 cm to the hand's right (13 flights), and in 4 of them a jaw touched it on
 the way down, and slid past.
 
-Also flown, not kept: the hand brought in level from 9 cm short of the cup won
-16 jobs and lost 1, with no fall, but a jaw pushes the cup ahead of it, and
-three cups were at fault, the one already gone among them.
+Also flown, not taken: the hand brought in level from 9 cm short of the cup. It
+met every line set for it before the flights (16 jobs won, 1 lost, no fall), but
+it passed 78 jobs where the aim passed 81, left three cups at fault where the
+aim left one, and is the longer text.
 
 ## A lift that finds no way up (issue #837, lane C, C113-C117)
 

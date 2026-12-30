@@ -2149,7 +2149,9 @@ def _clear_approach() -> str:
 #: (#837): in the 3 s from the reach's end to the touch the feet turn left
 #: under the robot, and a jaw came down on the lid. It is this take's own, half
 #: a metre ahead, never a hand's: a slower way down or another reach has
-#: another (SimNotes, "The cup whose look read nothing"). ⚠ BEFORE EACH
+#: another (the right jaw came within 0.03 cm of the cup), and were the stance
+#: ever held still it must go (SimNotes, "The cup whose look read nothing").
+#: ⚠ BEFORE EACH
 #: DISH AFTER THE FIRST IT WAITS 36 S (#797): the last
 #: carried dish's far half, past the 0.12 m kept clear round a grip, stays in
 #: the arms' memory as a face for a minute, and plate 94's reach was refused
