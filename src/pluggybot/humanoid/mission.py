@@ -2017,10 +2017,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     before) pulled straight up, holding its line and turn, all at once, and
     waited on. Returns `carry` less every hand whose lift did not go its
     distance (`_came_away`) -- held fast, its grip lost, or a fall -- which a
-    walk lets go. ⚠ THE BODY TAKES NO POSTURE FAR FROM THE ONE ASKED AS THE
-    LIFT BEGAN (`reach.LIFT_NEAR`; SimNotes, "The lift that bowed the body"),
-    read once, before any hand's pull takes one; a lift that left one so is
-    marked (`lifts_near`)."""
+    walk lets go. ⚠ THE BODY STANDS NO LOWER, BOWS NO DEEPER AND TURNS NO
+    FURTHER FROM SQUARE than the posture asked as the lift began, past
+    `reach.LIFT_NEAR` (SimNotes, "The lift that bowed the body"): read once,
+    before any hand's pull takes one; a lift that left one so is marked
+    (`lifts_near`)."""
     lifting = [s for s in carry if self.reach.out(s)]
     began, marked = tuple(float(v) for v in self.reach.posture), len(self.lifts_near)
     for s in lifting:

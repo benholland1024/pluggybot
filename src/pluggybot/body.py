@@ -1006,11 +1006,11 @@ class Body(abc.ABC):
     """Each walk's lift that left a posture as too far from the one its body
     was asked as it began (#837; `humanoid.reach.LIFT_NEAR`): when (`t`), the
     `hand`, the posture `held` as the lift began, whether `at` its `start` or
-    on its `way`, the posture `left`, the near one `took` instead or None, how
-    far `up` the hand went, m, and whether the walk `kept` it -- None and False
-    where the lift never ended (a fall). For a flight's row (`liftsNear`): with
-    none, the flight is the one flown without the bound; no robot is told it.
-    None, on a body with no lift."""
+    on its `way`, the posture `left`, the one `took` instead or None, how far
+    `up` the hand went, m, and whether the walk `kept` it -- None and False
+    where the lift was cut short (a fall, a stand-up, a run stopped). For a
+    flight's row (`liftsNear`): with none, the flight is the one flown without
+    the bound; no robot is told it. None, on a body with no lift."""
     return []
 
   @property

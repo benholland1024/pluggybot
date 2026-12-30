@@ -302,13 +302,15 @@ MEAN_S, FAST_M, FAST_S, FAST_SHARE = 0.1, 0.004, 0.6, 0.8
 #: the arm; and an arm stopped on its way by the force it read and let go
 #: there fell with the drawer's spring.
 CARRY_LIFT_M, CARRY_LIFT_N = 0.02, 20.0
-#: ...and the body takes no posture for it further than this from the one it
-#: was asked as the lift began (`pull`'s `near_to`): the pelvis's height, m, the
-#: trunk's pitch and the waist's yaw, rad, each beyond its own tolerance
-#: (`POSTURE_TOL`). ⚠ FREE TO TAKE ANY, a held fork's last 7 mm at the pass
-#: asked 14 cm lower, bowed 46 deg and the waist 120 deg round: the full hand
-#: came down on the counter and the body went over backward. The postures lifts
-#: took elsewhere (5 of 308, none with a fall) all lie within it.
+#: ...and the body takes no posture for it that stands lower, bows deeper or
+#: turns further from square than the one it was asked as the lift began
+#: (`pull`'s `near_to`) by more than this: the pelvis's height, m, the trunk's
+#: pitch and the waist's yaw, rad, each beyond its own tolerance (`_too_far`).
+#: ⚠ FREE TO TAKE ANY, a held fork's last 7 mm at the pass asked 14 cm lower,
+#: bowed 46 deg and the waist 120 deg round: the full hand came down on the
+#: counter and the body went over backward. The postures lifts took elsewhere
+#: (5 of 308, none with a fall) are all allowed. ⚠ NEVER BOUNDED THE OTHER WAY:
+#: a body that may not stand up from a deep bow lets go what it would carry.
 LIFT_NEAR = (0.16, 0.15, math.radians(15))
 #: ...and a pull is straight up where its way's upward share is this at least:
 #: within 8 deg of it.
@@ -1875,12 +1877,18 @@ def _past_bound(posture, deepest: tuple | None) -> bool:
 
 
 def _too_far(posture, near_to: tuple | None) -> bool:
-  """Whether `posture` is further than a walk's lift may take from `near_to`,
-  the one asked as the lift began: by more than `LIFT_NEAR` in height, pitch or
-  turn, each beyond its own tolerance (`POSTURE_TOL`). With none, never."""
-  return near_to is not None and any(
-    abs(float(p) - float(n)) > most + tol + 1e-9
-    for p, n, most, tol in zip(posture, near_to, LIFT_NEAR, POSTURE_TOL))
+  """Whether a walk's lift leaves `posture` out: one that stands lower than
+  `near_to`, the posture asked as the lift began, bows deeper, or turns further
+  from square -- further round, or past square to the other side -- by more
+  than `LIFT_NEAR`, each beyond its own tolerance (`POSTURE_TOL`). Standing
+  higher, straighter or squarer never leaves one out, however far; with none
+  given, none is."""
+  if near_to is None:
+    return False
+  lower, deeper, further = (most + tol + 1e-9 for most, tol in zip(LIFT_NEAR, POSTURE_TOL))
+  (height, pitch, turn), (height0, pitch0, turn0) = ([float(v) for v in p] for p in (posture, near_to))
+  return (height0 - height > lower or pitch - pitch0 > deeper
+          or not min(0.0, turn0) - further <= turn <= max(0.0, turn0) + further)
 
 
 #: A two-jaw grip turned half a turn round its fingers, the same grip (#493).
@@ -2822,7 +2830,8 @@ class Reach:
     from a procedure's pull of a hand closed on something until that hand
     lets go or is moved otherwise -- over, the pull leaves it as fast to what
     it holds -- else whole. ⚠ The loop's own pulls, a charge's and a walk's
-    lift, go whole: none fell, and none was flown paced."""
+    lift, go whole, none flown paced: a lift that bowed deep fell
+    (`LIFT_NEAR`)."""
     for s in hm.SIDES:
       st = self.pulls[s] or {}
       on = (bool(st.get("verb") and (st.get("pull") or {}).get("gripped"))
@@ -3125,8 +3134,8 @@ class Reach:
     tolerance (a pull's, `pull`, #795: `_past_bound`). `near_to`: none too far
     from this one (a walk's lift's, `_too_far`): ⚠ EACH TRIED IN ITS PLACE AS
     IT ALWAYS WAS, the first too far that reaches noted (`too_far`), and only
-    past it none but the near ones -- so with none noted the search, and the
-    model it leaves behind, are the unbounded one's to the bit."""
+    past it the others too far left untried -- so with none noted the search,
+    and the model it leaves behind, are the unbounded one's to the bit."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     lean, arms = self._lean(), self._arms()
@@ -3410,9 +3419,9 @@ class Reach:
     is given up where it reads a load meanwhile, the body backing off until
     it reads none (`PRESSED_SHARE`, #699). `near_to` (a walk's lift's alone): the
     posture asked as the lift began, from which it takes none too far
-    (`LIFT_NEAR`), at its start or on its way -- ⚠ never measured from one it
-    took since: two small steps would make a far one. Where none near reaches,
-    the hand goes as far as its arm does from where the body stands.
+    (`_too_far`), at its start or on its way -- ⚠ never measured from one it
+    took since: two small steps would make a far one. Where none it may take
+    reaches, the hand goes as far as its arm does from where the body stands.
     False (nothing moves) for a hand that is not out. How it ends is its
     `report`."""
     if force <= 0.0:
@@ -4725,11 +4734,11 @@ class Reach:
 
   def _far_said(self, side: str, at: str, took) -> None:
     """After a walk's lift looked for a posture (`near_to`), at its `start` or on
-    its `way`: the first it left as too far (`too_far`: any other pull would
-    have taken it), told once a lift, AS IT HAPPENS (`on_too_far`) -- a lift
-    that ends in a fall never reaches its end -- with the posture asked as the
-    lift began (`held`) and the near one `took` instead, if any. ⚠ None told is
-    a lift its bound changed nothing of."""
+    its `way`: the first it left as too far (`too_far`, which without its bound
+    it would have taken), told once a lift, AS IT HAPPENS (`on_too_far`) -- a
+    lift that ends in a fall never reaches its end -- with the posture asked as
+    the lift began (`held`) and the one it `took` instead, if any. ⚠ None told
+    is a lift its bound changed nothing of."""
     st = self.pulls[side]
     if "near_to" not in st or st.get("told_far") or self.too_far[side] is None:
       return

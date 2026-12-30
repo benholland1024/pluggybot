@@ -1,11 +1,12 @@
-"""A walk's own lift of a held thing takes no posture far from the one its body
-was asked as the lift began (#837; `reach.LIFT_NEAR`, `Reach.pull`'s `near_to`).
-At the pass, a fork in the left hand, the last 7 mm of the 2 cm lift were past
-the arm's reach: the pull asked 14 cm lower, bowed 46 deg and the waist 120 deg
-round, the full hand came down on the counter and the body went over backward
-(SimNotes, "The lift that bowed the body"). ⚠ Where the bound leaves nothing
-out the lift is the one it was, posture for posture: a flight's row with no
-`liftsNear` is the flight flown without it."""
+"""A walk's own lift of a held thing takes no posture that stands lower, bows
+deeper or turns further from square than the one its body was asked as the lift
+began, past `reach.LIFT_NEAR` (#837; `Reach.pull`'s `near_to`). At the pass, a
+fork in the left hand and 7 mm of the 2 cm lift to go, the pull asked 14 cm
+lower, bowed 46 deg and the waist 120 deg round: the full hand came down on the
+counter and the body went over backward (SimNotes, "The lift that bowed the
+body"). ⚠ Where the bound leaves nothing out the lift is the one it was, posture
+for posture: a flight's row with no `liftsNear` is the flight flown without
+it."""
 
 import math
 import types
@@ -13,6 +14,7 @@ import types
 import numpy as np
 import pytest
 
+from pluggybot.humanoid import arms as ha
 from pluggybot.humanoid import body as hbody
 from pluggybot.humanoid import mission as hmis
 from pluggybot.humanoid import model as hm
@@ -25,11 +27,19 @@ TURN = math.radians(15)
 STAND = (0.0, 0.0, 0.0)
 #: What the pass's lift stood in, and what it asked.
 PASS, BACKWARD = (-0.08, 0.0, -4 * TURN), (-0.22, 0.8, 4 * TURN)
+#: ...and the other lift a body fell by, the pass's from the pass itself.
+PASS_2, BACKWARD_2 = (-0.08, 0.0, -3 * TURN), (-0.22, 0.8, 2 * TURN)
+#: Hands raised as far as their arm goes in a deep bow (measured on a bare
+#: floor): the posture held, the arm's joints, which search asks for another,
+#: and the one it takes with no bound.
+BOWED = (((-0.2, 0.55, 0.0), (-2.801, 0.424, 0.609, 0.38, -0.9, -0.746), "path_for", STAND),
+         ((-0.2, 0.55, 3 * TURN), (-2.964, 0.134, -0.385, 0.189, -1.11, 0.461), "path_for", (-0.16, 0.0, 0.0)),
+         ((-0.22, 0.8, -3 * TURN), (0.013, 2.975, 0.953, 1.363, -0.352, 2.009), "posture_for", (0.0, 0.0, PASS[2])))
 #: A point in easy reach of the left hand from most postures -- and turned
 #: fingers up, from none.
 EASY, UPTURNED = np.array([0.30, 0.15, 0.95]), np.eye(3)
 #: The search's own order cut short (its whole table's statues cost seconds).
-SHORT = (STAND, (0.0, 0.15, 0.0), (0.0, 0.3, 0.0), (-0.08, 0.0, 0.0), (-0.08, 0.15, 0.0), (-0.16, 0.3, 0.0))
+SHORT = (STAND, (0.0, 0.15, 0.0), (0.0, 0.3, 0.0), (-0.08, 0.0, 0.0), (-0.16, 0.3, 0.0))
 
 
 @pytest.fixture(scope="module")
@@ -37,20 +47,21 @@ def floor():
   return _floor()
 
 
-def test_near_is_each_of_height_bow_and_turn_past_its_own_tolerance():
-  """`_too_far`: near is at most 0.16 m of height, 0.15 rad of bow and 15 deg
-  of waist away, each beyond by its posture's own tolerance (a stop holds the
-  body where it reads itself, a little off the table's), all three at once
-  too; further in any one is far. No bound, nothing is."""
+def test_too_far_is_lower_deeper_or_turned_further_and_never_the_other_way():
+  """`_too_far`: more than 0.16 m lower, 0.15 rad deeper or 15 deg further from
+  square than the posture asked -- further round, or out square's other side --
+  each beyond its own tolerance (a stop holds the body where it reads itself, a
+  little off the table's); all three at once and no more is not. Higher,
+  straighter or squarer never is. With no bound, nothing is."""
   tol = rc.POSTURE_TOL
-  for p in (PASS, (-0.16, 0.15, -3 * TURN), (0.0, 0.0, -5 * TURN), (0.08 + tol[0], 0.0, PASS[2]),
-            (PASS[0], 0.15 + tol[1], PASS[2]), (PASS[0], 0.0, PASS[2] - TURN - tol[2])):
-    assert not rc._too_far(p, PASS), p
-  for p in (BACKWARD, (0.081 + tol[0], 0.0, PASS[2]), (PASS[0], 0.151 + tol[1], PASS[2]),
-            (PASS[0], 0.0, PASS[2] + TURN + tol[2] + 0.001), (0.0, 0.3, PASS[2]), (0.0, 0.0, -2 * TURN),
-            (-0.241 - tol[0], 0.0, PASS[2]), (PASS[0], 0.0, PASS[2] - 2 * TURN)):
-    assert rc._too_far(p, PASS) and not rc._too_far(p, None), p
-  assert rc._too_far((-0.16, 0.3, 0.0), (-0.2, 0.55, 0.0)), "straighter is as far as deeper"
+  low, bow, round_ = 0.16 + tol[0], 0.15 + tol[1], TURN + tol[2]
+  for s in (1.0, -1.0):                  # ...the waist round either way
+    asked = (-0.08, 0.3, s * 4 * TURN)
+    for p in ((-0.08 - low, 0.3 + bow, asked[2] + s * round_), (0.2, 0.0, asked[2]), STAND, (-0.08, 0.3, -s * round_)):
+      assert not rc._too_far(p, asked), p
+    for p in ((-0.081 - low, 0.3, asked[2]), (-0.08, 0.301 + bow, asked[2]),
+              (-0.08, 0.3, asked[2] + s * (round_ + 0.001)), (-0.08, 0.3, -s * (round_ + 0.001))):
+      assert rc._too_far(p, asked) and not rc._too_far(p, None), p
 
 
 def _searched(monkeypatch, reach, how, pos, **kw):
@@ -72,18 +83,38 @@ def _searched(monkeypatch, reach, how, pos, **kw):
   return got, tried, reach.too_far["left"], sm.d.qpos.tobytes() + sm.q.tobytes()
 
 
-@pytest.mark.parametrize("how", ["path_for", "posture_for"])
-def test_a_far_posture_is_passed_over_and_the_next_near_one_taken(monkeypatch, floor, how):
-  """A bow of 0.3 rad stands earlier in the order than one of 0.15 lower down,
-  and reaches as well: unbounded the search takes it, bounded at the stand it
-  takes the near one and notes the far -- the first, never one past it; with
-  no near one it takes none."""
-  far, further, near = (0.0, 0.3, 0.0), (-0.2, 0.55, 0.0), (-0.08, 0.15, 0.0)
+@pytest.mark.parametrize("how, began, far", [("path_for", PASS, BACKWARD), ("posture_for", PASS_2, BACKWARD_2)],
+                         ids=["the pass's from the hall", "the pass's from the pass"])
+def test_the_posture_a_lift_fell_by_is_passed_over_for_the_next_it_may_take(monkeypatch, floor, how, began, far):
+  """The deep bow that took each body over backward reaches: unbounded the
+  search takes it where it comes first; bounded at the posture that lift began
+  in it takes the next it may, and notes the bow -- the first, never one past
+  it; with none it may take, it takes none."""
+  further, near = (-0.25, 0.95, 0.0), (-0.16, 0.0, -3 * TURN)
   search = lambda order, **kw: _searched(monkeypatch, floor, how, EASY, postures=order, **kw)  # noqa: E731
   assert search((far, further, near))[:3] == (far, [far], None), "the premise: it reaches"
-  assert search((far, further, near), near_to=STAND)[:3] == (near, [far, near], far)
-  assert search((far, further), near_to=STAND)[:3] == (None, [far], far)
-  assert search((near, far), near_to=STAND)[:3] == (near, [near], None), "none left out before it"
+  assert search((far, further, near), near_to=began)[:3] == (near, [far, near], far)
+  assert search((far, further), near_to=began)[:3] == (None, [far], far)
+  assert search((near, far), near_to=began)[:3] == (near, [near], None), "none left out before it"
+
+
+@pytest.mark.parametrize("held, arm, how, up", BOWED, ids=["square", "turned", "turned, on its way"])
+def test_a_lift_begun_in_a_deep_bow_stands_the_body_up_as_before(monkeypatch, floor, held, arm, how, up):
+  """⚠ Bounded both ways these three let go what they had carried: no posture
+  straighter is near a bow of 0.55 or 0.8 rad. The bounded search takes the one
+  the unbounded does, notes none and leaves the model the same."""
+  me = ha.SelfModel()
+  rc.statue(me, held, np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES]),
+            floor._arms(but="left") | rc._arm("left", arm))
+  monkeypatch.setattr(floor, "self_model", me)
+  monkeypatch.setattr(floor, "posture", np.array(held))
+  monkeypatch.setitem(floor.q_cmd, "left", np.array(arm))
+  monkeypatch.setattr(rc, "CARRY_POSTURES", (held, up))
+  at, rot = (v.copy() for v in me.grip_pose("left"))
+  at[2] += 0.03 * (how == "posture_for")      # (its command, run ahead of the hand)
+  free = _searched(monkeypatch, floor, how, at, rot=rot)
+  assert free[0] == up, "the premise"
+  assert _searched(monkeypatch, floor, how, at, rot=rot, near_to=held) == free
 
 
 @pytest.mark.parametrize("how", ["path_for", "posture_for"])
@@ -174,10 +205,10 @@ def test_a_lifts_bound_is_where_it_began_and_no_other_pull_has_one():
 ], ids=["none anywhere", "a near one", "at its start and again on its way", "a near one instead", "on its way",
         "on its way, a near one instead"])
 def test_a_lift_is_told_once_as_it_leaves_a_posture_too_far_and_not_else(start, way, said):
-  """The mark: the moment the bound leaves out the posture any other pull
-  would take, at the lift's start or on its way, with the posture its body was
-  asked as it began and the near one taken instead -- one a lift, and none
-  where the search ended on a near one, or on none, by itself."""
+  """The mark: the moment the bound leaves out the posture its search would
+  take, at the lift's start or on its way, with the posture its body was asked
+  as it began and the one taken instead -- one a lift, and none where the
+  search ended on one it may take, or on none, by itself."""
   r = _held()
   r.answers = {"start": start, "way": way}
   assert r.pull("left", UP, 20.0, 0.02, give=False, near_to=PASS)
