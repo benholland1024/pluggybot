@@ -397,7 +397,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=waits,
             toe_stops=[], half_turns={"kept": 1}, full_outs={"ways": 2}, homes_turned={},
             second_ways={"secondWays": [[1.0, "asked"]]},
-            lifts_kept=[{"t": 1.0}], lifts_near=[{"t": 2.0}], floor_share=mark, low_kept=[{"t": 2.0}])
+            lifts_kept=[{"t": 1.0}], lifts_near=[{"t": 2.0}], floor_share=mark, low_kept=[{"t": 3.0}])
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solve, "_Record", lambda life: NS(error=lambda: (0.0, 0.0), verbs=[],
@@ -409,7 +409,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   assert row["liftsNear"] == [{"t": 2.0}]
   assert row["fullOuts"] == {"ways": 2} and row["secondWays"] == [[1.0, "asked"]]
   assert row["floorShare"] == mark == {"share": 0.02, "frames": 90, "used": 12, "points": 340}
-  assert row["lowKept"] == [{"t": 2.0}]
+  assert row["lowKept"] == [{"t": 3.0}]
   body.low_kept = []
   assert "lowKept" not in solve.hand_job("drawer", "station", None, noise="t")
 
