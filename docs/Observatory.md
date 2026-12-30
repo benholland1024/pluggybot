@@ -23,8 +23,10 @@ rad with the robot's pelvis, by its own belief, 18 cm from where the turn began.
 Beside a table a hanging hand caught the table's leg, and the turn walked the
 body into the trash bin, where it fell. The loop's own turns and a `step`'s are
 as they were. A turn ended so is not begun again from the same place
-(`loop-1228-turn-again`): until the robot has moved 5 cm or its arms were sent
-elsewhere, any `face` answers the same sentence at once and takes no step. ⚠ Each
+(`loop-1228-turn-again`): until its legs have carried the robot 5 cm on a walk it
+was asked for, or a program has sent an arm somewhere, any `face` answers the same
+sentence at once and takes no step. A bow, a correction of the belief and a hand
+drawn in for a push lift nothing. ⚠ Each
 other `face` takes its zero, the place and the arms' readings, as it begins: a
 turn begun with a hand already caught, after a walk, is not ended by that hand,
 and a leg or the trunk caught with quiet arms has no line at all.

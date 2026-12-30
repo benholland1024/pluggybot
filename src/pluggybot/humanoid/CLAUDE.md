@@ -660,11 +660,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   replies (`Reach.arm_errors`), never the waist. ⚠ The verb's alone, never the
   loop's own turns nor a `step`'s; the start is after the hand-over (a bow's way
   up is no carry); not read once the heading is reached. ⚠ A turn ended so
-  is not begun again where it was: until the robot has moved 5 cm since its
-  answer, by the belief, or its arms were sent other targets (`FACE_AGAIN_M`,
-  `FACE_AGAIN_RAD`, `mission._leave_ended_turn`), any `face` is answered no at
-  once, on whichever legs, with no step taken; kept through a restart, cleared
-  by a fall and a stand-up. ⚠ Each other `face` takes its zero, the place and the
+  is not begun again where it was: until its legs have carried the robot 5 cm on
+  a walk it was asked for, or a program has sent an arm somewhere
+  (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`, `mission._leave_ended_turn`), any `face` is
+  answered no at once, on whichever legs, with no step taken; kept through a
+  restart, cleared by a fall and a stand-up. ⚠ ONLY WHAT IS ASKED LIFTS IT: the
+  legs' reckoning on a walk's ticks, never the believed place (a bow, a sway, a
+  scan's correction move it); the joints commanded (`Reach.q_cmd`), never
+  `data.ctrl` (a bow moves its gravity feed); never a hand drawn in for a push
+  (`Reach.drawn`). ⚠ Each other `face` takes its zero, the place and the
   arms' readings, as it begins: a hand already caught then, after a walk, does
   not end it; a leg or the trunk caught with quiet arms has no line at all.
   Rows count it (`faceCarried` in each, `faceStopped` only where it acted, a

@@ -4171,11 +4171,6 @@ class Reach:
     sent = self.d.ctrl[self.stand.joints.act]
     return {s: (sent - self.sensed)[self.self_model.arm[s]] for s in hm.SIDES}
 
-  def arm_targets(self) -> dict[str, np.ndarray]:
-    """The targets last sent each arm's joints, rad, in `hm.ARM`'s order."""
-    sent = self.d.ctrl[self.stand.joints.act]
-    return {s: np.array(sent[self.self_model.arm[s]], dtype=float) for s in hm.SIDES}
-
   def grip_now(self, side: str) -> tuple[np.ndarray, np.ndarray]:
     """Where the robot believes its grip is, stance frame: its model posed
     from its senses."""

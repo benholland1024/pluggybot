@@ -17114,13 +17114,23 @@ on the camera robot):
   about a kilogram that slips could reach the line at the wrist. Neither is
   measured, nor the other robot pushing an arm, nor a hand on the robot's own
   body. The camera robot has no turn into a bin on record.
-- A turn ended so is not begun again where it was: until the robot has moved 5
-  cm since its answer, by its own belief, or its arms were sent other targets
-  (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`), `face` answers no at once and takes no
+- A turn ended so is not begun again where it was: until its legs have carried
+  the robot 5 cm on a walk it was asked for, or a program has sent an arm
+  somewhere (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`), `face` answers no at once and takes no
   step, because asked again at once the turn went on, each ask with 18 cm of its
   own, and 5 of 10 of these keys fell within three asks, where none does now.
   Every heading is refused, also one it already faces; and a hand sent out and
   brought home frees the turn, as a robot gone 5 cm and come back is free.
+- ⚠ Nothing the body or its belief does by itself lifts that. On a bare floor,
+  standing, the believed place of the pelvis moved 4.3 to 6.1 cm in three bows
+  and up to 5.65 cm by sway alone, and a scan's match may move it too; so only
+  the legs' own reckoning counts, on the odometry's ticks with a walk commanded.
+  The targets in `data.ctrl` moved up to 0.026 rad in a bow, with the gravity fed
+  forward in them, so the joints commanded are compared (`Reach.q_cmd`). And a
+  hanging hand drawn in for a push (#798) is the reflex's, not a program's, so
+  that side is not compared until the hand is sent out. A turn in place asked as
+  anything but a `face` is a walk asked: on that floor four of four, 0.3 to 3
+  rad, carried the pelvis past 5 cm.
 - ⚠ Each other `face` takes its zero, the place and the arms' readings, as it
   begins. So a turn begun with a hand already caught, after a walk, is not ended
   by that hand; and a leg or the trunk caught with quiet arms has no line at all.
