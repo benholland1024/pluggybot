@@ -594,6 +594,7 @@ def _bare_reach():
   # ...nor a hand a push stopped, nor a move begun from one (#821)
   r.push_stopped, r.from_push = {s: False for s in hm.SIDES}, {s: False for s in hm.SIDES}
   r._drag = {s: 0.0 for s in hm.SIDES}
+  r.touched = {s: False for s in hm.SIDES}
   # ...nor one a procedure sent and that ended far from its place
   r.far_for, r._far_run = {s: None for s in hm.SIDES}, {s: (0, 0, 0, 0.0) for s in hm.SIDES}
   r.slack = {s: True for s in hm.SIDES}
@@ -1973,17 +1974,19 @@ def test_a_hand_stopped_on_its_way_keeps_the_rule_that_stopped_it(miss, push, sa
     assert r.phase["left"] == "approach" and r.stopped["left"] is None
   r._update(0.01)
   assert r.phase["left"] == "blocked" and r.stopped["left"] == said
+  # ...its way home told of a push, never of a place out of reach (`touched`)
+  assert r.touched["left"] is (said["by"] == "pushed")
   # ...caught on its way out (#708)
   r, rc = _walking_out()
   r.posture = r.posture_now()
   r.feel(1.05 * rc.OUT_TIP_NM / 0.9 * np.array([-0.8, -0.6, 0.0]))
   r._update(0.01)
-  assert r.phase["left"] == "blocked" and r.stopped["left"] == {"by": "caught"}
+  assert r.phase["left"] == "blocked" and r.stopped["left"] == {"by": "caught"} and r.touched["left"]
   # ...a stop condition's, none (#554: its body says "until")
   for phase in ("approach", "move"):
     r, rc = _coming_in(miss, push) if phase == "approach" else _walking_out()
     assert r.halt("left", "until") and r.phase["left"] == "blocked"
-    assert r.stopped["left"] is None
+    assert r.stopped["left"] is None and not r.touched["left"]
   # ...and a new reach forgets the last, whatever it does
   from pluggybot.humanoid.arms import HandGoal
   r.stopped["left"] = said

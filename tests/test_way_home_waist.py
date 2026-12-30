@@ -11,7 +11,9 @@ called, nothing flown.
      the body as it stands, to the bit;
   3. the height, the bow and the waist are read where their own commands will be,
      and the body between two statues where a statue at each look would be;
-  4. straight may dip 7 cm where the trunk comes up beside it, else 1 cm;
+  4. straight may dip 7 cm where the trunk comes up beside it, else 1 cm -- but a
+     hand that a touch stopped is not sent straight by it, where the body held
+     still would have sent it out to its side;
   5. with another robot by, the pick is taken only where it keeps off that robot
      all the way home, else the way the body held still gave, and its words: never
      a refusal or a wait that was not there before;
@@ -77,6 +79,11 @@ RECORDED = {
             -1.9009, 0.0986, 0.0366, 1.6164, -0.5123, -0.0186, 0.2618,
             -1.5532, 2.7667, -0.1730, 2.0500, 0.1394, -1.7665, 0.0, -0.1, 0.0, 0.3, 0.0, 0.0),
            (0.71692, -0.00901, -0.69710), (-0.22, 0.8), (-0.2237, 0.8168), (-0.0037, 0.0168)),
+  # crouched at a door, the jaw on its top edge (the camera robot's check.door.65, 7.4 s)
+  "door": ((-0.6441, 0.0050, 0.0667, 1.4320, -0.7181, -0.0345,
+            -0.6740, -0.0031, 0.0675, 1.4443, -0.8033, -0.0234, -0.0004,
+            1.1338, 2.9869, -0.0676, 2.0394, -1.55, 0.0803, 0.0, -0.1, 0.0, 0.3, 0.0, 0.0),
+           (0.03856, -0.07880, -0.99614), (-0.16, 0.0), (-0.1680, -0.0249), (-0.0081, -0.0252)),
 }
 
 
@@ -300,6 +307,68 @@ FAR, IN_SIDE, IN_ARC, IN_ALL, IN_HELD, AT_END = (
 #: ...and in what the side way sweeps as the "far" body's trunk comes up, clear of
 #: it at both ends.
 IN_RISE = (0.6, 0.1)
+
+
+@pytest.mark.parametrize("side", hm.SIDES)
+@pytest.mark.parametrize("name", ["door", "far"])
+def test_a_hand_a_touch_stopped_still_goes_out_to_its_side(body, name, side):
+  """At a door the first reach came down on the door's top edge, read 80 N and
+  stopped. Straight dipped 2 cm there on the body coming up, under the 7: the jaw
+  went down onto the edge and was held, and the door was lost (#837)."""
+  r = body.mission.reach
+  _put(r, name, side)
+  rest = r.rest[side]
+  aside = rc._aside(side, r.q_cmd[side].copy(), rest, False)
+  # ...the other hand's touch is its own
+  r.touched[rc.OTHER_SIDE[side]] = True
+  assert _same(r.way_home(side), [rest])
+  said = r.turned[side]
+  assert (said["was"], said["took"], said["by"]) == ("side", "straight", "turning")
+  r.touched[side] = True
+  assert _same(r.way_home(side), aside)
+  assert r.turned[side] == {**said, "took": "side", "by": "touched"}
+
+
+def test_a_touch_holds_no_other_change(body, monkeypatch):
+  """Out to its side where held still it read straight, as ever; and the way another
+  robot left it, or none, is not asked of again."""
+  r = body.mission.reach
+  r.touched["left"] = True
+  q0, rest = r.q_cmd["left"].copy(), r.rest["left"]
+  assert _same(r.way_home("left"), rc._aside("left", q0, rest, False))
+  assert r.turned["left"]["by"] == "turning"
+  _put(r, "door")
+  asked, tucked = [], rc._tucked_way("left", r.q_cmd["left"].copy(), rest)
+  monkeypatch.setattr(r, "keep_out", np.zeros((1, 3)))
+  for left in (tucked, None):
+    monkeypatch.setattr(r, "_kept_off", lambda *a, left=left, **kw: asked.append(a) or left)
+    way = r.way_home("left", refuse=True)
+    assert way is None if left is None else _same(way, tucked)
+    assert r.turned["left"]["by"] == "touched"
+  assert len(asked) == 2
+
+
+def test_a_hand_sent_on_leaves_its_touch_behind_and_one_sent_home_takes_it(body):
+  """Its last move's end alone: a hand that went on, and arrived, was stopped by
+  nothing. Kept through a restart, for it decides the way."""
+  r = body.mission.reach
+  assert not any(r.touched.values()) and "touched" in rc.Reach.KEPT
+  for watched in (False, True):                  # a carry's or a pull's, a reach's
+    r.touched["left"] = True
+    r._sent("left", watched=watched)
+    assert not r.touched["left"]
+  _put(r, "far")
+  for touched in (False, True):
+    r.phase["left"], r.touched["left"] = "blocked", touched
+    r.goal["left"] = r.cmd["left"] = rc.HandGoal(np.array([0.5, 0.2, 0.9]), None, 1.0)
+    r.retreat("left")
+    assert r.phase["left"] == "retreat" and r.touched["left"] is touched
+  before = r.homes_turned
+  r._go_home("left")
+  assert r.phase["left"] == "home" and r.homes[
+    "left"], "...by its side, a way of more than one part"
+  assert r.homes_turned["read"] == before["read"] and r.homes_turned["changed"] == 0
+  assert [w["by"] for w in r.homes_turned["ways"]] == ["touched"]
 
 
 def _without(r, refuse):
