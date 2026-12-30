@@ -17166,6 +17166,81 @@ on the camera robot):
 - ⚠ A hand pressed hard on furniture ends a turn that might have been made: 0.11
   rad says a hand is held, not that the body will fall.
 
+## A way home judged with the waist turning home
+
+**What went wrong.** Clearing the table, the robot sets a dish down in the tray
+with its waist turned 60 degrees to the right, its left shoulder ahead. In some
+flights the `withdraw` after it came straight down over the tray, and the open
+jaw dragged the plate just set down. A way home is straight to the rest unless
+that dips lower ahead of the robot's front than the side way does (#539), and
+both were read on the robot's model of itself as it stood then. Turned so, "out
+to its side" lies out over the table: the two ways read within 2 mm of each
+other, 30 to 40 cm down, and a tie goes straight. But the stand goes home as the
+arm sets off, its waist with it, so by the time the arm is lowered at its side
+that side is no longer over the table. The judge read a body that would not be
+there.
+
+**What is true now.** Where the waist is turned and goes home beside the arm
+(the arm on its way to its rest, no other hand still out), each way is read with
+the waist and the arm each on its own command's clock (`swing_clock`, #747's),
+the front read at each moment's waist (`Reach._picked_turning`). The bar (1 cm)
+and the order (straight unless it dips and the side way dips less) are
+unchanged. With the waist home, another hand out, or an arm going to its carry
+pose, the way is the one judged on the waist held still. So is the answer to a
+plan's question, whether an arm could come home from a reach it has not made
+(`_returns`): the plan's waist is its posture's, not the present one. It reads
+the robot's own joints and commands alone.
+
+**With another robot by**, the way judged on the waist held still is worked out
+first, the other robot's body kept off (`_kept_off`). The turning waist's pick
+takes its place only where it is itself clear of that robot: as the body stands,
+stood up, and all along the waist's turn (`_swept_clear`). Otherwise the first
+answer and its words stand. First built, the turning pick replaced the first
+answer: the side way beside a turning waist dips nothing, no way that dips
+deeper than the pick may be taken, and so where the side way met the other robot
+nothing was left. In 120 made-up cases, a robot 0.5 to 1.2 m off, an arm had a
+clear way home in 79 without the rule and in 44 with it. Those count that it
+happens, not how often. A pick both judges make is asked of the other robot
+once. Of two hands out together, the second home is judged again as it sets off,
+for the waist now goes with it: only a turning waist's pick then takes the place
+of the way found clear before.
+
+A way home read so takes about 0.06 s of computing as the arm sets off, where it
+took 0.014 s; with another robot by, 0.11 s for 0.06 s (0.22 s at most), asked
+again each second while a hand waits for its way to clear.
+
+**Flown**, on a development tree with the same rule and today's LIDAR robot (not
+on this one, whose other rules differ): 100 set-ups of `clear_table`, each with
+the rule and without it. 83 tables were cleared with it and 71 without: 12 won,
+none lost. It changed one way home in 32 of the 100 flights, all the left arm's
+`withdraw`, 29 of them from a dish just set down in the tray; the other 68
+flights were the same to the last figure. Without it the 12 were lost to a plate
+that came down with nothing holding it (7), to plates stacked more than 3 cm
+apart (4) and to a plate that ended past the tray's walls (1). Of the other 20,
+16 were cleared either way and 4 failed either way. The same one flight fell in
+both, and 21 flights touched something in each. ⚠ One robot was in the house:
+what the rule does beside another robot is pinned by placed ones, never flown.
+
+A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
+an arm went were read on a turning waist, how many went another way for it, and
+each that the turning waist picked otherwise, with whose way was gone (`by`:
+`turning`, or `held` where another robot stood in the pick). A question is never
+counted. A row with none has no such key.
+
+**Its limits.** ⚠ A bowed or crouched trunk is still judged as it stands, though
+it rises beside the arm: not measured. The waist's command is not the waist:
+held back by something, the arm would come down over the work, and the way
+home's guards (its stall, its shove, its hold) are what is left. Two arms go
+home beside a turning waist and are judged on it held: one on its way to its
+carry pose, and the first home of two hands out together. What stands at the
+robot's side is judged by neither way. The sweep against another robot
+(`_swept_clear`) takes the arm to be on its command, where a reach's swing
+allows it 0.2 s of lag: of 482 made-up places of a robot, one fell short of its
+bar so, by under 0.5 mm. A way judged with the waist going home too is kept
+where the other hand is sent out before the arm sets off, so an arm can go home
+by the turning waist's pick beside a waist that holds still: read in the code,
+not seen to happen.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other

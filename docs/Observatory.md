@@ -10,6 +10,28 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A hand goes home by the way that is clear as its waist turns (`loop-1228-way-home`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `58cb0ab4…`, 78,414 characters).
+
+**The change** (`Reach._turning_home`; SimNotes, "A way home judged with the
+waist turning home"). An arm's way home, straight or out to its side, was chosen
+on the body as it stood, though its waist turns home as the arm sets off. Beside
+the table with the waist turned, the open jaw could drag the plate it had just
+set down. Both ways are now judged with the waist turning. With the other robot
+in sight, the way chosen so is taken only where it keeps clear of that robot;
+otherwise the arm goes, or waits, as it did before.
+
+**How it is read**: in `clear_table`'s verdicts above all, for that is where it
+was seen to act: on a development tree the LIDAR robot cleared 83 of 100 tables
+with it and 71 without, and one way home in each of 32 flights went another way.
+Fewer plates dropped, or stacked too far apart, are the rule at work. A way home
+gone out to its side takes about 3 s, one gone straight about 1.3 s. Nothing in
+the log or in the rows of the served world says which way an arm went. The
+geometry and the maps do not move, and a way home costs about 0.05 s more of
+computing once, as the arm sets off.
+
 ### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt or hello changes (the prompt
