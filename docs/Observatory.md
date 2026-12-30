@@ -19,12 +19,17 @@ settling after a step, put the hand beside the place. Each verb still takes its
 numbers in front of the body as that verb begins: a `move_hand` given numbers
 read before a `reach` goes to them in front of the turned body, sliding sideways
 on its way down. Both stacks, every program, and a charge's plug-in; the
-unplug's reach, to the robot's own port, a charge's own moves and a `pull` are as
-they were. No word a robot reads moves, but a number does: read back after such a
-verb, its hand's place in front of the body (`left.x`, `left.y`) is off the
-numbers it asked for by the turn, where before it read them back to the arm's own
-centimeter and the hand was beside the place. What to look for: things set down
-nearer their marks, fewer lifts that slip, and any change in how charges plug in.
+unplug's reach, to the robot's own port, a charge's own moves and a `pull` are
+as they were. No word a robot reads moves, but a number does: read back after
+such a verb, its hand's place in front of the body (`left.x`, `left.y`) is off
+the numbers it asked for by the turn, where before it read them back to the
+arm's own centimeter and the hand was beside the place. So a robot's own program
+can go wrong in new ways: a thing's place in its jaws, taken as the place it
+read before a `move_hand` less its hand's after it, now holds the body's turn
+(0.74 cm a degree), and one that looks again after a reach and moves on by the
+difference from the numbers it asked goes too far by the reach's turn. What to
+look for: things set down nearer their marks or shifted to one side, fewer lifts
+that slip, and any change in how charges plug in.
 
 ### A full hand's way out stops where it presses on what it met (#837, `loop-cam-wayout`) — DRAFT, opens when a release holds it
 
