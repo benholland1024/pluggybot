@@ -1376,7 +1376,12 @@ class Navigator:
         continue
       holding = False
       if self.data.time < self.backoff_until:
-        yield from self._backoff_routine()
+        if self.making_way is not None and self.sensors != "lidar":
+          # ⚠ its step aside backs off by itself (`way._aside_blocked`): a
+          # command of the walk's own would end it, as below
+          yield from self._nav_routine(0.0, 0.0)
+        else:
+          yield from self._backoff_routine()
         waypoints = []
         continue
       if self.others and self.data.time >= next_downs:
