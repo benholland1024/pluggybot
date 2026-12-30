@@ -12,7 +12,8 @@ from pluggybot.evaluation.attempts import face_carried
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.mission import (FACE_AGAIN_M, FACE_AGAIN_RAD, FACE_AGAIN_TURN_RAD,
                                         FACE_CARRIED_M, FACE_CAUGHT_RAD, FACE_HELD_S,
-                                        FACE_LEANT_RAD, SETTLE_S, HumanoidMission)
+                                        FACE_LEANT_RAD, FACE_WALK_LEAST_M, SETTLE_MORE_S,
+                                        SETTLE_S, HumanoidMission)
 
 DT = 0.01
 #: The steps a reading takes to have been held.
@@ -372,6 +373,7 @@ FAR = FACE_AGAIN_M + 1e-6
   [(0.0, -FAR, 0.0)],                                      # ...sideways
   [(0.03, 0.0, 0.0), (FAR, 0.0, 0.0)],                     # ...in two walks
   [(FAR, 0.0, 0.0), (0.0, 0.0, 0.0)],                      # ...rested there, and come back
+  [(0.04, 0.04, 0.0)],                                     # ...by the straight line
   [(0.0, 0.0, FACE_AGAIN_TURN_RAD)],
   [(0.0, 0.0, -FACE_AGAIN_TURN_RAD)]])
 def test_a_stance_walked_or_turned_away_turns_again(walks):
@@ -391,6 +393,39 @@ def test_an_arm_sent_elsewhere_turns_again():
   assert m._ended_turn is None
 
 
+def test_a_stance_moved_less_than_the_line_straight_keeps_it():
+  """...though its x and its y add up to more."""
+  m, _ = _ended()
+  _stands(m)
+  _walks(m, (0.03, 0.03, 0.0))
+  assert m._ended_turn["gone"] == pytest.approx((0.03, 0.03, 0.0))
+
+
+def test_a_heading_that_crosses_pi_is_no_whole_turn():
+  """...walked across it, and twisted back across it as it stands."""
+  m, _ = _ended()
+  _stands(m, (0.0, 0.0, 3.1))
+  _walks(m, (0.0, 0.0, -3.1))
+  assert m._ended_turn["gone"][2] == pytest.approx(2.0 * math.pi - 6.2)
+  _stands(m, (0.0, 0.0, 3.12))
+  assert m._gone()[2] == pytest.approx(0.02)
+
+
+@pytest.mark.parametrize("read, counts", [(0.009, False), (0.011, True)])
+def test_a_walk_under_a_centimeter_counts_no_way_and_its_heading_still(read, counts):
+  """...each by its own reading, straight, from where it was asked to where it
+  rests: seven of them add up to nothing."""
+  assert read < FACE_WALK_LEAST_M or counts
+  m, _ = _ended()
+  _stands(m)
+  _walks(m, (0.6 * read, -0.8 * read, 0.1))
+  assert m._ended_turn["gone"] == pytest.approx(
+    (0.6 * read, -0.8 * read, 0.1) if counts else (0.0, 0.0, 0.1))
+  for k in range(2, 8):
+    _walks(m, (0.6 * k * read, -0.8 * k * read, 0.1))
+  assert (m._ended_turn is None) is counts
+
+
 def test_walks_that_end_where_they_began_keep_it():
   """...by where each came to rest: neither its ticks summed, nor its furthest,
   nor steps out and back."""
@@ -403,16 +438,38 @@ def test_walks_that_end_where_they_began_keep_it():
   assert m._ended_turn["gone"] == pytest.approx((0.0, 0.0, 0.0))
 
 
-def test_standing_counts_nothing_before_a_walk_or_after():
-  """...its legs reckoning the stance 10 cm and 0.6 rad on over planted soles."""
+@pytest.mark.parametrize("way", [1, -1])
+def test_standing_adds_nothing_before_a_walk_or_after(way):
+  """...its legs reckoning the stance 10 cm and 0.6 rad on over planted soles,
+  the way its walks turned it or the other."""
   m, _ = _ended()
-  _stands(m, (0.0, 0.0, 0.0), (0.1, 0.0, 0.6))
-  _walks(m, (0.12, 0.0, 0.6))
-  _stands(m, (0.22, 0.0, 1.2))
-  _walks(m, (0.24, 0.0, 1.2))
-  assert m._ended_turn["gone"] == pytest.approx((0.04, 0.0, 0.0))
-  _walks(m, (0.26, 0.0, 1.2))
+  _stands(m, (0.0, 0.0, 0.0), (0.1, 0.0, 0.6 * way))
+  _walks(m, (0.12, 0.0, 0.7 * way))
+  _stands(m, (0.22, 0.0, 1.3 * way))
+  assert m._gone() == pytest.approx((0.02, 0.0, 0.1 * way))
+  _walks(m, (0.24, 0.0, 1.3 * way))
+  assert m._ended_turn["gone"] == pytest.approx((0.04, 0.0, 0.1 * way))
+  _walks(m, (0.26, 0.0, 1.3 * way))
   assert m._ended_turn is None
+
+
+@pytest.mark.parametrize("way", [1, -1])
+def test_what_a_stance_twists_back_as_it_stands_comes_off_what_its_walks_turned_it(way):
+  """...down to nothing and no further, whichever way that was; by where the
+  stand left it, never by its ticks: a reading that shakes takes nothing off."""
+  m, _ = _ended()
+  _stands(m)
+  _walks(m, (0.0, 0.0, 0.3 * way))
+  _stands(m, *((0.0, 0.0, (0.3 - 0.02 * (k % 2)) * way) for k in range(41)))
+  assert m._gone()[2] == pytest.approx(0.3 * way)
+  _stands(m, (0.0, 0.0, 0.1 * way))
+  assert m._gone()[2] == pytest.approx(0.1 * way)
+  _walks(m, (0.0, 0.0, 0.3 * way))                # ...0.2 more, from there
+  assert m._ended_turn["gone"][2] == pytest.approx(0.3 * way)
+  _stands(m, (0.0, 0.0, -0.4 * way))              # ...0.7 back, of 0.3
+  assert m._gone()[2] == 0.0
+  _walks(m, (0.0, 0.0, 0.05 * way))
+  assert m._ended_turn["gone"][2] == pytest.approx(0.45 * way)
 
 
 def test_a_stride_still_coming_to_rest_as_the_turn_ended_is_no_walk():
@@ -447,8 +504,13 @@ def test_a_turn_on_the_spot_counts_by_its_heading_alone():
 
 @pytest.mark.parametrize("legs, planted, after, read", [
   ("walk", True, SETTLE_S + DT, True), ("walk", True, SETTLE_S - DT, False),
-  ("walk", False, SETTLE_S + DT, False), ("stand", True, DT, True), ("stand", False, DT, False)])
+  ("walk", False, SETTLE_S + DT, False), ("stand", True, DT, True), ("stand", False, DT, False),
+  ("walk", False, SETTLE_S + SETTLE_MORE_S - DT, False),
+  ("walk", False, SETTLE_S + SETTLE_MORE_S + DT, True),
+  ("stand", False, SETTLE_S + SETTLE_MORE_S - DT, False),
+  ("stand", False, SETTLE_S + SETTLE_MORE_S + DT, True)])
 def test_a_walk_is_read_once_its_legs_have_come_to_rest(legs, planted, after, read):
+  """...or, a sole that never reads planted, once the settle's bound is out."""
   m, _ = _ended()
   _stands(m)
   _walks(m, (0.06, 0.0, 0.0), rest=False)
@@ -548,9 +610,14 @@ def _bodied():
   body = body_for(model, data)
   m = body.mission
   body.run(body.hold_routine(0.1))      # ...its arms read at their rest
-  m._ended_turn = {"at": None, "gone": (0.0, 0.0, 0.0), "walked": False, "shifted": False,
-                   "sent": m._sent(), "hand": "left", "joint": "elbow"}
+  _ends(m)
   return body, m
+
+
+def _ends(m):
+  """...the state `verb_face_routine` ends one with."""
+  m._ended_turn = {"at": None, "gone": (0.0, 0.0, 0.0), "rest": None, "walked": False,
+                   "shifted": False, "sent": m._sent(), "hand": "left", "joint": "elbow"}
 
 
 def test_standing_keeps_it_through_a_bow_and_any_correction_and_a_walk_lets_it_go():
@@ -581,13 +648,13 @@ def test_the_hand_overs_own_arm_keeps_it_and_a_programs_after_it_does_not():
   r.set_joints("right", r.rest["right"] + 0.3)
   body.run(body.hold_routine(1.5))
   assert m._ended_turn is None                    # ...a program's own
-  m._ended_turn = {"at": None, "gone": (0.0, 0.0, 0.0), "walked": False, "shifted": False,
-                   "sent": m._sent(), "hand": "left", "joint": "elbow"}
+  _ends(m)
   out = m._sent()
   body.run(m.to_walk_routine())
   assert m.legs == "walk" and np.abs(r.q_cmd["right"] - out["right"]).max() > 0.2
   body.run(body.hold_routine(0.1))
   assert m._ended_turn is not None
+  body.run(m.to_walk_routine())                   # ...one asked of the walker's legs: none
   body.run(m.to_stand_routine())
   r.set_joints("right", r.rest["right"] + 0.3)
   body.run(body.hold_routine(0.2))
@@ -682,7 +749,8 @@ def test_a_restart_keeps_it():
   import json
   _, was = _bodied()
   x, y, turn = was.reckoned
-  was._ended_turn.update(at=(x - 0.03, y, turn), gone=(0.03, 0.0, 0.1), walked=True, shifted=True)
+  was._ended_turn.update(at=(x - 0.03, y, turn), gone=(0.03, 0.0, 0.1), rest=turn + 0.02,
+                         walked=True, shifted=True)
   state, arrays = was.kept_state()
   state = json.loads(json.dumps(state))
   # ...what the build before reads at its restore, a box rolled back
@@ -699,6 +767,7 @@ def test_a_restart_keeps_it():
   old = {k: state["endedTurn"][k] for k in ("sent", "hand", "joint")}
   now.restore_kept({**state, "endedTurn": {**old, "went": [0.04, 0.0]}}, arrays)
   assert now._ended_turn["gone"] == (0.0, 0.0, 0.0) and now._ended_turn["at"] is None
+  assert now._ended_turn["rest"] is None
   steps = now._steps
   assert _ran(now.verb_face_routine(2.0)) is False and now._steps == steps
   body.run(body.hold_routine(0.2))

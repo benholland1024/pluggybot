@@ -26,9 +26,11 @@ as they were. A turn ended so is not begun again from the same place
 (`loop-1228-turn-again`, `loop-1228-turn-feet`): until the walks since have moved
 its stance 5 cm or turned it 0.5 rad by its legs' own reckoning, each read from
 standing to standing, or a program has sent an arm somewhere, any `face` answers
-the same sentence at once and takes no step. Standing, a bow, a correction of the
-belief, a hand drawn in for a push and an arm the hand-over to a walk sends home
-lift nothing. ⚠ A sidestep to the left is read short, so several may leave it
+the same sentence at once and takes no step. A walk read under 1 cm counts no way,
+and what the stance twists back as it stands comes off the turning. Standing, a
+bow, a correction of the belief, a hand drawn in for a push and an arm the
+hand-over to a walk sends home lift nothing (but a run's end within the half
+second that arm is on its way does). ⚠ A sidestep to the left is read short, so several may leave it
 refused, and a step that turns and walks counts some centimetres of the turn that
 the feet did not go. ⚠ Each
 other `face` takes its zero, the place and the arms' readings, as it begins: a

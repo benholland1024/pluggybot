@@ -17124,19 +17124,35 @@ on the camera robot):
   counted 5 cm of a walk's own ticks: every later ask was refused and moved
   nothing). Every heading is refused, also one it already faces; and a hand sent
   out and brought home frees the turn, as a robot that came to rest 5 cm away
-  and came back is free.
+  and came back is free. ⚠ So does a run that ends, or is cut off, within the
+  half second a hand-over's own arm is on its way home: the rest of that way
+  reads as an arm sent.
 - ⚠ Each walk is read from where the legs reckon the stance as it is asked to
   where they reckon it once they have come to rest (no walk asked, both soles
   planted 0.1 s, and the standing legs or 0.8 s since the last walk asked), and
   the walks are added as vectors, so out and back is nowhere; a `face` asked
   before that rest reads the walk as it is then. Never a sum of its ticks: so
   read, three steps of 3 cm freed the turn with the feet 0.5 cm away, and of 30
-  steps whose feet went 5 cm or more 14 did not.
-- ⚠ Standing counts nothing. The soles twist where they are after a turn (0.14
-  to 0.29 rad in a minute), and the legs' count follows a corner of the sole: in
-  eight stands of 60 s on a bare floor it went 4.1 to 6.6 cm from where it
-  began, the feet's middle 0.7 cm at most. Bows and corrections of the belief
-  drop out with it.
+  steps whose feet went 5 cm or more 14 did not. The wait for planted soles ends
+  2 s after the last walk asked, as the hand-over's own does: a sole on something
+  5 to 12 mm thick never reads planted, and the walk, never read, took in what
+  the legs count as it stands.
+- ⚠ A walk its legs read under 1 cm moved it nowhere (`FACE_WALK_LEAST_M`). A
+  step too short to be a stride reads 0.5 to 0.7 cm out as it walks and most of
+  it back as it stands, so the walks alone added up: with a hand held on a bare
+  floor, six to eight steps of 3 cm back freed the turn, the feet 1.8 to 3.1 cm
+  away.
+- ⚠ Standing adds nothing. The soles twist where they are after a turn (0.14
+  to 0.29 rad in a minute, which the legs read to 0.05), and the legs' count of
+  the place follows a corner of the sole: in eight stands of 60 s on a bare
+  floor it went 4.1 to 6.6 cm from where it began, the feet's middle 0.7 cm at
+  most. Bows and corrections of the belief drop out with it.
+- ⚠ But what the stance twists back as it stands after a walk comes off what the
+  walks turned it, down to nothing: two turning steps of 0.3 rad stood at 0.12
+  and 0.21 a minute later, the legs within 0.02. Never added, or a robot that
+  only waits is free in a few minutes. And by where that stand has left it, never
+  tick by tick: only ever taken off, the noise of the reading wore the same two
+  to nothing in 15 s.
 - ⚠ A walk that only turned on the spot counts by its heading alone: the legs
   read up to 7.8 cm there that the feet did not go, and the turn itself within
   0.007 rad. On 120 steps (ahead, back, to each side, turning), half of them after

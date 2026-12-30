@@ -114,6 +114,12 @@ FACE_CARRIED_M = 0.18
 #: last sent, rad. ⚠ Each `face` measures from its own start: asked again at once
 #: the turn went on, and 5 of 10 keys fell.
 FACE_AGAIN_M, FACE_AGAIN_TURN_RAD, FACE_AGAIN_RAD = 0.05, 0.5, 0.01
+#: ...and a walk its legs reckon went under this far, m, moved it nowhere (what
+#: a step calls too short, `body.STEP_LEAST_M`). MEASURED on a bare floor, a hand
+#: held: a step that takes no stride reads 0.5-0.7 cm out as it walks and most of
+#: it back as it stands, and six to eight of 3 cm back, their walks alone added
+#: up, freed the turn with the feet 1.8-3.1 cm from where it ended.
+FACE_WALK_LEAST_M = 0.01
 #: Its heading is held at a standstill (`imu.HeadingHold`, #593) once it has
 #: rested this long since anything moved it (`_settled`), s. MEASURED
 #: (`humanoid_drift_spike.py --still --hold-after S`), a humanoid stopped
@@ -602,9 +608,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: sent elsewhere since (`_leave_ended_turn`), it fell or was stood up: {at: its
     #: stance reckoned as a walk was last asked from rest (until one is, now), or
     #: None before a first tick, gone: (x, y, turn) the walks come to rest since
-    #: have moved it, m and rad, walked: a walk asked since `at`, shifted: ...and
-    #: one that was more than a turn on the spot, sent: each arm's joints as last
-    #: commanded, hand, joint}, or None.
+    #: have moved it, m and rad, rest: its heading so as the last of them came to
+    #: rest, or None, walked: a walk asked since `at`, shifted: ...and one that was
+    #: more than a turn on the spot, sent: each arm's joints as last commanded,
+    #: hand, joint}, or None.
     self._ended_turn: dict | None = None
     #: Whether the step being taken was asked a walk (`_before_step`), a routine's
     #: or a step aside's, and whether one that goes anywhere (no turn on the spot).
@@ -1555,7 +1562,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     ended = state.get("endedTurn")
     self._ended_turn = None if ended is None else {
       "at": tuple(ended["at"]) if ended.get("at") else None,
-      "gone": tuple(ended.get("gone", (0.0, 0.0, 0.0))),
+      "gone": tuple(ended.get("gone", (0.0, 0.0, 0.0))), "rest": ended.get("rest"),
       "walked": ended.get("walked", False), "shifted": ended.get("shifted", False),
       "sent": {s: np.array(q, dtype=float) for s, q in ended["sent"].items()},
       "hand": ended["hand"], "joint": ended["joint"]}
@@ -1722,9 +1729,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           turn["ended"] = {"by": "caught" if caught else "carried", "hand": s,
                            "joint": hm.ARM[int(off.argmax())], "rad": read[s][-1], "m": far,
                            "s": round(float(self.data.time) - since, 3)}
-          self._ended_turn = {"at": None, "gone": (0.0, 0.0, 0.0), "walked": False,
-                              "shifted": False, "sent": self._sent(), "hand": s,
-                              "joint": turn["ended"]["joint"]}
+          self._ended_turn = {"at": None, "gone": (0.0, 0.0, 0.0), "rest": None,
+                              "walked": False, "shifted": False, "sent": self._sent(),
+                              "hand": s, "joint": turn["ended"]["joint"]}
           return True
       return False
     squared = yield from self.face_routine(heading, carried=carried)
@@ -1740,13 +1747,23 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """How far the walks since the turn it ended have moved its stance by its
     legs, (x, y, turn), one still under way as far as it has: a vector, so out
     and back is nowhere. ⚠ A walk that only turned on the spot counts by its
-    heading alone: its legs read up to 8 cm there that the feet do not go."""
+    heading alone: its legs read up to 8 cm there that the feet do not go; and
+    so does one they read under `FACE_WALK_LEAST_M`. ⚠ What its heading has
+    changed as it stood since the last of them came to rest is taken off what
+    they turned it, down to nothing, and never added: a step's soles twist back
+    as it stands, but standing alone turns them too, up to 0.3 rad a minute. ⚠
+    By where that stand has left it, never tick by tick: only ever taken off,
+    the reading's noise alone wears 0.3 rad to nothing in 15 s."""
     ended = self._ended_turn
     x, y, turn = ended["gone"]
+    if ended["rest"] is not None:
+      stood = turn + math.remainder(ended["at"][2] - ended["rest"], 2.0 * math.pi)
+      turn = min(max(stood, min(turn, 0.0)), max(turn, 0.0))
     if ended["walked"]:
       now, at = self.reckoned, ended["at"]
-      if ended["shifted"]:
-        x, y = x + now[0] - at[0], y + now[1] - at[1]
+      dx, dy = now[0] - at[0], now[1] - at[1]
+      if ended["shifted"] and math.hypot(dx, dy) >= FACE_WALK_LEAST_M:
+        x, y = x + dx, y + dy
       turn += math.remainder(now[2] - at[2], 2.0 * math.pi)
     return x, y, turn
 
@@ -1760,9 +1777,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     it ended forgotten, once the walks since have moved its stance
     `FACE_AGAIN_M` or turned it `FACE_AGAIN_TURN_RAD`, or an arm was sent
     elsewhere (`FACE_AGAIN_RAD`). ⚠ Each walk read from where the stance was as
-    it was asked to where it came to rest (as `to_stand_routine` settles one),
-    never a tick's: standing, its legs reckon it 4-7 cm on in a minute, the feet
-    where they were (SimNotes, "A turn that is carried away"). ⚠ Only an arm a
+    it was asked to where it came to rest (as `to_stand_routine` settles one, its
+    bound too: a sole on a thin plate never reads planted), never a tick's:
+    standing, its legs reckon it 4-7 cm on in a minute, the feet where they were
+    (SimNotes, "A turn that is carried away"). ⚠ Only an arm a
     PROGRAM sent: a bow moves `data.ctrl`, its gravity feed in it, so the joints
     commanded are compared; a hand drawn in for a push is its own reflex's
     (`Reach.drawn`, None once the hand is sent out), and what a hand-over to
@@ -1770,15 +1788,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     ended = self._ended_turn
     if ended is None:
       return
+    still = float(self.data.time) - self.last_motion_t
     if self._walk_asked:
       ended["at"] = ended["at"] or self.reckoned
       ended["walked"], ended["shifted"] = True, ended["shifted"] or self._shift_asked
     elif not ended["walked"]:
       ended["at"] = self.reckoned
-    elif planted and (self.legs == "stand"
-                      or float(self.data.time) - self.last_motion_t >= SETTLE_S):
+    elif (still >= SETTLE_S + SETTLE_MORE_S
+          or (planted and (self.legs == "stand" or still >= SETTLE_S))):
       ended["gone"], ended["at"] = self._gone(), self.reckoned
-      ended["walked"] = ended["shifted"] = False
+      ended["rest"], ended["walked"], ended["shifted"] = ended["at"][2], False, False
     if self._handing_over:
       ended["sent"] = self._sent()
     if (self._away(ended["gone"])

@@ -666,15 +666,20 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `mission._leave_ended_turn`), any `face` is answered no at once, on whichever
   legs, with no step taken; kept through a restart, cleared by a fall and a
   stand-up. ⚠ A WALK IS READ BY ITS LEGS (`mission.reckoned`) FROM WHERE IT WAS
-  ASKED TO WHERE IT CAME TO REST, the walks added as vectors: never a sum of
-  ticks, and never while it stands, where the legs reckon the stance 4-7 cm on in
-  a minute, the feet still; nor the believed place (a bow, a scan's correction
-  move it). ⚠ A turn on the spot counts by its heading alone (up to 8 cm read
+  ASKED TO WHERE IT CAME TO REST (both soles planted, 2 s at most: on a thin
+  plate one never reads so), the walks added as vectors: never a sum of ticks,
+  one read under 1 cm no way at all (`FACE_WALK_LEAST_M`), nor the believed place
+  (a bow, a scan's correction move it). ⚠ STANDING ADDS NOTHING: the legs reckon
+  the stance 4-7 cm on in a minute, its middle still, and it truly twists up to
+  0.3 rad; what it so twists BACK comes off what the walks turned it, by the
+  whole stand and never tick by tick (the reading's noise wears it to nothing).
+  ⚠ A turn on the spot counts by its heading alone (up to 8 cm read
   that the feet do not go); a sidestep to the left is read short, and a step that
   turns and walks counts the turn's error. ⚠ Only an arm a PROGRAM sent: the
   joints commanded (`Reach.q_cmd`), never `data.ctrl` (a bow moves its gravity
   feed), never a hand drawn in for a push (`Reach.drawn`), nor what a hand-over
-  to the walk sends home (`_handing_over`). ⚠ Each other `face` takes its zero,
+  to the walk sends home (`_handing_over`; a run ended within the half second it
+  is on its way frees the turn). ⚠ Each other `face` takes its zero,
   the place and the arms' readings, as it begins: a hand already caught then, after a walk, does
   not end it; a leg or the trunk caught with quiet arms has no line at all.
   Rows count it (`faceCarried` in each, `faceStopped` only where it acted, a
