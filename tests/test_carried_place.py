@@ -18,6 +18,8 @@ from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
 from pluggybot.humanoid.arms import DOWN, HandGoal
 
+from test_hands import _bare_reach
+
 AT, SIDE = (0.4, 0.2, 0.9), "left"
 #: Where the made-up hand is as it is sent on, stance frame.
 HAND = np.array([0.3, 0.2, 1.0])
@@ -330,16 +332,19 @@ def test_a_moves_place_and_the_line_to_it_stay_where_they_are_in_the_room(body, 
 
 def test_a_move_through_points_carries_each_of_them(body, heading):
   """The one it is on its way to, those after it and its end, each with the
-  turn asked there."""
+  turn asked there; its command between them, place and turn, by the tick's."""
   turns = [hb._rz(0.2) @ DOWN, hb._rz(0.3) @ DOWN, hb._rz(0.4) @ DOWN]
   gen = _moves(body, path=[_world(body, p) for p in VIA],
                turns=[hb._rz(body.stance[2]) @ t for t in turns])
   r, yaw0, asked = body.reach, heading[0], list(zip([*VIA, END], turns))
   for left in (3, 2, 1):
     for _ in range(3):
+      at, held = np.array(r.cmd[SIDE].pos), np.array(r.cmd[SIDE].rot)
       heading[0] += math.radians(1.5)
       next(gen)
-      turned = heading[0] - yaw0
+      turned, tick = heading[0] - yaw0, hb._rz(math.radians(1.5)).T
+      assert np.allclose(r.cmd[SIDE].pos, tick @ at, atol=1e-12)
+      assert np.allclose(r.cmd[SIDE].rot, tick @ held, atol=1e-12)
       now = [(r.goal[SIDE].pos, r.goal[SIDE].rot), *r.pulls[SIDE]["ways"]]
       assert len(now) == left
       for (p, rot), (p0, rot0) in zip(now, asked[-left:]):
@@ -348,6 +353,38 @@ def test_a_move_through_points_carries_each_of_them(body, heading):
     while len(r.pulls[SIDE]["ways"]) == left - 1 and r.phase[SIDE] == "carry":
       r.walk(SIDE)
   assert _over(body, gen)["why"] == "arrived"
+
+
+def test_a_real_reachs_own_record_of_a_move_is_what_is_carried():
+  """`Reach.carry`'s own record, ticked by its own loop (`_held`) with no
+  physics, the hand where its command is, its body turning at every tick: the
+  point it is on, those left and where it began are where `_Move` looks for
+  them. It meets each point of the ROOM, turned as asked there, and reports
+  the way it went in the room."""
+  r, turns = _bare_reach(), [hb._rz(a) @ DOWN for a in (0.2, 0.3, 0.4)]
+  r.cmd[SIDE], r.goal[SIDE] = (HandGoal(HAND.copy(), DOWN.copy(), 1.0) for _ in range(2))
+  r.phase[SIDE] = "hold"
+  r.grip_now = lambda side: (r.cmd[side].pos.copy(), r.cmd[side].rot.copy())
+  r.path_for = lambda side, poses, rot=None, **kw: (0.0, 0.0, 0.0)
+  r.self_model.solve = lambda side, pos, rot=None, iters=40: (np.zeros(len(hm.ARM)), 0.0, 0.0)
+  assert r.carry(SIDE, END, path=VIA, turns=turns, verb=True)
+  move, yaw, met = hb._Move(r, SIDE, 0.0), 0.0, []
+  while r.phase[SIDE] == "carry" and yaw < 1.0:
+    left = len(r.pulls[SIDE]["ways"])
+    r._held(SIDE, rc.EVERY_S, *r.grip_now(SIDE))
+    if r.phase[SIDE] != "carry" or len(r.pulls[SIDE]["ways"]) < left:
+      met.append((hb._rz(yaw) @ r.cmd[SIDE].pos, hb._rz(yaw) @ r.cmd[SIDE].rot))
+    if r.phase[SIDE] == "carry":
+      yaw += math.radians(0.02)
+      move.carry(r, yaw)
+  assert yaw > math.radians(10.0) and len(met) == 3
+  for (at, rot), want, asked in zip(met, [*VIA, END], turns):
+    assert np.allclose(at, want, atol=1e-9) and np.allclose(rot, asked, atol=1e-9)
+  # (its hand is read a step of its command before the last)
+  rep, way = r.report[SIDE], _in_room(yaw, END - HAND)
+  step = rc.HOLD_SPEED * rc.EVERY_S + 1e-4
+  assert rep["why"] == "arrived" and rep["moved"] == pytest.approx(np.linalg.norm(way), abs=step)
+  assert np.linalg.norm([rep["dx"], rep["dy"], rep["dz"]] - way) <= step
 
 
 def test_a_move_of_a_body_that_never_turned_is_todays_to_the_bit(body, heading):
@@ -414,6 +451,14 @@ def test_a_fall_ends_the_move_and_carries_its_place_no_further(body, heading):
   with pytest.raises(StopIteration) as end:
     next(gen)
   assert end.value.value["why"] == "fell" and np.array_equal(goal.pos, was)
+
+
+def test_a_record_keeps_the_largest_turn_either_way_not_the_last():
+  """...and counts none that never turned."""
+  record = {"moves": 0, "mostDeg": 0.0}
+  for deg in (2.0, -3.0, 1.0, 0.0):
+    hb._count_carried(record, "moves", math.radians(deg))
+  assert record == {"moves": 3, "mostDeg": pytest.approx(3.0)}
 
 
 @pytest.mark.parametrize("moved", [{"moves": 3, "mostDeg": 1.2}, {}], ids=["moved", "no move"])

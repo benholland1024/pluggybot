@@ -19740,8 +19740,10 @@ one-sided sign test's p 0.01), with no fall against one. Reaches stopped as out 
 reach were 8 against 6: a hand its body has left behind its waiting point is
 stopped as it goes in. A second rule, which sent such a hand in from where its
 arm was, fell twice where the robot without it stood, and is not built. The
-move's rule, as a hook on 84 lifts of a frame from a bare floor: the last carry
-in ended 0.07 cm beside its place against 0.32.
+move's rule, as a hook on 24 of the checkout's picks flown on a bare floor with
+nothing there to take, each beside the same flight without it: the last carry in
+ended 0.07 cm to the side of its place against 0.32 (medians; at most 0.25
+against 0.66), the stance turning about half a degree under it in both.
 
 **Every flight's path moves**, for a standing body's count is never quite still:
 a comparison across this change reads outcomes, never hashes. Where the count
