@@ -19024,7 +19024,10 @@ carry pose, and the first home of two hands out together. What stands at the
 robot's side is judged by neither way. The sweep against another robot
 (`_swept_clear`) takes the arm to be on its command, where a reach's swing
 allows it 0.2 s of lag: of 482 made-up places of a robot, one fell short of its
-bar so, by under 0.5 mm.
+bar so, by under 0.5 mm. A way judged with the waist going home too is kept
+where the other hand is sent out before the arm sets off, so an arm can go home
+by the turning waist's pick beside a waist that holds still: read in the code,
+not seen to happen.
 
 ## The floor read as a thing in the way (issue #837, lane C, C118-C122)
 
