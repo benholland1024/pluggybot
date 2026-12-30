@@ -952,7 +952,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
     try:
       return (yield from runs(body))
     finally:
-      out["halfTurns"] = body.half_turns
+      out["halfTurns"], out["fullOuts"] = body.half_turns, body.full_outs
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    counted, 1,
                    budget_s=CHECK_LIMIT_S.get(job),
@@ -965,6 +965,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
     "lidar" if head == "lidar" else "cameras"),
     **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()}))
   row["ran"], row["halfTurns"] = _ran(out.get("ran")), out.get("halfTurns")
+  row["fullOuts"] = out.get("fullOuts")
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row

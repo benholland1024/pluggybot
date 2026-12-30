@@ -927,8 +927,8 @@ class Body(abc.ABC):
     the body truly stood), "caught" (on its way out, what its arm read
     would have tipped the body toward the hand) or "pressed" (on its way out
     from a hand a push stopped, what its arm read as it dragged on what it
-    pushed would have tipped the body away from the hand, #821) -- else
-    None."""
+    pushed would have tipped the body away from the hand, #821; or, a hand
+    that held something, on whatever it met, #837) -- else None."""
 
   @abc.abstractmethod
   def hand_swung(self, side: str) -> dict | None:
@@ -1093,6 +1093,12 @@ class Body(abc.ABC):
   #: one asked, or was refused one that turns what it holds over (#837,
   #: `humanoid.reach.HALVES`): a record, for rows.
   half_turns: dict[str, int]
+  #: Its ways out (`reach`) of a hand that held something, a record for rows
+  #: (#837, `humanoid.reach.Reach._full_out`): `ways`, how many; `mostNm`, the
+  #: most the arm's reading tipped the body away on one the rule did not stop,
+  #: N m; `stops`, each it did: {t, hand, tipNm, roomM -- how far inside its
+  #: soles the body stood, as it reads itself}. No robot is told it.
+  full_outs: dict
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
@@ -1215,6 +1221,8 @@ class StubBody(Body):
   falls = 0
   #: (no hand's turn: a fresh dict each, so no stub shares one)
   half_turns = property(lambda self: {})
+  #: (no arm: no way out)
+  full_outs = property(lambda self: {})
   #: (no legs: its feet read as reckoned -- a test sets a count)
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)
