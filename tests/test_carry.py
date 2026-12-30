@@ -525,7 +525,7 @@ def test_a_lift_that_never_ends_is_ended_and_carries_nothing(monkeypatch):
   m.reach = _Out(grippers, ("left",), log, at, lifts={"left": None})
   stopped = []
 
-  def never(side, way, force, distance_m, speed=None, give=True, verb=False):
+  def never(side, way, force, distance_m, speed=None, give=True, verb=False, stay=False):
     log.append(("lift", side, at()))
     m.reach.phase[side] = "carry"
     return True
@@ -552,7 +552,7 @@ class _Lifting(hmis.HumanoidMission):
 
   def __init__(self, report: dict, held: bool, ends: bool = True):  # noqa: D107 -- the routine's members alone
     self.falls, self.data, self.ended, self.end = 0, types.SimpleNamespace(time=0.0), False, dict(report)
-    self.ends, self.stopped = ends, []
+    self.ends, self.stopped, self.lifts_short, self.asked = ends, [], [], []
     mission = self
 
     class Gripper:
@@ -569,8 +569,9 @@ class _Lifting(hmis.HumanoidMission):
       def out(self, side) -> bool:
         return self.phase[side] == "hold"
 
-      def pull(self, side, way, force, distance_m, speed=None, give=True, verb=False) -> bool:
+      def pull(self, side, way, force, distance_m, speed=None, give=True, verb=False, stay=False) -> bool:
         self.phase[side], self.report[side] = "carry", None
+        mission.asked.append(stay)
         return True
 
       def stop(self, side, why) -> None:
@@ -639,6 +640,23 @@ def test_a_lift_stopped_at_its_bound_is_kept_where_it_rose_its_distance(went, ke
   m = _Lifting({"went": went, "dz": went, "moved": went}, True, ends=False)
   assert _kept({}, mission=m) is kept
   assert m.stopped == [("left", "out of time")] and m.data.time >= hmis.CARRY_LIFT_S
+
+
+@pytest.mark.parametrize("report, marked", [
+  ({"why": "distance", "went": 0.021}, None),
+  ({"why": "out of reach", "went": 0.0099}, {"up": 0.0099, "why": "out of reach", "stayed": False, "kept": False}),
+  ({"why": "distance", "went": 0.0236, "stayed": True}, {"up": 0.0236, "why": "distance", "stayed": True, "kept": True}),
+], ids=["went its distance", "ended short", "looked for a posture and took none"])
+def test_a_walks_lift_takes_no_posture_and_each_cut_short_is_marked(report, marked):
+  """The lift before a walk is asked to `stay` in the posture the body stands
+  in: at the pass a held fork's 2 cm asked a bow of 46 deg at the counter,
+  and the robot went over backward (loop-1228, A121; SimNotes, "The lift that
+  bowed the body"). One cut short is marked for the flight's row."""
+  m = _Lifting(report, True)
+  _kept({}, mission=m)
+  assert m.asked == [True]
+  assert m.lifts_short == ([] if marked is None else [
+    {"t": 0.002, "hand": "left", "asked": hmis.CARRY_LIFT_M} | marked])
 
 
 class _Hold:

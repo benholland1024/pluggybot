@@ -19126,6 +19126,38 @@ the product, and the hand let it fall; all five tries were lost.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
 
+## The lift that bowed the body (issue #837, lane A, A120-A121)
+
+**What is true now:** the 2 cm lift before a walk (`HumanoidMission._lift_routine`)
+takes no posture but the one the body stands in (`Reach.pull`'s `stay`). The
+hand goes up as far as its arm reaches from there, and `_came_away` judges it as
+before. A flight's row names each lift that ended short of its 2 cm, or that
+looked for another posture and took none (`liftsShort`: when, which hand, how
+far `up` of the `asked`, its word, whether it `stayed` so, whether the hand was
+`kept`). No robot reads it.
+
+The lift is the loop's own pull, so none of the bounds on a procedure's pull
+judged the posture it took. At the pass, a fork in the left hand, the last
+millimeters were past the arm's reach. The pull asked a posture 14 cm lower, 46
+deg forward and turned 120 deg at the waist, the hand came down on the counter
+(up to 67 N on one key, 74 on the other), and the body went over backward within
+1.2 s of the ask.
+
+- **Flown** (523a0bd9, both keys on the camera robot, from a state 10 s before
+  the lift, each pair one extra sensor read at the same instant with and without
+  the rule): 7 of 16 fell without it, 0 of 16 with it (Fisher, one-sided, 0.0034).
+- **All of that is one key's.** On `pass.hall.5` 7 of 8 fell without it and the
+  rule refused a posture in every flight with it. On `pass.pass.32700` none of
+  the 8 fell without it, for no disturbed lift there asked a posture, and the
+  rule refused one in 2 of 9; its undisturbed flight falls without the rule and
+  stands with it, but refused nothing: the search it skips as the lift begins had
+  already parted the two.
+- **The job is not saved by it:** every one of the flights that stood still lost
+  the fork later.
+- **What it can cost, not measured:** a hand whose lift ends short and which no
+  pull of the procedure's had raised before is let go, where another posture
+  might have brought it up.
+
 ## The floor read as a thing in the way (issue #837, lane C, C118-C122)
 
 **What is true now:** with no LIDAR and a depth camera told noisier than the

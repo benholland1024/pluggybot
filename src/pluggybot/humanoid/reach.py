@@ -3341,7 +3341,8 @@ class Reach:
     return True
 
   def pull(self, side: str, way, force: float, distance_m: float,
-           speed: float = HOLD_SPEED, give: bool = True, verb: bool = False) -> bool:
+           speed: float = HOLD_SPEED, give: bool = True, verb: bool = False,
+           stay: bool = False) -> bool:
     """A hand that is out PULLED along `way` (stance frame) -- or pushed: a
     FORCE MOVE (#525) -- with at most `force`, N, as the hand reads it,
     and at most `speed`, m/s. Across its way, GIVING, the hand yields to
@@ -3354,7 +3355,10 @@ class Reach:
     way's end, taken first; a hand held takes no other (`GO_ON_M`); a hand
     that holds nothing takes none while it reads a load, and one that comes
     is given up where it reads a load meanwhile, the body backing off until
-    it reads none (`PRESSED_SHARE`, #699).
+    it reads none (`PRESSED_SHARE`, #699). `stay` (the loop's own lift of a
+    held thing): it takes no posture but the one the body stands in, at its
+    start or on its way, and goes as far as its arm reaches from there; one
+    it would have looked for on its way is marked (`stayed`, its report's).
     False (nothing moves) for a hand that is not out. How it ends is its
     `report`."""
     if force <= 0.0:
@@ -3393,7 +3397,7 @@ class Reach:
     deepest = ((float(self.posture[1]), float(self.posture[2]))
                if verb and not gripped and kept is None else None)
     bound = {} if deepest is None else {"deepest": deepest}
-    posture = (None if not gripped and self._pressed(self.force[side], force)
+    posture = (None if stay or not gripped and self._pressed(self.force[side], force)
                else kept if kept is not None
                else self.path_for(side, [h, h + float(distance_m) * w], rot=r,
                                   **({"judge": True} if verb else {}), **bound))
@@ -3405,6 +3409,7 @@ class Reach:
     self.goal[side] = HandGoal(h.copy(), r.copy(), PULL_STIFFNESS)
     self.speed[side], self._off[side] = float(speed), 0.0
     self.pulls[side] = {"start": h.copy(), "t": 0.0, "ways": [], "fixed": True, "peak": 0.0,
+                        **({"stay": True} if stay else {}),
                         **({"postured": 0.0, "began": began} if moved else {}),
                         **({"verb": True} if verb else {}), **bound,
                         **({"trunk": dict(self.trunked[side])}
@@ -4592,6 +4597,8 @@ class Reach:
       n = float(np.linalg.norm(went))
       rep["way"] = [round(float(v), 4) for v in (went / n if n > STEP_M else pv["way"])]
       rep["stops"] = self._on_stops(side)
+      if st.get("stayed"):
+        rep["stayed"] = True
       if st.get("verb"):
         self._told_raised(side, why, bool(pv.get("up")), rep["went"], float(h[2]))
     self.report[side] = rep
@@ -4959,6 +4966,11 @@ class Reach:
         # ...none while the hand reads a load, nor once one was given up
         # (`PRESSED_SHARE`, #699): it goes as far as its arm reaches
         pass
+      elif st.get("stay"):
+        # ...nor a pull that stays in the posture it began in: a held fork's
+        # 2 cm lift asked a bow of 46 deg at the counter, its hand came down
+        # on it, and the body went over backward
+        st["stayed"] = True
       elif not self.kept_by[side] and st["t"] - st.get("planned", -REPLAN_S) >= REPLAN_S:
         st["planned"] = st["t"]
         # ...never one it has left this move: free to, two postures could take

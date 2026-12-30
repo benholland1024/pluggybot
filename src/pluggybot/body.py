@@ -1002,6 +1002,16 @@ class Body(abc.ABC):
     return []
 
   @property
+  def lifts_short(self) -> list[dict]:
+    """Each walk's first lift of a held thing that ended short of its
+    distance, or looked for another posture and took none
+    (`HumanoidMission._lift_routine`): `t`, `hand`, how far `up` it got and was
+    `asked`, m, its word (`why`), whether it `stayed` so, and whether the walk
+    `kept` the hand. For a flight's row (`liftsShort`); no robot is told it.
+    Empty on a body with no lift."""
+    return []
+
+  @property
   def floor_share(self) -> dict | None:
     """What its depth camera reads long or short by its own floor (#837;
     `humanoid.mission.FloorShare`): the `share` kept, the `frames` that

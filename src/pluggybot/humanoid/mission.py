@@ -1425,6 +1425,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: (`_came_away`'s last clause): a flight's row says them, no robot reads
     #: them.
     self.lifts_kept: list[dict] = []
+    #: Each walk's lift that ended short of its distance, or looked for
+    #: another posture and took none (`_lift_routine`), newest last: a
+    #: flight's row says them, no robot reads them.
+    self.lifts_short: list[dict] = []
     #: When its dock last put its plug in, sim s by its own clock (#703's
     #: option 2, `HumanoidBody.plugged_s`), or None where it does not know.
     self.plugged_t: float | None = None
@@ -2005,10 +2009,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     before) pulled straight up, holding its line and turn, all at once, and
     waited on. Returns `carry` less every hand whose lift did not go its
     distance (`_came_away`) -- held fast, its grip lost, or a fall -- which a
-    walk lets go."""
+    walk lets go. ⚠ IN THE POSTURE THE BODY STANDS IN (`stay`): the hand goes
+    up as far as its arm reaches from there (SimNotes, "The lift that bowed
+    the body"). Each lift so cut short is marked (`lifts_short`)."""
     lifting = [s for s in carry if self.reach.out(s)]
     for s in lifting:
-      self.reach.pull(s, (0.0, 0.0, 1.0), CARRY_LIFT_N, CARRY_LIFT_M, give=False)
+      self.reach.pull(s, (0.0, 0.0, 1.0), CARRY_LIFT_N, CARRY_LIFT_M, give=False,
+                      stay=True)
     falls, t0 = self.falls, float(self.data.time)
     while any(self.reach.phase[s] == "carry" for s in lifting) and self.falls == falls:
       if float(self.data.time) - t0 >= CARRY_LIFT_S:
@@ -2020,7 +2027,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       yield from self._booked_routine(STILL)
     if self.falls != falls:
       return {}
-    return {s: q for s, q in carry.items() if s not in lifting or self._came_away(s)}
+    kept = {s: q for s, q in carry.items() if s not in lifting or self._came_away(s)}
+    for s in lifting:
+      rep = self.reach.report[s] or {}
+      up = float(rep.get("went") or 0.0)
+      if up < CARRY_LIFT_M or rep.get("stayed"):
+        self.lifts_short.append({"t": round(float(self.data.time), 3), "hand": s,
+                                 "up": round(up, 4), "asked": CARRY_LIFT_M, "why": rep.get("why"),
+                                 "stayed": bool(rep.get("stayed")), "kept": s in kept})
+    return kept
 
   def _came_away(self, side: str) -> bool:
     """Whether `side`'s lift (`_lift_routine`) went its distance: its pull

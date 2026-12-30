@@ -264,15 +264,19 @@ def test_a_checks_row_carries_each_hand_a_walk_kept_and_only_then(monkeypatch):
   reading that holds every flight without one against its base knows a check's
   by it too."""
   kept = [{"t": 1.0, "hand": "left", "pushN": 2.5, "why": "out of time", "went": 0.0}]
+  short = [{"t": 1.0, "hand": "left", "up": 0.0, "asked": 0.02}]
   monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
   for acts in (kept, []):
     def skill(job, out, k):
       def routine(body):
         monkeypatch.setattr(type(body), "lifts_kept", acts)
+        monkeypatch.setattr(type(body), "lifts_short", acts and short)
         yield body.STILL
       return routine
     monkeypatch.setattr(hc, "skill", skill)
-    assert hc.fly("place", 0).get("liftsKept") == (acts or None)
+    row = hc.fly("place", 0)
+    assert row.get("liftsKept") == (acts or None)
+    assert row.get("liftsShort") == (acts and short or None)
 
 
 def test_a_checks_row_carries_the_half_turns_its_hands_kept(monkeypatch):

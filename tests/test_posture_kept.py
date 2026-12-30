@@ -115,6 +115,35 @@ def test_a_carried_or_pulled_hand_plans_no_new_posture_while_the_grip_kept_it():
   assert len(planned) == 1
 
 
+@pytest.mark.parametrize("stay", [False, True])
+def test_a_pull_that_stays_takes_no_posture_as_it_begins_nor_on_its_way(stay):
+  """A walk's lift (`pull`'s `stay`): 2 cm past the arm's reach, it asked
+  the body a deep bow, the held fork's hand came down on the counter and the
+  robot went over backward (loop-1228, A121). It takes none, at its start or
+  on its way, and its report says it looked for one; any other pull takes
+  both."""
+  r = _bare_reach()
+  at = np.array([0.4, 0.2, 0.9])
+  r.phase["left"], r.goal["left"] = "hold", rc.HandGoal(at.copy())
+  r.grippers["left"].holding = True
+  r.grip_now = lambda side: (at.copy(), np.eye(3))
+  r.posture_now = lambda: r.posture
+  r._reaching, r._posture_held, r._posture_clock = (lambda *a: None), (lambda: True), (lambda *a: None)
+  r.path_for = lambda *a, **kw: BOWED
+  assert r.pull("left", (0.0, 0.0, 1.0), 20.0, 0.02, give=False, stay=stay)
+  assert r.postures == ([] if stay else [BOWED])
+  # ...on its way, the arm past its reach
+  r.self_model = type("SM", (), {"solve": staticmethod(
+    lambda side, pos, rot: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0))})()
+  r._on_stops = lambda side: []
+  planned = []
+  r.posture_for = lambda *a, **kw: planned.append(a) and None
+  r._pulled("left", 0.01, at, np.eye(3))
+  assert len(planned) == (0 if stay else 1)
+  r._end("left", "out of reach", at, np.eye(3))
+  assert r.report["left"].get("stayed", False) is stay
+
+
 class _Kept(StubBody):
   """A stub whose left hand holds something as its right reaches, the right
   out of reach from the posture the body is in -- and, `elsewhere`, in
