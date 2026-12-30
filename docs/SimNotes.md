@@ -17389,8 +17389,13 @@ drive's plan ends there (`Navigator._ask_first`) and the drive asks. Told no,
 or with nobody it can ask, it plans again in the same instant and goes round,
 for the rest of that walk; it asks again where a later plan finds no way at
 all. With this every staged robot at rest is asked at once and the walks arrive
-after 16.2 to 16.5 s (31.2 s from 8 m off, asked once the walk is near it), and
-after a no they are the walks they were. A plan made outside a drive (a step
+after 16.2 to 16.5 s (31.2 s from 8 m off, asked once the walk is near it).
+After a no they are the walks they were, but only within 3 m of that robot
+(`PAST_M`). From further off a walk goes up to within 3 m of it first, whether
+or not it can be asked, and turns round there: staged from 6.5 m off, the other
+door nearer the start, 15.5 m in 42.2 s in place of 11.3 m in 29.6 s. And a robot
+that says yes and stays is waited for 32 s, #415's own bound, before the walk
+goes round it: 68.1 s in place of 36.1 s. A plan made outside a drive (a step
 aside's, a find's first to its address) goes round at once, for nobody asks for
 it. One case stays: where today's plan still has a way round, however long, a
 second plan past the resting robot is taken unasked if it saves 15. Asked of 26
@@ -17398,17 +17403,34 @@ of the recorded plans, the other robot put at rest at six places in the next
 door on the way, it never came up in the 156: the drive asks at all 53 where it
 asks without the second plan, and at 12 more.
 
+**A robot making way finishes that first.** Two robots at rest 0.96 m apart,
+face to face either side of a door, each set out through it. The first asked the
+second aside, and it said yes. The second's own walk then found its way cut by a
+robot that was walking, so nobody could be asked, and the second plan gave it a
+way round. The first command of that walk ended the step aside it had agreed to,
+its turn brought it face to face with the other, and each held for the other
+until both walks ran out. On painted maps, without physics, neither got through
+in 7 starts of 11 (the two walks begun up to 4 s apart; all 7 within 1 s), where
+without a second plan the second robot's walk ended at once, `peer`, its step
+aside went on, and the first was through after 12.4 s. The end of such a hold is
+itself what starts two walks together. Now a drive with no LIDAR whose way
+another robot's disc alone cuts stands while its own body is making way
+(`Navigator.making_way`; `ASIDE_BUDGET_S`, 30 s, at most), and is planned round
+that robot only after it. Of 55 starts in five rooms none leaves both standing,
+and both arrive in all 44 where there is a way for both.
+
 **Why both halves, and why 15.** Taking the lone cells away opens 9 of the 18
 doors, one cell less keep-off 16, both together all 18. Over the 784 plans of S
 13's half hour the second plan saved 28.7 at the door and 11.1 at most anywhere
 else (a gap in a real wall 2.7 m ahead, there for one plan). On the true map
 none of 351 pairs of the house's places is 3 m nearer by the narrower keep-off,
-so on a right map it is taken only where another robot is in the way and was
-asked first. On a map that stands still it does not swing between the two ways:
-a metre walked towards the door makes the saving larger, one walked away
-smaller. Where the lone cell itself goes to and fro between one hit and two it
-does: staged so, the walks changed doors 5 to 14 times in 51 to 82 s, and all
-arrived.
+so on a right map it is taken only where another robot is in the way. That robot
+was asked first if it could be, but for the one case above: where today's plan
+still has a way round it and the second saves 15, it is passed unasked. On a map
+that stands still it does not swing between the two ways: a metre walked towards
+the door makes the saving larger, one walked away smaller. Where the lone cell
+itself goes to and fro between one hit and two it does: staged so, the walks
+changed doors 5 to 14 times in 51 to 82 s, and all arrived.
 
 **What was measured** (on saved maps, through this code; nothing of it flown
 yet). Over the 720 first plans of the 40 chains' walks it acts in 5, all of
@@ -17433,9 +17455,15 @@ short: it ends after five doubting plans that bring it no nearer.
 [seconds, act], one entry each time what a walk's plans go by turns to "second",
 the second plan taken, or to "asked", no plan made round another robot because
 it is asked first. "asked" says that the plan ended there, not that a second or
-a doubting plan would have found a way. The first 40 are kept, and
-`secondWaysMore` counts the rest; where nothing acted neither field is there. In
-a trace's row the seconds are the trace's own, in a hand job's the world's.
+a doubting plan would have found a way. It is said of a robot over 3 m off too,
+which the walk can ask only once it is near: the plan made next leaves that robot
+out, where without the rule the doubting plan came first. The first 40 are kept,
+and `secondWaysMore` counts the rest. `secondPlans` counts every plan that was
+one or the other: each one a walk made, and those `secondWays` does not list (a
+step aside's, a find's first, the way past another robot). Where nothing acted
+none of the three is there, and that row is the one the same flight has without
+the rule. In a trace's row the seconds are the trace's own, in a hand job's the
+world's.
 
 **What is not known.** The narrower keep-off in a doorway with the belief off.
 Square on, a way keeps at least 0.35 m from a wall cell's face (0.40 m today),

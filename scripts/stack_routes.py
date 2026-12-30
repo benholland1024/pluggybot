@@ -352,14 +352,17 @@ class Recorder:
 
 
 #: What a flight's end and its row say of a robot's second plans (#837,
-#: `Body.second_ways`), absent where none acted.
-SECOND_WAYS = ("secondWays", "secondWaysMore")
+#: `Body.second_ways`), each absent where it has nothing to say: a row with
+#: none of them is the row of a flight they touched no plan of.
+SECOND_WAYS = ("secondWays", "secondWaysMore", "secondPlans")
 
 
 def second_ways(body, rec) -> dict:
   """`Body.second_ways`, its times on `rec`'s trace's clock."""
-  said = body.second_ways
-  return said and {**said, "secondWays": [[round(t - rec.t0, 3), by] for t, by in said["secondWays"]]}
+  said = dict(body.second_ways)
+  if "secondWays" in said:               # ...none where no drive's plan was one (`secondPlans` alone)
+    said["secondWays"] = [[round(t - rec.t0, 3), by] for t, by in said["secondWays"]]
+  return said
 
 
 def _watch_dock(body, rec: Recorder) -> None:

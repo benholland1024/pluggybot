@@ -371,18 +371,25 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   where there is room. Never made where today's costs under 15 over the
   straight line to the goal. ⚠ ANOTHER ROBOT IS ASKED FIRST (#415;
   `Navigator._ask_first`): where its disc alone cuts today's way, or the second
-  plan's, a drive's plan ends there and the drive asks it aside; told no, or
-  with nobody it can ask, the second and the doubting plan go round it for the
-  rest of that walk. A plan made outside a drive goes round at once. ⚠ It keeps
-  nothing from plan to plan and nothing in a save: a lone cell that is a real
-  wall is hit again as the robot nears it -- so none is made while a placing
-  window is open, when no picture lays or clears a cell. ⚠ It is no doubting
+  plan's, a drive's plan ends there and the drive asks it aside (one over
+  `PAST_M` off once it is within it: a far one is walked up to first); told no,
+  or with nobody it can ask, the second and the doubting plan go round it for
+  the rest of that walk. A plan made outside a drive goes round at once. ⚠ A
+  ROBOT MAKING WAY ITSELF FINISHES THAT before its walk is planned round anybody
+  (`Navigator.making_way`; `ASIDE_BUDGET_S` at most): its walk's first command
+  ended the step it had said yes to, and the two stood face to face in the
+  doorway until both walks ran out. ⚠ The second plan keeps nothing from plan
+  to plan and nothing in a save: a lone cell that is a real wall is hit again
+  as the robot nears it -- so none is made while a placing window is open, when
+  no picture lays or clears a cell. ⚠ It is no doubting
   plan: the doubting run goes on through it, and `oldWall` counts none of it. ⚠
   The front stop knows nothing of it: a lone cell still FRESH inside its box
   stops the walk as any fresh wall does. ⚠ A goal inside a wall's keep-off gets
   today's stand-in this side of a shut door, which is a way: no second plan.
   Under the LIDAR none is made (`_second_costs` is None). A flight's row says
-  when it acted (`secondWays`, `Body.second_ways`), a record nothing reads.
+  when a walk's plans turned to it (`secondWays`, `Body.second_ways`) and how
+  many plans it made or held back, those no walk made too (`secondPlans`): with
+  neither, it touched none. A record nothing reads.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

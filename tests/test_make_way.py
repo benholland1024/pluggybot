@@ -55,7 +55,7 @@ class _Drive:
   _left = nav.Navigator._left
   ask_off = nav.Navigator.ask_off
   _round_unseen = nav.Navigator._round_unseen
-  sensors = "lidar"
+  sensors, making_way = "lidar", None
   PROGRESS_ALONG_ROUTE = PROGRESS_MAP_GROWTH = False
   NEW_ROUTE_M = nav.Navigator.NEW_ROUTE_M
   BACKOFF_V, PEER_CLEARANCE_M = HumanoidMission.BACKOFF_V, HumanoidMission.PEER_CLEARANCE_M
@@ -254,18 +254,22 @@ def test_no_ask_where_the_way_round_is_seen_short_or_the_robot_not_resting_near(
 
 
 class _Cut(_Round):
-  """`_Round` whose robot cuts the only way today's plan has: no plan while the
-  drive would ask first (`_ask_first`, kept in `firsts`), and from then the way
-  round it while there is one, until `shut_at` (sim s). `asks` keeps when each
-  ask was made."""
+  """`_Round` whose robot cuts the only way today's plan has, from `cut_at` (sim
+  s): no plan while the drive would ask first (`_ask_first`, kept in `firsts`,
+  `plans_at` when), and from then the way round it while there is one, until
+  `shut_at`. `asks` keeps when each ask was made."""
 
-  def __init__(self, others, shut_at=math.inf, **kw):
+  def __init__(self, others, cut_at=0.0, shut_at=math.inf, **kw):
     super().__init__(others, **kw)
-    self.shut_at, self.firsts, self.asks = shut_at, [], []
+    self.cut_at, self.shut_at = cut_at, shut_at
+    self.firsts, self.plans_at, self.asks = [], [], []
     ask, self.ask_way = self.ask_way, lambda *way: self.asks.append(self.data.time) or ask(*way)
 
   def _plan_to(self, wx, wy):
     self.firsts.append(self._ask_first)
+    self.plans_at.append(self.data.time)
+    if self.data.time < self.cut_at:
+      return [(wx, wy)]
     return None if self._ask_first or self.data.time >= self.shut_at else super()._plan_to(wx, wy)
 
 
@@ -295,6 +299,39 @@ def test_a_drive_with_no_way_round_either_ends_there_the_robot_asked_once():
   drive = _Cut([_resting()], shut_at=1.0, seen=True, says=False)
   assert not tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0))
   assert drive.last_drive["why"] == "peer" and len(drive.asks) == 2 and drive.asks[1] >= 1.0
+
+
+def test_a_no_heard_in_mid_walk_turns_the_walk_round_in_that_instant():
+  """The way is cut while it walks (#837): the replan that finds it so asks, is
+  told no, and plans the way round there and then. Left to the replan after it,
+  the walk went on along its old way, towards that robot, for 2 s more."""
+  drive = _Cut([_resting()], cut_at=1.0, says=False)
+  assert tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0)), drive.last_drive
+  assert drive.firsts[:3] == [True, True, False] and drive.plans_at[1] > 1.0, "the premise: mid-walk"
+  assert drive.asks[0] == drive.plans_at[1] == drive.plans_at[2], drive.plans_at
+
+
+def test_with_no_lidar_a_robot_making_way_finishes_that_before_its_own_walk():
+  """Its own walk begins while it steps aside, its way cut by the robot it
+  makes way for, which walks and cannot be asked (#837): it stands until the
+  step is over, past its stagnation clock too, and only then is a plan made
+  round that robot; its patience out first, it ends `peer`. With the LIDAR the
+  walk ends there at once, as it did."""
+  over = STAGNATION_S + 5.0
+
+  class Aside(_Cut):
+    making_way = property(lambda self: "r2_pluggybot" if self.data.time < over else None)
+
+  def walked(patience, **kw):
+    drive = Aside([_resting(resting=False)], **kw)
+    tick.run(STEPPER, drive.drive_to_routine(*GOAL, patience))
+    return drive, drive.last_drive["why"], drive.last_drive["seconds"]
+  drive, why, _ = walked(60.0)
+  gone = drive.firsts.index(False)
+  assert why == "" and over <= drive.plans_at[gone] == drive.steps[0] <= over + OTHER_WAIT_S, drive.plans_at
+  assert all(drive.firsts[:gone]) and drive.asks == []
+  assert walked(4.0)[1:] == ("peer", 4.0)
+  assert walked(60.0, shut_at=0.0, sensors="lidar")[1:] == ("peer", 0.0)
 
 
 class _Stood(_Round):

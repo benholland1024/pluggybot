@@ -881,6 +881,11 @@ class Navigator:
   #: it has had a no (`drive_to_routine`): a step aside's plan and a find's
   #: first go round at once, for nobody asks for them.
   _ask_first = False
+  #: The robot this one is stepping aside for, by its root, or None (#415; set by
+  #: a body that makes way, `HumanoidWay`). A drive with no LIDAR whose way
+  #: another robot's disc alone cuts lets that step end before it plans round
+  #: anybody (`drive_to_routine`).
+  making_way: str | None = None
   #: WHAT THE SECOND PLAN DID, for a flight's row (`Body.second_ways`, #837):
   #: [sim s, act] each time what a drive's plans go by turns to "second" (that
   #: plan taken) or "asked" (`_ask_first`), the first `SECOND_WAYS_KEPT`, and
@@ -888,6 +893,14 @@ class Navigator:
   SECOND_WAYS_KEPT = 40
   second_ways: tuple = ()
   second_ways_more = 0
+  #: ...and HOW MANY PLANS IT MADE OR HELD BACK ("second" or "asked"), whoever
+  #: asked for them (`_plan_round`): a drive's, and those no drive notes above, a
+  #: step aside's, a find's first and the way past another robot
+  #: (`_route_past`); up to two for one ask, a robot further off than `PAST_M`
+  #: planned past after it. ⚠ A row with neither this nor `second_ways` is
+  #: `loop-cameras`' own row: the rule touched no plan of its flight. A record
+  #: like them: no robot reads it, no save and no wire has it.
+  second_plans = 0
   _way_by: str | None = None           # what the last plan made goes by, "" neither
 
   def _plan_to(self, wx: float, wy: float) -> list[tuple[float, float]] | None:
@@ -916,7 +929,11 @@ class Navigator:
       bodies = self._bodies()
       near = [b for b in bodies if math.hypot(b.x - px, b.y - py) <= PAST_M]
       if len(near) < len(bodies):
+        # ...what the first try went by still said ("asked" there: no plan was
+        # made round a far one), whatever this one goes by
+        by = self._way_by
         planned = self._plan_round(wx, wy, near)
+        self._way_by = self._way_by or by
     return planned
 
   def _plan_round(self, wx: float, wy: float,
@@ -926,7 +943,9 @@ class Navigator:
     out is kept (`_floor`) for `_route_cut_by_others`. `OPTIMISTIC` plans
     through the unknown too (`_plan_optimistic`)."""
     if self.OPTIMISTIC:
-      return self._plan_optimistic(wx, wy, bodies)
+      planned = self._plan_optimistic(wx, wy, bodies)
+      self.second_plans += bool(self._way_by)
+      return planned
     self._floor = traversable_mask(self._planning_grid(), self.INFLATION_CELLS)
     trav = self._floor.copy()
     self._mask_others(trav, bodies)
@@ -1370,9 +1389,12 @@ class Navigator:
           next_round_ask = self.data.time
       if self.data.time >= next_replan or not waypoints:
         next_replan = self.data.time + 2.0
-        self._ask_first, self._way_by = self.sensors != "lidar" and no_at is None, None
-        planned = self._plan_to(wx, wy)
-        self._ask_first = False         # ⚠ this plan's alone: nothing yields between
+        self._way_by = None
+        self._ask_first = self.sensors != "lidar" and no_at is None
+        try:
+          planned = self._plan_to(wx, wy)
+        finally:
+          self._ask_first = False       # ⚠ this plan's alone, one that raised too: nothing yields between
         if self._way_by not in (None, went_by):   # None: the held plan, none made
           went_by = self._way_by
           self._note_second(went_by)
@@ -1390,6 +1412,16 @@ class Navigator:
             waiting = True
             continue
           if cut and no_at is None and self.sensors != "lidar":
+            if self.making_way is not None:
+              # ⚠ ...but one making way itself, for the robot that cuts its way,
+              # finishes that first (`ASIDE_BUDGET_S` at most), its own walk
+              # waiting: planned round that robot, its first command ended the
+              # step it had said yes to, and the two stood face to face in the
+              # doorway until both walks ran out (7 starts of 11)
+              yield from self._drive_routine(OTHER_WAIT_S, 0.0, 0.0)
+              last_improve = self.data.time
+              waiting = True
+              continue
             # ...it will not, or cannot be asked: with no LIDAR, planned again
             # at once, round it, and nobody asked twice in one instant
             no_at, self._plan_memo, next_replan = self.data.time, None, 0.0
