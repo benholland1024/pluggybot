@@ -150,6 +150,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`ARMS_TOP_Z`). ⚠ Never the loop's own, a posture held or got to, the words'
   own queries, nor a way home. ⚠ The live trunk goes deeper than its walk, ⚠
   and its view drifts through a bow: a reach steps no scan.
+- ⚠ A procedure's look leaves out a posture on whose way the arm could not keep a
+  hand that holds waiting at its pre-grasp (#837, `Reach._strays`; "A loaded hand
+  its arm could not keep waiting"): past `STRAY_M` (10 cm) or `STRAY_ROT` (20 deg)
+  at any point of the body's way the hand turned over with what it held. Asked
+  once a look, on its model of itself; none left, the hand goes in from the
+  posture held. ⚠ It never promises the reach. ⚠ Never an empty hand's, the loop's
+  own or the posture held. `Reach.look_holds` (a row's `lookHolds`) has an entry
+  for each look it changed: empty, the flight is today's bit for bit, and a new
+  place it acts must say so there.
 - ⚠ A refusal searches every posture: 6.2-6.6 s of the one physics thread,
   11.5-12.3 s where the trunk's judgment sends it to full stretch, plus each
   plan its words ask (#788's memo). ⚠ The loop's own reach is never judged.

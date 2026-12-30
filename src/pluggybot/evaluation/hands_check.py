@@ -957,6 +957,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
       return (yield from runs(body))
     finally:
       out["halfTurns"], out["fullOuts"] = body.half_turns, body.full_outs
+      out["lookHolds"] = body.look_holds
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    counted, 1,
                    budget_s=CHECK_LIMIT_S.get(job),
@@ -971,7 +972,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   row["ran"], row["halfTurns"] = _ran(out.get("ran")), out.get("halfTurns")
   row["trunkWaited"] = at.trunk_waited(out.get("trunkWaits", ()))
   row.update(at.toes_stopped(out.get("toeStops", ())))
-  row["fullOuts"] = out.get("fullOuts")
+  row["fullOuts"], row["lookHolds"] = out.get("fullOuts"), out.get("lookHolds")
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row

@@ -1106,6 +1106,14 @@ class Body(abc.ABC):
   #: picked otherwise, `by` saying whose way it went: "turning", or "held" where
   #: another robot stood in that pick. A record, for rows (`homesTurned`).
   homes_turned: dict
+  #: The looks of a procedure's loaded hand at its pre-grasp that left a posture
+  #: out, its arm unable to keep the hand waiting on the way there (#837,
+  #: `humanoid.reach.Reach._strays`), a record for rows, in the order they came:
+  #: each {t, side, out: [{posture, cm, deg, s: how far off its place and its
+  #: turn, and when, as foretold}], took: the posture taken instead, None where
+  #: the hand went in from the one held}. Empty, no look was changed. No robot
+  #: is told it.
+  look_holds: list
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
@@ -1242,6 +1250,7 @@ class StubBody(Body):
   #: (no arm: no way out)
   full_outs = property(lambda self: {})
   homes_turned = property(lambda self: {})
+  look_holds = ()
   #: (no legs: its feet read as reckoned -- a test sets a count)
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)

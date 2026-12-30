@@ -19348,3 +19348,85 @@ as before.
 of a full hand, the most one the rule did not stop read, N m, and each stop's
 time, hand, reading and room. The marks read what the loop has read that tick,
 and draw no noise.
+
+
+## A loaded hand its arm could not keep waiting (issue #837, lane A, A124 and A125)
+
+**What went wrong.** At its pre-grasp a reach looks once more at how it stands and
+may take another posture (#627). While the body goes there the hand is told to
+wait where it is, the arm solved for that place again every 10 ms. At a shelf's
+upper board the arm can be waiting on its stops already (elbow 2.05 rad, wrist
+roll 2.01), and the trunk then goes where that arm cannot follow. The solve gives
+the nearest it has, nothing reads the miss while the hand waits, and the hand
+turns over with the product in its shut jaws. In `shelf.lobby.50010` the solve
+also jumped to another arm pose: the shoulder roll's command stepped 1.46 and then
+2.74 rad in single ticks, the hand at 5.0 m/s, and the robot fell. Over the camera
+robot's 1,080 census jobs 49 were lost with a held thing come down; in 8 of them,
+all at the shop's shelf, it is this: two of the eight were flown again and seen to
+do it, the robot's own model foretells it for a third, and the other five are told
+by the same pattern in their rows. A ninth set-down that did it, at the far shelf,
+had lost its job before.
+
+**What is true now** (`Reach._strays`, `STRAY_*`). A procedure's look, its hand
+holding by its gripper's own reading, first walks the body to each posture it
+would take, as a look's swing is walked (`_swing` with `hold`), on the robot's
+model of itself, the arm solved at each point from where the last left it. A
+posture is left out where the hand would come more than 10 cm or 20 degrees off
+its pre-grasp at any point. The check ends at the first such point, and a posture
+is asked once a look. With none left the hand goes in from the posture held, and
+where its arm then falls short today's words say so. The posture held is never
+asked, nor is an empty hand, nor the loop's own reach. In one thing the walk is
+not the swing's: where the pitch changes by less than 0.02 rad the body goes by
+its height, and where that changes by less than 5 mm by its waist. By a pitch
+that hardly changes it was at its end at the first point, which foretold a miss of
+4.5 cm at `far.cart.50300` where the walk by the height has 1.0 at most and the
+flight 2.0.
+
+**Measured** at home, today's look and the rule from one instant, each pair's
+draws of noise disturbed alike:
+
+| set-down | bound | turned past 25 deg, today | with the rule |
+|---|---|---|---|
+| `far.cart.50300` | 10 cm, 20 deg | 7 of 8 | 0 of 9 (6.4 deg at most) |
+| `shelf.kitchen.50306` | 10 cm, 20 deg | 4 of 4 | 0 of 4 (7.2) |
+| `shelf.lobby.50010` | 1.5 cm, 7 deg | 12 of 13 | 0 of 13 (8.9) |
+
+Three more pairs in the lobby are left out of the table: there the plan itself took
+the arm over the top, with the rule and without. Flown to their ends at 10 cm and
+20 degrees, the kitchen's job passes, and the lobby's ends without its fall but
+still lost, the frame set down 6 cm along from its label. The bounds lie between
+what was foretold for the postures that turned a thing over (16 to 42 cm, 36 to
+107 degrees) and for five of the approaches that did not (5.1 cm and 8 degrees at
+most). Where a loaded look asks and leaves nothing out the flight is the one it
+was: `shelf.checkout.50002`, whole, every step's state the same with the rule and
+with the look before it.
+
+**What it costs**, on a busy dev box: 15 to 20 ms for a posture left out, 50 to
+190 ms for one that keeps the hand all the way, so a look that leaves nothing out
+takes 0.1 s more. ⚠ A look that does leave some out goes on to plan the next ones,
+as a look does whose postures do not reach: at `far.cart.50300`, four left out,
+8.5 s in one step where today's took 3.9 (7.5 and 3.4 s of processor time), 0.07 s
+of it the four checks.
+
+**What it does not do.** ⚠ It takes the turning-over away; it does not promise the
+reach. At `far.cart.50300`, its bow left out, the look took the waist turned 30
+degrees and the next look a crouch of 16 cm. Both keep the hand on the way, but
+from the crouch the arm ended 4.3 cm off its line, and all nine reaches stopped
+short. With the bound at 1.5 cm and 7 degrees the look took nothing there and the
+reach went.
+
+**What is not known.** Over 98 of the census's jobs, 66 loaded approaches took a
+posture and kept the thing upright. The robot's model could be asked about 5 of
+them, all kept; the other 61 rows hold neither how far to the side the goal was
+nor how the robot leaned. A plan's own way over the top still rolls what the hand
+holds through a whole turn, before any look: 11 loaded reaches in the 98 jobs, as
+the length of their moves tells it, 8 of them in jobs that passed. An empty hand
+was not looked at. And nothing bounds how far the solve may step a joint in one
+tick: the rule only keeps a loaded hand out of the postures that were seen to
+bring it.
+
+**Its record** is on every hand job's and check's row (`lookHolds`,
+`Body.look_holds`): one entry for each look that left a posture out, with when,
+which hand, each posture and how far off the hand was foretold at the first point
+past the bound, and the posture taken instead or none. Empty, the rule changed
+nothing.

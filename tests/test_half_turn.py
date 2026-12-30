@@ -604,7 +604,8 @@ def test_it_rides_a_restart_and_a_save_from_before_it_reads_clear(hand):
 
 def test_a_get_up_and_a_stand_up_forget_it_and_keep_the_count():
   """...and the record of a full hand's ways out (`Reach.full_outs`), whose
-  last may be the one it fell in."""
+  last may be the one it fell in, and of its looks that left a posture out
+  (`Reach.look_holds`)."""
   from pluggybot.body import body_for
   model = mujoco.MjModel.from_xml_string(hm.body_xml())
   data = mujoco.MjData(model)
@@ -615,10 +616,12 @@ def test_a_get_up_and_a_stand_up_forget_it_and_keep_the_count():
     mi = body.mission
     mi.reach.halves["picked"] = 2
     mi.reach.full_outs["ways"], mi.reach.full_outs["now"]["left"] = 3, 21.0
+    mi.reach.look_holds.append({"t": 1.0})
     for afresh in (mi._stood_up, lambda: body.start_at(0.0, 0.0, 0.0)):
       mi.reach.half["left"] = True
       afresh()
       assert not mi.reach.half["left"] and body.half_turns["picked"] == 2
       assert body.full_outs == {"ways": 3, "mostNm": 21.0, "stops": []}
+      assert body.look_holds == [{"t": 1.0}]
   finally:
     body.close()

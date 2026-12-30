@@ -1651,6 +1651,20 @@ SWING_MOST_S = 10.0
 #: 0.64 at 0.64 s), the waist's drive its own by a few hundredths -- judged
 #: on time, two waist turns the model kept clear pressed the face.
 SWING_ARM_LAG_S = 0.2
+#: A LOOK LEAVES OUT A POSTURE ON WHOSE WAY THE ARM COULD NOT KEEP A LOADED HAND
+#: WHERE IT WAITS (#837, `Reach._strays`; SimNotes, "A loaded hand its arm could
+#: not keep waiting"): off its place by more than this, m: the postures that
+#: turned what a hand held over were foretold 16-42 cm off (17-44 flown), the
+#: five asked of the approaches that kept it upright 5.1 at most...
+STRAY_M = 0.10
+#: ...or off its turn by more than this, rad (20 deg): 36-107 deg foretold where
+#: it turned over (38-137 flown), 8 at most where it did not.
+STRAY_ROT = 0.35
+#: ...the body followed on its way by its pitch, or by its height where the pitch
+#: changes by less than this, rad, or by its waist where the height does by less
+#: than this, m: a change so small is over at the first point, and had the whole
+#: body at its end there: a miss of 4.5 cm foretold where the flight had 2.0.
+STRAY_PITCH, STRAY_HEIGHT = 0.02, 0.005
 
 
 def swing_clock(shown, posture, waist, waist_speed, q0, ways, tick: float,
@@ -2150,6 +2164,10 @@ class Reach:
     #: held still (`changed`), and each the turning waist picked otherwise,
     #: taken or not, the newest `TURNED_KEPT` (`_mark_turned`).
     self.homes_turned: dict = {"read": 0, "changed": 0, "ways": []}
+    #: ...and of each look that left a posture out because its arm could not have
+    #: kept a loaded hand waiting on the way there (`_strays`), a record too
+    #: (`Body.look_holds`): {t, side, out: [{posture, cm, deg, s}], took}.
+    self.look_holds: list[dict] = []
     #: ...and, by side, what the last way home judged so tells, else None.
     self.turned: dict[str, dict | None] = {s: None for s in hm.SIDES}
     #: Whether the stand waits for an arm on its way home (`_go_home`, #693):
@@ -2524,6 +2542,39 @@ class Reach:
     return {"arm": "this" if s == side else "other", "side": s, "part": name, "m": round(m, 3),
             "began": None if b0 == math.inf else round(b0, 3),
             "at": [round(float(v), 3) for v in at], "t": round(t, 2)}
+
+  def _strays(self, side: str, posture, q: np.ndarray, lean: "Lean | None") -> dict | None:
+    """How a hand waiting at its pre-grasp would stray from it as the body
+    takes `posture` (`STRAY_*`), `q` the arm at the goal there: the body
+    walked as a look's swing walks it (`_swing` with `hold`), the arm solved
+    at each point from where the last left it, as its loop solves it. None
+    where the arm keeps the hand in place all the way, else the first point it
+    does not, never the worst: how far off, cm and deg, and how long after the
+    body sets off, s. Posed on `swing_model`: nothing a plan or the arms' loop
+    reads is posed."""
+    sm = swing_model(self.head_kind)
+    sm.statues = self._planner_model().statues
+    q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
+    statue(sm, posture, q0, {**self._arms(but=side), **_arm(side, q)}, lean, fast=True)
+    hold, d, waist = self.cmd[side], sm.d, sm.qadr[sm.waist]
+    a, b = self.self_model.d.qpos, d.qpos.copy()
+    start = (*(self.stand.posture - self.trim), float(self.waist_cmd[0]))
+    by = (1 if abs(posture[1] - start[1]) >= STRAY_PITCH
+          else 0 if abs(posture[0] - start[0]) >= STRAY_HEIGHT else 2)
+    sm.q[sm.arm[side]] = self.q_cmd[side]
+    for t, *at, _ in swing_clock(start[:2], posture, start[2], float(self.waist_speed[0]),
+                                 self.q_cmd[side], [], self.every * self.m.opt.timestep):
+      f, fh = (_progress(at[k], start[k], posture[k]) for k in (by, 0))
+      f = 1.0 if f is None else f
+      d.qpos[:] = b
+      d.qpos[0:2] = a[0:2] + (b[0:2] - a[0:2]) * f
+      d.qpos[2] = a[2] + (b[2] - a[2]) * (f if fh is None else fh)
+      d.qpos[3:7] = _slerp(a[3:7], b[3:7], f)
+      d.qpos[waist] = at[2]
+      _, ep, er = sm.solve(side, hold.pos, hold.rot)
+      if ep > STRAY_M or er > STRAY_ROT:
+        return {"cm": round(100 * ep, 1), "deg": round(math.degrees(er), 1), "s": round(t, 2)}
+    return None
 
   def _way_flown(self, sm, side: str, q1, posture) -> list:
     """The way out `way_out` would walk to the pre-grasp `q1`, posed on `sm`
@@ -3514,7 +3565,10 @@ class Reach:
     TRUNK TAKES NONE (`reach`): taking back what the plan passed over, or
     going on to the deepest bows, whose trunk and head no swing judged then,
     a look fell 3-5 times in 128 such reaches where the base fell twice
-    (#747's census)."""
+    (#747's census). ⚠ A PROCEDURE'S LOOK, ITS HAND LOADED, LEAVES OUT A
+    POSTURE ON WHOSE WAY THE ARM COULD NOT KEEP THAT HAND WAITING (#837,
+    `_strays`), asked once a look: the hand turned what it held over -- with
+    none left it goes in from the one it holds (`look_holds`)."""
     if self.looks[side] >= LOOKS or self.kept_by[side]:
       return True
     self.looks[side] += 1
@@ -3529,6 +3583,8 @@ class Reach:
     # ...a procedure's look judges its trunk too (#763): what it saw since its
     # feet moved
     view = self._trunk_view() if seen is not None else (None, None)
+    loaded = self.far_for[side] is not None and self.grippers[side].held()
+    strays: dict = {}
     chosen = first = None
     for slack in (True, False):
       for posture in (tuple(float(v) for v in p_) for p_ in self.allowed[side]):
@@ -3539,6 +3595,11 @@ class Reach:
         if got is None:
           continue
         q_pre, q = got[:2]
+        if loaded and posture != here:
+          if posture not in strays:
+            strays[posture] = self._strays(side, posture, q, lean)
+          if strays[posture] is not None:
+            continue
         if (seen is not None and posture != here
             and self._swing(side, (posture, q_pre, q, slack), goal, lean, seen=seen,
                             hold=self.cmd[side]) is not None):
@@ -3554,7 +3615,12 @@ class Reach:
       if chosen is not None:
         break
     chosen = chosen or first
-    if chosen is None or chosen == here:
+    stays = chosen is None or chosen == here
+    out = [{"posture": [round(v, 3) for v in p_], **by} for p_, by in strays.items() if by]
+    if out:
+      self.look_holds.append({"t": round(float(self.d.time), 3), "side": side, "out": out,
+                              "took": None if stays else [round(v, 3) for v in chosen]})
+    if stays:
       return True
     self.left[side].append(here)
     self.hold_posture(*chosen)
