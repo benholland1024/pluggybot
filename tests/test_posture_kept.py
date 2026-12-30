@@ -95,8 +95,8 @@ def test_a_carried_or_pulled_hand_plans_no_new_posture_while_the_grip_kept_it():
   r.goal["right"] = rc.HandGoal(at + [0.0, 0.0, 1.0], None, 1.0)
   r.speed, r.q_cmd = {"right": rc.HOLD_SPEED}, {"right": np.zeros(len(hm.ARM))}
   r.miss, r._off, r.phase["right"] = {"right": 0.0}, {"right": 0.0}, "carry"
-  r.self_model = type("SM", (), {"solve": staticmethod(
-    lambda side, pos, rot: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0))})()
+  r.self_model = type("SM", (), {"follow": staticmethod(
+    lambda side, pos, rot, turn: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0, None))})()
   planned = []
   r.posture_for = lambda *a, **kw: planned.append(a) or (0.0, 0.0, 0.0)
   r.pulls = {"right": {"start": at.copy(), "t": 0.0, "ways": [], "fixed": False}}

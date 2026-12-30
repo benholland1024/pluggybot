@@ -121,6 +121,12 @@ def _rot_error(want: np.ndarray, have: np.ndarray) -> np.ndarray:
   return v
 
 
+def _miss(ep: float, er: float) -> float:
+  """A solve's miss of its place and its turn as one, m, the turn weighed as
+  its step weighs it (`IK_ROT_WEIGHT`)."""
+  return math.hypot(ep, IK_ROT_WEIGHT * er)
+
+
 #: A sole's lower corners, of its half sizes (`SelfModel.balance`).
 _LOWER = np.array([[x, y, -1.0] for x in (-1.0, 1.0) for y in (-1.0, 1.0)])
 
@@ -318,6 +324,81 @@ class SelfModel:
     ep = float(np.linalg.norm(np.asarray(pos) - have_p))
     er = 0.0 if rot is None else float(np.linalg.norm(_rot_error(np.asarray(rot), have_r)))
     return q, ep, er
+
+  def _off(self, side: str, pos, rot=None) -> tuple[float, float]:
+    """How far the grip, as posed, is off `pos` (and `rot`, if given), m and rad."""
+    have_p, have_r = self.grip_pose(side)
+    return (float(np.linalg.norm(np.asarray(pos, dtype=float) - have_p)),
+            0.0 if rot is None else float(np.linalg.norm(_rot_error(np.asarray(rot), have_r))))
+
+  def follow(self, side: str, pos, rot=None,
+             turn: float = np.inf) -> tuple[np.ndarray, float, float, str | None]:
+    """The joints an arm that is OUT is sent to next, how far off they leave
+    its grip, m and rad, and what was done beside `solve`: None where its
+    answer stands, to the bit. ⚠ `solve` works out one step for every joint
+    together, then clips each at its stop (`RANGE_MARGIN` inside its range):
+    of an arm on a stop, the REST of the step moves the grip the wrong way.
+    So where its answer has a joint on its stop, misses, and is no nearer
+    (`_miss`) than the arm as it is, the arm is solved again from there with
+    the stopped joints left out of the step (`_solve_free`), none turned more
+    than `turn`, rad ("again") -- and, that no nearer either, kept as it is
+    ("kept"). The model is left posed at what is returned, as `solve` leaves
+    it. ⚠ The arms' loop's alone (`Reach._follow`), never a plan's: another
+    answer there is another posture (SimNotes, "A joint on its stop, left out
+    of the arm's solve")."""
+    idx = self.arm[side]
+    start, off = self.q[idx].copy(), self._off(side, pos, rot)
+    q, ep, er = self.solve(side, pos, rot)
+    lo, hi = self.ranges[idx, 0] + RANGE_MARGIN, self.ranges[idx, 1] - RANGE_MARGIN
+    if ((ep < IK_POS_TOL and er < IK_ROT_TOL) or not ((q <= lo) | (q >= hi)).any()
+        or _miss(ep, er) < _miss(*off)):
+      return q, ep, er, None
+    self._set_arm(side, start)
+    q, ep, er = self._solve_free(side, pos, rot, turn)
+    if _miss(ep, er) < _miss(*off):
+      return q, ep, er, "again"
+    self._set_arm(side, start)
+    return start, *off, "kept"
+
+  def _solve_free(self, side: str, pos, rot, turn: float,
+                  iters: int = 40) -> tuple[np.ndarray, float, float]:
+    """`solve` with every joint on its stop -- or `turn` from where it began,
+    its range's margin kept -- left out of a step that would push it on, and
+    the step worked out again over the rest, until it pushes none. ⚠ Left
+    out, never clipped after: of 300 arms `solve` brought no nearer, all 300
+    came nearer with the joint left out, one with it clipped."""
+    idx = self.arm[side]
+    lo, hi = self.ranges[idx, 0] + RANGE_MARGIN, self.ranges[idx, 1] - RANGE_MARGIN
+    q = np.clip(self.q[idx], lo, hi)
+    lo, hi = np.maximum(lo, q - turn), np.minimum(hi, q + turn)
+    self._set_arm(side, q)
+    for _ in range(iters):
+      have_p, have_r = self.grip_pose(side)
+      e, j, er = np.asarray(pos, dtype=float) - have_p, self.jacobian(side), 0.0
+      near = float(np.linalg.norm(e)) < IK_POS_TOL
+      if rot is None:
+        j = j[:3]
+      else:
+        e_r = _rot_error(np.asarray(rot), have_r)
+        er = float(np.linalg.norm(e_r))
+        e = np.concatenate([e, IK_ROT_WEIGHT * e_r])
+        j[3:] *= IK_ROT_WEIGHT
+      if near and er < IK_ROT_TOL:
+        break
+      free = np.ones(len(q), dtype=bool)
+      while True:
+        dq, jf = np.zeros(len(q)), j[:, free]
+        dq[free] = jf.T @ np.linalg.solve(jf @ jf.T + IK_DAMPING ** 2 * np.eye(len(e)), e)
+        out = free & (((q <= lo) & (dq < 0)) | ((q >= hi) & (dq > 0)))
+        if not out.any():
+          break
+        free &= ~out
+      went = np.clip(q + np.clip(dq, -IK_STEP, IK_STEP), lo, hi)
+      still, q = float(np.abs(went - q).max()) < 1e-7, went
+      self._set_arm(side, q)
+      if still:
+        break
+    return q, *self._off(side, pos, rot)
 
   def gravity(self, side: str) -> np.ndarray:
     """The torque each of the arm's joints holds its weight with, still, as

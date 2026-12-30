@@ -788,7 +788,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
 
   def flown(body):
     out["trunkWaits"], out["toeStops"] = body.trunk_waits, body.toe_stops
-    out["faceTurns"] = body.face_turns
+    out["faceTurns"], out["solvesAgain"] = body.face_turns, body.solves_again
     return (yield from run(body))
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    flown, 1,
@@ -801,6 +801,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
                            if s.get(k_) is not None} for s in ran.get("steps", [])]}
   row["trunkWaited"] = at.trunk_waited(out.get("trunkWaits", ()))
   row.update(at.toes_stopped(out.get("toeStops", ())))
+  row.update(at.solved_again(out.get("solvesAgain", ())))
   row.update(at.face_carried(out.get("faceTurns", ())))
   return row
 
