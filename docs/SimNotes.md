@@ -14417,7 +14417,10 @@ walked-in grid's left hand 0.30 m off the counter, turned 10 deg, its goal
 0.20 m right and the waist 45 deg round, kept a jaw on the cube's board where
 the base's slid off it; the withdraw's way home dragged the jaw over the
 counter's top at 27-79 N, the stand came as its command read home with the
-jaw still caught, and the robot went over backward. After an eased stop, a
+jaw still caught, and the robot went over backward. With a stopped joint left
+out of the loop's solves ("A joint on its stop, left out of the arm's solve")
+that hand's solve still misses, by 2.1 cm where it was 1.7: nothing is eased
+there, and the robot stands. After an eased stop, a
 next reach's way out, a shut or a carry begins from where the hand is; after
 one whose solve missed, from its command, as before; a way out or a back-out
 from either is watched for what it drags on ("A hand a push stopped, dragged
@@ -17288,6 +17291,84 @@ they barely steered back to the line, so they drifted left into the
 doorways' edges, missed a sharp turn and stopped early. A check of a
 walking robot's picture against MuJoCo turns the free camera's picture by
 the camera's roll.
+
+## A joint on its stop, left out of the arm's solve (the loop of 12-28, A127 and A129)
+
+**What went wrong.** A hundred times a second the arms' loop asks
+`SelfModel.solve` for the six joints that put a hand at its next command. The
+solver works out one step for all six together (damped least squares), then
+clips each at its stop, `RANGE_MARGIN` inside its range. A joint already on its
+stop adds nothing, the other five still take their share of a step worked out
+for six, and the hand goes the wrong way: the answer can leave it further off
+than the arm it began from. Found on a `pass` job: the robot slid the cup it
+held 2 cm to its right with that shoulder's roll on its stop. The hand went 8
+cm and tipped the cup, the move ended "out of reach", and the stop's own solve
+turned a joint 0.56 rad in one tick as the jaws opened, which threw the cup.
+The place it was asked was in the arm's reach, 0.4 cm and 2 degrees off, from
+the same posture. The same answer turned a candle over in a hand that waited at
+the shelf for its body. In 1,080 hand jobs flown with this robot's senses, 123
+pulls and 40 `move_hand`s ended "out of reach", in 141 of the jobs (111 of them
+passed). How many of those ends were this fault is not known.
+
+**The rule** (`SelfModel.follow`, `Reach._follow`: every solve the loop makes
+in a tick). Where the solver's answer has a joint on its stop, misses (2 mm,
+0.02 rad) and is no nearer than the arm as it is, the arm is solved once more
+from where it is, the stopped joints left out of the step and none turned more
+than 0.05 rad. That is sent if it is nearer; if not, the arm stays. Nearer
+weighs place and turn as the solver does (`IK_ROT_WEIGHT`). Every other answer
+sent is the solver's own, to the bit.
+- *Left out, not clipped after.* Of 300 random arms where the solver's answer
+  came no nearer (3 mm asked, one joint on its stop), the second answer came
+  nearer in all 300 with the joint left out and in 1 with it clipped.
+- *0.05 rad a tick* is `RAISE_RATE`, a raise's bound already. With none, as a
+  joint came off its stop the second answer turned a joint 0.36 rad in one tick
+  and the hand fell 6 cm. A stop solves twice in its tick: 0.10 there.
+- *Only keeping the arm* saves the cup too and is shorter, but 6 of the 16
+  slides below then ended "held back", 2 cm short of a place in reach.
+
+**What it did**, each flight begun again from the same second, both ways with
+the same small disturbance (on a development tree with the same arms, loop and
+solver as this one):
+
+| | flights each way | before | with the rule |
+|---|---|---|---|
+| the slide, `pass` from the garden, draw 50215 | 8 | out of reach and the cup thrown, 8 | arrived, the cup stands, 8 |
+| the slide, `pass` from the garden, draw 50415 | 8 | out of reach and thrown 4, arrived 4 | arrived, the cup stands, 8 |
+| five more such slides, `kitchen` | 1 | out of reach and the cup knocked over, 5 | arrived, the cup stands, 5 |
+| a candle held while the body takes a posture, `far` from the cart, draw 50300 | 6 | leans 56-58 deg in 7 of 8 | 16-17 deg |
+| the same, `shelf` from the lobby, draw 50010 | 8 | 56-137 deg | 12-17 deg |
+
+(The last two rows' "before" is an earlier worker's eight flights each.)
+**What else reads a truer miss.** No bound and no word moved, but the loop's
+misses are now the nearest this arm found, no longer the solver's wild answer.
+A move is told "out of reach" only where the arm cannot; one that a false miss
+ended after 0.15 s now arrives, or ends "held back" after 1 s. An arm that is
+kept hangs nothing up: the command walks on whatever its arm does, and each
+move ends on the clocks it had. A push is read off the drivers and is as it was.
+- *A hand that a push stopped* is eased only where its solve hits (#750), so
+  more of them are. Of 6,000 random arms with a joint on its stop, held where
+  they stood at a turn up to 0.3 rad off, the rule alone eased 416 and the old
+  solve alone 2. The arm is then sent within 0.05 rad a joint of where it
+  stands, so it presses on nothing, and what the hand drags on in its next move
+  is still watched for (#821).
+
+**What it costs.** Where the solver hits, 20 us a solve (142 -> 162 us here), a
+hundred solves a second for each arm that is out. Where the rule acts the
+solver has already run its 40 steps (3.6 ms), and the second answer takes 0.4
+ms at the median and 5.8 at most; it acted in 128 of one job's 4,874 solves.
+
+**What it leaves.** A PLAN's solves (`posture_for`, `path_for`, `solve_seeded`)
+make the same fault and are not touched: another answer there is another
+posture. `_swing`'s forecast of a waiting arm still asks the old solve. A tick
+the rule leaves alone sends the solver's answer as it comes, as before, and
+nothing bounds that one: an arm held on its stop can be sent across to another
+posture in one tick, once the solver finds it. Of 300 random slides and pulls
+15 told a joint to turn more than 0.3 rad in a tick (14 before), and 4 more than
+1 rad (1 before). The pace of the served pair with it is not timed.
+
+A row says where it acted: `solvesAgain`, a run of ticks an entry (when it
+began and ended, the hand, its phase, how many solves, in how many the arm was
+kept). No such key: the loop did what it did before the rule.
 
 ## Debugging workflow that worked
 
