@@ -80,7 +80,12 @@ def test_an_arm_no_solve_brings_nearer_is_kept_as_it_is():
 
 
 def test_any_other_solve_is_the_solvers_own_to_the_bit():
+  """...and so is the model it leaves posed: its joints, its frames and what
+  its Jacobians and the hands' forces are read off."""
   sm, g, stood = SelfModel(), np.random.default_rng(7), 0
+
+  def posed():
+    return [getattr(sm.d, k).tobytes() for k in ("qpos", "site_xpos", "xmat", "cdof")]
   idx = sm.arm["right"]
   lo, hi = sm.ranges[idx, 0] + ha.RANGE_MARGIN, sm.ranges[idx, 1] - ha.RANGE_MARGIN
   for _ in range(120):
@@ -88,7 +93,7 @@ def test_any_other_solve_is_the_solvers_own_to_the_bit():
     pos, rot = _asked(sm, q, g.normal(0, 0.01, 3))
     was = ha._miss(float(np.linalg.norm(pos - sm.grip_pose("right")[0])), 0.0)
     want, ep, er = sm.solve("right", pos, rot)
-    posed = sm.d.qpos.tobytes()
+    left = posed()
     sm._set_arm("right", q)
     got, ep2, er2, again = sm.follow("right", pos, rot, TURN)
     fair = ((ep < ha.IK_POS_TOL and er < ha.IK_ROT_TOL) or not ((want <= lo) | (want >= hi)).any()
@@ -96,8 +101,13 @@ def test_any_other_solve_is_the_solvers_own_to_the_bit():
     assert fair == (again is None)
     if fair:
       stood += 1
-      assert (got.tobytes(), ep2, er2, sm.d.qpos.tobytes()) == (want.tobytes(), ep, er, posed)
+      assert (got.tobytes(), ep2, er2, posed()) == (want.tobytes(), ep, er, left)
   assert stood > 60
+  # ...a miss with no joint on its stop too, whatever it is: no stop's fault
+  pos, rot = _asked(sm)
+  sm.solve = lambda *a: (0.5 * (lo + hi), 0.5, 0.5)
+  got, *miss, again = sm.follow("right", pos, rot, TURN)
+  assert again is None and miss == [0.5, 0.5] and got.tobytes() == (0.5 * (lo + hi)).tobytes()
 
 
 def test_every_solve_of_the_arms_loop_goes_through_the_one_place_and_no_plans_does():
@@ -195,6 +205,23 @@ def test_a_hold_stopped_out_of_reach_turns_no_joint_far_in_its_tick(monkeypatch)
   r._update(0.01)
   assert r.phase["right"] == "blocked" and r.stopped["right"] == {"by": "reach"}
   assert float(np.abs(r.q_cmd["right"] - SLIDE).max()) <= 2 * TURN + 1e-9
+
+
+def test_a_hand_a_push_stopped_with_its_arm_on_its_stop_is_held_where_it_is():
+  """#750 eases nothing where its solve misses, meant for a hand that cannot
+  hold its command's turn where it is. Pressed 3 deg off that turn with a joint
+  on its stop, this one can: `solve` ended 7 cm off, and the hand was driven on
+  to its command."""
+  r, at, rot = _slid("approach")
+  sm = r.self_model
+  r.sensed[sm.arm["right"]] = SLIDE
+  z = 0.05
+  pressed = np.array([[np.cos(z), -np.sin(z), 0.0], [np.sin(z), np.cos(z), 0.0], [0.0, 0.0, 1.0]]) @ rot
+  sm._set_arm("right", SLIDE)
+  assert sm.solve("right", at, pressed)[1] > rc.REPLAN_M, "the premise: today's solve misses"
+  q, ep = r._eased_stop("right", at, HandGoal(at + 2 * RIGHT, pressed, 1.0))
+  assert np.allclose(r.cmd["right"].pos, at) and ep < 0.01, "driven on to its command"
+  assert float(np.abs(q - SLIDE).max()) <= TURN + 1e-12
 
 
 def test_what_it_did_is_told_a_run_at_a_time_and_a_loop_it_left_alone_tells_nothing():

@@ -89,6 +89,18 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   held, with those its cap would end on (#769, `SelfModel.solve`; "A solve
   ended where its joints come back"). ⚠ Never on a tolerance (ended at 1e-9 rad
   of motion, 26 of 38 flights parted from their paths).
+- ⚠ **The arms' loop sends an arm by `Reach._follow`, never by the solver's
+  answer as it comes** (`SelfModel.follow`; "A joint on its stop, left out of
+  the arm's solve"): where that answer has a joint on its stop, misses and is no
+  nearer than the arm as it is, the arm is solved again from there with the
+  stopped joints left out of the step, none turned more than `RAISE_RATE`
+  allows in a tick (0.05 rad), or, that no nearer either, kept as it is; every
+  other answer is the solver's own, to the bit. ⚠ Left out, never clipped
+  after: the rest of a step worked out for six joints took a cup 8 cm where 2
+  were asked, and threw it. ⚠ A solve added to the loop goes through
+  `_follow`, a plan's never does: another answer there is another posture
+  (`tests/test_follow.py` reads every call). Rows say where it acted
+  (`solvesAgain`, only where it did).
 - ⚠ A plan makes no goal solve without slack that its slack pass saw come back
   none (#788, `_goal_arm`'s `memo`, one plan's own; "A plan's no-slack pass,
   remembered"): keyed on that solve's whole input bit for bit (the posed
