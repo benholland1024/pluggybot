@@ -10237,34 +10237,26 @@ board in 10 of 61 hand-overs (46 N) and the board above in 3 (8 N); 2 were let
 go carried, 1 after a touch. D1's forks, walked off from over the board, met
 the board above in 46 of 52 (#770's paragraph, above).
 
-### The fork's aim follows its last look (#837)
+### One look at the fork, one aim (#837)
 
 The fork's put-down stops the hand 0.20 m short of the card where the fork's
-place is about 0.18 m short: 2 cm too near the robot, on purpose. That cancels
-only where the fork sits ahead of the hand in the jaws, and it sits there only
-where the run's last look at it, the hand already over it, missed. Seen, `go`
-takes the hand onto the fork and nothing is left to cancel. Sixteen recorded
-flights of the fork's run alone, both robots, medians: followed (9), the fork
-0.3 cm ahead of the hand at the let-go and laid 1.8 cm toward the robot; missed
-(7), 1.3 cm ahead and 0.1 cm. Over 38 whole flights the look was read in 13,
-and 5 of those were at or over the grade's 2.5 cm; of the 25 that missed it,
-none. One look read the tag tilted 68 deg and 3.2 cm off, and the hand went
-there.
+place is about 0.18 m short: 2 cm too near the robot, on purpose, because the
+fork sits ahead of the hand in the jaws. How far ahead is settled at the grip.
+The reach comes to rest about 1.1 cm short of the fork and 1.5 to its left; the
+jaws shut across the fork and take up the second, and the first stays: 1.3 cm at
+the let-go.
 
-What is true now (`SHELF_FORK_LOOK`): that look is followed only where it reads
-the fork flat (`SHELF_FORK_FLAT`, 18 deg); followed, the hand is put down
-`SHELF_FORK_SEEN_AT` (0.18 m) short of the card, else 0.20 as before. The nine
-followed flights flown again ended between 0.5 cm toward the robot and 1.7 cm
-past the place (0.5 to 2.5 toward the robot before). That is the fork's run
-alone. Of four whole jobs, all passes, two followed the look: one laid the fork
-0.9 cm off, the other 1.9 cm toward the robot, for there the hand had gone 2.5
-cm past the fork. A third is the flight whose look read tilted: refused, the
-fork ended 1.4 cm off (4.3 before). In the fourth the look missed.
+Both trips used to look at the fork once more with the hand over it, and where
+that look read, `go` took the hand onto the fork: 0.3 cm ahead, and the same aim
+then laid it 1.5 cm too near the robot. The look read in 322 of 582 flights (the
+camera robot's 60 in 100, the LIDAR robot's 43): 18 of those forks lay past the
+grade's 2.5 cm, and none of the 260 whose look missed. The kitchen shelf's
+program gave a followed look an aim of its own, 0.18 m, and still lost 6 of 115.
+The look bought nothing at the grip: the jaws shut on nothing once in the 260
+and never in the 322, and 2 and 1 forks were lost after it.
 
-⚠ The bar's 25 and 25 of 32 ("Round 12") were flown on the aim before this one:
-a count of this one on fresh draws is owed. ⚠ The pass's fork (`PASS_FORK`) has
-the same line, unchanged: its split is milder, and its fore and aft was not
-recorded.
+What is true now: neither trip looks at the fork with the hand over it. Every
+fork is gripped where the reach ends and put down by one aim, `PASS_FORK_AT`.
 
 ## A look that misses is taken again (issue #837)
 
