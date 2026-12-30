@@ -18945,6 +18945,40 @@ are #798's. None of the nine copies falls with it.
   the counter's side and the next move of the arm tips the robot: a push
   sideways, or a hand at work, and this rule says nothing there either.
 
+## A hand that arrives pressing
+
+Clearing the table from the garden (`solve.py --feature clear --start garden`,
+draw 50515, the LIDAR robot) a jaw of the left hand came down on the standing
+place card at 37-41 N as its reach arrived. The hand went on pressing through
+the look and the pull after it, and the robot went over backward: 9 of 9 copies
+of the flight, each flown on from the start of that reach with other sensor
+noise.
+
+A reach that arrives pushing on along its fingers past 33 N is now held where
+its senses put the hand, as a hand is before its jaws shut
+(`reach.ARRIVED_EASE_N`, `Reach._arrived`, `ease`). The hand does not move: its
+command walks back to it, up to 2 cm, so that the arm's spring stops driving it
+on. The reach has arrived all the same. The push fell from about 40 N to about
+20, and none of nine copies falls.
+
+- 33 N is the middle of a gap: the 24 arrivals at a table that ended in no fall
+  came in at 14-28 N. From 10 N on, where a close begins to ease, the rule acted
+  in 16 of 56 copies of the table cleared with nothing wrong in them and changed
+  the rest of each: 4 passes lost, 3 won. ⚠ One tick's reading swings by a few
+  newtons: over the two ticks before it arrived the fall's hand read 30-41.
+- ⚠ Along the fingers alone, and only as a reach arrives. A push across them, one
+  that begins later, a pull's end and a carry are left as they are; 30 N for 0.15
+  s on the way in still stops the hand short.
+- Where it acts: a reach down onto something. The cube's arrives on its board at
+  27-106 N, and nothing is changed there: the close begins a physics step later
+  and eases the hand itself. At the table a look and a pull follow, and the hand
+  presses through both: of 11 such arrivals 8 still read over 10 N a second later,
+  so a wait does not tell the fall's hand from the others. A row names the verb
+  the hand arrived in and the next one (`easedAtArrival`).
+- ⚠ Not "stopped short" either. Counted on past its arrival by the way in's own
+  stop, such a hand lost the cube 2 times of 2 at the store, where it has to close
+  on the board it presses; eased, the cube passes 4 of 4.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other

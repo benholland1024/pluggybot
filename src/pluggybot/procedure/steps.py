@@ -2213,7 +2213,9 @@ def run_verb(life, verb: Verb, args: dict, where: dict | None = None,
   While it runs, `life.step_now` says which step this is (`where`: the
   procedure, the count, a line), for a death to name (issue #362), and
   `life.step_until` when the program's budget ends (`until`, sim s), past
-  which no walk inside it waits (`_budgeted`).
+  which no walk inside it waits (`_budgeted`). A hand its body eased as it
+  arrived (`Body.eased_arrivals`) is named by the verb it arrived in and the
+  next one begun: evidence, read by nothing that steers.
 
   ⚠ A VERB THE ROBOT'S OWN INTERRUPT ENDED IS STOPPED, NOT FAILED (issue
   #381): a walk inside it stops where it stands for one due (`_interrupt`)
@@ -2236,6 +2238,12 @@ def run_verb(life, verb: Verb, args: dict, where: dict | None = None,
   aborting = bool(getattr(life, "aborting", False))
   life.step_now = {**(where or {}), "verb": verb.name, "args": dict(args)}
   life.step_until = until
+  eased = life.body.eased_arrivals
+  for e in reversed(eased):
+    if "then" in e:
+      break
+    e["then"] = verb.name
+  begun = len(eased)
   try:
     verdict, ended = yield from _until_down_routine(life, _verb_routine(life, verb, args))
     if verdict is None:
@@ -2255,6 +2263,8 @@ def run_verb(life, verb: Verb, args: dict, where: dict | None = None,
       verdict = {**verdict, "stopped": "interrupted"}
     return verdict
   finally:
+    for e in eased[begun:]:
+      e.setdefault("verb", verb.name)
     life.step_now = before
     life.step_until = before_until
 

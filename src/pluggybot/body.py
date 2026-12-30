@@ -1164,6 +1164,12 @@ class Body(abc.ABC):
   #: way: "up" or "down", n: the push along it, N, phase: the arm's}. Evidence
   #: for the instruments' rows alone (`attempts.presses_stopped`).
   press_stops: list
+  #: Every hand the body eased as its reach arrived pressing on along its
+  #: fingers (`humanoid.reach.ARRIVED_EASE_N`), in the order they came: each
+  #: {t, side, n: that push, N}, and -- `procedure.steps.run_verb` adds them --
+  #: `verb`, the one it arrived in, and `then`, the next begun. Evidence for the
+  #: instruments' rows alone (`attempts.arrivals_eased`).
+  eased_arrivals: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1296,6 +1302,8 @@ class StubBody(Body):
   toe_stops = ()
   #: (nor an arm to press)
   press_stops = ()
+  #: (nor a hand to ease)
+  eased_arrivals = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None

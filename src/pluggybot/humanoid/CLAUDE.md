@@ -529,7 +529,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ⚠ At 120 N a lever could not turn in the jaws. ⚠ A hand pressed on what it
   met is eased to where it is before it shuts (`Reach.ease`, `EASE_N`:
   pressed, a cube's jaws dragged across its board and the feet swivelled 4-6
-  deg, #560). ⚠ The jaws' inertia is stated against their drive's line
+  deg, #560), ⚠ and as its reach ARRIVES pushing on along its fingers past 33 N
+  (`ARRIVED_EASE_N`, `Reach._arrived`; "A hand that arrives pressing"): it has
+  arrived all the same. ⚠ Not from `EASE_N` on: at 10 N it changed 16 of 56
+  copies with nothing wrong in them. ⚠ Never a pull's end, nor a push begun
+  later; and 30 N for 0.15 s on the way in still stops it short. Rows count it,
+  with the verb it arrived in and the next (`easedAtArrival`, only where it
+  acted). ⚠ The jaws' inertia is stated against their drive's line
   (`parts.Gripper.jaw_armature`, #628; a test): a jaw's mechanical time
   constant at least a physics step.
 - ⚠ A `withdraw` opens its gripper `GRIP_S` before its hand moves, whatever

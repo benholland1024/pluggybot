@@ -144,6 +144,14 @@ OUT_TIP_S = 0.03
 #: 40-120 N, the jaws dragged across it and the feet swivelled 4-6 deg
 #: (SimNotes, "Setting a table").
 EASE_N = 10.0
+#: ...and as a reach ARRIVES pushing on so, past this, N (`_update`; SimNotes, "A
+#: hand that arrives pressing"): its jaw come down on a place card, the hand
+#: pressed on through the look and the pull after it, and the robot went over
+#: backward. The middle of a gap: nine such falls arrived at 37-41 N, the 24
+#: arrivals at a table that end in none at 14-28 -- from 10 N on, as a close has
+#: it, the rule changed 16 of 56 copies with nothing wrong in them. Infinity
+#: switches it off alone, and a close eases as before.
+ARRIVED_EASE_N = 33.0
 #: The posture's own loop: the pelvis's height and the trunk's pitch as the
 #: robot's model of itself has them (its legs' encoders, its IMU) held to
 #: the plan's by trimming what the policy is asked -- this much of the
@@ -1991,6 +1999,8 @@ class Reach:
     #: ...and who is told of each posture ended so, else None: evidence, read
     #: by nothing that steers.
     self.on_press_stop = None
+    #: ...and of each hand eased as its reach arrived (`ARRIVED_EASE_N`).
+    self.on_arrival_eased = None
     stand_q = hm.stand_qpos()
     self.rest = {s: np.array([stand_q.get(f"{s}_{j}", 0.0) for j in hm.ARM])
                  for s in hm.SIDES}
@@ -3164,23 +3174,38 @@ class Reach:
     self.q_to[side] = q.copy()
     return q, ep
 
-  def ease(self, side: str) -> bool:
+  def ease(self, side: str, least: float = EASE_N) -> bool:
     """A hand held where it is -- holding (`hold`) or stopped on its way
     (`blocked`, pressed hardest) -- whose force pushes on along its fingers
-    past `EASE_N`: held where its senses put it, its turn kept, its command
+    past `least`: held where its senses put it, its turn kept, its command
     walked there along its line at `HAND_SPEED` (a setpoint is ramped), its
     arm's spring no longer pressing it on what it met. True where it was."""
     c, at = self.cmd[side], self.sensed_grip[side]
     if self.phase[side] not in ("hold", "blocked") or c is None or at is None:
       return False
-    # ...its fingers' way as its loop last posed it: a fresh read of its
-    # joints would draw on their noise
-    rot = self.self_model.grip_pose(side)[1] if c.rot is None else np.asarray(c.rot, dtype=float)
-    if float(self.force[side] @ -rot[:, 2]) <= EASE_N:
+    push, rot = self._push_on(side)
+    if push <= least:
       return False
     self.goal[side] = HandGoal(at.copy(), None if c.rot is None else rot.copy(), c.stiffness)
     self.speed[side], self.phase[side] = HAND_SPEED, "hold"
     return True
+
+  def _push_on(self, side: str) -> tuple[float, np.ndarray]:
+    """How hard a hand at its command pushes on along its fingers, N, and the
+    turn it is held at -- its fingers' way as its loop last posed it where its
+    command has none: a fresh read of its joints would draw on their noise."""
+    c = self.cmd[side]
+    rot = self.self_model.grip_pose(side)[1] if c.rot is None else np.asarray(c.rot, dtype=float)
+    return float(self.force[side] @ -rot[:, 2]), rot
+
+  def _arrived(self, side: str) -> None:
+    """A reach's hand, its command just arrived and it holding: one that
+    pushes on along its fingers is eased, as before its jaws shut (`ease`,
+    `ARRIVED_EASE_N`) -- it has arrived all the same. Told
+    (`on_arrival_eased`)."""
+    push = self._push_on(side)[0]
+    if self.ease(side, ARRIVED_EASE_N) and self.on_arrival_eased is not None:
+      self.on_arrival_eased({"t": round(float(self.d.time), 3), "side": side, "n": round(push, 1)})
 
   def out(self, side: str) -> bool:
     """Whether a hand is out at a pose of its own: holding it, moving on
@@ -5527,6 +5552,8 @@ class Reach:
         self.q_cmd[s], self.miss[s], stiffness = q, ep, c.stiffness
         if there and phase in ("approach", "pull"):
           self.phase[s] = "hold"
+          if phase == "approach":
+            self._arrived(s)
         elif there and phase == "retreat":
           if self._raise_short(s):
             # ...a raise its arm did not follow -- held from above, or under

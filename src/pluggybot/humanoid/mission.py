@@ -1450,6 +1450,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and every posture it ended for an arm the trunk carried into
     #: something (`Reach._press_stops`), kept so too: `Body.press_stops`.
     self.press_stops: list[dict] = []
+    #: ...and every hand it eased as its reach arrived pressing
+    #: (`Reach._arrived`), kept so too: `Body.eased_arrivals`.
+    self.eased_arrivals: list[dict] = []
     #: Whether the walking policy has the legs for a procedure's `step`
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
@@ -1731,13 +1734,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     another robot ONE look sees as it is judged (#678: `look_round`,
     `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
     trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`,
-    each posture ended for a pressed arm to `press_stops`
+    each posture ended for a pressed arm to `press_stops`, each hand eased as it
+    arrived to `eased_arrivals`
     and each lift that left a posture as too far to `lifts_near`."""
     self.reach.others_look = lambda: self.keep_out(self.look_round())
     self.reach.on_draw = self.draw_ins.append
     self.reach.on_trunk_held = self.trunk_waits.append
     self.reach.on_toe_stop = self.toe_stops.append
     self.reach.on_press_stop = self.press_stops.append
+    self.reach.on_arrival_eased = self.eased_arrivals.append
     self.reach.on_too_far = lambda said: self.lifts_near.append({**said, "up": None, "kept": False})
 
   def _stood_up(self) -> None:
