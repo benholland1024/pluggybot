@@ -779,8 +779,9 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
   attempt's row (`attempts.attempt`), the run's verbs beside it (`ran`:
   each verb, whether it was ok and why it stopped), and how often its posture
   waited for a trunk held down (`trunkWaited`, `attempts.trunk_waited`), with
-  the moves ended on its toes where there were any (`toesStopped`), and how
-  far its turns were carried (`faceCarried`, `attempts.face_carried`).
+  the moves ended on its toes and the rises given up before them where there
+  were any (`toesStopped`, `risesStopped`), and how far its turns were
+  carried (`faceCarried`, `attempts.face_carried`).
   The set-out draws its own noise, or `noise`'s (`attempts.builder`)."""
   f = facts()
   out: dict = {}
@@ -788,6 +789,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
 
   def flown(body):
     out["trunkWaits"], out["toeStops"] = body.trunk_waits, body.toe_stops
+    out["riseStops"] = body.rise_stops
     out["faceTurns"], out["solvesAgain"] = body.face_turns, body.solves_again
     return (yield from run(body))
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
@@ -801,6 +803,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
                            if s.get(k_) is not None} for s in ran.get("steps", [])]}
   row["trunkWaited"] = at.trunk_waited(out.get("trunkWaits", ()))
   row.update(at.toes_stopped(out.get("toeStops", ())))
+  row.update(at.rises_stopped(out.get("riseStops", ())))
   row.update(at.solved_again(out.get("solvesAgain", ())))
   row.update(at.face_carried(out.get("faceTurns", ())))
   return row

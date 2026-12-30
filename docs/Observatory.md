@@ -10,6 +10,27 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A body coming up under an empty hand stops short of its toes (`loop-1228-arm`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `58cb0ab4…`).
+
+**The change** (`reach.RISE_ROOM_M`, `Reach._stop_rise`; SimNotes, "A rise that
+stops short of the toes"). A procedure moves an empty hand that is far out, back
+from a shelf or down to a thing it will take, and the move asks the body up out
+of its bow while the hand waits. Where the robot's own room to its toes reads
+under 8 cm for 0.1 s as it comes up, the rise now ends there and the hand goes
+on from that posture. Risen on, the robot went over its toes 2 s after the ask.
+
+**How it is read**: in the `fall` rows of `move_hand` and `pull` with the hand
+empty, above all as a hand comes back from a put-down or goes down to a take. On
+a development tree, with the arm solved again off its stop (the period below),
+28 of 36 such flights fell without it and 0 of 35 with it, and 23 other set-outs
+passed 157 of 207 for 151. It acts seldom, once in a quarter of those flights.
+A body it stopped stays bowed until its next posture is asked. Nothing in the
+log or in the rows of the served world says where it acted (only a flown job's
+row does, `risesStopped`). The geometry and the maps do not move.
+
 ### A hand goes home by the way that is clear as its waist turns (`loop-1228-way-home`) — opens when this PR is deployed
 
 **What the robots read** does not move: no prompt, hello, verdict or sentence

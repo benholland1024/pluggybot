@@ -426,6 +426,15 @@ def toes_stopped(stops) -> dict:
                           for s in stops]} if stops else {}
 
 
+def rises_stopped(stops) -> dict:
+  """What a row says of `Body.rise_stops`: `risesStopped`, each rise given up
+  as [sim s, side, "carry" or "pull", whether that hand was on its way back in,
+  the body's room to the edge of its soles the hand was out past, m, the
+  posture held there] -- and nothing at all where there was none."""
+  return {"risesStopped": [[s["t"], s["side"], s["move"], s["inward"], s["room"], s["at"]]
+                           for s in stops]} if stops else {}
+
+
 def face_carried(turns) -> dict:
   """What a row says of `Body.face_turns`: `faceCarried`, how many turns a
   procedure's `face` made, the furthest one of them was carried, m, and the

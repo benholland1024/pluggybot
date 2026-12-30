@@ -17060,6 +17060,54 @@ same 16 seeds had no fall and no foot moved; it acted in 15.
 - ⚠ A hand that holds something leans the body the same way and is not covered,
   nor is a `reach` straight out so far. The root is the policy's lean.
 
+## A rise that stops short of the toes (the loop of 12-28, A131)
+
+**What went wrong.** A procedure moves an empty hand that is far out: back from
+the shelf it has just set a thing on, or down to one it will take. The move asks
+the body up out of its bow, the hand holds still meanwhile 0.6 m out, and the
+rise carries the body's weight over its toes. In all 28 falls of the first two
+rows below it stood 10 cm inside them as the rise was asked and 6 cm a second
+later, and was past them after 2 s, nothing pushing on it harder than 13 N. It is
+the lean of the section above with the trunk still coming up, and that rule
+missed it: it ends no hand on its way back in, and where it did end the move, a
+hand on its way down, the hand stayed out and the body went over all the same.
+
+**The rule** (`reach.RISE_ROOM_M`, `Reach._on_toes`, `_stop_rise`). While the body
+comes up under a procedure's move of a hand that holds nothing, a carry or a
+pull, and its room toward that hand (the toe guard's own reading) has been under
+8 cm for 0.1 s running, the rise is given up where it has got to. That move takes
+no other posture, and the hand goes on from there, back in as well as out.
+
+**What it did.** On a development tree with the same arms and loop as this one, flights begun again from the same second, each nine times with
+other sensor noise (one of them did not finish):
+
+| fell (passed) of | today's solver | the arm solved again off its stop | ...and this rule |
+|---|---|---|---|
+| two put-downs, garden and station: 18 | 0 (18) | 10 (8) | 0 (18) |
+| two takes, lab and lobby: 18 | 13 (1) | 18 (0) | 0 (17) of 17 |
+| 23 other set-outs: 207 | 4 (100) | 9 (151) | 0 (157) |
+
+It acted once each in 62 of those flights and the store's nine (below), 44 times
+under a hand on its way back in. It lost none that passed without it. The other
+flights ran as without it.
+
+- ⚠ **The arm solved again off its stop does not go without it** ("A joint on its
+  stop, left out of the arm's solve"): that solve holds the hand out at its place
+  while the body rises, where the old one's miss let the trunk carry it up.
+- *8 cm.* It reads 6.8-7.8 cm as it acts and the body goes on by up to 2.1; the
+  least true room in the next 3 s was 5.2 cm, over the toe guard's 4.5. At 7 cm
+  one of the 207 fell; at 9 cm it acted 97 times and 5 of the 18 takes were lost.
+- ⚠ It reads the gripper once a tick, as the toe guard did: a read draws noise,
+  and one more moves everything after it.
+- Not for a full hand, a hold, a withdraw, a way home, a look or a reach, nor the
+  loop's own moves. ⚠ A hand on its way home that is caught as the body rises is
+  another fall: at the store the arm went out to its side and under a cart's top,
+  and with this rule 8 of 9 still fell.
+
+A row says where it acted: `risesStopped`, each as [sim s, the hand, "carry" or
+"pull", whether it was on its way back in, the room read, m, the posture held
+there]. No word a robot reads says so.
+
 ## A turn that is carried away
 
 A procedure's `face` turned the robot 90-130 deg to the left where it stood, its
