@@ -455,7 +455,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   wound to its limit against a stiff thing and went over (a bench). ⚠ The press
   over, a body `stayed` (a press's own stops too) is held where it has got to,
   unless a hand is on its way home: the stand that asks for outranks it. ⚠ Not
-  a body near its heels while the hand presses ahead: a carry's press and a way
+  a body near its heels while the hand presses ahead, so under that press
+  nothing stops its trim: a carry's press and a way
   home's that tip the body away have rules of their own (#782, #818); a pull
   has no rule for it: its asked force (20 N at most) bounds only the push along
   its way, and #699 gives up a posture past 40 N. ⚠ Nor a body on its toes for

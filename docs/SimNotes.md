@@ -19253,7 +19253,11 @@ trim wound up against it: a thing of 2000 N/m took 150 N and put the body over
 backward in both bows tried, one of 800 N/m took 43-51 N and it stood. With the
 trim stopped it stood on both, at 22-46 N. So a toes end stops it for the rest
 of the press; every other stop with the ramps in trims on while the press lasts,
-as it did, no flight having shown it do harm. A row's `trunkHeld.short` is
+as it did, no flight having shown it do harm. ⚠ A toes end reads the room
+toward the hand alone (the far-hand rule's mend), so a body near its HEELS with
+the hand pressing ahead gets none and its trim runs on there: the side the
+bench went over, read in the code and faked, in no flight. A row's
+`trunkHeld.short` is
 [moves, trim]: the carries and pulls that ended under a press, the ramps in and
 the body off its posture by more than any of `POSTURE_TOL` (the waist's too),
 the toes ends among them -- a reach stopped or halted at its pre-grasp or on its

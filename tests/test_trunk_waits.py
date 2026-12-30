@@ -407,7 +407,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   row = solve.hand_job("drawer", "station", None, noise="t")
   assert row["trunkWaited"] == want
   assert row["halfTurns"] == {"kept": 1} and row["liftsKept"] == [{"t": 1.0}]
-  assert row["fullOuts"] == {"ways": 2}
+  assert row["fullOuts"] == {"ways": 2} and row["trunkHeld"]["times"] == 0
   assert row["floorShare"] == mark == {"share": 0.02, "frames": 90, "used": 12, "points": 340}
 
 

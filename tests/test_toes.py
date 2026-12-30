@@ -401,7 +401,10 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
   HumanoidMission._wire_draw(m)
   assert toes_stopped(m.toe_stops) == {}
   m.reach.on_toe_stop({"t": 1.0, "side": "left", "move": "pull", "room": 0.044, "out": 0.6})
-  want = [[1.0, "left", "pull", 0.044, 0.6]]
+  # ...and one under a press, its sixth value what the hand read and how short the body was
+  m.reach.on_toe_stop({"t": 2.0, "side": "left", "move": "carry", "room": 0.04, "out": 0.6,
+                       "press": [40.0, True, 0.0, 0.1]})
+  want = [[1.0, "left", "pull", 0.044, 0.6], [2.0, "left", "carry", 0.04, 0.6, [40.0, True, 0.0, 0.1]]]
 
   def attempt(task, flown, *_, **__):
     for _ in flown(body):
