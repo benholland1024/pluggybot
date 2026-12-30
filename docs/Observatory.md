@@ -27,10 +27,12 @@ otherwise the arm goes, or waits, as it did before.
 was seen to act: on a development tree the LIDAR robot cleared 83 of 100 tables
 with it and 71 without, and one way home in each of 32 flights went another way.
 Fewer plates dropped, or stacked too far apart, are the rule at work. A way home
-gone out to its side takes about 3 s, one gone straight about 1.3 s. Nothing in
-the log or in the rows of the served world says which way an arm went. The
-geometry and the maps do not move, and a way home costs about 0.05 s more of
-computing once, as the arm sets off.
+out to its side walks the arm for about 4 s, a straight one for about 2 s; in 30
+of those 32 flights, where it can be read, the `withdraw` took 4.5 s, and 5.4 s
+in the same flight without the rule (medians). Nothing in the log or in the rows
+of the served world says which way an arm went. The geometry and the maps do not
+move, and a way home costs about 0.05 s more of computing once, as the arm sets
+off.
 
 ### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
 
