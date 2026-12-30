@@ -1943,6 +1943,11 @@ class Reach:
     #: Who is told of each empty hand's move ended at the toes
     #: (`TOES_ROOM_M`), else None: evidence, read by nothing that steers.
     self.on_toe_stop = None
+    #: Who is told of each run of ticks an arm that is out was solved again in
+    #: (`_follow`), else None, and each hand's last: evidence, read by nothing
+    #: that steers.
+    self.on_solve_again = None
+    self._again: dict[str, dict | None] = {s: None for s in hm.SIDES}
     stand_q = hm.stand_qpos()
     self.rest = {s: np.array([stand_q.get(f"{s}_{j}", 0.0) for j in hm.ARM])
                  for s in hm.SIDES}
@@ -3039,10 +3044,10 @@ class Reach:
     stood = sm.q[sm.arm[side]].copy()
     read = self.sensed[sm.arm[side]].copy()
     sm._set_arm(side, read)
-    q, ep, er = sm.solve(side, pos, held.rot)
+    q, ep, er = self._follow(side, pos, held.rot)
     if ep > REPLAN_M or er > REPLAN_ROT:
       sm._set_arm(side, stood)
-      q, ep, _ = sm.solve(side, held.pos, held.rot)
+      q, ep, _ = self._follow(side, held.pos, held.rot)
       return q, ep
     turn = None if held.rot is None else np.array(held.rot, dtype=float)
     asked = self.goal[side].rot
@@ -3560,10 +3565,29 @@ class Reach:
     self.hold_posture(*chosen)
     return False
 
+  def _follow(self, side: str, pos, rot=None) -> tuple[np.ndarray, float, float]:
+    """EVERY SOLVE THE ARMS' LOOP MAKES IN A TICK, and none a plan makes: the
+    joints an arm that is out is sent to next, and how far off they leave its
+    grip, m and rad (`SelfModel.follow`: solved again, no joint turns faster
+    than `RAISE_RATE`). What it did beside the solver is told
+    (`on_solve_again`), a record a run of it, over once `BLOCKED_S` passes
+    without: {t, to: when it began and its last, sim s, side, phase: the
+    hand's, n: how many solves, kept: in how many the arm was left as it was}."""
+    q, ep, er, again = self.self_model.follow(side, pos, rot, RAISE_RATE * EVERY_S)
+    if again is not None:
+      t, run = round(float(self.d.time), 3), self._again[side]
+      if run is None or run["phase"] != self.phase[side] or t - run["to"] > BLOCKED_S:
+        run = self._again[side] = {"t": t, "to": t, "side": side, "phase": self.phase[side],
+                                   "n": 0, "kept": 0}
+        if self.on_solve_again is not None:
+          self.on_solve_again(run)
+      run["to"], run["n"], run["kept"] = t, run["n"] + 1, run["kept"] + (again == "kept")
+    return q, ep, er
+
   def _reaching(self, side: str, pos: np.ndarray, rot) -> np.ndarray | None:
     """The arm's joints that put the grip at `pos` and `rot` in the posture
     held -- on the robot's model of itself -- or None where none does."""
-    q, ep, er = self.self_model.solve(side, pos, rot)
+    q, ep, er = self._follow(side, pos, rot)
     return q if ep <= REPLAN_M and er <= REPLAN_ROT else None
 
   def hold_posture(self, height: float, pitch: float, waist: float = 0.0) -> None:
@@ -4389,7 +4413,7 @@ class Reach:
     sm, c, was = self.self_model, self.cmd[side], self.q_cmd[side]
     self.goal[side].rot = c.rot = None
     sm._set_arm(side, was)
-    q, ep, _ = sm.solve(side, c.pos)
+    q, ep, _ = self._follow(side, c.pos)
     most = float(np.abs(q - was).max())
     if most > RAISE_RATE * dt:
       q = was + (q - was) * (RAISE_RATE * dt / most)
@@ -4864,8 +4888,8 @@ class Reach:
         self.hold_posture(*self.posture_now())
       st["backing"] = False
     there = False if settling else self._line(side, dt)
-    c, sm = self.cmd[side], self.self_model
-    q, ep, er = sm.solve(side, c.pos, c.rot)
+    c = self.cmd[side]
+    q, ep, er = self._follow(side, c.pos, c.rot)
     if ((ep > REPLAN_M or er > REPLAN_ROT) and not st.get("fixed") and not self.kept_by[side]
         and st["t"] - st.get("planned", -REPLAN_S) >= REPLAN_S):
       # The arm runs out of reach from this posture: the least bent that
@@ -4990,7 +5014,7 @@ class Reach:
     solved and commanded as a carry's is. Its stiffness."""
     st = self.pulls[side]
     pv = st["pull"]
-    c, sm = self.cmd[side], self.self_model
+    c = self.cmd[side]
     st["t"] += dt
     w, limit = pv["way"], pv["force"]
     if pv["gripped"] and not self.grippers[side].held():
@@ -5095,7 +5119,7 @@ class Reach:
         m9 = np.zeros(9)
         mujoco.mju_quat2Mat(m9, quat)
         c.rot = m9.reshape(3, 3) @ c.rot
-    q, ep, er = sm.solve(side, c.pos, c.rot)
+    q, ep, er = self._follow(side, c.pos, c.rot)
     pv["beyond"] = False
     if ep > REPLAN_M or er > REPLAN_ROT:
       there = None if going else self._reaching(side, h, c.rot)
@@ -5311,7 +5335,7 @@ class Reach:
           there = self._line(s, dt)
         far = there and phase == "approach" and self._far(s, seen[s][0], dt)
         c = self.cmd[s]
-        q, ep, _ = sm.solve(s, c.pos, c.rot)
+        q, ep, _ = self._follow(s, c.pos, c.rot)
         if phase == "retreat" and self.lifted[s] and (c.rot is None or ep > RAISE_OFF_M):
           # ...a raise whose arm cannot keep its place and its turn both
           q, ep = self._straight_up(s, dt)
@@ -5363,7 +5387,7 @@ class Reach:
           if stop["by"] == "pushed":
             q, ep = self._eased_stop(s, seen[s][0], held)
           else:
-            q, ep, _ = sm.solve(s, held.pos, held.rot)
+            q, ep, _ = self._follow(s, held.pos, held.rot)
           self.phase[s], there = "blocked", False
         self.q_cmd[s], self.miss[s], stiffness = q, ep, c.stiffness
         if there and phase in ("approach", "pull"):

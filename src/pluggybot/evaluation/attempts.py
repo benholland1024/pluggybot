@@ -451,6 +451,13 @@ def toes_stopped(stops) -> dict:
                           for s in stops]} if stops else {}
 
 
+def solved_again(runs) -> dict:
+  """What a row says of `Body.solves_again`: `solvesAgain`, its runs as they
+  are -- and nothing at all where there was none, an arm's loop that did as
+  it did before the rule (its first `t` is where a flight parts from there)."""
+  return {"solvesAgain": [dict(r) for r in runs]} if runs else {}
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),

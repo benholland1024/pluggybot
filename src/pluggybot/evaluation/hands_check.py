@@ -953,6 +953,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   def counted(body):
     # (each the body's own list, filled as it flies)
     out["trunkWaits"], out["toeStops"] = body.trunk_waits, body.toe_stops
+    out["solvesAgain"] = body.solves_again
     try:
       return (yield from runs(body))
     finally:
@@ -971,6 +972,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   row["ran"], row["halfTurns"] = _ran(out.get("ran")), out.get("halfTurns")
   row["trunkWaited"] = at.trunk_waited(out.get("trunkWaits", ()))
   row.update(at.toes_stopped(out.get("toeStops", ())))
+  row.update(at.solved_again(out.get("solvesAgain", ())))
   row["fullOuts"] = out.get("fullOuts")
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])

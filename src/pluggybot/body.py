@@ -1122,6 +1122,12 @@ class Body(abc.ABC):
   #: was out past, m, out: how far out the hand was, m}. Evidence for the
   #: instruments' rows alone (`attempts.toes_stopped`).
   toe_stops: list
+  #: Every run of ticks the solve of an arm that is out was made again in, the
+  #: joints on their stops left out (`humanoid.reach.Reach._follow`), in the
+  #: order they came: each {t, to: when it began and its last, s, side, phase:
+  #: the hand's, n: how many solves, kept: in how many the arm was left as it
+  #: was}. Evidence for the instruments' rows alone (`attempts.solved_again`).
+  solves_again: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1250,6 +1256,8 @@ class StubBody(Body):
   trunk_waits = ()
   #: (nor a hand to stop)
   toe_stops = ()
+  #: (nor an arm to solve again)
+  solves_again = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None
