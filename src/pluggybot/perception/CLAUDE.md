@@ -204,7 +204,8 @@ tag watched (`watch.py`) too.
   never given a peer point, and a rule that read the height map would be the
   first one. `tests/test_near_field.py` pins each rule. ⚠ **The humanoid's
   planner reads the D435, never the height map**: the camera's points between
-  0.08 and 1.35 m are a layer of its own the planner plans round
+  0.08 (more at a told error over the part's: `humanoid/CLAUDE.md`) and
+  1.35 m are a layer of its own the planner plans round
   (`HumanoidMission._fold_low`, the quadruped's rules, #387) -- within 1.8 m,
   three frames of evidence, never beside what the LIDAR maps, each rule after a
   stray cell shut a door (`tests/test_humanoid_served.py`), and nothing within

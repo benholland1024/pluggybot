@@ -13,10 +13,11 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.mission import FAR_FLOOR_M2, FRESH_M, LOW_MAX_Z, LOW_MIN_Z, TURN_M, wall_floor
+from pluggybot.humanoid.mission import (FAR_FLOOR_M2, FRESH_M, LOW_CLAMP, LOW_HIT, LOW_MAX_Z,
+                                         LOW_MIN_Z, LOW_OCC, TURN_M, wall_floor)
 from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
-from pluggybot.perception.depth import NOISE_K, SHEET_K, DepthFrame
+from pluggybot.perception.depth import NOISE_K, PRESETS, SHEET_K, DepthFrame
 
 
 def _body(scenery: str = "", **kw):
@@ -369,7 +370,6 @@ def test_the_low_layer_clips_the_cells_it_moved_as_a_whole_clip_would(mi):
   """#755: `_fold_low` clips only the cells a frame moved, bit for bit the
   whole layer's clip: a layer already at its bounds and just inside them, hit
   and passed over by frames of floor, a low box and a wall within its reach."""
-  from pluggybot.humanoid.mission import LOW_CLAMP
   m = mi
   rng = np.random.default_rng(755)
   m.low[...] = rng.uniform(-LOW_CLAMP, LOW_CLAMP, m.low.shape).astype(np.float32)
@@ -493,6 +493,140 @@ def test_the_cameras_map_lays_a_wall_only_from_its_wall_floor(mi, monkeypatch):
 
   assert lay(0.10, NOISE_K) and not lay(0.10, SHEET_K)
   assert lay(0.30, NOISE_K) and lay(0.30, SHEET_K)
+
+
+def _told(m, monkeypatch, noise_k):
+  """Its camera told `noise_k`, looking along `_AXIS` from its usual eye."""
+  monkeypatch.setattr(m.depth, "noise_k", noise_k)
+  monkeypatch.setattr(m, "_eye_axis", lambda: (np.array([0.082, 0.0, 1.26]), _AXIS))
+
+
+def _low_cells(m, frame, frames: int = 5) -> int:
+  m.low[...] = 0.0
+  for _ in range(frames):
+    m._fold_low(frame)
+  return int((m.low > LOW_OCC).sum())
+
+
+def test_the_low_layer_takes_a_point_from_low_min_z_at_the_parts_told_noise(mi, monkeypatch):
+  """At the part's figure the layer's height is `LOW_MIN_Z`, near and far: a
+  point just over it is laid, one just under it is not (a height raised
+  whatever the figure lays nothing at 1.6 m)."""
+  _told(mi, monkeypatch, NOISE_K)
+  for out in (0.8, 1.6):
+    assert _low_cells(mi, _fan(out, out, LOW_MIN_Z + 0.001)) > 0
+    assert _low_cells(mi, _fan(out, out, LOW_MIN_Z - 0.001)) == 0
+
+
+def test_a_flat_floor_read_with_the_sheets_noise_lays_no_low_cell(mi, monkeypatch):
+  """Bare floor 1.4-1.6 m out read by the sheet's error (4 sigma: a short
+  unit's bias and its noise) stands over `LOW_MIN_Z`: from there up it is a
+  thing on the floor, and such cells shut a door. At its told figure the
+  layer lays none of it."""
+  eye = np.array([0.082, 0.0, 1.26])
+  floor = _fan(1.4, 1.6)
+  z_ax = (floor - eye) @ _AXIS
+  read = floor + (4 * SHEET_K * z_ax)[:, None] * (eye - floor)      # its error along the axial depth
+  assert LOW_MIN_Z < read[:, 2].min() and read[:, 2].max() < 0.13
+  _told(mi, monkeypatch, NOISE_K)
+  assert _low_cells(mi, read) > 0                                   # what it laid without the rule
+  _told(mi, monkeypatch, SHEET_K)
+  assert _low_cells(mi, read) == 0
+
+
+def test_a_9_cm_box_near_the_robot_is_laid_at_the_sheets_noise_and_stays_laid_from_farther(mi, monkeypatch):
+  """A box 0.09 m high is laid from 0.6 m out at the sheet's figure (a height
+  raised without regard to range lays nothing), and seen again from farther,
+  its top refused, the floor's points in its cells take none of it back."""
+  _told(mi, monkeypatch, SHEET_K)
+  assert _low_cells(mi, _fan(0.55, 0.6, 0.09, 4.0)) > 0
+  far = np.concatenate([_fan(1.5, 1.5, 0.09, 2.0), _fan(1.5, 1.5, 0.0, 2.0)])
+  mi.low[...] = 0.0
+  j, i = _cell(mi, 1.582)
+  mi.low[j, i] = LOW_CLAMP
+  for _ in range(10):
+    mi._fold_low(far)
+  assert mi.low[j, i] == LOW_CLAMP
+
+
+def _walk_low(body, draw: int, start: float, end: float, step: float = 0.08) -> int:
+  """Its camera's own frames folded into both maps as it is moved from
+  `start` to `end` m along x, noise drawn afresh for `draw`: the most cells
+  the low layer held at once (a flight is not needed: the claim is what the
+  frames lay)."""
+  m, d = body.mission, body.mission.data
+  m.depth.rng = np.random.default_rng(draw)
+  most = 0
+  for x in np.arange(start, end + 1e-9, step):
+    d.qpos[0] = x
+    mujoco.mj_forward(m.model, d)
+    m._set_pose(*m.true_pose())
+    points = m._levelled(m.depth.frame(d, m.waist_read())).points
+    m._fold_low(points)
+    m._fold_map(points)
+    most = max(most, int((m.low > LOW_OCC).sum()))
+  return most
+
+
+def test_a_9_cm_box_come_onto_seen_floor_is_laid_before_the_front_stop_at_the_sheets_noise():
+  """A box 0.09 m high on floor both maps hold as sure floor, the camera
+  reading long: laid by 0.45 m off (the front stop is 0.40). From -4 its
+  cells need 8 hits and get 5 to 8, so without the lift to 0 of a cell
+  holding a refused point it is laid in none of these three draws."""
+  body = _body('<geom type="box" size="0.15 0.15 0.045" pos="3.15 0 0.045"/>',
+               d435=PRESETS["datasheet"].first)
+  m = body.mission
+  for draw in range(3):
+    m.low[...], m.grid.grid[...] = -LOW_CLAMP, -5.0
+    assert _walk_low(body, draw, 1.6 + 0.01 * draw, 2.55) > 0, draw
+
+
+def test_a_refused_points_cell_is_lifted_only_while_the_robot_moves(mi, monkeypatch):
+  """Stood still, a short-reading camera's far pixels err the same way every
+  frame, and a lifted cell of bare floor was laid in 3 hits: the cell stays
+  sure floor until the body has moved since the last frame folded."""
+  _told(mi, monkeypatch, SHEET_K)
+  refused, cell = _fan(1.5, 1.5, 0.09, 2.0), _cell(mi, 1.582)
+  mi._fold_map(_fan(0.6, 1.4))
+  mi.low[...] = -LOW_CLAMP
+  for _ in range(3):
+    mi._fold_low(refused)
+    mi._fold_map(refused)
+  assert mi.low[cell] == -LOW_CLAMP
+  x, y, th = mi.pose
+  mi._walk_pose = (x - 0.08, y, th)
+  mi._fold_low(refused)
+  assert mi.low[cell] == 0.0
+
+
+def test_a_refused_point_lifts_its_own_cell_and_not_the_floor_beside_it(mi, monkeypatch):
+  _told(mi, monkeypatch, SHEET_K)
+  mi.low[...] = -LOW_CLAMP
+  mi._fold_low(np.concatenate([_fan(1.5, 1.5, 0.09, 0.0), _fan(1.2, 1.7)]))
+  assert mi.low[_cell(mi, 1.582)] == 0.0
+  assert mi.low[_cell(mi, 1.482)] == -LOW_CLAMP
+
+
+def test_a_refused_points_cell_is_lifted_to_zero_before_the_frames_hits(mi, monkeypatch):
+  """Lifted after them, the frame's hit is lost; lifted to less, a thing on
+  seen floor needs a hit more."""
+  _told(mi, monkeypatch, SHEET_K)
+  mi.low[...] = -LOW_CLAMP
+  mi._fold_low(np.concatenate([_fan(1.5, 1.5, 0.09, 0.0), _fan(1.5, 1.5, 0.3, 0.0)]))
+  assert mi.low[_cell(mi, 1.582)] == pytest.approx(LOW_HIT)
+
+
+@pytest.mark.parametrize("preset", ["datasheet-", "flat-"])
+def test_bare_floor_walked_over_lays_no_low_cell_at_the_sheets_noise(preset):
+  """The camera reading short, bare floor stands over `LOW_MIN_Z`: neither
+  the points the layer takes nor the lift of a refused point's cell adds up
+  to a thing (from `LOW_MIN_Z` alone, or a refused point counted as a hit,
+  cells are laid)."""
+  body = _body(d435=PRESETS[preset].first)
+  m = body.mission
+  for draw in range(3):
+    m.low[...], m.grid.grid[...] = 0.0, 0.0
+    assert _walk_low(body, draw, 0.0, 3.0) == 0, draw
 
 
 def test_a_point_under_its_wall_floor_ends_its_ray_short_of_it_and_frees_no_box_behind(mi, monkeypatch):

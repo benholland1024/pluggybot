@@ -18250,9 +18250,52 @@ TOLD figure, capped at the farthest floor's, so the part's figure asks
 `LOW_MIN_Z` of every point. At the sheet's figure the map no longer lays a
 thing 8-19 cm high 3 m out along the axis (2.9 m ahead on the floor), 8-13
 cm at 2 m (1.6 m ahead), 8-10 cm at 1.5 m (1.0 m ahead), and nothing
-changes inside 1.15 m: the low layer, which keeps `LOW_MIN_Z`, lays such a
-thing once it is within its 1.8 m. Such a point still ends its bearing's
-ray, a cell's diagonal short of it and laying nothing: dropped, the ray ran on to the
+changes inside 1.15 m. The low layer (`_fold_low`) asks the same height:
+from `LOW_MIN_Z` alone, bare floor read 0.08-0.13 m high shut the door of two
+short walks of six at `datasheet-`; now all six arrive, in 10-11 s, and a box
+0.09 m high in the way was walked round untouched in nine flights of nine
+(three draws each at `datasheet`, `datasheet-` and the part's figure). The
+cost is a late turn at a low thing when the camera reads long (`datasheet`):
+in those flights the box is first laid 0.6-0.9 m away, not 1.6, and the walk
+takes up to 3 s more.
+
+A low thing on floor the robot has already seen (a cup dropped where it
+walked) starts from -4 in the layer, 8 hits short of a thing, and under the
+raised height a 0.09 m box gets 5 to 8. So while the robot moves (over 2 cm
+since the last frame folded) a cell holding a point the height refused is
+raised to 0 before the frame's hits: 3 are enough. A thing dropped before a
+robot standing still needs 8 (1.6 s or more). Its camera moved
+by hand straight at the thing over seen floor, eight noise draws, `datasheet`
+(first laid by either map, pelvis to near face; the front stop is 0.40 m; no
+flight):
+
+| thing | from 0.08 m alone | the raised height | ...and the cell raised to 0 |
+|---|---|---|---|
+| box 0.09 m | 8 of 8, 0.72-1.00 m | 2 of 8, 0.35-0.39 m | 8 of 8, 0.70-0.83 m |
+| cup 0.09 m (8 cm across) | 3 of 8, 0.54-0.76 m | 0 of 8 | 7 of 8, 0.50-0.77 m |
+| box 0.10 m | 8 of 8, 0.94-1.17 m | 8 of 8, 0.52-0.66 m | 8 of 8, 0.84-1.04 m |
+| can 0.115 m (8 cm across) | 8 of 8, 0.81-1.17 m | 8 of 8, 0.51-0.77 m | 8 of 8, 0.90-1.17 m |
+
+Reading short (`datasheet-`) all are laid 8 of 8, from 1.05 m or farther. 3 m
+of bare floor walked over lays no low cell in eight draws at `datasheet`,
+`datasheet-`, `flat+` and `flat-`. ⚠ Standing still, a unit that reads short
+does lay one, since most of a pixel's error is its own and the same every
+frame: over 15 min on seen floor at `datasheet-` (the frames computed, the
+body's sway not modelled) 4 of 24 units laid a cell, the earliest after 4.0 s,
+and 11 of 24, the earliest after 1.8 s, when the cell was raised standing too.
+⚠ A known limit: a cell laid at the picture's lowest row (0.53 m ahead) leaves
+the picture as the robot steps on, so no floor's vote clears it; at `flat-`,
+after 5 min standing, 4 of 12 units met the front stop 0.16 m into a walk over
+bare floor, and backing off 0.24-0.28 m cleared it (at `datasheet-` one unit
+of 12 held such a cell, 1.0 m to its side, and none met the stop). ⚠ A cup laid from 0.7 m fades when seen from farther off:
+a refused point spares its own 5 cm cell from the floor's vote, not the cells
+beside it. From 1.5 m at `datasheet` a 0.09 m cup was gone within 10 frames
+and a 0.10 m one within 50, in four draws of four; the boxes kept most of
+their cells. The rule holds on both stacks, but `serve.py` refuses `--d435`
+with the LIDAR, so there only an instrument's rows move.
+
+In the wall map a point under its height still ends its bearing's ray, a
+cell's diagonal short of it and laying nothing: dropped, the ray ran on to the
 floor behind and cleared a box laid from nearer (the review's case). The
 cost: far floor behind such a return stays unknown, not free, and at the
 sheet's figure far floor points often read that high. A bias
