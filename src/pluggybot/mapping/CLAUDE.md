@@ -369,7 +369,12 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   dear and not shut (200 a metre over it, 4 round it), and every other wall's
   keep-off is 6 cells, its 7th 4 a metre more, so a way keeps today's distance
   where there is room. Never made where today's costs under 15 over the
-  straight line to the goal. ⚠ It keeps nothing from plan to plan and nothing
+  straight line to the goal. ⚠ ANOTHER ROBOT IS ASKED FIRST (#415;
+  `Navigator._ask_first`): where its disc alone cuts today's way, or the
+  second plan's, a drive's plan ends there and the drive asks it aside; told
+  no, or with nobody it can ask, the second and the doubting plan go round it
+  for the rest of that walk. A plan made outside a drive goes round at once.
+  ⚠ It keeps nothing from plan to plan and nothing
   in a save: a lone cell that is a real wall is hit again as the robot nears
   it. ⚠ It is no doubting plan: the doubting run goes on through it, and
   `oldWall` counts none of it. ⚠ The front stop knows nothing of it: a lone

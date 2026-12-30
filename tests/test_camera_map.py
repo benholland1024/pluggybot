@@ -11,7 +11,7 @@ import mujoco
 import numpy as np
 import pytest
 
-from pluggybot.body import body_for
+from pluggybot.body import KeepClear, body_for
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.mission import (FAR_FLOOR_M2, FRESH_M, LOW_CLAMP, LOW_HIT, LOW_MAX_Z,
                                          LOW_MIN_Z, LOW_OCC, TURN_M, wall_floor)
@@ -513,6 +513,77 @@ def test_another_robot_in_the_doorway_shuts_it_to_the_second_plan_too(mi, monkey
   monkeypatch.setattr(m, "others", [lambda: (2.0, 1.5)])
   assert m._plan_optimistic(4.0, 1.5) is None
   assert DOOR[0] < _crossing(m._plan_optimistic(4.0, 1.5, [])) < DOOR[1]
+
+
+def _drive_by(m, monkeypatch, says: bool, resting: bool = True):
+  """A drive to (4.0, 1.5) up to its first command, the legs stubbed, with the
+  other robot in the door and `says` its answer to an ask: (the drive, that
+  command or None where it ended, the ways it was asked off)."""
+  asked = []
+  monkeypatch.setattr(m, "others", [lambda: KeepClear(2.0, 1.5, root="r2_", resting=resting)])
+  monkeypatch.setattr(m, "ask_way", lambda root, way: asked.append(way) or says)
+  monkeypatch.setattr(m, "_nav_routine", lambda v, w: iter([(v, w)]))
+  monkeypatch.setattr(m, "_drive_routine", lambda s, v, w: iter([(v, w)]))
+  drive = m.drive_to_routine(4.0, 1.5, 60.0)
+  return drive, next(drive, None), asked
+
+
+@pytest.mark.parametrize("round_by", ["a second door", "an old wall"])
+def test_a_robot_at_rest_in_the_door_is_asked_before_another_plan_goes_round_it(mi, monkeypatch, round_by):
+  """THE ORDER (#837): the other robot rests in the only door today's plan
+  has, and there is a way round it only a second plan finds, by a door a cell
+  too narrow, or only a doubting one, through a wall hit long ago. The drive
+  asks it off the way through the door first, and stands; told no, it goes
+  round at once."""
+  m = mi
+  m.grid.grid[...] = -3.0                                # floor all seen: `_round_unseen` asks nobody
+  _door_in_a_wall(m, *DOOR, end=5.0)
+  _paint(m, 5.75 if round_by == "a second door" else 5.0, 7.0, 10.0)
+  if round_by == "an old wall":
+    m.wall_walk[:] = -np.inf
+  drive, command, (way,) = _drive_by(m, monkeypatch, says=True)
+  assert command == (0.0, 0.0) and DOOR[0] < _crossing(way) < DOOR[1]
+  drive.close()
+  drive, command, asked = _drive_by(m, monkeypatch, says=False)
+  assert len(asked) == 1 and command != (0.0, 0.0)
+  crossing = _crossing(m._plan_memo[3])
+  assert 5.0 < crossing < 5.75 if round_by == "a second door" else not DOOR[0] < crossing < DOOR[1]
+  drive.close()
+
+
+def test_a_robot_in_the_door_only_the_second_plan_opens_is_what_cuts_the_way(mi, monkeypatch):
+  """One stray hit shuts the only door to today's plan, and the other robot is
+  in it. At rest it is asked aside, before a doubting plan through an old wall
+  too; where it says no or is on its feet the drive ends `peer`, never
+  `no_route`."""
+  m = mi
+  _door_in_a_wall(m, *DOOR)
+  _stray(m, 2.0, 1.5)
+  for resting, asks in ((True, 1), (False, 0)):
+    _, command, asked = _drive_by(m, monkeypatch, says=False, resting=resting)
+    assert command is None and len(asked) == asks and m.last_drive["why"] == "peer"
+  for walls in (10.0, -np.inf):
+    m.wall_walk[(m.grid.grid > OCC_THRESH) & ~m._lone_walls()] = walls
+    drive, command, (way,) = _drive_by(m, monkeypatch, says=True)
+    assert command == (0.0, 0.0) and DOOR[0] < _crossing(way) < DOOR[1]
+    drive.close()
+
+
+def test_a_plan_no_drive_makes_goes_round_the_robot_whatever_the_last_drive_heard(mi, monkeypatch):
+  """Nobody is asked for a plan made outside a drive (a step aside's, a find's
+  first), so it goes round the robot at once: before any drive, while one
+  waits for the robot it asked, and after one was cut off or told no."""
+  m = mi
+  _door_in_a_wall(m, *DOOR, end=5.0)
+  _paint(m, 5.75, 7.0, 10.0)
+  monkeypatch.setattr(m, "others", [lambda: (2.0, 1.5)])
+  way = m._plan_near(4.0, 1.5)
+  assert 5.0 < _crossing(way) < 5.75
+  for says in (True, False):
+    drive, _, asked = _drive_by(m, monkeypatch, says=says)
+    assert asked and m._plan_near(4.0, 1.5) == way, "while it waits or walks"
+    drive.close()
+    assert m._plan_near(4.0, 1.5) == way, "after it"
 
 
 def test_the_walls_walks_ride_a_save():

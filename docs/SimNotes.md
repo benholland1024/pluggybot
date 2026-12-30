@@ -17372,6 +17372,24 @@ floor is 1), and is not made at all where today's costs under 15 over the
 straight line to the goal, which no way undercuts. If neither finds a way the
 doubting of old walls follows, as before. It keeps nothing from plan to plan.
 
+**Another robot is asked first.** A robot at rest in the only door today's plan
+has leaves that plan no way, and it is asked aside (#415). At first the second
+plan came before the ask. Staged with this code's drive and front stop over
+painted maps, without physics, a walk then went 23.5 m in 61 s by another door,
+one too narrow for today's plan, where asking takes 4.0 m in 16.2 s; and in all
+36 walks tried at doors 1.5 m wide it squeezed between the resting robot and the
+jamb, its middle 0.27 m from the jamb's face, and asked nobody. The doubting
+plan came before the ask as well, through the old wall beside the door, so on a
+map of old walls the robot was asked only after 18.1 s. Now, where another
+robot's disc alone cuts today's way, or the second plan's, a drive's plan ends
+there (`Navigator._ask_first`) and the drive asks. Told no, or with nobody it can
+ask, it plans again in the same instant and goes round, for the rest of that
+walk; it asks again where a later plan finds no way at all. With this every
+staged robot at rest is asked at once and the walks arrive after 16.2 to 16.5 s,
+and after a no they are the walks they were. A plan made outside a drive (a step
+aside's, a find's first to its address) goes round at once, for nobody asks for
+it.
+
 **Why both halves, and why 15.** Taking the lone cells away opens 9 of the 18
 doors, one cell less keep-off 16, both together all 18. Over the 784 plans of
 S 13's half hour the second plan saved 28.7 at the door and 11.1 at most

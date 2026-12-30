@@ -253,6 +253,50 @@ def test_no_ask_where_the_way_round_is_seen_short_or_the_robot_not_resting_near(
   assert drive.asked == [] and drive.steps[0] == 0.0
 
 
+class _Cut(_Round):
+  """`_Round` whose robot cuts the only way today's plan has: no plan while the
+  drive would ask first (`_ask_first`, kept in `firsts`), and from then the way
+  round it while there is one, until `shut_at` (sim s). `asks` keeps when each
+  ask was made."""
+
+  def __init__(self, others, shut_at=math.inf, **kw):
+    super().__init__(others, **kw)
+    self.shut_at, self.firsts, self.asks = shut_at, [], []
+    ask, self.ask_way = self.ask_way, lambda *way: self.asks.append(self.data.time) or ask(*way)
+
+  def _plan_to(self, wx, wy):
+    self.firsts.append(self._ask_first)
+    return None if self._ask_first or self.data.time >= self.shut_at else super()._plan_to(wx, wy)
+
+
+@pytest.mark.parametrize("says", [False, True])
+def test_with_no_lidar_a_robot_that_will_not_clear_the_way_is_gone_round(says):
+  """Asked first (#837), and then the way round: at once where it says no,
+  after `MAKE_WAY_WAIT_S` where it says yes and stays. From there every plan
+  of the drive goes round, and one ask is made in an instant: `_round_unseen`,
+  whose way round this is, asks once more, `OTHER_WAIT_S` later."""
+  drive = _Cut([_resting()], says=says)
+  assert tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0)), drive.last_drive
+  waited = drive.steps[0]
+  assert MAKE_WAY_WAIT_S <= waited <= MAKE_WAY_WAIT_S + 2 * OTHER_WAIT_S if says else waited == 0.0
+  gone = drive.firsts.index(False)
+  assert gone and not any(drive.firsts[gone:]) and not drive._ask_first
+  assert all(b - a >= OTHER_WAIT_S - 1e-9 for a, b in zip(drive.asks, drive.asks[1:])), drive.asks
+
+
+def test_a_drive_with_no_way_round_either_ends_there_the_robot_asked_once():
+  """No way round it: the drive ends in the instant of the no, `peer`, as with
+  the LIDAR, whose one plan never waits for an ask. A later plan that finds
+  none asks it again: one no is not its last word."""
+  for sensors, firsts in (("cameras", [True, False]), ("lidar", [False])):
+    drive = _Cut([_resting()], shut_at=0.0, sensors=sensors, says=False)
+    assert not tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0))
+    assert (drive.last_drive["why"], drive.asks, drive.firsts) == ("peer", [0.0], firsts), sensors
+  drive = _Cut([_resting()], shut_at=1.0, seen=True, says=False)
+  assert not tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0))
+  assert drive.last_drive["why"] == "peer" and len(drive.asks) == 2 and drive.asks[1] >= 1.0
+
+
 class _Stood(_Round):
   """`_Round` spent at its stand-in: its plan ends where it stands, so its
   waypoints are spent at every step and it replans every step (#439's case);
