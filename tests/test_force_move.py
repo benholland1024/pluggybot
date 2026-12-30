@@ -618,6 +618,7 @@ def test_a_carry_of_a_hand_that_holds_nothing_takes_a_posture_only_while_it_read
       break
     r._held("left", DT, H, np.eye(3))
   assert r.report["left"]["why"] == "out of reach" and r.report["left"]["loaded"]
+  assert r.touched["left"], "...and its way home is a touched hand's (#837)"
   r = _carrying_open(0.9 * CARRY_LINE * way)
   r.self_model.solve = lambda side, pos, rot=None, iters=None: (
     np.zeros(len(hm.ARM)), 2.0 * rc.BLOCKED_M, 0.0)
@@ -626,6 +627,11 @@ def test_a_carry_of_a_hand_that_holds_nothing_takes_a_posture_only_while_it_read
       break
     r._held("left", DT, H, np.eye(3))
   assert r.report["left"]["why"] == "out of reach" and "loaded" not in r.report["left"]
+  assert not r.touched["left"]
+  # ...nor is one that got there, whatever it read on its way
+  r = _carrying_open(1.1 * CARRY_LINE * way, start=(0.0, 0.15, 0.0))
+  r._end("left", "arrived", H, np.eye(3), at_goal=True)
+  assert r.report["left"]["loaded"] and not r.touched["left"]
 
 
 def test_a_carry_refused_a_posture_for_a_load_takes_one_as_soon_as_it_reads_light():

@@ -1125,10 +1125,12 @@ class Body(abc.ABC):
   full_outs: dict
   #: The ways home its arms went that were judged on the posture going home
   #: beside them (#837, `humanoid.reach.Reach.homes_turned`), {} where none was,
-  #: a question never counted: `read`, how many; `changed`, how many went another
-  #: way than judged on the body held still; and `ways`, each the body going home
-  #: picked otherwise, `by` saying whose way it went: "turning", or "held" where
-  #: another robot stood in that pick. A record, for rows (`homesTurned`).
+  #: a question never counted: `read`, how many; `changed`, how many went
+  #: another way than judged on the body held still; and `ways`, each the body
+  #: going home picked otherwise, `by` saying whose way it went: "turning", or
+  #: the held body's, "held" where another robot stood in that pick, "touched"
+  #: where that pick was straight and a touch had ended the hand's last move. A
+  #: record, for rows (`homesTurned`).
   homes_turned: dict
   #: What its drives' second plans did, as a flight's row carries it (#837,
   #: `Navigator._second_way`), {} where nothing: `secondWays`, a [sim s, act]

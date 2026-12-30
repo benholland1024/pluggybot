@@ -255,15 +255,18 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   else `HOME_DIP_M`'s 1 cm: at 1 cm nine of those 17 still went by the side. ⚠
   With another robot by, that pick only where it keeps off it all the way home,
   else the way and the words of the body held still: it never refuses or waits
-  where that went. ⚠ Never a plan's question (`_returns`). The row's
-  `homesTurned` counts the ways home gone that were read so (`_go_home`, never a
-  question), and tells each picked otherwise than on the body held still, taken
-  or not. Off the stand, an arm with none of it ahead of the front (judged
-  straight, unchecked) has the stand once its command is home, before its
-  drivers read it; one with some ahead has it as it sets off (held, the check
-  lost 3 doors and 23 tables of 32). A withdraw and a walk's hand-over wait for
-  the trunk still in the stand (`_posture_held`, `STAND_BACK_S` at most), a
-  withdraw's word the arm's as it came home.
+  where that went. ⚠ Nor straight for the side way where a touch ended the
+  hand's last move (`touched`: a reach pushed, caught or pressed, a loaded carry
+  stopped; never a pull): it went down onto the door's top edge its jaw lay on,
+  and was held there (5 doors). ⚠ Never a plan's question (`_returns`). The
+  row's `homesTurned` counts the ways home gone that were read so (`_go_home`,
+  never a question), and tells each picked otherwise than on the body held
+  still, taken or not. Off the stand, an arm with none of it ahead of the front
+  (judged straight, unchecked) has the stand once its command is home, before
+  its drivers read it; one with some ahead has it as it sets off (held, the
+  check lost 3 doors and 23 tables of 32). A withdraw and a walk's hand-over
+  wait for the trunk still in the stand (`_posture_held`, `STAND_BACK_S` at
+  most), a withdraw's word the arm's as it came home.
 - ⚠ A way home is over by its drivers, never its command (#693, `Reach.HELD_S`,
   `_homed`, `held`; "A way home something holds"): read off its rest `HELD_S`
   (0.5 s) with its rest commanded, it is raised `LIFT_M` (5 cm) and sent home

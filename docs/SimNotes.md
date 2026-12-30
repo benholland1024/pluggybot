@@ -19647,6 +19647,15 @@ top, the trunk rose on against it, and the robot went over its toes. 15 of the
 17 such ways home on record ended in a fall. Sent straight there, the trunk
 coming up lifts the arm: flown, its jaw dipped 0 to 3.4 cm.
 
+**A touch: straight, onto what had stopped the hand.** At the door the left
+hand's first reach can come down with its jaw on the leaf's top edge, 1.02 m up,
+and stop there on a push of 80 to 85 N. On the body as it stood straight dips 21
+to 34 cm, so the arm went out to its side, and the jaw slid off the edge. On the
+body going home it dips 2 to 5 cm: as first built, this rule sent the arm
+straight down onto the edge, where it was held, and the door never opened. That
+lost 5 of 171 door checks. What stopped the hand is by it still, and in neither
+judge.
+
 **What is true now.** Where the body is off the stand -- crouched, bowed or its
 waist turned -- and goes home beside the arm (the arm on its way to its rest, no
 other hand still out), each way is read with the trunk, the waist and the arm
@@ -19679,6 +19688,15 @@ trim and its commands alone.
   over those 125, for an eighth of the computing. Its toes are read once, as it
   sets off: the walked body's legs are the stand's, and off them a dip was 18 cm
   wrong.
+- **Where a touch ended the hand's last move, this judgment sends no arm
+  straight that would not have gone so** (`Reach.touched`): the way found on the
+  body held still is gone. A touch is a reach that a push stopped on its way in,
+  a hand that caught or pressed on its way out, or a carry that read a load and
+  got no further; the hand's next move, but its way home, lets go of it. ⚠ Not a
+  move that arrived, a place out of reach, or a pull, which is asked to press:
+  at the store's shelf 12 of 18 ways home came after a pull, and straight is
+  what saves that robot. A change the other way, from straight to the side,
+  holds whatever the hand met.
 - **As it was, to the bit:** with nothing of the posture off the stand, another
   hand out, an arm going to its carry pose, or none of the arm ahead as it
   stands (the stand waits for the arm then, #693). So is the answer to a plan's
@@ -19720,13 +19738,17 @@ the lost frame off the cart; that copy's twin, out to its side, met neither. At
 the other four none of 54 fell with either, and the same 29 passed. In 33 of
 those 54 the arm went straight home, 1.4 to 6.3 cm down by the model, where the
 waist's judge sent it out to its side: on its way it touched nothing, and in the
-whole flight nothing its twin had not.
+whole flight nothing its twin had not. The touch's: the five doors lost to it
+open again, and so does a sixth, which the first form lost at its lever: each
+the same flight, to the last figure, as with the way judged on the body held
+still.
 
 A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
 an arm went were read on the body going home, how many went another way for it,
-and each that it picked otherwise, with whose way was gone (`by`: `turning`, or
-`held` where another robot stood in the pick). A question is never counted. A
-row with none has no such key.
+and each that it picked otherwise, with whose way was gone (`by`: `turning`,
+`held` where another robot stood in the pick, or `touched` where a touch had
+ended the hand's last move). A question is never counted. A row with none has no
+such key.
 
 **Its limits.** ⚠ What stands at the robot's side is judged by neither way: at
 the store straight is taken because it dips little, never because the cart was

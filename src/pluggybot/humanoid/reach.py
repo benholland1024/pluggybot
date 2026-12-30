@@ -2033,6 +2033,13 @@ class Reach:
     #: hand pushed, running (`HOME_TIP_S`).
     self.push_stopped = {s: False for s in hm.SIDES}
     self.from_push = {s: False for s in hm.SIDES}
+    #: ...and whether a TOUCH ended each hand's last move: a reach that a push
+    #: stopped on its way in, or that caught or pressed on its way out
+    #: (`stopped`), or a procedure's carry that read a load and got no further
+    #: (`_end`). Every call that sends the arm on takes it (`_sent`) but its way
+    #: home (`retreat`), which reads it (`_turning_home`). ⚠ Never a pull's end:
+    #: it is asked to press.
+    self.touched = {s: False for s in hm.SIDES}
     self._drag = {s: 0.0 for s in hm.SIDES}
     #: ...and how long a full hand's way out has read past the same line,
     #: running (`FULL_TIP_S`, `_full_out`).
@@ -3041,19 +3048,21 @@ class Reach:
     drivers read its joints, so that it no longer drives on into what it met."""
     self.q_cmd[side] = self.sensed[self.self_model.arm[side]].copy()
     self.halt(side, "blocked")
-    self.stopped[side] = {"by": by}
+    self.stopped[side], self.touched[side] = {"by": by}, True
 
-  def _sent(self, side: str, watched: bool = False) -> None:
+  def _sent(self, side: str, watched: bool = False, home: bool = False) -> None:
     """A hand's arm sent somewhere (#821): held no longer where a push
     stopped it (`push_stopped`) -- and the move `watched` for dragging on it
     (`_dragged`: a way out, a back-out) begun from such a hand, or over a
     way out or a back-out from one still under way (#821's review 3: its
     routine's patience out, the arm still going, the hand maybe not off what
-    it pushed), or not (`from_push`), its count from nothing."""
+    it pushed), or not (`from_push`), its count from nothing. Whether a touch
+    ended its last move (`touched`) is let go too, but on its way `home`."""
     going = self.from_push[side] and self.phase[side] in ("move", "retreat")
     self.from_push[side] = watched and (self.push_stopped[side] or going)
     self.push_stopped[side], self._drag[side] = False, 0.0
     self._full[side] = 0.0
+    self.touched[side] = home and self.touched[side]
     outs = self.full_outs
     outs["mostNm"] = max(outs["mostNm"], outs["now"][side] or 0.0)
     outs["now"][side] = None
@@ -3784,7 +3793,7 @@ class Reach:
     if self.phase[side] in ("rest", "home", "retreat"):
       return
     self.lifted[side], self._shove[side] = 0, 0.0
-    self._sent(side, watched=True)
+    self._sent(side, watched=True, home=True)
     if self.phase[side] in ("joints", "move", "held") or self.cmd[side] is None:
       # an arm moved joint by joint (`set_joints`), still walking out to its
       # pre-grasp, or held where its way home stopped (`HELD_S`), has no
@@ -4086,9 +4095,13 @@ class Reach:
     asked of that pick alone) and all the way home (`_swept_clear`), else `way`
     and all it said: the side way beside a turning waist dips nothing, and
     holding every other way to that left an arm no way home where today's kept
-    clear. Sets `turned`: each judge's dips of straight and the side way, m, the
-    way each took (`was`, `took`), and, where the picks and the ways differ,
-    whose was taken (`by`). ⚠ None of the arm ahead as it stands (`_ahead`), `way`:
+    clear. ⚠ NOR STRAIGHT FOR A WAY OUT TO ITS SIDE WHERE A TOUCH ENDED THE HAND'S
+    LAST MOVE (`touched`): what stopped it is by the hand still, and in no judge
+    -- a jaw lying on a door's top edge went straight down onto it and was held
+    there. Sets `turned`: each judge's dips of straight and the side way, m, the
+    way each took (`was`, `took`), and, where the picks and the ways differ, whose
+    was taken (`by`: "turning", else why not: "held", another robot in it, or
+    "touched"). ⚠ None of the arm ahead as it stands (`_ahead`), `way`:
     the stand waits for the arm then (`_go_home`), and nothing goes home beside
     it."""
     if not self._ahead(side, q0):
@@ -4104,7 +4117,9 @@ class Reach:
     said["was"] = name(way)
     if not _same_way(pick, held) and (way is None or not _same_way(pick, way)):
       kept = self.kept[side]
-      if not len(self.keep_out) or (
+      if self.touched[side] and _same_way(pick, ways["straight"]):
+        said["by"] = "touched"
+      elif not len(self.keep_out) or (
           self._kept_off(sm, side, q0, q1, False, pick, dips, poses, True, lambda w: False) is not None
           and self._swept_clear(sm, side, q0, pick)):
         way, said["by"] = pick, "turning"
@@ -4803,7 +4818,7 @@ class Reach:
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
           "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
-          "push_stopped", "from_push", "_drag", "_full", "tied", "pace", "_com_was", "half",
+          "push_stopped", "from_push", "_drag", "_full", "touched", "tied", "pace", "_com_was", "half",
           "shut_at", "raised", "_held_down", "far_for", "_far_run")
 
   def kept_state(self) -> dict:
@@ -4940,6 +4955,7 @@ class Reach:
     if st.get("loaded"):
       # ...a procedure's carry whose hand, holding nothing, read a load (#699)
       rep["loaded"] = True
+      self.touched[side] = why != "arrived"
     if st.get("trunk") is not None:
       # ...and one held where it was, every other posture's trunk meeting what
       # it saw (#763)
@@ -5564,6 +5580,7 @@ class Reach:
           self.stopped[s] = stop
           # ...marked (#821), and a hand held so already stays so
           self.push_stopped[s] = self.push_stopped[s] or stop["by"] == "pushed"
+          self.touched[s] = stop["by"] == "pushed"
           self.cmd[s] = held
           if stop["by"] == "pushed":
             q, ep = self._eased_stop(s, seen[s][0], held)
