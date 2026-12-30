@@ -5,15 +5,17 @@ called, nothing flown.
 
   1. the body off the stand and going home beside the arm -- its waist turned, its
      trunk bowed or crouched: each way is read as the body will be, and taken so
-     where held still it read the other way, by either arm;
+     where held still it read the other way, by either arm, the stand asked already
+     or not;
   2. with nothing of it off the stand (its trim alone is nothing), another hand
      still out, or an arm going to its carry pose, the way is the one judged on
      the body as it stands, to the bit;
   3. the height, the bow and the waist are read where their own commands will be,
      and the body between two statues where a statue at each look would be;
-  4. straight may dip 7 cm where the trunk comes up beside it, else 1 cm -- but a
-     hand that a touch stopped is not sent straight by it, where the body held
-     still would have sent it out to its side;
+  4. straight may dip 7 cm where the trunk comes up beside it from a posture a plan
+     takes, else 1 cm -- but a hand that a touch stopped, or an arm held on its way
+     home, is not sent straight by it, where the body held still would have sent it
+     out to its side;
   5. with another robot by, the pick is taken only where it keeps off that robot
      all the way home, else the way the body held still gave, and its words: never
      a refusal or a wait that was not there before;
@@ -157,6 +159,21 @@ def test_an_arm_goes_straight_home_where_the_trunk_comes_up_with_it(body, name, 
 
 
 @pytest.mark.parametrize("side", hm.SIDES)
+@pytest.mark.parametrize("name", ["store", "far"])
+def test_an_arm_is_judged_on_the_same_rise_once_the_stand_is_asked(body, name, side):
+  """An arm sent home again finds the stand asked and the trunk still down. A posture
+  asked is posed as the body holds it: the stand was the bowed body, straight read 30
+  cm of dip on a trunk that never came up, and the arm went out to its side."""
+  r = body.mission.reach
+  _put(r, name, side)
+  r.sensed = r.self_model.q.copy()                     # ...its lean read, as in a flight
+  way, said = r.way_home(side), r.turned[side]
+  assert _same(way, [r.rest[side]]) and max(said["turning"]) < 0.01
+  r.hold_posture(0.0, 0.0)
+  assert _same(r.way_home(side), way) and r.turned[side] == said
+
+
+@pytest.mark.parametrize("side", hm.SIDES)
 def test_and_by_its_side_where_straight_dips_under_a_risen_trunk_too(body, side):
   r = body.mission.reach
   _put(r, "over", side)
@@ -280,9 +297,11 @@ def test_straight_unless_it_dips_and_the_side_way_dips_less(body, monkeypatch, s
 
 
 @pytest.mark.parametrize("height, pitch, waist, most", [
-  (0.0, 0.0, -1.0, 0.01), (-0.05, 0.0, 0.0, 0.07), (0.0, 0.1, 0.0, 0.07), (-0.2, 0.9, -1.0, 0.07),
+  (0.0, 0.0, -1.0, 0.01), (-0.08, 0.0, 0.0, 0.07), (0.0, 0.15, 0.0, 0.07), (-0.2, 0.9, -1.0, 0.07),
+  # ...as low, or as bowed, as the least posture a plan takes, or just short of both
+  (-0.076, 0.0, 0.0, 0.07), (0.0, 0.131, 0.0, 0.07), (-0.074, 0.129, 0.0, 0.01),
   # ...leaning back, the trunk comes down as it goes
-  (0.0, -0.05, 0.0, 0.01)])
+  (0.0, -0.2, 0.0, 0.01)])
 def test_straight_may_dip_further_where_the_trunk_comes_up_beside_it(body, monkeypatch, height, pitch,
                                                                     waist, most):
   r = body.mission.reach
@@ -291,7 +310,24 @@ def test_straight_may_dip_further_where_the_trunk_comes_up_beside_it(body, monke
   for dip, taken in ((most - 0.001, 1), (most + 0.001, 4)):
     monkeypatch.setattr(r, "_dips_turning", lambda *a, dip=dip: lambda way: dip if len(way) == 1 else 0.0)
     assert len(r.way_home("left")) == taken
-  assert (rc.HOME_DIP_M, rc.HOME_RISE_DIP_M) == (0.01, 0.07)
+  assert (rc.HOME_DIP_M, rc.HOME_RISE_DIP_M, rc.LEAST_POSTURE) == (0.01, 0.07, (0.08, 0.15))
+
+
+@pytest.mark.parametrize("height, pitch, taken", [
+  (0.0, 0.0, 4), (-0.006, 0.0, 4), (0.0, 0.025, 4), (-0.08, 0.0, 1), (0.0, 0.15, 1)])
+def test_a_body_barely_off_the_stand_sends_its_arm_home_as_the_stand_does(body, height, pitch, taken):
+  """An arm over the top (a `pass`'s, head.table.pass.50503 at 99.1 s): straight dips 5
+  cm over the work from the stand and as much from 6 mm under it, whose trunk lifts
+  nothing; from a plan's own posture the trunk comes up and it dips none."""
+  r = body.mission.reach
+  arm = np.array([1.2177, 2.8915, 0.1201, 1.3538, 0.0338, 1.3796])
+  stand = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
+  rc.statue(r.self_model, (height, pitch, 0.0), stand, arms=rc._arm("left", arm))
+  r.q_cmd["left"], r.waist_cmd, r.posture = arm, np.zeros(1), np.zeros(3)
+  _stood(r, height, pitch)
+  assert len(r.way_home("left")) == taken
+  if taken == 4 and (height or pitch):
+    assert 0.04 < r.turned["left"]["turning"][0] < rc.HOME_RISE_DIP_M, "the premise"
 
 
 #: Another robot, stance frame: far off; in the side way alone, straight clear;
@@ -323,6 +359,27 @@ def test_a_hand_a_touch_stopped_still_goes_out_to_its_side(body, name, side):
   r.touched[side] = True
   assert _same(r.way_home(side), aside)
   assert r.turned[side] == {**said, "took": "side", "by": "touched"}
+
+
+@pytest.mark.parametrize("side", hm.SIDES)
+def test_an_arm_something_held_on_its_way_home_is_a_touch(body, side):
+  """Held, raised and sent home again, it goes as the body held still sends it: what
+  held it is by the way it had taken, and no judge knows of it. Straight again, it
+  passed 1 cm under where it had been held."""
+  r = body.mission.reach
+  _put(r, "far", side)
+  r.sensed, rest = r.self_model.q.copy(), r.rest[side]
+  r._go_home(side)
+  assert _same([r.q_to[side], *r.homes[side]], [rest]) and not r.touched[side]
+  r._held_home(side)
+  assert r.phase[side] == "retreat" and r.touched[side] and not r.touched[rc.OTHER_SIDE[side]]
+  top = r.goal[side]                                   # ...its raise done
+  r.q_cmd[side] = r.self_model.solve(side, top.pos, top.rot)[0]
+  aside = rc._aside(side, r.q_cmd[side].copy(), rest, False)
+  assert _same(_held_still(r, rest, side)[0], aside), "the premise"
+  r._go_home(side)
+  assert _same([r.q_to[side], *r.homes[side]], aside)
+  assert [w["by"] for w in r.homes_turned["ways"]] == ["turning", "touched"]
 
 
 def test_a_touch_holds_no_other_change(body, monkeypatch):

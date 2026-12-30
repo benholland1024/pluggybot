@@ -1129,8 +1129,8 @@ class Body(abc.ABC):
   #: another way than judged on the body held still; and `ways`, each the body
   #: going home picked otherwise, `by` saying whose way it went: "turning", or
   #: the held body's, "held" where another robot stood in that pick, "touched"
-  #: where that pick was straight and a touch had ended the hand's last move. A
-  #: record, for rows (`homesTurned`).
+  #: where that pick was straight and a touch had ended the hand's last move, or
+  #: something had held its way home. A record, for rows (`homesTurned`).
   homes_turned: dict
   #: What its drives' second plans did, as a flight's row carries it (#837,
   #: `Navigator._second_way`), {} where nothing: `secondWays`, a [sim s, act]
