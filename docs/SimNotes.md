@@ -17303,7 +17303,11 @@ trim and its commands alone.
   the whole way), else the 1 cm it was (`HOME_DIP_M`). ⚠ Fitted to what was
   recorded, and it stands in a gap: over 125 ways home straight dips 6.7 cm at
   most at the store, 3.3 and 7.8 in two others, and else nothing or 18.6 cm and
-  more. At 1 cm nine of the store's 17 went by the side. ⚠ The whole way, not
+  more. At 1 cm nine of the store's 17 went by the side. The copies flown below
+  leave the same gap: of 92 ways home begun with the body down, straight dips
+  6.3 cm at most in 50 and 18.2 or more in 42. ⚠ That is where arms went home
+  from, not where one can stand: of 146 arms read out at a table with the body
+  down, each as if it went home there, 38 dip 7 to 18.6 cm. ⚠ The whole way, not
   only while the trunk's ramp runs: a straight way dips last, 2.3 to 2.8 s in,
   the trunk up by then; asked at each moment, those nine went by the side as at
   1 cm.
@@ -17357,11 +17361,20 @@ in the cube job (`place_cube`) on the same tree: 7 ways in 6 of 95 flights, one
 job won and one lost. The rows do not show whether the rule was why that cube
 was lost.
 
-The trunk's part, on a development tree's fork of the store's flight, nine
-copies each a reading of the hand's sensor apart: a first form of it, begun
-where the legs are shown and with 1 cm for all, 0 of 9 fell, where the judge of
-the waist alone fell 8 of 9 on the same tree. ⚠ The frame was lost before in
-every one: it is a fall the rule saves, not the job.
+The trunk's part, on a development tree with the same rule: copies of five shelf
+flights, each copy with the hand's sensor read a little differently, flown with
+this judge and with the waist's alone. At the store's shelf 0 of 9 copies fell,
+and 8 of 9 with the waist's alone. ⚠ The frame was lost before in every one: it
+is a fall the rule saves, not the job. In 3 of the 9 the jaw brushed the cart's
+top on its straight way home (36 to 60 N, 0.3 s at most), and in one of them it
+then pushed the lost frame off the cart; that copy's twin, out to its side, met
+neither. At the other four none of 54 fell with either, and the same 29 passed.
+In 33 of those 54 the arm went straight home, 1.4 to 6.3 cm down by the model,
+where the waist's judge sent it out to its side: on its way it touched nothing,
+and in the whole flight nothing its twin had not. On this tree one table pass
+(`pass`, draw 50503) sent an arm straight home from a crouch of 8 cm, 6.6 cm
+down by the model: it touched nothing, and the pass was made with the bar at 1
+cm too.
 
 A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
 an arm went were read on the body going home, how many went another way for it,

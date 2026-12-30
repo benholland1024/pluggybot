@@ -60,10 +60,11 @@ ways in 6 of 95 flights, one job won and one lost, so that job is read by itself
 too. There the `withdraw` took 2.3 s, and 4.3 s without the rule (medians). The
 trunk's part is read in the `fall` rows of a `withdraw` begun bowed or crouched.
 At one shelf on a development tree 8 of 9 flights fell there with the waist's
-part alone, and none of 9 with a first form of this one. Nothing in the log or in
-the rows of the served world says which way an arm went. The geometry and the
-maps do not move, and a way home costs about 0.2 s more of computing once, as
-the arm sets off.
+part alone, and none of 9 with this one. At four other shelves no flight of 54
+fell with either, and the same 29 passed. Nothing in the log or in the rows of
+the served world says which way an arm went. The geometry and the maps do not
+move, and a way home costs about 0.2 s more of computing once, as the arm sets
+off.
 
 ### An arm on its stop is solved again with the stopped joint left out (`loop-1228-solve`) — opens when this PR is deployed
 
