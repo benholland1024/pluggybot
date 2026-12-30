@@ -1501,12 +1501,69 @@ the shop and read the tag from there, so the trial held what success needs.
 
 **What is true now:** with no LIDAR, a find from an address inside a building
 its own map walls looks next from the frontier cells near the rectangle's
-sides that no wall of the building closes off and a walk reaches, after the
-building's unseen rooms and before the rest of its floor there; it finds the
+sides that no wall of the building closes off and a walk reaches (those no look
+round had in open sight: the next section), after the building's unseen rooms
+and before the rest of its floor there; it finds the
 shop's tag at its first search in 47 of 48 flights where it found it in 29. A
 robot with a LIDAR searches as #796 says. `tests/test_places.py` pins it (the
 order, the joined walls and the building's own piece, the LIDAR's lists, and
 the lost station's search with no building).
+
+## With no LIDAR, what a look round had in open sight is no unseen room (issue #837, lane C)
+
+With the open edges the camera robot found the shop's tag, but late: from the
+eight starts away from it, 4 to 8 viewpoints a search and a median of 448 s
+(`batches/census1`, 240 first searches, 238 of them found), where the LIDAR
+robot took two and 228 s. Counted stop by stop, the time went into rooms it had
+already looked round in: the dining room's north end (44 s a search), the
+kitchen's north counter, which no walk reaches (58 s; 103 walks ran out their
+90 s), and a look round at each edge of its map down the concourse (32 s). None
+of its 1,482 looks round stood where the tag can be read. A search goes first to
+the lattice points inside the building that its map does not hold, as rooms it
+has not seen. That is so of a LIDAR's map, which holds 8 m round a look; the
+depth camera's holds about 4.
+
+- **The rule** (`HumanoidPlaces._looked_at`, asked by `find_routine` with no
+  LIDAR only). Inside the building, a lattice point its map does not hold, or
+  an open edge, waits with the rest of its floor there when a look round had it
+  in OPEN SIGHT: within `BUILDING_REACH_M` (8 m), nothing solid on its own map
+  on the straight line between. Nothing is dropped. And an open edge its walk
+  has reached is PASSED: no look round there, the next pick made from it.
+- **The halves need each other.** With the points alone waiting the robot went
+  to the open edges of the same two rooms (a real flight 34 s slower than the
+  tree before). With the edges waiting too but looked round from, each edge
+  down the concourse is in open sight of the look at the last one: on paper the
+  shop was found in 0 searches of 16, in 16 with both, in 14 before.
+- **Never by distance alone.** At 191 saved picks of 30 real flights, 3.5 m
+  through walls sends back 125 points, 91 of them in a room with no look round
+  in it, 10 in the shop. Open sight to 8 m sends back 209: 10 stand behind a
+  wall the map did not hold yet, 9 of those outside the mall, none in the shop.
+- **What the look round at an edge gave:** no sign. At `census1`'s 449 none of
+  the world's signs could have been read in a full turn; it adds about 2 m2 of
+  floor to the 9 the walk there maps.
+- **What it gave** before its reading (the lines are the loop's
+  `c140-search/rule_search.md`): two home flights on development draws, 463 s
+  to 289 and 373 to 300 (the LIDAR robot's 214 and 229). On paper (the search's
+  own code walked over a map drawn from the house, checked against real flights
+  in the mall alone), 13 signs from 40 starts: 435 found of 520 before and 445
+  with the rule, 77 searches more than 15 s sooner (median 97), 10 later
+  (median 62, the worst 106), 3 lost and 13 gained.
+- **Growing the building past a side with no floor beyond it is out.** An outer
+  wall has no mapped floor beyond it either, so the pavement east of the mall
+  ranked with the rooms, two walks of up to 90 s ahead of the shop: on paper 4
+  of 8 found where the tree before finds 7, and 1 on top of this rule, which
+  alone finds 8.
+- **The known gaps.** A room seen into through its open door from a look outside
+  it counts as looked at, as on a LIDAR's map. And a point the building's
+  rectangle takes in past an outer wall is still walked for: in the house
+  (-5.3, 7.3), on the pavement north of it, took its 90 s in 55 paper searches
+  of 240 (16 before).
+
+**What is true now:** with no LIDAR, a find in a building its own map walls goes
+to the rooms no look round has seen into, then to the open edges out of its
+looks' sight, passing each it reaches, then over the rest of its floor there.
+A robot with a LIDAR searches as #796 says, and a lost station's search, which
+names no building, looks round at every stop. `tests/test_places.py` pins it.
 
 ## Lost after a long explore, and found again (issue #422)
 

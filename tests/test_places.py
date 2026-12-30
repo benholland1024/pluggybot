@@ -11,7 +11,8 @@ and approaches it by sight. Each rule pinned as cheaply as it fails:
      and a restart are `test_humanoid_places.py`'s).
   4. THE SEARCH: where the row says first, then the address, then outward
      from the address -- never outward from the robot; a look from where it
-     should be that the other robot stands across waits for it (#783).
+     should be that the other robot stands across waits for it (#783); with no
+     LIDAR, a room a look round had in open sight is not one unseen (#837).
   5. THE VERBS, THE OFFER, THE MIND'S VIEW, THE TRUE DEATH.
 
 A search across the house is flown by `scripts/solve.py --feature drawer`;
@@ -1526,17 +1527,189 @@ def test_a_find_asks_for_open_edges_only_with_no_lidar():
   assert given == {"inside", "open_edge"}
 
 
+def _map_with(*walls, res=0.05):
+  """What `HumanoidPlaces._looked_at` reads of a body: its own map, 40 m by 20 m, solid at
+  `walls` ((x0, x1, y0, y1), m) and nothing else of it mapped."""
+  from types import SimpleNamespace
+  solid = np.zeros((int(20 / res), int(40 / res)))
+  for x0, x1, y0, y1 in walls:
+    _solid(solid, x0, x1, y0, y1)
+  me = SimpleNamespace(grid=SimpleNamespace(resolution=res, x_min=0.0, y_min=0.0, grid=5.0 * solid))
+  me._sight = lambda: lp.HumanoidPlaces._sight(me)
+  return me
+
+
+def _nowhere(x, y):
+  return False
+
+
+def _anywhere(x, y):
+  return True
+
+
+def test_with_no_lidar_a_point_a_look_round_had_in_open_sight_is_no_unseen_room():
+  """#837 (`HumanoidPlaces._looked_at`): the depth camera maps 4 m round a look, so the far end
+  of the room the camera robot had just looked round in ranked as a room it had not seen, ahead
+  of the shop behind that room's wall. Two lattice points its map does not hold, both 5 m from
+  its look round, nothing solid between it and `far`, a wall between it and `behind`: `behind`
+  is the room it has not seen, picked first though the longer walk; `far` waits with its own
+  floor and is never dropped. As far as `BUILDING_REACH_M`, and inside the building alone."""
+  near, far, behind = (10.0, 10.0), (10.0, 15.0), (10.0, 5.0)
+  me = _map_with((5.0, 15.0, 7.5, 7.6))
+
+  def walk(x, y):
+    return 9.0 if (x, y) == behind else math.dist((x, y), near)
+
+  def inside(x, y):
+    return (x, y) in (far, behind)
+
+  def pick(tried, known, open_edge):
+    return lp.next_viewpoint(near, near, [near], tried, _nowhere, (), None, walk, known, inside,
+                             open_edge)
+  assert pick([], _nowhere, _nowhere) == far, "premise: off its map alone, the shorter walk"
+  rule = lp.HumanoidPlaces._looked_at(me, [near], _nowhere, inside, _nowhere)
+  assert pick([], *rule) == behind
+  assert pick([behind], *rule) == far, "it waits: nothing is dropped"
+  for x, looked_at in ((17.9, True), (18.1, False)):          # 7.9 and 8.1 m off
+    known, _ = lp.HumanoidPlaces._looked_at(me, [(x, 15.0)], _nowhere, inside, _nowhere)
+    assert known(*far) is looked_at, x
+  known, _ = lp.HumanoidPlaces._looked_at(me, [near], _nowhere, _nowhere, _nowhere)
+  assert not known(*far), "outside the building its order is as it was"
+
+
+def test_with_no_lidar_an_open_edge_a_look_round_had_in_open_sight_is_no_way_on():
+  """#837: with the points alone waiting, the camera robot went to the open edges of the same
+  rooms instead (a real flight 34 s SLOWER than the tree it was to beat). An open edge 3.9 m up
+  the room it looked round in is where that look's map ended, no way on: the one round the
+  corner is picked first, the longer walk, and the near one waits with its own floor."""
+  near, end, corner = (10.0, 10.0), (10.025, 13.925), (13.025, 5.025)
+  me = _map_with((5.0, 15.0, 7.5, 7.6))
+
+  def walk(x, y):
+    return 9.0 if y < 7.5 else math.dist((x, y), near)
+
+  def inside(x, y):
+    return (x, y) in (end, corner)
+
+  def pick(tried, known, open_edge):
+    return lp.next_viewpoint(near, near, [near], tried, _nowhere, (end, corner), None, walk, known,
+                             inside, open_edge)
+  assert pick([], _nowhere, _anywhere) == end, "premise: off its map alone, the shorter walk"
+  rule = lp.HumanoidPlaces._looked_at(me, [near], _nowhere, inside, _anywhere)
+  assert pick([], *rule) == corner
+  assert pick([corner], *rule) == end, "it waits: nothing is dropped"
+
+
+def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short=None, walls=()):
+  """A find round (20, 0), where it stands, on a body whose walks and looks are stubbed: every
+  walk arrives but one to a point `short` names, which ends where `short` says. Its map holds
+  the cells `frontier` and the `walls` ((x0, x1, y0, y1), m), every place is inside the building
+  and every one an open edge (with a LIDAR, none); `pick` stands in for `next_viewpoint`.
+  Returns where its walks went, where it looked round and its record."""
+  near = (20.0, 0.0)
+  body = _humanoid(world, *near, 0.0)
+  m = body.mission
+  at, went, looked = [near], [], []
+
+  def drive(x, y, timeout=90.0, stop=None):
+    went.append((x, y))
+    at[0] = (short or {}).get((x, y), (x, y))
+    m.last_drive = {"why": "" if at[0] == (x, y) else "timeout", "goal": (x, y), "seconds": 5.0,
+                    "shortM": math.dist(at[0], (x, y))}
+    return tick.result(at[0] == (x, y))
+
+  def look(stop):
+    looked.append(at[0])
+    return tick.result(False)
+
+  def wall(x, y):
+    return (x, y) not in frontier
+  try:
+    for x0, x1, y0, y1 in walls:
+      (ax, ay), (bx, by) = m.grid.world_to_cell(x0, y0), m.grid.world_to_cell(x1, y1)
+      m.grid.grid[ay:by, ax:bx] = 5.0
+    m.drive_to_routine, m._look_around_routine = drive, look
+    m.look_for_places = lambda: []
+    m.pose_xy = lambda: at[0]
+    m._search_map = lambda looked, near: (wall, None, np.array(frontier), None, _nowhere)
+    m._building = lambda near: (_anywhere, None if lidar else _anywhere)
+    if pick is not None:
+      monkeypatch.setattr(lp, "next_viewpoint", pick)
+    return went, looked, body.run(m.find_routine(FEED, near=near, patience=600.0))
+  finally:
+    body.close()
+
+
+@pytest.mark.parametrize("lidar", (True, False))
+def test_a_find_orders_by_what_its_looks_had_in_open_sight_only_with_no_lidar(
+    world, monkeypatch, lidar):
+  """#837: with a LIDAR a find hands its pick the very functions its map gave it, as before;
+  with none, `_looked_at`'s: 5 m up from its look round, nothing between, is as good as mapped
+  and no open edge."""
+  asked = []
+  _stubbed_find(world, monkeypatch, [(25.025, 0.025)], lidar=lidar, pick=lambda *a: asked.append(a))
+  known, inside, open_edge = asked[0][8:]
+  assert len(asked) == 1 and inside is _anywhere
+  if lidar:
+    assert known is _nowhere and open_edge is None
+  else:
+    assert known(20.0, 5.0) and not open_edge(20.0, 5.0)
+    assert not known(20.0, 8.5) and open_edge(20.0, 8.5), "past its reach"
+
+
+@pytest.mark.parametrize("lidar", (True, False))
+def test_a_find_looks_round_at_every_stop_but_an_open_edge_it_reached(world, monkeypatch, lidar):
+  """#837: an open edge its walk reached is a way on, passed: the next pick is made from there.
+  A point of the lattice is a place to look from, in an open edge's strip or not, and so is
+  where a walk to an edge ended short of it; and with a LIDAR every stop is. 9 m apart, so none
+  stands in open sight of the look before it."""
+  edge, lattice, unreached, ended = (29.025, 0.025), (38.0, 0.0), (47.025, 0.025), (45.0, 0.0)
+  picks = iter((edge, lattice, unreached))
+  went, looked, rec = _stubbed_find(world, monkeypatch, [edge, unreached], lidar=lidar,
+                                    pick=lambda *a: next(picks, None), short={unreached: ended})
+  assert went == [(20.0, 0.0), edge, lattice, unreached]
+  assert looked == [(20.0, 0.0), *([edge] if lidar else []), lattice, ended]
+  assert rec["arounds"] == len(looked) and rec["viewpoints"] == 3
+
+
+def test_a_corridors_edges_are_walked_one_after_the_other(world, monkeypatch):
+  """#837's two halves need each other (`_looked_at`): the corridor behind the room's wall goes
+  on past its first open edge, the next in open sight of the first and of no look round. With a
+  look round made at the first the next is no way on, and the room's own floor came before it:
+  on paper the shop was found in 0 searches of 16, with the rule in 16."""
+  first, second, room = (20.025, -5.025), (15.525, -5.025), (20.025, 3.925)
+  went, looked, _ = _stubbed_find(world, monkeypatch, [room, second, first],
+                                  walls=((16.0, 24.0, -2.5, -2.4),))
+  assert went == [(20.0, 0.0), first, second, room]
+  assert looked == [(20.0, 0.0), room]
+
+
+def test_a_find_that_passed_a_way_on_never_gave_up(world, monkeypatch):
+  """#439's "gave up" is a search no walk of which took it anywhere new: one that reached an open
+  edge and passed it, making no look round there (#837), and then had nowhere left to go did
+  get somewhere. One whose walk to the edge ended where it had looked did not."""
+  edge = (29.025, 0.025)
+  for short, why in ((None, "not found"), ({edge: (20.0, 0.0)}, "gave up")):
+    picks = iter((edge,))
+    went, looked, rec = _stubbed_find(world, monkeypatch, [edge], short=short,
+                                      pick=lambda *a, p=picks: next(p, None))
+    assert went == [(20.0, 0.0), edge] and looked == [(20.0, 0.0)], short
+    assert rec["why"] == why, short
+
+
 def test_the_search_for_a_lost_station_passes_no_building(monkeypatch):
   """`HumanoidBody.lost_routine` searches round the station's standoff with no building, so
   with no open edges either (#837): its pick is the lattice and its map's floor, nearest by
-  the walk, as before."""
+  the walk, as before, off its map's own functions; and it looks round at every stop, the
+  edges of its map too, as a station is seen from a look and not from a way on."""
   import inspect
   from types import SimpleNamespace
-  real, asked = lp.next_viewpoint, []
+  edges = [(9.025, 0.025), (18.025, 0.025)]
+  real, asked, picks, at, looked = lp.next_viewpoint, [], iter(edges), [(0.0, 0.0)], []
 
   def pick(*args, **kwargs):
     asked.append(inspect.signature(real).bind(*args, **kwargs).arguments)
-    return None
+    return next(picks, None)
   monkeypatch.setattr(lp, "next_viewpoint", pick)
 
   class Mission:
@@ -1546,22 +1719,30 @@ def test_the_search_for_a_lost_station_passes_no_building(monkeypatch):
       pass
 
     def _look_around_routine(self, halt):
+      looked.append(at[0])
       return tick.result(False)
 
+    def drive_to_routine(self, x, y, timeout=90.0, stop=None):
+      at[0] = (x, y)
+      return tick.result(True)
+
     def _search_map(self, looked, near):
-      return (lambda x, y: False), None, [], None, None
+      return _nowhere, None, edges, None, _nowhere
 
     def _building(self, near):
-      return "a building", "its open edges"
+      return _anywhere, _anywhere
   body = object.__new__(HumanoidBody)
   body.mission, body._d = Mission(), SimpleNamespace(time=0.0)
   body.charge_standoff = lambda: (1.0, 2.0, 0.0)
-  body.pose_xy = lambda: (0.0, 0.0)
+  body.pose_xy = lambda: at[0]
   routine = body.lost_routine("station")
   with pytest.raises(StopIteration) as ended:
     next(routine)
-  assert ended.value.value is False and len(asked) == 1
-  assert asked[0].get("inside") is None and asked[0].get("open_edge") is None
+  assert ended.value.value is False and len(asked) == 3
+  for args in asked:
+    assert args.get("inside") is None and args.get("open_edge") is None
+    assert args["known"] is _nowhere
+  assert looked == [(0.0, 0.0), *edges]
 
 
 # ---- 5. the verbs ----------------------------------------------------------------------
