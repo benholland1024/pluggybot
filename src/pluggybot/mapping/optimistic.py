@@ -85,7 +85,9 @@ def second_costs(logodds: np.ndarray, lone: np.ndarray, inflation_cells: int,
   """`map_costs` for the plan made beside today's (`Navigator._second_way`):
   the walls `lone` marks are evidence, priced as `doubted_costs` prices an
   old one, and every other's keep-off is a cell less, that cell
-  `OLD_NEAR_COST` more: a way keeps the whole keep-off where there is room."""
+  `OLD_NEAR_COST` more: a way keeps the whole keep-off where there is room. ⚠
+  Counted in taxicab steps, as `map_costs` counts it, so shorter past a corner:
+  a way ran 0.31 m from a jamb's face in a doorway, a body 0.27 m to a side."""
   occupied = (logodds > OCC_THRESH) & ~lone
   cost = np.where(logodds < FREE_THRESH, 1.0, float(unknown_cost))
   if occupied.any():

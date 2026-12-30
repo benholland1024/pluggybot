@@ -1053,7 +1053,8 @@ class Navigator:
     `SECOND_SAVES`, else None and today's stands. Never made where today's
     costs under `SECOND_SAVES` over the straight line to the goal: no way
     could then save that. It keeps nothing from plan to plan: a lone cell that
-    is a real wall is hit again as the robot nears it, and shuts the way.
+    is a real wall is hit again as the robot nears it, and shuts the way (none
+    is made while its map takes no hits, `HumanoidMission._second_costs`).
     Where neither finds a way `_floor` becomes its own: what another robot in
     a door only this plan opens cuts (`_route_cut_by_others`)."""
     side = self.grid.resolution * optimistic.BLOCK

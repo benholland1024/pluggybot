@@ -503,6 +503,59 @@ def test_a_second_plan_is_no_doubting_plan_and_ends_where_it_says(mi):
   assert m._stand_in is None and math.dist(way[-1], goal) < 0.05
 
 
+def test_no_second_plan_is_made_while_a_placing_window_is_open(mi, monkeypatch):
+  """After a fall no picture lays or clears a cell while the belief is placed
+  (`placing.Window`), so a lone cell that is a real wall is not hit again on
+  the way to it: every wall is law until the window ends."""
+  m = mi
+  _door_in_a_wall(m, *DOOR)
+  _stray(m, 2.0, 1.5)
+  with monkeypatch.context() as placing:
+    placing.setattr(m, "placing", object())
+    assert m._plan_optimistic(4.0, 1.5) is None
+  assert DOOR[0] < _crossing(m._plan_optimistic(4.0, 1.5)) < DOOR[1]
+
+
+def test_what_only_the_depth_cameras_layer_holds_is_law_to_the_second_plan(mi):
+  """A box across the door, which the map does not have and the layer does,
+  shuts the second plan's way too, no lone cell about."""
+  m = mi
+  _door_in_a_wall(m, 1.0, 1.75)
+  assert 1.0 < _crossing(m._plan_optimistic(4.0, 1.4)) < 1.75
+  cx, cy = m.grid.world_to_cell(2.0, 1.0)
+  m.low[cy:cy + 15, cx] = LOW_OCC + 0.1
+  assert not m._lone_walls().any() and m._plan_optimistic(4.0, 1.4) is None
+
+
+def test_a_second_plan_that_ends_at_a_stand_in_says_so_and_what_kept_it_off(mi):
+  """A goal in the keep-off of a wall beyond the shut door, the way round it
+  long: the walk's words read the second plan's own stand-in and that wall."""
+  m = mi
+  _door_in_a_wall(m, 0.0, 1.0, end=5.5)
+  _stray(m, 2.0, 0.5)
+  cx, cy = m.grid.world_to_cell(4.0, -1.0)
+  m.grid.grid[cy - 3, cx - 20:cx + 20] = 4.0
+  way = m._plan_optimistic(4.0, -1.0)
+  assert 0.0 < _crossing(way) < 1.0
+  assert m._stand_in == way[-1] and 0.1 < math.dist(way[-1], (4.0, -1.0)) < 0.5
+  assert m._kept_by is not None
+
+
+def test_the_straight_line_a_second_plan_is_weighed_by_begins_at_the_robot(mi, monkeypatch):
+  """2 m from its goal, both far from the map's origin: the way through the
+  door saves the toll, and the goal's own distance from the origin is no
+  reason to make no second plan."""
+  m = mi
+  m.walked_m = 10.0
+  _paint(m, 1.6, 5.5, 10.0)
+  _paint(m, 6.5, 7.0, 10.0)
+  _stray(m, 2.0, 6.0)
+  monkeypatch.setattr(type(m), "pose", property(lambda s: (1.2, 6.0, 0.0)))
+  today, door = _law(m, 3.2, 6.0), _second(m, 3.2, 6.0)
+  assert today[2] - door[2] >= m.SECOND_SAVES and today[2] - m.SECOND_SAVES < math.hypot(3.2, 6.0)
+  assert m._plan_optimistic(3.2, 6.0) == _waypoints(m, door[1])
+
+
 def test_another_robot_in_the_doorway_shuts_it_to_the_second_plan_too(mi, monkeypatch):
   """The other robot's disc is law to both: standing in the door it leaves no
   way, and a plan told to go round nobody (`_plan_near`, one further off than

@@ -363,25 +363,25 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ **With no LIDAR a second plan is made beside today's, and taken where
   today's finds no way or it saves `SECOND_SAVES`** (15 of the planner's own
   cost, a metre of mapped floor being 1; #837; `Navigator._second_way`,
-  `HumanoidMission._lone_walls`, `optimistic.second_costs`; SimNotes, "The
-  door its own map shuts"): a LONE wall cell -- worth no more than one hit
+  `HumanoidMission._lone_walls`, `optimistic.second_costs`; SimNotes, "The door
+  its own map shuts"): a LONE wall cell -- worth no more than one hit
   (`LONE_MAX`, 0.9), no wall in the eight round it, never the layer's -- is
   dear and not shut (200 a metre over it, 4 round it), and every other wall's
   keep-off is 6 cells, its 7th 4 a metre more, so a way keeps today's distance
   where there is room. Never made where today's costs under 15 over the
   straight line to the goal. ⚠ ANOTHER ROBOT IS ASKED FIRST (#415;
-  `Navigator._ask_first`): where its disc alone cuts today's way, or the
-  second plan's, a drive's plan ends there and the drive asks it aside; told
-  no, or with nobody it can ask, the second and the doubting plan go round it
-  for the rest of that walk. A plan made outside a drive goes round at once.
-  ⚠ It keeps nothing from plan to plan and nothing
-  in a save: a lone cell that is a real wall is hit again as the robot nears
-  it. ⚠ It is no doubting plan: the doubting run goes on through it, and
-  `oldWall` counts none of it. ⚠ The front stop knows nothing of it: a lone
-  cell still FRESH inside its box stops the walk as any fresh wall does. ⚠ A
-  goal inside a wall's keep-off gets today's stand-in this side of a shut
-  door, which is a way: no second plan. Under the LIDAR none is made
-  (`_second_costs` is None).
+  `Navigator._ask_first`): where its disc alone cuts today's way, or the second
+  plan's, a drive's plan ends there and the drive asks it aside; told no, or
+  with nobody it can ask, the second and the doubting plan go round it for the
+  rest of that walk. A plan made outside a drive goes round at once. ⚠ It keeps
+  nothing from plan to plan and nothing in a save: a lone cell that is a real
+  wall is hit again as the robot nears it -- so none is made while a placing
+  window is open, when no picture lays or clears a cell. ⚠ It is no doubting
+  plan: the doubting run goes on through it, and `oldWall` counts none of it. ⚠
+  The front stop knows nothing of it: a lone cell still FRESH inside its box
+  stops the walk as any fresh wall does. ⚠ A goal inside a wall's keep-off gets
+  today's stand-in this side of a shut door, which is a way: no second plan.
+  Under the LIDAR none is made (`_second_costs` is None).
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

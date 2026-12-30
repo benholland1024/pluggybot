@@ -17371,33 +17371,44 @@ cheaper by `SECOND_SAVES`, 15 of the planner's own cost (a metre of mapped
 floor is 1), and is not made at all where today's costs under 15 over the
 straight line to the goal, which no way undercuts. If neither finds a way the
 doubting of old walls follows, as before. It keeps nothing from plan to plan.
+It is not made while a placing window is open after a fall: no picture lays or
+clears a cell then, so a lone cell that is a real wall would stay lone all the
+way to it.
 
 **Another robot is asked first.** A robot at rest in the only door today's plan
 has leaves that plan no way, and it is asked aside (#415). At first the second
 plan came before the ask. Staged with this code's drive and front stop over
 painted maps, without physics, a walk then went 23.5 m in 61 s by another door,
 one too narrow for today's plan, where asking takes 4.0 m in 16.2 s; and in all
-36 walks tried at doors 1.5 m wide it squeezed between the resting robot and the
-jamb, its middle 0.27 m from the jamb's face, and asked nobody. The doubting
-plan came before the ask as well, through the old wall beside the door, so on a
-map of old walls the robot was asked only after 18.1 s. Now, where another
-robot's disc alone cuts today's way, or the second plan's, a drive's plan ends
-there (`Navigator._ask_first`) and the drive asks. Told no, or with nobody it can
-ask, it plans again in the same instant and goes round, for the rest of that
-walk; it asks again where a later plan finds no way at all. With this every
-staged robot at rest is asked at once and the walks arrive after 16.2 to 16.5 s,
-and after a no they are the walks they were. A plan made outside a drive (a step
+36 walks tried at doors 1.5 m wide it squeezed between the resting robot and
+the jamb, its middle 0.27 m from the jamb's face, and asked nobody. The
+doubting plan came before the ask as well, through the old wall beside the
+door, so on a map of old walls the robot was asked only after 18.1 s. Now,
+where another robot's disc alone cuts today's way, or the second plan's, a
+drive's plan ends there (`Navigator._ask_first`) and the drive asks. Told no,
+or with nobody it can ask, it plans again in the same instant and goes round,
+for the rest of that walk; it asks again where a later plan finds no way at
+all. With this every staged robot at rest is asked at once and the walks arrive
+after 16.2 to 16.5 s (31.2 s from 8 m off, asked once the walk is near it), and
+after a no they are the walks they were. A plan made outside a drive (a step
 aside's, a find's first to its address) goes round at once, for nobody asks for
-it.
+it. One case stays: where today's plan still has a way round, however long, a
+second plan past the resting robot is taken unasked if it saves 15. Asked of 26
+of the recorded plans, the other robot put at rest at six places in the next
+door on the way, it never came up in the 156: the drive asks at all 53 where it
+asks without the second plan, and at 12 more.
 
 **Why both halves, and why 15.** Taking the lone cells away opens 9 of the 18
-doors, one cell less keep-off 16, both together all 18. Over the 784 plans of
-S 13's half hour the second plan saved 28.7 at the door and 11.1 at most
-anywhere else (a gap in a real wall 2.7 m ahead, there for one plan). On the
-true map none of 351 pairs of the house's places is 3 m nearer by the narrower
-keep-off, so a right map never asks for it. It does not swing between the two
-ways: a metre walked towards the door makes the saving larger, one walked away
-smaller.
+doors, one cell less keep-off 16, both together all 18. Over the 784 plans of S
+13's half hour the second plan saved 28.7 at the door and 11.1 at most anywhere
+else (a gap in a real wall 2.7 m ahead, there for one plan). On the true map
+none of 351 pairs of the house's places is 3 m nearer by the narrower keep-off,
+so on a right map it is taken only where another robot is in the way and was
+asked first. On a map that stands still it does not swing between the two ways:
+a metre walked towards the door makes the saving larger, one walked away
+smaller. Where the lone cell itself goes to and fro between one hit and two it
+does: staged so, the walks changed doors 5 to 14 times in 51 to 82 s, and all
+arrived.
 
 **What was measured** (on saved maps, through this code; nothing of it flown
 yet). Over the 720 first plans of the 40 chains' walks it acts in 5, all of
@@ -17413,27 +17424,37 @@ within 1 m. On the grown world's grid (1020 x 840 cells) today's plan took 61
 ms at the median and 180 at the most, the second 92 and 193 where it was made
 (six cores under a load of 10 to 13): 28 % more planning over those 720, about
 20 ms a simulated second for a pair walking, each robot planning every 2 s, and
-about 110 ms if both made it at every plan.
+about 110 ms if both made it at every plan. Dearest is a plan where it finds no
+way either, before the doubting plan: 128 ms more at the mean and 148 at the
+most, 15 to 18 % of a pair's time if both did so at every plan. Such a walk is
+short: it ends after five doubting plans that bring it no nearer.
 
-**What is not known.** The narrower keep-off in a doorway with the belief off:
-the way then runs at least 0.35 m from a wall cell's face (0.40 m today), and
-the robot is 0.27 m to a side. What stands between is the front stop, 0.40 m
-ahead and 0.27 m to a side, which reads the depth camera's layer and the map's
-FRESH walls (`_camera_blocked`): it holds for a jamb the map has where it
-stands, and it also stops a walk short of a lone cell still fresh within 0.27 m
-of its line, until a ray clears the cell or 2 m of walk make it old. And
-whether an early act ever leads the robot somewhere it cannot leave.
+**What is not known.** The narrower keep-off in a doorway with the belief off.
+Square on, a way keeps at least 0.35 m from a wall cell's face (0.40 m today),
+and the robot is 0.27 m to a side. The keep-off is counted in taxicab steps, so
+past a corner it is shorter, and a jamb is a corner: measured, 0.31 m from the
+jamb's face in a doorway (0.35 m today) and 0.25 m past a single cell on the
+diagonal (0.28 m). What stands between is the front stop, 0.40 m ahead and 0.27
+m to a side, which reads the depth camera's layer and the map's FRESH walls
+(`_camera_blocked`): it holds for a jamb the map has where it stands, and it
+also stops a walk short of a lone cell still fresh within 0.27 m of its line,
+until a ray clears the cell or 2 m of walk make it old. A walk held at such a
+cell is bounded by that age, and then by the walk's own timeout, not by the 10
+s without progress: a front stop drops the route, and the next one counts as
+new. And whether an early act ever leads the robot somewhere it cannot leave.
 
 **What the rule does not do.** A goal inside a wall's keep-off, beyond a door
 one stray hit shut and with no other way to it, gets today's stand-in on this
 side of the door. That is a way, and a cheap one, so no second plan is made:
 staged on a bare floor with the door's wall at x 2.0 and another at x 5.0, a
 goal at x 4.6 was planned to through the door, and at 4.7 the plan ended before
-it. The other robot's disc is law to both plans: standing in an opening 1.6 to
-2.3 m wide, in steps of 0.1 m, it left both a way or neither. And the rule does
-not reach the larger loss beside this one, a first plan drawn straight through
-a wall the map has not seen yet (441 of the 720 cross one), which is what
-turned the robot round in two of the four chains that lost walks.
+it. The other robot's disc is law to both plans, and the second may still pass
+between it and a jamb where today's does not: on the true map, of 5,874 places
+where a robot at rest in or by a door leaves today's plan no way, it did at
+298, all at five of the 22 doors. That is why the robot is asked first. And the
+rule does not reach the larger loss beside this one, a first plan drawn
+straight through a wall the map has not seen yet (441 of the 720 cross one),
+which is what turned the robot round in two of the four chains that lost walks.
 
 **A cure at the source was measured and left.** Hits from over 2 m counting
 half leave S 13's door open and a quarter of the lone cells, and map 11 % less
