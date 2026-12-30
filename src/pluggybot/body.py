@@ -1123,10 +1123,10 @@ class Body(abc.ABC):
   #: N m; `stops`, each it did: {t, hand, tipNm, roomM -- how far inside its
   #: soles the body stood, as it reads itself}. No robot is told it.
   full_outs: dict
-  #: The ways home its arms went that were judged with the waist turning home
+  #: The ways home its arms went that were judged on the posture going home
   #: beside them (#837, `humanoid.reach.Reach.homes_turned`), {} where none was,
   #: a question never counted: `read`, how many; `changed`, how many went another
-  #: way than judged on the waist held still; and `ways`, each the turning waist
+  #: way than judged on the body held still; and `ways`, each the body going home
   #: picked otherwise, `by` saying whose way it went: "turning", or "held" where
   #: another robot stood in that pick. A record, for rows (`homesTurned`).
   homes_turned: dict

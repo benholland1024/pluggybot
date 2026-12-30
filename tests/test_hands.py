@@ -625,8 +625,9 @@ def _bare_reach():
   r.outs = {s: [] for s in hm.SIDES}
   # ...and no other robot's body for its ways to keep off (#678)
   r.keep_out, r.kept, r.judged_home = [], {s: None for s in hm.SIDES}, {s: None for s in hm.SIDES}
-  # ...nor a way home read on a waist turning home beside it (#837)
+  # ...nor a way home read on a posture going home beside it (#837)
   r.turned = {s: None for s in hm.SIDES}
+  r.homes_turned = {"read": 0, "changed": 0, "ways": []}
   # ...and no carry (#682): home is the rest; nor a stand waiting on one (#693)
   r.carry_q = {s: None for s in hm.SIDES}
   r.stand_home = False
@@ -1450,7 +1451,7 @@ def test_off_the_stand_an_arm_with_none_of_it_ahead_has_the_stand_once_it_is_hom
   # ...and with the posture still walking to a plan a retreat cut short, as
   # it sets off: not the posture the way was judged in
   r = _bowed_reach((0.0, 0.3, 0.0))
-  r.stand = NS(settled=False)
+  r.stand = NS(settled=False, posture=r.stand.posture)
   assert _set_off(r, "left", AT_THE_LEVER) == [(0.0, 0.0, 0.0)]
 
 
@@ -1570,7 +1571,8 @@ def test_the_way_out_walks_every_target_in_turn_and_a_stop_ends_it():
   assert len(seen) == len(legs) >= 3 and all(np.allclose(a, b) for a, b in zip(seen, legs))
   for end in ("retreat", "halt", "set_joints"):
     r = _standing_reach()
-    r.stand = SimpleNamespace(trunk=SimpleNamespace(gravity=lambda: np.array([0.0, 0.0, -1.0])))
+    r.stand = SimpleNamespace(trunk=SimpleNamespace(gravity=lambda: np.array([0.0, 0.0, -1.0])),
+                              posture=np.zeros(2))
     r.goal["right"] = HandGoal(np.zeros(3), None, 1.0)
     r.q_to["right"], r.outs["right"], r.phase["right"] = way[0].copy(), [way[1].copy()], "move"
     if end == "set_joints":

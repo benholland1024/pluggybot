@@ -19619,71 +19619,117 @@ the counter, and the body went over backward 1.2 s later.
 - **Not measured:** how often a hand is now let go that a posture left out would
   have brought up.
 
-## A way home judged with the waist turning home (issue #837, lane C, C123 and C124)
+## A way home judged on the posture going home beside it (issue #837, lane C's C123 and C124, lane A's A131 and A132)
 
-**What went wrong.** Clearing the table, the robot sets the second plate on the
-first with its waist turned 60 degrees to the right, its left shoulder ahead.
-In some flights the `withdraw` after it came straight down over the tray, and
-the open jaw dragged the plate 5 to 12 cm. A way home is straight to the rest
-unless that dips lower ahead of the robot's front than the side way does (#539),
-and both were read on the robot's model of itself as it stood then. Turned so,
-"out to its side" lies out over the table: the two ways read within 1 to 2 mm of
-each other, near 39 cm, and a tie goes straight. But the stand goes home as the
-arm sets off, its waist with it, so by the time the arm is lowered at its side
-that side is no longer over the table. The judge read a body that would not be
-there.
+A way home is straight to the rest unless that dips lower ahead of the robot's
+front than the side way does (#539). Both were read on the robot's model of
+itself as it stood; but the stand goes home as the arm sets off, so the judge
+read a body that would not be there. It went wrong both ways round.
 
-It is not the depth camera's error: over the 20 development keys the LIDAR
-robot moved the plate in 5 flights, the camera robot in 0 to 4 by its depth
-error's setting. Going straight does not always meet the plate.
+**The waist: straight, where the side was clear.** Clearing the table, the robot
+sets the second plate on the first with its waist turned 60 degrees to the
+right, its left shoulder ahead. In some flights the `withdraw` after it came
+straight down over the tray, and the open jaw dragged the plate 5 to 12 cm.
+Turned so, "out to its side" lies out over the table: the two ways read within 1
+to 2 mm of each other, near 39 cm, and a tie goes straight. By the time the arm
+is lowered at its side, that side is no longer over the table. It is not the
+depth camera's error: over the 20 development keys the LIDAR robot moved the
+plate in 5 flights, the camera robot in 0 to 4 by its depth error's setting.
+Going straight does not always meet the plate.
 
-**What is true now.** Where the waist is turned and goes home beside the arm (the
-arm on its way to its rest, no other hand still out), each way is read with the
-waist and the arm each on its own command's clock (`swing_clock`, #747's), the
-front read at each moment's waist (`Reach._picked_turning`). The bar (1 cm) and
-the order (straight unless it dips and the side way dips less) are unchanged.
-With the waist home, another hand out, or an arm going to its carry pose, the
-way is the one judged on the waist held still. So is the answer to a plan's
-question, whether an arm could come home from a reach it has not made
-(`_returns`): the plan's waist is its posture's, not the present one. It reads
-the robot's own joints and commands alone. Three camera flights that had lost
-the plate so (kitchen 6, store 9, lobby 2, at the datasheet's depth error
-reading short) pass with it, with the depth floor's cure merged in, each the
-same flight up to that one judgment.
+**The trunk: by the side, where straight was clear.** Hanging a frame in the
+store's shelf (draw 50209, on the camera robot) the robot lets it go crouched 22
+to 23 cm and bowed 46 to 54 degrees, its left hand 0.59 m ahead and 0.55 m up, a
+cart's top 0.70 m up at its left. Held still in that bow, straight dips 35 to 47
+cm on its model and the side way less once the waist has turned, so the arm went
+out to its side: the jaw met the cart's leg 0.2 s in, then the underside of its
+top, the trunk rose on against it, and the robot went over its toes. 15 of the
+17 such ways home on record ended in a fall. Sent straight there, the trunk
+coming up lifts the arm: flown, its jaw dipped 0 to 3.4 cm.
 
-**With another robot by**, the way judged on the waist held still is worked out
-first, the other robot's body kept off (`_kept_off`). The turning waist's pick
-takes its place only where it is itself clear of that robot: as the body stands,
-stood up, and all along the waist's turn (`_swept_clear`). Otherwise the first
-answer and its words stand. First built, the turning pick replaced the first
-answer: the side way beside a turning waist dips nothing, no way that dips
-deeper than the pick may be taken, and so where the side way met the other robot
-nothing was left. In 120 made-up cases, a robot 0.5 to 1.2 m off, an arm had a
-clear way home in 79 without the rule and in 44 with it. Those count that it
-happens, not how often. A pick both judges make is asked of the other robot
-once. Of two hands out together, the second home is judged again as it sets
-off, for the waist now goes with it: only a turning waist's pick then takes the
-place of the way found clear before.
+**What is true now.** Where the body is off the stand -- crouched, bowed or its
+waist turned -- and goes home beside the arm (the arm on its way to its rest, no
+other hand still out), each way is read with the trunk, the waist and the arm
+each on its own command's clock (`swing_clock`, #747's), the front read at each
+moment's body (`Reach._picked_turning`). It is straight still, unless that dips
+past the bar and the side way dips less. It reads the robot's own joints, its
+trim and its commands alone.
+
+- **It begins where the body stands:** what the legs are shown less the trim
+  (`_off_stand`), for the standing policy leaves that much between what it is
+  shown and what it holds. Begun as shown, the judge read nothing of the 0 to
+  3.4 cm above; less the trim it reads them to 0.9 cm. A height or a bow the
+  stand's own ask would not move counts as none: by the difference alone a robot
+  standing at the stand read off it in 8 % of its ticks.
+- **The bar is 7 cm where the trunk comes up beside the arm**
+  (`HOME_RISE_DIP_M`: its height or its bow off the stand as the arm sets off,
+  the whole way), else the 1 cm it was (`HOME_DIP_M`). ⚠ Fitted to what was
+  recorded, and it stands in a gap: over 125 ways home straight dips 6.7 cm at
+  most at the store, 3.3 and 7.8 in two others, and else nothing or 18.6 cm and
+  more. At 1 cm nine of the store's 17 went by the side. ⚠ The whole way, not
+  only while the trunk's ramp runs: a straight way dips last, 2.3 to 2.8 s in,
+  the trunk up by then; asked at each moment, those nine went by the side as at
+  1 cm.
+- **The body is walked between two statues** (`_body_home`), the one it stands
+  in and the stand's: the same dips as a statue at each look, to the last digit,
+  over those 125, for an eighth of the computing. Its toes are read once, as it
+  sets off: the walked body's legs are the stand's, and off them a dip was 18 cm
+  wrong.
+- **As it was, to the bit:** with nothing of the posture off the stand, another
+  hand out, an arm going to its carry pose, or none of the arm ahead as it
+  stands (the stand waits for the arm then, #693). So is the answer to a plan's
+  question, whether an arm could come home from a reach it has not made
+  (`_returns`): the plan's posture is not the present one.
+- **What it changes:** beside the judge of the waist alone, the store's 17, all
+  straight now, and 5 of the 108 other ways on record: 4 straight, one by the
+  side (its straight way dips 47 cm on the body coming up, where the crouch it
+  stood in hid it).
+- **What it costs:** 0.22 s of computing as the arm sets off (median; 0.29 at
+  most), where the waist alone took 0.07 and the body held 0.02. With another
+  robot by, 0.24 to 0.27 s, and 0.11 to 0.13 each second a hand waits for its
+  way to clear, its two statues kept.
+
+**With another robot by**, the way judged on the body held still is worked out
+first, the other robot's body kept off (`_kept_off`). The pick made on the body
+going home takes its place only where it is itself clear of that robot: as the
+body stands, stood up, and all the way home (`_swept_clear`). Otherwise the
+first answer and its words stand. First built (the waist alone), that pick
+replaced the first answer: the side way beside a turning waist dips nothing, no
+way that dips deeper than the pick may be taken, and so where the side way met
+the other robot nothing was left. In 120 made-up cases, a robot 0.5 to 1.2 m
+off, an arm had a clear way home in 79 without the rule and in 44 with it. Those
+count that it happens, not how often. A pick both judges make is asked of the
+other robot once. Of two hands out together, the second home is judged again as
+it sets off, for the posture now goes with it: only the pick made on the body
+going home then takes the place of the way found clear before.
+
+**Flown.** The waist's part: three camera flights that had lost the plate so
+(kitchen 6, store 9, lobby 2, at the datasheet's depth error reading short) pass
+with it, with the depth floor's cure merged in, each the same flight up to that
+one judgment. The trunk's, on a fork of the store's flight, nine copies each a
+reading of the hand's sensor apart: a first form of it, begun where the legs are
+shown and with 1 cm for all, 0 of 9 fell, where the judge of the waist alone
+fell 8 of 9 on the same tree. ⚠ The frame was lost before in every one: it is a
+fall the rule saves, not the job.
 
 A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
-an arm went were read on a turning waist, how many went another way for it, and
-each that the turning waist picked otherwise, with whose way was gone (`by`:
-`turning`, or `held` where another robot stood in the pick). A question is never
-counted. A row with none has no such key.
+an arm went were read on the body going home, how many went another way for it,
+and each that it picked otherwise, with whose way was gone (`by`: `turning`, or
+`held` where another robot stood in the pick). A question is never counted. A
+row with none has no such key.
 
-**Its limits.** ⚠ A bowed or crouched trunk is still judged as it stands, though
-it rises beside the arm: not measured. The waist's command is not the waist:
-held back by something, the arm would come down over the work, and the way
-home's guards (its stall, its shove, its hold) are what is left. Two arms go
-home beside a turning waist and are judged on it held: one on its way to its
-carry pose, and the first home of two hands out together. What stands at the
-robot's side is judged by neither way. The sweep against another robot
-(`_swept_clear`) takes the arm to be on its command, where a reach's swing
-allows it 0.2 s of lag: of 482 made-up places of a robot, one fell short of its
-bar so, by under 0.5 mm. A way judged with the waist going home too is kept
-where the other hand is sent out before the arm sets off, so an arm can go home
-by the turning waist's pick beside a waist that holds still: read in the code,
-not seen to happen.
+**Its limits.** ⚠ What stands at the robot's side is judged by neither way: at
+the store straight is taken because it dips little, never because the cart was
+seen. The commands are not the body: held back by something, the arm would come
+down over the work, and the way home's guards (its stall, its shove, its hold)
+are what is left. Two arms go home beside a body going to the stand and are
+judged on it held: one on its way to its carry pose, and the first home of two
+hands out together. The sweep against another robot (`_swept_clear`) takes the
+arm to be on its command, where a reach's swing allows it 0.2 s of lag: of 482
+made-up places of a robot, one fell short of its bar so, by under 0.5 mm. A way
+judged with the posture going home too is kept where the other hand is sent out
+before the arm sets off, so an arm can go home by that pick beside a body that
+holds still: read in the code, not seen to happen.
 
 ## The floor read as a thing in the way (issue #837, lane C, C118-C122)
 
