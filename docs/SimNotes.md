@@ -19186,13 +19186,16 @@ ahead of the hand, stood 3 cm up, past the arm's reach. The pull asked a posture
 14 cm lower, bowed 46 deg and turned 120 deg at the waist, the hand came down on
 the counter, and the body went over backward 1.2 s later.
 
-- **Flown** on the camera robot, from 10 s before the lift. The pass from the
-  hall, draw 5, one extra sensor read at one of eight instants: 0 of 8 fell, where
-  7 of 8 had without the bound. In those seven it left out a bow of 46 deg, and
-  each hand still went up 2.2 cm or more and was kept; the eighth, in which it left
-  out nothing, is the flight without it. The pass from the pass, draw 32700, which
-  fell at 321.6 s: it left out a bow of 46 deg, the hand went up 0.9 cm, was kept
-  (a pull had raised the fork before), and the robot stood to the job's end.
+- **Flown** on the camera robot, this rule put into the tree of 523a0bd9, from 10 s
+  before the lift. The pass from the hall, draw 5, one extra sensor read at one of
+  eight instants: 0 of 8 fell, where 7 of 8 had without the bound. In those seven it
+  left out a bow of 46 deg, and each hand still went up 2.2 cm or more and was kept;
+  the eighth, in which it left out nothing, is the flight without it. The pass from
+  the pass, draw 32700, which fell at 321.6 s: it left out the bow of 46 deg that
+  flight had taken, at the same instant; the hand went up 0.9 cm, was kept (a pull
+  had raised the fork before), and the robot stood to the job's end. That is one
+  flight, undisturbed: disturbed as above, none of eight fell there without the bound
+  either.
 - **Where nothing is left out, the lift is the one it was.** Each posture is still
   tried in its old place, once; the first too far that reaches is noted and passed
   over, and only from there on are the others too far skipped. A whole flight with
