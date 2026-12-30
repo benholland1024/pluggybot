@@ -209,35 +209,40 @@ def test_a_wall_met_with_its_head_height_out_of_the_picture_counts_the_knees_min
   assert not _seen_past(pic, 2.0 * EYE[:2] - q, 2.0 * EYE[2] - OVER_Z).any()
 
 
-def test_a_bin_is_known_low_from_a_frame_that_had_its_head_height_in_the_picture_and_kept_so_from_further():
+@pytest.mark.parametrize("told", (NOISE_K, SHEET_K), ids=("part", "sheet"))
+def test_a_bin_is_known_low_from_a_frame_that_had_its_head_height_in_the_picture_and_kept_so_from_further(told):
   """A BIN SEEN FROM 0.6 M, ITS HEAD HEIGHT IN THE PICTURE AND NOTHING THERE,
   IS KNOWN LOW AND COUNTS SEVEN MINUTES (#837's second review); first seen from
   1.4 m, where that height lies above the picture, a minute -- and five after
   a nearer frame; known low, a farther frame that meets it again keeps it
   so, counting from that frame -- but not once a frame saw its floor free
   there, nor once the memory forgot it: met from afar, that is a first
-  meeting."""
+  meeting. At the data sheet's told noise too, where no floor lay as far past
+  the ray 8 cm over it as was asked (`_seen_past`'s `floor`)."""
   face = [(1.4, y) for y in (-0.15, 0.0, 0.15)]
   near, far = (0.8, 0.0, 0.0), POSE
+
+  def seen(pic):
+    return dataclasses.replace(pic, noise_k=told)
   assert not (_bin(0.6).points[:, 2] >= OVER_Z).any(), "premise: nothing at the head's height"
   # ...from 0.6 m
   mem = FloorMemory()
-  mem.fold(_bin(0.6), 0.0, near, POSE)
+  mem.fold(seen(_bin(0.6)), 0.0, near, POSE)
   at = mem.met & (np.abs(_cell_centres(mem.keys)[:, 0] - 1.4) < 0.45)
   assert at.sum() > 50 and np.array_equal(mem.low, at) and mem.counts(np.array(face), 0.0, POSE).all()
   for t, counts in ((KNEE_S + 140.0, True), (FLOOR_FREE_S + 1.0, False)):
     assert bool(mem.counts(np.array(face), t, POSE).all()) is counts, t
   # ...first from 1.4 m: a minute; then from 0.6 m, five
   mem = FloorMemory()
-  mem.fold(_bin(1.4), 0.0, far, POSE)
+  mem.fold(seen(_bin(1.4)), 0.0, far, POSE)
   assert mem.met.any() and not mem.low.any() and mem.counts(np.array(face), 0.0, POSE).all()
   assert not mem.counts(np.array(face), KNEE_S + 1.0, POSE).any()
-  mem.fold(_bin(0.6), 10.0, near, POSE)
+  mem.fold(seen(_bin(0.6)), 10.0, near, POSE)
   assert mem.counts(np.array(face), 10.0 + KNEE_S + 140.0, POSE).all()
   # ...known low from 0.6 m, then met again from 1.4 m
   mem = FloorMemory()
-  mem.fold(_bin(0.6), 0.0, near, POSE)
-  mem.fold(_bin(1.4), 100.0, far, POSE)
+  mem.fold(seen(_bin(0.6)), 0.0, near, POSE)
+  mem.fold(seen(_bin(1.4)), 100.0, far, POSE)
   k = _cell_keys(np.array(face))
   assert mem.t[np.isin(mem.keys, k)].tolist() == [100.0] * 3 and mem.low[np.isin(mem.keys, k)].all()
   assert mem.counts(np.array(face), 100.0 + KNEE_S + 140.0, POSE).all()
@@ -245,13 +250,13 @@ def test_a_bin_is_known_low_from_a_frame_that_had_its_head_height_in_the_picture
   # ...the bin taken away and brought back, or the memory forgotten between
   for between in ("free", "forgot"):
     mem = FloorMemory()
-    mem.fold(_bin(0.6), 0.0, near, POSE)
+    mem.fold(seen(_bin(0.6)), 0.0, near, POSE)
     if between == "free":
-      mem.fold(_picture(), 50.0, near, POSE)
+      mem.fold(seen(_picture()), 50.0, near, POSE)
       assert not mem.met[np.isin(mem.keys, k)].any(), "premise: its floor seen free"
     else:
       mem.forget()
-    mem.fold(_bin(1.4), 100.0, far, POSE)
+    mem.fold(seen(_bin(1.4)), 100.0, far, POSE)
     assert mem.counts(np.array(face), 100.0 + KNEE_S - 1.0, POSE).all(), between
     assert not mem.counts(np.array(face), 100.0 + KNEE_S + 1.0, POSE).any(), between
 
