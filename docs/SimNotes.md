@@ -18188,8 +18188,8 @@ route. So `doubt` keeps floor's floor and marks every cell the plan held
 solid that the map is left holding unseen; the plain plan and the doubting
 plan price a mark as an old wall until the D435 hits it (law) or the map
 holds floor there. What it gives up: the walk home that forgetting sends
-the true way by accident (each draw is expected to pay that slide once, as
-the slide lays the wall), and a door an old jamb's mark narrows is dearer,
+the true way by accident (flown, 20 of 30 second walks home went the long
+way: the next section), and a door an old jamb's mark narrows is dearer,
 never shut. The plan's search is bounded by the dearest cell no mark or
 keep-off prices (one mark had made the bound the whole lattice), and the
 marks' layer is worked out again round the marks a frame ends, afresh only
@@ -18209,7 +18209,72 @@ because two of the three walks its paired flight lost (entry 338) met a
 door shut by a second copy of its jamb, laid at 26-28 cm of belief error
 after a dock whose look, itself good to 1.5 cm, found the belief about 10
 cm off and moved nothing. Built behind the switch, `floor`
-the default, until its flight (log entry 325) is counted.
+the default.
+
+## A price on floor never seen while a mark stands (issue #837, lane C, C138's finding and C139's build)
+
+**What went wrong.** `doubt` (the section above) ended most of the walks
+that went wrong through a forgotten wall and made the walk home from the
+park worse. FLOWN, 30 pairs of three laps (`c112-doubt`), a walk long at 10
+m or more over the LIDAR robot's median: after a first dock the long walks
+to the storeroom and the shop went from 43 to 6; the long walks home went
+from 5, 9 and 6 of 30 by lap to 13, 20 and 6, and all walks home from
+10,192 s to 11,526. Between the park's gate and home stands the south wall
+of the house's plot, whose west end no walk had seen. The first plan nearly
+always runs through that wall, at either price; the robot walks up, sees it
+and plans again. With the forgotten walls dear, the cheap way on was the
+ground west of the house, never seen, at 2 a metre, against the way it
+knows, east along the pavement and in by the street door: it went right
+round the house.
+
+**The rule.** While a mark of `doubt`'s stands anywhere on the map, a metre
+of floor never seen costs the plain plan 4, not 2
+(`optimistic.UNKNOWN_MARKED_COST`, read in `Navigator._plan_costs`), under
+`doubt`'s own switch. With no mark every plan is priced as it was, to the
+bit: the LIDAR's robot, today's camera robot, and one under `doubt` until
+its first fix that forgets the walls. The price goes with the last mark,
+and with the map (a fix that drops it whole, a stand-up, a true death). A
+restart keeps both while the switch is on; turned off, the restart that
+turns it takes no mark from the save. It shuts nothing and opens nothing: it
+only ranks.
+
+**Who pays it.** Every plan of a walk, the plan that asks another robot off
+the way too (`_route_past`), and all that ranks by the plan's price: the
+nearest station, a find's viewpoints, the side of an address it goes to. An
+explore picks its next place without it (`plan_frontier`) and walks there
+by it. Two keep 2, as it was flown: a walk's length in metres (`ways_m`, so
+a find's patience), and the doubting plan, asked only where the plain plan
+finds no way (nobody has measured 4 there).
+
+**On paper** (the planner walked over the maps those flights saved; of 210
+walks home it finds 77 of the 80 that were flown long and calls 13 of the
+others long): 30 whole chains took 16,456 m against `doubt`'s 17,159, 4.1 %
+less, shorter in 22 and longer in 7; the 90 walks home were long 10, 3 and
+1 times by lap against 17, 20 and 6; the 770 other walks after a first dock
+took 18,377 m against 18,536, 49 long in both, 4 not arriving against 3. At
+3 it takes 3.2 % off, at 6 only 0.7 (walks to the park go the long way), and
+at 4 with no mark on the map too 0.9: before the first fix a robot must
+dare, and the first walk to the shop went long in 19 chains, not 12.
+
+**Flown, one walk at a time**, from the state its flight saved: the second
+walk home of draws 141 to 144, the first four that went long, took 38, 38,
+54 and 38 m against 70, 50, 53 and 68. The built code flew those four and
+the park walk below again, on the tree the rule was found on
+(`loop-cam-doubt2`) and on the head it was built on: the same walks both
+times, sample for sample. No falls.
+
+**What it costs.** An open way it has never seen is dared less: the walk to
+the park of draw 142 took 40 m by the way it knows, flown, against 25 by the
+short one, and in 2 of the 30 paper chains it did so on every lap, never
+learning the short one. In the park, on paper, it picks the mall's charger
+(50 m by a way it knows) over the house's (40 m) in 12 of 29 states. Where
+a door is shut on its map by mistake it looks round longer before it tries
+new floor. The marks seldom all go (they stood at 414 of 420 walks after a
+first dock), so from the first fix on the price is 4.
+
+**Not measured:** a whole flight with it; falls and touches; an explore or a
+find with marks on the map; the pair. It is off with `doubt`, whose switch
+is `HumanoidMission.fix_keeps` (default `floor`).
 
 ## The D435 at its datasheet's error (issue #837, lane B, B52)
 

@@ -375,6 +375,13 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   plan search the whole lattice. ⚠ The marks' layer is worked out again
   round the marks that ended, afresh only where one is new (`_layer_of`; a
   test holds it equal to a fresh one): afresh, a plan paid 16-17 ms more.
+  ⚠ While a mark stands anywhere, that pricing counts a metre of floor never
+  seen `optimistic.UNKNOWN_MARKED_COST` (4), not `UNKNOWN_COST` (2), read
+  off the marks at each plan (never off the switch, nor the plan before),
+  `ways_m` and the doubting plan keeping 2: at 2 the walk home from the
+  park went round the whole house over ground never seen; at 6, on paper,
+  the walks to the park go the long way (SimNotes, "A price on floor never
+  seen while a mark stands").
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a
