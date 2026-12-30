@@ -250,7 +250,7 @@ class _Homing:
     self.pace = 1.0
     #: ...nor a trunk something holds down (`reach.TRUNK_HELD_RAD`)
     self.trunk_held = False
-    #: ...and its ways home beside a turning waist, which a get-up carries over
+    #: ...and its ways home beside a body going to the stand, which a get-up carries over
     self.homes_turned = {}
 
   def carried(self, side) -> bool:

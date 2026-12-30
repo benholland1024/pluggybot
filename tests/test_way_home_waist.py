@@ -1,21 +1,25 @@
-"""A way home judged with the waist turning home (docs/SimNotes.md, "A way home
-judged with the waist turning home"; `humanoid.reach.Reach._turning_home`), on
-joints a flight recorded: the judge called, nothing flown.
+"""A way home judged on the posture going home beside it (docs/SimNotes.md, "A
+way home judged on the posture going home beside it";
+`humanoid.reach.Reach._turning_home`), on joints two flights recorded: the judge
+called, nothing flown.
 
-  1. the waist turned and going home beside the arm: each way is read as the
-     body will be, and the side way is taken where held still the two tied, by
-     either arm;
-  2. with the waist home, another hand still out, or an arm going to its carry
-     pose, the way is the one judged on the waist as it stands;
-  3. the waist is read where its own command will be, tick for tick;
-  4. with another robot by, the turning waist's pick is taken only where it
-     keeps off that robot all along the turn, else the way the waist held still
-     gave, and its words: never a refusal or a wait that was not there before;
-  5. what it changed is marked for a flight's row as the arm goes, and decides
+  1. the body off the stand and going home beside the arm -- its waist turned, its
+     trunk bowed or crouched: each way is read as the body will be, and taken so
+     where held still it read the other way, by either arm;
+  2. with nothing of it off the stand (its trim alone is nothing), another hand
+     still out, or an arm going to its carry pose, the way is the one judged on
+     the body as it stands, to the bit;
+  3. the height, the bow and the waist are read where their own commands will be,
+     and the body between two statues where a statue at each look would be;
+  4. straight may dip 7 cm where the trunk comes up beside it, else 1 cm;
+  5. with another robot by, the pick is taken only where it keeps off that robot
+     all the way home, else the way the body held still gave, and its words: never
+     a refusal or a wait that was not there before;
+  6. what it changed is marked for a flight's row as the arm goes, and decides
      nothing.
 
 Not pinned: `not out` in `_judged`. A way out never ends at the rest, so
-`_waist_goes_too` says no to it with or without."""
+`_posture_goes_too` says no to it with or without."""
 
 from pathlib import Path
 from types import SimpleNamespace as NS
@@ -51,20 +55,56 @@ def _mirrored(q):
           for n in hm.JOINT_NAMES]
 
 
-def _over_the_tray(r, side):
+#: Bodies as flights recorded them, each about to send its left arm home: its
+#: joints, gravity as its trunk reads it, its plan's height and pitch, what its
+#: legs were shown, and the trim on that.
+RECORDED = {
+  "tray": (JOINTS, GRAVITY, (0.0, 0.0), (0.0, 0.0), (0.0, 0.0)),
+  # placing on the store's back shelf from a cart at its left (shelf.store.50209 at
+  # 528.6 s): crouched, bowed, the waist 60 deg to the right. By its side from here
+  # the jaw went under the cart's top as the trunk came up, and the robot fell
+  "store": ((-2.0907, -0.0664, -0.0211, 1.6292, -0.4883, 0.0184,
+             -2.0569, 0.0480, -0.0215, 1.6491, -0.5405, -0.0242, -1.0492,
+             -2.6712, 0.0901, 1.3465, 2.0531, -1.55, -0.7007, 0.0, -0.1, 0.0, 0.3, 0.0, 0.0),
+            (0.81227, 0.01225, -0.58316), (-0.25, 0.95), (-0.25, 1.0237), (-0.0209, 0.0738)),
+  # crouched and bowed, its waist home (far.station.50208 at 495.5 s)
+  "far": ((-1.8864, -0.0321, -0.0283, 1.6368, -0.5412, 0.0066,
+           -1.8787, 0.0630, 0.0225, 1.6227, -0.5370, 0.0089, 0.0,
+           -0.3746, 0.0679, -0.0026, 1.8644, 0.1451, 1.5350, 0.0, -0.1, 0.0, 0.3, 0.0, 0.0),
+          (0.71188, 0.01768, -0.70208), (-0.22, 0.8), (-0.2285, 0.8401), (-0.0085, 0.0401)),
+  # as bowed, the arm over the top (shelf.station.50200 at 579.7 s)
+  "over": ((-1.8177, 0.0099, -0.0104, 1.6622, -0.6429, -0.0239,
+            -1.9009, 0.0986, 0.0366, 1.6164, -0.5123, -0.0186, 0.2618,
+            -1.5532, 2.7667, -0.1730, 2.0500, 0.1394, -1.7665, 0.0, -0.1, 0.0, 0.3, 0.0, 0.0),
+           (0.71692, -0.00901, -0.69710), (-0.22, 0.8), (-0.2237, 0.8168), (-0.0037, 0.0168)),
+}
+
+
+def _put(r, name, side="left"):
   """The body as recorded, its left hand out -- or, `side` the right, mirrored."""
-  q, down = (JOINTS, GRAVITY) if side == "left" else (_mirrored(JOINTS), GRAVITY * (1, -1, 1))
-  r.self_model.pose(np.array(q), down)
-  r.waist_cmd = np.array([q[12]])
+  q, down, plan, shown, trim = RECORDED[name]
+  if side == "right":
+    q, down = _mirrored(q), np.array(down) * (1, -1, 1)
+  r.self_model.pose(np.array(q), np.array(down))
+  r.waist_cmd, r.posture, r.trim = np.array([q[12]]), np.array([*plan, q[12]]), np.array(trim)
+  r.stand.posture = np.array(shown)
+  r.stand.ask(*(r.posture[:2] + r.trim))
   for s in hm.SIDES:
     r.q_cmd[s] = r.self_model.q[r.self_model.arm[s]].copy()
     r.phase[s] = "retreat" if s == side else "rest"
 
 
+def _stood(r, height=0.0, pitch=0.0):
+  """The body's posture `height` and `pitch` off the stand, as its legs are shown it."""
+  r.posture[:2] = height, pitch
+  r.stand.posture = np.array([height, pitch]) + r.trim
+  r.stand.ask(*r.stand.posture)
+
+
 @pytest.fixture
 def body():
   b = body_for(*_floor())
-  _over_the_tray(b.mission.reach, "left")
+  _put(b.mission.reach, "tray")
   yield b
   b.close()
 
@@ -83,7 +123,7 @@ def _same(a, b):
 @pytest.mark.parametrize("side", hm.SIDES)
 def test_an_arm_goes_home_by_its_side_where_the_turning_waist_makes_room(body, side):
   r = body.mission.reach
-  _over_the_tray(r, side)
+  _put(r, "tray", side)
   q0, rest = r.q_cmd[side].copy(), r.rest[side]
   aside = rc._aside(side, q0, rest, False)
   way, dips = _held_still(r, rest, side)
@@ -98,24 +138,86 @@ def test_an_arm_goes_home_by_its_side_where_the_turning_waist_makes_room(body, s
   assert said["still"] == [round(dips([rest]), 3), round(dips(aside), 3)]
 
 
-@pytest.mark.parametrize("why", ["waist home", "other hand out", "to its carry pose"])
-def test_else_the_way_is_judged_on_the_waist_as_it_stands(body, why):
+@pytest.mark.parametrize("side", hm.SIDES)
+@pytest.mark.parametrize("name, was", [("store", "straight"), ("far", "side")])
+def test_an_arm_goes_straight_home_where_the_trunk_comes_up_with_it(body, name, was, side):
+  """...a dip it makes only in a body bowed for good. Read with the waist alone
+  going home, the store's went by the side, and the robot fell."""
   r = body.mission.reach
+  _put(r, name, side)
+  rest = r.rest[side]
+  way, dips = _held_still(r, rest, side)
+  assert dips([rest]) > 0.25 and (len(way) > 1) == (was == "side"), "the premise"
+  assert _same(r.way_home(side), [rest])
+  said = r.turned[side]
+  assert (said["was"], said["took"], said["turning"]) == (was, "straight", [0.0, 0.0])
+
+
+@pytest.mark.parametrize("side", hm.SIDES)
+def test_and_by_its_side_where_straight_dips_under_a_risen_trunk_too(body, side):
+  r = body.mission.reach
+  _put(r, "over", side)
+  assert _same(r.way_home(side), rc._aside(side, r.q_cmd[side], r.rest[side], False))
+  assert r.turned[side]["turning"] == pytest.approx([0.456, 0.0], abs=0.003)
+
+
+@pytest.mark.parametrize("name", ["tray", "store", "far"])
+@pytest.mark.parametrize("why", ["at the stand", "other hand out", "to its carry pose"])
+def test_else_the_way_is_judged_on_the_body_as_it_stands(body, monkeypatch, name, why):
+  r = body.mission.reach
+  _put(r, name)
   q1 = r.rest["left"]
-  if why == "waist home":
-    q = np.array(JOINTS)
-    q[12] = 0.0
-    r.self_model.pose(q, GRAVITY)
+  if why == "at the stand":
     r.waist_cmd[:] = 0.0
+    _stood(r)
   elif why == "other hand out":
     r.phase["right"] = "move"       # ...the stand, its waist too, waits for it
   else:
     r.carry_q["left"] = q1 = r.carry_pose("left")
   way = _held_still(r, q1)[0]
+  monkeypatch.setattr(r, "_dips_turning", lambda *a: pytest.fail("read on the body going home"))
   assert _same(r.way_home("left"), way)
   assert r.turned["left"] is None
   r._go_home("left")
   assert body.homes_turned == {}
+
+
+def test_with_none_of_the_arm_ahead_the_stand_waits_for_it_and_the_way_is_as_it_stands(body, monkeypatch):
+  """...which `_go_home` asks of the body as it stands, never of a statue."""
+  r = body.mission.reach
+  _put(r, "far")
+  way = _held_still(r, r.rest["left"])[0]
+  monkeypatch.setattr(r, "_dips_turning", lambda *a: pytest.fail("read on the body going home"))
+  asked, q0 = [], r.q_cmd["left"].copy()
+  monkeypatch.setattr(r, "_ahead", lambda side, q=None: asked.append((side, q)))
+  assert _same(r.way_home("left"), way) and r.turned["left"] is None
+  assert [s for s, _ in asked] == ["left"] and np.array_equal(asked[0][1], q0)
+
+
+def test_an_arm_is_ahead_or_not_where_it_is_asked_of(body):
+  """`_ahead` of the arm it is given, else of the one commanded."""
+  r = body.mission.reach
+  _put(r, "store")
+  out = r.q_cmd["left"].copy()
+  assert r._ahead("left") and not r._ahead("left", r.rest["left"])
+  r.q_cmd["left"] = r.rest["left"].copy()
+  assert r._ahead("left", out) and not r._ahead("left")
+
+
+@pytest.mark.parametrize("trim, shown, off", [
+  # ...at the stand its trim is no posture, nor what a crouch left on it, which no
+  # stand can ask
+  ((-0.02, 0.07), (-0.02, 0.07), (0.0, 0.0)), ((0.02, 0.0), (0.0, 0.0), (0.0, 0.0)),
+  ((-0.02, 0.07), (-0.024, 0.085), (0.0, 0.0)),
+  # ...off it, where the body stands: each of the two alone, and both
+  ((-0.02, 0.07), (-0.12, 0.07), (-0.1, 0.0)), ((-0.02, 0.07), (-0.02, 0.37), (0.0, 0.3)),
+  ((0.02, 0.0), (-0.08, 0.0), (-0.1, 0.0)), ((-0.02, 0.07), (-0.25, 0.97), (-0.23, 0.9))])
+def test_the_body_stands_where_its_legs_are_shown_less_the_trim(body, trim, shown, off):
+  r = body.mission.reach
+  r.trim, r.stand.posture = np.array(trim), np.array(shown)
+  assert r._off_stand() == pytest.approx(off, abs=1e-9)
+  r.waist_cmd[:] = 0.0
+  assert r._posture_goes_too("left", r.rest["left"]) == any(off)
 
 
 @pytest.mark.parametrize("phase", ["rest", "held", "home"])
@@ -125,32 +227,45 @@ def test_another_hand_at_ease_or_going_home_holds_no_waist(body, phase):
   assert len(r.way_home("left")) > 1
 
 
-def test_the_waist_is_read_where_its_own_command_will_be(body, monkeypatch):
+def test_the_posture_is_read_where_its_own_commands_will_be(body):
+  """The height and the pitch the legs are shown, less the trim, and the waist's
+  command, each look's against the stand's own ramp and the waist's, run."""
   r = body.mission.reach
+  _put(r, "store")
   r.waist_speed = np.array([0.1])          # ...caught still turning
-  joint = r.self_model.qadr[r.self_model.waist][0]
-  read, real = [], rc.front
+  read = [b for b, _ in r._beside(r.q_cmd["left"].copy(), [r.rest["left"]])]
+  tick, dt = r.every * r.m.opt.timestep, r.m.opt.timestep
+  r.hold_posture(0.0, 0.0)
+  ramp = [(*(r.stand.posture - r.trim), float(r.waist_cmd[0]))]
+  for k in range(1, round(4.0 / dt) + 1):
+    r.stand.step()
+    if k % r.every == 0:
+      r._turn_waist(tick, np.zeros(1))
+    if k % round(rc.SWING_DT / dt) == 0:
+      ramp.append((*(r.stand.posture - r.trim), float(r.waist_cmd[0])))
+  n = min(len(read) - 1, len(ramp))
+  assert n > 40 and read[-1] == (0.0, 0.0, 0.0)
+  step = r.stand.policy.period             # ...the legs are shown it a policy step at a time
+  for k in range(3):
+    ours, theirs = ([b[k] for b in w[:n]] for w in (read, ramp))
+    assert ours == pytest.approx(theirs, abs=(0.15 * step, 0.6 * step, 0.0)[k] + 1e-9)
+    assert len(set(ours)) > 20
 
-  def front(sm, side, rest):
-    read.append(float(sm.d.qpos[joint]))
-    return real(sm, side, rest)
-  sm = r._planner_model()
-  r._pose_planner(sm, None)
-  monkeypatch.setattr(rc, "front", front)
-  dips = r._dips_turning(sm, "left", r.q_cmd["left"].copy())
-  assert read == [float(r.waist_cmd[0])], "the arm's lowest now, on the waist as it is now"
-  read.clear()
-  dips([r.rest["left"]])
-  tick = r.every * r.m.opt.timestep
-  r.posture = np.zeros(3)
-  ramp = [float(r.waist_cmd[0])]
-  while r.waist_cmd.any():
-    r._turn_waist(tick, np.zeros(1))
-    ramp.append(float(r.waist_cmd[0]))
-  per = round(rc.SWING_DT / tick)
-  n = (len(ramp) - 1) // per
-  assert n > 10 and read[:n + 1] == pytest.approx(ramp[::per][:n + 1], abs=1e-9)
-  assert read[-1] == 0.0
+
+def test_the_body_between_two_statues_stands_as_a_statue_at_each_look_does(body):
+  """...at the arm's height, which is what a dip is; ahead it is 2 cm off, midway."""
+  r = body.mission.reach
+  _put(r, "store")
+  sm, statues, walked = r._planner_model(), [], []
+  looks = r._beside(r.q_cmd["left"].copy(), [r.rest["left"]])[4:40:8]
+  at = r._body_home(sm)
+  for pose, out in ((lambda b: at(*b), walked), (lambda b: r._pose_planner(sm, b), statues)):
+    for b, q in looks:
+      pose(b)
+      sm._set_arm("left", q)
+      out.append(rc.outline(sm, "left"))
+  off = np.abs(np.array(walked) - statues).max(axis=(0, 1))
+  assert off[1] < 0.001 and 0.01 < off[0] < 0.03
 
 
 @pytest.mark.parametrize("straight, side, taken", [
@@ -161,12 +276,30 @@ def test_straight_unless_it_dips_and_the_side_way_dips_less(body, monkeypatch, s
   assert len(r.way_home("left")) == taken
 
 
+@pytest.mark.parametrize("height, pitch, waist, most", [
+  (0.0, 0.0, -1.0, 0.01), (-0.05, 0.0, 0.0, 0.07), (0.0, 0.1, 0.0, 0.07), (-0.2, 0.9, -1.0, 0.07),
+  # ...leaning back, the trunk comes down as it goes
+  (0.0, -0.05, 0.0, 0.01)])
+def test_straight_may_dip_further_where_the_trunk_comes_up_beside_it(body, monkeypatch, height, pitch,
+                                                                    waist, most):
+  r = body.mission.reach
+  r.waist_cmd = np.array([waist])
+  _stood(r, height, pitch)
+  for dip, taken in ((most - 0.001, 1), (most + 0.001, 4)):
+    monkeypatch.setattr(r, "_dips_turning", lambda *a, dip=dip: lambda way: dip if len(way) == 1 else 0.0)
+    assert len(r.way_home("left")) == taken
+  assert (rc.HOME_DIP_M, rc.HOME_RISE_DIP_M) == (0.01, 0.07)
+
+
 #: Another robot, stance frame: far off; in the side way alone, straight clear;
 #: in the arc the side way sweeps as the waist turns, clear of it at both ends;
 #: in every way; in every way held still, clear of the turning waist's; in
 #: the side way at an end of the turn, clear of it all along the turn.
 FAR, IN_SIDE, IN_ARC, IN_ALL, IN_HELD, AT_END = (
   (3.0, 3.0), (-0.2, 0.7), (0.5, 0.9), (0.3, 0.5), (0.5, -0.2), (0.5, 0.1))
+#: ...and in what the side way sweeps as the "far" body's trunk comes up, clear of
+#: it at both ends.
+IN_RISE = (0.6, 0.1)
 
 
 def _without(r, refuse):
@@ -215,13 +348,27 @@ def test_a_robot_only_the_turn_sweeps_through_is_seen_there_alone(body):
   assert r._swept_clear(sm, "left", q0, aside)
 
 
+def test_a_robot_only_the_rising_arm_sweeps_through_is_seen_there_alone(body):
+  """...the waist home: it is the trunk that takes the arm there."""
+  r = body.mission.reach
+  _put(r, "far")
+  r.keep_out = [IN_RISE]
+  q0, rest = r.q_cmd["left"].copy(), r.rest["left"].copy()
+  aside, sm = rc._aside("left", q0, rest, False), r._planner_model()
+  assert _same(r._kept_off(sm, "left", q0, rest, False, aside, lambda w: 0.0, (None, (0.0, 0.0, 0.0)),
+                           True, lambda w: False), aside), "clear as it stands and stood up"
+  assert not r._swept_clear(sm, "left", q0, aside)
+  r.keep_out = [FAR]
+  assert r._swept_clear(sm, "left", q0, aside)
+
+
 def test_an_arm_begun_near_another_robot_has_only_to_go_no_nearer(body, monkeypatch):
   r = body.mission.reach
   r.keep_out = [FAR]
   for rooms, clear in (([0.02, 0.02, 0.4], True), ([0.02, 0.01, 0.4], False),
                        ([0.4, 0.05, 0.4], True), ([0.4, 0.04, 0.4], False)):
     left = iter(rooms)
-    monkeypatch.setattr(r, "_beside", lambda q0, ways: [(0.0, q0)] * 3)
+    monkeypatch.setattr(r, "_beside", lambda q0, ways: [((0.0, 0.0, 0.0), q0)] * 3)
     monkeypatch.setattr(rc, "room", lambda *a: next(left))
     assert r._swept_clear(r._planner_model(), "left", r.q_cmd["left"], []) == clear
 
@@ -236,20 +383,19 @@ def test_the_second_ask_is_of_the_pick_alone(body, monkeypatch):
   assert _same(got[0], [r.rest["left"]]) and got[1:] == [None]
 
 
-def test_the_turning_waist_is_read_on_the_robot_as_it_stands(body, monkeypatch):
+def test_the_body_going_home_is_read_from_where_it_stands(body, monkeypatch):
   """...whatever posture the ask before it left the planner's model in."""
   r = body.mission.reach
   r.keep_out = [FAR]
-  read, real = [], r._dips_turning
-  monkeypatch.setattr(r, "_dips_turning", lambda sm, *a: (read.append(sm.d.qpos.copy()), real(sm, *a))[1])
-  r.way_home("left")
-  assert np.array_equal(read[0], r.self_model.d.qpos)
   rooms, room, sm = [], rc.room, r._planner_model()
   monkeypatch.setattr(rc, "room", lambda *a: (rooms.append(room(*a)), rooms[-1])[1])
+  read, q0, rest = [], r.q_cmd["left"].copy(), r.rest["left"]
   for posture in (None, (0.0, 0.0, 0.0)):
     r._pose_planner(sm, posture)
-    r._swept_clear(sm, "left", r.q_cmd["left"], [r.rest["left"]])
-  assert rooms[:len(rooms) // 2] == rooms[len(rooms) // 2:]
+    r._swept_clear(sm, "left", q0, [rest])
+    r._pose_planner(sm, posture)
+    read.append(r._dips_turning(sm, "left", q0)([rest]))
+  assert rooms[:len(rooms) // 2] == rooms[len(rooms) // 2:] and read[0] == read[1]
 
 
 def _nearly_home(r):
@@ -331,6 +477,18 @@ def test_the_second_of_two_hands_home_is_judged_again_with_the_waist_it_takes(bo
   r.phase["right"] = "home"
   assert _same(_gone(r), aside)
   assert body.homes_turned["changed"] == 1
+
+
+def test_the_second_of_two_hands_home_is_judged_again_with_the_trunk_it_takes_up(body):
+  r = body.mission.reach
+  _put(r, "far")
+  r.keep_out, r.phase["right"] = [FAR], "move"
+  aside = rc._aside("left", r.q_cmd["left"], r.rest["left"], False)
+  assert r.home_clear("left") and _same(r.judged_home["left"][1], aside), "the premise"
+  r.phase["right"] = "home"
+  assert _same(_gone(r), [r.rest["left"]])
+  said = body.homes_turned
+  assert [(w["was"], w["took"], w["by"]) for w in said["ways"]] == [("side", "straight", "turning")]
 
 
 def test_judged_again_and_none_clear_the_way_found_clear_is_gone(body, monkeypatch):

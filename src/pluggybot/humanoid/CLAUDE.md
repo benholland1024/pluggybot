@@ -221,24 +221,29 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   charge's: no wait frees it) takes the way that comes least near
   (`Reach.reach(verb=)`): straight, the wake's door runs drove the gripper into
   the torso at 36-165 N. ⚠ Never from a hand at rest.
-- ⚠ Judged as it stands, flown as it stands (#693, `Reach._go_home`, `_ahead`;
-  "The way home flown in the posture it was judged in"), BUT THE WAIST: turned
-  and going home beside the arm, no other hand out, the ways to its rest are
-  read on it as it turns, on the commands' clocks (`Reach._turning_home`; "A way
-  home judged with the waist turning home": read held still at 60 deg, straight
-  tied the side way and dragged the plate just set down). ⚠ With another robot
-  by, that pick only where it keeps off it all along the turn, else the way and
-  the words of the waist held still: it never refuses or waits where that went.
-  ⚠ Never a plan's question (`_returns`). A bow or a crouch is still read as it
-  stands, a limit not measured. The row's `homesTurned` counts the ways home
-  gone that were read so (`_go_home`, never a question), and tells each the
-  turning waist picked otherwise, taken or not. Off the stand, an arm
-  with none of it ahead of the front (judged straight, unchecked) has the stand
-  once its command is home, before its drivers read it; one with some ahead has
-  it as it sets off (held, the check lost 3 doors and 23 tables of 32). A
-  withdraw and a walk's hand-over wait for the trunk still in the stand
-  (`_posture_held`, `STAND_BACK_S` at most), a withdraw's word the arm's as it
-  came home.
+- ⚠ Judged on the posture that goes home beside it, flown so (#693,
+  `Reach._go_home`, `_ahead`, `_turning_home`; "The way home flown in the
+  posture it was judged in", "A way home judged on the posture going home beside
+  it"): with the body off the stand (`_off_stand`: its height and its bow as its
+  legs are shown them, less the trim; or its waist turned) and no other hand
+  out, the ways to its rest are read on the body as it goes to the stand, on the
+  commands' clocks. Read held still, a waist at 60 deg tied straight with the
+  side way, and straight dragged the plate just set down; a trunk bowed 46-54
+  deg sent the arm by its side, under a cart's top, and the body coming up went
+  over its toes (15 of 17). ⚠ Straight may dip 7 cm (`HOME_RISE_DIP_M`) the
+  whole way where the height or the bow is off the stand as the arm sets off,
+  else `HOME_DIP_M`'s 1 cm: at 1 cm nine of those 17 still went by the side. ⚠
+  With another robot by, that pick only where it keeps off it all the way home,
+  else the way and the words of the body held still: it never refuses or waits
+  where that went. ⚠ Never a plan's question (`_returns`). The row's
+  `homesTurned` counts the ways home gone that were read so (`_go_home`, never a
+  question), and tells each picked otherwise than on the body held still, taken
+  or not. Off the stand, an arm with none of it ahead of the front (judged
+  straight, unchecked) has the stand once its command is home, before its
+  drivers read it; one with some ahead has it as it sets off (held, the check
+  lost 3 doors and 23 tables of 32). A withdraw and a walk's hand-over wait for
+  the trunk still in the stand (`_posture_held`, `STAND_BACK_S` at most), a
+  withdraw's word the arm's as it came home.
 - ⚠ A way home is over by its drivers, never its command (#693, `Reach.HELD_S`,
   `_homed`, `held`; "A way home something holds"): read off its rest `HELD_S`
   (0.5 s) with its rest commanded, it is raised `LIFT_M` (5 cm) and sent home
