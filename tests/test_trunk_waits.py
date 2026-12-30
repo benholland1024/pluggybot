@@ -378,6 +378,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=waits,
             toe_stops=[], face_turns=[])
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
+  body.hand_eased = {}
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solutions, "job_routine", lambda *a: iter(()))
   assert solve.hand_job("drawer", "station", None, noise="t")["trunkWaited"] == want

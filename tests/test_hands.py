@@ -594,6 +594,8 @@ def _bare_reach():
   # ...nor a hand a push stopped, nor a move begun from one (#821)
   r.push_stopped, r.from_push = {s: False for s in hm.SIDES}, {s: False for s in hm.SIDES}
   r._drag = {s: 0.0 for s in hm.SIDES}
+  # ...nor one caught on its way out from rest, nor a way home it went for that
+  r.lineless, r.hand_eased = {s: False for s in hm.SIDES}, {}
   # ...nor one a procedure sent and that ended far from its place
   r.far_for, r._far_run = {s: None for s in hm.SIDES}, {s: (0, 0, 0, 0.0) for s in hm.SIDES}
   r.slack = {s: True for s in hm.SIDES}

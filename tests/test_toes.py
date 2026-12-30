@@ -414,6 +414,7 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
               "by": "carried", "s": 1.4, "m": 0.19, "hand": "right", "joint": "elbow",
               "rad": 0.06}}])
   monkeypatch.setattr(hc, "facts", dict)
+  body.hand_eased = {}
   monkeypatch.setattr(hc, "compiled", lambda job, k: None)
   monkeypatch.setattr(hc.ep, "procedure_skill", lambda *a: lambda body: iter(()))
   monkeypatch.setattr(hc.at, "attempt", attempt)

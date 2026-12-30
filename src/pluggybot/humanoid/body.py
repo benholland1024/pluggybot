@@ -504,6 +504,7 @@ class HumanoidBody(Body):
 
   falls = property(lambda self: self.mission.falls)
   draw_ins = property(lambda self: self.mission.draw_ins)
+  hand_eased = property(lambda self: self.mission.hand_eased)
   trunk_waits = property(lambda self: self.mission.trunk_waits)
   toe_stops = property(lambda self: self.mission.toe_stops)
   face_turns = property(lambda self: self.mission.face_turns)

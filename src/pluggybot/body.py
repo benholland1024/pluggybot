@@ -998,6 +998,12 @@ class Body(abc.ABC):
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
   #: Evidence for the log alone (`HubLifecycle._draw_in_step`).
   draw_ins: list
+  #: Where a rule of its body's spared what a hand had met or holds, by kind
+  #: (`humanoid.reach.Reach.hand_eased`), {} where none acted: `home`, each way
+  #: home a hand caught on its way out went from where it was, never 8 cm back
+  #: along its fingers first, as [sim s, side]. A record, for rows
+  #: (`handEased`): no robot is told it.
+  hand_eased: dict
   #: Every time its posture stood still for a trunk something held down as it
   #: came up (`humanoid.reach.TRUNK_HELD_RAD`), in the order they came: each
   #: {t, s: how long, rise: how long so far in that rise, s}. Evidence for the
@@ -1128,6 +1134,7 @@ class StubBody(Body):
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)
   draw_ins = ()
+  hand_eased = property(lambda self: {})
   #: (nor a trunk to hold down)
   trunk_waits = ()
   #: (nor a hand to stop)

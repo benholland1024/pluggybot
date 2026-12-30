@@ -16434,6 +16434,41 @@ and sent home again, its raise never held so. Every other way out and
 back-out is as it was. The build reads each tick's own readings, a tick
 (0.01 s) ahead of the prototypes, which read the tick before.
 
+## A hand caught on its way out goes home from where it is
+
+**What happened.** A `reach` takes a hand out from rest in joint space to a
+point 8 cm short of its goal, and only then in along its fingers. At a chest the
+lid's side stopped the hand before that point, about 20 cm short: 55 times in 80
+flights of the robot's own programs, each time from rest (at 2da6f36d;
+`~/pluggybot-training/batches/d43-lid1`). A hand stopped so was given a goal and
+a command where it stood (`halt`), and the next `withdraw` or `step` took it for
+one that had come in along its fingers: it backed the hand 8 cm along them, into
+the lid's side and up. The lid rose 9 to 19 deg and fell shut at 2.2 to 3.9
+rad/s, where the job allows 1.0: after 12 of the 16 such ways home that a `step`
+began and 3 of the 20 that a `withdraw` did (the other 19 hands had been carried
+on by another call first, and lifted none). Ten of the 80 flights were lost by
+this alone.
+
+**What is true now** (`Reach.lineless`, `retreat`, `_home_from`;
+`tests/test_caught_hand.py`). An empty hand sent out from rest by a `reach` is
+marked until its line in begins. Stopped before that, by a catch or by a stop
+condition, it goes home from where its joints are, as one still on its way
+always did. The way home that is judged against another robot before the hand
+lets go starts from there too, or the way judged would not be the way flown. The
+mark outlives a second reach from there, a refused call, a shut's `ease` and a
+restart. Every other call that sends the arm takes it (`_sent`), and so does the
+gripper once it holds something: a hand that holds comes out as it always did.
+A flight's row tells each such way home (`handEased`); no robot reads it.
+
+⚠ From rest only. A hand already out, sent on and stopped on its way, still
+backs out along its fingers. ⚠ And a grip that closed beside a knob presses on
+it as it opens, and its line out can still lift the lid: that is another fault.
+
+**Where else it acts.** Hardly anywhere in our own programs' hand jobs. Of over
+24,000 reaches on both robots about 70 were stopped on their way out, none of
+them at a drawer or a door, and only one of those from rest was sent home next
+(the chest from the hall at draw 50005, on the LIDAR robot).
+
 ## Depth from the cameras alone, scored (issue #816)
 
 Stage 1 asked whether a learned depth model reading the cameras the robot
