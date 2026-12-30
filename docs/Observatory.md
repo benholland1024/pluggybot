@@ -10,6 +10,34 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### An arm on its stop is solved again with the stopped joint left out (`loop-1228-solve`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `58cb0ab4…`). Which of the existing sentences a hand's move ends in can
+change: fewer "your left hand could reach no further that way from any posture
+you hold", more moves that arrive, and more "your left hand stopped … cm short
+of it".
+
+**The change** (`SelfModel.follow`, `Reach._follow`; SimNotes, "A joint on its
+stop, left out of the arm's solve"). A hand that is out was sent the wrong way
+wherever a joint of its arm stood on its stop: asked 2 cm to the side, one went 8
+and threw the cup it held. The arm is now solved again with the stopped joint
+left out, no joint turned more than 0.05 rad in a tick, and it stays as it is
+where that brings the hand no nearer. The planner's solves are as they were: the
+same arm asked for the same place takes the same posture, or is refused, as
+before.
+
+**How it is read**: a thing that comes down out of a hand, or from between open
+jaws, during a `move_hand`, a `pull` or a `reach` that waits for its body should
+become rarer. ⚠ Count the endings of a move together (arrived, could reach no
+further, stopped short): a move that ended "could reach no further" on a false
+miss after 0.15 s now arrives, or ends "stopped short" after 1 s, so either
+sentence's count alone moves with no hand doing better or worse. A hand that a
+push stopped is held where it is more often (#750). The live words do not say
+where the rule acted (only a flown job's row does, `solvesAgain`). The geometry
+and the maps do not move; the solver's extra time is small here (20 us a solve
+where nothing is done again) and not timed on the box.
+
 ### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt or hello changes (the prompt
