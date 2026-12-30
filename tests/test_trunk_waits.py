@@ -139,7 +139,7 @@ def test_a_flown_bodys_waits_reach_its_rows(monkeypatch):
   """Wired at boot and again after a stand-up, which builds its reach afresh."""
   from types import SimpleNamespace as NS
   from pluggybot.humanoid.mission import HumanoidMission
-  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[])
+  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], press_stops=[])
   HumanoidMission._wire_draw(m)
   m.reach.on_trunk_held({"t": 1.0, "s": 0.02, "rise": 0.02})
   assert trunk_waited(m.trunk_waits) == {"times": 1, "s": 0.02, "rise": 0.02, "at": [[1.0, 0.02]]}
@@ -358,7 +358,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
                                                      "at": [[1.0, 0.5]]}
 
   def attempt(task, flown, *_, **__):
-    for _ in flown(NS(trunk_waits=waits, toe_stops=[], face_turns=[])):
+    for _ in flown(NS(trunk_waits=waits, toe_stops=[], press_stops=[], face_turns=[])):
       pass
     return {}
   monkeypatch.setattr(hc, "facts", dict)
@@ -376,7 +376,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
     return run
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=waits,
-            toe_stops=[], face_turns=[])
+            toe_stops=[], press_stops=[], face_turns=[])
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solutions, "job_routine", lambda *a: iter(()))

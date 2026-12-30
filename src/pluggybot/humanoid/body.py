@@ -507,6 +507,7 @@ class HumanoidBody(Body):
   trunk_waits = property(lambda self: self.mission.trunk_waits)
   toe_stops = property(lambda self: self.mission.toe_stops)
   face_turns = property(lambda self: self.mission.face_turns)
+  press_stops = property(lambda self: self.mission.press_stops)
 
   @property
   def _station(self) -> RackPose | None:
@@ -1185,7 +1186,8 @@ class HumanoidBody(Body):
     (#525) -- ⚠ and no deeper than leaves its head clear of what stands in
     front of it (#717, `bow_room`). Returns None where it bowed as asked,
     else how it was held: the bow `asked` and the one taken (`bow`, rad),
-    and how far in front of its head, upright, that thing stands (`m`)."""
+    how far in front of its head, upright, that thing stands (`m`), and
+    `pressed` where an arm the bow carried into something ended it."""
     yield from self.mission.to_stand_routine()
     if any(p != "rest" for p in self.reach.phase.values()):
       return None
@@ -1204,6 +1206,10 @@ class HumanoidBody(Body):
       yield from self.hold_routine(GRIP_READ_S)
       # ...less what its ramps stood still for a held trunk (`reach.TRUNK_HELD_S`)
       waited += GRIP_READ_S - max(0.0, self.reach._held_down - before)
+    if self.reach.press_ended is not None:
+      # ...ended where an arm pressed (`Reach._press_stops`): the bow it took
+      held = {**(held or {"asked": round(want, 4)}),
+              "bow": round(max(0.0, float(self.reach.posture[1])), 4), "pressed": True}
     return held
 
   def bow_room(self, down: float) -> tuple[float, float]:

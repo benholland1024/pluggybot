@@ -393,7 +393,7 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import hands_check as hc
   from pluggybot.humanoid.mission import HumanoidMission
-  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[])
+  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], press_stops=[])
   HumanoidMission._wire_draw(m)
   assert toes_stopped(m.toe_stops) == {}
   m.reach.on_toe_stop({"t": 1.0, "side": "left", "move": "pull", "room": 0.044, "out": 0.6})
@@ -410,7 +410,7 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
     return run
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
-            toe_stops=m.toe_stops, face_turns=[{"t": 2.0, "m": 0.2, "rad": 0.06, "ended": {
+            toe_stops=m.toe_stops, press_stops=[], face_turns=[{"t": 2.0, "m": 0.2, "rad": 0.06, "ended": {
               "by": "carried", "s": 1.4, "m": 0.19, "hand": "right", "joint": "elbow",
               "rad": 0.06}}])
   monkeypatch.setattr(hc, "facts", dict)

@@ -631,6 +631,9 @@ def _bare_reach():
   r._rest_push, r._draw_wait = {s: 0.0 for s in hm.SIDES}, {s: -1.0 for s in hm.SIDES}
   r.rested = {s: True for s in hm.SIDES}
   r.others_look, r.on_draw = None, None
+  # ...nor one the trunk carries into something, nor a posture ended for it
+  r._trunk_push, r.press_ended, r.posture_must = {s: 0.0 for s in hm.SIDES}, None, False
+  r.on_press_stop = None
   # ...nor a hand whose grip keeps the body in its posture (#719)
   r.kept_by = {s: None for s in hm.SIDES}
   # ...nor a way out refused for its own trunk (#722)

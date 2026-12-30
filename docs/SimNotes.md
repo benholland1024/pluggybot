@@ -17207,6 +17207,55 @@ on the camera robot):
 - ⚠ A hand pressed hard on furniture ends a turn that might have been made: 0.11
   rad says a hand is held, not that the body will fall.
 
+## The trunk stops for a pressed arm
+
+Clearing the table from the hall (`solve.py --feature clear --from hall`, draw
+50513, on the camera robot of #837) the robot crouched 16 cm for a look, its
+right hand waiting at its pre-grasp. Its left arm, hanging at rest, came down on
+the table's edge. The arm was drawn in for the push (#798); the trunk went on
+down, the arm carried 130-230 N, and the robot went over backward. Nine copies
+of the flight, each flown on from the start of that reach with other sensor
+noise, all fell.
+
+So a posture now ends where the body has got to once an arm that keeps no hand
+at work (at rest, on its way home, left held) has pushed 20 N the way the trunk
+is going for 0.2 s, as its own drivers read it (`reach.TRUNK_PRESS_N`,
+`Reach._press_stops`). The size, the time and the test for the robot's own body
+are #798's. None of the nine copies falls with it.
+
+- ⚠ The push that counts is its upright part: up in a rise, down in a crouch or
+  a bow. By its size alone the rule would have acted in 6 of 12 copies that the
+  same table left standing.
+- Read off the traces of copies flown on #837's branch, it acts in all 24 falls
+  at that table and in all 123 at a shelf, where an arm on its way home is under
+  a board as the body rises, half a second or more before each; and in none of
+  the 413 copies that stood.
+- ⚠ Ended, never waited out. Standing the ramps still, a held trunk's answer
+  (`TRUNK_HELD_RAD`), fell 3 times of 3 at the table: the arm goes on carrying
+  the body. That rule also watches a rise alone.
+- What was under way goes on without the posture: a look takes another, a carry
+  or a pull none, and the stand of an arm on its way home is asked once more when
+  every arm is at ease. Pressed there again the robot stays bowed until the next
+  posture is asked.
+- ⚠ The posture's own trim stands still with the body, for as long as the arm
+  still reads 20 N (`Reach._pressed_on`). The trim closes the last centimetres
+  between the posture asked and the trunk, so after a stop it went on lifting. In
+  a scene made up for it, the robot bowed with its hand held under a board whose
+  edge its chest met too, the push rose from 112 to 203 N in 4 s and the robot
+  went over backward in 14 of 20 runs: 12 in the arm's next move, a withdrawal
+  or a step back, two on the way home itself. With the trim still it stood in all
+  20 of the same draws. The trim runs again by itself the moment the arm reads
+  less, or as another posture is asked.
+- ⚠ The stand a walk asks is ended by none: a posture ended reads as settled, and
+  the walker would take a bowed body. There an arm held under something can
+  still be lifted into it.
+- ⚠ It reads arms alone. In the loop of 12-21, with another way of solving the
+  arm (#820), a door program's falls were of two kinds. In one the body, bowed
+  over a counter, met the counter's edge with its pelvis as it rose: no arm
+  presses, and this rule says nothing. In the other the hand is caught against
+  the counter's side and the next move of the arm tips the robot: a push
+  sideways, or a hand at work, and this rule says nothing there either.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other
