@@ -17341,6 +17341,87 @@ belief saw them, and a plan those walls shut off doubts the old ones once
 `serve.py --sensors/--head` builds either stack; with neither named it
 builds "lidar" on the LIDAR's head.
 
+## The door its own map shuts (issue #837, lane C, C130-C137)
+
+**What goes wrong.** Over 40 long chains of the camera robot (the rehearsal of
+the loop of 12-28, both depth errors, on 6e84cb6d) its map shut 18 doors that
+stood open, in 15 chains, and six walks were lost behind them. None of the 18
+was walled up: each still had 0.50 to 1.00 m clear between its wall cells,
+where the planner, which keeps 7 cells (0.35 m) off every wall cell on a 10 cm
+lattice, needs 0.8 m or more. Two things lay the cells: single hits, and jambs
+laid twice, 0.1 to 0.3 m apart, by a belief that far off. The doors shut in
+front of the robot, inside a leg, never between legs. In chain S 13 (draw 13 at
+the datasheet's depth error) one ray of one picture, 1.9 m from the jamb and
+with the belief 0.2 m off, laid one cell 0.27 m inside the doorway; the plan
+made 0.14 s later ran 23 m round the house in place of 5 m through the door,
+the next picture opened the door again, a second such hit shut it for good 0.4
+s on, and by the time no way at all was left the robot stood outside with 26 m
+to go. Waiting for "no way" (C131's first form, a switch flown on four chains)
+brought two of the four home and came 58 s too late there.
+
+**The rule.** Beside today's plan a body with no LIDAR makes a second
+(`Navigator._second_way`) over costs that differ in two ways
+(`optimistic.second_costs`). A LONE wall cell (`HumanoidMission._lone_walls`:
+worth no more than one hit, no wall in the eight round it, never the depth
+camera's layer) is evidence and not law, at the prices a doubted old wall has:
+200 a metre over it, 4 round it. And every other wall shuts 6 cells round it,
+the 7th costing 4 a metre more, so a way keeps today's distance wherever there
+is room. The second plan is taken where today's finds no way or where it is
+cheaper by `SECOND_SAVES`, 15 of the planner's own cost (a metre of mapped
+floor is 1), and is not made at all where today's costs under 15 over the
+straight line to the goal, which no way undercuts. If neither finds a way the
+doubting of old walls follows, as before. It keeps nothing from plan to plan.
+
+**Why both halves, and why 15.** Taking the lone cells away opens 9 of the 18
+doors, one cell less keep-off 16, both together all 18. Over the 784 plans of
+S 13's half hour the second plan saved 28.7 at the door and 11.1 at most
+anywhere else (a gap in a real wall 2.7 m ahead, there for one plan). On the
+true map none of 351 pairs of the house's places is 3 m nearer by the narrower
+keep-off, so a right map never asks for it. It does not swing between the two
+ways: a metre walked towards the door makes the saving larger, one walked away
+smaller.
+
+**What was measured** (on saved maps, through this code; nothing of it flown
+yet). Over the 720 first plans of the 40 chains' walks it acts in 5, all of
+them plans that find no way today, and the other 715 are today's to the
+waypoint; it is made in 129. Three of the five cross something solid, each time
+a wall the map has not seen; none crosses a wall the map holds. On three
+flights planned again whole (C136: 1,347 plans) it acts only in the legs that
+were lost, 30 times; six of those aim at a real wall the map holds by a lone
+cell or two, or with a gap, and the plan is right again 2 to 6 s later. A lone
+cell that is a real wall does not stay lone: of 601 laid on a true wall, 36
+were still lone with the robot facing them within 2 m, 10 within 1.5 m and 1
+within 1 m. On the grown world's grid (1020 x 840 cells) today's plan took 61
+ms at the median and 180 at the most, the second 92 and 193 where it was made
+(six cores under a load of 10 to 13): 28 % more planning over those 720, about
+20 ms a simulated second for a pair walking, each robot planning every 2 s, and
+about 110 ms if both made it at every plan.
+
+**What is not known.** The narrower keep-off in a doorway with the belief off:
+the way then runs at least 0.35 m from a wall cell's face (0.40 m today), and
+the robot is 0.27 m to a side. What stands between is the front stop, 0.40 m
+ahead and 0.27 m to a side, which reads the depth camera's layer and the map's
+FRESH walls (`_camera_blocked`): it holds for a jamb the map has where it
+stands, and it also stops a walk short of a lone cell still fresh within 0.27 m
+of its line, until a ray clears the cell or 2 m of walk make it old. And
+whether an early act ever leads the robot somewhere it cannot leave.
+
+**What the rule does not do.** A goal inside a wall's keep-off, beyond a door
+one stray hit shut and with no other way to it, gets today's stand-in on this
+side of the door. That is a way, and a cheap one, so no second plan is made:
+staged on a bare floor with the door's wall at x 2.0 and another at x 5.0, a
+goal at x 4.6 was planned to through the door, and at 4.7 the plan ended before
+it. The other robot's disc is law to both plans: standing in an opening 1.6 to
+2.3 m wide, in steps of 0.1 m, it left both a way or neither. And the rule does
+not reach the larger loss beside this one, a first plan drawn straight through
+a wall the map has not seen yet (441 of the 720 cross one), which is what
+turned the robot round in two of the four chains that lost walks.
+
+**A cure at the source was measured and left.** Hits from over 2 m counting
+half leave S 13's door open and a quarter of the lone cells, and map 11 % less
+of the true walls; it changes the map from the first picture, so nothing read
+so far would stand for it.
+
 ## The other robot by camera (issue #837, lane B)
 
 With no LIDAR the D435's pixels carry no owner (`HumanoidBody.know_peer`
