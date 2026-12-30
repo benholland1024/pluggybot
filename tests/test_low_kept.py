@@ -81,17 +81,23 @@ def test_a_low_thing_read_free_with_it_still_there_is_low_when_met_again(how):
   assert not mem.counts(FACE, 100.0 + KNEE_S + 1.0, POSE, plain=True).any(), "without the rule: a minute"
 
 
-def test_floor_seen_bare_takes_the_flag_from_a_cell_already_read_free_too():
+@pytest.mark.parametrize("yaw", (0.0, math.pi / 2), ids=("ahead", "turned"))
+def test_floor_seen_bare_takes_the_flag_from_a_cell_already_read_free_too(yaw):
   """THE BIN TAKEN AWAY: its cells read free beside it first, then its floor
   seen bare; a bin met there later is met as for the first time (the pinned
-  test in `test_step_floor.py` has the same for a cell never read free)."""
-  mem = _known_low_at_0()
-  mem.fold(BESIDE[0], 50.0, NEAR, POSE)
-  mem.fold(_picture(), 60.0, NEAR, POSE)
-  assert _held(mem) == ["free"] * 3
-  mem.fold(_bin(1.4), 100.0, FAR, POSE)
-  assert _held(mem) == ["met"] * 3 and not mem.low.any()
-  assert not mem.counts(FACE, 100.0 + KNEE_S + 1.0, POSE).any()
+  test in `test_step_floor.py` has the same for a cell never read free).
+  Facing along the map's axis, and a quarter turn from it."""
+  c, s = math.cos(yaw), math.sin(yaw)
+  face, near, far = FACE @ np.array([[c, s], [-s, c]]), (0.8 * c, 0.8 * s, yaw), (0.0, 0.0, yaw)
+  mem = FloorMemory()
+  mem.fold(_bin(0.6), 0.0, near, POSE)
+  assert mem.low[np.isin(mem.keys, _cell_keys(face))].all(), "premise: known low from 0.6 m"
+  mem.fold(BESIDE[0], 50.0, near, POSE)
+  mem.fold(_picture(), 60.0, near, POSE)
+  assert _held(mem, face) == ["free"] * 3
+  mem.fold(_bin(1.4), 100.0, far, POSE)
+  assert _held(mem, face) == ["met"] * 3 and not mem.low.any()
+  assert not mem.counts(face, 100.0 + KNEE_S + 1.0, POSE).any()
 
 
 @pytest.mark.parametrize("doubt", (False, True), ids=("met", "in_doubt"))
@@ -128,7 +134,8 @@ def test_a_tall_thing_where_the_low_one_stood_is_low_only_until_its_head_height_
     if seen_tall:
       # ...a wall's face 2 cm before the cells, from 0.6 m: a point at the
       # head's height within the tolerance, none in the cells themselves
-      mem.fold(_points([(0.6, y, 1.2) for y in (-0.15, 0.0, 0.15)]), 60.0, NEAR, POSE)
+      mem.fold(_points([(0.58, y, 1.2) for y in (-0.15, 0.0, 0.15)]), 60.0, NEAR, POSE)
+      assert _held(mem) == ["free" if between else "met"] * 3, "premise: the cells keep their word"
     mem.fold(_picture(wall_x=1.4), 100.0, FAR, POSE)
     held = np.isin(mem.keys, _cell_keys(FACE))
     assert mem.met[held].all() and bool(mem.low[held].all()) is bool(mem.low[held].any()) is not seen_tall
@@ -287,9 +294,10 @@ def test_the_body_writes_down_each_way_it_asked_with_such_a_cell_by_it(bare):
   """THE ROW'S RECORD (`Body.low_kept`): a sidestep's way asked of the floor's
   memory, a low thing by it whose flag outlived a free word: when, how many
   such cells, what the step would have been told without the rule -- refused
-  at the thing, its met word 100 s old -- and what it was, let go (None).
-  Nothing where the flag never crossed a free word, where the thing's met
-  word still counts by itself, or where none lies by the way; and what the
+  at the thing, its met word 100 s old -- and what it was, let go (None); and
+  so where that word's minute ends between the check and the walk it asks for
+  (`now`). Nothing where the flag never crossed a free word, where the thing's
+  met word still counts by itself, or where none lies by the way; and what the
   step is told is `seen_before`'s answer alone."""
   b = bare
   b.start_at(0.0, 0.0, 0.0)
@@ -297,16 +305,17 @@ def test_the_body_writes_down_each_way_it_asked_with_such_a_cell_by_it(bare):
   x, y, _ = (float(v) for v in mi.pose)
   now = float(b._d.time)
   try:
-    for aside, only, met_ago, wrote in ((-0.45, True, 100.0, 1), (-0.45, False, 100.0, 0),
-                                        (-0.45, True, KNEE_S - 5.0, 0), (0.6, True, 100.0, 0)):
+    for aside, only, met_ago, later, wrote in ((-0.45, True, 100.0, 0.0, 1), (-0.45, False, 100.0, 0.0, 0),
+                                               (-0.45, True, KNEE_S - 5.0, 0.0, 0),
+                                               (-0.45, True, KNEE_S - 5.0, 10.0, 1), (0.6, True, 100.0, 0.0, 0)):
       mi.seen_floor, mi.low_kept = _all_seen_free(), []
       mi.seen_floor.seen = mi.odo.corrected.copy()
       mi.seen_floor._t[:] = now - 100.0
       at = _low_thing(mi.seen_floor, (x, y + aside))
       mi.seen_floor._low_t[at], mi.seen_floor._t[at] = now - 200.0, now - met_ago
       mi.seen_floor._outlived[at] = only
-      assert b._remembered(0.0, -1.0, 0.2) is None, "let go"
-      assert len(b.low_kept) == wrote, (aside, only, met_ago)
+      assert b._remembered(0.0, -1.0, 0.2, now=now + later) is None, "let go"
+      assert len(b.low_kept) == wrote, (aside, only, met_ago, later)
       if wrote:
         row, = b.low_kept
         assert row == {"t": round(now, 2), "cells": 1, "without": pytest.approx(-aside, abs=0.03), "m": None}

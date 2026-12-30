@@ -554,8 +554,10 @@ def _by_the_way(cells: np.ndarray, pelvis, ux: float, uy: float, walk: float, po
   """How many of the floor points `cells` (n x 2, the believed world) lie by
   the way of a walk `seen_before` judges: within `BY_THE_WAY_M` of its
   pelvis's, `walk` m and `STEP_WALL_M` on. All it asks and all its walk
-  keeps off (`_Room`) lies nearer: where none does, it answers and walks as
-  without them."""
+  keeps off (`_Room`) lies nearer while its head stands within 0.3 m of its
+  pelvis (0.20 at most in ten flights' questions): where none does, it answers
+  and walks as without them. ⚠ With its head further ahead, a deep bow's, one
+  may have a part and go uncounted (at 0.4 m, 95 of 2,003 places)."""
   x, y, yaw = (float(v) for v in pose)
   c, s = math.cos(yaw), math.sin(yaw)
   dx, dy = cells[:, 0] - x, cells[:, 1] - y

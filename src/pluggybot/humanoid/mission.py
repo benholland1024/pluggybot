@@ -876,7 +876,7 @@ def _ring_at(keys: np.ndarray) -> np.ndarray:
           + ((keys & 0xFFFFFFFF) - _CELL_OFF) % _RING)
 
 
-def _seen_past(pic: DepthPicture, q: np.ndarray, z: float) -> np.ndarray:
+def _seen_past(pic: DepthPicture, q: np.ndarray, z: float, floor: bool = False) -> np.ndarray:
   """Whether `pic`'s ray through the point `z` m over each floor point `q`
   (n x 2, `pic`'s level frame) went on past it: the pixel that point falls on,
   in front of its camera, holds a reading further than it by more than
@@ -887,7 +887,11 @@ def _seen_past(pic: DepthPicture, q: np.ndarray, z: float) -> np.ndarray:
   a ray level or rising never meets it): open room gives the part no return
   (log entry 336's RD6). Never a pixel with no reading whose floor lies in
   range (a shadow, a lost return, the other robot), nor one that read a thing
-  nearer or at it."""
+  nearer or at it. `floor`: whether it went on to the FLOOR -- a reading half
+  the way there from the point is enough: at `LOW_MIN_Z` the whole way is 7 %
+  of the point's depth, less than that margin at every range at the data
+  sheet's told noise (`SHEET_K`: asked by it, one look knew 21 % of the bare
+  floor it read free to be bare; by half the way, 84 %)."""
   rows, cols = pic.z.shape
   p = (np.column_stack([q, np.full(len(q), z)]) - pic.eye) @ pic.turn
   axial = -p[:, 2]
@@ -898,9 +902,11 @@ def _seen_past(pic: DepthPicture, q: np.ndarray, z: float) -> np.ndarray:
   out = np.zeros(len(q), dtype=bool)
   read, a = pic.z[r[inside].astype(np.int64), c[inside].astype(np.int64)], axial[inside]
   eye = float(pic.eye[2])
+  past = a + STEP_SEEN_TOL_M + 3.0 * pic.noise_k * a * a
+  if floor:
+    past = np.minimum(past, a + 0.5 * a * z / (eye - z))
   with np.errstate(invalid="ignore"):
-    out[inside] = ((read > a + STEP_SEEN_TOL_M + 3.0 * pic.noise_k * a * a)
-                   | (np.isnan(read) & (a * eye > pic.reach * (eye - z))))
+    out[inside] = (read > past) | (np.isnan(read) & (a * eye > pic.reach * (eye - z)))
   return out
 
 
@@ -947,7 +953,8 @@ class FloorMemory:
   (`OVER_Z` and up, `LOW_MIN_Z` to `KNEE_Z` -- none in doubt within
   `KNEE_M`, `FloorShare`; past it from
   `wall_floor` up, a cell there holding a point under it and none met
-  losing a free word it held and gaining none; those points kept, `pts`;
+  losing a free word it held, a low flag with it, and gaining none; those
+  points kept, `pts`;
   known `low` where a frame met it and its ray at its head's height went on
   past it, `_seen_past` -- never one from past `KNEE_M` -- and no point at
   `OVER_Z` and up within `STEP_SEEN_TOL_M`, as of that frame (`low_t`), and
@@ -957,8 +964,8 @@ class FloorMemory:
   one frees the cell 2 cm beside what it met, and one its rays passed over
   the thing's top); a point at that height within it, from any frame,
   unknows it, and so does a frame that saw the floor bare there -- its ray
-  `LOW_MIN_Z` over the cell gone on past it, nothing met at its knees within
-  `STEP_SEEN_TOL_M`),
+  `LOW_MIN_Z` over the cell gone on to the floor (`_seen_past`), nothing met
+  at its knees within `STEP_SEEN_TOL_M`),
   else free where a ray of it met or passed the cell's column at any height
   (`seen_columns`; past `KNEE_M` only at its `FLOOR_RING_LOW` lowest in
   view) -- a cell that holds a met word, counting or not, only
@@ -1171,7 +1178,8 @@ class FloorMemory:
     lasts = np.flatnonzero((self._key[at] == free) & self._flagged(at, t))
     if len(lasts):
       d = _cell_centres(free[lasts]) - (x, y)
-      bare = _seen_past(pic, np.stack([c * d[:, 0] + s * d[:, 1], c * d[:, 1] - s * d[:, 0]], axis=1), LOW_MIN_Z)
+      bare = _seen_past(pic, np.stack([c * d[:, 0] + s * d[:, 1], c * d[:, 1] - s * d[:, 0]], axis=1), LOW_MIN_Z,
+                        floor=True)
       if bare.any():
         bare &= ~np.isin(free[lasts], _cells_near(knees, STEP_SEEN_TOL_M))
       lasts = lasts[~bare]
