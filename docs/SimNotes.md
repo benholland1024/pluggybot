@@ -16747,11 +16747,11 @@ flights of the robot's own programs, each time from rest (at 2da6f36d;
 `~/pluggybot-training/batches/d43-lid1`). A hand stopped so was given a goal and
 a command where it stood (`halt`), and the next `withdraw` or `step` took it for
 one that had come in along its fingers: it backed the hand 8 cm along them, into
-the lid's side and up. The lid rose 9 to 19 deg and fell shut at 2.2 to 3.9
-rad/s, where the job allows 1.0: after 12 of the 16 such ways home that a `step`
-began and 3 of the 20 that a `withdraw` did (the other 19 hands had been carried
-on by another call first, and lifted none). Ten of the 80 flights were lost by
-this alone.
+the lid's side and up. The lid rose 9 to 23 deg and fell shut at 2 to 4 rad/s,
+where the job allows 1.0: after 12 of the 16 such ways home that a `step` began
+and 3 of the 20 that a `withdraw` did (the other 19 hands had been carried on by
+another call first, and lifted none). Fourteen of the 80 flights failed by it,
+ten of them by it alone.
 
 **What is true now** (`Reach.lineless`, `retreat`, `_home_from`;
 `tests/test_caught_hand.py`). An empty hand sent out from rest by a `reach` is
@@ -16763,6 +16763,14 @@ mark outlives a second reach from there, a refused call, a shut's `ease` and a
 restart. Every other call that sends the arm takes it (`_sent`), and so does the
 gripper once it holds something: a hand that holds comes out as it always did.
 A flight's row tells each such way home (`handEased`); no robot reads it.
+
+**Flown**, the same 80 flights with the rule
+(`~/pluggybot-training/batches/d45-caught`): no hand stopped so lifts the lid on
+its way home, in 32 such ways home. 37 flights pass, where 33 did. Of the 14 that
+had failed by it six pass; the others now fail by something else, five of them
+because they never get the lid open: the try after such a way home grips the knob
+about every second time, as it did before. Two that had passed fail, neither by
+its way home. One fall, as before, in the same flight.
 
 ⚠ From rest only. A hand already out, sent on and stopped on its way, still
 backs out along its fingers. ⚠ And a grip that closed beside a knob presses on

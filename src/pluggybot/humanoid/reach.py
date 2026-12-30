@@ -2007,6 +2007,9 @@ class Reach:
     self.push_stopped = {s: False for s in hm.SIDES}
     self.from_push = {s: False for s in hm.SIDES}
     self._drag = {s: 0.0 for s in hm.SIDES}
+    #: ...and how long a full hand's way out has read past the same line,
+    #: running (`FULL_TIP_S`, `_full_out`).
+    self._full = {s: 0.0 for s in hm.SIDES}
     #: ...and whether each hand is out with no line in behind it: an empty hand
     #: a `reach` sent out from rest, until its line in begins (`approach`).
     #: Stopped on its way (`halt`), it goes home from where its joints are
@@ -2015,9 +2018,6 @@ class Reach:
     #: other call that sends the arm takes it (`_sent`), and so does its
     #: gripper once it holds something (`_update`).
     self.lineless = {s: False for s in hm.SIDES}
-    #: ...and how long a full hand's way out has read past the same line,
-    #: running (`FULL_TIP_S`, `_full_out`).
-    self._full = {s: 0.0 for s in hm.SIDES}
     #: How long each hand's command has been at its place with the hand far
     #: off it (`FAR_M`), s; None where no procedure's reach is on its way in.
     self.far_for: dict[str, float | None] = {s: None for s in hm.SIDES}

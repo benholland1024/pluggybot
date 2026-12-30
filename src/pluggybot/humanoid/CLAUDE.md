@@ -215,7 +215,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   joints are, never `APPROACH_M` back along its fingers (`retreat`; `_home_from`
   starts there too, or the way judged against another robot is not the way
   flown): backed out so, it lifted a chest's lid by its side and dropped it at
-  2.2-3.9 rad/s ("A hand caught on its way out goes home from where it is"). Left
+  2-4 rad/s ("A hand caught on its way out goes home from where it is"). Left
   by a second reach from there, a refused call and a shut's `ease`, kept through a
   restart; taken as its line in begins, by every other call that sends the arm
   (`_sent`) and once its gripper holds (`_update`): a hand that holds comes out as
