@@ -310,11 +310,11 @@ def _ended(**kw):
 
 
 def _ticks(m, *legs, walk=True, sent=None):
-  """The odometry's ticks, its legs reckoning the body on by each of `legs`, m,
-  `walk` whether they were asked to; then its arms sent `sent`, and then back."""
+  """The odometry's ticks, its legs reckoning the body on by each of `legs`, m
+  (ahead, or (ahead, across)), `walk` whether they were asked to; then its arms sent `sent`, and then back."""
   m._walk_asked = walk
-  for dx in legs:
-    HumanoidMission._leave_ended_turn(m, dx, 0.0)
+  for leg in legs:
+    HumanoidMission._leave_ended_turn(m, *(leg if isinstance(leg, tuple) else (leg, 0.0)))
   m._walk_asked = False
   if sent is not None:
     was, m.reach.q_cmd = m.reach.q_cmd, sent
@@ -341,6 +341,7 @@ def test_a_turn_ended_is_not_begun_again_in_place(legs, heading):
 @pytest.mark.parametrize("left", [
   dict(legs=(0.03, FACE_AGAIN_M - 0.029)),
   dict(legs=(FACE_AGAIN_M + 0.001, -FACE_AGAIN_M)),        # ...gone and come back
+  dict(legs=((0.0, FACE_AGAIN_M + 0.001),)),               # ...sideways
   dict(legs=(), sent=_arms(right_wrist_roll=-FACE_AGAIN_RAD - 0.001))])
 def test_walked_or_an_arm_sent_elsewhere_it_turns_again(left):
   m, steps = _ended()
@@ -371,6 +372,21 @@ def test_a_hand_its_own_reflex_drew_in_is_not_compared_and_one_sent_out_is(side)
   m.reach.drawn[side] = None                   # ...as the reach sends it out
   _ticks(m, 0.0)
   assert m._ended_turn is None
+  m, _ = _ended()                              # ...nor does it hide the other hand's
+  other = next(s for s in hm.SIDES if s != side)
+  m.reach.drawn[side] = m.reach.q_cmd[side].copy()
+  _ticks(m, sent=_arms(**{f"{other}_elbow": 0.2}))
+  assert m._ended_turn is None
+
+
+def test_a_step_aside_is_a_walk_asked():
+  """...beneath a routine that commands none: the command its legs are given."""
+  m = NS(_aside=object(), _aside_command=lambda command, t: (0.0, 0.2, 0.0), legs="walk",
+         data=NS(time=5.0), getup=None, _steps=1, stepping=False,
+         walker=NS(ask=lambda *c: None, step=lambda carrying: None),
+         reach=NS(carried=lambda s: False, step=lambda: None))
+  HumanoidMission._before_step(m, (0.0, 0.0, 0.0))
+  assert m._walk_asked
 
 
 @pytest.mark.parametrize("more", [0, 20, None])

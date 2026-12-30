@@ -17114,14 +17114,22 @@ on the camera robot):
   about a kilogram that slips could reach the line at the wrist. Neither is
   measured, nor the other robot pushing an arm, nor a hand on the robot's own
   body. The camera robot has no turn into a bin on record.
-- A turn ended so is not begun again where it was: until its legs have carried
-  the robot 5 cm on a walk it was asked for, or a program has sent an arm
-  somewhere (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`), `face` answers no at once and
+- A turn ended so is not begun again where it was: until its legs have reckoned
+  5 cm while a walk is commanded, or an arm has been sent somewhere
+  (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`), `face` answers no at once and
   takes no step, because asked again at once the turn went on, each ask with 18 cm of its
-  own, and 5 of 10 of these keys fell within three asks, where none does now.
+  own, and 5 of 10 of these keys fell within three asks, where none does now
+  (flown so, and again with a 0.45 rad bow between the asks: every later ask was
+  refused and moved nothing).
   Every heading is refused, also one it already faces; and a hand sent out and
   brought home frees the turn, as a robot gone 5 cm and come back is free.
-- ⚠ Nothing the body or its belief does by itself lifts that. On a bare floor,
+- ⚠ The 5 cm are the legs' reckoning on the ticks a walk is commanded, the
+  stride's coast after it left out, so they are not how far the feet went. A `step`
+  asked under about 10 cm may not free the turn (all 9 asked 10 cm did; of 30 asked
+  5 to 10 cm whose feet went 5 cm or more, 14 did not), and several short ones add
+  up even where the feet end where they began (three of 3 cm back freed it, the
+  feet 0.5 cm away).
+- ⚠ No bow, sway or correction of the belief lifts it. On a bare floor,
   standing, the believed place of the pelvis moved 4.3 to 6.1 cm in three bows
   and up to 5.65 cm by sway alone, and a scan's match may move it too; so only
   the legs' own reckoning counts, on the odometry's ticks with a walk commanded.
@@ -17130,7 +17138,12 @@ on the camera robot):
   hanging hand drawn in for a push (#798) is the reflex's, not a program's, so
   that side is not compared until the hand is sent out. A turn in place asked as
   anything but a `face`, the loop's own or a `step`'s, is a walk asked and frees
-  it: on that floor four of the loop's four, 0.3 to 3 rad, passed 5 cm.
+  it from about 0.7 rad and may not below (on that floor 0.3 rad kept the refusal
+  in 2 of 5, 0.5 rad in 1 of 4).
+- ⚠ One thing nobody asked for lifts it too: the hand-over to the walking legs
+  sends home an arm left held on its way home, or carried with nothing in its
+  gripper (`to_walk_routine`), and that is an arm sent. Seen on a state set by
+  hand, in no flight.
 - ⚠ Each other `face` takes its zero, the place and the arms' readings, as it
   begins. So a turn begun with a hand already caught, after a walk, is not ended
   by that hand; and a leg or the trunk caught with quiet arms has no line at all.

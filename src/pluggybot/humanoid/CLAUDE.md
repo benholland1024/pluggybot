@@ -660,13 +660,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   replies (`Reach.arm_errors`), never the waist. ⚠ The verb's alone, never the
   loop's own turns nor a `step`'s; the start is after the hand-over (a bow's way
   up is no carry); not read once the heading is reached. ⚠ A turn ended so
-  is not begun again where it was: until its legs have carried the robot 5 cm on
-  a walk it was asked for, or a program has sent an arm somewhere
+  is not begun again where it was: until its legs have reckoned 5 cm while a
+  walk is commanded, or an arm has been sent somewhere
   (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`, `mission._leave_ended_turn`), any `face` is
   answered no at once, on whichever legs, with no step taken; kept through a
-  restart, cleared by a fall and a stand-up. ⚠ ONLY WHAT IS ASKED LIFTS IT: the
-  legs' reckoning on a walk's ticks (the loop's own turn in place or a
-  `step`'s is one), never the believed place (a bow, a sway, a
+  restart, cleared by a fall and a stand-up. ⚠ ONLY WHAT IS ASKED LIFTS IT, but
+  for one case: the hand-over to a walk sends home an arm left held, or carried
+  with nothing in its gripper, and that lifts it too. The legs' reckoning is a
+  walk's ticks alone, the stride's coast left out (a `step` under about 10 cm may
+  not free it, short ones add up even where the feet end where they began; a turn
+  in place that is no `face`, the loop's own or a `step`'s, does from about
+  0.7 rad and may not below), never the believed place (a bow, a sway, a
   scan's correction move it); the joints commanded (`Reach.q_cmd`), never
   `data.ctrl` (a bow moves its gravity feed); never a hand drawn in for a push
   (`Reach.drawn`). ⚠ Each other `face` takes its zero, the place and the

@@ -109,7 +109,8 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 FACE_CAUGHT_RAD, FACE_LEANT_RAD, FACE_HELD_S = 0.11, 0.05, 0.3
 FACE_CARRIED_M = 0.18
 #: A turn ended so is not begun again until its legs have carried the robot this
-#: far while asked to walk, m, straight, by their own reckoning, or an arm was
+#: far while asked to walk, m, straight, by their own reckoning (the stride's
+#: coast left out: a `step` under about 10 cm may not free it), or an arm was
 #: sent joints this far off those it was last sent, rad. ⚠ Each `face` measures
 #: from its own start: asked again at once the turn went on, and 5 of 10 keys fell.
 FACE_AGAIN_M, FACE_AGAIN_RAD = 0.05, 0.01
@@ -1691,12 +1692,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     (dx, dy), m: the turn it ended forgotten, once a walk it was asked has
     carried it `FACE_AGAIN_M` or an arm was sent elsewhere
     (`FACE_AGAIN_RAD`) since -- come back to the same place, it may turn.
-    ⚠ Only by what was ASKED of it (SimNotes, "A turn that is carried
-    away"): a bow or a sway moved its believed place 4-6 cm standing, and a
-    correction may, so only a walk's ticks count, by the legs alone; a bow
-    moves `data.ctrl`, its gravity feed in it, so the joints commanded are
-    compared; and a hand drawn in for a push is its own reflex's
-    (`Reach.drawn`, None once the hand is sent out)."""
+    ⚠ Only by what was ASKED of it, but for an arm the hand-over to a walk sends
+    home by itself (SimNotes, "A turn that is carried away"): a bow or a sway moved
+    its believed place 4-6 cm standing, and a correction may, so only a walk's ticks
+    count, by the legs alone; a bow moves `data.ctrl`, its gravity feed in it, so
+    the joints commanded are compared; and a hand drawn in for a push is its own
+    reflex's (`Reach.drawn`, None once the hand is sent out)."""
     ended = self._ended_turn
     if ended is None:
       return
