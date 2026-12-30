@@ -11940,8 +11940,9 @@ stance's middle that tips the robot over its soles' edge toward the hand
 -- `blocked`, the body in the posture it has got to (`halt`), the arm held
 where its drivers read its joints, never at the command it drove on to. It
 says so ("stopped on its way out: it caught on something, which would have
-tipped you toward it", #743), and its `withdraw` backs out along its fingers
-as any hand that is out does.
+tipped you toward it", #743), and a `withdraw` takes one sent from rest home from
+where it is ("A hand caught on its way out goes home from where it is"); one sent
+from elsewhere backs out along its fingers.
 - *Not any push, nor a pull alone.* Our own references' ways out press on
   something in 57 of their 304 at the hands check's set-outs 0-31 (the
   counter, a drawer's top, the door's top, the chest's knob) and press on.
@@ -16740,6 +16741,53 @@ something, from a push or not, is now stopped without the lag (#837, "A full
 hand's way out that presses on what it meets"). Every other way out and
 back-out is as it was. The build reads each tick's own readings, a tick
 (0.01 s) ahead of the prototypes, which read the tick before.
+
+## A hand caught on its way out goes home from where it is
+
+**What happened.** A `reach` takes a hand out from rest in joint space to a
+point 8 cm short of its goal, and only then in along its fingers. At a chest the
+lid's side stopped the hand before that point, about 20 cm short: 55 times in 80
+flights of the robot's own programs, each time from rest (at 2da6f36d;
+`~/pluggybot-training/batches/d43-lid1`). A hand stopped so was given a goal and
+a command where it stood (`halt`), and the next `withdraw` or `step` took it for
+one that had come in along its fingers: it backed the hand 8 cm along them, into
+the lid's side and up. The lid rose 9 to 23 deg and fell shut at 2 to 4 rad/s,
+where the job allows 1.0: after 12 of the 16 such ways home that a `step` began
+and 3 of the 20 that a `withdraw` did (the other 19 hands had been carried on by
+another call first, and lifted none). Fourteen of the 80 flights failed by it,
+ten of them by it alone.
+
+**What is true now** (`Reach.lineless`, `retreat`, `_home_from`;
+`tests/test_caught_hand.py`). An empty hand sent out from rest by a `reach` is
+marked until its line in begins. Stopped before that, by a catch or by a stop
+condition, it goes home from where its joints are, as one still on its way
+always did. The way home that is judged against another robot before the hand
+lets go starts from there too, or the way judged would not be the way flown. The
+mark outlives a second reach from there, a refused call, a shut's `ease` and a
+restart. Every other call that sends the arm takes it (`_sent`), and so does the
+gripper once it holds something: a hand that holds comes out as it always did.
+⚠ A close under 10 N on nothing takes it too, its jaws reading as if they held
+something for a moment as they travel: such a hand backs out as before. A
+flight's row tells each such way home (`handEased`); no robot reads it.
+
+**Flown**, the same 80 flights with the rule
+(`~/pluggybot-training/batches/d45-caught`): no hand stopped so lifts the lid on
+its way home, in 32 such ways home. 37 flights pass, where 33 did. Of the 14 that
+had failed by it six pass; the others now fail by something else, five of them
+because they never get the lid open: the try after such a way home grips the knob
+about every second time, as it did before. Two that had passed fail, neither by
+its way home. One fall, as before, in the same flight.
+
+⚠ From rest only. A hand already out, sent on and stopped on its way, still
+backs out along its fingers. ⚠ And a grip that closed beside a knob presses on
+it as it opens, and its line out can still lift the lid: that is another fault.
+
+**Where else it acts.** Hardly anywhere in our own programs' hand jobs. Of over
+24,000 reaches on both robots about 70 were stopped on their way out, none of
+them at a drawer. Three hands stopped so from rest were sent home next: the chest
+from the hall at draw 50005, on the LIDAR robot; and on the camera robot, in
+4,673 reaches more with its depth camera at the D435's datasheet error, the chest
+from the store at draw 50201 and the door from the hall at draw 50205.
 
 ## Depth from the cameras alone, scored (issue #816)
 

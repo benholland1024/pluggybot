@@ -410,6 +410,7 @@ def both_flyers(monkeypatch, **records):
                   "lifts_kept": [], "lifts_near": [], "floor_share": None, "low_kept": []},
                **records})
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
+  body.hand_eased = {}
   monkeypatch.setattr(hc.at, "attempt", attempt)
   monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
   import solve
