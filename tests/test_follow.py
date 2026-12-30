@@ -54,6 +54,16 @@ def test_an_arm_on_its_stop_is_solved_again_with_the_stopped_joint_left_out():
   assert again == "again" and ha._miss(ep, er) < 0.004
 
 
+def test_an_arm_on_its_stop_asked_only_to_turn_its_hand_is_solved_again_too():
+  """Its place is there from the first: ended by that alone, the second solve would
+  turn nothing."""
+  sm = SelfModel()
+  pos, rot = _asked(sm, by=np.zeros(3))
+  c, s = np.cos(0.1), np.sin(0.1)
+  q, ep, er, again = sm.follow("right", pos, np.array([[1, 0, 0], [0, c, -s], [0, s, c]]) @ rot, TURN)
+  assert again == "again" and er < 0.06 and ep < 0.004
+
+
 def test_a_line_that_folds_the_elbow_onto_its_stop_throws_the_shoulder_no_more():
   """#820's own line, a withdraw's as recorded: the left hand drawn straight
   back 8 cm, 2 mm a tick, its elbow on its stop from the first. The solver's

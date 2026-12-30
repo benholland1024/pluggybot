@@ -341,7 +341,8 @@ class SelfModel:
     So where its answer has a joint on its stop, misses, and is no nearer
     (`_miss`) than the arm as it is, the arm is solved again from there with
     the stopped joints left out of the step (`_solve_free`), none turned more
-    than `turn`, rad ("again") -- and, that no nearer either, kept as it is
+    than `turn`, rad, from where it began, or from its range's margin where it
+    began past that ("again") -- and, that no nearer either, kept as it is
     ("kept"). The model is left posed at what is returned, as `solve` leaves
     it. ⚠ The arms' loop's alone (`Reach._follow`), never a plan's: another
     answer there is another posture (SimNotes, "A joint on its stop, left out

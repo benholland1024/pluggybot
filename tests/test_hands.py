@@ -1049,6 +1049,24 @@ def test_a_way_home_held_is_raised_twice_before_it_is_left_held(monkeypatch):
   assert r.held("left") and r.lifted["left"] == 2 and np.allclose(r.q_cmd["left"], held_at)
 
 
+def test_what_held_a_way_home_is_a_touch_until_one_is_over(monkeypatch):
+  """Through its raise and the way home after it, and again where that one is held; a
+  withdraw of an arm left held goes home with it."""
+  r = _stepped(_standing_reach())
+  _held_at_rest(r, "left", monkeypatch, lifts=1)
+  assert not r.touched["left"]
+  seen = []
+  for _ in range(4000):
+    r._update(0.01)
+    if [r.phase["left"], r.touched["left"]] not in seen[-1:]:
+      seen.append([r.phase["left"], r.touched["left"]])
+    if r.held("left"):
+      break
+  assert seen == [["rest", False], ["retreat", True], ["home", True], ["rest", False], ["held", True]]
+  r.retreat("left")
+  assert r.phase["left"] == "home" and r.touched["left"] and not r.touched["right"]
+
+
 def test_a_way_home_held_with_another_robot_by_is_never_raised(monkeypatch):
   """#678: a verb's way home is refused where every way would meet another
   robot's body; one judged from the top of a raise would take the way that

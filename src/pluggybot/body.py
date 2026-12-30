@@ -1027,8 +1027,8 @@ class Body(abc.ABC):
   #: way than judged on the body held still; and `ways`, each the body going
   #: home picked otherwise, `by` saying whose way it went: "turning", or the
   #: held body's, "held" where another robot stood in that pick, "touched" where
-  #: that pick was straight and a touch had ended the hand's last move. A
-  #: record, for rows (`homesTurned`).
+  #: that pick was straight and a touch had ended the hand's last move, or
+  #: something had held its way home. A record, for rows (`homesTurned`).
   homes_turned: dict
   #: Every turn of a procedure's `face`, in the order they came: each {t, m:
   #: the furthest its pelvis was from where the turn began, by its belief,

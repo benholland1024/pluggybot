@@ -118,6 +118,18 @@ def test_only_under_a_procedures_empty_hand_on_a_standing_body(move):
     assert "rising" not in r.pulls["left"], phase
 
 
+@pytest.mark.parametrize("move", ["carry", "pull"])
+def test_a_body_backing_off_a_load_comes_up_until_it_reads_none(move):
+  """It gave the bow up for what its hand came down on (#699): stopped short of its
+  toes, it left 31-43 N on the hand where 9 were left."""
+  r = _rising(move)
+  for backing in (True, False, True):
+    r.pulls["left"].update(given=True, backing=backing)
+    for _ in range(20):
+      r._on_toes(DT)
+    assert ("rising" in r.pulls["left"]) is not backing
+
+
 @pytest.mark.parametrize("shown, goal", [
   ((-0.10, 0.30), (-0.20, 0.60)),                      # ...going down
   ((-0.10, 0.30), (0.0, 0.60)),                        # ...its pitch deeper as its height comes up
@@ -175,6 +187,15 @@ def test_the_move_still_ends_on_its_toes_after_it(move):
   r.room = TOES
   _runs(r, RUN_S)
   assert r.report["left"]["why"] == "out of reach" and len(r.told) == 1 == len(r.risen)
+
+
+@pytest.mark.parametrize("move", ["carry", "pull"])
+def test_a_body_on_its_toes_ends_the_move_while_it_still_comes_up(move):
+  """The older, shorter line counts on beside this one."""
+  r = _rising(move, OUT)
+  r.room = TOES
+  _runs(r, RUN_S)
+  assert r.report["left"]["why"] == "out of reach" and len(r.told) == 1 and r.risen == []
 
 
 def test_a_restart_carries_the_count(monkeypatch):
