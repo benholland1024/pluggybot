@@ -54,6 +54,34 @@ def test_an_arm_on_its_stop_is_solved_again_with_the_stopped_joint_left_out():
   assert again == "again" and ha._miss(ep, er) < 0.004
 
 
+def test_a_line_that_folds_the_elbow_onto_its_stop_throws_the_shoulder_no_more():
+  """#820's own line, a withdraw's as recorded: the left hand drawn straight
+  back 8 cm, 2 mm a tick, its elbow on its stop from the first. The solver's
+  answers left the place and then threw the shoulder; solved again, the arm
+  follows as near as any answer comes (6.5 cm where the shoulder went)."""
+  sm, left = SelfModel(), "left"
+  began = np.array([-0.4685, 0.2232, -0.0275, 2.0531, -0.6712, 1.7813])
+  sm.d.qpos[:3], lean = (-0.0863, 0.0029, 0.7238), np.array([0.9884, -0.0063, 0.1519, -0.0061])
+  sm.d.qpos[3:7], sm.d.qpos[sm.qadr[sm.waist]] = lean / np.linalg.norm(lean), 0.0004
+  rot = np.array([[0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
+  went = {}
+  for how in (sm.solve, lambda *a: sm.follow(*a, TURN)):
+    q, steps, misses, did = began, [], [], []
+    for k in range(40):
+      sm._set_arm(left, q)
+      now, ep, _, *again = how(left, np.array([0.3938 - 0.002 * k, 0.2045, 1.0384]), rot)
+      steps.append(float(np.abs(now - q).max()))
+      misses.append(ep)
+      did += again
+      q = now
+    went[len(did)] = steps, misses, did
+  steps, misses, _ = went[0]
+  assert np.argmax(steps) == 37 and steps[37] > np.radians(75) and misses[36] > 0.2, "the premise"
+  steps, misses, did = went[40]
+  assert max(steps) <= TURN and max(misses) < 0.07 and set(did) == {"again"}
+  assert misses[37] == pytest.approx(0.065, abs=1e-3)
+
+
 def test_no_joint_turns_further_in_a_tick_than_it_is_let():
   q, by = [1.62, -1.41, -0.36, 0.05, -0.08, 2.0], (-0.021, 0.033, 0.025)
   sm = SelfModel()
