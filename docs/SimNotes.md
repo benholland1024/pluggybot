@@ -19706,22 +19706,22 @@ cube is met by one jaw and pushed to the jaws' middle, and is set down as far
 off its mat as it was pushed; a framed picture is met by a pad's tip, and slips
 in the lift. The robot knows the turn: its legs count it.
 
-**The rule.** A place told to a hand stays where it is in the room while the
-robot turns. It is turned back by what the stance's heading has moved since the
-place was taken, by the legs' own count (`reckoned`: a scan match or a
-station's look that corrects the belief turns no foot), always from the place as
-taken, never from the last tick's.
-- **A reach** (`HumanoidBody.reach_routine`, `_Place`): its place and the turn
-  asked of the hand, until the hand goes in from its waiting point. Only a reach
-  that asks a turn and follows no path; a charge's plug-in as a procedure's.
-- **A procedure's `move_hand`** (`move_hand_routine`'s `verb`, `_Move`): its
-  end, its path's points, their turns and the place it began at, for as long as
-  the hand is on its way; its command between them is carried by each tick's own
-  turn, so the line it walks is a line in the room. Its report's way (`moved`,
-  `dx`, `dy`) is then the way it went in the room.
-- **Not carried:** the unplug's reach (`carry=False`: to the robot's own port),
-  a pull (it goes along a way from where the hand is), the loop's own moves (a
-  charge's, which take the station afresh).
+**The rule.** The place a reach is told stays where it is in the room while the
+robot turns (`HumanoidBody.reach_routine`, `_Place`): the place and the turn
+asked of the hand, until the hand goes in from its waiting point. They are turned
+back by what the stance's heading has moved since the place was taken, by the
+legs' own count (`reckoned`: a scan match or a station's look that corrects the
+belief turns no foot), always from the place as taken, never from the last
+tick's. Only a reach that asks a turn and follows no path; a charge's plug-in as
+a procedure's, never the unplug's (`carry=False`: to the robot's own port).
+
+**No move is carried**, a procedure's no more than the loop's own, and no pull.
+Carried too, a procedure's `move_hand` held its hand to a number its program had
+read before the reach: that reach turned the body 1.83 deg left, so the move that
+took a candle in over a shelf's board was told a place 1.8 cm to the left of the
+one meant, and the body turned back 1.83 deg on the way. Uncarried, the second
+turn undoes the first; carried, the candle ended 4.02 cm from its label, where 4
+is the limit.
 
 ⚠ It mends the turn alone. The shift of the stance's middle is left out: while
 the robot stands its feet's middle truly moves under 0.02 cm and is reckoned to
@@ -19729,9 +19729,7 @@ move up to 0.8. The arm's own error, about as large as the turn's, stays. So
 does what a program read before a verb: each verb takes its numbers in front of
 the body as THAT verb begins, so a `move_hand` given numbers read before a
 `reach` still goes to them in front of the turned body, sliding sideways on its
-way down. A program turns its numbers by `reach.turn`. ⚠ A place on the robot's
-own body (a pose to carry a plate by), or on a thing its other hand holds, is
-carried like any other: no verb can say that it is not a place in the room.
+way down. A program turns its numbers by `reach.turn`.
 
 **What was measured.** The reach's rule alone, as an instrument on 6e84cb6d, 168
 cube draws on each robot, both arms on one pod: the camera robot set down 159
@@ -19739,11 +19737,7 @@ cubes against 152, the LIDAR robot 159 against 153 (20 pairs won, 7 lost, a
 one-sided sign test's p 0.01), with no fall against one. Reaches stopped as out of
 reach were 8 against 6: a hand its body has left behind its waiting point is
 stopped as it goes in. A second rule, which sent such a hand in from where its
-arm was, fell twice where the robot without it stood, and is not built. The
-move's rule, as a hook on 24 of the checkout's picks flown on a bare floor with
-nothing there to take, each beside the same flight without it: the last carry in
-ended 0.07 cm to the side of its place against 0.32 (medians; at most 0.25
-against 0.66), the stance turning about half a degree under it in both.
+arm was, fell twice where the robot without it stood, and is not built.
 
 **Every flight's path moves**, for a standing body's count is never quite still:
 a comparison across this change reads outcomes, never hashes. Where the count
@@ -19753,6 +19747,5 @@ does not move, nothing is written.
 reaches whose hand went in with its place carried by a turn of any size, and the
 largest, deg (a reach that ended before is not counted) -- in the `end` of a
 walk's, a charge's or a chain's trace too, where a chain restarted part-way
-counts only since the restart (the first world's count is on its `saved` event);
-and `movesCarried` (`Body.moves_carried`), the same of a procedure's moves,
-absent where there was none. Nothing decides on them, and no robot is told.
+counts only since the restart (the first world's count is on its `saved` event).
+Nothing decides on it, and no robot is told.

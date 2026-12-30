@@ -900,12 +900,10 @@ class Body(abc.ABC):
     where no posture reached it and nothing moved; none where it ended
     "not out" or "fell") and where it ended up from
     where it began (`dx`, `dy`, `dz`, believed world frame, m). `verb`: a
-    procedure's, whose posture the other hand's grip keeps (#719), and whose
-    places stay where they are in the room while the body turns on its feet
-    (#837), never the loop's own (a charge's) -- and a `verb`'s given `turns`
-    arrives once its turn is there too, "held back" saying which held it
-    (`heldBy`: "place" or "turn") and how far its turn was off (`turnRad`,
-    #767)."""
+    procedure's, whose posture the other hand's grip keeps (#719), never
+    the loop's own (a charge's) -- and a `verb`'s given `turns` arrives once
+    its turn is there too, "held back" saying which held it (`heldBy`:
+    "place" or "turn") and how far its turn was off (`turnRad`, #767)."""
 
   @abc.abstractmethod
   def hand_why(self, side: str) -> str:
@@ -1166,12 +1164,6 @@ class Body(abc.ABC):
   #: `humanoid.body._Place`), a record for rows: `reaches`, how many, a turn of
   #: any size; `mostDeg`, the largest turn, deg. No robot is told it.
   places_carried: dict
-  #: Its procedures' moves of a hand (`move_hand_routine`, `verb`) whose places
-  #: were carried so for as long as they ran (#837, `humanoid.body._Move`), {}
-  #: where none was: `moves`, how many, a turn of any size; `mostDeg`, the
-  #: largest turn a move ended at, deg. A record for rows (`movesCarried`). No
-  #: robot is told it.
-  moves_carried: dict
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1304,7 +1296,6 @@ class StubBody(Body):
   toe_stops = ()
   #: (nor a reach that plans)
   places_carried = property(lambda self: {"reaches": 0, "mostDeg": 0.0})
-  moves_carried = property(lambda self: {})
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None

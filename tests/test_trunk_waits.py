@@ -374,7 +374,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
 
   def attempt(task, flown, *_, **__):
     for _ in flown(NS(trunk_waits=waits, toe_stops=[], half_turns={"kept": 1},
-                         full_outs={"ways": 2}, places_carried={}, moves_carried={})):
+                         full_outs={"ways": 2}, places_carried={})):
       pass
     return {}
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
@@ -398,7 +398,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
             toe_stops=[], half_turns={"kept": 1}, full_outs={"ways": 2}, homes_turned={},
             second_ways={"secondWays": [[1.0, "asked"]]},
             lifts_kept=[{"t": 1.0}], lifts_near=[{"t": 2.0}], floor_share=mark, low_kept=[{"t": 3.0}],
-            places_carried={}, moves_carried={})
+            places_carried={})
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solve, "_Record", lambda life: NS(error=lambda: (0.0, 0.0), verbs=[],

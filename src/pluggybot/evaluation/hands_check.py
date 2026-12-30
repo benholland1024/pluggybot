@@ -942,9 +942,8 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   each verb, whether it was ok and why it stopped), and how often its posture
   waited for a trunk held down (`trunkWaited`, `attempts.trunk_waited`), with
   the moves ended on its toes where there were any (`toesStopped`), and the
-  reaches whose place was carried through a turn (`placesCarried`) and the
-  moves, where there were any (`movesCarried`). The set-out draws its own
-  noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
+  reaches whose place was carried through a turn (`placesCarried`). The
+  set-out draws its own noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
   (`attempts.builder`, #837), its depth camera at the preset `d435`
   (`perception.depth.PRESETS`), named in the row where it is not the part --
   its walk in first where it has one (`WALKS_IN`; the row's `walkIn`, its
@@ -959,7 +958,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
       return (yield from runs(body))
     finally:
       out["halfTurns"], out["fullOuts"] = body.half_turns, body.full_outs
-      out["placesCarried"], out["movesCarried"] = body.places_carried, body.moves_carried
+      out["placesCarried"] = body.places_carried
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    counted, 1,
                    budget_s=CHECK_LIMIT_S.get(job),
@@ -975,8 +974,6 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   row["trunkWaited"] = at.trunk_waited(out.get("trunkWaits", ()))
   row.update(at.toes_stopped(out.get("toeStops", ())))
   row["fullOuts"], row["placesCarried"] = out.get("fullOuts"), out.get("placesCarried")
-  if out.get("movesCarried"):
-    row["movesCarried"] = out["movesCarried"]
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row
