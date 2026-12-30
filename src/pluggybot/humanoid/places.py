@@ -118,8 +118,9 @@ ADDRESS_FLOOR_M = SEARCH_STEP_M
 #: counter by a 4 cm wall the far side is up to 0.7 m nearer (#787's 0.40).
 ADDRESS_SIDE_M = 1.0
 #: ...and only where the planner's walk to the stand-in is longer than its
-#: walk there by this, m as it prices them, no robot's disc taken out (they
-#: move: a detour a disc makes is not counted): twice the search's radius.
+#: walk there by this, m (`Navigator.ways_m`: what a mark adds left out), no
+#: robot's disc taken out (they move: a detour a disc makes is not counted):
+#: twice the search's radius.
 #: MEASURED on #787's map: 27.6 against 0.9 (walked, 53-89 m round the
 #: building).
 ADDRESS_DETOUR_M = 2.0 * SEARCH_RADIUS_M

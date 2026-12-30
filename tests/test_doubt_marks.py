@@ -339,7 +339,7 @@ def test_every_walk_estimate_prices_through_the_plans_own_costs(mi, monkeypatch,
     call()
 
 
-def test_the_bounded_search_under_doubt_is_bounded_as_under_floor_and_finds_the_same_way(
+def test_the_bounded_search_under_doubt_leaves_the_marks_out_of_its_bound_and_finds_the_same_way(
     mi, monkeypatch):
   # ...BR1 (entry 328): one mark (about 200 a metre) made the search's limit
   # bound nothing; the limit leaves out the marks and their keep-off, and a

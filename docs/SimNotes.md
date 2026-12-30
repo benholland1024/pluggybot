@@ -18195,7 +18195,8 @@ keep-off prices (one mark had made the bound the whole lattice), and the
 marks' layer is worked out again round the marks a frame ends, afresh only
 at a fix: on the shop walk's map with 4,832 marks a plan costs 1-2 ms more
 than under floor (23-47 ms more unbounded, 16-17 ms in the plan after a
-fix), its way the same cell for cell (log entry 328). The walks' estimates
+fix), its way the same cell for cell (log entry 328; the marks alone: the
+next section has the price's time). The walks' estimates
 take the way the plan would (`walks_m`), and a mark decides the way, never
 its length: what ranks (the nearest station, a find's search, the address's
 stretch) is the plan's price, what is read as metres (a find's patience,
@@ -18240,11 +18241,18 @@ only ranks.
 
 **Who pays it.** Every plan of a walk, the plan that asks another robot off
 the way too (`_route_past`), and all that ranks by the plan's price: the
-nearest station, a find's viewpoints, the side of an address it goes to. An
+nearest station (in the park it picks the mall's more often, on paper: that
+is the nearer, 25 m of true path against the house's 38), the viewpoints of
+a find and of a lost robot's search, the side of an address it goes to. An
 explore picks its next place without it (`plan_frontier`) and walks there
 by it. Two keep 2, as it was flown: a walk's length in metres (`ways_m`, so
 a find's patience), and the doubting plan, asked only where the plain plan
-finds no way (nobody has measured 4 there).
+finds no way (nobody has measured 4 there). ⚠ A robot resting in the way is
+asked aside less: one is asked before another goes round it over floor
+never seen (`_round_unseen`), and at 4 the plan goes round by a longer way
+it knows, so nobody is asked (its review: on a made-up map 17 to 25 m round
+where the way past was 7.6; on recorded maps with a robot put in the way,
+asked in 54 of 381 cases, not 58).
 
 **On paper** (the planner walked over the maps those flights saved; of 210
 walks home it finds 77 of the 80 that were flown long and calls 13 of the
@@ -18266,15 +18274,27 @@ times, sample for sample. No falls.
 **What it costs.** An open way it has never seen is dared less: the walk to
 the park of draw 142 took 40 m by the way it knows, flown, against 25 by the
 short one, and in 2 of the 30 paper chains it did so on every lap, never
-learning the short one. In the park, on paper, it picks the mall's charger
-(50 m by a way it knows) over the house's (40 m) in 12 of 29 states. Where
-a door is shut on its map by mistake it looks round longer before it tries
-new floor. The marks seldom all go (they stood at 414 of 420 walks after a
-first dock), so from the first fix on the price is 4.
+learning the short one. Where a door is shut on its map by mistake it looks
+round longer before it tries new floor. A plan takes 11 to 17 ms longer than
+under `floor` at the median (its review, CPU time on a loaded machine; the
+marks alone 3), for the search's bound doubles with the price: about 6 ms a
+second walked. ⚠ Once the price has come it stays: from the first marks on,
+none of the 503 legs of `c112-doubt`'s chains (flown at 2) ended with fewer
+than 100 of them. And they grow from charge to charge: at the median about
+3,500 cells stood marked before the second charge, 4,900 before the third,
+7,900 at the end. Nobody has flown more than three laps, so whether they
+level off is not known.
+
+**Known, left as built:** a marked cell that rays and a hit both met can be
+left neither wall nor floor, its mark gone (6 % of the marks that ended in
+those chains), a gap a later plan may go through; three tests hold "ended
+for good" on purpose.
 
 **Not measured:** a whole flight with it; falls and touches; an explore or a
-find with marks on the map; the pair. It is off with `doubt`, whose switch
-is `HumanoidMission.fix_keeps` (default `floor`).
+find with marks on the map; a pair (two robots have not flown with marks
+standing); more than three laps. It is off with `doubt`, whose switch is
+`HumanoidMission.fix_keeps` (default `floor`) and which also moves the
+belief at a dock from 5 cm off, not 10 (the section above).
 
 ## The D435 at its datasheet's error (issue #837, lane B, B52)
 

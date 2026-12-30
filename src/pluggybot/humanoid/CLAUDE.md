@@ -1044,12 +1044,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `optimistic.doubted_costs`; `mapping/CLAUDE.md`: a walk's length in
   metres leaves the marks' price out, and while one stands a metre of
   floor never seen costs the plain plan 4, not 2),
-  never impassable, until a hit (the map's or the layer's: law) or the
-  map's floor there ends it for good; `forget_map` clears every mark, a
-  restart keeps them (`forgotten` saved only when any) under `doubt` alone,
-  so the switch turned off leaves none, a placing window
-  holds them as the fall left them (`_plan_low`), and the unplug's kept fix
-  marks too. ⚠ Under `doubt` the DOCK's look moves the belief past
+  never impassable, until a hit (the map's or the layer's) or the map's
+  floor there ends it for good (⚠ a cell rays and a hit both met can be
+  left unseen with no mark, 6 % of those that ended: known, as built);
+  `forget_map` clears every mark, a restart keeps them (`forgotten` saved
+  only when any) under `doubt` alone, so the switch turned off leaves none,
+  a placing window holds them as the fall left them (`_plan_low`), and the
+  unplug's kept fix marks too. ⚠ Under `doubt` the DOCK's look moves the
+  belief past
   `DOUBT_FIX_TOL_M` (5 cm, BR4: two doors shut after looks 10 cm off moved
   nothing) only where that fix keeps the map, the axes taught and agreeing
   (BR5, asked on a copy, `WallHeading.agrees`; elsewhere past `FIX_TOL_M`,

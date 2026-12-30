@@ -381,7 +381,9 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `ways_m` and the doubting plan keeping 2: at 2 the walk home from the
   park went round the whole house over ground never seen; at 6, on paper,
   the walks to the park go the long way (SimNotes, "A price on floor never
-  seen while a mark stands").
+  seen while a mark stands"). ⚠ So a robot resting in the way is not asked
+  aside where a longer way round is known: `_round_unseen` asks before a way
+  round over floor never seen.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

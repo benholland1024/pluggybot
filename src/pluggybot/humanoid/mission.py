@@ -1283,10 +1283,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   #: With no LIDAR, what the dock's fix that moves the belief does with the
   #: map (`HumanoidBody._fix_at`, `FIX_KEEPS`): `drop` it, as under the
   #: LIDAR, leave it as it `lies`, keep its `floor` (`keep_map`), or keep its
-  #: floor and `doubt` its walls: their marks, and the price on floor never
-  #: seen while one stands, are this one switch. ⚠ `floor` is the default:
-  #: it passed the judges, and lies lost the walk home (SimNotes, "A
-  #: station's fix keeps the camera robot's map").
+  #: floor and `doubt` its walls. ⚠ `doubt` turns on two things: the walls
+  #: marked and not dropped, with their price and the price on floor never
+  #: seen while one stands, AND the dock's look moving the belief from 5 cm
+  #: off, not 10 (`body.DOUBT_FIX_TOL_M`). ⚠ `floor` is the default: it
+  #: passed the judges, and lies lost the walk home (SimNotes, "A station's
+  #: fix keeps the camera robot's map").
   fix_keeps = "floor"
   #: ...and what the last kept fix kept (`keep_map`), for an instrument.
   map_kept: dict | None = None
@@ -1830,9 +1832,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _marked(self) -> np.ndarray | None:
     """`Navigator._marked`: with no LIDAR, the walls a `doubt` fix forgot
     (`forgotten`) while its map holds each unseen and the layer the planner
-    reads (`_plan_low`: in a placing window, the fall's) lays nothing there
-    -- a hit makes one law (`_fold_map`, the layer), floor seen through it
-    ends it, each for good; None where it holds none."""
+    reads (`_plan_low`: in a placing window, the fall's) lays nothing there;
+    None where it holds none. A hit ends one (`_fold_map`, the layer) and
+    floor seen through it does, each for good. ⚠ A cell rays and a hit both
+    met can be left unseen: no wall, and no mark."""
     if self.sensors == "lidar" or not self.forgotten.any():
       return None
     at = np.flatnonzero(self.forgotten)          # ...read at the marks alone: every plan asks
@@ -3423,7 +3426,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                            math.inf, origin=(ex, ey), free_from=near[inv[pick]], graze_m=GRAZE_M,
                            hits=band[pick])
     self.wall_walk.flat[hit] = self.walked_m
-    # ...and a forgotten wall hit again is law, its mark ended for good (`_marked`)
+    # ...and a forgotten wall hit again has its mark ended for good: law, but
+    # where rays had freed its cell before (`_marked`)
     self.forgotten.flat[hit] = False
 
   def _wall_floor(self, points: np.ndarray):
