@@ -1656,10 +1656,10 @@ SWING_ARM_LAG_S = 0.2
 #: not keep waiting"): off its place by more than this, m: the postures that
 #: turned what a hand held over were foretold 16-42 cm off (17-44 flown), the
 #: five asked of the approaches that kept it upright 5.1 at most...
-STRAY_M = 0.10
+STRAY_M = 0.015
 #: ...or off its turn by more than this, rad (20 deg): 36-107 deg foretold where
 #: it turned over (38-137 flown), 8 at most where it did not.
-STRAY_ROT = 0.35
+STRAY_ROT = 0.12
 #: ...the body followed on its way by its pitch, or by its height where the pitch
 #: changes by less than this, rad, or by its waist where the height does by less
 #: than this, m: a change so small is over at the first point, and had the whole
