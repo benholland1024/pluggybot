@@ -780,8 +780,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   wall: at the sheet's 0.01 single far-floor points shut a door). ⚠ A ray
   still ends on its bearing's nearest return from `LOW_MIN_Z` up: one under
   its wall floor ends it a cell's diagonal short, laying nothing (run on to the floor
-  behind, it cleared a box laid from nearer). The low layer keeps
-  `LOW_MIN_Z`.
+  behind, it cleared a box laid from nearer). ⚠ The low layer takes a point
+  from the same height (`_fold_low`; from `LOW_MIN_Z` alone the sheet's bare
+  floor shut a door), and a cell holding one it refused takes no floor's vote.
+  ⚠ Its cost at the sheet's figure: a loose thing 0.09-0.115 m high (a dropped
+  cup, cans, candles, frames) is laid later, a 0.09 m box from about 0.6 m
+  where the camera reads long, not 1.6.
 - ⚠ A headlight lights the robot's cameras: a scene the robot sees by keeps the
   house's light, and a filmstrip brightens its own tiles alone.
 - ⚠ Its limbs meet each other and its trunk only as the model names

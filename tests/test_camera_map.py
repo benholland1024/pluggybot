@@ -13,7 +13,8 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.mission import FAR_FLOOR_M2, FRESH_M, LOW_MAX_Z, LOW_MIN_Z, TURN_M, wall_floor
+from pluggybot.humanoid.mission import (FAR_FLOOR_M2, FRESH_M, LOW_CLAMP, LOW_MAX_Z,
+                                         LOW_MIN_Z, LOW_OCC, TURN_M, wall_floor)
 from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.perception.depth import NOISE_K, SHEET_K, DepthFrame
@@ -369,7 +370,6 @@ def test_the_low_layer_clips_the_cells_it_moved_as_a_whole_clip_would(mi):
   """#755: `_fold_low` clips only the cells a frame moved, bit for bit the
   whole layer's clip: a layer already at its bounds and just inside them, hit
   and passed over by frames of floor, a low box and a wall within its reach."""
-  from pluggybot.humanoid.mission import LOW_CLAMP
   m = mi
   rng = np.random.default_rng(755)
   m.low[...] = rng.uniform(-LOW_CLAMP, LOW_CLAMP, m.low.shape).astype(np.float32)
@@ -493,6 +493,60 @@ def test_the_cameras_map_lays_a_wall_only_from_its_wall_floor(mi, monkeypatch):
 
   assert lay(0.10, NOISE_K) and not lay(0.10, SHEET_K)
   assert lay(0.30, NOISE_K) and lay(0.30, SHEET_K)
+
+
+def _told(m, monkeypatch, noise_k):
+  """Its camera told `noise_k`, looking along `_AXIS` from its usual eye."""
+  monkeypatch.setattr(m.depth, "noise_k", noise_k)
+  monkeypatch.setattr(m, "_eye_axis", lambda: (np.array([0.082, 0.0, 1.26]), _AXIS))
+
+
+def _low_cells(m, frame, frames: int = 5) -> int:
+  m.low[...] = 0.0
+  for _ in range(frames):
+    m._fold_low(frame)
+  return int((m.low > LOW_OCC).sum())
+
+
+def test_the_low_layer_takes_a_point_from_low_min_z_at_the_parts_told_noise(mi, monkeypatch):
+  """At the part's figure the layer's height is `LOW_MIN_Z`, near and far: a
+  point just over it is laid, one just under it is not (a height raised
+  whatever the figure lays nothing at 1.6 m)."""
+  _told(mi, monkeypatch, NOISE_K)
+  for out in (0.8, 1.6):
+    assert _low_cells(mi, _fan(out, out, LOW_MIN_Z + 0.001)) > 0
+    assert _low_cells(mi, _fan(out, out, LOW_MIN_Z - 0.001)) == 0
+
+
+def test_a_flat_floor_read_with_the_sheets_noise_lays_no_low_cell(mi, monkeypatch):
+  """Bare floor 1.4-1.6 m out read by the sheet's error (4 sigma: a short
+  unit's bias and its noise) stands over `LOW_MIN_Z`: from there up it is a
+  thing on the floor, and such cells shut a door. At its told figure the
+  layer lays none of it."""
+  eye = np.array([0.082, 0.0, 1.26])
+  floor = _fan(1.4, 1.6)
+  z_ax = (floor - eye) @ _AXIS
+  read = floor + (4 * SHEET_K * z_ax)[:, None] * (eye - floor)      # its error along the axial depth
+  assert LOW_MIN_Z < read[:, 2].min() and read[:, 2].max() < 0.13
+  _told(mi, monkeypatch, NOISE_K)
+  assert _low_cells(mi, read) > 0                                   # what it laid without the rule
+  _told(mi, monkeypatch, SHEET_K)
+  assert _low_cells(mi, read) == 0
+
+
+def test_a_9_cm_box_near_the_robot_is_laid_at_the_sheets_noise_and_stays_laid_from_farther(mi, monkeypatch):
+  """A box 0.09 m high is laid from 0.6 m out at the sheet's figure (a height
+  raised without regard to range lays nothing), and seen again from farther,
+  its top refused, the floor's points in its cells take none of it back."""
+  _told(mi, monkeypatch, SHEET_K)
+  assert _low_cells(mi, _fan(0.55, 0.6, 0.09, 4.0)) > 0
+  far = np.concatenate([_fan(1.5, 1.5, 0.09, 2.0), _fan(1.5, 1.5, 0.0, 2.0)])
+  mi.low[...] = 0.0
+  j, i = _cell(mi, 1.582)
+  mi.low[j, i] = LOW_CLAMP
+  for _ in range(10):
+    mi._fold_low(far)
+  assert mi.low[j, i] == LOW_CLAMP
 
 
 def test_a_point_under_its_wall_floor_ends_its_ray_short_of_it_and_frees_no_box_behind(mi, monkeypatch):

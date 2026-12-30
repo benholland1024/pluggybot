@@ -125,6 +125,11 @@ KEPT_FLOOR = -1.0
 #: higher, is something the body walks into -- over a foot's clearance
 #: (the walking policy is trained on flat ground), under the LIDAR's level
 #: ring (1.41 m) less a margin. ...and a point under `FLOOR_Z` is floor.
+#: ⚠ The layer takes a point only from `_wall_floor` up, `LOW_MIN_Z` at the
+#: part's told figure: from 0.08 m alone, at the datasheet's error, bare
+#: floor was laid as something 0.08-0.13 m high and shut a door (two short
+#: walks lost). ⚠ Its cost there: a thing 0.09-0.115 m high (a dropped cup,
+#: cans, candles, frames) is laid later.
 LOW_MIN_Z, LOW_MAX_Z, FLOOR_Z = 0.08, 1.35, 0.03
 #: The quadruped's rules for the layer (#387), kept: points within this
 #: of the trunk, three frames' evidence, never beside what the LIDAR maps.
@@ -3274,7 +3279,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     ok = (ix >= 0) & (ix < cols) & (iy >= 0) & (iy < rows)
     z = points[:, 2]
     near = np.hypot(points[:, 0], points[:, 1]) <= LOW_RANGE_M
-    hit = ok & near & (z >= LOW_MIN_Z) & (z <= LOW_MAX_Z)
+    seen = ok & near & (z >= LOW_MIN_Z) & (z <= LOW_MAX_Z)
+    hit = seen & (z >= self._wall_floor(points))
     floor = ok & near & (z < FLOOR_Z)
     cells = np.unique(iy[hit] * cols + ix[hit]) if hit.any() else np.zeros(0, dtype=np.int64)
     if floor.any():
@@ -3283,9 +3289,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # the floor's points voted it down -- the garden light's 4 cm pole read
       # -0.4 to -1.0 from 1 m off, under the LIDAR's plane and never in the
       # layer, and a walk into it stood there all day. (The quadruped's
-      # LIDAR, 0.51 m up, maps the pole.)
+      # LIDAR, 0.51 m up, maps the pole.) ...nor one holding a point its
+      # wall floor refused: a cup laid from near would go from farther off
       fl = iy[floor] * cols + ix[floor]
-      fl = fl[~np.isin(fl, cells)]
+      fl = fl[~np.isin(fl, np.unique(iy[seen] * cols + ix[seen]))]
       np.subtract.at(occupancy_grid.flat_view(self.low), fl, LOW_MISS)
     else:
       fl = cells[:0]
