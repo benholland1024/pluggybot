@@ -8708,11 +8708,12 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
   hover that lands 0.8 cm or more short of the middle still brings the jaws
   down on the lid: 5 of the third reading's 64 (below). Aimed 0.5 cm past
   the middle too, the pull-back ran out of reach 7 of 27: not done.
-- **The stance turns 5-10 deg as an arm goes out**, and a reach planned
-  before it put the plate's grip 4-9 cm off its 8 mm wall: the plate and the
-  fork are reached to a hover 6 cm over their grip, read again there,
-  corrected at that height and pulled straight down (the plate laid 7 of 10
-  where 4-5).
+- **The stance turned 5-10 deg as an arm went out** (about 1 on today's
+  standing policy), and a reach planned before it put the plate's grip 4-9 cm
+  off its 8 mm wall: the plate is reached to a hover 6 cm over its grip, read
+  again there, corrected at that height and pulled straight down (laid 7 of 10
+  where 4-5). The fork no longer is ("No look at the fork with the hand over
+  it").
 - **The plate's rim pinch (#682's open item 1).** The table check's plate
   grip -- fingers 60 deg down, the grip 5.3 cm over the surface -- puts the
   80 mm pads' lower tips only 0.7-0.9 cm over the 2.8 cm wall's top: an edge
@@ -10237,7 +10238,7 @@ board in 10 of 61 hand-overs (46 N) and the board above in 3 (8 N); 2 were let
 go carried, 1 after a touch. D1's forks, walked off from over the board, met
 the board above in 46 of 52 (#770's paragraph, above).
 
-### One look at the fork, one aim (#837)
+### No look at the fork with the hand over it (#837)
 
 The fork's put-down stops the hand 0.20 m short of the card where the fork's
 place is about 0.18 m short: 2 cm too near the robot, on purpose, because the
@@ -10248,22 +10249,27 @@ the fork creeps on through them (0.8 and 1.0 cm in the two flights followed): a
 median 1.3 cm at the let-go, over seven. So the hand holds the handle toward its
 end, away from the prongs, the pads' 3 cm whole on its 11 until 4.0 cm.
 
-Both trips used to look at the fork once more with the hand over it, and where
-that look read, `go` took the hand onto the fork: 0.3 cm ahead, and the same aim
-then laid it 1.5 cm too near the robot. The look read in 322 of 582 flights (the
-camera robot's 62 in 100, the LIDAR robot's 43): 18 of those forks lay past the
-grade's 2.5 cm, and none of the 260 whose look missed. The kitchen shelf's
-program gave a followed look an aim of its own, 0.18 m, and still lost 6 of 115.
-The look bought nothing at the grip: the jaws shut on nothing once in the 260
-and never in the 322, and 2 and 1 forks were lost after it.
+Both trips used to look at the fork once more with the hand over it, for a
+stance that turned 5-10 deg as the arm went out (today's turns about 1), and
+where that look read, moved the hand onto the fork: then the same aim laid it
+too near the robot. The look read in 322 of 582 flights (the camera robot's 62 in
+100, the LIDAR robot's 43): 18 of those forks lay past the grade's 2.5 cm, and
+none of the 260 whose look missed. The kitchen shelf's program gave a followed
+look an aim of its own, 0.18 m, and still lost 6 of 115. ⚠ It was mostly not the
+look that was wrong but the move after it: in eight picks flown apart the look
+read the fork's place to 0.4 cm, seven times of eight, and the `pull` that
+followed it carried the hand 1 to 3 cm past the handle's middle in four of six
+(in the rows, the pass's forks moved onto by `pull` lay 16 mm off, those by
+`move_hand` 10). The look bought nothing at the grip: the jaws shut on nothing
+once in the 260 and never in the 322, and no fork was lost on the walk in either.
 
 What is true now: neither trip looks at the fork with the hand over it. Every
-fork is gripped where the reach ends and put down by one aim, `PASS_FORK_AT`.
-⚠ What no aim takes away: the feet turn slowly while the hand presses the fork
+fork is gripped where the reach ends and put down by one aim, `PASS_FORK_AT`. ⚠
+What no aim takes away: the feet turn slowly while the hand presses the fork
 down, and the hand's goal turns with them. Six of the 18 were laid under such a
-turn (the worst 4.6 deg, the fork 4 cm off), and none of the 260. Two of the six
-flown again without the look, the same flight up to the grip: 42 mm off to 2,
-and 29 to 12.
+turn (the worst 4.6 deg, the fork 4 cm off), and it cost none of the 260. Two of
+the six flown again without the look, the same flight up to the grip: 42 mm off
+to 2, and 29 to 12.
 
 ## A look that misses is taken again (issue #837)
 

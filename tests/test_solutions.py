@@ -1840,11 +1840,12 @@ def test_the_fork_is_gripped_where_its_reach_ends_and_put_down_by_one_aim(monkey
   """The put-down stops the hand 2 cm short of the fork's place on purpose,
   which cancels only where the fork sits 1.3 cm ahead of the hand in the
   jaws, as the reach and the walk leave it. A look at the fork with the hand
-  already over it read in about half the flights and took the hand onto the
-  fork, which then lay 1.5 cm too near the robot: all 18 of the forks past the
-  grade's 2.5 cm, of 582 (#837; SimNotes, "One look at the fork, one aim"). Off
+  already over it read in about half the flights and moved the hand onto the
+  fork, often past it: all 18 of the forks past the grade's 2.5 cm, of 582, were
+  among those (#837; SimNotes, "No look at the fork with the hand over it"). Off
   each reference's own source: between that reach and the grip the fork's run
-  lowers the hand and does nothing else, and its one aim is `PASS_FORK_AT`."""
+  lowers the hand and does nothing else, no look at the fork comes after it, and
+  its one aim is `PASS_FORK_AT`."""
   from types import SimpleNamespace
   from pluggybot.challenge import solutions
   from pluggybot.lifecycle import HUMANOID_HOME, world_facts
@@ -1861,8 +1862,8 @@ def test_the_fork_is_gripped_where_its_reach_ends_and_put_down_by_one_aim(monkey
   for k, v in {"x": 0.45, "y": -0.02, "z": 0.75}.items():
     monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, v=v: v))
   x, y = (lang._eval(body[put][2][k], {}, SimpleNamespace(), facts) for k in ("x", "y"))
-  a, b = solutions.PASS_FORK_AT
-  assert math.isclose(x, 0.45 - a) and math.isclose(y, -0.02 + b), (x, y)
+  assert math.isclose(x, 0.45 - 0.20) and math.isclose(y, -0.02 + 0.163), (x, y)   # the numbers, not the constant
+  assert "spot(92)" not in library.entries["lay_fork"].source.split("reach(", 1)[1]
 
 
 def test_the_shelf_fork_steps_left_where_its_put_down_goes_past_the_shelf_s_line(monkeypatch):

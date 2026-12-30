@@ -311,9 +311,9 @@ TABLE = _table_job()
 #:    hover 0.8 cm or more off its middle), is tried again from the stance,
 #:    looked at afresh (`test_solutions`);
 #:    the plate's wall 1 cm lower than the table check grips it (the pads'
-#:    tips over 0.7-0.9 cm of the wall, it slipped out), the plate and the
-#:    fork from a hover read again there and pulled straight down (the
-#:    stance turns 5-10 deg as an arm goes out);
+#:    tips over 0.7-0.9 cm of the wall, it slipped out), the plate from a
+#:    hover read again there and pulled straight down, the fork from its hover
+#:    unread (`PASS_FORK_AT`);
 #:  - each piece brought back over the counter's edge before the walk (the
 #:    carry pose holds it under the pass's top): the cup's hand to 0.29 m
 #:    (further, its arm runs out of reach, and the hand-over lets go of what
@@ -423,9 +423,10 @@ PASS_CUP_AT = (0.081, 0.24)
 #: of the handle's middle, the fork creeps on through the jaws on the walk, and
 #: at the let-go it sits a median 1.3 cm ahead of the hand, which is put down
 #: short of the fork's place for that. SO NO LOOK AT THE FORK WITH THE HAND
-#: OVER IT, on either trip: where it read, in about half the flights, it took
-#: the hand onto the fork (0.3 cm ahead), and this aim laid it 1.5 cm too near
-#: the robot (#837; SimNotes, "One look at the fork, one aim").
+#: OVER IT, on either trip: where it read, in about half the flights, it moved
+#: the hand onto the fork, often past it, and this aim laid the fork too near
+#: the robot (18 of 322 past the grade's 2.5 cm, none of the 260 where it missed;
+#: #837; SimNotes, "No look at the fork with the hand over it").
 PASS_PLATE_AT = (0.20, 0.073)
 PASS_FORK_AT = (0.20, 0.163)
 #: Where the fork's pull-back off the pass ends, m ahead, in one pull: one

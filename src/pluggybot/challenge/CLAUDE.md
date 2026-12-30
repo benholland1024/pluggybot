@@ -256,15 +256,16 @@ reference is `evaluation/CLAUDE.md`'s.
   18 of 83 failed, its pull down out of reach or the stance turning under it),
   and is held to that line again after its step, with one more (a step goes
   about half its way: `SHELF_FORK_STEP`), ⚠ no look at the fork with the hand
-  over it, the pass's neither (read, in 322 of 582 flights, it took the hand
-  onto the fork, and the one aim, which has the 1.3 cm the reach leaves in it,
-  laid 18 of those past the grade's 2.5 cm and none of the others; #837,
-  SimNotes, "One look at the fork, one aim"), and ⚠ a put-down waits on its hand
-  reading held (from the hanging arm the reach fell). ⚠ ITS BAR (the pass's) IS
-  MET, BOTH HALVES: 24 of 32 over the tour and 27 of 32 on 32 draws sealed by
-  bd98064e, no fall -- the bar's 24 round 10's own flights replayed, the sealed
-  27 round 10's too on a kind pool, its own gain +8 -0 over 256 fresh draws
-  (SimNotes has each round); ⚠ ON THE RELEASE TREE, WITH THE PASS'S TWO LEVERS,
+  over it, the pass's neither (read, in 322 of 582 flights, it moved the hand
+  onto the fork, often past it: 18 of those lay past the grade's 2.5 cm, the
+  kitchen's 6 in spite of an aim of its own, and none of the others; #837,
+  SimNotes, "No look at the fork with the hand over it"), and ⚠ a put-down waits
+  on its hand reading held (from the hanging arm the reach fell). ⚠ ITS BAR (the
+  pass's) IS MET, BOTH HALVES: 24 of 32 over the tour and 27 of 32 on 32 draws
+  sealed by bd98064e, no fall -- the bar's 24 round 10's own flights replayed,
+  the sealed 27 round 10's too on a kind pool, its own gain +8 -0 over 256 fresh
+  draws (SimNotes has each round); ⚠ ON THE RELEASE TREE, WITH THE PASS'S TWO
+  LEVERS,
   IT MEETS ITS BAR AGAIN: 25 and 25 of 32 sealed by 11240b13, no fall
   (SimNotes, "Round 12"; its slowest pass 603 s, past three times its minutes'
   580 s: Ben's call), ⚠ that count flown with that look, before #837 left it out
