@@ -10244,9 +10244,9 @@ place is about 0.18 m short: 2 cm too near the robot, on purpose, because the
 fork sits ahead of the hand in the jaws. The reach comes to rest 0.6 to 1.0 cm
 short of the handle's middle and 0.6 to its left (three recorded flights). The
 jaws shut across the handle and take up the second, and on the walk to the table
-the fork creeps on through them (1.0 cm in the one flight followed): a median
-1.3 cm at the let-go, over seven. So the hand holds the handle toward its end,
-away from the prongs, the pads' 3 cm whole on its 11 until 4.0 cm.
+the fork creeps on through them (0.8 and 1.0 cm in the two flights followed): a
+median 1.3 cm at the let-go, over seven. So the hand holds the handle toward its
+end, away from the prongs, the pads' 3 cm whole on its 11 until 4.0 cm.
 
 Both trips used to look at the fork once more with the hand over it, and where
 that look read, `go` took the hand onto the fork: 0.3 cm ahead, and the same aim
@@ -10261,7 +10261,9 @@ What is true now: neither trip looks at the fork with the hand over it. Every
 fork is gripped where the reach ends and put down by one aim, `PASS_FORK_AT`.
 ⚠ What no aim takes away: the feet turn slowly while the hand presses the fork
 down, and the hand's goal turns with them. Six of the 18 were laid under such a
-turn (the worst 4.6 deg, the fork 4 cm off), and none of the 260.
+turn (the worst 4.6 deg, the fork 4 cm off), and none of the 260. Two of the six
+flown again without the look, the same flight up to the grip: 42 mm off to 2,
+and 29 to 12.
 
 ## A look that misses is taken again (issue #837)
 
