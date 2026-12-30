@@ -17159,11 +17159,22 @@ on the camera robot):
   12 s of standing, the two rules, worked out beside the flights, freed 61 of the
   62 that went 6 cm or 0.6 rad and kept all 35 under 4 cm and 0.4 rad. ⚠ They were
   shaped on those same steps.
-- ⚠ What stays wrong: a sidestep to the left is read short (3 cm asked six times
-  over had gone 13.6 to 18.5 cm, and two of four runs were still refused), and a
-  step that turns and walks counts the turn's false metres too. A correction made
-  during a walk leaves its error in that walk (0.5 rad moved the reckoned place
-  2.5 to 4 cm).
+- Flown as it stands on a bare floor, a hand held by a spring and the turn ended
+  by the rule itself, 32 runs of up to eight steps of 3 or 4 cm, `face` asked
+  after each: none was begun again with the feet under 4 cm and 0.4 rad from where
+  it ended (before the 1 cm line and the twist taken off, two of the review's own
+  such runs were, 1.3 and 1.5 cm away). Steps ahead freed it at the first or
+  second, the feet 6.1 to 10.6 cm away; steps back never, 1.3 to 4.9 cm away.
+  Turning steps of 0.1 and 0.15 rad, the hands free, freed it in 8 runs of 8, the
+  stance 0.46 to 0.53 rad round.
+- ⚠ What stays wrong: steps each read over 1 cm still add up past the truth
+  (after eight of 4 cm back, a hand held, one count read 4.6 cm with the feet 1.9
+  cm away). A sidestep to the left is read short: 3 cm asked up to eight times,
+  the hands free, freed the turn at the second in two runs of four, at the seventh
+  in one, the feet 16 cm away, and not at all in one, 23 cm away; with a hand held
+  eight of 3 or 4 cm never did, 3.7 to 6.6 cm away. A step that turns and walks
+  counts the turn's false metres too. A correction made during a walk leaves its
+  error in that walk (0.5 rad moved the reckoned place 2.5 to 4 cm).
 - ⚠ Of the arms only what a program sent counts. The targets in `data.ctrl`
   moved up to 0.026 rad in a bow, with the gravity fed forward in them, so the
   joints commanded are compared (`Reach.q_cmd`). A hanging hand drawn in for a

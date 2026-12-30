@@ -30,12 +30,12 @@ the same sentence at once and takes no step. A walk read under 1 cm counts no wa
 and what the stance twists back as it stands comes off the turning. Standing, a
 bow, a correction of the belief, a hand drawn in for a push and an arm the
 hand-over to a walk sends home lift nothing (but a run's end within the half
-second that arm is on its way does). ⚠ A sidestep to the left is read short, so several may leave it
-refused, and a step that turns and walks counts some centimetres of the turn that
-the feet did not go. ⚠ Each
-other `face` takes its zero, the place and the arms' readings, as it begins: a
-turn begun with a hand already caught, after a walk, is not ended by that hand,
-and a leg or the trunk caught with quiet arms has no line at all.
+second that arm is on its way does). ⚠ A sidestep to the left is read short, so
+several may leave it refused (eight of 3 cm did once, the feet 23 cm away), and a
+step that turns and walks counts some centimetres of the turn that the feet did
+not go. ⚠ Each other `face` takes its zero, the place and the arms' readings, as
+it begins: a turn begun with a hand already caught, after a walk, is not ended by
+that hand, and a leg or the trunk caught with quiet arms has no line at all.
 
 **How it is read**: falls inside a `face`, and falls just after one, should
 become rarer. The same sentence several times running in no time at all is a
