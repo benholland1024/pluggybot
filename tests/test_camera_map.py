@@ -13,7 +13,7 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.mission import (FAR_FLOOR_M2, FRESH_M, LOW_CLAMP, LOW_MAX_Z,
+from pluggybot.humanoid.mission import (FAR_FLOOR_M2, FRESH_M, LOW_CLAMP, LOW_HIT, LOW_MAX_Z,
                                          LOW_MIN_Z, LOW_OCC, TURN_M, wall_floor)
 from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
@@ -571,14 +571,49 @@ def _walk_low(body, draw: int, start: float, end: float, step: float = 0.08) -> 
 def test_a_9_cm_box_come_onto_seen_floor_is_laid_before_the_front_stop_at_the_sheets_noise():
   """A box 0.09 m high on floor both maps hold as sure floor, the camera
   reading long: laid by 0.45 m off (the front stop is 0.40). From -4 its
-  cells need 8 hits and get 3 or 4, so without the lift to 0 of a cell
-  holding a refused point it is never laid."""
+  cells need 8 hits and get 5 to 8, so without the lift to 0 of a cell
+  holding a refused point it is laid in none of these three draws."""
   body = _body('<geom type="box" size="0.15 0.15 0.045" pos="3.15 0 0.045"/>',
                d435=PRESETS["datasheet"].first)
   m = body.mission
   for draw in range(3):
     m.low[...], m.grid.grid[...] = -LOW_CLAMP, -5.0
     assert _walk_low(body, draw, 1.6 + 0.01 * draw, 2.55) > 0, draw
+
+
+def test_a_refused_points_cell_is_lifted_only_while_the_robot_moves(mi, monkeypatch):
+  """Stood still, a short-reading camera's far pixels err the same way every
+  frame, and a lifted cell of bare floor was laid in 3 hits: the cell stays
+  sure floor until the body has moved since the last frame folded."""
+  _told(mi, monkeypatch, SHEET_K)
+  refused, cell = _fan(1.5, 1.5, 0.09, 2.0), _cell(mi, 1.582)
+  mi._fold_map(_fan(0.6, 1.4))
+  mi.low[...] = -LOW_CLAMP
+  for _ in range(3):
+    mi._fold_low(refused)
+    mi._fold_map(refused)
+  assert mi.low[cell] == -LOW_CLAMP
+  x, y, th = mi.pose
+  mi._walk_pose = (x - 0.08, y, th)
+  mi._fold_low(refused)
+  assert mi.low[cell] == 0.0
+
+
+def test_a_refused_point_lifts_its_own_cell_and_not_the_floor_beside_it(mi, monkeypatch):
+  _told(mi, monkeypatch, SHEET_K)
+  mi.low[...] = -LOW_CLAMP
+  mi._fold_low(np.concatenate([_fan(1.5, 1.5, 0.09, 0.0), _fan(1.2, 1.7)]))
+  assert mi.low[_cell(mi, 1.582)] == 0.0
+  assert mi.low[_cell(mi, 1.482)] == -LOW_CLAMP
+
+
+def test_a_refused_points_cell_is_lifted_to_zero_before_the_frames_hits(mi, monkeypatch):
+  """Lifted after them, the frame's hit is lost; lifted to less, a thing on
+  seen floor needs a hit more."""
+  _told(mi, monkeypatch, SHEET_K)
+  mi.low[...] = -LOW_CLAMP
+  mi._fold_low(np.concatenate([_fan(1.5, 1.5, 0.09, 0.0), _fan(1.5, 1.5, 0.3, 0.0)]))
+  assert mi.low[_cell(mi, 1.582)] == pytest.approx(LOW_HIT)
 
 
 @pytest.mark.parametrize("preset", ["datasheet-", "flat-"])

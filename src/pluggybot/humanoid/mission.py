@@ -129,7 +129,7 @@ KEPT_FLOOR = -1.0
 #: ⚠ The layer takes a point only from `_wall_floor` up, `LOW_MIN_Z` at the
 #: part's told figure: from 0.08 m alone, at the datasheet's error, bare
 #: floor was laid as something 0.08-0.13 m high and shut a door. ⚠ Its cost
-#: there, the camera reading long: a box 0.09 m high is laid 0.7-0.8 m off,
+#: there, the camera reading long: a box 0.09 m high is laid 0.6-0.9 m off,
 #: and a cup that high (8 cm across) at 0.5-0.8 m or not at all (1 of 8).
 LOW_MIN_Z, LOW_MAX_Z, FLOOR_Z = 0.08, 1.35, 0.03
 #: The quadruped's rules for the layer (#387), kept: points within this
@@ -3323,9 +3323,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     else:
       fl = cells[:0]
     # ⚠ ...and a refused point's cell is floor no longer: from -4 a thing standing there now needs
-    # 8 hits, and under a raised height a 0.09 m one gets 3 or 4 before the robot is on it
+    # 8 hits, and under a raised height a 0.09 m one gets 5 to 8 before the robot is on it. Only
+    # while it moves (off the last frame folded): stood still, a camera reading short errs at the
+    # same pixels every frame, and the lift laid bare floor
     refused = seen & ~hit
-    if refused.any():
+    if refused.any() and (self._walk_pose is None or math.hypot(x - self._walk_pose[0], y - self._walk_pose[1]) > 0.02):
       held = np.unique(iy[refused] * cols + ix[refused])
       self.low.flat[held] = np.maximum(self.low.flat[held], 0.0)
     if len(cells):
