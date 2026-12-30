@@ -18222,8 +18222,16 @@ TOLD figure, capped at the farthest floor's, so the part's figure asks
 `LOW_MIN_Z` of every point. At the sheet's figure the map no longer lays a
 thing 8-19 cm high 3 m out along the axis (2.9 m ahead on the floor), 8-13
 cm at 2 m (1.6 m ahead), 8-10 cm at 1.5 m (1.0 m ahead), and nothing
-changes inside 1.15 m: the low layer, which keeps `LOW_MIN_Z`, lays such a
-thing once it is within its 1.8 m. Such a point still ends its bearing's
+changes inside 1.15 m. The low layer (`_fold_low`) asks the same height:
+from `LOW_MIN_Z` alone, bare floor read 0.08-0.13 m high shut the door of two
+short walks of six at `datasheet-`; now all six arrive, in 10-11 s, and a box
+0.09 m high in the way was walked round untouched in nine flights of nine
+(three draws each at `datasheet`, `datasheet-` and the part's figure). The
+cost is a late turn at a low thing when the camera reads long (`datasheet`):
+the box is first laid 0.6-0.9 m away, not 1.6, and the walk takes up to 5 s
+more. The served house's loose things 0.09-0.115 m high (a dropped cup, cans,
+candles, frames) are seen as late; none was flown.
+Such a point still ends its bearing's
 ray, a cell's diagonal short of it and laying nothing: dropped, the ray ran on to the
 floor behind and cleared a box laid from nearer (the review's case). The
 cost: far floor behind such a return stays unknown, not free, and at the

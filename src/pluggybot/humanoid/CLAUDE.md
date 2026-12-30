@@ -784,7 +784,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   from the same height (`_fold_low`; from `LOW_MIN_Z` alone the sheet's bare
   floor shut a door), and a cell holding one it refused takes no floor's vote.
   ⚠ Its cost at the sheet's figure: a loose thing 0.09-0.115 m high (a dropped
-  cup, cans, candles, frames) is laid later, a 0.09 m box from about 0.6 m
+  cup, cans, candles, frames) is laid later, a 0.09 m box from 0.6-0.9 m
   where the camera reads long, not 1.6.
 - ⚠ A headlight lights the robot's cameras: a scene the robot sees by keeps the
   house's light, and a filmstrip brightens its own tiles alone.
