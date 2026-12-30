@@ -17438,6 +17438,19 @@ the shelf for its body. In 1,080 hand jobs flown with this robot's senses, 123
 pulls and 40 `move_hand`s ended "out of reach", in 141 of the jobs (111 of them
 passed). How many of those ends were this fault is not known.
 
+*It is the fault of #820*, first met at the shop's shelf (a set-down's reach and
+a withdraw that threw the shoulder 80 degrees in one tick, and the frame out of
+the hand). That issue's own line, a hand drawn straight back 8 cm with its elbow
+on its stop, is a test here: the solver turns the shoulder 77 degrees in one tick
+and its miss goes from 22 to 41 cm; solved again, as it is on every tick there,
+no joint turns more than 1.6 degrees and the hand is never more than 6.8 cm off.
+A wider mend was built for it (`loop-820b` 3d1c85b8, not merged): it left the
+stopped joint out of every solve, a plan's too, and on 256 runs of the robots'
+own door and chest programs it passed 243 where the code before it passed 255,
+and fell 13 times for 1. This one acts in the loop's solves alone, tick by tick:
+no plan takes another posture for it, and no joint it turns goes more than 0.05
+rad in a tick. It has not been flown on those 256 runs.
+
 **The rule** (`SelfModel.follow`, `Reach._follow`: every solve the loop makes
 in a tick). Where the solver's answer has a joint on its stop, misses (2 mm,
 0.02 rad) and is no nearer than the arm as it is, the arm is solved once more

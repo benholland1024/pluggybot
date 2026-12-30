@@ -45,8 +45,8 @@ change: fewer "your left hand could reach no further that way from any posture
 you hold", more moves that arrive, and more "your left hand stopped … cm short
 of it".
 
-**The change** (`SelfModel.follow`, `Reach._follow`; SimNotes, "A joint on its
-stop, left out of the arm's solve"). A hand that is out was sent the wrong way
+**The change** (the fault of #820; `SelfModel.follow`, `Reach._follow`; SimNotes,
+"A joint on its stop, left out of the arm's solve"). A hand that is out was sent the wrong way
 wherever a joint of its arm stood on its stop: asked 2 cm to the side, one went 8
 and threw the cup it held. The arm is now solved again with the stopped joint
 left out, no joint turned more than 0.05 rad in a tick, and it stays as it is

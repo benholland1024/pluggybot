@@ -80,8 +80,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ended where its joints come back"). ⚠ Never on a tolerance (ended at 1e-9 rad
   of motion, 26 of 38 flights parted from their paths).
 - ⚠ **The arms' loop sends an arm by `Reach._follow`, never by the solver's
-  answer as it comes** (`SelfModel.follow`; "A joint on its stop, left out of
-  the arm's solve"): where that answer has a joint on its stop, misses and is no
+  answer as it comes** (#820, `SelfModel.follow`; "A joint on its stop, left out
+  of the arm's solve"): where that answer has a joint on its stop, misses and is no
   nearer than the arm as it is, the arm is solved again from there with the
   stopped joints left out of the step, none turned more than `RAISE_RATE`
   allows in a tick (0.05 rad), or, that no nearer either, kept as it is; every
