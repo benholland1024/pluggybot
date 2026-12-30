@@ -924,6 +924,7 @@ class HumanoidBody(Body):
   d435 = property(lambda self: self.mission.d435)
   trunk_waits = property(lambda self: self.mission.trunk_waits)
   toe_stops = property(lambda self: self.mission.toe_stops)
+  rise_stops = property(lambda self: self.mission.rise_stops)
   solves_again = property(lambda self: self.mission.solves_again)
 
   @property

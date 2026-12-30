@@ -222,6 +222,15 @@ TOES_ROOM_M = 0.045
 #: while the hand is no further out than it began (by as much): a straight way
 #: partly in passes its nearest point and goes out again.
 INWARD_M, INWARD_SHARE = 0.01, 0.3
+#: ...AND A BODY COMING UP UNDER SUCH A MOVE STOPS WHERE THAT ROOM RUNS SHORT
+#: (SimNotes, "A rise that stops short of the toes"): once it has read under this,
+#: m, for `MEAN_S` running, the rise is given up where it has got to, the move
+#: takes no other posture and the hand goes on, back in as well as out: with the
+#: hand held 0.6 m out the rise carried the weight past the toes in 2 s.
+#: It reads 6.8-7.8 cm as it acts and the body goes on by up to 2.1 cm, 5.2 cm of
+#: room the least left: over `TOES_ROOM_M`. ⚠ At 7 cm one flight of 207 fell; at
+#: 9 cm it acts half as often again and 5 takes of 18 were lost.
+RISE_ROOM_M = 0.08
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
 #: comes a second or two behind its command, and the arm's solve missed
@@ -1968,6 +1977,9 @@ class Reach:
     #: Who is told of each empty hand's move ended at the toes
     #: (`TOES_ROOM_M`), else None: evidence, read by nothing that steers.
     self.on_toe_stop = None
+    #: ...and of each rise given up under one for want of that room
+    #: (`RISE_ROOM_M`, `_stop_rise`), else None: evidence alike.
+    self.on_rise_stop = None
     #: Who is told of each run of ticks an arm that is out was solved again in
     #: (`_follow`), else None, and each hand's last: evidence, read by nothing
     #: that steers.
@@ -2912,18 +2924,23 @@ class Reach:
     """Each procedure's move of an empty hand: for how long running the body
     has stood nearer an edge of its soles that hand is out past than
     `TOES_ROOM_M`, s, and its room to it now, m, in the move's own record
-    (`toes`), which a save carries."""
+    (`toes`), which a save carries; and for how long it has come up nearer
+    than `RISE_ROOM_M` (`rising`), a hand on its way back in too."""
     for s in hm.SIDES:
       st = self.pulls[s]
       if self.phase[s] != "carry" or not st or not st.get("verb"):
         continue
+      out = rise = False
       # ...the way first, whoever has the legs: it is decided as the leg begins
-      if not self.grippers[s].held() and not self._inward(s, st) and self.standing:
-        room = self._own_room(s)
-        if room < TOES_ROOM_M:
-          st["toes"] = [st.get("toes", (0.0, 0.0))[0] + dt, room]
-          continue
-      st.pop("toes", None)
+      if not self.grippers[s].held():
+        out = not self._inward(s, st) and self.standing
+        rise = self.standing and self._coming_up()
+      room = self._own_room(s) if out or rise else math.inf
+      for key, asked, least in (("toes", out, TOES_ROOM_M), ("rising", rise, RISE_ROOM_M)):
+        if asked and room < least:
+          st[key] = [st.get(key, (0.0, 0.0))[0] + dt, room]
+        else:
+          st.pop(key, None)
 
   def _toes_ended(self, side: str, h: np.ndarray, r: np.ndarray) -> bool:
     """A move whose body has stood on its toes for `MEAN_S` (`_on_toes`)
@@ -2934,6 +2951,7 @@ class Reach:
     st = self.pulls[side]
     ran, room = st.get("toes", (0.0, 0.0))
     if ran < MEAN_S - 1e-9:
+      self._stop_rise(side)
       return False
     if self.on_toe_stop is not None:
       self.on_toe_stop({"t": round(float(self.d.time), 3), "side": side,
@@ -2945,6 +2963,26 @@ class Reach:
     self._end(side, "out of reach", h, r)
     self.report[side]["toes"] = True
     return True
+
+  def _stop_rise(self, side: str) -> None:
+    """A body that has come up for `MEAN_S` with less than `RISE_ROOM_M` to its
+    toes under a procedure's move of an empty hand (`_on_toes`): held where it
+    has got to, and that move takes no other posture (`given`), nor one its ask
+    withheld (`recheck`); the hand goes on. Told (`on_rise_stop`), and nothing
+    the move reports says so."""
+    st = self.pulls[side]
+    ran, room = st.get("rising", (0.0, 0.0))
+    if ran < MEAN_S - 1e-9:
+      return
+    del st["rising"]
+    st.pop("recheck", None)
+    self._stay()
+    st["given"] = True
+    if self.on_rise_stop is not None:
+      self.on_rise_stop({"t": round(float(self.d.time), 3), "side": side,
+                         "move": "carry" if st.get("pull") is None else "pull",
+                         "inward": bool(st.get("inward")), "room": round(room, 4),
+                         "at": [round(float(v), 3) for v in self.posture]})
 
   def _tipping(self, side: str) -> float:
     """How hard what a hand's arm reads would tip the body toward the hand,

@@ -458,6 +458,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   encoders have them (before `_update` poses the model at `q_cmd`). ⚠ On carries
   alone it still fell, in the pull after. Rows count it (`toesStopped`, only
   where it acted).
+- ⚠ And a body coming up under such a move, its room toward that hand under 8 cm
+  for 0.1 s running, stops where it has got to: the move takes no other posture
+  and the hand goes on (`reach.RISE_ROOM_M`, `Reach._stop_rise`; "A rise that
+  stops short of the toes"). Risen on with the hand held 0.6 m out, it went over
+  its toes 2 s after the ask (28 of 36 flights; 0 of 35 with it). ⚠ A
+  hand on its way back in too, unlike the rule above, which stays beside it. ⚠
+  The arm solved again off its stop (`_follow`) never goes without it. ⚠ The
+  gripper is read once a tick for both: a read draws noise. Rows count it
+  (`risesStopped`).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans
