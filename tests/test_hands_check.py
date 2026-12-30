@@ -1289,7 +1289,7 @@ def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, u
 
 
 @pytest.mark.parametrize("dy, turn, want", [
-    (-0.012, math.radians(8), -0.1),
+    (-0.012, math.radians(4), -0.1),
     (-0.012, math.radians(-12), math.radians(-12)),
     (0.02, math.radians(8), 0.0),
     (0.02, math.radians(-3), math.radians(-3))])
@@ -1304,6 +1304,88 @@ def test_the_frames_grip_is_capped_short_of_an_outward_face(dy, turn, want):
   first = next(a for v, a, _ in log if v == "reach")
   assert (first["fx"], first["fy"]) == pytest.approx((math.cos(want), math.sin(want)), abs=1e-9), (first, want)
 
+
+def _near_texts():
+  """`near` as each of the three programs that take the frame off the cart holds it: the check's, the shop job's
+  and the far shelf's own def, cut from the check's."""
+  from pluggybot.challenge import solutions
+  whole = {"check": hc.SHELF, "shop": solutions.STOCK[1], "far": solutions.FAR_LIBRARY[0]}
+  return {name: text[text.index("def near(t,w,yt,o):"):] for name, text in whole.items()}
+
+
+def _near(text, call, at=None, goes=None, edge=math.inf):
+  """The steps `near` asks, (ahead, left) m, called as `call` on a stub, and how far left its last look read its tag
+  (None: it did not): the tag standing `at` (x, y, turn) from where the robot starts (None: no look reads it), read
+  only nearer than `edge` m left; a step goes `goes(left)` of what it asks (unsaid, all of it)."""
+  from pluggybot.body import StubBody
+  from test_hands import _bare, _Life
+  asks, read = [], []
+
+  class Seeing(StubBody):
+    def spot(self, tag, at_height=None):
+      read.append(None if at is None or at[1] - self.y > edge else at[1] - self.y)
+      if read[-1] is None:
+        return None
+      return {"x": at[0], "y": at[1], "z": 0.78, "normal": [math.cos(at[2]), math.sin(at[2]), 0.0],
+              "edge": [0.0, 1.0, 0.0], "range": 0.5}
+
+    def step_routine(self, ahead, left=0.0, turn=0.0, patience=15.0):
+      asks.append((ahead, left))
+      return (yield from super().step_routine(ahead, left * (1.0 if goes is None else goes(left)), turn, patience))
+  body, facts = Seeing(*_bare()), st.hand_facts()
+  source = f"def line_up():\n  budget(steps=20, seconds=90)\n  {call}\n\n\n{text}"
+  ran = body.run(lang.run_procedure_routine(_Life(body), lang.compile_procedure(source, facts), facts))
+  assert ran["ok"] == (read[-1] is not None), ran  # ...a last look that reads nothing ends the run
+  return asks, read[-1]
+
+
+@pytest.mark.parametrize("text", ["check", "shop", "far"])
+@pytest.mark.parametrize("y, slant, want", [
+    (0.198, 8, -0.037),    # taken from where it stands before: stood to with the frame 0.235 m left
+    (0.198, 5, None), (0.198, 0, None), (0.198, -8, None),   # ...not slanted outward past 0.1: as it always was
+    (0.225, 8, None),      # far enough left already
+    (0.160, 8, -0.050),    # it steps right by itself: no further than it did
+    (0.160, 0, -0.050), (0.260, 0, 0.050)])
+def test_a_slanted_frame_is_stood_to_further_aside_only_where_it_would_be_taken_as_it_stands(text, y, slant, want):
+  """⚠ A FRAME SLANTED OUTWARD IS STOOD TO 2.5 CM FURTHER ASIDE ONLY WHERE `near` WOULD TAKE IT FROM WHERE THE ROBOT
+  STANDS (#837; SimNotes, "The shelf's slanted frame"): read nearer than 0.20 m left the hand turns 0.1 rad inward on
+  top of the slant, and two jaws closed on it past 14.9 deg turn it on until it falls (in 12 of the 49 flights so
+  taken; in 2 stood to further aside). Where the first step goes right by itself none fell, and 2.5 cm more of it put
+  the tag past the colour picture's left edge: five LIDAR flights lost. All three programs' text, the far shelf's a def
+  of its own."""
+  asks, _ = _near(_near_texts()[text], "near(77,0,0.21,0.05)", (0.40, y, math.radians(slant)))
+  assert asks == ([] if want is None else [(0.0, pytest.approx(want, abs=1e-9))]), (text, asks)
+
+
+def test_every_near_call_searches_further_than_its_own_tolerance():
+  """⚠ `near` STEPS WHENEVER IT HAS NOT RETURNED (#837): the test that stood before its step was dropped for the room,
+  true wherever it was reached -- a read tag past the tolerance, or a search. A search asked under the 3.5 cm `near`
+  accepts would now be walked where it was skipped, so every call in the three programs asks for more, across, back
+  or ahead: the frame's and the candle's, a label's on either board, the far shelf's before it has read its label (its
+  `o` of 0) and after."""
+  import re
+  from pluggybot.challenge import solutions
+  whole = {"check": hc.SHELF, "shop": solutions.STOCK[1], "far": "\n".join(solutions.FAR_LIBRARY)}
+  for name, text in _near_texts().items():
+    calls = set(re.findall(r"^ +(near\(.*\))$", whole[name], re.M))
+    assert len(calls) == (3 if name == "far" else 2) and whole[name].count("near(") > len(calls), (name, calls)
+    for call in calls:
+      for i in (0, 1):
+        for tz in (0.0, 0.035):
+          asked = call.replace("(tl,", "(83,").replace("(t,", f"({77 - i},")
+          asked = re.sub(r"\btz\b", str(tz), re.sub(r"\bi\b", str(i), asked))
+          asks, _ = _near(text, asked)
+          assert len(asks) == 3 and all(a * a + b * b > 0.0012 for a, b in asks), (name, asked, asks)
+
+
+@pytest.mark.parametrize("text", ["check", "shop"])
+def test_a_slanted_frame_stepped_to_is_still_in_the_picture(text):
+  """`shelf.checkout.50002` by LIDAR (#837): the frame 0.160 m left and slanted, and the picture's left edge 0.245 m out
+  in the bow a look takes from the robot's 0.37 m. A step right asked 7.5 cm (today's 5.0 and 2.5 more) went 12.9, the
+  two of 5 cm back to it brought it 1.3 nearer each, and it was never read again; asked 5.0, it goes 6.6."""
+  asks, left = _near(_near_texts()[text], "near(77,0,0.21,0.05)", (0.37, 0.160, math.radians(8)),
+                     goes=lambda left: 1.72 if left < -0.06 else 1.32 if left < 0 else 0.25, edge=0.245)
+  assert left == pytest.approx(0.226, abs=1e-3) and len(asks) == 1, (asks, left)
 
 
 def _after(log, verb, tag):
