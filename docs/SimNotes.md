@@ -19171,14 +19171,14 @@ the product, and the hand let it fall; all five tries were lost.
 
 ## The lift that bowed the body (issue #837, lanes A and B, A120-A123 and B123)
 
-**What is true now:** the 2 cm lift before a walk (`HumanoidMission._lift_routine`)
-takes no posture that stands lower, bows deeper or turns further from square than
-the one its body was asked as the lift began, by more than 0.16 m, 0.15 rad (8.6
-deg) or 15 deg, each past its own tolerance (`reach.LIFT_NEAR`, `_too_far`;
-`Reach.pull`'s `near_to`). Out the other side of square is further from it. A
-posture higher, straighter or squarer it takes however far off. Where none it may
-take reaches, the hand goes up as far as its arm does, and `_came_away` judges it
-as before. A procedure's own pull is not bounded so.
+**What is true now:** the 2 cm lift before a walk (`HumanoidMission._lift_routine`),
+on both robots (LIDAR and cameras), takes no posture that stands lower, bows deeper
+or turns further from square than the one its body was asked as the lift began, by
+more than 0.16 m, 0.15 rad (8.6 deg) or 15 deg, each past its own tolerance
+(`reach.LIFT_NEAR`, `_too_far`; `Reach.pull`'s `near_to`). Out the other side of
+square is further from it. One that is none of the three it takes however far off.
+Where none it may take reaches, the hand goes up as far as its arm does, and
+`_came_away` judges it as before. A procedure's own pull is not bounded so.
 
 None of the bounds on a procedure's pull judges the loop's own. At the pass, a
 fork in the left hand and 7 mm of the 2 cm to go, the pull's command, which runs
@@ -19207,8 +19207,8 @@ the counter, and the body went over backward 1.2 s later.
   stood up, let go what they held. With this bound the three are the lifts without
   one, to the bit.
 - **It is measured from the posture asked,** not the one the body has got to: one
-  still on its way into a deep bow as its lift begins goes on into it. Of 308 lifts
-  four began on the way to a posture, none to a bow.
+  still on its way into a deep bow as its lift begins is not held back from it. Of
+  308 lifts four began on the way to a posture, none to a bow.
 - **Why these numbers:** in the 98 flights of those 308 lifts, five took another
   posture, each within them, and none fell.
 - **The mark:** a flight's row names each lift that left a posture out

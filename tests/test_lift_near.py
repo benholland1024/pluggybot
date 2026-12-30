@@ -38,8 +38,10 @@ BOWED = (((-0.2, 0.55, 0.0), (-2.801, 0.424, 0.609, 0.38, -0.9, -0.746), "path_f
 #: A point in easy reach of the left hand from most postures -- and turned
 #: fingers up, from none.
 EASY, UPTURNED = np.array([0.30, 0.15, 0.95]), np.eye(3)
-#: The search's own order cut short (its whole table's statues cost seconds).
-SHORT = (STAND, (0.0, 0.15, 0.0), (0.0, 0.3, 0.0), (-0.08, 0.0, 0.0), (-0.16, 0.3, 0.0))
+#: The search's own order cut short (its whole table's statues cost seconds);
+#: the last two are too far from its second, where a lift of these begins.
+SHORT = (STAND, (0.0, 0.15, 0.0), (0.0, 0.3, 0.0), (-0.08, 0.0, 0.0), (-0.16, 0.3, 0.0),
+         (-0.2, 0.55, 0.0), (-0.22, 0.8, 0.0))
 
 
 @pytest.fixture(scope="module")
@@ -123,7 +125,8 @@ def test_with_nothing_left_out_a_bounded_search_is_the_unbounded_one(monkeypatch
   """...and where the first that reaches is near, or none reaches at all, the
   bounded search tries the same postures in the same order, ends on the same
   one and leaves the planner's model the same to the bit; going on, the
-  posture held and the ones the move has left stay out of it."""
+  posture held and the ones the move has left stay out of it. One too far
+  that does not reach is tried too, in its place, and noted nowhere."""
   monkeypatch.setattr(rc, "CARRY_POSTURES", SHORT)
   began = SHORT[1]                       # ...the lift has left it for the stand since
   kw = {"rot": rot} | ({"past": (began,)} if how == "posture_for" else {})
@@ -177,7 +180,7 @@ def test_a_lifts_bound_is_where_it_began_and_no_other_pull_has_one():
   the posture asked as the LIFT began, never the one it took since (two small
   steps would make a far one); a pull with none given -- a procedure's, any
   other of the loop's -- hands none, and is told of nothing."""
-  r = _held()
+  r = _held(STAND)             # ...its body asked another by now, as a second hand's is
   r.answers["start"] = ((-0.16, 0.0, -3 * TURN), None)
   assert r.pull("left", UP, 20.0, 0.02, give=False, near_to=PASS)
   assert tuple(r.posture) == (-0.16, 0.0, -3 * TURN)
@@ -215,6 +218,7 @@ def test_a_lift_is_told_once_as_it_leaves_a_posture_too_far_and_not_else(start, 
   assert len(r.said) == (said is not None and said[0] == "start"), "as it happens"
   r.way()
   r.way()
+  assert {near for _, near in r.asked} == {PASS}, "bounded on its way, whatever its start took"
   assert r.said == ([] if said is None else [
     {"t": 417.5, "hand": "left", "held": [-0.08, 0.0, -1.047], "at": said[0],
      "left": [-0.22, 0.8, 1.047], "took": said[1]}])

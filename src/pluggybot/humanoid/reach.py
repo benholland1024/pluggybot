@@ -4737,8 +4737,9 @@ class Reach:
     its `way`: the first it left as too far (`too_far`, which without its bound
     it would have taken), told once a lift, AS IT HAPPENS (`on_too_far`) -- a
     lift that ends in a fall never reaches its end -- with the posture asked as
-    the lift began (`held`) and the one it `took` instead, if any. ⚠ None told
-    is a lift its bound changed nothing of."""
+    the lift began (`held`) and the one that search `took` instead, if any (one
+    taken later on its way is not told). ⚠ None told is a lift its bound changed
+    nothing of."""
     st = self.pulls[side]
     if "near_to" not in st or st.get("told_far") or self.too_far[side] is None:
       return

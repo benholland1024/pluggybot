@@ -548,8 +548,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `_too_far`; `Reach.pull`'s `near_to`, `_lift_routine` alone;
   `tests/test_lift_near.py`; "The lift that bowed the body"): free to take any, a
   held fork's last 7 mm at the pass asked a bow of 46 deg, the waist 120 deg
-  round, and the robot went over backward. ⚠ One higher, straighter or squarer is
-  taken however far: bounded that way too, a lift begun in a deep bow let go what
+  round, and the robot went over backward. ⚠ One that is none of the three is taken
+  however far: bounded the other way too, a lift begun in a deep bow let go what
   it had carried. ⚠ Never measured from one it took since nor, two hands lifting,
   from what the first took. Where none it may take reaches, the hand goes as far
   as its arm does. ⚠ Each posture is still tried in its old place, so a lift that
