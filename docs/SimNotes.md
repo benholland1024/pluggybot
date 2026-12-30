@@ -19694,11 +19694,17 @@ of a full hand, the most one the rule did not stop read, N m, and each stop's
 time, hand, reading and room. The marks read what the loop has read that tick,
 and draw no noise.
 
-## A hand's place carried through the turn (issue #837)
+## A reach's place carried through the turn (issue #837)
 
-**What goes wrong.** A procedure tells a hand a place in front of the body, and
-the hand goes to those numbers. On its way the body turns under it: a bow
-swivels the stance a degree or two, and for 15 to 25 s after every step the
+**What it does.** A `reach` goes to a place in the ROOM: until its hand goes in,
+its place is turned back by what the robot has turned since it was told, so a
+body that swivels as it bows still puts the hand there. A `move_hand` still goes
+to its numbers in front of the body, and ends beside the place by what the body
+turns on its way.
+
+**What goes wrong without it.** A procedure tells a hand a place in front of the
+body, and the hand goes to those numbers. On its way the body turns under it: a
+bow swivels the stance a degree or two, and for 15 to 25 s after every step the
 standing policy presses the feet back toward one stance of its own, and the
 whole robot turns with them. The hand then arrives at the same numbers in front
 of a turned body: 9 mm beside the place for each degree, half a meter out. A
@@ -19716,28 +19722,50 @@ tick's. Only a reach that asks a turn and follows no path; a charge's plug-in as
 a procedure's, never the unplug's (`carry=False`: to the robot's own port).
 
 **No move is carried**, a procedure's no more than the loop's own, and no pull.
-Carried too, a procedure's `move_hand` held its hand to a number its program had
-read before the reach: that reach turned the body 1.83 deg left, so the move that
-took a candle in over a shelf's board was told a place 1.8 cm to the left of the
-one meant, and the body turned back 1.83 deg on the way. Uncarried, the second
-turn undoes the first; carried, the candle ended 4.02 cm from its label, where 4
-is the limit.
+So after a move the hand reads back the numbers it was sent to, to a centimeter,
+and a piece's place in the jaws, booked off them, is as it was. Carried too, a
+`move_hand` given numbers read before its reach keeps the reach's turn whole,
+where uncarried the body's next turn is added to it: in 15 such moves flown at
+home the body truly went on turning the same way in 10, hardly turned in 2
+and turned back in 3. In one of those, 1.83 deg out and 1.83 back, a candle
+ended 4.02 cm from its label, where 4 is the limit.
 
 ⚠ It mends the turn alone. The shift of the stance's middle is left out: while
 the robot stands its feet's middle truly moves under 0.02 cm and is reckoned to
-move up to 0.8. The arm's own error, about as large as the turn's, stays. So
-does what a program read before a verb: each verb takes its numbers in front of
-the body as THAT verb begins, so a `move_hand` given numbers read before a
-`reach` still goes to them in front of the turned body, sliding sideways on its
-way down. A program turns its numbers by `reach.turn`.
+move up to 0.8, and just after a turn on the spot 0.43 cm truly and 2.6
+reckoned. The arm's own error, about as large as the turn's, stays. After a
+large turn the hand goes in slantwise from its old waiting point, never further
+from the thing's line than before, and one left over 3 cm behind (`BLOCKED_M`)
+is stopped. ⚠ A known gap, read and not flown: the look taken at that waiting
+point goes by what the camera saw before the turn, which is not turned with the
+place (1.7 cm off at 2 deg).
+
+**What it leaves for a program.** Each verb takes its numbers in front of the
+body as THAT verb begins.
+- ⚠ A `move_hand` given numbers read before its `reach` still goes to them in
+  front of the turned body: from the right place it slides to where it ended
+  before the rule, beside the place by both verbs' turns. Five of our eleven
+  jobs' programs do this: `lay_cup` (from the pass and from the kitchen's
+  shelf), the two shelves' `one`, and the cleared table's `trash`. A program
+  turns its numbers by `reach.turn`, as the cleared table's `take` does, or
+  takes them off its hand after the reach (not flown).
+- ⚠ The cup's second look (`PASS_CUP_SLIDE`) moves the hand on by the place it
+  now sees less the numbers it asked, though the reach has already taken its own
+  turn out: 39 of 80 cups were set again, moved too far by a median 0.37 cm, at
+  most 0.69. A program that looks again after a reach goes to the place it now
+  sees.
+- The aims fitted while a hand turned with its body are not fitted again: the
+  shelves' 1 and 2.5 cm (`w` in `one`), `PASS_CUP_AT`, `PASS_FORK_AT`, the
+  cube's.
 
 **What was measured.** The reach's rule alone, as an instrument on 6e84cb6d, 168
 cube draws on each robot, both arms on one pod: the camera robot set down 159
 cubes against 152, the LIDAR robot 159 against 153 (20 pairs won, 7 lost, a
-one-sided sign test's p 0.01), with no fall against one. Reaches stopped as out of
-reach were 8 against 6: a hand its body has left behind its waiting point is
-stopped as it goes in. A second rule, which sent such a hand in from where its
-arm was, fell twice where the robot without it stood, and is not built.
+one-sided sign test's p 0.01), with no fall against one. Reaches stopped as out
+of reach were 8 against 6: a hand its body has left over 3 cm behind its waiting
+point is stopped as it goes in. A second rule, which sent such a hand in from
+where its arm was, fell twice where the robot without it stood, and is not
+built.
 
 **Every flight's path moves**, for a standing body's count is never quite still:
 a comparison across this change reads outcomes, never hashes. Where the count
@@ -19748,4 +19776,5 @@ reaches whose hand went in with its place carried by a turn of any size, and the
 largest, deg (a reach that ended before is not counted) -- in the `end` of a
 walk's, a charge's or a chain's trace too, where a chain restarted part-way
 counts only since the restart (the first world's count is on its `saved` event).
+A crashed flight's `end` has no count, and `scripts/pair_scenes.py` writes none.
 Nothing decides on it, and no robot is told.

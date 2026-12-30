@@ -211,7 +211,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ⚠ Never an empty hand (a door's way out drags an open jaw over its top). Rows
   count every full hand's way out (`fullOuts`), a record that decides nothing.
 - ⚠ THE PLACE A REACH IS TOLD STAYS WHERE IT IS IN THE ROOM while its stance
-  turns (#837; SimNotes, "A hand's place carried through the turn"): carried back
+  turns (#837; SimNotes, "A reach's place carried through the turn"): carried back
   through the turn its legs have counted since, by `reckoned`, never `stance` (a
   correction turns no foot) nor the truth, always from the place as taken, never
   from the last tick's. A reach's that asks a turn and follows no path, until the

@@ -1,6 +1,6 @@
 """A place a hand is told stays where it is in the room while its robot turns
 (#837; `HumanoidBody.reach_routine`): the rule alone, the routine stepped by
-hand over a made-up reach, no physics. SimNotes, "A hand's place carried through
+hand over a made-up reach, no physics. SimNotes, "A reach's place carried through
 the turn", has what it gains."""
 
 import math
