@@ -77,6 +77,7 @@ import mujoco
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.tasks import TaskBoard
 from pluggybot.evaluation.attempts import (
+  arrivals_eased,
   face_carried,
   presses_stopped,
   toes_stopped,
@@ -394,7 +395,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"],
            "where": run["where"], "trunkWaited": trunk_waited(body.trunk_waits),
            **toes_stopped(body.toe_stops), **face_carried(body.face_turns),
-           **presses_stopped(body.press_stops)}
+           **presses_stopped(body.press_stops), **arrivals_eased(body.eased_arrivals)}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
   if view and viewer is not None:

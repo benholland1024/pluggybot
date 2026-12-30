@@ -508,6 +508,7 @@ class HumanoidBody(Body):
   toe_stops = property(lambda self: self.mission.toe_stops)
   face_turns = property(lambda self: self.mission.face_turns)
   press_stops = property(lambda self: self.mission.press_stops)
+  eased_arrivals = property(lambda self: self.mission.eased_arrivals)
 
   @property
   def _station(self) -> RackPose | None:

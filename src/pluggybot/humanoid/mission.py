@@ -604,6 +604,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and every posture it ended for an arm the trunk carried into
     #: something (`Reach._press_stops`), kept so too: `Body.press_stops`.
     self.press_stops: list[dict] = []
+    #: ...and every hand it eased as its reach arrived pressing
+    #: (`Reach._arrived`), kept so too: `Body.eased_arrivals`.
+    self.eased_arrivals: list[dict] = []
     #: ...and every turn of a procedure's `face` (`verb_face_routine`), kept so
     #: too: `Body.face_turns`.
     self.face_turns: list[dict] = []
@@ -829,13 +832,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """A fresh reach's draw-in (#798, `Reach._draw_in`): its way kept off
     another robot ONE look sees as it is judged (#678: `look_round`,
     `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
-    trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`
-    and each posture ended for a pressed arm to `press_stops`."""
+    trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`,
+    each posture ended for a pressed arm to `press_stops` and each hand eased as it
+    arrived to `eased_arrivals`."""
     self.reach.others_look = lambda: self.keep_out(self.look_round())
     self.reach.on_draw = self.draw_ins.append
     self.reach.on_trunk_held = self.trunk_waits.append
     self.reach.on_toe_stop = self.toe_stops.append
     self.reach.on_press_stop = self.press_stops.append
+    self.reach.on_arrival_eased = self.eased_arrivals.append
 
   def _stood_up(self) -> None:
     """Stood again: the legs back to the standing policy at the stand, the

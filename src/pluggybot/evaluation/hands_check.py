@@ -780,7 +780,8 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
   each verb, whether it was ok and why it stopped), and how often its posture
   waited for a trunk held down (`trunkWaited`, `attempts.trunk_waited`), with
   the moves ended on its toes where there were any (`toesStopped`), the
-  postures ended for a pressed arm (`pressStops`), and how
+  postures ended for a pressed arm (`pressStops`), the hands eased as they
+  arrived pressing (`easedAtArrival`), and how
   far its turns were carried (`faceCarried`, `attempts.face_carried`).
   The set-out draws its own noise, or `noise`'s (`attempts.builder`)."""
   f = facts()
@@ -790,6 +791,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
   def flown(body):
     out["trunkWaits"], out["toeStops"] = body.trunk_waits, body.toe_stops
     out["faceTurns"], out["pressStops"] = body.face_turns, body.press_stops
+    out["easedArrivals"] = body.eased_arrivals
     return (yield from run(body))
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    flown, 1,
@@ -804,6 +806,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None) ->
   row.update(at.toes_stopped(out.get("toeStops", ())))
   row.update(at.face_carried(out.get("faceTurns", ())))
   row.update(at.presses_stopped(out.get("pressStops", ())))
+  row.update(at.arrivals_eased(out.get("easedArrivals", ())))
   return row
 
 
