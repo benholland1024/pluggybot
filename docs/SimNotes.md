@@ -18231,8 +18231,7 @@ cost is a late turn at a low thing when the camera reads long (`datasheet`):
 the box is first laid 0.6-0.9 m away, not 1.6, and the walk takes up to 5 s
 more. The served house's loose things 0.09-0.115 m high (a dropped cup, cans,
 candles, frames) are seen as late; none was flown.
-Such a point still ends its bearing's
-ray, a cell's diagonal short of it and laying nothing: dropped, the ray ran on to the
+In the wall map a point under its height still ends its bearing's ray, a cell's diagonal short of it and laying nothing: dropped, the ray ran on to the
 floor behind and cleared a box laid from nearer (the review's case). The
 cost: far floor behind such a return stays unknown, not free, and at the
 sheet's figure far floor points often read that high. A bias
