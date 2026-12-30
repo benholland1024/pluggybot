@@ -292,10 +292,11 @@ def test_a_flights_row_carries_it_and_only_where_a_hand_went_so(monkeypatch):
 
   def hand_job(eased):
     run = {"secret": {}, "grade": {"ok": True, "reason": ""}, "steps": [], "where": None}
-    body = body_for(*_floor())
+    model, data = _floor()
+    body = body_for(model, data)
     body.mission.hand_eased.update(eased)
     body.run = lambda routine: (routine.close(), run)[1]
-    life = NS(data=body.data, body=body, tasks=NS(seq=0))
+    life = NS(model=model, data=data, root=body.handle.root, body=body, tasks=NS(seq=0))
     monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
     monkeypatch.setattr(solutions, "job_routine", lambda *a: iter(()))
     return solve.hand_job("drawer", "station", None, noise="t")
