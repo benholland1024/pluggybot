@@ -222,11 +222,17 @@ def test_every_forgetting_of_the_map_clears_every_mark(cams, mi, forget):
   assert (mi._plan_costs(mi._planning_grid())[0] == optimistic.UNKNOWN_COST).all()
 
 
-def test_a_restart_keeps_the_marks_with_the_map(mi):
+def test_a_restart_keeps_the_marks_with_the_map(mi, monkeypatch):
   cell = _seen_wall(mi)
   mi.keep_map()
   state, arrays = mi.kept_state()
   other = _body().mission
+  # ...by a robot the switch was turned off on: none, and no price; its next save holds none
+  assert other.fix_keeps == "floor" and other.restore_kept(state, arrays)
+  assert not other.forgotten.any() and other._marked() is None and other.grid.grid[cell] == 0.0
+  assert other._plan_costs(other._planning_grid())[0][_cell(mi, -2.0, 5.0)] == optimistic.UNKNOWN_COST
+  assert "forgotten" not in other.kept_state()[1]
+  monkeypatch.setattr(other, "fix_keeps", "doubt")
   assert other.restore_kept(state, arrays)
   assert np.array_equal(other.forgotten, mi.forgotten) and other.forgotten[cell]
   # ...and prices, so plans, as the robot saved did, floor never seen dearer

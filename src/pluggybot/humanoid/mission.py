@@ -1282,10 +1282,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   ODO_S = 0.01
   #: With no LIDAR, what the dock's fix that moves the belief does with the
   #: map (`HumanoidBody._fix_at`, `FIX_KEEPS`): `drop` it, as under the
-  #: LIDAR, leave it as it `lies`, or keep its `floor` (`keep_map`); an
-  #: instrument's switch. ⚠ `floor` is the default: it passed the judges,
-  #: and lies lost the walk home (SimNotes, "A station's fix keeps the
-  #: camera robot's map").
+  #: LIDAR, leave it as it `lies`, keep its `floor` (`keep_map`), or keep its
+  #: floor and `doubt` its walls: their marks, and the price on floor never
+  #: seen while one stands, are this one switch. ⚠ `floor` is the default:
+  #: it passed the judges, and lies lost the walk home (SimNotes, "A
+  #: station's fix keeps the camera robot's map").
   fix_keeps = "floor"
   #: ...and what the last kept fix kept (`keep_map`), for an instrument.
   map_kept: dict | None = None
@@ -2790,7 +2791,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.low[...] = arrays["low"]
       if "wallWalk" in arrays:                # ...a save from before it: every wall old
         self.wall_walk[...] = arrays["wallWalk"]
-      if "forgotten" in arrays:               # ...only with the map they lie on
+      if "forgotten" in arrays and self.fix_keeps == "doubt":
+        # ...only with the map they lie on, and under `doubt` alone: the
+        # switch turned off, the restart that turns it drops them
         self.forgotten[...] = arrays["forgotten"]
       if "walls" in arrays:
         self._walls_mask, self._walls_t = np.array(arrays["walls"], dtype=bool), clocks["walls"]
