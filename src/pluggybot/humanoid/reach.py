@@ -3433,7 +3433,8 @@ class Reach:
     """EVERY SOLVE THE ARMS' LOOP MAKES IN A TICK, and none a plan makes: the
     joints an arm that is out is sent to next, and how far off they leave its
     grip, m and rad (`SelfModel.follow`: solved again, no joint turns faster
-    than `RAISE_RATE`). What it did beside the solver is told
+    than `RAISE_RATE`, but back to its range's margin). What it did beside the
+    solver is told
     (`on_solve_again`), a record a run of it, over once `BLOCKED_S` passes
     without: {t, to: when it began and its last, sim s, side, phase: the
     hand's, n: how many solves, kept: in how many the arm was left as it was}."""

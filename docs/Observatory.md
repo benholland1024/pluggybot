@@ -21,6 +21,8 @@ from a shelf or down to a thing it will take, and the move asks the body up out
 of its bow while the hand waits. Where the robot's own room to its toes reads
 under 8 cm for 0.1 s as it comes up, the rise now ends there and the hand goes
 on from that posture. Risen on, the robot went over its toes 2 s after the ask.
+A body that gives its bow up for a load its hand came down on still comes up
+until the hand reads light.
 
 **How it is read**: in the `fall` rows of `move_hand` and `pull` with the hand
 empty, above all as a hand comes back from a put-down or goes down to a take. On
@@ -43,12 +45,13 @@ comes up as the arm sets off. Beside the table with the waist turned, the open
 jaw could drag the plate it had just set down. Bowed at a low shelf, an arm sent
 out to its side could be caught under a cart's top by the trunk coming up, and
 the robot fell. Both ways are now judged on the body as it goes to the stand.
-Straight may dip 7 cm in front of the robot where the trunk comes up beside it,
-before the side way is taken, and 1 cm where only the waist turns. With the
-other robot in sight, the way chosen so is taken only where it keeps clear of
-that robot; otherwise the arm goes, or waits, as it did before. A hand that a
-touch stopped is never sent straight by this: a reach that a push stopped, a
-hand caught on its way out, a carry that read a load. What stopped it is by it
+Straight may dip 7 cm in front of the robot before the side way is taken where
+the trunk comes up beside it from a posture of a plan's (8 cm down or bowed 0.15
+rad at the least), and 1 cm otherwise. With the other robot in sight, the way
+chosen so is taken only where it keeps clear of that robot; otherwise the arm
+goes, or waits, as it did before. A hand that a touch stopped is never sent
+straight by this: a reach that a push stopped, a hand caught on its way out, a
+carry that read a load, a way home that something held. What stopped it is by it
 still, and the arm goes the way it went before.
 
 **How it is read**: the waist's part in `clear_table`'s verdicts above all, for
@@ -81,14 +84,14 @@ change: fewer "your left hand could reach no further that way from any posture
 you hold", more moves that arrive, and more "your left hand stopped … cm short
 of it".
 
-**The change** (the fault of #820; `SelfModel.follow`, `Reach._follow`; SimNotes,
-"A joint on its stop, left out of the arm's solve"). A hand that is out was sent the wrong way
-wherever a joint of its arm stood on its stop: asked 2 cm to the side, one went 8
-and threw the cup it held. The arm is now solved again with the stopped joint
-left out, no joint turned more than 0.05 rad in a tick, and it stays as it is
-where that brings the hand no nearer. The planner's solves are as they were: the
-same arm asked for the same place takes the same posture, or is refused, as
-before.
+**The change** (the fault of #820; `SelfModel.follow`, `Reach._follow`;
+SimNotes, "A joint on its stop, left out of the arm's solve"). A hand that is
+out was sent the wrong way wherever a joint of its arm stood on its stop: asked
+2 cm to the side, one went 8 and threw the cup it held. The arm is now solved
+again with the stopped joint left out, no joint turned more than 0.05 rad by it
+(0.09 where it began past its stop's margin), and it stays as it is where that
+brings the hand no nearer. The planner's solves are as they were: the same arm
+asked for the same place takes the same posture, or is refused, as before.
 
 **How it is read**: a thing that comes down out of a hand, or from between open
 jaws, during a `move_hand`, a `pull` or a `reach` that waits for its body should
