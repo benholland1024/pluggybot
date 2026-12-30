@@ -240,9 +240,9 @@ class _Homing:
     self.n, self.steps, self.sent = n, 0, False
     self.phase = {s: "rest" for s in hm.SIDES}
     self.grippers, self.log, self.at, self.on_step = grippers, log, at, on_step
-    #: ...its half-turned grips' counts and its full hands' ways out, which a
-    #: get-up carries over (#837)
-    self.halves, self.full_outs = {}, {}
+    #: ...its half-turned grips' counts, its full hands' ways out and its ways
+    #: home beside a turning waist, which a get-up carries over (#837)
+    self.halves, self.full_outs, self.homes_turned = {}, {}, {}
     #: ...and what a walk carries (#682): none, until `carry_q` says
     self.carry_q = {s: None for s in hm.SIDES}
     #: ...its posture the stand's (#693: off it, the stand may wait for home)

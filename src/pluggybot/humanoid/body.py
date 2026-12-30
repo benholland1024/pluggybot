@@ -1557,6 +1557,11 @@ class HumanoidBody(Body):
     return {"ways": outs["ways"], "mostNm": round(most, 1),
             "stops": [dict(s) for s in outs["stops"]]}
 
+  @property
+  def homes_turned(self) -> dict:
+    kept = self.reach.homes_turned
+    return {**kept, "ways": [dict(w) for w in kept["ways"]]} if kept["read"] else {}
+
   def grip_gap(self, side) -> float:
     return self.reach.grippers[side].read()[0]
 

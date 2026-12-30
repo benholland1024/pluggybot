@@ -625,6 +625,8 @@ def _bare_reach():
   r.outs = {s: [] for s in hm.SIDES}
   # ...and no other robot's body for its ways to keep off (#678)
   r.keep_out, r.kept, r.judged_home = [], {s: None for s in hm.SIDES}, {s: None for s in hm.SIDES}
+  # ...nor a way home read on a waist turning home beside it (#837)
+  r.turned = {s: None for s in hm.SIDES}
   # ...and no carry (#682): home is the rest; nor a stand waiting on one (#693)
   r.carry_q = {s: None for s in hm.SIDES}
   r.stand_home = False

@@ -410,7 +410,7 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
     return run
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
-            toe_stops=m.toe_stops, half_turns={}, full_outs={}, lifts_kept=[],
+            toe_stops=m.toe_stops, half_turns={}, full_outs={}, homes_turned={}, lifts_kept=[],
             floor_share=None)
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
   monkeypatch.setattr(hc.at, "attempt", attempt)
