@@ -2436,6 +2436,8 @@ CLEAR_RUN = '''def clear_table():
   v = read("spot.y") + 0.15 * read("spot.ny")
   bx = u * cos(r) - v * sin(r) - k
   by = u * sin(r) + v * cos(r) - m
+  if not step(-0.15, 0):
+    pass
   if not step(0, 0, -r):
     pass
   spot(93)
