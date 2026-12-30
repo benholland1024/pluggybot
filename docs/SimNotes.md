@@ -18989,19 +18989,20 @@ steps go, but a bin taken away and brought back stays known low, which a test
 forbids on purpose; a flag kept only where the frame met something within 5 cm
 does not help the flight whose cell was freed by rays over the bin.
 
-**Flown** at home, each from a fork just before its first refusal (the forks left
-alone end as the flights did, every field of the row alike), all six lost before:
+**Flown** at home: the seven of 100 clears that such a refusal had lost, six from
+a fork just before it (the forks left alone end as the flights did, every field of
+the row alike) and station 50408 from its start.
 
 | clear | with the rule |
 |---|---|
-| pass 50203, pass 50300, start 50512, station 50300 | won, no step refused |
+| pass 50203, pass 50300, start 50512, station 50300, station 50408 | won, no step refused |
 | garden 50015 | both steps went and both dishes were cleared; lost by its napkin, which the hand had closed beside 156 s before the first of them |
 | garden 50207 | refused as before (below) |
 
 No fall, and nothing touched the bin: walking past it, the nearest thigh, foot or
 shank came to 3 to 10 cm of it.
 
-**What it does not cure.** In the sixth flight the belief stood 4 to 6 cm off
+**What it does not cure.** In garden 50207 the belief stood 4 to 6 cm off
 when the frames knew the bin low (150-170 s), 8 cm off when the next met it
 (357 s) and 13 cm off at the step (438 s). The bin's wall then lay on cells never
 known low, met with the head's height over the picture, and the step is refused
