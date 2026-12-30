@@ -439,7 +439,9 @@ def test_a_turn_on_the_spot_counts_by_its_heading_alone():
   _walks(m, (0.10, 0.0, 0.1), rest=False)
   _walks(m, (0.12, 0.0, 0.1), on_the_spot=True)
   assert m._ended_turn["gone"] == pytest.approx((0.04, 0.0, 0.1))
-  _walks(m, (0.12, 0.0, 0.5), on_the_spot=True)
+  _walks(m, (0.20, 0.0, 0.2), on_the_spot=True)
+  assert m._ended_turn["gone"] == pytest.approx((0.04, 0.0, 0.2))
+  _walks(m, (0.20, 0.0, 0.5), on_the_spot=True)
   assert m._ended_turn is None
 
 
@@ -600,6 +602,27 @@ def test_a_hand_over_cut_off_takes_what_it_sent_as_it_ends():
   over.close()
   assert np.array_equal(m._ended_turn["sent"]["right"], m.reach.q_cmd["right"])
   assert not m._handing_over
+  over = m.to_walk_routine()
+  next(over)
+  m._ended_turn = None                             # ...a fall's, in it
+  over.close()
+  assert m._ended_turn is None
+
+
+def test_a_correction_in_a_walk_is_no_way_walked_and_no_rest_is_read_unplanted():
+  """...its belief put 10 cm off as it walks; and the tick's own reading of its
+  soles is what the rest waits for."""
+  body, m = _bodied()
+  m._ended_turn.update(at=m.reckoned, walked=True, shifted=True)
+  x, y, yaw = m.pose
+  m._set_pose(x + 0.1, y, yaw)
+  assert m._gone() == pytest.approx((0.0, 0.0, 0.0), abs=1e-9)
+  m.planted.read = lambda *_: False
+  body.run(body.hold_routine(0.2))
+  assert m._ended_turn["walked"]
+  del m.planted.read
+  body.run(body.hold_routine(0.2))
+  assert not m._ended_turn["walked"]
 
 
 @pytest.mark.parametrize("blocked", [False, True])

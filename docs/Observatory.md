@@ -23,14 +23,14 @@ rad with the robot's pelvis, by its own belief, 18 cm from where the turn began.
 Beside a table a hanging hand caught the table's leg, and the turn walked the
 body into the trash bin, where it fell. The loop's own turns and a `step`'s are
 as they were. A turn ended so is not begun again from the same place
-(`loop-1228-turn-again`): until its legs have reckoned 5 cm while a walk is
-commanded, or an arm has been sent somewhere, any `face` answers the same
-sentence at once and takes no step. A bow, a correction of the belief and a hand
-drawn in for a push lift nothing; the hand-over to a walk does where it sends home
-an arm left held, or one carried with nothing in its gripper. ⚠ The stride's coast
-is not counted: a `step` under about 10 cm may not free it, and several short ones
-add up even where the feet end where they began; a turn in place that is no `face`
-frees it from about 0.7 rad and may not below. ⚠ Each
+(`loop-1228-turn-again`, `loop-1228-turn-feet`): until the walks since have moved
+its stance 5 cm or turned it 0.5 rad by its legs' own reckoning, each read from
+standing to standing, or a program has sent an arm somewhere, any `face` answers
+the same sentence at once and takes no step. Standing, a bow, a correction of the
+belief, a hand drawn in for a push and an arm the hand-over to a walk sends home
+lift nothing. ⚠ A sidestep to the left is read short, so several may leave it
+refused, and a step that turns and walks counts some centimetres of the turn that
+the feet did not go. ⚠ Each
 other `face` takes its zero, the place and the arms' readings, as it begins: a
 turn begun with a hand already caught, after a walk, is not ended by that hand,
 and a leg or the trunk caught with quiet arms has no line at all.

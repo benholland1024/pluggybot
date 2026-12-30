@@ -660,21 +660,22 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   replies (`Reach.arm_errors`), never the waist. ⚠ The verb's alone, never the
   loop's own turns nor a `step`'s; the start is after the hand-over (a bow's way
   up is no carry); not read once the heading is reached. ⚠ A turn ended so
-  is not begun again where it was: until its legs have reckoned 5 cm while a
-  walk is commanded, or an arm has been sent somewhere
-  (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`, `mission._leave_ended_turn`), any `face` is
-  answered no at once, on whichever legs, with no step taken; kept through a
-  restart, cleared by a fall and a stand-up. ⚠ ONLY WHAT IS ASKED LIFTS IT, but
-  for one case: the hand-over to a walk sends home an arm left held, or carried
-  with nothing in its gripper, and that lifts it too. The legs' reckoning is a
-  walk's ticks alone, the stride's coast left out (a `step` under about 10 cm may
-  not free it, short ones add up even where the feet end where they began; a turn
-  in place that is no `face`, the loop's own or a `step`'s, does from about
-  0.7 rad and may not below), never the believed place (a bow, a sway, a
-  scan's correction move it); the joints commanded (`Reach.q_cmd`), never
-  `data.ctrl` (a bow moves its gravity feed); never a hand drawn in for a push
-  (`Reach.drawn`). ⚠ Each other `face` takes its zero, the place and the
-  arms' readings, as it begins: a hand already caught then, after a walk, does
+  is not begun again where it was: until the walks since have moved its stance
+  5 cm or turned it 0.5 rad, or a program has sent an arm somewhere
+  (`FACE_AGAIN_M`, `FACE_AGAIN_TURN_RAD`, `FACE_AGAIN_RAD`,
+  `mission._leave_ended_turn`), any `face` is answered no at once, on whichever
+  legs, with no step taken; kept through a restart, cleared by a fall and a
+  stand-up. ⚠ A WALK IS READ BY ITS LEGS (`mission.reckoned`) FROM WHERE IT WAS
+  ASKED TO WHERE IT CAME TO REST, the walks added as vectors: never a sum of
+  ticks, and never while it stands, where the legs reckon the stance 4-7 cm on in
+  a minute, the feet still; nor the believed place (a bow, a scan's correction
+  move it). ⚠ A turn on the spot counts by its heading alone (up to 8 cm read
+  that the feet do not go); a sidestep to the left is read short, and a step that
+  turns and walks counts the turn's error. ⚠ Only an arm a PROGRAM sent: the
+  joints commanded (`Reach.q_cmd`), never `data.ctrl` (a bow moves its gravity
+  feed), never a hand drawn in for a push (`Reach.drawn`), nor what a hand-over
+  to the walk sends home (`_handing_over`). ⚠ Each other `face` takes its zero,
+  the place and the arms' readings, as it begins: a hand already caught then, after a walk, does
   not end it; a leg or the trunk caught with quiet arms has no line at all.
   Rows count it (`faceCarried` in each, `faceStopped` only where it acted, a
   turn refused so as `again`).
