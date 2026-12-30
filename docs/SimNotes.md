@@ -8708,11 +8708,12 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
   hover that lands 0.8 cm or more short of the middle still brings the jaws
   down on the lid: 5 of the third reading's 64 (below). Aimed 0.5 cm past
   the middle too, the pull-back ran out of reach 7 of 27: not done.
-- **The stance turns 5-10 deg as an arm goes out**, and a reach planned
-  before it put the plate's grip 4-9 cm off its 8 mm wall: the plate and the
-  fork are reached to a hover 6 cm over their grip, read again there,
-  corrected at that height and pulled straight down (the plate laid 7 of 10
-  where 4-5).
+- **The stance turned 5-10 deg as an arm went out** (about 1 on today's
+  standing policy), and a reach planned before it put the plate's grip 4-9 cm
+  off its 8 mm wall: the plate is reached to a hover 6 cm over its grip, read
+  again there, corrected at that height and pulled straight down (laid 7 of 10
+  where 4-5). The pass's fork no longer is, the kitchen shelf's still is ("The
+  fork's aim follows its last look").
 - **The plate's rim pinch (#682's open item 1).** The table check's plate
   grip -- fingers 60 deg down, the grip 5.3 cm over the surface -- puts the
   80 mm pads' lower tips only 0.7-0.9 cm over the 2.8 cm wall's top: an edge
@@ -10240,31 +10241,50 @@ the board above in 46 of 52 (#770's paragraph, above).
 ### The fork's aim follows its last look (#837)
 
 The fork's put-down stops the hand 0.20 m short of the card where the fork's
-place is about 0.18 m short: 2 cm too near the robot, on purpose. That cancels
-only where the fork sits ahead of the hand in the jaws, and it sits there only
-where the run's last look at it, the hand already over it, missed. Seen, `go`
-takes the hand onto the fork and nothing is left to cancel. Sixteen recorded
-flights of the fork's run alone, both robots, medians: followed (9), the fork
-0.3 cm ahead of the hand at the let-go and laid 1.8 cm toward the robot; missed
-(7), 1.3 cm ahead and 0.1 cm. Over 38 whole flights the look was read in 13,
-and 5 of those were at or over the grade's 2.5 cm; of the 25 that missed it,
-none. One look read the tag tilted 68 deg and 3.2 cm off, and the hand went
-there.
+place is about 0.18 m short: 2 cm too near the robot, on purpose, because the
+fork sits ahead of the hand in the jaws. The reach comes to rest 0.6 to 1.0 cm
+short of the handle's middle and 0.6 to its left (three recorded flights). The
+jaws shut across the handle and take up the second, and on the walk to the table
+the fork creeps on through them (0.8 and 1.0 cm in the two flights measured): a
+median 1.3 cm at the let-go, over seven. So the hand holds the handle toward its
+end, away from the prongs, the pads' 3 cm whole on its 11 until 4.0 cm.
 
-What is true now (`SHELF_FORK_LOOK`): that look is followed only where it reads
-the fork flat (`SHELF_FORK_FLAT`, 18 deg); followed, the hand is put down
-`SHELF_FORK_SEEN_AT` (0.18 m) short of the card, else 0.20 as before. The nine
-followed flights flown again ended between 0.5 cm toward the robot and 1.7 cm
-past the place (0.5 to 2.5 toward the robot before). That is the fork's run
-alone. Of four whole jobs, all passes, two followed the look: one laid the fork
-0.9 cm off, the other 1.9 cm toward the robot, for there the hand had gone 2.5
-cm past the fork. A third is the flight whose look read tilted: refused, the
-fork ended 1.4 cm off (4.3 before). In the fourth the look missed.
+A look at the fork with the hand already over it undoes that. Where it reads, the
+hand moves onto the fork, which then sits a median 0.3 cm ahead at the let-go
+(over nine), and the same aim lays it too near the robot. Both trips took that
+look at first, for a stance that turned 5-10 deg as the arm went out (today's
+turns about 1), and it read in 322 of 582 flights (the camera robot's 62 in 100,
+the LIDAR robot's 43). Of the pass's 207 such forks 12 lay past the grade's 2.5
+cm; of the kitchen shelf's 115, whose run gave a followed look an aim of its own,
+6; of the 260 whose look missed, none. ⚠ It was mostly not the look that was
+wrong but the move after it: in eight picks flown apart the look read the fork's
+place to 0.4 cm, seven times of eight, and the `pull` that followed it carried
+the hand 1 to 3 cm past the handle's middle in four of six (in the rows, the
+pass's forks moved onto by `pull` lay 16 mm off, those by `move_hand` 10). The
+look bought nothing at the grip: the jaws shut on nothing once in the 260 and
+never in the 322, and no fork was lost on the walk in either.
 
-⚠ The bar's 25 and 25 of 32 ("Round 12") were flown on the aim before this one:
-a count of this one on fresh draws is owed. ⚠ The pass's fork (`PASS_FORK`) has
-the same line, unchanged: its split is milder, and its fore and aft was not
-recorded.
+What is true now: the pass's run takes no look at the fork with the hand over it.
+Every fork there is gripped where the reach ends and put down by one aim,
+`PASS_FORK_AT`. The kitchen shelf's run keeps the look and has two aims
+(`SHELF_FORK_LOOK`): where the look reads the fork flat (`SHELF_FORK_FLAT`, 18
+deg) the hand follows it and is put down `SHELF_FORK_SEEN_AT` (0.18 m) short of
+the card, else 0.20. The kitchen keeps the look because its run already aims by
+whether the hand followed it, and flown without it the kitchen lost jobs
+(FLIGHTS).
+
+What the second aim did: the nine followed flights of the fork's run alone,
+flown again, ended between 0.5 cm toward the robot and 1.7 cm past the place (0.5
+to 2.5 toward the robot before). In a whole job, a look that read the tag tilted
+68 deg and 3.2 cm off, which the hand had followed, was refused, and the fork
+ended 1.4 cm off (4.3 before). ⚠ The kitchen's 25 and 25 of 32 ("Round 12") were
+flown on the one aim: a count of the two on fresh draws is owed.
+
+⚠ What no aim takes away: the feet turn slowly while the hand presses the fork
+down, and the hand's goal turns with them. Six of the 18 were laid under such a
+turn (the worst 4.6 deg, the fork 4 cm off), and it cost none of the 260. Two of
+the six flown again without the look, the same flight up to the grip: the pass's
+42 mm off to 2, the kitchen's 29 to 12.
 
 ## A look that misses is taken again (issue #837)
 
