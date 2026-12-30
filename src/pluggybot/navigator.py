@@ -963,7 +963,8 @@ class Navigator:
     a goal the walls it has seen shut it off from -- unless a doubting plan
     finds one (`_doubted_costs`). `_floor` is the map's floor before the
     discs, as `_plan_round` keeps it. The cells its body marks (`_marked`)
-    are priced as a doubting plan prices an old wall (`_plan_costs`)."""
+    are priced as a doubting plan prices an old wall, and floor never seen
+    is dearer while one is (`_plan_costs`)."""
     planning = self._planning_grid()
     cost, dear = self._plan_costs(planning)
     self._floor = np.isfinite(cost)
@@ -1031,13 +1032,15 @@ class Navigator:
     """What a metre through each cell of `planning` costs as its plain plan
     prices it -- `optimistic.map_costs`, and where its body marks cells
     (`_marked`, none a wall in `planning`) `optimistic.doubted_costs` over
-    them -- and the lattice cells a mark or its keep-off makes dear, None
-    where none. The plan, the walks' estimates (`walks_m`) and a find's
+    them, floor never seen ANYWHERE at `optimistic.UNKNOWN_MARKED_COST` --
+    and the lattice cells a mark or its keep-off makes dear, None where
+    none. The plan, the walks' estimates (`walks_m`) and a find's
     (`address_floor`, `_search_map`) all price through it. The marks'
     layer (`optimistic.doubt_layer`) is worked out again only when the
     marks differ from those it was worked out from (`_layer_of`)."""
-    cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
     marked = self._marked()
+    cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST
+                                if marked is None else optimistic.UNKNOWN_MARKED_COST)
     if marked is None:
       self._marks_layer = None
       return cost, None
@@ -1140,10 +1143,11 @@ class Navigator:
              planning: np.ndarray) -> list[float]:
     """How far the way `walk` (`walk_field`'s with `way`) found to each of
     the lattice `cells` ((ix, iy)) is, m: its steps back to the start each
-    priced over `planning`'s `optimistic.map_costs` alone -- what the
-    cells its body marks add left out -- as `Lattice.weigh` prices a step,
-    and summed from the start as the search sums them; inf where none
-    reaches. The marks choose a walk's way, never its length."""
+    priced over `planning`'s `optimistic.map_costs` alone, floor never seen
+    at `UNKNOWN_COST` -- what the cells its body marks add, on them and to
+    that floor, left out -- as `Lattice.weigh` prices a step, and summed
+    from the start as the search sums them; inf where none reaches. The
+    marks choose a walk's way, never its length."""
     field, pred = walk
     b = optimistic.BLOCK
     plain = optimistic.coarsen(
@@ -1172,8 +1176,9 @@ class Navigator:
     believes it is, over its own map, as the planner prices it
     (`_plan_costs`): a price that RANKS, metres of floor where it marks
     nothing -- a metre of floor it has not seen counts `UNKNOWN_COST` (2),
-    a cell its body marks an old wall's price, a lattice cell the dearest
-    of its map cells: the walk it would take -- the other robots' discs
+    or `optimistic.UNKNOWN_MARKED_COST` (4) while any cell is marked, a
+    cell its body marks an old wall's price, a lattice cell the dearest of
+    its map cells: the walk it would take -- the other robots' discs
     left in, for they move; inf where no walk reaches one. Each goal's walk
     is the cheapest to a lattice cell within one of its own: a map laid a
     little askew puts a goal off the wall's face in the wall's

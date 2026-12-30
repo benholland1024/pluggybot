@@ -2,9 +2,11 @@
 lane B; `HumanoidMission.fix_keeps` `doubt`, `keep_map`, `forgotten`,
 `_marked`): the plain plan and the doubting plan price it as an old wall
 (`optimistic.doubted_costs`) until the D435 hits it again (law) or sees
-floor through it. Each rule pinned by a direct call on one body on a bare
-floor, its map made up. docs/SimNotes.md, "A station's fix keeps the
-camera robot's map", has the story."""
+floor through it, and while one stands floor never seen is dearer to the
+plain plan (`optimistic.UNKNOWN_MARKED_COST`). Each rule pinned by a direct
+call on one body on a bare floor, its map made up. docs/SimNotes.md, "A
+station's fix keeps the camera robot's map" and "A price on floor never
+seen while a mark stands", has the story."""
 
 import math
 
@@ -12,10 +14,10 @@ import mujoco
 import numpy as np
 import pytest
 
-from pluggybot.body import body_for
+from pluggybot.body import KeepClear, body_for
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.mission import FIX_KEEPS, KEPT_FLOOR, LOW_OCC
-from pluggybot.humanoid.places import GUESS_WALK_S_M, VIEWPOINT_PATIENCE_S
+from pluggybot.humanoid.places import ADDRESS_DETOUR_M, GUESS_WALK_S_M, VIEWPOINT_PATIENCE_S
 from pluggybot.mapping import optimistic, placing
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 
@@ -216,6 +218,8 @@ def test_every_forgetting_of_the_map_clears_every_mark(cams, mi, forget):
   else:
     cams.forget_world(new_robot=forget == "a true death")
   assert not mi.forgotten.any() and mi._marked() is None
+  # ...and with them the price: a blank map's every cell at `UNKNOWN_COST`
+  assert (mi._plan_costs(mi._planning_grid())[0] == optimistic.UNKNOWN_COST).all()
 
 
 def test_a_restart_keeps_the_marks_with_the_map(mi):
@@ -225,6 +229,11 @@ def test_a_restart_keeps_the_marks_with_the_map(mi):
   other = _body().mission
   assert other.restore_kept(state, arrays)
   assert np.array_equal(other.forgotten, mi.forgotten) and other.forgotten[cell]
+  # ...and prices, so plans, as the robot saved did, floor never seen dearer
+  cost, dear = other._plan_costs(other._planning_grid())
+  assert cost[_cell(mi, -2.0, 5.0)] == optimistic.UNKNOWN_MARKED_COST
+  assert all(map(np.array_equal, (cost, dear), mi._plan_costs(mi._planning_grid())))
+  assert other._plan_optimistic(5.0, 3.0) == mi._plan_optimistic(5.0, 3.0)
   # ...and a save with none (none kept: a save's arrays as before) clears them
   mi.forget_map()
   state, arrays = mi.kept_state()
@@ -344,8 +353,10 @@ def test_the_bounded_search_under_doubt_is_bounded_as_under_floor_and_finds_the_
   doubt_way, doubt_limits = plan(BESIDE)
   mi.forgotten[...] = False
   floor_way, floor_limits = plan(BESIDE)
-  assert len(doubt_limits) == len(floor_limits) == 1
-  assert doubt_limits[0] == pytest.approx(floor_limits[0]) and doubt_way == floor_way
+  assert len(doubt_limits) == len(floor_limits) == 1 and doubt_way == floor_way
+  # ...each its straight line at the dearest cell no mark prices: floor never seen
+  for limit, unseen in ((doubt_limits[0], optimistic.UNKNOWN_MARKED_COST), (floor_limits[0], mi.UNKNOWN_COST)):
+    assert limit == pytest.approx(unseen * 4.5 + optimistic.LIMIT_SLACK_M)
   mi.forgotten[...] = marks
   for goal, searches in ((BESIDE, 1), (BEHIND, 2)):
     bounded, limits_ = plan(goal)
@@ -375,7 +386,7 @@ def test_the_marks_layer_is_worked_out_again_only_when_the_marks_change(mi, monk
   assert mi._plan_optimistic(*BESIDE) == way, "the layer as worked out afresh"
   planning = mi._planning_grid()
   assert np.array_equal(mi._plan_costs(planning)[0], optimistic.doubted_costs(
-    planning, mi._marked(), mi.INFLATION_CELLS, mi.UNKNOWN_COST)), "as a doubting plan prices them"
+    planning, mi._marked(), mi.INFLATION_CELLS, optimistic.UNKNOWN_MARKED_COST)), "as a doubting plan prices them"
 
 
 def test_a_layer_worked_out_again_round_its_ended_marks_is_the_layer_worked_out_afresh(mi):
@@ -484,7 +495,7 @@ def test_the_address_detour_is_measured_in_metres_with_a_mark_on_the_way_to_its_
   floor = mi.address_floor(near, stand)
   walks = mi.walks_m({"floor": (3.6, 0.0), "stand": stand})
   if north == 6.0:
-    assert walks["stand"] - walks["floor"] < 0.0, "the premise: priced, the mark hides the detour"
+    assert walks["stand"] - walks["floor"] < ADDRESS_DETOUR_M, "the premise: priced, the mark hides the detour"
     assert floor is not None and abs(floor[0] - 3.6) < 0.1 and abs(floor[1]) < 0.1, floor
   else:
     assert floor is None, "a short way round"
@@ -494,7 +505,9 @@ def test_the_address_detour_is_measured_in_metres_with_a_mark_on_the_way_to_its_
 
 def test_the_summed_way_is_the_searchs_own_cost_wherever_no_mark_is_on_it(mi, monkeypatch):
   # ...the helper's steps weighed as `Lattice.weigh` weighs them: floor,
-  # unseen floor, a wall's end walked round, diagonals
+  # unseen floor (at one price, a mark on the map or none), a wall's end
+  # walked round, diagonals
+  monkeypatch.setattr(mi, "UNKNOWN_COST", optimistic.UNKNOWN_MARKED_COST)
   g = mi.grid.grid
   g[...] = -5.0
   g[:, _cell(mi, 3.0, 0.0)[1]:] = 0.0
@@ -520,3 +533,130 @@ def test_the_summed_way_is_the_searchs_own_cost_wherever_no_mark_is_on_it(mi, mo
     raise AssertionError("no mark: the search's cost itself")
   monkeypatch.setattr(mi, "ways_m", summed)
   assert mi._walks(goals, True) == bare
+
+
+# ...floor never seen while a mark stands (#837 lane C; SimNotes, "A price on
+# floor never seen while a mark stands"): the plain plan and all that ranks by
+# its price count a metre of it `UNKNOWN_MARKED_COST`, so that the way home is
+# the one it knows, never the ground west of the house. With no mark on the
+# map nothing is priced otherwise than it was.
+
+FAR = (6.525, 6.525)
+
+
+def _gate(m, mark: bool, north: float | None = 3.0) -> tuple[int, int]:
+  """The park's gate in small: floor it knows but for a band never seen, x 1
+  to 4 m from the grid's foot to y = `north` (None: right across), a wall at
+  x = -2 m; the robot at (0.5, 0), (4.5, 0) straight across 3 m of the band
+  or 9 m round its north end. With `mark`, one cell in the grid's far corner
+  a wall a `doubt` fix forgot; that cell."""
+  g = m.grid.grid
+  g[...] = -5.0
+  c0, c1 = _cell(m, 1.0, 0.0)[1], _cell(m, 4.0, 0.0)[1]
+  g[:None if north is None else _cell(m, 0.0, north)[0], c0:c1] = 0.0
+  g[:, _cell(m, -2.0, 0.0)[1]] = 3.0
+  cell = _cell(m, *FAR)
+  g[cell] = 0.0
+  m.forgotten[...] = False
+  m.forgotten[cell] = mark
+  m._set_pose(0.5, 0.0, 0.0)
+  return cell
+
+
+ACROSS = (4.5, 0.0)
+
+
+@pytest.mark.parametrize("how", ["floor", "doubt", "lidar"])
+def test_with_no_mark_every_plan_is_priced_and_made_as_it_was(mi, monkeypatch, how):
+  # ...today's robot, one under `doubt` before its first fix, and the LIDAR's
+  # whatever is marked: `map_costs` at 2 to the bit, so the same plan
+  monkeypatch.setattr(mi, "fix_keeps", "floor" if how == "floor" else "doubt")
+  monkeypatch.setattr(mi, "sensors", "lidar" if how == "lidar" else "cameras")
+  _gate(mi, mark=how == "lidar")
+  planning = mi._planning_grid()
+  cost, dear = mi._plan_costs(planning)
+  assert dear is None and np.array_equal(cost, optimistic.map_costs(planning, mi.INFLATION_CELLS, 2.0))
+  way = mi._plan_optimistic(*ACROSS)
+  assert max(abs(y) for _, y in way) < 0.2 and mi._unseen_on(way), "straight across floor never seen"
+
+
+def test_one_mark_anywhere_makes_a_metre_never_seen_cost_four_and_a_metre_seen_what_it_did(mi):
+  cell = _gate(mi, mark=True)
+  planning = mi._planning_grid()
+  bare = optimistic.map_costs(planning, mi.INFLATION_CELLS, 2.0)
+  cost, _ = mi._plan_costs(planning)
+  ys, xs = np.indices(cost.shape)
+  clear = np.abs(ys - cell[0]) + np.abs(xs - cell[1]) > mi.INFLATION_CELLS
+  unseen, floor = clear & (bare == 2.0), clear & (bare == 1.0)
+  assert unseen.sum() > 5000 < floor.sum()
+  assert (cost[unseen] == 4.0).all() and (cost[floor] == 1.0).all()
+  assert np.array_equal(np.isinf(cost), np.isinf(bare)) and np.isinf(cost).any(), "it shuts nothing"
+  assert cost[cell] == 4.0 + optimistic.OLD_WALL_COST + optimistic.OLD_NEAR_COST
+
+
+def test_with_a_mark_the_plan_goes_the_way_it_knows_and_the_last_marks_end_sends_it_across_again(mi):
+  # ...read off the marks as they stand, never off the plan before: a mark a
+  # hit ends, one floor seen there ends, and the price with the last of them
+  cell = _gate(mi, mark=True)
+  other = cell[0] - 40, cell[1]
+  mi.grid.grid[other], mi.forgotten[other] = 0.0, True
+  known = mi._plan_optimistic(*ACROSS)
+  assert all(y > 3.0 for x, y in known if 1.0 < x < 4.0) and known[-1][0] > 4.0, "round, over floor it knows"
+  mi.grid.grid[other] = -5.0
+  assert mi._plan_optimistic(*ACROSS) == known, "a mark stands still"
+  mi.grid.grid[cell] = 3.0
+  way = mi._plan_optimistic(*ACROSS)
+  assert max(abs(y) for _, y in way) < 0.2 and mi._unseen_on(way)
+
+
+@pytest.mark.parametrize("how", ["floor", "doubt"])
+def test_the_fix_that_forgets_the_walls_brings_the_price_and_the_next_one_keeps_it(mi, monkeypatch, how):
+  monkeypatch.setattr(mi, "fix_keeps", how)
+  _gate(mi, mark=False)                        # ...its wall at x = -2 m, law until the fix
+  band = _cell(mi, 2.5, 0.0)
+  for _ in range(3):
+    assert mi._plan_costs(mi._planning_grid())[0][band] == (4.0 if mi.forgotten.any() else 2.0)
+    mi.keep_map()
+    assert mi.forgotten.any() == (how == "doubt")
+
+
+def test_a_walks_length_and_a_doubting_plan_count_floor_never_seen_as_they_did(mi):
+  # ...the marks choose the way, never its length; and the doubting plan,
+  # asked only where the walls shut the plain one off, keeps its own price
+  _gate(mi, mark=True, north=None)
+  metres, price = mi.walk_m(*ACROSS), mi.walks_m({0: ACROSS})[0]
+  mi.grid.grid[_cell(mi, -2.5, 0.0)] = 3.0     # ...a wall laid long ago: old
+  mi.walked_m = 50.0
+  planning, band = mi._planning_grid(), _cell(mi, 2.5, 0.0)
+  assert mi._doubted_costs(planning)[band] == 2.0 and mi._plan_costs(planning)[0][band] == 4.0
+  mi.forgotten[...] = False
+  assert metres == mi.walk_m(*ACROSS) == mi.walks_m({0: ACROSS})[0]
+  assert price - metres == pytest.approx(2.0 * 3.0, abs=0.15), "3 m never seen, at 4 and not 2"
+
+
+@pytest.mark.parametrize("mark", [True, False])
+def test_what_ranks_by_the_plans_price_takes_the_place_it_knows_the_way_to(cams, mi, mark):
+  # ...a charge's station, a search's viewpoint: one 4 m off across the band,
+  # one some 9 m off over floor it knows
+  _gate(mi, mark, north=None)
+  known = (-1.0, 6.5)
+  mi._set_pose(0.5, -1.5, 0.0)
+  goals = {"across": (4.5, -1.5), "known": known}
+  assert mi.nearest_by_walk(goals) == ("known" if mark else "across")
+  *_, walk, _ = mi._search_map([], (0.5, -1.5))
+  assert (walk(*known) < walk(4.5, -1.5)) == mark
+  # ...but an explore's next place is chosen off the map alone (`plan_frontier`)
+  path, status = cams.plan_frontier(set())
+  mi.forgotten[...] = False
+  assert status == "ok" and cams.plan_frontier(set()) == (path, status)
+
+
+def test_the_way_another_robot_is_asked_off_is_the_one_the_price_picks(mi, monkeypatch):
+  # ...one resting on the way it knows: planned as if it were not there
+  # (`_route_past`), at the price every plan of a marked map is made at
+  _gate(mi, mark=True)
+  known = mi._plan_optimistic(*ACROSS)
+  x, y = max(known, key=lambda p: p[1])
+  monkeypatch.setattr(mi, "others", [lambda: KeepClear(x, y, root="r2_pluggybot", resting=True)])
+  assert mi._plan_near(*ACROSS) != known
+  assert mi._route_past("r2_pluggybot", *ACROSS) == known

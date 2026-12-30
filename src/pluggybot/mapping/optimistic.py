@@ -54,6 +54,15 @@ STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
 #: cell of old wall costs 20 m of floor, a door an old copy of its jamb
 #: pinches a few, so the way goes through the door. CHOSEN, not fitted.
 OLD_WALL_COST, OLD_NEAR_COST = 200.0, 4.0
+#: What a metre nobody has seen costs the plain plan while a mark stands on
+#: the map (`Navigator._plan_costs`; `UNKNOWN_COST` with none): at 2, the
+#: walls it forgot priced, the cheap way home from the park was the ground
+#: west of the house it had never seen, right round it. CHOSEN on paper
+#: walks over 30 flown chains' maps: 4 takes 4.1 % off `doubt`'s metres, 3
+#: takes 3.2, 6 only 0.7 (it sends walks to the park the long way), and 4
+#: with no mark too only 0.9 (the first walk to the shop goes long in 19
+#: chains, not 12).
+UNKNOWN_MARKED_COST = 4.0
 
 
 def map_costs(logodds: np.ndarray, inflation_cells: int,

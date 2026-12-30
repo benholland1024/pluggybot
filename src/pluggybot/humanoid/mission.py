@@ -3452,8 +3452,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """`Navigator._doubted_costs`: with no LIDAR, its old walls
     (`_old_walls`) as evidence, and the walls a `doubt` fix forgot priced
-    as they are (`_marked`), the fresh ones, the layer and every other
-    robot law."""
+    as they are (`_marked`), floor never seen at `UNKNOWN_COST` whatever is
+    marked; the fresh ones, the layer and every other robot law."""
     if self.sensors == "lidar":
       return None
     old = self._old_walls()
