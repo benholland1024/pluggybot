@@ -1170,6 +1170,25 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   the rest of its floor (moved up, each cost up to a viewpoint's 90 s). ⚠
   With a LIDAR, none: its order is #796's. ⚠ Nor in a lost station's search,
   which passes no building.
+- ⚠ With no LIDAR, what a look round had IN OPEN SIGHT is no unseen room and no
+  way on (#837, `HumanoidPlaces._looked_at`; "With no LIDAR, what a look round
+  had in open sight is no unseen room"): inside the building, a lattice point
+  its map does not hold or an open edge, within `BUILDING_REACH_M` (8 m) of a
+  look round and nothing solid on its own map between, waits with the rest of
+  its floor there (the depth camera maps 4 m round a look: the far ends of two
+  rooms it had looked round in came before the shop, 4-8 viewpoints a search to
+  the LIDAR's 2); a wall its map does not hold yet is open floor to it
+  (SimNotes, the known gaps). ⚠ Never by distance alone: 3.5 m through walls
+  sent back 91 points of rooms not looked in, at 191 picks. ⚠ AND AN OPEN EDGE
+  IT WALKED FOR IS PASSED, no look round there, WHERE ITS WALK ENDED SHORT TOO,
+  and a find its interrupt stopped on a walk goes on from where it stands
+  (`find_routine`'s `passed`): looked round from, a corridor's next edge is in
+  sight of that look and waits too (on paper the shop in 0 searches of 16;
+  passed, 16; the walk in cut 1 m short, 0 of 8; passed, 8). One that led on to
+  nothing new (no room unseen, no way on) is looked round from, as every other
+  stop is; a search that reached one never "gave up", and one that left one so
+  has "been to" every place near there, never "looked from" it. ⚠ None of it
+  with a LIDAR, nor in a lost station's search, which looks round at every stop.
 - ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
   last walk's words, never "not found" (#439: "looked from every place near
   there" in 23 s beside a resting robot); its walks are the log's `trace`.
