@@ -205,9 +205,9 @@ def solve(self, side, pos, rot=None, iters=40):
   lo, hi = self.ranges[idx, 0] + RANGE_MARGIN, self.ranges[idx, 1] - RANGE_MARGIN
   on, missed = bool(((q <= lo) | (q >= hi)).any()), not (ep < IK_POS_TOL and er < IK_ROT_TOL)
   back = live and miss(ep, er) >= miss(ep0, er0)
+  sent = np.array(rc.q_cmd[side], dtype=float) if live else start
   try:
     where = place(rc, side, by) if live else "look's swing" if swing else f"plan: {by.strip('_')}"
-    sent = np.array(rc.q_cmd[side], dtype=float) if live else start
     count(rc if live else None, where, side, on, missed, back, float(np.abs(q - sent).max()), ep0, er0, ep, er)
     if body is not None and on and not (ep < reach.REACH_POS_TOL and er < reach.REACH_ROT_TOL):
       OPEN[0].append((body, start, np.array(pos, dtype=float), None if rot is None else np.array(rot, dtype=float)))
