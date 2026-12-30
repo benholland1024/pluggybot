@@ -17571,6 +17571,14 @@ solver as this one):
 | the same, `shelf` from the lobby, draw 50010 | 8 | 56-137 deg | 12-17 deg |
 
 (The last two rows' "before" is an earlier worker's eight flights each.)
+**On the robots' own programs** (the loop of 12-28, D43; the deployed robots'
+tree with this rule alone): 21 of their runs at the chest in which a pull had
+thrown the lid, flown again. The lid was thrown in all 21 before and in 3 with
+it. The pulls down, 863 with 743 of them ended "out of reach", became 175 with
+12. A run took 276 s at the median where it had taken 470, and 9 passed where
+none had. What fails there now is the way home once the lid is down: the hand
+goes through its knob or its bracket.
+
 **What else reads a truer miss.** No bound and no word moved, but the loop's
 misses are now the nearest this arm found, no longer the solver's wild answer.
 A move is told "out of reach" only where the arm cannot; one that a false miss
