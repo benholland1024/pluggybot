@@ -6,8 +6,11 @@ import gzip
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace as NS
 
 import pytest
+
+from pluggybot.humanoid.body import HumanoidBody
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import stack_routes as sr  # noqa: E402
@@ -43,7 +46,7 @@ def test_the_quoted_sign_test_counts_each_route_once():
   assert "9 paired flights, won 2, lost 3" in by_flight
 
 
-def _trace(out, route, arm, touches=(), head="lidar"):
+def _trace(out, route, arm, touches=(), head="lidar", end=()):
   with gzip.open(sr.trace_path(out, route, arm, 0, head), "wt") as f:
     r = sr.ROUTES[route]
     f.write(json.dumps({"head": {"route": route, "kind": r.kind, "robot": r.robot, "arm": arm, "k": 0,
@@ -53,7 +56,7 @@ def _trace(out, route, arm, touches=(), head="lidar"):
     f.write(json.dumps({"s": [1.0, *r.end, 0.0, *r.end, 0.0, 0, 0]}) + "\n")
     for what, designed in touches:
       f.write(json.dumps({"e": "touch", "t": 0.5, "what": what, "designed": designed}) + "\n")
-    f.write(json.dumps({"end": {"result": True, "simS": 1.0, "wallS": 1.0}}) + "\n")
+    f.write(json.dumps({"end": {"result": True, "simS": 1.0, "wallS": 1.0, **dict(end)}}) + "\n")
 
 
 def test_each_half_scores_into_its_own_file_and_a_plug_is_no_touch(tmp_path):
@@ -68,6 +71,75 @@ def test_each_half_scores_into_its_own_file_and_a_plug_is_no_touch(tmp_path):
   assert [r["route"] for r in dev] == ["d_garden"] and [r["route"] for r in held] == ["d_lab"]
   assert dev[0]["arrived"] and dev[0]["touches"] == 1 and dev[0]["designedTouches"] == 1
   assert dev[0]["touched"] == ["wall_3"]
+
+
+def test_a_row_carries_its_robots_second_plans_on_the_traces_clock_and_only_where_one_acted(tmp_path):
+  """`secondWays` (#837, `Body.second_ways`): a flight's end says it in its
+  trace's seconds and its row copies it, a pair's a list a robot; a flight
+  where none acted has the row it had, and one whose drives made none the
+  count alone."""
+  import pair_scenes as ps
+  rec = NS(t0=2.0)
+  acted = NS(second_ways={"secondWays": [[5.5, "asked"], [9.0, "second"]], "secondWaysMore": 1, "secondPlans": 6})
+  plain, counted = NS(second_ways={}), NS(second_ways={"secondPlans": 4})
+  said = sr.second_ways(acted, rec)
+  assert said == {"secondWays": [[3.5, "asked"], [7.0, "second"]], "secondWaysMore": 1, "secondPlans": 6}
+  assert sr.second_ways(plain, rec) == {} == ps.second_ways([NS(body=plain)] * 2, rec)
+  assert sr.second_ways(counted, rec) == {"secondPlans": 4}
+  assert ps.second_ways([NS(body=acted), NS(body=plain)], rec) == {
+    "secondWays": [said["secondWays"], None], "secondWaysMore": [1, None], "secondPlans": [6, None]}
+  rows = {}
+  for arm, end in (("cameras", said), ("lidar", {})):
+    _trace(tmp_path, "d_garden", arm, end=end)
+    rows[arm] = sr.score_trace(sr.trace_path(tmp_path, "d_garden", arm, 0))
+  assert {k: rows["cameras"].pop(k) for k in sr.SECOND_WAYS} == said
+  assert rows["cameras"] == rows["lidar"] | {"arm": "cameras"}
+
+
+def _stand_in(**marks):
+  """A robot a flyer flies with nothing stepped: a body that says its second
+  plans as the humanoid's does, off a mission that has `marks` of them."""
+  mission = NS(**{"second_ways": (), "second_ways_more": 0, "second_plans": 0, "judge": None, "net_log": [],
+                  **marks})
+  body = type("_Said", (NS,), {"second_ways": HumanoidBody.second_ways})(
+    mission=mission, stepper=None, step_hooks=[], last_hooks=[], belief_events=[], last_drive=None,
+    handle=NS(prefix=""), grid=NS(resolution=0.05, x_min=0.0, y_min=0.0), charging=lambda: False,
+    start_at=lambda *at: None, true_pose=lambda: (0.0, 0.0, 0.0), hold_routine=lambda s: None,
+    go_to_routine=lambda *goal, timeout: iter(()))
+  return NS(data=NS(time=5.0), body=body, fall_rows=[], world_fingerprint="",
+            begin=lambda at, max_sim_time: NS(close=lambda: None))
+
+
+@pytest.mark.parametrize("flyer", ["stack_routes", "pair_scenes", "long_flight"])
+def test_a_flight_ends_with_what_its_robots_say_of_their_second_plans(tmp_path, monkeypatch, flyer):
+  """Each flyer's one line that puts `Body.second_ways` in its end (#837), and
+  the long flight's that hands the marks over its restart, whose robot is built
+  afresh with none: the readings of those flights rest on them. Flown on
+  stand-ins, no world built and nothing stepped."""
+  import long_flight as lf
+  import pair_scenes as ps
+  from pluggybot import continuation, tick
+  marks = {"second_ways": ((5.5, "asked"), (9.0, "second")), "second_ways_more": 1, "second_plans": 6}
+  built = iter([(_stand_in(**marks), _stand_in()), (_stand_in(), _stand_in())])
+  rec = NS(t0=2.0, falls0=0, now=lambda: 0.0, sample=lambda: None)
+  for mod, name, fake in (
+      (sr, "commit", lambda: "x"), (sr, "build", lambda *a: next(built)), (sr, "Recorder", lambda *a: rec),
+      (sr, "_watch_plans", lambda *a: None), (tick, "run_many", lambda *a, **kw: (True, None)),
+      (ps, "PairRecorder", lambda *a: rec), (ps, "watch_reads", lambda *a: None),
+      (lf, "_setup", lambda *a: (NS(), None)), (lf, "_run", lambda *a: "chained"),
+      (lf, "_save_ready", lambda *a: []), (continuation, "LastStep", lambda me: NS(hook=None)),
+      (continuation, "capture", lambda *a, **kw: None), (continuation, "write", lambda *a: None),
+      (continuation, "read", lambda path: NS(t=5.0)), (continuation, "restore", lambda *a: "")):
+    monkeypatch.setattr(mod, name, fake)
+  path = {"stack_routes": lambda: sr.fly("d_garden", "cameras", 0, tmp_path),
+          "pair_scenes": lambda: ps.fly("head_on_hall", "cameras", 0, tmp_path),
+          "long_flight": lambda: lf.fly("cameras", 0, tmp_path, lf.LEGS[:2], restart_after=0)}[flyer]()
+  end = ps.read_trace(path)[3]
+  want = {"secondWays": [[3.5, "asked"], [7.0, "second"]], "secondWaysMore": 1, "secondPlans": 6}
+  if flyer == "pair_scenes":
+    want = {k: [v, None] for k, v in want.items()}
+  assert {k: end.get(k) for k in sr.SECOND_WAYS} == want, end
+  assert flyer != "long_flight" or next(built, None) is None, "the premise: built again for its restart"
 
 
 def test_a_head_not_the_lidars_is_its_own_trace_and_is_scored_apart(tmp_path):

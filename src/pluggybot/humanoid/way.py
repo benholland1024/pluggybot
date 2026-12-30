@@ -12,7 +12,8 @@ not getting up, no hand out, no walk of its own waiting -- steps aside.
 It is code beneath the mind, and beneath whatever routine the body is
 holding: `_aside_command` takes the place of a STILL command until the
 body stands where `aside_spot` put it, and gives way to any command that
-moves.
+moves -- which, with no LIDAR, a walk of its own the asker's disc cuts does
+not give before the step is over (`Navigator.drive_to_routine`, #837).
 
 WHERE (`aside_spot`): the nearest floor this robot has SEEN, by its own
 walk over its own map with the asker kept clear of, that is

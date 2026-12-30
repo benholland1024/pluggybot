@@ -171,6 +171,9 @@ SHOVE_S, SHOVE_WAIT_S = 0.1, 3.0
 #: keeper would take (`_save_ready`), sim s: past it the save is taken as the
 #: world stands, and its `saved` row says what was not clean.
 SAVE_WAIT_S = 30.0
+#: What a robot's mission says of its second plans for the row
+#: (`Body.second_ways`, #837): in no save, so the restart hands it on.
+MARKS = ("second_ways", "second_ways_more", "second_plans")
 
 
 def _end_of(name: str) -> tuple[float, float]:
@@ -554,6 +557,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                   clean=not unclean, why=unclean)
       # ...the trace's clock and fall count go on from the first world's
       clock0, falls0 = rec.t0, rec.falls0
+      # ...and so do its robot's marks of its second plans, which no save has
+      marks = {n: getattr(me.body.mission, n) for n in MARKS}
       del me, other, rec, last
       snap = continuation.read(saved)
       me, other = sr.build(arm, noise, head, units)
@@ -564,6 +569,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
       said = continuation.restore([me, other], snap)
       rec = sr.Recorder(me, trace)
       rec.t0, rec.falls0 = clock0, falls0
+      for n, v in marks.items():
+        setattr(me.body.mission, n, v)
       events, shove = _setup(me, rec, None)
       events.seen = max([0] + [r["seq"] for r in me.body.belief_events])
       tx, ty, _ = me.body.true_pose()
@@ -583,7 +590,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
     trace.write(end={"result": result if isinstance(result, (bool, str, type(None))) else str(result),
                      "simS": round(float(me.data.time) - sr.STAND_S, 3), "wallS": round(time.time() - w0, 2),
                      "buildS": round(time.time() - wall0, 2), "charging": bool(me.body.charging()),
-                     "givenS": round(sum(given), 1)})
+                     "givenS": round(sum(given), 1), **sr.second_ways(me.body, rec)})
   except Exception as e:                          # a flight's crash is its end
     import traceback
     trace.write(end={"crashed": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-3000:]})

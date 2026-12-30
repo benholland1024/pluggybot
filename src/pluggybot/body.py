@@ -1130,6 +1130,17 @@ class Body(abc.ABC):
   #: picked otherwise, `by` saying whose way it went: "turning", or "held" where
   #: another robot stood in that pick. A record, for rows (`homesTurned`).
   homes_turned: dict
+  #: What its drives' second plans did, as a flight's row carries it (#837,
+  #: `Navigator._second_way`), {} where nothing: `secondWays`, a [sim s, act]
+  #: each time what a drive's plans go by turned to that act -- "second", the
+  #: second plan taken, today's finding no way or a long one; "asked", none made
+  #: round another robot whose disc alone cuts the way, which is asked aside
+  #: first (one over 3 m off, once the walk is near it), whether or not one had a
+  #: way -- and past the first 40 how many more (`secondWaysMore`); and
+  #: `secondPlans`, how many plans were one or the other, those no drive made
+  #: among them (`Navigator.second_plans`). A record for rows: no save carries
+  #: it, no robot is told.
+  second_ways: dict
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
@@ -1266,6 +1277,8 @@ class StubBody(Body):
   #: (no arm: no way out)
   full_outs = property(lambda self: {})
   homes_turned = property(lambda self: {})
+  #: (no planner: no second plan)
+  second_ways = property(lambda self: {})
   #: (no legs: its feet read as reckoned -- a test sets a count)
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)

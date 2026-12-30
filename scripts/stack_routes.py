@@ -351,6 +351,20 @@ class Recorder:
       self.sample()
 
 
+#: What a flight's end and its row say of a robot's second plans (#837,
+#: `Body.second_ways`), each absent where it has nothing to say: a row with
+#: none of them is the row of a flight they touched no plan of.
+SECOND_WAYS = ("secondWays", "secondWaysMore", "secondPlans")
+
+
+def second_ways(body, rec) -> dict:
+  """`Body.second_ways`, its times on `rec`'s trace's clock."""
+  said = dict(body.second_ways)
+  if "secondWays" in said:               # ...none where no drive's plan was one (`secondPlans` alone)
+    said["secondWays"] = [[round(t - rec.t0, 3), by] for t, by in said["secondWays"]]
+  return said
+
+
 def _watch_dock(body, rec: Recorder) -> None:
   """Each dock a charge trip tries (`Body.dock_routine`), into the trace: a
   `dock` as it begins (the standoff reached) and a `dockEnd` with its word
@@ -537,7 +551,7 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
     rec.sample()
     end = {"result": result if isinstance(result, (bool, str, type(None))) else str(result),
            "simS": round(float(me.data.time) - t0, 3), "wallS": round(wall, 2), "buildS": round(built_s, 2),
-           "charging": bool(me.body.charging())}
+           "charging": bool(me.body.charging()), **second_ways(me.body, rec)}
     drive = me.body.last_drive
     walked = route.kind == "walk" or (route.kind == "leave"
                                       and result not in ("never docked", "still plugged in", "budget"))
@@ -650,7 +664,8 @@ def score_trace(path: pathlib.Path) -> dict:
              driftEndM=round(float(dm[-1]), 3), driftEndDeg=round(float(dd[-1]), 2),
              driftWorstM=round(float(dm.max()), 3), driftWorstDeg=round(float(dd.max()), 2),
              frontStops=len(of("front")), plans=len(of("plan")),
-             noPlan=sum(1 for x in of("plan") if x["none"]))
+             noPlan=sum(1 for x in of("plan") if x["none"]),
+             **{k_: end[k_] for k_ in SECOND_WAYS if k_ in end})
   if head["kind"] == "walk":
     ex, ey = head["end"]
     to_end = np.hypot(tx - ex, ty - ey)

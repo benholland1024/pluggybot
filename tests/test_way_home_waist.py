@@ -388,14 +388,17 @@ def test_only_a_way_gone_is_marked_and_a_pick_another_robot_closed_is_told(body,
 
 
 def test_a_checks_row_carries_the_mark_and_only_where_there_is_one(monkeypatch):
-  """A row with no way home read so is the row it was, key for key."""
+  """A row with no way home read so is the row it was, key for key; and with
+  no second plan (`secondWays`, `Body.second_ways`)."""
   monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
-  for kept in ({"read": 1, "changed": 0, "ways": []}, {}):
+  for kept, ways in (({"read": 1, "changed": 0, "ways": []}, {"secondWays": [[1.0, "second"]]}), ({}, {})):
     def skill(job, out, k):
       def routine(body):
         monkeypatch.setattr(type(body), "homes_turned", kept)
+        monkeypatch.setattr(type(body), "second_ways", ways)
         yield body.STILL
       return routine
     monkeypatch.setattr(hc, "skill", skill)
     row = hc.fly("place", 0)
     assert row.get("homesTurned") == (kept or None) and ("homesTurned" in row) == bool(kept)
+    assert {k: v for k, v in row.items() if k.startswith("secondWays")} == ways

@@ -558,6 +558,13 @@ def door_of(start, end) -> tuple[float, float, float]:
   return x, y, math.atan2(by - ay, bx - ax)
 
 
+def second_ways(lives, rec) -> dict:
+  """Each robot's second plans (`stack_routes.second_ways`), [a's, b's], None
+  for a robot that had none; nothing where neither had."""
+  said = [sr.second_ways(life.body, rec) for life in lives]
+  return {k: [s.get(k) for s in said] for k in sr.SECOND_WAYS if any(k in s for s in said)}
+
+
 def _beside(life, offset: float) -> tuple[float, float]:
   """A spot `offset` m beside the seat of the station nearest `life`, along
   the station's wall (its seat's left as the station faces out)."""
@@ -741,6 +748,7 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, dr: str = "0", frames: b
            "charging": [bool(a.body.charging()), bool(b.body.charging())],
            "words": {"a": a.body.gave_up(a.body.last_drive) if a.body.last_drive and a.body.last_drive.get("why")
                      else ""}}
+    end.update(second_ways(lives, rec))
     for i, life in enumerate(lives):
       goal = sc.a_goal if i == 0 else sc.b_goal
       if sc.kind == "station_beside" and i == 1:
@@ -842,6 +850,7 @@ def score_trace(path: pathlib.Path) -> dict:
   row["leakCells"] = [sum(e["n"] for e in events if e["e"] == "leak" and e["i"] == i) for i in (0, 1)]
   row["ambiguities"] = [sum(e["n"] for e in events if e["e"] == "ambig" and e["i"] == i) for i in (0, 1)]
   row["leakWall"] = [sum(e.get("w", 0) for e in events if e["e"] == "leak" and e["i"] == i) for i in (0, 1)]
+  row.update({k_: end[k_] for k_ in sr.SECOND_WAYS if k_ in end})
   row["pass"] = bool(ok) and all(ok) and touches == 0 and sum(row["falls"]) == 0
   row["simS"], row["wallS"] = end.get("simS"), end.get("wallS")
   return row

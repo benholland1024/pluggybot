@@ -176,6 +176,16 @@ FAR_FLOOR_M2 = depth.MAX_Z * walls.EYE_Z_M
 #: the lattice's three free cells. Counted by distance alone, a turn on the
 #: spot left a wall it shifted fresh.
 FRESH_M, TURN_M = 2.0, 0.7
+#: A WALL CELL OF ITS MAP WORTH NO MORE THAN ONE HIT (log-odds; a hit is
+#: `occupancy_grid.L_OCC`, 0.85, a ray through it 0.4 off): `_lone_walls`, a
+#: second plan's evidence. ⚠ What the evidence weighs, never how many hits: two
+#: on floor not seen before are over this unless two rays cleared the cell too,
+#: and a cell seen free first may have had three or four (from -2.0, three stand
+#: at 0.55).
+#: Measured (#837; SimNotes, "The door its own map shuts"): of 601 such lone
+#: cells laid on a true wall 36 were still lone with the robot facing them
+#: within 2 m, 10 within 1.5 m and 1 within 1 m.
+LONE_MAX = 0.9
 #: WHAT STANDS AT ITS KNEES, REMEMBERED (#717; `KneeMemory`, what a step
 #: keeps off low down, `HumanoidBody._Room`): its depth camera's points from
 #: `LOW_MIN_Z` up to this, m -- a counter's face, a chair; never a table's
@@ -3481,6 +3491,27 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     layer the planner reads (`_plan_low`: in a placing window, the fall's)."""
     return ((self.grid.grid > OCC_THRESH) & (self.wall_walk < self.walked_m - FRESH_M)
             & ~(self._plan_low() > LOW_OCC))
+
+  def _lone_walls(self) -> np.ndarray:
+    """The walls one stray hit of its D435 could have laid: worth no more than
+    one (`LONE_MAX`), with no wall in the eight cells round them; the layer's
+    never (`_plan_low`, as `_old_walls`)."""
+    g = self.grid.grid
+    lone = (g > OCC_THRESH) & (g <= LONE_MAX) & ~(self._plan_low() > LOW_OCC)
+    iy, ix = np.nonzero(lone)
+    wall = np.pad(g > OCC_THRESH, 1)
+    lone[iy, ix] = ~np.any([wall[iy + 1 + dy, ix + 1 + dx] for dx, dy in optimistic.STEPS], axis=0)
+    return lone
+
+  def _second_costs(self, planning: np.ndarray) -> np.ndarray | None:
+    """`Navigator._second_costs`: with no LIDAR, its lone walls
+    (`_lone_walls`) as evidence and every other wall a cell less wide. None
+    while a placing window is open: no picture lays or clears a cell then, so
+    a lone one that is a real wall is not hit again as the robot nears it."""
+    if self.sensors == "lidar" or self.placing is not None:
+      return None
+    return optimistic.second_costs(planning, self._lone_walls(), self.INFLATION_CELLS,
+                                   self.UNKNOWN_COST)
 
   def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """`Navigator._doubted_costs`: with no LIDAR, its old walls

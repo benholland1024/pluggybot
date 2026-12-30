@@ -868,6 +868,40 @@ class Navigator:
   _doubt_run = 0
   _doubt_from: float | None = None
   _doubt_bound: int | None = None
+  #: A SECOND PLAN (`_second_way`) is taken over today's where it is cheaper by
+  #: this, in the planner's own cost (a metre of mapped floor is 1). Measured
+  #: (#837; SimNotes, "The door its own map shuts"): over the 784 plans of a
+  #: chain's half hour it saved 28.7 at the door its map had shut and 11.1 at
+  #: most anywhere else, that one through a gap in a real wall, there for one
+  #: plan.
+  SECOND_SAVES = 15.0
+  #: Does a way another robot's disc alone cuts end the plan there, so that its
+  #: drive asks that robot aside (#415) before a second or a doubting plan goes
+  #: round it? ⚠ True only while a drive with no LIDAR makes its own plan, until
+  #: it has had a no (`drive_to_routine`): a step aside's plan and a find's
+  #: first go round at once, for nobody asks for them.
+  _ask_first = False
+  #: The robot this one is stepping aside for, by its root, or None (#415; set by
+  #: a body that makes way, `HumanoidWay`). A drive with no LIDAR whose way
+  #: another robot's disc alone cuts lets that step end before it plans round
+  #: anybody (`drive_to_routine`).
+  making_way: str | None = None
+  #: WHAT THE SECOND PLAN DID, for a flight's row (`Body.second_ways`, #837):
+  #: [sim s, act] each time what a drive's plans go by turns to "second" (that
+  #: plan taken) or "asked" (`_ask_first`), the first `SECOND_WAYS_KEPT`, and
+  #: how many came after. Read by nothing that decides, and in no save.
+  SECOND_WAYS_KEPT = 40
+  second_ways: tuple = ()
+  second_ways_more = 0
+  #: ...and HOW MANY PLANS IT MADE OR HELD BACK ("second" or "asked"), whoever
+  #: asked for them (`_plan_round`): a drive's, and those no drive notes above, a
+  #: step aside's, a find's first and the way past another robot
+  #: (`_route_past`); up to two for one ask, a robot further off than `PAST_M`
+  #: planned past after it. ⚠ A row with neither this nor `second_ways` is
+  #: `loop-cameras`' own row: the rule touched no plan of its flight. A record
+  #: like them: no robot reads it, no save and no wire has it.
+  second_plans = 0
+  _way_by: str | None = None           # what the last plan made goes by, "" neither
 
   def _plan_to(self, wx: float, wy: float) -> list[tuple[float, float]] | None:
     """A plan to the goal round every other robot -- or, where only the
@@ -895,7 +929,11 @@ class Navigator:
       bodies = self._bodies()
       near = [b for b in bodies if math.hypot(b.x - px, b.y - py) <= PAST_M]
       if len(near) < len(bodies):
+        # ...what the first try went by still said ("asked" there: no plan was
+        # made round a far one), whatever this one goes by
+        by = self._way_by
         planned = self._plan_round(wx, wy, near)
+        self._way_by = self._way_by or by
     return planned
 
   def _plan_round(self, wx: float, wy: float,
@@ -905,7 +943,9 @@ class Navigator:
     out is kept (`_floor`) for `_route_cut_by_others`. `OPTIMISTIC` plans
     through the unknown too (`_plan_optimistic`)."""
     if self.OPTIMISTIC:
-      return self._plan_optimistic(wx, wy, bodies)
+      planned = self._plan_optimistic(wx, wy, bodies)
+      self.second_plans += bool(self._way_by)
+      return planned
     self._floor = traversable_mask(self._planning_grid(), self.INFLATION_CELLS)
     trav = self._floor.copy()
     self._mask_others(trav, bodies)
@@ -956,15 +996,27 @@ class Navigator:
     it has (issue #381): the lattice route of `mapping/optimistic.py`, the
     other robots' discs taken out of it as they are out of A*'s, the
     stand-in for a goal inside a wall's inflation, and no plan at all for
-    a goal the walls it has seen shut it off from -- unless a doubting plan
-    finds one (`_doubted_costs`). `_floor` is the map's floor before the
-    discs, as `_plan_round` keeps it."""
+    a goal the walls it has seen shut it off from -- unless a second plan
+    (`_second_way`, which may also be the cheaper of the two) or, failing
+    that, a doubting one (`_doubted_costs`) finds one; neither goes round
+    another robot its drive has yet to ask aside (`_ask_first`). `_floor` is
+    the map's floor before the discs, as `_plan_round` keeps it, or the second
+    plan's where neither it nor today's finds a way."""
     planning = self._planning_grid()
     cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
     self._floor = np.isfinite(cost)
     self._stand_in = self._kept_by = None
+    self._way_by = ""
     law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies)
-    if cells is None:
+    ask = cells is None and self._ask_first and bool(self.others)
+    if ask and self._route_cut_by_others(wx, wy):
+      self._way_by = "asked"            # another robot's disc alone cuts it: it is asked first
+      return None
+    second = self._second_way(planning, law, cells, wx, wy, bodies)
+    if cells is None and second is None:
+      if ask and self._route_cut_by_others(wx, wy):
+        self._way_by = "asked"          # ...or cuts the second plan's (`_floor`)
+        return None
       # ...and once more, where the walls shut it off, doubting those its
       # body says a stale belief laid (`_doubted_costs`): ONE such plan, and
       # no more than `DOUBT_RUN_MAX` in a row
@@ -982,8 +1034,10 @@ class Navigator:
         self._doubt_bound = self._doubt_run
         return None
       self._lean_on(cells, law)
-    else:
+    elif cells is not None:
       self._doubt_run, self._doubt_from, self._doubt_bound = 0, None, None
+    if second is not None:
+      (cells, stand_in), self._way_by = second, "second"
     b = optimistic.BLOCK
     g, side = self.grid, self.grid.resolution * b
     pts = [(g.x_min + (cx + 0.5) * side, g.y_min + (cy + 0.5) * side)
@@ -996,6 +1050,14 @@ class Navigator:
     if not out or out[-1] != pts[-1]:
       out.append(pts[-1])
     return out
+
+  def _note_second(self, by: str) -> None:
+    """A drive's plans go by something else now (`_way_by`): kept in
+    `second_ways` where that is the second plan's doing."""
+    if by and len(self.second_ways) < self.SECOND_WAYS_KEPT:
+      self.second_ways += ([round(float(self.data.time), 3), by],)
+    elif by:
+      self.second_ways_more += 1
 
   def _lattice_route(self, cost: np.ndarray, floor: np.ndarray, wx: float, wy: float,
                      bodies: list[KeepClear] | None):
@@ -1019,6 +1081,40 @@ class Navigator:
         return lattice, None, False
     cells, stand_in = optimistic.route(graph, lattice, start, (gx // b, gy // b))
     return lattice, cells, stand_in
+
+  def _second_way(self, planning: np.ndarray, law: np.ndarray,
+                  cells: list[tuple[int, int]] | None, wx: float, wy: float,
+                  bodies: list[KeepClear] | None) -> tuple[list[tuple[int, int]], bool] | None:
+    """The plan beside today's, `cells` over the lattice `law` (#837), over
+    its body's second costs (`_second_costs`): (its cells, whether the last is
+    a stand-in) where today's finds no way or this one is cheaper by
+    `SECOND_SAVES`, else None and today's stands. Never made where today's
+    costs under `SECOND_SAVES` over the straight line to the goal: no way
+    could then save that. It keeps nothing from plan to plan: a lone cell that
+    is a real wall is hit again as the robot nears it, and shuts the way (none
+    is made while its map takes no hits, `HumanoidMission._second_costs`).
+    Where neither finds a way `_floor` becomes its own: what another robot in
+    a door only this plan opens cuts (`_route_cut_by_others`)."""
+    side = self.grid.resolution * optimistic.BLOCK
+    most = math.inf if cells is None else optimistic.way_cost(law, cells, side) - self.SECOND_SAVES
+    if most < math.hypot(wx - self.pose[0], wy - self.pose[1]):
+      return None
+    cost = self._second_costs(planning)
+    if cost is None:
+      return None
+    floor = np.isfinite(cost)
+    lattice, way, stand_in = self._lattice_route(cost, floor, wx, wy, bodies)
+    if way is None:
+      if cells is None:
+        self._floor = floor
+      return None
+    return None if optimistic.way_cost(lattice, way, side) > most else (way, stand_in)
+
+  def _second_costs(self, planning: np.ndarray) -> np.ndarray | None:
+    """The costs `_second_way` plans over (`optimistic.second_costs`); None
+    for a body that makes no second plan -- the LIDAR's map, matched scan by
+    scan, never."""
+    return None
 
   def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """The costs a plan the walls shut off is made over once more, its
@@ -1203,6 +1299,10 @@ class Navigator:
     # ...and, with no LIDAR, when one a way round goes round may next be,
     # and who said no to it (`ROUND_M`)
     next_round_ask, refused_round = t0, set()
+    # ...and when one whose disc alone cut the way would not make it, or could
+    # not be asked: from then this drive's plans go round it (`_ask_first`)
+    no_at = None
+    went_by = ""                       # what its last plan went by (`_way_by`)
     aimed = False                      # has it faced its route yet (`AIMED_RAD`)
     held = self.held_s
     while True:
@@ -1289,19 +1389,43 @@ class Navigator:
           next_round_ask = self.data.time
       if self.data.time >= next_replan or not waypoints:
         next_replan = self.data.time + 2.0
-        planned = self._plan_to(wx, wy)
+        self._way_by = None
+        self._ask_first = self.sensors != "lidar" and no_at is None
+        try:
+          planned = self._plan_to(wx, wy)
+        finally:
+          self._ask_first = False       # ⚠ this plan's alone, one that raised too: nothing yields between
+        if self._way_by not in (None, went_by):   # None: the held plan, none made
+          went_by = self._way_by
+          self._note_second(went_by)
         if planned is None:
           # no known space at all -- unless it is the other robot's disc
           # that cut the route, which a plan without it tells apart
           cut = (dist >= CLOSE_ENOUGH_M and bool(self.others)
                  and self._route_cut_by_others(wx, wy))
-          if cut and self._ask_way(wx, wy, made_way, beyond=beyond):
+          if cut and no_at != self.data.time and self._ask_way(wx, wy, made_way, beyond=beyond):
             # ...and one RESTING across the way is stepping off it (#415):
             # a wait, as for a robot that will move, until the plan finds
             # the way open or `MAKE_WAY_WAIT_S` has passed
             yield from self._drive_routine(OTHER_WAIT_S, 0.0, 0.0)
             last_improve = self.data.time
             waiting = True
+            continue
+          if cut and no_at is None and self.sensors != "lidar":
+            if self.making_way is not None:
+              # ⚠ ...but one making way itself, for the robot that cuts its way,
+              # finishes that first (`ASIDE_BUDGET_S` at most), its own walk
+              # waiting: planned round that robot, its first command ended the
+              # step it had said yes to, and the two stood face to face in the
+              # doorway until both walks ran out (7 starts of 11)
+              yield from self._drive_routine(OTHER_WAIT_S, 0.0, 0.0)
+              last_improve = self.data.time
+              waiting = True
+              continue
+            # ...it will not, or cannot be asked: with no LIDAR, planned again
+            # at once, round it, and nobody asked twice in one instant
+            no_at, self._plan_memo, next_replan = self.data.time, None, 0.0
+            next_round_ask = no_at + OTHER_WAIT_S
             continue
           return self._drove(wx, wy, t0, (
             "" if dist < CLOSE_ENOUGH_M else "peer" if cut else "no_route"))
