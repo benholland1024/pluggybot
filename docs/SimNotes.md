@@ -10241,15 +10241,17 @@ the board above in 46 of 52 (#770's paragraph, above).
 
 The fork's put-down stops the hand 0.20 m short of the card where the fork's
 place is about 0.18 m short: 2 cm too near the robot, on purpose, because the
-fork sits ahead of the hand in the jaws. How far ahead is settled at the grip.
-The reach comes to rest about 1.1 cm short of the fork and 1.5 to its left; the
-jaws shut across the fork and take up the second, and the first stays: 1.3 cm at
-the let-go.
+fork sits ahead of the hand in the jaws. The reach comes to rest 0.6 to 1.0 cm
+short of the handle's middle and 0.6 to its left (three recorded flights). The
+jaws shut across the handle and take up the second, and on the walk to the table
+the fork creeps on through them (1.0 cm in the one flight followed): a median
+1.3 cm at the let-go, over seven. So the hand holds the handle toward its end,
+away from the prongs, the pads' 3 cm whole on its 11 until 4.0 cm.
 
 Both trips used to look at the fork once more with the hand over it, and where
 that look read, `go` took the hand onto the fork: 0.3 cm ahead, and the same aim
 then laid it 1.5 cm too near the robot. The look read in 322 of 582 flights (the
-camera robot's 60 in 100, the LIDAR robot's 43): 18 of those forks lay past the
+camera robot's 62 in 100, the LIDAR robot's 43): 18 of those forks lay past the
 grade's 2.5 cm, and none of the 260 whose look missed. The kitchen shelf's
 program gave a followed look an aim of its own, 0.18 m, and still lost 6 of 115.
 The look bought nothing at the grip: the jaws shut on nothing once in the 260
@@ -10257,6 +10259,9 @@ and never in the 322, and 2 and 1 forks were lost after it.
 
 What is true now: neither trip looks at the fork with the hand over it. Every
 fork is gripped where the reach ends and put down by one aim, `PASS_FORK_AT`.
+⚠ What no aim takes away: the feet turn slowly while the hand presses the fork
+down, and the hand's goal turns with them. Six of the 18 were laid under such a
+turn (the worst 4.6 deg, the fork 4 cm off), and none of the 260.
 
 ## A look that misses is taken again (issue #837)
 

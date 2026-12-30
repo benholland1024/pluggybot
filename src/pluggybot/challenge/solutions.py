@@ -419,12 +419,13 @@ PASS_CUP_AT = (0.081, 0.24)
 #: where dev flights set each piece down -- the fork's on the cure, which set
 #: it 2.0 cm toward the card and 1.7 cm right from 0.18, 0.146; the plate's
 #: came down within 2.5 cm in 59 of 61 there, and is not moved.
-#: ⚠ The fork's has its grip in it: the reach comes to rest about 1.1 cm short
-#: of the fork, which then sits 1.3 cm ahead of the hand in the jaws, and the
-#: hand is put down short of the fork's place for that. SO NO LOOK AT THE FORK
-#: WITH THE HAND OVER IT, on either trip: where it read, in about half the
-#: flights, it took the hand onto the fork (0.3 cm ahead), and this aim laid it
-#: 1.5 cm too near the robot (#837; SimNotes, "One look at the fork, one aim").
+#: ⚠ The fork's has its grip in it: the reach comes to rest 0.6-1.0 cm short
+#: of the handle's middle, the fork creeps on through the jaws on the walk, and
+#: at the let-go it sits a median 1.3 cm ahead of the hand, which is put down
+#: short of the fork's place for that. SO NO LOOK AT THE FORK WITH THE HAND
+#: OVER IT, on either trip: where it read, in about half the flights, it took
+#: the hand onto the fork (0.3 cm ahead), and this aim laid it 1.5 cm too near
+#: the robot (#837; SimNotes, "One look at the fork, one aim").
 PASS_PLATE_AT = (0.20, 0.073)
 PASS_FORK_AT = (0.20, 0.163)
 #: Where the fork's pull-back off the pass ends, m ahead, in one pull: one
