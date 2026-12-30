@@ -17114,10 +17114,14 @@ on the camera robot):
   about a kilogram that slips could reach the line at the wrist. Neither is
   measured, nor the other robot pushing an arm, nor a hand on the robot's own
   body. The camera robot has no turn into a bin on record.
-- ⚠ Each `face` takes its zero, the place and the arms' readings, as it begins.
-  So a turn begun with a hand already caught, after a walk or asked again after
-  an ended turn, is not ended by that hand; and a leg or the trunk caught with
-  quiet arms has no line at all.
+- A turn ended so is not begun again where it was: until the robot has moved 5
+  cm since its answer, by its own belief, or its arms were sent other targets
+  (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`), `face` answers no at once and takes no
+  step, because asked again at once the turn went on, each ask with 18 cm of its
+  own, and 5 of 10 of these keys fell within three asks, where none does now.
+- ⚠ Each other `face` takes its zero, the place and the arms' readings, as it
+  begins. So a turn begun with a hand already caught, after a walk, is not ended
+  by that hand; and a leg or the trunk caught with quiet arms has no line at all.
 - Rows carry the furthest any `face` went and the most an arm read
   (`faceCarried`), and `faceStopped` where one was ended: which half, when, how
   far out, the hand, its joint and what that read.

@@ -269,8 +269,8 @@ class Body(abc.ABC):
 
   def verb_face_routine(self, heading: float) -> Routine:
     """...a procedure's `face`: False too where the turn was carried away from
-    where it began (`humanoid.mission.FACE_CARRIED_M`), which the loop's own
-    turns do not ask."""
+    where it began (`humanoid.mission.FACE_CARRIED_M`), or is asked again where
+    one was (`FACE_AGAIN_M`), which the loop's own turns do not ask."""
     return self.face_routine(heading)
 
   @abc.abstractmethod
@@ -1013,7 +1013,8 @@ class Body(abc.ABC):
   #: the furthest its pelvis was from where the turn began, by its belief,
   #: rad: the most a joint of its arms grew further off its command since the
   #: turn began, held 0.3 s, ended: None, or what ended it for a hand caught --
-  #: by: "caught" or "carried", s: since the walking legs had it, m, hand,
+  #: by: "caught" or "carried" (or "again": refused where one was ended, the
+  #: hand and joint that one's, the rest 0), s: since the walking legs had it, m, hand,
   #: joint, rad: that joint's growth at the last step, not the held one}.
   #: Evidence for the instruments' rows alone (`attempts.face_carried`).
   face_turns: list

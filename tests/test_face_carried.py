@@ -10,8 +10,9 @@ import pytest
 
 from pluggybot.evaluation.attempts import face_carried
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.mission import (FACE_CARRIED_M, FACE_CAUGHT_RAD, FACE_HELD_S,
-                                        FACE_LEANT_RAD, HumanoidMission)
+from pluggybot.humanoid.mission import (FACE_AGAIN_M, FACE_AGAIN_RAD, FACE_CARRIED_M,
+                                        FACE_CAUGHT_RAD, FACE_HELD_S, FACE_LEANT_RAD,
+                                        HumanoidMission)
 
 DT = 0.01
 #: The steps a reading takes to have been held.
@@ -36,9 +37,11 @@ def _turning(at=lambda k: (0.0, 0.0), start=(3.0, -2.0), rise=0.0, arms=lambda k
   m = NS(legs="stand" if rise else "walk",
          model=NS(opt=NS(timestep=DT)), data=NS(time=5.0), pose=(*start, 0.0), steps=0,
          FACING_TOLERANCE=HumanoidMission.FACING_TOLERANCE, face_turns=[],
-         true_pose=lambda: pytest.fail("the truth was read"))
+         falls=0, _ended_turn=None, true_pose=lambda: pytest.fail("the truth was read"))
   began = 1 if rise else 0
-  m.reach = NS(arm_errors=lambda: arms(m.steps) if m.steps > began else _arms())
+  m.sent = _arms()         # ...its arms' targets
+  m.reach = NS(arm_errors=lambda: arms(m.steps) if m.steps > began else _arms(),
+               arm_targets=lambda: {s: q.copy() for s, q in m.sent.items()})
 
   def twist(vx, vy, w):
     m.steps, m.legs = m.steps + 1, "walk"
@@ -295,3 +298,157 @@ def test_an_ended_turn_names_the_joint_that_grew_most_and_its_last_reading():
   assert turn["ended"]["joint"] == "elbow"
   assert turn["rad"] == pytest.approx(FACE_CAUGHT_RAD)
   assert turn["ended"]["rad"] == pytest.approx(0.2)
+
+
+# ---- the same turn asked again ----
+
+def _ended(**kw):
+  """A body whose turn a caught hand has just ended, and its steps so far."""
+  m = _turning(arms=lambda k: _arms(left_elbow=FACE_CAUGHT_RAD), **kw)
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+  assert m.face_turns[-1]["ended"]["by"] == "caught"
+  return m, m.steps
+
+
+def _ticks(m, *places, sent=None):
+  """The odometry's ticks as the body is, by its belief, at each place off
+  where it stands, then its arms sent `sent`, then its own targets again."""
+  x, y, yaw = m.pose
+  for dx in places:
+    m.pose = (x + dx, y, yaw)
+    HumanoidMission._leave_ended_turn(m)
+  if sent is not None:
+    was, m.sent = m.sent, sent
+    HumanoidMission._leave_ended_turn(m)
+    m.sent = was
+    HumanoidMission._leave_ended_turn(m)
+
+
+@pytest.mark.parametrize("legs", ["walk", "stand"])
+@pytest.mark.parametrize("heading", [2.0, -2.0])
+def test_a_turn_ended_is_not_begun_again_in_place(legs, heading):
+  """...whichever legs have the body and whatever heading is asked: no at once,
+  no step, however often; moved and sent just under the lines too."""
+  m, steps = _ended()
+  m.legs = legs
+  _ticks(m, FACE_AGAIN_M - 0.001, 0.0, sent=_arms(right_elbow=FACE_AGAIN_RAD - 0.001))
+  for _ in range(2):
+    assert _ran(HumanoidMission.verb_face_routine(m, heading)) is False
+  assert m.steps == steps and m.legs == legs
+  assert [t["ended"] for t in m.face_turns[1:]] == 2 * [
+    {"by": "again", "hand": "left", "joint": "elbow", "rad": 0.0, "m": 0.0, "s": 0.0}]
+
+
+@pytest.mark.parametrize("left", [
+  dict(places=(FACE_AGAIN_M + 0.001,)),
+  dict(places=(FACE_AGAIN_M + 0.001, 0.0)),        # ...gone and come back
+  dict(places=(), sent=_arms(right_wrist_roll=-FACE_AGAIN_RAD - 0.001))])
+def test_moved_or_its_arms_sent_elsewhere_it_turns_again(left):
+  m, steps = _ended()
+  _ticks(m, *left["places"], sent=left.get("sent"))
+  m.reach.arm_errors = _arms
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
+  assert m.steps > steps and m.face_turns[-1]["ended"] is None
+
+
+def test_it_is_measured_from_where_the_ended_turn_answered():
+  """...not from where its hand was read: carried on 8 cm as it came to a
+  stand, it has not moved since its answer."""
+  m = _turning(lambda k: (0.08, 0.0) if k > HELD + 5 else (0.0, 0.0),
+               arms=lambda k: _arms(left_elbow=FACE_CAUGHT_RAD))
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+  _ticks(m, 0.0)
+  assert m._ended_turn is not None
+
+
+def test_a_turn_closed_as_it_stands_still_was_ended_too():
+  m = _turning(arms=lambda k: _arms(left_elbow=FACE_CAUGHT_RAD))
+  turn = HumanoidMission.verb_face_routine(m, 2.0)
+  while m.face_turns == [] or m.face_turns[0]["ended"] is None:
+    next(turn)
+  turn.close()
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+  assert m.face_turns[-1]["ended"]["by"] == "again"
+
+
+def test_a_fall_as_it_stands_still_leaves_nothing_behind():
+  """...the ended turn's answer does not bring back what the fall cleared."""
+  m = _turning(arms=lambda k: _arms(left_elbow=FACE_CAUGHT_RAD))
+  twist = m._twist_routine
+
+  def falls(vx, vy, w):
+    yield from twist(vx, vy, w)
+    if w == 0.0 and not m.falls:
+      m.falls, m._ended_turn = 1, None
+  m._twist_routine = falls
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+  assert m.falls == 1 and m._ended_turn is None
+
+
+def _bodied():
+  """The body on a bare floor, a turn of its own just ended where it stands."""
+  import mujoco
+  from pluggybot.body import body_for
+  model = mujoco.MjModel.from_xml_string(hm.body_xml())
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  body = body_for(model, data)
+  m = body.mission
+  body.run(body.hold_routine(0.1))      # ...its arms sent their targets
+  m._ended_turn = {"at": tuple(m.pose[:2]), "sent": m.reach.arm_targets(),
+                   "hand": "left", "joint": "elbow"}
+  return body, m
+
+
+def test_a_standing_body_keeps_it_and_its_own_ticks_let_it_go():
+  body, m = _bodied()
+  body.run(body.hold_routine(0.5))
+  assert m._ended_turn is not None, "a stand's own sway is no move"
+  m._ended_turn["at"] = (m.pose[0] + 0.06, m.pose[1])
+  body.run(body.hold_routine(0.1))
+  assert m._ended_turn is None
+
+
+def test_a_fall_and_a_stand_up_each_clear_it():
+  body, m = _bodied()
+  kept = dict(m._ended_turn)
+  m._fell()
+  assert m._ended_turn is None
+  m._ended_turn = kept
+  body.start_at(*body.pose)
+  assert m._ended_turn is None
+
+
+def test_a_restart_keeps_it():
+  """...through the save's own JSON, to the bit; and a save from before it, or
+  with none, brings none."""
+  import json
+  _, was = _bodied()
+  state, arrays = was.kept_state()
+  state = json.loads(json.dumps(state))
+  _, now = _bodied()
+  now._ended_turn = None
+  now.restore_kept(state, arrays)
+  assert now._ended_turn["at"] == was._ended_turn["at"]
+  assert {k: now._ended_turn[k] for k in ("hand", "joint")} == {"hand": "left", "joint": "elbow"}
+  for s in hm.SIDES:
+    assert np.array_equal(now._ended_turn["sent"][s], was._ended_turn["sent"][s])
+  steps = now._steps
+  assert _ran(now.verb_face_routine(2.0)) is False and now._steps == steps
+  del state["endedTurn"]
+  now.restore_kept(state, arrays)
+  assert now._ended_turn is None
+
+
+def test_the_targets_are_the_last_sent_each_arms_own():
+  from pluggybot.humanoid.reach import Reach
+  n = len(hm.JOINT_NAMES)
+  act = np.arange(n)[::-1].copy()
+  ctrl = np.zeros(n)
+  ctrl[act] = np.arange(n) + 1.0
+  arm = {s: np.array([hm.JOINT_NAMES.index(f"{s}_{j}") for j in hm.ARM]) for s in hm.SIDES}
+  r = NS(d=NS(ctrl=ctrl), stand=NS(joints=NS(act=act)), self_model=NS(arm=arm))
+  sent = Reach.arm_targets(r)
+  ctrl[:] = 0.0                                    # ...a copy, not a view
+  assert {s: q.tolist() for s, q in sent.items()} == {s: (arm[s] + 1.0).tolist() for s in hm.SIDES}

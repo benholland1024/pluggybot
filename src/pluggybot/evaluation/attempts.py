@@ -431,7 +431,7 @@ def face_carried(turns) -> dict:
   procedure's `face` made, the furthest one of them was carried, m, and the
   most an arm's joint grew further off its command since the turn began, held
   as the rule reads it, rad; and `faceStopped`, each one it ended as [sim s it
-  was asked, "caught" or "carried", s the walking legs had had it, m it was
+  was asked, "caught", "carried" or "again" (refused where one was ended), s the walking legs had had it, m it was
   carried, the hand, its joint, that joint's growth at the last step, rad, not
   the held one], only where there was one."""
   out = {"faceCarried": {"turns": len(turns),

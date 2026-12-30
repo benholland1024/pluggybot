@@ -659,12 +659,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ended ordinary turns whose flights then lost their pass. Read off the drivers'
   replies (`Reach.arm_errors`), never the waist. ⚠ The verb's alone, never the
   loop's own turns nor a `step`'s; the start is after the hand-over (a bow's way
-  up is no carry); not read once the heading is reached. ⚠ Each `face` takes its
-  zero, the place and the arms' readings, as it begins: a hand already caught
-  then, after a walk or as an ended turn is asked again, does not end it; a leg
-  or the trunk caught with quiet arms has no line at all. Rows count it
-  (`faceCarried` in each, `faceStopped` only
-  where it acted).
+  up is no carry); not read once the heading is reached. ⚠ A turn ended so
+  is not begun again where it was: until the robot has moved 5 cm since its
+  answer, by the belief, or its arms were sent other targets (`FACE_AGAIN_M`,
+  `FACE_AGAIN_RAD`, `mission._leave_ended_turn`), any `face` is answered no at
+  once, on whichever legs, with no step taken; kept through a restart, cleared
+  by a fall and a stand-up. ⚠ Each other `face` takes its zero, the place and the
+  arms' readings, as it begins: a hand already caught then, after a walk, does
+  not end it; a leg or the trunk caught with quiet arms has no line at all.
+  Rows count it (`faceCarried` in each, `faceStopped` only where it acted, a
+  turn refused so as `again`).
 
 ## Climbing, falling and getting up
 
